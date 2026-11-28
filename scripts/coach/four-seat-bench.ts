@@ -95,8 +95,8 @@ function timed(coach: Coach, timing: Timing): Coach {
 
 const newTiming = (): Timing => ({ decisions: 0, totalMs: 0, maxMs: 0 });
 
-function seatsFor(index: number): readonly number[] {
-  return SEAT_PAIRS[index % SEAT_PAIRS.length] ?? SEAT_PAIRS[0];
+function seatsFor(seed: number): readonly number[] {
+  return SEAT_PAIRS[seed % SEAT_PAIRS.length] ?? SEAT_PAIRS[0];
 }
 
 function summarise(seed: number, coachSeats: readonly number[], run: FourSeatRun) {
@@ -116,7 +116,7 @@ function summarise(seed: number, coachSeats: readonly number[], run: FourSeatRun
 
 async function playMatch(options: Options, index: number): Promise<MatchResult> {
   const seed = options.seed + index;
-  const coachSeats = seatsFor(index);
+  const coachSeats = seatsFor(seed);
   const timing = { coach: newTiming(), vs: newTiming() };
   const coach = timed(makeCoach(options.coach), timing.coach);
   const vs = timed(makeCoach(options.vs), timing.vs);
