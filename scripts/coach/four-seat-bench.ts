@@ -10,13 +10,14 @@ import { BUDGETS, createSearchCoach } from "../../src/simulation/ai/search";
 import { type FourCoaches, type FourSeatRun, runFourSeatMatch } from "../../src/simulation/fourSeat";
 import { rostersFor } from "../../src/simulation/commands/fourSeat";
 import { BLOCKING } from "../../src/simulation/commands/run";
+import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
 
 console.log = () => undefined;
 console.info = () => undefined;
 console.debug = () => undefined;
 console.warn = () => undefined;
 
-const COACHES = ["planner", "standard", "hard", "legend", "heuristic"] as const;
+const COACHES = ["planner", "standard", "hard", "hard-hand-set", "legend", "heuristic"] as const;
 type CoachName = (typeof COACHES)[number];
 
 interface Options {
@@ -47,6 +48,8 @@ interface MatchResult {
   readonly timing: Readonly<Record<"coach" | "vs", Timing>>;
 }
 
+const HAND_SET_DEATHBOWL_WEIGHTS = { ...EVALUATION_WEIGHTS, leaderGap: 0.1, centre: 0.03 };
+
 const SEAT_PAIRS = [
   [0, 2],
   [1, 3],
@@ -65,6 +68,8 @@ function makeCoach(name: CoachName): Coach {
     case "hard":
     case "legend":
       return createSearchCoach({ name, budget: BUDGETS[name] });
+    case "hard-hand-set":
+      return createSearchCoach({ name, budget: BUDGETS.hard, evaluation: HAND_SET_DEATHBOWL_WEIGHTS });
     case "heuristic":
       return heuristicCoach;
   }

@@ -6,7 +6,7 @@ import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import { type Activation, activations, planIdentity } from "./activations";
 import { readBoard } from "./board";
-import { evaluate } from "./evaluate";
+import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
   availableActions,
   createPlannerCoach,
@@ -69,6 +69,7 @@ interface ScorePlayoutArgs {
   seed: number;
   w?: Weights | undefined;
   openingPlan?: Activation | undefined;
+  evaluation?: EvaluationWeights | undefined;
 }
 
 export async function scorePlayout({
@@ -78,6 +79,7 @@ export async function scorePlayout({
   seed,
   w = DEFAULT_WEIGHTS,
   openingPlan,
+  evaluation,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
@@ -92,7 +94,7 @@ export async function scorePlayout({
 
   const rng = createCoachRng(sampleSeed(seed, index));
   await finishPlayout({ game, us, startScore, policy, rng });
-  return evaluate(readBoard(game, us));
+  return evaluate(readBoard(game, us), evaluation);
 }
 
 interface FinishPlayoutArgs {
@@ -180,7 +182,7 @@ export interface PlayoutRound {
 
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
-function playoutsHere(w: Weights): Playouts {
+function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
     const rows: number[][] = [];
@@ -196,6 +198,7 @@ function playoutsHere(w: Weights): Playouts {
             seed: seed,
             w: w,
             openingPlan: plans?.[k],
+            evaluation,
           })
         );
       }
@@ -210,6 +213,7 @@ interface SearchCoachOptions {
   name?: string;
   budget: SearchBudget;
   playouts?: Playouts;
+  evaluation?: EvaluationWeights;
 }
 
 interface SearchEnvironment {
@@ -376,7 +380,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     weights,
     environment: {
       budget: options.budget,
-      playouts: options.playouts ?? playoutsHere(weights),
+      playouts: options.playouts ?? playoutsHere(weights, options.evaluation),
     },
   };
   return {
