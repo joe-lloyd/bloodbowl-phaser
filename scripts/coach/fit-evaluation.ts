@@ -3,8 +3,8 @@ import {
   type EvaluationWeights,
   FEATURES,
   type Feature,
+  evaluationWeightsFor,
 } from "../../src/simulation/ai/evaluate";
-import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
 import { nth } from "./nth";
 
 const LAMBDA = 1;
@@ -111,10 +111,24 @@ function ranked(predicted: number[], rows: Row[]): number {
 
 const held = (r: Row) => r.seed % 5 === 0;
 
-function main() {
-  const files = process.argv.slice(2);
+function target(args: readonly string[]) {
+  const deathbowl = args[0] === "--deathbowl";
+  const files = deathbowl ? args.slice(1) : [...args];
   if (files.length === 0)
-    throw new Error("usage: fit-evaluation.ts <positions.jsonl>...");
+    throw new Error(
+      "usage: fit-evaluation.ts [--deathbowl] <positions.jsonl>..."
+    );
+  return deathbowl
+    ? ({
+        files,
+        type: "deathbowl",
+        name: "DEATHBOWL_EVALUATION_WEIGHTS",
+      } as const)
+    : ({ files, type: "sevens", name: "EVALUATION_WEIGHTS" } as const);
+}
+
+function main() {
+  const { files, type, name } = target(process.argv.slice(2));
   const rows = readRows(files);
   const train = rows.filter((r) => !held(r));
   const test = rows.filter((row) => held(row));
@@ -133,17 +147,15 @@ function main() {
   };
   process.stderr.write(
     `${String(train.length)} positions to fit, ${String(test.length)} held out\n` +
-      `${report("new fit  ", weights)}\n${report("committed", EVALUATION_WEIGHTS)}\n`
+      `${report("new fit  ", weights)}\n${report("committed", evaluationWeightsFor(type))}\n`
   );
 
   const lines = (["bias", ...FEATURES] as const).map(
     (n) => `  ${n}: ${String(Number(weights[n].toPrecision(4)))},`
   );
   process.stdout.write(
-    `// Written by scripts/coach/fit-evaluation.ts from ${String(rows.length)} positions of\n` +
-      `// planner self-play. Refit rather than edit.\n\n` +
-      `import type { EvaluationWeights } from "./evaluate";\n\n` +
-      `export const EVALUATION_WEIGHTS: EvaluationWeights = {\n${lines.join("\n")}\n};\n`
+    `import type { EvaluationWeights } from "./evaluate";\n\n` +
+      `export const ${name}: EvaluationWeights = {\n${lines.join("\n")}\n};\n`
   );
 }
 
