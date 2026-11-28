@@ -161,7 +161,10 @@ leaves the Trolls and Pump Wagons, who rarely score.
 
 Over 5,376 paired games against the coach before it, on fresh seeds, the
 change took 50.5% of the points, with a 95% interval of 49.7 to 51.2. No
-roster's change lay wholly below zero.
+roster's change lay wholly below zero. On the same schedule Standard, with
+its game plans, took 48.0% against the old planner, where the old Standard
+took 47.4%. It changed the target of about one hit in 26, and one in 12 of
+the hits on Snotling and Goblin teams.
 
 ### Setups
 
