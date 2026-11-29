@@ -6,19 +6,18 @@ import {
   key,
   mapBalls,
   neighbours,
+  projectBoard,
   standing,
-  toGoal,
 } from "./board";
-import {
-  type Context,
-  bestReach,
-  context,
-  gamble,
-  tierFor,
-} from "./activationContext";
+import { type Context, context, gamble, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
-import { paceWorth } from "./ballActivations";
+import {
+  carrierActivations,
+  carrierSquare,
+  paceWorth,
+} from "./ballActivations";
 import { nextTurnReach } from "./latePlans";
+import { type Route, routesFor } from "./routes";
 import { SkillType, hasSkill } from "../../types/Skills";
 
 function droppedAt(board: Board, carrier: Player, at: Square): Board {
@@ -32,6 +31,19 @@ function droppedAt(board: Board, carrier: Player, at: Square): Board {
   };
 }
 
+function pickedUpAt(board: Board, mate: Player, at: Square): Board {
+  const moved = projectBoard(board, [{ player: mate, at }]);
+  const holder = moved.ours.find((p) => p.id === mate.id) ?? mate;
+  return {
+    ...moved,
+    balls: mapBalls(moved, (ball) =>
+      ball.kind === "loose" && key(ball.at) === key(at)
+        ? { id: ball.id, kind: "carried", at, carrier: holder }
+        : ball
+    ),
+  };
+}
+
 function freeSquare(board: Board, at: Square): boolean {
   return (
     board.occupant[key(at)] === undefined &&
@@ -39,31 +51,69 @@ function freeSquare(board: Board, at: Square): boolean {
   );
 }
 
-function dropFor(c: Context, carrier: Player, at: Square): Activation | null {
-  const { board, w } = c;
+interface Pickup {
+  after: Context;
+  mate: Player;
+  at: Square;
+  route: Route;
+}
+
+function runOn({ after, mate, at, route }: Pickup): Context {
+  const board = pickedUpAt(after.board, mate, at);
+  const holder = board.ours.find((p) => p.id === mate.id) ?? mate;
+  const held = context({ board, w: after.w, available: after.available });
+  const run = routesFor({ board, player: holder, extraUsed: route.path.length });
+  return {
+    ...held,
+    routes: (p) => (p.id === mate.id ? run : after.routes(p)),
+    plainRoutes: (p) => (p.id === mate.id ? run : after.plainRoutes(p)),
+  };
+}
+
+function heldValue(c: Context, carrier: Player, pickup: Pickup): number {
+  const held = runOn(pickup);
+  const holder = held.board.ours.find((p) => p.id === pickup.mate.id) ?? pickup.mate;
+  const plans = carrierActivations(held, holder);
+  const score = plans.find((plan) => plan.intent.kind === "score");
+  const move = Math.max(0, ...plans.filter((plan) => plan !== score).map((plan) => plan.value));
+  const handed =
+    carrierSquare(held, pickup.at, holder) -
+    carrierSquare(c, carrier.gridPosition, carrier) +
+    move +
+    paceWorth(c, nextTurnReach(pickup.mate) - nextTurnReach(carrier));
+  return Math.max(handed, score?.value ?? -Infinity);
+}
+
+function pickups(c: Context, carrier: Player, at: Square): Pickup[] {
   const available = new Map(c.available);
   available.delete(carrier.id);
-  const after = context({ board: droppedAt(board, carrier, at), w, available });
-  const carrierReach = bestReach(c, carrier);
+  const after = context({ board: droppedAt(c.board, carrier, at), w: c.w, available });
+  return c.board.ours.flatMap((mate) => {
+    if (mate.id === carrier.id || !standing(mate) || !canCarry(mate)) return [];
+    if (!available.get(mate.id)?.has("move")) return [];
+    const route = after.routes(mate).get(key(at));
+    return route ? { after, mate, at, route } : [];
+  });
+}
+
+interface Drop {
+  c: Context;
+  carrier: Player;
+  keep: number;
+}
+
+function dropFor({ c, carrier, keep }: Drop, at: Square): Activation | null {
   let best: Activation | null = null;
-  for (const mate of board.ours) {
-    if (mate.id === carrier.id || !standing(mate) || !canCarry(mate)) continue;
-    if (!available.get(mate.id)?.has("move")) continue;
-    const pickup = after.routes(mate).get(key(at));
-    if (!pickup) continue;
-    const runOn = mate.stats.MA - pickup.path.length;
-    const mateReach = Math.max(0, toGoal(board, at) - runOn);
-    const gain =
-      (carrierReach - mateReach) * w.advance * c.urgency +
-      paceWorth(c, nextTurnReach(mate) - nextTurnReach(carrier));
-    const { chance } = pickup;
-    const value = gamble(c, chance, gain) - (1 - chance) * w.ballLoss;
-    if (best && value <= best.value) continue;
+  for (const pickup of pickups(c, carrier, at)) {
+    const { chance } = pickup.route;
+    const value =
+      gamble(c, chance, heldValue(c, carrier, pickup)) - (1 - chance) * c.w.ballLoss;
+    if (value <= keep || (best && value <= best.value)) continue;
     best = {
       player: carrier,
       action: "move",
       intent: { kind: "fumblerooski", aim: at },
-      tier: tierFor(chance, w.safeMove, "handoff"),
+      tier: tierFor(chance, c.w.safeMove, "handoff"),
       value,
       rolls: [],
     };
@@ -83,7 +133,11 @@ export function fumblerooskiActivations(
     actions.has("handoff")
   )
     return [];
+  const keep = Math.max(
+    0,
+    ...carrierActivations(c, carrier).map((plan) => plan.value)
+  );
   return neighbours(carrier.gridPosition)
     .filter((at) => freeSquare(c.board, at))
-    .flatMap((at) => dropFor(c, carrier, at) ?? []);
+    .flatMap((at) => dropFor({ c, carrier, keep }, at) ?? []);
 }
