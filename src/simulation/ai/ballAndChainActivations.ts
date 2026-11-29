@@ -71,7 +71,7 @@ function hitTeamMate(swing: Swing, at: Square, mate: Player): Lurch {
   const odds = blockOdds({
     dice: blockDiceForStrength(fanatic.stats.ST, mate.stats.ST).diceCount,
     attackerPicks: true,
-    teamReroll: false,
+    reroll: 0,
     faces: chooserFaces(c.board, { attacker: fanatic, defender: mate }),
   });
   const dropped = carrierOf(c.board)?.id === mate.id ? c.w.ballLoss : 0;

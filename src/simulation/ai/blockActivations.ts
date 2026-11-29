@@ -13,7 +13,15 @@ import {
   toGoal,
   projectBoard,
 } from "./board";
-import { type BlockOdds, blockOdds, casualtyChance, d6 } from "./chance";
+import {
+  type BlockOdds,
+  blockOdds,
+  casualtyChance,
+  d6,
+  teamRerollWorks,
+} from "./chance";
+import { brawlerBlockOdds } from "./proReroll";
+import { SkillType, hasSkill } from "../../types/Skills";
 import { blockFaces } from "./wrestle";
 import { type Route, movesLeft, rushTarget } from "./routes";
 import { type Context, gamble } from "./activationContext";
@@ -100,18 +108,31 @@ export function blockFrom({
     allPlayers: players,
     activeTeamId: c.board.us,
   });
-  const reroll = c.teamReroll && carrierOf(c.board)?.id === target.id;
+  const rerolls = c.teamReroll && carrierOf(c.board)?.id === target.id;
   const projected = projectBoard(c.board, [
     { player: attacker, at: from },
     ...(helper ? [{ player: helper.player, at: helper.at }] : []),
   ]);
-  return blockOdds({
+  const dice = {
     dice: analysis.diceCount,
     attackerPicks: !analysis.isUphill,
-    teamReroll: reroll,
+    reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
+  };
+  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
+  return brawlerBlockOdds({
+    ...dice,
+    worth: {
+      ...dice,
+      gain: targetValue(c, attacker, target),
+      loss: c.turnover + c.w.ownDown,
+    },
   });
 }
+
+const brawls = (c: Context, attacker: Player) =>
+  hasSkill(attacker.skills, SkillType.BRAWLER) &&
+  c.board.gs.getRerollArbiter().onceAvailable(attacker, SkillType.BRAWLER);
 
 export function blockActivations(c: Context, player: Player): Activation[] {
   const { board, w } = c;

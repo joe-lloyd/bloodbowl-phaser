@@ -127,7 +127,7 @@ export function exposureCost(c: Context, player: Player, at: Square): number {
     const odds = blockOdds({
       dice: hit.diceCount,
       attackerPicks: !hit.isUphill,
-      teamReroll: false,
+      reroll: 0,
       faces: blockFaces(board, {
         attacker: opponent,
         defender: moved,
@@ -170,6 +170,8 @@ interface ScoringValueArgs {
   player: Player;
   ballLoss: number;
   fallChance?: number;
+
+  held?: number;
 }
 
 export function scoringValue({
@@ -178,12 +180,11 @@ export function scoringValue({
   player,
   ballLoss,
   fallChance = 0,
+  held = 0,
 }: ScoringValueArgs): number {
+  const lost = 1 - chance - held;
   if (c.board.turnsLeft > 0) {
-    return (
-      chance * c.w.touchdown -
-      (1 - chance) * (c.turnover + c.w.ownDown + ballLoss)
-    );
+    return chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss);
   }
   const { board } = c;
   const at = carrierOf(board)?.gridPosition ?? player.gridPosition;
@@ -192,7 +193,7 @@ export function scoringValue({
   const personalCost = board.persistentInjuries
     ? fallChance * injuryRiskValue(c, player) * fallCasualty
     : 0;
-  return chance * c.w.touchdown - (1 - chance) * replyCost - personalCost;
+  return chance * c.w.touchdown - lost * replyCost - personalCost;
 }
 
 function scoreWithoutCarrier(board: Board, available: Available): boolean {

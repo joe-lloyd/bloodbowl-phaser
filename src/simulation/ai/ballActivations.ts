@@ -22,9 +22,11 @@ import {
 } from "./board";
 import {
   type Chance,
+  type Outcome,
   type RollTarget,
   d6,
-  sequenceChance,
+  passRoll,
+  sequenceOutcome,
   IMPOSSIBLE,
 } from "./chance";
 import { type Route } from "./routes";
@@ -375,7 +377,7 @@ interface TransferChanceArgs {
   finish?: Route | null;
 }
 
-function transferChance({
+function transferOutcome({
   c,
   carrier,
   mate,
@@ -383,8 +385,8 @@ function transferChance({
   transfer,
   catchRoll,
   finish = null,
-}: TransferChanceArgs): Chance {
-  return sequenceChance(
+}: TransferChanceArgs): Outcome {
+  return sequenceOutcome(
     [
       { player: carrier, rolls: [...(approach?.rolls ?? []), ...transfer] },
       {
@@ -397,6 +399,9 @@ function transferChance({
       c.board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
   );
 }
+
+const transferChance = (args: TransferChanceArgs): Chance =>
+  transferOutcome(args).success;
 
 interface ScoringTransferChanceArgs {
   c: Context;
@@ -562,6 +567,7 @@ function notIntercepted(c: Context, from: Square, to: Square): number {
 interface Throw {
   route: Route | null;
   chance: number;
+  held: Chance;
   rolls: RollTarget[];
   scoreChance: number;
 }
@@ -596,16 +602,16 @@ function bestThrow({
       range
     );
     const intercepted = notIntercepted(c, from, to);
-    const transfer: RollTarget[] = [{ kind: "pass", target: throwRoll }];
-    const chance =
-      transferChance({
-        c: c,
-        carrier: carrier,
-        mate: mate,
-        approach: route,
-        transfer: transfer,
-        catchRoll: catchRoll,
-      }) * intercepted;
+    const transfer = [passRoll(carrier, throwRoll)];
+    const reached = transferOutcome({
+      c: c,
+      carrier: carrier,
+      mate: mate,
+      approach: route,
+      transfer: transfer,
+      catchRoll: catchRoll,
+    });
+    const chance = reached.success * intercepted;
     const scoreChance =
       scoringTransferChance({
         c: c,
@@ -619,6 +625,7 @@ function bestThrow({
       best = {
         route,
         chance,
+        held: reached.held,
         rolls: [
           ...(route?.rolls ?? []),
           ...transfer,
@@ -686,6 +693,7 @@ function passTo({
         escape,
         progress,
         reach: best.chance,
+        held: best.held,
       }) - 2,
     rolls: best.rolls,
   };
@@ -768,6 +776,8 @@ interface TransferOutcome {
   escape: number;
   progress: number;
   reach: number;
+
+  held?: Chance;
 }
 
 function transferValue(
@@ -775,11 +785,15 @@ function transferValue(
   player: Player,
   outcome: TransferOutcome
 ): number {
-  const { scoring, chance, escape, progress, reach } = outcome;
+  const { scoring, chance, escape, progress, reach, held = 0 } = outcome;
   if (scoring)
     return (
-      scoringValue({ c, chance, player, ballLoss: c.w.ballLoss }) +
+      scoringValue({ c, chance, player, ballLoss: c.w.ballLoss, held }) +
       chance * escape
     );
-  return gamble(c, chance, progress) - (1 - reach) * c.w.ballLoss;
+  return (
+    gamble(c, chance, progress) +
+    held * (c.turnover + c.w.ownDown) -
+    (1 - reach - held) * c.w.ballLoss
+  );
 }
