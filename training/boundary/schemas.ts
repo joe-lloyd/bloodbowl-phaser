@@ -313,6 +313,35 @@ const judgement = z.object({
 });
 export type Judgement = z.infer<typeof judgement>;
 
+const names = z.array(text);
+const use = z.object({ name: text, label: text, offered: count, used: count });
+const skillCount = use.extend({ use: skillUse.nullable() });
+const actionGap = z.object({ name: text, label: text, rosters: names });
+const skillGap = actionGap.extend({ use: skillUse.nullable() });
+const source = z.object({
+  id: text,
+  label: text,
+  modified: text,
+  gameTypes: z.array(matchType),
+});
+const rosterCoverage = z.object({
+  roster: text,
+  matches: count,
+  actions: z.array(use),
+  skills: z.array(skillCount),
+});
+
+const coverageView = z.object({
+  sources: z.array(source),
+  source: text.nullable(),
+  gameType: matchType,
+  matches: count,
+  neverUsedSkills: z.array(skillGap),
+  neverChosenActions: z.array(actionGap),
+  rosters: z.array(rosterCoverage),
+});
+export type CoverageView = z.infer<typeof coverageView>;
+
 const tool = <Input extends z.ZodType, Output extends z.ZodType>(
   description: string,
   input: Input,
@@ -387,6 +416,15 @@ export const TOOLS = {
     "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs. It passes when every game type has a run, the change pooled over them is not below zero, and no game type and no roster within one has an interval wholly below zero.",
     byId,
     judgement
+  ),
+  get_coverage: tool(
+    "Which actions each roster was offered and chose, and which skills it held and used, for one game type, from a coverage run. Leave out source for the newest that has the game type.",
+    z.object({
+      gameType: matchType.default("sevens"),
+      source: text.optional(),
+      roster: text.optional(),
+    }),
+    coverageView
   ),
 };
 

@@ -251,7 +251,8 @@ function StartForm({
   const set = (change: Partial<Form>) => {
     setForm((old) => ({ ...old, ...change }));
   };
-  const candidate = chosen.candidate || (candidates[0]?.value ?? "");
+  const saved = candidates.some((c) => c.value === chosen.candidate);
+  const candidate = saved ? chosen.candidate : (candidates[0]?.value ?? "");
   const form = { ...chosen, candidate };
   const lab = LAB_KINDS.has(form.kind);
   const blocked = lab && candidate === "";

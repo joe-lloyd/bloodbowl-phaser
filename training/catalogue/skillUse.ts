@@ -21,7 +21,9 @@ const INJURY = "Counted in the injury odds.";
 const PASSING = "Counted in pass, catch or interception odds.";
 const UNRELIABLE =
   "Plans leave its roll out. It only avoids this player on a touchback.";
-const NEVER_OFFERED = "No plan uses it, so the coach never declares it.";
+const replaces = (pays: string) =>
+  chooses(`Plans it in place of a block, alone or on a Blitz, when ${pays}.`);
+const ARMOUR_OR_ONE = "the armour roll beats the risk of rolling a 1";
 const TEAM_MATE_THROW = "Counted when it aims a team-mate throw.";
 const ACCEPTS = "A reaction it always accepts without weighing it.";
 
@@ -69,7 +71,7 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.FOUL_APPEARANCE]: ENGINE,
   [SkillType.HORNS]: ENGINE,
   [SkillType.IRON_HARD_SKIN]: prices(INJURY),
-  [SkillType.MONSTROUS_MOUTH]: ignores(NEVER_OFFERED),
+  [SkillType.MONSTROUS_MOUTH]: replaces("the target carries the ball"),
   [SkillType.PREHENSILE_TAIL]: ENGINE,
   [SkillType.TENTACLES]: ENGINE,
   [SkillType.TWO_HEADS]: prices("Counted in dodge odds."),
@@ -103,13 +105,19 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.ALWAYS_HUNGRY]: prices(TEAM_MATE_THROW),
   [SkillType.ANIMAL_SAVAGERY]: ignores(UNRELIABLE),
   [SkillType.ANIMOSITY]: ENGINE,
-  [SkillType.BALL_AND_CHAIN]: ignores(NEVER_OFFERED),
+  [SkillType.BALL_AND_CHAIN]: chooses(
+    "Plans each square of a swing, weighing hits on opponents against harm to its own side."
+  ),
   [SkillType.BLOODLUST]: chooses("Plans feeding and decides its reactions."),
   [SkillType.BOMBARDIER]: ignores("Offered, but no plan throws a bomb."),
   [SkillType.BONE_HEAD]: ignores(UNRELIABLE),
-  [SkillType.BREATHE_FIRE]: ignores(NEVER_OFFERED),
-  [SkillType.BREATHE_FIRE_ICE]: ignores(NEVER_OFFERED),
-  [SkillType.CHAINSAW]: ignores(NEVER_OFFERED),
+  [SkillType.BREATHE_FIRE]: replaces(
+    "knocking the target down beats the risk of rolling a 1"
+  ),
+  [SkillType.BREATHE_FIRE_ICE]: ignores(
+    "The engine has no rule for it, so it is never offered."
+  ),
+  [SkillType.CHAINSAW]: replaces(ARMOUR_OR_ONE),
   [SkillType.DECAY]: ENGINE,
   [SkillType.DRUNKARD]: prices("Counted in rush odds."),
   [SkillType.HATRED]: ENGINE,
@@ -122,12 +130,12 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.PICK_ME_UP]: ENGINE,
   [SkillType.PLAGUE_RIDDEN]: ENGINE,
   [SkillType.POGO]: ignores("Routes have no jumps, so it never leaps."),
-  [SkillType.PROJECTILE_VOMIT]: ignores(NEVER_OFFERED),
+  [SkillType.PROJECTILE_VOMIT]: replaces(ARMOUR_OR_ONE),
   [SkillType.REALLY_STUPID]: chooses("Moves a team-mate next to it first."),
   [SkillType.REGENERATION]: prices(INJURY),
   [SkillType.RIGHT_STUFF]: chooses("Plans team-mate throws of this player."),
   [SkillType.SECRET_WEAPON]: ENGINE,
-  [SkillType.STAB]: ignores(NEVER_OFFERED),
+  [SkillType.STAB]: replaces("the armour roll pays"),
   [SkillType.SQUIG_RAGE]: ENGINE,
   [SkillType.SQUIG_RESTRAINT]: ENGINE,
   [SkillType.STUNTY]: prices("Counted in dodge and injury odds."),

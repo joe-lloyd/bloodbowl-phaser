@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { errorText } from "../../src/ui/errorText";
+import { ScreenVisit } from "./screenVisit";
 
 export type Load<Value> =
   | { kind: "loading" }
@@ -27,4 +28,14 @@ export function useLoad<Value>(load: () => Promise<Value>) {
     setRound((n) => n + 1);
   }, []);
   return { state, reload };
+}
+
+export function useVisitLoad<Value>(load: () => Promise<Value>) {
+  const loaded = useLoad(load);
+  const visit = useContext(ScreenVisit);
+  const { reload } = loaded;
+  useEffect(() => {
+    if (visit !== null) reload();
+  }, [visit, reload]);
+  return loaded;
 }

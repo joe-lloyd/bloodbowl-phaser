@@ -46,6 +46,7 @@ describe("the training page's WebMCP tools", () => {
       "get_run",
       "cancel_run",
       "judge_candidate",
+      "get_coverage",
     ]);
     expect(registered.some(({ signal }) => signal.aborted)).toBe(false);
     cleanup();

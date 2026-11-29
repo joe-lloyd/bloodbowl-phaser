@@ -126,7 +126,7 @@ describe("training ground API", () => {
     expect(troll?.skills.map(({ name, use }) => `${name}: ${use}`)).toEqual([
       "Always Hungry: prices",
       "Mighty Blow: prices",
-      "Projectile Vomit: ignores",
+      "Projectile Vomit: chooses",
       "Really Stupid: chooses",
       "Regeneration: prices",
       "Throw Team-mate: chooses",
@@ -261,6 +261,7 @@ describe("training ground MCP endpoint", () => {
       "get_run",
       "cancel_run",
       "judge_candidate",
+      "get_coverage",
     ]);
     const saved = await client.callTool({
       name: "save_candidate",
