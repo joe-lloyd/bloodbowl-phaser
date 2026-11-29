@@ -130,6 +130,33 @@ describe("Jump plans", () => {
     expect(await choose(subject)).toMatchObject({ type: "jump", x: 19 });
   });
 
+  it("dodges a Wardancer out of two markers when Dodge makes the walk safer than the leap", async () => {
+    const subject = game({
+      roster: RosterName.WOOD_ELF,
+      ours: [
+        {
+          playerIndex: 0,
+          x: 17,
+          y: 5,
+          hasBall: true,
+          skills: [SkillType.BLOCK, SkillType.DODGE, SkillType.LEAP],
+        },
+      ],
+      theirs: markers.map((marker) => ({ ...marker, x: 17 })),
+    });
+    const id = ourId(subject, 0);
+    expect(await choose(subject)).toEqual({
+      type: "declare-action",
+      playerId: id,
+      action: "move",
+    });
+    expect(await choose(subject)).toMatchObject({
+      type: "move",
+      playerId: id,
+      path: [{ x: 18 }],
+    });
+  });
+
   it("walks round a prone player when the walk is free", async () => {
     const subject = await leaperBehind([]);
     expect(await choose(subject)).toMatchObject({ type: "move" });
