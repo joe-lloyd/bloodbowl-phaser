@@ -1,0 +1,185 @@
+import { describe, expect, it } from "vitest";
+import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { type HeadlessCommand } from "../../src/headless/protocol";
+import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { type PlayerPlacement } from "../../src/types/Scenario";
+import { RosterName } from "../../src/types/Team";
+import { enumerateDecision } from "../../src/simulation/candidates";
+import { createPlannerCoach } from "../../src/simulation/ai/planner";
+import { createCoachRng } from "../../src/simulation/rng";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+
+const FANATIC_INDEX = 6;
+
+function game(
+  ours: PlayerPlacement[],
+  theirs: PlayerPlacement[],
+  seed = 1
+): HeadlessGame {
+  return new HeadlessGame({
+    seed,
+    scenario: {
+      id: "ball-and-chain-plans",
+      name: "Ball & Chain choices",
+      description: "",
+      setup: {
+        team1Roster: RosterName.GOBLIN,
+        team1Placements: ours,
+        team2Placements: theirs,
+        activeTeam: "team1",
+        turn: 3,
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        teamRerolls: { team1: 0, team2: 0 },
+      },
+    },
+  });
+}
+
+function fanaticId(subject: HeadlessGame): string {
+  const fanatic = subject.ctx.teams[0].players.find(
+    (p) => p.positionName === "Fanatic"
+  );
+  return fixtureValue(fanatic).id;
+}
+
+async function choose(subject: HeadlessGame): Promise<HeadlessCommand> {
+  const coach = createPlannerCoach();
+  const point = await enumerateDecision(subject, null);
+  const choice = await coach.choose({
+    game: subject,
+    snapshot: subject.snapshot(),
+    point,
+    rng: createCoachRng(1),
+  });
+  const command = fixtureValue(point.candidates[choice.index]).commands[0];
+  const response = await subject.execute(command);
+  expect(response.ok, JSON.stringify(command)).toBe(true);
+  return command;
+}
+
+const fanatic: PlayerPlacement = { playerIndex: FANATIC_INDEX, x: 10, y: 5 };
+
+function nextToTwo(seed = 1): HeadlessGame {
+  return game(
+    [fanatic, { playerIndex: 1, x: 2, y: 9 }],
+    [
+      { playerIndex: 0, x: 11, y: 4 },
+      { playerIndex: 1, x: 11, y: 5 },
+      { playerIndex: 2, x: 11, y: 6 },
+      { playerIndex: 3, x: 18, y: 1, hasBall: true },
+    ],
+    seed
+  );
+}
+
+describe("Ball & Chain plans", () => {
+  it("swings a Fanatic standing next to opponents and away from his team-mates", async () => {
+    const subject = nextToTwo();
+    const id = fanaticId(subject);
+    expect(await choose(subject)).toEqual({
+      type: "declare-action",
+      playerId: id,
+      action: "ballAndChain",
+    });
+    expect(await choose(subject)).toEqual({
+      type: "ball-and-chain",
+      playerId: id,
+      x: 1,
+      y: 0,
+    });
+  });
+
+  it("keeps a Fanatic still beside his own carrier in the cage", async () => {
+    const subject = game(
+      [
+        fanatic,
+        { playerIndex: 0, x: 9, y: 5, hasBall: true },
+        { playerIndex: 1, x: 11, y: 5 },
+        { playerIndex: 2, x: 10, y: 4 },
+        { playerIndex: 3, x: 10, y: 6 },
+        { playerIndex: 4, x: 9, y: 4 },
+        { playerIndex: 5, x: 9, y: 6 },
+      ],
+      [
+        { playerIndex: 0, x: 13, y: 5 },
+        { playerIndex: 1, x: 6, y: 2 },
+      ]
+    );
+    const id = fanaticId(subject);
+    const declared: HeadlessCommand[] = [];
+    for (let i = 0; i < 40; i++) {
+      if (
+        subject.ctx.gameService.getState().turn.teamId !==
+        subject.ctx.teams[0].id
+      )
+        break;
+      const command = await choose(subject);
+      if (command.type === "end-turn") break;
+      declared.push(command);
+    }
+    expect(declared).not.toContainEqual({
+      type: "declare-action",
+      playerId: id,
+      action: "ballAndChain",
+    });
+  });
+
+  it("plays a whole swing through the engine and reaches the next decision", async () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const subject = nextToTwo(seed);
+      const id = fanaticId(subject);
+      expect(await choose(subject)).toMatchObject({
+        playerId: id,
+        action: "ballAndChain",
+      });
+      let steps = 0;
+      while (subject.ctx.gameService.getState().activePlayer?.id === id) {
+        await choose(subject);
+        steps++;
+        expect(steps).toBeLessThan(30);
+      }
+      const point = await enumerateDecision(subject, null);
+      expect(point.candidates.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("pushes a team-mate the Fanatic lurches into rather than knock him down", async () => {
+    const picked: string[] = [];
+    for (let seed = 1; picked.length < 3 && seed < 200; seed++) {
+      const subject = game(
+        [
+          fanatic,
+          { playerIndex: 1, x: 11, y: 4 },
+          { playerIndex: 2, x: 11, y: 5 },
+          { playerIndex: 3, x: 11, y: 6 },
+        ],
+        [{ playerIndex: 0, x: 18, y: 1, hasBall: true }],
+        seed
+      );
+      const id = fanaticId(subject);
+      await subject.execute({
+        type: "declare-action",
+        playerId: id,
+        action: "ballAndChain",
+      });
+      await subject.execute({
+        type: "ball-and-chain",
+        playerId: id,
+        x: 1,
+        y: 0,
+      });
+      const point = await enumerateDecision(subject, null);
+      const pending = point.pending;
+      if (pending?.type !== "block-dice" || pending.choiceStage !== "pick")
+        continue;
+      const types = pending.options.map((o) => o.type);
+      if (!types.includes("push") || !types.includes("pow")) continue;
+      const command = await choose(subject);
+      expect(command.type).toBe("choose-block-result");
+      if (command.type === "choose-block-result")
+        picked.push(fixtureValue(pending.options[command.index]).type);
+    }
+    expect(picked).toEqual(["push", "push", "push"]);
+  });
+});

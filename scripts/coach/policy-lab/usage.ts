@@ -39,6 +39,7 @@ const PLAYS: readonly [string, string][] = [
   ["blitzes with Chainsaw", "blitz-chainsaw"],
   ["blitzes with Breathe Fire", "blitz-breathe-fire"],
   ["blitzes with Monstrous Mouth", "blitz-chomp"],
+  ["swings the ball and chain", "ball-and-chain"],
   ["blitzes", "blitz"],
   ["fouls", "foul"],
   ["blocks", "block"],
