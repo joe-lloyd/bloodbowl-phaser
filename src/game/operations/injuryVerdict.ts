@@ -54,6 +54,11 @@ const SHORT_CASUALTY: readonly CasualtyGrade[] = [
   CasualtyGrade.DEAD,
 ];
 
+export interface CasualtyRoller {
+  dice: DiceController;
+  eventBus: FlowContext["eventBus"];
+}
+
 function rollShortCasualty(dice: DiceController, player: Player): CasualtyRecord {
   const roll = dice.rollD6(`Casualty D6 (${player.playerName})`, player.teamId);
   const grade = SHORT_CASUALTY[roll - 1] ?? CasualtyGrade.DEAD;
@@ -61,17 +66,29 @@ function rollShortCasualty(dice: DiceController, player: Player): CasualtyRecord
 }
 
 export function rollCasualty(
-  dice: DiceController,
+  roller: CasualtyRoller,
   player: Player,
   table: InjuryTableId
 ): CasualtyRecord {
   return table === "standard"
-    ? rollRulebookCasualty(dice, player)
-    : rollShortCasualty(dice, player);
+    ? rollRulebookCasualty(roller, player)
+    : rollShortCasualty(roller.dice, player);
+}
+
+function announceDecay(
+  eventBus: CasualtyRoller["eventBus"],
+  player: Player,
+  grade: CasualtyGrade
+): void {
+  eventBus.emit(GameEventNames.SkillTriggered, {
+    playerId: player.id,
+    skill: SkillType.DECAY,
+    effect: `Decay: +1 to the Casualty Roll makes it ${grade}`,
+  });
 }
 
 function rollRulebookCasualty(
-  dice: DiceController,
+  { dice, eventBus }: CasualtyRoller,
   player: Player
 ): CasualtyRecord {
   const niggles = player.injuries.filter(
@@ -83,6 +100,9 @@ function rollRulebookCasualty(
     player.teamId
   );
   const grade = casualtyGrade(roll + niggles + decay);
+  if (grade !== casualtyGrade(roll + niggles)) {
+    announceDecay(eventBus, player, grade);
+  }
   const result = gradeResult(grade);
   if (grade !== CasualtyGrade.LASTING_INJURY) return { result, grade };
   const d6 = dice.rollD6(`Lasting Injury (${player.playerName})`, player.teamId);
@@ -103,11 +123,11 @@ const BAND_RESULTS: Record<
 
 export function injuryVerdict(
   band: InjuryBand,
-  dice: DiceController,
+  roller: CasualtyRoller,
   player: Player
 ): InjuryVerdict {
   if (band === InjuryBand.CASUALTY_ROLL) {
-    const casualty = rollRulebookCasualty(dice, player);
+    const casualty = rollRulebookCasualty(roller, player);
     return { result: casualty.result, casualty, seriousKnockout: false };
   }
   return {

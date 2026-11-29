@@ -94,7 +94,7 @@ export async function drinkPotion(
       await new CasualtyOperation(
         player.id,
         rollCasualty(
-          dice,
+          { dice, eventBus: context.eventBus },
           player,
           playerInjuryTable(context.gameService, player)
         )
