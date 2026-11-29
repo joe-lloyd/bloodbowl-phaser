@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useContext, useEffect } from "react";
 import { BloodBowlTable } from "../../src/ui/components/componentWarehouse/BloodBowlTable";
 import { Chip, Stat } from "../../src/ui/components/componentWarehouse/HudBits";
 import { Notice } from "../../src/ui/components/componentWarehouse/HudPage";
@@ -14,6 +14,7 @@ import type {
   RunResult,
 } from "../boundary/schemas";
 import { Loaded } from "./Loaded";
+import { ScreenVisit } from "./screenVisit";
 import { between, MATCH_TYPE_LABELS, signed } from "./text";
 import { useLoad } from "./useLoad";
 
@@ -140,7 +141,11 @@ function CandidateJudgement({ candidate }: { candidate: string }) {
     () => api.judgeCandidate({ id: candidate }),
     [candidate]
   );
-  const { state } = useLoad(load);
+  const { state, reload } = useLoad(load);
+  const visit = useContext(ScreenVisit);
+  useEffect(() => {
+    if (visit !== null) reload();
+  }, [visit, reload]);
   return (
     <Loaded state={state}>
       {(judgement) => <JudgementTable judgement={judgement} />}
