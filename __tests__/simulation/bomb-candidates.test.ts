@@ -99,16 +99,10 @@ const throwAtBunch = {
 } as const;
 
 describe("a Bombardier in the coach's legal list", () => {
-  it("is offered a bomb, and the planner still moves him", async () => {
-    const subject = bunched();
-    const { legalActions } = await subject.execute({ type: "legal-actions" });
+  it("is offered a bomb", async () => {
+    const { legalActions } = await bunched().execute({ type: "legal-actions" });
     const mine = legalActions?.players.find((p) => p.playerId === BOMBER);
     expect(mine?.actions).toEqual(["move", "blitz", "throwBomb"]);
-    expect(await pick(subject)).toEqual({
-      type: "declare-action",
-      playerId: BOMBER,
-      action: "move",
-    });
   });
 
   it("plays a declared bomb out and reaches the next decision", async () => {

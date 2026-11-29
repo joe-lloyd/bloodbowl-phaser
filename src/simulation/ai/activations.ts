@@ -98,6 +98,7 @@ export type Intent =
   | { kind: "reposition"; role: Role; route: Route }
   | { kind: "punt"; aim: Square }
   | { kind: "ball-and-chain"; aim: Square }
+  | { kind: "bomb"; aim: Square }
   | { kind: "stand-up" };
 
 export interface Activation {
