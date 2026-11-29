@@ -5,7 +5,6 @@ import { foundClub } from "../../../game/rules/club";
 import { saveTeam } from "../../../game/managers/TeamManager";
 import { errorText } from "../../errorText";
 import {
-  Field,
   HudButton,
   Notice,
   PageHeader,
@@ -59,16 +58,15 @@ export function ClubFounding() {
         subtitle="Draft a standard 600k Sevens team. That team is your Core Sevens squad, and it plays Street Bowl and Beach Bowl too. Every league and tournament game earns Star Player Points, so injuries, skills and deaths follow each player into every game type. Its career runs through the club league, one season at a time. A friendly keeps only the SPP you choose to count."
       />
       <Section title="Club name">
-        <Field label="Name">
-          <input
-            className="hud-field"
-            value={name}
-            maxLength={40}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-          />
-        </Field>
+        <input
+          aria-label="Club name"
+          className="hud-field"
+          value={name}
+          maxLength={40}
+          onChange={(event) => {
+            setName(event.target.value);
+          }}
+        />
       </Section>
       <Section title="Rosters">
         <RosterPicker onChoose={(roster) => void found(roster)} />

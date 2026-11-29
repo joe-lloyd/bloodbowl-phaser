@@ -147,7 +147,6 @@ export const CoinFlipOverlay: React.FC<CoinFlipProps> = ({ eventBus }) => {
         />
       }
     >
-      {step === "START" && <p className="text-hud-bone">Who will kick off?</p>}
       {step === "RESULT" && winner && (
         <TossWinner
           name={winner.name}

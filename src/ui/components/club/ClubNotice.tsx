@@ -5,14 +5,7 @@ import { HudButton, Notice } from "../componentWarehouse/HudKit";
 
 function CompetitionLine({ team }: { team: Team }) {
   const league = homeLeagueOf(team);
-  if (!team.activeCompetitionId)
-    return (
-      <Notice tone="info" title="Club">
-        The club plays Sevens, Street Bowl and Beach Bowl, and Gutter Bowl once
-        it opens, each with the squad picked under Squads. Its career runs
-        through the club league, one season at a time.
-      </Notice>
-    );
+  if (!team.activeCompetitionId) return null;
   if (team.activeCompetitionId === league.leagueId)
     return (
       <Notice tone="gold" title={`Season ${String(league.season)} under way`}>

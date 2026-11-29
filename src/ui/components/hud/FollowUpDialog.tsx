@@ -150,8 +150,6 @@ function FollowUpDialogView({
           </HudButton>
         </DialogActions>
       }
-    >
-      <p>Do you want to follow up into the defender&apos;s square?</p>
-    </DialogShell>
+    />
   );
 }

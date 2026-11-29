@@ -47,9 +47,6 @@ function ReadyToPlay({
   return (
     <section aria-label="Ready to play" className="space-y-3">
       <Heading title="Ready to play" count={names.length} />
-      <p className="text-hud-sm text-hud-dim">
-        Built from the full stat lines. Pick one to build it.
-      </p>
       {names.length > 0 && (
         <div
           role="list"

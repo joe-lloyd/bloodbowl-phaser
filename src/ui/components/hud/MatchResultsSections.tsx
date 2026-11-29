@@ -254,11 +254,6 @@ export function LeaveControls(props: LeaveProps) {
       <button
         onClick={onLeave}
         disabled={!canExit}
-        title={
-          canExit
-            ? undefined
-            : "Confirm MVP nomination and SPP for both teams before leaving"
-        }
         className={`${hudButtonClass("primary", "lg")} mt-6`}
       >
         {leaveLabel(props)}
