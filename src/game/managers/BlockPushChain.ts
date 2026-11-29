@@ -13,6 +13,7 @@ import { BounceOperation } from "../operations/BounceOperation";
 import { type CrowdFall, CrowdInjuryOperation } from "../operations/CrowdInjuryOperation";
 import { trapdoorOpens } from "../inducements/matchInducements";
 import { barricadeBetween, pushLandingAt } from "../rules/pitchSquares";
+import { dropIntoSewerPit } from "../rules/playerLocation";
 import { activeRules } from "../variants/activeMatch";
 import { type PushContext, foldTrigger } from "../skills";
 import { steadyFootingSaves } from "../rules/steadyFooting";
@@ -562,14 +563,7 @@ export abstract class BlockPushChain extends BlockActivation {
 
   private dropIntoPit(player: Player, from: Square, pit: Square): void {
     const carriedBall = ballAt(this.state, from);
-    delete player.gridPosition;
-    player.sewerPit = { ...pit };
-    this.eventBus.emit(GameEventNames.PlayerFellIntoPit, {
-      playerId: player.id,
-      from,
-      pit: { ...pit },
-    });
-    this.eventBus.emit(GameEventNames.PlayerStatusChanged, player);
+    dropIntoSewerPit(player, { from, pit }, this.eventBus);
     if (carriedBall !== undefined) {
       placeBall(this.state, carriedBall, pit);
       this.flow()?.add(new BounceOperation(pit, { ball: carriedBall }), true);
