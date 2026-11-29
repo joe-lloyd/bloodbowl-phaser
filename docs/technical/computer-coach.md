@@ -325,19 +325,19 @@ on the ground counted as lost unless a team-mate could reach it, and then
 as half lost, and the punter could not move first. Over 64 Sevens and 64
 Street Bowl matches with a Dark Elf Runner, the best punt was positive in 2
 of 90 offers, with a median of −28, against carrier moves worth 50 to 176.
-It still punts rarely: in 256 matches with the new pricing, the Runner held
-the ball with a Punt open 159 times and punted once, on his last turn, a
-touchdown ahead, to keep the ball from the opponent's last turn. Carrying
-the ball usually stays better.
+A walk before the punt is planned only to a square where punting still
+beats keeping the ball. A first version credited the punt with the walk's
+own progress, and in one Street Bowl match the Runner declared a Punt,
+walked to the sideline and kept the ball there.
 
 On 29 November the change played 2,560 paired games against the coach
 before it, on fresh seeds: 640 in each of Sevens, Street Bowl, Gutter Bowl
 and Beach Bowl, every one with a Dark Elf or Ogre team. Points share moved by
-exactly zero for both rosters in every game type, because neither of its two
-punts, one in Sevens and one in Gutter Bowl, changed a score. That is 2 punts
-in 768 Dark Elf team-matches, or 2 in 256 for the build with a Runner, the
-only Dark Elf with Punt. Decisions took no longer: the Runner build spent
-2.6 seconds deciding per Sevens match under both coaches.
+exactly zero for both rosters in every game type. It punted once, in Sevens,
+and that punt did not change the score: 1 punt in 768 Dark Elf team-matches,
+or 1 in 256 for the build with a Runner, the only Dark Elf with Punt. In a
+coverage run of 80 matches per game type it punted once in Gutter Bowl and
+once in Beach Bowl. Decisions took no longer.
 
 ### Kick Team-mate
 
@@ -354,9 +354,9 @@ Sevens and Street Bowl, his kick was weighed 1,042 times and was worth
 taking 17 times. An Ogre Blocker beside the same Gnoblar threw better in 6
 of those, and another play, most often a run into the end zone, was better
 in the other 11. Every launch the coach chose in those matches went to a
-Blocker. In the 2,560 paired games above the Runt Punter kicked once in each
-game type, 4 times in 512 Ogre team-matches, and the coach before the change
-made the same 4 launches under the name of throws.
+Blocker. In the 2,560 paired games above the Runt Punter kicked twice in 512
+Ogre team-matches, and every Ogre game ended as it did under the coach
+before the change.
 
 ### Setups
 
