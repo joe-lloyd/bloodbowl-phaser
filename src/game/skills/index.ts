@@ -349,22 +349,31 @@ export async function foldTrigger(
   }
 }
 
-export function activationGates(
+export function activationDeclared(
   player: Player,
   action: ActionType,
   teammates: Player[]
-): ActivationGate[] {
+): ActivationDeclaredContext {
   const ctx: ActivationDeclaredContext = {
     player,
     action,
     teammates,
     gates: [],
+    triggers: [],
   };
   for (const skill of player.skills) {
     if (!skillInEffect(player, skill.type)) continue;
     SkillRegistry.get(skill.type)?.onActivationDeclared?.(ctx, player);
   }
-  return ctx.gates;
+  return ctx;
+}
+
+export function activationGates(
+  player: Player,
+  action: ActionType,
+  teammates: Player[]
+): ActivationGate[] {
+  return activationDeclared(player, action, teammates).gates;
 }
 
 export async function foldBlockResult(
