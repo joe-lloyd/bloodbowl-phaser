@@ -37,7 +37,6 @@ import { SKILL_PLANS } from "./skillActivations";
 import { foulActivations } from "./foulActivations";
 import { gatePriced } from "./gateActivations";
 import { puntActivations } from "./puntActivations";
-import { fumblerooskiActivations } from "./fumblerooskiActivations";
 import { pickupActivation } from "./pickupActivations";
 import {
   pendingReplacement,
@@ -99,7 +98,6 @@ export type Intent =
   | { kind: "reposition"; role: Role; route: Route }
   | { kind: "punt"; aim: Square }
   | { kind: "ball-and-chain"; aim: Square }
-  | { kind: "fumblerooski"; aim: Square }
   | { kind: "stand-up" };
 
 export interface Activation {
@@ -149,11 +147,7 @@ function carrierOptions(
   actions: ReadonlySet<ActionType>
 ): Activation[] {
   const out: Activation[] = [];
-  if (actions.has("move"))
-    out.push(
-      ...carrierActivations(c, player),
-      ...fumblerooskiActivations(c, player)
-    );
+  if (actions.has("move")) out.push(...carrierActivations(c, player));
   if (actions.has("handoff")) out.push(...handoffActivations(c, player));
   if (actions.has("pass")) out.push(...passActivations(c, player));
   if (actions.has("punt")) out.push(...puntActivations(c, player));
@@ -289,10 +283,7 @@ function hitMarkersFirst(c: Context, plans: Activation[]): Activation[] {
 function movementContinuation(c: Context, player: Player): Activation[] {
   if (holdsFeedingSupport(c, player)) return [];
   if (carrierOf(c.board)?.id === player.id)
-    return [
-      ...carrierActivations(c, player),
-      ...fumblerooskiActivations(c, player),
-    ];
+    return carrierActivations(c, player);
   return [
     ...pickupActivation(c, player),
     ...repositionActivation(c, player, roleSquares(c)),
