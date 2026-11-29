@@ -53,8 +53,9 @@ export function server(
     processes: fake.processes,
     now,
   });
+  const handlers = toolHandlers({ candidates, runs });
   const handle = trainingHandler({
-    handlers: toolHandlers({ candidates, runs }),
+    handlers,
     root: dir,
     hosts: new Set(["training.test"]),
   });
@@ -75,7 +76,7 @@ export function server(
       body: parseJson(await response.text(), z.unknown()),
     };
   };
-  return { dir, handle, call, ...fake };
+  return { dir, handlers, handle, call, ...fake };
 }
 
 export function writeFiles(folder: string, files: Record<string, string>) {

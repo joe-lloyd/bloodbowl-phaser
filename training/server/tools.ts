@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import {
   ALL_ROSTERS,
+  runRequestSchema,
   TOOLS,
   type ToolName,
   type ToolOutput,
@@ -37,7 +38,9 @@ export function toolHandlers({ candidates, runs }: Stores) {
     delete_candidate: serve(TOOLS.delete_candidate.input, ({ id }) => ({
       deleted: candidates.remove(id),
     })),
-    start_run: serve(TOOLS.start_run.input, runs.start),
+    start_run: serve(TOOLS.start_run.input, (fields) =>
+      runs.start(runRequestSchema.parse(fields))
+    ),
     list_runs: serve(TOOLS.list_runs.input, () => ({ runs: runs.list() })),
     get_run: serve(TOOLS.get_run.input, ({ id }) => runs.get(id)),
     cancel_run: serve(TOOLS.cancel_run.input, ({ id }) => runs.cancel(id)),

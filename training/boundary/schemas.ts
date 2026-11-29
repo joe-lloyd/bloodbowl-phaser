@@ -200,6 +200,31 @@ export const runRequestSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type RunRequest = z.infer<typeof runRequestSchema>;
+
+const runKind = z.enum(
+  nonEmpty(runRequestSchema.options.map((option) => option.shape.kind.value))
+);
+const runFields = z.object({
+  kind: runKind,
+  candidate: candidateId
+    .optional()
+    .describe("pilot, full and study: the saved candidate's id"),
+  gameType: matchType
+    .optional()
+    .describe("pilot and study: any game type but deathbowl; coverage: any"),
+  rosters: studyRosters
+    .optional()
+    .describe(
+      "study: the teams whose games it plays, every team when left out"
+    ),
+  games: z
+    .number()
+    .int()
+    .optional()
+    .describe("coverage: 8 to 20,000 matches; bench: 4 to 4,000"),
+  coach: benchCoach.optional().describe("bench: the coach it measures"),
+  vs: benchCoach.optional().describe("bench: the coach it plays against"),
+});
 const labKind = z.enum(["pilot", "full", "study"]);
 export type LabKind = z.infer<typeof labKind>;
 export type LabRequest = Extract<RunRequest, { kind: LabKind }>;
@@ -340,7 +365,7 @@ export const TOOLS = {
   ),
   start_run: tool(
     "Start a run on Daily Driver or the fleet. pilot plays 192 paired games of a candidate against the current weights on fixed seeds; full is the whole Sevens lab; study plays fresh seeds of one game type, kept to the named rosters' games when any are named; coverage counts which actions and skills each roster used; bench plays four-seat Deathbowl matches between two coaches.",
-    runRequestSchema,
+    runFields,
     runDetail
   ),
   list_runs: tool(

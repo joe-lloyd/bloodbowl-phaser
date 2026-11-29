@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { STOP } from "../../training/server/jobs";
+import { mcpServer } from "../../training/server/mcp";
 import { SAVED_AT, server, writeFiles } from "./trainingServer";
 
 const BRAVER = {
@@ -346,5 +349,85 @@ describe("training ground fleet runs", () => {
         meanPoints: { coach: 6, vs: 4 },
       },
     });
+  });
+});
+
+const RECORDED_PILOT = readFileSync(
+  path.join(import.meta.dirname, "fixtures", "street-bowl-pilot-log.txt"),
+  "utf8"
+);
+
+describe("training ground run progress", () => {
+  it("keeps a finished pilot's last count through its stage gate", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, { log: RECORDED_PILOT, exit: "0\n" });
+    finish(1001);
+
+    const listed = await call("list_runs", {});
+
+    expect(listed.body).toMatchObject({
+      runs: [
+        {
+          state: "finished",
+          progress: { stage: "pilot", done: 192, total: 192 },
+        },
+      ],
+    });
+  });
+
+  it("moves a full lab on to confirmation after the pilot's gate", async () => {
+    const { call, launched } = await pilot();
+    await call("start_run", { kind: "full", candidate: "braver-halflings" });
+    const full = launched[1];
+    if (!full) throw new Error("The full lab was not launched");
+    writeFiles(full.folder, { log: RECORDED_PILOT });
+
+    const run = await call("get_run", { id: "full-20261128-120000" });
+
+    expect(run.body).toMatchObject({
+      state: "running",
+      progress: { stage: "confirmation", done: 0, total: 0 },
+    });
+  });
+});
+
+describe("training ground MCP discovery", () => {
+  it("advertises start_run's inputs and starts a run with them", async () => {
+    const { handlers, launched } = server();
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await mcpServer(handlers).connect(serverSide);
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(clientSide);
+
+    const { tools } = await client.listTools();
+    const start = tools.find(({ name }) => name === "start_run");
+
+    expect(start?.inputSchema.required).toEqual(["kind"]);
+    expect(Object.keys(start?.inputSchema.properties ?? {})).toEqual([
+      "kind",
+      "candidate",
+      "gameType",
+      "rosters",
+      "games",
+      "coach",
+      "vs",
+    ]);
+    expect(start?.inputSchema.properties?.["kind"]).toMatchObject({
+      enum: ["pilot", "full", "study", "coverage", "bench"],
+    });
+    const started = await client.callTool({
+      name: "start_run",
+      arguments: { kind: "coverage", gameType: "deathbowl", games: 64 },
+    });
+    expect(started.isError).toBe(false);
+    expect(launched.map(({ job }) => job.args.slice(1, 5))).toEqual([
+      ["coverage-20261128-120000", "coverage", "64", "2000000"],
+    ]);
+    const refused = await client.callTool({
+      name: "start_run",
+      arguments: { kind: "pilot" },
+    });
+    expect(refused.isError).toBe(true);
+    await client.close();
   });
 });

@@ -25,13 +25,12 @@ export function progressOf(
       total = Number(counted[2]);
       continue;
     }
-    if (!line.startsWith('{"stage": ')) continue;
+    if (!line.startsWith('{"stage": ') || stage >= stages.length - 1) continue;
     stage++;
     done = 0;
     total = 0;
   }
-  const at = Math.min(stage, stages.length - 1);
-  return { stage: stages[at] ?? "", done, total };
+  return { stage: stages[stage] ?? "", done, total };
 }
 
 export const coverageMatches = (file: string, gameType: MatchType) =>
