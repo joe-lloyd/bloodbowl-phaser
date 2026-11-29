@@ -342,6 +342,24 @@ const coverageView = z.object({
 });
 export type CoverageView = z.infer<typeof coverageView>;
 
+const weightStep = z.object({
+  gameType,
+  weight: weightName,
+  from: count,
+  to: count,
+});
+export type WeightStep = z.infer<typeof weightStep>;
+
+const variety = z.object({
+  candidate: count,
+  current: count,
+  interval: interval.nullable(),
+});
+export type VarietyCheck = z.infer<typeof variety>;
+
+const guardRow = z.object({ roster: text, actions: variety, skills: variety });
+export type GuardRow = z.infer<typeof guardRow>;
+
 const tool = <Input extends z.ZodType, Output extends z.ZodType>(
   description: string,
   input: Input,
