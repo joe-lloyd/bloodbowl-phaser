@@ -10,7 +10,10 @@ A forced comparison plays the board out from the same save with the same dice se
 
 ```sh
 pnpm exec tsx scripts/coach/pass-probe/run.ts --game-type sevens --games 320 --seed 41600 --samples 8 --hard --out sim-results/pass-probe/sevens.json
-pnpm exec tsx scripts/coach/pass-probe/report.ts sim-results/pass-probe/*.json --summary sim-results/pass-probe/summary.json
+pnpm exec tsx scripts/coach/pass-probe/measures.ts --game-type sevens --games 320 --seed 41600 --out sim-results/pass-probe/measures.json
+pnpm exec tsx scripts/coach/pass-probe/report.ts sim-results/pass-probe/sevens.json --measures sim-results/pass-probe/measures.json --summary sim-results/pass-probe/summary.json
 ```
+
+The simulator grants every Sevens team five Desperate Measures, so most teams hold Set Piece, which makes a pass accurate and caught on a 2+. `measures.ts` replays the start of each match to record who holds it, and `--measures` splits the report by it.
 
 The seed picks the pairing as the [coverage command](../action-coverage/README.md) does, so 320 seeds from a multiple of 32 give every roster 20 matches. The fleet script takes the same shape. Findings are in [Coach passing and rushing](../../../docs/technical/coach-passing-and-rushing.md).
