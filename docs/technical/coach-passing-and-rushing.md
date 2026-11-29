@@ -2,6 +2,17 @@
 
 This is the research for the training-ground work on rushing (TG6) and passing (TG7). It measures what the computer coach does with the ball in every game type, compares it with a stronger coach on the same boards, finds the causes in the code and proposes the changes in order. It changes no game or coach code. The numbers come from `main` at `e36ebec45`, measured on 29 November 2026 with the [pass and rush probe](../../scripts/coach/pass-probe/README.md). The full per-team tables for every game type are in [the data appendix](coach-passing-and-rushing-data.md).
 
+## Known limits
+
+Read the comparison numbers below with these caveats. Fix them before a coach change relies on the exact figures:
+
+- **Shared random stream.** `scripts/coach/pass-probe/playouts.ts` seeds every forced continuation from one constant stream, but the planner's own line from each sample's stream. When the planner draws a game plan on the first decision, every forced sample draws the same one. That can bias the forced-pass gain and shrink its standard error. Give each forced playout its own stream, seeded from its sample, and rerun the probe.
+- **Wording.** "Clearly better in 2%" is the observed rate. It is not a measured false-positive rate.
+- **Units.** The Hard shortlist denominators count different units in different tables: turns in one, shortlisted chances in another.
+- **Undercounts.** The appendix's Oracle games column divides by every observed team-match, not only those with a comparison. The forced-Rush result has no Deathbowl comparisons. The script review on #413 lists smaller undercounts in `analysis.ts`, `probe.ts` and `tally.ts`.
+
+The Set Piece finding does not depend on these limits, because nothing in the planner reads Set Piece at all.
+
 ## Findings
 
 - **On the boards the coach reaches today, a stronger coach also declines the pass.** At every pass chance the planner turned down, the probe played the position out twice on the same dice: once as the planner chose, once with the pass forced. In Sevens, for teams without Set Piece, the forced pass lost 0.40 touchdowns on average and came out clearly better in 13 of 611 (2%) tries. That is the test's false-positive rate. Hard, offered a pass in its shortlist, took it 4 times in 110. Street, Gutter and Beach Bowl agree.
