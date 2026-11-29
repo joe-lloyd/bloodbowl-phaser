@@ -4,6 +4,8 @@ import { GameEventNames } from "../../types/events";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { moveBallAndChain } from "../operations/BallAndChainOperation";
+import { type ThrowInFlight } from "../rules/balls";
+import { type Square } from "../variants/pitchLayouts";
 import type { BlockActivation } from "./BlockActivation";
 
 abstract class FollowUpStepOperation extends GameOperation {
@@ -73,6 +75,24 @@ export class InOrderOperation extends GameOperation {
     for (const operation of this.operations) {
       await context.flowManager.runToRest(operation);
     }
+  }
+}
+
+export class ThrowInOperation extends GameOperation {
+  public readonly name = "ThrowIn";
+
+  private from: Square;
+  private flight: ThrowInFlight;
+  constructor(from: Square, flight: ThrowInFlight) {
+    super();
+    this.from = from;
+    this.flight = flight;
+  }
+
+  execute(context: FlowContext): Promise<void> {
+    context.eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
+    context.gameService.throwInBall(this.from, this.flight);
+    return Promise.resolve();
   }
 }
 

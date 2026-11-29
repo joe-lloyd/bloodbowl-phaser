@@ -6,7 +6,7 @@ import { type PlayerPlacement } from "../../src/types/Scenario";
 import { SkillType } from "../../src/types/Skills";
 import type { MatchFormat } from "../../src/game/variants/activeMatch";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { MARKET, forceDice } from "../utils/pitchGame";
+import { BEACH, MARKET, forceDice } from "../utils/pitchGame";
 
 function onlineMatch(
   format: MatchFormat,
@@ -61,6 +61,47 @@ describe("game type edges online", () => {
     expect(lurched.ok).toBe(true);
     const fanatic = fixtureValue(match.guestGame.ctx.teams[0].players[0]);
     expect(fanatic.gridPosition).toEqual({ x: 10, y: 4 });
+    expect(stateChecksum(match.guestGame)).toBe(stateChecksum(match.game));
+    expect(match.resyncs).toBe(0);
+  });
+
+  it("throws a Dump-Off back onto the sand on both engines", async () => {
+    const match = onlineMatch(
+      BEACH,
+      [
+        [{ playerIndex: 0, x: 8, y: 2 }],
+        [
+          {
+            playerIndex: 0,
+            x: 9,
+            y: 1,
+            skills: [SkillType.DUMP_OFF],
+            hasBall: true,
+          },
+        ],
+      ],
+      [3, 2, 2, 2, 4, 2]
+    );
+    await match.host.executeLocal({
+      type: "declare-action",
+      playerId: "team1-player-1",
+      action: "block",
+    });
+    await match.host.executeLocal({
+      type: "block",
+      attackerId: "team1-player-1",
+      defenderId: "team2-player-1",
+    });
+    const answered = await match.guest.sendCommand({
+      type: "use-reaction",
+      accept: true,
+    });
+
+    expect(answered.ok).toBe(true);
+    expect(match.game.ctx.gameService.getState().balls[0].at).toEqual({
+      x: 8,
+      y: 1,
+    });
     expect(stateChecksum(match.guestGame)).toBe(stateChecksum(match.game));
     expect(match.resyncs).toBe(0);
   });

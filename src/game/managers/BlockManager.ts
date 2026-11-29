@@ -35,7 +35,8 @@ import { steadyFootingSaves } from "../rules/steadyFooting";
 import { restingBall } from "../rules/balls";
 import { PassController, type PassResult } from "../controllers/PassController";
 import { type FlowContext, GameFlowManager } from "../core/GameFlowManager";
-import { InOrderOperation, driveOver } from "./BlockOperations";
+import { InOrderOperation, ThrowInOperation, driveOver } from "./BlockOperations";
+import { isOnPitch } from "../rules/pitchSquares";
 import { snapshotRoll } from "./BlockRerolls";
 import {
   blockChoiceStage,
@@ -427,13 +428,14 @@ export class BlockManager extends BlockPushChain {
     },
     gs: FlowContext["gameService"]
   ): GameOperation {
+    const passController = gs.getPassController();
     const scatterPath =
       result.fumbled || result.accurate
         ? undefined
-        : gs.getPassController().scatterPass(to);
+        : passController.scatterPass(to);
     const finalPosition = result.fumbled
       ? { ...from }
-      : (scatterPath?.at(-1) ?? { ...to });
+      : passController.settleLanding(scatterPath?.at(-1) ?? { ...to });
 
     this.eventBus.emit(GameEventNames.PassAttempted, {
       playerId: passer.id,
@@ -445,7 +447,13 @@ export class BlockManager extends BlockPushChain {
       ...(scatterPath && { scatterPath }),
     });
 
-    gs.placeBall(restingBall(gs.getState(), from), finalPosition);
+    const ball = restingBall(gs.getState(), from);
+    if (!isOnPitch(finalPosition))
+      return new ThrowInOperation(scatterPath?.at(-2) ?? to, {
+        ball,
+        toward: finalPosition,
+      });
+    gs.placeBall(ball, finalPosition);
     const landingPlayer = result.fumbled
       ? undefined
       : gs.getPlayerAt(finalPosition.x, finalPosition.y);

@@ -3,6 +3,7 @@ import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
+  BEACH,
   MARKET,
   POW,
   PUSH,
@@ -167,5 +168,34 @@ describe("GB-M8 a downed player pushed into a sewer pit", () => {
 
     expect(lying.sewerPit).toEqual({ x: 9, y: 4 });
     expect(lying.status).toBe(PlayerStatus.ACTIVE);
+  });
+});
+
+describe("BB-M7 a Dump-Off that scatters off the sand", () => {
+  it("is thrown back in from the last square it crossed", async () => {
+    const { game, rolls } = pitchGame({
+      format: BEACH,
+      team1: [{ playerIndex: 0, x: 8, y: 2 }],
+      team2: [
+        { playerIndex: 0, x: 9, y: 1, skills: [SkillType.DUMP_OFF], hasBall: true },
+      ],
+    });
+    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
+    const runner = fixtureValue(game.ctx.teams[1].players[0]);
+    forceDice(game.ctx.rng, [3, 2, 2, 2, 4, 2]);
+    await game.execute({
+      type: "declare-action",
+      playerId: attacker.id,
+      action: "block",
+    });
+    await game.execute({
+      type: "block",
+      attackerId: attacker.id,
+      defenderId: runner.id,
+    });
+    await game.execute({ type: "use-reaction", accept: true });
+
+    expect(rolls).toContain("Throw-in Direction 4");
+    expect(game.ctx.gameService.getState().balls[0].at).toEqual({ x: 8, y: 1 });
   });
 });
