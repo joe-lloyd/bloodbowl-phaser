@@ -5,6 +5,7 @@ import {
   PageShell,
 } from "../../src/ui/components/componentWarehouse/HudPage";
 import { CandidatesScreen } from "./CandidatesScreen";
+import { RunsScreen } from "./RunsScreen";
 import { TeamsScreen } from "./TeamsScreen";
 import { WeightsScreen } from "./WeightsScreen";
 import { ScreenVisit } from "./screenVisit";
@@ -14,6 +15,7 @@ const SCREENS = [
   { id: "weights", label: "Weights", show: WeightsScreen },
   { id: "teams", label: "Teams", show: TeamsScreen },
   { id: "candidates", label: "Candidates", show: CandidatesScreen },
+  { id: "runs", label: "Runs", show: RunsScreen },
 ] as const;
 
 type ScreenId = (typeof SCREENS)[number]["id"];

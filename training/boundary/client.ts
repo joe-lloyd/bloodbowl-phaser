@@ -31,4 +31,9 @@ export const api = {
   listCandidates: typed("list_candidates", TOOLS.list_candidates.output),
   saveCandidate: typed("save_candidate", TOOLS.save_candidate.output),
   deleteCandidate: typed("delete_candidate", TOOLS.delete_candidate.output),
+  startRun: typed("start_run", TOOLS.start_run.output),
+  listRuns: typed("list_runs", TOOLS.list_runs.output),
+  getRun: typed("get_run", TOOLS.get_run.output),
+  cancelRun: typed("cancel_run", TOOLS.cancel_run.output),
+  judgeCandidate: typed("judge_candidate", TOOLS.judge_candidate.output),
 };

@@ -28,3 +28,11 @@ export function matches(query: string, ...texts: string[]): boolean {
   const haystack = texts.join(" ").toLowerCase();
   return words.every((word) => haystack.includes(word));
 }
+
+const points = (value: number) => Math.abs(value * 100).toFixed(1);
+
+export const signed = (value: number) =>
+  `${value < 0 ? "−" : "+"}${points(value)}`;
+
+export const between = ({ low, high }: { low: number; high: number }) =>
+  `${signed(low)} to ${signed(high)}`;
