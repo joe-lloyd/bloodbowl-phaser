@@ -126,7 +126,7 @@ describe("training ground API", () => {
     expect(troll?.skills.map(({ name, use }) => `${name}: ${use}`)).toEqual([
       "Always Hungry: prices",
       "Mighty Blow: prices",
-      "Projectile Vomit: ignores",
+      "Projectile Vomit: chooses",
       "Really Stupid: chooses",
       "Regeneration: prices",
       "Throw Team-mate: chooses",
