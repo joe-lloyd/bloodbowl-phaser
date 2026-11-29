@@ -295,6 +295,45 @@ That is 4,200 games, about ten minutes on 14 cores. The fit prints how it
 and the committed weights do on held-out games. Keep the new weights only if
 they rank positions better, then bench Hard against a frozen copy of main.
 
+### The position score on the plus
+
+Deathbowl uses the two-team weights, with the points gap to the leader at
+0.1 and centre control at 0.03, both set by hand. A fit from four-seat
+self-play predicts better and plays no better, so it did not ship.
+
+The fit read 127,872 turn-start boards from 1,998 four-seat planner games,
+seeds 300000 to 303499. Each board is labelled with that seat's final
+points minus the mean rival points, over 10. On held-out games the fit
+explained 15.7% of the variance. The hand-set weights did worse than
+guessing the mean, at −53.5%. It ranked 60.7% of position pairs right,
+against 51.0%. Over 400 matches on seeds 900000 to 900399, Hard with the
+fit placed 2.449 on average and Hard with the hand-set weights 2.454.
+That is a gain of 0.005 places, −0.12 to 0.13 at 95%. Points were 19.4 a
+seat on both sides and touchdowns 0.18.
+
+Hard ends a playout when the turn comes back to its seat, so on four
+seats the score is read after three rival turns. The likely reason for
+the flat result is that a better guess at the final points rarely changes
+which of four activations scores best from there. The next levers are a score per ball and per rival carrier, positions
+sampled from Hard self-play, or a plan per ball.
+
+To refit and bench it:
+
+```bash
+for i in 0 1 2 3; do
+  pnpm exec tsx scripts/coach/positions.ts $((300000 + i * 1000)) 500 deathbowl > positions-$i.jsonl &
+done; wait
+pnpm exec tsx scripts/coach/fit-evaluation.ts --deathbowl positions-*.jsonl > src/simulation/ai/evaluationWeights.deathbowl.ts
+pnpm exec tsx scripts/coach/four-seat-bench.ts --games 400 --seed 900400 --coach hard --vs hard-hand-set
+```
+
+`hard-hand-set` is Hard with the hand-set Deathbowl weights, frozen. Bench
+on seeds the fit has not seen, and give `evaluationWeightsFor("deathbowl")`
+the new file only if the gain's interval is above zero. A four-seat Hard
+match takes about 20 minutes a worker, because each decision has a 1.5
+second deadline. Results from several runs merge into one summary when
+their files are passed as arguments, with the same `--coach` and `--vs`.
+
 ### Looking wider pays, looking further does not
 
 Hard checks one activation and lets the planner play the rest of the turn.
