@@ -15,6 +15,9 @@ import {
 const PLAYS: readonly [string, string][] = [
   ["throws the ball carrier", "throw-carrier"],
   ["throws a team-mate", "throw-teammate"],
+  ["kicks the ball carrier", "kick-carrier"],
+  ["kicks a team-mate", "kick-teammate"],
+  ["punts", "punt"],
   ["throws a pass", "pass"],
   ["hands off", "handoff"],
   ["runs in to score", "run-in"],
