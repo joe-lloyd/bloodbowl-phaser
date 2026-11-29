@@ -9,6 +9,7 @@ import { playerHitArea } from "./InteractiveHitArea";
 import { type Facing } from "../presentation/playerArt";
 import type { DugoutBox, DugoutSquares } from "./Stadium";
 import { type PitchExit, playPitchExit } from "./pitchExits";
+import { departPitch } from "../presentation/pitchExitQueue";
 import {
   pitchExitRoute,
   type SidelineExit,
@@ -178,17 +179,27 @@ export class Dugout {
       ...this.exit,
       project: this.toWorld,
     });
-    void playPitchExit({
-      scene: this.scene,
-      sprite: sprite,
-      route: route,
-      exit: arrival.exit,
-      kit: this.kit,
-      signal: transit.abort.signal,
-    }).then(() => {
-      if (this.destroyed || this.inTransit.get(player.id) !== transit) return;
-      this.inTransit.delete(player.id);
-      this.refresh();
+    const depart = () => {
+      void playPitchExit({
+        scene: this.scene,
+        sprite,
+        route,
+        exit: arrival.exit,
+        kit: this.kit,
+        signal: transit.abort.signal,
+      }).then(() => {
+        if (this.destroyed || this.inTransit.get(player.id) !== transit) return;
+        this.inTransit.delete(player.id);
+        this.refresh();
+      });
+    };
+    if (arrival.exit === "walk") {
+      depart();
+      return;
+    }
+    departPitch(this.scene.eventBus, (delayMs) => {
+      if (delayMs > 0) this.scene.time.delayedCall(delayMs, depart);
+      else depart();
     });
   }
 
