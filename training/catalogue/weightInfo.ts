@@ -340,7 +340,7 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     label: "Rare plays",
     group: "variety",
     description:
-      "When a plausible play of another kind is on offer, such as a foul or a pass instead of a block, the chance Standard makes it instead of its best. 0 never, 0.1 one time in ten. It never passes up a touchdown.",
+      "When a plausible play of another kind is on offer, such as a foul or a pass instead of a block, the chance Standard makes it instead of its best. 0 never, 0.1 one time in ten, 1 every time. It never passes up a touchdown.",
   },
   plausibleGap: {
     label: "Plausible gap",

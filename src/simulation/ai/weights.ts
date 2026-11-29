@@ -179,7 +179,7 @@ export function weightBounds(name: keyof Weights): [number, number] {
     kickDepth: [2, 6],
     kickWide: [0, 1],
     targetStrength: [0, 4],
-    rarePlays: [0, 0.5],
+    rarePlays: [0, 1],
     plausibleGap: [0, 20],
     touchdown: [value, value],
   };
