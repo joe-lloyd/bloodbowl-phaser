@@ -5,7 +5,7 @@ import { PassController } from "../../game/controllers/PassController";
 import { weatherEffects } from "../../game/rules/weather";
 import {
   isRightStuffEligible,
-  throwTeammateAims,
+  shortThrowAims,
 } from "../../game/rules/throwTeammate";
 import {
   type Board,
@@ -396,7 +396,7 @@ function bestThrow(
   const ahead = (aim: Square) =>
     !carrying || toGoal(board, aim) < toGoal(board, mate.gridPosition);
   let best: Activation | null = null;
-  for (const aim of throwTeammateAims(thrower.gridPosition)) {
+  for (const aim of shortThrowAims(thrower.gridPosition)) {
     if (!ahead(aim)) continue;
     const plan = throwAt({
       c: c,

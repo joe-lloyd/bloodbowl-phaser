@@ -21,7 +21,7 @@ import { hasSkill, SkillType } from "../types/Skills";
 import {
   SWOOP_FACINGS,
   isRightStuffEligible,
-  throwTeammateAims,
+  shortThrowAims,
 } from "../game/rules/throwTeammate";
 import type { Candidate } from "./candidates";
 import { ballOf } from "../game/rules/balls";
@@ -110,14 +110,15 @@ function standUpSteps({ player, action, step }: StepContext): void {
   }
 }
 
+const STANDS_STILL = new Set<StepContext["action"]>([
+  "block",
+  "multipleBlock",
+  "ballAndChain",
+  "throwBomb",
+]);
+
 function moveSteps({ gs, player, at, action, step }: StepContext): void {
-  if (
-    action === "block" ||
-    action === "multipleBlock" ||
-    action === "ballAndChain" ||
-    isDirectReplacement(action)
-  )
-    return;
+  if (STANDS_STILL.has(action) || isDirectReplacement(action)) return;
   for (const target of gs.getAvailableMovements(player.id)) {
     if (chebyshev(target, at) !== 1) continue;
     const to = { x: target.x, y: target.y };
@@ -354,7 +355,7 @@ function throwTeammateSteps({
 }: StepContext): void {
   if (action !== "throwTeamMate" || player.status !== PlayerStatus.ACTIVE)
     return;
-  const aims = throwTeammateAims(at);
+  const aims = shortThrowAims(at);
   for (const mate of throwableMates(gs, player, at))
     for (const swoopFacing of swoopFacings(mate))
       for (const aim of aims)
@@ -370,6 +371,15 @@ function throwTeammateSteps({
         );
 }
 
+function bombSteps({ player, at, action, step }: StepContext): void {
+  if (action !== "throwBomb" || player.status !== PlayerStatus.ACTIVE) return;
+  for (const aim of shortThrowAims(at))
+    step(
+      { type: "throw-bomb", throwerId: player.id, ...aim },
+      `${describePlayer(player)} throws a bomb at ${square(aim)}`
+    );
+}
+
 const STEP_PASSES = [
   ballAndChainSteps,
   standUpSteps,
@@ -383,6 +393,7 @@ const STEP_PASSES = [
   handoffSteps,
   foulSteps,
   throwTeammateSteps,
+  bombSteps,
   puntSteps,
 ];
 

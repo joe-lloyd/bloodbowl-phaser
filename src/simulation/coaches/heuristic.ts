@@ -47,9 +47,7 @@ function scoreCandidate(candidate: Candidate, board: Board): number {
     case "declare":
       return scoreDeclaration(command, board);
     case "step":
-      return hasCommandType(command, STEP_TYPES)
-        ? scoreStep(command, board)
-        : 0;
+      return stepValue(command, board);
     case "decision":
       return scoreDecision(command, board);
   }
@@ -194,6 +192,15 @@ function blockStepValue(command: CommandOf<"block">, board: Board): number {
   return strengthValue(diff, [50, 20, -5]) + carrierBonus;
 }
 
+function bombStepValue(command: CommandOf<"throw-bomb">, board: Board): number {
+  const aim = { x: command.x, y: command.y };
+  const near = (players: readonly Player[]) =>
+    players.filter((p) => p.gridPosition && chebyshev(p.gridPosition, aim) <= 1)
+      .length;
+  const ours = board.gs.getTeam(board.teamId)?.players ?? [];
+  return 10 * (near(board.gs.getOpponents(board.teamId)) - near(ours));
+}
+
 function passStepValue(
   command: CommandOf<"pass" | "handoff">,
   board: Board
@@ -227,14 +234,31 @@ function passStepValue(
 const STEP_TYPES = [
   "move",
   "block",
-  "stab",
-  "special-action",
   "pass",
   "handoff",
   "jump",
+  "throw-bomb",
+] as const;
+
+const FIXED_STEP_TYPES = [
+  "stab",
+  "special-action",
   "foul",
   "stand-up",
 ] as const;
+
+const FIXED_STEP_VALUES: Record<(typeof FIXED_STEP_TYPES)[number], number> = {
+  stab: 30,
+  "special-action": 30,
+  foul: 10,
+  "stand-up": 15,
+};
+
+function stepValue(command: HeadlessCommand, board: Board): number {
+  if (hasCommandType(command, FIXED_STEP_TYPES))
+    return FIXED_STEP_VALUES[command.type];
+  return hasCommandType(command, STEP_TYPES) ? scoreStep(command, board) : 0;
+}
 
 function scoreStep(
   command: CommandOf<(typeof STEP_TYPES)[number]>,
@@ -245,9 +269,6 @@ function scoreStep(
       return moveStepValue(command, board);
     case "block":
       return blockStepValue(command, board);
-    case "stab":
-    case "special-action":
-      return 30;
     case "pass":
     case "handoff":
       return passStepValue(command, board);
@@ -260,10 +281,8 @@ function scoreStep(
         25
       );
     }
-    case "foul":
-      return 10;
-    case "stand-up":
-      return 15;
+    case "throw-bomb":
+      return bombStepValue(command, board);
   }
 }
 

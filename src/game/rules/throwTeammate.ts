@@ -17,7 +17,7 @@ export function isThrowTeammateInRange(
   return value === 0 || value === 1;
 }
 
-export function throwTeammateAims(from: {
+export function shortThrowAims(from: {
   x: number;
   y: number;
 }): { x: number; y: number }[] {
