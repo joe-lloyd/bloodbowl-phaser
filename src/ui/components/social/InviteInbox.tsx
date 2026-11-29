@@ -137,12 +137,12 @@ function InviteCard({
       data-testid={`${kind}-invite`}
     >
       <span className="min-w-0">
-        {text.label && (
-          <span className="hud-label block text-hud-gold">{text.label}</span>
-        )}
         <Title level="row" as="span" className="block">
           {text.line}
         </Title>
+        {text.label && (
+          <span className="block text-hud-sm text-hud-dim">{text.label}</span>
+        )}
       </span>
       <span className="flex flex-wrap gap-2">
         <HudButton variant="primary" disabled={busy} onClick={onAccept}>

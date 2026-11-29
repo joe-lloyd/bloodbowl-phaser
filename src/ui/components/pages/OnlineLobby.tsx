@@ -599,13 +599,13 @@ function PlayerCard({
 }) {
   return (
     <Panel accent={player?.ready ? "good" : "neutral"} className="p-4">
-      <Eyebrow>{label}</Eyebrow>
       {player ? (
         <>
-          <Title level="card" as="p" className="mt-1 truncate">
+          <Title level="card" as="p" className="truncate">
             {player.displayName}
           </Title>
           <p className="truncate font-hud-body text-hud-sm text-hud-dim">
+            {label} ·{" "}
             {player.team
               ? `${player.team.name} (${player.team.rosterName})`
               : "No team picked"}
@@ -620,9 +620,12 @@ function PlayerCard({
           </div>
         </>
       ) : (
-        <p className="mt-2 font-hud-body text-hud-base text-hud-mute">
-          {empty}
-        </p>
+        <>
+          <Eyebrow>{label}</Eyebrow>
+          <p className="mt-2 font-hud-body text-hud-base text-hud-mute">
+            {empty}
+          </p>
+        </>
       )}
     </Panel>
   );

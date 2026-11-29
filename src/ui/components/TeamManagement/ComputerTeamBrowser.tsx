@@ -96,14 +96,11 @@ export function ComputerTeamBrowser() {
             className="flex flex-col gap-4 p-4"
           >
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="hud-label">{template.rosterName}</span>
-              </div>
-              <Title level="card" as="h3" className="mt-2">
+              <Title level="card" as="h3">
                 {template.name}
               </Title>
               <p className="mt-1 font-hud-body text-hud-sm text-hud-dim">
-                {template.buildName}
+                {template.rosterName} · {template.buildName}
               </p>
             </div>
             <div

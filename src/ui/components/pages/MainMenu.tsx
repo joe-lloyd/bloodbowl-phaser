@@ -400,17 +400,15 @@ function ResumeBanners({
             className="min-w-0 flex-1 rounded-hud text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
             data-testid="resume-local-match"
           >
-            <span className="hud-label block text-hud-gold">
-              {localMatch.againstComputer
-                ? "Resume match against the computer"
-                : "Resume local match"}
-            </span>
-            <Title level="card" as="span" className="mt-1 block">
+            <Title level="card" as="span" className="block">
               {localMatch.homeTeamName} {localMatch.homeScore} :{" "}
               {localMatch.awayScore} {localMatch.awayTeamName}
             </Title>
             <span className="block text-hud-sm text-hud-dim">
-              Half {localMatch.half}, turn {localMatch.turn}
+              {localMatch.againstComputer
+                ? "Resume match against the computer"
+                : "Resume local match"}
+              {` · Half ${String(localMatch.half)}, turn ${String(localMatch.turn)}`}
             </span>
           </button>
           <HudButton variant="danger" size="sm" onClick={onDiscardLocal}>
