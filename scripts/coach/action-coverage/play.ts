@@ -13,7 +13,7 @@ export type CoverageGameType = (typeof COVERAGE_GAME_TYPES)[number];
 
 const ROSTERS = Object.values(RosterName);
 
-function pairingFor(seed: number): [RosterName, RosterName] {
+export function pairingFor(seed: number): [RosterName, RosterName] {
   const count = ROSTERS.length;
   const home = seed % count;
   const away = (home + 1 + (Math.floor(seed / count) % (count - 1))) % count;

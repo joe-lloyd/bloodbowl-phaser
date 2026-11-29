@@ -1,0 +1,136 @@
+import { HeadlessGame } from "../../../src/headless/HeadlessGame";
+import { type MatchSave } from "../../../src/headless/serialization";
+import { type Activation } from "../../../src/simulation/ai/activations";
+import { readBoard } from "../../../src/simulation/ai/board";
+import { evaluate } from "../../../src/simulation/ai/evaluate";
+import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import { scorePlayout } from "../../../src/simulation/ai/search";
+import { type Candidate, enumerateDecision } from "../../../src/simulation/candidates";
+import { type Coach } from "../../../src/simulation/coach";
+import { createCoachRng } from "../../../src/simulation/rng";
+import { GamePhase } from "../../../src/types/GameState";
+
+export type Step = (candidate: Candidate) => boolean;
+
+const PLAYOUT_COMMANDS = 200;
+
+export interface Root {
+  save: MatchSave;
+  us: string;
+}
+
+interface Playout {
+  game: HeadlessGame;
+  us: string;
+  startScore: Record<string, number>;
+  handedOver: boolean;
+}
+
+function finished(playout: Playout): boolean {
+  const state = playout.game.ctx.gameService.getState();
+  if (state.activeTeamId !== playout.us) playout.handedOver = true;
+  const scored = Object.keys(playout.startScore).some(
+    (team) => (state.score[team] ?? 0) !== playout.startScore[team]
+  );
+  return (
+    scored ||
+    state.phase !== GamePhase.PLAY ||
+    (playout.handedOver && state.activeTeamId === playout.us && !playout.game.pendingDecision())
+  );
+}
+
+function seeded(root: Root, seed: number): Playout {
+  const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
+  const dice = game.ctx.rng.captureState();
+  game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
+  return {
+    game,
+    us: root.us,
+    startScore: { ...game.ctx.gameService.getState().score },
+    handedOver: false,
+  };
+}
+
+async function pick(policy: Coach, playout: Playout, queue: Step[]): Promise<Candidate | undefined> {
+  const { game } = playout;
+  const point = await enumerateDecision(game, null);
+  const next = queue[0];
+  const forced = next && !point.pending ? point.candidates.findIndex((candidate) => next(candidate)) : -1;
+  if (forced >= 0) {
+    queue.shift();
+    return point.candidates[forced];
+  }
+  if (!point.pending) queue.length = 0;
+  if (point.candidates.length === 0) return undefined;
+  const snapshot = game.snapshot();
+  const { index } = await policy.choose({ game, snapshot, point, rng: createCoachRng(1) });
+  return point.candidates[index];
+}
+
+async function refused(game: HeadlessGame, candidate: Candidate): Promise<boolean> {
+  for (const command of candidate.commands) {
+    const response = await game.execute(command);
+    if (!response.ok) return true;
+  }
+  return false;
+}
+
+export async function forcedPlayout(root: Root, steps: readonly Step[], seed: number): Promise<number> {
+  const playout = seeded(root, seed);
+  const policy = createPlannerCoach();
+  const queue = [...steps];
+  for (let n = 0; n < PLAYOUT_COMMANDS && !finished(playout); n++) {
+    const candidate = await pick(policy, playout, queue);
+    if (!candidate) break;
+    if (await refused(playout.game, candidate)) break;
+  }
+  return evaluate(readBoard(playout.game, root.us));
+}
+
+export interface Baseline {
+  index: number;
+  plan: Activation | undefined;
+}
+
+export interface Comparison {
+  diff: number;
+  se: number;
+  samples: number;
+}
+
+const sampleSeed = (base: number, sample: number) =>
+  (Math.imul(base ^ (sample + 1), 0x9e3779b1) >>> 0) % 2_147_483_647 || 1;
+
+export interface CompareArgs {
+  root: Root;
+  baseline: Baseline;
+  options: readonly (readonly Step[])[];
+  samples: number;
+  seed: number;
+}
+
+function summary(diffs: readonly number[]): Comparison {
+  const n = diffs.length;
+  const mean = diffs.reduce((sum, d) => sum + d, 0) / Math.max(1, n);
+  const variance = diffs.reduce((sum, d) => sum + (d - mean) ** 2, 0) / Math.max(1, n - 1);
+  return { diff: mean, se: Math.sqrt(variance / Math.max(1, n)), samples: n };
+}
+
+export async function compare({ root, baseline, options, samples, seed }: CompareArgs): Promise<Comparison[]> {
+  const diffs = options.map((): number[] => []);
+  for (let sample = 0; sample < samples; sample++) {
+    const dice = sampleSeed(seed, sample);
+    const base = await scorePlayout({
+      root: { save: root.save, since: [] },
+      us: root.us,
+      index: baseline.index,
+      seed: dice,
+      openingPlan: baseline.plan,
+    });
+    for (const [i, steps] of options.entries()) {
+      const forced = await forcedPlayout(root, steps, dice);
+      diffs[i]?.push(forced - base);
+    }
+  }
+  return diffs.map((list) => summary(list));
+}
