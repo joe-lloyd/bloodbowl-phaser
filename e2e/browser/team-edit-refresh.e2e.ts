@@ -24,7 +24,7 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
 
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Dwarf").click();
-  await page.getByPlaceholder("Enter Team Name").fill("Refresh Dwarfs");
+  await page.getByTestId("team-name").fill("Refresh Dwarfs");
   await page.getByRole("button", { name: /Save Team/ }).click();
   await expect(page).toHaveURL(/\/build-team$/);
   const [saved] = await storedTeams(page);
@@ -34,7 +34,7 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
   await expect(page).toHaveURL(new RegExp(`/build-team/${fixtureValue(saved).id}$`));
   await page.reload();
   const roster = page.getByRole("combobox", { name: "Roster", exact: true });
-  await expect(page.getByPlaceholder("Enter Team Name")).toHaveValue(
+  await expect(page.getByTestId("team-name")).toHaveValue(
     "Refresh Dwarfs"
   );
   await expect(roster).toHaveValue("Dwarf");
@@ -43,7 +43,7 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
   ).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("after-refresh.png") });
 
-  await page.getByPlaceholder("Enter Team Name").fill("Refresh Dwarfs II");
+  await page.getByTestId("team-name").fill("Refresh Dwarfs II");
   await page.getByRole("button", { name: /Save Team/ }).click();
   await expect(page).toHaveURL(/\/build-team$/);
   expect(await storedTeams(page)).toEqual([
@@ -52,7 +52,7 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
 
   const direct = await page.context().newPage();
   await direct.goto(`/build-team/${fixtureValue(saved).id}`);
-  await expect(direct.getByPlaceholder("Enter Team Name")).toHaveValue(
+  await expect(direct.getByTestId("team-name")).toHaveValue(
     "Refresh Dwarfs II"
   );
   await expect(
@@ -72,7 +72,7 @@ test("an edit link to a team that is not saved says so and starts nothing", asyn
   await expect(
     page.getByRole("heading", { name: "CHOOSE YOUR TEAM" })
   ).toHaveCount(0);
-  await expect(page.getByPlaceholder("Enter Team Name")).toHaveCount(0);
+  await expect(page.getByTestId("team-name")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("team-not-found.png") });
   expect(await storedTeams(page)).toEqual([]);
 

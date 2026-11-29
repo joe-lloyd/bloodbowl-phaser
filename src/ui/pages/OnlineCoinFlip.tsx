@@ -322,15 +322,12 @@ function OnlineToss({ code, lobby, match, eventBus }: Props) {
         </>
       }
     >
-      {!winner && !bothReady && (
-        <p className="text-hud-bone">Who will kick off?</p>
-      )}
       {winner && landed && (
         <TossWinner
           name={winner.name}
           note={
             iWon
-              ? "Choose to kick or receive"
+              ? undefined
               : `${match.opponentName} is choosing to kick or receive…`
           }
         />

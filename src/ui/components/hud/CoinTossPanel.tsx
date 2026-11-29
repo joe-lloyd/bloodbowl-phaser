@@ -24,13 +24,19 @@ export function CoinTossPanel(props: {
   );
 }
 
-export function TossWinner({ name, note }: { name: string; note: string }) {
+export function TossWinner({
+  name,
+  note,
+}: {
+  name: string;
+  note?: string | undefined;
+}) {
   return (
     <div className="animate-hud-in">
       <div className="font-hud-display text-hud-xl uppercase tracking-[0.02em] text-hud-gold">
         {name} wins the toss!
       </div>
-      <p className="mt-1 text-hud-dim">{note}</p>
+      {note && <p className="mt-1 text-hud-dim">{note}</p>}
     </div>
   );
 }

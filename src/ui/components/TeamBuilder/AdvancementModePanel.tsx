@@ -283,7 +283,6 @@ function ModeSelector({
             onClick={() => {
               onChoose(key);
             }}
-            title={MODE_LABELS[key]}
             aria-pressed={mode === key}
             className={cx(
               hudChoiceClass(mode === key),

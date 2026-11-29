@@ -207,7 +207,7 @@ describe("post-match team management", () => {
     await click(/Finish post-match/);
     expect(
       container
-        .querySelector('input[placeholder="Enter Team Name"]')
+        .querySelector('[data-testid="team-name"]')
         ?.getAttribute("value")
     ).toBe("Next coach's team");
     expect(container.textContent).toContain("50,000 gp");

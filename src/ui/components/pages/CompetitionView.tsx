@@ -178,7 +178,7 @@ function CompetitionPage(props: CompetitionProps & { error: string | null }) {
     <PageShell width="wide">
       <PageHeader
         back={allCompetitionsLink(competition.type)}
-        eyebrow={
+        subtitle={
           competition.type === "tournament"
             ? competition.format.replace("-", " ")
             : undefined

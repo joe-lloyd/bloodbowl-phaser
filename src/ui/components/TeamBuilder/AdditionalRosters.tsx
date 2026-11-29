@@ -40,10 +40,7 @@ const slann: CatalogueRoster = {
 
 export function AdditionalRosters() {
   return (
-    <div className="max-w-lg space-y-3">
-      <p className="text-hud-sm text-hud-dim">
-        Browse the optional NAF Slann roster.
-      </p>
+    <div className="max-w-lg">
       <RosterCatalogueCard roster={slann} />
     </div>
   );

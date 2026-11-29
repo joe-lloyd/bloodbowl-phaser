@@ -85,7 +85,6 @@ function FriendsBody({ uid }: { uid: string }) {
       <PageHeader
         back={{ label: "Back to Menu", to: "/" }}
         title="Friends"
-        subtitle="Add coaches you play often. Invite a friend and they join your lobby with one click, no code to type."
       />
       <InviteInbox uid={uid} className="mb-6" />
       <FriendCodeSection uid={uid} />

@@ -66,7 +66,6 @@ export function computeMatchOptionsMenu(
         {
           id: "exit-sandbox",
           label: "Exit Sandbox",
-          description: "Return to the main menu.",
         },
       ];
     case "local":
@@ -81,9 +80,10 @@ function localEntries(matchOver: boolean): MatchOptionsMenuEntry[] {
     {
       id: "return-to-menu",
       label: matchOver ? "Leave Results" : "Return to Main Menu",
-      description: matchOver
-        ? "Head back to the main menu."
-        : "Leave now — your progress is saved and this match stays resumable.",
+      ...(!matchOver && {
+        description:
+          "Leave now — your progress is saved and this match stays resumable.",
+      }),
     },
   ];
 
@@ -176,10 +176,6 @@ function onlineEntries(context: {
     entries.push({
       id: "reconnect",
       label: "Try to Reconnect",
-      description:
-        connection === "offline"
-          ? "Refresh your connection to the match."
-          : `Refresh the connection to see if ${opponentName} has come back.`,
     });
   }
 

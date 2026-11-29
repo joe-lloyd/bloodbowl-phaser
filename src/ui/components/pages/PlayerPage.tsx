@@ -107,8 +107,8 @@ export function PlayerPage() {
   return (
     <PageShell width="medium">
       <PageHeader
-        eyebrow={`${player.positionName} · Level ${String(player.level)} · ${team.name}`}
         title={`#${String(player.number)} ${player.playerName}`}
+        subtitle={`${player.positionName} · Level ${String(player.level)} · ${team.name}`}
         actions={
           <HudButton
             variant="ghost"

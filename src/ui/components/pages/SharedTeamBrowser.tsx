@@ -39,7 +39,6 @@ export function SharedTeamBrowser() {
       <PageHeader
         back={{ label: "Back to Menu", onClick: () => navigate("/") }}
         title="Other Coaches"
-        subtitle="Every coach's team is readable directly — no publishing step, and no snapshot to go stale. Use these to build a league or tournament."
         actions={
           <HudButton variant="primary" onClick={() => navigate("/build-team")}>
             Your Teams

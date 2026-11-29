@@ -151,7 +151,6 @@ export function TeamManagement() {
       <PageHeader
         back={{ label: "← Back to Menu", onClick: handleBack }}
         title="TEAMS"
-        subtitle="Build a new team, or manage and progress the ones you have."
         actions={
           <>
             <HudButton onClick={() => navigate("/shared-teams")}>
@@ -247,7 +246,11 @@ export function TeamManagement() {
                   className="flex flex-col gap-4 p-4"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <Title level="card" as="h3">
+                      {team.name}
+                    </Title>
+                    <GameTypeLine team={team} status={status} />
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span className="hud-label mr-1">{team.rosterName}</span>
                       <Chip
                         tone={status.mode === "active" ? "gold" : "neutral"}
@@ -273,10 +276,6 @@ export function TeamManagement() {
                         </Chip>
                       )}
                     </div>
-                    <Title level="card" as="h3" className="mt-2">
-                      {team.name}
-                    </Title>
-                    <GameTypeLine team={team} status={status} />
                   </div>
 
                   <div className="rounded-hud border border-white/10 bg-black/40 p-3">

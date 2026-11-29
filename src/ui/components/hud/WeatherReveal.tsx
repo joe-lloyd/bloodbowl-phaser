@@ -40,7 +40,7 @@ export function WeatherPanel({
     <RollTablePanel
       kind="weather"
       title="Weather"
-      intro="Roll for the weather. It lasts the whole match."
+      intro="It lasts the whole match."
       rows={rows}
       result={
         step === "shown"

@@ -362,9 +362,8 @@ export function HeaderSheet() {
     <MemoryRouter>
       <Sheet>
         <PageHeader
-          eyebrow="Eyebrow"
           title="Page header"
-          subtitle="One line of context under the title."
+          subtitle="A fact the reader needs, such as a limit."
           back={{ label: "Back to Menu", to: "/" }}
           actions={
             <>

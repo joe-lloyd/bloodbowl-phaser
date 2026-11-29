@@ -70,7 +70,7 @@ test("a new team chooses its roster first, then the main choices lead the sheet"
   await expect(
     page.getByRole("heading", { name: "CHOOSE YOUR TEAM" })
   ).toBeVisible();
-  await expect(page.getByPlaceholder("Enter Team Name")).toHaveCount(0);
+  await expect(page.getByTestId("team-name")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("roster-picker.png") });
 
   await page.getByTestId("roster-choice-Human").click();

@@ -17,7 +17,7 @@ export function SetupChecklist({ status }: { status: SetupTeamStatus }) {
           state={rule.satisfied ? "done" : "todo"}
           data-testid={`setup-rule-${rule.id}`}
           data-satisfied={rule.satisfied}
-          title={rule.message}
+          {...(rule.summary !== undefined && { title: rule.message })}
         >
           <span className={rule.satisfied ? undefined : "text-hud-warn"}>
             {rule.summary ?? rule.message}
