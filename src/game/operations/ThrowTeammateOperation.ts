@@ -13,6 +13,14 @@ import {
   isThrowTeammateInRange,
 } from "../rules/throwTeammate";
 import { DIRS, templateOffset } from "./throwInTemplate";
+import { whenMomentsComplete } from "../presentation/momentQueue";
+import {
+  awaitPresentation,
+  nextPresentationId,
+} from "../presentation/presentationGate";
+
+const FLIGHT_PRESENTATION_TIMEOUT_MS = 12_000;
+const CRASH_IMPACT_MS = 350;
 
 const FACING_INDEX: Record<SwoopFacing, number> = {
   north: 0,
@@ -165,7 +173,7 @@ export class ThrowTeammateOperation extends GameOperation {
       strike && !stopsAtWall
         ? pushOffWall(context.gameService.getDiceController(), strike)
         : clearOfStalls(flight.landing);
-    const { carriesBall, occupant } = this.fly(
+    const { carriesBall, occupant } = await this.fly(
       context,
       teammate,
       flight.from,
@@ -260,8 +268,6 @@ export class ThrowTeammateOperation extends GameOperation {
   ): Promise<void> {
     const { gameService } = context;
     const { landing, carriesBall, occupant, superbThrow, swooped } = flight;
-
-    await context.delay(600);
 
     if (!isOnPitch(landing)) {
       this.landInCrowd(context, teammate, thrower.gridPosition!, carriesBall);
@@ -512,13 +518,13 @@ export class ThrowTeammateOperation extends GameOperation {
     };
   }
 
-  private fly(
+  private async fly(
     context: FlowContext,
     teammate: Player,
     from: Square,
     landing: Square,
     carriedBall?: boolean
-  ): { carriesBall: boolean; occupant: Player | undefined } {
+  ): Promise<{ carriesBall: boolean; occupant: Player | undefined }> {
     const { gameService, eventBus } = context;
 
     const ball = groundBall(gameService.getState());
@@ -532,14 +538,23 @@ export class ThrowTeammateOperation extends GameOperation {
     if (carriesBall) {
       gameService.placeBall(restingBall(gameService.getState(), from), landing);
     }
+    const presentationId = nextPresentationId("teammate-flight");
+    const arrived = awaitPresentation(
+      eventBus,
+      context.delay,
+      presentationId,
+      FLIGHT_PRESENTATION_TIMEOUT_MS
+    );
     eventBus.emit(GameEventNames.PlayerMoved, {
       playerId: teammate.id,
+      presentationId,
       from: origin,
       to: { ...landing },
       path: [{ ...landing }],
       thrown: true,
       ...(carriesBall && { ballFrom: origin, ballPath: [{ ...landing }], ballJoinStep: 0 }),
     });
+    await arrived;
     return { carriesBall, occupant };
   }
 
@@ -566,6 +581,7 @@ export class ThrowTeammateOperation extends GameOperation {
 
       delete teammate.gridPosition;
       knockDownPlayer(eventBus, target);
+      await context.delay(CRASH_IMPACT_MS);
 
       await context.flowManager.runToRest(
         new ArmourOperation(
@@ -579,10 +595,12 @@ export class ThrowTeammateOperation extends GameOperation {
         await context.flowManager.runToRest(new BounceOperation({ ...square }));
         if (gameService.getPhase() !== GamePhase.PLAY) return;
       }
+      await whenMomentsComplete(eventBus);
       const next = clearOfObstacles(
         gameService.getBallMovementController().bounce(square)
       );
-      target = this.fly(context, teammate, square, next, carriesBall).occupant;
+      const bounce = await this.fly(context, teammate, square, next, carriesBall);
+      target = bounce.occupant;
       if (!isOnPitch(next)) {
         this.landInCrowd(context, teammate, square, carriesBall);
         return;

@@ -613,6 +613,29 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "throw-team-mate-three-crashes",
+    name: "Throw Team-mate: three collisions",
+    description:
+      "Aim the Ogre's throw at square (14, 5) to hit three opponents.",
+    seed: 92,
+    setup: {
+      team1Roster: RosterName.OGRE,
+      team1Placements: [
+        { playerIndex: 0, x: 8, y: 5 },
+        { playerIndex: 3, x: 9, y: 5 },
+      ],
+      team2Placements: [
+        { playerIndex: 0, x: 14, y: 5 },
+        { playerIndex: 1, x: 15, y: 5 },
+        { playerIndex: 3, x: 14, y: 6 },
+      ],
+      ballPosition: { x: 18, y: 9 },
+      activeTeam: "team1",
+      phase: GamePhase.PLAY,
+      subPhase: SubPhase.TURN_RECEIVING,
+    },
+  },
+  {
     id: "kick-team-mate-ogre",
     name: "Kick Team-mate (Ogre & Gnoblar)",
     description:
