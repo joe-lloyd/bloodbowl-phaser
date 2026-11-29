@@ -187,14 +187,18 @@ lab games of all four two-team types asked whether he goes too late, after
 team-mates have moved into his path. He went first in about a third of
 turns after a drive's first. A lurch hit a team-mate who had moved earlier
 that turn 0.3 times per 100 lurches in Gutter Bowl, 0.5 in Street Bowl, 1.8
-in Sevens and 1.9 in Beach Bowl, against 25 to 37 hits on opponents. The
+in Sevens and 1.9 in Beach Bowl, against 25 to 37 blocks on standing
+opponents. The
 coach pushes a team-mate rather than knock him down, and about one team-mate
 per 100 swings ended up down. The most was in the kicking team's first turn
 of a Sevens or Beach Bowl drive, where he usually goes fourth or later: about
 15 of every 100 swings there hit a team-mate who had just moved, but those
-turns hold only a few hundred swings. Going first costs too: declared first
-in a later Sevens turn he turned the ball over 13% of the time, against 7%
-when fourth or later, and then the whole turn is lost. So the order stays
+turns hold only a few hundred swings. Swinging first has its own risk:
+when the planner chose to declare him first in a later Sevens turn, he
+turned the ball over 13% of the time, against 7% when he went fourth or
+later, and a turnover loses the rest of the turn. That is what happened
+under the planner's own order, not a test of forcing him first. The small
+gain from moving him earlier did not justify a change, so the order stays
 with the planner's values. `scripts/coach/policy-lab/swings.ts` counts these
 in a lab stage.
 
