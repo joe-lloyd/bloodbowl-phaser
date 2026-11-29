@@ -138,6 +138,7 @@ export class BlockManager extends BlockPushChain {
         );
       }
       recomputeBlockDice(ctx, analysis);
+      this.announceCountedAssists(attacker, defender);
 
       numDice = ctx.diceCount;
       isAttackerChoice = ctx.isAttackerChoice;
@@ -167,6 +168,18 @@ export class BlockManager extends BlockPushChain {
     this.eventBus.emit(GameEventNames.BlockDiceRolled, snapshotRoll(rollData));
   }
 
+  private announceCountedAssists(attacker: Player, defender: Player): void {
+    this.announce(
+      contactAssistTriggers({
+        attacker,
+        defender,
+        allPlayers: this.allPlayers(),
+        action: "block",
+        activeTeamId: this.state.activeTeamId,
+      })
+    );
+  }
+
   private async analysisWithLent(
     attacker: Player,
     defender: Player,
@@ -185,15 +198,6 @@ export class BlockManager extends BlockPushChain {
         })
       : NONE_LENT;
     const analysis = withLent(this.analyzeBlock(attacker, defender), lent);
-    this.announce(
-      contactAssistTriggers({
-        attacker,
-        defender,
-        allPlayers: this.allPlayers(),
-        action: "block",
-        activeTeamId: this.state.activeTeamId,
-      })
-    );
     this.cheerOwedAssist(attacker, analysis);
     if (lentCount(lent) === 0) return { analysis, dice };
     return {

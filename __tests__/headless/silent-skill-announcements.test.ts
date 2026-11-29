@@ -98,6 +98,16 @@ describe("Guard announces the assist it saves", () => {
     expect(blockDice(s)).toEqual(["Rolled 2 block dice: push, push"]);
     expect(announced(s, SkillType.GUARD)).toEqual([]);
   });
+
+  it("stays quiet when Foul Appearance cancels the block", async () => {
+    const s = await block(
+      [ATTACKER, { ...ASSISTER, skills: [SkillType.GUARD] }],
+      [{ ...DEFENDER, skills: [SkillType.FOUL_APPEARANCE] }, MARKER],
+      [1, 3, 3]
+    );
+    expect(blockDice(s)).toEqual([]);
+    expect(announced(s, SkillType.GUARD)).toEqual([]);
+  });
 });
 
 describe("Defensive announces the Guard it cancels", () => {
