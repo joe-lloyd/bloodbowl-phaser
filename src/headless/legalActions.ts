@@ -176,6 +176,7 @@ function playerActions({
 
 function turnAllows(state: GameState, action: ActionType): boolean {
   if (action === "throwBomb" && state.turn.hasThrownBomb) return false;
+  if (action === "secureBall" && state.turn.hasSecuredBall) return false;
   return kickoffTurnAllows(state, action);
 }
 

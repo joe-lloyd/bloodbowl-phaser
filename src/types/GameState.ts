@@ -57,6 +57,7 @@ export interface TurnData {
   hasKickedTeamMate: boolean;
   hasThrownBomb: boolean;
   hasPunted?: boolean;
+  hasSecuredBall?: boolean;
   endsAfterActivation?: true;
   scoringTeamIds?: string[];
   movementUsed: Map<string, number>;

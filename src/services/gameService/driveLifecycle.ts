@@ -306,6 +306,7 @@ function resetTurnUsage(state: GameParts["state"]): void {
   state.turn.activatedPlayerIds.clear();
   state.turn.movementUsed.clear();
   delete state.turn.hasPunted;
+  delete state.turn.hasSecuredBall;
   state.turn.spend = freshSpend();
   state.turn.hasThrownTeamMate = false;
   state.turn.hasKickedTeamMate = false;
