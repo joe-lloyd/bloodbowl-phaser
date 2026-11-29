@@ -35,6 +35,7 @@ offers and never builds a command itself. Its code is in
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
 | `ballAndChainActivations.ts`      | Ball & Chain swings: facing, collisions and Rush falls              |
+| `fumblerooskiActivations.ts`      | Fumblerooski drops for a faster team-mate                           |
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
