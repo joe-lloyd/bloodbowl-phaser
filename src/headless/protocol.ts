@@ -226,6 +226,7 @@ export type PendingDecision =
       skill: string;
       prompt: string;
       opponentId?: string;
+      square?: GridPosition;
     } | {
       type: "interception";
       chooserTeamId: string;

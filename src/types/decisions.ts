@@ -48,6 +48,7 @@ export interface ReactionDecisionRequest {
 
   prompt: string;
   opponentId?: string;
+  square?: { x: number; y: number };
 }
 
 export interface ReactionDecisionAnswer {

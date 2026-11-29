@@ -5,7 +5,7 @@ import {
   type BlockRollData,
 } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
-import { spendTeamReroll } from "../skills";
+import { PRO_TARGET, spendTeamReroll } from "../skills";
 import { BlockManagerBase } from "./BlockManagerBase";
 import { teamRerollBarred } from "../kickoff/ballConditions";
 
@@ -156,7 +156,7 @@ export abstract class BlockRerolls extends BlockManagerBase {
 
     arbiter.consumeOnce(attacker, SkillType.PRO);
     const gate = this.diceController.rollSkillCheck(
-      { reason: "Pro",target: 3,modifier: 0,playerName: attacker.playerName }    );
+      { reason: "Pro",target: PRO_TARGET,modifier: 0,playerName: attacker.playerName }    );
     if (gate.success) {
       const before = faces(pending.results);
       pending.results[dieIndex] = this.rollOneBlockDie(attacker.teamId);

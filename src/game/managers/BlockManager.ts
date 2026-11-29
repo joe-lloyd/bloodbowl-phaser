@@ -323,11 +323,7 @@ export class BlockManager extends BlockPushChain {
     }
 
     const from = { ...passer.gridPosition };
-    const target = this.dumpOffTarget(
-      passer,
-      from,
-      (x, y) => !!gs.getPlayerAt(x, y)
-    );
+    const target = dumpOffTarget(passer, this.allPlayers());
     if (!target) return true;
     const { receiver, square: targetSquare } = target;
 
@@ -366,50 +362,6 @@ export class BlockManager extends BlockPushChain {
       this.landDumpOff(passer, { from, to: targetSquare, receiver, result }, gs)
     );
     return !driveOver(this.state.phase);
-  }
-
-  private dumpOffTarget(
-    passer: Player,
-    from: { x: number; y: number },
-    isOccupied: (x: number, y: number) => boolean
-  ): { receiver?: Player; square: { x: number; y: number } } | null {
-    const distance = (square: { x: number; y: number }) =>
-      Math.max(Math.abs(square.x - from.x), Math.abs(square.y - from.y));
-    const nearestFirst = (
-      a: { x: number; y: number },
-      b: { x: number; y: number }
-    ) => distance(a) - distance(b) || a.y - b.y || a.x - b.x;
-
-    const receiver = this.allPlayers()
-      .filter(
-        (candidate) =>
-          candidate.id !== passer.id &&
-          candidate.teamId === passer.teamId &&
-          candidate.status === PlayerStatus.ACTIVE &&
-          !!candidate.gridPosition &&
-          PassController.rangeValue(from, candidate.gridPosition) === 0
-      )
-      .sort((a, b) => nearestFirst(a.gridPosition!, b.gridPosition!))[0];
-    if (receiver?.gridPosition) {
-      return { receiver, square: { ...receiver.gridPosition } };
-    }
-
-    const emptyQuickPassSquares: { x: number; y: number }[] = [];
-    for (let y = 0; y < GameConfig.PITCH_HEIGHT; y++) {
-      for (let x = 0; x < GameConfig.PITCH_WIDTH; x++) {
-        const square = { x, y };
-        if (
-          (x !== from.x || y !== from.y) &&
-          !isOccupied(x, y) &&
-          PassController.rangeValue(from, square) === 0
-        ) {
-          emptyQuickPassSquares.push(square);
-        }
-      }
-    }
-    const square = [...emptyQuickPassSquares].sort(nearestFirst)[0];
-    if (!square) return null;
-    return receiver ? { receiver, square } : { square };
   }
 
   private landDumpOff(
@@ -718,4 +670,74 @@ export class BlockManager extends BlockPushChain {
       flowManager?.context.gameService.finishBlockActivation(attacker.id);
     }
   }
+}
+
+export interface DumpOffTarget {
+  receiver?: Player;
+  square: { x: number; y: number };
+}
+
+interface GridSquare {
+  x: number;
+  y: number;
+}
+
+const nearestFirst =
+  (from: GridSquare) =>
+  (a: GridSquare, b: GridSquare): number => {
+    const far = (s: GridSquare) =>
+      Math.max(Math.abs(s.x - from.x), Math.abs(s.y - from.y));
+    return far(a) - far(b) || a.y - b.y || a.x - b.x;
+  };
+
+const canReceive = (passer: Player, candidate: Player): boolean =>
+  candidate.id !== passer.id &&
+  candidate.teamId === passer.teamId &&
+  candidate.status === PlayerStatus.ACTIVE;
+
+function dumpOffReceiver(
+  passer: Player,
+  from: GridSquare,
+  players: readonly Player[]
+): DumpOffTarget | null {
+  const order = nearestFirst(from);
+  let best: DumpOffTarget | null = null;
+  for (const candidate of players) {
+    const at = candidate.gridPosition;
+    if (!at || !canReceive(passer, candidate)) continue;
+    if (PassController.rangeValue(from, at) !== 0) continue;
+    if (!best || order(at, best.square) < 0)
+      best = { receiver: candidate, square: { ...at } };
+  }
+  return best;
+}
+
+function emptyQuickSquare(
+  from: GridSquare,
+  players: readonly Player[]
+): GridSquare | undefined {
+  const occupied = new Set<string>();
+  for (const { gridPosition: at } of players)
+    if (at) occupied.add(`${String(at.x)},${String(at.y)}`);
+  const squares: GridSquare[] = [];
+  for (let y = 0; y < GameConfig.PITCH_HEIGHT; y++) {
+    for (let x = 0; x < GameConfig.PITCH_WIDTH; x++) {
+      const free = !occupied.has(`${String(x)},${String(y)}`);
+      if (free && (x !== from.x || y !== from.y) && PassController.rangeValue(from, { x, y }) === 0)
+        squares.push({ x, y });
+    }
+  }
+  return squares.sort(nearestFirst(from))[0];
+}
+
+export function dumpOffTarget(
+  passer: Player,
+  players: readonly Player[]
+): DumpOffTarget | null {
+  const from = passer.gridPosition;
+  if (!from) return null;
+  const receiver = dumpOffReceiver(passer, from, players);
+  if (receiver) return receiver;
+  const square = emptyQuickSquare(from, players);
+  return square ? { square } : null;
 }

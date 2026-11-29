@@ -76,6 +76,7 @@ export class PileDriverOperation extends GameOperation {
       playerId: attacker.id,
       chooserTeamId: attacker.teamId,
       skill: SkillType.PILE_DRIVER,
+      opponentId: defender.id,
       prompt: `${attacker.playerName} may make a free Foul on ${defender.playerName}, then is Placed Prone — use Pile Driver?`,
     })) as ReactionDecisionAnswer;
     if (!answer.accept) {
