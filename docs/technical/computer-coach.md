@@ -293,11 +293,16 @@ not drop the ball.
 
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
--0.2 to +1.5. Over 1,696 in Street Bowl it took 0.4 more, -2.0 to +3.0. No
+-0.2 to +1.5. Over 1,696 in Street Bowl it took 0.4 more, -2.0 to +3.0.
+Over 5,176 in Gutter Bowl, played after the engine fix with every roster that
+holds one of these skills, it took 0.6 more, +0.1 to +1.0. One eight-game
+block was dropped there because a Chameleon Skink ended on an obstacle. No
 roster's change lay wholly below zero. Night Goblins gained 10.9 points in
-Street Bowl, 2.3 to 20.3, and Dark Elves 4.0 over both, 0.8 to 7.3. Per 100
-team-matches of the rosters that hold each skill, Hit and Run fell from 104
-uses to 50 and Dump-Off from 20 to 3, while Pro went from none to 26.
+Street Bowl, 2.3 to 20.3, and Dark Elves 4.0 over Sevens and Street Bowl, 0.8
+to 7.3. In Gutter Bowl Dark Elves gained 7.3, 2.6 to 12.5, and Chaos Chosen
+7.3, 3.3 to 12.0. Per 100 team-matches of the rosters that hold each skill
+in Sevens, Hit and Run fell from 104 uses to 50 and Dump-Off from 20 to 3,
+while Pro went from none to 26.
 
 ### Punt
 
