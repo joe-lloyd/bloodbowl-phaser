@@ -32,10 +32,11 @@ import {
   type BlockDiceRolledContext,
 } from "../skills";
 import { steadyFootingSaves } from "../rules/steadyFooting";
-import { restingBall } from "../rules/balls";
+import { type ThrowInFlight, restingBall } from "../rules/balls";
+import { type Square } from "../variants/pitchLayouts";
 import { PassController, type PassResult } from "../controllers/PassController";
 import { type FlowContext, GameFlowManager } from "../core/GameFlowManager";
-import { InOrderOperation, ThrowInOperation, driveOver } from "./BlockOperations";
+import { InOrderOperation, driveOver } from "./BlockOperations";
 import { isOnPitch } from "../rules/pitchSquares";
 import { snapshotRoll } from "./BlockRerolls";
 import {
@@ -46,6 +47,24 @@ import {
 import { BlockPushChain } from "./BlockPushChain";
 import { lendAssists } from "../operations/lendAssists";
 import { NONE_LENT, lentCount, withLent } from "../validators/crossAssists";
+
+class ThrowInOperation extends GameOperation {
+  public readonly name = "ThrowIn";
+
+  private from: Square;
+  private flight: ThrowInFlight;
+  constructor(from: Square, flight: ThrowInFlight) {
+    super();
+    this.from = from;
+    this.flight = flight;
+  }
+
+  execute(context: FlowContext): Promise<void> {
+    context.eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
+    context.gameService.throwInBall(this.from, this.flight);
+    return Promise.resolve();
+  }
+}
 
 export class BlockManager extends BlockPushChain {
   private owedAssistBonus(teamId: string): 0 | 1 {
