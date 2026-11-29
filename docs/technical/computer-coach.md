@@ -324,9 +324,10 @@ for i in 0 1 2 3; do
   pnpm exec tsx scripts/coach/positions.ts $((300000 + i * 1000)) 500 deathbowl > positions-$i.jsonl &
 done; wait
 pnpm exec tsx scripts/coach/fit-evaluation.ts --deathbowl positions-*.jsonl > src/simulation/ai/evaluationWeights.deathbowl.ts
-pnpm exec tsx scripts/coach/four-seat-bench.ts --games 400 --seed 900400 --coach hard --vs hard-hand-set
+pnpm exec tsx scripts/coach/four-seat-bench.ts --games 400 --seed 900400 --coach hard-fitted --fitted src/simulation/ai/evaluationWeights.deathbowl.ts --vs hard-hand-set
 ```
 
+`hard-fitted` is Hard with the weights in the `--fitted` file, and
 `hard-hand-set` is Hard with the hand-set Deathbowl weights, frozen. Bench
 on seeds the fit has not seen, and give `evaluationWeightsFor("deathbowl")`
 the new file only if the gain's interval is above zero. A four-seat Hard

@@ -13,13 +13,14 @@ import { type FourCoaches, type FourSeatRun, runFourSeatMatch } from "../../src/
 import { rostersFor } from "../../src/simulation/commands/fourSeat";
 import { BLOCKING } from "../../src/simulation/commands/run";
 import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
+import { type EvaluationWeights, FEATURES } from "../../src/simulation/ai/evaluate";
 
 console.log = () => undefined;
 console.info = () => undefined;
 console.debug = () => undefined;
 console.warn = () => undefined;
 
-const COACHES = ["planner", "standard", "hard", "hard-hand-set", "legend", "heuristic"] as const;
+const COACHES = ["planner", "standard", "hard", "hard-hand-set", "hard-fitted", "legend", "heuristic"] as const;
 type CoachName = (typeof COACHES)[number];
 
 interface Options {
@@ -29,6 +30,7 @@ interface Options {
   readonly coach: CoachName;
   readonly vs: CoachName;
   readonly out: string;
+  readonly fitted: EvaluationWeights | null;
 }
 
 const timingSchema = z.object({ decisions: z.number(), totalMs: z.number(), maxMs: z.number() });
@@ -62,7 +64,17 @@ const SEAT_PAIRS = [
   [3, 0],
 ] as const;
 
-function makeCoach(name: CoachName): Coach {
+const fittedModule = z.object({
+  DEATHBOWL_EVALUATION_WEIGHTS: z.record(z.enum(["bias", ...FEATURES] as const), z.number()),
+});
+
+async function loadFitted(file: string | undefined): Promise<EvaluationWeights | null> {
+  if (file === undefined) return null;
+  const loaded: unknown = await import(path.resolve(file));
+  return fittedModule.parse(loaded).DEATHBOWL_EVALUATION_WEIGHTS;
+}
+
+function makeCoach(name: CoachName, fitted: EvaluationWeights | null): Coach {
   switch (name) {
     case "planner":
       return createPlannerCoach();
@@ -73,6 +85,9 @@ function makeCoach(name: CoachName): Coach {
       return createSearchCoach({ name, budget: BUDGETS[name] });
     case "hard-hand-set":
       return createSearchCoach({ name, budget: BUDGETS.hard, evaluation: HAND_SET_DEATHBOWL_WEIGHTS });
+    case "hard-fitted":
+      if (!fitted) throw new Error("hard-fitted needs --fitted <evaluationWeights.deathbowl.ts>");
+      return createSearchCoach({ name, budget: BUDGETS.hard, evaluation: fitted });
     case "heuristic":
       return heuristicCoach;
   }
@@ -118,8 +133,8 @@ async function playMatch(options: Options, index: number): Promise<MatchResult> 
   const seed = options.seed + index;
   const coachSeats = seatsFor(seed);
   const timing = { coach: newTiming(), vs: newTiming() };
-  const coach = timed(makeCoach(options.coach), timing.coach);
-  const vs = timed(makeCoach(options.vs), timing.vs);
+  const coach = timed(makeCoach(options.coach, options.fitted), timing.coach);
+  const vs = timed(makeCoach(options.vs, options.fitted), timing.vs);
   const at = (seat: number) => (coachSeats.includes(seat) ? coach : vs);
   const coaches: FourCoaches = [at(0), at(1), at(2), at(3)];
   const run = await runFourSeatMatch({ seed, rosters: rostersFor(seed), coaches });
@@ -211,7 +226,7 @@ function coachName(value: string): CoachName {
   return name;
 }
 
-function parseOptions(): { options: Options; shard: number | undefined; merge: readonly string[] } {
+async function parseOptions(): Promise<{ options: Options; shard: number | undefined; merge: readonly string[] }> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
@@ -222,6 +237,7 @@ function parseOptions(): { options: Options; shard: number | undefined; merge: r
       vs: { type: "string", default: "heuristic" },
       out: { type: "string", default: "sim-results/four-seat-bench.json" },
       shard: { type: "string" },
+      fitted: { type: "string" },
     },
   });
   const options: Options = {
@@ -231,6 +247,7 @@ function parseOptions(): { options: Options; shard: number | undefined; merge: r
     coach: coachName(values.coach),
     vs: coachName(values.vs),
     out: values.out,
+    fitted: await loadFitted(values.fitted),
   };
   return { options, shard: values.shard === undefined ? undefined : Number(values.shard), merge: positionals };
 }
@@ -242,7 +259,7 @@ function merged(files: readonly string[]): MatchResult[] {
 }
 
 async function main(): Promise<void> {
-  const { options, shard, merge } = parseOptions();
+  const { options, shard, merge } = await parseOptions();
   if (shard !== undefined) {
     await worker(options, shard);
     return;
