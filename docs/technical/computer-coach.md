@@ -221,17 +221,17 @@ share, with 95% intervals:
 | ----------- | ------------------- | -------------------- | ------------------ | ---------------------------- |
 | Street Bowl | 53.2%, 51.8 to 54.6 | +12.0, +3.2 to +20.5 | +4.4, +2.2 to +7.0 | Night Goblin 643, Goblin 181 |
 | Beach Bowl  | 51.5%, 50.4 to 52.6 | +8.6, +2.2 to +15.3  | +1.0, −0.9 to +3.0 | Night Goblin 482, Goblin 75  |
-| Gutter Bowl | 49.4%, 48.3 to 50.3 | −3.9, −14.3 to +6.2  | −0.8, −2.7 to +0.8 | Night Goblin 626, Goblin 132 |
+| Gutter Bowl | 51.7%, 50.4 to 53.0 | +8.6, +0.6 to +16.4  | +1.6, −0.5 to +3.9 | Night Goblin 651, Goblin 129 |
 
-Street Bowl, where teams start face to face, gains the most. The Gutter
-Bowl row is not a fair measure. A lurch could leave the Fanatic or Squig
-Wrangler standing on a market stall or sewer pit, which the engine's
-invariant check flags. That happened in 73 of the 1,536 games, and the lab
-dropped the 54 eight-game blocks that held them, so 1,104 games remain and
-only 76 Night Goblin team-matches. No game type has an interval wholly below
-zero, and pooled over the three types the change took 51.5% of the points,
-50.8 to 52.3. Goblin counts every Goblin build, and only the weapons build
-fields a Fanatic.
+Street Bowl, where teams start face to face, gains the most. The first
+Gutter Bowl run was not a fair measure: a lurch could leave the Fanatic on a
+market stall or sewer pit, and the lab dropped 432 of its 1,536 games for it.
+After the engine fix, the Gutter Bowl row was played again on three fresh
+seeds, against main with only the Ball & Chain plan turned off. None of its
+1,536 games had an engine finding, and none were dropped. No game type has
+an interval wholly below zero, and pooled over the three types the change
+took 52.1% of the points, 51.4 to 52.8. Goblin counts every Goblin build,
+and only the weapons build fields a Fanatic.
 
 ### Bombs
 
