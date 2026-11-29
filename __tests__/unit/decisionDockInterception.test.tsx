@@ -28,7 +28,7 @@ afterEach(async () => {
   container.remove();
   ServiceContainer.reset();
 });
-it("shows the interceptor's target and explains a miss", async () => {
+it("shows the interceptor's target and asks for a player", async () => {
   const interceptor = game.ctx.teams[1].players[0];
   fixtureValue(interceptor).stats.AG = 3;
   await act(async () => {
@@ -46,7 +46,7 @@ it("shows the interceptor's target and explains a miss", async () => {
   });
   const row = fixtureValue(container.querySelector("button"));
   expect(buttonLabel(row)).toBe("Interceptor5+");
-  expect(container.textContent).toContain("A miss costs nothing");
+  expect(container.textContent).toContain("Choose a player to intercept");
 });
 
 it("keeps each interceptor's number whole when the name is cut", async () => {

@@ -118,7 +118,7 @@ for (const viewport of [
       await app.pitch.clickPlayer("team1:1");
       await page.getByTestId("action-plan-go").click();
       await expect(page.getByTestId("interception-dialog")).toBeVisible();
-      await expect(page.getByText(/A miss costs nothing/)).toBeVisible();
+      await expect(page.getByText(/Choose a player to intercept/)).toBeVisible();
       await expectDockClear(page, app, ["team2:0"], "interception");
       const point = await app.pitch.viewportPoint(
         await app.pitch.squareOf("team2:0")
