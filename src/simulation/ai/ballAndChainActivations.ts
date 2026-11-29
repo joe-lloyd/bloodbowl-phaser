@@ -45,7 +45,6 @@ interface Step {
 }
 
 const STAY: Plan = { value: 0, turnover: 0, facing: null };
-const WALL_FALL = 0.5;
 
 function lurchSquares(at: Square, facing: Square): Square[] {
   const ahead = toCardinalIndex(facing.x, facing.y);
@@ -98,10 +97,10 @@ function pushDown(swing: Swing, lying: Player): Lurch {
 function lurchInto(swing: Swing, at: Square, into: Square): Lurch {
   switch (landingAt(into)) {
     case "crowd":
-    case "pit":
       return { gain: 0, turnover: 1, onward: 0, to: into };
     case "wall":
-      return { gain: 0, turnover: WALL_FALL, onward: 1 - WALL_FALL, to: at };
+    case "pit":
+      return { gain: 0, turnover: 0, onward: 1, to: at };
     case "pitch":
       return lurchOnto(swing, at, into);
   }

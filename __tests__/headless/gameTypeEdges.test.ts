@@ -39,56 +39,35 @@ async function lurch(
   return { game, rolls, fanatic, response, state };
 }
 
-describe("a Ball & Chain lurch into a wall", () => {
-  it("GB-M16 stays out of a market stall and rolls as if pushed into it", async () => {
-    const { fanatic, rolls, state } = await lurch(
-      { format: MARKET, team1: [{ ...FANATIC, x: 10, y: 4 }] },
-      { x: -1, y: 0 },
-      [STRAIGHT, 3]
+describe("a Ball & Chain lurch that would leave open ground", () => {
+  it.each([
+    { edge: "GB-M16 a market stall", format: MARKET, at: { x: 10, y: 4 }, toward: { x: -1, y: 0 } },
+    { edge: "GB-M16 a sewer pit", format: SEWER, at: { x: 10, y: 4 }, toward: { x: -1, y: 0 } },
+    { edge: "SB-M15 a walled sideline", format: STREET, at: { x: 10, y: 0 }, toward: { x: 0, y: -1 } },
+  ])("stops at $edge with the square spent", async ({ format, at, toward }) => {
+    const { game, fanatic, rolls, state } = await lurch(
+      { format, team1: [{ ...FANATIC, ...at }] },
+      toward,
+      [STRAIGHT]
     );
 
-    expect(rolls).toContain("Ball & Chain into the Wall 3");
-    expect(fanatic.gridPosition).toEqual({ x: 10, y: 4 });
+    expect(rolls).toEqual(["Ball & Chain Deviation 3"]);
+    expect(fanatic.gridPosition).toEqual(at);
+    expect(fanatic.sewerPit).toBeUndefined();
     expect(fanatic.status).toBe(PlayerStatus.ACTIVE);
+    expect(game.ctx.gameService.getMovementUsed(fanatic.id)).toBe(1);
     expect(state.activeTeamId).toBe("team1");
+    expect(state.activePlayer?.id).toBe(fanatic.id);
   });
 
-  it("falls over against the stall on 4+, which is a Turnover", async () => {
-    const { fanatic, rolls, state } = await lurch(
-      { format: MARKET, team1: [{ ...FANATIC, x: 10, y: 4 }] },
-      { x: -1, y: 0 },
-      [STRAIGHT, 4, 1, 1]
-    );
-
-    expect(rolls).toContain("Ball & Chain into the Wall 4");
-    expect(fanatic.status).toBe(PlayerStatus.KO);
-    expect(fanatic.gridPosition).toBeUndefined();
-    expect(state.activeTeamId).toBe("team2");
-  });
-
-  it("SB-M15 stays on a walled street instead of leaving through the sideline", async () => {
-    const { fanatic, rolls } = await lurch(
-      { format: STREET, team1: [{ ...FANATIC, x: 10, y: 0 }] },
-      { x: 0, y: -1 },
-      [STRAIGHT, 3]
-    );
-
-    expect(rolls).toContain("Ball & Chain into the Wall 3");
-    expect(fanatic.gridPosition).toEqual({ x: 10, y: 0 });
-    expect(fanatic.status).toBe(PlayerStatus.ACTIVE);
-  });
-});
-
-describe("GB-M16 a Ball & Chain lurch into a sewer pit", () => {
-  it("drops the Fanatic into the pit, which is a Turnover", async () => {
+  it("still goes into the crowd over a Street Bowl end line", async () => {
     const { fanatic, state } = await lurch(
-      { format: SEWER, team1: [{ ...FANATIC, x: 10, y: 4 }] },
+      { format: STREET, team1: [{ ...FANATIC, x: 0, y: 3 }] },
       { x: -1, y: 0 },
-      [STRAIGHT, 2]
+      [STRAIGHT]
     );
 
     expect(fanatic.gridPosition).toBeUndefined();
-    expect(fanatic.sewerPit).toEqual({ x: 9, y: 4 });
     expect(state.activeTeamId).toBe("team2");
   });
 });

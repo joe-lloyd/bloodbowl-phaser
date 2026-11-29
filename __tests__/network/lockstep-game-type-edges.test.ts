@@ -44,7 +44,7 @@ describe("game type edges online", () => {
         [{ playerIndex: 0, x: 10, y: 4, skills: [SkillType.BALL_AND_CHAIN] }],
         [{ playerIndex: 0, x: 20, y: 7 }],
       ],
-      [3, 3]
+      [3]
     );
     await match.host.executeLocal({
       type: "declare-action",
