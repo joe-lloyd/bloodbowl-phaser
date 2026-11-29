@@ -24,6 +24,7 @@ interface Playout {
   us: string;
   startScore: Record<string, number>;
   handedOver: boolean;
+  forced: number;
 }
 
 function finished(playout: Playout): boolean {
@@ -48,6 +49,7 @@ function seeded(root: Root, seed: number): Playout {
     us: root.us,
     startScore: { ...game.ctx.gameService.getState().score },
     handedOver: false,
+    forced: 0,
   };
 }
 
@@ -58,6 +60,7 @@ async function pick(policy: Coach, playout: Playout, queue: Step[]): Promise<Can
   const forced = next && !point.pending ? point.candidates.findIndex((candidate) => next(candidate)) : -1;
   if (forced >= 0) {
     queue.shift();
+    playout.forced++;
     return point.candidates[forced];
   }
   if (!point.pending) queue.length = 0;
@@ -75,7 +78,12 @@ async function refused(game: HeadlessGame, candidate: Candidate): Promise<boolea
   return false;
 }
 
-export async function forcedPlayout(root: Root, steps: readonly Step[], seed: number): Promise<number> {
+interface Forced {
+  value: number;
+  ran: number;
+}
+
+async function forcedPlayout(root: Root, steps: readonly Step[], seed: number): Promise<Forced> {
   const playout = seeded(root, seed);
   const policy = createPlannerCoach();
   const queue = [...steps];
@@ -84,7 +92,7 @@ export async function forcedPlayout(root: Root, steps: readonly Step[], seed: nu
     if (!candidate) break;
     if (await refused(playout.game, candidate)) break;
   }
-  return evaluate(readBoard(playout.game, root.us));
+  return { value: evaluate(readBoard(playout.game, root.us)), ran: playout.forced / Math.max(1, steps.length) };
 }
 
 export interface Baseline {
@@ -95,7 +103,7 @@ export interface Baseline {
 export interface Comparison {
   diff: number;
   se: number;
-  samples: number;
+  ran: number;
 }
 
 const sampleSeed = (base: number, sample: number) =>
@@ -109,15 +117,21 @@ export interface CompareArgs {
   seed: number;
 }
 
-function summary(diffs: readonly number[]): Comparison {
-  const n = diffs.length;
-  const mean = diffs.reduce((sum, d) => sum + d, 0) / Math.max(1, n);
-  const variance = diffs.reduce((sum, d) => sum + (d - mean) ** 2, 0) / Math.max(1, n - 1);
-  return { diff: mean, se: Math.sqrt(variance / Math.max(1, n)), samples: n };
+interface Sample {
+  diff: number;
+  ran: number;
+}
+
+function summary(samples: readonly Sample[]): Comparison {
+  const n = Math.max(1, samples.length);
+  const mean = samples.reduce((sum, s) => sum + s.diff, 0) / n;
+  const variance = samples.reduce((sum, s) => sum + (s.diff - mean) ** 2, 0) / Math.max(1, n - 1);
+  const ran = samples.reduce((sum, s) => sum + s.ran, 0) / n;
+  return { diff: mean, se: Math.sqrt(variance / n), ran };
 }
 
 export async function compare({ root, baseline, options, samples, seed }: CompareArgs): Promise<Comparison[]> {
-  const diffs = options.map((): number[] => []);
+  const diffs = options.map((): Sample[] => []);
   for (let sample = 0; sample < samples; sample++) {
     const dice = sampleSeed(seed, sample);
     const base = await scorePlayout({
@@ -129,7 +143,7 @@ export async function compare({ root, baseline, options, samples, seed }: Compar
     });
     for (const [i, steps] of options.entries()) {
       const forced = await forcedPlayout(root, steps, dice);
-      diffs[i]?.push(forced - base);
+      diffs[i]?.push({ diff: forced.value - base, ran: forced.ran });
     }
   }
   return diffs.map((list) => summary(list));

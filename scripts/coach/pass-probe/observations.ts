@@ -13,6 +13,7 @@ export type PassReason = (typeof PASS_REASONS)[number];
 export interface Gain {
   diff: number;
   se: number;
+  ran: number;
 }
 
 export interface OracleResult extends Gain {
@@ -90,7 +91,7 @@ export const emptyLog = (roster: string): TeamLog => ({
   halfEnds: [],
 });
 
-const gainShape = { diff: z.number(), se: z.number() };
+const gainShape = { diff: z.number(), se: z.number(), ran: z.number() };
 const kind = z.enum(CHOICE_KINDS);
 
 const passChanceSchema: z.ZodType<PassChance> = z.object({

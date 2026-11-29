@@ -45,6 +45,16 @@ interface Tally {
   rushOracle: number;
   rushBetter: number;
   rushGain: number;
+  oracleRan: number;
+  halves: number;
+  halvesScored: number;
+  runOpen: number;
+  transferOnly: number;
+  transferTried: number;
+  transferScored: number;
+  noWay: number;
+  shortOne: number;
+  shortTwo: number;
 }
 
 const emptyTally = (): Tally => ({
@@ -72,6 +82,16 @@ const emptyTally = (): Tally => ({
   rushOracle: 0,
   rushBetter: 0,
   rushGain: 0,
+  oracleRan: 0,
+  halves: 0,
+  halvesScored: 0,
+  runOpen: 0,
+  transferOnly: 0,
+  transferTried: 0,
+  transferScored: 0,
+  noWay: 0,
+  shortOne: 0,
+  shortTwo: 0,
 });
 
 function addPasses(t: Tally, chances: readonly PassChance[]): void {
@@ -85,6 +105,7 @@ function addPasses(t: Tally, chances: readonly PassChance[]): void {
     t.oracleRuns += Number(chance.oracle !== null);
     t.oracleBetter += Number(better(chance.oracle));
     t.oracleGain += Math.max(0, chance.oracle?.diff ?? 0);
+    t.oracleRan += chance.oracle?.ran ?? 0;
   }
   t.oracleMatches += Number(chances.some((chance) => better(chance.oracle, GAME_CLEAR)));
 }
@@ -96,6 +117,23 @@ function addRushes(t: Tally, log: TeamLog): void {
     t.rushOracle += Number(rush.oracle !== null);
     t.rushBetter += Number(better(rush.oracle));
     t.rushGain += Math.max(0, rush.oracle?.diff ?? 0);
+  }
+}
+
+function addHalves(t: Tally, log: TeamLog): void {
+  for (const half of log.halfEnds) {
+    const transfer = half.handoff || half.pass || half.deep;
+    t.halves++;
+    t.halvesScored += Number(half.scored);
+    t.runOpen += Number(half.run);
+    t.noWay += Number(!half.run && !transfer);
+    if (!half.run && transfer) {
+      t.transferOnly++;
+      t.transferTried += Number(half.transferTried);
+      t.transferScored += Number(half.scored);
+    }
+    t.shortOne += Number(half.shortBy === 1);
+    t.shortTwo += Number(half.shortBy === 2);
   }
 }
 
@@ -112,6 +150,7 @@ function addTeam(t: Tally, { log, telemetry }: ProbedTeam): void {
   t.receiverMoves += log.receiverMoves;
   addPasses(t, log.passChances);
   addRushes(t, log);
+  addHalves(t, log);
 }
 
 type Tallies = Map<string, Map<string, Tally>>;
@@ -148,6 +187,7 @@ const PASS_HEAD = [
   "Pass in shortlist",
   "Hard passes",
   "Oracle: pass better",
+  "Oracle: thrown",
   "Oracle: games",
   "Main reason",
 ] as const;
@@ -176,6 +216,7 @@ function passRow(roster: string, t: Tally): string[] {
     pct(t.shortlist, t.real),
     `${String(t.hardPasses)}/${String(t.hardRuns)}`,
     `${String(t.oracleBetter)}/${String(t.oracleRuns)}`,
+    pct(t.oracleRan, t.oracleRuns),
     pct(t.oracleMatches, t.matches),
     mainReason(t),
   ];
@@ -192,6 +233,34 @@ function rushRow(roster: string, t: Tally): string[] {
     String(t.rushOracle),
     pct(t.rushBetter, t.rushOracle),
     t.rushOracle > 0 ? (t.rushGain / t.rushOracle).toFixed(3) : "-",
+  ];
+}
+
+const HALF_HEAD = [
+  "Roster",
+  "Last turns with the ball",
+  "Scored",
+  "Carrier could reach",
+  "Only a transfer could score",
+  "Transfer tried",
+  "Transfer-only scored",
+  "No way to score",
+  "Ended 1 short",
+  "Ended 2 short",
+] as const;
+
+function halfRow(roster: string, t: Tally): string[] {
+  return [
+    roster,
+    String(t.halves),
+    pct(t.halvesScored, t.halves),
+    pct(t.runOpen, t.halves),
+    String(t.transferOnly),
+    pct(t.transferTried, t.transferOnly),
+    pct(t.transferScored, t.transferOnly),
+    pct(t.noWay, t.halves),
+    pct(t.shortOne, t.halves),
+    pct(t.shortTwo, t.halves),
   ];
 }
 
@@ -223,7 +292,9 @@ function sections(tallies: Tallies): string[] {
       `## ${gameType}: passing`,
       table(PASS_HEAD, [...rosters.map(([roster, t]) => passRow(roster, t)), passRow("All", all)]),
       `## ${gameType}: rushing`,
-      table(RUSH_HEAD, [...rosters.map(([roster, t]) => rushRow(roster, t)), rushRow("All", all)])
+      table(RUSH_HEAD, [...rosters.map(([roster, t]) => rushRow(roster, t)), rushRow("All", all)]),
+      `## ${gameType}: last turn of each half`,
+      table(HALF_HEAD, [...rosters.map(([roster, t]) => halfRow(roster, t)), halfRow("All", all)])
     );
   }
   return out;

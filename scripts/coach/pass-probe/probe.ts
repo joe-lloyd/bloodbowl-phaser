@@ -31,6 +31,8 @@ interface TurnRecord {
   half: HalfEnd | null;
   scored: boolean;
   transferTried: boolean;
+  rushOracle: boolean;
+  passOracles: number;
 }
 
 interface Reading {
@@ -64,6 +66,8 @@ function turnKey(game: HeadlessGame): string {
   const { turn } = game.ctx.gameService.getState();
   return `${turn.teamId}/${String(turn.turnNumber)}/${String(turn.isHalf2)}/${String(turn.extraTime)}`;
 }
+
+const RUSH_FLOOR = 0.5;
 
 const RECEIVER_NOTES = ["moves to receiver", "moves to deep"] as const;
 
@@ -134,7 +138,7 @@ class Probe implements Coach {
     const key = turnKey(game);
     if (this.turn?.key !== key) {
       this.close(game, us);
-      this.turn = { key, rush: new Map(), half: null, scored: false, transferTried: false };
+      this.turn = { key, rush: new Map(), half: null, scored: false, transferTried: false, rushOracle: false, passOracles: 0 };
     }
     return this.turn;
   }
@@ -157,7 +161,7 @@ class Probe implements Coach {
     const reading: Reading = { context, choice, c, carrier, plans, standard };
     if (board.turnsLeft === 0 && !turn.half)
       turn.half = { half2: board.half2, ...halfOptions(c, carrier), transferTried: false, scored: false, shortBy: null };
-    if (available.get(carrier.id)?.has("pass")) await this.passChance(reading);
+    if (available.get(carrier.id)?.has("pass")) await this.passChance(reading, turn);
     await this.rushChances(reading, turn);
   }
 
@@ -177,14 +181,14 @@ class Probe implements Coach {
     return { save: context.game.matchSave(), us: context.point.teamId };
   }
 
-  private async passChance(reading: Reading): Promise<void> {
+  private async passChance(reading: Reading, turn: TurnRecord): Promise<void> {
     this.log.offered++;
     const { c, carrier, plans, standard, context } = reading;
     const read = readPass(c, carrier, plans[0]);
     if (!read) return;
     const shortlistPass = shortlistHasPass(plans, context.point.candidates);
     const hard = this.settings.hard && shortlistPass ? await this.hardChoice(reading) : null;
-    const oracle = standard === "pass" ? null : await this.passOracle(reading, read.real);
+    const oracle = passOracleDue(reading, turn) ? await this.passOracle(reading, read.real) : null;
     this.log.passChances.push({
       turnsLeft: c.board.turnsLeft,
       carrierGoal: toGoal(c.board, carrier.gridPosition),
@@ -207,7 +211,7 @@ class Probe implements Coach {
 
   private async passOracle(reading: Reading, real: Parameters<typeof rankReceivers>[0]): Promise<OracleResult | null> {
     if (this.settings.samples <= 0) return null;
-    const picked = rankReceivers(real).slice(0, 2);
+    const picked = rankReceivers(real).slice(0, 1);
     const results = await compare({
       root: this.root(reading),
       baseline: this.baseline(reading),
@@ -219,22 +223,22 @@ class Probe implements Coach {
     for (const [i, result] of results.entries()) {
       const r = picked[i];
       if (r && (!best || result.diff > best.diff))
-        best = { diff: result.diff, se: result.se, band: r.band, ahead: r.ahead, canScore: r.canScore };
+        best = { ...result, band: r.band, ahead: r.ahead, canScore: r.canScore };
     }
     return best;
   }
 
   private async rushChances(reading: Reading, turn: TurnRecord): Promise<void> {
-    const { c, carrier, choice, standard, context } = reading;
-    const mover = declaredPlayer(context.point.candidates[choice.index]);
+    const { c, carrier } = reading;
     for (const player of c.board.ours) {
       if (player.id === carrier.id || !c.available.get(player.id)?.has("move")) continue;
       const threat = rushOnlyThreat({ c, carrier, player });
       if (!threat) continue;
       const chance = turn.rush.get(player.id) ?? newRushChance(c, carrier, threat);
       turn.rush.set(player.id, chance);
-      const lastCall = standard === "end-turn" || mover === player.id;
-      if (lastCall && !chance.oracle) chance.oracle = await this.rushOracle(reading, player.id, threat);
+      if (!oracleDue(reading, turn, player.id) || threat.route.chance < RUSH_FLOOR) continue;
+      turn.rushOracle = true;
+      chance.oracle = await this.rushOracle(reading, player.id, threat);
     }
   }
 
@@ -247,8 +251,22 @@ class Probe implements Coach {
       samples: this.settings.samples,
       seed: this.rng.int(2_147_483_647),
     });
-    return result ? { diff: result.diff, se: result.se } : null;
+    return result ?? null;
   }
+}
+
+const LAST_CALLS: ReadonlySet<ChoiceKind> = new Set(["carrier", "handoff", "end-turn"]);
+
+function passOracleDue({ standard }: Reading, turn: TurnRecord): boolean {
+  if (standard === "pass" || turn.passOracles >= 2) return false;
+  if (turn.passOracles > 0 && !LAST_CALLS.has(standard)) return false;
+  turn.passOracles++;
+  return true;
+}
+
+function oracleDue({ context, choice, standard }: Reading, turn: TurnRecord, playerId: string): boolean {
+  const mover = declaredPlayer(context.point.candidates[choice.index]);
+  return !turn.rushOracle && (standard === "end-turn" || mover === playerId);
 }
 
 function newRushChance(c: Context, carrier: FieldPlayer, threat: RushThreat): RushChance {
