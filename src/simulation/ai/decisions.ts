@@ -17,7 +17,7 @@ import {
 import { hasBiteSupport, isThrall } from "./feeding";
 import { inducementChoice } from "./inducementChoices";
 import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
-import { blockFaces, defenderWrestles, takesWrestle } from "./wrestle";
+import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
 
@@ -62,7 +62,7 @@ function blockDiceChoice(
   const defender = board.everyone.find((p) => p.id === pending.defenderId);
   if (!attacker || !defender)
     throw new Error("Block decision players must be on the pitch");
-  const faces = blockFaces(board, {
+  const faces = chooserFaces(board, {
     attacker,
     defender,
     blitz: blitzing(board),

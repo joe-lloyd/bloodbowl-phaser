@@ -98,6 +98,7 @@ export function noteFor(a: Activation): string {
     reposition:
       a.intent.kind === "reposition" ? `moves to ${a.intent.role}` : "moves",
     punt: "punts",
+    "ball-and-chain": "swings the ball and chain",
     "stand-up": "stands up",
     replacement: replacementNote(a),
   }[a.intent.kind];
@@ -144,20 +145,24 @@ function aimedStep(
   id: string,
   intent: Extract<Intent, { aim: Square }>
 ): number {
-  return intent.kind === "punt"
-    ? puntStep(candidates, id, intent.aim)
-    : thrownStep(candidates, id, intent);
+  return intent.kind === THROW_TEAMMATE
+    ? thrownStep(candidates, id, intent)
+    : facingStep(candidates, id, intent);
 }
 
-function puntStep(
+function facingStep(
   candidates: readonly Candidate[],
   id: string,
-  aim: Square
+  { kind, aim }: Extract<Intent, { kind: "punt" | "ball-and-chain" }>
 ): number {
   return commandIndex(
     candidates,
     (c) =>
-      c.type === "punt" && c.playerId === id && c.x === aim.x && c.y === aim.y
+      (c.type === "punt" || c.type === "ball-and-chain") &&
+      c.type === kind &&
+      c.playerId === id &&
+      c.x === aim.x &&
+      c.y === aim.y
   );
 }
 
