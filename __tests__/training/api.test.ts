@@ -1,5 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -10,39 +9,7 @@ import {
   DEFAULT_WEIGHTS,
   parseWeightFile,
 } from "../../src/simulation/ai/weights";
-import { candidateStore } from "../../training/server/candidates";
-import { trainingHandler } from "../../training/server/handler";
-import { toolHandlers } from "../../training/server/tools";
-
-const SAVED_AT = "2026-11-28T12:00:00.000Z";
-
-function server() {
-  const dir = mkdtempSync(path.join(tmpdir(), "training-ground-"));
-  const store = candidateStore({ dir, now: () => new Date(SAVED_AT) });
-  const handle = trainingHandler({
-    handlers: toolHandlers(store),
-    root: dir,
-    hosts: new Set(["training.test"]),
-  });
-  const call = async (
-    tool: string,
-    body: unknown,
-    headers: Record<string, string> = {}
-  ) => {
-    const response = await handle(
-      new Request(`http://training.test/api/tools/${tool}`, {
-        method: "POST",
-        headers: { host: "training.test", ...headers },
-        body: JSON.stringify(body),
-      })
-    );
-    return {
-      status: response.status,
-      body: parseJson(await response.text(), z.unknown()),
-    };
-  };
-  return { dir, handle, call };
-}
+import { SAVED_AT, server } from "./trainingServer";
 
 const BRAVER = {
   name: "Braver Halflings",
@@ -78,7 +45,10 @@ describe("training ground API", () => {
     const saved = await call("save_candidate", first);
     expect(saved.status).toBe(200);
 
-    const clash = await call("save_candidate", { ...BRAVER, name: "Halfling safe move" });
+    const clash = await call("save_candidate", {
+      ...BRAVER,
+      name: "Halfling safe move",
+    });
 
     expect(clash).toEqual({
       status: 400,
@@ -93,10 +63,14 @@ describe("training ground API", () => {
 
   it("lists only the computer builds the game accepts for that game type", async () => {
     const { call } = server();
-    const { body } = await call("get_team", { roster: "Snotling", matchType: "sevens" });
+    const { body } = await call("get_team", {
+      roster: "Snotling",
+      matchType: "sevens",
+    });
     const builds = z
       .object({ builds: z.array(z.object({ name: z.string() }).loose()) })
-      .parse(body).builds.map(({ name }) => name);
+      .parse(body)
+      .builds.map(({ name }) => name);
 
     expect(builds).not.toContain("Snot What You Think");
     expect(builds.length).toBeGreaterThan(0);
@@ -282,6 +256,11 @@ describe("training ground MCP endpoint", () => {
       "get_candidate",
       "save_candidate",
       "delete_candidate",
+      "start_run",
+      "list_runs",
+      "get_run",
+      "cancel_run",
+      "judge_candidate",
     ]);
     const saved = await client.callTool({
       name: "save_candidate",

@@ -9,6 +9,8 @@ import { text } from "node:stream/consumers";
 import { trainingEnvironment } from "../boundary/environment";
 import { candidateStore } from "./candidates";
 import { trainingHandler } from "./handler";
+import { localProcesses } from "./processes";
+import { runStore } from "./runs";
 import { toolHandlers } from "./tools";
 
 const MAX_BODY = 1_000_000;
@@ -20,10 +22,20 @@ if (
     .startsWith("..")
 )
   throw new Error("Keep TRAINING_GROUND_DATA outside the repository");
+const now = () => new Date();
+const data = env.TRAINING_GROUND_DATA;
+const runsDir = path.join(data, "runs");
+const candidates = candidateStore({ dir: data, now });
+const runs = runStore({
+  dir: runsDir,
+  data,
+  fleet: env.fleet,
+  candidates,
+  processes: localProcesses(REPOSITORY, env.jobEnvironment),
+  now,
+});
 const handle = trainingHandler({
-  handlers: toolHandlers(
-    candidateStore({ dir: env.TRAINING_GROUND_DATA, now: () => new Date() })
-  ),
+  handlers: toolHandlers({ candidates, runs }),
   root: path.join(REPOSITORY, "dist-training"),
   hosts: env.TRAINING_GROUND_NAMES,
 });

@@ -41,6 +41,11 @@ describe("the training page's WebMCP tools", () => {
       "get_candidate",
       "save_candidate",
       "delete_candidate",
+      "start_run",
+      "list_runs",
+      "get_run",
+      "cancel_run",
+      "judge_candidate",
     ]);
     expect(registered.some(({ signal }) => signal.aborted)).toBe(false);
     cleanup();

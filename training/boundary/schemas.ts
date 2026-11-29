@@ -87,11 +87,9 @@ const weightsView = z.object({
 });
 export type WeightsView = z.infer<typeof weightsView>;
 
-const teamSkill = z.object({
-  name: text,
-  use: z.enum(["chooses", "prices", "engine", "ignores"]),
-  note: text,
-});
+const skillUse = z.enum(["chooses", "prices", "engine", "ignores"]);
+
+const teamSkill = z.object({ name: text, use: skillUse, note: text });
 
 const position = z.object({
   name: text,
@@ -167,6 +165,129 @@ const candidate = candidateSummary.extend({
 });
 export type Candidate = z.infer<typeof candidate>;
 
+const BENCH_COACHES = [
+  "planner",
+  "standard",
+  "hard",
+  "hard-hand-set",
+  "legend",
+  "heuristic",
+] as const;
+const benchCoach = z.enum(BENCH_COACHES);
+const games = (low: number, high: number) =>
+  z.number().int().min(low).max(high);
+const studyRosters = z.array(tunableRoster).max(TUNABLE_ROSTERS.length);
+
+export const runRequestSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("pilot"), candidate: candidateId, gameType }),
+  z.object({ kind: z.literal("full"), candidate: candidateId }),
+  z.object({
+    kind: z.literal("study"),
+    candidate: candidateId,
+    gameType,
+    rosters: studyRosters.default([]),
+  }),
+  z.object({
+    kind: z.literal("coverage"),
+    gameType: matchType,
+    games: games(8, 20_000),
+  }),
+  z.object({
+    kind: z.literal("bench"),
+    coach: benchCoach,
+    vs: benchCoach,
+    games: games(4, 4000),
+  }),
+]);
+export type RunRequest = z.infer<typeof runRequestSchema>;
+const labKind = z.enum(["pilot", "full", "study"]);
+export type LabKind = z.infer<typeof labKind>;
+export type LabRequest = Extract<RunRequest, { kind: LabKind }>;
+
+export const RUN_ID = /^[a-z]+-\d{8}-\d{6}(?:-\d+)?$/;
+const runId = z.string().regex(RUN_ID);
+const estimate = z.object({ value: count, low: count, high: count });
+const interval = z.object({ low: count, high: count });
+const rosterChange = z.object({
+  roster: text,
+  games: count,
+  blocks: count,
+  change: count,
+  interval: interval.nullable(),
+});
+
+const labResultSchema = z.object({
+  kind: z.literal("lab"),
+  stage: text,
+  gameType,
+  games: count,
+  pooled: estimate,
+  rosters: z.array(rosterChange),
+});
+export type LabResult = z.infer<typeof labResultSchema>;
+
+const sides = z.object({ coach: count, vs: count });
+const benchResult = z.object({
+  kind: z.literal("bench"),
+  matches: count,
+  fullTime: count,
+  placeGain: estimate,
+  meanPlace: sides,
+  meanPoints: sides,
+});
+export type BenchResult = z.infer<typeof benchResult>;
+
+const coverageResult = z.object({
+  kind: z.literal("coverage"),
+  gameType: matchType,
+  matches: count,
+});
+
+export const runResultSchema = z.discriminatedUnion("kind", [
+  labResultSchema,
+  coverageResult,
+  benchResult,
+]);
+export type RunResult = z.infer<typeof runResultSchema>;
+
+const runSummary = z.object({
+  id: runId,
+  request: runRequestSchema,
+  candidateName: text.nullable(),
+  seed: count.nullable(),
+  startedAt: text,
+  state: z.enum(["running", "finished", "failed", "cancelled"]),
+  progress: z.object({ stage: text, done: count, total: count }),
+});
+export type RunSummary = z.infer<typeof runSummary>;
+
+const runDetail = runSummary.extend({
+  log: z.array(text),
+  result: runResultSchema.nullable(),
+});
+export type RunDetail = z.infer<typeof runDetail>;
+
+const judgedRun = z.object({ id: runId, kind: labKind });
+const judgedType = z.object({
+  gameType,
+  run: judgedRun.nullable(),
+  result: labResultSchema.nullable(),
+});
+const blocker = z.object({
+  gameType,
+  roster: text.nullable(),
+  change: estimate,
+});
+
+const judgement = z.object({
+  candidate: candidateId,
+  gameTypes: z.array(judgedType),
+  pooled: estimate.nullable(),
+  verdict: z.enum(["passes", "fails", "incomplete"]),
+  blockers: z.array(blocker),
+});
+export type Judgement = z.infer<typeof judgement>;
+
 const tool = <Input extends z.ZodType, Output extends z.ZodType>(
   description: string,
   input: Input,
@@ -216,6 +337,31 @@ export const TOOLS = {
     "Delete a saved candidate weight set.",
     byId,
     z.object({ deleted: candidateId })
+  ),
+  start_run: tool(
+    "Start a run on Daily Driver or the fleet. pilot plays 192 paired games of a candidate against the current weights on fixed seeds; full is the whole Sevens lab; study plays fresh seeds of one game type, kept to the named rosters' games when any are named; coverage counts which actions and skills each roster used; bench plays four-seat Deathbowl matches between two coaches.",
+    runRequestSchema,
+    runDetail
+  ),
+  list_runs: tool(
+    "Every run, newest first, with its state and progress.",
+    empty,
+    z.object({ runs: z.array(runSummary) })
+  ),
+  get_run: tool(
+    "One run with its progress, the end of its log and, once finished, its result. A lab run's result is its scorecard: the points-share change against the current weights, pooled and per roster, with 95% intervals.",
+    z.object({ id: runId }),
+    runDetail
+  ),
+  cancel_run: tool(
+    "Stop a running run on every machine it uses.",
+    z.object({ id: runId }),
+    runDetail
+  ),
+  judge_candidate: tool(
+    "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs. It passes when every game type has a run, the change pooled over them is not below zero, and no game type and no roster within one has an interval wholly below zero.",
+    byId,
+    judgement
   ),
 };
 
