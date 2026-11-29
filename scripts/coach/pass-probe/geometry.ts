@@ -14,7 +14,7 @@ import { nextTurnReach } from "../../../src/simulation/ai/latePlans";
 import { type Route } from "../../../src/simulation/ai/routes";
 import { SkillType, hasSkill } from "../../../src/types/Skills";
 
-export const LONG_PASS = 2;
+const LONG_PASS = 2;
 
 export interface Receiver {
   mate: FieldPlayer;
@@ -77,7 +77,7 @@ function deliverable(carrier: FieldPlayer, at: Square): boolean {
   return mayThrow(carrier) && band !== null && band <= LONG_PASS;
 }
 
-export function threatSquare({ c, carrier, player }: ThreatArgs, at: Square): boolean {
+function threatSquare({ c, carrier, player }: ThreatArgs, at: Square): boolean {
   const goal = toGoal(c.board, at);
   return goal > 0 && goal <= nextTurnReach(player) && deliverable(carrier, at);
 }

@@ -152,3 +152,12 @@ export const readProbedMatch = (file: string): ProbedMatch => parseJson(readFile
 
 export const readProbeFile = (file: string): ProbedMatch[] =>
   parseJson(readFileSync(file, "utf8"), probeFileSchema).matches;
+
+export type Held = ReadonlyMap<string, readonly boolean[]>;
+
+const measuresSchema = z.record(z.string(), z.boolean().array());
+
+export function readMeasures(file: string): Held {
+  const held = parseJson(readFileSync(file, "utf8"), measuresSchema);
+  return new Map(Object.entries(held));
+}

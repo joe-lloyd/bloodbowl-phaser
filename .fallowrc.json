@@ -26,6 +26,7 @@
     "scripts/coach/action-coverage/merge.ts",
     "scripts/coach/action-coverage/report.ts",
     "scripts/coach/action-coverage/run.ts",
+    "scripts/coach/pass-probe/measures.ts",
     "scripts/coach/pass-probe/report.ts",
     "scripts/coach/pass-probe/run.ts",
     "scripts/coach/policy-lab/drama.ts",
