@@ -1,4 +1,5 @@
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import type { Coach } from "../../../src/simulation/coach";
 import { rostersFor } from "../../../src/simulation/commands/fourSeat";
 import { runFourSeatMatch } from "../../../src/simulation/fourSeat";
 import { runMatch } from "../../../src/simulation/runMatch";
@@ -20,12 +21,16 @@ function pairingFor(seed: number): [RosterName, RosterName] {
   return [ROSTERS[home] ?? RosterName.HUMAN, ROSTERS[away] ?? RosterName.ORC];
 }
 
-async function twoTeamMatch(gameType: GameType, seed: number): Promise<PlayedMatch> {
+type CoachMaker = () => Coach;
+
+const plainPlanner: CoachMaker = () => createPlannerCoach();
+
+async function twoTeamMatch(gameType: GameType, seed: number, coach: CoachMaker): Promise<PlayedMatch> {
   const rosters = pairingFor(seed);
   const recording = await runMatch({
     seed,
     rosters,
-    coaches: [createPlannerCoach(), createPlannerCoach()],
+    coaches: [coach(), coach()],
     gameType,
   });
   return {
@@ -39,12 +44,12 @@ async function twoTeamMatch(gameType: GameType, seed: number): Promise<PlayedMat
   };
 }
 
-async function deathbowlMatch(seed: number): Promise<PlayedMatch> {
+async function deathbowlMatch(seed: number, coach: CoachMaker): Promise<PlayedMatch> {
   const rosters = rostersFor(seed);
   const run = await runFourSeatMatch({
     seed,
     rosters,
-    coaches: [createPlannerCoach(), createPlannerCoach(), createPlannerCoach(), createPlannerCoach()],
+    coaches: [coach(), coach(), coach(), coach()],
   });
   return {
     gameType: "deathbowl",
@@ -57,5 +62,9 @@ async function deathbowlMatch(seed: number): Promise<PlayedMatch> {
   };
 }
 
-export const playCoverageMatch = (gameType: CoverageGameType, seed: number): Promise<PlayedMatch> =>
-  gameType === "deathbowl" ? deathbowlMatch(seed) : twoTeamMatch(gameType, seed);
+export const playCoverageMatch = (
+  gameType: CoverageGameType,
+  seed: number,
+  coach: CoachMaker = plainPlanner
+): Promise<PlayedMatch> =>
+  gameType === "deathbowl" ? deathbowlMatch(seed, coach) : twoTeamMatch(gameType, seed, coach);

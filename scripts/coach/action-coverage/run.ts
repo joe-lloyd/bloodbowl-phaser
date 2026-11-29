@@ -3,6 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { processPool } from "../policy-study/pool";
+import { STANDARD_VARIETY } from "../../../src/simulation/ai/gamePlans";
+import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
 import { coverageOf, readPlayedMatch } from "./model";
 import { COVERAGE_GAME_TYPES, type CoverageGameType, playCoverageMatch } from "./play";
 
@@ -13,6 +16,8 @@ const { values } = parseArgs({
     seed: { type: "string", default: "1" },
     workers: { type: "string", default: "4" },
     out: { type: "string", default: "sim-results/coverage/sevens.json" },
+    level: { type: "string", default: "planner" },
+    "rare-plays": { type: "string" },
     worker: { type: "boolean", default: false },
   },
 });
@@ -24,6 +29,15 @@ function gameTypeOf(value: string): CoverageGameType {
 }
 
 const gameType = gameTypeOf(values["game-type"]);
+if (values.level !== "planner" && values.level !== "standard")
+  throw new Error(`unknown level "${values.level}" (planner | standard)`);
+const rarePlays = Number(values["rare-plays"] ?? DEFAULT_WEIGHTS.rarePlays);
+if (!(rarePlays >= 0 && rarePlays <= 1)) throw new Error("--rare-plays must be from 0 to 1");
+const weights = { ...DEFAULT_WEIGHTS, rarePlays };
+const coach = () =>
+  createPlannerCoach(
+    values.level === "standard" ? { name: "standard", variety: STANDARD_VARIETY, weights } : { weights }
+  );
 const parts = `${values.out}.parts`;
 const partFile = (seed: number) => path.join(parts, `${String(seed)}.json`);
 
@@ -34,7 +48,7 @@ function atomic(file: string, data: unknown): void {
 
 async function playOne(seed: number): Promise<void> {
   try {
-    atomic(partFile(seed), await playCoverageMatch(gameType, seed));
+    atomic(partFile(seed), await playCoverageMatch(gameType, seed, coach));
     process.send?.({ done: String(seed) });
   } catch (error) {
     process.send?.({ error: `seed ${String(seed)}: ${String(error)}` });
