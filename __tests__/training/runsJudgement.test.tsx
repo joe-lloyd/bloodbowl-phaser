@@ -41,6 +41,33 @@ const judgementLine = () =>
     .map((p) => p.textContent)
     .find((text) => text.includes("across game types")) ?? null;
 
+function openApp(handle: (request: Request) => Promise<Response>) {
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    const headers = new Headers(init.headers);
+    headers.set("host", "training.test");
+    return handle(
+      new Request(new URL(url, "http://training.test"), { ...init, headers })
+    );
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  location.hash = "#runs";
+  act(() => {
+    root.render(<TrainingApp />);
+  });
+}
+
+function candidateField() {
+  const section = [...container.querySelectorAll("section")].find((found) =>
+    found.textContent.startsWith("Start a run")
+  );
+  const field = [...(section?.querySelectorAll("label") ?? [])].find(
+    (label) => label.querySelector("span")?.textContent === "Candidate"
+  );
+  const select = field?.querySelector("select");
+  if (!select) throw new TypeError("No Candidate field");
+  return select;
+}
+
 const tab = (name: string) => {
   const found = [...container.querySelectorAll('[role="tab"]')].find(
     (button) => button.textContent === name
@@ -57,17 +84,7 @@ it("judges the saved weights again when Runs is shown after a save under the sam
     exit: "0\n",
   });
   finish(1001);
-  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
-    const headers = new Headers(init.headers);
-    headers.set("host", "training.test");
-    return handle(
-      new Request(new URL(url, "http://training.test"), { ...init, headers })
-    );
-  });
-  location.hash = "#runs";
-  act(() => {
-    root.render(<TrainingApp />);
-  });
+  openApp(handle);
   await vi.waitFor(() => {
     expect(judgementLine()).toBe(
       "Incomplete across game types, pooled +12.5 (+0.0 to +25.0)."
@@ -99,3 +116,42 @@ async function finishedPilot() {
   if (first === undefined) throw new Error("Nothing was launched");
   return { ...run, first };
 }
+
+it("starts the first saved candidate when the one picked was deleted on Candidates", async () => {
+  const { call, handle } = server();
+  await call("save_candidate", WEIGHTS(60));
+  await call("save_candidate", { ...WEIGHTS(70), name: "Harder knockdowns" });
+  openApp(handle);
+  await vi.waitFor(() => {
+    expect(candidateField().options).toHaveLength(2);
+  });
+  act(() => {
+    const select = candidateField();
+    select.value = "braver-halflings";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  act(() => {
+    tab("Candidates").click();
+  });
+  await call("delete_candidate", { id: "braver-halflings" });
+  act(() => {
+    tab("Runs").click();
+  });
+  await vi.waitFor(() => {
+    expect(candidateField().options).toHaveLength(1);
+  });
+  act(() => {
+    const start = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Start"
+    );
+    start?.click();
+  });
+
+  await vi.waitFor(async () => {
+    const listed = await call("list_runs", {});
+    expect(listed.body).toMatchObject({
+      runs: [{ request: { kind: "pilot", candidate: "harder-knockdowns" } }],
+    });
+  });
+});
