@@ -76,6 +76,7 @@ const BLOCK_ACTIONS: MenuAction[] = [
     action: "blitz",
     label: "BLITZ",
     hotkey: "z",
+    sub: "1/Turn",
     color: "red",
   },
 ];
@@ -86,12 +87,14 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "pass",
     label: "PASS",
     hotkey: "p",
+    sub: "1/Turn",
     color: "yellow",
   },
   {
     when: "punt",
     action: "punt",
     label: "PUNT",
+    sub: "1/Turn",
     color: "yellow",
   },
   {
@@ -99,6 +102,7 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "handoff",
     label: "HAND-OFF",
     hotkey: "h",
+    sub: "1/Turn",
     color: "yellow",
   },
   {
@@ -106,6 +110,7 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "foul",
     label: "FOUL",
     hotkey: "f",
+    sub: "1/Turn",
     color: "purple",
   },
   {
@@ -165,12 +170,14 @@ const OTHER_ACTIONS: MenuAction[] = [
     when: "throwTeammate",
     action: "throwTeamMate",
     label: "THROW TEAM-MATE",
+    sub: "1/Turn",
     color: "green",
   },
   {
     when: "kickTeammate",
     action: "throwTeamMate",
     label: "KICK TEAM-MATE",
+    sub: "1/Turn",
     color: "green",
   },
 ];
@@ -291,6 +298,7 @@ function actionOffers(props: ActionListProps): MenuButton[] {
       action: "blitz",
       blockReplacement: replacement,
       label: `BLITZ (WITH ${BLOCK_REPLACEMENT_DEFINITIONS[replacement].label.toUpperCase()})`,
+      sub: "1/Turn",
       color: "red",
     });
   if (targeted) buttons.push(...targetOffers("foul", props));

@@ -110,7 +110,7 @@ function InterceptionDialogView({
         </DialogActions>
       }
     >
-      <p>A miss costs nothing.</p>
+      <p>Choose a player to intercept.</p>
     </DialogShell>
   );
 }
