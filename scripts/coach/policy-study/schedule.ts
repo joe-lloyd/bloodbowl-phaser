@@ -51,7 +51,7 @@ interface PairSlot {
   seed: number;
 }
 
-function pairLegs(
+export function pairLegs(
   { a, b, pair, seed }: PairSlot,
   options: ScheduleOptions
 ): PolicyJob[] {

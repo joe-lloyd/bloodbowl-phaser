@@ -38,6 +38,7 @@
     "scripts/coach/policy-lab/swings.ts",
     "scripts/coach/policy-study/run.ts",
     "scripts/coach/trait-weights/collect.ts",
+    "scripts/coach/training-loop/pairs.ts",
     "e2e/fullgame/brain.ts",
     "scripts/discover-block-seeds.ts",
     "scripts/page-shots/page-shots.e2e.ts",

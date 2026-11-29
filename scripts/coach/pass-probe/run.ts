@@ -17,5 +17,6 @@ const { gameType, common } = seedCommand(values, import.meta.url);
 await runSeeds({
   ...common,
   play: (seed) => probeMatch(gameType, seed, { samples: Number(values.samples), hard: values.hard, seed }),
-  merge: (files) => ({ format: "pass-probe-1", gameType, matches: files.map((file) => readProbedMatch(file)) }),
+  merge: (files) =>
+    JSON.stringify({ format: "pass-probe-1", gameType, matches: files.map((file) => readProbedMatch(file)) }),
 });
