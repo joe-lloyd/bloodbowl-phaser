@@ -33,6 +33,7 @@ offers and never builds a command itself. Its code is in
 | `blockActivations.ts`             | Blocks, blitzes and the assists for a hit on their carrier          |
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
+| `ballAndChainActivations.ts`      | Ball & Chain swings: facing, collisions and Rush falls              |
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
@@ -165,6 +166,27 @@ roster's change lay wholly below zero. On the same schedule Standard, with
 its game plans, took 48.0% against the old planner, where the old Standard
 took 47.4%. It changed the target of about one hit in 26, and one in 12 of
 the hits on Snotling and Goblin teams.
+
+### Ball & Chain
+
+`ballAndChainActivations.ts` prices a Fanatic's or Squig Wrangler's swing
+square by square, with the engine's dice. The coach picks a facing, and the
+Throw-in Template sends him straight on or one square to either side, a
+third of the time each. A standing opponent in that square takes a Block at
+his target value, with assists, and the Fanatic follows him in. A player
+lying down is pushed and takes an Armour roll. A team-mate takes a Block too:
+the coach takes a Push if one is rolled, but a knocked-down team-mate, a
+knocked-down Fanatic, a Fanatic off the pitch and a failed Rush each cost a
+Turnover. After each square the coach takes the best facing or ends the
+activation, so a Fanatic beside opponents swings into them and one inside
+his own cage waits.
+
+Over 1,536 paired games on three fresh seeds, every one with a Goblin or a
+Night Goblin team, the change took 52.4% of the points against the coach
+before it, with a 95% interval of 51.3 to 53.6. The Night Goblins' points
+share rose 12.0 points, 5.1 to 19.1, and the Goblins' 2.4, 0.6 to 4.4.
+Night Goblins now swing 4.5 times a match and Goblins 0.8 times. Before,
+they never did.
 
 ### Setups
 
