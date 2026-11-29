@@ -14,7 +14,7 @@ See the [first measured results](../../../docs/technical/sevens-policy-lab-resul
 
 The frozen incumbent is `main` before the current branch, set in the script; `BB7_BASELINE=<full sha>` compares another. A `standard` stage plays the confirmation schedule with `--candidate standard`: the shipped Standard level, with its per-match game plan and close-call variety. It measures what players meet, while confirmation measures the planner at its best.
 
-To try a weight file instead of a code change, set `BB7_WEIGHTS=<file>` and `BB7_BASELINE` to the committed `HEAD`: the candidate plays the same source with those weights. `BB7_GAME_TYPE=street-bowl|gutter-bowl|beach-bowl` plays the pilot in that game type; the full lab stays Sevens. `study` mode skips the pilot and plays one fresh-seed stage, `study`, of the game type, kept to the games of `BB7_ROSTERS="Dwarf,Nurgle"` when it is set. Take its seeds from `BB7_CONFIRMATION_SEED_BASE`. `BB7_LAB_TAG=<name>` gives the run its own folder on Daily Driver, so runs of one revision never share one. The training ground starts every run this way.
+To try a weight file instead of a code change, set `BB7_WEIGHTS=<file>` and `BB7_BASELINE` to the committed `HEAD`: the candidate plays the same source with those weights. `BB7_GAME_TYPE=street-bowl|gutter-bowl|beach-bowl` plays the pilot in that game type; the full lab stays Sevens. `study` mode skips the pilot and plays one fresh-seed stage, `study`, of the game type, kept to the games of `BB7_ROSTERS="Dwarf,Nurgle"` when it is set. Take its seeds from `BB7_CONFIRMATION_SEED_BASE`. `BB7_LAB_TAG=<name>` gives the run its own folder on Daily Driver, so runs of one revision never share one. `BB7_LEVEL=standard` plays both sides at Standard, with game plans and variety, in a pilot or a study, so a change only Standard reads, such as `rarePlays`, is measured against the Standard players meet now. The training ground starts every run this way.
 
 ```sh
 BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=gutter-bowl \
@@ -34,6 +34,12 @@ pnpm exec tsx scripts/coach/policy-lab/scorecard.ts <lab root> <stage> [--candid
 ```
 
 A play's scores and turnovers describe what followed it, not what it was worth.
+
+`variety.ts` counts, per roster and policy, the kinds of action declared and skill triggered in a sample of 100 team-matches, and how often per 100 team-matches the roster makes the actions the frozen policy makes under 5 times per 100. It reads the saved games, skips games with engine findings, and writes `variety.json` in the stage:
+
+```sh
+pnpm exec tsx scripts/coach/policy-lab/variety.ts <stage directory>
+```
 
 ## Study one team
 

@@ -8,7 +8,7 @@ pnpm exec tsx scripts/coach/action-coverage/merge.ts sim-results/coverage/merged
 pnpm exec tsx scripts/coach/action-coverage/report.ts sim-results/coverage/merged.json sim-results/coverage/report.html
 ```
 
-`--game-type` takes `sevens`, `street-bowl`, `beach-bowl`, `gutter-bowl` or `deathbowl`. Deathbowl plays four seats through the four-seat runner. `--workers` sets the processes on one machine, 4 by default. A run writes one file per match under `<out>.parts/` and folds them into `<out>` at the end, so a stopped run resumes where it left off.
+`--game-type` takes `sevens`, `street-bowl`, `beach-bowl`, `gutter-bowl` or `deathbowl`. Deathbowl plays four seats through the four-seat runner. `--workers` sets the processes on one machine, 4 by default. Every seat plays the planner; `--level standard` plays Standard instead, with its game plans and variety, and `--rare-plays <0 to 1>` sets its `rarePlays` weight. A run writes one file per match under `<out>.parts/` and folds them into `<out>` at the end, so a stopped run resumes where it left off.
 
 The seed picks the rosters, so shards of one seed range add up to the same matches as one long run. For two teams, seed `s` puts roster `s mod 32` at home against a different roster that changes each time the home roster comes round again; every ordered pair plays once in 992 seeds. Deathbowl seats rosters by `rostersFor` in `src/simulation/commands/fourSeat.ts`. Every roster plays 40 matches in 640 two-team seeds that start at a multiple of 32, or in any 320 Deathbowl seeds.
 
