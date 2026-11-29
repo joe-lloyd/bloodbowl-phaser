@@ -188,6 +188,54 @@ share rose 12.0 points, 5.1 to 19.1, and the Goblins' 2.4, 0.6 to 4.4.
 Night Goblins now swing 4.5 times a match and Goblins 0.8 times. Before,
 they never did.
 
+The same change on Street, Beach and Gutter Bowl pitches, on 29 November,
+against the coach before it, on three fresh seeds per game type. Each type
+played 1,536 games with a Goblin or Night Goblin team. Changes are points
+share, with 95% intervals:
+
+| Game type   | Points share        | Night Goblin         | Goblin             | Swings per 100 team-matches  |
+| ----------- | ------------------- | -------------------- | ------------------ | ---------------------------- |
+| Street Bowl | 53.2%, 51.8 to 54.6 | +12.0, +3.2 to +20.5 | +4.4, +2.2 to +7.0 | Night Goblin 643, Goblin 181 |
+| Beach Bowl  | 51.5%, 50.4 to 52.6 | +8.6, +2.2 to +15.3  | +1.0, −0.9 to +3.0 | Night Goblin 482, Goblin 75  |
+| Gutter Bowl | 49.4%, 48.3 to 50.3 | −3.9, −14.3 to +6.2  | −0.8, −2.7 to +0.8 | Night Goblin 626, Goblin 132 |
+
+Street Bowl, where teams start face to face, gains the most. The Gutter
+Bowl row is not a fair measure. A lurch could leave the Fanatic or Squig
+Wrangler standing on a market stall or sewer pit, which the engine's
+invariant check flags. That happened in 73 of the 1,536 games, and the lab
+dropped the 54 eight-game blocks that held them, so 1,104 games remain and
+only 76 Night Goblin team-matches. No game type has an interval wholly below
+zero, and pooled over the three types the change took 51.5% of the points,
+50.8 to 52.3. Goblin counts every Goblin build, and only the weapons build
+fields a Fanatic.
+
+### Bombs
+
+The planner still never throws a bomb. A generator that throws a Quick bomb
+from an unmarked Bombardier, priced from the engine's odds, was tried in
+every game type on 29 November, against the coach without it. Only the
+Goblin weapons build fields a Bombardier in the lab's drafts, in every game
+type. Snotling teams there have no Fungus Flinga. Each type played 1,152
+games with a Goblin team, on three fresh seeds. Beach Bowl's first three
+seeds put Goblin wholly below zero, at −1.0, −1.9 to −0.1, so it played three
+more, which came out at +0.8, −0.3 to +2.1. Its row pools all six:
+
+| Game type   | Goblin             | Bomma teams        | Bombs per 100 Goblin team-matches | Opponents in reach, knocked down per bomb | Own players down per bomb | Turnovers |
+| ----------- | ------------------ | ------------------ | --------------------------------- | ----------------------------------------- | ------------------------- | --------- |
+| Sevens      | −0.4, −1.5 to +0.6 | −1.3, −4.4 to +1.8 | 15.5                              | 1.56, 0.72                                | 0.71                      | 31%       |
+| Street Bowl | 0.0, −0.8 to +0.7  | 0.0, −2.3 to +2.0  | 6.6                               | 1.61, 0.92                                | 0.66                      | 32%       |
+| Beach Bowl  | −0.1, −0.8 to +0.7 | −0.3, −2.4 to +2.1 | 12.5                              | 1.49, 0.83                                | 0.57                      | 25%       |
+| Gutter Bowl | +0.2, −0.4 to +0.8 | +0.9, −2.1 to +3.4 | 6.1                               | 1.34, 0.71                                | 0.57                      | 29%       |
+
+Pooled over the four types the bombs took 50.0% of the points, 49.7 to 50.2,
+and they helped in no game type. A bomb catches no more opponents where
+teams line up face to face, and the coach throws fewer there. One likely
+reason, not yet measured: this generator throws only from an unmarked
+square, and a line of scrimmage marks the Bomma more often. The Gutter Bowl
+row lost 160 of its games to the same stall and pit findings. The generator,
+and `scripts/coach/policy-lab/bombs.ts`, which counts what each bomb
+catches, are on the branch `t3/coach-bombardier-formats`.
+
 ### Setups
 
 `setupChoice.ts` holds the touchdowns a drive each setup was worth over or
