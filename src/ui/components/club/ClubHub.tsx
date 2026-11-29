@@ -70,6 +70,7 @@ export function ClubHub() {
       <PageHeader
         back={{ label: "Back to Menu", onClick: () => void navigate("/") }}
         title="Clubs"
+        subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
         actions={clubs.length > 0 && found}
       />
       {clubs.length === 0 ? (
