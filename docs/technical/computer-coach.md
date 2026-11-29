@@ -408,7 +408,16 @@ Old World Alliance, +3.1, 0.8 to 6.0, lay wholly above zero. It still
 missed the bar on the Amazons: −2.3, −5.1 to −0.4. That change sits in 4
 of the 32 Amazon blocks, and the other 28 did not move. Two of the four
 turned on the opponent's jump, and in a third both Amazon jumps succeeded.
-A second fresh-seed run would show whether it repeats.
+
+Focused paired studies on fresh seeds, for the jump rosters and the
+rosters that fell below zero, came out at +0.1 points in Street Bowl,
+−1.1 to +1.3, +0.4 in Gutter Bowl, −1.0 to +1.7, and +0.5 in Beach Bowl,
+−1.1 to +2.3. Pooled over all four game types the change is +0.45 points,
+−0.05 to +0.94. Beach Bowl Lizardmen lay wholly below zero, −4.4, −8.1 to
+−1.3, in the same shape as the Sevens Amazons: 5 of their 20 blocks moved,
+all down. A second fresh-seed run would show whether either repeats. The
+lab cannot play Deathbowl. In a coverage run on main's seeds, teams there
+jump 6.3 times per 100 team-matches, from none, led by Night Goblins at 45.
 
 Teams now jump 20.4 times per 100 team-matches, down from 33.6 in the
 first version: Wood Elves 81, Night Goblins 58, Goblins 41 and Snotlings
