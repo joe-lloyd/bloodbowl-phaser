@@ -33,6 +33,11 @@ export const GROUPS = {
     title: "Kicking off",
     summary: "Where it aims the kick.",
   },
+  variety: {
+    title: "Rare plays (Standard only)",
+    summary:
+      "How often Standard tries a plausible play that is not its best. Hard and Legend always take their best play.",
+  },
 } as const;
 
 type GroupId = keyof typeof GROUPS;
@@ -330,5 +335,17 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     group: "kicking",
     description:
       "Above 0.5, it kicks away from the middle toward the side with fewer opponents. Otherwise it aims down the middle.",
+  },
+  rarePlays: {
+    label: "Rare plays",
+    group: "variety",
+    description:
+      "When a plausible play of another kind is on offer, such as a foul or a pass instead of a block, the chance Standard makes it instead of its best. 0 never, 0.1 one time in ten. It never passes up a touchdown.",
+  },
+  plausibleGap: {
+    label: "Plausible gap",
+    group: "variety",
+    description:
+      "How far below its best play, in points where a touchdown is 100, a play may be and still count as plausible. A play further below is a blunder and is never taken.",
   },
 };
