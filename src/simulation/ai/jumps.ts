@@ -1,0 +1,64 @@
+import { PlayerStatus } from "../../types/Player";
+import { mayJumpAnything, pushBackSquares } from "../../game/rules/jump";
+import { jumpTarget } from "../../game/rules/rollPreview";
+import {
+  type Board,
+  type FieldPlayer,
+  type Square,
+  key,
+  neighbours,
+  onPitch,
+} from "./board";
+
+export interface JumpEdge {
+  to: Square;
+  target: number;
+}
+
+const DOWNED: ReadonlySet<PlayerStatus> = new Set([
+  PlayerStatus.PRONE,
+  PlayerStatus.STUNNED,
+]);
+
+function jumpable(board: Board, player: FieldPlayer): (over: Square) => boolean {
+  if (mayJumpAnything(player)) return () => true;
+  return (over) => {
+    const lying = board.occupant[key(over)];
+    return lying !== undefined && DOWNED.has(lying.status);
+  };
+}
+
+function edgesFrom(
+  board: Board,
+  player: FieldPlayer,
+  from: Square
+): JumpEdge[] {
+  const mayJumpOver = jumpable(board, player);
+  const out = new Map<number, JumpEdge>();
+  for (const over of neighbours(from)) {
+    if (!mayJumpOver(over)) continue;
+    for (const to of pushBackSquares(from, over)) {
+      const cell = key(to);
+      if (out.has(cell) || !onPitch(to) || board.occupant[cell] !== undefined)
+        continue;
+      out.set(cell, {
+        to,
+        target: jumpTarget({ player, from, to, opponents: board.theirs }),
+      });
+    }
+  }
+  return [...out.values()];
+}
+
+export function jumpEdges(
+  board: Board,
+  player: FieldPlayer
+): (from: Square) => readonly JumpEdge[] {
+  const known = new Map<number, JumpEdge[]>();
+  return (from) => {
+    const cell = key(from);
+    let edges = known.get(cell);
+    if (!edges) known.set(cell, (edges = edgesFrom(board, player, from)));
+    return edges;
+  };
+}

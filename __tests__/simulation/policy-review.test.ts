@@ -49,6 +49,7 @@ describe("policy review controls", () => {
         {
           to: { x: 19, y: 4 },
           path: [{ x: 19, y: 4 }],
+          squares: 1,
           rolls: [{ kind: "rush", target: 2 }],
           chance: chain({
             player: fixtureValue(receiver),
@@ -62,6 +63,7 @@ describe("policy review controls", () => {
         {
           to: { x: 19, y: 5 },
           path: [{ x: 19, y: 5 }],
+          squares: 1,
           rolls: [{ kind: "dodge", target: 2 }],
           chance: chain({
             player: fixtureValue(receiver),
@@ -172,6 +174,7 @@ describe("policy review controls", () => {
         { x: 8, y: 5 },
         { x: 9, y: 5 },
       ],
+      squares: 2,
       rolls,
       chance: chain({
         player: fixtureValue(player),

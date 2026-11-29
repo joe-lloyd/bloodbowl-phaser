@@ -173,7 +173,7 @@ function blitzSquares({
   for (const s of neighbours(target.gridPosition)) {
     const route = routes.get(key(s));
 
-    if (route && route.path.length < moves) froms.push(route);
+    if (route && route.squares < moves) froms.push(route);
   }
   return froms;
 }
@@ -205,7 +205,7 @@ interface BlitzReachArgs {
 
 export function blitzReach({ board, player, route }: BlitzReachArgs): number {
   const [normal, rushes] = movesLeft(board, player);
-  const steps = route?.path.length ?? 0;
+  const steps = route?.squares ?? 0;
   if (steps >= normal + rushes) return 0;
   const rush = steps >= normal ? d6(rushTarget(board, player)) : 1;
   return (route?.chance ?? 1) * rush;

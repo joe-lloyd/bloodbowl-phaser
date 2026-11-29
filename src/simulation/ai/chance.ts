@@ -11,6 +11,7 @@ export const IMPOSSIBLE = 0;
 
 type RollKind =
   | "dodge"
+  | "jump"
   | "rush"
   | "barricade"
   | "pickup"
@@ -39,6 +40,7 @@ export function withReroll(p: Chance): Chance {
 
 const KINDS: readonly RollTarget["kind"][] = [
   "dodge",
+  "jump",
   "rush",
   "barricade",
   "pickup",
@@ -51,6 +53,7 @@ const KINDS: readonly RollTarget["kind"][] = [
 
 const REROLL_SKILL: Record<RollTarget["kind"], SkillType | null> = {
   dodge: SkillType.DODGE,
+  jump: null,
   rush: SkillType.SURE_FEET,
   barricade: null,
   pickup: SkillType.SURE_HANDS,

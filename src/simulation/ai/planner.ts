@@ -68,6 +68,7 @@ const THROW_TEAMMATE = "throw-teammate";
 
 const ROLL_NAMES: Record<RollTarget["kind"], string> = {
   dodge: "Dodge",
+  jump: "Jump",
   rush: "Rush",
   barricade: "Reckless crossing",
   pickup: "Pick up",
@@ -192,11 +193,12 @@ function movementStep(
   return commandIndex(
     candidates,
     (c) =>
-      c.type === "move" &&
-      c.playerId === id &&
-      c.path.length === 1 &&
-      c.path[0]?.x === next.x &&
-      c.path[0].y === next.y
+      (c.type === "move" &&
+        c.playerId === id &&
+        c.path.length === 1 &&
+        c.path[0]?.x === next.x &&
+        c.path[0].y === next.y) ||
+      (c.type === "jump" && c.playerId === id && c.x === next.x && c.y === next.y)
   );
 }
 
