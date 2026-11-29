@@ -282,6 +282,28 @@ failure is a Turnover ahead of a safe best plan. The coach's own random stream
 makes these picks, so the game's dice and replays are unchanged. Hard and
 Legend search for the best play and draw no game plan.
 
+### Rare plays
+
+Close calls only ever swap plays worth about the same, so a play that is
+seldom the best, such as a foul, a Projectile Vomit or a pass, can go
+whole matches unseen. Standard also takes a rare play now and then. Two
+weights set it:
+
+- `plausibleGap`, 10: a play counts as plausible when the coach values it
+  within this many points of its best play, where a touchdown is 100. A
+  play further below is a blunder, and Standard never makes it.
+- `rarePlays`: when a plausible play of another kind is on offer, the
+  chance Standard makes it instead of its best. A kind is the declared
+  action, with its block replacement, so a foul, a pass, a Stab and a
+  Blitz with Stab are four kinds. Standard picks one of the plausible kinds
+  at random and makes the best play of that kind.
+
+Standard never passes up a touchdown for a rare play. A rare play may be
+one whose failure is a Turnover: its value already counts that cost.
+Both are weights, so a candidate file, a game type or a roster can set
+them, and the training ground shows them under Rare plays. Hard, Legend
+and the planner on its own never read them.
+
 ## The lookahead
 
 Hard and Legend run the planner, but check its next activation first. At each
@@ -334,7 +356,7 @@ declaration.
 
 | Level    | Options | Samples | Deadline | Measured over mirrored games                               |
 | -------- | ------- | ------- | -------- | ---------------------------------------------------------- |
-| Standard | none    | none    | none     | The planner, with a game plan and close-call variety       |
+| Standard | none    | none    | none     | The planner, with a game plan, close calls and rare plays  |
 | Hard     | 4       | 8       | 1.5 s    | Against Hard with 2 samples: 54.7% ±3.8 over 400, +0.16 TD |
 | Legend   | 4       | 16      | 4 s      | Against Hard with 8 samples: 52.7% ±5.1 over 200, +0.10 TD |
 
