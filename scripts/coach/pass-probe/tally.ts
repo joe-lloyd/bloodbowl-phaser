@@ -164,8 +164,8 @@ function addTeam(t: Tally, { log, telemetry }: ProbedTeam): void {
 export type Tallies = Map<string, Map<string, Tally>>;
 
 function groupOf(match: ProbedMatch, side: number, held: Held | null): string {
-  if (!held) return match.gameType;
-  const holds = held.get(`${match.gameType}/${String(match.seed)}`)?.[side] === true;
+  const holds = held?.get(`${match.gameType}/${String(match.seed)}`)?.[side];
+  if (holds === undefined) return match.gameType;
   return `${match.gameType}, ${holds ? "Set Piece held" : "no Set Piece"}`;
 }
 
