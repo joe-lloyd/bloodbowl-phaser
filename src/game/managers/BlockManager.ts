@@ -699,7 +699,7 @@ export class BlockManager extends BlockPushChain {
   }
 }
 
-export interface DumpOffTarget {
+interface DumpOffTarget {
   receiver?: Player;
   square: { x: number; y: number };
 }
