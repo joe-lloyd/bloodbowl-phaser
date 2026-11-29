@@ -3568,9 +3568,6 @@
     }
   },
   "src/game/managers/BallManager.ts": {
-    "complexity": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
     },
@@ -3584,7 +3581,7 @@
       "count": 2
     },
     "typescript/no-non-null-assertion": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unnecessary-condition": {
       "count": 5
@@ -3618,7 +3615,7 @@
   },
   "src/game/managers/BlockManager.ts": {
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-lines-per-function": {
       "count": 1
@@ -3630,16 +3627,13 @@
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 3
+      "count": 1
     },
     "typescript/consistent-type-assertions": {
       "count": 1
     },
     "typescript/consistent-type-imports": {
       "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 2
     },
     "typescript/no-unnecessary-condition": {
       "count": 4

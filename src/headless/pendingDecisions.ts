@@ -29,6 +29,7 @@ export function requestedDecision(
         skill: request.skill,
         prompt: request.prompt,
         ...(request.opponentId !== undefined && { opponentId: request.opponentId }),
+        ...(request.square !== undefined && { square: { ...request.square } }),
       };
     case "bite-target":
       return {

@@ -86,6 +86,7 @@ export const pendingDecisionSchema: z.ZodType<PendingDecision> = z.union([
     skill: z.string(),
     prompt: z.string(),
     opponentId: z.string().exactOptional(),
+    square: gridPositionSchema.exactOptional(),
   }),
   z.looseObject({
     type: z.literal("bite-target"),

@@ -66,7 +66,7 @@ export function kickoffOnTheBallReactor(
     )[0];
 }
 
-export function kickoffOnTheBallStep(
+function kickoffOnTheBallStep(
   current: Square,
   move: {
     occupied: Set<string>;
@@ -98,4 +98,26 @@ export function kickoffOnTheBallStep(
     (a, b) => distance(a, ball) - distance(b, ball) || a.y - b.y || a.x - b.x
   );
   return candidates[0];
+}
+
+interface KickoffRun {
+  players: readonly Player[];
+  opponents: Team;
+  isTeam1Kicking: boolean;
+  ball: Square;
+}
+
+export function kickoffOnTheBallPath(reactor: Player, run: KickoffRun): Square[] {
+  const occupied = new Set<string>();
+  for (const { id, gridPosition: at } of run.players)
+    if (at && id !== reactor.id) occupied.add(`${String(at.x)},${String(at.y)}`);
+  const path: Square[] = [];
+  let at = reactor.gridPosition;
+  for (let step = 0; at && step < 3; step++) {
+    const next = kickoffOnTheBallStep(at, { ...run, occupied });
+    if (!next) break;
+    path.push(next);
+    at = next;
+  }
+  return path;
 }

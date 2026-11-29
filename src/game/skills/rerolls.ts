@@ -16,6 +16,8 @@ import { teamCaptain } from "../rules/teamCaptain";
 import { requiredRoll } from "../rules/rollTargets";
 import { teamRerollBarred } from "../kickoff/ballConditions";
 
+export const PRO_TARGET = 3;
+
 export interface RollLike {
   success: boolean;
   roll: number;
@@ -99,7 +101,7 @@ function spendReroll(
     arbiter.consumeOnce(player, SkillType.PRO);
     const gate = deps.gameService
       .getDiceController()
-      .rollSkillCheck({ reason: "Pro",target: 3,modifier: 0,playerName: player.playerName });
+      .rollSkillCheck({ reason: "Pro",target: PRO_TARGET,modifier: 0,playerName: player.playerName });
     if (!gate.success) {
       deps.eventBus.emit(GameEventNames.SkillTriggered, {
         playerId: player.id,

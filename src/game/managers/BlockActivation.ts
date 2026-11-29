@@ -29,6 +29,35 @@ const standingNeighbours = (a: Player, b: Player): boolean =>
 const onPitch = (square: { x: number; y: number }): boolean =>
   isStandableSquare(square);
 
+const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+
+export function hitAndRunSquares(
+  player: Player,
+  players: readonly Player[]
+): { x: number; y: number }[] {
+  const from = player.gridPosition;
+  if (!from) return [];
+  const free = (pos: { x: number; y: number }) =>
+    onPitch(pos) &&
+    players.every(
+      (p) =>
+        !p.gridPosition ||
+        (!(p.gridPosition.x === pos.x && p.gridPosition.y === pos.y) &&
+          (p.teamId === player.teamId ||
+            p.status !== PlayerStatus.ACTIVE ||
+            !near(p.gridPosition, pos)))
+    );
+  const squares: { x: number; y: number }[] = [];
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const pos = { x: from.x + dx, y: from.y + dy };
+      if ((dx !== 0 || dy !== 0) && free(pos)) squares.push(pos);
+    }
+  }
+  return squares;
+}
+
 export abstract class BlockActivation extends BlockRerolls {
   protected pileDriverTargets = new Map<string, string>();
   protected blockValidator: BlockValidator = new BlockValidator();
@@ -346,29 +375,7 @@ export abstract class BlockActivation extends BlockRerolls {
   }
 
   public hitAndRunSquares(player: Player): { x: number; y: number }[] {
-    const from = player.gridPosition;
-    if (!from) return [];
-    const standingOpponents = this.allPlayers().filter(
-      (p) => p.teamId !== player.teamId && p.status === PlayerStatus.ACTIVE
-    );
-
-    const free = (pos: { x: number; y: number }) =>
-      onPitch(pos) &&
-      !this.getPlayerAt(pos.x, pos.y) &&
-      standingOpponents.every(
-        (o) =>
-          !(o.gridPosition &&
-          Math.abs(o.gridPosition.x - pos.x) <= 1 &&
-          Math.abs(o.gridPosition.y - pos.y) <= 1)
-      );
-    const squares: { x: number; y: number }[] = [];
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
-        const pos = { x: from.x + dx, y: from.y + dy };
-        if ((dx !== 0 || dy !== 0) && free(pos)) squares.push(pos);
-      }
-    }
-    return squares;
+    return hitAndRunSquares(player, this.allPlayers());
   }
 
   public async resolveHitAndRun(attackerId: string): Promise<void> {
