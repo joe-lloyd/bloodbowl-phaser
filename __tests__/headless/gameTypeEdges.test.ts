@@ -3,9 +3,11 @@ import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
+  MARKET,
   POW,
   PUSH,
   SEWER,
+  STREET,
   type Pitch,
   forceDice,
   pitchGame,
@@ -35,6 +37,60 @@ async function lurch(
   const state = game.ctx.gameService.getState();
   return { game, rolls, fanatic, response, state };
 }
+
+describe("a Ball & Chain lurch into a wall", () => {
+  it("GB-M16 stays out of a market stall and rolls as if pushed into it", async () => {
+    const { fanatic, rolls, state } = await lurch(
+      { format: MARKET, team1: [{ ...FANATIC, x: 10, y: 4 }] },
+      { x: -1, y: 0 },
+      [STRAIGHT, 3]
+    );
+
+    expect(rolls).toContain("Ball & Chain into the Wall 3");
+    expect(fanatic.gridPosition).toEqual({ x: 10, y: 4 });
+    expect(fanatic.status).toBe(PlayerStatus.ACTIVE);
+    expect(state.activeTeamId).toBe("team1");
+  });
+
+  it("falls over against the stall on 4+, which is a Turnover", async () => {
+    const { fanatic, rolls, state } = await lurch(
+      { format: MARKET, team1: [{ ...FANATIC, x: 10, y: 4 }] },
+      { x: -1, y: 0 },
+      [STRAIGHT, 4, 1, 1]
+    );
+
+    expect(rolls).toContain("Ball & Chain into the Wall 4");
+    expect(fanatic.status).toBe(PlayerStatus.KO);
+    expect(fanatic.gridPosition).toBeUndefined();
+    expect(state.activeTeamId).toBe("team2");
+  });
+
+  it("SB-M15 stays on a walled street instead of leaving through the sideline", async () => {
+    const { fanatic, rolls } = await lurch(
+      { format: STREET, team1: [{ ...FANATIC, x: 10, y: 0 }] },
+      { x: 0, y: -1 },
+      [STRAIGHT, 3]
+    );
+
+    expect(rolls).toContain("Ball & Chain into the Wall 3");
+    expect(fanatic.gridPosition).toEqual({ x: 10, y: 0 });
+    expect(fanatic.status).toBe(PlayerStatus.ACTIVE);
+  });
+});
+
+describe("GB-M16 a Ball & Chain lurch into a sewer pit", () => {
+  it("drops the Fanatic into the pit, which is a Turnover", async () => {
+    const { fanatic, state } = await lurch(
+      { format: SEWER, team1: [{ ...FANATIC, x: 10, y: 4 }] },
+      { x: -1, y: 0 },
+      [STRAIGHT, 2]
+    );
+
+    expect(fanatic.gridPosition).toBeUndefined();
+    expect(fanatic.sewerPit).toEqual({ x: 9, y: 4 });
+    expect(state.activeTeamId).toBe("team2");
+  });
+});
 
 describe("GB-M8 a downed player pushed into a sewer pit", () => {
   it("is standing in the pit after a Fanatic pushes them in", async () => {

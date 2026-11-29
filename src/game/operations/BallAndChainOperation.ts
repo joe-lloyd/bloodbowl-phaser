@@ -6,7 +6,9 @@ import { GamePhase } from "../../types/GameState";
 import { PlayerStatus, type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type FlowContext } from "../core/GameFlowManager";
-import { isOnPitch } from "../rules/pitchSquares";
+import { type Square } from "../variants/pitchLayouts";
+import { landingAt } from "../rules/pitchSquares";
+import { dropIntoSewerPit } from "../rules/playerLocation";
 import { withRerollOffer } from "../skills";
 import { moveAllowance } from "../skills/movement";
 import { rushModifier } from "../inducements/matchInducements";
@@ -21,9 +23,15 @@ import { DIRS, templateOffset, toCardinalIndex } from "./throwInTemplate";
 export interface BallAndChainSquare {
   fanaticId: string;
 
-  rushFailed: boolean;
+  fallsOver: boolean;
 
   pushedDownId?: string;
+}
+
+interface Lurch {
+  from: Square;
+  to: Square;
+  square: BallAndChainSquare;
 }
 
 export class BallAndChainOperation extends GameOperation {
@@ -97,47 +105,94 @@ export class BallAndChainOperation extends GameOperation {
     if (!dir)
       throw new Error(`No Ball & Chain direction for facing ${String(facing)}`);
     const from = { ...fanatic.gridPosition };
-    const next = { x: from.x + dir.x, y: from.y + dir.y };
-    const square: BallAndChainSquare = { fanaticId: fanatic.id, rushFailed };
-
-    if (!isOnPitch(next)) {
-      eventBus.emit(
-        GameEventNames.UI_Notification,
-        `${fanatic.playerName} lurches off the pitch!`
-      );
-      delete fanatic.gridPosition;
-      eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
-        playerId: fanatic.id,
-        exitSquare: from,
-      });
-      context.flowManager.add(
-        new CrowdInjuryOperation(fanatic.id, from, { isTurnover: true }),
-        true
-      );
-      context.flowManager.add(new FinishBallAndChainSquare(square));
-      return;
+    const lurch: Lurch = {
+      from,
+      to: { x: from.x + dir.x, y: from.y + dir.y },
+      square: { fanaticId: fanatic.id, fallsOver: rushFailed },
+    };
+    switch (landingAt(lurch.to)) {
+      case "crowd":
+        intoTheCrowd(context, fanatic, lurch);
+        return;
+      case "wall":
+        intoTheWall(context, fanatic, lurch);
+        return;
+      case "pit":
+        intoThePit(context, fanatic, lurch);
+        return;
+      case "pitch":
+        await ontoThePitch(context, fanatic, lurch);
     }
-
-    const occupant = gameService.getPlayerAt(next.x, next.y);
-    if (occupant?.status === PlayerStatus.ACTIVE) {
-      eventBus.emit(
-        GameEventNames.UI_Notification,
-        `${fanatic.playerName} smashes into ${occupant.playerName}!`
-      );
-      await gameService.ballAndChainCollision(square, occupant.id);
-      return;
-    }
-    if (occupant) {
-      await gameService.ballAndChainCollision(
-        { ...square, pushedDownId: occupant.id },
-        occupant.id
-      );
-      return;
-    }
-
-    await moveBallAndChain(context, fanatic, next);
-    context.flowManager.add(new FinishBallAndChainSquare(square));
   }
+}
+
+function intoTheCrowd(context: FlowContext, fanatic: Player, lurch: Lurch): void {
+  const { eventBus, flowManager } = context;
+  eventBus.emit(
+    GameEventNames.UI_Notification,
+    `${fanatic.playerName} lurches off the pitch!`
+  );
+  delete fanatic.gridPosition;
+  eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
+    playerId: fanatic.id,
+    exitSquare: lurch.from,
+  });
+  flowManager.add(
+    new CrowdInjuryOperation(fanatic.id, lurch.from, { isTurnover: true }),
+    true
+  );
+  flowManager.add(new FinishBallAndChainSquare(lurch.square));
+}
+
+function intoTheWall(context: FlowContext, fanatic: Player, lurch: Lurch): void {
+  const fell =
+    context.gameService
+      .getDiceController()
+      .rollD6("Ball & Chain into the Wall", fanatic.teamId) >= 4;
+  context.eventBus.emit(GameEventNames.PlayerPushedIntoWall, {
+    playerId: fanatic.id,
+    square: { ...lurch.from },
+    wall: { ...lurch.to },
+    fell,
+  });
+  context.flowManager.add(
+    new FinishBallAndChainSquare({
+      ...lurch.square,
+      fallsOver: lurch.square.fallsOver || fell,
+    })
+  );
+}
+
+function intoThePit(context: FlowContext, fanatic: Player, lurch: Lurch): void {
+  dropIntoSewerPit(fanatic, { from: lurch.from, pit: lurch.to }, context.eventBus);
+  context.gameService.triggerTurnover("Fell into a Sewer Pit");
+  context.flowManager.add(new FinishBallAndChainSquare(lurch.square));
+}
+
+async function ontoThePitch(
+  context: FlowContext,
+  fanatic: Player,
+  { to, square }: Lurch
+): Promise<void> {
+  const { gameService, eventBus } = context;
+  const occupant = gameService.getPlayerAt(to.x, to.y);
+  if (occupant?.status === PlayerStatus.ACTIVE) {
+    eventBus.emit(
+      GameEventNames.UI_Notification,
+      `${fanatic.playerName} smashes into ${occupant.playerName}!`
+    );
+    await gameService.ballAndChainCollision(square, occupant.id);
+    return;
+  }
+  if (occupant) {
+    await gameService.ballAndChainCollision(
+      { ...square, pushedDownId: occupant.id },
+      occupant.id
+    );
+    return;
+  }
+  await moveBallAndChain(context, fanatic, to);
+  context.flowManager.add(new FinishBallAndChainSquare(square));
 }
 
 export class FinishBallAndChainSquare extends GameOperation {
@@ -170,7 +225,7 @@ export class FinishBallAndChainSquare extends GameOperation {
       !!fanatic.gridPosition && fanatic.status === PlayerStatus.ACTIVE;
 
     if (
-      this.square.rushFailed &&
+      this.square.fallsOver &&
       standing() &&
       !(await steadyFootingSaves(
         fanatic,

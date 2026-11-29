@@ -176,8 +176,10 @@ third of the time each. A standing opponent in that square takes a Block at
 his target value, with assists, and the Fanatic follows him in. A player
 lying down is pushed and takes an Armour roll. A team-mate takes a Block too:
 the coach takes a Push if one is rolled, but a knocked-down team-mate, a
-knocked-down Fanatic, a Fanatic off the pitch and a failed Rush each cost a
-Turnover. After each square the coach takes the best facing or ends the
+knocked-down Fanatic, a Fanatic off the pitch or in a sewer pit and a failed
+Rush each cost a Turnover. A wall or a market stall stops him where he
+stands and costs a Turnover half the time, the D6 of 4+ that fells him.
+After each square the coach takes the best facing or ends the
 activation, so a Fanatic beside opponents swings into them and one inside
 his own cage waits.
 
