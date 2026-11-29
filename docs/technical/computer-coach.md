@@ -299,6 +299,65 @@ Street Bowl, 2.3 to 20.3, and Dark Elves 4.0 over both, 0.8 to 7.3. Per 100
 team-matches of the rosters that hold each skill, Hit and Run fell from 104
 uses to 50 and Dump-Off from 20 to 3, while Pro went from none to 26.
 
+### Punt
+
+`puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
+Template sends the ball straight on or one square to either side, a third of
+the time each, for one to six squares. The punter may walk first, to any
+square he reaches at `safeMove` or better without a re-roll, and the coach
+prices all four facings from each of those squares. A ball that leaves the
+pitch is a Turnover. A standing player under the ball must catch it, at the
+usual −1 for a ball off the template: an opponent who catches it ends the
+turn, and a team-mate who catches it may still run in if he has not acted.
+A ball on the ground may be picked up by a team-mate who has not acted,
+priced by his route, his pick-up roll and the run to the end zone after it.
+A ball left on the ground costs the whole ball if an opponent can reach it
+next turn, and the price of a later pick-up if none can.
+
+On the coach's last turn of a half, while the opponent still has a turn,
+holding the ball is not free. If an opponent could reach the carrier and
+carry the ball to his end zone, the coach counts the chance the carrier is
+knocked down, from the markers' block dice and one blitz, times the ball. A
+punt that puts the ball out of the opponent's reach saves that.
+
+Before 29 November the coach never punted, 0 times in 1,281 offers. A ball
+on the ground counted as lost unless a team-mate could reach it, and then
+as half lost, and the punter could not move first. Over 64 Sevens and 64
+Street Bowl matches with a Dark Elf Runner, the best punt was positive in 2
+of 90 offers, with a median of −28, against carrier moves worth 50 to 176.
+A walk before the punt is planned only to a square where punting still
+beats keeping the ball. A first version credited the punt with the walk's
+own progress, and in one Street Bowl match the Runner declared a Punt,
+walked to the sideline and kept the ball there.
+
+On 29 November the change played 2,560 paired games against the coach
+before it, on fresh seeds: 640 in each of Sevens, Street Bowl, Gutter Bowl
+and Beach Bowl, every one with a Dark Elf or Ogre team. Points share moved by
+exactly zero for both rosters in every game type. It punted once, in Sevens,
+and that punt did not change the score: 1 punt in 768 Dark Elf team-matches,
+or 1 in 256 for the build with a Runner, the only Dark Elf with Punt. In a
+coverage run of 80 matches per game type it punted once in Gutter Bowl and
+once in Beach Bowl. Decisions took no longer.
+
+### Kick Team-mate
+
+A team-mate launch carries its mode, a kick or a throw, as the engine does.
+A player with both traits is offered both, and the coach prices each from
+the engine's odds: Strong Arm and Bullseye help only a throw, and a fumbled
+kick takes the kicked player off the pitch with an Injury Roll and a
+Turnover, where a fumbled throw drops him beside the thrower to try to land.
+No roster now fields a player with both traits.
+
+The Ogre Runt Punter kicks rarely for that reason, not for want of a mode:
+the coach priced his kicks before the mode existed. In 128 Ogre matches,
+Sevens and Street Bowl, his kick was weighed 1,042 times and was worth
+taking 17 times. An Ogre Blocker beside the same Gnoblar threw better in 6
+of those, and another play, most often a run into the end zone, was better
+in the other 11. Every launch the coach chose in those matches went to a
+Blocker. In the 2,560 paired games above the Runt Punter kicked twice in 512
+Ogre team-matches, and every Ogre game ended as it did under the coach
+before the change.
+
 ### Setups
 
 `setupChoice.ts` holds the touchdowns a drive each setup was worth over or

@@ -4,6 +4,19 @@ import { PassController } from "../controllers/PassController";
 import { GameConfig } from "../../config/GameConfig";
 import { obstacleKindAt } from "./pitchSquares";
 
+export type TeamMateMode = "throw" | "kick";
+
+const MODE_SKILLS = [
+  ["throw", SkillType.THROW_TEAM_MATE],
+  ["kick", SkillType.KICK_TEAM_MATE],
+] as const;
+
+export function teamMateModes(player: Player): TeamMateMode[] {
+  return MODE_SKILLS.filter(([, skill]) => hasSkill(player.skills, skill)).map(
+    ([mode]) => mode
+  );
+}
+
 export function isRightStuffEligible(player: Player): boolean {
   return hasSkill(player.skills, SkillType.RIGHT_STUFF) && player.stats.ST <= 3;
 }

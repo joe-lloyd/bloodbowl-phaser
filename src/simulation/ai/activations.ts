@@ -2,6 +2,7 @@ import { type FieldPlayer as Player } from "./board";
 
 import { type ActionType } from "../../types/events";
 import { type BlockReplacement } from "../../types/BlockReplacement";
+import type { TeamMateMode } from "../../game/rules/throwTeammate";
 import { byCodeUnit } from "../../game/core/order";
 import {
   type Board,
@@ -85,7 +86,13 @@ export type Intent =
   | { kind: "multiple-block"; targets: [Player, Player] }
   | { kind: "handoff"; to: Player; route: Route | null }
   | { kind: "pass"; to: Player; route: Route | null }
-  | { kind: "throw-teammate"; mate: Player; aim: Square; carrying: boolean }
+  | {
+      kind: "throw-teammate";
+      mate: Player;
+      aim: Square;
+      carrying: boolean;
+      mode: TeamMateMode;
+    }
   | { kind: "block"; target: Player }
   | { kind: "foul"; target: Player; route: Route | null }
   | { kind: "blitz"; target: Player; route: Route | null }
@@ -96,7 +103,7 @@ export type Intent =
       route: Route | null;
     }
   | { kind: "reposition"; role: Role; route: Route }
-  | { kind: "punt"; aim: Square }
+  | { kind: "punt"; aim: Square; route: Route | null }
   | { kind: "ball-and-chain"; aim: Square }
   | { kind: "stand-up" };
 
@@ -119,7 +126,7 @@ export function planIdentity(plan: Activation): string {
   if ("to" in intent) return `${prefix}/${intent.to.id}`;
   if ("target" in intent) return `${prefix}/${intent.target.id}`;
   if ("mate" in intent)
-    return `${prefix}/${intent.mate.id}/${String(intent.aim.x)},${String(intent.aim.y)}`;
+    return `${prefix}/${intent.mode}/${intent.mate.id}/${String(intent.aim.x)},${String(intent.aim.y)}`;
   if ("aim" in intent)
     return `${prefix}/${String(intent.aim.x)},${String(intent.aim.y)}`;
   if ("targets" in intent)
