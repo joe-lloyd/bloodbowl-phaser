@@ -401,13 +401,19 @@ async function commitBlockReplacement({
   if (newMovementUsed <= effectiveAttacker.stats.MA) {
     return { accepted: true, proceed: true };
   }
-  return rushBeforeReplacement(parts, attacker);
+  return rushBeforeReplacement(
+    parts,
+    attacker,
+    newMovementUsed - effectiveAttacker.stats.MA
+  );
 }
 async function rushBeforeReplacement(
   parts: GameParts,
-  attacker: Player
+  attacker: Player,
+  rush: number
 ): Promise<{ accepted: boolean; proceed: boolean }> {
-  if (await rushSucceeds(parts, attacker, { teamId: attacker.teamId })) {
+  const attempt = { attacker, rush, teamId: attacker.teamId };
+  if (await rushSucceeds(parts, attempt)) {
     return { accepted: true, proceed: true };
   }
   fallBeforeTheAttack(parts, attacker);

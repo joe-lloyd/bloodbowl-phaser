@@ -157,11 +157,12 @@ export function rise(
 
 export async function rollRush(
   { state, eventBus, diceController }: MovementDeps,
-  player: Player,
+  { player, rush }: { player: Player; rush: number },
   gameService: IGameService | undefined
 ) {
   const rushCtx: RushDeclaredContext = {
     player,
+    rush,
     modifiers: rushModifier(state, player),
     triggers: [],
   };

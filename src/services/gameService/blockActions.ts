@@ -139,7 +139,8 @@ export async function chargeBlitzBlockSquare(
   parts.state.turn.movementUsed.set(attackerId, newUsed);
   if (newUsed <= effectiveAttacker.stats.MA) return true;
 
-  if (await rushSucceeds(parts, attacker)) return true;
+  const rush = newUsed - effectiveAttacker.stats.MA;
+  if (await rushSucceeds(parts, { attacker, rush })) return true;
 
   fallAfterBlitzRush(parts, attacker);
   return false;

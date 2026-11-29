@@ -319,6 +319,7 @@ export interface ActivationDeclaredContext {
 
 export interface RushDeclaredContext extends TriggerContextBase {
   player: Player;
+  rush: number;
   modifiers: number;
 }
 
