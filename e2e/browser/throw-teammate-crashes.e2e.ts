@@ -1,0 +1,67 @@
+import { test, expect } from "@playwright/test";
+import { GameApp } from "../support/pages/game";
+import { GameEventNames } from "../../src/types/events";
+
+test("a thrown team-mate reaches each opponent before knocking them down", async ({
+  page,
+}) => {
+  const app = new GameApp(page);
+  await app.sandbox.open({
+    scenario: "throw-team-mate-three-crashes",
+  });
+  await app.pitch.waitForCameraToSettle();
+  const [first, second, third, mate] = await Promise.all(
+    ["team2:1", "team2:0", "team2:3", "team1:3"].map((ref) =>
+      app.sandbox.bridge.resolveRef(ref)
+    )
+  );
+  const beats = await page.evaluateHandle(
+    (names) => {
+      const log: string[] = [];
+      let impactAt: number | undefined;
+      globalThis.eventBus.on(
+        names.move,
+        (data: { thrown?: boolean; to: { x: number; y: number } }) => {
+          if (!data.thrown) return;
+          if (impactAt !== undefined && performance.now() - impactAt < 300)
+            log.push("left too early");
+          log.push(`fly ${String(data.to.x)},${String(data.to.y)}`);
+        }
+      );
+      globalThis.eventBus.on(names.ack, (data: { id: string }) => {
+        if (data.id.startsWith("teammate-flight-")) log.push("arrived");
+      });
+      globalThis.eventBus.on(names.hit, (data: { playerId: string }) => {
+        impactAt = performance.now();
+        log.push(data.playerId);
+      });
+      return log;
+    },
+    {
+      move: GameEventNames.PlayerMoved,
+      ack: GameEventNames.UI_PresentationAcknowledged,
+      hit: GameEventNames.PlayerKnockedDown,
+    }
+  );
+
+  await app.hud.declareAction("team1:0", "throwTeamMate");
+  await app.pitch.clickPlayer("team1:3");
+  await app.pitch.clickSquare({ x: 14, y: 5 });
+
+  await expect
+    .poll(() => beats.jsonValue(), { timeout: 30_000 })
+    .toEqual([
+      "fly 15,5",
+      "arrived",
+      first,
+      "fly 14,5",
+      "arrived",
+      second,
+      "fly 14,6",
+      "arrived",
+      third,
+      "fly 14,5",
+      "arrived",
+      mate,
+    ]);
+});

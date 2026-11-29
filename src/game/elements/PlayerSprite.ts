@@ -1,3 +1,4 @@
+import { BallTrail } from "./BallTrail";
 import Phaser from "phaser";
 import { type Player, PlayerCondition, hasCondition } from "../../types/Player";
 import { type TeamColors } from "../../types/Team";
@@ -194,6 +195,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   };
 
   private raised = false;
+  private throwTrail: BallTrail | undefined;
 
   public setRaised(raised: boolean): void {
     this.raised = raised;
@@ -393,43 +395,49 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   public async animateThrow(path: { x: number; y: number }[]): Promise<void> {
     const dest = path.at(-1);
     if (!dest) return;
-    const duration = 650;
+    const from = { x: this.x, y: this.y };
+    const centre = this.headY / 2;
+    const apex = Phaser.Math.Clamp(
+      Math.hypot(dest.x - from.x, dest.y - from.y) * 0.4,
+      30,
+      70
+    );
+    const trail = (this.throwTrail ??= new BallTrail(this.scene));
+    const raised = this.raised;
+    this.setRaised(true);
+    trail.startFlight(from.x, from.y + centre);
     return new Promise((resolve) => {
-      this.scene.tweens.add({
-        targets: this.figure,
-        y: -70,
-        duration: duration / 2,
-        ease: SINE_OUT,
-        yoyo: true,
-      });
-      this.scene.tweens.add({
-        targets: this.figure,
-        angle: 360,
-        duration,
-        ease: "Linear",
-      });
-      this.scene.tweens.add({
-        targets: this,
-        x: dest.x,
-        y: dest.y,
-        duration,
-        ease: SINE_IN_OUT,
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        duration: 650,
+        onUpdate: (tween) => {
+          const t = tween.getValue() ?? 0;
+          const rotation = 2 * Math.PI * t;
+          const lift = -4 * apex * t * (1 - t);
+          this.setPosition(
+            Phaser.Math.Linear(from.x, dest.x, t),
+            Phaser.Math.Linear(from.y, dest.y, t)
+          );
+          this.figure.setRotation(rotation).setPosition(
+            centre * Math.sin(rotation),
+            lift + centre * (1 - Math.cos(rotation))
+          );
+          trail.addPoint(this.x, this.y + lift + centre);
+        },
         onComplete: () => {
-          this.figure.setAngle(0);
-          this.figure.y = 0;
-          this.scene.tweens.add({
-            targets: this.figure,
-            scaleY: 0.75,
-            scaleX: 1.15,
-            duration: 90,
-            yoyo: true,
-            onComplete: () => {
-              resolve();
-            },
-          });
+          trail.endFlight();
+          this.figure.setRotation(0).setPosition(0, 0);
+          this.setRaised(raised);
+          resolve();
         },
       });
     });
+  }
+
+  public override destroy(fromScene?: boolean): void {
+    this.throwTrail?.destroy();
+    super.destroy(fromScene);
   }
 
   public animateThrowGesture(dir = 1): void {
