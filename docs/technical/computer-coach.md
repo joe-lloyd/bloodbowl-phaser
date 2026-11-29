@@ -260,6 +260,45 @@ row lost 160 of its games to the same stall and pit findings. The generator,
 and `scripts/coach/policy-lab/bombs.ts`, which counts what each bomb
 catches, are on the branch `t3/coach-bombardier-formats`.
 
+### Reactions and Pro
+
+`reactionChoices.ts` answers the reactions the engine offers. Before it,
+every reaction but Wrestle and Bloodlust went to the heuristic coach, which
+took all of them. Each answer uses the engine's own rule for what happens
+next and the planner's values for the board:
+
+- Shadowing follows the dodger unless the shadower carries our ball or his
+  square holds a role worth more than the one beside the dodger, such as a
+  cage corner or a mark on their carrier.
+- Pile Driver fouls the player the block knocked down when the foul, priced
+  as any foul is, beats going prone, a dropped ball and the rest of a Blitz.
+- Dump-Off throws when the Quick Pass and catch keep the ball more often
+  than the carrier stays up under the block or block replacement.
+- Hit and Run takes the engine's square when it is worth more than the
+  square he stands on, so a player marking their carrier stays.
+- On the Ball runs at the kick-off when the engine's path ends nearer the
+  ball. Before a pass, it runs when marking the receiver spoils enough
+  catches to pay for the dodges on the way.
+
+`proReroll.ts` re-rolls one block die with Pro when that raises the
+expected value of the face the chooser keeps. Pro needs a 3+, and a miss
+leaves the dice as they were and closes every other re-roll, so it comes
+before a team re-roll when the attacker would fall.
+
+Kick asks only during a Punt, which the planner does not yet declare.
+Fumblerooski is offered as a step during a carrier's Move. A plan that drops
+the ball for a faster team-mate once the Hand-off is spent cost Elven Union
+3.7 points of points share over Sevens and Street Bowl, so the planner does
+not drop the ball.
+
+Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
+more of the points share than the coach before it, with a 95% interval of
+-0.2 to +1.5. Over 1,696 in Street Bowl it took 0.4 more, -2.0 to +3.0. No
+roster's change lay wholly below zero. Night Goblins gained 10.9 points in
+Street Bowl, 2.3 to 20.3, and Dark Elves 4.0 over both, 0.8 to 7.3. Per 100
+team-matches of the rosters that hold each skill, Hit and Run fell from 104
+uses to 50 and Dump-Off from 20 to 3, while Pro went from none to 26.
+
 ### Setups
 
 `setupChoice.ts` holds the touchdowns a drive each setup was worth over or
