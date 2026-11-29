@@ -50,10 +50,19 @@ function edgesFrom(
   return [...out.values()];
 }
 
+const NO_EDGES: readonly JumpEdge[] = [];
+
+export const noJumps = (): readonly JumpEdge[] => NO_EDGES;
+
 export function jumpEdges(
   board: Board,
   player: FieldPlayer
 ): (from: Square) => readonly JumpEdge[] {
+  if (
+    !mayJumpAnything(player) &&
+    board.everyone.every(({ status }) => !DOWNED.has(status))
+  )
+    return noJumps;
   const known = new Map<number, JumpEdge[]>();
   return (from) => {
     const cell = key(from);

@@ -60,17 +60,25 @@ const ourId = (subject: HeadlessGame, index: number) =>
 const SQUIG_HOPPER = 0;
 const SQUIG_HERDER = 2;
 
-function hopperBetweenTwo(seed = 1): HeadlessGame {
+const inFront: PlayerPlacement[] = [
+  { playerIndex: 0, x: 18, y: 4 },
+  { playerIndex: 1, x: 18, y: 6 },
+];
+
+const pocket: PlayerPlacement[] = [
+  ...inFront,
+  { playerIndex: 2, x: 16, y: 4 },
+  { playerIndex: 3, x: 16, y: 6 },
+];
+
+function hopperAmong(theirs: PlayerPlacement[], seed = 1): HeadlessGame {
   return game({
     roster: RosterName.NIGHT_GOBLIN,
     ours: [
       { playerIndex: SQUIG_HOPPER, x: 17, y: 5, hasBall: true },
       { playerIndex: SQUIG_HERDER, x: 15, y: 8 },
     ],
-    theirs: [
-      { playerIndex: 0, x: 18, y: 4 },
-      { playerIndex: 1, x: 18, y: 6 },
-    ],
+    theirs,
     seed,
   });
 }
@@ -100,8 +108,8 @@ const markers: PlayerPlacement[] = [
 ];
 
 describe("Jump plans", () => {
-  it("hops a Pogo carrier out of two markers rather than dodge twice", async () => {
-    const subject = hopperBetweenTwo();
+  it("hops a Pogo carrier out of a pocket where every dodge lands in two tackle zones", async () => {
+    const subject = hopperAmong(pocket);
     const id = ourId(subject, SQUIG_HOPPER);
     expect(await choose(subject)).toEqual({
       type: "declare-action",
@@ -112,6 +120,17 @@ describe("Jump plans", () => {
       type: "jump",
       playerId: id,
       x: 19,
+    });
+  });
+
+  it("dodges a Pogo carrier with Dodge out of two markers when one dodge frees the walk", async () => {
+    const subject = hopperAmong(inFront);
+    const id = ourId(subject, SQUIG_HOPPER);
+    await choose(subject);
+    expect(await choose(subject)).toMatchObject({
+      type: "move",
+      playerId: id,
+      path: [{ x: 16 }],
     });
   });
 
@@ -177,7 +196,7 @@ describe("Jump plans", () => {
 
   it("plays a whole jump through the engine and reaches the next decision", async () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const subject = hopperBetweenTwo(seed);
+      const subject = hopperAmong(pocket, seed);
       const id = ourId(subject, SQUIG_HOPPER);
       const commands: HeadlessCommand[] = [];
       while (

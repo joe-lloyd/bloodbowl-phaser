@@ -32,7 +32,7 @@ import { activeLayout } from "../../game/variants/activeMatch";
 import { barricadeBetween } from "../../game/rules/pitchSquares";
 import { RECKLESS_CROSSING_TARGET } from "../../game/rules/barricades";
 import { jumpTarget } from "../../game/rules/rollPreview";
-import { type JumpEdge, jumpEdges } from "./jumps";
+import { type JumpEdge, jumpEdges, noJumps } from "./jumps";
 
 const NO_ROLLS: RollTarget[] = [];
 
@@ -387,29 +387,18 @@ function pathRolls({
   return rolls;
 }
 
-interface RoutesForArgs {
+interface RoutePlan {
   board: Board;
   player: Player;
-  securing?: boolean;
-  extraUsed?: number;
+  start: Square;
+  steps: number;
+  normal: number;
+  securing: boolean;
 }
 
-export function routesFor({
-  board,
-  player,
-  securing = false,
-  extraUsed = 0,
-}: RoutesForArgs): Map<number, Route> {
-  const start = player.gridPosition;
-  const [normal, rushes] = movesLeft(board, player, extraUsed);
-  const steps = Math.min(MAX_STEPS, normal + rushes);
-  spread({
-    search: searchFor(board, player, securing),
-    start: start,
-    steps: steps,
-    normal: normal,
-  });
-
+function searchRoutes(plan: RoutePlan, search: Search): Map<number, Route> {
+  const { board, player, start, steps, normal, securing } = plan;
+  spread({ search, start, steps, normal });
   const out = new Map<number, Route>();
   const { bestAt, cells } = routeGrid();
   for (let cell = 0; cell < cells; cell++) {
@@ -417,18 +406,10 @@ export function routesFor({
     const bestK = bestStepCount(cell, steps);
     if (bestK < 0) continue;
     const path = pathTo(cell, bestK);
-
     const rolls =
       bestAt.get(bestK, cell) === 1
         ? NO_ROLLS
-        : pathRolls({
-            board: board,
-            player: player,
-            start: start,
-            path: path,
-            normal: normal,
-            securing: securing,
-          });
+        : pathRolls({ board, player, start, path, normal, securing });
     out.set(cell, {
       to: square(cell),
       path,
@@ -446,6 +427,52 @@ export function routesFor({
     });
   }
   return out;
+}
+
+const WALK_REROLLS = [SkillType.DODGE, SkillType.SURE_FEET] as const;
+
+const mayRerollWalk = (board: Board, player: Player) =>
+  WALK_REROLLS.some(
+    (skill) =>
+      hasSkill(player.skills, skill) &&
+      board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
+  );
+
+const jumps = (route: Route) => route.rolls.some(({ kind }) => kind === "jump");
+
+interface RoutesForArgs {
+  board: Board;
+  player: Player;
+  securing?: boolean;
+  extraUsed?: number;
+}
+
+export function routesFor({
+  board,
+  player,
+  securing = false,
+  extraUsed = 0,
+}: RoutesForArgs): Map<number, Route> {
+  const [normal, rushes] = movesLeft(board, player, extraUsed);
+  const plan = {
+    board,
+    player,
+    start: player.gridPosition,
+    steps: Math.min(MAX_STEPS, normal + rushes),
+    normal,
+    securing,
+  };
+  const search = searchFor(board, player, securing);
+  const routes = searchRoutes(plan, search);
+  if (!mayRerollWalk(board, player)) return routes;
+  const jumping = [...routes].filter(([, route]) => jumps(route));
+  if (jumping.length === 0) return routes;
+  const walks = searchRoutes(plan, { ...search, jumps: noJumps });
+  for (const [cell, route] of jumping) {
+    const walk = walks.get(cell);
+    if (walk && walk.chance >= route.chance) routes.set(cell, walk);
+  }
+  return routes;
 }
 
 export function withTeamReroll(
