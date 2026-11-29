@@ -27,6 +27,7 @@ offers and never builds a command itself. Its code is in
 | `board.ts`                        | One read of the engine per decision: players, ball, tackle zones    |
 | `chance.ts`                       | Dice maths: rolls, re-rolls, block dice                             |
 | `routes.ts`                       | The safest path to every reachable square                           |
+| `jumps.ts`                        | Jump edges for the route search, priced by the engine's jump target |
 | `activations.ts`                  | Valued activation proposals, target identity and continuation       |
 | `activationContext.ts`            | What every activation is judged against: routes, turnover cost      |
 | `ballActivations.ts`              | Scoring, carrying, hand-offs, passes, receivers and pick-ups        |
@@ -117,9 +118,9 @@ not remove that active player's throw candidates. The public-entry regressions
 in `__tests__/simulation/turn-plans.test.ts` check the completed scoring play,
 receiver preparation and the safer direct-run counterexample.
 
-Paths are searched by the chance of making every Dodge, Rush and Pick-up
-on the way, not by distance. Positioning moves are judged without the team
-re-roll, so a re-roll spent on a cage corner is still there for the
+Paths are searched by the chance of making every Dodge, Jump, Rush and
+Pick-up on the way, not by distance. Positioning moves are judged without
+the team re-roll, so a re-roll spent on a cage corner is still there for the
 pick-up. Only a block on the ball carrier counts the re-roll, and only
 while the team has one left this half. Counting the re-rolls left rather than the
 ones bought took 51.1% of the points against the planner that counted the
@@ -362,6 +363,44 @@ in the other 11. Every launch the coach chose in those matches went to a
 Blocker. In the 2,560 paired games above the Runt Punter kicked twice in 512
 Ogre team-matches, and every Ogre game ended as it did under the coach
 before the change.
+
+### Jumps
+
+The engine lets any player jump over an adjacent Prone or Stunned player,
+and a player with Leap or Pogo over any adjacent square. He lands on the
+square beyond it or on either square beside that one. The jump costs two
+squares of movement, takes the Rushes it needs first, and is an Agility
+test. Its modifier is −1 for each player marking the take-off square or
+the landing square, whichever has more, and −1 more if a take-off marker
+has Prehensile Tail. Leap cuts a modifier of −2 or worse by one. Pogo
+ignores it, and Very Long Legs adds 1. A Team Re-roll can retry a failed
+jump, and no skill re-roll applies. A failed jump is a Turnover: the player
+falls in the landing square, or in the take-off square on a natural 1.
+
+`jumps.ts` gives the route search a jump edge wherever the engine allows
+one, priced with the engine's own jump target. A jump replaces the walk to
+its landing square when its chance is higher, so scoring runs, pick-ups,
+blitz approaches and repositioning can all use it. Routes count the
+squares they use, because a jump covers two squares in one step.
+
+Over 5,376 paired games on fresh seeds the change took 50.1% of the points
+against the coach before it, with a 95% interval of 49.7 to 50.4. It did
+not meet the bar: the Wood Elves' points share fell 6.6 points, −12.5 to
+−1.2, and Chaos Chosen and Dwarf intervals also lay below zero. Night
+Goblins rose 8.6, 0.0 to 17.2, Goblins moved −1.6, −5.5 to 2.3, and
+Snotlings did not move. Teams now jump 33.6 times per 100 team-matches,
+from none: Wood Elves 166, Goblins 141, Night Goblins 128 and Snotlings 85.
+On the same 34,525 saved decisions a decision took 1.74 ms on average
+instead of 1.42 ms, 23% slower, and the 95th percentile rose from 3.2 ms to
+4.0 ms.
+
+The search ranks paths by their odds before skill re-rolls and adds those
+only to the path it keeps. A dodge with the Dodge skill is worth more than
+its raw odds, and a jump has no skill re-roll, so the search takes jumps
+that lose to the walk. A Wardancer between two markers jumps at 67% where
+the two dodges, with Dodge, make 83%. Pricing skill re-rolls inside the
+search, or keeping the better of the best walk and the best jump after
+re-rolls, is the next thing to try, on fresh seeds.
 
 ### Setups
 
