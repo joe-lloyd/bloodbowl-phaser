@@ -279,7 +279,7 @@ describe("MatchResultsScreen", () => {
       expect(h.container.textContent).toContain("Post-match team management");
       expect(
         h.container
-          .querySelector('input[placeholder="Enter Team Name"]')
+          .querySelector('[data-testid="team-name"]')
           ?.getAttribute("value")
       ).toBe("Reikland Reavers");
       const finish = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>

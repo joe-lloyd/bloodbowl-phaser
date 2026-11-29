@@ -48,12 +48,12 @@ export function TeamDetailsSection({
         <Field label="Team Name">
           <input
             type="text"
+            data-testid="team-name"
             className="hud-field font-hud-label text-hud-base font-bold uppercase tracking-[0.03em]"
             value={team.name}
             onChange={(e) => {
               onChange({ ...team, name: e.target.value });
             }}
-            placeholder="Enter Team Name"
           />
         </Field>
         <Field
@@ -118,12 +118,12 @@ export function TeamDetailsSection({
         <Field label="Coach">
           <input
             type="text"
+            data-testid="team-coach"
             className="hud-field"
             value={team.coachName || ""}
             onChange={(e) => {
               onChange({ ...team, coachName: e.target.value });
             }}
-            placeholder="Coach Name"
           />
         </Field>
         <Field label="Starting Treasury">

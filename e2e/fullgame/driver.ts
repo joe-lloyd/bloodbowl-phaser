@@ -30,8 +30,8 @@ export async function buildTeam(
 ) {
   await page.goto("/build-team/new-team");
   await page.getByTestId(`roster-choice-${roster}`).click();
-  await page.getByPlaceholder("Enter Team Name").fill(name);
-  await page.getByPlaceholder("Coach Name").fill(`${name} coach`);
+  await page.getByTestId("team-name").fill(name);
+  await page.getByTestId("team-coach").fill(`${name} coach`);
   await page.getByRole("button", { name: mode }).click();
   for (const pos of hires) {
     await page

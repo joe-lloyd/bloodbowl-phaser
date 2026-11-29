@@ -285,7 +285,7 @@ function PlayerBadges({
           Must advance
         </Chip>
       ) : canAdvance(player) ? (
-        <Chip tone="gold" title="Eligible to advance">
+        <Chip tone="gold">
           Can advance
         </Chip>
       ) : null}

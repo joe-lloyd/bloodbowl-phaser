@@ -645,10 +645,7 @@ export function SettingsPanel({
       bodyClassName="flex flex-col gap-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Turn timer"
-          hint="Choose No time limit for a relaxed game. Turns and decisions can take as long as you need."
-        >
+        <Field label="Turn timer">
           <select
             disabled={readOnly}
             value={settings.turnSeconds}
