@@ -1,60 +1,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { STOP } from "../../training/server/jobs";
-import { SAVED_AT, server, teamGames, writeFiles } from "./trainingServer";
-
-const LOOP = "loop-20261128-120000";
-const ROUND = `training/${LOOP}/rounds/001`;
-const GRADIENT = `${ROUND}/01-gradient`;
-const CONFIRM = `${ROUND}/02-confirm`;
-
-const unit = (n: number, plus: number[], minus: number[]) =>
-  JSON.stringify({ unit: n, plus, minus, excluded: false });
-
-const PAIRS = [
-  unit(1, [1, 1, 1, 0.5], [0, 0.5, 0, 0]),
-  unit(2, [1, 0.5, 1, 1], [0.5, 0, 0, 0.5]),
-  unit(3, [1, 1, 0.5, 1], [0, 0, 0.5, 0]),
-].join("\n");
-
-const BLOCKS = ["b1", "b2", "b3", "b4", "b5"];
-
-const use = { matches: 4, actions: { "declare:move": 4 }, skills: {} };
-const VARIETY = JSON.stringify({
-  format: "bb7-variety",
-  rosters: {
-    Dwarf: BLOCKS.map((block) => ({ block, candidate: use, frozen: use })),
-  },
-});
-
-const finishLab = (folder: string, dwarf: number, orc = 1) => {
-  writeFiles(folder, {
-    "report/team-games.csv": teamGames(60, [
-      { roster: "Dwarf", ma: 4, candidate: dwarf, frozen: 0.5 },
-      { roster: "Orc", ma: 6.5, candidate: orc, frozen: 0.25 },
-    ]),
-    "report/variety.json": VARIETY,
-    exit: "0\n",
-  });
-};
-
-async function started(rounds = 1) {
-  const run = server();
-  const body = { gameType: "street-bowl", rounds, games: 200 };
-  const reply = await run.call("start_training", body);
-  return { ...run, reply };
-}
-
-async function gradientDone(run: Awaited<ReturnType<typeof started>>) {
-  await run.training.tick();
-  writeFiles(path.join(run.dir, GRADIENT), {
-    "pairs.jsonl": PAIRS,
-    exit: "0\n",
-  });
-  run.finish(1001);
-  await run.training.tick();
-}
+import {
+  CONFIRM,
+  finishLab,
+  GRADIENT,
+  gradientDone,
+  keptRound,
+  LOOP,
+  PAIRS,
+  ROUND,
+  started,
+} from "./loopFixtures";
+import { SAVED_AT, server, writeFiles } from "./trainingServer";
 
 describe("training loop", () => {
   it("starts a loop that plays plus and minus versions on the fleet", async () => {
@@ -141,10 +101,7 @@ describe("training loop", () => {
 
   it("keeps a step that passes the ship rule and the guard as a candidate", async () => {
     const run = await started();
-    await gradientDone(run);
-    finishLab(path.join(run.dir, CONFIRM), 0.5);
-    run.finish(1002);
-    await run.training.tick();
+    await keptRound(run);
 
     const current = await run.call("get_training", {});
     expect(current.body).toMatchObject({
@@ -176,6 +133,34 @@ describe("training loop", () => {
       name: "Loop 20261128-120000 round 1",
       layers: { gameTypes: { "street-bowl": { safeMove: 0.934 } } },
     });
+  });
+
+  it("writes the pull request text for a kept candidate", async () => {
+    const run = await started();
+    await keptRound(run);
+
+    const reply = await run.call("get_pull_request_text", {
+      id: "loop-20261128-120000-round-1",
+    });
+
+    const text = z
+      .object({ title: z.string(), body: z.string() })
+      .parse(reply.body);
+    expect(text.title).toBe(
+      "feat(coach): tune Street Bowl weights from training loop round 1"
+    );
+    expect(text.body.split("\n")).toEqual(
+      expect.arrayContaining([
+        "| Street Bowl | `safeMove` | 0.92 | 0.934 |",
+        "### Round 1, Street Bowl",
+        "- Step: plus beat minus by +141.7 ± 8.3 over 24 fleet games, seeds from 1800000000.",
+        "BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2000500000 BB7_LAB_TAG=repro-round-1 scripts/coach/policy-lab/daily-driver.sh study",
+      ])
+    );
+    const missing = await run.call("get_pull_request_text", {
+      id: "nothing-here",
+    });
+    expect(missing.status).toBe(400);
   });
 
   it("replicates a team-feature bucket below zero on its rosters, then rejects the step when the flag stands", async () => {

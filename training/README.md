@@ -7,7 +7,7 @@ to try. It never ships with the game: the live site builds from the root
 
 | Part         | What it holds                                                              |
 | ------------ | -------------------------------------------------------------------------- |
-| `app/`       | The page: Weights, Teams and Candidates                                    |
+| `app/`       | The page: Weights, Teams, Candidates, Runs, Training and Coverage          |
 | `server/`    | A Node server for the built page, a JSON API and an MCP endpoint           |
 | `catalogue/` | The plain-English descriptions and the views built from the game's modules |
 | `boundary/`  | The schemas every request and response passes through                      |
@@ -49,7 +49,7 @@ Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
 The tools are `list_weights`, `list_teams`, `get_team`, `list_candidates`,
 `get_candidate`, `save_candidate`, `delete_candidate`, `start_run`,
 `list_runs`, `get_run`, `cancel_run`, `judge_candidate`, `start_training`,
-`stop_training`, `get_training` and `get_coverage`.
+`stop_training`, `get_training`, `get_pull_request_text` and `get_coverage`.
 
 There is no sign-in, so serve it only on the home network. The server refuses
 any request whose `Origin` header names another site, so a web page elsewhere
@@ -190,6 +190,13 @@ A round has three steps, each a job like a run's:
 A step that passes is saved as the candidate `Loop <start> round <n>`,
 with every change the loop has kept so far, and the next round starts from
 it. A step that fails is dropped and the next round tries new directions.
+
+The Training screen starts and stops the loop and shows each round: the
+step it measured, the weights it moved, the confirmation scorecard, any
+replications and the coverage guard. Each kept candidate has a button that
+writes its pull request text, which `get_pull_request_text` also returns:
+the weight changes, the evidence from every round that kept them and the
+commands that reproduce each confirmation.
 
 Why these sizes: the 24 November study found that half a step on the log
 scale in any one weight moves the points share by under a point. Pushing all

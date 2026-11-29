@@ -366,7 +366,7 @@ const coverageView = z.object({
 });
 export type CoverageView = z.infer<typeof coverageView>;
 
-const TRAINING_GAME_TYPES = ["all", ...GAME_TYPES] as const;
+export const TRAINING_GAME_TYPES = ["all", ...GAME_TYPES] as const;
 
 export const trainingRequestSchema = z.object({
   gameType: z
@@ -550,6 +550,11 @@ export const TOOLS = {
     "The training loop's state and every round of the newest loop, newest first: what it changed, the confirmation scorecard, the coverage guard and the candidate it saved.",
     empty,
     trainingView
+  ),
+  get_pull_request_text: tool(
+    "The pull request text for a candidate the training loop kept: its weight changes, the evidence from each round that kept them and the commands that reproduce the confirmation. The loop never opens the pull request itself.",
+    byId,
+    z.object({ title: text, body: text })
   ),
   get_coverage: tool(
     "Which actions each roster was offered and chose, and which skills it held and used, for one game type, from a coverage run. Leave out source for the newest that has the game type.",

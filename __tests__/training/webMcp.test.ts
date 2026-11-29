@@ -49,6 +49,7 @@ describe("the training page's WebMCP tools", () => {
       "start_training",
       "stop_training",
       "get_training",
+      "get_pull_request_text",
       "get_coverage",
     ]);
     expect(registered.some(({ signal }) => signal.aborted)).toBe(false);

@@ -25,6 +25,7 @@ import { type CandidateStore, weightFileOf } from "./candidates";
 import { guardRows } from "./coverageGuard";
 import { type Job, type JobContext, pairsJob, STOP, studyJob } from "./jobs";
 import { readLabResult } from "./labResult";
+import { pullRequestText } from "./pullRequest";
 import { jobState, progressOf, readText } from "./runFiles";
 import { type Processes, stamp } from "./runs";
 import {
@@ -610,6 +611,21 @@ function stop(ctx: Ctx): TrainingView {
   return view(ctx);
 }
 
+function pullRequest(ctx: Ctx, id: string) {
+  const candidate = ctx.candidates.get(id);
+  for (const loop of loopsIn(ctx.dir)) {
+    const rounds = roundsOf(ctx.dir, loop);
+    const at = rounds.findIndex((round) => outcomeOf(round)?.candidate === id);
+    if (at === -1) continue;
+    const kept = rounds
+      .slice(0, at + 1)
+      .filter((round) => outcomeOf(round)?.verdict === "accepted")
+      .map((round) => roundView(ctx, round, true));
+    return pullRequestText({ candidate, loop: loop.id, rounds: kept });
+  }
+  throw new Error(`The training loop did not keep ${id}`);
+}
+
 export function trainingStore(args: TrainingArgs) {
   mkdirSync(args.dir, { recursive: true });
   const ctx: Ctx = { ...args, status: { pause: null, ticking: false } };
@@ -617,6 +633,7 @@ export function trainingStore(args: TrainingArgs) {
     start: (request: TrainingRequest) => start(ctx, request),
     stop: () => stop(ctx),
     get: () => view(ctx),
+    pullRequest: (id: string) => pullRequest(ctx, id),
     tick: () => tick(ctx),
   };
 }
