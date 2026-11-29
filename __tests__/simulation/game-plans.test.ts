@@ -18,35 +18,39 @@ const NEVER = { chance: 0, gap: 10 };
 const plan = (name: string) =>
   fixtureValue(GAME_PLANS.find((p) => p.name === name));
 
-const [us, them] = new HeadlessGame({ seed: 1 }).ctx.teams[0].players;
+const [us, them, mate] = new HeadlessGame({ seed: 1 }).ctx.teams[0].players;
+
+type Kind = "pass" | "block" | "blitz" | "foul" | "score" | "carrier";
 
 function option({
   id,
   value,
   kind,
   tier = "support",
+  by = us,
 }: {
   id: string;
   value: number;
-  kind: "pass" | "block" | "foul" | "score";
+  kind: Kind;
   tier?: Activation["tier"];
+  by?: typeof us;
 }): { id: string; activation: Activation } {
   const other = { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } };
   const at = { x: 0, y: 0 };
-  const intents: Record<typeof kind, Activation["intent"]> = {
+  const route = { to: at, path: [at], rolls: [], chance: 1 };
+  const intents: Record<Kind, Activation["intent"]> = {
     pass: { kind: "pass", to: other, route: null },
     block: { kind: "block", target: other },
+    blitz: { kind: "blitz", target: other, route: null },
     foul: { kind: "foul", target: other, route: null },
-    score: {
-      kind: "score",
-      route: { to: at, path: [at], rolls: [], chance: 1 },
-    },
+    score: { kind: "score", route },
+    carrier: { kind: "carrier", route },
   };
   return {
     id,
     activation: {
-      player: { ...fixtureValue(us), gridPosition: at },
-      action: kind === "score" ? "move" : kind,
+      player: { ...fixtureValue(by), gridPosition: at },
+      action: kind === "score" || kind === "carrier" ? "move" : kind,
       intent: intents[kind],
       tier,
       value,
@@ -87,7 +91,10 @@ describe("game plans", () => {
 
   it("varies between close plans, the closer the likelier, never a poor one", () => {
     const seen = counts(8, "balanced");
-    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual(["best", "close"]);
+    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual([
+      "best",
+      "close",
+    ]);
     expect(seen["best"]).toBeGreaterThan(fixtureValue(seen["close"]));
   });
 
@@ -374,10 +381,13 @@ function picks(
 const offered = () => [
   option({ id: "best", value: 30, kind: "block" }),
   option({ id: "other-block", value: 29, kind: "block" }),
-  option({ id: "pass", value: 24, kind: "pass", tier: "risky" }),
-  option({ id: "weaker-pass", value: 21, kind: "pass" }),
+  option({ id: "blitz", value: 24, kind: "blitz", tier: "blitz" }),
+  option({ id: "weaker-blitz", value: 21, kind: "blitz", tier: "blitz" }),
   option({ id: "foul", value: 30 - SHIPPED.gap - 1, kind: "foul" }),
 ];
+
+const sorted = (seen: Record<string, number>) =>
+  Object.keys(seen).sort((a, b) => a.localeCompare(b));
 
 describe("rare plays", () => {
   it("takes its best play when rare plays are off", () => {
@@ -389,24 +399,49 @@ describe("rare plays", () => {
   it("sometimes makes the best plausible play of another kind, never one below the plausible floor", () => {
     expect(SHIPPED.chance).toBeGreaterThan(0);
     const seen = picks(offered(), SHIPPED);
-    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual([
-      "best",
-      "pass",
-    ]);
-    expect(fixtureValue(seen["pass"]) / 4000).toBeCloseTo(SHIPPED.chance, 1);
+    expect(sorted(seen)).toEqual(["best", "blitz"]);
+    expect(fixtureValue(seen["blitz"]) / 4000).toBeCloseTo(SHIPPED.chance, 1);
   });
 
   it("picks among the plausible kinds evenly", () => {
     const options = [
       ...offered(),
-      option({ id: "close-foul", value: 23, kind: "foul" }),
+      option({ id: "close-foul", value: 23, kind: "foul", tier: "risky" }),
     ];
     const seen = picks(options, { ...SHIPPED, chance: 1 });
-    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual([
-      "close-foul",
-      "pass",
-    ]);
-    expect(fixtureValue(seen["pass"]) / 4000).toBeCloseTo(0.5, 1);
+    expect(sorted(seen)).toEqual(["blitz", "close-foul"]);
+    expect(fixtureValue(seen["blitz"]) / 4000).toBeCloseTo(0.5, 1);
+  });
+
+  it("keeps a play that risks a Turnover for the last player to act, or a risky best play", () => {
+    const foul = option({
+      id: "foul",
+      value: 25,
+      kind: "foul",
+      tier: "risky",
+      by: mate,
+    });
+    const safe = option({ id: "block", value: 30, kind: "block" });
+    const risky = option({
+      id: "block",
+      value: 30,
+      kind: "block",
+      tier: "risky",
+    });
+    const always = { ...SHIPPED, chance: 1 };
+    expect(picks([safe, foul], always)).toEqual({ block: 4000 });
+    expect(picks([risky, foul], always)).toEqual({ foul: 4000 });
+  });
+
+  it("leaves the ball alone", () => {
+    const always = { ...SHIPPED, chance: 1 };
+    const block = option({ id: "block", value: 28, kind: "block", by: mate });
+    const carrier = option({ id: "carrier", value: 30, kind: "carrier" });
+    const pass = option({ id: "pass", value: 28, kind: "pass", by: mate });
+    expect(picks([carrier, block], always)).toEqual({ carrier: 4000 });
+    expect(
+      picks([option({ id: "best", value: 30, kind: "block" }), pass], always)
+    ).toEqual({ best: 4000 });
   });
 
   it("never passes up a touchdown", () => {

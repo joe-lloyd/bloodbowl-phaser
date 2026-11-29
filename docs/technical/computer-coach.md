@@ -285,24 +285,27 @@ Legend search for the best play and draw no game plan.
 ### Rare plays
 
 Close calls only ever swap plays worth about the same, so a play that is
-seldom the best, such as a foul, a Projectile Vomit or a pass, can go
-whole matches unseen. Standard also takes a rare play now and then. Two
-weights set it:
+seldom the best, such as a foul or a Projectile Vomit, can go whole
+matches unseen. Standard also takes a rare play now and then. Two weights
+set it:
 
 - `plausibleGap`, 10: a play counts as plausible when the coach values it
   within this many points of its best play, where a touchdown is 100. A
   play further below is a blunder, and Standard never makes it.
 - `rarePlays`: when a plausible play of another kind is on offer, the
   chance Standard makes it instead of its best. A kind is the declared
-  action, with its block replacement, so a foul, a pass, a Stab and a
-  Blitz with Stab are four kinds. Standard picks one of the plausible kinds
-  at random and makes the best play of that kind.
+  action, with its block replacement, so a foul, a Stab and a Blitz with
+  Stab are three kinds. Standard picks one of the plausible kinds at
+  random and makes the best play of that kind.
 
-Standard never passes up a touchdown for a rare play. A rare play may be
-one whose failure is a Turnover: its value already counts that cost.
-Both are weights, so a candidate file, a game type or a roster can set
-them, and the training ground shows them under Rare plays. Hard, Legend
-and the planner on its own never read them.
+Rare plays stay away from the ball. When the best play scores, moves the
+carrier, picks up, secures, hands off, passes or punts the ball, Standard
+makes it, and none of those is ever a rare play. A play whose failure is
+a Turnover is plausible only when the best play risks one too or when
+one player is left to act, so a rare foul never costs the rest of the
+turn. Both are weights, so a candidate file, a game type or a roster can
+set them, and the training ground shows them under Rare plays. Hard,
+Legend and the planner on its own never read them.
 
 ## The lookahead
 

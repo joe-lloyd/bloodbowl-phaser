@@ -70,23 +70,57 @@ export interface RarePlays {
 const kindOf = (a: Activation): string =>
   [a.action, declaredReplacement(a)].filter(Boolean).join(":");
 
+const BALL_PLAYS: ReadonlySet<Activation["intent"]["kind"]> = new Set([
+  "score",
+  "carrier",
+  "pickup",
+  "secure-ball",
+  "handoff",
+  "pass",
+  "punt",
+]);
+
+const onBall = ({ intent }: Activation): boolean =>
+  BALL_PLAYS.has(intent.kind) ||
+  (intent.kind === "throw-teammate" && intent.carrying);
+
+function plausibleTest(
+  options: readonly { activation: Activation }[],
+  best: Activation,
+  gap: number
+) {
+  const lastToAct =
+    new Set(options.map((o) => o.activation.player.id)).size === 1;
+  const mayRisk = best.tier === "risky" || lastToAct;
+  return (a: Activation) =>
+    a.value >= best.value - gap &&
+    !onBall(a) &&
+    (mayRisk || a.tier !== "risky");
+}
+
+function bestOfEachKind<T extends { activation: Activation }>(
+  options: readonly T[],
+  plausible: (a: Activation) => boolean
+): Map<string, T> {
+  const kinds = new Map<string, T>();
+  for (const o of options) {
+    if (!plausible(o.activation)) continue;
+    const kind = kindOf(o.activation);
+    const seen = kinds.get(kind);
+    if (!seen || o.activation.value > seen.activation.value) kinds.set(kind, o);
+  }
+  return kinds;
+}
+
 function rarePlay<T extends { activation: Activation }>(
   options: readonly T[],
   rare: RarePlays,
   rng: CoachRng
 ): T | undefined {
-  const best = bestBy(options, (o) => o.activation.value);
-  if (!best || rare.chance <= 0) return undefined;
-  const floor = best.activation.value - rare.gap;
-  const kinds = new Map<string, T>();
-  for (const o of options) {
-    const kind = kindOf(o.activation);
-    const seen = kinds.get(kind);
-    if (o.activation.value < floor || (seen && seen.activation.value >= o.activation.value))
-      continue;
-    kinds.set(kind, o);
-  }
-  kinds.delete(kindOf(best.activation));
+  const best = bestBy(options, (o) => o.activation.value)?.activation;
+  if (!best || rare.chance <= 0 || onBall(best)) return undefined;
+  const kinds = bestOfEachKind(options, plausibleTest(options, best, rare.gap));
+  kinds.delete(kindOf(best));
   if (kinds.size === 0 || rng.next() >= rare.chance) return undefined;
   return rng.pick([...kinds.values()]);
 }
