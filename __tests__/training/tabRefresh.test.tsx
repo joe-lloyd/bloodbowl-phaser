@@ -1,6 +1,9 @@
+import { utimesSync } from "node:fs";
+import path from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { TALLIES } from "../../src/simulation/telemetry";
 import { TrainingApp } from "../../training/app/TrainingApp";
 import { server, writeFiles } from "./trainingServer";
 
@@ -153,5 +156,60 @@ it("starts the first saved candidate when the one picked was deleted on Candidat
     expect(listed.body).toMatchObject({
       runs: [{ request: { kind: "pilot", candidate: "harder-knockdowns" } }],
     });
+  });
+});
+
+const coverageFile = (matches: number) =>
+  JSON.stringify({
+    format: "bb7-coverage",
+    gameTypes: {
+      sevens: {
+        seeds: Array.from({ length: matches }, (_, seed) => seed),
+        rosters: {
+          Goblin: {
+            matches,
+            completed: matches,
+            usage: {
+              tallies: Object.fromEntries(TALLIES.map((tally) => [tally, 0])),
+              offered: {},
+              chosen: {},
+              skills: {},
+              rerolls: {},
+            },
+            held: {},
+          },
+        },
+      },
+    },
+  });
+
+const coverageLine = () =>
+  [...container.querySelectorAll("p")]
+    .map((p) => p.textContent)
+    .find((text) => text.includes(" matches from ")) ?? null;
+
+it("shows a coverage run that finished while the app was open as the newest source", async () => {
+  const { call, handle, dir, launched, finish } = server();
+  const fleetReport = path.join(dir, "fleet", "runs", "cov");
+  writeFiles(fleetReport, { "merged.json": coverageFile(2) });
+  const written = new Date("2026-11-29T07:48:00.000Z");
+  utimesSync(path.join(fleetReport, "merged.json"), written, written);
+  openApp(handle);
+  await vi.waitFor(() => {
+    expect(coverageLine()).toBe("2 matches from fleet/cov.");
+  });
+
+  await call("start_run", { kind: "coverage", gameType: "sevens", games: 8 });
+  writeFiles(launched[0]?.folder ?? "", {
+    "coverage.json": coverageFile(8),
+    exit: "0\n",
+  });
+  finish(1001);
+  act(() => {
+    tab("Coverage").click();
+  });
+
+  await vi.waitFor(() => {
+    expect(coverageLine()).toBe("8 matches from run/coverage-20261128-120000.");
   });
 });

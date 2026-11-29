@@ -13,7 +13,7 @@ import { Choice } from "./choices";
 import { Loaded } from "./Loaded";
 import { MATCH_TYPE_LABELS } from "./text";
 import { USE } from "./skillUse";
-import { useLoad } from "./useLoad";
+import { useVisitLoad } from "./useLoad";
 
 type Team = CoverageView["rosters"][number];
 type Count = Team["skills"][number];
@@ -161,7 +161,7 @@ export function CoverageScreen() {
       api.getCoverage(source === NEWEST ? { gameType } : { gameType, source }),
     [gameType, source]
   );
-  const { state } = useLoad(load);
+  const { state } = useVisitLoad(load);
   return (
     <>
       <div className="mb-2 flex flex-wrap items-end gap-3">
