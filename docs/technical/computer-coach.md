@@ -381,26 +381,46 @@ falls in the landing square, or in the take-off square on a natural 1.
 one, priced with the engine's own jump target. A jump replaces the walk to
 its landing square when its chance is higher, so scoring runs, pick-ups,
 blitz approaches and repositioning can all use it. Routes count the
-squares they use, because a jump covers two squares in one step.
+squares they use, because a jump covers two squares in one step. When
+nobody is down and the player has neither Leap nor Pogo, the search adds
+no jump edges.
 
-Over 5,376 paired games on fresh seeds the change took 50.1% of the points
-against the coach before it, with a 95% interval of 49.7 to 50.4. It did
-not meet the bar: the Wood Elves' points share fell 6.6 points, −12.5 to
-−1.2, and Chaos Chosen and Dwarf intervals also lay below zero. Night
-Goblins rose 8.6, 0.0 to 17.2, Goblins moved −1.6, −5.5 to 2.3, and
-Snotlings did not move. Teams now jump 33.6 times per 100 team-matches,
-from none: Wood Elves 166, Goblins 141, Night Goblins 128 and Snotlings 85.
-On the same 34,525 saved decisions a decision took 1.74 ms on average
-instead of 1.42 ms, 23% slower, and the 95th percentile rose from 3.2 ms to
-4.0 ms.
+The search ranks paths by their odds before skill re-rolls, and only the
+path it keeps gets them. A jump has no skill re-roll, so on raw odds it
+beat walks whose dodges Dodge would re-roll: a Wardancer between two
+markers leapt at 67% where the two dodges, with Dodge, make 83%. When the
+player holds a Dodge or Sure Feet re-roll and a kept route uses a jump,
+`routesFor` also searches without jumps and keeps whichever route to that
+square is likelier once each prices its own re-rolls. Walks are the ones
+the search found before jumps existed, so a jump replaces one only when it
+beats it after re-rolls. A route that mixes a jump with dodges is still
+ranked on raw odds against other routes that use jumps.
 
-The search ranks paths by their odds before skill re-rolls and adds those
-only to the path it keeps. A dodge with the Dodge skill is worth more than
-its raw odds, and a jump has no skill re-roll, so the search takes jumps
-that lose to the walk. A Wardancer between two markers jumps at 67% where
-the two dodges, with Dodge, make 83%. Pricing skill re-rolls inside the
-search, or keeping the better of the best walk and the best jump after
-re-rolls, is the next thing to try, on fresh seeds.
+The first version compared raw odds. Over 5,376 paired games it took
+50.1% of the points against the coach before it, 49.7 to 50.4, and missed
+the bar: the Wood Elves' points share fell 6.6 points, −12.5 to −1.2, and
+Chaos Chosen and Dwarf intervals also lay below zero. The re-roll
+comparison, over 5,376 paired games on fresh seeds, took 50.3%, a change
+of +0.6 points with a 95% interval of −0.04 to +1.2. Wood Elves moved
++2.3, −0.4 to 5.5, Goblins +0.5, −1.0 to 2.1, Night Goblins +8.6, −1.6 to
+19.5, and Snotlings +1.6, 0.0 to 4.7. Chaos Chosen, +1.6, 0.3 to 2.9, and
+Old World Alliance, +3.1, 0.8 to 6.0, lay wholly above zero. It still
+missed the bar on the Amazons: −2.3, −5.1 to −0.4. That change sits in 4
+of the 32 Amazon blocks, and the other 28 did not move. Two of the four
+turned on the opponent's jump, and in a third both Amazon jumps succeeded.
+A second fresh-seed run would show whether it repeats.
+
+Teams now jump 20.4 times per 100 team-matches, down from 33.6 in the
+first version: Wood Elves 81, Night Goblins 58, Goblins 41 and Snotlings
+23. On the same 34,525 saved decisions a decision took 1.74 ms on average
+instead of 1.40 ms, 25% slower and level with the first version, and the
+95th percentile rose from 3.1 ms to 4.0 ms.
+
+Players without Leap or Pogo made 388 plain jumps in the first version's
+lab. The planner's target matched the engine's in every one, and 236
+first rolls succeeded against 233.8 expected. Carriers made 90 of them on
+the last turn of a half, 56 at 4+ or worse, as a last chance to score.
+Those are long shots taken late, not a pricing gap.
 
 ### Setups
 
