@@ -92,6 +92,10 @@ export const DEFAULT_WEIGHTS = {
   kickDepth: 6,
 
   kickWide: 0,
+
+  rarePlays: 0.1,
+
+  plausibleGap: 10,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };
@@ -175,6 +179,8 @@ export function weightBounds(name: keyof Weights): [number, number] {
     kickDepth: [2, 6],
     kickWide: [0, 1],
     targetStrength: [0, 4],
+    rarePlays: [0, 0.5],
+    plausibleGap: [0, 20],
     touchdown: [value, value],
   };
   return fixed[name] ?? [value / 4, value * 4];

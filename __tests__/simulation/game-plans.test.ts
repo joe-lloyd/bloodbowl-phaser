@@ -4,10 +4,16 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { enumerateDecision } from "../../src/simulation/candidates";
+import { PlayerStatus } from "../../src/types/Player";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
+import { BUDGETS, createSearchCoach } from "../../src/simulation/ai/search";
+import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { createCoachRng } from "../../src/simulation/rng";
 import { GAME_PLANS, choosePlan } from "../../src/simulation/ai/gamePlans";
 import type { Activation } from "../../src/simulation/ai/activations";
+import type { Coach } from "../../src/simulation/coach";
+
+const NEVER = { chance: 0, gap: 10 };
 
 const plan = (name: string) =>
   fixtureValue(GAME_PLANS.find((p) => p.name === name));
@@ -22,26 +28,26 @@ function option({
 }: {
   id: string;
   value: number;
-  kind: "pass" | "block";
+  kind: "pass" | "block" | "foul" | "score";
   tier?: Activation["tier"];
 }): { id: string; activation: Activation } {
-  const intent: Activation["intent"] =
-    kind === "pass"
-      ? {
-          kind,
-          to: { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } },
-          route: null,
-        }
-      : {
-          kind,
-          target: { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } },
-        };
+  const other = { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } };
+  const at = { x: 0, y: 0 };
+  const intents: Record<typeof kind, Activation["intent"]> = {
+    pass: { kind: "pass", to: other, route: null },
+    block: { kind: "block", target: other },
+    foul: { kind: "foul", target: other, route: null },
+    score: {
+      kind: "score",
+      route: { to: at, path: [at], rolls: [], chance: 1 },
+    },
+  };
   return {
     id,
     activation: {
-      player: { ...fixtureValue(us), gridPosition: { x: 0, y: 0 } },
-      action: kind,
-      intent,
+      player: { ...fixtureValue(us), gridPosition: at },
+      action: kind === "score" ? "move" : kind,
+      intent: intents[kind],
       tier,
       value,
       rolls: [],
@@ -62,6 +68,7 @@ function counts(margin: number, name: string) {
       options: options,
       plan: plan(name),
       variety: { margin },
+      rare: NEVER,
       rng: rng,
     });
     out[id] = (out[id] ?? 0) + 1;
@@ -97,6 +104,7 @@ describe("game plans", () => {
           options: options,
           plan: plan("balanced"),
           variety: { margin: 8 },
+          rare: NEVER,
           rng: rng,
         }).id
       );
@@ -116,6 +124,7 @@ describe("game plans", () => {
           options: options,
           plan: plan("aerial"),
           variety: { margin: 8 },
+          rare: NEVER,
           rng: rng,
         }).id
       );
@@ -136,6 +145,7 @@ describe("game plans", () => {
           options: options,
           plan: plan("balanced"),
           variety: { margin: 8 },
+          rare: NEVER,
           rng: rng,
         }).id
       );
@@ -276,5 +286,146 @@ describe("game plans", () => {
       notes.add(note);
     }
     expect([...notes]).toEqual(["runs in to score"]);
+  });
+});
+
+const marking = () =>
+  new HeadlessGame({
+    seed: 1,
+    scenario: {
+      id: "rare-plays",
+      name: "A mark or a blitz",
+      description: "",
+      setup: {
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        activeTeam: "team1",
+        turn: 2,
+        teamRerolls: { team1: 1, team2: 1 },
+        team1Placements: [
+          { playerIndex: 0, x: 8, y: 5 },
+          { playerIndex: 1, x: 8, y: 3 },
+          { playerIndex: 2, x: 9, y: 7 },
+        ],
+        team2Placements: [
+          { playerIndex: 0, x: 9, y: 5, status: PlayerStatus.PRONE },
+          { playerIndex: 1, x: 9, y: 3 },
+          { playerIndex: 2, x: 16, y: 6, hasBall: true },
+        ],
+      },
+    },
+  });
+
+async function firstNotes(coach: () => Coach, seeds: number) {
+  const notes = new Set<string>();
+  for (let seed = 1; seed <= seeds; seed++) {
+    const game = marking();
+    const point = await enumerateDecision(game, null);
+    const { note = "" } = await coach().choose({
+      game,
+      snapshot: game.snapshot(),
+      point,
+      rng: createCoachRng(seed),
+    });
+    notes.add(note);
+  }
+  return [...notes].sort((a, b) => a.localeCompare(b));
+}
+
+const standard = (rarePlays: number) => () =>
+  createPlannerCoach({
+    variety: { margin: 0 },
+    weights: { ...DEFAULT_WEIGHTS, rarePlays },
+  });
+
+const plain = () =>
+  createPlannerCoach({ weights: { ...DEFAULT_WEIGHTS, rarePlays: 1 } });
+
+const search = (rarePlays: number) => () =>
+  createSearchCoach({
+    budget: { samples: 2, options: BUDGETS.hard.options },
+    weights: { ...DEFAULT_WEIGHTS, rarePlays },
+  });
+
+const SHIPPED = {
+  chance: DEFAULT_WEIGHTS.rarePlays,
+  gap: DEFAULT_WEIGHTS.plausibleGap,
+};
+
+function picks(
+  options: ReturnType<typeof option>[],
+  rare: { chance: number; gap: number }
+) {
+  const rng = createCoachRng(11);
+  const out: Record<string, number> = {};
+  for (let i = 0; i < 4000; i++) {
+    const { id } = choosePlan({
+      options,
+      plan: plan("balanced"),
+      variety: { margin: 0 },
+      rare,
+      rng,
+    });
+    out[id] = (out[id] ?? 0) + 1;
+  }
+  return out;
+}
+
+const offered = () => [
+  option({ id: "best", value: 30, kind: "block" }),
+  option({ id: "other-block", value: 29, kind: "block" }),
+  option({ id: "pass", value: 24, kind: "pass", tier: "risky" }),
+  option({ id: "weaker-pass", value: 21, kind: "pass" }),
+  option({ id: "foul", value: 30 - SHIPPED.gap - 1, kind: "foul" }),
+];
+
+describe("rare plays", () => {
+  it("takes its best play when rare plays are off", () => {
+    expect(picks(offered(), { ...SHIPPED, chance: 0 })).toEqual({
+      best: 4000,
+    });
+  });
+
+  it("sometimes makes the best plausible play of another kind, never one below the plausible floor", () => {
+    expect(SHIPPED.chance).toBeGreaterThan(0);
+    const seen = picks(offered(), SHIPPED);
+    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual([
+      "best",
+      "pass",
+    ]);
+    expect(fixtureValue(seen["pass"]) / 4000).toBeCloseTo(SHIPPED.chance, 1);
+  });
+
+  it("picks among the plausible kinds evenly", () => {
+    const options = [
+      ...offered(),
+      option({ id: "close-foul", value: 23, kind: "foul" }),
+    ];
+    const seen = picks(options, { ...SHIPPED, chance: 1 });
+    expect(Object.keys(seen).sort((a, b) => a.localeCompare(b))).toEqual([
+      "close-foul",
+      "pass",
+    ]);
+    expect(fixtureValue(seen["pass"]) / 4000).toBeCloseTo(0.5, 1);
+  });
+
+  it("never passes up a touchdown", () => {
+    const options = [
+      option({ id: "score", value: 30, kind: "score" }),
+      option({ id: "block", value: 29, kind: "block" }),
+    ];
+    expect(picks(options, { ...SHIPPED, chance: 1 })).toEqual({ score: 4000 });
+  });
+
+  it("lets Standard blitz instead of marking the carrier, a plausible play of another kind", async () => {
+    expect(await firstNotes(standard(0), 12)).toContain("moves to mark");
+    expect(await firstNotes(standard(1), 12)).toEqual(["blitzes"]);
+  });
+
+  it("leaves Hard and Legend, and the planner their search plays out, taking the best play", async () => {
+    expect(await firstNotes(plain, 12)).toEqual(["moves to mark"]);
+    expect(await firstNotes(search(1), 2)).toEqual(
+      await firstNotes(search(0), 2)
+    );
   });
 });

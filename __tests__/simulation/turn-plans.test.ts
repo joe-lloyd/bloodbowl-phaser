@@ -416,7 +416,10 @@ describe("flank setup, under Standard's flank game plan", () => {
     const FLANK_SEED = 6;
     const { subject, declared } = await pressedCarrier(
       [],
-      createPlannerCoach({ variety: STANDARD_VARIETY }),
+      createPlannerCoach({
+        variety: STANDARD_VARIETY,
+        weights: { ...DEFAULT_WEIGHTS, rarePlays: 0 },
+      }),
       FLANK_SEED
     );
 

@@ -663,6 +663,7 @@ function declareChoice({
         options: options,
         plan: choosing.plan,
         variety: choosing.variety,
+        rare: { chance: w.rarePlays, gap: w.plausibleGap },
         rng: choosing.rng,
       })
     : options[0];
