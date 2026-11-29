@@ -8,6 +8,7 @@ import {
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type ReactionDecisionAnswer } from "../../types/decisions";
 import { blockDiceForStrength } from "../validators/BlockValidator";
+import { contactAssistTriggers } from "../validators/AssistValidator";
 import { type BlockAnalysis } from "../../types/Actions";
 import {
   consumeOffensiveAssist,
@@ -184,6 +185,15 @@ export class BlockManager extends BlockPushChain {
         })
       : NONE_LENT;
     const analysis = withLent(this.analyzeBlock(attacker, defender), lent);
+    this.announce(
+      contactAssistTriggers({
+        attacker,
+        defender,
+        allPlayers: this.allPlayers(),
+        action: "block",
+        activeTeamId: this.state.activeTeamId,
+      })
+    );
     this.cheerOwedAssist(attacker, analysis);
     if (lentCount(lent) === 0) return { analysis, dice };
     return {

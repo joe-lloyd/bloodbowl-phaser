@@ -9,10 +9,15 @@ export const DefensiveRule: SkillRule = {
     if (ctx.activeTeamId === null || ctx.activeTeamId === self.teamId) return;
 
     ctx.negated = true;
+    ctx.triggers = ctx.triggers.filter(
+      (trigger) =>
+        trigger.playerId !== ctx.assister.id ||
+        trigger.skill !== SkillType.GUARD
+    );
     ctx.triggers.push({
       playerId: self.id,
       skill: SkillType.DEFENSIVE,
-      effect: "Defensive: cancels the marked player's Guard",
+      effect: `Defensive: cancels ${ctx.assister.playerName}'s Guard`,
     });
   },
 };
