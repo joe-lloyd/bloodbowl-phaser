@@ -34,12 +34,15 @@ offers and never builds a command itself. Its code is in
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
 | `ballAndChainActivations.ts`      | Ball & Chain swings: facing, collisions and Rush falls              |
+| `fumblerooskiActivations.ts`      | Fumblerooski drops for a faster team-mate                           |
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
 | `feeding.ts`, `feedingSupport.ts` | Vampire endpoints and native Thrall support preparation             |
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
 | `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups and other decisions  |
+| `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
+| `proReroll.ts`                    | Pro re-rolls on block dice                                          |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
 | `planner.ts`                      | The `Coach`: maps the best activation onto a candidate              |
