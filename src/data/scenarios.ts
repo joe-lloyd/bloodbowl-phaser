@@ -612,16 +612,18 @@ export const SCENARIOS: Scenario[] = [
       subPhase: SubPhase.TURN_RECEIVING,
     },
   },
-  {
-    id: "throw-team-mate-three-crashes",
-    name: "Throw Team-mate: three collisions",
-    description:
-      "Aim the Ogre's throw at square (14, 5) to hit three opponents.",
+  ...([
+    { verb: "Throw", playerIndex: 0 },
+    { verb: "Kick", playerIndex: 2 },
+  ] as const).map(({ verb, playerIndex }): Scenario => ({
+    id: `${verb.toLowerCase()}-team-mate-three-crashes`,
+    name: `${verb} Team-mate: three collisions`,
+    description: "Aim at square (14, 5) to hit three opponents.",
     seed: 92,
     setup: {
       team1Roster: RosterName.OGRE,
       team1Placements: [
-        { playerIndex: 0, x: 8, y: 5 },
+        { playerIndex, x: 8, y: 5 },
         { playerIndex: 3, x: 9, y: 5 },
       ],
       team2Placements: [
@@ -634,7 +636,7 @@ export const SCENARIOS: Scenario[] = [
       phase: GamePhase.PLAY,
       subPhase: SubPhase.TURN_RECEIVING,
     },
-  },
+  })),
   {
     id: "kick-team-mate-ogre",
     name: "Kick Team-mate (Ogre & Gnoblar)",
