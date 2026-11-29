@@ -165,7 +165,7 @@ const candidate = candidateSummary.extend({
 });
 export type Candidate = z.infer<typeof candidate>;
 
-const BENCH_COACHES = [
+export const BENCH_COACHES = [
   "planner",
   "standard",
   "hard",
