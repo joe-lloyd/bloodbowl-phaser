@@ -103,7 +103,7 @@ export type Intent =
       route: Route | null;
     }
   | { kind: "reposition"; role: Role; route: Route }
-  | { kind: "punt"; aim: Square }
+  | { kind: "punt"; aim: Square; route: Route | null }
   | { kind: "ball-and-chain"; aim: Square }
   | { kind: "stand-up" };
 
