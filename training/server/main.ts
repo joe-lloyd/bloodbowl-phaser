@@ -12,7 +12,9 @@ import { coverageReader } from "./coverage";
 import { trainingHandler } from "./handler";
 import { localProcesses } from "./processes";
 import { runStore } from "./runs";
+import { labsElsewhere } from "./dailyDriver";
 import { toolHandlers } from "./tools";
+import { trainingStore } from "./training";
 
 const MAX_BODY = 1_000_000;
 const env = trainingEnvironment();
@@ -23,6 +25,7 @@ if (
     .startsWith("..")
 )
   throw new Error("Keep TRAINING_GROUND_DATA outside the repository");
+const TICK_MS = 20_000;
 const now = () => new Date();
 const data = env.TRAINING_GROUND_DATA;
 const runsDir = path.join(data, "runs");
@@ -35,12 +38,25 @@ const runs = runStore({
   processes: localProcesses(REPOSITORY, env.jobEnvironment),
   now,
 });
+const training = trainingStore({
+  dir: path.join(data, "training"),
+  fleet: env.fleet,
+  candidates,
+  processes: localProcesses(REPOSITORY, env.jobEnvironment),
+  busy: labsElsewhere(runs),
+  now,
+});
+const tick = () => {
+  void training.tick();
+};
+setInterval(tick, TICK_MS);
+tick();
 const coverage = coverageReader({
   fleetRuns: path.join(path.dirname(env.fleet), "runs"),
   runs: runsDir,
 });
 const handle = trainingHandler({
-  handlers: toolHandlers({ candidates, runs, coverage }),
+  handlers: toolHandlers({ candidates, runs, training, coverage }),
   root: path.join(REPOSITORY, "dist-training"),
   hosts: env.TRAINING_GROUND_NAMES,
 });

@@ -8,13 +8,13 @@ export interface Job {
   env: Record<string, string>;
 }
 
-const LAB = `dir=$1 mode=$2 stage=$3
+const LAB = String.raw`dir=$1 mode=$2 stage=$3
 (
   set -e
   BB7_BASELINE=$(git rev-parse HEAD) scripts/coach/policy-lab/daily-driver.sh "$mode"
   root=$(sed -n 's/^Saved lab evidence: //p' "$dir/log" | tail -n 1)
   mkdir -p "$dir/report"
-  ssh -o BatchMode=yes daily-driver "cd '$root/reports/$stage' && tar -cf - summary.json team-games.csv" | tar -xf - -C "$dir/report"
+  ssh -o BatchMode=yes daily-driver "cd '$root/reports/$stage' && tar -cf - summary.json team-games.csv \$(ls variety.json 2>/dev/null)" | tar -xf - -C "$dir/report"
 )
 echo $? > "$dir/exit"`;
 
@@ -42,6 +42,7 @@ runs=$(dirname "$FLEET")/runs/$name
   case $kind in
     coverage) pnpm exec tsx scripts/coach/action-coverage/merge.ts "$dir/coverage.json" "$runs/$name"-*.json ;;
     bench) pnpm exec tsx "$@" --out "$dir/bench.json" "$runs/$name"-*.json ;;
+    pairs) cat "$runs/$name"-*.json > "$dir/pairs.jsonl" ;;
   esac
 )
 echo $? > "$dir/exit"`;
@@ -59,6 +60,7 @@ done < "$shares"`;
 export const COVERAGE_SEED = 2_000_000;
 const COVERAGE_SCRIPT = "scripts/coach/action-coverage/run.ts";
 const BENCH_SCRIPT = "scripts/coach/four-seat-bench.ts";
+const PAIRS_SCRIPT = "scripts/coach/training-loop/pairs.ts";
 export const BENCH_SEED = 1;
 
 const LAB_STAGES: Record<LabKind, readonly string[]> = {
@@ -92,14 +94,23 @@ export const resultStage = (kind: LabKind) =>
 export const labGameType = (request: LabRequest): GameType =>
   request.kind === "full" ? "sevens" : request.gameType;
 
-interface JobContext {
+export interface JobContext {
   id: string;
   folder: string;
   seed: number | null;
   fleet: string;
 }
 
-function labJob(request: LabRequest, context: JobContext): Job {
+interface LabPlan {
+  mode: LabKind;
+  gameType: GameType;
+  rosters: readonly string[];
+}
+
+function labJob(
+  { mode, gameType, rosters }: LabPlan,
+  context: JobContext
+): Job {
   const { id, folder, seed } = context;
   const seeds =
     seed === null
@@ -110,19 +121,25 @@ function labJob(request: LabRequest, context: JobContext): Job {
         };
   return {
     script: LAB,
-    args: [folder, request.kind, resultStage(request.kind)],
+    args: [folder, mode, resultStage(mode)],
     env: {
       ...seeds,
       BB7_WEIGHTS: path.join(folder, "candidate.json"),
       BB7_LAB_TAG: id,
-      BB7_GAME_TYPE: labGameType(request),
-      BB7_ROSTERS: request.kind === "study" ? request.rosters.join(",") : "",
+      BB7_GAME_TYPE: gameType,
+      BB7_ROSTERS: rosters.join(","),
     },
   };
 }
 
+export const studyJob = (
+  gameType: GameType,
+  rosters: readonly string[],
+  context: JobContext
+) => labJob({ mode: "study", gameType, rosters }, context);
+
 interface Fleet {
-  kind: "coverage" | "bench";
+  kind: "coverage" | "bench" | "pairs";
   games: number;
   play: readonly string[];
 }
@@ -136,12 +153,33 @@ function fleetJob({ kind, games, play }: Fleet, context: JobContext): Job {
   };
 }
 
+interface Pairs {
+  gameType: GameType;
+  units: number;
+  center: string;
+  plus: string;
+  minus: string;
+}
+
+export function pairsJob(pairs: Pairs, context: JobContext): Job {
+  const { gameType, units, center, plus, minus } = pairs;
+  const play = [PAIRS_SCRIPT, "--game-type", gameType, "--center", center];
+  const sides = ["--plus", plus, "--minus", minus];
+  return fleetJob(
+    { kind: "pairs", games: units, play: [...play, ...sides] },
+    context
+  );
+}
+
 export function jobFor(request: RunRequest, context: JobContext): Job {
   switch (request.kind) {
     case "pilot":
     case "full":
-    case "study":
-      return labJob(request, context);
+    case "study": {
+      const rosters = request.kind === "study" ? request.rosters : [];
+      const gameType = labGameType(request);
+      return labJob({ mode: request.kind, gameType, rosters }, context);
+    }
     case "coverage": {
       const play = [COVERAGE_SCRIPT, "--game-type", request.gameType];
       return fleetJob(

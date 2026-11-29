@@ -33,7 +33,13 @@ import {
   STOP,
 } from "./jobs";
 import { judge, type JudgedRun, readLabResult } from "./labResult";
-import { benchResult, coverageMatches, progressOf, readText } from "./runFiles";
+import {
+  benchResult,
+  coverageMatches,
+  jobState,
+  progressOf,
+  readText,
+} from "./runFiles";
 
 export interface Processes {
   launch: (folder: string, job: Job) => number;
@@ -75,7 +81,7 @@ const isLab = (request: RunRequest): request is LabRequest =>
 const digestOf = (text: string) =>
   createHash("sha256").update(text).digest("hex");
 
-const stamp = (date: Date) =>
+export const stamp = (date: Date) =>
   date.toISOString().replaceAll(/[-:]/g, "").replace("T", "-").slice(0, 15);
 
 const fileOf = (runs: Runs, id: string, name = "") =>
@@ -95,10 +101,10 @@ function records(runs: Runs): RunRecord[] {
 }
 
 function stateOf(runs: Runs, { id, pid }: RunRecord): RunSummary["state"] {
-  const exit = readText(fileOf(runs, id, "exit"))?.trim();
-  if (exit === "0") return "finished";
+  const state = jobState(fileOf(runs, id), () => runs.processes.alive(pid));
+  if (state === "finished") return "finished";
   if (existsSync(fileOf(runs, id, "cancelled"))) return "cancelled";
-  return exit === undefined && runs.processes.alive(pid) ? "running" : "failed";
+  return state === "running" ? "running" : "failed";
 }
 
 function summaryOf(runs: Runs, run: RunRecord): RunSummary {

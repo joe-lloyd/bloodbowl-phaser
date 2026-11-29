@@ -29,7 +29,7 @@ export const TUNED: readonly WeightName[] = WEIGHT_NAMES.filter((name) => {
 const TUNED_NAMES: ReadonlySet<string> = new Set(TUNED);
 
 const sign = z.union([z.literal(1), z.literal(-1)]);
-const signsSchema = z.partialRecord(z.enum(WEIGHT_NAMES), sign);
+export const signsSchema = z.partialRecord(z.enum(WEIGHT_NAMES), sign);
 type Signs = z.infer<typeof signsSchema>;
 
 export const unitSchema = z.object({

@@ -96,6 +96,12 @@ function refuseRename(taken: string, name: string): void {
     );
 }
 
+export const weightFileOf = (layers: Layers) => ({
+  ...layers.weights,
+  rosters: layers.rosters,
+  gameTypes: layers.gameTypes,
+});
+
 export const candidateFile = (dir: string, id: string) =>
   path.join(dir, `${id}.json`);
 
@@ -139,11 +145,7 @@ export function candidateStore({ dir, now }: StoreArgs) {
   }: ToolInput<"save_candidate">): Candidate => {
     const layers = withCurrent(given);
     checkBounds(layers);
-    const file = {
-      ...layers.weights,
-      rosters: layers.rosters,
-      gameTypes: layers.gameTypes,
-    };
+    const file = weightFileOf(layers);
     parseWeightFile(file);
     const id = candidateId(name);
     refuseRename(existsSync(weightFile(id)) ? about(id).name : name, name);

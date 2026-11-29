@@ -11,6 +11,7 @@ import {
 import { teamList, teamView, weightsView } from "../catalogue/views";
 import type { CandidateStore } from "./candidates";
 import type { RunStore } from "./runs";
+import type { TrainingStore } from "./training";
 
 const serve =
   <Input extends z.ZodType, Output>(
@@ -23,10 +24,11 @@ const serve =
 interface Stores {
   candidates: CandidateStore;
   runs: RunStore;
+  training: TrainingStore;
   coverage: (input: ToolInput<"get_coverage">) => CoverageView;
 }
 
-export function toolHandlers({ candidates, runs, coverage }: Stores) {
+export function toolHandlers({ candidates, runs, training, coverage }: Stores) {
   return {
     list_weights: serve(TOOLS.list_weights.input, weightsView),
     list_teams: serve(TOOLS.list_teams.input, () => teamList(ALL_ROSTERS)),
@@ -50,6 +52,9 @@ export function toolHandlers({ candidates, runs, coverage }: Stores) {
     judge_candidate: serve(TOOLS.judge_candidate.input, ({ id }) =>
       runs.judge(id)
     ),
+    start_training: serve(TOOLS.start_training.input, training.start),
+    stop_training: serve(TOOLS.stop_training.input, training.stop),
+    get_training: serve(TOOLS.get_training.input, training.get),
     get_coverage: serve(TOOLS.get_coverage.input, coverage),
   } satisfies { [N in ToolName]: (raw: unknown) => ToolOutput<N> };
 }

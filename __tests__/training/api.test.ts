@@ -261,6 +261,9 @@ describe("training ground MCP endpoint", () => {
       "get_run",
       "cancel_run",
       "judge_candidate",
+      "start_training",
+      "stop_training",
+      "get_training",
       "get_coverage",
     ]);
     const saved = await client.callTool({
