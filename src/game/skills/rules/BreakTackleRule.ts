@@ -1,10 +1,17 @@
-import { SkillType } from "../../../types/Skills";
+import { type Player } from "../../../types/Player";
+import { SkillType, hasSkill } from "../../../types/Skills";
 import { type SkillRule } from "../SkillRule";
+
+export function breakTackleBonus(player: Player): number {
+  if (!hasSkill(player.skills, SkillType.BREAK_TACKLE)) return 0;
+  if (player.stats.ST >= 5) return 3;
+  return player.stats.ST === 4 ? 1 : 0;
+}
 
 export const BreakTackleRule: SkillRule = {
   onDodgeDeclared(ctx, self) {
     if (self.id !== ctx.player.id) return;
-    const bonus = self.stats.ST >= 5 ? 3 : self.stats.ST === 4 ? 1 : 0;
+    const bonus = breakTackleBonus(self);
     if (bonus === 0) return;
     if (!ctx.arbiter?.onceAvailable(self, SkillType.BREAK_TACKLE)) return;
 

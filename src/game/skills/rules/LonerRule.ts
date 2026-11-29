@@ -1,11 +1,17 @@
+import { type Player } from "../../../types/Player";
 import { SkillType } from "../../../types/Skills";
 import { type SkillRule } from "../SkillRule";
+
+export function lonerTarget(player: Player): number | null {
+  const instance = player.skills.find((s) => s.type === SkillType.LONER);
+  if (!instance) return null;
+  return parseInt(String(instance.parameter ?? "4"), 10) || 4;
+}
 
 export const LonerRule: SkillRule = {
   onTeamRerollGate(ctx, self) {
     if (self.id !== ctx.player.id) return;
-    const instance = self.skills.find((s) => s.type === SkillType.LONER);
-    const threshold = parseInt(String(instance?.parameter ?? "4"), 10) || 4;
+    const threshold = lonerTarget(self) ?? 4;
     const check = ctx.dice.rollSkillCheck(
       { reason: "Loner",target: threshold,modifier: 0,playerName: self.playerName }    );
     if (check.success) return;
