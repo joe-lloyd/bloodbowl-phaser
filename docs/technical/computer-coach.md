@@ -287,10 +287,16 @@ leaves the dice as they were and closes every other re-roll, so it comes
 before a team re-roll when the attacker would fall.
 
 Kick asks only during a Punt, which the planner does not yet declare.
-Fumblerooski is offered as a step during a carrier's Move. A plan that drops
-the ball for a faster team-mate once the Hand-off is spent cost Elven Union
-3.7 points of points share over Sevens and Street Bowl, so the planner does
-not drop the ball.
+Fumblerooski is offered as a step during a carrier's Move. Once the
+Hand-off is spent, `fumblerooskiActivations.ts` may leave the ball beside
+the carrier for a team-mate. It prices the team-mate's pick-up on his
+routes to the ball, then his run from there on routes that start with the
+squares he spent getting to it, valued the way the carrier's own moves
+are, plus the pace a faster holder gives the next turns. The carrier drops
+the ball only when that beats the best move he could make keeping it. A
+first version guessed the run as a straight line of the team-mate's MA and
+cost Elven Union 3.7 points of points share over Sevens and Street Bowl.
+The lab results for this version are not complete yet.
 
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
