@@ -436,7 +436,7 @@ export function foldActionDeclared(ctx: ActionDeclaredContext): void {
 export { SkillRegistry } from "./SkillRegistry";
 export { RerollArbiter } from "./RerollArbiter";
 export { DecisionService } from "./DecisionService";
-export { withRerollOffer, spendTeamReroll } from "./rerolls";
+export { withRerollOffer, spendTeamReroll, PRO_TARGET } from "./rerolls";
 export type {  RerollDeps } from "./rerolls";
 export type {
   SkillRule,

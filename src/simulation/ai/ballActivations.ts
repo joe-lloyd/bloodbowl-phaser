@@ -105,7 +105,7 @@ function shelters(square: Square): boolean {
   return isWallSquare(square) || obstacleKindAt(square) !== undefined;
 }
 
-function carrierSquare(c: Context, at: Square, carrier: Player): number {
+export function carrierSquare(c: Context, at: Square, carrier: Player): number {
   const { board, w } = c;
   const progress =
     board.turnsLeft === 0 || c.goal === "protect" ? 0 : w.advance * c.urgency;

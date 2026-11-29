@@ -32,6 +32,8 @@ export const ShadowingRule: SkillRule = {
       playerId: self.id,
       chooserTeamId: self.teamId,
       skill: SkillType.SHADOWING,
+      opponentId: ctx.player.id,
+      square: { ...ctx.to },
       prompt: `${self.playerName} may Shadow ${ctx.player.playerName} (D6, 4+ follows) — use it?`,
     })) as ReactionDecisionAnswer;
     if (!answer.accept) return;

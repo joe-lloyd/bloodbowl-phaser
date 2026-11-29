@@ -28,7 +28,7 @@ import { DiceController } from "../controllers/DiceController";
 import { CatchOperation } from "../operations/CatchOperation";
 import {
   kickoffOnTheBallReactor,
-  kickoffOnTheBallStep,
+  kickoffOnTheBallPath,
   throwInDirections,
 } from "./ballPaths";
 import {
@@ -310,26 +310,14 @@ export class BallManager {
     if (!answer.accept || !reactor.gridPosition) return;
 
     const start = { ...reactor.gridPosition };
-    const path: { x: number; y: number }[] = [];
-    for (let step = 0; step < 3; step++) {
-      const occupied = new Set(
-        everyone(this.seating)
-          .filter((player) => player.id !== reactor.id && player.gridPosition)
-          .map(
-            (player) =>
-              `${String(player.gridPosition!.x)},${String(player.gridPosition!.y)}`
-          )
-      );
-      const next = kickoffOnTheBallStep(reactor.gridPosition, {
-        occupied,
-        opponents,
-        isTeam1Kicking,
-        ball: this.state.balls[0].at,
-      });
-      if (!next) break;
-      reactor.gridPosition = { ...next };
-      path.push({ ...next });
-    }
+    const path = kickoffOnTheBallPath(reactor, {
+      players: everyone(this.seating),
+      opponents,
+      isTeam1Kicking,
+      ball: this.state.balls[0].at,
+    });
+    const end = path.at(-1);
+    if (end) reactor.gridPosition = { ...end };
 
     if (path.length === 0) {
       return;

@@ -335,17 +335,10 @@ function roleRoute({
   squares,
   routes,
 }: RoleRouteArgs): Reposition | null {
-  const { board, w } = c;
-
-  const { top, marking } = rolePriorities(player, squares);
-  const worth = (at: Square) => {
-    const marked = marking.has(key(at)) ? 0 : board.marks.getUint8(key(at));
-    return (
-      Math.max(0, top.get(key(at))?.value ?? 0) -
-      marked * w.endInContact -
-      exposureCost(c, player, at)
-    );
-  };
+  const { w } = c;
+  const priorities = rolePriorities(player, squares);
+  const { top } = priorities;
+  const worth = worthFrom(c, player, priorities);
   const here =
     player.status === PlayerStatus.PRONE
       ? -w.standUp
@@ -361,6 +354,32 @@ function roleRoute({
   }
   return best;
 }
+
+type Priorities = ReturnType<typeof rolePriorities>;
+
+const roleAt =
+  (top: Priorities["top"]) =>
+  (at: Square): number =>
+    Math.max(0, top.get(key(at))?.value ?? 0);
+
+function worthFrom(
+  c: Context,
+  player: Player,
+  { top, marking }: Priorities
+): (at: Square) => number {
+  const { board, w } = c;
+  const role = roleAt(top);
+  return (at) => {
+    const marked = marking.has(key(at)) ? 0 : board.marks.getUint8(key(at));
+    return role(at) - marked * w.endInContact - exposureCost(c, player, at);
+  };
+}
+
+export const roleValues = (player: Player, squares: RoleSquare[]) =>
+  roleAt(rolePriorities(player, squares).top);
+
+export const squareWorth = (c: Context, player: Player, squares: RoleSquare[]) =>
+  worthFrom(c, player, rolePriorities(player, squares));
 
 function chaseRoute(
   c: Context,

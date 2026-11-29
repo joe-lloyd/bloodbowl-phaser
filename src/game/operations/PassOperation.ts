@@ -221,6 +221,28 @@ function onTheBallStep(
   return candidates[0];
 }
 
+export interface OnTheBallStep {
+  from: Square;
+  to: Square;
+  markers: number | null;
+}
+
+export function onTheBallSteps(
+  gameService: IGameService,
+  move: { passer: Player; reactor: Player; target: Square }
+): OnTheBallStep[] {
+  const { passer, reactor, target } = move;
+  const steps: OnTheBallStep[] = [];
+  let from = reactor.gridPosition && { ...reactor.gridPosition };
+  for (let step = 0; from && step < 3; step++) {
+    const to = onTheBallStep(gameService, passer, reactor, from, target);
+    if (!to) break;
+    steps.push({ from, to, markers: dodgeMarkers(gameService, reactor, from, to) });
+    from = to;
+  }
+  return steps;
+}
+
 function dodgeMarkers(
   gameService: IGameService,
   reactor: Player,
@@ -637,6 +659,7 @@ export class PassOperation extends GameOperation {
         chooserTeamId: reactor.teamId,
         skill: SkillType.ON_THE_BALL,
         prompt: `${reactor.playerName} may move up to 3 squares before the pass — use On the Ball?`,
+        square: target,
       })) as import("../../types/decisions").ReactionDecisionAnswer;
       if (!answer.accept || !reactor.gridPosition) continue;
 
@@ -646,12 +669,8 @@ export class PassOperation extends GameOperation {
         effect: "On the Ball: reacting move before the Passing Ability Test",
       });
 
-      for (let stepNumber = 0; stepNumber < 3; stepNumber++) {
-        const from = { ...reactor.gridPosition };
-        const to = onTheBallStep(gameService, passer, reactor, from, target);
-        if (!to) break;
-
-        const markers = dodgeMarkers(gameService, reactor, from, to);
+      const steps = onTheBallSteps(gameService, { passer, reactor, target });
+      for (const { from, to, markers } of steps) {
         if (await dodgeFails(context, reactor, markers)) {
           fallOnTheBall(context, reactor, from, to);
           return;

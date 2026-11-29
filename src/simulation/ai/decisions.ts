@@ -20,6 +20,13 @@ import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
 import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
+import { type Context, context } from "./activationContext";
+import type { Available } from "./activations";
+import type { ActionType } from "../../types/events";
+import { DEFAULT_WEIGHTS, type Weights } from "./weights";
+import { targetValue } from "./blockActivations";
+import { reactionAnswer } from "./reactionChoices";
+import { keptType, proPick } from "./proReroll";
 
 const USE_REROLL = "use-reroll";
 
@@ -36,28 +43,75 @@ const UNRELIABLE = [
 const blitzing = (board: Board) =>
   board.gs.getState().activePlayer?.action === "blitz";
 
+const attackerPicks = (pending: PendingOf<"block-dice">) =>
+  pending.choiceStage !== "attacker-reroll";
+
 function keptFace(
   pending: PendingOf<"block-dice">,
   rank: (type: BlockResultType) => number
 ): BlockResultType | null {
-  let kept: BlockResultType | null = null;
-  for (const o of pending.options) {
-    if (
-      kept === null ||
-      (pending.choiceStage === "attacker-reroll"
-        ? rank(o.type) < rank(kept)
-        : rank(o.type) > rank(kept))
-    )
-      kept = o.type;
-  }
-  return kept;
+  return keptType(
+    pending.options.map((option) => option.type),
+    rank,
+    attackerPicks(pending)
+  );
 }
 
-function blockDiceChoice(
-  board: Board,
-  pending: PendingOf<"block-dice">,
-  candidates: readonly Candidate[]
+type Pricing = (() => Context) | null;
+
+interface ProArgs {
+  price: Pricing;
+  matchup: { attacker: FieldPlayer; defender: FieldPlayer };
+  faces: ReturnType<typeof chooserFaces>;
+  pending: PendingOf<"block-dice">;
+  candidates: readonly Candidate[];
+}
+
+function proChoice({ price, matchup, faces, pending, candidates }: ProArgs) {
+  const { attacker, defender } = matchup;
+  if (!price || !pending.proAvailable || attacker.teamId === defender.teamId)
+    return null;
+  const c = price();
+  return proPick(
+    {
+      faces,
+      gain: targetValue(c, attacker, defender),
+      loss: c.turnover + c.w.ownDown,
+      attackerPicks: attackerPicks(pending),
+    },
+    pending,
+    candidates
+  );
+}
+
+const commandIs = (type: Candidate["commands"][0]["type"]) => (c: Candidate) =>
+  c.commands[0].type === type;
+
+function freeRerollFirst(
+  candidates: readonly Candidate[],
+  pro: () => number | null
 ): number | null {
+  return (
+    first(candidates, commandIs("veteran-reroll-block")) ??
+    first(candidates, commandIs("brawler-reroll-block")) ??
+    pro() ??
+    first(candidates, commandIs("team-reroll-block"))
+  );
+}
+
+interface BlockDiceArgs {
+  board: Board;
+  pending: PendingOf<"block-dice">;
+  candidates: readonly Candidate[];
+  price: Pricing;
+}
+
+function blockDiceChoice({
+  board,
+  pending,
+  candidates,
+  price,
+}: BlockDiceArgs): number | null {
   const attacker = board.everyone.find((p) => p.id === pending.attackerId);
   const defender = board.everyone.find((p) => p.id === pending.defenderId);
   if (!attacker || !defender)
@@ -70,16 +124,25 @@ function blockDiceChoice(
   const rank = (type: BlockResultType) => faces[type].rank;
   const weAttack = attacker.teamId === board.us;
   const kept = keptFace(pending, rank);
+  const pro = () =>
+    weAttack
+      ? proChoice({
+          price,
+          matchup: { attacker, defender },
+          faces,
+          pending,
+          candidates,
+        })
+      : null;
 
   if (weAttack && kept !== null && faces[kept].attackerDown) {
-    const reroll =
-      first(candidates, (c) => c.commands[0].type === "veteran-reroll-block") ??
-      first(candidates, (c) => c.commands[0].type === "brawler-reroll-block") ??
-      first(candidates, (c) => c.commands[0].type === "team-reroll-block");
+    const reroll = freeRerollFirst(candidates, pro);
     if (reroll !== null) return reroll;
   }
-  if (pending.choiceStage === "attacker-reroll")
-    return first(candidates, (c) => c.commands[0].type === "keep-block-dice");
+  const proReroll = pro();
+  if (proReroll !== null) return proReroll;
+  if (!attackerPicks(pending))
+    return first(candidates, commandIs("keep-block-dice"));
   return best(candidates, (c) => {
     const command = c.commands[0];
     if (command.type !== "choose-block-result") return;
@@ -217,29 +280,41 @@ interface SkillReactionChoiceArgs {
   board: Board;
   pending: PendingOf<"reaction">;
   candidates: readonly Candidate[];
-  skillPlans: boolean;
+  price: Pricing;
 }
+
+const reactionPick = (candidates: readonly Candidate[], accept: boolean) =>
+  first(
+    candidates,
+    (c) => c.commands[0].type === "use-reaction" && c.commands[0].accept === accept
+  );
 
 function skillReactionChoice({
   board,
   pending,
   candidates,
-  skillPlans,
+  price,
 }: SkillReactionChoiceArgs): number | null {
   if (pending.skill === SkillType.WRESTLE)
     return wrestleChoice(board, pending, candidates);
-  if (!skillPlans || pending.skill !== SkillType.BLOODLUST) return null;
+  if (!price) return null;
+  if (pending.skill === SkillType.BLOODLUST)
+    return bloodlustChoice(board, pending, candidates);
+  const accept = reactionAnswer(price(), pending);
+  return accept === null ? null : reactionPick(candidates, accept);
+}
+
+function bloodlustChoice(
+  board: Board,
+  pending: PendingOf<"reaction">,
+  candidates: readonly Candidate[]
+): number | null {
   const player = board.ours.find((p) => p.id === pending.playerId);
   if (!player) return null;
   const declines = pending.prompt.includes("change the declared action")
     ? keepsFedAction(board, player)
     : sparesCarrier(board, player);
-  return declines
-    ? first(
-        candidates,
-        (c) => c.commands[0].type === "use-reaction" && !c.commands[0].accept
-      )
-    : null;
+  return declines ? reactionPick(candidates, false) : null;
 }
 
 function keepsFedAction(board: Board, player: FieldPlayer): boolean {
@@ -266,11 +341,7 @@ function wrestleChoice(
     self.id === attacker.id
       ? !!defender && takesWrestle(board, self, defender)
       : defenderWrestles(attacker, self);
-  return first(
-    candidates,
-    (c) =>
-      c.commands[0].type === "use-reaction" && c.commands[0].accept === accept
-  );
+  return reactionPick(candidates, accept);
 }
 
 function sparesCarrier(board: Board, player: FieldPlayer): boolean {
@@ -288,6 +359,25 @@ interface DecideArgs {
   pending: PendingDecision;
   candidates: readonly Candidate[];
   skillPlans?: boolean;
+  w?: Weights;
+}
+
+function waiting(board: Board): Available {
+  const state = board.gs.getState();
+  if (state.turn.teamId !== board.us) return new Map();
+  const acted = state.turn.activatedPlayerIds;
+  return new Map(
+    board.ours
+      .filter((p) => p.id !== state.activePlayer?.id && !acted.has(p.id))
+      .map((p) => [p.id, new Set<ActionType>(["move"])])
+  );
+}
+
+function pricing(board: Board, args: DecideArgs): Pricing {
+  if (args.skillPlans === false) return null;
+  const w = args.w ?? DEFAULT_WEIGHTS;
+  let made: Context | undefined;
+  return () => (made ??= context({ board, w, available: waiting(board) }));
 }
 
 function involvedIds(pending: PendingDecision): string[] {
@@ -308,18 +398,15 @@ function decisionBoard(board: Board, pending: PendingDecision): Board {
   return held ? focusBall(board, held.id) : board;
 }
 
-export function decide({
-  board: whole,
-  pending,
-  candidates,
-  skillPlans = true,
-}: DecideArgs): number | null {
-  const board = decisionBoard(whole, pending);
+export function decide(args: DecideArgs): number | null {
+  const { pending, candidates, skillPlans = true } = args;
+  const board = decisionBoard(args.board, pending);
   if (isOtherDecision(pending))
     return otherDecision(board, pending, candidates);
+  const price = pricing(board, args);
   switch (pending.type) {
     case "block-dice":
-      return blockDiceChoice(board, pending, candidates);
+      return blockDiceChoice({ board, pending, candidates, price });
     case "reroll":
       return rerollChoice(pending, candidates, skillPlans);
     case "push-direction":
@@ -331,12 +418,7 @@ export function decide({
     case "bite-target":
       return biteChoice(board, candidates);
     case "reaction":
-      return skillReactionChoice({
-        board: board,
-        pending: pending,
-        candidates: candidates,
-        skillPlans: skillPlans,
-      });
+      return skillReactionChoice({ board, pending, candidates, price });
   }
 }
 
