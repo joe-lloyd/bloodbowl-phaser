@@ -539,7 +539,7 @@ function pendingChoice({
   const { candidates, teamId } = point;
   if (pending.type === "kickoff-event")
     return kickoffPick({ game, teamId, w, pending }, candidates);
-  const index = decide({ board, pending, candidates, skillPlans });
+  const index = decide({ board, pending, candidates, skillPlans, w });
   return index === null ? null : { index };
 }
 

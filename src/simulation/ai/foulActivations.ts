@@ -128,7 +128,7 @@ interface FoulAtArgs {
   at: Square;
 }
 
-function foulAt({ c, fouler, target, at }: FoulAtArgs) {
+export function foulAt({ c, fouler, target, at }: FoulAtArgs): number {
   const moved = { ...fouler, gridPosition: at };
   const everyone = c.board.everyone.map((p) =>
     p.id === fouler.id ? moved : p

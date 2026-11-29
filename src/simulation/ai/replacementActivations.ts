@@ -46,40 +46,53 @@ function hit(c: Context, pair: [Player, Player], odds: Odds): Worth {
 const ROLLS_ONE = 1 - d6(2);
 const AIMED = 1 - ROLLS_ONE;
 
-const PRICES: Record<BlockReplacement, Pricing> = {
-  vomit: (c, attacker, target) => {
+type Struck = Exclude<BlockReplacement, "chomp">;
+
+const ODDS: Record<Struck, (attacker: Player, target: Player) => Odds> = {
+  vomit: (attacker, target) => {
     const struck = armourHit(target, 0);
-    return hit(c, [attacker, target], {
+    return {
       down: AIMED * struck.breaks,
       casualty: AIMED * struck.casualty,
       selfDown: ROLLS_ONE * armourHit(attacker, 0).breaks,
-    });
+    };
   },
-  stab: (c, attacker, target) => {
+  stab: (_attacker, target) => {
     const struck = armourHit(target, 0);
-    return hit(c, [attacker, target], {
-      down: struck.breaks,
-      casualty: struck.casualty,
-      selfDown: 0,
-    });
+    return { down: struck.breaks, casualty: struck.casualty, selfDown: 0 };
   },
-  chainsaw: (c, attacker, target) => {
+  chainsaw: (_attacker, target) => {
     const struck = armourHit(target, 3);
-    return hit(c, [attacker, target], {
+    return {
       down: AIMED * struck.breaks,
       casualty: AIMED * struck.casualty,
       selfDown: ROLLS_ONE,
-    });
+    };
   },
-  breatheFire: (c, attacker, target) => {
+  breatheFire: (_attacker, target) => {
     const engulfed = d6(6);
     const prone = d6(target.stats.ST >= 5 ? 5 : 4) - engulfed;
-    return hit(c, [attacker, target], {
+    return {
       down: prone + engulfed,
       casualty: engulfed * armourHit(target, 0).casualty,
       selfDown: ROLLS_ONE,
-    });
+    };
   },
+};
+
+export function replacementDown(
+  replacement: BlockReplacement,
+  attacker: Player,
+  target: Player
+): Chance {
+  return replacement === "chomp" ? 0 : ODDS[replacement](attacker, target).down;
+}
+
+const PRICES: Record<BlockReplacement, Pricing> = {
+  vomit: (c, a, t) => hit(c, [a, t], ODDS.vomit(a, t)),
+  stab: (c, a, t) => hit(c, [a, t], ODDS.stab(a, t)),
+  chainsaw: (c, a, t) => hit(c, [a, t], ODDS.chainsaw(a, t)),
+  breatheFire: (c, a, t) => hit(c, [a, t], ODDS.breatheFire(a, t)),
   chomp: (c, _attacker, target) => ({
     gain: carrierOf(c.board)?.id === target.id ? d6(3) * c.w.carrierMarked : 0,
     selfDown: 0,
