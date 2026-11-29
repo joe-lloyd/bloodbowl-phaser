@@ -173,8 +173,8 @@ describe("Ball & Chain plans", () => {
       const pending = point.pending;
       if (pending?.type !== "block-dice" || pending.choiceStage !== "pick")
         continue;
-      const types = pending.options.map((o) => o.type);
-      if (!types.includes("push") || !types.includes("pow")) continue;
+      const types = new Set(pending.options.map((o) => o.type));
+      if (!types.has("push") || !types.has("pow")) continue;
       const command = await choose(subject);
       expect(command.type).toBe("choose-block-result");
       if (command.type === "choose-block-result")
