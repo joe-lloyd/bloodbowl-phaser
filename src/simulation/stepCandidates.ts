@@ -24,7 +24,8 @@ import {
   shortThrowAims,
 } from "../game/rules/throwTeammate";
 import type { Candidate } from "./candidates";
-import { ballOf } from "../game/rules/balls";
+import { ballOf, ballOnSquare } from "../game/rules/balls";
+import { neighbours } from "./ai/board";
 import { ballMoved, outsideTarget } from "../game/rules/turnSpend";
 import { isStandableSquare, isWallSquare } from "../game/rules/pitchSquares";
 import { barricadeBetween } from "../game/rules/pitchSquares";
@@ -78,6 +79,26 @@ function puntSteps({ player, at, action, carrying, step }: StepContext): void {
     step(
       { type: "punt", playerId: player.id, ...facing },
       `${describePlayer(player)} punts towards ${square(toward)}`
+    );
+  }
+}
+
+function fumblerooskiSteps({
+  gs,
+  state,
+  player,
+  at,
+  action,
+  carrying,
+  step,
+}: StepContext): void {
+  if (action !== "move" || !carrying) return;
+  if (!hasSkill(player.skills, SkillType.FUMBLEROOSKI)) return;
+  for (const to of neighbours(at)) {
+    if (gs.getPlayerAt(to.x, to.y) || ballOnSquare(state, to)) continue;
+    step(
+      { type: "fumblerooski", playerId: player.id, ...to },
+      `${describePlayer(player)} leaves the ball on ${square(to)}`
     );
   }
 }
@@ -395,6 +416,7 @@ const STEP_PASSES = [
   throwTeammateSteps,
   bombSteps,
   puntSteps,
+  fumblerooskiSteps,
 ];
 
 export function stepCandidates(

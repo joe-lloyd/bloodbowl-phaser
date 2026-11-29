@@ -99,6 +99,7 @@ export function noteFor(a: Activation): string {
       a.intent.kind === "reposition" ? `moves to ${a.intent.role}` : "moves",
     punt: "punts",
     "ball-and-chain": "swings the ball and chain",
+    fumblerooski: "leaves the ball for a team-mate",
     "stand-up": "stands up",
     replacement: replacementNote(a),
   }[a.intent.kind];
@@ -153,12 +154,11 @@ function aimedStep(
 function facingStep(
   candidates: readonly Candidate[],
   id: string,
-  { kind, aim }: Extract<Intent, { kind: "punt" | "ball-and-chain" }>
+  { kind, aim }: Extract<Intent, { kind: "punt" | "ball-and-chain" | "fumblerooski" }>
 ): number {
   return commandIndex(
     candidates,
     (c) =>
-      (c.type === "punt" || c.type === "ball-and-chain") &&
       c.type === kind &&
       c.playerId === id &&
       c.x === aim.x &&
@@ -318,8 +318,9 @@ function currentIntent({
   action,
 }: CurrentIntentArgs): Activation | null {
   if (!stored) return null;
+  const dropped = stored.activation.intent.kind === "fumblerooski";
   return stored.turn === turnKey(board) &&
-    stored.possession === possessionKey(board) &&
+    (dropped || stored.possession === possessionKey(board)) &&
     stored.activation.player.id === actor.id &&
     stored.activation.action === action
     ? stored.activation
@@ -336,6 +337,11 @@ interface RetainedStepArgs {
   skillPlans: boolean;
 }
 
+function activationDone(board: Board, actor: Player, intent: Intent): boolean {
+  if (intent.kind === "fumblerooski") return !carriedBy(board, actor);
+  return isTravelIntent(intent) && key(actor.gridPosition) === key(intent.route.to);
+}
+
 function retainedStep({
   board,
   w,
@@ -347,6 +353,10 @@ function retainedStep({
 }: RetainedStepArgs): CoachChoice | null {
   if (actor.id !== plan.player.id) return null;
   const intent = plan.intent;
+  if (activationDone(board, actor, intent)) {
+    const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
+    return end === -1 ? null : { index: end, note: noteFor(plan) };
+  }
   if (!isTravelIntent(intent)) {
     return resumeAction({
       board,
@@ -357,10 +367,6 @@ function retainedStep({
       available,
       skillPlans,
     });
-  }
-  if (key(actor.gridPosition) === key(intent.route.to)) {
-    const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
-    return end === -1 ? null : { index: end, note: noteFor(plan) };
   }
   const held = carriedBy(board, actor);
   const c = activationContext({

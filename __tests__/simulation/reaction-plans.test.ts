@@ -7,6 +7,7 @@ import type {
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import type { PlayerPlacement, ScenarioSetup } from "../../src/types/Scenario";
 import { SkillType } from "../../src/types/Skills";
+import { RosterName } from "../../src/types/Team";
 import type { BlockResultType } from "../../src/services/BlockResolutionService";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
@@ -40,9 +41,12 @@ function match(setup: Setup, seed: number): HeadlessGame {
 const id = (subject: HeadlessGame, team: 0 | 1) =>
   fixtureValue(subject.ctx.teams[team].players[0]).id;
 
-async function coachAnswer(subject: HeadlessGame): Promise<HeadlessCommand> {
+async function coachAnswer(
+  subject: HeadlessGame,
+  coach = createPlannerCoach()
+): Promise<HeadlessCommand> {
   const point = await enumerateDecision(subject, null);
-  const choice = await createPlannerCoach().choose({
+  const choice = await coach.choose({
     game: subject,
     snapshot: subject.snapshot(),
     point,
@@ -137,7 +141,7 @@ const block: Script = (subject) => [
 ];
 
 describe("Shadowing", () => {
-  const shadower = { ...at(0, 11, 5), skills: [SkillType.SHADOWING] };
+  const shadower: PlayerPlacement = { ...at(0, 11, 5), skills: [SkillType.SHADOWING] };
 
   it("follows their carrier who dodges away", async () => {
     const subject = await reach(
@@ -169,12 +173,12 @@ describe("Shadowing", () => {
 });
 
 describe("Dump-Off", () => {
-  const passer = { ...at(0, 11, 5),
+  const passer: PlayerPlacement = { ...at(0, 11, 5),
     skills: [SkillType.DUMP_OFF],
     stats: { ST: 2, PA: 2 },
     hasBall: true,
   };
-  const receiver = { ...at(1, 13, 5), stats: { AG: 2 } };
+  const receiver: PlayerPlacement = { ...at(1, 13, 5), stats: { AG: 2 } };
   const dumpOff = (blocker: PlayerPlacement): Plan => ({
     setup: {
       team1Placements: [blocker, at(1, 2, 1)],
@@ -203,7 +207,7 @@ describe("Dump-Off", () => {
 describe("Pile Driver", () => {
   const driver = (more: Partial<PlayerPlacement>) =>
     ({ ...at(0, 10, 5), skills: [SkillType.PILE_DRIVER, SkillType.BLOCK], ...more });
-  const scorer = { ...at(0, 11, 5),
+  const scorer: PlayerPlacement = { ...at(0, 11, 5),
     stats: { MA: 8, AG: 2, AV: 7 },
     skills: [SkillType.CATCH, SkillType.DODGE, SkillType.SURE_HANDS],
   };
@@ -377,6 +381,69 @@ describe("Pro on block dice", () => {
     expect(await coachAnswer(subject)).toEqual({
       type: "choose-block-result",
       index: 0,
+    });
+  });
+});
+
+async function planSteps(subject: HeadlessGame, count: number) {
+  const commands: HeadlessCommand[] = [];
+  const coach = createPlannerCoach();
+  for (let i = 0; i < count; i++) {
+    const command = await coachAnswer(subject, coach);
+    commands.push(command);
+    const response = await subject.execute(command);
+    expect(response.ok, JSON.stringify(command)).toBe(true);
+  }
+  return commands;
+}
+
+function union(handOffSpent: boolean): HeadlessGame {
+  const subject = match(
+    {
+      team1Roster: RosterName.ELVEN_UNION,
+      team1Placements: [
+        { ...at(0, 6, 5), hasBall: true, stats: { MA: 4 } },
+        { ...at(1, 6, 7), stats: { MA: 9 } },
+      ],
+      team2Placements: [at(0, 12, 2), at(1, 17, 9)],
+    },
+    1
+  );
+  const turn = subject.ctx.gameService.getState().turn;
+  if (handOffSpent) turn.spend = { ...turn.spend, handOffs: 1 };
+  return subject;
+}
+
+describe("Fumblerooski", () => {
+  it("leaves the ball for a faster team-mate once the Hand-off is spent", async () => {
+    const subject = union(true);
+    const [declare, drop, end, pickup] = await planSteps(subject, 4);
+    expect(declare).toEqual({
+      type: "declare-action",
+      playerId: id(subject, 0),
+      action: "move",
+    });
+    expect(drop).toEqual({
+      type: "fumblerooski",
+      playerId: id(subject, 0),
+      x: 7,
+      y: 6,
+    });
+    expect(end).toEqual({ type: "end-activation", playerId: id(subject, 0) });
+    expect(pickup).toEqual({
+      type: "declare-action",
+      playerId: fixtureValue(subject.ctx.teams[0].players[1]).id,
+      action: "move",
+    });
+  });
+
+  it("hands off instead while the Hand-off is unused", async () => {
+    const subject = union(false);
+    const [declare] = await planSteps(subject, 1);
+    expect(declare).toEqual({
+      type: "declare-action",
+      playerId: id(subject, 0),
+      action: "handoff",
     });
   });
 });
