@@ -28,6 +28,7 @@ export const turnSnapshotSchema: z.ZodType<TurnSnapshot> = z.looseObject({
   hasKickedTeamMate: z.boolean().default(false),
   hasThrownBomb: z.boolean().default(false),
   hasPunted: z.boolean().exactOptional(),
+  hasSecuredBall: z.boolean().exactOptional(),
   endsAfterActivation: z.literal(true).exactOptional(),
   scoringTeamIds: z.string().array().exactOptional(),
   movementUsed: z.record(z.string(), z.number()),

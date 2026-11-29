@@ -203,6 +203,26 @@ describe("computeActionAvailability", () => {
     expect(computeActionAvailability(input).secureBall).toBe(true);
   });
 
+  it("hides Secure the Ball once a team-mate has declared it this Turn", () => {
+    const input = base();
+    input.ballPosition = { x: 7, y: 5 };
+    input.reachable = [{ x: 7, y: 5, cost: 2 }];
+    input.turn = { ...noTurn, hasSecuredBall: true };
+    expect(computeActionAvailability(input).secureBall).toBe(false);
+  });
+
+  it("offers Throw Bomb until a team-mate has thrown one this Turn", () => {
+    const input = base();
+    input.player = P({
+      gridPosition: { x: 5, y: 5 },
+      skills: [getSkill(SkillType.BOMBARDIER)],
+    });
+    expect(computeActionAvailability(input).throwBomb).toBe(true);
+
+    input.turn = { ...noTurn, hasThrownBomb: true };
+    expect(computeActionAvailability(input).throwBomb).toBe(false);
+  });
+
   it("gates Blitz on a standing enemy the player can end adjacent to", () => {
     const input = base();
     input.opponents = [

@@ -44,6 +44,7 @@ export interface TurnSnapshot extends SpendWire {
   hasKickedTeamMate: boolean;
   hasThrownBomb: boolean;
   hasPunted?: boolean;
+  hasSecuredBall?: boolean;
   endsAfterActivation?: true;
   scoringTeamIds?: string[];
   movementUsed: Record<string, number>;
@@ -213,6 +214,7 @@ function inducementFields(source: GameState | GameSnapshot) {
 function optionalTurnFields(turn: TurnData | TurnSnapshot) {
   return {
     ...(turn.hasPunted && { hasPunted: true }),
+    ...(turn.hasSecuredBall && { hasSecuredBall: true }),
     ...(turn.endsAfterActivation && {
       endsAfterActivation: turn.endsAfterActivation,
     }),

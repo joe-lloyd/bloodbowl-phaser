@@ -79,6 +79,8 @@ function menuTurnFlags({
   return {
     spend: spendFor(state, teamId, turnData.spend ?? freshSpend()),
     hasPunted: !!state.turn.hasPunted,
+    hasThrownBomb: state.turn.hasThrownBomb,
+    hasSecuredBall: state.turn.hasSecuredBall === true,
 
     hasThrownTeamMate: state.turn.hasThrownTeamMate,
     hasKickedTeamMate: state.turn.hasKickedTeamMate,

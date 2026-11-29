@@ -179,6 +179,8 @@ export class PlayerActionManager {
         return this.teamMateThrowLimit(playerId) !== null;
       case "throwBomb":
         return !this.state.turn.hasThrownBomb;
+      case "secureBall":
+        return !this.state.turn.hasSecuredBall;
       default:
         return true;
     }
@@ -251,6 +253,9 @@ export class PlayerActionManager {
       }
       case "throwBomb":
         turn.hasThrownBomb = true;
+        break;
+      case "secureBall":
+        turn.hasSecuredBall = true;
         break;
     }
 
