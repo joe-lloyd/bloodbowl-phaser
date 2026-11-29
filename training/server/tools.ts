@@ -1,8 +1,10 @@
 import type { z } from "zod";
 import {
   ALL_ROSTERS,
+  type CoverageView,
   runRequestSchema,
   TOOLS,
+  type ToolInput,
   type ToolName,
   type ToolOutput,
 } from "../boundary/schemas";
@@ -21,9 +23,10 @@ const serve =
 interface Stores {
   candidates: CandidateStore;
   runs: RunStore;
+  coverage: (input: ToolInput<"get_coverage">) => CoverageView;
 }
 
-export function toolHandlers({ candidates, runs }: Stores) {
+export function toolHandlers({ candidates, runs, coverage }: Stores) {
   return {
     list_weights: serve(TOOLS.list_weights.input, weightsView),
     list_teams: serve(TOOLS.list_teams.input, () => teamList(ALL_ROSTERS)),
@@ -47,6 +50,7 @@ export function toolHandlers({ candidates, runs }: Stores) {
     judge_candidate: serve(TOOLS.judge_candidate.input, ({ id }) =>
       runs.judge(id)
     ),
+    get_coverage: serve(TOOLS.get_coverage.input, coverage),
   } satisfies { [N in ToolName]: (raw: unknown) => ToolOutput<N> };
 }
 

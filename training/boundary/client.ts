@@ -36,4 +36,5 @@ export const api = {
   getRun: typed("get_run", TOOLS.get_run.output),
   cancelRun: typed("cancel_run", TOOLS.cancel_run.output),
   judgeCandidate: typed("judge_candidate", TOOLS.judge_candidate.output),
+  getCoverage: typed("get_coverage", TOOLS.get_coverage.output),
 };

@@ -8,6 +8,7 @@ import path from "node:path";
 import { text } from "node:stream/consumers";
 import { trainingEnvironment } from "../boundary/environment";
 import { candidateStore } from "./candidates";
+import { coverageReader } from "./coverage";
 import { trainingHandler } from "./handler";
 import { localProcesses } from "./processes";
 import { runStore } from "./runs";
@@ -34,8 +35,12 @@ const runs = runStore({
   processes: localProcesses(REPOSITORY, env.jobEnvironment),
   now,
 });
+const coverage = coverageReader({
+  fleetRuns: path.join(path.dirname(env.fleet), "runs"),
+  runs: runsDir,
+});
 const handle = trainingHandler({
-  handlers: toolHandlers({ candidates, runs }),
+  handlers: toolHandlers({ candidates, runs, coverage }),
   root: path.join(REPOSITORY, "dist-training"),
   hosts: env.TRAINING_GROUND_NAMES,
 });

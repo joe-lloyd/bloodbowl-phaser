@@ -4,6 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
 import { candidateStore } from "../../training/server/candidates";
+import { coverageReader } from "../../training/server/coverage";
 import { trainingHandler } from "../../training/server/handler";
 import type { Job } from "../../training/server/jobs";
 import { type Processes, runStore } from "../../training/server/runs";
@@ -53,7 +54,11 @@ export function server(
     processes: fake.processes,
     now,
   });
-  const handlers = toolHandlers({ candidates, runs });
+  const coverage = coverageReader({
+    fleetRuns: path.join(dir, "fleet", "runs"),
+    runs: path.join(dir, "runs"),
+  });
+  const handlers = toolHandlers({ candidates, runs, coverage });
   const handle = trainingHandler({
     handlers,
     root: dir,

@@ -48,7 +48,7 @@ Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
 
 The tools are `list_weights`, `list_teams`, `get_team`, `list_candidates`,
 `get_candidate`, `save_candidate`, `delete_candidate`, `start_run`,
-`list_runs`, `get_run`, `cancel_run` and `judge_candidate`.
+`list_runs`, `get_run`, `cancel_run`, `judge_candidate` and `get_coverage`.
 
 There is no sign-in, so serve it only on the home network. The server refuses
 any request whose `Origin` header names another site, so a web page elsewhere
@@ -116,3 +116,11 @@ has a run it says `incomplete`.
 
 `cancel_run` stops the local job and the processes it started on Daily
 Driver and the fleet hosts.
+
+## Coverage
+
+`get_coverage` reads `merged.json` in each of the fleet's run folders and the
+coverage runs started here, and shows the newest that has the game type.
+Per roster it counts the actions offered and chosen and the skills held and
+used. Each skill carries the same badge as the Teams screen. A skill whose
+effect the engine never announces shows no uses even when it worked.

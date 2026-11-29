@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, utimesSync } from "node:fs";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
+import { TALLIES } from "../../src/simulation/telemetry";
 import { STOP } from "../../training/server/jobs";
 import { mcpServer } from "../../training/server/mcp";
 import { SAVED_AT, server, writeFiles } from "./trainingServer";
@@ -429,5 +430,108 @@ describe("training ground MCP discovery", () => {
     });
     expect(refused.isError).toBe(true);
     await client.close();
+  });
+});
+
+const tallies = Object.fromEntries(TALLIES.map((tally) => [tally, 0]));
+
+describe("training ground coverage", () => {
+  it("finds the skills a roster held but never used, from the newest file with the game type", async () => {
+    const { call, dir } = server();
+    writeFiles(path.join(dir, "fleet", "runs", "cov"), {
+      "merged.json": JSON.stringify({
+        format: "bb7-coverage",
+        gameTypes: {
+          sevens: {
+            seeds: [1, 2],
+            rosters: {
+              Goblin: {
+                matches: 2,
+                completed: 2,
+                usage: {
+                  tallies,
+                  offered: {
+                    "declare:blitz": 10,
+                    "declare:foul": 3,
+                    "place-player": 9,
+                  },
+                  chosen: { "declare:blitz": 4 },
+                  skills: { Dodge: 5 },
+                  rerolls: {},
+                },
+                held: { Dodge: 2, Animosity: 2 },
+              },
+            },
+          },
+        },
+      }),
+    });
+
+    const written = new Date("2026-11-29T07:48:00.000Z");
+    utimesSync(
+      path.join(dir, "fleet", "runs", "cov", "merged.json"),
+      written,
+      written
+    );
+
+    const sevens = await call("get_coverage", {});
+    const deathbowl = await call("get_coverage", { gameType: "deathbowl" });
+
+    expect(sevens.body).toEqual({
+      sources: [
+        {
+          id: "fleet/cov",
+          label: "cov",
+          modified: "2026-11-29T07:48:00.000Z",
+          gameTypes: ["sevens"],
+        },
+      ],
+      source: "fleet/cov",
+      gameType: "sevens",
+      matches: 2,
+      neverUsedSkills: [
+        {
+          name: "Animosity",
+          label: "Animosity",
+          rosters: ["Goblin"],
+          use: "engine",
+        },
+      ],
+      neverChosenActions: [
+        { name: "declare:foul", label: "foul", rosters: ["Goblin"] },
+      ],
+      rosters: [
+        {
+          roster: "Goblin",
+          matches: 2,
+          actions: [
+            { name: "declare:blitz", label: "blitz", offered: 10, used: 4 },
+            { name: "declare:foul", label: "foul", offered: 3, used: 0 },
+          ],
+          skills: [
+            {
+              name: "Animosity",
+              label: "Animosity",
+              offered: 2,
+              used: 0,
+              use: "engine",
+            },
+            {
+              name: "Dodge",
+              label: "Dodge",
+              offered: 2,
+              used: 5,
+              use: "prices",
+            },
+          ],
+        },
+      ],
+    });
+    expect(deathbowl.body).toMatchObject({
+      source: null,
+      gameType: "deathbowl",
+      matches: 0,
+      rosters: [],
+    });
   });
 });

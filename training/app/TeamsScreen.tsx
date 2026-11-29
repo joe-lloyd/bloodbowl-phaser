@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { Chip, Stat } from "../../src/ui/components/componentWarehouse/HudBits";
 import { Section } from "../../src/ui/components/componentWarehouse/HudPage";
-import type { HudTone } from "../../src/ui/components/componentWarehouse/hudTone";
 import type { MatchType } from "../../src/game/variants/gameTypes";
 import type { RosterName } from "../../src/types/Team";
 import { api } from "../boundary/client";
@@ -11,6 +10,7 @@ import {
   type ToolOutput,
 } from "../boundary/schemas";
 import { Choice } from "./choices";
+import { USE } from "./skillUse";
 import { formatNumber, MATCH_TYPE_LABELS } from "./text";
 import { Loaded } from "./Loaded";
 import { useLoad } from "./useLoad";
@@ -18,28 +18,6 @@ import { useLoad } from "./useLoad";
 type Position = TeamView["positions"][number];
 type Use = Position["skills"][number]["use"];
 
-const USE: Record<Use, { tone: HudTone; label: string; meaning: string }> = {
-  chooses: {
-    tone: "good",
-    label: "Chooses",
-    meaning: "the coach plans when to use it",
-  },
-  prices: {
-    tone: "info",
-    label: "Prices",
-    meaning: "counted in the coach's odds or values",
-  },
-  engine: {
-    tone: "neutral",
-    label: "Engine",
-    meaning: "the rules apply it; the coach leaves it out",
-  },
-  ignores: {
-    tone: "bad",
-    label: "Ignores",
-    meaning: "a choice or risk the coach never weighs",
-  },
-};
 const USES: readonly Use[] = ["chooses", "prices", "engine", "ignores"];
 const MATCH_OPTIONS = MATCH_TYPES.map((value) => ({
   value,
