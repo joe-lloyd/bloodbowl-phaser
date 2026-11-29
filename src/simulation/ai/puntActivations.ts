@@ -189,10 +189,10 @@ function landingWorth(punt: Punt, landing: Landing): number {
   return caught(punt, under, at);
 }
 
-function holdRisk({ c, carrier }: Punt): number {
-  if (c.board.turnsLeft > 0) return 0;
-  const here = carrier.gridPosition;
-  return replyLoss(c, here) * stripChance(c, carrier, here);
+function keeping(punt: Punt, at: Square): number {
+  const { c, carrier } = punt;
+  if (c.board.turnsLeft > 0) return progress(punt, at);
+  return -replyLoss(c, at) * stripChance(c, carrier, at);
 }
 
 function puntFrom(punt: Punt, from: Square, aim: Square): number {
@@ -201,7 +201,7 @@ function puntFrom(punt: Punt, from: Square, aim: Square): number {
     (total, landing) => total + landingWorth(punt, landing),
     0
   );
-  return holdRisk(punt) + sum / Math.max(1, all.length);
+  return sum / Math.max(1, all.length);
 }
 
 function origins(c: Context, carrier: Player): (Route | null)[] {
@@ -232,12 +232,16 @@ function bestKick(
   aim: Square
 ): Kick {
   const { c, carrier } = punt;
+  const kept = keeping(punt, carrier.gridPosition);
   let best: Kick = { route: null, value: -Infinity };
   for (const route of starts) {
-    const worth = puntFrom(punt, route?.to ?? carrier.gridPosition, aim);
+    const from = route?.to ?? carrier.gridPosition;
+    const worth = puntFrom(punt, from, aim);
+    if (worth <= keeping(punt, from)) continue;
     const value = route
-      ? gamble(c, route.chance, worth) - (1 - route.chance) * c.w.ballLoss
-      : worth;
+      ? gamble(c, route.chance, worth - kept) -
+        (1 - route.chance) * c.w.ballLoss
+      : worth - kept;
     if (value > best.value) best = { route, value };
   }
   return best;

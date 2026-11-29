@@ -1,3 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { gunzipSync } from "node:zlib";
+import { parseJson } from "../../src/boundary/json";
+import { matchSaveSchema } from "../../src/boundary/schemas/MatchSave";
 import { freshSpend } from "../../src/game/rules/turnSpend";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -186,6 +191,19 @@ describe("the computer's Punt", () => {
     for (let i = 0; i < 12 && game.snapshot().activeTeamId === "team1"; i++)
       await choose(game);
     expect(game.snapshot().score).toEqual({ team1: 1, team2: 0 });
+  });
+
+  it("does not walk off under a Punt it would not take on arrival", async () => {
+    const save = parseJson(
+      gunzipSync(
+        readFileSync(
+          path.join(__dirname, "../fixtures/punt-walk-off.save.json.gz")
+        )
+      ).toString(),
+      matchSaveSchema
+    );
+    const game = new HeadlessGame({ matchSave: save });
+    expect(await choose(game)).not.toMatchObject({ action: "punt" });
   });
 
   it("offers no second Punt in a turn", async () => {
