@@ -108,6 +108,15 @@ export function annotationFiles(
   return files;
 }
 
+export function writeReceipt(
+  run: string,
+  file: string,
+  receipt: { games: number }
+): void {
+  writeFileSync(path.join(run, file), JSON.stringify(receipt, null, 2));
+  console.log(JSON.stringify({ games: receipt.games }));
+}
+
 export function analyzerSha256(entry: string): string {
   return createHash("sha256").update(readFileSync(entry)).digest("hex");
 }
