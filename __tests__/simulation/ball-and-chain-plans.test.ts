@@ -8,16 +8,19 @@ import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { createCoachRng } from "../../src/simulation/rng";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import type { MatchFormat } from "../../src/game/variants/activeMatch";
+import { MARKET, SEVENS, SEWER, forceDice } from "../utils/pitchGame";
 
 const FANATIC_INDEX = 6;
 
 function game(
   ours: PlayerPlacement[],
   theirs: PlayerPlacement[],
-  seed = 1
+  { seed = 1, format = SEVENS }: { seed?: number; format?: MatchFormat } = {}
 ): HeadlessGame {
   return new HeadlessGame({
     seed,
+    format,
     scenario: {
       id: "ball-and-chain-plans",
       name: "Ball & Chain choices",
@@ -69,7 +72,7 @@ function nextToTwo(seed = 1): HeadlessGame {
       { playerIndex: 2, x: 11, y: 6 },
       { playerIndex: 3, x: 18, y: 1, hasBall: true },
     ],
-    seed
+    { seed }
   );
 }
 
@@ -125,6 +128,53 @@ describe("Ball & Chain plans", () => {
     });
   });
 
+  it.each([
+    ["an open Sevens pitch", SEVENS, { x: -1, y: 0 }],
+    ["a market stall", MARKET, { x: 0, y: 1 }],
+    ["a sewer pit", SEWER, { x: 0, y: 1 }],
+  ] as const)("goes round %s to reach two opponents behind it", async (_, format, facing) => {
+    const subject = game(
+      [{ playerIndex: FANATIC_INDEX, x: 10, y: 5 }, { playerIndex: 1, x: 2, y: 9 }],
+      [
+        { playerIndex: 0, x: 8, y: 6 },
+        { playerIndex: 1, x: 7, y: 6 },
+        { playerIndex: 3, x: 18, y: 9, hasBall: true },
+      ],
+      { format }
+    );
+    const id = fanaticId(subject);
+    await choose(subject);
+    expect(await choose(subject)).toEqual({
+      type: "ball-and-chain",
+      playerId: id,
+      ...facing,
+    });
+  });
+
+  it("swings on from where a market stall stops him, as the engine plays it", async () => {
+    const subject = game(
+      [{ playerIndex: FANATIC_INDEX, x: 10, y: 2 }, { playerIndex: 1, x: 2, y: 9 }],
+      [
+        { playerIndex: 0, x: 8, y: 1 },
+        { playerIndex: 1, x: 9, y: 1 },
+        { playerIndex: 3, x: 18, y: 9, hasBall: true },
+      ],
+      { format: MARKET }
+    );
+    const id = fanaticId(subject);
+    const west = { type: "ball-and-chain", playerId: id, x: -1, y: 0 };
+    await choose(subject);
+    forceDice(subject.ctx.rng, [3]);
+    expect(await choose(subject)).toEqual(west);
+    const fanatic = fixtureValue(
+      subject.ctx.teams[0].players.find((p) => p.id === id)
+    );
+
+    expect(fanatic.gridPosition).toEqual({ x: 10, y: 2 });
+    expect(subject.ctx.gameService.getMovementUsed(id)).toBe(1);
+    expect(await choose(subject)).toEqual(west);
+  });
+
   it("plays a whole swing through the engine and reaches the next decision", async () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const subject = nextToTwo(seed);
@@ -155,7 +205,7 @@ describe("Ball & Chain plans", () => {
           { playerIndex: 3, x: 11, y: 6 },
         ],
         [{ playerIndex: 0, x: 18, y: 1, hasBall: true }],
-        seed
+        { seed }
       );
       const id = fanaticId(subject);
       await subject.execute({

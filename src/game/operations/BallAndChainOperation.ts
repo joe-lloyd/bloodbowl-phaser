@@ -6,7 +6,7 @@ import { GamePhase } from "../../types/GameState";
 import { PlayerStatus, type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type FlowContext } from "../core/GameFlowManager";
-import { isOnPitch } from "../rules/pitchSquares";
+import { landingAt } from "../rules/pitchSquares";
 import { withRerollOffer } from "../skills";
 import { moveAllowance } from "../skills/movement";
 import { rushModifier } from "../inducements/matchInducements";
@@ -100,7 +100,17 @@ export class BallAndChainOperation extends GameOperation {
     const next = { x: from.x + dir.x, y: from.y + dir.y };
     const square: BallAndChainSquare = { fanaticId: fanatic.id, rushFailed };
 
-    if (!isOnPitch(next)) {
+    const landing = landingAt(next);
+    if (landing === "wall" || landing === "pit") {
+      eventBus.emit(
+        GameEventNames.UI_Notification,
+        `${fanatic.playerName} lurches into an obstacle and stops!`
+      );
+      context.flowManager.add(new FinishBallAndChainSquare(square));
+      return;
+    }
+
+    if (landing === "crowd") {
       eventBus.emit(
         GameEventNames.UI_Notification,
         `${fanatic.playerName} lurches off the pitch!`

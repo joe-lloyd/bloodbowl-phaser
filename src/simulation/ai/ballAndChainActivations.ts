@@ -5,7 +5,7 @@ import {
   key,
   standing,
 } from "./board";
-import { isOnPitch } from "../../game/rules/pitchSquares";
+import { landingAt } from "../../game/rules/pitchSquares";
 import { DIRS, toCardinalIndex } from "../../game/operations/throwInTemplate";
 import { blockDiceForStrength } from "../../game/validators/BlockValidator";
 import type { Context } from "./activationContext";
@@ -22,6 +22,7 @@ interface Lurch {
   gain: number;
   turnover: Chance;
   onward: Chance;
+  to: Square;
 }
 
 interface Swing {
@@ -60,6 +61,7 @@ function hitOpponent(swing: Swing, at: Square, target: Player): Lurch {
     gain: odds.knockdown * targetValue(c, fanatic, target),
     turnover: odds.attackerDown,
     onward: 1 - odds.attackerDown,
+    to: target.gridPosition,
   };
 }
 
@@ -78,6 +80,7 @@ function hitTeamMate(swing: Swing, at: Square, mate: Player): Lurch {
     gain: -odds.knockdown * hurt,
     turnover: odds.attackerDown,
     onward: 1 - odds.attackerDown,
+    to: mate.gridPosition,
   };
 }
 
@@ -88,14 +91,25 @@ function pushDown(swing: Swing, lying: Player): Lurch {
     lying.teamId === c.board.us
       ? -c.casualty
       : c.casualty + c.w.scorerOut * c.removal(lying).scorer;
-  return { gain: hurt * worth, turnover: 0, onward: 1 };
+  return { gain: hurt * worth, turnover: 0, onward: 1, to: lying.gridPosition };
 }
 
 function lurchInto(swing: Swing, at: Square, into: Square): Lurch {
-  if (!isOnPitch(into)) return { gain: 0, turnover: 1, onward: 0 };
+  switch (landingAt(into)) {
+    case "crowd":
+      return { gain: 0, turnover: 1, onward: 0, to: into };
+    case "wall":
+    case "pit":
+      return { gain: 0, turnover: 0, onward: 1, to: at };
+    case "pitch":
+      return lurchOnto(swing, at, into);
+  }
+}
+
+function lurchOnto(swing: Swing, at: Square, into: Square): Lurch {
   const there = swing.c.board.occupant[key(into)];
   if (!there || there.id === swing.fanatic.id)
-    return { gain: 0, turnover: 0, onward: 1 };
+    return { gain: 0, turnover: 0, onward: 1, to: into };
   if (!standing(there)) return pushDown(swing, there);
   return there.teamId === swing.c.board.us
     ? hitTeamMate(swing, at, there)
@@ -105,7 +119,7 @@ function lurchInto(swing: Swing, at: Square, into: Square): Lurch {
 function afterRush(lurch: Lurch, rush: Chance): Lurch {
   const falls = lurch.onward * (1 - rush);
   return {
-    gain: lurch.gain,
+    ...lurch,
     turnover: lurch.turnover + falls,
     onward: lurch.onward - falls,
   };
@@ -124,7 +138,7 @@ function facingPlan(swing: Swing, step: Step, facing: Square): Plan {
     const raw = lurchInto(swing, step.at, into);
     const lurch = rushing ? afterRush(raw, swing.rush) : raw;
     const onward =
-      lurch.onward > 0 ? bestPlan(swing, { at: into, ...next }) : STAY;
+      lurch.onward > 0 ? bestPlan(swing, { at: lurch.to, ...next }) : STAY;
     plan.value +=
       share *
       (lurch.gain - lurch.turnover * cost + lurch.onward * onward.value);

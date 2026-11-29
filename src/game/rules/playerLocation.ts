@@ -67,6 +67,22 @@ export function movePlayerToBox(
   eventBus?.emit(GameEventNames.PlayerStatusChanged, player);
 }
 
+export function dropIntoSewerPit(
+  player: Player,
+  fall: { from: { x: number; y: number }; pit: { x: number; y: number } },
+  eventBus: IEventBus
+): void {
+  delete player.gridPosition;
+  player.sewerPit = { ...fall.pit };
+  player.status = PlayerStatus.ACTIVE;
+  eventBus.emit(GameEventNames.PlayerFellIntoPit, {
+    playerId: player.id,
+    from: { ...fall.from },
+    pit: { ...fall.pit },
+  });
+  eventBus.emit(GameEventNames.PlayerStatusChanged, player);
+}
+
 export function findPlayerLocationViolations(players: Player[]): string[] {
   const violations: string[] = [];
   const squares = new Map<string, string>();

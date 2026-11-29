@@ -81,7 +81,10 @@ export function rulerCrossesStall(from: Square, to: Square): boolean {
 export type PushLanding = "pitch" | "crowd" | "wall" | "pit";
 
 export function pushLandingAt(from: Square, square: Square): PushLanding {
-  if (barricadeBetween(from, square)) return "wall";
+  return barricadeBetween(from, square) ? "wall" : landingAt(square);
+}
+
+export function landingAt(square: Square): PushLanding {
   if (!isOnPitch(square))
     return edgeCrossed(square) === "sideline-wall" ? "wall" : "crowd";
   const obstacle = obstacleKindAt(square);

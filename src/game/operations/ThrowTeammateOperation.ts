@@ -4,7 +4,7 @@ import { GameEventNames } from "../../types/events";
 import { type IGameService } from "../../services/interfaces/IGameService";
 import { InjuryType, PlayerStatus, type Player } from "../../types/Player";
 import { GamePhase } from "../../types/GameState";
-import { movePlayerToBox } from "../rules/playerLocation";
+import { dropIntoSewerPit, movePlayerToBox } from "../rules/playerLocation";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type FlowContext } from "../core/GameFlowManager";
 import {
@@ -232,14 +232,7 @@ export class ThrowTeammateOperation extends GameOperation {
     { pit, carriesBall }: { pit: Square; carriesBall: boolean }
   ): void {
     const from = teammate.gridPosition ?? pit;
-    delete teammate.gridPosition;
-    teammate.sewerPit = { ...pit };
-    context.eventBus.emit(GameEventNames.PlayerFellIntoPit, {
-      playerId: teammate.id,
-      from: { ...from },
-      pit: { ...pit },
-    });
-    context.eventBus.emit(GameEventNames.PlayerStatusChanged, teammate);
+    dropIntoSewerPit(teammate, { from, pit }, context.eventBus);
     if (carriesBall) {
       const ball = restingBall(context.gameService.getState(), from);
       context.gameService.placeBall(ball, pit);

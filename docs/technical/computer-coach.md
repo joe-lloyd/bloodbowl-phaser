@@ -177,9 +177,10 @@ his target value, with assists, and the Fanatic follows him in. A player
 lying down is pushed and takes an Armour roll. A team-mate takes a Block too:
 the coach takes a Push if one is rolled, but a knocked-down team-mate, a
 knocked-down Fanatic, a Fanatic off the pitch and a failed Rush each cost a
-Turnover. After each square the coach takes the best facing or ends the
-activation, so a Fanatic beside opponents swings into them and one inside
-his own cage waits.
+Turnover. A wall, a market stall or a sewer pit stops him where he stands,
+which costs the square and nothing else. After each square the coach takes
+the best facing or ends the activation, so a Fanatic beside opponents swings
+into them and one inside his own cage waits.
 
 He swings when that is his team's best activation, so no rule fixes his
 place in the turn. On 29 November, replays of 9,612 swings by this coach in

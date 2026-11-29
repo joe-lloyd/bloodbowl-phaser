@@ -69,6 +69,7 @@ played, and `GameConfig` reads its pitch from there.
 | SB-M12 | Secret Weapons play through the drive. At the end of each drive roll a D6 for each: 1-3 the crowd drags them off as Badly Hurt, 4+ they stay. A Loner stays only on a 6. | ok: the roll is made for every Secret Weapon still in the game, Knocked-out ones included. Magic Potions cannot help, which the potion rules (SB-P) must respect |
 | SB-M13 | Injuries use the 2025 rulebook tables, with the Casualty roll. | differs: the table follows the team's advancement mode, as in Sevens (see "Which injury table a team uses" in [SEVENS_RULES.md](SEVENS_RULES.md)). Advanced League teams in a competition use the rulebook tables: a Niggling Injury and Decay each add 1 to the Casualty roll, and a Lasting Injury that cannot lower its characteristic is a Miss Next Game only. Every other team uses the Sevens table, and a Casualty with no Injury roll, such as a sewer pit or Manticore Venom, is a D6: 1-3 Badly Hurt, 4-5 Seriously Hurt, 6 Dead |
 | SB-M14 | Kick-off deviation is D6 squares, as in the 2025 rulebook. The Kick skill's D3 still applies. | ok |
+| SB-M15 | A Ball & Chain player whose lurch would take them into a wall stops in their square. The square of movement is spent and they may lurch on. | differs: the rules do not say. Only a Block pushes a player into a wall, and only the crowd takes a Ball & Chain player off the pitch |
 
 ### Kick-off table (2D6)
 
@@ -239,7 +240,7 @@ Reserves.
 | GB-M5 | A dropped ball bounces twice on the cobbles. | ok |
 | GB-M6 | Cobbles: +1 to every Armour roll after a fall. | ok |
 | GB-M7 | Pushed into a wall or stall: D6, 1-3 nothing happens, 4+ the player Falls Over. After a POW! they fall with no roll. | ok |
-| GB-M8 | Pushed into a sewer pit: a player next to a pit with no square to be pushed into goes in. In a pit a player has no Tackle Zone, cannot act and cannot be targeted. At the end of each team turn roll a D6 per player in a pit: 1 a Casualty, 2-3 stays, 4+ climbs out Standing onto the nearest free square. A 1 makes the 2025 Casualty roll. | ok |
+| GB-M8 | Pushed into a sewer pit: a player next to a pit with no square to be pushed into goes in. In a pit a player has no Tackle Zone, cannot act and cannot be targeted. At the end of each team turn roll a D6 per player in a pit: 1 a Casualty, 2-3 stays, 4+ climbs out Standing onto the nearest free square. A 1 makes the 2025 Casualty roll. | ok: a Prone or Stunned player who goes in counts as Standing in the pit |
 | GB-M9 | A pass whose range ruler crosses a stall is at -1. A ball that lands on a stall or pit moves the minimum distance back onto the pitch in a D8 direction. The game follows the line between the centres of the two squares. | ok |
 | GB-M10 | Ricochet passes work as SB-M9. As SB-M9. | differs |
 | GB-M11 | No referee: nobody is Sent-off. One Foul per turn still applies. | ok |
@@ -247,6 +248,7 @@ Reserves.
 | GB-M13 | Stalling: at the end of the team turn a stalling player is hit by a bottle on a D6 of 2+ and makes an Injury roll. | differs: the bottle is thrown when the stalling player's activation ends, as the Sevens crowd is, not at the end of the team turn. A hit is an Injury roll with no Armour roll, Steady Footing does not help, and it is a Turnover |
 | GB-M14 | Injuries use the 2025 rulebook tables, with the Casualty roll. | differs, as SB-M13 |
 | GB-M15 | Kick-off deviation is D6 squares, as in the 2025 rulebook. The Kick skill's D3 still applies. | ok |
+| GB-M16 | A Ball & Chain lurch into a wall, a market stall or a sewer pit stops as SB-M15. | differs: the rules do not say. Market stalls count as walls, and players may not normally move into a sewer pit |
 
 ### Kick-off tables (2D6)
 

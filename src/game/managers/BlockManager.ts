@@ -32,10 +32,12 @@ import {
   type BlockDiceRolledContext,
 } from "../skills";
 import { steadyFootingSaves } from "../rules/steadyFooting";
-import { restingBall } from "../rules/balls";
+import { type ThrowInFlight, restingBall } from "../rules/balls";
+import { type Square } from "../variants/pitchLayouts";
 import { PassController, type PassResult } from "../controllers/PassController";
 import { type FlowContext, GameFlowManager } from "../core/GameFlowManager";
 import { InOrderOperation, driveOver } from "./BlockOperations";
+import { isOnPitch } from "../rules/pitchSquares";
 import { snapshotRoll } from "./BlockRerolls";
 import {
   blockChoiceStage,
@@ -45,6 +47,24 @@ import {
 import { BlockPushChain } from "./BlockPushChain";
 import { lendAssists } from "../operations/lendAssists";
 import { NONE_LENT, lentCount, withLent } from "../validators/crossAssists";
+
+class ThrowInOperation extends GameOperation {
+  public readonly name = "ThrowIn";
+
+  private from: Square;
+  private flight: ThrowInFlight;
+  constructor(from: Square, flight: ThrowInFlight) {
+    super();
+    this.from = from;
+    this.flight = flight;
+  }
+
+  execute(context: FlowContext): Promise<void> {
+    context.eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
+    context.gameService.throwInBall(this.from, this.flight);
+    return Promise.resolve();
+  }
+}
 
 export class BlockManager extends BlockPushChain {
   private owedAssistBonus(teamId: string): 0 | 1 {
@@ -427,13 +447,14 @@ export class BlockManager extends BlockPushChain {
     },
     gs: FlowContext["gameService"]
   ): GameOperation {
+    const passController = gs.getPassController();
     const scatterPath =
       result.fumbled || result.accurate
         ? undefined
-        : gs.getPassController().scatterPass(to);
+        : passController.scatterPass(to);
     const finalPosition = result.fumbled
       ? { ...from }
-      : (scatterPath?.at(-1) ?? { ...to });
+      : passController.settleLanding(scatterPath?.at(-1) ?? { ...to });
 
     this.eventBus.emit(GameEventNames.PassAttempted, {
       playerId: passer.id,
@@ -445,7 +466,13 @@ export class BlockManager extends BlockPushChain {
       ...(scatterPath && { scatterPath }),
     });
 
-    gs.placeBall(restingBall(gs.getState(), from), finalPosition);
+    const ball = restingBall(gs.getState(), from);
+    if (!isOnPitch(finalPosition))
+      return new ThrowInOperation(scatterPath?.at(-2) ?? to, {
+        ball,
+        toward: finalPosition,
+      });
+    gs.placeBall(ball, finalPosition);
     const landingPlayer = result.fumbled
       ? undefined
       : gs.getPlayerAt(finalPosition.x, finalPosition.y);
