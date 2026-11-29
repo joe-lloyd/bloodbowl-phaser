@@ -4,8 +4,10 @@ import { SkillType, hasSkill } from "../../types/Skills";
 import { PassController } from "../../game/controllers/PassController";
 import { weatherEffects } from "../../game/rules/weather";
 import {
+  type TeamMateMode,
   isRightStuffEligible,
   shortThrowAims,
+  teamMateModes,
 } from "../../game/rules/throwTeammate";
 import {
   type Board,
@@ -34,9 +36,7 @@ import {
 
 export const THROW_REACH = 6;
 
-const canThrowTeammates = (p: Player) =>
-  hasSkill(p.skills, SkillType.THROW_TEAM_MATE) ||
-  hasSkill(p.skills, SkillType.KICK_TEAM_MATE);
+const canThrowTeammates = (p: Player) => teamMateModes(p).length > 0;
 
 export function throwersFor(board: Board, carrier: Player): Player[] {
   return board.ours.filter(
@@ -109,11 +109,15 @@ interface ThrowOdds {
   kick: boolean;
 }
 
-function throwOdds(board: Board, thrower: Player, aim: Square): ThrowOdds {
+interface Launch {
+  thrower: Player;
+  aim: Square;
+  mode: TeamMateMode;
+}
+
+function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
   const from = thrower.gridPosition;
-  const kick =
-    hasSkill(thrower.skills, SkillType.KICK_TEAM_MATE) &&
-    !hasSkill(thrower.skills, SkillType.THROW_TEAM_MATE);
+  const kick = mode === "kick";
   const modifier =
     -(PassController.rangeValue(from, aim) ?? 3) -
     board.marks.getUint8(key(from)) +
@@ -304,16 +308,16 @@ function comingDown({ aim, from, odds, bullseye }: ComingDownArgs): Descent[] {
 
 interface ThrowAtArgs {
   c: Context;
-  thrower: Player;
+  launch: Launch;
   mate: Player;
-  aim: Square;
   landing: (at: Square) => number;
 }
 
-function throwAt({ c, thrower, mate, aim, landing }: ThrowAtArgs): Activation {
+function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const { board, w } = c;
+  const { thrower, aim, mode } = launch;
   const carrying = carrierOf(board)?.id === mate.id;
-  const odds = throwOdds(board, thrower, aim);
+  const odds = throwOdds(board, launch);
   const hurt = injuryRiskValue(c, mate);
 
   const last = board.turnsLeft === 0;
@@ -345,7 +349,7 @@ function throwAt({ c, thrower, mate, aim, landing }: ThrowAtArgs): Activation {
     aim: aim,
     from: from,
     odds: odds,
-    bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
+    bullseye: !odds.kick && hasSkill(thrower.skills, SkillType.BULLSEYE),
   });
   for (const { at, p, superb } of descents) {
     const [lands, worth] = at
@@ -361,7 +365,7 @@ function throwAt({ c, thrower, mate, aim, landing }: ThrowAtArgs): Activation {
   return {
     player: thrower,
     action: "throwTeamMate",
-    intent: { kind: "throw-teammate", mate, aim, carrying },
+    intent: { kind: "throw-teammate", mate, aim, carrying, mode },
     tier: tierFor(good, carrying ? w.safeScore : w.safeMove, "handoff"),
     value,
     rolls,
@@ -395,16 +399,14 @@ function bestThrow(
 
   const ahead = (aim: Square) =>
     !carrying || toGoal(board, aim) < toGoal(board, mate.gridPosition);
+  const launches = teamMateModes(thrower).flatMap((mode) =>
+    shortThrowAims(thrower.gridPosition)
+      .filter((aim) => ahead(aim))
+      .map((aim) => ({ thrower, aim, mode }))
+  );
   let best: Activation | null = null;
-  for (const aim of shortThrowAims(thrower.gridPosition)) {
-    if (!ahead(aim)) continue;
-    const plan = throwAt({
-      c: c,
-      thrower: thrower,
-      mate: mate,
-      aim: aim,
-      landing: landing,
-    });
+  for (const launch of launches) {
+    const plan = throwAt({ c: c, launch: launch, mate: mate, landing: landing });
     if (!best || plan.value > best.value) best = plan;
   }
   return best;

@@ -88,10 +88,7 @@ export function noteFor(a: Activation): string {
     "multiple-block": "blocks two opponents",
     handoff: "hands off",
     pass: "throws a pass",
-    [THROW_TEAMMATE]:
-      a.intent.kind === THROW_TEAMMATE && a.intent.carrying
-        ? "throws the ball carrier"
-        : "throws a team-mate",
+    [THROW_TEAMMATE]: launchNote(a.intent),
     block: "blocks",
     foul: "fouls",
     blitz: "blitzes",
@@ -138,6 +135,12 @@ function nextStep(a: Activation, candidates: readonly Candidate[]): number {
     return multipleBlockStep(candidates, player.id, intent.targets);
   if ("aim" in intent) return aimedStep(candidates, player.id, intent);
   return intent.kind === "stand-up" ? standUpStep(candidates, player.id) : -1;
+}
+
+function launchNote(intent: Intent): string {
+  if (intent.kind !== THROW_TEAMMATE) return "";
+  const verb = intent.mode === "kick" ? "kicks" : "throws";
+  return `${verb} ${intent.carrying ? "the ball carrier" : "a team-mate"}`;
 }
 
 function aimedStep(
@@ -277,6 +280,7 @@ function thrownStep(
       c.teammateId === intent.mate.id &&
       c.x === intent.aim.x &&
       c.y === intent.aim.y &&
+      c.mode === intent.mode &&
       !c.swoopFacing
   );
 }

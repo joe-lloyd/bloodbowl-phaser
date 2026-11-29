@@ -22,6 +22,7 @@ import {
   SWOOP_FACINGS,
   isRightStuffEligible,
   shortThrowAims,
+  teamMateModes,
 } from "../game/rules/throwTeammate";
 import type { Candidate } from "./candidates";
 import { ballOf, ballOnSquare } from "../game/rules/balls";
@@ -377,7 +378,10 @@ function throwTeammateSteps({
   if (action !== "throwTeamMate" || player.status !== PlayerStatus.ACTIVE)
     return;
   const aims = shortThrowAims(at);
-  for (const mate of throwableMates(gs, player, at))
+  const launches = throwableMates(gs, player, at).flatMap((mate) =>
+    teamMateModes(player).map((mode) => ({ mate, mode }))
+  );
+  for (const { mate, mode } of launches)
     for (const swoopFacing of swoopFacings(mate))
       for (const aim of aims)
         step(
@@ -386,9 +390,10 @@ function throwTeammateSteps({
             throwerId: player.id,
             teammateId: mate.id,
             ...aim,
+            mode,
             ...(swoopFacing && { swoopFacing }),
           },
-          `${describePlayer(player)} throws ${describePlayer(mate)} at ${square(aim)}${swoopFacing ? `, swooping ${swoopFacing}` : ""}`
+          `${describePlayer(player)} ${mode === "kick" ? "kicks" : "throws"} ${describePlayer(mate)} at ${square(aim)}${swoopFacing ? `, swooping ${swoopFacing}` : ""}`
         );
 }
 
