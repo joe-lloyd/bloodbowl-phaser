@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GameEventNames } from "../../../src/types/events";
@@ -13,6 +13,7 @@ import {
   isEntry,
   replaySteps,
   verifiedHash,
+  writeReceipt,
 } from "./lab";
 
 const otherSide = (side: 0 | 1): 0 | 1 => (side === 0 ? 1 : 0);
@@ -155,10 +156,6 @@ async function main() {
     scope:
       "A Foul is a foul command the engine accepted. The target's state is read when the fouler's activation ends.",
   };
-  writeFileSync(
-    path.join(run, "fouls-summary.json"),
-    JSON.stringify(receipt, null, 2)
-  );
-  console.log(JSON.stringify({ games: receipt.games }));
+  writeReceipt(run, "fouls-summary.json", receipt);
 }
 if (isEntry(import.meta.url)) await main();
