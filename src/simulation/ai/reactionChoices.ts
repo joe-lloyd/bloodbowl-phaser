@@ -1,0 +1,250 @@
+import {
+  type FieldPlayer as Player,
+  type Square,
+  carriedBy,
+  distance,
+  firstBall,
+  mapBalls,
+  projectBoard,
+  standing,
+  toGoal,
+} from "./board";
+import { type Context } from "./activationContext";
+import { type PendingOf } from "./decisionPicks";
+import { SkillType, hasSkill } from "../../types/Skills";
+import { BLOCK_REPLACEMENTS } from "../../types/BlockReplacement";
+import { BlockValidator } from "../../game/validators/BlockValidator";
+import { dumpOffTarget } from "../../game/managers/BlockManager";
+import { hitAndRunSquares } from "../../game/managers/BlockActivation";
+import { kickoffOnTheBallPath } from "../../game/managers/ballPaths";
+import {
+  type OnTheBallStep,
+  onTheBallSteps,
+} from "../../game/operations/PassOperation";
+import { pairSeating, pairTeams } from "../../game/seating";
+import {
+  catchTarget,
+  passTarget,
+  throwConditions,
+} from "../../game/rules/rollPreview";
+import { requiredRoll } from "../../game/rules/rollTargets";
+import { type Chance, blockOdds, d6, withReroll } from "./chance";
+import { blockFaces } from "./wrestle";
+import { passRange } from "./passRange";
+import { carrierSquare } from "./ballActivations";
+import { roleSquares, roleValues, squareWorth } from "./repositionActivations";
+import { foulAt } from "./foulActivations";
+import { replacementDown } from "./replacementActivations";
+import { continuation } from "./activations";
+
+type Reaction = PendingOf<"reaction">;
+
+const validator = new BlockValidator();
+
+const ours = (c: Context, id: string | undefined) =>
+  c.board.ours.find((p) => p.id === id);
+const theirs = (c: Context, id: string | undefined) =>
+  c.board.theirs.find((p) => p.id === id);
+const activeId = (c: Context) => c.board.gs.getState().activePlayer?.id;
+
+interface SkillRoll {
+  player: Player;
+  skill: SkillType;
+}
+
+function skillReroll(c: Context, { player, skill }: SkillRoll, p: Chance) {
+  const ready =
+    hasSkill(player.skills, skill) &&
+    c.board.gs.getRerollArbiter().skillRerollAvailable(player, skill);
+  return ready ? withReroll(p) : p;
+}
+
+function shadows(c: Context, pending: Reaction): boolean | null {
+  const self = ours(c, pending.playerId);
+  const mover = theirs(c, pending.opponentId);
+  const to = pending.square;
+  if (!self || !mover || !to) return null;
+  if (carriedBy(c.board, self)) return false;
+  const projected = projectBoard(c.board, [{ player: mover, at: to }]);
+  const moved = projected.theirs.find((p) => p.id === mover.id) ?? mover;
+  const board = {
+    ...projected,
+    balls: mapBalls(c.board, (ball) =>
+      ball.kind === "carried" && ball.carrier.id === mover.id
+        ? { ...ball, at: to, carrier: moved }
+        : ball
+    ),
+  };
+  const role = roleValues(self, roleSquares({ ...c, board }));
+  return role(mover.gridPosition) >= role(self.gridPosition);
+}
+
+function blitzLeft(c: Context, attacker: Player): number {
+  if (c.board.gs.getState().activePlayer?.action !== "blitz") return 0;
+  const plan = continuation({
+    board: c.board,
+    w: c.w,
+    player: attacker,
+    action: "blitz",
+    blitzBlockUsed: true,
+    available: c.available,
+    skillPlans: c.skillPlans,
+  });
+  return Math.max(0, plan?.value ?? 0);
+}
+
+function pileDrives(c: Context, pending: Reaction): boolean | null {
+  const attacker = ours(c, pending.playerId);
+  const target = theirs(c, pending.opponentId);
+  if (!attacker || !target) return null;
+  const at = attacker.gridPosition;
+  const foul = foulAt({ c, fouler: attacker, target, at });
+  const placedProne =
+    squareWorth(c, attacker, roleSquares(c))(at) + c.w.standUp;
+  const dropped = carriedBy(c.board, attacker)
+    ? c.turnover + c.w.ballLoss
+    : 0;
+  return foul > placedProne + dropped + blitzLeft(c, attacker);
+}
+
+function knockedDown(c: Context, attacker: Player, carrier: Player): Chance {
+  const { board } = c;
+  const active = board.gs.getState().activePlayer;
+  const replacement =
+    active?.blockReplacement ??
+    BLOCK_REPLACEMENTS.find((r) => r === active?.action);
+  if (replacement) return replacementDown(replacement, attacker, carrier);
+  if (active?.action !== "block" && active?.action !== "blitz") return 0;
+  const analysis = validator.analyzeBlock({
+    attacker,
+    defender: carrier,
+    allPlayers: board.everyone,
+    activeTeamId: attacker.teamId,
+  });
+  return blockOdds({
+    dice: analysis.diceCount,
+    attackerPicks: !analysis.isUphill,
+    teamReroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId),
+    faces: blockFaces(board, {
+      attacker,
+      defender: carrier,
+      blitz: active.action === "blitz",
+    }),
+  }).knockdown;
+}
+
+function dumpOffCompletes(c: Context, passer: Player, receiver: Player) {
+  const range = passRange(passer.gridPosition, receiver.gridPosition);
+  if (!range) return 0;
+  const state = c.board.gs.getState();
+  const conditions = throwConditions(state, passer, range.type);
+  const thrown = d6(passTarget(passer, c.board.theirs, conditions, range));
+  const caught = d6(catchTarget(receiver, c.board.theirs, state, "pass"));
+  return (
+    skillReroll(c, { player: passer, skill: SkillType.PASS }, thrown) *
+    skillReroll(c, { player: receiver, skill: SkillType.CATCH }, caught)
+  );
+}
+
+function dumpsOff(c: Context, pending: Reaction): boolean | null {
+  const passer = ours(c, pending.playerId);
+  const attacker = theirs(c, activeId(c));
+  if (!passer || !attacker) return null;
+  const receiver = ours(c, dumpOffTarget(passer, c.board.everyone)?.receiver?.id);
+  if (!receiver) return false;
+  const kept = dumpOffCompletes(c, passer, receiver);
+  return kept > 1 - knockedDown(c, attacker, passer);
+}
+
+function hitsAndRuns(c: Context, pending: Reaction): boolean | null {
+  const self = ours(c, pending.playerId);
+  const [to] = self ? hitAndRunSquares(self, c.board.everyone) : [];
+  if (!self || !to) return null;
+  const from = self.gridPosition;
+  if (carriedBy(c.board, self))
+    return (
+      toGoal(c.board, to) === 0 ||
+      carrierSquare(c, to, self) > carrierSquare(c, from, self)
+    );
+  const worth = squareWorth(c, self, roleSquares(c));
+  return worth(to) > worth(from);
+}
+
+function kickoffRun(c: Context, pending: Reaction): boolean | null {
+  const { board } = c;
+  const self = ours(c, pending.playerId);
+  const ball = firstBall(board);
+  const seating = board.gs.getSeating();
+  if (!self || ball.kind === "none" || seating.kind !== "pair") return null;
+  const [home, away] = pairTeams(pairSeating(seating));
+  const path = kickoffOnTheBallPath(self, {
+    players: board.everyone,
+    opponents: away.id === board.us ? home : away,
+    isTeam1Kicking: away.id === board.us,
+    ball: ball.at,
+  });
+  const end = path.at(-1);
+  if (!end) return null;
+  return distance(end, ball.at) < distance(self.gridPosition, ball.at);
+}
+
+interface Run {
+  self: Player;
+  end: Square;
+  target: Square;
+}
+
+function catchSwing(c: Context, { self, end, target }: Run): number {
+  const receiver = c.board.theirs.find(
+    (p) =>
+      standing(p) && p.gridPosition.x === target.x && p.gridPosition.y === target.y
+  );
+  if (!receiver) return 0;
+  const state = c.board.gs.getState();
+  const moved = c.board.ours.map((p) =>
+    p.id === self.id ? { ...p, gridPosition: end } : p
+  );
+  const before = d6(catchTarget(receiver, c.board.ours, state, "pass"));
+  const after = d6(catchTarget(receiver, moved, state, "pass"));
+  return (before - after) * c.w.ballLoss;
+}
+
+function staysUp(c: Context, self: Player, steps: readonly OnTheBallStep[]) {
+  let up = 1;
+  for (const { markers } of steps) {
+    if (markers === null) continue;
+    const dodge = d6(requiredRoll(self.stats.AG, -markers));
+    up *= skillReroll(c, { player: self, skill: SkillType.DODGE }, dodge);
+  }
+  return up;
+}
+
+function passRun(c: Context, pending: Reaction, target: Square): boolean | null {
+  const self = ours(c, pending.playerId);
+  const passer = theirs(c, activeId(c));
+  if (!self || !passer) return null;
+  const steps = onTheBallSteps(c.board.gs, { passer, reactor: self, target });
+  const end = steps.at(-1)?.to;
+  if (!end) return null;
+  const up = staysUp(c, self, steps);
+  return up * catchSwing(c, { self, end, target }) > (1 - up) * c.w.ownDown;
+}
+
+export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
+  switch (pending.skill) {
+    case SkillType.SHADOWING:
+      return shadows(c, pending);
+    case SkillType.PILE_DRIVER:
+      return pileDrives(c, pending);
+    case SkillType.DUMP_OFF:
+      return dumpsOff(c, pending);
+    case SkillType.HIT_AND_RUN:
+      return hitsAndRuns(c, pending);
+    case SkillType.ON_THE_BALL:
+      return pending.square
+        ? passRun(c, pending, pending.square)
+        : kickoffRun(c, pending);
+    default:
+      return null;
+  }
+}

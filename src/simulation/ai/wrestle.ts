@@ -59,7 +59,7 @@ export function defenderWrestles(attacker: Player, defender: Player): boolean {
   );
 }
 
-interface BlockFace {
+export interface BlockFace {
   rank: number;
   knockdown: number;
   attackerDown: boolean;
@@ -201,7 +201,7 @@ function pinnedLanding(board: Board, matchup: Matchup): Pinned | null {
   return landing;
 }
 
-const DIE_FACES = [1, 2, 3, 4, 5, 6].map(
+export const DIE_FACES = [1, 2, 3, 4, 5, 6].map(
   (roll) => BlockResolutionService.mapRollToResult(roll).type
 );
 
