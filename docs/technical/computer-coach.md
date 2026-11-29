@@ -181,6 +181,23 @@ Turnover. After each square the coach takes the best facing or ends the
 activation, so a Fanatic beside opponents swings into them and one inside
 his own cage waits.
 
+He swings when that is his team's best activation, so no rule fixes his
+place in the turn. On 29 November, replays of 9,612 swings by this coach in
+lab games of all four two-team types asked whether he goes too late, after
+team-mates have moved into his path. He went first in about a third of
+turns after a drive's first. A lurch hit a team-mate who had moved earlier
+that turn 0.3 times per 100 lurches in Gutter Bowl, 0.5 in Street Bowl, 1.8
+in Sevens and 1.9 in Beach Bowl, against 25 to 37 hits on opponents. The
+coach pushes a team-mate rather than knock him down, and about one team-mate
+per 100 swings ended up down. The most was in the kicking team's first turn
+of a Sevens or Beach Bowl drive, where he usually goes fourth or later: about
+15 of every 100 swings there hit a team-mate who had just moved, but those
+turns hold only a few hundred swings. Going first costs too: declared first
+in a later Sevens turn he turned the ball over 13% of the time, against 7%
+when fourth or later, and then the whole turn is lost. So the order stays
+with the planner's values. `scripts/coach/policy-lab/swings.ts` counts these
+in a lab stage.
+
 Over 1,536 paired games on three fresh seeds, every one with a Goblin or a
 Night Goblin team, the change took 52.4% of the points against the coach
 before it, with a 95% interval of 51.3 to 53.6. The Night Goblins' points
