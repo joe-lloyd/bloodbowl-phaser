@@ -31,11 +31,11 @@
 
 - [x] 3.1 N-seat board and evaluation; Deathbowl features; two-team planner choices unchanged. Landed in [#378](https://github.com/joe-lloyd/bloodbowl-phaser/pull/378).
 - [x] 3.2 Planner on the plus: per-ball candidates, Blitz and Foul targets, cross-assist answers, set-up, reserve moves; four-seat search for Hard and Legend. Landed in [#388](https://github.com/joe-lloyd/bloodbowl-phaser/pull/388).
-- [ ] 3.3 Fitted Deathbowl weights from four-seat self-play, benched against hand-set weights on hasaki.
+- [x] 3.3 Fitted Deathbowl weights from four-seat self-play, benched against hand-set weights on hasaki.
 
 ## 4. Browser
 
 - [x] 4.1 Board: plus pitch drawing, markings, two ball sprites, seat facings, four kits, corner dugouts. Landed in [#389](https://github.com/joe-lloyd/bloodbowl-phaser/pull/389) and [#390](https://github.com/joe-lloyd/bloodbowl-phaser/pull/390).
 - [x] 4.2 HUD: scoreboard rows per seat, turn order, per-team Blitz and Foul, cross-assist prompt, placings screen, dice log, phone layout. Landed in [#389](https://github.com/joe-lloyd/bloodbowl-phaser/pull/389) and [#390](https://github.com/joe-lloyd/bloodbowl-phaser/pull/390).
 - [x] 4.3 Entry: admin row and route, lobby with the admin's team and three computer teams, local runtime, separate save slot and resume. Landed in [#383](https://github.com/joe-lloyd/bloodbowl-phaser/pull/383) and [#384](https://github.com/joe-lloyd/bloodbowl-phaser/pull/384).
-- [ ] 4.4 A whole match played through the UI and recorded; `docs/GAME_TYPES.md` and `docs/DEATHBOWL_SEVENS.md` statuses updated.
+- [x] 4.4 A whole match played through the UI and recorded; `docs/GAME_TYPES.md` and `docs/DEATHBOWL_SEVENS.md` statuses updated.
