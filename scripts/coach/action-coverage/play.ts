@@ -7,13 +7,19 @@ import { GamePhase } from "../../../src/types/GameState";
 import { RosterName } from "../../../src/types/Team";
 import type { PlayedMatch } from "./model";
 
-export const COVERAGE_GAME_TYPES = [...GAME_TYPES, "deathbowl"] as const;
+const COVERAGE_GAME_TYPES = [...GAME_TYPES, "deathbowl"] as const;
 
 export type CoverageGameType = (typeof COVERAGE_GAME_TYPES)[number];
 
+export function coverageGameTypeOf(value: string): CoverageGameType {
+  const known = COVERAGE_GAME_TYPES.find((type) => type === value);
+  if (!known) throw new Error(`unknown game type "${value}" (${COVERAGE_GAME_TYPES.join(" | ")})`);
+  return known;
+}
+
 const ROSTERS = Object.values(RosterName);
 
-function pairingFor(seed: number): [RosterName, RosterName] {
+export function pairingFor(seed: number): [RosterName, RosterName] {
   const count = ROSTERS.length;
   const home = seed % count;
   const away = (home + 1 + (Math.floor(seed / count) % (count - 1))) % count;

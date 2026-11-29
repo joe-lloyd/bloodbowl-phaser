@@ -35,6 +35,7 @@ The [project README](../README.md) shows the game and its main features.
 Findings and options awaiting a product decision. They are not requirements.
 
 - [Competition team presets, copies and variants](investigations/competition-team-presets.md)
+- [Coach passing and rushing](technical/coach-passing-and-rushing.md): what the computer coach does with the ball in every game type, and the planned changes
 
 ## Rules implementation
 

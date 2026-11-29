@@ -1,0 +1,21 @@
+import { parseArgs } from "node:util";
+import { runSeeds, SEED_OPTIONS, seedCommand } from "../seed-runner";
+import { probeMatch } from "./match";
+import { readProbedMatch } from "./observations";
+
+const { values } = parseArgs({
+  options: {
+    ...SEED_OPTIONS,
+    samples: { type: "string", default: "8" },
+    hard: { type: "boolean", default: false },
+    out: { type: "string", default: "sim-results/pass-probe/sevens.json" },
+  },
+});
+
+const { gameType, common } = seedCommand(values, import.meta.url);
+
+await runSeeds({
+  ...common,
+  play: (seed) => probeMatch(gameType, seed, { samples: Number(values.samples), hard: values.hard, seed }),
+  merge: (files) => ({ format: "pass-probe-1", gameType, matches: files.map((file) => readProbedMatch(file)) }),
+});
