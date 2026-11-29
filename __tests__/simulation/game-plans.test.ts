@@ -419,7 +419,7 @@ describe("rare plays", () => {
       value: 25,
       kind: "foul",
       tier: "risky",
-      by: mate,
+      by: fixtureValue(mate),
     });
     const safe = option({ id: "block", value: 30, kind: "block" });
     const risky = option({
@@ -435,9 +435,19 @@ describe("rare plays", () => {
 
   it("leaves the ball alone", () => {
     const always = { ...SHIPPED, chance: 1 };
-    const block = option({ id: "block", value: 28, kind: "block", by: mate });
+    const block = option({
+      id: "block",
+      value: 28,
+      kind: "block",
+      by: fixtureValue(mate),
+    });
     const carrier = option({ id: "carrier", value: 30, kind: "carrier" });
-    const pass = option({ id: "pass", value: 28, kind: "pass", by: mate });
+    const pass = option({
+      id: "pass",
+      value: 28,
+      kind: "pass",
+      by: fixtureValue(mate),
+    });
     expect(picks([carrier, block], always)).toEqual({ carrier: 4000 });
     expect(
       picks([option({ id: "best", value: 30, kind: "block" }), pass], always)
