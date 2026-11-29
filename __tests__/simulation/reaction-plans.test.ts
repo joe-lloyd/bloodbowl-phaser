@@ -397,15 +397,18 @@ async function planSteps(subject: HeadlessGame, count: number) {
   return commands;
 }
 
-function union(handOffSpent: boolean): HeadlessGame {
+const OPEN_FIELD = [at(0, 12, 2), at(1, 17, 9)];
+const SCREEN = [at(0, 9, 1), at(1, 9, 4), at(2, 9, 7), at(3, 9, 10)];
+
+function union(handOffSpent: boolean, theirs = OPEN_FIELD): HeadlessGame {
   const subject = match(
     {
       team1Roster: RosterName.ELVEN_UNION,
       team1Placements: [
-        { ...at(0, 6, 5), hasBall: true, stats: { MA: 4 } },
-        { ...at(1, 6, 7), stats: { MA: 9 } },
+        { ...at(0, 6, 5), hasBall: true, stats: { MA: 6 } },
+        { ...at(1, 6, 7), stats: { MA: 8 } },
       ],
-      team2Placements: [at(0, 12, 2), at(1, 17, 9)],
+      team2Placements: theirs,
     },
     1
   );
@@ -415,7 +418,7 @@ function union(handOffSpent: boolean): HeadlessGame {
 }
 
 describe("Fumblerooski", () => {
-  it("leaves the ball for a faster team-mate once the Hand-off is spent", async () => {
+  it("leaves the ball for a faster team-mate with an open run once the Hand-off is spent", async () => {
     const subject = union(true);
     const [declare, drop, end, pickup] = await planSteps(subject, 4);
     expect(declare).toEqual({
@@ -437,13 +440,28 @@ describe("Fumblerooski", () => {
     });
   });
 
-  it("hands off instead while the Hand-off is unused", async () => {
-    const subject = union(false);
-    const [declare] = await planSteps(subject, 1);
+  it("keeps the ball when the team-mate's run after the pick-up meets a screen", async () => {
+    const subject = union(true, SCREEN);
+    const [declare, step] = await planSteps(subject, 2);
     expect(declare).toEqual({
       type: "declare-action",
       playerId: id(subject, 0),
-      action: "handoff",
+      action: "move",
+    });
+    expect(step).toEqual({
+      type: "move",
+      playerId: id(subject, 0),
+      path: [{ x: 7, y: 6 }],
+    });
+  });
+
+  it("never drops the ball while the Hand-off is unused", async () => {
+    const subject = union(false);
+    const [, step] = await planSteps(subject, 2);
+    expect(step).toEqual({
+      type: "move",
+      playerId: id(subject, 0),
+      path: [{ x: 7, y: 4 }],
     });
   });
 });
