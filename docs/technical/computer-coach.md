@@ -404,10 +404,11 @@ comparison, over 5,376 paired games on fresh seeds, took 50.3%, a change
 of +0.6 points with a 95% interval of −0.04 to +1.2. Wood Elves moved
 +2.3, −0.4 to 5.5, Goblins +0.5, −1.0 to 2.1, Night Goblins +8.6, −1.6 to
 19.5, and Snotlings +1.6, 0.0 to 4.7. Chaos Chosen, +1.6, 0.3 to 2.9, and
-Old World Alliance, +3.1, 0.8 to 6.0, lay wholly above zero. It still
-missed the bar on the Amazons: −2.3, −5.1 to −0.4. That change sits in 4
-of the 32 Amazon blocks, and the other 28 did not move. Two of the four
-turned on the opponent's jump, and in a third both Amazon jumps succeeded.
+Old World Alliance, +3.1, 0.8 to 6.0, lay wholly above zero. The
+Amazons were flagged at −2.3, −5.1 to −0.4. That change sat in 4 of the
+32 Amazon blocks, and the other 28 did not move. A replication of 1,024
+Amazon games on fresh seeds came out at +0.1, −0.6 to +0.8, so the flag
+did not stand.
 
 A focused paired study in Street Bowl on fresh seeds, for the jump rosters
 and the rosters that fell below zero, came out at +0.1 points, −1.1 to
@@ -418,8 +419,7 @@ Chain players swing onto obstacles, 1,244 findings in 23 blocks. In Beach
 Bowl, a block reaction puts the ball off the pitch, 278 findings in 1
 block. Those runs gave +0.4, −1.0 to +1.7, and +0.5, −1.1 to +2.3, with
 Beach Bowl Lizardmen at −4.4, −8.1 to −1.3, and need a rerun once the
-engine is fixed. A second fresh-seed run in Sevens would show whether the
-Amazon change repeats. The lab cannot play Deathbowl. In a coverage run on
+engine is fixed. The lab cannot play Deathbowl. In a coverage run on
 main's seeds, teams there jump 6.3 times per 100 team-matches, from none,
 led by Night Goblins at 45.
 
