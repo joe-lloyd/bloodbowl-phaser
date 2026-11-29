@@ -89,6 +89,29 @@ export function blockFaces(board: Board, matchup: Matchup): BlockFaces {
   };
 }
 
+function friendlyRank(face: BlockFace): number {
+  if (face.attackerDown) return 0;
+  return face.knockdown > 0 ? 1 : 2;
+}
+
+const spareFace = (face: BlockFace): BlockFace => ({
+  rank: friendlyRank(face),
+  knockdown: face.knockdown,
+  attackerDown: face.attackerDown || face.knockdown > 0,
+});
+
+export function chooserFaces(board: Board, matchup: Matchup): BlockFaces {
+  const faces = blockFaces(board, matchup);
+  if (matchup.attacker.teamId !== matchup.defender.teamId) return faces;
+  return {
+    pow: spareFace(faces.pow),
+    "pow-dodge": spareFace(faces["pow-dodge"]),
+    push: spareFace(faces.push),
+    "both-down": spareFace(faces["both-down"]),
+    skull: spareFace(faces.skull),
+  };
+}
+
 function bothDownFace(
   board: Board,
   { attacker, defender, blitz }: Matchup,
