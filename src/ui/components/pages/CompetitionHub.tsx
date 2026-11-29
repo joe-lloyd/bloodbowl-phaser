@@ -87,7 +87,6 @@ export function CompetitionHub({ type }: { type: CompetitionType }) {
       <PageHeader
         back={{ label: "Back to Menu", onClick: () => navigate("/") }}
         title={label}
-        subtitle="Build a competition, play its fixtures locally or online, and resume the season at any time."
         actions={competitions.length > 0 && competitionCreateButton}
       />
 

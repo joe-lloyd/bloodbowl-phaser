@@ -334,9 +334,7 @@ function SeasonBody({ club, reload }: { club: Team; reload: () => void }) {
           label: "Back to the club",
           onClick: () => void navigate(`/clubs/${club.id}`),
         }}
-        eyebrow={club.name}
-        title={`Season ${String(league.season)}`}
-        subtitle="Your club and seven computer clubs play one league season at a time. Some rivals return each season, some rest, and new clubs join."
+        title={`${club.name} season ${String(league.season)}`}
       />
       <FinishedNotice record={finished} />
       {phase === "redraft" && <RedraftStep club={club} onDone={reload} />}

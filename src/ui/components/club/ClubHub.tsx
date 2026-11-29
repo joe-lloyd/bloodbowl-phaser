@@ -70,7 +70,6 @@ export function ClubHub() {
       <PageHeader
         back={{ label: "Back to Menu", onClick: () => void navigate("/") }}
         title="Clubs"
-        subtitle="A club is a Core Sevens team that keeps one career across every game type. It plays Sevens, Street Bowl and Beach Bowl from the first match, and opens Gutter Bowl once its team value plus treasury reaches 750k."
         actions={clubs.length > 0 && found}
       />
       {clubs.length === 0 ? (

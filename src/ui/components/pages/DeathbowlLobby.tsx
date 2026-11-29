@@ -167,7 +167,6 @@ export function DeathbowlLobby() {
     >
       <PageHeader
         title="DEATHBOWL SEVENS"
-        subtitle="Four teams and two balls on the plus-shaped arena. Your team takes the North seat and the computer coaches the other three."
       />
       <Section title="Your team · North">
         <YourTeam teams={library.filter((team) => !team.computerCoached)} picked={picked} onPick={setPicked} />

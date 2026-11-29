@@ -28,9 +28,7 @@ export function TrainingApp() {
   return (
     <PageShell width="wide">
       <PageHeader
-        eyebrow="Computer coach"
         title="Training ground"
-        subtitle="What each weight makes the coach do, what every team can do, and candidate weight sets to try."
         actions={
           <HudTabs
             label="Screens"

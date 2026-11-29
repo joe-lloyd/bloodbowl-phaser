@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { cx, toneText, type HudTone } from "./hudTone";
-import { Eyebrow, Panel, PanelHeader } from "./HudPanel";
+import { Panel, PanelHeader } from "./HudPanel";
 import { Title } from "./HudTitle";
 
 const PAGE_WIDTH = {
@@ -50,13 +50,11 @@ export function PageShell({
 }
 
 export function PageHeader({
-  eyebrow,
   title,
   subtitle,
   back,
   actions,
 }: {
-  eyebrow?: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
 
@@ -68,8 +66,7 @@ export function PageHeader({
       {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div className="min-w-0">
-          {eyebrow && <Eyebrow tone="gold">{eyebrow}</Eyebrow>}
-          <Title level="page" as="h1" className="mt-1">
+          <Title level="page" as="h1">
             {title}
           </Title>
           {subtitle && (

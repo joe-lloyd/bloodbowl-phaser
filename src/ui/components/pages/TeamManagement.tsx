@@ -151,7 +151,6 @@ export function TeamManagement() {
       <PageHeader
         back={{ label: "← Back to Menu", onClick: handleBack }}
         title="TEAMS"
-        subtitle="Build a new team, or manage and progress the ones you have."
         actions={
           <>
             <HudButton onClick={() => navigate("/shared-teams")}>
