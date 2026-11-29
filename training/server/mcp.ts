@@ -9,10 +9,7 @@ const text = (value: string, isError = false) => ({
   isError,
 });
 
-export async function mcpResponse(
-  request: Request,
-  handlers: ToolHandlers
-): Promise<Response> {
+export function mcpServer(handlers: ToolHandlers): McpServer {
   const server = new McpServer({ name: "training-ground", version: "1.0.0" });
   for (const name of TOOL_NAMES) {
     const { description, input } = TOOLS[name];
@@ -28,6 +25,14 @@ export async function mcpResponse(
       }
     );
   }
+  return server;
+}
+
+export async function mcpResponse(
+  request: Request,
+  handlers: ToolHandlers
+): Promise<Response> {
+  const server = mcpServer(handlers);
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });

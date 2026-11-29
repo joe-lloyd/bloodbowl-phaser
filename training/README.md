@@ -24,12 +24,14 @@ TRAINING_GROUND_DATA=~/training-ground pnpm training:serve
 
 Then open <http://127.0.0.1:3960>. The server reads three variables:
 
-| Variable               | Default     | Use                                                                |
-| ---------------------- | ----------- | ------------------------------------------------------------------ |
-| `TRAINING_GROUND_DATA` | none        | The folder for candidate files. It must be outside the repository. |
-| `TRAINING_GROUND_PORT` | `3960`      | The port.                                                          |
-| `TRAINING_GROUND_HOST` | `127.0.0.1` | The address. Use `0.0.0.0` to serve the home network.              |
-| `TRAINING_GROUND_NAMES` | `localhost,127.0.0.1,training.home.arpa` | Host names the server answers. A request for any other name is refused, which stops DNS rebinding. |
+| Variable                     | Default                                  | Use                                                                                                |
+| ---------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `TRAINING_GROUND_DATA`       | none                                     | The folder for candidate files. It must be outside the repository.                                 |
+| `TRAINING_GROUND_PORT`       | `3960`                                   | The port.                                                                                          |
+| `TRAINING_GROUND_HOST`       | `127.0.0.1`                              | The address. Use `0.0.0.0` to serve the home network.                                              |
+| `TRAINING_GROUND_NAMES`      | `localhost,127.0.0.1,training.home.arpa` | Host names the server answers. A request for any other name is refused, which stops DNS rebinding. |
+| `TRAINING_GROUND_FLEET`      | `~/.t3/deathbowl-plan/fleet/fleet.sh`    | The fleet script that coverage runs and Deathbowl benches use.                                     |
+| `TRAINING_GROUND_FLEET_SKIP` | `hasaki jellybingus`                     | Fleet hosts to leave out. hasaki queues behind other agents' jobs.                                 |
 
 To work on the page, run the server and `pnpm exec vite -c training/vite.config.ts`.
 Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
@@ -45,7 +47,8 @@ Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
   when the browser has it.
 
 The tools are `list_weights`, `list_teams`, `get_team`, `list_candidates`,
-`get_candidate`, `save_candidate` and `delete_candidate`.
+`get_candidate`, `save_candidate`, `delete_candidate`, `start_run`,
+`list_runs`, `get_run`, `cancel_run` and `judge_candidate`.
 
 There is no sign-in, so serve it only on the home network. The server refuses
 any request whose `Origin` header names another site, so a web page elsewhere
@@ -72,3 +75,44 @@ refuses any value outside the weight's tuning bounds.
 `DEFAULT_WEIGHTS`, so a new weight without a description fails the type
 check. `FEATURE_INFO` does the same for the board-evaluation features and
 `SKILL_USE` for every skill.
+
+## Runs
+
+The server does no heavy work. `start_run` starts a shell job that keeps
+running if the server stops, and records it in `runs/<id>/` in the data
+folder: the request, a copy of the candidate, the job's log and, when it
+ends, its exit status. A run's state and progress come from those files, so
+they survive a restart. Its result is read once from the files the job brings
+back and kept in `result.json`.
+
+| Run        | Where        | What it plays                                                                                                         |
+| ---------- | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `pilot`    | Daily Driver | `daily-driver.sh pilot` with the candidate's weights: 192 paired games on fixed seeds, in any game type but Deathbowl |
+| `full`     | Daily Driver | `daily-driver.sh full`, the whole Sevens lab, on fresh seeds                                                          |
+| `study`    | Daily Driver | `daily-driver.sh study`: fresh seeds in one game type, kept to the games of the teams named                           |
+| `coverage` | the fleet    | `action-coverage/run.ts` from seed 2,000,000, the seeds main's coverage runs use                                      |
+| `bench`    | the fleet    | `four-seat-bench.ts`, Deathbowl between two coaches. It plays the shipped weights, not a candidate.                   |
+
+Every lab run plays this checkout's `HEAD` against itself, with the
+candidate's weights on one side, so the change it measures is the candidate.
+`full` and `study` take seeds no earlier run used. The lab cannot play
+Deathbowl; its coverage comes from a coverage run.
+
+A lab run's scorecard comes from the lab's own `summary.json`: the pooled
+change in points share against the current weights, with the lab's interval,
+and each roster's change. The lab gives no interval per roster, so the server
+resamples the stage's `team-games.csv` by whole eight-game blocks, 2,000
+times, as the lab does for the pooled one. A roster in fewer than five blocks
+gets no interval and is not judged on its own; a pilot leaves most rosters
+there. A run whose stage fails the lab's acquisition gate, for engine findings
+or excluded blocks, ends as failed with the gate's line in its log.
+
+`judge_candidate` takes the newest finished lab run of the candidate's
+current weights in each of Sevens, Street, Gutter and Beach Bowl, preferring
+fresh-seed runs to pilots. It pools them weighted by games and applies the
+ship rule: the pooled change is not below zero, and no game type and no
+roster within one has an interval wholly below zero. Until every game type
+has a run it says `incomplete`.
+
+`cancel_run` stops the local job and the processes it started on Daily
+Driver and the fleet hosts.

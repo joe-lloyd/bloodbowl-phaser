@@ -1,0 +1,433 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { describe, expect, it } from "vitest";
+import { STOP } from "../../training/server/jobs";
+import { mcpServer } from "../../training/server/mcp";
+import { SAVED_AT, server, writeFiles } from "./trainingServer";
+
+const BRAVER = {
+  name: "Braver Halflings",
+  note: "Hit harder.",
+  layers: { weights: { casualtyHit: 60 } },
+};
+
+const SUMMARY = JSON.stringify({
+  comparisons: { overall: { games: 11, points: 0.5625, ci: [0.5, 0.625] } },
+  rosters: [
+    { roster: "Dwarf", games_per_policy: 5, points_delta: -0.5 },
+    { roster: "Halfling", games_per_policy: 5, points_delta: 0.5 },
+    { roster: "Orc", games_per_policy: 1, points_delta: -1 },
+  ],
+});
+
+const BLOCKS = ["b1", "b2", "b3", "b4", "b5"];
+const TEAM_GAMES = [
+  "game,block,policy,roster,points",
+  ...BLOCKS.flatMap((block) => [
+    `${block}a,${block},candidate,Halfling,1`,
+    `${block}a,${block},frozen,Dwarf,0.5`,
+    `${block}b,${block},frozen,Halfling,0.5`,
+    `${block}b,${block},candidate,Dwarf,0`,
+  ]),
+  "b1c,b1,candidate,Orc,0",
+  "b1c,b1,frozen,Orc,1",
+].join("\n");
+
+const SCORECARD = {
+  kind: "lab",
+  stage: "pilot",
+  gameType: "sevens",
+  games: 11,
+  pooled: { value: 0.125, low: 0, high: 0.25 },
+  rosters: [
+    {
+      roster: "Dwarf",
+      games: 5,
+      blocks: 5,
+      change: -0.5,
+      interval: { low: -0.5, high: -0.5 },
+    },
+    {
+      roster: "Halfling",
+      games: 5,
+      blocks: 5,
+      change: 0.5,
+      interval: { low: 0.5, high: 0.5 },
+    },
+    { roster: "Orc", games: 1, blocks: 1, change: -1, interval: null },
+  ],
+};
+
+const finishLab = (folder: string) => {
+  writeFiles(folder, {
+    "report/summary.json": SUMMARY,
+    "report/team-games.csv": TEAM_GAMES,
+    exit: "0\n",
+  });
+};
+
+async function pilot() {
+  const run = server();
+  await run.call("save_candidate", BRAVER);
+  const started = await run.call("start_run", {
+    kind: "pilot",
+    candidate: "braver-halflings",
+    gameType: "sevens",
+  });
+  const [first] = run.launched;
+  if (!first) throw new Error("Nothing was launched");
+  return { ...run, started, first };
+}
+
+describe("training ground runs", () => {
+  it("starts a pilot of a saved candidate on Daily Driver and follows it to its scorecard", async () => {
+    const { call, started, first, finish, dir } = await pilot();
+    const folder = path.join(dir, "runs", "pilot-20261128-120000");
+
+    expect(started).toEqual({
+      status: 200,
+      body: {
+        id: "pilot-20261128-120000",
+        request: {
+          kind: "pilot",
+          candidate: "braver-halflings",
+          gameType: "sevens",
+        },
+        candidateName: "Braver Halflings",
+        seed: null,
+        startedAt: SAVED_AT,
+        state: "running",
+        progress: { stage: "pilot", done: 0, total: 0 },
+        log: [],
+        result: null,
+      },
+    });
+    expect(first.folder).toBe(folder);
+    expect(first.job.args).toEqual([folder, "pilot", "pilot"]);
+    expect(first.job.env).toEqual({
+      BB7_WEIGHTS: path.join(folder, "candidate.json"),
+      BB7_LAB_TAG: "pilot-20261128-120000",
+      BB7_GAME_TYPE: "sevens",
+      BB7_ROSTERS: "",
+    });
+    expect(readFileSync(path.join(folder, "candidate.json"), "utf8")).toBe(
+      readFileSync(path.join(dir, "braver-halflings.json"), "utf8")
+    );
+
+    writeFiles(folder, {
+      log: 'lab contracts passed\n{"done":40,"total":192,"seconds":12.5}\n',
+    });
+    const halfway = await call("get_run", { id: "pilot-20261128-120000" });
+    expect(halfway.body).toMatchObject({
+      state: "running",
+      progress: { stage: "pilot", done: 40, total: 192 },
+      log: ["lab contracts passed", '{"done":40,"total":192,"seconds":12.5}'],
+    });
+
+    finishLab(folder);
+    finish(1001);
+    const done = await call("get_run", { id: "pilot-20261128-120000" });
+    expect(done.body).toMatchObject({ state: "finished", result: SCORECARD });
+  });
+
+  it("keeps a run and its result after the server restarts", async () => {
+    const { dir, first, finish } = await pilot();
+    finishLab(first.folder);
+    finish(1001);
+
+    const restarted = server(dir);
+
+    const listed = await restarted.call("list_runs", {});
+    expect(listed.body).toEqual({
+      runs: [
+        {
+          id: "pilot-20261128-120000",
+          request: {
+            kind: "pilot",
+            candidate: "braver-halflings",
+            gameType: "sevens",
+          },
+          candidateName: "Braver Halflings",
+          seed: null,
+          startedAt: SAVED_AT,
+          state: "finished",
+          progress: { stage: "pilot", done: 0, total: 0 },
+        },
+      ],
+    });
+    const run = await restarted.call("get_run", {
+      id: "pilot-20261128-120000",
+    });
+    expect(run.body).toMatchObject({ state: "finished", result: SCORECARD });
+  });
+
+  it("marks a run that stopped without finishing as failed and shows why", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, {
+      log: "Commit acquisition inputs before exporting them.\n",
+      exit: "2\n",
+    });
+    finish(1001);
+
+    const run = await call("get_run", { id: "pilot-20261128-120000" });
+
+    expect(run.body).toMatchObject({
+      state: "failed",
+      log: ["Commit acquisition inputs before exporting them."],
+      result: null,
+    });
+  });
+
+  it("judges a candidate across game types from its latest runs of the current weights", async () => {
+    const { call, first, finish } = await pilot();
+    finishLab(first.folder);
+    finish(1001);
+    const study = await call("start_run", {
+      kind: "study",
+      candidate: "braver-halflings",
+      gameType: "gutter-bowl",
+      rosters: ["Dwarf", "Halfling"],
+    });
+    expect(study.body).toMatchObject({
+      id: "study-20261128-120000",
+      seed: 2_000_000_000,
+    });
+
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+
+    expect(judged.body).toEqual({
+      candidate: "braver-halflings",
+      gameTypes: [
+        {
+          gameType: "sevens",
+          run: { id: "pilot-20261128-120000", kind: "pilot" },
+          result: SCORECARD,
+        },
+        { gameType: "gutter-bowl", run: null, result: null },
+        { gameType: "street-bowl", run: null, result: null },
+        { gameType: "beach-bowl", run: null, result: null },
+      ],
+      pooled: { value: 0.125, low: 0, high: 0.25 },
+      verdict: "fails",
+      blockers: [
+        {
+          gameType: "sevens",
+          roster: "Dwarf",
+          change: { value: -0.5, low: -0.5, high: -0.5 },
+        },
+      ],
+    });
+
+    await call("save_candidate", {
+      ...BRAVER,
+      layers: { weights: { casualtyHit: 70 } },
+    });
+    const edited = await call("judge_candidate", { id: "braver-halflings" });
+    expect(edited.body).toMatchObject({
+      pooled: null,
+      verdict: "incomplete",
+      blockers: [],
+    });
+  });
+
+  it("starts a study of chosen rosters and the full lab, each on fresh seeds", async () => {
+    const { call, launched, dir } = await pilot();
+    await call("start_run", {
+      kind: "study",
+      candidate: "braver-halflings",
+      gameType: "street-bowl",
+      rosters: ["Wood Elf", "Dwarf"],
+    });
+    await call("start_run", { kind: "full", candidate: "braver-halflings" });
+
+    const study = path.join(dir, "runs", "study-20261128-120000");
+    const full = path.join(dir, "runs", "full-20261128-120000");
+    expect(launched.slice(1).map(({ job }) => job.args)).toEqual([
+      [study, "study", "study"],
+      [full, "full", "confirmation"],
+    ]);
+    expect(launched.slice(1).map(({ job }) => job.env)).toEqual([
+      {
+        BB7_CONFIRMATION_SEED_BASE: "2000000000",
+        BB7_HEURISTIC_SEED_BASE: "2002000000",
+        BB7_WEIGHTS: path.join(study, "candidate.json"),
+        BB7_LAB_TAG: "study-20261128-120000",
+        BB7_GAME_TYPE: "street-bowl",
+        BB7_ROSTERS: "Wood Elf,Dwarf",
+      },
+      {
+        BB7_CONFIRMATION_SEED_BASE: "2004000000",
+        BB7_HEURISTIC_SEED_BASE: "2006000000",
+        BB7_WEIGHTS: path.join(full, "candidate.json"),
+        BB7_LAB_TAG: "full-20261128-120000",
+        BB7_GAME_TYPE: "sevens",
+        BB7_ROSTERS: "",
+      },
+    ]);
+  });
+});
+
+describe("training ground fleet runs", () => {
+  it("starts a coverage run on the fleet and cancels it on every machine", async () => {
+    const { call, launched, stopped, dir } = server();
+    const started = await call("start_run", {
+      kind: "coverage",
+      gameType: "deathbowl",
+      games: 64,
+    });
+    const folder = path.join(dir, "runs", "coverage-20261128-120000");
+    expect(started.body).toMatchObject({ seed: 2_000_000, state: "running" });
+    expect(launched[0]?.job.args).toEqual([
+      folder,
+      "coverage-20261128-120000",
+      "coverage",
+      "64",
+      "2000000",
+      "scripts/coach/action-coverage/run.ts",
+      "--game-type",
+      "deathbowl",
+    ]);
+
+    const cancelled = await call("cancel_run", {
+      id: "coverage-20261128-120000",
+    });
+
+    expect(cancelled.body).toMatchObject({ state: "cancelled" });
+    expect(stopped).toEqual([1001]);
+    expect(launched[1]?.job).toEqual({
+      script: STOP,
+      args: ["coverage-20261128-120000"],
+      env: { FLEET: path.join(dir, "fleet", "fleet.sh") },
+    });
+    const again = await call("cancel_run", { id: "coverage-20261128-120000" });
+    expect(again).toEqual({
+      status: 400,
+      body: { error: "coverage-20261128-120000 is not running" },
+    });
+  });
+
+  it("reads a finished Deathbowl bench's place gain", async () => {
+    const { call, launched, finish } = server();
+    await call("start_run", {
+      kind: "bench",
+      coach: "planner",
+      vs: "heuristic",
+      games: 8,
+    });
+    const folder = launched[0]?.folder ?? "";
+    writeFiles(folder, {
+      "bench.json": JSON.stringify({
+        summary: {
+          coach: "planner",
+          vs: "heuristic",
+          matches: 8,
+          fullTime: 7,
+          meanPlace: { coach: 2.25, vs: 2.75 },
+          placeGain: { mean: 0.5, low: -0.25, high: 1.25 },
+          meanPoints: { coach: 6, vs: 4 },
+        },
+        results: [],
+      }),
+      exit: "0\n",
+    });
+    finish(1001);
+
+    const run = await call("get_run", { id: "bench-20261128-120000" });
+
+    expect(run.body).toMatchObject({
+      request: { kind: "bench", coach: "planner", vs: "heuristic", games: 8 },
+      seed: 1,
+      state: "finished",
+      result: {
+        kind: "bench",
+        matches: 8,
+        fullTime: 7,
+        placeGain: { value: 0.5, low: -0.25, high: 1.25 },
+        meanPlace: { coach: 2.25, vs: 2.75 },
+        meanPoints: { coach: 6, vs: 4 },
+      },
+    });
+  });
+});
+
+const RECORDED_PILOT = readFileSync(
+  path.join(import.meta.dirname, "fixtures", "street-bowl-pilot-log.txt"),
+  "utf8"
+);
+
+describe("training ground run progress", () => {
+  it("keeps a finished pilot's last count through its stage gate", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, { log: RECORDED_PILOT, exit: "0\n" });
+    finish(1001);
+
+    const listed = await call("list_runs", {});
+
+    expect(listed.body).toMatchObject({
+      runs: [
+        {
+          state: "finished",
+          progress: { stage: "pilot", done: 192, total: 192 },
+        },
+      ],
+    });
+  });
+
+  it("moves a full lab on to confirmation after the pilot's gate", async () => {
+    const { call, launched } = await pilot();
+    await call("start_run", { kind: "full", candidate: "braver-halflings" });
+    const full = launched[1];
+    if (!full) throw new Error("The full lab was not launched");
+    writeFiles(full.folder, { log: RECORDED_PILOT });
+
+    const run = await call("get_run", { id: "full-20261128-120000" });
+
+    expect(run.body).toMatchObject({
+      state: "running",
+      progress: { stage: "confirmation", done: 0, total: 0 },
+    });
+  });
+});
+
+describe("training ground MCP discovery", () => {
+  it("advertises start_run's inputs and starts a run with them", async () => {
+    const { handlers, launched } = server();
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await mcpServer(handlers).connect(serverSide);
+    const client = new Client({ name: "test", version: "1.0.0" });
+    await client.connect(clientSide);
+
+    const { tools } = await client.listTools();
+    const start = tools.find(({ name }) => name === "start_run");
+
+    expect(start?.inputSchema.required).toEqual(["kind"]);
+    expect(Object.keys(start?.inputSchema.properties ?? {})).toEqual([
+      "kind",
+      "candidate",
+      "gameType",
+      "rosters",
+      "games",
+      "coach",
+      "vs",
+    ]);
+    expect(start?.inputSchema.properties?.["kind"]).toMatchObject({
+      enum: ["pilot", "full", "study", "coverage", "bench"],
+    });
+    const started = await client.callTool({
+      name: "start_run",
+      arguments: { kind: "coverage", gameType: "deathbowl", games: 64 },
+    });
+    expect(started.isError).toBe(false);
+    expect(launched.map(({ job }) => job.args.slice(1, 5))).toEqual([
+      ["coverage-20261128-120000", "coverage", "64", "2000000"],
+    ]);
+    const refused = await client.callTool({
+      name: "start_run",
+      arguments: { kind: "pilot" },
+    });
+    expect(refused.isError).toBe(true);
+    await client.close();
+  });
+});

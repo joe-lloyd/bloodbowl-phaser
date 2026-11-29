@@ -1,12 +1,14 @@
 import type { z } from "zod";
 import {
   ALL_ROSTERS,
+  runRequestSchema,
   TOOLS,
   type ToolName,
   type ToolOutput,
 } from "../boundary/schemas";
 import { teamList, teamView, weightsView } from "../catalogue/views";
 import type { CandidateStore } from "./candidates";
+import type { RunStore } from "./runs";
 
 const serve =
   <Input extends z.ZodType, Output>(
@@ -16,19 +18,35 @@ const serve =
   (raw: unknown): Output =>
     run(schema.parse(raw));
 
-export function toolHandlers(store: CandidateStore) {
+interface Stores {
+  candidates: CandidateStore;
+  runs: RunStore;
+}
+
+export function toolHandlers({ candidates, runs }: Stores) {
   return {
     list_weights: serve(TOOLS.list_weights.input, weightsView),
     list_teams: serve(TOOLS.list_teams.input, () => teamList(ALL_ROSTERS)),
     get_team: serve(TOOLS.get_team.input, teamView),
     list_candidates: serve(TOOLS.list_candidates.input, () => ({
-      candidates: store.list(),
+      candidates: candidates.list(),
     })),
-    get_candidate: serve(TOOLS.get_candidate.input, ({ id }) => store.get(id)),
-    save_candidate: serve(TOOLS.save_candidate.input, store.save),
+    get_candidate: serve(TOOLS.get_candidate.input, ({ id }) =>
+      candidates.get(id)
+    ),
+    save_candidate: serve(TOOLS.save_candidate.input, candidates.save),
     delete_candidate: serve(TOOLS.delete_candidate.input, ({ id }) => ({
-      deleted: store.remove(id),
+      deleted: candidates.remove(id),
     })),
+    start_run: serve(TOOLS.start_run.input, (fields) =>
+      runs.start(runRequestSchema.parse(fields))
+    ),
+    list_runs: serve(TOOLS.list_runs.input, () => ({ runs: runs.list() })),
+    get_run: serve(TOOLS.get_run.input, ({ id }) => runs.get(id)),
+    cancel_run: serve(TOOLS.cancel_run.input, ({ id }) => runs.cancel(id)),
+    judge_candidate: serve(TOOLS.judge_candidate.input, ({ id }) =>
+      runs.judge(id)
+    ),
   } satisfies { [N in ToolName]: (raw: unknown) => ToolOutput<N> };
 }
 

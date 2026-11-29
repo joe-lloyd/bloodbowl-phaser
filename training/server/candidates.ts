@@ -96,9 +96,12 @@ function refuseRename(taken: string, name: string): void {
     );
 }
 
+export const candidateFile = (dir: string, id: string) =>
+  path.join(dir, `${id}.json`);
+
 export function candidateStore({ dir, now }: StoreArgs) {
   mkdirSync(dir, { recursive: true });
-  const weightFile = (id: string) => path.join(dir, `${id}.json`);
+  const weightFile = (id: string) => candidateFile(dir, id);
   const aboutFile = (id: string) => path.join(dir, `${id}.about.json`);
 
   const about = (id: string) =>
