@@ -197,8 +197,8 @@ turns hold only a few hundred swings. Swinging first has its own risk:
 when the planner chose to declare him first in a later Sevens turn, he
 turned the ball over 13% of the time, against 7% when he went fourth or
 later, and a turnover loses the rest of the turn. That is what happened
-under the planner's own order, not a test of forcing him first. The small
-gain from moving him earlier did not justify a change, so the order stays
+under the planner's own order, not a test of forcing him first. With so few
+hits on team-mates who had moved, nothing was tested, and the order stays
 with the planner's values. `scripts/coach/policy-lab/swings.ts` counts these
 in a lab stage.
 
@@ -249,7 +249,7 @@ more, which came out at +0.8, −0.3 to +2.1. Its row pools all six:
 | Gutter Bowl | +0.2, −0.4 to +0.8 | +0.9, −2.1 to +3.4 | 6.1                               | 1.34, 0.71                                | 0.57                      | 29%       |
 
 Pooled over the four types the bombs took 50.0% of the points, 49.7 to 50.2,
-and they helped in no game type. A bomb catches no more opponents where
+and no game type showed a clear benefit. A bomb catches no more opponents where
 teams line up face to face, and the coach throws fewer there. One likely
 reason, not yet measured: this generator throws only from an unmarked
 square, and a line of scrimmage marks the Bomma more often. The Gutter Bowl
