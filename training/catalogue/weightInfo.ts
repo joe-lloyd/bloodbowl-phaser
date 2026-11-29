@@ -192,6 +192,36 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     group: "hitting",
     description: "Bonus for knocking down a player next to their carrier.",
   },
+  targetStrength: {
+    label: "Hit the strong ones",
+    group: "hitting",
+    description:
+      "Bonus per point of the target's Strength, so of two equal hits it takes the stronger player off his feet.",
+  },
+  scorerDown: {
+    label: "Knock down a scarce scorer",
+    group: "hitting",
+    description:
+      "Worth of knocking down a player their team needs to score, scaled by how few others could carry the ball in his place. The last fast handler counts nearly in full, and one of five counts for little.",
+  },
+  scorerOut: {
+    label: "Take a scarce scorer off the pitch",
+    group: "hitting",
+    description:
+      "Worth of injuring or knocking out that same scarce scorer, times the chance a block or foul does it.",
+  },
+  scorerNearBall: {
+    label: "Scorer next to a loose ball",
+    group: "hitting",
+    description:
+      "Extra share of a scorer's worth when a loose ball is within his reach, as 0.5 means half as much again.",
+  },
+  stopperDown: {
+    label: "Knock down a scarce stopper",
+    group: "hitting",
+    description:
+      "While we hold the ball, worth of knocking down a fast, strong or tackling player their team needs to stop our carrier, scaled by how few others could do it.",
+  },
   freeCarrier: {
     label: "Free our carrier",
     group: "hitting",
