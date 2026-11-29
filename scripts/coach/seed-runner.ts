@@ -1,0 +1,100 @@
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { type CoverageGameType, coverageGameTypeOf } from "./action-coverage/play";
+import { processPool } from "./policy-study/pool";
+
+export const SEED_OPTIONS = {
+  "game-type": { type: "string", default: "sevens" },
+  games: { type: "string", default: "64" },
+  seed: { type: "string", default: "1" },
+  workers: { type: "string", default: "4" },
+  worker: { type: "boolean", default: false },
+} as const;
+
+interface SeedValues {
+  "game-type": string;
+  games: string;
+  seed: string;
+  workers: string;
+  worker: boolean;
+  out: string;
+}
+
+type Common = Omit<SeedRun, "play" | "merge">;
+
+export function seedCommand(values: SeedValues, entry: string): { gameType: CoverageGameType; common: Common } {
+  const gameType = coverageGameTypeOf(values["game-type"]);
+  return {
+    gameType,
+    common: {
+      entry: fileURLToPath(entry),
+      args: process.argv.slice(2),
+      label: gameType,
+      out: values.out,
+      first: Number(values.seed),
+      games: Number(values.games),
+      workers: Number(values.workers),
+      worker: values.worker,
+    },
+  };
+}
+
+export interface SeedRun {
+  entry: string;
+  args: string[];
+  label: string;
+  out: string;
+  first: number;
+  games: number;
+  workers: number;
+  worker: boolean;
+  play: (seed: number) => Promise<unknown>;
+  merge: (partFiles: string[]) => unknown;
+}
+
+function atomic(file: string, data: unknown): void {
+  writeFileSync(`${file}.tmp`, JSON.stringify(data));
+  renameSync(`${file}.tmp`, file);
+}
+
+const partsOf = (run: SeedRun) => `${run.out}.parts`;
+const partFile = (run: SeedRun, seed: number) => path.join(partsOf(run), `${String(seed)}.json`);
+
+async function playOne(run: SeedRun, seed: number): Promise<void> {
+  try {
+    atomic(partFile(run, seed), await run.play(seed));
+    process.send?.({ done: String(seed) });
+  } catch (error) {
+    process.send?.({ error: `seed ${String(seed)}: ${String(error)}` });
+  }
+}
+
+function work(run: SeedRun): void {
+  console.log = () => undefined;
+  console.info = () => undefined;
+  console.debug = () => undefined;
+  console.warn = () => undefined;
+  process.on("message", (seed: number | false) => {
+    if (seed === false) process.disconnect();
+    else void playOne(run, seed);
+  });
+  process.send?.({ ready: true });
+}
+
+async function lead(run: SeedRun): Promise<void> {
+  const seeds = Array.from({ length: run.games }, (_, i) => run.first + i);
+  mkdirSync(partsOf(run), { recursive: true });
+  const pending = seeds.filter((seed) => !existsSync(partFile(run, seed)));
+  const started = Date.now();
+  await processPool(run.entry, run.args, pending, run.workers);
+  atomic(run.out, run.merge(seeds.map((seed) => partFile(run, seed))));
+  rmSync(partsOf(run), { recursive: true, force: true });
+  const minutes = ((Date.now() - started) / 60_000).toFixed(1);
+  console.log(`${String(seeds.length)} ${run.label} matches written to ${run.out} in ${minutes} minutes`);
+}
+
+export async function runSeeds(run: SeedRun): Promise<void> {
+  if (run.worker) work(run);
+  else await lead(run);
+}
