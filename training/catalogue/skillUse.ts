@@ -105,7 +105,7 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.ANIMOSITY]: ENGINE,
   [SkillType.BALL_AND_CHAIN]: ignores(NEVER_OFFERED),
   [SkillType.BLOODLUST]: chooses("Plans feeding and decides its reactions."),
-  [SkillType.BOMBARDIER]: ignores("Bombs are never offered to any coach."),
+  [SkillType.BOMBARDIER]: ignores("Offered, but no plan throws a bomb."),
   [SkillType.BONE_HEAD]: ignores(UNRELIABLE),
   [SkillType.BREATHE_FIRE]: ignores(NEVER_OFFERED),
   [SkillType.BREATHE_FIRE_ICE]: ignores(NEVER_OFFERED),

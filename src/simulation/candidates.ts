@@ -72,6 +72,7 @@ const SUPPORTED_DECLARATIONS = new Set<ActionType>([
   "gaze",
   "throwTeamMate",
   "punt",
+  "throwBomb",
 ]);
 
 function playerTargetCandidates(

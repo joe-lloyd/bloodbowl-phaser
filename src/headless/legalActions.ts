@@ -142,7 +142,7 @@ function playerActions({
       canFoul: against.foul.length > 0,
       carriesBall: ballOnSquare(state, square),
       canBlock: adjacentStanding.length > 0,
-    }).filter((action) => kickoffTurnAllows(state, action))
+    }).filter((action) => turnAllows(state, action))
   );
   if (actions.length === 0) return null;
 
@@ -172,6 +172,11 @@ function playerActions({
     ).map((mate) => mate.id);
   }
   return entry;
+}
+
+function turnAllows(state: GameState, action: ActionType): boolean {
+  if (action === "throwBomb" && state.turn.hasThrownBomb) return false;
+  return kickoffTurnAllows(state, action);
 }
 
 function targetsInReach({
@@ -235,6 +240,7 @@ function declarableActions({
     ["throwTeamMate", availability.throwTeammate || availability.kickTeammate],
     ["punt", availability.punt],
     ["gaze", availability.gaze],
+    ["throwBomb", availability.throwBomb],
 
     ["foul", canFoul && availability.foul],
   ]);
