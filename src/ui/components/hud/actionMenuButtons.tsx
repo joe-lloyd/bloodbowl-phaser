@@ -76,7 +76,6 @@ const BLOCK_ACTIONS: MenuAction[] = [
     action: "blitz",
     label: "BLITZ",
     hotkey: "z",
-    sub: "1/Turn",
     color: "red",
   },
 ];
@@ -87,14 +86,12 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "pass",
     label: "PASS",
     hotkey: "p",
-    sub: "1/Turn",
     color: "yellow",
   },
   {
     when: "punt",
     action: "punt",
     label: "PUNT",
-    sub: "1/Turn",
     color: "yellow",
   },
   {
@@ -102,7 +99,6 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "handoff",
     label: "HAND-OFF",
     hotkey: "h",
-    sub: "1/Turn",
     color: "yellow",
   },
   {
@@ -110,7 +106,6 @@ const OTHER_ACTIONS: MenuAction[] = [
     action: "foul",
     label: "FOUL",
     hotkey: "f",
-    sub: "1/Turn",
     color: "purple",
   },
   {
@@ -203,14 +198,12 @@ interface ActionListProps {
   canRazzle: boolean;
   razzleOn: boolean;
   onToggleRazzle: () => void;
-  secondActionAfter: ActionType | undefined;
   rivals: readonly RivalTarget[];
 }
 export function ActionList(props: ActionListProps) {
   const {
     compact,
     availability: a,
-    secondActionAfter,
     hasActed,
     onAction,
   } = props;
@@ -235,11 +228,6 @@ export function ActionList(props: ActionListProps) {
             onAction={onAction}
           />
         ))}
-        {secondActionAfter && !compact && (
-          <div className="px-1 py-1 text-center text-hud-sm italic text-hud-dim">
-            Pick the second Action, or end the activation.
-          </div>
-        )}
         <ActionButton
           action="forgoe"
           label="END ACTIVATION"
@@ -303,7 +291,6 @@ function actionOffers(props: ActionListProps): MenuButton[] {
       action: "blitz",
       blockReplacement: replacement,
       label: `BLITZ (WITH ${BLOCK_REPLACEMENT_DEFINITIONS[replacement].label.toUpperCase()})`,
-      sub: "1/Turn",
       color: "red",
     });
   if (targeted) buttons.push(...targetOffers("foul", props));

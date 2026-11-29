@@ -181,7 +181,6 @@ function PlayerActionMenuView({
             onToggleRazzle={() => {
               setRazzleOn((on) => !on);
             }}
-            secondActionAfter={secondActionAfter}
           />
         )}
       </Panel>

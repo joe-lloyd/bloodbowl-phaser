@@ -153,7 +153,7 @@ export const CoinFlipOverlay: React.FC<CoinFlipProps> = ({ eventBus }) => {
           note={
             computerWon
               ? `${computer.opponentName} chooses to receive`
-              : "Choose to kick or receive"
+              : undefined
           }
         />
       )}

@@ -99,17 +99,6 @@ function valueFaceClass(value: DiceRow["value"]): string {
     : "!h-auto max-w-[40%] whitespace-normal break-words py-0.5 text-center font-hud-label !text-[0.6875em] font-bold leading-tight";
 }
 
-const CATEGORY_LABELS: Record<LogEntryCategory, string> = {
-  weather: "Weather",
-  kickoff: "Kickoff",
-  skill: "Skill",
-  reroll: "Re-roll",
-  score: "Score",
-  drive: "Drive",
-  action: "Action",
-  info: "Info",
-};
-
 const getTeamColorClass = (teamId?: string) => {
   if (!teamId || typeof teamId !== "string")
     return "bg-white/[0.03] border-hud-edge";
@@ -496,9 +485,6 @@ export const DiceLog: React.FC<DiceLogProps> = ({ eventBus }) => {
                   >
                     <div className="flex items-center gap-2 py-1.5 pl-2.5 pr-1.5">
                       <div className="flex min-w-0 flex-1 flex-col items-start">
-                        <span className="font-hud-label text-[0.75em] font-bold uppercase tracking-[0.08em] text-hud-dim">
-                          {CATEGORY_LABELS[log.category]}
-                        </span>
                         <span className="font-hud-body text-[0.8125em] font-semibold leading-snug text-hud-bone">
                           {log.headline}
                         </span>

@@ -89,9 +89,6 @@ export function InducementSelectionPanel({
         </HudButton>
       }
     >
-      <p className="mb-2 text-hud-dim">
-        Both teams are ready. Confirm your selection before the coin toss.
-      </p>
       <p className="mb-4 font-hud-display text-hud-xl text-hud-gold">
         {(budget - spent).toLocaleString()} / {budget.toLocaleString()} gold
         remaining

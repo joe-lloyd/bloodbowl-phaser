@@ -327,7 +327,7 @@ function OnlineToss({ code, lobby, match, eventBus }: Props) {
           name={winner.name}
           note={
             iWon
-              ? "Choose to kick or receive"
+              ? undefined
               : `${match.opponentName} is choosing to kick or receive…`
           }
         />
