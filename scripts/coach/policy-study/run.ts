@@ -74,7 +74,7 @@ const getTeam = (id: string) => {
     : teamFromVariant(byId.get(id)!, gameType);
 };
 const opponent = flag("opponent", "planner");
-if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
+if (!["planner", "heuristic", "hard", "legend", "standard"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
 const candidateKind = flag("candidate", "planner");
@@ -198,7 +198,28 @@ async function frozenFormats(): Promise<FormatActivator | null> {
   return module;
 }
 
-if (args.includes("--worker")) {
+interface LevelSource {
+  coachFor: (difficulty: "standard") => Coach;
+}
+
+function choosesLevels(module: unknown): module is LevelSource {
+  return (
+    typeof module === "object" &&
+    module !== null &&
+    "coachFor" in module &&
+    typeof module.coachFor === "function"
+  );
+}
+
+async function frozenCoach(): Promise<Coach> {
+  if (opponent === "standard") {
+    const levels: unknown = await import(
+      pathToFileURL(path.join(frozen, "src/simulation/ai/difficulty.ts")).href
+    );
+    if (!choosesLevels(levels))
+      throw new Error("The frozen tree has no Standard level");
+    return { ...levels.coachFor("standard"), name: "standard-frozen" };
+  }
   const module = await import(
     pathToFileURL(path.join(frozen, "src/simulation/commands/shared.ts")).href
   );
@@ -206,6 +227,11 @@ if (args.includes("--worker")) {
     ...module.makeCoach(opponent, []),
     name: "planner-frozen",
   };
+  return legacy;
+}
+
+if (args.includes("--worker")) {
+  const legacy = await frozenCoach();
   const frozenFormat = await frozenFormats();
   process.on("message", async (job: PolicyJob | false) => {
     if (!job) {

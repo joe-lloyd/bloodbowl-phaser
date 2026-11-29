@@ -20,8 +20,11 @@ weights="${BB7_WEIGHTS:-}"
 game_type="${BB7_GAME_TYPE:-sevens}"
 rosters="${BB7_ROSTERS:-}"
 tag="${BB7_LAB_TAG:-}"
+level="${BB7_LEVEL:-planner}"
 case "$game_type" in sevens|street-bowl|beach-bowl|gutter-bowl) ;; *) echo 'BB7_GAME_TYPE must be sevens, street-bowl, beach-bowl or gutter-bowl' >&2; exit 2;; esac
 if test "$mode" = full && test "$game_type" != sevens; then echo 'The full lab plays Sevens; run a study for other game types' >&2; exit 2; fi
+case "$level" in planner|standard) ;; *) echo 'BB7_LEVEL must be planner or standard' >&2; exit 2;; esac
+if test "$mode" = full && test "$level" != planner; then echo 'The full lab plays the planner; run a pilot or study for Standard' >&2; exit 2; fi
 case "$rosters" in *[!A-Za-z\ ,]*) echo 'BB7_ROSTERS lists roster names separated by commas' >&2; exit 2;; esac
 case "$tag" in *[!a-z0-9-]*) echo 'BB7_LAB_TAG takes lowercase letters, digits and hyphens' >&2; exit 2;; esac
 with_weights=no
@@ -38,10 +41,10 @@ ssh -o BatchMode=yes daily-driver mkdir -p "$remote_root/candidate" "$remote_roo
 git archive --format=tar.gz HEAD | ssh daily-driver "tee '$remote_root/candidate-source.tar.gz' | tar -xz -C '$remote_root/candidate'"
 git archive --format=tar.gz "$baseline" | ssh daily-driver "tee '$remote_root/frozen-source.tar.gz' | tar -xz -C '$remote_root/frozen'"
 if test "$with_weights" = yes; then ssh daily-driver "cat > '$remote_root/candidate-weights.json'" < "$weights"; fi
-ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" <<'REMOTE'
+ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" "$level" <<'REMOTE'
 set -euo pipefail
 export PATH="/Users/joelloyd/.nvm/versions/node/v24.3.0/bin:$PATH"
-lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"
+lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"; level="${11}"
 if test "$reuse_root" = -; then reuse_root=""; fi
 cd "$lab_root/candidate"
 for source_root in "$lab_root/candidate" "$lab_root/frozen"; do
@@ -78,6 +81,8 @@ plays() {
 common=(--lab --baseline "$lab_root/frozen" --baseline-revision "$baseline" --revision "$revision" --workers 8)
 if test "$game_type" != sevens; then common+=(--game-type "$game_type"); fi
 if test "$with_weights" = yes; then common+=(--weights "$lab_root/candidate-weights.json"); fi
+# Standard against Standard: both sides keep their game plans and variety.
+if test "$level" = standard; then common+=(--candidate standard --opponent standard); fi
 # A study plays fresh seeds of one game type, kept to the named rosters' games when any are named.
 if test "$mode" = study; then
   if test "$rosters" = -; then focus=(); else focus=(--rosters "$rosters"); fi
