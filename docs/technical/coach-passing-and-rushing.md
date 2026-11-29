@@ -7,7 +7,7 @@ This is the research for the training-ground work on rushing (TG6) and passing (
 - **On the boards the coach reaches today, a stronger coach also declines the pass.** At every pass chance the planner turned down, the probe played the position out twice on the same dice: once as the planner chose, once with the pass forced. In Sevens, for teams without Set Piece, the forced pass lost 0.40 touchdowns on average and came out clearly better in 13 of 611 (2%) tries. That is the test's false-positive rate. Hard, offered a pass in its shortlist, took it 4 times in 110. Street, Gutter and Beach Bowl agree.
 - **The exception is Set Piece, and the planner never prices it.** Set Piece is a Desperate Measure: the pass is accurate on a 2+ and caught on a 2+, whatever the PA and AG. The simulation runner gives every Sevens team five free Desperate Measures, so 62% of teams hold it. For them a forced pass came out clearly better in 9% of tries, a Long pass in 29%, and Hard took the shortlisted pass 42 times in 166. Nothing in `src/simulation/ai/` mentions Set Piece.
 - **The owner's bars do not hold on today's boards.** Elven Union has the best passing team in Sevens, with an 86% Short pass from its Thrower to its Catcher. Without Set Piece the stronger coach found a clearly better pass in 1 of 22 of its pass-chance turns, and Hard passed 0 times in 9. No passing tier reached more than 3% of games. Nurgle passes in about 2% of games, near the under-1% bar, but with Set Piece the poorest passers gain most, because Set Piece ignores their PA and AG.
-- **Rushing a receiver into scoring range, the move the 0.92 floor refuses, loses a little today.** A forced Rush into a square from which the player could take a hand-off or pass and score next turn lost about 0.03 touchdowns on average in every game type, clearly better 1% to 6% of the time and clearly worse 10% to 15%. The floor is right for the plans the coach has now, because nothing next turn uses the threat the Rush creates.
+- **Rushing a receiver into scoring range, the move the 0.92 floor refuses, loses a little today.** A forced Rush into a square from which the player could take a hand-off or pass and score next turn lost 0.03 to 0.04 touchdowns on average in every game type, clearly better 1% to 6% of the time and clearly worse 10% to 15%. The floor is right for the plans the coach has now, because nothing next turn uses the threat the Rush creates.
 - **Ending a half one square short almost never happens.** The carrier ended one square short in 1 in 1,842 Sevens last turns with the ball. One transfer short is more common: in 177 of 1,842 Sevens last turns only a hand-off or pass could score. The coach tried it in 77% of those and scored in 40%.
 - **The coverage figures in the brief count different things.** Dark Elf's 17 throws are Dump-Off throws by its Runner, accepted by the heuristic and almost never caught; the planner declared one pass. Elven Union's 481 chances are declarations at which the carrier could still Pass, repeated through each turn. With a receiver in range who could score, or who stood three or more squares nearer the end zone, Elven Union had 2.4 such turns a game.
 
@@ -28,7 +28,7 @@ So the gap is not a pass decision the planner gets wrong. It is the boards: rece
 | Observation               | Sevens, Street, Gutter and Beach Bowl  | 640 each, seeds from 51200    | none                               |
 | Observation               | Deathbowl                              | 134, seeds from 51200 | none; the lab cannot play it      |
 | Forced passes and rushes  | Sevens                                 | 270                     | 8 seeds each, Hard on shortlists   |
-| Forced passes and rushes  | Street, Gutter and Beach Bowl          | 117 Street Bowl, 119 Gutter Bowl, 32 Beach Bowl                   | 8 seeds each, Hard on shortlists   |
+| Forced passes and rushes  | Street, Gutter and Beach Bowl          | 117 Street Bowl, 119 Gutter Bowl, 96 Beach Bowl                   | 8 seeds each, Hard on shortlists   |
 
 `scripts/coach/pass-probe/measures.ts` replays the start of each match to record which teams held Set Piece. Only the Sevens simulation grants Desperate Measures; the policy lab and real games have them only when a team buys them with petty cash.
 
@@ -90,45 +90,45 @@ Split by Set Piece, which decides the oracle column:
 | Sevens | 1,820 and 540 | 1.9 | 3% | 2 | 65 | 1462 | 6% | -0.22 | 46 of 276 | 6% (4 to 8) |
 | Street Bowl | 1,514 and 234 | 2.2 | 2% | 1 | 32 | 651 | 3% | -0.22 | 7 of 71 | 3% (2 to 7) |
 | Gutter Bowl | 1,518 and 238 | 1.7 | 3% | 2 | 22 | 537 | 2% | -0.20 | 6 of 65 | 1% (0 to 4) |
-| Beach Bowl | 1,344 and 64 | 1.8 | 2% | 1 | 46 | 149 | 2% | -0.36 | 2 of 17 | 3% (1 to 11) |
+| Beach Bowl | 1,472 and 192 | 1.8 | 2% | 1 | 47 | 451 | 1% | -0.39 | 6 of 58 | 1% (0 to 4) |
 | Deathbowl | 536 and 0 | 0.6 | 1% | 0 | 6 | - | - | - | - | - |
 
 Standard's share of games with a pass, then the games with a clearly better forced pass out of the games with comparisons, per team and game type. Outside Sevens each team has only a handful of games with comparisons, so read the pooled rows above for those types.
 
 | Roster | Sevens | Street Bowl | Gutter Bowl | Beach Bowl | Deathbowl |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Elven Union | 7%; 1 of 16 | 2%; 0 of 7 | 17%; 0 of 7 | 12%; 0 of 2 | 6%; - |
-| Imperial Nobility | 4%; 1 of 16 | 4%; 0 of 7 | 2%; 0 of 7 | 2%; 0 of 2 | 0%; - |
-| High Elf | 9%; 2 of 15 | 13%; 0 of 7 | 4%; 0 of 7 | 14%; 0 of 2 | 12%; - |
-| Skaven | 5%; 3 of 17 | 0%; 0 of 7 | 4%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Underworld Denizens | 0%; 1 of 18 | 4%; 0 of 7 | 4%; 0 of 8 | 2%; 0 of 2 | 0%; - |
-| Vampire | 5%; 2 of 18 | 2%; 1 of 6 | 9%; 0 of 6 | 2%; 0 of 2 | 0%; - |
-| Bretonian | 5%; 3 of 19 | 2%; 2 of 7 | 2%; 0 of 8 | 5%; 0 of 2 | 0%; - |
-| Human | 0%; 1 of 16 | 0%; 0 of 7 | 9%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Witch Elf | 10%; 1 of 18 | 2%; 0 of 7 | 2%; 0 of 7 | 2%; 0 of 2 | 0%; - |
-| Amazon | 5%; 0 of 18 | 6%; 0 of 8 | 4%; 0 of 7 | 5%; 1 of 2 | 0%; - |
-| Chaos Renegade | 2%; 2 of 18 | 4%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Norse | 2%; 1 of 16 | 4%; 1 of 8 | 4%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Orc | 4%; 1 of 17 | 2%; 0 of 8 | 2%; 1 of 8 | 0%; 0 of 2 | 0%; - |
-| Wood Elf | 7%; 2 of 17 | 2%; 0 of 6 | 4%; 0 of 8 | 5%; 0 of 2 | 0%; - |
-| Halfling | 0%; 0 of 16 | 0%; 0 of 8 | 4%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Dark Elf | 0%; 0 of 17 | 0%; 0 of 8 | 6%; 0 of 7 | 7%; 0 of 2 | 0%; - |
-| Gnome | 0%; 1 of 16 | 0%; 0 of 8 | 0%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Tomb Kings | 0%; 0 of 18 | 0%; 2 of 7 | 0%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Chaos Chosen | 2%; 1 of 18 | 2%; 0 of 7 | 2%; 1 of 6 | 0%; 0 of 2 | 0%; - |
-| Lizardmen | 4%; 1 of 16 | 0%; 0 of 7 | 0%; 1 of 7 | 7%; 0 of 2 | 0%; - |
-| Necromantic Horror | 5%; 0 of 16 | 0%; 0 of 7 | 4%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Shambiling Undead | 0%; 0 of 17 | 0%; 0 of 8 | 0%; 0 of 7 | 0%; 0 of 2 | 6%; - |
-| Black Orc | 0%; 1 of 18 | 0%; 1 of 7 | 2%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Chaos Dwarf | 2%; 0 of 16 | 0%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Goblin | 0%; 1 of 15 | 0%; 0 of 8 | 2%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Khorne | 2%; 1 of 16 | 0%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Night Goblin | 0%; 0 of 16 | 0%; 1 of 8 | 4%; 0 of 7 | 0%; 0 of 2 | 0%; - |
-| Ogre | 0%; 0 of 17 | 0%; 0 of 8 | 0%; 0 of 8 | 0%; 0 of 2 | 0%; - |
-| Old World Alliance | 2%; 3 of 17 | 0%; 0 of 8 | 0%; 0 of 9 | 0%; 0 of 2 | 0%; - |
-| Snotling | 3%; 1 of 18 | 2%; 0 of 7 | 2%; 0 of 9 | 0%; 0 of 2 | 0%; - |
-| Dwarf | 0%; 0 of 17 | 0%; 0 of 7 | 0%; 0 of 7 | 2%; 1 of 2 | 0%; - |
-| Nurgle | 2%; 2 of 17 | 0%; 0 of 8 | 0%; 0 of 9 | 0%; 0 of 2 | 0%; - |
+| Elven Union | 7%; 1 of 16 | 2%; 0 of 7 | 17%; 0 of 7 | 13%; 0 of 6 | 6%; - |
+| Imperial Nobility | 4%; 1 of 16 | 4%; 0 of 7 | 2%; 0 of 7 | 2%; 0 of 6 | 0%; - |
+| High Elf | 9%; 2 of 15 | 13%; 0 of 7 | 4%; 0 of 7 | 15%; 0 of 6 | 12%; - |
+| Skaven | 5%; 3 of 17 | 0%; 0 of 7 | 4%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Underworld Denizens | 0%; 1 of 18 | 4%; 0 of 7 | 4%; 0 of 8 | 2%; 0 of 6 | 0%; - |
+| Vampire | 5%; 2 of 18 | 2%; 1 of 6 | 9%; 0 of 6 | 2%; 0 of 6 | 0%; - |
+| Bretonian | 5%; 3 of 19 | 2%; 2 of 7 | 2%; 0 of 8 | 4%; 0 of 6 | 0%; - |
+| Human | 0%; 1 of 16 | 0%; 0 of 7 | 9%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Witch Elf | 10%; 1 of 18 | 2%; 0 of 7 | 2%; 0 of 7 | 2%; 0 of 6 | 0%; - |
+| Amazon | 5%; 0 of 18 | 6%; 0 of 8 | 4%; 0 of 7 | 4%; 1 of 6 | 0%; - |
+| Chaos Renegade | 2%; 2 of 18 | 4%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Norse | 2%; 1 of 16 | 4%; 1 of 8 | 4%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Orc | 4%; 1 of 17 | 2%; 0 of 8 | 2%; 1 of 8 | 0%; 0 of 6 | 0%; - |
+| Wood Elf | 7%; 2 of 17 | 2%; 0 of 6 | 4%; 0 of 8 | 4%; 0 of 6 | 0%; - |
+| Halfling | 0%; 0 of 16 | 0%; 0 of 8 | 4%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Dark Elf | 0%; 0 of 17 | 0%; 0 of 8 | 6%; 0 of 7 | 9%; 0 of 6 | 0%; - |
+| Gnome | 0%; 1 of 16 | 0%; 0 of 8 | 0%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Tomb Kings | 0%; 0 of 18 | 0%; 2 of 7 | 0%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Chaos Chosen | 2%; 1 of 18 | 2%; 0 of 7 | 2%; 1 of 6 | 0%; 0 of 6 | 0%; - |
+| Lizardmen | 4%; 1 of 16 | 0%; 0 of 7 | 0%; 1 of 7 | 7%; 0 of 6 | 0%; - |
+| Necromantic Horror | 5%; 0 of 16 | 0%; 0 of 7 | 4%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Shambiling Undead | 0%; 0 of 17 | 0%; 0 of 8 | 0%; 0 of 7 | 0%; 0 of 6 | 6%; - |
+| Black Orc | 0%; 1 of 18 | 0%; 1 of 7 | 2%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Chaos Dwarf | 2%; 0 of 16 | 0%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Goblin | 0%; 1 of 15 | 0%; 0 of 8 | 2%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Khorne | 2%; 1 of 16 | 0%; 0 of 7 | 2%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Night Goblin | 0%; 0 of 16 | 0%; 1 of 8 | 4%; 0 of 7 | 0%; 0 of 6 | 0%; - |
+| Ogre | 0%; 0 of 17 | 0%; 0 of 8 | 0%; 0 of 8 | 0%; 0 of 6 | 0%; - |
+| Old World Alliance | 2%; 3 of 17 | 0%; 0 of 8 | 0%; 0 of 9 | 0%; 0 of 6 | 0%; - |
+| Snotling | 3%; 1 of 18 | 2%; 0 of 7 | 2%; 0 of 9 | 0%; 0 of 6 | 0%; - |
+| Dwarf | 0%; 0 of 17 | 0%; 0 of 7 | 0%; 0 of 7 | 2%; 1 of 6 | 0%; - |
+| Nurgle | 2%; 2 of 17 | 0%; 0 of 8 | 0%; 0 of 9 | 0%; 0 of 6 | 0%; - |
 
 Deathbowl was observed only. Its teams pass in about 1% of games and score about 0.2 touchdowns a seat a match; with four seats and rotating opponents, most turns have no chance at all, 0.6 chance turns a game.
 
@@ -168,10 +168,10 @@ A pass made the shortlist at 15% of Sevens pass chances. Hard then chose it 46 t
 | Sevens | 1,820 | 4.0 | 4% | 1084 | 6% | 15% | -0.029 |
 | Street Bowl | 1,514 | 1.7 | 2% | 226 | 5% | 11% | -0.028 |
 | Gutter Bowl | 1,518 | 1.5 | 2% | 198 | 2% | 10% | -0.025 |
-| Beach Bowl | 1,344 | 3.6 | 2% | 86 | 5% | 10% | -0.034 |
+| Beach Bowl | 1,472 | 3.5 | 2% | 238 | 4% | 14% | -0.040 |
 | Deathbowl | 536 | 1.3 | 1% | - | - | - | - |
 
-A rush-only threat came up about four times a game in Sevens and Beach Bowl, and under twice in Street and Gutter Bowl, whose walls and narrow or obstructed pitches leave fewer open squares. The player ended the turn in scoring range anyway in 1% to 4% of cases. Forcing the Rush lost about 0.03 touchdowns on average. One Rush at 83% and two at 69% came out the same. Beach Bowl Rushes need a 3+, so its single Rush is 67% and its double 44%, and they came out no worse than Sevens', because the coach already prices each Rush with the game type's target (`routes.ts:187-192`).
+A rush-only threat came up about four times a game in Sevens and Beach Bowl, and under twice in Street and Gutter Bowl, whose walls and narrow or obstructed pitches leave fewer open squares. The player ended the turn in scoring range anyway in 1% to 4% of cases. Forcing the Rush lost 0.03 to 0.04 touchdowns on average. One Rush at 83% and two at 69% came out the same. Beach Bowl Rushes need a 3+, so its single Rush is 67% and its double 44%, and they came out close to Sevens', because the coach already prices each Rush with the game type's target (`routes.ts:187-192`).
 
 The floor appears in more places than the brief lists. Role squares, including receivers and deep receivers (`repositionActivations.ts:356`), chasing a loose ball (`:376`), withdrawing (`:448`), cage corners (`ballActivations.ts:92`), the end-zone receiver (`ballActivations.ts:314`), assist moves for a hit on the carrier (`blockActivations.ts:348`), foul approaches (`foulActivations.ts:188`), gate helpers (`gateActivations.ts:68`) and feeding support (`feedingSupport.ts:42`) all need `safeMove`. Blitz approaches do not: they are priced by expected value, Rushes included (`blockActivations.ts:205-212`, `blockActivations.ts:237-265`). The carrier keeps both a safe move and its best risky move and lets value decide (`ballActivations.ts:218-246`). On turn five a carrier route into next-turn scoring range is priced with its Rushes (`latePlans.ts:79-98`).
 
@@ -186,7 +186,7 @@ The planner has no usual scorer to lose. It reads the board at every declaration
 | Sevens | 1,842 | 21% | 66% | 177 | 77% | 40% | 2.3 | 1 |
 | Street Bowl | 1,553 | 19% | 76% | 50 | 92% | 42% | 0.3 | 4 |
 | Gutter Bowl | 1,471 | 21% | 75% | 35 | 71% | 40% | 0.7 | 3 |
-| Beach Bowl | 1,294 | 22% | 65% | 100 | 73% | 36% | 2.0 | 1 |
+| Beach Bowl | 1,411 | 22% | 65% | 107 | 73% | 36% | 2.0 | 2 |
 | Deathbowl | 145 | 8% | 69% | 16 | 31% | 6% | 2.1 | 0 |
 
 About a fifth of last turns with the ball score in every game type. Two thirds to three quarters have no way to score at all, mostly a kick-off received with one turn left. A turn that only a transfer could win is the situational case, and the coach tries the transfer in about three quarters of them. The untried ones come to about 2 games in 100. Deathbowl is the exception: there the coach tried the transfer in under a third of those turns, which fits its 0.2 touchdowns a seat. One square short is not a measurable problem.
@@ -244,16 +244,17 @@ Each is its own pull request under 1,000 reviewable lines. Each starts from the 
 7. **Let Hard and Legend test the best transfer (TG7e).** The shortlist always keeps the best pass or hand-off the planner priced, even below zero, so the search can overrule the price. Standard is unchanged. About 60 lines.
 8. **Per-format tuning.** Where a change above helps one game type and clearly hurts another, a `GAME_TYPE_WEIGHTS` entry turns it down or off there.
 
-Changes 1 and 2 are small and stand on what was measured. Changes 3 to 5 are one experiment in three steps: the measurement shows that neither a Rush nor a pass pays on its own today, so the case for them is that together they create boards where both pay. If 3 to 5 fail the lab, the probe will say which part lost, and the next step is to measure the combined play directly, a receiver rushing and the pass to him in one turn, before trying again.
+Change 1 stands on what was measured. Change 2 corrects a price that is wrong on its face, but the forced passes say that more passing on today's boards loses, so it ships only if the lab agrees; if it loses, drop the `ownDown` charge alone and keep `ballLoss`. Changes 3 to 5 are one experiment in three steps: the measurement shows that neither a Rush nor a pass pays on its own today, so the case for them is that together they create boards where both pay. If 3 to 5 fail the lab, the probe will say which part lost, and the next step is to measure the combined play directly, a receiver rushing and the pass to him in one turn, before trying again.
 
 ### How each change is judged
 
 Every change follows the [common proof](../../scripts/coach/policy-lab/README.md): scenario tests through the planner's public entry, with a control where the old choice stays right, and a paired policy-lab run on fresh seeds, led by the per-roster scorecard.
 
 - **Sevens**: `daily-driver.sh full` for changes 2 to 6. Change 1 reaches only teams with Set Piece, so it is judged on a paired run with the new flag, Desperate Measures granted to both sides, over every roster.
-- **Street, Gutter and Beach Bowl**: `policy-study/run.ts --game-type street-bowl`, `gutter-bowl` and `beach-bowl` on fresh seeds, focused with `--rosters` on the rosters the change reaches. For passing that is every roster with a thrower of PA 3+ or better; for rushing, every roster. Beach Bowl's 3+ Rush makes it the strictest test of changes 4 and 6.
+- **Street, Gutter and Beach Bowl**: `policy-study/run.ts --game-type street-bowl`, `gutter-bowl` and `beach-bowl` on fresh seeds, focused with `--rosters` only where a change reaches some rosters. Changes 2 to 6 touch hand-offs and receivers as well as passes, so they reach every roster. Beach Bowl's 3+ Rush makes it the strictest test of changes 4 and 6.
 - **Deathbowl**: the lab cannot play it. The probe's observation run and the coverage command report its usage.
 - **The ship rule** from the common brief: pooled over every game type the change is not below zero, and no game type, and no roster within one, has an interval wholly below zero. A change that helps one type and clearly hurts another ships only with a `GAME_TYPE_WEIGHTS` entry that turns it off where it hurts.
+
 | Change                          | Sevens                                                  | Street, Gutter and Beach Bowl                       | Deathbowl                   |
 | ------------------------------- | ------------------------------------------------------- | --------------------------------------------------- | --------------------------- |
 | 1, Set Piece                    | Paired run with Desperate Measures granted, all rosters | Only where a team holds the card                     | Usage from the probe        |

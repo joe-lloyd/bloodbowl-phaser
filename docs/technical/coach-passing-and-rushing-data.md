@@ -8,39 +8,39 @@ Columns: a real turn is a team turn with at least one pass chance. Pass in short
 
 | Roster | Matches | Thrower | Catcher | Short pass | Real turns/100 | Games with a chance | Standard passes/100 | Games Standard passed | Completions/100 | Hand-offs/100 | Pass in shortlist | Hard passes | Oracle turns better | Oracle games | Oracle mean gain |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amazon | 42 | Python Warrior, PA 3+, Pass, Safe Pass | Piranha Warrior, AG 3+ | 50% | 271 | 100% | 5 | 5% | 5 | 62 | 7% | 0/0 | 1/3 | 2% | -0.309 |
-| Black Orc | 42 | Goblin Bruiser, PA 4+ | Goblin Bruiser, AG 3+ | 22% | 155 | 79% | 0 | 0% | 0 | 43 | 10% | 0/0 | 0/2 | 0% | -0.445 |
-| Bretonian | 42 | Bretonian Knight Thrower, PA 3+, Nerves of Steel, Pass | Bretonian Knight Catcher, AG 3+, Catch, Nerves of Steel | 67% | 238 | 93% | 5 | 5% | 5 | 64 | 9% | 0/0 | 0/4 | 0% | -0.680 |
-| Chaos Chosen | 42 | Beastmen, PA 3+ | Beastmen, AG 3+ | 33% | 169 | 79% | 0 | 0% | 0 | 60 | 11% | 1/1 | 0/2 | 0% | -0.315 |
-| Chaos Dwarf | 42 | Hobgoblin Lineman, PA 4+ | Hobgoblin Lineman, AG 3+ | 22% | 229 | 86% | 0 | 0% | 0 | 48 | 4% | 0/0 | 0/3 | 0% | -0.618 |
-| Chaos Renegade | 42 | Renegade Human Thrower, PA 3+, Pass, Sure Hands | Renegade Lineman, AG 3+ | 50% | 188 | 86% | 0 | 0% | 0 | 31 | 7% | 0/0 | 0/5 | 0% | -0.127 |
-| Dark Elf | 42 | Dark Elf Blitzer, PA 3+ | Witch Elf, AG 2+ | 42% | 262 | 95% | 7 | 7% | 5 | 95 | 14% | 0/5 | 0/8 | 0% | -0.189 |
-| Dwarf | 42 | Dwarf Runner, PA 4+, Sure Hands | Dwarf Lineman, AG 4+ | 17% | 98 | 71% | 2 | 2% | 0 | 21 | 4% | 0/0 | 1/4 | 2% | -0.099 |
-| Elven Union | 42 | Union Thrower, PA 2+, Pass | Union Catcher, AG 2+, Catch, Diving Catch, Nerves of Steel | 86% | 252 | 98% | 12 | 12% | 12 | 90 | 29% | 0/2 | 0/4 | 0% | -0.397 |
-| Gnome | 42 | Gnome Illusionist, PA 3+ | Woodland Fox, AG 2+, My Ball | 42% | 17 | 17% | 0 | 0% | 0 | 19 | 0% | 0/0 | 0/0 | 0% | - |
-| Goblin | 42 | Pogoer, PA 4+ | Doom Diver, AG 3+ | 22% | 171 | 86% | 0 | 0% | 0 | 43 | 7% | 0/0 | 0/2 | 0% | -0.612 |
-| Halfling | 42 | Halfling Hefty, PA 3+ | Halfling Catcher, AG 3+, Catch | 44% | 98 | 69% | 0 | 0% | 0 | 48 | 12% | 0/0 | 0/4 | 0% | -0.318 |
-| High Elf | 42 | Phoenix Warrior, PA 2+, Pass, Safe Pass | Dragon Prince, AG 2+, My Ball | 74% | 138 | 69% | 17 | 14% | 7 | 48 | 24% | 0/0 | 0/2 | 0% | -0.420 |
-| Human | 42 | Human Thrower, PA 3+, Pass, Sure Hands | Human Catcher, AG 3+, Catch | 67% | 229 | 93% | 0 | 0% | 0 | 43 | 7% | 0/0 | 0/3 | 0% | -0.449 |
-| Imperial Nobility | 42 | Imperial Thrower, PA 2+, Pass | Noble Blitzer, AG 3+, Catch | 79% | 190 | 88% | 2 | 2% | 2 | 57 | 12% | 0/1 | 0/3 | 0% | -0.391 |
-| Khorne | 42 | Khorngor, PA 4+ | Bloodborn Marauder, AG 3+ | 22% | 176 | 90% | 0 | 0% | 0 | 57 | 7% | 0/1 | 0/3 | 0% | -0.134 |
-| Lizardmen | 42 | Chameleon Skink, PA 3+ | Skink Lineman, AG 3+ | 33% | 257 | 98% | 7 | 7% | 5 | 64 | 10% | 0/1 | 0/4 | 0% | -0.409 |
-| Necromantic Horror | 42 | Werewolf, PA 3+ | Ghoul Runner, AG 3+ | 33% | 138 | 81% | 0 | 0% | 0 | 33 | 10% | 0/0 | 0/4 | 0% | -0.489 |
-| Night Goblin | 42 | Squig Hopper, PA 4+ | Night Goblin Lineman, AG 3+ | 22% | 140 | 81% | 0 | 0% | 0 | 40 | 9% | 0/0 | 0/3 | 0% | -0.315 |
-| Norse | 42 | Valkyrie, PA 3+, Catch, Pass | Norse Berserker, AG 3+ | 50% | 190 | 86% | 0 | 0% | 0 | 43 | 3% | 0/1 | 0/11 | 0% | -0.299 |
-| Nurgle | 42 | Pestigor, PA 4+ | Rotter Lineman, AG 4+ | 17% | 110 | 74% | 0 | 0% | 0 | 31 | 3% | 0/0 | 0/2 | 0% | -0.525 |
-| Ogre | 42 | Ogre Runt Punter, PA 4+ | Gnoblar Lineman, AG 3+ | 22% | 126 | 69% | 0 | 0% | 0 | 19 | 7% | 0/1 | 0/4 | 0% | -0.444 |
-| Old World Alliance | 42 | Dwarf Blitzer, PA 4+ | Human Blitzer, AG 3+ | 22% | 157 | 83% | 0 | 0% | 0 | 45 | 7% | 0/0 | 0/1 | 0% | -1.027 |
-| Orc | 42 | Orc Thrower, PA 3+, Pass, Sure Hands | Orc Blitzer, AG 3+ | 50% | 179 | 86% | 0 | 0% | 0 | 60 | 5% | 0/0 | 0/3 | 0% | -0.025 |
-| Shambiling Undead | 42 | Ghoul Runner, PA 3+ | Wight Blitzer, AG 3+ | 33% | 138 | 79% | 0 | 0% | 0 | 21 | 10% | 0/0 | 0/2 | 0% | -1.033 |
-| Skaven | 42 | Skaven Thrower, PA 2+, Pass, Sure Hands | Gutter Runner, AG 2+ | 74% | 243 | 90% | 0 | 0% | 0 | 43 | 12% | 0/0 | 0/4 | 0% | -0.718 |
-| Snotling | 42 | Fungus Flinga, PA 4+ | Fun-hoppa, AG 3+ | 22% | 105 | 69% | 0 | 0% | 0 | 21 | 8% | 0/0 | 0/3 | 0% | -0.179 |
-| Tomb Kings | 42 | Anointed Thrower, PA 3+, Pass, Sure Hands | Anointed Blitzer, AG 4+ | 38% | 133 | 71% | 0 | 0% | 0 | 12 | 2% | 0/0 | 0/0 | 0% | - |
-| Underworld Denizens | 42 | Skaven Thrower, PA 2+, Pass, Sure Hands | Gutter Runner, AG 2+ | 74% | 210 | 95% | 2 | 2% | 0 | 33 | 10% | 0/2 | 0/4 | 0% | -0.614 |
-| Vampire | 42 | Vampire Thrower, PA 2+, Pass | Vampire Runner, AG 2+ | 74% | 188 | 88% | 2 | 2% | 0 | 38 | 9% | 0/0 | 0/3 | 0% | -0.536 |
-| Witch Elf | 42 | Death Hag, PA 2+ | Witch Elf, AG 2+ | 56% | 231 | 100% | 2 | 2% | 0 | 79 | 21% | 0/0 | 1/2 | 0% | -0.140 |
-| Wood Elf | 42 | Wardancer, PA 3+ | Wood Elf Catcher, AG 2+, Catch | 49% | 267 | 100% | 5 | 5% | 5 | 69 | 29% | 1/2 | 0/5 | 0% | -0.159 |
-| All | 1344 | - | - | - | 178 | 83% | 2 | 2% | 1 | 46 | 11% | 2/17 | 3/107 | 0% | -0.363 |
+| Amazon | 46 | Python Warrior, PA 3+, Pass, Safe Pass | Piranha Warrior, AG 3+ | 50% | 267 | 100% | 4 | 4% | 4 | 63 | 7% | 0/1 | 1/12 | 2% | -0.540 |
+| Black Orc | 46 | Goblin Bruiser, PA 4+ | Goblin Bruiser, AG 3+ | 22% | 150 | 78% | 0 | 0% | 0 | 43 | 9% | 0/1 | 0/6 | 0% | -0.294 |
+| Bretonian | 46 | Bretonian Knight Thrower, PA 3+, Nerves of Steel, Pass | Bretonian Knight Catcher, AG 3+, Catch, Nerves of Steel | 67% | 235 | 93% | 4 | 4% | 4 | 67 | 10% | 0/2 | 0/12 | 0% | -0.568 |
+| Chaos Chosen | 46 | Beastmen, PA 3+ | Beastmen, AG 3+ | 33% | 170 | 80% | 0 | 0% | 0 | 54 | 12% | 1/3 | 0/9 | 0% | -0.369 |
+| Chaos Dwarf | 46 | Hobgoblin Lineman, PA 4+ | Hobgoblin Lineman, AG 3+ | 22% | 226 | 87% | 0 | 0% | 0 | 50 | 4% | 0/0 | 0/11 | 0% | -0.385 |
+| Chaos Renegade | 46 | Renegade Human Thrower, PA 3+, Pass, Sure Hands | Renegade Lineman, AG 3+ | 50% | 187 | 87% | 0 | 0% | 0 | 30 | 7% | 0/1 | 0/12 | 0% | -0.181 |
+| Dark Elf | 46 | Dark Elf Blitzer, PA 3+ | Witch Elf, AG 2+ | 42% | 259 | 96% | 9 | 9% | 7 | 96 | 14% | 0/7 | 0/17 | 0% | -0.355 |
+| Dwarf | 46 | Dwarf Runner, PA 4+, Sure Hands | Dwarf Lineman, AG 4+ | 17% | 100 | 72% | 2 | 2% | 0 | 20 | 3% | 0/0 | 1/9 | 2% | -0.219 |
+| Elven Union | 46 | Union Thrower, PA 2+, Pass | Union Catcher, AG 2+, Catch, Diving Catch, Nerves of Steel | 86% | 252 | 98% | 13 | 13% | 13 | 91 | 28% | 1/5 | 0/13 | 0% | -0.510 |
+| Gnome | 46 | Gnome Illusionist, PA 3+ | Woodland Fox, AG 2+, My Ball | 42% | 15 | 15% | 0 | 0% | 0 | 20 | 0% | 0/0 | 0/0 | 0% | - |
+| Goblin | 46 | Pogoer, PA 4+ | Doom Diver, AG 3+ | 22% | 170 | 87% | 0 | 0% | 0 | 41 | 6% | 0/0 | 0/8 | 0% | -0.505 |
+| Halfling | 46 | Halfling Hefty, PA 3+ | Halfling Catcher, AG 3+, Catch | 44% | 98 | 70% | 0 | 0% | 0 | 46 | 11% | 0/0 | 0/8 | 0% | -0.280 |
+| High Elf | 46 | Phoenix Warrior, PA 2+, Pass, Safe Pass | Dragon Prince, AG 2+, My Ball | 74% | 143 | 70% | 17 | 15% | 9 | 50 | 25% | 1/4 | 0/9 | 0% | -0.259 |
+| Human | 46 | Human Thrower, PA 3+, Pass, Sure Hands | Human Catcher, AG 3+, Catch | 67% | 226 | 93% | 0 | 0% | 0 | 46 | 6% | 0/0 | 0/11 | 0% | -0.337 |
+| Imperial Nobility | 46 | Imperial Thrower, PA 2+, Pass | Noble Blitzer, AG 3+, Catch | 79% | 191 | 89% | 2 | 2% | 2 | 59 | 11% | 0/2 | 0/11 | 0% | -0.344 |
+| Khorne | 46 | Khorngor, PA 4+ | Bloodborn Marauder, AG 3+ | 22% | 174 | 89% | 0 | 0% | 0 | 57 | 7% | 0/1 | 0/9 | 0% | -0.259 |
+| Lizardmen | 46 | Chameleon Skink, PA 3+ | Skink Lineman, AG 3+ | 33% | 259 | 98% | 7 | 7% | 4 | 65 | 10% | 0/3 | 0/15 | 0% | -0.433 |
+| Necromantic Horror | 46 | Werewolf, PA 3+ | Ghoul Runner, AG 3+ | 33% | 135 | 83% | 0 | 0% | 0 | 37 | 10% | 1/1 | 0/8 | 0% | -0.469 |
+| Night Goblin | 46 | Squig Hopper, PA 4+ | Night Goblin Lineman, AG 3+ | 22% | 139 | 80% | 0 | 0% | 0 | 41 | 10% | 0/1 | 0/8 | 0% | -0.350 |
+| Norse | 46 | Valkyrie, PA 3+, Catch, Pass | Norse Berserker, AG 3+ | 50% | 187 | 87% | 0 | 0% | 0 | 46 | 3% | 1/2 | 1/17 | 0% | -0.271 |
+| Nurgle | 46 | Pestigor, PA 4+ | Rotter Lineman, AG 4+ | 17% | 104 | 72% | 0 | 0% | 0 | 33 | 2% | 0/0 | 0/4 | 0% | -0.354 |
+| Ogre | 46 | Ogre Runt Punter, PA 4+ | Gnoblar Lineman, AG 3+ | 22% | 135 | 70% | 0 | 0% | 0 | 26 | 7% | 0/2 | 0/13 | 0% | -0.403 |
+| Old World Alliance | 46 | Dwarf Blitzer, PA 4+ | Human Blitzer, AG 3+ | 22% | 161 | 85% | 0 | 0% | 0 | 46 | 8% | 0/3 | 0/9 | 0% | -0.491 |
+| Orc | 46 | Orc Thrower, PA 3+, Pass, Sure Hands | Orc Blitzer, AG 3+ | 50% | 172 | 85% | 0 | 0% | 0 | 59 | 5% | 0/0 | 0/7 | 0% | -0.346 |
+| Shambiling Undead | 46 | Ghoul Runner, PA 3+ | Wight Blitzer, AG 3+ | 33% | 139 | 80% | 0 | 0% | 0 | 24 | 11% | 0/2 | 0/8 | 0% | -0.720 |
+| Skaven | 46 | Skaven Thrower, PA 2+, Pass, Sure Hands | Gutter Runner, AG 2+ | 74% | 241 | 91% | 0 | 0% | 0 | 46 | 14% | 0/4 | 0/13 | 0% | -0.742 |
+| Snotling | 46 | Fungus Flinga, PA 4+ | Fun-hoppa, AG 3+ | 22% | 102 | 67% | 0 | 0% | 0 | 20 | 9% | 0/1 | 0/6 | 0% | -0.459 |
+| Tomb Kings | 46 | Anointed Thrower, PA 3+, Pass, Sure Hands | Anointed Blitzer, AG 4+ | 38% | 130 | 72% | 0 | 0% | 0 | 13 | 2% | 0/0 | 0/4 | 0% | -0.264 |
+| Underworld Denizens | 46 | Skaven Thrower, PA 2+, Pass, Sure Hands | Gutter Runner, AG 2+ | 74% | 202 | 93% | 2 | 2% | 0 | 33 | 10% | 0/3 | 0/9 | 0% | -0.549 |
+| Vampire | 46 | Vampire Thrower, PA 2+, Pass | Vampire Runner, AG 2+ | 74% | 204 | 89% | 2 | 2% | 0 | 41 | 8% | 0/1 | 1/18 | 0% | -0.264 |
+| Witch Elf | 46 | Death Hag, PA 2+ | Witch Elf, AG 2+ | 56% | 226 | 100% | 2 | 2% | 0 | 78 | 20% | 0/1 | 1/9 | 0% | -0.329 |
+| Wood Elf | 46 | Wardancer, PA 3+ | Wood Elf Catcher, AG 2+, Catch | 49% | 263 | 100% | 4 | 4% | 4 | 72 | 30% | 1/7 | 0/14 | 0% | -0.375 |
+| All | 1472 | - | - | - | 177 | 83% | 2 | 2% | 1 | 47 | 11% | 6/58 | 5/319 | 0% | -0.393 |
 
 ## beach-bowl: why the planner did not pass
 
@@ -56,77 +56,77 @@ Columns: a real turn is a team turn with at least one pass chance. Pass in short
 
 | Roster | Matches | Rush-only threats/100 | Took | Oracle runs | Rush better | Rush worse | Mean gain |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amazon | 42 | 400 | 3% | 3 | 67% | 0% | 0.083 |
-| Black Orc | 42 | 464 | 2% | 4 | 25% | 25% | -0.106 |
-| Bretonian | 42 | 333 | 1% | 2 | 0% | 0% | 0.005 |
-| Chaos Chosen | 42 | 569 | 4% | 2 | 0% | 0% | -0.045 |
-| Chaos Dwarf | 42 | 557 | 2% | 7 | 0% | 0% | -0.008 |
-| Chaos Renegade | 42 | 448 | 3% | 7 | 14% | 29% | 0.002 |
-| Dark Elf | 42 | 243 | 1% | 1 | 0% | 0% | 0.057 |
-| Dwarf | 42 | 314 | 5% | 1 | 0% | 0% | 0.062 |
-| Elven Union | 42 | 331 | 3% | 5 | 0% | 0% | 0.036 |
-| Gnome | 42 | 81 | 0% | 1 | 0% | 0% | -0.031 |
-| Goblin | 42 | 379 | 4% | 5 | 0% | 20% | -0.076 |
-| Halfling | 42 | 324 | 2% | 0 | - | - | - |
-| High Elf | 42 | 174 | 4% | 0 | - | - | - |
-| Human | 42 | 433 | 3% | 3 | 0% | 33% | -0.164 |
-| Imperial Nobility | 42 | 536 | 2% | 2 | 0% | 0% | -0.012 |
-| Khorne | 42 | 695 | 4% | 3 | 0% | 33% | -0.060 |
-| Lizardmen | 42 | 67 | 4% | 0 | - | - | - |
-| Necromantic Horror | 42 | 226 | 2% | 1 | 0% | 0% | -0.060 |
-| Night Goblin | 42 | 369 | 3% | 2 | 0% | 0% | 0.008 |
-| Norse | 42 | 490 | 1% | 6 | 0% | 0% | -0.003 |
-| Nurgle | 42 | 369 | 2% | 5 | 0% | 0% | -0.075 |
-| Ogre | 42 | 479 | 2% | 3 | 0% | 0% | -0.045 |
-| Old World Alliance | 42 | 514 | 3% | 4 | 0% | 0% | -0.026 |
-| Orc | 42 | 436 | 2% | 2 | 0% | 50% | -0.042 |
-| Shambiling Undead | 42 | 269 | 2% | 2 | 0% | 0% | -0.062 |
-| Skaven | 42 | 138 | 2% | 1 | 0% | 0% | -0.021 |
-| Snotling | 42 | 398 | 1% | 2 | 0% | 0% | -0.048 |
-| Tomb Kings | 42 | 338 | 2% | 1 | 0% | 0% | 0.046 |
-| Underworld Denizens | 42 | 350 | 1% | 4 | 0% | 50% | -0.126 |
-| Vampire | 42 | 369 | 1% | 3 | 0% | 0% | -0.060 |
-| Witch Elf | 42 | 243 | 2% | 4 | 0% | 0% | -0.054 |
-| Wood Elf | 42 | 93 | 5% | 0 | - | - | - |
-| All | 1344 | 357 | 2% | 86 | 5% | 10% | -0.034 |
+| Amazon | 46 | 396 | 3% | 9 | 22% | 0% | -0.005 |
+| Black Orc | 46 | 463 | 1% | 9 | 11% | 44% | -0.070 |
+| Bretonian | 46 | 348 | 2% | 10 | 10% | 20% | -0.018 |
+| Chaos Chosen | 46 | 587 | 4% | 13 | 0% | 0% | -0.021 |
+| Chaos Dwarf | 46 | 543 | 2% | 11 | 0% | 9% | -0.012 |
+| Chaos Renegade | 46 | 467 | 3% | 14 | 7% | 21% | -0.018 |
+| Dark Elf | 46 | 233 | 1% | 5 | 0% | 20% | -0.022 |
+| Dwarf | 46 | 307 | 5% | 5 | 20% | 0% | -0.056 |
+| Elven Union | 46 | 335 | 3% | 8 | 0% | 13% | -0.015 |
+| Gnome | 46 | 80 | 0% | 3 | 0% | 0% | 0.021 |
+| Goblin | 46 | 376 | 4% | 12 | 0% | 25% | -0.077 |
+| Halfling | 46 | 307 | 2% | 3 | 0% | 0% | -0.049 |
+| High Elf | 46 | 170 | 4% | 2 | 0% | 0% | -0.057 |
+| Human | 46 | 428 | 3% | 10 | 0% | 20% | -0.081 |
+| Imperial Nobility | 46 | 528 | 2% | 9 | 11% | 0% | -0.008 |
+| Khorne | 46 | 661 | 4% | 6 | 0% | 17% | -0.033 |
+| Lizardmen | 46 | 74 | 3% | 3 | 0% | 67% | -0.149 |
+| Necromantic Horror | 46 | 222 | 2% | 4 | 0% | 0% | -0.017 |
+| Night Goblin | 46 | 361 | 3% | 4 | 0% | 25% | 0.051 |
+| Norse | 46 | 483 | 1% | 13 | 0% | 8% | 0.006 |
+| Nurgle | 46 | 343 | 2% | 7 | 0% | 14% | -0.106 |
+| Ogre | 46 | 470 | 2% | 6 | 0% | 0% | -0.071 |
+| Old World Alliance | 46 | 509 | 3% | 10 | 0% | 20% | -0.032 |
+| Orc | 46 | 450 | 1% | 8 | 13% | 38% | -0.102 |
+| Shambiling Undead | 46 | 265 | 2% | 5 | 0% | 0% | -0.025 |
+| Skaven | 46 | 133 | 2% | 3 | 0% | 0% | -0.003 |
+| Snotling | 46 | 380 | 1% | 5 | 0% | 0% | -0.038 |
+| Tomb Kings | 46 | 339 | 2% | 7 | 14% | 0% | -0.001 |
+| Underworld Denizens | 46 | 359 | 1% | 11 | 0% | 45% | -0.101 |
+| Vampire | 46 | 400 | 2% | 13 | 8% | 0% | -0.042 |
+| Witch Elf | 46 | 239 | 2% | 8 | 0% | 0% | -0.065 |
+| Wood Elf | 46 | 89 | 5% | 2 | 0% | 0% | -0.144 |
+| All | 1472 | 354 | 2% | 238 | 4% | 14% | -0.040 |
 
 ## beach-bowl: last turn of each half
 
 | Roster | Last turns with the ball | Scored | Carrier could reach | Only a transfer could score | Transfer tried | Transfer-only scored | No way to score | Ended 1 short | Ended 2 short |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Amazon | 38 | 24% | 32% | 3 | 100% | 0% | 61% | 0% | 0% |
-| Black Orc | 42 | 29% | 33% | 1 | 0% | 0% | 64% | 0% | 0% |
-| Bretonian | 43 | 23% | 28% | 5 | 40% | 40% | 60% | 0% | 0% |
-| Chaos Chosen | 43 | 26% | 26% | 3 | 67% | 33% | 67% | 0% | 0% |
-| Chaos Dwarf | 38 | 18% | 32% | 3 | 33% | 0% | 61% | 0% | 0% |
-| Chaos Renegade | 31 | 23% | 29% | 2 | 50% | 0% | 65% | 0% | 0% |
-| Dark Elf | 44 | 25% | 27% | 4 | 75% | 25% | 64% | 0% | 0% |
-| Dwarf | 47 | 19% | 21% | 2 | 50% | 0% | 74% | 0% | 0% |
-| Elven Union | 51 | 24% | 29% | 2 | 100% | 50% | 67% | 0% | 0% |
-| Gnome | 33 | 21% | 24% | 0 | - | - | 76% | 0% | 0% |
-| Goblin | 39 | 26% | 26% | 3 | 100% | 67% | 67% | 0% | 0% |
-| Halfling | 40 | 18% | 20% | 0 | - | - | 80% | 0% | 3% |
-| High Elf | 46 | 26% | 26% | 7 | 100% | 71% | 59% | 0% | 0% |
-| Human | 37 | 27% | 35% | 4 | 100% | 50% | 54% | 0% | 0% |
-| Imperial Nobility | 32 | 19% | 31% | 5 | 80% | 20% | 53% | 0% | 0% |
-| Khorne | 48 | 21% | 31% | 2 | 50% | 0% | 65% | 2% | 0% |
-| Lizardmen | 30 | 30% | 33% | 5 | 60% | 40% | 50% | 0% | 0% |
-| Necromantic Horror | 44 | 27% | 30% | 3 | 100% | 100% | 64% | 0% | 0% |
-| Night Goblin | 38 | 18% | 34% | 3 | 67% | 0% | 58% | 0% | 0% |
-| Norse | 37 | 11% | 19% | 2 | 100% | 0% | 76% | 0% | 0% |
+| Amazon | 43 | 28% | 35% | 3 | 100% | 0% | 58% | 2% | 0% |
+| Black Orc | 47 | 26% | 30% | 1 | 0% | 0% | 68% | 0% | 0% |
+| Bretonian | 45 | 24% | 29% | 5 | 40% | 40% | 60% | 0% | 0% |
+| Chaos Chosen | 48 | 25% | 31% | 3 | 67% | 33% | 63% | 0% | 0% |
+| Chaos Dwarf | 42 | 19% | 29% | 4 | 50% | 25% | 62% | 0% | 0% |
+| Chaos Renegade | 35 | 20% | 26% | 3 | 67% | 0% | 66% | 0% | 0% |
+| Dark Elf | 48 | 23% | 25% | 4 | 75% | 25% | 67% | 0% | 2% |
+| Dwarf | 53 | 19% | 21% | 2 | 50% | 0% | 75% | 0% | 0% |
+| Elven Union | 53 | 23% | 28% | 2 | 100% | 50% | 68% | 0% | 0% |
+| Gnome | 40 | 23% | 28% | 0 | - | - | 73% | 0% | 0% |
+| Goblin | 40 | 25% | 25% | 4 | 75% | 50% | 65% | 0% | 0% |
+| Halfling | 41 | 20% | 22% | 0 | - | - | 78% | 0% | 2% |
+| High Elf | 50 | 26% | 26% | 8 | 88% | 63% | 58% | 0% | 0% |
+| Human | 41 | 29% | 37% | 4 | 100% | 50% | 54% | 0% | 0% |
+| Imperial Nobility | 34 | 18% | 29% | 6 | 83% | 17% | 53% | 0% | 0% |
+| Khorne | 51 | 22% | 29% | 3 | 67% | 33% | 65% | 2% | 0% |
+| Lizardmen | 34 | 29% | 35% | 5 | 60% | 40% | 50% | 0% | 0% |
+| Necromantic Horror | 47 | 26% | 30% | 3 | 100% | 100% | 64% | 0% | 0% |
+| Night Goblin | 42 | 19% | 33% | 3 | 67% | 0% | 60% | 0% | 0% |
+| Norse | 42 | 10% | 19% | 2 | 100% | 0% | 76% | 0% | 0% |
 | Nurgle | 36 | 22% | 25% | 2 | 50% | 0% | 69% | 0% | 0% |
-| Ogre | 37 | 27% | 24% | 5 | 80% | 20% | 62% | 0% | 0% |
-| Old World Alliance | 45 | 18% | 20% | 6 | 67% | 17% | 67% | 0% | 0% |
-| Orc | 44 | 14% | 11% | 6 | 67% | 50% | 75% | 0% | 0% |
-| Shambiling Undead | 38 | 26% | 29% | 1 | 100% | 100% | 68% | 0% | 0% |
-| Skaven | 39 | 38% | 46% | 4 | 75% | 75% | 44% | 0% | 0% |
-| Snotling | 45 | 20% | 20% | 1 | 100% | 0% | 78% | 0% | 0% |
-| Tomb Kings | 41 | 10% | 10% | 4 | 50% | 50% | 80% | 0% | 0% |
-| Underworld Denizens | 42 | 26% | 29% | 2 | 100% | 50% | 67% | 0% | 0% |
-| Vampire | 43 | 16% | 33% | 1 | 0% | 0% | 65% | 0% | 2% |
-| Witch Elf | 39 | 13% | 21% | 3 | 67% | 0% | 72% | 0% | 0% |
-| Wood Elf | 44 | 36% | 32% | 6 | 83% | 67% | 55% | 0% | 0% |
-| All | 1294 | 22% | 27% | 100 | 73% | 36% | 65% | 0% | 0% |
+| Ogre | 39 | 26% | 26% | 5 | 80% | 20% | 62% | 0% | 0% |
+| Old World Alliance | 50 | 20% | 24% | 6 | 67% | 17% | 64% | 0% | 0% |
+| Orc | 48 | 13% | 10% | 6 | 67% | 50% | 77% | 0% | 0% |
+| Shambiling Undead | 41 | 27% | 29% | 1 | 100% | 100% | 68% | 0% | 0% |
+| Skaven | 43 | 40% | 49% | 4 | 75% | 75% | 42% | 0% | 0% |
+| Snotling | 49 | 18% | 20% | 1 | 100% | 0% | 78% | 0% | 0% |
+| Tomb Kings | 44 | 11% | 11% | 4 | 50% | 50% | 80% | 0% | 0% |
+| Underworld Denizens | 45 | 24% | 27% | 2 | 100% | 50% | 69% | 0% | 0% |
+| Vampire | 48 | 17% | 31% | 2 | 50% | 0% | 65% | 0% | 2% |
+| Witch Elf | 42 | 12% | 19% | 3 | 67% | 0% | 74% | 0% | 0% |
+| Wood Elf | 50 | 36% | 32% | 6 | 83% | 67% | 56% | 0% | 0% |
+| All | 1411 | 22% | 27% | 107 | 73% | 36% | 65% | 0% | 0% |
 
 ## deathbowl: passing
 
