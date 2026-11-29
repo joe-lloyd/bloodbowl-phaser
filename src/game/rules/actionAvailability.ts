@@ -59,6 +59,8 @@ export interface TurnFlags {
   hasThrownTeamMate: boolean;
   hasKickedTeamMate: boolean;
   hasPunted?: boolean;
+  hasThrownBomb?: boolean;
+  hasSecuredBall?: boolean;
 }
 
 export function teamMateThrowSpent(
@@ -417,6 +419,7 @@ function skillActions(board: ActingBoard) {
     adjacentEligibleMate;
 
   const throwBomb =
+    !input.turn.hasThrownBomb &&
     hasSkill(player.skills, SkillType.BOMBARDIER) &&
     isStanding(player) &&
     !input.hasMovedInAction;
@@ -511,6 +514,7 @@ export function computeActionAvailability(
     foul,
     standUp: player.status === PlayerStatus.PRONE,
     secureBall:
+      !input.turn.hasSecuredBall &&
       !heldInPlace &&
       !hasSkill(player.skills, SkillType.UNSTEADY) &&
       board.ballReachable &&

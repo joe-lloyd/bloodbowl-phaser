@@ -158,6 +158,7 @@ const OTHER_ACTIONS: MenuAction[] = [
     when: "throwBomb",
     action: "throwBomb",
     label: "THROW BOMB",
+    sub: "1/Turn",
     color: "orange",
   },
   {
@@ -308,6 +309,7 @@ function actionOffers(props: ActionListProps): MenuButton[] {
       id: "secureBall",
       action: "secureBall",
       label: "SECURE BALL",
+      sub: "1/Turn",
       color: "blue",
     });
   return buttons;
