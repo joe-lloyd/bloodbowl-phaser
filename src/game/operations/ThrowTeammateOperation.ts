@@ -14,6 +14,7 @@ import {
 } from "../rules/throwTeammate";
 import { DIRS, templateOffset } from "./throwInTemplate";
 import { whenMomentsComplete } from "../presentation/momentQueue";
+import { holdPitchExits } from "../presentation/pitchExitQueue";
 import {
   awaitPresentation,
   nextPresentationId,
@@ -280,7 +281,12 @@ export class ThrowTeammateOperation extends GameOperation {
     }
 
     if (occupant && occupant.id !== teammate.id) {
-      await this.crash(context, teammate, occupant, landing, carriesBall);
+      const releasePitchExits = holdPitchExits(context.eventBus);
+      try {
+        await this.crash(context, teammate, occupant, landing, carriesBall);
+      } finally {
+        releasePitchExits();
+      }
       return;
     }
 

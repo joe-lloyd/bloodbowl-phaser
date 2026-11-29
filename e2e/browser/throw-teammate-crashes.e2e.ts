@@ -19,6 +19,15 @@ test("a thrown team-mate reaches each opponent before knocking them down", async
     (names) => {
       const log: string[] = [];
       let impactAt: number | undefined;
+      const scenes = globalThis.game?.scene.getScenes(true) ?? [];
+      for (const scene of scenes) {
+        scene.events.on("addedtoscene", (object: { name: string }) => {
+          if (object.name === "sideline:medic:0") log.push("crew departed");
+        });
+        scene.events.on("removedfromscene", (object: { name: string }) => {
+          if (object.name === "sideline:medic:0") log.push("crew returned");
+        });
+      }
       globalThis.eventBus.on(
         names.move,
         (data: { thrown?: boolean; to: { x: number; y: number } }) => {
@@ -48,20 +57,35 @@ test("a thrown team-mate reaches each opponent before knocking them down", async
   await app.pitch.clickPlayer("team1:3");
   await app.pitch.clickSquare({ x: 14, y: 5 });
 
+  const expected = [
+    "fly 15,5",
+    "arrived",
+    first,
+    "fly 14,5",
+    "arrived",
+    second,
+    "fly 14,6",
+    "arrived",
+    third,
+    "fly 14,5",
+    "arrived",
+    mate,
+    "crew departed",
+    "crew departed",
+  ];
   await expect
-    .poll(() => beats.jsonValue(), { timeout: 30_000 })
-    .toEqual([
-      "fly 15,5",
-      "arrived",
-      first,
-      "fly 14,5",
-      "arrived",
-      second,
-      "fly 14,6",
-      "arrived",
-      third,
-      "fly 14,5",
-      "arrived",
-      mate,
-    ]);
+    .poll(
+      async () => {
+        const log = await beats.jsonValue();
+        return log.slice(0, expected.length);
+      },
+      { timeout: 30_000 }
+    )
+    .toEqual(expected);
+  await expect
+    .poll(async () => {
+      const log = await beats.jsonValue();
+      return log.filter((beat) => beat === "crew returned").length;
+    })
+    .toBeGreaterThanOrEqual(2);
 });
