@@ -355,6 +355,11 @@ export class ThrowTeammateOperation extends GameOperation {
       skill: trait,
       effect: `${this.mode === "kick" ? "Kick" : "Throw"} Team-mate: ${teammate.playerName}`,
     });
+    eventBus.emit(GameEventNames.SkillTriggered, {
+      playerId: teammate.id,
+      skill: SkillType.RIGHT_STUFF,
+      effect: `Right Stuff: ${teammate.playerName} is ${this.mode === "kick" ? "kicked" : "thrown"}`,
+    });
 
     eventBus.emit(GameEventNames.PlayerThrowGesture, {
       playerId: thrower.id,

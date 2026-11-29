@@ -61,7 +61,7 @@ async function sawbones(
     return { result: InjuryResult.DEAD, grade: CasualtyGrade.DEAD };
   }
   const second = rollCasualty(
-    dice,
+    { dice, eventBus: context.eventBus },
     player,
     playerInjuryTable(context.gameService, player)
   );

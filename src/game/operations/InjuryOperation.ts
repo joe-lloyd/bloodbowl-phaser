@@ -70,7 +70,7 @@ export async function resolveInjuryRoll(
   const band = injuryController.getInjuryBand(tableId, total, ctx.table);
   const verdict = injuryVerdict(
     downgraded && band === InjuryBand.KO ? InjuryBand.STUNNED : band,
-    gameService.getDiceController(),
+    { dice: gameService.getDiceController(), eventBus },
     player
   );
   if (downgraded && band === InjuryBand.KO && ctx.koDowngrade) {

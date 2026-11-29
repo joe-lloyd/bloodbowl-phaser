@@ -37,6 +37,14 @@ async function hurt(s: Session, prepare: Prepare = () => undefined) {
 const casualtyRolls = (s: ReturnType<typeof session>) =>
   s.rolls().filter((r) => r.startsWith("Casualty Roll"));
 
+const decayAnnounced = (s: ReturnType<typeof session>) =>
+  s
+    .dataOf(
+      "skillTriggered",
+      z.object({ playerId: z.string(), skill: z.string(), effect: z.string() })
+    )
+    .filter((t) => t.skill === SkillType.DECAY);
+
 describe("SB-M13, GB-M14: the 2025 rulebook injury tables", () => {
   for (const gameType of ["street-bowl", "gutter-bowl"] as const) {
     it(`${gameType}: 9 is Knocked-out with no Casualty roll`, async () => {
@@ -112,10 +120,25 @@ describe("SB-M13, GB-M14: the 2025 rulebook injury tables", () => {
   });
 
   it("Decay adds 1 to the Casualty roll", async () => {
-    const { player } = await injure("gutter-bowl", [5, 5, 8], (p) => {
+    const { s, player } = await injure("gutter-bowl", [5, 5, 8], (p) => {
       p.skills.push(getSkill(SkillType.DECAY));
     });
     expect(player.injuries).toEqual([InjuryType.MISS_NEXT_GAME]);
+    expect(decayAnnounced(s)).toEqual([
+      {
+        playerId: player.id,
+        skill: "Decay",
+        effect: "Decay: +1 to the Casualty Roll makes it Seriously Hurt",
+      },
+    ]);
+  });
+
+  it("Decay is not announced when the +1 leaves the grade alone", async () => {
+    const { s, player } = await injure("gutter-bowl", [5, 5, 3], (p) => {
+      p.skills.push(getSkill(SkillType.DECAY));
+    });
+    expect(player.injuries).toEqual([InjuryType.BADLY_HURT]);
+    expect(decayAnnounced(s)).toEqual([]);
   });
 
   it("the Stunty table makes 9 Badly Hurt with no Casualty roll", async () => {
@@ -182,6 +205,7 @@ describe("the injury table follows the team's advancement mode", () => {
       p.skills.push(getSkill(SkillType.DECAY));
     });
     expect(player.injuries).toEqual([InjuryType.BADLY_HURT]);
+    expect(decayAnnounced(s)).toEqual([]);
   });
 });
 

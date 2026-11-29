@@ -120,9 +120,10 @@ export async function movePlayer(
       used: run.preUsed + run.stepsTaken,
       ma: maView.stats.MA,
     });
-    if (run.preUsed + run.stepsTaken + 1 > maView.stats.MA) {
+    const rush = run.preUsed + run.stepsTaken + 1 - maView.stats.MA;
+    if (rush > 0) {
       showWalk(run);
-      const check = await rollRush(deps, player, gameService);
+      const check = await rollRush(deps, { player, rush }, gameService);
       if (
         !check.success &&
         !(await steadyFootingSaves(

@@ -280,7 +280,11 @@ function rulebookPatchUp(
 ): void {
   const { gameService, eventBus, player } = patchUp;
   forgetInjuries(player, first.grade);
-  const rolled = rollCasualty(gameService.getDiceController(), player, "standard");
+  const rolled = rollCasualty(
+    { dice: gameService.getDiceController(), eventBus },
+    player,
+    "standard"
+  );
   const second: ApothecaryCasualtyRoll = {
     grade: rolled.grade,
     ...(rolled.lasting && { lasting: rolled.lasting.stat }),

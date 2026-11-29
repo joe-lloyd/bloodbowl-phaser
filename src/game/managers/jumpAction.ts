@@ -59,9 +59,12 @@ export async function jumpPlayer(
   const { player, gameService } = jump;
   const { eventBus, diceController } = deps;
 
-  const rushesNeeded = jumpRushes(jump.preUsed, jump.maView.stats.MA);
+  const ma = jump.maView.stats.MA;
+  const rushesNeeded = jumpRushes(jump.preUsed, ma);
+  const rushesBefore = jump.preUsed + JUMP_COST - ma - rushesNeeded;
   for (let i = 0; i < rushesNeeded; i++) {
-    const check = await rollRush(deps, player, gameService);
+    const rush = rushesBefore + i + 1;
+    const check = await rollRush(deps, { player, rush }, gameService);
     if (
       !check.success &&
       !(await steadyFootingSaves(player, diceController, eventBus, gameService))

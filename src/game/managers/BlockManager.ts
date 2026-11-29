@@ -8,6 +8,7 @@ import {
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type ReactionDecisionAnswer } from "../../types/decisions";
 import { blockDiceForStrength } from "../validators/BlockValidator";
+import { contactAssistTriggers } from "../validators/AssistValidator";
 import { type BlockAnalysis } from "../../types/Actions";
 import {
   consumeOffensiveAssist,
@@ -137,6 +138,7 @@ export class BlockManager extends BlockPushChain {
         );
       }
       recomputeBlockDice(ctx, analysis);
+      this.announceCountedAssists(attacker, defender);
 
       numDice = ctx.diceCount;
       isAttackerChoice = ctx.isAttackerChoice;
@@ -164,6 +166,18 @@ export class BlockManager extends BlockPushChain {
     rollData.choiceStage = blockChoiceStage(rollData);
     this.pendingBlockRoll = rollData;
     this.eventBus.emit(GameEventNames.BlockDiceRolled, snapshotRoll(rollData));
+  }
+
+  private announceCountedAssists(attacker: Player, defender: Player): void {
+    this.announce(
+      contactAssistTriggers({
+        attacker,
+        defender,
+        allPlayers: this.allPlayers(),
+        action: "block",
+        activeTeamId: this.state.activeTeamId,
+      })
+    );
   }
 
   private async analysisWithLent(

@@ -281,6 +281,13 @@ export abstract class BlockActivation extends BlockRerolls {
       return;
     }
     this.frenzyExtraFor = attackerId;
+    this.announce([
+      {
+        playerId: attackerId,
+        skill: SkillType.FRENZY,
+        effect: `Frenzy: blocks ${defender.playerName} again`,
+      },
+    ]);
     await this.startBlock(attackerId, defenderId);
   }
 

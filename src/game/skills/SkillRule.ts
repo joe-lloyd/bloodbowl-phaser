@@ -315,10 +315,12 @@ export interface ActivationDeclaredContext {
 
   teammates: Player[];
   gates: ActivationGate[];
+  triggers: SkillTriggerRecord[];
 }
 
 export interface RushDeclaredContext extends TriggerContextBase {
   player: Player;
+  rush: number;
   modifiers: number;
 }
 

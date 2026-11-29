@@ -94,7 +94,10 @@ async function gutterCrowd(
     "Secret Weapon: the crowd leaves them a Casualty"
   );
   const record = rollCasualty(
-    context.gameService.getDiceController(),
+    {
+      dice: context.gameService.getDiceController(),
+      eventBus: context.eventBus,
+    },
     player,
     playerInjuryTable(context.gameService, player)
   );

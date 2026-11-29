@@ -1,5 +1,6 @@
 import { lendAssists } from "./lendAssists";
 import { lentCount } from "../validators/crossAssists";
+import { contactAssistTriggers } from "../validators/AssistValidator";
 import { GameOperation } from "../core/GameOperation";
 import { GameEventNames } from "../../types/events";
 import { type Player, PlayerStatus } from "../../types/Player";
@@ -263,11 +264,18 @@ export class FoulOperation extends GameOperation {
 
     const grudgeMatch = await useGrudgeMatch(context, fouler);
 
-    const analysis = foulController.analyzeFoul(
-      fouler,
-      target,
-      foulPlayers(context, fouler)
-    );
+    const players = foulPlayers(context, fouler);
+    const analysis = foulController.analyzeFoul(fouler, target, players);
+    const assistSkills = contactAssistTriggers({
+      attacker: fouler,
+      defender: target,
+      allPlayers: players,
+      action: "foul",
+      activeTeamId: null,
+    });
+    for (const trigger of assistSkills) {
+      eventBus.emit(GameEventNames.SkillTriggered, trigger);
+    }
 
     let offensive = analysis.offensiveAssists.length;
     const defensive = analysis.defensiveAssists.length;

@@ -43,7 +43,11 @@ function pitCasualty(parts: GameParts, player: Player): void {
   });
   const owner = seatOf(parts.seating, player.teamId).team;
   const injuryTable = injuryTableFor(parts.state, owner);
-  const roll = rollCasualty(parts.diceController, player, injuryTable);
+  const roll = rollCasualty(
+    { dice: parts.diceController, eventBus: parts.eventBus },
+    player,
+    injuryTable
+  );
   parts.flowManager.add(new CasualtyOperation(player.id, roll), true);
 }
 

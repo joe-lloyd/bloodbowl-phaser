@@ -10,7 +10,7 @@ import {
   addCondition,
 } from "../../types/Player";
 import { openActivation } from "../managers/PlayerActionManager";
-import { activationGates, playersWithin, withRerollOffer } from "../skills";
+import { activationDeclared, playersWithin, withRerollOffer } from "../skills";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type ActivationGate } from "../skills/SkillRule";
 import {
@@ -39,12 +39,16 @@ export class ActivationGateOperation extends GameOperation {
 
     const { activePlayer } = gameService.getState();
     const rolling = activePlayer?.id === player.id ? activePlayer : null;
+    const declared = activationDeclared(
+      player,
+      this.action,
+      gameService.getTeammates(this.playerId)
+    );
+    for (const t of declared.triggers) {
+      context.eventBus.emit(GameEventNames.SkillTriggered, t);
+    }
     const gates = unresolvedGates(
-      activationGates(
-        player,
-        this.action,
-        gameService.getTeammates(this.playerId)
-      ),
+      declared.gates,
       rolling?.squigRageSettled === true
     );
     if (gates.length === 0) return;
