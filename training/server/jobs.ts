@@ -46,15 +46,16 @@ runs=$(dirname "$FLEET")/runs/$name
 )
 echo $? > "$dir/exit"`;
 
-export const STOP = String.raw`id=$1 shares=$(dirname "$FLEET")/runs/$1/shares
-ssh -n -o BatchMode=yes daily-driver "pkill -f -- '[-]$id/'"
-test -f "$shares" || exit 0
-while read host os out count first; do
+export const STOP = String.raw`id=$1 remote="ssh -n -o BatchMode=yes -o ConnectTimeout=10"
+$remote daily-driver "pkill -f -- '[-]$id/'"
+pkill -f -- "[f]leet/$id-"
+sed -n '/^HOSTS=(/,/^)/s/^ *"\([a-z-]*\) *\([a-z]*\) .*/\1 \2/p' "$FLEET" | while read host os; do
   case $os in
-    mac|linux) ssh -n -o BatchMode=yes "$host" "pkill -f -- '[f]leet/$id-'" ;;
-    win) ssh -n -o BatchMode=yes "$host" "powershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -like '*fleet*$id-*' } | Invoke-CimMethod -MethodName Terminate\"" ;;
+    win) $remote "$host" "powershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -like '*fleet*$id-*' } | Invoke-CimMethod -MethodName Terminate\"" ;;
+    *) $remote "$host" "pkill -f -- '[f]leet/$id-'" ;;
   esac
-done < "$shares"`;
+done
+exit 0`;
 
 export const COVERAGE_SEED = 2_000_000;
 const COVERAGE_SCRIPT = "scripts/coach/action-coverage/run.ts";
