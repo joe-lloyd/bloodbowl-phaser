@@ -337,4 +337,16 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Above 0.5, it kicks away from the middle toward the side with fewer opponents. Otherwise it aims down the middle.",
   },
+  lastTurnover: {
+    label: "Last-turn turnover",
+    group: "risk",
+    description:
+      "On the last turn of a half, the share of the usual turnover cost a receiver pays for a failed Rush or Dodge on his way into the end zone.",
+  },
+  lastSetup: {
+    label: "Last-turn receiver",
+    group: "ball",
+    description:
+      "With one turn left and a carrier who cannot score himself, the share of a touchdown a receiver earns for standing in or next to the end zone where next turn's pass can reach him. 0 turns it off.",
+  },
 };

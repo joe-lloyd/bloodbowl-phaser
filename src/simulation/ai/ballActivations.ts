@@ -651,7 +651,13 @@ function pricedPass(
   return {
     player: carrier,
     action: "pass",
-    intent: { kind: "pass", to: mate, route: best.route, setPiece },
+    intent: {
+      kind: "pass",
+      to: mate,
+      route: best.route,
+      setPiece,
+      hailMary: false,
+    },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
       transferValue(c, carrier, outcome) - 2 - (setPiece ? w.setPiece : 0),

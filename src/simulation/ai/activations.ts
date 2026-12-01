@@ -22,8 +22,8 @@ import {
   carrierActivations,
   deepReceiverActivations,
   handoffActivations,
-  passActivations,
 } from "./ballActivations";
+import { lastTurnReceivers, passPlans } from "./lastTurns";
 import {
   assistActivations,
   blitzActivations,
@@ -85,7 +85,13 @@ export type Intent =
   | { kind: "gaze"; target: Player; route: Route | null }
   | { kind: "multiple-block"; targets: [Player, Player] }
   | { kind: "handoff"; to: Player; route: Route | null }
-  | { kind: "pass"; to: Player; route: Route | null; setPiece: boolean }
+  | {
+      kind: "pass";
+      to: Player;
+      route: Route | null;
+      setPiece: boolean;
+      hailMary: boolean;
+    }
   | {
       kind: "throw-teammate";
       mate: Player;
@@ -156,7 +162,7 @@ function carrierOptions(
   const out: Activation[] = [];
   if (actions.has("move")) out.push(...carrierActivations(c, player));
   if (actions.has("handoff")) out.push(...handoffActivations(c, player));
-  if (actions.has("pass")) out.push(...passActivations(c, player));
+  if (actions.has("pass")) out.push(...passPlans(c, player));
   if (actions.has("punt")) out.push(...puntActivations(c, player));
   if (actions.has("blitz")) out.push(...carrierBlitzActivations(c, player));
   return out;
@@ -243,7 +249,11 @@ function activationsOn({
   const carrier = carrierOf(board);
   if (carrier?.teamId === board.us && scoreChanceOf(c, carrier) < w.safeScore)
     out.push(...deepReceiverActivations(c, carrier));
-  out.push(...assistActivations(c, out), ...feedingSupportActivations(c));
+  out.push(
+    ...assistActivations(c, out),
+    ...feedingSupportActivations(c),
+    ...lastTurnReceivers(c)
+  );
   return sortActivations(hitMarkersFirst(c, gatePriced(c, out)));
 }
 
@@ -294,7 +304,9 @@ function movementContinuation(c: Context, player: Player): Activation[] {
   return [
     ...pickupActivation(c, player),
     ...repositionActivation(c, player, roleSquares(c)),
-    ...feedingSupportActivations(c).filter((a) => a.player.id === player.id),
+    ...[...feedingSupportActivations(c), ...lastTurnReceivers(c)].filter(
+      (a) => a.player.id === player.id
+    ),
     ...feedActivations(c, player),
   ];
 }
@@ -434,7 +446,7 @@ function transferContinuation(
   if (carrierOf(c.board)?.id !== player.id) return pickupActivation(c, player);
   return action === "handoff"
     ? handoffActivations(c, player)
-    : passActivations(c, player);
+    : passPlans(c, player);
 }
 
 const CONTINUATIONS: Partial<
