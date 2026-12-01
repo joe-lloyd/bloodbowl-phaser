@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { halfOptions } from "../../scripts/coach/pass-probe/analysis";
-import { emptyLog } from "../../scripts/coach/pass-probe/observations";
+import { emptyLog, type PassChance } from "../../scripts/coach/pass-probe/observations";
 import { compare, type Step } from "../../scripts/coach/pass-probe/playouts";
 import { createProbe } from "../../scripts/coach/pass-probe/probe";
+import { tallyAll } from "../../scripts/coach/pass-probe/tally";
 import { passSteps } from "../../scripts/coach/pass-probe/steps";
 import { context } from "../../src/simulation/ai/activationContext";
 import { activations } from "../../src/simulation/ai/activations";
@@ -12,6 +13,7 @@ import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { type Coach } from "../../src/simulation/coach";
 import { createCoachRng } from "../../src/simulation/rng";
+import { emptyUsage } from "../../src/simulation/telemetry";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { type HeadlessGame } from "../../src/headless/HeadlessGame";
 import { game } from "./fixtures";
@@ -137,5 +139,38 @@ describe("pass probe rush threats", () => {
     expect(log.rushChances).toMatchObject([
       { turnsLeft: 0, rushes: 1, chance: 5 / 6, carrierThreat: true, took: false, oracle: { se: 0, ran: 1 } },
     ]);
+  });
+});
+
+const lastTurnChance = (turn: string): PassChance => ({
+  turn,
+  turnsLeft: 0,
+  carrierGoal: 6,
+  receivers: 1,
+  scoringReceivers: 1,
+  reason: "below-zero",
+  gap: 4,
+  standard: "carrier",
+  shortlistPass: false,
+  hard: null,
+  oracle: { diff: 0.5, se: 0.1, ran: 1, band: 1, ahead: 6, canScore: true },
+});
+
+function tallyOf(chances: PassChance[]) {
+  const log = { ...emptyLog("Elven Union"), passChances: chances };
+  const telemetry = { ...emptyUsage(), held: [], actions: {} };
+  const match = { gameType: "sevens", seed: 1, completed: true, teams: [{ log, telemetry }] };
+  return tallyAll([match], null).get("sevens")?.get("Elven Union")?.counts;
+}
+
+describe("pass probe tally", () => {
+  it("keeps the last turns of both halves apart", () => {
+    const counts = tallyOf([lastTurnChance("team1/6/false/false"), lastTurnChance("team1/6/true/false")]);
+    expect(counts).toMatchObject({ real: 2, realTurns: 2, oracleTurns: 2, oracleTurnsBetter: 2 });
+  });
+
+  it("joins the chances of one turn", () => {
+    const counts = tallyOf([lastTurnChance("team1/6/true/false"), lastTurnChance("team1/6/true/false")]);
+    expect(counts).toMatchObject({ real: 2, realTurns: 1, oracleTurns: 1, oracleTurnsBetter: 1 });
   });
 });

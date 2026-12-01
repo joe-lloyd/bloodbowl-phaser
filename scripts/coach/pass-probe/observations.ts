@@ -23,6 +23,7 @@ export interface OracleResult extends Gain {
 }
 
 export interface PassChance {
+  turn: string;
   turnsLeft: number;
   carrierGoal: number;
   receivers: number;
@@ -95,6 +96,7 @@ const gainShape = { diff: z.number(), se: z.number(), ran: z.number() };
 const kind = z.enum(CHOICE_KINDS);
 
 const passChanceSchema: z.ZodType<PassChance> = z.object({
+  turn: z.string(),
   turnsLeft: z.number(),
   carrierGoal: z.number(),
   receivers: z.number(),

@@ -75,7 +75,7 @@ function turnsOf(chances: readonly PassChance[]): PassChance[][] {
   const out: PassChance[][] = [];
   let current: PassChance[] = [];
   for (const chance of chances) {
-    if (current[0]?.turnsLeft !== chance.turnsLeft) out.push((current = []));
+    if (current[0]?.turn !== chance.turn) out.push((current = []));
     current.push(chance);
   }
   return out;

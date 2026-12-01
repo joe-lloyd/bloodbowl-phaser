@@ -190,6 +190,7 @@ class Probe implements Coach {
     const hard = this.settings.hard && shortlistPass ? await this.hardChoice(reading) : null;
     const oracle = passOracleDue(reading, turn) ? await this.passOracle(reading, read.real) : null;
     this.log.passChances.push({
+      turn: turn.key,
       turnsLeft: c.board.turnsLeft,
       carrierGoal: toGoal(c.board, carrier.gridPosition),
       receivers: read.real.length,
