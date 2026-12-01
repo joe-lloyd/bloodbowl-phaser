@@ -12,13 +12,21 @@ import {
   transferPlans,
 } from "../../src/simulation/ai/activations";
 import { readBoard } from "../../src/simulation/ai/board";
-import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
+import {
+  DEFAULT_WEIGHTS,
+  GAME_TYPE_WEIGHTS,
+  ROSTER_WEIGHTS,
+} from "../../src/simulation/ai/weights";
 import {
   type Playouts,
   createSearchCoach,
   scorePlayout,
 } from "../../src/simulation/ai/search";
 import { coachFor } from "../../src/simulation/ai/difficulty";
+import {
+  candidateFor,
+  readCandidateKind,
+} from "../../scripts/coach/policy-study/candidate";
 
 const SEARCH = 60_000;
 const HARD = { samples: 8, options: 4 };
@@ -206,5 +214,38 @@ describe("Hard's shortlist keeps the best transfer", () => {
       "move: moves the ball carrier",
       "move: moves the ball carrier",
     ]);
+  });
+});
+
+describe("the lab's Hard candidate", () => {
+  const weights = {
+    weights: DEFAULT_WEIGHTS,
+    rosters: ROSTER_WEIGHTS,
+    gameTypes: GAME_TYPE_WEIGHTS,
+  };
+
+  it(
+    "plays the candidate's code at Hard",
+    async () => {
+      const kind = readCandidateKind("hard", "");
+      const hard = await decide(candidateFor(kind, weights), openReceiver());
+      const planner = await decide(
+        candidateFor(readCandidateKind("planner", ""), weights),
+        openReceiver()
+      );
+
+      expect([kind, hard.said, planner.said]).toEqual([
+        "hard",
+        "pass: throws a pass (Pass: 3+, Catch: 3+)",
+        "move: moves the ball carrier",
+      ]);
+    },
+    SEARCH
+  );
+
+  it("refuses a weight file, which the search cannot take", () => {
+    expect(() => readCandidateKind("hard", "weights.json")).toThrow(
+      "--candidate hard plays the default weights"
+    );
   });
 });

@@ -65,6 +65,7 @@ export function validateRecovery(
     "package.json",
     "pnpm-lock.yaml",
     "scripts/coach/policy-study/run.ts",
+    "scripts/coach/policy-study/candidate.ts",
     "scripts/coach/policy-lab/teams.ts",
     "scripts/coach/policy-lab/evidence.ts",
     "scripts/coach/advanced-study/teams.ts",
