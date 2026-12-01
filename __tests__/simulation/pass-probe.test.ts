@@ -156,17 +156,27 @@ const lastTurnChance = (turn: string): PassChance => ({
   oracle: { diff: 0.5, se: 0.1, ran: 1, band: 1, ahead: 6, canScore: true },
 });
 
-function tallyOf(chances: PassChance[]) {
-  const log = { ...emptyLog("Elven Union"), passChances: chances };
-  const telemetry = { ...emptyUsage(), held: [], actions: {} };
-  const match = { gameType: "sevens", seed: 1, completed: true, teams: [{ log, telemetry }] };
-  return tallyAll([match], null).get("sevens")?.get("Elven Union")?.counts;
-}
+const matchOf = (chances: PassChance[], compared: boolean) => ({
+  gameType: "sevens",
+  seed: 1,
+  completed: true,
+  compared,
+  teams: [{ log: { ...emptyLog("Elven Union"), passChances: chances }, telemetry: { ...emptyUsage(), held: [], actions: {} } }],
+});
+
+const tallyOf = (chances: PassChance[]) =>
+  tallyAll([matchOf(chances, true)], null).get("sevens")?.get("Elven Union")?.counts;
 
 describe("pass probe tally", () => {
   it("keeps the last turns of both halves apart", () => {
     const counts = tallyOf([lastTurnChance("team1/6/false/false"), lastTurnChance("team1/6/true/false")]);
     expect(counts).toMatchObject({ real: 2, realTurns: 2, oracleTurns: 2, oracleTurnsBetter: 2 });
+  });
+
+  it("counts oracle games only among the games that ran comparisons", () => {
+    const matches = [matchOf([lastTurnChance("team1/6/false/false")], true), matchOf([], true), matchOf([], false)];
+    const counts = tallyAll(matches, null).get("sevens")?.get("Elven Union")?.counts;
+    expect(counts).toMatchObject({ matches: 3, compared: 2, oracleMatches: 1 });
   });
 
   it("joins the chances of one turn", () => {

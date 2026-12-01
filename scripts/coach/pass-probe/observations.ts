@@ -77,6 +77,7 @@ export interface ProbedMatch {
   gameType: string;
   seed: number;
   completed: boolean;
+  compared: boolean;
   teams: ProbedTeam[];
 }
 
@@ -145,6 +146,7 @@ const probedMatchSchema: z.ZodType<ProbedMatch> = z.object({
   gameType: z.string(),
   seed: z.number(),
   completed: z.boolean(),
+  compared: z.boolean(),
   teams: z.object({ log: teamLogSchema, telemetry: teamTelemetrySchema }).array(),
 });
 

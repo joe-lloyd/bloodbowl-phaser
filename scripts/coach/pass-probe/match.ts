@@ -29,7 +29,13 @@ async function fourSeat(seed: number, settings: ProbeSettings): Promise<ProbedMa
   const [a, b, c, d] = coaches;
   if (!a || !b || !c || !d) throw new Error("A Deathbowl match needs four coaches");
   const run = await runFourSeatMatch({ seed, rosters, coaches: [a, b, c, d] });
-  return { gameType: "deathbowl", seed, completed: run.final.phase === GamePhase.GAME_OVER, teams: teams(logs, run.telemetry) };
+  return {
+    gameType: "deathbowl",
+    seed,
+    completed: run.final.phase === GamePhase.GAME_OVER,
+    compared: false,
+    teams: teams(logs, run.telemetry),
+  };
 }
 
 export async function probeMatch(gameType: CoverageGameType, seed: number, settings: ProbeSettings): Promise<ProbedMatch> {
@@ -43,6 +49,7 @@ export async function probeMatch(gameType: CoverageGameType, seed: number, setti
     gameType,
     seed,
     completed: recording.final.phase === GamePhase.GAME_OVER,
+    compared: settings.samples > 0,
     teams: teams(logs, recording.telemetry ?? []),
   };
 }
