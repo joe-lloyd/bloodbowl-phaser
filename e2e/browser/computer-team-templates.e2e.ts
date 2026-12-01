@@ -97,9 +97,7 @@ test("the default catalogue is read-only, searchable, and filters by rules", asy
   await expect(
     page.getByRole("tab", { name: "My teams", exact: true })
   ).toBeFocused();
-  await expect(
-    page.getByRole("heading", { name: "No teams found in the archives." })
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Build a team" })).toBeVisible();
 });
 
 test("a saved team can play a fresh catalogue opponent without saving the opponent", async ({
