@@ -2,7 +2,6 @@ import { type FieldPlayer as Player } from "./board";
 
 import {
   catchTarget,
-  interceptTarget,
   passTarget,
   throwConditions,
 } from "../../game/rules/rollPreview";
@@ -24,12 +23,12 @@ import {
   type Chance,
   type Outcome,
   type RollTarget,
-  d6,
   passRoll,
   sequenceOutcome,
   IMPOSSIBLE,
 } from "./chance";
 import { type Route } from "./routes";
+import { notIntercepted } from "./interception";
 import {
   type Context,
   bestReach,
@@ -536,32 +535,6 @@ export function handoffActivations(c: Context, carrier: Player): Activation[] {
     if (handoff) out.push(handoff);
   }
   return out;
-}
-
-function offLine(p: Square, a: Square, b: Square): number {
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  const length = dx * dx + dy * dy;
-  const t = length
-    ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length))
-    : 0;
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
-
-function notIntercepted(c: Context, from: Square, to: Square): number {
-  const { board } = c;
-
-  return board.theirs
-    .filter(
-      (o) =>
-        standing(o) &&
-        offLine(o.gridPosition, from, to) <= 1 &&
-        distance(o.gridPosition, from) > 0
-    )
-    .reduce(
-      (p, o) =>
-        p * (1 - d6(interceptTarget(o, -3, board.ours, board.gs.getState()))),
-      1
-    );
 }
 
 interface Throw {
