@@ -1,5 +1,3 @@
-import { CLUB_TABS } from "../menu/menuSections";
-import { SectionTabs } from "../menu/SectionTabs";
 import type { Team } from "../../../types/Team";
 import { clubEntries } from "../../../game/rules/clubEntries";
 import { inTournament } from "../../../game/rules/club";
@@ -9,6 +7,7 @@ import { Chip, PageHeader, PageShell } from "../componentWarehouse/HudKit";
 import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
 import { GutterProgress } from "./GutterProgress";
 import { GameTypeName } from "../common/GameTypeBadge";
+import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
 
 function competitionChip(team: Team) {
   if (!team.activeCompetitionId) return null;
@@ -51,7 +50,7 @@ export function ClubHub() {
   const clubs = library.filter((team) => team.club && !team.computerCoached);
   return (
     <PageShell>
-      <SectionTabs tabs={CLUB_TABS} />
+      <TeamSyncPanel noun="clubs" />
       <PageHeader
         title="Clubs"
         subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."

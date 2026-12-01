@@ -393,3 +393,19 @@
     margin: 0;
   }
 }
+
+.mn-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.mn-hero::after {
+  content: "";
+  width: 14rem;
+  height: 3px;
+  margin-top: 14px;
+  background: linear-gradient(90deg, transparent, #d72631, transparent);
+}

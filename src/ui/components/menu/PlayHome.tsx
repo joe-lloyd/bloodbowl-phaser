@@ -6,9 +6,15 @@ import {
   readMatchSave,
 } from "../../../game/persistence/MatchSaveRepository";
 import { useAuth } from "../../hooks/useAuth";
-import { HudButton, hudButtonClass, Panel } from "../componentWarehouse/HudKit";
+import {
+  HudButton,
+  hudButtonClass,
+  PageShell,
+  Panel,
+} from "../componentWarehouse/HudKit";
 import { Title } from "../componentWarehouse/HudTitle";
 import { InviteInbox } from "../social/InviteInbox";
+import { BrandMark } from "./BrandMark";
 import { MenuIcon } from "./MenuIcon";
 import { useShell } from "./shellContext";
 import { PitchGrid } from "./PitchGrid";
@@ -102,10 +108,12 @@ export function PlayHome() {
   };
 
   return (
-    <div className="mn-page flex flex-col gap-4">
-      <Title level="page" as="h1" className="sr-only">
-        Play
-      </Title>
+    <PageShell className="flex flex-col justify-center gap-4">
+      <header className="mn-hero">
+        <Title level="hero" as="h1">
+          <BrandMark />
+        </Title>
+      </header>
       {active && (
         <ResumeStrip
           label={`Online ${active.label.toLowerCase()} ${active.code}`}
@@ -119,6 +127,6 @@ export function PlayHome() {
       )}
       <PitchGrid deathbowl={admin} />
       <JoinBar />
-    </div>
+    </PageShell>
   );
 }

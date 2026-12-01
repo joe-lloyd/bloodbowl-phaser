@@ -24,6 +24,7 @@ export function PageShell({
   className?: string;
 }) {
   const framed = useContext(InsideMenuShell);
+  const pageWidth = PAGE_WIDTH[framed ? "wide" : width];
   return (
     <div
       className={cx(
@@ -36,7 +37,7 @@ export function PageShell({
       <main
         className={cx(
           "mx-auto w-full flex-1 px-6 pb-12 pt-8 lg:px-10 phone:px-4 phone:pb-6 phone:pt-4",
-          PAGE_WIDTH[width],
+          pageWidth,
           className
         )}
       >
@@ -47,7 +48,7 @@ export function PageShell({
           <div
             className={cx(
               "mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 lg:px-10 phone:flex-nowrap phone:px-4 phone:py-2 phone:[&_button]:px-3 phone:[&_button]:text-hud-base",
-              PAGE_WIDTH[width]
+              pageWidth
             )}
           >
             {actionBar}
