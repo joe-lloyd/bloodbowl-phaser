@@ -52,10 +52,7 @@ import {
   scoringValue,
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
-import { holdsMeasure } from "../../game/inducements/matchInducements";
-import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
-
-const SET_PIECE_ROLL = 2;
+import { SET_PIECE_ROLL, holdsSetPiece } from "./setPiece";
 
 export const CORNERS = [
   [-1, -1],
@@ -640,13 +637,7 @@ function passTo(args: PassToArgs): Activation | null {
     handoverPace(c, carrier, mate);
   if (insufficientProgress(c, scoreChance, progress - w.advance * 4))
     return null;
-  const cards = holdsMeasure(
-    board.gs.getState(),
-    board.us,
-    DesperateMeasure.SET_PIECE
-  )
-    ? [false, true]
-    : [false];
+  const cards = holdsSetPiece(board) ? [false, true] : [false];
   const passes = cards.flatMap(
     (setPiece) =>
       pricedPass({ ...args, scoring: scoreChance > 0, progress }, setPiece) ??
