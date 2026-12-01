@@ -3,7 +3,7 @@ import { type FieldPlayer as Player } from "./board";
 import { type ActionType } from "../../types/events";
 import { type BlockReplacement } from "../../types/BlockReplacement";
 import type { TeamMateMode } from "../../game/rules/throwTeammate";
-import { byCodeUnit } from "../../game/core/order";
+import { bestBy, byCodeUnit } from "../../game/core/order";
 import {
   type Board,
   type Square,
@@ -248,7 +248,30 @@ function activationsOn({
     ...assistActivations(c, out),
     ...feedingSupportActivations(c)
   );
-  return sortActivations(hitMarkersFirst(c, gatePriced(c, out)));
+  const kept = heldFor(c, out);
+  return sortActivations(hitMarkersFirst(c, gatePriced(c, kept)));
+}
+
+function plannedReceiver(c: Context, plans: readonly Activation[]) {
+  const carrier = carrierOf(c.board);
+  const transfers = plans.filter(
+    (plan) =>
+      plan.player.id === carrier?.id &&
+      (plan.intent.kind === "pass" || plan.intent.kind === "handoff")
+  );
+  const intent = bestBy(transfers, (plan) => plan.value)?.intent;
+  return intent && "to" in intent ? intent.to.id : null;
+}
+
+function heldFor(c: Context, plans: Activation[]): Activation[] {
+  const held = plannedReceiver(c, plans);
+  if (held === null) return plans;
+  return plans.filter(
+    ({ player, intent }) =>
+      player.id !== held ||
+      intent.kind !== "reposition" ||
+      intent.role !== "cage"
+  );
 }
 
 function lateRushes(c: Context, plans: readonly Activation[]): Activation[] {
