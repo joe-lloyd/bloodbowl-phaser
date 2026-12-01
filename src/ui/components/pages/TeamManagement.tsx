@@ -41,10 +41,7 @@ import {
 } from "../TeamManagement/TeamStatsOverview";
 import { ADVANCEMENT_MODE_SHORT_LABELS } from "../TeamBuilder/AdvancementModePanel";
 import { PlayerPortrait } from "../common/PlayerPortrait";
-import { useAuth } from "../../hooks/useAuth";
-import { isAdminUser } from "../../../firebase/admin";
-import { CLUB_TABS } from "../menu/menuSections";
-import { SectionTabs } from "../menu/SectionTabs";
+import { AdminClubTabs } from "../menu/SectionTabs";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 
 interface TeamStatus {
@@ -93,7 +90,6 @@ const stillPlaying = (teamId: string): boolean => {
 };
 
 export function TeamManagement() {
-  const { user } = useAuth();
   const [teams, reloadTeams] = useTeamLibrary();
   const navigate = useNavigate();
   const [tab, setTab] = useState<"mine" | "computer">("mine");
@@ -149,7 +145,7 @@ export function TeamManagement() {
 
   return (
     <PageShell>
-      {isAdminUser(user) && <SectionTabs tabs={CLUB_TABS} />}
+      <AdminClubTabs />
       <PageHeader
         title="TEAMS"
         actions={
