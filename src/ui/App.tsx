@@ -12,7 +12,7 @@ import { SharedTeamBrowser } from "./components/pages/SharedTeamBrowser";
 import { ClubHub } from "./components/club/ClubHub";
 import { ClubFounding } from "./components/club/ClubFounding";
 import { SeasonPage } from "./components/club/SeasonPage";
-import { CompetitionHub } from "./components/pages/CompetitionHub";
+import { CompetitionsHome } from "./components/pages/CompetitionsHome";
 import { CompetitionBuilder } from "./components/pages/CompetitionBuilder";
 import { CompetitionView } from "./components/pages/CompetitionView";
 import { FriendsPage } from "./components/pages/FriendsPage";
@@ -96,7 +96,11 @@ export function App({ eventBus }: AppProps) {
           />
           <Route path="/shared-teams" element={<SharedTeamBrowser />} />
           <Route path="/friends" element={<FriendsPage />} />
-          <Route path="/leagues" element={<CompetitionHub type="league" />} />
+          <Route
+            path="/competitions"
+            element={<CompetitionsHome filter="all" />}
+          />
+          <Route path="/leagues" element={<CompetitionsHome filter="league" />} />
           <Route
             path="/leagues/new"
             element={withTeamLibrary(<CompetitionBuilder type="league" />)}
@@ -107,7 +111,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/tournaments"
-            element={<CompetitionHub type="tournament" />}
+            element={<CompetitionsHome filter="tournament" />}
           />
           <Route
             path="/tournaments/new"

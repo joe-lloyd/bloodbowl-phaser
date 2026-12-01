@@ -1,6 +1,7 @@
 const TEAMS_PATH = "/build-team";
 const CLUBS_PATH = "/clubs";
 const LEAGUES_PATH = "/leagues";
+const COMPETITIONS_PATH = "/competitions";
 
 export type MenuSection = "play" | "clubs" | "competitions" | "friends" | "coach";
 
@@ -8,6 +9,7 @@ const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
   [TEAMS_PATH, "clubs"],
   [CLUBS_PATH, "clubs"],
   ["/shared-teams", "clubs"],
+  [COMPETITIONS_PATH, "competitions"],
   [LEAGUES_PATH, "competitions"],
   ["/tournaments", "competitions"],
   ["/friends", "friends"],
@@ -43,7 +45,7 @@ export function sectionHome(section: MenuSection, admin: boolean): string {
     case "clubs":
       return admin ? CLUBS_PATH : TEAMS_PATH;
     case "competitions":
-      return LEAGUES_PATH;
+      return COMPETITIONS_PATH;
     case "friends":
       return "/friends";
     case "coach":
@@ -62,6 +64,7 @@ export const CLUB_TABS = [
 ] as const;
 
 export const COMPETITION_TABS = [
+  { to: COMPETITIONS_PATH, label: "All" },
   { to: LEAGUES_PATH, label: "Leagues" },
   { to: "/tournaments", label: "Tournaments" },
 ] as const;

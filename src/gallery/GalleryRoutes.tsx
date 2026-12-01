@@ -18,7 +18,7 @@ import {
   PageShell,
 } from "../ui/components/componentWarehouse/HudKit";
 import { CompetitionBuilder } from "../ui/components/pages/CompetitionBuilder";
-import { CompetitionHub } from "../ui/components/pages/CompetitionHub";
+import { CompetitionsHome } from "../ui/components/pages/CompetitionsHome";
 import { CompetitionView } from "../ui/components/pages/CompetitionView";
 import { FriendsPage } from "../ui/components/pages/FriendsPage";
 import { OnlineLobby } from "../ui/components/pages/OnlineLobby";
@@ -67,10 +67,11 @@ const PAGES: readonly [string, ReactNode][] = [
   ["/clubs/:teamId", <TeamBuilder key="club" />],
   ["/shared-teams", <SharedTeamBrowser key="shared" />],
   ["/friends", <FriendsPage key="friends" />],
-  ["/leagues", <CompetitionHub key="leagues" type="league" />],
+  ["/competitions", <CompetitionsHome key="competitions" filter="all" />],
+  ["/leagues", <CompetitionsHome key="leagues" filter="league" />],
   ["/leagues/new", <CompetitionBuilder key="new-league" type="league" />],
   ["/leagues/:id", <CompetitionView key="league" type="league" />],
-  ["/tournaments", <CompetitionHub key="cups" type="tournament" />],
+  ["/tournaments", <CompetitionsHome key="cups" filter="tournament" />],
   ["/tournaments/new", <CompetitionBuilder key="new-cup" type="tournament" />],
   ["/tournaments/:id", <CompetitionView key="cup" type="tournament" />],
   ["/select-team", <TeamSelect key="select" mode="play" />],
