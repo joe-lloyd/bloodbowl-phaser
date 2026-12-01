@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { halfOptions } from "../../scripts/coach/pass-probe/analysis";
-import { compare } from "../../scripts/coach/pass-probe/playouts";
+import { emptyLog } from "../../scripts/coach/pass-probe/observations";
+import { compare, type Step } from "../../scripts/coach/pass-probe/playouts";
+import { createProbe } from "../../scripts/coach/pass-probe/probe";
 import { passSteps } from "../../scripts/coach/pass-probe/steps";
 import { context } from "../../src/simulation/ai/activationContext";
 import { activations } from "../../src/simulation/ai/activations";
@@ -8,8 +10,10 @@ import { carrierOf, readBoard } from "../../src/simulation/ai/board";
 import { availableActions, createPlannerCoach } from "../../src/simulation/ai/planner";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { enumerateDecision } from "../../src/simulation/candidates";
+import { type Coach } from "../../src/simulation/coach";
 import { createCoachRng } from "../../src/simulation/rng";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { type HeadlessGame } from "../../src/headless/HeadlessGame";
 import { game } from "./fixtures";
 
 const RECEIVER = { x: 19, y: 5 };
@@ -87,5 +91,51 @@ describe("pass probe last turns", () => {
 
   it("does not count a catcher who has acted short of the end zone", async () => {
     expect(await lastTurnOptions({ x: 17, y: 2 })).toEqual({ run: false, handoff: false, pass: false, deep: false });
+  });
+});
+
+const scripted = (picks: Step[]): Coach => ({
+  name: "scripted",
+  choose: ({ point }) => {
+    const pick = picks.shift();
+    return Promise.resolve({ index: point.candidates.findIndex((c) => pick?.(c) === true) });
+  },
+});
+
+async function playThrough(subject: HeadlessGame, coach: Coach, decisions: number): Promise<void> {
+  for (let n = 0; n < decisions; n++) {
+    const point = await enumerateDecision(subject, null);
+    const { index } = await coach.choose({ game: subject, snapshot: subject.snapshot(), point, rng: createCoachRng(1) });
+    const { commands } = fixtureValue(point.candidates[index]);
+    for (const command of commands) await subject.execute(command);
+  }
+}
+
+const declares = (playerId: string): Step => (c) =>
+  c.commands[0].type === "declare-action" && c.commands[0].playerId === playerId && c.commands[0].action === "move";
+
+const stepsTo = (x: number, y: number): Step => (c) =>
+  c.commands[0].type === "move" && c.commands[0].path.at(-1)?.x === x && c.commands[0].path.at(-1)?.y === y;
+
+const isKind = (kind: string): Step => (c) => c.kind === kind;
+
+describe("pass probe rush threats", () => {
+  it("records a Rush oracle with the carrier it sampled", async () => {
+    const subject = game({
+      team1Placements: [
+        { playerIndex: 0, x: 5, y: 8, hasBall: true, stats: { MA: 6 } },
+        { playerIndex: 1, x: 4, y: 1, stats: { MA: 6 } },
+      ],
+      team2Placements: [{ playerIndex: 0, x: 1, y: 10 }],
+    });
+    const carrier = fixtureValue(subject.ctx.teams[0].players[0]).id;
+    const log = emptyLog("Human");
+    const moves = [6, 7, 8, 9, 10, 11].map((x) => stepsTo(x, 8));
+    const picks = [declares(carrier), ...moves, isKind("end-activation"), isKind("end-turn")];
+    const probe = createProbe(scripted(picks), log, { samples: 1, hard: false, seed: 1 });
+    await playThrough(subject, probe, picks.length);
+    expect(log.rushChances).toMatchObject([
+      { turnsLeft: 0, rushes: 1, chance: 5 / 6, carrierThreat: true, took: false, oracle: { se: 0, ran: 1 } },
+    ]);
   });
 });
