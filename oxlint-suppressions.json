@@ -4570,11 +4570,6 @@
       "count": 1
     }
   },
-  "src/game/skills/rules/BreakTackleRule.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/game/skills/rules/DivingTackleRule.ts": {
     "complexity": {
       "count": 1

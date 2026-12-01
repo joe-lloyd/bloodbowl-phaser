@@ -134,7 +134,7 @@ function oddsOf(
   return blockOdds({
     dice: 1,
     attackerPicks: true,
-    teamReroll,
+    reroll: teamReroll ? 1 : 0,
     faces: blockFaces(readBoard(subject, attacker.teamId), {
       attacker,
       defender,
@@ -149,7 +149,7 @@ describe("Wrestle", () => {
       blockOdds({
         dice: 1,
         attackerPicks: true,
-        teamReroll: false,
+        reroll: 0,
         faces: blockFaces(readBoard(subject, attacker.teamId), {
           attacker,
           defender,
@@ -166,7 +166,7 @@ describe("Wrestle", () => {
     const odds = blockOdds({
       dice: 2,
       attackerPicks: true,
-      teamReroll: false,
+      reroll: 0,
       faces: blockFaces(readBoard(subject, attacker.teamId), {
         attacker,
         defender,
@@ -234,7 +234,7 @@ describe("Wrestle", () => {
     const odds = blockOdds({
       dice: 1,
       attackerPicks: true,
-      teamReroll: false,
+      reroll: 0,
       faces: blockFaces(readBoard(subject, attacker.teamId), {
         attacker,
         defender,

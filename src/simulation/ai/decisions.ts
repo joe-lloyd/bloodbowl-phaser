@@ -69,8 +69,8 @@ interface ProArgs {
 
 function proChoice({ price, matchup, faces, pending, candidates }: ProArgs) {
   const { attacker, defender } = matchup;
-  if (!price || !pending.proAvailable || attacker.teamId === defender.teamId)
-    return null;
+  const offered = pending.proAvailable === true || pending.brawlerAvailable === true;
+  if (!price || !offered || attacker.teamId === defender.teamId) return null;
   const c = price();
   return proPick(
     {
@@ -93,8 +93,8 @@ function freeRerollFirst(
 ): number | null {
   return (
     first(candidates, commandIs("veteran-reroll-block")) ??
-    first(candidates, commandIs("brawler-reroll-block")) ??
     pro() ??
+    first(candidates, commandIs("brawler-reroll-block")) ??
     first(candidates, commandIs("team-reroll-block"))
   );
 }

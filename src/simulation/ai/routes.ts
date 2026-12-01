@@ -9,10 +9,13 @@ import {
 import { SkillType, hasSkill } from "../../types/Skills";
 import { requiredRoll } from "../../game/rules/rollTargets";
 import {
+  dodgeTarget,
+  markingPlayers,
   pickupTarget,
   rushRollModifier,
   secureBallTarget,
 } from "../../game/rules/rollPreview";
+import { breakTackleBonus } from "../../game/skills/rules/BreakTackleRule";
 import { souvenirModifier } from "../../game/inducements/souvenirModifiers";
 import { rushAllowance, standUpCost } from "../../game/skills/movement";
 import { withDriveModifiers } from "../../game/kickoff/driveEffects";
@@ -57,6 +60,7 @@ interface StepRollsArgs {
   to: Square;
   rush: boolean;
   securing: boolean;
+  dodgeBonus: number;
 }
 
 const rushRoll = (board: Board, player: Player): RollTarget => ({
@@ -80,10 +84,10 @@ function landingRolls({ board, player, to, securing }: StepRollsArgs): RollTarge
 }
 
 function stepRolls(step: StepRollsArgs): RollTarget[] {
-  const { board, player, from, to, rush } = step;
+  const { board, player, from, to, rush, dodgeBonus } = step;
   const rolls: RollTarget[] = rush ? [rushRoll(board, player)] : [];
   if (board.marks.getUint8(key(from)) > 0) {
-    rolls.push(dodgeRoll(board, player, { from, to }));
+    rolls.push(dodgeRoll(board, player, { from, to, bonus: dodgeBonus }));
   }
   if (barricadeBetween(from, to))
     rolls.push({ kind: "barricade", target: RECKLESS_CROSSING_TARGET });
@@ -169,6 +173,8 @@ interface Search {
   rush: number;
 
   dodgeInto: DataView;
+  firstDodgeInto: DataView;
+  tailed: ReadonlySet<number>;
   pickup: number;
   titchy: readonly Square[];
   jumps: (from: Square) => readonly JumpEdge[];
@@ -189,7 +195,7 @@ function dodgeMarks(
   return marks - titchy.filter((at) => distance(at, to) === 1).length;
 }
 
-function dodgeBonus(player: Player): number {
+function ownDodgeBonus(player: Player): number {
   return (
     (hasSkill(player.skills, SkillType.TWO_HEADS) ? 1 : 0) +
     (hasSkill(player.skills, SkillType.TITCHY) ? 1 : 0)
@@ -206,20 +212,54 @@ export function rushTarget(board: Board, player: RosterPlayer): number {
   );
 }
 
+const MARK_ROWS = 9;
+
+const breakTackleFor = (board: Board, player: RosterPlayer) =>
+  board.gs.getRerollArbiter().onceAvailable(player, SkillType.BREAK_TACKLE)
+    ? breakTackleBonus(player)
+    : 0;
+
+function tailedSquares(board: Board): Set<number> {
+  const tails = board.theirs.filter((o) =>
+    hasSkill(o.skills, SkillType.PREHENSILE_TAIL)
+  );
+  const around = tails.flatMap((o) => neighbours(o.gridPosition));
+  return new Set(
+    around
+      .filter((at) => markingPlayers(at, tails).length > 0)
+      .map((at) => key(at))
+  );
+}
+
+interface DodgeStep {
+  first: boolean;
+  from: number;
+  to: number;
+}
+
+function dodgeChance(search: Search, { first, from, to }: DodgeStep): number {
+  const table = first ? search.firstDodgeInto : search.dodgeInto;
+  const marks = dodgeMarks(search.board, search.titchy, square(to));
+  const row = (search.tailed.has(from) ? MARK_ROWS : 0) + marks;
+  return table.getFloat64(row * 8);
+}
+
 function searchFor(board: Board, player: Player, securing: boolean): Search {
   const ballKey = looseBallKey(board);
 
   const rush = rollChance(rushTarget(board, player));
   const stunty = hasSkill(player.skills, SkillType.STUNTY);
-  const twoHeads = dodgeBonus(player) + souvenirDodge(board, player);
-  const dodgeInto = new DataView(new ArrayBuffer(9 * 8));
-  for (let marks = 0; marks < 9; marks++)
-    dodgeInto.setFloat64(
-      marks * 8,
-      rollChance(
-        requiredRoll(player.stats.AG, (stunty ? 0 : -marks) + twoHeads)
-      )
-    );
+  const twoHeads = ownDodgeBonus(player) + souvenirDodge(board, player);
+  const dodgeInto = (bonus: number) => {
+    const table = new DataView(new ArrayBuffer(MARK_ROWS * 2 * 8));
+    for (let row = 0; row < MARK_ROWS * 2; row++) {
+      const marks = row % MARK_ROWS;
+      const tail = row < MARK_ROWS ? 0 : 1;
+      const modifier = (stunty ? 0 : -marks) + twoHeads + bonus - tail;
+      table.setFloat64(row * 8, rollChance(requiredRoll(player.stats.AG, modifier)));
+    }
+    return table;
+  };
   const pickup =
     ballKey >= 0
       ? rollChance(
@@ -236,7 +276,9 @@ function searchFor(board: Board, player: Player, securing: boolean): Search {
     ballKey,
     otherBalls: otherBallKeys(board),
     rush,
-    dodgeInto,
+    dodgeInto: dodgeInto(0),
+    firstDodgeInto: dodgeInto(breakTackleFor(board, player)),
+    tailed: tailedSquares(board),
     pickup,
     titchy: titchyMarkers(board),
     jumps: jumpEdges(board, player),
@@ -262,9 +304,7 @@ function relax({ search, k, cell, p, stepRush, neighbours }: RelaxArgs): void {
     let chance = stepRush;
     if (crossings.has(cell * cells + next)) chance *= RECKLESS_CHANCE;
     if (leavesZone)
-      chance *= search.dodgeInto.getFloat64(
-        dodgeMarks(board, search.titchy, square(next)) * 8
-      );
+      chance *= dodgeChance(search, { first: k === 0, from: cell, to: next });
     if (next === ballKey) chance *= search.pickup;
     const q = p * chance;
     if (!(q > bestAt.get(k + 1, next))) {
@@ -371,10 +411,13 @@ function pathRolls({
   securing,
 }: PathRollsArgs): RollTarget[] {
   const rolls: RollTarget[] = [];
+  const breakTackle = breakTackleFor(board, player);
   let from = start;
   let used = 0;
   for (const to of path) {
-    const step = { board, player, from, to, rush: used >= normal, securing };
+    const dodged = rolls.some((roll) => roll.kind === "dodge");
+    const dodgeBonus = dodged ? 0 : breakTackle;
+    const step = { board, player, from, to, rush: used >= normal, securing, dodgeBonus };
     if (distance(from, to) === 2) {
       rolls.push(...jumpRolls(step, used + 1 >= normal));
       used += 2;
@@ -502,21 +545,18 @@ export function withTeamReroll(
 function dodgeRoll(
   board: Board,
   player: Player,
-  { from, to }: { from: Square; to: Square }
+  { from, to, bonus }: { from: Square; to: Square; bonus: number }
 ): RollTarget {
-  const modifier = hasSkill(player.skills, SkillType.STUNTY)
-    ? 0
-    : -dodgeMarks(board, titchyMarkers(board), to);
-  const twoHeads = dodgeBonus(player) + souvenirDodge(board, player);
   const tackled = board.theirs.some(
     (o) =>
       hasTackleZone(o) &&
       hasSkill(o.skills, SkillType.TACKLE) &&
       distance(o.gridPosition, from) === 1
   );
+  const modifier = bonus + souvenirDodge(board, player);
   return {
     kind: "dodge",
-    target: requiredRoll(player.stats.AG, modifier + twoHeads),
+    target: dodgeTarget(player, { from, to }, board.theirs, modifier),
     ...(tackled && { noSkillReroll: true as const }),
   };
 }

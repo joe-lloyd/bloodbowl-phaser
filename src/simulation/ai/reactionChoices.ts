@@ -28,7 +28,7 @@ import {
   throwConditions,
 } from "../../game/rules/rollPreview";
 import { requiredRoll } from "../../game/rules/rollTargets";
-import { type Chance, blockOdds, d6, withReroll } from "./chance";
+import { type Chance, blockOdds, d6, teamRerollWorks, withReroll } from "./chance";
 import { blockFaces } from "./wrestle";
 import { passRange } from "./passRange";
 import { carrierSquare } from "./ballActivations";
@@ -124,7 +124,9 @@ function knockedDown(c: Context, attacker: Player, carrier: Player): Chance {
   return blockOdds({
     dice: analysis.diceCount,
     attackerPicks: !analysis.isUphill,
-    teamReroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId),
+    reroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId)
+      ? teamRerollWorks(attacker)
+      : 0,
     faces: blockFaces(board, {
       attacker,
       defender: carrier,
