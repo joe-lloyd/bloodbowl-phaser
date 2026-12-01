@@ -703,6 +703,8 @@ describe("skill-aware tactical choices", () => {
       TraitKeyWord.THRALL,
       PositionKeyWord.LINEMAN,
     ];
+    const turn = subject.ctx.gameService.getState().turn;
+    turn.spend = { ...turn.spend, handOffs: 1 };
     expect(await choose(subject)).toMatchObject({
       type: "declare-action",
       action: "move",

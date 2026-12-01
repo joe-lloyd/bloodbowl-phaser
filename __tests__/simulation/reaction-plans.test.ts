@@ -385,7 +385,7 @@ describe("Pro on block dice", () => {
   });
 });
 
-function union(handOffSpent: boolean): HeadlessGame {
+function union(transfersSpent: boolean): HeadlessGame {
   const subject = match(
     {
       team1Roster: RosterName.ELVEN_UNION,
@@ -398,7 +398,7 @@ function union(handOffSpent: boolean): HeadlessGame {
     1
   );
   const turn = subject.ctx.gameService.getState().turn;
-  if (handOffSpent) turn.spend = { ...turn.spend, handOffs: 1 };
+  if (transfersSpent) turn.spend = { ...turn.spend, handOffs: 1, passes: 1 };
   return subject;
 }
 

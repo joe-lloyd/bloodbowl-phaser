@@ -19,14 +19,7 @@ import {
   standing,
   toGoal,
 } from "./board";
-import {
-  type Chance,
-  type Outcome,
-  type RollTarget,
-  passRoll,
-  sequenceOutcome,
-  IMPOSSIBLE,
-} from "./chance";
+import { type Chance, type RollTarget, passRoll, IMPOSSIBLE } from "./chance";
 import { type Route } from "./routes";
 import { notIntercepted } from "./interception";
 import {
@@ -54,6 +47,14 @@ import {
 import { bestBy } from "../../game/core/order";
 import { holdsMeasure } from "../../game/inducements/matchInducements";
 import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
+import {
+  type Spill,
+  type TransferChanceArgs,
+  fumbleShare,
+  spillOf,
+  transferChance,
+  transferValue,
+} from "./transfers";
 
 const SET_PIECE_ROLL = 2;
 
@@ -370,80 +371,13 @@ function approachTo(
     .sort((a, b) => b.chance - a.chance)[0];
 }
 
-interface TransferChanceArgs {
-  c: Context;
-  carrier: Player;
-  mate: Player;
-  approach: Route | null;
-  transfer: readonly RollTarget[];
-  catchRoll: number;
-  finish?: Route | null;
-}
-
-function transferOutcome({
-  c,
-  carrier,
-  mate,
-  approach,
-  transfer,
-  catchRoll,
-  finish = null,
-}: TransferChanceArgs): Outcome {
-  return sequenceOutcome(
-    [
-      { player: carrier, rolls: [...(approach?.rolls ?? []), ...transfer] },
-      {
-        player: mate,
-        rolls: [{ kind: "catch", target: catchRoll }, ...(finish?.rolls ?? [])],
-      },
-    ],
-    c.teamReroll,
-    (player, skill) =>
-      c.board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
-  );
-}
-
-const transferChance = (args: TransferChanceArgs): Chance =>
-  transferOutcome(args).success;
-
-interface ScoringTransferChanceArgs {
-  c: Context;
-  carrier: Player;
-  mate: Player;
-  approach: Route | null;
-  transfer: readonly RollTarget[];
-  catchRoll: number;
-}
-
-function scoringTransferChance({
-  c,
-  carrier,
-  mate,
-  approach,
-  transfer,
-  catchRoll,
-}: ScoringTransferChanceArgs): Chance {
-  if (toGoal(c.board, mate.gridPosition) === 0)
-    return transferChance({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: approach,
-      transfer: transfer,
-      catchRoll: catchRoll,
-    });
+function scoringTransferChance(args: TransferChanceArgs): Chance {
+  const { c, mate } = args;
+  if (toGoal(c.board, mate.gridPosition) === 0) return transferChance(args);
   let best = IMPOSSIBLE;
   for (const finish of c.routes(mate).values()) {
     if (toGoal(c.board, finish.to) !== 0) continue;
-    const chance = transferChance({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: approach,
-      transfer: transfer,
-      catchRoll: catchRoll,
-      finish: finish,
-    });
+    const chance = transferChance({ ...args, finish });
     if (chance > best) best = chance;
   }
   return best;
@@ -483,38 +417,31 @@ function handoffTo({
 
   const approach = approachTo(carrier, mate, routes);
   if (approach === undefined) return null;
-  const reach = transferChance({
-    c: c,
-    carrier: carrier,
-    mate: mate,
-    approach: approach,
+  const handed = {
+    c,
+    carrier,
+    mate,
+    approach,
     transfer: [],
     catchRoll: target,
-  });
+  };
+  const reach = transferChance(handed);
   const scoring = scoreChance > 0;
-  const chance = scoring
-    ? scoringTransferChance({
-        c: c,
-        carrier: carrier,
-        mate: mate,
-        approach: approach,
-        transfer: [],
-        catchRoll: target,
-      })
-    : reach;
-  const gain = scoring ? w.touchdown : progress;
+  const chance = scoring ? scoringTransferChance(handed) : reach;
+  const spill = spillOf(handed, 0, 1);
   return {
     player: carrier,
     action: "handoff",
     intent: { kind: "handoff", to: mate, route: approach },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
-      transferValue(c, carrier, {
+      transferValue(c, {
         scoring,
         chance,
         escape,
-        progress: gain,
+        progress,
         reach,
+        spill,
       }) - 1,
     rolls: [...(approach?.rolls ?? []), { kind: "catch", target }],
   };
@@ -544,9 +471,9 @@ export function handoffActivations(c: Context, carrier: Player): Activation[] {
 interface Throw {
   route: Route | null;
   chance: number;
-  held: Chance;
   rolls: RollTarget[];
   scoreChance: number;
+  spill: () => Spill;
 }
 
 interface BestThrowArgs {
@@ -584,35 +511,25 @@ function bestThrow({
         );
     const intercepted = notIntercepted(c, from, to);
     const transfer = [passRoll(carrier, throwRoll)];
-    const reached = transferOutcome({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: route,
-      transfer: transfer,
-      catchRoll: catchRoll,
-    });
-    const chance = reached.success * intercepted;
-    const scoreChance =
-      scoringTransferChance({
-        c: c,
-        carrier: carrier,
-        mate: mate,
-        approach: route,
-        transfer: transfer,
-        catchRoll: catchRoll,
-      }) * intercepted;
+    const thrown = { c, carrier, mate, approach: route, transfer, catchRoll };
+    const chance = transferChance(thrown) * intercepted;
+    const scoreChance = scoringTransferChance(thrown) * intercepted;
     if (betterThrow(best, chance, scoreChance))
       best = {
         route,
         chance,
-        held: reached.held,
         rolls: [
           ...(route?.rolls ?? []),
           ...transfer,
           { kind: "catch", target: catchRoll },
         ],
         scoreChance,
+        spill: () =>
+          spillOf(
+            thrown,
+            fumbleShare(carrier, throwRoll),
+            intercepted
+          ),
       };
   }
   return best;
@@ -672,14 +589,15 @@ function pricedPass(
   if (!best) return null;
   const chance = scoring ? best.scoreChance : best.chance;
   const reach = best.chance;
-  const outcome = { scoring, chance, escape, progress, reach, held: best.held };
+  const spill = best.spill();
+  const outcome = { scoring, chance, escape, progress, reach, spill };
   return {
     player: carrier,
     action: "pass",
     intent: { kind: "pass", to: mate, route: best.route, setPiece },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
-      transferValue(c, carrier, outcome) - 2 - (setPiece ? w.setPiece : 0),
+      transferValue(c, outcome) - 2 - (setPiece ? w.setPiece : 0),
     rolls: best.rolls,
   };
 }
@@ -753,32 +671,4 @@ function betterThrow(
 
 function improvesMove(move: CarrierMove, value: number): boolean {
   return value > (move?.value ?? 0);
-}
-
-interface TransferOutcome {
-  scoring: boolean;
-  chance: number;
-  escape: number;
-  progress: number;
-  reach: number;
-
-  held?: Chance;
-}
-
-function transferValue(
-  c: Context,
-  player: Player,
-  outcome: TransferOutcome
-): number {
-  const { scoring, chance, escape, progress, reach, held = 0 } = outcome;
-  if (scoring)
-    return (
-      scoringValue({ c, chance, player, ballLoss: c.w.ballLoss, held }) +
-      chance * escape
-    );
-  return (
-    gamble(c, chance, progress) +
-    held * (c.turnover + c.w.ownDown) -
-    (1 - reach - held) * c.w.ballLoss
-  );
 }

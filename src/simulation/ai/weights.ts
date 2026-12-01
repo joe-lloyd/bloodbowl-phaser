@@ -75,6 +75,8 @@ export const DEFAULT_WEIGHTS = {
 
   ballLoss: 60,
 
+  transferLoss: 0,
+
   sentOff: 40,
 
   foulKnockOut: 12,
@@ -176,6 +178,7 @@ export function weightBounds(name: keyof Weights): [number, number] {
     pickupMin: [0.2, 0.99],
     kickDepth: [2, 6],
     kickWide: [0, 1],
+    transferLoss: [0, 1],
     targetStrength: [0, 4],
     touchdown: [value, value],
   };

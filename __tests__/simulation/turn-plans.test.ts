@@ -213,7 +213,7 @@ describe("retained turn plans", () => {
     const subject = game({
       turn: 1,
       team1Placements: [
-        { playerIndex: 0, x: 9, y: 5, hasBall: true, stats: { MA: 1, PA: 2 } },
+        { playerIndex: 0, x: 9, y: 5, hasBall: true, stats: { MA: 1, PA: 4 } },
         { playerIndex: 1, x: 13, y: 5, stats: { MA: 6, AG: 2 } },
       ],
     });

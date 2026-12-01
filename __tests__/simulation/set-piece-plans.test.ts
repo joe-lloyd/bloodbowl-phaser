@@ -104,7 +104,7 @@ describe("Set Piece in the planner", () => {
     expect([command, note, pass?.value]).toEqual([
       expect.objectContaining({ type: "declare-action", action: "pass" }),
       "throws a pass (Pass: 2+, Catch: 2+)",
-      expect.closeTo((25 / 36) * 100 - (11 / 36) * 90 - 2 - 10, 9),
+      expect.closeTo((25 / 36) * 100 - (11 / 36) * 18 - 2 - 10, 9),
     ]);
   });
 

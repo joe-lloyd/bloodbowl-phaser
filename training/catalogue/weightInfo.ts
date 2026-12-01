@@ -303,6 +303,12 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     group: "risk",
     description: "Cost of dropping or losing the ball, on top of the turnover.",
   },
+  transferLoss: {
+    label: "Dropped pass, flat price",
+    group: "risk",
+    description:
+      "Share of the whole ball loss a dropped pass or hand-off pays wherever the ball bounces. At 0 a drop pays only the chance that an opponent picks the ball up; at 1 it pays the whole ball loss.",
+  },
   ownDown: {
     label: "Our player down",
     group: "risk",

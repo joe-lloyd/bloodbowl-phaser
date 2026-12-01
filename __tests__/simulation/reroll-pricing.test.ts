@@ -299,7 +299,7 @@ const thrower = (skill: boolean) =>
       {
         ...at(0, 13, 1),
         hasBall: true,
-        stats: { PA: 2, MA: 5 },
+        stats: { PA: 3, MA: 5 },
         skills: skilled(SkillType.SAFE_PASS, skill),
       },
       { ...at(1, 19, 0), stats: { AG: 2 } },
@@ -322,11 +322,11 @@ async function receiverSettled(skill: boolean) {
 }
 
 describe("Safe Pass", () => {
-  it("spares a natural 1 the Turnover and the loose ball", () => {
+  it("spares a natural 1 the Turnover and the ball an opponent picks up on a 4+", () => {
     const turnover = DEFAULT_WEIGHTS.turnoverBase + DEFAULT_WEIGHTS.turnoverPerPlayer;
-    const failure = turnover + DEFAULT_WEIGHTS.ownDown + DEFAULT_WEIGHTS.ballLoss;
+    const failure = turnover + DEFAULT_WEIGHTS.ballLoss / 2;
     expect(passValue(true) - passValue(false)).toBeCloseTo(failure / 6, 9);
-    expect(failure / 6).toBe(15);
+    expect(failure / 6).toBe(8);
   });
 
   it("throws to the end zone with Safe Pass", async () => {
