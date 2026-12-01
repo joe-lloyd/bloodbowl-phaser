@@ -4120,12 +4120,6 @@
     },
     "typescript/consistent-type-assertions": {
       "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 1
     }
   },
   "src/game/operations/ThrowTeammateOperation.ts": {

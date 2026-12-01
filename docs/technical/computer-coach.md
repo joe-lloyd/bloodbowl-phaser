@@ -318,7 +318,9 @@ turn, and a team-mate who catches it may still run in if he has not acted.
 A ball on the ground may be picked up by a team-mate who has not acted,
 priced by his route, his pick-up roll and the run to the end zone after it.
 A ball left on the ground costs the whole ball if an opponent can reach it
-next turn, and the price of a later pick-up if none can.
+next turn, and the price of a later pick-up if none can. The price leaves out
+bounces. The engine also ends the turn when a bounce puts the ball in an
+opponent's hands or in the crowd, and the coach does not count that.
 
 On the coach's last turn of a half, while the opponent still has a turn,
 holding the ball is not free. If an opponent could reach the carrier and
