@@ -8,6 +8,7 @@ import {
 import { firebaseDocument } from "../boundary/firebaseJson";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -99,6 +100,17 @@ export async function saveCompetition(
   store[storageKey(competition.type, competition.id)] =
     structuredClone(competition);
   writeLocal(store);
+}
+
+export async function deleteCompetitionDoc(
+  competition: CompetitionDoc
+): Promise<void> {
+  if (competition.organizerUid && isFirebaseConfigured()) {
+    await deleteDoc(
+      doc(getDb(), collectionName(competition.type), competition.id)
+    );
+  }
+  removeLocalCompetitions([competition.id]);
 }
 
 export function readLocalCompetitions(): CompetitionDoc[] {

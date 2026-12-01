@@ -4,6 +4,23 @@
   gap: 14px;
 }
 
+.mn-poster-card {
+  position: relative;
+  display: flex;
+}
+
+.mn-poster-card > .mn-poster {
+  flex: 1;
+  min-width: 0;
+}
+
+.mn-poster-delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgb(15 17 21 / 0.88);
+}
+
 .mn-poster {
   display: flex;
   flex-direction: column;
