@@ -5746,9 +5746,6 @@
     "no-nested-ternary": {
       "count": 1
     },
-    "react/only-export-components": {
-      "count": 1
-    },
     "typescript/consistent-type-assertions": {
       "count": 4
     },
