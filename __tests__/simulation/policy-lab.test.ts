@@ -97,7 +97,7 @@ describe("repeatable Sevens policy lab", () => {
       ...["fingerprint.ts", "run.ts", "teams.ts", "schedule.ts"].map(
         (f) => "scripts/coach/advanced-study/" + f
       ),
-      ...["run.ts", "pool.ts", "schedule.ts"].map(
+      ...["run.ts", "candidate.ts", "pool.ts", "schedule.ts"].map(
         (f) => "scripts/coach/policy-study/" + f
       ),
     ];
