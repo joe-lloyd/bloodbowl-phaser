@@ -68,20 +68,26 @@ function evidence(round: RoundView): string[] {
   ];
 }
 
+const lastOfEachType = (rounds: readonly RoundView[]) =>
+  rounds.filter((round, at) =>
+    rounds.slice(at + 1).every((later) => later.gameType !== round.gameType)
+  );
+
 function reproduce(
   candidate: Candidate,
   rounds: readonly RoundView[]
 ): string[] {
   const file = JSON.stringify(weightFileOf(candidate.layers), null, 2);
-  const studies = rounds.map(
+  const studies = lastOfEachType(rounds).map(
     ({ round, gameType, seeds }) =>
-      `BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-round-${String(round)} scripts/coach/policy-lab/daily-driver.sh study`
+      `BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-round-${String(round)} scripts/coach/policy-lab/daily-driver.sh study`
   );
   return [
-    "On `main` before this change:",
+    "On `main` before this change. Each study repeats the last kept round of its game type, which played these weights:",
     "",
     "```sh",
-    "cat > candidate.json <<'JSON'",
+    "weights=$(mktemp)",
+    "cat > \"$weights\" <<'JSON'",
     file,
     "JSON",
     ...studies,

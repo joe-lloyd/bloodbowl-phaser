@@ -154,13 +154,43 @@ describe("training loop", () => {
         "| Street Bowl | `safeMove` | 0.92 | 0.934 |",
         "### Round 1, Street Bowl",
         "- Step: plus beat minus by +141.7 ± 8.3 over 24 fleet games, seeds from 1800000000.",
-        "BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2000500000 BB7_LAB_TAG=repro-round-1 scripts/coach/policy-lab/daily-driver.sh study",
+        "weights=$(mktemp)",
+        `cat > "$weights" <<'JSON'`,
+        'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2000500000 BB7_LAB_TAG=repro-round-1 scripts/coach/policy-lab/daily-driver.sh study',
       ])
     );
     const missing = await run.call("get_pull_request_text", {
       id: "nothing-here",
     });
     expect(missing.status).toBe(400);
+  });
+
+  it("reproduces only the last kept round of a game type, the one that played the candidate", async () => {
+    const run = await started(2);
+    await keptRound(run);
+    await run.training.tick();
+    const second = `training/${LOOP}/rounds/002`;
+    writeFiles(path.join(run.dir, `${second}/01-gradient`), {
+      "pairs.jsonl": PAIRS,
+      exit: "0\n",
+    });
+    run.finish(1003);
+    await run.training.tick();
+    finishLab(path.join(run.dir, `${second}/02-confirm`), 0.5);
+    run.finish(1004);
+    await run.training.tick();
+
+    const reply = await run.call("get_pull_request_text", {
+      id: "loop-20261128-120000-round-2",
+    });
+
+    const { body } = z.object({ body: z.string() }).parse(reply.body);
+    const studies = body
+      .split("\n")
+      .filter((line) => line.includes("daily-driver.sh study"));
+    expect(studies).toEqual([
+      'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2004500000 BB7_LAB_TAG=repro-round-2 scripts/coach/policy-lab/daily-driver.sh study',
+    ]);
   });
 
   it("replicates a team-feature bucket below zero on its rosters, then rejects the step when the flag stands", async () => {
