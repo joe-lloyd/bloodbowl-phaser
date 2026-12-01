@@ -3,6 +3,7 @@ import { confirmPregame } from "../support/pregame";
 
 import { test, expect, type Page } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
+import { pickTeam } from "../support/teamSelect";
 
 interface StoredLog {
   id: string;
@@ -35,12 +36,9 @@ test("keeps every roll of a computer match, across a reload", async ({
   await page.getByText("Development fixtures", { exact: true }).click();
   await page.getByRole("button", { name: /Seed All Rosters/ }).click();
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: /Human Founders/ })
-    .first()
-    .click();
+  await pickTeam(page, "Home", /Human Founders/);
   await page.getByRole("radio", { name: /Versus computer/ }).click();
-  await page.getByRole("button", { name: /Green Bay Smackers/ }).click();
+  await pickTeam(page, "Computer", /Green Bay Smackers/);
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();
   await app.rollWeather(120_000);

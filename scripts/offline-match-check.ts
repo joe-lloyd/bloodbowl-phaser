@@ -120,7 +120,7 @@ await page.getByTestId("pitch-sevens").click();
 await page.getByRole("radio", { name: /Versus computer/ }).click();
 check("team select says the device is offline", await appears(page.getByTestId("offline-notice"), 15_000));
 
-const ownColumn = page.getByTestId("team-column-1");
+await page.getByRole("button", { name: /^Computer:/ }).click();
 const computerColumn = page.getByTestId("team-column-2");
 const unsaved = computerColumn.getByRole("button", { name: new RegExp(templateFor(UNSAVED_ROSTER).name) });
 await appears(unsaved.and(page.locator(":disabled")), 15_000);
@@ -128,11 +128,12 @@ const unsavedText = await unsaved.textContent();
 check("a computer team without saved art is disabled", await unsaved.isDisabled());
 check("it says why", unsavedText?.includes("Not saved offline") ?? false);
 
-await ownColumn.getByRole("button", { name: /Offline Orcs/ }).click();
 await computerColumn
   .getByRole("button", { name: new RegExp(templateFor(OPPONENT_ROSTER).name) })
   .first()
   .click();
+await page.getByRole("button", { name: /^Home:/ }).click();
+await page.getByTestId("team-column-1").getByRole("button", { name: /Offline Orcs/ }).click();
 await page.getByRole("button", { name: /Start Game/ }).click();
 
 const confirm = page.getByRole("button", { name: "Confirm — no purchases", exact: true });

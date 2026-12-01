@@ -21,6 +21,21 @@ function typeInto(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+function slotButton(scope: Element, role: string): HTMLButtonElement {
+  return fixtureValue(
+    [...scope.querySelectorAll("button")].find((button) =>
+      (button.getAttribute("aria-label") ?? "").startsWith(`${role}:`)
+    )
+  );
+}
+
+function openSlot(scope: Element, role: string): Element {
+  act(() => {
+    slotButton(scope, role).click();
+  });
+  return fixtureValue(scope.querySelector(':scope [role="dialog"]'));
+}
+
 describe("TeamSelect filtering", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -58,44 +73,37 @@ describe("TeamSelect filtering", () => {
     await act(async () => {
       root.render(
         <MemoryRouter>
-          <TeamSelect mode="play" />
+          <TeamSelect />
         </MemoryRouter>
       );
     });
 
-    expect(container.textContent).toContain("Green Bay Orcs");
-    expect(container.textContent).toContain("River Vale Humans");
-
-    const filter1 = fixtureValue(container.querySelector<HTMLInputElement>(
-      'input[aria-label="Filter Player 1 teams"]'
-    ));
-    const filter2 = fixtureValue(container.querySelector<HTMLInputElement>(
-      'input[aria-label="Filter Player 2 teams"]'
-    ));
-    expect(filter1).toBeTruthy();
-    expect(filter2).toBeTruthy();
-
+    const home = openSlot(container, "Home");
+    expect(home.getAttribute("data-testid")).toBe("team-column-1");
     await act(async () => {
-      typeInto(filter1, "orc");
+      typeInto(
+        fixtureValue(home.querySelector<HTMLInputElement>('input[aria-label="Filter Player 1 teams"]')),
+        "orc"
+      );
     });
+    expect(home.textContent).toContain("Green Bay Orcs");
+    expect(home.textContent).not.toContain("River Vale Humans");
 
-    const player1Column = fixtureValue(filter1.closest('[data-testid^="team-column-"]'));
-    const player2Column = fixtureValue(filter2.closest('[data-testid^="team-column-"]'));
-    expect(player1Column).toBeTruthy();
-    expect(player2Column).toBeTruthy();
-    expect(player1Column).not.toBe(player2Column);
-
-    expect(player1Column.textContent).toContain("Green Bay Orcs");
-    expect(player1Column.textContent).not.toContain("River Vale Humans");
-    expect(player2Column.textContent).toContain("Green Bay Orcs");
-    expect(player2Column.textContent).toContain("River Vale Humans");
-
+    act(() => {
+      buttonIn(home, "Close").click();
+    });
+    const away = openSlot(container, "Away");
+    expect(away.getAttribute("data-testid")).toBe("team-column-2");
+    expect(away.textContent).toContain("Green Bay Orcs");
+    expect(away.textContent).toContain("River Vale Humans");
     await act(async () => {
-      typeInto(filter2, "human");
+      typeInto(
+        fixtureValue(away.querySelector<HTMLInputElement>('input[aria-label="Filter Player 2 teams"]')),
+        "human"
+      );
     });
-
-    expect(player2Column.textContent).toContain("River Vale Humans");
-    expect(player2Column.textContent).not.toContain("Green Bay Orcs");
+    expect(away.textContent).toContain("River Vale Humans");
+    expect(away.textContent).not.toContain("Green Bay Orcs");
   });
 
   it("matches on roster name alone, even when the query isn't in the team name", async () => {
@@ -116,22 +124,21 @@ describe("TeamSelect filtering", () => {
     await act(async () => {
       root.render(
         <MemoryRouter>
-          <TeamSelect mode="play" />
+          <TeamSelect />
         </MemoryRouter>
       );
     });
 
-    const filter1 = fixtureValue(container.querySelector<HTMLInputElement>(
-      'input[aria-label="Filter Player 1 teams"]'
-    ));
-
+    const home = openSlot(container, "Home");
     await act(async () => {
-      typeInto(filter1, "dwarf");
+      typeInto(
+        fixtureValue(home.querySelector<HTMLInputElement>('input[aria-label="Filter Player 1 teams"]')),
+        "dwarf"
+      );
     });
 
-    const player1Column = fixtureValue(filter1.closest('[data-testid^="team-column-"]'));
-    expect(player1Column.textContent).toContain("Thunderfoot Warband");
-    expect(player1Column.textContent).not.toContain("River Vale Humans");
+    expect(home.textContent).toContain("Thunderfoot Warband");
+    expect(home.textContent).not.toContain("River Vale Humans");
   });
 });
 
@@ -172,12 +179,12 @@ describe("TeamSelect match look", () => {
     await act(async () => {
       root.render(
         <MemoryRouter>
-          <TeamSelect mode="play" />
+          <TeamSelect />
         </MemoryRouter>
       );
     });
 
-    expect(container.textContent).toContain("Green Bay Orcs");
+    expect(openSlot(container, "Home").textContent).toContain("Green Bay Orcs");
     expect(container.querySelector('[aria-label="Match style"]')).toBeNull();
     expect(container.textContent).not.toContain("Choose the pitch");
     expect(container.textContent).not.toMatch(/neon/i);
@@ -216,7 +223,7 @@ describe("TeamSelect random opponent", () => {
     act(() => {
       root.render(
         <MemoryRouter>
-          <TeamSelect mode="play" />
+          <TeamSelect />
         </MemoryRouter>
       );
     });
@@ -230,29 +237,18 @@ describe("TeamSelect random opponent", () => {
     localStorage.clear();
   });
 
-  const column = (player: 1 | 2) =>
-    fixtureValue(
-      container.querySelector(`[data-testid="team-column-${String(player)}"]`)
-    );
-
-  const pickedOpponents = () =>
-    [...column(2).querySelectorAll('button[aria-pressed="true"]')].map(
-      (button) => button.textContent
-    );
-
   it("picks an opponent other than Player 1's team and enables Start", () => {
+    const homePicker = openSlot(container, "Home");
     act(() => {
-      buttonIn(column(1), "Library Team A").click();
+      buttonIn(homePicker, "Library Team A").click();
     });
-    const random = buttonIn(column(2), "Random");
-
+    const awayPicker = openSlot(container, "Away");
     act(() => {
-      random.click();
+      buttonIn(awayPicker, "Random").click();
     });
 
-    expect(pickedOpponents()).toEqual([expect.stringContaining("Library Team B")]);
+    expect(slotButton(container, "Away").getAttribute("aria-label")).toContain("Library Team B");
     expect(buttonIn(container, "Start Game").disabled).toBe(false);
-    expect(random.disabled).toBe(true);
   });
 
   it("picks a computer team when Player 2 is the computer", () => {
@@ -260,12 +256,17 @@ describe("TeamSelect random opponent", () => {
       buttonIn(container, "Versus computer").click();
     });
 
+    const computerPicker = openSlot(container, "Computer");
+
     act(() => {
-      buttonIn(column(2), "Random").click();
+
+      buttonIn(computerPicker, "Random").click();
+
     });
 
-    expect(pickedOpponents()).toHaveLength(1);
-    expect(column(2).textContent).not.toContain("Library Team");
+    const label = slotButton(container, "Computer").getAttribute("aria-label");
+    expect(label).toContain("Change team");
+    expect(label).not.toContain("Library Team");
   });
 });
 
@@ -287,7 +288,7 @@ describe("TeamSelect counted friendly", () => {
       root.render(
         <MemoryRouter initialEntries={["/select-team"]}>
           <Routes>
-            <Route path="/select-team" element={<TeamSelect mode="play" />} />
+            <Route path="/select-team" element={<TeamSelect />} />
             <Route path="/play/computer" element={<MatchStart />} />
           </Routes>
         </MemoryRouter>
@@ -304,16 +305,16 @@ describe("TeamSelect counted friendly", () => {
   });
 
   it("offers the toggle against the computer and carries it into the match", () => {
-    const column = (player: 1 | 2) =>
-      fixtureValue(
-        container.querySelector(`[data-testid="team-column-${String(player)}"]`)
-      );
     act(() => {
       buttonIn(container, "Versus computer").click();
     });
+    const homePicker = openSlot(container, "Home");
     act(() => {
-      buttonIn(column(1), "Library Team A").click();
-      buttonIn(column(2), "Random").click();
+      buttonIn(homePicker, "Library Team A").click();
+    });
+    const computerPicker = openSlot(container, "Computer");
+    act(() => {
+      buttonIn(computerPicker, "Random").click();
     });
     const toggle = fixtureValue(
       [...container.querySelectorAll("label")].find((label) =>

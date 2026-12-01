@@ -3,6 +3,7 @@ import { confirmPregame } from "../support/pregame";
 
 import { test, expect, type Page } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
+import { pickTeam } from "../support/teamSelect";
 
 const SAVE_KEY = "bloodbowl_local_match_save";
 
@@ -16,12 +17,9 @@ async function startComputerMatch(page: Page, app: GameApp) {
   await page.getByText("Development fixtures", { exact: true }).click();
   await page.getByRole("button", { name: /Seed All Rosters/ }).click();
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: /Human Founders/ })
-    .first()
-    .click();
+  await pickTeam(page, "Home", /Human Founders/);
   await page.getByRole("radio", { name: /Versus computer/ }).click();
-  await page.getByRole("button", { name: /Green Bay Smackers/ }).click();
+  await pickTeam(page, "Computer", /Green Bay Smackers/);
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();
   await app.rollWeather(120_000);

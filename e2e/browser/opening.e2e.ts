@@ -9,6 +9,7 @@ import { seedAllRosters } from "../support/seedTeams";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { byCodeUnit } from "../../src/game/core/order";
+import { pickTeam } from "../support/teamSelect";
 
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 if (process.env["SHOTS"]) test.use({ video: "on" });
@@ -39,14 +40,8 @@ test("introductions, then the coin, then setup with no zone left glowing", async
 
   await seedAllRosters(page, { fullStrength: true });
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: /Human Founders/ })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: /Orc Founders/ })
-    .last()
-    .click();
+  await pickTeam(page, "Home", /Human Founders/);
+  await pickTeam(page, "Away", /Orc Founders/);
   await sampleCamera(page);
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();

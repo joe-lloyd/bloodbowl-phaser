@@ -3,6 +3,7 @@ import { confirmPregame } from "../support/pregame";
 import { expect, type Page, test } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 import { seedAllRosters } from "../support/seedTeams";
+import { pickTeam } from "../support/teamSelect";
 
 async function openCatalogue(page: Page, query = "") {
   await page.goto("/build-team");
@@ -113,14 +114,9 @@ test("a saved team can play a fresh catalogue opponent without saving the oppone
     page.getByRole("radio", { name: /Versus computer/ })
   ).toHaveAttribute("aria-checked", "true");
   await expect(
-    page
-      .getByTestId("team-column-2")
-      .getByRole("button", { name: /Green Bay Smackers/ })
-  ).toHaveAttribute("aria-pressed", "true");
-  await page
-    .getByTestId("team-column-1")
-    .getByRole("button", { name: /Human Founders/ })
-    .click();
+    page.getByRole("button", { name: /^Computer: Green Bay Smackers/ })
+  ).toBeVisible();
+  await pickTeam(page, "Home", /Human Founders/);
   await page.getByRole("button", { name: /Start Game/ }).click();
   const app = new GameApp(page);
   await app.bridge.waitForReady();
