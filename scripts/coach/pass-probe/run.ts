@@ -13,10 +13,12 @@ const { values } = parseArgs({
 });
 
 const { gameType, common } = seedCommand(values, import.meta.url);
+const probe = { samples: Number(values.samples), hard: values.hard };
 
 await runSeeds({
   ...common,
-  play: (seed) => probeMatch(gameType, seed, { samples: Number(values.samples), hard: values.hard, seed }),
+  settings: { gameType, ...probe },
+  play: (seed) => probeMatch(gameType, seed, { ...probe, seed }),
   merge: (files) =>
     JSON.stringify({ format: "pass-probe-1", gameType, matches: files.map((file) => readProbedMatch(file)) }),
 });

@@ -93,6 +93,7 @@ async function playUnit(unit: number) {
 
 await runSeeds({
   ...common,
+  settings: { gameType, center: values.center, plus: values.plus, minus: values.minus },
   play: playUnit,
   merge: (files) =>
     `${files.map((file) => readFileSync(file, "utf8").trim()).join("\n")}\n`,
