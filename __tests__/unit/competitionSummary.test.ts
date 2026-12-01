@@ -76,6 +76,21 @@ describe("the competition poster summary", () => {
     expect(found?.away?.name).toBe("Mine");
   });
 
+  it("skips an online fixture whose round has not opened yet", () => {
+    const entrants = [entrant("Mine"), entrant("Rivals"), entrant("Others"), entrant("Last")];
+    const fixtures: CompetitionFixture[] = [
+      { id: "r1-mine", round: 1, order: 0, homeEntrantId: "local:Mine", awayEntrantId: "local:Rivals", status: "complete", result: { homeScore: 1, awayScore: 0, completedAt: 2 } },
+      { id: "r1-others", round: 1, order: 1, homeEntrantId: "local:Others", awayEntrantId: "local:Last", status: "ready" },
+      { id: "r2-mine", round: 2, order: 0, homeEntrantId: "local:Mine", awayEntrantId: "local:Others", status: "ready" },
+    ];
+    const online = {
+      ...league(entrants, fixtures),
+      online: { places: 4, listed: true, roundDays: 3, computerGames: "simulate" as const, startedAt: 1 },
+    };
+
+    expect(nextMatch([online], null)?.fixture.id).toBe("r1-others");
+  });
+
   it("finds nothing once every fixture is played", () => {
     const entrants = [entrant("Reavers"), entrant("Badgers")];
     const fixtures = generateRoundRobin(entrants);

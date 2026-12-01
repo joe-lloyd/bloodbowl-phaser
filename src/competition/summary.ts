@@ -1,4 +1,5 @@
 import { competitionGameTypes } from "./fixtureContext";
+import { fixtureInOpenRound } from "./schedule";
 import type {
   CompetitionDoc,
   CompetitionEntrant,
@@ -82,7 +83,10 @@ export function nextMatch(
   for (const competition of competitions) {
     if (competition.status !== "active") continue;
     const ready = competition.fixtures
-      .filter((fixture) => fixture.status === "ready")
+      .filter(
+        (fixture) =>
+          fixture.status === "ready" && fixtureInOpenRound(competition, fixture)
+      )
       .sort((a, b) => a.round - b.round || a.order - b.order)
       .map((fixture) => pairing(competition, fixture))
       .find(

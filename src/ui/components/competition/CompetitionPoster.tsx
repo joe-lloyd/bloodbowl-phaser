@@ -48,6 +48,24 @@ function Table({ competition }: { competition: CompetitionDoc }) {
   );
 }
 
+function MiniPair({ pairing }: { pairing: Pairing }) {
+  if (pairing.fixture.result?.bye)
+    return (
+      <span className="mn-mini-pair">
+        <span>{(pairing.home ?? pairing.away)?.name}</span>
+        <b>bye</b>
+        <span />
+      </span>
+    );
+  return (
+    <span className="mn-mini-pair">
+      <span>{pairing.home?.name ?? TO_BE_DECIDED}</span>
+      <b>{score(pairing)}</b>
+      <span>{pairing.away?.name ?? TO_BE_DECIDED}</span>
+    </span>
+  );
+}
+
 function Round({ competition }: { competition: CompetitionDoc }) {
   const round = currentRound(competition);
   if (round === null) return null;
@@ -59,11 +77,7 @@ function Round({ competition }: { competition: CompetitionDoc }) {
       {roundPairings(competition, round)
         .slice(0, 4)
         .map((pairing) => (
-          <span key={pairing.fixture.id} className="mn-mini-pair">
-            <span>{pairing.home?.name ?? TO_BE_DECIDED}</span>
-            <b>{score(pairing)}</b>
-            <span>{pairing.away?.name ?? TO_BE_DECIDED}</span>
-          </span>
+          <MiniPair key={pairing.fixture.id} pairing={pairing} />
         ))}
     </div>
   );
