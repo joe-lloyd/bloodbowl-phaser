@@ -334,10 +334,12 @@ card.
 ### The last turns of a half
 
 `lastTurns.ts` plays the last two turns of a half when our carrier cannot
-reach the end zone himself: this turn on the last turn, or this turn and the
-next with one turn left. A team-mate who can still move, prone ones included,
-may then run for the end zone on any route, Rushes and Dodges priced, instead
-of only routes at `safeMove` or better.
+reach the end zone himself. On the last turn that means no route into the
+end zone at all. With one turn left it means no route at `safeScore` or
+better into the range he could score from next turn. A team-mate who can
+still move, prone ones included, may then run for the end zone on any
+route, Rushes and Dodges priced, instead of only routes at `safeMove` or
+better.
 
 - On the last turn he runs into the end zone, and the carrier throws to him
   from any square the pass pricing already uses, up to Long Bomb range. A
@@ -346,9 +348,11 @@ of only routes at `safeMove` or better.
   the end zone could have had. A failed pass costs the ball only as the final
   scoring run does, when the opponent can collect it and reply.
 - With one turn left he stops in or next to the end zone, off the sideline,
-  for next turn's pass. That square is worth `lastSetup`, 0.5 by default, of
-  the touchdown times the chance of that pass, and a failed roll pays the
-  usual turnover cost.
+  for next turn's pass, even when the carrier has already acted this turn.
+  That pass is priced from the square the carrier reaches next turn by
+  walking his Movement straight at the receiver. The square is worth
+  `lastSetup`, 0.5 by default, of the touchdown times the chance of that
+  pass, and a failed roll pays the usual turnover cost.
 
 A receiver counts only for what he adds over the team-mates already in
 place, so a second one does not run once one is there.
@@ -361,6 +365,19 @@ cannot be intercepted, so its price is the chance it is not fumbled, which
 is a PA 2+ test at Long Bomb modifiers, times the chance three scatters bring
 the ball back to his square without leaving the pitch, about 1 in 21, times
 his catch. With turns left the coach keeps the ball.
+
+On the [pass probe](../../scripts/coach/pass-probe/README.md)'s 640 Sevens
+matches from seed 102400, against the coach before the change on the same
+host, 56 matches played differently. Team touchdowns went from 1,368 to
+1,374 over 1,280 team-matches. Last turns where only a hand-off or a pass
+could score went from 121 to 120, and the coach tried one in 103 of them,
+against 104: it already tried 86%. Where a receiver could run in on the last
+turn, a hand-off or a pass to a team-mate who runs in after the catch was
+worth more every time, so the change plays mostly on the turn before. No
+Hail Mary Pass was thrown. Only the Elven Union Thrower has the skill, and
+none of his receivers stood in the end zone beyond the ruler. Over 128
+Deathbowl matches, 10 played differently, and transfer-only last turns went
+from 14 to 17, with one tried in 7 of them, against 6.
 
 ### Punt
 
