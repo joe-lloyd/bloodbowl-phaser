@@ -28,6 +28,7 @@ import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
+import { AdminClubTabs } from "../menu/SectionTabs";
 import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
 
 interface TeamStatus {
@@ -112,7 +113,7 @@ export function TeamManagement() {
   const mineTab = useRef<HTMLButtonElement>(null);
   const computerTab = useRef<HTMLButtonElement>(null);
   const visibleTeams = teams.filter((team) =>
-    tab === "computer" ? team.computerCoached : !team.computerCoached
+    tab === "computer" ? team.computerCoached : !team.computerCoached && !team.club
   );
 
   const handleDeleteTeam = async (teamId: string) => {
@@ -153,6 +154,7 @@ export function TeamManagement() {
 
   return (
     <PageShell>
+      <AdminClubTabs />
       <PageHeader
         title="TEAMS"
       />

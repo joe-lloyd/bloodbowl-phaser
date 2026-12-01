@@ -5,9 +5,14 @@ import { PitchPage } from "./pitch";
 export async function openTeams(page: Page): Promise<void> {
   await page
     .getByRole("navigation", { name: "Main menu" })
-    .getByRole("link", { name: "Teams" })
+    .getByRole("link", { name: /^(Teams|Clubs)$/ })
     .click();
-  await expect(page).toHaveURL(/\/build-team$/);
+  await expect(page).toHaveURL(/\/(clubs|build-team)$/);
+  if (page.url().endsWith("/clubs"))
+    await page
+      .getByRole("navigation", { name: "Section" })
+      .getByRole("link", { name: "Teams" })
+      .click();
 }
 
 export class MenuPage {
