@@ -714,14 +714,12 @@ export class ThrowTeammateOperation extends GameOperation {
       GameEventNames.UI_Notification,
       `${teammate.playerName} lands safely!`
     );
-    if (this.mode === "throw") {
-      eventBus.emit(GameEventNames.ThrowTeammateLanded, {
-        throwerId: thrower.id,
-        thrownPlayerId: teammate.id,
-        safeLanding: true,
-        superbThrow,
-      });
-    }
+    eventBus.emit(GameEventNames.ThrowTeammateLanded, {
+      throwerId: thrower.id,
+      thrownPlayerId: teammate.id,
+      safeLanding: true,
+      superbThrow,
+    });
     eventBus.emit(GameEventNames.PlayerStatusChanged, teammate);
 
     if (carriesBall && context.gameService.checkForTouchdown(teammate.id))
