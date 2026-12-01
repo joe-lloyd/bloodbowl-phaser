@@ -31,6 +31,7 @@ offers and never builds a command itself. Its code is in
 | `activations.ts`                  | Valued activation proposals, target identity and continuation       |
 | `activationContext.ts`            | What every activation is judged against: routes, turnover cost      |
 | `ballActivations.ts`              | Scoring, carrying, hand-offs, passes, receivers and pick-ups        |
+| `transfers.ts`                    | The dice of a pass or hand-off and the price of dropping it         |
 | `blockActivations.ts`             | Blocks, blitzes and the assists for a hit on their carrier          |
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
@@ -330,6 +331,38 @@ against 73 times for the heuristic. It passed 1,052 times instead of 136,
 and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
+
+### Failed passes and hand-offs
+
+A failed pass or hand-off still ends the turn, so `transferValue` in
+`transfers.ts` charges the Turnover. The rest of the price depends on what
+failed:
+
+- The carrier falls on the way to the throw or the hand-off, or the receiver
+  falls running in after the catch. Our player is down, so these pay
+  `ownDown` and `ballLoss` as before.
+- The pass is intercepted. The opponent has the ball, so it pays `ballLoss`.
+- The throw is fumbled or inaccurate, or the catch is missed. Nobody on our
+  team falls, so it pays no `ownDown`, and the ball is loose. A fumble bounces
+  from the thrower's square and the rest from the receiver's. For each of the
+  eight squares the ball can bounce to, the planner takes the best chance that
+  an opponent who can reach it picks it up, with our tackle zones and their
+  team re-roll, less the chance that our player standing there catches it. A
+  bounce off the pitch counts as the square it left. The drop pays that
+  chance of `ballLoss`.
+
+A throw splits into fumbles and inaccurate passes by the engine's rule: a
+natural 1, or a roll the modifiers bring to 1 or less, is a fumble. On the
+last turn of a half a loose ball costs only when the opponent could reply and
+conceding changes the result. Before, every failure paid the Turnover,
+`ownDown` and `ballLoss`, so with every player still to act a failed pass cost
+120 and a scoring pass needed a 55% chance. With the ball out of every
+opponent's reach it now costs the Turnover alone, and a 34% pass breaks even.
+Hand-offs share the price, so the change reaches every roster.
+
+`transferLoss`, 0 by default, is the share of the whole `ballLoss` a drop
+pays whatever the bounce. At 1 every drop pays the whole `ballLoss` again, and
+only the `ownDown` charge is gone.
 
 ### Punt
 
