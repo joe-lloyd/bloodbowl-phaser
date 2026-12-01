@@ -3,8 +3,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TeamManagement } from "../../../src/ui/components/pages/TeamManagement";
-import { saveTeams } from "../../../src/game/managers/TeamManager";
+import { getTeamById, saveTeams } from "../../../src/game/managers/TeamManager";
+import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { TeamBuilder as TeamTestBuilder } from "../../utils/test-builders";
+import { calculateTeamValue } from "../../../src/types/Team";
+import { teamGameTypeLabel } from "../../../src/game/rules/draftRules";
 
 describe("TeamManagement overview card", () => {
   let container: HTMLDivElement;
@@ -25,7 +28,7 @@ describe("TeamManagement overview card", () => {
     localStorage.clear();
   });
 
-  it("renders the Team Value/Treasury/Roster/Record stats grid", async () => {
+  it("shows each team as a card that opens its team page", async () => {
     const team = new TeamTestBuilder()
       .withName("The Overview Orcs")
       .withPlayers(3)
@@ -42,12 +45,14 @@ describe("TeamManagement overview card", () => {
       );
     });
 
-    expect(container.textContent).toContain("The Overview Orcs");
-    expect(container.textContent).toContain("Team Value");
-    expect(container.textContent).toContain("Treasury");
-    expect(container.textContent).toContain("60k");
-    expect(container.textContent).toContain("3/11");
-    expect(container.textContent).toContain("4-2-1");
+    const stored = fixtureValue(getTeamById(team.id));
+    const value = Math.round(calculateTeamValue(stored) / 1000);
+    const card = container.querySelector(':scope [data-testid="team-card"]');
+    const link = card?.querySelector(":scope a");
+    expect(link?.getAttribute("href")).toBe(`/build-team/${team.id}`);
+    expect(link?.textContent).toContain(
+      `The Overview Orcs${team.rosterName} · ${teamGameTypeLabel(team)} · ${String(value)}k`
+    );
   });
 
   it("does not render the Career statistics block", async () => {

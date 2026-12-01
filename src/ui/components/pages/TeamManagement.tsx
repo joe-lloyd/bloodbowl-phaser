@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
-import { useNavigate } from "react-router-dom";
 import { type Team } from "../../../types/Team";
 import {
   assertTeamLibraryLoaded,
@@ -15,39 +14,26 @@ import {
   teamGameType,
   teamGameTypeLabel,
 } from "../../../game/rules/draftRules";
-import {
-  GAME_TYPE_LABELS,
-  type GameType,
-} from "../../../game/variants/gameTypes";
 import { validateInsignificant } from "../../../game/rules/insignificant";
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import {
   Chip,
   cx,
   hudChoiceClass,
-  EmptyState,
   HudButton,
   PageHeader,
   PageShell,
-  Panel,
 } from "../componentWarehouse/HudKit";
 import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
-import {
-  numToHex,
-  TeamStatsOverview,
-} from "../TeamManagement/TeamStatsOverview";
-import { ADVANCEMENT_MODE_SHORT_LABELS } from "../TeamBuilder/AdvancementModePanel";
-import { PlayerPortrait } from "../common/PlayerPortrait";
 import { AdminClubTabs } from "../menu/SectionTabs";
-import { appearanceOf } from "../../../game/names/playerIdentity";
+import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
 
 interface TeamStatus {
   mode: "draft" | "active";
   legal: boolean;
-  alsoPlays: GameType[];
 }
 
 function teamStatus(team: Team): TeamStatus {
@@ -63,21 +49,10 @@ function teamStatus(team: Team): TeamStatus {
     return {
       mode,
       legal: playable.includes(own),
-      alsoPlays: playable.filter((gameType) => gameType !== own),
     };
   } catch {
-    return { mode, legal: false, alsoPlays: [] };
+    return { mode, legal: false };
   }
-}
-
-function GameTypeLine({ team, status }: { team: Team; status: TeamStatus }) {
-  const labels = status.alsoPlays.map((gameType) => GAME_TYPE_LABELS[gameType]);
-  return (
-    <p className="mt-1 font-hud-body text-hud-sm text-hud-dim">
-      {teamGameTypeLabel(team)} team
-      {labels.length > 0 && `. Also legal for ${labels.join(", ")}`}
-    </p>
-  );
 }
 
 const stillPlaying = (teamId: string): boolean => {
@@ -89,23 +64,57 @@ const stillPlaying = (teamId: string): boolean => {
   return true;
 };
 
+function LibraryCard({
+  team,
+  onChange,
+  onDelete,
+}: {
+  team: Team;
+  onChange: () => void;
+  onDelete: () => void;
+}) {
+  const status = teamStatus(team);
+  return (
+    <TeamCard
+      team={team}
+      to={`/build-team/${team.id}`}
+      meta={teamGameTypeLabel(team)}
+      chips={
+        <>
+          {status.mode === "draft" && <Chip>Draft</Chip>}
+          {!status.legal && (
+            <Chip tone="blood" title="Not yet legal for play or competition entry">
+              Illegal
+            </Chip>
+          )}
+          {team.computerCoached && <Chip>Computer</Chip>}
+        </>
+      }
+      corner={
+        <HudButton
+          variant="danger"
+          size="sm"
+          onClick={onDelete}
+          aria-label="Delete team"
+          title="Delete team"
+        >
+          <span aria-hidden>✕</span>
+        </HudButton>
+      }
+    >
+      <PendingDevelopmentPanel team={team} onChange={onChange} />
+    </TeamCard>
+  );
+}
+
 export function TeamManagement() {
   const [teams, reloadTeams] = useTeamLibrary();
-  const navigate = useNavigate();
   const [tab, setTab] = useState<"mine" | "computer">("mine");
   const mineTab = useRef<HTMLButtonElement>(null);
   const computerTab = useRef<HTMLButtonElement>(null);
   const visibleTeams = teams.filter((team) =>
     tab === "computer" ? team.computerCoached : !team.computerCoached
   );
-
-  const handleCreateTeam = () => {
-    navigate("/build-team/new-team");
-  };
-
-  const handleEditTeam = (teamId: string) => {
-    navigate(`/build-team/${teamId}`);
-  };
 
   const handleDeleteTeam = async (teamId: string) => {
     if (stillPlaying(teamId)) return;
@@ -148,16 +157,6 @@ export function TeamManagement() {
       <AdminClubTabs />
       <PageHeader
         title="TEAMS"
-        actions={
-          <>
-            <HudButton onClick={() => navigate("/shared-teams")}>
-              Browse Other Coaches
-            </HudButton>
-            <HudButton variant="primary" size="lg" onClick={handleCreateTeam}>
-              + Create New Team
-            </HudButton>
-          </>
-        }
       />
 
       <TeamSyncPanel />
@@ -221,133 +220,22 @@ export function TeamManagement() {
             </p>
           </div>
         )}
-        {visibleTeams.length === 0 ? (
-          tab === "mine" && (
-            <EmptyState
-              title="No teams found in the archives."
-              action={
-                <HudButton variant="primary" onClick={handleCreateTeam}>
-                  Draft First Team
-                </HudButton>
-              }
+        <CardGrid>
+          {visibleTeams.map((team) => (
+            <LibraryCard
+              key={team.id}
+              team={team}
+              onChange={reloadTeams}
+              onDelete={() => void handleDeleteTeam(team.id)}
             />
-          )
-        ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {visibleTeams.map((team) => {
-              const status = teamStatus(team);
-              return (
-                <Panel
-                  key={team.id}
-                  accent={{ color: numToHex(team.colors.primary) }}
-                  className="flex flex-col gap-4 p-4"
-                >
-                  <div className="min-w-0">
-                    <Title level="card" as="h3">
-                      {team.name}
-                    </Title>
-                    <GameTypeLine team={team} status={status} />
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <span className="hud-label mr-1">{team.rosterName}</span>
-                      <Chip
-                        tone={status.mode === "active" ? "gold" : "neutral"}
-                      >
-                        {status.mode}
-                      </Chip>
-                      {!status.legal && (
-                        <Chip
-                          tone="blood"
-                          title="Not yet legal for play or competition entry"
-                        >
-                          Illegal
-                        </Chip>
-                      )}
-                      {team.advancementMode && (
-                        <Chip tone="info" title="Advancement mode">
-                          {ADVANCEMENT_MODE_SHORT_LABELS[team.advancementMode]}
-                        </Chip>
-                      )}
-                      {team.computerCoached && (
-                        <Chip title="The computer coaches this team in leagues and cups">
-                          Computer
-                        </Chip>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="rounded-hud border border-white/10 bg-black/40 p-3">
-                    <div className="grid grid-cols-7 gap-1">
-                      {team.players.slice(0, 7).map((player) => (
-                        <div
-                          key={player.id}
-                          className="flex min-w-0 flex-col items-center"
-                          title={`#${String(player.number)} ${player.playerName} - ${player.positionName}`}
-                        >
-                          <div className="relative">
-                            <PlayerPortrait
-                              rosterName={team.rosterName}
-                              positionName={player.positionName}
-                              colors={team.colors}
-                              appearance={appearanceOf(player, team.rosterName)}
-                              size={40}
-                            />
-                            <span
-                              className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border border-black/60 font-hud-label text-hud-2xs font-bold leading-none"
-                              style={{
-                                backgroundColor: numToHex(team.colors.primary),
-                                color: numToHex(team.colors.secondary),
-                              }}
-                            >
-                              {player.number}
-                            </span>
-                          </div>
-                          <span className="sr-only">
-                            {player.positionName}
-                          </span>
-                        </div>
-                      ))}
-                      {team.players.length < 7 && (
-                        <div className="col-span-full pt-1 text-center text-hud-sm text-hud-mute">
-                          +{7 - team.players.length} more needed
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <TeamStatsOverview team={team} />
-
-                  <PendingDevelopmentPanel
-                    team={team}
-                    onChange={() => {
-                      reloadTeams();
-                    }}
-                  />
-
-                  <div className="mt-auto flex gap-2">
-                    <HudButton
-                      variant="secondary"
-                      block
-                      onClick={() => {
-                        handleEditTeam(team.id);
-                      }}
-                    >
-                      Manage Team
-                    </HudButton>
-                    <HudButton
-                      variant="danger"
-                      onClick={() => void handleDeleteTeam(team.id)}
-                      aria-label="Delete team"
-                      title="Delete team"
-                      className="shrink-0"
-                    >
-                      <span aria-hidden>✕</span>
-                    </HudButton>
-                  </div>
-                </Panel>
-              );
-            })}
-          </div>
-        )}
+          ))}
+          {tab === "mine" && (
+            <>
+              <AddCard to="/build-team/new-team" label="Build a team" />
+              <AddCard to="/shared-teams" label="Shared teams" />
+            </>
+          )}
+        </CardGrid>
       </section>
       {(import.meta.env.DEV || import.meta.env.MODE === "e2e") && (
         <details className="mt-10 text-hud-sm text-hud-mute">

@@ -1,21 +1,12 @@
 import { CLUB_TABS } from "../menu/menuSections";
 import { SectionTabs } from "../menu/SectionTabs";
-import { useNavigate } from "react-router-dom";
-import { Title } from "../componentWarehouse/HudTitle";
 import type { Team } from "../../../types/Team";
 import { clubEntries } from "../../../game/rules/clubEntries";
 import { inTournament } from "../../../game/rules/club";
 import { homeLeagueOf } from "../../../competition/homeLeague";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import {
-  Chip,
-  cx,
-  EmptyState,
-  HudButton,
-  hudChoiceClass,
-  PageHeader,
-  PageShell,
-} from "../componentWarehouse/HudKit";
+import { Chip, PageHeader, PageShell } from "../componentWarehouse/HudKit";
+import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
 import { GutterProgress } from "./GutterProgress";
 import { GameTypeName } from "../common/GameTypeBadge";
 
@@ -31,63 +22,46 @@ function competitionChip(team: Team) {
   );
 }
 
-function ClubCard({ team, onOpen }: { team: Team; onOpen: () => void }) {
+function ClubCard({ team }: { team: Team }) {
   const playable = clubEntries(team).filter(
     (entry) => entry.problems.length === 0
   );
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cx(hudChoiceClass(false), "flex flex-col gap-3 p-5 text-left")}
+    <TeamCard
+      team={team}
+      to={`/clubs/${team.id}`}
+      chips={
+        <>
+          {playable.map((entry) => (
+            <Chip key={entry.gameType} tone="good">
+              <GameTypeName gameType={entry.gameType} size={14} />
+            </Chip>
+          ))}
+          {competitionChip(team)}
+        </>
+      }
     >
-      <Title level="card" as="span" className="block">
-        {team.name}
-      </Title>
-      <span className="flex flex-wrap items-center gap-2">
-        <Chip tone="info">{team.rosterName}</Chip>
-        {playable.map((entry) => (
-          <Chip key={entry.gameType} tone="good">
-            <GameTypeName gameType={entry.gameType} size={14} />
-          </Chip>
-        ))}
-        {competitionChip(team)}
-      </span>
       <GutterProgress team={team} />
-    </button>
+    </TeamCard>
   );
 }
 
 export function ClubHub() {
-  const navigate = useNavigate();
   const [library] = useTeamLibrary();
   const clubs = library.filter((team) => team.club && !team.computerCoached);
-  const found = (
-    <HudButton variant="primary" onClick={() => void navigate("/clubs/new")}>
-      Found a club
-    </HudButton>
-  );
   return (
-    <PageShell width="medium">
+    <PageShell>
       <SectionTabs tabs={CLUB_TABS} />
       <PageHeader
         title="Clubs"
         subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
-        actions={clubs.length > 0 && found}
       />
-      {clubs.length === 0 ? (
-        <EmptyState title="No clubs yet." action={found} />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {clubs.map((team) => (
-            <ClubCard
-              key={team.id}
-              team={team}
-              onOpen={() => void navigate(`/clubs/${team.id}`)}
-            />
-          ))}
-        </div>
-      )}
+      <CardGrid>
+        {clubs.map((team) => (
+          <ClubCard key={team.id} team={team} />
+        ))}
+        <AddCard to="/clubs/new" label="Found a club" />
+      </CardGrid>
     </PageShell>
   );
 }

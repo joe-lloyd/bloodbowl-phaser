@@ -129,7 +129,7 @@ test("seeded profile", async ({ page }) => {
   await shot(page, "select-team-no-match");
 
   await visit(page, "/build-team");
-  await page.getByRole("button", { name: "Manage Team" }).first().click();
+  await page.getByTestId("team-card").first().getByRole("link").click();
   await settle(page);
   await shot(page, "team-builder");
   await fullShot(page, "team-builder");

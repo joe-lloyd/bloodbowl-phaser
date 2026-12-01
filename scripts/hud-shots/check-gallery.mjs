@@ -124,7 +124,7 @@ const press = (name) => (page) =>
 const follow = (name) => (page) =>
   page.getByRole("link", { name }).first().click();
 const USES = [
-  ["page-menu", follow("Teams"), "text=Create New Team"],
+  ["page-menu", follow("Teams"), "text=Build a team"],
   ["page-menu", follow("Competitions"), "text=Founders League"],
   ["page-menu-signed-in", follow("Coach profile"), "text=Sign out"],
   ["page-menu-signed-in", press("Join"), "text=Match Lobby"],

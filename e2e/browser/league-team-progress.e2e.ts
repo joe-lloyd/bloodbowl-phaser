@@ -101,7 +101,7 @@ for (const device of [
       ).toBeVisible();
 
       await expect(
-        page.getByRole("button", { name: "+ Create New Team" })
+        page.getByRole("link", { name: "Build a team" })
       ).toBeVisible();
       await expectNoSideways(page);
       await shot(page, `${device.label}-0-teams.png`);

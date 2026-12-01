@@ -30,7 +30,7 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
   const [saved] = await storedTeams(page);
   expect(fixtureValue(saved).name).toBe("Refresh Dwarfs");
 
-  await page.getByRole("button", { name: "Manage Team" }).click();
+  await page.getByTestId("team-card").getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/build-team/${fixtureValue(saved).id}$`));
   await page.reload();
   const roster = page.getByRole("combobox", { name: "Roster", exact: true });

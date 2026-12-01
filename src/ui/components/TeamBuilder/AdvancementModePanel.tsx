@@ -29,15 +29,6 @@ const MODE_LABELS: Record<TeamAdvancementMode, string> = {
   "sevens-skill-selection": "Sevens Skill Selection (one skill per game)",
 };
 
-export const ADVANCEMENT_MODE_SHORT_LABELS: Record<
-  TeamAdvancementMode,
-  string
-> = {
-  "matched-play": "Matched Play",
-  "advanced-league": "Advanced League",
-  "sevens-skill-selection": "Skill Selection",
-};
-
 interface Props {
   team: Team;
   roster: Pick<TeamRoster, "tier">;
