@@ -18,7 +18,8 @@ import { routesFor, scoreChances } from "../../src/simulation/ai/routes";
 import { SkillType } from "../../src/types/Skills";
 import { DEFAULT_WEIGHTS, type Weights } from "../../src/simulation/ai/weights";
 import { createCoachRng } from "../../src/simulation/rng";
-import { fieldPlayer, game } from "./fixtures";
+import { fieldPlayer, game, step } from "./fixtures";
+import { PlayerStatus } from "../../src/types/Player";
 
 const CARRIER = "team1-player-1";
 const RECEIVER = "team1-player-2";
@@ -192,6 +193,98 @@ describe("a receiver's reach next turn", () => {
       1,
       expect.closeTo(rush + (1 - rush) * rush, 12),
       expect.closeTo(rush ** 2 * (1 + 2 * (1 - rush)), 12),
+    ]);
+  });
+});
+
+const corners = [
+  [9, 4],
+  [9, 6],
+  [11, 4],
+  [11, 6],
+] as const;
+
+const proneLinemen: PlayerPlacement[] = corners.map(([x, y], i) => ({
+  playerIndex: i + 2,
+  x,
+  y,
+  status: PlayerStatus.PRONE,
+  stats: { MA: 3 },
+}));
+
+const everyLineman = proneLinemen.map(
+  ({ playerIndex }) => `team1-player-${String(playerIndex + 1)}`
+);
+
+async function rushBoard(acted: readonly string[]): Promise<HeadlessGame> {
+  const subject = game({
+    turn: 3,
+    team1Placements: [
+      { playerIndex: 0, x: 10, y: 5, hasBall: true, stats: { MA: 6, PA: 4 } },
+      { playerIndex: 1, x: 2, y: 3, stats: { MA: 7, AG: 3 } },
+      ...proneLinemen,
+    ],
+    team2Placements: ogre(19, 10),
+  });
+  for (const playerId of [CARRIER, ...acted]) {
+    await subject.execute({ type: "declare-action", playerId, action: "move" });
+    await subject.execute({ type: "end-activation", playerId });
+  }
+  return subject;
+}
+
+async function declarations(subject: HeadlessGame): Promise<string[]> {
+  const coach = createPlannerCoach();
+  const declared: string[] = [];
+  for (let i = 0; i < 60 && subject.snapshot().activeTeamId === "team1"; i++) {
+    const { command, note } = await step(subject, coach);
+    if (command.type === "declare-action")
+      declared.push(`${command.playerId}: ${String(note)}`);
+  }
+  return declared;
+}
+
+describe("a Rush to a threat square", () => {
+  const rush = 5 / 6;
+  const threat = DEFAULT_WEIGHTS.threat * rush ** 2 * catches;
+  const failed = (toCome: number) =>
+    (1 - rush) *
+    (DEFAULT_WEIGHTS.turnoverBase +
+      DEFAULT_WEIGHTS.turnoverPerPlayer * toCome +
+      DEFAULT_WEIGHTS.ownDown);
+
+  it("is taken by the last player to act, where the safe-move floor sent him to the carrier", async () => {
+    const late = await pick(await rushBoard(everyLineman));
+    const floored = await pick(await rushBoard(everyLineman), {
+      ...DEFAULT_WEIGHTS,
+      rushThreat: 0,
+    });
+    const threatless = await pick(await rushBoard(everyLineman), {
+      ...DEFAULT_WEIGHTS,
+      threat: 0,
+    });
+
+    expect([late.command, late.note, late.value, late.to, floored]).toEqual([
+      moves,
+      "moves to deep (Rush: 2+)",
+      expect.closeTo(rush * threat - failed(0), 9),
+      { x: 10, y: 1 },
+      { command: moves, note: "moves to chase", value: 3.5, to: { x: 9, y: 5 } },
+    ]);
+    expect(threatless).toEqual(floored);
+  });
+
+  it("waits while team-mates still have plans whose Turnover would cost more, then goes last", async () => {
+    const subject = await rushBoard([]);
+    const early = await pick(subject);
+
+    expect([early.command, rush * threat - failed(4)]).toEqual([
+      { type: "declare-action", playerId: "team1-player-3", action: "move" },
+      expect.closeTo(-0.28, 2),
+    ]);
+    expect(await declarations(subject)).toEqual([
+      ...everyLineman.map((id) => `${id}: stands up`),
+      `${RECEIVER}: moves to deep (Rush: 2+)`,
     ]);
   });
 });
