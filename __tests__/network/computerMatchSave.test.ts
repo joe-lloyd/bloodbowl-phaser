@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { confirmComputerPregame } from "../utils/computerPregame";
 import { restoreMatchSave } from "../../src/headless/serialization";
-import { GamePhase } from "../../src/types/GameState";
+import { clearMatchSave } from "../../src/game/persistence/MatchSaveRepository";
+import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type CompetitionContext } from "../../src/competition/types";
 import {
   ms,
@@ -47,6 +48,23 @@ describe("saving a match against the computer", () => {
     while (!latest) await ms(10);
     expect(latest.competition).toEqual(tie);
     expect(restoreMatchSave(latest).state.knockout).toBe(true);
+  });
+
+  it("writes nothing back after Abandon clears the save mid-setup", async () => {
+    const live = startNew(1);
+    await confirmComputerPregame(live);
+    await live.run({ type: "start-setup", kickingTeamId: "team2" });
+    while (!latest) await ms(10);
+    expect(liveGame().snapshot().subPhase).toBe(SubPhase.SETUP_KICKING);
+
+    clearMatchSave();
+    await vi.waitUntil(
+      () => liveGame().snapshot().subPhase === SubPhase.SETUP_RECEIVING,
+      { timeout: 10_000 }
+    );
+    await ms(300);
+
+    expect(latest).toBeNull();
   });
 
   it("saves once a coin-flip command has made the toss", async () => {

@@ -277,8 +277,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     "return-to-menu": () => navigate("/"),
     "abandon-match": () => {
       navigate("/");
-      if (saveSlot) saveSlot.clear();
-      else clearMatchSave();
+      clearMatchSave(saveSlot);
     },
     "save-and-exit": () => onlineMenu?.onSaveAndExit(),
     "leave-match": () => onlineMenu?.onSaveAndExit(),
