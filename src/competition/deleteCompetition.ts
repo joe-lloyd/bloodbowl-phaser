@@ -4,7 +4,7 @@ import {
   saveTeams,
 } from "../game/managers/TeamManager";
 import type { Team } from "../types/Team";
-import { deleteCompetitionDoc } from "./repository";
+import { deleteCompetitionDoc, getCompetition } from "./repository";
 import type { CompetitionDoc } from "./types";
 
 function isHomeLeague(competition: CompetitionDoc, teams: readonly Team[]): boolean {
@@ -41,12 +41,51 @@ function released(team: Team): Team {
   return free;
 }
 
-export async function deleteCompetition(competition: CompetitionDoc): Promise<void> {
+function clubSquads(teams: readonly Team[]): Set<string> {
+  return new Set(
+    teams.flatMap(({ club }) => [
+      ...(club?.league?.rivalIds ?? []),
+      ...(club?.league?.benchIds ?? []),
+    ])
+  );
+}
+
+function computerCopies(competition: CompetitionDoc, teams: readonly Team[]): Set<string> {
+  const entered = new Set(
+    competition.entrants
+      .filter((entrant) => entrant.computerCoached)
+      .map((entrant) => entrant.teamId)
+  );
+  const squads = clubSquads(teams);
+  const copies = teams.filter(
+    (team) =>
+      team.computerCoached &&
+      !squads.has(team.id) &&
+      (team.activeCompetitionId === competition.id ||
+        (team.activeCompetitionId === undefined && entered.has(team.id)))
+  );
+  return new Set(copies.map((team) => team.id));
+}
+
+async function assertStillDeletable(competition: CompetitionDoc, uid: string | null): Promise<void> {
+  const latest = await getCompetition(competition.type, competition.id);
+  if (latest && !canDeleteCompetition(latest, uid, loadTeams())) {
+    throw new Error(`Another coach has joined ${competition.name}, so it can no longer be deleted.`);
+  }
+}
+
+export async function deleteCompetition(
+  competition: CompetitionDoc,
+  uid: string | null
+): Promise<void> {
   assertTeamLibraryLoaded();
+  await assertStillDeletable(competition, uid);
   await deleteCompetitionDoc(competition);
-  const entered = (team: Team) => team.activeCompetitionId === competition.id;
-  const kept = loadTeams()
-    .filter((team) => !(team.computerCoached && entered(team)))
-    .map((team) => (entered(team) ? released(team) : team));
-  await saveTeams(kept);
+  const copies = computerCopies(competition, loadTeams());
+  await saveTeams(
+    loadTeams().map((team) =>
+      team.activeCompetitionId === competition.id ? released(team) : team
+    )
+  );
+  await saveTeams(loadTeams().filter((team) => !copies.has(team.id)));
 }

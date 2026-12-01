@@ -10,7 +10,7 @@ import {
   canDeleteCompetition,
   deleteCompetition,
 } from "../../src/competition/deleteCompetition";
-import { getCompetition } from "../../src/competition/repository";
+import { getCompetition, saveCompetition } from "../../src/competition/repository";
 import { createComputerTeam } from "../fixtures/computerTeam";
 import {
   getTeamById,
@@ -42,7 +42,7 @@ async function leagueAgainstComputer() {
     organizerUid: null,
     entrants: [mine, rival].map((team) => ({ team, ownerUid: null })),
   });
-  return { mine, league };
+  return { mine, rival, league };
 }
 
 describe("deleting a competition", () => {
@@ -51,7 +51,7 @@ describe("deleting a competition", () => {
     expect(getTeamById(mine.id)?.activeCompetitionId).toBe(league.id);
     expect(loadTeams().some((team) => team.computerCoached)).toBe(true);
 
-    await deleteCompetition(league);
+    await deleteCompetition(league, null);
 
     expect(await getCompetition("league", league.id)).toBeNull();
     expect(getTeamById(mine.id)?.activeCompetitionId).toBeUndefined();
@@ -69,5 +69,40 @@ describe("deleting a competition", () => {
     };
     expect(canDeleteCompetition(shared, "me", loadTeams())).toBe(false);
     expect(canDeleteCompetition({ ...shared, participantUids: ["me"] }, "friend", loadTeams())).toBe(false);
+  });
+
+  it("removes the computer copies of a finished league whose locks were already released", async () => {
+    const { mine, league } = await leagueAgainstComputer();
+    for (const team of loadTeams()) {
+      delete team.activeCompetitionId;
+      await saveTeam(team);
+    }
+
+    await deleteCompetition({ ...league, status: "complete" }, null);
+
+    expect(loadTeams().map((team) => team.id)).toEqual([mine.id]);
+  });
+
+  it("keeps a club's rival even when the deleted competition entered it", async () => {
+    const { mine, rival, league } = await leagueAgainstComputer();
+    const club = createReadyMadeTeam(RosterName.DWARF, "My Club", 0x228822);
+    club.club = {
+      league: { season: 2, rivalIds: [rival.id], benchIds: [], history: [] },
+    };
+    await saveTeam(club);
+
+    await deleteCompetition(league, null);
+
+    expect(loadTeams().map((team) => team.id).sort()).toEqual([mine.id, rival.id, club.id].sort());
+    expect(getTeamById(rival.id)?.activeCompetitionId).toBeUndefined();
+  });
+
+  it("refuses once another coach has joined since the list was loaded", async () => {
+    const { mine, league } = await leagueAgainstComputer();
+    await saveCompetition({ ...league, participantUids: ["friend"] });
+
+    await expect(deleteCompetition(league, null)).rejects.toThrow("Another coach has joined");
+    expect(await getCompetition("league", league.id)).not.toBeNull();
+    expect(getTeamById(mine.id)?.activeCompetitionId).toBe(league.id);
   });
 });

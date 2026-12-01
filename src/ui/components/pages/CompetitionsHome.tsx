@@ -51,7 +51,10 @@ function inFilter(competition: CompetitionDoc, filter: Filter): boolean {
   return !finished && (filter === "all" || competition.type === filter);
 }
 
-async function confirmDelete(competition: CompetitionDoc): Promise<boolean> {
+async function confirmDelete(
+  competition: CompetitionDoc,
+  uid: string | null
+): Promise<boolean> {
   if (
     !confirm(
       `Delete ${competition.name}? Its fixtures and computer teams go with it. This cannot be undone.`
@@ -59,7 +62,7 @@ async function confirmDelete(competition: CompetitionDoc): Promise<boolean> {
   )
     return false;
   try {
-    await deleteCompetition(competition);
+    await deleteCompetition(competition, uid);
     return true;
   } catch (reason) {
     alert(reason instanceof Error ? reason.message : String(reason));
@@ -117,7 +120,7 @@ export function CompetitionsHome({ filter }: { filter: Filter }) {
   );
   const upNext = nextMatch(shown, uid);
   const remove = (competition: CompetitionDoc) => {
-    void confirmDelete(competition).then((deleted) => {
+    void confirmDelete(competition, uid).then((deleted) => {
       if (deleted)
         setCompetitions((all) => all.filter(({ id }) => id !== competition.id));
     });
