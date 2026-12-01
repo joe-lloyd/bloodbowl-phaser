@@ -169,7 +169,7 @@ function scoreActivation(
     r.chance *
     (1 - unfedChance({ c: c, player: carrier, action: "move", at: r.to }));
   const bestScore = [...scoring].sort(
-    (a, b) => success(b) - success(a) || a.path.length - b.path.length
+    (a, b) => success(b) - success(a) || a.squares - b.squares
   )[0];
   if (!bestScore) return null;
   const late = board.turnsLeft === 0;
@@ -302,7 +302,7 @@ function stallRoute(
     Math.min(2, sidelineGap(board, at));
   const pick = bestBy(options, (o) => safety(o.at));
   if (!pick) throw new Error("No square to move the ball carrier to");
-  return pick.route ?? { to: pick.at, path: [], rolls: [], chance: 1 };
+  return pick.route ?? { to: pick.at, path: [], squares: 0, rolls: [], chance: 1 };
 }
 
 function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {

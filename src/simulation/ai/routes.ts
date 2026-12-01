@@ -31,6 +31,8 @@ import { CERTAIN, type Chance, type RollTarget, chain } from "./chance";
 import { activeLayout } from "../../game/variants/activeMatch";
 import { barricadeBetween } from "../../game/rules/pitchSquares";
 import { RECKLESS_CROSSING_TARGET } from "../../game/rules/barricades";
+import { jumpTarget } from "../../game/rules/rollPreview";
+import { type JumpEdge, jumpEdges, noJumps } from "./jumps";
 
 const NO_ROLLS: RollTarget[] = [];
 
@@ -38,6 +40,7 @@ export interface Route {
   to: Square;
 
   path: Square[];
+  squares: number;
   rolls: RollTarget[];
   chance: Chance;
 }
@@ -56,27 +59,15 @@ interface StepRollsArgs {
   securing: boolean;
 }
 
-function stepRolls({
-  board,
-  player,
-  from,
-  to,
-  rush,
-  securing,
-}: StepRollsArgs): RollTarget[] {
-  const rolls: RollTarget[] = [];
-  if (rush)
-    rolls.push({
-      kind: "rush",
-      target: rushTarget(board, player),
-    });
-  if (board.marks.getUint8(key(from)) > 0) {
-    rolls.push(dodgeRoll(board, player, { from, to }));
-  }
-  if (barricadeBetween(from, to))
-    rolls.push({ kind: "barricade", target: RECKLESS_CROSSING_TARGET });
-  if (looseBallKey(board) === key(to))
-    rolls.push({
+const rushRoll = (board: Board, player: Player): RollTarget => ({
+  kind: "rush",
+  target: rushTarget(board, player),
+});
+
+function landingRolls({ board, player, to, securing }: StepRollsArgs): RollTarget[] {
+  if (looseBallKey(board) !== key(to)) return [];
+  return [
+    {
       kind: securing ? "secure" : "pickup",
       target: (securing ? secureBallTarget : pickupTarget)(
         player,
@@ -84,8 +75,31 @@ function stepRolls({
         board.theirs,
         board.gs.getState()
       ),
-    });
-  return rolls;
+    },
+  ];
+}
+
+function stepRolls(step: StepRollsArgs): RollTarget[] {
+  const { board, player, from, to, rush } = step;
+  const rolls: RollTarget[] = rush ? [rushRoll(board, player)] : [];
+  if (board.marks.getUint8(key(from)) > 0) {
+    rolls.push(dodgeRoll(board, player, { from, to }));
+  }
+  if (barricadeBetween(from, to))
+    rolls.push({ kind: "barricade", target: RECKLESS_CROSSING_TARGET });
+  return [...rolls, ...landingRolls(step)];
+}
+
+function jumpRolls(step: StepRollsArgs, secondRush: boolean): RollTarget[] {
+  const { board, player, from, to } = step;
+  const rushes = [step.rush, secondRush]
+    .filter(Boolean)
+    .map(() => rushRoll(board, player));
+  const jump: RollTarget = {
+    kind: "jump",
+    target: jumpTarget({ player, from, to, opponents: board.theirs }),
+  };
+  return [...rushes, jump, ...landingRolls(step)];
 }
 
 export function movesLeft(
@@ -157,6 +171,7 @@ interface Search {
   dodgeInto: DataView;
   pickup: number;
   titchy: readonly Square[];
+  jumps: (from: Square) => readonly JumpEdge[];
 }
 
 function titchyMarkers(board: Board): Square[] {
@@ -224,6 +239,7 @@ function searchFor(board: Board, player: Player, securing: boolean): Search {
     dodgeInto,
     pickup,
     titchy: titchyMarkers(board),
+    jumps: jumpEdges(board, player),
   };
 }
 
@@ -260,6 +276,33 @@ function relax({ search, k, cell, p, stepRush, neighbours }: RelaxArgs): void {
   }
 }
 
+interface JumpArgs {
+  search: Search;
+  k: number;
+  cell: number;
+  p: number;
+  moves: { normal: number; steps: number };
+}
+
+const rushesAt = (k: number, normal: number, rush: number) =>
+  (k >= normal ? rush : 1) * (k + 1 >= normal ? rush : 1);
+
+function relaxJumps({ search, k, cell, p, moves }: JumpArgs): void {
+  if (k + 2 > moves.steps) return;
+  const { bestAt, parentAt } = routeGrid();
+  const rushes = rushesAt(k, moves.normal, search.rush);
+  const edges = search.jumps(square(cell));
+  for (const { to, target } of edges) {
+    const next = key(to);
+    if (search.otherBalls.has(next)) continue;
+    const landing = next === search.ballKey ? search.pickup : 1;
+    const q = p * rushes * rollChance(target) * landing;
+    if (!(q > bestAt.get(k + 2, next))) continue;
+    bestAt.set(k + 2, next, q);
+    parentAt.set(k + 2, next, -(cell + 1));
+  }
+}
+
 interface SpreadArgs {
   search: Search;
   start: Square;
@@ -284,6 +327,7 @@ function spread({ search, start, steps, normal }: SpreadArgs): void {
         stepRush: stepRush,
         neighbours,
       });
+      relaxJumps({ search, k, cell, p, moves: { normal, steps } });
     }
   }
 }
@@ -291,8 +335,12 @@ function spread({ search, start, steps, normal }: SpreadArgs): void {
 function pathTo(cell: number, steps: number): Square[] {
   const path: Square[] = [];
   const { parentAt } = routeGrid();
-  for (let k = steps, c = cell; k > 0; c = parentAt.get(k, c), k--)
+  for (let k = steps, c = cell; k > 0; ) {
     path.push(square(c));
+    const parent = parentAt.get(k, c);
+    c = parent < 0 ? -parent - 1 : parent;
+    k -= parent < 0 ? 2 : 1;
+  }
   return [...path].reverse();
 }
 
@@ -324,21 +372,73 @@ function pathRolls({
 }: PathRollsArgs): RollTarget[] {
   const rolls: RollTarget[] = [];
   let from = start;
-  for (const [i, to] of path.entries()) {
-    rolls.push(
-      ...stepRolls({
-        board: board,
-        player: player,
-        from: from,
-        to,
-        rush: i >= normal,
-        securing: securing,
-      })
-    );
+  let used = 0;
+  for (const to of path) {
+    const step = { board, player, from, to, rush: used >= normal, securing };
+    if (distance(from, to) === 2) {
+      rolls.push(...jumpRolls(step, used + 1 >= normal));
+      used += 2;
+    } else {
+      rolls.push(...stepRolls(step));
+      used += 1;
+    }
     from = to;
   }
   return rolls;
 }
+
+interface RoutePlan {
+  board: Board;
+  player: Player;
+  start: Square;
+  steps: number;
+  normal: number;
+  securing: boolean;
+}
+
+function searchRoutes(plan: RoutePlan, search: Search): Map<number, Route> {
+  const { board, player, start, steps, normal, securing } = plan;
+  spread({ search, start, steps, normal });
+  const out = new Map<number, Route>();
+  const { bestAt, cells } = routeGrid();
+  for (let cell = 0; cell < cells; cell++) {
+    if (cell === key(start)) continue;
+    const bestK = bestStepCount(cell, steps);
+    if (bestK < 0) continue;
+    const path = pathTo(cell, bestK);
+    const rolls =
+      bestAt.get(bestK, cell) === 1
+        ? NO_ROLLS
+        : pathRolls({ board, player, start, path, normal, securing });
+    out.set(cell, {
+      to: square(cell),
+      path,
+      squares: bestK,
+      rolls,
+      chance: rolls.length > 0
+        ? chain({
+            player: player,
+            rolls: rolls,
+            teamReroll: false,
+            available: (skill) =>
+              board.gs.getRerollArbiter().skillRerollAvailable(player, skill),
+          })
+        : CERTAIN,
+    });
+  }
+  return out;
+}
+
+const WALK_REROLLS = [SkillType.DODGE, SkillType.SURE_FEET] as const;
+
+const mayRerollWalk = (board: Board, player: Player) =>
+  WALK_REROLLS.some(
+    (skill) =>
+      hasSkill(player.skills, skill) &&
+      board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
+  );
+
+const jumps = (route: Route) => route.rolls.some(({ kind }) => kind === "jump");
 
 interface RoutesForArgs {
   board: Board;
@@ -353,51 +453,26 @@ export function routesFor({
   securing = false,
   extraUsed = 0,
 }: RoutesForArgs): Map<number, Route> {
-  const start = player.gridPosition;
   const [normal, rushes] = movesLeft(board, player, extraUsed);
-  const steps = Math.min(MAX_STEPS, normal + rushes);
-  spread({
-    search: searchFor(board, player, securing),
-    start: start,
-    steps: steps,
-    normal: normal,
-  });
-
-  const out = new Map<number, Route>();
-  const { bestAt, cells } = routeGrid();
-  for (let cell = 0; cell < cells; cell++) {
-    if (cell === key(start)) continue;
-    const bestK = bestStepCount(cell, steps);
-    if (bestK < 0) continue;
-    const path = pathTo(cell, bestK);
-
-    const rolls =
-      bestAt.get(bestK, cell) === 1
-        ? NO_ROLLS
-        : pathRolls({
-            board: board,
-            player: player,
-            start: start,
-            path: path,
-            normal: normal,
-            securing: securing,
-          });
-    out.set(cell, {
-      to: square(cell),
-      path,
-      rolls,
-      chance: rolls.length > 0
-        ? chain({
-            player: player,
-            rolls: rolls,
-            teamReroll: false,
-            available: (skill) =>
-              board.gs.getRerollArbiter().skillRerollAvailable(player, skill),
-          })
-        : CERTAIN,
-    });
+  const plan = {
+    board,
+    player,
+    start: player.gridPosition,
+    steps: Math.min(MAX_STEPS, normal + rushes),
+    normal,
+    securing,
+  };
+  const search = searchFor(board, player, securing);
+  const routes = searchRoutes(plan, search);
+  if (!mayRerollWalk(board, player)) return routes;
+  const jumping = [...routes].filter(([, route]) => jumps(route));
+  if (jumping.length === 0) return routes;
+  const walks = searchRoutes(plan, { ...search, jumps: noJumps });
+  for (const [cell, route] of jumping) {
+    const walk = walks.get(cell);
+    if (walk && walk.chance >= route.chance) routes.set(cell, walk);
   }
-  return out;
+  return routes;
 }
 
 export function withTeamReroll(

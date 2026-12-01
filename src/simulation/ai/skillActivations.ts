@@ -45,12 +45,12 @@ function pickupScoreValue(c: Context, player: Player): number {
   const pickup = c.routes(player).get(key(ball.at));
   if (!pickup) return -Infinity;
   const extraUsed =
-    pickup.path.length +
+    pickup.squares +
     (player.status === PlayerStatus.PRONE
       ? standUpCost(withDriveModifiers(player, board.gs.getState()))
       : 0);
   const [normal, rushes] = movesLeft(board, player);
-  if (toGoal(board, pickup.to) > normal + rushes - pickup.path.length)
+  if (toGoal(board, pickup.to) > normal + rushes - pickup.squares)
     return -Infinity;
   const { after, moved } = afterPickup(board, player, pickup);
   const endings: Route[] = [
@@ -62,7 +62,7 @@ function pickupScoreValue(c: Context, player: Player): number {
     }).values(),
   ];
   if (toGoal(board, pickup.to) === 0)
-    endings.push({ to: pickup.to, path: [], rolls: [], chance: pickup.chance });
+    endings.push({ to: pickup.to, path: [], squares: 0, rolls: [], chance: pickup.chance });
   let value = -Infinity;
   for (const end of endings) {
     if (toGoal(board, end.to) !== 0) continue;

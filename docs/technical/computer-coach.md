@@ -27,6 +27,7 @@ offers and never builds a command itself. Its code is in
 | `board.ts`                        | One read of the engine per decision: players, ball, tackle zones    |
 | `chance.ts`                       | Dice maths: rolls, re-rolls, block dice                             |
 | `routes.ts`                       | The safest path to every reachable square                           |
+| `jumps.ts`                        | Jump edges for the route search, priced by the engine's jump target |
 | `activations.ts`                  | Valued activation proposals, target identity and continuation       |
 | `activationContext.ts`            | What every activation is judged against: routes, turnover cost      |
 | `ballActivations.ts`              | Scoring, carrying, hand-offs, passes, receivers and pick-ups        |
@@ -117,9 +118,9 @@ not remove that active player's throw candidates. The public-entry regressions
 in `__tests__/simulation/turn-plans.test.ts` check the completed scoring play,
 receiver preparation and the safer direct-run counterexample.
 
-Paths are searched by the chance of making every Dodge, Rush and Pick-up
-on the way, not by distance. Positioning moves are judged without the team
-re-roll, so a re-roll spent on a cage corner is still there for the
+Paths are searched by the chance of making every Dodge, Jump, Rush and
+Pick-up on the way, not by distance. Positioning moves are judged without
+the team re-roll, so a re-roll spent on a cage corner is still there for the
 pick-up. Only a block on the ball carrier counts the re-roll, and only
 while the team has one left this half. Counting the re-rolls left rather than the
 ones bought took 51.1% of the points against the planner that counted the
@@ -362,6 +363,77 @@ in the other 11. Every launch the coach chose in those matches went to a
 Blocker. In the 2,560 paired games above the Runt Punter kicked twice in 512
 Ogre team-matches, and every Ogre game ended as it did under the coach
 before the change.
+
+### Jumps
+
+The engine lets any player jump over an adjacent Prone or Stunned player,
+and a player with Leap or Pogo over any adjacent square. He lands on the
+square beyond it or on either square beside that one. The jump costs two
+squares of movement, takes the Rushes it needs first, and is an Agility
+test. Its modifier is −1 for each player marking the take-off square or
+the landing square, whichever has more, and −1 more if a take-off marker
+has Prehensile Tail. Leap cuts a modifier of −2 or worse by one. Pogo
+ignores it, and Very Long Legs adds 1. A Team Re-roll can retry a failed
+jump, and no skill re-roll applies. A failed jump is a Turnover: the player
+falls in the landing square, or in the take-off square on a natural 1.
+
+`jumps.ts` gives the route search a jump edge wherever the engine allows
+one, priced with the engine's own jump target. A jump replaces the walk to
+its landing square when its chance is higher, so scoring runs, pick-ups,
+blitz approaches and repositioning can all use it. Routes count the
+squares they use, because a jump covers two squares in one step. When
+nobody is down and the player has neither Leap nor Pogo, the search adds
+no jump edges.
+
+The search ranks paths by their odds before skill re-rolls, and only the
+path it keeps gets them. A jump has no skill re-roll, so on raw odds it
+beat walks whose dodges Dodge would re-roll: a Wardancer between two
+markers leapt at 67% where the two dodges, with Dodge, make 83%. When the
+player holds a Dodge or Sure Feet re-roll and a kept route uses a jump,
+`routesFor` also searches without jumps and keeps whichever route to that
+square is likelier once each prices its own re-rolls. Walks are the ones
+the search found before jumps existed, so a jump replaces one only when it
+beats it after re-rolls. A route that mixes a jump with dodges is still
+ranked on raw odds against other routes that use jumps.
+
+The first version compared raw odds. Over 5,376 paired games it took
+50.1% of the points against the coach before it, 49.7 to 50.4, and missed
+the bar: the Wood Elves' points share fell 6.6 points, −12.5 to −1.2, and
+Chaos Chosen and Dwarf intervals also lay below zero. The re-roll
+comparison, over 5,376 paired games on fresh seeds, took 50.3%, a change
+of +0.6 points with a 95% interval of −0.04 to +1.2. Wood Elves moved
++2.3, −0.4 to 5.5, Goblins +0.5, −1.0 to 2.1, Night Goblins +8.6, −1.6 to
+19.5, and Snotlings +1.6, 0.0 to 4.7. Chaos Chosen, +1.6, 0.3 to 2.9, and
+Old World Alliance, +3.1, 0.8 to 6.0, lay wholly above zero. The
+Amazons were flagged at −2.3, −5.1 to −0.4. That change sat in 4 of the
+32 Amazon blocks, and the other 28 did not move. A replication of 1,024
+Amazon games on fresh seeds came out at +0.1, −0.6 to +0.8, so the flag
+did not stand.
+
+Focused paired studies on fresh seeds, for the jump rosters and the
+rosters that fell below zero, came out at +0.1 points in Street Bowl,
+−1.1 to +1.3, +1.0 in Gutter Bowl, −0.4 to +2.6, and −0.1 in Beach Bowl,
+−1.4 to +1.2. Gutter and Beach Bowl ran against main after its obstacle
+and pit fixes, with no engine findings. Pooled over all four game types
+the change is +0.46 points, −0.05 to +0.96. Wood Elves gained 6.6 in
+Gutter Bowl, 0.8 to 13.3, but lay wholly below zero in Beach Bowl, −5.5,
+−10.2 to −1.2, with 13 of their 32 blocks down and 5 up. A replication
+of 1,024 Wood Elf team-matches in Beach Bowl on fresh seeds came out at
++2.1, +0.4 to +3.9, so that flag did not stand either. The lab cannot play
+Deathbowl. In a coverage run on main's seeds, teams there jump 6.3 times
+per 100 team-matches, from none, led by Night Goblins at 45.
+
+Teams now jump 20.4 times per 100 team-matches, down from 33.6 in the
+first version: Wood Elves 81, Night Goblins 58, Goblins 41 and Snotlings
+23. On the same 34,525 saved decisions a decision took 1.74 ms on average
+instead of 1.40 ms, 25% slower and level with the first version, and the
+95th percentile rose from 3.1 ms to 4.0 ms.
+
+Players without Leap or Pogo made 388 plain jumps in the first version's
+lab. The planner's target matched the engine's in every one, and 236
+first rolls succeeded against 233.8 expected. Carriers made 90 of them on
+the last turn of a half, 56 at 4+ or worse, as a last chance to score.
+Those are long shots taken late, not a pricing gap.
 
 ### Setups
 
