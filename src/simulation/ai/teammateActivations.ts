@@ -343,6 +343,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
     return [lands, lands * landing(at) - (1 - lands) * (hurt + dropped(at))];
   };
   const from = thrower.gridPosition;
+  const offPitchTurnover = odds.kick ? 0 : turnover;
   let value = -odds.eaten * (hurt * 5 + dropped(from));
   let good = 0;
   const descents = comingDown({
@@ -354,7 +355,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   for (const { at, p, superb } of descents) {
     const [lands, worth] = at
       ? comesDown(at, superb)
-      : [0, -(hurt * 2 + (carrying ? dropped(from) : turnover))];
+      : [0, -(hurt * 2 + (carrying ? dropped(from) : offPitchTurnover))];
     value += p * worth;
     if (worth > 0) good += p * lands;
   }

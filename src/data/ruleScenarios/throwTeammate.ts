@@ -481,7 +481,10 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
                 !playerOf(r, MATE).gridPosition,
                 "the kicked player is removed from the pitch"
               );
-              assert(turnoverHappened(r), "a fumbled kick is a turnover");
+              assert(
+                !turnoverHappened(r),
+                "a fumbled kick of a player without the ball is no turnover"
+              );
             },
           },
         ],

@@ -7,15 +7,17 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { PlayerStatus } from "../../src/types/Player";
 
+const FUMBLE_THEN_STUNNED = 7;
 const FOUR_THEN_LANDS = 1;
 const SUPERB_ON_TARGET = 5;
 
 interface Launch {
   seed: number;
   skills: SkillType[];
+  mateHasBall?: boolean;
 }
 
-async function launch({ seed, skills }: Launch) {
+async function launch({ seed, skills, mateHasBall }: Launch) {
   const game = new HeadlessGame({
     seed,
     scenario: {
@@ -30,6 +32,7 @@ async function launch({ seed, skills }: Launch) {
             x: 11,
             y: 5,
             skills: [SkillType.RIGHT_STUFF],
+            ...(mateHasBall && { hasBall: true }),
           },
           { playerIndex: 2, x: 2, y: 1 },
         ],
@@ -38,7 +41,7 @@ async function launch({ seed, skills }: Launch) {
         phase: GamePhase.PLAY,
         subPhase: SubPhase.TURN_RECEIVING,
         teamRerolls: { team1: 0, team2: 0 },
-        ballPosition: { x: 3, y: 9 },
+        ...(!mateHasBall && { ballPosition: { x: 3, y: 9 } }),
       },
     },
   });
@@ -58,6 +61,7 @@ async function launch({ seed, skills }: Launch) {
   });
   return {
     response,
+    kicker: fixtureValue(kicker),
     mate: fixtureValue(mate),
   };
 }
@@ -71,6 +75,7 @@ const effects = (response: CommandResponse) =>
   response.events
     .filter((e) => e.name === "skillTriggered")
     .map((e) => z.object({ effect: z.string() }).parse(e.data).effect);
+
 
 describe("Kick Team-mate uses Throw Team-mate skills", () => {
   it("adds Strong Arm to the kick, turning a 4 into a Superb kick", async () => {
@@ -115,5 +120,45 @@ describe("Kick Team-mate uses Throw Team-mate skills", () => {
     ]);
     expect(mate.gridPosition).toEqual({ x: 14, y: 5 });
     expect(mate.status).toBe(PlayerStatus.ACTIVE);
+  });
+});
+
+describe("a fumbled Kick Team-mate", () => {
+  it("knocks out a Stunned kicked player and keeps the turn when they held no ball", async () => {
+    const { response, mate, kicker } = await launch({
+      seed: FUMBLE_THEN_STUNNED,
+      skills: [SkillType.KICK_TEAM_MATE],
+    });
+
+    expect(dice(response)).toEqual([
+      "Kick Team-mate (Human Lineman #1): 1, needs 5+",
+      "Injury Roll (Human Lineman #2): 1 + 6 = 7",
+    ]);
+    expect(
+      response.events
+        .filter((e) => e.name === "injuryRolled")
+        .map((e) => z.object({ result: z.string() }).parse(e.data).result)
+    ).toEqual(["KO"]);
+    expect(mate.gridPosition).toBeUndefined();
+    expect(mate.status).toBe(PlayerStatus.KO);
+    expect(response.snapshot.activeTeamId).toBe("team1");
+    expect(response.snapshot.turn.activatedPlayerIds).toContain(kicker.id);
+  });
+
+  it("is a Turnover when the kicked player held the ball, which bounces from their square", async () => {
+    const { response, mate } = await launch({
+      seed: FUMBLE_THEN_STUNNED,
+      skills: [SkillType.KICK_TEAM_MATE],
+      mateHasBall: true,
+    });
+
+    expect(dice(response)).toEqual([
+      "Kick Team-mate (Human Lineman #1): 1, needs 5+",
+      "Injury Roll (Human Lineman #2): 1 + 6 = 7",
+      "Bounce Direction: 6",
+    ]);
+    expect(mate.status).toBe(PlayerStatus.KO);
+    expect(response.snapshot.ballPosition).toEqual({ x: 10, y: 6 });
+    expect(response.snapshot.activeTeamId).toBe("team2");
   });
 });

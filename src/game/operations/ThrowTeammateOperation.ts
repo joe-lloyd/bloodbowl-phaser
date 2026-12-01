@@ -455,16 +455,13 @@ export class ThrowTeammateOperation extends GameOperation {
       GameEventNames.UI_Notification,
       `Fumbled kick! ${teammate.playerName} is removed and injured.`
     );
-    bounceIfBallUnder(context, teammate);
+    const carriedBall = bounceIfBallUnder(context, teammate);
     delete teammate.gridPosition;
     teammate.status = PlayerStatus.PRONE;
     await context.flowManager.runToRest(
-      new InjuryOperation(teammate.id, { stunnedToReserves: true })
+      new InjuryOperation(teammate.id, { stunnedIsKnockedOut: true })
     );
-
-    if (gameService.getPlayerById(teammate.id)?.status === PlayerStatus.STUNNED)
-      movePlayerToBox(teammate, { box: "reserves" }, eventBus);
-    gameService.triggerTurnover("Fumbled Kick Team-mate");
+    this.finishLanding(gameService, context, carriedBall, "Fumbled Kick Team-mate");
   }
 
   private landingSquare(

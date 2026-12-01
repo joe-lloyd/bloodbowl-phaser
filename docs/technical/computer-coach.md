@@ -349,9 +349,10 @@ once in Beach Bowl. Decisions took no longer.
 
 A team-mate launch carries its mode, a kick or a throw, as the engine does.
 A player with both traits is offered both, and the coach prices each from
-the engine's odds: Strong Arm and Bullseye help a kick as they help a throw,
-and a fumbled kick takes the kicked player off the pitch with an Injury Roll and a
-Turnover, where a fumbled throw drops him beside the thrower to try to land.
+the engine's odds: Strong Arm and Bullseye help a kick as they help a throw.
+A fumbled kick takes the kicked player off the pitch with an Injury Roll, and
+it is a Turnover only when the kicked player held the ball, where a fumbled
+throw drops the player beside the thrower to try to land.
 No roster now fields a player with both traits.
 
 The Ogre Runt Punter kicks rarely for that reason, not for want of a mode:
