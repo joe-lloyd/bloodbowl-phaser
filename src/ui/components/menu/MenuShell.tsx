@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { isAdminUser } from "../../../firebase/admin";
 import { useAuth } from "../../hooks/useAuth";
@@ -69,6 +70,10 @@ export function MenuShell() {
   const uid = user?.uid ?? null;
   const active = useActiveMatch(uid, pathname);
   const coachName = user ? coach.effectiveName : null;
+  const main = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+  }, [pathname]);
   return (
     <SignInGate>
       <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
@@ -87,7 +92,11 @@ export function MenuShell() {
               uid={uid}
               coachName={coachName}
             />
-            <div className="mn-main hud-scroll" data-testid="menu-main">
+            <div
+              ref={main}
+              className="mn-main hud-scroll"
+              data-testid="menu-main"
+            >
               <InsideMenuShell.Provider value>
                 <Outlet />
               </InsideMenuShell.Provider>

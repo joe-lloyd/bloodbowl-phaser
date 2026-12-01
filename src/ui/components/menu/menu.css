@@ -125,6 +125,7 @@
   flex-direction: column;
   gap: 4px;
   min-height: 0;
+  overflow: hidden auto;
   padding: 16px 12px;
   border-right: 1px solid #2c3039;
   background: linear-gradient(90deg, #101216, #121419);
@@ -168,7 +169,7 @@
   position: absolute;
   top: 10px;
   bottom: 10px;
-  left: -13px;
+  left: -12px;
   width: 3px;
   border-radius: 0 2px 2px 0;
   background: #d72631;
@@ -292,7 +293,7 @@
   }
 
   .mn-nav[aria-current="page"]::before {
-    left: -9px;
+    left: -8px;
   }
 
   .mn-badge {
@@ -373,6 +374,7 @@
     order: 2;
     flex-direction: row;
     gap: 0;
+    overflow: visible;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border: 0;
     border-top: 1px solid #2c3039;
