@@ -586,6 +586,16 @@ Every option meets the same dice, sample for
 sample, and weak options drop out between rounds. The planner's choice stands
 unless a rival beats it.
 
+The options always include the ball carrier's best pass and best hand-off,
+even when the planner prices one at or below zero, so the playouts can
+overrule the price. Each takes the place of the last option rather than
+adding one, because more options with the same playouts did no better (see
+below). The planner's choice stays first. A transfer the search picks is
+played through: the planner looks it up among every priced continuation, not
+only those above zero, in the playouts and in the match.
+`__tests__/simulation/hard-transfer.test.ts` holds a board where Hard throws
+a pass priced below zero and one where it declines the shortlisted pass.
+
 Scoring at the end of our own turn lost to the plain planner, 3 won, 12 drawn,
 9 lost in 24 games: it could not see what an exposed carrier would suffer.
 The opponent's reply is what makes the lookahead pay.

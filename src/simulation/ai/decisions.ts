@@ -24,8 +24,8 @@ import { type Context, context } from "./activationContext";
 import {
   type Activation,
   type Available,
-  continuationPlans,
   planIdentity,
+  resumablePlans,
 } from "./activations";
 import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
 import type { ActionType } from "../../types/events";
@@ -321,15 +321,18 @@ function pricedWithSetPiece(
 ): boolean {
   const passer = c.board.ours.find((p) => p.id === pending.playerId);
   if (!passer) return false;
-  const passes = continuationPlans({
-    board: c.board,
-    w: c.w,
-    player: passer,
-    action: "pass",
-    blitzBlockUsed: false,
-    available: c.available,
-    skillPlans: c.skillPlans,
-  }).filter((plan) => plan.intent.kind === "pass");
+  const passes = resumablePlans(
+    {
+      board: c.board,
+      w: c.w,
+      player: passer,
+      action: "pass",
+      blitzBlockUsed: false,
+      available: c.available,
+      skillPlans: c.skillPlans,
+    },
+    planned
+  ).filter((plan) => plan.intent.kind === "pass");
   const thrown =
     passes.find(
       (plan) =>

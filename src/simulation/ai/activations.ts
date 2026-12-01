@@ -3,7 +3,7 @@ import { type FieldPlayer as Player } from "./board";
 import { type ActionType } from "../../types/events";
 import { type BlockReplacement } from "../../types/BlockReplacement";
 import type { TeamMateMode } from "../../game/rules/throwTeammate";
-import { byCodeUnit } from "../../game/core/order";
+import { bestBy, byCodeUnit } from "../../game/core/order";
 import {
   type Board,
   type Square,
@@ -218,6 +218,28 @@ function holdsOtherBall(board: Board, player: Player): boolean {
   return held !== undefined && held.id !== board.balls[0].id;
 }
 
+function carrierTransfers(args: ActivationsArgs): Activation[] {
+  const carrier = carrierOf(args.board);
+  if (carrier?.teamId !== args.board.us) return [];
+  const c = context(args);
+  return [...handoffActivations(c, carrier), ...passPlans(c, carrier)];
+}
+
+export function transferPlans(args: ActivationsArgs): Activation[] {
+  const boards =
+    args.board.balls.length === 1 ? [args.board] : ballFocuses(args.board);
+  const priced = boards.flatMap((board) =>
+    carrierTransfers({ ...args, board })
+  );
+  return (["pass", "handoff"] as const).flatMap(
+    (action) =>
+      bestBy(
+        priced.filter((plan) => plan.action === action),
+        (plan) => plan.value
+      ) ?? []
+  );
+}
+
 export function activations(args: ActivationsArgs): Activation[] {
   if (args.board.balls.length === 1) return activationsOn(args);
   return bestPerPlan(
@@ -371,12 +393,29 @@ export function aimsAt(against: string | undefined, plan: Activation): boolean {
   return "target" in intent ? intent.target.teamId === against : true;
 }
 
-export function continuationPlans(args: ContinuationPlansArgs): Activation[] {
+function continuationsWhere(
+  args: ContinuationPlansArgs,
+  keep: (plan: Activation) => boolean
+): Activation[] {
   const against = args.board.gs.getState().activePlayer?.against;
   const lists = continuationBoards(args.board, args.player).map((board) =>
-    continuationOn({ ...args, board }).filter((plan) => aimsAt(against, plan))
+    continuationOn({ ...args, board }).filter(
+      (plan) => keep(plan) && aimsAt(against, plan)
+    )
   );
   return lists.length === 1 ? (lists[0] ?? []) : bestPerPlan(lists);
+}
+
+function continuationPlans(args: ContinuationPlansArgs): Activation[] {
+  return continuationsWhere(args, (plan) => plan.value > 0);
+}
+
+export function resumablePlans(
+  args: ContinuationPlansArgs,
+  plan: Activation | undefined
+): Activation[] {
+  const forced = plan !== undefined && plan.value <= 0;
+  return continuationsWhere(args, (option) => forced || option.value > 0);
 }
 
 function continuationOn({
@@ -397,13 +436,14 @@ function continuationOn({
     ]),
     skillPlans: skillPlans,
   });
-  const options = continuationOptions({
-    c: c,
-    player: player,
-    action: action,
-    blitzBlockUsed: blitzBlockUsed,
-  });
-  return sortActivations(options.filter((a) => a.value > 0));
+  return sortActivations(
+    continuationOptions({
+      c: c,
+      player: player,
+      action: action,
+      blitzBlockUsed: blitzBlockUsed,
+    })
+  );
 }
 
 export function continuation(

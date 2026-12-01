@@ -4,7 +4,12 @@ import { GamePhase, type GameState } from "../../types/GameState";
 import { type Candidate, enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
-import { type Activation, activations, planIdentity } from "./activations";
+import {
+  type Activation,
+  activations,
+  planIdentity,
+  transferPlans,
+} from "./activations";
 import { readBoard } from "./board";
 import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
@@ -35,25 +40,55 @@ interface Option {
 
 const PLAYOUT_COMMANDS = 200;
 
-function shortlist(context: CoachContext, w: Weights, size: number): Option[] {
-  const { game, point } = context;
-  const board = readBoard(game, point.teamId);
+function declarable(
+  candidates: readonly Candidate[],
+  plans: readonly Activation[]
+): Option[] {
   const out: Option[] = [];
   const seen = new Set<string>();
-  const found = activations({
-    board: board,
-    w: w,
-    available: availableActions(point.candidates),
-  });
-  for (const activation of found) {
+  for (const activation of plans) {
     const id = planIdentity(activation);
     if (seen.has(id)) continue;
     seen.add(id);
-    const index = declarationIndex(point.candidates, activation);
+    const index = declarationIndex(candidates, activation);
     if (index >= 0) out.push({ index, activation });
-    if (out.length >= size) break;
   }
   return out;
+}
+
+function withTransfers(
+  planned: Option[],
+  transfers: Option[],
+  size: number
+): Option[] {
+  const id = (option: Option) => planIdentity(option.activation);
+  const reserved = new Set(transfers.map((option) => id(option)));
+  const listed = new Set(planned.map((option) => id(option)));
+  const others = new Set(
+    planned
+      .filter((option) => !reserved.has(id(option)))
+      .slice(0, Math.max(1, size - reserved.size))
+  );
+  return [
+    ...planned.filter((o) => reserved.has(id(o)) || others.has(o)),
+    ...transfers.filter((option) => !listed.has(id(option))),
+  ];
+}
+
+function shortlist(context: CoachContext, w: Weights, size: number): Option[] {
+  const { game, point } = context;
+  const args = {
+    board: readBoard(game, point.teamId),
+    w: w,
+    available: availableActions(point.candidates),
+  };
+  const planned = declarable(point.candidates, activations(args));
+  if (planned.length === 0) return [];
+  return withTransfers(
+    planned.slice(0, size),
+    declarable(point.candidates, transferPlans(args)),
+    size
+  );
 }
 
 async function replay(root: GameFork): Promise<HeadlessGame> {

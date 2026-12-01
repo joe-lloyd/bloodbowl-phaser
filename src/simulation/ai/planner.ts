@@ -19,8 +19,8 @@ import {
   activations,
   aimsAt,
   continuation,
-  continuationPlans,
   planIdentity,
+  resumablePlans,
 } from "./activations";
 import {
   type BallView,
@@ -696,15 +696,18 @@ function resumeAction({
   available,
   skillPlans,
 }: RetainedStepArgs): CoachChoice | null {
-  const resumed = continuationPlans({
-    board: board,
-    w: w,
-    player: actor,
-    action: plan.action,
-    blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-    available: available,
-    skillPlans: skillPlans,
-  }).find((option) => planIdentity(option) === planIdentity(plan));
+  const resumed = resumablePlans(
+    {
+      board: board,
+      w: w,
+      player: actor,
+      action: plan.action,
+      blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
+      available: available,
+      skillPlans: skillPlans,
+    },
+    plan
+  ).find((option) => planIdentity(option) === planIdentity(plan));
   const index = resumed ? nextStep(resumed, candidates) : -1;
   return index < 0 || !resumed ? null : { index, note: noteFor(resumed) };
 }
