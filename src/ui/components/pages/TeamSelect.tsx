@@ -49,6 +49,7 @@ import {
   useOnline,
 } from "../../hooks/useOfflineArt";
 import { OfflinePlayPanel } from "./OfflinePlayPanel";
+import { useSignedInThen } from "../menu/signIn";
 
 const NOT_SAVED_OFFLINE =
   "Not saved for offline play. Open the game online once to save its art.";
@@ -87,10 +88,12 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
   const [filter2, setFilter2] = useState("");
   const [progressionEnabled, setProgressionEnabled] = useState(false);
 
-  const [opponent, setOpponent] = useState<"human" | "computer">(
+  const [opponent, setOpponent] = useState<"human" | "computer" | "online">(
     initialComputer ? "computer" : "human"
   );
   const vsComputer = mode === "play" && opponent === "computer";
+  const hosting = mode === "play" && opponent === "online";
+  const signedInThen = useSignedInThen();
   const [difficulty, setDifficulty] = useState<Difficulty>("standard");
   const navigate = useNavigate();
   const art = useOfflineArt();
@@ -166,6 +169,12 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
     .flatMap((team) => pendingDevelopment(team));
 
   const handleStartGame = () => {
+    if (hosting) {
+      void signedInThen(() => {
+        void navigate(`/online/host?gameType=${gameType}`);
+      });
+      return;
+    }
     if (
       !selectedTeam1 ||
       !selectedTeam2 ||
@@ -223,10 +232,11 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
   };
 
   const canStart =
-    selectedTeam1 !== null &&
+    hosting ||
+    (selectedTeam1 !== null &&
     selectedTeam2 !== null &&
     selectedTeam1.id !== selectedTeam2.id &&
-    blockingDevelopment.length === 0;
+    blockingDevelopment.length === 0);
 
   const renderColumn = (
     player: 1 | 2,
@@ -334,14 +344,14 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
           <HudButton variant="ghost" onClick={handleBack}>
             ← Back to Menu
           </HudButton>
-          <Matchup team1={selectedTeam1} team2={selectedTeam2} />
+          {!hosting && <Matchup team1={selectedTeam1} team2={selectedTeam2} />}
           <HudButton
             variant="primary"
             size="lg"
             onClick={handleStartGame}
             disabled={!canStart}
           >
-            Start Game →
+            {hosting ? "Host game →" : "Start Game →"}
           </HudButton>
         </>
       }
@@ -371,7 +381,7 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
           <div
             role="radiogroup"
             aria-label="Who coaches Player 2"
-            className="grid max-w-2xl grid-cols-2 gap-2"
+            className="grid max-w-3xl grid-cols-3 gap-2 phone:grid-cols-1"
           >
             {(
               [
@@ -381,6 +391,7 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
                   "Versus computer",
                   "The computer coaches Player 2",
                 ],
+                ["online", "Online", "A coach joins with your code"],
               ] as const
             ).map(([value, label, detail]) => (
               <button
@@ -442,6 +453,11 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
         </Section>
       )}
 
+      {hosting ? (
+        <Notice tone="gold" className="mt-6">
+          You pick your team in the lobby, once you have a code to share.
+        </Notice>
+      ) : (
       <div className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         {renderColumn(
           1,
@@ -466,6 +482,7 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
           handleSelectTeam2
         )}
       </div>
+      )}
 
       {blockingDevelopment.length > 0 && (
         <Notice tone="blood" role="alert" className="mt-4">
@@ -475,7 +492,7 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
         </Notice>
       )}
 
-      {mode !== "sandbox" && (
+      {mode !== "sandbox" && !hosting && (
         <Panel className="p-4">
           <label className="flex cursor-pointer items-center gap-3 text-hud-base text-hud-bone">
             <input

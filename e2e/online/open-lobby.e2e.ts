@@ -25,7 +25,8 @@ test("a host opens a lobby and a stranger joins it from Open games @online", asy
 
     await guestPage.goto("/");
     await new OnlinePage(guestPage).signIn();
-    await guestPage.getByRole("button", { name: "Join Game" }).click();
+    await guestPage.goto("/");
+    await guestPage.getByRole("button", { name: "Open games" }).click();
     const listed = guestPage.locator(
       `[data-testid="open-game"][data-code="${code}"]`
     );
@@ -71,7 +72,8 @@ test("a host who leaves takes the lobby off Open games @online", async ({
 
     await guestPage.goto("/");
     await new OnlinePage(guestPage).signIn();
-    await guestPage.getByRole("button", { name: "Join Game" }).click();
+    await guestPage.goto("/");
+    await guestPage.getByRole("button", { name: "Open games" }).click();
     const listed = guestPage.locator(
       `[data-testid="open-game"][data-code="${code}"]`
     );

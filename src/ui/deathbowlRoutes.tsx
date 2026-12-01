@@ -5,27 +5,30 @@ import { TeamLibraryGate } from "./components/TeamManagement/TeamLibraryGate";
 import { DeathbowlLobby } from "./components/pages/DeathbowlLobby";
 import { DeathbowlPlayPage } from "./pages/DeathbowlPlayPage";
 
-export function deathbowlRoutes(eventBus: EventBus) {
+export function deathbowlLobbyRoute() {
   return (
-    <>
-      <Route
-        path="/deathbowl"
-        element={
-          <AdminRoute>
-            <TeamLibraryGate>
-              <DeathbowlLobby />
-            </TeamLibraryGate>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/deathbowl/play"
-        element={
-          <AdminRoute>
-            <DeathbowlPlayPage eventBus={eventBus} />
-          </AdminRoute>
-        }
-      />
-    </>
+    <Route
+      path="/deathbowl"
+      element={
+        <AdminRoute>
+          <TeamLibraryGate>
+            <DeathbowlLobby />
+          </TeamLibraryGate>
+        </AdminRoute>
+      }
+    />
+  );
+}
+
+export function deathbowlPlayRoute(eventBus: EventBus) {
+  return (
+    <Route
+      path="/deathbowl/play"
+      element={
+        <AdminRoute>
+          <DeathbowlPlayPage eventBus={eventBus} />
+        </AdminRoute>
+      }
+    />
   );
 }

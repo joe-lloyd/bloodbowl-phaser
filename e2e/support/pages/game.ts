@@ -11,17 +11,18 @@ export class MenuPage {
   async open(): Promise<void> {
     await this.page.goto("/");
     await expect(
-      this.page.getByRole("heading", { name: "BLOOD BOWL", exact: true })
+      this.page.getByRole("navigation", { name: "Main menu" })
     ).toBeVisible();
   }
 
   playLocal(): Promise<void> {
-    return this.page.getByRole("button", { name: "Play Local" }).click();
+    return this.page.getByTestId("pitch-sevens").click();
   }
 
   openTeams(): Promise<void> {
     return this.page
-      .getByRole("button", { name: "Teams", exact: true })
+      .getByRole("navigation", { name: "Main menu" })
+      .getByRole("link", { name: /^(Teams|Clubs)$/ })
       .click();
   }
 

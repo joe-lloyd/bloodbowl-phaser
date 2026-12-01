@@ -11,8 +11,8 @@ test("loads the game shell headlessly with no page errors", async ({
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "BLOOD BOWL", exact: true })
+    page.getByRole("navigation", { name: "Main menu" })
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play Local" })).toBeVisible();
+  await expect(page.getByTestId("pitch-sevens")).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

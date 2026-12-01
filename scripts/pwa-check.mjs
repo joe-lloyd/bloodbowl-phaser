@@ -70,7 +70,7 @@ const context = await browser.newContext();
 const page = await context.newPage();
 const mounted = () =>
   page
-    .getByRole("heading", { name: "BLOOD BOWL", exact: true })
+    .getByRole("navigation", { name: "Main menu" })
     .waitFor({ timeout: 20_000 })
     .then(() => true, () => false);
 const running = () => page.locator("html").getAttribute("data-bundle");

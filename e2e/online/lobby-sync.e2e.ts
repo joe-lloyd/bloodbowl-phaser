@@ -8,7 +8,7 @@ test.describe("online lobby @online", () => {
     const online = new OnlinePage(page);
     await page.goto("/");
 
-    await expect(page.getByRole("button", { name: "Host Game" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Open games" })).toBeEnabled();
     await online.signIn();
 
     await expect(page.getByRole("button", { name: /sign out/i })).toBeVisible();

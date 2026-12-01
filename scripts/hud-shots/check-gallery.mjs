@@ -121,10 +121,12 @@ for (const [size, viewport] of Object.entries(SIZES))
 
 const press = (name) => (page) =>
   page.getByRole("button", { name }).first().click();
+const follow = (name) => (page) =>
+  page.getByRole("link", { name }).first().click();
 const USES = [
-  ["page-menu", press("Teams"), "text=Create New Team"],
-  ["page-menu", press("Leagues"), "text=Founders League"],
-  ["page-menu-signed-in", press("Sound Test"), "text=/Interaction sound/i"],
+  ["page-menu", follow("Teams"), "text=Create New Team"],
+  ["page-menu", follow("Competitions"), "text=Founders League"],
+  ["page-menu-signed-in", follow("Coach profile"), "text=Sign out"],
   ["page-menu-signed-in", press("Join"), "text=Match Lobby"],
   ["page-lobby-ready", press("Start Match"), "text=Not in the gallery"],
   ["page-league-signup", press("Enter team"), "text=Leave"],
@@ -176,9 +178,9 @@ const USES = [
   ["setup-ready", press(/Confirm setup/i), null, testId("setup-controls")],
   ["setup-incomplete", press(/^Load/i), "text=/confirm setup/i"],
   ["results-mvp", press(/Confirm and assign/i), "text=/confirmed/i"],
-  ["page-library-failed", press("Back to Menu"), "text=Play Local"],
+  ["page-library-failed", press("Back to Menu"), "text=Sevens"],
   ["page-library-failed", press("Retry"), "text=Human Founders"],
-  ["page-menu-signed-in", press("Sign out"), "text=Sign in"],
+  ["page-coach-signed-in", press("Sign out"), "text=Sign in"],
   ["page-select", async (page) => {
     const teams = page.locator("button[aria-pressed]", { hasText: "Founders" });
     await teams.filter({ hasText: "Human" }).first().click();
@@ -189,7 +191,7 @@ const USES = [
   ["coin-online-guest", press(/ready/i), "text=/wins the toss/i"],
   ["coin-online-won", press("Kick"), null, "text=/coin toss/i"],
   ["clock-running", press(/Timeout,/), "text=Resume"],
-  ["results", press(/Continue to main menu/i), "text=Play Local"],
+  ["results", press(/Continue to main menu/i), "text=Sevens"],
 ];
 
 if (!only || only === "use")

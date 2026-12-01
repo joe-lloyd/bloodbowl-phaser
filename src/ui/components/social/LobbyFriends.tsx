@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { requestFriend } from "../../../firebase/friends";
 import { sendMatchInvite } from "../../../firebase/invites";
 import { isOnline } from "../../../social/friends";
-import { type FriendRow, useFriends, useNow } from "../../hooks/useSocial";
+import { type FriendRow, useNow } from "../../hooks/useSocial";
 import {
   Chip,
   cx,
@@ -170,28 +170,3 @@ function FriendInviteRow({
   );
 }
 
-export function FriendsMenuButton({
-  uid,
-  disabled,
-  title,
-  onClick,
-}: {
-  uid: string | null;
-  disabled: boolean;
-  title: string | undefined;
-  onClick: () => void;
-}) {
-  const waiting = useFriends(uid).filter(
-    (row) => row.kind === "incoming"
-  ).length;
-  return (
-    <HudButton block disabled={disabled} title={title} onClick={onClick}>
-      Friends
-      {waiting > 0 && (
-        <Chip tone="gold" className="ml-2" title="Friend requests waiting">
-          {waiting}
-        </Chip>
-      )}
-    </HudButton>
-  );
-}

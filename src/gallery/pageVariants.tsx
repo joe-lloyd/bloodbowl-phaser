@@ -67,7 +67,14 @@ const MENU = pages("Pre-match", "Main menu", [
     id: "page-sign-in",
     title: "Sign in",
     view: menu,
-    drive: press("Host Game"),
+    drive: press("Open games"),
+  },
+  { id: "page-coach", title: SIGNED_OUT, view: routed("/coach") },
+  {
+    id: "page-coach-signed-in",
+    title: "Signed in",
+    prepare: signedIn,
+    view: routed("/coach"),
   },
 ]);
 

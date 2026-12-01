@@ -1,5 +1,7 @@
 import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
-import { MainMenu } from "./components/pages/MainMenu";
+import { MenuShell } from "./components/menu/MenuShell";
+import { PlayHome } from "./components/menu/PlayHome";
+import { CoachPage } from "./components/menu/CoachPage";
 import { TeamManagement } from "./components/pages/TeamManagement";
 import { TeamBuilder } from "./components/pages/TeamBuilder";
 import { PlayerPage } from "./components/pages/PlayerPage";
@@ -27,7 +29,7 @@ import { isHouseBotBrowser } from "../firebase/houseBot";
 import { HouseBotSocial } from "./components/social/HouseBotSocial";
 import { TeamLibraryGate } from "./components/TeamManagement/TeamLibraryGate";
 import { AdminRoute } from "./AdminRoute";
-import { deathbowlRoutes } from "./deathbowlRoutes";
+import { deathbowlLobbyRoute, deathbowlPlayRoute } from "./deathbowlRoutes";
 import "./styles/fonts.css";
 import "./styles/global.css";
 
@@ -57,78 +59,82 @@ export function App({ eventBus }: AppProps) {
       <OfflineArtKeeper />
       {isHouseBotBrowser() && <HouseBotSocial />}
       <Routes>
-        <Route path="/" element={<MainMenu />} />
-        <Route
-          path="/build-team"
-          element={withTeamLibrary(<TeamManagement />)}
-        />
-        <Route
-          path="/build-team/new-team"
-          element={withTeamLibrary(<TeamBuilder />)}
-        />
-        <Route
-          path="/build-team/:teamId"
-          element={withTeamLibrary(<TeamBuilder />)}
-        />
-        <Route
-          path="/build-team/:teamId/player/:playerId"
-          element={withTeamLibrary(<PlayerPage />)}
-        />
-        <Route
-          path="/clubs"
-          element={<AdminRoute>{withTeamLibrary(<ClubHub />)}</AdminRoute>}
-        />
-        <Route
-          path="/clubs/new"
-          element={<AdminRoute>{withTeamLibrary(<ClubFounding />)}</AdminRoute>}
-        />
-        <Route
-          path="/clubs/:teamId"
-          element={<AdminRoute>{withTeamLibrary(<TeamBuilder />)}</AdminRoute>}
-        />
-        <Route
-          path="/clubs/:teamId/season"
-          element={<AdminRoute>{withTeamLibrary(<SeasonPage />)}</AdminRoute>}
-        />
-        <Route path="/shared-teams" element={<SharedTeamBrowser />} />
-        <Route path="/friends" element={<FriendsPage />} />
-        <Route path="/leagues" element={<CompetitionHub type="league" />} />
-        <Route
-          path="/leagues/new"
-          element={withTeamLibrary(<CompetitionBuilder type="league" />)}
-        />
-        <Route
-          path="/leagues/:id"
-          element={withTeamLibrary(<CompetitionView type="league" />)}
-        />
-        <Route
-          path="/tournaments"
-          element={<CompetitionHub type="tournament" />}
-        />
-        <Route
-          path="/tournaments/new"
-          element={withTeamLibrary(<CompetitionBuilder type="tournament" />)}
-        />
-        <Route
-          path="/tournaments/:id"
-          element={withTeamLibrary(<CompetitionView type="tournament" />)}
-        />
-        <Route
-          path="/select-team"
-          element={withTeamLibrary(<TeamSelect mode="play" />)}
-        />
-        <Route
-          path="/online/host"
-          element={withTeamLibrary(<OnlineLobby mode="host" />)}
-        />
-        <Route
-          path="/online/join"
-          element={withTeamLibrary(<OnlineLobby mode="join" />)}
-        />
-        <Route
-          path="/online/lobby/:code"
-          element={withTeamLibrary(<LobbyAtCode />)}
-        />
+        <Route element={<MenuShell />}>
+          <Route path="/" element={<PlayHome />} />
+          <Route path="/coach" element={<CoachPage />} />
+          <Route
+            path="/build-team"
+            element={withTeamLibrary(<TeamManagement />)}
+          />
+          <Route
+            path="/build-team/new-team"
+            element={withTeamLibrary(<TeamBuilder />)}
+          />
+          <Route
+            path="/build-team/:teamId"
+            element={withTeamLibrary(<TeamBuilder />)}
+          />
+          <Route
+            path="/build-team/:teamId/player/:playerId"
+            element={withTeamLibrary(<PlayerPage />)}
+          />
+          <Route
+            path="/clubs"
+            element={<AdminRoute>{withTeamLibrary(<ClubHub />)}</AdminRoute>}
+          />
+          <Route
+            path="/clubs/new"
+            element={<AdminRoute>{withTeamLibrary(<ClubFounding />)}</AdminRoute>}
+          />
+          <Route
+            path="/clubs/:teamId"
+            element={<AdminRoute>{withTeamLibrary(<TeamBuilder />)}</AdminRoute>}
+          />
+          <Route
+            path="/clubs/:teamId/season"
+            element={<AdminRoute>{withTeamLibrary(<SeasonPage />)}</AdminRoute>}
+          />
+          <Route path="/shared-teams" element={<SharedTeamBrowser />} />
+          <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/leagues" element={<CompetitionHub type="league" />} />
+          <Route
+            path="/leagues/new"
+            element={withTeamLibrary(<CompetitionBuilder type="league" />)}
+          />
+          <Route
+            path="/leagues/:id"
+            element={withTeamLibrary(<CompetitionView type="league" />)}
+          />
+          <Route
+            path="/tournaments"
+            element={<CompetitionHub type="tournament" />}
+          />
+          <Route
+            path="/tournaments/new"
+            element={withTeamLibrary(<CompetitionBuilder type="tournament" />)}
+          />
+          <Route
+            path="/tournaments/:id"
+            element={withTeamLibrary(<CompetitionView type="tournament" />)}
+          />
+          <Route
+            path="/select-team"
+            element={withTeamLibrary(<TeamSelect mode="play" />)}
+          />
+          <Route
+            path="/online/host"
+            element={withTeamLibrary(<OnlineLobby mode="host" />)}
+          />
+          <Route
+            path="/online/join"
+            element={withTeamLibrary(<OnlineLobby mode="join" />)}
+          />
+          <Route
+            path="/online/lobby/:code"
+            element={withTeamLibrary(<LobbyAtCode />)}
+          />
+          {deathbowlLobbyRoute()}
+        </Route>
         <Route
           path="/online/play/:code"
           element={<OnlinePlayPage eventBus={eventBus} />}
@@ -157,7 +163,7 @@ export function App({ eventBus }: AppProps) {
             </AdminRoute>
           }
         />
-        {deathbowlRoutes(eventBus)}
+        {deathbowlPlayRoute(eventBus)}
         <Route
           path="/music"
           element={

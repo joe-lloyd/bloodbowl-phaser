@@ -1,0 +1,100 @@
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { isAdminUser } from "../../../firebase/admin";
+import { useAuth } from "../../hooks/useAuth";
+import { useCoachProfile } from "../../hooks/useCoachProfile";
+import { InsideMenuShell } from "../componentWarehouse/pageFrame";
+import { CoachAvatar, MenuNav } from "./MenuNav";
+import { sectionHome, sectionLabel, sectionOf } from "./menuSections";
+import { ShellContext } from "./shellContext";
+import { SignInGate } from "./SignInGate";
+import { type ActiveMatch, useActiveMatch } from "./useActiveMatch";
+import "./menu.css";
+
+
+function LivePill({ match }: { match: ActiveMatch }) {
+  return (
+    <Link className="mn-live" to={match.path} data-testid="live-match">
+      <span className="mn-dot" aria-hidden="true" />
+      <span className="mn-live-word">{match.label}</span>
+      <b>{match.code}</b>
+    </Link>
+  );
+}
+
+function TopBar({
+  crumb,
+  crumbTo,
+  live,
+  coachName,
+  onCoach,
+}: {
+  crumb: string;
+  crumbTo: string;
+  live: ActiveMatch | null;
+  coachName: string | null;
+  onCoach: boolean;
+}) {
+  return (
+    <header className="mn-top">
+      <Link className="mn-brand" to="/" aria-label="Blood Bowl home">
+        <span className="mn-brand-full">
+          Blood <b>Bowl</b>
+        </span>
+        <span className="mn-brand-mono">BB</span>
+      </Link>
+      <Link className="mn-crumb" to={crumbTo}>
+        {crumb}
+      </Link>
+      <div className="mn-top-right">
+        {live && <LivePill match={live} />}
+        <Link
+          className="mn-top-coach"
+          to="/coach"
+          aria-label="Coach profile"
+          aria-current={onCoach ? "page" : undefined}
+        >
+          <CoachAvatar name={coachName ?? ""} />
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+export function MenuShell() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const coach = useCoachProfile(user);
+  const admin = isAdminUser(user);
+  const section = sectionOf(pathname);
+  const uid = user?.uid ?? null;
+  const active = useActiveMatch(uid, pathname);
+  const coachName = user ? coach.effectiveName : null;
+  return (
+    <SignInGate>
+      <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
+        <div className="mn-shell hud-page">
+          <TopBar
+            crumb={sectionLabel(section, admin)}
+            crumbTo={sectionHome(section, admin)}
+            live={active && active.path !== pathname ? active : null}
+            coachName={coachName}
+            onCoach={section === "coach"}
+          />
+          <div className="mn-body">
+            <MenuNav
+              current={section}
+              admin={admin}
+              uid={uid}
+              coachName={coachName}
+            />
+            <div className="mn-main hud-scroll" data-testid="menu-main">
+              <InsideMenuShell.Provider value>
+                <Outlet />
+              </InsideMenuShell.Provider>
+            </div>
+          </div>
+        </div>
+      </ShellContext.Provider>
+    </SignInGate>
+  );
+}

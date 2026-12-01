@@ -6,6 +6,8 @@ import {
   serializeMatchSave,
 } from "../../headless/serialization";
 import { type StorageLike, browserStorage } from "./browserStorage";
+import { type RosterName } from "../../types/Team";
+import { type Venue } from "../variants/pitchLayouts";
 
 export const MATCH_SAVE_STORAGE_KEY = "bloodbowl_local_match_save";
 const fallbackKeyOf = (key: string) => `${key}_snapshot_fallback`;
@@ -16,6 +18,9 @@ export interface MatchSaveDescription {
   savedAt: number;
   homeTeamName: string;
   awayTeamName: string;
+  homeRoster: RosterName;
+  awayRoster: RosterName;
+  venue: Venue;
   homeScore: number;
   awayScore: number;
   half: 1 | 2;
@@ -36,6 +41,9 @@ export function describeMatchSave(save: MatchSave): MatchSaveDescription {
     savedAt: save.savedAt,
     homeTeamName: home.name,
     awayTeamName: away.name,
+    homeRoster: home.rosterName,
+    awayRoster: away.rosterName,
+    venue: save.snapshot.venue ?? "stadium",
     homeScore: save.snapshot.score[home.id] ?? 0,
     awayScore: save.snapshot.score[away.id] ?? 0,
     half: save.drive.half,

@@ -1,6 +1,11 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   Chip,
   EmptyState,
@@ -49,7 +54,7 @@ import {
   acceptLobbyInvite,
   sendFixtureInvite,
 } from "../../../firebase/invites";
-import { type GameType } from "../../../game/variants/gameTypes";
+import { type GameType, isGameType } from "../../../game/variants/gameTypes";
 import { teamPlaysGameType } from "../../../game/rules/rosterLegality";
 import { GameTypeSelector } from "../common/GameTypeSelector";
 import type { Venue } from "../../../game/variants/pitchLayouts";
@@ -57,8 +62,31 @@ import type { TeamValueRange } from "../../../social/teamValueRange";
 import { TeamChoice } from "./TeamChoice";
 import { TeamValueSetting } from "./TeamValueSetting";
 import { useHouseBotTeam } from "../social/useHouseBotTeam";
+import { SignInPrompt } from "../menu/SignInGate";
 
 type Mode = "host" | "join";
+
+function useLobbyLink(): { code: string; gameType: GameType | undefined } {
+  const [searchParams] = useSearchParams();
+  const gameType = searchParams.get("gameType");
+  return {
+    code: searchParams.get("code") ?? "",
+    gameType: isGameType(gameType) ? gameType : undefined,
+  };
+}
+
+async function openLobby(
+  uid: string,
+  fixture: HostedFixture | undefined,
+  gameType: GameType | undefined
+): Promise<string> {
+  const coachName = await resolveCoachName(uid);
+  const created = await createLobby(uid, coachName, fixture);
+  if (fixture) await inviteOpponent(created.code, uid, fixture);
+  else if (gameType)
+    await updateSettings(created.code, { ...created.settings, gameType });
+  return created.code;
+}
 
 export function OnlineLobby({ mode }: { mode: Mode }) {
   const navigate = useNavigate();
@@ -68,7 +96,8 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
   const [lobby, setLobby] = useState<LobbyDoc | null>(null);
   const [closed, setClosed] = useState(false);
   const [code, setCode] = useState<string | null>(routeCode ?? null);
-  const [joinInput, setJoinInput] = useState("");
+  const link = useLobbyLink();
+  const [joinInput, setJoinInput] = useState(link.code);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const competitionFixture = (
@@ -99,14 +128,8 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           return;
         }
 
-        const coachName = await resolveCoachName(user.uid);
-        const created = await createLobby(
-          user.uid,
-          coachName,
-          competitionFixture
-        );
-        if (competitionFixture) await inviteOpponent(created.code, user.uid, competitionFixture);
-        if (!cancelled) setCode(created.code);
+        const created = await openLobby(user.uid, competitionFixture, link.gameType);
+        if (!cancelled) setCode(created);
       } catch (error_) {
         if (!cancelled) setError(error_ instanceof Error ? error_.message : String(error_));
       } finally {
@@ -116,7 +139,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
     return () => {
       cancelled = true;
     };
-  }, [mode, code, user, navigate, competitionFixture]);
+  }, [mode, code, user, navigate, competitionFixture, link.gameType]);
 
   useEffect(() => {
     if (!code) return;
@@ -149,21 +172,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
     }
   }, [lobby?.status, code, navigate]);
 
-  if (!user) {
-    return (
-      <PageShell width="narrow" className="flex flex-col justify-center">
-        <EmptyState
-          title="Sign in from the main menu to play online."
-          titleAs="p"
-          action={
-            <HudButton variant="ghost" onClick={() => navigate("/")}>
-              Back
-            </HudButton>
-          }
-        />
-      </PageShell>
-    );
-  }
+  if (!user) return <SignInPrompt title="Sign in to play online." />;
 
   if (!code) {
     const enter = async (joining: () => Promise<string>) => {
@@ -186,28 +195,30 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
         return joined.code;
       });
     return (
-      <JoinByCode
-        inbox={
-          <InviteInbox
-            uid={user.uid}
-            busy={busy}
-            onAccept={(invite) => void enter(() => acceptLobbyInvite(invite))}
-          />
-        }
-        openGames={
-          <OpenGames
-            uid={user.uid}
-            busy={busy}
-            onJoin={(target) => void join(target)}
-          />
-        }
-        joinInput={joinInput}
-        onJoinInput={setJoinInput}
-        busy={busy}
-        error={error}
-        onJoin={() => void join(joinInput)}
-        onBack={() => navigate("/")}
-      />
+      <JoinOnce code={link.code} onJoin={(target) => void join(target)}>
+        <JoinByCode
+          inbox={
+            <InviteInbox
+              uid={user.uid}
+              busy={busy}
+              onAccept={(invite) => void enter(() => acceptLobbyInvite(invite))}
+            />
+          }
+          openGames={
+            <OpenGames
+              uid={user.uid}
+              busy={busy}
+              onJoin={(target) => void join(target)}
+            />
+          }
+          joinInput={joinInput}
+          onJoinInput={setJoinInput}
+          busy={busy}
+          error={error}
+          onJoin={() => void join(joinInput)}
+          onBack={() => navigate("/")}
+        />
+      </JoinOnce>
     );
   }
 
@@ -373,6 +384,24 @@ function lobbyWaitingOn(
     playerWait(lobby, me, "you"),
     opponent ? playerWait(lobby, opponent, opponent.displayName) : null,
   ].filter((line): line is string => Boolean(line));
+}
+
+function JoinOnce({
+  code,
+  onJoin,
+  children,
+}: {
+  code: string;
+  onJoin: (code: string) => void;
+  children: ReactNode;
+}) {
+  const joined = useRef(false);
+  useEffect(() => {
+    if (code.length !== 6 || joined.current) return;
+    joined.current = true;
+    onJoin(code);
+  }, [code, onJoin]);
+  return children;
 }
 
 function JoinByCode({

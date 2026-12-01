@@ -105,7 +105,7 @@ const urls = await artUrls();
 const missing = await waitForArt(page, urls);
 check("the saved rosters' art is cached", missing === 0, `${String(missing)} of ${String(urls.length)} missing`);
 
-await page.getByRole("button", { name: "Play Local" }).click();
+await page.getByTestId("pitch-sevens").click();
 await page.getByRole("radio", { name: /Versus computer/ }).click();
 const offer = page.getByTestId("offline-play");
 const offered = await appears(offer.getByRole("button", { name: /Save all \(\d+ MB\)/ }), 15_000);
@@ -116,7 +116,7 @@ await page.goto(ORIGIN);
 await context.setOffline(true);
 await dist.stop();
 await page.reload();
-await page.getByRole("button", { name: "Play Local" }).click();
+await page.getByTestId("pitch-sevens").click();
 await page.getByRole("radio", { name: /Versus computer/ }).click();
 check("team select says the device is offline", await appears(page.getByTestId("offline-notice"), 15_000));
 
