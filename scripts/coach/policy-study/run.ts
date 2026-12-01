@@ -24,7 +24,11 @@ import {
   ROSTER_WEIGHTS,
   parseWeightFile,
 } from "../../../src/simulation/ai/weights";
-import type { Coach } from "../../../src/simulation/coach";
+import type {
+  Coach,
+  CoachChoice,
+  CoachContext,
+} from "../../../src/simulation/coach";
 import { policySchedule, limitPolicyBlocks } from "./schedule";
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
@@ -114,6 +118,14 @@ function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));
   renameSync(file + ".tmp", file);
 }
+function reactionKey(context: CoachContext, choice: CoachChoice) {
+  const command = context.point.candidates[choice.index]?.commands[0];
+  const pending = context.point.pending;
+  if (command?.type !== "use-reaction" || pending?.type !== "reaction")
+    return null;
+  return `reaction:${pending.skill}:${command.accept ? "accept" : "decline"}`;
+}
+
 function track(coach: Coach, collectPlans = false) {
   const selected: Record<string, number> = {};
   const opportunities = createOpportunityLog();
@@ -142,6 +154,8 @@ function track(coach: Coach, collectPlans = false) {
               : command.type;
         selected[key] = (selected[key] ?? 0) + 1;
       }
+      const reaction = reactionKey(context, choice);
+      if (reaction) selected[reaction] = (selected[reaction] ?? 0) + 1;
       return choice;
     },
   };

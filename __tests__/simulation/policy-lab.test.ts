@@ -12,7 +12,10 @@ import {
   policySchedule,
   limitPolicyBlocks,
 } from "../../scripts/coach/policy-study/schedule";
-import { playStudyGame } from "../../scripts/coach/catalogue-study/play";
+import {
+  playStudyGame,
+  withInducementFlag,
+} from "../../scripts/coach/catalogue-study/play";
 import {
   openTrace,
   replayStudyTrace,
@@ -216,6 +219,44 @@ describe("repeatable Sevens policy lab", () => {
       rmSync(out, { recursive: true, force: true });
     }
   }, 30_000);
+
+  it("adds Desperate Measures to a job only when the lab asks for them", () => {
+    const job = fixtureValue(policySchedule(variants, false, 30_000_000, true)[4]);
+    const [plain] = withInducementFlag([job], []);
+    const [granted] = withInducementFlag([job], ["--desperate-measures"]);
+
+    expect([
+      fixtureValue(plain).desperateMeasures,
+      fixtureValue(granted).desperateMeasures,
+    ]).toEqual([undefined, true]);
+  });
+
+  it("holds five Desperate Measures for each team through the match and its replay", async () => {
+    const out = mkdtempSync(path.join(tmpdir(), "bb7-lab-measures-"));
+    try {
+      const [job] = withInducementFlag(
+        [fixtureValue(policySchedule(variants, false, 30_000_000, true)[4])],
+        ["--desperate-measures"]
+      );
+      const played = fixtureValue(job);
+      const result = await playStudyGame(played, out, undefined, [
+        createPlannerCoach(),
+        createPlannerCoach(),
+      ]);
+      const trace = path.join(out, "traces", played.id + ".json.gz");
+      const { recording, game } = openTrace(trace);
+      for (const step of recording.steps) await game.execute(step.command);
+      const held = game.ctx.gameService.getState().matchInducements?.measures;
+      const replay = await replayStudyTrace(trace);
+
+      expect([
+        Object.values(held ?? {}).map((measures) => measures.length),
+        replay.observations.counters,
+      ]).toEqual([[5, 5], result.counters]);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("reports the forced receiver when the opening drive is an automatic touchback", async () => {
     const out = mkdtempSync(path.join(tmpdir(), "bb7-lab-touchback-"));

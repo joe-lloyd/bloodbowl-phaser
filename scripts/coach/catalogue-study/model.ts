@@ -12,6 +12,7 @@ export interface StudyJob {
   receivingSide?: 0 | 1;
   persistentInjuries?: boolean;
   inducements?: boolean;
+  desperateMeasures?: boolean;
   format?: MatchFormat;
 }
 

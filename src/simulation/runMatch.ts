@@ -35,6 +35,8 @@ import {
   buildSeventsInducementProfile,
 } from "../types/Inducements";
 import { startingFreeInducements } from "../game/inducements/catalog";
+import { getMatchInducements } from "../game/inducements/matchInducements";
+import { rollDesperateMeasures } from "../game/inducements/desperateMeasures";
 import { createCoachRng } from "./rng";
 import { type TeamTelemetry, watchMatch } from "./telemetry";
 
@@ -266,6 +268,22 @@ export async function prepareSimInducements(
   if (sold) return grantSimInducements(game);
   if (startingFreeInducements(simGameType(game)).length === 0) return;
   await commitSimInducements(game, []);
+}
+
+export function holdSimDesperateMeasures(game: HeadlessGame): void {
+  const count =
+    SIM_INDUCEMENTS[simGameType(game)].find(
+      ([inducement]) => inducement === Inducement.DESPERATE_MEASURES
+    )?.[1] ?? 0;
+  if (count === 0) return;
+  const { gameService } = game.ctx;
+  const { measures } = getMatchInducements(gameService.getState());
+  for (const team of game.ctx.teams)
+    measures[team.id] = rollDesperateMeasures(
+      gameService.getDiceController(),
+      team.id,
+      count
+    ).map((measure) => ({ measure, used: false }));
 }
 
 export async function grantSimInducements(game: HeadlessGame): Promise<void> {

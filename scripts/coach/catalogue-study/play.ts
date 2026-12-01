@@ -9,6 +9,7 @@ import { makeCoach } from "../../../src/simulation/commands/shared";
 import {
   type MatchRecording,
   type RecordedStep,
+  holdSimDesperateMeasures,
   runMatch,
 } from "../../../src/simulation/runMatch";
 import { createTelemetry } from "./telemetry";
@@ -38,7 +39,12 @@ export function withInducementFlag<Job extends StudyJob>(
   args: readonly string[]
 ): Job[] {
   const inducements = !args.includes("--no-inducements");
-  return jobs.map((job) => ({ ...job, inducements }));
+  const measures = args.includes("--desperate-measures");
+  return jobs.map((job) => ({
+    ...job,
+    inducements,
+    ...(measures && { desperateMeasures: true }),
+  }));
 }
 
 async function settleInducements(
@@ -102,6 +108,18 @@ function choices(recording: MatchRecording) {
   return { offered: both.offered, selected: both.chosen };
 }
 
+function studyGame(job: StudyJob, teams: [Team, Team]): HeadlessGame {
+  const game = new HeadlessGame({
+    seed: job.seed,
+    teams,
+    startingPhase: GamePhase.SETUP,
+    progressionEnabled: job.persistentInjuries ?? false,
+    ...(job.format && { format: job.format }),
+  });
+  if (job.desperateMeasures) holdSimDesperateMeasures(game);
+  return game;
+}
+
 export async function playStudyGame(
   job: StudyJob,
   out: string,
@@ -118,13 +136,7 @@ export async function playStudyGame(
     );
   const team1 = side(0);
   const team2 = side(1);
-  const game = new HeadlessGame({
-    seed: job.seed,
-    teams: [team1, team2],
-    startingPhase: GamePhase.SETUP,
-    progressionEnabled: job.persistentInjuries ?? false,
-    ...(job.format && { format: job.format }),
-  });
+  const game = studyGame(job, [team1, team2]);
   const participants = [[...team1.players], [...team2.players]];
   const initial = game.matchSave();
   const telemetry = createTelemetry(game);

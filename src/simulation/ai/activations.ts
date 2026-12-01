@@ -85,7 +85,7 @@ export type Intent =
   | { kind: "gaze"; target: Player; route: Route | null }
   | { kind: "multiple-block"; targets: [Player, Player] }
   | { kind: "handoff"; to: Player; route: Route | null }
-  | { kind: "pass"; to: Player; route: Route | null }
+  | { kind: "pass"; to: Player; route: Route | null; setPiece: boolean }
   | {
       kind: "throw-teammate";
       mate: Player;

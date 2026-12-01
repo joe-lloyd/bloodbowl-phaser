@@ -31,6 +31,7 @@ function option({
           kind,
           to: { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } },
           route: null,
+          setPiece: false,
         }
       : {
           kind,
