@@ -139,17 +139,17 @@ export function exposureCost(c: Context, player: Player, at: Square): number {
   return worst * injuryRiskValue(c, player);
 }
 
+export const canReach = (opponent: Player, at: Square) =>
+  hasTackleZone(opponent) &&
+  distance(opponent.gridPosition, at) <= nextTurnReach(opponent);
+
 export function finalBallLoss(
   c: Context,
   at: Square,
   ballLoss: number
 ): number {
   const { board } = c;
-  const canCollect = board.theirs.some(
-    (opponent) =>
-      hasTackleZone(opponent) &&
-      distance(opponent.gridPosition, at) <= nextTurnReach(opponent)
-  );
+  const canCollect = board.theirs.some((opponent) => canReach(opponent, at));
   const canReply = board.theirs.some((opponent) => {
     if (!hasTackleZone(opponent)) return false;
     const goal = toGoal(board, opponent.gridPosition, opponent.teamId);

@@ -157,6 +157,18 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     group: "ball",
     description: "Cost for each opponent near a deep receiver's square.",
   },
+  threat: {
+    label: "Scoring threat",
+    group: "ball",
+    description:
+      "Bonus on a receiver or deep square for the scoring chance the receiver adds there: the chance he could score next turn from it, times the chance the ball reaches him, times his cover.",
+  },
+  threatCover: {
+    label: "Receiver cover",
+    group: "ball",
+    description:
+      "Chance each opponent who can reach a receiver's square stops him before our next turn. Higher makes receivers keep away from opponents.",
+  },
   launch: {
     label: "Team-mate throw ready",
     group: "ball",

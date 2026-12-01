@@ -173,7 +173,7 @@ describe("two-step pass", () => {
     const { declared } = await playTurn(subject);
 
     expect(declared.filter((d) => d.endsWith("moves to deep"))).toEqual([
-      `${fixtureValue(second).id}: moves to deep`,
+      `${fixtureValue(first).id}: moves to deep`,
     ]);
     expect(declared.map((d) => d.split(":", 1)[0])).toEqual([
       fixtureValue(first).id,
@@ -278,12 +278,16 @@ describe("two-step pass", () => {
     expect(declared.filter((d) => d.endsWith("moves to deep"))).toEqual([]);
   });
 
-  it("sends nobody deep for a lineman, whose Long Pass rarely lands", async () => {
+  it("sends the catcher deep for a lineman's hand-off next turn, where his Long Pass rarely lands", async () => {
     const subject = await setupTurn({ stats: { MA: 6, PA: 4 }, skills: [] });
+    const [, catcher] = subject.ctx.teams[0].players;
 
     const { declared } = await playTurn(subject);
 
-    expect(declared.filter((d) => d.endsWith("moves to deep"))).toEqual([]);
+    expect([declared, fixtureValue(catcher).gridPosition]).toEqual([
+      [`${fixtureValue(catcher).id}: moves to deep`],
+      { x: 11, y: 5 },
+    ]);
   });
 
   it("throws to the deep catcher next turn, who runs the ball in", async () => {

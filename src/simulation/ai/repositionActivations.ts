@@ -31,6 +31,7 @@ import { passTarget, throwConditions } from "../../game/rules/rollPreview";
 import { d6, withReroll } from "./chance";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
+import { addedThreat, threatMates } from "./threat";
 import { THROW_REACH, throwersFor } from "./teammateActivations";
 import {
   exposureCost,
@@ -98,6 +99,7 @@ function flankSquares(c: Context, carrier: Player, add: AddSquare): void {
   const pressed = crowd(board, at);
   const runner = pressed > 0 ? flankRunner(c, carrier) : undefined;
   if (!runner) return;
+  const onTop = withThreat(c, runner);
   for (const ahead of [0, 1, 2, 3])
     for (let y = 1; y < pitchHeight() - 1; y++) {
       if (Math.abs(y - at.y) < 3) continue;
@@ -109,7 +111,7 @@ function flankSquares(c: Context, carrier: Player, add: AddSquare): void {
         add({
           role: "flank",
           at: s,
-          value: w.flank * (pressed - crowd(board, s)),
+          value: onTop(w.flank * (pressed - crowd(board, s)), s),
           only: runner.id,
         });
     }
@@ -157,6 +159,7 @@ function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
   if (board.ours.some((element) => wentDeep(element))) return;
   const receiver = deepReceiver(c, carrier);
   if (!receiver) return;
+  const onTop = withThreat(c, receiver);
   for (let x = 0; x < pitchWidth(); x++)
     for (let y = 1; y < pitchHeight() - 1; y++) {
       const s = { x, y };
@@ -174,10 +177,40 @@ function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
       add({
         role: "deep",
         at: s,
-        value: w.deep * throws - w.deepCrowd * crowd(board, s),
+        value: onTop(w.deep * throws - w.deepCrowd * crowd(board, s), s),
         only: receiver.id,
       });
     }
+}
+
+function threatBonus(c: Context, mate: Player): (at: Square) => number {
+  const added = addedThreat(c, mate);
+  return (at) => (added ? c.w.threat * added(at) : 0);
+}
+
+function withThreat(c: Context, mate: Player) {
+  const bonus = threatBonus(c, mate);
+  return (base: number, at: Square) => (base > 0 ? base + bonus(at) : base);
+}
+
+const receiverAhead = (board: Board, at: Square): Square[] =>
+  [2, 3, 4].flatMap((along) =>
+    [-2, 0, 2].map((across) => forwardOf(board, at, { along, across }))
+  );
+
+function receiverSquares(c: Context, carrier: Player, add: AddSquare): void {
+  const { w } = c;
+  const ahead = receiverAhead(c.board, carrier.gridPosition);
+  for (const at of ahead) add({ role: "receiver", at, value: w.receiver });
+  const open = ahead.filter((s) => onPitch(s));
+  for (const mate of threatMates(c, carrier)) {
+    const here = mate.gridPosition;
+    const bonus = threatBonus(c, mate);
+    const onTop = withThreat(c, mate);
+    add({ role: "receiver", at: here, value: bonus(here), only: mate.id });
+    for (const at of open)
+      add({ role: "receiver", at, value: onTop(w.receiver, at), only: mate.id });
+  }
 }
 
 interface IsDeepArgs {
@@ -231,7 +264,7 @@ function cornerWorth(
 }
 
 function ownCarrierSquares(c: Context, carrier: Player, add: AddSquare): void {
-  const { board, w } = c;
+  const { board } = c;
   const at = carrier.gridPosition;
   const transfer = board.turnsLeft === 0 ? [] : transferSquares(c, carrier);
   const corner = cornerWorth(c, carrier, transfer);
@@ -239,13 +272,7 @@ function ownCarrierSquares(c: Context, carrier: Player, add: AddSquare): void {
     add({ role: "cage", at: { x: at.x + dx, y: at.y + dy }, value: corner });
 
   if (board.turnsLeft === 0) return;
-  for (const ahead of [2, 3, 4])
-    for (const dy of [-2, 0, 2])
-      add({
-        role: "receiver",
-        at: forwardOf(board, at, { along: ahead, across: dy }),
-        value: w.receiver,
-      });
+  receiverSquares(c, carrier, add);
   for (const s of transfer) add(s);
 }
 
@@ -297,7 +324,17 @@ function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void 
       });
 }
 
-export function roleSquares(c: Context): RoleSquare[] {
+const squaresOf = new WeakMap<Context, readonly RoleSquare[]>();
+
+export function roleSquares(c: Context): readonly RoleSquare[] {
+  const known = squaresOf.get(c);
+  if (known) return known;
+  const made = readRoleSquares(c);
+  squaresOf.set(c, made);
+  return made;
+}
+
+function readRoleSquares(c: Context): RoleSquare[] {
   const { board, w } = c;
   const out: RoleSquare[] = [];
   const add: AddSquare = ({ role, at, value, only }) => {
@@ -325,7 +362,7 @@ interface Reposition {
 interface RoleRouteArgs {
   c: Context;
   player: Player;
-  squares: RoleSquare[];
+  squares: readonly RoleSquare[];
   routes: Map<number, Route>;
 }
 
@@ -375,10 +412,14 @@ function worthFrom(
   };
 }
 
-export const roleValues = (player: Player, squares: RoleSquare[]) =>
+export const roleValues = (player: Player, squares: readonly RoleSquare[]) =>
   roleAt(rolePriorities(player, squares).top);
 
-export const squareWorth = (c: Context, player: Player, squares: RoleSquare[]) =>
+export const squareWorth = (
+  c: Context,
+  player: Player,
+  squares: readonly RoleSquare[]
+) =>
   worthFrom(c, player, rolePriorities(player, squares));
 
 function chaseRoute(
@@ -422,7 +463,7 @@ function standUpActivation(c: Context, player: Player): Activation[] {
 export function repositionActivation(
   c: Context,
   player: Player,
-  squares: RoleSquare[]
+  squares: readonly RoleSquare[]
 ): Activation[] {
   const { board, w } = c;
   const routes = c.plainRoutes(player);
@@ -474,7 +515,7 @@ function withdrawalRoute(
   return best;
 }
 
-function rolePriorities(player: Player, squares: RoleSquare[]) {
+function rolePriorities(player: Player, squares: readonly RoleSquare[]) {
   const top = new Map<number, RoleSquare>();
   const marking = new Set<number>();
   for (const s of squares) {

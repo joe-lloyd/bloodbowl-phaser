@@ -29,6 +29,7 @@ import {
   looseBallKey,
   neighbours,
   otherBallKeys,
+  toGoal,
 } from "./board";
 import { CERTAIN, type Chance, type RollTarget, chain } from "./chance";
 import { activeLayout } from "../../game/variants/activeMatch";
@@ -516,6 +517,136 @@ export function routesFor({
     if (walk && walk.chance >= route.chance) routes.set(cell, walk);
   }
   return routes;
+}
+
+function nextTurnMoves(
+  board: Board,
+  player: RosterPlayer
+): [number, number] {
+  const fielded = withDriveModifiers(player, board.gs.getState());
+  return [fielded.stats.MA, rushAllowance(fielded)];
+}
+
+function nextTurnSteps(board: Board, player: Player) {
+  const [normal, rushes] = nextTurnMoves(board, player);
+  return { normal, steps: Math.min(MAX_STEPS, normal + rushes) };
+}
+
+export function carryChances(
+  board: Board,
+  player: Player
+): (at: Square) => Chance {
+  const { normal, steps } = nextTurnSteps(board, player);
+  const search = searchFor(board, player, false);
+  spread({ search, start: player.gridPosition, steps, normal });
+  const { bestAt, cells } = routeGrid();
+  const best = Array.from({ length: cells }, (_, cell) => {
+    let chance = 0;
+    for (let k = 0; k <= steps; k++) chance = Math.max(chance, bestAt.get(k, cell));
+    return chance;
+  });
+  return (at) => best[key(at)] ?? 0;
+}
+
+interface GoalField {
+  odds: NumberTable;
+  next: NumberTable;
+  goal: readonly boolean[];
+}
+
+interface BackStep {
+  search: Search;
+  k: number;
+  normal: number;
+  self: number;
+}
+
+function backStepOdds(step: BackStep, cell: number, next: number): Chance {
+  const { search, k, normal } = step;
+  const { crossings, cells } = routeGrid();
+  const rush = k >= normal ? search.rush : 1;
+  const crossing = crossings.has(cell * cells + next) ? RECKLESS_CHANCE : 1;
+  const dodge =
+    search.board.marks.getUint8(cell) > 0
+      ? dodgeChance(search, { first: k === 0, from: cell, to: next })
+      : 1;
+  return rush * crossing * dodge;
+}
+
+function bestBackStep(step: BackStep, odds: NumberTable, cell: number) {
+  const { board, otherBalls } = step.search;
+  let best = { chance: 0, to: -1 };
+  const around = routeGrid().neighbours[cell] ?? [];
+  for (const next of around) {
+    const taken = board.occupant[next] !== undefined && next !== step.self;
+    if (taken || otherBalls.has(next)) continue;
+    const chance = backStepOdds(step, cell, next) * odds.get(step.k + 1, next);
+    if (chance > best.chance) best = { chance, to: next };
+  }
+  return best;
+}
+
+function goalField(board: Board, player: Player): GoalField {
+  const { normal, steps } = nextTurnSteps(board, player);
+  const { cells } = routeGrid();
+  const search = searchFor(board, player, false);
+  const odds = new NumberTable(steps + 1, cells);
+  const next = new NumberTable(steps + 1, cells);
+  const goal = Array.from({ length: cells }, (_, cell) => toGoal(board, square(cell)) === 0);
+  const self = key(player.gridPosition);
+  for (let k = steps; k >= 0; k--) {
+    const step = { search, k, normal, self };
+    for (let cell = 0; cell < cells; cell++) {
+      if (goal[cell] || k === steps) {
+        odds.set(k, cell, goal[cell] ? 1 : 0);
+        continue;
+      }
+      const best = bestBackStep(step, odds, cell);
+      odds.set(k, cell, best.chance);
+      next.set(k, cell, best.to);
+    }
+  }
+  return { odds, next, goal };
+}
+
+function goalPath(field: GoalField, from: number): Square[] {
+  const path: Square[] = [];
+  for (let k = 0, cell = from; cell >= 0 && !field.goal[cell]; k++) {
+    cell = field.next.get(k, cell);
+    path.push(square(cell));
+  }
+  return path;
+}
+
+export function scoreChances(
+  board: Board,
+  player: Player
+): (from: Square) => Chance {
+  const field = goalField(board, player);
+  const { normal } = nextTurnSteps(board, player);
+  const rerolls = WALK_REROLLS.some((skill) => hasSkill(player.skills, skill));
+  const priced = new Map<number, Chance>();
+  const price = (cell: number, start: Square) =>
+    chain({
+      player,
+      rolls: pathRolls({
+        board,
+        player,
+        start,
+        path: goalPath(field, cell),
+        normal,
+        securing: false,
+      }),
+      teamReroll: false,
+    });
+  return (from) => {
+    const cell = key(from);
+    const raw = field.odds.get(0, cell);
+    if (!rerolls || raw === 0 || raw === 1) return raw;
+    const known = priced.get(cell) ?? price(cell, from);
+    priced.set(cell, known);
+    return known;
+  };
 }
 
 export function withTeamReroll(
