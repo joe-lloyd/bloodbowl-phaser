@@ -98,9 +98,16 @@ export function App({ eventBus }: AppProps) {
           <Route path="/friends" element={<FriendsPage />} />
           <Route
             path="/competitions"
-            element={<CompetitionsHome filter="all" />}
+            element={withTeamLibrary(<CompetitionsHome filter="all" />)}
           />
-          <Route path="/leagues" element={<CompetitionsHome filter="league" />} />
+          <Route
+            path="/competitions/finished"
+            element={withTeamLibrary(<CompetitionsHome filter="finished" />)}
+          />
+          <Route
+            path="/leagues"
+            element={withTeamLibrary(<CompetitionsHome filter="league" />)}
+          />
           <Route
             path="/leagues/new"
             element={withTeamLibrary(<CompetitionBuilder type="league" />)}
@@ -111,7 +118,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/tournaments"
-            element={<CompetitionsHome filter="tournament" />}
+            element={withTeamLibrary(<CompetitionsHome filter="tournament" />)}
           />
           <Route
             path="/tournaments/new"

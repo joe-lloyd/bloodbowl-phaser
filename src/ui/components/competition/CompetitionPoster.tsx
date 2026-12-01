@@ -14,7 +14,7 @@ import {
 } from "../../../competition/types";
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import { GAME_TYPE_LABELS } from "../../../game/variants/gameTypes";
-import { Chip } from "../componentWarehouse/HudKit";
+import { Chip, HudButton } from "../componentWarehouse/HudKit";
 import { VenueArt } from "../menu/SavedMatch";
 import "./competitions.css";
 
@@ -108,33 +108,49 @@ const STATUS = { draft: "Sign-ups", active: "Live", complete: "Finished" } as co
 
 export function CompetitionPoster({
   competition,
+  onDelete,
 }: {
   competition: CompetitionDoc;
+  onDelete: (() => void) | null;
 }) {
   return (
-    <Link
-      to={pathOf(competition)}
-      className="mn-poster"
-      data-testid="competition-poster"
-    >
-      <span className="mn-poster-art">
-        <VenueArt venue={venueOf(competition)} />
-        <span className="mn-poster-chips">
-          <Chip>{competition.type === "league" ? "League" : "Cup"}</Chip>
-          <Chip tone={competition.status === "active" ? "gold" : "neutral"}>
-            {STATUS[competition.status]}
-          </Chip>
+    <article className="mn-poster-card">
+      <Link
+        to={pathOf(competition)}
+        className="mn-poster"
+        data-testid="competition-poster"
+      >
+        <span className="mn-poster-art">
+          <VenueArt venue={venueOf(competition)} />
+          <span className="mn-poster-chips">
+            <Chip>{competition.type === "league" ? "League" : "Cup"}</Chip>
+            <Chip tone={competition.status === "active" ? "gold" : "neutral"}>
+              {STATUS[competition.status]}
+            </Chip>
+          </span>
+          <span className="mn-poster-name">{competition.name}</span>
+          <span className="mn-poster-meta">
+            {GAME_TYPE_LABELS[posterGameType(competition)]} ·{" "}
+            {competition.entrants.length} teams
+          </span>
         </span>
-        <span className="mn-poster-name">{competition.name}</span>
-        <span className="mn-poster-meta">
-          {GAME_TYPE_LABELS[posterGameType(competition)]} ·{" "}
-          {competition.entrants.length} teams
+        <span className="mn-poster-body">
+          <PosterBody competition={competition} />
         </span>
-      </span>
-      <span className="mn-poster-body">
-        <PosterBody competition={competition} />
-      </span>
-    </Link>
+      </Link>
+      {onDelete && (
+        <HudButton
+          variant="danger"
+          size="sm"
+          className="mn-poster-delete"
+          onClick={onDelete}
+          aria-label={`Delete ${competition.name}`}
+          title="Delete competition"
+        >
+          <span aria-hidden>✕</span>
+        </HudButton>
+      )}
+    </article>
   );
 }
 

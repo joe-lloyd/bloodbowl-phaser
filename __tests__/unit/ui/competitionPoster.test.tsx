@@ -53,7 +53,7 @@ describe("a tournament poster in round one", () => {
     act(() => {
       root.render(
         <MemoryRouter>
-          <CompetitionPoster competition={cup()} />
+          <CompetitionPoster competition={cup()} onDelete={null} />
         </MemoryRouter>
       );
     });
