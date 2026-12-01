@@ -8,13 +8,14 @@ import {
   canCarry,
   carriedBy,
   carrierOf,
+  distance,
   key,
   sidelineGap,
   toGoal,
 } from "./board";
 import { type RollTarget, passRoll, sequenceOutcome } from "./chance";
 import { passRange } from "./passRange";
-import { type Route, movesLeft } from "./routes";
+import { type Route } from "./routes";
 import {
   type Context,
   gamble,
@@ -62,9 +63,11 @@ const throws = (c: Context, carrier: Player) =>
 function cannotReach(c: Context, carrier: Player): boolean {
   const { board } = c;
   if (board.turnsLeft === 0) return scoreChanceOf(c, carrier) === 0;
-  const [normal, rushes] = movesLeft(board, carrier);
-  const reach = normal + rushes + nextTurnReach(carrier);
-  return toGoal(board, carrier.gridPosition) > reach;
+  const inRange = (at: Square) => toGoal(board, at) <= nextTurnReach(carrier);
+  if (inRange(carrier.gridPosition)) return false;
+  return [...c.routes(carrier).values()].every(
+    (route) => route.chance < c.w.safeScore || !inRange(route.to)
+  );
 }
 
 function lastTurnsCarrier(c: Context): Player | null {
@@ -151,8 +154,23 @@ const inRuler = (
     (route) => passRange(route?.to ?? carrier.gridPosition, at) !== null
   );
 
+function nextTurnThrow(carrier: Player, at: Square): Route {
+  let from = carrier.gridPosition;
+  for (let step = 0; step < carrier.stats.MA && distance(from, at) > 1; step++)
+    from = {
+      x: from.x + Math.sign(at.x - from.x),
+      y: from.y + Math.sign(at.y - from.y),
+    };
+  return { to: from, path: [], squares: 0, rolls: [], chance: 1 };
+}
+
+const throwsFor = (c: Context, carrier: Player, at: Square) =>
+  c.board.turnsLeft === 0
+    ? throwSquares(c, carrier)
+    : [nextTurnThrow(carrier, at)];
+
 function deliveries(c: Context, carrier: Player, mate: Player): Delivery[] {
-  const throwFrom = throwSquares(c, carrier);
+  const throwFrom = throwsFor(c, carrier, mate.gridPosition);
   const scoring = toGoal(c.board, mate.gridPosition) === 0;
   const thrown: Delivery[] = [];
   for (const setPiece of setPieceCards(c)) {
