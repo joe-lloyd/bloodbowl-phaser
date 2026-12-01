@@ -84,6 +84,7 @@ if test "$mode" = study; then
   run_stage study ${focus[@]+"${focus[@]}"} --seed-base "$confirmation_seed" --out "$lab_root/study"
   python3 scripts/coach/policy-study/report.py --run "$lab_root/study" --out "$lab_root/reports/study"
   python3 scripts/coach/policy-lab/check.py "$lab_root/reports/study"
+  pnpm exec tsx scripts/coach/training-loop/variety.ts "$lab_root/study" > "$lab_root/reports/study/variety.json"
   python3 scripts/coach/policy-lab/report.py "$lab_root"
   printf 'Saved lab evidence: %s\n' "$lab_root"
   exit 0

@@ -96,20 +96,23 @@ function change(blocks: readonly Sums[]): number | null {
   return candidate / candidates - frozen / frozens;
 }
 
-function changeInterval(blocks: readonly Sums[]) {
+export function blockInterval<Block>(
+  blocks: readonly Block[],
+  statistic: (sample: readonly Block[]) => number | null
+): { low: number; high: number } | null {
   if (blocks.length < FEWEST_BLOCKS) return null;
   const draw = random(714);
-  const changes: number[] = [];
+  const values: number[] = [];
   for (let i = 0; i < DRAWS; i++) {
     const sample = blocks.flatMap(
       () => blocks[Math.floor(draw() * blocks.length)] ?? []
     );
-    const value = change(sample);
-    if (value !== null) changes.push(value);
+    const value = statistic(sample);
+    if (value !== null) values.push(value);
   }
-  changes.sort((a, b) => a - b);
+  values.sort((a, b) => a - b);
   const at = (share: number) =>
-    changes[Math.max(0, Math.floor(share * changes.length) - 1)] ?? 0;
+    values[Math.max(0, Math.floor(share * values.length) - 1)] ?? 0;
   return { low: at(0.025), high: at(0.975) };
 }
 
@@ -146,7 +149,7 @@ export function readLabResult(
           games: games_per_policy,
           blocks: blocks.length,
           change: points_delta,
-          interval: changeInterval(blocks),
+          interval: blockInterval(blocks, change),
         };
       }
     ),

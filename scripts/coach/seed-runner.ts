@@ -50,11 +50,11 @@ export interface SeedRun {
   workers: number;
   worker: boolean;
   play: (seed: number) => Promise<unknown>;
-  merge: (partFiles: string[]) => unknown;
+  merge: (partFiles: string[]) => string;
 }
 
-function atomic(file: string, data: unknown): void {
-  writeFileSync(`${file}.tmp`, JSON.stringify(data));
+function atomic(file: string, text: string): void {
+  writeFileSync(`${file}.tmp`, text);
   renameSync(`${file}.tmp`, file);
 }
 
@@ -63,7 +63,7 @@ const partFile = (run: SeedRun, seed: number) => path.join(partsOf(run), `${Stri
 
 async function playOne(run: SeedRun, seed: number): Promise<void> {
   try {
-    atomic(partFile(run, seed), await run.play(seed));
+    atomic(partFile(run, seed), JSON.stringify(await run.play(seed)));
     process.send?.({ done: String(seed) });
   } catch (error) {
     process.send?.({ error: `seed ${String(seed)}: ${String(error)}` });
