@@ -372,6 +372,27 @@ because a hand-off next turn delivers the ball. With several catchers the first
 goes deep. Once the carrier has acted, a cage corner is still worth 24, more
 than most receiver squares.
 
+### Rushes to a threat square
+
+A move to a receiver or deep square may now take a route below `safeMove`,
+for example one Rush at 83%, when the square raises the threat the receiver
+adds. It is priced as a gamble: the chance of the route times `rushThreat`, 1
+by default, times what the square is worth over his own, against the Turnover
+and `ownDown` if it fails. That Turnover counts only the team-mates who still
+have a plan worth more than zero, the activations still to come, so a receiver
+Rushes after them, and still Rushes when the rest of the team has nothing to
+do. A Rush for the receiver value alone, to a square that adds no threat, is
+still refused, and at `rushThreat` 0 the floor holds as before. Cage corners,
+screens, marks and chases keep the floor.
+
+A deep square now counts the Rushes its receiver may take next turn, and the
+deep receiver may need a Rush to get there this turn. A square he can run in
+from without a Rush keeps the old deep value with the threat on top. One that
+needs a Rush next turn is worth its threat alone, which prices that Rush. A
+receiver with a safe route still goes before one who would need a Rush. A deep
+square drops the cage bonus for the other players only when its receiver can
+reach it safely and run in from it without a Rush, as before.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
