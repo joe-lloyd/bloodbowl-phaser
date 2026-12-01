@@ -9,6 +9,7 @@ import { trainingHandler } from "../../training/server/handler";
 import type { Job } from "../../training/server/jobs";
 import { type Processes, runStore } from "../../training/server/runs";
 import { toolHandlers } from "../../training/server/tools";
+import { trainingStore } from "../../training/server/training";
 
 export const SAVED_AT = "2026-11-28T12:00:00.000Z";
 
@@ -40,9 +41,9 @@ function fakeProcesses() {
 }
 
 export function server(
-  dir = mkdtempSync(path.join(tmpdir(), "training-ground-"))
+  dir = mkdtempSync(path.join(tmpdir(), "training-ground-")),
+  fake = fakeProcesses()
 ) {
-  const fake = fakeProcesses();
   const fleet = path.join(dir, "fleet", "fleet.sh");
   mkdirSync(path.join(dir, "fleet", "runs"), { recursive: true });
   const candidates = candidateStore({ dir, now });
@@ -58,7 +59,16 @@ export function server(
     fleetRuns: path.join(dir, "fleet", "runs"),
     runs: path.join(dir, "runs"),
   });
-  const handlers = toolHandlers({ candidates, runs, coverage });
+  const daily: { busy: string | null } = { busy: null };
+  const training = trainingStore({
+    dir: path.join(dir, "training"),
+    fleet,
+    candidates,
+    processes: fake.processes,
+    busy: () => Promise.resolve(daily.busy),
+    now,
+  });
+  const handlers = toolHandlers({ candidates, runs, training, coverage });
   const handle = trainingHandler({
     handlers,
     root: dir,
@@ -81,7 +91,7 @@ export function server(
       body: parseJson(await response.text(), z.unknown()),
     };
   };
-  return { dir, handlers, handle, call, ...fake };
+  return { dir, handlers, handle, call, training, daily, fake, ...fake };
 }
 
 export function writeFiles(folder: string, files: Record<string, string>) {

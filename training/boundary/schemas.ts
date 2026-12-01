@@ -241,7 +241,7 @@ const rosterChange = z.object({
   interval: interval.nullable(),
 });
 
-const labResultSchema = z.object({
+export const labResultSchema = z.object({
   kind: z.literal("lab"),
   stage: text,
   gameType,
@@ -342,6 +342,31 @@ const coverageView = z.object({
 });
 export type CoverageView = z.infer<typeof coverageView>;
 
+const TRAINING_GAME_TYPES = ["all", ...GAME_TYPES] as const;
+
+export const trainingRequestSchema = z.object({
+  gameType: z
+    .enum(TRAINING_GAME_TYPES)
+    .default("all")
+    .describe("one game type, or all of them in turn"),
+  rounds: z
+    .number()
+    .int()
+    .min(1)
+    .max(1000)
+    .nullable()
+    .default(null)
+    .describe("stop after this many rounds; null runs until stopped"),
+  games: games(200, 80_000)
+    .default(16_000)
+    .describe("the games each round plays on the fleet to choose its step"),
+  from: candidateId
+    .nullable()
+    .default(null)
+    .describe("start from this saved candidate instead of the current weights"),
+});
+export type TrainingRequest = z.infer<typeof trainingRequestSchema>;
+
 const weightStep = z.object({
   gameType,
   weight: weightName,
@@ -357,8 +382,60 @@ const variety = z.object({
 });
 export type VarietyCheck = z.infer<typeof variety>;
 
-const guardRow = z.object({ roster: text, actions: variety, skills: variety });
-export type GuardRow = z.infer<typeof guardRow>;
+export const guardRowSchema = z.object({
+  roster: text,
+  actions: variety,
+  skills: variety,
+});
+export type GuardRow = z.infer<typeof guardRowSchema>;
+
+const replication = z.object({
+  roster: text,
+  result: labResultSchema.nullable(),
+});
+
+const roundView = z.object({
+  round: count,
+  gameType,
+  startedAt: text,
+  state: z.enum([
+    "playing",
+    "confirming",
+    "replicating",
+    "accepted",
+    "rejected",
+    "no step",
+    "failed",
+    "stopped",
+  ]),
+  progress: z.object({ done: count, total: count }).nullable(),
+  seeds: z.object({ gradient: count, confirmation: count.nullable() }),
+  gradient: z
+    .object({ units: count, games: count, change: count, error: count })
+    .nullable(),
+  changes: z.array(weightStep),
+  scorecard: labResultSchema.nullable(),
+  replications: z.array(replication),
+  guard: z.array(guardRowSchema),
+  reason: text,
+  candidate: candidateId.nullable(),
+});
+export type RoundView = z.infer<typeof roundView>;
+
+const trainingView = z.object({
+  state: z.enum(["idle", "running", "paused", "stopped", "finished"]),
+  loop: z
+    .object({
+      id: text,
+      request: trainingRequestSchema,
+      startedAt: text,
+      ended: z.object({ at: text, reason: text }).nullable(),
+    })
+    .nullable(),
+  pause: text.nullable(),
+  rounds: z.array(roundView),
+});
+export type TrainingView = z.infer<typeof trainingView>;
 
 const tool = <Input extends z.ZodType, Output extends z.ZodType>(
   description: string,
@@ -434,6 +511,21 @@ export const TOOLS = {
     "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs. It passes when every game type has a run, the change pooled over them is not below zero, and no game type and no roster within one has an interval wholly below zero.",
     byId,
     judgement
+  ),
+  start_training: tool(
+    "Start the training loop. Each round perturbs every tunable weight of one game type at once, plays the plus and minus versions against the current weights on fresh paired seeds across the fleet, steps towards the better one and confirms the step with a fresh lab study. A step that passes the ship rule and the coverage guard is saved as a candidate. It runs for the rounds given or until stopped, one game type or all of them in turn, and never changes the game's code.",
+    trainingRequestSchema,
+    trainingView
+  ),
+  stop_training: tool(
+    "Stop the training loop and the job its current round is running.",
+    empty,
+    trainingView
+  ),
+  get_training: tool(
+    "The training loop's state and every round of the newest loop, newest first: what it changed, the confirmation scorecard, the coverage guard and the candidate it saved.",
+    empty,
+    trainingView
   ),
   get_coverage: tool(
     "Which actions each roster was offered and chose, and which skills it held and used, for one game type, from a coverage run. Leave out source for the newest that has the game type.",

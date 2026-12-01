@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
 import type { MatchType } from "../../src/game/variants/gameTypes";
@@ -7,6 +8,15 @@ import type { BenchResult, RunSummary } from "../boundary/schemas";
 
 export function readText(file: string): string | null {
   return existsSync(file) ? readFileSync(file, "utf8") : null;
+}
+
+export type JobState = "running" | "finished" | "failed" | "died";
+
+export function jobState(folder: string, alive: () => boolean): JobState {
+  const exit = readText(path.join(folder, "exit"))?.trim();
+  if (exit === "0") return "finished";
+  if (exit !== undefined) return "failed";
+  return alive() ? "running" : "died";
 }
 
 const COUNTED = /^\{"done":(\d+),"total":(\d+)/;
