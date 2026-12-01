@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { GameEventNames } from "../../src/types/events";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
   MARKET,
+  POW,
   SEVENS,
   SEWER,
   type Pitch,
+  blockAndPush,
+  forceDice,
   pitchGame,
 } from "../utils/pitchGame";
 
@@ -49,5 +53,51 @@ describe("GB-P4 On the Ball after a pass", () => {
       { x: 17, y: 5 },
       { x: 16, y: 4 },
     ]);
+  });
+});
+
+const ARMOUR_HOLDS = [1, 1];
+const ARMOUR_BREAKS = [6, 6];
+const KNOCKED_OUT = [4, 5];
+
+function powIntoPit(dice: number[]) {
+  const { game, rolls } = pitchGame({
+    format: SEWER,
+    team1: [{ playerIndex: 0, x: 11, y: 4 }],
+    team2: [{ playerIndex: 0, x: 10, y: 4 }],
+  });
+  forceDice(game.ctx.rng, [POW, ...dice]);
+  return { game, rolls };
+}
+
+describe("GB-M8 a POW! into a sewer pit", () => {
+  it("knocks the player down, rolls Armour, then drops them in standing", async () => {
+    const { game, rolls } = powIntoPit(ARMOUR_HOLDS);
+    const { defender } = await blockAndPush(game, { x: 9, y: 4 });
+
+    expect(rolls).toEqual([
+      "Block Roll pow",
+      "Armour Roll (Human Lineman #1) 1,1",
+    ]);
+    expect(defender.gridPosition).toBeUndefined();
+    expect(defender.sewerPit).toEqual({ x: 9, y: 4 });
+    expect(defender.status).toBe(PlayerStatus.ACTIVE);
+  });
+
+  it("leaves a Knocked-out player out of the pit", async () => {
+    const { game } = powIntoPit([...ARMOUR_BREAKS, ...KNOCKED_OUT]);
+    const { defender } = await blockAndPush(game, { x: 9, y: 4 });
+
+    expect(defender.gridPosition).toBeUndefined();
+    expect(defender.sewerPit).toBeUndefined();
+    expect(defender.status).toBe(PlayerStatus.KO);
+  });
+
+  it("lets the attacker follow up into the square the player left", async () => {
+    const { game } = powIntoPit(ARMOUR_HOLDS);
+    const { attacker } = await blockAndPush(game, { x: 9, y: 4 });
+    await game.execute({ type: "choose-follow-up", followUp: true });
+
+    expect(attacker.gridPosition).toEqual({ x: 10, y: 4 });
   });
 });

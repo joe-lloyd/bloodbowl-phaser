@@ -240,7 +240,7 @@ Reserves.
 | GB-M5 | A dropped ball bounces twice on the cobbles. | ok |
 | GB-M6 | Cobbles: +1 to every Armour roll after a fall. | ok |
 | GB-M7 | Pushed into a wall or stall: D6, 1-3 nothing happens, 4+ the player Falls Over. After a POW! they fall with no roll. | ok |
-| GB-M8 | Pushed into a sewer pit: a player next to a pit with no square to be pushed into goes in. In a pit a player has no Tackle Zone, cannot act and cannot be targeted. At the end of each team turn roll a D6 per player in a pit: 1 a Casualty, 2-3 stays, 4+ climbs out Standing onto the nearest free square. A 1 makes the 2025 Casualty roll. | ok: a Prone or Stunned player who goes in counts as Standing in the pit |
+| GB-M8 | Pushed into a sewer pit: a player next to a pit with no square to be pushed into goes in. After a POW! the Knock Down comes first: the player makes an Armour roll in their square, and goes in only if they are still on the pitch. In a pit a player has no Tackle Zone, cannot act and cannot be targeted. At the end of each team turn roll a D6 per player in a pit: 1 a Casualty, 2-3 stays, 4+ climbs out Standing onto the nearest free square. A 1 makes the 2025 Casualty roll. | ok: a Prone or Stunned player who goes in counts as Standing in the pit |
 | GB-M9 | A pass whose range ruler crosses a stall is at -1. A ball that lands on a stall or pit moves the minimum distance back onto the pitch in a D8 direction. The game follows the line between the centres of the two squares. | ok |
 | GB-M10 | Ricochet passes work as SB-M9. As SB-M9. | differs |
 | GB-M11 | No referee: nobody is Sent-off. One Foul per turn still applies. | ok |

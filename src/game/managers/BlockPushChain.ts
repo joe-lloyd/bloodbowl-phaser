@@ -23,6 +23,8 @@ import {
   InOrderOperation,
 } from "./BlockOperations";
 import { BlockActivation } from "./BlockActivation";
+import { GameOperation } from "../core/GameOperation";
+import { type FlowContext } from "../core/GameFlowManager";
 
 interface Square {
   x: number;
@@ -71,6 +73,24 @@ const SECOND_BALL: BallId = 1;
 
 const isPow = (resultType: string): boolean =>
   resultType === "pow" || resultType === "pow-dodge";
+
+class FallIntoPitOperation extends GameOperation {
+  public readonly name = "FallIntoPit";
+
+  private playerId: string;
+  private fall: { from: Square; pit: Square };
+  constructor(playerId: string, fall: { from: Square; pit: Square }) {
+    super();
+    this.playerId = playerId;
+    this.fall = fall;
+  }
+
+  execute(context: FlowContext): Promise<void> {
+    const player = context.gameService.getPlayerById(this.playerId);
+    if (player?.gridPosition) dropIntoSewerPit(player, this.fall, context.eventBus);
+    return Promise.resolve();
+  }
+}
 
 export abstract class BlockPushChain extends BlockActivation {
   protected chain: PushChain | null = null;
@@ -180,19 +200,11 @@ export abstract class BlockPushChain extends BlockActivation {
   ): Promise<void> {
     const flowManager = this.callbacks.getFlowManager?.();
 
-    if (
-      knockDownDefender &&
-      (await steadyFootingSaves(
-        defender,
-        this.diceController,
-        this.eventBus,
-        flowManager?.context.gameService
-      ))
-    ) {
+    if (knockDownDefender && (await this.keepsFeet(defender))) {
       knockDownDefender = false;
     }
     if (knockDownDefender) {
-      this.knockDownOnSquare(attacker.id, defender, defender.gridPosition);
+      this.knockDownOnSquare(attacker.id, defender, { square: defender.gridPosition });
     }
 
     if (frenzy && !knockDownDefender && flowManager) {
@@ -380,13 +392,19 @@ export abstract class BlockPushChain extends BlockActivation {
     const knockDownDefender =
       chain.knockDownDefender ?? isPow(chain.resultType);
 
-    const target = this.getPlayerById(chain.links[0]?.playerId ?? "");
-    if (chain.eyeGouge && target) this.eyeGouge(chain.attackerId, target);
-
-    const landing = this.landLinks(chain, { knockDownDefender, followUp });
-
     const first = chain.links[0];
     if (!first) return;
+    const target = this.getPlayerById(first.playerId);
+    if (chain.eyeGouge && target) this.eyeGouge(chain.attackerId, target);
+    if (first.pit && knockDownDefender && target) {
+      await this.knockIntoPit(chain.attackerId, target, {
+        from: first.from,
+        pit: first.pit,
+      });
+      return;
+    }
+
+    const landing = this.landLinks(chain, { knockDownDefender, followUp });
     if (first.to === null) {
       this.followUpCrowdSurf(chain.attackerId, first.from);
       return;
@@ -396,20 +414,36 @@ export abstract class BlockPushChain extends BlockActivation {
       knockDownDefender && !landing.fellThrough.has(first.playerId)
         ? this.getPlayerById(first.playerId)
         : undefined;
-    const saved =
-      !!defender &&
-      (await steadyFootingSaves(
-        defender,
-        this.diceController,
-        this.eventBus,
-        this.callbacks.getFlowManager?.()?.context.gameService
-      ));
+    const saved = !!defender && (await this.keepsFeet(defender));
     this.settlePushedTarget(chain, first, first.to, {
       defender,
       saved,
       knockDownDefender,
       landing,
     });
+  }
+
+  private keepsFeet(player: Player): Promise<boolean> {
+    return steadyFootingSaves(
+      player,
+      this.diceController,
+      this.eventBus,
+      this.flow()?.context.gameService
+    );
+  }
+
+  private async knockIntoPit(
+    attackerId: string,
+    player: Player,
+    fall: { from: Square; pit: Square }
+  ): Promise<void> {
+    if (await this.keepsFeet(player)) this.dropIntoPit(player, fall.from, fall.pit);
+    else
+      this.knockDownOnSquare(attackerId, player, {
+        square: fall.from,
+        then: [new FallIntoPitOperation(player.id, fall)],
+      });
+    this.followUpCrowdSurf(attackerId, fall.from);
   }
 
   private eyeGouge(attackerId: string, target: Player): void {
@@ -726,7 +760,7 @@ export abstract class BlockPushChain extends BlockActivation {
   ): void {
     if (!saved) {
       this.bounceStrayBall(to, landing.strayBall === undefined ? undefined : SECOND_BALL);
-      this.knockDownOnSquare(chain.attackerId, defender, to);
+      this.knockDownOnSquare(chain.attackerId, defender, { square: to });
       return;
     }
     const flowManager = this.callbacks.getFlowManager?.();
@@ -742,7 +776,7 @@ export abstract class BlockPushChain extends BlockActivation {
   private knockDownOnSquare(
     attackerId: string,
     defender: Player,
-    square: Square | undefined
+    { square, then = [] }: { square: Square | undefined; then?: GameOperation[] }
   ): void {
     this.knockDownTarget(defender);
     const attacker = this.getPlayerById(attackerId);
@@ -757,6 +791,7 @@ export abstract class BlockPushChain extends BlockActivation {
         new InOrderOperation([
           new ArmourOperation(defender.id, attackerId),
           ...bounce,
+          ...then,
         ]),
         true
       );
