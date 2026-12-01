@@ -8,6 +8,7 @@ import { pickFormation } from "../support/setup";
 import { seedAllRosters } from "../support/seedTeams";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
+import { pickTeam } from "../support/teamSelect";
 
 interface Square {
   x: number;
@@ -256,14 +257,8 @@ async function startSetup(
 
   await seedAllRosters(page, { fullStrength: true });
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: new RegExp(home) })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: new RegExp(OPPONENT) })
-    .last()
-    .click();
+  await pickTeam(page, "Home", new RegExp(home));
+  await pickTeam(page, "Away", new RegExp(OPPONENT));
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();
 

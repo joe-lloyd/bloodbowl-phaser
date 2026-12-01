@@ -74,7 +74,7 @@ const PAGES: readonly [string, ReactNode][] = [
   ["/tournaments", <CompetitionsHome key="cups" filter="tournament" />],
   ["/tournaments/new", <CompetitionBuilder key="new-cup" type="tournament" />],
   ["/tournaments/:id", <CompetitionView key="cup" type="tournament" />],
-  ["/select-team", <TeamSelect key="select" mode="play" />],
+  ["/select-team", <TeamSelect key="select" />],
   ["/online/host", <OnlineLobby key="host" mode="host" />],
   ["/online/join", <OnlineLobby key="join" mode="join" />],
   ["/online/lobby/:code", <OnlineLobby key="lobby" mode="host" />],

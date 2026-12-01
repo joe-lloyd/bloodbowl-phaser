@@ -123,7 +123,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/select-team"
-            element={withTeamLibrary(<TeamSelect mode="play" />)}
+            element={withTeamLibrary(<TeamSelect />)}
           />
           <Route
             path="/online/host"

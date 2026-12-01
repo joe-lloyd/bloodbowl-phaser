@@ -182,9 +182,10 @@ const USES = [
   ["page-library-failed", press("Retry"), "text=Human Founders"],
   ["page-coach-signed-in", press("Sign out"), "text=Sign in"],
   ["page-select", async (page) => {
-    const teams = page.locator("button[aria-pressed]", { hasText: "Founders" });
-    await teams.filter({ hasText: "Human" }).first().click();
-    await teams.filter({ hasText: "Orc" }).last().click();
+    for (const [role, roster] of [["Home", "Human"], ["Away", "Orc"]]) {
+      await page.getByRole("button", { name: new RegExp(`^${role}:`) }).click();
+      await page.getByRole("dialog").getByRole("button", { name: new RegExp(`${roster} Founders`) }).first().click();
+    }
     await press(/Start Game/)(page);
   }, "text=Not in the gallery"],
   ["coin-online-ready", press(/ready/i), "text=/wins the toss/i"],

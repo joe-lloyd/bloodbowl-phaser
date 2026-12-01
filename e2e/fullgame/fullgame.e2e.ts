@@ -16,6 +16,7 @@ import {
   visibleButtons,
 } from "./driver";
 import { createUxProbe } from "./uxProbe";
+import { pickTeam } from "../support/teamSelect";
 
 const OUT = process.env["FULLGAME_OUT"] ?? "e2e-results/fullgame-shots";
 const LOG = `${OUT}/drive.log`;
@@ -120,14 +121,8 @@ test("a full Sevens match, built and played through the UI", async ({
   await ux?.probe("manage team");
 
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: /Reikland Reavers/ })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: /Gouged Eye/ })
-    .last()
-    .click();
+  await pickTeam(page, "Home", /Reikland Reavers/);
+  await pickTeam(page, "Away", /Gouged Eye/);
   await page.getByRole("checkbox").check();
   await shot(page, "select");
   await ux?.probe("team select");

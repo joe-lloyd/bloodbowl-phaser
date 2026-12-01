@@ -17,14 +17,11 @@ test.describe("local match creation", () => {
 
     await expect(page).toHaveURL(/\/select-team/);
     await expect(
-      page.getByRole("heading", { name: "TEAM SELECTION" })
+      page.getByRole("heading", { name: "Sevens", exact: true })
     ).toBeVisible();
-
-    const noTeams = page.getByRole("heading", {
-      name: /need at least 2 teams/i,
-    });
-    const coachPanels = page.getByText("Player 1");
-    await expect(noTeams.or(coachPanels).first()).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Home: choose team/ })
+    ).toBeVisible();
   });
 
   test("the sandbox launches a scenario and the HUD comes up with it", async ({

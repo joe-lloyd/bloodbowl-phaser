@@ -6,6 +6,7 @@ import { GameApp } from "../support/pages/game";
 import { pickFormation } from "../support/setup";
 import { seedAllRosters } from "../support/seedTeams";
 import { GameEventNames } from "../../src/types/events";
+import { pickTeam } from "../support/teamSelect";
 
 const SHORT = "Human Founders";
 const OTHER = "Orc Founders";
@@ -20,14 +21,8 @@ test("a friendly fields the player due to miss the next league game, with no Jou
 
   await seedAllRosters(page);
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: new RegExp(SHORT) })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: new RegExp(OTHER) })
-    .last()
-    .click();
+  await pickTeam(page, "Home", new RegExp(SHORT));
+  await pickTeam(page, "Away", new RegExp(OTHER));
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();
 

@@ -7,6 +7,7 @@ import { GameApp } from "../support/pages/game";
 import { pickFormation } from "../support/setup";
 import { seedAllRosters } from "../support/seedTeams";
 import { GamePhase } from "../../src/types/GameState";
+import { pickTeam } from "../support/teamSelect";
 
 interface Square {
   x: number;
@@ -298,12 +299,9 @@ async function startComputerSetup(page: Page, app: GameApp) {
 
   await seedAllRosters(page, { fullStrength: true });
   await page.goto("/select-team");
-  await page
-    .getByRole("button", { name: new RegExp(HOME) })
-    .first()
-    .click();
+  await pickTeam(page, "Home", new RegExp(HOME));
   await page.getByRole("radio", { name: /Versus computer/ }).click();
-  await page.getByRole("button", { name: new RegExp(COMPUTER) }).click();
+  await pickTeam(page, "Computer", new RegExp(COMPUTER));
   await expect(page.getByRole("button", { name: /Start Game/ })).toBeEnabled();
   await page.getByRole("button", { name: /Start Game/ }).click();
   await app.bridge.waitForReady();

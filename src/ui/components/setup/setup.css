@@ -1,0 +1,292 @@
+.mn-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: 160px;
+  margin-bottom: 18px;
+  padding: 22px 24px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  border-radius: 4px;
+  background: #111;
+}
+
+.mn-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, rgb(10 11 13 / 0.95), rgb(10 11 13 / 0.45) 60%, rgb(10 11 13 / 0.2)),
+    linear-gradient(90deg, rgb(10 11 13 / 0.8), transparent 70%);
+}
+
+.mn-opponents {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mn-opponents button,
+.mn-difficulty button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid #2c3039;
+  border-radius: 4px;
+  background: #15171c;
+  font: 700 17px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-align: left;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mn-difficulty button {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.mn-opponents button:hover,
+.mn-difficulty button:hover {
+  border-color: #3b404b;
+  color: #f1ebdd;
+}
+
+.mn-opponents button[aria-checked="true"],
+.mn-difficulty button[aria-checked="true"] {
+  border-color: #e3b448;
+  background: linear-gradient(#2c2416, #1d1912);
+  box-shadow: inset 0 0 0 1px rgb(227 180 72 / 0.4);
+  color: #f1ebdd;
+}
+
+.mn-opponents button[aria-checked="true"] .mn-icon {
+  color: #e3b448;
+}
+
+.mn-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  align-items: stretch;
+  margin-top: 4px;
+}
+
+.mn-vs {
+  display: grid;
+  place-items: center;
+  font: 400 44px/1 Anton, Impact, sans-serif;
+  color: #d72631;
+  text-shadow: 0 0 24px rgb(215 38 49 / 0.4);
+}
+
+.mn-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-height: 260px;
+  padding: 16px;
+  border: 1px solid #2c3039;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 70% 62% at 50% 74%, rgb(229 188 106 / 0.14), transparent 70%),
+    linear-gradient(#171a20, #121419);
+  color: #f1ebdd;
+  text-align: left;
+}
+
+.mn-slot:hover {
+  border-color: rgb(227 180 72 / 0.55);
+}
+
+.mn-slot:focus-visible {
+  outline: 2px solid #e3b448;
+  outline-offset: 2px;
+}
+
+.mn-slot .mn-lineup {
+  max-width: 330px;
+  margin: auto;
+}
+
+.mn-slot-name {
+  display: block;
+  font: 400 26px/1.05 Anton, Impact, sans-serif;
+  text-transform: uppercase;
+}
+
+.mn-slot-meta {
+  display: block;
+  margin-top: 5px;
+  font: 700 14px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-slot.mn-empty {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: #4a4335;
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.01) 0 10px, transparent 10px 20px);
+  font: 700 18px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-slot.mn-empty .mn-ring {
+  width: 62px;
+  height: 62px;
+}
+
+.mn-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.72);
+  pointer-events: auto;
+}
+
+.mn-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, calc(100% - 48px));
+  max-height: calc(100dvh - 64px);
+  border: 1px solid #4a3f28;
+  border-radius: 6px;
+  background: #111317;
+  box-shadow: 0 30px 80px #000;
+}
+
+.mn-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px 20px;
+  border-bottom: 1px solid #2c3039;
+}
+
+.mn-sheet-tools {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px 0;
+}
+
+.mn-sheet-body {
+  overflow: auto;
+  padding: 14px 20px 20px;
+}
+
+.mn-sheet-body .mn-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.mn-pick {
+  text-align: left;
+}
+
+.mn-pick[aria-pressed="true"] {
+  border-color: #e3b448;
+  box-shadow: 0 0 0 1px #e3b448, 0 0 24px rgb(227 180 72 / 0.15);
+}
+
+.mn-pick:disabled {
+  cursor: not-allowed;
+}
+
+.mn-pick:disabled .mn-turf {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.mn-pick:disabled:hover {
+  border-color: #2c3039;
+  transform: none;
+}
+
+@media (max-width: 699px) {
+  .mn-banner {
+    min-height: 120px;
+    padding: 14px;
+  }
+
+  .mn-opponents,
+  .mn-difficulty {
+    gap: 6px;
+  }
+
+  .mn-opponents button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    min-height: 68px;
+    padding: 6px 4px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .mn-difficulty button {
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+
+  .mn-matchup {
+    grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  }
+
+  .mn-vs {
+    font-size: 24px;
+  }
+
+  .mn-slot {
+    min-height: 200px;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .mn-slot-name {
+    font-size: 18px;
+  }
+
+  .mn-slot-meta {
+    font-size: 12px;
+  }
+
+  .mn-scrim {
+    place-items: end stretch;
+  }
+
+  .mn-sheet {
+    width: 100%;
+    max-height: 90dvh;
+    border-bottom: 0;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .mn-sheet-tools,
+  .mn-sheet-body {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .mn-sheet-body .mn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

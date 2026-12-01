@@ -45,11 +45,11 @@ const press =
       click("button", label);
     });
 
-const pickTeam = (roster: string, at: number) => {
-  const matches = [
-    ...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
-  ].filter((button) => button.textContent.includes(`${roster} Founders`));
-  matches.at(at)?.click();
+const pickTeam = (role: string, roster: string) => {
+  click(`button[aria-label^="${role}:"]`);
+  return later(150, () => {
+    click('[role="dialog"] button', `${roster} Founders`);
+  });
 };
 
 const menu = routed("/");
@@ -86,8 +86,8 @@ const SELECT = pages("Pre-match", "Team selection", [
     view: select(""),
     drive: () =>
       later(500, () => {
-        pickTeam("Human", 0);
-        pickTeam("Orc", -1);
+        pickTeam("Home", "Human");
+        later(400, () => pickTeam("Away", "Orc"));
       }),
   },
   {
