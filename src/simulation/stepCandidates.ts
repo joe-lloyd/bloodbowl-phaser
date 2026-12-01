@@ -30,6 +30,8 @@ import { neighbours } from "./ai/board";
 import { ballMoved, outsideTarget } from "../game/rules/turnSpend";
 import { isStandableSquare, isWallSquare } from "../game/rules/pitchSquares";
 import { barricadeBetween } from "../game/rules/pitchSquares";
+import { pathCrossesOffPitch } from "../game/rules/passPath";
+import { activeLayout } from "../game/variants/activeMatch";
 
 const chebyshev = (a: GridPosition, b: GridPosition) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -318,6 +320,35 @@ function passSteps(ctx: StepContext): void {
   }
 }
 
+function mayHailMary({
+  state,
+  player,
+  action,
+  carrying,
+}: StepContext): boolean {
+  if (action !== "pass" || !carrying || !carrierMayPass(state)) return false;
+  return (
+    hasSkill(player.skills, SkillType.HAIL_MARY_PASS) &&
+    weatherEffects(state.weather).passTypes.includes("Long Bomb")
+  );
+}
+
+function hailMarySteps(ctx: StepContext): void {
+  const { gs, player, at, step } = ctx;
+  if (!mayHailMary(ctx)) return;
+  for (const mate of gs.getTeammates(player.id)) {
+    const to = mate.gridPosition;
+    if (!to || PassController.rangeValue(at, to) !== null) continue;
+    if (pathCrossesOffPitch(activeLayout(), at, to)) continue;
+    step(
+      { type: "pass", playerId: player.id, x: to.x, y: to.y, hailMary: true },
+      `${describePlayer(player)} throws a Hail Mary Pass to ${describePlayer(
+        mate
+      )}`
+    );
+  }
+}
+
 function handoffSteps({
   gs,
   player,
@@ -416,6 +447,7 @@ const STEP_PASSES = [
   gazeSteps,
   replacementSteps,
   passSteps,
+  hailMarySteps,
   handoffSteps,
   foulSteps,
   throwTeammateSteps,
