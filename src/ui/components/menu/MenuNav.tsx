@@ -6,6 +6,7 @@ import { type MenuSection, sectionHome, sectionLabel } from "./menuSections";
 
 interface NavProps {
   current: MenuSection;
+  admin: boolean;
 }
 
 function NavItem({
@@ -21,11 +22,11 @@ function NavItem({
   return (
     <Link
       className="mn-nav"
-      to={sectionHome(section)}
+      to={sectionHome(section, nav.admin)}
       aria-current={nav.current === section ? "page" : undefined}
     >
       <MenuIcon name={icon} />
-      <span>{sectionLabel(section)}</span>
+      <span>{sectionLabel(section, nav.admin)}</span>
       {extra}
     </Link>
   );
@@ -64,9 +65,8 @@ function FriendsExtra({ uid }: { uid: string | null }) {
 export function MenuNav({
   uid,
   coachName,
-  admin,
   ...nav
-}: NavProps & { uid: string | null; coachName: string | null; admin: boolean }) {
+}: NavProps & { uid: string | null; coachName: string | null }) {
   const invites = useInvites(uid).length;
   return (
     <nav className="mn-side" aria-label="Main menu">
@@ -76,8 +76,7 @@ export function MenuNav({
         icon="play"
         extra={<Badge count={invites} label="invites" />}
       />
-      <NavItem {...nav} section="teams" icon="teams" />
-      {admin && <NavItem {...nav} section="clubs" icon="clubs" />}
+      <NavItem {...nav} section="clubs" icon="clubs" />
       <NavItem {...nav} section="competitions" icon="competitions" />
       <div className="mn-side-foot">
         <Link

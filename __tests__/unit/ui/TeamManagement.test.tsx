@@ -55,6 +55,27 @@ describe("TeamManagement overview card", () => {
     );
   });
 
+  it("leaves clubs out of the Teams list, since they live under Clubs", async () => {
+    const team = new TeamTestBuilder().withName("Plain Team").withPlayers(3).build();
+    const club = new TeamTestBuilder().withName("Which Witch Is Which").withPlayers(3).build();
+    club.club = {};
+    await saveTeams([team, club]);
+
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <TeamManagement />
+        </MemoryRouter>
+      );
+    });
+
+    const names = [...container.querySelectorAll(':scope [data-testid="team-card"]')].map(
+      (card) => card.textContent
+    );
+    expect(names.some((name) => name.includes("Plain Team"))).toBe(true);
+    expect(names.some((name) => name.includes("Which Witch Is Which"))).toBe(false);
+  });
+
   it("does not render the Career statistics block", async () => {
     const team = new TeamTestBuilder()
       .withName("The Overview Orcs")

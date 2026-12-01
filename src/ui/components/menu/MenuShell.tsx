@@ -80,8 +80,8 @@ export function MenuShell() {
       <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
         <div className="mn-shell hud-page">
           <TopBar
-            crumb={sectionLabel(section)}
-            crumbTo={sectionHome(section)}
+            crumb={sectionLabel(section, admin)}
+            crumbTo={sectionHome(section, admin)}
             live={active && active.path !== pathname ? active : null}
             coachName={coachName}
             onCoach={section === "coach"}

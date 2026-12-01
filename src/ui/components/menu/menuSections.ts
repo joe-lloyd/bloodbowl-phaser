@@ -1,19 +1,16 @@
+const TEAMS_PATH = "/build-team";
+const CLUBS_PATH = "/clubs";
+const LEAGUES_PATH = "/leagues";
 const COMPETITIONS_PATH = "/competitions";
 
-export type MenuSection =
-  | "play"
-  | "teams"
-  | "clubs"
-  | "competitions"
-  | "friends"
-  | "coach";
+export type MenuSection = "play" | "clubs" | "competitions" | "friends" | "coach";
 
 const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
-  ["/build-team", "teams"],
-  ["/shared-teams", "teams"],
-  ["/clubs", "clubs"],
+  [TEAMS_PATH, "clubs"],
+  [CLUBS_PATH, "clubs"],
+  ["/shared-teams", "clubs"],
   [COMPETITIONS_PATH, "competitions"],
-  ["/leagues", "competitions"],
+  [LEAGUES_PATH, "competitions"],
   ["/tournaments", "competitions"],
   ["/friends", "friends"],
   ["/coach", "coach"],
@@ -26,21 +23,34 @@ export function sectionOf(pathname: string): MenuSection {
   return match ? match[1] : "play";
 }
 
-const SECTIONS: Record<MenuSection, { label: string; home: string }> = {
-  play: { label: "Play", home: "/" },
-  teams: { label: "Teams", home: "/build-team" },
-  clubs: { label: "Clubs", home: "/clubs" },
-  competitions: { label: "Competitions", home: COMPETITIONS_PATH },
-  friends: { label: "Friends", home: "/friends" },
-  coach: { label: "Coach", home: "/coach" },
-};
-
-export function sectionLabel(section: MenuSection): string {
-  return SECTIONS[section].label;
+export function sectionLabel(section: MenuSection, admin: boolean): string {
+  switch (section) {
+    case "play":
+      return "Play";
+    case "clubs":
+      return admin ? "Clubs" : "Teams";
+    case "competitions":
+      return "Competitions";
+    case "friends":
+      return "Friends";
+    case "coach":
+      return "Coach";
+  }
 }
 
-export function sectionHome(section: MenuSection): string {
-  return SECTIONS[section].home;
+export function sectionHome(section: MenuSection, admin: boolean): string {
+  switch (section) {
+    case "play":
+      return "/";
+    case "clubs":
+      return admin ? CLUBS_PATH : TEAMS_PATH;
+    case "competitions":
+      return COMPETITIONS_PATH;
+    case "friends":
+      return "/friends";
+    case "coach":
+      return "/coach";
+  }
 }
 
 export interface SectionTab {
@@ -48,9 +58,14 @@ export interface SectionTab {
   label: string;
 }
 
+export const CLUB_TABS = [
+  { to: CLUBS_PATH, label: "Clubs" },
+  { to: TEAMS_PATH, label: "Teams" },
+] as const;
+
 export const COMPETITION_TABS = [
   { to: COMPETITIONS_PATH, label: "All" },
-  { to: "/leagues", label: "Leagues" },
+  { to: LEAGUES_PATH, label: "Leagues" },
   { to: "/tournaments", label: "Tournaments" },
   { to: `${COMPETITIONS_PATH}/finished`, label: "Finished" },
 ] as const;

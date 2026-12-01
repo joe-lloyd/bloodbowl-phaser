@@ -1,6 +1,8 @@
 import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { deleteTeam, getTeamById } from "../../../game/managers/TeamManager";
 import { calculateTeamValue, type Team } from "../../../types/Team";
+import { HudButton } from "../componentWarehouse/HudKit";
 import { TeamLineup } from "../common/TeamLineup";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import "./cards.css";
@@ -43,6 +45,48 @@ export function TeamCard({
       {children && <div className="mn-tcard-extra">{children}</div>}
       {corner && <div className="mn-tcard-corner">{corner}</div>}
     </article>
+  );
+}
+
+async function removeTeam(team: Team): Promise<boolean> {
+  const latest = getTeamById(team.id);
+  if (latest?.computerCoached && latest.activeCompetitionId) {
+    alert(
+      "This computer team is still playing in a competition. Delete it once the competition is over."
+    );
+    return false;
+  }
+  if (!confirm("Are you sure you want to delete this team?")) return false;
+  try {
+    await deleteTeam(team.id);
+    return true;
+  } catch (reason) {
+    alert(reason instanceof Error ? reason.message : String(reason));
+    return false;
+  }
+}
+
+export function DeleteTeamButton({
+  team,
+  onDeleted,
+}: {
+  team: Team;
+  onDeleted: () => void;
+}) {
+  return (
+    <HudButton
+      variant="danger"
+      size="sm"
+      onClick={() =>
+        void removeTeam(team).then((deleted) => {
+          if (deleted) onDeleted();
+        })
+      }
+      aria-label="Delete team"
+      title="Delete team"
+    >
+      <span aria-hidden>✕</span>
+    </HudButton>
   );
 }
 

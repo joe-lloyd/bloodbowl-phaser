@@ -1,10 +1,12 @@
+import { CLUB_TABS } from "../menu/menuSections";
+import { SectionTabs } from "../menu/SectionTabs";
 import type { Team } from "../../../types/Team";
 import { clubEntries } from "../../../game/rules/clubEntries";
 import { inTournament } from "../../../game/rules/club";
 import { homeLeagueOf } from "../../../competition/homeLeague";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { Chip, PageHeader, PageShell } from "../componentWarehouse/HudKit";
-import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
+import { AddCard, CardGrid, DeleteTeamButton, TeamCard } from "../menu/TeamCard";
 import { GutterProgress } from "./GutterProgress";
 import { GameTypeName } from "../common/GameTypeBadge";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
@@ -21,7 +23,7 @@ function competitionChip(team: Team) {
   );
 }
 
-function ClubCard({ team }: { team: Team }) {
+function ClubCard({ team, onDeleted }: { team: Team; onDeleted: () => void }) {
   const playable = clubEntries(team).filter(
     (entry) => entry.problems.length === 0
   );
@@ -29,6 +31,7 @@ function ClubCard({ team }: { team: Team }) {
     <TeamCard
       team={team}
       to={`/clubs/${team.id}`}
+      corner={<DeleteTeamButton team={team} onDeleted={onDeleted} />}
       chips={
         <>
           {playable.map((entry) => (
@@ -46,18 +49,19 @@ function ClubCard({ team }: { team: Team }) {
 }
 
 export function ClubHub() {
-  const [library] = useTeamLibrary();
+  const [library, reload] = useTeamLibrary();
   const clubs = library.filter((team) => team.club && !team.computerCoached);
   return (
     <PageShell>
-      <TeamSyncPanel noun="clubs" />
+      <SectionTabs tabs={CLUB_TABS} />
       <PageHeader
         title="Clubs"
         subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
       />
+      <TeamSyncPanel noun="clubs" />
       <CardGrid>
         {clubs.map((team) => (
-          <ClubCard key={team.id} team={team} />
+          <ClubCard key={team.id} team={team} onDeleted={reload} />
         ))}
         <AddCard to="/clubs/new" label="Found a club" />
       </CardGrid>

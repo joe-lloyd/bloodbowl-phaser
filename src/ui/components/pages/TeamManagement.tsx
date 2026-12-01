@@ -3,8 +3,6 @@ import { Title } from "../componentWarehouse/HudTitle";
 import { type Team } from "../../../types/Team";
 import {
   assertTeamLibraryLoaded,
-  deleteTeam,
-  getTeamById,
   seedAllRosterTeams,
   deleteAllSeedTeams,
 } from "../../../game/managers/TeamManager";
@@ -28,7 +26,8 @@ import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
-import { AddCard, CardGrid, TeamCard } from "../menu/TeamCard";
+import { AdminClubTabs } from "../menu/SectionTabs";
+import { AddCard, CardGrid, DeleteTeamButton, TeamCard } from "../menu/TeamCard";
 
 interface TeamStatus {
   mode: "draft" | "active";
@@ -54,23 +53,12 @@ function teamStatus(team: Team): TeamStatus {
   }
 }
 
-const stillPlaying = (teamId: string): boolean => {
-  const team = getTeamById(teamId);
-  if (!team?.computerCoached || !team.activeCompetitionId) return false;
-  alert(
-    "This computer team is still playing in a competition. Delete it once the competition is over."
-  );
-  return true;
-};
-
 function LibraryCard({
   team,
   onChange,
-  onDelete,
 }: {
   team: Team;
   onChange: () => void;
-  onDelete: () => void;
 }) {
   const status = teamStatus(team);
   return (
@@ -89,17 +77,7 @@ function LibraryCard({
           {team.computerCoached && <Chip>Computer</Chip>}
         </>
       }
-      corner={
-        <HudButton
-          variant="danger"
-          size="sm"
-          onClick={onDelete}
-          aria-label="Delete team"
-          title="Delete team"
-        >
-          <span aria-hidden>✕</span>
-        </HudButton>
-      }
+      corner={<DeleteTeamButton team={team} onDeleted={onChange} />}
     >
       <PendingDevelopmentPanel team={team} onChange={onChange} />
     </TeamCard>
@@ -112,19 +90,8 @@ export function TeamManagement() {
   const mineTab = useRef<HTMLButtonElement>(null);
   const computerTab = useRef<HTMLButtonElement>(null);
   const visibleTeams = teams.filter((team) =>
-    tab === "computer" ? team.computerCoached : !team.computerCoached
+    tab === "computer" ? team.computerCoached : !team.computerCoached && !team.club
   );
-
-  const handleDeleteTeam = async (teamId: string) => {
-    if (stillPlaying(teamId)) return;
-    if (!confirm("Are you sure you want to delete this team?")) return;
-    try {
-      await deleteTeam(teamId);
-      reloadTeams();
-    } catch (reason) {
-      alert(reason instanceof Error ? reason.message : String(reason));
-    }
-  };
 
   const runSeedAction = (question: string, action: () => void) => {
     try {
@@ -153,6 +120,7 @@ export function TeamManagement() {
 
   return (
     <PageShell>
+      <AdminClubTabs />
       <PageHeader
         title="TEAMS"
       />
@@ -224,7 +192,6 @@ export function TeamManagement() {
               key={team.id}
               team={team}
               onChange={reloadTeams}
-              onDelete={() => void handleDeleteTeam(team.id)}
             />
           ))}
           {tab === "mine" && (
