@@ -8,6 +8,7 @@ const worse = (gain: Gain | null) => gain !== null && gain.diff < 0 && -gain.dif
 
 const ZERO = {
   matches: 0,
+  compared: 0,
   offered: 0,
   real: 0,
   realTurns: 0,
@@ -75,7 +76,7 @@ function turnsOf(chances: readonly PassChance[]): PassChance[][] {
   const out: PassChance[][] = [];
   let current: PassChance[] = [];
   for (const chance of chances) {
-    if (current[0]?.turnsLeft !== chance.turnsLeft) out.push((current = []));
+    if (current[0]?.turn !== chance.turn) out.push((current = []));
     current.push(chance);
   }
   return out;
@@ -144,10 +145,11 @@ function addHalves({ counts }: Tally, log: TeamLog): void {
   }
 }
 
-function addTeam(t: Tally, { log, telemetry }: ProbedTeam): void {
+function addTeam(t: Tally, { log, telemetry }: ProbedTeam, compared: boolean): void {
   const { counts } = t;
   const { tallies } = telemetry;
   counts.matches++;
+  counts.compared += Number(compared);
   counts.offered += log.offered;
   counts.declared += log.standardPasses;
   counts.declaredMatches += Number(log.standardPasses > 0);
@@ -178,7 +180,7 @@ export function tallyAll(matches: readonly ProbedMatch[], held: Held | null): Ta
       out.set(group, byRoster);
       const t = byRoster.get(team.log.roster) ?? emptyTally();
       byRoster.set(team.log.roster, t);
-      addTeam(t, team);
+      addTeam(t, team, match.compared);
     }
   return out;
 }

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type CoverageGameType, coverageGameTypeOf } from "./action-coverage/play";
@@ -21,7 +21,7 @@ interface SeedValues {
   out: string;
 }
 
-type Common = Omit<SeedRun, "play" | "merge">;
+type Common = Omit<SeedRun, "settings" | "play" | "merge">;
 
 export function seedCommand(values: SeedValues, entry: string): { gameType: CoverageGameType; common: Common } {
   const gameType = coverageGameTypeOf(values["game-type"]);
@@ -49,6 +49,7 @@ export interface SeedRun {
   games: number;
   workers: number;
   worker: boolean;
+  settings: Readonly<Record<string, string | number | boolean>>;
   play: (seed: number) => Promise<unknown>;
   merge: (partFiles: string[]) => string;
 }
@@ -60,6 +61,16 @@ function atomic(file: string, text: string): void {
 
 const partsOf = (run: SeedRun) => `${run.out}.parts`;
 const partFile = (run: SeedRun, seed: number) => path.join(partsOf(run), `${String(seed)}.json`);
+const settingsFile = (run: SeedRun) => path.join(partsOf(run), "settings.json");
+
+function claimParts(run: SeedRun, seeds: readonly number[]): void {
+  mkdirSync(partsOf(run), { recursive: true });
+  const wanted = JSON.stringify(run.settings);
+  const stored = existsSync(settingsFile(run)) ? readFileSync(settingsFile(run), "utf8") : "unrecorded settings";
+  if (stored !== wanted && seeds.some((seed) => existsSync(partFile(run, seed))))
+    throw new Error(`${partsOf(run)} holds parts made with ${stored}, not ${wanted}. Delete it or choose another --out.`);
+  atomic(settingsFile(run), wanted);
+}
 
 async function playOne(run: SeedRun, seed: number): Promise<void> {
   try {
@@ -84,7 +95,7 @@ function work(run: SeedRun): void {
 
 async function lead(run: SeedRun): Promise<void> {
   const seeds = Array.from({ length: run.games }, (_, i) => run.first + i);
-  mkdirSync(partsOf(run), { recursive: true });
+  claimParts(run, seeds);
   const pending = seeds.filter((seed) => !existsSync(partFile(run, seed)));
   const started = Date.now();
   await processPool(run.entry, run.args, pending, run.workers);

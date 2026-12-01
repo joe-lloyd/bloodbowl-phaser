@@ -55,7 +55,7 @@ function passRow(roster: string, { counts: c }: Tally, cap: Capability | undefin
     pct(c.shortlist, c.real),
     ratio(c.hardPasses, c.hardRuns),
     ratio(c.oracleTurnsBetter, c.oracleTurns),
-    pct(c.oracleMatches, c.matches),
+    ratio(c.oracleMatches, c.compared),
     mean(c.oracleDiff, c.oracleRuns),
   ];
 }

@@ -190,6 +190,7 @@ class Probe implements Coach {
     const hard = this.settings.hard && shortlistPass ? await this.hardChoice(reading) : null;
     const oracle = passOracleDue(reading, turn) ? await this.passOracle(reading, read.real) : null;
     this.log.passChances.push({
+      turn: turn.key,
       turnsLeft: c.board.turnsLeft,
       carrierGoal: toGoal(c.board, carrier.gridPosition),
       receivers: read.real.length,
@@ -234,11 +235,11 @@ class Probe implements Coach {
       if (player.id === carrier.id || !c.available.get(player.id)?.has("move")) continue;
       const threat = rushOnlyThreat({ c, carrier, player });
       if (!threat) continue;
-      const chance = turn.rush.get(player.id) ?? newRushChance(c, carrier, threat);
-      turn.rush.set(player.id, chance);
+      if (!turn.rush.has(player.id)) turn.rush.set(player.id, newRushChance(c, carrier, threat));
       if (!oracleDue(reading, turn, player.id) || threat.route.chance < RUSH_FLOOR) continue;
       turn.rushOracle = true;
-      chance.oracle = await this.rushOracle(reading, player.id, threat);
+      const oracle = await this.rushOracle(reading, player.id, threat);
+      turn.rush.set(player.id, { ...newRushChance(c, carrier, threat), oracle });
     }
   }
 

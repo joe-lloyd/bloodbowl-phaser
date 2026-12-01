@@ -11,6 +11,7 @@ const { gameType, common } = seedCommand(values, import.meta.url);
 
 await runSeeds({
   ...common,
+  settings: { gameType },
   play: (seed) => playCoverageMatch(gameType, seed),
   merge: (files) => JSON.stringify(coverageOf(files.map((file) => readPlayedMatch(file)))),
 });
