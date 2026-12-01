@@ -421,3 +421,40 @@
     padding: 16px 16px 28px;
   }
 }
+
+.mn-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #2c3039;
+}
+
+.mn-tabs a {
+  margin-bottom: -1px;
+  padding: 12px 4px 13px;
+  border-bottom: 3px solid transparent;
+  font: 700 19px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-tabs a:hover {
+  color: #f1ebdd;
+}
+
+.mn-tabs a[aria-current="page"] {
+  border-color: #d72631;
+  color: #f1ebdd;
+}
+
+@media (max-width: 699px) {
+  .mn-tabs {
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .mn-tabs a {
+    font-size: 17px;
+  }
+}

@@ -66,7 +66,6 @@ function FriendsBody({ uid }: { uid: string }) {
   return (
     <PageShell width="medium">
       <PageHeader
-        back={{ label: "Back to Menu", to: "/" }}
         title="Friends"
       />
       <InviteInbox uid={uid} className="mb-6" />

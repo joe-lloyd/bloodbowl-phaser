@@ -105,8 +105,6 @@ function BackLink({
   className,
   ...target
 }: BackTarget & { className?: string }) {
-  const framed = useContext(InsideMenuShell);
-  if (framed && target.to === "/") return null;
   const classes = cx(
     "mb-4 inline-flex min-h-[32px] items-center gap-1.5 rounded-hud font-hud-label text-hud-sm font-bold uppercase tracking-[0.08em] text-hud-dim transition-colors hover:text-hud-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold",
     className

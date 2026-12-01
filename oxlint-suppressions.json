@@ -6420,7 +6420,7 @@
   },
   "src/ui/components/pages/CompetitionHub.tsx": {
     "typescript/no-misused-promises": {
-      "count": 3
+      "count": 2
     }
   },
   "src/ui/components/pages/CompetitionView.tsx": {
@@ -6504,7 +6504,7 @@
       "count": 2
     },
     "typescript/no-misused-promises": {
-      "count": 2
+      "count": 1
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1
@@ -6558,7 +6558,7 @@
       "count": 2
     },
     "typescript/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-misused-promises": {
       "count": 1
