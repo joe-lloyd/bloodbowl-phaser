@@ -318,7 +318,9 @@ turn, and a team-mate who catches it may still run in if he has not acted.
 A ball on the ground may be picked up by a team-mate who has not acted,
 priced by his route, his pick-up roll and the run to the end zone after it.
 A ball left on the ground costs the whole ball if an opponent can reach it
-next turn, and the price of a later pick-up if none can.
+next turn, and the price of a later pick-up if none can. The price leaves out
+bounces. The engine also ends the turn when a bounce puts the ball in an
+opponent's hands or in the crowd, and the coach does not count that.
 
 On the coach's last turn of a half, while the opponent still has a turn,
 holding the ball is not free. If an opponent could reach the carrier and
@@ -349,9 +351,10 @@ once in Beach Bowl. Decisions took no longer.
 
 A team-mate launch carries its mode, a kick or a throw, as the engine does.
 A player with both traits is offered both, and the coach prices each from
-the engine's odds: Strong Arm and Bullseye help only a throw, and a fumbled
-kick takes the kicked player off the pitch with an Injury Roll and a
-Turnover, where a fumbled throw drops him beside the thrower to try to land.
+the engine's odds: Strong Arm and Bullseye help a kick as they help a throw.
+A fumbled kick takes the kicked player off the pitch with an Injury Roll, and
+it is a Turnover only when the kicked player held the ball, where a fumbled
+throw drops the player beside the thrower to try to land.
 No roster now fields a player with both traits.
 
 The Ogre Runt Punter kicks rarely for that reason, not for want of a mode:

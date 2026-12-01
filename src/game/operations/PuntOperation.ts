@@ -1,4 +1,9 @@
-import { ballOnSquare, groundBall, restingBall } from "@/game/rules/balls";
+import {
+  type BallId,
+  ballOnSquare,
+  ballSquare,
+  restingBall,
+} from "@/game/rules/balls";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { isOnPitch } from "../rules/pitchSquares";
@@ -18,29 +23,6 @@ import {
 } from "../presentation/presentationGate";
 
 const PUNT_PRESENTATION_TIMEOUT_MS = 1500;
-
-class PuntPossessionCheckOperation extends GameOperation {
-  public readonly name = "PuntPossessionCheck";
-  private punterTeamId: string;
-  private landingPlayerId: string;
-  constructor(punterTeamId: string, landingPlayerId: string) {
-    super();
-    this.punterTeamId = punterTeamId;
-    this.landingPlayerId = landingPlayerId;
-  }
-  async execute(context: FlowContext): Promise<void> {
-    const player = context.gameService.getPlayerById(this.landingPlayerId);
-    const ball = groundBall(context.gameService.getState());
-    if (
-      player?.teamId !== this.punterTeamId &&
-      player?.gridPosition &&
-      ball?.x === player.gridPosition.x &&
-      ball?.y === player.gridPosition.y
-    ) {
-      context.gameService.triggerTurnover("Opposition caught the Punt");
-    }
-  }
-}
 
 interface Square {
   x: number;
@@ -171,19 +153,49 @@ export class PuntOperation extends GameOperation {
       finalPosition: landing,
     });
     gameService.placeBall(ball, landing);
-
-    const landingPlayer = gameService.getPlayerAt(landing.x, landing.y);
-    if (landingPlayer) {
-      flowManager.add(
-        new CatchOperation(landingPlayer.id, { origin: "throw-in" }),
-        true
-      );
-      flowManager.add(
-        new PuntPossessionCheckOperation(punter.teamId, landingPlayer.id)
-      );
-    } else {
-      flowManager.add(new BounceOperation(landing, { ball }), true);
-    }
+    await settlePunt(context, { ball, landing, punter });
     flowManager.add(new FinishActivationOperation("FinishPunt", punter.id));
   }
+}
+
+interface PuntLanding {
+  ball: BallId;
+  landing: Square;
+  punter: Player;
+}
+
+async function settlePunt(
+  context: FlowContext,
+  { ball, landing, punter }: PuntLanding
+): Promise<void> {
+  const { gameService } = context;
+  const landingPlayer = gameService.getPlayerAt(landing.x, landing.y);
+  const reachedCrowd = await settlesViaCrowd(
+    context,
+    landingPlayer
+      ? new CatchOperation(landingPlayer.id, { origin: "throw-in" })
+      : new BounceOperation(landing, { ball })
+  );
+  const at = ballSquare(gameService.getState(), ball);
+  const holder = at && gameService.getPlayerAt(at.x, at.y);
+  if (reachedCrowd) gameService.triggerTurnover("Punt entered the crowd");
+  else if (holder && holder.teamId !== punter.teamId)
+    gameService.triggerTurnover("Opposition caught the Punt");
+}
+
+async function settlesViaCrowd(
+  { eventBus, flowManager }: FlowContext,
+  landing: GameOperation
+): Promise<boolean> {
+  const seen = { crowd: false };
+  const thrownIn = () => {
+    seen.crowd = true;
+  };
+  eventBus.on(GameEventNames.BallThrownIn, thrownIn);
+  try {
+    await flowManager.runToRest(landing);
+  } finally {
+    eventBus.off(GameEventNames.BallThrownIn, thrownIn);
+  }
+  return seen.crowd;
 }

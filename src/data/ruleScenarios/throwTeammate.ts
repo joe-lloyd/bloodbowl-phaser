@@ -481,7 +481,10 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
                 !playerOf(r, MATE).gridPosition,
                 "the kicked player is removed from the pitch"
               );
-              assert(turnoverHappened(r), "a fumbled kick is a turnover");
+              assert(
+                !turnoverHappened(r),
+                "a fumbled kick of a player without the ball is no turnover"
+              );
             },
           },
         ],
@@ -774,10 +777,10 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
         ],
       },
       {
-        id: "strong-arm-not-on-kick",
-        name: "Strong Arm does not help a Kick Team-mate",
+        id: "strong-arm-kick",
+        name: "Strong Arm helps a Kick Team-mate",
         description:
-          "Strong Arm explicitly does not modify a Kick Team-mate Action",
+          "Skills that apply to a Throw Team-mate apply to a Kick Team-mate too",
         setup: ttm({
           mode: "kick",
           extraThrowerSkills: [SkillType.STRONG_ARM],
@@ -786,13 +789,13 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
         seedSearch: { from: 1, limit: 800 },
         outcomes: [
           {
-            id: "kick-ignores-strong-arm",
-            name: "No Strong Arm modifier on a kick",
+            id: "kick-uses-strong-arm",
+            name: "Strong Arm's +1 is applied to the kick",
             matches: (r) => skillTriggered(r, SkillType.KICK_TEAM_MATE),
             verify: (r) => {
               assert(
-                !skillTriggered(r, SkillType.STRONG_ARM),
-                "Strong Arm must not modify a Kick Team-mate Action"
+                skillTriggered(r, SkillType.STRONG_ARM),
+                "Strong Arm must modify a Kick Team-mate Action"
               );
             },
           },

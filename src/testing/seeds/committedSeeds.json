@@ -152,7 +152,7 @@
   "steady-footing-dodge/fails": 7,
   "steady-footing-dodge/saves": 9,
   "strip-ball-drops-ball/ball-dropped": 1,
-  "strong-arm-not-on-kick/kick-ignores-strong-arm": 1,
+  "strong-arm-kick/kick-uses-strong-arm": 1,
   "strong-arm-quick/quick-plus-one": 1,
   "strong-arm-throw/strong-arm-applied": 1,
   "stunty-ignores-marking/marking-ignored": 1,

@@ -46,9 +46,16 @@ async function setUpNorth(page: Page) {
   await confirm.click();
 }
 
+async function declineAssists(page: Page) {
+  const none = page.getByTestId("cross-assist-none");
+  if (await none.isVisible().catch(() => false))
+    await none.click({ timeout: 1000 }).catch(() => undefined);
+}
+
 async function playRound(page: Page, bridge: GameBridge, humanId: string) {
   const seen = new Set<string>();
   await expect(async () => {
+    await declineAssists(page);
     const snapshot = await bridge.snapshot();
     if (snapshot.phase === GamePhase.PLAY) seen.add(snapshot.turn.teamId);
     const endTurn = page.getByTestId("end-turn");
@@ -61,6 +68,7 @@ async function playRound(page: Page, bridge: GameBridge, humanId: string) {
 
 async function humanTurnAtRest(page: Page, bridge: GameBridge, humanId: string) {
   await expect(async () => {
+    await declineAssists(page);
     const snapshot = await bridge.snapshot();
     expect(snapshot.phase).toBe(GamePhase.PLAY);
     expect(snapshot.activeTeamId).toBe(humanId);

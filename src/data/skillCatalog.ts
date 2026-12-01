@@ -456,7 +456,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "Can kick an adjacent Right Stuff team-mate up to a Short Pass away. A fumbled kick injures them and is a Turnover.",
+      "Kicks an adjacent Right Stuff team-mate as a Throw Team-mate does. A fumbled kick injures them, Stunned counting as KO, and is a Turnover only if they held the ball.",
   },
   Leader: {
     kind: "skill",
@@ -800,7 +800,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "+1 to the Throw Team-mate roll.",
+    description: "+1 to the Throw Team-mate or Kick Team-mate roll.",
   },
   "Squig Rage": {
     kind: "trait",
