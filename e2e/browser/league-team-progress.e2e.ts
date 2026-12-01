@@ -1,5 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { expect, type Page, test } from "@playwright/test";
+import { openTeams } from "../support/pages/game";
 import {
   computeStandings,
   generateRoundRobin,
@@ -93,7 +94,7 @@ for (const device of [
     test("the main menu opens Teams", async ({ page }) => {
       await seed(page);
       await page.goto("/");
-      await page.getByRole("button", { name: "Teams", exact: true }).click();
+      await openTeams(page);
       await expect(page).toHaveURL(/\/build-team$/);
       await expect(
         page.getByRole("heading", { name: "TEAMS", exact: true })

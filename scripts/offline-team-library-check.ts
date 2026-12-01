@@ -86,6 +86,7 @@ const syncPanel = page.getByTestId("team-sync");
 
 await page.goto(dist.origin);
 await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated", null, { timeout: 30_000 });
+await page.getByRole("link", { name: "Coach profile" }).first().click();
 await page.getByRole("button", { name: "Sign in", exact: true }).first().click();
 const dialog = page.getByTestId("sign-in-dialog");
 await dialog.getByLabel("Email").fill(email);

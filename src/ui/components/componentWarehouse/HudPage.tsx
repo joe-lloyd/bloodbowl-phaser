@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useContext } from "react";
 import { Link } from "react-router-dom";
+import { InsideMenuShell } from "./pageFrame";
 import { cx, toneText, type HudTone } from "./hudTone";
 import { Panel, PanelHeader } from "./HudPanel";
 import { Title } from "./HudTitle";
@@ -22,8 +23,16 @@ export function PageShell({
   actionBar?: React.ReactNode;
   className?: string;
 }) {
+  const framed = useContext(InsideMenuShell);
   return (
-    <div className="hud-page hud-scroll flex h-[100dvh] flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] overflow-y-auto pointer-events-auto">
+    <div
+      className={cx(
+        "flex flex-col",
+        framed
+          ? "min-h-full"
+          : "hud-page hud-scroll h-[100dvh] overflow-y-auto pointer-events-auto pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]"
+      )}
+    >
       <main
         className={cx(
           "mx-auto w-full flex-1 px-6 pb-12 pt-8 lg:px-10 phone:px-4 phone:pb-6 phone:pt-4",

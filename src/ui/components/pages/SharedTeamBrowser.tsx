@@ -37,7 +37,7 @@ export function SharedTeamBrowser() {
   return (
     <PageShell width="wide">
       <PageHeader
-        back={{ label: "Back to Menu", onClick: () => navigate("/") }}
+        back={{ label: "Back to teams", to: "/build-team" }}
         title="Other Coaches"
         actions={
           <HudButton variant="primary" onClick={() => navigate("/build-team")}>

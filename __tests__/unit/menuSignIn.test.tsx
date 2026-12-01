@@ -15,7 +15,9 @@ import {
 } from "react-router-dom";
 import { FirebaseError } from "firebase/app";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MainMenu } from "../../src/ui/components/pages/MainMenu";
+import { CoachPage } from "../../src/ui/components/menu/CoachPage";
+import { MenuShell } from "../../src/ui/components/menu/MenuShell";
+import { PlayHome } from "../../src/ui/components/menu/PlayHome";
 
 const sdk = vi.hoisted(() => {
   interface FakeUser {
@@ -114,7 +116,7 @@ function Elsewhere() {
   return (
     <>
       <div data-testid="where">{useLocation().pathname}</div>
-      <Link to="/">Back</Link>
+      <Link to="/coach">Back</Link>
     </>
   );
 }
@@ -129,7 +131,7 @@ function typeInto(input: HTMLInputElement, value: string) {
 
 const TOO_MANY = new FirebaseError("auth/too-many-requests", "quota");
 
-describe("signing in from the main menu", () => {
+describe("signing in from the menu", () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -156,30 +158,35 @@ describe("signing in from the main menu", () => {
     });
     await act(async () => {
       fixtureValue(container
-        .querySelector("form"))
+        .querySelector(':scope [data-testid="sign-in-dialog"] form'))
         .dispatchEvent(
           new Event("submit", { bubbles: true, cancelable: true })
         );
     });
   };
 
-  beforeEach(async () => {
+  const mount = (path: string) =>
+    act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<MenuShell />}>
+              <Route path="/" element={<PlayHome />} />
+              <Route path="/coach" element={<CoachPage />} />
+            </Route>
+            <Route path="*" element={<Elsewhere />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+
+  beforeEach(() => {
     sdk.announce(null);
     sdk.state.popups.length = 0;
     sdk.state.links.length = 0;
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    await act(async () => {
-      root.render(
-        <MemoryRouter>
-          <Routes>
-            <Route path="/" element={<MainMenu />} />
-            <Route path="*" element={<Elsewhere />} />
-          </Routes>
-        </MemoryRouter>
-      );
-    });
   });
 
   afterEach(async () => {
@@ -190,11 +197,12 @@ describe("signing in from the main menu", () => {
   });
 
   const hasClubMenu = () =>
-    [...container.querySelectorAll("button")].some(
-      (button) => button.textContent.trim() === "My Clubs"
+    [...container.querySelectorAll(":scope nav a")].some(
+      (link) => link.textContent.trim() === "Clubs"
     );
 
-  it("shows the Club menu only to an admin", () => {
+  it("shows the Clubs section only to an admin", async () => {
+    await mount("/");
     expect(hasClubMenu()).toBe(false);
 
     vi.stubEnv("VITE_ADMIN_EMAILS", "admin@example.com");
@@ -211,12 +219,13 @@ describe("signing in from the main menu", () => {
   });
 
   it("lets a cancelled sign-in finish late without closing the next one", async () => {
-    await click("Host Game");
+    await mount("/");
+    await click("Open games");
     await click("Sign in with Google");
     await click("Cancel");
     expect(dialog()).toBeNull();
 
-    await click("Join Game");
+    await click("Open games");
     expect(dialog()).not.toBeNull();
 
     const late = sdk.coach("late@example.com");
@@ -232,6 +241,7 @@ describe("signing in from the main menu", () => {
   });
 
   it("says when the link to confirm a new email did not send, and sends it again", async () => {
+    await mount("/coach");
     await click("Sign in");
     await createAccount();
     await act(async () => {
@@ -253,6 +263,7 @@ describe("signing in from the main menu", () => {
   });
 
   it("reports only the newest send when two overlap", async () => {
+    await mount("/coach");
     await click("Sign in");
     await createAccount();
 
@@ -270,6 +281,7 @@ describe("signing in from the main menu", () => {
   });
 
   it("keeps another account's late send off the coach signed in now", async () => {
+    await mount("/coach");
     await click("Sign in");
     await createAccount("first@example.com");
     await act(async () => {
@@ -293,11 +305,12 @@ describe("signing in from the main menu", () => {
     );
   });
 
-  it("still reports a failed link after Host Game has moved on", async () => {
-    await click("Host Game");
+  it("still reports a failed link after joining has moved on", async () => {
+    await mount("/");
+    await click("Open games");
     await createAccount();
 
-    expect(where()).toBe("/online/host");
+    expect(where()).toBe("/online/join");
 
     await act(async () => {
       fixtureValue(sdk.state.links[0]).reject(TOO_MANY);

@@ -1,3 +1,5 @@
+import { CLUB_TABS } from "../menu/menuSections";
+import { SectionTabs } from "../menu/SectionTabs";
 import { useNavigate } from "react-router-dom";
 import { Title } from "../componentWarehouse/HudTitle";
 import type { Team } from "../../../types/Team";
@@ -67,8 +69,8 @@ export function ClubHub() {
   );
   return (
     <PageShell width="medium">
+      <SectionTabs tabs={CLUB_TABS} />
       <PageHeader
-        back={{ label: "Back to Menu", onClick: () => void navigate("/") }}
         title="Clubs"
         subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
         actions={clubs.length > 0 && found}

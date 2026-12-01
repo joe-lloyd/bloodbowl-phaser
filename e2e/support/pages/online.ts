@@ -7,6 +7,7 @@ export class OnlinePage {
   }
 
   async signIn(): Promise<void> {
+    await this.page.goto("/coach");
     await this.page
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
@@ -37,7 +38,10 @@ export class OnlinePage {
   }
 
   async hostGame(): Promise<string> {
-    await this.page.getByRole("button", { name: "Host Game" }).click();
+    await this.page.goto("/");
+    await this.page.getByTestId("pitch-sevens").click();
+    await this.page.getByRole("radio", { name: /Online/ }).click();
+    await this.page.getByRole("button", { name: /Host game/ }).click();
     await expect(this.page).toHaveURL(/\/online\/(host|lobby)/);
 
     const codeElement = this.page.getByTestId("lobby-code");
@@ -48,13 +52,9 @@ export class OnlinePage {
   }
 
   async joinGame(code: string): Promise<void> {
-    await this.page.getByRole("button", { name: "Join Game" }).click();
-    await expect(this.page).toHaveURL(/\/online\/join/);
-    await this.page.getByRole("textbox").first().fill(code);
-    await this.page
-      .getByRole("button", { name: /join|enter|connect/i })
-      .first()
-      .click();
+    await this.page.goto("/");
+    await this.page.getByLabel("Join with a code").fill(code);
+    await this.page.getByRole("button", { name: "Join", exact: true }).click();
   }
 
   async expectInLobby(code: string): Promise<void> {

@@ -4,9 +4,29 @@ import {
   getActiveMatchCode,
   leaveGuestSeat,
   type LobbyDoc,
+  type LobbySettings,
   setLobbyListed,
+  updateSettings,
 } from "../../../firebase/lobby";
+import type { GameType } from "../../../game/variants/gameTypes";
+import type { Venue } from "../../../game/variants/pitchLayouts";
 import type { HostedFixture } from "../competition/useFixtureLaunch";
+
+export interface LobbyPitch {
+  gameType: GameType;
+  venue?: Venue;
+}
+
+export async function setLobbyPitch(
+  code: string,
+  pitch: LobbyPitch
+): Promise<void> {
+  const lobby = await fetchLobby(code);
+  if (!lobby) return;
+  const settings: LobbySettings = { ...lobby.settings, ...pitch };
+  if (!pitch.venue) delete settings.venue;
+  await updateSettings(code, settings);
+}
 
 function sameFixture(
   held: CompetitionContext | undefined,

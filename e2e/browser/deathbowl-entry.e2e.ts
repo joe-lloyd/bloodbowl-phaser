@@ -102,7 +102,7 @@ test("an admin plays a Deathbowl round against three computer teams, saves and r
   await seedTeams(page);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "New Match" }).click();
+  await page.getByTestId("pitch-deathbowl").click();
   await expect(page).toHaveURL(/\/deathbowl$/);
   await page.getByRole("button", { name: /Short Orcs/ }).click();
   await expect(page.getByTestId("deathbowl-entry")).toContainText("DB-D1");
@@ -141,7 +141,7 @@ test("an admin plays a Deathbowl round against three computer teams, saves and r
 
   await page.goto("/");
   await expect(page.getByTestId("resume-local-match")).toContainText("Resume local match");
-  await expect(page.getByRole("button", { name: "Resume Match" })).toBeVisible();
+  await expect(page.getByText("Saved Deathbowl match")).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), SEVENS_SLOT)).toBe(SEVENS_SAVE);
   expect(errors.filter((message) => !message.includes("DB-F2"))).toEqual([]);
 });

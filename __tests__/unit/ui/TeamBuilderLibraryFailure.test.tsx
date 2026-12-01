@@ -1,3 +1,4 @@
+import type * as AuthModule from "../../../src/firebase/auth";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -19,8 +20,10 @@ const fetches = vi.hoisted(
     }>()
 );
 
-vi.mock("../../../src/firebase/auth", () => ({
+vi.mock("../../../src/firebase/auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof AuthModule>()),
   isAuthResolved: () => true,
+  getCurrentUser: () => null,
   subscribeToAuth: (listener: (user: unknown) => void) => {
     auth.listener = listener;
     listener(null);

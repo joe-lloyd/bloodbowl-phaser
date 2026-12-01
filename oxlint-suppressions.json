@@ -1064,7 +1064,7 @@
       "count": 1
     }
   },
-  "__tests__/unit/mainMenuSignIn.test.tsx": {
+  "__tests__/unit/menuSignIn.test.tsx": {
     "no-empty-function": {
       "count": 1
     },
@@ -6420,7 +6420,7 @@
   },
   "src/ui/components/pages/CompetitionHub.tsx": {
     "typescript/no-misused-promises": {
-      "count": 3
+      "count": 2
     }
   },
   "src/ui/components/pages/CompetitionView.tsx": {
@@ -6447,35 +6447,9 @@
       "count": 1
     }
   },
-  "src/ui/components/pages/MainMenu.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "no-empty-function": {
-      "count": 1
-    },
-    "react/set-state-in-effect": {
-      "count": 3
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 3
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/ui/components/pages/OnlineLobby.tsx": {
     "complexity": {
-      "count": 3
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 2
@@ -6499,10 +6473,10 @@
       "count": 2
     },
     "typescript/no-misused-promises": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     }
   },
   "src/ui/components/pages/PlayerPage.tsx": {
@@ -6530,7 +6504,7 @@
       "count": 2
     },
     "typescript/no-misused-promises": {
-      "count": 2
+      "count": 1
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1
@@ -6584,7 +6558,7 @@
       "count": 2
     },
     "typescript/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "typescript/no-misused-promises": {
       "count": 1

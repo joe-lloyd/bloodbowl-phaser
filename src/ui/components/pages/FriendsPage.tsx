@@ -1,3 +1,4 @@
+import { SignInPrompt } from "../menu/SignInGate";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { parseFriendCode } from "../../../boundary/social";
@@ -23,7 +24,6 @@ import {
   useNow,
 } from "../../hooks/useSocial";
 import {
-  EmptyState,
   HudButton,
   Notice,
   PageHeader,
@@ -44,24 +44,7 @@ const OUTCOME_TEXT: Record<FriendRequestOutcome, (name: string) => string> = {
 
 export function FriendsPage() {
   const { user } = useAuth();
-  return user ? <FriendsBody uid={user.uid} /> : <SignInFirst />;
-}
-
-function SignInFirst() {
-  const navigate = useNavigate();
-  return (
-    <PageShell width="narrow" className="flex flex-col justify-center">
-      <EmptyState
-        title="Sign in from the main menu to add friends."
-        titleAs="p"
-        action={
-          <HudButton variant="ghost" onClick={() => void navigate("/")}>
-            Back
-          </HudButton>
-        }
-      />
-    </PageShell>
-  );
+  return user ? <FriendsBody uid={user.uid} /> : <SignInPrompt title="Sign in to add friends." />;
 }
 
 function FriendsBody({ uid }: { uid: string }) {
@@ -83,7 +66,6 @@ function FriendsBody({ uid }: { uid: string }) {
   return (
     <PageShell width="medium">
       <PageHeader
-        back={{ label: "Back to Menu", to: "/" }}
         title="Friends"
       />
       <InviteInbox uid={uid} className="mb-6" />

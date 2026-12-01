@@ -10,7 +10,7 @@ import { createPlayer } from "../../src/types/Player";
 import { RosterName, type Team } from "../../src/types/Team";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { computerSeats } from "../../src/ui/components/pages/deathbowlSeats";
-import { deathbowlRoutes } from "../../src/ui/deathbowlRoutes";
+import { deathbowlLobbyRoute, deathbowlPlayRoute } from "../../src/ui/deathbowlRoutes";
 import { readDeathbowlEntry } from "../../src/boundary/deathbowlEntry";
 
 const seen = vi.hoisted(() => {
@@ -67,7 +67,8 @@ function open(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/" element={<p>Main menu</p>} />
-          {deathbowlRoutes(new EventBus())}
+          {deathbowlLobbyRoute()}
+          {deathbowlPlayRoute(new EventBus())}
         </Routes>
       </MemoryRouter>
     );

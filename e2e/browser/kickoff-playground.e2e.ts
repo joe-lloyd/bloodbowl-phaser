@@ -187,9 +187,9 @@ test("High Kick opens on a landing square the receivers can reach", async ({
   await shot(page, "playground-high-kick");
 });
 
-test("the playground opens from the main menu", async ({ page }) => {
+test("the playground opens from the coach page", async ({ page }) => {
   const app = new GameApp(page);
-  await page.goto("/");
+  await page.goto("/coach");
   await page.getByRole("button", { name: "Kick-off Playground" }).click();
   await app.pitch.waitForCanvas(90_000);
   await expect(page.getByTestId("kickoff-playground")).toBeVisible();

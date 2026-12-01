@@ -1,3 +1,5 @@
+import { COMPETITION_TABS } from "../menu/menuSections";
+import { SectionTabs } from "../menu/SectionTabs";
 import { useEffect, useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
 import { competitionGameTypes } from "../../../competition/fixtureContext";
@@ -84,8 +86,8 @@ export function CompetitionHub({ type }: { type: CompetitionType }) {
 
   return (
     <PageShell width="medium">
+      <SectionTabs tabs={COMPETITION_TABS} />
       <PageHeader
-        back={{ label: "Back to Menu", onClick: () => navigate("/") }}
         title={label}
         actions={competitions.length > 0 && competitionCreateButton}
       />

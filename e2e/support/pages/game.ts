@@ -2,6 +2,19 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import { GameBridge } from "./bridge";
 import { PitchPage } from "./pitch";
 
+export async function openTeams(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Main menu" })
+    .getByRole("link", { name: /^(Teams|Clubs)$/ })
+    .click();
+  await expect(page).toHaveURL(/\/(clubs|build-team)$/);
+  if (page.url().endsWith("/clubs"))
+    await page
+      .getByRole("navigation", { name: "Section" })
+      .getByRole("link", { name: "Teams" })
+      .click();
+}
+
 export class MenuPage {
   private readonly page: Page;
   constructor(page: Page) {
@@ -11,18 +24,16 @@ export class MenuPage {
   async open(): Promise<void> {
     await this.page.goto("/");
     await expect(
-      this.page.getByRole("heading", { name: "BLOOD BOWL", exact: true })
+      this.page.getByRole("navigation", { name: "Main menu" })
     ).toBeVisible();
   }
 
   playLocal(): Promise<void> {
-    return this.page.getByRole("button", { name: "Play Local" }).click();
+    return this.page.getByTestId("pitch-sevens").click();
   }
 
   openTeams(): Promise<void> {
-    return this.page
-      .getByRole("button", { name: "Teams", exact: true })
-      .click();
+    return openTeams(this.page);
   }
 
   openSandbox(): Promise<void> {

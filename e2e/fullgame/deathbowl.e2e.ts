@@ -48,7 +48,7 @@ async function enterLobby(page: Page, difficulty: string) {
   }, libraryTeams());
   await page.goto("/");
   await shot(page, "menu");
-  await page.getByRole("button", { name: "New Match" }).click();
+  await page.getByTestId("pitch-deathbowl").click();
   await expect(page).toHaveURL(/\/deathbowl$/);
   await page.getByRole("button", { name: /Deathbowl Humans/ }).click();
   await expect(page.getByTestId("deathbowl-entry")).toContainText("Ready to enter");

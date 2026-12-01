@@ -7,6 +7,9 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { EventBus } from "../services/EventBus";
+import { CoachPage } from "../ui/components/menu/CoachPage";
+import { MenuShell } from "../ui/components/menu/MenuShell";
+import { PlayHome } from "../ui/components/menu/PlayHome";
 import { ClubFounding } from "../ui/components/club/ClubFounding";
 import { ClubHub } from "../ui/components/club/ClubHub";
 import {
@@ -18,7 +21,6 @@ import { CompetitionBuilder } from "../ui/components/pages/CompetitionBuilder";
 import { CompetitionHub } from "../ui/components/pages/CompetitionHub";
 import { CompetitionView } from "../ui/components/pages/CompetitionView";
 import { FriendsPage } from "../ui/components/pages/FriendsPage";
-import { MainMenu } from "../ui/components/pages/MainMenu";
 import { OnlineLobby } from "../ui/components/pages/OnlineLobby";
 import { PlayerPage } from "../ui/components/pages/PlayerPage";
 import { SharedTeamBrowser } from "../ui/components/pages/SharedTeamBrowser";
@@ -54,7 +56,8 @@ function NotInGallery() {
 const galleryBus = new EventBus();
 
 const PAGES: readonly [string, ReactNode][] = [
-  ["/", <MainMenu key="menu" />],
+  ["/", <PlayHome key="menu" />],
+  ["/coach", <CoachPage key="coach" />],
   ["/build-team", <TeamManagement key="teams" />],
   ["/build-team/new-team", <TeamBuilder key="new-team" />],
   ["/build-team/:teamId", <TeamBuilder key="team" />],
@@ -70,7 +73,6 @@ const PAGES: readonly [string, ReactNode][] = [
   ["/tournaments", <CompetitionHub key="cups" type="tournament" />],
   ["/tournaments/new", <CompetitionBuilder key="new-cup" type="tournament" />],
   ["/tournaments/:id", <CompetitionView key="cup" type="tournament" />],
-  ["/music", <SoundTest key="music" eventBus={galleryBus} />],
   ["/select-team", <TeamSelect key="select" mode="play" />],
   ["/online/host", <OnlineLobby key="host" mode="host" />],
   ["/online/join", <OnlineLobby key="join" mode="join" />],
@@ -87,12 +89,18 @@ export function GalleryRoutes({ path, own }: Place) {
   return (
     <MemoryRouter initialEntries={["/", path]} initialIndex={1}>
       <Routes>
-        {own && <Route path={pathname} element={own} />}
-        {PAGES.filter(([known]) => !own || known !== pathname).map(
-          ([known, page]) => (
-            <Route key={known} path={known} element={page} />
-          )
-        )}
+        <Route element={<MenuShell />}>
+          {own && <Route path={pathname} element={own} />}
+          {PAGES.filter(([known]) => !own || known !== pathname).map(
+            ([known, page]) => (
+              <Route key={known} path={known} element={page} />
+            )
+          )}
+        </Route>
+        <Route
+          path="/music"
+          element={<SoundTest key="music" eventBus={galleryBus} />}
+        />
         <Route path="*" element={<NotInGallery />} />
       </Routes>
     </MemoryRouter>

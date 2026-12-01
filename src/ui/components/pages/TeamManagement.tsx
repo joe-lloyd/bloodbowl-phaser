@@ -41,6 +41,7 @@ import {
 } from "../TeamManagement/TeamStatsOverview";
 import { ADVANCEMENT_MODE_SHORT_LABELS } from "../TeamBuilder/AdvancementModePanel";
 import { PlayerPortrait } from "../common/PlayerPortrait";
+import { AdminClubTabs } from "../menu/SectionTabs";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 
 interface TeamStatus {
@@ -142,14 +143,10 @@ export function TeamManagement() {
     );
   };
 
-  const handleBack = () => {
-    navigate("/");
-  };
-
   return (
     <PageShell>
+      <AdminClubTabs />
       <PageHeader
-        back={{ label: "← Back to Menu", onClick: handleBack }}
         title="TEAMS"
         actions={
           <>

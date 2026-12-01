@@ -1,8 +1,8 @@
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
-import { SECRET_CATALOGUE_NAMES } from "../../../data/secretLeague/secretRosters";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type RosterName, TeamSpecialRule } from "../../../types/Team";
 import { cx, hudChoiceClass } from "../componentWarehouse/HudKit";
+import { rosterArtSrc } from "../common/rosterArt";
 import "./rosterPicker.css";
 
 export function RosterCard({
@@ -13,10 +13,6 @@ export function RosterCard({
   readonly onChoose: (roster: RosterName) => void;
 }) {
   const roster = getRosterByRosterName(name);
-  const secret = SECRET_CATALOGUE_NAMES.get(name);
-  const art = secret
-    ? `/assets/roster-picker/secret/${encodeURIComponent(secret)}`
-    : `/assets/roster-picker/${encodeURIComponent(name)}`;
   const rules = roster.specialRules.map((rule) =>
     rule === TeamSpecialRule.FAVOURED_OF ? "Favoured of a Chaos god" : rule
   );
@@ -40,7 +36,7 @@ export function RosterCard({
       </span>
       <span aria-hidden="true" className="roster-picker-lineup">
         <img
-          src={`${art}.png`}
+          src={rosterArtSrc(name)}
           alt=""
           width={1760}
           height={126}

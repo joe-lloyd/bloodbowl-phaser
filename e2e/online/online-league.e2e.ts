@@ -58,7 +58,7 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     const organizer = await coach(organizerContext, alphaTeam.stored);
     const rival = await coach(coachContext, bravoTeam.stored);
 
-    await organizer.getByRole("button", { name: "Leagues" }).click();
+    await organizer.getByRole("link", { name: "Competitions" }).click();
     await organizer.getByRole("button", { name: "Create league" }).first().click();
     await organizer.getByRole("radio", { name: /Online sign-ups/ }).click();
     await organizer.getByLabel("Name").fill(league);
@@ -68,7 +68,7 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     await organizer.getByRole("button", { name: "Open sign-ups" }).click();
     await expect(organizer.getByText("1 of 4 places taken")).toBeVisible({ timeout: 30_000 });
 
-    await rival.getByRole("button", { name: "Leagues" }).click();
+    await rival.getByRole("link", { name: "Competitions" }).click();
     await rival.getByTestId("open-competition").filter({ hasText: league }).click();
     await rival.getByLabel("Team to enter").selectOption(bravoTeam.id);
     await rival.getByRole("button", { name: "Enter team" }).click();
