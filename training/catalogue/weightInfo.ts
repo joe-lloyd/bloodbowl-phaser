@@ -169,6 +169,12 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Chance each opponent who can reach a receiver's square stops him before our next turn. Higher makes receivers keep away from opponents.",
   },
+  rushThreat: {
+    label: "Rush to a threat square",
+    group: "ball",
+    description:
+      "Share of a receiver's threat gain a Rush below the safe-move chance may chase. At 0 receivers never Rush to get open; at 1 the Rush is priced like any gamble, so it comes late in the turn, when a Turnover costs least.",
+  },
   launch: {
     label: "Team-mate throw ready",
     group: "ball",

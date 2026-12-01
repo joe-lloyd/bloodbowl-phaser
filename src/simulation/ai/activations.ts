@@ -243,8 +243,29 @@ function activationsOn({
   const carrier = carrierOf(board);
   if (carrier?.teamId === board.us && scoreChanceOf(c, carrier) < w.safeScore)
     out.push(...deepReceiverActivations(c, carrier));
-  out.push(...assistActivations(c, out), ...feedingSupportActivations(c));
+  out.push(
+    ...lateRushes(c, out),
+    ...assistActivations(c, out),
+    ...feedingSupportActivations(c)
+  );
   return sortActivations(hitMarkersFirst(c, gatePriced(c, out)));
+}
+
+function lateRushes(c: Context, plans: readonly Activation[]): Activation[] {
+  if (c.w.rushThreat === 0) return [];
+  const busy = new Set(plans.map((plan) => plan.player.id));
+  return c.board.ours.flatMap((player) => {
+    const toCome = [...busy].filter((id) => id !== player.id).length;
+    const idle = toCome < c.available.size - 1;
+    if (!idle || !c.available.get(player.id)?.has("move")) return [];
+    const priced = {
+      ...c,
+      turnover: c.w.turnoverBase + c.w.turnoverPerPlayer * toCome,
+    };
+    return repositionActivation(priced, player, roleSquares(c)).filter(
+      (plan) => plan.tier === "risky" && plan.value > 0
+    );
+  });
 }
 
 function markerHit(

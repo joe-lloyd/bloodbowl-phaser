@@ -23,7 +23,10 @@ import {
   toGoal,
 } from "./board";
 import { type Route } from "./routes";
-import { PassController } from "../../game/controllers/PassController";
+import {
+  PassController,
+  type PassRange,
+} from "../../game/controllers/PassController";
 import { type Context, crowd, gamble, tierFor } from "./activationContext";
 import { CORNERS } from "./ballActivations";
 import { passRange } from "./passRange";
@@ -121,13 +124,13 @@ function deepReceiver(c: Context, carrier: Player): Player | undefined {
   const at = carrier.gridPosition;
   const hands = (p: Player) =>
     p.stats.AG - (hasSkill(p.skills, SkillType.CATCH) ? 1 : 0);
-  const canGo = (p: Player) =>
+  const deepBy = (p: Player, lowest: number) =>
     isDeep({ c: c, from: at, s: p.gridPosition, receiver: p }) ??
     [...c.plainRoutes(p).values()].some(
       (r) =>
-        r.chance >= c.w.safeMove &&
-        isDeep({ c: c, from: at, s: r.to, receiver: p })
+        r.chance >= lowest && isDeep({ c: c, from: at, s: r.to, receiver: p })
     );
+  const risky = (p: Player) => Number(!deepBy(p, c.w.safeMove));
   return c.board.ours
     .filter(
       (p) =>
@@ -135,10 +138,11 @@ function deepReceiver(c: Context, carrier: Player): Player | undefined {
         standing(p) &&
         canCarry(p) &&
         !!c.available.get(p.id)?.has("move") &&
-        canGo(p)
+        deepBy(p, c.w.rushThreat > 0 ? 0 : c.w.safeMove)
     )
     .sort(
       (a, b) =>
+        risky(a) - risky(b) ||
         hands(a) - hands(b) ||
         b.stats.MA - a.stats.MA ||
         a.id.localeCompare(b.id)
@@ -146,7 +150,7 @@ function deepReceiver(c: Context, carrier: Player): Player | undefined {
 }
 
 function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
-  const { board, w } = c;
+  const { board } = c;
   const at = carrier.gridPosition;
   if (carrier.stats.PA <= 0 || toGoal(board, at) <= nextTurnReach(carrier))
     return;
@@ -159,28 +163,30 @@ function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
   if (board.ours.some((element) => wentDeep(element))) return;
   const receiver = deepReceiver(c, carrier);
   if (!receiver) return;
-  const onTop = withThreat(c, receiver);
+  const worth = deepWorth(c, carrier, receiver);
   for (let x = 0; x < pitchWidth(); x++)
     for (let y = 1; y < pitchHeight() - 1; y++) {
       const s = { x, y };
       const range = isDeep({ c, from: at, s, receiver });
-      if (!range) continue;
-      const target = passTarget(
-        carrier,
-        [],
-        throwConditions(board.gs.getState(), carrier, range.type),
-        range
-      );
-      const throws = hasSkill(carrier.skills, SkillType.PASS)
-        ? withReroll(d6(target))
-        : d6(target);
-      add({
-        role: "deep",
-        at: s,
-        value: onTop(w.deep * throws - w.deepCrowd * crowd(board, s), s),
-        only: receiver.id,
-      });
+      if (range)
+        add({ role: "deep", at: s, value: worth(s, range), only: receiver.id });
     }
+}
+
+function deepWorth(c: Context, carrier: Player, receiver: Player) {
+  const { board, w } = c;
+  const onTop = withThreat(c, receiver);
+  const bonus = threatBonus(c, receiver);
+  return (s: Square, range: PassRange): number => {
+    if (toGoal(board, s) > receiver.stats.MA) return bonus(s);
+    const state = board.gs.getState();
+    const conditions = throwConditions(state, carrier, range.type);
+    const target = passTarget(carrier, [], conditions, range);
+    const throws = hasSkill(carrier.skills, SkillType.PASS)
+      ? withReroll(d6(target))
+      : d6(target);
+    return onTop(w.deep * throws - w.deepCrowd * crowd(board, s), s);
+  };
 }
 
 function threatBonus(c: Context, mate: Player): (at: Square) => number {
@@ -226,7 +232,7 @@ function isDeep({ c, from, s, receiver }: IsDeepArgs) {
   return s.y > 0 &&
     s.y < pitchHeight() - 1 &&
     run > 0 &&
-    run <= receiver.stats.MA &&
+    run <= nextTurnReach(receiver) &&
     !!range &&
     range.type !== "Long Bomb"
     ? range
@@ -258,9 +264,21 @@ function cornerWorth(
       TRANSFER_ROLES.has(s.role) &&
       s.value > 0 &&
       onPitch(s.at) &&
-      (s.only === undefined || !acted.has(s.only))
+      (s.only === undefined || !acted.has(s.only)) &&
+      firmTransfer(c, s)
   );
   return w.cageCorner + (acted.has(carrier.id) && !planned ? w.cageKeep : 0);
+}
+
+function firmTransfer(c: Context, s: RoleSquare): boolean {
+  if (s.role !== "deep") return true;
+  const receiver = c.board.ours.find((p) => p.id === s.only);
+  if (!receiver || toGoal(c.board, s.at) > receiver.stats.MA) return false;
+  const route = c.plainRoutes(receiver).get(key(s.at));
+  return (
+    key(receiver.gridPosition) === key(s.at) ||
+    (route?.chance ?? 0) >= c.w.safeMove
+  );
 }
 
 function ownCarrierSquares(c: Context, carrier: Player, add: AddSquare): void {
@@ -380,16 +398,38 @@ function roleRoute({
     player.status === PlayerStatus.PRONE
       ? -w.standUp
       : worth(player.gridPosition);
+  const rises = threatRises(c, player);
   let best: Reposition | null = null;
   for (const s of top.values()) {
     const route = routes.get(key(s.at));
-    if (!route || route.chance < w.safeMove) continue;
+    const lift = route ? routeLift(c, route, { s, rises }) : 0;
+    if (!route || lift === 0) continue;
     const gain =
-      gamble(c, route.chance, worth(s.at) - here) -
+      gamble(c, route.chance, lift * (worth(s.at) - here)) -
       moveFeedingCost(c, player, s.at);
     if (gain > (best?.gain ?? 0.5)) best = { route, gain, role: s.role };
   }
   return best;
+}
+
+const THREAT_ROLES: ReadonlySet<Role> = new Set(["receiver", "deep"]);
+
+function threatRises(c: Context, player: Player): (at: Square) => boolean {
+  let bonus: ((at: Square) => number) | null = null;
+  return (at) => {
+    bonus ??= threatBonus(c, player);
+    return bonus(at) > bonus(player.gridPosition);
+  };
+}
+
+interface LiftArgs {
+  s: RoleSquare;
+  rises: (at: Square) => boolean;
+}
+
+function routeLift(c: Context, route: Route, { s, rises }: LiftArgs): number {
+  if (route.chance >= c.w.safeMove) return 1;
+  return THREAT_ROLES.has(s.role) && rises(s.at) ? c.w.rushThreat : 0;
 }
 
 type Priorities = ReturnType<typeof rolePriorities>;

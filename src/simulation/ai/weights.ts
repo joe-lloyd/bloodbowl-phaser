@@ -40,6 +40,8 @@ export const DEFAULT_WEIGHTS = {
 
   threatCover: 0.15,
 
+  rushThreat: 1,
+
   launch: 10,
 
   setPiece: 10,
@@ -181,6 +183,7 @@ export function weightBounds(name: keyof Weights): [number, number] {
     kickDepth: [2, 6],
     kickWide: [0, 1],
     threatCover: [0, 0.5],
+    rushThreat: [0, 2],
     targetStrength: [0, 4],
     touchdown: [value, value],
   };
