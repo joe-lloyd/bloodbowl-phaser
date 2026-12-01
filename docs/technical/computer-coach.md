@@ -393,6 +393,28 @@ receiver with a safe route still goes before one who would need a Rush. A deep
 square drops the cage bonus for the other players only when its receiver can
 reach it safely and run in from it without a Rush, as before.
 
+### Passes to the threat
+
+A pass or hand-off keeps its progress: the squares the ball gains this turn by
+`bestReach`, the space and the pace, with the margins of two squares for a
+hand-off and four for a pass. On top it now adds `threat` times the scoring
+threat it creates. That is the team's chance to score next turn with the
+receiver holding the ball, after he runs on this turn if he still can, against
+the chance with the carrier keeping it. Kept by the carrier, the receiver's
+threat also needs the carrier to keep the ball through the opponents' turn, so
+it is discounted by the carrier's cover. That risk is what a transfer now
+saves. A transfer that creates threat can clear the margin with it.
+
+A receiver who has already moved can now take a pass. He cannot run in after
+the catch, so his gain is the squares he stands ahead of the carrier's best
+reach and the threat from where he stands.
+
+When the carrier's best pass or hand-off goes to a team-mate, that team-mate is
+not offered a move to a cage corner, as a Thrall beside a Bloodlust carrier's
+route is held. He may still move to any other square, feed a Vampire or block.
+A cage corner is worth `cageCorner`, 4, while the carrier can still transfer,
+so the hold rarely changes the first choice.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
