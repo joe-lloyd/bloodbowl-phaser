@@ -53,6 +53,7 @@ import {
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
 import { SET_PIECE_ROLL, holdsSetPiece } from "./setPiece";
+import { threatCreated } from "./threat";
 
 export const CORNERS = [
   [-1, -1],
@@ -429,6 +430,7 @@ function scoringTransferChance({
       transfer: transfer,
       catchRoll: catchRoll,
     });
+  if (!c.available.has(mate.id)) return IMPOSSIBLE;
   let best = IMPOSSIBLE;
   for (const finish of c.routes(mate).values()) {
     if (toGoal(c.board, finish.to) !== 0) continue;
@@ -455,6 +457,28 @@ interface HandoffToArgs {
   escape: number;
 }
 
+interface ProgressArgs {
+  c: Context;
+  carrier: Player;
+  mate: Player;
+  carrierReach: number;
+}
+
+function reachAfterCatch(c: Context, mate: Player): number {
+  return c.available.has(mate.id)
+    ? bestReach(c, mate)
+    : toGoal(c.board, mate.gridPosition);
+}
+
+function transferProgress({ c, carrier, mate, carrierReach }: ProgressArgs) {
+  return (
+    (carrierReach - reachAfterCatch(c, mate)) * c.w.advance * c.urgency +
+    c.w.threat * threatCreated(c, mate) +
+    spaceGain(c, carrier, mate) +
+    handoverPace(c, carrier, mate)
+  );
+}
+
 function handoffTo({
   c,
   carrier,
@@ -465,10 +489,7 @@ function handoffTo({
 }: HandoffToArgs): Activation | null {
   const { board, w } = c;
   const scoreChance = scoreChanceOf(c, mate);
-  const progress =
-    (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
-    spaceGain(c, carrier, mate) +
-    handoverPace(c, carrier, mate);
+  const progress = transferProgress({ c, carrier, mate, carrierReach });
   if (insufficientProgress(c, scoreChance, progress - w.advance * 2))
     return null;
   const target = catchTarget(
@@ -624,20 +645,18 @@ interface PassToArgs {
   escape: number;
 }
 
-function passTo(args: PassToArgs): Activation | null {
-  const { c, carrier, mate, carrierReach } = args;
-  const { board, w } = c;
+function passScoreChance(c: Context, mate: Player): number {
+  if (toGoal(c.board, mate.gridPosition) === 0) return 1;
+  return c.available.has(mate.id) ? scoreChanceOf(c, mate) : 0;
+}
 
-  const inEndZone = toGoal(board, mate.gridPosition) === 0;
-  if (!inEndZone && !c.available.has(mate.id)) return null;
-  const scoreChance = inEndZone ? 1 : scoreChanceOf(c, mate);
-  const progress =
-    (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
-    spaceGain(c, carrier, mate) +
-    handoverPace(c, carrier, mate);
-  if (insufficientProgress(c, scoreChance, progress - w.advance * 4))
+function passTo(args: PassToArgs): Activation | null {
+  const { c } = args;
+  const scoreChance = passScoreChance(c, args.mate);
+  const progress = transferProgress(args);
+  if (insufficientProgress(c, scoreChance, progress - c.w.advance * 4))
     return null;
-  const cards = holdsSetPiece(board) ? [false, true] : [false];
+  const cards = holdsSetPiece(c.board) ? [false, true] : [false];
   const passes = cards.flatMap(
     (setPiece) =>
       pricedPass({ ...args, scoring: scoreChance > 0, progress }, setPiece) ??

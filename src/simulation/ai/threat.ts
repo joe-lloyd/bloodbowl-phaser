@@ -165,10 +165,21 @@ const teams = new WeakMap<Context, TeamThreat | null>();
 const teamThreat = (c: Context): TeamThreat | null =>
   remembered(teams, c, () => readTeam(c));
 
-function missedWithout(team: TeamThreat, id: string): number {
+function missedWithout(team: TeamThreat, ...ids: string[]): number {
   let missed = 1;
-  for (const [other, chance] of team.of) if (other !== id) missed *= 1 - chance;
+  for (const [other, chance] of team.of)
+    if (!ids.includes(other)) missed *= 1 - chance;
   return missed;
+}
+
+export function threatCreated(c: Context, mate: Player): Chance {
+  const team = teamThreat(c);
+  if (!team) return 0;
+  const { carrier, of } = team;
+  const rest = missedWithout(team, carrier.id, mate.id);
+  const waited = (of.get(mate.id) ?? 0) * cover(c, carrier.gridPosition);
+  const kept = (1 - (of.get(carrier.id) ?? 0)) * (1 - waited);
+  return rest * (kept - (1 - bestCarry(c, mate)));
 }
 
 export function addedThreat(c: Context, mate: Player): Field | null {
