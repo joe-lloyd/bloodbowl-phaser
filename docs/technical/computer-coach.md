@@ -331,6 +331,37 @@ and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
 
+### The last turns of a half
+
+`lastTurns.ts` plays the last two turns of a half when our carrier cannot
+reach the end zone himself: this turn on the last turn, or this turn and the
+next with one turn left. A team-mate who can still move, prone ones included,
+may then run for the end zone on any route, Rushes and Dodges priced, instead
+of only routes at `safeMove` or better.
+
+- On the last turn he runs into the end zone, and the carrier throws to him
+  from any square the pass pricing already uses, up to Long Bomb range. A
+  failed roll on his way costs `lastTurnover`, 0.25 by default, of the usual
+  turnover cost, plus our player down and the pass a team-mate already in
+  the end zone could have had. A failed pass costs the ball only as the final
+  scoring run does, when the opponent can collect it and reply.
+- With one turn left he stops in or next to the end zone, off the sideline,
+  for next turn's pass. That square is worth `lastSetup`, 0.5 by default, of
+  the touchdown times the chance of that pass, and a failed roll pays the
+  usual turnover cost.
+
+A receiver counts only for what he adds over the team-mates already in
+place, so a second one does not run once one is there.
+
+A Hail Mary Pass is priced only on the last turn, when the carrier cannot
+score and the receiver stands in the end zone beyond the range ruler from
+every square the carrier could throw from. The candidate list offers one to
+each team-mate the ruler cannot reach. The throw is never accurate and
+cannot be intercepted, so its price is the chance it is not fumbled, which
+is a PA 2+ test at Long Bomb modifiers, times the chance three scatters bring
+the ball back to his square without leaving the pitch, about 1 in 21, times
+his catch. With turns left the coach keeps the ball.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
