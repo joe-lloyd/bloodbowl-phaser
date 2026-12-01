@@ -42,7 +42,7 @@ offers and never builds a command itself. Its code is in
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
 | `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups and other decisions  |
 | `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
-| `proReroll.ts`                    | Pro re-rolls on block dice                                          |
+| `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
 | `planner.ts`                      | The `Coach`: maps the best activation onto a candidate              |
@@ -437,6 +437,39 @@ lab. The planner's target matched the engine's in every one, and 236
 first rolls succeeded against 233.8 expected. Carriers made 90 of them on
 the last turn of a half, 56 at 4+ or worse, as a last chance to score.
 Those are long shots taken late, not a pricing gap.
+
+### Skills that change a re-roll or a dodge
+
+Five skills change the dice the planner prices. Each now changes them the
+way the engine does, through the engine's own rule:
+
+- Loner: a team re-roll works only when the Loner roll succeeds, so a
+  Loner 4+ player's team re-roll counts half. A dodge at 3+ with the team
+  re-roll is 7/9 for him, not 8/9. This covers his routes, his passes and
+  the team re-roll on a block against their carrier.
+- Brawler: a Block, not a Blitz, prices the re-roll of a Both Down die.
+  The coach takes it whenever it raises the value of the face he keeps,
+  as it does Pro, so a Both Down beside a Push is re-rolled for a chance
+  of a Pow. When the attacker would fall it still takes Brawler before a
+  team re-roll.
+- Break Tackle: the first dodge of the activation gets the engine's bonus,
+  +1 at ST 4 and +3 at ST 5 or more. A Deathroller leaving a tackle zone
+  dodges on a 2+, not a 5+.
+- Prehensile Tail: a dodge away from a square a tail marks needs one more.
+- Safe Pass: a natural 1 on the final throw keeps the ball and costs no
+  Turnover, so a pass no longer charges that sixth of its failures.
+
+Paired runs against the coach before the change, on fresh seeds and
+5,376 games per game type, came out at +0.20 points in Sevens, −0.20 to
++0.60, +0.33 in Street Bowl, −0.18 to +0.86, +0.37 in Gutter Bowl, −0.07
+to +0.84, and +0.46 in Beach Bowl, +0.05 to +0.85. Pooled over the four
+the change is +0.34 points, +0.12 to +0.57. Two rosters lay wholly below
+zero, and neither flag stood on replication. Tomb Kings in Gutter Bowl,
+−5.2, −9.8 to −0.9, came out at +1.0, −1.0 to +3.0, over 1,536
+team-matches. Bretonians in Street Bowl, −2.3, −5.3 to −0.3, came out at
++0.3, −0.5 to +1.1, over 1,024. Black Orcs gained 11.7 in Gutter Bowl,
++3.7 to +19.3. In Sevens the coach turned the ball over 16,091 times
+against 16,168, and blocked 36,639 times against 36,296.
 
 ### Setups
 
