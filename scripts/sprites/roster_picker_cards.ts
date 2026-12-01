@@ -18,6 +18,7 @@ import { colourTable } from "../../src/game/presentation/layered/paint";
 import secretLeagueModels from "../../src/data/community/secretLeagueModels.json";
 import secretLeagueRosters from "../../src/data/community/secretLeague2025.json";
 import manifest from "../../src/game/presentation/spriteManifest.json";
+import { LINEUP_SPOTS } from "../../src/game/presentation/lineupSpots";
 import { encodePng, readLayerFiles } from "./spriteFiles";
 import { PositionKeyWord, type PlayerTemplate } from "../../src/types/Player";
 import type { RosterName, TeamColors } from "../../src/types/Team";
@@ -49,15 +50,7 @@ interface DrawTarget {
   readonly origin: number;
 }
 
-const POSITIONS: readonly Placement[] = [
-  { x: 54, foot: 86, height: 80 },
-  { x: 110, foot: 82, height: 76 },
-  { x: 166, foot: 86, height: 80 },
-  { x: 33, foot: 112, height: 91 },
-  { x: 83, foot: 121, height: 100 },
-  { x: 138, foot: 121, height: 100 },
-  { x: 187, foot: 112, height: 91 },
-];
+const POSITIONS: readonly Placement[] = LINEUP_SPOTS;
 
 function readLayer(base: string): LayerData {
   const cached = rawLayers.get(base);

@@ -6,22 +6,14 @@ import { modelFor } from "../../../game/presentation/playerArt";
 import type { PlayerAppearance } from "../../../types/Player";
 import { PlayerStatus } from "../../../types/Player";
 import { playerValue, type Team } from "../../../types/Team";
+import { LINEUP_SPOTS } from "../../../game/presentation/lineupSpots";
 
-export const LINEUP_SIZE = 7;
+const LINEUP_SIZE = 7;
 const RESOLUTION = 2;
 export const CANVAS_WIDTH = 220 * RESOLUTION;
 export const CANVAS_HEIGHT = 126 * RESOLUTION;
 const MAX_SCALE = 0.72;
 
-const SPOTS = [
-  { x: 54, foot: 86, height: 80 },
-  { x: 110, foot: 82, height: 76 },
-  { x: 166, foot: 86, height: 80 },
-  { x: 33, foot: 112, height: 91 },
-  { x: 83, foot: 121, height: 100 },
-  { x: 138, foot: 121, height: 100 },
-  { x: 187, foot: 112, height: 91 },
-] as const;
 
 export interface LineupPick {
   readonly model: string;
@@ -56,7 +48,7 @@ export function backToFront(
 
 interface Stamp {
   readonly figure: PortraitFrames;
-  readonly spot: (typeof SPOTS)[number];
+  readonly spot: (typeof LINEUP_SPOTS)[number];
   readonly frame: number;
 }
 
@@ -101,7 +93,7 @@ export function drawLineup(
   if (!context) return;
   const image = context.createImageData(CANVAS_WIDTH, CANVAS_HEIGHT);
   for (const [index, figure] of figures.entries()) {
-    const spot = SPOTS[index];
+    const spot = LINEUP_SPOTS[index];
     if (spot) stamp(image, { figure, spot, frame: tick + index * 3 });
   }
   context.putImageData(image, 0, 0);
