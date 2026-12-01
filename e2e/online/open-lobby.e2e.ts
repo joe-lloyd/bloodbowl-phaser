@@ -80,7 +80,41 @@ test("a host who leaves takes the lobby off Open games @online", async ({
     await expect(listed).toBeVisible({ timeout: 30_000 });
 
     await hostPage.getByRole("button", { name: "Leave" }).click();
+    await hostPage.getByRole("button", { name: "Keep it open" }).click();
     await expect(listed).toBeHidden({ timeout: 15_000 });
+  } finally {
+    await hostContext.close();
+    await guestContext.close();
+  }
+});
+
+test("a host who abandons the lobby closes it for the guest @online", async ({
+  browser,
+}) => {
+  const hostContext = await browser.newContext();
+  const guestContext = await browser.newContext();
+  try {
+    const hostPage = await hostContext.newPage();
+    const guestPage = await guestContext.newPage();
+    const host = new OnlinePage(hostPage);
+    const guest = new OnlinePage(guestPage);
+    await hostPage.goto("/");
+    await host.signIn();
+    const code = await host.hostGame();
+    await guestPage.goto("/");
+    await guest.signIn();
+    await guest.joinGame(code);
+    await guest.expectInLobby(code);
+
+    await hostPage.getByRole("button", { name: "Leave" }).click();
+    await expect(hostPage.getByTestId("leave-lobby-dialog")).toBeVisible();
+    await shot(hostPage, "host-abandon-dialog");
+    await hostPage.getByRole("button", { name: "Abandon" }).click();
+
+    await expect(hostPage).toHaveURL(/\/$/, { timeout: 15_000 });
+    await expect(guestPage.getByText("This lobby has closed.")).toBeVisible({
+      timeout: 15_000,
+    });
   } finally {
     await hostContext.close();
     await guestContext.close();

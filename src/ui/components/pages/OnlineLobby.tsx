@@ -49,9 +49,9 @@ import {
   currentLobby,
   type LobbyPitch,
   setLobbyPitch,
-  unlistWhenHostLeaves,
   vacateWhenGuestLeaves,
 } from "./lobbyChoices";
+import { LeaveLobbyDialog } from "./LeaveLobbyDialog";
 import {
   acceptLobbyInvite,
   sendFixtureInvite,
@@ -122,6 +122,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
   const [joinInput, setJoinInput] = useState(link.code);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   const competitionFixture = (
     location.state as {
       competitionFixture?: HostedFixture;
@@ -259,7 +260,10 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           isHost={isHost}
           me={me}
           onLeave={() => {
-            unlistWhenHostLeaves(lobby, user.uid);
+            if (isHost) {
+              setConfirmingLeave(true);
+              return;
+            }
             setError(null);
             vacateWhenGuestLeaves(lobby, user.uid)
               .then(() => navigate("/"))
@@ -340,6 +344,16 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
       />
 
       {error && <ErrorText text={error} />}
+      {confirmingLeave && (
+        <LeaveLobbyDialog
+          lobby={lobby}
+          uid={user.uid}
+          onStay={() => {
+            setConfirmingLeave(false);
+          }}
+          onError={setError}
+        />
+      )}
     </PageShell>
   );
 }
