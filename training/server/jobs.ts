@@ -27,6 +27,8 @@ runs=$(dirname "$FLEET")/runs/$name
   "$FLEET" run "$name" "$games" "$seed" -- "$@"
   read sha tree < "$runs/sha"
   test "$sha" = "$(git rev-parse HEAD)" || { echo "Another fleet sync replaced this tree while the run started"; exit 1; }
+  ends=0
+  test -z "$FLEET_SECONDS" || ends=$(($(date +%s) + FLEET_SECONDS))
   while :; do
     "$FLEET" status "$name" > "$dir/status"
     played=0 total=0
@@ -36,6 +38,7 @@ runs=$(dirname "$FLEET")/runs/$name
     done < "$runs/shares"
     echo "{\"done\":$played,\"total\":$total}"
     test "$played" -lt "$total" || break
+    if test "$ends" -gt 0 && test "$(date +%s)" -ge "$ends"; then echo "Fleet shares were still missing after $FLEET_SECONDS seconds"; exit 1; fi
     sleep 30
   done
   "$FLEET" collect "$name"
@@ -144,12 +147,15 @@ interface Fleet {
   play: readonly string[];
 }
 
+const PAIRS_SECONDS = 6 * 60 * 60;
+
 function fleetJob({ kind, games, play }: Fleet, context: JobContext): Job {
   const { folder, id, seed, fleet } = context;
+  const limit = kind === "pairs" ? { FLEET_SECONDS: String(PAIRS_SECONDS) } : {};
   return {
     script: FLEET,
     args: [folder, id, kind, String(games), String(seed), ...play],
-    env: { FLEET: fleet },
+    env: { FLEET: fleet, ...limit },
   };
 }
 

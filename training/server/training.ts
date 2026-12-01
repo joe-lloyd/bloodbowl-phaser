@@ -378,6 +378,7 @@ async function advanceRound(ctx: Ctx, at: At) {
       rmSync(round.dir, { recursive: true, force: true });
       return true;
     case "failed":
+      stopRemote(ctx, loop, job);
       finish(
         ctx,
         round,
