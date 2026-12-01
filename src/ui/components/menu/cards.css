@@ -1,0 +1,155 @@
+.mn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.mn-tcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #2c3039;
+  border-radius: 4px;
+  background: #15171c;
+  color: #f1ebdd;
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+.mn-tcard:hover {
+  border-color: rgb(227 180 72 / 0.6);
+  transform: translateY(-2px);
+}
+
+.mn-tcard-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border-radius: 4px;
+}
+
+.mn-tcard-link:focus-visible {
+  outline: 2px solid #e3b448;
+  outline-offset: -2px;
+}
+
+.mn-turf {
+  display: block;
+  padding: 14px 18px 6px;
+  border-bottom: 3px solid #2c3039;
+  background:
+    radial-gradient(ellipse 70% 62% at 50% 74%, rgb(229 188 106 / 0.14), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 1px, transparent 1px 34px),
+    linear-gradient(#171a20, #121419);
+}
+
+.mn-tcard-body {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px 16px;
+}
+
+.mn-tcard-name {
+  font: 400 23px/1.05 Anton, Impact, sans-serif;
+  text-transform: uppercase;
+}
+
+.mn-tcard-meta {
+  font: 700 14px/1.2 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-tcard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.mn-tcard-extra {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+.mn-tcard-corner {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.mn-add {
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 250px;
+  border-style: dashed;
+  border-color: #4a4335;
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.01) 0 10px, transparent 10px 20px);
+  font: 700 18px/1 "Barlow Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a39b8c;
+}
+
+.mn-add:hover {
+  color: #f1ebdd;
+}
+
+.mn-add:focus-visible {
+  outline: 2px solid #e3b448;
+  outline-offset: 2px;
+}
+
+.mn-ring {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px dashed #6a5326;
+  border-radius: 50%;
+  font: 400 32px/1 Anton, Impact, sans-serif;
+  color: #e3b448;
+}
+
+@media (max-width: 699px) {
+  .mn-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mn-turf {
+    padding: 8px 10px 2px;
+  }
+
+  .mn-tcard-body {
+    gap: 5px;
+    padding: 9px 10px 12px;
+  }
+
+  .mn-tcard-name {
+    font-size: 17px;
+  }
+
+  .mn-tcard-meta {
+    font-size: 12px;
+  }
+
+  .mn-tcard-extra {
+    padding: 0 10px 12px;
+  }
+
+  .mn-add {
+    min-height: 190px;
+    font-size: 14px;
+  }
+
+  .mn-ring {
+    width: 48px;
+    height: 48px;
+  }
+}
