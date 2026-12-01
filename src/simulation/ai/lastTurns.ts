@@ -57,8 +57,14 @@ interface Thrown {
   rolls: RollTarget[];
 }
 
+const throwsNow = (c: Context, carrier: Player) =>
+  c.available.get(carrier.id)?.has("pass") === true;
+
 const throws = (c: Context, carrier: Player) =>
-  carrier.stats.PA > 0 && c.available.get(carrier.id)?.has("pass") === true;
+  carrier.stats.PA > 0 &&
+  (c.board.turnsLeft === 0
+    ? throwsNow(c, carrier)
+    : !hasSkill(carrier.skills, SkillType.MY_BALL));
 
 function cannotReach(c: Context, carrier: Player): boolean {
   const { board } = c;

@@ -165,6 +165,21 @@ describe("the last turns of a half", () => {
     expect(game.ctx.teams[0].players[1]?.gridPosition).toEqual({ x: 18, y: 1 });
   });
 
+  it("still sets the receiver up with one turn left after the carrier has acted", async () => {
+    const game = board(5, deepRunner);
+    game.ctx.gameService
+      .getState()
+      .turn.activatedPlayerIds.add("team1-player-1");
+    expect(await coachStep(game, createPlannerCoach())).toEqual({
+      command: {
+        type: "declare-action",
+        playerId: "team1-player-2",
+        action: "move",
+      },
+      note: "moves to deep (Rush: 2+)",
+    });
+  });
+
   it("moves the carrier instead with three turns left", async () => {
     const first = await coachStep(board(3, deepRunner), createPlannerCoach());
     expect(first).toEqual({
