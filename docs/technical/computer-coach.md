@@ -322,6 +322,15 @@ Only Sevens sells Desperate Measures, and only Sevens simulations grant them,
 so no team holds the card in Street, Gutter or Beach Bowl or in Deathbowl.
 The lab grants them with `--desperate-measures`.
 
+A paired Sevens run with the flag, against the coach before the change and
+over 5,376 games on fresh seeds, took 50.8% of the points, a change of
++0.76 points with a 95% interval of +0.33 to +1.19. No roster lay wholly
+below zero. The coach played the card 907 times and declined it 14 times,
+against 73 times for the heuristic. It passed 1,052 times instead of 136,
+and scored in the same turn after 485 of those passes instead of 60. The
+other game types play identical games, because no team there can hold the
+card.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
