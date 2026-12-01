@@ -40,7 +40,7 @@ offers and never builds a command itself. Its code is in
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
 | `feeding.ts`, `feedingSupport.ts` | Vampire endpoints and native Thrall support preparation             |
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
-| `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups and other decisions  |
+| `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups, Set Piece and more  |
 | `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
 | `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
@@ -304,6 +304,23 @@ to 7.3. In Gutter Bowl Dark Elves gained 7.3, 2.6 to 12.5, and Chaos Chosen
 7.3, 3.3 to 12.0. Per 100 team-matches of the rosters that hold each skill
 in Sevens, Hit and Run fell from 104 uses to 50 and Dump-Off from 20 to 3,
 while Pro went from none to 26.
+
+### Set Piece
+
+Set Piece is a Desperate Measure. While a team holds it, the engine offers it
+on every Pass but a Hail Mary Pass. Accepted, the throw is Accurate on a 2+
+and a team-mate catches on a 2+, whatever the PA, AG and markers.
+Interceptions are rolled as usual. `passTo` in `ballActivations.ts` prices a
+held card's pass twice, with the engine's targets and with 2+ for the throw
+and the catch, and keeps the better. The card pays `setPiece`, 10 by default,
+for spending a once-a-match card, so a pass already on a 2+ keeps it. At the
+offer, `decisions.ts` finds the pass the planner is throwing and accepts the
+card only when that pass was priced with it. Before, the heuristic took the
+card on the first pass of the match.
+
+Only Sevens sells Desperate Measures, and only Sevens simulations grant them,
+so no team holds the card in Street, Gutter or Beach Bowl or in Deathbowl.
+The lab grants them with `--desperate-measures`.
 
 ### Punt
 

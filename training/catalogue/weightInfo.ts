@@ -163,6 +163,12 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Worth of a thrower standing next to a Right Stuff carrier who could be thrown toward the end zone.",
   },
+  setPiece: {
+    label: "Spend Set Piece",
+    group: "ball",
+    description:
+      "Cost of spending Set Piece, the once-a-match card that makes a pass and its catch succeed on a 2+. A pass uses the card only when the better odds are worth more than this.",
+  },
   flank: {
     label: "Run the flank",
     group: "ball",

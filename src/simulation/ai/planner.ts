@@ -492,6 +492,7 @@ function planChoice({
       skillPlans,
       board,
       pending: point.pending,
+      planned: memory.get(game)?.activation,
     });
   if (point.phase === GamePhase.SETUP) return setupChoice(context);
   if (point.phase === GamePhase.KICKOFF)
@@ -533,6 +534,7 @@ interface PendingChoiceArgs {
   skillPlans: boolean;
   board: Board;
   pending: PendingDecision;
+  planned: Activation | undefined;
 }
 
 function pendingChoice({
@@ -541,11 +543,12 @@ function pendingChoice({
   skillPlans,
   board,
   pending,
+  planned,
 }: PendingChoiceArgs): CoachChoice | null {
   const { candidates, teamId } = point;
   if (pending.type === "kickoff-event")
     return kickoffPick({ game, teamId, w, pending }, candidates);
-  const index = decide({ board, pending, candidates, skillPlans, w });
+  const index = decide({ board, pending, candidates, skillPlans, w, planned });
   return index === null ? null : { index };
 }
 

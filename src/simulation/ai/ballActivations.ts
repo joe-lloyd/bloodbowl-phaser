@@ -52,6 +52,10 @@ import {
   scoringValue,
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
+import { holdsMeasure } from "../../game/inducements/matchInducements";
+import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
+
+const SET_PIECE_ROLL = 2;
 
 export const CORNERS = [
   [-1, -1],
@@ -551,6 +555,7 @@ interface BestThrowArgs {
   throwFrom: (Route | null)[];
   mate: Player;
   catchRoll: number;
+  setPiece: boolean;
 }
 
 function bestThrow({
@@ -559,6 +564,7 @@ function bestThrow({
   throwFrom,
   mate,
   catchRoll,
+  setPiece,
 }: BestThrowArgs): Throw | null {
   const { board } = c;
   const to = mate.gridPosition;
@@ -568,12 +574,14 @@ function bestThrow({
     const range = passRange(from, to);
     if (!range || from === to) continue;
     const thrower = { ...carrier, gridPosition: from };
-    const throwRoll = passTarget(
-      thrower,
-      board.theirs,
-      throwConditions(board.gs.getState(), thrower, range.type),
-      range
-    );
+    const throwRoll = setPiece
+      ? SET_PIECE_ROLL
+      : passTarget(
+          thrower,
+          board.theirs,
+          throwConditions(board.gs.getState(), thrower, range.type),
+          range
+        );
     const intercepted = notIntercepted(c, from, to);
     const transfer = [passRoll(carrier, throwRoll)];
     const reached = transferOutcome({
@@ -619,14 +627,8 @@ interface PassToArgs {
   escape: number;
 }
 
-function passTo({
-  c,
-  carrier,
-  mate,
-  throwFrom,
-  carrierReach,
-  escape,
-}: PassToArgs): Activation | null {
+function passTo(args: PassToArgs): Activation | null {
+  const { c, carrier, mate, carrierReach } = args;
   const { board, w } = c;
 
   const inEndZone = toGoal(board, mate.gridPosition) === 0;
@@ -638,36 +640,46 @@ function passTo({
     handoverPace(c, carrier, mate);
   if (insufficientProgress(c, scoreChance, progress - w.advance * 4))
     return null;
-  const catchRoll = catchTarget(
-    mate,
-    board.theirs,
+  const cards = holdsMeasure(
     board.gs.getState(),
-    "pass"
+    board.us,
+    DesperateMeasure.SET_PIECE
+  )
+    ? [false, true]
+    : [false];
+  const passes = cards.flatMap(
+    (setPiece) =>
+      pricedPass({ ...args, scoring: scoreChance > 0, progress }, setPiece) ??
+      []
   );
-  const best = bestThrow({
-    c: c,
-    carrier: carrier,
-    throwFrom: throwFrom,
-    mate: mate,
-    catchRoll: catchRoll,
-  });
+  return bestBy(passes, (pass) => pass.value) ?? null;
+}
+
+interface PricedPassArgs extends PassToArgs {
+  scoring: boolean;
+  progress: number;
+}
+
+function pricedPass(
+  { c, carrier, mate, throwFrom, escape, scoring, progress }: PricedPassArgs,
+  setPiece: boolean
+): Activation | null {
+  const { board, w } = c;
+  const catchRoll = setPiece
+    ? SET_PIECE_ROLL
+    : catchTarget(mate, board.theirs, board.gs.getState(), "pass");
+  const best = bestThrow({ c, carrier, throwFrom, mate, catchRoll, setPiece });
   if (!best) return null;
-  const scoring = scoreChance > 0;
   const chance = scoring ? best.scoreChance : best.chance;
+  const reach = best.chance;
+  const outcome = { scoring, chance, escape, progress, reach, held: best.held };
   return {
     player: carrier,
     action: "pass",
-    intent: { kind: "pass", to: mate, route: best.route },
+    intent: { kind: "pass", to: mate, route: best.route, setPiece },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
-      transferValue(c, carrier, {
-        scoring,
-        chance,
-        escape,
-        progress,
-        reach: best.chance,
-        held: best.held,
-      }) - 2,
+      transferValue(c, carrier, outcome) - 2 - (setPiece ? w.setPiece : 0),
     rolls: best.rolls,
   };
 }

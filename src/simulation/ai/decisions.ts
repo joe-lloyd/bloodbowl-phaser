@@ -21,7 +21,13 @@ import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
 import { type Context, context } from "./activationContext";
-import type { Available } from "./activations";
+import {
+  type Activation,
+  type Available,
+  continuationPlans,
+  planIdentity,
+} from "./activations";
+import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
 import type { ActionType } from "../../types/events";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 import { targetValue } from "./blockActivations";
@@ -281,6 +287,7 @@ interface SkillReactionChoiceArgs {
   pending: PendingOf<"reaction">;
   candidates: readonly Candidate[];
   price: Pricing;
+  planned: Activation | undefined;
 }
 
 const reactionPick = (candidates: readonly Candidate[], accept: boolean) =>
@@ -294,14 +301,41 @@ function skillReactionChoice({
   pending,
   candidates,
   price,
+  planned,
 }: SkillReactionChoiceArgs): number | null {
   if (pending.skill === SkillType.WRESTLE)
     return wrestleChoice(board, pending, candidates);
   if (!price) return null;
   if (pending.skill === SkillType.BLOODLUST)
     return bloodlustChoice(board, pending, candidates);
+  if (pending.skill === DesperateMeasure.SET_PIECE)
+    return reactionPick(candidates, pricedWithSetPiece(price(), pending, planned));
   const accept = reactionAnswer(price(), pending);
   return accept === null ? null : reactionPick(candidates, accept);
+}
+
+function pricedWithSetPiece(
+  c: Context,
+  pending: PendingOf<"reaction">,
+  planned: Activation | undefined
+): boolean {
+  const passer = c.board.ours.find((p) => p.id === pending.playerId);
+  if (!passer) return false;
+  const passes = continuationPlans({
+    board: c.board,
+    w: c.w,
+    player: passer,
+    action: "pass",
+    blitzBlockUsed: false,
+    available: c.available,
+    skillPlans: c.skillPlans,
+  }).filter((plan) => plan.intent.kind === "pass");
+  const thrown =
+    passes.find(
+      (plan) =>
+        planned !== undefined && planIdentity(plan) === planIdentity(planned)
+    ) ?? passes[0];
+  return thrown?.intent.kind === "pass" && thrown.intent.setPiece;
 }
 
 function bloodlustChoice(
@@ -360,6 +394,7 @@ interface DecideArgs {
   candidates: readonly Candidate[];
   skillPlans?: boolean;
   w?: Weights;
+  planned?: Activation | undefined;
 }
 
 function waiting(board: Board): Available {
@@ -418,7 +453,13 @@ export function decide(args: DecideArgs): number | null {
     case "bite-target":
       return biteChoice(board, candidates);
     case "reaction":
-      return skillReactionChoice({ board, pending, candidates, price });
+      return skillReactionChoice({
+        board,
+        pending,
+        candidates,
+        price,
+        planned: args.planned,
+      });
   }
 }
 
