@@ -14,14 +14,13 @@ import {
 } from "../../src/boundary/layeredArt";
 import { byCodeUnit } from "../../src/game/core/order";
 import manifest from "../../src/game/presentation/spriteManifest.json";
-import { packLayer, sameLayer } from "./spriteFiles";
+import { packLayer, portraitOf, sameLayer } from "./spriteFiles";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SPRITES = path.join(ROOT, "public/sprites/bloodbowl");
 const LAYERED_DIR = "layered";
 const SHADE = "~shade";
 const PORTRAIT = "portrait";
-const PORTRAIT_FRAMES = "idle/se/";
 const PACK_SLACK = 1.01;
 const REINSTALL = "Re-install the model with scripts/sprites/factory/install_layered.py.";
 
@@ -100,25 +99,6 @@ function needlessDepth(layer: LayerData, boxes: ReadonlyMap<string, Box>): numbe
   return found;
 }
 
-function portraitOf(layer: LayerData): LayerData {
-  const names = Object.keys(layer.frames)
-    .filter((name) => name.startsWith(PORTRAIT_FRAMES))
-    .sort(byCodeUnit);
-  const frames: Record<string, FrameRect> = {};
-  const planes: Uint8Array[][] = [[], [], []];
-  let offset = 0;
-  for (const name of names) {
-    const [x, y, w, h, start] = layer.frames[name] ?? [0, 0, 0, 0, 0];
-    for (const [plane, chunk] of planes.entries()) {
-      const base = plane * layer.pixels + start;
-      chunk.push(layer.planes.subarray(base, base + w * h));
-    }
-    frames[name] = [x, y, w, h, offset];
-    offset += w * h;
-  }
-  return { frames, pixels: offset, planes: Buffer.concat(planes.flat()) };
-}
-
 function overpacked({ file, bytes, layer }: Packed): string[] {
   const best = packLayer(layer).length;
   if (bytes.length <= best * PACK_SLACK) return [];
@@ -137,7 +117,7 @@ function checkBody(dir: string, layers: readonly string[]): string[] {
   for (const [at, portrait] of portraits.entries()) {
     const source = full[at];
     if (source && !sameLayer(portraitOf(source.layer), portrait.layer)) {
-      problems.push(`${portrait.file}: not the idle/se frames of ${source.file}. ${REINSTALL}`);
+      problems.push(`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`);
     }
   }
   return problems;

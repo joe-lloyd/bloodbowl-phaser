@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { calculateTeamValue, type Team } from "../../../types/Team";
-import { RosterLineup } from "../common/RosterLineup";
+import { TeamLineup } from "../common/TeamLineup";
 import { Chip, HudButton } from "../componentWarehouse/HudKit";
 import { Title } from "../componentWarehouse/HudTitle";
 import { matchesFilter } from "./teamIssues";
@@ -43,7 +43,7 @@ function PickCard({
       onClick={onPick}
     >
       <span className="mn-turf">
-        <RosterLineup roster={team.rosterName} />
+        <TeamLineup team={team} />
       </span>
       <span className="mn-tcard-body">
         <span className="mn-tcard-name">{team.name}</span>

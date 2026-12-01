@@ -7,6 +7,7 @@ import {
   readLayerBlob,
   readLayerHeader,
   writeLayerBlob,
+  type FrameRect,
   type LayerData,
   type LayerIndex,
 } from "../../src/boundary/layeredArt";
@@ -26,6 +27,27 @@ function sortedFrames(layer: LayerData): string {
 
 export function sameLayer(a: LayerData, b: LayerData): boolean {
   return a.pixels === b.pixels && sortedFrames(a) === sortedFrames(b) && Buffer.from(a.planes).equals(Buffer.from(b.planes));
+}
+
+const PORTRAIT_FRAMES = ["idle/se/", "idle/e/"] as const;
+
+export function portraitOf(layer: LayerData): LayerData {
+  const names = Object.keys(layer.frames)
+    .filter((name) => PORTRAIT_FRAMES.some((prefix) => name.startsWith(prefix)))
+    .sort(byCodeUnit);
+  const frames: Record<string, FrameRect> = {};
+  const planes: Uint8Array[][] = [[], [], []];
+  let offset = 0;
+  for (const name of names) {
+    const [x, y, w, h, start] = layer.frames[name] ?? [0, 0, 0, 0, 0];
+    for (const [plane, chunk] of planes.entries()) {
+      const base = plane * layer.pixels + start;
+      chunk.push(layer.planes.subarray(base, base + w * h));
+    }
+    frames[name] = [x, y, w, h, offset];
+    offset += w * h;
+  }
+  return { frames, pixels: offset, planes: Buffer.concat(planes.flat()) };
 }
 
 export function readLayerFiles(base: string): LayerData {

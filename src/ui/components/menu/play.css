@@ -409,3 +409,10 @@
   margin-top: 14px;
   background: linear-gradient(90deg, transparent, #d72631, transparent);
 }
+
+.mn-lineup canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}

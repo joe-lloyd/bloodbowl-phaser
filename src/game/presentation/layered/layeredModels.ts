@@ -9,7 +9,10 @@ import {
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
 import { MATCH_STYLE } from "../matchStyle";
+import { composeFrame, type LookLayers } from "./compose";
+import { finishFrame, type FinishedFrame } from "./finish";
 import { buildLookAtlas, type LookAtlas } from "./lookAtlas";
+import { colourTable } from "./paint";
 import { lookKey, resolveLook, type ResolvedLook } from "./looks";
 
 const LAYERED = parseLayeredModels(manifest);
@@ -76,11 +79,15 @@ function lookAtlasKey(request: LookRequest, look: ResolvedLook): string {
   return `look:${lookKey(request.model, look)}:${colourKey(request.colors)}:${request.scope ?? "match"}`;
 }
 
-async function build(art: LayeredModel, request: LookRequest, look: ResolvedLook): Promise<LookAtlas> {
+async function loadLook(request: LookRequest, look: ResolvedLook): Promise<LookLayers> {
   const load = (names: readonly string[]) => Promise.all(names.map((layer) => loadLayer(request, look.body, layer)));
   const [layers, shades] = await Promise.all([load(look.layers), load(look.shades)]);
+  return { layers, shades };
+}
+
+async function build(art: LayeredModel, request: LookRequest, look: ResolvedLook): Promise<LookAtlas> {
   return buildLookAtlas({
-    look: { layers, shades },
+    look: await loadLook(request, look),
     names: frameNames(art, request.scope ?? "match"),
     size: art.frame,
     palette: art.layered.palette,
@@ -100,6 +107,24 @@ export function loadLookAtlas(request: LookRequest): Promise<LookAtlas> {
     atlases.set(key, pending);
   }
   return pending;
+}
+
+export interface PortraitFrames {
+  readonly frames: readonly FinishedFrame[];
+  readonly table: Uint8ClampedArray;
+}
+
+export async function loadPortraitFrames(request: PlayerLookRequest): Promise<PortraitFrames> {
+  const art = LAYERED.get(request.model);
+  if (!art) throw new Error(`${request.model} has no layered art`);
+  const portrait: LookRequest = { ...request, scope: "portrait" };
+  const look = await loadLook(portrait, resolveLook(art, request.appearance));
+  return {
+    frames: Array.from({ length: art.animations["idle"] ?? 0 }, (_, i) =>
+      finishFrame(composeFrame(look, `idle/e/${String(i)}`), art.layered.palette)
+    ),
+    table: colourTable(art.layered.palette, request.colors),
+  };
 }
 
 export function releaseLookAtlas(request: LookRequest): void {

@@ -138,16 +138,16 @@ function portraitMismatches(model: string): string[] {
       const small = `${base}/portrait/${name}`;
       if (!existsSync(`${small}${LAYER_FILE}`)) return `${small} is missing`;
       const full = readLayerIndex(`${base}/${name}`).frames;
-      const wanted = Object.keys(full).filter((frame) => frame.startsWith("idle/se/")).sort((a, b) => a.localeCompare(b));
+      const wanted = Object.keys(full).filter((frame) => frame.startsWith("idle/se/") || frame.startsWith("idle/e/")).sort((a, b) => a.localeCompare(b));
       const got = readLayerIndex(small).frames;
       const same = wanted.every((frame) => got[frame]?.slice(0, 4).join(',') === full[frame]?.slice(0, 4).join(','));
-      return same && Object.keys(got).length === wanted.length ? [] : `${small} does not hold the idle/se frames`;
+      return same && Object.keys(got).length === wanted.length ? [] : `${small} does not hold the idle/se and idle/e frames`;
     })
   );
 }
 
 describe("portrait layers", () => {
-  it("give every layer of every model a portrait copy with its idle/se frames", () => {
+  it("give every layer of every model a portrait copy with its idle/se and idle/e frames", () => {
     const fix = "re-install the model with python3 install_layered.py in scripts/sprites/factory";
     expect(MODELS.flatMap((MODEL) => portraitMismatches(MODEL)), fix).toEqual([]);
   });
