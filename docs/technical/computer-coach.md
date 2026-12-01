@@ -31,6 +31,8 @@ offers and never builds a command itself. Its code is in
 | `activations.ts`                  | Valued activation proposals, target identity and continuation       |
 | `activationContext.ts`            | What every activation is judged against: routes, turnover cost      |
 | `ballActivations.ts`              | Scoring, carrying, hand-offs, passes, receivers and pick-ups        |
+| `threat.ts`                       | The team's chance to score next turn, through each player           |
+| `setPiece.ts`                     | The Set Piece roll and whether the team still holds the card        |
 | `blockActivations.ts`             | Blocks, blitzes and the assists for a hit on their carrier          |
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
@@ -330,6 +332,45 @@ against 73 times for the heuristic. It passed 1,052 times instead of 136,
 and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
+
+### The scoring threat
+
+`threat.ts` estimates how likely the team is to score next turn through each
+player, if he stands on a given square when this turn ends. A player's threat
+is three chances multiplied:
+
+- Reach: he gets from the square into the end zone next turn with the ball,
+  over his whole Movement and Rushes, with the game type's Rush target, Sure
+  Feet, Dodge, Break Tackle and Reckless crossings, through the tackle zones
+  as they stand. `scoreChances` in `routes.ts` searches backwards from the end
+  zone once per player, so one search gives the reach from every square. It
+  equals the best route `routesFor` finds from that square on a board with
+  him moved there, without jumps.
+- Delivery: the ball gets to him first. It is 1 for the carrier. For anyone
+  else it is the better of a hand-off, where the carrier walks beside him next
+  turn and he catches, and a pass from where the carrier stands, with Pass,
+  Catch, interceptions and Set Piece. A My Ball carrier delivers nothing.
+- Cover: `threatCover`, 0.15 by default, is the chance that each opponent who
+  can reach the square stops him before our next turn.
+
+The team's threat is the chance that at least one player delivers. The threat
+is a bonus on top of the old values, which all stay: a receiver square keeps
+`receiver`, 6, a deep square keeps `deep`, 20, times the throw's accuracy less
+`deepCrowd`, 2, for each nearby opponent, and a flank square keeps its `flank`
+value. Each adds `threat`, 20 by default, times the threat the receiver adds
+there, but only where its old value is above zero, so the bonus never switches
+on a square the old rules leave off. The receiver's own square counts at its
+bonus, so a move pays only the threat it adds, and a receiver adds little
+beside a carrier who can run in himself. The squares are the old ones: nine
+squares two to four ahead of the carrier, the deep squares for one deep
+receiver and the flank squares for one runner. The reach searches and the
+opponent counts are kept for the whole decision, and the role squares are built
+once per declaration rather than once per player.
+
+A lineman carrier whose Long pass rarely lands now sends his catcher deep,
+because a hand-off next turn delivers the ball. With several catchers the first
+goes deep. Once the carrier has acted, a cage corner is still worth 24, more
+than most receiver squares.
 
 ### Punt
 
