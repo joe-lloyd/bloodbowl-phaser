@@ -361,7 +361,7 @@ describe("TeamSelect layout", () => {
   });
 
   const blocks = () =>
-    [...container.querySelectorAll(".mn-matchup > *")].map(
+    [...container.querySelectorAll(":scope .mn-matchup > *")].map(
       (block) => block.className
     );
 
