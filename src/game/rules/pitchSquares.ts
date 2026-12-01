@@ -107,6 +107,15 @@ function ringAround(from: Square, distance: number): Square[] {
   return ring;
 }
 
+export function freeNeighbours(
+  from: Square,
+  occupied: (square: Square) => boolean
+): Square[] {
+  return ringAround(from, 1).filter(
+    (square) => isStandableSquare(square) && !occupied(square)
+  );
+}
+
 export function nearestFreeSquare(
   from: Square,
   occupied: (square: Square) => boolean

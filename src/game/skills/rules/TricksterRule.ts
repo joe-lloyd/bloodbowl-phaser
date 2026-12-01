@@ -2,7 +2,7 @@ import { SkillType } from "../../../types/Skills";
 import { type Player } from "../../../types/Player";
 import { type SkillRule } from "../SkillRule";
 import { type ReactionDecisionAnswer } from "../../../types/decisions";
-import { isStandableSquare } from "../../rules/pitchSquares";
+import { freeNeighbours } from "../../rules/pitchSquares";
 
 function tricksterSquares(
   base: { x: number; y: number },
@@ -13,25 +13,10 @@ function tricksterSquares(
       .filter((p) => p.gridPosition)
       .map((p) => `${String(p.gridPosition!.x)},${String(p.gridPosition!.y)}`)
   );
-  const candidates: { x: number; y: number }[] = [];
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const square = { x: base.x + dx, y: base.y + dy };
-      if ((dx !== 0 || dy !== 0) && isFreeOnPitch(square, occupied)) {
-        candidates.push(square);
-      }
-    }
-  }
-  candidates.sort((a, b) => a.y - b.y || a.x - b.x);
-  return candidates;
+  return freeNeighbours(base, (square) =>
+    occupied.has(`${String(square.x)},${String(square.y)}`)
+  ).sort((a, b) => a.y - b.y || a.x - b.x);
 }
-
-const isFreeOnPitch = (
-  square: { x: number; y: number },
-  occupied: Set<string>
-): boolean =>
-  isStandableSquare(square) &&
-  !occupied.has(`${String(square.x)},${String(square.y)}`);
 
 export const TricksterRule: SkillRule = {
   async onBlockDeclared(ctx, self) {
