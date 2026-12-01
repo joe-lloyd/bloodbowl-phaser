@@ -2,9 +2,9 @@
 
     python3 portrait_layers.py [model ...]
 
-A portrait only draws the idle animation facing south-east, about 2% of a layer's pixels, but a layer file
-holds every animation and facing. For each <body>/<layer>.{json,bin} of an installed model this writes
-<body>/portrait/<layer>.{json,bin} in the same format with only the idle/se frames, so a team page
+A portrait only draws the idle animation facing south-east, and a team lineup the idle animation facing
+east, about 4% of a layer's pixels, but a layer file holds every animation and facing. For each <body>/<layer>.{json,bin} of an installed model this writes
+<body>/portrait/<layer>.{json,bin} in the same format with only the idle/se and idle/e frames, so a team page
 downloads kilobytes per player instead of megabytes. install_layered.py calls it for every model it
 installs, on the unpacked .json/.bin layers before packing them into .layer files; re-install a model
 to rebuild its portraits.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 SPRITES = Path(__file__).resolve().parents[3] / "public" / "sprites" / "bloodbowl"
 PORTRAIT = "portrait"
-FRAMES = "idle/se/"
+FRAMES = ("idle/se/", "idle/e/")
 
 
 def portrait_layer(meta, planes):

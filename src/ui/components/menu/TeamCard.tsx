@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { calculateTeamValue, type Team } from "../../../types/Team";
-import { RosterLineup } from "../common/RosterLineup";
+import { TeamLineup } from "../common/TeamLineup";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import "./cards.css";
 
@@ -28,7 +28,7 @@ export function TeamCard({
           className="mn-turf"
           style={{ borderBottomColor: numToHex(team.colors.primary) }}
         >
-          <RosterLineup roster={team.rosterName} />
+          <TeamLineup team={team} />
         </span>
         <span className="mn-tcard-body">
           <span className="mn-tcard-name">{team.name}</span>

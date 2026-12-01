@@ -62,14 +62,14 @@ export function SavedMatchCard({
         data-testid="resume-local-match"
       >
         <span className="mn-score-line">
-          <RosterLineup roster={save.homeRoster} />
+          <RosterLineup roster={save.homeRoster} flip />
           <span className="mn-score">
             {save.homeScore} : {save.awayScore}
             <small>
               Half {save.half} · Turn {save.turn}
             </small>
           </span>
-          <RosterLineup roster={save.awayRoster} flip />
+          <RosterLineup roster={save.awayRoster} />
         </span>
         <span className="mn-saved-names">
           <span className="hud-label text-hud-gold">

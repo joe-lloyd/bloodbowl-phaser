@@ -6,7 +6,7 @@ import {
 import type { Venue } from "../../../game/variants/pitchLayouts";
 import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
 import { calculateTeamValue, type Team } from "../../../types/Team";
-import { RosterLineup } from "../common/RosterLineup";
+import { TeamLineup } from "../common/TeamLineup";
 import { VenuePicker } from "../common/VenuePicker";
 import { Title } from "../componentWarehouse/HudTitle";
 import { MenuIcon, type MenuIconName } from "../menu/MenuIcon";
@@ -149,7 +149,7 @@ export function TeamSlot({
       onClick={onOpen}
     >
       <span className="hud-label text-hud-gold">{role}</span>
-      <RosterLineup roster={team.rosterName} flip={flip} />
+      <TeamLineup team={team} flip={flip} />
       <span>
         <span className="mn-slot-name">{team.name}</span>
         <span className="mn-slot-meta">
