@@ -476,7 +476,7 @@ test("an online match between two machines stays in sync", async () => {
   );
 
   for (const coach of [host, guest]) {
-    await coach.page.goto("/");
+    await coach.page.goto("/coach");
 
     await coach.page
       .getByRole("button", { name: "Sign in", exact: true })

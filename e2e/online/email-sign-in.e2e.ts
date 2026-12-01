@@ -11,7 +11,7 @@ test("a coach creates an email account, signs out and back in @online", async ({
   const openSignIn = () =>
     page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-  await page.goto("/");
+  await page.goto("/coach");
   await openSignIn();
   await dialog
     .getByRole("button", { name: "New here? Create an account" })
