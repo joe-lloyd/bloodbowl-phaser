@@ -423,29 +423,25 @@ export class ThrowTeammateOperation extends GameOperation {
       .getPassController()
       .measureRange(from, { x: this.aimX, y: this.aimY });
 
+    const rollName =
+      this.mode === "throw" ? "Throw Team-mate" : "Kick Team-mate";
     let extra = 0;
-    if (
-      this.mode === "throw" &&
-      hasSkill(thrower.skills, SkillType.STRONG_ARM)
-    ) {
+    if (hasSkill(thrower.skills, SkillType.STRONG_ARM)) {
       extra = 1;
       eventBus.emit(GameEventNames.SkillTriggered, {
         playerId: thrower.id,
         skill: SkillType.STRONG_ARM,
-        effect: "Strong Arm: +1 to the Throw Team-mate roll",
+        effect: `Strong Arm: +1 to the ${rollName} roll`,
       });
     }
 
     const test = gameService
       .getPassController()
       .testAccuracy(
-        { player: thrower,passRange,markingOpponents: marking,extraModifier: extra+weatherEffects(gameService.getState().weather).passingAbility,rollName: this.mode==="throw"? "Throw Team-mate":"Kick Team-mate" }      );
+        { player: thrower,passRange,markingOpponents: marking,extraModifier: extra+weatherEffects(gameService.getState().weather).passingAbility,rollName }      );
     return {
       fumbled: test.fumbled,
-      bullseye:
-        this.mode === "throw" &&
-        test.accurate &&
-        hasSkill(thrower.skills, SkillType.BULLSEYE),
+      bullseye: test.accurate && hasSkill(thrower.skills, SkillType.BULLSEYE),
       superbThrow: test.accurate,
     };
   }

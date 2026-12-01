@@ -800,7 +800,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "+1 to the Throw Team-mate roll.",
+    description: "+1 to the Throw Team-mate or Kick Team-mate roll.",
   },
   "Squig Rage": {
     kind: "trait",

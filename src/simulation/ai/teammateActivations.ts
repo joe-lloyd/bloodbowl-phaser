@@ -122,7 +122,7 @@ function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
     -(PassController.rangeValue(from, aim) ?? 3) -
     board.marks.getUint8(key(from)) +
     weatherEffects(board.weather).passingAbility +
-    (!kick && hasSkill(thrower.skills, SkillType.STRONG_ARM) ? 1 : 0);
+    (hasSkill(thrower.skills, SkillType.STRONG_ARM) ? 1 : 0);
   const PA = thrower.stats.PA;
   const [superb, fumble] = accuracyCounts(PA, modifier);
   const hungry = hasSkill(thrower.skills, SkillType.ALWAYS_HUNGRY) ? 1 / 6 : 0;
@@ -349,7 +349,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
     aim: aim,
     from: from,
     odds: odds,
-    bullseye: !odds.kick && hasSkill(thrower.skills, SkillType.BULLSEYE),
+    bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
   });
   for (const { at, p, superb } of descents) {
     const [lands, worth] = at

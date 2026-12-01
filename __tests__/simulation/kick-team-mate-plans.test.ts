@@ -124,6 +124,28 @@ describe("Kick Team-mate plans", () => {
     });
   });
 
+  it("counts Strong Arm on a kick, so a PA 5 kicker with it out-kicks a PA 5 thrower", async () => {
+    const subject = lastTurn([
+      punter({
+        skills: [SkillType.KICK_TEAM_MATE, SkillType.STRONG_ARM],
+        stats: { ...OGRE, PA: 5 },
+      }),
+      blocker(),
+      gnoblar,
+    ]);
+
+    expect(await step(subject)).toEqual({
+      type: "declare-action",
+      playerId: idOf(subject, 0),
+      action: "throwTeamMate",
+    });
+    expect(await step(subject)).toMatchObject({
+      type: "throw-teammate",
+      throwerId: idOf(subject, 0),
+      mode: "kick",
+    });
+  });
+
   it("offers a player with both traits a kick and a throw, and takes the throw", async () => {
     const both = punter({
       skills: [SkillType.KICK_TEAM_MATE, SkillType.THROW_TEAM_MATE],
