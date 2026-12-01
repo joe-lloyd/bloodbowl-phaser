@@ -13,7 +13,7 @@ import { CatchOperation } from "./CatchOperation";
 import { passModifier } from "../kickoff/ballConditions";
 import { ArmourOperation } from "./ArmourOperation";
 import { settleOffObstacle } from "../rules/ballFlight";
-import { isOnPitch, isWallSquare } from "../rules/pitchSquares";
+import { freeNeighbours, isOnPitch, isWallSquare } from "../rules/pitchSquares";
 import { ricochetDrop, ricochetPath } from "../rules/ricochetPass";
 import { holdsMeasure, offerMeasure } from "../inducements/matchInducements";
 import { DesperateMeasure } from "../inducements/desperateMeasures";
@@ -174,6 +174,9 @@ function onTheBallReactors(
     );
 }
 
+const squareKey = (square: Square): string =>
+  `${String(square.x)},${String(square.y)}`;
+
 function occupiedSquares(
   gameService: IGameService,
   players: Player[],
@@ -184,18 +187,12 @@ function occupiedSquares(
     const teamPlayers = gameService.getTeam(teamId)?.players ?? [];
     for (const player of teamPlayers) {
       if (player.id !== mover.id && player.gridPosition) {
-        occupied.add(
-          `${String(player.gridPosition.x)},${String(player.gridPosition.y)}`
-        );
+        occupied.add(squareKey(player.gridPosition));
       }
     }
   }
   return occupied;
 }
-
-const isFreeOnPitch = (square: Square, occupied: Set<string>): boolean =>
-  isOnPitch(square) &&
-  !occupied.has(`${String(square.x)},${String(square.y)}`);
 
 function onTheBallStep(
   gameService: IGameService,
@@ -205,15 +202,9 @@ function onTheBallStep(
   target: Square
 ): Square | undefined {
   const occupied = occupiedSquares(gameService, [passer, reactor], reactor);
-  const candidates: Square[] = [];
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      const square = { x: from.x + dx, y: from.y + dy };
-      if ((dx !== 0 || dy !== 0) && isFreeOnPitch(square, occupied)) {
-        candidates.push(square);
-      }
-    }
-  }
+  const candidates = freeNeighbours(from, (square) =>
+    occupied.has(squareKey(square))
+  );
   candidates.sort(
     (a, b) =>
       distance(a, target) - distance(b, target) || a.y - b.y || a.x - b.x

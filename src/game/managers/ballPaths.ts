@@ -1,5 +1,5 @@
 import { GameConfig } from "../../config/GameConfig";
-import { isStandableSquare } from "../rules/pitchSquares";
+import { freeNeighbours } from "../rules/pitchSquares";
 import { type Player, PlayerStatus } from "@/types/Player";
 import { SkillType, hasSkill } from "@/types/Skills";
 import { type Team } from "@/types/Team";
@@ -76,24 +76,15 @@ function kickoffOnTheBallStep(
   }
 ): Square | undefined {
   const { occupied, opponents, isTeam1Kicking, ball } = move;
-  const candidates: Square[] = [];
-  for (let dx = -1; dx <= 1; dx++) {
-    for (let dy = -1; dy <= 1; dy++) {
-      const square = { x: current.x + dx, y: current.y + dy };
-      const staysOwnHalf = isTeam1Kicking
-        ? square.x >= GameConfig.PITCH_WIDTH / 2
-        : square.x < GameConfig.PITCH_WIDTH / 2;
-      if (
-        (dx !== 0 || dy !== 0) &&
-        isStandableSquare(square) &&
-        staysOwnHalf &&
-        !isMarkedAt(square, opponents) &&
-        !occupied.has(`${String(square.x)},${String(square.y)}`)
-      ) {
-        candidates.push(square);
-      }
-    }
-  }
+  const staysOwnHalf = (square: Square) =>
+    isTeam1Kicking
+      ? square.x >= GameConfig.PITCH_WIDTH / 2
+      : square.x < GameConfig.PITCH_WIDTH / 2;
+  const candidates = freeNeighbours(current, (square) =>
+    occupied.has(`${String(square.x)},${String(square.y)}`)
+  ).filter(
+    (square) => staysOwnHalf(square) && !isMarkedAt(square, opponents)
+  );
   candidates.sort(
     (a, b) => distance(a, ball) - distance(b, ball) || a.y - b.y || a.x - b.x
   );

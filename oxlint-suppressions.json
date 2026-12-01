@@ -3690,7 +3690,7 @@
       "count": 6
     },
     "typescript/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1

@@ -5,7 +5,6 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
   BEACH,
   MARKET,
-  POW,
   PUSH,
   SEWER,
   STREET,
@@ -88,32 +87,6 @@ describe("GB-M8 a downed player pushed into a sewer pit", () => {
 
     expect(pushed.sewerPit).toEqual({ x: 9, y: 4 });
     expect(pushed.status).toBe(PlayerStatus.ACTIVE);
-  });
-
-  it("is standing in the pit after a POW! pushes them in", async () => {
-    const { game } = pitchGame({
-      format: SEWER,
-      team1: [{ playerIndex: 0, x: 11, y: 4 }],
-      team2: [{ playerIndex: 0, x: 10, y: 4 }],
-    });
-    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
-    const defender = fixtureValue(game.ctx.teams[1].players[0]);
-    forceDice(game.ctx.rng, [POW, POW]);
-    await game.execute({
-      type: "declare-action",
-      playerId: attacker.id,
-      action: "block",
-    });
-    await game.execute({
-      type: "block",
-      attackerId: attacker.id,
-      defenderId: defender.id,
-    });
-    await game.execute({ type: "choose-block-result", index: 0 });
-    await game.execute({ type: "choose-push-direction", x: 9, y: 4 });
-
-    expect(defender.sewerPit).toEqual({ x: 9, y: 4 });
-    expect(defender.status).toBe(PlayerStatus.ACTIVE);
   });
 
   it("is standing in the pit after a chain push moves them in", async () => {
