@@ -266,10 +266,7 @@ class ComputerSession {
     for (const coach of this.computerCoaches.values()) coach.close();
     this.autosave?.dispose();
     const slot = this.options.autosave?.slot;
-    if (this.autosave && this.engine.getPhase() === GamePhase.GAME_OVER) {
-      if (slot) slot.clear();
-      else clearMatchSave();
-    }
+    if (this.autosave && this.engine.getPhase() === GamePhase.GAME_OVER) clearMatchSave(slot);
     this.eventBus.dispose();
   }
 

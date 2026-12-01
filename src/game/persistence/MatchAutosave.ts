@@ -4,6 +4,7 @@ import { type IGameService } from "../../services/interfaces/IGameService";
 import { GameEventNames } from "../../types/events";
 import { type MatchSave } from "../../headless/serialization";
 import {
+  matchSaveClears,
   type MatchSaveRepository,
   writeMatchSave,
 } from "./MatchSaveRepository";
@@ -20,6 +21,7 @@ export class MatchAutosave {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
   private revision = 0;
+  private readonly clearsBefore = matchSaveClears();
   private readonly boundaryHandler = () => {
     this.schedule();
   };
@@ -83,7 +85,8 @@ export class MatchAutosave {
   private async flushRevision(revision: number): Promise<boolean> {
     await this.gameService.getFlowContext().flowManager.whenIdle();
     await whenEngineQuiet();
-    if (this.disposed || revision !== this.revision) return false;
+    if (this.disposed || revision !== this.revision || this.cleared())
+      return false;
     if (this.midChoice()) {
       this.schedule();
       return false;
@@ -95,6 +98,10 @@ export class MatchAutosave {
       writeMatchSave(save);
     }
     return true;
+  }
+
+  private cleared(): boolean {
+    return matchSaveClears() !== this.clearsBefore;
   }
 
   private kickBetweenTurns(): boolean {

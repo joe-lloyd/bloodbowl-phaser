@@ -129,8 +129,9 @@ export const deathbowlSaveSlot: MatchSaveRepository =
     browserStorage(),
     DEATHBOWL_SAVE_STORAGE_KEY
   );
-const repositoryState: { active: MatchSaveRepository } = {
+const repositoryState: { active: MatchSaveRepository; clears: number } = {
   active: localRepository,
+  clears: 0,
 };
 const listeners = new Set<() => void>();
 
@@ -165,9 +166,16 @@ export function writeMatchSave(save: MatchSave): void {
   notify();
 }
 
-export function clearMatchSave(): void {
-  repositoryState.active.clear();
+export function clearMatchSave(
+  slot: MatchSaveRepository = repositoryState.active
+): void {
+  repositoryState.clears += 1;
+  slot.clear();
   notify();
+}
+
+export function matchSaveClears(): number {
+  return repositoryState.clears;
 }
 
 export function getMatchSaveDescription(): MatchSaveDescription | null {
