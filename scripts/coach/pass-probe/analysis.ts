@@ -90,14 +90,12 @@ export type HalfOptions = Pick<HalfEnd, "run" | "handoff" | "pass" | "deep">;
 export function halfOptions(c: Context, carrier: FieldPlayer): HalfOptions {
   const throws = carrier.stats.PA > 0 && mayTransfer(carrier) && can(c, carrier, "pass");
   const hands = mayTransfer(carrier) && can(c, carrier, "handoff");
-  const ready = scorers(c, carrier);
   const inEndZone = catchers(c, carrier).filter((mate) => toGoal(c.board, mate.gridPosition) === 0);
+  const ready = [...scorers(c, carrier), ...inEndZone];
   return {
     run: can(c, carrier, "move") && scoreChanceOf(c, carrier) > 0,
     handoff: hands && ready.some((mate) => reachesBeside(c, carrier, mate)),
-    pass:
-      throws &&
-      [...ready, ...inEndZone].some((mate) => inRangeFromAnywhere(c, carrier, mate.gridPosition)),
+    pass: throws && ready.some((mate) => inRangeFromAnywhere(c, carrier, mate.gridPosition)),
     deep: throws && deepScore(c, carrier),
   };
 }
