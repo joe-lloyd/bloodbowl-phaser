@@ -165,6 +165,32 @@ describe("training loop", () => {
     expect(missing.status).toBe(400);
   });
 
+  it("refuses the pull request text once the kept candidate is edited", async () => {
+    const run = await started();
+    await keptRound(run);
+    const edited = await run.call("save_candidate", {
+      name: "Loop 20261128-120000 round 1",
+      note: "Edited by hand.",
+      layers: {
+        weights: {},
+        gameTypes: { "street-bowl": { safeMove: 0.95 } },
+      },
+    });
+    expect(edited.status).toBe(200);
+
+    const reply = await run.call("get_pull_request_text", {
+      id: "loop-20261128-120000-round-1",
+    });
+
+    expect(reply).toEqual({
+      status: 400,
+      body: {
+        error:
+          "Loop 20261128-120000 round 1 changed after the loop kept it, so the round's evidence is for other weights. Save the edit under a new name and run a study for it.",
+      },
+    });
+  });
+
   it("reproduces only the last kept round of a game type, the one that played the candidate", async () => {
     const run = await started(2);
     await keptRound(run);

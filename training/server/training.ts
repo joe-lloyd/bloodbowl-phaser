@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
 import {
@@ -617,6 +618,11 @@ function pullRequest(ctx: Ctx, id: string) {
     const rounds = roundsOf(ctx.dir, loop);
     const at = rounds.findIndex((round) => outcomeOf(round)?.candidate === id);
     if (at === -1) continue;
+    const keptLayers = rounds[at] && outcomeOf(rounds[at])?.layers;
+    if (!isDeepStrictEqual(candidate.layers, keptLayers))
+      throw new Error(
+        `${candidate.name} changed after the loop kept it, so the round's evidence is for other weights. Save the edit under a new name and run a study for it.`
+      );
     const kept = rounds
       .slice(0, at + 1)
       .filter((round) => outcomeOf(round)?.verdict === "accepted")
