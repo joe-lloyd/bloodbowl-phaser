@@ -167,7 +167,7 @@ function playoutOver({
   );
 }
 
-const sampleSeed = (base: number, sample: number) =>
+export const sampleSeed = (base: number, sample: number) =>
   (Math.imul(base ^ (sample + 1), 0x9e3779b1) >>> 0) % 2_147_483_647 || 1;
 
 export interface PlayoutRound {

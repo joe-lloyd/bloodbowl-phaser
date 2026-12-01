@@ -4,10 +4,10 @@ import { type Activation } from "../../../src/simulation/ai/activations";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { evaluate } from "../../../src/simulation/ai/evaluate";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
-import { scorePlayout } from "../../../src/simulation/ai/search";
+import { sampleSeed, scorePlayout } from "../../../src/simulation/ai/search";
 import { type Candidate, enumerateDecision } from "../../../src/simulation/candidates";
 import { type Coach } from "../../../src/simulation/coach";
-import { createCoachRng } from "../../../src/simulation/rng";
+import { type CoachRng, createCoachRng } from "../../../src/simulation/rng";
 import { GamePhase } from "../../../src/types/GameState";
 
 export type Step = (candidate: Candidate) => boolean;
@@ -22,6 +22,7 @@ export interface Root {
 interface Playout {
   game: HeadlessGame;
   us: string;
+  rng: CoachRng;
   startScore: Record<string, number>;
   handedOver: boolean;
   forced: number;
@@ -40,13 +41,19 @@ function finished(playout: Playout): boolean {
   );
 }
 
-function seeded(root: Root, seed: number): Playout {
+interface Streams {
+  dice: number;
+  coach: number;
+}
+
+function seeded(root: Root, { dice, coach }: Streams): Playout {
   const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
-  const dice = game.ctx.rng.captureState();
-  game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
+  const state = game.ctx.rng.captureState();
+  game.ctx.rng.restoreState({ ...state, currentSeed: dice });
   return {
     game,
     us: root.us,
+    rng: createCoachRng(coach),
     startScore: { ...game.ctx.gameService.getState().score },
     handedOver: false,
     forced: 0,
@@ -66,7 +73,7 @@ async function pick(policy: Coach, playout: Playout, queue: Step[]): Promise<Can
   if (!point.pending) queue.length = 0;
   if (point.candidates.length === 0) return undefined;
   const snapshot = game.snapshot();
-  const { index } = await policy.choose({ game, snapshot, point, rng: createCoachRng(1) });
+  const { index } = await policy.choose({ game, snapshot, point, rng: playout.rng });
   return point.candidates[index];
 }
 
@@ -83,8 +90,8 @@ interface Forced {
   ran: number;
 }
 
-async function forcedPlayout(root: Root, steps: readonly Step[], seed: number): Promise<Forced> {
-  const playout = seeded(root, seed);
+async function forcedPlayout(root: Root, steps: readonly Step[], streams: Streams): Promise<Forced> {
+  const playout = seeded(root, streams);
   const policy = createPlannerCoach();
   const queue = [...steps];
   for (let n = 0; n < PLAYOUT_COMMANDS && !finished(playout); n++) {
@@ -105,9 +112,6 @@ export interface Comparison {
   se: number;
   ran: number;
 }
-
-const sampleSeed = (base: number, sample: number) =>
-  (Math.imul(base ^ (sample + 1), 0x9e3779b1) >>> 0) % 2_147_483_647 || 1;
 
 export interface CompareArgs {
   root: Root;
@@ -141,8 +145,9 @@ export async function compare({ root, baseline, options, samples, seed }: Compar
       seed: dice,
       openingPlan: baseline.plan,
     });
+    const streams = { dice, coach: sampleSeed(dice, baseline.index) };
     for (const [i, steps] of options.entries()) {
-      const forced = await forcedPlayout(root, steps, dice);
+      const forced = await forcedPlayout(root, steps, streams);
       diffs[i]?.push({ diff: forced.value - base, ran: forced.ran });
     }
   }
