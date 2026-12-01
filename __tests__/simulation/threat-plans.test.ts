@@ -6,7 +6,11 @@ import { enumerateDecision } from "../../src/simulation/candidates";
 import {
   availableActions,
   createPlannerCoach,
+  noteFor,
 } from "../../src/simulation/ai/planner";
+import { context } from "../../src/simulation/ai/activationContext";
+import { passActivations } from "../../src/simulation/ai/ballActivations";
+import type { ActionType } from "../../src/types/events";
 import { activations } from "../../src/simulation/ai/activations";
 import {
   type Square,
@@ -285,6 +289,167 @@ describe("a Rush to a threat square", () => {
     expect(await declarations(subject)).toEqual([
       ...everyLineman.map((id) => `${id}: stands up`),
       `${RECEIVER}: moves to deep (Rush: 2+)`,
+    ]);
+  });
+});
+
+const ogres = (...squares: [number, number][]): PlayerPlacement[] =>
+  squares.map(([x, y], playerIndex) => ({
+    playerIndex,
+    x,
+    y,
+    stats: { MA: 5, ST: 6 },
+  }));
+
+async function throwsTo(receiver: [number, number]) {
+  const [x, y] = receiver;
+  const subject = game({
+    turn: 3,
+    team1Placements: [
+      {
+        playerIndex: 0,
+        x: 10,
+        y: 5,
+        hasBall: true,
+        stats: { MA: 3, PA: 2 },
+        skills: [SkillType.PASS],
+      },
+      {
+        playerIndex: 1,
+        x,
+        y,
+        stats: { MA: 3, AG: 2 },
+        skills: [SkillType.CATCH],
+      },
+    ],
+    team2Placements: ogres([3, 5], [3, 7]),
+  });
+  await subject.execute({
+    type: "declare-action",
+    playerId: RECEIVER,
+    action: "move",
+  });
+  await subject.execute({ type: "end-activation", playerId: RECEIVER });
+  await subject.execute({
+    type: "declare-action",
+    playerId: CARRIER,
+    action: "pass",
+  });
+  const point = await enumerateDecision(subject, null);
+  const choice = await createPlannerCoach().choose({
+    game: subject,
+    snapshot: subject.snapshot(),
+    point,
+    rng: createCoachRng(1),
+  });
+  const c = context({
+    board: readBoard(subject, "team1"),
+    w: DEFAULT_WEIGHTS,
+    available: new Map([[CARRIER, new Set<ActionType>(["pass"])]]),
+  });
+  const carrier = fieldPlayer(subject.ctx.teams[0].players[0]);
+  return {
+    command: fixtureValue(point.candidates[choice.index]).commands[0],
+    note: choice.note,
+    value: passActivations(c, carrier)[0]?.value,
+  };
+}
+
+describe("a pass that puts the scoring threat in a receiver's hands", () => {
+  it("goes to a receiver who has already moved, whom main could not throw to", async () => {
+    const { command, note, value } = await throwsTo([15, 4]);
+    const sure = 35 / 36;
+    const rush = 5 / 6;
+    const keep = (1 - DEFAULT_WEIGHTS.threatCover) ** 2;
+    const nextTurnPass = (8 / 9) * sure;
+    const waited = rush * nextTurnPass * keep;
+    const created = 1 - waited - (1 - rush);
+    const squaresGained = 2;
+    const urgency = 2;
+    const progress =
+      squaresGained * DEFAULT_WEIGHTS.advance * urgency +
+      DEFAULT_WEIGHTS.threat * created;
+    const thrown = sure * sure;
+
+    expect([command.type, note, value]).toEqual([
+      "move",
+      "throws a pass (Pass: 2+, Catch: 2+)",
+      expect.closeTo(
+        thrown * progress -
+          (1 - thrown) *
+            (DEFAULT_WEIGHTS.turnoverBase +
+              DEFAULT_WEIGHTS.ownDown +
+              DEFAULT_WEIGHTS.ballLoss) -
+          2,
+        9
+      ),
+    ]);
+  });
+
+  it("still ends the activation when that receiver stands no nearer the end zone", async () => {
+    const { command, value } = await throwsTo([10, 1]);
+
+    expect([command, value]).toEqual([
+      { type: "end-activation", playerId: CARRIER },
+      undefined,
+    ]);
+  });
+});
+
+async function handOffBoard(carrierSkills: SkillType[]) {
+  const subject = game({
+    turn: 3,
+    team1Placements: [
+      {
+        playerIndex: 0,
+        x: 9,
+        y: 5,
+        hasBall: true,
+        stats: { MA: 3, PA: 2 },
+        skills: [SkillType.PASS, ...carrierSkills],
+      },
+      {
+        playerIndex: 1,
+        x: 9,
+        y: 1,
+        stats: { MA: 3, AG: 2 },
+        skills: [SkillType.CATCH],
+      },
+      { playerIndex: 2, x: 2, y: 1 },
+      { playerIndex: 3, x: 2, y: 9 },
+    ],
+    team2Placements: [
+      { playerIndex: 0, x: 11, y: 4 },
+      { playerIndex: 1, x: 11, y: 5 },
+      { playerIndex: 2, x: 11, y: 6 },
+    ],
+  });
+  const point = await enumerateDecision(subject, null);
+  const plans = activations({
+    board: readBoard(subject, "team1"),
+    w: DEFAULT_WEIGHTS,
+    available: availableActions(point.candidates),
+  });
+  return plans
+    .filter((plan) => plan.player.id === RECEIVER || plan.player.id === CARRIER)
+    .map((plan) => `${plan.player.id}: ${noteFor(plan)}`)
+    .slice(0, 3);
+}
+
+describe("the receiver a planned hand-off needs", () => {
+  it("is held back from the cage corner he would otherwise fill", async () => {
+    expect(await handOffBoard([])).toEqual([
+      `${CARRIER}: hands off (Catch: 2+)`,
+      `${CARRIER}: moves the ball carrier`,
+      `${RECEIVER}: blitzes`,
+    ]);
+  });
+
+  it("fills it when the carrier keeps the ball with My Ball", async () => {
+    expect(await handOffBoard([SkillType.MY_BALL])).toEqual([
+      `${CARRIER}: moves the ball carrier`,
+      `${RECEIVER}: moves to cage`,
+      `${RECEIVER}: blitzes`,
     ]);
   });
 });
