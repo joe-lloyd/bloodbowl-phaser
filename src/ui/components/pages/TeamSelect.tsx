@@ -171,7 +171,8 @@ export function TeamSelect({ mode = "play" }: TeamSelectProps) {
   const handleStartGame = () => {
     if (hosting) {
       void signedInThen(() => {
-        void navigate(`/online/host?gameType=${gameType}`);
+        const pitch = venue ? `&venue=${venue}` : "";
+        void navigate(`/online/host?gameType=${gameType}${pitch}`);
       });
       return;
     }

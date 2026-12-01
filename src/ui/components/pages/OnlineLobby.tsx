@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
 import {
   useLocation,
@@ -47,6 +47,8 @@ import { type Team } from "../../../types/Team";
 import type { HostedFixture } from "../competition/useFixtureLaunch";
 import {
   currentLobby,
+  type LobbyPitch,
+  setLobbyPitch,
   unlistWhenHostLeaves,
   vacateWhenGuestLeaves,
 } from "./lobbyChoices";
@@ -57,7 +59,8 @@ import {
 import { type GameType, isGameType } from "../../../game/variants/gameTypes";
 import { teamPlaysGameType } from "../../../game/rules/rosterLegality";
 import { GameTypeSelector } from "../common/GameTypeSelector";
-import type { Venue } from "../../../game/variants/pitchLayouts";
+import { isVenue, type Venue } from "../../../game/variants/pitchLayouts";
+import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import type { TeamValueRange } from "../../../social/teamValueRange";
 import { TeamChoice } from "./TeamChoice";
 import { TeamValueSetting } from "./TeamValueSetting";
@@ -66,26 +69,45 @@ import { SignInPrompt } from "../menu/SignInGate";
 
 type Mode = "host" | "join";
 
-function useLobbyLink(): { code: string; gameType: GameType | undefined } {
+function linkedPitch(params: URLSearchParams): LobbyPitch | undefined {
+  const gameType = params.get("gameType");
+  if (!isGameType(gameType)) return undefined;
+  const venue = params.get("venue");
+  const fits = gameTypeRules(gameType).venues.some((own) => own === venue);
+  return isVenue(venue) && fits ? { gameType, venue } : { gameType };
+}
+
+function useLobbyLink(): { code: string; pitch: LobbyPitch | undefined } {
   const [searchParams] = useSearchParams();
-  const gameType = searchParams.get("gameType");
-  return {
-    code: searchParams.get("code") ?? "",
-    gameType: isGameType(gameType) ? gameType : undefined,
-  };
+  return useMemo(
+    () => ({
+      code: searchParams.get("code") ?? "",
+      pitch: linkedPitch(searchParams),
+    }),
+    [searchParams]
+  );
 }
 
 async function openLobby(
   uid: string,
-  fixture: HostedFixture | undefined,
-  gameType: GameType | undefined
+  fixture: HostedFixture | undefined
 ): Promise<string> {
   const coachName = await resolveCoachName(uid);
   const created = await createLobby(uid, coachName, fixture);
   if (fixture) await inviteOpponent(created.code, uid, fixture);
-  else if (gameType)
-    await updateSettings(created.code, { ...created.settings, gameType });
   return created.code;
+}
+
+async function hostLobby(
+  uid: string,
+  fixture: HostedFixture | undefined,
+  pitch: LobbyPitch | undefined
+): Promise<{ code: string; playing: boolean }> {
+  const found = await currentLobby(uid, fixture);
+  if (found?.playing) return found;
+  const code = found?.code ?? (await openLobby(uid, fixture));
+  if (!fixture && pitch) await setLobbyPitch(code, pitch);
+  return { code, playing: false };
 }
 
 export function OnlineLobby({ mode }: { mode: Mode }) {
@@ -117,19 +139,13 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
     setBusy(true);
     void (async () => {
       try {
-        const found = await currentLobby(user.uid, competitionFixture);
+        const hosted = await hostLobby(user.uid, competitionFixture, link.pitch);
         if (cancelled) return;
-        if (found?.playing) {
-          navigate(`/online/play/${found.code}`, { replace: true });
+        if (hosted.playing) {
+          navigate(`/online/play/${hosted.code}`, { replace: true });
           return;
         }
-        if (found) {
-          setCode(found.code);
-          return;
-        }
-
-        const created = await openLobby(user.uid, competitionFixture, link.gameType);
-        if (!cancelled) setCode(created);
+        setCode(hosted.code);
       } catch (error_) {
         if (!cancelled) setError(error_ instanceof Error ? error_.message : String(error_));
       } finally {
@@ -139,7 +155,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
     return () => {
       cancelled = true;
     };
-  }, [mode, code, user, navigate, competitionFixture, link.gameType]);
+  }, [mode, code, user, navigate, competitionFixture, link.pitch]);
 
   useEffect(() => {
     if (!code) return;
