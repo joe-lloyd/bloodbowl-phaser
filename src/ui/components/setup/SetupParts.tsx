@@ -111,13 +111,22 @@ export function TeamSlot({
   role,
   team,
   flip = false,
+  waiting,
   onOpen,
 }: {
   role: string;
   team: Team | null;
   flip?: boolean;
+  waiting: string | null;
   onOpen: () => void;
 }) {
+  if (waiting)
+    return (
+      <div className="mn-slot mn-empty mn-waiting">
+        {role}
+        <small>{waiting}</small>
+      </div>
+    );
   if (!team)
     return (
       <button

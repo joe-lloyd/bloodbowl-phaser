@@ -40,7 +40,7 @@ describe("TeamSyncPanel", () => {
 
   it("counts the changes waiting to upload even while a sync is trying", () => {
     expect(show({ ...SYNCED, waiting: 2, syncing: true, offline: true })).toContain(
-      "2 team changes saved on this device. They upload when you are back online."
+      "2 changes saved on this device. They upload when you are back online."
     );
   });
 

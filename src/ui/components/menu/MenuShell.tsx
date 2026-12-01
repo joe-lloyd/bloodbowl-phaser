@@ -4,6 +4,7 @@ import { isAdminUser } from "../../../firebase/admin";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
+import { BrandMark } from "./BrandMark";
 import { CoachAvatar, MenuNav } from "./MenuNav";
 import { sectionHome, sectionLabel, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
@@ -37,11 +38,11 @@ function TopBar({
 }) {
   return (
     <header className="mn-top">
-      <Link className="mn-brand" to="/" aria-label="Blood Bowl home">
-        <span className="mn-brand-full">
-          Blood <b>Bowl</b>
+      <Link className="mn-brand" to="/" aria-label="Blood Bowl Sevens home">
+        <BrandMark className="mn-brand-full" />
+        <span className="mn-brand-mono mn-wordmark" aria-hidden="true">
+          B<i>7</i>
         </span>
-        <span className="mn-brand-mono">BB</span>
       </Link>
       <Link className="mn-crumb" to={crumbTo}>
         {crumb}
@@ -79,8 +80,8 @@ export function MenuShell() {
       <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
         <div className="mn-shell hud-page">
           <TopBar
-            crumb={sectionLabel(section, admin)}
-            crumbTo={sectionHome(section, admin)}
+            crumb={sectionLabel(section)}
+            crumbTo={sectionHome(section)}
             live={active && active.path !== pathname ? active : null}
             coachName={coachName}
             onCoach={section === "coach"}

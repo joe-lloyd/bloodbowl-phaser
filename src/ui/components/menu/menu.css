@@ -40,14 +40,21 @@
   color: #f1ebdd;
 }
 
-.mn-brand b {
-  font-weight: 400;
+.mn-wordmark {
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.mn-wordmark i {
+  display: inline-block;
+  margin: 0 0.02em;
+  font-style: normal;
   color: #d72631;
+  transform: skewX(-6deg);
 }
 
 .mn-brand-mono {
   display: none;
-  color: #d72631;
 }
 
 .mn-crumb {
@@ -247,17 +254,12 @@
 .mn-main {
   min-width: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 
 .mn-main:focus {
   outline: none;
-}
-
-.mn-page {
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 28px 32px 56px;
 }
 
 @media (max-width: 1060px) {
@@ -315,10 +317,6 @@
   .mn-coach {
     justify-content: center;
     padding: 0;
-  }
-
-  .mn-page {
-    padding: 24px 24px 48px;
   }
 }
 
@@ -418,10 +416,6 @@
   .mn-badge {
     top: 3px;
     right: calc(50% - 22px);
-  }
-
-  .mn-page {
-    padding: 16px 16px 28px;
   }
 }
 

@@ -333,3 +333,54 @@ describe("TeamSelect counted friendly", () => {
     ).toContain('"progressionEnabled":true');
   });
 });
+
+describe("TeamSelect layout", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    localStorage.clear();
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <TeamSelect />
+        </MemoryRouter>
+      );
+    });
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    localStorage.clear();
+  });
+
+  const blocks = () =>
+    [...container.querySelectorAll(".mn-matchup > *")].map(
+      (block) => block.className
+    );
+
+  it("keeps the same blocks on screen whichever opponent is chosen", () => {
+    const sameScreen = blocks();
+    act(() => {
+      buttonIn(container, "Versus computer").click();
+    });
+    const computer = blocks();
+    act(() => {
+      buttonIn(container, "Online").click();
+    });
+    const online = blocks();
+
+    expect(sameScreen.length).toBe(4);
+    expect(computer.length).toBe(4);
+    expect(online.length).toBe(4);
+    expect(sameScreen[3]).toContain("mn-reserved");
+    expect(computer[3]).not.toContain("mn-reserved");
+    expect(online[3]).toContain("mn-reserved");
+  });
+});

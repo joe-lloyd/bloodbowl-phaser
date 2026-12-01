@@ -66,11 +66,13 @@ function Matchup({
   setup: MatchSetup;
   onOpen: (slot: Slot) => void;
 }) {
+  const computer = setup.opponent === "computer";
   return (
     <div className="mn-matchup">
       <TeamSlot
         role={slotRole(setup, 1)}
         team={setup.home}
+        waiting={setup.hosting ? "Pick in the lobby" : null}
         onOpen={() => {
           onOpen(1);
         }}
@@ -82,10 +84,17 @@ function Matchup({
         role={slotRole(setup, 2)}
         team={setup.away}
         flip
+        waiting={setup.hosting ? "Joins with your code" : null}
         onOpen={() => {
           onOpen(2);
         }}
       />
+      <div
+        className={computer ? "mn-matchup-foot" : "mn-matchup-foot mn-reserved"}
+        inert={!computer}
+      >
+        <DifficultyChoice value={setup.difficulty} onChange={setup.setDifficulty} />
+      </div>
     </div>
   );
 }
@@ -119,17 +128,12 @@ function Blocking({ count }: { count: number }) {
   );
 }
 
-function ComputerOptions({ setup }: { setup: MatchSetup }) {
+function OfflineArt({ setup }: { setup: MatchSetup }) {
   if (setup.opponent !== "computer") return null;
   const rosters = [...setup.teams, ...setup.computerTeams].map(
     (team) => team.rosterName
   );
-  return (
-    <>
-      <DifficultyChoice value={setup.difficulty} onChange={setup.setDifficulty} />
-      <OfflinePlayPanel rosters={[...new Set(rosters)]} />
-    </>
-  );
+  return <OfflinePlayPanel rosters={[...new Set(rosters)]} />;
 }
 
 export function TeamSelect() {
@@ -162,18 +166,14 @@ export function TeamSelect() {
       <div className="mt-5">
         <OpponentChoice value={setup.opponent} onChange={setup.setOpponent} />
       </div>
-      <ComputerOptions setup={setup} />
-      {setup.hosting ? (
-        <Notice tone="gold" className="mt-4">
-          You pick your team in the lobby, once you have a code to share.
-        </Notice>
-      ) : (
+      <Matchup setup={setup} onOpen={setPicking} />
+      {!setup.hosting && (
         <>
-          <Matchup setup={setup} onOpen={setPicking} />
           <Blocking count={setup.blocking.length} />
           <Counted setup={setup} />
         </>
       )}
+      <OfflineArt setup={setup} />
       {picking !== null && (
         <Picker
           setup={setup}
