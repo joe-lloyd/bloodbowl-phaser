@@ -417,8 +417,9 @@ rosters that fell below zero, came out at +0.1 points in Street Bowl,
 and pit fixes, with no engine findings. Pooled over all four game types
 the change is +0.46 points, −0.05 to +0.96. Wood Elves gained 6.6 in
 Gutter Bowl, 0.8 to 13.3, but lay wholly below zero in Beach Bowl, −5.5,
-−10.2 to −1.2, with 13 of their 32 blocks down and 5 up. That flag still
-needs its replication before jumps can ship. The lab cannot play
+−10.2 to −1.2, with 13 of their 32 blocks down and 5 up. A replication
+of 1,024 Wood Elf team-matches in Beach Bowl on fresh seeds came out at
++2.1, +0.4 to +3.9, so that flag did not stand either. The lab cannot play
 Deathbowl. In a coverage run on main's seeds, teams there jump 6.3 times
 per 100 team-matches, from none, led by Night Goblins at 45.
 
