@@ -101,3 +101,46 @@ export function writeFiles(folder: string, files: Record<string, string>) {
     writeFileSync(path.join(folder, name), text);
   }
 }
+
+interface Side {
+  roster: string;
+  ma: number;
+  candidate: number;
+  frozen: number;
+}
+
+export function teamGames(
+  blocks: number,
+  sides: readonly Side[],
+  gameType = "sevens"
+): string {
+  const header =
+    "game,block,policy,roster,points,game_type,mean_ma,mean_st,mean_av,dodge_share,big_guys,passer,stunty_share";
+  const rows = Array.from({ length: blocks }, (_, b) =>
+    sides.flatMap(({ roster, ma, candidate, frozen }) =>
+      (["candidate", "frozen"] as const).map((policy) =>
+        [
+          `${roster}-${String(b)}`,
+          `b${String(b)}`,
+          policy,
+          roster,
+          policy === "candidate" ? candidate : frozen,
+          gameType,
+          ma,
+          "3,9,0,0,0,0",
+        ].join(",")
+      )
+    )
+  );
+  return [header, ...rows.flat()].join("\n");
+}
+
+export const flaggedLab = (gameType: string) =>
+  teamGames(
+    60,
+    [
+      { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+      { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.5 },
+    ],
+    gameType
+  );

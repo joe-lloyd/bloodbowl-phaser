@@ -1,5 +1,6 @@
 """Regression checks for balanced estimates and published evidence."""
 import contextlib
+import csv
 import copy
 import io
 import json
@@ -44,6 +45,22 @@ class ReportTest(unittest.TestCase):
         for g in games:
             (root / "games" / (g["id"] + ".json")).write_text(json.dumps(g))
         return manifest, games
+
+    def test_team_games_carry_each_lab_team_features(self):
+        with tempfile.TemporaryDirectory() as name:
+            root, out = Path(name) / "run", Path(name) / "report"
+            root.mkdir()
+            manifest, _ = self.fixture(root)
+            player = {"stats": {"MA": 6, "ST": 5, "AG": 3, "PA": 3, "AV": 9}, "skills": [{"type": "Dodge"}]}
+            manifest.update(gameType="gutter-bowl", variants=[{"id": "v1", "arm": "base", "team": {"players": [player]}}])
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            with contextlib.redirect_stdout(io.StringIO()):
+                build(root, out)
+            rows = list(csv.DictReader(io.StringIO((out / "team-games.csv").read_text())))
+            columns = ("game_type", "mean_ma", "mean_st", "mean_av", "dodge_share", "big_guys", "passer", "stunty_share")
+            self.assertEqual({tuple(r[c] for c in columns) for r in rows if r["variant"] == "v1"},
+                             {("gutter-bowl", "6.0", "5.0", "9.0", "1.0", "1", "1", "0.0")})
+            self.assertEqual({r["mean_ma"] for r in rows if r["variant"] == "v2"}, {""})
 
     def test_small_hard_sentinel_suppresses_strength_intervals(self):
         with tempfile.TemporaryDirectory() as name:

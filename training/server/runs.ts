@@ -230,10 +230,19 @@ function cancelRun(runs: Runs, id: string): RunDetail {
 
 function judgedRun(runs: Runs, run: RunRecord): JudgedRun[] {
   const { request } = run;
-  if (!isLab(request) || stateOf(runs, run) !== "finished") return [];
-  const result = resultOf(runs, run);
-  if (result.kind !== "lab") return [];
-  return [{ id: run.id, kind: request.kind, startedAt: run.startedAt, result }];
+  if (!isLab(request)) return [];
+  return [
+    {
+      id: run.id,
+      kind: request.kind,
+      startedAt: run.startedAt,
+      folder: fileOf(runs, run.id, "report"),
+      gameType: labGameType(request),
+      replicates:
+        request.kind === "study" ? (request.replicates ?? null) : null,
+      state: stateOf(runs, run),
+    },
+  ];
 }
 
 function judgeCandidate(runs: Runs, candidate: string) {

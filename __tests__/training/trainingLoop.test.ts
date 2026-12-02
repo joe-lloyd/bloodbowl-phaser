@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { STOP } from "../../training/server/jobs";
-import { SAVED_AT, server, writeFiles } from "./trainingServer";
+import { SAVED_AT, server, teamGames, writeFiles } from "./trainingServer";
 
 const LOOP = "loop-20261128-120000";
 const ROUND = `training/${LOOP}/rounds/001`;
@@ -18,28 +18,7 @@ const PAIRS = [
   unit(3, [1, 1, 0.5, 1], [0, 0, 0.5, 0]),
 ].join("\n");
 
-const SUMMARY = (points: number) =>
-  JSON.stringify({
-    comparisons: {
-      overall: { games: 40, points, ci: [points - 0.02, points + 0.02] },
-    },
-    rosters: [
-      { roster: "Dwarf", games_per_policy: 20, points_delta: -0.4 },
-      { roster: "Orc", games_per_policy: 20, points_delta: 0.4 },
-    ],
-  });
-
 const BLOCKS = ["b1", "b2", "b3", "b4", "b5"];
-const teamGames = (dwarf: number) =>
-  [
-    "game,block,policy,roster,points",
-    ...BLOCKS.flatMap((block) => [
-      `${block}a,${block},candidate,Dwarf,${String(dwarf)}`,
-      `${block}a,${block},frozen,Orc,${String(1 - dwarf)}`,
-      `${block}b,${block},frozen,Dwarf,0.5`,
-      `${block}b,${block},candidate,Orc,0.5`,
-    ]),
-  ].join("\n");
 
 const use = { matches: 4, actions: { "declare:move": 4 }, skills: {} };
 const VARIETY = JSON.stringify({
@@ -49,10 +28,12 @@ const VARIETY = JSON.stringify({
   },
 });
 
-const finishLab = (folder: string, points: number, dwarf: number) => {
+const finishLab = (folder: string, dwarf: number, orc = 1) => {
   writeFiles(folder, {
-    "report/summary.json": SUMMARY(points),
-    "report/team-games.csv": teamGames(dwarf),
+    "report/team-games.csv": teamGames(60, [
+      { roster: "Dwarf", ma: 4, candidate: dwarf, frozen: 0.5 },
+      { roster: "Orc", ma: 6.5, candidate: orc, frozen: 0.25 },
+    ]),
     "report/variety.json": VARIETY,
     exit: "0\n",
   });
@@ -161,7 +142,7 @@ describe("training loop", () => {
   it("keeps a step that passes the ship rule and the guard as a candidate", async () => {
     const run = await started();
     await gradientDone(run);
-    finishLab(path.join(run.dir, CONFIRM), 0.55, 0.5);
+    finishLab(path.join(run.dir, CONFIRM), 0.5);
     run.finish(1002);
     await run.training.tick();
 
@@ -174,7 +155,7 @@ describe("training loop", () => {
           state: "accepted",
           reason: "It passes the ship rule and the coverage guard.",
           candidate: "loop-20261128-120000-round-1",
-          scorecard: { pooled: { value: 0.10000000000000009 } },
+          scorecard: { pooled: { value: 0.1875 } },
           guard: [
             {
               roster: "Dwarf",
@@ -197,10 +178,10 @@ describe("training loop", () => {
     });
   });
 
-  it("replicates a team below zero alone, then rejects the step when the flag stands", async () => {
+  it("replicates a team-feature bucket below zero on its rosters, then rejects the step when the flag stands", async () => {
     const run = await started();
     await gradientDone(run);
-    finishLab(path.join(run.dir, CONFIRM), 0.55, 0);
+    finishLab(path.join(run.dir, CONFIRM), 0);
     run.finish(1002);
     await run.training.tick();
 
@@ -209,7 +190,7 @@ describe("training loop", () => {
       BB7_CONFIRMATION_SEED_BASE: "2004500000",
       BB7_ROSTERS: "Dwarf",
     });
-    finishLab(path.join(run.dir, ROUND, "03-replicate-dwarf"), 0.45, 0);
+    finishLab(path.join(run.dir, ROUND, "03-replicate-mean-ma-low"), 0);
     run.finish(1003);
     await run.training.tick();
 
@@ -219,9 +200,9 @@ describe("training loop", () => {
         {
           state: "rejected",
           reason:
-            "Dwarf is wholly below zero in the confirmation and its replication.",
+            "Mean MA under 5.5 is wholly below zero in the confirmation and its replication.",
           candidate: null,
-          replications: [{ roster: "Dwarf", result: { stage: "study" } }],
+          replications: [{ bucket: "mean_ma:low", result: { stage: "study" } }],
         },
       ],
     });
@@ -252,7 +233,7 @@ describe("training loop", () => {
   it("starts an interrupted round again from the last finished one", async () => {
     const run = await started(3);
     await gradientDone(run);
-    finishLab(path.join(run.dir, CONFIRM), 0.4, 0.5);
+    finishLab(path.join(run.dir, CONFIRM), 0.5, 0);
     run.finish(1002);
     await run.training.tick();
     const second = path.join(
@@ -278,7 +259,7 @@ describe("training loop", () => {
         {
           round: 1,
           state: "rejected",
-          reason: "The pooled change is -20.0, below zero.",
+          reason: "The pooled change is -6.3, below zero.",
         },
       ],
     });

@@ -1,0 +1,158 @@
+"""Checks for the ship rule's buckets, floor and flags on a small team-games.csv."""
+import csv
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from report import team_features
+from score import bucket_of, score
+
+TEAMS = {
+    "Slow": {"mean_ma": 4.0, "mean_st": 3.0, "mean_av": 9.0, "dodge_share": 0.0,
+             "big_guys": 0, "passer": 0, "stunty_share": 0.0},
+    "Fast": {"mean_ma": 7.0, "mean_st": 3.0, "mean_av": 9.0, "dodge_share": 0.0,
+             "big_guys": 0, "passer": 0, "stunty_share": 0.0},
+}
+
+
+def write_report(folder, blocks, slow=0.0, fast=1.0):
+    """Each block: the candidate's Slow scores `slow` and Fast `fast`; the frozen coach's teams score the rest."""
+    folder.mkdir(parents=True)
+    rows = []
+    for b in range(blocks):
+        for roster, own in (("Slow", slow), ("Fast", fast)):
+            for policy, points in (("candidate", own), ("frozen", 1 - own)):
+                rows.append({"game": f"g{b}-{roster}", "block": f"b{b}", "policy": policy, "roster": roster,
+                             "variant": roster, "points": points, "game_type": "sevens", **TEAMS[roster]})
+    with (folder / "team-games.csv").open("w", newline="") as out:
+        writer = csv.DictWriter(out, list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return folder
+
+
+def bucket(result, bucket_id):
+    return next(b for b in result["buckets"] if b["id"] == bucket_id)
+
+
+class ThresholdTest(unittest.TestCase):
+    def test_each_value_lands_in_its_bucket(self):
+        cases = [("mean_ma", 5.49, "mean_ma:low"), ("mean_ma", 5.5, "mean_ma:mid"), ("mean_ma", 6.1, "mean_ma:high"),
+                 ("mean_st", 2.9, "mean_st:low"), ("mean_st", 3.0, "mean_st:mid"), ("mean_st", 3.25, "mean_st:high"),
+                 ("mean_av", 8.3, "mean_av:low"), ("mean_av", 8.4, "mean_av:mid"), ("mean_av", 8.9, "mean_av:high"),
+                 ("dodge_share", 0, "dodge_share:none"), ("dodge_share", 2 / 7, "dodge_share:some"),
+                 ("dodge_share", 0.3, "dodge_share:many"), ("big_guys", 0, "big_guys:none"),
+                 ("big_guys", 2, "big_guys:some"), ("passer", 0, "passer:no"), ("passer", 1, "passer:yes"),
+                 ("stunty_share", 0, "stunty_share:none"), ("stunty_share", 1 / 7, "stunty_share:some")]
+        for feature, value, expected in cases:
+            with self.subTest(feature=feature, value=value):
+                self.assertEqual(bucket_of(feature, value), expected)
+
+    def test_features_come_from_stats_and_skills(self):
+        def player(ma, st, pa, av, *skills):
+            return {"stats": {"MA": ma, "ST": st, "AG": 3, "PA": pa, "AV": av},
+                    "skills": [{"type": s} for s in skills]}
+        team = {"players": [player(6, 3, 4, 8, "Dodge"), player(4, 5, 0, 10), player(5, 2, 4, 7, "Pass", "Stunty"),
+                            player(7, 2, 3, 7, "Dodge", "Stunty")]}
+        self.assertEqual(team_features(team), {"mean_ma": 5.5, "mean_st": 3.0, "mean_av": 8.0, "dodge_share": 0.5,
+                                               "big_guys": 1, "passer": 1, "stunty_share": 0.5})
+        no_passer = {"players": [player(6, 3, 4, 8), player(4, 5, 0, 10, "Sure Hands")]}
+        self.assertEqual(team_features(no_passer)["passer"], 0)
+
+
+class RuleTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_a_bucket_under_the_floor_is_shown_but_not_scored(self):
+        result = score([write_report(self.root / "lab", 59)])
+        low = bucket(result, "mean_ma:low")
+        self.assertEqual((low["teamMatches"], low["change"], low["low"], low["high"]), (59, -1.0, -1.0, -1.0))
+        self.assertEqual((low["scored"], low["flagged"]), (False, False))
+        self.assertEqual(result["verdict"], "passes")
+
+    def test_a_scored_bucket_wholly_below_zero_asks_for_a_replication(self):
+        result = score([write_report(self.root / "lab", 60)])
+        low = bucket(result, "mean_ma:low")
+        self.assertEqual((low["scored"], low["flagged"], low["rosters"]), (True, True, ["Slow"]))
+        self.assertEqual(bucket(result, "mean_ma:high")["flagged"], False)
+        self.assertEqual(result["pooled"]["change"], 0.0)
+        self.assertEqual(result["verdict"], "replicate")
+        self.assertEqual(result["reasons"], ["Mean MA under 5.5 is wholly below zero; replicate it on fresh seeds."])
+        self.assertEqual([b["id"] for b in result["buckets"] if b["flagged"]], ["mean_ma:low"])
+
+    def test_a_replication_below_zero_again_blocks(self):
+        lab = write_report(self.root / "lab", 60)
+        again = write_report(self.root / "again", 8)
+        result = score([lab], {"mean_ma:low": [again]})
+        replication = bucket(result, "mean_ma:low")["replication"]
+        self.assertEqual((replication["teamMatches"], replication["high"], replication["stands"]), (8, -1.0, True))
+        self.assertEqual(result["verdict"], "fails")
+        self.assertEqual(result["reasons"], ["Mean MA under 5.5 is wholly below zero in the lab and in its replication."])
+
+    def test_a_replication_that_clears_passes(self):
+        lab = write_report(self.root / "lab", 60)
+        cleared = write_report(self.root / "again", 8, slow=0.5)
+        result = score([lab], {"mean_ma:low": [cleared]})
+        self.assertEqual(bucket(result, "mean_ma:low")["replication"]["stands"], False)
+        self.assertEqual(result["verdict"], "passes")
+
+    def test_a_pooled_loss_fails_the_game_type_too(self):
+        result = score([write_report(self.root / "lab", 8, fast=0.5)])
+        self.assertEqual(result["pooled"]["change"], -0.25)
+        self.assertEqual(result["verdict"], "fails")
+        self.assertEqual(result["reasons"], ["The pooled change is -25.00, below zero.",
+                                             "sevens lies wholly below zero, -25.00 at most."])
+
+    def test_the_command_line_prints_the_replication_rosters(self):
+        lab = write_report(self.root / "lab", 60)
+        script = Path(__file__).with_name("score.py")
+        out = subprocess.run([sys.executable, str(script), str(lab)], capture_output=True, text=True, check=True)
+        lines = out.stdout.splitlines()
+        self.assertEqual(lines[0], "pooled games=120 change=+0.00 [+0.00, +0.00] "
+                                   "(points share, half of cand-minus-frozen)")
+        self.assertIn("mean_ma:low            team-matches=  60 change=-100.0 [-100.0, -100.0] FLAGGED", lines)
+        self.assertEqual(lines[-1], 'replicate mean_ma:low in sevens: run.ts --rosters "Slow" '
+                                    'then --replication mean_ma:low=<report>')
+
+    def test_a_report_without_features_or_manifest_scores_without_buckets(self):
+        folder = self.root / "saved"
+        folder.mkdir()
+        (folder / "team-games.csv").write_text("game,block,policy,roster,points\n"
+                                               "g1,b1,candidate,Dwarf,1\ng1,b1,frozen,Orc,0\n"
+                                               "g2,b1,candidate,Orc,0.5\ng2,b1,frozen,Dwarf,0.5\n")
+        result = score([folder], game_types={folder: "street-bowl"})
+        self.assertEqual((result["pooled"]["change"], result["featuresRecorded"], result["buckets"]), (0.25, False, []))
+        self.assertEqual([(g["gameType"], g["games"]) for g in result["gameTypes"]], [("street-bowl", 2)])
+        self.assertEqual([(r["roster"], r["change"]) for r in result["rosters"]], [("Dwarf", 0.5), ("Orc", 0.5)])
+        self.assertEqual(result["verdict"], "passes")
+
+    def test_old_reports_read_features_from_their_manifest(self):
+        folder = write_report(self.root / "old", 1)
+        with (folder / "team-games.csv").open() as source:
+            rows = [{k: v for k, v in r.items() if k not in TEAMS["Slow"] and k != "game_type"}
+                    for r in csv.DictReader(source)]
+        with (folder / "team-games.csv").open("w", newline="") as out:
+            writer = csv.DictWriter(out, list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        players = {"Slow": [{"stats": {"MA": 4, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}],
+                   "Fast": [{"stats": {"MA": 7, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}]}
+        manifest = {"gameType": "street-bowl",
+                    "variants": [{"id": name, "team": {"players": p}} for name, p in players.items()]}
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+        result = score([folder])
+        self.assertEqual([g["gameType"] for g in result["gameTypes"]], ["street-bowl"])
+        self.assertEqual(bucket(result, "mean_ma:low")["rosters"], ["Slow"])
+        self.assertEqual(bucket(result, "mean_ma:high")["rosters"], ["Fast"])
+
+
+if __name__ == "__main__":
+    unittest.main()

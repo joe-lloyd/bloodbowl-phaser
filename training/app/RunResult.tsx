@@ -1,81 +1,29 @@
-import { useCallback } from "react";
 import { BloodBowlTable } from "../../src/ui/components/componentWarehouse/BloodBowlTable";
 import { Chip, Stat } from "../../src/ui/components/componentWarehouse/HudBits";
-import { Notice } from "../../src/ui/components/componentWarehouse/HudPage";
-import {
-  cx,
-  type HudTone,
-} from "../../src/ui/components/componentWarehouse/hudTone";
-import { api } from "../boundary/client";
-import type {
-  BenchResult,
-  Judgement,
-  LabResult,
-  RunResult,
-} from "../boundary/schemas";
-import { Loaded } from "./Loaded";
+import type { BenchResult, LabResult, RunResult } from "../boundary/schemas";
+import { PooledChange, TeamFeatures } from "./Changes";
+import { toneClass, VERDICT } from "./verdicts";
+import { CandidateJudgement } from "./Judgement";
 import { between, MATCH_TYPE_LABELS, signed } from "./text";
-import { useVisitLoad } from "./useLoad";
 
-type Estimate = LabResult["pooled"];
-type Interval = LabResult["rosters"][number]["interval"];
-
-const toneOf = (interval: Interval): HudTone | null => {
-  if (!interval) return null;
-  if (interval.high < 0) return "bad";
-  return interval.low > 0 ? "good" : null;
-};
-
-function toneClass(interval: Interval) {
-  const tone = toneOf(interval);
-  return cx(
-    tone === "bad" && "text-hud-bad",
-    tone === "good" && "text-hud-good"
-  );
+function runVerdict(result: LabResult) {
+  if (result.pooled.value < 0) return VERDICT.fails;
+  return result.buckets.some((b) => b.flagged)
+    ? VERDICT.replicate
+    : VERDICT.passes;
 }
 
-function Change({ value, interval }: { value: number; interval: Interval }) {
-  return (
-    <span className={toneClass(interval)}>
-      {signed(value)}
-      {interval && (
-        <span className="text-hud-xs text-hud-mute">
-          {" "}
-          ({between(interval)})
-        </span>
-      )}
-    </span>
-  );
-}
-
-const PooledChange = ({ estimate }: { estimate: Estimate }) => (
-  <Change value={estimate.value} interval={estimate} />
-);
-
-const VERDICT: Record<Judgement["verdict"], { tone: HudTone; label: string }> =
-  {
-    passes: { tone: "good", label: "Passes" },
-    fails: { tone: "bad", label: "Fails" },
-    incomplete: { tone: "warn", label: "Incomplete" },
-  };
-
-function Scorecard({ result }: { result: LabResult }) {
+function Rosters({ rosters }: { rosters: LabResult["rosters"] }) {
   const top = (r: LabResult["rosters"][number]) => r.interval?.high ?? r.change;
-  const rosters = [...result.rosters].sort((a, b) => top(a) - top(b));
-  const fails =
-    result.pooled.value < 0 ||
-    rosters.some((r) => r.interval !== null && r.interval.high < 0);
-  const verdict = VERDICT[fails ? "fails" : "passes"];
+  const sorted = [...rosters].sort((a, b) => top(a) - top(b));
   return (
-    <div className="mb-6">
-      <p className="mb-3 text-hud-base">
-        <Chip tone={verdict.tone}>{verdict.label}</Chip> Pooled change in points
-        share <PooledChange estimate={result.pooled} /> over{" "}
-        {result.games.toLocaleString("en-GB")} games of{" "}
-        {MATCH_TYPE_LABELS[result.gameType]}, stage {result.stage}.
+    <>
+      <h3 className="hud-label mt-4">Rosters</h3>
+      <p className="mb-2 text-hud-xs text-hud-mute">
+        A diagnostic: a roster&apos;s interval never blocks a change.
       </p>
       <BloodBowlTable headers={["Team", "Games", "Change", "95% interval"]}>
-        {rosters.map(({ roster, games, change, interval }) => (
+        {sorted.map(({ roster, games, change, interval }) => (
           <tr key={roster}>
             <td>{roster}</td>
             <td>{games}</td>
@@ -86,65 +34,26 @@ function Scorecard({ result }: { result: LabResult }) {
           </tr>
         ))}
       </BloodBowlTable>
-      {rosters.some((r) => r.interval === null) && (
-        <p className="mt-2 text-hud-xs text-hud-mute">
-          A team in fewer than five eight-game blocks gets no interval and is
-          not judged on its own.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function JudgementTable({ judgement }: { judgement: Judgement }) {
-  const verdict = VERDICT[judgement.verdict];
-  return (
-    <>
-      <p className="mb-3 text-hud-base">
-        <Chip tone={verdict.tone}>{verdict.label}</Chip> across game types
-        {judgement.pooled && (
-          <>
-            , pooled <PooledChange estimate={judgement.pooled} />
-          </>
-        )}
-        .
-      </p>
-      <BloodBowlTable
-        headers={["Game type", "Run", "Games", "Change, 95% interval"]}
-      >
-        {judgement.gameTypes.map(({ gameType, run, result }) => (
-          <tr key={gameType}>
-            <td>{MATCH_TYPE_LABELS[gameType]}</td>
-            <td>{run ? `${run.kind} · ${run.id}` : "No finished run"}</td>
-            <td>{result?.games ?? ""}</td>
-            <td>{result && <PooledChange estimate={result.pooled} />}</td>
-          </tr>
-        ))}
-      </BloodBowlTable>
-      {judgement.blockers.length > 0 && (
-        <Notice tone="bad" title="Wholly below zero" className="mt-3">
-          {judgement.blockers.map(({ gameType, roster, change }) => (
-            <p key={`${gameType}-${roster ?? "pooled"}`}>
-              {roster ?? "Every team"} in {MATCH_TYPE_LABELS[gameType]}:{" "}
-              <PooledChange estimate={change} />
-            </p>
-          ))}
-        </Notice>
-      )}
     </>
   );
 }
 
-function CandidateJudgement({ candidate }: { candidate: string }) {
-  const load = useCallback(
-    () => api.judgeCandidate({ id: candidate }),
-    [candidate]
-  );
-  const { state } = useVisitLoad(load);
+function Scorecard({ result }: { result: LabResult }) {
+  const verdict = runVerdict(result);
   return (
-    <Loaded state={state}>
-      {(judgement) => <JudgementTable judgement={judgement} />}
-    </Loaded>
+    <div className="mb-6">
+      <p className="mb-3 text-hud-base">
+        <Chip tone={verdict.tone}>{verdict.label}</Chip> Pooled change in points
+        share <PooledChange estimate={result.pooled} /> over{" "}
+        {result.games.toLocaleString("en-GB")} games of{" "}
+        {MATCH_TYPE_LABELS[result.gameType]}, stage {result.stage}.
+      </p>
+      <TeamFeatures
+        buckets={result.buckets}
+        recorded={result.featuresRecorded}
+      />
+      <Rosters rosters={result.rosters} />
+    </div>
   );
 }
 

@@ -4,9 +4,16 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it } from "vitest";
 import { TALLIES } from "../../src/simulation/telemetry";
+import { TOOLS } from "../../training/boundary/schemas";
 import { STOP } from "../../training/server/jobs";
 import { mcpServer } from "../../training/server/mcp";
-import { SAVED_AT, server, writeFiles } from "./trainingServer";
+import {
+  flaggedLab,
+  SAVED_AT,
+  server,
+  teamGames,
+  writeFiles,
+} from "./trainingServer";
 
 const BRAVER = {
   name: "Braver Halflings",
@@ -14,34 +21,49 @@ const BRAVER = {
   layers: { weights: { casualtyHit: 60 } },
 };
 
-const SUMMARY = JSON.stringify({
-  comparisons: { overall: { games: 11, points: 0.5625, ci: [0.5, 0.625] } },
-  rosters: [
-    { roster: "Dwarf", games_per_policy: 5, points_delta: -0.5 },
-    { roster: "Halfling", games_per_policy: 5, points_delta: 0.5 },
-    { roster: "Orc", games_per_policy: 1, points_delta: -1 },
-  ],
-});
+const TEAM_GAMES = teamGames(5, [
+  { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+  { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.25 },
+]);
 
-const BLOCKS = ["b1", "b2", "b3", "b4", "b5"];
-const TEAM_GAMES = [
-  "game,block,policy,roster,points",
-  ...BLOCKS.flatMap((block) => [
-    `${block}a,${block},candidate,Halfling,1`,
-    `${block}a,${block},frozen,Dwarf,0.5`,
-    `${block}b,${block},frozen,Halfling,0.5`,
-    `${block}b,${block},candidate,Dwarf,0`,
-  ]),
-  "b1c,b1,candidate,Orc,0",
-  "b1c,b1,frozen,Orc,1",
-].join("\n");
+const steady = (value: number) => ({ value, low: value, high: value });
+const BOTH = ["Dwarf", "Halfling"];
+const unscored = (
+  [id, label]: [string, string],
+  rosters: string[],
+  value: number
+) => ({
+  id,
+  label,
+  games: rosters.length * 5,
+  change: steady(value),
+  scored: false,
+  flagged: false,
+  rosters,
+});
+const BUCKETS = [
+  unscored(["mean_ma:low", "Mean MA under 5.5"], ["Dwarf"], -0.5),
+  unscored(["mean_ma:high", "Mean MA 6.1 or more"], ["Halfling"], 0.75),
+  unscored(["mean_st:mid", "Mean ST 3 to 3.25"], BOTH, 0.125),
+  unscored(["mean_av:high", "Mean AV 8.9 or more"], BOTH, 0.125),
+  unscored(["dodge_share:none", "No Dodge"], BOTH, 0.125),
+  unscored(["big_guys:none", "No big guy, ST 5+"], BOTH, 0.125),
+  unscored(["passer:no", "No passer, PA 3+ or Pass"], BOTH, 0.125),
+  unscored(["stunty_share:none", "No Stunty"], BOTH, 0.125),
+];
+
+const lowMa = (body: unknown) =>
+  TOOLS.judge_candidate.output
+    .parse(body)
+    .buckets.find((bucket) => bucket.id === "mean_ma:low");
 
 const SCORECARD = {
   kind: "lab",
   stage: "pilot",
   gameType: "sevens",
-  games: 11,
-  pooled: { value: 0.125, low: 0, high: 0.25 },
+  games: 10,
+  pooled: steady(0.0625),
+  buckets: BUCKETS,
   rosters: [
     {
       roster: "Dwarf",
@@ -54,16 +76,14 @@ const SCORECARD = {
       roster: "Halfling",
       games: 5,
       blocks: 5,
-      change: 0.5,
-      interval: { low: 0.5, high: 0.5 },
+      change: 0.75,
+      interval: { low: 0.75, high: 0.75 },
     },
-    { roster: "Orc", games: 1, blocks: 1, change: -1, interval: null },
   ],
 };
 
 const finishLab = (folder: string) => {
   writeFiles(folder, {
-    "report/summary.json": SUMMARY,
     "report/team-games.csv": TEAM_GAMES,
     exit: "0\n",
   });
@@ -204,21 +224,23 @@ describe("training ground runs", () => {
         {
           gameType: "sevens",
           run: { id: "pilot-20261128-120000", kind: "pilot" },
-          result: SCORECARD,
+          games: 10,
+          change: steady(0.0625),
         },
-        { gameType: "gutter-bowl", run: null, result: null },
-        { gameType: "street-bowl", run: null, result: null },
-        { gameType: "beach-bowl", run: null, result: null },
+        { gameType: "gutter-bowl", run: null, games: 0, change: null },
+        { gameType: "street-bowl", run: null, games: 0, change: null },
+        { gameType: "beach-bowl", run: null, games: 0, change: null },
       ],
-      pooled: { value: 0.125, low: 0, high: 0.25 },
-      verdict: "fails",
-      blockers: [
-        {
-          gameType: "sevens",
-          roster: "Dwarf",
-          change: { value: -0.5, low: -0.5, high: -0.5 },
-        },
-      ],
+      pooled: steady(0.0625),
+      buckets: BUCKETS.map((bucket) => ({
+        ...bucket,
+        replication: null,
+        replicationRunning: false,
+        replicationStopped: false,
+      })),
+      featuresRecorded: true,
+      verdict: "incomplete",
+      reasons: [],
     });
 
     await call("save_candidate", {
@@ -229,7 +251,178 @@ describe("training ground runs", () => {
     expect(edited.body).toMatchObject({
       pooled: null,
       verdict: "incomplete",
-      blockers: [],
+      buckets: [],
+      reasons: [],
+    });
+  });
+
+  it("flags a team-feature bucket wholly below zero and fails it when its replication agrees", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, {
+      "report/team-games.csv": teamGames(60, [
+        { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+        { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.5 },
+      ]),
+      exit: "0\n",
+    });
+    finish(1001);
+    const flagged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(flagged.body).toMatchObject({
+      pooled: steady(0),
+      verdict: "incomplete",
+      reasons: [
+        "Mean MA under 5.5 is wholly below zero; replicate it on fresh seeds.",
+      ],
+    });
+    expect(lowMa(flagged.body)).toEqual({
+      id: "mean_ma:low",
+      label: "Mean MA under 5.5",
+      games: 60,
+      change: steady(-0.5),
+      scored: true,
+      flagged: true,
+      rosters: ["Dwarf"],
+      replication: null,
+      replicationRunning: false,
+      replicationStopped: false,
+    });
+
+    const replication = await call("start_run", {
+      kind: "study",
+      candidate: "braver-halflings",
+      gameType: "sevens",
+      rosters: ["Dwarf"],
+      replicates: "mean_ma:low",
+    });
+    expect(replication.body).toMatchObject({ id: "study-20261128-120000" });
+    writeFiles(path.join(path.dirname(first.folder), "study-20261128-120000"), {
+      "report/team-games.csv": teamGames(8, [
+        { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+      ]),
+      exit: "0\n",
+    });
+    finish(1002);
+
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(judged.body).toMatchObject({
+      gameTypes: [
+        { gameType: "sevens", run: { id: "pilot-20261128-120000" } },
+        { run: null },
+        { run: null },
+        { run: null },
+      ],
+      verdict: "fails",
+      reasons: [
+        "Mean MA under 5.5 is wholly below zero in the lab and in its replication.",
+      ],
+    });
+    expect(lowMa(judged.body)?.replication).toEqual({
+      games: 8,
+      change: steady(-0.5),
+      stands: true,
+    });
+  });
+
+  it("holds the verdict while any study of a bucket's replication is still running", async () => {
+    const { call, launched, finish } = await pilot();
+    const gameTypes = ["sevens", "street-bowl", "gutter-bowl", "beach-bowl"];
+    for (const gameType of gameTypes.slice(1))
+      await call("start_run", {
+        kind: "pilot",
+        candidate: "braver-halflings",
+        gameType,
+      });
+    for (const [i, gameType] of gameTypes.entries()) {
+      writeFiles(launched[i]?.folder ?? "", {
+        "report/team-games.csv": flaggedLab(gameType),
+        exit: "0\n",
+      });
+      finish(1001 + i);
+    }
+    for (const gameType of gameTypes)
+      await call("start_run", {
+        kind: "study",
+        candidate: "braver-halflings",
+        gameType,
+        rosters: ["Dwarf"],
+        replicates: "mean_ma:low",
+      });
+    const replicate = (i: number, dwarf: number) => {
+      writeFiles(launched[4 + i]?.folder ?? "", {
+        "report/team-games.csv": teamGames(
+          8,
+          [{ roster: "Dwarf", ma: 4, candidate: dwarf, frozen: 0.5 }],
+          gameTypes[i]
+        ),
+        exit: "0\n",
+      });
+      finish(1005 + i);
+    };
+    replicate(0, 0.5);
+
+    const partial = await call("judge_candidate", { id: "braver-halflings" });
+    expect(partial.body).toMatchObject({
+      pooled: steady(0),
+      verdict: "replicate",
+    });
+    expect(lowMa(partial.body)).toMatchObject({
+      flagged: true,
+      replication: null,
+      replicationRunning: true,
+    });
+
+    for (const i of [1, 2, 3]) replicate(i, 0);
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(judged.body).toMatchObject({ verdict: "fails" });
+    expect(lowMa(judged.body)).toMatchObject({
+      replication: { games: 32, stands: true },
+      replicationRunning: false,
+    });
+  });
+
+  it("scores a report saved before features on pooled, game types and rosters", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, {
+      "report/team-games.csv": [
+        "game,block,policy,roster,points",
+        ...["b1", "b2", "b3", "b4", "b5"].flatMap((block) => [
+          `${block}a,${block},candidate,Halfling,1`,
+          `${block}a,${block},frozen,Dwarf,0`,
+          `${block}b,${block},frozen,Halfling,0.5`,
+          `${block}b,${block},candidate,Dwarf,0.5`,
+        ]),
+      ].join("\n"),
+      exit: "0\n",
+    });
+    finish(1001);
+
+    const run = await call("get_run", { id: "pilot-20261128-120000" });
+    expect(run.body).toMatchObject({
+      state: "finished",
+      result: {
+        games: 10,
+        pooled: steady(0.25),
+        buckets: [],
+        featuresRecorded: false,
+        rosters: [
+          { roster: "Dwarf", change: 0.5 },
+          { roster: "Halfling", change: 0.5 },
+        ],
+      },
+    });
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(judged.body).toMatchObject({
+      gameTypes: [
+        { gameType: "sevens", games: 10, change: steady(0.25) },
+        {},
+        {},
+        {},
+      ],
+      pooled: steady(0.25),
+      buckets: [],
+      featuresRecorded: false,
+      verdict: "incomplete",
+      reasons: [],
     });
   });
 
@@ -409,6 +602,7 @@ describe("training ground MCP discovery", () => {
       "candidate",
       "gameType",
       "rosters",
+      "replicates",
       "games",
       "coach",
       "vs",

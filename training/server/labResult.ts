@@ -1,75 +1,18 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
 import { GAME_TYPES, type GameType } from "../../src/game/variants/gameTypes";
-import type { Judgement, LabKind, LabResult } from "../boundary/schemas";
+import {
+  type Judgement,
+  type LabKind,
+  type LabResult,
+  type RunSummary,
+  TUNABLE_ROSTERS,
+} from "../boundary/schemas";
 
 const DRAWS = 2000;
 const FEWEST_BLOCKS = 5;
-
-const overallSchema = z.object({
-  games: z.number(),
-  points: z.number(),
-  ci: z.tuple([z.number(), z.number()]),
-});
-const rosterSchema = z.object({
-  roster: z.string(),
-  games_per_policy: z.number(),
-  points_delta: z.number(),
-});
-const summarySchema = z.object({
-  comparisons: z.object({ overall: overallSchema }),
-  rosters: z.array(rosterSchema),
-});
-
-const teamGameSchema = z.object({
-  block: z.string(),
-  policy: z.enum(["candidate", "frozen"]),
-  roster: z.string(),
-  points: z.coerce.number(),
-});
-type TeamGame = z.infer<typeof teamGameSchema>;
-
-interface Sums {
-  candidate: number;
-  candidates: number;
-  frozen: number;
-  frozens: number;
-}
-
-function teamGames(csv: string): TeamGame[] {
-  const [header = "", ...lines] = csv.trim().split("\n");
-  const columns = header.split(",");
-  return lines.map((line) => {
-    const cells = line.split(",");
-    return teamGameSchema.parse(
-      Object.fromEntries(columns.map((name, i) => [name, cells[i]]))
-    );
-  });
-}
-
-function rosterSums(rows: readonly TeamGame[], roster: string): Sums[] {
-  const blocks = new Map<string, Sums>();
-  for (const row of rows) {
-    if (row.roster !== roster) continue;
-    const sums = blocks.get(row.block) ?? {
-      candidate: 0,
-      candidates: 0,
-      frozen: 0,
-      frozens: 0,
-    };
-    if (row.policy === "candidate") {
-      sums.candidate += row.points;
-      sums.candidates++;
-    } else {
-      sums.frozen += row.points;
-      sums.frozens++;
-    }
-    blocks.set(row.block, sums);
-  }
-  return [...blocks.values()];
-}
 
 function random(seed: number): () => number {
   let state = seed;
@@ -79,21 +22,6 @@ function random(seed: number): () => number {
     mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
   };
-}
-
-function change(blocks: readonly Sums[]): number | null {
-  let candidate = 0,
-    candidates = 0,
-    frozen = 0,
-    frozens = 0;
-  for (const sums of blocks) {
-    candidate += sums.candidate;
-    candidates += sums.candidates;
-    frozen += sums.frozen;
-    frozens += sums.frozens;
-  }
-  if (candidates === 0 || frozens === 0) return null;
-  return candidate / candidates - frozen / frozens;
 }
 
 export function blockInterval<Block>(
@@ -116,43 +44,113 @@ export function blockInterval<Block>(
   return { low: at(0.025), high: at(0.975) };
 }
 
-const share = (points: number) => 2 * (points - 0.5);
+const SCORE = path.resolve(
+  import.meta.dirname,
+  "../../scripts/coach/policy-study/score.py"
+);
+
+const estimate = z.object({
+  teamMatches: z.number(),
+  blocks: z.number(),
+  change: z.number(),
+  low: z.number(),
+  high: z.number(),
+});
+const gameTypeRow = estimate.extend({
+  gameType: z.enum(GAME_TYPES),
+  games: z.number(),
+});
+const replicationRow = estimate.extend({ stands: z.boolean() });
+const bucketRow = estimate.extend({
+  id: z.string(),
+  label: z.string(),
+  scored: z.boolean(),
+  flagged: z.boolean(),
+  rosters: z.array(z.enum(TUNABLE_ROSTERS)),
+  replication: replicationRow.nullable(),
+});
+const rosterRow = estimate.extend({ roster: z.string() });
+const scoreSchema = z.object({
+  pooled: estimate.extend({ games: z.number() }),
+  gameTypes: z.array(gameTypeRow),
+  buckets: z.array(bucketRow),
+  featuresRecorded: z.boolean(),
+  rosters: z.array(rosterRow),
+  verdict: z.enum(["passes", "fails", "replicate"]),
+  reasons: z.array(z.string()),
+});
+type Score = z.infer<typeof scoreSchema>;
+type Estimate = z.infer<typeof estimate>;
+
+interface Report {
+  folder: string;
+  gameType: GameType;
+}
+
+function score(
+  reports: readonly Report[],
+  replications: ReadonlyMap<string, readonly string[]> = new Map()
+): Score {
+  const replicated = [...replications].flatMap(([bucket, dirs]) =>
+    dirs.flatMap((dir) => ["--replication", `${bucket}=${dir}`])
+  );
+  const types = reports.flatMap(({ folder, gameType }) => [
+    "--game-type",
+    `${folder}=${gameType}`,
+  ]);
+  const folders = reports.map(({ folder }) => folder);
+  const out = execFileSync(
+    "python3",
+    ["-B", SCORE, "--json", ...folders, ...types, ...replicated],
+    { encoding: "utf8" }
+  );
+  return parseJson(out, scoreSchema);
+}
+
+const spread = ({ change, low, high }: Estimate) => ({
+  value: change,
+  low,
+  high,
+});
+
+const bucketOf = (bucket: Score["buckets"][number]) => ({
+  id: bucket.id,
+  label: bucket.label,
+  games: bucket.teamMatches,
+  change: spread(bucket),
+  scored: bucket.scored,
+  flagged: bucket.flagged,
+  rosters: bucket.rosters,
+});
+
+const replicationOf = ({ replication }: Score["buckets"][number]) =>
+  replication && {
+    games: replication.teamMatches,
+    change: spread(replication),
+    stands: replication.stands,
+  };
 
 export function readLabResult(
   folder: string,
   stage: string,
   gameType: GameType
 ): LabResult {
-  const summary = parseJson(
-    readFileSync(path.join(folder, "summary.json"), "utf8"),
-    summarySchema
-  );
-  const rows = teamGames(
-    readFileSync(path.join(folder, "team-games.csv"), "utf8")
-  );
-  const { overall } = summary.comparisons;
+  const result = score([{ folder, gameType }]);
   return {
     kind: "lab",
     stage,
     gameType,
-    games: overall.games,
-    pooled: {
-      value: share(overall.points),
-      low: share(overall.ci[0]),
-      high: share(overall.ci[1]),
-    },
-    rosters: summary.rosters.map(
-      ({ roster, games_per_policy, points_delta }) => {
-        const blocks = rosterSums(rows, roster);
-        return {
-          roster,
-          games: games_per_policy,
-          blocks: blocks.length,
-          change: points_delta,
-          interval: blockInterval(blocks, change),
-        };
-      }
-    ),
+    games: result.pooled.games,
+    pooled: spread(result.pooled),
+    buckets: result.buckets.map((b) => bucketOf(b)),
+    featuresRecorded: result.featuresRecorded,
+    rosters: result.rosters.map((r) => ({
+      roster: r.roster,
+      games: r.teamMatches,
+      blocks: r.blocks,
+      change: r.change,
+      interval: { low: r.low, high: r.high },
+    })),
   };
 }
 
@@ -160,71 +158,95 @@ export interface JudgedRun {
   id: string;
   kind: LabKind;
   startedAt: string;
-  result: LabResult;
+  folder: string;
+  gameType: GameType;
+  replicates: string | null;
+  state: RunSummary["state"];
 }
 
 const preferred = (a: JudgedRun, b: JudgedRun) =>
   Number(a.kind === "pilot") - Number(b.kind === "pilot") ||
   b.startedAt.localeCompare(a.startedAt);
 
-function pool(results: readonly LabResult[]): Judgement["pooled"] {
-  const games = results.reduce((sum, r) => sum + r.games, 0);
-  if (games === 0) return null;
-  const weight = (r: LabResult) => r.games / games;
-  const value = results.reduce((sum, r) => sum + weight(r) * r.pooled.value, 0);
-  const spread = Math.sqrt(
-    results.reduce(
-      (sum, r) => sum + (weight(r) * (r.pooled.high - r.pooled.low)) ** 2,
-      0
-    )
+function newestPerType(runs: readonly JudgedRun[]) {
+  return GAME_TYPES.flatMap((gameType) =>
+    runs
+      .filter((run) => run.gameType === gameType)
+      .sort(preferred)
+      .slice(0, 1)
   );
-  return { value, low: value - spread / 2, high: value + spread / 2 };
 }
 
-function blockersOf({ gameType, pooled, rosters }: LabResult) {
-  const below = rosters.flatMap(({ roster, change, interval }) =>
-    interval && interval.high < 0
-      ? { gameType, roster, change: { value: change, ...interval } }
-      : []
+function replicationsOf(runs: readonly JudgedRun[]) {
+  const buckets = new Set(runs.flatMap((run) => run.replicates ?? []));
+  const studies = [...buckets].map(
+    (bucket) =>
+      [
+        bucket,
+        newestPerType(runs.filter((run) => run.replicates === bucket)),
+      ] as const
   );
-  return [
-    ...(pooled.high < 0 ? [{ gameType, roster: null, change: pooled }] : []),
-    ...below,
-  ];
+  const finished = (runs: readonly JudgedRun[]) =>
+    runs.every((run) => run.state === "finished");
+  const done = studies.filter(([, runs]) => finished(runs));
+  return {
+    unfinished: new Set(
+      studies.flatMap(([bucket, runs]) => (finished(runs) ? [] : bucket))
+    ),
+    running: new Set(
+      studies.flatMap(([bucket, runs]) =>
+        runs.some((run) => run.state === "running") ? bucket : []
+      )
+    ),
+    folders: new Map(
+      done.map(([bucket, runs]) => [bucket, runs.map((run) => run.folder)])
+    ),
+  };
 }
 
 export function judge(
   candidate: string,
   runs: readonly JudgedRun[]
 ): Judgement {
+  const main = newestPerType(
+    runs.filter((run) => run.state === "finished" && run.replicates === null)
+  );
+  const { unfinished, running, folders } = replicationsOf(runs);
+  const result = main.length > 0 ? score(main, folders) : null;
   const gameTypes = GAME_TYPES.map((gameType) => {
-    const [best] = runs
-      .filter((run) => run.result.gameType === gameType)
-      .sort(preferred);
+    const run = main.find((r) => r.gameType === gameType);
+    const row = result?.gameTypes.find((r) => r.gameType === gameType);
     return {
       gameType,
-      run: best ? { id: best.id, kind: best.kind } : null,
-      result: best?.result ?? null,
+      run: run ? { id: run.id, kind: run.kind } : null,
+      games: row?.games ?? 0,
+      change: row ? spread(row) : null,
     };
   });
-  const results = gameTypes.flatMap(({ result }) => result ?? []);
-  const pooled = pool(results);
-  const blockers = results.flatMap((result) => blockersOf(result));
   return {
     candidate,
     gameTypes,
-    pooled,
-    verdict: verdictOf(blockers.length, results.length, pooled),
-    blockers,
+    pooled: result ? spread(result.pooled) : null,
+    buckets:
+      result?.buckets.map((b) => ({
+        ...bucketOf(b),
+        replication: replicationOf(b),
+        replicationRunning: running.has(b.id),
+        replicationStopped: unfinished.has(b.id) && !running.has(b.id),
+      })) ?? [],
+    featuresRecorded: result?.featuresRecorded ?? true,
+    verdict: verdictOf(result, main.length, unfinished.size > 0),
+    reasons: result?.reasons ?? [],
   };
 }
 
 function verdictOf(
-  blockers: number,
+  result: Score | null,
   judged: number,
-  pooled: Judgement["pooled"]
+  replicating: boolean
 ): Judgement["verdict"] {
-  if (blockers > 0) return "fails";
-  if (judged < GAME_TYPES.length) return "incomplete";
-  return (pooled?.value ?? 0) < 0 ? "fails" : "passes";
+  const complete = result !== null && judged === GAME_TYPES.length;
+  if (replicating) return complete ? "replicate" : "incomplete";
+  if (result?.verdict === "fails") return "fails";
+  return complete ? result.verdict : "incomplete";
 }

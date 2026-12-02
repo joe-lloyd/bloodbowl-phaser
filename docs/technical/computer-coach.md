@@ -870,6 +870,30 @@ interceptions, pick-ups, touchdowns and casualties. The
 planner over every roster of a game type and reports the actions and skills
 each roster holds but never uses.
 
+### The ship rule
+
+A coach change is judged with paired lab games against the coach without
+it, in Sevens, Street, Gutter and Beach Bowl, and scored by
+[`score.py`](../../scripts/coach/policy-study/README.md#score-a-lab-by-the-ship-rule).
+The coach is one algorithm that reads stats, skills and rules, so the rule
+slices the games by team features, never by team name:
+
+1. Pooled over the game types, the change in points share is not below
+   zero.
+2. No game type's interval lies wholly below zero.
+3. Each team is put in buckets by its mean MA, ST and AV, its share of
+   players with Dodge and with Stunty, its big guys and whether it has a
+   passer. A bucket with at least 60 team-matches whose interval lies wholly
+   below zero is flagged and replicated once, on fresh seeds, with the
+   rosters in it. The flag blocks only if the replication is wholly below
+   zero too.
+
+Roster intervals are still printed as a diagnostic. They no longer block a
+change. Over the Sevens and Street labs of the Hard hand-off on 2 December
+2026, 9 of 64 roster intervals lay wholly below zero and 9 wholly above,
+and seven Sevens rosters had a single pair of games. Pooled over both, the
+same labs flag no bucket. Street Bowl alone flags one, mean MA 5.5 to 6.1.
+
 ### Against each roster's standard
 
 `pnpm sim bench --standards` judges the planner against a standard for each

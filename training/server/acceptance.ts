@@ -1,8 +1,10 @@
 import type { GuardRow, LabResult } from "../boundary/schemas";
 import { narrower } from "./coverageGuard";
 
+export type Flagged = LabResult["buckets"][number];
+
 interface Replication {
-  roster: string;
+  bucket: string;
   result: LabResult;
 }
 
@@ -15,18 +17,15 @@ interface Evidence {
 type Verdict =
   | { kind: "accept"; reason: string }
   | { kind: "reject"; reason: string }
-  | { kind: "replicate"; roster: string };
+  | { kind: "replicate"; bucket: Flagged };
 
 const points = (value: number) => (value * 100).toFixed(1);
 
-const isBelow = (interval: { high: number } | null) =>
-  interval !== null && interval.high < 0;
-
-function replicated(roster: string, replications: readonly Replication[]) {
-  const run = replications.find((r) => r.roster === roster);
+function replicated(bucket: string, replications: readonly Replication[]) {
+  const run = replications.find((r) => r.bucket === bucket);
   if (!run) return null;
-  const row = run.result.rosters.find((r) => r.roster === roster);
-  return { stands: isBelow(row?.interval ?? null) };
+  const row = run.result.buckets.find((b) => b.id === bucket);
+  return { stands: row === undefined || row.change.high < 0 };
 }
 
 export function judgeStep({
@@ -48,17 +47,17 @@ export function judgeStep({
         reason: `${row.roster} uses fewer distinct ${kind} per 100 team-matches.`,
       };
   }
-  const flagged = confirmation.rosters.filter((r) => isBelow(r.interval));
-  for (const { roster } of flagged) {
-    const replication = replicated(roster, replications);
-    if (!replication) return { kind: "replicate", roster };
+  const flagged = confirmation.buckets.filter((b) => b.flagged);
+  for (const bucket of flagged) {
+    const replication = replicated(bucket.id, replications);
+    if (!replication) return { kind: "replicate", bucket };
     if (replication.stands)
       return {
         kind: "reject",
-        reason: `${roster} is wholly below zero in the confirmation and its replication.`,
+        reason: `${bucket.label} is wholly below zero in the confirmation and its replication.`,
       };
   }
-  const cleared = flagged.map((r) => r.roster).join(", ");
+  const cleared = flagged.map((b) => b.label).join(", ");
   return {
     kind: "accept",
     reason:
