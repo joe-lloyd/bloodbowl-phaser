@@ -1,5 +1,9 @@
+import { createHash } from "node:crypto";
 import type { Variant } from "../advanced-study/teams";
+import { byCodeUnit } from "../../../src/game/core/order";
 import type { StudyJob } from "../catalogue-study/model";
+import { handlerRating } from "../../../src/simulation/ai/threatTargets";
+import type { Team } from "../../../src/types/Team";
 
 export interface PolicyJob extends StudyJob {
   cohort: "advanced";
@@ -7,6 +11,45 @@ export interface PolicyJob extends StudyJob {
   candidateSide: 0 | 1;
   development: Variant["arm"];
   leg: number;
+  depleted?: boolean;
+  absent?: [number[], number[]];
+}
+
+const DEPLETED_EVERY = 8;
+
+function bestCarriers(team: Team, count: number): number[] {
+  return team.players
+    .map((p) => ({ number: p.number, rating: handlerRating(p) }))
+    .sort((a, b) => b.rating - a.rating || a.number - b.number)
+    .slice(0, count)
+    .map((p) => p.number);
+}
+
+const rank = (pair: string) =>
+  createHash("sha256").update(pair).digest().readUInt32BE(0);
+
+export function withDepletedPairs(
+  jobs: PolicyJob[],
+  teamOf: (variantId: string) => Team
+): PolicyJob[] {
+  const pairs = [...new Set(jobs.map((j) => j.pair))];
+  const chosen = pairs
+    .map((pair) => ({ pair, rank: rank(pair) }))
+    .sort((a, b) => a.rank - b.rank || byCodeUnit(a.pair, b.pair))
+    .slice(0, Math.floor(pairs.length / DEPLETED_EVERY));
+  const missing = new Map(
+    chosen.map(({ pair }, index) => [pair, 1 + (index % 2)] as const)
+  );
+  return jobs.map((job) => {
+    const count = missing.get(job.pair);
+    if (count === undefined) return { ...job, depleted: false };
+    const [a, b] = job.variantIds;
+    const absent: [number[], number[]] = [
+      bestCarriers(teamOf(a), count),
+      bestCarriers(teamOf(b), count),
+    ];
+    return { ...job, depleted: true, absent };
+  });
 }
 
 export function limitPolicyBlocks(

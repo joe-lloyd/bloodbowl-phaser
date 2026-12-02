@@ -51,7 +51,8 @@ class ReportTest(unittest.TestCase):
             root, out = Path(name) / "run", Path(name) / "report"
             root.mkdir()
             manifest, _ = self.fixture(root)
-            player = {"stats": {"MA": 6, "ST": 5, "AG": 3, "PA": 3, "AV": 9}, "skills": [{"type": "Dodge"}]}
+            player = {"number": 1, "stats": {"MA": 6, "ST": 5, "AG": 3, "PA": 3, "AV": 9},
+                      "skills": [{"type": "Dodge"}]}
             manifest.update(gameType="gutter-bowl", variants=[{"id": "v1", "arm": "base", "team": {"players": [player]}}])
             (root / "manifest.json").write_text(json.dumps(manifest))
             with contextlib.redirect_stdout(io.StringIO()):
@@ -61,6 +62,26 @@ class ReportTest(unittest.TestCase):
             self.assertEqual({tuple(r[c] for c in columns) for r in rows if r["variant"] == "v1"},
                              {("gutter-bowl", "6.0", "5.0", "9.0", "1.0", "1", "1", "0.0")})
             self.assertEqual({r["mean_ma"] for r in rows if r["variant"] == "v2"}, {""})
+
+    def test_a_depleted_game_reads_its_features_without_the_absent_players(self):
+        with tempfile.TemporaryDirectory() as name:
+            root, out = Path(name) / "run", Path(name) / "report"
+            root.mkdir()
+            manifest, _ = self.fixture(root)
+            runner = {"number": 1, "stats": {"MA": 8, "ST": 3, "AG": 3, "PA": 3, "AV": 8}, "skills": []}
+            lineman = {"number": 2, "stats": {"MA": 6, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}
+            manifest["variants"] = [{"id": "v1", "arm": "base", "team": {"players": [runner, lineman]}}]
+            for job in manifest["jobs"]:
+                if job["pair"] == "b":
+                    job.update(depleted=True, absent=[[1], []] if job["variantIds"][0] == "v1" else [[], [1]])
+                path = root / "games" / (job["id"] + ".json")
+                path.write_text(json.dumps({**json.loads(path.read_text()), **job}))
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            with contextlib.redirect_stdout(io.StringIO()):
+                build(root, out)
+            rows = list(csv.DictReader(io.StringIO((out / "team-games.csv").read_text())))
+            self.assertEqual({(r["block"], r["depleted"], r["mean_ma"], r["passer"]) for r in rows if r["variant"] == "v1"},
+                             {("a", "0", "7.0", "1"), ("b", "1", "6.0", "0")})
 
     def test_small_hard_sentinel_suppresses_strength_intervals(self):
         with tempfile.TemporaryDirectory() as name:

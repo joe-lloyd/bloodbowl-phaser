@@ -69,9 +69,9 @@ def points(g):
     return 1 if g["score"][a] > g["score"][b] else .5 if g["score"][a] == g["score"][b] else 0
 
 
-def team_features(team):
-    """Read a team's features from its players' stats and skills, never from its roster name."""
-    players = team["players"]
+def team_features(team, absent=()):
+    """Read a team's features at kick-off from its players' stats and skills, never from its roster name."""
+    players = [p for p in team["players"] if p["number"] not in absent]
     skills = [{s["type"] for s in p["skills"]} for p in players]
     def mean(stat):
         return statistics.fmean(p["stats"][stat] for p in players)
@@ -91,9 +91,10 @@ UNKNOWN_FEATURES = dict.fromkeys(
     ("mean_ma", "mean_st", "mean_av", "dodge_share", "big_guys", "passer", "stunty_share"), "")
 
 
-def variant_features(manifest):
-    """Features of each lab team. Studies outside the lab record no team snapshot."""
-    return {v["id"]: team_features(v["team"]) for v in manifest.get("variants", []) if "team" in v}
+def kickoff_features(teams, game, side):
+    """A lab team's features without the players a depleted game left out. Studies outside the lab record no team."""
+    team = teams.get(game["variantIds"][side])
+    return team_features(team, game.get("absent", [[], []])[side]) if team else UNKNOWN_FEATURES
 
 
 def interval(values):
@@ -146,7 +147,7 @@ def analyse(manifest, all_games, blocks, excluded):
     games = [g for b in blocks for g in b]
     templates = {t["id"]: t for t in manifest["inventory"]["teams"]}
     rows, skills, rolls = [], [], []
-    features = variant_features(manifest)
+    teams = {v["id"]: v["team"] for v in manifest.get("variants", []) if "team" in v}
     for g in games:
         for side in (0, 1):
             policy = "candidate" if side == g["candidateSide"] else "frozen"
@@ -169,7 +170,8 @@ def analyse(manifest, all_games, blocks, excluded):
                 "deaths": g.get("playerLosses", [{}, {}])[side].get("deaths", 0),
                 "miss_next_game": g.get("playerLosses", [{}, {}])[side].get("missNextGame", 0),
                 "game_type": manifest.get("gameType", "sevens"),
-                **features.get(g["variantIds"][side], UNKNOWN_FEATURES),
+                "depleted": int(bool(g.get("depleted"))),
+                **kickoff_features(teams, g, side),
             })
         for source, target in ((g["skills"], skills), (g["rolls"], rolls)):
             for s in source:

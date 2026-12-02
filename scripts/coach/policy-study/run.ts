@@ -29,7 +29,11 @@ import type {
   CoachChoice,
   CoachContext,
 } from "../../../src/simulation/coach";
-import { policySchedule, limitPolicyBlocks } from "./schedule";
+import {
+  policySchedule,
+  limitPolicyBlocks,
+  withDepletedPairs,
+} from "./schedule";
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
 import { sppValuesFor } from "../../../src/game/progression/MatchStats";
@@ -42,6 +46,7 @@ import {
   type MatchFormat,
 } from "../../../src/game/variants/activeMatch";
 import { isVenue } from "../../../src/game/variants/pitchLayouts";
+import type { Team } from "../../../src/types/Team";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) =>
@@ -77,6 +82,12 @@ const getTeam = (id: string) => {
     ? structuredClone(snapshot)
     : teamFromVariant(byId.get(id)!, gameType);
 };
+function startingTeam(job: PolicyJob, side: 0 | 1): Team {
+  const team = getTeam(job.variantIds[side]);
+  const absent = new Set(job.absent?.[side]);
+  team.players = team.players.filter((player) => !absent.has(player.number));
+  return team;
+}
 const opponent = flag("opponent", "planner");
 if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
@@ -237,7 +248,7 @@ if (args.includes("--worker")) {
       const result = await playStudyGame(
         job,
         out,
-        [getTeam(job.variantIds[0]), getTeam(job.variantIds[1])],
+        [startingTeam(job, 0), startingTeam(job, 1)],
         coaches
       );
       const replay = await replayStudyTrace(
@@ -282,6 +293,8 @@ if (args.includes("--worker")) {
     throw new Error("Invalid seed base");
   let jobs = policySchedule(variants, smoke, seedBase, lab);
   if (lab) {
+    if (!args.includes("--no-depleted"))
+      jobs = withDepletedPairs(jobs, getTeam);
     if (args.includes("--base-only"))
       jobs = jobs.filter((j) => j.development === "base");
 

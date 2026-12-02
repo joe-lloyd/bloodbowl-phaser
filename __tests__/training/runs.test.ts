@@ -50,6 +50,7 @@ const BUCKETS = [
   unscored(["big_guys:none", "No big guy, ST 5+"], BOTH, 0.125),
   unscored(["passer:no", "No passer, PA 3+ or Pass"], BOTH, 0.125),
   unscored(["stunty_share:none", "No Stunty"], BOTH, 0.125),
+  unscored(["depleted:no", "Full squad"], BOTH, 0.125),
 ];
 
 const lowMa = (body: unknown) =>

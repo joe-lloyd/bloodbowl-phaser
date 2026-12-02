@@ -52,14 +52,17 @@ class ThresholdTest(unittest.TestCase):
                 self.assertEqual(bucket_of(feature, value), expected)
 
     def test_features_come_from_stats_and_skills(self):
-        def player(ma, st, pa, av, *skills):
-            return {"stats": {"MA": ma, "ST": st, "AG": 3, "PA": pa, "AV": av},
+        def player(number, ma, st, pa, av, *skills):
+            return {"number": number, "stats": {"MA": ma, "ST": st, "AG": 3, "PA": pa, "AV": av},
                     "skills": [{"type": s} for s in skills]}
-        team = {"players": [player(6, 3, 4, 8, "Dodge"), player(4, 5, 0, 10), player(5, 2, 4, 7, "Pass", "Stunty"),
-                            player(7, 2, 3, 7, "Dodge", "Stunty")]}
+        team = {"players": [player(1, 6, 3, 4, 8, "Dodge"), player(2, 4, 5, 0, 10), player(3, 5, 2, 4, 7, "Pass", "Stunty"),
+                            player(4, 7, 2, 3, 7, "Dodge", "Stunty")]}
         self.assertEqual(team_features(team), {"mean_ma": 5.5, "mean_st": 3.0, "mean_av": 8.0, "dodge_share": 0.5,
                                                "big_guys": 1, "passer": 1, "stunty_share": 0.5})
-        no_passer = {"players": [player(6, 3, 4, 8), player(4, 5, 0, 10, "Sure Hands")]}
+        self.assertEqual(team_features(team, absent=[3, 4]), {
+            "mean_ma": 5.0, "mean_st": 4.0, "mean_av": 9.0, "dodge_share": 0.5,
+            "big_guys": 1, "passer": 0, "stunty_share": 0.0})
+        no_passer = {"players": [player(1, 6, 3, 4, 8), player(2, 4, 5, 0, 10, "Sure Hands")]}
         self.assertEqual(team_features(no_passer)["passer"], 0)
 
 
@@ -134,6 +137,20 @@ class RuleTest(unittest.TestCase):
         self.assertEqual([(r["roster"], r["change"]) for r in result["rosters"]], [("Dwarf", 0.5), ("Orc", 0.5)])
         self.assertEqual(result["verdict"], "passes")
 
+    def test_depleted_games_form_their_own_bucket(self):
+        folder = write_report(self.root / "lab", 2)
+        with (folder / "team-games.csv").open() as source:
+            rows = list(csv.DictReader(source))
+        for row in rows:
+            row["depleted"] = int(row["block"] == "b1")
+        with (folder / "team-games.csv").open("w", newline="") as out:
+            writer = csv.DictWriter(out, list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        result = score([folder])
+        self.assertEqual([(b["id"], b["label"], b["teamMatches"]) for b in result["buckets"] if b["id"].startswith("depleted")],
+                         [("depleted:no", "Full squad", 2), ("depleted:yes", "Best ball carriers out", 2)])
+
     def test_old_reports_read_features_from_their_manifest(self):
         folder = write_report(self.root / "old", 1)
         with (folder / "team-games.csv").open() as source:
@@ -143,13 +160,14 @@ class RuleTest(unittest.TestCase):
             writer = csv.DictWriter(out, list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
-        players = {"Slow": [{"stats": {"MA": 4, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}],
-                   "Fast": [{"stats": {"MA": 7, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}]}
+        players = {"Slow": [{"number": 1, "stats": {"MA": 4, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}],
+                   "Fast": [{"number": 1, "stats": {"MA": 7, "ST": 3, "AG": 3, "PA": 4, "AV": 9}, "skills": []}]}
         manifest = {"gameType": "street-bowl",
                     "variants": [{"id": name, "team": {"players": p}} for name, p in players.items()]}
         (folder / "manifest.json").write_text(json.dumps(manifest))
         result = score([folder])
         self.assertEqual([g["gameType"] for g in result["gameTypes"]], ["street-bowl"])
+        self.assertEqual(bucket(result, "depleted:no")["teamMatches"], 2)
         self.assertEqual(bucket(result, "mean_ma:low")["rosters"], ["Slow"])
         self.assertEqual(bucket(result, "mean_ma:high")["rosters"], ["Fast"])
 
