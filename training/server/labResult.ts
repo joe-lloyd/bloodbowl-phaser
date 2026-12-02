@@ -73,6 +73,7 @@ const scoreSchema = z.object({
   pooled: estimate.extend({ games: z.number() }),
   gameTypes: z.array(gameTypeRow),
   buckets: z.array(bucketRow),
+  featuresRecorded: z.boolean(),
   rosters: z.array(rosterRow),
   verdict: z.enum(["passes", "fails", "replicate"]),
   reasons: z.array(z.string()),
@@ -80,16 +81,26 @@ const scoreSchema = z.object({
 type Score = z.infer<typeof scoreSchema>;
 type Estimate = z.infer<typeof estimate>;
 
+interface Report {
+  folder: string;
+  gameType: GameType;
+}
+
 function score(
-  folders: readonly string[],
+  reports: readonly Report[],
   replications: ReadonlyMap<string, readonly string[]> = new Map()
 ): Score {
   const replicated = [...replications].flatMap(([bucket, dirs]) =>
     dirs.flatMap((dir) => ["--replication", `${bucket}=${dir}`])
   );
+  const types = reports.flatMap(({ folder, gameType }) => [
+    "--game-type",
+    `${folder}=${gameType}`,
+  ]);
+  const folders = reports.map(({ folder }) => folder);
   const out = execFileSync(
     "python3",
-    ["-B", SCORE, "--json", ...folders, ...replicated],
+    ["-B", SCORE, "--json", ...folders, ...types, ...replicated],
     { encoding: "utf8" }
   );
   return parseJson(out, scoreSchema);
@@ -123,7 +134,7 @@ export function readLabResult(
   stage: string,
   gameType: GameType
 ): LabResult {
-  const result = score([folder]);
+  const result = score([{ folder, gameType }]);
   return {
     kind: "lab",
     stage,
@@ -131,6 +142,7 @@ export function readLabResult(
     games: result.pooled.games,
     pooled: spread(result.pooled),
     buckets: result.buckets.map((b) => bucketOf(b)),
+    featuresRecorded: result.featuresRecorded,
     rosters: result.rosters.map((r) => ({
       roster: r.roster,
       games: r.teamMatches,
@@ -148,6 +160,7 @@ export interface JudgedRun {
   folder: string;
   gameType: GameType;
   replicates: string | null;
+  finished: boolean;
 }
 
 const preferred = (a: JudgedRun, b: JudgedRun) =>
@@ -165,28 +178,35 @@ function newestPerType(runs: readonly JudgedRun[]) {
 
 function replicationsOf(runs: readonly JudgedRun[]) {
   const buckets = new Set(runs.flatMap((run) => run.replicates ?? []));
-  return new Map(
-    [...buckets].map((bucket) => [
-      bucket,
-      newestPerType(runs.filter((run) => run.replicates === bucket)).map(
-        (run) => run.folder
-      ),
-    ])
+  const studies = [...buckets].map(
+    (bucket) =>
+      [
+        bucket,
+        newestPerType(runs.filter((run) => run.replicates === bucket)),
+      ] as const
   );
+  const done = studies.filter(([, runs]) => runs.every((run) => run.finished));
+  return {
+    unfinished: new Set(
+      studies.flatMap(([bucket, runs]) =>
+        runs.every((run) => run.finished) ? [] : bucket
+      )
+    ),
+    folders: new Map(
+      done.map(([bucket, runs]) => [bucket, runs.map((run) => run.folder)])
+    ),
+  };
 }
 
 export function judge(
   candidate: string,
   runs: readonly JudgedRun[]
 ): Judgement {
-  const main = newestPerType(runs.filter((run) => run.replicates === null));
-  const result =
-    main.length > 0
-      ? score(
-          main.map((run) => run.folder),
-          replicationsOf(runs)
-        )
-      : null;
+  const main = newestPerType(
+    runs.filter((run) => run.finished && run.replicates === null)
+  );
+  const { unfinished, folders } = replicationsOf(runs);
+  const result = main.length > 0 ? score(main, folders) : null;
   const gameTypes = GAME_TYPES.map((gameType) => {
     const run = main.find((r) => r.gameType === gameType);
     const row = result?.gameTypes.find((r) => r.gameType === gameType);
@@ -205,14 +225,21 @@ export function judge(
       result?.buckets.map((b) => ({
         ...bucketOf(b),
         replication: replicationOf(b),
+        replicationRunning: unfinished.has(b.id),
       })) ?? [],
-    verdict: verdictOf(result, main.length),
+    featuresRecorded: result?.featuresRecorded ?? true,
+    verdict: verdictOf(result, main.length, unfinished.size > 0),
     reasons: result?.reasons ?? [],
   };
 }
 
-function verdictOf(result: Score | null, judged: number): Judgement["verdict"] {
+function verdictOf(
+  result: Score | null,
+  judged: number,
+  replicating: boolean
+): Judgement["verdict"] {
+  const complete = result !== null && judged === GAME_TYPES.length;
+  if (replicating) return complete ? "replicate" : "incomplete";
   if (result?.verdict === "fails") return "fails";
-  if (result === null || judged < GAME_TYPES.length) return "incomplete";
-  return result.verdict;
+  return complete ? result.verdict : "incomplete";
 }

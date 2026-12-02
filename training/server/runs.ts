@@ -230,7 +230,7 @@ function cancelRun(runs: Runs, id: string): RunDetail {
 
 function judgedRun(runs: Runs, run: RunRecord): JudgedRun[] {
   const { request } = run;
-  if (!isLab(request) || stateOf(runs, run) !== "finished") return [];
+  if (!isLab(request)) return [];
   return [
     {
       id: run.id,
@@ -240,6 +240,7 @@ function judgedRun(runs: Runs, run: RunRecord): JudgedRun[] {
       gameType: labGameType(request),
       replicates:
         request.kind === "study" ? (request.replicates ?? null) : null,
+      finished: stateOf(runs, run) === "finished",
     },
   ];
 }

@@ -122,6 +122,18 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(lines[-1], 'replicate mean_ma:low in sevens: run.ts --rosters "Slow" '
                                     'then --replication mean_ma:low=<report>')
 
+    def test_a_report_without_features_or_manifest_scores_without_buckets(self):
+        folder = self.root / "saved"
+        folder.mkdir()
+        (folder / "team-games.csv").write_text("game,block,policy,roster,points\n"
+                                               "g1,b1,candidate,Dwarf,1\ng1,b1,frozen,Orc,0\n"
+                                               "g2,b1,candidate,Orc,0.5\ng2,b1,frozen,Dwarf,0.5\n")
+        result = score([folder], game_types={folder: "street-bowl"})
+        self.assertEqual((result["pooled"]["change"], result["featuresRecorded"], result["buckets"]), (0.25, False, []))
+        self.assertEqual([(g["gameType"], g["games"]) for g in result["gameTypes"]], [("street-bowl", 2)])
+        self.assertEqual([(r["roster"], r["change"]) for r in result["rosters"]], [("Dwarf", 0.5), ("Orc", 0.5)])
+        self.assertEqual(result["verdict"], "passes")
+
     def test_old_reports_read_features_from_their_manifest(self):
         folder = write_report(self.root / "old", 1)
         with (folder / "team-games.csv").open() as source:

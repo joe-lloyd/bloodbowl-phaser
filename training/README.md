@@ -126,7 +126,11 @@ ship rule:
 
 The verdict is `replicate` while a flag waits for its replication, and
 `incomplete` until every game type has a run. Replication runs never count
-as a game type's main run.
+as a game type's main run. A replication is scored only once the newest of
+its studies in every game type has finished; until then the bucket shows
+"Replication running" and the verdict neither passes nor fails. A report
+saved before the feature columns is scored on its pooled, game-type and
+roster rows, and its buckets show "Features not recorded".
 
 The training loop applies the same rule to each round's confirmation in
 its game type, and replicates a flagged bucket with a study of its rosters.

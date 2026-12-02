@@ -6,7 +6,7 @@ import { Notice } from "../../src/ui/components/componentWarehouse/HudPage";
 import { errorText } from "../../src/ui/errorText";
 import { api } from "../boundary/client";
 import type { Judgement } from "../boundary/schemas";
-import { BucketTable, PooledChange } from "./Changes";
+import { PooledChange, TeamFeatures } from "./Changes";
 import { VERDICT } from "./verdicts";
 import { Loaded } from "./Loaded";
 import { MATCH_TYPE_LABELS } from "./text";
@@ -64,7 +64,9 @@ function Replicate({
 
 function JudgementTable({ judgement }: { judgement: Judgement }) {
   const verdict = VERDICT[judgement.verdict];
-  const pending = judgement.buckets.filter((b) => b.flagged && !b.replication);
+  const pending = judgement.buckets.filter(
+    (b) => b.flagged && !b.replication && !b.replicationRunning
+  );
   return (
     <>
       <p className="mb-3 text-hud-base">
@@ -88,10 +90,13 @@ function JudgementTable({ judgement }: { judgement: Judgement }) {
           </tr>
         ))}
       </BloodBowlTable>
-      {judgement.buckets.length > 0 && (
+      {(judgement.buckets.length > 0 || !judgement.featuresRecorded) && (
         <>
           <h3 className="hud-label mt-4">Team features</h3>
-          <BucketTable buckets={judgement.buckets} />
+          <TeamFeatures
+            buckets={judgement.buckets}
+            recorded={judgement.featuresRecorded}
+          />
         </>
       )}
       {judgement.reasons.length > 0 && (

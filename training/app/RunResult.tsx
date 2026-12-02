@@ -1,7 +1,7 @@
 import { BloodBowlTable } from "../../src/ui/components/componentWarehouse/BloodBowlTable";
 import { Chip, Stat } from "../../src/ui/components/componentWarehouse/HudBits";
 import type { BenchResult, LabResult, RunResult } from "../boundary/schemas";
-import { BucketTable, PooledChange } from "./Changes";
+import { PooledChange, TeamFeatures } from "./Changes";
 import { toneClass, VERDICT } from "./verdicts";
 import { CandidateJudgement } from "./Judgement";
 import { between, MATCH_TYPE_LABELS, signed } from "./text";
@@ -48,7 +48,10 @@ function Scorecard({ result }: { result: LabResult }) {
         {result.games.toLocaleString("en-GB")} games of{" "}
         {MATCH_TYPE_LABELS[result.gameType]}, stage {result.stage}.
       </p>
-      {result.buckets.length > 0 && <BucketTable buckets={result.buckets} />}
+      <TeamFeatures
+        buckets={result.buckets}
+        recorded={result.featuresRecorded}
+      />
       <Rosters rosters={result.rosters} />
     </div>
   );

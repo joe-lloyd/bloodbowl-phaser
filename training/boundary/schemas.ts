@@ -265,6 +265,7 @@ export const labResultSchema = z.object({
   games: count,
   pooled: estimate,
   buckets: z.array(bucketChange).default([]),
+  featuresRecorded: z.boolean().default(true),
   rosters: z.array(rosterChange),
 });
 export type LabResult = z.infer<typeof labResultSchema>;
@@ -321,6 +322,7 @@ const judgedBucket = bucketChange.extend({
   replication: z
     .object({ games: count, change: estimate, stands: z.boolean() })
     .nullable(),
+  replicationRunning: z.boolean(),
 });
 
 const judgement = z.object({
@@ -328,6 +330,7 @@ const judgement = z.object({
   gameTypes: z.array(judgedType),
   pooled: estimate.nullable(),
   buckets: z.array(judgedBucket),
+  featuresRecorded: z.boolean(),
   verdict: z.enum(["passes", "fails", "replicate", "incomplete"]),
   reasons: z.array(text),
 });

@@ -38,6 +38,7 @@ function BucketChange({ bucket }: { bucket: Bucket }) {
 }
 
 function Replication({ bucket }: { bucket: JudgedBucket }) {
+  if (bucket.replicationRunning) return "Replication running";
   if (!bucket.replication) return bucket.flagged ? "Not run yet" : "";
   const { change, stands } = bucket.replication;
   return (
@@ -47,7 +48,7 @@ function Replication({ bucket }: { bucket: JudgedBucket }) {
   );
 }
 
-export function BucketTable({
+function BucketTable({
   buckets,
 }: {
   buckets: readonly Bucket[] | readonly JudgedBucket[];
@@ -55,7 +56,8 @@ export function BucketTable({
   const judged = (b: Bucket | JudgedBucket): b is JudgedBucket =>
     "replication" in b;
   const replications = buckets.some(
-    (b) => judged(b) && (b.flagged || b.replication !== null)
+    (b) =>
+      judged(b) && (b.flagged || b.replication !== null || b.replicationRunning)
   );
   const headers = ["Team feature", "Team-matches", "Change, 95% interval"];
   return (
@@ -80,4 +82,16 @@ export function BucketTable({
       ))}
     </BloodBowlTable>
   );
+}
+
+export function TeamFeatures({
+  buckets,
+  recorded,
+}: {
+  buckets: readonly Bucket[] | readonly JudgedBucket[];
+  recorded: boolean;
+}) {
+  if (!recorded)
+    return <p className="text-hud-sm text-hud-mute">Features not recorded</p>;
+  return buckets.length > 0 ? <BucketTable buckets={buckets} /> : null;
 }

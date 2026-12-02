@@ -46,6 +46,16 @@ const BUCKETS = [
   unscored(["stunty_share:none", "No Stunty"], BOTH, 0.125),
 ];
 
+const flaggedLab = (gameType: string) =>
+  teamGames(
+    60,
+    [
+      { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+      { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.5 },
+    ],
+    gameType
+  );
+
 const lowMa = (body: unknown) =>
   TOOLS.judge_candidate.output
     .parse(body)
@@ -226,7 +236,12 @@ describe("training ground runs", () => {
         { gameType: "beach-bowl", run: null, games: 0, change: null },
       ],
       pooled: steady(0.0625),
-      buckets: BUCKETS.map((bucket) => ({ ...bucket, replication: null })),
+      buckets: BUCKETS.map((bucket) => ({
+        ...bucket,
+        replication: null,
+        replicationRunning: false,
+      })),
+      featuresRecorded: true,
       verdict: "incomplete",
       reasons: [],
     });
@@ -271,6 +286,7 @@ describe("training ground runs", () => {
       flagged: true,
       rosters: ["Dwarf"],
       replication: null,
+      replicationRunning: false,
     });
 
     const replication = await call("start_run", {
@@ -306,6 +322,109 @@ describe("training ground runs", () => {
       games: 8,
       change: steady(-0.5),
       stands: true,
+    });
+  });
+
+  it("holds the verdict while any study of a bucket's replication is still running", async () => {
+    const { call, launched, finish } = await pilot();
+    const gameTypes = ["sevens", "street-bowl", "gutter-bowl", "beach-bowl"];
+    for (const gameType of gameTypes.slice(1))
+      await call("start_run", {
+        kind: "pilot",
+        candidate: "braver-halflings",
+        gameType,
+      });
+    for (const [i, gameType] of gameTypes.entries()) {
+      writeFiles(launched[i]?.folder ?? "", {
+        "report/team-games.csv": flaggedLab(gameType),
+        exit: "0\n",
+      });
+      finish(1001 + i);
+    }
+    for (const gameType of gameTypes)
+      await call("start_run", {
+        kind: "study",
+        candidate: "braver-halflings",
+        gameType,
+        rosters: ["Dwarf"],
+        replicates: "mean_ma:low",
+      });
+    const replicate = (i: number, dwarf: number) => {
+      writeFiles(launched[4 + i]?.folder ?? "", {
+        "report/team-games.csv": teamGames(
+          8,
+          [{ roster: "Dwarf", ma: 4, candidate: dwarf, frozen: 0.5 }],
+          gameTypes[i]
+        ),
+        exit: "0\n",
+      });
+      finish(1005 + i);
+    };
+    replicate(0, 0.5);
+
+    const partial = await call("judge_candidate", { id: "braver-halflings" });
+    expect(partial.body).toMatchObject({
+      pooled: steady(0),
+      verdict: "replicate",
+    });
+    expect(lowMa(partial.body)).toMatchObject({
+      flagged: true,
+      replication: null,
+      replicationRunning: true,
+    });
+
+    for (const i of [1, 2, 3]) replicate(i, 0);
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(judged.body).toMatchObject({ verdict: "fails" });
+    expect(lowMa(judged.body)).toMatchObject({
+      replication: { games: 32, stands: true },
+      replicationRunning: false,
+    });
+  });
+
+  it("scores a report saved before features on pooled, game types and rosters", async () => {
+    const { call, first, finish } = await pilot();
+    writeFiles(first.folder, {
+      "report/team-games.csv": [
+        "game,block,policy,roster,points",
+        ...["b1", "b2", "b3", "b4", "b5"].flatMap((block) => [
+          `${block}a,${block},candidate,Halfling,1`,
+          `${block}a,${block},frozen,Dwarf,0`,
+          `${block}b,${block},frozen,Halfling,0.5`,
+          `${block}b,${block},candidate,Dwarf,0.5`,
+        ]),
+      ].join("\n"),
+      exit: "0\n",
+    });
+    finish(1001);
+
+    const run = await call("get_run", { id: "pilot-20261128-120000" });
+    expect(run.body).toMatchObject({
+      state: "finished",
+      result: {
+        games: 10,
+        pooled: steady(0.25),
+        buckets: [],
+        featuresRecorded: false,
+        rosters: [
+          { roster: "Dwarf", change: 0.5 },
+          { roster: "Halfling", change: 0.5 },
+        ],
+      },
+    });
+    const judged = await call("judge_candidate", { id: "braver-halflings" });
+    expect(judged.body).toMatchObject({
+      gameTypes: [
+        { gameType: "sevens", games: 10, change: steady(0.25) },
+        {},
+        {},
+        {},
+      ],
+      pooled: steady(0.25),
+      buckets: [],
+      featuresRecorded: false,
+      verdict: "incomplete",
+      reasons: [],
     });
   });
 

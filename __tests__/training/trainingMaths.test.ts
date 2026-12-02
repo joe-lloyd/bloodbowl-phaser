@@ -49,6 +49,7 @@ function lab(
       flagged: games >= 60 && high < 0,
       rosters: ["Dwarf"],
     })),
+    featuresRecorded: true,
     rosters: [
       {
         roster: "Dwarf",

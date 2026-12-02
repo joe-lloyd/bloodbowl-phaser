@@ -39,30 +39,36 @@ def in_bucket(bucket):
     return lambda row: bucket_of(feature, row[feature]) == bucket
 
 
-def read_folder(folder):
+def read_folder(folder, game_type=None):
+    """Rows and whether they carry features. A report saved before features has neither columns nor manifest."""
     with (folder / "team-games.csv").open() as source:
         rows = list(csv.DictReader(source))
     if rows and all(rows[0].get(column, "") != "" for column in (*UNKNOWN_FEATURES, "game_type")):
-        return rows
+        return rows, True
     manifest_file = folder / "manifest.json"
     if not manifest_file.exists():
-        sys.exit(f"{folder}: team-games.csv has no feature columns and there is no manifest.json to read them from")
+        for row in rows:
+            row["game_type"] = row.get("game_type") or game_type or "unknown"
+        return rows, False
     manifest = json.loads(manifest_file.read_text())
     teams = {v["id"]: v["team"] for v in manifest["variants"] if "team" in v}
     for row in rows:
         if row["variant"] not in teams:
             sys.exit(f"{folder}: the manifest has no team for {row['variant']}")
         row.update(game_type=manifest["gameType"], **team_features(teams[row["variant"]]))
-    return rows
+    return rows, True
 
 
 class Scorer:
     """Every group resamples the same block draws, so a group's interval matches a fresh reseed."""
 
-    def __init__(self, folders):
+    def __init__(self, folders, game_types=None):
         self.rows = []
+        self.recorded = True
         for index, folder in enumerate(folders):
-            for row in read_folder(folder):
+            rows, recorded = read_folder(folder, (game_types or {}).get(folder))
+            self.recorded = self.recorded and recorded
+            for row in rows:
                 row["blk"] = f"{index}/{row['block']}"
                 self.rows.append(row)
         self.keys = list(dict.fromkeys(r["blk"] for r in self.rows))
@@ -145,20 +151,20 @@ def verdict(pooled, game_types, buckets):
     return "passes", []
 
 
-def score(folders, replications=None, focus=None):
-    scorer = Scorer(folders)
+def score(folders, replications=None, focus=None, game_types=None):
+    scorer = Scorer(folders, game_types)
     games = len({r["blk"].split("/")[0] + r["game"] for r in scorer.rows})
     pooled = {"games": games, **scorer.estimate(lambda r: True, .5)}
     game_types = [{"gameType": t, "games": len({r["game"] for r in scorer.rows if r["game_type"] == t}),
                    **scorer.estimate(lambda r, t=t: r["game_type"] == t, .5)}
                   for t in dict.fromkeys(r["game_type"] for r in scorer.rows)]
-    buckets = bucket_rows(scorer)
+    buckets = bucket_rows(scorer) if scorer.recorded else []
     replicated(buckets, replications or {})
     rosters = [{"roster": ro, **scorer.estimate(lambda r, ro=ro: r["roster"] == ro)}
                for ro in sorted({r["roster"] for r in scorer.rows}) if not focus or ro in focus]
     state, reasons = verdict(pooled, game_types, buckets)
-    return {"pooled": pooled, "gameTypes": game_types, "buckets": buckets, "rosters": rosters,
-            "verdict": state, "reasons": reasons}
+    return {"pooled": pooled, "gameTypes": game_types, "buckets": buckets, "featuresRecorded": scorer.recorded,
+            "rosters": rosters, "verdict": state, "reasons": reasons}
 
 
 def span(e, unit=100, digits=1):
@@ -169,7 +175,8 @@ def text(result):
     p = result["pooled"]
     lines = [f"pooled games={p['games']} {span(p, digits=2)} (points share, half of cand-minus-frozen)"]
     lines += [f"{g['gameType']:22s} games={g['games']:4d} {span(g, digits=2)}" for g in result["gameTypes"]]
-    lines.append("buckets, change is cand-minus-frozen as for rosters; flagged when scored and wholly below zero")
+    lines.append("buckets, change is cand-minus-frozen as for rosters; flagged when scored and wholly below zero"
+                 if result["featuresRecorded"] else "buckets: features not recorded in these reports")
     for b in result["buckets"]:
         mark = "FLAGGED" if b["flagged"] else "" if b["scored"] else f"not scored, under {FLOOR}"
         lines.append(f"{b['id']:22s} team-matches={b['teamMatches']:4d} {span(b)} {mark}".rstrip())
@@ -188,6 +195,13 @@ def text(result):
     return "\n".join(lines)
 
 
+def game_type_arg(value):
+    folder, _, game_type = value.rpartition("=")
+    if not folder or not game_type:
+        raise argparse.ArgumentTypeError(f"expected REPORT=GAME_TYPE, got {value}")
+    return Path(folder), game_type
+
+
 def replication_arg(value):
     bucket, _, folder = value.partition("=")
     feature = bucket.split(":")[0]
@@ -201,11 +215,13 @@ if __name__ == "__main__":
     parser.add_argument("reports", type=Path, nargs="+")
     parser.add_argument("--replication", type=replication_arg, action="append", default=[],
                         help="BUCKET=REPORT: a flagged bucket's replication; repeat to pool game types")
+    parser.add_argument("--game-type", type=game_type_arg, action="append", default=[],
+                        help="REPORT=GAME_TYPE for a report that records no game type")
     parser.add_argument("--focus", help="comma-separated rosters to list; the rule still reads every row")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     replications = collections.defaultdict(list)
     for bucket, folder in args.replication:
         replications[bucket].append(folder)
-    result = score(args.reports, replications, args.focus.split(",") if args.focus else None)
+    result = score(args.reports, replications, args.focus.split(",") if args.focus else None, dict(args.game_type))
     print(json.dumps(result) if args.json else text(result))
