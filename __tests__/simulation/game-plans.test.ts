@@ -32,6 +32,7 @@ function option({
           to: { ...fixtureValue(them), gridPosition: { x: 1, y: 0 } },
           route: null,
           setPiece: false,
+          hailMary: false,
         }
       : {
           kind,

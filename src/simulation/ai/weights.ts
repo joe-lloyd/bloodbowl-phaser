@@ -94,6 +94,10 @@ export const DEFAULT_WEIGHTS = {
   kickDepth: 6,
 
   kickWide: 0,
+
+  lastTurnover: 0.25,
+
+  lastSetup: 0.5,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };

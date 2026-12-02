@@ -88,7 +88,7 @@ export function noteFor(a: Activation): string {
     gaze: "uses Hypnotic Gaze",
     "multiple-block": "blocks two opponents",
     handoff: "hands off",
-    pass: "throws a pass",
+    pass: hailMaryNote(a.intent),
     [THROW_TEAMMATE]: launchNote(a.intent),
     block: "blocks",
     foul: "fouls",
@@ -137,6 +137,11 @@ function nextStep(a: Activation, candidates: readonly Candidate[]): number {
   if ("aim" in intent) return aimedStep(candidates, player.id, intent);
   return intent.kind === "stand-up" ? standUpStep(candidates, player.id) : -1;
 }
+
+const hailMaryNote = (intent: Intent): string =>
+  intent.kind === "pass" && intent.hailMary
+    ? "throws a Hail Mary Pass"
+    : "throws a pass";
 
 function launchNote(intent: Intent): string {
   if (intent.kind !== THROW_TEAMMATE) return "";
@@ -249,7 +254,7 @@ function transferStep(
       c.playerId === id &&
       c.x === intent.to.gridPosition.x &&
       c.y === intent.to.gridPosition.y &&
-      !c.hailMary
+      (c.hailMary ?? false) === intent.hailMary
   );
 }
 

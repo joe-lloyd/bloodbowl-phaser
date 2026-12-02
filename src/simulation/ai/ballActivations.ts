@@ -52,10 +52,7 @@ import {
   scoringValue,
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
-import { holdsMeasure } from "../../game/inducements/matchInducements";
-import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
-
-const SET_PIECE_ROLL = 2;
+import { SET_PIECE_ROLL, catchRollFor, setPieceCards } from "./setPieceRolls";
 
 export const CORNERS = [
   [-1, -1],
@@ -323,7 +320,7 @@ function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {
   return best;
 }
 
-function ballMates(c: Context, carrier: Player): Player[] {
+export function ballMates(c: Context, carrier: Player): Player[] {
   return c.board.ours.filter(
     (mate) =>
       mate.id !== carrier.id &&
@@ -556,64 +553,43 @@ interface BestThrowArgs {
   mate: Player;
   catchRoll: number;
   setPiece: boolean;
+  scoring: boolean;
 }
 
-function bestThrow({
-  c,
-  carrier,
-  throwFrom,
-  mate,
-  catchRoll,
-  setPiece,
-}: BestThrowArgs): Throw | null {
-  const { board } = c;
+function priceThrow(args: BestThrowArgs, route: Route | null): Throw | null {
+  const { c, carrier, mate, catchRoll, setPiece, scoring } = args;
+  const from = route?.to ?? carrier.gridPosition;
   const to = mate.gridPosition;
+  const range = passRange(from, to);
+  if (!range || from === to) return null;
+  const thrower = { ...carrier, gridPosition: from };
+  const conditions = throwConditions(c.board.gs.getState(), thrower, range.type);
+  const throwRoll = setPiece
+    ? SET_PIECE_ROLL
+    : passTarget(thrower, c.board.theirs, conditions, range);
+  const intercepted = notIntercepted(c, from, to);
+  const transfer = [passRoll(carrier, throwRoll)];
+  const legs = { c, carrier, mate, approach: route, transfer, catchRoll };
+  const reached = transferOutcome(legs);
+  return {
+    route,
+    chance: reached.success * intercepted,
+    held: reached.held,
+    rolls: [
+      ...(route?.rolls ?? []),
+      ...transfer,
+      { kind: "catch", target: catchRoll },
+    ],
+    scoreChance: scoring ? scoringTransferChance(legs) * intercepted : 0,
+  };
+}
+
+export function bestThrow(args: BestThrowArgs): Throw | null {
   let best: Throw | null = null;
-  for (const route of throwFrom) {
-    const from = route?.to ?? carrier.gridPosition;
-    const range = passRange(from, to);
-    if (!range || from === to) continue;
-    const thrower = { ...carrier, gridPosition: from };
-    const throwRoll = setPiece
-      ? SET_PIECE_ROLL
-      : passTarget(
-          thrower,
-          board.theirs,
-          throwConditions(board.gs.getState(), thrower, range.type),
-          range
-        );
-    const intercepted = notIntercepted(c, from, to);
-    const transfer = [passRoll(carrier, throwRoll)];
-    const reached = transferOutcome({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: route,
-      transfer: transfer,
-      catchRoll: catchRoll,
-    });
-    const chance = reached.success * intercepted;
-    const scoreChance =
-      scoringTransferChance({
-        c: c,
-        carrier: carrier,
-        mate: mate,
-        approach: route,
-        transfer: transfer,
-        catchRoll: catchRoll,
-      }) * intercepted;
-    if (betterThrow(best, chance, scoreChance))
-      best = {
-        route,
-        chance,
-        held: reached.held,
-        rolls: [
-          ...(route?.rolls ?? []),
-          ...transfer,
-          { kind: "catch", target: catchRoll },
-        ],
-        scoreChance,
-      };
+  for (const route of args.throwFrom) {
+    const thrown = priceThrow(args, route);
+    if (thrown && betterThrow(best, thrown.chance, thrown.scoreChance))
+      best = thrown;
   }
   return best;
 }
@@ -640,14 +616,7 @@ function passTo(args: PassToArgs): Activation | null {
     handoverPace(c, carrier, mate);
   if (insufficientProgress(c, scoreChance, progress - w.advance * 4))
     return null;
-  const cards = holdsMeasure(
-    board.gs.getState(),
-    board.us,
-    DesperateMeasure.SET_PIECE
-  )
-    ? [false, true]
-    : [false];
-  const passes = cards.flatMap(
+  const passes = setPieceCards(c).flatMap(
     (setPiece) =>
       pricedPass({ ...args, scoring: scoreChance > 0, progress }, setPiece) ??
       []
@@ -664,11 +633,17 @@ function pricedPass(
   { c, carrier, mate, throwFrom, escape, scoring, progress }: PricedPassArgs,
   setPiece: boolean
 ): Activation | null {
-  const { board, w } = c;
-  const catchRoll = setPiece
-    ? SET_PIECE_ROLL
-    : catchTarget(mate, board.theirs, board.gs.getState(), "pass");
-  const best = bestThrow({ c, carrier, throwFrom, mate, catchRoll, setPiece });
+  const { w } = c;
+  const catchRoll = catchRollFor(c, mate, setPiece);
+  const best = bestThrow({
+    c,
+    carrier,
+    throwFrom,
+    mate,
+    catchRoll,
+    setPiece,
+    scoring,
+  });
   if (!best) return null;
   const chance = scoring ? best.scoreChance : best.chance;
   const reach = best.chance;
@@ -676,7 +651,13 @@ function pricedPass(
   return {
     player: carrier,
     action: "pass",
-    intent: { kind: "pass", to: mate, route: best.route, setPiece },
+    intent: {
+      kind: "pass",
+      to: mate,
+      route: best.route,
+      setPiece,
+      hailMary: false,
+    },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
       transferValue(c, carrier, outcome) - 2 - (setPiece ? w.setPiece : 0),
@@ -685,14 +666,8 @@ function pricedPass(
 }
 
 export function passActivations(c: Context, carrier: Player): Activation[] {
-  const { w } = c;
   if (!c.available.get(carrier.id)?.has("pass")) return [];
-  const throwFrom: (Route | null)[] = [
-    null,
-    ...[...c.plainRoutes(carrier).values()].filter(
-      (r) => r.chance >= w.safeScore
-    ),
-  ];
+  const throwFrom = throwSquares(c, carrier);
   const carrierReach = bestReach(c, carrier);
   const escape = pressure(c, carrier);
   const out: Activation[] = [];
@@ -709,6 +684,13 @@ export function passActivations(c: Context, carrier: Player): Activation[] {
   }
   return out;
 }
+
+export const throwSquares = (c: Context, carrier: Player): (Route | null)[] => [
+  null,
+  ...[...c.plainRoutes(carrier).values()].filter(
+    (r) => r.chance >= c.w.safeScore
+  ),
+];
 
 function sidelineCost(edge: number, w: Weights): number {
   if (activeLayout().walledSidelines) return edge === 0 ? w.wallSide : 0;
