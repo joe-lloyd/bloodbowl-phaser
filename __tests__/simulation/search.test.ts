@@ -7,6 +7,7 @@ import { enumerateDecision } from "../../src/simulation/candidates";
 import { createCoachRng } from "../../src/simulation/rng";
 import {
   type PlayoutRound,
+  type Playouts,
   createSearchCoach,
   scorePlayout,
 } from "../../src/simulation/ai/search";
@@ -311,6 +312,53 @@ describe("the playout memo", () => {
     },
     120_000
   );
+});
+
+function asking(score: (index: number) => number) {
+  const asked: number[][] = [];
+  const playouts: Playouts = ({ indices, seeds }) => {
+    asked.push(seeds);
+    return Promise.resolve(seeds.map(() => indices.map((index) => score(index))));
+  };
+  return { asked, playouts };
+}
+
+describe("the probe before the full search", () => {
+  it("keeps the planner's choice when every rival ties on the probe", async () => {
+    const { context, planned } = await declaration();
+    const { asked, playouts } = asking(() => 1);
+    const coach = createSearchCoach({
+      budget: { samples: 8, options: 3, probe: 4 },
+      playouts,
+    });
+    const choice = await coach.choose(context);
+
+    expect(choice.index).toBe(planned.index);
+    expect(asked.map((seeds) => seeds.length)).toEqual([4]);
+    expect(coach.tally).toEqual({ searches: 1, probeStops: 1, overrules: 0 });
+  });
+
+  it("searches the same samples as without it when a rival differs", async () => {
+    const { context, planned } = await declaration();
+    const rivalWins = (index: number) => (index === planned.index ? 0 : 1);
+    const probed = asking(rivalWins);
+    const plain = asking(rivalWins);
+    const budget = { samples: 8, options: 3 };
+    const fresh = () => ({ ...context, rng: createCoachRng(7) });
+    const withProbe = createSearchCoach({
+      budget: { ...budget, probe: 4 },
+      playouts: probed.playouts,
+    });
+    const choice = await withProbe.choose(fresh());
+
+    expect(choice).toEqual(
+      await createSearchCoach({ budget, playouts: plain.playouts }).choose(fresh())
+    );
+    expect(choice.index).not.toBe(planned.index);
+    expect(probed.asked.flat()).toEqual(plain.asked.flat());
+    expect(probed.asked[0]).toHaveLength(4);
+    expect(withProbe.tally).toEqual({ searches: 1, probeStops: 0, overrules: 1 });
+  });
 });
 
 describe("the position score", () => {

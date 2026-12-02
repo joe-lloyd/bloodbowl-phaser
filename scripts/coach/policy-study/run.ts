@@ -37,6 +37,7 @@ import {
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
 import { bundledWorkers } from "./bundle";
+import { searchTallySince } from "./searchTally";
 import { sppValuesFor } from "../../../src/game/progression/MatchStats";
 import { createOpportunityLog } from "../policy-lab/evidence";
 import { labInventory } from "../policy-lab/teams";
@@ -245,8 +246,13 @@ if (args.includes("--worker")) {
     }
     try {
       frozenFormat?.activateMatchFormat(job.format ?? SEVENS_FORMAT);
-      const candidate = track(candidateCoach(), lab);
+      const fresh = candidateCoach();
+      const candidate = track(fresh, lab);
       const old = track(legacy);
+      const searches = {
+        candidate: searchTallySince(fresh),
+        frozen: searchTallySince(legacy),
+      };
       const coaches: [Coach, Coach] =
         job.candidateSide === 0
           ? [candidate.coach, old.coach]
@@ -273,6 +279,10 @@ if (args.includes("--worker")) {
         policyMilliseconds: {
           candidate: candidate.milliseconds,
           frozen: old.milliseconds,
+        },
+        searchTally: {
+          candidate: searches.candidate(),
+          frozen: searches.frozen(),
         },
         ...(lab && {
               opportunities: {

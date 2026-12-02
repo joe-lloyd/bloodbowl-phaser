@@ -25,6 +25,14 @@ export interface SearchBudget {
   options: number;
 
   deadlineMs?: number;
+
+  probe?: number;
+}
+
+export interface SearchTally {
+  searches: number;
+  probeStops: number;
+  overrules: number;
 }
 
 export const BUDGETS = {
@@ -289,6 +297,7 @@ interface SearchCoachOptions {
 interface SearchEnvironment {
   budget: SearchBudget;
   playouts: Playouts;
+  tally: SearchTally;
 }
 
 interface SearchContext {
@@ -354,38 +363,95 @@ function playoutRound(
   };
 }
 
-async function searchAmong<T extends SearchOption>(
+interface SearchRun<T> {
+  context: SearchContext;
+  baseline: ScoredOption<T>;
+  alive: ScoredOption<T>[];
+  playouts: Playouts;
+  deadlineAt: number | undefined;
+  nextSeeds: (count: number) => number[];
+}
+
+function startRun<T extends SearchOption>(
   context: SearchContext,
   options: readonly [T, ...T[]],
   { budget, playouts }: SearchEnvironment
-): Promise<T> {
-  const deadlineAt =
-    budget.deadlineMs === undefined
-      ? undefined
-      : Date.now() + budget.deadlineMs;
-  const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+): SearchRun<T> {
   const base = context.rng.int(2_147_483_647);
-  const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
-  let alive = [
-    baseline,
-    ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
-  ];
   let sampleAt = 0;
-  for (let round = 0; alive.length > 1 && !late(); round++) {
-    const samples = round === 0 ? budget.samples : budget.samples * 2;
-    const seeds = Array.from({ length: samples }, () =>
-      sampleSeed(base, sampleAt++)
-    );
-    const rows = await playouts(
-      playoutRound(context, alive, { seeds, deadlineAt })
-    );
-    addRoundScores(alive, rows);
+  const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
+  return {
+    context,
+    baseline,
+    alive: [
+      baseline,
+      ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
+    ],
+    playouts,
+    deadlineAt:
+      budget.deadlineMs === undefined ? undefined : Date.now() + budget.deadlineMs,
+    nextSeeds: (count) =>
+      Array.from({ length: count }, () => sampleSeed(base, sampleAt++)),
+  };
+}
+
+async function scoreRound<T extends SearchOption>(
+  run: SearchRun<T>,
+  seeds: number[]
+): Promise<number[][]> {
+  const rows = await run.playouts(
+    playoutRound(run.context, run.alive, { seeds, deadlineAt: run.deadlineAt })
+  );
+  addRoundScores(run.alive, rows);
+  return rows;
+}
+
+async function probeTies<T extends SearchOption>(
+  run: SearchRun<T>,
+  probe: number
+): Promise<boolean> {
+  if (probe <= 0) return false;
+  const rows = await scoreRound(run, run.nextSeeds(probe));
+  return (
+    rows.length === probe &&
+    rows.every((row) => row.every((score) => score === row[0]))
+  );
+}
+
+async function playRounds<T extends SearchOption>(
+  run: SearchRun<T>,
+  { samples, probe }: { samples: number; probe: number }
+): Promise<void> {
+  const { deadlineAt } = run;
+  const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+  for (let round = 0; run.alive.length > 1 && !late(); round++) {
+    const seeds = run.nextSeeds(round === 0 ? samples - probe : samples * 2);
+    const rows = await scoreRound(run, seeds);
     if (rows.length < seeds.length) break;
-    alive = betterHalf(alive, baseline);
-    if (alive.length === 2 && round > 0) break;
+    run.alive = betterHalf(run.alive, run.baseline);
+    if (run.alive.length === 2 && round > 0) break;
   }
-  const rival = [...alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;
-  return mean(rival) > mean(baseline) ? rival.option : baseline.option;
+}
+
+async function searchAmong<T extends SearchOption>(
+  context: SearchContext,
+  options: readonly [T, ...T[]],
+  environment: SearchEnvironment
+): Promise<T> {
+  const { budget, tally } = environment;
+  const run = startRun(context, options, environment);
+  const { baseline } = run;
+  const probe = Math.min(budget.probe ?? 0, budget.samples);
+  tally.searches++;
+  if (await probeTies(run, probe)) {
+    tally.probeStops++;
+    return baseline.option;
+  }
+  await playRounds(run, { samples: budget.samples, probe });
+  const rival = [...run.alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;
+  if (mean(rival) <= mean(baseline)) return baseline.option;
+  tally.overrules++;
+  return rival.option;
 }
 
 interface SearchPolicy {
@@ -443,18 +509,23 @@ async function answerSearch(
   return best.index === planned.index ? planned : { index: best.index };
 }
 
-export function createSearchCoach(options: SearchCoachOptions): Coach {
+export function createSearchCoach(
+  options: SearchCoachOptions
+): Coach & { readonly tally: SearchTally } {
   const weights = options.weights ?? DEFAULT_WEIGHTS;
+  const tally: SearchTally = { searches: 0, probeStops: 0, overrules: 0 };
   const search = {
     policy: createPlannerCoach({ weights }),
     weights,
     environment: {
       budget: options.budget,
       playouts: options.playouts ?? playoutsHere(weights, options.evaluation),
+      tally,
     },
   };
   return {
     name: options.name ?? "search",
+    tally,
     async choose(context: CoachContext): Promise<CoachChoice> {
       const { game, point } = context;
       game.keepForks();
