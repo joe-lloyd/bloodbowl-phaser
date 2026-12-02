@@ -3,6 +3,8 @@ import { PlayerStatus } from "../../../types/Player";
 import { type SkillRule } from "../SkillRule";
 import { type ReactionDecisionAnswer } from "../../../types/decisions";
 
+export const DIVING_TACKLE_PENALTY = 2;
+
 export const DivingTackleRule: SkillRule = {
   async onDodgeResolved(ctx, self) {
     if (self.id === ctx.player.id) return;
@@ -15,7 +17,8 @@ export const DivingTackleRule: SkillRule = {
     if (dx > 1 || dy > 1 || dx + dy === 0) return;
 
     if (!ctx.success || ctx.naturalRoll === 6) return;
-    if (ctx.naturalRoll + ctx.modifiers - 2 >= ctx.target) return;
+    if (ctx.naturalRoll + ctx.modifiers - DIVING_TACKLE_PENALTY >= ctx.target)
+      return;
     if (!ctx.decisions) return;
 
     const answer = (await ctx.decisions.request({
@@ -27,7 +30,7 @@ export const DivingTackleRule: SkillRule = {
     })) as ReactionDecisionAnswer;
     if (!answer.accept) return;
 
-    ctx.modifiers -= 2;
+    ctx.modifiers -= DIVING_TACKLE_PENALTY;
     ctx.success = false;
     ctx.proneInVacated = self.id;
     ctx.triggers.push({

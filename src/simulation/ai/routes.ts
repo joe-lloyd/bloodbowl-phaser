@@ -68,7 +68,7 @@ function stepChance(pass: Pass, cell: number, edge: number): number {
       (pass.k === 0 ? FIRST_DODGE : 0) +
       (rules.leaving[cell] ?? 0) * MARK_ROWS +
       (rules.boardMarks[next] ?? 0);
-    chance *= rules.dodgeChances[row] ?? 0;
+    chance *= (rules.dodgeChances[row] ?? 0) * (rules.escape[cell] ?? 1);
   }
   if (next === rules.ballKey) chance *= rules.landing.chance;
   return chance;

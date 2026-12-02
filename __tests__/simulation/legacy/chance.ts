@@ -18,6 +18,7 @@ const KINDS: readonly RollTarget["kind"][] = [
   "pass",
   "throw",
   "landing",
+  "escape",
 ];
 
 const REROLL_SKILL: Record<RollTarget["kind"], SkillType | null> = {
@@ -32,7 +33,10 @@ const REROLL_SKILL: Record<RollTarget["kind"], SkillType | null> = {
 
   throw: null,
   landing: null,
+  escape: null,
 };
+
+const teamRerolls = (kind: RollTarget["kind"]) => kind !== "escape";
 
 function skillReroll(player: Player, kind: RollTarget["kind"]): boolean {
   const skill = REROLL_SKILL[kind];
@@ -106,7 +110,7 @@ function chainFrom({
         works: works,
         seen: seen,
       });
-  else if (team)
+  else if (team && teamRerolls(kind))
     saved =
       works *
       p *

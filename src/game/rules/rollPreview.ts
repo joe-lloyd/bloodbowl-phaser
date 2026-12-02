@@ -15,6 +15,7 @@ import { rushModifier } from "../inducements/matchInducements";
 import { effectiveAV } from "../kickoff/driveEffects";
 import { FoulValidator } from "../validators/FoulValidator";
 import { rollLabel, requiredRoll } from "./rollTargets";
+import { DIVING_TACKLE_PENALTY } from "../skills/rules/DivingTackleRule";
 
 interface Square {
   x: number;
@@ -37,17 +38,19 @@ const has = (player: Player, skill: SkillType) =>
 export interface DodgeMarks {
   marking: number;
   tail: boolean;
+  dive: boolean;
 }
 
 export function dodgeTargetFor(
   player: Player,
-  { marking, tail }: DodgeMarks,
+  { marking, tail, dive }: DodgeMarks,
   bonus = 0
 ): number {
   const modifier =
     bonus -
     (has(player, SkillType.STUNTY) ? 0 : marking) -
-    (tail ? 1 : 0) +
+    (tail ? 1 : 0) -
+    (dive ? DIVING_TACKLE_PENALTY : 0) +
     (has(player, SkillType.TITCHY) ? 1 : 0) +
     (has(player, SkillType.TWO_HEADS) ? 1 : 0);
   return requiredRoll(player.stats.AG, modifier);
@@ -65,7 +68,7 @@ export function dodgeTarget(
   const tail = markingPlayers(from, opponents).some((p) =>
     has(p, SkillType.PREHENSILE_TAIL)
   );
-  return dodgeTargetFor(player, { marking, tail }, bonus);
+  return dodgeTargetFor(player, { marking, tail, dive: false }, bonus);
 }
 
 interface PlannedJump {

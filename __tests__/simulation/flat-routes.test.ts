@@ -43,6 +43,8 @@ const SKILLS = [
   SkillType.LONER,
 ];
 
+const GRIPS = [...SKILLS, SkillType.DIVING_TACKLE, SkillType.TENTACLES];
+
 function random(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -70,15 +72,18 @@ function openSquares(): { x: number; y: number }[] {
   return out;
 }
 
-function placement(rng: Rng, index: number, at: { x: number; y: number }): PlayerPlacement {
+function placement(
+  rng: Rng,
+  skillPool: readonly SkillType[],
+  at: { x: number; y: number }
+) {
   const status = pick(rng, [
     ...Array.from({ length: 5 }, () => PlayerStatus.ACTIVE),
     PlayerStatus.PRONE,
     PlayerStatus.STUNNED,
   ]);
-  const skills = SKILLS.filter(() => rng() < 0.12);
+  const skills = skillPool.filter(() => rng() < 0.12);
   return {
-    playerIndex: index,
     ...at,
     status,
     skills,
@@ -87,12 +92,21 @@ function placement(rng: Rng, index: number, at: { x: number; y: number }): Playe
   };
 }
 
-function randomGame(format: MatchFormat, seed: number): HeadlessGame {
+function randomGame(
+  format: MatchFormat,
+  seed: number,
+  skillPool: readonly SkillType[]
+): HeadlessGame {
   const rng = random(seed);
   const squares = withMatchFormat(format, openSquares).sort(() => rng() - 0.5);
   const take = () => squares.pop() ?? { x: 0, y: 0 };
-  const team1Placements = Array.from({ length: 7 }, (_, i) => placement(rng, i, take()));
-  const team2Placements = Array.from({ length: 7 }, (_, i) => placement(rng, i, take()));
+  const team = (): PlayerPlacement[] =>
+    Array.from({ length: 7 }, (_, playerIndex) => ({
+      playerIndex,
+      ...placement(rng, skillPool, take()),
+    }));
+  const team1Placements = team();
+  const team2Placements = team();
   const carried = rng() < 0.3;
   const first = team1Placements[0];
   if (carried && first) team1Placements[0] = { ...first, status: PlayerStatus.ACTIVE, hasBall: true };
@@ -177,13 +191,18 @@ function compareReach(game: HeadlessGame, rng: Rng): number {
 
 const FORMATS = { SEVENS, STREET, BEACH, MARKET, SEWER };
 
+const POOLS = { "": SKILLS, " gripping": GRIPS };
+
 describe("flat route search", () => {
-  for (const [name, format] of Object.entries(FORMATS)) {
-    it(`returns the old routes and jump reach on random ${name} boards`, () => {
+  const cases = Object.entries(FORMATS).flatMap(([name, format]) =>
+    Object.entries(POOLS).map(([grip, pool]) => ({ name, format, grip, pool }))
+  );
+  for (const { name, format, grip, pool } of cases) {
+    it(`returns the old routes and jump reach on random${grip} ${name} boards`, () => {
       let routes = 0;
       let reaches = 0;
       for (let seed = 1; seed <= 30; seed++) {
-        const game = randomGame(format, seed * 7919);
+        const game = randomGame(format, seed * 7919, pool);
         const rng = random(seed);
         withMatchFormat(format, () => {
           const board = readBoard(game, "team1");

@@ -20,6 +20,16 @@ function mayGrip(ctx: Escape, self: Player): boolean {
   return ctx.triggers.every((t) => t.skill !== SkillType.TENTACLES);
 }
 
+export function tentaclesHold(
+  roll: number,
+  gripper: Player,
+  mover: Player
+): boolean {
+  return (
+    roll !== 1 && (roll === 6 || roll + gripper.stats.ST - mover.stats.ST >= 6)
+  );
+}
+
 async function grip(ctx: Escape, self: Player): Promise<void> {
   if (!ctx.decisions || !ctx.dice || !mayGrip(ctx, self)) return;
 
@@ -33,8 +43,7 @@ async function grip(ctx: Escape, self: Player): Promise<void> {
   if (!answer.accept) return;
 
   const roll = ctx.dice.rollD6(`Tentacles (${self.playerName})`, self.teamId);
-  const result = roll + self.stats.ST - ctx.player.stats.ST;
-  const held = roll !== 1 && (roll === 6 || result >= 6);
+  const held = tentaclesHold(roll, self, ctx.player);
 
   if (held) ctx.escapeCancelled = true;
   ctx.triggers.push({

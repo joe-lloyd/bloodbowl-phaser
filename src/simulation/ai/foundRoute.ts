@@ -74,6 +74,9 @@ function stepRolls(stride: Stride, to: number): void {
   const { walk, rolls, from } = stride;
   if (stride.used >= walk.normal) rolls.push(rushRoll(walk));
   if (walk.rules.leaves[from] === 1) {
+    const escape = walk.rules.escape[from] ?? 1;
+    if (escape < 1)
+      rolls.push({ kind: "escape", target: Math.round(7 - escape * 6) });
     rolls.push(dodgeRoll(stride, to));
     stride.dodged = true;
   }

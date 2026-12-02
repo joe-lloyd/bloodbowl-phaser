@@ -22,6 +22,7 @@ type RollKind =
   | "catch"
   | "throw"
   | "landing"
+  | "escape"
   | "block";
 
 export interface RollTarget {
@@ -44,9 +45,11 @@ export function withReroll(p: Chance): Chance {
 
 const DIE_ROLLS = [1, 2, 3, 4, 5, 6] as const;
 
+export const faceShare = (holds: (roll: number) => boolean): Chance =>
+  DIE_ROLLS.filter((roll) => holds(roll)).length / DIE_ROLLS.length;
+
 export function passRoll(thrower: Player, target: number): RollTarget {
-  const held = DIE_ROLLS.filter((roll) => safePassHolds(thrower, roll));
-  const holds = held.length / DIE_ROLLS.length;
+  const holds = faceShare((roll) => safePassHolds(thrower, roll));
   return { kind: "pass", target, ...(holds > 0 && { holds }) };
 }
 
@@ -66,6 +69,7 @@ const KINDS: readonly RollTarget["kind"][] = [
   "pass",
   "throw",
   "landing",
+  "escape",
 ];
 
 const REROLL_SKILL: Record<RollTarget["kind"], SkillType | null> = {
@@ -80,7 +84,10 @@ const REROLL_SKILL: Record<RollTarget["kind"], SkillType | null> = {
 
   throw: null,
   landing: null,
+  escape: null,
 };
+
+const teamRerolls = (kind: RollTarget["kind"]) => kind !== "escape";
 
 function skillReroll(player: Player, kind: RollTarget["kind"]): boolean {
   const skill = REROLL_SKILL[kind];
@@ -162,7 +169,7 @@ function retryFor(
     !state.spent.has(use)
   )
     return { works: CERTAIN, spent: new Set([...state.spent, use]), team: state.team };
-  if (!state.team) return null;
+  if (!state.team || !teamRerolls(roll.kind)) return null;
   return { works: teamRerollWorks(player), spent: state.spent, team: false };
 }
 
@@ -229,7 +236,8 @@ function chainFrom(rolls: readonly RollTarget[], { has, works, team }: Rerolls):
     let saved = 0;
     if (!roll.noSkillReroll && has[k] === true && !(spent & (1 << k)))
       saved = p * visit(i + 1, spent | (1 << k), teamLeft);
-    else if (teamLeft) saved = works * p * visit(i + 1, spent, false);
+    else if (teamLeft && teamRerolls(roll.kind))
+      saved = works * p * visit(i + 1, spent, false);
     const chance = p * visit(i + 1, spent, teamLeft) + (1 - p) * saved;
     seen.set(id, chance);
     return chance;

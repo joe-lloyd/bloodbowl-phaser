@@ -10,6 +10,7 @@ import {
 } from "../../game/rules/rollPreview";
 import { barricadeBetween } from "../../game/rules/pitchSquares";
 import { breakTackleBonus } from "../../game/skills/rules/BreakTackleRule";
+import { tentaclesHold } from "../../game/skills/rules/TentaclesRule";
 import { souvenirModifier } from "../../game/inducements/souvenirModifiers";
 import {
   type Board,
@@ -21,14 +22,23 @@ import {
   otherBallKeys,
   pitchHeight,
   pitchWidth,
+  standing,
 } from "./board";
-import { type Chance, type Rerolls, d6, rerollsFor } from "./chance";
+import {
+  CERTAIN,
+  type Chance,
+  type Rerolls,
+  d6,
+  faceShare,
+  rerollsFor,
+} from "./chance";
 import { type JumpEdge, jumpEdges, takeoffSquares } from "./jumps";
 
 export const MAX_STEPS = 16;
 export const MARK_ROWS = 9;
 const TAILED = 1;
-const LEAVING_ROWS = 2;
+const DIVED = 2;
+const LEAVING_ROWS = 4;
 export const FIRST_DODGE = MARK_ROWS * LEAVING_ROWS;
 
 export interface RouteGrid {
@@ -108,6 +118,7 @@ interface LeavingSquares {
   leaves: Uint8Array;
   leaving: Uint8Array;
   tackled: Uint8Array;
+  escape: Float64Array;
 }
 
 interface EnteringSquares {
@@ -135,16 +146,18 @@ const breakTackleFor = (board: Board, player: RosterPlayer) =>
 function dodgeTargets(board: Board, player: FieldPlayer): number[] {
   const souvenir = souvenirModifier(board.gs.getState(), player.id, "dodge");
   const firstBonus = breakTackleFor(board, player);
-  return Array.from({ length: FIRST_DODGE * 2 }, (_, row) =>
-    dodgeTargetFor(
+  return Array.from({ length: FIRST_DODGE * 2 }, (_, row) => {
+    const leaving = Math.floor(row / MARK_ROWS) % LEAVING_ROWS;
+    return dodgeTargetFor(
       player,
       {
         marking: row % MARK_ROWS,
-        tail: Math.floor(row / MARK_ROWS) % LEAVING_ROWS === TAILED,
+        tail: (leaving & TAILED) !== 0,
+        dive: (leaving & DIVED) !== 0,
       },
       (row >= FIRST_DODGE ? firstBonus : 0) + souvenir
-    )
-  );
+    );
+  });
 }
 
 function landingFor(board: Board, player: FieldPlayer, securing: boolean): Landing {
@@ -165,24 +178,49 @@ function around(grid: RouteGrid, at: Square): Int32Array {
   return grid.ends.subarray(grid.starts[cell] ?? 0, grid.starts[cell + 1] ?? 0);
 }
 
-function markedBy(board: Board, grid: RouteGrid, skill: SkillType): Uint8Array {
+const withSkill = (players: readonly FieldPlayer[], skill: SkillType) =>
+  players.filter((o) => hasSkill(o.skills, skill));
+
+function markedBy(grid: RouteGrid, players: readonly FieldPlayer[]): Uint8Array {
   const marked = new Uint8Array(grid.cells);
-  for (const o of board.theirs) {
-    if (!hasTackleZone(o) || !hasSkill(o.skills, skill)) continue;
+  for (const o of players)
     for (const cell of around(grid, o.gridPosition)) marked[cell] = 1;
-  }
   return marked;
 }
 
-function leavingSquares(board: Board, grid: RouteGrid): LeavingSquares {
+function escapes(
+  board: Board,
+  grid: RouteGrid,
+  player: FieldPlayer
+): Float64Array {
+  const escape = new Float64Array(grid.cells).fill(CERTAIN);
+  const grippers = withSkill(board.theirs.filter(standing), SkillType.TENTACLES);
+  for (const gripper of grippers) {
+    const slips = faceShare((roll) => !tentaclesHold(roll, gripper, player));
+    for (const cell of around(grid, gripper.gridPosition))
+      escape[cell] = Math.min(slips, escape[cell] ?? CERTAIN);
+  }
+  return escape;
+}
+
+function leavingSquares(
+  board: Board,
+  grid: RouteGrid,
+  player: FieldPlayer
+): LeavingSquares {
+  const marking = board.theirs.filter(hasTackleZone);
+  const upright = board.theirs.filter(standing);
+  const tailed = markedBy(grid, withSkill(marking, SkillType.PREHENSILE_TAIL));
+  const dived = markedBy(grid, withSkill(upright, SkillType.DIVING_TACKLE));
   return {
     leaves: Uint8Array.from({ length: grid.cells }, (_, cell) =>
       board.marks.getUint8(cell) > 0 ? 1 : 0
     ),
-    leaving: markedBy(board, grid, SkillType.PREHENSILE_TAIL).map((tailed) =>
-      tailed === 1 ? TAILED : 0
+    leaving: tailed.map(
+      (tail, cell) => tail * TAILED + (dived[cell] ?? 0) * DIVED
     ),
-    tackled: markedBy(board, grid, SkillType.TACKLE),
+    tackled: markedBy(grid, withSkill(marking, SkillType.TACKLE)),
+    escape: escapes(board, grid, player),
   };
 }
 
@@ -218,7 +256,7 @@ export function squareRules(
     landing: landingFor(board, player, securing),
     dodgeTargets: targets,
     dodgeChances: targets.map((target) => d6(target)),
-    ...leavingSquares(board, grid),
+    ...leavingSquares(board, grid, player),
     ...enteringSquares(board, grid),
     jumps: jumpEdges(board, player),
     takeoff: takeoffSquares(board, player),

@@ -15,6 +15,8 @@ import {
   secureBallTarget,
 } from "../../../src/game/rules/rollPreview";
 import { breakTackleBonus } from "../../../src/game/skills/rules/BreakTackleRule";
+import { DIVING_TACKLE_PENALTY } from "../../../src/game/skills/rules/DivingTackleRule";
+import { tentaclesHold } from "../../../src/game/skills/rules/TentaclesRule";
 import { souvenirModifier } from "../../../src/game/inducements/souvenirModifiers";
 import { rushAllowance, standUpCost } from "../../../src/game/skills/movement";
 import { withDriveModifiers } from "../../../src/game/kickoff/driveEffects";
@@ -28,8 +30,14 @@ import {
   looseBallKey,
   neighbours,
   otherBallKeys,
+  standing,
 } from "../../../src/simulation/ai/board";
-import { CERTAIN, type Chance, type RollTarget } from "../../../src/simulation/ai/chance";
+import {
+  CERTAIN,
+  type Chance,
+  type RollTarget,
+  faceShare,
+} from "../../../src/simulation/ai/chance";
 import { chain } from "./chance";
 import { activeLayout } from "../../../src/game/variants/activeMatch";
 import { barricadeBetween } from "../../../src/game/rules/pitchSquares";
@@ -109,6 +117,8 @@ function stepRolls(step: StepRollsArgs): RollTarget[] {
   const { board, player, from, to, rush, dodgeBonus } = step;
   const rolls: RollTarget[] = rush ? [rushRoll(board, player)] : [];
   if (board.marks.getUint8(key(from)) > 0) {
+    const escape = escapes(board, player).get(key(from));
+    if (escape !== undefined) rolls.push(escapeRoll(escape));
     rolls.push(dodgeRoll(board, player, { from, to, bonus: dodgeBonus }));
   }
   if (barricadeBetween(from, to))
@@ -197,6 +207,8 @@ interface Search {
   dodgeInto: DataView;
   firstDodgeInto: DataView;
   tailed: ReadonlySet<number>;
+  dived: ReadonlySet<number>;
+  escape: ReadonlyMap<number, Chance>;
   pickup: number;
   titchy: readonly Square[];
   jumps: (from: Square) => readonly JumpEdge[];
@@ -253,6 +265,36 @@ function tailedSquares(board: Board): Set<number> {
   );
 }
 
+const divers = (board: Board) =>
+  board.theirs.filter(
+    (o) => standing(o) && hasSkill(o.skills, SkillType.DIVING_TACKLE)
+  );
+
+function divedSquares(board: Board): Set<number> {
+  const around = divers(board).flatMap((o) => neighbours(o.gridPosition));
+  return new Set(around.map((at) => key(at)));
+}
+
+function escapes(board: Board, player: Player): Map<number, Chance> {
+  const out = new Map<number, Chance>();
+  const grippers = board.theirs.filter(
+    (o) => standing(o) && hasSkill(o.skills, SkillType.TENTACLES)
+  );
+  for (const gripper of grippers) {
+    const escape = faceShare((roll) => !tentaclesHold(roll, gripper, player));
+    for (const at of neighbours(gripper.gridPosition)) {
+      const cell = key(at);
+      out.set(cell, Math.min(escape, out.get(cell) ?? CERTAIN));
+    }
+  }
+  return out;
+}
+
+const escapeRoll = (escape: Chance): RollTarget => ({
+  kind: "escape",
+  target: Math.round(7 - escape * 6),
+});
+
 interface DodgeStep {
   first: boolean;
   from: number;
@@ -262,8 +304,10 @@ interface DodgeStep {
 function dodgeChance(search: Search, { first, from, to }: DodgeStep): number {
   const table = first ? search.firstDodgeInto : search.dodgeInto;
   const marks = dodgeMarks(search.board, search.titchy, square(to));
-  const row = (search.tailed.has(from) ? MARK_ROWS : 0) + marks;
-  return table.getFloat64(row * 8);
+  const leaving =
+    (search.dived.has(from) ? 2 : 0) + (search.tailed.has(from) ? 1 : 0);
+  const row = leaving * MARK_ROWS + marks;
+  return table.getFloat64(row * 8) * (search.escape.get(from) ?? CERTAIN);
 }
 
 function searchFor(board: Board, player: Player, securing: boolean): Search {
@@ -273,11 +317,13 @@ function searchFor(board: Board, player: Player, securing: boolean): Search {
   const stunty = hasSkill(player.skills, SkillType.STUNTY);
   const twoHeads = ownDodgeBonus(player) + souvenirDodge(board, player);
   const dodgeInto = (bonus: number) => {
-    const table = new DataView(new ArrayBuffer(MARK_ROWS * 2 * 8));
-    for (let row = 0; row < MARK_ROWS * 2; row++) {
+    const table = new DataView(new ArrayBuffer(MARK_ROWS * 4 * 8));
+    for (let row = 0; row < MARK_ROWS * 4; row++) {
       const marks = row % MARK_ROWS;
-      const tail = row < MARK_ROWS ? 0 : 1;
-      const modifier = (stunty ? 0 : -marks) + twoHeads + bonus - tail;
+      const leaving = Math.floor(row / MARK_ROWS);
+      const tail = leaving % 2;
+      const dive = leaving >= 2 ? DIVING_TACKLE_PENALTY : 0;
+      const modifier = (stunty ? 0 : -marks) + twoHeads + bonus - tail - dive;
       table.setFloat64(row * 8, rollChance(requiredRoll(player.stats.AG, modifier)));
     }
     return table;
@@ -301,6 +347,8 @@ function searchFor(board: Board, player: Player, securing: boolean): Search {
     dodgeInto: dodgeInto(0),
     firstDodgeInto: dodgeInto(breakTackleFor(board, player)),
     tailed: tailedSquares(board),
+    dived: divedSquares(board),
+    escape: escapes(board, player),
     pickup,
     titchy: titchyMarkers(board),
     jumps: jumpEdges(board, player),
@@ -575,7 +623,9 @@ function dodgeRoll(
       hasSkill(o.skills, SkillType.TACKLE) &&
       distance(o.gridPosition, from) === 1
   );
-  const modifier = bonus + souvenirDodge(board, player);
+  const dived = divers(board).some((o) => distance(o.gridPosition, from) === 1);
+  const modifier =
+    bonus + souvenirDodge(board, player) - (dived ? DIVING_TACKLE_PENALTY : 0);
   return {
     kind: "dodge",
     target: dodgeTarget(player, { from, to, opponents: board.theirs }, modifier),

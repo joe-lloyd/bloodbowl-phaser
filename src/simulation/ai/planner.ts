@@ -77,6 +77,7 @@ const ROLL_NAMES: Record<RollTarget["kind"], string> = {
   pass: "Pass",
   throw: "Throw Team-mate",
   landing: "Landing",
+  escape: "Tentacles escape",
 };
 
 export function noteFor(a: Activation): string {
