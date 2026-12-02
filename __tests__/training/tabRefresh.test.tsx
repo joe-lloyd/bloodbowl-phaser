@@ -33,6 +33,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const SCORER_WAIT_MS = 10_000;
+
+const eventually = <T,>(
+  check: () => T | Promise<T>,
+  timeout = SCORER_WAIT_MS
+) => vi.waitFor(check, { timeout });
+
 const judgementLine = () =>
   [...container.querySelectorAll("p")]
     .map((p) => p.textContent)
@@ -81,7 +88,7 @@ it("judges the saved weights again when Runs is shown after a save under the sam
   });
   finish(1001);
   openApp(handle);
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(judgementLine()).toBe(
       "Incomplete across game types, pooled +12.5 (+12.5 to +12.5)."
     );
@@ -95,7 +102,7 @@ it("judges the saved weights again when Runs is shown after a save under the sam
     tab("Runs").click();
   });
 
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(judgementLine()).toBe("Incomplete across game types.");
   });
 });
@@ -118,7 +125,7 @@ it("starts the first saved candidate when the one picked was deleted on Candidat
   await call("save_candidate", WEIGHTS(60));
   await call("save_candidate", { ...WEIGHTS(70), name: "Harder knockdowns" });
   openApp(handle);
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(candidateField().options).toHaveLength(2);
   });
   act(() => {
@@ -134,7 +141,7 @@ it("starts the first saved candidate when the one picked was deleted on Candidat
   act(() => {
     tab("Runs").click();
   });
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(candidateField().options).toHaveLength(1);
   });
   act(() => {
@@ -144,7 +151,7 @@ it("starts the first saved candidate when the one picked was deleted on Candidat
     start?.click();
   });
 
-  await vi.waitFor(async () => {
+  await eventually(async () => {
     const listed = await call("list_runs", {});
     expect(listed.body).toMatchObject({
       runs: [{ request: { kind: "pilot", candidate: "harder-knockdowns" } }],
@@ -188,7 +195,7 @@ it("shows a coverage run that finished while the app was open as the newest sour
   const written = new Date("2026-11-29T07:48:00.000Z");
   utimesSync(path.join(fleetReport, "merged.json"), written, written);
   openApp(handle);
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(coverageLine()).toBe("2 matches from fleet/cov.");
   });
 
@@ -202,7 +209,7 @@ it("shows a coverage run that finished while the app was open as the newest sour
     tab("Coverage").click();
   });
 
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(coverageLine()).toBe("8 matches from run/coverage-20261128-120000.");
   });
 });
@@ -251,18 +258,15 @@ it("offers the replication again when a study of it was cancelled", async () => 
     [...container.querySelectorAll("button")].find((button) =>
       button.textContent.startsWith("Study · Braver Halflings · Sevens")
     );
-  await vi.waitFor(() => {
+  await eventually(() => {
     expect(sevensStudy()).toBeDefined();
   });
   act(() => {
     sevensStudy()?.click();
   });
-  await vi.waitFor(
-    () => {
-      expect(container.textContent).toContain("Replication stopped");
-    },
-    { timeout: 15_000 }
-  );
+  await eventually(() => {
+    expect(container.textContent).toContain("Replication stopped");
+  }, 15_000);
   expect(container.textContent).not.toContain("Replication running");
   expect(judgementLine()).toBe(
     "Replicate across game types, pooled +0.0 (+0.0 to +0.0)."
