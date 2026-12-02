@@ -23,33 +23,45 @@ interface Feeding {
   lost: number;
 }
 
-function supportAt(c: Context, feeding: Feeding): Activation[] {
-  const { vampire, action, at, path, lost } = feeding;
-  const failure = unfedChance({ c, player: vampire, action, at });
-  if (failure === 0) return [];
-  const out: Activation[] = [];
-  const thralls = c.board.ours.filter(
-    (p) =>
-      isThrall(p) &&
-      standing(p) &&
-      p.id !== vampire.id &&
-      c.available.get(p.id)?.has("move")
+function thrallMoves(
+  c: Context,
+  thrall: Player,
+  { at, path, gain }: { at: Square; path: readonly Square[]; gain: number }
+): Activation[] {
+  const squares = neighbours(at).filter((square) =>
+    path.every((s) => key(s) !== key(square))
   );
-  for (const thrall of thralls)
-    for (const square of neighbours(at)) {
-      if (path.some((s) => key(s) === key(square))) continue;
-      const support = c.plainRoutes(thrall).get(key(square));
-      if (!support || support.chance < c.w.safeMove) continue;
-      out.push({
+  return squares
+    .map((square) => c.moveRoutes(thrall).get(key(square)))
+    .filter((support): support is Route => support !== undefined)
+    .map(
+      (support): Activation => ({
         player: thrall,
         action: "move",
         intent: { kind: "reposition", role: "feed", route: support },
         tier: "prepare",
-        value: gamble(c, support.chance, failure * lost),
+        value: gamble(c, support.chance, gain),
         rolls: support.rolls,
-      });
-    }
-  return out;
+      })
+    )
+    .filter((plan) => plan.value > 0);
+}
+
+function supportAt(c: Context, feeding: Feeding): Activation[] {
+  const { vampire, action, at, path, lost } = feeding;
+  const failure = unfedChance({ c, player: vampire, action, at });
+  if (failure === 0) return [];
+  return c.board.ours
+    .filter(
+      (p) =>
+        isThrall(p) &&
+        standing(p) &&
+        p.id !== vampire.id &&
+        c.available.get(p.id)?.has("move")
+    )
+    .flatMap((thrall) =>
+      thrallMoves(c, thrall, { at, path, gain: failure * lost })
+    );
 }
 
 const supportForRoute = (c: Context, carrier: Player, route: Route) =>

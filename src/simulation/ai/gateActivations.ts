@@ -62,8 +62,7 @@ function steadyMoves(c: Context, big: Player): Steady[] {
   for (const helper of c.board.ours) {
     if (!canSteady(c, helper, big)) continue;
     for (const at of neighbours(big.gridPosition)) {
-      const route = c.plainRoutes(helper).get(key(at));
-      if (route && route.chance >= c.w.safeMove) out.push({ helper, at });
+      if (c.moveRoutes(helper).has(key(at))) out.push({ helper, at });
     }
   }
   return out;
@@ -84,7 +83,7 @@ function steadyPlans({ c, big, best, teammates }: SteadyPlan): Activation[] {
       ...teammates.filter((t) => t.id !== move.helper.id),
       { ...move.helper, gridPosition: move.at },
     ]);
-    const route = c.plainRoutes(move.helper).get(key(move.at));
+    const route = c.moveRoutes(move.helper).get(key(move.at));
     if (!route || helped <= alone) continue;
     const step: Activation = {
       player: move.helper,

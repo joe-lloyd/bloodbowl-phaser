@@ -182,7 +182,7 @@ function foulFrom({
 }: FoulFromArgs): Activation | null {
   const here = distance(at, fouler.gridPosition) === 0;
   const route = here ? null : (routes.get(key(at)) ?? null);
-  if (!here && (!route || route.chance < c.w.safeMove)) return null;
+  if (!here && !route) return null;
   const chance = route?.chance ?? 1;
   return {
     player: fouler,

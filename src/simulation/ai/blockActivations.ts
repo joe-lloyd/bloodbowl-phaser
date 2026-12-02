@@ -368,8 +368,9 @@ function assistRoute({
 }: AssistRouteArgs): { route: Route; gain: number } | null {
   const { board, w } = c;
   const { from, before } = hit;
-  const routes = c.plainRoutes(player);
+  const routes = c.moveRoutes(player);
   let best: { route: Route; gain: number } | null = null;
+  let bestPrice = 0;
   for (const at of neighbours(carrier.gridPosition)) {
     if (
       board.marks.getUint8(key(at)) !== 1 ||
@@ -377,7 +378,7 @@ function assistRoute({
     )
       continue;
     const route = routes.get(key(at));
-    if (!route || route.chance < w.safeMove) continue;
+    if (!route) continue;
     const odds = blockFrom({
       c: c,
       attacker: hit.player,
@@ -389,7 +390,10 @@ function assistRoute({
     const gain =
       (odds.knockdown - before.knockdown) * w.carrierKnockdown +
       (before.attackerDown - odds.attackerDown) * c.turnover;
-    if (gain > (best?.gain ?? 0)) best = { route, gain };
+    const price = gamble(c, route.chance, gain);
+    if (price <= bestPrice) continue;
+    best = { route, gain };
+    bestPrice = price;
   }
   return best;
 }
