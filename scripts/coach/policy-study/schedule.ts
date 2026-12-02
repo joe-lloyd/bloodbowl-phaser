@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import type { Variant } from "../advanced-study/teams";
+import { byCodeUnit } from "../../../src/game/core/order";
 import type { StudyJob } from "../catalogue-study/model";
 import { handlerRating } from "../../../src/simulation/ai/threatTargets";
 import type { Team } from "../../../src/types/Team";
@@ -27,13 +29,15 @@ export function withDepletedPairs(
   jobs: PolicyJob[],
   teamOf: (variantId: string) => Team
 ): PolicyJob[] {
+  const rank = (pair: string) =>
+    createHash("sha256").update(pair).digest().readUInt32BE(0);
   const pairs = [...new Set(jobs.map((j) => j.pair))];
+  const chosen = pairs
+    .map((pair) => ({ pair, rank: rank(pair) }))
+    .sort((a, b) => a.rank - b.rank || byCodeUnit(a.pair, b.pair))
+    .slice(0, Math.floor(pairs.length / DEPLETED_EVERY));
   const missing = new Map(
-    pairs.flatMap((pair, index) =>
-      index % DEPLETED_EVERY === 0
-        ? [[pair, 1 + ((index / DEPLETED_EVERY) % 2)] as const]
-        : []
-    )
+    chosen.map(({ pair }, index) => [pair, 1 + (index % 2)] as const)
   );
   return jobs.map((job) => {
     const count = missing.get(job.pair);

@@ -48,7 +48,7 @@ function runLab(out: string) {
       "--baseline",
       ".",
       "--blocks",
-      "1",
+      "2",
       "--workers",
       "1",
       "--seed-base",
@@ -65,18 +65,25 @@ describe("the lab's depleted leg", () => {
     const out = mkdtempSync(path.join(tmpdir(), "bb7-depleted-"));
     try {
       mkdirSync(path.join(out, "games"));
-      for (let leg = 1; leg < 8; leg++)
-        writeFileSync(
-          path.join(out, "games", `confirm-0-11-0-${String(leg)}.json`),
-          ""
-        );
+      for (let leg = 0; leg < 8; leg++)
+        for (const pair of ["confirm-0-11-0", "confirm-2-11-0"])
+          if (leg > 0 || pair === "confirm-0-11-0")
+            writeFileSync(
+              path.join(out, "games", `${pair}-${String(leg)}.json`),
+              ""
+            );
       runLab(out);
       const jobs = parseJson(
         readFileSync(path.join(out, "manifest.json"), "utf8"),
         manifest
       ).jobs;
-      expect(jobs).toHaveLength(8);
-      expect(jobs.map((j) => [j.leg, j.depleted, j.absent])).toEqual([
+      expect(jobs).toHaveLength(16);
+      expect(
+        jobs.slice(0, 8).map((j) => [j.pair, j.depleted, j.absent])
+      ).toEqual(
+        Array.from({ length: 8 }, () => ["confirm-0-11-0", false, undefined])
+      );
+      expect(jobs.slice(8).map((j) => [j.leg, j.depleted, j.absent])).toEqual([
         [0, true, [[5], [2]]],
         [1, true, [[2], [5]]],
         [2, true, [[5], [2]]],
@@ -86,13 +93,13 @@ describe("the lab's depleted leg", () => {
         [6, true, [[5], [2]]],
         [7, true, [[2], [5]]],
       ]);
-      expect(jobs[0]?.templates).toEqual([
+      expect(jobs[8]?.templates).toEqual([
         "amazon-amazons-0rr",
         "chaos-dwarf-minotaur-1-reroll",
       ]);
       const played = parseJson(
         gunzipSync(
-          readFileSync(path.join(out, "traces", "confirm-0-11-0-0.json.gz"))
+          readFileSync(path.join(out, "traces", "confirm-2-11-0-0.json.gz"))
         ).toString("utf8"),
         trace
       );
@@ -124,13 +131,11 @@ describe("the lab's depleted leg", () => {
     expect(
       new Set(jobs.filter((j) => j.depleted).map((j) => j.pair)).size
     ).toBe(84);
-    expect(first("confirm-0-11-1")).toMatchObject({ depleted: false });
-    expect(first("confirm-0-11-1")?.absent).toBeUndefined();
-    expect(first("confirm-0-11-8")?.absent?.map((a) => a.length)).toEqual([
-      2, 2,
-    ]);
-    expect(first("confirm-0-11-16")?.absent?.map((a) => a.length)).toEqual([
-      1, 1,
-    ]);
+    const missing = (pair: string) =>
+      first(pair)?.absent?.map((numbers) => numbers.length);
+    expect(first("confirm-0-11-0")).toMatchObject({ depleted: false });
+    expect(missing("confirm-0-11-0")).toBeUndefined();
+    expect(missing("confirm-0-11-2")).toEqual([1, 1]);
+    expect(missing("confirm-0-11-20")).toEqual([2, 2]);
   });
 });
