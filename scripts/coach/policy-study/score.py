@@ -124,6 +124,8 @@ def replicated(buckets, replications):
             row["replication"] = None
             continue
         score = Scorer(folders).estimate(in_bucket(row["id"]))
+        if score["change"] is None:
+            sys.exit(f"The replication of {row['id']} holds no team-matches in that bucket")
         row["replication"] = {**score, "stands": score["high"] < 0}
 
 

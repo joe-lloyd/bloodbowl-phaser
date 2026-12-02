@@ -24,9 +24,15 @@ const SIGNS = {
   targetStrength: 1,
 } as const;
 
+const LABELS: Record<string, string> = {
+  "dodge_share:none": "No Dodge",
+  "mean_ma:low": "Mean MA under 5.5",
+};
+
 function lab(
   pooled: number,
-  rosters: [string, number, number | null][]
+  buckets: [string, number, number][] = [],
+  dwarf = 0
 ): LabResult {
   return {
     kind: "lab",
@@ -34,13 +40,24 @@ function lab(
     gameType: "street-bowl",
     games: 5376,
     pooled: { value: pooled, low: pooled - 0.01, high: pooled + 0.01 },
-    rosters: rosters.map(([roster, change, high]) => ({
-      roster,
-      games: 168,
-      blocks: 42,
-      change,
-      interval: high === null ? null : { low: high - 0.1, high },
+    buckets: buckets.map(([id, high, games]) => ({
+      id,
+      label: LABELS[id] ?? id,
+      games,
+      change: { value: high - 0.05, low: high - 0.1, high },
+      scored: games >= 60,
+      flagged: games >= 60 && high < 0,
+      rosters: ["Dwarf"],
     })),
+    rosters: [
+      {
+        roster: "Dwarf",
+        games: 168,
+        blocks: 42,
+        change: dwarf,
+        interval: { low: dwarf - 0.1, high: dwarf - 0.01 },
+      },
+    ],
   };
 }
 
@@ -189,7 +206,7 @@ describe("acceptance rule", () => {
   it("rejects a step whose pooled change is below zero", () => {
     expect(
       judgeStep({
-        confirmation: lab(-0.004, []),
+        confirmation: lab(-0.004),
         guard: steady,
         replications: [],
       })
@@ -210,7 +227,7 @@ describe("acceptance rule", () => {
     );
     expect(
       judgeStep({
-        confirmation: lab(0.01, []),
+        confirmation: lab(0.01),
         guard: narrower,
         replications: [],
       })
@@ -220,48 +237,45 @@ describe("acceptance rule", () => {
     });
   });
 
-  it("replicates a team flagged wholly below zero before judging it", () => {
+  it("replicates a team-feature bucket flagged wholly below zero before judging it", () => {
     const confirmation = lab(0.01, [
-      ["Dwarf", -0.06, -0.01],
-      ["Orc", 0.02, 0.08],
+      ["dodge_share:none", -0.01, 400],
+      ["mean_ma:low", 0.08, 400],
     ]);
     expect(
       judgeStep({ confirmation, guard: steady, replications: [] })
-    ).toEqual({
+    ).toMatchObject({
       kind: "replicate",
-      roster: "Dwarf",
+      bucket: { id: "dodge_share:none", rosters: ["Dwarf"] },
     });
-    const stands = lab(-0.02, [["Dwarf", -0.05, -0.002]]);
+    const stands = lab(-0.02, [["dodge_share:none", -0.002, 90]]);
     expect(
       judgeStep({
         confirmation,
         guard: steady,
-        replications: [{ roster: "Dwarf", result: stands }],
+        replications: [{ bucket: "dodge_share:none", result: stands }],
       })
     ).toEqual({
       kind: "reject",
       reason:
-        "Dwarf is wholly below zero in the confirmation and its replication.",
+        "No Dodge is wholly below zero in the confirmation and its replication.",
     });
-    const clears = lab(0, [["Dwarf", -0.01, 0.04]]);
+    const clears = lab(0, [["dodge_share:none", 0.04, 90]]);
     expect(
       judgeStep({
         confirmation,
         guard: steady,
-        replications: [{ roster: "Dwarf", result: clears }],
+        replications: [{ bucket: "dodge_share:none", result: clears }],
       })
     ).toEqual({
       kind: "accept",
       reason:
-        "It passes the ship rule and the coverage guard; replication cleared Dwarf.",
+        "It passes the ship rule and the coverage guard; replication cleared No Dodge.",
     });
   });
 
-  it("accepts a neutral step with no team below zero", () => {
-    const confirmation = lab(0, [
-      ["Orc", 0, 0.05],
-      ["Elf", 0.03, null],
-    ]);
+  it("accepts a step whose roster and small bucket lie below zero", () => {
+    const confirmation = lab(0, [["mean_ma:low", -0.02, 59]], -0.2);
     expect(
       judgeStep({ confirmation, guard: steady, replications: [] })
     ).toEqual({

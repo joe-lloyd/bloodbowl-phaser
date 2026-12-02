@@ -5,17 +5,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TALLIES } from "../../src/simulation/telemetry";
 import { TrainingApp } from "../../training/app/TrainingApp";
-import { server, writeFiles } from "./trainingServer";
+import { server, teamGames, writeFiles } from "./trainingServer";
 
-const SUMMARY = JSON.stringify({
-  comparisons: { overall: { games: 8, points: 0.5625, ci: [0.5, 0.625] } },
-  rosters: [{ roster: "Halfling", games_per_policy: 4, points_delta: 0.25 }],
-});
-const TEAM_GAMES = [
-  "game,block,policy,roster,points",
-  "g1,b1,candidate,Halfling,1",
-  "g2,b1,frozen,Halfling,0.75",
-].join("\n");
+const TEAM_GAMES = teamGames(1, [
+  { roster: "Halfling", ma: 5, candidate: 1, frozen: 0.75 },
+]);
 const WEIGHTS = (casualtyHit: number) => ({
   name: "Braver Halflings",
   note: "",
@@ -82,7 +76,6 @@ const tab = (name: string) => {
 it("judges the saved weights again when Runs is shown after a save under the same name", async () => {
   const { call, handle, first, finish } = await finishedPilot();
   writeFiles(first, {
-    "report/summary.json": SUMMARY,
     "report/team-games.csv": TEAM_GAMES,
     exit: "0\n",
   });
@@ -90,7 +83,7 @@ it("judges the saved weights again when Runs is shown after a save under the sam
   openApp(handle);
   await vi.waitFor(() => {
     expect(judgementLine()).toBe(
-      "Incomplete across game types, pooled +12.5 (+0.0 to +25.0)."
+      "Incomplete across game types, pooled +12.5 (+12.5 to +12.5)."
     );
   });
 

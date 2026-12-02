@@ -38,6 +38,7 @@ const tunableRoster = z.enum(TUNABLE_ROSTERS);
 const anyRoster = z.enum(ALL_ROSTERS);
 const text = z.string();
 const count = z.number();
+const bucketId = z.string().regex(/^[a-z_]+:[a-z]+$/);
 const overrides = z.partialRecord(weightName, z.number());
 
 export const layersSchema = z.object({
@@ -186,6 +187,7 @@ export const runRequestSchema = z.discriminatedUnion("kind", [
     candidate: candidateId,
     gameType,
     rosters: studyRosters.default([]),
+    replicates: bucketId.optional(),
   }),
   z.object({
     kind: z.literal("coverage"),
@@ -217,6 +219,11 @@ const runFields = z.object({
     .describe(
       "study: the teams whose games it plays, every team when left out"
     ),
+  replicates: bucketId
+    .optional()
+    .describe(
+      "study: the flagged team-feature bucket, such as dodge_share:none, whose replication this is"
+    ),
   games: z
     .number()
     .int()
@@ -241,12 +248,23 @@ const rosterChange = z.object({
   interval: interval.nullable(),
 });
 
+const bucketChange = z.object({
+  id: bucketId,
+  label: text,
+  games: count,
+  change: estimate,
+  scored: z.boolean(),
+  flagged: z.boolean(),
+  rosters: z.array(tunableRoster),
+});
+
 export const labResultSchema = z.object({
   kind: z.literal("lab"),
   stage: text,
   gameType,
   games: count,
   pooled: estimate,
+  buckets: z.array(bucketChange).default([]),
   rosters: z.array(rosterChange),
 });
 export type LabResult = z.infer<typeof labResultSchema>;
@@ -296,20 +314,22 @@ const judgedRun = z.object({ id: runId, kind: labKind });
 const judgedType = z.object({
   gameType,
   run: judgedRun.nullable(),
-  result: labResultSchema.nullable(),
+  games: count,
+  change: estimate.nullable(),
 });
-const blocker = z.object({
-  gameType,
-  roster: text.nullable(),
-  change: estimate,
+const judgedBucket = bucketChange.extend({
+  replication: z
+    .object({ games: count, change: estimate, stands: z.boolean() })
+    .nullable(),
 });
 
 const judgement = z.object({
   candidate: candidateId,
   gameTypes: z.array(judgedType),
   pooled: estimate.nullable(),
-  verdict: z.enum(["passes", "fails", "incomplete"]),
-  blockers: z.array(blocker),
+  buckets: z.array(judgedBucket),
+  verdict: z.enum(["passes", "fails", "replicate", "incomplete"]),
+  reasons: z.array(text),
 });
 export type Judgement = z.infer<typeof judgement>;
 
@@ -390,7 +410,7 @@ export const guardRowSchema = z.object({
 export type GuardRow = z.infer<typeof guardRowSchema>;
 
 const replication = z.object({
-  roster: text,
+  bucket: text,
   result: labResultSchema.nullable(),
 });
 
@@ -498,7 +518,7 @@ export const TOOLS = {
     z.object({ runs: z.array(runSummary) })
   ),
   get_run: tool(
-    "One run with its progress, the end of its log and, once finished, its result. A lab run's result is its scorecard: the points-share change against the current weights, pooled and per roster, with 95% intervals.",
+    "One run with its progress, the end of its log and, once finished, its result. A lab run's result is its scorecard from score.py: the points-share change against the current weights pooled, per team-feature bucket and per roster, with 95% intervals.",
     z.object({ id: runId }),
     runDetail
   ),
@@ -508,7 +528,7 @@ export const TOOLS = {
     runDetail
   ),
   judge_candidate: tool(
-    "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs. It passes when every game type has a run, the change pooled over them is not below zero, and no game type and no roster within one has an interval wholly below zero.",
+    "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs, with score.py. It passes when every game type has a run, the change pooled over them is not below zero and no game type's interval lies wholly below zero. A team-feature bucket with 60 or more team-matches whose interval lies wholly below zero is flagged: replicate it with a study per game type of the bucket's rosters, naming the bucket in replicates. It fails only if the replication is wholly below zero too. Roster rows are a diagnostic.",
     byId,
     judgement
   ),

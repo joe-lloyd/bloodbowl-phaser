@@ -20,7 +20,7 @@ import {
   type TrainingView,
 } from "../boundary/schemas";
 import { currentLayers } from "../catalogue/layers";
-import { judgeStep } from "./acceptance";
+import { type Flagged, judgeStep } from "./acceptance";
 import { type CandidateStore, weightFileOf } from "./candidates";
 import { guardRows } from "./coverageGuard";
 import { type Job, type JobContext, pairsJob, STOP, studyJob } from "./jobs";
@@ -80,7 +80,7 @@ interface At {
 
 interface Plan {
   kind: JobRecord["kind"];
-  roster: string | null;
+  bucket: string | null;
   seed: number;
   weights: Layers | null;
   build: (context: JobContext) => Job;
@@ -164,8 +164,8 @@ const failed = (reason: string) =>
 
 function launchJob(ctx: Ctx, { loop, round }: At, plan: Plan) {
   const index = String(jobsOf(round).length + 1).padStart(2, "0");
-  const roster = plan.roster === null ? [] : [slug(plan.roster)];
-  const name = [index, plan.kind, ...roster].join("-");
+  const bucket = plan.bucket === null ? [] : [slug(plan.bucket)];
+  const name = [index, plan.kind, ...bucket].join("-");
   const folder = path.join(round.dir, name);
   const id = `${loop.id}-r${String(round.record.round)}-${name}`;
   mkdirSync(folder, { recursive: true });
@@ -178,7 +178,7 @@ function launchJob(ctx: Ctx, { loop, round }: At, plan: Plan) {
   const pid = ctx.processes.launch(folder, job);
   const { kind, seed } = plan;
   const startedAt = ctx.now().toISOString();
-  const record = { id, kind, roster: plan.roster, seed, pid, startedAt };
+  const record = { id, kind, bucket: plan.bucket, seed, pid, startedAt };
   writeRecord(path.join(folder, "job.json"), record);
 }
 
@@ -211,7 +211,7 @@ async function launchGradient(ctx: Ctx, at: At) {
   };
   launchJob(ctx, at, {
     kind: "gradient",
-    roster: null,
+    bucket: null,
     seed,
     weights: null,
     build: (context) => pairsJob(pairs, context),
@@ -220,17 +220,17 @@ async function launchGradient(ctx: Ctx, at: At) {
 }
 
 interface LabStep {
-  roster: string | null;
+  replicate: Flagged | null;
   layers: Layers;
 }
 
-async function launchLab(ctx: Ctx, at: At, { roster, layers }: LabStep) {
+async function launchLab(ctx: Ctx, at: At, { replicate, layers }: LabStep) {
   if (!(await mayLaunch(ctx, at.loop))) return false;
-  const rosters = roster === null ? [] : [roster];
+  const rosters = replicate?.rosters ?? [];
   const { gameType } = at.round.record;
   launchJob(ctx, at, {
-    kind: roster === null ? "confirm" : "replicate",
-    roster,
+    kind: replicate === null ? "confirm" : "replicate",
+    bucket: replicate?.id ?? null,
     seed: labSeed(ctx),
     weights: layers,
     build: (context) => studyJob(gameType, rosters, context),
@@ -321,7 +321,7 @@ async function judgeRound(
   const replications = jobs
     .filter((job) => job.record.kind === "replicate")
     .map((job) => ({
-      roster: job.record.roster ?? "",
+      bucket: job.record.bucket ?? "",
       result: labResultOf(job, gameType),
     }));
   const confirmation = labResultOf(confirm, gameType);
@@ -332,7 +332,7 @@ async function judgeRound(
   });
   switch (verdict.kind) {
     case "replicate":
-      return launchLab(ctx, at, { roster: verdict.roster, layers });
+      return launchLab(ctx, at, { replicate: verdict.bucket, layers });
     case "reject":
       finish(ctx, at.round, {
         verdict: "rejected",
@@ -342,7 +342,7 @@ async function judgeRound(
       });
       return true;
     case "accept":
-      accept(ctx, at, { roster: null, layers, reason: verdict.reason });
+      accept(ctx, at, { replicate: null, layers, reason: verdict.reason });
       return true;
   }
 }
@@ -356,7 +356,7 @@ async function nextStep(ctx: Ctx, at: At) {
   if (proposal.layers === null) return noStep(ctx, round, proposal);
   const confirm = jobs.find((job) => job.record.kind === "confirm");
   const { layers } = proposal;
-  if (!confirm) return launchLab(ctx, at, { roster: null, layers });
+  if (!confirm) return launchLab(ctx, at, { replicate: null, layers });
   return judgeRound(ctx, at, { confirm, jobs, layers });
 }
 
@@ -508,7 +508,7 @@ function evidenceOf(round: Round) {
     replications: jobs
       .filter((job) => job.record.kind === "replicate")
       .map((job) => ({
-        roster: job.record.roster ?? "",
+        bucket: job.record.bucket ?? "",
         result: cachedResult(job),
       })),
     guard: confirm ? cachedGuard(confirm) : [],

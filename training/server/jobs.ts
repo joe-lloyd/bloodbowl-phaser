@@ -14,7 +14,7 @@ const LAB = String.raw`dir=$1 mode=$2 stage=$3
   BB7_BASELINE=$(git rev-parse HEAD) scripts/coach/policy-lab/daily-driver.sh "$mode"
   root=$(sed -n 's/^Saved lab evidence: //p' "$dir/log" | tail -n 1)
   mkdir -p "$dir/report"
-  ssh -o BatchMode=yes daily-driver "cd '$root/reports/$stage' && tar -cf - summary.json team-games.csv \$(ls variety.json 2>/dev/null)" | tar -xf - -C "$dir/report"
+  ssh -o BatchMode=yes daily-driver "cd '$root/reports/$stage' && tar -cf - team-games.csv \$(ls variety.json 2>/dev/null)" | tar -xf - -C "$dir/report"
 )
 echo $? > "$dir/exit"`;
 

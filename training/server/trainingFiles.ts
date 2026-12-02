@@ -40,7 +40,7 @@ export type RoundRecord = z.infer<typeof roundSchema>;
 const jobSchema = z.object({
   id: z.string(),
   kind: z.enum(["gradient", "confirm", "replicate"]),
-  roster: z.string().nullable(),
+  bucket: z.string().nullable().default(null),
   seed: z.number(),
   pid: z.number(),
   startedAt: z.string(),
