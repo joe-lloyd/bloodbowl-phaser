@@ -292,7 +292,7 @@ function thrownStep(
   );
 }
 
-interface RetainedPlan {
+export interface RetainedPlan {
   turn: string;
   possession: string;
   activation: Activation;
@@ -300,6 +300,7 @@ interface RetainedPlan {
 
 export interface PlannerCoach extends Coach {
   remember(game: HeadlessGame, activation: Activation): void;
+  readonly memory: WeakMap<HeadlessGame, RetainedPlan>;
 }
 
 function turnKey(board: Board): string {
@@ -435,6 +436,7 @@ export function createPlannerCoach(
   return {
     name: options.name ?? "planner",
     remember,
+    memory,
     async choose(context: CoachContext): Promise<CoachChoice> {
       const chosen = choosing(context);
       return (

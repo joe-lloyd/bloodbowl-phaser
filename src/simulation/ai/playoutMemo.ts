@@ -1,0 +1,180 @@
+import type { HeadlessGame } from "../../headless/HeadlessGame";
+import type { HeadlessCommand } from "../../headless/protocol";
+import type { Activation } from "./activations";
+import { GamePhase } from "../../types/GameState";
+import type { RetainedPlan } from "./planner";
+
+interface Remembered {
+  commands: readonly HeadlessCommand[];
+  plan: RetainedPlan | undefined;
+}
+
+export interface PlayoutMemo {
+  readonly choices: Map<number, Remembered>;
+  readonly names: Map<string, number>;
+  readonly plans: WeakMap<Activation, number>;
+  fresh: number;
+  hits: number;
+}
+
+export const createPlayoutMemo = (): PlayoutMemo => ({
+  choices: new Map(),
+  names: new Map(),
+  plans: new WeakMap(),
+  fresh: 0,
+  hits: 0,
+});
+
+const TAG = {
+  integer: 1,
+  number: 2,
+  text: 3,
+  yes: 4,
+  no: 5,
+  missing: 6,
+  none: 7,
+  list: 8,
+  record: 9,
+  map: 10,
+  set: 11,
+  end: 12,
+  plan: 13,
+  free: 14,
+  opaque: 15,
+} as const;
+
+interface Hash {
+  a: number;
+  b: number;
+  readonly memo: PlayoutMemo;
+}
+
+const rotate = (word: number, by: number) => (word << by) | (word >>> (32 - by));
+
+function lane(hash: number, word: number, [m1, m2]: readonly [number, number]) {
+  const k = Math.imul(rotate(Math.imul(word, m1), 15), m2);
+  return (Math.imul(rotate(hash ^ k, 13), 5) + 0xe6_54_6b_64) | 0;
+}
+
+const LANE_A = [0xcc_9e_2d_51, 0x1b_87_35_93] as const;
+const LANE_B = [0x85_eb_ca_77, 0xc2_b2_ae_3d] as const;
+
+function mix(hash: Hash, word: number): void {
+  hash.a = lane(hash.a, word, LANE_A);
+  hash.b = lane(hash.b, word, LANE_B);
+}
+
+function settle(word: number): number {
+  let h = Math.imul(word ^ (word >>> 16), 0x85_eb_ca_6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2_b2_ae_35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+function intern(memo: PlayoutMemo, name: string): number {
+  let id = memo.names.get(name);
+  if (id === undefined) memo.names.set(name, (id = memo.names.size));
+  return id;
+}
+
+function mixNumber(hash: Hash, value: number): void {
+  if (Number.isSafeInteger(value) && Math.abs(value) < 0x40_00_00_00) {
+    mix(hash, TAG.integer);
+    mix(hash, value);
+  } else {
+    mix(hash, TAG.number);
+    mix(hash, intern(hash.memo, String(value)));
+  }
+}
+
+function mixFresh(hash: Hash): void {
+  mix(hash, TAG.opaque);
+  mix(hash, hash.memo.fresh++);
+}
+
+function mixValue(hash: Hash, value: unknown): void {
+  switch (typeof value) {
+    case "number":
+      mixNumber(hash, value);
+      break;
+    case "string":
+      mix(hash, TAG.text);
+      mix(hash, intern(hash.memo, value));
+      break;
+    case "boolean":
+      mix(hash, value ? TAG.yes : TAG.no);
+      break;
+    case "undefined":
+      mix(hash, TAG.missing);
+      break;
+    case "object":
+      mixObject(hash, value);
+      break;
+    case "bigint":
+    case "function":
+    case "symbol":
+      mixFresh(hash);
+      break;
+  }
+}
+
+function mixItems(hash: Hash, tag: number, items: Iterable<unknown>): void {
+  mix(hash, tag);
+  for (const item of items) mixValue(hash, item);
+  mix(hash, TAG.end);
+}
+
+function mixRecord(hash: Hash, value: object): void {
+  mix(hash, TAG.record);
+  for (const name in value) {
+    const inner: unknown = Reflect.get(value, name);
+    mix(hash, intern(hash.memo, name));
+    mixValue(hash, inner);
+  }
+  mix(hash, TAG.end);
+}
+
+function mixObject(hash: Hash, value: object | null): void {
+  if (value === null) mix(hash, TAG.none);
+  else if (Array.isArray(value)) mixItems(hash, TAG.list, value);
+  else if (value instanceof Set) mixItems(hash, TAG.set, value);
+  else if (value instanceof Map) mixItems(hash, TAG.map, value.entries());
+  else mixRecord(hash, value);
+}
+
+function readsStoredPlan(game: HeadlessGame): boolean {
+  const state = game.ctx.gameService.getState();
+  return (
+    game.pendingDecision() !== null ||
+    state.phase !== GamePhase.PLAY ||
+    state.activePlayer !== null
+  );
+}
+
+function mixPlan(hash: Hash, plan: RetainedPlan | undefined): void {
+  if (!plan) {
+    mix(hash, TAG.free);
+    return;
+  }
+  const { memo } = hash;
+  let id = memo.plans.get(plan.activation);
+  if (id === undefined) memo.plans.set(plan.activation, (id = memo.fresh++));
+  mix(hash, TAG.plan);
+  mix(hash, id);
+  mix(hash, intern(memo, plan.turn));
+  mix(hash, intern(memo, plan.possession));
+}
+
+export function positionKey(
+  memo: PlayoutMemo,
+  game: HeadlessGame,
+  plan: RetainedPlan | undefined
+): number {
+  const hash: Hash = { a: 0x81_1c_9d_c5, b: 0x1b_87_35_93, memo };
+  const gs = game.ctx.gameService;
+  mixValue(hash, gs.getState());
+  mixValue(hash, game.ctx.teams);
+  mixValue(hash, gs.captureTurnManagerState());
+  mixValue(hash, game.pendingDecision());
+  mixPlan(hash, readsStoredPlan(game) ? plan : undefined);
+  return settle(hash.a) * 0x20_00_00 + (settle(hash.b) >>> 11);
+}
