@@ -37,6 +37,7 @@
     "scripts/coach/policy-lab/narrate.ts",
     "scripts/coach/policy-lab/swings.ts",
     "scripts/coach/policy-study/run.ts",
+    "scripts/coach/learned-reply/collect.ts",
     "scripts/coach/trait-weights/collect.ts",
     "scripts/coach/training-loop/pairs.ts",
     "scripts/coach/training-loop/variety.ts",
