@@ -7,18 +7,37 @@ type Lean =
   | Exclude<Activation["intent"]["kind"], "reposition">
   | `reposition:${Extract<Activation["intent"], { kind: "reposition" }>["role"]}`;
 
+export interface PlanFeatures {
+  runShare: number;
+  wide: number;
+  physical: number;
+  ahead: boolean;
+  chasing: boolean;
+}
+
 export interface GamePlan {
   name: string;
 
   leans: Partial<Record<Lean, number>>;
 
   weights?: Partial<Weights>;
+
+  rate: (features: PlanFeatures) => number;
 }
 
+const MODE_POINTS = 50;
+const BALANCED_POINTS = 25;
+const FLANK_COST = 4;
+const PHYSICAL_POINTS = 10;
+const SCORE_POINTS = 5;
+
+const bonus = (when: boolean) => (when ? SCORE_POINTS : 0);
+
 export const GAME_PLANS: readonly GamePlan[] = [
-  { name: "balanced", leans: {} },
+  { name: "balanced", leans: {}, rate: () => BALANCED_POINTS },
   {
     name: "aerial",
+    rate: (f) => MODE_POINTS * (1 - f.runShare) + bonus(f.chasing),
     leans: {
       pass: 6,
       "throw-teammate": 6,
@@ -30,6 +49,7 @@ export const GAME_PLANS: readonly GamePlan[] = [
   },
   {
     name: "flank",
+    rate: (f) => MODE_POINTS * f.runShare * f.wide - FLANK_COST,
 
     weights: { flank: 3 },
     leans: {
@@ -41,10 +61,12 @@ export const GAME_PLANS: readonly GamePlan[] = [
   },
   {
     name: "grind",
+    rate: (f) => MODE_POINTS * f.runShare + bonus(f.ahead),
     leans: { "reposition:cage": 4, carrier: 2, "reposition:screen": 2 },
   },
   {
     name: "bash",
+    rate: (f) => BALANCED_POINTS + PHYSICAL_POINTS * f.physical,
     leans: {
       block: 4,
       blitz: 4,
@@ -57,9 +79,10 @@ export const GAME_PLANS: readonly GamePlan[] = [
 
 export interface Variety {
   margin: number;
+  lean: number;
 }
 
-export const STANDARD_VARIETY: Variety = { margin: 8 };
+export const STANDARD_VARIETY: Variety = { margin: 8, lean: 1 };
 
 function lean(plan: GamePlan, a: Activation): number {
   const intent = a.intent;
@@ -92,20 +115,35 @@ export function choosePlan<T extends { activation: Activation }>({
   );
   const scored = options
     .filter((o) => !safe || o.activation.tier !== "risky")
-    .map((o) => ({ o, score: o.activation.value + lean(plan, o.activation) }));
+    .map((o) => ({
+      item: o,
+      score: o.activation.value + variety.lean * lean(plan, o.activation),
+    }));
+  return drawClose(scored, variety.margin, rng);
+}
+
+interface Scored<T> {
+  item: T;
+  score: number;
+}
+
+export function drawClose<T>(
+  scored: readonly Scored<T>[],
+  margin: number,
+  rng: CoachRng
+): T {
   const topEntry = bestBy(scored, (entry) => entry.score);
-  if (!topEntry) throw new Error("No activation to choose from");
-  if (variety.margin <= 0) return topEntry.o;
-  const top = topEntry.score;
-  const floor = top - variety.margin;
+  if (!topEntry) throw new Error("Nothing to choose from");
+  if (margin <= 0) return topEntry.item;
+  const floor = topEntry.score - margin;
   const close = scored.filter((s) => s.score > floor);
   const total = close.reduce((sum, s) => sum + (s.score - floor), 0);
   let roll = rng.next() * total;
-  let last = topEntry.o;
+  let last = topEntry.item;
   for (const s of close) {
-    last = s.o;
+    last = s.item;
     roll -= s.score - floor;
-    if (roll < 0) return s.o;
+    if (roll < 0) return s.item;
   }
   return last;
 }
