@@ -98,6 +98,8 @@ export const DEFAULT_WEIGHTS = {
   lastTurnover: 0.25,
 
   lastSetup: 0.5,
+
+  planLean: 0,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };
@@ -181,6 +183,7 @@ export function weightBounds(name: keyof Weights): [number, number] {
     kickDepth: [2, 6],
     kickWide: [0, 1],
     targetStrength: [0, 4],
+    planLean: [0, 2],
     touchdown: [value, value],
   };
   return fixed[name] ?? [value / 4, value * 4];

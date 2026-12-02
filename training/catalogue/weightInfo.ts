@@ -349,4 +349,10 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "With one turn left and a carrier who cannot score himself, the share of a touchdown a receiver earns for standing in or next to the end zone where next turn's pass can reach him. 0 turns it off.",
   },
+  planLean: {
+    label: "Game plan lean",
+    group: "scoring",
+    description:
+      "How much the planner and Hard follow a game plan chosen from the board, such as throwing once the runners are gone. 1 is Standard's full lean. 0 turns it off.",
+  },
 };

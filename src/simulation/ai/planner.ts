@@ -48,12 +48,8 @@ import { setupChoice } from "./setupChoice";
 import type { HeadlessGame } from "../../headless/HeadlessGame";
 import { context as activationContext } from "./activationContext";
 import { key } from "./board";
-import {
-  GAME_PLANS,
-  type GamePlan,
-  type Variety,
-  choosePlan,
-} from "./gamePlans";
+import { type GamePlan, type Variety, choosePlan } from "./gamePlans";
+import { type HeldPlan, lastingPlan } from "./lastingPlan";
 import type { CoachRng } from "../rng";
 import { seatOf } from "../../game/seating";
 import {
@@ -300,6 +296,7 @@ interface RetainedPlan {
 
 export interface PlannerCoach extends Coach {
   remember(game: HeadlessGame, activation: Activation): void;
+  planOf(game: HeadlessGame, team: string): string | undefined;
 }
 
 function turnKey(board: Board): string {
@@ -416,13 +413,21 @@ export function createPlannerCoach(
 ): PlannerCoach {
   const w = options.weights ?? DEFAULT_WEIGHTS;
   const memory = new WeakMap<HeadlessGame, RetainedPlan>();
-  const plans = new WeakMap<HeadlessGame, GamePlan>();
-  const choosing = (context: CoachContext): Choosing | null => {
-    const variety = options.variety;
+  const plans = new WeakMap<HeadlessGame, Map<string, HeldPlan>>();
+  const choosing = (context: CoachContext, layered: Weights) => {
+    const variety = options.variety ?? leanOnly(layered.planLean);
     if (!variety) return null;
-    let plan = plans.get(context.game);
-    if (!plan) plans.set(context.game, (plan = context.rng.pick(GAME_PLANS)));
-    return { plan, variety, rng: context.rng };
+    const { game, point, rng } = context;
+    const held = plans.get(game) ?? new Map<string, HeldPlan>();
+    const hold = lastingPlan({
+      game,
+      team: point.teamId,
+      held: held.get(point.teamId),
+      variety,
+      rng,
+    });
+    plans.set(game, held.set(point.teamId, hold));
+    return { plan: hold.plan, variety, rng };
   };
   const remember = (game: HeadlessGame, activation: Activation) => {
     const board = readBoard(game, activation.player.teamId);
@@ -435,12 +440,15 @@ export function createPlannerCoach(
   return {
     name: options.name ?? "planner",
     remember,
+    planOf: (game, team) => plans.get(game)?.get(team)?.plan.name,
     async choose(context: CoachContext): Promise<CoachChoice> {
-      const chosen = choosing(context);
+      const layered = weightsFor({ context, options, w });
+      const chosen = choosing(context, layered);
+      const planned = chosen?.plan.weights;
       return (
         planChoice({
           context: context,
-          w: weightsFor({ context, options, w, plan: chosen?.plan }),
+          w: planned ? { ...layered, ...planned } : layered,
           skillPlans: options.skillPlans ?? true,
           memory: memory,
           remember: remember,
@@ -451,22 +459,22 @@ export function createPlannerCoach(
   };
 }
 
+const leanOnly = (lean: number): Variety | null =>
+  lean > 0 ? { margin: 0, lean } : null;
+
 interface WeightsForArgs {
   context: CoachContext;
   options: CreatePlannerCoachArgs;
   w: Weights;
-  plan: GamePlan | undefined;
 }
 
-function weightsFor({ context, options, w, plan }: WeightsForArgs): Weights {
+function weightsFor({ context, options, w }: WeightsForArgs): Weights {
   const { gameService } = context.game.ctx;
   const { team } = seatOf(gameService.getSeating(), context.point.teamId);
   const own = (options.rosters ?? ROSTER_WEIGHTS)[team.rosterName];
   const gameType = gameService.getState().gameType ?? DEFAULT_GAME_TYPE;
   const typed = (options.gameTypes ?? GAME_TYPE_WEIGHTS)[gameType];
-  return own || typed || plan?.weights
-    ? { ...w, ...typed, ...own, ...plan?.weights }
-    : w;
+  return own || typed ? { ...w, ...typed, ...own } : w;
 }
 
 interface PlanChoiceArgs {

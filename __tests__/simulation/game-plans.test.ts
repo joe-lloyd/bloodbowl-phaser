@@ -6,7 +6,7 @@ import { SkillType } from "../../src/types/Skills";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { createCoachRng } from "../../src/simulation/rng";
-import { GAME_PLANS, choosePlan } from "../../src/simulation/ai/gamePlans";
+import { GAME_PLANS, STANDARD_VARIETY, choosePlan } from "../../src/simulation/ai/gamePlans";
 import type { Activation } from "../../src/simulation/ai/activations";
 
 const plan = (name: string) =>
@@ -63,7 +63,7 @@ function counts(margin: number, name: string) {
     const { id } = choosePlan({
       options: options,
       plan: plan(name),
-      variety: { margin },
+      variety: { margin, lean: 1 },
       rng: rng,
     });
     out[id] = (out[id] ?? 0) + 1;
@@ -98,7 +98,7 @@ describe("game plans", () => {
         choosePlan({
           options: options,
           plan: plan("balanced"),
-          variety: { margin: 8 },
+          variety: { margin: 8, lean: 1 },
           rng: rng,
         }).id
       );
@@ -117,7 +117,7 @@ describe("game plans", () => {
         choosePlan({
           options: options,
           plan: plan("aerial"),
-          variety: { margin: 8 },
+          variety: { margin: 8, lean: 1 },
           rng: rng,
         }).id
       );
@@ -137,7 +137,7 @@ describe("game plans", () => {
         choosePlan({
           options: options,
           plan: plan("balanced"),
-          variety: { margin: 8 },
+          variety: { margin: 8, lean: 1 },
           rng: rng,
         }).id
       );
@@ -173,7 +173,7 @@ describe("game plans", () => {
           },
         },
       });
-      const coach = createPlannerCoach({ variety: { margin: 8 } });
+      const coach = createPlannerCoach({ variety: STANDARD_VARIETY });
       const rng = createCoachRng(seed);
       for (let i = 0; i < 40 && game.snapshot().activeTeamId === "team1"; i++) {
         const point = await enumerateDecision(game, null);
@@ -218,7 +218,7 @@ describe("game plans", () => {
           },
         },
       });
-      const coach = createPlannerCoach({ variety: { margin: 8 } });
+      const coach = createPlannerCoach({ variety: STANDARD_VARIETY });
       const point = await enumerateDecision(game, null);
       const { note = "" } = await coach.choose({
         game,
@@ -267,7 +267,7 @@ describe("game plans", () => {
           },
         },
       });
-      const coach = createPlannerCoach({ variety: { margin: 8 } });
+      const coach = createPlannerCoach({ variety: STANDARD_VARIETY });
       const point = await enumerateDecision(game, null);
       const { note = "" } = await coach.choose({
         game,
