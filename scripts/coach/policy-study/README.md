@@ -26,6 +26,28 @@ Each seed block has four games. The candidate uses team A on both physical sides
 
 The worker saves initial teams and command traces, immediately replays each game, and compares its final state hash and all authoritative event counters. Results use atomic writes. Resume requires identical source digests, baseline digests and jobs; changing report or dashboard files is allowed. A failed worker fails the pool. Engine findings remain in results and block promotion.
 
+## Share a lab stage across hosts
+
+`queue.ts` hands out a stage's pairs one at a time, so a fast host keeps taking work until the list is empty, in place of a fixed share per host. Start the server on a host every runner can reach over HTTP, such as Daily Driver:
+
+```sh
+pnpm exec tsx scripts/coach/policy-study/queue.ts serve --dir ~/tmp/lab-queue --port 8790 --pairs 10
+```
+
+Then give each host's `run.ts` the same flags as a normal stage, plus `--queue http://192.168.2.10:8790/<stage> --queue-host <label>`. One server holds many stages, one folder each under `--dir`. `--pairs 10` serves only the first 10 pairs of each stage's job list, which is the Hard pilot. Restart the server without it to extend the same stages to the full run.
+
+- The first host to register fixes the stage's code. A host whose source digests, revisions, options or job list differ is refused, so every host runs the same trees.
+- A host claims a whole pair and plays its 8 games. It uploads each game and its trace as soon as it finishes, and the server keeps only results from the pair's claimant, once. Every call is a request from the runner, so a host that accepts no inbound connections, such as the work Mac, can still take part.
+- A host that restarts registers again and is told the games it still owes. `queue.ts release --url <stage url> --host <label>` hands a lost host's unfinished pairs to the others. `queue.ts status --url <stage url>` counts the pairs each host claimed and finished.
+
+Merge the hosts' results into one run folder, then report it as usual:
+
+```sh
+pnpm exec tsx scripts/coach/policy-study/queue.ts merge --out ~/tmp/sevens --pairs 10 ~/tmp/lab-queue/<stage>/hosts/*
+```
+
+The merge refuses hosts that differ on the source digests, revisions, options or job list, and any game played on no host or on more than one. It takes the first `--pairs` pairs, writes a manifest with only their jobs, and records each pair's host and finish time in `shards.json`. It also merges folders made by the older keep-file shards.
+
 ## Publish evidence
 
 Place `candidate-source.tar.gz` and `frozen-source.tar.gz` in the run directory to include the exact exports. An optional `smoke-summary.json` retains smoke evidence.

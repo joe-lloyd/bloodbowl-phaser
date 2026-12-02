@@ -2970,9 +2970,6 @@
     "max-params": {
       "count": 1
     },
-    "no-unused-expressions": {
-      "count": 1
-    },
     "typescript/no-unnecessary-type-parameters": {
       "count": 1
     }

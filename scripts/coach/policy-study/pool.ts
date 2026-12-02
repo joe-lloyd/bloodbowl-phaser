@@ -1,46 +1,79 @@
 import { forkWorkers } from "../catalogue-study/workers";
 
-export async function processPool<Job>(
-  entry: string,
-  args: string[],
-  jobs: Job[],
-  workers: number
+interface PoolSpawn {
+  entry: string;
+  args: string[];
+  workers: number;
+}
+
+export interface JobSource<Job> {
+  next: () => Promise<Job | undefined>;
+  finished: (id: string) => Promise<void>;
+}
+
+interface WorkerMessage {
+  done?: string;
+  error?: string;
+}
+
+export async function pullPool<Job>(
+  spawn: PoolSpawn,
+  source: JobSource<Job>
 ): Promise<void> {
-  let next = 0,
-    done = 0;
+  let done = 0;
   const started = Date.now();
+  const uploads: Promise<void>[] = [];
   await forkWorkers(
     {
-      entry,
-      args: [...args, "--worker"],
-      count: Math.min(workers, jobs.length),
+      entry: spawn.entry,
+      args: [...spawn.args, "--worker"],
+      count: spawn.workers,
     },
     (child, yes, no) => {
-      let current: Job | undefined;
-      child.on("message", (message: { done?: string; error?: string }) => {
+      let busy = false;
+      const feed = async () => {
+        const job = await source.next();
+        busy = job !== undefined;
+        child.send(job ?? false);
+      };
+      child.on("message", (message: WorkerMessage) => {
         if (message.error) {
           no(new Error(message.error));
           return;
         }
         if (message.done) {
           done++;
-          if (done % 40 === 0 || done === jobs.length)
+          if (done % 40 === 0)
             console.log(
-              JSON.stringify({
-                done,
-                total: jobs.length,
-                seconds: (Date.now() - started) / 1000,
-              })
+              JSON.stringify({ done, seconds: (Date.now() - started) / 1000 })
             );
+          const upload = source.finished(message.done);
+          upload.catch(no);
+          uploads.push(upload);
         }
-        current = jobs[next++];
-        child.send(current ?? false);
+        feed().catch(no);
       });
       child.on("exit", (code) => {
-        current || code !== 0
-          ? no(new Error("Worker exited during a job"))
-          : yes();
+        if (busy || code !== 0) no(new Error("Worker exited during a job"));
+        else yes();
       });
+    }
+  );
+  await Promise.all(uploads);
+}
+
+export async function processPool<Job>(
+  entry: string,
+  args: string[],
+  jobs: Job[],
+  workers: number
+): Promise<void> {
+  let next = 0;
+  await pullPool(
+    { entry, args, workers: Math.min(workers, jobs.length) },
+    {
+      next: () => Promise.resolve(jobs[next++]),
+      finished: () => Promise.resolve(),
     }
   );
 }

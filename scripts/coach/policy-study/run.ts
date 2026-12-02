@@ -34,7 +34,8 @@ import {
   withDepletedPairs,
 } from "./schedule";
 import type { PolicyJob } from "./schedule";
-import { processPool } from "./pool";
+import { processPool, pullPool } from "./pool";
+import { queueSource } from "./queueClient";
 import { sppValuesFor } from "../../../src/game/progression/MatchStats";
 import { createOpportunityLog } from "../policy-lab/evidence";
 import { labInventory } from "../policy-lab/teams";
@@ -411,14 +412,21 @@ if (args.includes("--worker")) {
       out,
       manifest
     );
+  const queue = flag("queue", "");
   const pending = jobs.filter(
     (job) => !existsSync(path.join(out, "games", job.id + ".json"))
   );
   const started = Date.now();
-  await processPool(entry, args, pending, workers);
-  atomic(path.join(out, "complete.json"), {
-    games: jobs.length,
-    seconds: (Date.now() - started) / 1000,
-    verified: true,
-  });
+  if (queue) {
+    const host = flag("queue-host", hostname());
+    const source = await queueSource({ queue, host, out, manifest, jobs });
+    await pullPool({ entry, args, workers }, source);
+  } else {
+    await processPool(entry, args, pending, workers);
+    atomic(path.join(out, "complete.json"), {
+      games: jobs.length,
+      seconds: (Date.now() - started) / 1000,
+      verified: true,
+    });
+  }
 }
