@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { type Square } from "../../../src/simulation/ai/board";
 import { type Choice, type Drawing } from "./describe";
 import { type Disagreement, disagreementsOf, type Group, groupsOf, type Rate, ratesBy } from "./groups";
+import { isEntry } from "../policy-lab/lab";
 import { type MinedMatch, readMinedFile } from "./schema";
 import { type Lesson } from "./teacher";
 
@@ -122,7 +123,7 @@ tr.planner td{color:#fca5a5}tr.search td{color:#86efac}.red{color:#f87171}.green
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 @media (max-width:720px){.example{grid-template-columns:1fr}}`;
 
-export function renderReport(matches: readonly MinedMatch[]): string {
+function renderReport(matches: readonly MinedMatch[]): string {
   const boards = matches.reduce((sum, m) => sum + m.lessons.length, 0);
   const skipped = matches.reduce((sum, m) => sum + m.skipped, 0);
   const disagreements = disagreementsOf(matches);
@@ -135,7 +136,7 @@ export function renderReport(matches: readonly MinedMatch[]): string {
 <h2>Clear disagreements by situation</h2>${rateTables(matches)}</main></body></html>`;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]).endsWith(path.join("disagreements", "report.ts"))) {
+if (isEntry(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string", default: "sim-results/disagreements/report" } } });
   const matches = positionals.flatMap((file) => readMinedFile(file));
   mkdirSync(values.out, { recursive: true });

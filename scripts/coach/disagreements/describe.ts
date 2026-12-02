@@ -30,7 +30,7 @@ const KIND_OF_ACTION: Readonly<Record<ActionType, ActionKind>> = {
   forgoe: "special",
 };
 
-export const kindOf = (plan: Activation): ActionKind =>
+const kindOf = (plan: Activation): ActionKind =>
   plan.intent.kind === "pickup" ? "pick-up" : KIND_OF_ACTION[plan.action];
 
 function aimOf(plan: Activation): Square | null {

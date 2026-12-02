@@ -46,7 +46,7 @@ function phrase(choice: Choice): string {
   return choice.intent === "reposition" ? "moves a support player" : `moves a player (${choice.intent})`;
 }
 
-export function patternOf({ lesson, planner, search }: Disagreement): { key: string; label: string } {
+function patternOf({ lesson, planner, search }: Disagreement): { key: string; label: string } {
   const { ball, toAct } = lesson.situation;
   const [first, second] = [phrase(planner), phrase(search)];
   return {
