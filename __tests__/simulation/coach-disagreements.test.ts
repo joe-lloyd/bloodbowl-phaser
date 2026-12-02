@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sampleBoards } from "../../scripts/coach/disagreements/boards";
 import { bucketsOf } from "../../scripts/coach/disagreements/buckets";
 import { groupsOf, disagreementsOf } from "../../scripts/coach/disagreements/groups";
 import { teach } from "../../scripts/coach/disagreements/teacher";
@@ -89,4 +90,16 @@ describe("the disagreement miner", () => {
     expect(lesson?.clear).toBe(false);
     expect(lesson?.options[0]?.choice.kind).toBe("hand-off");
   }, 60_000);
+
+  it("records the move the Halfling planner made, priced with its roster's own weights", async () => {
+    const { boards } = await sampleBoards({ gameType: "street-bowl", seed: 46, pairing: 11, perGame: 4 });
+    const second = boards[1];
+    const lesson = second ? await teach(second, { samples: 1, options: 2, seed: 1 }) : null;
+    const planner = lesson?.options[0]?.choice;
+    expect(planner && { kind: planner.kind, intent: planner.intent, aim: planner.aim }).toEqual({
+      kind: "move",
+      intent: "reposition",
+      aim: { x: 9, y: 2 },
+    });
+  }, 120_000);
 });

@@ -1,11 +1,13 @@
 import { type MatchSave } from "../../../src/headless/serialization";
 import { type GameType } from "../../../src/game/variants/gameTypes";
-import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import { type CreatePlannerCoachArgs, createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { type Coach, type CoachContext } from "../../../src/simulation/coach";
 import { type CoachRng, createCoachRng } from "../../../src/simulation/rng";
 import { runMatch } from "../../../src/simulation/runMatch";
 import { GamePhase } from "../../../src/types/GameState";
 import { pairingFor } from "../action-coverage/play";
+
+export const PLANNER: CreatePlannerCoachArgs = {};
 
 export interface Root {
   save: MatchSave;
@@ -64,7 +66,7 @@ export async function sampleBoards({ gameType, seed, pairing, perGame }: MatchPi
     seed,
     rosters: pairingFor(pairing),
     gameType,
-    coaches: [collecting(createPlannerCoach(), reservoir), collecting(createPlannerCoach(), reservoir)],
+    coaches: [collecting(createPlannerCoach(PLANNER), reservoir), collecting(createPlannerCoach(PLANNER), reservoir)],
   });
   return { declarations: reservoir.seen, boards: reservoir.kept };
 }

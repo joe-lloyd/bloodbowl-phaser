@@ -1,9 +1,9 @@
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { type Option, sampleSeed, scorePlayout, shortlist } from "../../../src/simulation/ai/search";
-import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
+import { plannerWeights } from "../../../src/simulation/ai/planner";
 import { enumerateDecision } from "../../../src/simulation/candidates";
-import { type Root } from "./boards";
+import { PLANNER, type Root } from "./boards";
 import { type Choice, choiceOf, type Drawing, drawingOf, type Situation, situationOf } from "./describe";
 
 export interface Budget {
@@ -88,7 +88,7 @@ export async function teach(root: Root, budget: Budget): Promise<Lesson | null> 
   const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
   const point = await enumerateDecision(game, null);
   const board = readBoard(game, root.us);
-  const options = shortlist({ game, point }, DEFAULT_WEIGHTS, budget.options);
+  const options = shortlist({ game, point }, plannerWeights({ game, point }, PLANNER), budget.options);
   if (options.length < 2) return null;
   const firsts = point.candidates.map((candidate) => candidate.commands[0]);
   const toAct = new Set(firsts.flatMap((c) => (c.type === "declare-action" ? [c.playerId] : [])));

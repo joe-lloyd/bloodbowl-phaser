@@ -400,7 +400,7 @@ interface Choosing {
   rng: CoachRng;
 }
 
-interface CreatePlannerCoachArgs {
+export interface CreatePlannerCoachArgs {
   weights?: Weights;
 
   rosters?: RosterWeights;
@@ -452,11 +452,17 @@ export function createPlannerCoach(
 }
 
 interface WeightsForArgs {
-  context: CoachContext;
+  context: Pick<CoachContext, "game" | "point">;
   options: CreatePlannerCoachArgs;
   w: Weights;
   plan: GamePlan | undefined;
 }
+
+export const plannerWeights = (
+  context: Pick<CoachContext, "game" | "point">,
+  options: CreatePlannerCoachArgs = {}
+): Weights =>
+  weightsFor({ context, options, w: options.weights ?? DEFAULT_WEIGHTS, plan: undefined });
 
 function weightsFor({ context, options, w, plan }: WeightsForArgs): Weights {
   const { gameService } = context.game.ctx;
