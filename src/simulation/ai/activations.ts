@@ -21,7 +21,6 @@ import {
   type Context,
   context,
   forActivation,
-  scoreChanceOf,
 } from "./activationContext";
 import {
   carrierActivations,
@@ -250,9 +249,7 @@ function activationsOn({
   const { turn, plans } = turnPlans(c);
   const carrier = carrierOf(board);
   const extras = [
-    ...(carrier?.teamId === board.us && scoreChanceOf(c, carrier) < w.safeScore
-      ? deepReceiverActivations(c, carrier)
-      : []),
+    ...(carrier?.teamId === board.us ? deepReceiverActivations(c, carrier) : []),
     ...assistActivations(c, plans),
     ...hitFeedingSupport(c, plans, (player) => turnLeft(turn, player)),
     ...feedingSupportActivations(c),
@@ -370,7 +367,7 @@ function blitzContinuation(
     ...pickupActivation(c, player),
     ...repositionActivation(c, player, roleSquares(c)),
     ...feedActivations(c, player),
-  ].filter((a) => a.tier !== "risky");
+  ];
 }
 
 interface ContinuationOptionsArgs {

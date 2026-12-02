@@ -86,10 +86,11 @@ describe("game plans", () => {
     expect(seen["best"]).toBeGreaterThan(fixtureValue(seen["close"]));
   });
 
-  it("never puts a risky close plan ahead of a safe best one", () => {
+  it("lets a close risky plan compete on its price, as any other close plan", () => {
     const options = [
       option({ id: "safe", value: 30, kind: "block" }),
       option({ id: "risky", value: 29, kind: "block", tier: "risky" }),
+      option({ id: "poor-risky", value: 20, kind: "block", tier: "risky" }),
     ];
     const rng = createCoachRng(3);
     const picks = new Set<string>();
@@ -102,46 +103,10 @@ describe("game plans", () => {
           rng: rng,
         }).id
       );
-    expect([...picks]).toEqual(["safe"]);
-  });
-
-  it("never lets a game plan's lean put a risky plan ahead of a safe best one", () => {
-    const options = [
-      option({ id: "safe", value: 30, kind: "block" }),
-      option({ id: "risky-pass", value: 29, kind: "pass", tier: "risky" }),
-    ];
-    const rng = createCoachRng(3);
-    const picks = new Set<string>();
-    for (let i = 0; i < 1000; i++)
-      picks.add(
-        choosePlan({
-          options: options,
-          plan: plan("aerial"),
-          variety: { margin: 8 },
-          rng: rng,
-        }).id
-      );
-    expect([...picks]).toEqual(["safe"]);
-  });
-
-  it("treats a tie for best as safe when any tied plan is safe", () => {
-    const options = [
-      option({ id: "risky", value: 30, kind: "block", tier: "risky" }),
-      option({ id: "safe", value: 30, kind: "block" }),
-      option({ id: "close-risky", value: 28, kind: "block", tier: "risky" }),
-    ];
-    const rng = createCoachRng(5);
-    const picks = new Set<string>();
-    for (let i = 0; i < 500; i++)
-      picks.add(
-        choosePlan({
-          options: options,
-          plan: plan("balanced"),
-          variety: { margin: 8 },
-          rng: rng,
-        }).id
-      );
-    expect([...picks]).toEqual(["safe"]);
+    expect([...picks].sort((a, b) => a.localeCompare(b))).toEqual([
+      "risky",
+      "safe",
+    ]);
   });
 
   it("ends a varied coach's turn in different places on the same board", async () => {

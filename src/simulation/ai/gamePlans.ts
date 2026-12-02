@@ -87,12 +87,10 @@ export function choosePlan<T extends { activation: Activation }>({
     (o) => o.activation.value === best && o.activation.intent.kind === "score"
   );
   if (scoring) return scoring;
-  const safe = options.some(
-    (o) => o.activation.value === best && o.activation.tier !== "risky"
-  );
-  const scored = options
-    .filter((o) => !safe || o.activation.tier !== "risky")
-    .map((o) => ({ o, score: o.activation.value + lean(plan, o.activation) }));
+  const scored = options.map((o) => ({
+    o,
+    score: o.activation.value + lean(plan, o.activation),
+  }));
   const topEntry = bestBy(scored, (entry) => entry.score);
   if (!topEntry) throw new Error("No activation to choose from");
   if (variety.margin <= 0) return topEntry.o;

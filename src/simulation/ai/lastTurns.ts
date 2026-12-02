@@ -66,21 +66,27 @@ const throws = (c: Context, carrier: Player) =>
     ? throwsNow(c, carrier)
     : !hasSkill(carrier.skills, SkillType.MY_BALL));
 
-function cannotReach(c: Context, carrier: Player): boolean {
+function runInChance(c: Context, carrier: Player): number {
   const { board } = c;
-  if (board.turnsLeft === 0) return scoreChanceOf(c, carrier) === 0;
   const inRange = (at: Square) => toGoal(board, at) <= nextTurnReach(carrier);
-  if (inRange(carrier.gridPosition)) return false;
-  return [...c.routes(carrier).values()].every(
-    (route) => route.chance < c.w.safeScore || !inRange(route.to)
-  );
+  if (inRange(carrier.gridPosition)) return 1;
+  let best = 0;
+  for (const route of c.routes(carrier).values())
+    if (inRange(route.to)) best = Math.max(best, route.chance);
+  return best;
 }
 
 function lastTurnsCarrier(c: Context): Player | null {
   const carrier = carrierOf(c.board);
   if (carrier?.teamId !== c.board.us || c.board.turnsLeft > 1) return null;
-  return throws(c, carrier) && cannotReach(c, carrier) ? carrier : null;
+  if (c.board.turnsLeft === 0 && scoreChanceOf(c, carrier) > 0) return null;
+  return throws(c, carrier) ? carrier : null;
 }
+
+const ownRun = (c: Context, carrier: Player) =>
+  c.board.turnsLeft === 0
+    ? 0
+    : c.w.lastSetup * c.w.touchdown * runInChance(c, carrier);
 
 const receiverDepth = (c: Context) => (c.board.turnsLeft === 0 ? 0 : 1);
 
@@ -272,7 +278,7 @@ const runners = (c: Context, carrier: Player) =>
 export function lastTurnReceivers(c: Context): Activation[] {
   const carrier = lastTurnsCarrier(c);
   if (!carrier) return [];
-  const covered = coveredGain(c, carrier);
+  const covered = Math.max(coveredGain(c, carrier), ownRun(c, carrier));
   return runners(c, carrier).flatMap(
     (mate) => receiverPlan(c, { carrier, mate, covered }) ?? []
   );

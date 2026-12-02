@@ -90,7 +90,7 @@ describe("the disagreement miner", () => {
   it("keeps no disagreement on the last turn of the game, where every option scores the same", async () => {
     const lesson = await teach(rootOf(lastTurn, 6, true), budget);
     expect(lesson?.clear).toBe(false);
-    expect(lesson?.options[0]?.choice.kind).toBe("hand-off");
+    expect(lesson?.options[0]?.choice.kind).toBe("move");
   }, 60_000);
 
   it("records the move the Halfling planner made, priced with its roster's own weights", async () => {
