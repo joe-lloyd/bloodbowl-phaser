@@ -253,3 +253,55 @@ describe("Dauntless", () => {
     });
   });
 });
+
+const guarded = (guard: boolean, defensive: boolean) =>
+  match({
+    team1Placements: [
+      at(0, 10, 5),
+      { ...at(1, 11, 4), skills: skilled(SkillType.GUARD, guard) },
+      at(2, 3, 2),
+    ],
+    team2Placements: [
+      at(0, 11, 5),
+      { ...at(1, 12, 3), skills: skilled(SkillType.DEFENSIVE, defensive) },
+      { ...at(2, 17, 9), hasBall: true },
+    ],
+  });
+
+const TWO_DICE = { knockdown: 23 / 36, attackerDown: 1 / 9 };
+
+describe("Guard", () => {
+  it("assists from a marked square for two dice", () => {
+    const odds = oddsOf(guarded(true, false), false);
+    expect(odds.knockdown).toBeCloseTo(TWO_DICE.knockdown, 12);
+    expect(odds.attackerDown).toBeCloseTo(TWO_DICE.attackerDown, 12);
+    expect(oddsOf(guarded(false, false), false)).toEqual({
+      knockdown: 1 / 2,
+      attackerDown: 1 / 3,
+    });
+  });
+
+  it("blocks on the two dice its assist gives", async () => {
+    const subject = guarded(true, false);
+    expect(await chosenCommand(subject)).toEqual(declares(subject, 0, "block"));
+  });
+
+  it("chases the ball when the marked team-mate cannot assist", async () => {
+    const subject = guarded(false, false);
+    expect(await chosenCommand(subject)).toEqual(declares(subject, 2, "move"));
+  });
+});
+
+describe("Defensive", () => {
+  it("cancels the Guard of the team-mate it marks", () => {
+    expect(oddsOf(guarded(true, true), false)).toEqual({
+      knockdown: 1 / 2,
+      attackerDown: 1 / 3,
+    });
+  });
+
+  it("turns the Guard block back into a chase", async () => {
+    const subject = guarded(true, true);
+    expect(await chosenCommand(subject)).toEqual(declares(subject, 2, "move"));
+  });
+});
