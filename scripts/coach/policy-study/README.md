@@ -65,8 +65,9 @@ The buckets come from each team's players at kick-off, never from its roster nam
 | Big guys, ST 5 or more         | none, one or more                       | 720, 624          |
 | A passer, PA 3+ or better, or Pass | none, one or more                   | 688, 656          |
 | Share of players with Stunty   | none, any                               | 848, 496          |
+| A depleted start               | no, yes                                 | every eighth pair |
 
-Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the largest. A bucket is scored only with at least 60 candidate team-matches, and a scored bucket whose interval lies wholly below zero is flagged. The verdict is `fails` when the pooled change is below zero, a game type lies wholly below zero, or a flagged bucket's replication is wholly below zero too. It is `replicate` while a flag has no replication, and `passes` otherwise. For each pending flag it prints the `--rosters` list for a study on fresh seeds in each game type. Pass the replication's reports back with `--replication BUCKET=REPORT`, once per game type. `--json` prints the same result for the training ground.
+Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the largest. A depleted game reads its features from the team that started, without its absent ball carriers; see the [policy lab](../policy-lab/README.md). A bucket is scored only with at least 60 candidate team-matches, and a scored bucket whose interval lies wholly below zero is flagged. The verdict is `fails` when the pooled change is below zero, a game type lies wholly below zero, or a flagged bucket's replication is wholly below zero too. It is `replicate` while a flag has no replication, and `passes` otherwise. For each pending flag it prints the `--rosters` list for a study on fresh seeds in each game type. Pass the replication's reports back with `--replication BUCKET=REPORT`, once per game type. `--json` prints the same result for the training ground.
 
 ## Checks
 
