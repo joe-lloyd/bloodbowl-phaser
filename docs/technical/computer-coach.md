@@ -68,6 +68,8 @@ ball holder out of preferred bite targets, and can prepare native Thrall support
 before moving the carrier. These bounded plans do not implement every skill's
 best multi-turn use. The [policy study](../../scripts/coach/policy-study/README.md)
 describes the frozen-generation comparison and remaining tactical modules.
+[Coach skill coverage](coach-skill-coverage.md) lists how the planner accounts
+for every skill and trait, and how many lab rosters carry each one.
 
 Throw Team-mate prices every Quick or Short aim over the engine's own dice:
 the Passing Ability Test, three Scatter rolls or a Bullseye, the Landing roll,

@@ -17,6 +17,7 @@
     "scripts/coach/four-seat-bench.ts",
     "scripts/coach/positions.ts",
     "scripts/coach/race-rates.ts",
+    "scripts/coach/skill-coverage.ts",
     "scripts/page-shots/playwright.config.ts",
     "scripts/perf/verifyRender.ts",
     "scripts/coach/advanced-study/run.ts",
