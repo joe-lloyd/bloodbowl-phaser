@@ -870,6 +870,13 @@ interceptions, pick-ups, touchdowns and casualties. The
 planner over every roster of a game type and reports the actions and skills
 each roster holds but never uses.
 
+The [disagreement miner](../../scripts/coach/disagreements/README.md) looks
+for what the planner misses. It samples boards from planner matches, plays
+the planner's top ten options out 64 times each, and keeps the boards where
+the best rival beats the planner's choice on 64 fresh seeds by more than
+twice its noise. Its report groups those boards by pattern, so the largest
+groups name the next factor to price.
+
 ### The ship rule
 
 A coach change is judged with paired lab games against the coach without
