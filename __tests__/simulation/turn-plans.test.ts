@@ -18,7 +18,6 @@ import {
   GAME_PLANS,
   STANDARD_VARIETY,
 } from "../../src/simulation/ai/gamePlans";
-import { createCoachRng } from "../../src/simulation/rng";
 import type { Coach } from "../../src/simulation/coach";
 import { sequenceChance } from "../../src/simulation/ai/chance";
 
@@ -413,18 +412,15 @@ describe("flank setup, under Standard's flank game plan", () => {
   });
 
   it("sends the runner wide when Standard draws its flank game plan", async () => {
-    const FLANK_SEED = 6;
+    const FLANK_SEED = 12;
+    const standard = createPlannerCoach({ variety: STANDARD_VARIETY });
     const { subject, declared } = await pressedCarrier(
       [],
-      createPlannerCoach({ variety: STANDARD_VARIETY }),
+      standard,
       FLANK_SEED
     );
 
-    expect(
-      fixtureValue(
-        GAME_PLANS[createCoachRng(FLANK_SEED).int(GAME_PLANS.length)]
-      ).name
-    ).toBe("flank");
+    expect(standard.planOf(subject, "team1")).toBe("flank");
     expect(declared).toEqual([
       `${fixtureValue(subject.ctx.teams[0].players[1]).id}: moves to flank`,
     ]);
