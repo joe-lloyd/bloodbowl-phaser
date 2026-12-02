@@ -56,10 +56,13 @@ function evasion(p: Player): number {
   return (1 + rerolledIf(dodge, has(p, SkillType.DODGE))) / 2;
 }
 
+const arm = (p: Player) =>
+  p.stats.PA <= 0 ? 0 : rerolledIf(d6(p.stats.PA), has(p, SkillType.PASS));
+
+const runs = (p: Player) => hands(p) * pace(p) * evasion(p);
+
 function passing(p: Player): number {
-  if (p.stats.PA <= 0) return 0;
-  const pass = rerolledIf(d6(p.stats.PA), has(p, SkillType.PASS));
-  return THROW_NEEDS_A_RECEIVER * hands(p) * pass;
+  return THROW_NEEDS_A_RECEIVER * hands(p) * arm(p);
 }
 
 function reliability(p: Player): number {
@@ -67,6 +70,15 @@ function reliability(p: Player): number {
   for (const [skill, share] of UNRELIABLE) if (has(p, skill)) left *= share;
   return left;
 }
+
+function reliably(quality: (p: Player) => number) {
+  return (p: Player) =>
+    has(p, SkillType.NO_BALL) ? 0 : reliability(p) * quality(p);
+}
+
+export const carrying = reliably(runs);
+export const throwing = reliably(arm);
+export const catching = reliably(hands);
 
 function nearLooseBall(board: Board, p: FieldPlayer): boolean {
   return board.balls.some(
@@ -77,8 +89,7 @@ function nearLooseBall(board: Board, p: FieldPlayer): boolean {
 
 export function handlerRating(p: Player): number {
   if (has(p, SkillType.NO_BALL)) return 0;
-  const running = hands(p) * pace(p) * evasion(p);
-  const either = 1 - (1 - running) * (1 - passing(p));
+  const either = 1 - (1 - runs(p)) * (1 - passing(p));
   return reliability(p) * either;
 }
 
