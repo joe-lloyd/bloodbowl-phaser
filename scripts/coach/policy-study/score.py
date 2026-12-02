@@ -26,6 +26,7 @@ BUCKETS = {
     "big_guys": ((1,), ("none", "No big guy, ST 5+"), ("some", "A big guy, ST 5+")),
     "passer": ((1,), ("no", "No passer, PA 3+ or Pass"), ("yes", "A passer, PA 3+ or Pass")),
     "stunty_share": ((0.01,), ("none", "No Stunty"), ("some", "Some Stunty")),
+    "depleted": ((1,), ("no", "Full squad"), ("yes", "Best ball carriers out")),
 }
 
 
@@ -43,6 +44,8 @@ def read_folder(folder, game_type=None):
     """Rows and whether they carry features. A report saved before features has neither columns nor manifest."""
     with (folder / "team-games.csv").open() as source:
         rows = list(csv.DictReader(source))
+    for row in rows:
+        row.setdefault("depleted", "0")
     if rows and all(rows[0].get(column, "") != "" for column in (*UNKNOWN_FEATURES, "game_type")):
         return rows, True
     manifest_file = folder / "manifest.json"

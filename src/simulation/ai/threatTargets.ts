@@ -1,9 +1,5 @@
-import {
-  type Board,
-  type FieldPlayer as Player,
-  carrierOf,
-  distance,
-} from "./board";
+import { type Board, type FieldPlayer, carrierOf, distance } from "./board";
+import type { Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { d6, withReroll } from "./chance";
 import type { Weights } from "./weights";
@@ -72,19 +68,23 @@ function reliability(p: Player): number {
   return left;
 }
 
-function nearLooseBall(board: Board, p: Player): boolean {
+function nearLooseBall(board: Board, p: FieldPlayer): boolean {
   return board.balls.some(
     (ball) =>
       ball.kind === "loose" && distance(ball.at, p.gridPosition) <= reach(p)
   );
 }
 
-function handler(board: Board, w: Weights, p: Player): number {
+export function handlerRating(p: Player): number {
   if (has(p, SkillType.NO_BALL)) return 0;
   const running = hands(p) * pace(p) * evasion(p);
   const either = 1 - (1 - running) * (1 - passing(p));
+  return reliability(p) * either;
+}
+
+function handler(board: Board, w: Weights, p: FieldPlayer): number {
   const ball = nearLooseBall(board, p) ? 1 + w.scorerNearBall : 1;
-  return Math.min(1, reliability(p) * either * ball);
+  return Math.min(1, handlerRating(p) * ball);
 }
 
 function stopper(p: Player): number {
@@ -95,9 +95,9 @@ function stopper(p: Player): number {
 }
 
 function lastOneShare(
-  target: Player,
-  mates: readonly Player[],
-  quality: (p: Player) => number
+  target: FieldPlayer,
+  mates: readonly FieldPlayer[],
+  quality: (p: FieldPlayer) => number
 ): number {
   let share = quality(target);
   for (const mate of mates)
@@ -105,7 +105,11 @@ function lastOneShare(
   return share;
 }
 
-export function removalOf(board: Board, w: Weights, target: Player): Removal {
+export function removalOf(
+  board: Board,
+  w: Weights,
+  target: FieldPlayer
+): Removal {
   const mates = board.theirs.filter((p) => p.teamId === target.teamId);
   const weHoldTheBall = carrierOf(board)?.teamId === board.us;
   return {
