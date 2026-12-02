@@ -227,10 +227,10 @@ describe("the lab's Hard candidate", () => {
   it(
     "plays the candidate's code at Hard",
     async () => {
-      const kind = readCandidateKind("hard", "");
+      const kind = readCandidateKind("hard");
       const hard = await decide(candidateFor(kind, weights), openReceiver());
       const planner = await decide(
-        candidateFor(readCandidateKind("planner", ""), weights),
+        candidateFor(readCandidateKind("planner"), weights),
         openReceiver()
       );
 
@@ -243,9 +243,9 @@ describe("the lab's Hard candidate", () => {
     SEARCH
   );
 
-  it("refuses a weight file, which the search cannot take", () => {
-    expect(() => readCandidateKind("hard", "weights.json")).toThrow(
-      "--candidate hard plays the default weights"
-    );
+  it("refuses roster weights, which the search cannot take", () => {
+    expect(() =>
+      candidateFor("hard", { ...weights, rosters: {} })
+    ).toThrow("--candidate hard takes no roster or game-type weights");
   });
 });

@@ -81,10 +81,7 @@ if (!["planner", "standard", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
 const weightsFile = flag("weights", "");
-const candidateKind = readCandidateKind(
-  flag("candidate", "planner"),
-  weightsFile
-);
+const candidateKind = readCandidateKind(flag("candidate", "planner"));
 const weightsText = weightsFile
   ? readFileSync(path.resolve(weightsFile), "utf8")
   : "";
