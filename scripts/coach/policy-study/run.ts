@@ -89,7 +89,7 @@ function startingTeam(job: PolicyJob, side: 0 | 1): Team {
   return team;
 }
 const opponent = flag("opponent", "planner");
-if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
+if (!["planner", "standard", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
 const candidateKind = flag("candidate", "planner");
@@ -223,12 +223,40 @@ async function frozenFormats(): Promise<FormatActivator | null> {
   return module;
 }
 
+interface FrozenPlanner {
+  createPlannerCoach(options: { variety: unknown }): Coach;
+}
+
+function buildsPlanners(module: unknown): module is FrozenPlanner {
+  return (
+    typeof module === "object" &&
+    module !== null &&
+    "createPlannerCoach" in module &&
+    typeof module.createPlannerCoach === "function"
+  );
+}
+
+const frozenAi = (file: string) =>
+  pathToFileURL(path.join(frozen, "src/simulation/ai", file)).href;
+
+async function frozenStandard(): Promise<Coach> {
+  const planner: unknown = await import(frozenAi("planner.ts"));
+  const plans: unknown = await import(frozenAi("gamePlans.ts"));
+  if (!buildsPlanners(planner) || typeof plans !== "object" || plans === null)
+    throw new Error("The frozen tree cannot build Standard");
+  const variety = "STANDARD_VARIETY" in plans ? plans.STANDARD_VARIETY : null;
+  if (!variety) throw new Error("The frozen tree has no Standard variety");
+  return planner.createPlannerCoach({ variety });
+}
+
 if (args.includes("--worker")) {
   const module = await import(
     pathToFileURL(path.join(frozen, "src/simulation/commands/shared.ts")).href
   );
   const legacy: Coach = {
-    ...module.makeCoach(opponent, []),
+    ...(opponent === "standard"
+      ? await frozenStandard()
+      : module.makeCoach(opponent, [])),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
