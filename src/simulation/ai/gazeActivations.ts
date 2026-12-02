@@ -50,7 +50,13 @@ function hitValue(c: Context, player: Player, carrier: Player): number {
   const actions = c.available.get(player.id);
   const hits = [
     ...(actions?.has("block") ? blockActivations(c, player) : []),
-    ...(actions?.has("blitz") ? blitzActivations(c, player, [carrier]) : []),
+    ...(actions?.has("blitz")
+      ? blitzActivations(
+          c,
+          player,
+          c.board.theirs.filter((p) => p.id === carrier.id)
+        )
+      : []),
   ];
   return Math.max(
     0,
