@@ -7,6 +7,7 @@ import argparse
 import bisect
 import collections
 import csv
+import hashlib
 import json
 import math
 import random
@@ -191,15 +192,19 @@ def block_changes(scorer, select):
 
 
 def stopping(scorer):
-    """Look every LOOK_EVERY pairs of each game type, in schedule order, and stop once the full run's sign is clear.
+    """Look every LOOK_EVERY pairs of each game type and stop once the full run's sign is clear.
 
+    Pairs come in the order of their hash, as schedule.ts ranks them, because schedule order runs one group of
+    rosters first and its early pairs are not a fair sample.
     No look before STOP_MIN_BLOCKS pairs in all, because a standard error from fewer pairs is too rough.
     With a flat prior, the full run's pooled change given the first t of it is normal around the current change,
     with spread se * sqrt(1 - t), where se is the current change's standard error."""
-    rank = collections.defaultdict(dict)
+    blocks = collections.defaultdict(set)
     for r in scorer.rows:
-        folder = rank[r["blk"].split("/")[0]]
-        folder.setdefault(r["blk"], len(folder))
+        blocks[r["blk"].split("/")[0]].add(r["blk"])
+    def hashed(blk):
+        return hashlib.sha256(blk.split("/", 1)[1].encode()).digest()[:4], blk
+    rank = {folder: {blk: i for i, blk in enumerate(sorted(names, key=hashed))} for folder, names in blocks.items()}
     total = sum(len(folder) for folder in rank.values())
     full = scorer.estimate(lambda r: True, .5)["change"]
     looks = []
