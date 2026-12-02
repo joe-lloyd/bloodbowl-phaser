@@ -98,7 +98,7 @@ async function lead(run: SeedRun): Promise<void> {
   claimParts(run, seeds);
   const pending = seeds.filter((seed) => !existsSync(partFile(run, seed)));
   const started = Date.now();
-  await processPool(run.entry, run.args, pending, run.workers);
+  await processPool({ entry: run.entry, args: run.args }, pending, run.workers);
   atomic(run.out, run.merge(seeds.map((seed) => partFile(run, seed))));
   rmSync(partsOf(run), { recursive: true, force: true });
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);

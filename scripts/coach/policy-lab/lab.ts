@@ -93,7 +93,11 @@ export async function annotateRun(annotation: Annotation) {
   const manifest = parseLabManifest(
     readFileSync(path.join(run, "manifest.json"), "utf8")
   );
-  await processPool(annotation.entry, [run], manifest.jobs, annotation.workers);
+  await processPool(
+    { entry: annotation.entry, args: [run] },
+    manifest.jobs,
+    annotation.workers
+  );
   return { run, out, manifest };
 }
 

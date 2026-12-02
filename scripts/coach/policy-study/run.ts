@@ -36,6 +36,7 @@ import {
 } from "./schedule";
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
+import { bundledWorkers } from "./bundle";
 import { sppValuesFor } from "../../../src/game/progression/MatchStats";
 import { createOpportunityLog } from "../policy-lab/evidence";
 import { labInventory } from "../policy-lab/teams";
@@ -59,6 +60,10 @@ const out = path.resolve(flag("out", "sim-results/skill-plans"));
 const baseline = flag("baseline", "");
 if (!baseline) throw new Error("--baseline must name the frozen source root");
 const frozen = path.resolve(baseline);
+const frozenBundle = flag("frozen-bundle", "");
+const frozenUrl = (file: string) =>
+  pathToFileURL(frozenBundle || path.join(frozen, file)).href;
+const runtime = args.includes("--tsx-workers") ? "tsx" : "bundle";
 const lab = args.includes("--lab");
 const gameType = readGameType(flag("game-type", "sevens"));
 const venues = gameTypeRules(gameType).venues;
@@ -184,6 +189,7 @@ const RUN_KEYS = [
   "sourceDigest",
   "baselineDigest",
   "node",
+  "runtime",
   "opponent",
   "candidate",
   "candidateWeights",
@@ -216,7 +222,7 @@ function activatesFormats(module: unknown): module is FormatActivator {
 async function frozenFormats(): Promise<FormatActivator | null> {
   if (gameType === "sevens") return null;
   const module: unknown = await import(
-    pathToFileURL(path.join(frozen, "src/game/variants/activeMatch.ts")).href
+    frozenUrl("src/game/variants/activeMatch.ts")
   );
   if (!activatesFormats(module))
     throw new Error("The frozen tree cannot switch game types");
@@ -225,7 +231,7 @@ async function frozenFormats(): Promise<FormatActivator | null> {
 
 if (args.includes("--worker")) {
   const module = await import(
-    pathToFileURL(path.join(frozen, "src/simulation/commands/shared.ts")).href
+    frozenUrl("src/simulation/commands/shared.ts")
   );
   const legacy: Coach = {
     ...module.makeCoach(opponent, []),
@@ -376,6 +382,7 @@ if (args.includes("--worker")) {
     created: new Date().toISOString(),
     host: hostname(),
     node: process.version,
+    runtime,
     sourceDigest,
     telemetry: "live-gameplay-events-v1",
     baselineDigest,
@@ -423,7 +430,11 @@ if (args.includes("--worker")) {
     (job) => !existsSync(path.join(out, "games", job.id + ".json"))
   );
   const started = Date.now();
-  await processPool(entry, args, pending, workers);
+  const launch =
+    runtime === "bundle"
+      ? await bundledWorkers(entry, frozen, path.join(out, "worker"))
+      : { entry, args: [] };
+  await processPool({ ...launch, args: [...args, ...launch.args] }, pending, workers);
   atomic(path.join(out, "complete.json"), {
     games: jobs.length,
     seconds: (Date.now() - started) / 1000,

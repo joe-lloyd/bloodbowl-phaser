@@ -1,8 +1,7 @@
-import { forkWorkers } from "../catalogue-study/workers";
+import { type WorkerLaunch, forkWorkers } from "../catalogue-study/workers";
 
 export async function processPool<Job>(
-  entry: string,
-  args: string[],
+  launch: WorkerLaunch,
   jobs: Job[],
   workers: number
 ): Promise<void> {
@@ -11,8 +10,8 @@ export async function processPool<Job>(
   const started = Date.now();
   await forkWorkers(
     {
-      entry,
-      args: [...args, "--worker"],
+      ...launch,
+      args: [...launch.args, "--worker"],
       count: Math.min(workers, jobs.length),
     },
     (child, yes, no) => {
