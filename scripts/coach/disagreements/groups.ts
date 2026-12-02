@@ -104,15 +104,18 @@ export interface Rate {
   clear: number;
 }
 
-export function ratesBy(matches: readonly MinedMatch[], facet: (lesson: Lesson, gameType: GameType) => string): Rate[] {
+export type Facet = (lesson: Lesson, gameType: GameType) => readonly string[];
+
+function count(rates: Map<string, Rate>, value: string, clear: boolean): void {
+  const rate = rates.get(value) ?? { value, boards: 0, clear: 0 };
+  rate.boards++;
+  if (clear) rate.clear++;
+  rates.set(value, rate);
+}
+
+export function ratesBy(matches: readonly MinedMatch[], facet: Facet): Rate[] {
   const rates = new Map<string, Rate>();
   for (const { gameType, lessons } of matches)
-    for (const lesson of lessons) {
-      const value = facet(lesson, gameType);
-      const rate = rates.get(value) ?? { value, boards: 0, clear: 0 };
-      rate.boards++;
-      if (lesson.clear) rate.clear++;
-      rates.set(value, rate);
-    }
+    for (const lesson of lessons) for (const value of facet(lesson, gameType)) count(rates, value, lesson.clear);
   return [...rates.values()].sort((a, b) => a.value.localeCompare(b.value));
 }

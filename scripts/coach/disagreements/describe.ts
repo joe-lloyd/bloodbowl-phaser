@@ -1,8 +1,7 @@
 import { type Activation } from "../../../src/simulation/ai/activations";
 import { type Board, firstBall, pitchHeight, pitchWidth, type Square, toGoal } from "../../../src/simulation/ai/board";
 import { type ActionType } from "../../../src/types/gameEvents/match";
-import { type Player, PlayerStatus } from "../../../src/types/Player";
-import { hasSkill, SkillType } from "../../../src/types/Skills";
+import { type Player, type PlayerStats, PlayerStatus } from "../../../src/types/Player";
 
 export const ACTION_KINDS = ["move", "block", "blitz", "pick-up", "pass", "hand-off", "foul", "special"] as const;
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -65,30 +64,19 @@ export function choiceOf(board: Board, plan: Activation): Choice {
   };
 }
 
-export interface TeamFeatures {
-  meanMA: number;
-  meanST: number;
-  meanAV: number;
-  dodgeShare: number;
-  bigGuys: number;
-  passer: boolean;
-  stuntyShare: number;
+export interface TeamPlayer {
+  number: number;
+  stats: PlayerStats;
+  skills: { type: string }[];
 }
 
-function teamFeatures(players: readonly Player[]): TeamFeatures {
-  const count = Math.max(1, players.length);
-  const mean = (stat: "MA" | "ST" | "AV") => players.reduce((sum, p) => sum + p.stats[stat], 0) / count;
-  const share = (skill: SkillType) => players.filter((p) => hasSkill(p.skills, skill)).length / count;
-  return {
-    meanMA: mean("MA"),
-    meanST: mean("ST"),
-    meanAV: mean("AV"),
-    dodgeShare: share(SkillType.DODGE),
-    bigGuys: players.filter((p) => p.stats.ST >= 5).length,
-    passer: players.some((p) => (p.stats.PA > 0 && p.stats.PA <= 3) || hasSkill(p.skills, SkillType.PASS)),
-    stuntyShare: share(SkillType.STUNTY),
-  };
+export interface Team {
+  players: TeamPlayer[];
 }
+
+const teamOf = (players: readonly Player[]): Team => ({
+  players: players.map(({ number, stats, skills }) => ({ number, stats: { ...stats }, skills: skills.map(({ type }) => ({ type })) })),
+});
 
 export type BallState = "ours" | "theirs" | "loose" | "none";
 
@@ -101,7 +89,7 @@ export interface Situation {
   rerolls: number;
   acted: number;
   toAct: number;
-  team: TeamFeatures;
+  team: Team;
 }
 
 function ballState(board: Board): BallState {
@@ -126,7 +114,7 @@ export function situationOf(board: Board, toAct: number): Situation {
     rerolls: board.rerolls,
     acted: state.turn.activatedPlayerIds.size,
     toAct,
-    team: teamFeatures(board.gs.getTeam(board.us)?.players ?? []),
+    team: teamOf(board.gs.getTeam(board.us)?.players ?? []),
   };
 }
 

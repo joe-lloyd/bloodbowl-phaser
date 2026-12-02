@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
+import { playerStatsSchema } from "../../../src/boundary/schemas/PlayerStats";
 import { GAME_TYPES, type GameType } from "../../../src/game/variants/gameTypes";
 import { ACTION_KINDS, type Choice, type Drawing, type Situation } from "./describe";
 import { type Lesson, type Scored } from "./teacher";
@@ -17,6 +18,12 @@ const choiceSchema: z.ZodType<Choice> = z.object({
   aim: square.nullable(),
 });
 
+const teamPlayerSchema = z.object({
+  number: z.number(),
+  stats: playerStatsSchema,
+  skills: z.object({ type: z.string() }).array(),
+});
+
 const situationSchema: z.ZodType<Situation> = z.object({
   ball: z.enum(["ours", "theirs", "loose", "none"]),
   carrierToGoal: z.number().nullable(),
@@ -26,15 +33,7 @@ const situationSchema: z.ZodType<Situation> = z.object({
   rerolls: z.number(),
   acted: z.number(),
   toAct: z.number(),
-  team: z.object({
-    meanMA: z.number(),
-    meanST: z.number(),
-    meanAV: z.number(),
-    dodgeShare: z.number(),
-    bigGuys: z.number(),
-    passer: z.boolean(),
-    stuntyShare: z.number(),
-  }),
+  team: z.object({ players: teamPlayerSchema.array() }),
 });
 
 const drawingSchema: z.ZodType<Drawing> = z.object({

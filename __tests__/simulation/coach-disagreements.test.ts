@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bucketsOf } from "../../scripts/coach/disagreements/buckets";
 import { groupsOf, disagreementsOf } from "../../scripts/coach/disagreements/groups";
 import { teach } from "../../scripts/coach/disagreements/teacher";
 import { tacticalGame } from "../../scripts/coach/policy-lab/fixtures";
@@ -49,7 +50,8 @@ describe("the disagreement miner", () => {
     expect(lesson?.best).toBe(2);
     expect(lesson?.gap).toBeCloseTo(0.1716, 4);
     expect(lesson?.se).toBeCloseTo(0.0694, 4);
-    expect(lesson?.situation).toEqual({
+    const { team, ...board } = lesson?.situation ?? { team: { players: [] } };
+    expect(board).toEqual({
       ball: "ours",
       carrierToGoal: 9,
       lead: 0,
@@ -58,8 +60,18 @@ describe("the disagreement miner", () => {
       rerolls: 1,
       acted: 0,
       toAct: 4,
-      team: { meanMA: 6, meanST: 3, meanAV: 9, dodgeShare: 0, bigGuys: 0, passer: false, stuntyShare: 0 },
     });
+    expect(bucketsOf([team])).toEqual([
+      [
+        "Mean MA 5.5 to 6.1",
+        "Mean ST 3 to 3.25",
+        "Mean AV 8.9 or more",
+        "No Dodge",
+        "No big guy, ST 5+",
+        "No passer, PA 3+ or Pass",
+        "No Stunty",
+      ],
+    ]);
     expect(lesson?.options.map((o) => ({ ...o.choice, price: Math.round(o.choice.price) }))).toEqual([
       { kind: "move", intent: "carrier", price: 94, rolls: ["dodge 3+"], carrier: true, from: { x: 10, y: 5 }, aim: { x: 12, y: 2 } },
       { kind: "move", intent: "reposition", price: 6, rolls: [], carrier: false, from: { x: 8, y: 3 }, aim: { x: 13, y: 3 } },

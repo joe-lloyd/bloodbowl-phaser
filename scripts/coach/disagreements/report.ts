@@ -3,7 +3,8 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { type Square } from "../../../src/simulation/ai/board";
 import { type Choice, type Drawing } from "./describe";
-import { type Disagreement, disagreementsOf, type Group, groupsOf, pairOf, type Rate, ratesBy } from "./groups";
+import { bucketsOf } from "./buckets";
+import { type Disagreement, disagreementsOf, type Facet, type Group, groupsOf, pairOf, type Rate, ratesBy } from "./groups";
 import { isEntry } from "../policy-lab/lab";
 import { type MinedMatch, readMinedFile } from "./schema";
 import { type Lesson } from "./teacher";
@@ -111,13 +112,16 @@ function rateTable(title: string, rates: readonly Rate[]): string {
 }
 
 function rateTables(matches: readonly MinedMatch[]): string {
-  const facets: [string, (lesson: Lesson, gameType: string) => string][] = [
-    ["Game type", (_, gameType) => gameType],
-    ["Planner's choice", (l) => l.options[0]?.choice.kind ?? "none"],
-    ["Ball", (l) => l.situation.ball],
-    ["Turns left", (l) => String(l.situation.turnsLeft)],
-    ["Players to act", (l) => (l.situation.toAct >= 3 ? "3+" : String(l.situation.toAct))],
-    ["Half", (l) => String(l.situation.half)],
+  const lessons = matches.flatMap((m) => m.lessons);
+  const buckets = new Map(bucketsOf(lessons.map((l) => l.situation.team)).map((labels, i) => [lessons[i], labels]));
+  const facets: [string, Facet][] = [
+    ["Game type", (_, gameType) => [gameType]],
+    ["Planner's choice", (l) => [l.options[0]?.choice.kind ?? "none"]],
+    ["Ball", (l) => [l.situation.ball]],
+    ["Turns left", (l) => [String(l.situation.turnsLeft)]],
+    ["Players to act", (l) => [l.situation.toAct >= 3 ? "3+" : String(l.situation.toAct)]],
+    ["Half", (l) => [String(l.situation.half)]],
+    ["Team feature", (l) => buckets.get(l) ?? []],
   ];
   return `<div class="grid">${facets.map(([title, facet]) => rateTable(title, ratesBy(matches, facet))).join("")}</div>`;
 }
