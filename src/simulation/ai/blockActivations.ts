@@ -316,10 +316,14 @@ function blitzOn({ c, player, target, moves }: BlitzOnArgs): Activation | null {
   };
 }
 
-export function blitzActivations(c: Context, player: Player): Activation[] {
+export function blitzActivations(
+  c: Context,
+  player: Player,
+  targets: readonly Player[] = c.board.theirs
+): Activation[] {
   const routes = c.routes(player);
   const [normal, rushes] = movesLeft(c.board, player);
-  return c.board.theirs.flatMap((target) => {
+  return targets.flatMap((target) => {
     if (!standing(target)) return [];
     const blitz = blitzOn({
       c: c,
