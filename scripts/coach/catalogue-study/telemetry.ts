@@ -14,6 +14,7 @@ import { SkillType, hasSkill } from "../../../src/types/Skills";
 import type { RollTally, SkillObservation } from "./model";
 import { GameConfig } from "../../../src/config/GameConfig";
 import { optionKey } from "../../../src/simulation/telemetry";
+import { createLuckLedger } from "./luck";
 
 type Data = Record<string, unknown>;
 const increment = (tally: Record<string, number>, key: string) => {
@@ -164,6 +165,7 @@ export function createTelemetry(game: HeadlessGame) {
   const rolls = new Map<string, RollTally>();
   const decisions: Record<string, number> = {};
   const counters: Record<string, number> = {};
+  const luck = createLuckLedger(game);
   let step = 0;
   const original = game.execute.bind(game);
   const observe = (context: Context, events: CommandResponse["events"]) => {
@@ -248,6 +250,7 @@ export function createTelemetry(game: HeadlessGame) {
       rolls: [...rolls.values()],
       decisions,
       counters,
+      luck: luck.snapshot(),
     }),
   };
 }
