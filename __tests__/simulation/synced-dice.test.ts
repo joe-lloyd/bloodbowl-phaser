@@ -5,7 +5,7 @@ import path from "node:path";
 import { DiceController } from "../../src/game/controllers/DiceController";
 import { EventBus } from "../../src/services/EventBus";
 import { SyncedDice } from "../../src/services/rng/SyncedDice";
-import { RNGService } from "../../src/services/rng/RNGService";
+import { type IRNGService, RNGService } from "../../src/services/rng/RNGService";
 import { studySchedule } from "../../scripts/coach/catalogue-study/schedule";
 import { playStudyGame } from "../../scripts/coach/catalogue-study/play";
 import { replayStudyTrace } from "../../scripts/coach/catalogue-study/replay";
@@ -68,7 +68,7 @@ describe("synced dice", () => {
   });
 
   it("leaves plain dice as they were", () => {
-    const labelled = new RNGService(9);
+    const labelled: IRNGService = new RNGService(9);
     const plain = new RNGService(9);
     const rolls = Array.from({ length: 8 }, () => labelled.rollDie(6, "skill:Dodge:team1"));
     expect(rolls).toEqual(Array.from({ length: 8 }, () => plain.rollDie(6)));
