@@ -8,13 +8,7 @@ type Estimate = LabResult["pooled"];
 type Bucket = LabResult["buckets"][number];
 type JudgedBucket = Judgement["buckets"][number];
 
-function Change({
-  value,
-  interval,
-}: {
-  value: number;
-  interval: Interval;
-}) {
+function Change({ value, interval }: { value: number; interval: Interval }) {
   return (
     <span className={toneClass(interval)}>
       {signed(value)}
