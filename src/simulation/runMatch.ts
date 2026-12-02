@@ -19,7 +19,7 @@ import { type GameSnapshot } from "../headless/serialization";
 import { canonical, fnv1a } from "../headless/checksum";
 import { TeamFactory } from "../game/TeamFactory";
 import { createLineupTeam } from "./lineups";
-import { GamePhase, SubPhase } from "../types/GameState";
+import { GamePhase, type GameState, SubPhase } from "../types/GameState";
 import { RosterName } from "../types/Team";
 import { type ActionType } from "../types/events";
 import {
@@ -351,11 +351,11 @@ function uncreditedTouchdowns(
 }
 
 function kickerAtSetup(
-  snapshot: GameSnapshot,
+  state: GameState,
   kickingTeamId: string | null
 ): string | null {
-  return snapshot.subPhase === SubPhase.SETUP_KICKING
-    ? snapshot.activeTeamId
+  return state.subPhase === SubPhase.SETUP_KICKING
+    ? state.activeTeamId
     : kickingTeamId;
 }
 
@@ -433,9 +433,11 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
 
   while (steps.length < maxCommands) {
     keepMatchFormat(format);
-    const snapshot = game.snapshot();
-    if (snapshot.phase === GamePhase.GAME_OVER) break;
-    kickingTeamId = kickerAtSetup(snapshot, kickingTeamId);
+    const state = game.ctx.gameService.getState();
+    if (state.phase === GamePhase.GAME_OVER) break;
+    kickingTeamId = kickerAtSetup(state, kickingTeamId);
+    let taken: GameSnapshot | null = null;
+    const snapshot = () => (taken ??= game.snapshot());
 
     const point = await enumerateDecision(game, kickingTeamId);
     const forced = forcedKickoff(point, spec.kickingTeamId);
@@ -447,9 +449,9 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     if (candidates.length === 0) {
       report(
         "no-candidates",
-        point.pending?.type ?? snapshot.phase,
+        point.pending?.type ?? state.phase,
         `nothing legal to do (${String(point.candidates.length)} offered, all refused)`,
-        snapshot
+        snapshot()
       );
       break;
     }
@@ -460,7 +462,9 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
       ? { index: 0 }
       : await spec.coaches[team].choose({
           game,
-          snapshot,
+          get snapshot() {
+            return snapshot();
+          },
           point: narrowed,
           rng,
         });
