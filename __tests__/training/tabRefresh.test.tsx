@@ -35,8 +35,10 @@ afterEach(() => {
 
 const SCORER_WAIT_MS = 10_000;
 
-const eventually = <T,>(check: () => T | Promise<T>) =>
-  vi.waitFor(check, { timeout: SCORER_WAIT_MS });
+const eventually = <T,>(
+  check: () => T | Promise<T>,
+  timeout = SCORER_WAIT_MS
+) => vi.waitFor(check, { timeout });
 
 const judgementLine = () =>
   [...container.querySelectorAll("p")]
@@ -262,12 +264,9 @@ it("offers the replication again when a study of it was cancelled", async () => 
   act(() => {
     sevensStudy()?.click();
   });
-  await eventually(
-    () => {
-      expect(container.textContent).toContain("Replication stopped");
-    },
-    { timeout: 15_000 }
-  );
+  await eventually(() => {
+    expect(container.textContent).toContain("Replication stopped");
+  }, 15_000);
   expect(container.textContent).not.toContain("Replication running");
   expect(judgementLine()).toBe(
     "Replicate across game types, pooled +0.0 (+0.0 to +0.0)."
