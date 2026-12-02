@@ -323,6 +323,7 @@ const judgedBucket = bucketChange.extend({
     .object({ games: count, change: estimate, stands: z.boolean() })
     .nullable(),
   replicationRunning: z.boolean(),
+  replicationStopped: z.boolean(),
 });
 
 const judgement = z.object({

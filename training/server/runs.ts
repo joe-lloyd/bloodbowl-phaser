@@ -240,7 +240,7 @@ function judgedRun(runs: Runs, run: RunRecord): JudgedRun[] {
       gameType: labGameType(request),
       replicates:
         request.kind === "study" ? (request.replicates ?? null) : null,
-      finished: stateOf(runs, run) === "finished",
+      state: stateOf(runs, run),
     },
   ];
 }

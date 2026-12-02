@@ -7,7 +7,13 @@ import { TALLIES } from "../../src/simulation/telemetry";
 import { TOOLS } from "../../training/boundary/schemas";
 import { STOP } from "../../training/server/jobs";
 import { mcpServer } from "../../training/server/mcp";
-import { SAVED_AT, server, teamGames, writeFiles } from "./trainingServer";
+import {
+  flaggedLab,
+  SAVED_AT,
+  server,
+  teamGames,
+  writeFiles,
+} from "./trainingServer";
 
 const BRAVER = {
   name: "Braver Halflings",
@@ -45,16 +51,6 @@ const BUCKETS = [
   unscored(["passer:no", "No passer, PA 3+ or Pass"], BOTH, 0.125),
   unscored(["stunty_share:none", "No Stunty"], BOTH, 0.125),
 ];
-
-const flaggedLab = (gameType: string) =>
-  teamGames(
-    60,
-    [
-      { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
-      { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.5 },
-    ],
-    gameType
-  );
 
 const lowMa = (body: unknown) =>
   TOOLS.judge_candidate.output
@@ -240,6 +236,7 @@ describe("training ground runs", () => {
         ...bucket,
         replication: null,
         replicationRunning: false,
+        replicationStopped: false,
       })),
       featuresRecorded: true,
       verdict: "incomplete",
@@ -287,6 +284,7 @@ describe("training ground runs", () => {
       rosters: ["Dwarf"],
       replication: null,
       replicationRunning: false,
+      replicationStopped: false,
     });
 
     const replication = await call("start_run", {

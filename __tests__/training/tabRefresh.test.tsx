@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TALLIES } from "../../src/simulation/telemetry";
 import { TrainingApp } from "../../training/app/TrainingApp";
-import { server, teamGames, writeFiles } from "./trainingServer";
+import { flaggedLab, server, teamGames, writeFiles } from "./trainingServer";
 
 const TEAM_GAMES = teamGames(1, [
   { roster: "Halfling", ma: 5, candidate: 1, frozen: 0.75 },
@@ -206,3 +206,69 @@ it("shows a coverage run that finished while the app was open as the newest sour
     expect(coverageLine()).toBe("8 matches from run/coverage-20261128-120000.");
   });
 });
+
+it("offers the replication again when a study of it was cancelled", async () => {
+  const { call, handle, launched, finish } = server();
+  await call("save_candidate", WEIGHTS(60));
+  const gameTypes = ["sevens", "street-bowl", "gutter-bowl", "beach-bowl"];
+  for (const gameType of gameTypes)
+    await call("start_run", {
+      kind: "pilot",
+      candidate: "braver-halflings",
+      gameType,
+    });
+  for (const gameType of gameTypes)
+    await call("start_run", {
+      kind: "study",
+      candidate: "braver-halflings",
+      gameType,
+      rosters: ["Dwarf"],
+      replicates: "mean_ma:low",
+    });
+  for (const [i, gameType] of gameTypes.entries()) {
+    writeFiles(launched[i]?.folder ?? "", {
+      "report/team-games.csv": flaggedLab(gameType),
+      exit: "0\n",
+    });
+    finish(1001 + i);
+  }
+  for (const i of [0, 1, 2]) {
+    writeFiles(launched[4 + i]?.folder ?? "", {
+      "report/team-games.csv": flaggedLab(gameTypes[i] ?? ""),
+      exit: "0\n",
+    });
+    finish(1005 + i);
+  }
+  const cancelled = await call("cancel_run", { id: "study-20261128-120000-4" });
+  expect(cancelled.body).toMatchObject({ state: "cancelled" });
+  finish(1008);
+
+  openApp(handle);
+  act(() => {
+    tab("Runs").click();
+  });
+  const sevensStudy = () =>
+    [...container.querySelectorAll("button")].find((button) =>
+      button.textContent.startsWith("Study · Braver Halflings · Sevens")
+    );
+  await vi.waitFor(() => {
+    expect(sevensStudy()).toBeDefined();
+  });
+  act(() => {
+    sevensStudy()?.click();
+  });
+  await vi.waitFor(
+    () => {
+      expect(container.textContent).toContain("Replication stopped");
+    },
+    { timeout: 15_000 }
+  );
+  expect(container.textContent).not.toContain("Replication running");
+  expect(judgementLine()).toBe(
+    "Replicate across game types, pooled +0.0 (+0.0 to +0.0)."
+  );
+  const retry = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "Replicate Mean MA under 5.5"
+  );
+  expect(retry?.disabled).toBe(false);
+}, 30_000);

@@ -39,6 +39,7 @@ function BucketChange({ bucket }: { bucket: Bucket }) {
 
 function Replication({ bucket }: { bucket: JudgedBucket }) {
   if (bucket.replicationRunning) return "Replication running";
+  if (bucket.replicationStopped) return "Replication stopped";
   if (!bucket.replication) return bucket.flagged ? "Not run yet" : "";
   const { change, stands } = bucket.replication;
   return (

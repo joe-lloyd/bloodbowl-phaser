@@ -134,3 +134,13 @@ export function teamGames(
   );
   return [header, ...rows.flat()].join("\n");
 }
+
+export const flaggedLab = (gameType: string) =>
+  teamGames(
+    60,
+    [
+      { roster: "Dwarf", ma: 4, candidate: 0, frozen: 0.5 },
+      { roster: "Halfling", ma: 7, candidate: 1, frozen: 0.5 },
+    ],
+    gameType
+  );

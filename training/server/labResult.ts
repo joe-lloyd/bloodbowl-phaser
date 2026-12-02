@@ -7,6 +7,7 @@ import {
   type Judgement,
   type LabKind,
   type LabResult,
+  type RunSummary,
   TUNABLE_ROSTERS,
 } from "../boundary/schemas";
 
@@ -160,7 +161,7 @@ export interface JudgedRun {
   folder: string;
   gameType: GameType;
   replicates: string | null;
-  finished: boolean;
+  state: RunSummary["state"];
 }
 
 const preferred = (a: JudgedRun, b: JudgedRun) =>
@@ -185,11 +186,16 @@ function replicationsOf(runs: readonly JudgedRun[]) {
         newestPerType(runs.filter((run) => run.replicates === bucket)),
       ] as const
   );
-  const done = studies.filter(([, runs]) => runs.every((run) => run.finished));
+  const finished = (runs: readonly JudgedRun[]) =>
+    runs.every((run) => run.state === "finished");
+  const done = studies.filter(([, runs]) => finished(runs));
   return {
     unfinished: new Set(
+      studies.flatMap(([bucket, runs]) => (finished(runs) ? [] : bucket))
+    ),
+    running: new Set(
       studies.flatMap(([bucket, runs]) =>
-        runs.every((run) => run.finished) ? [] : bucket
+        runs.some((run) => run.state === "running") ? bucket : []
       )
     ),
     folders: new Map(
@@ -203,9 +209,9 @@ export function judge(
   runs: readonly JudgedRun[]
 ): Judgement {
   const main = newestPerType(
-    runs.filter((run) => run.finished && run.replicates === null)
+    runs.filter((run) => run.state === "finished" && run.replicates === null)
   );
-  const { unfinished, folders } = replicationsOf(runs);
+  const { unfinished, running, folders } = replicationsOf(runs);
   const result = main.length > 0 ? score(main, folders) : null;
   const gameTypes = GAME_TYPES.map((gameType) => {
     const run = main.find((r) => r.gameType === gameType);
@@ -225,7 +231,8 @@ export function judge(
       result?.buckets.map((b) => ({
         ...bucketOf(b),
         replication: replicationOf(b),
-        replicationRunning: unfinished.has(b.id),
+        replicationRunning: running.has(b.id),
+        replicationStopped: unfinished.has(b.id) && !running.has(b.id),
       })) ?? [],
     featuresRecorded: result?.featuresRecorded ?? true,
     verdict: verdictOf(result, main.length, unfinished.size > 0),
