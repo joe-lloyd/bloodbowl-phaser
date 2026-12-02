@@ -1,14 +1,14 @@
 import { defineConfig } from "@playwright/test";
-import { localVite } from "./playwright.local-vite";
+import { localVite, outputDir } from "../support/localVite";
 
 const PORT = Number(process.env["FULLGAME_PORT"] ?? 5199);
 const vite = localVite(PORT, process.env["PW_CHROMIUM"]);
 
 export default defineConfig({
   ...vite.config,
-  testDir: "./e2e/fullgame",
+  testDir: ".",
   timeout: 60 * 60_000,
-  outputDir: process.env["PW_OUT"] ?? "e2e-results/fullgame",
+  outputDir: outputDir(process.env["PW_OUT"], "e2e-results/fullgame"),
   use: {
     ...vite.use,
     actionTimeout: 4000,

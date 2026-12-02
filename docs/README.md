@@ -19,6 +19,7 @@ The [project README](../README.md) shows the game and its main features.
 | [Architecture](technical/architecture.md)                  | React, Phaser, the headless engine, saves and networking  |
 | [Testing](technical/testing-guide.md)                      | Choosing and running the appropriate checks               |
 | [E2E scenarios](E2E_TESTING.md)                            | Shared cases, browser tests, baselines and diagnostics    |
+| [Performance log](technical/perf-log.md)                  | Rendering benchmark runs and what each change saved       |
 | [Simulations](SIMULATION.md)                               | Automated matches, findings and deterministic replay      |
 | [Computer coach](technical/computer-coach.md)              | How the computer opponent decides, and how it is wired in |
 | [Development fixtures](technical/development-seed-data.md) | Seed ownership, validation and cleanup                    |
