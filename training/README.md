@@ -98,21 +98,38 @@ candidate's weights on one side, so the change it measures is the candidate.
 `full` and `study` take seeds no earlier run used. The lab cannot play
 Deathbowl; its coverage comes from a coverage run.
 
-A lab run's scorecard comes from the lab's own `summary.json`: the pooled
-change in points share against the current weights, with the lab's interval,
-and each roster's change. The lab gives no interval per roster, so the server
-resamples the stage's `team-games.csv` by whole eight-game blocks, 2,000
-times, as the lab does for the pooled one. A roster in fewer than five blocks
-gets no interval and is not judged on its own; a pilot leaves most rosters
-there. A run whose stage fails the lab's acquisition gate, for engine findings
-or excluded blocks, ends as failed with the gate's line in its log.
+A lab run's scorecard comes from `scripts/coach/policy-study/score.py`, the
+scorer the orchestrator and agents use too, run on the stage's
+`team-games.csv`. The server needs `python3` for it. The scorecard holds the
+pooled change in points share against the current weights, a row per
+team-feature bucket and, under "Rosters", a row per roster. Every interval
+resamples whole eight-game blocks 2,000 times. Roster rows are a diagnostic
+and never block a change. A run whose stage fails the lab's acquisition
+gate, for engine findings or excluded blocks, ends as failed with the gate's
+line in its log.
 
 `judge_candidate` takes the newest finished lab run of the candidate's
 current weights in each of Sevens, Street, Gutter and Beach Bowl, preferring
-fresh-seed runs to pilots. It pools them weighted by games and applies the
-ship rule: the pooled change is not below zero, and no game type and no
-roster within one has an interval wholly below zero. Until every game type
-has a run it says `incomplete`.
+fresh-seed runs to pilots, and scores them together with `score.py`. The
+ship rule:
+
+1. Pooled over the game types, the change is not below zero.
+2. No game type's interval lies wholly below zero.
+3. No team-feature bucket stays wholly below zero. A bucket groups the teams
+   by one feature read at kick-off from their players' stats and skills,
+   such as mean MA or the share with Dodge. A bucket with at least 60
+   candidate team-matches whose interval lies wholly below zero is flagged.
+   A flagged bucket gets one replication: a study per game type of the
+   bucket's rosters on fresh seeds, started with `replicates` naming the
+   bucket. The Replicate button under the verdict starts them. The flag
+   blocks only if the replication is wholly below zero too.
+
+The verdict is `replicate` while a flag waits for its replication, and
+`incomplete` until every game type has a run. Replication runs never count
+as a game type's main run.
+
+The training loop applies the same rule to each round's confirmation in
+its game type, and replicates a flagged bucket with a study of its rosters.
 
 `cancel_run` stops the local job and the processes it started on Daily
 Driver and the fleet hosts.

@@ -44,6 +44,30 @@ The ZIP contains CSVs, provenance, manifest, optional source archives and the HT
 
 Limitations: one frozen scripted opponent, fixed skill inventories, no induced league growth and no Hard/Legend exploitability comparison yet. A confidence interval spanning 50% is inconclusive. More activations or fewer turnovers alone do not establish a higher win rate. The first modules model bounded tactical opportunities rather than an exhaustive multi-turn search.
 
+## Score a lab by the ship rule
+
+`score.py` scores one or more report folders, one per game type, and pools them:
+
+```sh
+python3 -B scripts/coach/policy-study/score.py sim-results/sevens/report sim-results/street/report
+```
+
+It prints the pooled change in points share, a line per game type and per team-feature bucket, the roster lines as a diagnostic and a verdict. Each interval resamples whole blocks 2,000 times with seed 7. The pooled and game-type lines give half the candidate-minus-frozen gap, which is the change in points share. Bucket and roster lines give the whole gap between the candidate's games with those teams and the frozen coach's games with them, as `ci.py` did.
+
+The buckets come from each team's players at kick-off, never from its roster name. `report.py` writes the features into `team-games.csv`. For a report made before that, `score.py` reads them from the report's `manifest.json`. The thresholds split the 1,344 teams of the lab inventory, 336 in each of the four game types, into buckets of about equal size:
+
+| Feature                        | Buckets                                 | Teams in each     |
+| ------------------------------ | --------------------------------------- | ----------------- |
+| Mean MA                        | under 5.5, 5.5 to 6.1, 6.1 or more      | 464, 432, 448     |
+| Mean ST                        | under 3, 3 to 3.25, 3.25 or more        | 288, 560, 496     |
+| Mean AV                        | under 8.4, 8.4 to 8.9, 8.9 or more      | 448, 480, 416     |
+| Share of players with Dodge    | none, under 30%, 30% or more            | 552, 388, 404     |
+| Big guys, ST 5 or more         | none, one or more                       | 720, 624          |
+| A passer, PA 3+ or better, or Pass | none, one or more                   | 688, 656          |
+| Share of players with Stunty   | none, any                               | 848, 496          |
+
+Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the largest. A bucket is scored only with at least 60 candidate team-matches, and a scored bucket whose interval lies wholly below zero is flagged. The verdict is `fails` when the pooled change is below zero, a game type lies wholly below zero, or a flagged bucket's replication is wholly below zero too. It is `replicate` while a flag has no replication, and `passes` otherwise. For each pending flag it prints the `--rosters` list for a study on fresh seeds in each game type. Pass the replication's reports back with `--replication BUCKET=REPORT`, once per game type. `--json` prints the same result for the training ground.
+
 ## Checks
 
 ```sh
@@ -52,7 +76,7 @@ pnpm exec vitest run __tests__/simulation/skill-plans.test.ts \
   __tests__/headless/frenzy-second-block.test.ts
 pnpm exec tsrs --noEmit -p scripts/coach/policy-study/tsconfig.json
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
-  -s scripts/coach/policy-study -p test_report.py
+  -s scripts/coach/policy-study -p 'test_*.py'
 ```
 
 ## Follow-up modules
