@@ -4,6 +4,7 @@ import { randomCoach } from "../coaches/random";
 import { heuristicCoach } from "../coaches/heuristic";
 import { createPlannerCoach, plannerCoach } from "../ai/planner";
 import { BUDGETS, createSearchCoach } from "../ai/search";
+import { REPLY_MODEL } from "../ai/replyModelWeights";
 import { parseWeights, type Weights } from "../ai/weights";
 import { createJevCoach, type JevStats } from "../coaches/jev";
 
@@ -13,6 +14,7 @@ export type CoachName =
   | "jev"
   | "planner"
   | "hard"
+  | "hard-learned"
   | "legend";
 
 export function fail(message: string): never {
@@ -24,6 +26,24 @@ export function readWeights(file: string): Weights {
   return parseWeights(JSON.parse(fs.readFileSync(file, "utf8")));
 }
 
+const SEARCH_NAMES = ["hard", "hard-learned", "legend"] as const;
+type SearchName = (typeof SEARCH_NAMES)[number];
+
+const isSearchName = (name: CoachName): name is SearchName =>
+  SEARCH_NAMES.some((searchName) => searchName === name);
+
+function searchCoachFor(name: SearchName, weightsFile?: string): Coach {
+  const budget = BUDGETS[name === "legend" ? "legend" : "hard"];
+  return createSearchCoach({
+    budget: { samples: budget.samples, options: budget.options },
+    ...(weightsFile && { weights: readWeights(weightsFile) }),
+    ...(name === "hard-learned" && {
+      name,
+      reply: { kind: "learned", model: REPLY_MODEL },
+    }),
+  });
+}
+
 export function makeCoach(
   name: CoachName,
   jevStats: JevStats[],
@@ -31,14 +51,7 @@ export function makeCoach(
 ): Coach {
   if (name === "random") return randomCoach;
   if (name === "heuristic") return heuristicCoach;
-  if (name === "hard" || name === "legend")
-    return createSearchCoach({
-      budget: {
-        samples: BUDGETS[name].samples,
-        options: BUDGETS[name].options,
-      },
-      ...(weightsFile && { weights: readWeights(weightsFile) }),
-    });
+  if (isSearchName(name)) return searchCoachFor(name, weightsFile);
   if (name === "planner")
     return weightsFile
       ? createPlannerCoach({ weights: readWeights(weightsFile) })

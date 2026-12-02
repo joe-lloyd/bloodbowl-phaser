@@ -10,7 +10,7 @@ import { type TuneOptions, runTune, tuneWorker } from "./commands/tune";
 import { type FourSeatOptions, runFourSeat } from "./commands/fourSeat";
 
 const RECORD_MODES = ["all", "failures", "none"] as const;
-const COACH_NAMES: readonly CoachName[] = ["random", "heuristic", "jev", "planner", "hard", "legend"];
+const COACH_NAMES: readonly CoachName[] = ["random", "heuristic", "jev", "planner", "hard", "hard-learned", "legend"];
 
 function parseCoach(value: string): CoachName {
   const coach = COACH_NAMES.find((name) => name === value);
