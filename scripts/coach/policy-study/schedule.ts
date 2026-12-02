@@ -15,9 +15,9 @@ export interface PolicyJob extends StudyJob {
   absent?: [number[], number[]];
 }
 
-export const DEPLETED_EVERY = 8;
+const DEPLETED_EVERY = 8;
 
-export function bestCarriers(team: Team, count: number): number[] {
+function bestCarriers(team: Team, count: number): number[] {
   return team.players
     .map((p) => ({ number: p.number, rating: handlerRating(p) }))
     .sort((a, b) => b.rating - a.rating || a.number - b.number)
