@@ -1,4 +1,4 @@
-import game from "./tailwind.config.js";
+import game from "../tailwind.config.js";
 
 export default {
   ...game,

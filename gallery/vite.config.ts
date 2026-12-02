@@ -5,10 +5,10 @@ import react from "@vitejs/plugin-react";
 import autoprefixer from "autoprefixer";
 import tailwindcss from "tailwindcss";
 import { defineConfig, type Plugin } from "vite";
-import { GALLERY_ROSTER_MODELS } from "./src/gallery/galleryModels";
-import { BROWSER_TARGETS } from "./vite.config.ts";
+import { GALLERY_ROSTER_MODELS } from "../src/gallery/galleryModels";
+import { BROWSER_TARGETS } from "../vite.config.ts";
 
-const here = (file: string) => path.resolve(path.dirname(fileURLToPath(import.meta.url)), file);
+const here = (file: string) => path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", file);
 const PUBLIC = here("public");
 const OUT = here("dist-gallery");
 const PUBLIC_PATH = /(["'`])\/(sprites|stadium|venues|assets)(?=[/"'`])/g;
@@ -63,7 +63,7 @@ export default defineConfig(({ command }) => ({
   css: {
     postcss: {
       plugins: [
-        tailwindcss({ config: here("tailwind.gallery.config.js") }),
+        tailwindcss({ config: here("gallery/tailwind.config.js") }),
         autoprefixer(),
       ],
     },

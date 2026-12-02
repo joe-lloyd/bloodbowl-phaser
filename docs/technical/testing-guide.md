@@ -55,7 +55,7 @@ pnpm perf
 ```
 
 [Simulations](../SIMULATION.md) record blocking findings and support replay.
-The [performance log](../../perf-results/LOG.md) records measured changes.
+The [performance log](perf-log.md) records measured changes.
 Compare performance on the same hardware and workload. Keep sprite animation
 smooth while testing any reduction in rendering work.
 
@@ -80,7 +80,7 @@ that adds one. Vite transpilation does not replace this check. See
   information from tsrs. Rules oxlint has natively run natively. The rest run
   from the original ESLint plugins (unicorn, sonarjs, eslint-plugin-n) in
   oxlint's JS plugin host, under the names `unicorn-js/`, `n-js/` and
-  `sonarjs/`. The comment rule is in `house-rules.mjs`.
+  `sonarjs/`. The comment rule is in `lint/house-rules.mjs`.
 - **fallow** finds unused files, exports and dependencies, import cycles,
   copied code and cognitive complexity over 12, configured in `.fallowrc.json`.
 - **`pnpm lint:directives`** fails on file-wide or same-line `eslint-` and
@@ -108,14 +108,14 @@ JS plugins get no type information. A few unicorn rules that skipped `Map` and
 
 Code written before these rules is recorded as a baseline: oxlint's in
 `oxlint-suppressions.json`, as a count per file and rule, and fallow's in
-`fallow-baselines/`. New problems fail. When you split a long file, simplify a
+`lint/fallow-baselines/`. New problems fail. When you split a long file, simplify a
 complex function or remove a cycle, lint fails until you shrink the baseline:
 
 ```bash
 pnpm exec oxlint --prune-suppressions
-pnpm exec fallow dead-code --save-baseline fallow-baselines/dead-code.json
-pnpm exec fallow dupes --save-baseline fallow-baselines/dupes.json
-pnpm exec fallow health --complexity --save-baseline fallow-baselines/health.json
+pnpm exec fallow dead-code --save-baseline lint/fallow-baselines/dead-code.json
+pnpm exec fallow dupes --save-baseline lint/fallow-baselines/dupes.json
+pnpm exec fallow health --complexity --save-baseline lint/fallow-baselines/health.json
 ```
 
 Commit the smaller files with the change. Do not add entries by hand.

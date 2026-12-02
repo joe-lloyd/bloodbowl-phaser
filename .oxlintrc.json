@@ -9,7 +9,7 @@
     "node"
   ],
   "jsPlugins": [
-    "./house-rules.mjs",
+    "./lint/house-rules.mjs",
     "eslint-plugin-sonarjs",
     {
       "name": "unicorn-js",
@@ -39,6 +39,7 @@
     "/coverage",
     "node_modules",
     "/*.config.*",
+    "/e2e/*/playwright.config.ts",
     "**/*.{js,mjs,cjs,jsx}",
     "**/lib/**",
     "/dist-*",

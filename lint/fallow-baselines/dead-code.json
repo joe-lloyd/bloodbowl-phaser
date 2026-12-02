@@ -20,7 +20,7 @@
     "unused-export:e2e/support/pages/game.ts:SandboxPage",
     "unused-export:playwright.config.ts:E2E_BASE_URL",
     "unused-export:playwright.config.ts:E2E_ONLINE_BASE_URL",
-    "unused-export:vite.gallery.config.ts:default"
+    "unused-export:gallery/vite.config.ts:default"
   ],
   "unused_types": [
     "unused-type:src/ui/pages/ComputerPlayPage.tsx:ComputerPlayState"

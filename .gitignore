@@ -72,11 +72,9 @@ src/data/*.json
 /dist-training/
 /studio/dist/
 
-# Perf benchmark build (pnpm perf). Its results JSON and LOG.md are committed.
+# Perf benchmark build and raw results (pnpm perf). The summary lives in docs/technical/perf-log.md.
 /dist-perf/
-/perf-results/shots/
-/perf-results/verify/
-/perf-results/video/
+/perf-results/
 
 /.audit/typescript-standards/*
 !/.audit/typescript-standards/decisions.tsv
