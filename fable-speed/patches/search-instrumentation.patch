@@ -1,0 +1,147 @@
+--- a/src/simulation/ai/search.ts	2026-12-02 21:06:22
++++ b/src/simulation/ai/search.ts	2026-12-02 21:10:25
+@@ -1,4 +1,4 @@
+-import { stateChecksum } from "../../headless/checksum";
++import { stateChecksum, canonical, fnv1a } from "../../headless/checksum";
+ import { type GameFork, HeadlessGame } from "../../headless/HeadlessGame";
+ import { GamePhase, type GameState } from "../../types/GameState";
+ import { type Candidate, enumerateDecision } from "../candidates";
+@@ -34,6 +34,10 @@
+ }
+ 
+ const PLAYOUT_COMMANDS = 200;
++export const SLOG: any = ((globalThis as any).__SLOG ??= { searches: [], cur: null, seen: new Map(), gseen: new Map(), kind: "declare" });
++function stateKey(game: HeadlessGame): string {
++  return fnv1a(canonical({ snapshot: game.snapshot(), pending: game.pendingDecision(), stats: game.ctx.matchStats.captureState() }));
++}
+ 
+ function shortlist(context: CoachContext, w: Weights, size: number): Option[] {
+   const { game, point } = context;
+@@ -81,9 +85,15 @@
+   openingPlan,
+   evaluation,
+ }: ScorePlayoutArgs): Promise<number> {
++  const tR = performance.now();
+   const game = await replay(root);
++  if (SLOG.cur) { SLOG.cur.replayMs += performance.now() - tR; SLOG.cur.playouts++; }
+   const dice = game.ctx.rng.captureState();
+   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
++  const draws: number[] = [];
++  const rngAny: any = game.ctx.rng; const origRoll = rngAny.rollMultipleDice.bind(rngAny);
++  rngAny.rollMultipleDice = (count: number, sides: number) => { const v = origRoll(count, sides); for (const x of v) draws.push(x); return v; };
++  SLOG.draws = draws; SLOG.path = "o" + String(index); SLOG.hand = null; SLOG.poOwn = 0; SLOG.poOpp = 0;
+   const startScore = { ...game.ctx.gameService.getState().score };
+   const first = await enumerateDecision(game, null);
+   const opening = first.candidates[index];
+@@ -94,7 +104,9 @@
+ 
+   const rng = createCoachRng(sampleSeed(seed, index));
+   await finishPlayout({ game, us, startScore, policy, rng });
+-  return evaluate(readBoard(game, us), evaluation);
++  const finalScore = evaluate(readBoard(game, us), evaluation);
++  if (SLOG.cur) SLOG.cur.po.push([index, seed, SLOG.hand ?? finalScore, finalScore, SLOG.poOwn, SLOG.poOpp]);
++  return finalScore;
+ }
+ 
+ interface FinishPlayoutArgs {
+@@ -116,7 +128,10 @@
+   const seats = game.ctx.gameService.getSeating().seats.length;
+   const commands = (PLAYOUT_COMMANDS * seats) / 2;
+   for (let steps = 0; steps < commands; steps++) {
+-    if (game.ctx.gameService.getState().activeTeamId !== us) handedOver = true;
++    if (!handedOver && game.ctx.gameService.getState().activeTeamId !== us) {
++      handedOver = true;
++      SLOG.hand = evaluate(readBoard(game, us));
++    }
+     if (
+       playoutOver({
+         game: game,
+@@ -126,8 +141,18 @@
+       })
+     )
+       break;
++    const tE = performance.now();
+     const point = await enumerateDecision(game, null);
++    const enumMs = performance.now() - tE;
+     if (point.candidates.length === 0) break;
++    const key = stateKey(game);
++    SLOG.path = fnv1a(SLOG.path + "|" + SLOG.draws.join(","));
++    SLOG.draws.length = 0;
++    const pkey = "p" + SLOG.path;
++    const phit = SLOG.seen.has(pkey); SLOG.seen.set(pkey, 1);
++    const hit = SLOG.seen.has(key); SLOG.seen.set(key, (SLOG.seen.get(key) ?? 0) + 1);
++    const ghit = SLOG.gseen.has(key); SLOG.gseen.set(key, 1);
++    const tC = performance.now();
+     const { index } = await policy.choose({
+       game,
+       get snapshot() {
+@@ -136,10 +161,24 @@
+       point,
+       rng,
+     });
++    const chooseMs = performance.now() - tC;
+     const candidate = point.candidates[index];
+     if (!candidate)
+       throw new RangeError(`Coach selected missing candidate ${String(index)}`);
+-    if (await executeCandidate(game, candidate)) break;
++    const tX = performance.now();
++    const refused = await executeCandidate(game, candidate);
++    const execMs = performance.now() - tX;
++    if (SLOG.cur) {
++      const c = SLOG.cur; const side = handedOver ? "opp" : "own";
++      c[side + "Dec"]++; c[side + "ChooseMs"] += chooseMs; c[side + "EnumMs"] += enumMs; c[side + "ExecMs"] += execMs;
++      if (hit) { c.hitDec++; c.hitChooseMs += chooseMs; c.hitEnumMs += enumMs; }
++      if (phit) { c.pathHitDec++; c.pathHitChooseMs += chooseMs; }
++      if (handedOver) SLOG.poOpp += chooseMs + enumMs + execMs; else SLOG.poOwn += chooseMs + enumMs + execMs;
++      SLOG.path = fnv1a(SLOG.path + "|" + JSON.stringify(candidate.commands));
++      if (ghit) { c.ghitDec++; }
++      c.ncand += point.candidates.length;
++    }
++    if (refused) break;
+   }
+ }
+ 
+@@ -301,6 +340,8 @@
+     ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
+   ];
+   let sampleAt = 0;
++  const rec: any = { kind: SLOG.kind, meta: SLOG.meta, po: [], pathHitDec: 0, pathHitChooseMs: 0, n: options.length, rounds: [], playouts: 0, replayMs: 0, ownDec: 0, oppDec: 0, ownChooseMs: 0, oppChooseMs: 0, ownEnumMs: 0, oppEnumMs: 0, ownExecMs: 0, oppExecMs: 0, hitDec: 0, hitChooseMs: 0, hitEnumMs: 0, ghitDec: 0, ncand: 0, t0: performance.now() };
++  SLOG.cur = rec; SLOG.seen = new Map();
+   for (let round = 0; alive.length > 1 && !late(); round++) {
+     const samples = round === 0 ? budget.samples : budget.samples * 2;
+     const seeds = Array.from({ length: samples }, () =>
+@@ -310,12 +351,15 @@
+       playoutRound(context, alive, { seeds, deadlineAt })
+     );
+     addRoundScores(alive, rows);
++    rec.rounds.push({ alive: alive.map((a) => options.indexOf(a.option)), rows });
+     if (rows.length < seeds.length) break;
+     alive = betterHalf(alive, baseline);
+     if (alive.length === 2 && round > 0) break;
+   }
+   const rival = [...alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;
+-  return mean(rival) > mean(baseline) ? rival.option : baseline.option;
++  const picked = mean(rival) > mean(baseline) ? rival.option : baseline.option;
++  rec.pick = options.indexOf(picked); rec.ms = performance.now() - rec.t0; SLOG.cur = null; SLOG.searches.push(rec);
++  return picked;
+ }
+ 
+ interface SearchPolicy {
+@@ -335,6 +379,8 @@
+     environment.budget.options
+   );
+   if (!first || rest.length === 0) return policy.choose(context);
++  SLOG.kind = "declare";
++  SLOG.meta = [first, ...rest].map((o) => ({ value: o.activation.value, tier: o.activation.tier, kind: o.activation.intent.kind, action: o.activation.action }));
+   const pick = await searchAmong(
+     {
+       root: { save: game.matchSave(), since: [] },
+@@ -365,6 +411,8 @@
+     .filter((i) => i !== planned.index)
+     .slice(0, environment.budget.options - 1)
+     .map((index) => ({ index }));
++  SLOG.kind = "answer:" + (point.pending?.type ?? "?");
++  SLOG.meta = null;
+   const best = await searchAmong(
+     { root, us: point.teamId, rng: context.rng },
+     [{ index: planned.index }, ...rivals],

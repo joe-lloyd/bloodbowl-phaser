@@ -1,0 +1,270 @@
+--- a/src/simulation/ai/search.ts	2026-12-02 21:06:22
++++ b/src/simulation/ai/search.ts	2026-12-02 21:37:22
+@@ -35,6 +35,71 @@
+ 
+ const PLAYOUT_COMMANDS = 200;
+ 
++export const MEMO_STATS = { decisions: 0, choiceHits: 0, suffixHits: 0, playouts: 0, hashMs: 0 };
++const MEMO_ON = process.env["BB_MEMO"] !== "0";
++
++interface PlayoutMemo {
++  choices: Map<string, { commands: readonly Candidate["commands"][number][]; retained: unknown } | null>;
++  endings: Map<string, number>;
++}
++
++const newMemo = (): PlayoutMemo => ({ choices: new Map(), endings: new Map() });
++
++let h1 = 0;
++let h2 = 0;
++function mixNumber(n: number): void {
++  h1 = Math.imul(h1 ^ n, 0x01000193);
++  h2 = Math.imul(h2 ^ (n + 0x9e3779b9), 0x85ebca6b);
++  h2 ^= h2 >>> 13;
++}
++function mixString(text: string): void {
++  for (let i = 0; i < text.length; i++) mixNumber(text.charCodeAt(i));
++  mixNumber(0x1f);
++}
++function mixValue(value: unknown): void {
++  if (value === null || value === undefined) return mixNumber(0x2a);
++  switch (typeof value) {
++    case "number":
++      if (Number.isInteger(value)) return mixNumber(value | 0), mixNumber((value / 4294967296) | 0);
++      return mixString(String(value));
++    case "string":
++      return mixString(value);
++    case "boolean":
++      return mixNumber(value ? 0x51 : 0x52);
++    case "object": {
++      if (Array.isArray(value)) {
++        mixNumber(0x5b);
++        for (const inner of value) mixValue(inner);
++        return mixNumber(0x5d);
++      }
++      mixNumber(0x7b);
++      for (const key in value) {
++        const inner = (value as Record<string, unknown>)[key];
++        if (inner === undefined) continue;
++        mixString(key);
++        mixValue(inner);
++      }
++      return mixNumber(0x7d);
++    }
++    default:
++      return mixString(String(value));
++  }
++}
++function stateKey(game: HeadlessGame): string {
++  h1 = 0x811c9dc5;
++  h2 = 0x1b873593;
++  mixValue(game.snapshot());
++  mixValue(game.pendingDecision());
++  return `${String(h1 >>> 0)}.${String(h2 >>> 0)}`;
++}
++function chain(prefix: string, next: string): string {
++  h1 = 0x811c9dc5;
++  h2 = 0x1b873593;
++  mixString(prefix);
++  mixString(next);
++  return `${String(h1 >>> 0)}.${String(h2 >>> 0)}`;
++}
++
+ function shortlist(context: CoachContext, w: Weights, size: number): Option[] {
+   const { game, point } = context;
+   const board = readBoard(game, point.teamId);
+@@ -70,6 +135,7 @@
+   w?: Weights | undefined;
+   openingPlan?: Activation | undefined;
+   evaluation?: EvaluationWeights | undefined;
++  memo?: PlayoutMemo | undefined;
+ }
+ 
+ export async function scorePlayout({
+@@ -80,6 +146,7 @@
+   w = DEFAULT_WEIGHTS,
+   openingPlan,
+   evaluation,
++  memo,
+ }: ScorePlayoutArgs): Promise<number> {
+   const game = await replay(root);
+   const dice = game.ctx.rng.captureState();
+@@ -93,16 +160,28 @@
+   if (openingPlan) policy.remember(game, openingPlan);
+ 
+   const rng = createCoachRng(sampleSeed(seed, index));
+-  await finishPlayout({ game, us, startScore, policy, rng });
+-  return evaluate(readBoard(game, us), evaluation);
++  MEMO_STATS.playouts++;
++  if (!memo || !MEMO_ON) {
++    await finishPlayout({ game, us, startScore, policy, rng });
++    return evaluate(readBoard(game, us), evaluation);
++  }
++  const visited: string[] = [];
++  const openingTag = `open:${String(index)}:${openingPlan ? planIdentity(openingPlan) : "none"}`;
++  const known = await finishPlayout({ game, us, startScore, policy, rng, memo, visited, opening: openingTag });
++  const score = known ?? evaluate(readBoard(game, us), evaluation);
++  for (const key of visited) memo.endings.set(key, score);
++  return score;
+ }
+ 
+ interface FinishPlayoutArgs {
+   game: HeadlessGame;
+   us: string;
+   startScore: GameState["score"];
+-  policy: Coach;
++  policy: ReturnType<typeof createPlannerCoach>;
+   rng: CoachRng;
++  memo?: PlayoutMemo;
++  visited?: string[];
++  opening?: string;
+ }
+ 
+ async function finishPlayout({
+@@ -111,8 +190,18 @@
+   startScore,
+   policy,
+   rng,
+-}: FinishPlayoutArgs): Promise<void> {
++  memo,
++  visited,
++  opening,
++}: FinishPlayoutArgs): Promise<number | undefined> {
+   let handedOver = false;
++  let trail = opening ?? "";
++  let draws = 0;
++  const counted: CoachRng = {
++    next: () => (draws++, rng.next()),
++    int: (max) => (draws++, rng.int(max)),
++    pick: (items) => (draws++, rng.pick(items)),
++  };
+   const seats = game.ctx.gameService.getSeating().seats.length;
+   const commands = (PLAYOUT_COMMANDS * seats) / 2;
+   for (let steps = 0; steps < commands; steps++) {
+@@ -126,21 +215,55 @@
+       })
+     )
+       break;
++    let key: string | undefined;
++    if (memo && visited) {
++      const live = game.ctx.gameService.getState();
++      const base = stateKey(game);
++      if (!game.pendingDecision() && !live.activePlayer) trail = "";
++      trail = chain(trail, base);
++      key = trail;
++      MEMO_STATS.decisions++;
++      const rngState = game.ctx.rng.captureState().currentSeed;
++      const endKey = `${key}|${String(rngState)}|${handedOver ? "1" : "0"}`;
++      const ending = memo.endings.get(endKey);
++      if (ending !== undefined) {
++        MEMO_STATS.suffixHits++;
++        return ending;
++      }
++      visited.push(endKey);
++      const cached = memo.choices.get(key);
++      if (cached !== undefined) {
++        MEMO_STATS.choiceHits++;
++        if (cached === null) break;
++        policy.restore(game, cached.retained);
++        let refused = false;
++        for (const command of cached.commands) refused ||= !(await game.execute(command)).ok;
++        if (refused) break;
++        continue;
++      }
++    }
+     const point = await enumerateDecision(game, null);
+-    if (point.candidates.length === 0) break;
++    if (point.candidates.length === 0) {
++      if (memo && key !== undefined) memo.choices.set(key, null);
++      break;
++    }
++    const before = draws;
+     const { index } = await policy.choose({
+       game,
+       get snapshot() {
+         return game.snapshot();
+       },
+       point,
+-      rng,
++      rng: counted,
+     });
+     const candidate = point.candidates[index];
+     if (!candidate)
+       throw new RangeError(`Coach selected missing candidate ${String(index)}`);
++    if (memo && key !== undefined && draws === before)
++      memo.choices.set(key, { commands: candidate.commands, retained: policy.recall(game) });
+     if (await executeCandidate(game, candidate)) break;
+   }
++  return undefined;
+ }
+ 
+ interface PlayoutOverArgs {
+@@ -178,12 +301,13 @@
+   seeds: number[];
+ 
+   deadlineAt?: number;
++  memo?: PlayoutMemo;
+ }
+ 
+ export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
+ 
+ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
+-  return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
++  return async ({ root, us, indices, seeds, deadlineAt, plans, memo }) => {
+     const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+     const rows: number[][] = [];
+     for (const seed of seeds) {
+@@ -199,6 +323,7 @@
+             w: w,
+             openingPlan: plans?.[k],
+             evaluation,
++            memo,
+           })
+         );
+       }
+@@ -225,6 +350,7 @@
+   root: GameFork;
+   us: string;
+   rng: CoachRng;
++  memo?: PlayoutMemo;
+ }
+ 
+ interface SearchOption {
+@@ -281,6 +407,7 @@
+     seeds: timing.seeds,
+     ...(timing.deadlineAt !== undefined && { deadlineAt: timing.deadlineAt }),
+     ...((plans.length === alive.length) && { plans }),
++    ...(context.memo && { memo: context.memo }),
+   };
+ }
+ 
+@@ -295,6 +422,7 @@
+       : Date.now() + budget.deadlineMs;
+   const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+   const base = context.rng.int(2_147_483_647);
++  context = { ...context, memo: newMemo() };
+   const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
+   let alive = [
+     baseline,
+--- a/src/simulation/ai/planner.ts	2026-12-02 21:06:22
++++ b/src/simulation/ai/planner.ts	2026-12-02 21:37:22
+@@ -300,6 +300,8 @@
+ 
+ export interface PlannerCoach extends Coach {
+   remember(game: HeadlessGame, activation: Activation): void;
++  recall(game: HeadlessGame): unknown;
++  restore(game: HeadlessGame, retained: unknown): void;
+ }
+ 
+ function turnKey(board: Board): string {
+@@ -435,6 +437,11 @@
+   return {
+     name: options.name ?? "planner",
+     remember,
++    recall: (game: HeadlessGame) => memory.get(game),
++    restore: (game: HeadlessGame, retained: unknown) => {
++      if (retained === undefined) memory.delete(game);
++      else memory.set(game, retained as RetainedPlan);
++    },
+     async choose(context: CoachContext): Promise<CoachChoice> {
+       const chosen = choosing(context);
+       return (
