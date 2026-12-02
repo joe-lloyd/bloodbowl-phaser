@@ -4,6 +4,7 @@ import { type Board, type Square, distance, firstBall, toGoal } from "./board";
 import { type Chance } from "./chance";
 import { SPP_VALUES, sppValuesFor } from "../../game/progression/MatchStats";
 import { type Route, routesFor, withTeamReroll } from "./routes";
+import { type FoundRoute } from "./foundRoute";
 import { type Weights } from "./weights";
 import type { Available, Tier } from "./activations";
 import { canStillScore } from "./latePlans";
@@ -45,8 +46,8 @@ export function context({
 }: ContextArgs): Context {
   const teamReroll = board.gs.getRerollArbiter().teamRerollAvailable(board.us);
 
-  const plainCache = new Map<string, Map<number, Route>>();
-  const rerollCache = new Map<string, Map<number, Route>>();
+  const plainCache = new Map<string, Map<number, FoundRoute>>();
+  const rerollCache = new Map<string, Map<number, FoundRoute>>();
   const plainRoutes = (p: Player) => {
     let routes = plainCache.get(p.id);
     if (!routes)

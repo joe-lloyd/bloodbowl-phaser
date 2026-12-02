@@ -50,6 +50,15 @@ function edgesFrom(
   return [...out.values()];
 }
 
+export function takeoffSquares(board: Board, player: FieldPlayer): Uint8Array {
+  const takeoff = new Uint8Array(board.occupant.length);
+  if (mayJumpAnything(player)) return takeoff.fill(1);
+  for (const lying of board.occupant)
+    if (lying !== undefined && DOWNED.has(lying.status))
+      for (const at of neighbours(lying.gridPosition)) takeoff[key(at)] = 1;
+  return takeoff;
+}
+
 const NO_EDGES: readonly JumpEdge[] = [];
 
 export const noJumps = (): readonly JumpEdge[] => NO_EDGES;
