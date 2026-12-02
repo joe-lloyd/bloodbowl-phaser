@@ -1,6 +1,14 @@
 import { type FieldPlayer as Player } from "./board";
 
-import { BlockValidator } from "../../game/validators/BlockValidator";
+import {
+  BlockValidator,
+  blockDiceForStrength,
+} from "../../game/validators/BlockValidator";
+import { HORNS_BLITZ_STRENGTH } from "../../game/skills/rules/HornsRule";
+import {
+  dauntlessMatches,
+  dauntlessNeeded,
+} from "../../game/skills/rules/DauntlessRule";
 import {
   type Board,
   type Square,
@@ -15,9 +23,11 @@ import {
 } from "./board";
 import {
   type BlockOdds,
+  type Chance,
   blockOdds,
   casualtyChance,
   d6,
+  faceShare,
   teamRerollWorks,
 } from "./chance";
 import { brawlerBlockOdds } from "./proReroll";
@@ -90,6 +100,46 @@ interface BlockFromArgs {
   blitz?: boolean;
 }
 
+interface Strength {
+  chance: Chance;
+  attackerST: number;
+}
+
+interface StrengthArgs {
+  attacker: Player;
+  target: Player;
+  attackerST: number;
+  blitz: boolean;
+}
+
+function declaredStrengths({
+  attacker,
+  target,
+  attackerST,
+  blitz,
+}: StrengthArgs): Strength[] {
+  const horns = blitz && hasSkill(attacker.skills, SkillType.HORNS);
+  const st = attackerST + (horns ? HORNS_BLITZ_STRENGTH : 0);
+  const dauntless =
+    hasSkill(attacker.skills, SkillType.DAUNTLESS) &&
+    dauntlessNeeded(attacker, target);
+  if (!dauntless) return [{ chance: 1, attackerST: st }];
+  const matches = faceShare((roll) => dauntlessMatches(roll, attacker, target));
+  return [
+    { chance: matches, attackerST: st + target.stats.ST - attacker.stats.ST },
+    { chance: 1 - matches, attackerST: st },
+  ];
+}
+
+function mixedOdds(outcomes: readonly { chance: Chance; odds: BlockOdds }[]) {
+  const mixed: BlockOdds = { knockdown: 0, attackerDown: 0 };
+  for (const { chance, odds } of outcomes) {
+    mixed.knockdown += chance * odds.knockdown;
+    mixed.attackerDown += chance * odds.attackerDown;
+  }
+  return mixed;
+}
+
 export function blockFrom({
   c,
   attacker,
@@ -114,21 +164,36 @@ export function blockFrom({
     { player: attacker, at: from },
     ...(helper ? [{ player: helper.player, at: helper.at }] : []),
   ]);
-  const dice = {
-    dice: analysis.diceCount,
-    attackerPicks: !analysis.isUphill,
-    reroll: rerolls ? teamRerollWorks(attacker) : 0,
-    faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
-  };
-  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
-  return brawlerBlockOdds({
-    ...dice,
-    worth: {
+  const reroll = rerolls ? teamRerollWorks(attacker) : 0;
+  const faces = blockFaces(projected, { attacker: moved, defender: target, blitz });
+  const brawling = !blitz && brawls(c, attacker);
+  const oddsAt = (attackerST: number) => {
+    const count = blockDiceForStrength(attackerST, analysis.defenderST);
+    const dice = {
+      dice: count.diceCount,
+      attackerPicks: !count.isUphill,
+      reroll,
+      faces,
+    };
+    if (!brawling) return blockOdds(dice);
+    return brawlerBlockOdds({
       ...dice,
-      gain: targetValue(c, attacker, target),
-      loss: c.turnover + c.w.ownDown,
-    },
+      worth: {
+        ...dice,
+        gain: targetValue(c, attacker, target),
+        loss: c.turnover + c.w.ownDown,
+      },
+    });
+  };
+  const strengths = declaredStrengths({
+    attacker,
+    target,
+    attackerST: analysis.attackerST,
+    blitz,
   });
+  return mixedOdds(
+    strengths.map(({ chance, attackerST }) => ({ chance, odds: oddsAt(attackerST) }))
+  );
 }
 
 const brawls = (c: Context, attacker: Player) =>

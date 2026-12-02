@@ -9,6 +9,7 @@ import { createCoachRng } from "../../src/simulation/rng";
 import { context } from "../../src/simulation/ai/activationContext";
 import { key, readBoard } from "../../src/simulation/ai/board";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
+import { blockFrom } from "../../src/simulation/ai/blockActivations";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { fieldPlayer } from "./fixtures";
 
@@ -42,6 +43,8 @@ const at = (playerIndex: number, x: number, y: number): PlayerPlacement => ({
 
 const ours = (subject: HeadlessGame, index: number) =>
   fieldPlayer(subject.ctx.teams[0].players[index]);
+const theirs = (subject: HeadlessGame) =>
+  fieldPlayer(subject.ctx.teams[1].players[0]);
 
 function pricing(subject: HeadlessGame) {
   const team = subject.ctx.teams[0];
@@ -58,6 +61,17 @@ function pricing(subject: HeadlessGame) {
 
 const routeTo = (subject: HeadlessGame, to: { x: number; y: number }) =>
   fixtureValue(pricing(subject).routes(ours(subject, 0)).get(key(to)));
+
+function oddsOf(subject: HeadlessGame, blitz: boolean) {
+  const attacker = ours(subject, 0);
+  return blockFrom({
+    c: pricing(subject),
+    attacker,
+    target: theirs(subject),
+    from: attacker.gridPosition,
+    blitz,
+  });
+}
 
 async function choice(subject: HeadlessGame) {
   const point = await enumerateDecision(subject, null);
@@ -171,5 +185,71 @@ describe("Tentacles", () => {
     expect(await chosenCommand(subject)).toEqual(
       declares(subject, 0, "handoff")
     );
+  });
+});
+
+const weakHitter = (skill: SkillType, has: boolean, carrier: boolean) =>
+  match({
+    team1Placements: [
+      { ...at(0, 10, 5), stats: { ST: 2 }, skills: skilled(skill, has) },
+      at(1, 3, 2),
+    ],
+    team2Placements: [
+      { ...at(0, 11, 5), ...(carrier && { hasBall: true as const }) },
+      { ...at(1, 17, 9), ...(!carrier && { hasBall: true as const }) },
+    ],
+  });
+
+const UPHILL = { knockdown: 13 / 36, attackerDown: 5 / 9 };
+
+describe("Horns", () => {
+  it("adds 1 Strength on a Blitz and nothing on a Block", () => {
+    const subject = weakHitter(SkillType.HORNS, true, false);
+    expect(oddsOf(subject, true)).toEqual({
+      knockdown: 1 / 2,
+      attackerDown: 1 / 3,
+    });
+    expect(oddsOf(subject, false).knockdown).toBeCloseTo(UPHILL.knockdown, 12);
+    expect(oddsOf(subject, false).attackerDown).toBeCloseTo(
+      UPHILL.attackerDown,
+      12
+    );
+  });
+
+  it("blitzes a stronger lineman on one die", async () => {
+    const subject = weakHitter(SkillType.HORNS, true, false);
+    expect(await chosenCommand(subject)).toEqual(declares(subject, 0, "blitz"));
+  });
+
+  it("chases the ball rather than blitz uphill without them", async () => {
+    const subject = weakHitter(SkillType.HORNS, false, false);
+    expect(await choice(subject)).toEqual({
+      command: declares(subject, 1, "move"),
+      note: "moves to chase",
+    });
+  });
+});
+
+describe("Dauntless", () => {
+  it("prices the roll that matches the target's Strength", () => {
+    const odds = oddsOf(weakHitter(SkillType.DAUNTLESS, true, true), false);
+    expect(odds.knockdown).toBeCloseTo(103 / 216, 12);
+    expect(odds.attackerDown).toBeCloseTo(10 / 27, 12);
+  });
+
+  it("blitzes the stronger carrier from beside him", async () => {
+    const subject = weakHitter(SkillType.DAUNTLESS, true, true);
+    expect(await choice(subject)).toEqual({
+      command: declares(subject, 0, "blitz"),
+      note: "blitzes",
+    });
+  });
+
+  it("leaves the carrier to a team-mate's rushed blitz without it", async () => {
+    const subject = weakHitter(SkillType.DAUNTLESS, false, true);
+    expect(await choice(subject)).toEqual({
+      command: declares(subject, 1, "blitz"),
+      note: "blitzes (Rush: 2+)",
+    });
   });
 });
