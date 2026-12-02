@@ -379,6 +379,12 @@ none of his receivers stood in the end zone beyond the ruler. Over 128
 Deathbowl matches, 10 played differently, and transfer-only last turns went
 from 14 to 17, with one tried in 7 of them, against 6.
 
+Paired lab runs against the coach before the change, 5,376 games per game
+type on fresh seeds, gained 0.03 points pooled over Sevens, Street, Gutter
+and Beach Bowl, with an interval of −0.03 to +0.08. Street Bowl gained 0.09,
++0.01 to +0.19. Sevens and Gutter Bowl moved −0.01 and Beach Bowl +0.03,
+each inside its interval. No roster's interval lies wholly below zero.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
