@@ -34,26 +34,38 @@ export const markingPlayers = (square: Square, opponents: Player[]) =>
 const has = (player: Player, skill: SkillType) =>
   hasSkill(player.skills ?? [], skill);
 
+export interface DodgeMarks {
+  marking: number;
+  tail: boolean;
+}
+
+export function dodgeTargetFor(
+  player: Player,
+  { marking, tail }: DodgeMarks,
+  bonus = 0
+): number {
+  const modifier =
+    bonus -
+    (has(player, SkillType.STUNTY) ? 0 : marking) -
+    (tail ? 1 : 0) +
+    (has(player, SkillType.TITCHY) ? 1 : 0) +
+    (has(player, SkillType.TWO_HEADS) ? 1 : 0);
+  return requiredRoll(player.stats.AG, modifier);
+}
+
 export function dodgeTarget(
   player: Player,
   { from, to }: { from: Square; to: Square },
   opponents: Player[],
   bonus = 0
 ): number {
-  const marking = has(player, SkillType.STUNTY)
-    ? 0
-    : markingPlayers(to, opponents).filter((p) => !has(p, SkillType.TITCHY))
-        .length;
+  const marking = markingPlayers(to, opponents).filter(
+    (p) => !has(p, SkillType.TITCHY)
+  ).length;
   const tail = markingPlayers(from, opponents).some((p) =>
     has(p, SkillType.PREHENSILE_TAIL)
   );
-  const modifier =
-    bonus -
-    marking -
-    (tail ? 1 : 0) +
-    (has(player, SkillType.TITCHY) ? 1 : 0) +
-    (has(player, SkillType.TWO_HEADS) ? 1 : 0);
-  return requiredRoll(player.stats.AG, modifier);
+  return dodgeTargetFor(player, { marking, tail }, bonus);
 }
 
 interface PlannedJump {
