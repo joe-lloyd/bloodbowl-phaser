@@ -1,6 +1,14 @@
 import { type FieldPlayer as Player } from "./board";
 import { PlayerStatus } from "../../types/Player";
-import { type Board, type Square, distance, firstBall, toGoal } from "./board";
+import {
+  type Board,
+  type Square,
+  distance,
+  firstBall,
+  key,
+  standing,
+  toGoal,
+} from "./board";
 import { type Chance } from "./chance";
 import { SPP_VALUES, sppValuesFor } from "../../game/progression/MatchStats";
 import { type Route, routesFor, withTeamReroll } from "./routes";
@@ -17,6 +25,10 @@ export interface Context {
   w: Weights;
   available: Available;
   teamReroll: boolean;
+
+  spareReroll: boolean;
+
+  turnLeft: number;
 
   turnover: number;
 
@@ -85,17 +97,69 @@ export function context({
     w,
     available,
     teamReroll,
+    spareReroll: teamReroll && board.rerolls > board.turnsLeft,
     urgency: (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed),
     casualty:
       w.casualtyHit *
       casualtyWorth(board) *
       (1 + w.attrition * gameLeft(board)),
-    turnover:
-      w.turnoverBase + w.turnoverPerPlayer * Math.max(0, available.size - 1),
+    turnLeft: 0,
+    turnover: exposure(board, w, null),
     routes: teamReroll ? rerollRoutes : plainRoutes,
     plainRoutes,
     removal,
   };
+}
+
+export function forActivation(
+  c: Context,
+  player: Player,
+  turnLeft: number
+): Context {
+  return {
+    ...c,
+    turnLeft,
+    turnover: exposure(c.board, c.w, player) + turnLeft,
+  };
+}
+
+function exposure(board: Board, w: Weights, faller: Player | null): number {
+  const turns = board.turnsLeft + 1;
+  return (
+    w.turnoverBase +
+    w.turnoverRerolls * Math.max(0, 1 - board.rerolls / turns) +
+    w.turnoverCarrier * carrierExposure(board, faller) +
+    w.turnoverMarker * Number(marksTheirCarrier(board, faller)) +
+    w.turnoverBehind * Math.max(0, -board.lead) * (1 - gameLeft(board))
+  );
+}
+
+function marksTheirCarrier(board: Board, faller: Player | null): boolean {
+  const ball = firstBall(board);
+  return (
+    faller !== null &&
+    ball.kind === "carried" &&
+    ball.carrier.teamId !== board.us &&
+    standing(faller) &&
+    distance(faller.gridPosition, ball.at) === 1
+  );
+}
+
+function carrierExposure(board: Board, faller: Player | null): number {
+  const ball = firstBall(board);
+  if (ball.kind !== "carried" || ball.carrier.teamId !== board.us) return 0;
+  if (ball.carrier.id === faller?.id || board.opponentTurnsLeft === 0) return 0;
+  if (threats(board, ball.at) === 0) return 0;
+  if (board.marks.getUint8(key(ball.at)) > 0) return 1;
+  const corners = board.ours.filter(
+    (p) =>
+      p.id !== ball.carrier.id &&
+      p.id !== faller?.id &&
+      standing(p) &&
+      Math.abs(p.gridPosition.x - ball.at.x) === 1 &&
+      Math.abs(p.gridPosition.y - ball.at.y) === 1
+  ).length;
+  return corners >= 3 ? 0 : 1 - corners / 4;
 }
 
 function gameLeft(board: Board): number {

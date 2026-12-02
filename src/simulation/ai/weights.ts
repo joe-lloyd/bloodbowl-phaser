@@ -54,6 +54,8 @@ export const DEFAULT_WEIGHTS = {
   knockdown: 12,
   carrierKnockdown: 75,
 
+  stopScore: 0.5,
+
   casualtyHit: 40,
 
   cageBreak: 20,
@@ -72,6 +74,16 @@ export const DEFAULT_WEIGHTS = {
 
   turnoverBase: 12,
   turnoverPerPlayer: 6,
+
+  turnoverRerolls: 0,
+
+  turnoverCarrier: 0,
+
+  turnoverMarker: 16,
+
+  turnoverBehind: 0,
+
+  keptBack: 2,
 
   ballLoss: 60,
 
@@ -181,6 +193,12 @@ export function weightBounds(name: keyof Weights): [number, number] {
     kickDepth: [2, 6],
     kickWide: [0, 1],
     targetStrength: [0, 4],
+    turnoverRerolls: [0, 24],
+    turnoverCarrier: [0, 24],
+    turnoverMarker: [0, 48],
+    turnoverBehind: [0, 24],
+    keptBack: [0, 12],
+    stopScore: [0, 2],
     touchdown: [value, value],
   };
   return fixed[name] ?? [value / 4, value * 4];

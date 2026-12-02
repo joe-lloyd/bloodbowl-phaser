@@ -98,6 +98,14 @@ export function lateMoveValue({
   );
 }
 
+export function scoresNextTurn(board: Board, carrier: Player): number {
+  if (board.opponentTurnsLeft === 0) return 0;
+  const left = toGoal(board, carrier.gridPosition, carrier.teamId);
+  if (left <= carrier.stats.MA) return 1;
+  if (left > nextTurnReach(carrier)) return 0;
+  return rushChance(board, carrier) ** (left - carrier.stats.MA);
+}
+
 function rushChance(board: Board, player: Player): number {
   return d6(rushTarget(board, player));
 }

@@ -26,6 +26,7 @@ import { blockFaces } from "./wrestle";
 import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
+import { scoresNextTurn } from "./latePlans";
 import type { Activation } from "./activations";
 
 const blockValidator = new BlockValidator();
@@ -63,7 +64,12 @@ export function targetValue(
   const { scorer, stopper } = c.removal(target);
   const out =
     casualtyChance(attacker, target) * (c.casualty + w.scorerOut * scorer);
-  if (carrier?.id === target.id) return w.carrierKnockdown + out;
+  if (carrier?.id === target.id)
+    return (
+      w.carrierKnockdown +
+      w.stopScore * w.touchdown * scoresNextTurn(board, target) +
+      out
+    );
   const near = carrier
     ? distance(target.gridPosition, carrier.gridPosition)
     : 99;

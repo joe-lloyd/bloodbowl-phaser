@@ -118,9 +118,6 @@ function spottedChances(c: Context, fouler: RosterPlayer) {
   return { sentOff, turnover: swayed + sentOff };
 }
 
-const lostActivations = (c: Context) =>
-  c.w.turnoverPerPlayer * Math.max(0, c.available.size - 1);
-
 interface FoulAtArgs {
   c: Context;
   fouler: Player;
@@ -147,14 +144,14 @@ export function foulAt({ c, fouler, target, at }: FoulAtArgs): number {
     offPitch * c.removal(target).scorer -
     odds.spotted *
       (spotted.sentOff * sendOffCost(c, fouler) +
-        spotted.turnover * lostActivations(c));
+        spotted.turnover * c.turnLeft);
   return afterRetribution(c, fouler, value);
 }
 
 const RETRIBUTION_CHANCE = 1 / 2;
 
 function afterRetribution(c: Context, fouler: Player, value: number): number {
-  const punished = lostActivations(c) + c.w.ownDown;
+  const punished = c.turnLeft + c.w.ownDown;
   switch (activeRules().foulRetribution) {
     case "none":
       return value;

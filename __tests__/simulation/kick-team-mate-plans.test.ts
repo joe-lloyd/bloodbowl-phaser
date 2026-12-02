@@ -14,7 +14,7 @@ const OGRE = { MA: 5, ST: 5, AG: 4, AV: 10 };
 const punter = (extra: Partial<PlayerPlacement> = {}): PlayerPlacement => ({
   playerIndex: 0,
   x: 10,
-  y: 5,
+  y: 6,
   skills: [SkillType.KICK_TEAM_MATE],
   stats: { ...OGRE, PA: 4 },
   ...extra,

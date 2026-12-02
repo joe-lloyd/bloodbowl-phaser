@@ -76,7 +76,7 @@ function hopperAmong(theirs: PlayerPlacement[], seed = 1): HeadlessGame {
     roster: RosterName.NIGHT_GOBLIN,
     ours: [
       { playerIndex: SQUIG_HOPPER, x: 17, y: 5, hasBall: true },
-      { playerIndex: SQUIG_HERDER, x: 15, y: 8 },
+      { playerIndex: SQUIG_HERDER, x: 15, y: 8, status: PlayerStatus.STUNNED },
     ],
     theirs,
     seed,

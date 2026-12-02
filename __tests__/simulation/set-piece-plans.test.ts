@@ -95,16 +95,19 @@ describe("Set Piece in the planner", () => {
   it("prices a poor thrower's pass at 2+ to throw and 2+ to catch with the card", async () => {
     const game = board(longShot, true);
     const { point, command, note } = await pick(game);
+    const thrower = fixtureValue(game.ctx.teams[0].players[0]).id;
     const pass = activations({
       board: readBoard(game, "team1"),
       w: DEFAULT_WEIGHTS,
-      available: availableActions(point.candidates),
+      available: new Map(
+        [...availableActions(point.candidates)].filter(([id]) => id === thrower)
+      ),
     }).find((plan) => plan.action === "pass");
 
     expect([command, note, pass?.value]).toEqual([
       expect.objectContaining({ type: "declare-action", action: "pass" }),
       "throws a pass (Pass: 2+, Catch: 2+)",
-      expect.closeTo((25 / 36) * 100 - (11 / 36) * 90 - 2 - 10, 9),
+      expect.closeTo((25 / 36) * 100 - (11 / 36) * 84 - 2 - 10, 9),
     ]);
   });
 

@@ -15,41 +15,72 @@ import {
 import { hasBiteSupport, isThrall, unfedChance } from "./feeding";
 import type { Route } from "./routes";
 
-function supportForRoute(
-  c: Context,
-  carrier: Player,
-  route: Route
-): Activation[] {
-  const failure = unfedChance({
-    c: c,
-    player: carrier,
-    action: "move",
-    at: route.to,
-  });
+interface Feeding {
+  vampire: Player;
+  action: Activation["action"];
+  at: Square;
+  path: readonly Square[];
+  lost: number;
+}
+
+function supportAt(c: Context, feeding: Feeding): Activation[] {
+  const { vampire, action, at, path, lost } = feeding;
+  const failure = unfedChance({ c, player: vampire, action, at });
   if (failure === 0) return [];
   const out: Activation[] = [];
   const thralls = c.board.ours.filter(
     (p) =>
       isThrall(p) &&
       standing(p) &&
-      p.id !== carrier.id &&
+      p.id !== vampire.id &&
       c.available.get(p.id)?.has("move")
   );
   for (const thrall of thralls)
-    for (const at of neighbours(route.to)) {
-      if (route.path.some((s) => key(s) === key(at))) continue;
-      const support = c.plainRoutes(thrall).get(key(at));
+    for (const square of neighbours(at)) {
+      if (path.some((s) => key(s) === key(square))) continue;
+      const support = c.plainRoutes(thrall).get(key(square));
       if (!support || support.chance < c.w.safeMove) continue;
       out.push({
         player: thrall,
         action: "move",
         intent: { kind: "reposition", role: "feed", route: support },
         tier: "prepare",
-        value: gamble(c, support.chance, failure * (c.turnover + c.w.ballLoss)),
+        value: gamble(c, support.chance, failure * lost),
         rolls: support.rolls,
       });
     }
   return out;
+}
+
+const supportForRoute = (c: Context, carrier: Player, route: Route) =>
+  supportAt(c, {
+    vampire: carrier,
+    action: "move",
+    at: route.to,
+    path: route.path,
+    lost: c.turnover + c.w.ballLoss,
+  });
+
+export function hitFeedingSupport(
+  c: Context,
+  plans: readonly Activation[],
+  turnLeft: (player: Player) => number
+): Activation[] {
+  if (!c.skillPlans) return [];
+  return plans.flatMap((plan) => {
+    const { intent, player } = plan;
+    if (!hasSkill(player.skills, SkillType.BLOODLUST) || plan.value <= 0)
+      return [];
+    if (intent.kind !== "block" && intent.kind !== "blitz") return [];
+    const route = intent.kind === "blitz" ? intent.route : null;
+    return supportAt(c, {
+      vampire: player,
+      action: plan.action,
+      at: route?.to ?? player.gridPosition,
+      path: [...(route?.path ?? []), intent.target.gridPosition],
+      lost: c.turnover + turnLeft(player),
+    });
+  });
 }
 
 export function feedingSupportActivations(c: Context): Activation[] {

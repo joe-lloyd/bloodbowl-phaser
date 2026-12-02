@@ -54,7 +54,9 @@ describe("late-half scoring and preservation", () => {
         i++
       )
         choice = await coachStep(game, coach);
-      expect(choice.command).toMatchObject({ type: "pass", x: scorer, y: 5 });
+      const receiver = fixtureValue(game.ctx.teams[0].players[2]).gridPosition;
+      expect(choice.command).toMatchObject({ type: "pass", ...receiver });
+      expect(receiver?.x).toBeGreaterThanOrEqual(scorer);
     }
   );
 
