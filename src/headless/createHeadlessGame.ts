@@ -9,6 +9,7 @@ import {
   type IRNGService,
   type RNGState,
 } from "../services/rng/RNGService";
+import { type DiceMode, SyncedDice } from "../services/rng/SyncedDice";
 import { BlockResolutionService } from "../services/BlockResolutionService";
 import { applyScenario } from "../game/applyScenario";
 import { type DelayProvider, noDelay } from "../game/core/GameFlowManager";
@@ -56,6 +57,8 @@ export interface HeadlessGameOptions {
   format?: ActiveFormat;
 
   rngState?: RNGState;
+
+  dice?: DiceMode;
 
   matchStatsState?: MatchStatsSnapshot;
 
@@ -195,6 +198,12 @@ function resumeOrBegin(
     gameService.beginMatch();
 }
 
+function turnKey(state: GameState | undefined): string {
+  if (!state) return "start";
+  const { phase, turn } = state;
+  return `${phase}|${turn.isHalf2 ? "2" : "1"}|${String(turn.turnNumber)}|${turn.teamId}`;
+}
+
 export function createHeadlessGame(
   options: HeadlessGameOptions = {}
 ): HeadlessGameContext {
@@ -215,7 +224,11 @@ export function createHeadlessGame(
   if (matchStatsState) {
     matchStats.restoreState(matchStatsState);
   }
-  const rng = new RNGService(seed);
+  const services: { game?: GameService } = {};
+  const rng: IRNGService =
+    options.dice === "synced"
+      ? new SyncedDice(seed, () => turnKey(services.game?.getState()))
+      : new RNGService(seed);
   if (rngState) rng.restoreState(rngState);
   const blockResolutionService = new BlockResolutionService(rng);
 
@@ -223,6 +236,7 @@ export function createHeadlessGame(
 
   const gameService = new GameService({ eventBus: eventBus, teams: teams, rngService: rng, blockResolutionService: blockResolutionService, ...(initialState !== undefined && { initialState: initialState }), delay: options.delay ?? noDelay }
   );
+  services.game = gameService;
   if (options.knockout) gameService.getState().knockout = true;
   if (options.paysWinnings) gameService.getState().paysWinnings = true;
   if (options.competition) gameService.getState().competition = true;

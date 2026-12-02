@@ -7,8 +7,8 @@ export interface RNGState {
 }
 
 export interface IRNGService {
-  rollDie(sides: number): number;
-  rollMultipleDice(count: number, sides: number): number[];
+  rollDie(sides: number, label?: string): number;
+  rollMultipleDice(count: number, sides: number, label?: string): number[];
 
   getSeed(): number;
 

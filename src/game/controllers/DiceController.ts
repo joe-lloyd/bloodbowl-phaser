@@ -7,6 +7,9 @@ import {
 } from "../../services/BlockResolutionService";
 import { type IRNGService } from "../../services/rng/RNGService";
 
+const rollLabel = (kind: string, reason: string, teamId?: string): string =>
+  `${kind}:${reason.replace(/ for .*| \(.*|: .*/u, "")}:${teamId ?? ""}`;
+
 export class DiceController {
   private eventBus: IEventBus;
   private rng: IRNGService;
@@ -41,7 +44,7 @@ export class DiceController {
   }
 
   public rollD3(reason: string, teamId?: string): number {
-    const roll = Math.ceil(this.rng.rollDie(6) / 2);
+    const roll = Math.ceil(this.rng.rollDie(6, rollLabel("d3", reason, teamId)) / 2);
     return this.reportSingleRoll(reason, roll, { diceType: "1d3", ...(teamId !== undefined && { teamId }) });
   }
 
@@ -49,7 +52,7 @@ export class DiceController {
     heads: { id: string; name: string },
     tails: { id: string; name: string }
   ): string {
-    const side = this.rng.rollDie(2);
+    const side = this.rng.rollDie(2, "coin");
     const winner = side === 1 ? heads : tails;
     this.emitDiceRoll({
       rollType: "Coin Toss",
@@ -63,7 +66,7 @@ export class DiceController {
   }
 
   public rollD6(reason: string, teamId?: string): number {
-    const roll = this.rng.rollDie(6);
+    const roll = this.rng.rollDie(6, rollLabel("d6", reason, teamId));
     return this.reportSingleRoll(reason, roll, { diceType: "1d6", ...(teamId !== undefined && { teamId }) });
   }
 
@@ -72,7 +75,7 @@ export class DiceController {
     count: number,
     teamId?: string
   ): number[] {
-    const rolls = this.rng.rollMultipleDice(count, 6);
+    const rolls = this.rng.rollMultipleDice(count, 6, rollLabel("nd6", reason, teamId));
     const total = rolls.reduce((sum, v) => sum + v, 0);
     this.emitDiceRoll({
       rollType: reason,
@@ -87,7 +90,7 @@ export class DiceController {
   }
 
   public roll2D6(reason: string, teamId?: string): number {
-    const rolls = this.rng.rollMultipleDice(2, 6);
+    const rolls = this.rng.rollMultipleDice(2, 6, rollLabel("2d6", reason, teamId));
     const total = rolls.reduce((sum, roll) => sum + roll, 0);
     this.emitDiceRoll({
       rollType: reason,
@@ -102,7 +105,7 @@ export class DiceController {
   }
 
   public rollLowerOf2D6(reason: string, teamId?: string): number {
-    const rolls = this.rng.rollMultipleDice(2, 6);
+    const rolls = this.rng.rollMultipleDice(2, 6, rollLabel("low2d6", reason, teamId));
     const lower = Math.min(...rolls);
     this.emitDiceRoll({
       rollType: reason,
@@ -117,7 +120,7 @@ export class DiceController {
   }
 
   public rollD8(reason: string, teamId?: string): number {
-    const roll = this.rng.rollDie(8);
+    const roll = this.rng.rollDie(8, rollLabel("d8", reason, teamId));
     return this.reportSingleRoll(reason, roll, { diceType: "1d8", ...(teamId !== undefined && { teamId }) });
   }
 
@@ -126,7 +129,7 @@ export class DiceController {
     count: number,
     teamId?: string
   ): number[] {
-    const rolls = this.rng.rollMultipleDice(count, 8);
+    const rolls = this.rng.rollMultipleDice(count, 8, rollLabel("nd8", reason, teamId));
     this.emitDiceRoll({
       rollType: reason,
       diceType: `${String(count)}d8`,
@@ -140,12 +143,12 @@ export class DiceController {
   }
 
   public rollD16(reason: string, teamId?: string): number {
-    const roll = this.rng.rollDie(16);
+    const roll = this.rng.rollDie(16, rollLabel("d16", reason, teamId));
     return this.reportSingleRoll(reason, roll, { diceType: "1d16", ...(teamId !== undefined && { teamId }) });
   }
 
   public rollBlockDice(numDice: number, teamId?: string): BlockResult[] {
-    const rawRolls = this.rng.rollMultipleDice(numDice, 6);
+    const rawRolls = this.rng.rollMultipleDice(numDice, 6, rollLabel("block", "", teamId));
     const results = rawRolls.map((r) =>
       BlockResolutionService.mapRollToResult(r)
     );
@@ -170,7 +173,7 @@ export class DiceController {
     effectiveTotal: number;
     needed: number;
   } {
-    const roll = this.rng.rollDie(6);
+    const roll = this.rng.rollDie(6, rollLabel("skill", reason, teamId));
     const effectiveTotal = Math.min(6, roll + modifier);
     const success = roll === 6 || (roll !== 1 && effectiveTotal >= target);
 
@@ -198,7 +201,7 @@ export class DiceController {
 
   public rollArmorCheck(
 { av,playerName,teamId,modifier=0,rollType }: { av: number; playerName?: string; teamId?: string; modifier?: number; rollType?: string; }  ): { broken: boolean; roll: number; rolls: number[] } {
-    const rolls = this.rng.rollMultipleDice(2, 6);
+    const rolls = this.rng.rollMultipleDice(2, 6, rollLabel("armour", rollType ?? "", teamId));
     const total = rolls.reduce((sum, roll) => sum + roll, 0);
     const broken = total + modifier >= av;
 
@@ -227,7 +230,7 @@ export class DiceController {
 
     rollType?: string
   ): { total: number; rolls: number[] } {
-    const rolls = this.rng.rollMultipleDice(2, 6);
+    const rolls = this.rng.rollMultipleDice(2, 6, rollLabel("injury", rollType ?? "", teamId));
     const total = rolls.reduce((sum, roll) => sum + roll, 0);
 
     const label = playerName ? `${playerName} Injury` : "Injury Roll";

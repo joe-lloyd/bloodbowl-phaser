@@ -13,6 +13,7 @@ export interface StudyJob {
   persistentInjuries?: boolean;
   inducements?: boolean;
   desperateMeasures?: boolean;
+  syncedDice?: boolean;
   format?: MatchFormat;
 }
 

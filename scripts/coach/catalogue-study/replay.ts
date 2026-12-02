@@ -10,12 +10,16 @@ import { createTelemetry } from "./telemetry";
 
 export function openTrace(file: string) {
   const trace = JSON.parse(gunzipSync(readFileSync(file)).toString()) as {
+    job?: { syncedDice?: boolean };
     initial: MatchSave;
     recording: MatchRecording;
   };
   return {
     recording: trace.recording,
-    game: new HeadlessGame({ matchSave: trace.initial }),
+    game: new HeadlessGame({
+      matchSave: trace.initial,
+      ...(trace.job?.syncedDice === true && { dice: "synced" }),
+    }),
   };
 }
 

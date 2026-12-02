@@ -40,10 +40,12 @@ export function withInducementFlag<Job extends StudyJob>(
 ): Job[] {
   const inducements = !args.includes("--no-inducements");
   const measures = args.includes("--desperate-measures");
+  const synced = args.includes("--synced-dice");
   return jobs.map((job) => ({
     ...job,
     inducements,
     ...(measures && { desperateMeasures: true }),
+    ...(synced && { syncedDice: true }),
   }));
 }
 
@@ -115,6 +117,7 @@ function studyGame(job: StudyJob, teams: [Team, Team]): HeadlessGame {
     startingPhase: GamePhase.SETUP,
     progressionEnabled: job.persistentInjuries ?? false,
     ...(job.format && { format: job.format }),
+    ...(job.syncedDice && { dice: "synced" }),
   });
   if (job.desperateMeasures) holdSimDesperateMeasures(game);
   return game;
