@@ -60,7 +60,9 @@ export function BucketTable({
 }) {
   const judged = (b: Bucket | JudgedBucket): b is JudgedBucket =>
     "replication" in b;
-  const replications = buckets.some((b) => judged(b));
+  const replications = buckets.some(
+    (b) => judged(b) && (b.flagged || b.replication !== null)
+  );
   const headers = ["Team feature", "Team-matches", "Change, 95% interval"];
   return (
     <BloodBowlTable
@@ -75,7 +77,7 @@ export function BucketTable({
           <td>
             <BucketChange bucket={bucket} />
           </td>
-          {judged(bucket) && (
+          {replications && judged(bucket) && (
             <td>
               <Replication bucket={bucket} />
             </td>
