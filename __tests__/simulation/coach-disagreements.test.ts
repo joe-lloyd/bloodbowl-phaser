@@ -93,7 +93,7 @@ describe("the disagreement miner", () => {
     expect(lesson?.options[0]?.choice.kind).toBe("move");
   }, 60_000);
 
-  it("records the move the Halfling planner made, priced with its roster's own weights", async () => {
+  it("records the move the Halfling planner made, priced with the planner's own weight layers", async () => {
     const { boards } = await sampleBoards({ gameType: "street-bowl", seed: 46, pairing: 11, perGame: 4 });
     const third = boards[2];
     const lesson = third ? await teach(third, { samples: 1, options: 2, seed: 1 }) : null;

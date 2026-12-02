@@ -290,7 +290,7 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     label: "Safe move chance",
     group: "risk",
     description:
-      "Lowest chance of making every dodge and rush that a support move needs. Lower lets players rush and dodge more to get into place.",
+      "Chance below which a support move counts as risky. A risky plan loses a tie to a safe plan of the same value; no move is dropped for its odds.",
   },
   turnoverBase: {
     label: "Turnover",

@@ -120,9 +120,7 @@ export type GameTypeWeights = Partial<Record<MatchType, Partial<Weights>>>;
 
 export const GAME_TYPE_WEIGHTS: GameTypeWeights = {};
 
-export const ROSTER_WEIGHTS: RosterWeights = {
-  [RosterName.HALFLING]: { safeMove: 0.82 },
-};
+export const ROSTER_WEIGHTS: RosterWeights = {};
 
 const ROSTERS = new Set<string>(Object.values(RosterName));
 
