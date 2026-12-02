@@ -5,7 +5,7 @@ import { type Candidate, enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import { type Activation, activations, planIdentity } from "./activations";
-import { readBoard } from "./board";
+import { type Board, readBoard } from "./board";
 import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
   availableActions,
@@ -13,6 +13,8 @@ import {
   declarationIndex,
   noteFor,
 } from "./planner";
+import { replyInputs } from "./replyFeatures";
+import { type ReplyModel, predictReply } from "./replyModel";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
 export interface SearchBudget {
@@ -70,17 +72,32 @@ interface ScorePlayoutArgs {
   w?: Weights | undefined;
   openingPlan?: Activation | undefined;
   evaluation?: EvaluationWeights | undefined;
+  reply?: ReplyEstimate | undefined;
 }
 
-export async function scorePlayout({
-  root,
-  us,
-  index,
-  seed,
-  w = DEFAULT_WEIGHTS,
-  openingPlan,
-  evaluation,
-}: ScorePlayoutArgs): Promise<number> {
+export type ReplyEstimate =
+  | { kind: "played" }
+  | { kind: "learned"; model: ReplyModel };
+
+type AtHandover = (board: Board) => number | null;
+
+export interface PlayoutTrace {
+  final: number;
+  handover: { value: number; inputs: number[] } | null;
+}
+
+async function runPlayout(
+  {
+    root,
+    us,
+    index,
+    seed,
+    w = DEFAULT_WEIGHTS,
+    openingPlan,
+    evaluation,
+  }: ScorePlayoutArgs,
+  atHandover: AtHandover | undefined
+): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
@@ -93,8 +110,26 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  await finishPlayout({ game, us, startScore, policy, rng });
-  return evaluate(readBoard(game, us), evaluation);
+  const early = await finishPlayout({ game, us, startScore, policy, rng, atHandover });
+  return early ?? evaluate(readBoard(game, us), evaluation);
+}
+
+export async function scorePlayout(args: ScorePlayoutArgs): Promise<number> {
+  const reply = args.reply;
+  if (reply?.kind !== "learned") return runPlayout(args, undefined);
+  return runPlayout(args, (board) => {
+    const ended = evaluate(board, args.evaluation);
+    return ended + predictReply(reply.model, [ended, ...replyInputs(board)]);
+  });
+}
+
+export async function tracePlayout(args: ScorePlayoutArgs): Promise<PlayoutTrace> {
+  let handover: PlayoutTrace["handover"] = null;
+  const final = await runPlayout(args, (board) => {
+    handover = { value: evaluate(board, args.evaluation), inputs: replyInputs(board) };
+    return null;
+  });
+  return { final, handover };
 }
 
 interface FinishPlayoutArgs {
@@ -103,6 +138,7 @@ interface FinishPlayoutArgs {
   startScore: GameState["score"];
   policy: Coach;
   rng: CoachRng;
+  atHandover: AtHandover | undefined;
 }
 
 async function finishPlayout({
@@ -111,36 +147,42 @@ async function finishPlayout({
   startScore,
   policy,
   rng,
-}: FinishPlayoutArgs): Promise<void> {
+  atHandover,
+}: FinishPlayoutArgs): Promise<number | null> {
   let handedOver = false;
   const seats = game.ctx.gameService.getSeating().seats.length;
   const commands = (PLAYOUT_COMMANDS * seats) / 2;
   for (let steps = 0; steps < commands; steps++) {
-    if (game.ctx.gameService.getState().activeTeamId !== us) handedOver = true;
-    if (
-      playoutOver({
-        game: game,
-        us: us,
-        startScore: startScore,
-        handedOver: handedOver,
-      })
-    )
-      break;
-    const point = await enumerateDecision(game, null);
-    if (point.candidates.length === 0) break;
-    const { index } = await policy.choose({
-      game,
-      get snapshot() {
-        return game.snapshot();
-      },
-      point,
-      rng,
-    });
-    const candidate = point.candidates[index];
-    if (!candidate)
-      throw new RangeError(`Coach selected missing candidate ${String(index)}`);
-    if (await executeCandidate(game, candidate)) break;
+    const handing: boolean =
+      !handedOver && game.ctx.gameService.getState().activeTeamId !== us;
+    handedOver ||= handing;
+    if (playoutOver({ game, us, startScore, handedOver })) break;
+    const stop = handing && atHandover ? atHandover(readBoard(game, us)) : null;
+    if (stop !== null) return stop;
+    if (await playStep(game, policy, rng)) break;
   }
+  return null;
+}
+
+async function playStep(
+  game: HeadlessGame,
+  policy: Coach,
+  rng: CoachRng
+): Promise<boolean> {
+  const point = await enumerateDecision(game, null);
+  if (point.candidates.length === 0) return true;
+  const { index } = await policy.choose({
+    game,
+    get snapshot() {
+      return game.snapshot();
+    },
+    point,
+    rng,
+  });
+  const candidate = point.candidates[index];
+  if (!candidate)
+    throw new RangeError(`Coach selected missing candidate ${String(index)}`);
+  return executeCandidate(game, candidate);
 }
 
 interface PlayoutOverArgs {
@@ -182,7 +224,13 @@ export interface PlayoutRound {
 
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
-function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
+interface PlayoutSettings {
+  w: Weights;
+  evaluation: EvaluationWeights | undefined;
+  reply: ReplyEstimate | undefined;
+}
+
+function playoutsHere({ w, evaluation, reply }: PlayoutSettings): Playouts {
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
     const rows: number[][] = [];
@@ -199,6 +247,7 @@ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
             w: w,
             openingPlan: plans?.[k],
             evaluation,
+            reply,
           })
         );
       }
@@ -214,6 +263,7 @@ interface SearchCoachOptions {
   budget: SearchBudget;
   playouts?: Playouts;
   evaluation?: EvaluationWeights;
+  reply?: ReplyEstimate;
 }
 
 interface SearchEnvironment {
@@ -380,7 +430,13 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     weights,
     environment: {
       budget: options.budget,
-      playouts: options.playouts ?? playoutsHere(weights, options.evaluation),
+      playouts:
+        options.playouts ??
+        playoutsHere({
+          w: weights,
+          evaluation: options.evaluation,
+          reply: options.reply,
+        }),
     },
   };
   return {
