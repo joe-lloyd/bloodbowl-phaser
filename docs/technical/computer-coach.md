@@ -38,6 +38,7 @@ offers and never builds a command itself. Its code is in
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
+| `lastingPlan.ts`                  | Which game plan the board calls for, and when to choose again       |
 | `feeding.ts`, `feedingSupport.ts` | Vampire endpoints and native Thrall support preparation             |
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
 | `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups, Set Piece and more  |
@@ -565,15 +566,53 @@ change with the team.
 
 ### Game plans and variety
 
-Standard draws a game plan for each match: balanced, aerial, flank, grind or
+Standard keeps a game plan for each match: balanced, aerial, flank, grind or
 bash. A plan adds a few points to the kinds of activation it favours, such as
 passes and throws for aerial or blocks for bash. The flank plan also turns on
 the wide runner. At each declaration Standard
 may take any plan within 8 points of the best, where a touchdown is 100. The
 closer plan is the likelier pick. A close call never puts an action whose
 failure is a Turnover ahead of a safe best plan. The coach's own random stream
-makes these picks, so the game's dice and replays are unchanged. Hard and
-Legend search for the best play and draw no game plan.
+makes these picks, so the game's dice and replays are unchanged.
+
+`lastingPlan.ts` chooses the plan from the board at the coach's first decision
+of the match, never from the team's name. It reads the team's players still
+able to play, the ones not injured, dead or sent off:
+
+- Running: the mean of the two best ball handlers' carrying odds, from
+  `threatTargets.ts`: pick-up, pace and one dodge, less Bone Head and the like.
+- Throwing: the best pair of thrower and receiver, the pass roll times the
+  catch.
+- The rules: passing counts for more where the ball does not bounce (Beach
+  Bowl), over barricades (Gutter Bowl street) and on a longer pitch, and less
+  where it bounces twice.
+- Size: ST and AV against the opponents'.
+
+Running's share of running plus throwing rates grind, and the rest rates
+aerial. Flank is grind scaled by how wide the pitch is, less 4 points, so it is
+never the best plan. Bash is 25 points plus 10 for each point of ST edge,
+counting half a point for each point of AV. Balanced is a flat 25. Grind gains
+5 points while the team leads. Aerial gains 5 while it trails in the last two
+turns. Standard draws a plan from the ratings within its 8-point margin, so the
+same board still gives different matches.
+
+The plan lasts until a trigger: one of the two handlers it was chosen around
+is injured or sent off, someone scores, the second half starts, or the half
+reaches its last two turns. At a trigger the coach rates the plans again and
+switches only to a plan more than 10 points ahead of its own. That margin sits
+above Standard's 8-point margin, so a plan Standard drew from the close ones
+is not dropped as soon as a trigger fires. A trigger that moves the ratings by
+only a few points, such as one handler hurt while another remains, keeps the
+plan. In `__tests__/simulation/lasting-plans.test.ts`, a team with two fast
+handlers, slow catchers and an average arm rates grind 28.4 and aerial 21.6.
+With both handlers injured, running's share falls from 0.57 to 0.38, aerial
+leads grind by 12.5 points, and the team switches to aerial. With one handler
+left, aerial leads by 2.4 points and the team keeps grind.
+
+The planner and Hard follow the same plan scaled by the weight `planLean`,
+which is 0, so they use no plan. With `planLean` above 0 the planner takes the
+best plan, with no draw, and Hard's playouts follow it too. Legend searches the
+same way.
 
 ## The lookahead
 
