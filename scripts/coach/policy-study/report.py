@@ -154,7 +154,7 @@ def attach_luck(games, folder):
         ledger = json.loads((folder / (g["id"] + ".json")).read_text())
         if ledger["hash"] != g["verifiedHash"]:
             raise ValueError("Luck ledger replayed a different game: " + g["id"])
-        g["luck"] = ledger["luck"]
+        g["luck"] = ledger["luck"] + ledger.get("position", [])
 
 
 def analyse(manifest, all_games, blocks, excluded):

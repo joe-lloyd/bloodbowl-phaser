@@ -4,7 +4,7 @@ import { GameEventNames } from "../../../src/types/events";
 
 type Side = 0 | 1;
 
-interface LuckTally {
+export interface LuckTally {
   side: Side;
   roll: string;
   rolls: number;

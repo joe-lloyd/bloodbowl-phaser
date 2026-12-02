@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { createLuckLedger } from "../../scripts/coach/catalogue-study/luck";
+import { playStudyGame } from "../../scripts/coach/catalogue-study/play";
+import { replayLedgers } from "../../scripts/coach/catalogue-study/positionLuck";
+import { studySchedule } from "../../scripts/coach/catalogue-study/schedule";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import { plannerCoach } from "../../src/simulation/ai/planner";
 import { RosterName } from "../../src/types/Team";
@@ -55,4 +61,20 @@ describe("luck ledger", () => {
     expect(count((roll) => roll === "Block knock")).toBe(seen.blockDice);
     expect(count((roll) => /Armou?r/.test(roll))).toBe(seen.armour);
   }, 60_000);
+
+  it("replays a saved game into the ledger it recorded, and forcing dice leaves the replay intact", async () => {
+    const out = mkdtempSync(path.join(tmpdir(), "bb7-luck-"));
+    try {
+      const job = fixtureValue(studySchedule().find((j) => j.cohort === "calibration"));
+      const played = await playStudyGame(job, out);
+      const replayed = await replayLedgers(path.join(out, "traces", `${job.id}.json.gz`), 6);
+      const [home, away] = replayed.position ?? [];
+
+      expect(replayed.luck).toEqual(played.luck);
+      expect(fixtureValue(home).rolls).toBeGreaterThan(10);
+      expect(fixtureValue(away).rolls).toBe(fixtureValue(home).rolls);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 120_000);
 });
