@@ -8,7 +8,7 @@ type Estimate = LabResult["pooled"];
 type Bucket = LabResult["buckets"][number];
 type JudgedBucket = Judgement["buckets"][number];
 
-export function Change({
+function Change({
   value,
   interval,
 }: {
