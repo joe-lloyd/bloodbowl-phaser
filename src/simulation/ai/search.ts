@@ -28,15 +28,18 @@ export const BUDGETS = {
   legend: { samples: 16, options: 4, deadlineMs: 4000 },
 } as const satisfies Record<string, SearchBudget>;
 
-interface Option {
+export interface Option {
   index: number;
   activation: Activation;
 }
 
 const PLAYOUT_COMMANDS = 200;
 
-function shortlist(context: CoachContext, w: Weights, size: number): Option[] {
-  const { game, point } = context;
+export function shortlist(
+  { game, point }: Pick<CoachContext, "game" | "point">,
+  w: Weights,
+  size: number
+): Option[] {
   const board = readBoard(game, point.teamId);
   const out: Option[] = [];
   const seen = new Set<string>();
