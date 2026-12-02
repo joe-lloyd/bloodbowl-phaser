@@ -40,15 +40,22 @@ def in_bucket(bucket):
     return lambda row: bucket_of(feature, row[feature]) == bucket
 
 
+def one_sided(manifest):
+    """The candidate at Hard against a frozen coach that is not Hard: an arm of the one-sided pilot."""
+    return manifest.get("candidate") == "hard" and manifest.get("opponent") != "hard"
+
+
 def read_folder(folder, game_type=None):
     """Rows and whether they carry features. A report saved before features has neither columns nor manifest."""
+    manifest_file = folder / "manifest.json"
+    if manifest_file.exists() and one_sided(json.loads(manifest_file.read_text())):
+        sys.exit(f"{folder} is an arm of a one-sided Hard pilot, a screen with no ship verdict; score it with one_sided.py")
     with (folder / "team-games.csv").open() as source:
         rows = list(csv.DictReader(source))
     for row in rows:
         row.setdefault("depleted", "0")
     if rows and all(rows[0].get(column, "") != "" for column in (*UNKNOWN_FEATURES, "game_type")):
         return rows, True
-    manifest_file = folder / "manifest.json"
     if not manifest_file.exists():
         for row in rows:
             row["game_type"] = row.get("game_type") or game_type or "unknown"
@@ -62,18 +69,24 @@ def read_folder(folder, game_type=None):
     return rows, True
 
 
+def folder_rows(folders, game_types=None):
+    """Every folder's rows, each block keyed by its folder, and whether all of them carry features."""
+    rows, recorded = [], True
+    for index, folder in enumerate(folders):
+        own, own_recorded = read_folder(folder, (game_types or {}).get(folder))
+        recorded = recorded and own_recorded
+        for row in own:
+            row["blk"] = f"{index}/{row['block']}"
+            rows.append(row)
+    return rows, recorded
+
+
 class Scorer:
     """Every group resamples the same block draws, so a group's interval matches a fresh reseed."""
 
-    def __init__(self, folders, game_types=None):
-        self.rows = []
-        self.recorded = True
-        for index, folder in enumerate(folders):
-            rows, recorded = read_folder(folder, (game_types or {}).get(folder))
-            self.recorded = self.recorded and recorded
-            for row in rows:
-                row["blk"] = f"{index}/{row['block']}"
-                self.rows.append(row)
+    def __init__(self, rows, recorded=True):
+        self.rows = rows
+        self.recorded = recorded
         self.keys = list(dict.fromkeys(r["blk"] for r in self.rows))
         position = {k: i for i, k in enumerate(self.keys)}
         rng = random.Random(7)
@@ -132,7 +145,7 @@ def replicated(buckets, replications):
         if not row["flagged"] or not folders:
             row["replication"] = None
             continue
-        score = Scorer(folders).estimate(in_bucket(row["id"]))
+        score = Scorer(*folder_rows(folders)).estimate(in_bucket(row["id"]))
         if score["change"] is None:
             sys.exit(f"The replication of {row['id']} holds no team-matches in that bucket")
         row["replication"] = {**score, "stands": score["high"] < 0}
@@ -155,7 +168,7 @@ def verdict(pooled, game_types, buckets):
 
 
 def score(folders, replications=None, focus=None, game_types=None):
-    scorer = Scorer(folders, game_types)
+    scorer = Scorer(*folder_rows(folders, game_types))
     games = len({r["blk"].split("/")[0] + r["game"] for r in scorer.rows})
     pooled = {"games": games, **scorer.estimate(lambda r: True, .5)}
     game_types = [{"gameType": t, "games": len({r["game"] for r in scorer.rows if r["game_type"] == t}),

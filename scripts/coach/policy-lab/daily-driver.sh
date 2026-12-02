@@ -2,7 +2,7 @@
 # Export immutable revisions, run gates and acquire replay-verified matches on Daily Driver.
 set -euo pipefail
 mode="${1:-full}"
-case "$mode" in full|pilot|study) ;; *) echo 'Usage: daily-driver.sh [full|pilot|study]' >&2; exit 2;; esac
+case "$mode" in full|pilot|study|one-sided) ;; *) echo 'Usage: daily-driver.sh [full|pilot|study|one-sided]' >&2; exit 2;; esac
 cd "$(git rev-parse --show-toplevel)"
 if ! git diff --quiet HEAD || test -n "$(git ls-files --others --exclude-standard)"; then
   echo 'Commit acquisition inputs before exporting them.' >&2
@@ -25,6 +25,7 @@ if test "$mode" = full && test "$game_type" != sevens; then echo 'The full lab p
 case "$rosters" in *[!A-Za-z\ ,]*) echo 'BB7_ROSTERS lists roster names separated by commas' >&2; exit 2;; esac
 case "$tag" in *[!a-z0-9-]*) echo 'BB7_LAB_TAG takes lowercase letters, digits and hyphens' >&2; exit 2;; esac
 with_weights=no
+if test "$mode" = one-sided && test -n "$weights"; then echo 'The one-sided pilot plays Hard, which takes no weight file' >&2; exit 2; fi
 if test -n "$weights"; then
   test -f "$weights" || { echo 'BB7_WEIGHTS must name a weight file' >&2; exit 2; }
   with_weights=yes
@@ -78,6 +79,34 @@ plays() {
 common=(--lab --baseline "$lab_root/frozen" --baseline-revision "$baseline" --revision "$revision" --workers 8)
 if test "$game_type" != sevens; then common+=(--game-type "$game_type"); fi
 if test "$with_weights" = yes; then common+=(--weights "$lab_root/candidate-weights.json"); fi
+# One-sided Hard pilot: the candidate's Hard and the frozen Hard each play the frozen planner on 10 pairs per game type.
+# The seeds come from the frozen revision, so the frozen arm is played once per revision and reused. A screen only.
+if test "$mode" = one-sided; then
+  if ! test -f "$lab_root/frozen/scripts/coach/policy-study/candidate.ts"; then
+    echo 'The frozen revision predates --candidate hard, so it cannot play the frozen arm' >&2; exit 2
+  fi
+  one_sided_seed=$((35000000 + 16#${baseline:0:6} * 100))
+  arm=(--lab --candidate hard --opponent planner --blocks 10 --baseline "$lab_root/frozen" --baseline-revision "$baseline" --workers 8)
+  pairs=()
+  index=0
+  for type in sevens street-bowl gutter-bowl beach-bowl; do
+    seed=$((one_sided_seed + index * 1000000))
+    index=$((index + 1))
+    frozen_arm="/Users/joelloyd/tmp/bb7-one-sided-frozen/$baseline-$type-$seed"
+    (cd "$lab_root/frozen" && pnpm exec tsx scripts/coach/policy-study/run.ts "${arm[@]}" --revision "$baseline" --game-type "$type" --seed-base "$seed" --out "$frozen_arm")
+    pnpm exec tsx scripts/coach/policy-study/run.ts "${arm[@]}" --revision "$revision" --game-type "$type" --seed-base "$seed" --out "$lab_root/one-sided-$type"
+    candidate_report="$lab_root/reports/one-sided-$type"
+    frozen_report="$lab_root/reports/one-sided-frozen-$type"
+    python3 scripts/coach/policy-study/report.py --run "$lab_root/one-sided-$type" --out "$candidate_report"
+    python3 scripts/coach/policy-study/report.py --run "$frozen_arm" --out "$frozen_report"
+    python3 scripts/coach/policy-lab/check.py "$candidate_report"
+    python3 scripts/coach/policy-lab/check.py "$frozen_report"
+    pairs+=("$candidate_report=$frozen_report")
+  done
+  (cd scripts/coach/policy-study && python3 -B one_sided.py "${pairs[@]}") | tee "$lab_root/reports/one-sided.txt"
+  printf 'Saved lab evidence: %s\n' "$lab_root"
+  exit 0
+fi
 # A study plays fresh seeds of one game type, kept to the named rosters' games when any are named.
 if test "$mode" = study; then
   if test "$rosters" = -; then focus=(); else focus=(--rosters "$rosters"); fi

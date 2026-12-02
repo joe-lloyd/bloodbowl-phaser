@@ -22,6 +22,16 @@ BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=gutt
   scripts/coach/policy-lab/daily-driver.sh study
 ```
 
+## One-sided Hard pilot
+
+`one-sided` mode screens a Hard change with one Hard coach per game in place of two. In each of the four game types, the candidate's code plays Hard against the frozen planner on 10 pairs, and the frozen code plays Hard against the same planner on the same games. `one_sided.py` scores the candidate arm's points share minus the frozen arm's, pooled and per game type, and writes `reports/one-sided.txt`. The seeds come from the frozen revision, so the frozen arm is played once per revision, kept in `~/tmp/bb7-one-sided-frozen/` on Daily Driver, and reused by every later candidate against that revision. The first candidate against a revision pays for both arms, so it costs what a head-to-head pilot costs. The frozen revision must include `--candidate hard`.
+
+It is a screen and never a ship verdict. It measures strength against the planner, which need not carry over to play against Hard, and its seeds are reused across candidates, against the fresh-seed rule. It says stop when the pooled change is below -1.0 points and otherwise sends the change to the head-to-head Hard lab. `score.py` refuses its reports.
+
+```sh
+BB7_BASELINE=<main sha> scripts/coach/policy-lab/daily-driver.sh one-sided
+```
+
 ## Plays and moments
 
 After confirmation, Standard and the pilot, `usage.ts` replays every saved game and names each declaration by its coach note: a carrier throw, a pass, a flank run, a launch setup and so on. For each play and policy it counts uses, scores that turn or the next, and turnovers during the activation. `moments.ts` writes `moments/index.html` with that table and the candidate's scoring moments, rarest plays first. Each moment links to a playback of its match opened at the declaration. `fouls.ts` writes `fouls-summary.json`, which counts each policy's Fouls by roster and fouler position. For each group it counts send-offs and how the target ended the activation: Stunned, out of the drive, or a casualty. `scorecard.ts` then writes `scorecard.html` and `scorecard.json` in the stage's report. It gives each roster its strength, how often it scores, touchdowns and casualties each way, Fouls, and the plays it makes more than the field. Strength is the points share it would take from an average opponent. The schedule pairs each roster with only a few others, so strength is fitted from all its games, and the raw share is shown beside it. When the schedule splits the rosters into groups that never meet, as the pilot's can, no strength can be fitted and rosters are judged on raw points. It holds each roster to the standard of its tier, set in `STANDARDS`. A roster's points bar is the lower of its tier's bar and the share of points people took with that race on FUMBBL, in `RACE_RATES`; the scorecard marks each bar that share capped. Each run draws a fresh schedule, so a strength moves by several points between runs. The change column, the roster's points under the candidate minus under the frozen policy in the same games, is what a change did for that roster. Confirmation pools both sides, because both play the best planner. Standard passes `--candidate-only`. Run them by hand on any stage:
