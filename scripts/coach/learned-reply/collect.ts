@@ -3,10 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
 import { playStudyGame } from "../catalogue-study/play";
-import type { StudyJob } from "../catalogue-study/model";
-import { labInventory } from "../policy-lab/teams";
 import { readGameType } from "../../../src/game/variants/gameTypes";
-import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import { BUDGETS, createSearchCoach } from "../../../src/simulation/ai/search";
 import type { Coach } from "../../../src/simulation/coach";
 import { REPLY_INPUTS } from "../../../src/simulation/ai/replyFeatures";
@@ -16,6 +13,7 @@ import {
   loggingPlayouts,
   recordingChoices,
 } from "./searchLog";
+import { labGame } from "./labGame";
 
 const { values } = parseArgs({
   options: {
@@ -29,28 +27,6 @@ const games = Number(values.games);
 const firstSeed = Number(values.seed);
 const out = path.resolve(values.out);
 const gameType = readGameType(values["game-type"]);
-const variants = labInventory(gameType);
-const venues = gameTypeRules(gameType).venues;
-
-const mix = (seed: number, salt: number) =>
-  (Math.imul(seed ^ salt, 0x9e_37_79_b1) >>> 0) % variants.length;
-
-function jobFor(seed: number): { job: StudyJob; picks: [number, number] } {
-  const a = mix(seed, 0x51_7c);
-  const b = (a + 1 + (mix(seed, 0x2f_a3) % (variants.length - 1))) % variants.length;
-  const venue = venues[seed % venues.length] ?? venues[0];
-  const job: StudyJob = {
-    id: `reply-${gameType}-${String(seed)}`,
-    cohort: "hard",
-    pair: `${String(a)}-${String(b)}`,
-    seed,
-    templates: [String(a), String(b)],
-    coaches: ["hard", "hard"],
-    ...(gameType !== "sevens" && { format: { gameType, venue } }),
-  };
-  return { job, picks: [a, b] };
-}
-
 function hardFor(log: SearchLog, side: 0 | 1): Coach {
   return recordingChoices(
     createSearchCoach({
@@ -90,19 +66,12 @@ function linesOf(log: SearchLog): string[] {
   ];
 }
 
-function teamAt(i: number) {
-  const variant = variants[i];
-  if (!variant) throw new RangeError(`No lab team ${String(i)}`);
-  return structuredClone(variant.team);
-}
-
 mkdirSync(out, { recursive: true });
 for (let seed = firstSeed; seed < firstSeed + games; seed++) {
-  const { job, picks } = jobFor(seed);
+  const { job, teams } = labGame(gameType, seed);
+  const [first, second] = teams;
   const log = emptyLog();
   const started = performance.now();
-  const first = teamAt(picks[0]);
-  const second = teamAt(picks[1]);
   const result = await playStudyGame(job, out, [first, second], [
     hardFor(log, 0),
     hardFor(log, 1),

@@ -74,13 +74,19 @@ async function traceRow(
   return traces;
 }
 
+function positionsOf(round: PlayoutRound, search: LoggedSearch): number[] {
+  const { plans } = search;
+  if (plans && round.plans)
+    return round.plans.map((plan) => plans.indexOf(plan));
+  return round.indices.map((index) => search.options.indexOf(index));
+}
+
 function finalsFor(
-  round: PlayoutRound,
-  search: LoggedSearch,
+  positions: readonly number[],
   traces: readonly PlayoutTrace[]
 ): number[] {
-  return round.indices.map((index) => {
-    const trace = traces[search.options.indexOf(index)];
+  return positions.map((at) => {
+    const trace = traces[at];
     if (!trace) throw new RangeError("A round named an option outside its search");
     return trace.final;
   });
@@ -108,12 +114,13 @@ export function loggingPlayouts(log: SearchLog, side: 0 | 1): Playouts {
     if (!known && search.id % TWIN_EVERY === 0)
       await traceTwin(log, round, search);
     const started = performance.now();
-    search.rounds.push(round.indices);
+    const positions = positionsOf(round, search);
+    search.rounds.push(positions);
     const rows: number[][] = [];
     for (const seed of round.seeds) {
       const traces = await traceRow(round, search, seed);
       log.rows.push({ search: search.id, seed, twin: false, traces });
-      rows.push(finalsFor(round, search, traces));
+      rows.push(finalsFor(positions, traces));
     }
     search.ms += performance.now() - started;
     return rows;
