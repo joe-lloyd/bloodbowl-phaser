@@ -1,4 +1,5 @@
 import { type GameType } from "../../../src/game/variants/gameTypes";
+import { type Square } from "../../../src/simulation/ai/board";
 import { type Choice } from "./describe";
 import { type MinedMatch } from "./schema";
 import { type Lesson } from "./teacher";
@@ -46,9 +47,17 @@ function phrase(choice: Choice): string {
   return choice.intent === "reposition" ? "moves a support player" : `moves a player (${choice.intent})`;
 }
 
+const same = (a: Square, b: Square) => a.x === b.x && a.y === b.y;
+
+function searchPhrase(planner: Choice, search: Choice): string {
+  const said = phrase(search);
+  if (said !== phrase(planner)) return said;
+  return same(planner.from, search.from) ? `${said} with the same player elsewhere` : `${said} with another player`;
+}
+
 function patternOf({ lesson, planner, search }: Disagreement): { key: string; label: string } {
   const { ball, toAct } = lesson.situation;
-  const [first, second] = [phrase(planner), phrase(search)];
+  const [first, second] = [phrase(planner), searchPhrase(planner, search)];
   return {
     key: [first, second, ball, toActBucket(toAct)].join("|"),
     label: `The planner ${first}; the search ${second}. ${BALL_PHRASE[ball]}, ${toActBucket(toAct)}`,
@@ -66,10 +75,17 @@ export function disagreementsOf(matches: readonly MinedMatch[]): Disagreement[] 
   );
 }
 
-export function groupsOf(disagreements: readonly Disagreement[]): Group[] {
+type Pattern = (member: Disagreement) => { key: string; label: string };
+
+export function pairOf({ planner, search }: Disagreement): { key: string; label: string } {
+  const label = `${planner.kind} to ${search.kind}`;
+  return { key: label, label };
+}
+
+export function groupsOf(disagreements: readonly Disagreement[], pattern: Pattern = patternOf): Group[] {
   const byKey = new Map<string, Group>();
   for (const member of disagreements) {
-    const { key, label } = patternOf(member);
+    const { key, label } = pattern(member);
     const group = byKey.get(key) ?? { key, label, count: 0, meanGap: 0, weight: 0, members: [] };
     group.members.push(member);
     byKey.set(key, group);

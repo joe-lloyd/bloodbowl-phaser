@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { type Square } from "../../../src/simulation/ai/board";
 import { type Choice, type Drawing } from "./describe";
-import { type Disagreement, disagreementsOf, type Group, groupsOf, type Rate, ratesBy } from "./groups";
+import { type Disagreement, disagreementsOf, type Group, groupsOf, pairOf, type Rate, ratesBy } from "./groups";
 import { isEntry } from "../policy-lab/lab";
 import { type MinedMatch, readMinedFile } from "./schema";
 import { type Lesson } from "./teacher";
@@ -51,8 +51,11 @@ ${pieces(drawing)}${ball}${arrow(planner.from, planner.aim, "#f87171")}${arrow(s
 </svg>`;
 }
 
-const describeChoice = (choice: Choice) =>
-  `${choice.kind} (${choice.intent})${choice.rolls.length > 0 ? `, ${choice.rolls.join(", ")}` : ", no rolls"}`;
+function describeChoice(choice: Choice): string {
+  const intent = choice.intent === choice.kind.replace("-", "") ? "" : ` (${choice.intent})`;
+  const rolls = choice.rolls.length > 0 ? choice.rolls.join(", ") : "no rolls";
+  return `${choice.kind}${intent}, ${rolls}`;
+}
 
 function situationLine({ situation: s }: Lesson, gameType: string): string {
   const carrier = s.carrierToGoal === null ? "" : `, carrier ${String(s.carrierToGoal)} from the end zone`;
@@ -89,8 +92,15 @@ function groupSection(group: Group, rank: number): string {
   const largest = [...group.members].sort((a, b) => b.lesson.gap - a.lesson.gap)[0];
   const facts = `Turns left ${fixed(meanBy(group.members, (m) => s(m).turnsLeft), 1)}, lead ${fixed(meanBy(group.members, (m) => s(m).lead), 1)}, re-rolls ${fixed(meanBy(group.members, (m) => s(m).rerolls), 1)}, acted ${fixed(meanBy(group.members, (m) => s(m).acted), 1)}`;
   return `<section><h3>${String(rank)}. ${escape(group.label)}</h3>
-<p>${String(group.count)} boards, mean gap ${fixed(group.meanGap, 3)} TD, weight ${fixed(group.weight, 2)}. ${facts}.</p>
+<p>${String(group.count)} ${group.count === 1 ? "board" : "boards"}, mean gap ${fixed(group.meanGap, 3)} TD, weight ${fixed(group.weight, 2)}. ${facts}.</p>
 ${largest ? example(largest) : ""}</section>`;
+}
+
+function pairTable(disagreements: readonly Disagreement[]): string {
+  const rows = groupsOf(disagreements, pairOf)
+    .map((g) => `<tr><td>${escape(g.label)}</td><td>${String(g.count)}</td><td>${fixed(g.meanGap, 3)}</td><td>${fixed(g.weight, 2)}</td></tr>`)
+    .join("");
+  return `<table><tr><th>Planner to search</th><th>Boards</th><th>Mean gap</th><th>Weight</th></tr>${rows}</table>`;
 }
 
 function rateTable(title: string, rates: readonly Rate[]): string {
@@ -128,10 +138,11 @@ function renderReport(matches: readonly MinedMatch[]): string {
   const skipped = matches.reduce((sum, m) => sum + m.skipped, 0);
   const disagreements = disagreementsOf(matches);
   const groups = groupsOf(disagreements);
-  const head = `<p>${String(matches.length)} planner matches, ${String(boards)} boards searched, ${String(skipped)} skipped with one option. The search beat the planner by more than twice its noise on ${String(disagreements.length)} boards (${percent(disagreements.length, boards)}), in ${String(groups.length)} patterns.</p>
+  const head = `<p>${String(matches.length)} planner matches, ${String(boards)} boards searched, ${String(skipped)} skipped with fewer than two options. The search beat the planner by more than twice its noise on ${String(disagreements.length)} boards (${percent(disagreements.length, boards)}), in ${String(groups.length)} patterns.</p>
 <p>Arrows: <span class="red">the planner's choice</span>, <span class="green">the search's best</span>. Blue is the side to move, orange the opponent, rings are players down. The shaded column is the end zone the side to move attacks. Gaps are in touchdowns of the position score.</p>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coach disagreements</title><style>${STYLE}</style></head>
 <body><main><h1>Where the planner and a deep search disagree</h1>${head}
+<h2>Action pairs by count times gap</h2>${pairTable(disagreements)}
 <h2>Patterns by count times gap</h2>${groups.slice(0, SHOWN_GROUPS).map((g, i) => groupSection(g, i + 1)).join("")}
 <h2>Clear disagreements by situation</h2>${rateTables(matches)}</main></body></html>`;
 }
