@@ -25,12 +25,13 @@ export function bestCarriers(team: Team, count: number): number[] {
     .map((p) => p.number);
 }
 
+const rank = (pair: string) =>
+  createHash("sha256").update(pair).digest().readUInt32BE(0);
+
 export function withDepletedPairs(
   jobs: PolicyJob[],
   teamOf: (variantId: string) => Team
 ): PolicyJob[] {
-  const rank = (pair: string) =>
-    createHash("sha256").update(pair).digest().readUInt32BE(0);
   const pairs = [...new Set(jobs.map((j) => j.pair))];
   const chosen = pairs
     .map((pair) => ({ pair, rank: rank(pair) }))
