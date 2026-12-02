@@ -40,6 +40,8 @@ export interface Context {
 
   plainRoutes: (p: Player) => Map<number, Route>;
 
+  moveRoutes: (p: Player) => Map<number, Route>;
+
   removal: (target: Player) => Removal;
 }
 
@@ -57,6 +59,7 @@ export function context({
   skillPlans = true,
 }: ContextArgs): Context {
   const teamReroll = board.gs.getRerollArbiter().teamRerollAvailable(board.us);
+  const spareReroll = teamReroll && board.rerolls > board.turnsLeft;
 
   const plainCache = new Map<string, Map<number, FoundRoute>>();
   const rerollCache = new Map<string, Map<number, FoundRoute>>();
@@ -97,7 +100,7 @@ export function context({
     w,
     available,
     teamReroll,
-    spareReroll: teamReroll && board.rerolls > board.turnsLeft,
+    spareReroll,
     urgency: (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed),
     casualty:
       w.casualtyHit *
@@ -107,6 +110,7 @@ export function context({
     turnover: exposure(board, w, null),
     routes: teamReroll ? rerollRoutes : plainRoutes,
     plainRoutes,
+    moveRoutes: spareReroll ? rerollRoutes : plainRoutes,
     removal,
   };
 }
@@ -203,11 +207,15 @@ export function scoreChanceOf(c: Context, player: Player): number {
 }
 
 export function bestReach(c: Context, player: Player): number {
-  let best = toGoal(c.board, player.gridPosition);
-  for (const route of c.plainRoutes(player).values())
-    if (route.chance >= c.w.safeMove)
-      best = Math.min(best, toGoal(c.board, route.to));
-  return best;
+  const here = toGoal(c.board, player.gridPosition);
+  const square = c.w.advance * c.urgency;
+  if (square <= 0) return here;
+  let best = 0;
+  for (const route of c.moveRoutes(player).values()) {
+    const gained = (here - toGoal(c.board, route.to)) * square;
+    best = Math.max(best, gamble(c, route.chance, gained));
+  }
+  return here - best / square;
 }
 
 function phaseGoal(board: Board, available: Available): Context["goal"] {

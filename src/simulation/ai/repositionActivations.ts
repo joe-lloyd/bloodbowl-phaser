@@ -31,6 +31,7 @@ import { passTarget, throwConditions } from "../../game/rules/rollPreview";
 import { d6, withReroll } from "./chance";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
+import { hungry } from "./feedingSupport";
 import { THROW_REACH, throwersFor } from "./teammateActivations";
 import {
   exposureCost,
@@ -121,9 +122,9 @@ function deepReceiver(c: Context, carrier: Player): Player | undefined {
     p.stats.AG - (hasSkill(p.skills, SkillType.CATCH) ? 1 : 0);
   const canGo = (p: Player) =>
     isDeep({ c: c, from: at, s: p.gridPosition, receiver: p }) ??
-    [...c.plainRoutes(p).values()].some(
+    [...c.moveRoutes(p).values()].some(
       (r) =>
-        r.chance >= c.w.safeMove &&
+        gamble(c, r.chance, c.w.deep) > 0 &&
         isDeep({ c: c, from: at, s: r.to, receiver: p })
     );
   return c.board.ours
@@ -354,7 +355,7 @@ function roleRoute({
   let best: Reposition | null = null;
   for (const s of top.values()) {
     const route = routes.get(key(s.at));
-    if (!route || route.chance < w.safeMove) continue;
+    if (!route) continue;
     const gain =
       gamble(c, route.chance, worth(s.at) - here) -
       moveFeedingCost(c, player, s.at);
@@ -398,14 +399,13 @@ function chaseRoute(
   player: Player,
   routes: Map<number, Route>
 ): Reposition | null {
-  const { board, w } = c;
+  const { board } = c;
   const target = chaseTarget(c, player);
   if (!target) return null;
   const now = distance(player.gridPosition, target);
   let best: Reposition | null = null;
   for (const route of routes.values()) {
-    if (route.chance < w.safeMove || board.marks.getUint8(key(route.to)) > 0)
-      continue;
+    if (board.marks.getUint8(key(route.to)) > 0) continue;
     const gain =
       gamble(c, route.chance, (now - distance(route.to, target)) * 0.5) -
       moveFeedingCost(c, player, route.to);
@@ -431,15 +431,17 @@ function standUpActivation(c: Context, player: Player): Activation[] {
     : [];
 }
 
+const repositions = (c: Context, player: Player) =>
+  carrierOf(c.board)?.id !== player.id && !hungry(c, player);
+
 export function repositionActivation(
   c: Context,
   player: Player,
   squares: readonly RoleSquare[]
 ): Activation[] {
-  const { board, w } = c;
-  const routes = c.plainRoutes(player);
-  const isCarrier = carrierOf(board)?.id === player.id;
-  if (isCarrier) return [];
+  const { w } = c;
+  const routes = c.moveRoutes(player);
+  if (!repositions(c, player)) return [];
   const roles = canCarry(player)
     ? squares
     : squares.filter((s) => s.role !== "receiver");
@@ -476,7 +478,6 @@ function withdrawalRoute(
   if (here === 0) return null;
   let best: Reposition | null = null;
   for (const route of routes.values()) {
-    if (route.chance < c.w.safeMove) continue;
     const gain =
       route.chance * (here - exposureCost(c, player, route.to)) -
       (1 - route.chance) * (c.turnover + injuryRiskValue(c, player)) -

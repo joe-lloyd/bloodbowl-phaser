@@ -7,7 +7,12 @@ import { RosterName } from "../../src/types/Team";
 import { SkillType } from "../../src/types/Skills";
 import type { PlayerPlacement, ScenarioSetup } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
-import { createPlannerCoach } from "../../src/simulation/ai/planner";
+import {
+  availableActions,
+  createPlannerCoach,
+  noteFor,
+} from "../../src/simulation/ai/planner";
+import { activations } from "../../src/simulation/ai/activations";
 import { createCoachRng } from "../../src/simulation/rng";
 import {
   context,
@@ -51,8 +56,8 @@ const stunned = (playerIndex: number, x: number, y: number) => ({
   status: PlayerStatus.STUNNED,
 });
 
-const ourId = (game: HeadlessGame, index: number) =>
-  fixtureValue(game.ctx.teams[0].players[index]).id;
+const secondId = (game: HeadlessGame) =>
+  fixtureValue(game.ctx.teams[0].players[1]).id;
 
 interface Step {
   command: HeadlessCommand;
@@ -175,7 +180,7 @@ describe("a Vargheist blitz with no Thrall beside him", () => {
         .some(
           ({ command }) =>
             command.type === "declare-action" &&
-            command.playerId === ourId(game, 1)
+            command.playerId === secondId(game)
         )
     ).toBe(true);
   });
@@ -326,5 +331,43 @@ describe("the situational turnover cost", () => {
     expect(forActivation(c, player, 30).turnover).toBe(
       DEFAULT_WEIGHTS.turnoverBase + 30
     );
+  });
+});
+
+const deepDodge = (rerolls: number, turn: number) =>
+  match({
+    turn,
+    teamRerolls: { team1: rerolls, team2: 0 },
+    team1Placements: [
+      { ...at(0, 8, 5), hasBall: true, stats: { PA: 3 } },
+      { ...at(1, 9, 2), stats: { MA: 8, AG: 3 } },
+    ],
+    team2Placements: [at(0, 10, 2), at(1, 11, 5), at(2, 3, 8)],
+  });
+
+async function receiverPlans(game: HeadlessGame): Promise<string[]> {
+  const point = await enumerateDecision(game, null);
+  return activations({
+    board: readBoard(game, "team1"),
+    w: DEFAULT_WEIGHTS,
+    available: availableActions(point.candidates),
+  })
+    .filter((plan) => plan.player.id === secondId(game))
+    .map((plan) => noteFor(plan));
+}
+
+describe("a positioning dodge below the old 92% floor", () => {
+  it("goes deep on a 3+ dodge when a team re-roll is spare", async () => {
+    expect(await receiverPlans(deepDodge(3, 4))).toEqual([
+      "moves to deep (Dodge: 3+)",
+    ]);
+  });
+
+  it("stays when the team has no re-roll", async () => {
+    expect(await receiverPlans(deepDodge(0, 4))).toEqual([]);
+  });
+
+  it("stays when the one re-roll is needed for the turns still to come", async () => {
+    expect(await receiverPlans(deepDodge(1, 2))).toEqual([]);
   });
 });

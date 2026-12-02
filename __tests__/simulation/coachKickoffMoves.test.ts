@@ -113,13 +113,13 @@ describe("the computer coach plays its kick-off moves", () => {
   });
 
   it.each([KickoffEvent.CHARGE, KickoffEvent.BLITZ])(
-    "%s: closes on the ball without rolling a die",
+    "%s: closes on the ball, then rushes the last mover to mark a receiver",
     async (event) => {
       const { game } = await rehearse(event, { players: 3 });
       const before = reach(game);
       const { commands } = await coachPlays(game);
       expect(reach(game)).toBeLessThan(before - 12);
-      expect(commands.filter((c) => c === "declare-action")).toHaveLength(3);
+      expect(commands.filter((c) => c === "declare-action")).toHaveLength(2);
       expect(commands).not.toContain("use-reroll");
     }
   );

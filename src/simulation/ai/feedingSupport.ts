@@ -129,7 +129,7 @@ export function holdsFeedingSupport(c: Context, player: Player): boolean {
   );
 }
 
-function hungry(c: Context, player: Player): boolean {
+export function hungry(c: Context, player: Player): boolean {
   const active = c.board.gs.getState().activePlayer;
   return (
     c.skillPlans &&
