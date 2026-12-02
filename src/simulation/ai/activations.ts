@@ -231,13 +231,13 @@ export function transferPlans(args: ActivationsArgs): Activation[] {
   const priced = boards.flatMap((board) =>
     carrierTransfers({ ...args, board })
   );
-  return (["pass", "handoff"] as const).flatMap(
-    (action) =>
-      bestBy(
-        priced.filter((plan) => plan.action === action),
-        (plan) => plan.value
-      ) ?? []
-  );
+  return (["pass", "handoff"] as const).flatMap((action) => {
+    const best = bestBy(
+      priced.filter((plan) => plan.action === action),
+      (plan) => plan.value
+    );
+    return best && (action === "handoff" || best.value > 0) ? [best] : [];
+  });
 }
 
 export function activations(args: ActivationsArgs): Activation[] {
