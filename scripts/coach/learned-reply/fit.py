@@ -198,7 +198,7 @@ def ended(cell):
 
 def agreement(games, value):
     same = total = checked = mismatched = 0
-    by_kind = {}
+    by_kind = {"overruled": [0, 0], "kept": [0, 0]}
     for game in games:
         for s in game["searches"]:
             n = len(s["options"])
@@ -209,10 +209,11 @@ def agreement(games, value):
                 checked += 1
                 mismatched += s["options"][full] != s["choice"] or rounds != s["rounds"]
             pick, _ = halving(s["main"], value, n)
-            kind = s.get("kind", "?")
-            k = by_kind.setdefault(kind, [0, 0])
-            k[0] += pick == full
-            k[1] += 1
+            kept = "kept" if full == 0 else "overruled"
+            for kind in (s.get("kind", "?"), game["header"]["gameType"], kept):
+                k = by_kind.setdefault(kind, [0, 0])
+                k[0] += pick == full
+                k[1] += 1
             same += pick == full
             total += 1
     return same, total, checked, mismatched, by_kind
@@ -246,6 +247,18 @@ def regret(games, value):
             lost += score[full] - score[pick]
             total += 1
     return lost / max(1, total), total
+
+
+def noise_ceiling(x, y):
+    """Within-group variance of y over playouts with identical inputs."""
+    groups = {}
+    for row, target in zip(map(tuple, x), y):
+        groups.setdefault(row, []).append(target)
+    shared = [g for g in groups.values() if len(g) > 1]
+    n = sum(len(g) for g in shared)
+    within = sum(np.var(g) * len(g) for g in shared) / max(1, n - len(shared)) if shared else float("nan")
+    pooled = np.concatenate([np.array(g) for g in shared]) if shared else np.array([0.0])
+    return n, 1 - within / np.var(pooled), within
 
 
 def exposed_mask(x, names):
@@ -295,6 +308,9 @@ def main():
     mask = exposed_mask(xv, names)
     print(f"samples: {len(yt)} train, {len(yv)} test, exposed carriers {mask.sum()} "
           f"({mask.mean():.1%}); mean delta test {yv.mean():+.4f}, sd {yv.std():.4f}")
+    n, ceiling, within = noise_ceiling(xv, yv)
+    print(f"noise: {n} test samples share their exact inputs with another; within-group sd {math.sqrt(within):.4f};"
+          f" best possible R2(delta) on them {ceiling:+.4f}")
     print("held-out fit (delta = score after reply - score at end of our turn):")
     report_fit("zero", yv, np.zeros_like(yv), hv, fv, mask)
     report_fit("mean", yv, np.full_like(yv, yt.mean()), hv, fv, mask)
@@ -312,8 +328,9 @@ def main():
     print("agreement with full Hard on test-game searches:")
     same, total = twin_ceiling(test)
     print(f"  full Hard vs full Hard on fresh dice: {same}/{total} = {same / max(1, total):.1%}")
-    for name in ["zero"] + list(fitted):
-        value = ended if name == "zero" else learned_values(test, fitted[name])
+    references = {"planner": lambda cell: 0.0, "zero": ended}
+    for name in list(references) + list(fitted):
+        value = references[name] if name in references else learned_values(test, fitted[name])
         same, total, checked, mismatched, by_kind = agreement(test, value)
         lost, n = regret(test, value)
         kinds = ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(by_kind.items()))
