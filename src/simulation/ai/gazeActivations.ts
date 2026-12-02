@@ -50,7 +50,13 @@ function hitValue(c: Context, player: Player, carrier: Player): number {
   const actions = c.available.get(player.id);
   const hits = [
     ...(actions?.has("block") ? blockActivations(c, player) : []),
-    ...(actions?.has("blitz") ? blitzActivations(c, player) : []),
+    ...(actions?.has("blitz")
+      ? blitzActivations(
+          c,
+          player,
+          c.board.theirs.filter((p) => p.id === carrier.id)
+        )
+      : []),
   ];
   return Math.max(
     0,
@@ -105,7 +111,11 @@ interface GazePlanArgs {
   player: Player;
   target: Player;
   route: Route | null;
-  baseline: { value: number; alternative: number };
+  baseline: {
+    value: number;
+    alternative: number;
+    befores: Map<number, number>;
+  };
 }
 
 function gazePlan({
@@ -118,15 +128,19 @@ function gazePlan({
   const { board, w } = c;
   const at = route?.to ?? player.gridPosition;
   const placed = projectBoard(board, [{ player, at }]);
-  const before = followupValue(
-    context({
-      board: placed,
-      w: w,
-      available: c.available,
-      skillPlans: c.skillPlans,
-    }),
-    player
-  );
+  let before = baseline.befores.get(key(at));
+  if (before === undefined) {
+    before = followupValue(
+      context({
+        board: placed,
+        w: w,
+        available: c.available,
+        skillPlans: c.skillPlans,
+      }),
+      player
+    );
+    baseline.befores.set(key(at), before);
+  }
   const after = followupValue(
     context({
       board: distractedBoard(placed, target),
@@ -171,7 +185,11 @@ export function gazeActivations(c: Context, player: Player): Activation[] {
   const alternative = c.available.get(player.id)?.has("block")
     ? Math.max(0, ...blockActivations(c, player).map((a) => a.value))
     : 0;
-  const baseline = { value: followupValue(c, player), alternative };
+  const baseline = {
+    value: followupValue(c, player),
+    alternative,
+    befores: new Map<number, number>(),
+  };
   return c.board.theirs.filter(hasTackleZone).flatMap((target) =>
     gazeRoutes(c, player, target).flatMap((route) =>
       gazePlan({

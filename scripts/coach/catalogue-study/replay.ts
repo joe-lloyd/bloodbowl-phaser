@@ -15,7 +15,7 @@ export function openTrace(file: string) {
   };
   return {
     recording: trace.recording,
-    game: new HeadlessGame({ matchSave: trace.initial }),
+    game: new HeadlessGame({ matchSave: trace.initial, lazySnapshots: true }),
   };
 }
 

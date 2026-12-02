@@ -297,7 +297,15 @@ function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void 
       });
 }
 
-export function roleSquares(c: Context): RoleSquare[] {
+const roleSquaresByContext = new WeakMap<Context, readonly RoleSquare[]>();
+
+export function roleSquares(c: Context): readonly RoleSquare[] {
+  let found = roleSquaresByContext.get(c);
+  if (!found) roleSquaresByContext.set(c, (found = squaresFor(c)));
+  return found;
+}
+
+function squaresFor(c: Context): RoleSquare[] {
   const { board, w } = c;
   const out: RoleSquare[] = [];
   const add: AddSquare = ({ role, at, value, only }) => {
@@ -325,7 +333,7 @@ interface Reposition {
 interface RoleRouteArgs {
   c: Context;
   player: Player;
-  squares: RoleSquare[];
+  squares: readonly RoleSquare[];
   routes: Map<number, Route>;
 }
 
@@ -375,10 +383,14 @@ function worthFrom(
   };
 }
 
-export const roleValues = (player: Player, squares: RoleSquare[]) =>
+export const roleValues = (player: Player, squares: readonly RoleSquare[]) =>
   roleAt(rolePriorities(player, squares).top);
 
-export const squareWorth = (c: Context, player: Player, squares: RoleSquare[]) =>
+export const squareWorth = (
+  c: Context,
+  player: Player,
+  squares: readonly RoleSquare[]
+) =>
   worthFrom(c, player, rolePriorities(player, squares));
 
 function chaseRoute(
@@ -422,7 +434,7 @@ function standUpActivation(c: Context, player: Player): Activation[] {
 export function repositionActivation(
   c: Context,
   player: Player,
-  squares: RoleSquare[]
+  squares: readonly RoleSquare[]
 ): Activation[] {
   const { board, w } = c;
   const routes = c.plainRoutes(player);
@@ -474,7 +486,7 @@ function withdrawalRoute(
   return best;
 }
 
-function rolePriorities(player: Player, squares: RoleSquare[]) {
+function rolePriorities(player: Player, squares: readonly RoleSquare[]) {
   const top = new Map<number, RoleSquare>();
   const marking = new Set<number>();
   for (const s of squares) {

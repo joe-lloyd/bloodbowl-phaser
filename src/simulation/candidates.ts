@@ -2,6 +2,7 @@ import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { mustRedeclare } from "../game/rules/awaitingDeclaration";
 import { HeadlessGame } from "../headless/HeadlessGame";
 import { type GameSnapshot } from "../headless/serialization";
+import { enumerateLegalActions } from "../headless/legalActions";
 import {
   type HeadlessCommand,
   type PendingDecision,
@@ -174,10 +175,10 @@ export async function enumerateDecision(
     }
     case GamePhase.KICKOFF: {
       const kicker = kickoffActor(state, kickingTeamId);
-      return at(kicker, await kickoffPhaseCandidates(game, kicker));
+      return at(kicker, kickoffPhaseCandidates(game, kicker));
     }
     case GamePhase.PLAY:
-      return at(activeTeamId, await playCandidates(game));
+      return at(activeTeamId, playCandidates(game));
     default:
       return at(activeTeamId, []);
   }
@@ -189,10 +190,10 @@ function kickoffActor(state: GameState, kickingTeamId: string | null): string {
   );
 }
 
-async function kickoffPhaseCandidates(game: HeadlessGame, teamId: string) {
+function kickoffPhaseCandidates(game: HeadlessGame, teamId: string) {
   const kickoff = kickoffTurnOf(game.ctx.gameService.getState());
   return kickoff
-    ? kickoffTurnCandidates(game, kickoff, await playCandidates(game))
+    ? kickoffTurnCandidates(game, kickoff, playCandidates(game))
     : kickoffCandidates(game, game.snapshot(), teamId);
 }
 
@@ -673,7 +674,7 @@ function declareCandidates(player: Player, entry: PlayerActions): Candidate[] {
   return out;
 }
 
-async function playCandidates(game: HeadlessGame): Promise<Candidate[]> {
+function playCandidates(game: HeadlessGame): Candidate[] {
   const gs = game.ctx.gameService;
   const state = gs.getState();
   const active = state.activePlayer;
@@ -684,11 +685,12 @@ async function playCandidates(game: HeadlessGame): Promise<Candidate[]> {
     return stepCandidates(game, actor, active);
   }
 
-  const response = await game.execute({ type: "legal-actions" });
-  const legal = response.legalActions;
+  const legal = enumerateLegalActions({
+    ctx: game.ctx,
+    pending: game.pendingDecision(),
+  });
   const out: Candidate[] = [];
-  const entries = legal?.players ?? [];
-  for (const entry of entries) {
+  for (const entry of legal.players) {
     const player = gs.getPlayerById(entry.playerId);
     if (redeclaring && player?.id !== active.id) continue;
     if (player) out.push(...declareCandidates(player, entry));
@@ -699,7 +701,7 @@ async function playCandidates(game: HeadlessGame): Promise<Candidate[]> {
       commands: [{ type: "end-activation", playerId: active.id }],
       label: "End the activation",
     });
-  } else if (legal?.canEndTurn) {
+  } else if (legal.canEndTurn) {
     out.push({
       kind: "end-turn",
       commands: [{ type: "end-turn" }],

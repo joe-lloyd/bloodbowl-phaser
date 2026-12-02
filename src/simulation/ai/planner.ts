@@ -343,7 +343,7 @@ interface RetainedStepArgs {
   actor: Player;
   plan: Activation;
   candidates: readonly Candidate[];
-  available: Available;
+  available: () => Available;
   skillPlans: boolean;
 }
 
@@ -377,7 +377,7 @@ function retainedStep({
   const c = activationContext({
     board: held ? focusBall(board, held.id) : board,
     w: w,
-    available: available,
+    available: new Map(),
     skillPlans: skillPlans,
   });
   const routes =
@@ -702,7 +702,7 @@ function resumeAction({
     player: actor,
     action: plan.action,
     blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-    available: available,
+    available: available(),
     skillPlans: skillPlans,
   }).find((option) => planIdentity(option) === planIdentity(plan));
   const index = resumed ? nextStep(resumed, candidates) : -1;
@@ -725,11 +725,13 @@ function activeChoice({
   action,
 }: ActiveChoiceArgs): CoachChoice | null {
   const candidates = point.candidates;
-  const waiting: Available = new Map(
-    enumerateLegalActions({ ctx: game.ctx, pending: null })
-      .players.filter((p) => p.playerId !== actor.id)
-      .map((p) => [p.playerId, new Set(p.actions)])
-  );
+  let legal: Available | null = null;
+  const waiting = (): Available =>
+    (legal ??= new Map(
+      enumerateLegalActions({ ctx: game.ctx, pending: null })
+        .players.filter((p) => p.playerId !== actor.id)
+        .map((p) => [p.playerId, new Set(p.actions)])
+    ));
   const stored = currentIntent({
     board: board,
     stored: memory.get(game),
@@ -756,7 +758,7 @@ function activeChoice({
     actor: actor,
     action: action,
     skillPlans: skillPlans,
-    available: waiting,
+    available: waiting(),
   });
 }
 

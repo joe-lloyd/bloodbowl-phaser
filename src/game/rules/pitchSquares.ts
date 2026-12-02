@@ -65,6 +65,8 @@ export function isWallSquare(square: Square): boolean {
 }
 
 export function rulerCrossesStall(from: Square, to: Square): boolean {
+  if (activeLayout().obstacles.every((o) => o.kind !== "market-stall"))
+    return false;
   const steps =
     Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y)) * 8;
   for (let i = 1; i < steps; i++) {
