@@ -75,7 +75,7 @@ interface ScorePlayoutArgs {
   reply?: ReplyEstimate | undefined;
 }
 
-export type ReplyEstimate =
+type ReplyEstimate =
   | { kind: "played" }
   | { kind: "learned"; model: ReplyModel };
 

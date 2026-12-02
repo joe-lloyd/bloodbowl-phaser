@@ -16,7 +16,7 @@ import {
 } from "./board";
 import { FEATURES, features } from "./evaluate";
 
-export const REPLY_FEATURES = [
+const REPLY_FEATURES = [
   "oppLastTurn",
   "ourTurnsAfter",
   "downOurs",
