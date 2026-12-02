@@ -158,10 +158,7 @@
     "unused-class-member:src/services/BlockResolutionService.ts:BlockResolutionService:rollArmor",
     "unused-class-member:src/services/BlockResolutionService.ts:BlockResolutionService:rollBlockDice",
     "unused-class-member:src/services/BlockResolutionService.ts:BlockResolutionService:selectBlockResult",
-    "unused-class-member:src/services/GameService.ts:GameService:setCoinFlipWinner",
-    "unused-class-member:src/simulation/ai/numberTable.ts:NumberTable:fillRows",
-    "unused-class-member:src/simulation/ai/numberTable.ts:NumberTable:get",
-    "unused-class-member:src/simulation/ai/numberTable.ts:NumberTable:set"
+    "unused-class-member:src/services/GameService.ts:GameService:setCoinFlipWinner"
   ],
   "unused_store_members": [],
   "unused_namespace_members": [],

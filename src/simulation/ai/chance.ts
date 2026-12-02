@@ -94,26 +94,37 @@ interface ChainArgs {
   available?: ((skill: SkillType) => boolean) | undefined;
 }
 
-export function chain({
+export interface Rerolls {
+  has: readonly boolean[];
+  works: Chance;
+  team: boolean;
+}
+
+export function rerollsFor({
   player,
-  rolls,
   teamReroll,
   available = () => true,
-}: ChainArgs): Chance {
+}: Omit<ChainArgs, "rolls">): Rerolls {
   const has = KINDS.map((kind) => {
     const skill = REROLL_SKILL[kind];
     return skillReroll(player, kind) && skill !== null && available(skill);
   });
-  return chainFrom({
-    i: 0,
-    spent: 0,
-    team: teamReroll,
-    rolls: rolls,
-    has: has,
-    works: teamRerollWorks(player),
-    seen: new Map(),
-  });
+  return { has, works: teamRerollWorks(player), team: teamReroll };
 }
+
+const unrerolled = (rolls: readonly RollTarget[]): Chance =>
+  rolls.reduceRight((chance, { target }) => d6(target) * chance, CERTAIN);
+
+export function chainWith(
+  rolls: readonly RollTarget[],
+  rerolls: Rerolls
+): Chance {
+  if (!rerolls.team && !rerolls.has.includes(true)) return unrerolled(rolls);
+  return chainFrom(rolls, rerolls);
+}
+
+export const chain = (args: ChainArgs): Chance =>
+  chainWith(args.rolls, rerollsFor(args));
 
 interface SequenceStep {
   player: Player;
@@ -205,73 +216,25 @@ export const sequenceChance = (
   ...args: Parameters<typeof sequenceOutcome>
 ): Chance => sequenceOutcome(...args).success;
 
-interface ChainFromArgs {
-  i: number;
-  spent: number;
-  team: boolean;
-  rolls: readonly RollTarget[];
-  has: readonly boolean[];
-  works: Chance;
-  seen: Map<number, number>;
-}
-
-function chainFrom({
-  i,
-  spent,
-  team,
-  rolls,
-  has,
-  works,
-  seen,
-}: ChainFromArgs): number {
-  const roll = rolls[i];
-  if (roll === undefined) return 1;
-  const id = i * (2 << KINDS.length) + spent * 2 + (team ? 1 : 0);
-  const known = seen.get(id);
-  if (known !== undefined) return known;
-  const { kind, target, noSkillReroll } = roll;
-  const k = KINDS.indexOf(kind);
-  const p = d6(target);
-  let saved = 0;
-  if (!noSkillReroll && has[k] === true && !(spent & (1 << k)))
-    saved =
-      p *
-      chainFrom({
-        i: i + 1,
-        spent: spent | (1 << k),
-        team: team,
-        rolls: rolls,
-        has: has,
-        works: works,
-        seen: seen,
-      });
-  else if (team)
-    saved =
-      works *
-      p *
-      chainFrom({
-        i: i + 1,
-        spent: spent,
-        team: false,
-        rolls: rolls,
-        has: has,
-        works: works,
-        seen: seen,
-      });
-  const chance =
-    p *
-      chainFrom({
-        i: i + 1,
-        spent: spent,
-        team: team,
-        rolls: rolls,
-        has: has,
-        works: works,
-        seen: seen,
-      }) +
-    (1 - p) * saved;
-  seen.set(id, chance);
-  return chance;
+function chainFrom(rolls: readonly RollTarget[], { has, works, team }: Rerolls): Chance {
+  const seen = new Map<number, number>();
+  const visit = (i: number, spent: number, teamLeft: boolean): number => {
+    const roll = rolls[i];
+    if (roll === undefined) return 1;
+    const id = i * (2 << KINDS.length) + spent * 2 + (teamLeft ? 1 : 0);
+    const known = seen.get(id);
+    if (known !== undefined) return known;
+    const k = KINDS.indexOf(roll.kind);
+    const p = d6(roll.target);
+    let saved = 0;
+    if (!roll.noSkillReroll && has[k] === true && !(spent & (1 << k)))
+      saved = p * visit(i + 1, spent | (1 << k), teamLeft);
+    else if (teamLeft) saved = works * p * visit(i + 1, spent, false);
+    const chance = p * visit(i + 1, spent, teamLeft) + (1 - p) * saved;
+    seen.set(id, chance);
+    return chance;
+  };
+  return visit(0, 0, team);
 }
 
 export interface BlockOdds {

@@ -23,7 +23,8 @@ import {
 import { brawlerBlockOdds } from "./proReroll";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { blockFaces } from "./wrestle";
-import { type Route, movesLeft, rushTarget } from "./routes";
+import { type Route, movesLeft } from "./routes";
+import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
 import type { Activation } from "./activations";
 

@@ -15,7 +15,8 @@ import { rushAllowance } from "../../game/skills/movement";
 import { hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type RollTarget, d6, sequenceChance } from "./chance";
-import { type Route, rushTarget } from "./routes";
+import { type Route } from "./routes";
+import { rushTarget } from "./routeRules";
 import { markRisk, nextTurnReach } from "./latePlans";
 import {
   DIRS,

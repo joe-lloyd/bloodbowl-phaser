@@ -12,7 +12,8 @@ import type { Context } from "./activationContext";
 import type { Activation } from "./activations";
 import { blockFrom, targetValue } from "./blockActivations";
 import { type Chance, blockOdds, casualtyChance, chain } from "./chance";
-import { movesLeft, rushTarget } from "./routes";
+import { movesLeft } from "./routes";
+import { rushTarget } from "./routeRules";
 import { chooserFaces } from "./wrestle";
 
 const FACINGS = DIRS.filter((_, index) => index % 2 === 0);

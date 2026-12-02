@@ -14,7 +14,8 @@ import {
   distance,
   toGoal,
 } from "./board";
-import { movesLeft, rushTarget } from "./routes";
+import { movesLeft } from "./routes";
+import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
 import type { Context } from "./activationContext";
 import type { Available } from "./activations";
