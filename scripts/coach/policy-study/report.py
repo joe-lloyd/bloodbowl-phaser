@@ -69,6 +69,33 @@ def points(g):
     return 1 if g["score"][a] > g["score"][b] else .5 if g["score"][a] == g["score"][b] else 0
 
 
+def team_features(team):
+    """Read a team's features from its players' stats and skills, never from its roster name."""
+    players = team["players"]
+    skills = [{s["type"] for s in p["skills"]} for p in players]
+    def mean(stat):
+        return statistics.fmean(p["stats"][stat] for p in players)
+    def share(skill):
+        return sum(skill in held for held in skills) / len(players)
+    return {
+        "mean_ma": mean("MA"), "mean_st": mean("ST"), "mean_av": mean("AV"),
+        "dodge_share": share("Dodge"),
+        "big_guys": sum(p["stats"]["ST"] >= 5 for p in players),
+        "passer": int(any(0 < p["stats"]["PA"] <= 3 or "Pass" in held
+                          for p, held in zip(players, skills))),
+        "stunty_share": share("Stunty"),
+    }
+
+
+UNKNOWN_FEATURES = dict.fromkeys(
+    ("mean_ma", "mean_st", "mean_av", "dodge_share", "big_guys", "passer", "stunty_share"), "")
+
+
+def variant_features(manifest):
+    """Features of each lab team. Studies outside the lab record no team snapshot."""
+    return {v["id"]: team_features(v["team"]) for v in manifest.get("variants", []) if "team" in v}
+
+
 def interval(values):
     if not values:
         return None
@@ -119,6 +146,7 @@ def analyse(manifest, all_games, blocks, excluded):
     games = [g for b in blocks for g in b]
     templates = {t["id"]: t for t in manifest["inventory"]["teams"]}
     rows, skills, rolls = [], [], []
+    features = variant_features(manifest)
     for g in games:
         for side in (0, 1):
             policy = "candidate" if side == g["candidateSide"] else "frozen"
@@ -140,6 +168,8 @@ def analyse(manifest, all_games, blocks, excluded):
                 "decision_ms": g["policyMilliseconds"][policy],
                 "deaths": g.get("playerLosses", [{}, {}])[side].get("deaths", 0),
                 "miss_next_game": g.get("playerLosses", [{}, {}])[side].get("missNextGame", 0),
+                "game_type": manifest.get("gameType", "sevens"),
+                **features.get(g["variantIds"][side], UNKNOWN_FEATURES),
             })
         for source, target in ((g["skills"], skills), (g["rolls"], rolls)):
             for s in source:
