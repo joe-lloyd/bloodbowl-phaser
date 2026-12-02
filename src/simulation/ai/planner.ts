@@ -26,8 +26,6 @@ import {
   type BallView,
   type Board,
   type Square,
-  carriedBy,
-  focusBall,
   readBoard,
 } from "./board";
 import { decide } from "./decisions";
@@ -46,7 +44,7 @@ import { type RollTarget } from "./chance";
 import { enumerateLegalActions } from "../../headless/legalActions";
 import { setupChoice } from "./setupChoice";
 import type { HeadlessGame } from "../../headless/HeadlessGame";
-import { context as activationContext } from "./activationContext";
+import { type TravelIntent, resumedRoute } from "./resumeRoute";
 import { key } from "./board";
 import {
   GAME_PLANS,
@@ -374,16 +372,7 @@ function retainedStep({
     const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
     return end === -1 ? null : { index: end, note: noteFor(plan) };
   }
-  const held = carriedBy(board, actor);
-  const c = activationContext({
-    board: held ? focusBall(board, held.id) : board,
-    w: w,
-    available: new Map(),
-    skillPlans: skillPlans,
-  });
-  const routes =
-    intent.kind === "reposition" ? c.plainRoutes(actor) : c.routes(actor);
-  const route = routes.get(key(intent.route.to));
+  const route = resumedRoute({ board, w, actor, intent, skillPlans });
   if (!route || route.chance + 1e-9 < intent.route.chance) return null;
   const resumed: Activation = {
     ...plan,
@@ -770,9 +759,7 @@ function activeChoice({
   });
 }
 
-function isTravelIntent(
-  intent: Intent
-): intent is Extract<Intent, { kind: "reposition" | "score" | "carrier" }> {
+function isTravelIntent(intent: Intent): intent is TravelIntent {
   return (
     intent.kind === "reposition" ||
     intent.kind === "score" ||

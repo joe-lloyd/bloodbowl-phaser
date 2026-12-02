@@ -240,3 +240,41 @@ export function withTeamReroll(
   for (const [cell, route] of routes) out.set(cell, withRerolls(route, rerolls));
   return out;
 }
+
+export function rolledNothingFrom(board: Board, player: Player, from: number): boolean {
+  const rules = squareRules(board, player, false);
+  const [normal] = movesLeft(board, player, -1);
+  const walk: Walk = {
+    rules,
+    grid: routeGrid(),
+    start: from,
+    normal,
+    trail: Int32Array.of(key(player.gridPosition)),
+  };
+  const leg = { walk, to: player.gridPosition, squares: 1, first: 0, end: 1, certain: false };
+  return new FoundRoute(leg, rules.rerolls).rolls.length === 0;
+}
+
+export function routeAlong(
+  board: Board,
+  player: Player,
+  { stored, after }: { stored: FoundRoute; after: number }
+): FoundRoute | null {
+  const rest = stored.walk.trail.subarray(after, stored.end);
+  const [normal, rushes] = movesLeft(board, player);
+  if (rest.length === 0 || rest.some((step) => step < 0)) return null;
+  if (rest.length > Math.min(MAX_STEPS, normal + rushes)) return null;
+  const rules = squareRules(board, player, false);
+  const walk: Walk = {
+    rules,
+    grid: routeGrid(),
+    start: key(player.gridPosition),
+    normal,
+    trail: stored.walk.trail,
+  };
+  const leg = { walk, to: stored.to, squares: rest.length, first: after, end: stored.end };
+  const route = new FoundRoute({ ...leg, certain: false }, rules.rerolls);
+  return route.rolls.length > 0
+    ? route
+    : new FoundRoute({ ...leg, certain: true }, rules.rerolls);
+}
