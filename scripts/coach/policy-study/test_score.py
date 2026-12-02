@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from report import team_features
+from luck import fit
 from score import bucket_of, score
 
 TEAMS = {
@@ -170,6 +171,57 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(bucket(result, "depleted:no")["teamMatches"], 2)
         self.assertEqual(bucket(result, "mean_ma:low")["rosters"], ["Slow"])
         self.assertEqual(bucket(result, "mean_ma:high")["rosters"], ["Fast"])
+
+
+def write_luck_report(folder, games, digest="lab"):
+    """One game a block: (candidate points, candidate Dodge luck), and the frozen side holds the opposite."""
+    folder.mkdir(parents=True)
+    rows = []
+    for b, (points, luck) in enumerate(games):
+        for side, policy, own, mine in ((0, "candidate", points, luck), (1, "frozen", 1 - points, -luck)):
+            rows.append({"game": f"g{b}", "block": f"b{b}", "policy": policy, "roster": "Slow", "variant": "Slow",
+                         "side": side, "points": own, "game_type": "sevens", **TEAMS["Slow"], "luck:Dodge": mine})
+    with (folder / "team-games.csv").open("w", newline="") as out:
+        writer = csv.DictWriter(out, list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    (folder / "provenance.json").write_text(json.dumps({"results_sha256": digest}))
+    return folder
+
+
+class LuckTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.dir.name)
+        self.games = [(1, 0.5), (0, -0.5)] * 20
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_subtracting_the_luck_that_decided_each_game_leaves_no_noise(self):
+        lab = write_luck_report(self.root / "lab", self.games)
+        raw = score([lab])["pooled"]
+        adjusted = score([lab], luck={"labs": [], "weights": {"Dodge": 0.5}})["pooled"]
+        self.assertEqual((raw["change"], raw["low"] < -0.1, raw["high"] > 0.1), (0.0, True, True))
+        self.assertEqual((adjusted["change"], adjusted["low"], adjusted["high"]), (0.0, 0.0, 0.0))
+
+    def test_weights_fitted_on_old_labs_explain_their_luck(self):
+        old = write_luck_report(self.root / "old", self.games, digest="old")
+        weights = fit([old])
+        self.assertEqual((weights["games"], weights["labs"]), (40, [{"report": "old", "results": "old"}]))
+        self.assertAlmostEqual(weights["weights"]["Dodge"], 0.5 * 40 / 41, places=6)
+
+    def test_a_lab_the_weights_were_fitted_on_is_refused(self):
+        lab = write_luck_report(self.root / "lab", self.games)
+        with self.assertRaises(SystemExit):
+            score([lab], luck={"labs": [{"report": "lab", "results": "lab"}], "weights": {"Dodge": 1.0}})
+
+    def test_a_clear_winner_stops_at_the_first_look_and_a_null_change_runs_on(self):
+        winner = score([write_luck_report(self.root / "win", [(1, 0)] * 40)], stop=True)["stop"]
+        null = score([write_luck_report(self.root / "null", self.games)], stop=True)["stop"]
+        self.assertEqual((winner["stopped"], winner["pairs"], winner["blocksPlayed"], winner["notBelowZero"]),
+                         (True, 20, 20, True))
+        self.assertEqual((null["stopped"], null["blocksPlayed"], null["fullNotBelowZero"]), (False, 40, True))
 
 
 if __name__ == "__main__":
