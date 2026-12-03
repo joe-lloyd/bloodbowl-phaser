@@ -153,6 +153,7 @@ describe("training loop", () => {
       expect.arrayContaining([
         "| Street Bowl | `safeMove` | 0.92 | 0.934 |",
         "### Round 1, Street Bowl",
+        "- Confirmation: pooled change +18.8 (+18.8 to +18.8) in points share over 120 games, study seeds from 2000500000. No team-feature bucket was flagged.",
         "- Step: plus beat minus by +141.7 ± 8.3 over 24 fleet games, seeds from 1800000000.",
         "weights=$(mktemp)",
         `cat > "$weights" <<'JSON'`,

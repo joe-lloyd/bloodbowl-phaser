@@ -93,13 +93,15 @@ function Guard({ rows }: { rows: GuardRow[] }) {
 }
 
 function Replications({ round }: { round: RoundView }) {
-  return round.replications.map(({ roster, result }) => {
-    const row = result?.rosters.find((r) => r.roster === roster);
+  return round.replications.map(({ bucket, result }) => {
+    const label =
+      round.scorecard?.buckets.find((b) => b.id === bucket)?.label ?? bucket;
+    const row = result?.buckets.find((b) => b.id === bucket);
     return (
-      <p key={roster} className="mt-2 text-hud-sm">
-        {roster} alone:{" "}
+      <p key={bucket} className="mt-2 text-hud-sm">
+        {label} replication:{" "}
         {row
-          ? `${signed(row.change)}${row.interval ? ` (${between(row.interval)})` : ""}`
+          ? `${signed(row.change.value)} (${between(row.change)})`
           : "playing"}
       </p>
     );

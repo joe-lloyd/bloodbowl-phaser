@@ -178,9 +178,9 @@ A round has three steps, each a job like a run's:
    more, nothing under one.
 2. **Confirm it.** A fresh `study` of that game type plays the step against
    the current weights on Daily Driver. The step passes when the pooled
-   change is not below zero and no roster's interval is wholly below zero. A
-   roster wholly below zero gets its own study on fresh seeds first, and its
-   flag stands only if that interval is wholly below zero too.
+   change is not below zero and no team-feature bucket stays wholly below
+   zero. A flagged bucket gets one study of its rosters on fresh seeds, and
+   its flag stands only if the bucket is wholly below zero there too.
 3. **Guard coverage.** Each study writes `variety.json`: per roster and
    block, how many team-matches under each policy declared each action and
    triggered each skill. The guard counts the distinct actions and the

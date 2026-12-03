@@ -29,25 +29,26 @@ function changeTable({ diff }: Candidate): string[] {
   ];
 }
 
-function lowest(result: LabResult): string {
-  const [worst] = [...result.rosters]
-    .filter((r) => r.interval !== null)
-    .sort((a, b) => a.change - b.change);
-  if (!worst?.interval) return "No team had enough blocks for an interval.";
-  return `Lowest team: ${worst.roster}, ${share(worst.change)} (${span(worst.interval)}).`;
+function flags(result: LabResult): string {
+  const flagged = result.buckets.filter((b) => b.flagged);
+  if (flagged.length === 0) return "No team-feature bucket was flagged.";
+  const named = flagged.map(
+    ({ label, change }) => `${label} ${share(change.value)} (${span(change)})`
+  );
+  return `Flagged: ${named.join(", ")}.`;
 }
 
 function confirmation(round: RoundView): string[] {
   const { scorecard, seeds, replications } = round;
   if (!scorecard) return [];
-  const replicated = replications.flatMap(({ roster, result }) => {
-    const row = result?.rosters.find((r) => r.roster === roster);
-    return row?.interval
-      ? `- Replication of ${roster} alone: ${share(row.change)} (${span(row.interval)}).`
+  const replicated = replications.flatMap(({ bucket, result }) => {
+    const row = result?.buckets.find((b) => b.id === bucket);
+    return row
+      ? `- Replication of ${row.label}: ${share(row.change.value)} (${span(row.change)}).`
       : [];
   });
   return [
-    `- Confirmation: pooled change ${share(scorecard.pooled.value)} (${span(scorecard.pooled)}) in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${lowest(scorecard)}`,
+    `- Confirmation: pooled change ${share(scorecard.pooled.value)} (${span(scorecard.pooled)}) in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
     ...replicated,
   ];
 }
