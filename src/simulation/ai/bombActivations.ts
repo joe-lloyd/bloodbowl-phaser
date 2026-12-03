@@ -11,6 +11,7 @@ import { hasTackleZone } from "../../types/Player";
 import type { Candidate } from "../candidates";
 import { shortThrowAims } from "../../game/rules/throwTeammate";
 import { weatherEffects } from "../../game/rules/weather";
+import { clampToPitch } from "../../game/rules/pitchBounds";
 import {
   bombInterceptPreviewLine,
   catchTarget,
@@ -22,8 +23,8 @@ import { casualtyChance, d6 } from "./chance";
 import {
   DIRECTIONS,
   accuracyCounts,
+  bombScatter,
   cellAt,
-  scatterFrom,
 } from "./teammateActivations";
 
 const CAUGHT_IN_BLAST = d6(4);
@@ -32,6 +33,7 @@ const REACH = 4;
 const SIDE = 2 * REACH + 1;
 const SHORTLIST = 3;
 const SCATTER_STEP = 1 / DIRECTIONS.length;
+const MAX_RETHROWS = 5;
 
 const offset = (dx: number, dy: number) => (dy + REACH) * SIDE + dx + REACH;
 
@@ -59,14 +61,25 @@ const SCATTERED = spread(
 const ACCURATE_HITS = spread(AIMED, 1, CAUGHT_IN_BLAST);
 const SCATTERED_HITS = spread(SCATTERED, 1, CAUGHT_IN_BLAST);
 
-const ONLY_A_NATURAL_ONE = 1 / 6;
+const rivalsOf = ({ board }: Context, player: Player) =>
+  player.teamId === board.us ? board.theirs : board.ours;
 
-interface Blast {
-  c: Context;
-  bomber: Player;
+const teamOf = ({ board }: Context, player: Player) =>
+  player.teamId === board.us ? board.ours : board.theirs;
+
+function remembered<T>(
+  worth: (item: T) => number,
+  id: (item: T) => number | string
+): (item: T) => number {
+  const seen = new Map<number | string, number>();
+  return (item) => {
+    let value = seen.get(id(item));
+    if (value === undefined) seen.set(id(item), (value = worth(item)));
+    return value;
+  };
 }
 
-function hitWorth({ c, bomber }: Blast, victim: Player): number {
+function hitWorth(c: Context, bomber: Player, victim: Player): number {
   const hurt = casualtyChance(bomber, victim);
   if (victim.teamId === c.board.us) {
     const ballLost = carrierOf(c.board)?.id === victim.id ? c.w.ballLoss : 0;
@@ -78,67 +91,65 @@ function hitWorth({ c, bomber }: Blast, victim: Player): number {
   return hurt * (c.casualty + c.w.scorerOut * c.removal(victim).scorer);
 }
 
-function explosion(blast: Blast, at: Square, direct?: Player): number {
-  let value = direct ? hitWorth(blast, direct) : 0;
-  for (const square of neighbours(at)) {
-    const caught = blast.c.board.occupant[key(square)];
-    if (caught && caught.id !== direct?.id)
-      value += CAUGHT_IN_BLAST * hitWorth(blast, caught);
-  }
-  return value;
+interface Bomb {
+  c: Context;
+  bomber: Player;
+  worth: (victim: Player) => number;
+  blastAt: (at: Square) => number;
+  rethrows: Map<string, number>;
 }
 
-function thrownOn(blast: Blast, catcher: Player): number {
-  const { board } = blast.c;
-  const rivals = catcher.teamId === board.us ? board.theirs : board.ours;
-  let nearest: Player | undefined;
-  for (const rival of rivals) {
-    const gap = distance(rival.gridPosition, catcher.gridPosition);
-    if (!nearest || gap < distance(nearest.gridPosition, catcher.gridPosition))
-      nearest = rival;
-  }
-  const target = nearest ?? catcher;
-  return explosion(blast, target.gridPosition, target);
-}
-
-function catchChance({ board }: Context, sitter: Player): number {
-  if (!hasTackleZone(sitter)) return 0;
-  const rivals = sitter.teamId === board.us ? board.theirs : board.ours;
-  return d6(catchTarget(sitter, rivals, board.gs.getState(), "pass"));
-}
-
-function landing(blast: Blast, at: Square): number {
-  const sitter = blast.c.board.occupant[key(at)];
-  const value = explosion(blast, at, sitter);
-  if (!sitter) return value;
-  const caught = catchChance(blast.c, sitter);
-  return (1 - caught) * value + caught * thrownOn(blast, sitter);
-}
-
-function landings(blast: Blast): (at: Square) => number {
-  const seen = new Map<number, number>();
-  return (at) => {
-    let value = seen.get(key(at));
-    if (value === undefined) seen.set(key(at), (value = landing(blast, at)));
+function bombFor(c: Context, bomber: Player): Bomb {
+  const worth = remembered<Player>(
+    (victim) => hitWorth(c, bomber, victim),
+    (victim) => victim.id
+  );
+  const blastAt = remembered<Square>((at) => {
+    const direct = c.board.occupant[key(at)];
+    let value = direct ? worth(direct) : 0;
+    for (const square of neighbours(at)) {
+      const near = c.board.occupant[key(square)];
+      if (near) value += CAUGHT_IN_BLAST * worth(near);
+    }
     return value;
-  };
+  }, key);
+  return { c, bomber, worth, blastAt, rethrows: new Map() };
 }
 
-function bombOdds(c: Context, bomber: Player, aim: Square) {
-  const from = bomber.gridPosition;
-  const range = c.board.gs.getPassController().measureRange(from, aim);
+function markers(c: Context, player: Player): number {
+  return rivalsOf(c, player).filter(
+    (rival) =>
+      hasTackleZone(rival) &&
+      distance(rival.gridPosition, player.gridPosition) === 1
+  ).length;
+}
+
+function throwOdds(c: Context, thrower: Player, target: Square) {
+  const from = thrower.gridPosition;
+  const range = c.board.gs.getPassController().measureRange(from, target);
   const modifier =
     range.modifier -
-    c.board.marks.getUint8(key(from)) +
+    markers(c, thrower) +
     weatherEffects(c.board.weather).passingAbility;
-  const [accurate, fumble] = accuracyCounts(bomber.stats.PA, modifier);
+  const [accurate, fumble] = accuracyCounts(thrower.stats.PA, modifier);
   return {
-    quick: range.type === "Quick Pass",
     accurate: accurate / 6,
     scatter: (6 - accurate - fumble) / 6,
     fumble: fumble / 6,
-    needed: Math.max(2, Math.min(6, bomber.stats.PA - modifier)),
+    needed: Math.max(2, Math.min(6, thrower.stats.PA - modifier)),
   };
+}
+
+function catchChance(c: Context, sitter: Player): number {
+  if (!hasTackleZone(sitter)) return 0;
+  const state = c.board.gs.getState();
+  return d6(catchTarget(sitter, rivalsOf(c, sitter), state, "pass"));
+}
+
+interface Leg {
+  thrower: Player;
+  target: Square;
+  depth: number;
 }
 
 interface Interception {
@@ -146,86 +157,109 @@ interface Interception {
   by: Player | null;
 }
 
-function interception(c: Context, bomber: Player, aim: Square): Interception {
-  const { board } = c;
-  const eligible = board.gs.getPassController().checkInterceptions({
-    from: bomber.gridPosition,
-    target: aim,
-    opponents: board.theirs,
-    isAccurate: true,
+function interception(c: Context, leg: Leg, accurate: boolean): Interception {
+  const rivals = rivalsOf(c, leg.thrower);
+  const eligible = c.board.gs.getPassController().checkInterceptions({
+    from: leg.thrower.gridPosition,
+    target: leg.target,
+    opponents: rivals,
+    isAccurate: accurate,
   });
   let best: Interception = { chance: 0, by: null };
   for (const { playerId } of eligible) {
-    const interceptor = board.theirs.find((p) => p.id === playerId);
-    if (!interceptor) continue;
-    const line = bombInterceptPreviewLine(interceptor, board.ours);
-    const chance = d6(line.accurate);
-    if (chance > best.chance) best = { chance, by: interceptor };
+    const by = rivals.find((p) => p.id === playerId);
+    if (!by) continue;
+    const line = bombInterceptPreviewLine(by, teamOf(c, leg.thrower));
+    const chance = d6(accurate ? line.accurate : line.inaccurate);
+    if (chance > best.chance) best = { chance, by };
   }
   return best;
 }
 
-interface Throw {
-  blast: Blast;
-  land: (at: Square) => number;
-  fumbled: number;
+function nearestRival(c: Context, holder: Player): Square {
+  let nearest: Player | undefined;
+  for (const rival of rivalsOf(c, holder)) {
+    const gap = distance(rival.gridPosition, holder.gridPosition);
+    if (!nearest || gap < distance(nearest.gridPosition, holder.gridPosition))
+      nearest = rival;
+  }
+  return (nearest ?? holder).gridPosition;
 }
 
-function throwAt({ blast, land, fumbled }: Throw, aim: Square): Activation {
-  const { c, bomber } = blast;
-  const odds = bombOdds(c, bomber, aim);
-  let scattered = 0;
-  for (const [cell, p] of scatterFrom(aim)) scattered += p * land(cellAt(cell));
-  const lands = odds.accurate * land(aim) + odds.scatter * scattered;
-  const stolen = interception(c, bomber, aim);
-  const thrownBack = stolen.by ? thrownOn(blast, stolen.by) : 0;
-  const flies = 1 - odds.fumble;
-  return {
-    player: bomber,
-    action: "throwBomb",
-    intent: { kind: "bomb", aim },
-    tier: tierFor(flies, c.w.sureBlock, "sure-block"),
-    value:
-      (1 - stolen.chance) * lands +
-      stolen.chance * flies * thrownBack +
-      odds.fumble * fumbled,
-    rolls: [{ kind: "pass", target: odds.needed }],
-  };
+function rethrow(bomb: Bomb, holder: Player, depth: number): number {
+  const id = `${holder.id}/${String(depth)}`;
+  let value = bomb.rethrows.get(id);
+  if (value !== undefined) return value;
+  value =
+    depth + 1 >= MAX_RETHROWS
+      ? bomb.blastAt(holder.gridPosition)
+      : resolve(bomb, {
+          thrower: holder,
+          target: nearestRival(bomb.c, holder),
+          depth: depth + 1,
+        });
+  bomb.rethrows.set(id, value);
+  return value;
 }
 
-function safeAims(c: Context, bomber: Player): Square[] {
-  if (c.board.marks.getUint8(key(bomber.gridPosition)) > 0) return [];
-  return shortThrowAims(bomber.gridPosition).filter((aim) => {
-    const odds = bombOdds(c, bomber, aim);
-    return odds.quick && odds.fumble <= ONLY_A_NATURAL_ONE;
-  });
+function land(bomb: Bomb, at: Square, depth: number): number {
+  const sitter = bomb.c.board.occupant[key(at)];
+  const caught = sitter ? catchChance(bomb.c, sitter) : 0;
+  const thrownOn = sitter && caught > 0 ? rethrow(bomb, sitter, depth) : 0;
+  return caught * thrownOn + (1 - caught) * bomb.blastAt(at);
 }
 
-function quickValue({ blast, fumbled }: Throw, aim: Square): number | null {
-  const { c, bomber } = blast;
-  const odds = bombOdds(c, bomber, aim);
-  let value = odds.fumble * fumbled;
+function landed(bomb: Bomb, leg: Leg, accurate: boolean): number {
+  if (accurate) return land(bomb, clampToPitch(leg.target), leg.depth);
+  let value = 0;
+  for (const [cell, p] of bombScatter(leg.target))
+    value += p * land(bomb, cellAt(cell), leg.depth);
+  return value;
+}
+
+function flight(bomb: Bomb, leg: Leg, accurate: boolean): number {
+  const stolen = interception(bomb.c, leg, accurate);
+  const thrownOn = stolen.by ? rethrow(bomb, stolen.by, leg.depth) : 0;
+  return (
+    stolen.chance * thrownOn + (1 - stolen.chance) * landed(bomb, leg, accurate)
+  );
+}
+
+function resolve(bomb: Bomb, leg: Leg): number {
+  const { c } = bomb;
+  const odds = throwOdds(c, leg.thrower, leg.target);
+  const turnover = leg.thrower.teamId === c.board.us ? c.turnover : 0;
+  return (
+    odds.fumble * (bomb.blastAt(leg.thrower.gridPosition) - turnover) +
+    odds.accurate * flight(bomb, leg, true) +
+    odds.scatter * flight(bomb, leg, false)
+  );
+}
+
+function quickValue(bomb: Bomb, aim: Square): number | null {
+  const { c, bomber } = bomb;
+  const odds = throwOdds(c, bomber, aim);
+  let value = odds.fumble * (bomb.blastAt(bomber.gridPosition) - c.turnover);
   let reached = false;
   for (const victim of c.board.everyone) {
-    const [dx, dy] = [
-      victim.gridPosition.x - aim.x,
-      victim.gridPosition.y - aim.y,
-    ];
-    if (Math.max(Math.abs(dx), Math.abs(dy)) > REACH) continue;
+    if (distance(victim.gridPosition, aim) > REACH) continue;
     reached = true;
+    const at = offset(
+      victim.gridPosition.x - aim.x,
+      victim.gridPosition.y - aim.y
+    );
     const hit =
-      odds.accurate * (ACCURATE_HITS.get(offset(dx, dy)) ?? 0) +
-      odds.scatter * (SCATTERED_HITS.get(offset(dx, dy)) ?? 0);
-    value += hit * hitWorth(blast, victim);
+      odds.accurate * (ACCURATE_HITS.get(at) ?? 0) +
+      odds.scatter * (SCATTERED_HITS.get(at) ?? 0);
+    value += hit * bomb.worth(victim);
   }
   const sitter = c.board.occupant[key(aim)];
   if (sitter)
-    value -=
-      odds.accurate * catchChance(c, sitter) * explosion(blast, aim, sitter);
+    value -= odds.accurate * catchChance(c, sitter) * bomb.blastAt(aim);
   return reached ? value : null;
 }
 
-function shortlist(bomb: Throw, aims: readonly Square[]): Square[] {
+function shortlist(bomb: Bomb, aims: readonly Square[]): Square[] {
   return aims
     .flatMap((aim) => {
       const value = quickValue(bomb, aim);
@@ -236,14 +270,35 @@ function shortlist(bomb: Throw, aims: readonly Square[]): Square[] {
     .map(({ aim }) => aim);
 }
 
+function throwAt(bomb: Bomb, aim: Square): Activation {
+  const { c, bomber } = bomb;
+  const odds = throwOdds(c, bomber, aim);
+  return {
+    player: bomber,
+    action: "throwBomb",
+    intent: { kind: "bomb", aim },
+    tier: tierFor(1 - odds.fumble, c.w.sureBlock, "sure-block"),
+    value: resolve(bomb, { thrower: bomber, target: aim, depth: 0 }),
+    rolls: [{ kind: "pass", target: odds.needed }],
+  };
+}
+
+const ONLY_A_NATURAL_ONE = 1 / 6;
+
+function safeAims(c: Context, bomber: Player): Square[] {
+  if (markers(c, bomber) > 0) return [];
+  return shortThrowAims(bomber.gridPosition).filter((aim) => {
+    const range = c.board.gs
+      .getPassController()
+      .measureRange(bomber.gridPosition, aim);
+    const odds = throwOdds(c, bomber, aim);
+    return range.type === "Quick Pass" && odds.fumble <= ONLY_A_NATURAL_ONE;
+  });
+}
+
 export function bombActivations(c: Context, bomber: Player): Activation[] {
   if (!standing(bomber)) return [];
-  const blast = { c, bomber };
-  const bomb: Throw = {
-    blast,
-    land: landings(blast),
-    fumbled: explosion(blast, bomber.gridPosition, bomber) - c.turnover,
-  };
+  const bomb = bombFor(c, bomber);
   const aims = shortlist(bomb, safeAims(c, bomber));
   let best: Activation | null = null;
   for (const aim of aims) {
