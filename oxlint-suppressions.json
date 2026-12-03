@@ -2995,15 +2995,6 @@
     },
     "typescript/no-non-null-assertion": {
       "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
     }
   },
   "scripts/coach/policy-study/schedule.ts": {

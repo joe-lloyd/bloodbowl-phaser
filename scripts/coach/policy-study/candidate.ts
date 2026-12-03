@@ -1,7 +1,9 @@
+import { z } from "zod";
 import { STANDARD_VARIETY } from "../../../src/simulation/ai/gamePlans";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import {
   BUDGETS,
+  type SearchBudget,
   createSearchCoach,
 } from "../../../src/simulation/ai/search";
 import {
@@ -28,9 +30,23 @@ export function readCandidateKind(name: string): CandidateKind {
   return kind;
 }
 
+export function readHardSamples(
+  text: string,
+  sides: { candidate: CandidateKind; opponent: string }
+): number | null {
+  if (!text) return null;
+  const samples = Number(text);
+  if (!Number.isSafeInteger(samples) || samples < 1)
+    throw new Error("--hard-samples must be a whole number above zero");
+  if (sides.candidate !== "hard" && sides.opponent !== "hard")
+    throw new Error("--hard-samples needs a Hard candidate or opponent");
+  return samples;
+}
+
 export function candidateFor(
   kind: CandidateKind,
-  weights: CandidateWeights
+  weights: CandidateWeights,
+  hardSamples: number | null
 ): Coach {
   switch (kind) {
     case "hard":
@@ -44,7 +60,7 @@ export function candidateFor(
       return createSearchCoach({
         name: "hard-candidate",
         budget: {
-          samples: BUDGETS.hard.samples,
+          samples: hardSamples ?? BUDGETS.hard.samples,
           options: BUDGETS.hard.options,
         },
         weights: weights.weights,
@@ -58,4 +74,30 @@ export function candidateFor(
     case "planner":
       return createPlannerCoach({ name: "planner-skill-plans", ...weights });
   }
+}
+
+const isFunction = (value: unknown) => typeof value === "function";
+
+const hardBudget = z.object({ options: z.number() });
+const frozenTree = z.object({
+  makeCoach: z.custom<(name: string, jevStats: []) => Coach>(isFunction),
+  createSearchCoach: z
+    .custom<(options: { budget: SearchBudget }) => Coach>(isFunction)
+    .optional(),
+  BUDGETS: z.object({ hard: hardBudget }).optional(),
+});
+
+export function frozenOpponent(
+  tree: unknown,
+  opponent: string,
+  hardSamples: number | null
+): Coach {
+  const frozen = frozenTree.parse(tree);
+  if (opponent !== "hard" || hardSamples === null)
+    return frozen.makeCoach(opponent, []);
+  if (!frozen.createSearchCoach || !frozen.BUDGETS)
+    throw new Error("The frozen tree cannot build Hard at a sample count");
+  return frozen.createSearchCoach({
+    budget: { samples: hardSamples, options: frozen.BUDGETS.hard.options },
+  });
 }

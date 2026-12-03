@@ -18,7 +18,9 @@ import { playStudyGame, withInducementFlag } from "../catalogue-study/play";
 import { replayStudyTrace } from "../catalogue-study/replay";
 import {
   candidateFor,
+  frozenOpponent,
   readCandidateKind,
+  readHardSamples,
 } from "./candidate";
 import {
   DEFAULT_WEIGHTS,
@@ -100,6 +102,10 @@ if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
 const candidateKind = readCandidateKind(flag("candidate", "planner"));
+const hardSamples = readHardSamples(flag("hard-samples", ""), {
+  candidate: candidateKind,
+  opponent,
+});
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -123,7 +129,8 @@ const candidateCoach = () =>
       weights: candidateWeights,
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
-    }
+    },
+    hardSamples
   );
 
 function atomic(file: string, data: unknown) {
@@ -191,6 +198,7 @@ const RUN_KEYS = [
   "candidateWeights",
   "candidateRosters",
   "candidateGameTypes",
+  "hardSamples",
   "jobs",
 ] as const;
 
@@ -226,11 +234,12 @@ async function frozenFormats(): Promise<FormatActivator | null> {
 }
 
 if (args.includes("--worker")) {
-  const module = await import(
-    frozenUrl("src/simulation/commands/shared.ts")
-  );
+  const tree: unknown = {
+    ...(await import(frozenUrl("src/simulation/commands/shared.ts"))),
+    ...(await import(frozenUrl("src/simulation/ai/search.ts"))),
+  };
   const legacy: Coach = {
-    ...module.makeCoach(opponent, []),
+    ...frozenOpponent(tree, opponent, hardSamples),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -391,6 +400,7 @@ if (args.includes("--worker")) {
     candidateWeights,
     candidateRosters,
     candidateGameTypes,
+    hardSamples,
     workers,
     variants,
     inventory,

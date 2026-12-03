@@ -148,6 +148,7 @@ describe("repeatable Sevens policy lab", () => {
         { candidateGameTypes: { "street-bowl": { kickWide: 2 } } },
         { candidateWeights: { ...DEFAULT_WEIGHTS, cageWalk: 0 } },
         { candidate: "standard" },
+        { hardSamples: 4 },
       ])
         expect(() =>
           validateRecovery(
