@@ -41,6 +41,7 @@ describe("MatchAutosave", () => {
       getDecisionService: () => ({ pending: () => null }),
       captureTurnManagerState: () => ({ turnoverInProgress: false }),
       isKickoffTableResolving: () => false,
+      isFollowUpHeld: () => false,
       getKickoffEventStep: () => null,
       kickInTheAir: () => null,
     } as unknown as IGameService;
@@ -69,6 +70,7 @@ describe("MatchAutosave", () => {
       getDecisionService: () => ({ pending: () => ({ type: "reroll" }) }),
       captureTurnManagerState: () => ({ turnoverInProgress: false }),
       isKickoffTableResolving: () => false,
+      isFollowUpHeld: () => false,
       getKickoffEventStep: () => null,
       kickInTheAir: () => null,
     } as unknown as IGameService;
@@ -112,6 +114,7 @@ describe("MatchAutosave", () => {
       getDecisionService: () => ({ pending: () => null }),
       captureTurnManagerState: () => ({ turnoverInProgress: false }),
       isKickoffTableResolving: () => false,
+      isFollowUpHeld: () => false,
       getKickoffEventStep: () => null,
       kickInTheAir: () => null,
     } as unknown as IGameService;
@@ -138,6 +141,7 @@ describe("MatchAutosave", () => {
       getDecisionService: () => ({ pending: () => null }),
       captureTurnManagerState: () => ({ turnoverInProgress: false }),
       isKickoffTableResolving: () => false,
+      isFollowUpHeld: () => false,
       getKickoffEventStep: () => null,
       kickInTheAir: () => null,
     } as unknown as IGameService;

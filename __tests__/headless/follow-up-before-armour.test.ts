@@ -6,6 +6,8 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import type { EmittedEvent } from "../../src/headless/protocol";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { MatchAutosave } from "../../src/game/persistence/MatchAutosave";
+import { type MatchSave } from "../../src/headless/serialization";
 
 const POW_SEED = 150;
 
@@ -54,5 +56,36 @@ describe("a Pow that pushes the target back", () => {
       "Injury Roll (Human Lineman #1)",
     ]);
     expect(target.status).not.toBe(PlayerStatus.ACTIVE);
+  });
+
+  it("is not autosaved while the follow-up waits", async () => {
+    const game = new HeadlessGame({ scenario, seed: POW_SEED });
+    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
+    const target = fixtureValue(game.ctx.teams[1].players[0]);
+    await game.execute({ type: "declare-action", playerId: attacker.id, action: "block" });
+    await game.execute({ type: "block", attackerId: attacker.id, defenderId: target.id });
+    await game.execute({ type: "choose-block-result", index: 0 });
+    await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
+
+    const saves: MatchSave[] = [];
+    const autosave = new MatchAutosave(game.ctx.eventBus, game.ctx.gameService, () => game.matchSave(), {
+      repository: {
+        read: () => saves.at(-1) ?? null,
+        write: (save) => {
+          saves.push(save);
+        },
+        clear: () => {
+          saves.length = 0;
+        },
+        describe: () => null,
+      },
+      debounceMs: 10_000,
+    });
+    expect(await autosave.flushNow()).toBe(false);
+
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    expect(await autosave.flushNow()).toBe(true);
+    expect(saves).toHaveLength(1);
+    autosave.dispose();
   });
 });
