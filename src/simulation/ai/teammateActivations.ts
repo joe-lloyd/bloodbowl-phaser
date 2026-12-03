@@ -60,7 +60,7 @@ export function launchReady(c: Context, carrier: Player, at: Square): number {
   return ready ? w.launch : 0;
 }
 
-const DIRECTIONS = [
+export const DIRECTIONS = [
   [-1, -1],
   [0, -1],
   [1, -1],
