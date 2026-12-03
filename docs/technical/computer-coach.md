@@ -38,6 +38,7 @@ offers and never builds a command itself. Its code is in
 | `fumblerooskiActivations.ts`      | Fumblerooski drops for a faster team-mate                           |
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
+| `bombActivations.ts`              | Bomb aims priced by the blast, scatter, catches and fumbles         |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
 | `feeding.ts`, `feedingSupport.ts` | Vampire endpoints and native Thrall support preparation             |
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
@@ -82,6 +83,24 @@ crashes and Always Hungry. A thrown carrier who lands in the end zone scores.
 One who lands short and has not acted may run in, so a goblin thrown from ten
 squares out can still score that turn. On the last turn a dropped ball costs
 only an opposing reply that changes the result, as for a final scoring run.
+
+A Bombardier throws only from a square no opponent marks, and only a Quick
+throw that fumbles on a natural 1 alone, so one bomb in six blows up in his
+hands. Very Sunny, Wind, Howling Winds and a throw across a market stall
+double that, so he does not throw then. Each such aim is priced from the
+engine's dice: the Passing Ability Test, three Scatter rolls on an
+inaccurate throw, the best interceptor's roll, and a Catch roll by any
+standing player the bomb lands on. A caught or intercepted bomb is thrown on
+at the catcher's nearest opponent, so it is priced as a blast on that
+player. The player in the landing square is hit and each neighbour is hit
+on a 4+. An opponent hit is worth what `targetValue` gives a knockdown, less
+`contactBonus`, the cage-break and carrier terms that count on the blocker
+standing next to the target afterwards; an opponent already down is worth
+only his casualty chance. Our own players cost a knockdown, their casualty
+chance and, for the carrier, the ball. A fumble blows up the Bombardier's
+own square and costs the turnover too. The coach throws at the best aim
+when that is worth more than his other activations. The engine allows one
+bomb a team turn, and the legal list stops offering it after one.
 
 Two plays set up the next turn. A throw is worth its fumbles only when
 nothing safer can score, so on turn five a thrower walks beside a Right Stuff
