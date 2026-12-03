@@ -590,6 +590,50 @@ Scoring at the end of our own turn lost to the plain planner, 3 won, 12 drawn,
 9 lost in 24 games: it could not see what an exposed carrier would suffer.
 The opponent's reply is what makes the lookahead pay.
 
+### A learned reply, tried on 3 December
+
+The reply is about two thirds of a playout. `hard-learned` stops each playout
+at the end of our turn and adds a model's guess of what the reply changes. The
+model is gradient-boosted trees over the inputs in `replyFeatures.ts`: the
+position score's features, the carrier's distance, cover and marks, the
+opponents that can reach it, players down, turns and re-rolls left, and the
+game type. No roster names. It is off unless a coach is built as
+`hard-learned`.
+
+It was fitted on 40 Hard-against-Hard games over all four game types, 319,173
+positions from 30 games, and tested on 99,418 from 10 others.
+
+- It explains 15% of the variance in what the reply changes. Playouts that
+  reach identical inputs show that no model of these inputs could explain more
+  than 59%.
+- On exposed carriers, ours with an unmarked opponent in reach, it explains
+  24% and is within 0.05 touchdowns in each fifth of its range. The score at
+  the end of our turn misses them by 0.23 touchdowns on average.
+- It picks what full Hard picks in 75% of searches. Full Hard picks the same
+  option on fresh dice in 78%, and the planner alone matches it in 70%.
+- On the same positions it takes 4.5 times less coach time than Hard, from
+  3.0 times in Gutter Bowl to 6.2 times in Beach Bowl.
+- Scored on dice no search saw, its picks lose as much as full Hard's with 2
+  samples a round, and the same at 4 samples as at 8. The plain score at the
+  end of our turn, with no model, does as well. The model is calibrated, but
+  it cannot rank options played on the same dice: it explains 7% of their
+  differences.
+
+So it is a cheaper Hard of about the strength of Hard with a quarter of the
+samples, not a stronger one. `scripts/coach/learned-reply/` holds the
+collector, the fit and the speed check:
+
+```bash
+pnpm exec tsx scripts/coach/learned-reply/collect.ts --games 10 --seed 11000 --game-type sevens --out logs
+OMP_NUM_THREADS=1 uv run --with numpy --with scikit-learn python scripts/coach/learned-reply/fit.py logs \
+  --model paired --export src/simulation/ai/replyModelWeights.ts
+pnpm exec tsx scripts/coach/learned-reply/speed.ts --games 1 --seed 21000 --game-type sevens --out speed.json
+```
+
+The collector plays every option on every sample, so the fit replays Hard's
+halving exactly and can score any value on the logged searches. Without
+`OMP_NUM_THREADS=1` the tree fit stalls on a loaded machine.
+
 ### Choices inside an action
 
 Block dice, re-rolls, push squares, follow-ups, reactions and the other
