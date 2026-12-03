@@ -27,6 +27,7 @@ import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
 import { scoresNextTurn } from "./latePlans";
+import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 
 const blockValidator = new BlockValidator();
@@ -96,14 +97,41 @@ interface BlockFromArgs {
   blitz?: boolean;
 }
 
-export function blockFrom({
+const diceMemo = memoOn<BlockDice>();
+
+type BlockDice = Parameters<typeof blockOdds>[0];
+
+const helperKey = (helper: BlockFromArgs["helper"]) =>
+  helper
+    ? `${String(serialOf(helper.player))}@${String(key(helper.at))}`
+    : "-";
+
+export function blockFrom(args: BlockFromArgs): BlockOdds {
+  const { c, attacker, target, from, helper, blitz = false } = args;
+  const dice = diceMemo(
+    c.board,
+    `${String(serialOf(attacker))}|${String(serialOf(target))}|${String(key(from))}|${helperKey(helper)}|${String(blitz)}|${String(c.teamReroll)}`,
+    () => blockDice(args)
+  );
+  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
+  return brawlerBlockOdds({
+    ...dice,
+    worth: {
+      ...dice,
+      gain: targetValue(c, attacker, target),
+      loss: c.turnover + c.w.ownDown,
+    },
+  });
+}
+
+function blockDice({
   c,
   attacker,
   target,
   from,
   helper,
   blitz = false,
-}: BlockFromArgs): BlockOdds {
+}: BlockFromArgs): BlockDice {
   const moved = { ...attacker, gridPosition: from };
   const players = c.board.everyone.map((p) => {
     if (p.id === attacker.id) return moved;
@@ -120,21 +148,12 @@ export function blockFrom({
     { player: attacker, at: from },
     ...(helper ? [{ player: helper.player, at: helper.at }] : []),
   ]);
-  const dice = {
+  return {
     dice: analysis.diceCount,
     attackerPicks: !analysis.isUphill,
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
   };
-  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
-  return brawlerBlockOdds({
-    ...dice,
-    worth: {
-      ...dice,
-      gain: targetValue(c, attacker, target),
-      loss: c.turnover + c.w.ownDown,
-    },
-  });
 }
 
 const brawls = (c: Context, attacker: Player) =>

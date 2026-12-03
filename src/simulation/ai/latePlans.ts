@@ -15,6 +15,7 @@ import {
   toGoal,
 } from "./board";
 import { movesLeft } from "./routes";
+import { memoOn, serialOf } from "./boardMemo";
 import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
 import type { Context } from "./activationContext";
@@ -128,9 +129,20 @@ export function markRisk(c: Context, carrier: Player, at: Square): number {
   return marks;
 }
 
+const worstHits = memoOn<number>();
+
 export function exposureCost(c: Context, player: Player, at: Square): number {
   const { board } = c;
   if (board.opponentTurnsLeft === 0) return 0;
+  const worst = worstHits(
+    board,
+    `${String(serialOf(player))}|${String(at.x)},${String(at.y)}`,
+    () => worstHit(board, player, at)
+  );
+  return worst * injuryRiskValue(c, player);
+}
+
+function worstHit(board: Board, player: Player, at: Square): number {
   let worst = 0;
   for (const { opponent, hit, moved } of adjacentBlocks(board, player, at)) {
     const odds = blockOdds({
@@ -145,7 +157,7 @@ export function exposureCost(c: Context, player: Player, at: Square): number {
     });
     worst = Math.max(worst, odds.knockdown * casualtyChance(opponent, moved));
   }
-  return worst * injuryRiskValue(c, player);
+  return worst;
 }
 
 export function finalBallLoss(

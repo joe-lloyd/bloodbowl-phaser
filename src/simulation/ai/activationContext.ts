@@ -115,16 +115,23 @@ export function context({
   };
 }
 
+const variantRoots = new WeakMap<Context, Context>();
+
+export const variantRoot = (c: Context): Context | undefined =>
+  variantRoots.get(c);
+
 export function forActivation(
   c: Context,
   player: Player,
   turnLeft: number
 ): Context {
-  return {
+  const variant = {
     ...c,
     turnLeft,
     turnover: exposure(c.board, c.w, player) + turnLeft,
   };
+  variantRoots.set(variant, variantRoots.get(c) ?? c);
+  return variant;
 }
 
 function exposure(board: Board, w: Weights, faller: Player | null): number {

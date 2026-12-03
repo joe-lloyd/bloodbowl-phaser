@@ -24,7 +24,14 @@ import {
 } from "./board";
 import { type Route } from "./routes";
 import { PassController } from "../../game/controllers/PassController";
-import { type Context, crowd, gamble, tierFor } from "./activationContext";
+import {
+  type Context,
+  crowd,
+  gamble,
+  tierFor,
+  variantRoot,
+} from "./activationContext";
+import { memoOn } from "./boardMemo";
 import { CORNERS } from "./ballActivations";
 import { passRange } from "./passRange";
 import { passTarget, throwConditions } from "../../game/rules/rollPreview";
@@ -299,8 +306,12 @@ function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void 
 }
 
 const roleSquaresByContext = new WeakMap<Context, readonly RoleSquare[]>();
+const roleSquaresByTurnover = memoOn<readonly RoleSquare[]>();
 
 export function roleSquares(c: Context): readonly RoleSquare[] {
+  const root = variantRoot(c);
+  if (root)
+    return roleSquaresByTurnover(root, String(c.turnover), () => squaresFor(c));
   let found = roleSquaresByContext.get(c);
   if (!found) roleSquaresByContext.set(c, (found = squaresFor(c)));
   return found;
