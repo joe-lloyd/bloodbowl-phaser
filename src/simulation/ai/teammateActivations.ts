@@ -78,7 +78,7 @@ const clamp = (s: Square): Square => ({
 });
 
 const scatterCache = new Map<string, ReadonlyMap<number, number>>();
-function scatterFrom(aim: Square): ReadonlyMap<number, number> {
+export function scatterFrom(aim: Square): ReadonlyMap<number, number> {
   const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}`;
   const known = scatterCache.get(cacheKey);
   if (known) return known;
@@ -302,7 +302,7 @@ interface ComingDownArgs {
   bullseye: boolean;
 }
 
-const cellAt = (cell: number) => ({
+export const cellAt = (cell: number) => ({
   x: cell % pitchWidth(),
   y: Math.floor(cell / pitchWidth()),
 });
@@ -451,7 +451,7 @@ export function throwTeammateActivations(
     .filter((plan): plan is Activation => plan !== null);
 }
 
-function accuracyCounts(PA: number, modifier: number): [number, number] {
+export function accuracyCounts(PA: number, modifier: number): [number, number] {
   let superb = 0;
   let fumble = 0;
   for (let roll = 1; roll <= 6; roll++) {

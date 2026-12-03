@@ -109,7 +109,9 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
     "Plans each square of a swing, weighing hits on opponents against harm to its own side."
   ),
   [SkillType.BLOODLUST]: chooses("Plans feeding and decides its reactions."),
-  [SkillType.BOMBARDIER]: ignores("Offered, but no plan throws a bomb."),
+  [SkillType.BOMBARDIER]: chooses(
+    "Throws a Quick bomb, unmarked, when the blast beats a fumble."
+  ),
   [SkillType.BONE_HEAD]: ignores(UNRELIABLE),
   [SkillType.BREATHE_FIRE]: replaces(
     "knocking the target down beats the risk of rolling a 1"
