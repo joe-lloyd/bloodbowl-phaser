@@ -216,6 +216,15 @@ class LuckTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             score([lab], luck={"labs": [{"report": "lab", "results": "lab"}], "weights": {"Dodge": 1.0}})
 
+    def test_a_replication_is_scored_net_of_luck_too(self):
+        lab = write_luck_report(self.root / "lab", [(0, 0)] * 60)
+        unlucky = write_luck_report(self.root / "again", [(0, -0.5)] * 8, digest="again")
+        luck = {"labs": [], "weights": {"Dodge": 0.5}}
+        raw = bucket(score([lab], {"mean_ma:low": [unlucky]}), "mean_ma:low")["replication"]
+        adjusted = bucket(score([lab], {"mean_ma:low": [unlucky]}, luck=luck), "mean_ma:low")["replication"]
+        self.assertEqual((raw["high"], raw["stands"]), (-1.0, True))
+        self.assertEqual((adjusted["change"], adjusted["high"], adjusted["stands"]), (0.0, 0.0, False))
+
     def test_a_clear_winner_stops_at_the_first_look_and_a_null_change_runs_on(self):
         winner = score([write_luck_report(self.root / "win", [(1, 0)] * 40)], stop=True)["stop"]
         null = score([write_luck_report(self.root / "null", self.games)], stop=True)["stop"]

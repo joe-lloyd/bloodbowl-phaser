@@ -155,13 +155,13 @@ def bucket_rows(scorer):
     return rows
 
 
-def replicated(buckets, replications):
+def replicated(buckets, replications, luck):
     for row in buckets:
         folders = replications.get(row["id"])
         if not row["flagged"] or not folders:
             row["replication"] = None
             continue
-        score = Scorer(folders).estimate(in_bucket(row["id"]))
+        score = Scorer(folders, luck=luck).estimate(in_bucket(row["id"]))
         if score["change"] is None:
             sys.exit(f"The replication of {row['id']} holds no team-matches in that bucket")
         row["replication"] = {**score, "stands": score["high"] < 0}
@@ -237,7 +237,7 @@ def score(folders, replications=None, focus=None, game_types=None, luck=None, st
                    **scorer.estimate(lambda r, t=t: r["game_type"] == t, .5)}
                   for t in dict.fromkeys(r["game_type"] for r in scorer.rows)]
     buckets = bucket_rows(scorer) if scorer.recorded else []
-    replicated(buckets, replications or {})
+    replicated(buckets, replications or {}, luck)
     rosters = [{"roster": ro, **scorer.estimate(lambda r, ro=ro: r["roster"] == ro)}
                for ro in sorted({r["roster"] for r in scorer.rows}) if not focus or ro in focus]
     state, reasons = verdict(pooled, game_types, buckets)
