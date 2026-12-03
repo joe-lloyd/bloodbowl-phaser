@@ -124,6 +124,7 @@ describe("a kick still in the air during a Charge! Blitz", () => {
       resultType: "pow",
       followUp: false,
     });
+    gs.finishBlockActivation(fixtureValue(attacker).id);
     await settle();
 
     expect(fixtureValue(defender).status).not.toBe(PlayerStatus.ACTIVE);

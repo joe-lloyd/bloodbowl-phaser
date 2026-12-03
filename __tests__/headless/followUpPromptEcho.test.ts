@@ -128,7 +128,7 @@ describe("a follow-up prompt arriving over another decision", () => {
 });
 
 describe("a catch re-roll raised by a push's bounce", () => {
-  it("gives the attacker its follow-up once the re-roll is answered", async () => {
+  it("comes after the attacker's follow-up", async () => {
     for (let seed = 1; seed < 400; seed++) {
       const game = new HeadlessGame({
         scenario: {
@@ -183,15 +183,17 @@ describe("a catch re-roll raised by a push's bounce", () => {
         x: 9,
         y: 5,
       });
+      expect(response.pendingDecision).toMatchObject({
+        type: "follow-up",
+        attackerId: fixtureValue(attacker).id,
+      });
+      response = await game.execute({ type: "choose-follow-up", followUp: false });
       if (response.pendingDecision?.type !== "reroll") continue;
 
       while (response.pendingDecision?.type === "reroll")
         response = await game.execute({ type: "use-reroll", accept: false });
 
-      expect(response.pendingDecision).toMatchObject({
-        type: "follow-up",
-        attackerId: fixtureValue(attacker).id,
-      });
+      expect(response.pendingDecision).toBeNull();
       return;
     }
     throw new Error("no seed bounced the ball into a failed catch");

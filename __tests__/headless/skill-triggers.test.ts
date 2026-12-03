@@ -326,6 +326,8 @@ describe("Dodge vs Defender Stumbles (5.3) and Tackle", () => {
       y: 5,
     });
     expect(push.ok).toBe(true);
+    if (push.pendingDecision?.type === "follow-up")
+      await game.execute({ type: "choose-follow-up", followUp: false });
     await done;
     return { game, defender };
   }

@@ -563,11 +563,8 @@ describe("a Ball & Chain player getting hurt", () => {
     const pow = options.findIndex((o) => o.type === "pow");
     expect(pow).toBeGreaterThanOrEqual(0);
     await game.execute({ type: "choose-block-result", index: pow });
-    const downed = await game.execute({
-      type: "choose-push-direction",
-      x: 9,
-      y: 5,
-    });
+    await game.execute({ type: "choose-push-direction", x: 9, y: 5 });
+    const downed = await game.execute({ type: "choose-follow-up", followUp: false });
 
     expect(
       dice(downed).filter((d) => d.startsWith("Injury Roll (Fanatic #7)"))

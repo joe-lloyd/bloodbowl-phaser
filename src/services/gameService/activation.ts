@@ -230,6 +230,7 @@ export function finishBlockActivation(
   attackerId: string
 ): void {
   parts.eventBus.emit(GameEventNames.DecisionResolved, { type: "follow-up" });
+  if (parts.blockManager.releaseHeldKnockDown(attackerId)) return;
 
   if (
     parts.blockManager.offerPileDriver(attackerId, () => {

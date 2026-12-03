@@ -18,82 +18,38 @@ import { activeRules } from "../variants/activeMatch";
 import { type PushContext, foldTrigger } from "../skills";
 import { steadyFootingSaves } from "../rules/steadyFooting";
 import {
+  FallIntoPitOperation,
   FinishBlockOperation,
   FrenzyOperation,
   InOrderOperation,
 } from "./BlockOperations";
 import { BlockActivation } from "./BlockActivation";
-import { GameOperation } from "../core/GameOperation";
-import { type FlowContext } from "../core/GameFlowManager";
+import { type GameOperation } from "../core/GameOperation";
+import {
+  type ChainLanding,
+  type PushChain,
+  type PushLink,
+  type PushedTarget,
+  type Square,
+  SECOND_BALL,
+  isPow,
+  offersFollowUp,
+} from "./pushChain";
 
-interface Square {
-  x: number;
-  y: number;
-}
-
-interface PushLink {
-  playerId: string;
-  from: Square;
-  to: Square | null;
-  pit?: Square;
-}
-
-interface PushChain {
-  attackerId: string;
-  resultType: BlockResultType;
-
-  knockDownDefender?: boolean;
-
-  preventFollowUp?: boolean;
-
-  stripBall?: boolean;
-
-  eyeGouge?: boolean;
-
-  grabPush?: boolean;
-
-  sideStepPush?: boolean;
-
-  blockerIgnoresReactions?: boolean;
-
-  forceFollowUp?: boolean;
-
-  frenzy?: boolean;
-  links: PushLink[];
-}
-
-interface ChainLanding {
-  pushedBy: string;
-  fellThrough: Set<string>;
-  landedOnLooseBall: Set<string>;
-  strayBall: BallId | undefined;
-}
-
-const SECOND_BALL: BallId = 1;
-
-const isPow = (resultType: string): boolean =>
-  resultType === "pow" || resultType === "pow-dodge";
-
-class FallIntoPitOperation extends GameOperation {
-  public readonly name = "FallIntoPit";
-
-  private playerId: string;
-  private fall: { from: Square; pit: Square };
-  constructor(playerId: string, fall: { from: Square; pit: Square }) {
-    super();
-    this.playerId = playerId;
-    this.fall = fall;
-  }
-
-  execute(context: FlowContext): Promise<void> {
-    const player = context.gameService.getPlayerById(this.playerId);
-    if (player?.gridPosition) dropIntoSewerPit(player, this.fall, context.eventBus);
-    return Promise.resolve();
-  }
-}
 
 export abstract class BlockPushChain extends BlockActivation {
   protected chain: PushChain | null = null;
+  private heldKnockDown: { attackerId: string; settle: () => Promise<void> } | null = null;
+
+  public releaseHeldKnockDown(attackerId: string): boolean {
+    const held = this.heldKnockDown;
+    if (held?.attackerId !== attackerId) return false;
+    this.heldKnockDown = null;
+    void held.settle().then(() => {
+      this.flow()?.add(new FinishBlockOperation(attackerId));
+    });
+    return true;
+  }
 
   protected async beginPush(
     attacker: Player,
@@ -410,17 +366,23 @@ export abstract class BlockPushChain extends BlockActivation {
       return;
     }
 
+    await this.knockDownOrHold(chain, followUp, { first, to: first.to, knockDownDefender, landing });
+  }
+
+  private async knockDownOrHold(chain: PushChain, followUp: boolean, target: PushedTarget): Promise<void> {
+    const settle = () => this.knockDownPushedTarget(chain, target);
+    if (!offersFollowUp(chain, followUp)) return settle();
+    this.heldKnockDown = { attackerId: chain.attackerId, settle };
+  }
+
+  private async knockDownPushedTarget(
+    chain: PushChain,
+    { first, to, knockDownDefender, landing }: PushedTarget
+  ): Promise<void> {
     const defender =
-      knockDownDefender && !landing.fellThrough.has(first.playerId)
-        ? this.getPlayerById(first.playerId)
-        : undefined;
+      knockDownDefender && !landing.fellThrough.has(first.playerId) ? this.getPlayerById(first.playerId) : undefined;
     const saved = !!defender && (await this.keepsFeet(defender));
-    this.settlePushedTarget(chain, first, first.to, {
-      defender,
-      saved,
-      knockDownDefender,
-      landing,
-    });
+    this.settlePushedTarget(chain, first, to, { defender, saved, knockDownDefender, landing });
   }
 
   private keepsFeet(player: Player): Promise<boolean> {
@@ -470,8 +432,7 @@ export abstract class BlockPushChain extends BlockActivation {
       landedOnLooseBall: new Set(),
       strayBall: undefined,
     };
-    const offersFollowUp =
-      !followUp && !chain.preventFollowUp && !chain.forceFollowUp;
+    const offered = offersFollowUp(chain, followUp);
     for (let i = chain.links.length - 1; i >= 0; i--) {
       const link = chain.links[i];
       const player = link && this.getPlayerById(link.playerId);
@@ -479,7 +440,7 @@ export abstract class BlockPushChain extends BlockActivation {
       const isOriginalDefender = i === 0;
       this.landLink(link, player, landing, {
         falls: isOriginalDefender && knockDownDefender,
-        ...(isOriginalDefender && offersFollowUp && {
+        ...(isOriginalDefender && offered && {
               followUpData: {
                 attackerId: chain.attackerId,
                 targetSquare: link.from,
