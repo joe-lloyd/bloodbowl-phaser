@@ -16,8 +16,10 @@ import { advancedInventory, teamFromVariant } from "../advanced-study/teams";
 import { catalogueInventory } from "../catalogue-study/schedule";
 import { playStudyGame, withInducementFlag } from "../catalogue-study/play";
 import { replayStudyTrace } from "../catalogue-study/replay";
-import { createPlannerCoach } from "../../../src/simulation/ai/planner";
-import { STANDARD_VARIETY } from "../../../src/simulation/ai/gamePlans";
+import {
+  candidateFor,
+  readCandidateKind,
+} from "./candidate";
 import {
   DEFAULT_WEIGHTS,
   GAME_TYPE_WEIGHTS,
@@ -97,9 +99,7 @@ const opponent = flag("opponent", "planner");
 if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
-const candidateKind = flag("candidate", "planner");
-if (!["planner", "standard"].includes(candidateKind))
-  throw new Error("Unsupported candidate");
+const candidateKind = readCandidateKind(flag("candidate", "planner"));
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -117,18 +117,14 @@ const {
       gameTypes: GAME_TYPE_WEIGHTS,
     };
 const candidateCoach = () =>
-  createPlannerCoach(candidateKind === "standard" ? {
-        name: "standard",
-        variety: STANDARD_VARIETY,
-        weights: candidateWeights,
-        rosters: candidateRosters,
-        gameTypes: candidateGameTypes,
-      } : {
-        name: "planner-skill-plans",
-        weights: candidateWeights,
-        rosters: candidateRosters,
-        gameTypes: candidateGameTypes,
-      });
+  candidateFor(
+    candidateKind,
+    {
+      weights: candidateWeights,
+      rosters: candidateRosters,
+      gameTypes: candidateGameTypes,
+    }
+  );
 
 function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));

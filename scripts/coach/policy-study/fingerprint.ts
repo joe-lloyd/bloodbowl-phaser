@@ -8,8 +8,9 @@ export function policySourceDigest(root: string, lab: boolean): string {
   const hash = createHash("sha256").update(acquisitionDigest(root));
   const policyFiles = ["run.ts", "pool.ts", "schedule.ts"];
 
-  if (existsSync(path.join(root, "scripts/coach/policy-study/fingerprint.ts")))
-    policyFiles.push("fingerprint.ts");
+  for (const file of ["fingerprint.ts", "candidate.ts"])
+    if (existsSync(path.join(root, "scripts/coach/policy-study", file)))
+      policyFiles.push(file);
   for (const file of policyFiles)
     hash
       .update(file)
