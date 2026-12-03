@@ -55,10 +55,10 @@ function squareChecks(
 
 function offPitchChecks(
   after: GameSnapshot,
-  players: PlayerSnapshot[],
+  { players, decisionPending }: { players: PlayerSnapshot[]; decisionPending: boolean },
   fail: Fail
 ): void {
-  if (after.phase !== GamePhase.PLAY) return;
+  if (after.phase !== GamePhase.PLAY || decisionPending) return;
   for (const p of players) {
     if (
       !p.position &&
@@ -199,7 +199,7 @@ export function checkInvariants(
     players.filter((p) => p.position),
     fail
   );
-  offPitchChecks(after, players, fail);
+  offPitchChecks(after, { players, decisionPending }, fail);
   teamChecks(before, after, fail);
   ballChecks(after, occupied, decisionPending, fail);
   turnChecks(before, after, players, fail);

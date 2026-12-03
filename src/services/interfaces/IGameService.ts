@@ -135,6 +135,8 @@ export interface IGameService {
 
   isKickoffTableResolving(): boolean;
 
+  isFollowUpHeld(): boolean;
+
   getKickoffEventStep():
     | import("@/game/kickoff/KickoffEventManager").KickoffEventStepState
     | null;

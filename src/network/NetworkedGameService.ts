@@ -264,6 +264,9 @@ export class NetworkedGameService implements IGameService {
   isKickoffTableResolving(): boolean {
     return this.inner.isKickoffTableResolving();
   }
+  isFollowUpHeld(): boolean {
+    return this.inner.isFollowUpHeld();
+  }
   getKickoffEventStep(): KickoffEventStepState | null {
     const pending = this.pendingDecision();
     if (pending?.type !== "kickoff-event")

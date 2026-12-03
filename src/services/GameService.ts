@@ -346,6 +346,10 @@ export class GameService implements IGameService {
     return this.parts.kickoffEventManager.isResolving();
   }
 
+  isFollowUpHeld(): boolean {
+    return this.parts.blockManager.holdsKnockDown();
+  }
+
   getKickoffEventStep(): ReturnType<IGameService["getKickoffEventStep"]> {
     return this.parts.kickoffEventManager.getStep();
   }
