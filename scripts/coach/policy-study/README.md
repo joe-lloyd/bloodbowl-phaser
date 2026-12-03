@@ -71,7 +71,7 @@ Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the 
 
 ## Score net of dice luck
 
-`score.py --luck` is optional for now. The ship rule still reads the plain score; the luck-adjusted line sits beside it while labs build a record.
+`score.py --luck` is optional for now. With it, every line and the verdict are luck-adjusted, so run `score.py` once without it as well: the ship rule still reads the plain score while labs build a record.
 
 Every roll's chance of success is known before it lands, so successes minus chance average zero whatever either coach does. A weighted sum of those terms can come off each game's result without biasing the change, whatever the weights. Mirrored pairs already cancel luck until the coaches first differ, and this removes part of the noise after that.
 
