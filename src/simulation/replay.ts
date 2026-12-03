@@ -7,6 +7,7 @@ import {
   summarize,
 } from "./runMatch";
 import { createRuleMonitor, type InvariantViolation } from "./invariants";
+import { decisionOrderViolations } from "./decisionOrder";
 
 export interface ReplayResult {
   game: HeadlessGame;
@@ -61,16 +62,20 @@ export async function replayRecording(
   for (const [index, step] of recording.steps.entries()) {
     if (index > untilStep) break;
     const before = game.snapshot();
+    const pendingBefore = game.pendingDecision();
     const response = await game.execute(step.command);
     executed++;
     if (response.ok !== step.ok && divergedAt === null) divergedAt = index;
     if (!response.ok) continue;
-    const observed = monitor.observe(
-      step.command,
-      before,
-      response.snapshot,
-      !!response.pendingDecision
-    );
+    const observed = [
+      ...monitor.observe(
+        step.command,
+        before,
+        response.snapshot,
+        !!response.pendingDecision
+      ),
+      ...decisionOrderViolations(step.command, pendingBefore, response),
+    ];
     for (const violation of observed) {
       violations.push({ ...violation, step: index });
     }
