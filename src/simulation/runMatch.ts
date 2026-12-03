@@ -29,6 +29,7 @@ import {
 } from "./candidates";
 import { type Coach } from "./coach";
 import { createRuleMonitor } from "./invariants";
+import { decisionOrderViolations } from "./decisionOrder";
 import {
   Inducement,
   type InducementInventoryEntry,
@@ -474,6 +475,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
 
     for (const command of candidate.commands) {
       const before = game.snapshot();
+      const pendingBefore = game.pendingDecision();
       keepMatchFormat(format);
       const response = await game.execute(command);
       keepMatchFormat(format);
@@ -492,12 +494,15 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
       }
       kickingTeamId = kickerAfter(command, point.teamId, kickingTeamId);
       refused = new Set();
-      const violations = monitor.observe(
-        command,
-        before,
-        response.snapshot,
-        !!response.pendingDecision
-      );
+      const violations = [
+        ...monitor.observe(
+          command,
+          before,
+          response.snapshot,
+          !!response.pendingDecision
+        ),
+        ...decisionOrderViolations(command, pendingBefore, response),
+      ];
       for (const v of violations) report("invariant", v.rule, v.message, response.snapshot)
       ;
     }
