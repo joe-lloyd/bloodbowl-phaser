@@ -31,6 +31,7 @@ interface Inputs {
   candidateWeights?: unknown;
   candidateRosters?: unknown;
   candidateGameTypes?: unknown;
+  hardSamples?: number | null;
 }
 const atomic = (file: string, data: unknown) => {
   writeFileSync(file + ".tmp", JSON.stringify(data));
@@ -42,6 +43,7 @@ const candidateOf = (m: Inputs) => ({
   weights: m.candidateWeights ?? DEFAULT_WEIGHTS,
   rosters: m.candidateRosters ?? {},
   gameTypes: m.candidateGameTypes ?? {},
+  hardSamples: m.hardSamples ?? null,
 });
 const sameInput = (a: Inputs, b: Inputs) =>
   a.node === b.node &&
@@ -67,6 +69,7 @@ export function validateRecovery(
     "package.json",
     "pnpm-lock.yaml",
     "scripts/coach/policy-study/run.ts",
+    "scripts/coach/policy-study/candidate.ts",
     "scripts/coach/policy-lab/teams.ts",
     "scripts/coach/policy-lab/evidence.ts",
     "scripts/coach/advanced-study/teams.ts",

@@ -16,6 +16,7 @@ const NODE_BUILD: BuildOptions = {
 
 const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",
+  "src/simulation/ai/search.ts",
   "src/game/variants/activeMatch.ts",
 ] as const;
 

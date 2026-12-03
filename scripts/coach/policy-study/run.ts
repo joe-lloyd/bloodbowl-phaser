@@ -16,8 +16,12 @@ import { advancedInventory, teamFromVariant } from "../advanced-study/teams";
 import { catalogueInventory } from "../catalogue-study/schedule";
 import { playStudyGame, withInducementFlag } from "../catalogue-study/play";
 import { replayStudyTrace } from "../catalogue-study/replay";
-import { createPlannerCoach } from "../../../src/simulation/ai/planner";
-import { STANDARD_VARIETY } from "../../../src/simulation/ai/gamePlans";
+import {
+  candidateFor,
+  frozenOpponent,
+  readCandidateKind,
+  readHardSamples,
+} from "./candidate";
 import {
   DEFAULT_WEIGHTS,
   GAME_TYPE_WEIGHTS,
@@ -97,9 +101,11 @@ const opponent = flag("opponent", "planner");
 if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
   throw new Error("Unsupported frozen opponent");
 
-const candidateKind = flag("candidate", "planner");
-if (!["planner", "standard"].includes(candidateKind))
-  throw new Error("Unsupported candidate");
+const candidateKind = readCandidateKind(flag("candidate", "planner"));
+const hardSamples = readHardSamples(flag("hard-samples", ""), {
+  candidate: candidateKind,
+  opponent,
+});
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -117,18 +123,15 @@ const {
       gameTypes: GAME_TYPE_WEIGHTS,
     };
 const candidateCoach = () =>
-  createPlannerCoach(candidateKind === "standard" ? {
-        name: "standard",
-        variety: STANDARD_VARIETY,
-        weights: candidateWeights,
-        rosters: candidateRosters,
-        gameTypes: candidateGameTypes,
-      } : {
-        name: "planner-skill-plans",
-        weights: candidateWeights,
-        rosters: candidateRosters,
-        gameTypes: candidateGameTypes,
-      });
+  candidateFor(
+    candidateKind,
+    {
+      weights: candidateWeights,
+      rosters: candidateRosters,
+      gameTypes: candidateGameTypes,
+    },
+    hardSamples
+  );
 
 function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));
@@ -195,6 +198,7 @@ const RUN_KEYS = [
   "candidateWeights",
   "candidateRosters",
   "candidateGameTypes",
+  "hardSamples",
   "jobs",
 ] as const;
 
@@ -230,11 +234,12 @@ async function frozenFormats(): Promise<FormatActivator | null> {
 }
 
 if (args.includes("--worker")) {
-  const module = await import(
-    frozenUrl("src/simulation/commands/shared.ts")
-  );
+  const tree: unknown = {
+    ...(await import(frozenUrl("src/simulation/commands/shared.ts"))),
+    ...(await import(frozenUrl("src/simulation/ai/search.ts"))),
+  };
   const legacy: Coach = {
-    ...module.makeCoach(opponent, []),
+    ...frozenOpponent(tree, opponent, hardSamples),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -395,6 +400,7 @@ if (args.includes("--worker")) {
     candidateWeights,
     candidateRosters,
     candidateGameTypes,
+    hardSamples,
     workers,
     variants,
     inventory,
