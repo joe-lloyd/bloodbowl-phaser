@@ -895,6 +895,15 @@ slices the games by team features, never by team name:
    rosters in it. The flag blocks only if the replication is wholly below
    zero too.
 
+Two optional readings sit beside the rule and do not change it yet.
+`score.py --luck` takes each game's dice luck off its result: every roll's
+chance is known before it lands, so successes minus chance average zero for
+any coach. The weights in `luck-weights.json` were fitted on the replayed
+TG6 attempt and TG7b retry, and a lab whose own games trained them is
+refused. They narrow a lab's interval as much as 1.15 to 1.36 times the
+games would. `score.py --stop` shows where a lab could have stopped once
+the sign of its full run was clear.
+
 Roster intervals are still printed as a diagnostic. They no longer block a
 change. Over the Sevens and Street labs of the Hard hand-off on 2 December
 2026, 9 of 64 roster intervals lay wholly below zero and 9 wholly above,

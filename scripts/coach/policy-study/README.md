@@ -71,18 +71,21 @@ Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the 
 
 ## Score net of dice luck
 
-Every roll's chance of success is known before it lands, so successes minus chance average zero whatever either coach does. A weighted sum of those terms can come off each game's result without biasing the change, whatever the weights. Mirrored pairs already cancel luck until the coaches first differ; this removes part of the noise after that.
+`score.py --luck` is optional for now. The ship rule still reads the plain score; the luck-adjusted line sits beside it while labs build a record.
+
+Every roll's chance of success is known before it lands, so successes minus chance average zero whatever either coach does. A weighted sum of those terms can come off each game's result without biasing the change, whatever the weights. Mirrored pairs already cancel luck until the coaches first differ, and this removes part of the noise after that.
 
 - The lab's telemetry keeps a ledger per game: for each team and roll type, the rolls, the summed chance and the successes. A skill check's chance comes from its own target and modifier, so a 2+ Set Piece pass is expected to succeed. Armour counts the dice reaching the AV, an injury its 8+ and 10+ chances, and block dice each face. `report.py` writes `luck:<roll type>`, successes minus chance, into `team-games.csv`.
-- A run played before the ledger replays its traces, in the tree that played them: `luck-ledger.ts <run> <out> --shard 0/4`, then `report.py --run <run> --out <report> --luck <out>`. The report checks each replayed hash.
-- `luck.py <old reports>` fits one weight per roll type and writes `luck-weights.json` with the labs it came from. `score.py --luck` subtracts each team-game's predicted luck before the block bootstrap and refuses a lab the weights were fitted on.
-- The `luck-weights.json` here was fitted on the TG6 attempt and the TG7b retry, 37,632 planner games, and explains 21% of a game's result. On other labs it narrowed the interval as much as 1.15 to 1.36 times the games would.
+- A run played before the ledger replays its traces in the tree that played them, `luck-ledger.ts <run> <out> --shard 0/4`, then `report.py --run <run> --out <report> --luck <out>`. The report checks each replayed hash.
+- `luck.py <old reports>` fits one weight per roll type by least squares, each game's points against the two teams' luck difference, and writes `luck-weights.json` with the labs it came from.
+- The `luck-weights.json` here was fitted on the TG6 attempt and the TG7b retry, 37,632 replayed planner games, and explains 21% of a game's result. On other labs it narrowed the interval as much as 1.15 to 1.36 times the games would, and Set Piece and the re-roll pricing kept their published gains inside the new intervals.
+- A lab whose own games trained the weights is refused, by the results digest in its `provenance.json`, because its luck was fitted to its own results.
 
-`luck-ledger.ts --position 36` adds an experiment, a position ledger in the style of poker's AIVAT. It replays each dice command in play with every outcome of its first roll forced, up to 36, and books the position score of what happened minus their average. Later dice in the command come from a fresh stream, so the term still averages zero. `--pairs K` limits it to the first K pairs by hash. Fit its weight with `luck.py --kinds position`.
+`luck-ledger.ts --position 36` is an experiment in the style of poker's AIVAT, kept behind its flag. It replays each dice command with every outcome of its first roll forced, up to 36, and books the position score of what happened minus their average. On the TG7e Hard lab, the one lab it covered in full, it was no better than the exact ledger: 1.22 times the games against 1.26. It costs about 15 times as long to replay.
 
 ## Stop a lab early
 
-`score.py --stop` reports where a sequential rule would have stopped: a look every 5 pairs of each game type, in hash order, from 20 pairs in all. It stops once the chance that the full run ends at or above zero is over 95% or under 5%, reading the full run as normal around today's change with spread `se * sqrt(1 - t)`, where `t` is the share of pairs played.
+`score.py --stop` reports where a sequential rule would have stopped: a look every 5 pairs of each game type, in hash order, from 20 pairs in all. It stops once the chance that the full run ends at or above zero is over 95% or under 5%, reading the full run as normal around today's change with spread `se * sqrt(1 - t)`, where `t` is the share of pairs played. It changes nothing on its own.
 
 ## Checks
 
