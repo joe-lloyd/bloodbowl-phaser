@@ -61,6 +61,7 @@ import {
   isReplacementStep,
   replacementNote,
 } from "./replacementActivations";
+import { bombStep } from "./bombActivations";
 
 const END_ACTIVATION = "end-activation";
 
@@ -97,6 +98,7 @@ export function noteFor(a: Activation): string {
       a.intent.kind === "reposition" ? `moves to ${a.intent.role}` : "moves",
     punt: "punts",
     "ball-and-chain": "swings the ball and chain",
+    bomb: "throws a bomb",
     "stand-up": "stands up",
     replacement: replacementNote(a),
   }[a.intent.kind];
@@ -154,6 +156,7 @@ function aimedStep(
   id: string,
   intent: Extract<Intent, { aim: Square }>
 ): number {
+  if (intent.kind === "bomb") return bombStep(candidates, id, intent.aim);
   return intent.kind === THROW_TEAMMATE
     ? thrownStep(candidates, id, intent)
     : facingStep(candidates, id, intent);

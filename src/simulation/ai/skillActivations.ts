@@ -19,6 +19,7 @@ import { movesLeft, routesFor, withTeamReroll } from "./routes";
 import { gazeActivations } from "./gazeActivations";
 import { REPLACEMENT_PLANS } from "./replacementActivations";
 import { ballAndChainActivations } from "./ballAndChainActivations";
+import { bombActivations } from "./bombActivations";
 import { throwTeammateActivations } from "./teammateActivations";
 import { pickupPace } from "./pickupActivations";
 import type { ActionType } from "../../types/events";
@@ -35,6 +36,7 @@ export const SKILL_PLANS: Partial<
   multipleBlock: multipleBlockActivations,
   throwTeamMate: throwTeammateActivations,
   ballAndChain: ballAndChainActivations,
+  throwBomb: bombActivations,
   ...REPLACEMENT_PLANS,
 };
 
