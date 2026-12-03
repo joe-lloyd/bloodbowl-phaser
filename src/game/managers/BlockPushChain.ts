@@ -40,6 +40,12 @@ import {
 export abstract class BlockPushChain extends BlockActivation {
   protected chain: PushChain | null = null;
   private heldKnockDown: { attackerId: string; settle: () => Promise<void> } | null = null;
+  private heldOps: [GameOperation, boolean][] | null = null;
+
+  private queue(operation: GameOperation, next = false): void {
+    if (this.heldOps) this.heldOps.push([operation, next]);
+    else this.flow()?.add(operation, next);
+  }
 
   public releaseHeldKnockDown(attackerId: string): boolean {
     const held = this.heldKnockDown;
@@ -360,18 +366,42 @@ export abstract class BlockPushChain extends BlockActivation {
       return;
     }
 
-    const landing = this.landLinks(chain, { knockDownDefender, followUp });
+    const { landing, held } = this.landHolding(chain, { knockDownDefender, followUp });
     if (first.to === null) {
+      this.releaseOps(held);
       this.followUpCrowdSurf(chain.attackerId, first.from);
       return;
     }
 
-    await this.knockDownOrHold(chain, followUp, { first, to: first.to, knockDownDefender, landing });
+    await this.knockDownOrHold(chain, held, { first, to: first.to, knockDownDefender, landing });
   }
 
-  private async knockDownOrHold(chain: PushChain, followUp: boolean, target: PushedTarget): Promise<void> {
-    const settle = () => this.knockDownPushedTarget(chain, target);
-    if (!offersFollowUp(chain, followUp)) return settle();
+  private landHolding(
+    chain: PushChain,
+    options: { knockDownDefender: boolean; followUp: boolean }
+  ): { landing: ChainLanding; held: [GameOperation, boolean][] | null } {
+    const held: [GameOperation, boolean][] | null = offersFollowUp(chain, options.followUp) ? [] : null;
+    this.heldOps = held;
+    const landing = this.landLinks(chain, options);
+    this.heldOps = null;
+    return { landing, held };
+  }
+
+  private releaseOps(held: [GameOperation, boolean][] | null): void {
+    if (!held) return;
+    for (const [operation, next] of held) this.flow()?.add(operation, next);
+  }
+
+  private async knockDownOrHold(
+    chain: PushChain,
+    held: [GameOperation, boolean][] | null,
+    target: PushedTarget
+  ): Promise<void> {
+    const settle = () => {
+      this.releaseOps(held);
+      return this.knockDownPushedTarget(chain, target);
+    };
+    if (!held) return settle();
     this.heldKnockDown = { attackerId: chain.attackerId, settle };
   }
 
@@ -475,9 +505,7 @@ export abstract class BlockPushChain extends BlockActivation {
 
     const onLooseBall = !carriedBall && this.ballAt(to);
     if (onLooseBall) landing.landedOnLooseBall.add(link.playerId);
-    if (onLooseBall && !falls) {
-      flowManager?.add(new BounceOperation(to), true);
-    }
+    if (onLooseBall && !falls) this.queue(new BounceOperation(to), true);
     this.eventBus.emit(GameEventNames.PlayerMoved, {
       playerId: link.playerId,
       from: link.from,
@@ -516,7 +544,7 @@ export abstract class BlockPushChain extends BlockActivation {
 
   private bounceStrayBall(to: Square, ball: BallId | undefined): void {
     if (ball === undefined) return;
-    this.flow()?.add(new BounceOperation(to, { ball }), true);
+    this.queue(new BounceOperation(to, { ball }), true);
   }
 
   private pushIntoCrowd(player: Player, exitSquare: Square, pushedBy: string): void {
@@ -561,7 +589,7 @@ export abstract class BlockPushChain extends BlockActivation {
     dropIntoSewerPit(player, { from, pit }, this.eventBus);
     if (carriedBall !== undefined) {
       placeBall(this.state, carriedBall, pit);
-      this.flow()?.add(new BounceOperation(pit, { ball: carriedBall }), true);
+      this.queue(new BounceOperation(pit, { ball: carriedBall }), true);
     }
     if (player.teamId === this.state.activeTeamId)
       this.callbacks.onTurnover("Fell into a Sewer Pit");
@@ -675,10 +703,7 @@ export abstract class BlockPushChain extends BlockActivation {
     if (!flowManager) return;
     const isTurnover =
       player.teamId === flowManager.context.gameService.getActiveTeamId();
-    flowManager.add(
-      new CrowdInjuryOperation(player.id, square, { ...fall, isTurnover }),
-      true
-    );
+    this.queue(new CrowdInjuryOperation(player.id, square, { ...fall, isTurnover }), true);
   }
 
   private settlePushedTarget(
