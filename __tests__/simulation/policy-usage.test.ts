@@ -87,6 +87,7 @@ describe("policy-lab play usage", () => {
       index: options.indexOf("push"),
     });
     await play(1, { type: "choose-push-direction", x: 19, y: 5 });
+    await play(1, { type: "choose-follow-up", followUp: false });
     expect(game.snapshot().score).toEqual({ team1: 1, team2: 0 });
 
     const dir = mkdtempSync(path.join(tmpdir(), "bb7-usage-"));

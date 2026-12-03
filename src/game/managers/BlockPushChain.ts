@@ -30,6 +30,7 @@ import {
   type PushChain,
   type PushLink,
   type PushedTarget,
+  type LandedPush,
   type Square,
   SECOND_BALL,
   isPow,
@@ -40,20 +41,29 @@ import {
 export abstract class BlockPushChain extends BlockActivation {
   protected chain: PushChain | null = null;
   private heldKnockDown: { attackerId: string; settle: () => Promise<void> } | null = null;
-  private heldOps: [GameOperation, boolean][] | null = null;
+  private heldSteps: (() => void)[] | null = null;
 
-  private queue(operation: GameOperation, next = false): void {
-    if (this.heldOps) this.heldOps.push([operation, next]);
-    else this.flow()?.add(operation, next);
+  private later(step: () => void): void {
+    if (this.heldSteps) this.heldSteps.push(step);
+    else step();
   }
 
-  public releaseHeldKnockDown(attackerId: string): boolean {
+  private queue(operation: GameOperation, next = false): void {
+    this.later(() => this.flow()?.add(operation, next));
+  }
+
+  public holdsKnockDown(): boolean {
+    return this.heldKnockDown !== null;
+  }
+
+  public releaseHeldKnockDown(attackerId: string, finish: () => void): boolean {
     const held = this.heldKnockDown;
     if (held?.attackerId !== attackerId) return false;
     this.heldKnockDown = null;
-    void held.settle().then(() => {
-      this.flow()?.add(new FinishBlockOperation(attackerId));
-    });
+    void held
+      .settle()
+      .then(() => this.flow()?.whenIdle())
+      .then(finish);
     return true;
   }
 
@@ -379,22 +389,22 @@ export abstract class BlockPushChain extends BlockActivation {
   private landHolding(
     chain: PushChain,
     options: { knockDownDefender: boolean; followUp: boolean }
-  ): { landing: ChainLanding; held: [GameOperation, boolean][] | null } {
-    const held: [GameOperation, boolean][] | null = offersFollowUp(chain, options.followUp) ? [] : null;
-    this.heldOps = held;
+  ): { landing: ChainLanding; held: (() => void)[] | null } {
+    const held: (() => void)[] | null = offersFollowUp(chain, options.followUp) ? [] : null;
+    this.heldSteps = held;
     const landing = this.landLinks(chain, options);
-    this.heldOps = null;
+    this.heldSteps = null;
     return { landing, held };
   }
 
-  private releaseOps(held: [GameOperation, boolean][] | null): void {
+  private releaseOps(held: (() => void)[] | null): void {
     if (!held) return;
-    for (const [operation, next] of held) this.flow()?.add(operation, next);
+    for (const step of held) step();
   }
 
   private async knockDownOrHold(
     chain: PushChain,
-    held: [GameOperation, boolean][] | null,
+    held: (() => void)[] | null,
     target: PushedTarget
   ): Promise<void> {
     const settle = () => {
@@ -498,7 +508,6 @@ export abstract class BlockPushChain extends BlockActivation {
       return;
     }
     const to = link.to;
-    const flowManager = this.callbacks.getFlowManager?.();
     player.gridPosition = { ...to };
     const resting = ballAt(this.state, to);
     const carriedBall = this.carryBall(link.from, to);
@@ -515,22 +524,22 @@ export abstract class BlockPushChain extends BlockActivation {
       ballJoinStep: 0,
       ...(followUpData && { followUpData }),
     });
+    this.later(() => {
+      this.afterLanding(player, landing, { to, carriedBall, onLooseBall, falls, resting });
+    });
+  }
 
-    if (
-      this.fallThroughTrapdoor(player, to, {
-        carriedBall,
-
-        bounceLooseBall: onLooseBall && falls,
-      })
-    ) {
-      landing.fellThrough.add(link.playerId);
+  private afterLanding(
+    player: Player,
+    landing: ChainLanding,
+    { to, carriedBall, onLooseBall, falls, resting }: LandedPush
+  ): void {
+    if (this.fallThroughTrapdoor(player, to, { carriedBall, bounceLooseBall: onLooseBall && falls })) {
+      landing.fellThrough.add(player.id);
       return;
     }
     if (carriedBall) this.knockStrayBall(landing, to, { resting, falls });
-
-    if (!falls && !onLooseBall) {
-      flowManager?.context.gameService.checkForTouchdown(link.playerId);
-    }
+    if (!falls && !onLooseBall) this.flow()?.context.gameService.checkForTouchdown(player.id);
   }
 
   private knockStrayBall(

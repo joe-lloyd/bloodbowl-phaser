@@ -59,3 +59,11 @@ export interface PushedTarget {
 export function offersFollowUp(chain: PushChain, followUp: boolean): boolean {
   return !followUp && !chain.preventFollowUp && !chain.forceFollowUp;
 }
+
+export interface LandedPush {
+  to: Square;
+  carriedBall: boolean;
+  onLooseBall: boolean;
+  falls: boolean;
+  resting: BallId | undefined;
+}
