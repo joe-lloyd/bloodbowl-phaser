@@ -84,23 +84,30 @@ One who lands short and has not acted may run in, so a goblin thrown from ten
 squares out can still score that turn. On the last turn a dropped ball costs
 only an opposing reply that changes the result, as for a final scoring run.
 
-A Bombardier throws only from a square no opponent marks, and only a Quick
-throw that fumbles on a natural 1 alone, so one bomb in six blows up in his
-hands. Very Sunny, Wind, Howling Winds and a throw across a market stall
-double that, so he does not throw then. Each such aim is priced from the
-engine's dice: the Passing Ability Test, three Scatter rolls on an
-inaccurate throw, the best interceptor's roll, and a Catch roll by any
-standing player the bomb lands on. A caught or intercepted bomb is thrown on
-at the catcher's nearest opponent, so it is priced as a blast on that
-player. The player in the landing square is hit and each neighbour is hit
-on a 4+. An opponent hit is worth what `targetValue` gives a knockdown, less
-`contactBonus`, the cage-break and carrier terms that count on the blocker
-standing next to the target afterwards; an opponent already down is worth
-only his casualty chance. Our own players cost a knockdown, their casualty
-chance and, for the carrier, the ball. A fumble blows up the Bombardier's
-own square and costs the turnover too. The coach throws at the best aim
-when that is worth more than his other activations. The engine allows one
-bomb a team turn, and the legal list stops offering it after one.
+A Bombardier prices every aim the legal list offers, Quick and Short, in two
+passes. The fast pass reads two hit tables built when the module loads: one
+for an accurate throw, which hits the aim and each neighbour on a 4+, and one
+for the three-step scatter combined with the blast, which reaches four
+squares. An aim's quick value sums each player's worth times his chance to
+be hit, over every player within four squares, from the accurate and
+inaccurate odds that the range ruler, the Bombardier's markers and the
+weather give. It takes off the share that a player standing on the aim
+catches, and adds the fumble. The best three aims go to the exact pass,
+which follows the 3 December bomb study's model: the best interceptor on an
+accurate or an inaccurate throw, the scatter that stops at the pitch edge, a
+Catch roll by any player with a tackle zone on the landing square, and the
+throw-back at the catcher's nearest opponent, chained up to the engine's
+five rethrows. An opponent hit is worth what `targetValue` gives a
+knockdown, less `contactBonus`, the cage-break and carrier terms that count
+on the blocker standing next to the target afterwards. An opponent already
+down is worth only his casualty chance. Our own players cost a knockdown,
+their casualty chance and, for the carrier, the ball. A fumble blows up in
+the thrower's square, and a fumble by our own team also costs the turnover,
+which is smaller with fewer team-mates left to act. Nothing is filtered out:
+a marked Bombardier and our own players in the blast are priced. The coach
+throws at the best aim when it is worth more than zero and more than his
+other activations. The engine allows one bomb a team turn, and the legal
+list stops offering it after one.
 
 Two plays set up the next turn. A throw is worth its fumbles only when
 nothing safer can score, so on turn five a thrower walks beside a Right Stuff
@@ -331,9 +338,9 @@ and only the weapons build fields a Fanatic.
 
 ### Bombs
 
-The planner still never throws a bomb. A generator that throws a Quick bomb
-from an unmarked Bombardier, priced from the engine's odds, was tried in
-every game type on 29 November, against the coach without it. Only the
+A first generator threw only a Quick bomb from an unmarked Bombardier, priced
+from the engine's odds. It was tried in every game type on 29 November,
+against the coach without it. Only the
 Goblin weapons build fields a Bombardier in the lab's drafts, in every game
 type. Snotling teams there have no Fungus Flinga. Each type played 1,152
 games with a Goblin team, on three fresh seeds. Beach Bowl's first three
@@ -352,9 +359,10 @@ and no game type showed a clear benefit. A bomb catches no more opponents where
 teams line up face to face, and the coach throws fewer there. One likely
 reason, not yet measured: this generator throws only from an unmarked
 square, and a line of scrimmage marks the Bomma more often. The Gutter Bowl
-row lost 160 of its games to the same stall and pit findings. The generator,
-and `scripts/coach/policy-lab/bombs.ts`, which counts what each bomb
-catches, are on the branch `t3/coach-bombardier-formats`.
+row lost 160 of its games to the same stall and pit findings. Its turnovers
+include a bug fixed on 3 December: an opponent who caught the bomb and
+fumbled the throw back ended the bombing team's turn.
+`scripts/coach/policy-lab/bombs.ts` counts what each bomb catches.
 
 ### Reactions and Pro
 
@@ -756,8 +764,7 @@ Deathbowl. In a coverage run on main's seeds, teams there jump 6.3 times
 per 100 team-matches, from none, led by Night Goblins at 45.
 
 Teams now jump 20.4 times per 100 team-matches, down from 33.6 in the
-first version: Wood Elves 81, Night Goblins 58, Goblins 41 and Snotlings
-23. On the same 34,525 saved decisions a decision took 1.74 ms on average
+first version: Wood Elves 81, Night Goblins 58, Goblins 41 and Snotlings 23. On the same 34,525 saved decisions a decision took 1.74 ms on average
 instead of 1.40 ms, 25% slower and level with the first version, and the
 95th percentile rose from 3.1 ms to 4.0 ms.
 
