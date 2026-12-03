@@ -46,18 +46,18 @@ def solve(matrix, vector):
     return [rows[i][size] / rows[i][i] if rows[i][i] else 0.0 for i in range(size)]
 
 
-def fit(folders, kinds="exact"):
+def fit(folders, kinds="exact", ridge=RIDGE):
     missing = [str(folder) for folder in folders if not results_digest(folder)]
     if missing:
         raise SystemExit("No provenance.json, so score.py could not refuse these labs later: " + ", ".join(missing))
     data = [eq for folder in folders for eq in equations(folder)]
     kinds = sorted({kind for x, _ in data for kind in x if x[kind] and KINDS[kinds](kind)})
-    gram = [[sum(x.get(a, 0) * x.get(b, 0) for x, _ in data) + (RIDGE if a == b else 0) for b in kinds] for a in kinds]
+    gram = [[sum(x.get(a, 0) * x.get(b, 0) for x, _ in data) + (ridge if a == b else 0) for b in kinds] for a in kinds]
     moment = [sum(x.get(a, 0) * y for x, y in data) for a in kinds]
     weights = dict(zip(kinds, solve(gram, moment)))
     residual = sum((y - sum(w * x.get(k, 0) for k, w in weights.items())) ** 2 for x, y in data)
     total = sum(y * y for _, y in data)
-    return {"labs": [{"report": folder.name, "results": results_digest(folder)} for folder in folders],
+    return {"ridge": ridge, "labs": [{"report": folder.name, "results": results_digest(folder)} for folder in folders],
             "games": len(data), "explained": 1 - residual / total if total else 0.0,
             "weights": {k: round(w, 6) for k, w in sorted(weights.items(), key=lambda kw: -abs(kw[1]))}}
 
@@ -68,7 +68,9 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=Path(__file__).with_name("luck-weights.json"))
     parser.add_argument("--kinds", choices=KINDS, default="exact",
                         help="exact: each roll priced from its target; position: the experimental position ledger")
+    parser.add_argument("--ridge", type=float, default=RIDGE,
+                        help="shrinks each weight toward zero; a rare roll type's weight shrinks most")
     args = parser.parse_args()
-    result = fit(args.reports, args.kinds)
+    result = fit(args.reports, args.kinds, args.ridge)
     args.out.write_text(json.dumps(result, indent=2) + "\n")
     print(f"{result['games']} games, {100 * result['explained']:.1f}% of the result explained, {args.out}")
