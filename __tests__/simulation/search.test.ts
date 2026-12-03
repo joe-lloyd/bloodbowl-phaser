@@ -6,15 +6,23 @@ import { type Scenario } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createCoachRng } from "../../src/simulation/rng";
 import {
+  type PlayoutRound,
   createSearchCoach,
   scorePlayout,
 } from "../../src/simulation/ai/search";
+import {
+  type PlayoutMemo,
+  createPlayoutMemo,
+} from "../../src/simulation/ai/playoutMemo";
 import type {
   SearchReply,
   SearchRequest,
 } from "../../src/simulation/ai/searchWorker";
 import { createWorkerSearchCoach } from "../../src/simulation/ai/workerSearchCoach";
 import { plannerCoach } from "../../src/simulation/ai/planner";
+import { createSimGame, runMatch } from "../../src/simulation/runMatch";
+import type { GameType } from "../../src/game/variants/gameTypes";
+import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
 import { FEATURES, evaluate } from "../../src/simulation/ai/evaluate";
 import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
@@ -229,6 +237,80 @@ describe("the lookahead inside an action", () => {
     expect(game.ctx.rng.captureState()).toEqual(before.dice);
     expect(game.pendingDecision()).toEqual(before.pending);
   });
+});
+
+async function scores(round: PlayoutRound, memo?: PlayoutMemo) {
+  const rows: number[][] = [];
+  for (const seed of round.seeds) {
+    const row: number[] = [];
+    for (const [k, index] of round.indices.entries())
+      row.push(
+        await scorePlayout({
+          root: round.root,
+          us: round.us,
+          index,
+          seed,
+          openingPlan: round.plans?.[k],
+          memo,
+        })
+      );
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function midGame(gameType: GameType, played: number) {
+  const rosters = [RosterName.HUMAN, RosterName.ORC] as const;
+  const game = createSimGame(7, [...rosters], 3, "sevens-lineup", gameType);
+  await runMatch({
+    seed: 7,
+    rosters: [...rosters],
+    coaches: [plannerCoach, plannerCoach],
+    game,
+    maxCommands: played,
+    inducements: false,
+    gameType,
+  });
+  for (;;) {
+    const point = await enumerateDecision(game, null);
+    const state = game.ctx.gameService.getState();
+    const context = { game, snapshot: game.snapshot(), point, rng: createCoachRng(3) };
+    if (!point.pending && !state.activePlayer) return context;
+    const { index } = await plannerCoach.choose(context);
+    const commands = fixtureValue(point.candidates[index]).commands;
+    for (const command of commands) await game.execute(command);
+  }
+}
+
+describe("the playout memo", () => {
+  it.each([
+    ["sevens", 90],
+    ["gutter-bowl", 200],
+  ] as const)(
+    "scores every sample of a %s search as the playouts without it do",
+    async (gameType, commands) => {
+      const context = await midGame(gameType, commands);
+      const rounds: PlayoutRound[] = [];
+      await createSearchCoach({
+        budget: { samples: 4, options: 3 },
+        playouts: (round) => {
+          rounds.push(round);
+          return scores(round);
+        },
+      }).choose(context);
+      const memo = createPlayoutMemo();
+      const memoised = [];
+      for (const round of rounds) memoised.push(await scores(round, memo));
+      const plain = [];
+      for (const round of rounds) plain.push(await scores(round));
+
+      expect(rounds.length).toBeGreaterThan(0);
+      expect(memoised).toEqual(plain);
+      expect(new Set(plain.flat().flat()).size).toBeGreaterThan(1);
+      expect(memo.hits).toBeGreaterThan(0);
+    },
+    120_000
+  );
 });
 
 describe("the position score", () => {

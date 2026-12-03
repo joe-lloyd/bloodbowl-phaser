@@ -2967,9 +2967,6 @@
     }
   },
   "scripts/coach/policy-study/pool.ts": {
-    "max-params": {
-      "count": 1
-    },
     "no-unused-expressions": {
       "count": 1
     },

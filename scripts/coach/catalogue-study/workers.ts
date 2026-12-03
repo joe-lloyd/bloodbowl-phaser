@@ -1,8 +1,12 @@
 import { fork, type ChildProcess } from "node:child_process";
 
-interface WorkerSpawn {
+export interface WorkerLaunch {
   entry: string;
   args: string[];
+  execArgv?: readonly string[];
+}
+
+interface WorkerSpawn extends WorkerLaunch {
   count: number;
 }
 
@@ -19,7 +23,7 @@ function spawnWorker(
 ): Promise<void> {
   return new Promise<void>((finish, fail) => {
     const child = fork(spawn.entry, spawn.args, {
-      execArgv: process.execArgv,
+      execArgv: [...(spawn.execArgv ?? process.execArgv)],
       stdio: ["ignore", "ignore", "pipe", "ipc"],
     });
     children.push(child);

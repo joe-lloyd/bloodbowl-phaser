@@ -1,18 +1,22 @@
 import { stateChecksum } from "../../headless/checksum";
 import { type GameFork, HeadlessGame } from "../../headless/HeadlessGame";
 import { GamePhase, type GameState } from "../../types/GameState";
-import { type Candidate, enumerateDecision } from "../candidates";
+import { enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import { type Activation, activations, planIdentity } from "./activations";
 import { readBoard } from "./board";
 import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
+  type PlannerCoach,
+  type RetainedPlan,
   availableActions,
   createPlannerCoach,
   declarationIndex,
   noteFor,
 } from "./planner";
+import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
+import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
 export interface SearchBudget {
@@ -73,6 +77,7 @@ interface ScorePlayoutArgs {
   w?: Weights | undefined;
   openingPlan?: Activation | undefined;
   evaluation?: EvaluationWeights | undefined;
+  memo?: PlayoutMemo | undefined;
 }
 
 export async function scorePlayout({
@@ -83,6 +88,7 @@ export async function scorePlayout({
   w = DEFAULT_WEIGHTS,
   openingPlan,
   evaluation,
+  memo,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
@@ -96,24 +102,28 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  await finishPlayout({ game, us, startScore, policy, rng });
+  await finishPlayout({ game, us, startScore, step: { policy, rng, memo } });
   return evaluate(readBoard(game, us), evaluation);
+}
+
+interface PlayoutStep {
+  policy: PlannerCoach;
+  rng: CoachRng;
+  memo: PlayoutMemo | undefined;
 }
 
 interface FinishPlayoutArgs {
   game: HeadlessGame;
   us: string;
   startScore: GameState["score"];
-  policy: Coach;
-  rng: CoachRng;
+  step: PlayoutStep;
 }
 
 async function finishPlayout({
   game,
   us,
   startScore,
-  policy,
-  rng,
+  step,
 }: FinishPlayoutArgs): Promise<void> {
   let handedOver = false;
   const seats = game.ctx.gameService.getSeating().seats.length;
@@ -129,21 +139,74 @@ async function finishPlayout({
       })
     )
       break;
-    const point = await enumerateDecision(game, null);
-    if (point.candidates.length === 0) break;
-    const { index } = await policy.choose({
-      game,
-      get snapshot() {
-        return game.snapshot();
-      },
-      point,
-      rng,
-    });
-    const candidate = point.candidates[index];
-    if (!candidate)
-      throw new RangeError(`Coach selected missing candidate ${String(index)}`);
-    if (await executeCandidate(game, candidate)) break;
+    if (await playStep(game, step)) break;
   }
+}
+
+async function chosenCommands(
+  game: HeadlessGame,
+  policy: PlannerCoach,
+  rng: CoachRng
+): Promise<readonly HeadlessCommand[] | null> {
+  const point = await enumerateDecision(game, null);
+  if (point.candidates.length === 0) return null;
+  const { index } = await policy.choose({
+    game,
+    get snapshot() {
+      return game.snapshot();
+    },
+    point,
+    rng,
+  });
+  const candidate = point.candidates[index];
+  if (!candidate)
+    throw new RangeError(`Coach selected missing candidate ${String(index)}`);
+  return candidate.commands;
+}
+
+async function playStep(
+  game: HeadlessGame,
+  { policy, rng, memo }: PlayoutStep
+): Promise<boolean> {
+  if (!memo) return playCommands(game, await chosenCommands(game, policy, rng));
+  const key = positionKey(memo, game, policy.memory.get(game));
+  const known = memo.choices.get(key);
+  if (known) {
+    memo.hits++;
+    restorePlan(policy, game, known.plan);
+    return playCommands(game, known.commands);
+  }
+  const drawn = { count: 0 };
+  const commands = await chosenCommands(game, policy, counted(rng, drawn));
+  if (commands && drawn.count === 0)
+    memo.choices.set(key, { commands, plan: policy.memory.get(game) });
+  return playCommands(game, commands);
+}
+
+function restorePlan(
+  policy: PlannerCoach,
+  game: HeadlessGame,
+  plan: RetainedPlan | undefined
+): void {
+  if (plan) policy.memory.set(game, plan);
+  else policy.memory.delete(game);
+}
+
+function counted(rng: CoachRng, drawn: { count: number }): CoachRng {
+  return {
+    next() {
+      drawn.count++;
+      return rng.next();
+    },
+    int(max) {
+      drawn.count++;
+      return rng.int(max);
+    },
+    pick(items) {
+      drawn.count++;
+      return rng.pick(items);
+    },
+  };
 }
 
 interface PlayoutOverArgs {
@@ -186,8 +249,11 @@ export interface PlayoutRound {
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
 function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
+  const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+    let memo = memos.get(root);
+    if (!memo) memos.set(root, (memo = createPlayoutMemo()));
     const rows: number[][] = [];
     for (const seed of seeds) {
       const row: number[] = [];
@@ -202,6 +268,7 @@ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
             w: w,
             openingPlan: plans?.[k],
             evaluation,
+            memo,
           })
         );
       }
@@ -400,12 +467,13 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
   };
 }
 
-async function executeCandidate(
+async function playCommands(
   game: HeadlessGame,
-  candidate: Candidate
+  commands: readonly HeadlessCommand[] | null
 ): Promise<boolean> {
+  if (!commands) return true;
   let refused = false;
-  for (const command of candidate.commands) {
+  for (const command of commands) {
     const result = await game.execute(command);
     refused ||= !result.ok;
   }

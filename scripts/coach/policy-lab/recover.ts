@@ -23,6 +23,7 @@ interface Inputs {
   baselineDigest: string;
   revision: string;
   node?: string;
+  runtime?: string;
   opponent?: string;
   jobs: PolicyJob[];
   variants: unknown[];
@@ -44,6 +45,7 @@ const candidateOf = (m: Inputs) => ({
 });
 const sameInput = (a: Inputs, b: Inputs) =>
   a.node === b.node &&
+  (a.runtime ?? "tsx") === (b.runtime ?? "tsx") &&
   a.baselineDigest === b.baselineDigest &&
   a.opponent === b.opponent &&
   isDeepStrictEqual(candidateOf(a), candidateOf(b)) &&
@@ -152,7 +154,11 @@ export async function recoverVerifiedGames(
       existsSync(path.join(oldRun, "games", job.id + ".json")) &&
       !existsSync(path.join(out, "games", job.id + ".json"))
   );
-  await processPool(fileURLToPath(import.meta.url), [oldRun, out], pending, 8);
+  await processPool(
+    { entry: fileURLToPath(import.meta.url), args: [oldRun, out] },
+    pending,
+    8
+  );
   const reused = current.jobs.filter((job) => {
     const file = path.join(out, "games", job.id + ".json");
     return (

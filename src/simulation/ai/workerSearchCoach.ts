@@ -1,4 +1,5 @@
 import { type Coach } from "../coach";
+import type { GameFork } from "../../headless/HeadlessGame";
 import {
   type PlayoutRound,
   type Playouts,
@@ -19,6 +20,7 @@ interface WorkerPool {
   workers: (SearchWorker | null)[];
   create: () => SearchWorker;
   nextId: number;
+  searches: WeakMap<GameFork, number>;
 }
 
 interface WorkerSearchOptions {
@@ -91,11 +93,14 @@ async function workerPlayouts(
     jobs.filter(({ index }) => index % pool.workers.length === slot)
   );
   const scores: (number | null)[] = jobs.map(() => null);
+  let search = pool.searches.get(root);
+  if (search === undefined) pool.searches.set(root, (search = pool.nextId++));
   await Promise.all(
     shares.map(async (share, slot) => {
       if (share.length === 0) return;
       const got = await ask(pool, slot, {
         id: pool.nextId++,
+        search,
         root,
         us,
         jobs: share.map(({ job }) => job),
@@ -125,6 +130,7 @@ export function createWorkerSearchCoach(
     ),
     create: options.createWorker,
     nextId: 1,
+    searches: new WeakMap(),
   };
   const playouts: Playouts = (round) =>
     workerPlayouts(pool, options.weights, round);
