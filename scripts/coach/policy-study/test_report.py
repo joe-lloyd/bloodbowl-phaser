@@ -83,6 +83,25 @@ class ReportTest(unittest.TestCase):
             self.assertEqual({(r["block"], r["depleted"], r["mean_ma"], r["passer"]) for r in rows if r["variant"] == "v1"},
                              {("a", "0", "7.0", "1"), ("b", "1", "6.0", "0")})
 
+    def test_team_games_carry_each_side_luck_from_a_replayed_ledger(self):
+        with tempfile.TemporaryDirectory() as name:
+            root, out, ledgers = Path(name) / "run", Path(name) / "report", Path(name) / "luck"
+            root.mkdir()
+            ledgers.mkdir()
+            _, games = self.fixture(root)
+            for g in games:
+                luck = [{"side": 0, "roll": "Dodge", "rolls": 2, "chance": 1.5, "successes": 2},
+                        {"side": 1, "roll": "Armour Roll", "rolls": 1, "chance": 0.25, "successes": 0}]
+                (ledgers / (g["id"] + ".json")).write_text(json.dumps({"hash": "replayed", "luck": luck}))
+            with contextlib.redirect_stdout(io.StringIO()):
+                build(root, out, luck=ledgers)
+            rows = list(csv.DictReader(io.StringIO((out / "team-games.csv").read_text())))
+            self.assertEqual({(r["side"], r["luck:Dodge"], r["luck:Armour Roll"]) for r in rows},
+                             {("0", "0.5", "0"), ("1", "0", "-0.25")})
+            (ledgers / "a-0.json").write_text(json.dumps({"hash": "another game", "luck": []}))
+            with self.assertRaisesRegex(ValueError, "different game: a-0"):
+                build(root, out, luck=ledgers)
+
     def test_small_hard_sentinel_suppresses_strength_intervals(self):
         with tempfile.TemporaryDirectory() as name:
             root, out = Path(name) / "run", Path(name) / "report"

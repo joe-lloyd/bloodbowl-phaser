@@ -143,8 +143,23 @@ def roster_estimates(blocks, templates):
             "rosters": len(set(name for c in clusters for name in c)), "blocks": len(clusters)}
 
 
+def luck_columns(g, side, kinds):
+    """Each roll type's successes minus their chance for one side: dice luck that averages zero for any coach."""
+    own = {t["roll"]: t["successes"] - t["chance"] for t in g.get("luck", []) if t["side"] == side}
+    return {"luck:" + kind: own.get(kind, 0) for kind in kinds}
+
+
+def attach_luck(games, folder):
+    for g in games.values():
+        ledger = json.loads((folder / (g["id"] + ".json")).read_text())
+        if ledger["hash"] != g["verifiedHash"]:
+            raise ValueError("Luck ledger replayed a different game: " + g["id"])
+        g["luck"] = ledger["luck"] + ledger.get("position", [])
+
+
 def analyse(manifest, all_games, blocks, excluded):
     games = [g for b in blocks for g in b]
+    kinds = sorted({t["roll"] for g in games for t in g.get("luck", [])})
     templates = {t["id"]: t for t in manifest["inventory"]["teams"]}
     rows, skills, rolls = [], [], []
     teams = {v["id"]: v["team"] for v in manifest.get("variants", []) if "team" in v}
@@ -172,6 +187,7 @@ def analyse(manifest, all_games, blocks, excluded):
                 "game_type": manifest.get("gameType", "sevens"),
                 "depleted": int(bool(g.get("depleted"))),
                 **kickoff_features(teams, g, side),
+                **luck_columns(g, side, kinds),
             })
         for source, target in ((g["skills"], skills), (g["rolls"], rolls)):
             for s in source:
@@ -250,8 +266,10 @@ def csv_text(rows):
     return out.getvalue()
 
 
-def build(root, out, skill_plan=None):
+def build(root, out, skill_plan=None, luck=None):
     manifest, games, blocks, excluded = load_games(root)
+    if luck:
+        attach_luck(games, luck)
     if len(games) != len(manifest["jobs"]):
         raise ValueError("Study is incomplete; report requires the complete acquisition")
     summary, rows, skills, rolls = analyse(manifest, games, blocks, excluded)
@@ -358,5 +376,6 @@ if __name__ == "__main__":
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--skill-plan", type=Path)
+    parser.add_argument("--luck", type=Path, help="luck-ledger.ts output for a run played before games recorded luck")
     args = parser.parse_args()
-    build(args.run, args.out, args.skill_plan)
+    build(args.run, args.out, args.skill_plan, args.luck)

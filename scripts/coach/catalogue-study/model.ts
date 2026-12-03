@@ -1,3 +1,4 @@
+import type { LuckTally } from "./luck";
 import type { TeamPlayStats, Finding } from "../../../src/simulation/runMatch";
 import type { CoachName } from "../../../src/simulation/commands/shared";
 import type { MatchFormat } from "../../../src/game/variants/activeMatch";
@@ -62,5 +63,6 @@ export interface StudyGame extends StudyJob {
   offered: Record<string, number>;
   selected: Record<string, number>;
   counters: Record<string, number>;
+  luck: LuckTally[];
   error?: string;
 }
