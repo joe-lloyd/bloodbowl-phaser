@@ -1,0 +1,76 @@
+{
+  "ridge": 1.0,
+  "labs": [
+    {
+      "report": "beach-bowl-3954000000",
+      "results": "6e84ef7cfe5a9868bf499293a66f611082ffbfb5e97b832fbc21f8f03f391a5d"
+    },
+    {
+      "report": "gutter-bowl-3953000000",
+      "results": "887f52df01961ca2a1a7df9f7943d1d71b48d02814bca47364f14f48072ff18f"
+    },
+    {
+      "report": "sevens-3951000000",
+      "results": "fa955711a5890c121274c5f532dcad29668cc107c4c1a83f2f18479dd40a1d7b"
+    },
+    {
+      "report": "street-bowl-3952000000",
+      "results": "a48b0fdbb9fef70b81a08813a073d0a163600aadfcd1ccc45598a4a6324c50ba"
+    },
+    {
+      "report": "beach-bowl-1338781800",
+      "results": "750e4ca43ccb46a92e8dfd745d33e4e889687622106308bcf5a4e769344e0a2f"
+    },
+    {
+      "report": "gutter-bowl-1337781800",
+      "results": "121cf10851ddd40aa19e7dbd7761f62ad0072816406d3d64ff6b0546f7767ab8"
+    },
+    {
+      "report": "sevens-1332781800",
+      "results": "a9a8c9038634039b8e3218c90bd05fa070851ce8b8e376642dc0d1897bf15b17"
+    }
+  ],
+  "games": 37632,
+  "explained": 0.21041362549450482,
+  "weights": {
+    "Jump Up": -0.330903,
+    "Animosity": 0.155452,
+    "Interception": 0.149148,
+    "Pass": 0.133376,
+    "Jump": 0.114881,
+    "Rush": 0.080619,
+    "Chainsaw Kick-back": 0.074884,
+    "Reckless Barricade": 0.070971,
+    "Dodge": 0.067134,
+    "Pickup": 0.059999,
+    "Steady Footing": 0.05814,
+    "Landing": 0.055099,
+    "Catch": 0.053532,
+    "Armor Check": 0.052286,
+    "Kick Team-mate": -0.041398,
+    "Secure the Ball": 0.039985,
+    "Bloodlust": 0.039577,
+    "Chomp": 0.027514,
+    "Squig Rage": 0.027107,
+    "Animal Savagery": 0.026599,
+    "Really Stupid": 0.026321,
+    "Pro": 0.02465,
+    "Unchannelled Fury": 0.022399,
+    "Armour Roll": -0.020891,
+    "Take Root": 0.020513,
+    "Stand Up": 0.020476,
+    "Injury 8+": -0.020016,
+    "Bone Head": 0.018903,
+    "Loner": 0.018521,
+    "Injury 10+": -0.017755,
+    "Stray Pony": 0.017483,
+    "Block knock": 0.017307,
+    "Projectile Vomit": 0.016574,
+    "Throw Team-mate": 0.014951,
+    "Hypnotic Gaze": 0.013788,
+    "Block skull": -0.013536,
+    "Foul Armour Roll": -0.012899,
+    "Block both down": -0.002296,
+    "Pick-Me-Up": -0.002041
+  }
+}
