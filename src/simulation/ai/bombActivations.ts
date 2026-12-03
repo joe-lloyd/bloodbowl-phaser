@@ -283,23 +283,22 @@ function throwAt(bomb: Bomb, aim: Square): Activation {
   };
 }
 
-const ONLY_A_NATURAL_ONE = 1 / 6;
+export function bombShortlist(c: Context, bomber: Player): Square[] {
+  return shortlist(bombFor(c, bomber), shortThrowAims(bomber.gridPosition));
+}
 
-function safeAims(c: Context, bomber: Player): Square[] {
-  if (markers(c, bomber) > 0) return [];
-  return shortThrowAims(bomber.gridPosition).filter((aim) => {
-    const range = c.board.gs
-      .getPassController()
-      .measureRange(bomber.gridPosition, aim);
-    const odds = throwOdds(c, bomber, aim);
-    return range.type === "Quick Pass" && odds.fumble <= ONLY_A_NATURAL_ONE;
+export function bombValue(c: Context, bomber: Player, aim: Square): number {
+  return resolve(bombFor(c, bomber), {
+    thrower: bomber,
+    target: aim,
+    depth: 0,
   });
 }
 
 export function bombActivations(c: Context, bomber: Player): Activation[] {
   if (!standing(bomber)) return [];
   const bomb = bombFor(c, bomber);
-  const aims = shortlist(bomb, safeAims(c, bomber));
+  const aims = shortlist(bomb, shortThrowAims(bomber.gridPosition));
   let best: Activation | null = null;
   for (const aim of aims) {
     const plan = throwAt(bomb, aim);

@@ -110,7 +110,7 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   ),
   [SkillType.BLOODLUST]: chooses("Plans feeding and decides its reactions."),
   [SkillType.BOMBARDIER]: chooses(
-    "Throws a Quick bomb, unmarked, when the blast beats a fumble."
+    "Prices every aim by where the bomb can land, who catches it and the fumble, and throws the best one when it beats his other plans."
   ),
   [SkillType.BONE_HEAD]: ignores(UNRELIABLE),
   [SkillType.BREATHE_FIRE]: replaces(
