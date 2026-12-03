@@ -5,6 +5,7 @@ import type { Scenario } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { scorePlayout, tracePlayout } from "../../src/simulation/ai/search";
 import { predictReply } from "../../src/simulation/ai/replyModel";
+import { REPLY_MODEL } from "../../src/simulation/ai/replyModelWeights";
 import { REPLY_INPUTS } from "../../src/simulation/ai/replyFeatures";
 
 const scenario: Scenario = {
@@ -90,5 +91,16 @@ describe("the reply value", () => {
     expect([predictReply(model, [0, 3]), predictReply(model, [1, 2])]).toEqual([
       1.375, -0.75,
     ]);
+  });
+
+  it("predicts what the fitted trees predicted in Python", () => {
+    const cases: [number[], number][] = [
+    [[2.196228842105263, 1.0, 0.0, 1.0, 1.0, 0.0, 0.1053, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 7.0, 4.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1667, 0.0, 2.0, 0.0, 1.0, 0.0, 0.0, 0.1053, 6.0, 9.0, 3.0, 0.0, 0.0, 0.0, 1.0, 7.0, 0.0, 1.0, 5.0, 2.0, 2.0, 0.3333, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 3.0, 6.6667, 0.3333, 9.0, 0.0, 0.0, 1.0, 0.0], -0.470141412],
+    [[-0.5155319999999999, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.2, 7.0, 3.0, 0.0, 5.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.6667, 0.9167, 4.0, 4.6667, 0.0, 9.5714, 0.0, 1.0, 0.0, 0.0], 0.008098633],
+    [[0.04563947368421056, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.7368, 1.0, 0.0, 0.0, 0.0, 4.0, 6.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8333, 3.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.7368, 0.0, 0.0, 1.0, 4.0, 0.0, 0.0, 0.0, 3.0, 4.8571, 0.7143, 8.1429, 1.0, 0.0, 0.0, 0.0], -0.312904779],
+    ];
+    expect(
+      cases.map(([inputs]) => Math.round(predictReply(REPLY_MODEL, inputs) * 1e9) / 1e9)
+    ).toEqual(cases.map(([, expected]) => expected));
   });
 });

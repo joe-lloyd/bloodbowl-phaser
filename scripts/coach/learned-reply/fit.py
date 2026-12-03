@@ -46,10 +46,14 @@ def is_test(game_id, share=0.3):
 
 
 def samples(games):
-    xs, ys, hands, finals, gids = [], [], [], [], []
-    for gi, game in enumerate(games):
+    """One sample per playout that reached the end of our turn. `rows` names
+    the row of options played on the same dice of one search."""
+    xs, ys, hands, finals, rows = [], [], [], [], []
+    row_id = 0
+    for game in games:
         for s in game["searches"]:
             for row in s["main"] + s["twin"]:
+                row_id += 1
                 for final, hand, inputs in row:
                     if hand is None:
                         continue
@@ -57,9 +61,48 @@ def samples(games):
                     ys.append(final - hand)
                     hands.append(hand)
                     finals.append(final)
-                    gids.append(gi)
+                    rows.append(row_id)
     return (np.array(xs, dtype=np.float64), np.array(ys), np.array(hands),
-            np.array(finals), np.array(gids))
+            np.array(finals), np.array(rows))
+
+
+def demeaned(v, rows):
+    """v minus its mean over each row, with rows of one sample set to nan."""
+    _, inverse, counts = np.unique(rows, return_inverse=True, return_counts=True)
+    means = np.bincount(inverse, weights=v) / counts
+    out = v - means[inverse]
+    out[counts[inverse] < 2] = np.nan
+    return out
+
+
+def within_r2(y, p, rows):
+    dy, dp = demeaned(y, rows), demeaned(p, rows)
+    keep = ~np.isnan(dy)
+    return r2(dy[keep], dp[keep])
+
+
+class Paired:
+    """A base model plus trees fitted to what it gets wrong between options
+    played on the same dice."""
+    kind = "trees"
+
+    def __init__(self, base, rows):
+        self.base, self.rows = base, rows
+
+    def fit(self, x, y):
+        self.base.fit(x, y)
+        target = demeaned(y, self.rows) - demeaned(self.base.predict(x), self.rows)
+        keep = ~np.isnan(target)
+        self.step = Trees(max_iter=150, learning_rate=0.1, max_leaf_nodes=15, min_samples_leaf=200)
+        self.step.fit(x[keep], target[keep])
+        return self
+
+    def predict(self, x):
+        return self.base.predict(x) + self.step.predict(x)
+
+    def export(self):
+        base, step = self.base.export(), self.step.export()
+        return {"kind": "trees", "base": base["base"] + step["base"], "trees": base["trees"] + step["trees"]}
 
 
 def r2(y, p):
@@ -117,33 +160,16 @@ class Trees:
         return {"kind": "trees", "base": base, "trees": trees}
 
 
-class Net:
-    kind = "net"
-
-    def __init__(self, **kw):
-        from sklearn.neural_network import MLPRegressor
-        self.model = MLPRegressor(random_state=0, early_stopping=True, max_iter=60, **kw)
-
-    def fit(self, x, y):
-        self.mu = x.mean(0)
-        self.sd = x.std(0) + 1e-9
-        self.model.fit((x - self.mu) / self.sd, y)
-        return self
-
-    def predict(self, x):
-        return self.model.predict((x - self.mu) / self.sd)
-
-
 def candidates():
     return {
         "linear": lambda: Ridge(1.0),
+        "trees-tiny": lambda: Trees(max_iter=100, learning_rate=0.1, max_leaf_nodes=8, min_samples_leaf=2000, l2_regularization=10.0),
         "trees-small": lambda: Trees(max_iter=150, learning_rate=0.1, max_leaf_nodes=15, min_samples_leaf=200),
         "trees": lambda: Trees(max_iter=300, learning_rate=0.08, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0),
-        "net": lambda: Net(hidden_layer_sizes=(48, 24), alpha=1e-3),
     }
 
 
-def halving(rows, value, n):
+def halving(rows, value, n, samples=SAMPLES):
     total = [0.0] * n
     count = [0] * n
     mean = lambda o: total[o] / count[o] if count[o] else -math.inf
@@ -151,7 +177,7 @@ def halving(rows, value, n):
     at, rounds = 0, []
     r = 0
     while len(alive) > 1:
-        size = SAMPLES if r == 0 else SAMPLES * 2
+        size = samples if r == 0 else samples * 2
         chunk = rows[at:at + size]
         at += size
         rounds.append(list(alive))
@@ -233,20 +259,37 @@ def twin_ceiling(games):
     return same, total
 
 
-def regret(games, value):
-    """Mean full-search value lost by `value`'s pick, scored on the twin seeds."""
-    lost, total = 0.0, 0
+SPREAD = 0.1
+
+
+def twin_scores(s):
+    return [float(np.mean([row[o][0] for row in s["twin"]])) for o in range(len(s["options"]))]
+
+
+def regret(games, value, samples=SAMPLES):
+    """Value `value`'s pick loses against the best option, both scored on the
+    twin seeds, which no pick has seen.
+
+    Returns the mean over all twin searches and over the consequential ones,
+    whose options differ by more than SPREAD touchdowns on the twin seeds,
+    with the agreement on those."""
+    lost = [0.0, 0.0]
+    total = [0, 0]
+    same = 0
     for game in games:
         for s in game["searches"]:
             n = len(s["options"])
             if len(s["twin"]) < 24 or n < 2:
                 continue
-            score = [np.mean([row[o][0] for row in s["twin"]]) for o in range(n)]
+            score = twin_scores(s)
             full, _ = halving(s["main"], full_value, n)
-            pick, _ = halving(s["main"], value, n)
-            lost += score[full] - score[pick]
-            total += 1
-    return lost / max(1, total), total
+            pick, _ = halving(s["main"], value, n, samples)
+            big = max(score) - min(score) > SPREAD
+            for i in (0, 1) if big else (0,):
+                lost[i] += max(score) - score[pick]
+                total[i] += 1
+            same += big and pick == full
+    return [l / max(1, t) for l, t in zip(lost, total)], total, same
 
 
 def noise_ceiling(x, y):
@@ -266,8 +309,8 @@ def exposed_mask(x, names):
     return (x[:, col["ballOurs"]] == 1) & (x[:, col["threatsFree"]] >= 1)
 
 
-def report_fit(name, y, p, hand, final, mask):
-    print(f"  {name:12s} R2(delta) {r2(y, p):+.4f}  R2(final) {r2(final, hand + p):+.4f}"
+def report_fit(name, y, p, mask, rows):
+    print(f"  {name:12s} R2(delta) {r2(y, p):+.4f}  within dice {within_r2(y, p, rows):+.4f}"
           f"  rmse {math.sqrt(np.mean((y - p) ** 2)):.4f}"
           f"  exposed: R2 {r2(y[mask], p[mask]):+.4f} mean y {y[mask].mean():+.4f} mean p {p[mask].mean():+.4f}")
 
@@ -303,8 +346,8 @@ def main():
     test = [g for g in games if is_test(g["header"]["id"])]
     print(f"games: {len(train)} train, {len(test)} test; types "
           f"{sorted({g['header']['gameType'] for g in games})}")
-    xt, yt, ht, ft, _ = samples(train)
-    xv, yv, hv, fv, _ = samples(test)
+    xt, yt, ht, ft, rt = samples(train)
+    xv, yv, hv, fv, rv = samples(test)
     mask = exposed_mask(xv, names)
     print(f"samples: {len(yt)} train, {len(yv)} test, exposed carriers {mask.sum()} "
           f"({mask.mean():.1%}); mean delta test {yv.mean():+.4f}, sd {yv.std():.4f}")
@@ -312,13 +355,14 @@ def main():
     print(f"noise: {n} test samples share their exact inputs with another; within-group sd {math.sqrt(within):.4f};"
           f" best possible R2(delta) on them {ceiling:+.4f}")
     print("held-out fit (delta = score after reply - score at end of our turn):")
-    report_fit("zero", yv, np.zeros_like(yv), hv, fv, mask)
-    report_fit("mean", yv, np.full_like(yv, yt.mean()), hv, fv, mask)
+    report_fit("zero", yv, np.zeros_like(yv), mask, rv)
+    report_fit("mean", yv, np.full_like(yv, yt.mean()), mask, rv)
+    makers = dict(candidates(), paired=lambda: Paired(candidates()["trees-small"](), rt))
     fitted = {}
-    for name, make in candidates().items():
+    for name, make in makers.items():
         model = make().fit(xt, yt)
         fitted[name] = model
-        report_fit(name, yv, model.predict(xv), hv, fv, mask)
+        report_fit(name, yv, model.predict(xv), mask, rv)
     chosen = fitted[args.model]
     print(f"exposed-carrier calibration, {args.model}:")
     calibration(yv, chosen.predict(xv), mask)
@@ -332,10 +376,15 @@ def main():
     for name in list(references) + list(fitted):
         value = references[name] if name in references else learned_values(test, fitted[name])
         same, total, checked, mismatched, by_kind = agreement(test, value)
-        lost, n = regret(test, value)
+        lost, n, big_same = regret(test, value)
         kinds = ", ".join(f"{k} {a}/{b}" for k, (a, b) in sorted(by_kind.items()))
-        print(f"  {name:12s} {same}/{total} = {same / max(1, total):.1%} ({kinds});"
-              f" regret on twin dice {lost:+.4f} TD over {n}")
+        print(f"  {name:12s} {same}/{total} = {same / max(1, total):.1%} ({kinds})")
+        print(f"  {'':12s} regret on twin dice {lost[0]:+.4f} TD over {n[0]} searches;"
+              f" consequential (spread > {SPREAD}): {lost[1]:+.4f} TD over {n[1]}, agree {big_same}/{n[1]}")
+    for fewer in (8, 4, 2):
+        lost, n, big_same = regret(test, full_value, fewer)
+        print(f"  full, {fewer} samples a round: regret {lost[0]:+.4f} TD over {n[0]};"
+              f" consequential {lost[1]:+.4f} TD over {n[1]}, agree {big_same}/{n[1]}")
     print(f"  replay check: simulated full pick differs from the logged choice in {mismatched} of {checked}")
     if args.export:
         export_ts(chosen, args.export, names)
