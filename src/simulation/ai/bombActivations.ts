@@ -19,9 +19,45 @@ import { type Context, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
 import { contactBonus, targetValue } from "./blockActivations";
 import { casualtyChance, d6 } from "./chance";
-import { accuracyCounts, cellAt, scatterFrom } from "./teammateActivations";
+import {
+  DIRECTIONS,
+  accuracyCounts,
+  cellAt,
+  scatterFrom,
+} from "./teammateActivations";
 
 const CAUGHT_IN_BLAST = d6(4);
+
+const REACH = 4;
+const SIDE = 2 * REACH + 1;
+const SHORTLIST = 3;
+const SCATTER_STEP = 1 / DIRECTIONS.length;
+
+const offset = (dx: number, dy: number) => (dy + REACH) * SIDE + dx + REACH;
+
+function spread(
+  table: ReadonlyMap<number, number>,
+  centre: number,
+  ring: number
+): Map<number, number> {
+  const out = new Map<number, number>();
+  const bump = (at: number, p: number) => out.set(at, (out.get(at) ?? 0) + p);
+  for (const [at, p] of table) {
+    const [dx, dy] = [(at % SIDE) - REACH, Math.floor(at / SIDE) - REACH];
+    if (centre > 0) bump(at, p * centre);
+    for (const [ex, ey] of DIRECTIONS) bump(offset(dx + ex, dy + ey), p * ring);
+  }
+  return out;
+}
+
+const AIMED = new Map([[offset(0, 0), 1]]);
+const SCATTERED = spread(
+  spread(spread(AIMED, 0, SCATTER_STEP), 0, SCATTER_STEP),
+  0,
+  SCATTER_STEP
+);
+const ACCURATE_HITS = spread(AIMED, 1, CAUGHT_IN_BLAST);
+const SCATTERED_HITS = spread(SCATTERED, 1, CAUGHT_IN_BLAST);
 
 const ONLY_A_NATURAL_ONE = 1 / 6;
 
@@ -65,14 +101,17 @@ function thrownOn(blast: Blast, catcher: Player): number {
   return explosion(blast, target.gridPosition, target);
 }
 
-function landing(blast: Blast, at: Square): number {
-  const { board } = blast.c;
-  const sitter = board.occupant[key(at)];
-  const value = explosion(blast, at, sitter);
-  if (!sitter || !hasTackleZone(sitter)) return value;
+function catchChance({ board }: Context, sitter: Player): number {
+  if (!hasTackleZone(sitter)) return 0;
   const rivals = sitter.teamId === board.us ? board.theirs : board.ours;
-  const state = board.gs.getState();
-  const caught = d6(catchTarget(sitter, rivals, state, "pass"));
+  return d6(catchTarget(sitter, rivals, board.gs.getState(), "pass"));
+}
+
+function landing(blast: Blast, at: Square): number {
+  const sitter = blast.c.board.occupant[key(at)];
+  const value = explosion(blast, at, sitter);
+  if (!sitter) return value;
+  const caught = catchChance(blast.c, sitter);
   return (1 - caught) * value + caught * thrownOn(blast, sitter);
 }
 
@@ -162,6 +201,41 @@ function safeAims(c: Context, bomber: Player): Square[] {
   });
 }
 
+function quickValue({ blast, fumbled }: Throw, aim: Square): number | null {
+  const { c, bomber } = blast;
+  const odds = bombOdds(c, bomber, aim);
+  let value = odds.fumble * fumbled;
+  let reached = false;
+  for (const victim of c.board.everyone) {
+    const [dx, dy] = [
+      victim.gridPosition.x - aim.x,
+      victim.gridPosition.y - aim.y,
+    ];
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > REACH) continue;
+    reached = true;
+    const hit =
+      odds.accurate * (ACCURATE_HITS.get(offset(dx, dy)) ?? 0) +
+      odds.scatter * (SCATTERED_HITS.get(offset(dx, dy)) ?? 0);
+    value += hit * hitWorth(blast, victim);
+  }
+  const sitter = c.board.occupant[key(aim)];
+  if (sitter)
+    value -=
+      odds.accurate * catchChance(c, sitter) * explosion(blast, aim, sitter);
+  return reached ? value : null;
+}
+
+function shortlist(bomb: Throw, aims: readonly Square[]): Square[] {
+  return aims
+    .flatMap((aim) => {
+      const value = quickValue(bomb, aim);
+      return value === null ? [] : { aim, value };
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, SHORTLIST)
+    .map(({ aim }) => aim);
+}
+
 export function bombActivations(c: Context, bomber: Player): Activation[] {
   if (!standing(bomber)) return [];
   const blast = { c, bomber };
@@ -170,8 +244,9 @@ export function bombActivations(c: Context, bomber: Player): Activation[] {
     land: landings(blast),
     fumbled: explosion(blast, bomber.gridPosition, bomber) - c.turnover,
   };
+  const aims = shortlist(bomb, safeAims(c, bomber));
   let best: Activation | null = null;
-  for (const aim of safeAims(c, bomber)) {
+  for (const aim of aims) {
     const plan = throwAt(bomb, aim);
     if (!best || plan.value > best.value) best = plan;
   }
