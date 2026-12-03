@@ -104,4 +104,43 @@ describe("bombardier: throw bomb protocol round-trip", () => {
     });
     expect(rolls.filter((roll) => /regeneration/i.test(roll))).toHaveLength(1);
   });
+
+  it("is no Turnover when an opponent catches the bomb and fumbles the throw back", async () => {
+    const standingTarget: Scenario = {
+      ...scenario,
+      setup: {
+        ...scenario.setup,
+        team2Placements: [
+          { playerIndex: 0, x: 13, y: 5, stats: { AG: 3, PA: 4 } },
+        ],
+      },
+    };
+    const game = new HeadlessGame({ scenario: standingTarget, seed: 1 });
+    const bomber = fixtureValue(game.ctx.teams[0].players[BOMBER_INDEX]);
+    const catcher = fixtureValue(game.ctx.teams[1].players[0]);
+    const explosions: { x: number; y: number }[] = [];
+    const turnovers: unknown[] = [];
+    game.ctx.eventBus.on(GameEventNames.BombExploded, (square) => {
+      explosions.push(square);
+    });
+    game.ctx.eventBus.on(GameEventNames.UI_Turnover, (banner) => {
+      turnovers.push(banner);
+    });
+    await game.execute({
+      type: "declare-action",
+      playerId: bomber.id,
+      action: "throwBomb",
+    });
+    forceDice(game.ctx.rng, [6, 6, 1, 1, 1]);
+    await game.execute({
+      type: "throw-bomb",
+      throwerId: bomber.id,
+      x: 13,
+      y: 5,
+    });
+
+    expect(explosions).toEqual([{ x: 13, y: 5 }]);
+    expect(catcher.status).not.toBe("Active");
+    expect(turnovers).toEqual([]);
+  });
 });

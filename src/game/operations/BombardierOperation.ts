@@ -93,7 +93,9 @@ export class BombardierOperation extends GameOperation {
         `Fumble! The bomb goes off in ${thrower.playerName}'s square!`
       );
       explodeBomb(context, { ...thrower.gridPosition }, throwerId);
-      gameService.triggerTurnover("Fumbled Bomb");
+      if (thrower.teamId === gameService.getActiveTeamId()) {
+        gameService.triggerTurnover("Fumbled Bomb");
+      }
       return;
     }
 
