@@ -101,13 +101,13 @@ export const DEFAULT_WEIGHTS = {
 
   hurtRate: 0.04,
 
-  sendOffRate: 0.005,
+  sendOffRate: 0.0005,
 
   potionBoost: 0.25,
 
-  turnoverRate: 0.25,
+  turnoverRate: 0.28,
 
-  carrierThreatRate: 0.3,
+  carrierThreatRate: 0.05,
 
   endInContact: 3,
 

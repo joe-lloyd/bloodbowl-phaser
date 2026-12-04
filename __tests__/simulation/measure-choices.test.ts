@@ -254,6 +254,11 @@ const threat = (x: number) =>
       at(3, [14, 6]),
     ],
   });
+const ourBall = () =>
+  board({
+    team1Placements: [at(1, [10, 1], { hasBall: true }), at(2, [10, 9])],
+    team2Placements: [at(0, [16, 5]), at(1, [14, 4]), at(2, [14, 5]), at(3, [14, 6])],
+  });
 const cast = (subject: HeadlessGame, kind: "sports-wizard" | "novice-wizard") => {
   const opponents = subject.ctx.teams[1].players.filter((p) => p.gridPosition);
   const commands = opponents.flatMap((p): HeadlessCommand[] =>
@@ -277,12 +282,13 @@ const cast = (subject: HeadlessGame, kind: "sports-wizard" | "novice-wizard") =>
 };
 
 describe("wizards", () => {
-  it("zaps their carrier a step from scoring, and keeps the wizard while he is far away", () => {
-    const [carrier] = ids(threat(3), 1, [0]);
-    expect([cast(threat(3), "sports-wizard"), cast(threat(16), "sports-wizard")]).toEqual([
-      chosen(carrier, { spell: "zap" }),
-      chosen(),
-    ]);
+  it("zaps their carrier near or far, and keeps the wizard while we hold the ball", () => {
+    const carrier = id(threat(3), 1, 0);
+    expect([
+      cast(threat(3), "sports-wizard"),
+      cast(threat(16), "sports-wizard"),
+      cast(ourBall(), "sports-wizard"),
+    ]).toEqual([chosen(carrier, { spell: "zap" }), chosen(carrier, { spell: "zap" }), chosen()]);
   });
 
   it("drops a Fireball on three of them in the last turn of the match, while we hold the ball", () => {
@@ -301,10 +307,10 @@ describe("wizards", () => {
     });
   });
 
-  it("casts the Novice Wizard at their carrier a step from scoring, and keeps it while he is far away", () => {
-    const [carrier] = ids(threat(3), 1, [0]);
+  it("casts the Novice Wizard at their carrier, and keeps it while we hold the ball", () => {
+    const carrier = id(threat(3), 1, 0);
     const near = cast(threat(3), "novice-wizard");
-    expect([near.type === "choose-inducement" && near.playerId, cast(threat(16), "novice-wizard")]).toEqual([
+    expect([near.type === "choose-inducement" && near.playerId, cast(ourBall(), "novice-wizard")]).toEqual([
       carrier,
       chosen(),
     ]);
