@@ -33,6 +33,7 @@ const MOVES_BALL: ReadonlySet<Activation["intent"]["kind"]> = new Set([
   "pass",
   "punt",
   "throw-teammate",
+  "fumblerooski",
 ]);
 
 const NEAR_BALL = 2;
@@ -72,8 +73,14 @@ function reactorsOf(board: Board, planned: Turn["planned"]): Set<string> {
 
 function mateOf({ intent }: Activation): string | null {
   if ("to" in intent) return intent.to.id;
+  if ("receiver" in intent) return intent.receiver.id;
   return "mate" in intent ? intent.mate.id : null;
 }
+
+const SPENDS_MATE: ReadonlySet<Activation["intent"]["kind"]> = new Set([
+  "throw-teammate",
+  "fumblerooski",
+]);
 
 function onceActions(board: Board): ReadonlySet<ActionType> {
   const once = new Set<ActionType>();
@@ -127,7 +134,7 @@ function spoiled(turn: Turn, plan: Activation): number {
     p.action !== used &&
     p.mate !== plan.player.id &&
     (mate === null || p.mate !== mate);
-  const thrown = plan.intent.kind === "throw-teammate" ? mate : null;
+  const thrown = SPENDS_MATE.has(plan.intent.kind) ? mate : null;
   let lost = 0;
   for (const [id, list] of turn.planned) {
     if (id === plan.player.id) continue;
