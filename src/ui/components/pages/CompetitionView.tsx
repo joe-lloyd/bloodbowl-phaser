@@ -31,6 +31,7 @@ import { EntrantsSection } from "../competition/EntrantsSection";
 import { StandingsTable } from "../competition/StandingsTable";
 import { RoundStatus } from "../competition/RoundStatus";
 import { SignupPanel } from "../competition/SignupPanel";
+import { LeagueOffSeason } from "../competition/LeagueOffSeason";
 import {
   SimulatedResults,
   SimulateRoundTools,
@@ -193,6 +194,9 @@ function CompetitionPage(props: CompetitionProps & { error: string | null }) {
             Champion: {champion.name}
           </span>
         </Panel>
+      )}
+      {competition.type === "league" && (
+        <LeagueOffSeason league={competition} onChange={props.setCompetition} uid={props.uid} />
       )}
       <LeagueTeamProgress competition={competition} />
       {competition.status === "draft" && competition.online ? (

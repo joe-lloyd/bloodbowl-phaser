@@ -9,7 +9,7 @@ import {
 } from "../game/rules/redraft";
 import { RNGService } from "../services/rng/RNGService";
 import { hasBlockingPendingDevelopment, type PendingRedraft, type Team } from "../types/Team";
-import { createCompetition } from "./create";
+import { createCompetition, type CompetitionRules } from "./create";
 import { closeSeason, redraftComputerTeam } from "./offSeason";
 import { findCompetitionById, saveCompetition } from "./repository";
 import type { CompetitionEntrant, LeagueDoc, Standing } from "./types";
@@ -35,7 +35,7 @@ function entrantTeam(entrant: CompetitionEntrant): Team | undefined {
 }
 
 export function isClubSeason(league: LeagueDoc): boolean {
-  return league.entrants.some((entrant) => !!entrantTeam(entrant)?.club);
+  return league.entrants.some((entrant) => entrantTeam(entrant)?.club !== undefined);
 }
 
 export function canStartOffSeason(league: LeagueDoc): boolean {
@@ -128,7 +128,7 @@ export async function confirmLeagueRedraft(teamId: string, choice: RedraftChoice
 }
 
 export function waitingForRedraft(league: LeagueDoc): CompetitionEntrant[] {
-  const redrafted = new Set(league.offSeason?.redrafted ?? []);
+  const redrafted = new Set(league.offSeason?.redrafted);
   return league.entrants.filter((entrant) => !redrafted.has(entrant.id));
 }
 
@@ -155,15 +155,9 @@ function nextSeasonTeams(league: LeagueDoc): Team[] {
   });
 }
 
-export async function startNextSeason(league: LeagueDoc): Promise<LeagueDoc> {
-  if (!league.offSeason || league.nextSeasonId)
-    throw new Error("This league has no off-season to finish.");
-  const waiting = waitingForRedraft(league);
-  if (waiting.length > 0)
-    throw new Error(`Still waiting for ${waiting.map((entrant) => entrant.name).join(", ")} to redraft.`);
-  const season = leagueSeason(league) + 1;
+function nextSeasonRules(league: LeagueDoc, season: number): CompetitionRules {
   const rounds = roundGameTypes(league);
-  const created = await createCompetition({
+  return {
     type: "league",
     name: seasonName(league, season),
     ...(league.ruleset !== undefined && { ruleset: league.ruleset }),
@@ -174,6 +168,18 @@ export async function startNextSeason(league: LeagueDoc): Promise<LeagueDoc> {
     ...(league.rosterProfile && {
       profile: { ...league.rosterProfile, draftBudget: leagueRedraftCap(leagueDraftBudget(league)) },
     }),
+  };
+}
+
+export async function startNextSeason(league: LeagueDoc): Promise<LeagueDoc> {
+  if (!league.offSeason || league.nextSeasonId)
+    throw new Error("This league has no off-season to finish.");
+  const waiting = waitingForRedraft(league);
+  if (waiting.length > 0)
+    throw new Error(`Still waiting for ${waiting.map((entrant) => entrant.name).join(", ")} to redraft.`);
+  const season = leagueSeason(league) + 1;
+  const created = await createCompetition({
+    ...nextSeasonRules(league, season),
     organizerUid: league.organizerUid,
     entrants: nextSeasonTeams(league).map((team) => ({ team, ownerUid: league.organizerUid })),
   });
