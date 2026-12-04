@@ -1,4 +1,5 @@
 import { indexBracket } from "./bracketIndex";
+import { byCodeUnit } from "../game/core/order";
 import {
   type CompetitionEntrant,
   type CompetitionFixture,
@@ -412,7 +413,8 @@ export function computeStandings(
       b.points - a.points ||
       b.scoreDifference - a.scoreDifference ||
       b.scoreFor - a.scoreFor ||
-      (names.get(a.entrantId) ?? "").localeCompare(names.get(b.entrantId) ?? "")
+      (names.get(a.entrantId) ?? "").localeCompare(names.get(b.entrantId) ?? "", "en") ||
+      byCodeUnit(a.entrantId, b.entrantId)
   );
 }
 

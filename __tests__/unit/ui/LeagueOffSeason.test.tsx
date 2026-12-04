@@ -13,12 +13,13 @@ import type { CompetitionDoc, LeagueDoc } from "../../../src/competition/types";
 import { readLocalCompetitions } from "../../../src/competition/repository";
 import { getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { finishedLeague } from "../../utils/finishedLeague";
+import { ORGANIZER, finishedLeague, finishedOnlineLeague, seeded } from "../../utils/finishedLeague";
+import { startOffSeason } from "../../../src/competition/leagueSeasons";
 
-function Harness({ start }: { start: LeagueDoc }) {
+function Harness({ start, uid }: { start: LeagueDoc; uid?: string }) {
   const [league, setLeague] = useState<CompetitionDoc>(start);
   if (league.type !== "league") return null;
-  return <LeagueOffSeason league={league} onChange={setLeague} uid={undefined} />;
+  return <LeagueOffSeason league={league} onChange={setLeague} uid={uid} />;
 }
 
 async function settle(): Promise<void> {
@@ -112,5 +113,40 @@ describe("a finished local league's off-season", () => {
         ["Reikland League, season 2", 2, "active"],
       ])
     );
+  });
+
+  function show(start: LeagueDoc, uid: string) {
+    act(() => {
+      root.render(
+        <MemoryRouter initialEntries={[`/leagues/${start.id}`]}>
+          <Routes>
+            <Route path="/leagues/:id" element={<Harness start={start} uid={uid} />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    });
+  }
+
+  it("shows a coach only their own team's Redraft in an online league", async () => {
+    const { league } = await finishedOnlineLeague();
+    const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
+    show(started, "amy-uid");
+
+    expect(container.textContent).toContain("Coaches redraft by");
+    expect(buttons(container, "Redraft")).toHaveLength(1);
+    expect(buttons(container, "Drop")).toHaveLength(0);
+    expect(buttons(container, "Start season 2")).toHaveLength(0);
+  });
+
+  it("lets the organizer drop a late team or give three more days after the deadline", async () => {
+    const { league } = await finishedOnlineLeague();
+    const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
+    show({ ...started, offSeason: { ...fixtureValue(started.offSeason), deadline: 1 } }, ORGANIZER);
+
+    expect(container.textContent).toContain("The redraft deadline has passed.");
+    expect(buttons(container, "Drop")).toHaveLength(3);
+    await click(container, "Give 3 more days");
+    expect(buttons(container, "Drop")).toHaveLength(0);
+    expect(container.textContent).toContain("Coaches redraft by");
   });
 });

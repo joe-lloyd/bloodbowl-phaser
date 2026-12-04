@@ -141,6 +141,8 @@ export interface CompetitionBase {
 
 export interface OffSeasonRedrafts {
   redrafted: string[];
+  deadline?: number;
+  dropped?: string[];
 }
 
 export interface LeagueDoc extends CompetitionBase {

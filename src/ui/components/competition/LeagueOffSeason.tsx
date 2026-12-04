@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  beginRedraft,
   canStartOffSeason,
   confirmLeagueRedraft,
+  deadlinePassed,
+  dropFromNextSeason,
+  extendRedraftDeadline,
   leagueSeason,
   pendingRedraftBudget,
   startNextSeason,
@@ -18,11 +22,16 @@ import type { PendingRedraft, Team } from "../../../types/Team";
 import { errorText } from "../../errorText";
 import { RedraftForm } from "../common/RedraftForm";
 import { HudButton, Notice, Section } from "../componentWarehouse/HudKit";
+import { deadlineText } from "./labels";
 
 interface OffSeasonProps {
   league: LeagueDoc;
   onChange: (competition: CompetitionDoc) => void;
+  uid: string | undefined;
 }
+
+const DEADLINE_CHOICES = [3, 7, 14] as const;
+const EXTENSION_DAYS = 3;
 
 function budgetText(team: Team, pending: PendingRedraft, budget: number): string {
   const parts = [
@@ -35,48 +44,17 @@ function budgetText(team: Team, pending: PendingRedraft, budget: number): string
   return budget === cap ? `${parts}, capped at ${thousands(cap)}.` : `${parts}.`;
 }
 
+function isOrganizer(league: LeagueDoc, uid: string | undefined): boolean {
+  return league.organizerUid === null || league.organizerUid === uid;
+}
+
+function mayRedraft(league: LeagueDoc, entrant: CompetitionEntrant, uid: string | undefined): boolean {
+  if (!getTeamById(entrant.teamId)) return false;
+  return league.online ? entrant.ownerUid === uid : isOrganizer(league, uid);
+}
+
 async function reload(league: LeagueDoc): Promise<CompetitionDoc> {
   return (await getCompetition("league", league.id)) ?? league;
-}
-
-function WaitingTeam({
-  entrant,
-  onRedraft,
-}: {
-  entrant: CompetitionEntrant;
-  onRedraft: (team: Team) => void;
-}) {
-  const team = getTeamById(entrant.teamId);
-  return (
-    <li className="flex items-center justify-between gap-3 py-1">
-      <span className="font-hud-body text-hud-base">{entrant.name}</span>
-      {team?.pendingRedraft ? (
-        <HudButton size="sm" onClick={() => { onRedraft(team); }}>
-          Redraft
-        </HudButton>
-      ) : (
-        <span className="font-hud-body text-hud-sm text-hud-dim">Not in this library</span>
-      )}
-    </li>
-  );
-}
-
-function Redrafting({ team, league, onChange, onClose }: OffSeasonProps & { team: Team; onClose: () => void }) {
-  const pending = team.pendingRedraft;
-  if (!pending) return null;
-  const budget = pendingRedraftBudget(team, pending);
-  return (
-    <RedraftForm
-      team={team}
-      budget={budget}
-      budgetText={budgetText(team, pending, budget)}
-      onConfirm={async (choice) => {
-        await confirmLeagueRedraft(team.id, choice);
-        onChange(await reload(league));
-        onClose();
-      }}
-    />
-  );
 }
 
 function useAction(onError: (error: string) => void) {
@@ -94,12 +72,71 @@ function useAction(onError: (error: string) => void) {
   return { busy, run };
 }
 
-function OffSeasonUnderway({ league, onChange }: OffSeasonProps) {
+interface WaitingTeamProps {
+  entrant: CompetitionEntrant;
+  canRedraft: boolean;
+  canDrop: boolean;
+  onRedraft: () => void;
+  onDrop: () => void;
+}
+
+function WaitingTeam({ entrant, canRedraft, canDrop, onRedraft, onDrop }: WaitingTeamProps) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 py-1">
+      <span className="font-hud-body text-hud-base">
+        {entrant.name}
+        {entrant.coachName && <span className="text-hud-dim"> ({entrant.coachName})</span>}
+      </span>
+      <span className="flex gap-2">
+        {canRedraft && <HudButton size="sm" onClick={onRedraft}>Redraft</HudButton>}
+        {canDrop && <HudButton size="sm" onClick={onDrop}>Drop</HudButton>}
+      </span>
+    </li>
+  );
+}
+
+function Redrafting({ team, league, onChange, onClose }: Omit<OffSeasonProps, "uid"> & { team: Team; onClose: () => void }) {
+  const pending = team.pendingRedraft;
+  if (!pending) return null;
+  const budget = pendingRedraftBudget(team, pending);
+  return (
+    <RedraftForm
+      team={team}
+      budget={budget}
+      budgetText={budgetText(team, pending, budget)}
+      onConfirm={async (choice) => {
+        await confirmLeagueRedraft(team.id, choice);
+        onChange(await reload(league));
+        onClose();
+      }}
+    />
+  );
+}
+
+function DeadlineLine({ league, organizer, onExtend }: { league: LeagueDoc; organizer: boolean; onExtend: () => void }) {
+  const deadline = league.offSeason?.deadline;
+  if (deadline === undefined) return null;
+  if (!deadlinePassed(league))
+    return <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">Coaches redraft by {deadlineText(deadline)}.</p>;
+  if (!organizer || waitingForRedraft(league).length === 0) return null;
+  return (
+    <Notice tone="warn" role="status" className="mb-4">
+      <p>The redraft deadline has passed. Drop each team still waiting, or give the coaches more time.</p>
+      <HudButton size="sm" className="mt-3" onClick={onExtend}>
+        Give {EXTENSION_DAYS} more days
+      </HudButton>
+    </Notice>
+  );
+}
+
+function OffSeasonUnderway({ league, onChange, uid }: OffSeasonProps) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [redrafting, setRedrafting] = useState<Team | null>(null);
   const { busy, run } = useAction(setError);
+  const organizer = isOrganizer(league, uid);
   const waiting = waitingForRedraft(league);
+  const canDrop = league.online !== undefined && organizer && deadlinePassed(league);
   const begin = () =>
     run(async () => {
       const next = await startNextSeason(league);
@@ -108,10 +145,22 @@ function OffSeasonUnderway({ league, onChange }: OffSeasonProps) {
     });
   return (
     <Section title="Off-season">
+      <DeadlineLine
+        league={league}
+        organizer={organizer}
+        onExtend={() => void run(async () => { onChange(await extendRedraftDeadline(league, EXTENSION_DAYS)); })}
+      />
       {waiting.length > 0 && (
         <ul className="mb-4">
           {waiting.map((entrant) => (
-            <WaitingTeam key={entrant.id} entrant={entrant} onRedraft={setRedrafting} />
+            <WaitingTeam
+              key={entrant.id}
+              entrant={entrant}
+              canRedraft={mayRedraft(league, entrant, uid)}
+              canDrop={canDrop}
+              onRedraft={() => void run(async () => { setRedrafting(await beginRedraft(league, entrant.teamId)); })}
+              onDrop={() => void run(async () => { onChange(await dropFromNextSeason(league, entrant.id)); })}
+            />
           ))}
         </ul>
       )}
@@ -119,9 +168,11 @@ function OffSeasonUnderway({ league, onChange }: OffSeasonProps) {
         <Redrafting key={redrafting.id} team={redrafting} league={league} onChange={onChange} onClose={() => { setRedrafting(null); }} />
       )}
       {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
-      <HudButton variant="primary" disabled={busy || waiting.length > 0} onClick={() => void begin()}>
-        Start season {leagueSeason(league) + 1}
-      </HudButton>
+      {organizer && (
+        <HudButton variant="primary" disabled={busy || waiting.length > 0} onClick={() => void begin()}>
+          Start season {leagueSeason(league) + 1}
+        </HudButton>
+      )}
     </Section>
   );
 }
@@ -137,31 +188,54 @@ function NextSeasonLink({ league }: { league: LeagueDoc }) {
   );
 }
 
-function StartOffSeason({ league, onChange }: OffSeasonProps) {
+function DeadlinePicker({ days, onPick }: { days: number; onPick: (days: number) => void }) {
+  return (
+    <label className="mb-4 flex flex-wrap items-center gap-3 font-hud-body text-hud-base">
+      Coaches redraft within
+      <select
+        className="hud-field w-auto"
+        value={days}
+        onChange={(event) => {
+          onPick(Number(event.target.value));
+        }}
+      >
+        {DEADLINE_CHOICES.map((choice) => (
+          <option key={choice} value={choice}>
+            {choice} days
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
   const [error, setError] = useState("");
+  const [days, setDays] = useState<number>(7);
   const { busy, run } = useAction(setError);
+  const start = () =>
+    run(async () => {
+      onChange(await startOffSeason(league, league.online ? { deadlineDays: days } : {}));
+    });
   return (
     <Section title="Off-season">
       <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">
         Every team rests and redrafts for season {leagueSeason(league) + 1}. Computer teams
         redraft themselves.
       </p>
+      {league.online && <DeadlinePicker days={days} onPick={setDays} />}
       {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
-      <HudButton
-        variant="primary"
-        disabled={busy}
-        onClick={() => void run(async () => { onChange(await startOffSeason(league)); })}
-      >
+      <HudButton variant="primary" disabled={busy} onClick={() => void start()}>
         Start the off-season
       </HudButton>
     </Section>
   );
 }
 
-export function LeagueOffSeason({ league, onChange, uid }: OffSeasonProps & { uid: string | undefined }) {
-  if (league.online || (league.organizerUid !== null && league.organizerUid !== uid)) return null;
+export function LeagueOffSeason({ league, onChange, uid }: OffSeasonProps) {
   if (league.nextSeasonId) return <NextSeasonLink league={league} />;
-  if (league.offSeason) return <OffSeasonUnderway league={league} onChange={onChange} />;
-  if (canStartOffSeason(league)) return <StartOffSeason league={league} onChange={onChange} />;
+  if (league.offSeason) return <OffSeasonUnderway league={league} onChange={onChange} uid={uid} />;
+  if (canStartOffSeason(league) && isOrganizer(league, uid))
+    return <StartOffSeason league={league} onChange={onChange} />;
   return null;
 }

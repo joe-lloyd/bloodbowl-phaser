@@ -36,6 +36,7 @@ import {
 import type {
   CompetitionDoc,
   CompetitionEntrant,
+  OffSeasonRedrafts,
 } from "../../src/competition/types";
 import { acceptFriend, requestFriend } from "../../src/firebase/friends";
 import {
@@ -302,5 +303,39 @@ describe.skipIf(!EMULATOR)("online competitions", () => {
     );
     const joined = await as(bob, () => joinLobby(lobby.code, bob, "Bob"));
     expect(joined.players[bob]?.team?.id).toBe(home.id);
+  });
+
+  it("let each coach mark only their own team redrafted in the off-season", async () => {
+    const organizer = uniqueUid("organizer");
+    const [amy, bob] = [uniqueUid("amy"), uniqueUid("bob")];
+    const league = await openLeague(organizer, 2);
+    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+    await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
+    await as(organizer, async () =>
+      startOnlineCompetition({ competition: await stored(league, organizer), random: () => 0.3 })
+    );
+    const offSeason = (uid: string, change: (redrafts: OffSeasonRedrafts) => OffSeasonRedrafts) =>
+      as(uid, () =>
+        updateCompetition("league", league.id, (latest) =>
+          latest.type === "league"
+            ? { ...latest, offSeason: change(latest.offSeason ?? { redrafted: [] }) }
+            : null
+        )
+      );
+    await offSeason(organizer, () => ({ redrafted: [], deadline: 1 }));
+    const { entrants } = await stored(league, amy);
+    const idOf = (uid: string) => entrants.find((entrant) => entrant.ownerUid === uid)?.id ?? "";
+
+    await denied(offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(bob)] })));
+    await denied(offSeason(amy, (redrafts) => ({ ...redrafts, deadline: 2 })));
+    await offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(amy)] }));
+    await denied(offSeason(bob, () => ({ redrafted: [idOf(bob)], deadline: 1 })));
+    await offSeason(bob, (redrafts) => ({ ...redrafts, redrafted: [...redrafts.redrafted, idOf(bob)] }));
+
+    const after = await stored(league, organizer);
+    expect(after.type === "league" && after.offSeason).toEqual({
+      redrafted: [idOf(amy), idOf(bob)],
+      deadline: 1,
+    });
   });
 });
