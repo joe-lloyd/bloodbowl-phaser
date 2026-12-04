@@ -1,4 +1,4 @@
-import { InjuryType, type Player } from "../../types/Player";
+import { InjuryType, type Player, PositionKeyWord } from "../../types/Player";
 import {
   type RosterName,
   type Team,
@@ -67,10 +67,23 @@ export function latchGutterUnlock(team: Team): void {
     team.club.gutterUnlocked = true;
 }
 
+function withinPositionalLimit(players: readonly Player[]): Player[] {
+  const limit = draftRulesFor(DEFAULT_GAME_TYPE).maxNonLinemen;
+  const kept: Player[] = [];
+  let positionals = 0;
+  for (const player of players) {
+    const lineman = player.keywords.includes(PositionKeyWord.LINEMAN);
+    if (!lineman && positionals >= limit) continue;
+    if (!lineman) positionals += 1;
+    kept.push(player);
+  }
+  return kept;
+}
+
 function defaultSquad(team: Team): string[] {
-  return clubPlayers(team)
-    .filter((player) => player.number <= ROSTER_SLOTS)
-    .map((player) => player.id);
+  const shirts = clubPlayers(team).filter((player) => player.number <= ROSTER_SLOTS);
+  const squad = team.computerCoached ? withinPositionalLimit(shirts) : shirts;
+  return squad.map((player) => player.id);
 }
 
 export function squadFollowsSevens(team: Team, gameType: GameType): boolean {

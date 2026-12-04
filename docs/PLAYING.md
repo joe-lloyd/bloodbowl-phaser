@@ -5,7 +5,7 @@ end zone to score. Each half gives each coach six turns.
 
 ## Start a local match
 
-1. Open **Teams** from the main menu.
+1. Open **Clubs** from the main menu, then the **Teams** tab.
 2. Choose **Create New Team**, choose its roster and advancement mode, then hire a legal squad.
    The builder shows budget and roster restrictions.
 3. Save the team and create a second team for the other coach.
@@ -78,7 +78,7 @@ and action panels more room.
 
 ## Develop a team
 
-Every team you have is under **Clubs → Teams**. A team's page (**Manage Team**) shows
+Your ordinary teams are under **Clubs → Teams**, and your clubs under **Clubs**. A team's page (**Manage Team**) shows
 player statistics, treasury, injuries and development choices. The team's
 advancement mode determines how it gains skills. Leagues and tournaments have
 their own pages in the main menu. Teams must satisfy the competition's
@@ -94,9 +94,9 @@ When a league's last game is played, its organizer sees **Season end** on the
 league page.
 
 - **Start the play-offs** takes the top four by the table into a knockout with
-  a third-place game. It needs at least four teams.
+  a third-place game. It needs at least four teams, in a local league.
 - **Start the off-season** comes after the play-offs, or straight away if you
-  skip them. The top three get 100,000, 60,000 and 30,000. The champion holds
+  skip them. After play-offs, the top three get 100,000, 60,000 and 30,000. The champion holds
   the League Trophy and its free team re-roll until the next champion takes
   it. Every team rests: Miss Next Game clears and Hatred may fade. Each player
   gains a season, and pro teams may make offers for skilled players.

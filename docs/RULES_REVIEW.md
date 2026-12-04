@@ -87,8 +87,6 @@ Journeymen and firing now follow it. Still open there:
 - Razzle-Dazzle and Magic Scroll are rolled and held but do nothing. A
   second Action needs its own declaration rules, and the engine has no
   Sports-Wizard.
-- There is no screen for re-drafting between seasons. The re-draft rules
-  exist as a tested function.
 - Seed teams and old saves still carry characteristic losses from before
   the Sevens injury tables, and loading still applies them.
 - The penalty-free set-up concession still wipes the conceding team's SPP.

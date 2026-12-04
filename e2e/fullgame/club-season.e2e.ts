@@ -75,6 +75,11 @@ test("a club plays a season, its play-offs and redraft, then picks squads", asyn
   await page.getByRole("button", { name: "Confirm the redraft" }).click();
   await expect(page.getByRole("button", { name: "Start season 2" })).toBeVisible();
   await shot(page, "5-season-2-ready");
+  await page.getByRole("button", { name: "Start season 2" }).click();
+  await expect(page.getByText("Season under way")).toBeVisible();
+  const second = await seasonIds(page, clubId);
+  expect(second.leagueId).toBeDefined();
+  expect(second.leagueId).not.toBe(leagueId);
 
   await page.goto(`/clubs/${clubId}`);
   await page.getByRole("tab", { name: "Squads" }).click();

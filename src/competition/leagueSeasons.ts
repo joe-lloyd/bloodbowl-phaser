@@ -37,8 +37,14 @@ function entrantTeam(entrant: CompetitionEntrant): Team | undefined {
   return getTeamById(entrant.teamId);
 }
 
+function isHomeLeagueOf(team: Team | undefined, leagueId: string): boolean {
+  const home = team?.club?.league;
+  if (!home) return false;
+  return home.leagueId === leagueId || home.history.some((season) => season.leagueId === leagueId);
+}
+
 export function isClubSeason(league: LeagueDoc): boolean {
-  return league.entrants.some((entrant) => entrantTeam(entrant)?.club !== undefined);
+  return league.entrants.some((entrant) => isHomeLeagueOf(entrantTeam(entrant), league.id));
 }
 
 export function canStartOffSeason(league: LeagueDoc): boolean {

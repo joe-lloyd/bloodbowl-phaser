@@ -6,6 +6,7 @@ vi.mock("../../../src/firebase/config", () => ({
 }));
 
 import {
+  canStartOffSeason,
   confirmLeagueRedraft,
   pendingRedraftBudget,
   startNextSeason,
@@ -13,7 +14,7 @@ import {
   waitingForRedraft,
 } from "../../../src/competition/leagueSeasons";
 import { getCompetition } from "../../../src/competition/repository";
-import { deleteTeam, getTeamById } from "../../../src/game/managers/TeamManager";
+import { deleteTeam, getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { createCompetition } from "../../../src/competition/create";
 import { finishedLeague, seeded } from "../../utils/finishedLeague";
 import { computerRedraftChoice } from "../../../src/game/rules/redraft";
@@ -141,5 +142,17 @@ describe("a local league's next season", () => {
         ],
       })
     ).rejects.toThrow("Altdorf Anvils has a redraft waiting for its league's next season.");
+  });
+
+  it("treats a club in an ordinary league like any team, but not the club's own home league", async () => {
+    const { league, anvils } = await finishedLeague();
+    const club = fixtureValue(getTeamById(anvils.id));
+    club.club = {};
+    await saveTeam(club);
+    expect(canStartOffSeason(league)).toBe(true);
+
+    club.club = { league: { season: 1, rivalIds: [], benchIds: [], leagueId: league.id, history: [] } };
+    await saveTeam(club);
+    expect(canStartOffSeason(league)).toBe(false);
   });
 });
