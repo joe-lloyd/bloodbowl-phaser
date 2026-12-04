@@ -8,6 +8,8 @@ import {
 } from "./search";
 import type { SearchReply, SearchRequest } from "./searchWorker";
 import { type Weights } from "./weights";
+import type { Activation } from "./activations";
+import type { Route } from "./routes";
 
 const GRACE_MS = 1500;
 
@@ -74,12 +76,27 @@ function ask(
   });
 }
 
+const plainRoute = ({ to, path, squares, rolls, chance }: Route): Route => ({
+  to,
+  path,
+  squares,
+  rolls,
+  chance,
+});
+
+function portable(plan: Activation): Activation {
+  const { intent } = plan;
+  if (!("route" in intent) || !intent.route) return plan;
+  return { ...plan, intent: { ...intent, route: plainRoute(intent.route) } };
+}
+
 async function workerPlayouts(
   pool: WorkerPool,
   weights: Weights | undefined,
   round: PlayoutRound
 ): Promise<number[][]> {
-  const { root, us, indices, seeds, deadlineAt, plans } = round;
+  const { root, us, indices, seeds, deadlineAt } = round;
+  const plans = round.plans?.map((plan) => portable(plan));
   const jobs = seeds
     .flatMap((seed) =>
       indices.map((index, k) => ({
