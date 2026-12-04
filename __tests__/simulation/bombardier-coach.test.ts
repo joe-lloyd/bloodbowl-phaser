@@ -29,10 +29,17 @@ const bomber: PlayerPlacement = {
   skills: [SkillType.BOMBARDIER, SkillType.STUNTY],
 };
 
-const FAR_CARRIER: PlayerPlacement = {
+const SCORING_CARRIER: PlayerPlacement = {
   playerIndex: 0,
   x: 1,
   y: 1,
+  hasBall: true,
+};
+
+const DEEP_CARRIER: PlayerPlacement = {
+  playerIndex: 0,
+  x: 19,
+  y: 9,
   hasBall: true,
 };
 
@@ -69,7 +76,7 @@ function game(
   });
 }
 
-async function choose(subject: HeadlessGame): Promise<HeadlessCommand> {
+async function decide(subject: HeadlessGame) {
   const point = await enumerateDecision(subject, null);
   const choice = await coach.choose({
     game: subject,
@@ -80,6 +87,11 @@ async function choose(subject: HeadlessGame): Promise<HeadlessCommand> {
   const command = fixtureValue(point.candidates[choice.index]).commands[0];
   const response = await subject.execute(command);
   expect(response.ok, JSON.stringify(command)).toBe(true);
+  return { command, note: choice.note };
+}
+
+async function choose(subject: HeadlessGame): Promise<HeadlessCommand> {
+  const { command } = await decide(subject);
   return command;
 }
 
@@ -114,41 +126,58 @@ const cage = (front: PlayerPlacement[]) =>
 const ring = (ours: PlayerPlacement[]) =>
   game(
     [bomber, ...ours],
-    [FAR_CARRIER, player(1, [10, 4]), player(2, [10, 5]), player(3, [10, 6])]
+    [
+      SCORING_CARRIER,
+      player(1, [10, 4]),
+      player(2, [10, 5]),
+      player(3, [10, 6]),
+    ]
   );
+
+const proneBeside = (carrier: PlayerPlacement) =>
+  game([bomber], [carrier, player(1, [12, 5], prone), player(2, [13, 5])]);
+
+const standingPair = (carrier: PlayerPlacement) =>
+  game([bomber], [carrier, player(1, [12, 5]), player(2, [13, 5])]);
+
+const twoManGap = (carrier: PlayerPlacement, ours: PlayerPlacement[] = []) =>
+  game([bomber, ...ours], [carrier, player(1, [12, 4]), player(2, [12, 6])]);
+
+const loneTroll = (carrier: PlayerPlacement, ours: PlayerPlacement[] = []) =>
+  game([bomber, ...ours], [carrier, player(1, [12, 5], { stats: TROLL })]);
 
 describe("the computer coach's Bombardier", () => {
   it("aims at a prone opponent beside a team-mate, where nobody can catch the bomb", async () => {
-    const subject = game(
-      [bomber],
-      [FAR_CARRIER, player(1, [12, 5], prone), player(2, [13, 5])]
-    );
-    expect(await bombs(subject)).toEqual(thrownAt(12, 5));
+    expect(await bombs(proneBeside(DEEP_CARRIER))).toEqual(thrownAt(12, 5));
   });
 
   it("aims beside the pair once he stands, because he would catch it", async () => {
-    const subject = game(
-      [bomber],
-      [FAR_CARRIER, player(1, [12, 5]), player(2, [13, 5])]
-    );
-    expect(await bombs(subject)).toEqual(thrownAt(12, 4));
+    expect(await bombs(standingPair(DEEP_CARRIER))).toEqual(thrownAt(12, 4));
   });
 
   it("aims one square short of a two-man gap, where neither opponent can intercept", async () => {
-    const subject = game(
-      [bomber],
-      [FAR_CARRIER, player(1, [12, 4]), player(2, [12, 6])]
-    );
+    expect(await bombs(twoManGap(DEEP_CARRIER))).toEqual(thrownAt(11, 5));
+  });
+
+  it("still bombs the gap with a team-mate in it, because the blast's two opponents outweigh him", async () => {
+    const subject = twoManGap(DEEP_CARRIER, [player(1, [12, 5])]);
     expect(await bombs(subject)).toEqual(thrownAt(11, 5));
   });
 
-  it("does not bomb the gap with a team-mate standing in it", async () => {
-    const subject = game(
-      [bomber, player(1, [12, 5])],
-      [FAR_CARRIER, player(1, [12, 4]), player(2, [12, 6])]
-    );
-    expect(await choose(subject)).toEqual(bomberMoves);
-  });
+  it.each([
+    ["a prone opponent beside a team-mate", proneBeside],
+    ["a standing pair", standingPair],
+    ["a two-man gap", twoManGap],
+    ["a lone Troll", loneTroll],
+  ])(
+    "runs to mark a carrier one step from scoring instead of bombing %s away from the ball",
+    async (_, board) => {
+      expect(await decide(board(SCORING_CARRIER))).toEqual({
+        command: bomberMoves,
+        note: "moves to mark (Rush: 2+, Rush: 2+)",
+      });
+    }
+  );
 
   it("aims between himself and a caged carrier", async () => {
     expect(await bombs(cage([]))).toEqual(thrownAt(12, 5));
@@ -159,19 +188,15 @@ describe("the computer coach's Bombardier", () => {
   });
 
   it("does not bomb a lone Troll his team-mates are touching", async () => {
-    const subject = game(
-      [bomber, player(1, [11, 5]), player(2, [13, 5])],
-      [FAR_CARRIER, player(1, [12, 5], { stats: TROLL })]
-    );
+    const subject = loneTroll(DEEP_CARRIER, [
+      player(1, [11, 5]),
+      player(2, [13, 5]),
+    ]);
     expect(await choose(subject)).toEqual(bomberMoves);
   });
 
   it("bombs the same Troll, who catches only on a 5+, when nobody of his touches him", async () => {
-    const subject = game(
-      [bomber],
-      [FAR_CARRIER, player(1, [12, 5], { stats: TROLL })]
-    );
-    expect(await bombs(subject)).toEqual(thrownAt(12, 5));
+    expect(await bombs(loneTroll(DEEP_CARRIER))).toEqual(thrownAt(12, 5));
   });
 
   it("throws from inside a three-man mark, because a fumble still blasts all three markers", async () => {
