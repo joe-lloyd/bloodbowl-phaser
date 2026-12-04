@@ -21,7 +21,11 @@ test("a planned turn keeps its route from the Jump through the throw", async ({ 
 
   await app.pitch.clickPath([{ x: 9, y: 5 }, { x: 10, y: 6 }, { x: 11, y: 6 }]);
   await expect(page.getByTestId("action-plan")).toContainText("Dodge 3+");
-  await expect(page.getByTestId("action-plan")).toContainText("Rush 2+");
+  await expect(page.getByTestId("action-plan")).toContainText("Rush 2");
+  await expect(page.getByTestId("action-plan")).not.toContainText("Rush 2+");
+  await expect(
+    page.getByTestId("action-plan").getByRole("img", { name: "Sure Feet re-roll" })
+  ).toBeVisible();
 
   await app.hud.selectActionStep("pass");
   await app.pitch.waitForCameraToSettle();

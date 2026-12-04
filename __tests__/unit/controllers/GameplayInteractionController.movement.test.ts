@@ -170,8 +170,8 @@ describe("GameplayInteractionController", () => {
       try {
         await controller.onSquareClicked(6, 5);
         const rolls = [
-          { type: "rush", target: 2, square: { x: 6, y: 5 } },
-          { type: "dodge", target: 3, square: { x: 6, y: 5 } },
+          { type: "rush", target: 2, square: { x: 6, y: 5 }, reroll: null },
+          { type: "dodge", target: 3, square: { x: 6, y: 5 }, reroll: null },
         ];
         expect(mockPitch.drawMovementPath).toHaveBeenLastCalledWith(
           [

@@ -2,6 +2,7 @@ import { type AllEvents, GameEventNames } from "../types/events";
 import { GamePhase } from "../types/GameState";
 import { InjuryType, PlayerCondition, PlayerStatus } from "../types/Player";
 import { RosterName } from "../types/Team";
+import { SkillType } from "../types/Skills";
 import { freshSpend } from "../game/rules/turnSpend";
 import { getSidelineCrewInfo } from "../game/presentation/sidelineStaff";
 import { setActiveOnlineMatch } from "../network/OnlineMatch";
@@ -197,14 +198,14 @@ const PLAN_ROWS: MatchRow[] = [
         stages: [
           {
             label: "Before acting",
-            rolls: [{ kind: "gate", name: "Bone-head", target: 2 }],
+            rolls: [{ kind: "gate", name: "Bone-head", target: 2, reroll: null }],
             notes: ["On a fail they are Distracted and the activation ends."],
           },
           {
             label: "Move 4 squares",
             rolls: [
-              { kind: "dodge", name: "Dodge", target: 3 },
-              { kind: "rush", name: "Rush", target: 2 },
+              { kind: "dodge", name: "Dodge", target: 3, reroll: SkillType.DODGE },
+              { kind: "rush", name: "Rush", target: 2, reroll: null },
             ],
             notes: [],
           },
@@ -248,9 +249,9 @@ const PLAN_ROWS: MatchRow[] = [
           movementLeft: 0,
           riskySteps: 3,
           rolls: [
-            { type: "dodge", target: 3, square: { x: 8, y: 3 } },
-            { type: "rush", target: 2, square: { x: 9, y: 3 } },
-            { type: "rush", target: 2, square: { x: 10, y: 3 } },
+            { type: "dodge", target: 3, square: { x: 8, y: 3 }, reroll: SkillType.DODGE },
+            { type: "rush", target: 2, square: { x: 9, y: 3 }, reroll: null },
+            { type: "rush", target: 2, square: { x: 10, y: 3 }, reroll: null },
           ],
           rerolls: ["Dodge", "team 2 left"],
         });

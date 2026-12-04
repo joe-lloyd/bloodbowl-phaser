@@ -4,6 +4,7 @@ import { GameEventNames, type UIEvents } from "../../../types/events";
 import { useEventBus } from "../../hooks/useEventBus";
 
 import { ROUTE_ROLL_NAMES } from "../../../game/rules/rollPreview";
+import { RollTarget } from "./RerollMark";
 
 export function RouteSummary({ eventBus }: { eventBus: IEventBus }) {
   const [route, setRoute] =
@@ -29,7 +30,7 @@ export function RouteSummary({ eventBus }: { eventBus: IEventBus }) {
               key={i}
               title={`Square ${String(roll.square.x)}, ${String(roll.square.y)}`}
             >
-              {ROUTE_ROLL_NAMES[roll.type]} {roll.target}+
+              <RollTarget name={ROUTE_ROLL_NAMES[roll.type]} target={roll.target} reroll={roll.reroll} />
             </span>
           ))}
         </div>

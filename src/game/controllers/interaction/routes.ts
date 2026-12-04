@@ -2,7 +2,7 @@ import { kickoffTurnOf } from "../../kickoff/kickRecord";
 import { opponentsOf, teammatesOf } from "../../seating";
 import { isOwnActor } from "./players";
 import { souvenirModifier } from "../../inducements/souvenirModifiers";
-import { adjacentSquares } from "./squares";
+import { adjacentSquares, withinOneSquare } from "./squares";
 import { GameEventNames } from "@/types/events";
 import { type Player, PlayerStatus, hasTackleZone } from "@/types/Player";
 import { SkillType, hasSkill } from "@/types/Skills";
@@ -15,8 +15,8 @@ import {
   pickupTarget,
   rushRollModifier,
   secureBallTarget,
+  type RerollableRoll,
   type RoutePreview,
-  type RouteRoll,
 } from "../../rules/rollPreview";
 import type { PlanRollKind } from "../../rules/actionPlan";
 import { isSecuringBall } from "../../rules/secureBall";
@@ -77,24 +77,33 @@ export function addWaypoint(
   refreshPlayerVisualization(c, player.id);
 }
 
+const SKILL_REROLLS: Partial<Record<PlanRollKind, SkillType>> = {
+  dodge: SkillType.DODGE,
+  rush: SkillType.SURE_FEET,
+  pickup: SkillType.SURE_HANDS,
+  pass: SkillType.PASS,
+  catch: SkillType.CATCH,
+};
+
+export function skillRerollFor(
+  c: GameplayInteractionController,
+  player: Player,
+  kind: PlanRollKind
+): SkillType | null {
+  const skill = SKILL_REROLLS[kind];
+  if (!skill || !hasSkill(player.skills, skill)) return null;
+  return c.gameService.getRerollArbiter().skillRerollAvailable(player, skill) ? skill : null;
+}
+
 export function rerollSources(
   c: GameplayInteractionController,
   player: Player,
   kinds: PlanRollKind[]
 ): string[] {
   const arbiter = c.gameService.getRerollArbiter();
-  const rerollSkill: Partial<Record<PlanRollKind, SkillType>> = {
-    dodge: SkillType.DODGE, rush: SkillType.SURE_FEET, pickup: SkillType.SURE_HANDS, pass: SkillType.PASS,
-  };
-  const skills = new Set(kinds.flatMap((kind) => rerollSkill[kind] ?? []));
-  const sources: string[] = [];
-  for (const skill of skills) {
-    if (
-      hasSkill(player.skills, skill) &&
-      arbiter.skillRerollAvailable(player, skill)
-    )
-      sources.push(skill);
-  }
+  const sources: string[] = [
+    ...new Set(kinds.filter((kind) => kind !== "catch").flatMap((kind) => skillRerollFor(c, player, kind) ?? [])),
+  ];
   const team = arbiter.nextTeamReroll(player.teamId);
   if (team === "free") sources.push("Brilliant Coaching");
   else if (team === "leader") sources.push("Leader");
@@ -143,22 +152,47 @@ function planLegs(
   });
 }
 
-export function routeRolls(
+
+function tackleDeniesDodge(
+  c: GameplayInteractionController,
+  player: Player,
+  from: Square | undefined
+): boolean {
+  return c
+    .getOpposingPlayers(player.teamId)
+    .some(
+      (p) =>
+        hasTackleZone(p) &&
+        hasSkill(p.skills, SkillType.TACKLE) &&
+        withinOneSquare(p.gridPosition, from)
+    );
+}
+
+export function routeRerolls(
   c: GameplayInteractionController,
   player: Player,
   route: RouteStep[]
-): RouteRoll[] {
-  return planLegs(c, player, route).flatMap((leg) =>
-    leg.risk ? stepRolls(leg.risk, leg.path[0]) : []
-  );
+): RerollableRoll[] {
+  const rolls: RerollableRoll[] = [];
+  let from: Square | undefined = player.gridPosition;
+  for (const leg of planLegs(c, player, route)) {
+    if (leg.risk) {
+      const denied = tackleDeniesDodge(c, player, from);
+      const stepped = stepRolls(leg.risk, leg.path[0]);
+      for (const roll of stepped)
+        rolls.push({ ...roll, reroll: roll.type === "dodge" && denied ? null : skillRerollFor(c, player, roll.type) });
+    }
+    from = leg.path.at(-1) ?? from;
+  }
+  return rolls;
 }
 
 function paintRoute(
   c: GameplayInteractionController,
   player: Player,
   fullPath: RouteStep[]
-): { rolls: RouteRoll[]; left: number } {
-  const rolls = routeRolls(c, player, fullPath.slice(1));
+): { rolls: RerollableRoll[]; left: number } {
+  const rolls = routeRerolls(c, player, fullPath.slice(1));
   const mover = withDriveModifiers(player, c.gameService.getState());
   const left = Math.max(
     0,
