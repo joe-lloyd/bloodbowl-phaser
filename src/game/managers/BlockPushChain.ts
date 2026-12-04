@@ -601,7 +601,9 @@ export abstract class BlockPushChain extends BlockActivation {
       this.queue(new BounceOperation(pit, { ball: carriedBall }), true);
     }
     if (player.teamId === this.state.activeTeamId)
-      this.callbacks.onTurnover("Fell into a Sewer Pit");
+      this.later(() => {
+        this.callbacks.onTurnover("Fell into a Sewer Pit");
+      });
   }
 
   private async pushIntoWall(

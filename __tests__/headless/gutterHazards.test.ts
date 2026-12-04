@@ -6,6 +6,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
   MARKET,
   POW,
+  PUSH,
   SEVENS,
   SEWER,
   type Pitch,
@@ -99,5 +100,44 @@ describe("GB-M8 a POW! into a sewer pit", () => {
     await game.execute({ type: "choose-follow-up", followUp: true });
 
     expect(attacker.gridPosition).toEqual({ x: 10, y: 4 });
+  });
+});
+
+const PIT_STAYS = 2;
+
+function chainIntoPit() {
+  const { game, rolls } = pitchGame({
+    format: SEWER,
+    team1: [
+      { playerIndex: 0, x: 12, y: 4 },
+      { playerIndex: 1, x: 10, y: 4 },
+    ],
+    team2: [
+      { playerIndex: 0, x: 11, y: 4 },
+      { playerIndex: 1, x: 10, y: 3 },
+      { playerIndex: 2, x: 10, y: 5 },
+    ],
+  });
+  forceDice(game.ctx.rng, [PUSH, PIT_STAYS]);
+  return { game, rolls };
+}
+
+describe("GB-M8 a chain push that drops a team-mate in a sewer pit", () => {
+  it("asks for the follow-up before the Turnover ends the turn", async () => {
+    const { game, rolls } = chainIntoPit();
+    const { attacker } = await blockAndPush(game, { x: 10, y: 4 });
+    const teamMate = fixtureValue(game.ctx.teams[0].players[1]);
+    const chained = await game.execute({ type: "choose-push-direction", x: 9, y: 4 });
+
+    expect(chained.pendingDecision?.type).toBe("follow-up");
+    expect(rolls).toEqual(["Block Roll push"]);
+    expect(teamMate.sewerPit).toEqual({ x: 9, y: 4 });
+    expect(game.ctx.gameService.getActiveTeamId()).toBe("team1");
+
+    await game.execute({ type: "choose-follow-up", followUp: true });
+
+    expect(attacker.gridPosition).toEqual({ x: 11, y: 4 });
+    expect(game.ctx.gameService.getActiveTeamId()).toBe("team2");
+    expect(rolls).toEqual(["Block Roll push", "Sewer Pit (Human Lineman #2) 2"]);
   });
 });
