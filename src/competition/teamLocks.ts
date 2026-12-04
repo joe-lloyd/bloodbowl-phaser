@@ -25,6 +25,16 @@ export function lockIsStale(
   );
 }
 
+async function seasonCarriedInto(
+  team: Pick<Team, "id">,
+  competition: CompetitionDoc
+): Promise<string | undefined> {
+  if (competition.type !== "league" || !competition.nextSeasonId) return undefined;
+  const next = await findCompetitionById(competition.nextSeasonId);
+  const entered = next?.entrants.some((entrant) => entrant.teamId === team.id && !entrant.withdrawn);
+  return next?.status === "active" && entered ? next.id : undefined;
+}
+
 export async function releaseFinishedEntries(): Promise<void> {
   const locked = loadTeams().filter(
     (team) => team.activeCompetitionId && !team.computerCoached
@@ -34,6 +44,11 @@ export async function releaseFinishedEntries(): Promise<void> {
     if (!competitionId) continue;
     const competition = await findCompetitionById(competitionId);
     if (competition && heldForNextSeason(team, competition)) continue;
+    const nextSeason = competition && (await seasonCarriedInto(team, competition));
+    if (nextSeason) {
+      await lockTeams([team], nextSeason);
+      continue;
+    }
     if (competition?.status === "complete")
       await releaseFinishedEntrant(team.id, competition);
     else if (lockIsStale(team, competition))

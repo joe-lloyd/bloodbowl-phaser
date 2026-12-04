@@ -15,7 +15,11 @@ import {
   waitingForRedraft,
 } from "../../../src/competition/leagueSeasons";
 import { getCompetition, saveCompetition } from "../../../src/competition/repository";
-import { claimOwnEntries, releaseStaleRedrafts } from "../../../src/competition/teamLocks";
+import {
+  claimOwnEntries,
+  releaseFinishedEntries,
+  releaseStaleRedrafts,
+} from "../../../src/competition/teamLocks";
 import { createCompetition } from "../../../src/competition/create";
 import type { LeagueDoc } from "../../../src/competition/types";
 import { ORGANIZER, finishedOnlineLeague } from "../../utils/finishedLeague";
@@ -103,6 +107,8 @@ describe("an online league's off-season", () => {
     expect(getTeamById(own.id)?.activeCompetitionId).toBe(next.id);
     expect(getTeamById(amy.id)?.activeCompetitionId).toBe(league.id);
 
+    await releaseFinishedEntries();
+    expect(getTeamById(amy.id)?.activeCompetitionId).toBe(next.id);
     await claimOwnEntries(next, "amy-uid");
     expect(getTeamById(amy.id)?.activeCompetitionId).toBe(next.id);
   });
