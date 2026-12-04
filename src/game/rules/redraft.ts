@@ -12,7 +12,8 @@ import {
   MAX_TEAM_REROLLS,
 } from "./sevensPrices";
 import { teamRerollPrice } from "./teamPricing";
-import { CLUB_ROSTER_SLOTS, thousands } from "./club";
+import { thousands } from "./club";
+import { rosterSlotsFor } from "./playerSlots";
 import { teamDraftRules } from "./draftRules";
 import { isLinemanPosition } from "./rosterLegality";
 
@@ -54,6 +55,42 @@ export function redraftBudget(treasury: number, wins: number): number {
   return Math.min(
     CLUB_REDRAFT_CAP,
     REDRAFT_BASE_BUDGET + treasury + REDRAFT_BONUS_PER_WIN * wins
+  );
+}
+
+const RULEBOOK_BUDGET = 1_000_000;
+const RULEBOOK_BONUS = { played: 20_000, win: 20_000, draw: 10_000 } as const;
+
+export interface SeasonResults {
+  played: number;
+  wins: number;
+  draws: number;
+}
+
+function toThousands(gold: number): number {
+  return Math.round(gold / 1000) * 1000;
+}
+
+export function leagueRedraftCap(draftBudget: number): number {
+  return toThousands((draftBudget * 13) / 10);
+}
+
+export function leagueRedraftBonus(draftBudget: number, results: SeasonResults): number {
+  const rulebook =
+    RULEBOOK_BONUS.played * results.played +
+    RULEBOOK_BONUS.win * results.wins +
+    RULEBOOK_BONUS.draw * results.draws;
+  return toThousands((rulebook * draftBudget) / RULEBOOK_BUDGET);
+}
+
+export function leagueRedraftBudget(
+  draftBudget: number,
+  treasury: number,
+  results: SeasonResults
+): number {
+  return Math.min(
+    leagueRedraftCap(draftBudget),
+    draftBudget + treasury + leagueRedraftBonus(draftBudget, results)
   );
 }
 
@@ -105,8 +142,8 @@ function choiceRefusal(team: Team, choice: RedraftChoice): string | undefined {
   if (counts) return counts;
   if (choice.apothecary && !getRosterByRosterName(team.rosterName).apothecary)
     return `${team.rosterName} teams cannot hire an Apothecary.`;
-  if (choice.keep.length > CLUB_ROSTER_SLOTS)
-    return `A club may keep at most ${String(CLUB_ROSTER_SLOTS)} players.`;
+  if (choice.keep.length > rosterSlotsFor(team))
+    return `${team.club ? "A club" : "A team"} may keep at most ${String(rosterSlotsFor(team))} players.`;
   return undefined;
 }
 

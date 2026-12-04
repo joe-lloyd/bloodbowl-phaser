@@ -211,6 +211,15 @@ export type SeasonFormat =
   | { kind: "random"; gameTypes: GameType[] }
   | { kind: "order"; gameTypes: GameType[] };
 
+export interface PendingRedraft {
+  leagueId: string;
+  season: number;
+  draftBudget: number;
+  played: number;
+  wins: number;
+  draws: number;
+}
+
 export interface SeasonRecord {
   season: number;
   gameType: GameType;
@@ -317,6 +326,8 @@ export interface Team {
   favouredOf?: FavouredOfRule;
 
   club?: ClubState;
+
+  pendingRedraft?: PendingRedraft;
 }
 
 export interface TeamRoster {

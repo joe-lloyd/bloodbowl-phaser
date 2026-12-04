@@ -14,6 +14,7 @@ import {
 } from "../../types/Player";
 import {
   type ClubState,
+  type PendingRedraft,
   type DraftRecord,
   type FavouredOfRule,
   type Formation,
@@ -46,6 +47,7 @@ import {
 } from "../../game/progression/matchHistory";
 import { parseAllegiance } from "../../game/rules/teamAllegiance";
 import { clubStateSchema } from "../../boundary/schemas/ClubState";
+import { pendingRedraftSchema } from "../../boundary/schemas/PendingRedraft";
 import {
   appointTeamCaptain,
   hasTeamCaptainRule,
@@ -120,6 +122,7 @@ export interface StoredTeam {
   league?: League;
   favouredOf?: FavouredOfRule;
   club?: ClubState;
+  pendingRedraft?: PendingRedraft;
 }
 
 const INDUCEMENTS = new Set<string>(Object.values(Inducement));
@@ -427,6 +430,7 @@ export function hydrateStoredTeam(
     ...(Array.isArray(raw["draftHistory"]) && { draftHistory: raw["draftHistory"] }),
     ...(knownRoster && parseAllegiance(knownRoster, raw)),
     ...readClubState(raw["club"]),
+    ...readPendingRedraft(raw["pendingRedraft"]),
   };
   team.players = team.players.filter((player) => staysOnRoster(team, player));
 
@@ -483,7 +487,13 @@ export function dehydrateTeam(team: Team): StoredTeam {
     ...(team.league && { league: team.league }),
     ...(team.favouredOf && { favouredOf: team.favouredOf }),
     ...(team.club && { club: team.club }),
+    ...(team.pendingRedraft && { pendingRedraft: team.pendingRedraft }),
   };
+}
+
+function readPendingRedraft(raw: unknown): { pendingRedraft?: PendingRedraft } {
+  const parsed = pendingRedraftSchema.safeParse(raw);
+  return parsed.success ? { pendingRedraft: parsed.data } : {};
 }
 
 function readClubState(raw: unknown): { club?: ClubState } {

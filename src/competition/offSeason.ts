@@ -44,17 +44,21 @@ function seasonWins(
   return wins;
 }
 
-function closeSeason(team: Team, rng: RNGService, season: number): void {
+export function closeSeason(team: Team, rng: RNGService, season: number): void {
   restAndRelaxation(team, () => rng.rollDie(6));
   for (const player of team.players) player.seasons = (player.seasons ?? 0) + 1;
   rollDraftOffers(team, rng, `season-${String(season)}`);
 }
 
-function redraftRival(team: Team, wins: number, rng: RNGService): number {
+export function redraftComputerTeam(team: Team, budget: number, rng: RNGService): void {
   settleDraftOffers(team);
-  const budget = redraftBudget(team.treasury, wins);
   applyRedraft(team, computerRedraftChoice(team, budget), budget);
   manageComputerTeam(team, rng);
+}
+
+function redraftRival(team: Team, wins: number, rng: RNGService): number {
+  const budget = redraftBudget(team.treasury, wins);
+  redraftComputerTeam(team, budget, rng);
   return budget;
 }
 

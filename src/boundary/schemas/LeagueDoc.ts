@@ -8,5 +8,10 @@ export const leagueDocSchema: z.ZodType<LeagueDoc> = z.intersection(
   z.looseObject({
     type: z.literal("league"),
     points: leaguePointsSchema,
+    season: z.number().int().positive().exactOptional(),
+    previousSeasonId: z.string().exactOptional(),
+    nextSeasonId: z.string().exactOptional(),
+    redraftBase: z.number().int().positive().exactOptional(),
+    offSeason: z.object({ redrafted: z.string().array() }).exactOptional(),
   })
 );
