@@ -17,3 +17,18 @@ pnpm exec tsx scripts/coach/disagreements/report.ts sim-results/disagreements/bo
 `--game-type sevens` keeps one game type. The report takes any number of result files, such as the fleet's shares. It groups the clear disagreements by the planner's action, the search's action, the ball and how many players are still to act, ranks the groups by count times mean gap, and draws the largest-gap board of each. Below, it gives the rate of clear disagreements by game type, by the planner's action, by board state and by team-feature bucket. `buckets.py` puts each team in its buckets with `team_features` from the lab's `report.py` and `bucket_of` from `score.py`, so the miner uses the ship rule's buckets, not a copy. The report needs `python3`.
 
 Deathbowl is left out: its four seats need another playout and score.
+
+## Reprice the saved boards
+
+A mined file keeps what each board looked like, not the board itself. `positions.ts` replays the mined matches and saves every board that became a lesson, one JSON array per match. Run it on the commit that mined the file: a later engine can play the same seeds into other boards. `reprice.ts` then asks the current planner for its choice on every saved board and judges that choice by the saved search:
+
+- **best**: it is the option with the best mean.
+- **noise**: its mean is within two standard errors of the best, from the two options' spreads over the shared seeds. The planner's old choice counts as noise unless the miner clearly beat it on fresh seeds.
+- **worse**, or **unknown** when the choice is outside the saved options.
+
+It prints agreement, the share of best or noise, before and after, for each group: the planner moved or blocked where the search blitzed, it blitzed where the search blitzed another way, a control where the planner's choice had the best mean and was not a blitz, and the rest. The boards split in two halves by `seed / 4`, so each game type is in both: choose a change on `tune` and report `held-out`. The last column is the mean of the new choice's saved mean minus the old choice's, with a 95% interval. The planner picks without seeing the playouts' dice, so over all boards it estimates the change in touchdowns per decision. A group's row is biased by how the group was chosen: a control row can only lose.
+
+```sh
+pnpm exec tsx scripts/coach/disagreements/positions.ts --games 3040 --seed 100000 --workers 4 --out sim-results/disagreements/positions.jsonl
+pnpm exec tsx scripts/coach/disagreements/reprice.ts --positions sim-results/disagreements/positions.jsonl boards-1.json boards-2.json
+```

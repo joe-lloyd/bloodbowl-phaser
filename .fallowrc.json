@@ -25,6 +25,8 @@
     "scripts/coach/catalogue-study/rules.ts",
     "scripts/coach/action-coverage/merge.ts",
     "scripts/coach/disagreements/report.ts",
+    "scripts/coach/disagreements/positions.ts",
+    "scripts/coach/disagreements/reprice.ts",
     "scripts/coach/disagreements/run.ts",
     "scripts/coach/action-coverage/report.ts",
     "scripts/coach/action-coverage/run.ts",
