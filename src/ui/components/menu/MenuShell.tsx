@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { isAdminUser } from "../../../firebase/admin";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
@@ -66,7 +65,6 @@ export function MenuShell() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const coach = useCoachProfile(user);
-  const admin = isAdminUser(user);
   const section = sectionOf(pathname);
   const uid = user?.uid ?? null;
   const active = useActiveMatch(uid, pathname);
@@ -80,8 +78,8 @@ export function MenuShell() {
       <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
         <div className="mn-shell hud-page">
           <TopBar
-            crumb={sectionLabel(section, admin)}
-            crumbTo={sectionHome(section, admin)}
+            crumb={sectionLabel(section)}
+            crumbTo={sectionHome(section)}
             live={active && active.path !== pathname ? active : null}
             coachName={coachName}
             onCoach={section === "coach"}
@@ -89,7 +87,6 @@ export function MenuShell() {
           <div className="mn-body">
             <MenuNav
               current={section}
-              admin={admin}
               uid={uid}
               coachName={coachName}
             />

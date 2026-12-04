@@ -1,8 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import "./menu.css";
 
-import { isAdminUser } from "../../../firebase/admin";
-import { useAuth } from "../../hooks/useAuth";
 import { CLUB_TABS, type SectionTab } from "./menuSections";
 
 export function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
@@ -22,7 +20,6 @@ export function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
   );
 }
 
-export function AdminClubTabs() {
-  const { user } = useAuth();
-  return isAdminUser(user) ? <SectionTabs tabs={CLUB_TABS} /> : null;
+export function ClubTabs() {
+  return <SectionTabs tabs={CLUB_TABS} />;
 }

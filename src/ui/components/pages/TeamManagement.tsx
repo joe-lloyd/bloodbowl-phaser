@@ -26,7 +26,7 @@ import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
-import { AdminClubTabs } from "../menu/SectionTabs";
+import { ClubTabs } from "../menu/SectionTabs";
 import { AddCard, CardGrid, DeleteTeamButton, TeamCard } from "../menu/TeamCard";
 
 interface TeamStatus {
@@ -120,7 +120,7 @@ export function TeamManagement() {
 
   return (
     <PageShell>
-      <AdminClubTabs />
+      <ClubTabs />
       <PageHeader
         title="TEAMS"
       />

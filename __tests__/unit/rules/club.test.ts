@@ -217,6 +217,30 @@ function homeExtra(team: Team) {
   return player;
 }
 
+function fiveSpecialists(): Team {
+  const team = club(900_000);
+  team.treasury = 500_000;
+  hire(team, { "Dark Elf Blitzer": 1 });
+  return team;
+}
+
+describe("a computer club with a fifth positional", () => {
+  it("leaves the fifth at home so its Sevens squad stays legal", () => {
+    const team = fiveSpecialists();
+    team.computerCoached = true;
+
+    expect(validateRosterLegality(team, darkElf, "sevens")).toEqual([]);
+  });
+
+  it("still asks a coach's own club to pick a legal squad", () => {
+    const team = fiveSpecialists();
+
+    expect(validateRosterLegality(team, darkElf, "sevens").map((violation) => violation.rule)).toEqual([
+      "lineman-limit",
+    ]);
+  });
+});
+
 describe("a club in a match", () => {
   it("leaves a player the squad leaves out at home, and brings everyone back afterwards", () => {
     const stored = club(1_000_000);

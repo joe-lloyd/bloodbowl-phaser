@@ -87,8 +87,6 @@ Journeymen and firing now follow it. Still open there:
 - Razzle-Dazzle and Magic Scroll are rolled and held but do nothing. A
   second Action needs its own declaration rules, and the engine has no
   Sports-Wizard.
-- There is no screen for re-drafting between seasons. The re-draft rules
-  exist as a tested function.
 - Seed teams and old saves still carry characteristic losses from before
   the Sevens injury tables, and loading still applies them.
 - The penalty-free set-up concession still wipes the conceding team's SPP.
@@ -114,8 +112,10 @@ Journeymen and firing now follow it. Still open there:
   Mistakes and computer teams spending their own Treasury follow
   `openspec/specs/league-winnings/spec.md` and
   `openspec/specs/league-treasury/spec.md`.
-- Seasons and the re-draft screen. The R1 to R3 steps exist as
-  `beginRedraft`, which nothing calls yet.
+- Seasons and the re-draft screen. Since added: club seasons in
+  `src/competition/seasonEnd.ts` and `offSeason.ts`, and league seasons,
+  play-offs and redrafts in `src/competition/leagueSeasons.ts` and
+  `leaguePlayOffs.ts`.
 - Conceding during play. Only the set-up concession exists.
 - Deflections, and their SPP.
 

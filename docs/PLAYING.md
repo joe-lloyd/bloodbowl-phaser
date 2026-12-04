@@ -5,7 +5,7 @@ end zone to score. Each half gives each coach six turns.
 
 ## Start a local match
 
-1. Open **Teams** from the main menu.
+1. Open **Clubs** from the main menu, then the **Teams** tab.
 2. Choose **Create New Team**, choose its roster and advancement mode, then hire a legal squad.
    The builder shows budget and roster restrictions.
 3. Save the team and create a second team for the other coach.
@@ -23,7 +23,7 @@ site data removes those local saves. Use **Resume Match** when it appears on the
 
 ## Play against the computer
 
-Open **Teams → Computer teams** to browse ready-made opponents. Search by
+Open **Clubs → Teams → Computer teams** to browse ready-made opponents. Search by
 name or roster, or expand a card to inspect its lineup and Bonehead Podcast
 source. The rules selector shows only builds legal under that profile.
 
@@ -78,7 +78,7 @@ and action panels more room.
 
 ## Develop a team
 
-Every team you have is under **Teams**. A team's page (**Manage Team**) shows
+Your ordinary teams are under **Clubs → Teams**, and your clubs under **Clubs**. A team's page (**Manage Team**) shows
 player statistics, treasury, injuries and development choices. The team's
 advancement mode determines how it gains skills. Leagues and tournaments have
 their own pages in the main menu. Teams must satisfy the competition's
@@ -87,6 +87,36 @@ eligibility checks before entering.
 A league page lists your teams in it under **Your teams**, with any development
 waiting. **Progress team** opens that team's page, and **Back to the league**
 returns to the league. After a league game, open the league again to find it.
+
+## Seasons
+
+When a league's last game is played, its organizer sees **Season end** on the
+league page.
+
+- **Start the play-offs** takes the top four by the table into a knockout with
+  a third-place game. It needs at least four teams, in a local league.
+- **Start the off-season** comes after the play-offs, or straight away if you
+  skip them. After play-offs, the top three get 100,000, 60,000 and 30,000. The champion holds
+  the League Trophy and its free team re-roll until the next champion takes
+  it. Every team rests: Miss Next Game clears and Hatred may fade. Each player
+  gains a season, and pro teams may make offers for skilled players.
+- **Redraft** each of your teams. The budget is the league's draft budget,
+  plus the treasury, plus 20,000 for each league game played, 20,000 for each
+  win and 10,000 for each draw, capped at 1.3 times the draft budget. Keep a
+  player at their value plus 20,000 for each season they have played.
+  Computer teams redraft themselves.
+- **Start season 2** begins the next season with the same rules and teams.
+
+In an online league the organizer sets a redraft deadline. Each coach
+redrafts their own team on their own device. After the deadline the organizer
+can drop a team that has not redrafted, or give everyone three more days.
+
+## Clubs
+
+A club is one team with a career across every game type. Found one under
+**Clubs**. Its page is the team sheet with a **Players | Squads** switch, and
+**Season** runs its own league against seven computer clubs, with play-offs,
+prizes and a redraft every season. [CLUB_MODE.md](CLUB_MODE.md) has the rules.
 
 ## Play online
 

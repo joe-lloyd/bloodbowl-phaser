@@ -23,12 +23,12 @@ export function sectionOf(pathname: string): MenuSection {
   return match ? match[1] : "play";
 }
 
-export function sectionLabel(section: MenuSection, admin: boolean): string {
+export function sectionLabel(section: MenuSection): string {
   switch (section) {
     case "play":
       return "Play";
     case "clubs":
-      return admin ? "Clubs" : "Teams";
+      return "Clubs";
     case "competitions":
       return "Competitions";
     case "friends":
@@ -38,12 +38,12 @@ export function sectionLabel(section: MenuSection, admin: boolean): string {
   }
 }
 
-export function sectionHome(section: MenuSection, admin: boolean): string {
+export function sectionHome(section: MenuSection): string {
   switch (section) {
     case "play":
       return "/";
     case "clubs":
-      return admin ? CLUBS_PATH : TEAMS_PATH;
+      return CLUBS_PATH;
     case "competitions":
       return COMPETITIONS_PATH;
     case "friends":
