@@ -13,7 +13,10 @@ competitions or Firestore. The design and the order of work are in
 2. The lobby lists your saved teams and names each DB-D
    rule a team fails. Pick a team that is ready to enter and a difficulty.
 3. Choose **Start Match**. Your team takes the North seat. Three computer teams
-   take East, South and West.
+   take East, South and West. They come from the computer team catalogue, each
+   on a roster that differs from yours and from each other. A catalogue team
+   with fewer than 8 players hires its roster's cheapest Lineman until it has
+   8, within the 700,000 budget.
 4. The match saves to its own slot on this device as it goes. **Saved Deathbowl
    match** on the main menu picks it up, and a Sevens save is never touched. The
    slot is cleared when you leave the placings screen at full time.
@@ -34,7 +37,7 @@ text. Each rule has an ID that code, tests and pull requests cite. Status is
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| DB-D1 | Budget 700,000. 8 to 11 players. No cap on players without the Lineman keyword; each position's own limit still applies. | ok |
+| DB-D1 | Budget 700,000. 7 to 11 players. No cap on players without the Lineman keyword; each position's own limit still applies. | differs: the NAF text asks for 8 to 11; we take any Sevens-sized squad, which fields as many as it has, up to 8 |
 | DB-D2 | Team re-rolls cost 100,000, the house price in every game type. Each team re-roll, and each Leader re-roll, can be used once per match: nothing refills at half time. | differs: the NAF text says the roster's normal price |
 | DB-D3 | The only Sideline Staff is an Apothecary. Dedicated Fans have no effect and cannot be bought. | ok |
 | DB-D4 | No inducements and no Star Players. | differs: the NAF text allows most inducements |

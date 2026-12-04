@@ -28,10 +28,12 @@ export function rollOffWith(rolls: readonly number[]): HeadlessGame {
   return game;
 }
 
-export function deathbowlGame(): HeadlessGame {
+export function deathbowlGame(northSize?: number): HeadlessGame {
   const teams = ROSTERS.map((roster, index) =>
     stabilizeIds(arenaSquad(roster, roster, 0xcc0000), `seat${String(index)}`)
   );
+  const north = teams[0];
+  if (north && northSize !== undefined) north.players = north.players.slice(0, northSize);
   return new HeadlessGame({
     teams,
     seed: 3,
