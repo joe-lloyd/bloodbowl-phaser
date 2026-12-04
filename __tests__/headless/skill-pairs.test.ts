@@ -5,7 +5,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type PlayerPlacement, type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
-import { PlayerStatus } from "../../src/types/Player";
+import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import type { CommandResponse, EmittedEvent } from "../../src/headless/protocol";
 import { forceDice } from "../utils/test-helpers";
@@ -102,6 +102,22 @@ describe("Strip Ball", () => {
 
     expect(s.ballAt()).toEqual({ x: 11, y: 5 });
     expect(s.triggered()).toEqual(["Monstrous Mouth: Strip Ball cannot be used against this player"]);
+  });
+
+  it("takes the ball from a Distracted Sure Hands carrier", async () => {
+    const s = session(
+      scenario(
+        [attackerAt([SkillType.STRIP_BALL])],
+        [targetAt([SkillType.SURE_HANDS], { hasBall: true, conditions: [PlayerCondition.DISTRACTED] })]
+      ),
+      [PUSH]
+    );
+    await blockTarget(s, "block");
+    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+    await s.run({ type: "choose-follow-up", followUp: false });
+
+    expect(s.triggered()).toEqual(["Strip Ball: the carrier drops the ball where pushed"]);
+    expect(s.ballAt()).not.toEqual({ x: 11, y: 5 });
   });
 
   it("drops the ball after the follow-up choice", async () => {
