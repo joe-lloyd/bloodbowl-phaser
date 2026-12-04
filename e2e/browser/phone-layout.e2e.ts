@@ -296,3 +296,33 @@ test("the coin toss, setup and kickoff all work by touch", async ({ page }) => {
     )
     .toBe("PLAY");
 });
+
+test.describe("with the camera gliding", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 390, height: 844 },
+  ]) {
+    test(`a tapped player ends mid-screen with no button over them at ${String(viewport.width)}x${String(viewport.height)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      const app = await openScenario(page, "near-corner-blitz");
+      const start = await app.pitch.squareOf("team1:0");
+      await tapSquare(page, app, start);
+      await expect(page.getByTestId("action-move")).toBeVisible();
+      await app.pitch.waitForCameraToSettle();
+      const spot = await app.pitch.viewportPoint(start);
+      expect(spot.x).toBeGreaterThan(viewport.width / 3);
+      expect(spot.x).toBeLessThan((viewport.width * 2) / 3);
+      const hits = await page.evaluate(
+        ({ x, y }) =>
+          [y, y - 30].map(
+            (at) => document.elementFromPoint(x, at)?.tagName ?? "nothing"
+          ),
+        spot
+      );
+      expect(hits).toEqual(["CANVAS", "CANVAS"]);
+    });
+  }
+});

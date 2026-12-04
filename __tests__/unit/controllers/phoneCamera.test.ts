@@ -121,6 +121,8 @@ const diceBox = (size: { width: number; height: number }): ScreenRect => ({
   bottom: size.height,
 });
 
+const band = (width: number) => ({ left: 0, top: 0, right: width, bottom: 80 });
+
 const squares = [
   [{ x: 8, y: 5 }, { x: 9, y: 5 }],
   [{ x: 0, y: 0 }, { x: 19, y: 10 }],
@@ -206,6 +208,87 @@ describe("the camera on a phone, through a run of rolls", () => {
     const before = camera.scrollX + camera.width / 2;
     turn(PORTRAIT);
     expect(camera.scrollX + camera.width / 2).toBeCloseTo(before);
+  });
+
+  describe("framing a tapped player between the rails", () => {
+    const sideways = {
+      size: LANDSCAPE,
+      waiting: [
+        band(844),
+        { left: 8, top: 8, right: 107, bottom: 52 },
+        { left: 704, top: 8, right: 836, bottom: 52 },
+        { left: 724, top: 338, right: 836, bottom: 382 },
+        { left: 332, top: 346, right: 512, bottom: 382 },
+      ],
+      selected: [
+        band(844),
+        { left: 8, top: 8, right: 107, bottom: 52 },
+        { left: 704, top: 8, right: 836, bottom: 52 },
+        { left: 8, top: 322, right: 156, bottom: 382 },
+        { left: 724, top: 186, right: 836, bottom: 382 },
+        { left: 318, top: 346, right: 526, bottom: 382 },
+      ],
+    };
+    const upright = {
+      size: PORTRAIT,
+      waiting: [
+        band(390),
+        { left: 8, top: 88, right: 107, bottom: 132 },
+        { left: 250, top: 88, right: 382, bottom: 132 },
+        { left: 270, top: 736, right: 382, bottom: 780 },
+        { left: 105, top: 800, right: 285, bottom: 836 },
+      ],
+      selected: [
+        band(390),
+        { left: 8, top: 88, right: 107, bottom: 132 },
+        { left: 250, top: 88, right: 382, bottom: 132 },
+        { left: 8, top: 720, right: 156, bottom: 780 },
+        { left: 270, top: 584, right: 382, bottom: 780 },
+        { left: 91, top: 800, right: 299, bottom: 836 },
+      ],
+    };
+    const player = { x: 7, y: 9 };
+    const onScreen = (camera: ReturnType<typeof setup>["camera"]) => {
+      const p = at(player.x + 0.5, player.y + 0.5);
+      return {
+        x: camera.width / 2 + (p.x - camera.scrollX - camera.width / 2) * camera.zoom,
+        y: camera.height / 2 + (p.y - camera.scrollY - camera.height / 2) * camera.zoom,
+      };
+    };
+    const framed = (size: typeof LANDSCAPE, hud: ScreenRect[]) => {
+      const rig = setup(size);
+      rig.hud.splice(0, rig.hud.length, ...hud);
+      rig.controller.focusSquares([player]);
+      return rig;
+    };
+
+    for (const { size, selected } of [sideways, upright]) {
+      it(`puts the player in the middle column, clear of every panel, at ${String(size.width)}`, () => {
+        const { camera } = framed(size, selected);
+        const spot = onScreen(camera);
+        expect(spot.x).toBeCloseTo(size.width / 2);
+        const z = camera.zoom;
+        const covered = selected.filter(
+          (panel) =>
+            spot.x + 50 * z > panel.left &&
+            spot.x - 50 * z < panel.right &&
+            spot.y + 25 * z > panel.top &&
+            spot.y - 70 * z < panel.bottom
+        );
+        expect(covered).toEqual([]);
+      });
+    }
+
+    it("lands where it would have if the panels that open on selection had been there all along", () => {
+      const settled = onScreen(framed(PORTRAIT, upright.selected).camera);
+      const rig = framed(PORTRAIT, upright.waiting);
+      rig.camera.zoomEffect.isRunning = true;
+      rig.hud.splice(0, rig.hud.length, ...upright.selected);
+      rig.controller.refreshFraming();
+      const spot = onScreen(rig.camera);
+      expect(spot.x).toBeCloseTo(settled.x);
+      expect(spot.y).toBeCloseTo(settled.y);
+    });
   });
 
   describe("following a kicked ball", () => {
