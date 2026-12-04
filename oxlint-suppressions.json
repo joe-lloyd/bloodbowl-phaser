@@ -6236,11 +6236,6 @@
       "count": 1
     }
   },
-  "src/ui/components/hud/RollPreviews.tsx": {
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
   "src/ui/components/hud/SandboxOverlay.tsx": {
     "complexity": {
       "count": 1

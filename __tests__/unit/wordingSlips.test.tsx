@@ -6,7 +6,8 @@ import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GameEventNames } from "../../src/types/events";
-import { RouteSummary } from "../../src/ui/components/hud/RollPreviews";
+import { RouteSummary, TargetRollPreview } from "../../src/ui/components/hud/RollPreviews";
+import { SkillType } from "../../src/types/Skills";
 import { RerollDialog } from "../../src/ui/components/hud/RerollDialog";
 import {
   appendBallRoll,
@@ -96,4 +97,24 @@ it("keeps RE-ROLL whole on the re-roll button", async () => {
   expect(button?.querySelector(".whitespace-nowrap")?.textContent).toBe(
     "RE-ROLL"
   );
+});
+
+it("marks the Catch on a throw hover with the re-roll loop instead of a plus", () => {
+  act(() => {
+    root.render(<TargetRollPreview eventBus={bus} />);
+  });
+  act(() => {
+    bus.emit(GameEventNames.UI_TargetRollPreview, {
+      square: { x: 15, y: 8 },
+      anchor: { x: 0.5, y: 0.5 },
+      lines: [
+        { name: "Short Pass", target: 5, reroll: null },
+        { name: "Catch", target: 3, reroll: SkillType.CATCH },
+      ],
+      danger: false,
+    });
+  });
+  const preview = fixtureValue(container.querySelector('[data-testid="target-roll-preview"]'));
+  expect(preview.textContent).toBe("Short Pass: 5+Catch: 3");
+  expect(preview.querySelector('[aria-label="Catch re-roll"]')).not.toBeNull();
 });

@@ -10,7 +10,6 @@ import {
   resolvePlayerLocation,
 } from "../game/presentation/boardState";
 import { applyPitchRepositioning } from "./setupPlacement";
-import Phaser from "phaser";
 import { ISO } from "../game/elements/GridUtils";
 import { prefersReducedMotion } from "../game/presentation/motion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../game/presentation/jumpMotion";
@@ -126,17 +125,15 @@ export function animateBallJump(
   if (!ball) return;
   const base = ball.altitude;
   const duration = jumpDuration(jump.style);
-  scene.tweens.addCounter({
-    from: 0,
-    to: duration,
+  ball.setPosition(a.x, a.y);
+  scene.tweens.add({
+    targets: ball,
+    x: b.x,
+    y: b.y,
     duration,
+    ease: (v: number) => jumpPose(jump.style, v * duration).progress,
     onUpdate: (tween) => {
-      const pose = jumpPose(jump.style, tween.getValue() ?? 0);
-      ball.setPosition(
-        Phaser.Math.Linear(a.x, b.x, pose.progress),
-        Phaser.Math.Linear(a.y, b.y, pose.progress)
-      );
-      ball.setHeight(base + pose.lift / -ISO.upPerMetre);
+      ball.setHeight(base + jumpPose(jump.style, tween.progress * duration).lift / -ISO.upPerMetre);
     },
     onComplete: () => ball.setHeight(base),
   });

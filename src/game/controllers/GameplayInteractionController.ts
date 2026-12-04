@@ -126,6 +126,7 @@ export class GameplayInteractionController {
   hasMovedInAction = false;
 
   jumpTargeting = false;
+  routeHeld = false;
 
   shownHalf: MovementHalf | null = null;
 
@@ -356,7 +357,7 @@ export class GameplayInteractionController {
       this.lastHoverGrid = null;
       this.clearRollPreviews();
       this.pitch.clearHover();
-      this.pitch.clearPath();
+      if (!this.isBusy && !this.routeHeld) this.pitch.clearPath();
       this.eventBus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
     }
   }

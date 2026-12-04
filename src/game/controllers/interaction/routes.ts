@@ -437,7 +437,7 @@ export function afterMove(c: GameplayInteractionController, playerId: string): v
   c.hasMovedInAction = true;
   c.eventBus.emit(GameEventNames.PlayerMovedInAction, { playerId });
   c.clearWaypoints();
-  c.pitch.clearPath();
+  if (!c.routeHeld) c.pitch.clearPath();
 
   refreshPlayerVisualization(c, playerId);
   publishPlan(c);

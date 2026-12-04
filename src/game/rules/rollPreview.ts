@@ -319,9 +319,17 @@ export interface RoutePreview {
   rolls: RerollableRoll[];
   rerolls: string[];
 }
+export interface RollLine {
+  name: string;
+  target: number;
+  reroll: SkillType | null;
+}
+
+export type PreviewLine = string | RollLine;
+
 export interface TargetRollPreview {
   square: Square;
-  lines: string[];
+  lines: PreviewLine[];
   danger: boolean;
 }
 
