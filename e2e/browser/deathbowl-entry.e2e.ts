@@ -15,7 +15,7 @@ const SEVENS_SAVE = serializeMatchSave(new HeadlessGame({ seed: 7 }).matchSave()
 function libraryTeams(): string {
   const ready = arenaSquad(RosterName.HUMAN, "Deathbowl Humans", 0x1e90ff);
   const short = arenaSquad(RosterName.ORC, "Short Orcs", 0x228b22);
-  short.players = short.players.slice(0, 7);
+  short.players = short.players.slice(0, 6);
   return JSON.stringify([ready, short].map((team) => dehydrateTeam(team)));
 }
 

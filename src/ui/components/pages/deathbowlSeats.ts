@@ -1,7 +1,6 @@
 import { type Team, type TeamRoster } from "../../../types/Team";
 import { type EntryProblem, entryProblems } from "../../../game/deathbowl/entry";
-import { arenaTeam } from "../../../scenes/sandboxTeam";
-import { ARENA_TEAMS } from "../../../scenes/sandboxDefaultTeams";
+import { deathbowlComputerTeams } from "../../../game/deathbowl/computerTeams";
 
 export type DeathbowlTeams = readonly [Team, Team, Team, Team];
 
@@ -30,11 +29,7 @@ export function computerSeats(
   team: Team,
   random: () => number = Math.random
 ): readonly [Team, Team, Team] {
-  const others = ARENA_TEAMS.filter(({ roster }) => roster !== team.rosterName);
-  const drop = others.length > 3 ? Math.floor(random() * others.length) : -1;
-  const [east, south, west] = others
-    .filter((_, index) => index !== drop)
-    .map(({ roster, name, colour }) => arenaTeam(roster, name, colour));
+  const [east, south, west] = deathbowlComputerTeams(3, [team.rosterName], random);
   if (!east || !south || !west)
     throw new Error("The arena needs three computer teams.");
   return [east, south, west];

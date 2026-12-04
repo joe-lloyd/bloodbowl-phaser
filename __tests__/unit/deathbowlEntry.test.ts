@@ -45,12 +45,13 @@ describe("Deathbowl team entry", () => {
     ).toContain("lineman-limit");
   });
 
-  it("needs 8 to 11 players (DB-D1)", () => {
-    expect(entryProblems(humans(linemen(7)), HUMANS)).toEqual([
-      { rule: "DB-D1", message: "7 players; a Deathbowl team needs 8 to 11." },
+  it("takes a Sevens-sized squad of 7 to 11 players (DB-D1)", () => {
+    expect(entryProblems(humans(linemen(7)), HUMANS)).toEqual([]);
+    expect(entryProblems(humans(linemen(6)), HUMANS)).toEqual([
+      { rule: "DB-D1", message: "6 players; a Deathbowl team needs 7 to 11." },
     ]);
     expect(entryProblems(humans(linemen(12)), HUMANS)).toEqual([
-      { rule: "DB-D1", message: "12 players; a Deathbowl team needs 8 to 11." },
+      { rule: "DB-D1", message: "12 players; a Deathbowl team needs 7 to 11." },
     ]);
   });
 

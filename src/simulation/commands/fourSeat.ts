@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import path from "node:path";
-import { RosterName } from "../../types/Team";
+import { RosterName, type Team } from "../../types/Team";
+import { deathbowlComputerTeams } from "../../game/deathbowl/computerTeams";
 import { scoringCoach } from "../coaches/scoring";
 import { type FourRosters, type FourSeatRun, runFourSeatMatch } from "../fourSeat";
 import { createCoachRng } from "../rng";
@@ -10,6 +11,7 @@ export interface FourSeatOptions {
   games: number;
   seed: number;
   out: string;
+  catalogue: boolean;
 }
 
 const ROSTERS = Object.values(RosterName);
@@ -17,6 +19,15 @@ const ROSTERS = Object.values(RosterName);
 export function rostersFor(seed: number): FourRosters {
   const at = (seat: number) => ROSTERS[(seed * 4 + seat) % ROSTERS.length] ?? RosterName.HUMAN;
   return [at(0), at(1), at(2), at(3)];
+}
+
+function catalogueTeams(seed: number): { rosters: FourRosters; teams: Team[] } {
+  const rng = createCoachRng(seed ^ 0xca_7a);
+  const teams = deathbowlComputerTeams(4, [], () => rng.next());
+  const [north, east, south, west] = teams.map(({ rosterName }) => rosterName);
+  if (!north || !east || !south || !west)
+    throw new Error("The computer team catalogue has fewer than four Deathbowl rosters.");
+  return { rosters: [north, east, south, west], teams };
 }
 
 const saveStep = (seed: number) => createCoachRng(seed ^ 0x5a_5e).int(400);
@@ -37,7 +48,7 @@ export async function runFourSeat(options: FourSeatOptions): Promise<number> {
     const seed = options.seed + i;
     const run = await runFourSeatMatch({
       seed,
-      rosters: rostersFor(seed),
+      ...(options.catalogue ? catalogueTeams(seed) : { rosters: rostersFor(seed) }),
       coaches: [scoringCoach, scoringCoach, scoringCoach, scoringCoach],
       saveAt: saveStep(seed),
     });
