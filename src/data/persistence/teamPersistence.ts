@@ -123,6 +123,7 @@ export interface StoredTeam {
   favouredOf?: FavouredOfRule;
   club?: ClubState;
   pendingRedraft?: PendingRedraft;
+  trophy?: true;
 }
 
 const INDUCEMENTS = new Set<string>(Object.values(Inducement));
@@ -431,6 +432,7 @@ export function hydrateStoredTeam(
     ...(knownRoster && parseAllegiance(knownRoster, raw)),
     ...readClubState(raw["club"]),
     ...readPendingRedraft(raw["pendingRedraft"]),
+    ...(raw["trophy"] === true && { trophy: true as const }),
   };
   team.players = team.players.filter((player) => staysOnRoster(team, player));
 
@@ -488,6 +490,7 @@ export function dehydrateTeam(team: Team): StoredTeam {
     ...(team.favouredOf && { favouredOf: team.favouredOf }),
     ...(team.club && { club: team.club }),
     ...(team.pendingRedraft && { pendingRedraft: team.pendingRedraft }),
+    ...(team.trophy && { trophy: true as const }),
   };
 }
 

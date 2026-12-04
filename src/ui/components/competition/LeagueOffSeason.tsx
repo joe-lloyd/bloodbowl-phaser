@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   beginRedraft,
@@ -14,6 +14,8 @@ import {
   waitingForRedraft,
 } from "../../../competition/leagueSeasons";
 import { getCompetition } from "../../../competition/repository";
+import { canStartPlayOffs, startLeaguePlayOffs } from "../../../competition/leaguePlayOffs";
+import { PLAY_OFF_PRIZES } from "../../../competition/seasonEnd";
 import type { CompetitionDoc, CompetitionEntrant, LeagueDoc } from "../../../competition/types";
 import { getTeamById } from "../../../game/managers/TeamManager";
 import { thousands } from "../../../game/rules/club";
@@ -209,7 +211,43 @@ function DeadlinePicker({ days, onPick }: { days: number; onPick: (days: number)
   );
 }
 
-function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
+function useCompetition(type: "tournament", id: string | undefined): CompetitionDoc | null | undefined {
+  const [found, setFound] = useState<CompetitionDoc | null | undefined>(undefined);
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    void getCompetition(type, id).then((loaded) => {
+      if (live) setFound(loaded);
+    });
+    return () => {
+      live = false;
+    };
+  }, [type, id]);
+  return found;
+}
+
+function PlayOffsButton({ league, onChange }: Omit<OffSeasonProps, "uid">) {
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const { busy, run } = useAction(setError);
+  if (!canStartPlayOffs(league)) return null;
+  const start = () =>
+    run(async () => {
+      const started = await startLeaguePlayOffs(league);
+      onChange(started.league);
+      await navigate(`/tournaments/${started.playOffs.id}`);
+    });
+  return (
+    <>
+      <HudButton variant="primary" className="mb-4 mr-3" disabled={busy} onClick={() => void start()}>
+        Start the play-offs
+      </HudButton>
+      {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
+    </>
+  );
+}
+
+function StartOffSeason({ league, onChange, prizes = false }: Omit<OffSeasonProps, "uid"> & { prizes?: boolean }) {
   const [error, setError] = useState("");
   const [days, setDays] = useState<number>(7);
   const { busy, run } = useAction(setError);
@@ -218,16 +256,34 @@ function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
       onChange(await startOffSeason(league, league.online ? { deadlineDays: days } : {}));
     });
   return (
-    <Section title="Off-season">
+    <Section title="Season end">
+      <PlayOffsButton league={league} onChange={onChange} />
       <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">
+        {prizes
+          ? `The play-off prizes of ${thousands(PLAY_OFF_PRIZES.champion)}, ${thousands(PLAY_OFF_PRIZES["runner-up"])} and ${thousands(PLAY_OFF_PRIZES.third)}, and the League Trophy, are paid out as the off-season starts. `
+          : ""}
         Every team rests and redrafts for season {leagueSeason(league) + 1}. Computer teams
         redraft themselves.
       </p>
       {league.online && <DeadlinePicker days={days} onPick={setDays} />}
       {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
-      <HudButton variant="primary" disabled={busy} onClick={() => void start()}>
+      <HudButton disabled={busy} onClick={() => void start()}>
         Start the off-season
       </HudButton>
+    </Section>
+  );
+}
+
+function PlayOffsUnderway({ league, onChange, uid }: OffSeasonProps) {
+  const navigate = useNavigate();
+  const playOffs = useCompetition("tournament", league.playOffsId);
+  const finished = playOffs === null || playOffs?.status === "complete";
+  if (finished && isOrganizer(league, uid))
+    return <StartOffSeason league={league} onChange={onChange} prizes={playOffs !== null} />;
+  const to = `/tournaments/${league.playOffsId ?? ""}`;
+  return (
+    <Section title="Play-offs">
+      <HudButton onClick={() => void navigate(to)}>Go to the play-offs</HudButton>
     </Section>
   );
 }
@@ -235,6 +291,7 @@ function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
 export function LeagueOffSeason({ league, onChange, uid }: OffSeasonProps) {
   if (league.nextSeasonId) return <NextSeasonLink league={league} />;
   if (league.offSeason) return <OffSeasonUnderway league={league} onChange={onChange} uid={uid} />;
+  if (league.playOffsId) return <PlayOffsUnderway league={league} onChange={onChange} uid={uid} />;
   if (canStartOffSeason(league) && isOrganizer(league, uid))
     return <StartOffSeason league={league} onChange={onChange} />;
   return null;
