@@ -58,6 +58,13 @@ describe("match strip text", () => {
       })
     ).toEqual(["Pass"]);
   });
+  it("says how many Passes and Hand-offs are left when a match has two balls", () => {
+    expect(spentActions({ spend: { ...freshSpend(), passes: 1 } }, 2)).toEqual(["Pass (1 left)"]);
+    expect(spentActions({ spend: { ...freshSpend(), passes: 2, handOffs: 1 } }, 2)).toEqual([
+      "Pass",
+      "Hand-off (1 left)",
+    ]);
+  });
   it("explains every weather result", () => {
     expect(weatherDescription("Nice")).toBe("No effect on play");
     expect(weatherDescription("Very Sunny")).toBe("-1 passing");

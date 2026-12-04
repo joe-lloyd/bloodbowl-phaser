@@ -23,8 +23,8 @@ staff and a Gutter Bowl specialist. See [CLUB_MODE.md](CLUB_MODE.md).
 | Gutter Bowl | GW Gutter Bowl (2023) | 26 × 15 walled street or sewer | in progress |
 
 Deathbowl Sevens is a four-team game with two balls, with its own rules page,
-[DEATHBOWL_SEVENS.md](DEATHBOWL_SEVENS.md). It is playable, but only by admins,
-only on one device against three computer coaches, and only as an exhibition:
+[DEATHBOWL_SEVENS.md](DEATHBOWL_SEVENS.md). Any coach can play it,
+on one device against three computer coaches, and only as an exhibition:
 it writes nothing to teams, competitions or Firestore. It stays out of the game
 types above, so leagues, clubs and the team pickers never offer it. Dungeon
 Bowl fields six and needs a dungeon map, so it is left out.

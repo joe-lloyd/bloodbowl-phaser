@@ -61,10 +61,10 @@ function withStar(): Team {
 let container: HTMLDivElement;
 let root: Root;
 
-function open(path: string) {
+function openLobby() {
   act(() => {
     root.render(
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={["/deathbowl"]}>
         <Routes>
           <Route path="/" element={<p>Main menu</p>} />
           {deathbowlLobbyRoute()}
@@ -103,17 +103,16 @@ afterEach(() => {
 });
 
 describe("the Deathbowl entry", () => {
-  it("sends a non-admin from the lobby and the match to the main menu", () => {
+  it("lets any coach open the lobby, admin or not", () => {
     seen.admin = false;
-    open("/deathbowl");
-    expect(container.textContent).toBe("Main menu");
-    open("/deathbowl/play");
-    expect(container.textContent).toBe("Main menu");
+    openLobby();
+    expect(container.textContent).not.toBe("Main menu");
+    expect(container.textContent).toContain("DEATHBOWL SEVENS");
   });
 
   it("names each failed DB-D1 and DB-D3 rule and will not start", () => {
     seen.library = [bloated()];
-    open("/deathbowl");
+    openLobby();
     pick("Too Many Humans");
     const report = fixtureValue(container.querySelector("[data-testid=deathbowl-entry]")).textContent;
     expect(report).toContain("This team cannot enter");
@@ -125,7 +124,7 @@ describe("the Deathbowl entry", () => {
 
   it("starts a team with a Star Player, who stays home, against three computer teams", () => {
     seen.library = [withStar()];
-    open("/deathbowl");
+    openLobby();
     pick("Starry Humans");
     const report = fixtureValue(container.querySelector("[data-testid=deathbowl-entry]")).textContent;
     expect(report).toContain("Ready to enter");

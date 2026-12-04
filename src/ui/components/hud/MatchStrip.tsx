@@ -3,6 +3,7 @@ import { type IEventBus } from "../../../services/EventBus";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import { type AllEvents, GameEventNames } from "../../../types/events";
 import { isTurnRunning } from "../../../game/kickoff/kickoffTurn";
+import { activeRules } from "../../../game/variants/activeMatch";
 import { Chip } from "../componentWarehouse/HudKit";
 import {
   driveEffectText,
@@ -17,7 +18,7 @@ function readStrip() {
   const gs = ServiceContainer.getInstance().gameService;
   const state = gs.getState();
   const playing = isTurnRunning(state);
-  const spent = playing ? spentSummary(spentActions(state.turn)) : null;
+  const spent = playing ? spentSummary(spentActions(state.turn, activeRules().format.ballCount)) : null;
   return {
     weather: weatherSummary(state.weather),
     gameType: gameTypeLabel(state),

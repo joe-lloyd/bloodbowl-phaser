@@ -77,7 +77,11 @@ function movedBalls(ledger: TurnSpend, kind: Counted): readonly BallId[] {
 }
 
 export function ballMoved(ledger: TurnSpend, kind: Counted, ball: BallId): boolean {
-  return movedBalls(ledger, kind).includes(ball);
+  const touched =
+    activeRules().format.ballCount > 1
+      ? [...ledger.passedBalls, ...ledger.handedOffBalls]
+      : movedBalls(ledger, kind);
+  return touched.includes(ball);
 }
 
 export function moveBall(ledger: TurnSpend, kind: Counted, ball: BallId): TurnSpend {

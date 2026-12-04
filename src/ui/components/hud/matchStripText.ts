@@ -83,11 +83,16 @@ export function spentSummary(spent: string[]): string | null {
   return spent.length > 0 ? `Spent: ${spent.join(", ")}` : null;
 }
 
-export function spentActions({ spend }: Pick<TurnData, "spend">): string[] {
+function counted(label: string, used: number, allowed: number): { spent: boolean; label: string } {
+  const left = allowed - used;
+  return { spent: used > 0, label: left > 0 ? `${label} (${String(left)} left)` : label };
+}
+
+export function spentActions({ spend }: Pick<TurnData, "spend">, allowed = 1): string[] {
   return [
     { spent: spend.blitzed.length > 0, label: "Blitz" },
-    { spent: spend.passes > 0, label: "Pass" },
-    { spent: spend.handOffs > 0, label: "Hand-off" },
+    counted("Pass", spend.passes, allowed),
+    counted("Hand-off", spend.handOffs, allowed),
     { spent: spend.fouled.length > 0, label: "Foul" },
   ]
     .filter((action) => action.spent)

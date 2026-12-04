@@ -329,13 +329,38 @@ describe("two Passes and two Hand-offs a turn (DB-A1)", () => {
     rig(game, [6, 6]);
 
     await passTo(game, first, { x: 10, y: 10 });
-    const again = await passTo(game, catcher, { x: 10, y: 12 });
+    const again = await game.execute({ type: "declare-action", playerId: catcher.id, action: "pass" });
 
-    expect(again).toMatchObject({
-      ok: false,
-      reason: "command-failed: This ball was already passed this turn",
-    });
+    expect(again).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
     expect(ballOf(stateOf(game), catcher)).toBe(0);
+  });
+
+  it("will not let a player holding a passed ball declare a Hand-off", async () => {
+    const game = await northWithBallsAside();
+    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
+    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
+    rig(game, [6, 6]);
+
+    await passTo(game, first, { x: 10, y: 10 });
+    const refused = await game.execute({ type: "declare-action", playerId: catcher.id, action: "handoff" });
+
+    expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
+    expect(stateOf(game).turn.spend).toMatchObject({ handOffs: 0 });
+  });
+
+  it("will not let a player holding a handed-off ball declare a Pass", async () => {
+    const game = await northWithBallsAside();
+    const hander = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
+    const target = stand(game, ["seat0", 1], { at: { x: 10, y: 9 } });
+    rig(game, [6, 6]);
+
+    await play(game, { type: "declare-action", playerId: hander.id, action: "handoff" });
+    await play(game, { type: "handoff", playerId: hander.id, targetId: target.id });
+    const refused = await game.execute({ type: "declare-action", playerId: target.id, action: "pass" });
+
+    expect(ballOf(stateOf(game), target)).toBe(0);
+    expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
+    expect(stateOf(game).turn.spend).toMatchObject({ passes: 0 });
   });
 
   it("spends a Pass action on a Throw Team-mate", async () => {

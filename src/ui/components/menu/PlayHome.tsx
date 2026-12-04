@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { isAdminUser } from "../../../firebase/admin";
 import {
   deathbowlSaveSlot,
   readMatchSave,
@@ -97,7 +96,6 @@ export function PlayHome() {
   const { user } = useAuth();
   const { active } = useShell();
   const save = useLocalSave();
-  const admin = isAdminUser(user);
   const [deathbowlSaved] = useState(() => deathbowlSaveSlot.read() !== null);
 
   const resume = () => {
@@ -122,10 +120,10 @@ export function PlayHome() {
       )}
       {user && <InviteInbox uid={user.uid} />}
       {save && <SavedMatchCard save={save} onResume={resume} />}
-      {admin && deathbowlSaved && (
+      {deathbowlSaved && (
         <ResumeStrip label="Saved Deathbowl match" to="/deathbowl/play" />
       )}
-      <PitchGrid deathbowl={admin} />
+      <PitchGrid />
       <JoinBar />
     </PageShell>
   );

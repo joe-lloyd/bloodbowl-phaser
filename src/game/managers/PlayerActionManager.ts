@@ -5,11 +5,13 @@ import { type BlockReplacement } from "@/types/BlockReplacement";
 import { type Player } from "@/types/Player";
 import { playerById, type Seating } from "../seating";
 import {
+  ballMoved,
   type Declaration,
   maySpend,
   spend,
   targetOf,
 } from "../rules/turnSpend";
+import { ballOf } from "../rules/balls";
 import { SkillType, hasSkill } from "@/types/Skills";
 import { foulSpent, spendMeasure } from "../inducements/matchInducements";
 import { mustRedeclare } from "../rules/awaitingDeclaration";
@@ -167,6 +169,7 @@ export class PlayerActionManager {
     action: ActionType,
     against?: string
   ): boolean {
+    if (this.holdsMovedBall(playerId, action)) return false;
     const declaration = this.declarationOf(playerId, action, against);
     if (declaration) return this.mayDeclare(playerId, declaration);
     switch (action) {
@@ -212,6 +215,13 @@ export class PlayerActionManager {
       activeRules().format.teamMateThrowUsesPass &&
       this.teamMateThrowLimit(playerId) === "hasThrownTeamMate"
     );
+  }
+
+  private holdsMovedBall(playerId: string, action: ActionType): boolean {
+    if (action !== "pass" && action !== "handoff") return false;
+    const player = this.getPlayer(playerId);
+    const ball = player && ballOf(this.state, player);
+    return ball !== undefined && ballMoved(this.state.turn.spend, action, ball);
   }
 
   private mayDeclare(playerId: string, declaration: Declaration): boolean {

@@ -91,7 +91,7 @@ async function settledHumanTurn(page: Page, bridge: GameBridge, humanId: string)
   return settled;
 }
 
-test("an admin plays a Deathbowl round against three computer teams, saves and resumes", async ({ page }) => {
+test("a coach plays a Deathbowl round against three computer teams, saves and resumes", async ({ page }) => {
   test.setTimeout(1_200_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => {
