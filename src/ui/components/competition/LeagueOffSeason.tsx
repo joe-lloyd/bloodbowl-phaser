@@ -247,7 +247,7 @@ function PlayOffsButton({ league, onChange }: Omit<OffSeasonProps, "uid">) {
   );
 }
 
-function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
+function StartOffSeason({ league, onChange, prizes = false }: Omit<OffSeasonProps, "uid"> & { prizes?: boolean }) {
   const [error, setError] = useState("");
   const [days, setDays] = useState<number>(7);
   const { busy, run } = useAction(setError);
@@ -259,7 +259,7 @@ function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
     <Section title="Season end">
       <PlayOffsButton league={league} onChange={onChange} />
       <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">
-        {league.playOffsId
+        {prizes
           ? `The play-off prizes of ${thousands(PLAY_OFF_PRIZES.champion)}, ${thousands(PLAY_OFF_PRIZES["runner-up"])} and ${thousands(PLAY_OFF_PRIZES.third)}, and the League Trophy, are paid out as the off-season starts. `
           : ""}
         Every team rests and redrafts for season {leagueSeason(league) + 1}. Computer teams
@@ -279,7 +279,7 @@ function PlayOffsUnderway({ league, onChange, uid }: OffSeasonProps) {
   const playOffs = useCompetition("tournament", league.playOffsId);
   const finished = playOffs === null || playOffs?.status === "complete";
   if (finished && isOrganizer(league, uid))
-    return <StartOffSeason league={league} onChange={onChange} />;
+    return <StartOffSeason league={league} onChange={onChange} prizes={playOffs !== null} />;
   const to = `/tournaments/${league.playOffsId ?? ""}`;
   return (
     <Section title="Play-offs">
