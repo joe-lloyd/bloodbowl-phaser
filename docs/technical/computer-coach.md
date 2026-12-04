@@ -165,6 +165,26 @@ roll takes no role move, since he ends Distracted unless he bites.
 `__tests__/simulation/priced-risk.test.ts` holds a board and its control
 for each case.
 
+The change went through all three lab stages on 3 December, against main
+21fffe223:
+
+- The planner screen took +1.07 points share, −0.12 to +2.21, over 3,840
+  games.
+- The Hard pilot on 10 pairs per game type took +1.76, −2.72 to +6.25.
+- The full Hard lab on 39 pairs per game type, 1,240 games, took +1.53,
+  −0.81 to +3.83, or +0.92 net of luck. By game type it was Sevens +0.16,
+  Street Bowl −0.16, Gutter Bowl +1.60 and Beach Bowl +4.49, +0.36 to
+  +8.28. No game type and no team-feature bucket lay wholly below zero.
+- Street Bowl lost one pair to an engine finding.
+
+The Halfling override, `safeMove` 0.82, went with it.
+
+The priced coach is slower. At Hard it took about twice frozen main's time
+per decision in the lab, which plays with no deadline. The browser gives Hard
+1.5 seconds per decision, and an action declaration took 2.9 seconds on
+average for the priced coach against 1.5 for main, under lab load. So in the
+browser, Hard will cut its search short more often than the lab tested.
+
 ### Playing to its roster
 
 The coach reads its own team at every decision, beyond the skills and
