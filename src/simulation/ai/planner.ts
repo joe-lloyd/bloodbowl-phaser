@@ -1,4 +1,6 @@
 import { kickoffTurnOf } from "../../game/kickoff/kickRecord";
+import { awaitingDeclaration } from "../../game/rules/awaitingDeclaration";
+import { razzleIndex } from "./razzleChoices";
 import {
   type HeadlessCommand,
   type PendingDecision,
@@ -503,7 +505,9 @@ function planChoice({
 
   const state = board.gs.getState();
   const active = state.activePlayer;
-  const actor = board.ours.find((player) => player.id === active?.id);
+  const actor = board.ours.find(
+    (player) => player.id === active?.id && !awaitingDeclaration(state, player.id)
+  );
   if (actor?.teamId === point.teamId && active?.action) {
     return activeChoice({
       context,
@@ -679,7 +683,7 @@ function declareChoice({
     : options[0];
   if (!pick) return null;
   selected(pick.activation);
-  return { index: pick.index, note: noteFor(pick.activation) };
+  return { index: razzleIndex({ board, w, candidates, pick }), note: noteFor(pick.activation) };
 }
 
 export const plannerCoach = createPlannerCoach();

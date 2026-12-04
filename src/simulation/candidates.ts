@@ -1,5 +1,7 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
-import { mustRedeclare } from "../game/rules/awaitingDeclaration";
+import { awaitingDeclaration } from "../game/rules/awaitingDeclaration";
+import { holdsMeasure } from "../game/inducements/matchInducements";
+import { DesperateMeasure } from "../game/inducements/desperateMeasures";
 import { HeadlessGame } from "../headless/HeadlessGame";
 import { type GameSnapshot } from "../headless/serialization";
 import { enumerateLegalActions } from "../headless/legalActions";
@@ -636,7 +638,7 @@ function declaring(
     kind: "declare",
     commands: [
       {
-        type: "declare-action",
+        type: DECLARE,
         playerId: player.id,
         action,
         ...(against !== undefined && { against }),
@@ -646,7 +648,31 @@ function declaring(
   };
 }
 
-function declareCandidates(player: Player, entry: PlayerActions): Candidate[] {
+const DECLARE = "declare-action";
+
+function withRazzleDazzle(candidate: Candidate): Candidate[] {
+  const [command] = candidate.commands;
+  if (command.type !== DECLARE) return [];
+  return [
+    {
+      ...candidate,
+      commands: [{ ...command, razzleDazzle: true }],
+      label: `${candidate.label} with Razzle-Dazzle`,
+    },
+  ];
+}
+
+const razzleOpen = (state: GameState, teamId: string | null): boolean =>
+  teamId !== null &&
+  !state.activePlayer &&
+  !kickoffTurnOf(state) &&
+  holdsMeasure(state, teamId, DesperateMeasure.RAZZLE_DAZZLE);
+
+function declareCandidates(
+  player: Player,
+  entry: PlayerActions,
+  razzle: boolean
+): Candidate[] {
   const out: Candidate[] = [];
   for (const action of entry.actions) {
     if (!SUPPORTED_DECLARATIONS.has(action)) continue;
@@ -661,7 +687,7 @@ function declareCandidates(player: Player, entry: PlayerActions): Candidate[] {
         kind: "declare",
         commands: [
           {
-            type: "declare-action",
+            type: DECLARE,
             playerId: player.id,
             action: "blitz",
             blockReplacement: replacement.blockReplacement,
@@ -671,7 +697,7 @@ function declareCandidates(player: Player, entry: PlayerActions): Candidate[] {
         label: `${describePlayer(player)} declares ${replacement.label}`,
       });
   }
-  return out;
+  return razzle ? [...out, ...out.flatMap((c) => withRazzleDazzle(c))] : out;
 }
 
 function playCandidates(game: HeadlessGame): Candidate[] {
@@ -680,7 +706,7 @@ function playCandidates(game: HeadlessGame): Candidate[] {
   const active = state.activePlayer;
   const activeTeamId = state.activeTeamId;
   const actor = active ? gs.getPlayerById(active.id) : undefined;
-  const redeclaring = active && mustRedeclare(state, active.id);
+  const redeclaring = active && awaitingDeclaration(state, active.id);
   if (active && actor && actor.teamId === activeTeamId && !redeclaring) {
     return stepCandidates(game, actor, active);
   }
@@ -693,7 +719,8 @@ function playCandidates(game: HeadlessGame): Candidate[] {
   for (const entry of legal.players) {
     const player = gs.getPlayerById(entry.playerId);
     if (redeclaring && player?.id !== active.id) continue;
-    if (player) out.push(...declareCandidates(player, entry));
+    if (player)
+      out.push(...declareCandidates(player, entry, razzleOpen(state, activeTeamId)));
   }
   if (redeclaring) {
     out.push({
