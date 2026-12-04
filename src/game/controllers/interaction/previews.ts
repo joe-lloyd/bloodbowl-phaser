@@ -4,17 +4,17 @@ import { SkillType, hasSkill } from "@/types/Skills";
 import { weatherEffects } from "../../rules/weather";
 import { legalHandoffTargets } from "../../rules/handoff";
 import { isThrowTeammateInRange } from "../../rules/throwTeammate";
-import { rollLabel } from "../../rules/rollTargets";
 import {
   foulPreview,
   blockPreviewLines,
   bombInterceptPreviewLine,
   interceptPreviewLine,
+  type PreviewLine,
   type TargetRollPreview,
 } from "../../rules/rollPreview";
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
-import { drawCurrentPath, drawPath, routeRerolls } from "./routes";
+import { drawCurrentPath, drawPath, routeRerolls, skillRerollFor } from "./routes";
 import type { JumpLanding } from "../../elements/Pitch";
 import { plannedJumpTargets } from "./movement";
 import { boardWith, currentFinish, plannedActor } from "./plan";
@@ -282,8 +282,10 @@ function throwTargetPreview(
   const handoff = c.currentActionMode === "handoff";
   const needs = throwNeeds(c, { passer: actor, receiver: target, square, handoff, bomb: false });
   const catchNeeds = needs.catch ?? 6;
-  const lines = handoff ? [] : [rollLabel(needs.range.type, needs.pass)];
-  lines.push(rollLabel("Catch", catchNeeds));
+  const lines: PreviewLine[] = handoff
+    ? []
+    : [{ name: needs.range.type, target: needs.pass, reroll: skillRerollFor(c, actor, "pass") }];
+  lines.push({ name: "Catch", target: catchNeeds, reroll: skillRerollFor(c, target, "catch") });
 
   const aimRolls: StepPrompt["rolls"] = handoff
     ? [{ type: "catch", target: catchNeeds }]

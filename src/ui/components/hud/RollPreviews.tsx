@@ -3,7 +3,7 @@ import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames, type UIEvents } from "../../../types/events";
 import { useEventBus } from "../../hooks/useEventBus";
 
-import { ROUTE_ROLL_NAMES } from "../../../game/rules/rollPreview";
+import { ROUTE_ROLL_NAMES, type PreviewLine } from "../../../game/rules/rollPreview";
 import { RollTarget } from "./RerollMark";
 
 export function RouteSummary({ eventBus }: { eventBus: IEventBus }) {
@@ -44,6 +44,14 @@ export function RouteSummary({ eventBus }: { eventBus: IEventBus }) {
   );
 }
 
+function lineClass({ line, first, danger }: { line: PreviewLine; first: boolean; danger: boolean }): string {
+  if (first) return `mb-1 font-bold ${danger ? "text-hud-bad" : "text-hud-gold"}`;
+  if (typeof line !== "string") return "";
+  if (line.startsWith("Our assists")) return "text-hud-good";
+  if (line.startsWith("Their assists")) return "text-hud-bad";
+  return "";
+}
+
 export function TargetRollPreview({ eventBus }: { eventBus: IEventBus }) {
   const [preview, setPreview] =
     useState<UIEvents[typeof GameEventNames.UI_TargetRollPreview]>(null);
@@ -59,19 +67,12 @@ export function TargetRollPreview({ eventBus }: { eventBus: IEventBus }) {
       }}
     >
       {preview.lines.map((line, i) => (
-        <div
-          key={i}
-          className={
-            i === 0
-              ? `mb-1 font-bold ${preview.danger ? "text-hud-bad" : "text-hud-gold"}`
-              : line.startsWith("Our assists")
-                ? "text-hud-good"
-                : line.startsWith("Their assists")
-                  ? "text-hud-bad"
-                  : ""
-          }
-        >
-          {line}
+        <div key={i} className={lineClass({ line, first: i === 0, danger: preview.danger })}>
+          {typeof line === "string" ? (
+            line
+          ) : (
+            <RollTarget name={`${line.name}:`} target={line.target} reroll={line.reroll} />
+          )}
         </div>
       ))}
     </div>
