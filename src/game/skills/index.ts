@@ -1,12 +1,7 @@
-import { SKILL_DEFINITIONS, SkillType } from "../../types/Skills";
-import {
-  type Player,
-  PlayerCondition,
-  PlayerStatus,
-  hasCondition,
-  hasTackleZone,
-} from "../../types/Player";
+import { SkillType } from "../../types/Skills";
+import { type Player, hasTackleZone } from "../../types/Player";
 import { SkillRegistry } from "./SkillRegistry";
+import { skillInEffect } from "./skillInEffect";
 import { type ActionType } from "../../types/events";
 import {
   type ActionDeclaredContext,
@@ -312,22 +307,6 @@ export function adjacentStanding(
     const dy = Math.abs(p.gridPosition.y - square.y);
     return dx <= 1 && dy <= 1 && dx + dy > 0;
   });
-}
-
-const IN_EFFECT_WHILE_DOWN = new Set<SkillType>([
-  SkillType.MIGHTY_BLOW,
-  SkillType.LETHAL_FLIGHT,
-]);
-
-const ALWAYS_IN_EFFECT = new Set<SkillType>([SkillType.CHAINSAW]);
-
-function skillInEffect(player: Player, type: SkillType): boolean {
-  if (SKILL_DEFINITIONS[type].usage === "passive") return true;
-  if (ALWAYS_IN_EFFECT.has(type)) return true;
-  if (hasCondition(player, PlayerCondition.DISTRACTED)) return false;
-  return (
-    player.status === PlayerStatus.ACTIVE || IN_EFFECT_WHILE_DOWN.has(type)
-  );
 }
 
 export async function foldTrigger(
