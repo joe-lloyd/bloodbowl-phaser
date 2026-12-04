@@ -15,10 +15,11 @@ import {
   waitingForRedraft,
 } from "../../../src/competition/leagueSeasons";
 import { getCompetition, saveCompetition } from "../../../src/competition/repository";
-import { claimOwnEntries } from "../../../src/competition/teamLocks";
+import { claimOwnEntries, releaseStaleRedrafts } from "../../../src/competition/teamLocks";
+import { createCompetition } from "../../../src/competition/create";
 import type { LeagueDoc } from "../../../src/competition/types";
 import { ORGANIZER, finishedOnlineLeague } from "../../utils/finishedLeague";
-import { getTeamById } from "../../../src/game/managers/TeamManager";
+import { getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { computerRedraftChoice } from "../../../src/game/rules/redraft";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
@@ -100,9 +101,52 @@ describe("an online league's off-season", () => {
       ["Computer Crushers", ORGANIZER],
     ]);
     expect(getTeamById(own.id)?.activeCompetitionId).toBe(next.id);
-    expect(getTeamById(amy.id)?.activeCompetitionId).toBeUndefined();
+    expect(getTeamById(amy.id)?.activeCompetitionId).toBe(league.id);
 
     await claimOwnEntries(next, "amy-uid");
     expect(getTeamById(amy.id)?.activeCompetitionId).toBe(next.id);
+  });
+
+  it("ignores a stale lock on the finished league when a coach redrafts", async () => {
+    const { league, amy } = await finishedOnlineLeague();
+    const stale = fixtureValue(getTeamById(amy.id));
+    stale.activeCompetitionId = league.id;
+    await saveTeam(stale);
+    const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
+
+    await redraft(started, amy.id);
+
+    expect(getTeamById(amy.id)?.pendingRedraft).toBeUndefined();
+  });
+
+  it("keeps a redrafted team out of other competitions until the next season", async () => {
+    const { league, amy } = await finishedOnlineLeague();
+    const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
+    await redraft(started, amy.id);
+
+    await expect(
+      createCompetition({
+        type: "tournament",
+        name: "Side Cup",
+        organizerUid: null,
+        entrants: [
+          { team: fixtureValue(getTeamById(amy.id)), ownerUid: null },
+          { computerTemplateId: "orc-reroll-roster" },
+        ],
+      })
+    ).rejects.toThrow("Amy Axes is already entered in Online Cup.");
+  });
+
+  it("clears a dropped team's half-finished redraft", async () => {
+    const { league, bob } = await finishedOnlineLeague();
+    const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
+    await beginRedraft(started, bob.id, seeded);
+    const late = await stored(league.id);
+    await saveCompetition({ ...late, offSeason: { ...fixtureValue(late.offSeason), deadline: 1 } });
+    await dropFromNextSeason(await stored(league.id), `coach:bob-uid:${bob.id}`);
+
+    await releaseStaleRedrafts();
+
+    expect(getTeamById(bob.id)?.pendingRedraft).toBeUndefined();
   });
 });

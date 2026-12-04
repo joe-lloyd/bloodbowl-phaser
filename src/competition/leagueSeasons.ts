@@ -13,6 +13,7 @@ import { buildCompetition, createCompetition, lockTeams, type CompetitionRules }
 import { seedEntrants } from "./logic";
 import { closeSeason, redraftComputerTeam } from "./offSeason";
 import { findCompetitionById, saveCompetition, updateCompetition } from "./repository";
+import { clearActiveCompetition } from "./resultRecording";
 import type { CompetitionDoc, CompetitionEntrant, LeagueDoc, OnlineSetup, Standing } from "./types";
 
 type Random = () => number;
@@ -98,7 +99,7 @@ async function closeEntrantSeason(
 }
 
 function isBusy(team: Team, league: LeagueDoc): boolean {
-  if (team.activeCompetitionId !== undefined) return true;
+  if (team.activeCompetitionId !== undefined && team.activeCompetitionId !== league.id) return true;
   return team.pendingRedraft !== undefined && team.pendingRedraft.leagueId !== league.id;
 }
 
@@ -169,6 +170,20 @@ async function storedLeague(leagueId: string): Promise<LeagueDoc> {
   return league;
 }
 
+function markRedrafted(league: LeagueDoc, entrantId: string): Promise<CompetitionDoc> {
+  return updateCompetition("league", league.id, (latest) =>
+    latest.type === "league" && latest.offSeason
+      ? {
+          ...latest,
+          offSeason: {
+            ...latest.offSeason,
+            redrafted: [...new Set([...latest.offSeason.redrafted, entrantId])],
+          },
+        }
+      : null
+  );
+}
+
 export async function confirmLeagueRedraft(teamId: string, choice: RedraftChoice): Promise<void> {
   const team = getTeamById(teamId);
   const pending = team?.pendingRedraft;
@@ -176,24 +191,15 @@ export async function confirmLeagueRedraft(teamId: string, choice: RedraftChoice
   if (hasBlockingPendingDevelopment(team))
     throw new Error(`Finish ${team.name}'s post-game steps on its team sheet first.`);
   const league = await storedLeague(pending.leagueId);
-  const refusal = applyRedraft(team, choice, pendingRedraftBudget(team, pending));
-  if (refusal) throw new Error(refusal);
-  delete team.pendingRedraft;
-  await saveTeam(team);
   const entrant = league.entrants.find((each) => each.teamId === teamId);
-  if (!entrant) return;
-  await updateCompetition("league", league.id, (latest) =>
-    latest.type === "league" && latest.offSeason
-      ? {
-          ...latest,
-          offSeason: {
-            ...latest.offSeason,
-            redrafted: [...new Set([...latest.offSeason.redrafted, entrant.id])],
-          },
-          updatedAt: Date.now(),
-        }
-      : null
-  );
+  if (!entrant) throw new Error(`${team.name} is not in ${league.name}.`);
+  const redrafted = structuredClone(team);
+  const refusal = applyRedraft(redrafted, choice, pendingRedraftBudget(team, pending));
+  if (refusal) throw new Error(refusal);
+  await markRedrafted(league, entrant.id);
+  delete redrafted.pendingRedraft;
+  redrafted.activeCompetitionId = league.id;
+  await saveTeam(redrafted);
 }
 
 function stillPlaying(league: LeagueDoc, entrant: CompetitionEntrant): boolean {
@@ -284,6 +290,7 @@ function nextSeasonRules(league: LeagueDoc, season: number): CompetitionRules {
 }
 
 async function localNextSeason(league: LeagueDoc, rules: CompetitionRules): Promise<CompetitionDoc> {
+  for (const team of nextSeasonTeams(league)) await clearActiveCompetition(team.id, league.id);
   return createCompetition({
     ...rules,
     organizerUid: league.organizerUid,

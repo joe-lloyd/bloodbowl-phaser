@@ -13,7 +13,7 @@ import type {
 } from "../../../competition/types";
 import { isFirebaseConfigured } from "../../../firebase/config";
 import { getCurrentUser } from "../../../firebase/auth";
-import { claimOwnEntries } from "../../../competition/teamLocks";
+import { claimOwnEntries, releaseStaleRedrafts } from "../../../competition/teamLocks";
 import { RNGService } from "../../../services/rng/RNGService";
 import { errorText } from "../../errorText";
 
@@ -63,9 +63,11 @@ export function useCompetitionDoc(
         }
         setCompetition(managed(loaded, setError));
         setHosted(!!loaded.organizerUid && isFirebaseConfigured());
-        claimOwnEntries(loaded, getCurrentUser()?.uid).catch((reason: unknown) => {
-          setError(errorText(reason));
-        });
+        claimOwnEntries(loaded, getCurrentUser()?.uid)
+          .then(releaseStaleRedrafts)
+          .catch((reason: unknown) => {
+            setError(errorText(reason));
+          });
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(errorText(reason));
