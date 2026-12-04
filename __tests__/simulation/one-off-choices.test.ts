@@ -1,84 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { HeadlessCommand, PendingDecision } from "../../src/headless/protocol";
-import type { Candidate } from "../../src/simulation/candidates";
-import { decide } from "../../src/simulation/ai/decisions";
-import { readBoard } from "../../src/simulation/ai/board";
-import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
-import { Inducement, emptyInducementsState } from "../../src/types/Inducements";
+import { Inducement } from "../../src/types/Inducements";
 import { PlayerStatus } from "../../src/types/Player";
 import { SkillType, getSkill } from "../../src/types/Skills";
-import type { ScenarioSetup } from "../../src/types/Scenario";
 import { BRIBE_DECISION } from "../../src/game/inducements/bribes";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { game } from "./fixtures";
-
-const STAR_COST = 150_000;
-
-interface Squad {
-  subject: HeadlessGame;
-  lineman: string;
-  star: string;
-}
-
-function squad(
-  setup: Partial<ScenarioSetup> = {},
-  stars = 5
-): Squad {
-  const subject = game({
-    turn: 1,
-    team1Placements: [1, 2, 3, 4, 5, 6].map((playerIndex) => ({
-      playerIndex,
-      x: 4,
-      y: playerIndex,
-    })),
-    team2Placements: [{ playerIndex: 0, x: 12, y: 3 }],
-    ...setup,
-  });
-  const players = subject.ctx.teams[0].players;
-  const costly = players.slice(1, 1 + stars);
-  for (const player of costly) player.cost = STAR_COST;
-  const lineman = fixtureValue(players[0]);
-  lineman.status = PlayerStatus.KO;
-  return {
-    subject,
-    lineman: lineman.id,
-    star: fixtureValue(players[1]).id,
-  };
-}
-
-function hold(subject: HeadlessGame, inducement: Inducement, uses: number) {
-  const state = subject.ctx.gameService.getState();
-  state.inducements ??= emptyInducementsState();
-  state.inducements.inventory.push({
-    inducement,
-    ownerTeamId: "team1",
-    quantity: uses,
-    remainingUses: uses,
-    price: 0,
-    provenance: "free",
-  });
-}
-
-function answer(
-  subject: HeadlessGame,
-  pending: PendingDecision,
-  commands: HeadlessCommand[]
-): HeadlessCommand {
-  const candidates: Candidate[] = commands.map((command) => ({
-    kind: "decision",
-    commands: [command],
-    label: command.type,
-  }));
-  const index = decide({
-    board: readBoard(subject, "team1"),
-    pending,
-    candidates,
-    w: DEFAULT_WEIGHTS,
-  });
-  if (index === null) throw new Error("The planner left the choice open");
-  return fixtureValue(candidates[index]).commands[0];
-}
+import { type Squad, answer, hold, react, reaction, squad } from "./oneOffFixtures";
 
 const offer = (accept: boolean): HeadlessCommand => ({
   type: "use-apothecary",
@@ -189,25 +117,6 @@ describe("potions", () => {
     ]).toEqual([drink(), drink(none.lineman)]);
   });
 });
-
-const react = (accept: boolean): HeadlessCommand => ({
-  type: "use-reaction",
-  accept,
-});
-
-interface Offer {
-  playerId: string;
-  skill: string;
-  prompt: string;
-}
-
-function reaction(subject: HeadlessGame, offered: Offer) {
-  return answer(
-    subject,
-    { type: "reaction", chooserTeamId: "team1", ...offered },
-    [react(true), react(false)]
-  );
-}
 
 describe("the Sawbones", () => {
   it("is called for a Badly Hurt lineman, and kept in a league when he is only Seriously Hurt", () => {

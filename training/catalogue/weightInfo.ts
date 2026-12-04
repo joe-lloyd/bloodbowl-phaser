@@ -369,6 +369,18 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "How much a Superior Magic Potion's boost adds to a player, as a share of what he is worth for the rest of the match.",
   },
+  turnoverRate: {
+    label: "Turnover rate",
+    group: "risk",
+    description:
+      "Chance per turn of a turnover. It prices the re-rolls from Sports Espionage and when to take them.",
+  },
+  carrierThreatRate: {
+    label: "Carrier threat rate",
+    group: "defence",
+    description:
+      "Chance per turn that their ball carrier comes within reach of a spell or a Banana Skin while threatening to score. It sets how long a wizard or a Banana Skin is kept for him.",
+  },
   endInContact: {
     label: "End next to opponents",
     group: "risk",

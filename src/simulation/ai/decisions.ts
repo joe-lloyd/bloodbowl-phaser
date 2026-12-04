@@ -33,7 +33,8 @@ import type { ActionType } from "../../types/events";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 import { targetValue } from "./blockActivations";
 import { reactionAnswer } from "./reactionChoices";
-import { apothecaryChoice, healingReaction } from "./healingChoices";
+import { apothecaryChoice } from "./healingChoices";
+import { oneOffReaction } from "./measureChoices";
 import { type Valuer } from "./playerWorth";
 import { keptType, proPick } from "./proReroll";
 
@@ -314,7 +315,8 @@ function skillReactionChoice({
   if (pending.skill === DesperateMeasure.SET_PIECE)
     return reactionPick(candidates, pricedWithSetPiece(price(), pending, planned));
   const c = price();
-  const accept = reactionAnswer(c, pending) ?? healingReaction(c, pending);
+  const accept =
+    reactionAnswer(c, pending) ?? oneOffReaction(c, pending, planned);
   return accept === null ? null : reactionPick(candidates, accept);
 }
 

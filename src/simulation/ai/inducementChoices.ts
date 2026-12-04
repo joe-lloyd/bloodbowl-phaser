@@ -4,23 +4,39 @@ import { Inducement } from "../../types/Inducements";
 import { type PotionInducement } from "../../game/inducements/inventory";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { playerValue } from "../../types/Team";
-import { type InducementChoiceKind } from "../../types/decisions";
+import {
+  type DopeStat,
+  type InducementChoiceKind,
+  type WizardSpell,
+} from "../../types/decisions";
 import { type Souvenir } from "../../game/inducements/variantState";
 import { type Candidate } from "../candidates";
-import { type Board, carrierOf, standing } from "./board";
+import { context } from "./activationContext";
+import { type Board } from "./board";
 import { potionPatient } from "./healingChoices";
 import { type Valuer } from "./playerWorth";
+import {
+  type Gift,
+  intensiveTraining,
+  ironMan,
+  knuckleDusters,
+  worthiest,
+  youDope,
+} from "./prayerChoices";
+import { noviceWizard, sportsWizard } from "./wizardChoices";
 
 type InducementChoice = Extract<PendingDecision, { type: "inducement-choice" }>;
 
 interface Pick {
-  playerId: string;
+  playerId?: string;
   skill?: string;
+  stat?: DopeStat;
+  spell?: WizardSpell;
+  x?: number;
+  y?: number;
 }
 
 type Chooser = (v: Valuer, pending: InducementChoice) => Pick | null;
-
-const TRANSMUTATION = "Transmutation";
 
 const players = (board: Board, pending: InducementChoice): Player[] =>
   pending.playerIds.flatMap((id) => {
@@ -77,33 +93,56 @@ const souvenir: Chooser = ({ board }, pending) => {
   return pick(most(players(board, pending), fit));
 };
 
-const wizard: Chooser = ({ board }, pending) => {
-  const carrier = carrierOf(board);
-  if (
-    !carrier ||
-    carrier.teamId === board.us ||
-    !standing(carrier) ||
-    !pending.playerIds.includes(carrier.id)
-  )
-    return null;
-  return { playerId: carrier.id, skill: TRANSMUTATION };
-};
+const gifted = (gift: Gift | null): Pick | null =>
+  gift && {
+    playerId: gift.player.id,
+    ...(gift.stat && { stat: gift.stat }),
+    ...(gift.skill !== undefined && { skill: gift.skill }),
+  };
+
+const casting =
+  (spells: typeof sportsWizard): Chooser =>
+  ({ board, w }, pending) =>
+    spells(context({ board, w, available: new Map() }), pending.playerIds);
 
 const CHOOSERS: Partial<Record<InducementChoiceKind, Chooser>> = {
   "magic-potion": drinker(Inducement.MAGIC_POTION),
   "lesser-magic-potion": drinker(Inducement.LESSER_MAGIC_POTION),
   "superior-magic-potion": drinker(Inducement.SUPERIOR_MAGIC_POTION),
   souvenir,
-  "novice-wizard": wizard,
+  "you-dope": (v, pending) =>
+    gifted(youDope(v, players(v.board, pending), pending.stats ?? [])),
+  hangover: (v, pending) => gifted(worthiest(v, players(v.board, pending))),
+  "team-captain": (v, pending) =>
+    gifted(worthiest(v, players(v.board, pending))),
+  "iron-man": (v, pending) => gifted(ironMan(v, players(v.board, pending))),
+  "knuckle-dusters": (v, pending) =>
+    gifted(knuckleDusters(players(v.board, pending))),
+  "intensive-training": (v, pending) => {
+    const [player] = players(v.board, pending);
+    return player
+      ? gifted(intensiveTraining(v, player, pending.skills ?? []))
+      : null;
+  },
+  "sports-wizard": casting(sportsWizard),
+  "novice-wizard": casting(noviceWizard),
 };
+
+const same = <T,>(wanted: T | undefined, offered: T | undefined) =>
+  wanted === undefined || wanted === offered;
 
 const matches = (candidate: Candidate, wanted: Pick | null): boolean => {
   const [command] = candidate.commands;
   if (command.type !== "choose-inducement") return false;
-  if (!wanted) return command.playerId === undefined;
+  if (!wanted)
+    return command.playerId === undefined && command.spell === undefined;
   return (
-    command.playerId === wanted.playerId &&
-    (wanted.skill === undefined || command.skill === wanted.skill)
+    same(wanted.playerId, command.playerId) &&
+    same(wanted.skill, command.skill) &&
+    same(wanted.stat, command.stat) &&
+    same(wanted.spell, command.spell) &&
+    same(wanted.x, command.x) &&
+    same(wanted.y, command.y)
   );
 };
 

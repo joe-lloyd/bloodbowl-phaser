@@ -105,6 +105,10 @@ export const DEFAULT_WEIGHTS = {
 
   potionBoost: 0.25,
 
+  turnoverRate: 0.25,
+
+  carrierThreatRate: 0.3,
+
   endInContact: 3,
 
   standUp: 4,

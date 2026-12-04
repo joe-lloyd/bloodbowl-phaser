@@ -1,4 +1,3 @@
-import { GameConfig } from "../../config/GameConfig";
 import { InjuryResult } from "../../game/controllers/InjuryController";
 import { apothecariesLeft } from "../../game/inducements/apothecary";
 import { BRIBE_DECISION, bribesLeft } from "../../game/inducements/bribes";
@@ -19,6 +18,7 @@ import { type PendingOf, first } from "./decisionPicks";
 import {
   HALF_SAVED,
   type Valuer,
+  driveTurns,
   holdWorth,
   lastingWorth,
   laterUses,
@@ -27,8 +27,6 @@ import {
 } from "./playerWorth";
 
 const ROLL_SAVES = 5 / 6;
-
-const DRIVES_PER_HALF = 2;
 
 const POTION_FACES = 8;
 
@@ -173,15 +171,13 @@ function callsSawbones(v: Valuer, pending: PendingOf<"reaction">) {
 
 const secretWeapon = (p: Player) => hasSkill(p.skills, SkillType.SECRET_WEAPON);
 
-const DRIVE_TURNS = GameConfig.TURNS_PER_HALF / DRIVES_PER_HALF;
-
 function bribes(c: Context, pending: PendingOf<"reaction">) {
   const player = patientOf(c, pending.playerId);
   if (!player) return null;
   const { board } = c;
   const turns = matchTurnsLeft(board);
   const kept = (p: Player, rest: number) =>
-    turnsWorth(c, p, secretWeapon(p) ? Math.min(turns, DRIVE_TURNS) : rest);
+    turnsWorth(c, p, secretWeapon(p) ? Math.min(turns, driveTurns()) : rest);
   const ourTurn = board.gs.getState().turn.teamId === board.us;
   const now =
     ROLL_SAVES * (kept(player, turns) + (ourTurn ? c.turnover : 0));
@@ -189,7 +185,7 @@ function bribes(c: Context, pending: PendingOf<"reaction">) {
     now,
     later: laterUses(c, player, (mate) => ({
       worth: ROLL_SAVES * kept(mate, turns / 2),
-      rate: secretWeapon(mate) ? 1 / DRIVE_TURNS : c.w.sendOffRate,
+      rate: secretWeapon(mate) ? 1 / driveTurns() : c.w.sendOffRate,
     })),
     turns,
     held: bribesLeft(board.gs.getState(), board.us),
@@ -201,12 +197,7 @@ export function healingReaction(
   c: Context,
   pending: PendingOf<"reaction">
 ): boolean | null {
-  switch (pending.skill) {
-    case Inducement.SAWBONES:
-      return callsSawbones(c, pending);
-    case BRIBE_DECISION:
-      return bribes(c, pending);
-    default:
-      return null;
-  }
+  return pending.skill === BRIBE_DECISION
+    ? bribes(c, pending)
+    : callsSawbones(c, pending);
 }

@@ -1,4 +1,3 @@
-import { placeBall } from "@/game/rules/balls";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -26,7 +25,6 @@ import {
   withMatchFormat,
 } from "../../src/game/variants/activeMatch";
 import type { PendingDecision } from "../../src/headless/protocol";
-import type { InducementChoiceKind } from "../../src/types/decisions";
 import { blockFaces } from "../../src/simulation/ai/wrestle";
 import { decide } from "../../src/simulation/ai/decisions";
 import {
@@ -180,18 +178,13 @@ function choose(game: HeadlessGame, pending: Choice): string | null {
   return fixtureValue(candidates[index]).label;
 }
 
-function pendingFor(
-  game: HeadlessGame,
-  kind: InducementChoiceKind,
-  extra: Partial<Choice> = {}
-): Choice {
+function potionFor(game: HeadlessGame): Choice {
   return {
     type: "inducement-choice",
-    kind,
+    kind: "magic-potion",
     chooserTeamId: "team1",
     playerIds: game.ctx.teams[0].players.map((p) => p.id),
     optional: true,
-    ...extra,
   };
 }
 function streetSquad() {
@@ -212,31 +205,11 @@ describe("computer inducement choices", () => {
 
   it("gives a Magic Potion to the most valuable casualty, and keeps it when nobody is hurt", () => {
     const { game, lineman, blitzer } = streetSquad();
-    const fit = choose(game, pendingFor(game, "magic-potion"));
+    const fit = choose(game, potionFor(game));
     lineman.status = PlayerStatus.INJURED;
     blitzer.status = PlayerStatus.INJURED;
-    const hurt = choose(game, pendingFor(game, "magic-potion"));
+    const hurt = choose(game, potionFor(game));
     expect([fit, hurt]).toEqual(["keep", `${blitzer.id} `]);
-  });
-
-  it("casts the Novice Wizard's Transmutation only at the opposing ball carrier", () => {
-    const { game } = streetSquad();
-    const targets = { playerIds: game.ctx.teams[1].players.map((p) => p.id) };
-    const wizard = pendingFor(game, "novice-wizard", {
-      ...targets,
-      skills: ["Firebolt", "Transmutation"],
-    });
-    const noCarrier = choose(game, wizard);
-    const carrier = fixtureValue(game.ctx.teams[1].players[0]);
-    placeBall(
-      game.ctx.gameService.getState(),
-      0,
-      fixtureValue(carrier.gridPosition)
-    );
-    expect([noCarrier, choose(game, wizard)]).toEqual([
-      "keep",
-      `${carrier.id} Transmutation`,
-    ]);
   });
 });
 
