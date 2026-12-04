@@ -64,6 +64,8 @@ export interface MatchGameEvents {
 
     thrown?: boolean;
 
+    jumped?: boolean;
+
     presentationId?: string;
   };
   [GameEventNames.PlayerActivated]: string;

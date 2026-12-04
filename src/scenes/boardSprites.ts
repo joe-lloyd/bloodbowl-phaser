@@ -10,6 +10,10 @@ import {
   resolvePlayerLocation,
 } from "../game/presentation/boardState";
 import { applyPitchRepositioning } from "./setupPlacement";
+import Phaser from "phaser";
+import { ISO } from "../game/elements/GridUtils";
+import { prefersReducedMotion } from "../game/presentation/motion";
+import { jumpDuration, jumpPose, type JumpStyle } from "../game/presentation/jumpMotion";
 import { pitchExitFor } from "../game/elements/pitchExits";
 import type { Facing } from "../game/presentation/playerArt";
 import type { Frame } from "../game/rules/frames";
@@ -105,6 +109,37 @@ export function animateBallAlong(
 interface Point {
   x: number;
   y: number;
+}
+
+export function animateBallJump(
+  scene: GameScene,
+  jump: { from: Point; to: Point; style: JumpStyle }
+): void {
+  if (prefersReducedMotion()) {
+    animateBallAlong(scene, jump.from, [jump.from, jump.to], 0);
+    return;
+  }
+  const a = scene.pitch.getPixelPosition(jump.from.x, jump.from.y);
+  const b = scene.pitch.getPixelPosition(jump.to.x, jump.to.y);
+  bringNearestBallForward(scene, a);
+  const ball = scene.ballSprite;
+  if (!ball) return;
+  const base = ball.altitude;
+  const duration = jumpDuration(jump.style);
+  scene.tweens.addCounter({
+    from: 0,
+    to: duration,
+    duration,
+    onUpdate: (tween) => {
+      const pose = jumpPose(jump.style, tween.getValue() ?? 0);
+      ball.setPosition(
+        Phaser.Math.Linear(a.x, b.x, pose.progress),
+        Phaser.Math.Linear(a.y, b.y, pose.progress)
+      );
+      ball.setHeight(base + pose.lift / -ISO.upPerMetre);
+    },
+    onComplete: () => ball.setHeight(base),
+  });
 }
 
 const distanceTo = (ball: BallSprite | null, at: Point) =>

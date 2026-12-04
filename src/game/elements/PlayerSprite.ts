@@ -13,6 +13,7 @@ import {
   textureKey,
 } from "../presentation/playerArt";
 import { prefersReducedMotion } from "../presentation/motion";
+import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
 import { appearanceOf } from "../names/playerIdentity";
 import { playerBoxOf } from "../rules/playerLocation";
@@ -66,6 +67,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   private phase = Math.random() * 1000;
   private shownFrame = "";
+  private heldFrame: string | null = null;
 
   private headY = -60;
 
@@ -186,7 +188,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     let index = step % count;
     if (once) index = Math.min(step, count - 1);
     else if (this.anim === "idle" && this.stillIdle) index = 0;
-    const name = frameName(this.anim, this.facing, index);
+    const name = this.heldFrame ?? frameName(this.anim, this.facing, index);
     if (name !== this.shownFrame) {
       this.shownFrame = name;
       for (const layer of this.layers) layer.setFrame(name);
@@ -386,6 +388,50 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         tweens,
         onComplete: () => {
           if (!this.isDown()) this.play("idle");
+          resolve();
+        },
+      });
+    });
+  }
+
+  public async animateJump(
+    path: { x: number; y: number }[],
+    style: JumpStyle
+  ): Promise<void> {
+    const dest = path.at(-1);
+    if (!dest) return;
+    if (prefersReducedMotion()) return this.animateMovement(path);
+    const from = { x: this.x, y: this.y };
+    const facing = facingForStep(dest.x - from.x, dest.y - from.y);
+    if (facing) this.facing = facing;
+    const lean = dest.x >= from.x ? 1 : -1;
+    const scale = this.figure.scaleX;
+    const runFrames = modelArt(this.model).animations.run;
+    const air = this.hasAnimation("run") ? frameName("run", this.facing, Math.min(3, runFrames - 1)) : null;
+    const raised = this.raised;
+    this.setRaised(true);
+    this.play("idle");
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: jumpDuration(style),
+        duration: jumpDuration(style),
+        onUpdate: (tween) => {
+          const pose = jumpPose(style, tween.getValue() ?? 0);
+          this.setPosition(
+            Phaser.Math.Linear(from.x, dest.x, pose.progress),
+            Phaser.Math.Linear(from.y, dest.y, pose.progress)
+          );
+          this.figure
+            .setPosition(0, -pose.lift)
+            .setAngle(lean * pose.tilt)
+            .setScale(scale * (1 + 0.09 * pose.squash), scale * (1 - 0.13 * pose.squash));
+          this.heldFrame = pose.airborne ? air : null;
+        },
+        onComplete: () => {
+          this.heldFrame = null;
+          this.figure.setPosition(0, 0).setAngle(0).setScale(scale);
+          this.setRaised(raised);
           resolve();
         },
       });
