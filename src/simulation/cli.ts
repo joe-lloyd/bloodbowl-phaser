@@ -287,6 +287,7 @@ const FOUR_SEAT_HELP = `Usage: pnpm sim four-seat [options]
   --games <n>          Deathbowl matches with four random coaches who lean towards scoring (default 50)
   --seed <n>           first seed; match i uses seed+i (default 1)
   --out <file>         report path (default sim-results/four-seat-<timestamp>.json)
+  --catalogue          seat four computer catalogue teams, as the lobby does, instead of lineman squads
 Each match saves once at a seeded step and checks the save resumes to the same hash.`;
 
 function parseFourSeatOptions(argv: string[]): FourSeatOptions {
@@ -296,11 +297,13 @@ function parseFourSeatOptions(argv: string[]): FourSeatOptions {
       games: 50,
       seed: 1,
       out: `sim-results/four-seat-${timestamp()}.json`,
+      catalogue: false,
     },
     {
       "--games": (o, value) => (o.games = Number(value())),
       "--seed": (o, value) => (o.seed = Number(value())),
       "--out": (o, value) => (o.out = value()),
+      "--catalogue": (o) => (o.catalogue = true),
     },
     FOUR_SEAT_HELP
   );

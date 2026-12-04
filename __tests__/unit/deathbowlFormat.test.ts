@@ -47,10 +47,10 @@ describe("the Deathbowl rules record", () => {
     expect(rules.venues).toEqual(["deathbowl"]);
   });
 
-  it("drafts with 700,000, 8 to 11 players, no cap on non-Linemen, and only an Apothecary (DB-D1, DB-D2, DB-D3)", () => {
+  it("drafts with 700,000, 7 to 11 players, no cap on non-Linemen, and only an Apothecary (DB-D1, DB-D2, DB-D3)", () => {
     expect(matchTypeRules("deathbowl").draft).toEqual({
       budget: 700_000,
-      minPlayers: 8,
+      minPlayers: 7,
       maxPlayers: 11,
       maxNonLinemen: Infinity,
       rerollCost: 100_000,

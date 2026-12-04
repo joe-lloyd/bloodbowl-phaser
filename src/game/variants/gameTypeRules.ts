@@ -251,7 +251,7 @@ const DEATHBOWL_RULES: GameTypeRules = {
   draft: {
     ...SEVENS_DRAFT,
     budget: 700_000,
-    minPlayers: 8,
+    minPlayers: 7,
     maxNonLinemen: Infinity,
     assistantCoaches: false,
     cheerleaders: false,

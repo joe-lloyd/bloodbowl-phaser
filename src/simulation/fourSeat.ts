@@ -7,7 +7,7 @@ import { arenaSquad } from "../game/deathbowl/squad";
 import { placings } from "../game/deathbowl/placings";
 import { GamePhase } from "../types/GameState";
 import { GameEventNames } from "../types/events";
-import type { RosterName } from "../types/Team";
+import type { RosterName, Team } from "../types/Team";
 import { type Candidate, enumerateDecision } from "./candidates";
 import type { Coach } from "./coach";
 import { createRuleMonitor, type InvariantViolation, type RuleMonitor } from "./invariants";
@@ -29,6 +29,7 @@ export type FourCoaches = readonly [Coach, Coach, Coach, Coach];
 export interface FourSeatSpec {
   readonly seed: number;
   readonly rosters: FourRosters;
+  readonly teams?: readonly Team[];
   readonly coaches: FourCoaches;
   readonly maxCommands?: number;
   readonly saveAt?: number;
@@ -73,12 +74,12 @@ interface Report {
   readonly message: string;
 }
 
-function createFourSeatGame(seed: number, rosters: FourRosters): HeadlessGame {
-  const teams = rosters.map((roster, index) =>
-    stabilizeIds(arenaSquad(roster, roster, 0xcc0000), `seat${String(index)}`)
-  );
+function createFourSeatGame(spec: FourSeatSpec): HeadlessGame {
+  const squads = spec.teams?.map((team) => structuredClone(team)) ??
+    spec.rosters.map((roster) => arenaSquad(roster, roster, 0xcc0000));
+  const teams = squads.map((team, index) => stabilizeIds(team, `seat${String(index)}`));
   return new HeadlessGame({
-    seed,
+    seed: spec.seed,
     teams,
     startingPhase: GamePhase.SETUP,
     format: DEATHBOWL_FORMAT,
@@ -115,7 +116,7 @@ function seatResults(final: GameSnapshot) {
 }
 
 async function replayHash(spec: FourSeatSpec, commands: readonly HeadlessCommand[]): Promise<string> {
-  const game = createFourSeatGame(spec.seed, spec.rosters);
+  const game = createFourSeatGame(spec);
   for (const command of commands) {
     await game.execute(command);
     keepMatchFormat(DEATHBOWL_FORMAT);
@@ -213,7 +214,7 @@ function closingFindings(run: Run, replayed: string): void {
 }
 
 export async function runFourSeatMatch(spec: FourSeatSpec): Promise<FourSeatRun> {
-  const game = createFourSeatGame(spec.seed, spec.rosters);
+  const game = createFourSeatGame(spec);
   const run: Run = {
     game,
     monitor: createRuleMonitor(),

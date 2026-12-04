@@ -116,7 +116,7 @@ describe("the Deathbowl entry", () => {
     pick("Too Many Humans");
     const report = fixtureValue(container.querySelector("[data-testid=deathbowl-entry]")).textContent;
     expect(report).toContain("This team cannot enter");
-    expect(report).toContain("DB-D112 players; a Deathbowl team needs 8 to 11.");
+    expect(report).toContain("DB-D112 players; a Deathbowl team needs 7 to 11.");
     expect(report).toContain("DB-D3");
     expect(report).toContain("Deathbowl teams cannot have");
     expect(button(/Start Match/).disabled).toBe(true);
@@ -135,17 +135,35 @@ describe("the Deathbowl entry", () => {
     });
     expect(container.textContent).toBe("Deathbowl match");
     const { teams, humanTeamId, difficulty } = fixtureValue(readDeathbowlEntry(seen.state));
-    expect(teams.map(({ name }) => name)).toEqual(["Starry Humans", "Arena Orcs", "Arena Skaven", "Arena Dwarfs"]);
+    expect(fixtureValue(teams[0]).name).toBe("Starry Humans");
+    const computers = teams.slice(1);
+    expect(computers.every(({ computerCoached }) => computerCoached)).toBe(true);
+    expect(new Set(teams.map(({ rosterName }) => rosterName)).size).toBe(4);
     expect(humanTeamId).toBe(fixtureValue(teams[0]).id);
     expect(difficulty).toBe("standard");
     expect(fixtureValue(teams[0]).players.some(({ playerKind }) => playerKind === "star")).toBe(false);
   });
 });
 
+const LINEMAN = /Lineman|Linemen/;
+
 describe("the computer seats", () => {
-  it("each meet DB-D1 to DB-D5", () => {
-    const seats = computerSeats(arenaSquad(RosterName.ELVEN_UNION, "Elves", 1), () => 0.99);
-    for (const team of seats)
-      expect(entryProblems(team, getRosterByRosterName(team.rosterName))).toEqual([]);
+  const seeds = [0, 0.13, 0.27, 0.41, 0.58, 0.72, 0.86, 0.99];
+
+  it("each meet DB-D1 to DB-D5 and field a full arm of 8", () => {
+    for (const seed of seeds) {
+      const seats = computerSeats(arenaSquad(RosterName.ELVEN_UNION, "Elves", 1), () => seed);
+      for (const team of seats) {
+        expect(entryProblems(team, getRosterByRosterName(team.rosterName))).toEqual([]);
+        expect(team.players.length).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
+
+  it("come from the computer team catalogue, with real positions on three other rosters", () => {
+    const seats = computerSeats(arenaSquad(RosterName.HUMAN, "Humans", 1), () => 0.5);
+    expect(seats.every(({ computerTemplateId }) => computerTemplateId !== undefined)).toBe(true);
+    expect(new Set([RosterName.HUMAN, ...seats.map(({ rosterName }) => rosterName)]).size).toBe(4);
+    expect(seats.some(({ players }) => players.some(({ positionName }) => !LINEMAN.test(positionName)))).toBe(true);
   });
 });
