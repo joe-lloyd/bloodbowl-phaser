@@ -341,6 +341,7 @@ function fallFromJump(jump: JumpRun, roll: number): void {
       from,
       to: { ...fallSquare },
       path: [from, { ...fallSquare }],
+      ...(jump.ball !== undefined && { ballFrom: from, ballPath: [from, { ...fallSquare }] }),
       ballJoinStep: 0,
       jumped: true,
     });
