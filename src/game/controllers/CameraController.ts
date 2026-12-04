@@ -25,7 +25,7 @@ const along = ({ anchor,low,high,half }: { anchor: number; low: number; high: nu
 type View =
   | { kind: "overview" }
   | { kind: "following"; area: ScreenRect }
-  | { kind: "framed"; points: FocusPoints; area: ScreenRect; centre: Point; zoom: number }
+  | { kind: "framed"; points: FocusPoints; anchor: Point; area: ScreenRect; centre: Point; zoom: number }
   | { kind: "free" };
 
 type Framed = Extract<View, { kind: "framed" }>;
@@ -116,6 +116,17 @@ export function clearArea(
   return area;
 }
 
+function shifted(previous: ScreenRect, area: ScreenRect): boolean {
+  return (
+    Math.max(
+      Math.abs(area.left - previous.left),
+      Math.abs(area.right - previous.right),
+      Math.abs(area.top - previous.top),
+      Math.abs(area.bottom - previous.bottom)
+    ) > REFRAME_TOLERANCE_PX
+  );
+}
+
 function narrowed(previous: ScreenRect, area: ScreenRect): boolean {
   return (
     Math.max(
@@ -203,17 +214,16 @@ export class CameraController {
   }
 
   private overviewFraming() {
-    const whole = this.frame({ points: [...this.pitchCorners(),...this.dugoutPoints],pad: 1.06,topInset: 96 });
-    if (!this.phone()) return whole;
+    if (this.phone()) return this.pitchFraming();
+    return this.frame({ points: [...this.pitchCorners(),...this.dugoutPoints],pad: 1.06,topInset: 96 });
+  }
+
+  private pitchFraming(): { centre: Point; zoom: number } {
+    const corners = this.pitchCorners();
+    const { zoom } = this.frame({ points: corners, pad: 1.06, topInset: 96 });
+    const { centre } = this.frame({ points: corners });
     const area = this.clearAreaNow();
-    const pitch = this.frame({ points: this.pitchCorners() });
-    return {
-      zoom: whole.zoom,
-      centre: {
-        x: whole.centre.x,
-        y: this.centreInArea(pitch.centre, area, whole.zoom).y,
-      },
-    };
+    return { centre: { x: centre.x, y: this.centreInArea(centre, area, zoom).y }, zoom };
   }
 
   private snap({ centre, zoom }: { centre: Point; zoom: number }): void {
@@ -324,7 +334,7 @@ export class CameraController {
 
   public focus(point: Point, duration = MOVE_MS, force = false): void {
     if (this.manual && !force) return;
-    this.trackPoints([point], duration);
+    this.trackPoints([point], duration, point);
   }
 
   public focusSquare(x: number, y: number, duration = MOVE_MS): void {
@@ -340,7 +350,7 @@ export class CameraController {
   public focusSquares(squares: Point[], duration = MOVE_MS): void {
     if (this.manual) return;
     const points = this.projectSquares(squares);
-    if (points) this.trackPoints(points, duration);
+    if (points) this.trackPoints(points, duration, points[0]);
   }
 
   private pointBox(points: Point[]): ScreenRect {
@@ -360,14 +370,14 @@ export class CameraController {
     };
   }
 
-  private aim(points: FocusPoints, area: ScreenRect, zoom: number) {
+  private aim({ points, anchor, area, zoom }: { points: FocusPoints; anchor: Point; area: ScreenRect; zoom: number }) {
     const box = this.pointBox(points);
     const halfWidth = (area.right - area.left) / (2 * 1.15 * zoom);
     const halfHeight = (area.bottom - area.top) / (2 * 1.15 * zoom);
     const centre = this.centreInArea(
       {
-        x: along({ anchor: points[0].x,low: box.left,high: box.right,half: halfWidth }),
-        y: along({ anchor: points[0].y,low: box.top,high: box.bottom,half: halfHeight }),
+        x: along({ anchor: anchor.x,low: box.left,high: box.right,half: halfWidth }),
+        y: along({ anchor: anchor.y,low: box.top,high: box.bottom,half: halfHeight }),
       },
       area,
       zoom
@@ -375,12 +385,12 @@ export class CameraController {
     return { box, centre, halfWidth, halfHeight };
   }
 
-  private trackPoints(points: FocusPoints, duration: number): void {
+  private trackPoints(points: FocusPoints, duration: number, anchor: Point): void {
     const previous = this.view.kind === "framed" ? this.view : null;
     this.cancelCameraWork(false);
     const area = this.clearAreaNow();
     const zoom = this.actionZoom(this.pointBox(points), area, this.camera.zoom);
-    const { box, centre, halfWidth, halfHeight } = this.aim(points, area, zoom);
+    const { box, centre, halfWidth, halfHeight } = this.aim({ points, anchor, area, zoom });
 
     const required =
       box.right - box.left <= 2 * halfWidth &&
@@ -412,35 +422,33 @@ export class CameraController {
           Math.hypot(centre.x - held.x, centre.y - held.y) * zoom <=
             PAN_DEADBAND_PX)
       ) {
-        this.view = { kind: "framed", points, area, centre: held, zoom };
+        this.view = { kind: "framed", points, anchor, area, centre: held, zoom };
         return;
       }
     }
     this.glide(centre, zoom, duration);
-    this.view = { kind: "framed", points, area, centre, zoom };
+    this.view = { kind: "framed", points, anchor, area, centre, zoom };
     this.publishState("active", duration);
   }
 
   public fitSquares(squares: Point[], duration = 420): void {
-    if (this.manual) return;
-    const points = this.projectSquares(squares);
-    if (!points) return;
+    this.fitPoints(squares.map((square) => this.pitch.getPixelPosition(square.x, square.y)), duration);
+  }
+
+  public fitPoints(world: Point[], duration = 420): void {
+    const [first, ...rest] = world;
+    if (this.manual || !first) return;
+    const points: FocusPoints = [first, ...rest];
     this.cancelCameraWork();
     const area = this.clearAreaNow();
     const box = this.pointBox(points);
     const zoom = this.actionZoom(box, area, this.fitZoom(box, area));
-    const centre = this.centreInArea(
-      {
-        x: (box.left + box.right) / 2,
-        y: (box.top + box.bottom) / 2,
-      },
-      area,
-      zoom
-    );
+    const anchor = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+    const { centre } = this.aim({ points, anchor, area, zoom });
     const { width, height } = this.scene.scale;
     const willZoom = zoom !== this.camera.zoom && !reducedMotion();
     this.glide(centre, zoom, duration);
-    this.view = { kind: "framed", points, area, centre, zoom };
+    this.view = { kind: "framed", points, anchor, area, centre, zoom };
     if (willZoom) {
       this.fitZoomComplete = () => {
         this.fitZoomComplete = undefined;
@@ -449,7 +457,7 @@ export class CameraController {
           (width !== this.scene.scale.width ||
             height !== this.scene.scale.height)
         )
-          this.fitSquares(squares, REFRAME_MS);
+          this.fitPoints(points, REFRAME_MS);
       };
       this.camera.once("camerazoomcomplete", this.fitZoomComplete);
     }
@@ -487,19 +495,25 @@ export class CameraController {
       return;
     }
     const area = this.clearAreaNow();
-    if (reason === "resize" || narrowed(view.area, area))
-      this.reframe({ view, area, reason });
+    if (reason === "hud" && this.steerGlide(view, area)) return;
+    if (reason === "resize" || narrowed(view.area, area)) this.reframe(view, area);
   }
 
-  private reframe({ view, area, reason }: { view: Held; area: ScreenRect; reason: "hud" | "resize" }): void {
-    if (!this.camera.zoomEffect.isRunning) {
-      if (view.kind === "following") this.followInClearArea(area);
-      else this.trackPoints(view.points, REFRAME_MS);
-    } else if (view.kind === "framed" && reason === "hud") this.reaim(view, area);
+  private steerGlide(view: Held, area: ScreenRect): boolean {
+    const gliding = this.camera.panEffect.isRunning || this.camera.zoomEffect.isRunning;
+    if (view.kind !== "framed" || !gliding) return false;
+    if (shifted(view.area, area)) this.reaim(view, area);
+    return true;
+  }
+
+  private reframe(view: Held, area: ScreenRect): void {
+    if (this.camera.zoomEffect.isRunning) return;
+    if (view.kind === "following") this.followInClearArea(area);
+    else this.trackPoints(view.points, REFRAME_MS, view.anchor);
   }
 
   private reaim(view: Framed, area: ScreenRect): void {
-    const { centre } = this.aim(view.points, area, view.zoom);
+    const { centre } = this.aim({ points: view.points, anchor: view.anchor, area, zoom: view.zoom });
     this.allowFraming(centre, Math.min(this.camera.zoom, view.zoom));
     if (reducedMotion()) this.camera.centerOn(centre.x, centre.y);
     else this.camera.pan(centre.x, centre.y, REFRAME_MS, EASE, true);
@@ -555,9 +569,13 @@ export class CameraController {
     this.manual = false;
   }
 
-  public reset(duration = MOVE_MS): void {
+  public forgetCoachZoom(): void {
     this.release();
     this.coachZoomed = false;
+  }
+
+  public reset(duration = MOVE_MS): void {
+    this.forgetCoachZoom();
     this.overview(duration);
   }
 

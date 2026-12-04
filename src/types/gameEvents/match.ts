@@ -175,6 +175,9 @@ export interface MatchGameEvents {
   [GameEventNames.Camera_Reset]: {
     duration?: number;
   };
+  [GameEventNames.Camera_ShowTeam]: {
+    teamId: string;
+  };
   [GameEventNames.Camera_StateChanged]: {
     state: "neutral" | "active";
 

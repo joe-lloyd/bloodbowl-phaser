@@ -23,6 +23,18 @@ async function planJump(page: Page, app: GameApp): Promise<void> {
   await expect(page.getByTestId("action-plan")).toContainText("Jump 2+");
 }
 
+async function pickPlayer(
+  { page, app, touch }: { page: Page; app: GameApp; touch: boolean },
+  ref: string
+): Promise<void> {
+  if (!touch) {
+    await app.pitch.clickPlayer(ref);
+    return;
+  }
+  const at = await app.pitch.viewportPoint(await app.pitch.squareOf(ref));
+  await page.touchscreen.tap(at.x, at.y);
+}
+
 const squareOf = (app: GameApp, ref: string) =>
   expect.poll(() => app.pitch.squareOf(ref), { timeout: 20_000 });
 
@@ -42,7 +54,7 @@ for (const { size, use } of [
 
     test("Move splits into Move and Stand Up for a prone player", async ({ page }) => {
       const app = await open(page);
-      await app.pitch.clickPlayer("team1:1");
+      await pickPlayer({ page, app, touch: size === "phone" }, "team1:1");
       await expect(page.getByTestId("action-move-standup")).toBeVisible();
       await expect(page.getByTestId("action-standUp")).toHaveCount(0);
       await shot(page, `${size}-prone-menu`);
@@ -62,7 +74,7 @@ for (const { size, use } of [
 
     test("Move splits into Move and Jump beside a downed player", async ({ page }) => {
       const app = await open(page);
-      await app.pitch.clickPlayer("team1:0");
+      await pickPlayer({ page, app, touch: size === "phone" }, "team1:0");
       await expect(page.getByTestId("action-move-jump")).toBeVisible();
       await shot(page, `${size}-standing-menu`);
       await page.getByTestId("action-move-jump").click();

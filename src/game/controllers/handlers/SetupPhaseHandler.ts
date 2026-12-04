@@ -322,6 +322,7 @@ export class SetupPhaseHandler implements PhaseHandler {
       [home, "Home"],
       [away, "Away"],
     ] as const) {
+      this.eventBus.emit(GameEventNames.Camera_ShowTeam, { teamId: team.id });
       this.eventBus.emit(GameEventNames.UI_Announce, {
         kind: "team-intro",
         headline: team.name,
