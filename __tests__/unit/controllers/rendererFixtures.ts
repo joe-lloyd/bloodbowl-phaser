@@ -3,7 +3,7 @@ import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import type { GameState } from "../../../src/types/GameState";
 import type { Team } from "../../../src/types/Team";
 import type { OrchestratorScene, PlayScene } from "../../../src/game/controllers/handlers/scenePorts";
-import { teamWith } from "./controllerFixtures";
+import { playerWith, teamWith } from "./controllerFixtures";
 
 type BallVisual = NonNullable<PlayScene["ballSprite"]>;
 type PlayerVisual = PlayScene["playerSprites"] extends ReadonlyMap<string, infer Visual> ? Visual : never;
@@ -25,6 +25,8 @@ export function visualWith() {
     updateStatus: vi.fn<[], void>(),
     animateMovement: vi.fn<PlayerVisual["animateMovement"] extends (...args: infer Arguments) => unknown ? Arguments : never, Promise<void>>().mockResolvedValue(undefined),
     animateThrow: vi.fn<Parameters<PlayerVisual["animateThrow"]>, Promise<void>>().mockResolvedValue(undefined),
+    animateJump: vi.fn<Parameters<PlayerVisual["animateJump"]>, Promise<void>>().mockResolvedValue(undefined),
+    getPlayer: vi.fn<[], ReturnType<PlayerVisual["getPlayer"]>>(() => playerWith()),
     animateKickGesture: vi.fn<Parameters<PlayerVisual["animateKickGesture"]>, void>(),
     animateThrowGesture: vi.fn<Parameters<PlayerVisual["animateThrowGesture"]>, void>(),
     playAction: vi.fn<Parameters<PlayerVisual["playAction"]>, void>(),
@@ -65,6 +67,7 @@ export function sceneWith(teams: { team1?: Partial<Team>; team2?: Partial<Team> 
     reconcileBallVisual: vi.fn<[], void>(),
     reconcilePlayerLocation: vi.fn<Parameters<OrchestratorScene["reconcilePlayerLocation"]>, void>(),
     animateBallAlong: vi.fn<Parameters<OrchestratorScene["animateBallAlong"]>, void>(),
+    animateBallJump: vi.fn<Parameters<OrchestratorScene["animateBallJump"]>, undefined>(),
     startPlayPhase: vi.fn<[], void>(),
     startSetupPhase: vi.fn<[], void>(),
     startKickoffPhase: vi.fn<[], void>(),
