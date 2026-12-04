@@ -139,7 +139,7 @@ export interface CompetitionBase {
   online?: OnlineSetup;
 }
 
-export interface OffSeason {
+export interface OffSeasonRedrafts {
   redrafted: string[];
 }
 
@@ -151,7 +151,7 @@ export interface LeagueDoc extends CompetitionBase {
   previousSeasonId?: string;
   nextSeasonId?: string;
   redraftBase?: number;
-  offSeason?: OffSeason;
+  offSeason?: OffSeasonRedrafts;
 }
 
 export interface TournamentDoc extends CompetitionBase {

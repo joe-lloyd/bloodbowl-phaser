@@ -20,7 +20,7 @@ export function leagueSeason(league: Pick<LeagueDoc, "season">): number {
   return league.season ?? 1;
 }
 
-export function leagueDraftBudget(
+function leagueDraftBudget(
   league: Pick<LeagueDoc, "redraftBase" | "rosterProfile" | "gameType">
 ): number {
   return (
@@ -34,7 +34,7 @@ function entrantTeam(entrant: CompetitionEntrant): Team | undefined {
   return getTeamById(entrant.teamId);
 }
 
-export function isClubSeason(league: LeagueDoc): boolean {
+function isClubSeason(league: LeagueDoc): boolean {
   return league.entrants.some((entrant) => entrantTeam(entrant)?.club !== undefined);
 }
 
