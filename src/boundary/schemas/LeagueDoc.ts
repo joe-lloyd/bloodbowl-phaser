@@ -18,6 +18,7 @@ export const leagueDocSchema: z.ZodType<LeagueDoc> = z.intersection(
     previousSeasonId: z.string().exactOptional(),
     nextSeasonId: z.string().exactOptional(),
     redraftBase: z.number().int().positive().exactOptional(),
+    playOffsId: z.string().exactOptional(),
     offSeason: offSeasonSchema.exactOptional(),
   })
 );

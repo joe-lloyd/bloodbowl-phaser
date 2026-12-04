@@ -59,7 +59,7 @@ async function openFinishedLeague(page: Page) {
     localStorage.setItem("bloodbowl_competitions", JSON.stringify({ [`league:${league.id}`]: league }));
   }, finishedSeason());
   await page.goto("/leagues/off-season");
-  await expect(page.getByRole("heading", { name: "Off-season", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Season end", exact: true })).toBeVisible();
 }
 
 async function expectNoSideways(page: Page) {
@@ -75,6 +75,19 @@ for (const device of [
 ]) {
   test.describe(`a league's off-season on a ${device.label}`, () => {
     test.use({ viewport: device.viewport, hasTouch: device.touch });
+
+    test("starts the play-offs from the top four", async ({ page }) => {
+      await openFinishedLeague(page);
+
+      await page.getByRole("button", { name: "Start the play-offs" }).click();
+      await expect(page).toHaveURL(/\/tournaments\//);
+      await expect(page.getByRole("heading", { name: "Reikland League play-offs" })).toBeVisible();
+      await expectNoSideways(page);
+      await page.screenshot({ path: test.info().outputPath(`${device.label}-play-offs.png`), fullPage: true });
+
+      await page.goto("/leagues/off-season");
+      await expect(page.getByRole("button", { name: "Go to the play-offs" })).toBeVisible();
+    });
 
     test("redrafts every team, then starts season 2", async ({ page }) => {
       await openFinishedLeague(page);

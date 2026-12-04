@@ -114,7 +114,7 @@ export function redraftCost(team: Team, choice: RedraftChoice): number {
 }
 
 function trophyRerolls(team: Team): number {
-  return team.club?.trophy ? 1 : 0;
+  return team.club?.trophy || team.trophy ? 1 : 0;
 }
 
 export function currentLineUp(team: Team): RedraftChoice {

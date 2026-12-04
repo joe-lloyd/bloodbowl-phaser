@@ -328,6 +328,8 @@ export interface Team {
   club?: ClubState;
 
   pendingRedraft?: PendingRedraft;
+
+  trophy?: true;
 }
 
 export interface TeamRoster {

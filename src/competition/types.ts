@@ -153,6 +153,7 @@ export interface LeagueDoc extends CompetitionBase {
   previousSeasonId?: string;
   nextSeasonId?: string;
   redraftBase?: number;
+  playOffsId?: string;
   offSeason?: OffSeasonRedrafts;
 }
 

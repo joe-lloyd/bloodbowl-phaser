@@ -8,11 +8,12 @@ import {
   type RedraftChoice,
 } from "../game/rules/redraft";
 import { RNGService } from "../services/rng/RNGService";
-import { hasBlockingPendingDevelopment, type PendingRedraft, type Team } from "../types/Team";
+import { hasBlockingPendingDevelopment, type PendingRedraft, type PlayOffFinish, type Team } from "../types/Team";
 import { buildCompetition, createCompetition, lockTeams, type CompetitionRules } from "./create";
 import { seedEntrants } from "./logic";
 import { closeSeason, redraftComputerTeam } from "./offSeason";
-import { findCompetitionById, saveCompetition, updateCompetition } from "./repository";
+import { findCompetitionById, getCompetition, saveCompetition, updateCompetition } from "./repository";
+import { PLAY_OFF_PRIZES, playOffPlaces } from "./seasonEnd";
 import { clearActiveCompetition } from "./resultRecording";
 import type { CompetitionDoc, CompetitionEntrant, LeagueDoc, OnlineSetup, Standing } from "./types";
 
@@ -36,7 +37,7 @@ function entrantTeam(entrant: CompetitionEntrant): Team | undefined {
   return getTeamById(entrant.teamId);
 }
 
-function isClubSeason(league: LeagueDoc): boolean {
+export function isClubSeason(league: LeagueDoc): boolean {
   return league.entrants.some((entrant) => entrantTeam(entrant)?.club !== undefined);
 }
 
@@ -64,7 +65,7 @@ function pendingRedraftFor(league: LeagueDoc, standing: Standing | undefined): P
   };
 }
 
-function closedBy(league: LeagueDoc, entrant: CompetitionEntrant): boolean {
+export function closedBy(league: LeagueDoc, entrant: CompetitionEntrant): boolean {
   return league.online === undefined || entrant.computerCoached === true || entrant.ownerUid === league.organizerUid;
 }
 
@@ -72,7 +73,33 @@ function rngFrom(random: Random): RNGService {
   return new RNGService(Math.floor(random() * 2 ** 31));
 }
 
-async function closeTeamSeason(league: LeagueDoc, team: Team, rng: RNGService): Promise<void> {
+interface Closing {
+  rng: RNGService;
+  places: ReadonlyMap<string, PlayOffFinish>;
+}
+
+function awardPlayOff(team: Team, finish: PlayOffFinish | undefined): void {
+  if (finish) team.treasury += PLAY_OFF_PRIZES[finish];
+  const champion = finish === "champion";
+  if (team.trophy && !champion) {
+    team.rerolls = Math.max(0, team.rerolls - 1);
+    delete team.trophy;
+  }
+  if (!champion || team.trophy) return;
+  team.rerolls += 1;
+  team.trophy = true;
+}
+
+async function playOffPlacesOf(league: LeagueDoc): Promise<ReadonlyMap<string, PlayOffFinish>> {
+  if (!league.playOffsId) return new Map();
+  const playOffs = await getCompetition("tournament", league.playOffsId);
+  if (playOffs?.type !== "tournament" || playOffs.status !== "complete")
+    throw new Error("Finish the play-offs before the off-season.");
+  return playOffPlaces(playOffs);
+}
+
+async function closeTeamSeason(league: LeagueDoc, team: Team, { rng, places }: Closing): Promise<void> {
+  awardPlayOff(team, places.get(team.id));
   closeSeason(team, rng, leagueSeason(league));
   const entrant = league.entrants.find((each) => each.teamId === team.id);
   const pending = pendingRedraftFor(
@@ -90,11 +117,11 @@ async function closeTeamSeason(league: LeagueDoc, team: Team, rng: RNGService): 
 async function closeEntrantSeason(
   league: LeagueDoc,
   entrant: CompetitionEntrant,
-  rng: RNGService
+  closing: Closing
 ): Promise<string | undefined> {
   const team = entrantTeam(entrant);
   if (!team) return league.online ? undefined : entrant.id;
-  await closeTeamSeason(league, team, rng);
+  await closeTeamSeason(league, team, closing);
   return team.computerCoached ? entrant.id : undefined;
 }
 
@@ -131,12 +158,13 @@ export async function startOffSeason(
 ): Promise<LeagueDoc> {
   if (!canStartOffSeason(league)) throw new Error("This league cannot start an off-season.");
   const deadline = offSeasonDeadline(league, deadlineDays);
+  const places = await playOffPlacesOf(league);
   assertFree(busyElsewhere(league));
-  const rng = rngFrom(random);
-  const closing = league.entrants.filter((each) => closedBy(league, each));
+  const closing: Closing = { rng: rngFrom(random), places };
+  const closingEntrants = league.entrants.filter((each) => closedBy(league, each));
   const redrafted: string[] = [];
-  for (const entrant of closing) {
-    const done = await closeEntrantSeason(league, entrant, rng);
+  for (const entrant of closingEntrants) {
+    const done = await closeEntrantSeason(league, entrant, closing);
     if (done) redrafted.push(done);
   }
   const updated: LeagueDoc = {
@@ -159,7 +187,7 @@ export async function beginRedraft(
   if (!league.offSeason || league.nextSeasonId)
     throw new Error("This league is not in its off-season.");
   assertFree(isBusy(team, league) ? [team] : []);
-  await closeTeamSeason(league, team, rngFrom(random));
+  await closeTeamSeason(league, team, { rng: rngFrom(random), places: await playOffPlacesOf(league) });
   return team;
 }
 

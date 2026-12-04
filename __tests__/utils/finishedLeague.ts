@@ -4,7 +4,7 @@ import { createComputerTeamFromTemplate } from "../../src/competition/computerTe
 import { fixtureContext } from "../../src/competition/fixtureContext";
 import { getCompetition, saveCompetition } from "../../src/competition/repository";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";
-import type { CompetitionEntrant, LeagueDoc } from "../../src/competition/types";
+import type { CompetitionDoc, CompetitionEntrant, CompetitionType, LeagueDoc } from "../../src/competition/types";
 import { getTeamById, saveTeam } from "../../src/game/managers/TeamManager";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import type { Team } from "../../src/types/Team";
@@ -25,11 +25,11 @@ function clearPostGame(teamId: string): Promise<void> {
   return saveTeam(team);
 }
 
-async function playOut(league: LeagueDoc): Promise<LeagueDoc> {
+export async function playOutCompetition(type: CompetitionType, id: string): Promise<CompetitionDoc> {
   for (let guard = 0; guard < 40; guard++) {
-    const current = fixtureValue(await getCompetition("league", league.id));
+    const current = fixtureValue(await getCompetition(type, id));
     const fixture = current.fixtures.find((candidate) => candidate.status === "ready");
-    if (!fixture) return current.type === "league" ? current : league;
+    if (!fixture) return current;
     await recordCompetitionFixture({
       context: fixtureContext({ competition: current, fixtureId: fixture.id, playedVia: "reported" }),
       homeScore: 1,
@@ -37,7 +37,12 @@ async function playOut(league: LeagueDoc): Promise<LeagueDoc> {
     });
     for (const entrant of current.entrants) await clearPostGame(entrant.teamId);
   }
-  throw new Error("The league did not finish.");
+  throw new Error("The competition did not finish.");
+}
+
+async function playOut(league: LeagueDoc): Promise<LeagueDoc> {
+  const finished = await playOutCompetition("league", league.id);
+  return finished.type === "league" ? finished : league;
 }
 
 export async function finishedLeague() {
