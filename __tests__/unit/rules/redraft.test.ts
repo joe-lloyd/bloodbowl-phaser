@@ -177,5 +177,13 @@ describe("redraft edge cases", () => {
     expect(applyRedraft(team, choice, 2_000_000)).toBeUndefined();
     expect(team.players).toHaveLength(12);
   });
-});
 
+  it("refuses Assistant Coaches for a Street Bowl team", () => {
+    const team = clubTeam();
+    team.gameType = "street-bowl";
+    const choice = { ...currentLineUp(team), keep: [], rerolls: 0, apothecary: false, cheerleaders: 0, coaches: 1 };
+
+    expect(applyRedraft(team, choice, 2_000_000)).toBe("Street Bowl teams cannot have Assistant Coaches.");
+    expect(team.coaches).not.toBe(1);
+  });
+});

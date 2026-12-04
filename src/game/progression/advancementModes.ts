@@ -585,10 +585,16 @@ export function rollDraftOffers(
   matchId: string
 ): DraftOutcome {
   const outcome: DraftOutcome = { offers: [], released: [] };
+  const offered = new Set(
+    (team.pendingDevelopment ?? []).flatMap((entry) =>
+      entry.kind === "drafted-player-offer" ? [entry.playerId] : []
+    )
+  );
   const candidates = team.players.filter(
     (player) =>
       player.status !== PlayerStatus.DEAD &&
       !player.injuries.includes(InjuryType.DEAD) &&
+      !offered.has(player.id) &&
       addedSkillCount(player) >= 1
   );
   for (const player of candidates) {

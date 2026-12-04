@@ -39,4 +39,17 @@ describe("settling a computer club's pro offers before its redraft", () => {
     expect(team.players.map((player) => player.id)).not.toContain(fixtureValue(lost).id);
     expect(team.players).toHaveLength(players - 1);
   });
+
+  it("rolls no second offer for a player whose first offer still waits", () => {
+    const template = fixtureValue(getComputerTeamTemplates()[0]);
+    const team = createComputerTeamFromTemplate(template.id, { advancementMode: "advanced-league" });
+    const player = fixtureValue(team.players[0]);
+    player.advancements = [block];
+    team.treasury = 10 * draftedPlayerPrice(player);
+
+    rollDraftOffers(team, { rollDie: () => 1 }, "match-1");
+    rollDraftOffers(team, { rollDie: () => 1 }, "season-1");
+
+    expect((team.pendingDevelopment ?? []).map((entry) => entry.kind === "drafted-player-offer" && entry.playerId)).toEqual([player.id]);
+  });
 });

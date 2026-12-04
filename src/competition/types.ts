@@ -139,9 +139,19 @@ export interface CompetitionBase {
   online?: OnlineSetup;
 }
 
+export interface OffSeasonRedrafts {
+  redrafted: string[];
+}
+
 export interface LeagueDoc extends CompetitionBase {
   type: "league";
   points: LeaguePoints;
+
+  season?: number;
+  previousSeasonId?: string;
+  nextSeasonId?: string;
+  redraftBase?: number;
+  offSeason?: OffSeasonRedrafts;
 }
 
 export interface TournamentDoc extends CompetitionBase {
