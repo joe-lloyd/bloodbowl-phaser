@@ -45,6 +45,7 @@ import {
 } from "./matchStart";
 import { followMatchWithCamera } from "./matchCamera";
 import { subscribeWallHits } from "./wallHitEffects";
+import { keepScreenAwake, type ScreenWake } from "../boundary/screenWake";
 import * as board from "./boardSprites";
 import { subscribeBoardEvents, subscribeTurnMarkers } from "./boardEvents";
 import { wirePointerInput, wireTouchInput } from "./boardInput";
@@ -104,6 +105,7 @@ export class GameScene extends Phaser.Scene {
   public competitionContext: (CompetitionContext) | undefined;
   private autosave: MatchAutosave | null = null;
   private diceLog: { dispose(): void } | null = null;
+  private screenWake: ScreenWake | null = null;
   private resumedMatch = false;
   private autosaveEnabled = false;
 
@@ -283,6 +285,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     if (this.autosaveEnabled) this.autosave = startAutosave(this);
+    this.screenWake?.dispose();
+    this.screenWake = keepScreenAwake();
 
     subscribeTurnMarkers(this);
     subscribeWallHits(this);
@@ -310,6 +314,8 @@ export class GameScene extends Phaser.Scene {
     this.autosave = null;
     this.diceLog?.dispose();
     this.diceLog = null;
+    this.screenWake?.dispose();
+    this.screenWake = null;
 
     for (const unsubscribe of this.busSubscriptions) {
       unsubscribe();
