@@ -417,27 +417,44 @@ function union(handOffSpent: boolean, theirs = OPEN_FIELD): HeadlessGame {
   return subject;
 }
 
+function lastTurnScorer(): HeadlessGame {
+  const subject = match(
+    {
+      turn: 6,
+      team1Roster: RosterName.ELVEN_UNION,
+      team1Placements: [
+        { ...at(0, 12, 5), hasBall: true, stats: { MA: 4 } },
+        { ...at(1, 12, 7), stats: { MA: 8 } },
+      ],
+      team2Placements: [at(0, 3, 2), at(1, 3, 9)],
+    },
+    1
+  );
+  const turn = subject.ctx.gameService.getState().turn;
+  turn.spend = { ...turn.spend, handOffs: 1 };
+  return subject;
+}
+
 describe("Fumblerooski", () => {
-  it("leaves the ball for a faster team-mate with an open run once the Hand-off is spent", async () => {
-    const subject = union(true);
+  it("leaves the ball for a faster team-mate who can still score this half", async () => {
+    const subject = lastTurnScorer();
     const [declare, drop, end, pickup] = await planSteps(subject, 4);
-    expect(declare).toEqual({
-      type: "declare-action",
-      playerId: id(subject, 0),
-      action: "move",
-    });
-    expect(drop).toEqual({
-      type: "fumblerooski",
-      playerId: id(subject, 0),
-      x: 7,
-      y: 6,
-    });
-    expect(end).toEqual({ type: "end-activation", playerId: id(subject, 0) });
-    expect(pickup).toEqual({
-      type: "declare-action",
-      playerId: fixtureValue(subject.ctx.teams[0].players[1]).id,
-      action: "move",
-    });
+    expect([declare, drop, end, pickup]).toEqual([
+      { type: "declare-action", playerId: id(subject, 0), action: "move" },
+      { type: "fumblerooski", playerId: id(subject, 0), x: 12, y: 6 },
+      { type: "end-activation", playerId: id(subject, 0) },
+      {
+        type: "declare-action",
+        playerId: fixtureValue(subject.ctx.teams[0].players[1]).id,
+        action: "move",
+      },
+    ]);
+  });
+
+  it("keeps the ball when the carrier's run and the team-mate's own move are worth more", async () => {
+    const subject = union(true);
+    const [declare, step] = await planSteps(subject, 2);
+    expect([declare?.type, step?.type]).toEqual(["declare-action", "move"]);
   });
 
   it("keeps the ball when the team-mate's run after the pick-up meets a screen", async () => {

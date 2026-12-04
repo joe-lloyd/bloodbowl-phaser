@@ -9,7 +9,7 @@ import {
   projectBoard,
   standing,
 } from "./board";
-import { type Context, context, gamble, tierFor } from "./activationContext";
+import { type Context, context, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
 import {
   carrierActivations,
@@ -107,12 +107,13 @@ function dropFor({ c, carrier, keep }: Drop, at: Square): Activation | null {
   for (const pickup of pickups(c, carrier, at)) {
     const { chance } = pickup.route;
     const value =
-      gamble(c, chance, heldValue(c, carrier, pickup)) - (1 - chance) * c.w.ballLoss;
+      chance * heldValue(c, carrier, pickup) -
+      (1 - chance) * (c.turnover + c.w.ballLoss);
     if (value <= keep || (best && value <= best.value)) continue;
     best = {
       player: carrier,
       action: "move",
-      intent: { kind: "fumblerooski", aim: at },
+      intent: { kind: "fumblerooski", aim: at, receiver: pickup.mate },
       tier: tierFor(chance, c.w.safeMove, "handoff"),
       value,
       rolls: [],
