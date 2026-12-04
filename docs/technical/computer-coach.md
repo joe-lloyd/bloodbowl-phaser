@@ -173,6 +173,25 @@ ball, such as a block, a pick-up, a carrier move or a pass, earns
 turns out. So safe moves usually go first, risky ones last, and a block or
 pick-up that tells the rest what to do can still go early.
 
+The team-mates' plans hold each once-per-turn action at most once: one
+Blitz, one Foul, one Pass and one Hand-off, given to the team-mates who gain
+most by them. The same count prices what a failed roll loses. Until 4
+December the turn added every team-mate's best plan, so when five players
+could blitz their carrier it counted five Blitzes. Any move by a sixth player
+kept all five, while the Blitz itself paid for the four it spent. The coach
+moved everyone else first and blitzed last, or not at all.
+
+TG11's miner had found the search blitzing where the planner moved a
+support player on 428 boards, and where it blocked on 66. Repriced on the
+held-out half of those boards, the planner now takes the search's choice,
+or one within its noise, on 33.0% of the move-to-blitz boards and 18.8% of
+the block-to-blitz boards, from none. Over all 2,704 held-out boards
+agreement went from 75.0% to 76.1%, and the chosen option's saved mean rose
+by 0.0028 touchdowns a decision, ±0.0019. On the 628 held-out boards where
+the planner's choice had the best mean and was not a Blitz, it kept 96.7%.
+The planner blitzes at 31% of these declarations, from 16%.
+`scripts/coach/disagreements/reprice.ts` replays the measure.
+
 Knocking down their carrier adds `stopScore` times a touchdown times his
 chance to reach our end zone next turn. A Goblin then blocks uphill into
 an Ogre carrier who would score next turn, and leaves one who cannot.

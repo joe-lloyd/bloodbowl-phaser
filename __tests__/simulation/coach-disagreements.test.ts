@@ -51,8 +51,8 @@ describe("the disagreement miner", () => {
     const lesson = await teach(carrierOrBlitz, budget);
     expect(lesson?.clear).toBe(true);
     expect(lesson?.best).toBe(3);
-    expect(lesson?.gap).toBeCloseTo(0.3295, 4);
-    expect(lesson?.se).toBeCloseTo(0.0787, 4);
+    expect(lesson?.gap).toBeCloseTo(0.3859, 4);
+    expect(lesson?.se).toBeCloseTo(0.0493, 4);
     const { team, ...board } = lesson?.situation ?? { team: { players: [] } };
     expect(board).toEqual({
       ball: "ours",
@@ -76,9 +76,9 @@ describe("the disagreement miner", () => {
       ],
     ]);
     expect(lesson?.options.map((o) => ({ ...o.choice, price: Math.round(o.choice.price) }))).toEqual([
-      { kind: "move", intent: "carrier", price: 40, rolls: [], carrier: true, from: { x: 6, y: 3 }, aim: { x: 8, y: 2 } },
-      { kind: "hand-off", intent: "handoff", price: 37, rolls: ["catch 3+"], carrier: true, from: { x: 6, y: 3 }, aim: { x: 8, y: 3 } },
-      { kind: "move", intent: "reposition", price: 37, rolls: [], carrier: false, from: { x: 8, y: 5 }, aim: { x: 7, y: 2 } },
+      { kind: "move", intent: "carrier", price: 32, rolls: [], carrier: true, from: { x: 6, y: 3 }, aim: { x: 8, y: 2 } },
+      { kind: "hand-off", intent: "handoff", price: 30, rolls: ["catch 3+"], carrier: true, from: { x: 6, y: 3 }, aim: { x: 8, y: 3 } },
+      { kind: "move", intent: "reposition", price: 28, rolls: [], carrier: false, from: { x: 8, y: 5 }, aim: { x: 7, y: 2 } },
       { kind: "blitz", intent: "blitz", price: 27, rolls: [], carrier: false, from: { x: 5, y: 4 }, aim: { x: 10, y: 5 } },
     ]);
     const matches = lesson ? [{ seed: 1, gameType: "sevens" as const, declarations: 1, skipped: 0, lessons: [lesson] }] : [];

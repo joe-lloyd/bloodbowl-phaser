@@ -104,38 +104,71 @@ export function turnOf(
       })),
     ])
   );
-  const total = [...planned.values()].reduce(
-    (sum, list) => sum + top(list, every),
-    0
-  );
+  const once = onceActions(board);
   const ball = firstBall(board);
   return {
     planned,
-    total,
-    once: onceActions(board),
+    total: kept({ planned, once }, { without: new Set(), keeps: every }),
+    once,
     reactors: reactorsOf(board, planned),
     ball: ball.kind === "none" ? null : ball.at,
     keptBack: c.w.keptBack,
   };
 }
 
-export const turnLeft = (turn: Turn, player: Player): number =>
-  turn.total - top(turn.planned.get(player.id) ?? [], every);
+interface Keeping {
+  without: ReadonlySet<string>;
+  keeps: (p: Planned) => boolean;
+}
 
-function spoiled(turn: Turn, plan: Activation): number {
+function withOnce(
+  best: ReadonlyMap<number, number>,
+  extra: readonly number[]
+): Map<number, number> {
+  const next = new Map(best);
+  for (const [used, value] of best)
+    for (const [k, gain] of extra.entries()) {
+      const bit = 1 << k;
+      if (gain <= 0 || (used & bit) !== 0) continue;
+      next.set(used | bit, Math.max(next.get(used | bit) ?? 0, value + gain));
+    }
+  return next;
+}
+
+function kept(
+  { planned, once }: Pick<Turn, "planned" | "once">,
+  { without, keeps }: Keeping
+): number {
+  const actions = [...once];
+  let sum = 0;
+  let best = new Map([[0, 0]]);
+  for (const [id, list] of planned) {
+    if (without.has(id)) continue;
+    const allowed = list.filter((p) => keeps(p));
+    const base = top(allowed, (p) => !once.has(p.action));
+    sum += base;
+    best = withOnce(
+      best,
+      actions.map((a) => top(allowed, (p) => p.action === a) - base)
+    );
+  }
+  return sum + Math.max(...best.values());
+}
+
+export const turnLeft = (turn: Turn, player: Player): number =>
+  kept(turn, { without: new Set([player.id]), keeps: every });
+
+function keptAfter(turn: Turn, plan: Activation): number {
   const used = turn.once.has(plan.action) ? plan.action : null;
   const mate = mateOf(plan);
-  const keeps = (p: Planned) =>
-    p.action !== used &&
-    p.mate !== plan.player.id &&
-    (mate === null || p.mate !== mate);
   const thrown = plan.intent.kind === "throw-teammate" ? mate : null;
-  let lost = 0;
-  for (const [id, list] of turn.planned) {
-    if (id === plan.player.id) continue;
-    lost += top(list, every) - (id === thrown ? 0 : top(list, keeps));
-  }
-  return lost;
+  return kept(turn, {
+    without: new Set([plan.player.id, ...(thrown ? [thrown] : [])]),
+    keeps: (p) =>
+      p.action !== used &&
+      p.mate !== plan.player.id &&
+      (mate === null || p.mate !== mate),
+  });
 }
 
 type Tie = (a: Activation, b: Activation) => number;
@@ -147,12 +180,8 @@ export function rankTurn(
 ): Activation[] {
   return plans
     .map((plan) => {
-      const best = top(turn.planned.get(plan.player.id) ?? [], every);
       const value =
-        turn.total +
-        (plan.value - best) -
-        spoiled(turn, plan) +
-        optionValue(turn, plan);
+        plan.value + keptAfter(turn, plan) + optionValue(turn, plan);
       return { own: plan.value, plan: { ...plan, value } };
     })
     .sort(
