@@ -7,6 +7,7 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { RosterName } from "../../src/types/Team";
 import { GameEventNames } from "../../src/types/events";
+import { TraitKeyWord } from "../../src/types/Player";
 
 const BLOODLUST_FAILS_SEED = 7;
 const BLOODLUST_PASSES_SEED = 1;
@@ -102,5 +103,26 @@ describe("a Pass after a failed Bloodlust roll", () => {
     const thrown = await r.pass();
     expect(thrown.ok).toBe(true);
     expect(r.game.snapshot().ballPosition).not.toEqual(THROWER);
+  });
+
+  it("refuses a hand-off to a team-mate who is not a Thrall Lineman", async () => {
+    const game = new HeadlessGame({
+      scenario: scenario(5),
+      seed: BLOODLUST_FAILS_SEED,
+    });
+    const [thrower, , receiver] = game.ctx.teams[0].players;
+    if (!thrower || !receiver) throw new Error("scenario players missing");
+    receiver.keywords = receiver.keywords.filter((k) => k !== TraitKeyWord.THRALL);
+    receiver.gridPosition = { x: 11, y: 5 };
+    await game.execute({ type: "declare-action", playerId: thrower.id, action: "handoff" });
+    await game.execute({ type: "use-reaction", accept: false });
+    const point = await enumerateDecision(game, null);
+
+    expect(point.candidates.flatMap((c) => c.commands).filter((c) => c.type === "handoff")).toEqual([]);
+    const refused = await game.execute({ type: "handoff", playerId: thrower.id, targetId: receiver.id });
+    expect(refused.reason).toBe(
+      "command-failed: Thrall Lineman #1 must bite an adjacent Thrall Lineman first"
+    );
+    expect(game.snapshot().ballPosition).toEqual(THROWER);
   });
 });
