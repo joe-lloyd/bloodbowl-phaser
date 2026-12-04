@@ -101,6 +101,7 @@ test.describe("pitch geometry and the test bridge", () => {
       "cameraMoving",
       "cameraState",
       "canvasSize",
+      "dugoutToCanvas",
       "events",
       "pendingDecision",
       "phase",
