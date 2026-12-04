@@ -189,11 +189,15 @@ function commandVerdict(command: HeadlessCommand): string | null {
     return command.playerId === undefined && command.spell === undefined
       ? "keep"
       : "use";
+  if (command.type === "choose-interception")
+    return command.playerId === undefined ? "pass" : "try";
   return command.type === "choose-foul-assists" ? String(command.count) : null;
 }
 
 function choiceKey(context: CoachContext, choice: CoachChoice) {
   const command = context.point.candidates[choice.index]?.commands[0];
+  if (command?.type === "throw-teammate")
+    return `throw-teammate:swoop:${command.swoopFacing ?? "none"}`;
   const pending = context.point.pending;
   const verdict = command && commandVerdict(command);
   return verdict && pending
