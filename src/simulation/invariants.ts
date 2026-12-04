@@ -27,6 +27,7 @@ type Fail = (rule: string, message: string) => void;
 
 function squareChecks(
   onPitch: PlayerSnapshot[],
+  decisionPending: boolean,
   fail: Fail
 ): Map<string, PlayerSnapshot> {
   const occupied = new Map<string, PlayerSnapshot>();
@@ -43,7 +44,7 @@ function squareChecks(
       fail("player-in-bounds", `${where(p)} is off the pitch grid`);
     if (p.position && obstacleKindAt(p.position))
       fail("player-off-obstacles", `${where(p)} stands on an obstacle`);
-    if (!ON_PITCH_STATUSES.has(p.status)) {
+    if (!decisionPending && !ON_PITCH_STATUSES.has(p.status)) {
       fail(
         "on-pitch-status",
         `${where(p)} is on the pitch with status ${p.status}`
@@ -197,6 +198,7 @@ export function checkInvariants(
   const players = after.teams.flatMap((t) => t.players);
   const occupied = squareChecks(
     players.filter((p) => p.position),
+    decisionPending,
     fail
   );
   offPitchChecks(after, { players, decisionPending }, fail);

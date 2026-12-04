@@ -88,6 +88,19 @@ describe("rule monitor", () => {
     ]);
   });
 
+  it("waits for an open apothecary choice before judging a hurt player still on the pitch", () => {
+    const monitor = createRuleMonitor();
+    const before = playState();
+    const hurt = structuredClone(before);
+    fixtureValue(fixtureValue(hurt.teams[0]).players[0]).status =
+      PlayerStatus.INJURED;
+    const command = { type: "end-turn" as const };
+    expect([
+      rules(monitor.observe(command, before, hurt, true)),
+      rules(monitor.observe(command, before, hurt, false)),
+    ]).toEqual([[], ["on-pitch-status"]]);
+  });
+
   it("waits for a pending interception before judging the pass, and accepts a turnover", () => {
     const monitor = createRuleMonitor();
     const before = playState();
