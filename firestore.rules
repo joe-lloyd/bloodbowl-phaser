@@ -239,12 +239,28 @@ service cloud.firestore {
         : null;
     }
 
+    // Fixture i's loser, if that fixture sends its loser to this slot of
+    // `destination`, as a play-off semi-final does to the third-place game.
+    function loserFeeding(all, i, destination, slot) {
+      return all.size() > i
+          && all[i].status == 'complete'
+          && all[i].get('loserNextFixtureId', '') == destination.id
+          && all[i].get('loserNextSlot', '') == slot
+        ? (all[i].get('result', {}).get('winnerEntrantId', null) == all[i].homeEntrantId
+          ? all[i].awayEntrantId
+          : all[i].homeEntrantId)
+        : null;
+    }
+
     // An empty entrant slot only takes the winner of the fixture that feeds
-    // it, from this same write.
+    // it, or a semi-final's loser, from this same write.
     function entrantSlotKept(was, now, field, slot, all) {
       return was[field] == now[field]
         || (was[field] == null
-          && now[field] in [winnerFeeding(all, 0, was, slot),
+          && now[field] in [loserFeeding(all, 0, was, slot),
+                            loserFeeding(all, 1, was, slot),
+                            loserFeeding(all, 2, was, slot),
+                            winnerFeeding(all, 0, was, slot),
                             winnerFeeding(all, 1, was, slot),
                             winnerFeeding(all, 2, was, slot),
                             winnerFeeding(all, 3, was, slot),

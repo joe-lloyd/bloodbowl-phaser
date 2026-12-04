@@ -90,9 +90,19 @@ describe("a league's play-offs", () => {
     expect(getTeamById(anvils.id)?.treasury).toBe(before);
   });
 
-  it("is not offered for an online league", async () => {
-    const { league } = await finishedOnlineLeague();
+  it("runs online, and a computer team's leftover play-off lock does not block the off-season", async () => {
+    const { league, bot } = await finishedOnlineLeague();
+    expect(canStartPlayOffs(league)).toBe(true);
+    const started = await startLeaguePlayOffs(league);
+    expect(started.playOffs.online?.places).toBe(4);
+    expect(getTeamById(bot.id)?.activeCompetitionId).toBe(started.playOffs.id);
+    await playOutCompetition("tournament", started.playOffs.id);
+    const stuck = fixtureValue(getTeamById(bot.id));
+    stuck.activeCompetitionId = started.playOffs.id;
+    await saveTeam(stuck);
 
-    expect(canStartPlayOffs(league)).toBe(false);
+    await startOffSeason(started.league, { random: seeded, deadlineDays: 7 });
+
+    expect(getTeamById(bot.id)?.activeCompetitionId).toBeUndefined();
   });
 });
