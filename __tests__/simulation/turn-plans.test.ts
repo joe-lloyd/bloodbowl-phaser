@@ -206,7 +206,7 @@ describe("retained turn plans", () => {
       sequenceChance(stages, false, (player, skill) =>
         arbiter.skillRerollAvailable(player, skill)
       )
-    ).toBeCloseTo(175 / 216, 12);
+    ).toBeCloseTo(1225 / 1296, 12);
   });
 
   it("takes a prepared receiver toward the end zone instead of back to the cage", async () => {

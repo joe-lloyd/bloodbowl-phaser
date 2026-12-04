@@ -163,7 +163,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "Once a turn, re-rolls a failed catch.",
+    description: "Re-rolls a failed catch.",
   },
   Chainsaw: {
     kind: "trait",
@@ -570,7 +570,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "Once a turn, re-rolls a failed passing roll.",
+    description: "Re-rolls a failed passing roll on a Pass.",
   },
   "Pick-Me-Up": {
     kind: "trait",
@@ -843,7 +843,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "Once a turn, re-rolls a failed pick-up. Strip Ball cannot take the ball from this player.",
+    description: "Re-rolls a failed pick-up, but not on Secure the Ball. Strip Ball cannot take the ball from this player.",
   },
   Swoop: {
     kind: "trait",
