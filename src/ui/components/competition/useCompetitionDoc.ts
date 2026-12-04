@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { manageComputerTeams } from "../../../competition/computerTeams";
-import { walkOverNext } from "../../../competition/logic";
+import { placeSemiFinalLosers, walkOverNext } from "../../../competition/logic";
 import {
   getCompetition,
   subscribeCompetition,
+  updateCompetition,
 } from "../../../competition/repository";
 import { closeWalkovers } from "../../../competition/resultRecording";
 import { refreshEntrantDisplays } from "../../../competition/teamRefs";
@@ -24,10 +25,16 @@ export interface CompetitionState {
   setError: (error: string | null) => void;
 }
 
-function settled(competition: CompetitionDoc): Promise<CompetitionDoc> {
-  return walkOverNext(competition)
-    ? closeWalkovers(competition)
-    : Promise.resolve(competition);
+async function losersPlaced(competition: CompetitionDoc): Promise<CompetitionDoc> {
+  const organizer = competition.organizerUid;
+  if (organizer && organizer !== getCurrentUser()?.uid) return competition;
+  if (!placeSemiFinalLosers(competition)) return competition;
+  return updateCompetition(competition.type, competition.id, placeSemiFinalLosers);
+}
+
+async function settled(competition: CompetitionDoc): Promise<CompetitionDoc> {
+  const closed = walkOverNext(competition) ? await closeWalkovers(competition) : competition;
+  return losersPlaced(closed);
 }
 
 function managed(

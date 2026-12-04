@@ -83,6 +83,36 @@ function advanceWinner(
     );
 }
 
+function loserOf(fixture: CompetitionFixture): string | null {
+  const winner = fixture.result?.winnerEntrantId;
+  if (fixture.status !== "complete" || !winner) return null;
+  return fixture.homeEntrantId === winner ? fixture.awayEntrantId : fixture.homeEntrantId;
+}
+
+function slotOf(fixture: CompetitionFixture, slot: "home" | "away"): string | null {
+  return slot === "home" ? fixture.homeEntrantId : fixture.awayEntrantId;
+}
+
+function unplacedLosers(fixtures: readonly CompetitionFixture[]): CompetitionFixture[] {
+  return fixtures.filter((fixture) => {
+    const loser = loserOf(fixture);
+    const target = fixtures.find((candidate) => candidate.id === fixture.loserNextFixtureId);
+    if (loser === null || target === undefined || fixture.loserNextSlot === undefined) return false;
+    return slotOf(target, fixture.loserNextSlot) === null;
+  });
+}
+
+export function placeSemiFinalLosers(competition: CompetitionDoc): CompetitionDoc | null {
+  const waiting = unplacedLosers(competition.fixtures);
+  if (waiting.length === 0) return null;
+  const fixtures = structuredClone(competition.fixtures);
+  for (const fixture of waiting) {
+    const loser = loserOf(fixture);
+    if (loser) fillSlot(fixtures, { id: fixture.loserNextFixtureId, slot: fixture.loserNextSlot }, loser);
+  }
+  return { ...competition, fixtures, updatedAt: Date.now() };
+}
+
 function byeWinner(
   fixture: CompetitionFixture,
   fixtures: CompetitionFixture[]

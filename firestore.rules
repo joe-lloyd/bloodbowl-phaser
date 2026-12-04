@@ -239,36 +239,19 @@ service cloud.firestore {
         : null;
     }
 
-    // The loser of the semi-final this write completes, when the stored
-    // semi-final sends its loser to this slot of the third-place game. A
-    // report changes the semi-final first, so it is the first changed fixture.
-    // The links come from the stored fixture, not from this write.
-    function loserFeeding(wasAll, nowAll, destination, slot) {
-      return nowAll[0].status == 'complete'
-          && wasAll[0].get('loserNextFixtureId', '') == destination.id
-          && wasAll[0].get('loserNextSlot', '') == slot
-        ? (nowAll[0].result.get('winnerEntrantId', null) == wasAll[0].homeEntrantId
-          ? wasAll[0].awayEntrantId
-          : wasAll[0].homeEntrantId)
-        : null;
-    }
-
     // An empty entrant slot only takes the winner of the fixture that feeds
-    // it, from this same write. The third-place game's slots take a
-    // semi-final's loser instead.
-    function entrantSlotKept(was, now, field, slot, all, wasAll) {
+    // it, from this same write.
+    function entrantSlotKept(was, now, field, slot, all) {
       return was[field] == now[field]
         || (was[field] == null
-          && (now[field] in [winnerFeeding(all, 0, was, slot),
-                             winnerFeeding(all, 1, was, slot),
-                             winnerFeeding(all, 2, was, slot),
-                             winnerFeeding(all, 3, was, slot),
-                             winnerFeeding(all, 4, was, slot),
-                             winnerFeeding(all, 5, was, slot),
-                             winnerFeeding(all, 6, was, slot),
-                             winnerFeeding(all, 7, was, slot)]
-            || (was.get('thirdPlace', false) == true
-              && now[field] == loserFeeding(wasAll, all, was, slot))));
+          && now[field] in [winnerFeeding(all, 0, was, slot),
+                            winnerFeeding(all, 1, was, slot),
+                            winnerFeeding(all, 2, was, slot),
+                            winnerFeeding(all, 3, was, slot),
+                            winnerFeeding(all, 4, was, slot),
+                            winnerFeeding(all, 5, was, slot),
+                            winnerFeeding(all, 6, was, slot),
+                            winnerFeeding(all, 7, was, slot)]);
     }
 
     // Rules cannot search a list, so the writer names their entrant by its
@@ -366,8 +349,8 @@ service cloud.firestore {
           && now[i].id == was[i].id
           && now[i].round == was[i].round
           && now[i].order == was[i].order
-          && entrantSlotKept(was[i], now[i], 'homeEntrantId', 'home', now, was)
-          && entrantSlotKept(was[i], now[i], 'awayEntrantId', 'away', now, was)
+          && entrantSlotKept(was[i], now[i], 'homeEntrantId', 'home', now)
+          && entrantSlotKept(was[i], now[i], 'awayEntrantId', 'away', now)
           && linkKept(was[i], now[i], 'nextFixtureId')
           && linkKept(was[i], now[i], 'nextSlot')
           && linkKept(was[i], now[i], 'sourceFixtureIds')

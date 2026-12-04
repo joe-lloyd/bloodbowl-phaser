@@ -366,7 +366,21 @@ function recordFixtureTransaction(
   applyFixtureWinnings(next, { competition: latest, fixture }, request);
   markPlayedVia(next, context);
   markReporter(next, fixture, uid);
+  leaveLoserSlotsToOrganizer(next, latest, { uid, reported: fixture.id });
   return next;
+}
+
+function leaveLoserSlotsToOrganizer(
+  next: CompetitionDoc,
+  latest: CompetitionDoc,
+  { uid, reported }: { uid: string | undefined; reported: string }
+): void {
+  if (!latest.organizerUid || uid === latest.organizerUid) return;
+  next.fixtures = next.fixtures.map((fixture) =>
+    fixture.thirdPlace && fixture.id !== reported
+      ? (latest.fixtures.find((stored) => stored.id === fixture.id) ?? fixture)
+      : fixture
+  );
 }
 
 function markPlayedVia(next: CompetitionDoc, context: CompetitionContext): void {

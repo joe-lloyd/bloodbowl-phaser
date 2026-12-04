@@ -1,8 +1,8 @@
 import { createCompetition } from "../../src/competition/create";
-import { computeStandings, generateRoundRobin } from "../../src/competition/logic";
+import { computeStandings, generateRoundRobin, placeSemiFinalLosers } from "../../src/competition/logic";
 import { createComputerTeamFromTemplate } from "../../src/competition/computerTeamTemplates";
 import { fixtureContext } from "../../src/competition/fixtureContext";
-import { getCompetition, saveCompetition } from "../../src/competition/repository";
+import { getCompetition, saveCompetition, updateCompetition } from "../../src/competition/repository";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";
 import type { CompetitionDoc, CompetitionEntrant, CompetitionType, LeagueDoc } from "../../src/competition/types";
 import { getTeamById, saveTeam } from "../../src/game/managers/TeamManager";
@@ -36,6 +36,7 @@ export async function playOutCompetition(type: CompetitionType, id: string): Pro
       awayScore: 0,
     });
     for (const entrant of current.entrants) await clearPostGame(entrant.teamId);
+    await updateCompetition(type, id, placeSemiFinalLosers);
   }
   throw new Error("The competition did not finish.");
 }

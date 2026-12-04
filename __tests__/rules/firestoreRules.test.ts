@@ -73,12 +73,13 @@ import {
   recordCompetitionFixture,
   withdrawFromCompetition,
 } from "../../src/competition/resultRecording";
-import { getCompetition } from "../../src/competition/repository";
+import { getCompetition, updateCompetition } from "../../src/competition/repository";
 import {
   computeStandings,
   generateRoundRobin,
   generatePlayOffs,
   generateSingleElimination,
+  placeSemiFinalLosers,
   seedEntrants,
 } from "../../src/competition/logic";
 import {
@@ -1079,21 +1080,27 @@ describe.skipIf(!EMULATOR)("firestore.rules", () => {
       expect([next.homeEntrantId, next.awayEntrantId]).toContain(winner);
     });
 
-    it("can report a play-off semi-final, which sends the loser to the third-place game", async () => {
+    it("can report a play-off semi-final, and the organizer then fills the third-place game", async () => {
       const comp = await tournament(undefined, true);
       const semi = fixtureValue(
         comp.fixtures.find(
           (f) => f.status === "ready" && [f.homeEntrantId, f.awayEntrantId].includes(`e-${GUEST}`)
         )
       );
-      const updated = await as(GUEST, () =>
+      const reported = await as(GUEST, () =>
         recordCompetitionFixture({
           context: context(comp, semi.id),
           homeScore: 2,
           awayScore: 1,
         })
       );
-      const third = fixtureValue(updated.fixtures.find((f) => f.thirdPlace));
+      const waiting = fixtureValue(reported.fixtures.find((f) => f.thirdPlace));
+      expect([waiting.homeEntrantId, waiting.awayEntrantId]).toEqual([null, null]);
+
+      const placed = await as(ORGANIZER, () =>
+        updateCompetition("tournament", comp.id, placeSemiFinalLosers)
+      );
+      const third = fixtureValue(placed.fixtures.find((f) => f.thirdPlace));
       expect([third.homeEntrantId, third.awayEntrantId]).toContain(semi.awayEntrantId);
     });
 
