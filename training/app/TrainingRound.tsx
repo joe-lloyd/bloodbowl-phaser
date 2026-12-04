@@ -93,6 +93,7 @@ function Guard({ rows }: { rows: GuardRow[] }) {
 }
 
 function Replications({ round }: { round: RoundView }) {
+  const unfinished = round.state === "replicating" ? "playing" : "not finished";
   return round.replications.map(({ bucket, result }) => {
     const label =
       round.scorecard?.buckets.find((b) => b.id === bucket)?.label ?? bucket;
@@ -102,7 +103,7 @@ function Replications({ round }: { round: RoundView }) {
         {label} replication:{" "}
         {row
           ? `${signed(row.change.value)} (${between(row.change)})`
-          : "playing"}
+          : unfinished}
       </p>
     );
   });
