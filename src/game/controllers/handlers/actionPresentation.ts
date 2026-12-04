@@ -3,6 +3,7 @@ import { type GameEventMap, type IEventBus } from "../../../services/EventBus";
 import { scopeEventBus } from "../../../services/scopedEventBus";
 import { GameEventNames } from "../../../types/events";
 import { DiceWatch } from "../../presentation/diceWatch";
+import { jumpStyleOf, type JumpStyle } from "../../presentation/jumpMotion";
 
 export function facingDirection(dx: number): number {
   const direction = Math.sign(dx);
@@ -11,8 +12,11 @@ export function facingDirection(dx: number): number {
 
 type ActionScene = Pick<
   KickoffScene,
-  "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong"
+  "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"
 > & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition"> };
+
+type MovedEvent = GameEventMap[typeof GameEventNames.PlayerMoved];
+type MovingSprite = KickoffScene["playerSprites"] extends ReadonlyMap<string, infer S> ? S : never;
 
 export class ActionPresentation {
   private readonly scene: ActionScene;
@@ -67,6 +71,14 @@ export class ActionPresentation {
       });
   }
 
+  private moveBall(data: MovedEvent, style: JumpStyle | null): void {
+    const { ballFrom, ballPath } = data;
+    const to = ballPath?.at(-1);
+    if (!ballFrom || !ballPath || !to) return;
+    if (style) this.scene.animateBallJump({ from: ballFrom, to, style });
+    else this.scene.animateBallAlong(ballFrom, ballPath, (data.ballJoinStep ?? 0) * 180);
+  }
+
   private handlePlayerMove(
     data: GameEventMap[typeof GameEventNames.PlayerMoved]
   ): void {
@@ -92,16 +104,9 @@ export class ActionPresentation {
     sprite.motion = sprite.motion
       .then(() => this.dice.landed())
       .then(async () => {
-        if (data.ballFrom && data.ballPath && data.ballPath.length > 0) {
-          this.scene.animateBallAlong(
-            data.ballFrom,
-            data.ballPath,
-            (data.ballJoinStep ?? 0) * 180
-          );
-        }
-        await (data.thrown
-          ? sprite.animateThrow(pixelPath)
-          : sprite.animateMovement(pixelPath));
+        const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
+        this.moveBall(data, style);
+        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style });
         this.scene.refreshDugouts();
         if (data.followUpData) {
           this.eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
@@ -148,4 +153,14 @@ export class ActionPresentation {
         },
       });
     };
+}
+
+function moveSprite(
+  sprite: MovingSprite,
+  path: { x: number; y: number }[],
+  kind: { thrown: boolean; style: JumpStyle | null }
+): Promise<void> {
+  if (kind.thrown) return sprite.animateThrow(path);
+  if (kind.style) return sprite.animateJump(path, kind.style);
+  return sprite.animateMovement(path);
 }

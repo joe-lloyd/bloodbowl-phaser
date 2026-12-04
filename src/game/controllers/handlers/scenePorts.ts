@@ -8,7 +8,7 @@ import type { FormationManager } from "../../managers/FormationManager";
 import type { PlayerPlacementController } from "../PlayerPlacementController";
 
 type PlayerVisual = Pick<PlayerSprite, "x" | "y" | "motion" | "updateStatus" | "animateMovement" |
-  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction"> &
+  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer"> &
   Commands<Pick<PlayerSprite, "setAlpha" | "setVisible">>;
 
 type BallVisual = Pick<BallSprite, "flyTo" | "bounce">;
@@ -17,7 +17,7 @@ type Graphics = Commands<Pick<Phaser.GameObjects.Graphics, "destroy" | "setDepth
   "fillPoints" | "fillCircle" | "setPosition" | "setScale">>;
 type SceneTweens = Commands<Pick<Phaser.Tweens.TweenManager, "add" | "addCounter">>;
 
-export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts" | "animateBallAlong"> & {
+export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
   pitch: PhasePitch & Pick<Pitch, "markKickTarget" | "clearKickTarget">;
@@ -25,7 +25,7 @@ export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallV
 };
 
 export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "refreshDugouts" |
-  "animateBallAlong" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
+  "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
   pitch: PhasePitch;

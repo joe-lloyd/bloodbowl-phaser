@@ -583,6 +583,12 @@ export class GameScene extends Phaser.Scene {
     board.animateBallAlong(this, from, path, delayMs);
   }
 
+  public animateBallJump(
+    jump: Parameters<typeof board.animateBallJump>[1]
+  ): void {
+    board.animateBallJump(this, jump);
+  }
+
   public placeBallVisual(x: number, y: number, height = 0): void {
     board.placeBallVisual(this, x, y, height);
   }
