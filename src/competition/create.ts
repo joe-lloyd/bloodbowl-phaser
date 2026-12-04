@@ -168,6 +168,9 @@ export async function assertTeamsCanEnter({
         `${existing?.name ?? "another active competition"}.`
     );
   }
+  const redrafting = teams.find((team) => team.pendingRedraft);
+  if (redrafting)
+    throw new Error(`${redrafting.name} has a redraft waiting for its league's next season.`);
   const illegal = teams.filter((team) =>
     isIllegal(team, { ruleset, gameType })
   );

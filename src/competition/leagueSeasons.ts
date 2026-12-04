@@ -76,7 +76,7 @@ async function closeEntrantSeason(
     league.standings.find((standing) => standing.entrantId === entrant.id)
   );
   if (team.computerCoached) {
-    redraftComputerTeam(team, pendingRedraftBudget(team, pending), rng);
+    redraftComputerTeam(team, (settled) => pendingRedraftBudget(settled, pending), rng);
   } else {
     team.pendingRedraft = pending;
   }
@@ -84,11 +84,23 @@ async function closeEntrantSeason(
   return team.computerCoached ? entrant.id : undefined;
 }
 
+function busyElsewhere(league: LeagueDoc): Team[] {
+  return league.entrants.flatMap((entrant) => {
+    const team = entrantTeam(entrant);
+    return team && (team.activeCompetitionId ?? team.pendingRedraft) ? [team] : [];
+  });
+}
+
 export async function startOffSeason(
   league: LeagueDoc,
   random: Random = Math.random
 ): Promise<LeagueDoc> {
   if (!canStartOffSeason(league)) throw new Error("This league cannot start an off-season.");
+  const busy = busyElsewhere(league);
+  if (busy.length > 0)
+    throw new Error(
+      `${busy.map((team) => team.name).join(", ")} must finish another competition or redraft first.`
+    );
   const rng = new RNGService(Math.floor(random() * 2 ** 31));
   const redrafted: string[] = [];
   for (const entrant of league.entrants) {
@@ -129,7 +141,9 @@ export async function confirmLeagueRedraft(teamId: string, choice: RedraftChoice
 
 export function waitingForRedraft(league: LeagueDoc): CompetitionEntrant[] {
   const redrafted = new Set(league.offSeason?.redrafted);
-  return league.entrants.filter((entrant) => !redrafted.has(entrant.id));
+  return league.entrants.filter(
+    (entrant) => !redrafted.has(entrant.id) && entrantTeam(entrant) !== undefined
+  );
 }
 
 function roundGameTypes(league: LeagueDoc): GameType[] | undefined {
@@ -148,11 +162,7 @@ function seasonName(league: LeagueDoc, season: number): string {
 }
 
 function nextSeasonTeams(league: LeagueDoc): Team[] {
-  return league.entrants.map((entrant) => {
-    const team = entrantTeam(entrant);
-    if (!team) throw new Error(`${entrant.name} is no longer in the library.`);
-    return team;
-  });
+  return league.entrants.flatMap((entrant) => entrantTeam(entrant) ?? []);
 }
 
 function nextSeasonRules(league: LeagueDoc, season: number): CompetitionRules {

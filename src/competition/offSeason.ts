@@ -50,16 +50,20 @@ export function closeSeason(team: Team, rng: RNGService, season: number): void {
   rollDraftOffers(team, rng, `season-${String(season)}`);
 }
 
-export function redraftComputerTeam(team: Team, budget: number, rng: RNGService): void {
+export function redraftComputerTeam(
+  team: Team,
+  budgetFor: (team: Team) => number,
+  rng: RNGService
+): number {
   settleDraftOffers(team);
+  const budget = budgetFor(team);
   applyRedraft(team, computerRedraftChoice(team, budget), budget);
   manageComputerTeam(team, rng);
+  return budget;
 }
 
 function redraftRival(team: Team, wins: number, rng: RNGService): number {
-  const budget = redraftBudget(team.treasury, wins);
-  redraftComputerTeam(team, budget, rng);
-  return budget;
+  return redraftComputerTeam(team, (settled) => redraftBudget(settled.treasury, wins), rng);
 }
 
 function averageBudget(budgets: readonly number[]): number {

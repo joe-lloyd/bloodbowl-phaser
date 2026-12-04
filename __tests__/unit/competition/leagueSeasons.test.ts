@@ -13,7 +13,8 @@ import {
   waitingForRedraft,
 } from "../../../src/competition/leagueSeasons";
 import { getCompetition } from "../../../src/competition/repository";
-import { getTeamById } from "../../../src/game/managers/TeamManager";
+import { deleteTeam, getTeamById } from "../../../src/game/managers/TeamManager";
+import { createCompetition } from "../../../src/competition/create";
 import { finishedLeague, seeded } from "../../utils/finishedLeague";
 import { computerRedraftChoice } from "../../../src/game/rules/redraft";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
@@ -90,5 +91,55 @@ describe("a local league's next season", () => {
     );
     const old = fixtureValue(await getCompetition("league", league.id));
     expect(old.type === "league" && old.nextSeasonId).toBe(next.id);
+  });
+
+  it("drops a team deleted during the off-season and starts the season without it", async () => {
+    const { league, anvils, tusks } = await finishedLeague();
+    await startOffSeason(league, seeded);
+    await deleteTeam(tusks.id);
+    const current = fixtureValue(getTeamById(anvils.id));
+    const budget = pendingRedraftBudget(current, fixtureValue(current.pendingRedraft));
+    await confirmLeagueRedraft(anvils.id, computerRedraftChoice(current, budget));
+    const ready = fixtureValue(await getCompetition("league", league.id));
+    if (ready.type !== "league") throw new Error("not a league");
+
+    expect(waitingForRedraft(ready)).toEqual([]);
+    const next = await startNextSeason(ready);
+    expect(next.entrants.map((entrant) => entrant.teamId)).not.toContain(tusks.id);
+    expect(next.entrants).toHaveLength(3);
+  });
+
+  it("refuses an off-season while one of its teams plays in another league", async () => {
+    const { league, anvils } = await finishedLeague();
+    await createCompetition({
+      type: "league",
+      name: "Summer League",
+      organizerUid: null,
+      entrants: [
+        { team: fixtureValue(getTeamById(anvils.id)), ownerUid: null },
+        { computerTemplateId: "orc-reroll-roster" },
+      ],
+    });
+
+    await expect(startOffSeason(league, seeded)).rejects.toThrow(
+      "Altdorf Anvils must finish another competition or redraft first."
+    );
+  });
+
+  it("keeps a team with a redraft waiting out of other competitions", async () => {
+    const { league, anvils } = await finishedLeague();
+    await startOffSeason(league, seeded);
+
+    await expect(
+      createCompetition({
+        type: "league",
+        name: "Summer League",
+        organizerUid: null,
+        entrants: [
+          { team: fixtureValue(getTeamById(anvils.id)), ownerUid: null },
+          { computerTemplateId: "orc-reroll-roster" },
+        ],
+      })
+    ).rejects.toThrow("Altdorf Anvils has a redraft waiting for its league's next season.");
   });
 });

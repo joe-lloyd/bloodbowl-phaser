@@ -84,9 +84,17 @@ describe("a finished local league's off-season", () => {
     expect(buttons(container, "Redraft")).toHaveLength(2);
     expect(fixtureValue(buttons(container, "Start season 2")[0]).disabled).toBe(true);
 
+    await act(async () => {
+      fixtureValue(buttons(container, "Redraft")[1]).click();
+      await Promise.resolve();
+    });
+    await settle();
+    expect(container.textContent).toContain("Redraft Gutrot Tusks");
     await click(container, "Redraft");
     expect(container.textContent).toContain("Redraft Altdorf Anvils");
     expect(container.textContent).toContain("Budget 780k");
+    const kept = container.querySelectorAll<HTMLInputElement>("input[type=checkbox]:checked").length;
+    expect(kept).toBe(fixtureValue(getTeamById(anvils.id)).players.length);
     await click(container, "Confirm the redraft");
     expect(buttons(container, "Redraft")).toHaveLength(1);
 

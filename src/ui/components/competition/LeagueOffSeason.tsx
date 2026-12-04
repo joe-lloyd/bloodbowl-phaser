@@ -122,7 +122,7 @@ function OffSeasonUnderway({ league, onChange }: OffSeasonProps) {
         </ul>
       )}
       {redrafting && (
-        <Redrafting team={redrafting} league={league} onChange={onChange} onClose={() => { setRedrafting(null); }} />
+        <Redrafting key={redrafting.id} team={redrafting} league={league} onChange={onChange} onClose={() => { setRedrafting(null); }} />
       )}
       {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
       <HudButton variant="primary" disabled={busy || waiting.length > 0} onClick={() => void begin()}>

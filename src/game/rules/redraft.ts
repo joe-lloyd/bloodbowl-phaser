@@ -14,7 +14,7 @@ import {
 import { teamRerollPrice } from "./teamPricing";
 import { thousands } from "./club";
 import { rosterSlotsFor } from "./playerSlots";
-import { teamDraftRules } from "./draftRules";
+import { type SidelineStaff, draftStaffRefusal, teamDraftRules, teamGameTypeLabel } from "./draftRules";
 import { isLinemanPosition } from "./rosterLegality";
 
 export const REDRAFT_BASE_BUDGET = 600_000;
@@ -134,12 +134,27 @@ function countRefusal(count: number, max: number, name: string): string | undefi
     : undefined;
 }
 
+function staffChoiceRefusal(team: Team, choice: RedraftChoice): string | undefined {
+  const hired: [SidelineStaff, boolean][] = [
+    ["apothecary", choice.apothecary],
+    ["coach", choice.coaches > 0],
+    ["cheerleader", choice.cheerleaders > 0],
+  ];
+  const draft = teamDraftRules(team);
+  return hired
+    .filter(([, wanted]) => wanted)
+    .map(([staff]) => draftStaffRefusal(teamGameTypeLabel(team), draft, staff))
+    .find((refusal) => refusal !== undefined);
+}
+
 function choiceRefusal(team: Team, choice: RedraftChoice): string | undefined {
   const counts =
     countRefusal(choice.rerolls, MAX_TEAM_REROLLS, "team re-rolls") ??
     countRefusal(choice.coaches, MAX_ASSISTANT_COACHES, "Assistant Coaches") ??
     countRefusal(choice.cheerleaders, MAX_CHEERLEADERS, "Cheerleaders");
   if (counts) return counts;
+  const staff = staffChoiceRefusal(team, choice);
+  if (staff) return staff;
   if (choice.apothecary && !getRosterByRosterName(team.rosterName).apothecary)
     return `${team.rosterName} teams cannot hire an Apothecary.`;
   if (choice.keep.length > rosterSlotsFor(team))
