@@ -14,6 +14,7 @@ import {
 } from "../game/rules/winnings";
 import { type IRNGService, RNGService } from "../services/rng/RNGService";
 import {
+  placeSemiFinalLosers,
   recordLeagueResult,
   recordTournamentResult,
   walkOverNext,
@@ -336,11 +337,17 @@ function homeTeamIdOf(
   )?.teamId;
 }
 
+function withLosersPlaced(stored: CompetitionDoc, uid: string | undefined): CompetitionDoc {
+  if (stored.organizerUid && uid !== stored.organizerUid) return stored;
+  return placeSemiFinalLosers(stored) ?? stored;
+}
+
 function recordFixtureTransaction(
-  latest: CompetitionDoc,
+  stored: CompetitionDoc,
   request: FixtureRecord,
   uid: string | undefined
 ): CompetitionDoc | null {
+  const latest = withLosersPlaced(stored, uid);
   const { context, homeScore, awayScore, penalties } = request;
   const fixture = latest.fixtures.find(
     (candidate) => candidate.id === context.fixtureId
