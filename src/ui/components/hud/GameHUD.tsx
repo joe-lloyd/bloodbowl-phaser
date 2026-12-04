@@ -369,7 +369,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
         bottomRight={
           <>
             <SetupControls eventBus={eventBus} compact />
-            <div className="flex w-full min-h-0 flex-col items-end [&:has([data-decision-dialog])_.decision-actions]:hidden">
+            <div className="flex w-fit max-w-full min-h-0 flex-col items-end [&:has(>[data-testid=decision-dock]:not(:empty))]:w-full [&:has([data-decision-dialog])_.decision-actions]:hidden">
               {decisionDock}
               <div className="decision-actions flex w-fit min-w-[112px] flex-col items-end gap-2">
                 <PlayerActionMenu
