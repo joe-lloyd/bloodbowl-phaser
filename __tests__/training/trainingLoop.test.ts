@@ -157,7 +157,7 @@ describe("training loop", () => {
         "- Step: plus beat minus by +141.7 ± 8.3 over 24 fleet games, seeds from 1800000000.",
         "weights=$(mktemp)",
         `cat > "$weights" <<'JSON'`,
-        'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2000500000 BB7_LAB_TAG=repro-round-1 scripts/coach/policy-lab/daily-driver.sh study',
+        'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2000500000 BB7_LAB_TAG=repro-loop-20261128-120000-round-1-round-1 scripts/coach/policy-lab/daily-driver.sh study',
       ])
     );
     const missing = await run.call("get_pull_request_text", {
@@ -216,7 +216,7 @@ describe("training loop", () => {
       .split("\n")
       .filter((line) => line.includes("daily-driver.sh study"));
     expect(studies).toEqual([
-      'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2004500000 BB7_LAB_TAG=repro-round-2 scripts/coach/policy-lab/daily-driver.sh study',
+      'BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=street-bowl BB7_CONFIRMATION_SEED_BASE=2004500000 BB7_LAB_TAG=repro-loop-20261128-120000-round-2-round-2 scripts/coach/policy-lab/daily-driver.sh study',
     ]);
   });
 
