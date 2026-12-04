@@ -3,7 +3,11 @@ import { leaguePointsSchema } from "./LeaguePoints";
 import { competitionBaseSchema } from "./CompetitionBase";
 import type { LeagueDoc } from "../../competition/types";
 
-const offSeasonSchema = z.object({ redrafted: z.string().array() });
+const offSeasonSchema = z.object({
+  redrafted: z.string().array(),
+  deadline: z.number().exactOptional(),
+  dropped: z.string().array().exactOptional(),
+});
 
 export const leagueDocSchema: z.ZodType<LeagueDoc> = z.intersection(
   competitionBaseSchema,

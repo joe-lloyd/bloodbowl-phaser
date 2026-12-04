@@ -28,7 +28,7 @@ describe("a local league's next season", () => {
     const { league, anvils, tusks } = await finishedLeague();
     expect(league.status).toBe("complete");
 
-    const offSeason = await startOffSeason(league, seeded);
+    const offSeason = await startOffSeason(league, { random: seeded });
 
     expect(waitingForRedraft(offSeason).map((entrant) => entrant.teamId)).toEqual(
       expect.arrayContaining([anvils.id, tusks.id])
@@ -53,7 +53,7 @@ describe("a local league's next season", () => {
 
   it("prices the redraft from the draft budget, the treasury and the rulebook bonuses", async () => {
     const { league, anvils } = await finishedLeague();
-    await startOffSeason(league, seeded);
+    await startOffSeason(league, { random: seeded });
     const team = fixtureValue(getTeamById(anvils.id));
     const pending = fixtureValue(team.pendingRedraft);
     team.treasury = 50_000;
@@ -66,7 +66,7 @@ describe("a local league's next season", () => {
 
   it("refuses the next season until every coach has redrafted, then rolls the league over", async () => {
     const { league, anvils, tusks } = await finishedLeague();
-    const offSeason = await startOffSeason(league, seeded);
+    const offSeason = await startOffSeason(league, { random: seeded });
     await expect(startNextSeason(offSeason)).rejects.toThrow(/Still waiting for/);
 
     for (const team of [anvils, tusks]) {
@@ -95,7 +95,7 @@ describe("a local league's next season", () => {
 
   it("drops a team deleted during the off-season and starts the season without it", async () => {
     const { league, anvils, tusks } = await finishedLeague();
-    await startOffSeason(league, seeded);
+    await startOffSeason(league, { random: seeded });
     await deleteTeam(tusks.id);
     const current = fixtureValue(getTeamById(anvils.id));
     const budget = pendingRedraftBudget(current, fixtureValue(current.pendingRedraft));
@@ -121,14 +121,14 @@ describe("a local league's next season", () => {
       ],
     });
 
-    await expect(startOffSeason(league, seeded)).rejects.toThrow(
+    await expect(startOffSeason(league, { random: seeded })).rejects.toThrow(
       "Altdorf Anvils must finish another competition or redraft first."
     );
   });
 
   it("keeps a team with a redraft waiting out of other competitions", async () => {
     const { league, anvils } = await finishedLeague();
-    await startOffSeason(league, seeded);
+    await startOffSeason(league, { random: seeded });
 
     await expect(
       createCompetition({

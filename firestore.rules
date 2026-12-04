@@ -426,6 +426,22 @@ service cloud.firestore {
             && grew == -1 && coaches == -1));
     }
 
+    // During a league's off-season a coach marks their own team as
+    // redrafted: they add one entrant id that carries their uid and change
+    // nothing else.
+    function ownRedraftMarked() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let added = after.offSeason.redrafted.removeAll(before.offSeason.redrafted);
+      return request.auth.uid in before.participantUids
+        && before.get('nextSeasonId', null) == null
+        && after.diff(before).affectedKeys().hasOnly(['offSeason', 'updatedAt'])
+        && after.offSeason.diff(before.offSeason).affectedKeys().hasOnly(['redrafted'])
+        && before.offSeason.redrafted.removeAll(after.offSeason.redrafted).size() == 0
+        && added.size() == 1
+        && added[0].matches('coach:' + request.auth.uid + ':.+');
+    }
+
     // Organizers control competition structure and may report any fixture. A
     // participant may report their own fixtures and change their own entrant
     // (see the functions above).
@@ -448,7 +464,8 @@ service cloud.firestore {
             && draftKept()
             && entrantsKept(resource.data.entrants, request.resource.data.entrants)
             && fixturesKept(resource.data.fixtures, request.resource.data.fixtures))
-          || signupChangeAllowed());
+          || signupChangeAllowed()
+          || ownRedraftMarked());
       allow delete: if request.auth != null
         && resource.data.organizerUid == request.auth.uid;
     }

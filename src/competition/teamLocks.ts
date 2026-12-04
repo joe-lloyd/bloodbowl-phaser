@@ -1,5 +1,6 @@
-import { loadTeams } from "../game/managers/TeamManager";
+import { getTeamById, loadTeams } from "../game/managers/TeamManager";
 import type { Team } from "../types/Team";
+import { lockTeams } from "./create";
 import { findCompetitionById } from "./repository";
 import { clearActiveCompetition, releaseFinishedEntrant } from "./resultRecording";
 import type { CompetitionDoc } from "./types";
@@ -28,4 +29,17 @@ export async function releaseFinishedEntries(): Promise<void> {
     else if (lockIsStale(team, competition))
       await clearActiveCompetition(team.id, competitionId);
   }
+}
+
+export async function claimOwnEntries(
+  competition: CompetitionDoc,
+  uid: string | undefined
+): Promise<void> {
+  if (!uid || competition.status !== "active") return;
+  const unlocked = competition.entrants.flatMap((entrant) => {
+    if (entrant.ownerUid !== uid || entrant.withdrawn) return [];
+    const team = getTeamById(entrant.teamId);
+    return team && !team.activeCompetitionId && !team.computerCoached ? [team] : [];
+  });
+  await lockTeams(unlocked, competition.id);
 }
