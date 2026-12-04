@@ -415,8 +415,11 @@ per turn: `hurtRate` for injuries, `sendOffRate` for send-offs,
 coming within reach while he threatens to score. A Secret Weapon is sent
 off at every drive's end, so a Bribe is kept for a costly one.
 
-- The Apothecary saves half the patient's worth for the turns left. It is
-  kept for a likely casualty among costlier team-mates.
+- The Apothecary saves half a casualty's worth for the turns left. A
+  player knocked out on the pitch plays on, so he is worth the rest of the
+  drive and half the turns after it, and one knocked into the crowd only
+  the half after the drive. It is kept for a likely casualty among
+  costlier team-mates.
 - A potion's outcomes come from the engine's own table: the share that
   brings a player back, the share that harms him, and for a Superior
   Magic Potion a boost worth `potionBoost` of him. A Street Bowl potion
@@ -442,8 +445,12 @@ off at every drive's end, so a Bribe is kept for a costly one.
   Template and D6 distance.
 
 Razzle-Dazzle's second action is not priced yet. The lab grants
-Desperate Measures only with `--desperate-measures` in Sevens, and no lab
-team holds an Apothecary or prayers.
+Desperate Measures only with `--desperate-measures` in Sevens. No lab team
+holds an Apothecary unless the run passes `--apothecary`, and none holds
+prayers. With both teams given an Apothecary, 480 paired Sevens games on
+4 December took +0.62 points share, +0.21 to +1.25, against the coach
+that always used it. It kept the Apothecary 2.3 times per 100
+team-matches.
 
 ### The last turns of a half
 
