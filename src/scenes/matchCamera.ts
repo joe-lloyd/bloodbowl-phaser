@@ -8,6 +8,13 @@ import { activeLayout } from "../game/variants/activeMatch";
 import { PHONE_QUERY, matchesMedia } from "../game/presentation/phoneLayout";
 import { squaresOf, type BlockPair } from "./actionOnScreen";
 import { isInsideLayout } from "../game/variants/pitchLayouts";
+import { seatOf } from "../game/seating";
+import { sceneSeating } from "../game/controllers/sceneSeating";
+import { blockOf } from "../game/rules/frames";
+
+const OPENING_MOVE_MS = 900;
+
+const onPhone = () => matchesMedia(PHONE_QUERY);
 
 export function followMatchWithCamera(scene: GameScene): void {
   const subscribe = scene.subscribe.bind(scene);
@@ -94,15 +101,35 @@ export function followMatchWithCamera(scene: GameScene): void {
     if (scene.isSetupActive || choosingInterceptor) return;
     frameReach(scene, playerId, to, 900);
   });
+  const frameOnPhone = (points: { x: number; y: number }[]) => {
+    if (!onPhone()) return;
+    camera().release();
+    camera().fitPoints(points, OPENING_MOVE_MS);
+  };
+  subscribe(GameEventNames.Camera_ShowTeam, ({ teamId }) => {
+    frameOnPhone(scene.dugouts.get(teamId)?.getBounds() ?? []);
+  });
+  subscribe(GameEventNames.UI_ShowSetupControls, ({ activeTeam }) => {
+    if (!onPhone()) return;
+    camera().forgetCoachZoom();
+    camera().fitPoints(setupPoints(scene, activeTeam.id), OPENING_MOVE_MS);
+  });
   const framePair = (pair: BlockPair) => {
-    if (!matchesMedia(PHONE_QUERY)) return;
+    if (!onPhone()) return;
     camera().release();
     camera().focusSquares(squaresOf(scene, [pair.attackerId, pair.defenderId]));
   };
   subscribe(GameEventNames.UI_BlockDialog, framePair);
   subscribe(GameEventNames.BlockDiceRolled, framePair);
   subscribe(GameEventNames.PhaseChanged, ({ phase }) => {
-    if (phase === GamePhase.SETUP) camera().reset();
+    if (phase === GamePhase.SETUP && !onPhone()) camera().reset();
+  });
+  subscribe(GameEventNames.KickoffStarted, () => {
+    frameOnPhone(
+      teamSquares(scene).map((square) =>
+        scene.pitch.getPixelPosition(square.x, square.y)
+      )
+    );
   });
 
   let restored = false;
@@ -180,6 +207,22 @@ function teamSquares(scene: GameScene, teamId?: string, eligibleOnly = false) {
       ? [square]
       : [];
   });
+}
+
+function setupPoints(scene: GameScene, teamId: string) {
+  const { frame } = seatOf(sceneSeating(scene), teamId);
+  const zone = blockOf(
+    frame,
+    { min: 0, max: frame.arm.scrimmage },
+    frame.arm.setupAcross
+  );
+  const corners = [
+    zone.min,
+    { x: zone.max.x, y: zone.min.y },
+    { x: zone.min.x, y: zone.max.y },
+    zone.max,
+  ].map((square) => scene.pitch.getPixelPosition(square.x, square.y));
+  return [...corners, ...(scene.dugouts.get(teamId)?.getBounds() ?? [])];
 }
 
 function frameReach(

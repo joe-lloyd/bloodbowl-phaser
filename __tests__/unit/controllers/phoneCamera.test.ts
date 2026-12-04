@@ -105,6 +105,32 @@ function setup(size: { width: number; height: number }, phone = true) {
   };
 }
 
+type Rig = ReturnType<typeof setup>;
+
+function onScreen(camera: Rig["camera"], p: { x: number; y: number }) {
+  return {
+    x: camera.width / 2 + (p.x - camera.scrollX - camera.width / 2) * camera.zoom,
+    y: camera.height / 2 + (p.y - camera.scrollY - camera.height / 2) * camera.zoom,
+  };
+}
+
+function middleOf(squares: { x: number; y: number }[]) {
+  const points = squares.map((square) => at(square.x + 0.5, square.y + 0.5));
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  return {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) - 70 + Math.max(...ys) + 25) / 2,
+  };
+}
+
+function fitted(hud: ScreenRect[], squares: { x: number; y: number }[]) {
+  const rig = setup(LANDSCAPE);
+  rig.hud.push(...hud);
+  rig.controller.fitSquares(squares);
+  return rig;
+}
+
 const ball = { x: 2400, y: 1300 };
 
 const kick = () => {
@@ -288,6 +314,58 @@ describe("the camera on a phone, through a run of rolls", () => {
       const spot = onScreen(rig.camera);
       expect(spot.x).toBeCloseTo(settled.x);
       expect(spot.y).toBeCloseTo(settled.y);
+    });
+  });
+
+  describe("framing a team beside the setup panel", () => {
+    const setupPanel = { left: 616, top: 80, right: 836, bottom: 378 };
+    const openBeside = { x: (24 + 592) / 2, y: (108 + 366) / 2 };
+    const openWithout = { x: (24 + 820) / 2, y: (108 + 366) / 2 };
+    const team = [
+      { x: 2, y: 8 },
+      { x: 14, y: 2 },
+      { x: 8, y: 5 },
+    ];
+    const wide = [
+      { x: 19, y: 0 },
+      { x: 0, y: 10 },
+      { x: 10, y: 5 },
+    ];
+
+    it("uses the open side of the screen, so the whole team stays clear of the panel", () => {
+      const { camera } = fitted([setupPanel], team);
+      const z = camera.zoom;
+      const spots = team.map((square) => onScreen(camera, at(square.x + 0.5, square.y + 0.5)).x);
+      expect(Math.min(...spots) - 50 * z).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...spots) + 50 * z).toBeLessThanOrEqual(setupPanel.left);
+    });
+
+    it("keeps a frame on the team's middle when the panel opens during the glide", () => {
+      const rig = fitted([], wide);
+      rig.camera.panEffect.isRunning = true;
+      rig.hud.push(setupPanel);
+      rig.controller.refreshFraming();
+      const middle = onScreen(rig.camera, middleOf(wide));
+      expect(middle.x).toBeCloseTo(openBeside.x);
+      expect(middle.y).toBeCloseTo(openBeside.y);
+    });
+
+    it("re-aims when the panel closes during the glide", () => {
+      const rig = fitted([setupPanel], team);
+      rig.camera.panEffect.isRunning = true;
+      rig.hud.pop();
+      rig.controller.refreshFraming();
+      const middle = onScreen(rig.camera, middleOf(team));
+      expect(middle.x).toBeCloseTo(openWithout.x);
+      expect(middle.y).toBeCloseTo(openWithout.y);
+    });
+
+    it("stays put when the panel closes after the camera has arrived", () => {
+      const rig = fitted([setupPanel], team);
+      const arrived = onScreen(rig.camera, middleOf(team));
+      rig.hud.pop();
+      rig.controller.refreshFraming();
+      expect(onScreen(rig.camera, middleOf(team))).toEqual(arrived);
     });
   });
 

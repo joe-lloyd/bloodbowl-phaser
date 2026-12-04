@@ -35,6 +35,8 @@ export interface BrowserTestBridge {
 
   squareToCanvas(gridX: number, gridY: number): { x: number; y: number } | null;
 
+  dugoutToCanvas(teamId: string): { x: number; y: number }[];
+
   cameraMoving(): boolean;
 
   cameraState(): {
@@ -84,6 +86,7 @@ interface BridgeCamera {
 interface BridgeScene {
   scene: { key: string };
   cameras?: { main?: BridgeCamera };
+  dugouts?: Map<string, { getBounds(): { x: number; y: number }[] }>;
   getPitch?: () =>
     | {
         getPixelPosition(x: number, y: number): { x: number; y: number };
@@ -143,6 +146,16 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         };
       }
       return null;
+    },
+    dugoutToCanvas: (teamId) => {
+      const scene = activeScenes().find((candidate) => candidate.dugouts);
+      const cam = scene?.cameras?.main;
+      const points = scene?.dugouts?.get(teamId)?.getBounds() ?? [];
+      if (!cam) return points;
+      return points.map((world) => ({
+        x: (world.x - cam.worldView.x) * cam.zoom,
+        y: (world.y - cam.worldView.y) * cam.zoom,
+      }));
     },
     cameraMoving: () =>
       activeScenes().some((scene) => {

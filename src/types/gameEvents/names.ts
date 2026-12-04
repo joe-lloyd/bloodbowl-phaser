@@ -95,6 +95,7 @@ export const GameEventNames = {
   PassZoneHovered: "game:passZoneHovered",
   Camera_TrackBall: "camera:trackBall",
   Camera_Reset: "camera:reset",
+  Camera_ShowTeam: "camera:showTeam",
   Camera_ChooseNextPlayer: "camera:chooseNextPlayer",
   Camera_StateChanged: "camera:stateChanged",
   UI_PlayerHired: "ui:playerHired",
