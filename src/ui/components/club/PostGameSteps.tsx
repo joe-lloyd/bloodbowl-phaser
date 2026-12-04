@@ -15,7 +15,7 @@ export function PostGameSteps({ club }: { club: Team }) {
       <HudButton
         size="sm"
         className="mt-3"
-        onClick={() => void navigate(`/clubs/${club.id}`)}
+        onClick={() => void navigate(club.club ? `/clubs/${club.id}` : `/build-team/${club.id}`)}
       >
         Open the team sheet
       </HudButton>
