@@ -2,7 +2,10 @@ import { type FieldPlayer as Player } from "./board";
 
 import { type ActionType } from "../../types/events";
 import { type BlockReplacement } from "../../types/BlockReplacement";
-import type { TeamMateMode } from "../../game/rules/throwTeammate";
+import type {
+  SwoopFacing,
+  TeamMateMode,
+} from "../../game/rules/throwTeammate";
 import { byCodeUnit } from "../../game/core/order";
 import {
   type Board,
@@ -104,6 +107,7 @@ export type Intent =
       aim: Square;
       carrying: boolean;
       mode: TeamMateMode;
+      swoop?: SwoopFacing;
     }
   | { kind: "block"; target: Player }
   | { kind: "foul"; target: Player; route: Route | null }
@@ -132,13 +136,22 @@ export interface Activation {
 
 export type Available = ReadonlyMap<string, ReadonlySet<ActionType>>;
 
+function launchIdentity(intent: {
+  mode: TeamMateMode;
+  mate: Player;
+  aim: Square;
+  swoop?: SwoopFacing;
+}): string {
+  const swoop = intent.swoop ? `/${intent.swoop}` : "";
+  return `${intent.mode}/${intent.mate.id}/${String(intent.aim.x)},${String(intent.aim.y)}${swoop}`;
+}
+
 export function planIdentity(plan: Activation): string {
   const prefix = `${plan.player.id}/${plan.action}/${plan.intent.kind}`;
   const intent = plan.intent;
   if ("to" in intent) return `${prefix}/${intent.to.id}`;
   if ("target" in intent) return `${prefix}/${intent.target.id}`;
-  if ("mate" in intent)
-    return `${prefix}/${intent.mode}/${intent.mate.id}/${String(intent.aim.x)},${String(intent.aim.y)}`;
+  if ("mate" in intent) return `${prefix}/${launchIdentity(intent)}`;
   if ("aim" in intent)
     return `${prefix}/${String(intent.aim.x)},${String(intent.aim.y)}`;
   if ("targets" in intent)

@@ -99,8 +99,10 @@ export function lateMoveValue({
   );
 }
 
-export function scoresNextTurn(board: Board, carrier: Player): number {
-  if (board.opponentTurnsLeft === 0) return 0;
+export const scoresNextTurn = (board: Board, carrier: Player): number =>
+  board.opponentTurnsLeft === 0 ? 0 : reachesGoal(board, carrier);
+
+export function reachesGoal(board: Board, carrier: Player): number {
   const left = toGoal(board, carrier.gridPosition, carrier.teamId);
   if (left <= carrier.stats.MA) return 1;
   if (left > nextTurnReach(carrier)) return 0;
