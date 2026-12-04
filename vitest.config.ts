@@ -26,6 +26,7 @@ const PAGE_TESTS = [
   "__tests__/unit/competition/leagueSeasons.test.ts",
   "__tests__/unit/competition/onlineLeagueSeasons.test.ts",
   "__tests__/unit/competition/leaguePlayOffs.test.ts",
+  "__tests__/unit/competition/playOffThirdPlace.test.ts",
   "__tests__/unit/competitionActiveMembership.test.ts",
   "__tests__/unit/competitionLegacyRead.test.ts",
   "__tests__/unit/competitionPersistence.test.ts",

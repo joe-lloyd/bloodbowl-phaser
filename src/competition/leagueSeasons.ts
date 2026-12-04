@@ -71,7 +71,7 @@ function pendingRedraftFor(league: LeagueDoc, standing: Standing | undefined): P
   };
 }
 
-function closedBy(league: LeagueDoc, entrant: CompetitionEntrant): boolean {
+export function closedBy(league: LeagueDoc, entrant: CompetitionEntrant): boolean {
   return league.online === undefined || entrant.computerCoached === true || entrant.ownerUid === league.organizerUid;
 }
 
@@ -114,6 +114,8 @@ function assertPostGameDone(teams: readonly Team[], places: ReadonlyMap<string, 
 }
 
 async function closeTeamSeason(league: LeagueDoc, team: Team, { rng, places }: Closing): Promise<void> {
+  if (league.playOffsId !== undefined && team.activeCompetitionId === league.playOffsId)
+    delete team.activeCompetitionId;
   awardPlayOff(team, places.get(team.id));
   closeSeason(team, rng, leagueSeason(league));
   const entrant = league.entrants.find((each) => each.teamId === team.id);
@@ -140,8 +142,12 @@ async function closeEntrantSeason(
   return team.computerCoached ? entrant.id : undefined;
 }
 
+function ownLock(league: LeagueDoc, lock: string | undefined): boolean {
+  return [undefined, league.id, league.playOffsId].includes(lock);
+}
+
 function isBusy(team: Team, league: LeagueDoc): boolean {
-  if (team.activeCompetitionId !== undefined && team.activeCompetitionId !== league.id) return true;
+  if (!ownLock(league, team.activeCompetitionId)) return true;
   return team.pendingRedraft !== undefined && team.pendingRedraft.leagueId !== league.id;
 }
 

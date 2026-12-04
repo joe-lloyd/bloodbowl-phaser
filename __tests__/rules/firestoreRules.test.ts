@@ -73,11 +73,13 @@ import {
   recordCompetitionFixture,
   withdrawFromCompetition,
 } from "../../src/competition/resultRecording";
-import { getCompetition } from "../../src/competition/repository";
+import { getCompetition, updateCompetition } from "../../src/competition/repository";
 import {
   computeStandings,
   generateRoundRobin,
+  generatePlayOffs,
   generateSingleElimination,
+  placeSemiFinalLosers,
   seedEntrants,
 } from "../../src/competition/logic";
 import {
@@ -689,10 +691,11 @@ describe.skipIf(!EMULATOR)("firestore.rules", () => {
       return doc_;
     }
 
-    async function tournament(ruleset?: SevensRuleset): Promise<TournamentDoc> {
+    async function tournament(ruleset?: SevensRuleset, playOffs = false): Promise<TournamentDoc> {
       const list = entrants();
-      const fixtures = generateSingleElimination(list);
+      const fixtures = playOffs ? generatePlayOffs(list) : generateSingleElimination(list);
       const doc_: TournamentDoc = {
+        ...(playOffs && { playOffs: true as const }),
         id: `cup-${String(Date.now())}-${String(nextId++)}`,
         type: "tournament",
         name: "Cup",
@@ -1075,6 +1078,30 @@ describe.skipIf(!EMULATOR)("firestore.rules", () => {
       );
       const winner = first.homeEntrantId;
       expect([next.homeEntrantId, next.awayEntrantId]).toContain(winner);
+    });
+
+    it("can report a play-off semi-final, and the organizer then fills the third-place game", async () => {
+      const comp = await tournament(undefined, true);
+      const semi = fixtureValue(
+        comp.fixtures.find(
+          (f) => f.status === "ready" && [f.homeEntrantId, f.awayEntrantId].includes(`e-${GUEST}`)
+        )
+      );
+      const reported = await as(GUEST, () =>
+        recordCompetitionFixture({
+          context: context(comp, semi.id),
+          homeScore: 2,
+          awayScore: 1,
+        })
+      );
+      const waiting = fixtureValue(reported.fixtures.find((f) => f.thirdPlace));
+      expect([waiting.homeEntrantId, waiting.awayEntrantId]).toEqual([null, null]);
+
+      const placed = await as(ORGANIZER, () =>
+        updateCompetition("tournament", comp.id, placeSemiFinalLosers)
+      );
+      const third = fixtureValue(placed.fixtures.find((f) => f.thirdPlace));
+      expect([third.homeEntrantId, third.awayEntrantId]).toContain(semi.awayEntrantId);
     });
 
     it.each([undefined, "gw-2025", "naf-sevens-2026-09-26"] as const)(
