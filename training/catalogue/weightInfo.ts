@@ -351,6 +351,24 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "In matches where injuries last beyond the match, how many times more it costs to risk a player.",
   },
+  hurtRate: {
+    label: "Injury rate",
+    group: "risk",
+    description:
+      "Chance per turn that one of our players is knocked out or hurt. It sets how much an Apothecary, potion or Sawbones is worth keeping for later.",
+  },
+  sendOffRate: {
+    label: "Send-off rate",
+    group: "risk",
+    description:
+      "Chance per turn that one of our players is sent off. It sets how much a Bribe is worth keeping for later.",
+  },
+  potionBoost: {
+    label: "Potion boost",
+    group: "risk",
+    description:
+      "How much a Superior Magic Potion's boost adds to a player, as a share of what he is worth for the rest of the match.",
+  },
   endInContact: {
     label: "End next to opponents",
     group: "risk",

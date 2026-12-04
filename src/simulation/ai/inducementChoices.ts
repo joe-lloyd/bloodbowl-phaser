@@ -1,11 +1,15 @@
 import { type PendingDecision } from "../../headless/protocol";
-import { type Player, PlayerStatus } from "../../types/Player";
+import { type Player } from "../../types/Player";
+import { Inducement } from "../../types/Inducements";
+import { type PotionInducement } from "../../game/inducements/inventory";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { playerValue } from "../../types/Team";
 import { type InducementChoiceKind } from "../../types/decisions";
 import { type Souvenir } from "../../game/inducements/variantState";
 import { type Candidate } from "../candidates";
 import { type Board, carrierOf, standing } from "./board";
+import { potionPatient } from "./healingChoices";
+import { type Valuer } from "./playerWorth";
 
 type InducementChoice = Extract<PendingDecision, { type: "inducement-choice" }>;
 
@@ -14,7 +18,7 @@ interface Pick {
   skill?: string;
 }
 
-type Chooser = (board: Board, pending: InducementChoice) => Pick | null;
+type Chooser = (v: Valuer, pending: InducementChoice) => Pick | null;
 
 const TRANSMUTATION = "Transmutation";
 
@@ -38,33 +42,12 @@ function most(
 const pick = (player: Player | undefined): Pick | null =>
   player ? { playerId: player.id } : null;
 
-const HURT_ORDER: readonly PlayerStatus[] = [
-  PlayerStatus.INJURED,
-  PlayerStatus.KO,
-];
-
-function hurtRank(player: Player): number {
-  const index = HURT_ORDER.indexOf(player.status);
-  return index === -1 ? -1 : HURT_ORDER.length - index;
-}
-
 const mostValuable = (player: Player) => playerValue(player) / 1_000_000;
 
-const hurtFirst: Chooser = (board, pending) =>
-  pick(
-    most(
-      players(board, pending).filter((player) => hurtRank(player) > 0),
-      (player) => hurtRank(player) + mostValuable(player)
-    )
-  );
-
-const strongest: Chooser = (board, pending) =>
-  pick(
-    most(
-      players(board, pending),
-      (player) => Number(hurtRank(player) > 0) + mostValuable(player)
-    )
-  );
+const drinker =
+  (kind: PotionInducement): Chooser =>
+  (v, pending) =>
+    pick(potionPatient(v, players(v.board, pending), kind) ?? undefined);
 
 const agility = (player: Player) => 7 - player.stats.AG;
 const has = (player: Player, skill: SkillType) =>
@@ -88,13 +71,13 @@ function isSouvenir(item: string | undefined): item is Souvenir {
   return item !== undefined && item in SOUVENIR_FIT;
 }
 
-const souvenir: Chooser = (board, pending) => {
+const souvenir: Chooser = ({ board }, pending) => {
   const item = pending.item;
-  if (!isSouvenir(item)) return strongest(board, pending);
-  return pick(most(players(board, pending), SOUVENIR_FIT[item]));
+  const fit = isSouvenir(item) ? SOUVENIR_FIT[item] : mostValuable;
+  return pick(most(players(board, pending), fit));
 };
 
-const wizard: Chooser = (board, pending) => {
+const wizard: Chooser = ({ board }, pending) => {
   const carrier = carrierOf(board);
   if (
     !carrier ||
@@ -107,9 +90,9 @@ const wizard: Chooser = (board, pending) => {
 };
 
 const CHOOSERS: Partial<Record<InducementChoiceKind, Chooser>> = {
-  "magic-potion": hurtFirst,
-  "lesser-magic-potion": hurtFirst,
-  "superior-magic-potion": strongest,
+  "magic-potion": drinker(Inducement.MAGIC_POTION),
+  "lesser-magic-potion": drinker(Inducement.LESSER_MAGIC_POTION),
+  "superior-magic-potion": drinker(Inducement.SUPERIOR_MAGIC_POTION),
   souvenir,
   "novice-wizard": wizard,
 };
@@ -125,14 +108,14 @@ const matches = (candidate: Candidate, wanted: Pick | null): boolean => {
 };
 
 export function inducementChoice(
-  board: Board,
+  v: Valuer,
   pending: PendingDecision,
   candidates: readonly Candidate[]
 ): number | null {
   if (pending.type !== "inducement-choice") return null;
   const chooser = CHOOSERS[pending.kind];
   if (!chooser) return null;
-  const wanted = chooser(board, pending);
+  const wanted = chooser(v, pending);
   const index = candidates.findIndex((candidate) => matches(candidate, wanted));
   return index === -1 ? null : index;
 }

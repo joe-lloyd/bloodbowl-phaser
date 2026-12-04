@@ -172,7 +172,7 @@ function choose(game: HeadlessGame, pending: Choice): string | null {
     },
   ];
   const index = inducementChoice(
-    readBoard(game, pending.chooserTeamId),
+    { board: readBoard(game, pending.chooserTeamId), w: DEFAULT_WEIGHTS },
     pending,
     candidates
   );

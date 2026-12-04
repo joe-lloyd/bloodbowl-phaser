@@ -62,16 +62,14 @@ function ownApothecaryAvailable(
   );
 }
 
-function apothecaryAvailable(
+export function apothecariesLeft(
   gameService: IGameService,
   teamId: string
-): boolean {
+): number {
   const state = gameService.getState();
-  return (
-    ownApothecaryAvailable(gameService, teamId) ||
-    APOTHECARY_INDUCEMENTS.some(
-      (inducement) => inducementUsesLeft(state, teamId, inducement) > 0
-    )
+  return APOTHECARY_INDUCEMENTS.reduce(
+    (left, inducement) => left + inducementUsesLeft(state, teamId, inducement),
+    Number(ownApothecaryAvailable(gameService, teamId))
   );
 }
 
@@ -107,7 +105,7 @@ export async function offerApothecary(
   opts: ApothecaryOffer
 ): Promise<boolean> {
   const teamId = player.teamId;
-  if (!apothecaryAvailable(gameService, teamId)) return false;
+  if (apothecariesLeft(gameService, teamId) === 0) return false;
 
   if (isFrog(gameService.getState(), player.id)) return false;
 
