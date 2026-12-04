@@ -17,7 +17,6 @@ import {
   secureBallTarget,
   type RerollableRoll,
   type RoutePreview,
-  type RouteRoll,
 } from "../../rules/rollPreview";
 import type { PlanRollKind } from "../../rules/actionPlan";
 import { isSecuringBall } from "../../rules/secureBall";
@@ -153,15 +152,6 @@ function planLegs(
   });
 }
 
-function routeRolls(
-  c: GameplayInteractionController,
-  player: Player,
-  route: RouteStep[]
-): RouteRoll[] {
-  return planLegs(c, player, route).flatMap((leg) =>
-    leg.risk ? stepRolls(leg.risk, leg.path[0]) : []
-  );
-}
 
 function tackleDeniesDodge(
   c: GameplayInteractionController,
@@ -183,17 +173,17 @@ export function routeRerolls(
   player: Player,
   route: RouteStep[]
 ): RerollableRoll[] {
-  const origins = new Map<string, Square>();
-  let previous: Square | undefined = player.gridPosition;
-  for (const step of route) {
-    if (previous) origins.set(`${String(step.x)},${String(step.y)}`, previous);
-    previous = step;
+  const rolls: RerollableRoll[] = [];
+  let from: Square | undefined = player.gridPosition;
+  for (const leg of planLegs(c, player, route)) {
+    if (leg.risk) {
+      const denied = tackleDeniesDodge(c, player, from);
+      for (const roll of stepRolls(leg.risk, leg.path[0]))
+        rolls.push({ ...roll, reroll: roll.type === "dodge" && denied ? null : skillRerollFor(c, player, roll.type) });
+    }
+    from = leg.path.at(-1) ?? from;
   }
-  return routeRolls(c, player, route).map((roll) => {
-    const from = origins.get(`${String(roll.square.x)},${String(roll.square.y)}`);
-    const denied = roll.type === "dodge" && tackleDeniesDodge(c, player, from);
-    return { ...roll, reroll: denied ? null : skillRerollFor(c, player, roll.type) };
-  });
+  return rolls;
 }
 
 function paintRoute(

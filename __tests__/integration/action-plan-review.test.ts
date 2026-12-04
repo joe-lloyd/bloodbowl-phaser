@@ -23,6 +23,25 @@ describe("action plan review fixes", () => {
     expect(rolls).toEqual([{ kind: "dodge", name: "Dodge", target: 3, reroll }]);
   });
 
+  it("judges each Dodge by the square it leaves when a route crosses a square twice", async () => {
+    const { controller, seen, act } = board(
+      [{ playerIndex: 0, x: 8, y: 5, skills: [SkillType.DODGE] }],
+      [
+        { playerIndex: 0, x: 7, y: 5 },
+        { playerIndex: 1, x: 11, y: 5, skills: [SkillType.TACKLE] },
+      ]
+    );
+    act(0, "move");
+    await controller.onSquareClicked(9, 5);
+    await controller.onSquareClicked(10, 5);
+    await controller.onSquareClicked(9, 5);
+    const rolls = fixtureValue(seen.plan).stages.flatMap((stage) => stage.rolls);
+    expect(rolls.map((roll) => [roll.kind, roll.reroll])).toEqual([
+      ["dodge", SkillType.DODGE],
+      ["dodge", null],
+    ]);
+  });
+
   it.each([
     ["no roll is needed", [], []],
     ["the Bone Head roll passes", [SkillType.BONE_HEAD], [6]],
