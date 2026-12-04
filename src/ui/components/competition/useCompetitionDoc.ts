@@ -29,7 +29,9 @@ async function losersPlaced(competition: CompetitionDoc): Promise<CompetitionDoc
   const organizer = competition.organizerUid;
   if (organizer && organizer !== getCurrentUser()?.uid) return competition;
   if (!placeSemiFinalLosers(competition)) return competition;
-  return updateCompetition(competition.type, competition.id, placeSemiFinalLosers);
+  return updateCompetition(competition.type, competition.id, placeSemiFinalLosers).catch(
+    () => competition
+  );
 }
 
 async function settled(competition: CompetitionDoc): Promise<CompetitionDoc> {
