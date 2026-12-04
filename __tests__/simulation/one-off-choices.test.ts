@@ -25,38 +25,61 @@ function apothecary(subject: HeadlessGame, pending: Omit<
   );
 }
 
+type Injury = Omit<
+  Extract<PendingDecision, { type: "apothecary" }>,
+  "type" | "id" | "chooserTeamId" | "playerId"
+>;
+
+const KO_IN_CROWD: Injury = { resultKind: "ko", location: "crowd" };
+const KO_ON_PITCH: Injury = { resultKind: "ko", location: "pitch" };
+const hurt = (casualtyType: Injury["casualtyType"]): Injury => ({
+  resultKind: "casualty",
+  ...(casualtyType !== undefined && { casualtyType }),
+});
+
+function patch(team: Squad, who: "lineman" | "star", injury: Injury) {
+  return apothecary(team.subject, { playerId: team[who], ...injury });
+}
+
+function league(team: Squad): Squad {
+  fixtureValue(team.subject.ctx.teams[0]).advancementMode = "advanced-league";
+  return team;
+}
+
 describe("the apothecary", () => {
-  it("keeps it for the stars when a lineman is knocked out in turn 1", () => {
-    const { subject, lineman } = squad();
-    expect(
-      apothecary(subject, {
-        playerId: lineman,
-        resultKind: "ko",
-        location: "crowd",
-      })
-    ).toEqual(offer(false));
+  it("keeps it for the stars when a lineman is knocked out in turn 1, and uses it when no star is left", () => {
+    expect([
+      patch(squad(), "lineman", KO_IN_CROWD),
+      patch(squad({}, 0), "lineman", KO_IN_CROWD),
+    ]).toEqual([offer(false), offer(true)]);
   });
 
-  it("uses it on a star who is Badly Hurt in turn 1", () => {
-    const { subject, star } = squad();
-    expect(
-      apothecary(subject, {
-        playerId: star,
-        resultKind: "casualty",
-        casualtyType: "badly-hurt",
-      })
-    ).toEqual(offer(true));
+  it("patches a lineman knocked out on the pitch, who plays on, and keeps it when he lands in the crowd", () => {
+    expect([
+      patch(squad({}, 3), "lineman", KO_ON_PITCH),
+      patch(squad({}, 3), "lineman", KO_IN_CROWD),
+    ]).toEqual([offer(true), offer(false)]);
   });
 
-  it("uses it on the same lineman when no star is left to keep it for", () => {
-    const { subject, lineman } = squad({}, 0);
-    expect(
-      apothecary(subject, {
-        playerId: lineman,
-        resultKind: "ko",
-        location: "crowd",
-      })
-    ).toEqual(offer(true));
+  it("uses it on a Badly Hurt star, and keeps it from a Badly Hurt lineman", () => {
+    expect([
+      patch(squad(), "star", hurt("badly-hurt")),
+      patch(squad(), "lineman", hurt("badly-hurt")),
+    ]).toEqual([offer(true), offer(false)]);
+  });
+
+  it("uses it on a Seriously Hurt lineman in a league, and keeps it in an exhibition", () => {
+    expect([
+      patch(league(squad()), "lineman", hurt("seriously-hurt")),
+      patch(squad(), "lineman", hurt("seriously-hurt")),
+    ]).toEqual([offer(true), offer(false)]);
+  });
+
+  it("uses it on a dead lineman in a league, and keeps it when he is only Badly Hurt", () => {
+    expect([
+      patch(league(squad()), "lineman", hurt("dead")),
+      patch(league(squad()), "lineman", hurt("badly-hurt")),
+    ]).toEqual([offer(true), offer(false)]);
   });
 });
 

@@ -37,8 +37,13 @@ function patchedWorth(
   pending: PendingOf<"apothecary">,
   patient: Player
 ): number {
-  const rest = turnsWorth(v, patient, matchTurnsLeft(v.board));
-  if (pending.resultKind === "ko") return HALF_SAVED * rest;
+  const turns = matchTurnsLeft(v.board);
+  const rest = turnsWorth(v, patient, turns);
+  if (pending.resultKind === "ko") {
+    const drive = turnsWorth(v, patient, Math.min(turns, driveTurns()));
+    const later = HALF_SAVED * (rest - drive);
+    return pending.location === "pitch" ? drive + later : later;
+  }
   const lasting =
     pending.casualtyType === "badly-hurt" ? 0 : lastingWorth(v, patient);
   return HALF_SAVED * (rest + lasting);
