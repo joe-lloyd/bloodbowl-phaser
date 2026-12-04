@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+import { GameApp } from "../support/pages/game";
+
+const LANDING = { x: 8, y: 5 };
+const RECEIVER = { x: 15, y: 8 };
+
+test("a planned turn keeps its route from the Jump through the throw", async ({ page }) => {
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "jump-then-pass", seed: 10 });
+  await app.pitch.waitForCameraToSettle();
+  await app.hud.declareAction("team1:0", "pass");
+  await app.pitch.clickSquare({ x: 6, y: 5 });
+
+  const jump = page.getByTestId("action-step-jump");
+  await jump.click();
+  await expect(jump).toHaveAttribute("data-active", "true");
+  await app.pitch.hoverSquare(LANDING);
+  await expect.poll(() => app.bridge.pitchLayers()).toContain("path_roll_label");
+  await app.pitch.clickSquare(LANDING);
+  await expect(page.getByTestId("action-plan")).toContainText("Jump 3+");
+
+  await app.pitch.clickPath([{ x: 9, y: 5 }, { x: 10, y: 6 }, { x: 11, y: 6 }]);
+  await expect(page.getByTestId("action-plan")).toContainText("Dodge 3+");
+  await expect(page.getByTestId("action-plan")).toContainText("Rush 2+");
+
+  await app.hud.selectActionStep("pass");
+  await app.pitch.waitForCameraToSettle();
+  await app.pitch.clickSquare(RECEIVER);
+  await expect(page.getByTestId("action-plan")).toContainText("Short Pass 5+");
+  await expect(page.getByTestId("action-plan")).toContainText("Catch 3+");
+  const layers = await app.bridge.pitchLayers();
+  expect(layers).toContain("path_line");
+  expect(layers).toContain("pass_line");
+
+  await page.getByTestId("action-plan-go").click();
+  await expect
+    .poll(
+      async () => {
+        const snapshot = await app.bridge.snapshot();
+        return snapshot.ballPosition;
+      },
+      { timeout: 30_000 }
+    )
+    .toEqual(RECEIVER);
+  await expect.poll(() => app.pitch.squareOf("team1:0")).toEqual({ x: 11, y: 6 });
+});
