@@ -342,7 +342,7 @@ function PhonePlayerPanels({ subjects, renderPanel }: PhonePlayerPanelsProps) {
   } = subjects;
   const cardPlayer = chipOpened ? selectedPlayer : hoveredPlayer;
   return (
-    <div className="flex flex-col items-start empty:hidden">
+    <div className="flex flex-col items-start self-start empty:hidden">
       {selectedPlayer && (
         <PlayerChip
           player={selectedPlayer}
