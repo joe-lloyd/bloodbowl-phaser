@@ -369,7 +369,12 @@ a runner. A carrier who would stall can also leave the ball on a safe
 square beside him, priced against the crowd's roll. The three attempts
 before this one cost Elven Union 3.7, then −0.2, then −1.76 points share
 in Sevens. The third dropped the ball 47 times in 100 Sevens games, mostly
-in place of a Hand-off it never compared.
+in place of a Hand-off it never compared. This one, over every Elven
+Union game in the lab's four game types, 1,024 games on 4 December, took
+−0.15 points share, −1.03 to +0.73, with no game type wholly below zero.
+It dropped the ball 37.5 times in 100 Sevens games and about 24 in the
+others, nearly all as a ferry or chain or where the catch was worse than
+the pick-up.
 
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
