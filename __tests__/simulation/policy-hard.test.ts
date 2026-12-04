@@ -21,9 +21,11 @@ import {
 import { createSearchCoach } from "../../src/simulation/ai/search";
 import type * as SearchModule from "../../src/simulation/ai/search";
 import {
+  candidateBudget,
   candidateFor,
   frozenOpponent,
   readCandidateKind,
+  readCandidateShape,
   readHardSamples,
 } from "../../scripts/coach/policy-study/candidate";
 
@@ -53,10 +55,15 @@ function standInFrozenTree(asked: unknown[]) {
 }
 
 describe("the lab's Hard sample budget", () => {
-  it("builds the candidate's Hard at the requested sample count", () => {
+  it("builds the candidate's Hard at the requested sample count or shape", () => {
     const hard = readCandidateKind("hard");
-    candidateFor(hard, DEFAULTS, 4);
-    candidateFor(hard, DEFAULTS, null);
+    candidateFor(hard, DEFAULTS, candidateBudget(null, 4));
+    candidateFor(hard, DEFAULTS, candidateBudget(null, null));
+    candidateFor(
+      hard,
+      DEFAULTS,
+      candidateBudget(readCandidateShape("6x6", hard), 4)
+    );
 
     expect(vi.mocked(createSearchCoach).mock.calls).toEqual([
       [
@@ -70,6 +77,13 @@ describe("the lab's Hard sample budget", () => {
         {
           name: "hard-candidate",
           budget: { samples: 8, options: 4 },
+          weights: DEFAULT_WEIGHTS,
+        },
+      ],
+      [
+        {
+          name: "hard-candidate",
+          budget: { samples: 6, options: 6 },
           weights: DEFAULT_WEIGHTS,
         },
       ],
@@ -114,10 +128,29 @@ describe("the lab's Hard sample budget", () => {
     ).toThrow("--hard-samples must be a whole number above zero");
   });
 
-  it("refuses roster and game-type weights for the Hard candidate", () => {
-    expect(() => candidateFor("hard", { ...DEFAULTS, rosters: {} }, 4)).toThrow(
-      "--candidate hard takes no roster or game-type weights"
+  it("reads a search shape only for a Hard candidate", () => {
+    expect(readCandidateShape("10x6", "hard")).toEqual({
+      samples: 10,
+      options: 6,
+    });
+    expect(readCandidateShape("", "planner")).toBeNull();
+    for (const bad of ["6", "6x1", "0x6", "6x6x6"])
+      expect(() => readCandidateShape(bad, "hard")).toThrow(
+        "--candidate-shape must be SAMPLESxPLANS with at least 1 sample and 2 plans, such as 6x6"
+      );
+    expect(() => readCandidateShape("6x6", "planner")).toThrow(
+      "--candidate-shape needs --candidate hard"
     );
+  });
+
+  it("refuses roster and game-type weights for the Hard candidate", () => {
+    expect(() =>
+      candidateFor(
+        "hard",
+        { ...DEFAULTS, rosters: {} },
+        candidateBudget(null, 4)
+      )
+    ).toThrow("--candidate hard takes no roster or game-type weights");
   });
 });
 
@@ -126,13 +159,14 @@ const manifest = z.object({
   candidate: z.string(),
   opponent: z.string(),
   hardSamples: z.number().nullable(),
+  candidateShape: z.object({ samples: z.number(), options: z.number() }),
   jobs: z.array(z.object({ id: z.string(), candidateSide: z.number() })),
 });
 const trace = z.object({
   recording: z.object({ coaches: z.tuple([z.string(), z.string()]) }),
 });
 
-function runLab(out: string, samples: string) {
+function runLab(out: string, search: string[]) {
   execFileSync(
     "pnpm",
     [
@@ -144,8 +178,7 @@ function runLab(out: string, samples: string) {
       "hard",
       "--opponent",
       "hard",
-      "--hard-samples",
-      samples,
+      ...search,
       "--baseline",
       ".",
       "--blocks",
@@ -162,7 +195,7 @@ function runLab(out: string, samples: string) {
 }
 
 describe("a Hard lab run", () => {
-  it("plays the candidate at Hard and refuses to resume at another count", () => {
+  it("plays the candidate at Hard and refuses to resume at another count or shape", () => {
     const out = mkdtempSync(path.join(tmpdir(), "bb7-hard-samples-"));
     try {
       mkdirSync(path.join(out, "games"));
@@ -171,7 +204,7 @@ describe("a Hard lab run", () => {
           path.join(out, "games", `${PAIR}-${String(leg)}.json`),
           ""
         );
-      runLab(out, "1");
+      runLab(out, ["--hard-samples", "1", "--candidate-shape", "1x2"]);
       const saved = parseJson(
         readFileSync(path.join(out, "manifest.json"), "utf8"),
         manifest
@@ -187,12 +220,24 @@ describe("a Hard lab run", () => {
         saved.candidate,
         saved.opponent,
         saved.hardSamples,
+        saved.candidateShape,
         saved.jobs[0]?.candidateSide,
         played.recording.coaches,
-      ]).toEqual(["hard", "hard", 1, 0, ["hard-candidate", "planner-frozen"]]);
-      expect(() => {
-        runLab(out, "2");
-      }).toThrow("Source or schedule changed; use a fresh output directory");
+      ]).toEqual([
+        "hard",
+        "hard",
+        1,
+        { samples: 1, options: 2 },
+        0,
+        ["hard-candidate", "planner-frozen"],
+      ]);
+      for (const search of [
+        ["--hard-samples", "2", "--candidate-shape", "1x2"],
+        ["--hard-samples", "1", "--candidate-shape", "1x3"],
+      ])
+        expect(() => {
+          runLab(out, search);
+        }).toThrow("Source or schedule changed; use a fresh output directory");
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

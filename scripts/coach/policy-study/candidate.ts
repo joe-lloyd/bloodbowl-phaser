@@ -43,10 +43,36 @@ export function readHardSamples(
   return samples;
 }
 
+export function readCandidateShape(
+  text: string,
+  candidate: CandidateKind
+): SearchBudget | null {
+  if (!text) return null;
+  const [samples, options] = (/^(\d+)x(\d+)$/.exec(text) ?? [])
+    .slice(1)
+    .map(Number);
+  if (!samples || !options || options < 2)
+    throw new Error(
+      "--candidate-shape must be SAMPLESxPLANS with at least 1 sample and 2 plans, such as 6x6"
+    );
+  if (candidate !== "hard")
+    throw new Error("--candidate-shape needs --candidate hard");
+  return { samples, options };
+}
+
+export const candidateBudget = (
+  shape: SearchBudget | null,
+  hardSamples: number | null
+): SearchBudget =>
+  shape ?? {
+    samples: hardSamples ?? BUDGETS.hard.samples,
+    options: BUDGETS.hard.options,
+  };
+
 export function candidateFor(
   kind: CandidateKind,
   weights: CandidateWeights,
-  hardSamples: number | null
+  hard: SearchBudget
 ): Coach {
   switch (kind) {
     case "hard":
@@ -59,10 +85,7 @@ export function candidateFor(
         );
       return createSearchCoach({
         name: "hard-candidate",
-        budget: {
-          samples: hardSamples ?? BUDGETS.hard.samples,
-          options: BUDGETS.hard.options,
-        },
+        budget: hard,
         weights: weights.weights,
       });
     case "standard":

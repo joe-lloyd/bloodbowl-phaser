@@ -17,9 +17,11 @@ import { catalogueInventory } from "../catalogue-study/schedule";
 import { playStudyGame, withInducementFlag } from "../catalogue-study/play";
 import { replayStudyTrace } from "../catalogue-study/replay";
 import {
+  candidateBudget,
   candidateFor,
   frozenOpponent,
   readCandidateKind,
+  readCandidateShape,
   readHardSamples,
 } from "./candidate";
 import {
@@ -106,6 +108,10 @@ const hardSamples = readHardSamples(flag("hard-samples", ""), {
   candidate: candidateKind,
   opponent,
 });
+const candidateShape = readCandidateShape(
+  flag("candidate-shape", ""),
+  candidateKind
+);
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -130,7 +136,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    hardSamples
+    candidateBudget(candidateShape, hardSamples)
   );
 
 function atomic(file: string, data: unknown) {
@@ -199,6 +205,7 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
+  "candidateShape",
   "jobs",
 ] as const;
 
@@ -401,6 +408,7 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
+    candidateShape,
     workers,
     variants,
     inventory,
