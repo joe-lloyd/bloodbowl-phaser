@@ -15,14 +15,17 @@ import type { StudyJob } from "../../scripts/coach/catalogue-study/model";
 import { computerInducementPurchases } from "../../src/game/inducements/computerPurchases";
 
 const thisTree = (file: string) => pathToFileURL(path.resolve(file)).href;
+const treeWithoutBuilders = () => thisTree("src/game/variants/gameTypes.ts");
 
 describe("lab teams from each side's own tree", () => {
   it("builds the frozen side's lab teams and shop from the frozen tree", async () => {
     const variants = labInventory();
-    const frozen = await loadFrozenSide(
-      thisTree,
-      "sevens",
-      variants.map((v) => v.id)
+    const frozen = fixtureValue(
+      await loadFrozenSide(
+        thisTree,
+        "sevens",
+        variants.map((v) => v.id)
+      )
     );
     const variant = fixtureValue(variants.at(-1));
 
@@ -37,6 +40,12 @@ describe("lab teams from each side's own tree", () => {
     await expect(
       loadFrozenSide(thisTree, "sevens", ["no-such-team"])
     ).rejects.toThrow("The frozen tree builds no lab team no-such-team");
+  });
+
+  it("falls back to the candidate's teams for a frozen tree that exports no builder", async () => {
+    await expect(
+      loadFrozenSide(treeWithoutBuilders, "sevens", ["any"])
+    ).resolves.toBeNull();
   });
 
   it("lets each side shop with its own list", async () => {

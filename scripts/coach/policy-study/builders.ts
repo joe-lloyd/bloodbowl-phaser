@@ -36,13 +36,20 @@ export async function loadFrozenSide(
   frozenUrl: (file: string) => string,
   gameType: GameType,
   variantIds: readonly string[]
-): Promise<FrozenSide> {
+): Promise<FrozenSide | null> {
   const [teamsModule, shopModule] = FROZEN_TEAM_MODULES;
   const tree: unknown = {
     ...(await import(frozenUrl(teamsModule))),
     ...(await import(frozenUrl(shopModule))),
   };
-  const frozen = frozenBuilders.parse(tree);
+  const parsed = frozenBuilders.safeParse(tree);
+  if (!parsed.success) {
+    console.warn(
+      "The frozen tree exports no lab team builder or shop, so both sides play the candidate's teams and shop."
+    );
+    return null;
+  }
+  const frozen = parsed.data;
   const teams = new Map(
     frozen.labInventory(gameType).map((variant) => [variant.id, variant.team])
   );

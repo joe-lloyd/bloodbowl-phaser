@@ -442,7 +442,6 @@ if (args.includes("--worker")) {
     jobs,
     ...(lab && {
           lab: true,
-          teamsFromEachTree: true,
           blockSize: 8,
           context: args.includes("--league")
             ? "persistent-fixture"
