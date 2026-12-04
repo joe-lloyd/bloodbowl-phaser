@@ -10,6 +10,20 @@ import { board } from "../utils/interaction-board";
 
 describe("action plan review fixes", () => {
   it.each([
+    ["no marker has Tackle", [], SkillType.DODGE],
+    ["a marker has Tackle", [SkillType.TACKLE], null],
+  ] as const)("marks the Dodge skill re-roll only when %s", async (_, tackle, reroll) => {
+    const { controller, seen, act } = board(
+      [{ playerIndex: 0, x: 10, y: 5, skills: [SkillType.DODGE] }],
+      [{ playerIndex: 0, x: 11, y: 5, skills: [...tackle] }]
+    );
+    act(0, "move");
+    await controller.onSquareClicked(9, 5);
+    const rolls = fixtureValue(seen.plan).stages.flatMap((stage) => stage.rolls);
+    expect(rolls).toEqual([{ kind: "dodge", name: "Dodge", target: 3, reroll }]);
+  });
+
+  it.each([
     ["no roll is needed", [], []],
     ["the Bone Head roll passes", [SkillType.BONE_HEAD], [6]],
   ] as const)("opens a Block from one click when %s", async (_, skills, rolls) => {

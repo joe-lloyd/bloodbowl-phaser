@@ -2,7 +2,7 @@ import { kickoffTurnOf } from "../../kickoff/kickRecord";
 import { opponentsOf, teammatesOf } from "../../seating";
 import { isOwnActor } from "./players";
 import { souvenirModifier } from "../../inducements/souvenirModifiers";
-import { adjacentSquares } from "./squares";
+import { adjacentSquares, withinOneSquare } from "./squares";
 import { GameEventNames } from "@/types/events";
 import { type Player, PlayerStatus, hasTackleZone } from "@/types/Player";
 import { SkillType, hasSkill } from "@/types/Skills";
@@ -153,7 +153,7 @@ function planLegs(
   });
 }
 
-export function routeRolls(
+function routeRolls(
   c: GameplayInteractionController,
   player: Player,
   route: RouteStep[]
@@ -163,12 +163,37 @@ export function routeRolls(
   );
 }
 
-export function withRerolls(
+function tackleDeniesDodge(
   c: GameplayInteractionController,
   player: Player,
-  rolls: RouteRoll[]
+  from: Square | undefined
+): boolean {
+  return c
+    .getOpposingPlayers(player.teamId)
+    .some(
+      (p) =>
+        hasTackleZone(p) &&
+        hasSkill(p.skills, SkillType.TACKLE) &&
+        withinOneSquare(p.gridPosition, from)
+    );
+}
+
+export function routeRerolls(
+  c: GameplayInteractionController,
+  player: Player,
+  route: RouteStep[]
 ): RerollableRoll[] {
-  return rolls.map((roll) => ({ ...roll, reroll: skillRerollFor(c, player, roll.type) }));
+  const origins = new Map<string, Square>();
+  let previous: Square | undefined = player.gridPosition;
+  for (const step of route) {
+    if (previous) origins.set(`${String(step.x)},${String(step.y)}`, previous);
+    previous = step;
+  }
+  return routeRolls(c, player, route).map((roll) => {
+    const from = origins.get(`${String(roll.square.x)},${String(roll.square.y)}`);
+    const denied = roll.type === "dodge" && tackleDeniesDodge(c, player, from);
+    return { ...roll, reroll: denied ? null : skillRerollFor(c, player, roll.type) };
+  });
 }
 
 function paintRoute(
@@ -176,7 +201,7 @@ function paintRoute(
   player: Player,
   fullPath: RouteStep[]
 ): { rolls: RerollableRoll[]; left: number } {
-  const rolls = withRerolls(c, player, routeRolls(c, player, fullPath.slice(1)));
+  const rolls = routeRerolls(c, player, fullPath.slice(1));
   const mover = withDriveModifiers(player, c.gameService.getState());
   const left = Math.max(
     0,

@@ -35,7 +35,7 @@ import {
 import { movementAfterRoute, syncMovementHalf } from "./movement";
 import { adjacentTo } from "./squares";
 import { interceptions } from "./previews";
-import { rerollSources, routeRolls, skillRerollFor } from "./routes";
+import { rerollSources, routeRerolls, skillRerollFor } from "./routes";
 
 interface Square {
   x: number;
@@ -106,11 +106,11 @@ function routeStage(c: GameplayInteractionController, player: Player): PlanStage
   if (squares === 0) return null;
   return {
     label: `Move ${String(squares)} ${squares === 1 ? "square" : "squares"}`,
-    rolls: routeRolls(c, player, c.waypoints).map((roll) => ({
+    rolls: routeRerolls(c, player, c.waypoints).map((roll) => ({
       kind: roll.type,
       name: ROUTE_ROLL_NAMES[roll.type],
       target: roll.target,
-      reroll: skillRerollFor(c, player, roll.type),
+      reroll: roll.reroll,
     })),
     notes: [],
   };
@@ -132,7 +132,7 @@ function throwStages(c: GameplayInteractionController, actor: Player, finish: Pl
     : interceptions({ c, actor, from: actor.gridPosition, square: finish, opponents: c.gameService.getOpponents(actor.teamId), bomb: finish.kind === "bomb" }).lines;
   const stages: PlanStage[] = handoff
     ? []
-    : [{ label: "Throw", rolls: [{ kind: "pass", name: needs.range.type, target: needs.pass, reroll: skillRerollFor(c, actor, "pass") }], notes: intercepts }];
+    : [{ label: "Throw", rolls: [{ kind: "pass", name: needs.range.type, target: needs.pass, reroll: finish.kind === "bomb" ? null : skillRerollFor(c, actor, "pass") }], notes: intercepts }];
   if (receiver && needs.catch !== null) {
     stages.push({
       label: `${handoff ? "Hand-off to" : "Caught by"} #${String(receiver.number)} ${receiver.playerName}`,

@@ -170,8 +170,8 @@ describe("GameplayInteractionController", () => {
       try {
         await controller.onSquareClicked(6, 5);
         const rolls = [
-          { type: "rush", target: 2, square: { x: 6, y: 5 } },
-          { type: "dodge", target: 3, square: { x: 6, y: 5 } },
+          { type: "rush", target: 2, square: { x: 6, y: 5 }, reroll: null },
+          { type: "dodge", target: 3, square: { x: 6, y: 5 }, reroll: null },
         ];
         expect(mockPitch.drawMovementPath).toHaveBeenLastCalledWith(
           [
@@ -186,8 +186,8 @@ describe("GameplayInteractionController", () => {
           expect.objectContaining({ rolls })
         );
         expect(fixtureValue(lastPlan()).stages[0]?.rolls).toEqual([
-          { kind: "rush", name: "Rush", target: 2 },
-          { kind: "dodge", name: "Dodge", target: 3 },
+          { kind: "rush", name: "Rush", target: 2, reroll: null },
+          { kind: "dodge", name: "Dodge", target: 3, reroll: null },
         ]);
       } finally {
         mockGameService.getMovementUsed.mockReturnValue(0);
