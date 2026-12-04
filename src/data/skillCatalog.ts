@@ -792,7 +792,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "Pushing back a ball carrier makes them drop the ball, even if they stay standing. Monstrous Mouth stops it.",
+      "Pushing back a ball carrier makes them drop the ball, even if they stay standing. Sure Hands and Monstrous Mouth stop it.",
   },
   "Strong Arm": {
     kind: "skill",
@@ -843,7 +843,7 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "Once a turn, re-rolls a failed pick-up.",
+    description: "Once a turn, re-rolls a failed pick-up. Strip Ball cannot take the ball from this player.",
   },
   Swoop: {
     kind: "trait",
