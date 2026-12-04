@@ -21,7 +21,7 @@ import { handoffTargetRefusalReason } from "../../rules/handoff";
 import { planProblem, publishPlan } from "./planSummary";
 import { cancelAction } from "./actionModes";
 import { previewSquare } from "./previews";
-import { afterMove, refreshPlayerVisualization, stoppedShort, walkRoute } from "./routes";
+import { afterMove, paintPlannedRoute, refreshPlayerVisualization, stoppedShort, walkRoute } from "./routes";
 import { adjacentTo } from "./squares";
 import { FINISHERS, type SquareClick } from "./stepClicks";
 
@@ -115,9 +115,9 @@ function risesFirst(c: GameplayInteractionController, playerId: string): boolean
 
 async function walkPlanned(c: GameplayInteractionController, playerId: string, route: RouteStep[]): Promise<boolean> {
   c.isBusy = true;
+  paintPlannedRoute(c, playerId, route);
   c.clearWaypoints();
   c.clearRollPreviews();
-  c.pitch.clearPath();
   let walked: boolean;
   try {
     walked = await walkRoute(c, playerId, route);
@@ -127,6 +127,7 @@ async function walkPlanned(c: GameplayInteractionController, playerId: string, r
     return false;
   } finally {
     c.isBusy = false;
+    c.pitch.clearPath();
   }
   if (!walked) {
     refreshPlayerVisualization(c, playerId);

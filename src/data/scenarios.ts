@@ -395,6 +395,31 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "jump-then-pass",
+    name: "Run, Jump, run on and Pass",
+    description:
+      "Declare Pass with the carrier at (4,5), who has Sure Feet. " +
+      "Plan the whole turn before Go: run to (6,5), Jump the Prone defender " +
+      "at (7,5) to (8,5), run on to (11,6) through a Dodge and a Rush, then " +
+      "throw to the team-mate at (15,8). The route stays on the pitch while " +
+      "the throw is aimed and while the turn plays out.",
+    setup: {
+      team1Placements: [
+        { playerIndex: 0, x: 4, y: 5, hasBall: true, skills: [SkillType.SURE_FEET] },
+        { playerIndex: 1, x: 15, y: 8 },
+      ],
+      team2Placements: [
+        { playerIndex: 0, x: 7, y: 5, status: PlayerStatus.PRONE },
+        { playerIndex: 1, x: 10, y: 4 },
+      ],
+      activeTeam: "team1",
+      phase: GamePhase.PLAY,
+      subPhase: SubPhase.TURN_RECEIVING,
+      team1Roster: RosterName.HUMAN,
+      team2Roster: RosterName.HUMAN,
+    },
+  },
+  {
     id: "jump-multiple-prone",
     name: "Jump: Multiple Prone Targets",
     description:
