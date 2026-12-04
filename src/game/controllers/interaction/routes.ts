@@ -178,7 +178,8 @@ export function routeRerolls(
   for (const leg of planLegs(c, player, route)) {
     if (leg.risk) {
       const denied = tackleDeniesDodge(c, player, from);
-      for (const roll of stepRolls(leg.risk, leg.path[0]))
+      const stepped = stepRolls(leg.risk, leg.path[0]);
+      for (const roll of stepped)
         rolls.push({ ...roll, reroll: roll.type === "dodge" && denied ? null : skillRerollFor(c, player, roll.type) });
     }
     from = leg.path.at(-1) ?? from;
