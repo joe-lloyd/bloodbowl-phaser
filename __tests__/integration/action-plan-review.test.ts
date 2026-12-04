@@ -218,7 +218,7 @@ describe("action plan review fixes", () => {
     await controller.onSquareClicked(10, 5);
 
     const caught = fixtureValue(seen.plan).stages.find((stage) => stage.label.startsWith("Caught by"));
-    expect(caught?.rolls).toEqual([{ kind: "catch", name: "Catch", target: 3 }]);
+    expect(caught?.rolls).toEqual([{ kind: "catch", name: "Catch", target: 3, reroll: null }]);
     expect(caught?.notes).toEqual(["A catch means they throw the bomb again."]);
   });
 

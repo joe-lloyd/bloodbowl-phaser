@@ -59,7 +59,7 @@ describe("the base move is part of every action", () => {
     expect(jumper.gridPosition).toEqual({ x: 10, y: 5 });
     expect(fixtureValue(set.seen.plan).stages).toContainEqual(
       expect.objectContaining({
-        rolls: [{ kind: "jump", name: "Jump", target: 2 }],
+        rolls: [{ kind: "jump", name: "Jump", target: 2, reroll: null }],
       })
     );
 
@@ -82,8 +82,8 @@ describe("the base move is part of every action", () => {
     const jumper = set.act(0, "secureBall");
     await planJump(set);
     expect(fixtureValue(set.seen.plan).stages[0]?.rolls).toEqual([
-      { kind: "jump", name: "Jump", target: 2 },
-      { kind: "secureBall", name: "Secure the Ball", target: 2 },
+      { kind: "jump", name: "Jump", target: 2, reroll: null },
+      { kind: "secureBall", name: "Secure the Ball", target: 2, reroll: null },
     ]);
     go(set);
     await vi.waitFor(() => {
@@ -356,7 +356,7 @@ describe("the second half of Move", () => {
     set.act(0, "blitz");
     await set.controller.onSquareClicked(11, 5);
     expect(fixtureValue(set.seen.plan).stages[0]?.rolls).toEqual([
-      { kind: "standUp", name: "Stand up", target: 3 },
+      { kind: "standUp", name: "Stand up", target: 3, reroll: null },
     ]);
   });
 });
@@ -411,7 +411,7 @@ describe("the jump target on the plan is the target the dice use", () => {
     const jumper = set.act(0, "move");
     await planJump(set);
     expect(fixtureValue(set.seen.plan).stages[0]?.rolls).toEqual([
-      { kind: "jump", name: "Jump", target },
+      { kind: "jump", name: "Jump", target, reroll: null },
     ]);
     go(set);
     await vi.waitFor(() => {
