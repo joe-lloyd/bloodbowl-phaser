@@ -51,15 +51,15 @@ describe("a local league's next season", () => {
     expect(anvilsAfter.players.every((player) => player.seasons === 1)).toBe(true);
   });
 
-  it("prices the redraft from the rulebook, scaled to the league's draft budget", async () => {
+  it("prices the redraft from the draft budget, the treasury and the rulebook bonuses", async () => {
     const { league, anvils } = await finishedLeague();
     await startOffSeason(league, seeded);
     const team = fixtureValue(getTeamById(anvils.id));
     const pending = fixtureValue(team.pendingRedraft);
     team.treasury = 50_000;
 
-    const bonus = 12_000 * pending.played + 12_000 * pending.wins + 6000 * pending.draws;
-    expect(pendingRedraftBudget(team, pending)).toBe(Math.min(780_000, 650_000 + bonus));
+    const record = { ...pending, played: 3, wins: 1, draws: 1 };
+    expect(pendingRedraftBudget(team, record)).toBe(600_000 + 50_000 + 60_000 + 20_000 + 10_000);
     team.treasury = 400_000;
     expect(pendingRedraftBudget(team, pending)).toBe(780_000);
   });

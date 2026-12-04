@@ -58,8 +58,7 @@ export function redraftBudget(treasury: number, wins: number): number {
   );
 }
 
-const RULEBOOK_BUDGET = 1_000_000;
-const RULEBOOK_BONUS = { played: 20_000, win: 20_000, draw: 10_000 } as const;
+export const LEAGUE_REDRAFT_BONUS = { played: 20_000, win: 20_000, draw: 10_000 } as const;
 
 export interface SeasonResults {
   played: number;
@@ -75,12 +74,12 @@ export function leagueRedraftCap(draftBudget: number): number {
   return toThousands((draftBudget * 13) / 10);
 }
 
-export function leagueRedraftBonus(draftBudget: number, results: SeasonResults): number {
-  const rulebook =
-    RULEBOOK_BONUS.played * results.played +
-    RULEBOOK_BONUS.win * results.wins +
-    RULEBOOK_BONUS.draw * results.draws;
-  return toThousands((rulebook * draftBudget) / RULEBOOK_BUDGET);
+function leagueRedraftBonus(results: SeasonResults): number {
+  return (
+    LEAGUE_REDRAFT_BONUS.played * results.played +
+    LEAGUE_REDRAFT_BONUS.win * results.wins +
+    LEAGUE_REDRAFT_BONUS.draw * results.draws
+  );
 }
 
 export function leagueRedraftBudget(
@@ -90,7 +89,7 @@ export function leagueRedraftBudget(
 ): number {
   return Math.min(
     leagueRedraftCap(draftBudget),
-    draftBudget + treasury + leagueRedraftBonus(draftBudget, results)
+    draftBudget + treasury + leagueRedraftBonus(results)
   );
 }
 

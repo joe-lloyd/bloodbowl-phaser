@@ -13,7 +13,7 @@ import { getCompetition } from "../../../competition/repository";
 import type { CompetitionDoc, CompetitionEntrant, LeagueDoc } from "../../../competition/types";
 import { getTeamById } from "../../../game/managers/TeamManager";
 import { thousands } from "../../../game/rules/club";
-import { leagueRedraftBonus, leagueRedraftCap } from "../../../game/rules/redraft";
+import { LEAGUE_REDRAFT_BONUS, leagueRedraftCap } from "../../../game/rules/redraft";
 import type { PendingRedraft, Team } from "../../../types/Team";
 import { errorText } from "../../errorText";
 import { RedraftForm } from "../common/RedraftForm";
@@ -24,18 +24,12 @@ interface OffSeasonProps {
   onChange: (competition: CompetitionDoc) => void;
 }
 
-function perGame(pending: PendingRedraft, results: Partial<PendingRedraft>): string {
-  return thousands(
-    leagueRedraftBonus(pending.draftBudget, { played: 0, wins: 0, draws: 0, ...results })
-  );
-}
-
 function budgetText(team: Team, pending: PendingRedraft, budget: number): string {
   const parts = [
     `${thousands(pending.draftBudget)}, plus ${thousands(team.treasury)} in the treasury`,
-    `plus ${perGame(pending, { played: 1 })} for each of ${String(pending.played)} games played`,
-    `${perGame(pending, { wins: 1 })} for each of ${String(pending.wins)} wins`,
-    `and ${perGame(pending, { draws: 1 })} for each of ${String(pending.draws)} draws`,
+    `plus ${thousands(LEAGUE_REDRAFT_BONUS.played)} for each of ${String(pending.played)} games played`,
+    `${thousands(LEAGUE_REDRAFT_BONUS.win)} for each of ${String(pending.wins)} wins`,
+    `and ${thousands(LEAGUE_REDRAFT_BONUS.draw)} for each of ${String(pending.draws)} draws`,
   ].join(", ");
   const cap = leagueRedraftCap(pending.draftBudget);
   return budget === cap ? `${parts}, capped at ${thousands(cap)}.` : `${parts}.`;
