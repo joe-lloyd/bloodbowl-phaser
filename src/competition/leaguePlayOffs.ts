@@ -1,10 +1,9 @@
 import { getTeamById } from "../game/managers/TeamManager";
 import type { Team } from "../types/Team";
-import { buildCompetition, createCompetition, lockTeams, type CompetitionRules } from "./create";
-import { closedBy, isClubSeason } from "./leagueSeasons";
-import { seedEntrants } from "./logic";
+import { createCompetition, type CompetitionRules } from "./create";
+import { isClubSeason } from "./leagueSeasons";
 import { saveCompetition } from "./repository";
-import type { CompetitionDoc, CompetitionEntrant, LeagueDoc, OnlineSetup } from "./types";
+import type { CompetitionDoc, CompetitionEntrant, LeagueDoc } from "./types";
 
 const LEAGUE_PLAY_OFF_TEAMS = 4;
 
@@ -15,6 +14,7 @@ function contenders(league: LeagueDoc): CompetitionEntrant[] {
 export function canStartPlayOffs(league: LeagueDoc): boolean {
   return (
     league.status === "complete" &&
+    league.online === undefined &&
     !league.playOffsId &&
     !league.offSeason &&
     !league.nextSeasonId &&
@@ -60,32 +60,9 @@ function localPlayOffs(league: LeagueDoc, entrants: readonly CompetitionEntrant[
   });
 }
 
-async function onlinePlayOffs(
-  league: LeagueDoc,
-  entrants: readonly CompetitionEntrant[],
-  online: OnlineSetup
-): Promise<CompetitionDoc> {
-  const playOffs = buildCompetition({
-    rules: playOffRules(league),
-    organizerUid: league.organizerUid,
-    entrants: seedEntrants(entrants.map((entrant) => ({ ...entrant }))),
-    status: "active",
-    online: { ...online, places: entrants.length, startedAt: Date.now() },
-  });
-  await saveCompetition(playOffs);
-  const organizerTeams = entrants
-    .filter((entrant) => closedBy(league, entrant))
-    .flatMap((entrant) => getTeamById(entrant.teamId) ?? []);
-  await lockTeams(organizerTeams, playOffs.id);
-  return playOffs;
-}
-
 export async function startLeaguePlayOffs(league: LeagueDoc): Promise<{ league: LeagueDoc; playOffs: CompetitionDoc }> {
   if (!canStartPlayOffs(league)) throw new Error("This league cannot start play-offs.");
-  const entrants = qualifiers(league);
-  const playOffs = league.online
-    ? await onlinePlayOffs(league, entrants, league.online)
-    : await localPlayOffs(league, entrants);
+  const playOffs = await localPlayOffs(league, qualifiers(league));
   const updated: LeagueDoc = { ...league, playOffsId: playOffs.id, updatedAt: Date.now() };
   await saveCompetition(updated);
   return { league: updated, playOffs };

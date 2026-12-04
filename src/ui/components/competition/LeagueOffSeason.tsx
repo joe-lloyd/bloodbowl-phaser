@@ -211,8 +211,8 @@ function DeadlinePicker({ days, onPick }: { days: number; onPick: (days: number)
   );
 }
 
-function useCompetition(type: "tournament", id: string | undefined): CompetitionDoc | null {
-  const [found, setFound] = useState<CompetitionDoc | null>(null);
+function useCompetition(type: "tournament", id: string | undefined): CompetitionDoc | null | undefined {
+  const [found, setFound] = useState<CompetitionDoc | null | undefined>(undefined);
   useEffect(() => {
     if (!id) return;
     let live = true;
@@ -277,7 +277,8 @@ function StartOffSeason({ league, onChange }: Omit<OffSeasonProps, "uid">) {
 function PlayOffsUnderway({ league, onChange, uid }: OffSeasonProps) {
   const navigate = useNavigate();
   const playOffs = useCompetition("tournament", league.playOffsId);
-  if (playOffs?.status === "complete" && isOrganizer(league, uid))
+  const finished = playOffs === null || playOffs?.status === "complete";
+  if (finished && isOrganizer(league, uid))
     return <StartOffSeason league={league} onChange={onChange} />;
   const to = `/tournaments/${league.playOffsId ?? ""}`;
   return (

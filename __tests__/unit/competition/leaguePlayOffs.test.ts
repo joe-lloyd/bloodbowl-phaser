@@ -5,12 +5,13 @@ vi.mock("../../../src/firebase/config", () => ({
   getDb: vi.fn(),
 }));
 
-import { startLeaguePlayOffs } from "../../../src/competition/leaguePlayOffs";
+import { canStartPlayOffs, startLeaguePlayOffs } from "../../../src/competition/leaguePlayOffs";
+import { deleteCompetition } from "../../../src/competition/deleteCompetition";
 import { startOffSeason } from "../../../src/competition/leagueSeasons";
 import { PLAY_OFF_PRIZES, playOffPlaces } from "../../../src/competition/seasonEnd";
-import { getTeamById } from "../../../src/game/managers/TeamManager";
+import { getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { finishedLeague, playOutCompetition, seeded } from "../../utils/finishedLeague";
+import { finishedLeague, finishedOnlineLeague, playOutCompetition, seeded } from "../../utils/finishedLeague";
 
 describe("a league's play-offs", () => {
   beforeEach(() => {
@@ -58,5 +59,40 @@ describe("a league's play-offs", () => {
       expect(after.trophy).toBe(finish === "champion" ? true : undefined);
       expect(after.rerolls).toBe(was.rerolls + (finish === "champion" ? 1 : 0));
     }
+  });
+
+  it("refuses to pay prizes while a team's post-game steps still wait", async () => {
+    const { league, anvils } = await finishedLeague();
+    const started = await startLeaguePlayOffs(league);
+    await playOutCompetition("tournament", started.playOffs.id);
+    const waiting = fixtureValue(getTeamById(anvils.id));
+    waiting.treasury = 200_000;
+    waiting.pendingDevelopment = [
+      { id: "em-1", kind: "expensive-mistakes", fixtureKey: "final", createdAt: 1 },
+    ];
+    await saveTeam(waiting);
+
+    await expect(startOffSeason(started.league, { random: seeded })).rejects.toThrow(
+      "Finish Altdorf Anvils's post-game steps on the team sheet before the prizes are paid."
+    );
+  });
+
+  it("goes on without prizes when the play-off bracket was deleted", async () => {
+    const { league, anvils } = await finishedLeague();
+    const started = await startLeaguePlayOffs(league);
+    const finished = await playOutCompetition("tournament", started.playOffs.id);
+    await deleteCompetition(finished, null);
+    const before = fixtureValue(getTeamById(anvils.id)).treasury;
+
+    const offSeason = await startOffSeason(started.league, { random: seeded });
+
+    expect(offSeason.offSeason).toBeDefined();
+    expect(getTeamById(anvils.id)?.treasury).toBe(before);
+  });
+
+  it("is not offered for an online league", async () => {
+    const { league } = await finishedOnlineLeague();
+
+    expect(canStartPlayOffs(league)).toBe(false);
   });
 });
