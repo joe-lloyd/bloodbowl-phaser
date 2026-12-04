@@ -44,10 +44,10 @@ function PitchCard({ type, big }: { type: MatchType; big: boolean }) {
   );
 }
 
-export function PitchGrid({ deathbowl }: { deathbowl: boolean }) {
-  const types: readonly MatchType[] = deathbowl
-    ? [...GAME_TYPES, "deathbowl"]
-    : GAME_TYPES;
+const MATCH_TYPES: readonly MatchType[] = [...GAME_TYPES, "deathbowl"];
+
+export function PitchGrid() {
+  const types = MATCH_TYPES;
   return (
     <nav
       className="mn-pitches"

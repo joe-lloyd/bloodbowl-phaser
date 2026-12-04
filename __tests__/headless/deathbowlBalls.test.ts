@@ -333,7 +333,25 @@ describe("two Passes and two Hand-offs a turn (DB-A1)", () => {
 
     expect(again).toMatchObject({
       ok: false,
-      reason: "command-failed: This ball was already passed this turn",
+      reason: "command-failed: This ball was already passed or handed off this turn",
+    });
+    expect(ballOf(stateOf(game), catcher)).toBe(0);
+  });
+
+  it("refuses to hand off a ball that was passed this turn", async () => {
+    const game = await northWithBallsAside();
+    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
+    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
+    const next = stand(game, ["seat0", 2], { at: { x: 10, y: 11 } });
+    rig(game, [6, 6]);
+
+    await passTo(game, first, { x: 10, y: 10 });
+    await play(game, { type: "declare-action", playerId: catcher.id, action: "handoff" });
+    const again = await game.execute({ type: "handoff", playerId: catcher.id, targetId: next.id });
+
+    expect(again).toMatchObject({
+      ok: false,
+      reason: "command-failed: This ball was already passed or handed off this turn",
     });
     expect(ballOf(stateOf(game), catcher)).toBe(0);
   });

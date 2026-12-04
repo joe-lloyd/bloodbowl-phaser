@@ -220,7 +220,7 @@ function transferCarrier(
     return refused("Player does not have ball");
   const ball = restingBall(parts.state, player.gridPosition);
   if (ballMoved(parts.state.turn.spend, transfer, ball))
-    return refused(`This ball was already ${transfer === "pass" ? "passed" : "handed off"} this turn`);
+    return refused("This ball was already passed or handed off this turn");
   return { ok: true, player, position: player.gridPosition, ball };
 }
 

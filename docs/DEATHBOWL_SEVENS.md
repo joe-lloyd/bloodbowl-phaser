@@ -1,22 +1,21 @@
 # Deathbowl Sevens
 
 Deathbowl Sevens puts four seven-a-side teams and two balls on one
-plus-shaped pitch. It is an experimental game type that only admins can
-start, against three computer coaches on one device. A match is an
+plus-shaped pitch. Any coach can start it, against three computer coaches on
+one device. A match is an
 exhibition: it pays no SPP, keeps no injuries and writes nothing to teams,
 competitions or Firestore. The design and the order of work are in
 [openspec/changes/deathbowl-sevens](../openspec/changes/deathbowl-sevens/design.md).
 
 ## Starting a match
 
-1. Sign in as an admin. The main menu then shows a **Deathbowl Sevens** row.
-   Without Firebase configured, as in local development, everyone is an admin.
-2. Choose **New Match**. The lobby lists your saved teams and names each DB-D
+1. Choose the **Deathbowl** pitch on the main menu.
+2. The lobby lists your saved teams and names each DB-D
    rule a team fails. Pick a team that is ready to enter and a difficulty.
 3. Choose **Start Match**. Your team takes the North seat. Three computer teams
    take East, South and West.
-4. The match saves to its own slot on this device as it goes. **Resume Match**
-   in the Deathbowl row picks it up, and a Sevens save is never touched. The
+4. The match saves to its own slot on this device as it goes. **Saved Deathbowl
+   match** on the main menu picks it up, and a Sevens save is never touched. The
    slot is cleared when you leave the placings screen at full time.
 
 `e2e/fullgame/deathbowl.e2e.ts` plays a whole match this way, clicking every
@@ -59,7 +58,7 @@ Squares are numbered from 0 in the top-left corner of a 21 by 21 grid.
 | ID | Rule | Status |
 | --- | --- | --- |
 | DB-F1 | Two halves of 8 turns for each team. No extra time. | ok |
-| DB-F2 | A touchdown does not end the drive. The scored ball leaves the pitch at once and re-enters on a D8 centre square. If the scoring team also held the other ball, that ball is stripped and re-enters too. On its own turn the scorer may finish its move, then the turn ends. A team that scores on another team's turn, such as a carrier pushed into its end zone, scores and the active turn goes on. | ok |
+| DB-F2 | A touchdown does not end the drive. The scored ball leaves the pitch at once and re-enters on a D8 centre square. If the scoring team also held the other ball, that ball is stripped and re-enters too. On its own turn the scorer may finish its move, then the turn ends. A team that scores on another team's turn, such as a carrier pushed into the end zone it attacks (DB-P3), scores without a turnover, and the active turn goes on. | ok |
 | DB-F3 | A re-entering ball on an empty square stays there. On a standing player, that player may try to catch it as a bouncing ball. On a Prone or Stunned player, or on the other ball, it bounces once. On the Ball cannot be used. | ok |
 | DB-F4 | When a turn in which anyone scored ends, every coach rolls for its Knocked-out players. Each coach may then move reserves onto its own Line of Scrimmage, or the row behind it when the line is full, up to 8 on the pitch. | ok |
 | DB-F5 | At half time every team sets up again (DB-S1), and Knocked-out players return without a roll. A player saved by an Apothecary or Regeneration returns only at half time. | differs: a player saved by an Apothecary or Regeneration goes to the reserves and can come back after a scoring turn (DB-F4) |
@@ -69,7 +68,7 @@ Squares are numbered from 0 in the top-left corner of a 21 by 21 grid.
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| DB-A1 | In one team turn a team may make one Blitz against each opposing team and one Foul against each opposing team. It may make two Pass actions and two Hand-offs, but no ball is passed or handed off twice and no player is thrown twice. Throw Team-mate uses a Pass action. A turnover still ends the turn. | ok |
+| DB-A1 | In one team turn a team may make one Blitz against each opposing team and one Foul against each opposing team. It may make two Pass actions and two Hand-offs, for either ball. A ball that has been passed or handed off cannot be passed or handed off again that turn, and no player is thrown twice. Throw Team-mate uses a Pass action. A turnover still ends the turn. | ok |
 | DB-A2 | A Blitz against a team is spent once declared, even if no block is thrown or a negatrait roll fails. A Blitz may only be declared against a team with a player the Blitzer can reach. | ok |
 | DB-A3 | Every opposing tackle zone counts for every roll. No coach may choose not to mark. | ok |
 | DB-A4 | A player from a third team next to the attacker or the defender may assist either side of a Block or Foul if its coach agrees and no player from another team marks it, apart from the two involved. Guard may always assist unless Defensive cancels it. Coaches answer in clockwise order. | ok |
@@ -84,5 +83,5 @@ earns nobody a point.
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| DB-R1 | Teams score points: touchdown 10, interception 5, casualty 5, completed pass 2, Knock-out 2, crowd surf into the reserves 2, pick-up 1, hand-off 1, Stun 1 (a re-Stun counts). | differs: the NAF list also pays 1 for a deflection, which the 2025 rulebook no longer has |
+| DB-R1 | Teams score points: touchdown 10, interception 5, casualty 5, completed pass 2, Knock-out 2, crowd surf into the reserves 2, pick-up 1, hand-off 1, Stun 1 (a re-Stun counts). | differs: the NAF list also pays 1 for a deflection. The 2025 rulebook has no deflection, since an interception is one roll, so the owner chose to pay nothing for one (2026-12-04) |
 | DB-R2 | Teams are placed by points, first to fourth. Tied teams share a place. Touchdowns are shown beside the points. | ok |
