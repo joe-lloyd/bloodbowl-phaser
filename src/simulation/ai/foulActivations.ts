@@ -148,17 +148,24 @@ function oddsAt({ c, fouler, target, at }: FoulAtArgs): FoulOdds {
 export const spottedChance = (args: FoulAtArgs): number =>
   oddsAt(args).spotted;
 
-export function foulAt(args: FoulAtArgs): number {
-  const { c, fouler, target } = args;
-  const odds = oddsAt(args);
+interface Fouling {
+  c: Context;
+  fouler: Player;
+  target: Player;
+}
+
+export function foulValue({ c, fouler, target }: Fouling, odds: FoulOdds): number {
   const offPitch = (odds.casualty + odds.ko) * c.w.scorerOut;
-  const value =
+  return (
     odds.casualty * c.casualty +
     odds.ko * c.w.foulKnockOut +
     offPitch * c.removal(target).scorer -
-    odds.spotted * spottedPrice(c, fouler);
-  return afterRetribution(c, fouler, value);
+    odds.spotted * spottedPrice(c, fouler)
+  );
 }
+
+export const foulAt = (args: FoulAtArgs): number =>
+  afterRetribution(args.c, args.fouler, foulValue(args, oddsAt(args)));
 
 const RETRIBUTION_CHANCE = 1 / 2;
 

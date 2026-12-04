@@ -4,11 +4,15 @@ import { SkillType, hasSkill } from "../../types/Skills";
 import { PassController } from "../../game/controllers/PassController";
 import { weatherEffects } from "../../game/rules/weather";
 import {
+  SWOOP_FACINGS,
+  SWOOP_FACING_INDEX,
+  type SwoopFacing,
   type TeamMateMode,
   isRightStuffEligible,
   shortThrowAims,
   teamMateModes,
 } from "../../game/rules/throwTeammate";
+import { DIRS, templateOffset } from "../../game/operations/throwInTemplate";
 import {
   type Board,
   pitchHeight,
@@ -97,6 +101,23 @@ function scatterFrom(aim: Square): ReadonlyMap<number, number> {
   return out;
 }
 
+const swoopCache = new Map<string, ReadonlyMap<number, number>>();
+function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number> {
+  const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}:${facing}`;
+  const known = swoopCache.get(cacheKey);
+  if (known) return known;
+  const out = new Map<number, number>();
+  for (let roll = 1; roll <= 6; roll++) {
+    const dir = DIRS[(SWOOP_FACING_INDEX[facing] + templateOffset(roll) + 8) % 8];
+    for (let far = 1; dir && far <= 6; far++) {
+      const k = key(clamp({ x: aim.x + dir.x * far, y: aim.y + dir.y * far }));
+      out.set(k, (out.get(k) ?? 0) + 1 / 36);
+    }
+  }
+  swoopCache.set(cacheKey, out);
+  return out;
+}
+
 interface ThrowOdds {
   superb: number;
   subpar: number;
@@ -114,6 +135,7 @@ interface Launch {
   thrower: Player;
   aim: Square;
   mode: TeamMateMode;
+  swoop?: SwoopFacing;
 }
 
 function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
@@ -300,6 +322,7 @@ interface ComingDownArgs {
   from: Square;
   odds: ThrowOdds;
   bullseye: boolean;
+  swoop: SwoopFacing | undefined;
 }
 
 const cellAt = (cell: number) => ({
@@ -307,8 +330,9 @@ const cellAt = (cell: number) => ({
   y: Math.floor(cell / pitchWidth()),
 });
 
-function comingDown({ aim, from, odds, bullseye }: ComingDownArgs): Descent[] {
+function comingDown({ aim, from, odds, bullseye, swoop }: ComingDownArgs): Descent[] {
   const out = fumbledLandings(from, odds);
+  const cells = swoop ? swoopFrom(aim, swoop) : scatterFrom(aim);
   for (const [superb, p] of [
     [true, odds.superb],
     [false, odds.subpar],
@@ -317,7 +341,7 @@ function comingDown({ aim, from, odds, bullseye }: ComingDownArgs): Descent[] {
       out.push({ at: clamp(aim), p, superb });
       continue;
     }
-    for (const [cell, q] of scatterFrom(aim))
+    for (const [cell, q] of cells)
       out.push({ at: cellAt(cell), p: p * q, superb });
   }
   return out.filter((d) => d.p > 0);
@@ -325,16 +349,17 @@ function comingDown({ aim, from, odds, bullseye }: ComingDownArgs): Descent[] {
 
 const descentsOf = memoOn<Descent[]>();
 
-const descentsFor = (board: Board, { thrower, aim, mode }: Launch, odds: ThrowOdds) =>
+const descentsFor = (board: Board, { thrower, aim, mode, swoop }: Launch, odds: ThrowOdds) =>
   descentsOf(
     board,
-    `${String(serialOf(thrower))}|${String(key(aim))}|${mode}`,
+    `${String(serialOf(thrower))}|${String(key(aim))}|${mode}|${swoop ?? ""}`,
     () =>
       comingDown({
         aim,
         from: thrower.gridPosition,
         odds,
         bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
+        swoop,
       })
   );
 
@@ -393,7 +418,14 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   return {
     player: thrower,
     action: "throwTeamMate",
-    intent: { kind: "throw-teammate", mate, aim, carrying, mode },
+    intent: {
+      kind: "throw-teammate",
+      mate,
+      aim,
+      carrying,
+      mode,
+      ...(launch.swoop && { swoop: launch.swoop }),
+    },
     tier: tierFor(good, carrying ? w.safeScore : w.safeMove, "handoff"),
     value,
     rolls,
@@ -427,10 +459,15 @@ function bestThrow(
 
   const ahead = (aim: Square) =>
     !carrying || toGoal(board, aim) < toGoal(board, mate.gridPosition);
+  const facings = hasSkill(mate.skills, SkillType.SWOOP)
+    ? [undefined, ...SWOOP_FACINGS]
+    : [undefined];
   const launches = teamMateModes(thrower).flatMap((mode) =>
     shortThrowAims(thrower.gridPosition)
       .filter((aim) => ahead(aim))
-      .map((aim) => ({ thrower, aim, mode }))
+      .flatMap((aim) =>
+        facings.map((swoop): Launch => ({ thrower, aim, mode, ...(swoop && { swoop }) }))
+      )
   );
   let best: Activation | null = null;
   for (const launch of launches) {

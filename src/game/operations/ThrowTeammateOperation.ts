@@ -8,6 +8,7 @@ import { dropIntoSewerPit, movePlayerToBox } from "../rules/playerLocation";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type FlowContext } from "../core/GameFlowManager";
 import {
+  SWOOP_FACING_INDEX,
   type SwoopFacing,
   isRightStuffEligible,
   isThrowTeammateInRange,
@@ -23,12 +24,6 @@ import {
 const FLIGHT_PRESENTATION_TIMEOUT_MS = 12_000;
 const CRASH_IMPACT_MS = 350;
 
-const FACING_INDEX: Record<SwoopFacing, number> = {
-  north: 0,
-  east: 2,
-  south: 4,
-  west: 6,
-};
 import { InjuryOperation } from "./InjuryOperation";
 import { ArmourOperation } from "./ArmourOperation";
 import { BounceOperation } from "./BounceOperation";
@@ -493,7 +488,7 @@ export class ThrowTeammateOperation extends GameOperation {
       const roll = dice.rollD6("Swoop Direction", teammate.teamId);
       const distance = dice.rollD6("Swoop Distance", teammate.teamId);
       const dir =
-        DIRS[(FACING_INDEX[this.swoopFacing] + templateOffset(roll) + 8) % 8];
+        DIRS[(SWOOP_FACING_INDEX[this.swoopFacing] + templateOffset(roll) + 8) % 8];
       if (!dir) throw new Error(`No Swoop direction for roll ${String(roll)}`);
       return {
         landing: clampToPitch({

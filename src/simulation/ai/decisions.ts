@@ -34,6 +34,7 @@ import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 import { targetValue } from "./blockActivations";
 import { reactionAnswer } from "./reactionChoices";
 import { apothecaryChoice } from "./healingChoices";
+import { foulAssistChoice, interceptionChoice } from "./actionChoices";
 import { oneOffReaction } from "./measureChoices";
 import { type Valuer } from "./playerWorth";
 import { keptType, proPick } from "./proReroll";
@@ -495,14 +496,11 @@ function otherDecision(
   candidates: readonly Candidate[]
 ): number | null {
   const { board } = v;
-  const find = (test: (c: Candidate) => boolean) => first(candidates, test);
   switch (pending.type) {
     case "interception":
-      return find(
-        (c) =>
-          c.commands[0].type === "choose-interception" &&
-          !!c.commands[0].playerId
-      );
+      return interceptionChoice(v, pending, candidates);
+    case "foul-assists":
+      return foulAssistChoice(turnPricing(board, v.w), pending, candidates);
     case "apothecary":
       return apothecaryChoice(v, pending, candidates);
     case "inducement-choice":
@@ -512,7 +510,6 @@ function otherDecision(
     case "cross-assist":
       return crossAssistChoice(board, pending, candidates);
     case "kickoff-event":
-    case "foul-assists":
       return null;
   }
 }

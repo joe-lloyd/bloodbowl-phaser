@@ -288,7 +288,7 @@ function thrownStep(
       c.x === intent.aim.x &&
       c.y === intent.aim.y &&
       c.mode === intent.mode &&
-      !c.swoopFacing
+      c.swoopFacing === intent.swoop
   );
 }
 
