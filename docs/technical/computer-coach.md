@@ -42,6 +42,8 @@ offers and never builds a command itself. Its code is in
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
 | `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups, Set Piece and more  |
 | `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
+| `playerWorth.ts`                  | A player's worth for the rest of the match, and the worth of a hold |
+| `healingChoices.ts`               | Apothecary, potions, Sawbones and Bribes                            |
 | `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
@@ -388,6 +390,47 @@ against 73 times for the heuristic. It passed 1,052 times instead of 136,
 and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
+
+### One-off choices
+
+Since 4 December the coach prices the choices it meets a few times a
+match, where it used to take the first offer, a random player or a fixed
+rule. Each choice weighs what it does now against keeping the resource.
+
+A player's worth for a half is `ownDown` scaled by his value over 50,000,
+plus `scorerOut` times his share of his team's ball handling and
+`stopperDown` times his share of its tackling, the shares from
+`threatTargets.ts`. It scales with the turns left in the match. In a
+league, a lasting injury or a death adds `seasonInjury − 1` times the
+value term.
+
+Keeping a resource is worth the chance that a better use comes in the
+turns left, times what that use is worth then. Each later use has a rate
+per turn: `hurtRate` for injuries and `sendOffRate` for send-offs. A
+Secret Weapon is sent off at every drive's end, so a Bribe is kept for a
+costly one. The lab's own Sevens games set `sendOffRate` at 0.0005
+send-offs per player and turn, a tenth of the first guess. `hurtRate`,
+0.04, is an estimate.
+
+- The Apothecary saves half a casualty's worth for the turns left. A
+  player knocked out on the pitch plays on, so he is worth the rest of the
+  drive and half the turns after it, and one knocked into the crowd only
+  the half after the drive. It is kept for a likely casualty among
+  costlier team-mates.
+- A potion's outcomes come from the engine's own table: the share that
+  brings a player back, the share that harms him, and for a Superior
+  Magic Potion a boost worth `potionBoost` of him. A Street Bowl potion
+  is kept from a knocked-out lineman when stars could need it later,
+  unless the team holds more than one.
+- The Sawbones and a Bribe weigh the roll that fails against what they
+  save. A Bribe also saves the turnover.
+
+A planner screen on 4 December, against the coach before this change,
+over 3,808 games in the four game types took +0.12 points share, −0.03 to
++0.25. No lab team holds an Apothecary unless the run passes
+`--apothecary`. With both teams given one, 480 paired Sevens games took
++0.62 points share, +0.21 to +1.25, against the coach that always used
+it. It kept the Apothecary 2.3 times per 100 team-matches.
 
 ### The last turns of a half
 

@@ -34,6 +34,8 @@ import type { ActionType } from "../../types/events";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 import { targetValue } from "./blockActivations";
 import { reactionAnswer } from "./reactionChoices";
+import { apothecaryChoice, healingReaction } from "./healingChoices";
+import { type Valuer } from "./playerWorth";
 import { keptType, proPick } from "./proReroll";
 
 const USE_REROLL = "use-reroll";
@@ -312,7 +314,8 @@ function skillReactionChoice({
     return bloodlustChoice(board, pending, candidates);
   if (pending.skill === DesperateMeasure.SET_PIECE)
     return reactionPick(candidates, pricedWithSetPiece(price(), pending, planned));
-  const accept = reactionAnswer(price(), pending);
+  const c = price();
+  const accept = reactionAnswer(c, pending) ?? healingReaction(c, pending);
   return accept === null ? null : reactionPick(candidates, accept);
 }
 
@@ -410,6 +413,11 @@ function waiting(board: Board): Available {
   );
 }
 
+const valuer = (board: Board, args: DecideArgs): Valuer => ({
+  board,
+  w: args.w ?? DEFAULT_WEIGHTS,
+});
+
 function pricing(board: Board, args: DecideArgs): Pricing {
   if (args.skillPlans === false) return null;
   const w = args.w ?? DEFAULT_WEIGHTS;
@@ -446,7 +454,7 @@ export function decide(args: DecideArgs): number | null {
   const { pending, candidates, skillPlans = true } = args;
   const board = decisionBoard(args.board, pending);
   if (isOtherDecision(pending))
-    return otherDecision(board, pending, candidates);
+    return otherDecision(valuer(board, args), pending, candidates);
   const price = pricing(board, args);
   switch (pending.type) {
     case "block-dice":
@@ -473,7 +481,7 @@ export function decide(args: DecideArgs): number | null {
 }
 
 function otherDecision(
-  board: Board,
+  v: Valuer,
   pending: PendingOf<
     | "interception"
     | "apothecary"
@@ -485,6 +493,7 @@ function otherDecision(
   >,
   candidates: readonly Candidate[]
 ): number | null {
+  const { board } = v;
   const find = (test: (c: Candidate) => boolean) => first(candidates, test);
   switch (pending.type) {
     case "interception":
@@ -494,11 +503,9 @@ function otherDecision(
           !!c.commands[0].playerId
       );
     case "apothecary":
-      return find(
-        (c) => c.commands[0].type === "use-apothecary" && c.commands[0].accept
-      );
+      return apothecaryChoice(v, pending, candidates);
     case "inducement-choice":
-      return inducementChoice(board, pending, candidates);
+      return inducementChoice(v, pending, candidates);
     case "reserve-move":
       return reserveChoice(board, pending, candidates);
     case "cross-assist":
