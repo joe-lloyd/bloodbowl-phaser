@@ -48,6 +48,13 @@ export function shortThrowAims(from: {
 export const SWOOP_FACINGS = ["north", "east", "south", "west"] as const;
 export type SwoopFacing = (typeof SWOOP_FACINGS)[number];
 
+export const SWOOP_FACING_INDEX: Record<SwoopFacing, number> = {
+  north: 0,
+  east: 2,
+  south: 4,
+  west: 6,
+};
+
 export function isSwoopFacing(value: unknown): value is SwoopFacing {
   return SWOOP_FACINGS.some((facing) => facing === value);
 }

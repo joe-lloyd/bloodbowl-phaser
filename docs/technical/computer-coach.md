@@ -44,6 +44,10 @@ offers and never builds a command itself. Its code is in
 | `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
 | `playerWorth.ts`                  | A player's worth for the rest of the match, and the worth of a hold |
 | `healingChoices.ts`               | Apothecary, potions, Sawbones and Bribes                            |
+| `measureChoices.ts`               | Grudge Match, Sports Espionage and the Discarded Banana Skin        |
+| `prayerChoices.ts`                | You Dope!, Hangover, Team Captain and the prayers that pick a player |
+| `wizardChoices.ts`                | Sports-Wizard and Novice Wizard spells and targets                  |
+| `actionChoices.ts`                | Interceptions and Foul assists                                      |
 | `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
@@ -406,11 +410,16 @@ value term.
 
 Keeping a resource is worth the chance that a better use comes in the
 turns left, times what that use is worth then. Each later use has a rate
-per turn: `hurtRate` for injuries and `sendOffRate` for send-offs. A
-Secret Weapon is sent off at every drive's end, so a Bribe is kept for a
-costly one. The lab's own Sevens games set `sendOffRate` at 0.0005
-send-offs per player and turn, a tenth of the first guess. `hurtRate`,
-0.04, is an estimate.
+per turn: `hurtRate` for injuries, `sendOffRate` for send-offs,
+`turnoverRate` for turnovers and `carrierThreatRate` for their carrier
+coming within reach while he threatens to score. A Secret Weapon is sent
+off at every drive's end, so a Bribe is kept for a costly one. The lab's
+own Sevens games set three of them: 0.0005 send-offs per player and turn,
+0.28 turnovers per turn, and their carrier stepping into a tackle zone
+about once in two matches, 0.05 a turn. `hurtRate`, 0.04, is an estimate.
+With the first guesses, ten times as many send-offs and six times as
+many carrier chances, the coach kept Grudge Match and the Banana Skin for
+uses that rarely came.
 
 - The Apothecary saves half a casualty's worth for the turns left. A
   player knocked out on the pitch plays on, so he is worth the rest of the
@@ -424,6 +433,22 @@ send-offs per player and turn, a tenth of the first guess. `hurtRate`,
   unless the team holds more than one.
 - The Sawbones and a Bribe weigh the roll that fails against what they
   save. A Bribe also saves the turnover.
+- You Dope! gives the stat whose ball-handling and tackling rating gain
+  beats the chance he collapses at a drive's end. Intensive Training picks
+  the skill the same way. Hangover, the Team Captain and Iron Man go to
+  the player worth most. Knuckle Dusters go to the hardest hitter.
+- Grudge Match is used when this Foul's chance of a double, times the
+  send-off and turnover it would cost, beats keeping it for a costlier
+  fouler. Sports Espionage is kept late in the first half for the second.
+  The Banana Skin and the wizards wait for their carrier while a better
+  moment is likely, and the wizards' Fireball competes with Zap.
+- An interception goes to the player with the best chance times the ball's
+  worth, plus a touchdown share when he could score from there.
+- Foul assists are priced by the foul's own odds. Each assist adds an
+  injury roll, and a double on it sends the fouler off, so a costly
+  fouler takes fewer.
+- A thrown Swoop player's facing is priced by the engine's Throw-in
+  Template and D6 distance.
 
 A planner screen on 4 December, against the coach before this change,
 over 3,808 games in the four game types took +0.12 points share, −0.03 to
@@ -431,6 +456,22 @@ over 3,808 games in the four game types took +0.12 points share, −0.03 to
 `--apothecary`. With both teams given one, 480 paired Sevens games took
 +0.62 points share, +0.21 to +1.25, against the coach that always used
 it. It kept the Apothecary 2.3 times per 100 team-matches.
+
+The measures, prayers and wizards took +0.30 points share, −0.34 to
++0.92, in a planner screen of 3,816 games with the measured rates, all of
+it in Sevens, +1.20. The lab grants Desperate Measures only with
+`--desperate-measures` in Sevens, and no lab team holds prayers.
+
+The choices inside actions took −0.03, −0.56 to +0.50, over 3,824 games.
+They change almost no choice. Their games differ mostly because the
+heuristic fallback they replace broke ties at random, so later random
+picks shift. Razzle-Dazzle's second action is not priced yet.
+
+The three parts together, Hard against Hard over 1,240 games in the four
+game types on 4 December, took −0.24 points share, −1.77 to +1.33, and
++1.15 net of luck, −0.18 to +2.48. No game type moved wholly below zero.
+They shipped by the owner's rule for changes that replace fixed rules at
+no measured cost.
 
 ### The last turns of a half
 

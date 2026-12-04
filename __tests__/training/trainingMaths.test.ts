@@ -88,7 +88,7 @@ const at = (change: number, error: number, units = 2000) =>
 
 describe("training loop step maths", () => {
   it("tunes every weight with room to move and leaves the fixed ones", () => {
-    expect(TUNED).toHaveLength(53);
+    expect(TUNED).toHaveLength(55);
     expect(TUNED).not.toContain("touchdown");
     expect(TUNED).not.toContain("flank");
     expect(TUNED).not.toContain("kickWide");

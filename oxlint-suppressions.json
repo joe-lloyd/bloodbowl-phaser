@@ -5066,7 +5066,7 @@
   },
   "src/simulation/ai/decisions.ts": {
     "no-implicit-coercion": {
-      "count": 6
+      "count": 5
     },
     "unicorn-js/prefer-includes-over-repeated-comparisons": {
       "count": 1
