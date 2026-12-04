@@ -37,6 +37,11 @@ test("a planned turn keeps its route from the Jump through the throw", async ({ 
   expect(layers).toContain("pass_line");
 
   await page.getByTestId("action-plan-go").click();
+  const corner = await app.pitch.viewportPoint({ x: 0, y: 0 });
+  await page.mouse.move(corner.x - 40, corner.y - 90);
+  expect(await app.bridge.pitchLayers()).toContain("path_line");
+  await expect.poll(() => app.pitch.squareOf("team1:0"), { timeout: 30_000 }).toEqual({ x: 11, y: 6 });
+  expect(await app.bridge.pitchLayers()).toContain("path_line");
   await expect
     .poll(
       async () => {
@@ -47,4 +52,5 @@ test("a planned turn keeps its route from the Jump through the throw", async ({ 
     )
     .toEqual(RECEIVER);
   await expect.poll(() => app.pitch.squareOf("team1:0")).toEqual({ x: 11, y: 6 });
+  await expect.poll(() => app.bridge.pitchLayers()).not.toContain("path_line");
 });

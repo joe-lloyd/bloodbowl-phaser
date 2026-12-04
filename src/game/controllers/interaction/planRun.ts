@@ -127,7 +127,7 @@ async function walkPlanned(c: GameplayInteractionController, playerId: string, r
     return false;
   } finally {
     c.isBusy = false;
-    c.pitch.clearPath();
+    if (!c.routeHeld) c.pitch.clearPath();
   }
   if (!walked) {
     refreshPlayerVisualization(c, playerId);
@@ -166,6 +166,20 @@ function readyToGo(c: GameplayInteractionController): string | null {
   return problem ? null : playerId;
 }
 
+const THROWS = new Set<FinishKind>(["pass", "handoff", "bomb"]);
+
+async function runPlan(
+  c: GameplayInteractionController,
+  plan: { playerId: string; route: RouteStep[]; finish: PlanFinish | null }
+): Promise<void> {
+  const { playerId, route, finish } = plan;
+  if (c.undeclared && !(await declarePlanned(c, playerId))) return;
+  if (route.length > 0 && !(await walkPlanned(c, playerId, route))) return;
+  if (!finish) return;
+  if (risesFirst(c, playerId) && !(await standPlanned(c, playerId))) return;
+  await finishPlanned(c, playerId, finish);
+}
+
 export async function goPlan(c: GameplayInteractionController): Promise<void> {
   const playerId = readyToGo(c);
   if (!playerId) return;
@@ -173,11 +187,13 @@ export async function goPlan(c: GameplayInteractionController): Promise<void> {
   const route = [...c.waypoints];
   c.dropFinish();
   c.jumpTargeting = false;
-  if (c.undeclared && !(await declarePlanned(c, playerId))) return;
-  if (route.length > 0 && !(await walkPlanned(c, playerId, route))) return;
-  if (!finish) return;
-  if (risesFirst(c, playerId) && !(await standPlanned(c, playerId))) return;
-  await finishPlanned(c, playerId, finish);
+  c.routeHeld = route.length > 0 && finish !== null && THROWS.has(finish.kind);
+  try {
+    await runPlan(c, { playerId, route, finish });
+  } finally {
+    if (c.routeHeld) c.pitch.clearPath();
+    c.routeHeld = false;
+  }
 }
 
 export function clearPlan(c: GameplayInteractionController): void {

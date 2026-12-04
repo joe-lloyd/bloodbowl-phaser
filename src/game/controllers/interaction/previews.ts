@@ -198,7 +198,7 @@ export function previewSquare(
 ): void {
   c.pitch.highlightHoverSquare(x, y);
   updateTargetPreview(c, x, y);
-  if (c.isBusy) return;
+  if (c.isBusy || c.routeHeld) return;
 
   const selectedId = c.selectedPlayerId;
   if (!selectedId) {
