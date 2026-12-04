@@ -11,6 +11,7 @@ import {
   lockAdvancementMode,
   type Team,
   type TeamAdvancementMode,
+  type TeamRoster,
 } from "../types/Team";
 import { validateRosterLegality } from "../game/rules/rosterLegality";
 import { validateInsignificant } from "../game/rules/insignificant";
@@ -22,8 +23,14 @@ import {
   DEFAULT_SEVENS_RULESET,
   type SevensRuleset,
 } from "../game/rules/sevensRuleset";
-import { allocateMatchedPlaySkill } from "../game/progression/advancementModes";
-import { eligibleSkills } from "../game/progression/progression";
+import {
+  MATCHED_PLAY_ELITE_LIMIT,
+  allocateMatchedPlaySkill,
+  matchedPlaySkillStatus,
+} from "../game/progression/advancementModes";
+import { ELITE_SKILLS, eligibleSkills } from "../game/progression/progression";
+import type { Player } from "../types/Player";
+import type { SkillType } from "../types/Skills";
 
 export const COMPUTER_COACH = "Computer";
 
@@ -38,6 +45,27 @@ function buyRerolls(team: Team, template: ComputerTeamTemplate): void {
     purchase(team, { type: "reroll" });
   if (team.gameType === undefined) return;
   while (purchase(team, { type: "reroll" }).amount != null);
+}
+
+function firstAllowedPrimary(
+  team: Team,
+  roster: TeamRoster,
+  player: Player
+): SkillType | undefined {
+  const elitesFull =
+    matchedPlaySkillStatus(team, roster).eliteCount >=
+    MATCHED_PLAY_ELITE_LIMIT;
+  return eligibleSkills(player, player.primary ?? []).find(
+    (skill) => !elitesFull || !ELITE_SKILLS.has(skill)
+  );
+}
+
+function spendMatchedPlayPoints(team: Team, roster: TeamRoster): void {
+  for (const player of team.players) {
+    if (matchedPlaySkillStatus(team, roster).remaining < 1) return;
+    const skill = firstAllowedPrimary(team, roster, player);
+    if (skill) allocateMatchedPlaySkill(team, roster, player, skill, "primary");
+  }
 }
 
 function buildTemplate(
@@ -77,15 +105,8 @@ function buildTemplate(
   }
   buyRerolls(team, template);
   chooseFirstLinemanAsVeteran(team);
-  if (options.advancementMode === "matched-play") {
-    for (const player of team.players) {
-      const skill = eligibleSkills(player, player.primary ?? [])[0];
-      if (skill) {
-        allocateMatchedPlaySkill(team, roster, player, skill, "primary");
-        break;
-      }
-    }
-  }
+  if (options.advancementMode === "matched-play")
+    spendMatchedPlayPoints(team, roster);
   lockAdvancementMode(team);
   team.teamValue = calculateTeamValue(team);
   return team;

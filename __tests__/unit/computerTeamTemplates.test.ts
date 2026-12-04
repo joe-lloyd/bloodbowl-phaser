@@ -28,6 +28,8 @@ import {
 import { RosterName, type TeamAdvancementMode } from "../../src/types/Team";
 import { manageComputerTeam } from "../../src/competition/computerTeams";
 import { RNGService } from "../../src/services/rng/RNGService";
+import { getRosterByRosterName } from "../../src/data/RosterTemplates";
+import { matchedPlaySkillStatus } from "../../src/game/progression/advancementModes";
 
 beforeEach(() => {
   localStorage.clear();
@@ -103,6 +105,51 @@ describe("computer team templates", () => {
     expect(team.players).toHaveLength(11);
     expect(team.treasury).toBe(60_000);
   });
+
+  it.each([
+    [
+      "imperial-nobility-mix-1-reroll",
+      [
+        ["Ogre", "Arm Bar"],
+        ["Noble Blitzer", "Defensive"],
+      ],
+    ],
+    [
+      "black-orc-black-orcs-1-reroll",
+      [
+        ["Black Orc", "Block"],
+        ["Black Orc", "Block"],
+        ["Black Orc", "Dauntless"],
+      ],
+    ],
+    [
+      "goblin-1-reroll",
+      [
+        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Catch"],
+        ["Doom Diver", "Catch"],
+      ],
+    ],
+  ])(
+    "spends every Matched Play skill point of %s on its players' first legal skills",
+    (id, spent) => {
+      const team = createComputerTeamFromTemplate(id, {
+        advancementMode: "matched-play",
+      });
+      const position = (playerId: string) =>
+        team.players.find((player) => player.id === playerId)?.positionName;
+
+      expect([
+        (team.matchedPlayAllocations ?? []).map((allocation) => [
+          position(allocation.playerId),
+          allocation.skill,
+        ]),
+        matchedPlaySkillStatus(team, getRosterByRosterName(team.rosterName))
+          .remaining,
+      ]).toEqual([spent, 0]);
+    }
+  );
 
   const modes: TeamAdvancementMode[] = [
     "advanced-league",

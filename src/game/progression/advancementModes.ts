@@ -61,6 +61,8 @@ export interface MatchedPlaySkillStatus {
 
 const MATCHED_PLAY_COST: Record<Access, number> = { primary: 1, secondary: 2 };
 
+export const MATCHED_PLAY_ELITE_LIMIT = 2;
+
 export function matchedPlaySkillStatus(
   team: Team,
   roster: Pick<TeamRoster, "tier">
@@ -89,7 +91,8 @@ export function matchedPlaySkillViolations(
     status.remaining < 0 &&
       `Matched Play skills cost ${String(status.spent)} Skill Points but the team has ${String(status.points)}.`,
     status.secondaryCount > 1 && "A team may take only one Secondary skill.",
-    status.eliteCount > 2 && "A team may take at most two Elite skills.",
+    status.eliteCount > MATCHED_PLAY_ELITE_LIMIT &&
+      "A team may take at most two Elite skills.",
     new Set(playerIds).size !== playerIds.length &&
       "Each player may take only one Matched Play skill.",
   ].filter((reason): reason is string => !!reason);
@@ -117,7 +120,7 @@ export function allocateMatchedPlaySkill(
     throw new Error("A team may take only one Secondary skill.");
   }
   const elite = ELITE_SKILLS.has(skill);
-  if (elite && status.eliteCount >= 2) {
+  if (elite && status.eliteCount >= MATCHED_PLAY_ELITE_LIMIT) {
     throw new Error("A team may take at most two Elite skills.");
   }
   if (!categoriesFor(player, access).includes(getSkill(skill).category)) {
