@@ -12,6 +12,11 @@ export interface Valuer {
 
 export const HALF_SAVED = 1 / 2;
 
+const DRIVES_PER_HALF = 2;
+
+export const driveTurns = (): number =>
+  GameConfig.TURNS_PER_HALF / DRIVES_PER_HALF;
+
 const PLAYING: ReadonlySet<PlayerStatus> = new Set([
   PlayerStatus.ACTIVE,
   PlayerStatus.PRONE,
