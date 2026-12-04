@@ -201,21 +201,14 @@ describe("signing in from the menu", () => {
       (link) => link.textContent.trim() === "Clubs"
     );
 
-  it("shows the Clubs section only to an admin", async () => {
+  it("shows the Clubs section to every coach, signed in or not", async () => {
     await mount("/");
-    expect(hasClubMenu()).toBe(false);
+    expect(hasClubMenu()).toBe(true);
 
-    vi.stubEnv("VITE_ADMIN_EMAILS", "admin@example.com");
     act(() => {
       sdk.announce(sdk.coach("coach@example.com"));
     });
-    expect(hasClubMenu()).toBe(false);
-
-    act(() => {
-      sdk.announce({ ...sdk.coach("admin@example.com"), emailVerified: true });
-    });
     expect(hasClubMenu()).toBe(true);
-    vi.unstubAllEnvs();
   });
 
   it("lets a cancelled sign-in finish late without closing the next one", async () => {
