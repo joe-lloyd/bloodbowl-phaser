@@ -3932,13 +3932,10 @@
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 3
+      "count": 2
     },
     "typescript/consistent-type-assertions": {
       "count": 2
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 5
     },
     "typescript/require-await": {
       "count": 1

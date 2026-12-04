@@ -12,7 +12,8 @@ import {
   neighbours,
   standing,
 } from "./board";
-import { hasBiteSupport, isThrall, unfedChance } from "./feeding";
+import { hasBiteSupport, unfedChance } from "./feeding";
+import { isThrallLineman } from "../../game/rules/bloodlust";
 import type { Route } from "./routes";
 
 interface Feeding {
@@ -54,7 +55,7 @@ function supportAt(c: Context, feeding: Feeding): Activation[] {
   return c.board.ours
     .filter(
       (p) =>
-        isThrall(p) &&
+        isThrallLineman(p) &&
         standing(p) &&
         p.id !== vampire.id &&
         c.available.get(p.id)?.has("move")
@@ -126,7 +127,7 @@ export function holdsFeedingSupport(c: Context, player: Player): boolean {
   const carrier = carrierOf(c.board);
   if (
     !c.skillPlans ||
-    !isThrall(player) ||
+    !isThrallLineman(player) ||
     carrier?.teamId !== c.board.us ||
     !hasSkill(carrier.skills, SkillType.BLOODLUST) ||
     !c.available.get(carrier.id)?.has("move") ||
@@ -155,7 +156,7 @@ export function hungry(c: Context, player: Player): boolean {
 function feedSquares(c: Context): Square[] {
   const carrier = carrierOf(c.board)?.id;
   return c.board.ours
-    .filter((p) => isThrall(p) && p.id !== carrier)
+    .filter((p) => isThrallLineman(p) && p.id !== carrier)
     .flatMap((thrall) => neighbours(thrall.gridPosition));
 }
 

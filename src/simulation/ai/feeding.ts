@@ -1,21 +1,11 @@
 import { type FieldPlayer as Player } from "./board";
-import {
-  type Player as RosterPlayer,
-  PositionKeyWord,
-  TraitKeyWord,
-} from "../../types/Player";
+import { type Player as RosterPlayer } from "../../types/Player";
+import { isThrallLineman } from "../../game/rules/bloodlust";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type ActionType } from "../../types/events";
 import { type Board, type Square, carrierOf, distance } from "./board";
 import { d6 } from "./chance";
 import type { Context } from "./activationContext";
-
-export function isThrall(player: RosterPlayer): boolean {
-  return (
-    player.keywords.includes(TraitKeyWord.THRALL) &&
-    player.keywords.includes(PositionKeyWord.LINEMAN)
-  );
-}
 
 export function hasBiteSupport(
   board: Board,
@@ -26,7 +16,7 @@ export function hasBiteSupport(
     (p) =>
       p.id !== player.id &&
       p.id !== carrierOf(board)?.id &&
-      isThrall(p) &&
+      isThrallLineman(p) &&
       distance(p.gridPosition, at) === 1
   );
 }

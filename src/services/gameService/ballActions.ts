@@ -13,6 +13,7 @@ import { PassOperation } from "@/game/operations/PassOperation";
 import { HandoffOperation } from "@/game/operations/HandoffOperation";
 import { PuntOperation } from "@/game/operations/PuntOperation";
 import { isLegalHandoffTarget } from "@/game/rules/handoff";
+import { hungryWithNoThrall } from "@/game/rules/bloodlust";
 import { weatherEffects } from "@/game/rules/weather";
 import { carrierMayPass } from "@/game/kickoff/ballConditions";
 import { pitchSquare } from "./squares";
@@ -221,6 +222,8 @@ function transferCarrier(
   const ball = restingBall(parts.state, player.gridPosition);
   if (ballMoved(parts.state.turn.spend, transfer, ball))
     return refused("This ball was already passed or handed off this turn");
+  if (hungryWithNoThrall(parts.state, player, parts.game.getTeammates(playerId)))
+    return refused(`${player.playerName} must bite an adjacent Thrall Lineman first`);
   return { ok: true, player, position: player.gridPosition, ball };
 }
 

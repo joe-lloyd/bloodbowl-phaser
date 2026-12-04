@@ -11,6 +11,7 @@ import { PassController } from "../game/controllers/PassController";
 import { weatherEffects } from "../game/rules/weather";
 import { carrierMayPass } from "../game/kickoff/ballConditions";
 import { legalHandoffTargets } from "../game/rules/handoff";
+import { hungryWithNoThrall } from "../game/rules/bloodlust";
 import { legalBlockReplacementTargets } from "../game/rules/blockReplacements";
 import { GameConfig } from "../config/GameConfig";
 import { jumpTargets } from "../game/rules/jump";
@@ -65,14 +66,18 @@ const FACINGS = [
 ] as const;
 
 function carries(
-  state: GameState,
+  gs: StepContext["gs"],
   player: Player,
   action: StepContext["action"]
 ): boolean {
+  const state = gs.getState();
   const ball = ballOf(state, player);
   if (ball === undefined) return false;
   if (action !== "pass" && action !== "handoff") return true;
-  return !ballMoved(state.turn.spend, action, ball);
+  return (
+    !ballMoved(state.turn.spend, action, ball) &&
+    !hungryWithNoThrall(state, player, gs.getTeammates(player.id))
+  );
 }
 
 function puntSteps({ player, at, action, carrying, step }: StepContext): void {
@@ -481,7 +486,7 @@ export function stepCandidates(
       adjacent: opponents.filter(
         (o) => chebyshev(o.gridPosition!, at) === 1 && !outsideTarget(active, o.teamId)
       ),
-      carrying: carries(state, player, active.action),
+      carrying: carries(gs, player, active.action),
       replacementPending:
         !!active.blockReplacement && !active.blockReplacementUsed,
       step: (command, label) => {
