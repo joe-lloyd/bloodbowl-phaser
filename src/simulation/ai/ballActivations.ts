@@ -2,13 +2,8 @@ import { type FieldPlayer as Player } from "./board";
 
 import { matchesKeyword } from "../../game/skills/rules/keywords";
 import { SkillType } from "../../types/Skills";
-import {
-  catchTarget,
-  passTarget,
-  throwConditions,
-} from "../../game/rules/rollPreview";
+import { catchTarget } from "../../game/rules/rollPreview";
 import { PassController } from "../../game/controllers/PassController";
-import { passRange } from "./passRange";
 import {
   sidelineGap,
   type Square,
@@ -30,7 +25,7 @@ import {
   IMPOSSIBLE,
 } from "./chance";
 import { type Route } from "./routes";
-import { notIntercepted } from "./interception";
+import { type ThrowSpot, throwSpots } from "./throwSpots";
 import {
   type Context,
   bestReach,
@@ -54,7 +49,7 @@ import {
   scoringValue,
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
-import { SET_PIECE_ROLL, catchRollFor, setPieceCards } from "./setPieceRolls";
+import { catchRollFor, setPieceCards } from "./setPieceRolls";
 
 export const CORNERS = [
   [-1, -1],
@@ -577,18 +572,9 @@ interface BestThrowArgs {
   scoring: boolean;
 }
 
-function priceThrow(args: BestThrowArgs, route: Route | null): Throw | null {
-  const { c, carrier, mate, catchRoll, setPiece, scoring } = args;
-  const from = route?.to ?? carrier.gridPosition;
-  const to = mate.gridPosition;
-  const range = passRange(from, to);
-  if (!range || from === to) return null;
-  const thrower = { ...carrier, gridPosition: from };
-  const conditions = throwConditions(c.board.gs.getState(), thrower, range.type);
-  const throwRoll = setPiece
-    ? SET_PIECE_ROLL
-    : passTarget(thrower, c.board.theirs, conditions, range);
-  const intercepted = notIntercepted(c, from, to);
+function priceThrow(args: BestThrowArgs, spot: ThrowSpot): Throw {
+  const { c, carrier, mate, catchRoll, scoring } = args;
+  const { route, throwRoll, intercepted } = spot;
   const transfer = [passRoll(carrier, throwRoll)];
   const legs = { c, carrier, mate, approach: route, transfer, catchRoll };
   const reached = transferOutcome(legs);
@@ -607,10 +593,9 @@ function priceThrow(args: BestThrowArgs, route: Route | null): Throw | null {
 
 export function bestThrow(args: BestThrowArgs): Throw | null {
   let best: Throw | null = null;
-  for (const route of args.throwFrom) {
-    const thrown = priceThrow(args, route);
-    if (thrown && betterThrow(best, thrown.chance, thrown.scoreChance))
-      best = thrown;
+  for (const spot of throwSpots(args, args.throwFrom)) {
+    const thrown = priceThrow(args, spot);
+    if (betterThrow(best, thrown.chance, thrown.scoreChance)) best = thrown;
   }
   return best;
 }
@@ -708,9 +693,7 @@ export function passActivations(c: Context, carrier: Player): Activation[] {
 
 export const throwSquares = (c: Context, carrier: Player): (Route | null)[] => [
   null,
-  ...[...c.plainRoutes(carrier).values()].filter(
-    (r) => r.chance >= c.w.safeScore
-  ),
+  ...c.plainRoutes(carrier).values(),
 ];
 
 function sidelineCost(edge: number, w: Weights): number {

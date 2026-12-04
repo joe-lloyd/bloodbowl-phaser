@@ -319,7 +319,7 @@ describe("two-step pass", () => {
     const { declared } = await playTurn(subject);
 
     expect(declared).toEqual([
-      `${fixtureValue(thrower).id}: hands off (Dodge: 4+, Dodge: 3+, Rush: 2+, Catch: 2+)`,
+      `${fixtureValue(thrower).id}: throws a pass (Dodge: 4+, Dodge: 3+, Pass: 2+, Catch: 2+)`,
       `${fixtureValue(catcher).id}: runs in to score`,
     ]);
     expect(subject.ctx.gameService.getState().score["team1"]).toBe(1);

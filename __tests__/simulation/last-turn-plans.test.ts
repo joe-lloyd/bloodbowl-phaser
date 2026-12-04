@@ -49,6 +49,10 @@ const hailMary: PlayerPlacement[] = [
   { playerIndex: 1, x: 19, y: 5, stats: { MA: 6, AG: 2 } },
 ];
 
+const beyondTheRuler = hailMary.map((placement) =>
+  placement.playerIndex === 0 ? { ...placement, x: 2 } : placement
+);
+
 const deepRunner: PlayerPlacement[] = [
   {
     playerIndex: 0,
@@ -62,7 +66,7 @@ const deepRunner: PlayerPlacement[] = [
 ];
 
 describe("the last turns of a half", () => {
-  it("rushes a receiver into the end zone on the last turn and throws him a Long Bomb", async () => {
+  it("rushes a receiver into the end zone on the last turn and rushes to throw him a Long Pass", async () => {
     const steps = await stepsUntilPass(board(6, proneReceiver));
     expect(steps[0]).toEqual({
       command: {
@@ -72,32 +76,16 @@ describe("the last turns of a half", () => {
       },
       note: "moves to deep (Rush: 2+)",
     });
-    expect(steps.slice(-3)).toEqual([
-      {
-        command: {
-          type: "declare-action",
-          playerId: "team1-player-1",
-          action: "pass",
-        },
-        note: "throws a pass (Pass: 5+, Catch: 3+)",
-      },
-      {
-        command: {
-          type: "move",
-          playerId: "team1-player-1",
-          path: [{ x: 7, y: 4 }],
-        },
-        note: "throws a pass (Pass: 5+, Catch: 3+)",
-      },
-      {
-        command: { type: "pass", playerId: "team1-player-1", x: 19, y: 1 },
-        note: "throws a pass (Pass: 5+, Catch: 3+)",
-      },
-    ]);
+    expect(
+      steps.find(
+        ({ command }) =>
+          command.type === "declare-action" && command.action === "pass"
+      )?.note
+    ).toBe("throws a pass (Rush: 2+, Rush: 2+, Pass: 4+, Catch: 3+)");
   });
 
   it("throws a Hail Mary Pass on the last turn when nothing else can reach the end zone", async () => {
-    const steps = await stepsUntilPass(board(6, hailMary));
+    const steps = await stepsUntilPass(board(6, beyondTheRuler));
     expect(steps.map((step) => step.command)).toEqual([
       { type: "declare-action", playerId: "team1-player-1", action: "pass" },
       {

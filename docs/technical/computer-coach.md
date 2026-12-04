@@ -125,6 +125,17 @@ not remove that active player's throw candidates. The public-entry regressions
 in `__tests__/simulation/turn-plans.test.ts` check the completed scoring play,
 receiver preparation and the safer direct-run counterexample.
 
+A passer may throw from his own square or from any square he can reach. The
+pass is priced over the whole sequence, the walk's Dodges and Rushes included,
+so a square behind two 3+ Dodges competes on what the throw from it is worth.
+Until 4 December only squares he reached at least `safeScore`, 70%, of the
+time counted, which could hide the only scoring pass of the last turn. To save
+time, `throwSpots.ts` drops a square when another is at least as good for the
+same pass on every count: a throw as easy, no more chance of an interception,
+and a walk whose dice are among its own. On the last turn of a half, when the
+opponent has no turn left, the carrier's cover is worth nothing, so escaping
+his markers no longer outbids the throw.
+
 Paths are searched by the chance of making every Dodge, Jump, Rush and
 Pick-up on the way, not by distance. Positioning moves are judged without
 the team re-roll, so a re-roll spent on a cage corner is still there for the
@@ -521,7 +532,7 @@ place, so a second one does not run once one is there.
 
 A Hail Mary Pass is priced only on the last turn, when the carrier cannot
 score and the receiver stands in the end zone beyond the range ruler from
-every square the carrier could throw from. The candidate list offers one to
+every square the carrier could reach. The candidate list offers one to
 each team-mate the ruler cannot reach. The throw is never accurate and
 cannot be intercepted, so its price is the chance it is not fumbled, which
 is a PA 2+ test at Long Bomb modifiers, times the chance three scatters bring
