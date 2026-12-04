@@ -205,10 +205,9 @@ describe("repeatable Sevens policy lab", () => {
     const out = mkdtempSync(path.join(tmpdir(), "bb7-lab-receive-"));
     try {
       const job = policySchedule(variants, false, 30_000_000, true)[4];
-      const result = await playStudyGame(fixtureValue(job), out, undefined, [
-        createPlannerCoach(),
-        createPlannerCoach(),
-      ]);
+      const result = await playStudyGame(fixtureValue(job), out, {
+        coaches: [createPlannerCoach(), createPlannerCoach()],
+      });
       expect(result.initialReceivingSide).toBe(1);
       expect(result.completed).toBe(true);
       expect(result.findings).toEqual([]);
@@ -240,10 +239,9 @@ describe("repeatable Sevens policy lab", () => {
         ["--desperate-measures"]
       );
       const played = fixtureValue(job);
-      const result = await playStudyGame(played, out, undefined, [
-        createPlannerCoach(),
-        createPlannerCoach(),
-      ]);
+      const result = await playStudyGame(played, out, {
+        coaches: [createPlannerCoach(), createPlannerCoach()],
+      });
       const trace = path.join(out, "traces", played.id + ".json.gz");
       const { recording, game } = openTrace(trace);
       for (const step of recording.steps) await game.execute(step.command);
@@ -279,7 +277,9 @@ describe("repeatable Sevens policy lab", () => {
         receivingSide: 0,
         inducements: false,
       };
-      const result = await playStudyGame(job, out, [halflings, dwarfs]);
+      const result = await playStudyGame(job, out, {
+        teams: [halflings, dwarfs],
+      });
       const { steps } = openTrace(
         path.join(out, "traces", job.id + ".json.gz")
       ).recording;

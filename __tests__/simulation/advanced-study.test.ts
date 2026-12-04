@@ -177,10 +177,12 @@ describe("advanced skill study", () => {
       const sides = fixtureValue(job).variantIds.map((id) =>
         fixtureValue(variants.find((v) => v.id === id))
       );
-      const result = await playStudyGame(fixtureValue(job), out, [
-        teamFromVariant(fixtureValue(sides[0])),
-        teamFromVariant(fixtureValue(sides[1])),
-      ]);
+      const result = await playStudyGame(fixtureValue(job), out, {
+        teams: [
+          teamFromVariant(fixtureValue(sides[0])),
+          teamFromVariant(fixtureValue(sides[1])),
+        ],
+      });
       expect(result.completed).toBe(true);
       expect(result.findings).toEqual([]);
       const file = path.join(out, "traces", fixtureValue(job).id + ".json.gz");

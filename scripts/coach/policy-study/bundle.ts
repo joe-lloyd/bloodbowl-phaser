@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type BuildOptions, build } from "esbuild";
 import type { WorkerLaunch } from "../catalogue-study/workers";
+import { FROZEN_TEAM_MODULES } from "./builders";
 
 const NODE_BUILD: BuildOptions = {
   bundle: true,
@@ -18,6 +19,7 @@ const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",
   "src/simulation/ai/search.ts",
   "src/game/variants/activeMatch.ts",
+  ...FROZEN_TEAM_MODULES,
 ] as const;
 
 const frozenExports = (frozen: string) =>
