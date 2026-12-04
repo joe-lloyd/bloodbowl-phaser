@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { type RouteRoll } from "../rules/rollPreview";
+import { type RerollableRoll, type RouteRoll } from "../rules/rollPreview";
 import {
   GameConfig,
   TRAPDOOR_SQUARES,
@@ -17,6 +17,7 @@ import {
 import { drawKickTarget, KICK_TARGET_LAYER } from "./kickTargetRing";
 import { JUMP_COST, type RouteStep } from "../rules/jump";
 import { jumpArc, marchDashedArc, strokeDashedArc } from "./jumpFan";
+import { drawRollTag, TAG_COLOR, type TagPart } from "./rollTag";
 
 const ROLL_LETTER: Record<RouteRoll["type"], string> = {
   dodge: "D",
@@ -29,17 +30,17 @@ const ROLL_LETTER: Record<RouteRoll["type"], string> = {
 
 const READOUT_DEPTH = 50_000;
 const RUSH_TAG_RISE = ISO.tileHeight * 1.3;
-const TAG_COLOR = "#fff3b0";
-
-const rollText = (roll: RouteRoll): string =>
-  `${ROLL_LETTER[roll.type]} ${String(roll.target)}+`;
+const rollPart = (roll: RerollableRoll): TagPart => ({
+  base: `${ROLL_LETTER[roll.type]} ${String(roll.target)}`,
+  reroll: roll.reroll !== null,
+});
 
 const sameSquare = (a: GridPosition, b: GridPosition | null): boolean =>
   b !== null && a.x === b.x && a.y === b.y;
 
 export interface JumpLanding {
   dest: GridPosition;
-  rolls: RouteRoll[];
+  rolls: RerollableRoll[];
 }
 
 interface JumpFan {
@@ -288,9 +289,9 @@ export class Pitch {
 
   private addRollTag(
     at: GridPosition,
-    options: { text: string; color: string; name: string; originY?: 0 | 1; alpha?: number }
+    options: { text: string; color: string; name: string; originY?: 0 | 1 }
   ): void {
-    const { text, color, name, originY = 0, alpha = 1 } = options;
+    const { text, color, name, originY = 0 } = options;
     const { x, y } = at;
     const tag = this.scene.add
       .text(x, y, text, {
@@ -300,11 +301,9 @@ export class Pitch {
         color,
         backgroundColor: "#16130fe6",
         padding: { x: 5, y: 1 },
-        align: "center",
       })
       .setResolution(2)
       .setOrigin(0.5, originY)
-      .setAlpha(alpha)
       .setName(name);
     this.readout.add(tag);
   }
@@ -356,25 +355,33 @@ export class Pitch {
     const rushes = (fan.landings[0]?.rolls ?? []).filter((r) => r.type === "rush");
     if (rushes.length > 0) {
       const foot = gridToPixel(fan.from.x, fan.from.y);
-      this.addRollTag(
-        { x: foot.x, y: foot.y - RUSH_TAG_RISE },
-        { text: rushes.map((roll) => rollText(roll)).join("\n"), color: TAG_COLOR, name: "path_roll_label", originY: 1 }
+      this.readout.add(
+        drawRollTag(this.scene, { x: foot.x, y: foot.y - RUSH_TAG_RISE }, {
+          lines: rushes.map((roll) => [rollPart(roll)]),
+          name: "path_roll_label",
+          originY: 1,
+          alpha: 1,
+        })
       );
     }
     for (const landing of fan.landings) {
-      const text = landing.rolls.filter((r) => r.type !== "rush").map((roll) => rollText(roll)).join(" ");
-      if (text === "") continue;
+      const parts = landing.rolls.filter((r) => r.type !== "rush").map((roll) => rollPart(roll));
+      if (parts.length === 0) continue;
       const at = gridToPixel(landing.dest.x, landing.dest.y);
-      this.addRollTag(
-        { x: at.x, y: at.y + 8 },
-        { text, color: TAG_COLOR, name: "path_roll_label", alpha: picked && landing !== picked ? 0.4 : 1 }
+      this.readout.add(
+        drawRollTag(this.scene, { x: at.x, y: at.y + 8 }, {
+          lines: [parts],
+          name: "path_roll_label",
+          originY: 0,
+          alpha: picked && landing !== picked ? 0.4 : 1,
+        })
       );
     }
   }
 
   public drawMovementPath(
     path: readonly RouteStep[],
-    rolls: RouteRoll[],
+    rolls: RerollableRoll[],
     movementLeft = 6
   ): void {
     this.clearPath();
@@ -408,7 +415,7 @@ export class Pitch {
     );
   }
 
-  private movementDot(step: GridPosition, rolls: RouteRoll[]): void {
+  private movementDot(step: GridPosition, rolls: RerollableRoll[]): void {
     const local = gridToPixel(step.x, step.y);
     let color = 0xffffff;
     let radius = 6;
@@ -434,13 +441,17 @@ export class Pitch {
     dot.setName("path_dot");
     dot.setStrokeStyle(2, 0x000000);
     this.readout.add(dot);
-    const labels = rolls
+    const parts = rolls
       .filter((r) => r.square.x === step.x && r.square.y === step.y)
-      .map((roll) => rollText(roll));
-    if (labels.length > 0) {
-      this.addRollTag(
-        { x: local.x, y: local.y + 8 },
-        { text: labels.join(" "), color: TAG_COLOR, name: "path_roll_label" }
+      .map((roll) => rollPart(roll));
+    if (parts.length > 0) {
+      this.readout.add(
+        drawRollTag(this.scene, { x: local.x, y: local.y + 8 }, {
+          lines: [parts],
+          name: "path_roll_label",
+          originY: 0,
+          alpha: 1,
+        })
       );
     }
   }

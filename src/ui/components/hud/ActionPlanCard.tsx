@@ -1,10 +1,23 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import type { ActionPlanSummary, PlanStage } from "../../../game/rules/actionPlan";
 import { HudButton, Panel, PanelHeader } from "../componentWarehouse/HudKit";
 import { StepRow } from "../componentWarehouse/HudSteps";
-import { planRollList, rollText, useActionPlan } from "./useActionPlan";
+import { useActionPlan } from "./useActionPlan";
+import { RollTarget } from "./RerollMark";
+
+function PlanRollLine({ plan }: { plan: ActionPlanSummary }) {
+  const items: ReactNode[] = plan.squares > 0 ? [`${String(plan.squares)} sq`] : [];
+  const route = items.length;
+  for (const [s, stage] of plan.stages.entries()) {
+    if (stage.rolls.length === 0) items.push(...stage.notes.slice(0, 1));
+    for (const [r, roll] of stage.rolls.entries())
+      items.push(<RollTarget key={`${String(s)}-${String(r)}`} name={roll.name} target={roll.target} reroll={roll.reroll} />);
+  }
+  if (items.length === route) items.push("No rolls");
+  return <>{items.flatMap((item, i) => (i === 0 ? [item] : [" · ", item]))}</>;
+}
 
 function PlanButtons({
   eventBus,
@@ -46,7 +59,7 @@ function PlanButtons({
 }
 
 function StageRow({ stage, number }: { stage: PlanStage; number: number }) {
-  const rolls = rollText(stage);
+  const { rolls } = stage;
   return (
     <StepRow state="todo" number={number}>
       <span className="block font-hud-label text-hud-sm font-bold uppercase tracking-[0.05em] text-hud-bone">
@@ -55,7 +68,7 @@ function StageRow({ stage, number }: { stage: PlanStage; number: number }) {
       {rolls.length > 0 && (
         <div className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 font-hud-label text-hud-sm font-bold text-hud-gold">
           {rolls.map((roll, i) => (
-            <span key={i}>{roll}</span>
+            <RollTarget key={i} name={roll.name} target={roll.target} reroll={roll.reroll} />
           ))}
         </div>
       )}
@@ -137,7 +150,7 @@ export function PhonePlanBar({ eventBus, plan }: { eventBus: IEventBus; plan: Ac
             {plan.title} {open ? "▾" : "▴"}
           </span>
           <span className="block truncate font-hud-label text-hud-sm font-bold leading-tight text-hud-bone">
-            {plan.blocked ?? planRollList(plan)}
+            {plan.blocked ?? <PlanRollLine plan={plan} />}
           </span>
         </button>
         <PlanButtons eventBus={eventBus} plan={plan} />

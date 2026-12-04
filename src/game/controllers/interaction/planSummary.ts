@@ -35,7 +35,7 @@ import {
 import { movementAfterRoute, syncMovementHalf } from "./movement";
 import { adjacentTo } from "./squares";
 import { interceptions } from "./previews";
-import { rerollSources, routeRolls } from "./routes";
+import { rerollSources, routeRolls, skillRerollFor } from "./routes";
 
 interface Square {
   x: number;
@@ -81,7 +81,7 @@ function gateStage(c: GameplayInteractionController, player: Player): PlanStage 
   if (gates.length === 0) return null;
   return {
     label: "Before acting",
-    rolls: gates.map((gate) => ({ kind: "gate", name: gate.skill, target: gateNeed(gate) })),
+    rolls: gates.map((gate) => ({ kind: "gate", name: gate.skill, target: gateNeed(gate), reroll: null })),
     notes: gates.map((gate) => GATE_FAILURE_TEXT[gate.onFail.kind]),
   };
 }
@@ -96,7 +96,7 @@ function standStage(c: GameplayInteractionController, mover: Player): PlanStage 
   });
   return {
     label: "Stand up",
-    rolls: target === null ? [] : [{ kind: "standUp", name: "Stand up", target }],
+    rolls: target === null ? [] : [{ kind: "standUp", name: "Stand up", target, reroll: null }],
     notes: target === null ? [`Uses ${String(standUpCost(mover))} movement.`] : [],
   };
 }
@@ -110,6 +110,7 @@ function routeStage(c: GameplayInteractionController, player: Player): PlanStage
       kind: roll.type,
       name: ROUTE_ROLL_NAMES[roll.type],
       target: roll.target,
+      reroll: skillRerollFor(c, player, roll.type),
     })),
     notes: [],
   };
@@ -131,11 +132,11 @@ function throwStages(c: GameplayInteractionController, actor: Player, finish: Pl
     : interceptions({ c, actor, from: actor.gridPosition, square: finish, opponents: c.gameService.getOpponents(actor.teamId), bomb: finish.kind === "bomb" }).lines;
   const stages: PlanStage[] = handoff
     ? []
-    : [{ label: "Throw", rolls: [{ kind: "pass", name: needs.range.type, target: needs.pass }], notes: intercepts }];
+    : [{ label: "Throw", rolls: [{ kind: "pass", name: needs.range.type, target: needs.pass, reroll: skillRerollFor(c, actor, "pass") }], notes: intercepts }];
   if (receiver && needs.catch !== null) {
     stages.push({
       label: `${handoff ? "Hand-off to" : "Caught by"} #${String(receiver.number)} ${receiver.playerName}`,
-      rolls: [{ kind: "catch", name: "Catch", target: needs.catch }],
+      rolls: [{ kind: "catch", name: "Catch", target: needs.catch, reroll: skillRerollFor(c, receiver, "catch") }],
       notes: finish.kind === "bomb" ? ["A catch means they throw the bomb again."] : [],
     });
   }
@@ -154,7 +155,7 @@ function blockStage(c: GameplayInteractionController, actor: Player, target: Pla
   return {
     label: `Block #${String(target.number)} ${target.playerName}`,
     rolls: needsRush
-      ? [{ kind: "rush", name: "Rush", target: requiredRoll(activeRules().rushTarget, rushRollModifier(state, actor)) }]
+      ? [{ kind: "rush", name: "Rush", target: requiredRoll(activeRules().rushTarget, rushRollModifier(state, actor)), reroll: skillRerollFor(c, actor, "rush") }]
       : [],
     notes: blockPreviewLines(analysis, actor, target, actor.teamId),
   };
@@ -168,6 +169,7 @@ function foulStage(c: GameplayInteractionController, actor: Player, target: Play
       kind: "armour",
       name: foul.analysis.offensiveAssists.length > 0 ? "Armour, all assists" : "Armour",
       target: foul.targetNumber,
+      reroll: null,
     }],
     notes: foul.lines.slice(1),
   };

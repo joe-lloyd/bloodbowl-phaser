@@ -14,7 +14,7 @@ import {
 } from "../../rules/rollPreview";
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
-import { drawCurrentPath, drawPath, routeRolls } from "./routes";
+import { drawCurrentPath, drawPath, routeRolls, withRerolls } from "./routes";
 import type { JumpLanding } from "../../elements/Pitch";
 import { plannedJumpTargets } from "./movement";
 import { boardWith, currentFinish, plannedActor } from "./plan";
@@ -149,8 +149,12 @@ function jumpLandings(c: GameplayInteractionController, player: Player): JumpLan
   for (const { dest, over } of plannedJumpTargets(c, player)) {
     const key = `${String(dest.x)},${String(dest.y)}`;
     if (landings.has(key)) continue;
-    const rolls = routeRolls(c, player, [...c.waypoints, { ...dest, over }]).filter(
-      (r) => r.square.x === dest.x && r.square.y === dest.y
+    const rolls = withRerolls(
+      c,
+      player,
+      routeRolls(c, player, [...c.waypoints, { ...dest, over }]).filter(
+        (r) => r.square.x === dest.x && r.square.y === dest.y
+      )
     );
     landings.set(key, { dest, rolls });
   }

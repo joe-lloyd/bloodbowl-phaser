@@ -309,10 +309,14 @@ export const ROUTE_ROLL_NAMES: Record<RouteRoll["type"], string> = {
   secureBall: "Secure the Ball",
 };
 
+export interface RerollableRoll extends RouteRoll {
+  reroll: SkillType | null;
+}
+
 export interface RoutePreview {
   movementLeft: number;
   riskySteps: number;
-  rolls: RouteRoll[];
+  rolls: RerollableRoll[];
   rerolls: string[];
 }
 export interface TargetRollPreview {

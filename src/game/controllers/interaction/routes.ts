@@ -15,6 +15,7 @@ import {
   pickupTarget,
   rushRollModifier,
   secureBallTarget,
+  type RerollableRoll,
   type RoutePreview,
   type RouteRoll,
 } from "../../rules/rollPreview";
@@ -77,24 +78,33 @@ export function addWaypoint(
   refreshPlayerVisualization(c, player.id);
 }
 
+const SKILL_REROLLS: Partial<Record<PlanRollKind, SkillType>> = {
+  dodge: SkillType.DODGE,
+  rush: SkillType.SURE_FEET,
+  pickup: SkillType.SURE_HANDS,
+  pass: SkillType.PASS,
+  catch: SkillType.CATCH,
+};
+
+export function skillRerollFor(
+  c: GameplayInteractionController,
+  player: Player,
+  kind: PlanRollKind
+): SkillType | null {
+  const skill = SKILL_REROLLS[kind];
+  if (!skill || !hasSkill(player.skills, skill)) return null;
+  return c.gameService.getRerollArbiter().skillRerollAvailable(player, skill) ? skill : null;
+}
+
 export function rerollSources(
   c: GameplayInteractionController,
   player: Player,
   kinds: PlanRollKind[]
 ): string[] {
   const arbiter = c.gameService.getRerollArbiter();
-  const rerollSkill: Partial<Record<PlanRollKind, SkillType>> = {
-    dodge: SkillType.DODGE, rush: SkillType.SURE_FEET, pickup: SkillType.SURE_HANDS, pass: SkillType.PASS,
-  };
-  const skills = new Set(kinds.flatMap((kind) => rerollSkill[kind] ?? []));
-  const sources: string[] = [];
-  for (const skill of skills) {
-    if (
-      hasSkill(player.skills, skill) &&
-      arbiter.skillRerollAvailable(player, skill)
-    )
-      sources.push(skill);
-  }
+  const sources: string[] = [
+    ...new Set(kinds.filter((kind) => kind !== "catch").flatMap((kind) => skillRerollFor(c, player, kind) ?? [])),
+  ];
   const team = arbiter.nextTeamReroll(player.teamId);
   if (team === "free") sources.push("Brilliant Coaching");
   else if (team === "leader") sources.push("Leader");
@@ -153,12 +163,20 @@ export function routeRolls(
   );
 }
 
+export function withRerolls(
+  c: GameplayInteractionController,
+  player: Player,
+  rolls: RouteRoll[]
+): RerollableRoll[] {
+  return rolls.map((roll) => ({ ...roll, reroll: skillRerollFor(c, player, roll.type) }));
+}
+
 function paintRoute(
   c: GameplayInteractionController,
   player: Player,
   fullPath: RouteStep[]
-): { rolls: RouteRoll[]; left: number } {
-  const rolls = routeRolls(c, player, fullPath.slice(1));
+): { rolls: RerollableRoll[]; left: number } {
+  const rolls = withRerolls(c, player, routeRolls(c, player, fullPath.slice(1)));
   const mover = withDriveModifiers(player, c.gameService.getState());
   const left = Math.max(
     0,

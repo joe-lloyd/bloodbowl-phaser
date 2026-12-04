@@ -1,4 +1,5 @@
 import type { RouteRoll } from "./rollPreview";
+import type { SkillType } from "../../types/Skills";
 
 export type PlanRollKind =
   | RouteRoll["type"]
@@ -12,6 +13,7 @@ interface PlanRoll {
   kind: PlanRollKind;
   name: string;
   target: number;
+  reroll: SkillType | null;
 }
 
 export interface PlanStage {
