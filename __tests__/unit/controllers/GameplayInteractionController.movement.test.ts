@@ -186,8 +186,8 @@ describe("GameplayInteractionController", () => {
           expect.objectContaining({ rolls })
         );
         expect(fixtureValue(lastPlan()).stages[0]?.rolls).toEqual([
-          { kind: "rush", name: "Rush", target: 2, reroll: null },
-          { kind: "dodge", name: "Dodge", target: 3, reroll: null },
+          { kind: "rush", name: "Rush", target: 2 },
+          { kind: "dodge", name: "Dodge", target: 3 },
         ]);
       } finally {
         mockGameService.getMovementUsed.mockReturnValue(0);

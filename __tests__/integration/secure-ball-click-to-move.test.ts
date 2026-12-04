@@ -117,7 +117,7 @@ describe("Secure the Ball on the board", () => {
 
         await controller.onSquareClicked(7, 5);
         expect(fixtureValue(route).rolls).toEqual([
-          { type: "secureBall", target, square: { x: 7, y: 5 } },
+          { type: "secureBall", target, square: { x: 7, y: 5 }, reroll: null },
         ]);
         expect(fixtureValue(route).rerolls).not.toContain("Sure Hands");
         expect(pitch["drawMovementPath"]).toHaveBeenCalledWith(
@@ -130,7 +130,7 @@ describe("Secure the Ball on the board", () => {
           6
         );
         expect(fixtureValue(plan).stages[0]?.rolls).toEqual([
-          { kind: "secureBall", name: "Secure the Ball", target },
+          { kind: "secureBall", name: "Secure the Ball", target, reroll: null },
         ]);
         await controller.onSquareClicked(7, 5);
         await vi.waitFor(() => {
