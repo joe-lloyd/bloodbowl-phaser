@@ -32,6 +32,7 @@ interface Inputs {
   candidateRosters?: unknown;
   candidateGameTypes?: unknown;
   hardSamples?: number | null;
+  apothecaries?: boolean;
 }
 const atomic = (file: string, data: unknown) => {
   writeFileSync(file + ".tmp", JSON.stringify(data));
@@ -52,6 +53,7 @@ const sameInput = (a: Inputs, b: Inputs) =>
   a.opponent === b.opponent &&
   isDeepStrictEqual(candidateOf(a), candidateOf(b)) &&
   isDeepStrictEqual(a.jobs, b.jobs) &&
+  a.apothecaries === b.apothecaries &&
   isDeepStrictEqual(a.variants, b.variants);
 
 export function validateRecovery(

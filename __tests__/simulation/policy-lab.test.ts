@@ -149,6 +149,7 @@ describe("repeatable Sevens policy lab", () => {
         { candidateWeights: { ...DEFAULT_WEIGHTS, cageWalk: 0 } },
         { candidate: "standard" },
         { hardSamples: 4 },
+        { apothecaries: true },
       ])
         expect(() =>
           validateRecovery(

@@ -255,6 +255,7 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
+  "apothecaries",
   "jobs",
 ] as const;
 
@@ -462,7 +463,7 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
-    apothecaries,
+    ...(apothecaries && { apothecaries }),
     workers,
     variants,
     inventory,
