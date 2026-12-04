@@ -99,6 +99,12 @@ export const DEFAULT_WEIGHTS = {
 
   seasonInjury: 3,
 
+  hurtRate: 0.04,
+
+  sendOffRate: 0.005,
+
+  potionBoost: 0.25,
+
   endInContact: 3,
 
   standUp: 4,

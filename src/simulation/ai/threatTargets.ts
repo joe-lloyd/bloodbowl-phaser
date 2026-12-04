@@ -94,16 +94,24 @@ function stopper(p: Player): number {
   return reliability(p) * pace(p) * Math.min(1, hit);
 }
 
-function lastOneShare(
-  target: FieldPlayer,
-  mates: readonly FieldPlayer[],
-  quality: (p: FieldPlayer) => number
+function lastOneShare<P extends Player>(
+  target: P,
+  mates: readonly P[],
+  quality: (p: P) => number
 ): number {
   let share = quality(target);
   for (const mate of mates)
     if (mate.id !== target.id) share *= 1 - quality(mate);
   return share;
 }
+
+export const teamShare = (
+  team: readonly Player[],
+  target: Player
+): Removal => ({
+  scorer: lastOneShare(target, team, handlerRating),
+  stopper: lastOneShare(target, team, stopper),
+});
 
 export function removalOf(
   board: Board,

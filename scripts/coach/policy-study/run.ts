@@ -62,6 +62,10 @@ import {
 } from "../../../src/game/variants/activeMatch";
 import { isVenue } from "../../../src/game/variants/pitchLayouts";
 import type { Team } from "../../../src/types/Team";
+import type {
+  HeadlessCommand,
+  PendingDecision,
+} from "../../../src/headless/protocol";
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) =>
@@ -166,12 +170,31 @@ function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));
   renameSync(file + ".tmp", file);
 }
-function reactionKey(context: CoachContext, choice: CoachChoice) {
+function pendingDetail(pending: PendingDecision): string {
+  if (pending.type === "reaction") return pending.skill;
+  if (pending.type === "inducement-choice") return pending.kind;
+  return pending.type === "foul-assists"
+    ? `of-${String(pending.available)}`
+    : pending.type;
+}
+
+function commandVerdict(command: HeadlessCommand): string | null {
+  if (command.type === "use-reaction" || command.type === "use-apothecary")
+    return command.accept ? "accept" : "decline";
+  if (command.type === "choose-inducement")
+    return command.playerId === undefined && command.spell === undefined
+      ? "keep"
+      : "use";
+  return command.type === "choose-foul-assists" ? String(command.count) : null;
+}
+
+function choiceKey(context: CoachContext, choice: CoachChoice) {
   const command = context.point.candidates[choice.index]?.commands[0];
   const pending = context.point.pending;
-  if (command?.type !== "use-reaction" || pending?.type !== "reaction")
-    return null;
-  return `reaction:${pending.skill}:${command.accept ? "accept" : "decline"}`;
+  const verdict = command && commandVerdict(command);
+  return verdict && pending
+    ? `${pending.type}:${pendingDetail(pending)}:${verdict}`
+    : null;
 }
 
 function track(coach: Coach, collectPlans = false) {
@@ -202,8 +225,8 @@ function track(coach: Coach, collectPlans = false) {
               : command.type;
         selected[key] = (selected[key] ?? 0) + 1;
       }
-      const reaction = reactionKey(context, choice);
-      if (reaction) selected[reaction] = (selected[reaction] ?? 0) + 1;
+      const chosen = choiceKey(context, choice);
+      if (chosen) selected[chosen] = (selected[chosen] ?? 0) + 1;
       return choice;
     },
   };
