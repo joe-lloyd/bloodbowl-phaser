@@ -69,8 +69,10 @@ async function playLeg(job: PolicyJob, side: Side, unit: number) {
   const played = await playStudyGame(
     { ...job, inducements: true, format },
     parts,
-    [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])],
-    coaches
+    {
+      teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])],
+      coaches,
+    }
   );
   rmSync(path.join(parts, "traces", `${job.id}.json.gz`), { force: true });
   const [own, other] =

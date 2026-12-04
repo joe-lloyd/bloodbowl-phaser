@@ -41,10 +41,12 @@ if (args.includes("--worker")) {
       return;
     }
     try {
-      const result = await playStudyGame(job, out, [
-        teamFromVariant(byId.get(job.variantIds[0])!),
-        teamFromVariant(byId.get(job.variantIds[1])!),
-      ]);
+      const result = await playStudyGame(job, out, {
+        teams: [
+          teamFromVariant(byId.get(job.variantIds[0])!),
+          teamFromVariant(byId.get(job.variantIds[1])!),
+        ],
+      });
       const replay = await replayStudyTrace(
         path.join(out, "traces", job.id + ".json.gz")
       );

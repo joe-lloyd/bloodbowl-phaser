@@ -14,7 +14,11 @@ import { policySourceDigest, treeDigest } from "./fingerprint";
 import { recoverVerifiedGames } from "../policy-lab/recover";
 import { advancedInventory, teamFromVariant } from "../advanced-study/teams";
 import { catalogueInventory } from "../catalogue-study/schedule";
-import { playStudyGame, withInducementFlag } from "../catalogue-study/play";
+import {
+  type StudySides,
+  playStudyGame,
+  withInducementFlag,
+} from "../catalogue-study/play";
 import { replayStudyTrace } from "../catalogue-study/replay";
 import {
   candidateFor,
@@ -41,6 +45,12 @@ import {
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
 import { bundledWorkers } from "./bundle";
+import {
+  FROZEN_TEAM_SOURCES,
+  type FrozenSide,
+  loadFrozenSide,
+  sideShops,
+} from "./builders";
 import { sppValuesFor } from "../../../src/game/progression/MatchStats";
 import { createOpportunityLog } from "../policy-lab/evidence";
 import { labInventory } from "../policy-lab/teams";
@@ -91,11 +101,30 @@ const getTeam = (id: string) => {
     ? structuredClone(snapshot)
     : teamFromVariant(byId.get(id)!, gameType);
 };
-function startingTeam(job: PolicyJob, side: 0 | 1): Team {
-  const team = getTeam(job.variantIds[side]);
+function startingTeam(
+  job: PolicyJob,
+  side: 0 | 1,
+  frozenSide: FrozenSide | null
+): Team {
+  const id = job.variantIds[side];
+  const team =
+    frozenSide && side !== job.candidateSide ? frozenSide.team(id) : getTeam(id);
   const absent = new Set(job.absent?.[side]);
   team.players = team.players.filter((player) => !absent.has(player.number));
   return team;
+}
+function studySides(
+  job: PolicyJob,
+  coaches: [Coach, Coach],
+  frozenSide: FrozenSide | null
+): StudySides {
+  const teams: [Team, Team] = [
+    startingTeam(job, 0, frozenSide),
+    startingTeam(job, 1, frozenSide),
+  ];
+  return frozenSide
+    ? { teams, coaches, shops: sideShops(job.candidateSide, frozenSide) }
+    : { teams, coaches };
 }
 const opponent = flag("opponent", "planner");
 if (!["planner", "heuristic", "hard", "legend"].includes(opponent))
@@ -243,6 +272,9 @@ if (args.includes("--worker")) {
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
+  const frozenSide = lab
+    ? await loadFrozenSide(frozenUrl, gameType, variants.map((v) => v.id))
+    : null;
   process.on("message", async (job: PolicyJob | false) => {
     if (!job) {
       process.disconnect();
@@ -259,8 +291,7 @@ if (args.includes("--worker")) {
       const result = await playStudyGame(
         job,
         out,
-        [startingTeam(job, 0), startingTeam(job, 1)],
-        coaches
+        studySides(job, coaches, frozenSide)
       );
       const replay = await replayStudyTrace(
         path.join(out, "traces", job.id + ".json.gz")
@@ -376,7 +407,10 @@ if (args.includes("--worker")) {
   if (!Number.isSafeInteger(workers) || workers < 1)
     throw new Error("Invalid worker count");
   const sourceDigest = policySourceDigest(root, lab);
-  const baselineDigest = treeDigest(frozen, ["src"]);
+  const baselineDigest = treeDigest(
+    frozen,
+    lab ? [...FROZEN_TEAM_SOURCES] : ["src"]
+  );
   mkdirSync(path.join(out, "games"), { recursive: true });
   const inventory = catalogueInventory(gameType);
   const objectives = Object.fromEntries(

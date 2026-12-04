@@ -2685,9 +2685,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "typescript/consistent-type-assertions": {
       "count": 1
     },

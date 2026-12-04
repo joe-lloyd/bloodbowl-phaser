@@ -20,6 +20,10 @@ import type { Coach } from "../../../src/simulation/coach";
 import { InjuryType } from "../../../src/types/Player";
 import { computerInducementPurchases } from "../../../src/game/inducements/computerPurchases";
 import type { HeadlessCommand } from "../../../src/headless/protocol";
+import type {
+  InducementOffer,
+  InducementSelectionLine,
+} from "../../../src/types/Inducements";
 import { startingFreeInducements } from "../../../src/game/inducements/catalog";
 import { DEFAULT_GAME_TYPE } from "../../../src/game/variants/gameTypes";
 
@@ -32,6 +36,17 @@ async function mustExecute(
   if (!response.ok)
     throw new Error(`${command.type} refused: ${String(response.reason)}`);
   return { command, ok: true, team, label: "Buy inducements" };
+}
+
+export type Shopper = (
+  offer: InducementOffer,
+  teamId: string
+) => InducementSelectionLine[];
+
+export interface StudySides {
+  teams?: [Team, Team];
+  coaches?: [Coach, Coach];
+  shops?: [Shopper, Shopper];
 }
 
 export function withInducementFlag<Job extends StudyJob>(
@@ -49,7 +64,7 @@ export function withInducementFlag<Job extends StudyJob>(
 
 async function settleInducements(
   game: HeadlessGame,
-  shopping: boolean
+  shops: [Shopper, Shopper] | null
 ): Promise<RecordedStep[]> {
   const offer = game.ctx.gameService.getInducementOffer();
   const steps: RecordedStep[] = [];
@@ -58,7 +73,7 @@ async function settleInducements(
     game.ctx.teams[1].id,
   ].entries()) {
     const side = team === 0 ? 0 : 1;
-    const basket = shopping ? computerInducementPurchases(offer, teamId) : [];
+    const basket = shops?.[side](offer, teamId) ?? [];
     for (const line of basket)
       steps.push(
         await mustExecute(
@@ -72,6 +87,16 @@ async function settleInducements(
     );
   }
   return steps;
+}
+
+function studyShops(
+  job: StudyJob,
+  sides: StudySides
+): [Shopper, Shopper] | null {
+  if (job.inducements !== true) return null;
+  return (
+    sides.shops ?? [computerInducementPurchases, computerInducementPurchases]
+  );
 }
 
 function withLeadingSteps(
@@ -123,14 +148,13 @@ function studyGame(job: StudyJob, teams: [Team, Team]): HeadlessGame {
 export async function playStudyGame(
   job: StudyJob,
   out: string,
-  suppliedTeams?: [Team, Team],
-  suppliedCoaches?: [Coach, Coach]
+  sides: StudySides = {}
 ): Promise<StudyGame> {
   const started = Date.now();
   const draft = job.format ? { gameType: job.format.gameType } : {};
   const side = (i: 0 | 1) =>
     stabilizeIds(
-      suppliedTeams?.[i] ??
+      sides.teams?.[i] ??
         createComputerTeamFromTemplate(job.templates[i], draft),
       `team${String(i + 1)}`
     );
@@ -143,12 +167,11 @@ export async function playStudyGame(
   const freeAtStart =
     startingFreeInducements(job.format?.gameType ?? DEFAULT_GAME_TYPE).length >
     0;
+  const shops = studyShops(job, sides);
   const bought =
-    job.inducements === true || freeAtStart
-      ? await settleInducements(game, job.inducements === true)
-      : [];
+    shops || freeAtStart ? await settleInducements(game, shops) : [];
   const coaches = job.coaches.map(
-    (name, side) => suppliedCoaches?.[side] ?? makeCoach(name, [])
+    (name, side) => sides.coaches?.[side] ?? makeCoach(name, [])
   ) as Parameters<typeof runMatch>[0]["coaches"];
   const played = await runMatch({
     seed: job.seed,
