@@ -6,8 +6,6 @@ import {
   type Player,
   PlayerCondition,
   PlayerStatus,
-  PositionKeyWord,
-  TraitKeyWord,
   addCondition,
 } from "../../types/Player";
 import { SkillType } from "../../types/Skills";
@@ -16,6 +14,7 @@ import {
   type ReactionDecisionAnswer,
 } from "../../types/decisions";
 import { BounceOperation } from "./BounceOperation";
+import { adjacentThralls } from "../rules/bloodlust";
 import { InjuryOperation } from "./InjuryOperation";
 
 class ThenOperation extends GameOperation {
@@ -120,24 +119,10 @@ export class BloodlustBiteOperation extends GameOperation {
     context: FlowContext,
     player: Player
   ): Promise<Player | undefined> {
-    const from = player.gridPosition!;
-    const thralls = context.gameService
-      .getTeammates(player.id)
-      .filter(
-        (p) =>
-          !!p.gridPosition &&
-          p.keywords.includes(TraitKeyWord.THRALL) &&
-          p.keywords.includes(PositionKeyWord.LINEMAN) &&
-          Math.max(
-            Math.abs(p.gridPosition.x - from.x),
-            Math.abs(p.gridPosition.y - from.y)
-          ) === 1
-      )
-      .sort(
-        (a, b) =>
-          a.gridPosition!.y - b.gridPosition!.y ||
-          a.gridPosition!.x - b.gridPosition!.x
-      );
+    const thralls = adjacentThralls(
+      player,
+      context.gameService.getTeammates(player.id)
+    );
     if (thralls.length === 0) return undefined;
     const decisions = context.gameService.getDecisionService();
     const [thrall] = thralls;

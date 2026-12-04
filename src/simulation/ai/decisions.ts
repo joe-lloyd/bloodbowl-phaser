@@ -14,7 +14,8 @@ import {
   type Square,
   toGoal,
 } from "./board";
-import { hasBiteSupport, isThrall } from "./feeding";
+import { hasBiteSupport } from "./feeding";
+import { isThrallLineman } from "../../game/rules/bloodlust";
 import { inducementChoice } from "./inducementChoices";
 import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
 import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
@@ -381,7 +382,7 @@ function wrestleChoice(
 
 function sparesCarrier(board: Board, player: FieldPlayer): boolean {
   const thralls = board.ours.filter(
-    (p) => isThrall(p) && distance(p.gridPosition, player.gridPosition) === 1
+    (p) => isThrallLineman(p) && distance(p.gridPosition, player.gridPosition) === 1
   );
   const [only] = thralls;
   return thralls.length === 1 && only !== undefined && carrierIds(board).has(only.id);
