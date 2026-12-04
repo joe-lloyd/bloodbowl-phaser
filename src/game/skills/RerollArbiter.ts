@@ -11,6 +11,8 @@ import { activeRules } from "../variants/activeMatch";
 
 export type TeamRerollKind = "free" | "team" | "leader";
 
+const EVERY_FAILED_ROLL = new Set<SkillType>([SkillType.CATCH, SkillType.PASS, SkillType.SURE_HANDS]);
+
 export class RerollArbiter {
   private state: GameState;
   private getTeam: (teamId: string) => Team | undefined;
@@ -77,7 +79,7 @@ export class RerollArbiter {
   }
 
   public skillRerollAvailable(player: Player, skill: SkillType): boolean {
-    return !this.spent()?.once.includes(`${player.id}|${skill}`);
+    return EVERY_FAILED_ROLL.has(skill) || this.onceAvailable(player, skill);
   }
 
   public teamRerollAvailable(teamId: string): boolean {
@@ -117,17 +119,17 @@ export class RerollArbiter {
   }
 
   public consumeSkillReroll(player: Player, skill: SkillType): void {
-    const once = this.spend().once;
-    const key = `${player.id}|${skill}`;
-    if (!once.includes(key)) once.push(key);
+    if (!EVERY_FAILED_ROLL.has(skill)) this.consumeOnce(player, skill);
   }
 
   public onceAvailable(player: Player, skill: SkillType): boolean {
-    return this.skillRerollAvailable(player, skill);
+    return !this.spent()?.once.includes(`${player.id}|${skill}`);
   }
 
   public consumeOnce(player: Player, skill: SkillType): void {
-    this.consumeSkillReroll(player, skill);
+    const once = this.spend().once;
+    const key = `${player.id}|${skill}`;
+    if (!once.includes(key)) once.push(key);
   }
 
   public usesThisTurn(player: Player, skill: SkillType): number {

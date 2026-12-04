@@ -288,4 +288,17 @@ describe("RerollArbiter constraint matrix", () => {
     state.turn.turnNumber = 2;
     expect(arbiter.skillRerollAvailable(p1, dodge)).toBe(true);
   });
+
+  it("skill reroll: Catch, Pass and Sure Hands re-roll every failed roll", () => {
+    const arbiter = new RerollArbiter(makeState(), () => undefined);
+    const p1 = player("p1");
+
+    for (const skill of [SkillType.CATCH, SkillType.PASS, SkillType.SURE_HANDS]) {
+      arbiter.consumeSkillReroll(p1, skill);
+      arbiter.consumeSkillReroll(p1, skill);
+      expect(arbiter.skillRerollAvailable(p1, skill)).toBe(true);
+    }
+    arbiter.consumeSkillReroll(p1, SkillType.SURE_FEET);
+    expect(arbiter.skillRerollAvailable(p1, SkillType.SURE_FEET)).toBe(false);
+  });
 });
