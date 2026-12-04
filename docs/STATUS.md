@@ -31,7 +31,6 @@ The [Sevens checklist](SEVENS_RULES.md) is the detailed implementation audit.
 Its outstanding items include:
 
 - Razzle-Dazzle and Magic Scroll can be awarded but have no gameplay effect.
-- Re-drafting has rules helpers but no season-management screen.
 - The computer coaches do not weigh Stalling's crowd roll, so the simulator's
   stall puzzle now risks a Turnover.
 

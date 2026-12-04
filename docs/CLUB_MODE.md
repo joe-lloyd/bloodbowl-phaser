@@ -5,9 +5,8 @@ history across every game type the game plays. It is not in any rulebook.
 Anything this page does not cover follows the team's game type: see
 [SEVENS_RULES.md](SEVENS_RULES.md) and [GAME_TYPES.md](GAME_TYPES.md).
 
-Club mode is admin-only while its design settles, like the Sandbox. An
-admin opens it from the main menu: **Club → My Clubs** or **Found a Club**.
-Everyone else sees no Club menu, and the `/clubs` pages send them home.
+Open **Clubs** in the main menu to see your clubs, or choose **Found a club**
+to start one. The **Teams** tab next to it holds every ordinary team.
 
 A club's page is its team sheet, the same page every team uses, with one
 more row and a **Players | Squads** switch. Shirt 12 is the extra player's
@@ -62,8 +61,10 @@ and do not fail the run, because they are not club rules.
 CLUB_CAMPAIGN=1 CLUB_GAMES=40 CLUB_OUT=club.json pnpm exec vitest run __tests__/campaign/club.test.ts
 ```
 
-The run lifts the competition team value cap. The default 1,200,000 cap
-shuts a successful club out of new competitions within a season.
+The run lifts the competition team value cap. A competition with a roster
+profile caps team value at its draft budget, 600,000 by default in the
+competition builder, and a successful club passes that within a season. Club
+seasons and club tournaments have no cap.
 
 `__tests__/campaign/clubSeasons.test.ts` plays one club through several club
 league seasons with real simulated matches, play-offs included. It checks

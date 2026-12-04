@@ -6,7 +6,6 @@ import { type MenuSection, sectionHome, sectionLabel } from "./menuSections";
 
 interface NavProps {
   current: MenuSection;
-  admin: boolean;
 }
 
 function NavItem({
@@ -22,11 +21,11 @@ function NavItem({
   return (
     <Link
       className="mn-nav"
-      to={sectionHome(section, nav.admin)}
+      to={sectionHome(section)}
       aria-current={nav.current === section ? "page" : undefined}
     >
       <MenuIcon name={icon} />
-      <span>{sectionLabel(section, nav.admin)}</span>
+      <span>{sectionLabel(section)}</span>
       {extra}
     </Link>
   );

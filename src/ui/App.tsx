@@ -80,19 +80,19 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/clubs"
-            element={<AdminRoute>{withTeamLibrary(<ClubHub />)}</AdminRoute>}
+            element={withTeamLibrary(<ClubHub />)}
           />
           <Route
             path="/clubs/new"
-            element={<AdminRoute>{withTeamLibrary(<ClubFounding />)}</AdminRoute>}
+            element={withTeamLibrary(<ClubFounding />)}
           />
           <Route
             path="/clubs/:teamId"
-            element={<AdminRoute>{withTeamLibrary(<TeamBuilder />)}</AdminRoute>}
+            element={withTeamLibrary(<TeamBuilder />)}
           />
           <Route
             path="/clubs/:teamId/season"
-            element={<AdminRoute>{withTeamLibrary(<SeasonPage />)}</AdminRoute>}
+            element={withTeamLibrary(<SeasonPage />)}
           />
           <Route path="/shared-teams" element={<SharedTeamBrowser />} />
           <Route path="/friends" element={<FriendsPage />} />
