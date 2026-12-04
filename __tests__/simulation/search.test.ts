@@ -358,7 +358,7 @@ describe("the lookahead over workers", () => {
     }
     postMessage(request: SearchRequest) {
       this.asked++;
-      this.answer(this, request);
+      this.answer(this, structuredClone(request));
     }
     terminate() {
       this.terminated = true;
@@ -397,8 +397,14 @@ describe("the lookahead over workers", () => {
       () =>
         new FakeWorker((self, { id, root, us, jobs }) => {
           void Promise.all(
-            jobs.map(({ index, seed }) =>
-              scorePlayout({ root: root, us: us, index: index, seed: seed })
+            jobs.map(({ index, seed, plan }) =>
+              scorePlayout({
+                root: root,
+                us: us,
+                index: index,
+                seed: seed,
+                openingPlan: plan,
+              })
             )
           ).then((scores) => reply(self, { id, scores }));
         })
