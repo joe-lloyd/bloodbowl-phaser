@@ -51,6 +51,7 @@ function clubSquads(teams: readonly Team[]): Set<string> {
 }
 
 function computerCopies(competition: CompetitionDoc, teams: readonly Team[]): Set<string> {
+  if (competition.type === "tournament" && competition.playOffs) return new Set();
   const entered = new Set(
     competition.entrants
       .filter((entrant) => entrant.computerCoached)

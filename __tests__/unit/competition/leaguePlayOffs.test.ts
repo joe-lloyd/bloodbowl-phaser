@@ -88,6 +88,7 @@ describe("a league's play-offs", () => {
 
     expect(offSeason.offSeason).toBeDefined();
     expect(getTeamById(anvils.id)?.treasury).toBe(before);
+    expect(league.entrants.filter((entrant) => !getTeamById(entrant.teamId))).toEqual([]);
   });
 
   it("runs online, and a computer team's leftover play-off lock does not block the off-season", async () => {
