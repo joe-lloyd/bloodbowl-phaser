@@ -38,7 +38,7 @@ const squad = (board: Board, teamId = board.us): Player[] =>
 const priceScale = (w: Weights, p: Player) =>
   w.ownDown * Math.max(1, playerValue(p) / 50_000);
 
-function halfWorth({ board, w }: Valuer, p: Player): number {
+export function halfWorth({ board, w }: Valuer, p: Player): number {
   const team = [...squad(board, p.teamId).filter((m) => m.id !== p.id), p];
   const share = teamShare(team, p);
   return (

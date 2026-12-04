@@ -125,26 +125,38 @@ interface FoulAtArgs {
   at: Square;
 }
 
-export function foulAt({ c, fouler, target, at }: FoulAtArgs): number {
+export function spottedPrice(c: Context, fouler: RosterPlayer): number {
+  const spotted = spottedChances(c, fouler);
+  return (
+    spotted.sentOff * sendOffCost(c, fouler) + spotted.turnover * c.turnLeft
+  );
+}
+
+function oddsAt({ c, fouler, target, at }: FoulAtArgs): FoulOdds {
   const moved = { ...fouler, gridPosition: at };
   const everyone = c.board.everyone.map((p) =>
     p.id === fouler.id ? moved : p
   );
   const { offensiveAssists, defensiveAssists, modifier } =
     validator.analyzeFoul(moved, target, everyone);
-  const odds = foulOdds(fouler, target, {
+  return foulOdds(fouler, target, {
     modifier,
     none: offensiveAssists.length === 0 && defensiveAssists.length === 0,
   });
-  const spotted = spottedChances(c, fouler);
+}
+
+export const spottedChance = (args: FoulAtArgs): number =>
+  oddsAt(args).spotted;
+
+export function foulAt(args: FoulAtArgs): number {
+  const { c, fouler, target } = args;
+  const odds = oddsAt(args);
   const offPitch = (odds.casualty + odds.ko) * c.w.scorerOut;
   const value =
     odds.casualty * c.casualty +
     odds.ko * c.w.foulKnockOut +
     offPitch * c.removal(target).scorer -
-    odds.spotted *
-      (spotted.sentOff * sendOffCost(c, fouler) +
-        spotted.turnover * c.turnLeft);
+    odds.spotted * spottedPrice(c, fouler);
   return afterRetribution(c, fouler, value);
 }
 

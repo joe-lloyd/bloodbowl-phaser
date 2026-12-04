@@ -87,7 +87,7 @@ function handler(board: Board, w: Weights, p: FieldPlayer): number {
   return Math.min(1, handlerRating(p) * ball);
 }
 
-function stopper(p: Player): number {
+export function stopperRating(p: Player): number {
   const hit =
     p.stats.ST / STRENGTH_FOR_A_SURE_HIT +
     (count(p, TACKLERS) > 0 ? TACKLER_BONUS : 0);
@@ -110,7 +110,7 @@ export const teamShare = (
   target: Player
 ): Removal => ({
   scorer: lastOneShare(target, team, handlerRating),
-  stopper: lastOneShare(target, team, stopper),
+  stopper: lastOneShare(target, team, stopperRating),
 });
 
 export function removalOf(
@@ -122,6 +122,6 @@ export function removalOf(
   const weHoldTheBall = carrierOf(board)?.teamId === board.us;
   return {
     scorer: lastOneShare(target, mates, (p) => handler(board, w, p)),
-    stopper: weHoldTheBall ? lastOneShare(target, mates, stopper) : 0,
+    stopper: weHoldTheBall ? lastOneShare(target, mates, stopperRating) : 0,
   };
 }

@@ -202,12 +202,7 @@ export function healingReaction(
   c: Context,
   pending: PendingOf<"reaction">
 ): boolean | null {
-  switch (pending.skill) {
-    case Inducement.SAWBONES:
-      return callsSawbones(c, pending);
-    case BRIBE_DECISION:
-      return bribes(c, pending);
-    default:
-      return null;
-  }
+  return pending.skill === BRIBE_DECISION
+    ? bribes(c, pending)
+    : callsSawbones(c, pending);
 }
