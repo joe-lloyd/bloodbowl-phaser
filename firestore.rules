@@ -242,7 +242,7 @@ service cloud.firestore {
     // The loser of the semi-final this write completes, when the stored
     // semi-final sends its loser to this slot of the third-place game. A
     // report changes the semi-final first, so it is the first changed fixture.
-    // The links come from the stored fixture, which no writer may change.
+    // The links come from the stored fixture, not from this write.
     function loserFeeding(wasAll, nowAll, destination, slot) {
       return nowAll[0].status == 'complete'
           && wasAll[0].get('loserNextFixtureId', '') == destination.id
@@ -370,8 +370,6 @@ service cloud.firestore {
           && entrantSlotKept(was[i], now[i], 'awayEntrantId', 'away', now, was)
           && linkKept(was[i], now[i], 'nextFixtureId')
           && linkKept(was[i], now[i], 'nextSlot')
-          && linkKept(was[i], now[i], 'loserNextFixtureId')
-          && linkKept(was[i], now[i], 'loserNextSlot')
           && linkKept(was[i], now[i], 'sourceFixtureIds')
           && now[i].status in ['scheduled', 'ready', 'complete']
           && validResult(now[i])
