@@ -110,9 +110,9 @@ const bomberMoves: HeadlessCommand = {
   action: "move",
 };
 
-const cage = (front: PlayerPlacement[]) =>
+const cage = (front: PlayerPlacement[], ours: PlayerPlacement[] = []) =>
   game(
-    [bomber],
+    [bomber, ...ours],
     [
       player(0, [13, 5], { hasBall: true }),
       player(1, [12, 4]),
@@ -185,6 +185,20 @@ describe("the computer coach's Bombardier", () => {
 
   it("aims beside the carrier when a cage player stands between them", async () => {
     expect(await bombs(cage([player(5, [12, 5])]))).toEqual(thrownAt(13, 4));
+  });
+
+  it("bombs the cage before his team-mates move, so they can react to where the ball goes", async () => {
+    const subject = cage([], [player(1, [10, 2]), player(2, [10, 8])]);
+    expect(await bombs(subject)).toEqual(thrownAt(12, 5));
+  });
+
+  it("lets team-mates too far away to react move before the cage bomb, so a fumble cannot cost their moves", async () => {
+    const subject = cage([], [player(1, [2, 1]), player(2, [2, 9])]);
+    expect(await choose(subject)).toEqual({
+      type: "declare-action",
+      playerId: "team1-player-2",
+      action: "move",
+    });
   });
 
   it("does not bomb a lone Troll his team-mates are touching", async () => {

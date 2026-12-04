@@ -44,6 +44,7 @@ function changesBoard(turn: Turn, { intent }: Activation): boolean {
   if (!ball) return false;
   const near = (p: Player) => distance(p.gridPosition, ball) <= NEAR_BALL;
   if ("target" in intent) return near(intent.target);
+  if (intent.kind === "bomb") return distance(intent.aim, ball) <= NEAR_BALL;
   return "targets" in intent && intent.targets.some((t) => near(t));
 }
 

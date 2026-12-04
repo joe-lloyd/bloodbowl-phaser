@@ -103,7 +103,9 @@ on the blocker standing next to the target afterwards. An opponent already
 down is worth only his casualty chance. Our own players cost a knockdown,
 their casualty chance and, for the carrier, the ball. A fumble blows up in
 the thrower's square, and a fumble by our own team also costs the turnover,
-which is smaller with fewer team-mates left to act. Nothing is filtered out:
+priced as for any failed roll by the team-mates' plans still to come. A bomb
+aimed within two squares of the ball earns `keptBack` like a block there, so
+it can go before the team-mates who would react to it. Nothing is filtered out:
 a marked Bombardier and our own players in the blast are priced. The coach
 throws at the best aim when it is worth more than zero and more than his
 other activations. The engine allows one bomb a team turn, and the legal
@@ -194,7 +196,7 @@ move after it, and the same action last costs little.
 goes now: its own price plus the team-mates' plans it leaves possible. A
 once-per-turn action, a thrown team-mate and a team-mate's plan that needs
 the actor drop out of what the turn keeps. An uncertain action near the
-ball, such as a block, a pick-up, a carrier move or a pass, earns
+ball, such as a block, a bomb, a pick-up, a carrier move or a pass, earns
 `keptBack` for each team-mate still to act, since they can react to how it
 turns out. So safe moves usually go first, risky ones last, and a block or
 pick-up that tells the rest what to do can still go early.
