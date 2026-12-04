@@ -77,11 +77,6 @@ function mateOf({ intent }: Activation): string | null {
   return "mate" in intent ? intent.mate.id : null;
 }
 
-const SPENDS_MATE: ReadonlySet<Activation["intent"]["kind"]> = new Set([
-  "throw-teammate",
-  "fumblerooski",
-]);
-
 function onceActions(board: Board): ReadonlySet<ActionType> {
   const once = new Set<ActionType>();
   if (board.rivals.length === 1) once.add("blitz").add("foul");
@@ -134,7 +129,7 @@ function spoiled(turn: Turn, plan: Activation): number {
     p.action !== used &&
     p.mate !== plan.player.id &&
     (mate === null || p.mate !== mate);
-  const thrown = SPENDS_MATE.has(plan.intent.kind) ? mate : null;
+  const thrown = plan.intent.kind === "throw-teammate" ? mate : null;
   let lost = 0;
   for (const [id, list] of turn.planned) {
     if (id === plan.player.id) continue;

@@ -183,7 +183,7 @@ function carrierOptions(
   if (actions.has("move"))
     out.push(
       ...carrierActivations(c, player),
-      ...fumblerooskiActivations(c, player)
+      ...fumblerooskiActivations(c, player, ownPlan(c))
     );
   if (actions.has("handoff")) out.push(...handoffActivations(c, player));
   if (actions.has("pass")) out.push(...passPlans(c, player));
@@ -207,6 +207,16 @@ function fieldOptions(
     out.push(...repositionActivation(c, player, roleSquares(c)));
   return out;
 }
+
+const ownPlan = (c: Context) => (mate: Player) =>
+  Math.max(
+    0,
+    ...forPlayer(
+      forActivation(c, mate, 0),
+      mate,
+      c.available.get(mate.id) ?? new Set<ActionType>()
+    ).map((plan) => plan.value)
+  );
 
 function forPlayer(
   c: Context,
@@ -361,7 +371,7 @@ function movementContinuation(c: Context, player: Player): Activation[] {
   if (carrierOf(c.board)?.id === player.id)
     return [
       ...carrierActivations(c, player),
-      ...fumblerooskiActivations(c, player),
+      ...fumblerooskiActivations(c, player, ownPlan(c)),
     ];
   return [
     ...pickupActivation(c, player),

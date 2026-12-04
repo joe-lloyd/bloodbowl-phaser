@@ -352,17 +352,24 @@ leaves the dice as they were and closes every other re-roll, so it comes
 before a team re-roll when the attacker would fall.
 
 Kick asks only during a Punt, which the planner does not yet declare.
-Fumblerooski is offered as a step during a carrier's Move. Once the
-Hand-off is spent, the carrier may leave the ball on a free square beside
-him for a team-mate who has not acted. The drop is priced on that
-team-mate's real routes: his pick-up odds, and from the ball's square a
-scoring run or his best carrier move, plus the pace a faster holder gives
-the next turns. A failed pick-up costs the turn's turnover price and the
-ball. In the turn's value the drop spends the team-mate's own plan, so it
-must beat the carrier's run and the team-mate's move together. The first
-version, which guessed the run as a straight line, cost Elven Union 3.7
-points of points share over Sevens and Street Bowl, and the second,
-before the turnover pricing, −0.2, −1.2 to +0.7.
+Fumblerooski is offered as a step during a carrier's Move: he may leave
+the ball on a free square beside him with no Turnover. Any player with
+the skill can do it, whatever his team. The drop is priced on the
+receiver's real routes and pick-up odds, his run or score from the ball's
+square, and the pace a faster holder gives the next turns, minus the plan
+the receiver gives up. It competes with the carrier running on and, when
+he could still declare one, with a Hand-off to the same team-mate priced
+the same way but with the catch's odds: Disturbing Presence, the
+receiver's markers, Catch and the weather. A Hand-off or Pass to a
+team-mate an Animosity player names needs a 2+, so those plans count
+five sixths of their value. So the drop wins where the owner's plays
+apply: a catch worse than the pick-up, Animosity, a Hand-off already
+spent, or a lineman who picked the ball up during his Move ferrying it to
+a runner. A carrier who would stall can also leave the ball on a safe
+square beside him, priced against the crowd's roll. The three attempts
+before this one cost Elven Union 3.7, then −0.2, then −1.76 points share
+in Sevens. The third dropped the ball 47 times in 100 Sevens games, mostly
+in place of a Hand-off it never compared.
 
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
