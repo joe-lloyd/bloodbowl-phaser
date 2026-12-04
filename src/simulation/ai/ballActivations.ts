@@ -122,6 +122,7 @@ function pressure(c: Context, carrier: Player): number {
 
 function carrierCover(c: Context, at: Square, carrier: Player): number {
   const { board, w } = c;
+  if (board.opponentTurnsLeft === 0) return launchReady(c, carrier, at);
   const cage = cageCorners(c, at, carrier);
 
   const exposed = cage >= 3 ? 0 : 1 - cage / 4;
