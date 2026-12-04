@@ -413,7 +413,13 @@ turns left, times what that use is worth then. Each later use has a rate
 per turn: `hurtRate` for injuries, `sendOffRate` for send-offs,
 `turnoverRate` for turnovers and `carrierThreatRate` for their carrier
 coming within reach while he threatens to score. A Secret Weapon is sent
-off at every drive's end, so a Bribe is kept for a costly one.
+off at every drive's end, so a Bribe is kept for a costly one. The lab's
+own Sevens games set three of them: 0.0005 send-offs per player and turn,
+0.28 turnovers per turn, and their carrier stepping into a tackle zone
+about once in two matches, 0.05 a turn. `hurtRate`, 0.04, is an estimate.
+With the first guesses, ten times as many send-offs and six times as
+many carrier chances, the coach kept Grudge Match and the Banana Skin for
+uses that rarely came.
 
 - The Apothecary saves half a casualty's worth for the turns left. A
   player knocked out on the pitch plays on, so he is worth the rest of the
@@ -443,6 +449,15 @@ off at every drive's end, so a Bribe is kept for a costly one.
   fouler takes fewer.
 - A thrown Swoop player's facing is priced by the engine's Throw-in
   Template and D6 distance.
+
+Planner screens on 4 December, each against the coach before its part,
+over 3,816 to 3,840 games in the four game types: the healing choices
+took +0.12 points share, −0.03 to +0.25; the measures, prayers and
+wizards with the measured rates +0.30, −0.34 to +0.92, all of it in
+Sevens, +1.20; the choices inside actions −0.03, −0.56 to +0.50. That
+last part changes almost no choice. Its games differ mostly because the
+heuristic fallback it replaces broke ties at random, so later random
+picks shift.
 
 Razzle-Dazzle's second action is not priced yet. The lab grants
 Desperate Measures only with `--desperate-measures` in Sevens. No lab team
