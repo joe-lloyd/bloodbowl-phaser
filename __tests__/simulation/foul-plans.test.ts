@@ -8,12 +8,18 @@ import { RosterName } from "../../src/types/Team";
 import type { PlayerPlacement } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { availableActions } from "../../src/simulation/ai/planner";
-import { activations } from "../../src/simulation/ai/activations";
+import {
+  type Available,
+  activations,
+} from "../../src/simulation/ai/activations";
 import { readBoard } from "../../src/simulation/ai/board";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { foulOdds } from "../../src/simulation/ai/foulActivations";
 
 const of1296 = (n: number) => n / 1296;
+
+const alone = (available: Available, id: string): Available =>
+  new Map([...available].filter(([playerId]) => playerId === id));
 
 describe("foul odds", () => {
   const game = new HeadlessGame({ seed: 1 });
@@ -98,16 +104,12 @@ async function foulValues(
     },
   });
   const point = await enumerateDecision(subject, null);
+  const id = fixtureValue(subject.ctx.teams[0].players[fouler.playerIndex]).id;
   const plan = activations({
     board: readBoard(subject, "team1"),
     w: DEFAULT_WEIGHTS,
-    available: availableActions(point.candidates),
-  }).find(
-    (a) =>
-      a.action === "foul" &&
-      a.player.id ===
-        fixtureValue(subject.ctx.teams[0].players[fouler.playerIndex]).id
-  );
+    available: alone(availableActions(point.candidates), id),
+  }).find((a) => a.action === "foul" && a.player.id === id);
   return plan?.value ?? null;
 }
 
@@ -213,12 +215,12 @@ describe("who fouls", () => {
     const fouls = activations({
       board: readBoard(subject, "team1"),
       w: DEFAULT_WEIGHTS,
-      available: availableActions(point.candidates),
+      available: alone(availableActions(point.candidates), fixtureValue(fouler).id),
     }).filter(
       (a) => a.action === "foul" && a.player.id === fixtureValue(fouler).id
     );
 
     expect(fouls).toHaveLength(1);
-    expect(fixtureValue(fouls[0]).value).toBeCloseTo(1.597, 3);
+    expect(fixtureValue(fouls[0]).value).toBeCloseTo(3.227, 3);
   });
 });

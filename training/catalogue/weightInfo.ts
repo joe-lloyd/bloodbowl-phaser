@@ -187,6 +187,12 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Worth of knocking down their ball carrier, with a block, a blitz or a thrown team-mate landing on them.",
   },
+  stopScore: {
+    label: "Stop a score next turn",
+    group: "hitting",
+    description:
+      "Share of a touchdown added to knocking down their carrier, times his chance to reach our end zone next turn.",
+  },
   casualtyHit: {
     label: "Casualty",
     group: "hitting",
@@ -284,19 +290,49 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     label: "Safe move chance",
     group: "risk",
     description:
-      "Lowest chance of making every dodge and rush that a support move needs. Lower lets players rush and dodge more to get into place.",
+      "Chance below which a support move counts as risky. A risky plan loses a tie to a safe plan of the same value; no move is dropped for its odds.",
   },
   turnoverBase: {
     label: "Turnover",
     group: "risk",
     description:
-      "Base cost of a turnover. The cost of failing any roll starts here.",
+      "Cost of what a fallen player leaves open: his tackle zone and his place around the ball. A turnover also costs the priced value of every activation still planned this turn.",
   },
   turnoverPerPlayer: {
     label: "Turnover per player left",
     group: "risk",
     description:
-      "Extra turnover cost for each team-mate who has not acted yet, so a risk taken early in the turn costs more.",
+      "Kick-off blitz only: extra turnover cost for each team-mate who has not acted yet.",
+  },
+  turnoverRerolls: {
+    label: "Turnover with few re-rolls",
+    group: "risk",
+    description:
+      "Extra turnover cost when the team has fewer re-rolls left this half than turns. Off.",
+  },
+  turnoverCarrier: {
+    label: "Turnover with the carrier exposed",
+    group: "risk",
+    description:
+      "Extra turnover cost when our carrier is marked or short of a cage with opponents in reach. Off.",
+  },
+  keptBack: {
+    label: "Act first to inform the rest",
+    group: "risk",
+    description:
+      "Bonus per team-mate still to act when an action near the ball goes first: a block, a pick-up, a carrier move or a pass. Those players can react to how it turns out.",
+  },
+  turnoverMarker: {
+    label: "Turnover by their carrier's marker",
+    group: "risk",
+    description:
+      "Extra turnover cost when the player who falls is marking their ball carrier, who is then free.",
+  },
+  turnoverBehind: {
+    label: "Turnover when behind",
+    group: "risk",
+    description:
+      "Extra turnover cost for each touchdown we trail by, growing as the match runs out. Off.",
   },
   ballLoss: {
     label: "Lose the ball",

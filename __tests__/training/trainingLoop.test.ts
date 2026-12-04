@@ -126,7 +126,7 @@ describe("training loop", () => {
     const candidate = readFileSync(path.join(folder, "candidate.json"), "utf8");
     expect(candidate).toContain('"street-bowl": {\n      "safeScore"');
     expect(candidate).toContain('"safeMove": 0.934');
-    expect(candidate).toContain('"Halfling": {\n      "safeMove": 0.82');
+    expect(candidate).toContain('"rosters": {}');
     const current = await run.call("get_training", {});
     expect(current.body).toMatchObject({
       rounds: [

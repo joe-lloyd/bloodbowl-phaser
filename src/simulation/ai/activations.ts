@@ -17,7 +17,11 @@ import { hasTackleZone } from "../../types/Player";
 import { type RollTarget, sequenceChance } from "./chance";
 import { type Route } from "./routes";
 import { type Weights } from "./weights";
-import { type Context, context, scoreChanceOf } from "./activationContext";
+import {
+  type Context,
+  context,
+  forActivation,
+} from "./activationContext";
 import {
   carrierActivations,
   deepReceiverActivations,
@@ -36,7 +40,8 @@ import { unfedChance } from "./feeding";
 import { repositionActivation, roleSquares } from "./repositionActivations";
 import { SKILL_PLANS } from "./skillActivations";
 import { foulActivations } from "./foulActivations";
-import { gatePriced } from "./gateActivations";
+import { gateOnly, gatePriced } from "./gateActivations";
+import { type Turn, chargeMoves, rankTurn, turnLeft, turnOf } from "./turnValue";
 import { puntActivations } from "./puntActivations";
 import { pickupActivation } from "./pickupActivations";
 import {
@@ -46,6 +51,7 @@ import {
 import {
   feedActivations,
   feedingSupportActivations,
+  hitFeedingSupport,
   holdsFeedingSupport,
 } from "./feedingSupport";
 
@@ -145,13 +151,12 @@ export function planIdentity(plan: Activation): string {
   return prefix;
 }
 
+const byTier = (a: Activation, b: Activation) =>
+  TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) ||
+  a.player.id.localeCompare(b.player.id);
+
 function sortActivations(list: Activation[]): Activation[] {
-  return [...list].sort(
-    (a, b) =>
-      b.value - a.value ||
-      TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) ||
-      a.player.id.localeCompare(b.player.id)
-  );
+  return [...list].sort((a, b) => b.value - a.value || byTier(a, b));
 }
 
 function carrierOptions(
@@ -241,21 +246,56 @@ function activationsOn({
     available: available,
     skillPlans: skillPlans,
   });
-  const out: Activation[] = [];
-  for (const player of board.ours) {
-    const actions = available.get(player.id);
-    if (actions) out.push(...forPlayer(c, player, actions));
-  }
+  const { turn, plans } = turnPlans(c);
   const carrier = carrierOf(board);
-  if (carrier?.teamId === board.us && scoreChanceOf(c, carrier) < w.safeScore)
-    out.push(...deepReceiverActivations(c, carrier));
-  out.push(
-    ...assistActivations(c, out),
+  const extras = [
+    ...(carrier?.teamId === board.us ? deepReceiverActivations(c, carrier) : []),
+    ...assistActivations(c, plans),
+    ...hitFeedingSupport(c, plans, (player) => turnLeft(turn, player)),
     ...feedingSupportActivations(c),
-    ...lastTurnReceivers(c)
+    ...lastTurnReceivers(c),
+  ];
+  const priced = gatePriced(c, [...plans, ...chargeMoves(extras, turn)]);
+  return rankTurn(
+    hitMarkersFirst(
+      c,
+      priced.filter((plan) => plan.value > 0)
+    ),
+    turn,
+    byTier
   );
-  return sortActivations(hitMarkersFirst(c, gatePriced(c, out)));
 }
+
+function alonePlans(c: Context, actor: Player | null) {
+  return c.board.ours
+    .filter((player) => player.id !== actor?.id && c.available.has(player.id))
+    .map((player) => {
+      const actions = c.available.get(player.id) ?? new Set<ActionType>();
+      const plans = forPlayer(forActivation(c, player, 0), player, actions);
+      return { player, actions, plans };
+    });
+}
+
+const turnFrom = (c: Context, alone: ReturnType<typeof alonePlans>) =>
+  turnOf(
+    c,
+    new Map(alone.map(({ player, plans }) => [player.id, gateOnly(c, plans)]))
+  );
+
+function turnPlans(c: Context): { turn: Turn; plans: Activation[] } {
+  const alone = alonePlans(c, null);
+  const turn = turnFrom(c, alone);
+  const plans = alone.flatMap(({ player, actions, plans: last }) => {
+    const lost = turnLeft(turn, player);
+    return lost > 0
+      ? forPlayer(forActivation(c, player, lost), player, actions)
+      : last;
+  });
+  return { turn, plans };
+}
+
+export const turnLeftFor = (c: Context, actor: Player): number =>
+  turnFrom(c, alonePlans(c, actor)).total;
 
 function markerHit(
   plan: Activation,
@@ -327,7 +367,7 @@ function blitzContinuation(
     ...pickupActivation(c, player),
     ...repositionActivation(c, player, roleSquares(c)),
     ...feedActivations(c, player),
-  ].filter((a) => a.tier !== "risky");
+  ];
 }
 
 interface ContinuationOptionsArgs {
@@ -388,7 +428,7 @@ function continuationOn({
   available,
   skillPlans = true,
 }: ContinuationPlansArgs): Activation[] {
-  const c = context({
+  const turn = context({
     board: board,
     w: w,
     available: new Map([
@@ -398,7 +438,7 @@ function continuationOn({
     skillPlans: skillPlans,
   });
   const options = continuationOptions({
-    c: c,
+    c: forActivation(turn, player, turnLeftFor(turn, player)),
     player: player,
     action: action,
     blitzBlockUsed: blitzBlockUsed,

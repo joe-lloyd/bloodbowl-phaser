@@ -91,7 +91,7 @@ function cageCorners(c: Context, at: Square, carrier: Player): number {
     const helper = helpers.find(
       (p) =>
         !used.has(p.id) &&
-        (c.plainRoutes(p).get(key(corner))?.chance ?? 0) >= w.safeMove
+        gamble(c, c.moveRoutes(p).get(key(corner))?.chance ?? 0, w.cageCorner) > 0
     );
     if (!helper) {
       continue;
@@ -310,10 +310,13 @@ function stallRoute(
 function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {
   const { board, w } = c;
   let best: Route | null = null;
-  for (const route of c.plainRoutes(mate).values()) {
+  for (const route of c.moveRoutes(mate).values()) {
     const range = PassController.rangeValue(from, route.to);
     if (toGoal(board, route.to) !== 0 || range === null || range > 2) continue;
-    if (route.chance < w.safeMove || board.marks.getUint8(key(route.to)) > 0)
+    if (
+      gamble(c, route.chance, w.touchdown * 0.4) <= 0 ||
+      board.marks.getUint8(key(route.to)) > 0
+    )
       continue;
     if (!best || route.chance > best.chance) best = route;
   }

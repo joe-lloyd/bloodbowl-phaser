@@ -26,6 +26,8 @@ import { blockFaces } from "./wrestle";
 import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
+import { scoresNextTurn } from "./latePlans";
+import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 
 const blockValidator = new BlockValidator();
@@ -63,7 +65,12 @@ export function targetValue(
   const { scorer, stopper } = c.removal(target);
   const out =
     casualtyChance(attacker, target) * (c.casualty + w.scorerOut * scorer);
-  if (carrier?.id === target.id) return w.carrierKnockdown + out;
+  if (carrier?.id === target.id)
+    return (
+      w.carrierKnockdown +
+      w.stopScore * w.touchdown * scoresNextTurn(board, target) +
+      out
+    );
   const near = carrier
     ? distance(target.gridPosition, carrier.gridPosition)
     : 99;
@@ -90,14 +97,41 @@ interface BlockFromArgs {
   blitz?: boolean;
 }
 
-export function blockFrom({
+const diceMemo = memoOn<BlockDice>();
+
+type BlockDice = Parameters<typeof blockOdds>[0];
+
+const helperKey = (helper: BlockFromArgs["helper"]) =>
+  helper
+    ? `${String(serialOf(helper.player))}@${String(key(helper.at))}`
+    : "-";
+
+export function blockFrom(args: BlockFromArgs): BlockOdds {
+  const { c, attacker, target, from, helper, blitz = false } = args;
+  const dice = diceMemo(
+    c.board,
+    `${String(serialOf(attacker))}|${String(serialOf(target))}|${String(key(from))}|${helperKey(helper)}|${String(blitz)}|${String(c.teamReroll)}`,
+    () => blockDice(args)
+  );
+  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
+  return brawlerBlockOdds({
+    ...dice,
+    worth: {
+      ...dice,
+      gain: targetValue(c, attacker, target),
+      loss: c.turnover + c.w.ownDown,
+    },
+  });
+}
+
+function blockDice({
   c,
   attacker,
   target,
   from,
   helper,
   blitz = false,
-}: BlockFromArgs): BlockOdds {
+}: BlockFromArgs): BlockDice {
   const moved = { ...attacker, gridPosition: from };
   const players = c.board.everyone.map((p) => {
     if (p.id === attacker.id) return moved;
@@ -114,21 +148,12 @@ export function blockFrom({
     { player: attacker, at: from },
     ...(helper ? [{ player: helper.player, at: helper.at }] : []),
   ]);
-  const dice = {
+  return {
     dice: analysis.diceCount,
     attackerPicks: !analysis.isUphill,
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
   };
-  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
-  return brawlerBlockOdds({
-    ...dice,
-    worth: {
-      ...dice,
-      gain: targetValue(c, attacker, target),
-      loss: c.turnover + c.w.ownDown,
-    },
-  });
 }
 
 const brawls = (c: Context, attacker: Player) =>
@@ -362,8 +387,9 @@ function assistRoute({
 }: AssistRouteArgs): { route: Route; gain: number } | null {
   const { board, w } = c;
   const { from, before } = hit;
-  const routes = c.plainRoutes(player);
+  const routes = c.moveRoutes(player);
   let best: { route: Route; gain: number } | null = null;
+  let bestPrice = 0;
   for (const at of neighbours(carrier.gridPosition)) {
     if (
       board.marks.getUint8(key(at)) !== 1 ||
@@ -371,7 +397,7 @@ function assistRoute({
     )
       continue;
     const route = routes.get(key(at));
-    if (!route || route.chance < w.safeMove) continue;
+    if (!route) continue;
     const odds = blockFrom({
       c: c,
       attacker: hit.player,
@@ -383,7 +409,10 @@ function assistRoute({
     const gain =
       (odds.knockdown - before.knockdown) * w.carrierKnockdown +
       (before.attackerDown - odds.attackerDown) * c.turnover;
-    if (gain > (best?.gain ?? 0)) best = { route, gain };
+    const price = gamble(c, route.chance, gain);
+    if (price <= bestPrice) continue;
+    best = { route, gain };
+    bestPrice = price;
   }
   return best;
 }

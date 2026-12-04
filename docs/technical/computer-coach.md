@@ -121,11 +121,69 @@ receiver preparation and the safer direct-run counterexample.
 Paths are searched by the chance of making every Dodge, Jump, Rush and
 Pick-up on the way, not by distance. Positioning moves are judged without
 the team re-roll, so a re-roll spent on a cage corner is still there for the
-pick-up. Only a block on the ball carrier counts the re-roll, and only
-while the team has one left this half. Counting the re-rolls left rather than the
-ones bought took 51.1% of the points against the planner that counted the
-bought ones, ±0.8 over 1000 mirrored seed pairs, and cut its turnovers from
-25.3% of turns to 23.1%.
+pick-up, unless the team holds more re-rolls than it has turns left after
+this one. Then a positioning move counts the re-roll too. Only a block on
+the ball carrier counts the re-roll otherwise, and only while the team has
+one left this half. Counting the re-rolls left rather than the ones bought
+took 51.1% of the points against the planner that counted the bought ones,
+±0.8 over 1000 mirrored seed pairs, and cut its turnovers from 25.3% of
+turns to 23.1%.
+
+### Pricing risk across the turn
+
+No odds floor drops a move. Since 2 December a positioning move, an
+assist, a foul approach or a Thrall's move keeps any route whose priced
+value is positive. Before, every route under `safeMove`, 92%, was dropped
+whatever it gained. `safeMove` and the other thresholds now only label a
+plan `risky`, and that label breaks ties between plans of equal value.
+
+A failed roll costs what the turn loses. The coach first prices every
+player's plans as if each were the turn's last activation. A risky plan
+then pays, on failure, the priced value of every team-mate's best plan
+still to come, plus what the team is left exposed to: `turnoverBase` for
+the fallen player's place, a fallen marker who frees their carrier
+(`turnoverMarker`), and three terms that are off for now (`turnoverRerolls`,
+`turnoverCarrier`, `turnoverBehind`). A risky action first costs every safe
+move after it, and the same action last costs little.
+
+`turnValue.ts` ranks a plan by the value of the whole turn if that plan
+goes now: its own price plus the team-mates' plans it leaves possible. A
+once-per-turn action, a thrown team-mate and a team-mate's plan that needs
+the actor drop out of what the turn keeps. An uncertain action near the
+ball, such as a block, a pick-up, a carrier move or a pass, earns
+`keptBack` for each team-mate still to act, since they can react to how it
+turns out. So safe moves usually go first, risky ones last, and a block or
+pick-up that tells the rest what to do can still go early.
+
+Knocking down their carrier adds `stopScore` times a touchdown times his
+chance to reach our end zone next turn. A Goblin then blocks uphill into
+an Ogre carrier who would score next turn, and leaves one who cannot.
+Bloodlust on a block or blitz costs the feeding turnover at the square the
+hit ends on, and a Thrall can move there first. A Vampire who failed his
+roll takes no role move, since he ends Distracted unless he bites.
+
+`__tests__/simulation/priced-risk.test.ts` holds a board and its control
+for each case.
+
+The change went through all three lab stages on 3 December, against main
+21fffe223:
+
+- The planner screen took +1.07 points share, −0.12 to +2.21, over 3,840
+  games.
+- The Hard pilot on 10 pairs per game type took +1.76, −2.72 to +6.25.
+- The full Hard lab on 39 pairs per game type, 1,240 games, took +1.53,
+  −0.81 to +3.83, or +0.92 net of luck. By game type it was Sevens +0.16,
+  Street Bowl −0.16, Gutter Bowl +1.60 and Beach Bowl +4.49, +0.36 to
+  +8.28. No game type and no team-feature bucket lay wholly below zero.
+- Street Bowl lost one pair to an engine finding.
+
+The Halfling override, `safeMove` 0.82, went with it.
+
+The priced coach is slower. At Hard it took about twice frozen main's time
+per decision in the lab, which plays with no deadline. The browser gives Hard
+1.5 seconds per decision, and an action declaration took 2.9 seconds on
+average for the priced coach against 1.5 for main, under lab load. So in the
+browser, Hard will cut its search short more often than the lab tested.
 
 ### Playing to its roster
 
@@ -390,8 +448,8 @@ each inside its interval. No roster's interval lies wholly below zero.
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in
 Template sends the ball straight on or one square to either side, a third of
 the time each, for one to six squares. The punter may walk first, to any
-square he reaches at `safeMove` or better without a re-roll, and the coach
-prices all four facings from each of those squares. A ball that leaves the
+square he reaches without a re-roll, with the walk's dice priced, and the
+coach prices all four facings from each of those squares. A ball that leaves the
 pitch is a Turnover. A standing player under the ball must catch it, at the
 usual −1 for a ball off the template: an opponent who catches it ends the
 turn, and a team-mate who catches it may still run in if he has not acted.

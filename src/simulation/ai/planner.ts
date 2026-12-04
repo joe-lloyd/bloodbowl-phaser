@@ -382,7 +382,7 @@ function retainedStep({
     skillPlans: skillPlans,
   });
   const routes =
-    intent.kind === "reposition" ? c.plainRoutes(actor) : c.routes(actor);
+    intent.kind === "reposition" ? c.moveRoutes(actor) : c.routes(actor);
   const route = routes.get(key(intent.route.to));
   if (!route || route.chance + 1e-9 < intent.route.chance) return null;
   const resumed: Activation = {

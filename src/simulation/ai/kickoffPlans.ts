@@ -8,6 +8,7 @@ import {
 } from "./blockActivations";
 import { type FieldPlayer as Player, canCarry, distance, key } from "./board";
 import { gatePriced } from "./gateActivations";
+import { forActivation } from "./activationContext";
 import {
   type KickoffGround,
   likelyReceivers,
@@ -83,25 +84,64 @@ function endSquare({ intent }: Activation): number | null {
   return "route" in intent && intent.route ? key(intent.route.to) : null;
 }
 
-export function teamPlans(ground: KickoffGround, limit: number): Activation[] {
+export function withTurnLeft(
+  ground: KickoffGround,
+  player: Player,
+  lost: number
+): KickoffGround {
+  return { ...ground, c: forActivation(ground.c, player, lost) };
+}
+
+export const aloneValue = (args: PlanArgs): number =>
+  Math.max(
+    0,
+    ...playerPlans({
+      ...args,
+      ground: withTurnLeft(args.ground, args.player, 0),
+    }).map((plan) => plan.value)
+  );
+
+interface PoolArgs {
+  ground: KickoffGround;
+  chosen: readonly Activation[];
+  squares: RoleSquare[];
+  left: number;
+}
+
+function pool({ ground, chosen, squares, left }: PoolArgs): Activation[] {
   const { board, available } = ground.c;
+  const blitzed = chosen.some((element) => isHit(element));
+  const fits = (plan: Activation) =>
+    (!blitzed || !isHit(plan)) && chosen.every((c) => !sharesSquare(c, plan));
+  const players = board.ours.filter((p) =>
+    chosen.every(({ player }) => player.id !== p.id)
+  );
+  const argsOf = (player: Player) => ({
+    ground,
+    player,
+    actions: available.get(player.id) ?? new Set<ActionType>(),
+    squares,
+  });
+  const alone = new Map(players.map((p) => [p.id, aloneValue(argsOf(p))]));
+  return players.flatMap((player) => {
+    const lost = [...alone]
+      .filter(([id]) => id !== player.id)
+      .map(([, value]) => value)
+      .sort((a, b) => b - a)
+      .slice(0, Math.max(0, left - 1))
+      .reduce((sum, value) => sum + value, 0);
+    const args = { ...argsOf(player), ground: withTurnLeft(ground, player, lost) };
+    return playerPlans(args).filter((plan) => fits(plan));
+  });
+}
+
+export function teamPlans(ground: KickoffGround, limit: number): Activation[] {
   const chosen: Activation[] = [];
   let squares = teamSquares(ground);
   while (chosen.length < limit) {
-    const blitzed = chosen.some((element) => isHit(element));
-    const pool = board.ours
-      .filter((p) => chosen.every(({ player }) => player.id !== p.id))
-      .flatMap((player) =>
-        playerPlans({
-          ground,
-          player,
-          actions: available.get(player.id) ?? new Set(),
-          squares,
-        }).filter((plan) => !blitzed || !isHit(plan))
-      )
-      .filter((plan) => chosen.every((c) => !sharesSquare(c, plan)));
+    const options = pool({ ground, chosen, squares, left: limit - chosen.length });
     let best: Activation | null = null;
-    for (const plan of pool) {
+    for (const plan of options) {
       if (!(best && best.value >= plan.value)) best = plan;
     }
     if (!best) break;

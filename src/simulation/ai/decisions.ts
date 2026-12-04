@@ -20,7 +20,8 @@ import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
 import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
-import { type Context, context } from "./activationContext";
+import { type Context, context, forActivation } from "./activationContext";
+import { turnLeftFor } from "./activations";
 import {
   type Activation,
   type Available,
@@ -412,7 +413,14 @@ function pricing(board: Board, args: DecideArgs): Pricing {
   if (args.skillPlans === false) return null;
   const w = args.w ?? DEFAULT_WEIGHTS;
   let made: Context | undefined;
-  return () => (made ??= context({ board, w, available: waiting(board) }));
+  return () => (made ??= turnPricing(board, w));
+}
+
+function turnPricing(board: Board, w: Weights): Context {
+  const c = context({ board, w, available: waiting(board) });
+  const id = board.gs.getState().activePlayer?.id;
+  const actor = board.ours.find((p) => p.id === id);
+  return actor ? forActivation(c, actor, turnLeftFor(c, actor)) : c;
 }
 
 function involvedIds(pending: PendingDecision): string[] {

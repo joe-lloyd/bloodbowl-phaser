@@ -59,7 +59,7 @@ async function firstDeclared(coach: Coach) {
   const subject = game({
     turn: 3,
     team1Placements: [
-      { playerIndex: 0, x: 8, y: 5, hasBall: true },
+      { playerIndex: 0, x: 8, y: 5, hasBall: true, stats: { PA: 0 } },
       { playerIndex: 1, x: 6, y: 8, stats: { ST: 4 } },
     ],
     team2Placements: [

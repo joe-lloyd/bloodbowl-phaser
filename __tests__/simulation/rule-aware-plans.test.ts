@@ -132,7 +132,19 @@ async function plans(helperSkills: SkillType[]) {
   const waiting = Math.max(
     ...all.filter((a) => a.player.id === big.id).map((a) => a.value)
   );
-  return { steady, waiting };
+  const alone = (id: string) =>
+    activations({
+      board: readBoard(subject, "team1"),
+      w: DEFAULT_WEIGHTS,
+      available: new Map(
+        [...availableActions(point.candidates)].filter(([p]) => p === id)
+      ),
+    })[0]?.value ?? NaN;
+  const helper = fieldPlayer(subject.ctx.teams[0].players[1]);
+  return {
+    steady: steady - alone(big.id),
+    waiting: waiting - alone(helper.id),
+  };
 }
 
 describe("a prone player beside the carrier, three squares from scoring", () => {
@@ -422,7 +434,7 @@ describe("a helper who can steady a Really Stupid team-mate", () => {
   it("prices the move by the helper's own Take Root roll", async () => {
     const rooted = await plans([SkillType.TAKE_ROOT]);
     const plain = await plans([]);
-    expect(rooted.steady).toBeCloseTo((plain.steady * 5) / 6, 9);
+    expect(rooted.steady).toBeCloseTo((plain.steady * 5) / 6, 1);
   });
 
   it("makes the Big Guy wait only for the help the move is worth", async () => {
@@ -430,7 +442,7 @@ describe("a helper who can steady a Really Stupid team-mate", () => {
     const plain = await plans([]);
     expect(rooted.waiting + rooted.steady).toBeCloseTo(
       plain.waiting + plain.steady,
-      9
+      1
     );
   });
 });

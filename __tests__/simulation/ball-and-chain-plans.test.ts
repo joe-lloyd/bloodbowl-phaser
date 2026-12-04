@@ -4,6 +4,7 @@ import { type HeadlessCommand } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type PlayerPlacement } from "../../src/types/Scenario";
 import { RosterName } from "../../src/types/Team";
+import { PlayerStatus } from "../../src/types/Player";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { createCoachRng } from "../../src/simulation/rng";
@@ -63,9 +64,16 @@ async function choose(subject: HeadlessGame): Promise<HeadlessCommand> {
 
 const fanatic: PlayerPlacement = { playerIndex: FANATIC_INDEX, x: 10, y: 5 };
 
+const spent: PlayerPlacement = {
+  playerIndex: 1,
+  x: 2,
+  y: 9,
+  status: PlayerStatus.STUNNED,
+};
+
 function nextToTwo(seed = 1): HeadlessGame {
   return game(
-    [fanatic, { playerIndex: 1, x: 2, y: 9 }],
+    [fanatic, spent],
     [
       { playerIndex: 0, x: 11, y: 4 },
       { playerIndex: 1, x: 11, y: 5 },
@@ -93,7 +101,7 @@ describe("Ball & Chain plans", () => {
     });
   });
 
-  it("keeps a Fanatic still beside his own carrier in the cage", async () => {
+  it("swings a caged Fanatic last, once his team-mates and carrier have left his path", async () => {
     const subject = game(
       [
         fanatic,
@@ -121,11 +129,16 @@ describe("Ball & Chain plans", () => {
       if (command.type === "end-turn") break;
       declared.push(command);
     }
-    expect(declared).not.toContainEqual({
+    const declarations = declared.filter((c) => c.type === "declare-action");
+    expect(declarations.at(-1)).toEqual({
       type: "declare-action",
       playerId: id,
       action: "ballAndChain",
     });
+    expect(declarations).toHaveLength(7);
+    expect(
+      declared.flatMap((c) => (c.type === "ball-and-chain" ? [c.x] : []))
+    ).toEqual([1, 1, 1]);
   });
 
   it.each([
@@ -134,7 +147,7 @@ describe("Ball & Chain plans", () => {
     ["a sewer pit", SEWER, { x: 0, y: 1 }],
   ] as const)("goes round %s to reach two opponents behind it", async (_, format, facing) => {
     const subject = game(
-      [{ playerIndex: FANATIC_INDEX, x: 10, y: 5 }, { playerIndex: 1, x: 2, y: 9 }],
+      [{ playerIndex: FANATIC_INDEX, x: 10, y: 5 }, spent],
       [
         { playerIndex: 0, x: 8, y: 6 },
         { playerIndex: 1, x: 7, y: 6 },
@@ -153,7 +166,7 @@ describe("Ball & Chain plans", () => {
 
   it("swings on from where a market stall stops him, as the engine plays it", async () => {
     const subject = game(
-      [{ playerIndex: FANATIC_INDEX, x: 10, y: 2 }, { playerIndex: 1, x: 2, y: 9 }],
+      [{ playerIndex: FANATIC_INDEX, x: 10, y: 2 }, spent],
       [
         { playerIndex: 0, x: 8, y: 1 },
         { playerIndex: 1, x: 9, y: 1 },

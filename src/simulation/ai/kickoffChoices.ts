@@ -25,7 +25,14 @@ import {
   kickoffGround,
   teamSquares,
 } from "./kickoffGround";
-import { playerPlans, teamPlans } from "./kickoffPlans";
+import {
+  aloneValue,
+  playerPlans,
+  teamPlans,
+  withTurnLeft,
+} from "./kickoffPlans";
+
+const KICKOFF_ACTIONS: ReadonlySet<ActionType> = new Set(["move", "blitz"]);
 import {
   type KickoffStep,
   bestKickoffStep,
@@ -195,11 +202,24 @@ function actorPlan(ground: KickoffGround, args: TurnArgs): Activation | null {
   const struck = gs.hasUsedBlitzBlock(actor.id);
   const actions = new Set<ActionType>(struck ? [] : [active.action]);
   if (struck) actions.add("move");
+  const squares = teamSquares(ground);
+  const lost = ground.c.board.ours
+    .filter(
+      ({ id }) =>
+        id !== actor.id &&
+        args.turn.playerIds.includes(id) &&
+        !gs.getState().turn.activatedPlayerIds.has(id)
+    )
+    .reduce(
+      (sum, player) =>
+        sum + aloneValue({ ground, player, actions: KICKOFF_ACTIONS, squares }),
+      0
+    );
   const [plan] = playerPlans({
-    ground,
+    ground: withTurnLeft(ground, actor, lost),
     player: actor,
     actions,
-    squares: teamSquares(ground),
+    squares,
   });
   return plan ?? null;
 }

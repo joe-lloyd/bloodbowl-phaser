@@ -207,7 +207,7 @@ function puntFrom(punt: Punt, from: Square, aim: Square): number {
 
 function origins(c: Context, carrier: Player): (Route | null)[] {
   const walks = [...c.plainRoutes(carrier).values()].filter(
-    (route) => route.chance >= c.w.safeMove && toGoal(c.board, route.to) > 0
+    (route) => toGoal(c.board, route.to) > 0
   );
   return [null, ...walks];
 }

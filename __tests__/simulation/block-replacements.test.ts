@@ -333,10 +333,15 @@ describe("Hypnotic Gaze against the gazer's own block", () => {
 
   it("lets a teammate who dodges on 2+ blitz without the gaze", async () => {
     const subject = gazeBoard(2);
-    expect(await choose(subject)).toMatchObject({
-      type: "declare-action",
-      playerId: "team1-player-2",
-      action: "blitz",
-    });
+    const declared: HeadlessCommand[] = [];
+    for (let i = 0; i < 40 && declared.length < 2; i++) {
+      const command = await choose(subject);
+      if (command.type === "end-turn") break;
+      if (command.type === "declare-action") declared.push(command);
+    }
+    expect(declared).toEqual([
+      { type: "declare-action", playerId: ATTACKER, action: "block" },
+      { type: "declare-action", playerId: "team1-player-2", action: "blitz" },
+    ]);
   });
 });

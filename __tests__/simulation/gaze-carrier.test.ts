@@ -74,7 +74,7 @@ describe("Hypnotic Gaze on the ball carrier", () => {
     });
     expect(fixtureValue(point.candidates[choice.index]).commands[0]).toEqual({
       type: "declare-action",
-      playerId: "team1-player-4",
+      playerId: "team1-player-2",
       action: "gaze",
     });
   });

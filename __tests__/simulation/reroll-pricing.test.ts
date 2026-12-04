@@ -7,6 +7,7 @@ import type {
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import type { PlayerPlacement, ScenarioSetup } from "../../src/types/Scenario";
 import { SkillType } from "../../src/types/Skills";
+import { PlayerStatus } from "../../src/types/Player";
 import type { BlockResultType } from "../../src/services/BlockResolutionService";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
@@ -80,6 +81,26 @@ async function choice(subject: HeadlessGame) {
   return { command, note: chosen.note };
 }
 
+async function ownDeclaration(subject: HeadlessGame) {
+  const id = ours(subject, 0).id;
+  const coach = createPlannerCoach();
+  for (let i = 0; i < 80; i++) {
+    const point = await enumerateDecision(subject, null);
+    const chosen = await coach.choose({
+      game: subject,
+      snapshot: subject.snapshot(),
+      point,
+      rng: createCoachRng(1),
+    });
+    const command = fixtureValue(point.candidates[chosen.index]).commands[0];
+    if (command.type === "declare-action" && command.playerId === id)
+      return { command, note: chosen.note };
+    if (command.type === "end-turn") break;
+    await subject.execute(command);
+  }
+  throw new Error(`Player ${id} never declared an action`);
+}
+
 async function chosenCommand(subject: HeadlessGame): Promise<HeadlessCommand> {
   const { command } = await choice(subject);
   return command;
@@ -136,7 +157,10 @@ describe("Loner", () => {
 
 const tailRunner = (tail: boolean) =>
   match({
-    team1Placements: [{ ...at(0, 16, 5), hasBall: true }, at(1, 10, 2)],
+    team1Placements: [
+      { ...at(0, 16, 5), hasBall: true },
+      { ...at(1, 10, 2), status: PlayerStatus.STUNNED },
+    ],
     team2Placements: [
       { ...at(0, 17, 4), skills: skilled(SkillType.PREHENSILE_TAIL, tail) },
       at(1, 5, 9),
@@ -170,9 +194,11 @@ describe("Prehensile Tail", () => {
     expect(await chosenCommand(subject)).toEqual(declares(subject, 1, "block"));
   });
 
-  it("dodges away to hand off when no tail holds him", async () => {
+  it("blocks the marker before the carrier moves even with no tail", async () => {
     const subject = tailHandOff(false);
-    expect(await chosenCommand(subject)).toEqual(declares(subject, 0, "handoff"));
+    expect(await chosenCommand(subject)).toEqual(declares(subject, 1, "block"));
+    const { command } = await ownDeclaration(subject);
+    expect(command).toEqual(declares(subject, 0, "move"));
   });
 });
 
@@ -197,15 +223,16 @@ describe("Break Tackle", () => {
 
   it("dodges free to blitz their carrier", async () => {
     const subject = breaker(true);
-    expect(await choice(subject)).toEqual({
+    expect(await ownDeclaration(subject)).toEqual({
       command: declares(subject, 0, "blitz"),
       note: "blitzes (Dodge: 2+)",
     });
   });
 
-  it("leaves the blitz to a team-mate without it", async () => {
+  it("blocks his marker and leaves the blitz to a team-mate without it", async () => {
     const subject = breaker(false);
-    expect(await chosenCommand(subject)).toEqual(declares(subject, 1, "blitz"));
+    const { command } = await ownDeclaration(subject);
+    expect(command).toEqual(declares(subject, 0, "block"));
   });
 });
 
@@ -267,12 +294,14 @@ describe("Brawler", () => {
 
   it("declares a Block, where the re-roll applies, rather than a Blitz", async () => {
     const subject = brawler(true);
-    expect(await chosenCommand(subject)).toEqual(declares(subject, 0, "block"));
+    const { command } = await ownDeclaration(subject);
+    expect(command).toEqual(declares(subject, 0, "block"));
   });
 
   it("blitzes the same marker without it", async () => {
     const subject = brawler(false);
-    expect(await chosenCommand(subject)).toEqual(declares(subject, 0, "blitz"));
+    const { command } = await ownDeclaration(subject);
+    expect(command).toEqual(declares(subject, 0, "blitz"));
   });
 
   it("re-rolls a Both Down beside a Push for a chance of a Pow", async () => {
@@ -323,10 +352,10 @@ async function receiverSettled(skill: boolean) {
 
 describe("Safe Pass", () => {
   it("spares a natural 1 the Turnover and the loose ball", () => {
-    const turnover = DEFAULT_WEIGHTS.turnoverBase + DEFAULT_WEIGHTS.turnoverPerPlayer;
-    const failure = turnover + DEFAULT_WEIGHTS.ownDown + DEFAULT_WEIGHTS.ballLoss;
+    const failure =
+      DEFAULT_WEIGHTS.turnoverBase + DEFAULT_WEIGHTS.ownDown + DEFAULT_WEIGHTS.ballLoss;
     expect(passValue(true) - passValue(false)).toBeCloseTo(failure / 6, 9);
-    expect(failure / 6).toBe(15);
+    expect(failure / 6).toBe(14);
   });
 
   it("throws to the end zone with Safe Pass", async () => {

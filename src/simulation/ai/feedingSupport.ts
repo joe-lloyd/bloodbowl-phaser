@@ -15,41 +15,84 @@ import {
 import { hasBiteSupport, isThrall, unfedChance } from "./feeding";
 import type { Route } from "./routes";
 
-function supportForRoute(
+interface Feeding {
+  vampire: Player;
+  action: Activation["action"];
+  at: Square;
+  path: readonly Square[];
+  lost: number;
+}
+
+function thrallMoves(
   c: Context,
-  carrier: Player,
-  route: Route
+  thrall: Player,
+  { at, path, gain }: { at: Square; path: readonly Square[]; gain: number }
 ): Activation[] {
-  const failure = unfedChance({
-    c: c,
-    player: carrier,
-    action: "move",
-    at: route.to,
-  });
-  if (failure === 0) return [];
-  const out: Activation[] = [];
-  const thralls = c.board.ours.filter(
-    (p) =>
-      isThrall(p) &&
-      standing(p) &&
-      p.id !== carrier.id &&
-      c.available.get(p.id)?.has("move")
+  const squares = neighbours(at).filter((square) =>
+    path.every((s) => key(s) !== key(square))
   );
-  for (const thrall of thralls)
-    for (const at of neighbours(route.to)) {
-      if (route.path.some((s) => key(s) === key(at))) continue;
-      const support = c.plainRoutes(thrall).get(key(at));
-      if (!support || support.chance < c.w.safeMove) continue;
-      out.push({
+  return squares
+    .map((square) => c.moveRoutes(thrall).get(key(square)))
+    .filter((support): support is Route => support !== undefined)
+    .map(
+      (support): Activation => ({
         player: thrall,
         action: "move",
         intent: { kind: "reposition", role: "feed", route: support },
         tier: "prepare",
-        value: gamble(c, support.chance, failure * (c.turnover + c.w.ballLoss)),
+        value: gamble(c, support.chance, gain),
         rolls: support.rolls,
-      });
-    }
-  return out;
+      })
+    )
+    .filter((plan) => plan.value > 0);
+}
+
+function supportAt(c: Context, feeding: Feeding): Activation[] {
+  const { vampire, action, at, path, lost } = feeding;
+  const failure = unfedChance({ c, player: vampire, action, at });
+  if (failure === 0) return [];
+  return c.board.ours
+    .filter(
+      (p) =>
+        isThrall(p) &&
+        standing(p) &&
+        p.id !== vampire.id &&
+        c.available.get(p.id)?.has("move")
+    )
+    .flatMap((thrall) =>
+      thrallMoves(c, thrall, { at, path, gain: failure * lost })
+    );
+}
+
+const supportForRoute = (c: Context, carrier: Player, route: Route) =>
+  supportAt(c, {
+    vampire: carrier,
+    action: "move",
+    at: route.to,
+    path: route.path,
+    lost: c.turnover + c.w.ballLoss,
+  });
+
+export function hitFeedingSupport(
+  c: Context,
+  plans: readonly Activation[],
+  turnLeft: (player: Player) => number
+): Activation[] {
+  if (!c.skillPlans) return [];
+  return plans.flatMap((plan) => {
+    const { intent, player } = plan;
+    if (!hasSkill(player.skills, SkillType.BLOODLUST) || plan.value <= 0)
+      return [];
+    if (intent.kind !== "block" && intent.kind !== "blitz") return [];
+    const route = intent.kind === "blitz" ? intent.route : null;
+    return supportAt(c, {
+      vampire: player,
+      action: plan.action,
+      at: route?.to ?? player.gridPosition,
+      path: [...(route?.path ?? []), intent.target.gridPosition],
+      lost: c.turnover + turnLeft(player),
+    });
+  });
 }
 
 export function feedingSupportActivations(c: Context): Activation[] {
@@ -98,7 +141,7 @@ export function holdsFeedingSupport(c: Context, player: Player): boolean {
   );
 }
 
-function hungry(c: Context, player: Player): boolean {
+export function hungry(c: Context, player: Player): boolean {
   const active = c.board.gs.getState().activePlayer;
   return (
     c.skillPlans &&

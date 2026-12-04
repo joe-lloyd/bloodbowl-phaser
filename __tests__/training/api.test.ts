@@ -76,7 +76,7 @@ describe("training ground API", () => {
     expect(builds.length).toBeGreaterThan(0);
   });
 
-  it("shows a weight after the roster layer merges", async () => {
+  it("shows a weight at its default when no roster layer sets it", async () => {
     const { call } = server();
     const { status, body } = await call("list_weights", { roster: "Halfling" });
     expect(status).toBe(200);
@@ -88,14 +88,12 @@ describe("training ground API", () => {
       label: "Safe move chance",
       group: "risk",
       description:
-        "Lowest chance of making every dodge and rush that a support move needs. Lower lets players rush and dodge more to get into place.",
+        "Chance below which a support move counts as risky. A risky plan loses a tie to a safe plan of the same value; no move is dropped for its odds.",
       defaultValue: 0.92,
       bounds: [0.2, 0.99],
-      value: 0.82,
-      setBy: "roster",
-      overrides: [
-        { layer: { kind: "roster", roster: "Halfling" }, value: 0.82 },
-      ],
+      value: 0.92,
+      setBy: "default",
+      overrides: [],
       plans: [],
     });
     expect(view.planner.find((w) => w.name === "flank")).toMatchObject({
@@ -155,7 +153,7 @@ describe("training ground API", () => {
           {
             layer: { kind: "roster", roster: "Halfling" },
             weight: "safeMove",
-            current: 0.82,
+            current: null,
             candidate: 0.7,
           },
         ],
@@ -198,7 +196,7 @@ describe("training ground API", () => {
     expect(saved.body).toMatchObject({
       layers: {
         weights: { knockdown: 15 },
-        rosters: { Halfling: { safeMove: 0.82 } },
+        rosters: {},
         gameTypes: {},
       },
       diff: [

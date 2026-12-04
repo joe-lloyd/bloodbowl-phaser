@@ -25,6 +25,7 @@ import {
 } from "./board";
 import { type RollTarget, d6 } from "./chance";
 import { routesFor, withTeamReroll } from "./routes";
+import { memoOn, serialOf } from "./boardMemo";
 import { type Context, threats, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
 import {
@@ -194,12 +195,18 @@ function carrierLanding(c: Context, mate: Player, at: Square): number {
     at: at,
     carrying: true,
   });
-  const plain = routesFor({ board: after, player: landed });
-  const routes = c.teamReroll
-    ? withTeamReroll(plain, landed, (skill) =>
-        board.gs.getRerollArbiter().skillRerollAvailable(landed, skill)
-      )
-    : plain;
+  const routes = landedRoutes(
+    board,
+    `${String(serialOf(mate))}|${String(key(at))}|${String(c.teamReroll)}`,
+    () => {
+      const plain = routesFor({ board: after, player: landed });
+      return c.teamReroll
+        ? withTeamReroll(plain, landed, (skill) =>
+            board.gs.getRerollArbiter().skillRerollAvailable(landed, skill)
+          )
+        : plain;
+    }
+  );
   let run = -Infinity;
   for (const route of routes.values())
     if (toGoal(board, route.to) === 0)
@@ -259,7 +266,17 @@ function receiverLanding({
     : 0;
 }
 
-function supportLanding(c: Context, mate: Player, at: Square): number {
+const landedRoutes = memoOn<ReturnType<typeof routesFor>>();
+const supportWorth = memoOn<number>();
+
+const supportLanding = (c: Context, mate: Player, at: Square): number =>
+  supportWorth(
+    c.board,
+    `${String(serialOf(mate))}|${String(key(at))}|${String(serialOf(c.available))}|${String(serialOf(c.w))}`,
+    () => landingSupport(c, mate, at)
+  );
+
+function landingSupport(c: Context, mate: Player, at: Square): number {
   const { board, w } = c;
   const ball = firstBall(board);
   if (ball.kind === "loose")
@@ -306,6 +323,21 @@ function comingDown({ aim, from, odds, bullseye }: ComingDownArgs): Descent[] {
   return out.filter((d) => d.p > 0);
 }
 
+const descentsOf = memoOn<Descent[]>();
+
+const descentsFor = (board: Board, { thrower, aim, mode }: Launch, odds: ThrowOdds) =>
+  descentsOf(
+    board,
+    `${String(serialOf(thrower))}|${String(key(aim))}|${mode}`,
+    () =>
+      comingDown({
+        aim,
+        from: thrower.gridPosition,
+        odds,
+        bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
+      })
+  );
+
 interface ThrowAtArgs {
   c: Context;
   launch: Launch;
@@ -346,12 +378,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const offPitchTurnover = odds.kick ? 0 : turnover;
   let value = -odds.eaten * (hurt * 5 + dropped(from));
   let good = 0;
-  const descents = comingDown({
-    aim: aim,
-    from: from,
-    odds: odds,
-    bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
-  });
+  const descents = descentsFor(board, launch, odds);
   for (const { at, p, superb } of descents) {
     const [lands, worth] = at
       ? comesDown(at, superb)
