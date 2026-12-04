@@ -197,7 +197,13 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   };
 
   private raised = false;
+  private flying = false;
   private throwTrail: BallTrail | undefined;
+
+  private setFlying(flying: boolean): void {
+    this.flying = flying;
+    this.setDepth(this.depthNow());
+  }
 
   public setRaised(raised: boolean): void {
     this.raised = raised;
@@ -205,7 +211,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   private depthNow(): number {
-    return PLAYER_DEPTH + this.y + (this.raised ? RAISED_DEPTH : 0);
+    return PLAYER_DEPTH + this.y + (this.raised || this.flying ? RAISED_DEPTH : 0);
   }
 
   private play(anim: Animation, fromStart = true): void {
@@ -408,8 +414,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     const scale = this.figure.scaleX;
     const runFrames = modelArt(this.model).animations.run;
     const air = this.hasAnimation("run") ? frameName("run", this.facing, Math.min(3, runFrames - 1)) : null;
-    const raised = this.raised;
-    this.setRaised(true);
+    this.setFlying(true);
     this.play("idle");
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
@@ -431,7 +436,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         onComplete: () => {
           this.heldFrame = null;
           this.figure.setPosition(0, 0).setAngle(0).setScale(scale);
-          this.setRaised(raised);
+          this.setFlying(false);
           resolve();
         },
       });
@@ -449,8 +454,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       70
     );
     const trail = (this.throwTrail ??= new BallTrail(this.scene));
-    const raised = this.raised;
-    this.setRaised(true);
+    this.setFlying(true);
     trail.startFlight(from.x, from.y + centre);
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
@@ -474,7 +478,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         onComplete: () => {
           trail.endFlight();
           this.figure.setRotation(0).setPosition(0, 0);
-          this.setRaised(raised);
+          this.setFlying(false);
           resolve();
         },
       });
