@@ -41,7 +41,9 @@ import {
   policySchedule,
   limitPolicyBlocks,
   withDepletedPairs,
+  withSkill,
 } from "./schedule";
+import { SkillType } from "../../../src/types/Skills";
 import type { PolicyJob } from "./schedule";
 import { processPool } from "./pool";
 import { bundledWorkers } from "./bundle";
@@ -120,6 +122,14 @@ function startingTeam(
   team.players = team.players.filter((player) => !absent.has(player.number));
   if (apothecaries) team.apothecary = true;
   return team;
+}
+function skillJobs(jobs: PolicyJob[]): PolicyJob[] {
+  const skill = flag("skill", "");
+  if (Object.values(SkillType).every((known) => known !== skill))
+    throw new Error(`--skill needs a skill name; unknown: ${skill || "none given"}`);
+  const kept = withSkill(jobs, (job, side) => startingTeam(job, side, null), skill);
+  if (kept.length === 0) throw new Error(`No lab games carry ${skill}`);
+  return kept;
 }
 function studySides(
   job: PolicyJob,
@@ -411,6 +421,7 @@ if (args.includes("--worker")) {
       );
       if (jobs.length === 0) throw new Error(`No lab games for ${listed}`);
     }
+    if (args.includes("--skill")) jobs = skillJobs(jobs);
     jobs = jobs.map((j) => ({
       ...j,
       persistentInjuries: args.includes("--league"),
