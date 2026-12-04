@@ -558,6 +558,35 @@ and Beach Bowl, with an interval of −0.03 to +0.08. Street Bowl gained 0.09,
 +0.01 to +0.19. Sevens and Gutter Bowl moved −0.01 and Beach Bowl +0.03,
 each inside its interval. No roster's interval lies wholly below zero.
 
+### Stalling with the lead
+
+With the lead and one or two turns left, a carrier who can score this turn
+weighs three choices in `stallPlans.ts`: score now, park on another square
+and score later, or keep the ball where he stands without acting.
+
+- A touchdown now leaves the opponent the turns they have after this one. It
+  costs `stopScore` times a touchdown times the chance their fastest runner
+  covers a kick-off drive in those turns. The drive is the pitch less
+  `kickDepth`, and the chance counts the Rushes he would need.
+- A park pays the dice on the way, as a failed scoring run does. If the
+  engine has flagged him as Stalling, because he began his activation able to
+  score without dice, the crowd may hit him when it ends: a D6 at or above the
+  turn number, or a Gutter Bowl bottle on a 2+, with Steady Footing's 6 to
+  stay up and a bottle's Injury roll priced. A hit costs the turnover, our
+  player down and the ball.
+- On the parking square he risks the opponent's turn: a marker's block or one
+  blitzer who can reach him, as a punt's catcher does. Then he must still
+  reach the end zone in the turns left, Rushes priced, and the opponent gets
+  one turn less to reply.
+- Keeping the ball without acting prices his own square the same way, with no
+  dice and no crowd, since a turn that ends before he acts is not Stalling.
+
+The best of the three wins, and a tie goes to scoring now. Parking squares
+that price the same go to the one farthest from the opponents and the
+sideline. Until 4 December the coach parked only on squares reached with no
+dice, out of every opponent's reach and outside Gutter Bowl, valued a park at
+half a touchdown and never weighed scoring now or the crowd.
+
 ### Punt
 
 `puntActivations.ts` prices a Punt with the engine's dice. The Throw-in

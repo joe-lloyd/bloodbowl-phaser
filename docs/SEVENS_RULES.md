@@ -98,8 +98,8 @@ that ends before the player is activated does not. A Pass or Hand-off that
 gets rid of the ball is not Stalling, but putting the ball down with
 Fumblerooski is (May 2026 FAQ). Each player deemed to be Stalling is
 recorded (`GameState.stallingPlayerIds`), and a league team with none earns
-the rulebook's +1 to its Winnings (L1). The computer coaches do not weigh the
-crowd's roll yet.
+the rulebook's +1 to its Winnings (L1). The planner weighs the crowd's
+roll when it decides whether a leading carrier scores or stalls.
 
 ### Kick-off event table (2D6)
 

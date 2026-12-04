@@ -36,6 +36,7 @@ import {
   tierFor,
 } from "./activationContext";
 import { launchReady } from "./teammateActivations";
+import { stallOf } from "./stallPlans";
 import type { Weights } from "./weights";
 import { isWallSquare, obstacleKindAt } from "../../game/rules/pitchSquares";
 import { activeLayout, activeRules } from "../../game/variants/activeMatch";
@@ -246,17 +247,15 @@ function carrierMoves({ c, carrier, routes, plain }: CarrierMovesArgs): {
 }
 
 export function carrierActivations(c: Context, carrier: Player): Activation[] {
-  const { w } = c;
   const out: Activation[] = [];
   const routes = c.routes(carrier);
-  const plain = c.plainRoutes(carrier);
-  const stall = stallRoute(c, carrier, plain);
-  const score = stall ? null : scoreActivation(c, carrier, routes);
+  const score = scoreActivation(c, carrier, routes);
+  const stalled = score && stallPlans(c, carrier, score);
+  if (stalled) return stalled;
   if (score) out.push(score);
 
-  const { safe, risky } = stall
-    ? { safe: { route: stall, value: w.touchdown * 0.5 }, risky: null }
-    : carrierMoves({ c: c, carrier: carrier, routes: routes, plain: plain });
+  const plain = c.plainRoutes(carrier);
+  const { safe, risky } = carrierMoves({ c, carrier, routes, plain });
   for (const [pick, tier] of [
     [safe, "carrier"],
     [risky, "risky"],
@@ -318,6 +317,30 @@ function stallRoute(
   const pick = bestBy(options, (o) => safety(o.at));
   if (!pick) throw new Error("No square to move the ball carrier to");
   return pick.route ?? { to: pick.at, path: [], squares: 0, rolls: [], chance: 1 };
+}
+
+function stallPlans(
+  c: Context,
+  carrier: Player,
+  score: Activation
+): Activation[] | null {
+  const stall = stallOf(c, carrier);
+  if (!stall || score.intent.kind !== "score") return null;
+  const escape = pressure(c, carrier) + stall.reply;
+  const now = score.value - score.intent.route.chance * escape;
+  const { park, hold } = stall;
+  if (now >= Math.max(park?.value ?? -Infinity, hold)) return null;
+  if (!park || park.value <= hold) return [];
+  return [
+    {
+      player: carrier,
+      action: "move",
+      intent: { kind: "carrier", route: park.route },
+      tier: tierFor(park.route.chance, c.w.safeMove, "carrier"),
+      value: park.value - hold,
+      rolls: park.route.rolls,
+    },
+  ];
 }
 
 function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {
