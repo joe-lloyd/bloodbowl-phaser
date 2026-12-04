@@ -153,11 +153,11 @@ export function routeRolls(
   );
 }
 
-function drawPlannedRoute(
+function paintRoute(
   c: GameplayInteractionController,
   player: Player,
   fullPath: RouteStep[]
-): RoutePreview {
+): { rolls: RouteRoll[]; left: number } {
   const rolls = routeRolls(c, player, fullPath.slice(1));
   const mover = withDriveModifiers(player, c.gameService.getState());
   const left = Math.max(
@@ -165,6 +165,15 @@ function drawPlannedRoute(
     mover.stats.MA - movementStarted(c, mover)
   );
   c.pitch.drawMovementPath(fullPath, rolls, left);
+  return { rolls, left };
+}
+
+function drawPlannedRoute(
+  c: GameplayInteractionController,
+  player: Player,
+  fullPath: RouteStep[]
+): RoutePreview {
+  const { rolls, left } = paintRoute(c, player, fullPath);
   const route: RoutePreview = {
     movementLeft: left,
     riskySteps: rolls.length,
@@ -177,6 +186,15 @@ function drawPlannedRoute(
   };
   c.eventBus.emit(GameEventNames.UI_RoutePreview, route);
   return route;
+}
+
+export function paintPlannedRoute(
+  c: GameplayInteractionController,
+  playerId: string,
+  route: RouteStep[]
+): void {
+  const player = c.gameService.getPlayerById(playerId);
+  if (player?.gridPosition) paintRoute(c, player, [{ ...player.gridPosition }, ...route]);
 }
 
 export function drawCurrentPath(c: GameplayInteractionController): void {

@@ -15,6 +15,8 @@ import {
   squareCorners,
 } from "./GridUtils";
 import { drawKickTarget, KICK_TARGET_LAYER } from "./kickTargetRing";
+import { JUMP_COST, type RouteStep } from "../rules/jump";
+import { jumpArc, marchDashedArc, strokeDashedArc } from "./jumpFan";
 
 const ROLL_LETTER: Record<RouteRoll["type"], string> = {
   dodge: "D",
@@ -26,6 +28,25 @@ const ROLL_LETTER: Record<RouteRoll["type"], string> = {
 };
 
 const READOUT_DEPTH = 50_000;
+const RUSH_TAG_RISE = ISO.tileHeight * 1.3;
+const TAG_COLOR = "#fff3b0";
+
+const rollText = (roll: RouteRoll): string =>
+  `${ROLL_LETTER[roll.type]} ${String(roll.target)}+`;
+
+const sameSquare = (a: GridPosition, b: GridPosition | null): boolean =>
+  b !== null && a.x === b.x && a.y === b.y;
+
+export interface JumpLanding {
+  dest: GridPosition;
+  rolls: RouteRoll[];
+}
+
+interface JumpFan {
+  from: GridPosition;
+  landings: JumpLanding[];
+  hovered: GridPosition | null;
+}
 
 export type SquareMarker = Phaser.GameObjects.Polygon;
 
@@ -267,9 +288,9 @@ export class Pitch {
 
   private addRollTag(
     at: GridPosition,
-    options: { text: string; color: string; name: string; originY?: 0 | 1 }
+    options: { text: string; color: string; name: string; originY?: 0 | 1; alpha?: number }
   ): void {
-    const { text, color, name, originY = 0 } = options;
+    const { text, color, name, originY = 0, alpha = 1 } = options;
     const { x, y } = at;
     const tag = this.scene.add
       .text(x, y, text, {
@@ -279,9 +300,11 @@ export class Pitch {
         color,
         backgroundColor: "#16130fe6",
         padding: { x: 5, y: 1 },
+        align: "center",
       })
       .setResolution(2)
       .setOrigin(0.5, originY)
+      .setAlpha(alpha)
       .setName(name);
     this.readout.add(tag);
   }
@@ -304,62 +327,53 @@ export class Pitch {
     this.container.add(graphics);
   }
 
-  public drawJumpTargets(
-    from: { x: number; y: number },
-    targets: {
-      over: { x: number; y: number };
-      dest: { x: number; y: number };
-    }[]
-  ): void {
-    if (targets.length === 0) return;
-    const a = gridToPixel(from.x, from.y);
-
-    const lines = this.scene.add.graphics();
-    lines.setName("path_line");
-    const overs = new Map<string, { x: number; y: number }>();
-    for (const t of targets) {
-      const o = gridToPixel(t.over.x, t.over.y);
-      const b = gridToPixel(t.dest.x, t.dest.y);
-      this.jumpRoute(lines, { from: a, over: o, to: b });
-      overs.set(`${String(t.over.x)},${String(t.over.y)}`, t.over);
+  public drawJumpTargets(fan: JumpFan): void {
+    const picked = fan.landings.find((l) => sameSquare(l.dest, fan.hovered));
+    const quiet = this.scene.add.graphics().setName("path_line");
+    for (const { dest } of fan.landings) {
+      const isPicked = dest === picked?.dest;
+      this.diamond(dest, {
+        color: 0xffffff,
+        alpha: isPicked ? 0.28 : 0.1,
+        inset: 0.1,
+      }).setName("path_dot");
+      if (isPicked) continue;
+      strokeDashedArc(quiet, {
+        curve: jumpArc(fan.from, dest),
+        style: { color: 0xffffff, width: 4, alpha: picked ? 0.3 : 0.85 },
+      });
     }
-    this.readout.add(lines);
-
-    for (const t of targets) {
-      const b = gridToPixel(t.dest.x, t.dest.y);
-      this.jumpDot(b);
+    this.readout.add(quiet);
+    if (picked) {
+      const march = this.scene.add.graphics().setName("path_line");
+      marchDashedArc(this.scene, march, jumpArc(fan.from, picked.dest));
+      this.readout.add(march);
     }
-    for (const o of overs.values()) {
-      const ring = this.diamond(
-        { x: o.x, y: o.y },
-        { color: 0xf59e0b, alpha: 0.2, inset: 0.18 }
+    this.tagJumpRolls(fan, picked);
+  }
+
+  private tagJumpRolls(fan: JumpFan, picked: JumpLanding | undefined): void {
+    const rushes = (fan.landings[0]?.rolls ?? []).filter((r) => r.type === "rush");
+    if (rushes.length > 0) {
+      const foot = gridToPixel(fan.from.x, fan.from.y);
+      this.addRollTag(
+        { x: foot.x, y: foot.y - RUSH_TAG_RISE },
+        { text: rushes.map((roll) => rollText(roll)).join("\n"), color: TAG_COLOR, name: "path_roll_label", originY: 1 }
       );
-      ring.setName("path_dot");
-      ring.setStrokeStyle(3, 0xf59e0b);
     }
-  }
-
-  private jumpDot(at: GridPosition): void {
-    const dot = this.scene.add.ellipse(at.x, at.y, 16, 8, 0x22c55e);
-    dot.setName("path_dot");
-    dot.setStrokeStyle(2, 0x000000);
-    this.readout.add(dot);
-  }
-
-  private jumpRoute(
-    lines: Phaser.GameObjects.Graphics,
-    route: { from: GridPosition; over: GridPosition; to: GridPosition }
-  ): void {
-    lines.lineStyle(4, 0x3b82f6, 0.85);
-    lines.beginPath();
-    lines.moveTo(route.from.x, route.from.y);
-    lines.lineTo(route.over.x, route.over.y);
-    lines.lineTo(route.to.x, route.to.y);
-    lines.strokePath();
+    for (const landing of fan.landings) {
+      const text = landing.rolls.filter((r) => r.type !== "rush").map((roll) => rollText(roll)).join(" ");
+      if (text === "") continue;
+      const at = gridToPixel(landing.dest.x, landing.dest.y);
+      this.addRollTag(
+        { x: at.x, y: at.y + 8 },
+        { text, color: TAG_COLOR, name: "path_roll_label", alpha: picked && landing !== picked ? 0.4 : 1 }
+      );
+    }
   }
 
   public drawMovementPath(
-    path: { x: number; y: number }[],
+    path: readonly RouteStep[],
     rolls: RouteRoll[],
     movementLeft = 6
   ): void {
@@ -371,17 +385,18 @@ export class Pitch {
     const graphics = this.scene.add.graphics();
     graphics.setName("path_line");
 
-    let previous = first;
-    for (const [index, step] of path.slice(1).entries()) {
-      const from = gridToPixel(previous.x, previous.y);
-      const to = gridToPixel(step.x, step.y);
+    let previous: GridPosition = first;
+    let squares = 0;
+    for (const step of path.slice(1)) {
+      squares += step.over ? JUMP_COST : 1;
+      const color = squares > movementLeft ? 0xffff00 : 0xffffff;
+      if (step.over)
+        strokeDashedArc(graphics, {
+          curve: jumpArc(previous, step),
+          style: { color, width: 5, alpha: 0.95 },
+        });
+      else strokeLeg(graphics, { from: previous, to: step, color });
       previous = step;
-      const isRush = index + 1 > movementLeft;
-      graphics.lineStyle(4, isRush ? 0xffff00 : 0xffffff, 0.8);
-      graphics.beginPath();
-      graphics.moveTo(from.x, from.y);
-      graphics.lineTo(to.x, to.y);
-      graphics.strokePath();
     }
     this.readout.add(graphics);
 
@@ -421,11 +436,11 @@ export class Pitch {
     this.readout.add(dot);
     const labels = rolls
       .filter((r) => r.square.x === step.x && r.square.y === step.y)
-      .map((r) => `${ROLL_LETTER[r.type]} ${String(r.target)}+`);
+      .map((roll) => rollText(roll));
     if (labels.length > 0) {
       this.addRollTag(
         { x: local.x, y: local.y + 8 },
-        { text: labels.join(" "), color: "#fff3b0", name: "path_roll_label" }
+        { text: labels.join(" "), color: TAG_COLOR, name: "path_roll_label" }
       );
     }
   }
@@ -549,14 +564,14 @@ export class Pitch {
 
     this.passArrow(graphics, { fromPixel, toPixel, color });
 
-    this.readout.add(graphics);
+    this.readout.addAt(graphics, 0);
 
     this.addRollTag(
       {
-        x: fromPixel.x + (toPixel.x - fromPixel.x) / 3,
-        y: fromPixel.y + (toPixel.y - fromPixel.y) / 3 - 6,
+        x: fromPixel.x + (toPixel.x - fromPixel.x) / 2,
+        y: fromPixel.y + (toPixel.y - fromPixel.y) / 2 - 6,
       },
-      { text: passType, color: "#fff3b0", name: "pass_range_label", originY: 1 }
+      { text: passType, color: TAG_COLOR, name: "pass_range_label", originY: 1 }
     );
   }
 
@@ -714,4 +729,17 @@ export class Pitch {
     this.container.destroy();
     this.readout.destroy();
   }
+}
+
+function strokeLeg(
+  graphics: Phaser.GameObjects.Graphics,
+  leg: { from: GridPosition; to: GridPosition; color: number }
+): void {
+  const a = gridToPixel(leg.from.x, leg.from.y);
+  const b = gridToPixel(leg.to.x, leg.to.y);
+  graphics.lineStyle(4, leg.color, 0.8);
+  graphics.beginPath();
+  graphics.moveTo(a.x, a.y);
+  graphics.lineTo(b.x, b.y);
+  graphics.strokePath();
 }

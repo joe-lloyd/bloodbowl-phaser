@@ -14,7 +14,8 @@ import {
 } from "../../rules/rollPreview";
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
-import { drawCurrentPath, drawPath } from "./routes";
+import { drawCurrentPath, drawPath, routeRolls } from "./routes";
+import type { JumpLanding } from "../../elements/Pitch";
 import { plannedJumpTargets } from "./movement";
 import { boardWith, currentFinish, plannedActor } from "./plan";
 import { throwNeeds } from "./planSummary";
@@ -37,9 +38,14 @@ function foulPreviewFor(
   return foulPreview(fouler, target, boardWith(c, fouler), c.gameService.getState());
 }
 
+function keepRoute(c: GameplayInteractionController): void {
+  if (c.waypoints.length > 0) drawCurrentPath(c);
+  else c.pitch.clearPath();
+}
+
 function drawThrowAim(
 { c,selectedId,x,y }: { c: GameplayInteractionController; selectedId: string; x: number; y: number; }): void {
-  c.pitch.clearPath();
+  keepRoute(c);
 
   const selectedPlayer = plannedPlayer(c, selectedId);
   if (!selectedPlayer?.gridPosition) return;
@@ -72,7 +78,7 @@ function drawHandoffAim(
   c: GameplayInteractionController,
   selectedId: string
 ): void {
-  c.pitch.clearPath();
+  keepRoute(c);
   c.pitch.clearPassVisualization();
   const selectedPlayer = plannedPlayer(c, selectedId);
   if (!selectedPlayer) return;
@@ -85,7 +91,7 @@ function drawHandoffAim(
 
 function drawTeamMateAim(
 { c,selectedId,x,y }: { c: GameplayInteractionController; selectedId: string; x: number; y: number; }): void {
-  c.pitch.clearPath();
+  keepRoute(c);
   const thrower = c.gameService.getPlayerById(selectedId);
   if (!thrower?.gridPosition) return;
   if (!c.ttmTeammateId) {
@@ -121,7 +127,7 @@ function drawFoulTargets(
   selectedId: string
 ): void {
   if (c.isBusy) return;
-  c.pitch.clearPath();
+  keepRoute(c);
   c.pitch.clearLayer("highlight");
   const selectedPlayer = plannedPlayer(c, selectedId);
   const from = selectedPlayer?.gridPosition;
@@ -138,9 +144,23 @@ function drawFoulTargets(
   }
 }
 
+function jumpLandings(c: GameplayInteractionController, player: Player): JumpLanding[] {
+  const landings = new Map<string, JumpLanding>();
+  for (const { dest, over } of plannedJumpTargets(c, player)) {
+    const key = `${String(dest.x)},${String(dest.y)}`;
+    if (landings.has(key)) continue;
+    const rolls = routeRolls(c, player, [...c.waypoints, { ...dest, over }]).filter(
+      (r) => r.square.x === dest.x && r.square.y === dest.y
+    );
+    landings.set(key, { dest, rolls });
+  }
+  return [...landings.values()];
+}
+
 export function drawJumpAim(
   c: GameplayInteractionController,
-  selectedId: string
+  selectedId: string,
+  hovered: Square | null = null
 ): void {
   c.pitch.clearPassVisualization();
   drawCurrentPath(c);
@@ -148,7 +168,7 @@ export function drawJumpAim(
   if (!player) return;
   const { gridPosition } = plannedActor(c, player);
   if (gridPosition)
-    c.pitch.drawJumpTargets(gridPosition, plannedJumpTargets(c, player));
+    c.pitch.drawJumpTargets({ from: gridPosition, landings: jumpLandings(c, player), hovered });
 }
 
 function drawThrowStep(input: { c: GameplayInteractionController; selectedId: string; x: number; y: number }): boolean {
@@ -178,6 +198,7 @@ export function previewSquare(
 ): void {
   c.pitch.highlightHoverSquare(x, y);
   updateTargetPreview(c, x, y);
+  if (c.isBusy) return;
 
   const selectedId = c.selectedPlayerId;
   if (!selectedId) {
@@ -186,7 +207,7 @@ export function previewSquare(
     return;
   }
   const aim = currentFinish(c) ?? { x, y };
-  if (c.jumpTargeting) { drawJumpAim(c, selectedId); return; }
+  if (c.jumpTargeting) { drawJumpAim(c, selectedId, { x, y }); return; }
   if (drawActionAim({ c, selectedId, x: aim.x, y: aim.y })) return;
   c.pitch.clearPassVisualization();
   if (c.getPlayerAt(x, y)) {c.pitch.clearPath();}
