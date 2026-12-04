@@ -114,10 +114,10 @@ describe("Trapdoors", () => {
       x: 14,
       y: 9,
     });
-    expect(pushed.ok).toBe(true);
+    expect(pushed.pendingDecision?.type).toBe("follow-up");
+    await game.execute({ type: "choose-follow-up", followUp: false });
     expect(fixtureValue(defender).gridPosition).toBeUndefined();
     expect(fixtureValue(defender).status).toBe(PlayerStatus.KO);
-    expect(pushed.pendingDecision?.type).toBe("follow-up");
   });
 
   it("swallow a blocker following up onto one, a Turnover", async () => {

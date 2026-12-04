@@ -1,3 +1,4 @@
+import { type IGameService } from "../interfaces/IGameService";
 import { outsideTarget } from "@/game/rules/turnSpend";
 import { kickoffTurnOf } from "@/game/kickoff/kickRecord";
 import { type BallId, ballAt, placeBall } from "@/game/rules/balls";
@@ -164,31 +165,14 @@ export async function resolveBlock({
   await parts.blockManager.resolveBlock(attackerId, defenderId, result);
 }
 
-export async function executePush({
-  parts,
-  attackerId,
-  defenderId,
-  push,
-}: {
-  parts: GameParts;
-  attackerId: string;
-  defenderId: string;
-  push: {
-    direction: { x: number; y: number };
-    resultType: string;
-    followUp: boolean;
-  };
-}): Promise<void> {
+export async function executePush(
+  parts: GameParts,
+  { attackerId, defenderId, direction, resultType, followUp }: Parameters<IGameService["executePush"]>[0]
+): Promise<void> {
   parts.eventBus.emit(GameEventNames.DecisionResolved, {
     type: "push-direction",
   });
-  await parts.blockManager.executePush(
-    attackerId,
-    defenderId,
-    push.direction,
-    push.resultType,
-    push.followUp
-  );
+  await parts.blockManager.executePush(attackerId, defenderId, direction, resultType, followUp);
 }
 
 export async function followUpPush(

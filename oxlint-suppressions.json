@@ -3660,7 +3660,7 @@
   },
   "src/game/managers/BlockPushChain.ts": {
     "complexity": {
-      "count": 4
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1

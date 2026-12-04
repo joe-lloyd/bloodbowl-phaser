@@ -221,7 +221,7 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
   });
 });
 
-describe("a carrier follows up onto the other ball (DB-B1)", () => {
+describe("the other ball bounces onto a carrier who followed up (DB-B1)", () => {
   it("keeps its own ball and knocks the other one aside", async () => {
     const game = await northWithBallsAside();
     const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 1 });
@@ -235,7 +235,7 @@ describe("a carrier follows up onto the other ball (DB-B1)", () => {
     await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
     await play(game, { type: "choose-block-result", index: 0 });
     await play(game, { type: "choose-push-direction", x: 10, y: 10 });
-    expect(balls(game)).toEqual([{ x: 10, y: 9 }, { x: 10, y: 8 }]);
+    expect(balls(game)).toEqual([{ x: 10, y: 10 }, { x: 10, y: 8 }]);
 
     await play(game, { type: "choose-follow-up", followUp: true });
 

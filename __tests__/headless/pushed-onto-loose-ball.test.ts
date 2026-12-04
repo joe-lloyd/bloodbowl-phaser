@@ -71,6 +71,7 @@ describe("a player pushed onto a loose ball", () => {
         y: 5,
       });
       expect(response.ok).toBe(true);
+      await game.execute({ type: "choose-follow-up", followUp: false });
       return { game, events };
     }
     throw new Error("no seed rolled a Push");
@@ -127,6 +128,7 @@ describe("a player pushed onto a loose ball", () => {
       });
       await game.execute({ type: "choose-block-result", index: push });
       await game.execute({ type: "choose-push-direction", x: 9, y: 5 });
+      await game.execute({ type: "choose-follow-up", followUp: false });
       expect(events).toContain("Bounce Direction");
       return;
     }
@@ -194,7 +196,9 @@ async function pushDefender({
     });
     if (result === "pow") forceDice(game.ctx.rng, [6]);
     await game.execute({ type: "choose-block-result", index });
-    await game.execute({ type: "choose-push-direction", ...ball });
+    const pushed = await game.execute({ type: "choose-push-direction", ...ball });
+    if (pushed.pendingDecision?.type === "follow-up")
+      await game.execute({ type: "choose-follow-up", followUp: false });
     return { game, events };
   }
   throw new Error(`no seed rolled ${result}`);

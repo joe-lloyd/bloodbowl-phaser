@@ -11,6 +11,7 @@ import type { RosterName } from "../types/Team";
 import { type Candidate, enumerateDecision } from "./candidates";
 import type { Coach } from "./coach";
 import { createRuleMonitor, type InvariantViolation, type RuleMonitor } from "./invariants";
+import { decisionOrderViolations } from "./decisionOrder";
 import { twoBallViolations } from "./ballInvariants";
 import { type CoachRng, createCoachRng } from "./rng";
 import { type MatchTelemetry, type TeamTelemetry, watchMatch } from "./telemetry";
@@ -138,6 +139,7 @@ function resumeCheck(game: HeadlessGame, step: number): ResumeCheck | null {
 async function play(run: Run, candidate: Candidate): Promise<void> {
   for (const command of candidate.commands) {
     const before = run.game.snapshot();
+    const pendingBefore = run.game.pendingDecision();
     const response = await run.game.execute(command);
     keepMatchFormat(DEATHBOWL_FORMAT);
     run.steps++;
@@ -153,6 +155,7 @@ async function play(run: Run, candidate: Candidate): Promise<void> {
       ...run.monitor.observe(command, before, response.snapshot, pending),
       ...twoBallViolations(response.snapshot),
       ...pointsViolations(response.snapshot, run.awarded),
+      ...decisionOrderViolations(command, pendingBefore, response),
     ];
     for (const { rule, message } of violations)
       report(run, response.snapshot, { kind: "invariant", key: rule, message });

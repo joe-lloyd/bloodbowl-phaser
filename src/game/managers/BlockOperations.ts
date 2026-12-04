@@ -5,6 +5,13 @@ import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { moveBallAndChain } from "../operations/BallAndChainOperation";
 import type { BlockActivation } from "./BlockActivation";
+import { dropIntoSewerPit } from "../rules/playerLocation";
+
+interface PitSquare {
+  x: number;
+  y: number;
+}
+
 
 abstract class FollowUpStepOperation extends GameOperation {
   protected readonly attackerId: string;
@@ -24,6 +31,24 @@ export class CrowdSurfFollowUpOperation extends FollowUpStepOperation {
       attackerId: this.attackerId,
       targetSquare: this.targetSquare,
     });
+  }
+}
+
+export class FallIntoPitOperation extends GameOperation {
+  public readonly name = "FallIntoPit";
+
+  private playerId: string;
+  private fall: { from: PitSquare; pit: PitSquare };
+  constructor(playerId: string, fall: { from: PitSquare; pit: PitSquare }) {
+    super();
+    this.playerId = playerId;
+    this.fall = fall;
+  }
+
+  execute(context: FlowContext): Promise<void> {
+    const player = context.gameService.getPlayerById(this.playerId);
+    if (player?.gridPosition) dropIntoSewerPit(player, this.fall, context.eventBus);
+    return Promise.resolve();
   }
 }
 

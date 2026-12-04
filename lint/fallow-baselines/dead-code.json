@@ -97,6 +97,7 @@
     "unused-class-member:src/game/managers/BlockOperations.ts:ContinueMultipleBlockOperation:name",
     "unused-class-member:src/game/managers/BlockOperations.ts:CrowdSurfFollowUpOperation:execute",
     "unused-class-member:src/game/managers/BlockOperations.ts:CrowdSurfFollowUpOperation:name",
+    "unused-class-member:src/game/managers/BlockOperations.ts:FallIntoPitOperation:name",
     "unused-class-member:src/game/managers/BlockOperations.ts:FinishBlockOperation:name",
     "unused-class-member:src/game/managers/BlockOperations.ts:ForcedFollowUpOperation:execute",
     "unused-class-member:src/game/managers/BlockOperations.ts:ForcedFollowUpOperation:name",

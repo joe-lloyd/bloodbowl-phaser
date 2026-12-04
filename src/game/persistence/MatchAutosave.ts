@@ -116,6 +116,7 @@ export class MatchAutosave {
       this.gameService.getDecisionService().pending() !== null ||
       this.gameService.captureTurnManagerState().turnoverInProgress ||
       this.gameService.isKickoffTableResolving() ||
+      this.gameService.isFollowUpHeld() ||
       this.kickBetweenTurns() ||
       this.options.choiceOpen?.() === true
     );

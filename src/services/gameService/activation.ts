@@ -230,7 +230,13 @@ export function finishBlockActivation(
   attackerId: string
 ): void {
   parts.eventBus.emit(GameEventNames.DecisionResolved, { type: "follow-up" });
+  const complete = () => {
+    completeBlockActivation(parts, attackerId);
+  };
+  if (!parts.blockManager.releaseHeldKnockDown(attackerId, complete)) complete();
+}
 
+function completeBlockActivation(parts: GameParts, attackerId: string): void {
   if (
     parts.blockManager.offerPileDriver(attackerId, () => {
       parts.game.finishBlockActivation(attackerId);

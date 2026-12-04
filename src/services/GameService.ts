@@ -346,6 +346,10 @@ export class GameService implements IGameService {
     return this.parts.kickoffEventManager.isResolving();
   }
 
+  isFollowUpHeld(): boolean {
+    return this.parts.blockManager.holdsKnockDown();
+  }
+
   getKickoffEventStep(): ReturnType<IGameService["getKickoffEventStep"]> {
     return this.parts.kickoffEventManager.getStep();
   }
@@ -510,23 +514,8 @@ export class GameService implements IGameService {
     this.parts.blockManager.veteranRerollBlock(attackerId);
   }
 
-  public executePush({
-    attackerId,
-    defenderId,
-    direction,
-    resultType,
-    followUp,
-  }: Parameters<IGameService["executePush"]>[0]): Promise<void> {
-    return blockActions.executePush({
-      parts: this.parts,
-      attackerId,
-      defenderId,
-      push: {
-        direction,
-        resultType,
-        followUp,
-      },
-    });
+  public executePush(push: Parameters<IGameService["executePush"]>[0]): Promise<void> {
+    return blockActions.executePush(this.parts, push);
   }
 
   public followUpPush(
