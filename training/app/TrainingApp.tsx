@@ -8,6 +8,7 @@ import { CandidatesScreen } from "./CandidatesScreen";
 import { CoverageScreen } from "./CoverageScreen";
 import { RunsScreen } from "./RunsScreen";
 import { TeamsScreen } from "./TeamsScreen";
+import { TrainingScreen } from "./TrainingScreen";
 import { WeightsScreen } from "./WeightsScreen";
 import { ScreenVisit } from "./screenVisit";
 import { registerWebMcp } from "./webMcp";
@@ -17,6 +18,7 @@ const SCREENS = [
   { id: "teams", label: "Teams", show: TeamsScreen },
   { id: "candidates", label: "Candidates", show: CandidatesScreen },
   { id: "runs", label: "Runs", show: RunsScreen },
+  { id: "training", label: "Training", show: TrainingScreen },
   { id: "coverage", label: "Coverage", show: CoverageScreen },
 ] as const;
 

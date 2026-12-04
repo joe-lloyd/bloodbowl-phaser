@@ -7,7 +7,7 @@ to try. It never ships with the game: the live site builds from the root
 
 | Part         | What it holds                                                              |
 | ------------ | -------------------------------------------------------------------------- |
-| `app/`       | The page: Weights, Teams and Candidates                                    |
+| `app/`       | The page: Weights, Teams, Candidates, Runs, Training and Coverage          |
 | `server/`    | A Node server for the built page, a JSON API and an MCP endpoint           |
 | `catalogue/` | The plain-English descriptions and the views built from the game's modules |
 | `boundary/`  | The schemas every request and response passes through                      |
@@ -48,7 +48,8 @@ Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
 
 The tools are `list_weights`, `list_teams`, `get_team`, `list_candidates`,
 `get_candidate`, `save_candidate`, `delete_candidate`, `start_run`,
-`list_runs`, `get_run`, `cancel_run`, `judge_candidate` and `get_coverage`.
+`list_runs`, `get_run`, `cancel_run`, `judge_candidate`, `start_training`,
+`stop_training`, `get_training`, `get_pull_request_text` and `get_coverage`.
 
 There is no sign-in, so serve it only on the home network. The server refuses
 any request whose `Origin` header names another site, so a web page elsewhere
@@ -145,3 +146,72 @@ coverage runs started here, and shows the newest that has the game type.
 Per roster it counts the actions offered and chosen and the skills held and
 used. Each skill carries the same badge as the Teams screen. A skill whose
 effect the engine never announces shows no uses even when it worked.
+
+## Training loop
+
+The loop tunes `GAME_TYPE_WEIGHTS`, one game type a round, and keeps only
+steps that pass the ship rule. It never changes the game's code or `main`:
+each step it keeps is saved as a candidate, and a person or an agent opens
+the pull request.
+
+```sh
+curl -s -X POST localhost:3960/api/tools/start_training -d '{"gameType":"all"}'
+curl -s -X POST localhost:3960/api/tools/stop_training
+```
+
+`start_training` takes `gameType` (one game type, or `all` in turn),
+`rounds` (leave it out to run until stopped), `games` (the fleet games each
+round plays, 16,000 by default) and `from` (a saved candidate to start
+from instead of the current weights).
+
+A round has three steps, each a job like a run's:
+
+1. **Choose a step.** Every weight with room to move, 44 of them, is pushed
+   up or down by 0.2 at once, at random: on the odds scale for the four
+   chances (`safeMove` and the like) and on the log scale for the rest, so
+   0.2 is about 22%. `pairs.ts` plays the plus and the minus versions against
+   the current weights on the fleet, on the lab's teams and balanced legs,
+   from fresh seeds. A leg in which both coaches play alike cancels, so the
+   difference between plus and minus measures only the change. The round
+   then moves every weight towards the better side by up to 0.2, scaled by
+   how many standard errors the difference spans: the full 0.2 at two or
+   more, nothing under one.
+2. **Confirm it.** A fresh `study` of that game type plays the step against
+   the current weights on Daily Driver. The step passes when the pooled
+   change is not below zero and no team-feature bucket stays wholly below
+   zero. A flagged bucket gets one study of its rosters on fresh seeds, and
+   its flag stands only if the bucket is wholly below zero there too.
+3. **Guard coverage.** Each study writes `variety.json`: per roster and
+   block, how many team-matches under each policy declared each action and
+   triggered each skill. The guard counts the distinct actions and the
+   distinct skills a roster is expected to show in 100 team-matches, and
+   fails the step if either falls with an interval wholly below zero.
+
+A step that passes is saved as the candidate `Loop <start> round <n>`,
+with every change the loop has kept so far, and the next round starts from
+it. A step that fails is dropped and the next round tries new directions.
+
+The Training screen starts and stops the loop and shows each round: the
+step it measured, the weights it moved, the confirmation scorecard, any
+replications and the coverage guard. Each kept candidate has a button that
+writes its pull request text, which `get_pull_request_text` also returns:
+the weight changes, the evidence from every round that kept them and the
+commands that reproduce each confirmation.
+
+Why these sizes: the 24 November study found that half a step on the log
+scale in any one weight moves the points share by under a point. Pushing all
+44 at once adds their effects along one direction, and 0.2 keeps a step
+inside the range the round measured. Daily Driver plays about 11,000 to
+15,000 lab games an hour, so the 16,000 games choose a step in about 1.5
+hours on the fleet, the confirmation study takes about 30 minutes and a
+replication 5 to 10 minutes: a round takes 2 to 3 hours.
+
+The loop keeps its state in `training/<loop>/` in the data folder: the
+request, then per round its perturbation, its jobs, the proposed step and
+the outcome. The server looks every 20 seconds. After a restart it keeps
+waiting on the job that is running; a round whose job died is deleted and
+played again. It runs one job at a time, and before it starts one it waits
+while a run from the Runs screen or another lab job is using Daily Driver.
+Two failed rounds in a row stop it. Seeds come from ranges no run uses:
+fleet games from 1,800,000,000 and studies from 2,000,500,000, 4,000,000
+apart.

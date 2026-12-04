@@ -55,6 +55,9 @@ export function toolHandlers({ candidates, runs, training, coverage }: Stores) {
     start_training: serve(TOOLS.start_training.input, training.start),
     stop_training: serve(TOOLS.stop_training.input, training.stop),
     get_training: serve(TOOLS.get_training.input, training.get),
+    get_pull_request_text: serve(TOOLS.get_pull_request_text.input, ({ id }) =>
+      training.pullRequest(id)
+    ),
     get_coverage: serve(TOOLS.get_coverage.input, coverage),
   } satisfies { [N in ToolName]: (raw: unknown) => ToolOutput<N> };
 }

@@ -38,13 +38,19 @@ function Rosters({ rosters }: { rosters: LabResult["rosters"] }) {
   );
 }
 
-function Scorecard({ result }: { result: LabResult }) {
+export function Scorecard({
+  result,
+  judged = true,
+}: {
+  result: LabResult;
+  judged?: boolean;
+}) {
   const verdict = runVerdict(result);
   return (
     <div className="mb-6">
       <p className="mb-3 text-hud-base">
-        <Chip tone={verdict.tone}>{verdict.label}</Chip> Pooled change in points
-        share <PooledChange estimate={result.pooled} /> over{" "}
+        {judged && <Chip tone={verdict.tone}>{verdict.label}</Chip>} Pooled
+        change in points share <PooledChange estimate={result.pooled} /> over{" "}
         {result.games.toLocaleString("en-GB")} games of{" "}
         {MATCH_TYPE_LABELS[result.gameType]}, stage {result.stage}.
       </p>

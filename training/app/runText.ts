@@ -1,5 +1,5 @@
 import type { HudTone } from "../../src/ui/components/componentWarehouse/hudTone";
-import type { RunSummary } from "../boundary/schemas";
+import type { RoundView, RunSummary } from "../boundary/schemas";
 import { MATCH_TYPE_LABELS } from "./text";
 
 export const STATE: Record<
@@ -10,6 +10,20 @@ export const STATE: Record<
   finished: { tone: "good", label: "Finished" },
   failed: { tone: "bad", label: "Failed" },
   cancelled: { tone: "neutral", label: "Cancelled" },
+};
+
+export const ROUND_STATE: Record<
+  RoundView["state"],
+  { tone: HudTone; label: string }
+> = {
+  playing: { tone: "info", label: "Choosing a step" },
+  confirming: { tone: "info", label: "Confirming" },
+  replicating: { tone: "info", label: "Replicating" },
+  accepted: { tone: "good", label: "Kept" },
+  rejected: { tone: "bad", label: "Dropped" },
+  "no step": { tone: "neutral", label: "No step" },
+  failed: { tone: "bad", label: "Failed" },
+  stopped: { tone: "neutral", label: "Stopped" },
 };
 
 const STAGES: Readonly<Record<string, string>> = {
