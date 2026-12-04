@@ -42,6 +42,12 @@ offers and never builds a command itself. Its code is in
 | `latePlans.ts`                    | Sevens scoring horizon, opponent replies and persistent player loss |
 | `decisions.ts`                    | Block dice, re-rolls, push squares, follow-ups, Set Piece and more  |
 | `reactionChoices.ts`              | Shadowing, Pile Driver, Dump-Off, Hit and Run and On the Ball       |
+| `playerWorth.ts`                  | A player's worth for the rest of the match, and the worth of a hold |
+| `healingChoices.ts`               | Apothecary, potions, Sawbones and Bribes                            |
+| `measureChoices.ts`               | Grudge Match, Sports Espionage and the Discarded Banana Skin        |
+| `prayerChoices.ts`                | You Dope!, Hangover, Team Captain and the prayers that pick a player |
+| `wizardChoices.ts`                | Sports-Wizard and Novice Wizard spells and targets                  |
+| `actionChoices.ts`                | Interceptions and Foul assists                                      |
 | `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
@@ -388,6 +394,56 @@ against 73 times for the heuristic. It passed 1,052 times instead of 136,
 and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
+
+### One-off choices
+
+Since 4 December the coach prices the choices it meets a few times a
+match, where it used to take the first offer, a random player or a fixed
+rule. Each choice weighs what it does now against keeping the resource.
+
+A player's worth for a half is `ownDown` scaled by his value over 50,000,
+plus `scorerOut` times his share of his team's ball handling and
+`stopperDown` times his share of its tackling, the shares from
+`threatTargets.ts`. It scales with the turns left in the match. In a
+league, a lasting injury or a death adds `seasonInjury − 1` times the
+value term.
+
+Keeping a resource is worth the chance that a better use comes in the
+turns left, times what that use is worth then. Each later use has a rate
+per turn: `hurtRate` for injuries, `sendOffRate` for send-offs,
+`turnoverRate` for turnovers and `carrierThreatRate` for their carrier
+coming within reach while he threatens to score. A Secret Weapon is sent
+off at every drive's end, so a Bribe is kept for a costly one.
+
+- The Apothecary saves half the patient's worth for the turns left. It is
+  kept for a likely casualty among costlier team-mates.
+- A potion's outcomes come from the engine's own table: the share that
+  brings a player back, the share that harms him, and for a Superior
+  Magic Potion a boost worth `potionBoost` of him. A Street Bowl potion
+  is kept from a knocked-out lineman when stars could need it later,
+  unless the team holds more than one.
+- The Sawbones and a Bribe weigh the roll that fails against what they
+  save. A Bribe also saves the turnover.
+- You Dope! gives the stat whose ball-handling and tackling rating gain
+  beats the chance he collapses at a drive's end. Intensive Training picks
+  the skill the same way. Hangover, the Team Captain and Iron Man go to
+  the player worth most. Knuckle Dusters go to the hardest hitter.
+- Grudge Match is used when this Foul's chance of a double, times the
+  send-off and turnover it would cost, beats keeping it for a costlier
+  fouler. Sports Espionage is kept late in the first half for the second.
+  The Banana Skin and the wizards wait for their carrier while a better
+  moment is likely, and the wizards' Fireball competes with Zap.
+- An interception goes to the player with the best chance times the ball's
+  worth, plus a touchdown share when he could score from there.
+- Foul assists are priced by the foul's own odds. Each assist adds an
+  injury roll, and a double on it sends the fouler off, so a costly
+  fouler takes fewer.
+- A thrown Swoop player's facing is priced by the engine's Throw-in
+  Template and D6 distance.
+
+Razzle-Dazzle's second action is not priced yet. The lab grants
+Desperate Measures only with `--desperate-measures` in Sevens, and no lab
+team holds an Apothecary or prayers.
 
 ### The last turns of a half
 
