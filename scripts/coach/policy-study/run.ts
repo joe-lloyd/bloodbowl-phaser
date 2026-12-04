@@ -95,10 +95,14 @@ const getTeam = (id: string) => {
     ? structuredClone(snapshot)
     : teamFromVariant(byId.get(id)!, gameType);
 };
+const apothecaries = args.includes("--apothecary");
+if (apothecaries && !gameTypeRules(gameType).draft.apothecary)
+  throw new Error(`--apothecary: ${gameType} teams cannot hire one`);
 function startingTeam(job: PolicyJob, side: 0 | 1): Team {
   const team = getTeam(job.variantIds[side]);
   const absent = new Set(job.absent?.[side]);
   team.players = team.players.filter((player) => !absent.has(player.number));
+  if (apothecaries) team.apothecary = true;
   return team;
 }
 const opponent = flag("opponent", "planner");
@@ -428,6 +432,7 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
+    apothecaries,
     workers,
     variants,
     inventory,
