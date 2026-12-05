@@ -53,12 +53,14 @@
     "studio/helper/main.ts",
     "studio/worker/index.ts",
     "gallery/main.ts",
+    "scripts/perf/coach-device/page.ts",
     "src/boundary/layerUnpackWorker.ts",
     "gallery/vite.config.ts",
     "studio/app/main.tsx",
     "training/app/main.tsx"
   ],
   "supportEntry": ["training/server/main.ts"],
+  "ignoreBinaries": ["adb"],
   "ignoreExportsUsedInFile": false,
   "rules": {
     "unused-dev-dependencies": "error",
