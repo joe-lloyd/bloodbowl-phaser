@@ -48,12 +48,18 @@ async function dragGrip(page: Page, from: number, to: number) {
 
 for (const device of [
   { label: "desktop", viewport: { width: 1440, height: 900 }, to: 4 },
+  { label: "phone", viewport: { width: 390, height: 844 }, to: 3 },
 ]) {
   test.describe(`roster reorder on a ${device.label}`, () => {
     test.use({ viewport: device.viewport });
 
     test("dragging the grip slides the players between the two slots", async ({ page }) => {
       await openTeam(page);
+      if (device.label === "phone") {
+        await expect(page.getByTestId("roster-cards")).toBeVisible();
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+      }
       const before = await names(page, device.to);
       await dragGrip(page, 1, device.to);
       await expect(nameAt(page, device.to)).toHaveText(before[0] ?? "");

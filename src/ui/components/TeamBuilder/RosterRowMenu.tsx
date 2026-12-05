@@ -8,7 +8,7 @@ import type { Team } from "../../../types/Team";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
 
-interface RosterActions {
+export interface RosterActions {
   onOpenPlayer: (playerId: string) => void;
   onFirePlayer: (playerId: string) => void;
   onChooseVeteran?: ((playerId: string) => void) | undefined;
