@@ -20,6 +20,9 @@ import { mayCaptain } from "../../../game/rules/teamCaptain";
 import { PlayerPortrait } from "../common/PlayerPortrait";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { CLUB_ROSTER_SLOTS } from "../../../game/rules/club";
+import { rosterSlotNumbers } from "../../../game/rules/rosterOrder";
+import { DragGrip } from "./rosterParts";
+import "./roster.css";
 
 export interface TeamRosterProps {
   team: Team;
@@ -36,7 +39,7 @@ export interface TeamRosterProps {
 function isRowControl(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("button, a, input, select, textarea, [data-drag-handle]") !==
+    target.closest("button, a, input, select, textarea, [data-slide-grip]") !==
       null
   );
 }
@@ -59,26 +62,15 @@ function slotCount(team: Team): number {
   return team.club ? CLUB_ROSTER_SLOTS : 11;
 }
 
-function rosterSlots(team: Team): number[] {
-  const extra = team.players
-    .map((player) => player.number)
-    .filter((number) => number > slotCount(team))
-    .sort((a, b) => a - b);
-  return [
-    ...Array.from({ length: slotCount(team) }, (_, index) => index + 1),
-    ...new Set(extra),
-  ];
-}
-
 function EmptySlot({ team, slot }: { team: Team; slot: number }) {
   if (!team.club || slot !== CLUB_ROSTER_SLOTS)
     return (
-      <td colSpan={17} className="italic text-hud-mute">
+      <td colSpan={18} className="italic text-hud-mute">
         Empty slot
       </td>
     );
   return (
-    <td colSpan={17} className="border border-dashed border-hud-gold/40 text-hud-dim">
+    <td colSpan={18} className="border border-dashed border-hud-gold/40 text-hud-dim">
       Extra player: hire anyone into this slot, then pick the squads they
       play for under Squads.
     </td>
@@ -98,6 +90,12 @@ export function TeamRoster({
     onOpenPlayer ??
     ((playerId: string) =>
       navigate(`/build-team/${team.id}/player/${playerId}`));
+  const slots = rosterSlotNumbers(team);
+  const onMove = (from: number, to: number) => {
+    const source = slots[from];
+    const target = slots[to];
+    if (source !== undefined && target !== undefined) onReorderPlayers(source, target);
+  };
 
   return (
     <BloodBowlTable
@@ -118,15 +116,17 @@ export function TeamRoster({
         { label: "CAS", className: "num" },
         { label: "Kills", className: "num" },
         { label: "MVP", className: "num" },
-        { label: "", width: "64px" },
+        { label: "", width: "44px" },
+        { label: "", width: "48px" },
       ]}
     >
-      {rosterSlots(team).map((slotNumber) => {
+      {slots.map((slotNumber, index) => {
         const player = team.players.find((p) => p.number === slotNumber);
 
         return (
           <tr
             key={slotNumber}
+            data-slide-index={index}
             data-testid={`roster-row-${String(slotNumber)}`}
             className={
               player ? "cursor-pointer transition-colors hover:bg-white/5" : ""
@@ -138,23 +138,8 @@ export function TeamRoster({
               if (getSelection()?.toString()) return;
               openPlayer(player.id);
             }}
-            onDragEnter={(e) => {
-              e.preventDefault();
-            }}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              const sourceSlotString = e.dataTransfer.getData("text/plain");
-              const sourceSlot = parseInt(sourceSlotString);
-
-              if (Number.isNaN(sourceSlot) || sourceSlot === slotNumber) return;
-              onReorderPlayers(sourceSlot, slotNumber);
-            }}
           >
-            <td className="num select-none font-hud-label font-bold text-hud-mute">
+            <td data-slot-number className="num select-none font-hud-label font-bold text-hud-mute">
               {slotNumber}
             </td>
 
@@ -203,49 +188,19 @@ export function TeamRoster({
                 </td>
                 <ValueCell team={team} player={player} />
                 <CareerCells player={player} />
-                <td>
-                  <div className="flex items-center justify-end gap-1">
-                    <span
-                      data-drag-handle
-                      data-testid="drag-handle"
-                      draggable
-                      aria-label={`Drag ${player.playerName} to reorder`}
-                      className="cursor-grab select-none rounded-hud px-2 py-1 text-hud-lg font-bold text-hud-mute hover:text-hud-gold active:cursor-grabbing"
-                      title="Drag to Reorder"
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(
-                          "text/plain",
-                          slotNumber.toString()
-                        );
-                        e.dataTransfer.effectAllowed = "move";
-
-                        const row = e.currentTarget.closest("tr");
-                        if (
-                          !row ||
-                          typeof e.dataTransfer.setDragImage !== "function"
-                        ) {
-                          return;
-                        }
-                        const rect = row.getBoundingClientRect();
-                        e.dataTransfer.setDragImage(
-                          row,
-                          e.clientX - rect.left,
-                          e.clientY - rect.top
-                        );
-                      }}
-                    >
-                      ≡
-                    </span>
-                    <button
-                      className="flex h-7 w-7 items-center justify-center rounded-hud font-bold text-hud-mute transition-colors hover:bg-hud-blood-deep/60 hover:text-hud-bad-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
-                      onClick={() => {
-                        onFirePlayer(player.id);
-                      }}
-                      title="Fire Player"
-                    >
-                      X
-                    </button>
-                  </div>
+                <td className="!px-1">
+                  <button
+                    className="flex h-7 w-7 items-center justify-center rounded-hud font-bold text-hud-mute transition-colors hover:bg-hud-blood-deep/60 hover:text-hud-bad-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
+                    onClick={() => {
+                      onFirePlayer(player.id);
+                    }}
+                    title="Fire Player"
+                  >
+                    X
+                  </button>
+                </td>
+                <td className="!pl-0 !pr-1.5">
+                  <DragGrip name={player.playerName} target={{ index, onMove }} />
                 </td>
               </>
             ) : (
@@ -255,7 +210,7 @@ export function TeamRoster({
         );
       })}
       <tr data-testid="roster-value-total">
-        <td colSpan={18} className="text-right text-hud-sm text-hud-mute">
+        <td colSpan={19} className="text-right text-hud-sm text-hud-mute">
           Players {formatGold(playersTeamValue(team))} + re-rolls &amp; staff{" "}
           {formatGold(staffTeamValue(team))} ={" "}
           <span className="font-hud-label font-bold text-hud-gold">

@@ -1892,7 +1892,7 @@
   },
   "__tests__/unit/ui/TeamBuilder.test.tsx": {
     "no-empty-function": {
-      "count": 8
+      "count": 7
     },
     "typescript/no-floating-promises": {
       "count": 4
@@ -1951,7 +1951,7 @@
   },
   "__tests__/unit/ui/TeamRoster.test.tsx": {
     "no-empty-function": {
-      "count": 19
+      "count": 18
     },
     "typescript/consistent-type-assertions": {
       "count": 2

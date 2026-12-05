@@ -44,7 +44,7 @@ export function PageShell({
         {children}
       </main>
       {actionBar && (
-        <div className="sticky bottom-0 z-40 border-t border-hud-gold/25 bg-hud-sunk/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm">
+        <div data-scroll-cover className="sticky bottom-0 z-40 border-t border-hud-gold/25 bg-hud-sunk/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm">
           <div
             className={cx(
               "mx-auto flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 py-3 lg:px-10 phone:flex-nowrap phone:px-4 phone:py-2 phone:[&_button]:px-3 phone:[&_button]:text-hud-base",
