@@ -5,7 +5,7 @@ import path from "node:path";
 import { parseArgs, promisify } from "node:util";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { COACH_DEVICE_OUT } from "./coach-device/vite.config.ts";
-import { type CellPlan, type DeviceInfo, NORMAL_FIXTURES, VAMPIRE_FIXTURES } from "./coach-device/protocol";
+import { type CellPlan, type CellProgress, type DeviceInfo, NORMAL_FIXTURES, VAMPIRE_FIXTURES } from "./coach-device/protocol";
 import { type CellRun, type PhoneReading, byGameType, summaryTable } from "./coach-device/summary";
 
 const { values: flags } = parseArgs({
@@ -119,6 +119,14 @@ async function coolDown(): Promise<void> {
   }
 }
 
+function requireHealthy(run: CellRun, progress: CellProgress): void {
+  if (progress.error) throw new Error(`cell ${run.name} failed on the phone: ${progress.error}`);
+  if (run.rows.length >= 10 && run.rows.every((row) => row.firstRoundScored === 0))
+    throw new Error(`no worker answered in ${run.name}'s first ${String(run.rows.length)} searches; reload Chrome and rerun`);
+  if (progress.visibility !== "visible")
+    throw new Error(`the phone hid the tab during ${run.name}, so Chrome froze its workers; rerun the cell`);
+}
+
 async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
   const rowsFile = path.join(outDir, `rows-${cell.name}.jsonl`);
   await coolDown();
@@ -135,11 +143,7 @@ async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
     for (const row of progress.rows) appendFileSync(rowsFile, `${JSON.stringify(row)}\n`);
     run.rows.push(...progress.rows);
     Object.assign(run, { workersStarted: progress.workersStarted, games: progress.games });
-    if (progress.error) throw new Error(`cell ${cell.name} failed on the phone: ${progress.error}`);
-    if (run.rows.length >= 10 && run.rows.every((row) => row.firstRoundScored === 0))
-      throw new Error(`no worker answered in ${cell.name}'s first ${String(run.rows.length)} searches; reload Chrome and rerun`);
-    if (progress.visibility !== "visible")
-      throw new Error(`the phone hid the tab during ${cell.name}, so Chrome froze its workers; rerun the cell`);
+    requireHealthy(run, progress);
     if (progress.done) break;
     process.stdout.write(`\r${cell.name}: ${String(run.rows.filter((row) => row.kind === "declaration").length)} declarations`);
   }
