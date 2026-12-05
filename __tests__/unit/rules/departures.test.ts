@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEPARTED_KEPT, addDeparture, formerPlayers, recordDeaths } from "../../../src/game/rules/departures";
+import { uniquePlayerId } from "../../../src/game/rules/playerSlots";
 import type { PlayedGame } from "../../../src/game/progression/matchHistory";
 import { InjuryType } from "../../../src/types/Player";
 import { type DepartedPlayer, RosterName } from "../../../src/types/Team";
@@ -40,6 +41,12 @@ describe("recording departed players", () => {
     expect(recordDeaths(team, [journeyman])).toBeUndefined();
   });
 
+  it("records a journeyman who was hired for good and then died", () => {
+    const team = new TeamBuilder().withPlayers(2).build();
+    const hired = { ...fixtureValue(team.players[0]), id: "t-journeyman-9", playerKind: "roster" as const, injuries: [InjuryType.DEAD] };
+    expect(recordDeaths(team, [hired])?.map((entry) => entry.player.id)).toEqual(["t-journeyman-9"]);
+  });
+
   it("keeps only the most recent departures", () => {
     const team = new TeamBuilder().withPlayers(1).build();
     const player = fixtureValue(team.players[0]);
@@ -72,5 +79,17 @@ describe("listing former players", () => {
     const former = formerPlayers(team);
     expect(former.map((item) => item.id)).toEqual(["dead-1", "fired-1", "gone-early"]);
     expect(former[2]).toMatchObject({ kind: "left", name: "Fritz Adler", number: 4, opponent: "Karak Hammers" });
+  });
+});
+
+describe("ids for new players", () => {
+  it("never reuses the id of a player who left or appears in match history", () => {
+    const team = new TeamBuilder().withPlayers(1).build();
+    const gone = { ...fixtureValue(team.players[0]), id: "t-player-2" };
+    team.departed = [{ player: gone, reason: "died" }];
+    team.playedGames = [game({ id: "g1", playedAt: 1, opponent: "Karak Hammers" }, [["t-player-3", "Fritz Adler", 3]])];
+    expect(uniquePlayerId(team, "t-player-2")).toBe("t-player-2-2");
+    expect(uniquePlayerId(team, "t-player-3")).toBe("t-player-3-2");
+    expect(uniquePlayerId(team, "t-player-4")).toBe("t-player-4");
   });
 });

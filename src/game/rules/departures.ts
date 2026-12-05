@@ -32,7 +32,7 @@ function lastGameWith(games: readonly PlayedGame[], playerId: string): PlayedGam
 }
 
 export function recordDeaths(team: Former, dropped: readonly Player[]): DepartedPlayer[] | undefined {
-  const dead = dropped.filter((player) => player.playerKind !== "journeyman" && !isJourneyman(player.id));
+  const dead = dropped.filter((player) => player.playerKind !== "journeyman");
   if (dead.length === 0) return team.departed;
   let departed = team.departed ?? [];
   for (const player of dead) {
