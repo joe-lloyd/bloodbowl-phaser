@@ -43,7 +43,7 @@ Findings and options awaiting a product decision. They are not requirements.
 These are project implementation notes and audits, not copies of the official books.
 
 - [Sevens implementation checklist](SEVENS_RULES.md)
-- [Deathbowl Sevens, experimental](DEATHBOWL_SEVENS.md)
+- [Deathbowl Sevens](DEATHBOWL_SEVENS.md)
 - [Rules review from October 2026](RULES_REVIEW.md)
 - [2026 roster updates and sources](ROSTER_UPDATES_2026.md)
 - [Current specifications](../openspec/specs/)

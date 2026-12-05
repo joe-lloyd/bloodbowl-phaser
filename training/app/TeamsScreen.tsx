@@ -11,7 +11,8 @@ import {
 } from "../boundary/schemas";
 import { Choice } from "./choices";
 import { USE } from "./skillUse";
-import { formatNumber, MATCH_TYPE_LABELS } from "./text";
+import { formatNumber } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { Loaded } from "./Loaded";
 import { useLoad } from "./useLoad";
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DEFAULT_WEIGHTS, type Weights } from "../../src/simulation/ai/weights";
 import {
-  EXPERIMENTAL_MATCH_TYPES,
+  FOUR_TEAM_MATCH_TYPES,
   GAME_TYPES,
 } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
@@ -28,7 +28,7 @@ export const ALL_ROSTERS = nonEmpty([
 ]);
 export const MATCH_TYPES = [
   ...GAME_TYPES,
-  ...EXPERIMENTAL_MATCH_TYPES,
+  ...FOUR_TEAM_MATCH_TYPES,
 ] as const;
 
 const weightName = z.enum(WEIGHT_NAMES);

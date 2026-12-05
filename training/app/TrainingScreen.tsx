@@ -19,7 +19,7 @@ import {
 } from "../boundary/schemas";
 import { Choice } from "./choices";
 import { Loaded } from "./Loaded";
-import { MATCH_TYPE_LABELS } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { ROUND_STATE } from "./runText";
 import { TrainingRound } from "./TrainingRound";
 import { usePoll } from "./usePoll";

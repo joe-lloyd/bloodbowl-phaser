@@ -15,7 +15,8 @@ import {
   type WeightsView,
 } from "../boundary/schemas";
 import { Choice } from "./choices";
-import { formatNumber, layerLabel, MATCH_TYPE_LABELS, matches } from "./text";
+import { formatNumber, layerLabel, matches } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { Loaded } from "./Loaded";
 import { useLoad } from "./useLoad";
 

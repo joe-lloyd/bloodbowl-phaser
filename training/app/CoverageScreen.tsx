@@ -11,7 +11,7 @@ import { api } from "../boundary/client";
 import { type CoverageView, MATCH_TYPES } from "../boundary/schemas";
 import { Choice } from "./choices";
 import { Loaded } from "./Loaded";
-import { MATCH_TYPE_LABELS } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { USE } from "./skillUse";
 import { useVisitLoad } from "./useLoad";
 

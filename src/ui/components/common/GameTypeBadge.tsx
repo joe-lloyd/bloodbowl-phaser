@@ -1,12 +1,13 @@
 import type { ReactElement } from "react";
-import { GAME_TYPE_LABELS, type GameType } from "../../../game/variants/gameTypes";
+import { MATCH_TYPE_LABELS, type MatchType } from "../../../game/variants/gameTypes";
 import { cx } from "../componentWarehouse/HudKit";
 
-const BADGE_FILLS: Record<GameType, string> = {
+const BADGE_FILLS: Record<MatchType, string> = {
   sevens: "fill-hud-game-sevens",
   "street-bowl": "fill-hud-game-street",
   "beach-bowl": "fill-hud-game-beach",
   "gutter-bowl": "fill-hud-game-gutter",
+  deathbowl: "fill-hud-game-deathbowl",
 };
 
 const PALM_FRONDS = [
@@ -16,7 +17,7 @@ const PALM_FRONDS = [
   "M11.8 9.4C13 6.4 15 5 17 5.4 15.2 6.2 13.4 7.6 11.8 9.4Z",
 ];
 
-const MARKS: Record<GameType, ReactElement> = {
+const MARKS: Record<MatchType, ReactElement> = {
   sevens: (
     <path
       d="M8 7.2h8l-4.8 10.2"
@@ -59,9 +60,20 @@ const MARKS: Record<GameType, ReactElement> = {
       <path d="M6.7 10.3h10.6M6.7 13.7h10.6" />
     </g>
   ),
+  deathbowl: (
+    <g fill="currentColor">
+      <path d="M12 11l-2.4-3.6h4.8ZM12 13l2.4 3.6H9.6ZM11 12l-3.6 2.4V9.6ZM13 12l3.6-2.4v4.8Z" />
+      <path
+        d="M12 7.4V5M12 16.6V19M7.4 12H5M16.6 12H19"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+      />
+    </g>
+  ),
 };
 
-export function GameTypeBadge({ gameType, size }: { gameType: GameType; size: number }) {
+export function GameTypeBadge({ gameType, size }: { gameType: MatchType; size: number }) {
   return (
     <svg
       width={size}
@@ -90,14 +102,14 @@ export function GameTypeName({
   size = 16,
   className,
 }: {
-  gameType: GameType;
+  gameType: MatchType;
   size?: number;
   className?: string;
 }) {
   return (
     <span className={cx("inline-flex items-center gap-1.5 align-middle", className)}>
       <GameTypeBadge gameType={gameType} size={size} />
-      {GAME_TYPE_LABELS[gameType]}
+      {MATCH_TYPE_LABELS[gameType]}
     </span>
   );
 }

@@ -1,13 +1,5 @@
-import {
-  GAME_TYPE_LABELS,
-  type MatchType,
-} from "../../src/game/variants/gameTypes";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import type { Layer } from "../boundary/schemas";
-
-export const MATCH_TYPE_LABELS: Record<MatchType, string> = {
-  ...GAME_TYPE_LABELS,
-  deathbowl: "Deathbowl",
-};
 
 export function layerLabel(layer: Layer): string {
   switch (layer.kind) {

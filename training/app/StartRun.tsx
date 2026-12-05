@@ -8,6 +8,7 @@ import {
 import { Input, Select } from "../../src/ui/components/common/NativeControls";
 import {
   GAME_TYPES,
+  MATCH_TYPE_LABELS,
   type GameType,
   type MatchType,
 } from "../../src/game/variants/gameTypes";
@@ -22,7 +23,6 @@ import {
 import { Choice } from "./choices";
 import { Loaded } from "./Loaded";
 import { ScreenVisit } from "./screenVisit";
-import { MATCH_TYPE_LABELS } from "./text";
 import { useLoad } from "./useLoad";
 
 type Kind = RunRequest["kind"];
