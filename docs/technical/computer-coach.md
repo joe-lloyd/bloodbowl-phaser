@@ -387,6 +387,14 @@ It dropped the ball 37.5 times in 100 Sevens games and about 24 in the
 others, nearly all as a ferry or chain or where the catch was worse than
 the pick-up.
 
+Since 5 December the carrier's cover counts for nothing on the last turn of
+a half, once the opponent has no turn left. With a reply still to come, the
+scenario boards still drop beside a Disturbing Presence and for a Chaos
+Chosen player given the skill. Past Animosity's 2+ the drop no longer wins:
+its earlier win came from valuing cover with no reply left. A lineman still
+ferries a loose ball to the runner on the last turn, but with a reply left
+the runner fetches it himself.
+
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
 -0.2 to +1.5. Over 1,696 in Street Bowl it took 0.4 more, -2.0 to +3.0.
