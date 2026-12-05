@@ -1,6 +1,7 @@
 import { type Team, type TeamRoster } from "../../../types/Team";
 import { type EntryProblem, entryProblems } from "../../../game/deathbowl/entry";
 import { deathbowlComputerTeams } from "../../../game/deathbowl/computerTeams";
+import { clubSquad } from "../../../game/rules/club";
 
 export type DeathbowlTeams = readonly [Team, Team, Team, Team];
 
@@ -9,8 +10,12 @@ export interface DeathbowlEntryCheck {
   readonly notices: readonly EntryProblem[];
 }
 
+function travellingSquad(team: Team): Team {
+  return team.club ? clubSquad(team, "deathbowl") : structuredClone(team);
+}
+
 function enteredTeam(team: Team): Team {
-  const entered = structuredClone(team);
+  const entered = travellingSquad(team);
   entered.players = entered.players.filter(
     ({ playerKind }) => playerKind !== "star"
   );
@@ -19,9 +24,12 @@ function enteredTeam(team: Team): Team {
 }
 
 export function checkEntry(team: Team, roster: TeamRoster): DeathbowlEntryCheck {
+  const entrant = team.club ? "club" : "team";
   return {
-    blocks: entryProblems(enteredTeam(team), roster),
-    notices: entryProblems(team, roster).filter(({ rule }) => rule === "DB-D4"),
+    blocks: entryProblems(enteredTeam(team), roster, entrant),
+    notices: entryProblems(travellingSquad(team), roster, entrant).filter(
+      ({ rule }) => rule === "DB-D4"
+    ),
   };
 }
 

@@ -49,6 +49,7 @@ export const clubStateSchema: z.ZodType<ClubState> = z.object({
       "street-bowl": z.string().array().exactOptional(),
       "beach-bowl": z.string().array().exactOptional(),
       "gutter-bowl": z.string().array().exactOptional(),
+      deathbowl: z.string().array().exactOptional(),
     })
     .exactOptional(),
   matchSquad: z.string().array().exactOptional(),

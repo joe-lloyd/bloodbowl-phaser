@@ -12,6 +12,10 @@ competitions or Firestore. The design and the order of work are in
 1. Choose the **Deathbowl** pitch on the main menu.
 2. The lobby lists your saved teams and names each DB-D
    rule a team fails. Pick a team that is ready to enter and a difficulty.
+   A club enters with the Deathbowl column of its Squads tab, which follows its
+   Sevens squad until you change it. As with a club's other squads, the 700,000
+   budget and the Dedicated Fans ban do not apply, because a club grows as it
+   plays.
 3. Choose **Start Match**. Your team takes the North seat. Three computer teams
    take East, South and West. They come from the computer team catalogue, each
    on a roster that differs from yours and from each other.
