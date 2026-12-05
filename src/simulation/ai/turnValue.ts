@@ -33,6 +33,7 @@ const MOVES_BALL: ReadonlySet<Activation["intent"]["kind"]> = new Set([
   "pass",
   "punt",
   "throw-teammate",
+  "fumblerooski",
 ]);
 
 const NEAR_BALL = 2;
@@ -72,6 +73,7 @@ function reactorsOf(board: Board, planned: Turn["planned"]): Set<string> {
 
 function mateOf({ intent }: Activation): string | null {
   if ("to" in intent) return intent.to.id;
+  if ("receiver" in intent) return intent.receiver.id;
   return "mate" in intent ? intent.mate.id : null;
 }
 

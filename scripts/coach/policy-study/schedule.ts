@@ -17,6 +17,21 @@ export interface PolicyJob extends StudyJob {
 
 const DEPLETED_EVERY = 8;
 
+export const carriesSkill = (team: Team, skill: string): boolean =>
+  team.players.some((p) => p.skills.some((s) => s.type === skill));
+
+export function withSkill(
+  jobs: readonly PolicyJob[],
+  startingTeam: (job: PolicyJob, side: 0 | 1) => Team,
+  skill: string
+): PolicyJob[] {
+  return jobs.filter(
+    (job) =>
+      carriesSkill(startingTeam(job, 0), skill) ||
+      carriesSkill(startingTeam(job, 1), skill)
+  );
+}
+
 function bestCarriers(team: Team, count: number): number[] {
   return team.players
     .map((p) => ({ number: p.number, rating: handlerRating(p) }))

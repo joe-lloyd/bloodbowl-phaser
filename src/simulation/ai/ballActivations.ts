@@ -1,5 +1,7 @@
 import { type FieldPlayer as Player } from "./board";
 
+import { matchesKeyword } from "../../game/skills/rules/keywords";
+import { SkillType } from "../../types/Skills";
 import {
   catchTarget,
   passTarget,
@@ -275,6 +277,21 @@ export function carrierActivations(c: Context, carrier: Player): Activation[] {
   return out;
 }
 
+const ANIMOSITY_PASSES = 5 / 6;
+
+export const animosityPasses = (carrier: Player, mate: Player): number => {
+  const animosity = carrier.skills.find((s) => s.type === SkillType.ANIMOSITY);
+  return matchesKeyword(mate, animosity?.parameter) ? ANIMOSITY_PASSES : 1;
+};
+
+const withAnimosity = (plan: Activation, carrier: Player, mate: Player) => ({
+  ...plan,
+  value: animosityPasses(carrier, mate) * plan.value,
+});
+
+export const stalls = (c: Context, carrier: Player): boolean =>
+  stallRoute(c, carrier, c.plainRoutes(carrier)) !== null;
+
 function stallRoute(
   c: Context,
   carrier: Player,
@@ -536,7 +553,7 @@ export function handoffActivations(c: Context, carrier: Player): Activation[] {
       carrierReach: carrierReach,
       escape: escape,
     });
-    if (handoff) out.push(handoff);
+    if (handoff) out.push(withAnimosity(handoff, carrier, mate));
   }
   return out;
 }
@@ -683,7 +700,7 @@ export function passActivations(c: Context, carrier: Player): Activation[] {
       carrierReach: carrierReach,
       escape: escape,
     });
-    if (pass) out.push(pass);
+    if (pass) out.push(withAnimosity(pass, carrier, mate));
   }
   return out;
 }

@@ -1,5 +1,4 @@
 import { kickoffTurnOf } from "../../game/kickoff/kickRecord";
-import { type FieldPlayer as Player } from "./board";
 import {
   type HeadlessCommand,
   type PendingDecision,
@@ -25,9 +24,11 @@ import {
 import {
   type BallView,
   type Board,
+  type FieldPlayer as Player,
   type Square,
   carriedBy,
   focusBall,
+  key,
   readBoard,
 } from "./board";
 import { decide } from "./decisions";
@@ -47,7 +48,6 @@ import { enumerateLegalActions } from "../../headless/legalActions";
 import { setupChoice } from "./setupChoice";
 import type { HeadlessGame } from "../../headless/HeadlessGame";
 import { context as activationContext } from "./activationContext";
-import { key } from "./board";
 import {
   GAME_PLANS,
   type GamePlan,
@@ -97,6 +97,7 @@ export function noteFor(a: Activation): string {
       a.intent.kind === "reposition" ? `moves to ${a.intent.role}` : "moves",
     punt: "punts",
     "ball-and-chain": "swings the ball and chain",
+    fumblerooski: "leaves the ball for a team-mate",
     "stand-up": "stands up",
     replacement: replacementNote(a),
   }[a.intent.kind];
@@ -162,12 +163,11 @@ function aimedStep(
 function facingStep(
   candidates: readonly Candidate[],
   id: string,
-  { kind, aim }: Extract<Intent, { kind: "punt" | "ball-and-chain" }>
+  { kind, aim }: Extract<Intent, { kind: "punt" | "ball-and-chain" | "fumblerooski" }>
 ): number {
   return commandIndex(
     candidates,
     (c) =>
-      (c.type === "punt" || c.type === "ball-and-chain") &&
       c.type === kind &&
       c.playerId === id &&
       c.x === aim.x &&
@@ -331,7 +331,8 @@ function currentIntent({
 }: CurrentIntentArgs): Activation | null {
   if (!stored) return null;
   return stored.turn === turnKey(board) &&
-    stored.possession === possessionKey(board) &&
+    (stored.activation.intent.kind === "fumblerooski" ||
+      stored.possession === possessionKey(board)) &&
     stored.activation.player.id === actor.id &&
     stored.activation.action === action
     ? stored.activation
@@ -348,32 +349,20 @@ interface RetainedStepArgs {
   skillPlans: boolean;
 }
 
-function retainedStep({
-  board,
-  w,
-  actor,
-  plan,
-  candidates,
-  available,
-  skillPlans,
-}: RetainedStepArgs): CoachChoice | null {
+function activationDone(board: Board, actor: Player, intent: Intent): boolean {
+  if (intent.kind === "fumblerooski") return !carriedBy(board, actor);
+  return isTravelIntent(intent) && key(actor.gridPosition) === key(intent.route.to);
+}
+
+function retainedStep(args: RetainedStepArgs): CoachChoice | null {
+  const { board, w, actor, plan, candidates, skillPlans } = args;
   if (actor.id !== plan.player.id) return null;
   const intent = plan.intent;
-  if (!isTravelIntent(intent)) {
-    return resumeAction({
-      board,
-      w,
-      actor,
-      plan,
-      candidates,
-      available,
-      skillPlans,
-    });
-  }
-  if (key(actor.gridPosition) === key(intent.route.to)) {
+  if (activationDone(board, actor, intent)) {
     const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
     return end === -1 ? null : { index: end, note: noteFor(plan) };
   }
+  if (!isTravelIntent(intent)) return resumeAction(args);
   const held = carriedBy(board, actor);
   const c = activationContext({
     board: held ? focusBall(board, held.id) : board,

@@ -385,15 +385,30 @@ describe("Pro on block dice", () => {
   });
 });
 
-function union(handOffSpent: boolean): HeadlessGame {
+async function planSteps(subject: HeadlessGame, count: number) {
+  const commands: HeadlessCommand[] = [];
+  const coach = createPlannerCoach();
+  for (let i = 0; i < count; i++) {
+    const command = await coachAnswer(subject, coach);
+    commands.push(command);
+    const response = await subject.execute(command);
+    expect(response.ok, JSON.stringify(command)).toBe(true);
+  }
+  return commands;
+}
+
+const OPEN_FIELD = [at(0, 12, 2), at(1, 17, 9)];
+const SCREEN = [at(0, 9, 1), at(1, 9, 4), at(2, 9, 7), at(3, 9, 10)];
+
+function union(handOffSpent: boolean, theirs = OPEN_FIELD): HeadlessGame {
   const subject = match(
     {
       team1Roster: RosterName.ELVEN_UNION,
       team1Placements: [
-        { ...at(0, 6, 5), hasBall: true, stats: { MA: 4 } },
-        { ...at(1, 6, 7), stats: { MA: 9 } },
+        { ...at(0, 6, 5), hasBall: true, stats: { MA: 6 } },
+        { ...at(1, 6, 7), stats: { MA: 8 } },
       ],
-      team2Placements: [at(0, 12, 2), at(1, 17, 9)],
+      team2Placements: theirs,
     },
     1
   );
@@ -402,23 +417,68 @@ function union(handOffSpent: boolean): HeadlessGame {
   return subject;
 }
 
+function lastTurnScorer(): HeadlessGame {
+  const subject = match(
+    {
+      turn: 6,
+      team1Roster: RosterName.ELVEN_UNION,
+      team1Placements: [
+        { ...at(0, 12, 5), hasBall: true, stats: { MA: 4 } },
+        { ...at(1, 12, 7), stats: { MA: 8 } },
+      ],
+      team2Placements: [at(0, 3, 2), at(1, 3, 9)],
+    },
+    1
+  );
+  const turn = subject.ctx.gameService.getState().turn;
+  turn.spend = { ...turn.spend, handOffs: 1 };
+  return subject;
+}
+
 describe("Fumblerooski", () => {
-  it("is offered during a carrier's Move, and the planner keeps the ball", async () => {
+  it("leaves the ball for a faster team-mate who can still score this half", async () => {
+    const subject = lastTurnScorer();
+    const [declare, drop, end, pickup] = await planSteps(subject, 4);
+    expect([declare, drop, end, pickup]).toEqual([
+      { type: "declare-action", playerId: id(subject, 0), action: "move" },
+      { type: "fumblerooski", playerId: id(subject, 0), x: 12, y: 6 },
+      { type: "end-activation", playerId: id(subject, 0) },
+      {
+        type: "declare-action",
+        playerId: fixtureValue(subject.ctx.teams[0].players[1]).id,
+        action: "move",
+      },
+    ]);
+  });
+
+  it("keeps the ball when the carrier's run and the team-mate's own move are worth more", async () => {
     const subject = union(true);
-    const coach = createPlannerCoach();
-    const declared = await coachAnswer(subject, coach);
-    expect(declared).toEqual({
+    const [declare, step] = await planSteps(subject, 2);
+    expect([declare?.type, step?.type]).toEqual(["declare-action", "move"]);
+  });
+
+  it("keeps the ball when the team-mate's run after the pick-up meets a screen", async () => {
+    const subject = union(true, SCREEN);
+    const [declare, step] = await planSteps(subject, 2);
+    expect(declare).toEqual({
       type: "declare-action",
       playerId: id(subject, 0),
       action: "move",
     });
-    await subject.execute(declared);
-    const point = await enumerateDecision(subject, null);
-    const drops = point.candidates.filter(
-      (c) => c.commands[0].type === "fumblerooski"
-    );
-    expect(drops).toHaveLength(8);
-    const next = await coachAnswer(subject, coach);
-    expect(next.type).toBe("move");
+    expect(step).toEqual({
+      type: "move",
+      playerId: id(subject, 0),
+      path: [{ x: 7, y: 6 }],
+    });
+  });
+
+  it("never drops the ball while the Hand-off is unused", async () => {
+    const subject = union(false);
+    const [, step] = await planSteps(subject, 2);
+    expect(step).toEqual({
+      type: "move",
+      playerId: id(subject, 0),
+      path: [{ x: 7, y: 4 }],
+    });
   });
 });

@@ -35,6 +35,7 @@ offers and never builds a command itself. Its code is in
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
 | `ballAndChainActivations.ts`      | Ball & Chain swings: facing, collisions and Rush falls              |
+| `fumblerooskiActivations.ts`      | Fumblerooski drops for a faster team-mate                           |
 | `gazeActivations.ts`              | Gaze targets that improve an available teammate's follow-up         |
 | `teammateActivations.ts`          | Throw Team-mate aims, landings and launch readiness                 |
 | `gamePlans.ts`                    | Per-match game plans and close-call variety for Standard            |
@@ -351,10 +352,29 @@ leaves the dice as they were and closes every other re-roll, so it comes
 before a team re-roll when the attacker would fall.
 
 Kick asks only during a Punt, which the planner does not yet declare.
-Fumblerooski is offered as a step during a carrier's Move. A plan that drops
-the ball for a faster team-mate once the Hand-off is spent cost Elven Union
-3.7 points of points share over Sevens and Street Bowl, so the planner does
-not drop the ball.
+Fumblerooski is offered as a step during a carrier's Move: he may leave
+the ball on a free square beside him with no Turnover. Any player with
+the skill can do it, whatever his team. The drop is priced on the
+receiver's real routes and pick-up odds, his run or score from the ball's
+square, and the pace a faster holder gives the next turns, minus the plan
+the receiver gives up. It competes with the carrier running on and, when
+he could still declare one, with a Hand-off to the same team-mate priced
+the same way but with the catch's odds: Disturbing Presence, the
+receiver's markers, Catch and the weather. A Hand-off or Pass to a
+team-mate an Animosity player names needs a 2+, so those plans count
+five sixths of their value. So the drop wins where the owner's plays
+apply: a catch worse than the pick-up, Animosity, a Hand-off already
+spent, or a lineman who picked the ball up during his Move ferrying it to
+a runner. A carrier who would stall can also leave the ball on a safe
+square beside him, priced against the crowd's roll. The three attempts
+before this one cost Elven Union 3.7, then −0.2, then −1.76 points share
+in Sevens. The third dropped the ball 47 times in 100 Sevens games, mostly
+in place of a Hand-off it never compared. This one, over every Elven
+Union game in the lab's four game types, 1,024 games on 4 December, took
+−0.15 points share, −1.03 to +0.73, with no game type wholly below zero.
+It dropped the ball 37.5 times in 100 Sevens games and about 24 in the
+others, nearly all as a ferry or chain or where the catch was worse than
+the pick-up.
 
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
