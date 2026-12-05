@@ -3,6 +3,8 @@ import { type FieldPlayer as Player } from "./board";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { PassController } from "../../game/controllers/PassController";
 import { weatherEffects } from "../../game/rules/weather";
+import { isOnPitch } from "../../game/rules/pitchSquares";
+import { activeLayout } from "../../game/variants/activeMatch";
 import {
   SWOOP_FACINGS,
   SWOOP_FACING_INDEX,
@@ -65,7 +67,7 @@ export function launchReady(c: Context, carrier: Player, at: Square): number {
   return ready ? w.launch : 0;
 }
 
-const DIRECTIONS = [
+export const DIRECTIONS = [
   [-1, -1],
   [0, -1],
   [1, -1],
@@ -81,25 +83,34 @@ const clamp = (s: Square): Square => ({
   y: Math.max(0, Math.min(pitchHeight() - 1, s.y)),
 });
 
-const scatterCache = new Map<string, ReadonlyMap<number, number>>();
-function scatterFrom(aim: Square): ReadonlyMap<number, number> {
-  const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}`;
-  const known = scatterCache.get(cacheKey);
-  if (known) return known;
-  const out = new Map<number, number>();
-  const visit = (at: Square, rolls: number, p: number) => {
-    if (rolls === 3 || !onPitch(at)) {
-      const k = key(clamp(at));
-      out.set(k, (out.get(k) ?? 0) + p);
-      return;
-    }
-    for (const [dx, dy] of DIRECTIONS)
-      visit({ x: at.x + dx, y: at.y + dy }, rolls + 1, p / 8);
+function scatterer(inside: (s: Square) => boolean, layout: () => string) {
+  const cache = new Map<string, ReadonlyMap<number, number>>();
+  return (aim: Square): ReadonlyMap<number, number> => {
+    const cacheKey = `${layout()}:${String(key(aim))}`;
+    const known = cache.get(cacheKey);
+    if (known) return known;
+    const out = new Map<number, number>();
+    const visit = (at: Square, rolls: number, p: number) => {
+      if (rolls === 3 || !inside(at)) {
+        const k = key(clamp(at));
+        out.set(k, (out.get(k) ?? 0) + p);
+        return;
+      }
+      for (const [dx, dy] of DIRECTIONS)
+        visit({ x: at.x + dx, y: at.y + dy }, rolls + 1, p / 8);
+    };
+    visit(aim, 0, 1);
+    cache.set(cacheKey, out);
+    return out;
   };
-  visit(aim, 0, 1);
-  scatterCache.set(cacheKey, out);
-  return out;
 }
+
+const scatterFrom = scatterer(
+  onPitch,
+  () => `${String(pitchWidth())}x${String(pitchHeight())}`
+);
+
+export const bombScatter = scatterer(isOnPitch, () => activeLayout().venue);
 
 const swoopCache = new Map<string, ReadonlyMap<number, number>>();
 function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number> {
@@ -325,7 +336,7 @@ interface ComingDownArgs {
   swoop: SwoopFacing | undefined;
 }
 
-const cellAt = (cell: number) => ({
+export const cellAt = (cell: number) => ({
   x: cell % pitchWidth(),
   y: Math.floor(cell / pitchWidth()),
 });
@@ -471,7 +482,12 @@ function bestThrow(
   );
   let best: Activation | null = null;
   for (const launch of launches) {
-    const plan = throwAt({ c: c, launch: launch, mate: mate, landing: landing });
+    const plan = throwAt({
+      c: c,
+      launch: launch,
+      mate: mate,
+      landing: landing,
+    });
     if (!best || plan.value > best.value) best = plan;
   }
   return best;
@@ -488,7 +504,7 @@ export function throwTeammateActivations(
     .filter((plan): plan is Activation => plan !== null);
 }
 
-function accuracyCounts(PA: number, modifier: number): [number, number] {
+export function accuracyCounts(PA: number, modifier: number): [number, number] {
   let superb = 0;
   let fumble = 0;
   for (let roll = 1; roll <= 6; roll++) {

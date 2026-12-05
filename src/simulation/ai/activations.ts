@@ -123,6 +123,7 @@ export type Intent =
   | { kind: "punt"; aim: Square; route: Route | null }
   | { kind: "ball-and-chain"; aim: Square }
   | { kind: "fumblerooski"; aim: Square; receiver: Player }
+  | { kind: "bomb"; aim: Square }
   | { kind: "stand-up" };
 
 export interface Activation {

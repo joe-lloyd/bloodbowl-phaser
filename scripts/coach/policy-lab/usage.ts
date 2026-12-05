@@ -28,6 +28,7 @@ const PLAYS: readonly [string, string][] = [
   ["moves to feed", "feed"],
   ["moves to", "reposition"],
   ["moves the ball carrier", "carrier"],
+  ["throws a bomb", "bomb"],
   ["uses Hypnotic Gaze", "gaze"],
   ["blocks two opponents", "multiple-block"],
   ["secures the ball", "secure-ball"],

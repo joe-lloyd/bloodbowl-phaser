@@ -13,6 +13,7 @@ const PLANNED_SKILL: Readonly<Record<string, SkillType | null>> = {
   multipleBlock: SkillType.MULTIPLE_BLOCK,
   throwTeamMate: SkillType.THROW_TEAM_MATE,
   ballAndChain: SkillType.BALL_AND_CHAIN,
+  throwBomb: SkillType.BOMBARDIER,
   ...Object.fromEntries(
     BLOCK_REPLACEMENTS.map((replacement) => [
       replacement,
@@ -35,6 +36,7 @@ describe("the training ground's skill badges", () => {
 
     expect(badges.sort()).toEqual([
       "Ball & Chain: chooses",
+      "Bombardier: chooses",
       "Breathe Fire: chooses",
       "Chainsaw: chooses",
       "Hypnotic Gaze: chooses",

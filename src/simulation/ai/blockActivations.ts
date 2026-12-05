@@ -51,8 +51,19 @@ function ourCarrierBonus({
   const at = target.gridPosition;
   const ahead = toGoal(board, from) - toGoal(board, at);
   const lane =
-    ahead > 0 && ahead <= carrier.stats.MA + 2 && acrossGap(board, at, from) <= 2;
+    ahead > 0 &&
+    ahead <= carrier.stats.MA + 2 &&
+    acrossGap(board, at, from) <= 2;
   return (near <= 2 ? w.knockdown : 0) + (lane ? w.lane : 0);
+}
+
+export function contactBonus(c: Context, target: Player): number {
+  const carrier = carrierOf(c.board);
+  if (!carrier || carrier.id === target.id) return 0;
+  const near = distance(target.gridPosition, carrier.gridPosition);
+  if (carrier.teamId === c.board.us)
+    return ourCarrierBonus({ c, carrier, target, near });
+  return near === 1 ? c.w.cageBreak : 0;
 }
 
 export function targetValue(
@@ -60,27 +71,19 @@ export function targetValue(
   attacker: Player,
   target: Player
 ): number {
-  const { board, w } = c;
-  const carrier = carrierOf(board);
+  const { w } = c;
   const { scorer, stopper } = c.removal(target);
   const out =
     casualtyChance(attacker, target) * (c.casualty + w.scorerOut * scorer);
-  if (carrier?.id === target.id)
+  if (carrierOf(c.board)?.id === target.id)
     return (
       w.carrierKnockdown +
-      w.stopScore * w.touchdown * scoresNextTurn(board, target) +
+      w.stopScore * w.touchdown * scoresNextTurn(c.board, target) +
       out
     );
-  const near = carrier
-    ? distance(target.gridPosition, carrier.gridPosition)
-    : 99;
-
-  let bonus = near === 1 ? w.cageBreak : 0;
-  if (carrier?.teamId === board.us)
-    bonus = ourCarrierBonus({ c, carrier, target, near });
   return (
     w.knockdown +
-    bonus +
+    contactBonus(c, target) +
     w.targetStrength * target.stats.ST +
     w.scorerDown * scorer +
     w.stopperDown * stopper +
