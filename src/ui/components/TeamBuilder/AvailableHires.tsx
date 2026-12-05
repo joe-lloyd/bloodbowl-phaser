@@ -1,13 +1,14 @@
 import { STAT_HEADERS, statValues } from "./statHeaders";
 import { type TeamColors, type TeamRoster } from "../../../types/Team";
-import { type PlayerTemplate } from "../../../types/Player";
+import { type PlayerStats, type PlayerTemplate } from "../../../types/Player";
 import { PlayerPortrait } from "../common/PlayerPortrait";
-import { type Skill, SKILL_DEFINITIONS } from "../../../types/Skills";
-import { type PlayerStats } from "../../../types/Player";
 import { HudButton } from "../componentWarehouse/HudKit";
-import { Tooltip } from "../componentWarehouse/Tooltip";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import type { PositionAllowance } from "../../../game/rules/teamPricing";
+import { formatGold } from "../TeamManagement/TeamStatsOverview";
+import { HireCards, type HireRow } from "./HireCards";
+import { SkillList } from "./playerCard";
+import { usePhoneCards } from "./usePhoneCards";
 
 interface AvailableHiresProps {
   roster: TeamRoster;
@@ -21,20 +22,61 @@ interface AvailableHiresProps {
   allowance?: (template: PlayerTemplate) => PositionAllowance;
 }
 
-const formatGold = (amount: number) => `${(amount / 1000).toFixed(0)}k`;
+function hireRows({ roster, treasury, hireRefusal, allowance }: AvailableHiresProps): HireRow[] {
+  return roster.playerTemplates.map((template) => ({
+    template,
+    refusal:
+      hireRefusal?.(template) ??
+      (treasury < template.cost ? "Not enough gold in the treasury." : undefined),
+    allowance: allowance?.(template) ?? { hired: 0, max: template.maxAllowed ?? 0 },
+  }));
+}
 
-export function AvailableHires({
-  roster,
-  colors = { primary: 0x8e1b1b, secondary: 0xffffff },
-  treasury,
-  onHirePlayer,
-  hireRefusal,
-  allowance,
-}: AvailableHiresProps) {
+function HireTableRow({ row, roster, colors, onHirePlayer }: { row: HireRow; roster: TeamRoster; colors: TeamColors; onHirePlayer: (positionName: string) => void }) {
+  const { template, refusal } = row;
+  return (
+    <tr>
+      <td>
+        <span className="flex items-center gap-3 font-hud-label text-hud-base font-bold uppercase tracking-[0.03em]">
+          <PlayerPortrait rosterName={roster.rosterName} positionName={template.positionName} colors={colors} size={44} />
+          {template.positionName}
+        </span>
+      </td>
+      <StatCells stats={template.stats} />
+      <td>
+        <SkillList skills={template.skills} />
+      </td>
+      <AllowedCell allowance={row.allowance} />
+      <td className="num font-hud-label text-hud-base font-bold text-hud-gold">{formatGold(template.cost)}</td>
+      <td className="text-right">
+        <HudButton
+          size="sm"
+          variant="secondary"
+          block
+          onClick={() => {
+            onHirePlayer(template.positionName);
+          }}
+          disabled={refusal !== undefined}
+          title={refusal}
+        >
+          HIRE
+        </HudButton>
+      </td>
+    </tr>
+  );
+}
+
+export function AvailableHires(props: AvailableHiresProps) {
+  const cards = usePhoneCards();
+  const { roster, treasury, onHirePlayer } = props;
+  const colors = props.colors ?? { primary: 0x8e1b1b, secondary: 0xffffff };
+  const rows = hireRows(props);
+  const aside = `Treasury ${formatGold(treasury)}`;
+  if (cards) return <HireCards rows={rows} roster={roster} colors={colors} aside={aside} onHirePlayer={onHirePlayer} />;
   return (
     <BloodBowlTable
       title="AVAILABLE HIRES"
-      aside={`Treasury ${formatGold(treasury)}`}
+      aside={aside}
       headers={[
         { label: "Position", width: "24%" },
         ...STAT_HEADERS,
@@ -44,57 +86,9 @@ export function AvailableHires({
         { label: "", width: "96px" },
       ]}
     >
-      {roster.playerTemplates.map((template) => {
-        const refusal =
-          hireRefusal?.(template) ??
-          (treasury < template.cost
-            ? "Not enough gold in the treasury."
-            : undefined);
-        return (
-          <tr key={`hire-${template.positionName}`}>
-            <td>
-              <span className="flex items-center gap-3 font-hud-label text-hud-base font-bold uppercase tracking-[0.03em]">
-                <PlayerPortrait
-                  rosterName={roster.rosterName}
-                  positionName={template.positionName}
-                  colors={colors}
-                  size={44}
-                />
-                {template.positionName}
-              </span>
-            </td>
-            <StatCells stats={template.stats} />
-            <td>
-              <SkillList skills={template.skills} />
-            </td>
-            <AllowedCell
-              allowance={
-                allowance?.(template) ?? {
-                  hired: 0,
-                  max: template.maxAllowed ?? 0,
-                }
-              }
-            />
-            <td className="num font-hud-label text-hud-base font-bold text-hud-gold">
-              {formatGold(template.cost)}
-            </td>
-            <td className="text-right">
-              <HudButton
-                size="sm"
-                variant="secondary"
-                block
-                onClick={() => {
-                  onHirePlayer(template.positionName);
-                }}
-                disabled={!!refusal}
-                title={refusal}
-              >
-                HIRE
-              </HudButton>
-            </td>
-          </tr>
-        );
-      })}
+      {rows.map((row) => (
+        <HireTableRow key={`hire-${row.template.positionName}`} row={row} roster={roster} colors={colors} onHirePlayer={onHirePlayer} />
+      ))}
     </BloodBowlTable>
   );
 }
@@ -126,26 +120,5 @@ export function StatCells({ stats }: { stats: PlayerStats }) {
         </td>
       ))}
     </>
-  );
-}
-
-export function SkillList({ skills }: { skills: Skill[] }) {
-  if (skills.length === 0) {
-    return <span className="text-hud-mute">None</span>;
-  }
-  return (
-    <div className="flex flex-wrap gap-x-1 gap-y-0.5 text-hud-sm text-hud-bone">
-      {skills.map((skill, index) => (
-        <span key={`${skill.type}-${String(index)}`}>
-          <Tooltip content={SKILL_DEFINITIONS[skill.type].description}>
-            <span className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2">
-              {skill.type}
-              {skill.parameter == null ? "" : ` (${String(skill.parameter)})`}
-            </span>
-          </Tooltip>
-          {index < skills.length - 1 ? "," : ""}
-        </span>
-      ))}
-    </div>
   );
 }

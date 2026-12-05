@@ -210,3 +210,58 @@ describe("AvailableHires skill tooltips", () => {
     ]);
   });
 });
+
+describe("AvailableHires on a phone", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const realMatchMedia = matchMedia;
+
+  beforeEach(() => {
+    globalThis.matchMedia = (query: string) =>
+      Object.assign(new EventTarget(), {
+        matches: query === "(max-width: 639px)",
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+      });
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    globalThis.matchMedia = realMatchMedia;
+  });
+
+  it("shows one card per position with the reason a hire is refused written out", () => {
+    const roster = getRosterByRosterName(RosterName.HUMAN);
+    const hired: string[] = [];
+    act(() => {
+      root.render(
+        <AvailableHires
+          roster={roster}
+          treasury={60_000}
+          onHirePlayer={(position) => {
+            hired.push(position);
+          }}
+        />
+      );
+    });
+    expect(container.querySelector("table")).toBeNull();
+    const cards = [...container.querySelectorAll('[data-testid="hire-card"]')];
+    expect(cards).toHaveLength(roster.playerTemplates.length);
+    const ogre = fixtureValue(cards.find((card) => card.textContent.includes("Ogre")));
+    expect(ogre.textContent).toContain("Not enough gold in the treasury.");
+    expect(ogre.querySelector("button")?.disabled).toBe(true);
+    const lineman = fixtureValue(cards.find((card) => card.textContent.includes("Lineman")));
+    act(() => {
+      fixtureValue(lineman.querySelector("button")).click();
+    });
+    expect(hired).toEqual([fixtureValue(roster.playerTemplates.find((t) => t.positionName.includes("Lineman"))).positionName]);
+  });
+});

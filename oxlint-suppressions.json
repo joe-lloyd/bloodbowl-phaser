@@ -5727,14 +5727,6 @@
       "count": 1
     }
   },
-  "src/ui/components/TeamBuilder/AvailableHires.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
   "src/ui/components/TeamBuilder/MainChoicesSection.tsx": {
     "no-implicit-coercion": {
       "count": 2

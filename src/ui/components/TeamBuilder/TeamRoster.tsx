@@ -6,16 +6,17 @@ import { appearanceOf } from "../../../game/names/playerIdentity";
 import { CLUB_ROSTER_SLOTS } from "../../../game/rules/club";
 import { rosterSlotNumbers } from "../../../game/rules/rosterOrder";
 import { rosterSlotsFor } from "../../../game/rules/playerSlots";
-import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PlayerPortrait } from "../common/PlayerPortrait";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
-import { SkillList, StatCells } from "./AvailableHires";
+import { StatCells } from "./AvailableHires";
+import { SkillList } from "./playerCard";
 import { RosterCards, type RosterViewProps } from "./RosterCards";
 import { RosterRowMenu } from "./RosterRowMenu";
 import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
 import { careerValues } from "./rosterValues";
 import { STAT_HEADERS } from "./statHeaders";
+import { usePhoneCards } from "./usePhoneCards";
 import "./roster.css";
 
 export interface TeamRosterProps {
@@ -29,8 +30,6 @@ export interface TeamRosterProps {
 
   onOpenPlayer?: (playerId: string) => void;
 }
-
-const ROSTER_CARDS_QUERY = "(max-width: 639px)";
 
 const EXTRA_SLOT =
   "Extra player: hire anyone into this slot, then pick the squads they play for under Squads.";
@@ -140,7 +139,7 @@ function RosterTable(view: RosterViewProps) {
 
 export function TeamRoster({ team, onFirePlayer, onReorderPlayers, onChooseVeteran, onChooseTeamCaptain, onOpenPlayer }: TeamRosterProps) {
   const navigate = useNavigate();
-  const cards = useMediaQuery(ROSTER_CARDS_QUERY);
+  const cards = usePhoneCards();
   const openPlayer =
     onOpenPlayer ??
     ((playerId: string) => {
