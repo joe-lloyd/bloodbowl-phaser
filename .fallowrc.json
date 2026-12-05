@@ -44,6 +44,8 @@
     "scripts/coach/policy-study/luck-ledger.ts",
     "scripts/coach/policy-study/run.ts",
     "scripts/coach/trait-weights/collect.ts",
+    "scripts/coach/value-net/collect.ts",
+    "scripts/coach/value-net/gate.ts",
     "scripts/coach/training-loop/pairs.ts",
     "scripts/coach/training-loop/variety.ts",
     "e2e/fullgame/brain.ts",

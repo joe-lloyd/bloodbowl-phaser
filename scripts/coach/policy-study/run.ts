@@ -154,6 +154,10 @@ const hardSamples = readHardSamples(flag("hard-samples", ""), {
   opponent,
 });
 
+const valueNet = args.includes("--value-net");
+if (valueNet && candidateKind !== "hard")
+  throw new Error("--value-net needs a Hard candidate");
+
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
   ? readFileSync(path.resolve(weightsFile), "utf8")
@@ -177,7 +181,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    hardSamples
+    { samples: hardSamples, valueNet }
   );
 
 function atomic(file: string, data: unknown) {
@@ -279,6 +283,7 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
+  "valueNet",
   "apothecaries",
   "jobs",
 ] as const;
@@ -488,6 +493,7 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
+    ...(valueNet && { valueNet }),
     ...(apothecaries && { apothecaries }),
     workers,
     variants,

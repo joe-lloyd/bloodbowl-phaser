@@ -18,6 +18,7 @@ import { valueNetScore } from "../../../src/simulation/ai/valueNet";
 import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { GAME_TYPES } from "../../../src/game/variants/gameTypes";
+import { flag } from "./flag";
 
 console.log = () => undefined;
 console.info = () => undefined;
@@ -93,11 +94,6 @@ function readRoots(dir: string): Root[] {
       .map((line) => parseJson(line, rootSchema))
       .filter((root) => root.seed % 10 === 0)
   );
-}
-
-function flag(args: readonly string[], name: string, fallback: string): string {
-  const at = args.indexOf(`--${name}`);
-  return at === -1 ? fallback : (args[at + 1] ?? fallback);
 }
 
 function readSettings(args: readonly string[]) {

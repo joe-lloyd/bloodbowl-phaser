@@ -89,7 +89,7 @@ function pool(team: readonly [Dense, Dense], slots: Uint8Array): Float64Array {
 
 const NETWORK = build();
 
-export interface ValueInput {
+interface ValueInput {
   bytes: Uint8Array;
   features: readonly number[];
   base: number;

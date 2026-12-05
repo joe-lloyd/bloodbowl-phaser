@@ -43,10 +43,15 @@ export function readHardSamples(
   return samples;
 }
 
+interface HardSettings {
+  samples: number | null;
+  valueNet: boolean;
+}
+
 export function candidateFor(
   kind: CandidateKind,
   weights: CandidateWeights,
-  hardSamples: number | null
+  hard: HardSettings
 ): Coach {
   switch (kind) {
     case "hard":
@@ -60,8 +65,9 @@ export function candidateFor(
       return createSearchCoach({
         name: "hard-candidate",
         budget: {
-          samples: hardSamples ?? BUDGETS.hard.samples,
+          samples: hard.samples ?? BUDGETS.hard.samples,
           options: BUDGETS.hard.options,
+          ...(hard.valueNet && { valueNet: true }),
         },
         weights: weights.weights,
       });

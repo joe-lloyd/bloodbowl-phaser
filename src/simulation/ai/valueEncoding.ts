@@ -24,7 +24,7 @@ import {
   stepsToScore,
 } from "./board";
 
-export const ENCODED_SKILLS = [
+const ENCODED_SKILLS = [
   SkillType.BLOCK,
   SkillType.DODGE,
   SkillType.SURE_HANDS,
@@ -75,7 +75,7 @@ const BALL_FIELDS = 6;
 const MATCH_FIELDS = 10;
 export const GLOBAL_SIZE =
   GAME_TYPES.length + ENCODED_VENUES.length + BALL_FIELDS + MATCH_FIELDS;
-export const ENCODING_SIZE = GLOBAL_SIZE + 2 * SLOTS_PER_TEAM * SLOT_SIZE;
+const ENCODING_SIZE = GLOBAL_SIZE + 2 * SLOTS_PER_TEAM * SLOT_SIZE;
 const FAR = 25;
 const LEAD_OFFSET = 8;
 

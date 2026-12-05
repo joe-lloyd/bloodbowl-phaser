@@ -22,6 +22,7 @@ import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import { GamePhase } from "../../../src/types/GameState";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { labInventory } from "../policy-lab/teams";
+import { flag } from "./flag";
 
 console.log = () => undefined;
 console.info = () => undefined;
@@ -68,26 +69,25 @@ function record(shard: Shard, seen: Capture, label: number): void {
 function loggingPlayouts(shard: Shard): Playouts {
   const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, plans }) => {
-    let memo = memos.get(root);
-    if (!memo) memos.set(root, (memo = createPlayoutMemo()));
-    const rows: number[][] = [];
-    for (const seed of seeds) {
-      const row: number[] = [];
-      for (const [k, index] of indices.entries()) {
-        const seen: Capture[] = [];
-        const score = await scorePlayout({
-          root, us, index, seed, openingPlan: plans?.[k], memo,
-          handOver: (board) => {
-            seen.push(capture(board));
-            return null;
-          },
-        });
-        for (const one of seen) record(shard, one, score);
-        row.push(score);
-      }
-      rows.push(row);
+    const memo = memos.get(root) ?? createPlayoutMemo();
+    memos.set(root, memo);
+    const jobs = seeds.flatMap((seed) =>
+      indices.map((index, k) => ({ seed, index, openingPlan: plans?.[k] }))
+    );
+    const scores: number[] = [];
+    for (const job of jobs) {
+      const seen: Capture[] = [];
+      const handOver = (board: Board) => {
+        seen.push(capture(board));
+        return null;
+      };
+      const score = await scorePlayout({ root, us, memo, handOver, ...job });
+      for (const one of seen) record(shard, one, score);
+      scores.push(score);
     }
-    return rows;
+    return seeds.map((_, s) =>
+      scores.slice(s * indices.length, (s + 1) * indices.length)
+    );
   };
 }
 
@@ -159,11 +159,6 @@ async function playGame(settings: Settings, seed: number): Promise<void> {
     game,
   });
   flush(shard, [home.rosterName, away.rosterName]);
-}
-
-function flag(args: readonly string[], name: string, fallback: string): string {
-  const at = args.indexOf(`--${name}`);
-  return at === -1 ? fallback : (args[at + 1] ?? fallback);
 }
 
 function readSettings(args: readonly string[]) {
