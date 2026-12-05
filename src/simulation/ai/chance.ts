@@ -335,11 +335,10 @@ export function armourHit(defender: Player, modifier: number): ArmourHit {
   };
 }
 
-export function fallCasualtyChance(player: Player): Chance {
+export function injuryCasualtyChance(player: Player): Chance {
   const rules = injuryRules();
-  return (
-    twoD6(player.stats.AV - rules.fall) *
-    twoD6(casualtyTarget(player, rules)) *
-    regenerated(player, rules)
-  );
+  return twoD6(casualtyTarget(player, rules)) * regenerated(player, rules);
 }
+
+export const fallCasualtyChance = (player: Player): Chance =>
+  twoD6(player.stats.AV - injuryRules().fall) * injuryCasualtyChance(player);

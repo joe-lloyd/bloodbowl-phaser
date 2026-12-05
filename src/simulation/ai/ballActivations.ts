@@ -2,13 +2,8 @@ import { type FieldPlayer as Player } from "./board";
 
 import { matchesKeyword } from "../../game/skills/rules/keywords";
 import { SkillType } from "../../types/Skills";
-import {
-  catchTarget,
-  passTarget,
-  throwConditions,
-} from "../../game/rules/rollPreview";
+import { catchTarget } from "../../game/rules/rollPreview";
 import { PassController } from "../../game/controllers/PassController";
-import { passRange } from "./passRange";
 import {
   sidelineGap,
   type Square,
@@ -30,7 +25,7 @@ import {
   IMPOSSIBLE,
 } from "./chance";
 import { type Route } from "./routes";
-import { notIntercepted } from "./interception";
+import { type ThrowSpot, throwSpots } from "./throwSpots";
 import {
   type Context,
   bestReach,
@@ -41,6 +36,7 @@ import {
   tierFor,
 } from "./activationContext";
 import { launchReady } from "./teammateActivations";
+import { stallOf } from "./stallPlans";
 import type { Weights } from "./weights";
 import { isWallSquare, obstacleKindAt } from "../../game/rules/pitchSquares";
 import { activeLayout, activeRules } from "../../game/variants/activeMatch";
@@ -54,7 +50,7 @@ import {
   scoringValue,
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
-import { SET_PIECE_ROLL, catchRollFor, setPieceCards } from "./setPieceRolls";
+import { catchRollFor, setPieceCards } from "./setPieceRolls";
 
 export const CORNERS = [
   [-1, -1],
@@ -122,6 +118,7 @@ function pressure(c: Context, carrier: Player): number {
 
 function carrierCover(c: Context, at: Square, carrier: Player): number {
   const { board, w } = c;
+  if (board.opponentTurnsLeft === 0) return launchReady(c, carrier, at);
   const cage = cageCorners(c, at, carrier);
 
   const exposed = cage >= 3 ? 0 : 1 - cage / 4;
@@ -250,17 +247,15 @@ function carrierMoves({ c, carrier, routes, plain }: CarrierMovesArgs): {
 }
 
 export function carrierActivations(c: Context, carrier: Player): Activation[] {
-  const { w } = c;
   const out: Activation[] = [];
   const routes = c.routes(carrier);
-  const plain = c.plainRoutes(carrier);
-  const stall = stallRoute(c, carrier, plain);
-  const score = stall ? null : scoreActivation(c, carrier, routes);
+  const score = scoreActivation(c, carrier, routes);
+  const stalled = score && stallPlans(c, carrier, score);
+  if (stalled) return stalled;
   if (score) out.push(score);
 
-  const { safe, risky } = stall
-    ? { safe: { route: stall, value: w.touchdown * 0.5 }, risky: null }
-    : carrierMoves({ c: c, carrier: carrier, routes: routes, plain: plain });
+  const plain = c.plainRoutes(carrier);
+  const { safe, risky } = carrierMoves({ c, carrier, routes, plain });
   for (const [pick, tier] of [
     [safe, "carrier"],
     [risky, "risky"],
@@ -322,6 +317,30 @@ function stallRoute(
   const pick = bestBy(options, (o) => safety(o.at));
   if (!pick) throw new Error("No square to move the ball carrier to");
   return pick.route ?? { to: pick.at, path: [], squares: 0, rolls: [], chance: 1 };
+}
+
+function stallPlans(
+  c: Context,
+  carrier: Player,
+  score: Activation
+): Activation[] | null {
+  const stall = stallOf(c, carrier);
+  if (!stall || score.intent.kind !== "score") return null;
+  const escape = pressure(c, carrier) + stall.reply;
+  const now = score.value - score.intent.route.chance * escape;
+  const { park, hold } = stall;
+  if (now >= Math.max(park?.value ?? -Infinity, hold)) return null;
+  if (!park || park.value <= hold) return [];
+  return [
+    {
+      player: carrier,
+      action: "move",
+      intent: { kind: "carrier", route: park.route },
+      tier: tierFor(park.route.chance, c.w.safeMove, "carrier"),
+      value: park.value - hold,
+      rolls: park.route.rolls,
+    },
+  ];
 }
 
 function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {
@@ -576,18 +595,9 @@ interface BestThrowArgs {
   scoring: boolean;
 }
 
-function priceThrow(args: BestThrowArgs, route: Route | null): Throw | null {
-  const { c, carrier, mate, catchRoll, setPiece, scoring } = args;
-  const from = route?.to ?? carrier.gridPosition;
-  const to = mate.gridPosition;
-  const range = passRange(from, to);
-  if (!range || from === to) return null;
-  const thrower = { ...carrier, gridPosition: from };
-  const conditions = throwConditions(c.board.gs.getState(), thrower, range.type);
-  const throwRoll = setPiece
-    ? SET_PIECE_ROLL
-    : passTarget(thrower, c.board.theirs, conditions, range);
-  const intercepted = notIntercepted(c, from, to);
+function priceThrow(args: BestThrowArgs, spot: ThrowSpot): Throw {
+  const { c, carrier, mate, catchRoll, scoring } = args;
+  const { route, throwRoll, intercepted } = spot;
   const transfer = [passRoll(carrier, throwRoll)];
   const legs = { c, carrier, mate, approach: route, transfer, catchRoll };
   const reached = transferOutcome(legs);
@@ -606,10 +616,9 @@ function priceThrow(args: BestThrowArgs, route: Route | null): Throw | null {
 
 export function bestThrow(args: BestThrowArgs): Throw | null {
   let best: Throw | null = null;
-  for (const route of args.throwFrom) {
-    const thrown = priceThrow(args, route);
-    if (thrown && betterThrow(best, thrown.chance, thrown.scoreChance))
-      best = thrown;
+  for (const spot of throwSpots(args, args.throwFrom)) {
+    const thrown = priceThrow(args, spot);
+    if (betterThrow(best, thrown.chance, thrown.scoreChance)) best = thrown;
   }
   return best;
 }
@@ -707,9 +716,7 @@ export function passActivations(c: Context, carrier: Player): Activation[] {
 
 export const throwSquares = (c: Context, carrier: Player): (Route | null)[] => [
   null,
-  ...[...c.plainRoutes(carrier).values()].filter(
-    (r) => r.chance >= c.w.safeScore
-  ),
+  ...c.plainRoutes(carrier).values(),
 ];
 
 function sidelineCost(edge: number, w: Weights): number {

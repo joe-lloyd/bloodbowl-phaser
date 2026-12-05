@@ -125,6 +125,17 @@ not remove that active player's throw candidates. The public-entry regressions
 in `__tests__/simulation/turn-plans.test.ts` check the completed scoring play,
 receiver preparation and the safer direct-run counterexample.
 
+A passer may throw from his own square or from any square he can reach. The
+pass is priced over the whole sequence, the walk's Dodges and Rushes included,
+so a square behind two 3+ Dodges competes on what the throw from it is worth.
+Until 4 December only squares he reached at least `safeScore`, 70%, of the
+time counted, which could hide the only scoring pass of the last turn. To save
+time, `throwSpots.ts` drops a square when another is at least as good for the
+same pass on every count: a throw as easy, no more chance of an interception,
+and a walk whose dice are among its own. On the last turn of a half, when the
+opponent has no turn left, the carrier's cover is worth nothing, so escaping
+his markers no longer outbids the throw.
+
 Paths are searched by the chance of making every Dodge, Jump, Rush and
 Pick-up on the way, not by distance. Positioning moves are judged without
 the team re-roll, so a re-roll spent on a cage corner is still there for the
@@ -376,6 +387,14 @@ It dropped the ball 37.5 times in 100 Sevens games and about 24 in the
 others, nearly all as a ferry or chain or where the catch was worse than
 the pick-up.
 
+Since 5 December the carrier's cover counts for nothing on the last turn of
+a half, once the opponent has no turn left. With a reply still to come, the
+scenario boards still drop beside a Disturbing Presence and for a Chaos
+Chosen player given the skill. Past Animosity's 2+ the drop no longer wins:
+its earlier win came from valuing cover with no reply left. A lineman still
+ferries a loose ball to the runner on the last turn, but with a reply left
+the runner fetches it himself.
+
 Over 5,376 paired games on fresh seeds in Sevens, the change took 0.6 points
 more of the points share than the coach before it, with a 95% interval of
 -0.2 to +1.5. Over 1,696 in Street Bowl it took 0.4 more, -2.0 to +3.0.
@@ -521,7 +540,7 @@ place, so a second one does not run once one is there.
 
 A Hail Mary Pass is priced only on the last turn, when the carrier cannot
 score and the receiver stands in the end zone beyond the range ruler from
-every square the carrier could throw from. The candidate list offers one to
+every square the carrier could reach. The candidate list offers one to
 each team-mate the ruler cannot reach. The throw is never accurate and
 cannot be intercepted, so its price is the chance it is not fumbled, which
 is a PA 2+ test at Long Bomb modifiers, times the chance three scatters bring
@@ -546,6 +565,55 @@ type on fresh seeds, gained 0.03 points pooled over Sevens, Street, Gutter
 and Beach Bowl, with an interval of −0.03 to +0.08. Street Bowl gained 0.09,
 +0.01 to +0.19. Sevens and Gutter Bowl moved −0.01 and Beach Bowl +0.03,
 each inside its interval. No roster's interval lies wholly below zero.
+
+### Stalling with the lead
+
+With the lead and one or two turns left, a carrier who can score this turn
+weighs three choices in `stallPlans.ts`: score now, park on another square
+and score later, or keep the ball where he stands without acting.
+
+- A touchdown now leaves the opponent the turns they have after this one. It
+  costs `stopScore` times a touchdown times the chance their fastest runner
+  covers a kick-off drive in those turns. The drive is the pitch less
+  `kickDepth`, and the chance counts the Rushes he would need.
+- A park pays the dice on the way, as a failed scoring run does. If the
+  engine has flagged him as Stalling, because he began his activation able to
+  score without dice, the crowd may hit him when it ends: a D6 at or above the
+  turn number, or a Gutter Bowl bottle on a 2+, with Steady Footing's 6 to
+  stay up and a bottle's Injury roll priced. A hit costs the turnover, our
+  player down and the ball.
+- On the parking square he risks the opponent's turn: a marker's block or one
+  blitzer who can reach him, as a punt's catcher does. Then he must still
+  reach the end zone in the turns left, Rushes priced, and the opponent gets
+  one turn less to reply.
+- Keeping the ball without acting prices his own square the same way, with no
+  dice and no crowd, since a turn that ends before he acts is not Stalling.
+
+The best of the three wins, and a tie goes to scoring now. Parking squares
+that price the same go to the one farthest from the opponents and the
+sideline. Until 4 December the coach parked only on squares reached with no
+dice, out of every opponent's reach and outside Gutter Bowl, valued a park at
+half a touchdown and never weighed scoring now or the crowd. One use of that
+old rule is left: a Fumblerooski drop charges its new holder the crowd's roll
+only when the old rule would have parked him.
+
+The throwing squares and the stall pricing went through the lab on 4 and 5
+December, against main b2137b3db:
+
+- The planner screens took +0.04 points share, −0.24 to +0.31, for the
+  throwing squares and −0.01, −0.04 to +0.00, for stalling.
+- The Hard pilot played 10 pairs per game type at 4 samples, 304 scored
+  games. It took −0.16, −1.97 to +1.64, or +1.36 net of luck. By game type it
+  was Sevens +0.00, Street Bowl −1.25, −3.12 to +0.00, Gutter Bowl +1.39 and
+  Beach Bowl −0.62. No game type and no team-feature bucket lay wholly below
+  zero. Sevens and Gutter Bowl each lost one pair to an engine finding.
+- The new choices are rare. Over 320 team-matches a side the coach threw one
+  pass after a move under 70%, parked 5 times against frozen main's 9, and
+  the crowd never rolled.
+
+A change that only removes fixed rules ships on its Hard pilot (owner, 4
+December), so this one skipped the full run. It costs no time: 401 ms per
+decision at Hard against main's 417.
 
 ### Punt
 

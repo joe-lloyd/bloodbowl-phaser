@@ -99,14 +99,23 @@ export function lateMoveValue({
   );
 }
 
+export function reachChance(
+  board: Board,
+  player: Player,
+  { left, turns }: { left: number; turns: number }
+): number {
+  const walked = turns * player.stats.MA;
+  if (left <= walked) return 1;
+  if (left > turns * nextTurnReach(player)) return 0;
+  return rushChance(board, player) ** (left - walked);
+}
+
 export const scoresNextTurn = (board: Board, carrier: Player): number =>
   board.opponentTurnsLeft === 0 ? 0 : reachesGoal(board, carrier);
 
 export function reachesGoal(board: Board, carrier: Player): number {
   const left = toGoal(board, carrier.gridPosition, carrier.teamId);
-  if (left <= carrier.stats.MA) return 1;
-  if (left > nextTurnReach(carrier)) return 0;
-  return rushChance(board, carrier) ** (left - carrier.stats.MA);
+  return reachChance(board, carrier, { left, turns: 1 });
 }
 
 function rushChance(board: Board, player: Player): number {
@@ -129,6 +138,21 @@ export function markRisk(c: Context, carrier: Player, at: Square): number {
     marks += down / 0.5;
   }
   return marks;
+}
+
+export function stripChance(c: Context, holder: Player, at: Square): number {
+  const marked = Math.min(1, markRisk(c, holder, at) / 2);
+  const blitzer = c.board.theirs.some(
+    (o) =>
+      hasTackleZone(o) &&
+      distance(o.gridPosition, at) > 1 &&
+      distance(o.gridPosition, at) <= nextTurnReach(o) + 1
+  );
+  const has = (skill: SkillType) => Number(hasSkill(holder.skills, skill));
+  const blitz = blitzer
+    ? (3 - has(SkillType.DODGE) - has(SkillType.BLOCK)) / 6
+    : 0;
+  return 1 - (1 - marked) * (1 - blitz);
 }
 
 const worstHits = memoOn<number>();

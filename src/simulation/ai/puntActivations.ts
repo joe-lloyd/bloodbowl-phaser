@@ -13,11 +13,10 @@ import { isOnPitch } from "../../game/rules/pitchSquares";
 import { catchTarget, pickupTarget } from "../../game/rules/rollPreview";
 import { rushAllowance } from "../../game/skills/movement";
 import { hasTackleZone } from "../../types/Player";
-import { SkillType, hasSkill } from "../../types/Skills";
 import { type RollTarget, d6, sequenceChance } from "./chance";
 import { type Route } from "./routes";
 import { rushTarget } from "./routeRules";
-import { markRisk, nextTurnReach } from "./latePlans";
+import { nextTurnReach, stripChance } from "./latePlans";
 import {
   DIRS,
   templateOffset,
@@ -81,21 +80,6 @@ function replyLoss(c: Context, at: Square): number {
         turns * nextTurnReach(o)
   );
   return scores ? w.ballLoss : 0;
-}
-
-function stripChance(c: Context, holder: Player, at: Square): number {
-  const marked = Math.min(1, markRisk(c, holder, at) / 2);
-  const blitzer = c.board.theirs.some(
-    (o) =>
-      hasTackleZone(o) &&
-      distance(o.gridPosition, at) > 1 &&
-      distance(o.gridPosition, at) <= nextTurnReach(o) + 1
-  );
-  const has = (skill: SkillType) => Number(hasSkill(holder.skills, skill));
-  const blitz = blitzer
-    ? (3 - has(SkillType.DODGE) - has(SkillType.BLOCK)) / 6
-    : 0;
-  return 1 - (1 - marked) * (1 - blitz);
 }
 
 function unclaimed(punt: Punt, at: Square): number {

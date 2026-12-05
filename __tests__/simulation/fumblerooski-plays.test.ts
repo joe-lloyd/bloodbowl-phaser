@@ -122,22 +122,29 @@ const leavesBall = (subject: HeadlessGame) => {
 };
 
 describe("the owner's Fumblerooski plays", () => {
-  it("drops for a team-mate beside a Disturbing Presence, and hands off without one", async () => {
-    const near = match({
-      team1Placements: [carrier(), runner()],
-      team2Placements: [{ playerIndex: 0, x: 3, y: 2 }, disturbing],
-    });
-    expect([await opening(near, 2), await opening(plain(), 2)]).toEqual([DROP, HAND_OFF]);
+  it("drops for a team-mate beside a Disturbing Presence while the opponent can reply, and hands off on the last turn", async () => {
+    const near = (turn: number) =>
+      match({
+        turn,
+        team1Placements: [carrier(), runner()],
+        team2Placements: [{ playerIndex: 0, x: 3, y: 2 }, disturbing],
+      });
+    const open = match({ turn: 3, team1Placements: [carrier(), runner()] });
+    expect([
+      await opening(near(3), 2),
+      await opening(open, 2),
+      await opening(near(6), 2),
+    ]).toEqual([DROP, ["team1-player-2 move", "move"], HAND_OFF]);
   });
 
-  it("drops past Animosity's 2+, and hands off without it", async () => {
+  it("hands off past Animosity's 2+ on the last turn, as it does without it", async () => {
     const animosity = match({
       team1Placements: [
         carrier({ skills: [{ type: SkillType.ANIMOSITY, parameter: "all" }] }),
         runner(),
       ],
     });
-    expect([await opening(animosity, 2), await opening(plain(), 2)]).toEqual([DROP, HAND_OFF]);
+    expect([await opening(animosity, 2), await opening(plain(), 2)]).toEqual([HAND_OFF, HAND_OFF]);
   });
 
   it("relays by a drop once the Hand-off is spent, and hands off while it is free", async () => {
@@ -145,14 +152,14 @@ describe("the owner's Fumblerooski plays", () => {
     expect([await opening(spent, 2), await opening(plain(), 2)]).toEqual([DROP, HAND_OFF]);
   });
 
-  it("ferries a loose ball to the runner, and runs with it when no runner is near", async () => {
+  it("ferries a loose ball to the runner on the last turn, and stops once he has it when no runner is near", async () => {
     const ball = { ballPosition: { x: 11, y: 5 } };
     const lineman: PlayerPlacement = { playerIndex: 0, x: 10, y: 5 };
     const ferry = match({ ...ball, team1Placements: [lineman, runner()] });
     const alone = match({ ...ball, team1Placements: [lineman] });
     expect([await opening(ferry, 3), await opening(alone, 3)]).toEqual([
       ["team1-player-1 move", "move", "drop 12,6"],
-      ["team1-player-1 move", "move", "move"],
+      ["team1-player-1 move", "move", "end-activation"],
     ]);
   });
 
@@ -168,6 +175,7 @@ describe("the owner's Fumblerooski plays", () => {
     const beast = (skills: SkillType[]) =>
       match(
         {
+          turn: 3,
           team1Roster: RosterName.CHAOS_CHOSEN,
           team1Placements: [
             carrier({ skills, stats: { MA: 4, AG: 2 } }),
