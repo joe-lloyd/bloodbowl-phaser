@@ -485,6 +485,37 @@ describe("Multiple Block", () => {
     });
   });
 
+  it.each([
+    {
+      first: "Stand Firm refuses the push",
+      dice: [5, 1, 1, 3],
+      skills: [],
+      firstSkills: [SkillType.STAND_FIRM],
+      answers: [{ type: "use-reaction", accept: true }],
+    },
+    {
+      first: "Steady Footing saves the blocker from a Skull",
+      dice: [1, 6, 3],
+      skills: [SkillType.STEADY_FOOTING],
+      firstSkills: [],
+      answers: [],
+    },
+  ])("keeps the blocker active for the second Block when $first", async ({ dice, skills, firstSkills, answers }) => {
+    const { game, start, run, attacker, second } = multipleBlock({ dice, skills, firstSkills });
+
+    await start();
+    let next = await run({ type: "choose-block-result", index: 0 });
+    for (const answer of answers) next = await run(answer);
+
+    expect(next.pendingDecision).toMatchObject({
+      type: "block-dice",
+      defenderId: fixtureValue(second).id,
+    });
+    expect(game.ctx.gameService.getState().activePlayer?.id).toBe(
+      fixtureValue(attacker).id
+    );
+  });
+
   it("offers Pile Driver on the second target once both Blocks resolve", async () => {
     const { start, run, rolled, attacker, second } = multipleBlock({
       dice: [3, 2, 1, 1],
