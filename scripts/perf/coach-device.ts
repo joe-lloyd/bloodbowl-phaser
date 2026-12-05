@@ -111,8 +111,15 @@ async function openPhone(): Promise<{ browser: Browser; page: Page }> {
   return { browser, page };
 }
 
+const COOL_LIMIT_MS = 20 * 60_000;
+
 async function coolDown(): Promise<void> {
-  for (let battery = reading().batteryC; coolTo !== null && battery !== null && battery > coolTo; battery = reading().batteryC) {
+  const giveUpAt = Date.now() + COOL_LIMIT_MS;
+  for (
+    let battery = reading().batteryC;
+    coolTo !== null && battery !== null && battery > coolTo && Date.now() < giveUpAt;
+    battery = reading().batteryC
+  ) {
     process.stdout.write(`\rcooling: battery ${battery.toFixed(1)} °C, waiting for ${coolTo.toFixed(1)} °C`);
     await pause(30_000);
     stop.signal.throwIfAborted();
