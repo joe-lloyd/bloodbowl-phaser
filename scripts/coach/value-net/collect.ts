@@ -1,5 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { z } from "zod";
+import { parseJson } from "../../../src/boundary/json";
 import type { GameFork } from "../../../src/headless/HeadlessGame";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { type Coach } from "../../../src/simulation/coach";
@@ -21,10 +23,10 @@ import { GamePhase } from "../../../src/types/GameState";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { labInventory } from "../policy-lab/teams";
 
-console.log = () => {};
-console.info = () => {};
-console.debug = () => {};
-console.warn = () => {};
+console.log = () => undefined;
+console.info = () => undefined;
+console.debug = () => undefined;
+console.warn = () => undefined;
 
 interface Capture {
   bytes: Uint8Array;
@@ -111,11 +113,14 @@ function loggingCoach(shard: Shard, samples: number): Coach {
   };
 }
 
+const bytesOf = (view: Float32Array | Int32Array) =>
+  Buffer.from(view.buffer, view.byteOffset, view.byteLength);
+
 function flush(shard: Shard, rosters: readonly string[]): void {
   const file = (name: string) => path.join(shard.out, name);
   appendFileSync(file("X.u8"), Buffer.concat(shard.x));
-  appendFileSync(file("Y.f32"), Buffer.from(Float32Array.from(shard.y).buffer));
-  appendFileSync(file("K.i32"), Buffer.from(Int32Array.from(shard.k).buffer));
+  appendFileSync(file("Y.f32"), bytesOf(Float32Array.from(shard.y)));
+  appendFileSync(file("K.i32"), bytesOf(Int32Array.from(shard.k)));
   if (shard.roots.length > 0) appendFileSync(file("roots.jsonl"), shard.roots.join("\n") + "\n");
   appendFileSync(
     file("games.jsonl"),
@@ -158,7 +163,7 @@ async function playGame(settings: Settings, seed: number): Promise<void> {
 
 function flag(args: readonly string[], name: string, fallback: string): string {
   const at = args.indexOf(`--${name}`);
-  return at >= 0 ? (args[at + 1] ?? fallback) : fallback;
+  return at === -1 ? fallback : (args[at + 1] ?? fallback);
 }
 
 function readSettings(args: readonly string[]) {
@@ -178,18 +183,13 @@ function readSettings(args: readonly string[]) {
   };
 }
 
+const playedSchema = z.object({ seed: z.number() });
+
 function playedSeeds(out: string): Set<number> {
   const file = path.join(out, "games.jsonl");
   if (!existsSync(file)) return new Set();
-  return new Set(
-    readFileSync(file, "utf8")
-      .split("\n")
-      .filter(Boolean)
-      .map((line) => {
-        const parsed: unknown = JSON.parse(line);
-        return typeof parsed === "object" && parsed !== null && "seed" in parsed ? Number(parsed.seed) : Number.NaN;
-      })
-  );
+  const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
+  return new Set(lines.map((line) => parseJson(line, playedSchema).seed));
 }
 
 const settings = readSettings(process.argv.slice(2));
@@ -199,5 +199,6 @@ for (let seed = settings.seed; seed < settings.seed + settings.games; seed++) {
   if (done.has(seed)) continue;
   const started = Date.now();
   await playGame(settings, seed);
-  process.stderr.write(`done ${String(seed)} ${String(Math.round((Date.now() - started) / 1000))}s\n`);
+  const seconds = Math.round((Date.now() - started) / 1000);
+  process.stderr.write(`done ${String(seed)} ${String(seconds)}s\n`);
 }

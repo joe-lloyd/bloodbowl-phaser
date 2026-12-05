@@ -120,9 +120,25 @@ const within = (at: Square, players: readonly FieldPlayer[], reach: number) =>
   players.filter((p) => standing(p) && distance(p.gridPosition, at) <= reach)
     .length;
 
-function slotFields(lens: Lens, player: FieldPlayer, enemies: readonly FieldPlayer[]): number[] {
+const STATUS_BITS = [
+  PlayerStatus.ACTIVE,
+  PlayerStatus.PRONE,
+  PlayerStatus.STUNNED,
+] as const;
+
+const OUT = new Set<PlayerStatus>([
+  PlayerStatus.KO,
+  PlayerStatus.INJURED,
+  PlayerStatus.DEAD,
+]);
+
+interface Side {
+  friends: readonly FieldPlayer[];
+  enemies: readonly FieldPlayer[];
+}
+
+function slotFields(lens: Lens, player: FieldPlayer, { friends, enemies }: Side): number[] {
   const at = player.gridPosition;
-  const friends = player.teamId === lens.board.us ? lens.board.ours : lens.board.theirs;
   const { stats } = player;
   return [
     1,
@@ -133,9 +149,7 @@ function slotFields(lens: Lens, player: FieldPlayer, enemies: readonly FieldPlay
     stats.AG,
     stats.PA,
     stats.AV,
-    player.status === PlayerStatus.ACTIVE ? 1 : 0,
-    player.status === PlayerStatus.PRONE ? 1 : 0,
-    player.status === PlayerStatus.STUNNED ? 1 : 0,
+    ...STATUS_BITS.map((status) => (player.status === status ? 1 : 0)),
     holdsBall(lens, player) ? 1 : 0,
     enemies.filter((e) => hasTackleZone(e) && distance(e.gridPosition, at) === 1).length,
     hasTackleZone(player) ? 1 : 0,
@@ -155,14 +169,15 @@ function holdsBall(lens: Lens, player: FieldPlayer): boolean {
   );
 }
 
-function slotBytes(lens: Lens, player: FieldPlayer, enemies: readonly FieldPlayer[]): number[] {
+function slotBytes(lens: Lens, player: FieldPlayer, side: Side): number[] {
   return [
-    ...slotFields(lens, player, enemies),
+    ...slotFields(lens, player, side),
     ...ENCODED_SKILLS.map((skill) => (hasSkill(player.skills, skill) ? 1 : 0)),
   ];
 }
 
 function teamSlots(lens: Lens, team: readonly FieldPlayer[], enemies: readonly FieldPlayer[]): number[] {
+  const side = { friends: team, enemies };
   const focus = lens.ball ?? pitchCentre();
   const ordered = [...team].sort(
     (a, b) =>
@@ -174,7 +189,7 @@ function teamSlots(lens: Lens, team: readonly FieldPlayer[], enemies: readonly F
     const player = ordered[slot];
     bytes.push(
       ...(player
-        ? slotBytes(lens, player, enemies)
+        ? slotBytes(lens, player, side)
         : Array.from({ length: SLOT_SIZE }, () => 0))
     );
   }
@@ -182,12 +197,8 @@ function teamSlots(lens: Lens, team: readonly FieldPlayer[], enemies: readonly F
 }
 
 const outOf = (board: Board, team: string) =>
-  (board.gs.getTeam(team)?.players ?? []).filter(
-    (p) =>
-      p.status === PlayerStatus.KO ||
-      p.status === PlayerStatus.INJURED ||
-      p.status === PlayerStatus.DEAD
-  ).length;
+  (board.gs.getTeam(team)?.players ?? []).filter((p) => OUT.has(p.status))
+    .length;
 
 function ballBytes(lens: Lens): number[] {
   const first = lens.board.balls[0];

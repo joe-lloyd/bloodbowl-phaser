@@ -12,6 +12,6 @@ describe("value network forward pass", () => {
       })
     );
     for (const [i, value] of got.entries())
-      expect(value).toBeCloseTo(probe.expect[i] ?? Number.NaN, 4);
+      expect(value).toBeCloseTo(probe.expect[i] ?? NaN, 4);
   });
 });

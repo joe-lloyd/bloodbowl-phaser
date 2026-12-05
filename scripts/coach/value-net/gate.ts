@@ -84,8 +84,8 @@ async function searchable(root: Root): Promise<number> {
 
 function readRoots(dir: string): Root[] {
   const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith("roots.jsonl"))
-    .toSorted();
+    .filter((file) => file.endsWith("roots.jsonl"));
+  files.sort();
   return files.flatMap((file) =>
     readFileSync(path.join(dir, file), "utf8")
       .split("\n")
