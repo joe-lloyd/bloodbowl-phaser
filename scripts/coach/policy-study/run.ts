@@ -184,6 +184,8 @@ function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));
   renameSync(file + ".tmp", file);
 }
+const DECLARE = "declare-action";
+
 function pendingDetail(pending: PendingDecision): string {
   if (pending.type === "reaction") return pending.skill;
   if (pending.type === "inducement-choice") return pending.kind;
@@ -204,10 +206,18 @@ function commandVerdict(command: HeadlessCommand): string | null {
   return command.type === "choose-foul-assists" ? String(command.count) : null;
 }
 
+function stepKey(command: HeadlessCommand): string | null {
+  if (command.type === "throw-teammate")
+    return `throw-teammate:swoop:${command.swoopFacing ?? "none"}`;
+  return command.type === DECLARE && command.razzleDazzle
+    ? `razzle-dazzle:${command.action}`
+    : null;
+}
+
 function choiceKey(context: CoachContext, choice: CoachChoice) {
   const command = context.point.candidates[choice.index]?.commands[0];
-  if (command?.type === "throw-teammate")
-    return `throw-teammate:swoop:${command.swoopFacing ?? "none"}`;
+  const step = command && stepKey(command);
+  if (step) return step;
   const pending = context.point.pending;
   const verdict = command && commandVerdict(command);
   return verdict && pending
@@ -230,13 +240,13 @@ function track(coach: Coach, collectPlans = false) {
       if (collectPlans) opportunities.observe(context, choice, decisions);
       decisions++;
       if (
-        command?.type === "declare-action" &&
+        command?.type === DECLARE &&
         choice.note?.startsWith("moves to feed")
       )
         selected["feedingSupport"] = (selected["feedingSupport"] ?? 0) + 1;
       if (command) {
         const key =
-          command.type === "declare-action"
+          command.type === DECLARE
             ? `declare:${command.action}${command.blockReplacement ? ":" + command.blockReplacement : ""}`
             : command.type === "special-action"
               ? `special:${command.action}`

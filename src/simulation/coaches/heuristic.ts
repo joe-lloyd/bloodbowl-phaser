@@ -416,16 +416,22 @@ function readBoard(context: CoachContext): Board {
   };
 }
 
+function razzleDazzle(candidate: Candidate): boolean {
+  const [command] = candidate.commands;
+  return command.type === "declare-action" && command.razzleDazzle === true;
+}
+
 export function rankCandidates(context: CoachContext) {
   const board = readBoard(context);
-  return context.point.candidates.map((candidate, index) => ({
-    candidate,
-    index,
-    score:
-      (blockDieScore(candidate, context, board) ??
-        scoreCandidate(candidate, board)) +
-      context.rng.next() * 0.5,
-  }));
+  const ranked: { candidate: Candidate; index: number; score: number }[] = [];
+  for (const [index, candidate] of context.point.candidates.entries()) {
+    if (razzleDazzle(candidate)) continue;
+    const score =
+      blockDieScore(candidate, context, board) ??
+      scoreCandidate(candidate, board);
+    ranked.push({ candidate, index, score: score + context.rng.next() * 0.5 });
+  }
+  return ranked;
 }
 
 export const heuristicCoach: Coach = {
