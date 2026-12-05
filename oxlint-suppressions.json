@@ -3136,14 +3136,6 @@
       "count": 1
     }
   },
-  "src/competition/computerTeamTemplates.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    }
-  },
   "src/competition/computerTeams.ts": {
     "complexity": {
       "count": 1
