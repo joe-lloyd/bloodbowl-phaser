@@ -1,16 +1,17 @@
 import { canEdit } from "../../../game/rules/teamEditLegality";
 import { isActiveTeam } from "../../../game/rules/teamLifecycle";
-import { freeRosterNumber } from "../../../game/rules/playerSlots";
 import type { Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
 
 export interface Fired {
   player: Player;
   refund: number;
+  before: Team;
+  after: Team;
 }
 
 export type FireResult =
-  | { kind: "fired"; team: Team; fired: Fired }
+  | { kind: "fired"; fired: Fired }
   | { kind: "refused"; reason: string }
   | { kind: "missing" };
 
@@ -20,20 +21,10 @@ export function fireFromTeam(team: Team, playerId: string): FireResult {
   const player = team.players.find((p) => p.id === playerId);
   if (!player) return { kind: "missing" };
   const refund = isActiveTeam(team) ? 0 : Math.floor(player.cost);
-  return {
-    kind: "fired",
-    team: { ...team, players: team.players.filter((p) => p.id !== playerId), treasury: team.treasury + refund },
-    fired: { player, refund },
-  };
+  const after = { ...team, players: team.players.filter((p) => p.id !== playerId), treasury: team.treasury + refund };
+  return { kind: "fired", fired: { player, refund, before: team, after } };
 }
 
-export function rehire(team: Team, fired: Fired): Team {
-  const taken = team.players.some((p) => p.number === fired.player.number);
-  const number = taken ? freeRosterNumber(team) : fired.player.number;
-  if (number === null) return team;
-  return {
-    ...team,
-    players: [...team.players, { ...fired.player, number }],
-    treasury: team.treasury - fired.refund,
-  };
+export function undoable(team: Team | null, fired: Fired | null): Fired | null {
+  return team !== null && fired?.after === team ? fired : null;
 }

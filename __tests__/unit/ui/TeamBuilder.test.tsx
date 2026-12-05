@@ -389,6 +389,21 @@ describe("TeamBuilder opening a player", () => {
     expect(document.querySelector('[data-testid="fire-undo"]')).toBeNull();
   });
 
+  it("drops Undo once the coach changes the team after a fire", async () => {
+    await renderSavedTeam();
+    const clickOn = (selector: string) => {
+      act(() => {
+        fixtureValue(document.querySelector(selector)).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    };
+    clickOn('[data-testid="roster-row-1"] [data-testid="player-menu"]');
+    clickOn('[data-testid="fire-player"]');
+    clickOn('[data-testid="confirm-fire"]');
+    expect(document.querySelector('[data-testid="fire-undo"]')).not.toBeNull();
+    moveSlot(2, 1);
+    expect(document.querySelector('[data-testid="fire-undo"]')).toBeNull();
+  });
+
   it("opens a player of an unchanged saved team without asking", async () => {
     const team = await renderSavedTeam();
     const confirmSpy = vi.spyOn(globalThis, "confirm");
