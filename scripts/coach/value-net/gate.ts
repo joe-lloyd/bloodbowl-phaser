@@ -42,8 +42,19 @@ interface Variant {
   rngSeed: number;
 }
 
+const SHARED_DICE = 0x5eed;
+
+function equalTime(refit: EvaluationWeights | null, samples: number, cut: number): Variant[] {
+  const list: Variant[] = [
+    { name: "full", samples, rngSeed: SHARED_DICE },
+    { name: `net${String(cut)}`, samples: cut, handOver: valueNetScore, rngSeed: SHARED_DICE },
+  ];
+  if (refit) list.push({ name: `refit${String(cut)}`, samples: cut, handOver: (board) => evaluate(board, refit), rngSeed: SHARED_DICE });
+  return list;
+}
+
 function variants(refit: EvaluationWeights | null, samples: number): Variant[] {
-  const shared = 0x5eed;
+  const shared = SHARED_DICE;
   const list: Variant[] = [
     { name: "reference", samples: 32, rngSeed: 0x7e7 },
     { name: "full", samples, rngSeed: shared },
@@ -100,7 +111,7 @@ function readSettings(args: readonly string[]) {
   const dir = flag(args, "roots", "");
   const out = flag(args, "out", "");
   if (!dir || !out)
-    throw new Error("usage: gate.ts --roots <data dir> --out <file> [--per-type 130] [--shard 0 --shards 1] [--samples 8] [--refit weights.json]");
+    throw new Error("usage: gate.ts --roots <data dir> --out <file> [--per-type 130] [--shard 0 --shards 1] [--samples 8] [--refit weights.json] [--equal-time 24]");
   const refitFile = flag(args, "refit", "");
   return {
     dir,
@@ -109,6 +120,7 @@ function readSettings(args: readonly string[]) {
     shard: Number(flag(args, "shard", "0")),
     shards: Number(flag(args, "shards", "1")),
     samples: Number(flag(args, "samples", "8")),
+    cut: Number(flag(args, "equal-time", "0")),
     refit: refitFile ? parseJson(readFileSync(refitFile, "utf8"), refitSchema) : null,
   };
 }
@@ -144,7 +156,10 @@ async function judge(root: Root, list: readonly Variant[]) {
 
 const settings = readSettings(process.argv.slice(2));
 const done = finished(settings.out);
-const list = variants(asWeights(settings.refit), settings.samples);
+const list =
+  settings.cut > 0
+    ? equalTime(asWeights(settings.refit), settings.samples, settings.cut)
+    : variants(asWeights(settings.refit), settings.samples);
 const chosen = pickRoots(readRoots(settings.dir), settings.perType);
 for (const [at, root] of chosen.entries()) {
   if (at % settings.shards !== settings.shard || done.has(at)) continue;
