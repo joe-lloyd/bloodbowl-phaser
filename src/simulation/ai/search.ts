@@ -5,7 +5,7 @@ import { enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import { type Activation, activations, planIdentity } from "./activations";
-import { readBoard } from "./board";
+import { type Board, readBoard } from "./board";
 import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
   type PlannerCoach,
@@ -82,7 +82,10 @@ interface ScorePlayoutArgs {
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
   deadlineAt?: number | undefined;
+  handOver?: HandOverValue | undefined;
 }
+
+export type HandOverValue = (board: Board) => number | undefined;
 
 export async function scorePlayout({
   root,
@@ -94,6 +97,7 @@ export async function scorePlayout({
   evaluation,
   memo,
   deadlineAt,
+  handOver,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
@@ -107,14 +111,15 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  await finishPlayout({
+  const cut = await finishPlayout({
     game,
     us,
     startScore,
     step: { policy, rng, memo },
     deadlineAt,
+    handOver,
   });
-  return evaluate(readBoard(game, us), evaluation);
+  return cut ?? evaluate(readBoard(game, us), evaluation);
 }
 
 interface PlayoutStep {
@@ -129,7 +134,11 @@ interface FinishPlayoutArgs {
   startScore: GameState["score"];
   step: PlayoutStep;
   deadlineAt: number | undefined;
+  handOver: HandOverValue | undefined;
 }
+
+const ourTurn = (game: HeadlessGame, us: string) =>
+  game.ctx.gameService.getState().activeTeamId === us;
 
 async function finishPlayout({
   game,
@@ -137,24 +146,26 @@ async function finishPlayout({
   startScore,
   step,
   deadlineAt,
-}: FinishPlayoutArgs): Promise<void> {
+  handOver,
+}: FinishPlayoutArgs): Promise<number | undefined> {
   let handedOver = false;
+  let wasOurs = ourTurn(game, us);
   const seats = game.ctx.gameService.getSeating().seats.length;
   const commands = (PLAYOUT_COMMANDS * seats) / 2;
   for (let steps = 0; steps < commands; steps++) {
-    if (game.ctx.gameService.getState().activeTeamId !== us) handedOver = true;
+    const ours = ourTurn(game, us);
+    handedOver ||= !ours;
     if (
       pastDeadline(deadlineAt) ||
-      playoutOver({
-        game: game,
-        us: us,
-        startScore: startScore,
-        handedOver: handedOver,
-      })
+      playoutOver({ game, us, startScore, handedOver })
     )
-      break;
-    if (await playStep(game, step)) break;
+      return undefined;
+    const cut = wasOurs && !ours ? handOver?.(readBoard(game, us)) : undefined;
+    if (cut !== undefined) return cut;
+    wasOurs = ours;
+    if (await playStep(game, step)) return undefined;
   }
+  return undefined;
 }
 
 async function chosenCommands(
