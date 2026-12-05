@@ -38,7 +38,7 @@ Chrome on the phone past its first-run screens. Unlock the phone and keep its
 screen awake: Chrome throttles a hidden tab.
 
 ```sh
-pnpm perf:coach-device --serial <adb serial> --cool-to 30
+pnpm perf:coach-device --serial <adb serial> --cool-to 32
 ```
 
 The script:
