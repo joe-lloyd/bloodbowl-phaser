@@ -38,7 +38,7 @@ Chrome on the phone past its first-run screens. Unlock the phone and keep its
 screen awake: Chrome throttles a hidden tab.
 
 ```sh
-pnpm perf:coach-device --serial <adb serial> --cool-to 32
+pnpm perf:coach-device --serial <adb serial> --cool-to 33
 ```
 
 The script:
@@ -61,7 +61,7 @@ Options:
 | `--serial` | none | The phone's adb serial |
 | `--cells` | all four | A comma-separated list of cells |
 | `--declarations` | 400 | Declarations per cell |
-| `--cool-to` | no wait | Before each cell, wait until the battery is at or below this temperature in °C |
+| `--cool-to` | no wait | Before each cell, wait up to 20 minutes for the battery to reach this temperature in °C |
 | `--port`, `--devtools-port` | 4317, 9231 | Local ports for the page and DevTools |
 | `--out` | `sim-results/coach-device/<time>` | Output folder |
 | `--no-build` | off | Serve the last build |
