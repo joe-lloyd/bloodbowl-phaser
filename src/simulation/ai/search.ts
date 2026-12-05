@@ -16,6 +16,7 @@ import {
   noteFor,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
+import { valueNetScore } from "./valueNet";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
@@ -25,6 +26,8 @@ export interface SearchBudget {
   options: number;
 
   deadlineMs?: number;
+
+  valueNet?: boolean;
 }
 
 export const BUDGETS = {
@@ -85,7 +88,11 @@ interface ScorePlayoutArgs {
   handOver?: HandOverValue | undefined;
 }
 
-export type HandOverValue = (board: Board) => number | undefined;
+export type HandOverValue = (board: Board) => number | null;
+
+export const valueNetHandOver = (
+  on: boolean | undefined
+): HandOverValue | undefined => (on ? valueNetScore : undefined);
 
 export async function scorePlayout({
   root,
@@ -160,8 +167,9 @@ async function finishPlayout({
       playoutOver({ game, us, startScore, handedOver })
     )
       return undefined;
-    const cut = wasOurs && !ours ? handOver?.(readBoard(game, us)) : undefined;
-    if (cut !== undefined) return cut;
+    const cut =
+      wasOurs && !ours && handOver ? handOver(readBoard(game, us)) : null;
+    if (cut !== null) return cut;
     wasOurs = ours;
     if (await playStep(game, step)) return undefined;
   }
@@ -273,7 +281,11 @@ export interface PlayoutRound {
 
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
-function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
+function playoutsHere(
+  w: Weights,
+  evaluation: EvaluationWeights | undefined,
+  handOver: HandOverValue | undefined
+): Playouts {
   const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     let memo = memos.get(root);
@@ -294,6 +306,7 @@ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
             evaluation,
             memo,
             deadlineAt,
+            handOver,
           })
         );
       }
@@ -309,6 +322,7 @@ interface SearchCoachOptions {
   budget: SearchBudget;
   playouts?: Playouts;
   evaluation?: EvaluationWeights;
+  handOver?: HandOverValue;
 }
 
 interface SearchEnvironment {
@@ -475,7 +489,13 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     weights,
     environment: {
       budget: options.budget,
-      playouts: options.playouts ?? playoutsHere(weights, options.evaluation),
+      playouts:
+        options.playouts ??
+        playoutsHere(
+          weights,
+          options.evaluation,
+          options.handOver ?? valueNetHandOver(options.budget.valueNet)
+        ),
     },
   };
   return {

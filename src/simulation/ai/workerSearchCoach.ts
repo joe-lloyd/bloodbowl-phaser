@@ -90,9 +90,14 @@ function portable(plan: Activation): Activation {
   return { ...plan, intent: { ...intent, route: plainRoute(intent.route) } };
 }
 
+interface PlayoutSettings {
+  weights: Weights | undefined;
+  valueNet: boolean;
+}
+
 async function workerPlayouts(
   pool: WorkerPool,
-  weights: Weights | undefined,
+  { weights, valueNet }: PlayoutSettings,
   round: PlayoutRound
 ): Promise<number[][]> {
   const { root, us, indices, seeds, deadlineAt } = round;
@@ -123,6 +128,7 @@ async function workerPlayouts(
         jobs: share.map(({ job }) => job),
         ...(deadlineAt !== undefined && { deadlineAt }),
         ...(weights && { weights }),
+        ...(valueNet && { valueNet }),
       });
       for (const [k, { index }] of share.entries()) {
         scores[index] = got[k] ?? null;
@@ -149,8 +155,11 @@ export function createWorkerSearchCoach(
     nextId: 1,
     searches: new WeakMap(),
   };
-  const playouts: Playouts = (round) =>
-    workerPlayouts(pool, options.weights, round);
+  const settings = {
+    weights: options.weights,
+    valueNet: options.budget.valueNet ?? false,
+  };
+  const playouts: Playouts = (round) => workerPlayouts(pool, settings, round);
   return {
     ...createSearchCoach({
       budget: options.budget,

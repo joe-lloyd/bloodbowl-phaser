@@ -77,7 +77,7 @@ function loggingPlayouts(shard: Shard): Playouts {
           root, us, index, seed, openingPlan: plans?.[k], memo,
           handOver: (board) => {
             seen.push(capture(board));
-            return undefined;
+            return null;
           },
         });
         for (const one of seen) record(shard, one, score);
