@@ -24,7 +24,7 @@ The schedule includes all 410 snapshots: 82 native public recipes, 164 focused a
 
 Each seed block has four games. The candidate uses team A on both physical sides, then team B on both sides, against the archived opponent. The full run has 3,280 matches and 820 blocks. The smoke run takes 24 whole blocks involving Vampire or Multiple Block builds on a separate 12-million seed range. Confirmation defaults to 13 million; `--seed-base` permits a disjoint range after a correction. This is a balanced sample, not a round-robin of every possible pair.
 
-The worker saves initial teams and command traces, immediately replays each game, and compares its final state hash and all authoritative event counters. Results use atomic writes. Resume requires identical source digests, baseline digests and jobs; changing report or dashboard files is allowed. A failed worker fails the pool. Engine findings remain in results and block promotion.
+The worker saves initial teams and command traces, immediately replays each game, and compares its final state hash and all authoritative event counters. Results use atomic writes. Resume requires identical source digests, baseline digests and jobs; changing report or dashboard files is allowed. A failed worker fails the pool. Each worker's heap is capped at 512 MB with `--max-old-space-size=512`, about five times the largest live heap a Hard search reached; pass your own `--max-old-space-size` to node to change it. Engine findings remain in results and block promotion.
 
 ## Publish evidence
 
