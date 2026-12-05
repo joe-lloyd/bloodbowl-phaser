@@ -35,10 +35,10 @@ afterEach(() => {
 });
 
 describe("the Deathbowl rules record", () => {
-  it("plays 8 turns a half and sets up 7, 3 on the line, none wide (DB-F1, DB-S1)", () => {
+  it("plays 6 turns a half and sets up 7, 3 on the line, none wide (DB-F1, DB-S1)", () => {
     const rules = matchTypeRules("deathbowl");
 
-    expect(rules.turnsPerHalf).toBe(8);
+    expect(rules.turnsPerHalf).toBe(6);
     expect(rules.setup).toEqual({
       maxOnPitch: 7,
       minOnLineOfScrimmage: 3,
@@ -108,7 +108,7 @@ describe("the active rules", () => {
       gameType: "deathbowl",
       venue: "deathbowl",
     });
-    expect(GameConfig.TURNS_PER_HALF).toBe(8);
+    expect(GameConfig.TURNS_PER_HALF).toBe(6);
   });
 
   it("refuses the arena for a two-team game type", () => {

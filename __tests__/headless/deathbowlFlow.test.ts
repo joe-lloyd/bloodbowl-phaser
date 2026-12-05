@@ -137,7 +137,7 @@ describe("roll-off and turn order (DB-S3)", () => {
       "H1 seat2 2",
     ]);
     expect(turns.slice(-5)).toEqual([
-      "H1 seat1 8",
+      "H1 seat1 6",
       "H2 seat1 1",
       "H2 seat0 1",
       "H2 seat3 1",
@@ -156,15 +156,15 @@ describe("roll-off and turn order (DB-S3)", () => {
   });
 });
 
-describe("two halves of eight turns (DB-F1)", () => {
-  it("plays 64 turns when every team ends every turn at once, then ends the match", async () => {
+describe("two halves of six turns (DB-F1)", () => {
+  it("plays 48 turns when every team ends every turn at once, then ends the match", async () => {
     const game = deathbowlGame();
     await setUpAll(game);
     const turns = await endTurnsUntil(
       game,
       () => game.ctx.gameService.getPhase() === GamePhase.GAME_OVER
     );
-    expect(turns).toHaveLength(64);
+    expect(turns).toHaveLength(48);
     expect(game.ctx.gameService.getState().result).toEqual({ reason: "completed" });
   });
 });

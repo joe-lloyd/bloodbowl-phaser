@@ -58,7 +58,7 @@ Squares are numbered from 0 in the top-left corner of a 21 by 21 grid.
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| DB-F1 | Two halves of 8 turns for each team. No extra time. | ok |
+| DB-F1 | Two halves of 6 turns for each team, as in Sevens. No extra time. | differs: the NAF text plays to time, with an even number of turns for each coach |
 | DB-F2 | A touchdown does not end the drive. The scored ball leaves the pitch at once and re-enters on a D8 centre square. If the scoring team also held the other ball, that ball is stripped and re-enters too. On its own turn the scorer may finish its move, then the turn ends. A team that scores on another team's turn, such as a carrier pushed into the end zone it attacks (DB-P3), scores without a turnover, and the active turn goes on. | ok |
 | DB-F3 | A re-entering ball on an empty square stays there. On a standing player, that player may try to catch it as a bouncing ball. On a Prone or Stunned player, or on the other ball, it bounces once. On the Ball cannot be used. | ok |
 | DB-F4 | When a turn in which anyone scored ends, every coach rolls for its Knocked-out players. Each coach may then move reserves onto its own Line of Scrimmage, or the row behind it when the line is full, up to 7 on the pitch. | differs: up to 8 in the NAF text, see DB-S1 |

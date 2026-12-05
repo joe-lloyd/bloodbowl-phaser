@@ -379,9 +379,9 @@ describe("the coach's board from each seat of the Deathbowl arena", () => {
   it("sums the features of both balls for the seat that carries one", () => {
     expect(features(readBoard(arenaGame(), "seat0"))).toEqual({
       ...ZERO,
-      turns: 0.625,
+      turns: 0.5,
       ours: 1,
-      oursTurns: 0.625,
+      oursTurns: 0.5,
       oursToGoal: 0.6,
       oursInReach: 0,
       loose: 1,

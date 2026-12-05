@@ -95,7 +95,7 @@ async function fullTimeSave(): Promise<string> {
   state.turn.isHalf2 = true;
   state.points = { seat0: 22, seat1: 10, seat2: 10, seat3: 3 };
   state.score = { seat0: 2, seat1: 1, seat2: 1, seat3: 0 };
-  game.ctx.gameService.seedTurnCounts(8);
+  game.ctx.gameService.seedTurnCounts(6);
   const save = { ...game.matchSave(), computer: { humanTeamId: "seat0", difficulty: "standard" } };
   const { turnManager } = save;
   if (!turnManager) throw new Error("The save has no turn order.");

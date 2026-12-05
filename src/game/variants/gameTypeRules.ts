@@ -247,7 +247,7 @@ const DEATHBOWL_RULES: GameTypeRules = {
     passesMayTargetRivals: false,
     result: "points",
   },
-  turnsPerHalf: 8,
+  turnsPerHalf: 6,
   draft: {
     ...SEVENS_DRAFT,
     budget: 700_000,
