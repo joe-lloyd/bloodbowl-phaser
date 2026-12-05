@@ -229,3 +229,91 @@ for (const device of [
     });
   });
 }
+
+async function openTeamPage(
+  page: Page,
+  edit: (league: LeagueDoc) => void = () => undefined
+) {
+  const seeded = season();
+  edit(seeded.league);
+  const teams = seeded.teams.map((team) => ({
+    ...team,
+    activeCompetitionId: seeded.league.id,
+  }));
+  const fixture = fixtureValue(seeded.league.fixtures[1]);
+  const teamId = fixtureValue(
+    seeded.league.entrants.find(({ id }) => id === fixture.homeEntrantId)
+  ).teamId;
+  await page.goto("/build-team");
+  await page.evaluate(
+    ({ saved, league }) => {
+      localStorage.clear();
+      localStorage.setItem("bloodbowl_teams", JSON.stringify(saved));
+      localStorage.setItem(
+        "bloodbowl_competitions",
+        JSON.stringify({ [`league:${league.id}`]: league })
+      );
+    },
+    { saved: teams, league: seeded.league }
+  );
+  await page.goto(`/build-team/${teamId}`);
+  return { ...seeded, fixture };
+}
+
+test.describe("the team page links to its competition", () => {
+  test("shows the team's next match and opens the league", async ({ page }) => {
+    const { left } = await openTeamPage(page);
+    const banner = page.getByTestId("competition-banner");
+
+    await expect(banner).toContainText("Up next · Rounds League · Round 1");
+    await expect(banner).toContainText(`${left.home} v ${left.away}`);
+    await expect(banner).toContainText("Play");
+    await page.screenshot({
+      path: test.info().outputPath("team-page-up-next.png"),
+    });
+    await banner.click();
+
+    await expect(page).toHaveURL(/\/leagues\/rounds$/);
+    await expect(
+      page.getByRole("heading", { name: "Standings", exact: true })
+    ).toBeVisible();
+  });
+
+  test("the competitions page still leads with the next match", async ({
+    page,
+  }) => {
+    await openTeamPage(page);
+    await page.goto("/competitions");
+    const banner = page.getByTestId("competition-banner");
+
+    await expect(banner).toContainText("Up next · Rounds League · Round 1");
+    await banner.click();
+
+    await expect(page).toHaveURL(/\/leagues\/rounds$/);
+  });
+
+  test("opens the league when no match is ready", async ({ page }) => {
+    await openTeamPage(page, (league) => {
+      for (const fixture of league.fixtures)
+        if (fixture.status === "ready") fixture.status = "scheduled";
+    });
+    const banner = page.getByTestId("competition-banner");
+
+    await expect(banner).toContainText("League · Round 1 of 3");
+    await expect(banner).toContainText("Rounds League");
+    await expect(banner).toContainText("Open");
+    await banner.click();
+
+    await expect(page).toHaveURL(/\/leagues\/rounds$/);
+  });
+
+  test("shows nothing once the league is finished", async ({ page }) => {
+    await openTeamPage(page, (league) => {
+      for (const fixture of league.fixtures) play(fixture);
+      league.status = "complete";
+    });
+
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("competition-banner")).toHaveCount(0);
+  });
+});

@@ -4,6 +4,7 @@ import {
   currentRound,
   leaders,
   nextMatch,
+  teamNextMatch,
 } from "../../src/competition/summary";
 import type {
   CompetitionEntrant,
@@ -99,5 +100,29 @@ describe("the competition poster summary", () => {
 
     expect(currentRound(doc)).toBeNull();
     expect(nextMatch([doc], null)).toBeNull();
+  });
+
+  it("finds the ready fixture of one team, not the coach's other teams", () => {
+    const entrants = [entrant("Mine"), entrant("Spare"), entrant("Rivals"), entrant("Others")];
+    const fixtures: CompetitionFixture[] = [
+      { id: "spare", round: 1, order: 0, homeEntrantId: "local:Spare", awayEntrantId: "local:Rivals", status: "ready" },
+      { id: "mine", round: 1, order: 1, homeEntrantId: "local:Others", awayEntrantId: "local:Mine", status: "ready" },
+    ];
+    const doc = league(entrants, fixtures);
+
+    expect(teamNextMatch(doc, "Mine")?.fixture.id).toBe("mine");
+    expect(teamNextMatch(doc, "Spare")?.fixture.id).toBe("spare");
+  });
+
+  it("finds no match for a team that withdrew or has only a scheduled fixture", () => {
+    const entrants = [entrant("Gone", { withdrawn: true }), entrant("Waiting"), entrant("Rivals")];
+    const fixtures: CompetitionFixture[] = [
+      { id: "gone", round: 1, order: 0, homeEntrantId: "local:Gone", awayEntrantId: "local:Rivals", status: "ready" },
+      { id: "later", round: 2, order: 0, homeEntrantId: "local:Waiting", awayEntrantId: null, status: "scheduled" },
+    ];
+    const doc = league(entrants, fixtures);
+
+    expect(teamNextMatch(doc, "Gone")).toBeNull();
+    expect(teamNextMatch(doc, "Waiting")).toBeNull();
   });
 });
