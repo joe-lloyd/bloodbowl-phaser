@@ -254,7 +254,7 @@ describe("the prompts a human seat answers", () => {
 
     ask();
     expect(text("reserve-move-prompt")).toBe(
-      "HumanBring on reserves?Someone scored this turn. Each player you bring on stands on your Line of Scrimmage, up to 8 on the pitch.Bring on TomKeep in reserve"
+      "HumanBring on reserves?Someone scored this turn. Each player you bring on stands on your Line of Scrimmage, up to 7 on the pitch.Bring on TomKeep in reserve"
     );
     act(() => {
       button(`reserve-move-${reserve.id}`).click();

@@ -35,12 +35,12 @@ afterEach(() => {
 });
 
 describe("the Deathbowl rules record", () => {
-  it("plays 8 turns a half and sets up 8, 3 on the line, none wide (DB-F1, DB-S1)", () => {
+  it("plays 8 turns a half and sets up 7, 3 on the line, none wide (DB-F1, DB-S1)", () => {
     const rules = matchTypeRules("deathbowl");
 
     expect(rules.turnsPerHalf).toBe(8);
     expect(rules.setup).toEqual({
-      maxOnPitch: 8,
+      maxOnPitch: 7,
       minOnLineOfScrimmage: 3,
       maxPerWideZone: 0,
     });

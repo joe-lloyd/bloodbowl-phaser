@@ -6,6 +6,7 @@ import {
   HudButton,
 } from "../componentWarehouse/HudKit";
 import { DecisionTeam } from "./DecisionTeam";
+import { activeRules } from "../../../game/variants/activeMatch";
 
 export function ReserveMovePrompt({ eventBus }: { eventBus: EventBus }) {
   const decision = useGameDecision(eventBus, { type: "reserve-move" });
@@ -38,7 +39,7 @@ export function ReserveMovePrompt({ eventBus }: { eventBus: EventBus }) {
     >
       <p>
         Someone scored this turn. Each player you bring on stands on your Line
-        of Scrimmage, up to 8 on the pitch.
+        of Scrimmage, up to {activeRules().setup.maxOnPitch} on the pitch.
       </p>
       <ul className="mt-2 flex flex-col gap-1.5">
         {request.playerIds.map((playerId) => (

@@ -186,6 +186,9 @@ describe("after a scoring turn (DB-F4)", () => {
     if (!eastKo || !westKo) throw new Error("A seat fielded nobody.");
     for (const [i, player] of eastLine.entries()) put(game, player, { at: { x: 14, y: 7 + i } });
     for (const [i, player] of westBack.entries()) put(game, player, { at: { x: 3, y: 7 + i } });
+    const [intruder] = westBack;
+    if (!intruder) throw new Error("West fielded only one player.");
+    put(game, intruder, { at: { x: 14, y: 13 } });
     movePlayerToBox(eastKo, { box: "ko" });
     movePlayerToBox(westKo, { box: "ko" });
     const carrier = await northScores(game, [1]);
@@ -210,7 +213,7 @@ describe("after a scoring turn (DB-F4)", () => {
     });
 
     await play(game, { type: "keep-reserves" });
-    expect(fielded(game, "seat3")).toHaveLength(7);
+    expect(fielded(game, "seat3")).toHaveLength(6);
     expect(stateOf(game).turn.teamId).toBe("seat1");
   });
 });

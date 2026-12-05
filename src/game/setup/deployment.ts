@@ -438,7 +438,6 @@ const ARENA: Deployment = {
     at(2, -3, "support"),
     at(2, 3, "support"),
     at(4, -1, "deep"),
-    at(4, 1, "support"),
   ],
 };
 

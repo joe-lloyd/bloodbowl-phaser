@@ -150,12 +150,12 @@ const LINEMAN = /Lineman|Linemen/;
 describe("the computer seats", () => {
   const seeds = [0, 0.13, 0.27, 0.41, 0.58, 0.72, 0.86, 0.99];
 
-  it("each meet DB-D1 to DB-D5 and field a full arm of 8", () => {
+  it("each meet DB-D1 to DB-D5 and field a full arm of 7", () => {
     for (const seed of seeds) {
       const seats = computerSeats(arenaSquad(RosterName.ELVEN_UNION, "Elves", 1), () => seed);
       for (const team of seats) {
         expect(entryProblems(team, getRosterByRosterName(team.rosterName))).toEqual([]);
-        expect(team.players.length).toBeGreaterThanOrEqual(8);
+        expect(team.players.length).toBeGreaterThanOrEqual(7);
       }
     }
   });
