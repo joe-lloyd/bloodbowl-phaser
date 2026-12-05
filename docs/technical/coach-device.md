@@ -88,3 +88,19 @@ throttled.
   not count.
 - Searched answers take time between declarations, as in a game, so they heat
   the phone too.
+
+## Baseline: Galaxy S20, 5 Dec 2026
+
+Exynos 990, Android 13, Chrome 158, panel off, 400 declarations per cell.
+`navigator.hardwareConcurrency` reads 8, so the game starts 7 workers.
+
+| Cell | Cut % | First-round samples per option | p50 s | p90 s | max s | Battery, start to end |
+| --- | --- | --- | --- | --- | --- | --- |
+| `normal-8` | 59.8 ± 4.8 | 7.54 of 8 | 1.52 | 1.55 | 1.82 | 34.8 to 43.6 °C |
+| `vampire-8` | 86.3 ± 3.4 | 4.52 of 8 | 1.73 | 2.35 | 3.76 | 33.0 to 43.1 °C |
+| `normal-4` | 32.3 ± 4.6 | 3.94 of 4 | 1.00 | 1.54 | 1.92 | 33.0 to 41.9 °C |
+| `vampire-4` | 79.5 ± 4.0 | 3.26 of 4 | 1.69 | 2.34 | 3.35 | 33.0 to 43.7 °C |
+
+Android's thermal status climbed from 0 to 3 or 4 within each 11 to 22 minute
+cell. In normal cells the cut share rose about 10 to 20 points from the first
+quarter to the last. Part of that may be the order of game types.
