@@ -23,6 +23,7 @@ import {
   type PendingDevelopment,
   RosterName,
   type Team,
+  type DepartedPlayer,
   type TeamAdvancementMode,
   type TeamColors,
   calculateTeamValue,
@@ -40,6 +41,7 @@ import {
   type SevensRuleset,
 } from "../../game/rules/sevensRuleset";
 import { staysOnRoster } from "../../game/rules/leagueRoster";
+import { recordDeaths } from "../../game/rules/departures";
 import {
   type PlayedGame,
   parsePlayedGames,
@@ -109,6 +111,7 @@ export interface StoredTeam {
   gameType?: GameType;
   recordedFixtureIds?: string[];
   playedGames?: PlayedGame[];
+  departed?: StoredDeparture[];
 
   firstMatchPlayedAt?: number;
   advancementMode?: TeamAdvancementMode;
@@ -212,6 +215,61 @@ function toStoredPlayer(raw: Record<string, unknown>): StoredPlayer {
           ] as PendingAdvancementRoll,
         }),
     ...(appearance && { appearance }),
+  };
+}
+
+export interface StoredDeparture {
+  player: StoredPlayer;
+  reason: DepartedPlayer["reason"];
+  at?: number;
+  opponent?: string;
+  refund?: number;
+}
+
+const REASONS: readonly DepartedPlayer["reason"][] = ["died", "fired"];
+
+function recordOf(raw: unknown): Map<string, unknown> | null {
+  return typeof raw === "object" && raw !== null && !Array.isArray(raw) ? new Map(Object.entries(raw)) : null;
+}
+
+function departureExtras(fields: Map<string, unknown>): Pick<DepartedPlayer, "at" | "opponent" | "refund"> {
+  const at = fields.get("at");
+  const opponent = fields.get("opponent");
+  const refund = fields.get("refund");
+  return {
+    ...(typeof at === "number" && { at }),
+    ...(typeof opponent === "string" && { opponent }),
+    ...(typeof refund === "number" && { refund }),
+  };
+}
+
+function readDeparture(
+  raw: unknown,
+  context: { teamId: string; rosterName: RosterName | undefined; warnings: string[] }
+): DepartedPlayer[] {
+  const fields = recordOf(raw);
+  const reason = REASONS.find((known) => known === fields?.get("reason"));
+  const player = recordOf(fields?.get("player"));
+  if (!fields || !reason || !player) return [];
+  const stored = toStoredPlayer(Object.fromEntries(player));
+  return [{ player: hydratePlayer({ stored, ...context }), reason, ...departureExtras(fields) }];
+}
+
+function readDeparted(
+  raw: unknown,
+  context: { teamId: string; rosterName: RosterName | undefined; warnings: string[] }
+): { departed?: DepartedPlayer[] } {
+  if (!Array.isArray(raw)) return {};
+  return { departed: raw.flatMap((entry: unknown) => readDeparture(entry, context)) };
+}
+
+function storedDeparted(team: Team): { departed?: StoredDeparture[] } {
+  if (!team.departed?.length) return {};
+  return {
+    departed: team.departed.map((entry) => ({
+      ...entry,
+      player: dehydratePlayer(entry.player),
+    })),
   };
 }
 
@@ -411,6 +469,7 @@ export function hydrateStoredTeam(
     ...(Boolean(raw["seedMetadata"]) && { seedMetadata: raw["seedMetadata"] as SeedMetadata }),
     ...(Boolean(raw["recordedFixtureIds"]) && { recordedFixtureIds: raw["recordedFixtureIds"] as string[] }),
     ...(raw["playedGames"] !== undefined && { playedGames: parsePlayedGames(raw["playedGames"]) }),
+    ...readDeparted(raw["departed"], { teamId, rosterName, warnings }),
     ...(raw["draftRuleset"] !== undefined && { draftRuleset: readSevensRuleset(raw["draftRuleset"]) }),
     ...(raw["gameType"] !== undefined && { gameType: readGameType(raw["gameType"]) }),
     ...(Boolean(raw["activeCompetitionId"]) && { activeCompetitionId: raw["activeCompetitionId"] as string }),
@@ -434,7 +493,10 @@ export function hydrateStoredTeam(
     ...readPendingRedraft(raw["pendingRedraft"]),
     ...(raw["trophy"] === true && { trophy: true as const }),
   };
+  const dropped = team.players.filter((player) => !staysOnRoster(team, player));
   team.players = team.players.filter((player) => staysOnRoster(team, player));
+  const departed = recordDeaths(team, dropped);
+  if (departed) team.departed = departed;
 
   const flagged = new Set(
     storedPlayers.filter((stored) => stored.teamCaptain).map((p) => p.id)
@@ -474,6 +536,7 @@ export function dehydrateTeam(team: Team): StoredTeam {
     ...(team.seedMetadata && { seedMetadata: team.seedMetadata }),
     ...(team.recordedFixtureIds && { recordedFixtureIds: team.recordedFixtureIds }),
     ...storedPlayedGames(team),
+    ...storedDeparted(team),
     ...(team.draftRuleset && { draftRuleset: team.draftRuleset }),
     ...(team.gameType && { gameType: team.gameType }),
     ...(team.activeCompetitionId && { activeCompetitionId: team.activeCompetitionId }),
