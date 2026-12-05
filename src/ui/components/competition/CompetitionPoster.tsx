@@ -176,7 +176,10 @@ export function CompetitionBanner({
       className="mn-up-next"
       data-testid="competition-banner"
       onClick={(event) => {
-        if (!onOpen) return;
+        const plain =
+          event.button === 0 &&
+          !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+        if (!onOpen || !plain) return;
         event.preventDefault();
         onOpen(path);
       }}

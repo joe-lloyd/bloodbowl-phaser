@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { findCompetitionById } from "../../../competition/repository";
+import { refreshEntrantDisplays } from "../../../competition/teamRefs";
 import {
   currentRound,
   lastRound,
@@ -24,7 +25,11 @@ function useActiveCompetition(id: string | undefined): CompetitionDoc | null {
         return null;
       })
       .then((competition) => {
-        if (!cancelled) setLoad({ id, competition });
+        if (cancelled) return;
+        setLoad({
+          id,
+          competition: competition && refreshEntrantDisplays(competition),
+        });
       });
     return () => {
       cancelled = true;
