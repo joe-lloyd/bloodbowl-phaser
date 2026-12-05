@@ -1,6 +1,6 @@
 import type { HudTone } from "../../src/ui/components/componentWarehouse/hudTone";
 import type { RoundView, RunSummary } from "../boundary/schemas";
-import { MATCH_TYPE_LABELS } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 
 export const STATE: Record<
   RunSummary["state"],

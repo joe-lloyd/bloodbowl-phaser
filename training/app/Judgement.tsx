@@ -9,7 +9,7 @@ import type { Judgement } from "../boundary/schemas";
 import { PooledChange, TeamFeatures } from "./Changes";
 import { VERDICT } from "./verdicts";
 import { Loaded } from "./Loaded";
-import { MATCH_TYPE_LABELS } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { useVisitLoad } from "./useLoad";
 
 type Bucket = Judgement["buckets"][number];

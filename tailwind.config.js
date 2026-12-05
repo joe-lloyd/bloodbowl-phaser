@@ -44,6 +44,7 @@ export default {
           "game-street": "#d0643a",
           "game-beach": "#e3b448",
           "game-gutter": "#4f9a86",
+          "game-deathbowl": "#d72631",
         },
       },
       fontFamily: {

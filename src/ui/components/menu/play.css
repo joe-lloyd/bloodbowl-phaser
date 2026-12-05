@@ -222,7 +222,7 @@
   color: #d8cfbf;
 }
 
-.mn-pitch-tag {
+.mn-pitch-badge {
   position: absolute;
   top: 12px;
   left: 12px;
@@ -338,7 +338,7 @@
     font-size: 40px;
   }
 
-  .mn-pitch-tag {
+  .mn-pitch-badge {
     top: 9px;
     left: 9px;
   }

@@ -4,7 +4,8 @@ import type { BenchResult, LabResult, RunResult } from "../boundary/schemas";
 import { PooledChange, TeamFeatures } from "./Changes";
 import { toneClass, VERDICT } from "./verdicts";
 import { CandidateJudgement } from "./Judgement";
-import { between, MATCH_TYPE_LABELS, signed } from "./text";
+import { between, signed } from "./text";
+import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 
 function runVerdict(result: LabResult) {
   if (result.pooled.value < 0) return VERDICT.fails;

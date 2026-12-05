@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import { matchTypeRules } from "../../../game/variants/gameTypeRules";
 import {
-  GAME_TYPE_LABELS,
   GAME_TYPES,
+  MATCH_TYPE_LABELS,
   type MatchType,
 } from "../../../game/variants/gameTypes";
-import { Chip, cx } from "../componentWarehouse/HudKit";
+import { cx } from "../componentWarehouse/HudKit";
+import { GameTypeBadge } from "../common/GameTypeBadge";
 import { VenueArt } from "./SavedMatch";
 
 const PITCH_LINES: Record<MatchType, string> = {
@@ -15,9 +16,6 @@ const PITCH_LINES: Record<MatchType, string> = {
   "beach-bowl": "Sand, no casualties",
   deathbowl: "Four teams, two balls",
 };
-
-const pitchName = (type: MatchType) =>
-  type === "deathbowl" ? "Deathbowl" : GAME_TYPE_LABELS[type];
 
 const pitchPath = (type: MatchType) =>
   type === "deathbowl" ? "/deathbowl" : `/select-team?gameType=${type}`;
@@ -33,12 +31,10 @@ function PitchCard({ type, big }: { type: MatchType; big: boolean }) {
       {matchTypeRules(type).venues.map((venue) => (
         <VenueArt key={venue} venue={venue} />
       ))}
-      {type === "deathbowl" && (
-        <Chip tone="blood" className="mn-pitch-tag">
-          4 coaches
-        </Chip>
-      )}
-      <span className="mn-pitch-name">{pitchName(type)}</span>
+      <span className="mn-pitch-badge">
+        <GameTypeBadge gameType={type} size={28} />
+      </span>
+      <span className="mn-pitch-name">{MATCH_TYPE_LABELS[type]}</span>
       <span className="mn-pitch-meta">{PITCH_LINES[type]}</span>
     </Link>
   );
