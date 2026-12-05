@@ -136,6 +136,8 @@ async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
     run.rows.push(...progress.rows);
     Object.assign(run, { workersStarted: progress.workersStarted, games: progress.games });
     if (progress.error) throw new Error(`cell ${cell.name} failed on the phone: ${progress.error}`);
+    if (run.rows.length >= 10 && run.rows.every((row) => row.firstRoundScored === 0))
+      throw new Error(`no worker answered in ${cell.name}'s first ${String(run.rows.length)} searches; reload Chrome and rerun`);
     if (progress.visibility !== "visible")
       throw new Error(`the phone hid the tab during ${cell.name}, so Chrome froze its workers; rerun the cell`);
     if (progress.done) break;
