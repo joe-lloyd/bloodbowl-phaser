@@ -70,8 +70,11 @@ test("the house bot joins games until stopped", async () => {
   });
 
   await page.goto("/");
-  const signOut = page.getByRole("button", { name: /sign out/i });
-  await signOut.waitFor({ timeout: 60_000 }).catch(() => {
+  const signedIn = page
+    .getByRole("navigation", { name: "Main menu" })
+    .getByRole("link", { name: "Coach profile" })
+    .filter({ hasNotText: "Not signed in" });
+  await signedIn.waitFor({ timeout: 60_000 }).catch(() => {
     throw new Error(
       "The bot could not sign in. Is Email/Password sign-in enabled in the Firebase console? See bot.log."
     );
@@ -80,7 +83,7 @@ test("the house bot joins games until stopped", async () => {
 
   for (let played = 0; MATCHES === 0 || played < MATCHES; ) {
     await page.goto("/");
-    await signOut.waitFor({ timeout: 60_000 });
+    await signedIn.waitFor({ timeout: 60_000 });
     log("waiting for an invite");
     if (!(await waitForMatch(page))) continue;
     const match = page.url().split("/").pop() ?? "";
@@ -134,8 +137,10 @@ function guestSince(page: Page, since: number | null): number | null {
 
 async function returnToEarlierGame(page: Page) {
   if (new URL(page.url()).pathname !== "/") return;
-  if (await press(page, /^(Resume Match|Return to Lobby)/))
-    log("going back to an earlier game");
+  const live = page.getByTestId("live-match");
+  if (!(await live.isVisible().catch(() => false))) return;
+  await live.click({ timeout: CLICK_TIMEOUT_MS }).catch(() => undefined);
+  log("going back to an earlier game");
 }
 
 async function lobbyMissingSince(
