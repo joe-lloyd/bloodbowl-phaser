@@ -139,6 +139,20 @@ export interface Activation {
 
 export type Available = ReadonlyMap<string, ReadonlySet<ActionType>>;
 
+const plainRoute = ({ to, path, squares, rolls, chance }: Route): Route => ({
+  to,
+  path,
+  squares,
+  rolls,
+  chance,
+});
+
+export function plainActivation(plan: Activation): Activation {
+  const { intent } = plan;
+  if (!("route" in intent) || !intent.route) return plan;
+  return { ...plan, intent: { ...intent, route: plainRoute(intent.route) } };
+}
+
 function launchIdentity(intent: {
   mode: TeamMateMode;
   mate: Player;

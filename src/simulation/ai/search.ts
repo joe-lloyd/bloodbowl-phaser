@@ -4,7 +4,12 @@ import { GamePhase, type GameState } from "../../types/GameState";
 import { enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
-import { type Activation, activations, planIdentity } from "./activations";
+import {
+  type Activation,
+  activations,
+  planIdentity,
+  plainActivation,
+} from "./activations";
 import { readBoard } from "./board";
 import { type EvaluationWeights, evaluate } from "./evaluate";
 import {
@@ -193,9 +198,12 @@ async function playStep(
   const drawn = { count: 0 };
   const commands = await chosenCommands(game, policy, counted(rng, drawn));
   if (commands && drawn.count === 0)
-    memo.choices.set(key, { commands, plan: policy.memory.get(game) });
+    memo.choices.set(key, { commands, plan: plainPlan(policy.memory.get(game)) });
   return playCommands(game, commands);
 }
+
+const plainPlan = (plan: RetainedPlan | undefined) =>
+  plan && { ...plan, activation: plainActivation(plan.activation) };
 
 function restorePlan(
   policy: PlannerCoach,

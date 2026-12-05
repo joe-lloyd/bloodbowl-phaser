@@ -330,6 +330,29 @@ describe("the playout memo", () => {
     },
     120_000
   );
+
+  it("keeps each remembered plan's route as plain data, not the route search behind it", async () => {
+    const context = await midGame("sevens", 90);
+    const rounds: PlayoutRound[] = [];
+    await createSearchCoach({
+      budget: { samples: 4, options: 3 },
+      playouts: (round) => {
+        rounds.push(round);
+        return scores(round);
+      },
+    }).choose(context);
+    const memo = createPlayoutMemo();
+    for (const round of rounds) await scores(round, memo);
+    const routes = [...memo.choices.values()].flatMap(({ plan }) => {
+      const intent = plan?.activation.intent;
+      return intent && "route" in intent && intent.route ? [intent.route] : [];
+    });
+
+    expect(routes.length).toBeGreaterThan(0);
+    expect(new Set(routes.map((route) => Object.keys(route).sort().join(",")))).toEqual(
+      new Set(["chance,path,rolls,squares,to"])
+    );
+  }, 120_000);
 });
 
 describe("the position score", () => {
