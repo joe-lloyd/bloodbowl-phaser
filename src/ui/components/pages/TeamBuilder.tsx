@@ -3,13 +3,10 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { type Team, RosterName, createTeam } from "../../../types/Team";
 import { validateInsignificant } from "../../../game/rules/insignificant";
 import { validateRosterLegality } from "../../../game/rules/rosterLegality";
-import {
-  type TeamMode,
-  getTeamMode,
-  isActiveTeam,
-} from "../../../game/rules/teamLifecycle";
+import { type TeamMode, getTeamMode } from "../../../game/rules/teamLifecycle";
 import { canEdit } from "../../../game/rules/teamEditLegality";
 import { slidePlayer } from "../../../game/rules/rosterOrder";
+import { useFireWithUndo } from "../TeamBuilder/useFireWithUndo";
 import { hireWithIdentity } from "../../../game/names/playerIdentity";
 import {
   type StaffItem,
@@ -236,6 +233,7 @@ function TeamPending({
 
 export function TeamBuilder() {
   const [team, setTeam] = useState<Team | null>(null);
+  const firing = useFireWithUndo(team, setTeam);
 
   const [pendingView, setPendingView] = useState<TeamPendingView>("loading");
   const [selectedRace, setSelectedRace] = useState<RosterName>(
@@ -366,23 +364,6 @@ export function TeamBuilder() {
       alert(hired.reason ?? "This player cannot be hired.");
       return;
     }
-    setTeam({ ...team });
-  };
-
-  const handleFirePlayer = (playerId: string) => {
-    if (!team) return;
-
-    const fireDecision = canEdit(team, { type: "fire-player", playerId });
-    if (!fireDecision.allowed) {
-      alert(fireDecision.reason);
-      return;
-    }
-
-    const player = team.players.find((p) => p.id === playerId);
-    if (!player) return;
-
-    team.players = team.players.filter((p) => p.id !== playerId);
-    if (!isActiveTeam(team)) team.treasury += Math.floor(player.cost);
     setTeam({ ...team });
   };
 
@@ -735,7 +716,7 @@ export function TeamBuilder() {
           <RosterPanel
             team={team}
             onSquadsChange={setTeam}
-            onFirePlayer={handleFirePlayer}
+            onFirePlayer={firing.fire}
             onReorderPlayers={handleReorderPlayers}
             onOpenPlayer={handleOpenPlayer}
             onChooseVeteran={
@@ -767,6 +748,7 @@ export function TeamBuilder() {
       </fieldset>
 
       <PlayedGames games={team.playedGames ?? []} />
+      {firing.toast}
     </PageShell>
   );
 }

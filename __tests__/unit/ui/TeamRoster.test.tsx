@@ -13,7 +13,7 @@ import {
   SKILL_DEFINITIONS,
   getSkill,
 } from "../../../src/types/Skills";
-import { InjuryType } from "../../../src/types/Player";
+import { InjuryType, PositionKeyWord } from "../../../src/types/Player";
 import { calculateTeamValue } from "../../../src/types/Team";
 
 function PlayerRouteProbe() {
@@ -323,6 +323,7 @@ describe("TeamRoster row click and drag handle", () => {
     } = {}
   ) {
     const team = new TeamTestBuilder().withPlayers(3).build();
+    fixtureValue(team.players[0]).keywords = [PositionKeyWord.LINEMAN];
     await act(async () => {
       root.render(
         <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
@@ -354,34 +355,61 @@ describe("TeamRoster row click and drag handle", () => {
 
 
 
-  const grip = (slot: number) =>
-    fixtureValue(container.querySelector(`[data-testid="roster-row-${String(slot)}"] [data-testid="drag-handle"]`));
+  const row = (slot: number) =>
+    fixtureValue(container.querySelector(`[data-testid="roster-row-${String(slot)}"]`));
 
-  it("ends every player row with the drag grip", async () => {
+  it("ends every player row with the menu and then the drag grip", async () => {
     await renderRoster();
-    const cells = [...fixtureValue(container.querySelector('[data-testid="roster-row-1"]')).querySelectorAll("td")];
+    const cells = [...row(1).querySelectorAll("td")];
     expect(cells.at(-1)?.querySelector('[data-testid="drag-handle"]')).not.toBeNull();
+    expect(cells.at(-2)?.querySelector('[data-testid="player-menu"]')).not.toBeNull();
+    expect(row(1).textContent).not.toContain("X");
   });
 
   it("opens the player's page when the row is clicked", async () => {
     const team = await renderRoster();
-    const positionCell = container.querySelectorAll(
-      ':scope [data-testid="roster-row-2"] td'
-    )[2];
+    const positionCell = row(2).querySelectorAll("td")[2];
     click(fixtureValue(positionCell));
     const page = container.querySelector('[data-testid="player-page"]');
     const player = fixtureValue(team.players.find((p) => p.number === 2));
     expect(page?.textContent).toBe(player.id);
   });
 
-  it("does not open the player when the handle or Fire button is clicked", async () => {
+  it("fires a player only after the menu's confirm, without opening the player", async () => {
     const fired: string[] = [];
     const team = await renderRoster({ onFirePlayer: (id) => { fired.push(id); } });
-    const row = fixtureValue(container.querySelector('[data-testid="roster-row-1"]'));
-    click(fixtureValue(row.querySelector('[data-testid="drag-handle"]')));
-    click(fixtureValue(row.querySelector('button[title="Fire Player"]')));
+    click(fixtureValue(row(1).querySelector('[data-testid="drag-handle"]')));
+    click(fixtureValue(row(1).querySelector('[data-testid="player-menu"]')));
+    click(fixtureValue(document.querySelector('[data-testid="fire-player"]')));
+    expect(fired).toEqual([]);
+    click(fixtureValue(document.querySelector('[data-testid="confirm-fire"]')));
     expect(container.querySelector('[data-testid="player-page"]')).toBeNull();
     expect(fired).toEqual([fixtureValue(team.players.find((p) => p.number === 1)).id]);
+    expect(document.querySelector('[data-testid="player-menu-popover"]')).toBeNull();
+  });
+
+  it("keeps the player when the coach backs out of the confirm", async () => {
+    const fired: string[] = [];
+    await renderRoster({ onFirePlayer: (id) => { fired.push(id); } });
+    click(fixtureValue(row(2).querySelector('[data-testid="player-menu"]')));
+    click(fixtureValue(document.querySelector('[data-testid="fire-player"]')));
+    const keep = [...document.querySelectorAll("[data-testid='player-menu-popover'] button")].find(
+      (button) => button.textContent === "Keep"
+    );
+    click(fixtureValue(keep));
+    expect(fired).toEqual([]);
+    expect(document.querySelector('[data-testid="player-menu-popover"]')).toBeNull();
+  });
+
+  it("opens the player from the row menu", async () => {
+    const team = await renderRoster();
+    click(fixtureValue(row(3).querySelector('[data-testid="player-menu"]')));
+    const open = [...document.querySelectorAll("[data-testid='player-menu-popover'] button")].find(
+      (button) => button.textContent === "Open player"
+    );
+    click(fixtureValue(open));
+    const player = fixtureValue(team.players.find((p) => p.number === 3));
+    expect(container.querySelector('[data-testid="player-page"]')?.textContent).toBe(player.id);
   });
 
   it("moves a player one slot with the arrow keys on the grip", async () => {
@@ -391,10 +419,18 @@ describe("TeamRoster row click and drag handle", () => {
         moves.push([source, target]);
       },
     });
-    keydown(grip(1), "ArrowUp");
-    keydown(grip(1), "ArrowDown");
-    keydown(grip(3), "ArrowUp");
+    keydown(fixtureValue(row(1).querySelector('[data-testid="drag-handle"]')), "ArrowUp");
+    keydown(fixtureValue(row(1).querySelector('[data-testid="drag-handle"]')), "ArrowDown");
+    keydown(fixtureValue(row(3).querySelector('[data-testid="drag-handle"]')), "ArrowUp");
     expect(moves).toEqual([[1, 2], [3, 2]]);
+  });
+
+  it("offers Make veteran in the row menu for a Lineman", async () => {
+    const chosen: string[] = [];
+    const team = await renderRoster({ onChooseVeteran: (id) => { chosen.push(id); } });
+    click(fixtureValue(row(1).querySelector('[data-testid="player-menu"]')));
+    click(fixtureValue(document.querySelector('[data-testid="choose-veteran"]')));
+    expect(chosen).toEqual([fixtureValue(team.players.find((p) => p.number === 1)).id]);
   });
 });
 
