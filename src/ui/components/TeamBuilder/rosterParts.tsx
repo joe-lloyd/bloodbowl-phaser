@@ -1,5 +1,46 @@
 import type { KeyboardEvent, PointerEvent } from "react";
+import type { Player } from "../../../types/Player";
+import { canAdvance, mustAdvance } from "../../../game/progression/progression";
+import { Chip } from "../componentWarehouse/HudKit";
 import { slideByKey, startSlide, type SlideTarget } from "./slideDrag";
+
+function AdvanceChip({ player }: { player: Player }) {
+  if (mustAdvance(player))
+    return (
+      <Chip tone="blood" title="Must advance before another match">
+        Must advance
+      </Chip>
+    );
+  return canAdvance(player) ? <Chip tone="gold">Can advance</Chip> : null;
+}
+
+export function PlayerBadges({ player }: { player: Player }) {
+  return (
+    <>
+      <AdvanceChip player={player} />
+      {player.veteran && (
+        <span data-testid="veteran-badge">
+          <Chip
+            tone="info"
+            title="MA -1. Once per game: re-roll a failed pick-up, catch or Pass Action roll, or block dice that would Knock this player Down."
+          >
+            Veteran
+          </Chip>
+        </span>
+      )}
+      {player.teamCaptain && (
+        <span data-testid="team-captain-badge">
+          <Chip
+            tone="gold"
+            title="Pro, at no extra cost. While on the pitch, each Team Re-roll used rolls a D6: on a 6 it is free. Must be set up if able."
+          >
+            Captain
+          </Chip>
+        </span>
+      )}
+    </>
+  );
+}
 
 export function DragGrip({ name, target }: { name: string; target: SlideTarget }) {
   return (

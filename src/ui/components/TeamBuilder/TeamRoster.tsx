@@ -10,18 +10,15 @@ import {
   type Team,
 } from "../../../types/Team";
 import { InjuryType, type Player, PlayerStatus } from "../../../types/Player";
-import { canAdvance, mustAdvance } from "../../../game/progression/progression";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
-import { Chip, hudButtonClass } from "../componentWarehouse/HudKit";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import { SkillList, StatCells } from "./AvailableHires";
-import { isLinemanPosition } from "../../../game/rules/rosterLegality";
-import { mayCaptain } from "../../../game/rules/teamCaptain";
 import { PlayerPortrait } from "../common/PlayerPortrait";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { CLUB_ROSTER_SLOTS } from "../../../game/rules/club";
 import { rosterSlotNumbers } from "../../../game/rules/rosterOrder";
-import { DragGrip } from "./rosterParts";
+import { DragGrip, PlayerBadges } from "./rosterParts";
+import { RosterRowMenu } from "./RosterRowMenu";
 import "./roster.css";
 
 export interface TeamRosterProps {
@@ -88,9 +85,16 @@ export function TeamRoster({
   const navigate = useNavigate();
   const openPlayer =
     onOpenPlayer ??
-    ((playerId: string) =>
-      navigate(`/build-team/${team.id}/player/${playerId}`));
+    ((playerId: string) => {
+      void navigate(`/build-team/${team.id}/player/${playerId}`);
+    });
   const slots = rosterSlotNumbers(team);
+  const actions = {
+    onOpenPlayer: openPlayer,
+    onFirePlayer,
+    onChooseVeteran,
+    onChooseTeamCaptain,
+  };
   const onMove = (from: number, to: number) => {
     const source = slots[from];
     const target = slots[to];
@@ -156,11 +160,7 @@ export function TeamRoster({
                     >
                       {player.playerName}
                     </button>
-                    <PlayerBadges
-                      player={player}
-                      onChooseVeteran={onChooseVeteran}
-                      onChooseTeamCaptain={onChooseTeamCaptain}
-                    />
+                    <PlayerBadges player={player} />
                   </div>
                 </td>
                 <td>
@@ -189,15 +189,7 @@ export function TeamRoster({
                 <ValueCell team={team} player={player} />
                 <CareerCells player={player} />
                 <td className="!px-1">
-                  <button
-                    className="flex h-7 w-7 items-center justify-center rounded-hud font-bold text-hud-mute transition-colors hover:bg-hud-blood-deep/60 hover:text-hud-bad-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
-                    onClick={() => {
-                      onFirePlayer(player.id);
-                    }}
-                    title="Fire Player"
-                  >
-                    X
-                  </button>
+                  <RosterRowMenu team={team} player={player} actions={actions} />
                 </td>
                 <td className="!pl-0 !pr-1.5">
                   <DragGrip name={player.playerName} target={{ index, onMove }} />
@@ -223,72 +215,6 @@ export function TeamRoster({
 }
 
 const formatGold = (amount: number) => `${(amount / 1000).toFixed(0)}k`;
-
-function PlayerBadges({
-  player,
-  onChooseVeteran,
-  onChooseTeamCaptain,
-}: {
-  player: Player;
-  onChooseVeteran?: ((playerId: string) => void) | undefined;
-  onChooseTeamCaptain?: ((playerId: string) => void) | undefined;
-}) {
-  return (
-    <>
-      {mustAdvance(player) ? (
-        <Chip tone="blood" title="Must advance before another match">
-          Must advance
-        </Chip>
-      ) : canAdvance(player) ? (
-        <Chip tone="gold">
-          Can advance
-        </Chip>
-      ) : null}
-      {player.veteran ? (
-        <span data-testid="veteran-badge">
-          <Chip
-            tone="info"
-            title="MA -1. Once per game: re-roll a failed pick-up, catch or Pass Action roll, or block dice that would Knock this player Down."
-          >
-            Veteran
-          </Chip>
-        </span>
-      ) : onChooseVeteran && isLinemanPosition(player.keywords) ? (
-        <button
-          data-testid="choose-veteran"
-          className={hudButtonClass("ghost", "sm")}
-          onClick={() => {
-            onChooseVeteran(player.id);
-          }}
-          title="Make this Lineman the team's Veteran (MA -1)"
-        >
-          Make Veteran
-        </button>
-      ) : null}
-      {player.teamCaptain ? (
-        <span data-testid="team-captain-badge">
-          <Chip
-            tone="gold"
-            title="Pro, at no extra cost. While on the pitch, each Team Re-roll used rolls a D6: on a 6 it is free. Must be set up if able."
-          >
-            Captain
-          </Chip>
-        </span>
-      ) : onChooseTeamCaptain && mayCaptain(player) ? (
-        <button
-          data-testid="choose-team-captain"
-          className={hudButtonClass("ghost", "sm")}
-          onClick={() => {
-            onChooseTeamCaptain(player.id);
-          }}
-          title="Make this player the Team Captain (gains Pro)"
-        >
-          Make Captain
-        </button>
-      ) : null}
-    </>
-  );
-}
 
 function ValueCell({ team, player }: { team: Team; player: Player }) {
   return (

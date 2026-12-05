@@ -60,5 +60,19 @@ for (const device of [
       expect(await names(page, device.to)).toEqual([...before.slice(1), before[0]]);
       await page.screenshot({ path: test.info().outputPath("after.png"), fullPage: true });
     });
+
+    test("firing from the row menu asks first and can be undone", async ({ page }) => {
+      await openTeam(page);
+      const name = (await nameAt(page, 2).textContent()) ?? "";
+      await page.getByTestId("roster-row-2").getByTestId("player-menu").click();
+      await page.getByTestId("fire-player").click();
+      await page.screenshot({ path: test.info().outputPath("confirm.png") });
+      await page.getByTestId("confirm-fire").click();
+      await expect(page.getByTestId("roster-row-2")).toContainText("Empty slot");
+      await expect(page.getByTestId("fire-undo")).toContainText(`Fired ${name}`);
+      await page.screenshot({ path: test.info().outputPath("undo.png") });
+      await page.getByTestId("fire-undo").getByRole("button", { name: "Undo" }).click();
+      await expect(nameAt(page, 2)).toHaveText(name);
+    });
   });
 }

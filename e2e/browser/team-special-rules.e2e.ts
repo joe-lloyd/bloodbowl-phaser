@@ -123,6 +123,11 @@ test("the team builder picks a League, an alignment and a Captain", async ({
     .getByRole("button", { name: "HIRE" })
     .click();
 
+  await page
+    .locator('[data-testid^="roster-row-"]')
+    .filter({ hasText: "Blitzer" })
+    .getByTestId("player-menu")
+    .click();
   await expect(page.getByTestId("choose-team-captain")).toHaveCount(1);
   await page.getByTestId("choose-team-captain").click();
   const badge = page.getByTestId("team-captain-badge");

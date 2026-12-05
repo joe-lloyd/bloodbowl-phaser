@@ -370,6 +370,25 @@ describe("TeamBuilder opening a player", () => {
     }
   }
 
+  it("fires a player from the row menu and brings them back with Undo", async () => {
+    const team = await renderSavedTeam();
+    const player = fixtureValue(team.players.find((p) => p.number === 2));
+    const clickAll = (selector: string, text?: string) => {
+      const target = [...document.querySelectorAll(selector)].find((el) => text === undefined || el.textContent === text);
+      act(() => {
+        fixtureValue(target).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    };
+    clickAll('[data-testid="roster-row-2"] [data-testid="player-menu"]');
+    clickAll('[data-testid="fire-player"]');
+    clickAll('[data-testid="confirm-fire"]');
+    expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain("Empty slot");
+    expect(document.querySelector('[data-testid="fire-undo"]')?.textContent).toContain(`Fired ${player.playerName}`);
+    clickAll('[data-testid="fire-undo"] button', "Undo");
+    expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain(player.playerName);
+    expect(document.querySelector('[data-testid="fire-undo"]')).toBeNull();
+  });
+
   it("opens a player of an unchanged saved team without asking", async () => {
     const team = await renderSavedTeam();
     const confirmSpy = vi.spyOn(globalThis, "confirm");
