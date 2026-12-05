@@ -17,6 +17,9 @@ const { values: flags } = parseArgs({
     cells: { type: "string", default: "normal-8,vampire-8,normal-4,vampire-4" },
     out: { type: "string", default: `sim-results/coach-device/${new Date().toISOString().replaceAll(":", "-")}` },
     "cool-to": { type: "string" },
+    "first-cool-to": { type: "string" },
+    "max-start": { type: "string" },
+    "panel-off": { type: "string" },
     "no-build": { type: "boolean", default: false },
   },
 });
@@ -27,7 +30,10 @@ const devtoolsPort = Number(flags["devtools-port"]);
 const outDir = path.resolve(flags.out);
 const pageUrl = `http://localhost:${String(port)}/index.html`;
 const pause = promisify(setTimeout);
-const coolTo = flags["cool-to"] === undefined ? null : Number(flags["cool-to"]);
+const celsiusFlag = (value: string | undefined) => (value === undefined ? null : Number(value));
+const coolTo = celsiusFlag(flags["cool-to"]);
+const firstCoolTo = celsiusFlag(flags["first-cool-to"]) ?? coolTo;
+const maxStart = celsiusFlag(flags["max-start"]);
 const stop = new AbortController();
 process.once("SIGINT", () => {
   stop.abort(new Error("stopped by SIGINT"));
@@ -96,7 +102,7 @@ async function phonePage(browser: Browser): Promise<Page> {
 
 function requireUnlocked(): void {
   if (adb("shell", "dumpsys", "window").includes("isKeyguardShowing=true"))
-    throw new Error("the phone is locked; unlock it and keep the screen awake");
+    throw new Error("the phone is locked; stopping");
 }
 
 async function openPhone(): Promise<{ browser: Browser; page: Page }> {
@@ -105,25 +111,40 @@ async function openPhone(): Promise<{ browser: Browser; page: Page }> {
   adb("forward", `tcp:${String(devtoolsPort)}`, "localabstract:chrome_devtools_remote");
   adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", pageUrl, "com.android.chrome");
   await pause(3000);
+  panelOff();
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${String(devtoolsPort)}`);
   const page = await phonePage(browser);
   await page.waitForSelector("body[data-ready=true]", { timeout: 60_000 });
   return { browser, page };
 }
 
-const COOL_LIMIT_MS = 20 * 60_000;
+function panelOff(): void {
+  const command = flags["panel-off"];
+  if (command === undefined) return;
+  execFileSync("sh", ["-c", command], { stdio: "inherit" });
+  requireUnlocked();
+}
 
-async function coolDown(): Promise<void> {
-  const giveUpAt = Date.now() + COOL_LIMIT_MS;
-  for (
-    let battery = reading().batteryC;
-    coolTo !== null && battery !== null && battery > coolTo && Date.now() < giveUpAt;
-    battery = reading().batteryC
-  ) {
-    process.stdout.write(`\rcooling: battery ${battery.toFixed(1)} °C, waiting for ${coolTo.toFixed(1)} °C`);
+async function coolDown(target: number | null, limitMinutes: number): Promise<number | null> {
+  const giveUpAt = Date.now() + limitMinutes * 60_000;
+  let battery = reading().batteryC;
+  while (target !== null && battery !== null && battery > target && Date.now() < giveUpAt) {
+    process.stdout.write(`\rcooling: battery ${battery.toFixed(1)} °C, waiting for ${target.toFixed(1)} °C`);
     await pause(30_000);
     stop.signal.throwIfAborted();
+    battery = reading().batteryC;
   }
+  return battery;
+}
+
+async function settle(first: boolean): Promise<void> {
+  if (!first) {
+    await coolDown(coolTo, 20);
+    return;
+  }
+  const battery = await coolDown(firstCoolTo, 30);
+  if (maxStart !== null && battery !== null && battery >= maxStart)
+    throw new Error(`the battery is still ${battery.toFixed(1)} °C after 30 minutes; check that the screen is off`);
 }
 
 function requireHealthy(run: CellRun, progress: CellProgress): void {
@@ -134,9 +155,10 @@ function requireHealthy(run: CellRun, progress: CellProgress): void {
     throw new Error(`the phone hid the tab during ${run.name}, so Chrome froze its workers; rerun the cell`);
 }
 
-async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
+async function runCell(page: Page, cell: CellPlan, first: boolean): Promise<CellRun> {
   const rowsFile = path.join(outDir, `rows-${cell.name}.jsonl`);
-  await coolDown();
+  await settle(first);
+  panelOff();
   requireUnlocked();
   const before = reading();
   const started = Date.now();
@@ -179,7 +201,7 @@ async function measure(page: Page): Promise<void> {
   for (const name of flags.cells.split(",")) {
     const cell = CELLS.get(name);
     if (!cell) throw new Error(`unknown cell ${name}; known: ${[...CELLS.keys()].join(", ")}`);
-    runs.push(await runCell(page, cell));
+    runs.push(await runCell(page, cell, runs.length === 0));
     report(info, runs);
   }
 }
