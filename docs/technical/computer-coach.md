@@ -585,7 +585,27 @@ The best of the three wins, and a tie goes to scoring now. Parking squares
 that price the same go to the one farthest from the opponents and the
 sideline. Until 4 December the coach parked only on squares reached with no
 dice, out of every opponent's reach and outside Gutter Bowl, valued a park at
-half a touchdown and never weighed scoring now or the crowd.
+half a touchdown and never weighed scoring now or the crowd. One use of that
+old rule is left: a Fumblerooski drop charges its new holder the crowd's roll
+only when the old rule would have parked him.
+
+The throwing squares and the stall pricing went through the lab on 4 and 5
+December, against main b2137b3db:
+
+- The planner screens took +0.04 points share, −0.24 to +0.31, for the
+  throwing squares and −0.01, −0.04 to +0.00, for stalling.
+- The Hard pilot played 10 pairs per game type at 4 samples, 304 scored
+  games. It took −0.16, −1.97 to +1.64, or +1.36 net of luck. By game type it
+  was Sevens +0.00, Street Bowl −1.25, −3.12 to +0.00, Gutter Bowl +1.39 and
+  Beach Bowl −0.62. No game type and no team-feature bucket lay wholly below
+  zero. Sevens and Gutter Bowl each lost one pair to an engine finding.
+- The new choices are rare. Over 320 team-matches a side the coach threw one
+  pass after a move under 70%, parked 5 times against frozen main's 9, and
+  the crowd never rolled.
+
+A change that only removes fixed rules ships on its Hard pilot (owner, 4
+December), so this one skipped the full run. It costs no time: 401 ms per
+decision at Hard against main's 417.
 
 ### Punt
 
