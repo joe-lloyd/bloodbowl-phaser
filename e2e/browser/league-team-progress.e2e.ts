@@ -153,7 +153,7 @@ for (const device of [
       await expectNoSideways(page);
       await shot(page, `${device.label}-2-team-page.png`);
 
-      await page.getByTestId("roster-row-1").locator("td").nth(2).click();
+      await page.getByTestId("roster-row-1").getByTitle("View player development page").click();
       await expect(page).toHaveURL(
         /\/build-team\/progress-1\/player\/[^?]+\?returnTo=%2Fleagues%2Fprogress$/
       );

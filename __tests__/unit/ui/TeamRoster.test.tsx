@@ -434,6 +434,48 @@ describe("TeamRoster row click and drag handle", () => {
   });
 });
 
+describe("TeamRoster on a phone", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  const realMatchMedia = matchMedia;
+
+  beforeEach(() => {
+    globalThis.matchMedia = (query: string) => {
+      const list = new EventTarget();
+      return Object.assign(list, { matches: query === "(max-width: 639px)", media: query, onchange: null, addListener: () => undefined, removeListener: () => undefined });
+    };
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    globalThis.matchMedia = realMatchMedia;
+  });
+
+  it("shows each player as a card with the number, stats, menu and grip", () => {
+    const team = new TeamTestBuilder().withPlayers(2).build();
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <TeamRoster team={team} onFirePlayer={() => undefined} onReorderPlayers={() => undefined} />
+        </MemoryRouter>
+      );
+    });
+    expect(container.querySelector("table")).toBeNull();
+    const card = fixtureValue(container.querySelector('[data-testid="roster-row-1"]'));
+    expect(card.querySelector("[data-slot-number]")?.textContent).toBe("1");
+    expect(card.textContent).toContain("MA");
+    expect(card.querySelector('[data-testid="player-menu"]')).not.toBeNull();
+    expect(card.querySelector('[data-testid="drag-handle"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="roster-row-3"]')?.textContent).toContain("Empty slot");
+  });
+});
+
 describe("TeamRoster SPP and value", () => {
   let container: HTMLDivElement;
   let root: Root;

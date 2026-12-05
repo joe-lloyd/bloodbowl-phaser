@@ -5768,14 +5768,6 @@
       "count": 1
     }
   },
-  "src/ui/components/TeamBuilder/TeamRoster.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "src/ui/components/TeamManagement/ComputerTeamBrowser.tsx": {
     "max-lines-per-function": {
       "count": 2

@@ -1,4 +1,4 @@
-import { STAT_HEADERS } from "./statHeaders";
+import { STAT_HEADERS, statValues } from "./statHeaders";
 import { type TeamColors, type TeamRoster } from "../../../types/Team";
 import { type PlayerTemplate } from "../../../types/Player";
 import { PlayerPortrait } from "../common/PlayerPortrait";
@@ -117,13 +117,7 @@ function AllowedCell({ allowance }: { allowance: PositionAllowance }) {
 export function StatCells({ stats }: { stats: PlayerStats }) {
   return (
     <>
-      {[
-        stats.MA,
-        stats.ST,
-        `${String(stats.AG)}+`,
-        stats.PA > 0 ? `${String(stats.PA)}+` : "-",
-        `${String(stats.AV)}+`,
-      ].map((value, index) => (
+      {statValues(stats).map((value, index) => (
         <td
           key={index}
           className="num font-hud-display text-hud-lg leading-none text-hud-bone"

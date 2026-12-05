@@ -1,8 +1,39 @@
 import type { KeyboardEvent, PointerEvent } from "react";
-import type { Player } from "../../../types/Player";
+import {
+  calculateTeamValue,
+  isPendingRecruit,
+  playerValue,
+  playersTeamValue,
+  playsNextGame,
+  staffTeamValue,
+  type Team,
+} from "../../../types/Team";
+import { InjuryType, type Player, PlayerStatus } from "../../../types/Player";
 import { canAdvance, mustAdvance } from "../../../game/progression/progression";
 import { Chip } from "../componentWarehouse/HudKit";
 import { slideByKey, startSlide, type SlideTarget } from "./slideDrag";
+import { formatGold } from "../TeamManagement/TeamStatsOverview";
+
+function notInTeamValueReason(team: Team, player: Player): string {
+  if (isPendingRecruit(team, player.id)) return "Not hired yet";
+  if (player.status === PlayerStatus.DEAD || player.injuries.includes(InjuryType.DEAD))
+    return "Dead";
+  if (player.injuries.includes(InjuryType.MISS_NEXT_GAME)) return "Misses the next game";
+  return "Injured";
+}
+
+export function PlayerValue({ team, player }: { team: Team; player: Player }) {
+  const value = formatGold(playerValue(player));
+  if (playsNextGame(team, player)) return <>{value}</>;
+  return (
+    <span title={`${notInTeamValueReason(team, player)}: not counted in team value`}>
+      <s className="text-hud-mute">{value}</s>
+      <span className="block whitespace-nowrap font-normal text-hud-sm text-hud-mute">
+        Not in TV
+      </span>
+    </span>
+  );
+}
 
 function AdvanceChip({ player }: { player: Player }) {
   if (mustAdvance(player))
@@ -67,5 +98,32 @@ export function DragGrip({ name, target }: { name: string; target: SlideTarget }
         ))}
       </svg>
     </button>
+  );
+}
+
+export function PlayerName({ player, onOpen }: { player: Player; onOpen: (playerId: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="rounded-hud text-left font-hud-label font-bold uppercase tracking-[0.03em] text-hud-bone hover:text-hud-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
+      title="View player development page"
+      onClick={() => {
+        onOpen(player.id);
+      }}
+    >
+      {player.playerName}
+    </button>
+  );
+}
+
+export function RosterTotal({ team }: { team: Team }) {
+  return (
+    <>
+      Players {formatGold(playersTeamValue(team))} + re-rolls &amp; staff{" "}
+      {formatGold(staffTeamValue(team))} ={" "}
+      <span className="font-hud-label font-bold text-hud-gold">
+        TV {formatGold(calculateTeamValue(team))}
+      </span>
+    </>
   );
 }
