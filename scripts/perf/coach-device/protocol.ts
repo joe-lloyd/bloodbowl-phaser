@@ -46,6 +46,7 @@ export interface CellProgress {
   error: string | null;
   workersStarted: number;
   games: number;
+  visibility: DocumentVisibilityState;
 }
 
 export interface CoachDevice {
