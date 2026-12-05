@@ -256,7 +256,7 @@ const DEATHBOWL_RULES: GameTypeRules = {
     assistantCoaches: false,
     cheerleaders: false,
   },
-  setup: { maxOnPitch: 8, minOnLineOfScrimmage: 3, maxPerWideZone: 0 },
+  setup: { maxOnPitch: 7, minOnLineOfScrimmage: 3, maxPerWideZone: 0 },
 };
 
 export function gameTypeRules(gameType: GameType): GameTypeRules {

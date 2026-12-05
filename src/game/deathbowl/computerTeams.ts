@@ -1,37 +1,14 @@
-import { addPlayerToTeam, calculateTeamValue, type RosterName, type Team, type TeamRoster } from "../../types/Team";
-import { createPlayer, PositionKeyWord } from "../../types/Player";
+import type { RosterName, Team } from "../../types/Team";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import type { ComputerTeamTemplate } from "../../data/computerTeamCatalogue";
 import {
   createComputerTeamFromTemplate,
   getComputerTeamTemplates,
 } from "../../competition/computerTeamTemplates";
-import { matchTypeRules } from "../variants/gameTypeRules";
 import { entryProblems } from "./entry";
 
-const DEATHBOWL = matchTypeRules("deathbowl");
-
-function cheapestLineman(roster: TeamRoster) {
-  const linemen = roster.playerTemplates.filter(({ keywords }) =>
-    keywords.includes(PositionKeyWord.LINEMAN)
-  );
-  const lowest = Math.min(...linemen.map(({ cost }) => cost));
-  return linemen.find(({ cost }) => cost === lowest);
-}
-
-function fillTheArm(team: Team): Team {
-  const lineman = cheapestLineman(getRosterByRosterName(team.rosterName));
-  team.treasury = DEATHBOWL.draft.budget - calculateTeamValue(team);
-  while (lineman && team.players.length < DEATHBOWL.setup.maxOnPitch) {
-    const player = createPlayer(structuredClone(lineman), team.id, team.players.length + 1);
-    if (!addPlayerToTeam(team, player)) break;
-  }
-  team.teamValue = calculateTeamValue(team);
-  return team;
-}
-
 function deathbowlTeam(template: ComputerTeamTemplate): Team | null {
-  const team = fillTheArm(createComputerTeamFromTemplate(template.id));
+  const team = createComputerTeamFromTemplate(template.id);
   const legal = entryProblems(team, getRosterByRosterName(team.rosterName)).length === 0;
   return legal ? team : null;
 }

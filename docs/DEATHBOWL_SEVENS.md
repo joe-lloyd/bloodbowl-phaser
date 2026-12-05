@@ -14,9 +14,7 @@ competitions or Firestore. The design and the order of work are in
    rule a team fails. Pick a team that is ready to enter and a difficulty.
 3. Choose **Start Match**. Your team takes the North seat. Three computer teams
    take East, South and West. They come from the computer team catalogue, each
-   on a roster that differs from yours and from each other. A catalogue team
-   with fewer than 8 players hires its roster's cheapest Lineman until it has
-   8, within the 700,000 budget.
+   on a roster that differs from yours and from each other.
 4. The match saves to its own slot on this device as it goes. **Saved Deathbowl
    match** on the main menu picks it up, and a Sevens save is never touched. The
    slot is cleared when you leave the placings screen at full time.
@@ -37,7 +35,7 @@ text. Each rule has an ID that code, tests and pull requests cite. Status is
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| DB-D1 | Budget 700,000. 7 to 11 players. No cap on players without the Lineman keyword; each position's own limit still applies. | differs: the NAF text asks for 8 to 11; we take any Sevens-sized squad, which fields as many as it has, up to 8 |
+| DB-D1 | Budget 700,000. 7 to 11 players. No cap on players without the Lineman keyword; each position's own limit still applies. | differs: the NAF text asks for 8 to 11; we take any Sevens-sized squad |
 | DB-D2 | Team re-rolls cost 100,000, the house price in every game type. Each team re-roll, and each Leader re-roll, can be used once per match: nothing refills at half time. | differs: the NAF text says the roster's normal price |
 | DB-D3 | The only Sideline Staff is an Apothecary. Dedicated Fans have no effect and cannot be bought. | ok |
 | DB-D4 | No inducements and no Star Players. | differs: the NAF text allows most inducements |
@@ -52,7 +50,7 @@ Squares are numbered from 0 in the top-left corner of a 21 by 21 grid.
 | DB-P1 | The pitch is a plus: columns 5 to 15 on every row, and rows 5 to 15 on every column. The four 5 by 5 corners are not pitch. A player who would move or be pushed there leaves the pitch into the crowd. | ok |
 | DB-P2 | North attacks down to row 20, East attacks left to column 0, South attacks up to row 0, West attacks right to column 20. Each arm is 11 squares wide: a Wide Zone of 2 on each side of a 7-square centre strip. | ok |
 | DB-P3 | A team scores only in the end zone across from its own Line of Scrimmage. A carrier standing in any other end zone scores nothing. | ok |
-| DB-S1 | Each team sets up in its own arm's centre strip, between its end zone and its Line of Scrimmage, the line 6 squares in. Field as many as possible up to 8, at least 3 on the Line of Scrimmage, nobody in a Wide Zone. Teams set up one after another in turn order. | ok |
+| DB-S1 | Each team sets up in its own arm's centre strip, between its end zone and its Line of Scrimmage, the line 6 squares in. Field as many as possible up to 7, at least 3 on the Line of Scrimmage, nobody in a Wide Zone. Teams set up one after another in turn order. | differs: the NAF text fields 8; we play seven a side, as in Sevens |
 | DB-S2 | There is no kick-off. Each ball starts on one of the 8 squares around the centre square, picked with a D8. A repeat is rolled again. | ok |
 | DB-S3 | A D6 roll-off picks the first team; play then goes clockwise: North, East, South, West. In the second half the team that took the last turn of the first half goes first, and play goes anticlockwise. | ok |
 
@@ -63,7 +61,7 @@ Squares are numbered from 0 in the top-left corner of a 21 by 21 grid.
 | DB-F1 | Two halves of 8 turns for each team. No extra time. | ok |
 | DB-F2 | A touchdown does not end the drive. The scored ball leaves the pitch at once and re-enters on a D8 centre square. If the scoring team also held the other ball, that ball is stripped and re-enters too. On its own turn the scorer may finish its move, then the turn ends. A team that scores on another team's turn, such as a carrier pushed into the end zone it attacks (DB-P3), scores without a turnover, and the active turn goes on. | ok |
 | DB-F3 | A re-entering ball on an empty square stays there. On a standing player, that player may try to catch it as a bouncing ball. On a Prone or Stunned player, or on the other ball, it bounces once. On the Ball cannot be used. | ok |
-| DB-F4 | When a turn in which anyone scored ends, every coach rolls for its Knocked-out players. Each coach may then move reserves onto its own Line of Scrimmage, or the row behind it when the line is full, up to 8 on the pitch. | ok |
+| DB-F4 | When a turn in which anyone scored ends, every coach rolls for its Knocked-out players. Each coach may then move reserves onto its own Line of Scrimmage, or the row behind it when the line is full, up to 7 on the pitch. | differs: up to 8 in the NAF text, see DB-S1 |
 | DB-F5 | At half time every team sets up again (DB-S1), and Knocked-out players return without a roll. A player saved by an Apothecary or Regeneration returns only at half time. | differs: a player saved by an Apothecary or Regeneration goes to the reserves and can come back after a scoring turn (DB-F4) |
 | DB-F6 | A Secret Weapon stays on the pitch until its own team scores, then is Sent-off. Argue the Call applies. | ok |
 

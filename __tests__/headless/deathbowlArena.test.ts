@@ -67,12 +67,11 @@ describe("the Deathbowl arena with four teams set up (DB-S1)", () => {
         "7,4",
         "13,4",
         "9,2",
-        "11,2",
       ])
     );
   });
 
-  it("fields eight per seat, every formation legal under the Deathbowl numbers", () => {
+  it("fields seven per seat, every formation legal under the Deathbowl numbers", () => {
     const seats = arenaMatch().getSeating().seats;
     const validator = new SetupValidator();
 
@@ -98,7 +97,7 @@ describe("the Deathbowl arena with four teams set up (DB-S1)", () => {
 
     expect(checks).toEqual(
       seats.map(() => ({
-        placed: 8,
+        placed: 7,
         onLine: 3,
         inWideZone: 0,
         inOwnSection: true,
@@ -108,7 +107,7 @@ describe("the Deathbowl arena with four teams set up (DB-S1)", () => {
     );
   });
 
-  it("refuses a ninth player and a player in a Wide Zone", () => {
+  it("refuses an eighth player and a player in a Wide Zone", () => {
     const [north] = arenaMatch().getSeating().seats;
     const positions = seatFormation(north, activeLayout());
     const validator = new SetupValidator();
@@ -140,18 +139,19 @@ describe("the Deathbowl arena with four teams set up (DB-S1)", () => {
     expect(game.getTeams().map((team) => team.players.length)).toEqual([
       10, 10, 10, 10,
     ]);
-    expect(placed).toHaveLength(32);
+    expect(placed).toHaveLength(28);
     expect(
       game.getTeams().map((team) =>
         team.players.map((player) => playerBoxOf(player))
       )
     ).toEqual(
       game.getTeams().map(() => [
-        ...Array.from({ length: 8 }, () => "pitch"),
+        ...Array.from({ length: 7 }, () => "pitch"),
+        "reserves",
         "reserves",
         "reserves",
       ])
     );
-    expect(new Set(placed.map((p) => square(p))).size).toBe(32);
+    expect(new Set(placed.map((p) => square(p))).size).toBe(28);
   });
 });

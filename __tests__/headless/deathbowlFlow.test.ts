@@ -47,7 +47,7 @@ describe("set-up in turn order (DB-S1)", () => {
     ]);
   });
 
-  it("fields eight per seat, three on its line, none wide, all in its own arm", async () => {
+  it("fields seven per seat, three on its line, none wide, all in its own arm", async () => {
     const game = deathbowlGame();
     await setUpAll(game);
     const seating = game.ctx.gameService.getSeating();
@@ -64,7 +64,7 @@ describe("set-up in turn order (DB-S1)", () => {
     });
     expect(fielded).toEqual(
       Array.from({ length: 4 }, () => ({
-        players: 8,
+        players: 7,
         onLine: 3,
         wide: 0,
         ownArm: true,
@@ -72,11 +72,11 @@ describe("set-up in turn order (DB-S1)", () => {
     );
   });
 
-  it("fields all seven of a Sevens-sized squad and plays its turn", async () => {
-    const game = deathbowlGame(7);
+  it("fields all six of a short squad and plays its turn", async () => {
+    const game = deathbowlGame(6);
     await setUpAll(game);
     const north = game.ctx.gameService.getSeating().seats.find(({ team }) => team.id === "seat0");
-    expect(north?.team.players.filter(({ gridPosition }) => gridPosition).length).toBe(7);
+    expect(north?.team.players.filter(({ gridPosition }) => gridPosition).length).toBe(6);
     const turns = await endTurnsUntil(game, () => game.ctx.gameService.getState().turn.turnNumber > 1);
     expect(turns.some((turn) => turn.includes("seat0"))).toBe(true);
   });
