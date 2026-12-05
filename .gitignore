@@ -74,6 +74,7 @@ src/data/*.json
 
 # Perf benchmark build and raw results (pnpm perf). The summary lives in docs/technical/perf-log.md.
 /dist-perf/
+/dist-coach-device/
 /perf-results/
 
 /.audit/typescript-standards/*
