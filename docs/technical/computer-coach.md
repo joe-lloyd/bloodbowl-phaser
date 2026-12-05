@@ -511,7 +511,9 @@ repeating the first nor adding a second Move. The coach declares it when
 that player's best allowed second Action, priced on the board the first
 leaves, beats keeping the measure for a hit on their carrier. After the
 first Action the coach declares the second like any other, or ends the
-activation.
+activation. Hard against Hard in Sevens over 312 games on 5 December it
+took +4.97 points share, +1.60 to +8.49, and +5.15 net of luck, with 4.2
+declarations per 100 team-matches.
 
 The three parts together, Hard against Hard over 1,240 games in the four
 game types on 4 December, took −0.24 points share, −1.77 to +1.33, and
