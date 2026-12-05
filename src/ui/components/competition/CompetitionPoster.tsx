@@ -154,21 +154,61 @@ export function CompetitionPoster({
   );
 }
 
-export function UpNext({ match }: { match: NextMatch }) {
-  const { competition } = match;
+interface BannerProps {
+  competition: CompetitionDoc;
+  label: string;
+  title: string;
+  go: string;
+  onOpen?: ((path: string) => void) | undefined;
+}
+
+export function CompetitionBanner({
+  competition,
+  label,
+  title,
+  go,
+  onOpen,
+}: BannerProps) {
+  const path = pathOf(competition);
   return (
-    <Link to={pathOf(competition)} className="mn-up-next">
+    <Link
+      to={path}
+      className="mn-up-next"
+      data-testid="competition-banner"
+      onClick={(event) => {
+        const plain =
+          event.button === 0 &&
+          !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+        if (!onOpen || !plain) return;
+        event.preventDefault();
+        onOpen(path);
+      }}
+    >
       <VenueArt venue={venueOf(competition)} />
       <span className="mn-up-next-copy">
-        <span className="hud-label text-hud-gold">
-          Up next · {competition.name} · Round {match.fixture.round}
-        </span>
-        <strong>
-          {match.home?.name ?? TO_BE_DECIDED} v{" "}
-          {match.away?.name ?? TO_BE_DECIDED}
-        </strong>
+        <span className="hud-label text-hud-gold">{label}</span>
+        <strong>{title}</strong>
       </span>
-      <span className="mn-up-next-go">Play</span>
+      <span className="mn-up-next-go">{go}</span>
     </Link>
+  );
+}
+
+export function UpNext({
+  match,
+  onOpen,
+}: {
+  match: NextMatch;
+  onOpen?: (path: string) => void;
+}) {
+  const { competition } = match;
+  return (
+    <CompetitionBanner
+      competition={competition}
+      label={`Up next · ${competition.name} · Round ${String(match.fixture.round)}`}
+      title={`${match.home?.name ?? TO_BE_DECIDED} v ${match.away?.name ?? TO_BE_DECIDED}`}
+      go="Play"
+      onOpen={onOpen}
+    />
   );
 }

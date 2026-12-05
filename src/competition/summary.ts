@@ -76,25 +76,44 @@ const coachedBy = (
   !entrant.withdrawn &&
   (entrant.ownerUid === null || entrant.ownerUid === uid);
 
+function readyMatch(
+  competition: CompetitionDoc,
+  isOurs: (entrant: CompetitionEntrant | undefined) => boolean
+): NextMatch | null {
+  if (competition.status !== "active") return null;
+  const ready = competition.fixtures
+    .filter(
+      (fixture) =>
+        fixture.status === "ready" && fixtureInOpenRound(competition, fixture)
+    )
+    .sort((a, b) => a.round - b.round || a.order - b.order)
+    .map((fixture) => pairing(competition, fixture))
+    .find((match) => isOurs(match.home) || isOurs(match.away));
+  return ready ? { ...ready, competition } : null;
+}
+
 export function nextMatch(
   competitions: readonly CompetitionDoc[],
   uid: string | null
 ): NextMatch | null {
   for (const competition of competitions) {
-    if (competition.status !== "active") continue;
-    const ready = competition.fixtures
-      .filter(
-        (fixture) =>
-          fixture.status === "ready" && fixtureInOpenRound(competition, fixture)
-      )
-      .sort((a, b) => a.round - b.round || a.order - b.order)
-      .map((fixture) => pairing(competition, fixture))
-      .find(
-        (match) => coachedBy(match.home, uid) || coachedBy(match.away, uid)
-      );
-    if (ready) return { ...ready, competition };
+    const ready = readyMatch(competition, (entrant) => coachedBy(entrant, uid));
+    if (ready) return ready;
   }
   return null;
+}
+
+export function teamNextMatch(
+  competition: CompetitionDoc,
+  teamId: string
+): NextMatch | null {
+  return readyMatch(
+    competition,
+    (entrant) =>
+      entrant?.teamId === teamId &&
+      !entrant.computerCoached &&
+      !entrant.withdrawn
+  );
 }
 
 export function posterGameType(competition: CompetitionDoc): GameType {

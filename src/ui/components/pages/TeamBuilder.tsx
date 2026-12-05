@@ -74,6 +74,7 @@ import {
 } from "../../hooks/teamSaveLock";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
 import { ClubNotice } from "../club/ClubNotice";
+import { TeamCompetitionBanner } from "../competition/TeamCompetitionBanner";
 import { RosterPanel } from "../club/RosterPanel";
 import { TeamLibraryUnavailable } from "../TeamManagement/TeamLibraryUnavailable";
 
@@ -659,6 +660,10 @@ export function TeamBuilder() {
         completion={completion}
         matchWinnings={matchWinnings}
         waitingForDevelopment={waitingForDevelopment}
+      />
+      <TeamCompetitionBanner
+        team={team}
+        onOpen={(path) => void leaveSaved(path, "the competition")}
       />
       <ClubNotice
         team={team}
