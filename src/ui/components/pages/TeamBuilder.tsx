@@ -9,6 +9,7 @@ import {
   isActiveTeam,
 } from "../../../game/rules/teamLifecycle";
 import { canEdit } from "../../../game/rules/teamEditLegality";
+import { slidePlayer } from "../../../game/rules/rosterOrder";
 import { hireWithIdentity } from "../../../game/names/playerIdentity";
 import {
   type StaffItem,
@@ -429,25 +430,7 @@ export function TeamBuilder() {
 
   const handleReorderPlayers = (sourceSlot: number, targetSlot: number) => {
     if (!team || isTeamSaving()) return;
-
-    const newPlayers = team.players.map((p) => ({ ...p }));
-    const sourcePlayer = newPlayers.find((p) => p.number === sourceSlot);
-
-    if (!sourcePlayer) {
-      return;
-    }
-
-    const targetPlayer = newPlayers.find((p) => p.number === targetSlot);
-    sourcePlayer.number = targetSlot;
-
-    if (targetPlayer) {
-      targetPlayer.number = sourceSlot;
-    }
-
-    setTeam({
-      ...team,
-      players: newPlayers,
-    });
+    setTeam({ ...team, players: slidePlayer(team, sourceSlot, targetSlot) });
   };
 
   const staffChange =

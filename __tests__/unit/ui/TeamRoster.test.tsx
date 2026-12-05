@@ -27,18 +27,10 @@ function click(element: Element) {
   });
 }
 
-function dragEvent(type: string, data: Map<string, string>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperty(event, "dataTransfer", {
-    value: {
-      setData: (format: string, value: string) => data.set(format, value),
-      getData: (format: string) => data.get(format) ?? "",
-      setDragImage: () => {},
-      effectAllowed: "",
-      dropEffect: "",
-    },
+function keydown(element: Element, key: string) {
+  act(() => {
+    element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   });
-  return event;
 }
 
 describe("TeamRoster readability", () => {
@@ -362,12 +354,13 @@ describe("TeamRoster row click and drag handle", () => {
 
 
 
-  it("does not make the whole row draggable, only the ≡ handle", async () => {
+  const grip = (slot: number) =>
+    fixtureValue(container.querySelector(`[data-testid="roster-row-${String(slot)}"] [data-testid="drag-handle"]`));
+
+  it("ends every player row with the drag grip", async () => {
     await renderRoster();
-    const row = container.querySelector('[data-testid="roster-row-1"]');
-    expect(row?.getAttribute("draggable")).toBeNull();
-    const handle = row?.querySelector('[data-testid="drag-handle"]');
-    expect(handle?.getAttribute("draggable")).toBe("true");
+    const cells = [...fixtureValue(container.querySelector('[data-testid="roster-row-1"]')).querySelectorAll("td")];
+    expect(cells.at(-1)?.querySelector('[data-testid="drag-handle"]')).not.toBeNull();
   });
 
   it("opens the player's page when the row is clicked", async () => {
@@ -391,25 +384,17 @@ describe("TeamRoster row click and drag handle", () => {
     expect(fired).toEqual([fixtureValue(team.players.find((p) => p.number === 1)).id]);
   });
 
-  it("reorders when the handle is dragged onto another row, including an empty slot", async () => {
+  it("moves a player one slot with the arrow keys on the grip", async () => {
     const moves: [number, number][] = [];
     await renderRoster({
       onReorderPlayers: (source, target) => {
         moves.push([source, target]);
       },
     });
-    const data = new Map<string, string>();
-    const handle = fixtureValue(container.querySelector(
-      ':scope [data-testid="roster-row-1"] [data-testid="drag-handle"]'
-    ));
-    act(() => {
-      handle.dispatchEvent(dragEvent("dragstart", data));
-    });
-    const emptyRow = fixtureValue(container.querySelector('[data-testid="roster-row-9"]'));
-    act(() => {
-      emptyRow.dispatchEvent(dragEvent("drop", data));
-    });
-    expect(moves).toEqual([[1, 9]]);
+    keydown(grip(1), "ArrowUp");
+    keydown(grip(1), "ArrowDown");
+    keydown(grip(3), "ArrowUp");
+    expect(moves).toEqual([[1, 2], [3, 2]]);
   });
 });
 

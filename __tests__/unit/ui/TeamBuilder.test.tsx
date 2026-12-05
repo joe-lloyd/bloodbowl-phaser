@@ -22,20 +22,6 @@ function PlayerRouteProbe() {
   return <div data-testid="player-page">{playerId}</div>;
 }
 
-function dragEvent(type: string, data: Map<string, string>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.defineProperty(event, "dataTransfer", {
-    value: {
-      setData: (format: string, value: string) => data.set(format, value),
-      getData: (format: string) => data.get(format) ?? "",
-      setDragImage: () => {},
-      effectAllowed: "",
-      dropEffect: "",
-    },
-  });
-  return event;
-}
-
 const ignoreAccept = () => undefined;
 
 describe("post-match team management", () => {
@@ -373,18 +359,15 @@ describe("TeamBuilder opening a player", () => {
   }
 
   function moveSlot(from: number, to: number) {
-    const data = new Map<string, string>();
-    const handle = fixtureValue(container.querySelector(
-      `[data-testid="roster-row-${String(from)}"] [data-testid="drag-handle"]`
-    ));
-    act(() => {
-      handle.dispatchEvent(dragEvent("dragstart", data));
-    });
-    act(() => {
-      fixtureValue(container
-        .querySelector(`[data-testid="roster-row-${String(to)}"]`))
-        .dispatchEvent(dragEvent("drop", data));
-    });
+    const step = to > from ? 1 : -1;
+    for (let slot = from; slot !== to; slot += step) {
+      const grip = fixtureValue(container.querySelector(
+        `[data-testid="roster-row-${String(slot)}"] [data-testid="drag-handle"]`
+      ));
+      act(() => {
+        grip.dispatchEvent(new KeyboardEvent("keydown", { key: step > 0 ? "ArrowDown" : "ArrowUp", bubbles: true }));
+      });
+    }
   }
 
   it("opens a player of an unchanged saved team without asking", async () => {
