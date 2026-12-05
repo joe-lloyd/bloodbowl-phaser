@@ -28,7 +28,14 @@ interface PageState {
   progress: CellProgress;
 }
 
-const idle = (): CellProgress => ({ rows: [], done: true, error: null, workersStarted: 0, games: 0 });
+const idle = (): CellProgress => ({
+  rows: [],
+  done: true,
+  error: null,
+  workersStarted: 0,
+  games: 0,
+  visibility: document.visibilityState,
+});
 
 const state: PageState = { watch: null, workersStarted: 0, declarations: 0, progress: idle() };
 
@@ -194,7 +201,7 @@ function start(cell: CellPlan): void {
 function take(): CellProgress {
   const { rows } = state.progress;
   state.progress.rows = [];
-  return { ...state.progress, rows, workersStarted: state.workersStarted };
+  return { ...state.progress, rows, workersStarted: state.workersStarted, visibility: document.visibilityState };
 }
 
 const device: CoachDevice = {

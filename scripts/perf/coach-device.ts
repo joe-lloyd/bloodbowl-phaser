@@ -94,9 +94,13 @@ async function phonePage(browser: Browser): Promise<Page> {
   throw new Error(`the phone never opened ${pageUrl}`);
 }
 
-async function openPhone(): Promise<{ browser: Browser; page: Page }> {
+function requireUnlocked(): void {
   if (adb("shell", "dumpsys", "window").includes("isKeyguardShowing=true"))
     throw new Error("the phone is locked; unlock it and keep the screen awake");
+}
+
+async function openPhone(): Promise<{ browser: Browser; page: Page }> {
+  requireUnlocked();
   adb("reverse", `tcp:${String(port)}`, `tcp:${String(port)}`);
   adb("forward", `tcp:${String(devtoolsPort)}`, "localabstract:chrome_devtools_remote");
   adb("shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", pageUrl, "com.android.chrome");
@@ -118,6 +122,7 @@ async function coolDown(): Promise<void> {
 async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
   const rowsFile = path.join(outDir, `rows-${cell.name}.jsonl`);
   await coolDown();
+  requireUnlocked();
   const before = reading();
   const started = Date.now();
   await page.evaluate((plan) => globalThis.__coachDevice?.start(plan), cell);
@@ -131,6 +136,8 @@ async function runCell(page: Page, cell: CellPlan): Promise<CellRun> {
     run.rows.push(...progress.rows);
     Object.assign(run, { workersStarted: progress.workersStarted, games: progress.games });
     if (progress.error) throw new Error(`cell ${cell.name} failed on the phone: ${progress.error}`);
+    if (progress.visibility !== "visible")
+      throw new Error(`the phone hid the tab during ${cell.name}, so Chrome froze its workers; rerun the cell`);
     if (progress.done) break;
     process.stdout.write(`\r${cell.name}: ${String(run.rows.filter((row) => row.kind === "declaration").length)} declarations`);
   }
