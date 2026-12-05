@@ -34,11 +34,18 @@ game keeps 8.
 ## Run it
 
 You need `adb`, a phone with USB debugging allowed for this computer, and
-Chrome on the phone past its first-run screens. Unlock the phone and keep its
-screen awake: Chrome throttles a hidden tab.
+Chrome on the phone past its first-run screens. The phone must stay unlocked
+and awake: Chrome freezes a hidden tab's workers. The script stops if the
+phone locks, the tab hides, or no worker answers.
+
+A phone whose panel must stay dark, kept awake by a mirror such as scrcpy
+with `--turn-screen-off`, needs `--panel-off`. Opening Chrome can light the
+panel, so the command restarts the mirror and checks it turned the display
+off.
 
 ```sh
-pnpm perf:coach-device --serial <adb serial> --cool-to 33
+pnpm perf:coach-device --serial <adb serial> --first-cool-to 35 --max-start 38 \
+  --cool-to 33 --panel-off ./panel-off.sh
 ```
 
 The script:
@@ -61,7 +68,10 @@ Options:
 | `--serial` | none | The phone's adb serial |
 | `--cells` | all four | A comma-separated list of cells |
 | `--declarations` | 400 | Declarations per cell |
-| `--cool-to` | no wait | Before each cell, wait up to 20 minutes for the battery to reach this temperature in °C |
+| `--cool-to` | no wait | Before each later cell, wait up to 20 minutes for the battery to reach this temperature in °C |
+| `--first-cool-to` | `--cool-to` | Before the first cell, wait up to 30 minutes for this temperature |
+| `--max-start` | none | Stop if the battery is still at or above this temperature after the first wait |
+| `--panel-off` | none | A shell command run after Chrome opens and before each cell. It must turn the phone's panel off and exit non-zero if it cannot confirm that |
 | `--port`, `--devtools-port` | 4317, 9231 | Local ports for the page and DevTools |
 | `--out` | `sim-results/coach-device/<time>` | Output folder |
 | `--no-build` | off | Serve the last build |
