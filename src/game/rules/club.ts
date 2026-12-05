@@ -7,7 +7,8 @@ import {
   lockAdvancementMode,
 } from "../../types/Team";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
-import { DEFAULT_GAME_TYPE, type GameType } from "../variants/gameTypes";
+import { DEFAULT_GAME_TYPE, type GameType, type MatchType } from "../variants/gameTypes";
+import { matchTypeRules } from "../variants/gameTypeRules";
 import { draftRulesFor } from "./draftRules";
 import { nextFreeNumber, staysOnRoster } from "./leagueRoster";
 import { ROSTER_SLOTS, rosterSlotsFor } from "./playerSlots";
@@ -20,6 +21,8 @@ export const CLUB_GAME_TYPES: readonly GameType[] = [
   "beach-bowl",
   "gutter-bowl",
 ];
+
+export const CLUB_SQUAD_TYPES: readonly MatchType[] = [...CLUB_GAME_TYPES, "deathbowl"];
 
 export const CLUB_ROSTER_SLOTS = rosterSlotsFor({ club: {} });
 
@@ -86,11 +89,11 @@ function defaultSquad(team: Team): string[] {
   return squad.map((player) => player.id);
 }
 
-export function squadFollowsSevens(team: Team, gameType: GameType): boolean {
+export function squadFollowsSevens(team: Team, gameType: MatchType): boolean {
   return gameType !== DEFAULT_GAME_TYPE && !team.club?.squads?.[gameType];
 }
 
-export function squadIds(team: Team, gameType: GameType): string[] {
+export function squadIds(team: Team, gameType: MatchType): string[] {
   const squads = team.club?.squads;
   const chosen = squads?.[gameType] ?? squads?.[DEFAULT_GAME_TYPE];
   if (!chosen) return defaultSquad(team);
@@ -100,7 +103,7 @@ export function squadIds(team: Team, gameType: GameType): string[] {
 
 export function setSquadMember(
   team: Team,
-  gameType: GameType,
+  gameType: MatchType,
   change: { playerId: string; plays: boolean }
 ): void {
   if (!team.club) return;
@@ -111,14 +114,14 @@ export function setSquadMember(
   };
 }
 
-export function followSevens(team: Team, gameType: GameType): void {
+export function followSevens(team: Team, gameType: MatchType): void {
   if (!team.club?.squads || gameType === DEFAULT_GAME_TYPE) return;
   team.club.squads = Object.fromEntries(
     Object.entries(team.club.squads).filter(([type]) => type !== gameType)
   );
 }
 
-export function staysHome(team: Team, gameType: GameType): Set<string> {
+export function staysHome(team: Team, gameType: MatchType): Set<string> {
   if (!team.club) return new Set();
   const squad = new Set(squadIds(team, gameType));
   return new Set(
@@ -128,8 +131,8 @@ export function staysHome(team: Team, gameType: GameType): Set<string> {
   );
 }
 
-function leaveBannedStaffHome(team: Team, gameType: GameType): void {
-  const draft = draftRulesFor(gameType);
+function leaveBannedStaffHome(team: Team, gameType: MatchType): void {
+  const { draft } = matchTypeRules(gameType);
   if (!draft.apothecary) team.apothecary = false;
   if (!draft.assistantCoaches) team.coaches = 0;
   if (!draft.cheerleaders) team.cheerleaders = 0;
@@ -147,7 +150,7 @@ function missingNextGame(players: Player[], home: Set<string>): string[] {
 
 export function prepareClubSquad(
   team: Team,
-  gameType: GameType,
+  gameType: MatchType,
   competition = false
 ): void {
   if (!team.club) return;
@@ -160,7 +163,7 @@ export function prepareClubSquad(
   leaveBannedStaffHome(team, gameType);
 }
 
-export function clubSquad(team: Team, gameType: GameType): Team {
+export function clubSquad(team: Team, gameType: MatchType): Team {
   const squad = structuredClone(team);
   prepareClubSquad(squad, gameType);
   delete squad.club;

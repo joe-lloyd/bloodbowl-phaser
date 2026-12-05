@@ -1,4 +1,4 @@
-import type { GameType } from "../game/variants/gameTypes";
+import type { GameType, MatchType } from "../game/variants/gameTypes";
 import {
   InjuryType,
   type Player,
@@ -249,7 +249,7 @@ export interface HomeLeague {
 export interface ClubState {
   gutterUnlocked?: true;
 
-  squads?: Partial<Record<GameType, string[]>>;
+  squads?: Partial<Record<MatchType, string[]>>;
 
   matchSquad?: string[];
 

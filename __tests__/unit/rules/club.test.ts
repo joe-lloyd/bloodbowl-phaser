@@ -27,6 +27,11 @@ import {
 } from "../../../src/game/rules/journeymen";
 import { SkillType } from "../../../src/types/Skills";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import {
+  checkEntry,
+  computerSeats,
+  deathbowlTeams,
+} from "../../../src/ui/components/pages/deathbowlSeats";
 
 const darkElf = getRosterByRosterName(RosterName.DARK_ELF);
 
@@ -193,6 +198,29 @@ describe("a club's extra player and squads", () => {
     expect(detail("street-bowl").join(" ")).toMatch(/positional|Lineman/);
     expect(detail("gutter-bowl")).toEqual([]);
     expect(detail("sevens")).toEqual([]);
+  });
+
+  it("sends its Deathbowl squad, worth more than 700,000, to the arena", () => {
+    const team = club(2_000_000, 7);
+    const extra = hireExtra(team);
+    const benched = fixtureLineman(team);
+    const blocks = () => checkEntry(team, darkElf).blocks.map(({ message }) => message);
+    expect(squadIds(team, "deathbowl")).toEqual(squadIds(team, "sevens"));
+    expect(blocks()).toEqual([]);
+
+    setSquadMember(team, "deathbowl", { playerId: extra.id, plays: true });
+    expect(blocks()).toEqual(["12 players; a Deathbowl team needs 7 to 11."]);
+
+    setSquadMember(team, "deathbowl", { playerId: benched.id, plays: false });
+    expect(blocks()).toEqual([]);
+    expect(squadIds(team, "sevens")).toContain(benched.id);
+
+    const [entered] = deathbowlTeams(team, computerSeats(team, () => 0.5));
+    const ids = entered.players.map((player) => player.id);
+    expect(ids).toHaveLength(11);
+    expect(ids).toContain(extra.id);
+    expect(ids).not.toContain(benched.id);
+    expect(entered.club).toBeUndefined();
   });
 
   it("gives a replacement the fired player's shirt but none of their squad places", () => {

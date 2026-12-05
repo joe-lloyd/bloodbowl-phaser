@@ -71,17 +71,21 @@ function inducementProblems(team: Team): EntryProblem[] {
   ];
 }
 
+type Entrant = "team" | "club";
+
 export function entryProblems(
   team: Team,
-  roster: TeamRoster
+  roster: TeamRoster,
+  entrant: Entrant = "team"
 ): readonly EntryProblem[] {
   const { draft } = matchTypeRules("deathbowl");
+  const grows = entrant === "club";
   return [
     ...sizeProblems(team, draft),
     ...asProblems("DB-D1", positionLimitViolations(team, roster)),
-    ...budgetProblems(team, draft),
+    ...(grows ? [] : budgetProblems(team, draft)),
     ...asProblems("DB-D3", staffViolations(team, LABEL, draft)),
-    ...fanProblems(team),
+    ...(grows ? [] : fanProblems(team)),
     ...inducementProblems(team),
   ];
 }
