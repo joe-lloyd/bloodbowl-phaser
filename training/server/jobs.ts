@@ -21,6 +21,20 @@ echo $? > "$dir/exit"`;
 const FLEET = String.raw`dir=$1 name=$2 kind=$3 games=$4 seed=$5
 shift 5
 runs=$(dirname "$FLEET")/runs/$name
+remote="ssh -n -o BatchMode=yes -o ConnectTimeout=10"
+running() {
+  case $2 in
+    mac|linux) $remote "$1" "pgrep -f -- '[f]leet/$3'" > /dev/null; test $? -ne 1 ;;
+    heavy) pgrep -f -- "[f]leet/$3" > /dev/null ;;
+    *) true ;;
+  esac
+}
+first_error() {
+  case $2 in
+    heavy) grep -m 1 '^Error' "sim-results/fleet/$3.log" ;;
+    *) $remote "$1" "grep -m 1 '^Error' ~/heavy-dd/trees/$(printf %.12s "$sha")/sim-results/fleet/$3.log" ;;
+  esac
+}
 (
   set -e
   "$FLEET" sync "$PWD"
@@ -30,14 +44,17 @@ runs=$(dirname "$FLEET")/runs/$name
   ends=0
   test -z "$FLEET_SECONDS" || ends=$(($(date +%s) + FLEET_SECONDS))
   while :; do
+    stopped=$(while read host os out count first; do running "$host" "$os" "$out" || echo "$host $os $out"; done < "$runs/shares")
     "$FLEET" status "$name" > "$dir/status"
-    played=0 total=0
+    played=0 total=0 dead=
     while read host os out count first; do
       total=$((total + count))
-      if grep -qx "$out done" "$dir/status"; then played=$((played + count)); fi
+      if grep -qx "$out done" "$dir/status"; then played=$((played + count))
+      elif echo "$stopped" | grep -qx "$host $os $out"; then dead="$host $os $out"; fi
     done < "$runs/shares"
     echo "{\"done\":$played,\"total\":$total}"
     test "$played" -lt "$total" || break
+    if test -n "$dead"; then set -- $dead; echo "The $3 share on $1 stopped without a result: $(first_error "$@" || true)"; exit 1; fi
     if test "$ends" -gt 0 && test "$(date +%s)" -ge "$ends"; then echo "Fleet shares were still missing after $FLEET_SECONDS seconds"; exit 1; fi
     sleep 30
   done
