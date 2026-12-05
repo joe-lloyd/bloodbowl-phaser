@@ -32,7 +32,6 @@ const WEST_BLOCKER = { x: 7, y: 12 };
 const CENTRE_GUARDS = [
   { index: 0, at: { x: 9, y: 9 } },
   { index: 1, at: { x: 11, y: 9 } },
-  { index: 3, at: { x: 10, y: 11 } },
 ] as const;
 
 async function setUp(game: HeadlessGame): Promise<void> {
@@ -67,10 +66,10 @@ async function seededMatch() {
   const game = new HeadlessGame({ teams, seed: 11, startingPhase: GamePhase.SETUP, format: DEATHBOWL_FORMAT });
   await setUp(game);
   const state = game.ctx.gameService.getState();
-  movePlayerToBox(fielded(game, 0, 7), { box: "reserves" });
+  movePlayerToBox(fielded(game, 0, 6), { box: "reserves" });
   stand(game, fielded(game, 0, 2), BLITZER.from);
   stand(game, fielded(game, 0, 5), SCORER.from);
-  stand(game, fielded(game, 0, 6), HELPER);
+  stand(game, fielded(game, 0, 3), HELPER);
   stand(game, fielded(game, 2, 0), SOUTH_CARRIER);
   stand(game, fielded(game, 1, 0), EAST_BLOCKER).stats.ST = 4;
   stand(game, fielded(game, 0, 4), WEST_HELPER);
