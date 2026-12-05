@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
@@ -126,18 +126,31 @@ function pickRoots(roots: Root[], perType: number): Root[] {
   });
 }
 
-const settings = readSettings(process.argv.slice(2));
-const chosen = pickRoots(readRoots(settings.dir), settings.perType).filter(
-  (_, i) => i % settings.shards === settings.shard
-);
-const list = variants(asWeights(settings.refit), settings.samples);
-for (const root of chosen) {
+const doneSchema = z.object({ root: z.number() });
+
+function finished(out: string): Set<number> {
+  if (!existsSync(out)) return new Set();
+  const lines = readFileSync(out, "utf8").split("\n").filter(Boolean);
+  return new Set(lines.map((line) => parseJson(line, doneSchema).root));
+}
+
+async function judge(root: Root, list: readonly Variant[]) {
   const options = await searchable(root);
-  if (options < 2) continue;
+  if (options < 2) return { options };
   const picks: Record<string, { index: number; ms: number }> = {};
   for (const variant of list) picks[variant.name] = await decide(root, variant);
+  return { options, picks };
+}
+
+const settings = readSettings(process.argv.slice(2));
+const done = finished(settings.out);
+const list = variants(asWeights(settings.refit), settings.samples);
+const chosen = pickRoots(readRoots(settings.dir), settings.perType);
+for (const [at, root] of chosen.entries()) {
+  if (at % settings.shards !== settings.shard || done.has(at)) continue;
+  const result = await judge(root, list);
   appendFileSync(
     settings.out,
-    JSON.stringify({ seed: root.seed, gameType: root.gameType, options, picks }) + "\n"
+    JSON.stringify({ root: at, seed: root.seed, gameType: root.gameType, ...result }) + "\n"
   );
 }
