@@ -27,13 +27,21 @@ function clubHeldIds(team: Pick<Team, "club">): string[] {
   ];
 }
 
+function pastPlayerIds(team: Pick<Team, "departed" | "playedGames">): string[] {
+  return [
+    ...(team.departed ?? []).map((entry) => entry.player.id),
+    ...(team.playedGames ?? []).flatMap((game) => game.players.map((line) => line.playerId)),
+  ];
+}
+
 export function uniquePlayerId(
-  team: Pick<Team, "players" | "club">,
+  team: Pick<Team, "players" | "club" | "departed" | "playedGames">,
   preferred: string
 ): string {
   const taken = new Set([
     ...team.players.map((player) => player.id),
     ...clubHeldIds(team),
+    ...pastPlayerIds(team),
   ]);
   if (!taken.has(preferred)) return preferred;
   let serial = 2;

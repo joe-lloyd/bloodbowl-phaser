@@ -262,6 +262,14 @@ export interface ClubState {
   league?: HomeLeague;
 }
 
+export interface DepartedPlayer {
+  player: Player;
+  reason: "died" | "fired";
+  at?: number;
+  opponent?: string;
+  refund?: number;
+}
+
 export interface Team {
   id: string;
   name: string;
@@ -304,6 +312,8 @@ export interface Team {
   recordedFixtureIds?: string[];
 
   playedGames?: PlayedGame[];
+
+  departed?: DepartedPlayer[];
 
   advancementMode?: TeamAdvancementMode;
 
