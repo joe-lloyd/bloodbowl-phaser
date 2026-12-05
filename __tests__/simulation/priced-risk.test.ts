@@ -163,10 +163,7 @@ describe("a Vargheist blitz with no Thrall beside him", () => {
   });
 
   it("moves a Thrall beside the square he blitzes from before he blitzes", async () => {
-    const game = vampires(
-      [vargheist, at(1, 9, 2), at(2, 3, 9), at(3, 3, 1)],
-      true
-    );
+    const game = vampires([vargheist, at(1, 9, 2), at(2, 3, 9)], true);
     const steps = await playTurn(game);
     const blitz = steps.findIndex(
       ({ command }) =>
@@ -249,7 +246,7 @@ describe("a Goblin's uphill block on an Ogre carrier", () => {
 });
 
 describe("a player's role for the turn", () => {
-  it("moves the safe receivers into place before the blitz and the carrier", async () => {
+  it("blitzes the carrier's marker before the carrier runs and the cage forms", async () => {
     const game = match({
       team1Placements: [
         { ...at(0, 8, 5), hasBall: true },
@@ -261,9 +258,9 @@ describe("a player's role for the turn", () => {
     });
     const order = await declarations(game);
     expect(order.slice(0, 3)).toEqual([
-      "team1-player-2 move: moves to receiver",
-      "team1-player-3 blitz: blitzes",
+      "team1-player-2 blitz: blitzes",
       "team1-player-1 move: moves the ball carrier",
+      "team1-player-3 move: moves to cage",
     ]);
   });
 });

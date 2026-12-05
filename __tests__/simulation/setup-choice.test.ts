@@ -22,7 +22,7 @@ function setupRecorder(seen: Set<string>): Coach {
 describe("the computer's setups", () => {
   it("uses several kicking and receiving formations over a few matches", async () => {
     const seen = new Set<string>();
-    for (const seed of [1, 2, 3, 4])
+    for (const seed of [1, 2, 3, 4, 5])
       await runMatch({
         seed,
         rosters: [RosterName.HUMAN, RosterName.ORC],

@@ -78,3 +78,21 @@ export const readMinedMatch = (file: string): MinedMatch => parseJson(readFileSy
 
 export const readMinedFile = (file: string): MinedMatch[] =>
   parseJson(readFileSync(file, "utf8"), minedFileSchema).matches;
+
+export interface Position {
+  seed: number;
+  lesson: number;
+  board: number;
+  us: string;
+  save: string;
+}
+
+const positionsSchema: z.ZodType<Position[]> = z
+  .object({ seed: z.number(), lesson: z.number(), board: z.number(), us: z.string(), save: z.string() })
+  .array();
+
+export const readPositions = (file: string): Position[] =>
+  readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.length > 0)
+    .flatMap((line) => parseJson(line, positionsSchema));
