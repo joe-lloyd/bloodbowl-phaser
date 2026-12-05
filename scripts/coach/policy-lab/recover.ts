@@ -32,7 +32,8 @@ interface Inputs {
   candidateRosters?: unknown;
   candidateGameTypes?: unknown;
   hardSamples?: number | null;
-  valueNet?: boolean;
+  cutAtHandOver?: boolean;
+  candidateHardSamples?: number;
   apothecaries?: boolean;
 }
 const atomic = (file: string, data: unknown) => {
@@ -46,7 +47,8 @@ const candidateOf = (m: Inputs) => ({
   rosters: m.candidateRosters ?? {},
   gameTypes: m.candidateGameTypes ?? {},
   hardSamples: m.hardSamples ?? null,
-  valueNet: m.valueNet ?? false,
+  cutAtHandOver: m.cutAtHandOver ?? false,
+  candidateHardSamples: m.candidateHardSamples ?? null,
 });
 const sameInput = (a: Inputs, b: Inputs) =>
   a.node === b.node &&

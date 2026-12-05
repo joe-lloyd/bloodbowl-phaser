@@ -30,4 +30,4 @@ For held-out declarations, compares a 32-sample Hard search with 8-sample search
 
 ## Lab
 
-`policy-study/run.ts --candidate hard --opponent hard --value-net` turns the network on for the candidate's Hard only.
+`policy-study/run.ts --candidate hard --opponent hard --hand-over-cut --candidate-hard-samples 12 --hard-samples 4` plays the candidate's Hard with the cut at 12 samples against the frozen Hard at 4.

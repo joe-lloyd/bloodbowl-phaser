@@ -92,12 +92,12 @@ function portable(plan: Activation): Activation {
 
 interface PlayoutSettings {
   weights: Weights | undefined;
-  valueNet: boolean;
+  cutAtHandOver: boolean;
 }
 
 async function workerPlayouts(
   pool: WorkerPool,
-  { weights, valueNet }: PlayoutSettings,
+  { weights, cutAtHandOver }: PlayoutSettings,
   round: PlayoutRound
 ): Promise<number[][]> {
   const { root, us, indices, seeds, deadlineAt } = round;
@@ -128,7 +128,7 @@ async function workerPlayouts(
         jobs: share.map(({ job }) => job),
         ...(deadlineAt !== undefined && { deadlineAt }),
         ...(weights && { weights }),
-        ...(valueNet && { valueNet }),
+        ...(cutAtHandOver && { cutAtHandOver }),
       });
       for (const [k, { index }] of share.entries()) {
         scores[index] = got[k] ?? null;
@@ -157,7 +157,7 @@ export function createWorkerSearchCoach(
   };
   const settings = {
     weights: options.weights,
-    valueNet: options.budget.valueNet ?? false,
+    cutAtHandOver: options.budget.cutAtHandOver ?? false,
   };
   const playouts: Playouts = (round) => workerPlayouts(pool, settings, round);
   return {

@@ -1,5 +1,5 @@
-import { type Board } from "./board";
-import { FEATURES, evaluate, features } from "./evaluate";
+import { type Board } from "../../../src/simulation/ai/board";
+import { FEATURES, evaluate, features } from "../../../src/simulation/ai/evaluate";
 import {
   GLOBAL_SIZE,
   SLOTS_PER_TEAM,

@@ -1,18 +1,18 @@
-import { GameConfig } from "../../config/GameConfig";
-import { teamRerollsLeft } from "../../game/teamRerolls";
+import { GameConfig } from "../../../src/config/GameConfig";
+import { teamRerollsLeft } from "../../../src/game/teamRerolls";
 import {
   DEFAULT_GAME_TYPE,
   GAME_TYPES,
   type GameType,
-} from "../../game/variants/gameTypes";
-import { PITCH_LAYOUTS, VENUES } from "../../game/variants/pitchLayouts";
+} from "../../../src/game/variants/gameTypes";
+import { PITCH_LAYOUTS, VENUES } from "../../../src/game/variants/pitchLayouts";
 import {
   PlayerCondition,
   PlayerStatus,
   hasCondition,
   hasTackleZone,
-} from "../../types/Player";
-import { SkillType, hasSkill } from "../../types/Skills";
+} from "../../../src/types/Player";
+import { SkillType, hasSkill } from "../../../src/types/Skills";
 import {
   type Board,
   type FieldPlayer,
@@ -22,7 +22,7 @@ import {
   pitchCentre,
   standing,
   stepsToScore,
-} from "./board";
+} from "../../../src/simulation/ai/board";
 
 const ENCODED_SKILLS = [
   SkillType.BLOCK,

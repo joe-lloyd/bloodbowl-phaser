@@ -6,7 +6,7 @@ import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import { type Activation, activations, planIdentity } from "./activations";
 import { type Board, readBoard } from "./board";
-import { type EvaluationWeights, evaluate } from "./evaluate";
+import { type EvaluationWeights, evaluate, handOverScore } from "./evaluate";
 import {
   type PlannerCoach,
   type RetainedPlan,
@@ -16,7 +16,6 @@ import {
   noteFor,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
-import { valueNetScore } from "./valueNet";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
@@ -27,7 +26,7 @@ export interface SearchBudget {
 
   deadlineMs?: number;
 
-  valueNet?: boolean;
+  cutAtHandOver?: boolean;
 }
 
 export const BUDGETS = {
@@ -90,9 +89,9 @@ interface ScorePlayoutArgs {
 
 export type HandOverValue = (board: Board) => number | null;
 
-export const valueNetHandOver = (
+export const handOverCut = (
   on: boolean | undefined
-): HandOverValue | undefined => (on ? valueNetScore : undefined);
+): HandOverValue | undefined => (on ? handOverScore : undefined);
 
 export async function scorePlayout({
   root,
@@ -494,7 +493,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
         playoutsHere(
           weights,
           options.evaluation,
-          options.handOver ?? valueNetHandOver(options.budget.valueNet)
+          options.handOver ?? handOverCut(options.budget.cutAtHandOver)
         ),
     },
   };

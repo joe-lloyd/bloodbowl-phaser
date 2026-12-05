@@ -45,7 +45,7 @@ export function readHardSamples(
 
 interface HardSettings {
   samples: number | null;
-  valueNet: boolean;
+  cutAtHandOver: boolean;
 }
 
 export function candidateFor(
@@ -67,7 +67,7 @@ export function candidateFor(
         budget: {
           samples: hard.samples ?? BUDGETS.hard.samples,
           options: BUDGETS.hard.options,
-          ...(hard.valueNet && { valueNet: true }),
+          ...(hard.cutAtHandOver && { cutAtHandOver: true }),
         },
         weights: weights.weights,
       });

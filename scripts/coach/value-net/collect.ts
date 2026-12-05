@@ -14,7 +14,7 @@ import {
   createSearchCoach,
   scorePlayout,
 } from "../../../src/simulation/ai/search";
-import { encodeBoard } from "../../../src/simulation/ai/valueEncoding";
+import { encodeBoard } from "./valueEncoding";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { runMatch } from "../../../src/simulation/runMatch";
 import { GAME_TYPES, type GameType } from "../../../src/game/variants/gameTypes";

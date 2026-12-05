@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { valueOfEncoded } from "../../src/simulation/ai/valueNet";
+import { valueOfEncoded } from "../../scripts/coach/value-net/valueNet";
 import probe from "../fixtures/valueNetProbe.json";
 
 describe("value network forward pass", () => {

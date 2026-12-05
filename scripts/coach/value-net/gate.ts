@@ -14,7 +14,7 @@ import {
   shortlist,
 } from "../../../src/simulation/ai/search";
 import { EVALUATION_WEIGHTS } from "../../../src/simulation/ai/evaluationWeights";
-import { valueNetScore } from "../../../src/simulation/ai/valueNet";
+import { valueNetScore } from "./valueNet";
 import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { GAME_TYPES } from "../../../src/game/variants/gameTypes";
