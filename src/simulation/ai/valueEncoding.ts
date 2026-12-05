@@ -1,6 +1,10 @@
 import { GameConfig } from "../../config/GameConfig";
 import { teamRerollsLeft } from "../../game/teamRerolls";
-import { GAME_TYPES, type GameType } from "../../game/variants/gameTypes";
+import {
+  DEFAULT_GAME_TYPE,
+  GAME_TYPES,
+  type GameType,
+} from "../../game/variants/gameTypes";
 import { PITCH_LAYOUTS, VENUES } from "../../game/variants/pitchLayouts";
 import {
   PlayerCondition,
@@ -75,8 +79,10 @@ export const ENCODING_SIZE = GLOBAL_SIZE + 2 * SLOTS_PER_TEAM * SLOT_SIZE;
 const FAR = 25;
 const LEAD_OFFSET = 8;
 
-export const encodedGameType = (board: Board): GameType | undefined =>
-  GAME_TYPES.find((type) => type === board.gs.getState().gameType);
+export function encodedGameType(board: Board): GameType | undefined {
+  const played = board.gs.getState().gameType ?? DEFAULT_GAME_TYPE;
+  return GAME_TYPES.find((type) => type === played);
+}
 
 interface Lens {
   board: Board;
