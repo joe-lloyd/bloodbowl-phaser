@@ -108,10 +108,16 @@ export function setSquadMember(
 ): void {
   if (!team.club) return;
   const others = squadIds(team, gameType).filter((id) => id !== change.playerId);
-  team.club.squads = {
+  const squads = {
     ...team.club.squads,
     [gameType]: change.plays ? [...others, change.playerId] : others,
   };
+  team.club.squads = Object.fromEntries(
+    CLUB_SQUAD_TYPES.flatMap((type) => {
+      const squad = squads[type];
+      return squad ? [[type, squad]] : [];
+    })
+  );
 }
 
 export function followSevens(team: Team, gameType: MatchType): void {

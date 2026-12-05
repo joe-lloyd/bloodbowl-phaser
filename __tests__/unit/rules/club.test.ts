@@ -27,6 +27,7 @@ import {
 } from "../../../src/game/rules/journeymen";
 import { SkillType } from "../../../src/types/Skills";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import { dehydrateTeam } from "../../../src/data/persistence/teamPersistence";
 import {
   checkEntry,
   computerSeats,
@@ -198,6 +199,20 @@ describe("a club's extra player and squads", () => {
     expect(detail("street-bowl").join(" ")).toMatch(/positional|Lineman/);
     expect(detail("gutter-bowl")).toEqual([]);
     expect(detail("sevens")).toEqual([]);
+  });
+
+  it("reloads squads exactly as saved, whichever column the coach edits first", async () => {
+    localStorage.clear();
+    const team = club();
+    const [first, second] = team.players;
+    if (!first || !second) throw new Error("no players");
+    setSquadMember(team, "deathbowl", { playerId: first.id, plays: false });
+    setSquadMember(team, "street-bowl", { playerId: first.id, plays: false });
+    setSquadMember(team, "sevens", { playerId: second.id, plays: false });
+    await saveTeam(team);
+    const stored = getTeamById(team.id);
+    if (!stored) throw new Error("not saved");
+    expect(JSON.stringify(dehydrateTeam(stored))).toBe(JSON.stringify(dehydrateTeam(team)));
   });
 
   it("sends its Deathbowl squad, worth more than 700,000, to the arena", () => {
