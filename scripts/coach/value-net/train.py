@@ -32,6 +32,8 @@ K_WIDTH = 3
 
 
 GLOBALS = 25
+SLOT_BYTES = 61
+ROW_BYTES = GLOBALS + 2 * SLOTS * SLOT_BYTES
 
 
 def layout(row_bytes):
@@ -50,12 +52,14 @@ def load(data_dir):
         y = np.fromfile(shard / "Y.f32", dtype=np.float32).reshape(-1, Y_WIDTH)
         k = np.fromfile(shard / "K.i32", dtype=np.int32).reshape(-1, K_WIDTH)
         x = np.fromfile(x_file, dtype=np.uint8)
-        rows = len(y)
-        if rows == 0 or len(k) != rows or x.size % rows:
-            raise ValueError(f"{shard}: files disagree on row count")
-        xs.append(x.reshape(rows, -1))
-        ys.append(y)
-        ks.append(k)
+        rows = min(len(y), len(k), x.size // ROW_BYTES)
+        if rows == 0:
+            continue
+        if rows != len(y) or rows != len(k):
+            print(f"{shard}: kept the first {rows} rows of a shard still being written", flush=True)
+        xs.append(x[:rows * ROW_BYTES].reshape(rows, ROW_BYTES))
+        ys.append(y[:rows])
+        ks.append(k[:rows])
     return np.concatenate(xs), np.concatenate(ys), np.concatenate(ks)
 
 
@@ -147,10 +151,11 @@ def predict(model, tensors, rows, device, size=65536):
     return torch.cat(out).numpy()
 
 
-def train_model(model, tensors, rows, device, epochs, log):
+def train_model(model, tensors, rows, device, settings, log):
+    epochs, lr, weight_decay = settings
     train_rows, val_rows = rows
     x, f, base, y = tensors
-    optimiser = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-5)
+    optimiser = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, epochs)
     generator = torch.Generator().manual_seed(7)
     best = (math.inf, None)
@@ -247,6 +252,8 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument("--export", default="")
+    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--weight-decay", type=float, default=1e-2)
     parser.add_argument("--shapes", default="deepsets-32x64,deepsets-64x128,flat-512")
     args = parser.parse_args()
     out = Path(args.out)
@@ -288,7 +295,7 @@ def main():
         params = sum(p.numel() for p in model.parameters())
         log(f"{shape}: {params} parameters")
         t0 = time.time()
-        train_model(model, tensors, rows, device, args.epochs, log)
+        train_model(model, tensors, rows, device, (args.epochs, args.lr, args.weight_decay), log)
         timings[shape] = {"seconds": time.time() - t0, "parameters": params}
         pred = np.zeros(len(x), np.float32)
         pred[test] = predict(model, tensors, test_rows, device)

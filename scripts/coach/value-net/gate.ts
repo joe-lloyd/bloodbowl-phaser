@@ -92,7 +92,7 @@ function readRoots(dir: string): Root[] {
       .split("\n")
       .filter(Boolean)
       .map((line) => parseJson(line, rootSchema))
-      .filter((root) => root.seed % 10 === 0)
+      .filter((root) => root.seed % 10 < 2)
   );
 }
 
