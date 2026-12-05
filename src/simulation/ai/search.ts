@@ -39,6 +39,9 @@ export interface Option {
 
 const PLAYOUT_COMMANDS = 200;
 
+export const pastDeadline = (deadlineAt: number | undefined) =>
+  deadlineAt !== undefined && Date.now() > deadlineAt;
+
 export function shortlist(
   { game, point }: Pick<CoachContext, "game" | "point">,
   w: Weights,
@@ -78,6 +81,7 @@ interface ScorePlayoutArgs {
   openingPlan?: Activation | undefined;
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
+  deadlineAt?: number | undefined;
 }
 
 export async function scorePlayout({
@@ -89,6 +93,7 @@ export async function scorePlayout({
   openingPlan,
   evaluation,
   memo,
+  deadlineAt,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
@@ -102,7 +107,13 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  await finishPlayout({ game, us, startScore, step: { policy, rng, memo } });
+  await finishPlayout({
+    game,
+    us,
+    startScore,
+    step: { policy, rng, memo },
+    deadlineAt,
+  });
   return evaluate(readBoard(game, us), evaluation);
 }
 
@@ -117,6 +128,7 @@ interface FinishPlayoutArgs {
   us: string;
   startScore: GameState["score"];
   step: PlayoutStep;
+  deadlineAt: number | undefined;
 }
 
 async function finishPlayout({
@@ -124,6 +136,7 @@ async function finishPlayout({
   us,
   startScore,
   step,
+  deadlineAt,
 }: FinishPlayoutArgs): Promise<void> {
   let handedOver = false;
   const seats = game.ctx.gameService.getSeating().seats.length;
@@ -131,6 +144,7 @@ async function finishPlayout({
   for (let steps = 0; steps < commands; steps++) {
     if (game.ctx.gameService.getState().activeTeamId !== us) handedOver = true;
     if (
+      pastDeadline(deadlineAt) ||
       playoutOver({
         game: game,
         us: us,
@@ -251,14 +265,13 @@ export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
   const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
-    const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
     let memo = memos.get(root);
     if (!memo) memos.set(root, (memo = createPlayoutMemo()));
     const rows: number[][] = [];
     for (const seed of seeds) {
       const row: number[] = [];
       for (const [k, index] of indices.entries()) {
-        if (late()) return rows;
+        if (pastDeadline(deadlineAt)) return rows;
         row.push(
           await scorePlayout({
             root: root,
@@ -269,6 +282,7 @@ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
             openingPlan: plans?.[k],
             evaluation,
             memo,
+            deadlineAt,
           })
         );
       }
@@ -363,7 +377,7 @@ async function searchAmong<T extends SearchOption>(
     budget.deadlineMs === undefined
       ? undefined
       : Date.now() + budget.deadlineMs;
-  const late = () => deadlineAt !== undefined && Date.now() > deadlineAt;
+  const late = () => pastDeadline(deadlineAt);
   const base = context.rng.int(2_147_483_647);
   const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
   let alive = [

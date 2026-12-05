@@ -1,5 +1,5 @@
 import type { GameFork } from "../../headless/HeadlessGame";
-import { scorePlayout } from "./search";
+import { pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
 import { type PlayoutMemo, createPlayoutMemo } from "./playoutMemo";
@@ -52,7 +52,7 @@ async function answer(data: SearchRequest): Promise<void> {
   const memo = memoFor(data.search);
   const scores: (number | null)[] = [];
   for (const { index, seed, plan } of data.jobs) {
-    if (data.deadlineAt !== undefined && Date.now() > data.deadlineAt) {
+    if (pastDeadline(data.deadlineAt)) {
       scores.push(null);
       continue;
     }
@@ -66,6 +66,7 @@ async function answer(data: SearchRequest): Promise<void> {
           w: data.weights,
           openingPlan: plan,
           memo,
+          deadlineAt: data.deadlineAt,
         })
       );
     } catch (error) {

@@ -134,6 +134,25 @@ describe("the lookahead", () => {
     }
     expect(picks.size).toBe(1);
   });
+
+  it("stops a playout at its deadline and scores the position reached", async () => {
+    const game = new HeadlessGame({ scenario: position("team1"), seed: 3 });
+    const root = { save: game.matchSave(), since: [] };
+    const us = game.ctx.teams[0].id;
+    const { candidates } = await enumerateDecision(game, null);
+    const index = candidates.findIndex(({ label }) =>
+      label.endsWith("declares move")
+    );
+    const playout = (deadlineAt?: number) =>
+      scorePlayout({ root, us, index, seed: 5, deadlineAt });
+
+    const opened = new HeadlessGame({ matchSave: root.save });
+    await opened.execute(fixtureValue(candidates[index]).commands[0]);
+    const reached = evaluate(readBoard(opened, us));
+
+    expect(await playout(0)).toBe(reached);
+    expect(await playout()).not.toBe(reached);
+  });
 });
 
 describe("the lookahead inside an action", () => {
