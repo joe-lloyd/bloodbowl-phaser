@@ -492,7 +492,11 @@ export class BlockManager extends BlockPushChain {
       }
     }
 
-    if (this.multipleBlockState?.attackerId === attackerId && !this.chain) {
+    if (
+      this.multipleBlockState?.attackerId === attackerId &&
+      !this.chain &&
+      attacker.status !== PlayerStatus.ACTIVE
+    ) {
       this.queueMultipleBlockContinuation(attackerId);
     }
 
