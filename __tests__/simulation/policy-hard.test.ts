@@ -55,8 +55,8 @@ function standInFrozenTree(asked: unknown[]) {
 describe("the lab's Hard sample budget", () => {
   it("builds the candidate's Hard at the requested sample count", () => {
     const hard = readCandidateKind("hard");
-    candidateFor(hard, DEFAULTS, 4);
-    candidateFor(hard, DEFAULTS, null);
+    candidateFor(hard, DEFAULTS, { samples: 4, cutAtHandOver: false });
+    candidateFor(hard, DEFAULTS, { samples: null, cutAtHandOver: false });
 
     expect(vi.mocked(createSearchCoach).mock.calls).toEqual([
       [
@@ -115,7 +115,7 @@ describe("the lab's Hard sample budget", () => {
   });
 
   it("refuses roster and game-type weights for the Hard candidate", () => {
-    expect(() => candidateFor("hard", { ...DEFAULTS, rosters: {} }, 4)).toThrow(
+    expect(() => candidateFor("hard", { ...DEFAULTS, rosters: {} }, { samples: 4, cutAtHandOver: false })).toThrow(
       "--candidate hard takes no roster or game-type weights"
     );
   });
