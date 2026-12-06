@@ -24,5 +24,6 @@
     "break": null
   },
   "concurrency": 4,
-  "dryRunTimeoutMinutes": 30
+  "dryRunTimeoutMinutes": 30,
+  "ignoreStatic": true
 }
