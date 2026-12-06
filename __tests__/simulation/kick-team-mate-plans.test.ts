@@ -146,7 +146,7 @@ describe("Kick Team-mate plans", () => {
     });
   });
 
-  it("offers a player with both traits a kick and a throw, and takes the surer kick when a fumble costs him only the second half", async () => {
+  it("offers a player with both traits a kick and a throw, and takes the surer kick, 13.19 against 12.53, when a fumble costs him only the second half", async () => {
     const both = punter({
       skills: [SkillType.KICK_TEAM_MATE, SkillType.THROW_TEAM_MATE],
     });
