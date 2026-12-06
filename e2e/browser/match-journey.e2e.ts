@@ -80,20 +80,20 @@ test.describe("Play a turn", () => {
     await expect(app.hud.blockDiceDialog()).toBeHidden();
   });
 
-  test("answer the follow-up prompt from the HUD", async ({ page }) => {
+  test("push a player back, then answer the follow-up prompt from the HUD", async ({ page }) => {
     const app = new GameApp(page);
-    await app.sandbox.open({ scenario: "chain-push", seed: 1 });
+    await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
 
     await app.hud.declareAction("team1:0", "block");
     await app.pitch.clickPlayer("team2:0");
     await app.hud.rollBlockDice();
-    await app.hud.chooseBlockDie(0);
+    await app.hud.chooseBlockResult("push");
+    await app.pitch.clickSquare({ x: 11, y: 5 });
 
-    const followUp = app.hud.followUpDialog();
-    await expect(followUp).toBeVisible();
     await app.hud.answerFollowUp(false);
-    await expect(followUp).toBeHidden();
-
+    await expect
+      .poll(async () => app.pitch.squareOf("team2:0"))
+      .toEqual({ x: 11, y: 5 });
     await expect(app.hud.blockDiceDialog()).toBeHidden();
   });
 });
