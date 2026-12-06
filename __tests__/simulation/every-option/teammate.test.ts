@@ -50,7 +50,7 @@ const throws =
   });
 
 const MISSILE =
-  "a throw onto an opponent prices no Lethal Flight and pays only on an exact landing, so no such plan is worth more than nothing";
+  "a thrown player lands on one chosen square about 1 time in 18, and falls after any crash, so on this board the Goblins' marks are worth more; an aimed crash pays with Bullseye";
 
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
@@ -66,7 +66,7 @@ const CASES: OptionCase[] = [
   {
     name: "kicks the carrier with the Runt Punter, the surer launcher",
     board: lastTurn([
-      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 4 } }),
+      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 3 } }),
       at(1, [10, 4], {
         skills: [S.THROW_TEAM_MATE],
         stats: { ...OGRE, PA: 5 },
@@ -78,6 +78,7 @@ const CASES: OptionCase[] = [
       }),
     ]),
     wants: throws(0, { mode: "kick" }),
+    plannerOnly: SMALL_EDGE,
   },
   {
     name: "throws a Swoop carrier with a facing towards the end zone",
@@ -89,8 +90,6 @@ const CASES: OptionCase[] = [
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
     gap: {
-      planner:
-        "on the last turn the planner runs a Strong Arm thrower into the end zone as a receiver, priced above the throw",
       Hard: "a throw at the back column now scatters into the crowd instead of being held in the end zone, so Hard runs the Strong Arm thrower in as a receiver too",
     },
   },
