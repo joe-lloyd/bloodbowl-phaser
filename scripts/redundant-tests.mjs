@@ -8,8 +8,11 @@ for (const [file, { tests }] of Object.entries(report.testFiles ?? {})) {
   for (const test of tests) testNames.set(test.id, `${file}:${test.location?.start.line ?? "?"} ${test.name}`);
 }
 
-const kills = new Map([...testNames.keys()].map((id) => [id, new Set()]));
-const mutants = Object.values(report.files).flatMap((file) => file.mutants);
+const mutants = Object.values(report.files)
+  .flatMap((file) => file.mutants)
+  .filter((mutant) => !mutant.static);
+const running = new Set(mutants.flatMap((mutant) => mutant.coveredBy ?? []));
+const kills = new Map([...testNames.keys()].filter((id) => running.has(id)).map((id) => [id, new Set()]));
 for (const mutant of mutants) {
   for (const id of mutant.killedBy ?? []) kills.get(id)?.add(mutant.id);
 }
@@ -35,7 +38,7 @@ while (ranked.length > 0) {
 
 const zero = ranked.filter(([, set]) => set.size === 0).map(([id]) => testNames.get(id));
 const covered = ranked.filter(([, set]) => set.size > 0).map(([id]) => testNames.get(id));
-console.log(`${testNames.size} tests, ${keep.length} kill every mutant the suite kills.`);
+console.log(`${String(kills.size)} of ${String(testNames.size)} tests run the mutated code; ${String(keep.length)} kill every mutant the suite kills.`);
 console.log(`\nKill no mutant (${zero.length}):`);
 for (const name of zero) console.log(`  ${name}`);
 console.log(`\nKill only mutants the kept set also kills (${covered.length}):`);
