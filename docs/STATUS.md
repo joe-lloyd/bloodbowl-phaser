@@ -67,7 +67,6 @@ is still open and can be answered. Treat online play as experimental.
 | Claim                                         | Check                                                                                       |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Skill registration and scenario coverage      | `pnpm exec vitest run __tests__/headless/rules/gate.test.ts`                                |
-| Legal development rosters                     | `pnpm exec vitest run __tests__/unit/seeding __tests__/integration/developmentSeed.test.ts` |
 | Deterministic scenarios                       | `pnpm e2e:engine`                                                                           |
 | Actual browser interactions                   | `pnpm e2e:browser`                                                                          |
 | Reviewed screenshot baselines                 | `pnpm e2e:visual`                                                                           |

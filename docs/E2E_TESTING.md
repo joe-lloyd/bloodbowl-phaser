@@ -89,7 +89,7 @@ Cases live in `src/testing/cases/`. Three sources feed the registry:
 Authored cases are organized **per gameplay section**, mirroring the naming
 of `__tests__/headless/*.test.ts` — the fast, non-Playwright per-section
 regression suite that already exists for every rule and mechanic (122 files:
-`push-chain.test.ts`, `handoff.test.ts`, `jump.test.ts`,
+`push-chain.test.ts`, `jump.test.ts`,
 `driveReset.test.ts`, `kickoff-events.test.ts`, `sevens-setup.test.ts`, and
 so on). That file is unaffected by how e2e cases are organized: it stays the
 place to look for direct, fast coverage of a section, and it keeps passing
