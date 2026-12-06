@@ -135,8 +135,8 @@ function portraitMismatches(model: string): string[] {
 }
 
 describe("portrait layers", () => {
-  it("give every layer of every model a portrait copy with its idle/se and idle/e frames", () => {
-    expect(MODELS.flatMap((MODEL) => portraitMismatches(MODEL))).toEqual([]);
+  it.each(MODELS)("give every layer of %s a portrait copy with its idle/se and idle/e frames", (model) => {
+    expect(portraitMismatches(model)).toEqual([]);
   });
 
   it("draw thrall's portrait exactly as the full layers do", () => {
