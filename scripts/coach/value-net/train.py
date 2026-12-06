@@ -63,8 +63,12 @@ def load(data_dir):
     return np.concatenate(xs), np.concatenate(ys), np.concatenate(ks)
 
 
+def seeds_of(k):
+    return k[:, 0].view(np.uint32).astype(np.int64)
+
+
 def split(k):
-    last = k[:, 0] % 10
+    last = seeds_of(k) % 10
     return last == 0, last == 1, last >= 2
 
 
@@ -268,7 +272,7 @@ def main():
     globals_size, slot_size = layout(x.shape[1])
     y, base, f = y_all[:, 0], y_all[:, 1], y_all[:, 2:2 + FEATURES]
     test, val, train = split(k)
-    log(f"rows {len(x)}: train {train.sum()}, validation {val.sum()}, test {test.sum()}; games {len(np.unique(k[:, 0]))}; row bytes {x.shape[1]}")
+    log(f"rows {len(x)}: train {train.sum()}, validation {val.sum()}, test {test.sum()}; games {len(np.unique(seeds_of(k)))}; row bytes {x.shape[1]}")
     log(f"load {time.time() - started:.1f}s")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     log(f"device {device} {torch.cuda.get_device_name(0) if device.type == 'cuda' else ''}")
@@ -306,7 +310,7 @@ def main():
         log(f"{name}: " + ", ".join(f"{g} rmse {m['rmse']:.4f} r2 {m['r2']:.3f}" for g, m in by_group.items()))
 
     summary = {"rows": int(len(x)), "train": int(train.sum()), "validation": int(val.sum()), "test": int(test.sum()),
-               "games": int(len(np.unique(k[:, 0]))), "bytes": int(x.nbytes), "device": str(device),
+               "games": int(len(np.unique(seeds_of(k)))), "bytes": int(x.nbytes), "device": str(device),
                "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else "", "results": results,
                "training": timings, "total_seconds": time.time() - started}
     if args.export:

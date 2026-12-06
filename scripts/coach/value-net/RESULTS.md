@@ -4,7 +4,7 @@ Hard now cuts its playouts at the hand-over, scores the board with the refitted 
 
 ## Data and training
 
-919,187 hand-over boards from 273 Hard-against-Hard games at 4 samples, all four game types, seeds from 3,800,000,000. Seeds ending in 0 are the test set, and seeds ending in 1 choose the epoch. On an RTX 3090 one network shape trains in about 10 seconds.
+919,187 hand-over boards from 273 Hard-against-Hard games at 4 samples, all four game types, seeds from 3,800,000,000. Games are held out whole. In this run the collector's signed seed column shifted the split: the test set was the seeds ending in 6 and the epoch was chosen on seeds ending in 7, not 0 and 1 as intended. `train.py` now reads the seed as unsigned. On an RTX 3090 one network shape trains in about 10 seconds.
 
 Held-out RMSE in predicting the score where the full playout stops, 99,951 test rows:
 
@@ -18,7 +18,7 @@ A 72k-parameter shared network matched the small one, and a 657k-parameter flat 
 
 ## Decision gate
 
-540 held-out declarations with at least two searched options. The reference is a 32-sample Hard search with the full reply. Arms share their dice.
+540 declarations with at least two searched options, from the games with seeds ending in 0 and 1. Because of the shifted split, those games were in the training set of both the refit and the network, so this gate is not a held-out test. A 25-weight linear refit can barely fit its training games; the network could, which would flatter it, and it still chose worse. The lab below uses fresh seeds that no training saw. The reference is a 32-sample Hard search with the full reply. Arms share their dice.
 
 | Arm | Agrees with reference | Mean time (hasaki) |
 | --- | --- | --- |
