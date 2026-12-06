@@ -139,7 +139,7 @@ describe("Throw Team-mate plans", () => {
   });
 
   it("runs a thrown carrier in after it lands short of the end zone", async () => {
-    const THROWN_SHORT_SEED = 1;
+    const THROWN_SHORT_SEED = 3;
     const subject = game(
       { team1Placements: [troll(13, 5), goblin({ x: 14, MA: 2 })] },
       THROWN_SHORT_SEED

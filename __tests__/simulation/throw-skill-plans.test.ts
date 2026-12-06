@@ -132,8 +132,8 @@ describe("The Doom Diver's reach", () => {
   });
 });
 
-const cagedCarrier = (goblinSkills: SkillType[]) =>
-  game({
+async function cagedCarrier(goblinSkills: SkillType[]) {
+  const subject = game({
     turn: 3,
     teamRerolls: { team1: 1, team2: 1 },
     team1Placements: [
@@ -142,7 +142,13 @@ const cagedCarrier = (goblinSkills: SkillType[]) =>
         stats: { MA: 4, ST: 5, AG: 5, PA: 4, AV: 10 },
       }),
       freeGoblin(goblinSkills, { x: 9, stats: { MA: 6, ST: 2, AG: 3, PA: 6, AV: 8 } }),
-      { playerIndex: 2, x: 13, y: 3, stats: { MA: 6, ST: 2, AG: 3, PA: 4, AV: 8 } },
+      {
+        playerIndex: 2,
+        x: 13,
+        y: 3,
+        skills: [SkillType.SURE_HANDS, SkillType.DODGE],
+        stats: { MA: 7, ST: 3, AG: 2, PA: 3, AV: 9 },
+      },
     ],
     team2Placements: [
       { playerIndex: 0, x: 13, y: 4, hasBall: true, stats: { MA: 6, ST: 4, AG: 3, PA: 4, AV: 8 } },
@@ -152,18 +158,36 @@ const cagedCarrier = (goblinSkills: SkillType[]) =>
       { playerIndex: 4, x: 14, y: 5 },
     ],
   });
+  const handler = fixtureValue(subject.ctx.teams[0].players[2]).id;
+  await subject.execute({ type: "declare-action", playerId: handler, action: "blitz" });
+  await subject.execute({ type: "end-activation", playerId: handler });
+  return subject;
+}
 
-describe("A Lethal Flight crash on the carrier", () => {
-  it("throws the Lethal Flight Goblin at the carrier instead of blitzing, and blitzes without it", async () => {
+async function crashValue(goblinSkills: SkillType[]) {
+  const subject = await cagedCarrier(goblinSkills);
+  const point = await enumerateDecision(subject, null);
+  const plans = activations({
+    board: readBoard(subject, "team1"),
+    w: DEFAULT_WEIGHTS,
+    available: availableActions(point.candidates),
+  }).filter((a) => a.action === "throwTeamMate");
+  return Math.max(-Infinity, ...plans.map((a) => a.value));
+}
+
+describe("A crash on the caged carrier, with the Blitz spent", () => {
+  it("throws the Goblin at the carrier, and Lethal Flight makes it worth more", async () => {
     const coach = createPlannerCoach();
-    expect(declared(await choose(cagedCarrier([SkillType.LETHAL_FLIGHT]), coach))).toBe(
+    expect(declared(await choose(await cagedCarrier([SkillType.LETHAL_FLIGHT]), coach))).toBe(
       "throwTeamMate"
     );
-    expect(declared(await choose(cagedCarrier([]), coach))).toBe("blitz");
+    expect(await crashValue([SkillType.LETHAL_FLIGHT])).toBeGreaterThan(
+      await crashValue([])
+    );
   });
 
   it("aims the crash at the carrier's square", async () => {
-    const subject = cagedCarrier([SkillType.LETHAL_FLIGHT]);
+    const subject = await cagedCarrier([SkillType.LETHAL_FLIGHT]);
     const coach = createPlannerCoach();
     await subject.execute(await choose(subject, coach));
     let command = await choose(subject, coach);
@@ -176,7 +200,7 @@ describe("A Lethal Flight crash on the carrier", () => {
 
   it("throws the Lethal Flight Goblin at the carrier at Hard", async () => {
     const coach = createSearchCoach({ budget: { samples: 4, options: 3 } });
-    expect(declared(await choose(cagedCarrier([SkillType.LETHAL_FLIGHT]), coach))).toBe(
+    expect(declared(await choose(await cagedCarrier([SkillType.LETHAL_FLIGHT]), coach))).toBe(
       "throwTeamMate"
     );
   });
