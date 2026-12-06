@@ -11,19 +11,16 @@ const { stored, update } = vi.hoisted(() => {
     lobby: null,
     teams: {},
   };
-  const update = vi.fn<[ref: { path: string }, data: unknown], undefined>();
+  const update = vi.fn<(...args: [ref: { path: string }, data: unknown]) => undefined>();
   return { stored, update };
 });
 
 vi.mock("firebase/firestore", async (load) => ({
   ...(await load<object>()),
-  doc: vi.fn<[db: unknown, ...path: string[]], { path: string }>(
+  doc: vi.fn<(...args: [db: unknown, ...path: string[]]) => { path: string }>(
     (_db, ...path) => ({ path: path.join("/") })
   ),
-  runTransaction: vi.fn<
-    [db: unknown, work: (tx: unknown) => Promise<unknown>],
-    Promise<unknown>
-  >((_db, work) =>
+  runTransaction: vi.fn<(...args: [db: unknown, work: (tx: unknown) => Promise<unknown>]) => Promise<unknown>>((_db, work) =>
     work({
       get: ({ path }: { path: string }) => {
         const data = path.startsWith("games/")

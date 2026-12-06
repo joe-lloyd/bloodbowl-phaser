@@ -4,6 +4,7 @@ import {
   applyRedraft,
   computerRedraftChoice,
   currentLineUp,
+  leagueRedraftBudget,
   redraftBudget,
   redraftCost,
   rehirePrice,
@@ -43,12 +44,18 @@ const skill = (name: string): PlayerAdvancement => ({
 });
 
 describe("re-drafting between seasons", () => {
-  it("R1: players due to miss the next game recover, with no roll", () => {
+  it("R1: players due to miss the next game recover, with no roll, and keep their other injuries and skills", () => {
     const team = leagueTeam();
-    fixtureValue(team.players[0]).injuries.push(InjuryType.MISS_NEXT_GAME);
+    const player = fixtureValue(team.players[0]);
+    player.injuries.push(InjuryType.MISS_NEXT_GAME, InjuryType.NIGGLING_INJURY);
+    player.advancements = [skill(SkillType.BLOCK)];
+    player.skills.push(getSkill(SkillType.BLOCK));
+    const skills = player.skills.map((s) => s.type);
 
     restAndRelaxation(team, dice());
-    expect(fixtureValue(team.players[0]).injuries).toEqual([]);
+    expect(player.injuries).toEqual([InjuryType.NIGGLING_INJURY]);
+    expect(player.advancements).toEqual([skill(SkillType.BLOCK)]);
+    expect(player.skills.map((s) => s.type)).toEqual(skills);
   });
 
   it("R1: a gained Hatred is lost on a 4+ and kept on a 3", () => {
@@ -68,6 +75,10 @@ describe("re-drafting between seasons", () => {
 
   it("the budget is 600,000 plus the treasury plus 10,000 a win", () => {
     expect(redraftBudget(45_000, 4)).toBe(685_000);
+  });
+
+  it("a league's budget adds 20,000 a game, 20,000 a win and 10,000 a draw", () => {
+    expect(leagueRedraftBudget(600_000, 0, { played: 4, wins: 2, draws: 2 })).toBe(740_000);
   });
 
   it("a club's budget is capped at 800,000", () => {
@@ -91,21 +102,25 @@ function clubTeam(): Team {
 }
 
 describe("applying a redraft", () => {
-  it("keeps the chosen players and staff and banks what is left", () => {
+  it("keeps the chosen players and staff when they cost the whole budget", () => {
     const team = clubTeam();
     const [first, second] = team.players;
     const choice = {
       ...currentLineUp(team),
       keep: [fixtureValue(first).id, fixtureValue(second).id],
       rerolls: 1,
+      apothecary: true,
+      coaches: 1,
       cheerleaders: 0,
     };
 
-    expect(applyRedraft(team, choice, 800_000)).toBeUndefined();
+    expect(applyRedraft(team, choice, 340_000)).toBeUndefined();
     expect(team.players.map((player) => player.id)).toEqual(choice.keep);
     expect(team.rerolls).toBe(1);
+    expect(team.apothecary).toBe(true);
+    expect(team.coaches).toBe(1);
     expect(team.cheerleaders).toBe(0);
-    expect(team.treasury).toBe(560_000);
+    expect(team.treasury).toBe(0);
   });
 
   it("refuses a redraft over budget and changes nothing", () => {

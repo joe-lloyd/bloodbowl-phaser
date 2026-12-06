@@ -10,17 +10,14 @@ import { TeamBuilder } from "../utils/test-builders";
 import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const transaction = vi.hoisted(() => ({
-  get: vi.fn<[ref: string], Promise<{ data: () => unknown }>>(),
-  update: vi.fn<[ref: string, data: unknown], undefined>(),
+  get: vi.fn<(...args: [ref: string]) => Promise<{ data: () => unknown }>>(),
+  update: vi.fn<(...args: [ref: string, data: unknown]) => undefined>(),
 }));
 vi.mock("firebase/firestore", async (load) => ({
   ...(await load<typeof import("firebase/firestore")>()),
-  doc: vi.fn<[db: unknown, ...path: string[]], string>(() => "lobby-reference"),
-  serverTimestamp: vi.fn<[], string>(() => "server-time"),
-  runTransaction: vi.fn<
-    [db: unknown, work: (tx: typeof transaction) => Promise<void>],
-    Promise<void>
-  >((_db, work) => work(transaction)),
+  doc: vi.fn<(...args: [db: unknown, ...path: string[]]) => string>(() => "lobby-reference"),
+  serverTimestamp: vi.fn<(...args: []) => string>(() => "server-time"),
+  runTransaction: vi.fn<(...args: [db: unknown, work: (tx: typeof transaction) => Promise<void>]) => Promise<void>>((_db, work) => work(transaction)),
 }));
 
 import { persistMatch } from "../../src/firebase/lobby";

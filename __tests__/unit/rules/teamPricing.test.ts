@@ -39,13 +39,6 @@ describe("team re-rolls (D4)", () => {
     expect(team.treasury).toBe(1_900_000);
   });
 
-  it("re-rolls are never sold once the team has played its first match", () => {
-    const team = activeTeam();
-    expect(purchase(team, { type: "reroll" }).amount).toBeNull();
-    expect(team.rerolls).toBe(0);
-    expect(team.treasury).toBe(2_000_000);
-  });
-
   it("stop at 6, the top of the re-roll tracker", () => {
     const team = draftTeam();
     for (let i = 0; i < 6; i++) purchase(team, { type: "reroll" });
@@ -138,13 +131,6 @@ describe("Dedicated Fans (D7)", () => {
     expect(purchase(team, { type: "dedicated-fan" }).amount).toBeNull();
     expect(team.dedicatedFans).toBe(5);
     expect(team.treasury).toBe(2_000_000 - 80_000);
-  });
-
-  it("Dedicated Fans are never sold once the team has played its first match", () => {
-    const team = activeTeam();
-    expect(purchase(team, { type: "dedicated-fan" }).amount).toBeNull();
-    expect(team.dedicatedFans).toBe(1);
-    expect(team.treasury).toBe(2_000_000);
   });
 });
 

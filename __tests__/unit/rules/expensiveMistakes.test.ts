@@ -40,18 +40,6 @@ describe("each outcome, on fixed dice", () => {
     expect(result.treasuryAfter).toBe(130_000);
   });
 
-  it("Minor Incident at exactly 100,000 with a D3 of 3 leaves 70,000", () => {
-    const result = rollExpensiveMistakes(100_000, fixedDice(1, 6));
-    expect(result.outcome).toBe("minor-incident");
-    expect(result.treasuryAfter).toBe(70_000);
-  });
-
-  it("Major Incident loses half: 350,000 on a 1 leaves 175,000", () => {
-    const result = rollExpensiveMistakes(350_000, fixedDice(1));
-    expect(result.outcome).toBe("major-incident");
-    expect(result.treasuryAfter).toBe(175_000);
-  });
-
   it("Major Incident rounds the half lost down to 5,000: 305,000 on a 1 leaves 155,000", () => {
     const result = rollExpensiveMistakes(305_000, fixedDice(1));
     expect(result.outcome).toBe("major-incident");
@@ -89,13 +77,9 @@ describe("the Expensive Mistakes table", () => {
     [100_000, [MI, A, A, A, A, A]],
     [195_000, [MI, A, A, A, A, A]],
     [200_000, [MI, MI, A, A, A, A]],
-    [295_000, [MI, MI, A, A, A, A]],
     [300_000, [MA, MI, MI, A, A, A]],
-    [395_000, [MA, MI, MI, A, A, A]],
     [400_000, [MA, MA, MI, MI, A, A]],
-    [495_000, [MA, MA, MI, MI, A, A]],
     [500_000, [C, MA, MA, MI, MI, A]],
-    [595_000, [C, MA, MA, MI, MI, A]],
     [600_000, [C, C, MA, MA, MI, MI]],
     [1_250_000, [C, C, MA, MA, MI, MI]],
   ];

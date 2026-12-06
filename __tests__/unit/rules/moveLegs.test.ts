@@ -30,12 +30,6 @@ const line = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ x: i + 1, y: 5 }));
 
 describe("planMoveLegs", () => {
-  it("keeps a route that rolls nothing as one leg", () => {
-    expect(planMoveLegs({ x: 0, y: 5 }, line(4), ctx)).toEqual([
-      { risk: null, path: line(4) },
-    ]);
-  });
-
   it("splits off each Rush past MA as its own step", () => {
     const legs = planMoveLegs({ x: 0, y: 5 }, line(8), ctx);
     expect(legs).toEqual([
@@ -107,6 +101,19 @@ describe("planMoveLegs", () => {
         ],
         path: [{ x: 2, y: 5 }],
       },
+    ]);
+  });
+
+  it("asks for the pickup only on the ball's square, further along the route", () => {
+    expect(
+      planMoveLegs({ x: 0, y: 5 }, line(3), {
+        ...ctx,
+        pickup: { square: { x: 2, y: 5 }, target: 3 },
+      })
+    ).toEqual([
+      { risk: null, path: [{ x: 1, y: 5 }] },
+      { risk: [{ type: "pickup", target: 3 }], path: [{ x: 2, y: 5 }] },
+      { risk: null, path: [{ x: 3, y: 5 }] },
     ]);
   });
 });

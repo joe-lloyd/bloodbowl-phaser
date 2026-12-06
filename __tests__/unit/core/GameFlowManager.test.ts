@@ -29,7 +29,7 @@ describe("GameFlowManager", () => {
   let context: any;
 
   beforeEach(() => {
-    context = { eventBus: { emit: vi.fn<unknown[], undefined>() } };
+    context = { eventBus: { emit: vi.fn<(...args: unknown[]) => undefined>() } };
     flowManager = new GameFlowManager(context);
   });
 

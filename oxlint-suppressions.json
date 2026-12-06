@@ -337,9 +337,6 @@
   "__tests__/unit/managers/TurnManager.test.ts": {
     "no-empty-function": {
       "count": 1
-    },
-    "typescript/no-invalid-void-type": {
-      "count": 1
     }
   },
   "__tests__/unit/matchAutosave.test.ts": {
@@ -3801,20 +3798,6 @@
   "src/testing/scenarioCase/types.ts": {
     "typescript/consistent-type-imports": {
       "count": 2
-    }
-  },
-  "src/testing/scenarioCase/validate.ts": {
-    "max-params": {
-      "count": 2
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
     }
   },
   "src/testing/seeds/findVariantSeed.ts": {

@@ -22,8 +22,9 @@ import {
   setTeamRepository,
 } from "../../src/game/managers/TeamManager";
 import {
-  fixtureWinnings,
+  fixturePaysWinnings,
   rollD3,
+  stalledSides,
   winningsFor,
 } from "../../src/game/rules/winnings";
 import { GameEventNames } from "../../src/types/events";
@@ -80,12 +81,8 @@ beforeEach(() => {
 describe("the winnings formula", () => {
   it.each([
     { fans: 8, touchdowns: 2, stalled: false, pays: 70_000 },
-    { fans: 8, touchdowns: 1, stalled: false, pays: 60_000 },
-    { fans: 8, touchdowns: 0, stalled: false, pays: 50_000 },
     { fans: 8, touchdowns: 2, stalled: true, pays: 60_000 },
-    { fans: 8, touchdowns: 0, stalled: true, pays: 40_000 },
     { fans: 7, touchdowns: 2, stalled: false, pays: 65_000 },
-    { fans: 7, touchdowns: 0, stalled: true, pays: 35_000 },
   ])(
     "pays $pays for $fans Fan Attendance, $touchdowns touchdowns, stalled: $stalled",
     ({ fans, touchdowns, stalled, pays }) => {
@@ -93,14 +90,13 @@ describe("the winnings formula", () => {
     }
   );
 
-  it("pays both sides by the same formula, the Stalling side without the +1", () => {
-    expect(
-      fixtureWinnings({ home: 3, away: 2 }, 0, 0, { home: false, away: true })
-    ).toEqual({
-      fanFactor: { home: 3, away: 2 },
-      home: 35_000,
-      away: 25_000,
-    });
+  it.each([
+    { context: { competitionType: "league" }, pays: true },
+    { context: { competitionType: "tournament", playOffs: true }, pays: true },
+    { context: { competitionType: "tournament" }, pays: false },
+    { context: undefined, pays: false },
+  ] as const)("a fixture in $context pays winnings: $pays", ({ context, pays }) => {
+    expect(fixturePaysWinnings(context)).toBe(pays);
   });
 
   it("rolls a D3 as a D6 halved, rounding up", () => {
@@ -161,7 +157,7 @@ describe("league winnings in the Treasury", () => {
       {
         context,homeScore: 1,awayScore: 0,progressedTeams: { home: structuredClone(home),away: structuredClone(away) },options: {
           fanFactors: { home: 2,away: 2 },
-          stalled: { home: true,away: false },
+          stalled: stalledSides([fixtureValue(home.players[3]).id], home, away),
         }
       }    );
 

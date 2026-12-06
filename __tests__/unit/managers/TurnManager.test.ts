@@ -47,8 +47,8 @@ describe("TurnManager", () => {
   let mockTeam1: Team;
   let mockTeam2: Team;
   let mockCallbacks: {
-    onPhaseChanged: Mock<[phase: GamePhase, subPhase?: SubPhase], void>;
-    halfOver: Mock<[], undefined>;
+    onPhaseChanged: Mock<(...args: [phase: GamePhase, subPhase?: SubPhase]) => void>;
+    halfOver: Mock<(...args: []) => undefined>;
     whenSettled: () => Promise<boolean>;
   };
 
@@ -64,8 +64,8 @@ describe("TurnManager", () => {
     });
 
     mockCallbacks = {
-      onPhaseChanged: vi.fn<[phase: GamePhase, subPhase?: SubPhase], void>(),
-      halfOver: vi.fn<[], undefined>(),
+      onPhaseChanged: vi.fn<(...args: [phase: GamePhase, subPhase?: SubPhase]) => void>(),
+      halfOver: vi.fn<(...args: []) => undefined>(),
       whenSettled: () => Promise.resolve(true),
     };
 

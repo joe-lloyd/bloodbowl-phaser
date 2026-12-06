@@ -32,6 +32,8 @@
     "perf": "tsx scripts/perf/bench.ts",
     "perf:coach-device": "node --import tsx scripts/perf/coach-device.ts",
     "test": "vitest",
+    "mutate": "stryker run",
+    "tests:redundant": "stryker run --disableBail --force && node scripts/redundant-tests.mjs",
     "test:rules": "pnpm dlx firebase-tools@15.34.1 emulators:exec --only firestore --project demo-bloodbowl-rules \"vitest run __tests__/rules\"",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
@@ -82,13 +84,15 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.62.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "^20.10.5",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@types/three": "^0.186.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^1.0.4",
-    "@vitest/ui": "^1.0.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
     "autoprefixer": "^10.4.22",
     "esbuild": "0.28.1",
     "eslint-plugin-n": "^18.5.0",
@@ -108,7 +112,7 @@
     "tsx": "^4.23.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.3.8",
-    "vitest": "^1.0.4"
+    "vitest": "5.1.2"
   },
   "devEngines": {
     "packageManager": {

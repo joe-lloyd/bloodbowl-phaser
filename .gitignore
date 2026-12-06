@@ -81,3 +81,7 @@ src/data/*.json
 
 # Python bytecode
 __pycache__/
+
+# Stryker mutation runs.
+/reports/
+.stryker-tmp/

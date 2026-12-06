@@ -23,7 +23,7 @@ const ROSTERS = [
 
 export function rollOffWith(rolls: readonly number[]): HeadlessGame {
   const queue = [...rolls];
-  const rollDie = vi.fn<[sides: number], number>(() => fixtureValue(queue.shift()));
+  const rollDie = vi.fn<(...args: [sides: number]) => number>(() => fixtureValue(queue.shift()));
   const original = Object.getOwnPropertyDescriptor(RNGService.prototype, "rollDie");
   Object.defineProperty(RNGService.prototype, "rollDie", { ...original, value: rollDie });
   try {
@@ -71,7 +71,7 @@ export function rig(game: HeadlessGame, rolls: readonly number[]) {
   const { rng } = game.ctx;
   const queue = [...rolls];
   const real = rng.rollDie.bind(rng);
-  const spy = vi.fn<[sides: number], number>((sides) => queue.shift() ?? real(sides));
+  const spy = vi.fn<(...args: [sides: number]) => number>((sides) => queue.shift() ?? real(sides));
   rng.rollDie = spy;
   return spy;
 }

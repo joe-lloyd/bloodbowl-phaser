@@ -273,7 +273,7 @@ describe("defer-action-commitment", () => {
       seed: 1,
     });
     const dispatch = vi
-      .fn<[command: HeadlessCommand], Promise<CommandResponse>>()
+      .fn<(...args: [command: HeadlessCommand]) => Promise<CommandResponse>>()
       .mockResolvedValue(acceptedReply(local));
     const networked = new NetworkedGameService({
       inner: local.ctx.gameService,
@@ -299,7 +299,7 @@ describe("defer-action-commitment", () => {
     const playerId = fixtureValue(local.ctx.teams[0].players[0]).id;
 
     const dispatch = vi
-      .fn<[command: HeadlessCommand], Promise<CommandResponse>>()
+      .fn<(...args: [command: HeadlessCommand]) => Promise<CommandResponse>>()
       .mockResolvedValueOnce(
         rejectedReply(local, "command-failed: action-already-committed")
       )
