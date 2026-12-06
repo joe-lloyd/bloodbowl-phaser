@@ -63,6 +63,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   private facing: Facing;
 
   public motion: Promise<void> = Promise.resolve();
+  private queuedMoves = 0;
   private animStart = 0;
 
   private phase = Math.random() * 1000;
@@ -226,6 +227,20 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   public setDugoutPose(pose: "standing" | "lying", animate = false): void {
     this.dugoutPose = pose;
     this.updateStatus(animate);
+  }
+
+  public queueMove(): () => void {
+    this.queuedMoves++;
+    let queued = true;
+    return () => {
+      if (!queued) return;
+      queued = false;
+      this.queuedMoves--;
+    };
+  }
+
+  public isMoving(): boolean {
+    return this.queuedMoves > 0;
   }
 
   public setFacing(facing: Facing): void {

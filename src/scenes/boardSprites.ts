@@ -38,7 +38,7 @@ function placePlayerSprite(scene: GameScene, player: Player): void {
 
   if (sprites.has(player.id)) {
     const sprite = sprites.get(player.id)!;
-    sprite.setPosition(pos.x, pos.y);
+    if (!sprite.isMoving()) sprite.setPosition(pos.x, pos.y);
     sprite.setVisible(true);
   } else {
     const { team, frame } = seatOf(

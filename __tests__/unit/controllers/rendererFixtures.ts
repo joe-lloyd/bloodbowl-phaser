@@ -17,6 +17,8 @@ export function ballWith() {
   };
 }
 
+const noMoveToRelease = (): void => undefined;
+
 export function visualWith() {
   return {
     x: 0,
@@ -30,6 +32,7 @@ export function visualWith() {
     animateKickGesture: vi.fn<Parameters<PlayerVisual["animateKickGesture"]>, void>(),
     animateThrowGesture: vi.fn<Parameters<PlayerVisual["animateThrowGesture"]>, void>(),
     playAction: vi.fn<Parameters<PlayerVisual["playAction"]>, void>(),
+    queueMove: vi.fn<[], () => void>(() => noMoveToRelease),
     setAlpha: vi.fn(),
     setVisible: vi.fn(),
   } satisfies PlayerVisual;
