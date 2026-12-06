@@ -351,52 +351,55 @@ const steadies = (thrower: Player, mate: Player): number =>
     ? 0.5
     : 0;
 
-function parkedMates(board: Board, thrower: Player): Player[] {
+function parkedMate(board: Board, thrower: Player): Player | undefined {
   const carrier = carrierOf(board);
-  const mates = board.ours.filter(
-    (m) => m.id !== carrier?.id && throwable(thrower, m)
-  );
-  const beside = mates.filter(
-    (m) => distance(m.gridPosition, thrower.gridPosition) === 1
-  );
-  return beside.length > 0 ? beside : mates;
+  const gap = (m: Player) => distance(m.gridPosition, thrower.gridPosition);
+  return board.ours
+    .filter((m) => m.id !== carrier?.id && throwable(thrower, m))
+    .sort(
+      (a, b) =>
+        parkKind(b) - parkKind(a) || gap(a) - gap(b) || a.id.localeCompare(b.id)
+    )[0];
 }
 
 const parksBeside = (c: Context, thrower: Player): boolean =>
   !c.available.has(thrower.id) ||
   hasSkill(thrower.skills, SkillType.REALLY_STUPID);
 
-const parkValue = (c: Context, thrower: Player, mate: Player): number =>
-  c.w.park * (parkKind(mate) + steadies(thrower, mate));
+function parkingSquares(thrower: Player): Square[] {
+  if (hasSkill(thrower.skills, SkillType.REALLY_STUPID))
+    return neighbours(thrower.gridPosition);
+  const out: Square[] = [];
+  const { x, y } = thrower.gridPosition;
+  const reach = thrower.stats.MA;
+  for (let dx = -reach; dx <= reach; dx++)
+    for (let dy = -reach; dy <= reach; dy++)
+      if (dx !== 0 || dy !== 0) out.push({ x: x + dx, y: y + dy });
+  return out;
+}
 
 function stayBeside(c: Context, thrower: Player, add: AddSquare): void {
+  if (!hasSkill(thrower.skills, SkillType.REALLY_STUPID)) return;
   for (const mate of c.board.ours) {
     if (c.available.has(mate.id) || !throwable(thrower, mate)) continue;
+    const value = c.w.park * (parkKind(mate) + steadies(thrower, mate));
     for (const at of neighbours(mate.gridPosition))
-      add({
-        role: "park",
-        at,
-        value: parkValue(c, thrower, mate),
-        only: thrower.id,
-      });
+      add({ role: "park", at, value, only: thrower.id });
   }
 }
 
 function parkSquares(c: Context, add: AddSquare): void {
-  const { board } = c;
+  const { board, w } = c;
   if (board.turnsLeft === 0) return;
   for (const thrower of board.ours) {
     if (!standing(thrower) || teamMateModes(thrower).length === 0) continue;
     stayBeside(c, thrower, add);
     if (!parksBeside(c, thrower)) continue;
-    for (const mate of parkedMates(board, thrower))
-      for (const at of neighbours(thrower.gridPosition))
-        add({
-          role: "park",
-          at,
-          value: parkValue(c, thrower, mate),
-          only: mate.id,
-        });
+    const mate = parkedMate(board, thrower);
+    if (!mate) continue;
+    const value = w.park * (parkKind(mate) + steadies(thrower, mate));
+    for (const at of parkingSquares(thrower))
+      add({ role: "park", at, value, only: mate.id });
   }
 }
 

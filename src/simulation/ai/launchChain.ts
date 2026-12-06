@@ -15,9 +15,10 @@ import { isRightStuffEligible } from "../../game/rules/throwTeammate";
 import { catchTarget } from "../../game/rules/rollPreview";
 import { type Context, context, gamble, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
-import { type Route, routesFor, withTeamReroll } from "./routes";
+import { type Route, movesLeft, routesFor, withTeamReroll } from "./routes";
 import { type RollTarget, sequenceChance } from "./chance";
 import { gateChance } from "./gateActivations";
+import { memoOn, serialOf } from "./boardMemo";
 import { animosityPasses, approachTo } from "./ballActivations";
 import { readyThrower } from "./throwFeeds";
 import { pickupPace } from "./pickupActivations";
@@ -63,7 +64,22 @@ interface Launch {
   thrower: Player | null;
 }
 
-function launchWorth({ c, carrier, mate, at }: Handover): Launch {
+const launches = memoOn<Launch>();
+
+const launchWorth = (handover: Handover): Launch =>
+  launches(
+    handover.c.board,
+    [
+      serialOf(handover.carrier),
+      serialOf(handover.mate),
+      key(handover.at),
+      serialOf(handover.c.available),
+      serialOf(handover.c.w),
+    ].join("|"),
+    () => launchWorthOf(handover)
+  );
+
+function launchWorthOf({ c, carrier, mate, at }: Handover): Launch {
   const moved = projectBoard(c.board, [{ player: carrier, at }]);
   const after = holding(moved, mate, mate.gridPosition);
   const available = new Map(c.available);
@@ -166,7 +182,25 @@ const picksUp = (c: Context, player: Player): boolean =>
   c.available.get(player.id)?.has("handoff") === true &&
   c.board.ours.some((mate) => launchable(c, mate, player));
 
-function bestHandoff(c: Context, player: Player, pickup: Route) {
+function handsOnInReach(c: Context, player: Player, pickup: Route): boolean {
+  const [normal, rushes] = movesLeft(c.board, player, pickup.squares);
+  return c.board.ours.some(
+    (mate) =>
+      launchable(c, mate, player) &&
+      distance(pickup.to, mate.gridPosition) <= normal + rushes + 1
+  );
+}
+
+const bestHandoffs = memoOn<Activation | null>();
+
+const bestHandoff = (c: Context, player: Player, pickup: Route) =>
+  bestHandoffs(
+    c.board,
+    [serialOf(player), serialOf(c.available), serialOf(c.w)].join("|"),
+    () => bestHandoffOf(c, player, pickup)
+  );
+
+function bestHandoffOf(c: Context, player: Player, pickup: Route) {
   const picked = pickedUpContext(c, player, pickup);
   const carrier = picked.board.ours.find((p) => p.id === player.id) ?? player;
   let best: Activation | null = null;
@@ -179,7 +213,7 @@ export function pickupLaunches(c: Context, player: Player): Activation[] {
   const ball = firstBall(c.board);
   if (ball.kind !== "loose" || !picksUp(c, player)) return [];
   const pickup = c.routes(player).get(key(ball.at));
-  if (!pickup) return [];
+  if (!pickup || !handsOnInReach(c, player, pickup)) return [];
   const best = bestHandoff(c, player, pickup);
   if (best?.intent.kind !== "handoff") return [];
   return [

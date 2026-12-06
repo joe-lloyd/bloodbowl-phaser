@@ -41,7 +41,7 @@ import {
   knockdownCasualty,
 } from "./chance";
 import { teamShare } from "./threatTargets";
-import { type Route, routesFor, withTeamReroll } from "./routes";
+import { type Route, movesLeft, routesFor, withTeamReroll } from "./routes";
 import { blockFrom, struckValue, targetValue } from "./blockActivations";
 import { memoOn, serialOf } from "./boardMemo";
 import { type Context, gamble, threats, tierFor } from "./activationContext";
@@ -55,7 +55,7 @@ import {
 
 const THROW_REACH = 6;
 const SWOOP_REACH = 3;
-const THROWER_SQUARES = 2;
+const THROWER_SQUARES = 1;
 const AIM_SHORTLIST = 4;
 
 export const throwReach = (mate: Player): number =>
@@ -251,12 +251,25 @@ function carrierStanding(c: Context, at: Square): number {
   );
 }
 
+const SKETCHED_RUN = 0.5;
+
+function carrierSketch(c: Context, mate: Player, at: Square): number {
+  const { board, w } = c;
+  const goal = toGoal(board, at);
+  if (goal === 0) return w.touchdown;
+  const stand = carrierStanding(c, at) - carrierStanding(c, mate.gridPosition);
+  const runs = c.available.has(mate.id) && goal <= mate.stats.MA + 2;
+  return runs ? Math.max(stand, w.touchdown * SKETCHED_RUN) : stand;
+}
+
 function carrierLanding(c: Context, mate: Player, at: Square): number {
   const { board, w } = c;
   if (toGoal(board, at) === 0) return w.touchdown;
 
   const stand = carrierStanding(c, at) - carrierStanding(c, mate.gridPosition);
   if (!c.available.has(mate.id)) return stand;
+  const [normal, rushes] = movesLeft(board, mate);
+  if (toGoal(board, at) > normal + rushes) return stand;
   const { after, landed } = landedBoard({
     board: board,
     mate: mate,
@@ -598,8 +611,14 @@ export function bestLaunch({
       )
   );
   const price = (launch: Launch) => throwAt({ c, launch, mate, landing });
+  const sketch = carrying
+    ? (at: Square) => carrierSketch(c, mate, at)
+    : landing;
   const shortlist = rough
-    .map((launch) => ({ launch, value: price(launch).value }))
+    .map((launch) => ({
+      launch,
+      value: throwAt({ c, launch, mate, landing: sketch }).value,
+    }))
     .sort((a, b) => b.value - a.value)
     .slice(0, AIM_SHORTLIST);
   let best: Activation | null = null;
@@ -660,7 +679,9 @@ function launchesOf(c: Context, thrower: Player, mate: Player): Activation[] {
   const landing = landingFor(c, mate);
   const near = distance(mate.gridPosition, thrower.gridPosition) === 1;
   const here = near ? bestLaunch({ c, thrower, mate, landing }) : null;
-  const moved = throwerSquares(c, thrower, mate).map((route) =>
+  const carrying = carrierOf(c.board)?.id === mate.id;
+  const squares = carrying ? throwerSquares(c, thrower, mate) : [];
+  const moved = squares.map((route) =>
     movedThrow(c, { thrower, mate, landing, route })
   );
   return [here, ...moved].filter((plan): plan is Activation => plan !== null);

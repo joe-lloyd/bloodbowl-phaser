@@ -12,6 +12,7 @@ import {
   teamMateModes,
 } from "../../game/rules/throwTeammate";
 import { teamMateThrowSpent } from "../../game/rules/actionAvailability";
+import { SkillType, hasSkill } from "../../types/Skills";
 import { type Context, context, gamble } from "./activationContext";
 import type { Activation } from "./activations";
 import type { Route } from "./routes";
@@ -81,11 +82,28 @@ function feedFor(c: Context, thrower: Player, mate: Player): Activation | null {
   };
 }
 
+const launchKind = (mate: Player): number => {
+  if (hasSkill(mate.skills, SkillType.SWOOP)) return 2;
+  return hasSkill(mate.skills, SkillType.LETHAL_FLIGHT) ? 1 : 0;
+};
+
+function feedMates(c: Context, thrower: Player): Player[] {
+  const carrier = carrierOf(c.board);
+  const gap = (m: Player) => distance(m.gridPosition, thrower.gridPosition);
+  const others = c.board.ours
+    .filter((m) => m.id !== carrier?.id && throwable(thrower, m))
+    .sort(
+      (a, b) =>
+        launchKind(b) - launchKind(a) || gap(a) - gap(b) || a.id.localeCompare(b.id)
+    );
+  return [...(carrier ? [carrier] : []), ...others.slice(0, 1)];
+}
+
 export function throwFeeds(c: Context): Activation[] {
   if (!c.skillPlans) return [];
   return c.board.ours
     .filter((thrower) => readyThrower(c, thrower))
     .flatMap((thrower) =>
-      c.board.ours.flatMap((mate) => feedFor(c, thrower, mate) ?? [])
+      feedMates(c, thrower).flatMap((mate) => feedFor(c, thrower, mate) ?? [])
     );
 }
