@@ -22,8 +22,10 @@ import {
   setTeamRepository,
 } from "../../src/game/managers/TeamManager";
 import {
+  fixturePaysWinnings,
   fixtureWinnings,
   rollD3,
+  stalledSides,
   winningsFor,
 } from "../../src/game/rules/winnings";
 import { GameEventNames } from "../../src/types/events";
@@ -103,6 +105,15 @@ describe("the winnings formula", () => {
     });
   });
 
+  it.each([
+    { context: { competitionType: "league" }, pays: true },
+    { context: { competitionType: "tournament", playOffs: true }, pays: true },
+    { context: { competitionType: "tournament" }, pays: false },
+    { context: undefined, pays: false },
+  ] as const)("a fixture in $context pays winnings: $pays", ({ context, pays }) => {
+    expect(fixturePaysWinnings(context)).toBe(pays);
+  });
+
   it("rolls a D3 as a D6 halved, rounding up", () => {
     const dice = fixedDice(1, 2, 3, 4, 5, 6);
     expect([1, 2, 3, 4, 5, 6].map(() => rollD3(dice))).toEqual([
@@ -161,7 +172,7 @@ describe("league winnings in the Treasury", () => {
       {
         context,homeScore: 1,awayScore: 0,progressedTeams: { home: structuredClone(home),away: structuredClone(away) },options: {
           fanFactors: { home: 2,away: 2 },
-          stalled: { home: true,away: false },
+          stalled: stalledSides([fixtureValue(home.players[3]).id], home, away),
         }
       }    );
 

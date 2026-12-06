@@ -5,8 +5,10 @@ import {
   seatTeams,
 } from "../../../src/game/seating";
 import {
+  ballMoved,
   freshSpend,
   maySpend,
+  moveBall,
   openTargets,
   spend,
   spendFromWire,
@@ -65,6 +67,13 @@ describe("a pair of teams with one ball", () => {
     expect(openTargets(blitzed, ["away"], "blitz")).toEqual([]);
     expect(openTargets(blitzed, ["away"], "foul")).toEqual(["away"]);
   });
+
+  it("lets the ball that was just passed be handed off, but not passed again", () => {
+    const passed = moveBall(freshSpend(), "pass", 0);
+
+    expect(ballMoved(passed, "pass", 0)).toBe(true);
+    expect(ballMoved(passed, "handoff", 0)).toBe(false);
+  });
 });
 
 describe("four seats", () => {
@@ -106,12 +115,13 @@ describe("four seats", () => {
 
 describe("the wire", () => {
   it("writes the four flags alone for two seats", () => {
-    const ledger = spend(freshSpend(), { kind: "foul", against: "away" });
+    const fouled = spend(freshSpend(), { kind: "foul", against: "away" });
+    const ledger = spend(spend(fouled, { kind: "pass" }), { kind: "handoff" });
 
     expect(spendToWire(ledger, 2)).toEqual({
       hasBlitzed: false,
-      hasPassed: false,
-      hasHandedOff: false,
+      hasPassed: true,
+      hasHandedOff: true,
       hasFouled: true,
     });
     expect(Object.keys(spendToWire(ledger, 2))).toEqual([

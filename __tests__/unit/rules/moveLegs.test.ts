@@ -109,4 +109,17 @@ describe("planMoveLegs", () => {
       },
     ]);
   });
+
+  it("asks for the pickup only on the ball's square, further along the route", () => {
+    expect(
+      planMoveLegs({ x: 0, y: 5 }, line(3), {
+        ...ctx,
+        pickup: { square: { x: 2, y: 5 }, target: 3 },
+      })
+    ).toEqual([
+      { risk: null, path: [{ x: 1, y: 5 }] },
+      { risk: [{ type: "pickup", target: 3 }], path: [{ x: 2, y: 5 }] },
+      { risk: null, path: [{ x: 3, y: 5 }] },
+    ]);
+  });
 });
