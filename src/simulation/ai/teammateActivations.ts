@@ -10,7 +10,9 @@ import {
   SWOOP_FACING_INDEX,
   type SwoopFacing,
   type TeamMateMode,
+  failsLandingOutright,
   isRightStuffEligible,
+  isThrowableMate,
   shortThrowAims,
   teamMateModes,
 } from "../../game/rules/throwTeammate";
@@ -93,7 +95,15 @@ const clamp = (s: Square): Square => ({
   y: Math.max(0, Math.min(pitchHeight() - 1, s.y)),
 });
 
-function scatterer(inside: (s: Square) => boolean, layout: () => string) {
+const CROWD = -1;
+
+type Leaving = (at: Square) => number;
+
+function scatterer(
+  inside: (s: Square) => boolean,
+  layout: () => string,
+  leaving: Leaving
+) {
   const cache = new Map<string, ReadonlyMap<number, number>>();
   return (aim: Square): ReadonlyMap<number, number> => {
     const cacheKey = `${layout()}:${String(key(aim))}`;
@@ -102,7 +112,7 @@ function scatterer(inside: (s: Square) => boolean, layout: () => string) {
     const out = new Map<number, number>();
     const visit = (at: Square, rolls: number, p: number) => {
       if (rolls === 3 || !inside(at)) {
-        const k = key(clamp(at));
+        const k = inside(at) ? key(at) : leaving(at);
         out.set(k, (out.get(k) ?? 0) + p);
         return;
       }
@@ -117,10 +127,15 @@ function scatterer(inside: (s: Square) => boolean, layout: () => string) {
 
 const scatterFrom = scatterer(
   onPitch,
-  () => `${String(pitchWidth())}x${String(pitchHeight())}`
+  () => `${String(pitchWidth())}x${String(pitchHeight())}`,
+  () => CROWD
 );
 
-export const bombScatter = scatterer(isOnPitch, () => activeLayout().venue);
+export const bombScatter = scatterer(
+  isOnPitch,
+  () => activeLayout().venue,
+  (at) => key(clamp(at))
+);
 
 const swoopCache = new Map<string, ReadonlyMap<number, number>>();
 function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number> {
@@ -131,7 +146,8 @@ function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number
   for (let roll = 1; roll <= 6; roll++) {
     const dir = DIRS[(SWOOP_FACING_INDEX[facing] + templateOffset(roll) + 8) % 8];
     for (let far = 1; dir && far <= 6; far++) {
-      const k = key(clamp({ x: aim.x + dir.x * far, y: aim.y + dir.y * far }));
+      const at = { x: aim.x + dir.x * far, y: aim.y + dir.y * far };
+      const k = onPitch(at) ? key(at) : CROWD;
       out.set(k, (out.get(k) ?? 0) + 1 / 36);
     }
   }
@@ -353,7 +369,7 @@ function landedBlitz({ c, mate, at, carrier }: ReceiverLandingArgs): number {
 }
 
 interface Descent {
-  at: Square | null;
+  at: Square | "crowd" | null;
   p: number;
   superb: boolean;
 }
@@ -383,7 +399,7 @@ function comingDown({ aim, from, odds, bullseye, swoop }: ComingDownArgs): Desce
       continue;
     }
     for (const [cell, q] of cells)
-      out.push({ at: cellAt(cell), p: p * q, superb });
+      out.push({ at: cell === CROWD ? "crowd" : cellAt(cell), p: p * q, superb });
   }
   return out.filter((d) => d.p > 0);
 }
@@ -433,18 +449,22 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
     }
     const needed =
       mate.stats.AG + (superb ? 0 : 1) + board.marks.getUint8(key(at));
-    const lands = d6(needed);
+    const lands = failsLandingOutright(mate) ? 0 : d6(needed);
     return [lands, lands * landing(at) - (1 - lands) * (hurt + dropped(at))];
   };
   const from = thrower.gridPosition;
-  const offPitchTurnover = odds.kick ? 0 : turnover;
   let value = -odds.eaten * (hurt * 5 + dropped(from));
   let good = 0;
   const descents = descentsFor(board, launch, odds);
+  const offPitch = (crowd: boolean): [number, number] => [
+    0,
+    -(hurt * 2 + (carrying ? dropped(from) : Number(crowd) * turnover)),
+  ];
   for (const { at, p, superb } of descents) {
-    const [lands, worth] = at
-      ? comesDown(at, superb)
-      : [0, -(hurt * 2 + (carrying ? dropped(from) : offPitchTurnover))];
+    const [lands, worth] =
+      at === null || at === "crowd"
+        ? offPitch(at === "crowd")
+        : comesDown(at, superb);
     value += p * worth;
     if (worth > 0) good += p * lands;
   }
@@ -471,7 +491,8 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
 }
 
 export const throwable = (thrower: Player, mate: Player) =>
-  mate.id !== thrower.id && standing(mate) && isRightStuffEligible(mate);
+  isThrowableMate(thrower, mate) &&
+  (standing(mate) || hasSkill(mate.skills, SkillType.LETHAL_FLIGHT));
 
 type Landing = (at: Square) => number;
 
@@ -626,6 +647,6 @@ function fumbledLandings(from: Square, odds: ThrowOdds): Descent[] {
   if (odds.kick) return [{ at: null, p: odds.fumble, superb: false }];
   return DIRECTIONS.map(([dx, dy]) => {
     const at = { x: from.x + dx, y: from.y + dy };
-    return { at: onPitch(at) ? at : null, p: odds.fumble / 8, superb: false };
+    return { at: onPitch(at) ? at : "crowd", p: odds.fumble / 8, superb: false };
   });
 }
