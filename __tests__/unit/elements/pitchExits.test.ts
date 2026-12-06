@@ -210,7 +210,17 @@ describe("pitch exits", () => {
         route.slice(1)
       );
       expect(fixtureValue(fixtureValue(chains[0]).tweens[0]).delay).toBeGreaterThan(0);
-      expect(fixtureValue(chains[0]).targets.includes(sprite)).toBe(exit !== "dead");
+      const carry = fixtureValue(chains[0]);
+      const firstStep = fixtureValue(carry.tweens[0]);
+      firstStep.onStart?.();
+      Object.assign(fixtureValue(props[0]), { x: firstStep.x, y: firstStep.y });
+      firstStep.onUpdate?.();
+      if (exit !== "dead") {
+        expect(sprite["x"]).toBe(firstStep.x);
+        expect(sprite["y"]).toBeLessThan(firstStep.y);
+        const patientDepth = 100 + Number(sprite["y"]);
+        expect(fixtureValue(props[0])["depth"]).toBeLessThan(patientDepth);
+      }
       await finishNext();
       await done;
       expect(sprite).toMatchObject({

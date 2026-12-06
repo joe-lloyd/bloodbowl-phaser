@@ -223,9 +223,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     }
   }
 
-  public setDugoutPose(pose: "standing" | "lying"): void {
+  public setDugoutPose(pose: "standing" | "lying", animate = false): void {
     this.dugoutPose = pose;
-    this.updateStatus(false);
+    this.updateStatus(animate);
   }
 
   public setFacing(facing: Facing): void {
@@ -268,7 +268,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   public updateStatus(animate = true): void {
     if (this.dugoutPose) {
-      this.showDugoutPose(this.dugoutPose);
+      this.showDugoutPose(this.dugoutPose, animate);
       return;
     }
 
@@ -285,10 +285,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.refreshFrog();
   }
 
-  private showDugoutPose(pose: "standing" | "lying"): void {
+  private showDugoutPose(pose: "standing" | "lying", animate: boolean): void {
     this.setVisible(true);
     this.figure.setAlpha(1);
-    this.play(pose === "lying" ? "fall" : "idle", false);
+    this.play(pose === "lying" ? "fall" : "idle", animate);
     this.markers.stunnedMarker.setVisible(false);
     this.rings.teamTurnBorder.setVisible(false);
     this.markers.distractedMarker.setVisible(false);

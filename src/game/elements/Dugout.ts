@@ -11,6 +11,7 @@ import type { DugoutBox, DugoutSquares } from "./Stadium";
 import { type PitchExit, playPitchExit } from "./pitchExits";
 import { departPitch } from "../presentation/pitchExitQueue";
 import {
+  type BoardPoint,
   pitchExitRoute,
   type SidelineExit,
 } from "../presentation/sidelineRoutes";
@@ -23,6 +24,11 @@ const BOX_SQUARES: Record<Exclude<PlayerBox, "pitch">, DugoutBox> = {
   casualty: "injured",
   "sent-off": "sent off",
 };
+
+interface Transit {
+  box: keyof typeof BOX_SQUARES;
+  abort: AbortController;
+}
 
 export class Dugout {
   private scene: Phaser.Scene & { eventBus?: IEventBus };
@@ -39,16 +45,10 @@ export class Dugout {
 
   private arrivals = new Map<
     string,
-    { from: { x: number; y: number }; exit: PitchExit }
+    { from: Promise<BoardPoint>; exit: PitchExit }
   >();
 
-  private inTransit = new Map<
-    string,
-    {
-      box: keyof typeof BOX_SQUARES;
-      abort: AbortController;
-    }
-  >();
+  private inTransit = new Map<string, Transit>();
 
   private sentOff = new Set<string>();
 
@@ -112,7 +112,7 @@ export class Dugout {
 
   public arriveFrom(
     playerId: string,
-    from: { x: number; y: number },
+    from: Promise<BoardPoint>,
     exit: PitchExit
   ): void {
     this.arrivals.set(playerId, { from, exit });
@@ -123,7 +123,10 @@ export class Dugout {
     at: { x: number; y: number },
     box: keyof typeof BOX_SQUARES
   ): void {
-    if (this.inTransit.has(player.id)) return;
+    if (this.inTransit.has(player.id)) {
+      this.arrivals.delete(player.id);
+      return;
+    }
     let sprite = this.playerSprites.get(player.id);
     const arrival = this.arrivals.get(player.id);
     if (arrival) {
@@ -162,29 +165,40 @@ export class Dugout {
     placement: {
       at: { x: number; y: number };
       box: keyof typeof BOX_SQUARES;
-      arrival: { from: { x: number; y: number }; exit: PitchExit };
+      arrival: { from: Promise<BoardPoint>; exit: PitchExit };
     }
   ): void {
     const { at, box, arrival } = placement;
     this.arrivals.delete(player.id);
-    sprite ??= this.createPlayerSprite(player, at.x, at.y);
-    this.playerSprites.set(player.id, sprite);
-    this.markSentOff(player.id, sprite, box);
-    sprite.setPosition(arrival.from.x, arrival.from.y);
-    sprite.setDugoutPose(arrival.exit === "walk" ? "standing" : "lying");
-    sprite.setVisible(true);
+    const patient = sprite ?? this.createPlayerSprite(player, at.x, at.y);
+    this.playerSprites.set(player.id, patient);
+    this.markSentOff(player.id, patient, box);
+    patient.setVisible(false);
     const transit = { box, abort: new AbortController() };
     this.inTransit.set(player.id, transit);
-    const route = pitchExitRoute(arrival.from, at, {
+    void arrival.from.then((from) => {
+      if (this.destroyed || transit.abort.signal.aborted) return;
+      patient.setPosition(from.x, from.y);
+      patient.setDugoutPose(arrival.exit === "walk" ? "standing" : "lying", true);
+      patient.setVisible(true);
+      this.leavePitch({ player, patient, transit }, { from, at, exit: arrival.exit });
+    });
+  }
+
+  private leavePitch(
+    { player, patient, transit }: { player: Player; patient: PlayerSprite; transit: Transit },
+    { from, at, exit }: { from: BoardPoint; at: BoardPoint; exit: PitchExit }
+  ): void {
+    const route = pitchExitRoute(from, at, {
       ...this.exit,
       project: this.toWorld,
     });
     const depart = () => {
       void playPitchExit({
         scene: this.scene,
-        sprite,
+        sprite: patient,
         route,
-        exit: arrival.exit,
+        exit,
         kit: this.kit,
         signal: transit.abort.signal,
       }).then(() => {
@@ -193,7 +207,7 @@ export class Dugout {
         this.refresh();
       });
     };
-    if (arrival.exit === "walk") {
+    if (exit === "walk") {
       depart();
       return;
     }
