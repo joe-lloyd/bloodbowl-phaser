@@ -2,7 +2,10 @@ import { type FieldPlayer as Player } from "./board";
 
 import { PlayerStatus } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { isRightStuffEligible } from "../../game/rules/throwTeammate";
+import {
+  isRightStuffEligible,
+  teamMateModes,
+} from "../../game/rules/throwTeammate";
 import {
   type Board,
   pitchHeight,
@@ -39,7 +42,7 @@ import { d6, withReroll } from "./chance";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
 import { hungry } from "./feedingSupport";
-import { throwReach, throwersFor } from "./teammateActivations";
+import { throwReach, throwable, throwersFor } from "./teammateActivations";
 import {
   exposureCost,
   injuryRiskValue,
@@ -333,7 +336,68 @@ function squaresFor(c: Context): RoleSquare[] {
     for (const s of neighbours(ball.at))
       add({ role: "chase", at: s, value: w.chase });
   }
+  parkSquares(c, add);
   return out;
+}
+
+const parkKind = (mate: Player): number => {
+  if (hasSkill(mate.skills, SkillType.SWOOP)) return 1;
+  return hasSkill(mate.skills, SkillType.LETHAL_FLIGHT) ? 0.6 : 0.3;
+};
+
+const steadies = (thrower: Player, mate: Player): number =>
+  hasSkill(thrower.skills, SkillType.REALLY_STUPID) &&
+  !hasSkill(mate.skills, SkillType.REALLY_STUPID)
+    ? 0.5
+    : 0;
+
+function parkedMates(board: Board, thrower: Player): Player[] {
+  const carrier = carrierOf(board);
+  const mates = board.ours.filter(
+    (m) => m.id !== carrier?.id && throwable(thrower, m)
+  );
+  const beside = mates.filter(
+    (m) => distance(m.gridPosition, thrower.gridPosition) === 1
+  );
+  return beside.length > 0 ? beside : mates;
+}
+
+const parksBeside = (c: Context, thrower: Player): boolean =>
+  !c.available.has(thrower.id) ||
+  hasSkill(thrower.skills, SkillType.REALLY_STUPID);
+
+const parkValue = (c: Context, thrower: Player, mate: Player): number =>
+  c.w.park * (parkKind(mate) + steadies(thrower, mate));
+
+function stayBeside(c: Context, thrower: Player, add: AddSquare): void {
+  for (const mate of c.board.ours) {
+    if (c.available.has(mate.id) || !throwable(thrower, mate)) continue;
+    for (const at of neighbours(mate.gridPosition))
+      add({
+        role: "park",
+        at,
+        value: parkValue(c, thrower, mate),
+        only: thrower.id,
+      });
+  }
+}
+
+function parkSquares(c: Context, add: AddSquare): void {
+  const { board } = c;
+  if (board.turnsLeft === 0) return;
+  for (const thrower of board.ours) {
+    if (!standing(thrower) || teamMateModes(thrower).length === 0) continue;
+    stayBeside(c, thrower, add);
+    if (!parksBeside(c, thrower)) continue;
+    for (const mate of parkedMates(board, thrower))
+      for (const at of neighbours(thrower.gridPosition))
+        add({
+          role: "park",
+          at,
+          value: parkValue(c, thrower, mate),
+          only: mate.id,
+        });
+  }
 }
 
 interface Reposition {
@@ -405,11 +469,20 @@ export const squareWorth = (
 ) =>
   worthFrom(c, player, rolePriorities(player, squares));
 
-function chaseRoute(
-  c: Context,
-  player: Player,
-  routes: Map<number, Route>
-): Reposition | null {
+const parkedHere = (player: Player, squares: readonly RoleSquare[]) =>
+  roleValues(
+    player,
+    squares.filter((s) => s.role === "park")
+  )(player.gridPosition);
+
+interface ChaseArgs {
+  c: Context;
+  player: Player;
+  routes: Map<number, Route>;
+  held: number;
+}
+
+function chaseRoute({ c, player, routes, held }: ChaseArgs): Reposition | null {
   const { board } = c;
   const target = chaseTarget(c, player);
   if (!target) return null;
@@ -420,7 +493,7 @@ function chaseRoute(
     const gain =
       gamble(c, route.chance, (now - distance(route.to, target)) * 0.5) -
       moveFeedingCost(c, player, route.to);
-    if (now > 3 && gain > (best?.gain ?? 0.5))
+    if (now > 3 && gain > (best?.gain ?? 0.5 + held))
       best = { route, gain, role: "chase" };
   }
   return best;
@@ -458,7 +531,7 @@ export function repositionActivation(
     : squares.filter((s) => s.role !== "receiver");
   const best =
     roleRoute({ c: c, player: player, squares: roles, routes: routes }) ??
-    chaseRoute(c, player, routes);
+    chaseRoute({ c, player, routes, held: parkedHere(player, roles) });
   const withdrawal = withdrawalRoute(c, player, routes);
   const selected =
     withdrawal && withdrawal.gain > (best?.gain ?? 0) ? withdrawal : best;

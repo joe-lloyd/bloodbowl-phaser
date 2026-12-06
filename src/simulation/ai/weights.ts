@@ -38,6 +38,8 @@ export const DEFAULT_WEIGHTS = {
 
   launch: 10,
 
+  park: 8,
+
   setPiece: 10,
 
   flank: 0,
