@@ -24,6 +24,8 @@ result. Dice, push and follow-up answers are in the raw rows too.
 | `vampire-8` | Black Orc against Vampire in Sevens | 8 |
 | `normal-4` | As `normal-8` | 4 |
 | `vampire-4` | As `vampire-8` | 4 |
+| `normal-24` | As `normal-8` | 24 |
+| `vampire-24` | As `vampire-8` | 24 |
 
 Hard plays Standard, and swaps sides each game, so both rosters get Hard turns
 and only one worker pool runs, as in a real match. A cell plays games until it
@@ -104,3 +106,22 @@ Exynos 990, Android 13, Chrome 158, panel off, 400 declarations per cell.
 Android's thermal status climbed from 0 to 3 or 4 within each 11 to 22 minute
 cell. In normal cells the cut share rose about 10 to 20 points from the first
 quarter to the last. Part of that may be the order of game types.
+
+## Hard with the hand-over cut: Galaxy S20, 6 Dec 2026
+
+Since 6 December Hard cuts each playout at the hand-over and plays 24 samples
+within the same 1.5 s deadline. The same phone, panel off, 400 declarations
+per cell, beside the full-reply baseline above:
+
+| Cell | Cut % | Samples each search completes | p50 s | p90 s | max s | Battery, start to end |
+| --- | --- | --- | --- | --- | --- | --- |
+| `normal-8`, full reply | 59.8 ± 4.8 | 7.54 of 8, 94% | 1.52 | 1.55 | 1.82 | 34.8 to 43.6 °C |
+| `normal-24`, cut | 54.5 ± 4.9 | 21.67 of 24, 90% | 1.51 | 1.54 | 1.64 | 29.6 to 43.5 °C |
+| `vampire-8`, full reply | 86.3 ± 3.4 | 4.52 of 8, 57% | 1.73 | 2.35 | 3.76 | 33.0 to 43.1 °C |
+| `vampire-24`, cut | 61.0 ± 4.8 | 18.64 of 24, 78% | 1.52 | 1.86 | 4.95 | 32.9 to 44.0 °C |
+
+A cut sample costs about a third of a full one, so in normal games the phone
+completes about as much search as before, and in the Vampire game, which
+overran most, it completes about 40% more. Fewer searches overran the
+deadline in both cells, and the Vampire p90 fell from 2.35 to 1.86 s. One
+Vampire decision took 4.95 s, longer than any in the baseline.
