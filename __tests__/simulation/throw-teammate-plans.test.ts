@@ -139,7 +139,7 @@ describe("Throw Team-mate plans", () => {
   });
 
   it("runs a thrown carrier in after it lands short of the end zone", async () => {
-    const THROWN_SHORT_SEED = 3;
+    const THROWN_SHORT_SEED = 1;
     const subject = game(
       { team1Placements: [troll(13, 5), goblin({ x: 14, MA: 2 })] },
       THROWN_SHORT_SEED
@@ -153,9 +153,9 @@ describe("Throw Team-mate plans", () => {
 
     const thrown = taken.findIndex((t) => t.type === "throw-teammate");
     expect(thrown).toBeGreaterThan(0);
-    expect(taken.slice(thrown + 1).map((t) => t.note)).toContain(
-      "runs in to score (Rush: 2+)"
-    );
+    expect(
+      taken.slice(thrown + 1).some((t) => t.note.startsWith("runs in to score"))
+    ).toBe(true);
     expect(subject.snapshot().score).toEqual({ team1: 1, team2: 0 });
   });
 

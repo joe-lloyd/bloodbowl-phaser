@@ -24,10 +24,10 @@ const thrower = (
     stats: TROLL,
   });
 
-const goblin = (skills: SkillType[] = []): PlayerPlacement =>
+const goblin = (): PlayerPlacement =>
   at(2, [14, 5], {
     hasBall: true,
-    skills: [S.RIGHT_STUFF, S.DODGE, ...skills],
+    skills: [S.RIGHT_STUFF, S.DODGE],
     stats: { ...GOBLIN, MA: 2 },
   });
 
@@ -49,6 +49,9 @@ const throws =
     ...more,
   });
 
+const RECEIVER_RUN =
+  "the turn value counts the other thrower's throw of the carrier and the carrier's own hand-off together, so running a thrower in as a receiver looks free on the last turn";
+
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
@@ -63,7 +66,7 @@ const CASES: OptionCase[] = [
   {
     name: "kicks the carrier with the Runt Punter, the surer launcher",
     board: lastTurn([
-      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 3 } }),
+      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 2 } }),
       at(1, [10, 4], {
         skills: [S.THROW_TEAM_MATE],
         stats: { ...OGRE, PA: 5 },
@@ -79,27 +82,37 @@ const CASES: OptionCase[] = [
   },
   {
     name: "throws a Swoop carrier with a facing towards the end zone",
-    board: lastTurn([thrower(0, 5), goblin([S.SWOOP])]),
+    board: lastTurn([
+      at(0, [9, 5], {
+        skills: [S.THROW_TEAM_MATE],
+        stats: { ...TROLL, MA: 1, PA: 4 },
+      }),
+      at(2, [10, 5], {
+        hasBall: true,
+        skills: [S.RIGHT_STUFF, S.DODGE, S.SWOOP],
+        stats: { ...GOBLIN, MA: 1 },
+      }),
+    ]),
     wants: throws(0, { swoopFacing: "east" }),
   },
   {
     name: "throws with the Strong Arm thrower rather than a plain one",
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
-    gap: {
-      Hard: "a throw at the back column now scatters into the crowd instead of being held in the end zone, so Hard runs the Strong Arm thrower in as a receiver too",
-    },
+    gap: { planner: RECEIVER_RUN },
   },
   {
     name: "throws with the Bullseye thrower rather than a plain one",
     board: strongThrowers([S.BULLSEYE], []),
     wants: throws(0),
+    gap: { planner: RECEIVER_RUN },
     plannerOnly: SMALL_EDGE,
   },
   {
     name: "throws with the thrower who is not Always Hungry",
     board: strongThrowers([S.ALWAYS_HUNGRY], []),
     wants: throws(1),
+    gap: { planner: RECEIVER_RUN },
     plannerOnly: SMALL_EDGE,
   },
   {

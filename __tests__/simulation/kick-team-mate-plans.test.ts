@@ -20,7 +20,7 @@ const punter = (extra: Partial<PlayerPlacement> = {}): PlayerPlacement => ({
   ...extra,
 });
 
-const surePunter = punter({ stats: { ...OGRE, PA: 3 } });
+const surePunter = punter({ stats: { ...OGRE, PA: 2 } });
 
 const blocker = (skills: SkillType[] = []): PlayerPlacement => ({
   playerIndex: 1,

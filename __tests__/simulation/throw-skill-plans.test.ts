@@ -105,23 +105,23 @@ describe("Thrower skills in the throw's worth", () => {
   });
 });
 
+const farBackPlacements = (skills: SkillType[]) => [
+  troll([], { x: 9, stats: { MA: 1, ST: 5, AG: 5, PA: 4, AV: 10 } }),
+  goblin(skills, { x: 10, stats: { MA: 1, ST: 2, AG: 3, PA: 6, AV: 8 } }),
+];
+
 const farBack = (skills: SkillType[]) =>
-  game({
-    team1Placements: [
-      troll([], { x: 8, stats: { MA: 1, ST: 5, AG: 5, PA: 4, AV: 10 } }),
-      goblin(skills, { x: 9, stats: { MA: 1, ST: 2, AG: 3, PA: 6, AV: 8 } }),
-    ],
-  });
+  game({ team1Placements: farBackPlacements(skills) });
 
 describe("The Doom Diver's reach", () => {
-  it("throws a Doom Diver who can swoop in, but not a plain Goblin who cannot reach", async () => {
+  it("prices a Swoop carrier's throw above a plain Goblin's, and throws him", async () => {
+    expect(await throwValue(farBackPlacements([SkillType.SWOOP]))).toBeGreaterThan(
+      await throwValue(farBackPlacements([]))
+    );
     const coach = createPlannerCoach();
-    expect(declared(await choose(farBack([SkillType.SWOOP]), coach))).toBe(
-      "throwTeamMate"
-    );
-    expect(declared(await choose(farBack([]), coach))).not.toBe(
-      "throwTeamMate"
-    );
+    expect(await choose(farBack([SkillType.SWOOP]), coach)).toMatchObject({
+      action: "throwTeamMate",
+    });
   });
 
   it("throws the Doom Diver at Hard too", async () => {

@@ -207,7 +207,7 @@ describe("the only way to score", () => {
   it("throws the slow carrier on the last turn", async () => {
     const [first] = await declarations(launch(6));
     expect(first).toBe(
-      "team1-player-1 throwTeamMate: throws the ball carrier (Throw Team-mate: 4+, Landing: 3+)"
+      "team1-player-1 throwTeamMate: throws the ball carrier (Throw Team-mate: 3+, Landing: 3+)"
     );
   });
 

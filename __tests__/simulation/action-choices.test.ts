@@ -97,19 +97,19 @@ describe("foul assists", () => {
 
 const thrower: PlayerPlacement = {
   playerIndex: 0,
-  x: 13,
+  x: 9,
   y: 5,
   skills: [SkillType.THROW_TEAM_MATE],
-  stats: { MA: 4, ST: 5, AG: 5, PA: 3, AV: 10 },
+  stats: { MA: 1, ST: 5, AG: 5, PA: 4, AV: 10 },
 };
 
 const diver = (skills: SkillType[]): PlayerPlacement => ({
   playerIndex: 1,
-  x: 14,
+  x: 10,
   y: 5,
   hasBall: true,
   skills: [SkillType.RIGHT_STUFF, SkillType.DODGE, ...skills],
-  stats: { MA: 2, ST: 2, AG: 3, PA: 4, AV: 8 },
+  stats: { MA: 1, ST: 2, AG: 3, PA: 4, AV: 8 },
 });
 
 async function throwStep(skills: SkillType[]) {
