@@ -21,5 +21,5 @@ export function rosterTeam(name: string, rosterName: RosterName): Team {
 }
 
 export function reloadTeam(team: Team): Team {
-  return hydrateStoredTeam(JSON.parse(JSON.stringify(dehydrateTeam(team)))).team;
+  return hydrateStoredTeam({ ...structuredClone(dehydrateTeam(team)) }).team;
 }

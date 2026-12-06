@@ -14,7 +14,8 @@ import {
   KICKOFF_TABLE,
   KickoffEvent,
 } from "../../src/game/kickoff/kickoffEvents";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { GamePhase } from "../../src/types/GameState";
+import { kickoffSetup } from "../utils/kickoffSetup";
 import { PlayerStatus } from "../../src/types/Player";
 import { type Scenario } from "../../src/types/Scenario";
 
@@ -22,21 +23,7 @@ const scenario: Scenario = {
   id: "opening-kickoff",
   name: "Opening kick-off",
   description: "Open teams ready for a team-one kick.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 5,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(5, 14),
 };
 
 const kick = (game: HeadlessGame): HeadlessCommand => ({

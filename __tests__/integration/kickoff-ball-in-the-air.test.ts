@@ -6,8 +6,9 @@ import { GameplayInteractionController } from "../../src/game/controllers/Gamepl
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { weatherEffects } from "../../src/game/rules/weather";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { PlayerStatus } from "../../src/types/Player";
+import { GamePhase } from "../../src/types/GameState";
+import { kickoffSetup } from "../utils/kickoffSetup";
+import { PlayerStatus, type Player } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 
@@ -15,21 +16,7 @@ const scenario: Scenario = {
   id: "ball-in-the-air",
   name: "Ball in the air",
   description: "Open teams ready for a team-one kick.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 5,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(5, 14),
 };
 
 const LANDING = { x: 7, y: 3 };
@@ -142,21 +129,40 @@ async function chargeTo(
   await settle();
 }
 
+async function chargeAndWatch(game: HeadlessGame) {
+  const seen = watch(game);
+  const controller = board(game);
+  const [team1] = game.ctx.teams;
+  const charger = team1.players[1];
+  await chargeTo(game, controller, fixtureValue(charger).id);
+  return { seen, controller, charger };
+}
+
 const catchRolls = (dice: { rollType: string }[], name: string) =>
   dice.filter((d) => d.rollType === `Catch (${name})`);
 const pickupRolls = (dice: { rollType: string }[]) =>
   dice.filter((d) => d.rollType.startsWith("Pickup"));
 
+function expectChargerCatch(
+  game: HeadlessGame,
+  run: { seen: { dice: { rollType: string }[] }; charger: Player | undefined },
+  markers: number
+) {
+  const gs = game.ctx.gameService;
+  const { playerName, stats } = fixtureValue(run.charger);
+  const weather = weatherEffects(gs.getState().weather).ballHandling;
+  expect(catchRolls(run.seen.dice, playerName)[0]).toEqual({
+    rollType: `Catch (${playerName})`,
+    target: stats.AG,
+    modifier: weather - markers,
+  });
+}
+
 describe("Moving under a kicked ball that is still in the air", () => {
   it("offers no Pick up and picks nothing up during Charge!", async () => {
     const game = await kickedIntoCharge();
     const gs = game.ctx.gameService;
-    const [team1] = game.ctx.teams;
-    const seen = watch(game);
-    const controller = board(game);
-    const charger = team1.players[1];
-
-    await chargeTo(game, controller, fixtureValue(charger).id);
+    const { seen, controller, charger } = await chargeAndWatch(game);
 
     expect(
       fixtureValue(gs.getPlayerById(fixtureValue(charger).id)).gridPosition
@@ -174,53 +180,34 @@ describe("Moving under a kicked ball that is still in the air", () => {
     const game = await kickedIntoCharge();
     const gs = game.ctx.gameService;
     const { eventBus } = game.ctx;
-    const [team1] = game.ctx.teams;
-    const seen = watch(game);
-    const controller = board(game);
-    const charger = team1.players[1];
-
-    await chargeTo(game, controller, fixtureValue(charger).id);
+    const { seen, controller, charger } = await chargeAndWatch(game);
     eventBus.emit(GameEventNames.UI_EndActivation, undefined);
     await settle();
 
     expect(gs.getPhase()).toBe(GamePhase.PLAY);
     expect(pickupRolls(seen.dice)).toEqual([]);
-    const weather = weatherEffects(gs.getState().weather).ballHandling;
 
-    expect(catchRolls(seen.dice, fixtureValue(charger).playerName)[0]).toEqual({
-      rollType: `Catch (${fixtureValue(charger).playerName})`,
-      target: fixtureValue(charger).stats.AG,
-      modifier: weather,
-    });
+    expectChargerCatch(game, { seen, charger }, 0);
     controller.destroy();
   });
 
   it("counts each opposition player Marking the catcher", async () => {
     const game = await kickedIntoCharge();
-    const gs = game.ctx.gameService;
     const { eventBus } = game.ctx;
-    const [team1, team2] = game.ctx.teams;
-    const seen = watch(game);
-    const controller = board(game);
-    const charger = team1.players[1];
+    const [, team2] = game.ctx.teams;
 
     fixtureValue(team2.players[0]).gridPosition = {
       x: LANDING.x + 1,
       y: LANDING.y,
     };
 
-    await chargeTo(game, controller, fixtureValue(charger).id);
+    const { seen, controller, charger } = await chargeAndWatch(game);
     expect(seen.plannedRolls).not.toContain("pickup");
     expect(pickupRolls(seen.dice)).toEqual([]);
     eventBus.emit(GameEventNames.UI_EndActivation, undefined);
     await settle();
 
-    const weather = weatherEffects(gs.getState().weather).ballHandling;
-    expect(catchRolls(seen.dice, fixtureValue(charger).playerName)[0]).toEqual({
-      rollType: `Catch (${fixtureValue(charger).playerName})`,
-      target: fixtureValue(charger).stats.AG,
-      modifier: weather - 1,
-    });
+    expectChargerCatch(game, { seen, charger }, 1);
     controller.destroy();
   });
 

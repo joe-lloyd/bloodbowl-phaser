@@ -1,62 +1,37 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 import { PlayerStatus } from "../../src/types/Player";
 import { playerBoxOf } from "../../src/game/rules/playerLocation";
-import { foulAddingAllAssists, forceDice } from "../utils/test-helpers";
+import {
+  besideProneSetup,
+  diceRollTotals,
+  forceDice,
+} from "../utils/test-helpers";
+import { declareFoul } from "../utils/turnActions";
 import { RosterName } from "../../src/types/Team";
 
 const scenario: Scenario = {
   id: "argue-the-call",
   name: "Argue the Call",
   description: "two team 1 players beside a Prone opponent",
-  setup: {
-    team1Placements: [
-      { playerIndex: 0, x: 10, y: 5 },
-      { playerIndex: 1, x: 10, y: 6 },
-    ],
-    team2Placements: [
-      { playerIndex: 0, x: 11, y: 5, status: PlayerStatus.PRONE },
-    ],
-    activeTeam: "team1",
-    phase: GamePhase.PLAY,
-    subPhase: SubPhase.TURN_RECEIVING,
-    ballPosition: { x: 1, y: 1 },
-  },
+  setup: besideProneSetup(),
 };
 
-async function foul(game: HeadlessGame, playerIndex: number, argue: number) {
-  forceDice(game.ctx.rng, [1, 1, argue]);
-  const fouler = game.ctx.teams[0].players[playerIndex];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(fouler).id,
-    action: "foul",
-  });
-  const response = await foulAddingAllAssists(game, {
-    type: "foul",
-    playerId: fixtureValue(fouler).id,
-    x: 11,
-    y: 5,
-  });
-  const argueRolls = response.events
-    .filter((e) => e.name === GameEventNames.DiceRoll)
-    .map((e) =>
-      z.object({ rollType: z.string(), total: z.number() }).parse(e.data)
-    )
-    .filter((roll) => roll.rollType === "Argue the Call")
-    .map((roll) => roll.total);
-  return { fouler, response, argueRolls };
+function foul(game: HeadlessGame, playerIndex: number, argue: number) {
+  return foulWith(game, playerIndex, [argue]);
+}
+
+async function foulInFreshGame(argue: number) {
+  const game = new HeadlessGame({ scenario, seed: 1 });
+  return foul(game, 0, argue);
 }
 
 describe("Argue the Call", () => {
   it.each([1, 4])("still Sends-off the fouler on a %i", async (argue) => {
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    const { fouler, response, argueRolls } = await foul(game, 0, argue);
+    const { fouler, response, argueRolls } = await foulInFreshGame(argue);
 
     expect(argueRolls).toEqual([argue]);
     expect(playerBoxOf(fixtureValue(fouler))).toBe("sent-off");
@@ -67,8 +42,7 @@ describe("Argue the Call", () => {
   it.each([5, 6])(
     "returns the fouler to their square on a %i, still a Turnover",
     async (argue) => {
-      const game = new HeadlessGame({ scenario, seed: 1 });
-      const { fouler, response, argueRolls } = await foul(game, 0, argue);
+      const { fouler, response, argueRolls } = await foulInFreshGame(argue);
 
       expect(argueRolls).toEqual([argue]);
       expect(fixtureValue(fouler).status).toBe(PlayerStatus.ACTIVE);
@@ -170,23 +144,9 @@ async function foulWith(
 ) {
   forceDice(game.ctx.rng, [1, 1, ...argue]);
   const fouler = game.ctx.teams[0].players[playerIndex];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(fouler).id,
-    action: "foul",
-  });
-  const response = await foulAddingAllAssists(game, {
-    type: "foul",
-    playerId: fixtureValue(fouler).id,
-    x: 11,
-    y: 5,
-  });
-  const argueRolls = response.events
-    .filter((e) => e.name === GameEventNames.DiceRoll)
-    .map((e) =>
-      z.object({ rollType: z.string(), total: z.number() }).parse(e.data)
-    )
-    .filter((roll) => roll.rollType.startsWith("Argue the Call"))
-    .map((roll) => roll.total);
+  const response = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
+  const argueRolls = diceRollTotals(response.events, (rollType) =>
+    rollType.startsWith("Argue the Call")
+  );
   return { fouler, response, argueRolls };
 }

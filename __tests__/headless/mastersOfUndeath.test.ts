@@ -6,9 +6,14 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { InjuryOperation } from "../../src/game/operations/InjuryOperation";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
-import { RosterName, calculateTeamValue } from "../../src/types/Team";
+import {
+  RosterName,
+  type Team,
+  calculateTeamValue,
+} from "../../src/types/Team";
 import { SkillType, getSkill } from "../../src/types/Skills";
-import { createMatchSave } from "../../src/headless/serialization";
+import { resumeMatch } from "../utils/matchResume";
+import { resyncSessions } from "../utils/lockstepHarness";
 import { GameEventNames } from "../../src/types/events";
 import {
   canKeepRaisedDead,
@@ -20,8 +25,6 @@ import {
   readStoredTeam,
 } from "../../src/data/persistence/teamPersistence";
 import { eligibleSkillSelectionPlayers } from "../../src/game/progression/advancementModes";
-import { LockstepSession } from "../../src/network/LockstepSession";
-import { createInMemoryTransportPair } from "../../src/network/transport";
 import { stateChecksum } from "../../src/headless/checksum";
 import { forceDice } from "../utils/test-helpers";
 
@@ -86,11 +89,16 @@ function ineligibleVictim(reason: Ineligible) {
   return { game, victim };
 }
 
+async function injureFirstOpponent() {
+  const game = newGame();
+  const size = game.ctx.teams[0].players.length;
+  await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+  return { game, size };
+}
+
 describe("Masters of Undeath in Sevens", () => {
   it("raises a Skeleton in Reserves even when the death has no killer", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+    const { game, size } = await injureFirstOpponent();
     expect(game.ctx.teams[0].players).toHaveLength(size + 1);
     const raised = fixtureValue(game.ctx.teams[0].players.at(-1));
     expect(raised.positionName).toBe("Skeleton Lineman");
@@ -127,20 +135,8 @@ describe("Masters of Undeath in Sevens", () => {
   );
 
   it("preserves the once-per-game limit through a saved match", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-    });
-    const resumed = new HeadlessGame({ matchSave: save });
+    const { game, size } = await injureFirstOpponent();
+    const resumed = resumeMatch(game);
     await injure(resumed, fixtureValue(resumed.ctx.teams[1].players[1]).id);
     expect(resumed.ctx.teams[0].players).toHaveLength(size + 1);
   });
@@ -197,9 +193,7 @@ describe("Masters of Undeath in Sevens", () => {
   });
 
   it("records a raised player's subsequent participation and touchdown", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+    const { game, size } = await injureFirstOpponent();
     expect(game.ctx.teams[0].players).toHaveLength(size + 1);
     const raised = fixtureValue(game.ctx.teams[0].players.at(-1));
     game.ctx.eventBus.emit(GameEventNames.PlayerPlaced, {
@@ -238,28 +232,7 @@ describe("Masters of Undeath in Sevens", () => {
     const originalRoster = guest.ctx.teams[0].players;
     await injure(host, fixtureValue(host.ctx.teams[1].players[0]).id);
     const raised = fixtureValue(host.ctx.teams[0].players.at(-1));
-    const [hostEnd, guestEnd] = createInMemoryTransportPair();
-    let restored: () => void = noop;
-    const done = new Promise<void>((resolve) => {
-      restored = resolve;
-    });
-    const hostSession = new LockstepSession({
-      transport: hostEnd,
-      game: host,
-      selfId: "host",
-      myTeamId: host.ctx.teams[0].id,
-      peerTeamId: host.ctx.teams[1].id,
-      hostTeamId: host.ctx.teams[0].id,
-    });
-    const guestSession = new LockstepSession({
-      transport: guestEnd,
-      game: guest,
-      selfId: "guest",
-      myTeamId: guest.ctx.teams[1].id,
-      peerTeamId: guest.ctx.teams[0].id,
-      hostTeamId: guest.ctx.teams[0].id,
-      onResynced: restored,
-    });
+    const { hostSession, guestSession, done } = resyncSessions(host, guest);
     try {
       await guestSession.requestResync();
       await done;
@@ -302,16 +275,20 @@ async function temporaryRecruitAfter(reason: "matched-play" | "dead") {
   return { team, raised, pending };
 }
 
+function reloadTeam(team: Team) {
+  return readStoredTeam(
+    parseJson(
+      JSON.stringify(dehydrateTeam(team)),
+      z.record(z.string(), z.unknown())
+    )
+  ).team;
+}
+
 describe("Raised Lineman post-match recruitment", () => {
   it("persists the choice without charging treasury and keeps the player's full value", async () => {
     const { team, raised, pending } = await offer();
     const treasury = team.treasury;
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.pendingDevelopment).toContainEqual(pending);
     resolveRaisedDeadRecruit(loaded, pending, true);
     expect(loaded.treasury).toBe(treasury);
@@ -350,12 +327,7 @@ describe("Raised Lineman post-match recruitment", () => {
     fixtureValue(team.players[1]).playerKind = "journeyman";
     expect(canKeepRaisedDead(team, raised.id)).toBe(true);
     resolveRaisedDeadRecruit(team, pending, true);
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.players).toHaveLength(team.maxRosterSize);
     expect(loaded.players.map((p) => p.id)).toContain(raised.id);
   });
@@ -411,12 +383,7 @@ describe("Raised Lineman post-match recruitment", () => {
   it("excludes the unhired recruit from current and persisted team value", async () => {
     const { team, pending } = await offer();
     expect(calculateTeamValue(team)).toBe(280_000);
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.teamValue).toBe(280_000);
     resolveRaisedDeadRecruit(loaded, pending, true);
     expect(loaded.teamValue).toBe(320_000);

@@ -1,6 +1,5 @@
 import { vi } from "vitest";
 import { DiceController } from "../../../src/game/controllers/DiceController";
-import { BallMovementController } from "../../../src/game/controllers/BallMovementController";
 import { EventBus } from "../../../src/services/EventBus";
 import { RNGService } from "../../../src/services/rng/RNGService";
 import { createTestPlayer } from "../../fixtures/players";
@@ -46,22 +45,8 @@ export function diceWith() {
   return Object.assign(dice, { ...spies, spies });
 }
 
-export function movementWith() {
-  const movement = new BallMovementController(diceWith());
-  const spies = {
-    bounce: tracked(movement.bounce.bind(movement)),
-    scatter: tracked(movement.scatter.bind(movement)),
-    deviate: tracked(movement.deviate.bind(movement)),
-  };
-  return Object.assign(movement, { ...spies, spies });
-}
-
 export function busWith() {
   const bus = new EventBus();
   const spies = { emit: tracked(bus.emit.bind(bus)) };
   return Object.assign(bus, { ...spies, spies });
-}
-
-export function skillCheckWith(input: Partial<ReturnType<DiceController["rollSkillCheck"]>>) {
-  return { success: true, roll: 6, effectiveTotal: 6, needed: 3, ...input };
 }

@@ -8,6 +8,7 @@ import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
+import { declarePass } from "../utils/turnActions";
 
 const scrimmage = fixtureValue(
   SCENARIOS.find((s) => s.id === "basic-scrimmage")
@@ -245,17 +246,7 @@ describe("HeadlessGame action protocol", () => {
     const game = new HeadlessGame({ scenario: passScenario, seed: 1 });
     const thrower = fixtureValue(game.snapshot().teams[0]).players[0];
 
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(thrower).id,
-      action: "pass",
-    });
-    const response = await game.execute({
-      type: "pass",
-      playerId: fixtureValue(thrower).id,
-      x: 8,
-      y: 5,
-    });
+    const response = await declarePass(game, fixtureValue(thrower).id, { x: 8, y: 5 });
     expect(response.ok).toBe(true);
     expect(
       response.events.map((e) => e.name).filter((name) => PASS_OUTCOMES.has(name))

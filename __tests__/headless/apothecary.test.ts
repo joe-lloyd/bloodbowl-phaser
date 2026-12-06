@@ -9,8 +9,8 @@ import { SCENARIOS } from "../../src/data/scenarios";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
 import { SkillType, getSkill } from "../../src/types/Skills";
 import { GameEventNames } from "../../src/types/events";
-import { createMatchSave } from "../../src/headless/serialization";
 import { forceDice } from "../utils/test-helpers";
+import { resumeMatch } from "../utils/matchResume";
 
 const scrimmage = fixtureValue(
   SCENARIOS.find((s) => s.id === "basic-scrimmage")
@@ -71,6 +71,19 @@ const run = async () => {
   return JSON.stringify(response.snapshot);
 };
 
+async function injure(game: HeadlessGame, playerId: string, dice: number[]) {
+  forceDice(game.ctx.rng, dice);
+  await runUntilSettledOrDecision(game, new InjuryOperation(playerId));
+}
+
+function apothecaryGame(dice: number[]) {
+  const game = newGame();
+  game.ctx.teams[0].apothecary = true;
+  const player = game.ctx.teams[0].players[0];
+  forceDice(game.ctx.rng, dice);
+  return { game, player };
+}
+
 async function blockByPlagueRidden(game: HeadlessGame) {
   game.ctx.teams[0].apothecary = true;
   const victim = game.ctx.teams[0].players[0];
@@ -109,11 +122,7 @@ describe("Sevens Apothecary decision", () => {
   it("offers no decision when the team has no Apothecary", async () => {
     const game = newGame();
     const player = game.ctx.teams[0].players[0];
-    forceDice(game.ctx.rng, [4, 5]);
-    await runUntilSettledOrDecision(
-      game,
-      new InjuryOperation(fixtureValue(player).id)
-    );
+    await injure(game, fixtureValue(player).id, [4, 5]);
 
     expect(game.pendingDecision()).toBeNull();
     expect(fixtureValue(player).status).toBe(PlayerStatus.KO);
@@ -123,12 +132,7 @@ describe("Sevens Apothecary decision", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    forceDice(game.ctx.rng, [4, 5]);
-
-    await runUntilSettledOrDecision(
-      game,
-      new InjuryOperation(fixtureValue(player).id)
-    );
+    await injure(game, fixtureValue(player).id, [4, 5]);
     expect(game.pendingDecision()).toMatchObject({
       type: "apothecary",
       chooserTeamId: game.ctx.teams[0].id,
@@ -151,12 +155,7 @@ describe("Sevens Apothecary decision", () => {
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
     const square = { ...fixtureValue(fixtureValue(player).gridPosition) };
-    forceDice(game.ctx.rng, [4, 5]);
-
-    await runUntilSettledOrDecision(
-      game,
-      new InjuryOperation(fixtureValue(player).id)
-    );
+    await injure(game, fixtureValue(player).id, [4, 5]);
     await answer(game, true);
 
     expect(fixtureValue(player).status).toBe(PlayerStatus.STUNNED);
@@ -169,10 +168,7 @@ describe("Sevens Apothecary decision", () => {
   });
 
   it("a crowd KO patch-up moves the player to Reserves", async () => {
-    const game = newGame();
-    game.ctx.teams[0].apothecary = true;
-    const player = game.ctx.teams[0].players[0];
-    forceDice(game.ctx.rng, [4, 5]);
+    const { game, player } = apothecaryGame([4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -194,12 +190,7 @@ describe("Sevens Apothecary decision", () => {
       const game = newGame();
       game.ctx.teams[0].apothecary = true;
       const player = game.ctx.teams[0].players[0];
-      forceDice(game.ctx.rng, [...injury, 4]);
-
-      await runUntilSettledOrDecision(
-        game,
-        new InjuryOperation(fixtureValue(player).id)
-      );
+      await injure(game, fixtureValue(player).id, [...injury, 4]);
       expect(game.pendingDecision()).toMatchObject({
         type: "apothecary",
         resultKind: "casualty",
@@ -261,12 +252,7 @@ describe("Sevens Apothecary decision", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    forceDice(game.ctx.rng, [4, 5]);
-
-    await runUntilSettledOrDecision(
-      game,
-      new InjuryOperation(fixtureValue(player).id)
-    );
+    await injure(game, fixtureValue(player).id, [4, 5]);
     await answer(game, true);
     expect(fixtureValue(player).status).toBe(PlayerStatus.STUNNED);
 
@@ -287,10 +273,7 @@ describe("Sevens Apothecary decision", () => {
 
 describe("Sevens Apothecary decision — save and resume", () => {
   it("a pending decision survives a save/restore without re-rolling", async () => {
-    const game = newGame();
-    game.ctx.teams[0].apothecary = true;
-    const player = game.ctx.teams[0].players[0];
-    forceDice(game.ctx.rng, [4, 5]);
+    const { game, player } = apothecaryGame([4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -299,18 +282,7 @@ describe("Sevens Apothecary decision — save and resume", () => {
     const original = game.pendingDecision();
     expect(original?.type).toBe("apothecary");
 
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatch(game);
     expect(resumed.pendingDecision()).toEqual(original);
 
     const before = resumed.snapshot();
@@ -388,18 +360,7 @@ describe("Sevens Apothecary decision — what a patch-up undoes", () => {
     const game = newGame();
     forceDice(game.ctx.rng, [6, 6]);
     const { victim, killer } = await blockByPlagueRidden(game);
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatch(game);
     const rosterSize = resumed.ctx.teams[1].players.length;
     const response = await resumed.execute({
       type: "use-apothecary",

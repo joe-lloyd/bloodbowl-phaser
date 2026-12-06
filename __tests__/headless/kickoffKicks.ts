@@ -1,34 +1,19 @@
 import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
 import { GameEventNames } from "../../src/types/events";
 import {
   INTERACTIVE_KICKOFF_EVENTS,
   KickoffEvent,
 } from "../../src/game/kickoff/kickoffEvents";
+import { kickoffSetup } from "../utils/kickoffSetup";
 
 export const kickoffScenario: Scenario = {
   id: "kickoff-events",
   name: "Kickoff events",
   description: "Seven Open players per team and a team-one kick.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 5,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    turn: 2,
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(5, 14, 2),
 };
 
 export const kickoffResultSchema = z.object({

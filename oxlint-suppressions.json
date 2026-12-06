@@ -66,13 +66,13 @@
       "count": 2
     },
     "typescript/no-unsafe-argument": {
-      "count": 6
+      "count": 4
     },
     "typescript/no-unsafe-assignment": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unsafe-member-access": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unsafe-return": {
       "count": 1
@@ -152,7 +152,7 @@
   },
   "__tests__/network/sessionsHarness.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "typescript/consistent-type-assertions": {
       "count": 5
@@ -166,10 +166,10 @@
       "count": 1
     },
     "no-restricted-properties": {
-      "count": 20
+      "count": 18
     },
     "typescript/consistent-type-assertions": {
-      "count": 11
+      "count": 10
     },
     "typescript/dot-notation": {
       "count": 1
@@ -184,13 +184,13 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 22
+      "count": 21
     },
     "typescript/no-unsafe-call": {
-      "count": 13
+      "count": 12
     },
     "typescript/no-unsafe-member-access": {
-      "count": 32
+      "count": 30
     },
     "typescript/no-unsafe-return": {
       "count": 1
@@ -234,7 +234,7 @@
       "count": 1
     },
     "typescript/require-await": {
-      "count": 20
+      "count": 19
     },
     "typescript/unbound-method": {
       "count": 1
@@ -307,7 +307,7 @@
   },
   "__tests__/unit/leagueTreasury.test.ts": {
     "typescript/no-floating-promises": {
-      "count": 4
+      "count": 3
     }
   },
   "__tests__/unit/leagueWinnings.test.ts": {
@@ -315,10 +315,10 @@
       "count": 1
     },
     "typescript/consistent-type-assertions": {
-      "count": 8
+      "count": 2
     },
     "typescript/no-floating-promises": {
-      "count": 6
+      "count": 5
     },
     "typescript/require-await": {
       "count": 1
@@ -344,7 +344,7 @@
   },
   "__tests__/unit/matchAutosave.test.ts": {
     "typescript/consistent-type-assertions": {
-      "count": 12
+      "count": 6
     },
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -357,11 +357,8 @@
     "typescript/consistent-type-assertions": {
       "count": 2
     },
-    "typescript/no-unnecessary-condition": {
-      "count": 8
-    },
     "typescript/require-await": {
-      "count": 12
+      "count": 5
     }
   },
   "__tests__/unit/matchResultsScreenHarness.tsx": {
@@ -382,11 +379,8 @@
     "typescript/no-floating-promises": {
       "count": 3
     },
-    "typescript/no-unnecessary-condition": {
-      "count": 8
-    },
     "typescript/require-await": {
-      "count": 11
+      "count": 2
     }
   },
   "__tests__/unit/matchResultsScreenProgression.test.tsx": {
@@ -399,11 +393,8 @@
     "typescript/no-floating-promises": {
       "count": 1
     },
-    "typescript/no-unnecessary-condition": {
-      "count": 9
-    },
     "typescript/require-await": {
-      "count": 8
+      "count": 2
     }
   },
   "__tests__/unit/network/firestoreTransport.test.ts": {
@@ -433,13 +424,13 @@
   },
   "__tests__/unit/onlineDialogVisibility.test.tsx": {
     "typescript/consistent-type-assertions": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-unnecessary-condition": {
       "count": 1
     },
     "typescript/require-await": {
-      "count": 19
+      "count": 14
     }
   },
   "__tests__/unit/persistence/teamLibraryGuards.test.ts": {
@@ -467,22 +458,6 @@
     },
     "typescript/no-unsafe-member-access": {
       "count": 2
-    }
-  },
-  "__tests__/unit/progression/randomSkillReroll.test.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/progression/savedAdvancementRoll.test.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
     }
   },
   "__tests__/unit/rules/actionAvailability.test.ts": {
@@ -553,7 +528,7 @@
       "count": 1
     },
     "typescript/require-await": {
-      "count": 3
+      "count": 2
     },
     "typescript/unbound-method": {
       "count": 1
@@ -570,7 +545,7 @@
       "count": 4
     },
     "typescript/require-await": {
-      "count": 11
+      "count": 8
     }
   },
   "__tests__/unit/validators/FoulValidator.test.ts": {
@@ -665,9 +640,6 @@
     }
   },
   "e2e/engine/full-match.e2e.ts": {
-    "max-params": {
-      "count": 1
-    },
     "typescript/switch-exhaustiveness-check": {
       "count": 1
     }

@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { setupMatch } from "../../src/gallery/fixtures";
 import { VARIANTS } from "../../src/gallery/variants";
 import { PAGE_VARIANTS } from "../../src/gallery/pageVariants";
@@ -37,6 +37,18 @@ function readableText(root: HTMLElement): string[] {
   walk(root);
   return out;
 }
+
+const drawingContext = new Proxy(
+  {},
+  { get: (_context, name) => (name === "measureText" ? () => ({ width: 0 }) : () => undefined) }
+);
+
+beforeAll(() => {
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: (kind: string) => (kind === "2d" ? drawingContext : null),
+  });
+});
 
 const pages = new Set(PAGE_VARIANTS.map((v) => v.id));
 const hudVariants = VARIANTS.filter((v) => !pages.has(v.id));

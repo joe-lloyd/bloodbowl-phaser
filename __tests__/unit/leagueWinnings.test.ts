@@ -30,7 +30,8 @@ import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { TeamBuilder } from "../utils/test-builders";
-import { entrantsFor, fixedDice, league } from "../utils/league-money";
+import { fixedDice, league } from "../utils/league-money";
+import { localEntrants } from "../utils/leagueSeeds";
 import { EventBus } from "../../src/services/EventBus";
 import { GameService } from "../../src/services/GameService";
 
@@ -248,7 +249,7 @@ describe("games that pay nothing", () => {
       libraryTeam("cup-b", 1, 50_000),
     ];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateSingleElimination(entrants);
     const cup: TournamentDoc = {
       id: "cup",
@@ -304,7 +305,7 @@ describe("games that pay nothing", () => {
       libraryTeam("pool-b", 1, 50_000),
     ];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const pool: TournamentDoc = {
       id: "pool",

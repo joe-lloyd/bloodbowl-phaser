@@ -1,3 +1,4 @@
+import { localEntrants } from "./leagueSeeds";
 import { vi } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
@@ -7,7 +8,6 @@ import {
 import { saveCompetition } from "../../src/competition/repository";
 import {
   type CompetitionContext,
-  type CompetitionEntrant,
   type LeagueDoc,
 } from "../../src/competition/types";
 import { saveTeams } from "../../src/game/managers/TeamManager";
@@ -28,20 +28,10 @@ export function fixedDice(...rolls: number[]) {
   };
 }
 
-export function entrantsFor(teams: Team[]): CompetitionEntrant[] {
-  return teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
-}
 
 export async function league(id: string, teams: Team[]): Promise<CompetitionContext> {
   await saveTeams(teams);
-  const entrants = entrantsFor(teams);
+  const entrants = localEntrants(teams);
   const fixtures = generateRoundRobin(entrants);
   const doc: LeagueDoc = {
     id,

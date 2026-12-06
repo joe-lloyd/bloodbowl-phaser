@@ -7,6 +7,7 @@ import { PlayerStatus } from "../../src/types/Player";
 import { Inducement } from "../../src/types/Inducements";
 import { forceDice } from "../utils/test-helpers";
 import { bought, commit } from "../utils/inducement-helpers";
+import { declareMove } from "../utils/turnActions";
 
 const nearTrapdoor: Scenario = {
   id: "trapdoor",
@@ -38,20 +39,11 @@ async function prayForTrapdoor(game: HeadlessGame): Promise<void> {
 
 async function walkOntoTrapdoor(game: HeadlessGame) {
   const carrier = game.ctx.teams[0].players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(carrier).id,
-    action: "move",
-  });
-  const response = await game.execute({
-    type: "move",
-    playerId: fixtureValue(carrier).id,
-    path: [
-      { x: 4, y: 1 },
-      { x: 5, y: 1 },
-      { x: 6, y: 1 },
-    ],
-  });
+  const response = await declareMove(game, fixtureValue(carrier).id, [
+    { x: 4, y: 1 },
+    { x: 5, y: 1 },
+    { x: 6, y: 1 },
+  ]);
   return { carrier, response };
 }
 

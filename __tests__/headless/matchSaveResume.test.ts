@@ -23,8 +23,20 @@ const play = (game: HeadlessGame, coachSeed: number, maxCommands: number) =>
     inducements: false,
   });
 
+const atSavePoint = (game: HeadlessGame) => {
+  const service = game.ctx.gameService;
+  const kickBetweenTurns = service.kickInTheAir() !== null && !service.getKickoffEventStep();
+  return !(
+    service.getDecisionService().pending() !== null ||
+    service.captureTurnManagerState().turnoverInProgress ||
+    service.isKickoffTableResolving() ||
+    service.isFollowUpHeld() ||
+    kickBetweenTurns
+  );
+};
+
 describe("a match save", () => {
-  it("resumes into the same match from any point", async () => {
+  it("resumes into the same match from any point the app saves at", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.integer({ min: 1, max: 2 ** 31 - 1 }),
@@ -33,6 +45,7 @@ describe("a match save", () => {
         async (seed, cut, coachSeed) => {
           const live = createSimGame(seed, ROSTERS, 2, "sevens-lineup");
           await play(live, coachSeed, cut);
+          fc.pre(atSavePoint(live));
           const save = deserializeMatchSave(serializeMatchSave(live.matchSave()));
           const resumed = new HeadlessGame({ matchSave: save });
 

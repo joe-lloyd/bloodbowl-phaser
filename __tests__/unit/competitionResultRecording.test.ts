@@ -19,7 +19,7 @@ import {
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { InjuryType } from "../../src/types/Player";
 import { TeamBuilder } from "../utils/test-builders";
-import { entrantsFor } from "../utils/league-money";
+import { localEntrants } from "../utils/leagueSeeds";
 
 function team(id: string): Team {
   return {
@@ -44,7 +44,7 @@ describe("competition result orchestration", () => {
     const teams = [team("home"), team("away")];
     saveTeams(teams);
     expect(teams.every((candidate) => candidate.firstMatchPlayedAt == null)).toBe(true);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season",
@@ -87,7 +87,7 @@ describe("competition result orchestration", () => {
   it("keeps the Dedicated Fans each team ended the game on", async () => {
     const teams = [team("home3"), team("away3")];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season3",
@@ -125,7 +125,7 @@ describe("competition result orchestration", () => {
   it("counts a cup game won on Penalties as a win and a loss", async () => {
     const teams = [team("home4"), team("away4")];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateSingleElimination(entrants);
     const cup: TournamentDoc = {
       id: "cup4",
@@ -189,7 +189,7 @@ describe("competition result orchestration", () => {
         return built;
       });
       await saveTeams(teams);
-      const entrants = entrantsFor(teams);
+      const entrants = localEntrants(teams);
       const fixtures = generateRoundRobin(entrants);
       await saveCompetition({
         id: `season-${mode}`,

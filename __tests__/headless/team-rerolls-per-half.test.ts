@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { declareMove } from "../utils/turnActions";
 
 const scenario: Scenario = {
   id: "team-rerolls-per-half",
@@ -26,16 +27,9 @@ async function spendOneReroll(turn: number) {
   game.ctx.gameService.seedTurnCounts(turn);
   const mover = fixtureValue(game.snapshot().teams[0]).players[0];
 
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(mover).id,
-    action: "move",
-  });
-  const moved = await game.execute({
-    type: "move",
-    playerId: fixtureValue(mover).id,
-    path: [{ x: 5, y: 5 }],
-  });
+  const moved = await declareMove(game, fixtureValue(mover).id, [
+    { x: 5, y: 5 },
+  ]);
 
   expect(moved.pendingDecision?.type).toBe("reroll");
   const rerolled = await game.execute({

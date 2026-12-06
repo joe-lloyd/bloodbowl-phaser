@@ -1,7 +1,6 @@
 export type { SeededVariant, ScenarioCase } from "./types";
 export { checkpointsForLayer } from "./types";
 
-export { validateScenarioCases } from "./validate";
 
 export {
   runsForLayer,

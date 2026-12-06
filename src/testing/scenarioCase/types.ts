@@ -14,12 +14,6 @@ import { type DecisionPolicy, type PlayerRef } from "../../game/rules-lab/types"
 
 export type ExecutionLayer = "engine" | "browser" | "visual";
 
-export const EXECUTION_LAYERS: ExecutionLayer[] = [
-  "engine",
-  "browser",
-  "visual",
-];
-
 export interface SquareRef {
   x: number;
   y: number;

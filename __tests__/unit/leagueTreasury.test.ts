@@ -1,3 +1,4 @@
+import { localEntrants } from "../utils/leagueSeeds";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -26,7 +27,6 @@ import { createPlayer } from "../../src/types/Player";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { TeamBuilder } from "../utils/test-builders";
 import {
-  entrantsFor,
   fixedDice,
   league,
 } from "../utils/league-money";
@@ -85,7 +85,7 @@ async function tournament(
   format: "single-elimination" | "round-robin"
 ): Promise<CompetitionContext> {
   saveTeams(teams);
-  const entrants = entrantsFor(teams);
+  const entrants = localEntrants(teams);
   const fixtures =
     format === "round-robin"
       ? generateRoundRobin(entrants)

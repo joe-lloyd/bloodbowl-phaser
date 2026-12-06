@@ -10,7 +10,8 @@ import { getDriveEffects } from "../../src/game/kickoff/driveEffects";
 import { RosterName } from "../../src/types/Team";
 import { SkillType } from "../../src/types/Skills";
 import { type CommandResponse } from "../../src/headless/protocol";
-import { createMatchSave } from "../../src/headless/serialization";
+import { resumeMatchWithTurns } from "../utils/matchResume";
+import { landingSquareOf } from "../utils/kickoffSetup";
 import {
   kick,
   findEveryEvent,
@@ -29,19 +30,7 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
       game.snapshot().driveEffects
     );
 
-    const save = createMatchSave({
-      state,
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-      turnManager: game.ctx.gameService.captureTurnManagerState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatchWithTurns(game);
     expect(resumed.ctx.gameService.getState().kick?.resolution?.event).toBe(
       result.event
     );
@@ -75,19 +64,7 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
     expect(originalResolution?.event).toBe(KickoffEvent.CHARGE);
     expect(game.ctx.gameService.getState().kick?.kickingTeamId).toBe("team1");
 
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-      turnManager: game.ctx.gameService.captureTurnManagerState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatchWithTurns(game);
     expect(resumed.ctx.gameService.getState().kick?.kickingTeamId).toBe("team1");
     expect(resumed.snapshot().ballPosition).toEqual(originalBallPosition);
 
@@ -111,22 +88,7 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
       originalResolution
     );
 
-    const landing = z
-      .union([
-        z.object({
-          landingSquare: z.union([
-            z.object({ x: z.number(), y: z.number() }),
-            z.null(),
-          ]),
-        }),
-        z.undefined(),
-      ])
-      .parse(
-        response.events.find(
-          (event) => event.name === GameEventNames.KickoffBallLanding
-        )?.data
-      );
-    expect(landing?.landingSquare).toEqual(originalBallPosition);
+    expect(landingSquareOf(response.events)).toEqual(originalBallPosition);
   });
 });
 

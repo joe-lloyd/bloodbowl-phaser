@@ -11,7 +11,7 @@ import { forceDice } from "./test-helpers";
 
 export type Run = (command: unknown) => Promise<CommandResponse>;
 
-export function recordRuns(game: HeadlessGame) {
+function recordRuns(game: HeadlessGame) {
   const events: EmittedEvent[] = [];
   const run: Run = async (command) => {
     const response = await game.execute(command);

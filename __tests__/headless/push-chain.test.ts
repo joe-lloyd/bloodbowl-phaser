@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
-import { PlayerStatus } from "../../src/types/Player";
+import { PlayerStatus, type Player } from "../../src/types/Player";
 import { type Scenario } from "../../src/types/Scenario";
 import { SCENARIOS } from "../../src/data/scenarios";
 import {
@@ -12,6 +12,7 @@ import {
   type PendingDecision,
 } from "../../src/headless/protocol";
 import { PUSH, SEVENS, blockAndPush, forceDice, pitchGame } from "../utils/pitchGame";
+import { expectSingleTurnover } from "../utils/turnActions";
 
 const chainScenario = fixtureValue(
   SCENARIOS.find((s) => s.id === "chain-push")
@@ -74,23 +75,48 @@ function expectPushDecision(
   return pending;
 }
 
+async function firstPush(
+  game: HeadlessGame,
+  attacker: Pick<Player, "id"> | undefined,
+  defender: Pick<Player, "id"> | undefined
+) {
+  const pushed = fixtureValue(
+    await blockUntilPush(
+      game,
+      fixtureValue(attacker).id,
+      fixtureValue(defender).id
+    )
+  );
+  return { pushed, decision: expectPushDecision(pushed.pendingDecision) };
+}
+
+async function firstPushIn(scenario: Scenario) {
+  const game = new HeadlessGame({ scenario, seed: 1 });
+  const snap = game.snapshot();
+  const attacker = fixtureValue(snap.teams[0]).players[0];
+  const defender = fixtureValue(snap.teams[1]).players[0];
+  const { pushed, decision } = await firstPush(game, attacker, defender);
+  return { game, snap, attacker, defender, pushed, decision };
+}
+
+function pushTierOf(events: CommandResponse["events"]) {
+  const raw = events.find((e) => e.name === GameEventNames.UI_SelectPushDirection);
+  return z
+    .union([z.object({ pushTier: z.string().exactOptional() }), z.undefined()])
+    .parse(raw?.data)?.pushTier;
+}
+
 describe("chain pushes", () => {
   it("resolves a two-link chain with every direction chosen by the blocker", async () => {
-    const game = new HeadlessGame({ scenario: chainScenario, seed: 1 });
-    const snap = game.snapshot();
-    const attacker = fixtureValue(snap.teams[0]).players[0];
-    const defender = fixtureValue(snap.teams[1]).players[0];
+    const {
+      game,
+      snap,
+      attacker,
+      defender,
+      decision: first,
+    } = await firstPushIn(chainScenario);
     const middleMan = fixtureValue(snap.teams[1]).players[2];
 
-    const pushed = fixtureValue(
-      await blockUntilPush(
-        game,
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id
-      )
-    );
-
-    const first = expectPushDecision(pushed.pendingDecision);
     expect(first.defenderId).toBe(fixtureValue(defender).id);
     expect(first.attackerId).toBe(fixtureValue(attacker).id);
     expect(first.options).toEqual(
@@ -175,15 +201,7 @@ describe("crowd surf", () => {
       const attacker = fixtureValue(snap.teams[0]).players[0];
       const carrier = fixtureValue(snap.teams[1]).players[0];
 
-      const pushed = fixtureValue(
-        await blockUntilPush(
-          game,
-          fixtureValue(attacker).id,
-          fixtureValue(carrier).id
-        )
-      );
-
-      const decision = expectPushDecision(pushed.pendingDecision);
+      const { decision } = await firstPush(game, attacker, carrier);
       expect(decision.options).toEqual([{ x: 11, y: -1 }]);
 
       const surfed = await game.execute({
@@ -254,15 +272,7 @@ describe("crowd surf", () => {
     const teammate = fixtureValue(snap.teams[0]).players[1];
     const defender = fixtureValue(snap.teams[1]).players[0];
 
-    const pushed = fixtureValue(
-      await blockUntilPush(
-        game,
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id
-      )
-    );
-
-    const first = expectPushDecision(pushed.pendingDecision);
+    const { decision: first } = await firstPush(game, attacker, defender);
     expect(first.options).toEqual(
       expect.arrayContaining([
         { x: 10, y: 0 },
@@ -297,12 +307,7 @@ describe("crowd surf", () => {
 
     const names = [...surfed.events, ...followed.events].map((e) => e.name);
     expect(names).toContain(GameEventNames.PlayerPushedIntoCrowd);
-    expect(names.filter((n) => n === GameEventNames.Turnover)).toHaveLength(
-      1
-    );
-    expect(
-      names.filter((n) => n === GameEventNames.TurnStarted)
-    ).toHaveLength(1);
+    expectSingleTurnover(names);
 
     const after = game.snapshot();
     expect(after.activeTeamId).toBe(fixtureValue(snap.teams[1]).id);
@@ -323,50 +328,14 @@ describe("crowd surf", () => {
 
 describe("Grab-assisted push", () => {
   it("chain-push-grab-open: Grab offers the wider square as an open-tier choice", async () => {
-    const game = new HeadlessGame({ scenario: grabOpenScenario, seed: 1 });
-    const snap = game.snapshot();
-    const attacker = fixtureValue(snap.teams[0]).players[0];
-    const defender = fixtureValue(snap.teams[1]).players[0];
-
-    const pushed = fixtureValue(
-      await blockUntilPush(
-        game,
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id
-      )
-    );
-
-    const decision = expectPushDecision(pushed.pendingDecision);
+    const { pushed, decision } = await firstPushIn(grabOpenScenario);
     expect(decision.options).toEqual([{ x: 10, y: 4 }]);
 
-    const raw = pushed.events.find(
-      (e) => e.name === GameEventNames.UI_SelectPushDirection
-    );
-    expect(
-      z
-        .union([
-          z.object({ pushTier: z.string().exactOptional() }),
-          z.undefined(),
-        ])
-        .parse(raw?.data)?.pushTier
-    ).toBe("open");
+    expect(pushTierOf(pushed.events)).toBe("open");
   });
 
   it("chain-push-grab-boxed: a fully boxed-in defender still chains over the normal three squares", async () => {
-    const game = new HeadlessGame({ scenario: grabBoxedScenario, seed: 1 });
-    const snap = game.snapshot();
-    const attacker = fixtureValue(snap.teams[0]).players[0];
-    const defender = fixtureValue(snap.teams[1]).players[0];
-
-    const pushed = fixtureValue(
-      await blockUntilPush(
-        game,
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id
-      )
-    );
-
-    const decision = expectPushDecision(pushed.pendingDecision);
+    const { pushed, decision } = await firstPushIn(grabBoxedScenario);
     expect(decision.options).toEqual(
       expect.arrayContaining([
         { x: 11, y: 4 },
@@ -376,38 +345,18 @@ describe("Grab-assisted push", () => {
     );
     expect(decision.options).toHaveLength(3);
 
-    const raw = pushed.events.find(
-      (e) => e.name === GameEventNames.UI_SelectPushDirection
-    );
-    expect(
-      z
-        .union([
-          z.object({ pushTier: z.string().exactOptional() }),
-          z.undefined(),
-        ])
-        .parse(raw?.data)?.pushTier
-    ).toBe("chain");
+    expect(pushTierOf(pushed.events)).toBe("chain");
   });
 
   it("chain-push-grab-second-link: a forced second push in the chain ignores Grab", async () => {
-    const game = new HeadlessGame({
-      scenario: grabSecondLinkScenario,
-      seed: 1,
-    });
-    const snap = game.snapshot();
-    const attacker = fixtureValue(snap.teams[0]).players[0];
-    const defender = fixtureValue(snap.teams[1]).players[0];
+    const {
+      game,
+      snap,
+      attacker,
+      pushed,
+      decision: first,
+    } = await firstPushIn(grabSecondLinkScenario);
     const secondOccupant = fixtureValue(snap.teams[1]).players[2];
-
-    const pushed = fixtureValue(
-      await blockUntilPush(
-        game,
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id
-      )
-    );
-
-    const first = expectPushDecision(pushed.pendingDecision);
     expect(first.options).toEqual(
       expect.arrayContaining([
         { x: 11, y: 4 },
@@ -416,17 +365,7 @@ describe("Grab-assisted push", () => {
       ])
     );
     expect(first.options).toHaveLength(3);
-    const firstRaw = pushed.events.find(
-      (e) => e.name === GameEventNames.UI_SelectPushDirection
-    );
-    expect(
-      z
-        .union([
-          z.object({ pushTier: z.string().exactOptional() }),
-          z.undefined(),
-        ])
-        .parse(firstRaw?.data)?.pushTier
-    ).toBe("chain");
+    expect(pushTierOf(pushed.events)).toBe("chain");
 
     const chained = await game.execute({
       type: "choose-push-direction",
@@ -445,17 +384,7 @@ describe("Grab-assisted push", () => {
     );
     expect(second.options).toHaveLength(3);
 
-    const secondRaw = chained.events.find(
-      (e) => e.name === GameEventNames.UI_SelectPushDirection
-    );
-    expect(
-      z
-        .union([
-          z.object({ pushTier: z.string().exactOptional() }),
-          z.undefined(),
-        ])
-        .parse(secondRaw?.data)?.pushTier
-    ).toBe("chain");
+    expect(pushTierOf(chained.events)).toBe("chain");
   });
 });
 

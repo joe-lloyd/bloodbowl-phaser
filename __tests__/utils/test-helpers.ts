@@ -1,7 +1,15 @@
+import { z } from "zod";
 import { vi } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
-import type { HeadlessCommand } from "../../src/headless/protocol";
+import type {
+  CommandResponse,
+  HeadlessCommand,
+} from "../../src/headless/protocol";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { GameEventNames } from "../../src/types/events";
+import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { PlayerStatus } from "../../src/types/Player";
+import type { ScenarioSetup } from "../../src/types/Scenario";
 
 export const forceDice = (
   rng: { rollMultipleDice(count: number, sides: number): number[] },
@@ -31,3 +39,29 @@ export const foulAddingAllAssists = async (
   });
   return { ...reply, events: [...response.events, ...reply.events] };
 };
+
+export const diceRollTotals = (
+  events: CommandResponse["events"],
+  matches: (rollType: string) => boolean
+) =>
+  events
+    .filter((event) => event.name === GameEventNames.DiceRoll)
+    .map((event) =>
+      z.object({ rollType: z.string(), total: z.number() }).parse(event.data)
+    )
+    .filter((roll) => matches(roll.rollType))
+    .map((roll) => roll.total);
+
+export const besideProneSetup = (): ScenarioSetup => ({
+  team1Placements: [
+    { playerIndex: 0, x: 10, y: 5 },
+    { playerIndex: 1, x: 10, y: 6 },
+  ],
+  team2Placements: [
+    { playerIndex: 0, x: 11, y: 5, status: PlayerStatus.PRONE },
+  ],
+  activeTeam: "team1",
+  phase: GamePhase.PLAY,
+  subPhase: SubPhase.TURN_RECEIVING,
+  ballPosition: { x: 1, y: 1 },
+});

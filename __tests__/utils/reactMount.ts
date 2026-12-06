@@ -7,12 +7,13 @@ export function mountInto(): { container: HTMLDivElement; root: Root } {
   return { container, root: createRoot(container) };
 }
 
-export async function unmountFrom(
+export function unmountFrom(
   container: HTMLDivElement,
   root: Root
 ): Promise<void> {
-  await act(async () => {
+  act(() => {
     root.unmount();
   });
   container.remove();
+  return Promise.resolve();
 }

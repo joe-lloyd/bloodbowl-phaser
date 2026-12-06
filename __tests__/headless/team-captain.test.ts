@@ -1,10 +1,8 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { FormationManager } from "../../src/game/managers/FormationManager";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 import { createPlayer } from "../../src/types/Player";
 import { SkillType, hasSkill } from "../../src/types/Skills";
@@ -16,7 +14,7 @@ import { stampFirstCompletedMatch } from "../../src/game/rules/teamLifecycle";
 import { chooseTeamCaptain } from "../../src/game/rules/teamCaptain";
 import { teamRerollsLeft } from "../../src/game/teamRerolls";
 import { movePlayerToBox } from "../../src/game/rules/playerLocation";
-import { forceDice } from "../utils/test-helpers";
+import { diceRollTotals, forceDice } from "../utils/test-helpers";
 
 const scenario: Scenario = {
   id: "team-captain-reroll",
@@ -60,13 +58,10 @@ async function rerollFailedPickup(game: HeadlessGame, after: number[]) {
     accept: true,
     source: "team",
   });
-  const captainRolls = rerolled.events
-    .filter((e) => e.name === GameEventNames.DiceRoll)
-    .map((e) =>
-      z.object({ rollType: z.string(), total: z.number() }).parse(e.data)
-    )
-    .filter((roll) => roll.rollType === "Team Captain")
-    .map((roll) => roll.total);
+  const captainRolls = diceRollTotals(
+    rerolled.events,
+    (rollType) => rollType === "Team Captain"
+  );
   return { captainRolls, rerolled };
 }
 

@@ -11,14 +11,11 @@ import { GameEventNames } from "../../src/types/events";
 import { SkillType, getSkill } from "../../src/types/Skills";
 import type { Scenario } from "../../src/types/Scenario";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { LockstepSession } from "../../src/network/LockstepSession";
-import { createInMemoryTransportPair } from "../../src/network/transport";
 import { stateChecksum } from "../../src/headless/checksum";
 import { forceDice } from "../utils/test-helpers";
+import { resyncSessions } from "../utils/lockstepHarness";
 import { kick, kickoffScenario } from "./kickoffKicks";
 import { choose, rehearse, settle } from "./kickoffRehearsal";
-
-const noop = () => undefined;
 
 function actingPair<T>(event: KickoffEvent, home: T, away: T): [T, T] {
   if (event === KickoffEvent.CHARGE) return [home, away];
@@ -202,28 +199,7 @@ describe("a kick resumed from a save", () => {
   it("is dropped with the rest of the old state on a resync", async () => {
     const { game } = await resumedCharge();
     const host = new HeadlessGame({ scenario: PLAY, seed: 1 });
-    const [hostEnd, guestEnd] = createInMemoryTransportPair();
-    let resynced: () => void = noop;
-    const done = new Promise<void>((resolve) => {
-      resynced = resolve;
-    });
-    const hostSession = new LockstepSession({
-      transport: hostEnd,
-      game: host,
-      selfId: "host",
-      myTeamId: host.ctx.teams[0].id,
-      peerTeamId: host.ctx.teams[1].id,
-      hostTeamId: host.ctx.teams[0].id,
-    });
-    const guestSession = new LockstepSession({
-      transport: guestEnd,
-      game,
-      selfId: "guest",
-      myTeamId: game.ctx.teams[1].id,
-      peerTeamId: game.ctx.teams[0].id,
-      hostTeamId: game.ctx.teams[0].id,
-      onResynced: resynced,
-    });
+    const { hostSession, guestSession, done } = resyncSessions(host, game);
     try {
       await guestSession.requestResync();
       await done;

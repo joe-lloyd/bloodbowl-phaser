@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { GamePhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
 import { GameEventNames } from "../../src/types/events";
 import {
@@ -17,48 +17,23 @@ import type { GameOperation } from "../../src/game/core/GameOperation";
 import { ClearPitchOperation } from "../../src/game/operations/EndDriveOperations";
 import { InjuryOperation } from "../../src/game/operations/InjuryOperation";
 import { RosterName } from "../../src/types/Team";
-import { foulAddingAllAssists, forceDice } from "../utils/test-helpers";
+import { besideProneSetup, forceDice } from "../utils/test-helpers";
+import { declareFoul } from "../utils/turnActions";
+import { kickoffSetup } from "../utils/kickoffSetup";
 import { bribesLeft } from "../../src/game/inducements/bribes";
 
 const kickoff: Scenario = {
   id: "inducement-kickoff",
   name: "Inducement kick-off",
   description: "Team 1 on its Line of Scrimmage kicks to team 2.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 6,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    turn: 2,
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(6, 14, 2),
 };
 
 const foulScene: Scenario = {
   id: "inducement-foul",
   name: "Inducement foul",
   description: "two team 1 players beside a Prone opponent",
-  setup: {
-    team1Placements: [
-      { playerIndex: 0, x: 10, y: 5 },
-      { playerIndex: 1, x: 10, y: 6 },
-    ],
-    team2Placements: [
-      { playerIndex: 0, x: 11, y: 5, status: PlayerStatus.PRONE },
-    ],
-    activeTeam: "team1",
-    phase: GamePhase.PLAY,
-    subPhase: SubPhase.TURN_RECEIVING,
-    ballPosition: { x: 1, y: 1 },
-  },
+  setup: besideProneSetup(),
 };
 
 async function induce(game: HeadlessGame, lines: InducementSelectionLine[]) {
@@ -168,18 +143,16 @@ describe("Blitzer's Best Kegs", () => {
 async function spottedFoul(game: HeadlessGame, laterDice: number[] = []) {
   forceDice(game.ctx.rng, [1, 1, 1, ...laterDice]);
   const fouler = game.ctx.teams[0].players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(fouler).id,
-    action: "foul",
-  });
-  const response = await foulAddingAllAssists(game, {
-    type: "foul",
-    playerId: fixtureValue(fouler).id,
-    x: 11,
-    y: 5,
-  });
+  const response = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
   return { fouler, response };
+}
+
+async function bribedWithSecretWeapon() {
+  const game = new HeadlessGame({ scenario: foulScene, seed: 1 });
+  await induce(game, [{ inducement: Inducement.BRIBE, quantity: 1 }]);
+  const weapon = game.ctx.teams[0].players[0];
+  fixtureValue(weapon).skills.push(getSkill(SkillType.SECRET_WEAPON));
+  return { game, weapon };
 }
 
 describe("Bribes", () => {
@@ -273,10 +246,7 @@ describe("Bribes", () => {
   });
 
   it("save a Secret Weapon from its end-of-drive Send-off", async () => {
-    const game = new HeadlessGame({ scenario: foulScene, seed: 1 });
-    await induce(game, [{ inducement: Inducement.BRIBE, quantity: 1 }]);
-    const weapon = game.ctx.teams[0].players[0];
-    fixtureValue(weapon).skills.push(getSkill(SkillType.SECRET_WEAPON));
+    const { game, weapon } = await bribedWithSecretWeapon();
 
     forceDice(game.ctx.rng, [2]);
     await runUntilDecision(
@@ -295,10 +265,7 @@ describe("Bribes", () => {
   });
 
   it("are not needed when a Secret Weapon wins the argument", async () => {
-    const game = new HeadlessGame({ scenario: foulScene, seed: 1 });
-    await induce(game, [{ inducement: Inducement.BRIBE, quantity: 1 }]);
-    const weapon = game.ctx.teams[0].players[0];
-    fixtureValue(weapon).skills.push(getSkill(SkillType.SECRET_WEAPON));
+    const { game, weapon } = await bribedWithSecretWeapon();
 
     forceDice(game.ctx.rng, [5]);
     await runUntilDecision(

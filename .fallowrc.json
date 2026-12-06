@@ -124,11 +124,8 @@
   "duplicates": {
     "minTokens": 50,
     "minLines": 6,
+    "ignoreDefaults": false,
     "ignore": [
-      "**/*.test.*",
-      "**/*.spec.*",
-      "__tests__/**",
-      "e2e/**",
       "src/testing/**",
       "src/data/ruleScenarios/**"
     ]

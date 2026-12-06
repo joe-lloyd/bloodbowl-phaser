@@ -182,8 +182,8 @@ describe("Jump Up: declaring a Block while Prone", () => {
     },
   };
 
-  async function declareBlock(seed: number) {
-    const game = new HeadlessGame({ scenario, seed });
+  async function declareBlock(seed: number, source: Scenario = scenario) {
+    const game = new HeadlessGame({ scenario: source, seed });
     const blocker = fixtureValue(game.snapshot().teams[0]).players[0];
     const declared = await game.execute({
       type: "declare-action",
@@ -225,13 +225,7 @@ describe("Jump Up: declaring a Block while Prone", () => {
         ],
       },
     };
-    const game = new HeadlessGame({ scenario: noSkill, seed: 1 });
-    const blocker = fixtureValue(game.snapshot().teams[0]).players[0];
-    const declared = await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(blocker).id,
-      action: "block",
-    });
+    const { declared } = await declareBlock(1, noSkill);
     expect(declared.ok).toBe(false);
     expect(declared.reason).toContain("illegal-action-declaration");
   });
