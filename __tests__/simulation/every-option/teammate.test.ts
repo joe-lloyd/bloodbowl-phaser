@@ -49,9 +49,6 @@ const throws =
     ...more,
   });
 
-const MISSILE =
-  "a thrown player lands on one chosen square about 1 time in 18, and falls after any crash, so on this board the Goblins' marks are worth more; an aimed crash pays with Bullseye";
-
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
@@ -106,24 +103,36 @@ const CASES: OptionCase[] = [
     plannerOnly: SMALL_EDGE,
   },
   {
-    name: "throws the Doom Diver, not a plain Goblin, at their carrier about to score",
+    name: "throws the Lethal Flight Doom Diver, not a plain Goblin, onto their caged carrier",
     board: () =>
       board({
         team1Placements: [
-          at(0, [8, 5], { skills: [S.THROW_TEAM_MATE], stats: TROLL }),
-          at(1, [8, 4], { skills: [S.RIGHT_STUFF, S.STUNTY], stats: GOBLIN }),
-          at(2, [8, 6], { skills: DOOM_DIVER, stats: GOBLIN }),
+          at(0, [10, 5], {
+            skills: [S.THROW_TEAM_MATE, S.BULLSEYE],
+            stats: TROLL,
+          }),
+          at(1, [9, 4], { skills: [S.RIGHT_STUFF, S.STUNTY], stats: GOBLIN }),
+          at(2, [9, 6], { skills: DOOM_DIVER, stats: GOBLIN }),
         ],
         team2Placements: [
-          at(0, [4, 5], { hasBall: true, stats: { MA: 6, AV: 8 } }),
+          at(0, [13, 4], {
+            hasBall: true,
+            stats: { MA: 6, ST: 4, AG: 3, PA: 4, AV: 8 },
+          }),
+          at(1, [12, 3]),
+          at(2, [14, 3]),
+          at(3, [12, 5]),
+          at(4, [14, 5]),
         ],
       }),
     wants: (subject) => ({
       type: "throw-teammate",
       throwerId: ourId(subject, 0),
       teammateId: ourId(subject, 2),
+      x: 13,
+      y: 4,
     }),
-    gap: { planner: MISSILE, Hard: MISSILE },
+    plannerOnly: SMALL_EDGE,
   },
 ];
 
