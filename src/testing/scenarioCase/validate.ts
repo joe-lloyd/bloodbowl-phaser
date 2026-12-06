@@ -400,21 +400,3 @@ export function validateScenarioCases(
 
   return issues;
 }
-
-function formatValidationIssues(issues: ValidationIssue[]): string {
-  return issues
-    .map((issue) => `  ${issue.caseId} · ${issue.field}: ${issue.message}`)
-    .join("\n");
-}
-
-export function assertValidScenarioCases(
-  cases: ScenarioCase[],
-  support?: LayerSupport
-): void {
-  const issues = validateScenarioCases(cases, support);
-  if (issues.length > 0) {
-    throw new Error(
-      `${String(issues.length)} scenario-case validation issue(s):\n${formatValidationIssues(issues)}`
-    );
-  }
-}

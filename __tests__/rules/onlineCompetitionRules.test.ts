@@ -1,21 +1,24 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as AuthSdk from "firebase/auth";
+import type * as FirestoreSdk from "firebase/firestore";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import {
   as,
   closeEmulatorApps,
-  denied,
-  EMULATOR,
+  PERMISSION_DENIED,
   loadRules,
   uniqueUid,
 } from "./emulator";
 
-vi.mock("../../src/firebase/config", async () => {
-  const { current } = await import("./emulator");
-  return { getDb: () => current.db, isFirebaseConfigured: () => true };
+vi.mock("firebase/firestore", async (importOriginal) => {
+  const real = await importOriginal<typeof FirestoreSdk>();
+  const { appFirestore } = await import("./edge");
+  return { ...real, getFirestore: appFirestore(real.getFirestore) };
 });
 
-vi.mock("../../src/firebase/auth", async () => {
-  const { current } = await import("./emulator");
-  return { getCurrentUser: () => ({ uid: current.uid }) };
+vi.mock("firebase/auth", async (importOriginal) => {
+  const real = await importOriginal<typeof AuthSdk>();
+  const { watchSignedIn } = await import("./edge");
+  return { ...real, onAuthStateChanged: watchSignedIn };
 });
 
 import {
@@ -47,6 +50,9 @@ import { createLobby, joinLobby } from "../../src/firebase/lobby";
 import { loadTeams, setTeamRepository } from "../../src/game/managers/TeamManager";
 import { friendshipKey } from "../../src/social/friends";
 import type { Team } from "../../src/types/Team";
+import { configureFirebase } from "./edge";
+
+configureFirebase();
 
 let templateIndex = 0;
 
@@ -83,259 +89,266 @@ const stored = async (competition: CompetitionDoc, uid: string) => {
   return found;
 };
 
-describe.skipIf(!EMULATOR)("online competitions", () => {
-  beforeAll(loadRules);
-  afterAll(closeEmulatorApps);
-  beforeEach(() => {
-    localStorage.clear();
-    setTeamRepository(null);
-  });
+const computerCoachedFor = (uid: string, entrant: CompetitionDoc["entrants"][number]) =>
+  entrant.ownerUid === uid ? { ...entrant, computerCoached: true as const } : entrant;
 
-  it("take one team from each coach who signs up, and let them leave again", async () => {
-    const organizer = uniqueUid("organizer");
-    const amy = uniqueUid("amy");
-    const league = await openLeague(organizer);
-    const amyOpen = await as(amy, () => listOpenCompetitions("league"));
-    expect(amyOpen.map((found) => found.id)).toContain(league.id);
+const withOffSeason = (
+  latest: CompetitionDoc,
+  change: (redrafts: OffSeasonRedrafts) => OffSeasonRedrafts
+) =>
+  latest.type === "league"
+    ? { ...latest, offSeason: change(latest.offSeason ?? { redrafted: [] }) }
+    : null;
 
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-    const entered = await stored(league, amy);
-    expect(entered.participantUids).toEqual([amy]);
-    expect(entered.entrants).toEqual([expect.objectContaining({ ownerUid: amy })]);
+const entrantIdOf = (entrants: CompetitionDoc["entrants"], uid: string) =>
+  entrants.find((entrant) => entrant.ownerUid === uid)?.id ?? "";
 
-    await denied(
-      as(amy, () =>
-        updateCompetition("league", league.id, (latest) => ({
+const offSeasonOf = (competition: CompetitionDoc) =>
+  competition.type === "league" ? competition.offSeason : undefined;
+
+beforeAll(loadRules);
+afterAll(closeEmulatorApps);
+beforeEach(() => {
+  localStorage.clear();
+  setTeamRepository(null);
+});
+
+it("take one team from each coach who signs up, and let them leave again", async () => {
+  const organizer = uniqueUid("organizer");
+  const amy = uniqueUid("amy");
+  const league = await openLeague(organizer);
+  const amyOpen = await as(amy, () => listOpenCompetitions("league"));
+  expect(amyOpen.map((found) => found.id)).toContain(league.id);
+
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  const entered = await stored(league, amy);
+  expect(entered.participantUids).toEqual([amy]);
+  expect(entered.entrants).toEqual([expect.objectContaining({ ownerUid: amy })]);
+
+  await expect(
+    as(amy, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, extraEntrant("second", amy)],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+
+  await as(amy, () => leaveCompetition({ competition: entered, uid: amy }));
+  const amyAfterLeave = await stored(league, amy);
+  expect(amyAfterLeave.entrants).toEqual([]);
+});
+
+it("refuse a team entered in another coach's name, past the last place, or after the start", async () => {
+  const organizer = uniqueUid("organizer");
+  const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
+  const league = await openLeague(organizer, 2);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+
+  await expect(
+    as(mallory, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, extraEntrant("forged", amy)],
+        participantUids: [...latest.participantUids, mallory],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
+  const mallorySees = await as(mallory, () => listOpenCompetitions("league"));
+  expect(mallorySees.map((found) => found.id)).not.toContain(league.id);
+  await expect(
+    as(mallory, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, extraEntrant("late", mallory)],
+        participantUids: [...latest.participantUids, mallory],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expect(
+    as(amy, () =>
+      updateCompetition("league", league.id, (latest) => ({ ...latest, status: "active" }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+});
+
+it("release the team that actually left, even when the page was out of date", async () => {
+  const organizer = uniqueUid("organizer");
+  const amy = uniqueUid("amy");
+  const league = await openLeague(organizer);
+  const [first, second] = [coachTeam(), coachTeam()];
+  await as(amy, () => enterCompetition({ competition: league, team: first, uid: amy }));
+  const stale = await stored(league, amy);
+  await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
+  await as(amy, () => enterCompetition({ competition: league, team: second, uid: amy }));
+
+  await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
+  const locks = new Map(loadTeams().map((team) => [team.id, team.activeCompetitionId]));
+  expect([locks.get(first.id), locks.get(second.id)]).toEqual([undefined, undefined]);
+});
+
+it("refuse a sign-up or withdrawal that copies another coach's entrant", async () => {
+  const organizer = uniqueUid("organizer");
+  const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
+  const league = await openLeague(organizer);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
+
+  await expect(
+    as(mallory, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, ...latest.entrants.slice(0, 1), extraEntrant("mine", mallory)],
+        participantUids: [...latest.participantUids, mallory],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expect(
+    as(amy, () =>
+      updateCompetition("league", league.id, (latest) => {
+        const others = latest.entrants.filter((entrant) => entrant.ownerUid !== amy);
+        return {
           ...latest,
-          entrants: [...latest.entrants, extraEntrant("second", amy)],
-        }))
-      )
-    );
-
-    await as(amy, () => leaveCompetition({ competition: entered, uid: amy }));
-    const amyAfterLeave = await stored(league, amy);
-    expect(amyAfterLeave.entrants).toEqual([]);
-  });
-
-  it("refuse a team entered in another coach's name, past the last place, or after the start", async () => {
-    const organizer = uniqueUid("organizer");
-    const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
-    const league = await openLeague(organizer, 2);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-
-    await denied(
-      as(mallory, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, extraEntrant("forged", amy)],
-          participantUids: [...latest.participantUids, mallory],
-        }))
-      )
-    );
-    await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
-    const mallorySees = await as(mallory, () => listOpenCompetitions("league"));
-    expect(mallorySees.map((found) => found.id)).not.toContain(league.id);
-    await denied(
-      as(mallory, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, extraEntrant("late", mallory)],
-          participantUids: [...latest.participantUids, mallory],
-        }))
-      )
-    );
-    await denied(
-      as(amy, () =>
-        updateCompetition("league", league.id, (latest) => ({ ...latest, status: "active" }))
-      )
-    );
-  });
-
-  it("release the team that actually left, even when the page was out of date", async () => {
-    const organizer = uniqueUid("organizer");
-    const amy = uniqueUid("amy");
-    const league = await openLeague(organizer);
-    const [first, second] = [coachTeam(), coachTeam()];
-    await as(amy, () => enterCompetition({ competition: league, team: first, uid: amy }));
-    const stale = await stored(league, amy);
-    await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
-    await as(amy, () => enterCompetition({ competition: league, team: second, uid: amy }));
-
-    await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
-    const locks = new Map(loadTeams().map((team) => [team.id, team.activeCompetitionId]));
-    expect([locks.get(first.id), locks.get(second.id)]).toEqual([undefined, undefined]);
-  });
-
-  it("refuse a sign-up or withdrawal that copies another coach's entrant", async () => {
-    const organizer = uniqueUid("organizer");
-    const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
-    const league = await openLeague(organizer);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-    await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
-
-    await denied(
-      as(mallory, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, ...latest.entrants.slice(0, 1), extraEntrant("mine", mallory)],
-          participantUids: [...latest.participantUids, mallory],
-        }))
-      )
-    );
-    await denied(
-      as(amy, () =>
-        updateCompetition("league", league.id, (latest) => {
-          const others = latest.entrants.filter((entrant) => entrant.ownerUid !== amy);
-          return {
-            ...latest,
-            entrants: [...others, ...others],
-            participantUids: latest.participantUids.filter((uid) => uid !== amy),
-          };
-        })
-      )
-    );
-    const amyEntered = await stored(league, amy);
-    expect(amyEntered.entrants).toHaveLength(2);
-
-    const amyEntrant = amyEntered.entrants.find((entrant) => entrant.ownerUid === amy);
-    await denied(
-      as(mallory, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, { ...extraEntrant(String(amyEntrant?.id), mallory), teamId: String(amyEntrant?.teamId) }],
-          participantUids: [...latest.participantUids, mallory],
-        }))
-      )
-    );
-    await denied(
-      as(mallory, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, extraEntrant("own:mine", mallory)],
-          participantUids: [...latest.participantUids, mallory],
-        }))
-      )
-    );
-  });
-
-  it("keep a signed-up team coached by its coach", async () => {
-    const organizer = uniqueUid("organizer");
-    const amy = uniqueUid("amy");
-    const league = await openLeague(organizer);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-    await denied(
-      as(amy, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: latest.entrants.map((entrant) =>
-            entrant.ownerUid === amy ? { ...entrant, computerCoached: true as const } : entrant
-          ),
-        }))
-      )
-    );
-  });
-
-  it("start when the organizer says, with computer teams in the empty places", async () => {
-    const organizer = uniqueUid("organizer");
-    const amy = uniqueUid("amy");
-    const league = await openLeague(organizer, 4);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-
-    const started = await as(organizer, async () =>
-      startOnlineCompetition({ competition: await stored(league, organizer), random: () => 0.3 })
-    );
-
-    expect(started.status).toBe("active");
-    expect(started.entrants.filter((entrant) => entrant.computerCoached)).toHaveLength(3);
-    expect(started.fixtures).toHaveLength(6);
-    const amyStarted = await stored(league, amy);
-    expect(amyStarted.online?.startedAt).toBeTypeOf("number");
-    const late = uniqueUid("late");
-    await expect(
-      as(late, () => enterCompetition({ competition: started, team: coachTeam(), uid: late }))
-    ).rejects.toThrow("Sign-ups for this competition are closed.");
-    await denied(
-      as(late, () =>
-        updateCompetition("league", league.id, (latest) => ({
-          ...latest,
-          entrants: [...latest.entrants, extraEntrant("late", late)],
-          participantUids: [...latest.participantUids, late],
-        }))
-      )
-    );
-  });
-
-  it("send fixture invites only between its coaches, and competition invites only to friends", async () => {
-    const organizer = uniqueUid("organizer");
-    const [amy, bob, carol] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("carol")];
-    const league = await openLeague(organizer, 2);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-    await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
-    const context = { competitionType: "league" as const, competitionId: league.id, fixtureId: "round-1-match-1" };
-
-    await as(amy, () => sendFixtureInvite({ fromUid: amy, toUid: bob, code: "ABC234", context, competitionName: league.name }));
-    await denied(
-      as(amy, () => sendFixtureInvite({ fromUid: amy, toUid: carol, code: "ABC234", context, competitionName: league.name }))
-    );
-
-    await denied(as(amy, () => sendCompetitionInvite({ fromUid: amy, toUid: carol, competition: league })));
-    await as(amy, () => requestFriend({ me: amy, other: carol }));
-    await as(carol, () => acceptFriend(friendshipKey(amy, carol)));
-    await as(amy, () => sendCompetitionInvite({ fromUid: amy, toUid: carol, competition: league }));
-  });
-
-  it("hold a fixture lobby for the other coach, who gets the other team", async () => {
-    const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
-    const [home, away] = [coachTeam(), coachTeam()];
-    const lobby = await as(amy, () =>
-      createLobby(amy, "Amy", {
-        context: { competitionType: "league", competitionId: "l", fixtureId: "f" },
-        homeTeam: home,
-        awayTeam: away,
-        hostSide: "away",
-        reservedFor: bob,
+          entrants: [...others, ...others],
+          participantUids: latest.participantUids.filter((uid) => uid !== amy),
+        };
       })
-    );
-    expect(lobby.players[amy]?.team?.id).toBe(away.id);
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+  const amyEntered = await stored(league, amy);
+  expect(amyEntered.entrants).toHaveLength(2);
 
-    await expect(as(mallory, () => joinLobby(lobby.code, mallory, "Mallory"))).rejects.toThrow(
-      "only the other coach in it can join"
-    );
-    const joined = await as(bob, () => joinLobby(lobby.code, bob, "Bob"));
-    expect(joined.players[bob]?.team?.id).toBe(home.id);
-  });
+  const amyEntrant = amyEntered.entrants.find((entrant) => entrant.ownerUid === amy);
+  await expect(
+    as(mallory, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, { ...extraEntrant(String(amyEntrant?.id), mallory), teamId: String(amyEntrant?.teamId) }],
+        participantUids: [...latest.participantUids, mallory],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expect(
+    as(mallory, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, extraEntrant("own:mine", mallory)],
+        participantUids: [...latest.participantUids, mallory],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+});
 
-  it("let each coach mark only their own team redrafted in the off-season", async () => {
-    const organizer = uniqueUid("organizer");
-    const [amy, bob] = [uniqueUid("amy"), uniqueUid("bob")];
-    const league = await openLeague(organizer, 2);
-    await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
-    await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
-    await as(organizer, async () =>
-      startOnlineCompetition({ competition: await stored(league, organizer), random: () => 0.3 })
-    );
-    const offSeason = (uid: string, change: (redrafts: OffSeasonRedrafts) => OffSeasonRedrafts) =>
-      as(uid, () =>
-        updateCompetition("league", league.id, (latest) =>
-          latest.type === "league"
-            ? { ...latest, offSeason: change(latest.offSeason ?? { redrafted: [] }) }
-            : null
-        )
-      );
-    await offSeason(organizer, () => ({ redrafted: [], deadline: 1 }));
-    const { entrants } = await stored(league, amy);
-    const idOf = (uid: string) => entrants.find((entrant) => entrant.ownerUid === uid)?.id ?? "";
+it("keep a signed-up team coached by its coach", async () => {
+  const organizer = uniqueUid("organizer");
+  const amy = uniqueUid("amy");
+  const league = await openLeague(organizer);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  await expect(
+    as(amy, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: latest.entrants.map((entrant) => computerCoachedFor(amy, entrant)),
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+});
 
-    await denied(offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(bob)] })));
-    await denied(offSeason(amy, (redrafts) => ({ ...redrafts, deadline: 2 })));
-    await offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(amy)] }));
-    await denied(offSeason(bob, () => ({ redrafted: [idOf(bob)], deadline: 1 })));
-    await offSeason(bob, (redrafts) => ({ ...redrafts, redrafted: [...redrafts.redrafted, idOf(bob)] }));
+it("start when the organizer says, with computer teams in the empty places", async () => {
+  const organizer = uniqueUid("organizer");
+  const amy = uniqueUid("amy");
+  const league = await openLeague(organizer, 4);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
 
-    const after = await stored(league, organizer);
-    expect(after.type === "league" && after.offSeason).toEqual({
-      redrafted: [idOf(amy), idOf(bob)],
-      deadline: 1,
-    });
+  const started = await as(organizer, async () =>
+    startOnlineCompetition({ competition: await stored(league, organizer), random: () => 0.3 })
+  );
+
+  expect(started.status).toBe("active");
+  expect(started.entrants.filter((entrant) => entrant.computerCoached)).toHaveLength(3);
+  expect(started.fixtures).toHaveLength(6);
+  const amyStarted = await stored(league, amy);
+  expect(amyStarted.online?.startedAt).toBeTypeOf("number");
+  const late = uniqueUid("late");
+  await expect(
+    as(late, () => enterCompetition({ competition: started, team: coachTeam(), uid: late }))
+  ).rejects.toThrow("Sign-ups for this competition are closed.");
+  await expect(
+    as(late, () =>
+      updateCompetition("league", league.id, (latest) => ({
+        ...latest,
+        entrants: [...latest.entrants, extraEntrant("late", late)],
+        participantUids: [...latest.participantUids, late],
+      }))
+    )
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+});
+
+it("send fixture invites only between its coaches, and competition invites only to friends", async () => {
+  const organizer = uniqueUid("organizer");
+  const [amy, bob, carol] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("carol")];
+  const league = await openLeague(organizer, 2);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
+  const context = { competitionType: "league" as const, competitionId: league.id, fixtureId: "round-1-match-1" };
+
+  await as(amy, () => sendFixtureInvite({ fromUid: amy, toUid: bob, code: "ABC234", context, competitionName: league.name }));
+  await expect(
+    as(amy, () => sendFixtureInvite({ fromUid: amy, toUid: carol, code: "ABC234", context, competitionName: league.name }))
+  ).rejects.toMatchObject(PERMISSION_DENIED);
+
+  await expect(as(amy, () => sendCompetitionInvite({ fromUid: amy, toUid: carol, competition: league }))).rejects.toMatchObject(PERMISSION_DENIED);
+  await as(amy, () => requestFriend({ me: amy, other: carol }));
+  await as(carol, () => acceptFriend(friendshipKey(amy, carol)));
+  await as(amy, () => sendCompetitionInvite({ fromUid: amy, toUid: carol, competition: league }));
+});
+
+it("hold a fixture lobby for the other coach, who gets the other team", async () => {
+  const [amy, bob, mallory] = [uniqueUid("amy"), uniqueUid("bob"), uniqueUid("mallory")];
+  const [home, away] = [coachTeam(), coachTeam()];
+  const lobby = await as(amy, () =>
+    createLobby(amy, "Amy", {
+      context: { competitionType: "league", competitionId: "l", fixtureId: "f" },
+      homeTeam: home,
+      awayTeam: away,
+      hostSide: "away",
+      reservedFor: bob,
+    })
+  );
+  expect(lobby.players[amy]?.team?.id).toBe(away.id);
+
+  await expect(as(mallory, () => joinLobby(lobby.code, mallory, "Mallory"))).rejects.toThrow(
+    "only the other coach in it can join"
+  );
+  const joined = await as(bob, () => joinLobby(lobby.code, bob, "Bob"));
+  expect(joined.players[bob]?.team?.id).toBe(home.id);
+});
+
+it("let each coach mark only their own team redrafted in the off-season", async () => {
+  const organizer = uniqueUid("organizer");
+  const [amy, bob] = [uniqueUid("amy"), uniqueUid("bob")];
+  const league = await openLeague(organizer, 2);
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
+  await as(organizer, async () =>
+    startOnlineCompetition({ competition: await stored(league, organizer), random: () => 0.3 })
+  );
+  const offSeason = (uid: string, change: (redrafts: OffSeasonRedrafts) => OffSeasonRedrafts) =>
+    as(uid, () => updateCompetition("league", league.id, (latest) => withOffSeason(latest, change)));
+  await offSeason(organizer, () => ({ redrafted: [], deadline: 1 }));
+  const { entrants } = await stored(league, amy);
+  const idOf = (uid: string) => entrantIdOf(entrants, uid);
+
+  await expect(offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(bob)] }))).rejects.toMatchObject(PERMISSION_DENIED);
+  await expect(offSeason(amy, (redrafts) => ({ ...redrafts, deadline: 2 }))).rejects.toMatchObject(PERMISSION_DENIED);
+  await offSeason(amy, (redrafts) => ({ ...redrafts, redrafted: [idOf(amy)] }));
+  await expect(offSeason(bob, () => ({ redrafted: [idOf(bob)], deadline: 1 }))).rejects.toMatchObject(PERMISSION_DENIED);
+  await offSeason(bob, (redrafts) => ({ ...redrafts, redrafted: [...redrafts.redrafted, idOf(bob)] }));
+
+  const after = await stored(league, organizer);
+  expect(offSeasonOf(after)).toEqual({
+    redrafted: [idOf(amy), idOf(bob)],
+    deadline: 1,
   });
 });

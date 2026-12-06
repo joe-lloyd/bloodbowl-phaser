@@ -1,5 +1,6 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import path from "node:path";
+import { firestoreEmulatorHost } from "./src/boundary/testEnvironment";
 
 const PAGE_TESTS = [
   "**/*.test.tsx",
@@ -55,6 +56,7 @@ export default defineConfig({
       ...configDefaults.exclude,
       "**/.worktrees/**",
       "**/.claude/worktrees/**",
+      ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
     ],
     coverage: {
       provider: "v8",

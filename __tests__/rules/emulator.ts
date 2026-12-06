@@ -6,21 +6,16 @@ import {
   getFirestore,
   terminate,
 } from "firebase/firestore";
-import { expect } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import {
   firestoreEmulatorHost,
   uploadFirestoreRules,
 } from "../../src/boundary/testEnvironment";
+import { signIn } from "./edge";
 
-export const EMULATOR = firestoreEmulatorHost();
+const EMULATOR = firestoreEmulatorHost();
 const PROJECT = "demo-bloodbowl-rules";
 export const ADMIN = "owner";
-
-export const current: { db: Firestore | null; uid: string } = {
-  db: null,
-  uid: "",
-};
 
 const apps: FirebaseApp[] = [];
 const dbs = new Map<string, Firestore>();
@@ -40,13 +35,11 @@ export function dbFor(uid: string): Firestore {
 }
 
 export function as<T>(uid: string, work: () => Promise<T>): Promise<T> {
-  current.db = dbFor(uid);
-  current.uid = uid;
+  signIn(uid, dbFor(uid));
   return work();
 }
 
-export const denied = (write: Promise<unknown>) =>
-  expect(write).rejects.toMatchObject({ code: "permission-denied" });
+export const PERMISSION_DENIED = { code: "permission-denied" };
 
 export async function loadRules(): Promise<void> {
   const response = await uploadFirestoreRules({
@@ -54,7 +47,7 @@ export async function loadRules(): Promise<void> {
     project: PROJECT,
     rules: readFileSync("firestore.rules", "utf8"),
   });
-  expect(response.ok, response.text).toBe(true);
+  if (!response.ok) throw new Error(`The emulator refused firestore.rules: ${response.text}`);
 }
 
 export async function closeEmulatorApps(): Promise<void> {
