@@ -369,7 +369,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const target = this.getPlayerById(first.playerId);
     if (chain.eyeGouge && target) this.eyeGouge(chain.attackerId, target);
     if (first.pit && knockDownDefender && target) {
-      await this.knockIntoPit(chain.attackerId, target, {
+      await this.knockIntoPit(chain, target, {
         from: first.from,
         pit: first.pit,
       });
@@ -379,7 +379,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const { landing, held } = this.landHolding(chain, { knockDownDefender, followUp });
     if (first.to === null) {
       this.releaseOps(held);
-      this.followUpCrowdSurf(chain.attackerId, first.from);
+      this.followUpCrowdSurf(chain, first.from);
       return;
     }
 
@@ -435,17 +435,17 @@ export abstract class BlockPushChain extends BlockActivation {
   }
 
   private async knockIntoPit(
-    attackerId: string,
+    chain: PushChain,
     player: Player,
     fall: { from: Square; pit: Square }
   ): Promise<void> {
     if (await this.keepsFeet(player)) this.dropIntoPit(player, fall.from, fall.pit);
     else
-      this.knockDownOnSquare(attackerId, player, {
+      this.knockDownOnSquare(chain.attackerId, player, {
         square: fall.from,
         then: [new FallIntoPitOperation(player.id, fall)],
       });
-    this.followUpCrowdSurf(attackerId, fall.from);
+    this.followUpCrowdSurf(chain, fall.from);
   }
 
   private eyeGouge(attackerId: string, target: Player): void {
