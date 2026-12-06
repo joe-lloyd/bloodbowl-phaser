@@ -32,6 +32,8 @@
     "perf": "tsx scripts/perf/bench.ts",
     "perf:coach-device": "node --import tsx scripts/perf/coach-device.ts",
     "test": "vitest",
+    "mutate": "stryker run",
+    "tests:redundant": "stryker run --disableBail --force && node scripts/redundant-tests.mjs",
     "test:rules": "pnpm dlx firebase-tools@15.34.1 emulators:exec --only firestore --project demo-bloodbowl-rules \"vitest run __tests__/rules\"",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",

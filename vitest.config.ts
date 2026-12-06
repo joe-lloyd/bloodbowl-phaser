@@ -1,6 +1,9 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import path from "node:path";
-import { firestoreEmulatorHost } from "./src/boundary/testEnvironment";
+import {
+  firestoreEmulatorHost,
+  underMutationTesting,
+} from "./src/boundary/testEnvironment";
 
 const PAGE_TESTS = [
   "**/*.test.tsx",
@@ -42,8 +45,15 @@ const PAGE_TESTS = [
   "__tests__/unit/skill-catalog.test.ts",
 ];
 
+const ART_TESTS = [
+  "__tests__/unit/layered/compositor.test.ts",
+  "__tests__/unit/layered/portraitBudget.test.tsx",
+  "__tests__/unit/venueSidelines.test.ts",
+];
+
 const EXCLUDED = [
   ...configDefaults.exclude,
+  ...(underMutationTesting() ? ART_TESTS : []),
   "**/.worktrees/**",
   "**/.claude/worktrees/**",
   ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
