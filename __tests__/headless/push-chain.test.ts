@@ -563,3 +563,21 @@ describe("a carrier pushed into the crowd", () => {
     expect(followed.pendingDecision).toBeNull();
   });
 });
+
+describe("a ball carrier who pushes a defender into the crowd", () => {
+  it("keeps the ball after following up", async () => {
+    const { game, rolls } = pitchGame({
+      format: SEVENS,
+      team1: [{ playerIndex: 0, x: 17, y: 1, hasBall: true }],
+      team2: [{ playerIndex: 0, x: 17, y: 0 }],
+    });
+    forceDice(game.ctx.rng, [PUSH, ...CROWD_STUNS]);
+    const { attacker } = await blockAndPush(game, { x: 17, y: -1 });
+
+    const followed = await game.execute({ type: "choose-follow-up", followUp: true });
+
+    expect(rolls).toEqual(["Block Roll push", "Injury by the Crowd (Human Lineman #1) 1,1"]);
+    expect(followed.snapshot.ballPosition).toEqual({ x: 17, y: 0 });
+    expect(attacker.gridPosition).toEqual({ x: 17, y: 0 });
+  });
+});

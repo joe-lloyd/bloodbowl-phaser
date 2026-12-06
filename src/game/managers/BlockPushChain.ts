@@ -566,7 +566,7 @@ export abstract class BlockPushChain extends BlockActivation {
       playerId: player.id,
       exitSquare,
     });
-    this.queueCrowdInjury(player, exitSquare, { pushedBy, ...(ball !== undefined && { ball }) });
+    this.queueCrowdInjury(player, exitSquare, { pushedBy, carriedBall: ball !== undefined, ...(ball !== undefined && { ball }) });
   }
 
   private async pushOffThePitch(
