@@ -1,44 +1,23 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
-import { findSeed } from "../../src/game/rules-lab";
 import { HANDOFF_ACTION_SCENARIOS } from "../../src/data/ruleScenarios/passing";
-import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { describeRuleOutcomes } from "../utils/rule-outcomes";
+import { declaredHandoff } from "../utils/headless-session";
 
-for (const config of HANDOFF_ACTION_SCENARIOS) {
-  describe(`hand-off scenario: ${config.id}`, () => {
-    for (const outcome of config.outcomes) {
-      it.each([outcome.id])("%s", async () => {
-        const found = await findSeed(config, outcome.id);
-
-        const again = await findSeed(config, outcome.id);
-        expect(again.seed).toBe(found.seed);
-        outcome.verify?.(found.result);
-      });
-    }
-  });
-}
+describeRuleOutcomes("hand-off scenario", HANDOFF_ACTION_SCENARIOS);
 
 describe("hand-off protocol", () => {
   it("targets a team-mate id, never a square", async () => {
     const config = fixtureValue(
       HANDOFF_ACTION_SCENARIOS.find((c) => c.id === "handoff-no-interception")
     );
-    const scenario: Scenario = {
+    const { game, passerId, targetId } = await declaredHandoff({
       id: config.id,
       name: config.name,
       description: config.description,
       setup: config.setup,
-    };
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    const targetId = fixtureValue(game.ctx.teams[0].players[1]).id;
-
-    await game.execute({
-      type: "declare-action",
-      playerId: passerId,
-      action: "handoff",
     });
 
     const malformed = await game.execute({
@@ -74,15 +53,7 @@ describe("hand-off protocol", () => {
         ballPosition: { x: 4, y: 5 },
       },
     };
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    const targetId = fixtureValue(game.ctx.teams[0].players[1]).id;
-
-    await game.execute({
-      type: "declare-action",
-      playerId: passerId,
-      action: "handoff",
-    });
+    const { game, passerId, targetId } = await declaredHandoff(scenario);
     const res = await game.execute({
       type: "handoff",
       playerId: passerId,

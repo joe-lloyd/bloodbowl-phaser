@@ -39,15 +39,7 @@ async function hitOn(coach: Coach) {
     ],
   });
   const carrier = subject.ctx.teams[0].players[0];
-  await subject.execute({
-    type: "declare-action",
-    playerId: fixtureValue(carrier).id,
-    action: "move",
-  });
-  await subject.execute({
-    type: "end-activation",
-    playerId: fixtureValue(carrier).id,
-  });
+  await moveAndEnd(subject, fixtureValue(carrier).id);
   for (let i = 0; i < 6; i++) {
     const { command } = await step(subject, coach);
     if (command.type === "block") return command.defenderId;
@@ -200,6 +192,11 @@ async function stepUntilScore(subject: Game, coach: Coach, limit: number) {
 const throwsTo = (x: number, y: number) => (command: HeadlessCommand) =>
   command.type === "pass" && command.x === x && command.y === y;
 
+
+async function moveAndEnd(subject: Game, playerId: string) {
+  await subject.execute({ type: "declare-action", playerId, action: "move" });
+  await subject.execute({ type: "end-activation", playerId });
+}
 
 describe("retained turn plans", () => {
   it("prices Pass and Catch rerolls and one shared team reroll literally", () => {
@@ -370,15 +367,7 @@ async function pressedCarrier(
     ],
   });
   const carrier = subject.ctx.teams[0].players[0];
-  await subject.execute({
-    type: "declare-action",
-    playerId: fixtureValue(carrier).id,
-    action: "move",
-  });
-  await subject.execute({
-    type: "end-activation",
-    playerId: fixtureValue(carrier).id,
-  });
+  await moveAndEnd(subject, fixtureValue(carrier).id);
   const declared: string[] = [];
   for (let i = 0; i < 40 && subject.snapshot().activeTeamId === "team1"; i++) {
     const { command, note } = await step(subject, coach, seed);

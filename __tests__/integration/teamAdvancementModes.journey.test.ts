@@ -74,6 +74,24 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+function primaryDraftFor(name: string) {
+  const team = buildLegalTeam(name, "sevens-skill-selection");
+  const p1 = team.players[0];
+  createPendingSkillSelection(team, "m1", [fixtureValue(p1).id]);
+  return { team, p1, entry: pendingSkillSelection(team) };
+}
+
+function nominatePrimaries(
+  team: Parameters<typeof startPrimarySelection>[0],
+  entry: Parameters<typeof startPrimarySelection>[1],
+  playerId: string
+) {
+  startPrimarySelection(team, entry, playerId, SkillCategory.GENERAL);
+  nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
+  nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
+  nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
+}
+
 describe("Advanced League journey", () => {
   it("earns SPP, requires a forced advancement in Manage Team, then re-enters a compatible competition", () => {
     const team = buildLegalTeam("AL Team", "advanced-league");
@@ -226,15 +244,7 @@ describe("Sevens Skill Selection journey", () => {
 
     const entry = pendingSkillSelection(team);
     expect(skillSelectionDecision(team, entry).type).toBe("choose-route");
-    startPrimarySelection(
-      team,
-      entry,
-      fixtureValue(p1).id,
-      SkillCategory.GENERAL
-    );
-    nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
-    nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
-    nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
+    nominatePrimaries(team, entry, fixtureValue(p1).id);
     const result = rollPrimarySelection(team, entry, { rollDie: () => 3 });
     expect(result.skill).toBe(SkillType.TACKLE);
 
@@ -253,19 +263,8 @@ describe("Sevens Skill Selection journey", () => {
   });
 
   it("keeps the 15,000 value rise of a player the coach paid to keep after a reload", () => {
-    const team = buildLegalTeam("SS Team 3", "sevens-skill-selection");
-    const p1 = team.players[0];
-    createPendingSkillSelection(team, "m1", [fixtureValue(p1).id]);
-    const entry = pendingSkillSelection(team);
-    startPrimarySelection(
-      team,
-      entry,
-      fixtureValue(p1).id,
-      SkillCategory.GENERAL
-    );
-    nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
-    nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
-    nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
+    const { team, p1, entry } = primaryDraftFor("SS Team 3");
+    nominatePrimaries(team, entry, fixtureValue(p1).id);
     const result = rollPrimarySelection(team, entry, { rollDie: () => 1 });
     keepDraftedPlayer(team, fixtureValue(result.draft.offers[0]));
     saveTeam(team);
@@ -279,19 +278,8 @@ describe("Sevens Skill Selection journey", () => {
   });
 
   it("lets an experienced player go to a pro team for nothing", () => {
-    const team = buildLegalTeam("SS Team 2", "sevens-skill-selection");
-    const p1 = team.players[0];
-    createPendingSkillSelection(team, "m1", [fixtureValue(p1).id]);
-    const entry = pendingSkillSelection(team);
-    startPrimarySelection(
-      team,
-      entry,
-      fixtureValue(p1).id,
-      SkillCategory.GENERAL
-    );
-    nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
-    nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
-    nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
+    const { team, p1, entry } = primaryDraftFor("SS Team 2");
+    nominatePrimaries(team, entry, fixtureValue(p1).id);
     const treasury = team.treasury;
     const result = rollPrimarySelection(team, entry, { rollDie: () => 1 });
     const [offer] = result.draft.offers;

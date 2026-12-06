@@ -79,6 +79,13 @@ async function cup(): Promise<TournamentDoc> {
   return doc;
 }
 
+async function reportSemiThenWithdraw(draw: TournamentDoc) {
+  const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
+  await report(draw, semi, ...winsFor(semi));
+  await withdraw(draw, "e1");
+  return semi;
+}
+
 const has = (fixture: CompetitionFixture) =>
   [fixture.homeEntrantId, fixture.awayEntrantId].includes("e1");
 
@@ -183,9 +190,7 @@ describe("a cup team that withdraws", () => {
   it("walks over a game whose opponent arrives after the withdrawal", async () => {
     const draw = await cup();
 
-    const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
-    await report(draw, semi, ...winsFor(semi));
-    await withdraw(draw, "e1");
+    const semi = await reportSemiThenWithdraw(draw);
 
     const other = fixtureValue(
       fixtureValue(await getCompetition("tournament", draw.id)).fixtures.find(
@@ -215,9 +220,7 @@ describe("a cup team that withdraws", () => {
           }) as unknown as Team
       )
     );
-    const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
-    await report(draw, semi, ...winsFor(semi));
-    await withdraw(draw, "e1");
+    const semi = await reportSemiThenWithdraw(draw);
     const other = fixtureValue(draw.fixtures.find(isOpeningGameOtherThan(semi)));
 
     await report(draw, other, 3, 1);

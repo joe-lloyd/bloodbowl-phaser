@@ -86,17 +86,22 @@ async function play(seed: number, knockout: boolean) {
   };
 }
 
+async function playKnockout(seed: number) {
+  const game = await play(seed, true);
+  expect(game.recording.findings).toEqual([]);
+  expect(game.state.phase).toBe(GamePhase.GAME_OVER);
+  return game;
+}
+
 const PENALTIES_SEED = 1;
 const EXTRA_TIME_WIN_SEED = 2;
 const FULL_TIME_WIN_SEED = 3;
 
 describe("a knockout tie", () => {
   it("goes to Penalties when still level after Extra Time", async () => {
-    const game = await play(PENALTIES_SEED, true);
+    const game = await playKnockout(PENALTIES_SEED);
     const { state, home, away } = game;
 
-    expect(game.recording.findings).toEqual([]);
-    expect(state.phase).toBe(GamePhase.GAME_OVER);
     expect(game.kickChoice?.team).toBe(game.rollOffWinner);
     expect(game.rerollsInExtraTime).toEqual(game.rerollsAtFullTime);
     expect(state.result).toEqual({
@@ -113,11 +118,9 @@ describe("a knockout tie", () => {
   }, 60_000);
 
   it("ends Extra Time without Penalties when one side leads", async () => {
-    const game = await play(EXTRA_TIME_WIN_SEED, true);
+    const game = await playKnockout(EXTRA_TIME_WIN_SEED);
     const { state, home, away } = game;
 
-    expect(game.recording.findings).toEqual([]);
-    expect(state.phase).toBe(GamePhase.GAME_OVER);
     expect(state.score).toEqual({ [home]: 0, [away]: 1 });
     expect(game.kickChoice?.team).toBe(game.rollOffWinner);
     expect(game.rerollsInExtraTime).toEqual(game.rerollsAtFullTime);
@@ -125,11 +128,9 @@ describe("a knockout tie", () => {
   }, 60_000);
 
   it("skips Extra Time when the score is not level at full time", async () => {
-    const game = await play(FULL_TIME_WIN_SEED, true);
+    const game = await playKnockout(FULL_TIME_WIN_SEED);
     const { state, home, away } = game;
 
-    expect(game.recording.findings).toEqual([]);
-    expect(state.phase).toBe(GamePhase.GAME_OVER);
     expect(state.score).toEqual({ [home]: 0, [away]: 1 });
     expect(game.rerollsInExtraTime).toBeUndefined();
     expect(state.result).toEqual({ reason: "completed" });

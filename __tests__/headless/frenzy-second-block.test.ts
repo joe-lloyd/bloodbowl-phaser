@@ -1,17 +1,23 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario, type PlayerPlacement } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import { PlayerCondition, hasCondition } from "../../src/types/Player";
-import type {
-  CommandResponse,
-  EmittedEvent,
-} from "../../src/headless/protocol";
+import {
+  type Player,
+  PlayerCondition,
+  hasCondition,
+} from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { forceDice } from "../utils/test-helpers";
+import {
+  type Duel,
+  type Run,
+  declareBlock,
+  declareBlockAndChoose,
+  startSession,
+} from "../utils/headless-session";
 
 function scenario(
   attacker: Partial<PlayerPlacement>,
@@ -43,23 +49,11 @@ function scenario(
 }
 
 function session(scenario: Scenario, seed: number) {
-  const game = new HeadlessGame({ scenario, seed });
-  const events: EmittedEvent[] = [];
-  const run = async (command: unknown): Promise<CommandResponse> => {
-    const response = await game.execute(command);
-    events.push(...response.events);
-    return response;
-  };
-  const dice = () =>
-    events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+  const { game, run, rolled } = startSession(scenario, seed);
   return {
     game,
     run,
-    dice,
+    dice: rolled,
     attacker: game.ctx.teams[0].players[0],
     defender: game.ctx.teams[1].players[0],
   };
@@ -73,6 +67,33 @@ const RESUMING_EVENTS = new Set<string>([
   GameEventNames.UI_ResumeBlitzMove,
 ]);
 
+async function blockToPush(
+  s: Duel & { run: Run },
+  x: number,
+  y: number
+) {
+  const rolled = await declareBlock(s.run, s);
+  expect(rolled.pendingDecision).toMatchObject({
+    type: "block-dice",
+    options: [{ type: "push" }],
+  });
+  await s.run({ type: "choose-block-result", index: 0 });
+  return s.run({ type: "choose-push-direction", x, y });
+}
+
+function expectMovementUsed(
+  game: HeadlessGame,
+  attacker: Player | undefined,
+  used: number
+) {
+  expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
+    false
+  );
+  expect(game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)).toBe(
+    used
+  );
+}
+
 describe("Frenzy after a failed follow-up pickup", () => {
   it.each([1, 6])(
     "does not open another block decision after turnover on turn %i",
@@ -85,17 +106,7 @@ describe("Frenzy after a failed follow-up pickup", () => {
       const { game, run, attacker, defender } = session(base, 1);
 
       forceDice(game.ctx.rng, [3, 4, 1, 7]);
-      await run({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "block",
-      });
-      await run({
-        type: "block",
-        attackerId: fixtureValue(attacker).id,
-        defenderId: fixtureValue(defender).id,
-      });
-      await run({ type: "choose-block-result", index: 0 });
+      await declareBlockAndChoose(run, { attacker, defender }, "block");
       const after = await run({ type: "choose-push-direction", x: 12, y: 5 });
       expect(after.ok).toBe(true);
       expect(
@@ -121,17 +132,7 @@ describe("Frenzy against Stand Firm", () => {
     setup.setup.ballPosition = { x: 11, y: 5 };
     const { game, run, attacker, defender } = session(setup, 1);
     forceDice(game.ctx.rng, [6, 1, 1, 5]);
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "blitz",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "blitz");
     const after = await run({ type: "use-reaction", accept: true });
 
     expect(after.pendingDecision).toBeNull();
@@ -152,17 +153,7 @@ describe("Frenzy against Stand Firm", () => {
       PUSH_SEED
     );
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    const reaction = await run({ type: "choose-block-result", index: 0 });
+    const reaction = await declareBlockAndChoose(run, { attacker, defender }, "block");
     expect(reaction.pendingDecision).toMatchObject({
       type: "reaction",
       skill: SkillType.STAND_FIRM,
@@ -192,17 +183,7 @@ describe("a cancelled Frenzy second Block", () => {
     );
 
     forceDice(game.ctx.rng, [2, 4, 1]);
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "block");
     const cancelled = await run({ type: "choose-push-direction", x: 12, y: 5 });
     expect(cancelled.pendingDecision).toBeNull();
     expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
@@ -212,17 +193,7 @@ describe("a cancelled Frenzy second Block", () => {
     await run({ type: "end-turn" });
     await run({ type: "end-turn" });
     forceDice(game.ctx.rng, [2, 4, 2, 4]);
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "block");
     const second = await run({ type: "choose-push-direction", x: 13, y: 5 });
     expect(second.pendingDecision).toMatchObject({
       type: "block-dice",
@@ -239,16 +210,7 @@ const EXHAUSTED_BLITZ_SEED = 11;
 describe("Frenzy's second Block during a Blitz", () => {
   it("resumes movement when the first block knocks the target down", async () => {
     const { game, run, attacker, defender } = session(scenario({}, {}), 2);
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "blitz",
-    });
-    const first = await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
+    const first = await declareBlock(run, { attacker, defender }, "blitz");
     expect(first.pendingDecision).toMatchObject({
       type: "block-dice",
       options: [{ type: "pow" }],
@@ -258,12 +220,7 @@ describe("Frenzy's second Block during a Blitz", () => {
 
     expect(after.pendingDecision).toBeNull();
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 11, y: 5 });
-    expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
-      false
-    );
-    expect(
-      game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)
-    ).toBe(1);
+    expectMovementUsed(game, attacker, 1);
     expect(after.events.map((event) => event.name)).toContain(
       GameEventNames.UI_ResumeBlitzMove
     );
@@ -274,17 +231,7 @@ describe("Frenzy's second Block during a Blitz", () => {
       scenario({}, { skills: [SkillType.STAND_FIRM] }),
       11
     );
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "blitz",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "blitz");
     const second = await run({ type: "use-reaction", accept: true });
     expect(second.pendingDecision).toMatchObject({
       type: "block-dice",
@@ -295,12 +242,7 @@ describe("Frenzy's second Block during a Blitz", () => {
 
     expect(after.pendingDecision).toBeNull();
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 10, y: 5 });
-    expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
-      false
-    );
-    expect(
-      game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)
-    ).toBe(2);
+    expectMovementUsed(game, attacker, 2);
     expect(after.events.map((event) => event.name)).toContain(
       GameEventNames.UI_ResumeBlitzMove
     );
@@ -384,17 +326,7 @@ describe("Frenzy's second Block during a Blitz", () => {
       ADJACENT_BLITZ_SEED
     );
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "blitz",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "blitz");
     const second = await run({ type: "choose-push-direction", x: 12, y: 5 });
 
     expect(dice()).toEqual([
@@ -460,22 +392,7 @@ describe("Frenzy after a push that scores", () => {
       },
       PUSH_SEED
     );
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    expect(rolled.pendingDecision).toMatchObject({
-      type: "block-dice",
-      options: [{ type: "push" }],
-    });
-    await run({ type: "choose-block-result", index: 0 });
-    const pushed = await run({ type: "choose-push-direction", x: 0, y: 5 });
+    const pushed = await blockToPush({ run, attacker, defender }, 0, 5);
 
     expect(pushed.snapshot.score).toEqual({ team1: 0, team2: 1 });
     expect(pushed.pendingDecision).toBeNull();
@@ -491,22 +408,7 @@ describe("Frenzy's follow-up that scores", () => {
       { ...base, setup: { ...base.setup, ballPosition: { x: 18, y: 4 } } },
       PUSH_SEED
     );
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    expect(rolled.pendingDecision).toMatchObject({
-      type: "block-dice",
-      options: [{ type: "push" }],
-    });
-    await run({ type: "choose-block-result", index: 0 });
-    const pushed = await run({ type: "choose-push-direction", x: 19, y: 6 });
+    const pushed = await blockToPush({ run, attacker, defender }, 19, 6);
 
     expect(pushed.snapshot.score).toEqual({ team1: 1, team2: 0 });
     expect(pushed.pendingDecision).toBeNull();

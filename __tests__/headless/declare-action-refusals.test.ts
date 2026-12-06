@@ -27,10 +27,25 @@ function scenario(skills: SkillType[] = []): Scenario {
   };
 }
 
+function blitzerGame() {
+  const game = new HeadlessGame({ scenario: scenario(), seed: 1 });
+  return { game, blitzer: fixtureValue(game.ctx.teams[0].players[0]).id };
+}
+
 function eventsDuring(game: HeadlessGame, run: () => unknown) {
   const before = game.events().length;
   const result = run();
   return { result, events: game.events().slice(before) };
+}
+
+function expectSwitchRefused(result: unknown, events: unknown[]) {
+  expect(result).toBe(false);
+  expect(events).toEqual([
+    {
+      name: GameEventNames.UI_Notification,
+      data: "Cannot change the declared Action — movement already used.",
+    },
+  ]);
 }
 
 async function declareAndStep(
@@ -49,8 +64,7 @@ async function declareAndStep(
 
 describe("declaring a Blitz against a team", () => {
   it("refuses a team that is not playing", async () => {
-    const game = new HeadlessGame({ scenario: scenario(), seed: 1 });
-    const blitzer = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const { game, blitzer } = blitzerGame();
 
     const result = await game.execute({
       type: "declare-action",
@@ -64,8 +78,7 @@ describe("declaring a Blitz against a team", () => {
   });
 
   it("refuses the mover's own team", async () => {
-    const game = new HeadlessGame({ scenario: scenario(), seed: 1 });
-    const blitzer = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const { game, blitzer } = blitzerGame();
 
     const result = await game.execute({
       type: "declare-action",
@@ -104,13 +117,7 @@ describe("declaring an Action", () => {
       gs.declareAction({ playerId: mover, action: "block" })
     );
 
-    expect(result).toBe(false);
-    expect(events).toEqual([
-      {
-        name: GameEventNames.UI_Notification,
-        data: "Cannot change the declared Action — movement already used.",
-      },
-    ]);
+    expectSwitchRefused(result, events);
     expect(gs.getState().activePlayer).toMatchObject({
       id: mover,
       action: "move",
@@ -127,13 +134,7 @@ describe("declaring an Action", () => {
       gs.declareAction({ playerId: fixtureValue(other), action: "move" })
     );
 
-    expect(result).toBe(false);
-    expect(events).toEqual([
-      {
-        name: GameEventNames.UI_Notification,
-        data: "Cannot change the declared Action — movement already used.",
-      },
-    ]);
+    expectSwitchRefused(result, events);
     expect(gs.getState().activePlayer).toMatchObject({
       id: blitzer,
       action: "blitz",

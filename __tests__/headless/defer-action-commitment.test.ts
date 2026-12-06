@@ -93,20 +93,21 @@ const boneHeadScenario = (id: string): Scenario => ({
   },
 });
 
+async function declareBlitz(name: string) {
+  const game = new HeadlessGame({ scenario: scenario(name), seed: 1 });
+  const blitzerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+  const otherId = fixtureValue(game.ctx.teams[0].players[1]).id;
+  await game.execute({
+    type: "declare-action",
+    playerId: blitzerId,
+    action: "blitz",
+  });
+  return { game, blitzerId, otherId };
+}
+
 describe("defer-action-commitment", () => {
   it("declaring a Blitz does not spend the team's Blitz (5.1)", async () => {
-    const game = new HeadlessGame({
-      scenario: scenario("declare-only"),
-      seed: 1,
-    });
-    const blitzerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    const otherId = fixtureValue(game.ctx.teams[0].players[1]).id;
-
-    await game.execute({
-      type: "declare-action",
-      playerId: blitzerId,
-      action: "blitz",
-    });
+    const { game, blitzerId, otherId } = await declareBlitz("declare-only");
     expect(game.snapshot().turn.hasBlitzed).toBe(false);
     expect(game.snapshot().activePlayer?.id).toBe(blitzerId);
 
@@ -122,18 +123,7 @@ describe("defer-action-commitment", () => {
   });
 
   it("moving commits the Blitz — a later declaration for someone else is refused (5.2)", async () => {
-    const game = new HeadlessGame({
-      scenario: scenario("commit-on-move"),
-      seed: 1,
-    });
-    const blitzerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    const otherId = fixtureValue(game.ctx.teams[0].players[1]).id;
-
-    await game.execute({
-      type: "declare-action",
-      playerId: blitzerId,
-      action: "blitz",
-    });
+    const { game, blitzerId, otherId } = await declareBlitz("commit-on-move");
     await game.execute({
       type: "move",
       playerId: blitzerId,

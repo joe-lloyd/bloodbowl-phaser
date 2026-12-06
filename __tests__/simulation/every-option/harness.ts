@@ -84,20 +84,28 @@ const matches = (wants: Wants) => (command: HeadlessCommand) => {
   );
 };
 
+export async function chooseAndExecute(
+  subject: HeadlessGame,
+  coach: Coach,
+  point: Awaited<ReturnType<typeof enumerateDecision>>
+) {
+  const choice = await coach.choose({
+    game: subject,
+    snapshot: subject.snapshot(),
+    point,
+    rng: createCoachRng(1),
+  });
+  const command = fixtureValue(point.candidates[choice.index]).commands[0];
+  return { command, response: await subject.execute(command) };
+}
+
 async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
   const team = subject.ctx.teams[0].id;
   const commands: HeadlessCommand[] = [];
   for (let i = 0; i < 40; i++) {
     const point = await enumerateDecision(subject, null);
     if (point.teamId !== team || point.candidates.length === 0) break;
-    const choice = await coach.choose({
-      game: subject,
-      snapshot: subject.snapshot(),
-      point,
-      rng: createCoachRng(1),
-    });
-    const command = fixtureValue(point.candidates[choice.index]).commands[0];
-    const response = await subject.execute(command);
+    const { command, response } = await chooseAndExecute(subject, coach, point);
     expect({ ok: response.ok, command: JSON.stringify(command) }).toMatchObject({ ok: true });
     commands.push(command);
     if (matches(wants)(command) || command.type === "end-turn") break;

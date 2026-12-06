@@ -8,6 +8,19 @@ import { SkillType } from "../../src/types/Skills";
 import { forceDice } from "../utils/test-helpers";
 import { board } from "../utils/interaction-board";
 
+function blitzingBoard() {
+  const { game, seen, act, controller } = board(
+    [{ playerIndex: 0, x: 10, y: 5 }],
+    [{ playerIndex: 0, x: 11, y: 5 }]
+  );
+  const rolled: AllEvents[typeof GameEventNames.UI_RollBlockDice][] = [];
+  game.ctx.eventBus.on(GameEventNames.UI_RollBlockDice, (data) => {
+    rolled.push(data);
+  });
+  act(0, "blitz");
+  return { game, seen, controller, rolled };
+}
+
 describe("action plan review fixes", () => {
   it.each([
     ["no marker has Tackle", [], SkillType.DODGE],
@@ -183,13 +196,7 @@ describe("action plan review fixes", () => {
   });
 
   it("blocks the defender where it stands after it moves", async () => {
-    const { game, seen, act, controller } = board(
-      [{ playerIndex: 0, x: 10, y: 5 }],
-      [{ playerIndex: 0, x: 11, y: 5 }]
-    );
-    const rolled: AllEvents[typeof GameEventNames.UI_RollBlockDice][] = [];
-    game.ctx.eventBus.on(GameEventNames.UI_RollBlockDice, (data) => { rolled.push(data); });
-    act(0, "blitz");
+    const { game, seen, controller, rolled } = blitzingBoard();
     const defender = fixtureValue(game.ctx.teams[1].players[0]);
 
     await controller.onSquareClicked(11, 5);
@@ -203,13 +210,7 @@ describe("action plan review fixes", () => {
   });
 
   it("stops with a reason when the defender moves out of reach", async () => {
-    const { game, seen, act, controller } = board(
-      [{ playerIndex: 0, x: 10, y: 5 }],
-      [{ playerIndex: 0, x: 11, y: 5 }]
-    );
-    const rolled: unknown[] = [];
-    game.ctx.eventBus.on(GameEventNames.UI_RollBlockDice, (data) => { rolled.push(data); });
-    act(0, "blitz");
+    const { game, seen, controller, rolled } = blitzingBoard();
 
     await controller.onSquareClicked(11, 5);
     fixtureValue(game.ctx.teams[1].players[0]).gridPosition = { x: 13, y: 5 };

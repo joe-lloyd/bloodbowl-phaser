@@ -7,6 +7,7 @@ import {
 } from "../../src/data/ruleScenarios/passing";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
+import { describeRuleOutcomes } from "../utils/rule-outcomes";
 
 const scenario: Scenario = {
   id: INTERCEPTION_SCENARIO.id,
@@ -15,38 +16,29 @@ const scenario: Scenario = {
   setup: INTERCEPTION_SCENARIO.setup,
 };
 
-for (const config of INTERCEPTION_SCENARIOS) {
-  describe(`interception scenario: ${config.id}`, () => {
-    for (const outcome of config.outcomes) {
-      it.each([outcome.id])("%s", async () => {
-        const found = await findSeed(config, outcome.id);
+describeRuleOutcomes("interception scenario", INTERCEPTION_SCENARIOS);
 
-        const again = await findSeed(config, outcome.id);
-        expect(again.seed).toBe(found.seed);
-        outcome.verify?.(found.result);
-      });
-    }
+async function offeredInterception() {
+  const { seed } = await findSeed(INTERCEPTION_SCENARIO, "offered");
+  const game = new HeadlessGame({ scenario, seed });
+  return { game, passerId: fixtureValue(game.ctx.teams[0].players[0]).id };
+}
+
+async function passTo(game: HeadlessGame, passerId: string) {
+  await game.execute({
+    type: "declare-action",
+    playerId: passerId,
+    action: "pass",
   });
+  return game.execute({ type: "pass", playerId: passerId, x: 10, y: 5 });
 }
 
 describe("interception protocol round-trip", () => {
   it("surfaces the interception as a pendingDecision the defending coach replies to", async () => {
-    const { seed } = await findSeed(INTERCEPTION_SCENARIO, "offered");
-    const game = new HeadlessGame({ scenario, seed });
-    const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const { game, passerId } = await offeredInterception();
     const interceptorId = fixtureValue(game.ctx.teams[1].players[0]).id;
 
-    await game.execute({
-      type: "declare-action",
-      playerId: passerId,
-      action: "pass",
-    });
-    const res = await game.execute({
-      type: "pass",
-      playerId: passerId,
-      x: 10,
-      y: 5,
-    });
+    const res = await passTo(game, passerId);
 
     expect(res.pendingDecision).toMatchObject({
       type: "interception",
@@ -66,21 +58,9 @@ describe("interception protocol round-trip", () => {
   });
 
   it("accepts a bare decline reply", async () => {
-    const { seed } = await findSeed(INTERCEPTION_SCENARIO, "offered");
-    const game = new HeadlessGame({ scenario, seed });
-    const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const { game, passerId } = await offeredInterception();
 
-    await game.execute({
-      type: "declare-action",
-      playerId: passerId,
-      action: "pass",
-    });
-    const res = await game.execute({
-      type: "pass",
-      playerId: passerId,
-      x: 10,
-      y: 5,
-    });
+    const res = await passTo(game, passerId);
     expect(res.pendingDecision?.type).toBe("interception");
 
     const declined = await game.execute({ type: "choose-interception" });

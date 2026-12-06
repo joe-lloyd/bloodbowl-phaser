@@ -1,16 +1,12 @@
 import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
-import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario, type PlayerPlacement } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { playerBoxOf } from "../../src/game/rules/playerLocation";
-import type {
-  CommandResponse,
-  EmittedEvent,
-} from "../../src/headless/protocol";
+import { startSession } from "../utils/headless-session";
 
 function scenario(
   attacker: Partial<PlayerPlacement>,
@@ -36,21 +32,12 @@ function scenario(
 }
 
 function session(scenario: Scenario, seed: number) {
-  const game = new HeadlessGame({ scenario, seed });
-  const events: EmittedEvent[] = [];
-  const run = async (command: unknown): Promise<CommandResponse> => {
-    const response = await game.execute(command);
-    events.push(...response.events);
-    return response;
-  };
+  const { game, events, run, rolled } = startSession(scenario, seed);
   const dataOf = <T>(name: string, schema: z.ZodType<T>) =>
     events.filter((e) => e.name === name).map((e) => schema.parse(e.data));
   return {
     run,
-    dice: () =>
-      dataOf("diceRoll", z.object({ description: z.string() })).map(
-        (d) => d.description
-      ),
+    dice: rolled,
     skills: () =>
       dataOf("skillTriggered", z.object({ effect: z.string() })).map(
         (d) => d.effect
