@@ -20,6 +20,8 @@ const punter = (extra: Partial<PlayerPlacement> = {}): PlayerPlacement => ({
   ...extra,
 });
 
+const surePunter = punter({ stats: { ...OGRE, PA: 3 } });
+
 const blocker = (skills: SkillType[] = []): PlayerPlacement => ({
   playerIndex: 1,
   x: 10,
@@ -71,19 +73,28 @@ async function step(subject: HeadlessGame): Promise<HeadlessCommand> {
   return command;
 }
 
+async function launch(subject: HeadlessGame) {
+  const declared = await step(subject);
+  let command = await step(subject);
+  for (let i = 0; i < 6 && command.type === "move"; i++)
+    command = await step(subject);
+  return { declared, launched: command };
+}
+
 const idOf = (subject: HeadlessGame, index: number) =>
   fixtureValue(subject.ctx.teams[0].players[index]).id;
 
 describe("Kick Team-mate plans", () => {
   it("kicks the carrier with the Runt Punter, the surer launcher", async () => {
-    const subject = lastTurn([punter(), blocker(), gnoblar]);
+    const subject = lastTurn([surePunter, blocker(), gnoblar]);
 
-    expect(await step(subject)).toEqual({
+    const { declared, launched } = await launch(subject);
+    expect(declared).toEqual({
       type: "declare-action",
       playerId: idOf(subject, 0),
       action: "throwTeamMate",
     });
-    expect(await step(subject)).toMatchObject({
+    expect(launched).toMatchObject({
       type: "throw-teammate",
       throwerId: idOf(subject, 0),
       teammateId: idOf(subject, 2),
@@ -91,17 +102,19 @@ describe("Kick Team-mate plans", () => {
     });
   });
 
-  it("plays the kick through to a touchdown when the Gnoblar lands and runs in", async () => {
-    const subject = lastTurn([punter(), blocker(), gnoblar]);
+  it("plays the kick through to a touchdown", async () => {
+    const subject = lastTurn([surePunter, blocker(), gnoblar]);
     const played: HeadlessCommand[] = [];
     while (played.length < 12 && subject.snapshot().score["team1"] === 0)
       played.push(await step(subject));
 
-    expect(played.slice(0, 3)).toMatchObject([
-      { type: "declare-action", playerId: idOf(subject, 0) },
-      { type: "throw-teammate", mode: "kick", teammateId: idOf(subject, 2) },
-      { type: "declare-action", playerId: idOf(subject, 2), action: "move" },
-    ]);
+    const kick = played.findIndex((c) => c.type === "throw-teammate");
+    expect(played[0]).toMatchObject({ type: "declare-action", playerId: idOf(subject, 0) });
+    expect(played[kick]).toMatchObject({
+      type: "throw-teammate",
+      mode: "kick",
+      teammateId: idOf(subject, 2),
+    });
     expect(subject.snapshot().score).toEqual({ team1: 1, team2: 0 });
   });
 
@@ -112,12 +125,13 @@ describe("Kick Team-mate plans", () => {
       gnoblar,
     ]);
 
-    expect(await step(subject)).toEqual({
+    const { declared, launched } = await launch(subject);
+    expect(declared).toEqual({
       type: "declare-action",
       playerId: idOf(subject, 1),
       action: "throwTeamMate",
     });
-    expect(await step(subject)).toMatchObject({
+    expect(launched).toMatchObject({
       type: "throw-teammate",
       throwerId: idOf(subject, 1),
       mode: "throw",
@@ -134,12 +148,13 @@ describe("Kick Team-mate plans", () => {
       gnoblar,
     ]);
 
-    expect(await step(subject)).toEqual({
+    const { declared, launched } = await launch(subject);
+    expect(declared).toEqual({
       type: "declare-action",
       playerId: idOf(subject, 0),
       action: "throwTeamMate",
     });
-    expect(await step(subject)).toMatchObject({
+    expect(launched).toMatchObject({
       type: "throw-teammate",
       throwerId: idOf(subject, 0),
       mode: "kick",
@@ -164,7 +179,10 @@ describe("Kick Team-mate plans", () => {
       )
     );
     expect(modes).toEqual(new Set(["throw", "kick"]));
-    expect(await step(subject)).toMatchObject({
+    let command = await step(subject);
+    for (let i = 0; i < 6 && command.type === "move"; i++)
+      command = await step(subject);
+    expect(command).toMatchObject({
       type: "throw-teammate",
       mode: "throw",
     });

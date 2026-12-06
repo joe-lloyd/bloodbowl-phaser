@@ -46,6 +46,7 @@ import { foulActivations } from "./foulActivations";
 import { gateOnly, gatePriced } from "./gateActivations";
 import { type Turn, chargeMoves, rankTurn, turnLeft, turnOf } from "./turnValue";
 import { puntActivations } from "./puntActivations";
+import { throwFeeds } from "./throwFeeds";
 import { fumblerooskiActivations } from "./fumblerooskiActivations";
 import { pickupActivation } from "./pickupActivations";
 import {
@@ -109,6 +110,7 @@ export type Intent =
       carrying: boolean;
       mode: TeamMateMode;
       swoop?: SwoopFacing;
+      route: Route | null;
     }
   | { kind: "block"; target: Player }
   | { kind: "foul"; target: Player; route: Route | null }
@@ -298,6 +300,7 @@ function activationsOn({
     ...hitFeedingSupport(c, plans, (player) => turnLeft(turn, player)),
     ...feedingSupportActivations(c),
     ...lastTurnReceivers(c),
+    ...throwFeeds(c),
   ];
   const priced = gatePriced(c, [...plans, ...chargeMoves(extras, turn)]);
   return rankTurn(

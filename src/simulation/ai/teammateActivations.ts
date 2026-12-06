@@ -24,15 +24,19 @@ import {
   distance,
   firstBall,
   key,
+  looseBallKey,
   mapBalls,
+  neighbours,
   onPitch,
+  projectBoard,
   standing,
   toGoal,
 } from "./board";
-import { type RollTarget, d6 } from "./chance";
-import { routesFor, withTeamReroll } from "./routes";
+import { type RollTarget, d6, knockdownCasualty } from "./chance";
+import { type Route, routesFor, withTeamReroll } from "./routes";
+import { blockFrom, struckValue, targetValue } from "./blockActivations";
 import { memoOn, serialOf } from "./boardMemo";
-import { type Context, threats, tierFor } from "./activationContext";
+import { type Context, gamble, threats, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
 import {
   finalBallLoss,
@@ -41,7 +45,12 @@ import {
   scoringValue,
 } from "./latePlans";
 
-export const THROW_REACH = 6;
+const THROW_REACH = 6;
+const SWOOP_REACH = 3;
+const THROWER_SQUARES = 2;
+
+export const throwReach = (mate: Player): number =>
+  THROW_REACH + (hasSkill(mate.skills, SkillType.SWOOP) ? SWOOP_REACH : 0);
 
 const canThrowTeammates = (p: Player) => teamMateModes(p).length > 0;
 
@@ -57,12 +66,13 @@ export function launchReady(c: Context, carrier: Player, at: Square): number {
   const { board, w } = c;
   if (!isRightStuffEligible(carrier) || !launchTurn(board)) return 0;
   const goal = toGoal(board, at);
+  const reach = throwReach(carrier);
   const ready = throwersFor(board, carrier).some(
     (t) =>
       distance(t.gridPosition, at) === 1 &&
       (board.turnsLeft === 0
-        ? c.available.has(t.id) && goal <= THROW_REACH
-        : goal <= THROW_REACH + nextTurnReach(carrier))
+        ? c.available.has(t.id) && goal <= reach
+        : goal <= reach + nextTurnReach(carrier))
   );
   return ready ? w.launch : 0;
 }
@@ -147,6 +157,7 @@ interface Launch {
   aim: Square;
   mode: TeamMateMode;
   swoop?: SwoopFacing;
+  route: Route | null;
 }
 
 function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
@@ -178,7 +189,7 @@ interface LandedBoardArgs {
   carrying: boolean;
 }
 
-function landedBoard({ board, mate, at, carrying }: LandedBoardArgs): {
+export function landedBoard({ board, mate, at, carrying }: LandedBoardArgs): {
   after: Board;
   landed: Player;
 } {
@@ -319,7 +330,26 @@ function landingSupport(c: Context, mate: Player, at: Square): number {
   if (carrier.teamId === board.us)
     return receiverLanding({ c: c, mate: mate, at: at, carrier: carrier });
   const marks = (s: Square) => distance(carrier.gridPosition, s) === 1;
-  return marks(at) && !marks(mate.gridPosition) ? w.markCarrier : 0;
+  if (!marks(at) || marks(mate.gridPosition)) return 0;
+  return Math.max(w.markCarrier, landedBlitz({ c, mate, at, carrier }));
+}
+
+function landedBlitz({ c, mate, at, carrier }: ReceiverLandingArgs): number {
+  if (!c.available.get(mate.id)?.has("blitz")) return 0;
+  const { after, landed } = landedBoard({
+    board: c.board,
+    mate,
+    at,
+    carrying: false,
+  });
+  const hit = blockFrom({
+    c: { ...c, board: after },
+    attacker: landed,
+    target: carrier,
+    from: at,
+    blitz: true,
+  });
+  return gamble(c, 1 - hit.attackerDown, hit.knockdown * targetValue(c, landed, carrier));
 }
 
 interface Descent {
@@ -383,7 +413,7 @@ interface ThrowAtArgs {
 
 function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const { board, w } = c;
-  const { thrower, aim, mode } = launch;
+  const { thrower, aim, mode, route } = launch;
   const carrying = carrierOf(board)?.id === mate.id;
   const odds = throwOdds(board, launch);
   const hurt = injuryRiskValue(c, mate);
@@ -398,12 +428,8 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const comesDown = (at: Square, superb: boolean): [number, number] => {
     const occupant = board.occupant[key(at)];
     if (occupant && occupant.id !== mate.id) {
-      const theirs = occupant.teamId !== board.us;
-      const hit = theirs
-        ? w.knockdown +
-          (carrierOf(board)?.id === occupant.id ? w.carrierKnockdown : 0)
-        : -w.ownDown - (carrying ? 0 : turnover);
-      return [0, hit - hurt - dropped(at)];
+      const own = occupant.teamId === board.us && !carrying ? turnover : 0;
+      return [0, crashWorth(c, mate, occupant) - own - hurt - dropped(at)];
     }
     const needed =
       mate.stats.AG + (superb ? 0 : 1) + board.marks.getUint8(key(at));
@@ -436,6 +462,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
       carrying,
       mode,
       ...(launch.swoop && { swoop: launch.swoop }),
+      route,
     },
     tier: tierFor(good, carrying ? w.safeScore : w.safeMove, "handoff"),
     value,
@@ -443,21 +470,15 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   };
 }
 
-const throwable = (thrower: Player, mate: Player) =>
-  mate.id !== thrower.id &&
-  standing(mate) &&
-  distance(mate.gridPosition, thrower.gridPosition) === 1 &&
-  isRightStuffEligible(mate);
+export const throwable = (thrower: Player, mate: Player) =>
+  mate.id !== thrower.id && standing(mate) && isRightStuffEligible(mate);
 
-function bestThrow(
-  c: Context,
-  thrower: Player,
-  mate: Player
-): Activation | null {
-  const { board } = c;
-  const carrying = carrierOf(board)?.id === mate.id;
+type Landing = (at: Square) => number;
+
+export function landingFor(c: Context, mate: Player): Landing {
+  const carrying = carrierOf(c.board)?.id === mate.id;
   const worth = new Map<number, number>();
-  const landing = (at: Square) => {
+  return (at: Square) => {
     let value = worth.get(key(at));
     if (value === undefined) {
       value = carrying
@@ -467,6 +488,25 @@ function bestThrow(
     }
     return value;
   };
+}
+
+interface BestThrowArgs {
+  c: Context;
+  thrower: Player;
+  mate: Player;
+  landing: Landing;
+  route?: Route;
+}
+
+export function bestThrow({
+  c,
+  thrower,
+  mate,
+  landing,
+  route,
+}: BestThrowArgs): Activation | null {
+  const { board } = c;
+  const carrying = carrierOf(board)?.id === mate.id;
 
   const ahead = (aim: Square) =>
     !carrying || toGoal(board, aim) < toGoal(board, mate.gridPosition);
@@ -477,7 +517,15 @@ function bestThrow(
     shortThrowAims(thrower.gridPosition)
       .filter((aim) => ahead(aim))
       .flatMap((aim) =>
-        facings.map((swoop): Launch => ({ thrower, aim, mode, ...(swoop && { swoop }) }))
+        facings.map(
+          (swoop): Launch => ({
+            thrower,
+            aim,
+            mode,
+            ...(swoop && { swoop }),
+            route: route ?? null,
+          })
+        )
       )
   );
   let best: Activation | null = null;
@@ -493,16 +541,76 @@ function bestThrow(
   return best;
 }
 
+function throwerSquares(c: Context, thrower: Player, mate: Player): Route[] {
+  const { board } = c;
+  const routes = c.routes(thrower);
+  const loose = looseBallKey(board);
+  const marked = (r: Route) => board.marks.getUint8(key(r.to));
+  return neighbours(mate.gridPosition)
+    .flatMap((at) => {
+      const route = routes.get(key(at));
+      return route && route.path.length > 0 && key(at) !== loose ? [route] : [];
+    })
+    .sort(
+      (a, b) =>
+        b.chance - a.chance ||
+        marked(a) - marked(b) ||
+        toGoal(board, a.to) - toGoal(board, b.to)
+    )
+    .slice(0, THROWER_SQUARES);
+}
+
+function movedThrow(
+  c: Context,
+  { thrower, mate, landing, route }: Omit<Required<BestThrowArgs>, "c">
+): Activation | null {
+  const moved = { ...thrower, gridPosition: route.to };
+  const board = projectBoard(c.board, [{ player: thrower, at: route.to }]);
+  const plan = bestThrow({ c: { ...c, board }, thrower: moved, mate, landing, route });
+  if (!plan) return null;
+  return {
+    ...plan,
+    player: thrower,
+    tier: route.chance >= c.w.safeMove ? plan.tier : "risky",
+    value: gamble(c, route.chance, plan.value),
+    rolls: [...route.rolls, ...plan.rolls],
+  };
+}
+
 export function throwTeammateActivations(
   c: Context,
   thrower: Player
 ): Activation[] {
   if (!standing(thrower)) return [];
-  return c.board.ours
-    .filter((mate) => throwable(thrower, mate))
-    .map((mate) => bestThrow(c, thrower, mate))
-    .filter((plan): plan is Activation => plan !== null);
+  const out: Activation[] = [];
+  for (const mate of c.board.ours) {
+    if (!throwable(thrower, mate)) continue;
+    const landing = landingFor(c, mate);
+    const near = distance(mate.gridPosition, thrower.gridPosition) === 1;
+    const here = near ? bestThrow({ c, thrower, mate, landing }) : null;
+    if (here) out.push(here);
+    for (const route of throwerSquares(c, thrower, mate)) {
+      const plan = movedThrow(c, { thrower, mate, landing, route });
+      if (plan) out.push(plan);
+    }
+  }
+  return out;
 }
+
+const lethalFlight = (mate: Player, victim: Player): boolean =>
+  hasSkill(mate.skills, SkillType.LETHAL_FLIGHT) &&
+  hasSkill(mate.skills, SkillType.RIGHT_STUFF) &&
+  victim.teamId !== mate.teamId;
+
+export const crashWorth = (c: Context, mate: Player, victim: Player): number =>
+  struckValue(
+    c,
+    victim,
+    knockdownCasualty(victim, {
+      claws: false,
+      blow: lethalFlight(mate, victim) ? 1 : 0,
+    })
+  );
 
 export function accuracyCounts(PA: number, modifier: number): [number, number] {
   let superb = 0;
