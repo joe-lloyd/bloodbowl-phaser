@@ -132,7 +132,7 @@ const blockBoard = () =>
     1
   );
 
-const CHAIN_SEED = 8;
+const CHAIN_SEED = 1;
 
 const chainBoard = () =>
   game(
