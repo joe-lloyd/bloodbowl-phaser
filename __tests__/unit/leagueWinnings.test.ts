@@ -35,11 +35,6 @@ import { GamePhase } from "../../src/types/GameState";
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { TeamBuilder } from "../utils/test-builders";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 function fixedDice(...rolls: number[]) {
   const queue = [...rolls];
   return {

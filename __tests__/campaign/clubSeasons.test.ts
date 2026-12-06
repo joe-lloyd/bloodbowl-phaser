@@ -2,12 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { env } from "node:process";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { createComputerTeam } from "../fixtures/computerTeam";
 import { homeLeagueOf, startSeason } from "../../src/competition/homeLeague";

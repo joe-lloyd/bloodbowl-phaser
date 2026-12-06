@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   generateRoundRobin,
   generateSingleElimination,
@@ -20,11 +20,6 @@ import {
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { InjuryType } from "../../src/types/Player";
 import { TeamBuilder } from "../utils/test-builders";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
 
 function team(id: string): Team {
   return {

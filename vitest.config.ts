@@ -42,6 +42,7 @@ const PAGE_TESTS = [
 ];
 
 export default defineConfig({
+  envDir: path.resolve(__dirname, "__tests__/setup"),
   test: {
     globals: true,
     maxWorkers: 2,

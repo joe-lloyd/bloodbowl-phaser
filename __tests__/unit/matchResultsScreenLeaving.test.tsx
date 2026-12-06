@@ -27,11 +27,6 @@ vi.mock("../../src/firebase/auth", async (importOriginal) => ({
   getCurrentUser: () => ({ uid: "coach-uid" }),
 }));
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 const line = (playerId: string, teamId: string, extra = {}) => ({
   playerId,
   teamId,

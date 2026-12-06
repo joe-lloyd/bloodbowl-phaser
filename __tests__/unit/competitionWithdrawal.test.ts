@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -21,11 +21,6 @@ import {
   type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
 
 beforeEach(() => {
   localStorage.clear();

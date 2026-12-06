@@ -1,12 +1,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { LeagueOffSeason } from "../../../src/ui/components/competition/LeagueOffSeason";
 import type { CompetitionDoc, LeagueDoc } from "../../../src/competition/types";

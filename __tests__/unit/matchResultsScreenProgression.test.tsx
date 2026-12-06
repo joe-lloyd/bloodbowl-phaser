@@ -23,11 +23,6 @@ vi.mock("../../src/firebase/auth", async (importOriginal) => ({
   getCurrentUser: () => ({ uid: "coach-uid" }),
 }));
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 const press = (button: HTMLButtonElement) =>
   act(async () => {
     button.dispatchEvent(new MouseEvent("click", { bubbles: true }));

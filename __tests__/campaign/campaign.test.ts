@@ -1,11 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { writeFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { createComputerTeam } from "../fixtures/computerTeam";
 import { createCompetition as enterCompetition } from "../../src/competition/create";

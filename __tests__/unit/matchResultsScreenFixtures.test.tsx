@@ -26,11 +26,6 @@ vi.mock("../../src/firebase/auth", async (importOriginal) => ({
   getCurrentUser: () => ({ uid: "coach-uid" }),
 }));
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 describe("MatchResultsScreen", () => {
   const h = resultsHarness();
 

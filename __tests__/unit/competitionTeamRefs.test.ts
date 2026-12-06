@@ -3,11 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Team } from "../../src/types/Team";
 import { type CompetitionEntrant } from "../../src/competition/types";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 const viewer = vi.hoisted((): { uid: string | null } => ({ uid: null }));
 vi.mock("../../src/firebase/auth", () => ({
   getCurrentUser: () => (viewer.uid ? { uid: viewer.uid } : null),

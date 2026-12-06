@@ -4,11 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 import { getCompetition } from "../../src/competition/repository";
 import { fixtureContext } from "../../src/competition/fixtureContext";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";

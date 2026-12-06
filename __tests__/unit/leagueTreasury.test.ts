@@ -29,11 +29,6 @@ import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { TeamBuilder } from "../utils/test-builders";
 import { queueExpensiveMistakes } from "../../src/game/rules/expensiveMistakes";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 describe("Expensive Mistakes after spending", () => {
   it("clears the saved task below 100,000 while preserving other development", () => {
     const team = libraryTeam("spending", 150_000);
