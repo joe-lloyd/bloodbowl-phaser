@@ -1,0 +1,216 @@
+import { isDeepStrictEqual } from "node:util";
+import { describe, expect, it } from "vitest";
+import { HeadlessGame } from "../../../src/headless/HeadlessGame";
+import type {
+  HeadlessCommand,
+  PendingDecision,
+} from "../../../src/headless/protocol";
+import { GamePhase, SubPhase } from "../../../src/types/GameState";
+import type {
+  PlayerPlacement,
+  ScenarioSetup,
+} from "../../../src/types/Scenario";
+import type { BlockResultType } from "../../../src/services/BlockResolutionService";
+import { enumerateDecision } from "../../../src/simulation/candidates";
+import type { Coach } from "../../../src/simulation/coach";
+import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import { BUDGETS, createSearchCoach } from "../../../src/simulation/ai/search";
+import { createCoachRng } from "../../../src/simulation/rng";
+import { fixtureValue } from "../../../src/testing/fixtureValue";
+
+export const GAPS = "https://github.com/joe-lloyd/bloodbowl-phaser/issues/281";
+
+const LAB_HARD_SAMPLES = 4;
+
+export const LEVELS = [
+  { level: "planner", coach: (): Coach => createPlannerCoach() },
+  {
+    level: "Hard",
+    coach: (): Coach =>
+      createSearchCoach({
+        budget: {
+          samples: LAB_HARD_SAMPLES,
+          options: BUDGETS.hard.options,
+          cutAtHandOver: true,
+        },
+      }),
+  },
+] as const;
+
+type Level = (typeof LEVELS)[number]["level"];
+
+export type Setup = Pick<ScenarioSetup, "team1Placements"> &
+  Partial<ScenarioSetup>;
+
+export function board(setup: Setup, seed = 1): HeadlessGame {
+  return new HeadlessGame({
+    seed,
+    scenario: {
+      id: "every-option",
+      name: "Every option",
+      description: "",
+      setup: {
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        activeTeam: "team1",
+        turn: 3,
+        teamRerolls: { team1: 0, team2: 0 },
+        team2Placements: [{ playerIndex: 0, x: 1, y: 1 }],
+        ...setup,
+      },
+    },
+  });
+}
+
+export const at = (
+  playerIndex: number,
+  [x, y]: readonly [number, number],
+  extra: Partial<PlayerPlacement> = {}
+): PlayerPlacement => ({ playerIndex, x, y, ...extra });
+
+export const ourId = (subject: HeadlessGame, index: number) =>
+  fixtureValue(subject.ctx.teams[0].players[index]).id;
+
+export const theirId = (subject: HeadlessGame, index: number) =>
+  fixtureValue(subject.ctx.teams[1].players[index]).id;
+
+type Wants = Readonly<Record<string, unknown>>;
+
+const matches = (wants: Wants) => (command: HeadlessCommand) => {
+  const fields = new Map(Object.entries(command));
+  return Object.entries(wants).every(([name, value]) =>
+    isDeepStrictEqual(fields.get(name), value)
+  );
+};
+
+async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
+  const team = subject.ctx.teams[0].id;
+  const commands: HeadlessCommand[] = [];
+  for (let i = 0; i < 40; i++) {
+    const point = await enumerateDecision(subject, null);
+    if (point.teamId !== team || point.candidates.length === 0) break;
+    const choice = await coach.choose({
+      game: subject,
+      snapshot: subject.snapshot(),
+      point,
+      rng: createCoachRng(1),
+    });
+    const command = fixtureValue(point.candidates[choice.index]).commands[0];
+    const response = await subject.execute(command);
+    expect(response.ok, JSON.stringify(command)).toBe(true);
+    commands.push(command);
+    if (matches(wants)(command) || command.type === "end-turn") break;
+  }
+  return commands;
+}
+
+export interface OptionCase {
+  name: string;
+  board: () => HeadlessGame | Promise<HeadlessGame>;
+  wants: (subject: HeadlessGame) => Wants;
+  gap?: Partial<Record<Level, string>>;
+  plannerOnly?: string;
+}
+
+const MINUTE = 60_000;
+
+function testFor(gap: string | undefined, skip: string | undefined) {
+  if (skip !== undefined) return it.skip;
+  return gap === undefined ? it : it.fails;
+}
+
+function nameFor(
+  name: string,
+  gap: string | undefined,
+  skip: string | undefined
+) {
+  if (skip !== undefined) return `${name} (skipped: ${skip})`;
+  return gap === undefined ? name : `${name} (gap: ${gap}, ${GAPS})`;
+}
+
+export function optionSuite(title: string, cases: readonly OptionCase[]) {
+  describe.each(LEVELS)(`${title} at $level`, ({ level, coach }) => {
+    for (const option of cases) {
+      const gap = option.gap?.[level];
+      const skip = level === "Hard" ? option.plannerOnly : undefined;
+      const test = testFor(gap, skip);
+      const name = nameFor(option.name, gap, skip);
+      test(
+        name,
+        async () => {
+          const subject = await option.board();
+          const wants = option.wants(subject);
+          const commands = await play(subject, coach(), wants);
+          expect(commands).toContainEqual(expect.objectContaining(wants));
+        },
+        2 * MINUTE
+      );
+    }
+  });
+}
+
+export interface Plan {
+  setup: Setup;
+  script: (subject: HeadlessGame) => HeadlessCommand[];
+  face?: BlockResultType;
+  followUp?: boolean;
+}
+
+function blockDice(
+  pending: Extract<PendingDecision, { type: "block-dice" }>,
+  face: BlockResultType | undefined
+): HeadlessCommand | null {
+  if (pending.choiceStage === "attacker-reroll")
+    return { type: "keep-block-dice", attackerId: pending.attackerId };
+  const index = pending.options.findIndex((o) => o.type === face);
+  return index === -1 ? null : { type: "choose-block-result", index };
+}
+
+function scripted(
+  pending: PendingDecision,
+  plan: Plan
+): HeadlessCommand | null {
+  if (pending.type === "block-dice") return blockDice(pending, plan.face);
+  if (pending.type === "follow-up")
+    return { type: "choose-follow-up", followUp: plan.followUp ?? false };
+  if (pending.type === "reroll") return { type: "use-reroll", accept: false };
+  if (pending.type !== "push-direction") return null;
+  const [square] = pending.options;
+  return square ? { type: "choose-push-direction", ...square } : null;
+}
+
+type Wanted = (pending: PendingDecision) => boolean;
+
+async function offered(subject: HeadlessGame, plan: Plan, wanted: Wanted) {
+  let pending: PendingDecision | null = null;
+  for (const command of plan.script(subject)) {
+    const response = await subject.execute(command);
+    if (!response.ok) return false;
+    pending = response.pendingDecision;
+  }
+  for (let step = 0; step < 12 && pending; step++) {
+    if (wanted(pending)) return true;
+    const command = scripted(pending, plan);
+    if (!command) return false;
+    const response = await subject.execute(command);
+    if (!response.ok) return false;
+    pending = response.pendingDecision;
+  }
+  return false;
+}
+
+const SEEDS = 400;
+
+export async function reach(plan: Plan, wanted: Wanted): Promise<HeadlessGame> {
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const subject = board(plan.setup, seed);
+    if (await offered(subject, plan, wanted)) return subject;
+  }
+  throw new Error("No seed reached the offer");
+}
+
+export const declared = (
+  playerId: string,
+  action: string,
+  more: Wants = {}
+): Wants => ({ type: "declare-action", playerId, action, ...more });
