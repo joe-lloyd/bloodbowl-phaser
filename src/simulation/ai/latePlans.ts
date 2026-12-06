@@ -2,7 +2,6 @@ import { type FieldPlayer as Player } from "./board";
 import { blockFaces } from "./wrestle";
 import { hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { playerValue } from "../../types/Team";
 import { rushAllowance } from "../../game/skills/movement";
 import { BlockValidator } from "../../game/validators/BlockValidator";
 import { blockOdds, casualtyChance, d6, fallCasualtyChance } from "./chance";
@@ -16,6 +15,7 @@ import {
 } from "./board";
 import { movesLeft } from "./routes";
 import { memoOn, serialOf } from "./boardMemo";
+import { lastingWorth, lossScale, priceScale } from "./playerWorth";
 import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
 import type { Context } from "./activationContext";
@@ -63,13 +63,9 @@ export function canStillScore(board: Board, available: Available): boolean {
   return scoreByTransfer({ board, available, carrier, carryReach });
 }
 
-export function injuryRiskValue(c: Context, player: Player): number {
-  return (
-    c.w.ownDown *
-    Math.max(1, playerValue(player) / 50_000) *
-    (c.board.persistentInjuries ? c.w.seasonInjury : 1)
-  );
-}
+export const injuryRiskValue = (c: Context, player: Player): number =>
+  priceScale(c.w, player) * lossScale(c, player.teamId) +
+  lastingWorth(c, player);
 
 interface LateMoveValueArgs {
   c: Context;
@@ -231,7 +227,9 @@ export function scoringValue({
 }: ScoringValueArgs): number {
   const lost = 1 - chance - held;
   if (c.board.turnsLeft > 0) {
-    return chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss);
+    return (
+      chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss)
+    );
   }
   const { board } = c;
   const at = carrierOf(board)?.gridPosition ?? player.gridPosition;

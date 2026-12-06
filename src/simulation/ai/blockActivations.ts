@@ -18,6 +18,7 @@ import {
   blockOdds,
   casualtyChance,
   d6,
+  fallCasualtyChance,
   teamRerollWorks,
 } from "./chance";
 import { brawlerBlockOdds } from "./proReroll";
@@ -26,7 +27,7 @@ import { blockFaces } from "./wrestle";
 import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
-import { scoresNextTurn } from "./latePlans";
+import { injuryRiskValue, scoresNextTurn } from "./latePlans";
 import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 
@@ -105,9 +106,7 @@ const diceMemo = memoOn<BlockDice>();
 type BlockDice = Parameters<typeof blockOdds>[0];
 
 const helperKey = (helper: BlockFromArgs["helper"]) =>
-  helper
-    ? `${String(serialOf(helper.player))}@${String(key(helper.at))}`
-    : "-";
+  helper ? `${String(serialOf(helper.player))}@${String(key(helper.at))}` : "-";
 
 export function blockFrom(args: BlockFromArgs): BlockOdds {
   const { c, attacker, target, from, helper, blitz = false } = args;
@@ -159,6 +158,20 @@ function blockDice({
   };
 }
 
+interface HitBack {
+  attacker: Player;
+  target: Player;
+  reach: number;
+  attackerDown: number;
+}
+
+function hurtHitting(c: Context, hit: HitBack): number {
+  const { attacker, target, reach } = hit;
+  const falls = (1 - reach) * fallCasualtyChance(attacker);
+  const struck = reach * hit.attackerDown * casualtyChance(target, attacker);
+  return (falls + struck) * injuryRiskValue(c, attacker);
+}
+
 const brawls = (c: Context, attacker: Player) =>
   hasSkill(attacker.skills, SkillType.BRAWLER) &&
   c.board.gs.getRerollArbiter().onceAvailable(attacker, SkillType.BRAWLER);
@@ -181,7 +194,13 @@ export function blockActivations(c: Context, player: Player): Activation[] {
     });
     const value =
       odds.knockdown * targetValue(c, player, target) -
-      odds.attackerDown * (c.turnover + w.ownDown);
+      odds.attackerDown * (c.turnover + w.ownDown) -
+      hurtHitting(c, {
+        attacker: player,
+        target,
+        reach: 1,
+        attackerDown: odds.attackerDown,
+      });
     if (value <= 0) continue;
     out.push({
       player,
@@ -309,7 +328,13 @@ function bestBlitz({
     const chance = reach * (1 - odds.attackerDown);
     const value =
       reach * odds.knockdown * targetValue(c, player, target) -
-      (1 - chance) * (c.turnover + w.ownDown);
+      (1 - chance) * (c.turnover + w.ownDown) -
+      hurtHitting(c, {
+        attacker: player,
+        target,
+        reach,
+        attackerDown: odds.attackerDown,
+      });
     if (!best || value > best.value) best = { route, value, chance };
   }
   return best;
@@ -493,7 +518,13 @@ export function carrierBlitzActivations(
     const keeps = reach * (1 - odds.attackerDown);
     const value =
       reach * odds.knockdown * targetValue(c, carrier, marker) -
-      (1 - keeps) * (c.turnover + w.ownDown + w.ballLoss);
+      (1 - keeps) * (c.turnover + w.ownDown + w.ballLoss) -
+      hurtHitting(c, {
+        attacker: carrier,
+        target: marker,
+        reach,
+        attackerDown: odds.attackerDown,
+      });
     if (value > 0)
       out.push({
         player: carrier,

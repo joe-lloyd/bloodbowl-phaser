@@ -17,6 +17,7 @@ import { type Weights } from "./weights";
 import type { Available, Tier } from "./activations";
 import { canStillScore } from "./latePlans";
 import { type Removal, removalOf } from "./threatTargets";
+import { lossScale } from "./playerWorth";
 
 export interface Context {
   goal: "attack" | "finish" | "protect";
@@ -102,10 +103,7 @@ export function context({
     teamReroll,
     spareReroll,
     urgency: (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed),
-    casualty:
-      w.casualtyHit *
-      casualtyWorth(board) *
-      (1 + w.attrition * gameLeft(board)),
+    casualty: w.casualtyHit * casualtyWorth(board) * theirLoss(board, w),
     turnLeft: 0,
     turnover: exposure(board, w, null),
     routes: teamReroll ? rerollRoutes : plainRoutes,
@@ -175,6 +173,13 @@ function carrierExposure(board: Board, faller: Player | null): number {
 
 function gameLeft(board: Board): number {
   return (board.turnsLeft + (board.half2 ? 0 : 6)) / 11;
+}
+
+function theirLoss(board: Board, w: Weights): number {
+  const scales = board.rivals.map((seat) =>
+    lossScale({ board, w }, seat.team.id)
+  );
+  return scales.length === 0 ? 1 : Math.min(...scales);
 }
 
 function casualtyWorth(board: Board): number {

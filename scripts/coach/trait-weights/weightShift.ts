@@ -15,7 +15,6 @@ const SHARES = new Set<string>([
 const UNUSED_SCALE: Partial<Record<keyof Weights, number>> = {
   flank: 6,
   lane: 6,
-  attrition: 10,
 };
 const FIXED = new Set<string>(["touchdown", "kickWide"]);
 

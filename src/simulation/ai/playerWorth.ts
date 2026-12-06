@@ -1,7 +1,9 @@
 import { GameConfig } from "../../config/GameConfig";
 import { type Player, PlayerStatus } from "../../types/Player";
 import { playerValue } from "../../types/Team";
+import { activeRules } from "../../game/variants/activeMatch";
 import { type Board } from "./board";
+import { memoOn } from "./boardMemo";
 import { teamShare } from "./threatTargets";
 import { type Weights } from "./weights";
 
@@ -26,7 +28,10 @@ const PLAYING: ReadonlySet<PlayerStatus> = new Set([
 
 export function matchTurnsLeft(board: Board): number {
   const half = GameConfig.TURNS_PER_HALF;
-  const left = Math.max(0, half - board.gs.getTurnNumber(board.us));
+  const ourTurn = board.gs.getState().turn.teamId === board.us;
+  const left = ourTurn
+    ? board.turnsLeft
+    : Math.max(0, half - board.gs.getTurnNumber(board.us));
   return board.half2 ? left : left + half;
 }
 
@@ -35,14 +40,40 @@ const squad = (board: Board, teamId = board.us): Player[] =>
     PLAYING.has(p.status)
   );
 
-const priceScale = (w: Weights, p: Player) =>
+export const priceScale = (w: Weights, p: Player) =>
   w.ownDown * Math.max(1, playerValue(p) / 50_000);
+
+function spareBodies(board: Board, teamId: string): number {
+  const teams = [board.us, ...board.rivals.map((seat) => seat.team.id)];
+  const own = squad(board, teamId).length;
+  const others = teams
+    .filter((id) => id !== teamId)
+    .map((id) => squad(board, id).length);
+  const short = Math.min(0, own - activeRules().setup.maxOnPitch);
+  return own - Math.max(0, ...others) + short;
+}
+
+const lossScales = memoOn<number>();
+
+export const lossScale = ({ board, w }: Valuer, teamId: string): number =>
+  lossScales(
+    board,
+    `${teamId}|${String(w.lossClock)}|${String(w.spareLoss)}`,
+    () => {
+      const turns = 2 * GameConfig.TURNS_PER_HALF;
+      const share = Math.min(1, (matchTurnsLeft(board) + 1) / turns);
+      const clock = 1 - w.lossClock * (1 - share);
+      return clock * Math.exp(-w.spareLoss * spareBodies(board, teamId));
+    }
+  );
 
 export function halfWorth({ board, w }: Valuer, p: Player): number {
   const team = [...squad(board, p.teamId).filter((m) => m.id !== p.id), p];
   const share = teamShare(team, p);
   return (
-    priceScale(w, p) + w.scorerOut * share.scorer + w.stopperDown * share.stopper
+    priceScale(w, p) +
+    w.scorerOut * share.scorer +
+    w.stopperDown * share.stopper
   );
 }
 
