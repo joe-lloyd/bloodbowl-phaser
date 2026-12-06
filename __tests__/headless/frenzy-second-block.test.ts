@@ -66,6 +66,12 @@ function session(scenario: Scenario, seed: number) {
 }
 
 const PUSH_SEED = 1;
+const BLOODLUST_SEED = 8;
+const MULTIPLE_BLOCK_SEED = 1;
+const RESUMING_EVENTS = new Set<string>([
+  GameEventNames.DiceRoll,
+  GameEventNames.UI_ResumeBlitzMove,
+]);
 
 describe("Frenzy after a failed follow-up pickup", () => {
   it.each([1, 6])(
@@ -131,11 +137,7 @@ describe("Frenzy against Stand Firm", () => {
     expect(after.pendingDecision).toBeNull();
     expect(
       after.events
-        .filter(
-          (event) =>
-            event.name === GameEventNames.DiceRoll ||
-            event.name === GameEventNames.UI_ResumeBlitzMove
-        )
+        .filter((event) => RESUMING_EVENTS.has(event.name))
         .map((event) => event.name)
     ).toEqual([
       GameEventNames.DiceRoll,
@@ -468,10 +470,10 @@ describe("Frenzy after a push that scores", () => {
       attackerId: fixtureValue(attacker).id,
       defenderId: fixtureValue(defender).id,
     });
-    expect(
-      rolled.pendingDecision?.type === "block-dice" &&
-        rolled.pendingDecision.options.map((o) => o.type)
-    ).toEqual(["push"]);
+    expect(rolled.pendingDecision).toMatchObject({
+      type: "block-dice",
+      options: [{ type: "push" }],
+    });
     await run({ type: "choose-block-result", index: 0 });
     const pushed = await run({ type: "choose-push-direction", x: 0, y: 5 });
 
@@ -499,10 +501,10 @@ describe("Frenzy's follow-up that scores", () => {
       attackerId: fixtureValue(attacker).id,
       defenderId: fixtureValue(defender).id,
     });
-    expect(
-      rolled.pendingDecision?.type === "block-dice" &&
-        rolled.pendingDecision.options.map((o) => o.type)
-    ).toEqual(["push"]);
+    expect(rolled.pendingDecision).toMatchObject({
+      type: "block-dice",
+      options: [{ type: "push" }],
+    });
     await run({ type: "choose-block-result", index: 0 });
     const pushed = await run({ type: "choose-push-direction", x: 19, y: 6 });
 
@@ -514,117 +516,96 @@ describe("Frenzy's follow-up that scores", () => {
 
 describe("Frenzy's follow-up into the end zone with Bloodlust unsated", () => {
   it("throws no second Block after the failed bite", async () => {
-    for (let seed = 1; seed < 200; seed++) {
-      const base = scenario(
-        { x: 18, y: 4, skills: [SkillType.FRENZY, SkillType.BLOODLUST] },
-        { x: 19, y: 5 }
-      );
-      const { game, run, attacker, defender } = session(
-        { ...base, setup: { ...base.setup, ballPosition: { x: 18, y: 4 } } },
-        seed
-      );
-      const declared = await run({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "block",
-      });
+    const base = scenario(
+      { x: 18, y: 4, skills: [SkillType.FRENZY, SkillType.BLOODLUST] },
+      { x: 19, y: 5 }
+    );
+    const { game, run, attacker, defender } = session(
+      { ...base, setup: { ...base.setup, ballPosition: { x: 18, y: 4 } } },
+      BLOODLUST_SEED
+    );
+    await run({
+      type: "declare-action",
+      playerId: fixtureValue(attacker).id,
+      action: "block",
+    });
+    await run({ type: "use-reaction", accept: false });
+    await run({
+      type: "block",
+      attackerId: fixtureValue(attacker).id,
+      defenderId: fixtureValue(defender).id,
+    });
+    await run({ type: "choose-block-result", index: 0 });
+    const pushed = await run({ type: "choose-push-direction", x: 19, y: 6 });
 
-      if (declared.pendingDecision?.type !== "reaction") continue;
-      await run({ type: "use-reaction", accept: false });
-      const rolled = await run({
-        type: "block",
-        attackerId: fixtureValue(attacker).id,
-        defenderId: fixtureValue(defender).id,
-      });
-      if (rolled.pendingDecision?.type !== "block-dice") continue;
-      const push = rolled.pendingDecision.options.findIndex(
-        (o) => o.type === "push"
-      );
-      if (push === -1) continue;
-      await run({ type: "choose-block-result", index: push });
-      const pushed = await run({ type: "choose-push-direction", x: 19, y: 6 });
-
-      expect(
-        hasCondition(fixtureValue(attacker), PlayerCondition.DISTRACTED)
-      ).toBe(true);
-      expect(pushed.snapshot.score).toEqual({ team1: 0, team2: 0 });
-      expect(pushed.pendingDecision?.type).not.toBe("block-dice");
-      expect(game.pendingDecision()?.type).not.toBe("block-dice");
-      return;
-    }
-    throw new Error("no seed reached the unsated follow-up");
+    expect(
+      hasCondition(fixtureValue(attacker), PlayerCondition.DISTRACTED)
+    ).toBe(true);
+    expect(pushed.snapshot.score).toEqual({ team1: 0, team2: 0 });
+    expect(pushed.pendingDecision).toBeNull();
+    expect(game.pendingDecision()).toBeNull();
   });
 });
 
 describe("Multiple Block after a push that scores", () => {
   it("throws no second Block and gives the Strength back", async () => {
-    for (let seed = 1; seed < 80; seed++) {
-      const game = new HeadlessGame({
-        scenario: {
-          id: "multiple-block-scores",
-          name: "Multiple Block scores",
-          description: "",
-          setup: {
-            team1Placements: [
-              {
-                playerIndex: 0,
-                x: 2,
-                y: 5,
-                stats: { ST: 5 },
-                skills: [SkillType.MULTIPLE_BLOCK],
-              },
-              { playerIndex: 1, x: 10, y: 9 },
-            ],
-            team2Placements: [
-              { playerIndex: 0, x: 1, y: 5, stats: { ST: 1 } },
-              { playerIndex: 1, x: 2, y: 6, stats: { ST: 1 } },
-            ],
-            activeTeam: "team1",
-            phase: GamePhase.PLAY,
-            subPhase: SubPhase.TURN_RECEIVING,
-            ballPosition: { x: 1, y: 5 },
-          },
+    const game = new HeadlessGame({
+      scenario: {
+        id: "multiple-block-scores",
+        name: "Multiple Block scores",
+        description: "",
+        setup: {
+          team1Placements: [
+            {
+              playerIndex: 0,
+              x: 2,
+              y: 5,
+              stats: { ST: 5 },
+              skills: [SkillType.MULTIPLE_BLOCK],
+            },
+            { playerIndex: 1, x: 10, y: 9 },
+          ],
+          team2Placements: [
+            { playerIndex: 0, x: 1, y: 5, stats: { ST: 1 } },
+            { playerIndex: 1, x: 2, y: 6, stats: { ST: 1 } },
+          ],
+          activeTeam: "team1",
+          phase: GamePhase.PLAY,
+          subPhase: SubPhase.TURN_RECEIVING,
+          ballPosition: { x: 1, y: 5 },
         },
-        seed,
-      });
-      const attacker = game.ctx.teams[0].players[0];
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "multipleBlock",
-      });
-      const rolled = await game.execute({
-        type: "multiple-block",
-        attackerId: fixtureValue(attacker).id,
-        defender1Id: fixtureValue(game.ctx.teams[1].players[0]).id,
-        defender2Id: fixtureValue(game.ctx.teams[1].players[1]).id,
-      });
-      if (rolled.pendingDecision?.type !== "block-dice") continue;
-      const push = rolled.pendingDecision.options.findIndex(
-        (o) => o.type === "push"
-      );
-      if (push === -1) continue;
-      const chosen = await game.execute({
-        type: "choose-block-result",
-        index: push,
-      });
-      if (chosen.pendingDecision?.type !== "push-direction") continue;
-      let pushed = await game.execute({
-        type: "choose-push-direction",
-        x: 0,
-        y: 5,
-      });
-      if (pushed.pendingDecision?.type === "follow-up")
-        pushed = await game.execute({
-          type: "choose-follow-up",
-          followUp: false,
-        });
+      },
+      seed: MULTIPLE_BLOCK_SEED,
+    });
+    const attacker = game.ctx.teams[0].players[0];
+    await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(attacker).id,
+      action: "multipleBlock",
+    });
+    const rolled = await game.execute({
+      type: "multiple-block",
+      attackerId: fixtureValue(attacker).id,
+      defender1Id: fixtureValue(game.ctx.teams[1].players[0]).id,
+      defender2Id: fixtureValue(game.ctx.teams[1].players[1]).id,
+    });
+    expect(rolled.pendingDecision).toMatchObject({
+      type: "block-dice",
+      options: [{ type: "push" }, { type: "skull" }],
+    });
+    const chosen = await game.execute({
+      type: "choose-block-result",
+      index: 0,
+    });
+    expect(chosen.pendingDecision).toMatchObject({ type: "push-direction" });
+    const pushed = await game.execute({
+      type: "choose-push-direction",
+      x: 0,
+      y: 5,
+    });
 
-      expect(pushed.snapshot.score).toEqual({ team1: 0, team2: 1 });
-      expect(pushed.pendingDecision).toBeNull();
-      expect(fixtureValue(attacker).stats.ST).toBe(5);
-      return;
-    }
-    throw new Error("no seed rolled a Push on the first target");
+    expect(pushed.snapshot.score).toEqual({ team1: 0, team2: 1 });
+    expect(pushed.pendingDecision).toBeNull();
+    expect(fixtureValue(attacker).stats.ST).toBe(5);
   });
 });

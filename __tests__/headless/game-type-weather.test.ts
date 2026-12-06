@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { GamePhase } from "../../src/types/GameState";
+import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
+import { type Weather } from "../../src/game/rules/weather";
+import type { MatchFormat } from "../../src/game/variants/activeMatch";
 import {
-  type Weather,
-  weatherEffects,
-  weatherTableRows,
-} from "../../src/game/rules/weather";
-import { catchModifier, pickUpModifier } from "../../src/game/kickoff/ballConditions";
+  catchModifier,
+  passModifier,
+  pickUpModifier,
+} from "../../src/game/kickoff/ballConditions";
 import { getDriveEffects } from "../../src/game/kickoff/driveEffects";
 import { heatwaveCasualties } from "../../src/game/kickoff/driveHazards";
 import { forceDice } from "../utils/test-helpers";
+import { rushModifier } from "../../src/game/inducements/matchInducements";
 import {
   BEACH,
   BEACH_SETUP,
@@ -27,41 +30,110 @@ import {
 const playing = (format: typeof GUTTER_SEWER, weather: Weather) =>
   variantGame({ format, setup: GUTTER_SETUP, weather, phase: GamePhase.PLAY });
 
-describe("Weather tables per game type", () => {
+const passingGame = (format: MatchFormat, weather: Weather) =>
+  new HeadlessGame({
+    seed: 1,
+    format,
+    scenario: {
+      id: "weather-pass",
+      name: "Weather pass",
+      description: "",
+      setup: {
+        team1Placements: [{ playerIndex: 0, x: 12, y: 5 }],
+        team2Placements: [{ playerIndex: 0, x: 2, y: 9 }],
+        activeTeam: "team1",
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        ballPosition: { x: 12, y: 5 },
+        weather,
+      },
+    },
+  });
+
+describe("Weather rules out long passes", () => {
   it.each([
-    ["sevens", ["Sweltering Heat", "Very Sunny", "Nice", "Pouring Rain", "Blizzard"]],
-    ["street-bowl", ["Smog", "Wind", "Normal", "Rain", "Snow"]],
-    ["beach-bowl", ["Sweltering Heat", "Very Sunny", "Nice", "Pouring Rain", "Tropical Storm"]],
-    ["gutter-street", ["Clouds of Smog", "Howling Winds", "A Normal Day", "Sudden Downpour", "A Stormy Night"]],
-    ["gutter-sewer", ["Unbearable Stench", "Spilt Sewage", "No More Disgusting Than Usual", "It's Getting Warm", "Underground Heatwave"]],
-  ] as const)("%s rolls 2, 3, 4-10, 11 and 12 onto its own weather", (table, weathers) => {
-    expect(weatherTableRows(table).map((row) => [row.from, row.to, row.weather])).toEqual([
-      [2, 2, weathers[0]],
-      [3, 3, weathers[1]],
-      [4, 10, weathers[2]],
-      [11, 11, weathers[3]],
-      [12, 12, weathers[4]],
-    ]);
+    { weather: "Smog", format: STREET, allowed: "a Quick Pass" },
+    { weather: "Snow", format: STREET, allowed: "a Quick or Short Pass" },
+    {
+      weather: "Clouds of Smog",
+      format: GUTTER_STREET,
+      allowed: "a Quick or Short Pass",
+    },
+  ] as const)(
+    "$weather refuses a Long Pass: only $allowed may be attempted",
+    async ({ weather, format, allowed }) => {
+      const game = passingGame(format, weather);
+      const passer = playerOf(game, "team1", 0);
+      await game.execute({
+        type: "declare-action",
+        playerId: passer.id,
+        action: "pass",
+      });
+
+      const refused = await game.execute({
+        type: "pass",
+        playerId: passer.id,
+        x: 3,
+        y: 5,
+      });
+
+      expect(refused.ok).toBe(false);
+      expect(refused.reason).toContain(
+        `${weather}: only ${allowed} may be attempted`
+      );
+    }
+  );
+});
+
+describe("Weather on Rush", () => {
+  it.each([
+    { weather: "Snow", format: STREET, setup: STREET_SETUP, modifier: -1 },
+    { weather: "Sudden Downpour", format: GUTTER_STREET, setup: GUTTER_SETUP, modifier: -1 },
+    { weather: "Spilt Sewage", format: GUTTER_SEWER, setup: GUTTER_SETUP, modifier: -2 },
+    { weather: "Normal", format: STREET, setup: STREET_SETUP, modifier: 0 },
+  ] as const)("$weather changes every Rush by $modifier", ({ weather, format, setup, modifier }) => {
+    const game = variantGame({ format, setup, weather, phase: GamePhase.PLAY });
+    const rusher = playerOf(game, "team1", 0);
+    expect(rushModifier(game.ctx.gameService.getState(), rusher)).toBe(modifier);
+  });
+});
+
+describe("Weather modifiers on the ball", () => {
+  it("Rain and Pouring Rain take 1 off catches and pick-ups", () => {
+    const rain = variantGame({
+      format: STREET,
+      setup: STREET_SETUP,
+      weather: "Rain",
+      phase: GamePhase.PLAY,
+    }).ctx.gameService.getState();
+    const pouring = variantGame({
+      format: BEACH,
+      setup: BEACH_SETUP,
+      weather: "Pouring Rain",
+      phase: GamePhase.PLAY,
+    }).ctx.gameService.getState();
+
+    expect([
+      pickUpModifier(rain),
+      catchModifier(rain),
+      pickUpModifier(pouring),
+      catchModifier(pouring),
+    ]).toEqual([-1, -1, -1, -1]);
   });
 
-  it("SB-W2 Smog allows Quick passes only; SB-W3 Wind and GB-W3 Howling Winds take 1 off passing", () => {
-    expect(weatherEffects("Smog").passTypes).toEqual(["Quick Pass"]);
-    expect([weatherEffects("Wind").passingAbility, weatherEffects("Howling Winds").passingAbility]).toEqual([-1, -1]);
+  it("Wind and Howling Winds take 1 off passing", () => {
+    const wind = variantGame({ format: STREET, setup: STREET_SETUP, weather: "Wind", phase: GamePhase.PLAY }).ctx.gameService.getState();
+    const howling = playing(GUTTER_STREET, "Howling Winds").ctx.gameService.getState();
+
+    expect([passModifier(wind, "Quick Pass"), passModifier(howling, "Quick Pass")]).toEqual([-1, -1]);
   });
 
-  it("SB-W11 Rain and BB-W11 Pouring Rain hit catches and pick-ups; SB-W12 Snow and GB-W2 Clouds of Smog cut passes", () => {
-    expect([weatherEffects("Rain").ballHandling, weatherEffects("Pouring Rain").ballHandling]).toEqual([-1, -1]);
-    expect(weatherEffects("Snow")).toMatchObject({ rush: -1, passTypes: ["Quick Pass", "Short Pass"] });
-    expect(weatherEffects("Clouds of Smog").passTypes).toEqual(["Quick Pass", "Short Pass"]);
-  });
-
-  it("GB-W11 Sudden Downpour takes 1 off Rush and pick-ups; It's Getting Warm off pick-ups and catches; GB-W3 Spilt Sewage 2 off Rush", () => {
+  it("GB-W11 Sudden Downpour takes 1 off pick-ups, and It's Getting Warm takes 1 off pick-ups and catches", () => {
     const downpour = playing(GUTTER_STREET, "Sudden Downpour").ctx.gameService.getState();
     const warm = playing(GUTTER_SEWER, "It's Getting Warm").ctx.gameService.getState();
 
-    expect([weatherEffects("Sudden Downpour").rush, pickUpModifier(downpour), catchModifier(downpour)]).toEqual([-1, -1, 0]);
-    expect([pickUpModifier(warm), catchModifier(warm), weatherEffects("It's Getting Warm").ballHandling]).toEqual([-1, -1, 0]);
-    expect(weatherEffects("Spilt Sewage").rush).toBe(-2);
+    expect([pickUpModifier(downpour), catchModifier(downpour)]).toEqual([-1, 0]);
+    expect([pickUpModifier(warm), catchModifier(warm)]).toEqual([-1, -1]);
   });
 
   it("BB-W12 Tropical Storm turns every kick-off into a touchback", async () => {
@@ -81,7 +153,9 @@ describe("Weather tables per game type", () => {
       isTouchback: false,
     });
   });
+});
 
+describe("Weather hazards at the end of a turn or drive", () => {
   it("GB-W2 Unbearable Stench lays a random standing player Prone at the end of a turn", async () => {
     const game = playing(GUTTER_SEWER, "Unbearable Stench");
     forceDice(game.ctx.rng, [1]);

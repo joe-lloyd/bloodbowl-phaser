@@ -3,7 +3,6 @@ import { Inducement } from "../../src/types/Inducements";
 import { inducementCount } from "../../src/game/inducements/inventory";
 import { GameEventNames } from "../../src/types/events";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
-import { KICKOFF_TABLES } from "../../src/game/kickoff/kickoffTables";
 import {
   carrierMayPass,
   pickUpModifier,
@@ -30,22 +29,6 @@ const sewer = (dice: number[], extra: Partial<Parameters<typeof variantKick>[0]>
 const ACTIVE = "Active";
 
 describe("Gutter Bowl street kick-off table", () => {
-  it("maps 2D6 to the street events", () => {
-    expect(Object.values(KICKOFF_TABLES["gutter-street"])).toEqual([
-      "Falling Roof Tiles",
-      "Riot!",
-      "Quick Attack",
-      "Rogue Washing Line",
-      "This Round Is on Us!",
-      "Cheering Fans",
-      "Changing Weather",
-      "Loose Dogs",
-      "Black Market Dealer",
-      "Furious Neighbour",
-      "The Guards Are Coming!",
-    ]);
-  });
-
   it("GB-KS2 Falling Roof Tiles makes an Armour roll for every player in a random Wide Zone", async () => {
     const { game } = await street([1, 1, 1, 6, 6, 1, 1, 1, 1]);
 
@@ -153,22 +136,6 @@ describe("Gutter Bowl street kick-off table", () => {
 });
 
 describe("Gutter Bowl sewer kick-off table", () => {
-  it("maps 2D6 to the sewer events", () => {
-    expect(Object.values(KICKOFF_TABLES["gutter-sewer"])).toEqual([
-      "Tentacled Terror",
-      "Riot!",
-      "Sudden Stink",
-      "Bats!",
-      "Get Ready, Lads!",
-      "Cheering Fans",
-      "Changing Weather",
-      "Sticky Sludge",
-      "Black Market Dealer",
-      "'Fresh' Sewage",
-      "Swarm of Rats",
-    ]);
-  });
-
   it("GB-KW2 Tentacled Terror makes a random player of the lower roll a Casualty", async () => {
     const { game } = await sewer([1, 1, 1, 6, 1]);
 

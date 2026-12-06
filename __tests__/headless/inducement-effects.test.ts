@@ -76,11 +76,15 @@ async function induce(game: HeadlessGame, lines: InducementSelectionLine[]) {
   game.ctx.teams[1].rerolls -= 30;
 }
 
-async function runUntilDecision(game: HeadlessGame, op: GameOperation) {
-  game.ctx.gameService.flowManager.add(op, true);
-  for (let i = 0; i < 50 && !game.pendingDecision(); i++) {
+async function settleUntil(done: () => boolean) {
+  for (let i = 0; i < 50 && !done(); i++) {
     await new Promise((resolve) => setImmediate(resolve));
   }
+}
+
+async function runUntilDecision(game: HeadlessGame, op: GameOperation) {
+  game.ctx.gameService.flowManager.add(op, true);
+  await settleUntil(() => game.pendingDecision() !== null);
 }
 
 async function kick(game: HeadlessGame, dice: number[]) {
@@ -137,7 +141,7 @@ describe("Temp Agency Cheerleaders", () => {
       "Cheering Fans — Away Team: D6 4 + 0 = 4",
     ]);
     expect(
-      Object.keys(game.snapshot().driveEffects?.owedAssists ?? {})
+      Object.keys(fixtureValue(game.snapshot().driveEffects).owedAssists)
     ).toEqual(["team1"]);
   });
 });
@@ -454,9 +458,7 @@ describe("Halfling Master Chef", () => {
 
     forceDice(game.ctx.rng, [1, 1, 1]);
     game.ctx.gameService.endHalf();
-    for (let i = 0; i < 50 && state.phase !== GamePhase.SETUP; i++) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
+    await settleUntil(() => state.phase === GamePhase.SETUP);
 
     expect(state.phase).toBe(GamePhase.SETUP);
     expect(teamRerollsLeft(state, game.ctx.teams[0])).toBe(2);

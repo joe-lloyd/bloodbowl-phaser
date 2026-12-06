@@ -127,7 +127,7 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     gs.finishBlockActivation(fixtureValue(attacker).id);
     await settle();
 
-    expect(fixtureValue(defender).status).not.toBe(PlayerStatus.ACTIVE);
+    expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
     expect(gs.getState().balls[0].at).toEqual(LANDING);
     expect(ballEvents).toEqual([]);
   });
@@ -149,7 +149,7 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     );
     await settle();
 
-    expect(fixtureValue(attacker).status).not.toBe(PlayerStatus.ACTIVE);
+    expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
     expect(gs.getState().balls[0].at).toEqual(LANDING);
     expect(ballEvents).toEqual([]);
   });
@@ -180,7 +180,7 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     });
     await settle();
 
-    expect(fixtureValue(defender).gridPosition).toBeFalsy();
+    expect(fixtureValue(defender).gridPosition).toBeUndefined();
     expect(gs.getState().balls[0].at).toEqual(sideline);
     expect(ballEvents).toEqual([]);
   });

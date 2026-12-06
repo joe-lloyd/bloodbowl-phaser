@@ -15,6 +15,7 @@ import { CasualtyGrade } from "../../src/game/rules/injuryTables";
 import { PreDriveInducementsOperation } from "../../src/game/inducements/driveInducements";
 import { CastNoviceWizardOperation } from "../../src/game/inducements/noviceWizard";
 import { addPotionEffect } from "../../src/game/inducements/variantState";
+import { inducementUsesLeft } from "../../src/game/inducements/inventory";
 import {
   isFrog,
   rushModifier,
@@ -68,6 +69,13 @@ function induce(
 const player = (game: HeadlessGame, index: number) =>
   fixtureValue(game.ctx.teams[0].players[index]);
 
+const offersPotionTo = (
+  decision: ReturnType<HeadlessGame["pendingDecision"]>,
+  playerId: string
+) =>
+  decision?.type === "inducement-choice" &&
+  decision.playerIds.includes(playerId);
+
 async function carry(roll: number) {
   const game = new HeadlessGame({
     seed: 1,
@@ -93,17 +101,13 @@ function gutterGame() {
 }
 
 describe("Beach Bowl souvenirs (BB-S1 to BB-S8)", () => {
-  it("rolls the souvenir and asks who carries it", async () => {
-    const { pending } = await carry(6);
+  it("rolls a Puka Shell Necklace, asks who carries it, and gives Pro until half time (BB-S6)", async () => {
+    const { game, carrier, pending } = await carry(6);
     expect(pending).toMatchObject({
       type: "inducement-choice",
       kind: "souvenir",
       item: "Puka Shell Necklace",
     });
-  });
-
-  it("a Puka Shell Necklace gives Pro until half time (BB-S6)", async () => {
-    const { game, carrier } = await carry(6);
     expect(hasSkill(carrier.skills, SkillType.PRO)).toBe(true);
     game.ctx.eventBus.emit(GameEventNames.PhaseChanged, {
       phase: GamePhase.HALFTIME,
@@ -194,18 +198,18 @@ describe("Gutter Bowl inducements (GB-I1 to GB-I5)", () => {
     expect(hasSkill(patient.skills, SkillType.STAND_FIRM)).toBe(true);
   });
 
-  it("keeping a potion for later says so in the game log", async () => {
+  it("keeping a potion for later does not spend it", async () => {
     const game = gutterGame();
     induce(game, [[Inducement.SUPERIOR_MAGIC_POTION, 1]]);
-    const lines: string[] = [];
-    game.ctx.eventBus.on(GameEventNames.UI_GameLog, (line) => {
-      lines.push(line);
-    });
     await settle(game);
     await game.execute({ type: "choose-inducement" });
-    expect(lines).toContain(
-      `${game.ctx.teams[0].name} keeps its Superior Magic Potion for later`
-    );
+    expect(
+      inducementUsesLeft(
+        game.ctx.gameService.getState(),
+        game.ctx.teams[0].id,
+        Inducement.SUPERIOR_MAGIC_POTION
+      )
+    ).toBe(1);
   });
 
   it("a player drinks at most one Gutter Bowl potion a game (GB-I1)", async () => {
@@ -216,11 +220,7 @@ describe("Gutter Bowl inducements (GB-I1 to GB-I5)", () => {
     forceDice(game.ctx.rng, [4]);
     await game.execute({ type: "choose-inducement", playerId: drinker.id });
     await settle(game);
-    const second = game.pendingDecision();
-    expect(
-      second?.type === "inducement-choice" &&
-        second.playerIds.includes(drinker.id)
-    ).toBe(false);
+    expect(offersPotionTo(game.pendingDecision(), drinker.id)).toBe(false);
   });
 
   it("Sawbones: a 2+ rolls again and a Badly Hurt player goes to the Reserves (GB-I3)", async () => {

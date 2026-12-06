@@ -18,7 +18,7 @@ const scenario: Scenario = {
 for (const config of INTERCEPTION_SCENARIOS) {
   describe(`interception scenario: ${config.id}`, () => {
     for (const outcome of config.outcomes) {
-      it(outcome.id, async () => {
+      it.each([outcome.id])("%s", async () => {
         const found = await findSeed(config, outcome.id);
 
         const again = await findSeed(config, outcome.id);
@@ -48,13 +48,11 @@ describe("interception protocol round-trip", () => {
       y: 5,
     });
 
-    expect(res.pendingDecision?.type).toBe("interception");
-    const pending = res.pendingDecision;
-    if (pending?.type !== "interception")
-      throw new Error("Expected interception");
-    expect(pending.chooserTeamId).toBe(game.ctx.teams[1].id);
-    expect(pending.candidates).toHaveLength(1);
-    expect(fixtureValue(pending.candidates[0]).playerId).toBe(interceptorId);
+    expect(res.pendingDecision).toMatchObject({
+      type: "interception",
+      chooserTeamId: game.ctx.teams[1].id,
+      candidates: [{ playerId: interceptorId }],
+    });
 
     const blocked = await game.execute({ type: "end-turn" });
     expect(blocked.ok).toBe(false);

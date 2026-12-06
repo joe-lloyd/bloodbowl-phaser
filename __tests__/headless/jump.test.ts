@@ -12,7 +12,7 @@ import { PlayerStatus } from "../../src/types/Player";
 for (const config of JUMP_SCENARIOS) {
   describe(`jump scenario: ${config.id}`, () => {
     for (const outcome of config.outcomes) {
-      it(outcome.id, async () => {
+      it.each([outcome.id])("%s", async () => {
         const found = await findSeed(config, outcome.id);
 
         const again = await findSeed(config, outcome.id);

@@ -17,6 +17,10 @@ function newGame(): HeadlessGame {
   return new HeadlessGame({ scenario: scrimmage, seed: 1 });
 }
 
+function inventoryOf(game: HeadlessGame) {
+  return game.ctx.gameService.getState().inducements?.inventory ?? [];
+}
+
 describe("headless pregame inducement commands", () => {
   it("offer-inducements reports each team's Sevens catalogue", async () => {
     const game = newGame();
@@ -141,9 +145,7 @@ describe("headless pregame inducement commands", () => {
       teamId: game.ctx.teams[0].id,
     });
     expect(firstConfirm.ok).toBe(true);
-    expect(
-      game.ctx.gameService.getState().inducements?.inventory ?? []
-    ).toEqual([]);
+    expect(inventoryOf(game)).toEqual([]);
 
     const secondConfirm = await game.execute({
       type: "confirm-inducements",
@@ -246,9 +248,7 @@ describe("Matched Play inducements (MP2)", () => {
       format: { gameType: "street-bowl", venue: "street" },
     });
 
-    expect(game.ctx.gameService.getState().inducements?.inventory ?? []).toEqual(
-      []
-    );
+    expect(inventoryOf(game)).toEqual([]);
   });
 
   it("offers no petty cash, even to the lower-value team", async () => {

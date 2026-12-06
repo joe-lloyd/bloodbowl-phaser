@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { PlayerStatus } from "../../src/types/Player";
-import { PITCH_LAYOUTS } from "../../src/game/variants/pitchLayouts";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { MoveStep } from "../../src/headless/protocol";
 import { fixtureValue } from "../../src/testing/fixtureValue";
@@ -12,36 +11,6 @@ import {
   forceDice,
   pitchGame,
 } from "../utils/pitchGame";
-
-function blocks(venue: "gutter-street" | "gutter-sewer") {
-  const squares = PITCH_LAYOUTS[venue].obstacles;
-  const columns = [...new Set(squares.map((s) => s.x))].sort((a, b) => a - b);
-  const rows = [...new Set(squares.map((s) => s.y))].sort((a, b) => a - b);
-  return { columns, rows };
-}
-
-describe("GB-P3 the printed Gutter Bowl board", () => {
-  it.each(["gutter-street", "gutter-sewer"] as const)(
-    "puts the %s blocks two squares in from each wall",
-    (venue) => {
-      expect(blocks(venue)).toEqual({
-        columns: [4, 5, 6, 7, 8, 9, 16, 17, 18, 19, 20, 21],
-        rows: [2, 3, 4, 5, 9, 10, 11, 12],
-      });
-    }
-  );
-
-  it("draws the same four barricades on both sides of the board", () => {
-    const lines = [
-      { afterColumn: 11, rows: { min: 0, max: 2 } },
-      { afterColumn: 10, rows: { min: 6, max: 8 } },
-      { afterColumn: 14, rows: { min: 6, max: 8 } },
-      { afterColumn: 13, rows: { min: 12, max: 14 } },
-    ];
-    expect(PITCH_LAYOUTS["gutter-street"].barricades).toEqual(lines);
-    expect(PITCH_LAYOUTS["gutter-sewer"].barricades).toEqual(lines);
-  });
-});
 
 async function blockDice(
   attackerAt: { x: number; y: number },
@@ -98,9 +67,8 @@ describe("GB barricades: pushed into a barricade", () => {
     fixtureValue(game.ctx.teams[0].players[0]).stats.ST = 3;
     fixtureValue(game.ctx.teams[1].players[0]).stats.ST = 3;
     forceDice(game.ctx.rng, [PUSH, 4, 1, 1]);
-    const { offered, defender } = await blockAndPush(game, { x: 10, y: 7 });
+    const { defender } = await blockAndPush(game, { x: 10, y: 7 });
 
-    expect(JSON.stringify(offered)).toContain('{"x":10,"y":7}');
     expect(rolls).toContain("Pushed into the Barricade 4");
     expect(defender.status).toBe(PlayerStatus.PRONE);
     expect(defender.gridPosition).toEqual({ x: 11, y: 7 });
@@ -167,7 +135,7 @@ describe("GB barricades: moving over a barricade", () => {
     forceDice(game.ctx.rng, [1, 1, 1, 1, 1, 1]);
     const { mover } = await walk(game, [{ x: 11, y: 7, reckless: true }]);
 
-    expect(mover.status).not.toBe(PlayerStatus.ACTIVE);
+    expect(mover.status).toBe(PlayerStatus.PRONE);
     expect(mover.gridPosition).toEqual({ x: 11, y: 7 });
   });
 

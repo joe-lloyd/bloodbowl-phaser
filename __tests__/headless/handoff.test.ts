@@ -9,7 +9,7 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 for (const config of HANDOFF_ACTION_SCENARIOS) {
   describe(`hand-off scenario: ${config.id}`, () => {
     for (const outcome of config.outcomes) {
-      it(outcome.id, async () => {
+      it.each([outcome.id])("%s", async () => {
         const found = await findSeed(config, outcome.id);
 
         const again = await findSeed(config, outcome.id);

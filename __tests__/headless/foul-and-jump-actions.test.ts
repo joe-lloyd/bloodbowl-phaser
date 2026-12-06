@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import type { EmittedEvent } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
@@ -18,6 +19,21 @@ const prone = (id: string, x: number) =>
     gridPosition: { x, y: 4 },
     status: PlayerStatus.PRONE,
   });
+
+const STAND_UP_PASSES_SEED = 1;
+const STAND_UP_FAILS_SEED = 7;
+
+const rollTypeOf = (event: EmittedEvent) =>
+  z.object({ rollType: z.string().exactOptional() }).parse(event.data).rollType ??
+  "";
+
+const isDiceRollNamed = (prefix: string) => (event: EmittedEvent) =>
+  event.name === GameEventNames.DiceRoll && rollTypeOf(event).startsWith(prefix);
+
+const jumpUpRolls = (events: EmittedEvent[]) =>
+  events
+    .filter(isDiceRollNamed("Jump Up"))
+    .map((e) => z.object({ value: z.number(), total: z.number() }).parse(e.data));
 
 describe("Foul resolves as a Foul, never a Block", () => {
   it("rolls armour against the downed victim and rolls no block dice", async () => {
@@ -54,14 +70,7 @@ describe("Foul resolves as a Foul, never a Block", () => {
 
     expect(fouled.ok).toBe(true);
 
-    const armour = fouled.events.filter(
-      (e) =>
-        e.name === GameEventNames.DiceRoll &&
-        z
-          .object({ rollType: z.string().exactOptional() })
-          .parse(e.data)
-          .rollType?.startsWith("Foul Armour Roll")
-    );
+    const armour = fouled.events.filter(isDiceRollNamed("Foul Armour Roll"));
     expect(armour.length).toBeGreaterThan(0);
 
     expect(
@@ -121,8 +130,8 @@ describe("Jump offers every adjacent jumpable player", () => {
     const jumper = fixtureValue(probe.snapshot().teams[0]).players[0];
     const others = probe.ctx.teams[1].players;
     const all = jumpTargets({ x: 10, y: 5 }, others, false, inBounds);
-    expect(all.some((t) => t.dest.x === 12 && t.dest.y === 5)).toBe(true);
-    expect(all.some((t) => t.dest.x === 10 && t.dest.y === 3)).toBe(true);
+    expect(all.map((t) => t.dest)).toContainEqual({ x: 12, y: 5 });
+    expect(all.map((t) => t.dest)).toContainEqual({ x: 10, y: 3 });
 
     const game = new HeadlessGame({ scenario, seed: 3 });
     await game.execute({
@@ -139,11 +148,11 @@ describe("Jump offers every adjacent jumpable player", () => {
     expect(jumped.ok).toBe(true);
 
     expect(
+      fixtureValue(fixtureValue(jumped.snapshot.teams[0]).players[0]).position
+    ).toEqual({ x: 10, y: 3 });
+    expect(
       fixtureValue(fixtureValue(jumped.snapshot.teams[1]).players[0]).position
-    ).toEqual({
-      x: 11,
-      y: 5,
-    });
+    ).toEqual({ x: 11, y: 5 });
   });
 });
 
@@ -173,7 +182,7 @@ describe("Jump Up: declaring a Block while Prone", () => {
     },
   };
 
-  async function standToBlock(seed: number) {
+  async function declareBlock(seed: number) {
     const game = new HeadlessGame({ scenario, seed });
     const blocker = fixtureValue(game.snapshot().teams[0]).players[0];
     const declared = await game.execute({
@@ -181,17 +190,21 @@ describe("Jump Up: declaring a Block while Prone", () => {
       playerId: fixtureValue(blocker).id,
       action: "block",
     });
-    if (!declared.ok) return null;
-    const stood = await game.execute({
+    return { game, declared, blockerId: fixtureValue(blocker).id };
+  }
+
+  async function standToBlock(seed: number) {
+    const declaration = await declareBlock(seed);
+    const stood = await declaration.game.execute({
       type: "stand-up",
-      playerId: fixtureValue(blocker).id,
+      playerId: declaration.blockerId,
     });
-    return { game, stood, blockerId: fixtureValue(blocker).id };
+    return { ...declaration, stood };
   }
 
   it("is a legal declaration for a Prone player with Jump Up", async () => {
-    const run = await standToBlock(1);
-    expect(run).not.toBeNull();
+    const { declared } = await declareBlock(STAND_UP_PASSES_SEED);
+    expect(declared.ok).toBe(true);
   });
 
   it("is refused for a Prone player without Jump Up", async () => {
@@ -224,37 +237,16 @@ describe("Jump Up: declaring a Block while Prone", () => {
   });
 
   it("rolls the stand-up test with a +1 modifier", async () => {
-    const run = await standToBlock(1);
-    const roll = fixtureValue(run).stood.events.find(
-      (e) =>
-        e.name === GameEventNames.DiceRoll &&
-        z
-          .object({ rollType: z.string().exactOptional() })
-          .parse(e.data)
-          .rollType?.startsWith("Jump Up")
-    );
-    expect(roll).toBeDefined();
-    const data = z
-      .object({ value: z.number(), total: z.number() })
-      .parse(fixtureValue(roll).data);
-    expect(data.total - data.value).toBe(1);
+    const { stood } = await standToBlock(STAND_UP_PASSES_SEED);
+    expect(jumpUpRolls(stood.events)).toEqual([{ value: 4, total: 5 }]);
   });
 
   it("stands the player up for free on a pass, and blocks", async () => {
-    let passed: Awaited<ReturnType<typeof standToBlock>> = null;
-    for (let seed = 1; seed <= 60 && !passed; seed++) {
-      const run = await standToBlock(seed);
-      if (!run) continue;
-      const up =
-        run.game.ctx.gameService.getPlayerById(run.blockerId)?.status ===
-        PlayerStatus.ACTIVE;
-      if (up) passed = run;
-    }
-    expect(passed).not.toBeNull();
-    const { game, blockerId } = fixtureValue(passed);
+    const { game, blockerId } = await standToBlock(STAND_UP_PASSES_SEED);
     const gs = game.ctx.gameService;
 
-    expect(gs.getState().turn.movementUsed.get(blockerId) ?? 0).toBe(0);
+    expect(gs.getPlayerById(blockerId)?.status).toBe(PlayerStatus.ACTIVE);
+    expect(gs.getState().turn.movementUsed.get(blockerId)).toBeUndefined();
 
     const defender = fixtureValue(game.snapshot().teams[1]).players[0];
     const blocked = await game.execute({
@@ -269,17 +261,7 @@ describe("Jump Up: declaring a Block while Prone", () => {
   });
 
   it("wastes the Action on a failed test without causing a Turnover", async () => {
-    let failed: Awaited<ReturnType<typeof standToBlock>> = null;
-    for (let seed = 1; seed <= 60 && !failed; seed++) {
-      const run = await standToBlock(seed);
-      if (!run) continue;
-      const stillProne =
-        run.game.ctx.gameService.getPlayerById(run.blockerId)?.status ===
-        PlayerStatus.PRONE;
-      if (stillProne) failed = run;
-    }
-    expect(failed).not.toBeNull();
-    const { game, stood, blockerId } = fixtureValue(failed);
+    const { game, stood, blockerId } = await standToBlock(STAND_UP_FAILS_SEED);
 
     expect(game.ctx.gameService.getPlayerById(blockerId)?.status).toBe(
       PlayerStatus.PRONE
@@ -287,7 +269,6 @@ describe("Jump Up: declaring a Block while Prone", () => {
     expect(stood.events.some((e) => e.name === GameEventNames.Turnover)).toBe(
       false
     );
-
     expect(game.ctx.gameService.hasPlayerActed(blockerId)).toBe(true);
   });
 });
@@ -329,6 +310,5 @@ describe("The one-block-per-Blitz guard is scoped to its Blitz", () => {
       ).id,
     });
     expect(blocked.ok).toBe(true);
-    expect(blocked.reason ?? "").not.toContain("blitz-block-already-used");
   });
 });

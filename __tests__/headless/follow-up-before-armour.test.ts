@@ -35,6 +35,17 @@ const rolls = (events: EmittedEvent[]) =>
     .filter((e) => e.name === "diceRoll")
     .map((e) => DiceRoll.parse(e.data).rollType);
 
+const memoryRepository = (saves: MatchSave[]) => ({
+  read: () => saves.at(-1) ?? null,
+  write: (save: MatchSave) => {
+    saves.push(save);
+  },
+  clear: () => {
+    saves.length = 0;
+  },
+  describe: () => null,
+});
+
 describe("a Pow that pushes the target back", () => {
   it("asks for the follow-up before rolling the target's armour", async () => {
     const game = new HeadlessGame({ scenario, seed: POW_SEED });
@@ -69,16 +80,7 @@ describe("a Pow that pushes the target back", () => {
 
     const saves: MatchSave[] = [];
     const autosave = new MatchAutosave(game.ctx.eventBus, game.ctx.gameService, () => game.matchSave(), {
-      repository: {
-        read: () => saves.at(-1) ?? null,
-        write: (save) => {
-          saves.push(save);
-        },
-        clear: () => {
-          saves.length = 0;
-        },
-        describe: () => null,
-      },
+      repository: memoryRepository(saves),
       debounceMs: 10_000,
     });
     expect(await autosave.flushNow()).toBe(false);

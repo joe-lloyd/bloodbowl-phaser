@@ -38,14 +38,12 @@ describe("SB-M12: the Street Bowl crowd and Secret Weapons", () => {
     expect(s.player(1).injuries).toEqual([]);
   });
 
-  it("a Loner is dragged off on a 5", async () => {
-    const s = await endDrive("street-bowl", [5], { skills: [SkillType.LONER] });
-    expect(s.player(1).status).toBe(PlayerStatus.INJURED);
-  });
-
-  it("a Loner stays on a 6", async () => {
-    const s = await endDrive("street-bowl", [6], { skills: [SkillType.LONER] });
-    expect(s.player(1).status).toBe(PlayerStatus.RESERVE);
+  it.each([
+    ["a Loner is dragged off on a 5", 5, PlayerStatus.INJURED],
+    ["a Loner stays on a 6", 6, PlayerStatus.RESERVE],
+  ])("%s", async (_title, roll, status) => {
+    const s = await endDrive("street-bowl", [roll], { skills: [SkillType.LONER] });
+    expect(s.player(1).status).toBe(status);
   });
 });
 

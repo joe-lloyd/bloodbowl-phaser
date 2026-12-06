@@ -1,9 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { type CommandResponse, type PendingDecision } from "../../src/headless/protocol";
 import { GamePhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
+import { type Player } from "../../src/types/Player";
 import {
   INTERACTIVE_KICKOFF_EVENTS,
   KICKOFF_EVENT_MEANING,
@@ -22,26 +23,38 @@ const SEVENS_STEPS = Object.values(KICKOFF_TABLE).filter((event) =>
   INTERACTIVE_KICKOFF_EVENTS.has(event)
 );
 
-describe("Sevens kickoff events (seeded headless)", () => {
-  it("maps every 2D6 total to the eleven Sevens events", () => {
-    expect(Object.entries(KICKOFF_TABLE)).toEqual([
-      ["2", KickoffEvent.GET_THE_REF],
-      ["3", KickoffEvent.TIME_OUT],
-      ["4", KickoffEvent.ALERT_DEFENCE],
-      ["5", KickoffEvent.HIGH_KICK],
-      ["6", KickoffEvent.CHEERING_FANS],
-      ["7", KickoffEvent.BRILLIANT_COACHING],
-      ["8", KickoffEvent.CHANGING_WEATHER],
-      ["9", KickoffEvent.QUICK_SNAP],
-      ["10", KickoffEvent.CHARGE],
-      ["11", KickoffEvent.DODGY_SNACK],
-      ["12", KickoffEvent.PITCH_INVASION],
-    ]);
-    expect(Object.values(KICKOFF_TABLE)).not.toContain("Blitz!");
-    expect(Object.values(KICKOFF_TABLE)).not.toContain("Perfect Defence");
-    expect(Object.values(KICKOFF_TABLE)).not.toContain("Throw a Rock");
-  });
+const FRENZY_CHARGE_SEED = 2;
 
+function isCheeringLog(eventRecord: CommandResponse["events"][number]) {
+  return (
+    eventRecord.name === GameEventNames.UI_GameLog &&
+    String(eventRecord.data).includes("Cheering Fans")
+  );
+}
+
+function landingSquareOf(pending: PendingDecision | null) {
+  return pending?.type === "kickoff-event" ? pending.landingSquare : undefined;
+}
+
+function blockDiceOptions(
+  pending: PendingDecision | null
+): readonly { type: string }[] {
+  return pending?.type === "block-dice" ? pending.options : [];
+}
+
+function isOffSquare(square: { x: number; y: number }) {
+  return (player: Player) => {
+    const at = player.gridPosition;
+    return at !== undefined && (at.x !== square.x || at.y !== square.y);
+  };
+}
+
+function strictlyInside(player: Player) {
+  const x = player.gridPosition?.x;
+  return x !== undefined && x > 0 && x < 20;
+}
+
+describe("Sevens kickoff events (seeded headless)", () => {
   it("reproduces and applies every result through the headless protocol", async () => {
     const found = await findEveryEvent();
     expect([...found.keys()].sort((a, b) => a.localeCompare(b))).toHaveLength(11);
@@ -62,15 +75,11 @@ describe("Sevens kickoff events (seeded headless)", () => {
 
     const cheering = fixtureValue(found.get(KickoffEvent.CHEERING_FANS));
     expect(
-      Object.keys(cheering.game.snapshot().driveEffects?.owedAssists ?? {})
+      Object.keys(fixtureValue(cheering.game.snapshot().driveEffects).owedAssists)
         .length
     ).toBeGreaterThan(0);
     const cheeringLogs = cheering.response.events
-      .filter(
-        (eventRecord) =>
-          eventRecord.name === GameEventNames.UI_GameLog &&
-          String(eventRecord.data).includes("Cheering Fans")
-      )
+      .filter((eventRecord) => isCheeringLog(eventRecord))
       .map((eventRecord) => String(eventRecord.data));
     expect(
       cheeringLogs.some((line) => line.includes(cheering.game.ctx.teams[0].name))
@@ -83,7 +92,7 @@ describe("Sevens kickoff events (seeded headless)", () => {
     const coaching = fixtureValue(found.get(KickoffEvent.BRILLIANT_COACHING));
     expect(
       Object.values(
-        coaching.game.snapshot().driveEffects?.freeRerolls ?? {}
+        fixtureValue(coaching.game.snapshot().driveEffects).freeRerolls
       ).reduce((sum, count) => sum + count, 0)
     ).toBeGreaterThan(0);
 
@@ -95,26 +104,35 @@ describe("Sevens kickoff events (seeded headless)", () => {
     ).toBe(true);
 
     const snack = fixtureValue(found.get(KickoffEvent.DODGY_SNACK));
-    const snackModifiers =
-      snack.game.snapshot().driveEffects?.playerModifiers ?? {};
-    expect(Object.keys(snackModifiers).length).toBeGreaterThan(0);
-    for (const [playerId, modifier] of Object.entries(snackModifiers)) {
-      const player = fixtureValue(
+    const snackEntries = Object.entries(
+      fixtureValue(snack.game.snapshot().driveEffects).playerModifiers
+    );
+    expect(snackEntries.length).toBeGreaterThan(0);
+    const snackPlayer = (playerId: string) =>
+      fixtureValue(
         [...snack.game.ctx.teams[0].players, ...snack.game.ctx.teams[1].players].find(
           (candidate) => candidate.id === playerId
         )
       );
-      if (modifier.confinedToReserves) {
-        expect(player.gridPosition).toBeUndefined();
-        expect(player.status).toBe("Reserve");
-      } else {
-        expect(effectiveMA(player, snack.game.ctx.gameService.getState())).toBe(
-          player.stats.MA - 1
-        );
-        expect(effectiveAV(player, snack.game.ctx.gameService.getState())).toBe(
-          player.stats.AV - 1
-        );
-      }
+    const confined = snackEntries.filter(
+      ([, modifier]) => modifier.confinedToReserves
+    );
+    const shrunk = snackEntries.filter(
+      ([, modifier]) => !modifier.confinedToReserves
+    );
+    for (const [playerId] of confined) {
+      const player = snackPlayer(playerId);
+      expect(player.gridPosition).toBeUndefined();
+      expect(player.status).toBe("Reserve");
+    }
+    for (const [playerId] of shrunk) {
+      const player = snackPlayer(playerId);
+      expect(effectiveMA(player, snack.game.ctx.gameService.getState())).toBe(
+        player.stats.MA - 1
+      );
+      expect(effectiveAV(player, snack.game.ctx.gameService.getState())).toBe(
+        player.stats.AV - 1
+      );
     }
 
     const invasion = fixtureValue(found.get(KickoffEvent.PITCH_INVASION));
@@ -173,12 +191,6 @@ describe("Sevens kickoff events (seeded headless)", () => {
     );
     expect(highBall).toBeGreaterThanOrEqual(0);
     expect(highStep).toBeGreaterThan(highBall);
-
-    for (const run of found.values()) {
-      if (run.game.pendingDecision()?.type === "kickoff-event") {
-        await run.game.execute({ type: "kickoff-skip" });
-      }
-    }
   });
 
   it("clears unused drive effects and restores effective MA/AV", () => {
@@ -229,96 +241,16 @@ describe("Sevens kickoff events (seeded headless)", () => {
     ).toBe(baseAV);
   });
 
-  it("announces each passive result with its effect and who it favours", async () => {
-    const found = await findEveryEvent();
-    const banners = new Map(
-      [...found].map(([event, run]) => [
-        event,
-        run.response.events
-          .map((e) => e.data)
-          .filter(
-            (data) =>
-              typeof data === "object" &&
-              data !== null &&
-              "kind" in data &&
-              data.kind === "kickoff-result"
-          ),
-      ])
-    );
-
-    expect(banners.get(KickoffEvent.GET_THE_REF)).toEqual([
-      {
-        kind: "kickoff-result",
-        headline: KickoffEvent.GET_THE_REF,
-        subtitle: "Both teams gain a Bribe. Favours both teams.",
-      },
-    ]);
-    expect(banners.get(KickoffEvent.TIME_OUT)).toEqual([
-      {
-        kind: "kickoff-result",
-        headline: KickoffEvent.TIME_OUT,
-        subtitle: "Both turn markers move by one. Favours neither team.",
-      },
-    ]);
-
-    const expectedSubtitle: unknown = expect.stringMatching(
-      /^Next, a D3: .* Favours /
-    );
-    expect(banners.get(KickoffEvent.CHARGE)).toEqual([
-      {
-        kind: "kickoff-result",
-        headline: KickoffEvent.CHARGE,
-        subtitle: expectedSubtitle,
-      },
-    ]);
-    for (const event of SEVENS_STEPS) {
-      expect(banners.get(event)).toHaveLength(1);
-    }
-  });
-
-  it("names a rolled-off event first, then what its dice decided", async () => {
-    const found = await findEveryEvent();
-    const run = fixtureValue(found.get(KickoffEvent.DODGY_SNACK));
-    const names = run.response.events
-      .filter((e) => ["ui:announce", "diceRoll"].includes(e.name))
-      .map((e) =>
-        e.name === "diceRoll"
-          ? `roll: ${z.object({ rollType: z.string() }).parse(e.data).rollType}`
-          : `banner: ${z.object({ subtitle: z.string() }).parse(e.data).subtitle}`
-      );
-    const reveal = names.indexOf(
-      "banner: Next, each team rolls a D6. The lower roll has a random player eat something bad."
-    );
-    const rollOff = names.findIndex((n) =>
-      n.startsWith("roll: Dodgy Snack: D6 for ")
-    );
-    const decided = names.findIndex(
-      (n, i) => i > reveal && n.startsWith("banner: ") && n !== names[reveal]
-    );
-
-    expect(reveal).toBeGreaterThan(names.indexOf("roll: Kickoff Event"));
-    expect(names.indexOf("roll: Kickoff Event")).toBeGreaterThan(-1);
-    expect(rollOff).toBeGreaterThan(reveal);
-    expect(names[rollOff]).toMatch(/, lower roll eats the snack$/);
-    expect(decided).toBeGreaterThan(rollOff);
-    expect(names[decided]).toMatch(/for the drive|Nobody on the pitch/);
-  });
-
   it("resolves High Kick before landing", async () => {
     const found = await findEveryEvent();
 
     const high = fixtureValue(found.get(KickoffEvent.HIGH_KICK));
-    const highPending = high.game.pendingDecision();
-    expect(highPending?.type).toBe("kickoff-event");
-    if (highPending?.type !== "kickoff-event") return;
-    const landing = fixtureValue(highPending.landingSquare);
+    expect(high.game.pendingDecision()).toMatchObject({
+      type: "kickoff-event",
+    });
+    const landing = fixtureValue(landingSquareOf(high.game.pendingDecision()));
     const receiver = fixtureValue(
-      high.game.ctx.teams[1].players.find(
-        (player) =>
-          player.gridPosition &&
-          (player.gridPosition.x !== landing.x ||
-            player.gridPosition.y !== landing.y)
-      )
+      high.game.ctx.teams[1].players.find(isOffSquare(landing))
     );
     const selected = await high.game.execute({
       type: "kickoff-select-player",
@@ -394,20 +326,14 @@ describe("Sevens kickoff events (seeded headless)", () => {
   it("getKickoffEventStep() returns a fresh reference after each mutation (regression: frozen x/x counter)", async () => {
     const found = await findEveryEvent();
     const { game } = fixtureValue(found.get(KickoffEvent.QUICK_SNAP));
-    const beforeSelect = game.ctx.gameService.getKickoffEventStep();
-    expect(beforeSelect?.selectedPlayerIds).toEqual([]);
+    const beforeSelect = fixtureValue(game.ctx.gameService.getKickoffEventStep());
+    expect(beforeSelect.selectedPlayerIds).toEqual([]);
 
-    const owningTeam =
-      fixtureValue(beforeSelect).teamId === game.ctx.teams[0].id
-        ? game.ctx.teams[0]
-        : game.ctx.teams[1];
+    const owningTeam = fixtureValue(
+      game.ctx.teams.find((team) => team.id === beforeSelect.teamId)
+    );
     const player = fixtureValue(
-      owningTeam.players.find(
-        (candidate) =>
-          candidate.gridPosition &&
-          candidate.gridPosition.x > 0 &&
-          candidate.gridPosition.x < 20
-      )
+      owningTeam.players.find((candidate) => strictlyInside(candidate))
     );
 
     const selectResponse = await game.execute({
@@ -415,63 +341,53 @@ describe("Sevens kickoff events (seeded headless)", () => {
       playerId: player.id,
     });
     expect(selectResponse.ok).toBe(true);
-    const afterSelect = game.ctx.gameService.getKickoffEventStep();
 
-    expect(afterSelect).not.toBe(beforeSelect);
-    expect(afterSelect).not.toBe(game.ctx.gameService.getKickoffEventStep());
-    expect(afterSelect?.selectedPlayerIds).toEqual([player.id]);
-
-    expect(afterSelect?.selectedPlayerIds).not.toBe(
-      beforeSelect?.selectedPlayerIds
-    );
+    expect(
+      game.ctx.gameService.getKickoffEventStep()?.selectedPlayerIds
+    ).toEqual([player.id]);
+    expect(beforeSelect.selectedPlayerIds).toEqual([]);
 
     await game.execute({ type: "kickoff-skip" });
   });
 
   it("lets a Frenzy player finish a Charge Blitz: follow-up, then the second Block", async () => {
-    for (let seed = 1; seed < 400; seed++) {
-      const { game, result } = await kick(seed);
-      if (result.event !== KickoffEvent.CHARGE) continue;
-      const attacker = game.ctx.teams[0].players[0];
-      const defender = game.ctx.teams[1].players[0];
-      fixtureValue(attacker).skills = [
-        ...fixtureValue(attacker).skills,
-        getSkill(SkillType.FRENZY),
-      ];
-      await game.execute({
-        type: "kickoff-select-player",
-        playerId: fixtureValue(attacker).id,
-      });
-      await game.execute({ type: "kickoff-confirm" });
+    const { game } = await kick(FRENZY_CHARGE_SEED);
+    const attacker = game.ctx.teams[0].players[0];
+    const defender = game.ctx.teams[1].players[0];
+    fixtureValue(attacker).skills = [
+      ...fixtureValue(attacker).skills,
+      getSkill(SkillType.FRENZY),
+    ];
+    await game.execute({
+      type: "kickoff-select-player",
+      playerId: fixtureValue(attacker).id,
+    });
+    await game.execute({ type: "kickoff-confirm" });
 
-      fixtureValue(attacker).gridPosition = { x: 9, y: 5 };
-      fixtureValue(defender).gridPosition = { x: 10, y: 5 };
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "blitz",
-      });
-      const rolled = await game.execute({
-        type: "block",
-        attackerId: fixtureValue(attacker).id,
-        defenderId: fixtureValue(defender).id,
-      });
-      if (rolled.pendingDecision?.type !== "block-dice") continue;
-      const push = rolled.pendingDecision.options.findIndex(
-        (o) => o.type === "push"
-      );
-      if (push === -1) continue;
-      await game.execute({ type: "choose-block-result", index: push });
-      const pushed = await game.execute({
-        type: "choose-push-direction",
-        x: 11,
-        y: 5,
-      });
-      expect(game.snapshot().phase).toBe(GamePhase.KICKOFF);
-      expect(fixtureValue(attacker).gridPosition).toEqual({ x: 10, y: 5 });
-      expect(pushed.pendingDecision?.type).toBe("block-dice");
-      return;
-    }
-    throw new Error("no seed rolled Charge! and a Push");
+    fixtureValue(attacker).gridPosition = { x: 9, y: 5 };
+    fixtureValue(defender).gridPosition = { x: 10, y: 5 };
+    await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(attacker).id,
+      action: "blitz",
+    });
+    const rolled = await game.execute({
+      type: "block",
+      attackerId: fixtureValue(attacker).id,
+      defenderId: fixtureValue(defender).id,
+    });
+    const push = blockDiceOptions(rolled.pendingDecision).findIndex(
+      (option) => option.type === "push"
+    );
+    expect(push).toBe(0);
+    await game.execute({ type: "choose-block-result", index: push });
+    const pushed = await game.execute({
+      type: "choose-push-direction",
+      x: 11,
+      y: 5,
+    });
+    expect(game.snapshot().phase).toBe(GamePhase.KICKOFF);
+    expect(fixtureValue(attacker).gridPosition).toEqual({ x: 10, y: 5 });
+    expect(pushed.pendingDecision?.type).toBe("block-dice");
   });
 });

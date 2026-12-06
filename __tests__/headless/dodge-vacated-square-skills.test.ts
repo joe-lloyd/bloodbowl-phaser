@@ -72,27 +72,42 @@ const destinationOnly = { x: 12, y: 5 };
 const bothSquares = { x: 11, y: 4 };
 
 describe("skills of the vacated square's markers", () => {
-  it("Tackle does not fire from a player marking only the destination", async () => {
-    const response = await dodge(SkillType.TACKLE, destinationOnly);
-    expect(triggered(response, SkillType.TACKLE)).toBe(false);
-  });
+  it.each([
+    {
+      skill: SkillType.TACKLE,
+      marks: "only the destination",
+      at: destinationOnly,
+      fires: false,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.TACKLE,
+      marks: "the vacated square",
+      at: bothSquares,
+      fires: true,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.PREHENSILE_TAIL,
+      marks: "only the destination",
+      at: destinationOnly,
+      fires: false,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.PREHENSILE_TAIL,
+      marks: "the vacated square",
+      at: bothSquares,
+      fires: true,
+      modifier: -2,
+    },
+  ])(
+    "$skill from a player marking $marks: fires $fires, dodge modifier $modifier",
+    async ({ skill, at, fires, modifier }) => {
+      const response = await dodge(skill, at);
 
-  it("Tackle fires from a player marking the vacated square", async () => {
-    const response = await dodge(SkillType.TACKLE, bothSquares);
-    expect(triggered(response, SkillType.TACKLE)).toBe(true);
-  });
-
-  it("Prehensile Tail does not fire from a player marking only the destination", async () => {
-    const response = await dodge(SkillType.PREHENSILE_TAIL, destinationOnly);
-    expect(triggered(response, SkillType.PREHENSILE_TAIL)).toBe(false);
-
-    expect(dodgeModifier(response)).toBe(-1);
-  });
-
-  it("Prehensile Tail fires from a player marking the vacated square", async () => {
-    const response = await dodge(SkillType.PREHENSILE_TAIL, bothSquares);
-    expect(triggered(response, SkillType.PREHENSILE_TAIL)).toBe(true);
-
-    expect(dodgeModifier(response)).toBe(-2);
-  });
+      expect(triggered(response, skill)).toBe(fires);
+      expect(dodgeModifier(response)).toBe(modifier);
+    }
+  );
 });
