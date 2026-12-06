@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readLobby } from "../../src/boundary/firebaseLobby";
 import { DEFAULT_SETTINGS } from "../../src/firebase/lobby";
 import { currentLobby, vacateWhenGuestLeaves } from "../../src/ui/components/pages/lobbyChoices";
+import { registerFirebaseEnv } from "../utils/firebase-env";
 
 type Data = Record<string, unknown>;
 
@@ -58,16 +59,7 @@ const seatedLobby = (status: "lobby" | "active"): Data => ({
   createdAt: null,
 });
 
-beforeAll(() => {
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-key");
-  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.firebaseapp.com");
-  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
-  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
-});
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
+registerFirebaseEnv();
 
 beforeEach(() => {
   store.docs.clear();

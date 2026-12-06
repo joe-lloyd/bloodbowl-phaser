@@ -21,6 +21,12 @@ function leagueOf(competition: CompetitionDoc): LeagueDoc {
   return competition;
 }
 
+async function readyForNextSeason(leagueId: string) {
+  const ready = leagueOf(fixtureValue(await getCompetition("league", leagueId)));
+  expect(waitingForRedraft(ready)).toEqual([]);
+  return ready;
+}
+
 describe("a local league's next season", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -77,8 +83,7 @@ describe("a local league's next season", () => {
       await confirmLeagueRedraft(team.id, computerRedraftChoice(current, budget));
       expect(getTeamById(team.id)?.pendingRedraft).toBeUndefined();
     }
-    const ready = leagueOf(fixtureValue(await getCompetition("league", league.id)));
-    expect(waitingForRedraft(ready)).toEqual([]);
+    const ready = await readyForNextSeason(league.id);
 
     const next = await startNextSeason(ready);
 
@@ -101,9 +106,7 @@ describe("a local league's next season", () => {
     const current = fixtureValue(getTeamById(anvils.id));
     const budget = pendingRedraftBudget(current, fixtureValue(current.pendingRedraft));
     await confirmLeagueRedraft(anvils.id, computerRedraftChoice(current, budget));
-    const ready = leagueOf(fixtureValue(await getCompetition("league", league.id)));
-
-    expect(waitingForRedraft(ready)).toEqual([]);
+    const ready = await readyForNextSeason(league.id);
     const next = await startNextSeason(ready);
     expect(next.entrants.map((entrant) => entrant.teamId)).not.toContain(tusks.id);
     expect(next.entrants).toHaveLength(3);

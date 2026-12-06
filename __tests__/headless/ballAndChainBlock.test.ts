@@ -109,6 +109,20 @@ const dice = (response: CommandResponse): string[] =>
 const straight = (response: CommandResponse) =>
   dice(response).some((d) => /^Ball & Chain Deviation: [34]$/.test(d));
 
+async function collide(game: HeadlessGame, fanaticId: string) {
+  await declare(game, fanaticId);
+  const response = await swing(game, fanaticId, EAST);
+  expect(straight(response)).toBe(true);
+  return response;
+}
+
+async function declareAndSwingThree(game: HeadlessGame, fanaticId: string) {
+  await declare(game, fanaticId);
+  for (let square = 0; square < 3; square++) {
+    await swing(game, fanaticId, EAST);
+  }
+}
+
 const blockOptions = (response: CommandResponse) =>
   response.pendingDecision?.type === "block-dice"
     ? response.pendingDecision.options
@@ -146,9 +160,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
       seed: BOUNCE_SEED,
       team2: [{ playerIndex: 0, x: 11, y: 5, hasBall: true }],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const collision = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(collision)).toBe(true);
+    const collision = await collide(game, fixtureValue(fanatic).id);
     expect(collision.pendingDecision?.type).toBe("block-dice");
     const pow = optionIndex(collision, "pow");
     expect(pow).toBeGreaterThanOrEqual(0);
@@ -175,9 +187,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
       seed: WRESTLE_SEED,
       team1: [{ playerIndex: 1, x: 11, y: 5, skills: [SkillType.WRESTLE] }],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const collision = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(collision)).toBe(true);
+    const collision = await collide(game, fixtureValue(fanatic).id);
     const bothDown = optionIndex(collision, "both-down");
     expect(bothDown).toBeGreaterThanOrEqual(0);
     const offer = await game.execute({
@@ -212,9 +222,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
       fanaticSkills: [SkillType.PILE_DRIVER],
       team2: [{ playerIndex: 0, x: 11, y: 5 }],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const collision = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(collision)).toBe(true);
+    const collision = await collide(game, fixtureValue(fanatic).id);
     const pow = optionIndex(collision, "pow");
     expect(pow).toBeGreaterThanOrEqual(0);
     await game.execute({ type: "choose-block-result", index: pow });
@@ -290,9 +298,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
         { playerIndex: 0, x: 11, y: 5, skills: [SkillType.FOUL_APPEARANCE] },
       ],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const response = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(response)).toBe(true);
+    const response = await collide(game, fixtureValue(fanatic).id);
     expect(dice(response).filter((d) => d.startsWith("Foul Appearance"))).toEqual(
       []
     );
@@ -306,9 +312,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
       team2Roster: fixtureValue(slot).roster,
       team2: [{ playerIndex: fixtureValue(slot).playerIndex, x: 11, y: 5 }],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const response = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(response)).toBe(true);
+    const response = await collide(game, fixtureValue(fanatic).id);
     const push = optionIndex(response, "push");
     expect(push).toBeGreaterThanOrEqual(0);
     await game.execute({ type: "choose-block-result", index: push });
@@ -340,9 +344,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
         { playerIndex: 3, x: 12, y: 6 },
       ],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const response = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(response)).toBe(true);
+    const response = await collide(game, fixtureValue(fanatic).id);
     const push = optionIndex(response, "push");
     expect(push).toBeGreaterThanOrEqual(0);
     const [target, , behind] = game.ctx.teams[1].players;
@@ -385,9 +387,7 @@ describe("a Ball & Chain collision is a normal Block", () => {
       seed: TEAM_MATE_SEED,
       team1: [{ playerIndex: 1, x: 11, y: 5 }],
     });
-    await declare(game, fixtureValue(fanatic).id);
-    const response = await swing(game, fixtureValue(fanatic).id, EAST);
-    expect(straight(response)).toBe(true);
+    const response = await collide(game, fixtureValue(fanatic).id);
     expect(response.pendingDecision).toMatchObject({
       type: "block-dice",
       chooserTeamId: game.ctx.teams[0].id,
@@ -455,10 +455,7 @@ describe("Ball & Chain movement", () => {
       fanaticSkills: [SkillType.STEADY_FOOTING],
     });
     game.ctx.teams[0].rerolls = 0;
-    await declare(game, fixtureValue(fanatic).id);
-    for (let square = 0; square < 3; square++) {
-      await swing(game, fixtureValue(fanatic).id, EAST);
-    }
+    await declareAndSwingThree(game, fixtureValue(fanatic).id);
     expect(fixtureValue(fanatic).status).toBe(PlayerStatus.ACTIVE);
 
     const response = await swing(game, fixtureValue(fanatic).id, EAST);
@@ -480,10 +477,7 @@ describe("Ball & Chain movement", () => {
       seed: FALL_OVER_SEED,
       at: { x: 5, y: 5 },
     });
-    await declare(game, fixtureValue(fanatic).id);
-    for (let square = 0; square < 3; square++) {
-      await swing(game, fixtureValue(fanatic).id, EAST);
-    }
+    await declareAndSwingThree(game, fixtureValue(fanatic).id);
     expect(fixtureValue(fanatic).status).toBe(PlayerStatus.ACTIVE);
     const from = { ...fixtureValue(fixtureValue(fanatic).gridPosition) };
     const response = await swing(game, fixtureValue(fanatic).id, EAST);

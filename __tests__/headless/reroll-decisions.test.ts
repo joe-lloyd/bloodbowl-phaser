@@ -14,6 +14,8 @@ import { type Team } from "../../src/types/Team";
 import { type Player } from "../../src/types/Player";
 import { teamRerollsLeft } from "../../src/game/teamRerolls";
 import type { EmittedEvent } from "../../src/headless/protocol";
+import { eventsNamed, hasEvent } from "../utils/headless-events";
+import { declareAndMove } from "../utils/headless-moves";
 
 const scenario: Scenario = {
   id: "reroll-pickup",
@@ -48,16 +50,7 @@ function newGame(seed: number, rerolls = 3): HeadlessGame {
 
 async function moveOntoBall(game: HeadlessGame) {
   const mover = fixtureValue(game.snapshot().teams[0]).players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(mover).id,
-    action: "move",
-  });
-  return game.execute({
-    type: "move",
-    playerId: fixtureValue(mover).id,
-    path: [{ x: 5, y: 5 }],
-  });
+  return declareAndMove(game, fixtureValue(mover).id, [{ x: 5, y: 5 }]);
 }
 
 async function findOfferSeed(): Promise<number> {
@@ -127,9 +120,7 @@ describe("reroll decisions (headless protocol)", () => {
     expect(declined.ok).toBe(true);
     expect(declined.pendingDecision).toBeNull();
 
-    expect(
-      declined.events.filter((e) => e.name === GameEventNames.Turnover)
-    ).toHaveLength(1);
+    expect(eventsNamed(declined.events, GameEventNames.Turnover)).toHaveLength(1);
     expect(declined.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
     expect(fixtureValue(game.snapshot().teams[0]).rerolls).toBe(3);
     expect(
@@ -175,9 +166,7 @@ describe("reroll decisions (headless protocol)", () => {
     const moved = await moveOntoBall(game);
 
     expect(moved.pendingDecision).toBeNull();
-    expect(
-      moved.events.filter((e) => e.name === GameEventNames.Turnover)
-    ).toHaveLength(1);
+    expect(eventsNamed(moved.events, GameEventNames.Turnover)).toHaveLength(1);
   });
 
   it("a team reroll is usable once per team turn", async () => {
@@ -189,19 +178,10 @@ describe("reroll decisions (headless protocol)", () => {
     expect(pickupResults(accepted.events)).toEqual([true]);
 
     const dodger = fixtureValue(game.snapshot().teams[0]).players[1];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(dodger).id,
-      action: "move",
-    });
-    const dodged = await game.execute({
-      type: "move",
-      playerId: fixtureValue(dodger).id,
-      path: [{ x: 15, y: 3 }],
-    });
-    expect(
-      dodged.events.some((e) => e.name === GameEventNames.PlayerKnockedDown)
-    ).toBe(true);
+    const dodged = await declareAndMove(game, fixtureValue(dodger).id, [
+      { x: 15, y: 3 },
+    ]);
+    expect(hasEvent(dodged.events, GameEventNames.PlayerKnockedDown)).toBe(true);
     expect(dodged.pendingDecision).toBeNull();
     expect(fixtureValue(game.snapshot().teams[0]).rerolls).toBe(2);
   });

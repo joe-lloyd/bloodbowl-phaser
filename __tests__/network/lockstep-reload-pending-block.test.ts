@@ -1,11 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
-import {
-  createSimGame,
-  grantSimInducements,
-  runMatch,
-} from "../../src/simulation/runMatch";
-import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
+import type { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import { stateChecksum } from "../../src/headless/checksum";
 import {
   type HeadlessCommand,
@@ -13,14 +8,7 @@ import {
 } from "../../src/headless/protocol";
 import { LockstepSession } from "../../src/network/LockstepSession";
 import { createInMemoryTransportPair } from "../../src/network/transport";
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-async function settle(...sessions: LockstepSession[]) {
-  for (let i = 0; i < 3; i++) {
-    await tick();
-    for (const session of sessions) await session.whenIdle();
-  }
-}
+import { recordMatch, relay, settle } from "../utils/lockstepHarness";
 
 type SimGame = ReturnType<typeof createSimGame>;
 type Transport = ReturnType<typeof createInMemoryTransportPair>[number];
@@ -39,15 +27,6 @@ function sessionFor(game: SimGame, end: Transport, side: "host" | "guest") {
     peerTeamId: peer,
     hostTeamId: game.ctx.teams[0].id,
   });
-}
-
-async function relay(
-  host: LockstepSession,
-  guest: LockstepSession,
-  command: HeadlessCommand
-) {
-  const hostResult = await host.run(command);
-  if (!hostResult.ok) await guest.run(command);
 }
 
 interface Pair {
@@ -90,21 +69,7 @@ describe.each([
   (decision, reply, what) => {
     it(`lets the coach give ${what} after the hello catches it up`, async () => {
       const seed = 5151;
-      const recording = await runMatch({
-        seed,
-        rosters: ["Human", "Orc"],
-        coaches: [heuristicCoach, heuristicCoach],
-      });
-      const build = async () => {
-        const game = createSimGame(
-          seed,
-          recording.rosters,
-          recording.rerolls,
-          recording.lineup
-        );
-        await grantSimInducements(game);
-        return game;
-      };
+      const { recording, build } = await recordMatch(seed);
       const hostGame = await build();
       const guestGame = await build();
       const [hostEnd, guestEnd] = createInMemoryTransportPair();

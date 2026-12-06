@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GameEventNames } from "../../src/types/events";
 import { MatchResultsScreen } from "../../src/ui/components/hud/MatchResultsScreen";
 import {
@@ -16,6 +16,12 @@ import {
   setTeamRepository,
 } from "../../src/game/managers/TeamManager";
 import { resultsHarness, setup } from "./matchResultsScreenHarness";
+import {
+  activateBothTeams,
+  pressLabeled,
+  rollEveryMvp,
+} from "../utils/matchResultsActions";
+import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const firebase = vi.hoisted(() => ({
   signedIn: {
@@ -42,20 +48,15 @@ vi.mock("firebase/firestore", async (load) => ({
   setDoc: firebase.setDoc,
 }));
 
-beforeAll(() => {
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-key");
-  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.firebaseapp.com");
-  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
-  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
-});
-
-afterAll(() => {
-  vi.unstubAllEnvs();
-});
+registerFirebaseEnv();
 
 function failingWhen(failing: { current: boolean }) {
   return (): Promise<void> =>
     failing.current ? Promise.reject(new Error("Cloud offline")) : Promise.resolve();
+}
+
+function playedGamesOf(id: string) {
+  return fixtureValue(loadTeams().find((team) => team.id === id)).playedGames;
 }
 
 describe("MatchResultsScreen", () => {
@@ -77,12 +78,7 @@ describe("MatchResultsScreen", () => {
     } as unknown as OnlineMatch);
     try {
       await h.render();
-      const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Continue to Main Menu")
-      ));
-      await act(async () => {
-        exit.click();
-      });
+      await pressLabeled(h.container, "Continue to Main Menu");
       expect(clear).toHaveBeenCalledTimes(1);
     } finally {
       setActiveOnlineMatch(null);
@@ -102,12 +98,7 @@ describe("MatchResultsScreen", () => {
     try {
       await h.render();
       expect(firebase.setDoc).not.toHaveBeenCalled();
-      const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Continue to Main Menu")
-      ));
-      await act(async () => {
-        exit.click();
-      });
+      await pressLabeled(h.container, "Continue to Main Menu");
       expect(firebase.setDoc).toHaveBeenCalledWith(
         { path: "users/coach-uid" },
         { activeMatchCode: null },
@@ -123,12 +114,7 @@ describe("MatchResultsScreen", () => {
     saveTeams([structuredClone(team1), structuredClone(team2)]);
     const leaveFullTime = async () => {
       await h.render();
-      const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Continue to Main Menu")
-      ));
-      await act(async () => {
-        exit.click();
-      });
+      await pressLabeled(h.container, "Continue to Main Menu");
     };
     await leaveFullTime();
 
@@ -150,16 +136,9 @@ describe("MatchResultsScreen", () => {
     saveTeams([structuredClone(team1), structuredClone(team2)]);
 
     await h.render();
-    const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Continue to Main Menu")
-    ));
-    await act(async () => {
-      exit.click();
-    });
+    await pressLabeled(h.container, "Continue to Main Menu");
 
-    const played = (id: string) =>
-      fixtureValue(loadTeams().find((team) => team.id === id)).playedGames;
-    expect(played("team-1")).toMatchObject([
+    expect(playedGamesOf("team-1")).toMatchObject([
       {
         kind: "local",
         opponent: { name: "Bad Badgers" },
@@ -167,7 +146,7 @@ describe("MatchResultsScreen", () => {
         outcome: "win",
       },
     ]);
-    expect(played("team-2")).toMatchObject([
+    expect(playedGamesOf("team-2")).toMatchObject([
       { score: { own: 1, opponent: 2 }, outcome: "loss" },
     ]);
   });
@@ -194,12 +173,7 @@ describe("MatchResultsScreen", () => {
         </MemoryRouter>
       );
     });
-    const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Continue to Main Menu")
-    ));
-    await act(async () => {
-      exit.click();
-    });
+    await pressLabeled(h.container, "Continue to Main Menu");
     expect(h.container.textContent).toContain("Main menu");
   });
 
@@ -223,12 +197,7 @@ describe("MatchResultsScreen", () => {
     saveTeams([stored, structuredClone(team2)]);
 
     await h.render();
-    const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Continue to Main Menu")
-    ));
-    await act(async () => {
-      exit.click();
-    });
+    await pressLabeled(h.container, "Continue to Main Menu");
 
     const played = fixtureValue(fixtureValue(loadTeams().find(
       (team) => team.id === "team-1"
@@ -241,8 +210,7 @@ describe("MatchResultsScreen", () => {
   it("keeps the played game when a later save of the team fails", async () => {
     const { services, state, team1, team2 } = setup(true);
     state.score["team-1"] = 1;
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
     let cache = [structuredClone(team1), structuredClone(team2)];
     const storage = { current: false };
     const saveOutcome = failingWhen(storage);
@@ -255,25 +223,11 @@ describe("MatchResultsScreen", () => {
       deleteTeam: () => {},
     });
     await h.render();
-    const button = (text: string) =>
-      fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes(text)
-      ));
-    const rollButtons = [...h.container.querySelectorAll("button")].filter((b) =>
-      b.textContent?.includes("Roll MVP D6")
-    );
-    for (const roll of rollButtons)
-      await act(async () => {
-        roll.click();
-      });
-    await act(async () => {
-      button("Confirm and assign SPP").click();
-    });
+    await rollEveryMvp(h.container);
+    await pressLabeled(h.container, "Confirm and assign SPP");
 
     storage.current = true;
-    await act(async () => {
-      button("Continue to Main Menu").click();
-    });
+    await pressLabeled(h.container, "Continue to Main Menu");
 
     const played = (id: string) =>
       fixtureValue(fixtureValue(cache.find((team) => team.id === id)).playedGames);

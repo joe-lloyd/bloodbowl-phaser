@@ -82,8 +82,19 @@ async function resolve({
 }
 
 describe("Distracted players cannot use Active skills", () => {
-  it("a Standing Dodge player treats a Stumble as a Push", async () => {
-    const { game, attacker, defender } = setUp(SkillType.DODGE, false);
+  it.each([
+    {
+      claim: "a Standing Dodge player treats a Stumble as a Push",
+      distracted: false,
+      status: PlayerStatus.ACTIVE,
+    },
+    {
+      claim: "a Distracted Dodge player is Knocked Down by a Stumble",
+      distracted: true,
+      status: PlayerStatus.PRONE,
+    },
+  ])("$claim", async ({ distracted, status }) => {
+    const { game, attacker, defender } = setUp(SkillType.DODGE, distracted);
     await resolve({
       game: game,
       attacker: fixtureValue(attacker),
@@ -91,19 +102,7 @@ describe("Distracted players cannot use Active skills", () => {
       result: stumble,
     });
     expect(fixtureValue(defender).gridPosition).toEqual({ x: 12, y: 5 });
-    expect(fixtureValue(defender).status).toBe(PlayerStatus.ACTIVE);
-  });
-
-  it("a Distracted Dodge player is Knocked Down by a Stumble", async () => {
-    const { game, attacker, defender } = setUp(SkillType.DODGE, true);
-    await resolve({
-      game: game,
-      attacker: fixtureValue(attacker),
-      defender: fixtureValue(defender),
-      result: stumble,
-    });
-    expect(fixtureValue(defender).gridPosition).toEqual({ x: 12, y: 5 });
-    expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
+    expect(fixtureValue(defender).status).toBe(status);
   });
 
   it("a Distracted Block player is Knocked Down on a Both Down", async () => {

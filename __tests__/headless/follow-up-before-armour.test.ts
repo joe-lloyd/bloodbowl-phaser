@@ -1,32 +1,18 @@
 import { z } from "zod";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { type Scenario } from "../../src/types/Scenario";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import type { EmittedEvent } from "../../src/headless/protocol";
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { MatchAutosave } from "../../src/game/persistence/MatchAutosave";
 import { type MatchSave } from "../../src/headless/serialization";
+import { blockAndPush, blockScenario } from "../utils/pitchGame";
 
 const POW_SEED = 150;
 
-const scenario: Scenario = {
-  id: "follow-up-before-armour",
-  name: "Follow-up before armour",
-  description: "",
-  setup: {
-    team1Placements: [
-      { playerIndex: 0, x: 10, y: 5 },
-      { playerIndex: 1, x: 2, y: 12 },
-    ],
-    team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
-    activeTeam: "team1",
-    phase: GamePhase.PLAY,
-    subPhase: SubPhase.TURN_RECEIVING,
-    ballPosition: { x: 1, y: 1 },
-  },
-};
+const scenario = blockScenario("follow-up-before-armour", "Follow-up before armour", [
+  { playerIndex: 0, x: 10, y: 5 },
+  { playerIndex: 1, x: 2, y: 12 },
+]);
 
 const DiceRoll = z.object({ rollType: z.string() });
 
@@ -49,13 +35,7 @@ const memoryRepository = (saves: MatchSave[]) => ({
 describe("a Pow that pushes the target back", () => {
   it("asks for the follow-up before rolling the target's armour", async () => {
     const game = new HeadlessGame({ scenario, seed: POW_SEED });
-    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
-    const target = fixtureValue(game.ctx.teams[1].players[0]);
-    await game.execute({ type: "declare-action", playerId: attacker.id, action: "block" });
-    await game.execute({ type: "block", attackerId: attacker.id, defenderId: target.id });
-    await game.execute({ type: "choose-block-result", index: 0 });
-
-    const push = await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
+    const { attacker, defender: target, response: push } = await blockAndPush(game, { x: 12, y: 5 });
     expect(push.pendingDecision?.type).toBe("follow-up");
     expect(rolls(push.events)).toEqual([]);
     expect(target.status).toBe(PlayerStatus.ACTIVE);
@@ -71,12 +51,7 @@ describe("a Pow that pushes the target back", () => {
 
   it("is not autosaved while the follow-up waits", async () => {
     const game = new HeadlessGame({ scenario, seed: POW_SEED });
-    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
-    const target = fixtureValue(game.ctx.teams[1].players[0]);
-    await game.execute({ type: "declare-action", playerId: attacker.id, action: "block" });
-    await game.execute({ type: "block", attackerId: attacker.id, defenderId: target.id });
-    await game.execute({ type: "choose-block-result", index: 0 });
-    await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
+    await blockAndPush(game, { x: 12, y: 5 });
 
     const saves: MatchSave[] = [];
     const autosave = new MatchAutosave(game.ctx.eventBus, game.ctx.gameService, () => game.matchSave(), {

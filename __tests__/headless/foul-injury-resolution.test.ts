@@ -24,6 +24,15 @@ const statusChanges = (events: EmittedEvent[]) =>
     .filter((e) => e.name === GameEventNames.PlayerStatusChanged)
     .map((e) => StatusChange.parse(e.data));
 
+function expectNoBoardConflicts(game: HeadlessGame) {
+  expect(
+    findBoardStateConflicts(game.ctx.gameService.getState(), [
+      ...game.ctx.teams[0].players,
+      ...game.ctx.teams[1].players,
+    ])
+  ).toEqual([]);
+}
+
 function foulScenario(id: string): Scenario {
   return {
     id,
@@ -69,12 +78,7 @@ describe("A foul-caused KO reaches the KO box", () => {
     expect(fixtureValue(target).status).toBe(PlayerStatus.KO);
     expect(playerBoxOf(fixtureValue(target))).toBe("ko");
     expect(fixtureValue(target).gridPosition).toBeUndefined();
-    expect(
-      findBoardStateConflicts(game.ctx.gameService.getState(), [
-        ...game.ctx.teams[0].players,
-        ...game.ctx.teams[1].players,
-      ])
-    ).toEqual([]);
+    expectNoBoardConflicts(game);
     expect(statusChanges(response.events)).toContainEqual({
       id: fixtureValue(target).id,
       status: PlayerStatus.KO,
@@ -92,12 +96,7 @@ describe("A foul-caused Casualty reaches dead-and-injured", () => {
     expect(fixtureValue(target).status).toBe(PlayerStatus.INJURED);
     expect(playerBoxOf(fixtureValue(target))).toBe("casualty");
     expect(fixtureValue(target).gridPosition).toBeUndefined();
-    expect(
-      findBoardStateConflicts(game.ctx.gameService.getState(), [
-        ...game.ctx.teams[0].players,
-        ...game.ctx.teams[1].players,
-      ])
-    ).toEqual([]);
+    expectNoBoardConflicts(game);
     expect(response.events.map((e) => e.name)).toContain(
       GameEventNames.PlayerCasualtyInflicted
     );
@@ -117,12 +116,7 @@ describe("A sent-off player leaves the pitch", () => {
     expect(fixtureValue(fouler).status).toBe(PlayerStatus.REMOVED);
     expect(playerBoxOf(fixtureValue(fouler))).toBe("sent-off");
     expect(fixtureValue(fouler).gridPosition).toBeUndefined();
-    expect(
-      findBoardStateConflicts(game.ctx.gameService.getState(), [
-        ...game.ctx.teams[0].players,
-        ...game.ctx.teams[1].players,
-      ])
-    ).toEqual([]);
+    expectNoBoardConflicts(game);
     expect(statusChanges(response.events)).toContainEqual({
       id: fixtureValue(fouler).id,
       status: PlayerStatus.REMOVED,

@@ -15,10 +15,21 @@ import {
 } from "../../src/game/managers/TeamManager";
 import { TeamBuilder as TeamBuilderPage } from "../../src/ui/components/pages/TeamBuilder";
 import { leagueOf, resultsHarness, setup } from "./matchResultsScreenHarness";
+import {
+  activateBothTeams,
+  buttonLabeled,
+  buttonsLabeled,
+  pressButton,
+  pressLabeled,
+  rollEveryMvp,
+} from "../utils/matchResultsActions";
 
 function cloudSave(failing: { current: boolean }, written: Promise<void>) {
   return failing.current ? Promise.reject(new Error("Cloud offline")) : written;
 }
+
+const storedTeam = (id: string) =>
+  fixtureValue(loadTeams().find((team) => team.id === id));
 
 describe("MatchResultsScreen", () => {
   const h = resultsHarness();
@@ -55,8 +66,7 @@ describe("MatchResultsScreen", () => {
       },
       deleteTeam: () => {},
     });
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
     await act(async () => {
       h.root.render(
         <MemoryRouter>
@@ -67,25 +77,11 @@ describe("MatchResultsScreen", () => {
     expect(h.container.textContent).toContain(
       "The competition result could not be saved. Cloud offline"
     );
-    const rollButtons = [...h.container.querySelectorAll("button")].filter(
-      (b) => b.textContent?.includes("Roll MVP D6")
-    );
-    for (const button of rollButtons)
-      await act(async () => {
-        button.click();
-      });
-    const confirm = () =>
-      fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Confirm and assign SPP")
-      ));
+    await rollEveryMvp(h.container);
+    const confirm = () => buttonLabeled(h.container, "Confirm and assign SPP");
     expect(confirm().disabled).toBe(true);
     failing.current = false;
-    const retry = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Retry saving result")
-    ));
-    await act(async () => {
-      retry.click();
-    });
+    await pressLabeled(h.container, "Retry saving result");
     expect(confirm().disabled).toBe(true);
     await act(async () => {
       acknowledge();
@@ -123,14 +119,7 @@ describe("MatchResultsScreen", () => {
       const league = await leagueOf([team1, team2]);
       state.score["team-1"] = fixtureValue(score[0]);
       state.score["team-2"] = fixtureValue(score[1]);
-      services.eventBus.emit(
-        GameEventNames.PlayerActivated,
-        fixtureValue(team1.players[0]).id
-      );
-      services.eventBus.emit(
-        GameEventNames.PlayerActivated,
-        fixtureValue(team2.players[0]).id
-      );
+      activateBothTeams(services, team1, team2);
 
       const fixture = league.fixtures[0];
       await recordCompetitionFixture(
@@ -143,37 +132,23 @@ describe("MatchResultsScreen", () => {
       }      );
 
       await h.render();
-      const rollButtons = [...h.container.querySelectorAll("button")].filter(
-        (b) => b.textContent?.includes("Roll MVP D6")
-      );
-      for (const button of rollButtons) {
-        await act(async () => {
-          button.click();
-        });
-      }
-      const confirm = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Confirm and assign SPP")
-      ));
-      await act(async () => {
-        confirm.click();
-      });
+      await rollEveryMvp(h.container);
+      await pressLabeled(h.container, "Confirm and assign SPP");
 
-      const stored = (id: string) =>
-        fixtureValue(loadTeams().find((team) => team.id === id));
       const key = `${league.id}:${fixtureValue(fixture).id}`;
-      expect(stored("team-1")).toMatchObject({
+      expect(storedTeam("team-1")).toMatchObject({
         ...home,
         recordedFixtureIds: [key],
       });
-      expect(stored("team-2")).toMatchObject({
+      expect(storedTeam("team-2")).toMatchObject({
         ...away,
         recordedFixtureIds: [key],
       });
 
-      expect(stored("team-1").activeCompetitionId).toBeUndefined();
-      expect(stored("team-2").activeCompetitionId).toBeUndefined();
+      expect(storedTeam("team-1").activeCompetitionId).toBeUndefined();
+      expect(storedTeam("team-2").activeCompetitionId).toBeUndefined();
 
-      expect(fixtureValue(stored("team-1").players[0]).spp).toBeGreaterThan(0);
+      expect(fixtureValue(storedTeam("team-1").players[0]).spp).toBeGreaterThan(0);
     }
   );
 
@@ -186,8 +161,7 @@ describe("MatchResultsScreen", () => {
     state.paysWinnings = true;
     state.score["team-1"] = 0;
     state.score["team-2"] = 2;
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
     await recordCompetitionFixture(
     {
       context: {
@@ -247,26 +221,15 @@ describe("MatchResultsScreen", () => {
         teamId: "team-2",
         nominatedPlayerIds: [fixtureValue(team2.players[0]).id],
       });
-      const rolls = [...h.container.querySelectorAll("button")].filter((b) =>
-        b.textContent?.includes("Roll MVP D6")
-      );
+      const rolls = buttonsLabeled(h.container, "Roll MVP D6");
       expect(rolls).toHaveLength(1);
-      await act(async () => {
-        fixtureValue(rolls[0]).click();
-      });
-      const confirm = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Confirm and assign SPP")
-      ));
-      await act(async () => {
-        confirm.click();
-      });
+      await pressButton(fixtureValue(rolls[0]));
+      await pressLabeled(h.container, "Confirm and assign SPP");
 
-      const stored = (id: string) =>
-        fixtureValue(loadTeams().find((team) => team.id === id));
-      expect(stored("team-1")).toMatchObject({ losses: 1, wins: 0 });
+      expect(storedTeam("team-1")).toMatchObject({ losses: 1, wins: 0 });
 
-      expect(stored("team-2")).toMatchObject({ wins: 1, touchdowns: 2 });
-      expect(fixtureValue(stored("team-2").players[0]).spp).toBeGreaterThan(0);
+      expect(storedTeam("team-2")).toMatchObject({ wins: 1, touchdowns: 2 });
+      expect(fixtureValue(storedTeam("team-2").players[0]).spp).toBeGreaterThan(0);
 
       expect(h.container.textContent).toContain("Post-match team management");
       expect(
@@ -274,12 +237,7 @@ describe("MatchResultsScreen", () => {
           .querySelector('[data-testid="team-name"]')
           ?.getAttribute("value")
       ).toBe("Reikland Reavers");
-      const finish = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Finish post-match")
-      ));
-      await act(async () => {
-        finish.click();
-      });
+      await pressLabeled(h.container, "Finish post-match");
       expect(h.container.textContent).toBe("The league page");
     } finally {
       setActiveOnlineMatch(null);

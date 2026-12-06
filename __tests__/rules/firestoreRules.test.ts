@@ -1,16 +1,12 @@
-import type * as AuthSdk from "firebase/auth";
-import type * as FirestoreSdk from "firebase/firestore";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { deleteApp, type FirebaseApp, initializeApp } from "firebase/app";
 import {
   collection,
-  connectFirestoreEmulator,
   deleteDoc,
   doc,
   type Firestore,
   getDoc,
   getDocs,
-  getFirestore,
   setDoc,
   terminate,
   updateDoc,
@@ -25,20 +21,11 @@ import {
   vi,
 } from "vitest";
 
-const EMULATOR = process.env["FIRESTORE_EMULATOR_HOST"];
 const PROJECT = "demo-bloodbowl-rules";
 
-vi.mock("firebase/firestore", async (importOriginal) => {
-  const real = await importOriginal<typeof FirestoreSdk>();
-  const { appFirestore } = await import("./edge");
-  return { ...real, getFirestore: appFirestore(real.getFirestore) };
-});
-
-vi.mock("firebase/auth", async (importOriginal) => {
-  const real = await importOriginal<typeof AuthSdk>();
-  const { watchSignedIn } = await import("./edge");
-  return { ...real, onAuthStateChanged: watchSignedIn };
-});
+const { firestoreMock, authMock } = await vi.hoisted(() => import("../utils/firebaseRulesMocks"));
+vi.mock("firebase/firestore", firestoreMock);
+vi.mock("firebase/auth", authMock);
 
 import {
   HOUSE_BOT_EMAIL,
@@ -92,7 +79,7 @@ import { getTeamById, saveTeam } from "../../src/game/managers/TeamManager";
 import { type Team } from "../../src/types/Team";
 import { type SevensRuleset } from "../../src/game/rules/sevensRuleset";
 import { configureFirebase, signIn } from "./edge";
-import { loadRules } from "./emulator";
+import { connectEmulator, loadRules } from "./emulator";
 
 configureFirebase();
 
@@ -120,24 +107,16 @@ function dbFor(uid: string): Firestore {
   if (known) return known;
   const app = initializeApp({ projectId: PROJECT }, uid);
   apps.push(app);
-  const db = getFirestore(app);
-  const [host, port] = fixtureValue(EMULATOR).split(":", 2);
-  connectFirestoreEmulator(
-    db,
-    fixtureValue(host),
-    Number(port),
-
-    {
-      mockUserToken:
-        uid === ADMIN
-          ? ADMIN
-          : {
-              sub: uid,
-              user_id: uid,
-              ...((uid === BOT || uid === SQUATTER) && { email: HOUSE_BOT_EMAIL }),
-            },
-    }
-  );
+  const db = connectEmulator(app, {
+    mockUserToken:
+      uid === ADMIN
+        ? ADMIN
+        : {
+            sub: uid,
+            user_id: uid,
+            ...((uid === BOT || uid === SQUATTER) && { email: HOUSE_BOT_EMAIL }),
+          },
+  });
   dbs.set(uid, db);
   return db;
 }
@@ -148,6 +127,11 @@ function as<T>(uid: string, work: () => Promise<T>): Promise<T> {
 }
 
 const game = (uid: string, code: string) => doc(dbFor(uid), "games", code);
+
+const resumeGuestClock = (code: string) =>
+  as(GUEST, () =>
+    resumeClock({ code, uid: GUEST, remainingBankMs: 1000, newDeadline: Date.now() })
+  );
 
 const PERMISSION_DENIED = { code: "permission-denied" };
 
@@ -264,6 +248,27 @@ const storedLeague = async (id: string) => {
   return snapshot.data() as LeagueDoc;
 };
 
+const storedTournament = async (id: string) => {
+  const snapshot = await getDoc(doc(dbFor(ADMIN), "tournaments", id));
+  return snapshot.data() as TournamentDoc;
+};
+
+function expectLocalLeagueFixtureReady(compId: string, fixtureId: string) {
+  const copy = JSON.parse(fixtureValue(localStorage.getItem("bloodbowl_competitions")));
+  expect(
+    copy[`league:${compId}`].fixtures.find((f: { id: string }) => f.id === fixtureId).status
+  ).toBe("ready");
+}
+
+const strangerRecordAttempt = (comp: LeagueDoc, fixtureId: string) =>
+  as(STRANGER, () =>
+    recordCompetitionFixture({
+      context: context(comp, fixtureId),
+      homeScore: 2,
+      awayScore: 1,
+    })
+  );
+
 const guestsFixture = (comp: LeagueDoc) => {
   const fixture = fixtureValue(
     comp.fixtures.find((f) =>
@@ -348,14 +353,7 @@ describe("a whole online match, as the app writes it", () => {
     await as(HOST, () => heartbeat(code, HOST));
     await as(GUEST, () => heartbeat(code, GUEST));
     await as(GUEST, () => pauseClock(code, GUEST));
-    await as(GUEST, () =>
-      resumeClock({
-        code: code,
-        uid: GUEST,
-        remainingBankMs: 1000,
-        newDeadline: Date.now(),
-      })
-    );
+    await resumeGuestClock(code);
     const resume = { rng: {}, matchStats: {}, applied: 3 } as never;
     await as(HOST, () => persistMatch(code, {} as never, resume));
     await as(GUEST, () => persistMatch(code, {} as never, resume));
@@ -548,14 +546,7 @@ describe("the other coach in a game", () => {
       )
     ).rejects.toMatchObject(PERMISSION_DENIED);
     await as(GUEST, () => pauseClock(code, GUEST));
-    await as(GUEST, () =>
-      resumeClock({
-        code: code,
-        uid: GUEST,
-        remainingBankMs: 1000,
-        newDeadline: Date.now(),
-      })
-    );
+    await resumeGuestClock(code);
   });
 
   it("cannot start the match or change settings unless they host", async () => {
@@ -902,23 +893,10 @@ describe("a competition participant", () => {
     );
     const { fixture } = guestsFixture(comp);
 
-    await expect(
-      as(STRANGER, () =>
-        recordCompetitionFixture({
-          context: context(comp, fixture.id),
-          homeScore: 2,
-          awayScore: 1,
-        })
-      )
-    ).rejects.toMatchObject({ code: "permission-denied" });
-    const copy = JSON.parse(
-      fixtureValue(localStorage.getItem("bloodbowl_competitions"))
-    );
-    expect(
-      copy[`league:${comp.id}`].fixtures.find(
-        (f: { id: string }) => f.id === fixture.id
-      ).status
-    ).toBe("ready");
+    await expect(strangerRecordAttempt(comp, fixture.id)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+    expectLocalLeagueFixtureReady(comp.id, fixture.id);
   });
 
   it("reports a refused online write even with a local competition of the same id", async () => {
@@ -930,15 +908,9 @@ describe("a competition participant", () => {
       })
     );
     const { fixture } = guestsFixture(comp);
-    await expect(
-      as(STRANGER, () =>
-        recordCompetitionFixture({
-          context: context(comp, fixture.id),
-          homeScore: 2,
-          awayScore: 1,
-        })
-      )
-    ).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(strangerRecordAttempt(comp, fixture.id)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
   });
 
   it("refuses a result for an online competition gone from the server", async () => {
@@ -958,14 +930,7 @@ describe("a competition participant", () => {
         })
       )
     ).rejects.toThrow("Competition not found.");
-    const copy = JSON.parse(
-      fixtureValue(localStorage.getItem("bloodbowl_competitions"))
-    );
-    expect(
-      copy[`league:${comp.id}`].fixtures.find(
-        (f: { id: string }) => f.id === fixture.id
-      ).status
-    ).toBe("ready");
+    expectLocalLeagueFixtureReady(comp.id, fixture.id);
   });
 
   it("keeps a result recorded after the organizer loaded the page", async () => {
@@ -1009,10 +974,7 @@ describe("a competition participant", () => {
         `e-${GUEST}`
       )
     );
-    const tournamentSnapshot = await getDoc(
-      doc(dbFor(ADMIN), "tournaments", comp.id)
-    );
-    const stored = tournamentSnapshot.data() as TournamentDoc;
+    const stored = await storedTournament(comp.id);
     const final = fixtureValue(
       stored.fixtures.find((f) => f.id === first.nextFixtureId)
     );
@@ -1047,10 +1009,7 @@ describe("a competition participant", () => {
         awayScore: 1,
       })
     );
-    const tournamentSnapshot = await getDoc(
-      doc(dbFor(ADMIN), "tournaments", comp.id)
-    );
-    const stored = tournamentSnapshot.data() as TournamentDoc;
+    const stored = await storedTournament(comp.id);
     const final = fixtureValue(
       stored.fixtures.find((f) => f.id === semi.nextFixtureId)
     );

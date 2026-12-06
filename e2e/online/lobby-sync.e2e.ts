@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { OnlinePage } from "../support/pages/online";
+import { hostLobby, withTwoPages } from "../../__tests__/utils/e2e-helpers";
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
@@ -15,30 +16,18 @@ test.describe("online lobby @online", () => {
   });
 
   test("a host creates a lobby and a guest joins it", async ({ browser }) => {
-    const hostContext = await browser.newContext();
-    const guestContext = await browser.newContext();
-
-    try {
-      const hostPage = await hostContext.newPage();
-      const guestPage = await guestContext.newPage();
-      const host = new OnlinePage(hostPage);
-      const guest = new OnlinePage(guestPage);
-
-      await hostPage.goto("/");
-      await host.signIn();
-      const code = await host.hostGame();
+    await withTwoPages(browser, async (hostPage, guestPage) => {
+      const { host, code } = await hostLobby(hostPage);
       expect(code).toMatch(/^[A-Z0-9]+$/);
 
+      const guest = new OnlinePage(guestPage);
       await guestPage.goto("/");
       await guest.signIn();
       await guest.joinGame(code);
 
       await guest.expectInLobby(code);
       await host.expectInLobby(code);
-    } finally {
-      await hostContext.close();
-      await guestContext.close();
-    }
+    });
   });
 
   test("a coach can resume their lobby from the main menu", async ({
@@ -47,11 +36,7 @@ test.describe("online lobby @online", () => {
     const hostContext = await browser.newContext();
     try {
       const hostPage = await hostContext.newPage();
-      const host = new OnlinePage(hostPage);
-
-      await hostPage.goto("/");
-      await host.signIn();
-      const code = await host.hostGame();
+      const { host, code } = await hostLobby(hostPage);
 
       await hostPage.goto("/");
       const resume = hostPage.getByRole("button", { name: new RegExp(code) });

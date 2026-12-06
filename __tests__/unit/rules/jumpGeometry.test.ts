@@ -4,6 +4,8 @@ import { type Player, PlayerStatus } from "../../../src/types/Player";
 
 const key = (s: { x: number; y: number }) => `${String(s.x)},${String(s.y)}`;
 const set = (arr: { x: number; y: number }[]) => new Set(arr.map((element) => key(element)));
+const destinations = (targets: { dest: { x: number; y: number } }[]) =>
+  set(targets.map((t) => t.dest));
 
 describe("jump push-back geometry", () => {
   it("diagonal jumper at 1 over 5 → 6/8/9", () => {
@@ -51,7 +53,7 @@ describe("jumpTargets", () => {
       false,
       inBounds
     );
-    expect(set(targets.map((t) => t.dest))).toEqual(
+    expect(destinations(targets)).toEqual(
       set([
         { x: 2, y: 1 },
         { x: 1, y: 2 },
@@ -93,7 +95,7 @@ describe("jumpTargets", () => {
       false,
       inBounds
     );
-    expect(set(targets.map((t) => t.dest))).toEqual(
+    expect(destinations(targets)).toEqual(
       set([
         { x: 2, y: 1 },
         { x: 1, y: 2 },

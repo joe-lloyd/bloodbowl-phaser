@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MatchResume } from "../../src/firebase/lobby";
 import { serializeGameState } from "../../src/headless/serialization";
 import { createInitialState } from "../../src/services/gameService/matchStart";
@@ -7,6 +7,7 @@ import { EventBus } from "../../src/services/EventBus";
 import { MatchStats } from "../../src/game/progression/MatchStats";
 import { GamePhase } from "../../src/types/GameState";
 import { TeamBuilder } from "../utils/test-builders";
+import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const transaction = vi.hoisted(() => ({
   get: vi.fn<[ref: string], Promise<{ data: () => unknown }>>(),
@@ -44,16 +45,7 @@ const storedAt = (applied: number | undefined) => ({
 });
 
 describe("online match persistence", () => {
-  beforeAll(() => {
-    vi.stubEnv("VITE_FIREBASE_API_KEY", "test-key");
-    vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.firebaseapp.com");
-    vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
-    vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
-  });
-
-  afterAll(() => {
-    vi.unstubAllEnvs();
-  });
+  registerFirebaseEnv();
 
   beforeEach(() => {
     vi.clearAllMocks();

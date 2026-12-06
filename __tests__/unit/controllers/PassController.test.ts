@@ -1,4 +1,5 @@
 import { playerWith } from "./controllerFixtures";
+import { fixedRandom } from "../../utils/fixedRandom";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { BallMovementController } from "../../../src/game/controllers/BallMovementController";
@@ -8,17 +9,7 @@ import {
   type PassRange,
 } from "../../../src/game/controllers/PassController";
 import { EventBus } from "../../../src/services/EventBus";
-import { type IRNGService } from "../../../src/services/rng/RNGService";
 import { type Player, PlayerStatus } from "../../../src/types/Player";
-
-const fixedRandom = (roll: number): IRNGService => ({
-  rollDie: () => roll,
-  rollMultipleDice: (count) => Array.from({ length: count }, () => roll),
-  getSeed: () => 0,
-  getInitialSeed: () => 0,
-  captureState: () => ({ version: 1, initialSeed: 0, currentSeed: 0 }),
-  restoreState: () => undefined,
-});
 
 function passerWith(roll: number): PassController {
   const dice = new DiceController(new EventBus(), fixedRandom(roll));

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
+import { openSavedTeam } from "../../__tests__/utils/e2e-helpers";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
 
@@ -8,12 +8,7 @@ const TEAM_ID = "roster-reorder";
 async function openTeam(page: Page) {
   const team = createReadyMadeTeam(RosterName.HUMAN, "Altdorf Reavers", 0x8e1b1b);
   team.id = TEAM_ID;
-  await page.goto("/build-team");
-  await page.evaluate((saved) => {
-    localStorage.clear();
-    localStorage.setItem("bloodbowl_teams", JSON.stringify([saved]));
-  }, dehydrateTeam(team));
-  await page.goto(`/build-team/${TEAM_ID}`);
+  await openSavedTeam(page, team);
   await expect(page.getByTestId("roster-row-1")).toBeVisible();
 }
 

@@ -11,6 +11,15 @@ import { createPlayer } from "../../src/types/Player";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { chooseVeteran } from "../../src/game/rules/veteran";
 
+function refusalOf(
+  team: Team,
+  profile: Parameters<typeof createRosterRuleProfile>[0]
+): string {
+  const result = checkTeamCompatibility(team, createRosterRuleProfile(profile));
+  expect(result.compatible).toBe(false);
+  return result.reasons.join(" ");
+}
+
 function legalHumanTeam(mode?: Team["advancementMode"]): Team {
   const team = createTeam(
     "Legal Eagles",
@@ -42,23 +51,17 @@ describe("competition roster rule profiles", () => {
   });
 
   it("refuses a team with no chosen advancement mode", () => {
-    const team = legalHumanTeam(undefined);
-    const profile = createRosterRuleProfile({
-      advancementMode: "advanced-league",
-    });
-    const result = checkTeamCompatibility(team, profile);
-    expect(result.compatible).toBe(false);
-    expect(result.reasons.join(" ")).toMatch(/has not chosen/);
+    expect(
+      refusalOf(legalHumanTeam(undefined), { advancementMode: "advanced-league" })
+    ).toMatch(/has not chosen/);
   });
 
   it("refuses a mismatched advancement mode", () => {
-    const team = legalHumanTeam("sevens-skill-selection");
-    const profile = createRosterRuleProfile({
-      advancementMode: "advanced-league",
-    });
-    const result = checkTeamCompatibility(team, profile);
-    expect(result.compatible).toBe(false);
-    expect(result.reasons.join(" ")).toMatch(/mismatch/);
+    expect(
+      refusalOf(legalHumanTeam("sevens-skill-selection"), {
+        advancementMode: "advanced-league",
+      })
+    ).toMatch(/mismatch/);
   });
 
   it("accepts a legal team matching every rule in the profile", () => {
@@ -120,13 +123,12 @@ describe("competition roster rule profiles", () => {
         createdAt: 0,
       },
     ];
-    const profile = createRosterRuleProfile({
-      advancementMode: "advanced-league",
-      draftBudget: 5_000_000,
-    });
-    const result = checkTeamCompatibility(team, profile);
-    expect(result.compatible).toBe(false);
-    expect(result.reasons.join(" ")).toMatch(/unresolved development/);
+    expect(
+      refusalOf(team, {
+        advancementMode: "advanced-league",
+        draftBudget: 5_000_000,
+      })
+    ).toMatch(/unresolved development/);
   });
 
   it("rejects a forged/bypassed incompatible entry at the authoritative gate", () => {

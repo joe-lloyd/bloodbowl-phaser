@@ -1,22 +1,13 @@
 import { playerWith } from "./controllerFixtures";
+import { fixedRandom } from "../../utils/fixedRandom";
 import { describe, it, expect } from "vitest";
 import { DodgeController } from "../../../src/game/controllers/DodgeController";
 import { DiceController } from "../../../src/game/controllers/DiceController";
 import { EventBus } from "../../../src/services/EventBus";
-import { type IRNGService } from "../../../src/services/rng/RNGService";
 import {
   PlayerCondition,
   PlayerStatus,
 } from "../../../src/types/Player";
-
-const fixedRandom = (roll: number): IRNGService => ({
-  rollDie: () => roll,
-  rollMultipleDice: (count) => Array.from({ length: count }, () => roll),
-  getSeed: () => 0,
-  getInitialSeed: () => 0,
-  captureState: () => ({ version: 1, initialSeed: 0, currentSeed: 0 }),
-  restoreState: () => undefined,
-});
 
 const dodgeController = (roll: number) =>
   new DodgeController(new DiceController(new EventBus(), fixedRandom(roll)));

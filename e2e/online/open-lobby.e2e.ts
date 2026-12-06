@@ -1,23 +1,27 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { OnlinePage } from "../support/pages/online";
+import { hostLobby, withTwoPages } from "../../__tests__/utils/e2e-helpers";
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 
+async function listedInOpenGames(page: Page, code: string): Promise<Locator> {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open games" }).click();
+  const listed = page.locator(
+    `[data-testid="open-game"][data-code="${code}"]`
+  );
+  await expect(listed).toBeVisible({ timeout: 30_000 });
+  return listed;
+}
+
 test("a host opens a lobby and a stranger joins it from Open games @online", async ({
   browser,
 }) => {
-  const hostContext = await browser.newContext();
-  const guestContext = await browser.newContext();
-  try {
-    const hostPage = await hostContext.newPage();
-    const guestPage = await guestContext.newPage();
-    const host = new OnlinePage(hostPage);
-    await hostPage.goto("/");
-    await host.signIn();
-    const code = await host.hostGame();
+  await withTwoPages(browser, async (hostPage, guestPage) => {
+    const { code } = await hostLobby(hostPage);
     const open = hostPage.getByRole("checkbox", { name: /Open game/ });
     await open.click();
     await expect(open).toBeChecked();
@@ -25,12 +29,7 @@ test("a host opens a lobby and a stranger joins it from Open games @online", asy
 
     await guestPage.goto("/");
     await new OnlinePage(guestPage).signIn();
-    await guestPage.goto("/");
-    await guestPage.getByRole("button", { name: "Open games" }).click();
-    const listed = guestPage.locator(
-      `[data-testid="open-game"][data-code="${code}"]`
-    );
-    await expect(listed).toBeVisible({ timeout: 30_000 });
+    const listed = await listedInOpenGames(guestPage, code);
     await shot(guestPage, "guest-open-games");
     await listed.getByRole("button", { name: "Join" }).click();
 
@@ -50,57 +49,32 @@ test("a host opens a lobby and a stranger joins it from Open games @online", asy
     await expect(
       hostPage.getByRole("checkbox", { name: /Open game/ })
     ).toBeHidden();
-  } finally {
-    await hostContext.close();
-    await guestContext.close();
-  }
+  });
 });
 
 test("a host who leaves takes the lobby off Open games @online", async ({
   browser,
 }) => {
-  const hostContext = await browser.newContext();
-  const guestContext = await browser.newContext();
-  try {
-    const hostPage = await hostContext.newPage();
-    const guestPage = await guestContext.newPage();
-    const host = new OnlinePage(hostPage);
-    await hostPage.goto("/");
-    await host.signIn();
-    const code = await host.hostGame();
+  await withTwoPages(browser, async (hostPage, guestPage) => {
+    const { code } = await hostLobby(hostPage);
     await hostPage.getByRole("checkbox", { name: /Open game/ }).click();
 
     await guestPage.goto("/");
     await new OnlinePage(guestPage).signIn();
-    await guestPage.goto("/");
-    await guestPage.getByRole("button", { name: "Open games" }).click();
-    const listed = guestPage.locator(
-      `[data-testid="open-game"][data-code="${code}"]`
-    );
-    await expect(listed).toBeVisible({ timeout: 30_000 });
+    const listed = await listedInOpenGames(guestPage, code);
 
     await hostPage.getByRole("button", { name: "Leave" }).click();
     await hostPage.getByRole("button", { name: "Keep it open" }).click();
     await expect(listed).toBeHidden({ timeout: 15_000 });
-  } finally {
-    await hostContext.close();
-    await guestContext.close();
-  }
+  });
 });
 
 test("a host who abandons the lobby closes it for the guest @online", async ({
   browser,
 }) => {
-  const hostContext = await browser.newContext();
-  const guestContext = await browser.newContext();
-  try {
-    const hostPage = await hostContext.newPage();
-    const guestPage = await guestContext.newPage();
-    const host = new OnlinePage(hostPage);
+  await withTwoPages(browser, async (hostPage, guestPage) => {
+    const { code } = await hostLobby(hostPage);
     const guest = new OnlinePage(guestPage);
-    await hostPage.goto("/");
-    await host.signIn();
-    const code = await host.hostGame();
     await guestPage.goto("/");
     await guest.signIn();
     await guest.joinGame(code);
@@ -115,8 +89,5 @@ test("a host who abandons the lobby closes it for the guest @online", async ({
     await expect(guestPage.getByText("This lobby has closed.")).toBeVisible({
       timeout: 15_000,
     });
-  } finally {
-    await hostContext.close();
-    await guestContext.close();
-  }
+  });
 });

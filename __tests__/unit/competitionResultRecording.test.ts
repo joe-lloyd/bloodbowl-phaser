@@ -8,7 +8,6 @@ import {
 import { saveCompetition } from "../../src/competition/repository";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";
 import {
-  type CompetitionEntrant,
   type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
@@ -20,6 +19,7 @@ import {
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { InjuryType } from "../../src/types/Player";
 import { TeamBuilder } from "../utils/test-builders";
+import { entrantsFor } from "../utils/league-money";
 
 function team(id: string): Team {
   return {
@@ -44,14 +44,7 @@ describe("competition result orchestration", () => {
     const teams = [team("home"), team("away")];
     saveTeams(teams);
     expect(teams.every((candidate) => candidate.firstMatchPlayedAt == null)).toBe(true);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    const entrants = entrantsFor(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season",
@@ -94,14 +87,7 @@ describe("competition result orchestration", () => {
   it("keeps the Dedicated Fans each team ended the game on", async () => {
     const teams = [team("home3"), team("away3")];
     saveTeams(teams);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    const entrants = entrantsFor(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season3",
@@ -139,14 +125,7 @@ describe("competition result orchestration", () => {
   it("counts a cup game won on Penalties as a win and a loss", async () => {
     const teams = [team("home4"), team("away4")];
     saveTeams(teams);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    const entrants = entrantsFor(teams);
     const fixtures = generateSingleElimination(entrants);
     const cup: TournamentDoc = {
       id: "cup4",
@@ -210,14 +189,7 @@ describe("competition result orchestration", () => {
         return built;
       });
       await saveTeams(teams);
-      const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-        id: `local:${snapshot.id}`,
-        teamId: snapshot.id,
-        ownerUid: null,
-        name: snapshot.name,
-        rosterName: snapshot.rosterName,
-        seed: index + 1,
-      }));
+      const entrants = entrantsFor(teams);
       const fixtures = generateRoundRobin(entrants);
       await saveCompetition({
         id: `season-${mode}`,

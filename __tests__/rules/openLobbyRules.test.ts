@@ -1,5 +1,3 @@
-import type * as AuthSdk from "firebase/auth";
-import type * as FirestoreSdk from "firebase/firestore";
 import {
   collection,
   deleteField,
@@ -22,17 +20,9 @@ import {
   uniqueUid,
 } from "./emulator";
 
-vi.mock("firebase/firestore", async (importOriginal) => {
-  const real = await importOriginal<typeof FirestoreSdk>();
-  const { appFirestore } = await import("./edge");
-  return { ...real, getFirestore: appFirestore(real.getFirestore) };
-});
-
-vi.mock("firebase/auth", async (importOriginal) => {
-  const real = await importOriginal<typeof AuthSdk>();
-  const { watchSignedIn } = await import("./edge");
-  return { ...real, onAuthStateChanged: watchSignedIn };
-});
+const { firestoreMock, authMock } = await vi.hoisted(() => import("../utils/firebaseRulesMocks"));
+vi.mock("firebase/firestore", firestoreMock);
+vi.mock("firebase/auth", authMock);
 
 import {
   commitSeed,
@@ -177,11 +167,16 @@ it("stay private until the host lists them", async () => {
   ).rejects.toMatchObject(PERMISSION_DENIED);
 });
 
-it("are listed only by the host, and never for a competition fixture", async () => {
+async function hostedLobbyWithGuest() {
   const host = uniqueUid("host");
   const guest = uniqueUid("guest");
   const { code } = await as(host, () => createLobby(host, "Host"));
   await as(guest, () => joinLobby(code, guest, "Guest"));
+  return { host, guest, code };
+}
+
+it("are listed only by the host, and never for a competition fixture", async () => {
+  const { guest, code } = await hostedLobbyWithGuest();
   await expect(updateDoc(doc(dbFor(guest), "games", code), { listed: true })).rejects.toMatchObject(PERMISSION_DENIED);
   await expect(
     updateDoc(doc(dbFor(uniqueUid("stranger")), "games", code), { listed: true })
@@ -274,10 +269,7 @@ it("let a guest give up their own seat while the lobby waits, and nothing else",
 });
 
 it("clear both seeds when a guest leaves, so the host commits a fresh secret", async () => {
-  const host = uniqueUid("host");
-  const guest = uniqueUid("guest");
-  const { code } = await as(host, () => createLobby(host, "Host"));
-  await as(guest, () => joinLobby(code, guest, "Guest"));
+  const { host, guest, code } = await hostedLobbyWithGuest();
   await as(host, () => commitSeed(code, host));
   await as(guest, () => commitSeed(code, guest));
   await as(host, () => revealSeed(code, host));

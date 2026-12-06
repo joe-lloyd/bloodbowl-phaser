@@ -25,6 +25,14 @@ function legalFormation(isTeam1: boolean): FormationPosition[] {
   ];
 }
 
+function sevenPlayerCheck(positions: FormationPosition[]) {
+  return validator.validateFormation({
+    positions: positions,
+    isTeam1: true,
+    availablePlayerCount: 7,
+  });
+}
+
 describe("SetupValidator", () => {
   it("accepts legal mirrored seven-player formations", () => {
     expect(
@@ -113,11 +121,7 @@ describe("SetupValidator", () => {
   it("counts only Centre Field squares on the Line of Scrimmage", () => {
     const positions = legalFormation(true);
     positions[2] = { playerId: "3", x: 6, y: 0 };
-    const result = validator.validateFormation({
-      positions: positions,
-      isTeam1: true,
-      availablePlayerCount: 7,
-    });
+    const result = sevenPlayerCheck(positions);
     expect(result.valid).toBe(false);
     expect(
       result.restrictions.find((rule) => rule.id === "line-of-scrimmage")
@@ -196,11 +200,7 @@ describe("SetupValidator", () => {
   it("returns structured duplicate-square feedback", () => {
     const positions = legalFormation(true);
     positions[6] = { ...fixtureValue(positions[5]), playerId: "7" };
-    const result = validator.validateFormation({
-      positions: positions,
-      isTeam1: true,
-      availablePlayerCount: 7,
-    });
+    const result = sevenPlayerCheck(positions);
     expect(result.valid).toBe(false);
     expect(
       result.restrictions.find((rule) => rule.id === "duplicate-square")

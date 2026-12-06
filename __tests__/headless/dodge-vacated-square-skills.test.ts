@@ -8,6 +8,8 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { SkillType } from "../../src/types/Skills";
 import type { CommandResponse } from "../../src/headless/protocol";
+import { declareAndMove } from "../utils/headless-moves";
+import { rollModifier } from "../utils/headless-events";
 
 function scenario(skill: SkillType, at: { x: number; y: number }): Scenario {
   return {
@@ -33,16 +35,7 @@ function scenario(skill: SkillType, at: { x: number; y: number }): Scenario {
 async function dodge(skill: SkillType, at: { x: number; y: number }) {
   const game = new HeadlessGame({ scenario: scenario(skill, at), seed: 7 });
   const dodger = fixtureValue(game.snapshot().teams[0]).players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(dodger).id,
-    action: "move",
-  });
-  return game.execute({
-    type: "move",
-    playerId: fixtureValue(dodger).id,
-    path: [{ x: 11, y: 5 }],
-  });
+  return declareAndMove(game, fixtureValue(dodger).id, [{ x: 11, y: 5 }]);
 }
 
 const triggered = (response: CommandResponse, skill: SkillType) =>
@@ -51,22 +44,6 @@ const triggered = (response: CommandResponse, skill: SkillType) =>
       e.name === GameEventNames.SkillTriggered &&
       z.object({ skill: skillTypeSchema }).parse(e.data).skill === skill
   );
-
-function dodgeModifier(response: CommandResponse): number | undefined {
-  const roll = response.events.find(
-    (e) =>
-      e.name === GameEventNames.DiceRoll &&
-      z
-        .object({ rollType: z.string() })
-        .parse(e.data)
-        .rollType.startsWith("Dodge")
-  );
-  if (!roll) return undefined;
-  const data = z
-    .object({ value: z.number(), total: z.number() })
-    .parse(roll.data);
-  return data.total - data.value;
-}
 
 const destinationOnly = { x: 12, y: 5 };
 const bothSquares = { x: 11, y: 4 };
@@ -107,7 +84,7 @@ describe("skills of the vacated square's markers", () => {
       const response = await dodge(skill, at);
 
       expect(triggered(response, skill)).toBe(fires);
-      expect(dodgeModifier(response)).toBe(modifier);
+      expect(rollModifier(response, "Dodge")).toBe(modifier);
     }
   );
 });

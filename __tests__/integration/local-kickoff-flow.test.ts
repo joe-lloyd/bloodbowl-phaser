@@ -66,25 +66,22 @@ async function driveToKickoff(
   gameService: GameService,
   team1: any,
   team2: any
-) {
+): Promise<boolean[]> {
   eventBus.emit(GameEventNames.UI_CoinFlipComplete, {
     kickingTeam: team1,
     receivingTeam: team2,
   });
-  for (let i = 0; i < 7; i++)
-    gameService.placePlayer(
-      team1.players[i].id,
-      fixtureValue(fixtureValue(TEAM1_SETUP[i])[0]),
-      fixtureValue(fixtureValue(TEAM1_SETUP[i])[1])
-    );
+  const team1Placed = TEAM1_SETUP.map(([x, y], i) =>
+    gameService.placePlayer(fixtureValue(team1.players[i]).id, x, y)
+  );
   gameService.confirmSetup("t1");
   await new Promise((r) => setTimeout(r, 20));
-  for (let i = 0; i < 7; i++) {
-    const [px, y] = fixtureValue(TEAM1_SETUP[i]);
-    gameService.placePlayer(team2.players[i].id, 19 - px, y);
-  }
+  const team2Placed = TEAM1_SETUP.map(([px, y], i) =>
+    gameService.placePlayer(fixtureValue(team2.players[i]).id, 19 - px, y)
+  );
   gameService.confirmSetup("t2");
   await new Promise((r) => setTimeout(r, 20));
+  return [...team1Placed, ...team2Placed];
 }
 
 describe("local play: kickoff hands the turn to the receiving team", () => {
@@ -131,29 +128,8 @@ describe("local play: kickoff hands the turn to the receiving team", () => {
       turnsStarted.push(turn.teamId);
     });
 
-    eventBus.emit(GameEventNames.UI_CoinFlipComplete, {
-      kickingTeam: team1,
-      receivingTeam: team2,
-    });
-
-    for (let i = 0; i < 7; i++) {
-      const [x, y] = fixtureValue(TEAM1_SETUP[i]);
-      expect(
-        gameService.placePlayer(fixtureValue(team1.players[i]).id, x, y)
-      ).toBe(true);
-    }
-    gameService.confirmSetup("t1");
-
-    await new Promise((r) => setTimeout(r, 20));
-    for (let i = 0; i < 7; i++) {
-      const [px, y] = fixtureValue(TEAM1_SETUP[i]);
-      expect(
-        gameService.placePlayer(fixtureValue(team2.players[i]).id, 19 - px, y)
-      ).toBe(true);
-    }
-    gameService.confirmSetup("t2");
-
-    await new Promise((r) => setTimeout(r, 20));
+    const placed = await driveToKickoff(eventBus, gameService, team1, team2);
+    expect(placed).toEqual(Array.from({ length: 14 }, () => true));
 
     expect(gameService.getPhase()).toBe(GamePhase.KICKOFF);
     expect(scene.kickingTeam.id).toBe("t1");

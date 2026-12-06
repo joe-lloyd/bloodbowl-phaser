@@ -1,5 +1,3 @@
-import type * as AuthSdk from "firebase/auth";
-import type * as FirestoreSdk from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import {
   as,
@@ -9,17 +7,9 @@ import {
   uniqueUid,
 } from "./emulator";
 
-vi.mock("firebase/firestore", async (importOriginal) => {
-  const real = await importOriginal<typeof FirestoreSdk>();
-  const { appFirestore } = await import("./edge");
-  return { ...real, getFirestore: appFirestore(real.getFirestore) };
-});
-
-vi.mock("firebase/auth", async (importOriginal) => {
-  const real = await importOriginal<typeof AuthSdk>();
-  const { watchSignedIn } = await import("./edge");
-  return { ...real, onAuthStateChanged: watchSignedIn };
-});
+const { firestoreMock, authMock } = await vi.hoisted(() => import("../utils/firebaseRulesMocks"));
+vi.mock("firebase/firestore", firestoreMock);
+vi.mock("firebase/auth", authMock);
 
 import {
   createComputerTeamFromTemplate,
@@ -106,6 +96,15 @@ const entrantIdOf = (entrants: CompetitionDoc["entrants"], uid: string) =>
 const offSeasonOf = (competition: CompetitionDoc) =>
   competition.type === "league" ? competition.offSeason : undefined;
 
+const expectRefusedUpdate = (
+  uid: string,
+  leagueId: string,
+  change: (latest: CompetitionDoc) => CompetitionDoc | null
+) =>
+  expect(as(uid, () => updateCompetition("league", leagueId, change))).rejects.toMatchObject(
+    PERMISSION_DENIED
+  );
+
 beforeAll(loadRules);
 afterAll(closeEmulatorApps);
 beforeEach(() => {
@@ -157,15 +156,11 @@ it("refuse a team entered in another coach's name, past the last place, or after
   await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
   const mallorySees = await as(mallory, () => listOpenCompetitions("league"));
   expect(mallorySees.map((found) => found.id)).not.toContain(league.id);
-  await expect(
-    as(mallory, () =>
-      updateCompetition("league", league.id, (latest) => ({
-        ...latest,
-        entrants: [...latest.entrants, extraEntrant("late", mallory)],
-        participantUids: [...latest.participantUids, mallory],
-      }))
-    )
-  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expectRefusedUpdate(mallory, league.id, (latest) => ({
+    ...latest,
+    entrants: [...latest.entrants, extraEntrant("late", mallory)],
+    participantUids: [...latest.participantUids, mallory],
+  }));
   await expect(
     as(amy, () =>
       updateCompetition("league", league.id, (latest) => ({ ...latest, status: "active" }))
@@ -195,15 +190,11 @@ it("refuse a sign-up or withdrawal that copies another coach's entrant", async (
   await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
   await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
 
-  await expect(
-    as(mallory, () =>
-      updateCompetition("league", league.id, (latest) => ({
-        ...latest,
-        entrants: [...latest.entrants, ...latest.entrants.slice(0, 1), extraEntrant("mine", mallory)],
-        participantUids: [...latest.participantUids, mallory],
-      }))
-    )
-  ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expectRefusedUpdate(mallory, league.id, (latest) => ({
+    ...latest,
+    entrants: [...latest.entrants, ...latest.entrants.slice(0, 1), extraEntrant("mine", mallory)],
+    participantUids: [...latest.participantUids, mallory],
+  }));
   await expect(
     as(amy, () =>
       updateCompetition("league", league.id, (latest) => {

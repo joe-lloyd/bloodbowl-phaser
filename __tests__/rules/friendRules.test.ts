@@ -1,5 +1,3 @@
-import type * as AuthSdk from "firebase/auth";
-import type * as FirestoreSdk from "firebase/firestore";
 import {
   collection,
   deleteDoc,
@@ -22,17 +20,9 @@ import {
   uniqueUid,
 } from "./emulator";
 
-vi.mock("firebase/firestore", async (importOriginal) => {
-  const real = await importOriginal<typeof FirestoreSdk>();
-  const { appFirestore } = await import("./edge");
-  return { ...real, getFirestore: appFirestore(real.getFirestore) };
-});
-
-vi.mock("firebase/auth", async (importOriginal) => {
-  const real = await importOriginal<typeof AuthSdk>();
-  const { watchSignedIn } = await import("./edge");
-  return { ...real, onAuthStateChanged: watchSignedIn };
-});
+const { firestoreMock, authMock } = await vi.hoisted(() => import("../utils/firebaseRulesMocks"));
+vi.mock("firebase/firestore", firestoreMock);
+vi.mock("firebase/auth", authMock);
 
 import {
   ensureCoachProfile,
@@ -73,6 +63,21 @@ async function friends(): Promise<[string, string]> {
   await as(alice, () => requestFriend({ me: alice, other: bob }));
   await as(bob, () => acceptFriend(friendshipKey(alice, bob)));
   return [alice, bob];
+}
+
+async function friendsAndCarol(): Promise<[string, string, string]> {
+  const [alice, bob] = await friends();
+  const carol = uniqueUid("carol");
+  await as(alice, () => requestFriend({ me: alice, other: carol }));
+  await as(carol, () => acceptFriend(friendshipKey(alice, carol)));
+  return [alice, bob, carol];
+}
+
+async function invitesTo(uid: string) {
+  const snapshot = await getDocs(
+    query(collection(dbFor(uid), "invites"), where("toUid", "==", uid))
+  );
+  return snapshot.docs.map((entry) => readInvite(entry.data()));
 }
 
 async function friendshipStatus(a: string, b: string) {
@@ -277,10 +282,7 @@ describe("a match invite", () => {
   });
 
   it("reuses the host's open lobby for a second friend", async () => {
-    const [alice, bob] = await friends();
-    const carol = uniqueUid("carol");
-    await as(alice, () => requestFriend({ me: alice, other: carol }));
-    await as(carol, () => acceptFriend(friendshipKey(alice, carol)));
+    const [alice, bob, carol] = await friendsAndCarol();
 
     const first = await as(alice, () =>
       inviteFriendToMatch({ fromUid: alice, toUid: bob })
@@ -292,10 +294,7 @@ describe("a match invite", () => {
   });
 
   it("is shared when the host invites two friends at once", async () => {
-    const [alice, bob] = await friends();
-    const carol = uniqueUid("carol");
-    await as(alice, () => requestFriend({ me: alice, other: carol }));
-    await as(carol, () => acceptFriend(friendshipKey(alice, carol)));
+    const [alice, bob, carol] = await friendsAndCarol();
 
     const codes = await as(alice, () =>
       Promise.all([
@@ -362,16 +361,13 @@ describe("a match invite", () => {
     const [alice, bob] = await friends();
     const first = await as(alice, () => createLobby(alice, "Alice"));
     await as(alice, () => sendMatchInvite({ fromUid: alice, toUid: bob, code: first.code }));
-    const answeredSnapshot = await getDocs(
-      query(collection(dbFor(bob), "invites"), where("toUid", "==", bob))
-    );
-    const answered = fixtureValue(answeredSnapshot.docs.map((entry) => readInvite(entry.data()))[0]);
+    const invites = await invitesTo(bob);
+    const answered = fixtureValue(invites[0]);
     await new Promise((resolve) => setTimeout(resolve, 5));
     await as(alice, () => sendMatchInvite({ fromUid: alice, toUid: bob, code: "NEWONE" }));
 
     await as(bob, () => dismissInvite(answered));
-    const left = await getDocs(query(collection(dbFor(bob), "invites"), where("toUid", "==", bob)));
-    expect(left.docs.map((entry) => readInvite(entry.data()))).toEqual([
+    expect(await invitesTo(bob)).toEqual([
       expect.objectContaining({ code: "NEWONE" }),
     ]);
     await as(bob, () => dismissInvite(answered));
@@ -382,14 +378,11 @@ describe("a match invite", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_700_000_000_000);
     await as(alice, () => sendMatchInvite({ fromUid: alice, toUid: bob, code: "FIRST1" }));
-    const answeredSnapshot = await getDocs(
-      query(collection(dbFor(bob), "invites"), where("toUid", "==", bob))
-    );
-    const answered = fixtureValue(answeredSnapshot.docs.map((entry) => readInvite(entry.data()))[0]);
+    const invites = await invitesTo(bob);
+    const answered = fixtureValue(invites[0]);
     await as(alice, () => sendMatchInvite({ fromUid: alice, toUid: bob, code: "SECOND" }));
     await as(bob, () => dismissInvite(answered));
-    const left = await getDocs(query(collection(dbFor(bob), "invites"), where("toUid", "==", bob)));
-    expect(left.docs.map((entry) => readInvite(entry.data()))).toEqual([
+    expect(await invitesTo(bob)).toEqual([
       expect.objectContaining({ code: "SECOND", createdAt: 1_700_000_000_000 }),
     ]);
   });

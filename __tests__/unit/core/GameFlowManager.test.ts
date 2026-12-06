@@ -19,6 +19,11 @@ class MockOperation extends GameOperation {
   }
 }
 
+const laterOp = (ran: string[]) =>
+  new MockOperation("Later", () => {
+    ran.push("Later");
+  });
+
 describe("GameFlowManager", () => {
   let flowManager: GameFlowManager;
   let context: any;
@@ -118,11 +123,7 @@ describe("GameFlowManager", () => {
         ran.push("Block dice");
       })
     );
-    flowManager.add(
-      new MockOperation("Later", () => {
-        ran.push("Later");
-      })
-    );
+    flowManager.add(laterOp(ran));
     await tick();
     await flowManager.whenIdle();
 
@@ -142,11 +143,7 @@ describe("GameFlowManager", () => {
         );
       })
     );
-    flowManager.add(
-      new MockOperation("Later", () => {
-        ran.push("Later");
-      })
-    );
+    flowManager.add(laterOp(ran));
     await tick();
     await flowManager.whenIdle();
 
@@ -167,11 +164,7 @@ describe("GameFlowManager", () => {
         );
       })
     );
-    flowManager.add(
-      new MockOperation("Later", () => {
-        ran.push("Later");
-      })
-    );
+    flowManager.add(laterOp(ran));
     await tick();
 
     flowManager.abandon();

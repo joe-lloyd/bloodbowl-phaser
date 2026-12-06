@@ -11,6 +11,7 @@ import { LockstepSession } from "../../src/network/LockstepSession";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { type HeadlessCommand } from "../../src/headless/protocol";
 import { RosterName } from "../../src/types/Team";
+import { relay } from "../utils/lockstepHarness";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function settle(...sessions: LockstepSession[]) {
@@ -44,15 +45,6 @@ function sideSession({ game, end, side, onDesync }: SideOptions) {
     hostTeamId: game.ctx.teams[0].id,
     ...(onDesync !== undefined && { onDesync: onDesync }),
   });
-}
-
-async function relay(
-  host: LockstepSession,
-  guest: LockstepSession,
-  command: HeadlessCommand
-) {
-  const hostResult = await host.run(command);
-  if (!hostResult.ok) await guest.run(command);
 }
 
 function sessionOfTeam(

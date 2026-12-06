@@ -1,11 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
-import {
-  createSimGame,
-  grantSimInducements,
-  runMatch,
-} from "../../src/simulation/runMatch";
-import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
+import { createSimGame, grantSimInducements } from "../../src/simulation/runMatch";
+import { recordMatch, settle, tick } from "../utils/lockstepHarness";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { stateChecksum } from "../../src/headless/checksum";
 import { LockstepSession } from "../../src/network/LockstepSession";
@@ -22,8 +18,6 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { trackEngineWork } from "../../src/game/core/GameFlowManager";
 import { refusalMessage } from "../../src/network/OwnershipGate";
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const HOST_MOVE_STEP = 29;
 const LATE_TURN_STEP = 28;
@@ -45,21 +39,7 @@ interface SeenMove {
 }
 
 async function pair(seed: number) {
-  const recording = await runMatch({
-    seed,
-    rosters: ["Human", "Orc"],
-    coaches: [heuristicCoach, heuristicCoach],
-  });
-  const build = async () => {
-    const game = createSimGame(
-      seed,
-      recording.rosters,
-      recording.rerolls,
-      recording.lineup
-    );
-    await grantSimInducements(game);
-    return game;
-  };
+  const { recording, build } = await recordMatch(seed);
   const [hostGame, guestGame] = [await build(), await build()];
   const [hostEnd, guestEnd] = createInMemoryTransportPair();
   const resyncs = { host: 0, guest: 0 };
@@ -87,13 +67,6 @@ async function pair(seed: number) {
     guest: session(guestGame, guestEnd, "guest"),
     resyncs,
   };
-}
-
-async function settle(...sessions: LockstepSession[]) {
-  for (let i = 0; i < 3; i++) {
-    await tick();
-    for (const session of sessions) await session.whenIdle();
-  }
 }
 
 async function play(
