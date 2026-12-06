@@ -1467,6 +1467,84 @@
         "unicorn-js/no-top-level-assignment-in-function": "off",
         "unicorn/prefer-structured-clone": "off"
       }
+    },
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "__tests__/**/*.ts",
+        "__tests__/**/*.tsx"
+      ],
+      "plugins": [
+        "vitest"
+      ],
+      "rules": {
+        "vitest/no-restricted-matchers": [
+          "error",
+          {
+            "toMatchSnapshot": "Assert the values that matter.",
+            "toMatchInlineSnapshot": "Assert the values that matter.",
+            "toMatchFileSnapshot": "Assert the values that matter.",
+            "toBeTruthy": "Assert a concrete value.",
+            "toBeFalsy": "Assert a concrete value.",
+            "toBeDefined": "Assert a concrete value.",
+            "not.toBeDefined": "Assert a concrete value.",
+            "not.toThrow": "Assert the result instead."
+          }
+        ],
+        "vitest/no-restricted-vi-methods": [
+          "error",
+          {
+            "spyOn": "Assert the observable result instead of spying on a collaborator."
+          }
+        ],
+        "vitest/prefer-called-with": "error",
+        "vitest/no-conditional-in-test": "error",
+        "vitest/max-nested-describe": [
+          "error",
+          {
+            "max": 1
+          }
+        ],
+        "vitest/no-identical-title": "error",
+        "vitest/no-large-snapshots": [
+          "error",
+          {
+            "maxSize": 0,
+            "inlineMaxSize": 0
+          }
+        ],
+        "house/no-internal-mocks": "error",
+        "sonarjs/no-duplicate-string": "off"
+      }
+    },
+    {
+      "files": [
+        "e2e/browser/**/*.ts",
+        "e2e/engine/**/*.ts",
+        "e2e/online/**/*.ts",
+        "e2e/visual/**/*.ts",
+        "e2e/support/**/*.ts"
+      ],
+      "jsPlugins": [
+        "eslint-plugin-playwright"
+      ],
+      "rules": {
+        "playwright/expect-expect": "error",
+        "playwright/no-conditional-in-test": "error",
+        "playwright/no-wait-for-timeout": "error",
+        "playwright/no-wait-for-selector": "error",
+        "playwright/no-networkidle": "error",
+        "playwright/no-force-option": "error",
+        "playwright/no-skipped-test": "error",
+        "playwright/no-focused-test": "error",
+        "playwright/no-page-pause": "error",
+        "playwright/no-element-handle": "error",
+        "playwright/no-eval": "error",
+        "playwright/prefer-web-first-assertions": "error",
+        "playwright/missing-playwright-await": "error",
+        "sonarjs/no-duplicate-string": "off"
+      }
     }
   ],
   "globals": {
