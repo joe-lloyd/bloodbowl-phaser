@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { TeamBuilder } from "../utils/test-builders";
 import { RosterName } from "../../src/types/Team";
 import {
-  PLAYED_GAMES_KEPT,
   playedGameFor,
   withPlayedGame,
 } from "../../src/game/progression/matchHistory";
@@ -116,9 +115,9 @@ describe("playedGameFor", () => {
 });
 
 describe("a team's played games", () => {
-  it("records a game once and keeps the newest", () => {
+  it("records a game once and keeps only the newest 100", () => {
     let team = home;
-    for (let i = 0; i < PLAYED_GAMES_KEPT + 5; i++) {
+    for (let i = 0; i < 105; i++) {
       team = withPlayedGame(
         team,
         playedGameFor(team, away, { score: {} }, [], {
@@ -131,8 +130,10 @@ describe("a team's played games", () => {
       team,
       playedGameFor(team, away, { score: {} }, [], { ...meta, id: "m104" })
     );
-    expect(team.playedGames).toHaveLength(PLAYED_GAMES_KEPT);
-    expect(fixtureValue(fixtureValue(team.playedGames)[0]).id).toBe(`m${String(PLAYED_GAMES_KEPT + 4)}`);
+    const ids = fixtureValue(team.playedGames).map((game) => game.id);
+    expect(ids).toHaveLength(100);
+    expect(ids[0]).toBe("m104");
+    expect(new Set(ids).size).toBe(100);
   });
 
   it("survives a save and load, and a damaged entry is dropped", () => {

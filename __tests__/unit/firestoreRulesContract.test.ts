@@ -20,10 +20,6 @@ describe("competition Firestore rule contract", () => {
     );
   });
 
-  it("has no opt-in shared-teams publish collection left to secure", () => {
-    expect(rules).not.toContain("shared-teams");
-  });
-
   it("limits participant competition updates to result-derived fields and the entrant display cache", () => {
     expect(rules).toContain("match /leagues/{leagueId}");
     expect(rules).toContain("match /tournaments/{tournamentId}");

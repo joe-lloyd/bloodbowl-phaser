@@ -67,15 +67,15 @@ describe("Expensive Mistakes after spending", () => {
 function fixedDice(...rolls: number[]) {
   const queue = [...rolls];
   return {
-    rollDie: vi.fn((sides: number) => {
+    rollDie: vi.fn<[sides: number], number>((sides) => {
       const roll = queue.shift();
       if (roll === undefined) throw new Error("No fixed roll left.");
       if (roll < 1 || roll > sides)
         throw new Error(`Bad d${String(sides)}: ${String(roll)}`);
       return roll;
     }),
-    rollMultipleDice: vi.fn(),
-    getSeed: vi.fn(() => 1),
+    rollMultipleDice: vi.fn<[...args: unknown[]], undefined>(),
+    getSeed: vi.fn<[], number>(() => 1),
   };
 }
 

@@ -16,15 +16,9 @@ import {
 import { TeamBuilder as TeamBuilderPage } from "../../src/ui/components/pages/TeamBuilder";
 import { leagueOf, resultsHarness, setup } from "./matchResultsScreenHarness";
 
-const clearActiveMatchCode = vi.fn<[uid: string], Promise<void>>(() => Promise.resolve());
-vi.mock("../../src/firebase/lobby", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/lobby")>()),
-  clearActiveMatchCode: (uid: string) => clearActiveMatchCode(uid),
-}));
-vi.mock("../../src/firebase/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/auth")>()),
-  getCurrentUser: () => ({ uid: "coach-uid" }),
-}));
+function cloudSave(failing: { current: boolean }, written: Promise<void>) {
+  return failing.current ? Promise.reject(new Error("Cloud offline")) : written;
+}
 
 describe("MatchResultsScreen", () => {
   const h = resultsHarness();
@@ -48,7 +42,7 @@ describe("MatchResultsScreen", () => {
         }
       });
     let cache = loadTeams();
-    let fail = true;
+    const failing = { current: true };
     let acknowledge!: () => void;
     const written = new Promise<void>((resolve) => {
       acknowledge = resolve;
@@ -57,7 +51,7 @@ describe("MatchResultsScreen", () => {
       loadTeams: () => cache,
       saveTeams: (teams) => {
         cache = teams;
-        return fail ? Promise.reject(new Error("Cloud offline")) : written;
+        return cloudSave(failing, written);
       },
       deleteTeam: () => {},
     });
@@ -85,7 +79,7 @@ describe("MatchResultsScreen", () => {
         b.textContent?.includes("Confirm and assign SPP")
       ));
     expect(confirm().disabled).toBe(true);
-    fail = false;
+    failing.current = false;
     const retry = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Retry saving result")
     ));
@@ -203,8 +197,11 @@ describe("MatchResultsScreen", () => {
       },homeScore: 0,awayScore: 2,progressedTeams: { home: team1,away: team2 }
     }    );
 
-    const runProgressionCommand = vi.fn(
-      async (command: { teamId: string; nominatedPlayerIds: string[] }) => {
+    const runProgressionCommand = vi.fn<
+      [command: { teamId: string; nominatedPlayerIds: string[] }],
+      Promise<{ ok: boolean; events: never[] }>
+    >(
+      async (command) => {
         services.matchStats.awardMvp(
           command.teamId,
           command.nominatedPlayerIds,

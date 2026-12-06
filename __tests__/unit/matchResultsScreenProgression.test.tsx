@@ -13,15 +13,38 @@ import { loadTeams, saveTeams } from "../../src/game/managers/TeamManager";
 import { resultsHarness, setup } from "./matchResultsScreenHarness";
 import { InjuryType } from "../../src/types/Player";
 
-const clearActiveMatchCode = vi.fn<[uid: string], Promise<void>>(() => Promise.resolve());
-vi.mock("../../src/firebase/lobby", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/lobby")>()),
-  clearActiveMatchCode: (uid: string) => clearActiveMatchCode(uid),
-}));
-vi.mock("../../src/firebase/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/auth")>()),
-  getCurrentUser: () => ({ uid: "coach-uid" }),
-}));
+function failingStorageWrites(): void {
+  const real = localStorage;
+  const full: Storage = {
+    length: real.length,
+    clear: () => {
+      real.clear();
+    },
+    getItem: (key) => real.getItem(key),
+    key: (index) => real.key(index),
+    removeItem: (key) => {
+      real.removeItem(key);
+    },
+    setItem: () => {
+      throw new Error("Storage full");
+    },
+  };
+  vi.stubGlobal("localStorage", full);
+}
+
+function computerCommands(
+  services: ReturnType<typeof setup>["services"],
+  refusal: { current: boolean }
+) {
+  return vi.fn<
+    [command: { teamId: string; nominatedPlayerIds: string[] }],
+    Promise<{ ok: boolean; reason?: string; events: never[] }>
+  >(async (command) => {
+    if (refusal.current) return { ok: false, reason: "engine busy", events: [] };
+    services.matchStats.awardMvp(command.teamId, command.nominatedPlayerIds, 1);
+    return { ok: true, events: [] };
+  });
+}
 
 const press = (button: HTMLButtonElement) =>
   act(async () => {
@@ -141,7 +164,7 @@ describe("MatchResultsScreen", () => {
     saveTeams([team1, team2]);
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
-    const clear = vi.fn();
+    const clear = vi.fn<[], undefined>();
     setMatchSaveRepository({
       read: () => null,
       write: () => {},
@@ -173,11 +196,7 @@ describe("MatchResultsScreen", () => {
       await act(async () => {
         button.click();
       });
-    const write = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("Storage full");
-      });
+    failingStorageWrites();
     const confirm = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Confirm and assign SPP")
     ));
@@ -187,7 +206,7 @@ describe("MatchResultsScreen", () => {
     expect(h.container.textContent).toContain("Full Time");
     expect(h.container.textContent).toContain("Storage full");
     expect(clear).not.toHaveBeenCalled();
-    write.mockRestore();
+    vi.unstubAllGlobals();
     const retry = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
       b.textContent?.includes("Retry saving team")
     ));
@@ -200,16 +219,16 @@ describe("MatchResultsScreen", () => {
   });
 
   it.each([
-    ["a friendly forgets", false, []],
-    ["a tournament game keeps", true, [InjuryType.MISS_NEXT_GAME]],
-  ] as const)(
-    "%s the injuries a league team suffered",
-    async (_name, competition, kept) => {
+    { name: "a friendly forgets", competition: false, kept: [] },
+    { name: "a tournament game keeps", competition: true, kept: [InjuryType.MISS_NEXT_GAME] },
+  ])(
+    "$name the injuries a league team suffered",
+    async ({ competition, kept }) => {
       localStorage.clear();
       const { services, state, team1, team2 } = setup(true);
       team1.advancementMode = "advanced-league";
       team2.advancementMode = "advanced-league";
-      if (competition) state.competition = true;
+      state.competition = competition;
       await saveTeams([team1, team2]);
       fixtureValue(team1.players[0]).injuries.push(InjuryType.MISS_NEXT_GAME);
       services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
@@ -239,18 +258,8 @@ describe("MatchResultsScreen", () => {
     state.score["team-2"] = 0;
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
-    let refuse = true;
-    const runProgressionCommand = vi.fn(
-      async (command: { teamId: string; nominatedPlayerIds: string[] }) => {
-        if (refuse) return { ok: false, reason: "engine busy", events: [] };
-        services.matchStats.awardMvp(
-          command.teamId,
-          command.nominatedPlayerIds,
-          1
-        );
-        return { ok: true, events: [] };
-      }
-    );
+    const refusal = { current: true };
+    const runProgressionCommand = computerCommands(services, refusal);
     setActiveOnlineMatch({
       kind: "computer",
       myTeamId: "team-1",
@@ -265,7 +274,7 @@ describe("MatchResultsScreen", () => {
       );
 
       expect(rolls).toHaveLength(2);
-      refuse = false;
+      refusal.current = false;
       for (const roll of rolls)
         await act(async () => {
           roll.click();

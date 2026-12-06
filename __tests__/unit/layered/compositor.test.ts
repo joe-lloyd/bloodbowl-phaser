@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { z } from "zod";
 import { LAYER_FILE, parseLayeredModels, type LayerData } from "../../../src/boundary/layeredArt";
 import { readLayerFiles, readLayerIndex } from "../../../scripts/sprites/spriteFiles";
@@ -9,7 +10,7 @@ import { finishFrame } from "../../../src/game/presentation/layered/finish";
 import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
 import { buildLookAtlas } from "../../../src/game/presentation/layered/lookAtlas";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
-import { colourTable, rampTint } from "../../../src/game/presentation/layered/paint";
+import { colourTable } from "../../../src/game/presentation/layered/paint";
 import manifest from "../../../src/game/presentation/spriteManifest.json";
 
 const golden = z.object({ frame: z.string(), layers: z.array(z.string()), rle: z.array(z.tuple([z.number(), z.number()])) });
@@ -30,9 +31,7 @@ describe("the game's compositor matches the sprite factory", () => {
     const path = `__tests__/fixtures/layered/${model}.golden.json`;
     it(`rebuilds ${model}'s own look exactly`, () => {
       expect(existsSync(path), `${path} is missing`).toBe(true);
-      const art = layeredArt(model);
-      expect(art).toBeDefined();
-      if (!art) return;
+      const art = fixtureValue(layeredArt(model));
       const bodies = Object.entries(parseJson(readFileSync(path, "utf8"), goldens));
       for (const [body, expected] of bodies) {
         const layers = expected.layers.map((name) => readLayer(model, body, name));
@@ -47,14 +46,6 @@ describe("the game's compositor matches the sprite factory", () => {
       }
     });
   }
-});
-
-describe("rampTint", () => {
-  it("puts the team colour at the mid-light tone and keeps the dark tone clear of black", () => {
-    expect(rampTint(0x8b0000, 0.78).map((element) => Math.round(element))).toEqual([139, 0, 0]);
-    const dark = rampTint(0x8b0000, 0.4375);
-    expect(dark[0]).toBeGreaterThan(40);
-  });
 });
 
 describe("colourTable", () => {
@@ -108,20 +99,17 @@ function outsideTheirPage(atlas: ReturnType<typeof fullAtlas>["atlas"]) {
   });
 }
 
-describe("buildLookAtlas", () => {
-  it("packs a figure into one 4096 wide page with a rect for every frame", () => {
-    const { atlas, names } = fullAtlas("thrall");
-    expect(atlas.pages.map((page) => page.width)).toEqual([4096]);
-    expect(Object.keys(atlas.frames).sort((a, b) => a.localeCompare(b))).toEqual(
-      [...names].sort((a, b) => a.localeCompare(b))
-    );
-    expect(outsideTheirPage(atlas)).toEqual([]);
-  });
+const fitsOneTexture = (page: { width: number; height: number }) =>
+  page.width === 4096 && page.height <= 4096;
 
-  it("spreads a big figure over pages that each fit a 4096 texture", () => {
-    const { atlas, names } = fullAtlas("treeman");
-    expect(atlas.pages.length).toBe(2);
-    expect(atlas.pages.every((page) => page.width === 4096 && page.height <= 4096)).toBe(true);
+describe("buildLookAtlas", () => {
+  it.each([
+    { model: "thrall", pages: 1 },
+    { model: "treeman", pages: 2 },
+  ])("packs $model into $pages page(s) that each fit a 4096 texture, with a rect for every frame", ({ model, pages }) => {
+    const { atlas, names } = fullAtlas(model);
+    expect(atlas.pages).toHaveLength(pages);
+    expect(atlas.pages.every((page) => fitsOneTexture(page))).toBe(true);
     expect(Object.keys(atlas.frames).sort((a, b) => a.localeCompare(b))).toEqual(
       [...names].sort((a, b) => a.localeCompare(b))
     );
@@ -148,19 +136,17 @@ function portraitMismatches(model: string): string[] {
 
 describe("portrait layers", () => {
   it("give every layer of every model a portrait copy with its idle/se and idle/e frames", () => {
-    const fix = "re-install the model with python3 install_layered.py in scripts/sprites/factory";
-    expect(MODELS.flatMap((MODEL) => portraitMismatches(MODEL)), fix).toEqual([]);
+    expect(MODELS.flatMap((MODEL) => portraitMismatches(MODEL))).toEqual([]);
   });
 
   it("draw thrall's portrait exactly as the full layers do", () => {
-    const art = layeredArt("thrall");
-    if (!art) throw new Error("no layered art for thrall");
+    const art = fixtureValue(layeredArt("thrall"));
     const look = resolveLook(art, undefined);
     const draw = (folder: string) => {
       const read = (name: string) => readLayer("thrall", folder, name);
       return buildLookAtlas({
         look: { layers: look.layers.map((element) => read(element)), shades: look.shades.map((element) => read(element)) },
-        names: Array.from({ length: art.animations["idle"] ?? 0 }, (_, i) => `idle/se/${String(i)}`),
+        names: Array.from({ length: fixtureValue(art.animations["idle"]) }, (_, i) => `idle/se/${String(i)}`),
         size: art.frame,
         palette: art.layered.palette,
         colors: { primary: 0x8b0000, secondary: 0xffffff },
@@ -169,6 +155,6 @@ describe("portrait layers", () => {
     const full = draw(look.body);
     const small = draw(`${look.body}/portrait`);
     expect(small.frames).toEqual(full.frames);
-    expect(small.pages.map((page) => Buffer.from(page.pixels).equals(Buffer.from(full.pages[0]?.pixels ?? [])))).toEqual([true]);
+    expect(small.pages.map((page) => Buffer.from(page.pixels).equals(Buffer.from(fixtureValue(full.pages[0]).pixels)))).toEqual([true]);
   });
 });

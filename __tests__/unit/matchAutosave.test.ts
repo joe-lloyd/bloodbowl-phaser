@@ -62,37 +62,20 @@ describe("MatchAutosave", () => {
     autosave.dispose();
   });
 
-  it("does not write while a decision is pending", async () => {
+  it.each([
+    { name: "a decision is pending", pending: { type: "reroll" }, turnoverInProgress: false },
+    { name: "a turnover is still ending the turn", pending: null, turnoverInProgress: true },
+  ])("does not write while $name", async ({ pending, turnoverInProgress }) => {
     const gameService = {
       getFlowContext: () => ({
         flowManager: { whenIdle: () => Promise.resolve() },
       }),
-      getDecisionService: () => ({ pending: () => ({ type: "reroll" }) }),
-      captureTurnManagerState: () => ({ turnoverInProgress: false }),
+      getDecisionService: () => ({ pending: () => pending }),
+      captureTurnManagerState: () => ({ turnoverInProgress }),
       isKickoffTableResolving: () => false,
       isFollowUpHeld: () => false,
       getKickoffEventStep: () => null,
       kickInTheAir: () => null,
-    } as unknown as IGameService;
-    const repository = new MemoryRepository();
-    const autosave = new MatchAutosave(
-      new EventBus(),
-      gameService,
-      () => ({ version: 1 }) as MatchSave,
-      { repository, debounceMs: 10_000 }
-    );
-    expect(await autosave.flushNow()).toBe(false);
-    expect(repository.writes).toHaveLength(0);
-    autosave.dispose();
-  });
-
-  it("does not write while a turnover is still ending the turn", async () => {
-    const gameService = {
-      getFlowContext: () => ({
-        flowManager: { whenIdle: () => Promise.resolve() },
-      }),
-      getDecisionService: () => ({ pending: () => null }),
-      captureTurnManagerState: () => ({ turnoverInProgress: true }),
     } as unknown as IGameService;
     const repository = new MemoryRepository();
     const autosave = new MatchAutosave(

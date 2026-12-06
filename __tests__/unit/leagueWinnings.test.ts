@@ -38,15 +38,15 @@ import { TeamBuilder } from "../utils/test-builders";
 function fixedDice(...rolls: number[]) {
   const queue = [...rolls];
   return {
-    rollDie: vi.fn((sides: number) => {
+    rollDie: vi.fn<[sides: number], number>((sides) => {
       const roll = queue.shift();
       if (roll === undefined) throw new Error("No fixed roll left.");
       if (roll < 1 || roll > sides)
         throw new Error(`Bad d${String(sides)}: ${String(roll)}`);
       return roll;
     }),
-    rollMultipleDice: vi.fn(),
-    getSeed: vi.fn(() => 1),
+    rollMultipleDice: vi.fn<[...args: unknown[]], undefined>(),
+    getSeed: vi.fn<[], number>(() => 1),
   };
 }
 
@@ -117,23 +117,22 @@ beforeEach(() => {
 });
 
 describe("the winnings formula", () => {
-  it("pays half the Fan Attendance plus the team's touchdowns, plus 1 for not Stalling, times 10,000", () => {
-    expect(winningsFor(8, 2, false)).toBe(70_000);
-    expect(winningsFor(8, 1, false)).toBe(60_000);
-    expect(winningsFor(8, 0, false)).toBe(50_000);
-  });
+  it.each([
+    { fans: 8, touchdowns: 2, stalled: false, pays: 70_000 },
+    { fans: 8, touchdowns: 1, stalled: false, pays: 60_000 },
+    { fans: 8, touchdowns: 0, stalled: false, pays: 50_000 },
+    { fans: 8, touchdowns: 2, stalled: true, pays: 60_000 },
+    { fans: 8, touchdowns: 0, stalled: true, pays: 40_000 },
+    { fans: 7, touchdowns: 2, stalled: false, pays: 65_000 },
+    { fans: 7, touchdowns: 0, stalled: true, pays: 35_000 },
+  ])(
+    "pays $pays for $fans Fan Attendance, $touchdowns touchdowns, stalled: $stalled",
+    ({ fans, touchdowns, stalled, pays }) => {
+      expect(winningsFor(fans, touchdowns, stalled)).toBe(pays);
+    }
+  );
 
-  it("drops the +1 when a player on the team was deemed to be Stalling", () => {
-    expect(winningsFor(8, 2, true)).toBe(60_000);
-    expect(winningsFor(8, 0, true)).toBe(40_000);
-  });
-
-  it("pays the rulebook's worked example: 7 / 2 + 2 + 1 = 65,000", () => {
-    expect(winningsFor(7, 2, false)).toBe(65_000);
-    expect(winningsFor(7, 0, true)).toBe(35_000);
-  });
-
-  it("pays winner, loser and draw by the same formula", () => {
+  it("pays both sides by the same formula, the Stalling side without the +1", () => {
     expect(
       fixtureWinnings({ home: 3, away: 2 }, 0, 0, { home: false, away: true })
     ).toEqual({

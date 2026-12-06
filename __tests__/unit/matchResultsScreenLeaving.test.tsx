@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 import { GameEventNames } from "../../src/types/events";
 import { MatchResultsScreen } from "../../src/ui/components/hud/MatchResultsScreen";
 import {
@@ -17,42 +17,53 @@ import {
 } from "../../src/game/managers/TeamManager";
 import { resultsHarness, setup } from "./matchResultsScreenHarness";
 
-const clearActiveMatchCode = vi.fn<[uid: string], Promise<void>>(() => Promise.resolve());
-vi.mock("../../src/firebase/lobby", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/lobby")>()),
-  clearActiveMatchCode: (uid: string) => clearActiveMatchCode(uid),
+const firebase = vi.hoisted(() => ({
+  signedIn: {
+    uid: "coach-uid",
+    displayName: null,
+    email: null,
+    emailVerified: false,
+    photoURL: null,
+  },
+  setDoc: vi.fn<[ref: { path: string }, data: unknown, options: unknown], Promise<void>>(
+    () => Promise.resolve()
+  ),
 }));
-vi.mock("../../src/firebase/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/auth")>()),
-  getCurrentUser: () => ({ uid: "coach-uid" }),
+vi.mock("firebase/auth", async (load) => ({
+  ...(await load<object>()),
+  onAuthStateChanged: (_auth: unknown, listener: (user: unknown) => void) => {
+    listener(firebase.signedIn);
+    return () => undefined;
+  },
+}));
+vi.mock("firebase/firestore", async (load) => ({
+  ...(await load<object>()),
+  doc: (_db: unknown, ...path: string[]) => ({ path: path.join("/") }),
+  setDoc: firebase.setDoc,
 }));
 
-const line = (playerId: string, teamId: string, extra = {}) => ({
-  playerId,
-  teamId,
-  participated: true,
-  completions: 0,
-  attempts: 0,
-  superbThrows: 0,
-  safeLandings: 0,
-  interceptions: 0,
-  casualties: 0,
-  kills: 0,
-  touchdowns: 0,
-  mvps: 0,
-  blocks: 0,
-  yards: 0,
-  injuriesSuffered: 0,
-  sppEarned: 0,
-  ...extra,
+beforeAll(() => {
+  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-key");
+  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.firebaseapp.com");
+  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
+  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
 });
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
+
+function failingWhen(failing: { current: boolean }) {
+  return (): Promise<void> =>
+    failing.current ? Promise.reject(new Error("Cloud offline")) : Promise.resolve();
+}
 
 describe("MatchResultsScreen", () => {
   const h = resultsHarness();
 
   it("clears the save when a match against the computer ends", async () => {
     setup(false);
-    const clear = vi.fn();
+    const clear = vi.fn<[], undefined>();
     setMatchSaveRepository({
       read: () => null,
       write: () => {},
@@ -81,7 +92,7 @@ describe("MatchResultsScreen", () => {
 
   it("drops the home screen's link to an online match once the coach leaves full time", async () => {
     setup(false);
-    clearActiveMatchCode.mockClear();
+    firebase.setDoc.mockClear();
     setActiveOnlineMatch({
       kind: "online",
       code: "ABCD",
@@ -90,14 +101,18 @@ describe("MatchResultsScreen", () => {
     } as unknown as OnlineMatch);
     try {
       await h.render();
-      expect(clearActiveMatchCode).not.toHaveBeenCalled();
+      expect(firebase.setDoc).not.toHaveBeenCalled();
       const exit = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
         b.textContent?.includes("Continue to Main Menu")
       ));
       await act(async () => {
         exit.click();
       });
-      expect(clearActiveMatchCode).toHaveBeenCalledWith("coach-uid");
+      expect(firebase.setDoc).toHaveBeenCalledWith(
+        { path: "users/coach-uid" },
+        { activeMatchCode: null },
+        { merge: true }
+      );
     } finally {
       setActiveOnlineMatch(null);
     }
@@ -190,17 +205,21 @@ describe("MatchResultsScreen", () => {
 
   it("keeps a player who died in the game in the team's played games", async () => {
     const { services, team1, team2 } = setup(false);
-    const fallen = team1.players[0];
-    vi.spyOn(services.matchStats, "summary").mockReturnValue({
-      progressionEnabled: false,
-      players: [
-        line(fixtureValue(fallen).id, "team-1", { touchdowns: 1, injuriesSuffered: 1 }),
-        line(fixtureValue(team2.players[0]).id, "team-2"),
-      ],
+    const fallen = fixtureValue(team1.players[0]);
+    services.eventBus.emit(GameEventNames.PlayerPlaced, { playerId: fallen.id, x: 0, y: 0 });
+    services.eventBus.emit(GameEventNames.Touchdown, {
+      teamId: "team-1",
+      score: 1,
+      scorerId: fallen.id,
+    });
+    services.eventBus.emit(GameEventNames.PlayerCasualtyInflicted, {
+      victimId: fallen.id,
+      cause: "block",
+      sppEligible: false,
     });
 
     const stored = structuredClone(team1);
-    stored.players = stored.players.filter((p) => p.id !== fixtureValue(fallen).id);
+    stored.players = stored.players.filter((p) => p.id !== fallen.id);
     saveTeams([stored, structuredClone(team2)]);
 
     await h.render();
@@ -215,7 +234,7 @@ describe("MatchResultsScreen", () => {
       (team) => team.id === "team-1"
     )).playedGames);
     expect(fixtureValue(played[0]).players).toMatchObject([
-      { playerId: fixtureValue(fallen).id, touchdowns: 1, injured: true },
+      { playerId: fallen.id, touchdowns: 1, injured: true },
     ]);
   });
 
@@ -225,14 +244,13 @@ describe("MatchResultsScreen", () => {
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
     services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
     let cache = [structuredClone(team1), structuredClone(team2)];
-    let fail = false;
+    const storage = { current: false };
+    const saveOutcome = failingWhen(storage);
     setTeamRepository({
       loadTeams: () => cache,
       saveTeams: (teams) => {
         cache = teams;
-        return fail
-          ? Promise.reject(new Error("Cloud offline"))
-          : Promise.resolve();
+        return saveOutcome();
       },
       deleteTeam: () => {},
     });
@@ -252,13 +270,13 @@ describe("MatchResultsScreen", () => {
       button("Confirm and assign SPP").click();
     });
 
-    fail = true;
+    storage.current = true;
     await act(async () => {
       button("Continue to Main Menu").click();
     });
 
     const played = (id: string) =>
-      fixtureValue(cache.find((team) => team.id === id)).playedGames ?? [];
+      fixtureValue(fixtureValue(cache.find((team) => team.id === id)).playedGames);
     expect(played("team-1")).toHaveLength(1);
     expect(played("team-2")).toHaveLength(1);
   });
