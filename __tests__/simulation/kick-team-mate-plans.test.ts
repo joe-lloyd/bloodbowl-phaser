@@ -146,7 +146,7 @@ describe("Kick Team-mate plans", () => {
     });
   });
 
-  it("offers a player with both traits a kick and a throw, and takes the throw", async () => {
+  it("offers a player with both traits a kick and a throw, and takes the surer kick when a fumble costs him only the second half", async () => {
     const both = punter({
       skills: [SkillType.KICK_TEAM_MATE, SkillType.THROW_TEAM_MATE],
     });
@@ -166,7 +166,7 @@ describe("Kick Team-mate plans", () => {
     expect(modes).toEqual(new Set(["throw", "kick"]));
     expect(await step(subject)).toMatchObject({
       type: "throw-teammate",
-      mode: "throw",
+      mode: "kick",
     });
   });
 });

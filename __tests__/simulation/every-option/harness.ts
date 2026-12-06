@@ -40,8 +40,7 @@ const LEVELS = [
 
 type Level = (typeof LEVELS)[number]["level"];
 
-type Setup = Pick<ScenarioSetup, "team1Placements"> &
-  Partial<ScenarioSetup>;
+type Setup = Pick<ScenarioSetup, "team1Placements"> & Partial<ScenarioSetup>;
 
 export function board(setup: Setup, seed = 1): HeadlessGame {
   return new HeadlessGame({
@@ -111,6 +110,7 @@ export interface OptionCase {
   wants: (subject: HeadlessGame) => Wants;
   gap?: Partial<Record<Level, string>>;
   plannerOnly?: string;
+  refuses?: true;
 }
 
 const MINUTE = 60_000;
@@ -142,7 +142,8 @@ export function optionSuite(title: string, cases: readonly OptionCase[]) {
           const subject = await option.board();
           const wants = option.wants(subject);
           const commands = await play(subject, coach(), wants);
-          expect(commands).toContainEqual(expect.objectContaining(wants));
+          const seen = option.refuses ? expect(commands).not : expect(commands);
+          seen.toContainEqual(expect.objectContaining(wants));
         },
         2 * MINUTE
       );
