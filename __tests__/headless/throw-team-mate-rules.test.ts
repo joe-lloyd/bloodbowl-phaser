@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -10,6 +9,7 @@ import type {
   CommandResponse,
   HeadlessCommand as Command,
 } from "../../src/headless/protocol";
+import { diceDescriptions } from "../utils/declared-actions";
 
 interface Setup {
   mate: Omit<PlayerPlacement, "playerIndex">;
@@ -56,12 +56,7 @@ async function play(game: HeadlessGame, commands: Command[]) {
       events.push(...response.events);
     }
   }
-  const dice = events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
-  return { response: fixtureValue(response), dice };
+  return { response: fixtureValue(response), dice: diceDescriptions(events) };
 }
 
 function ids(game: HeadlessGame) {

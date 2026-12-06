@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName, type Team } from "../../src/types/Team";
+import { stubFirebaseEnv } from "../utils/firebaseTestEnv";
 
 const writes = vi.hoisted((): unknown[][] => []);
 
@@ -24,10 +25,7 @@ const team = (id: string): Team => ({
 
 beforeEach(() => {
   writes.length = 0;
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
-  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "bloodbowl-test.firebaseapp.com");
-  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "bloodbowl-test");
-  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
+  stubFirebaseEnv();
 });
 
 afterEach(() => {

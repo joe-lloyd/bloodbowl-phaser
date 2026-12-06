@@ -51,8 +51,7 @@ const scrimmage = fixtureValue(SCENARIOS.find(
   (scenario) => scenario.id === "basic-scrimmage"
 ));
 
-function matchSave(savedAt: number) {
-  const game = createHeadlessGame({ scenario: scrimmage, seed: 5 });
+function saveOf(game: ReturnType<typeof createHeadlessGame>, savedAt: number) {
   return createMatchSave({
     state: game.gameService.getState(),
     teams: [game.teams[0], game.teams[1]],
@@ -64,6 +63,10 @@ function matchSave(savedAt: number) {
     matchStats: game.matchStats.captureState(),
     savedAt,
   });
+}
+
+function matchSave(savedAt: number) {
+  return saveOf(createHeadlessGame({ scenario: scrimmage, seed: 5 }), savedAt);
 }
 
 describe("match save repository", () => {
@@ -154,17 +157,7 @@ describe("match save repository", () => {
 
     const storage = new MemoryStorage();
     const repository = new LocalStorageMatchSaveRepository(storage);
-    const save = createMatchSave({
-      state,
-      teams: [game.teams[0], game.teams[1]],
-      drive: {
-        kickingTeamId: game.teams[0].id,
-        receivingTeamId: game.teams[1].id,
-      },
-      rng: game.rng.captureState(),
-      matchStats: game.matchStats.captureState(),
-      savedAt: 30,
-    });
+    const save = saveOf(game, 30);
     repository.write(save);
 
     const resumed = fixtureValue(repository.read());

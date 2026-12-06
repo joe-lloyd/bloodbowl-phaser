@@ -8,11 +8,11 @@ import type * as CloudTeamRepository from "../../../src/firebase/cloudTeamReposi
 import type * as TeamManager from "../../../src/game/managers/TeamManager";
 import { type Team } from "../../../src/types/Team";
 import { TeamBuilder as TeamTestBuilder } from "../../utils/test-builders";
+import { stubFirebaseEnv } from "../../utils/firebaseTestEnv";
 
-const auth = vi.hoisted(() => {
-  const state: { listener: ((user: unknown) => void) | null } = { listener: null };
-  return state;
-});
+const { firebaseAuth, firebaseAuthFake } = await vi.hoisted(
+  () => import("../../utils/fakeFirebaseAuth")
+);
 
 const fetches = vi.hoisted(
   () =>
@@ -24,10 +24,7 @@ const fetches = vi.hoisted(
 
 vi.mock("firebase/auth", async (importOriginal) => ({
   ...(await importOriginal<typeof AuthModule>()),
-  onAuthStateChanged: (_auth: unknown, listener: (user: unknown) => void) => {
-    auth.listener = listener;
-    return () => undefined;
-  },
+  ...firebaseAuthFake,
 }));
 
 vi.mock("firebase/firestore", async (importOriginal) => ({
@@ -54,11 +51,36 @@ function settle(): Promise<void> {
 }
 
 function signIn(uid: string) {
-  fixtureValue(auth.listener)({ uid });
+  fixtureValue(firebaseAuth.listener)({ uid });
 }
 
 function signOut() {
-  fixtureValue(auth.listener)(null);
+  fixtureValue(firebaseAuth.listener)(null);
+}
+
+function connectAsCoach() {
+  cloud.connectTeamPersistenceToAuth(() => false);
+  signIn("coach-1");
+}
+
+function resolveFetch(index: number, teams: Team[]) {
+  fixtureValue(fetches[index]).resolve(snapshotOf(...teams));
+}
+
+function rejectFetch(index: number, error: unknown) {
+  fixtureValue(fetches[index]).reject(error);
+}
+
+async function untilStatus(status: string) {
+  await vi.waitFor(() => {
+    expect(manager.getTeamLibraryStatus()).toBe(status);
+  });
+}
+
+async function untilSettled() {
+  await vi.waitFor(() => {
+    expect(manager.isTeamLibraryPending()).toBe(false);
+  });
 }
 
 beforeEach(async () => {
@@ -66,12 +88,9 @@ beforeEach(async () => {
   manager = await import("../../../src/game/managers/TeamManager");
   cloud = await import("../../../src/firebase/cloudTeamRepository");
   localStorage.clear();
-  auth.listener = null;
+  firebaseAuth.listener = null;
   fetches.length = 0;
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
-  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "bloodbowl-test.firebaseapp.com");
-  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "bloodbowl-test");
-  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
+  stubFirebaseEnv();
 });
 
 afterEach(() => {
@@ -90,38 +109,29 @@ describe("team library pending", () => {
   });
 
   it("stays pending until the signed-in coach's cloud library is installed", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
+    connectAsCoach();
     expect(manager.isTeamLibraryPending()).toBe(true);
 
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("cloud-team")));
-    await vi.waitFor(() => {
-      expect(manager.isTeamLibraryPending()).toBe(false);
-    });
+    resolveFetch(0, [cloudTeam("cloud-team")]);
+    await untilSettled();
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["cloud-team"]);
   });
 
   it("marks the library failed, not loaded, when the cloud library cannot be loaded", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
+    connectAsCoach();
     expect(manager.getTeamLibraryStatus()).toBe("loading");
 
-    fixtureValue(fetches[0]).reject(new Error("offline"));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("failed");
-    });
+    rejectFetch(0, new Error("offline"));
+    await untilStatus("failed");
     expect(manager.isTeamLibraryPending()).toBe(false);
   });
 
   it("neither shows nor saves to the local library after a signed-in load failed", async () => {
     manager.getLocalRepository().saveTeams([cloudTeam("same-id")]);
     const localBefore = localStorage.getItem("bloodbowl_teams");
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
-    fixtureValue(fetches[0]).reject(new Error("offline"));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("failed");
-    });
+    connectAsCoach();
+    rejectFetch(0, new Error("offline"));
+    await untilStatus("failed");
 
     expect(manager.loadTeams()).toEqual([]);
     await expect(manager.saveTeams([cloudTeam("same-id")])).rejects.toBeInstanceOf(
@@ -131,30 +141,22 @@ describe("team library pending", () => {
   });
 
   it("loads the coach's library when Retry follows a failed load", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
-    fixtureValue(fetches[0]).reject(new Error("offline"));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("failed");
-    });
+    connectAsCoach();
+    rejectFetch(0, new Error("offline"));
+    await untilStatus("failed");
 
     manager.retryTeamLibrary();
     expect(manager.getTeamLibraryStatus()).toBe("loading");
     expect(fetches).toHaveLength(2);
-    fixtureValue(fetches[1]).resolve(snapshotOf(cloudTeam("cloud-team")));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("loaded");
-    });
+    resolveFetch(1, [cloudTeam("cloud-team")]);
+    await untilStatus("loaded");
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["cloud-team"]);
   });
 
   it("does not reload the library when auth reports the same account again", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("cloud-team")));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("loaded");
-    });
+    connectAsCoach();
+    resolveFetch(0, [cloudTeam("cloud-team")]);
+    await untilStatus("loaded");
 
     signIn("coach-1");
 
@@ -164,15 +166,12 @@ describe("team library pending", () => {
   });
 
   it("does not restart an in-flight load when auth reports the same account", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
+    connectAsCoach();
     signIn("coach-1");
     expect(fetches).toHaveLength(1);
 
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("cloud-team")));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("loaded");
-    });
+    resolveFetch(0, [cloudTeam("cloud-team")]);
+    await untilStatus("loaded");
   });
 
   it("has nothing to retry once signed out", () => {
@@ -190,14 +189,12 @@ describe("team library pending", () => {
     signIn("coach-b");
     expect(fetches).toHaveLength(2);
 
-    fixtureValue(fetches[0]).reject(new Error("coach A's fetch failed late"));
+    rejectFetch(0, new Error("coach A's fetch failed late"));
     await settle();
     expect(manager.isTeamLibraryPending()).toBe(true);
 
-    fixtureValue(fetches[1]).resolve(snapshotOf(cloudTeam("b-team")));
-    await vi.waitFor(() => {
-      expect(manager.isTeamLibraryPending()).toBe(false);
-    });
+    resolveFetch(1, [cloudTeam("b-team")]);
+    await untilSettled();
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["b-team"]);
   });
 
@@ -207,11 +204,9 @@ describe("team library pending", () => {
     signOut();
     signIn("coach-b");
 
-    fixtureValue(fetches[1]).resolve(snapshotOf(cloudTeam("b-team")));
-    await vi.waitFor(() => {
-      expect(manager.isTeamLibraryPending()).toBe(false);
-    });
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("a-team")));
+    resolveFetch(1, [cloudTeam("b-team")]);
+    await untilSettled();
+    resolveFetch(0, [cloudTeam("a-team")]);
     await settle();
 
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["b-team"]);
@@ -223,7 +218,7 @@ describe("team library pending", () => {
     signOut();
     expect(manager.isTeamLibraryPending()).toBe(false);
 
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("a-team")));
+    resolveFetch(0, [cloudTeam("a-team")]);
     await settle();
 
     expect(manager.isTeamLibraryPending()).toBe(false);
@@ -231,12 +226,9 @@ describe("team library pending", () => {
   });
 
   it("opens the teams kept on this device when the account cannot be reached", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
-    signIn("coach-1");
-    fixtureValue(fetches[0]).resolve(snapshotOf(cloudTeam("cloud-team")));
-    await vi.waitFor(() => {
-      expect(manager.getTeamLibraryStatus()).toBe("loaded");
-    });
+    connectAsCoach();
+    resolveFetch(0, [cloudTeam("cloud-team")]);
+    await untilStatus("loaded");
     signOut();
     expect(manager.loadTeams()).toEqual([]);
 
@@ -245,7 +237,7 @@ describe("team library pending", () => {
     expect(manager.getTeamLibraryStatus()).toBe("loaded");
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["cloud-team"]);
     await settle();
-    fixtureValue(fetches[1]).reject(new FirebaseError("unavailable", "offline"));
+    rejectFetch(1, new FirebaseError("unavailable", "offline"));
     await settle();
     expect(manager.getTeamLibraryStatus()).toBe("loaded");
     expect(manager.loadTeams().map((t) => t.id)).toEqual(["cloud-team"]);

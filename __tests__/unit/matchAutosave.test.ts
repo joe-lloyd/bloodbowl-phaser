@@ -28,27 +28,38 @@ class MemoryRepository implements MatchSaveRepository {
   }
 }
 
+function fakeGameService({
+  whenIdle = Promise.resolve(),
+  pending = null,
+  turnoverInProgress = false,
+}: {
+  whenIdle?: Promise<void>;
+  pending?: unknown;
+  turnoverInProgress?: boolean;
+} = {}) {
+  return {
+    getFlowContext: () => ({
+      flowManager: { whenIdle: () => whenIdle },
+    }),
+    getDecisionService: () => ({ pending: () => pending }),
+    captureTurnManagerState: () => ({ turnoverInProgress }),
+    isKickoffTableResolving: () => false,
+    isFollowUpHeld: () => false,
+    getKickoffEventStep: () => null,
+    kickInTheAir: () => null,
+  } as unknown as IGameService;
+}
+
 describe("MatchAutosave", () => {
   it("waits for an idle operation boundary before writing", async () => {
     let release!: () => void;
     const idle = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const gameService = {
-      getFlowContext: () => ({
-        flowManager: { whenIdle: () => idle },
-      }),
-      getDecisionService: () => ({ pending: () => null }),
-      captureTurnManagerState: () => ({ turnoverInProgress: false }),
-      isKickoffTableResolving: () => false,
-      isFollowUpHeld: () => false,
-      getKickoffEventStep: () => null,
-      kickInTheAir: () => null,
-    } as unknown as IGameService;
     const repository = new MemoryRepository();
     const autosave = new MatchAutosave(
       new EventBus(),
-      gameService,
+      fakeGameService({ whenIdle: idle }),
       () => ({ version: 1 }) as MatchSave,
       { repository }
     );
@@ -66,21 +77,10 @@ describe("MatchAutosave", () => {
     { name: "a decision is pending", pending: { type: "reroll" }, turnoverInProgress: false },
     { name: "a turnover is still ending the turn", pending: null, turnoverInProgress: true },
   ])("does not write while $name", async ({ pending, turnoverInProgress }) => {
-    const gameService = {
-      getFlowContext: () => ({
-        flowManager: { whenIdle: () => Promise.resolve() },
-      }),
-      getDecisionService: () => ({ pending: () => pending }),
-      captureTurnManagerState: () => ({ turnoverInProgress }),
-      isKickoffTableResolving: () => false,
-      isFollowUpHeld: () => false,
-      getKickoffEventStep: () => null,
-      kickInTheAir: () => null,
-    } as unknown as IGameService;
     const repository = new MemoryRepository();
     const autosave = new MatchAutosave(
       new EventBus(),
-      gameService,
+      fakeGameService({ pending, turnoverInProgress }),
       () => ({ version: 1 }) as MatchSave,
       { repository, debounceMs: 10_000 }
     );
@@ -90,21 +90,10 @@ describe("MatchAutosave", () => {
   });
 
   it("stays entirely disabled for online matches", async () => {
-    const gameService = {
-      getFlowContext: () => ({
-        flowManager: { whenIdle: () => Promise.resolve() },
-      }),
-      getDecisionService: () => ({ pending: () => null }),
-      captureTurnManagerState: () => ({ turnoverInProgress: false }),
-      isKickoffTableResolving: () => false,
-      isFollowUpHeld: () => false,
-      getKickoffEventStep: () => null,
-      kickInTheAir: () => null,
-    } as unknown as IGameService;
     const repository = new MemoryRepository();
     const autosave = new MatchAutosave(
       new EventBus(),
-      gameService,
+      fakeGameService(),
       () => ({ version: 1 }) as MatchSave,
       { repository, enabled: false }
     );
@@ -117,21 +106,10 @@ describe("MatchAutosave", () => {
     const bus = new EventBus();
     const roster = createLineupTeam(RosterName.HUMAN, "Humans", 1);
     const stats = new MatchStats(bus, [roster], true);
-    const gameService = {
-      getFlowContext: () => ({
-        flowManager: { whenIdle: () => Promise.resolve() },
-      }),
-      getDecisionService: () => ({ pending: () => null }),
-      captureTurnManagerState: () => ({ turnoverInProgress: false }),
-      isKickoffTableResolving: () => false,
-      isFollowUpHeld: () => false,
-      getKickoffEventStep: () => null,
-      kickInTheAir: () => null,
-    } as unknown as IGameService;
     const repository = new MemoryRepository();
     const autosave = new MatchAutosave(
       bus,
-      gameService,
+      fakeGameService(),
       () => ({ version: 1, matchStats: stats.captureState() }) as MatchSave,
       { repository, debounceMs: 1 }
     );

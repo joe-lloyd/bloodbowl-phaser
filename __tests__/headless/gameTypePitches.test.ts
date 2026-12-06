@@ -21,6 +21,7 @@ import {
   forceDice,
   pitchGame,
 } from "../utils/pitchGame";
+import { playAction } from "../utils/declared-actions";
 
 const wallStreet = () =>
   pitchGame({
@@ -90,18 +91,11 @@ const passAt = async (
   const { game, rolls, wallHits } = pitchGame(pitch);
   forceDice(game.ctx.rng, dice);
   const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: passerId,
-    action: "pass",
-  });
-  let response = await game.execute({
+  await playAction(game, { playerId: passerId, action: "pass" }, {
     type: "pass",
     playerId: passerId,
     ...target,
   });
-  while (response.pendingDecision?.type === "reroll")
-    response = await game.execute({ type: "use-reroll", accept: false });
   return { game, rolls, wallHits };
 };
 

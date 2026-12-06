@@ -60,6 +60,11 @@ interface Clash {
   readonly push?: Square;
 }
 
+function rigFailure(game: HeadlessGame) {
+  rig(game, [1]);
+  rollPairs(game, [6, 6], [1, 1]);
+}
+
 async function block(game: HeadlessGame, { attacker, defender, push }: Clash) {
   await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
   await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
@@ -143,8 +148,7 @@ describe("a fall nobody caused earns nothing (DB-R1)", () => {
     const game = await northWithBallsAside();
     const runner = plain(stand(game, ["seat0", 0], { at: { x: 10, y: 8 } }));
     plain(stand(game, ["seat1", 0], { at: { x: 11, y: 8 } }));
-    rig(game, [1]);
-    rollPairs(game, [6, 6], [1, 1]);
+    rigFailure(game);
     await play(game, { type: "declare-action", playerId: runner.id, action: "move" });
     await settle(game, await play(game, { type: "move", playerId: runner.id, path: [{ x: 9, y: 8 }] }));
 
@@ -156,8 +160,7 @@ describe("a fall nobody caused earns nothing (DB-R1)", () => {
     const game = await northWithBallsAside();
     const runner = plain(stand(game, ["seat0", 0], { at: { x: 10, y: 8 } }));
     runner.stats.MA = 1;
-    rig(game, [1]);
-    rollPairs(game, [6, 6], [1, 1]);
+    rigFailure(game);
     await play(game, { type: "declare-action", playerId: runner.id, action: "move" });
     await settle(
       game,
@@ -173,8 +176,7 @@ describe("a fall nobody caused earns nothing (DB-R1)", () => {
     const leaper = plain(stand(game, ["seat0", 0], { at: { x: 10, y: 8 } }));
     leaper.skills = [getSkill(SkillType.LEAP)];
     plain(stand(game, ["seat1", 0], { at: { x: 10, y: 9 } }));
-    rig(game, [1]);
-    rollPairs(game, [6, 6], [1, 1]);
+    rigFailure(game);
     await play(game, { type: "declare-action", playerId: leaper.id, action: "move" });
     await settle(game, await play(game, { type: "jump", playerId: leaper.id, x: 10, y: 10 }));
 
@@ -188,8 +190,7 @@ describe("a fall nobody caused earns nothing (DB-R1)", () => {
     savage.skills = [getSkill(SkillType.ANIMAL_SAVAGERY)];
     const mate = plain(stand(game, ["seat0", 1], { at: { x: 9, y: 8 } }));
     plain(stand(game, ["seat1", 0], { at: { x: 11, y: 8 } }));
-    rig(game, [1]);
-    rollPairs(game, [6, 6], [1, 1]);
+    rigFailure(game);
     await settle(
       game,
       await play(game, { type: "declare-action", playerId: savage.id, action: "block" })

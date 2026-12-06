@@ -23,8 +23,7 @@ describe("refunding draft purchases", () => {
     purchase(team, { type: "reroll" });
     purchase(team, { type: "reroll" });
     expect(refund(team, { type: "reroll" })).toEqual({ amount: 100_000 });
-    expect(team.rerolls).toBe(1);
-    expect(team.treasury).toBe(1_900_000);
+    expect([team.rerolls, team.treasury]).toEqual([1, 1_900_000]);
   });
 
   it("gives back cheerleaders, coaches and the apothecary", () => {

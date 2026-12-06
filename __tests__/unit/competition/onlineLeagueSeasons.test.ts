@@ -30,6 +30,14 @@ async function stored(id: string): Promise<LeagueDoc> {
   return found;
 }
 
+async function passRedraftDeadline(leagueId: string): Promise<void> {
+  const late = await stored(leagueId);
+  await saveCompetition({
+    ...late,
+    offSeason: { ...fixtureValue(late.offSeason), deadline: 1 },
+  });
+}
+
 async function redraft(league: LeagueDoc, teamId: string): Promise<void> {
   const ready = await beginRedraft(league, teamId, seeded);
   const budget = pendingRedraftBudget(ready, fixtureValue(ready.pendingRedraft));
@@ -84,8 +92,7 @@ describe("an online league's off-season", () => {
       "Wait for the redraft deadline before dropping a team."
     );
 
-    const late = await stored(league.id);
-    await saveCompetition({ ...late, offSeason: { ...fixtureValue(late.offSeason), deadline: 1 } });
+    await passRedraftDeadline(league.id);
     await dropFromNextSeason(await stored(league.id), bobEntrant);
     const ready = await stored(league.id);
     expect(waitingForRedraft(ready)).toEqual([]);
@@ -142,8 +149,7 @@ describe("an online league's off-season", () => {
     const { league, bob } = await finishedOnlineLeague();
     const started = await startOffSeason(league, { random: seeded, deadlineDays: 7 });
     await beginRedraft(started, bob.id, seeded);
-    const late = await stored(league.id);
-    await saveCompetition({ ...late, offSeason: { ...fixtureValue(late.offSeason), deadline: 1 } });
+    await passRedraftDeadline(league.id);
     await dropFromNextSeason(await stored(league.id), `coach:bob-uid:${bob.id}`);
 
     await releaseStaleRedrafts();

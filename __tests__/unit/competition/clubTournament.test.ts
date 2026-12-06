@@ -11,14 +11,11 @@ import {
 import { releaseFinishedEntries } from "../../../src/competition/teamLocks";
 import { getComputerTeamTemplates } from "../../../src/competition/computerTeamTemplates";
 import type { CompetitionDoc } from "../../../src/competition/types";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import { deleteTeam, getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
-import { foundClub } from "../../../src/game/rules/club";
-import { hirePlayer } from "../../../src/game/rules/teamPricing";
-import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
 import type { PlayerAdvancement } from "../../../src/types/Player";
-import { RosterName, type Team, calculateTeamValue } from "../../../src/types/Team";
+import { type Team, calculateTeamValue } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import { newHumanClub } from "../../utils/human-club";
 
 const SKILLS = ["Block", "Dauntless", "Fend", "Pro", "Tackle", "Wrestle"];
 
@@ -31,14 +28,7 @@ const skill = (name: string): PlayerAdvancement => ({
 });
 
 async function starClub(): Promise<Team> {
-  const club = foundClub("Altdorf Anvils", RosterName.HUMAN);
-  const lineman = fixtureValue(
-    getRosterByRosterName(RosterName.HUMAN).playerTemplates.find(
-      (template) => template.positionName === "Human Lineman"
-    )
-  );
-  for (let index = 0; index < 7; index++) hirePlayer(club, lineman);
-  chooseFirstLinemanAsVeteran(club);
+  const club = newHumanClub();
   const star = fixtureValue(club.players[1]);
   star.advancements = SKILLS.map((name) => skill(name));
   star.teamValue = 1_200_000;

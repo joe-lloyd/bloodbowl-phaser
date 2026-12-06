@@ -54,6 +54,17 @@ async function firstBlock(game: HeadlessGame, decisions: number) {
   throw new Error("the planner never blocked the carrier");
 }
 
+async function plannerChoice(game: HeadlessGame) {
+  const point = await enumerateDecision(game, null);
+  const { index } = await plannerCoach.choose({
+    game,
+    snapshot: game.snapshot(),
+    point,
+    rng: createCoachRng(1),
+  });
+  return point.candidates[index];
+}
+
 describe("the planner's scoring run", () => {
   it("never abandons a run it has started for a carrier step", async () => {
     const recording = await runMatch({
@@ -91,14 +102,8 @@ describe("the planner's touchback", () => {
       seed: 1,
     });
     game.adoptPending({ type: "touchback", teamId: game.ctx.teams[0].id });
-    const point = await enumerateDecision(game, null);
-    const { index } = await plannerCoach.choose({
-      game,
-      snapshot: game.snapshot(),
-      point,
-      rng: createCoachRng(1),
-    });
-    expect(fixtureValue(point.candidates[index]).commands[0]).toEqual({
+    const chosen = await plannerChoice(game);
+    expect(fixtureValue(chosen).commands[0]).toEqual({
       type: "touchback",
       playerId: fixtureValue(game.ctx.teams[0].players[1]).id,
     });
@@ -234,16 +239,10 @@ describe("the planner's block re-roll", () => {
       choiceStage: "attacker-reroll",
       teamRerollAvailable: true,
     });
-    const point = await enumerateDecision(game, null);
-    const { index } = await plannerCoach.choose({
-      game,
-      snapshot: game.snapshot(),
-      point,
-      rng: createCoachRng(1),
-    });
-    expect(
-      fixtureValue(fixtureValue(point.candidates[index]).commands[0]).type
-    ).toBe("team-reroll-block");
+    const chosen = await plannerChoice(game);
+    expect(fixtureValue(fixtureValue(chosen).commands[0]).type).toBe(
+      "team-reroll-block"
+    );
   });
 });
 const carrierGame = (carrierAt: { x: number; y: number }) =>

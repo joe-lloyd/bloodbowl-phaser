@@ -1,11 +1,14 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse } from "../../src/headless/protocol";
+import {
+  declineRerolls,
+  diceDescriptions,
+  throwTeamMate,
+} from "../utils/declared-actions";
 
 function scenario(where: "thrower" | "thrown"): Scenario {
   return {
@@ -53,31 +56,11 @@ async function throwMate(
   swoopFacing?: "north" | "east" | "south" | "west"
 ) {
   const game = new HeadlessGame({ scenario: scenario(where), seed });
-  const throwerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  const teammateId = fixtureValue(game.ctx.teams[0].players[1]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: throwerId,
-    action: "throwTeamMate",
-  });
-  let response: CommandResponse = await game.execute({
-    type: "throw-teammate",
-    throwerId,
-    teammateId,
-    x: 8,
-    y: 5,
-    ...(swoopFacing && { swoopFacing }),
-  });
-  const events = [...response.events];
-  while (response.pendingDecision?.type === "reroll") {
-    response = await game.execute({ type: "use-reroll", accept: false });
-    events.push(...response.events);
-  }
-  const dice = events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  const { response, events } = await declineRerolls(
+    game,
+    await throwTeamMate(game, { x: 8, y: 5 }, swoopFacing)
+  );
+  const dice = diceDescriptions(events);
   const rerolls = events
     .filter((e) => e.name === "rerollUsed")
     .map((e) => e.data);

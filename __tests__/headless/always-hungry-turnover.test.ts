@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -6,6 +5,7 @@ import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
+import { diceDescriptions, throwTeamMate } from "../utils/declared-actions";
 
 const EATEN_SEED = 7;
 
@@ -41,23 +41,8 @@ async function eatMate(mateHasBall: boolean) {
     seed: EATEN_SEED,
   });
   const throwerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: throwerId,
-    action: "throwTeamMate",
-  });
-  const response = await game.execute({
-    type: "throw-teammate",
-    throwerId,
-    teammateId: fixtureValue(game.ctx.teams[0].players[1]).id,
-    x: 8,
-    y: 5,
-  });
-  const dice = response.events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  const response = await throwTeamMate(game, { x: 8, y: 5 });
+  const dice = diceDescriptions(response.events);
   return { game, response, dice, throwerId };
 }
 

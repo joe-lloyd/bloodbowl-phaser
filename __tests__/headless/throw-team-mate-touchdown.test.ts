@@ -4,7 +4,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse } from "../../src/headless/protocol";
+import { declineRerolls, throwTeamMate } from "../utils/declared-actions";
 
 function scenario(ball?: { x: number; y: number }): Scenario {
   return {
@@ -43,23 +43,10 @@ async function throwCarrier(
 ) {
   const { seed = LANDS_ON_TARGET_SEED, ball } = options;
   const game = new HeadlessGame({ scenario: scenario(ball), seed });
-  const throwerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  const teammateId = fixtureValue(game.ctx.teams[0].players[1]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: throwerId,
-    action: "throwTeamMate",
-  });
-  let response: CommandResponse = await game.execute({
-    type: "throw-teammate",
-    throwerId,
-    teammateId,
-    x: aimX,
-    y: 5,
-  });
-  while (response.pendingDecision?.type === "reroll") {
-    response = await game.execute({ type: "use-reroll", accept: false });
-  }
+  const { response } = await declineRerolls(
+    game,
+    await throwTeamMate(game, { x: aimX, y: 5 })
+  );
   return response.snapshot;
 }
 

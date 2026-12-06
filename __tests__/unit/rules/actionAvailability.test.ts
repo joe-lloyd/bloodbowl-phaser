@@ -26,6 +26,15 @@ const P = (over: Partial<Player>): Player =>
     ...over,
   }) as Player;
 
+const rightStuffMate = (): Player =>
+  P({
+    id: "m",
+    gridPosition: { x: 6, y: 5 },
+    status: PlayerStatus.ACTIVE,
+    skills: [getSkill(SkillType.RIGHT_STUFF)],
+    stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
+  });
+
 const noTurn: TurnFlags = {
   spend: freshSpend(),
   hasThrownTeamMate: false,
@@ -366,15 +375,7 @@ describe("computeActionAvailability", () => {
       skills: [getSkill(SkillType.THROW_TEAM_MATE)],
     });
 
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).throwTeammate).toBe(true);
 
     fixtureValue(input.teammates[0]).stats.ST = 4;
@@ -387,15 +388,7 @@ describe("computeActionAvailability", () => {
 
   it("does not offer Throw Team-mate to a player without the trait", () => {
     const input = base();
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).throwTeammate).toBe(false);
   });
 
@@ -405,15 +398,7 @@ describe("computeActionAvailability", () => {
       gridPosition: { x: 5, y: 5 },
       skills: [getSkill(SkillType.KICK_TEAM_MATE)],
     });
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).kickTeammate).toBe(true);
     expect(computeActionAvailability(input).throwTeammate).toBe(false);
   });

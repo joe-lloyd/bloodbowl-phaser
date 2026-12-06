@@ -5,6 +5,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
+import { declareAction, diceDescriptions } from "../utils/declared-actions";
 
 function scenario(interceptorSkills: SkillType[]): Scenario {
   return {
@@ -36,11 +37,7 @@ async function passOverDefender(skills: SkillType[]) {
     seed: ACCURATE_PASS_SEED,
   });
   const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: passerId,
-    action: "pass",
-  });
+  await declareAction(game, passerId, "pass");
   const response = await game.execute({
     type: "pass",
     playerId: passerId,
@@ -54,11 +51,7 @@ describe("interception skills", () => {
   it("a No Ball player is never offered the interception", async () => {
     const { response } = await passOverDefender([SkillType.NO_BALL]);
 
-    const dice = response.events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+    const dice = diceDescriptions(response.events);
     expect(dice[0]).toBe("Pass (Human Lineman #1): 5, needs 5+");
     expect(response.pendingDecision?.type).not.toBe("interception");
   });

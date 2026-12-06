@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RosterName, type Team, createTeam } from "../../../src/types/Team";
 import { InjuryType } from "../../../src/types/Player";
 import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
+import { hire } from "../../utils/team-hiring";
 import { hirePlayer, purchase } from "../../../src/game/rules/teamPricing";
 import { legalGameTypes, validateRosterLegality } from "../../../src/game/rules/rosterLegality";
 import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
@@ -44,15 +45,6 @@ function template(positionName: string) {
   return found;
 }
 
-function hire(team: Team, positions: Record<string, number>): void {
-  for (const [positionName, count] of Object.entries(positions)) {
-    for (let i = 0; i < count; i++) {
-      const hired = hirePlayer(team, template(positionName));
-      if (hired.amount == null) throw new Error(hired.reason);
-    }
-  }
-}
-
 function club(budget = 600_000, linemen = 3): Team {
   const team = createTeam(
     "Naggaroth Nightmares",
@@ -64,7 +56,7 @@ function club(budget = 600_000, linemen = 3): Team {
   );
   team.club = {};
   team.startingTreasury = 600_000;
-  hire(team, {
+  hire(team, darkElf, {
     "Dark Elf Blitzer": 1,
     "Witch Elf": 1,
     "Dark Elf Runner": 1,
@@ -261,7 +253,7 @@ function homeExtra(team: Team) {
 function fiveSpecialists(): Team {
   const team = club(900_000);
   team.treasury = 500_000;
-  hire(team, { "Dark Elf Blitzer": 1 });
+  hire(team, darkElf, { "Dark Elf Blitzer": 1 });
   return team;
 }
 

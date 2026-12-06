@@ -1,11 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse } from "../../src/headless/protocol";
+import { diceDescriptions, playAction } from "../utils/declared-actions";
 
 function scenario(passerSkills: SkillType[]): Scenario {
   return {
@@ -41,28 +40,17 @@ async function pass(
     seed: PASS_ROLLS_FIVE_SEED,
   });
   const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: passerId,
-    action: "pass",
-  });
-  let response: CommandResponse = await game.execute({
-    type: "pass",
-    playerId: passerId,
-    ...target,
-    ...(hailMary !== undefined && { hailMary }),
-  });
-  const events = [...response.events];
-  while (response.pendingDecision?.type === "reroll") {
-    response = await game.execute({ type: "use-reroll", accept: false });
-    events.push(...response.events);
-  }
-  const dice = events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
-  return { response, dice };
+  const { response, events } = await playAction(
+    game,
+    { playerId: passerId, action: "pass" },
+    {
+      type: "pass",
+      playerId: passerId,
+      ...target,
+      ...(hailMary !== undefined && { hailMary }),
+    }
+  );
+  return { response, dice: diceDescriptions(events) };
 }
 
 describe("Hail Mary Pass", () => {

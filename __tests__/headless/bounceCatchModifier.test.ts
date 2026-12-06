@@ -1,12 +1,15 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import type { CommandResponse } from "../../src/headless/protocol";
 import { CatchOperation } from "../../src/game/operations/CatchOperation";
 import { GameEventNames } from "../../src/types/events";
+import {
+  declareAction,
+  declineRerolls,
+  diceDescriptions,
+} from "../utils/declared-actions";
 
 const BOUNCE_CATCH_SEED = 7;
 const THROW_IN_CATCH_SEED = 19;
@@ -58,26 +61,12 @@ async function rollsAfterMove(
 ): Promise<string[]> {
   const game = new HeadlessGame({ scenario, seed });
   const moverId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: moverId,
-    action: "move",
-  });
-  let response: CommandResponse = await game.execute({
-    type: "move",
-    playerId: moverId,
-    path: [to],
-  });
-  const events = [...response.events];
-  while (response.pendingDecision?.type === "reroll") {
-    response = await game.execute({ type: "use-reroll", accept: false });
-    events.push(...response.events);
-  }
-  return events
-    .filter((e) => e.name === GameEventNames.DiceRoll)
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  await declareAction(game, moverId, "move");
+  const { events } = await declineRerolls(
+    game,
+    await game.execute({ type: "move", playerId: moverId, path: [to] })
+  );
+  return diceDescriptions(events);
 }
 
 describe("catching a bounced ball", () => {

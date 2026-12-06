@@ -15,23 +15,19 @@ import { getComputerTeamTemplates, createComputerTeamFromTemplate } from "../../
 import { type Team } from "../../../src/types/Team";
 import { TeamBuilder } from "../../utils/test-builders";
 import { cloudDocuments, cloudWrites, network, resetTeamCloud } from "../../utils/fakeTeamCloud";
+import { firebaseAuth } from "../../utils/fakeFirebaseAuth";
+import { stubFirebaseEnv } from "../../utils/firebaseTestEnv";
 
 vi.mock("firebase/firestore", async (importOriginal) => {
   const actual = await importOriginal<typeof FirestoreModule>();
   const fake = await import("../../utils/fakeTeamCloud");
   return { ...actual, ...fake.firestoreFake };
 });
-const auth = vi.hoisted(() => {
-  const state: { listener: ((user: unknown) => void) | null } = { listener: null };
-  return state;
+vi.mock("firebase/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof AuthModule>();
+  const fake = await import("../../utils/fakeFirebaseAuth");
+  return { ...actual, ...fake.firebaseAuthFake };
 });
-vi.mock("firebase/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof AuthModule>()),
-  onAuthStateChanged: (_auth: unknown, listener: (user: unknown) => void) => {
-    auth.listener = listener;
-    return () => undefined;
-  },
-}));
 
 const UID = "coach";
 const path = (id: string) => `users/${UID}/teams/${id}`;
@@ -60,10 +56,7 @@ beforeEach(() => {
   resetTeamCloud();
   localStorage.clear();
   vi.clearAllMocks();
-  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
-  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "bloodbowl-test.firebaseapp.com");
-  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "bloodbowl-test");
-  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
+  stubFirebaseEnv();
 });
 
 afterEach(() => {
@@ -272,7 +265,7 @@ describe("a signed-out library", () => {
 async function signedIn(teams: Team[]): Promise<void> {
   for (const team of teams) cloudDocuments.set(path(team.id), cloudDocument(team));
   connectTeamPersistenceToAuth(() => false);
-  fixtureValue(auth.listener)({ uid: UID });
+  fixtureValue(firebaseAuth.listener)({ uid: UID });
   await vi.waitFor(() => {
     expect(readTeamMirror(UID)).not.toBeNull();
   });

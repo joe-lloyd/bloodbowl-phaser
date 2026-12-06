@@ -1,6 +1,6 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
+import { diceDescriptions } from "../utils/declared-actions";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
@@ -179,13 +179,9 @@ describe("End Turn with a failed Bloodlust bite still owed", () => {
   it("a passed Bloodlust roll owes nothing: End Turn just ends the turn", async () => {
     const r = start({ thrall: true, seed: PASSES });
     const declared = await declareMove(r);
-    expect(
-      declared.events
-        .filter((e) => e.name === "diceRoll")
-        .map(
-          (e) => z.object({ description: z.string() }).parse(e.data).description
-        )
-    ).toEqual(["Bloodlust (Thrall Lineman #1): 4, needs 2+"]);
+    expect(diceDescriptions(declared.events)).toEqual([
+      "Bloodlust (Thrall Lineman #1): 4, needs 2+",
+    ]);
 
     const ended = await r.game.execute({ type: "end-turn" });
 

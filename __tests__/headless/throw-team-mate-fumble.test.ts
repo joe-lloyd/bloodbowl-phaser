@@ -6,6 +6,7 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { forceDice } from "../utils/test-helpers";
+import { diceDescriptions } from "../utils/declared-actions";
 import type { Scenario, PlayerPlacement } from "../../src/types/Scenario";
 import { checkInvariants } from "../../src/simulation/invariants";
 import type { EmittedEvent } from "../../src/headless/protocol";
@@ -111,11 +112,7 @@ describe("fumbled Throw Team-mate", () => {
     expect(game.ctx.gameService.hasPlayerActed(fixtureValue(thrower).id)).toBe(
       true
     );
-    const rolls = response.events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+    const rolls = diceDescriptions(response.events);
     expect(rolls).toEqual([
       "Throw Team-mate (Ogre Blocker #1): 1, needs 6+",
       "Bounce: 2",
@@ -243,11 +240,7 @@ describe("fumbled Throw Team-mate", () => {
     expect(fixtureValue(victim).gridPosition).toBeUndefined();
     expect(fixtureValue(mate).gridPosition).toEqual({ x: 4, y: 4 });
     expect(fixtureValue(mate).status).toBe(PlayerStatus.PRONE);
-    const rolls = response.events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+    const rolls = diceDescriptions(response.events);
     const armour = rolls.findIndex((r) =>
       r.startsWith(`Armour Roll (${fixtureValue(victim).playerName})`)
     );

@@ -105,6 +105,26 @@ async function declineRerollIfOffered(
   return game.execute({ type: "use-reroll", accept: false });
 }
 
+type GameService = HeadlessGame["ctx"]["gameService"];
+
+function expectHopperActivationEnded(gs: GameService, hopperId: string) {
+  expect(gs.hasPlayerActed(hopperId)).toBe(true);
+  expect(gs.getState().turn.spend.handOffs).toBe(0);
+}
+
+function chompPrompt() {
+  const { game, rolls } = match(
+    [{ playerIndex: 0, x: 15, y: 8 }],
+    [{ ...OPPONENT, x: 16, y: 8 }]
+  );
+  const hopper = fixtureValue(game.ctx.teams[0].players[0]);
+  const target = fixtureValue(game.ctx.teams[1].players[0]);
+  hopper.skills.push(getSkill(SkillType.MONSTROUS_MOUTH));
+  game.ctx.teams[0].rerolls = 1;
+  forceDice(game.ctx.rng, [1]);
+  return { game, rolls, hopper, target };
+}
+
 function isCommandFor(command: HeadlessCommand, playerId: string) {
   return "playerId" in command && command.playerId === playerId;
 }
@@ -264,8 +284,7 @@ describe("Squig Rage", () => {
     const other = fixtureValue(game.ctx.teams[0].players[3]);
     const otherDeclared = await declare("move", other.id);
     expect(otherDeclared.ok).toBe(true);
-    expect(gs.hasPlayerActed(hopper.id)).toBe(true);
-    expect(gs.getState().turn.spend.handOffs).toBe(0);
+    expectHopperActivationEnded(gs, hopper.id);
   });
 
   it("after the Hopper's Handoff knocks down its only receiver: keeps the Hopper's activation when another player's declaration is refused", async () => {
@@ -288,8 +307,7 @@ describe("Squig Rage", () => {
     expect(gs.getState().activePlayer).toEqual(held);
     const otherHandoffDeclared = await declare("handoff", other.id);
     expect(otherHandoffDeclared.ok).toBe(true);
-    expect(gs.hasPlayerActed(hopper.id)).toBe(true);
-    expect(gs.getState().turn.spend.handOffs).toBe(0);
+    expectHopperActivationEnded(gs, hopper.id);
   });
 
   it("after the Hopper's Handoff knocks down its only receiver: rolls Bone Head but not Squig Rage again when the Hopper redeclares", async () => {
@@ -412,15 +430,7 @@ describe("Squig Rage", () => {
   });
 
   it("refuses a Chomp clicked during the re-roll prompt when Rage forces a Block", async () => {
-    const { game, rolls } = match(
-      [{ playerIndex: 0, x: 15, y: 8 }],
-      [{ ...OPPONENT, x: 16, y: 8 }]
-    );
-    const hopper = fixtureValue(game.ctx.teams[0].players[0]);
-    const target = fixtureValue(game.ctx.teams[1].players[0]);
-    hopper.skills.push(getSkill(SkillType.MONSTROUS_MOUTH));
-    game.ctx.teams[0].rerolls = 1;
-    forceDice(game.ctx.rng, [1]);
+    const { game, rolls, hopper, target } = chompPrompt();
     const declared = await game.execute({
       type: "declare-action",
       playerId: hopper.id,
@@ -445,16 +455,8 @@ describe("Squig Rage", () => {
   });
 
   it("keeps the Blitz when a Chomp is clicked during the re-roll prompt", async () => {
-    const { game } = match(
-      [{ playerIndex: 0, x: 15, y: 8 }],
-      [{ ...OPPONENT, x: 16, y: 8 }]
-    );
-    const hopper = fixtureValue(game.ctx.teams[0].players[0]);
-    const target = fixtureValue(game.ctx.teams[1].players[0]);
+    const { game, hopper, target } = chompPrompt();
     const gs = game.ctx.gameService;
-    hopper.skills.push(getSkill(SkillType.MONSTROUS_MOUTH));
-    game.ctx.teams[0].rerolls = 1;
-    forceDice(game.ctx.rng, [1]);
     await game.execute({
       type: "declare-action",
       playerId: hopper.id,
