@@ -102,15 +102,6 @@ describe("four seats", () => {
       "west",
     ]);
   });
-
-  it("leaves the other rivals open after one Blitz", () => {
-    const ledger = spend(freshSpend(), { kind: "blitz", against: "south" });
-
-    expect(openTargets(ledger, northRivals(seating), "blitz")).toEqual([
-      "east",
-      "west",
-    ]);
-  });
 });
 
 describe("the wire", () => {

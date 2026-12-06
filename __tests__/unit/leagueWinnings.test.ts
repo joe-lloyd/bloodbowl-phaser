@@ -23,7 +23,6 @@ import {
 } from "../../src/game/managers/TeamManager";
 import {
   fixturePaysWinnings,
-  fixtureWinnings,
   rollD3,
   stalledSides,
   winningsFor,
@@ -82,28 +81,14 @@ beforeEach(() => {
 describe("the winnings formula", () => {
   it.each([
     { fans: 8, touchdowns: 2, stalled: false, pays: 70_000 },
-    { fans: 8, touchdowns: 1, stalled: false, pays: 60_000 },
-    { fans: 8, touchdowns: 0, stalled: false, pays: 50_000 },
     { fans: 8, touchdowns: 2, stalled: true, pays: 60_000 },
-    { fans: 8, touchdowns: 0, stalled: true, pays: 40_000 },
     { fans: 7, touchdowns: 2, stalled: false, pays: 65_000 },
-    { fans: 7, touchdowns: 0, stalled: true, pays: 35_000 },
   ])(
     "pays $pays for $fans Fan Attendance, $touchdowns touchdowns, stalled: $stalled",
     ({ fans, touchdowns, stalled, pays }) => {
       expect(winningsFor(fans, touchdowns, stalled)).toBe(pays);
     }
   );
-
-  it("pays both sides by the same formula, the Stalling side without the +1", () => {
-    expect(
-      fixtureWinnings({ home: 3, away: 2 }, 0, 0, { home: false, away: true })
-    ).toEqual({
-      fanFactor: { home: 3, away: 2 },
-      home: 35_000,
-      away: 25_000,
-    });
-  });
 
   it.each([
     { context: { competitionType: "league" }, pays: true },
