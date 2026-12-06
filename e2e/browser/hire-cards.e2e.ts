@@ -5,7 +5,7 @@ import { RosterName } from "../../src/types/Team";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("a phone hires from a card and sees why a card is refused", async ({ page }) => {
+test("Build a team on a phone: hire from a card and see why a card is refused", async ({ page }) => {
   const team = createReadyMadeTeam(RosterName.HUMAN, "Altdorf Reavers", 0x8e1b1b);
   team.id = "hire-cards";
   team.treasury = 60_000;

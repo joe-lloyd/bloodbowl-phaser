@@ -55,7 +55,7 @@ async function isOnTop(page: Page, name: RegExp) {
   );
 }
 
-test("saves after the toss, resumes, and abandons from the options menu", async ({
+test("Save a match: save after the toss, resume, and abandon from the options menu", async ({
   page,
 }) => {
   test.setTimeout(300_000);

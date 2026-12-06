@@ -45,6 +45,20 @@ async function coach(context: BrowserContext, teams: string): Promise<Page> {
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 
+async function playUntilTheyMeet(organizer: Page, { alpha, bravo }: { alpha: string; bravo: string }) {
+  for (let round = 1; round <= 3; round++) {
+    await expect(organizer.getByTestId("round-status")).toContainText(`Round ${String(round)} is open`, { timeout: 60_000 });
+    const games = organizer.getByTestId("next-round-fixture");
+    if ((await games.filter({ hasText: alpha }).filter({ hasText: bravo }).count()) > 0) {
+      await expect(games.filter({ hasNotText: alpha }).filter({ hasNotText: bravo })).toContainText("Simulated", { timeout: 60_000 });
+      return;
+    }
+    await recordByHand(games.filter({ hasText: alpha }));
+    await expect(games.filter({ hasText: alpha })).toContainText("Result entered by hand");
+    await recordByHand(games.filter({ hasText: bravo }));
+  }
+}
+
 test("coaches sign up to an online league, computer teams fill it, and a fixture is hosted for the opponent @online", async ({
   browser,
 }) => {
@@ -81,17 +95,7 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     await expect(rival.getByTestId("round-status")).toContainText("Round 1 is open until", { timeout: 30_000 });
     await shot(organizer, "organizer-round-one");
 
-    for (let round = 1; round <= 3; round++) {
-      await expect(organizer.getByTestId("round-status")).toContainText(`Round ${String(round)} is open`, { timeout: 60_000 });
-      const games = organizer.getByTestId("next-round-fixture");
-      if ((await games.filter({ hasText: alpha }).filter({ hasText: bravo }).count()) > 0) {
-        await expect(games.filter({ hasNotText: alpha }).filter({ hasNotText: bravo })).toContainText("Simulated", { timeout: 60_000 });
-        break;
-      }
-      await recordByHand(games.filter({ hasText: alpha }));
-      await expect(games.filter({ hasText: alpha })).toContainText("Result entered by hand");
-      await recordByHand(games.filter({ hasText: bravo }));
-    }
+    await playUntilTheyMeet(organizer, { alpha, bravo });
     await shot(organizer, "organizer-open-round");
     await shot(rival, "rival-open-round");
 

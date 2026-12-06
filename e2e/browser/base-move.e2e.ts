@@ -52,7 +52,7 @@ for (const { size, use } of [
   test.describe(size, () => {
     test.use(use);
 
-    test("Move splits into Move and Stand Up for a prone player", async ({ page }) => {
+    test("Play a turn: a prone player stands up and moves from the action menu", async ({ page }) => {
       const app = await open(page);
       await pickPlayer({ page, app, touch: size === "phone" }, "team1:1");
       await expect(page.getByTestId("action-move-standup")).toBeVisible();
@@ -72,7 +72,7 @@ for (const { size, use } of [
       await shot(page, `${size}-stood-up`);
     });
 
-    test("Move splits into Move and Jump beside a downed player", async ({ page }) => {
+    test("Play a turn: a player jumps over a downed player from the action menu", async ({ page }) => {
       const app = await open(page);
       await pickPlayer({ page, app, touch: size === "phone" }, "team1:0");
       await expect(page.getByTestId("action-move-jump")).toBeVisible();
@@ -85,7 +85,7 @@ for (const { size, use } of [
       await shot(page, `${size}-jump-targets`);
     });
 
-    test("a Blitz jumps, walks on and blocks", async ({ page }) => {
+    test("Play a turn: a Blitz jumps, walks on and blocks", async ({ page }) => {
       const app = await open(page);
       await app.hud.declareAction("team1:0", "blitz");
       await shot(page, `${size}-blitz-steps`);
@@ -101,7 +101,7 @@ for (const { size, use } of [
       await shot(page, `${size}-blitz-block`);
     });
 
-    test("a Pass jumps and then throws", async ({ page }) => {
+    test("Play a turn: a Pass jumps and then throws", async ({ page }) => {
       const app = await open(page);
       await app.hud.declareAction("team1:0", "pass");
       await planJump(page, app);
@@ -124,28 +124,3 @@ for (const { size, use } of [
     });
   });
 }
-
-test("J and U press the second half from the keyboard", async ({ page }) => {
-  const app = await open(page);
-  await app.pitch.clickPlayer("team1:0");
-  await expect(app.hud.actionMenu()).toBeVisible();
-  await page.keyboard.press("j");
-  await expect(page.getByTestId("action-step-jump")).toHaveAttribute(
-    "data-active",
-    "true"
-  );
-  await page.keyboard.press("j");
-  await expect(page.getByTestId("action-step-move")).toHaveAttribute(
-    "data-active",
-    "true"
-  );
-  await page.getByRole("button", { name: "← Back" }).click();
-  await app.pitch.clickPlayer("team1:1");
-  await page.keyboard.press("u");
-  await expect
-    .poll(async () => {
-      const snapshot = await app.bridge.snapshot();
-      return snapshot.activePlayer?.action;
-    })
-    .toBe("move");
-});

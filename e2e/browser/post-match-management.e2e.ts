@@ -55,7 +55,7 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 802, height: 1138 },
 ]) {
-  test(`spending removes Expensive Mistakes and finishes at ${String(viewport.width)}px`, async ({
+  test(`Spend after a match: spending clears Expensive Mistakes and finishes at ${String(viewport.width)}px`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
@@ -106,7 +106,7 @@ for (const viewport of [
   });
 }
 
-test("finishing with unspent gold shows one saved roll", async ({ page }) => {
+test("Spend after a match: unspent gold leaves one saved roll", async ({ page }) => {
   await openPostMatch(page);
   await page
     .getByRole("button", { name: "Finish post-match", exact: true })

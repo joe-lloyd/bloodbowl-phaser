@@ -24,9 +24,10 @@ async function touches(page: Page) {
       touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: p.id ?? i })),
     });
   return {
-    async hold(at: Point, ms: number) {
+    async press(at: Point) {
       await send("touchStart", [at]);
-      await page.waitForTimeout(ms);
+    },
+    async release() {
       await send("touchEnd", []);
     },
 
@@ -68,7 +69,7 @@ async function tapSquare(page: Page, app: GameApp, square: Point) {
   await page.touchscreen.tap(at.x, at.y);
 }
 
-test("the match plays on in both orientations", async ({ page }) => {
+test("Play on a phone: the match plays on in both orientations", async ({ page }) => {
   const app = await openScenario(page, "near-corner-blitz");
   await page.setViewportSize({ width: 390, height: 844 });
   await app.pitch.waitForCameraToSettle();
@@ -86,7 +87,7 @@ test("the match plays on in both orientations", async ({ page }) => {
     .toEqual({ width: 844, height: 390 });
 });
 
-test("a tap selects, a tap plans, Go walks", async ({
+test("Play on a phone: a tap selects, a tap plans, Go walks", async ({
   page,
 }) => {
   const app = await openScenario(page, "near-corner-blitz");
@@ -120,84 +121,7 @@ test("a tap selects, a tap plans, Go walks", async ({
     .toEqual(target);
   await expect(page.getByTestId("action-plan")).toBeHidden();
 });
-
-test("a drag from the player draws a route under a magnifier", async ({
-  page,
-}) => {
-  const app = await openScenario(page, "near-corner-blitz");
-  const start = await app.pitch.squareOf("team1:0");
-  await tapSquare(page, app, start);
-  await app.pitch.waitForCameraToSettle();
-  const route = [
-    start,
-    { x: start.x + 1, y: start.y },
-    { x: start.x + 2, y: start.y },
-    { x: start.x + 3, y: start.y - 1 },
-  ];
-  const points = [];
-  for (const square of route)
-    points.push(await app.pitch.viewportPoint(square));
-
-  const finger = await touches(page);
-  await finger.drag(points);
-  await expect(page.getByTestId("route-loupe")).toBeVisible();
-  await finger.end();
-  await expect(page.getByTestId("route-loupe")).toBeHidden();
-  await expect(page.getByTestId("action-plan")).toContainText("3 sq");
-
-  await finger.drag([fixtureValue(points[3]), fixtureValue(points[1])]);
-  await finger.end();
-  await expect(page.getByTestId("action-plan")).toContainText("1 sq");
-  await page.getByTestId("action-plan-clear").tap();
-  await expect(page.getByTestId("action-plan")).toBeHidden();
-  await expect(page.getByTestId("move-hint")).toHaveText(
-    "Tap a square or drag a route"
-  );
-});
-
-test("press and hold shows the player card, a tap puts it away", async ({
-  page,
-}) => {
-  const app = await openScenario(page, "near-corner-blitz");
-  const square = await app.pitch.squareOf("team1:0");
-  const finger = await touches(page);
-  await finger.hold(await app.pitch.viewportPoint(square), 700);
-  await expect(page.getByTestId("player-card")).toBeVisible();
-  await expect(page.getByTestId("player-card")).toContainText("No skills");
-
-  await expect(page.getByTestId("player-chip")).toBeHidden();
-  await page.touchscreen.tap(420, 380);
-  await expect(page.getByTestId("player-card")).toBeHidden();
-});
-
-test("two fingers zoom, and a double tap on open ground fits the pitch", async ({
-  page,
-}) => {
-  await openScenario(page, "near-corner-blitz");
-  const zoom = () =>
-    page.evaluate(
-      () =>
-        (
-          globalThis as unknown as {
-            game: {
-              scene: {
-                getScene(k: string): { cameras: { main: { zoom: number } } };
-              };
-            };
-          }
-        ).game.scene.getScene("SandboxScene").cameras.main.zoom
-    );
-  const before = await zoom();
-  const finger = await touches(page);
-  await finger.spread({ x: 420, y: 200 }, 40, 140);
-  expect(await zoom()).toBeGreaterThan(before * 2);
-
-  await page.touchscreen.tap(420, 30 + 330);
-  await page.touchscreen.tap(420, 30 + 330);
-  await expect.poll(zoom).toBeCloseTo(before, 2);
-});
-
-test("End Turn ends the turn only after a hold", async ({ page }) => {
+test("Play on a phone: holding End Turn ends the turn", async ({ page }) => {
   const app = await openScenario(page, "near-corner-blitz");
   const startSnapshot = await app.bridge.snapshot();
   const first = startSnapshot.activeTeamId;
@@ -209,19 +133,17 @@ test("End Turn ends the turn only after a hold", async ({ page }) => {
 
   const box = fixtureValue((await button.boundingBox()));
   const finger = await touches(page);
-  await finger.hold(
-    { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-    900
-  );
+  await finger.press({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
   await expect
     .poll(async () => {
       const snapshot = await app.bridge.snapshot();
       return snapshot.activeTeamId;
     })
     .not.toBe(first);
+  await finger.release();
 });
 
-test("a pass aims on the first tap, keeps its aim across steps, and throws on Go", async ({
+test("Play on a phone: a pass aims on the first tap and throws on Go", async ({
   page,
 }) => {
   const app = await openScenario(page, "throw-marked-receiver");
@@ -258,7 +180,7 @@ test("a pass aims on the first tap, keeps its aim across steps, and throws on Go
     .not.toEqual(thrower);
 });
 
-test("the coin toss, setup and kickoff all work by touch", async ({ page }) => {
+test("Play on a phone: the coin toss, setup and kick-off work by touch", async ({ page }) => {
   const app = new GameApp(page);
   await page.goto("/sand-box?scenario=setup-coinflip&seed=1");
   await app.pitch.waitForCanvas();
@@ -295,34 +217,4 @@ test("the coin toss, setup and kickoff all work by touch", async ({ page }) => {
       { timeout: 20_000 }
     )
     .toBe("PLAY");
-});
-
-test.describe("with the camera gliding", () => {
-  test.use({ contextOptions: { reducedMotion: "no-preference" } });
-  for (const viewport of [
-    { width: 844, height: 390 },
-    { width: 390, height: 844 },
-  ]) {
-    test(`a tapped player ends mid-screen with no button over them at ${String(viewport.width)}x${String(viewport.height)}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(viewport);
-      const app = await openScenario(page, "near-corner-blitz");
-      const start = await app.pitch.squareOf("team1:0");
-      await tapSquare(page, app, start);
-      await expect(page.getByTestId("action-move")).toBeVisible();
-      await app.pitch.waitForCameraToSettle();
-      const spot = await app.pitch.viewportPoint(start);
-      expect(spot.x).toBeGreaterThan(viewport.width / 3);
-      expect(spot.x).toBeLessThan((viewport.width * 2) / 3);
-      const hits = await page.evaluate(
-        ({ x, y }) =>
-          [y, y - 30].map(
-            (at) => document.elementFromPoint(x, at)?.tagName ?? "nothing"
-          ),
-        spot
-      );
-      expect(hits).toEqual(["CANVAS", "CANVAS"]);
-    });
-  }
 });

@@ -2,6 +2,7 @@ import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { type Locator, type Page, expect } from "@playwright/test";
 import type { BrowserTestBridge } from "../../../src/testing/browserBridge";
 import { GameBridge } from "./bridge";
+import { nextFrame } from "../frame";
 
 export interface Square {
   x: number;
@@ -129,8 +130,7 @@ export class PitchPage {
   async hoverSquare(square: Square): Promise<void> {
     const point = await this.viewportPoint(square);
     await this.page.mouse.move(point.x, point.y);
-
-    await this.page.waitForTimeout(50);
+    await nextFrame(this.page);
   }
 
   async clickPlayer(ref: string): Promise<void> {
@@ -178,11 +178,4 @@ export class PitchPage {
       height: Math.max(...ys) + halfH - y,
     };
   }
-
-  async clickPath(path: Square[]): Promise<void> {
-    for (const square of path) {
-      await this.clickSquare(square);
-    }
-  }
-
 }

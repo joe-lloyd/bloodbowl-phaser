@@ -73,10 +73,10 @@ for (const device of [
   { label: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
   { label: "phone", viewport: { width: 390, height: 844 }, touch: true },
 ]) {
-  test.describe(`a league's off-season on a ${device.label}`, () => {
+  test.describe(`Run a league's off-season on a ${device.label}`, () => {
     test.use({ viewport: device.viewport, hasTouch: device.touch });
 
-    test("starts the play-offs from the top four", async ({ page }) => {
+    test("start the play-offs from the top four", async ({ page }) => {
       await openFinishedLeague(page);
 
       await page.getByRole("button", { name: "Start the play-offs" }).click();
@@ -89,7 +89,7 @@ for (const device of [
       await expect(page.getByRole("button", { name: "Go to the play-offs" })).toBeVisible();
     });
 
-    test("redrafts every team, then starts season 2", async ({ page }) => {
+    test("redraft every team, then start season 2", async ({ page }) => {
       await openFinishedLeague(page);
       const shot = (name: string) =>
         page.screenshot({ path: test.info().outputPath(`${device.label}-${name}.png`), fullPage: true });
@@ -106,8 +106,10 @@ for (const device of [
       await expectNoSideways(page);
       await shot("3-redraft");
 
-      for (let left = 4; left > 0; left--) {
-        if (left < 4) await redraftButtons(page).first().click();
+      await page.getByRole("button", { name: "Confirm the redraft" }).click();
+      await expect(redraftButtons(page)).toHaveCount(3);
+      for (const left of [3, 2, 1]) {
+        await redraftButtons(page).first().click();
         await page.getByRole("button", { name: "Confirm the redraft" }).click();
         await expect(redraftButtons(page)).toHaveCount(left - 1);
       }

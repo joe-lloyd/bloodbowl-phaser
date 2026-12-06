@@ -1,6 +1,7 @@
 import { type Locator, type Page, expect } from "@playwright/test";
+import { nextFrame } from "./frame";
 
-export async function freezeAnimation(page: Page): Promise<void> {
+async function freezeAnimation(page: Page): Promise<void> {
   await page.addStyleTag({
     content: `
       *, *::before, *::after {
@@ -44,7 +45,8 @@ export async function freezeAnimation(page: Page): Promise<void> {
     game?.loop?.sleep();
   });
 
-  await page.waitForTimeout(150);
+  await nextFrame(page);
+  await nextFrame(page);
 }
 
 function volatileRegions(page: Page): Locator[] {

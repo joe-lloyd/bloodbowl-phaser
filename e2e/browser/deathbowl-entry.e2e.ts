@@ -78,20 +78,22 @@ async function humanTurnAtRest(page: Page, bridge: GameBridge, humanId: string) 
 
 async function settledHumanTurn(page: Page, bridge: GameBridge, humanId: string) {
   let settled: Awaited<ReturnType<GameBridge["snapshot"]>> | undefined;
+  let previous = "";
   await expect(async () => {
     await humanTurnAtRest(page, bridge, humanId);
-    const first = snapshotHash(await bridge.snapshot());
-    await page.waitForTimeout(1500);
     const snapshot = await bridge.snapshot();
+    const hash = snapshotHash(snapshot);
+    const earlier = previous;
+    previous = hash;
     expect(snapshot.activeTeamId).toBe(humanId);
-    expect(snapshotHash(snapshot)).toBe(first);
+    expect(hash).toBe(earlier);
     settled = snapshot;
-  }).toPass({ timeout: 600_000, intervals: [500] });
+  }).toPass({ timeout: 600_000, intervals: [1500] });
   if (!settled) throw new Error("The human turn never settled.");
   return settled;
 }
 
-test("a coach plays a Deathbowl round against three computer teams, saves and resumes", async ({ page }) => {
+test("Play Deathbowl: a round against three computer teams, saved and resumed", async ({ page }) => {
   test.setTimeout(1_200_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => {

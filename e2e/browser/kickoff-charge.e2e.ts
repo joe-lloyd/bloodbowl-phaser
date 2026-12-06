@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 
-test("a lone charger gets the action menu, then the receiving team plays", async ({
+test("Kick off: after a Charge! the lone charger acts, then the receiving team plays", async ({
   page,
 }) => {
   test.setTimeout(120_000);

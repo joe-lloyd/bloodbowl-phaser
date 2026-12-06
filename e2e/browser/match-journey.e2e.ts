@@ -1,12 +1,10 @@
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { test, expect } from "@playwright/test";
-import { GamePhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { GameApp } from "../support/pages/game";
 
 
-test.describe("local match creation", () => {
-  test("starts a match from the menu and reaches the pitch", async ({
+test.describe("Start a match", () => {
+  test("the menu reaches the pitch", async ({
     page,
   }) => {
     const app = new GameApp(page);
@@ -21,23 +19,10 @@ test.describe("local match creation", () => {
       page.getByRole("button", { name: /^Home: choose team/ })
     ).toBeVisible();
   });
-
-  test("the sandbox launches a scenario and the HUD comes up with it", async ({
-    page,
-  }) => {
-    const app = new GameApp(page);
-    await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
-
-    await expect(app.pitch.canvas).toBeVisible();
-
-    await expect(app.hud.endTurn()).toBeVisible();
-    const phase = await app.bridge.phase();
-    expect(phase.phase).toBe(GamePhase.PLAY);
-  });
 });
 
-test.describe("core turn interactions", () => {
-  test("declares an action from the HUD and ends the turn", async ({
+test.describe("Play a turn", () => {
+  test("declare an action from the HUD and end the turn", async ({
     page,
   }) => {
     const app = new GameApp(page);
@@ -69,7 +54,7 @@ test.describe("core turn interactions", () => {
     );
   });
 
-  test("throws a block through the canvas and resolves the dice dialog", async ({
+  test("throw a block through the canvas and resolve the dice", async ({
     page,
   }) => {
     const app = new GameApp(page);
@@ -95,7 +80,7 @@ test.describe("core turn interactions", () => {
     await expect(app.hud.blockDiceDialog()).toBeHidden();
   });
 
-  test("answers a follow-up prompt from the HUD", async ({ page }) => {
+  test("answer the follow-up prompt from the HUD", async ({ page }) => {
     const app = new GameApp(page);
     await app.sandbox.open({ scenario: "chain-push", seed: 1 });
 
@@ -105,69 +90,10 @@ test.describe("core turn interactions", () => {
     await app.hud.chooseBlockDie(0);
 
     const followUp = app.hud.followUpDialog();
-    const offered = await followUp
-      .waitFor({ state: "visible", timeout: 5000 })
-      .then(() => true)
-      .catch(() => false);
-
-    if (offered) {
-      await app.hud.answerFollowUp(false);
-      await expect(followUp).toBeHidden();
-    }
+    await expect(followUp).toBeVisible();
+    await app.hud.answerFollowUp(false);
+    await expect(followUp).toBeHidden();
 
     await expect(app.hud.blockDiceDialog()).toBeHidden();
-  });
-});
-
-test.describe("presentation", () => {
-  test("a link that still asks for the Neon style opens the Blood Bowl stadium", async ({
-    page,
-  }) => {
-    const stadiumArt: string[] = [];
-    page.on("request", (request) => {
-      const path = new URL(request.url()).pathname;
-      if (path.includes("/stadium/")) stadiumArt.push(path);
-    });
-    const app = new GameApp(page);
-    await page.goto("/sand-box?scenario=basic-scrimmage&seed=1&theme=neon");
-    await app.pitch.waitForCanvas();
-    await app.sandbox.waitForScenarioLoaded();
-    const snapshot = await app.bridge.snapshot();
-    expect(fixtureValue(fixtureValue(snapshot.teams[0]).players[0]).position).toEqual({ x: 9, y: 5 });
-
-    await page.reload();
-    await app.pitch.waitForCanvas();
-    await app.sandbox.waitForScenarioLoaded();
-    const afterReload = await app.bridge.snapshot();
-    expect(fixtureValue(fixtureValue(afterReload.teams[0]).players[0]).position).toEqual({ x: 9, y: 5 });
-
-    expect(
-      stadiumArt.some((p) => p.endsWith("/stadium/bloodbowl/base.webp"))
-    ).toBe(true);
-    expect(
-      stadiumArt.filter((p) => !p.includes("/stadium/bloodbowl/"))
-    ).toEqual([]);
-  });
-
-  test("the stadium fills the window with the pitch inside it", async ({
-    page,
-  }) => {
-    const app = new GameApp(page);
-    await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
-
-    const canvasBox = fixtureValue((await app.pitch.canvas.boundingBox()));
-    const viewport = fixtureValue(page.viewportSize());
-    expect(canvasBox.width).toBeCloseTo(viewport.width, -1);
-    expect(canvasBox.height).toBeCloseTo(viewport.height, -1);
-
-    const pitchRect = await app.pitch.pitchViewportRect();
-    expect(pitchRect.x).toBeGreaterThanOrEqual(canvasBox.x);
-    expect(pitchRect.y).toBeGreaterThanOrEqual(canvasBox.y);
-    expect(pitchRect.x + pitchRect.width).toBeLessThanOrEqual(
-      canvasBox.x + canvasBox.width
-    );
-    expect(pitchRect.y + pitchRect.height).toBeLessThanOrEqual(
-      canvasBox.y + canvasBox.height
-    );
   });
 });

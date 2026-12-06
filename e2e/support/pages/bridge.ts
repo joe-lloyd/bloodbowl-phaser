@@ -1,9 +1,6 @@
-import { type Page, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { GameSnapshot } from "../../../src/headless/serialization";
-import type {
-  EmittedEvent,
-  PendingDecision,
-} from "../../../src/headless/protocol";
+import type { EmittedEvent } from "../../../src/headless/protocol";
 import type {
   BrowserTestBridge,
   BridgeTeam,
@@ -40,14 +37,6 @@ export class GameBridge {
           "__bbTestBridge"
         ])!.events(since),
       sinceIndex
-    );
-  }
-
-  pendingDecision(): Promise<PendingDecision | null> {
-    return this.page.evaluate(() =>
-      ((globalThis as unknown as Record<string, BrowserTestBridge>)[
-        "__bbTestBridge"
-      ])!.pendingDecision()
     );
   }
 
@@ -107,27 +96,4 @@ export class GameBridge {
     return player.id;
   }
 
-  async expectPhase(phase: string, timeout = 10_000): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const current = await this.phase();
-          return current.phase;
-        },
-        { timeout }
-      )
-      .toBe(phase);
-  }
-
-  async expectEvent(name: string, timeout = 10_000): Promise<void> {
-    await expect
-      .poll(
-        async () => {
-          const emitted = await this.events();
-          return emitted.some((e) => e.name === name);
-        },
-        { timeout }
-      )
-      .toBe(true);
-  }
 }
