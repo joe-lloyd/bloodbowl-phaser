@@ -3,17 +3,19 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerDevelopment } from "../../../src/ui/components/hud/PlayerDevelopment";
+import { fullDisk } from "../../utils/fullDisk";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
+import { rosterTeam } from "../../utils/rosterTeams";
 import {
   loadTeams,
   saveTeams,
   setTeamRepository,
 } from "../../../src/game/managers/TeamManager";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import {
   applyAdvancement,
   rollPendingRandomPrimary,
 } from "../../../src/game/progression/progression";
-import { createPlayer, type Player } from "../../../src/types/Player";
+import { type Player } from "../../../src/types/Player";
 import {
   getSkill,
   SKILL_DEFINITIONS,
@@ -22,22 +24,12 @@ import {
 } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
 
 function savedTeam(spp: number): { team: Team; playerId: string } {
-  const roster = getRosterByRosterName(RosterName.HUMAN);
-  const team = createTeam(
-    "Development Test",
-    RosterName.HUMAN,
-    { primary: 0, secondary: 0 },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam("Development Test", RosterName.HUMAN);
   team.teamValue = calculateTeamValue(team);
   const player = fixtureValue(team.players.find((p) => (p.primary ?? []).length > 0));
   player.spp = spp;
@@ -73,22 +65,6 @@ function addSkillAdvancement(player: Player, skill: SkillType): void {
       valueIncrease: 0,
     },
   ];
-}
-
-function fullDisk(): void {
-  const disk = localStorage;
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => disk.getItem(key),
-    setItem: () => {
-      throw new DOMException("quota exceeded", "QuotaExceededError");
-    },
-    removeItem: (key: string) => {
-      disk.removeItem(key);
-    },
-    clear: () => {
-      disk.clear();
-    },
-  });
 }
 
 function refuseCloudSave(): void {
@@ -129,19 +105,14 @@ describe("PlayerDevelopment", () => {
   let root: Root;
 
   beforeEach(() => {
+    ({ container, root } = mountInto());
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
   });
 
   afterEach(async () => {
     vi.unstubAllGlobals();
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+    await unmountFrom(container, root);
     localStorage.clear();
   });
 

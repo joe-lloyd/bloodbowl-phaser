@@ -4,14 +4,13 @@ import {
   computeStandings,
   generateRoundRobin,
 } from "../../src/competition/logic";
-import type {
-  CompetitionEntrant,
-  LeagueDoc,
-} from "../../src/competition/types";
+import type { LeagueDoc } from "../../src/competition/types";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { queueExpensiveMistakes } from "../../src/game/rules/expensiveMistakes";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
+import { expectNoSideways } from "../../__tests__/utils/e2eLayout";
+import { localEntrants, seedLeagueStorage } from "../../__tests__/utils/leagueSeeds";
 
 function season() {
   const teams = (
@@ -32,14 +31,7 @@ function season() {
   fixtureValue(teams[0]).treasury = 150_000;
   queueExpensiveMistakes(fixtureValue(teams[0]), "progress:f1");
   fixtureValue(fixtureValue(teams[1]).players[0]).spp = 3;
-  const entrants: CompetitionEntrant[] = teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
+  const entrants = localEntrants(teams);
   const fixtures = generateRoundRobin(entrants);
   fixtureValue(fixtures[0]).status = "complete";
   fixtureValue(fixtures[0]).result = { homeScore: 2, awayScore: 1, completedAt: 0 };
@@ -63,21 +55,7 @@ function season() {
 
 async function seed(page: Page) {
   await page.goto("/");
-  await page.evaluate(({ teams, league }) => {
-    localStorage.clear();
-    localStorage.setItem("bloodbowl_teams", JSON.stringify(teams));
-    localStorage.setItem(
-      "bloodbowl_competitions",
-      JSON.stringify({ [`league:${league.id}`]: league })
-    );
-  }, season());
-}
-
-async function expectNoSideways(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await seedLeagueStorage(page, season());
 }
 
 const shot = (page: Page, name: string) =>

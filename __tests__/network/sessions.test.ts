@@ -15,6 +15,14 @@ import {
 const QUICK_SNAP_SEED = 7;
 const HIGH_KICK_LANDING = { x: 16, y: 5 };
 
+const kickBall = (match: ReturnType<typeof createMatch>) =>
+  match.host.executeLocal({
+    type: "kick-ball",
+    playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
+    x: 14,
+    y: 5,
+  });
+
 const elsewhereThan = (square: { x: number; y: number }) => (player: Player) => {
   const position = player.gridPosition;
   return position ? position.x !== square.x || position.y !== square.y : false;
@@ -53,12 +61,7 @@ describe("networked sessions", () => {
       scenario: kickoffInteractionScenario,
       seed: QUICK_SNAP_SEED,
     });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.QUICK_SNAP,
@@ -136,12 +139,7 @@ describe("networked sessions", () => {
 
     for (const engine of [match.game, match.guestGame])
       forceDice(engine.ctx.rng, [5, 2, 2, 2, 3]);
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.HIGH_KICK,
@@ -181,12 +179,7 @@ describe("networked sessions", () => {
   it("keeps Alert Defence host-native and blocks the non-owning guest", async () => {
     const seed = await findKickoffSeed(KickoffEvent.ALERT_DEFENCE);
     const match = createMatch({ scenario: kickoffInteractionScenario, seed });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.ALERT_DEFENCE,
@@ -224,12 +217,7 @@ describe("networked sessions", () => {
   it("keeps Charge! host-native and blocks the non-owning guest's activation", async () => {
     const seed = await findKickoffSeed(KickoffEvent.CHARGE);
     const match = createMatch({ scenario: kickoffInteractionScenario, seed });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.CHARGE,

@@ -1,5 +1,6 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
+import { rosterTeam } from "../../utils/rosterTeams";
 import {
   dehydratePlayer,
   dehydrateTeam,
@@ -8,19 +9,11 @@ import {
   readStoredTeam,
   TEAM_SCHEMA_VERSION,
 } from "../../../src/data/persistence/teamPersistence";
-import {
-  getAvailableRosterNames,
-  getRosterByRosterName,
-} from "../../../src/data/RosterTemplates";
-import {
-  createPlayer,
-  InjuryType,
-  type Player,
-} from "../../../src/types/Player";
+import { getAvailableRosterNames } from "../../../src/data/RosterTemplates";
+import { InjuryType, type Player } from "../../../src/types/Player";
 import { Inducement } from "../../../src/types/Inducements";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
@@ -32,19 +25,7 @@ import {
 const primaryOf = (player: Player) => player.primary ?? [];
 
 function buildTeam(rosterName: RosterName): Team {
-  const roster = getRosterByRosterName(rosterName);
-  const team = createTeam(
-    `${rosterName} Test`,
-    rosterName,
-    {
-      primary: 0,
-      secondary: 0,
-    },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam(`${rosterName} Test`, rosterName);
   team.teamValue = calculateTeamValue(team);
   return team;
 }

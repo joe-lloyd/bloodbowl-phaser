@@ -1,7 +1,8 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { type EmittedEvent } from "../../src/headless/protocol";
+import { rolledDice } from "../utils/headless-session";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
@@ -68,11 +69,8 @@ async function failBloodlust(ball?: { x: number; y: number }) {
 const conditionTypes = (player: Player) =>
   (player.conditions ?? []).map((c) => c.type);
 
-const injuryRolls = (r: { events: { name: string; data?: unknown }[] }) =>
-  r.events
-    .filter((e) => e.name === "diceRoll")
-    .map((e) => z.object({ description: z.string() }).parse(e.data).description)
-    .filter((d) => d.startsWith("Injury Roll"));
+const injuryRolls = (r: { events: EmittedEvent[] }) =>
+  rolledDice(r.events).filter((d) => d.startsWith("Injury Roll"));
 
 describe("Bloodlust with two or more Thrall Linemen in reach", () => {
   it("asks the coach to choose among all of them, not one at a time", async () => {

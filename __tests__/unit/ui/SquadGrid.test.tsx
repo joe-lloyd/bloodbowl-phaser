@@ -1,6 +1,7 @@
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
 import { SquadGrid } from "../../../src/ui/components/club/SquadGrid";
 import { setSquadMember } from "../../../src/game/rules/club";
 import { type Team } from "../../../src/types/Team";
@@ -19,16 +20,11 @@ describe("a club's team value", () => {
   let root: Root;
 
   beforeEach(() => {
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    container.remove();
+  afterEach(async () => {
+    await unmountFrom(container, root);
   });
 
   const text = (testId: string) =>

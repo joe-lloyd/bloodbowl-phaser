@@ -20,6 +20,23 @@ function blockDiceOf(pending: PendingDecision | null) {
   return pending;
 }
 
+async function declareBlockOn(
+  match: ReturnType<typeof createMatch>,
+  attackerId: string,
+  defenderId: string
+) {
+  await match.host.executeLocal({
+    type: "declare-action",
+    playerId: attackerId,
+    action: "block",
+  });
+  await match.host.executeLocal({
+    type: "block",
+    attackerId,
+    defenderId,
+  });
+}
+
 describe("networked sessions", () => {
   it("rejects an out-of-turn guest command without changing state", async () => {
     const match = createMatch({ seed: 7, startingPhase: GamePhase.SETUP });
@@ -212,16 +229,7 @@ describe("networked sessions", () => {
     const attacker = match.game.ctx.teams[0].players[0];
     const defender = match.game.ctx.teams[1].players[0];
 
-    await match.host.executeLocal({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await match.host.executeLocal({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
+    await declareBlockOn(match, fixtureValue(attacker).id, fixtureValue(defender).id);
 
     expect(match.game.pendingDecision()).toMatchObject({
       type: "block-dice",
@@ -322,16 +330,7 @@ describe("networked sessions", () => {
       description: "",
     });
 
-    await match.host.executeLocal({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await match.host.executeLocal({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
+    await declareBlockOn(match, fixtureValue(attacker).id, fixtureValue(defender).id);
 
     const dice = blockDiceOf(match.game.pendingDecision());
     const pushIndex = dice.options.findIndex((o) =>

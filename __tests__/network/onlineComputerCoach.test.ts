@@ -1,3 +1,8 @@
+import {
+  cloud,
+  recordingFirestore,
+  stubFirebaseEnv,
+} from "../utils/firestoreCloudWrites";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { shoppingTeamId } from "../../src/game/inducements/pregame";
 import { pregameGame } from "../utils/pregameGame";
@@ -21,35 +26,11 @@ import { DEFAULT_SETTINGS, type LobbyDoc } from "../../src/firebase/lobby";
 import { drawsFor } from "../../src/game/presentation/screenSettled";
 import { whenEngineQuiet } from "../../src/game/core/GameFlowManager";
 
-const cloud = vi.hoisted(() => {
-  const writes: { snapshot: unknown; resume: unknown }[] = [];
-  return { writes };
-});
 vi.mock("firebase/firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("firebase/firestore")>()),
-  doc: (_db: unknown, _path: string, id: string) => id,
-  serverTimestamp: () => "server-time",
-  runTransaction: (
-    _db: unknown,
-    work: (transaction: {
-      get: (ref: string) => Promise<{ data: () => object }>;
-      update: (
-        ref: string,
-        data: { snapshot: unknown; resume: unknown }
-      ) => void;
-    }) => Promise<void>
-  ) =>
-    work({
-      get: () => Promise.resolve({ data: () => ({}) }),
-      update: (_ref, data) => {
-        cloud.writes.push(data);
-      },
-    }),
+  ...recordingFirestore(cloud.writes),
 }));
-vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
-vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.example.com");
-vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
-vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
+stubFirebaseEnv();
 
 const matches: OnlineMatch[] = [];
 const releaseNoop = () => {};

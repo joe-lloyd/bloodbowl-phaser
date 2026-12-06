@@ -1,24 +1,18 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
-import {
-  dehydrateTeam,
-  hydrateStoredTeam,
-} from "../../../src/data/persistence/teamPersistence";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
+import { reloadTeam, rosterTeam } from "../../utils/rosterTeams";
 import {
   eligibleSkills,
   rollPendingRandomPrimary,
   SKILL_ROLL_TABLE,
 } from "../../../src/game/progression/progression";
 import {
-  createPlayer,
   type PendingAdvancementRoll,
   type Player,
 } from "../../../src/types/Player";
 import { getSkill, SkillCategory, SkillType } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
@@ -39,16 +33,7 @@ function learn(player: Player, skill: SkillType): void {
 }
 
 function blitzerWith(...extra: SkillType[]): { team: Team; player: Player } {
-  const roster = getRosterByRosterName(RosterName.HUMAN);
-  const team = createTeam(
-    "Re-roll Test",
-    RosterName.HUMAN,
-    { primary: 0, secondary: 0 },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam("Re-roll Test", RosterName.HUMAN);
   const player = team.players.find(
     (p) =>
       p.primary?.includes(SkillCategory.GENERAL) &&
@@ -163,9 +148,7 @@ describe("random skill rolls repeat until the player can take the skill", () => 
       scriptedDice(1, 1, 4, 1, 1, 2, 1, 3)
     );
 
-    const { team: reloaded } = hydrateStoredTeam(
-      JSON.parse(JSON.stringify(dehydrateTeam(team)))
-    );
+    const reloaded = reloadTeam(team);
     const again = fixtureValue(reloaded.players.find((p) => p.id === player.id));
     expect(owned(again)).toEqual(
       expect.arrayContaining([SkillType.BLOCK, SkillType.DAUNTLESS])

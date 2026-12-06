@@ -12,15 +12,13 @@ import {
   generateRoundRobin,
 } from "../../src/competition/logic";
 import { saveCompetition } from "../../src/competition/repository";
-import {
-  type CompetitionEntrant,
-  type LeagueDoc,
-} from "../../src/competition/types";
+import { type LeagueDoc } from "../../src/competition/types";
 import {
   saveTeams,
   setTeamRepository,
 } from "../../src/game/managers/TeamManager";
 import { type Team } from "../../src/types/Team";
+import { localEntrants } from "../utils/leagueSeeds";
 
 export function resultsHarness() {
   let container: HTMLDivElement;
@@ -86,14 +84,7 @@ export function setup(progressionEnabled: boolean) {
 }
 
 export async function leagueOf(teams: Team[]): Promise<LeagueDoc> {
-  const entrants: CompetitionEntrant[] = teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
+  const entrants = localEntrants(teams);
   const fixtures = generateRoundRobin(entrants);
   const league: LeagueDoc = {
     id: "season-1",

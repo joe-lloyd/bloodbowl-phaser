@@ -7,14 +7,36 @@ import { PlayerStatus } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { SkillType } from "../../src/types/Skills";
 import { forceDice } from "../utils/test-helpers";
+import { declareBlock } from "../utils/headless-session";
 
 const STANDING_PUSH_SEED = 1;
+
+const RECEIVING_TURN = {
+  activeTeam: "team1",
+  phase: GamePhase.PLAY,
+  subPhase: SubPhase.TURN_RECEIVING,
+} as const;
 
 const blockDieTypes = (decision: unknown) =>
   z
     .object({ options: z.object({ type: z.string() }).array() })
     .parse(decision)
     .options.map((option) => option.type);
+
+function firstBlock(game: HeadlessGame) {
+  return declareBlock((command) => game.execute(command), {
+    attacker: game.ctx.teams[0].players[0],
+    defender: game.ctx.teams[1].players[0],
+  });
+}
+
+function recordRollTypes(game: HeadlessGame): string[] {
+  const events: string[] = [];
+  game.ctx.eventBus.on(GameEventNames.DiceRoll, (d) => {
+    events.push(d.rollType);
+  });
+  return events;
+}
 
 describe("a player pushed onto a loose ball", () => {
   async function pushOnto(status: PlayerStatus) {
@@ -37,9 +59,7 @@ describe("a player pushed onto a loose ball", () => {
               { playerIndex: 3, x: 9, y: 6 },
             ],
             ballPosition: { x: 10, y: 5 },
-            activeTeam: "team1",
-            phase: GamePhase.PLAY,
-            subPhase: SubPhase.TURN_RECEIVING,
+            ...RECEIVING_TURN,
           },
         },
         seed,
@@ -60,10 +80,7 @@ describe("a player pushed onto a loose ball", () => {
         (o) => o.type === "push"
       );
       if (push === -1) continue;
-      const events: string[] = [];
-      game.ctx.eventBus.on(GameEventNames.DiceRoll, (d) => {
-        events.push(d.rollType);
-      });
+      const events = recordRollTypes(game);
       await game.execute({
         type: "choose-block-result",
         index: push,
@@ -107,29 +124,14 @@ describe("a player pushed onto a loose ball", () => {
           ],
           team2Placements: [{ playerIndex: 0, x: 8, y: 5, stats: { ST: 2 } }],
           ballPosition: { x: 9, y: 5 },
-          activeTeam: "team1",
-          phase: GamePhase.PLAY,
-          subPhase: SubPhase.TURN_RECEIVING,
+          ...RECEIVING_TURN,
         },
       },
       seed: STANDING_PUSH_SEED,
     });
-    const attacker = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(game.ctx.teams[1].players[0]).id,
-    });
+    const rolled = await firstBlock(game);
     const push = blockDieTypes(rolled.pendingDecision).indexOf("push");
-    const events: string[] = [];
-    game.ctx.eventBus.on(GameEventNames.DiceRoll, (d) => {
-      events.push(d.rollType);
-    });
+    const events = recordRollTypes(game);
     await game.execute({ type: "choose-block-result", index: push });
     await game.execute({ type: "choose-push-direction", x: 9, y: 5 });
     await game.execute({ type: "choose-follow-up", followUp: false });
@@ -168,33 +170,18 @@ async function pushDefender({
             { playerIndex: 0, ...defenderAt, stats: { ST: 2 }, skills },
           ],
           ballPosition: ball,
-          activeTeam: "team1",
-          phase: GamePhase.PLAY,
-          subPhase: SubPhase.TURN_RECEIVING,
+          ...RECEIVING_TURN,
         },
       },
       seed,
     });
-    const attacker = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(game.ctx.teams[1].players[0]).id,
-    });
+    const rolled = await firstBlock(game);
     if (rolled.pendingDecision?.type !== "block-dice") continue;
     const index = rolled.pendingDecision.options.findIndex(
       (o) => o.type === result
     );
     if (index === -1) continue;
-    const events: string[] = [];
-    game.ctx.eventBus.on(GameEventNames.DiceRoll, (d) => {
-      events.push(d.rollType);
-    });
+    const events = recordRollTypes(game);
     if (result === "pow") forceDice(game.ctx.rng, [6]);
     await game.execute({ type: "choose-block-result", index });
     const pushed = await game.execute({ type: "choose-push-direction", ...ball });

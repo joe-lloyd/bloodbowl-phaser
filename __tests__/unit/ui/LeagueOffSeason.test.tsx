@@ -1,5 +1,5 @@
 import { act, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -9,6 +9,7 @@ import { readLocalCompetitions } from "../../../src/competition/repository";
 import { getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { ORGANIZER, finishedLeague, finishedOnlineLeague, seeded } from "../../utils/finishedLeague";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
 import { startOffSeason } from "../../../src/competition/leagueSeasons";
 
 function Harness({ start, uid }: { start: LeagueDoc; uid?: string }) {
@@ -50,16 +51,11 @@ describe("a finished local league's off-season", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
-  afterEach(() => {
-    act(() => {
-      root.unmount();
-    });
-    container.remove();
+  afterEach(async () => {
+    await unmountFrom(container, root);
     localStorage.clear();
   });
 

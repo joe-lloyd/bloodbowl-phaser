@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { computeStandings, generateRoundRobin } from "../../src/competition/logic";
-import type { CompetitionEntrant, CompetitionFixture, LeagueDoc } from "../../src/competition/types";
+import type { CompetitionFixture, LeagueDoc } from "../../src/competition/types";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
+import { expectNoSideways } from "../../__tests__/utils/e2eLayout";
+import { localEntrants, seedLeagueStorage } from "../../__tests__/utils/leagueSeeds";
 
 const ROSTERS = [
   [RosterName.HUMAN, "Altdorf Reavers"],
@@ -24,14 +26,7 @@ function finishedSeason() {
     team.treasury = 200_000;
     return team;
   });
-  const entrants: CompetitionEntrant[] = teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
+  const entrants = localEntrants(teams);
   const fixtures = generateRoundRobin(entrants);
   for (const fixture of fixtures) play(fixture);
   const league: LeagueDoc = {
@@ -53,18 +48,9 @@ function finishedSeason() {
 
 async function openFinishedLeague(page: Page) {
   await page.goto("/build-team");
-  await page.evaluate(({ teams, league }) => {
-    localStorage.clear();
-    localStorage.setItem("bloodbowl_teams", JSON.stringify(teams));
-    localStorage.setItem("bloodbowl_competitions", JSON.stringify({ [`league:${league.id}`]: league }));
-  }, finishedSeason());
+  await seedLeagueStorage(page, finishedSeason());
   await page.goto("/leagues/off-season");
   await expect(page.getByRole("heading", { name: "Season end", exact: true })).toBeVisible();
-}
-
-async function expectNoSideways(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 const redraftButtons = (page: Page) => page.getByRole("button", { name: "Redraft", exact: true });

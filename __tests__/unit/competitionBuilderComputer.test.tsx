@@ -1,6 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -12,6 +12,7 @@ import { loadTeams, saveTeam } from "../../src/game/managers/TeamManager";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
 import { CompetitionBuilder } from "../../src/ui/components/pages/CompetitionBuilder";
+import { mountInto, unmountFrom } from "../utils/reactMount";
 
 function OpenedLeague() {
   return <output data-testid="opened">{useParams()["id"]}</output>;
@@ -22,16 +23,11 @@ let root: Root;
 
 beforeEach(() => {
   localStorage.clear();
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
+  ({ container, root } = mountInto());
 });
 
 afterEach(async () => {
-  await act(async () => {
-    root.unmount();
-  });
-  container.remove();
+  await unmountFrom(container, root);
   vi.unstubAllGlobals();
 });
 

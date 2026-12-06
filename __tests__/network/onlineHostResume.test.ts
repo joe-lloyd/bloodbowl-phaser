@@ -1,3 +1,8 @@
+import {
+  cloud,
+  recordingFirestore,
+  stubFirebaseEnv,
+} from "../utils/firestoreCloudWrites";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOnlineMatch } from "../../src/network/OnlineMatch";
@@ -25,35 +30,35 @@ const seat = (uid: string, team: Team) => ({
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 
-const cloud = vi.hoisted(() => {
-  const writes: { snapshot: unknown; resume: unknown }[] = [];
-  return { writes };
-});
+function seatedPlayers(team1: Team, team2: Team): LobbyDoc["players"] {
+  return {
+    "host-uid": { uid: "host-uid", displayName: "Host", team: team1, ready: true },
+    "guest-uid": { uid: "guest-uid", displayName: "Guest", team: team2, ready: true },
+  };
+}
+
+function hostedMatch(lobby: LobbyDoc, seed: number) {
+  const [hostEnd] = createInMemoryTransportPair();
+  return createOnlineMatch({
+    lobby,
+    user: {
+      uid: "host-uid",
+      displayName: "Host",
+      email: null,
+      emailVerified: false,
+      photoURL: null,
+    },
+    eventBus: new EventBus(),
+    transport: hostEnd,
+    seed,
+  });
+}
+
 vi.mock("firebase/firestore", async (importOriginal) => ({
   ...(await importOriginal<typeof import("firebase/firestore")>()),
-  doc: (_db: unknown, _path: string, id: string) => id,
-  serverTimestamp: () => "server-time",
-  runTransaction: (
-    _db: unknown,
-    work: (transaction: {
-      get: (ref: string) => Promise<{ data: () => object }>;
-      update: (
-        ref: string,
-        data: { snapshot: unknown; resume: unknown }
-      ) => void;
-    }) => Promise<void>
-  ) =>
-    work({
-      get: () => Promise.resolve({ data: () => ({}) }),
-      update: (_ref, data) => {
-        cloud.writes.push(data);
-      },
-    }),
+  ...recordingFirestore(cloud.writes),
 }));
-vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
-vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.example.com");
-vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
-vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
+stubFirebaseEnv();
 import { type Scenario } from "../../src/types/Scenario";
 
 const midMatch: Scenario = {
@@ -197,36 +202,10 @@ describe("online host resume", () => {
       settings: { ...DEFAULT_SETTINGS },
       snapshot,
       resume,
-      players: {
-        "host-uid": {
-          uid: "host-uid",
-          displayName: "Host",
-          team: team1,
-          ready: true,
-        },
-        "guest-uid": {
-          uid: "guest-uid",
-          displayName: "Guest",
-          team: team2,
-          ready: true,
-        },
-      },
+      players: seatedPlayers(team1, team2),
       createdAt: null,
     };
-    const [hostEnd] = createInMemoryTransportPair();
-    const match = createOnlineMatch({
-      lobby,
-      user: {
-        uid: "host-uid",
-        displayName: "Host",
-        email: null,
-        emailVerified: false,
-        photoURL: null,
-      },
-      eventBus: new EventBus(),
-      transport: hostEnd,
-      seed: 11,
-    });
+    const match = hostedMatch(lobby, 11);
 
     const container = ServiceContainer.getInstance();
     expect(container.rngService.rollMultipleDice(4, 6)).toEqual(nextRolls);
@@ -246,36 +225,10 @@ describe("online host resume", () => {
       status: "active",
       settings: { ...DEFAULT_SETTINGS },
       snapshot: game.snapshot(),
-      players: {
-        "host-uid": {
-          uid: "host-uid",
-          displayName: "Host",
-          team: team1,
-          ready: true,
-        },
-        "guest-uid": {
-          uid: "guest-uid",
-          displayName: "Guest",
-          team: team2,
-          ready: true,
-        },
-      },
+      players: seatedPlayers(team1, team2),
       createdAt: null,
     };
-    const [hostEnd] = createInMemoryTransportPair();
-    const match = createOnlineMatch({
-      lobby,
-      user: {
-        uid: "host-uid",
-        displayName: "Host",
-        email: null,
-        emailVerified: false,
-        photoURL: null,
-      },
-      eventBus: new EventBus(),
-      transport: hostEnd,
-      seed: 5,
-    });
+    const match = hostedMatch(lobby, 5);
     const gameService = ServiceContainer.getInstance().gameService;
 
     gameService.endTurn();

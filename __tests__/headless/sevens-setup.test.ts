@@ -11,6 +11,16 @@ import { type EmittedEvent } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 
+async function applyPreset(game: HeadlessGame) {
+  const applied = await game.execute({
+    type: "apply-formation",
+    teamId: game.ctx.teams[0].id,
+    formation: preset(true),
+  });
+  expect(applied.ok).toBe(true);
+  return applied;
+}
+
 async function begin(game: HeadlessGame) {
   const response = await game.execute({
     type: "start-setup",
@@ -69,12 +79,7 @@ describe("Sevens setup through the headless protocol", () => {
       ],
     });
 
-    const applied = await game.execute({
-      type: "apply-formation",
-      teamId: game.ctx.teams[0].id,
-      formation: preset(true),
-    });
-    expect(applied.ok).toBe(true);
+    await applyPreset(game);
     const confirmed = await game.execute({
       type: "confirm-setup",
       teamId: game.ctx.teams[0].id,
@@ -190,12 +195,7 @@ describe("Sevens setup through the headless protocol", () => {
       concede: false,
     });
     expect(conceded.ok).toBe(true);
-    const applied = await game.execute({
-      type: "apply-formation",
-      teamId: game.ctx.teams[0].id,
-      formation: preset(true),
-    });
-    expect(applied.ok).toBe(true);
+    const applied = await applyPreset(game);
     const lineRule = fixtureValue(
       applied.snapshot.setup?.teams[game.ctx.teams[0].id]
     ).restrictions.find((rule) => rule.id === "line-of-scrimmage");

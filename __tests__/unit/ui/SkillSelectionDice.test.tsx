@@ -1,5 +1,6 @@
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
+import { mountInto } from "../../utils/reactMount";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PendingDevelopmentPanel } from "../../../src/ui/components/TeamManagement/PendingDevelopmentPanel";
 import {
@@ -61,9 +62,7 @@ describe("rolling a Skill Selection D3", () => {
       teams: [game.ctx.teams[0], game.ctx.teams[1]],
       seed: SEED_WHOSE_D3_IS_TWO,
     });
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {

@@ -1,9 +1,11 @@
 import { holdTeamSave } from "../../../src/ui/hooks/teamSaveLock";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fullDisk } from "../../utils/fullDisk";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
 import { TeamBuilder } from "../../../src/ui/components/pages/TeamBuilder";
 import {
   loadTeams,
@@ -25,22 +27,6 @@ function PlayerRouteProbe() {
 }
 
 const ignoreAccept = () => undefined;
-
-function fullDisk(): void {
-  const disk = localStorage;
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => disk.getItem(key),
-    setItem: () => {
-      throw new DOMException("quota exceeded", "QuotaExceededError");
-    },
-    removeItem: (key: string) => {
-      disk.removeItem(key);
-    },
-    clear: () => {
-      disk.clear();
-    },
-  });
-}
 
 function stubConfirm(answer: boolean): void {
   vi.stubGlobal("confirm", () => answer);
@@ -68,6 +54,11 @@ function isEnabledHire(button: HTMLButtonElement): boolean {
   return button.textContent === "HIRE" && !button.disabled;
 }
 
+function expectNoPlayerNumberNine(teamId: string): void {
+  const stored = fixtureValue(loadTeams().find((t) => t.id === teamId));
+  expect(stored.players.some((p) => p.number === 9)).toBe(false);
+}
+
 function clickMatching(selector: string, text?: string): void {
   const target = [...document.querySelectorAll(selector)].find(
     (el) => text === undefined || el.textContent === text
@@ -83,17 +74,12 @@ describe("post-match team management", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+    await unmountFrom(container, root);
     vi.unstubAllGlobals();
     vi.useRealTimers();
     localStorage.clear();
@@ -318,30 +304,19 @@ describe("TeamBuilder opening a player", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
     vi.unstubAllGlobals();
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
-    localStorage.clear();
+    await unmountFrom(container, root);
   });
 
-  async function renderSavedTeam() {
-    const team = new TeamTestBuilder()
-      .withId("open-player-team")
-      .withPlayers(3)
-      .build();
-    saveTeams([team]);
+  async function renderRoutes(path: string) {
     await act(async () => {
       root.render(
-        <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/build-team/:teamId" element={<TeamBuilder />} />
             <Route
@@ -352,6 +327,15 @@ describe("TeamBuilder opening a player", () => {
         </MemoryRouter>
       );
     });
+  }
+
+  async function renderSavedTeam() {
+    const team = new TeamTestBuilder()
+      .withId("open-player-team")
+      .withPlayers(3)
+      .build();
+    saveTeams([team]);
+    await renderRoutes(`/build-team/${team.id}`);
     return team;
   }
 
@@ -438,8 +422,7 @@ describe("TeamBuilder opening a player", () => {
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
     ).not.toContain("Empty slot");
     vi.unstubAllGlobals();
-    const stored = fixtureValue(loadTeams().find((t) => t.id === team.id));
-    expect(stored.players.some((p) => p.number === 9)).toBe(false);
+    expectNoPlayerNumberNine(team.id);
   });
 
   it("stays on the team with edits intact when the coach declines to save", async () => {
@@ -451,8 +434,7 @@ describe("TeamBuilder opening a player", () => {
     expect(
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
     ).not.toContain("Empty slot");
-    const stored = fixtureValue(loadTeams().find((t) => t.id === team.id));
-    expect(stored.players.some((p) => p.number === 9)).toBe(false);
+    expectNoPlayerNumberNine(team.id);
   });
 
   it("saves edits first even when the repository hands out its cached team (signed in)", async () => {
@@ -471,21 +453,9 @@ describe("TeamBuilder opening a player", () => {
       },
       deleteTeam: () => {},
     });
-    await act(async () => {
-      root.render(
-        <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
-          <Routes>
-            <Route path="/build-team/:teamId" element={<TeamBuilder />} />
-            <Route
-              path="/build-team/:teamId/player/:playerId"
-              element={<PlayerRouteProbe />}
-            />
-          </Routes>
-        </MemoryRouter>
-      );
-    });
+    await renderRoutes(`/build-team/${team.id}`);
 
-    const hire = fixtureValue([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    const hire =fixtureValue([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       isEnabledHire(button)
     ));
     act(() => {

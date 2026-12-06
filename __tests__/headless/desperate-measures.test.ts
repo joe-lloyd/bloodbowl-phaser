@@ -29,6 +29,15 @@ function measuresOf(game: HeadlessGame, teamId: string) {
   return game.ctx.gameService.getState().matchInducements?.measures[teamId];
 }
 
+async function moveAlong(
+  game: HeadlessGame,
+  moverId: string,
+  path: { x: number; y: number }[]
+) {
+  await game.execute({ type: "declare-action", playerId: moverId, action: "move" });
+  return game.execute({ type: "move", playerId: moverId, path });
+}
+
 describe("rolling Desperate Measures", () => {
   it("re-rolls a duplicate, and reads a Magic Scroll at once", async () => {
     const game = new HeadlessGame({ seed: 1, startingPhase: GamePhase.SETUP });
@@ -246,26 +255,23 @@ const runner: Scenario = {
   },
 };
 
+async function heldGame(): Promise<HeadlessGame> {
+  const game = new HeadlessGame({ scenario: runner, seed: 1 });
+  await hold(game, game.ctx.teams[0].id, 6);
+  return game;
+}
+
 describe("Discarded Banana Skin", () => {
   it("Places Prone an opponent stepping into a Tackle Zone and ends the activation without a Turnover", async () => {
     const game = new HeadlessGame({ scenario: runner, seed: 1 });
     const mover = game.ctx.teams[0].players[0];
     await hold(game, game.ctx.teams[1].id, 7);
 
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(mover).id,
-      action: "move",
-    });
-    const moved = await game.execute({
-      type: "move",
-      playerId: fixtureValue(mover).id,
-      path: [
-        { x: 3, y: 5 },
-        { x: 4, y: 5 },
-        { x: 5, y: 4 },
-      ],
-    });
+    const moved = await moveAlong(game, fixtureValue(mover).id, [
+      { x: 3, y: 5 },
+      { x: 4, y: 5 },
+      { x: 5, y: 4 },
+    ]);
     expect(moved.pendingDecision).toMatchObject({
       type: "reaction",
       chooserTeamId: game.ctx.teams[1].id,
@@ -294,20 +300,11 @@ describe("Discarded Banana Skin on a loose ball", () => {
     const mover = game.ctx.teams[0].players[0];
     await hold(game, game.ctx.teams[1].id, 7);
 
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(mover).id,
-      action: "move",
-    });
-    await game.execute({
-      type: "move",
-      playerId: fixtureValue(mover).id,
-      path: [
-        { x: 3, y: 5 },
-        { x: 4, y: 5 },
-        { x: 5, y: 4 },
-      ],
-    });
+    await moveAlong(game, fixtureValue(mover).id, [
+      { x: 3, y: 5 },
+      { x: 4, y: 5 },
+      { x: 5, y: 4 },
+    ]);
 
     forceDice(game.ctx.rng, [1]);
     await game.execute({ type: "use-reaction", accept: true });
@@ -365,10 +362,9 @@ describe("Sports Espionage", () => {
 
 describe("Sports Espionage after a Turnover with a choice still open", () => {
   it("waits for the open choice instead of asking a second question", async () => {
-    const game = new HeadlessGame({ scenario: runner, seed: 1 });
+    const game = await heldGame();
     const team1 = game.ctx.teams[0];
     const gs = game.ctx.gameService;
-    await hold(game, team1.id, 6);
     const open = gs.getDecisionService().request({
       type: "reaction",
       playerId: fixtureValue(team1.players[0]).id,
@@ -394,10 +390,9 @@ describe("Sports Espionage after a Turnover with a choice still open", () => {
   });
 
   it("drops the offer when a resync abandons the open choice", async () => {
-    const game = new HeadlessGame({ scenario: runner, seed: 1 });
+    const game = await heldGame();
     const team1 = game.ctx.teams[0];
     const gs = game.ctx.gameService;
-    await hold(game, team1.id, 6);
     const reaction = {
       type: "reaction" as const,
       playerId: fixtureValue(team1.players[0]).id,

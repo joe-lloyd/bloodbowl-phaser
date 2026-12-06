@@ -1,9 +1,9 @@
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
+import { declareBlock } from "../utils/headless-session";
 
 const scenario: Scenario = {
   id: "touchdown-in-opponents-turn",
@@ -48,17 +48,9 @@ describe("touchdown in the opponent's turn", () => {
     for (let i = 0; i < 4; i++) await game.execute({ type: "end-turn" });
     expect(turns.at(-1)).toEqual({ teamId: "team1", turnNumber: 3 });
 
-    const attacker = fixtureValue(game.snapshot().teams[0]).players[0];
-    const carrier = fixtureValue(game.snapshot().teams[1]).players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(carrier).id,
+    const rolled = await declareBlock((command) => game.execute(command), {
+      attacker: game.ctx.teams[0].players[0],
+      defender: game.ctx.teams[1].players[0],
     });
 
     expect(rolled.pendingDecision).toMatchObject({

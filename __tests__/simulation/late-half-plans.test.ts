@@ -29,6 +29,12 @@ async function stepWhile(
   for (let i = 0; i < 12 && keepGoing(game); i++) await coachStep(game, coach);
 }
 
+async function playOutActivations(game: Game) {
+  const coach = createPlannerCoach();
+  await coachStep(game, coach);
+  await stepWhile(game, coach, hasActivation);
+}
+
 const hasActivation = (game: Game) =>
   Boolean(game.ctx.gameService.getState().activePlayer);
 const stillUnscored = (game: Game) =>
@@ -118,9 +124,7 @@ describe("late-half scoring and preservation", () => {
         { playerIndex: 0, x: 3, y: 5, hasBall: true, stats: { MA: 6 } },
       ],
     });
-    const coach = createPlannerCoach();
-    await coachStep(game, coach);
-    await stepWhile(game, coach, hasActivation);
+    await playOutActivations(game);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition?.x).toBe(11);
   });
 
@@ -143,9 +147,7 @@ describe("late-half scoring and preservation", () => {
       },
       { league: true, opponentTurnsPlayed: 4 }
     );
-    const coach = createPlannerCoach();
-    await coachStep(game, coach);
-    await stepWhile(game, coach, hasActivation);
+    await playOutActivations(game);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toMatchObject({
       x: 11,
     });

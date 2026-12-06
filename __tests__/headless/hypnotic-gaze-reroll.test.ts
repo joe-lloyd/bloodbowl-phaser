@@ -1,11 +1,12 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { type EmittedEvent } from "../../src/headless/protocol";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { PlayerCondition } from "../../src/types/Player";
+import { rolledDice } from "../utils/headless-session";
 
 const GAZE_FAILS_SEED = 8;
 
@@ -25,12 +26,7 @@ const scenario: Scenario = {
   },
 };
 
-const diceOf = (r: { events: { name: string; data?: unknown }[] }) =>
-  r.events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+const diceOf = (r: { events: EmittedEvent[] }) => rolledDice(r.events);
 
 describe("Hypnotic Gaze re-roll", () => {
   it("offers a Team Re-roll on a failed gaze and the re-roll can land it", async () => {
