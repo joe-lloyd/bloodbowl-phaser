@@ -404,21 +404,30 @@ function comingDown({ aim, from, odds, bullseye, swoop }: ComingDownArgs): Desce
   return out.filter((d) => d.p > 0);
 }
 
-const descentsOf = memoOn<Descent[]>();
+const DESCENT_CACHE_LIMIT = 50_000;
+const descentCache = new Map<string, Descent[]>();
 
-const descentsFor = (board: Board, { thrower, aim, mode, swoop }: Launch, odds: ThrowOdds) =>
-  descentsOf(
-    board,
-    `${String(serialOf(thrower))}|${String(key(aim))}|${mode}|${swoop ?? ""}`,
-    () =>
-      comingDown({
-        aim,
-        from: thrower.gridPosition,
-        odds,
-        bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
-        swoop,
-      })
-  );
+function descentsFor({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[] {
+  const bullseye = hasSkill(thrower.skills, SkillType.BULLSEYE);
+  const cacheKey = [
+    pitchWidth(),
+    pitchHeight(),
+    key(thrower.gridPosition),
+    key(aim),
+    swoop ?? "",
+    bullseye,
+    odds.superb,
+    odds.subpar,
+    odds.fumble,
+    odds.kick,
+  ].join("|");
+  const known = descentCache.get(cacheKey);
+  if (known) return known;
+  if (descentCache.size >= DESCENT_CACHE_LIMIT) descentCache.clear();
+  const made = comingDown({ aim, from: thrower.gridPosition, odds, bullseye, swoop });
+  descentCache.set(cacheKey, made);
+  return made;
+}
 
 interface ThrowAtArgs {
   c: Context;
@@ -455,7 +464,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const from = thrower.gridPosition;
   let value = -odds.eaten * (hurt * 5 + dropped(from));
   let good = 0;
-  const descents = descentsFor(board, launch, odds);
+  const descents = descentsFor(launch, odds);
   const offPitch = (crowd: boolean): [number, number] => [
     0,
     -(hurt * 2 + (carrying ? dropped(from) : Number(crowd) * turnover)),
@@ -623,14 +632,21 @@ const lethalFlight = (mate: Player, victim: Player): boolean =>
   hasSkill(mate.skills, SkillType.RIGHT_STUFF) &&
   victim.teamId !== mate.teamId;
 
+const crashes = memoOn<number>();
+
 const crashWorth = (c: Context, mate: Player, victim: Player): number =>
-  struckValue(
-    c,
-    victim,
-    knockdownCasualty(victim, {
-      claws: false,
-      blow: lethalFlight(mate, victim) ? 1 : 0,
-    })
+  crashes(
+    c.board,
+    `${String(serialOf(c.w))}|${String(lethalFlight(mate, victim))}|${String(serialOf(victim))}`,
+    () =>
+      struckValue(
+        c,
+        victim,
+        knockdownCasualty(victim, {
+          claws: false,
+          blow: lethalFlight(mate, victim) ? 1 : 0,
+        })
+      )
   );
 
 export function accuracyCounts(PA: number, modifier: number): [number, number] {
