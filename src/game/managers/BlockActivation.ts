@@ -321,14 +321,14 @@ export abstract class BlockActivation extends BlockRerolls {
   }
 
   protected followUpCrowdSurf(
-    attackerId: string,
+    { attackerId, forceFollowUp }: { attackerId: string; forceFollowUp?: boolean },
     vacated: { x: number; y: number }
   ): void {
     const flowManager = this.callbacks.getFlowManager?.();
     const attacker = this.getPlayerById(attackerId);
     if (this.multipleBlockState?.attackerId === attackerId) {
       this.queueMultipleBlockContinuation(attackerId);
-    } else if (attacker && this.isBallAndChain(attacker)) {
+    } else if (forceFollowUp || (attacker && this.isBallAndChain(attacker))) {
       flowManager?.add(new ForcedFollowUpOperation(attackerId, vacated));
       flowManager?.add(new FinishBlockOperation(attackerId));
     } else {
