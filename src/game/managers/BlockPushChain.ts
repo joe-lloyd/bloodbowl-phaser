@@ -378,19 +378,21 @@ export abstract class BlockPushChain extends BlockActivation {
 
     const { landing, held } = this.landHolding(chain, { knockDownDefender, followUp });
     if (first.to === null) {
-      this.releaseOps(held);
+      await this.holdUntilAnswered(chain.attackerId, held, () => Promise.resolve());
       this.followUpCrowdSurf(chain, first.from);
       return;
     }
-
-    await this.knockDownOrHold(chain, held, { first, to: first.to, knockDownDefender, landing });
+    const pushed: PushedTarget = { first, to: first.to, knockDownDefender, landing };
+    await this.holdUntilAnswered(chain.attackerId, held, () => this.knockDownPushedTarget(chain, pushed));
   }
 
   private landHolding(
     chain: PushChain,
     options: { knockDownDefender: boolean; followUp: boolean }
   ): { landing: ChainLanding; held: (() => void)[] | null } {
-    const held: (() => void)[] | null = offersFollowUp(chain, options.followUp) ? [] : null;
+    const leaves = chain.links[0]?.to === null;
+    const hold = leaves ? this.promptsCrowdSurfFollowUp(chain) : offersFollowUp(chain, options.followUp);
+    const held: (() => void)[] | null = hold ? [] : null;
     this.heldSteps = held;
     const landing = this.landLinks(chain, options);
     this.heldSteps = null;
@@ -402,17 +404,17 @@ export abstract class BlockPushChain extends BlockActivation {
     for (const step of held) step();
   }
 
-  private async knockDownOrHold(
-    chain: PushChain,
+  private async holdUntilAnswered(
+    attackerId: string,
     held: (() => void)[] | null,
-    target: PushedTarget
+    then: () => Promise<void>
   ): Promise<void> {
     const settle = () => {
       this.releaseOps(held);
-      return this.knockDownPushedTarget(chain, target);
+      return then();
     };
     if (!held) return settle();
-    this.heldKnockDown = { attackerId: chain.attackerId, settle };
+    this.heldKnockDown = { attackerId, settle };
   }
 
   private async knockDownPushedTarget(
@@ -558,11 +560,13 @@ export abstract class BlockPushChain extends BlockActivation {
 
   private pushIntoCrowd(player: Player, exitSquare: Square, pushedBy: string): void {
     delete player.gridPosition;
+    const ball = ballAt(this.state, exitSquare);
+    if (ball !== undefined) placeBall(this.state, ball, null);
     this.eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
       playerId: player.id,
       exitSquare,
     });
-    this.queueCrowdInjury(player, exitSquare, { pushedBy });
+    this.queueCrowdInjury(player, exitSquare, { pushedBy, carriedBall: ball !== undefined, ...(ball !== undefined && { ball }) });
   }
 
   private async pushOffThePitch(

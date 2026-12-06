@@ -12,6 +12,7 @@ import {
   type CommandResponse,
   type PendingDecision,
 } from "../../src/headless/protocol";
+import { PUSH, SEVENS, blockAndPush, forceDice, pitchGame } from "../utils/pitchGame";
 
 const chainScenario = fixtureValue(
   SCENARIOS.find((s) => s.id === "chain-push")
@@ -192,39 +193,11 @@ describe("crowd surf", () => {
       });
       expect(surfed.ok).toBe(true);
 
-      const names = surfed.events.map((e) => e.name);
-      expect(names).toContain(GameEventNames.PlayerPushedIntoCrowd);
-      expect(names).toContain(GameEventNames.BallThrownIn);
-
-      const rolls = surfed.events
-        .filter((e) => e.name === GameEventNames.DiceRoll)
-        .map((e) => z.object({ rollType: z.string() }).parse(e.data).rollType);
-      expect(rolls.some((r) => r.includes("Injury by the Crowd"))).toBe(true);
-      expect(rolls.some((r) => r.includes("Armour"))).toBe(false);
-
-      const carrierAfter = fixtureValue(
-        fixtureValue(surfed.snapshot.teams[1]).players.find(
-          (p) => p.id === fixtureValue(carrier).id
-        )
-      );
-      expect(carrierAfter.position).toBeNull();
-      expect([
-        PlayerStatus.RESERVE,
-        PlayerStatus.KO,
-        PlayerStatus.INJURED,
-      ]).toContain(carrierAfter.status);
-      if (carrierAfter.status === PlayerStatus.RESERVE) stunnedToReserves++;
-
-      const ball = fixtureValue(surfed.snapshot.ballPosition);
-      expect(ball).not.toBeNull();
-      expect(ball.x).toBeGreaterThanOrEqual(0);
-      expect(ball.x).toBeLessThanOrEqual(25);
-      expect(ball.y).toBeGreaterThanOrEqual(0);
-      expect(ball.y).toBeLessThanOrEqual(14);
-
-      expect(names).not.toContain(GameEventNames.Turnover);
-
-      expect(names).not.toContain(GameEventNames.TurnStarted);
+      const surfedNames = surfed.events.map((e) => e.name);
+      expect(surfedNames).toContain(GameEventNames.PlayerPushedIntoCrowd);
+      expect(surfedNames).not.toContain(GameEventNames.DiceRoll);
+      expect(surfedNames).not.toContain(GameEventNames.TurnStarted);
+      expect(surfed.snapshot.ballPosition).toBeNull();
       expect(surfed.pendingDecision).toEqual({
         type: "follow-up",
         attackerId: fixtureValue(attacker).id,
@@ -237,6 +210,36 @@ describe("crowd surf", () => {
         followUp: true,
       });
       expect(followed.ok).toBe(true);
+      const names = followed.events.map((e) => e.name);
+      expect(names).toContain(GameEventNames.BallThrownIn);
+      expect(names).not.toContain(GameEventNames.BallPickup);
+
+      const rolls = followed.events
+        .filter((e) => e.name === GameEventNames.DiceRoll)
+        .map((e) => z.object({ rollType: z.string() }).parse(e.data).rollType);
+      expect(rolls.some((r) => r.includes("Injury by the Crowd"))).toBe(true);
+      expect(rolls.some((r) => r.includes("Armour"))).toBe(false);
+
+      const carrierAfter = fixtureValue(
+        fixtureValue(followed.snapshot.teams[1]).players.find(
+          (p) => p.id === fixtureValue(carrier).id
+        )
+      );
+      expect(carrierAfter.position).toBeNull();
+      expect([
+        PlayerStatus.RESERVE,
+        PlayerStatus.KO,
+        PlayerStatus.INJURED,
+      ]).toContain(carrierAfter.status);
+      if (carrierAfter.status === PlayerStatus.RESERVE) stunnedToReserves++;
+
+      const ball = fixtureValue(followed.snapshot.ballPosition);
+      expect(ball.x).toBeGreaterThanOrEqual(0);
+      expect(ball.x).toBeLessThanOrEqual(25);
+      expect(ball.y).toBeGreaterThanOrEqual(0);
+      expect(ball.y).toBeLessThanOrEqual(14);
+
+      expect(names).not.toContain(GameEventNames.Turnover);
       const attackerAfter = fixtureValue(
         fixtureValue(followed.snapshot.teams[0]).players.find(
           (p) => p.id === fixtureValue(attacker).id
@@ -244,9 +247,7 @@ describe("crowd surf", () => {
       );
       expect(attackerAfter.position).toEqual({ x: 10, y: 0 });
 
-      expect(followed.events.map((e) => e.name)).toContain(
-        GameEventNames.TurnStarted
-      );
+      expect(names).toContain(GameEventNames.TurnStarted);
       expect(followed.snapshot.activeTeamId).toBe(
         fixtureValue(snap.teams[1]).id
       );
@@ -516,5 +517,67 @@ describe("Grab-assisted push", () => {
       return;
     }
     throw new Error("no push result found in seed range");
+  });
+});
+
+const CROWD_STUNS = [1, 1];
+const THROW_IN_TO_THE_END_ZONE = [6, 1];
+const CATCH = 6;
+
+function throwInTouchdown() {
+  const { game, rolls } = pitchGame({
+    format: SEVENS,
+    team1: [
+      { playerIndex: 0, x: 17, y: 1 },
+      { playerIndex: 1, x: 19, y: 2 },
+    ],
+    team2: [{ playerIndex: 0, x: 17, y: 0, hasBall: true }],
+  });
+  forceDice(game.ctx.rng, [PUSH, ...CROWD_STUNS, ...THROW_IN_TO_THE_END_ZONE, CATCH]);
+  return { game, rolls };
+}
+
+describe("a carrier pushed into the crowd", () => {
+  it("asks for the follow-up before the crowd and the throw-in roll", async () => {
+    const { game, rolls } = throwInTouchdown();
+    const { attacker, response } = await blockAndPush(game, { x: 17, y: -1 });
+
+    expect(response.pendingDecision).toEqual({
+      type: "follow-up",
+      attackerId: attacker.id,
+      targetSquare: { x: 17, y: 0 },
+    });
+    expect(rolls).toEqual(["Block Roll push"]);
+    expect(response.snapshot.phase).toBe(GamePhase.PLAY);
+
+    const followed = await game.execute({ type: "choose-follow-up", followUp: true });
+
+    expect(rolls).toEqual([
+      "Block Roll push",
+      "Injury by the Crowd (Human Lineman #1) 1,1",
+      "Throw-in Direction 6",
+      "Throw-in Distance 1",
+      "Catch (Human Lineman #2) 6",
+    ]);
+    expect(followed.events.map((e) => e.name)).toContain(GameEventNames.Touchdown);
+    expect(followed.pendingDecision).toBeNull();
+  });
+});
+
+describe("a ball carrier who pushes a defender into the crowd", () => {
+  it("keeps the ball after following up", async () => {
+    const { game, rolls } = pitchGame({
+      format: SEVENS,
+      team1: [{ playerIndex: 0, x: 17, y: 1, hasBall: true }],
+      team2: [{ playerIndex: 0, x: 17, y: 0 }],
+    });
+    forceDice(game.ctx.rng, [PUSH, ...CROWD_STUNS]);
+    const { attacker } = await blockAndPush(game, { x: 17, y: -1 });
+
+    const followed = await game.execute({ type: "choose-follow-up", followUp: true });
+
+    expect(rolls).toEqual(["Block Roll push", "Injury by the Crowd (Human Lineman #1) 1,1"]);
+    expect(followed.snapshot.ballPosition).toEqual({ x: 17, y: 0 });
+    expect(attacker.gridPosition).toEqual({ x: 17, y: 0 });
   });
 });
