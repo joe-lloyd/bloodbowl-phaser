@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import {
   actionLabel,
@@ -24,11 +24,16 @@ interface Source {
   id: string;
   label: string;
   file: string;
+  commit: string | null;
 }
 
 interface Folders {
   fleetRuns: string;
   runs: string;
+}
+
+interface Where extends Folders {
+  head: string;
 }
 
 const isSkill = (name: string): name is SkillType =>
@@ -44,16 +49,24 @@ function folders(root: string): string[] {
 
 const modified = (file: string) => statSync(file).mtimeMs;
 
+function commitOf(fleetRuns: string, name: string): string | null {
+  const file = path.join(fleetRuns, name, "sha");
+  if (!existsSync(file)) return null;
+  return readFileSync(file, "utf8").trim().split(" ", 1)[0] ?? null;
+}
+
 function sources({ fleetRuns, runs }: Folders): Source[] {
   const fleet = folders(fleetRuns).map((name) => ({
     id: `fleet/${name}`,
     label: name,
     file: path.join(fleetRuns, name, "merged.json"),
+    commit: commitOf(fleetRuns, name),
   }));
   const ours = folders(runs).map((name) => ({
     id: `run/${name}`,
     label: name,
     file: path.join(runs, name, "coverage.json"),
+    commit: commitOf(fleetRuns, name),
   }));
   return [...fleet, ...ours]
     .filter(({ file }) => existsSync(file))
@@ -120,7 +133,11 @@ const EMPTY = {
   rosters: [],
 };
 
-export function coverageReader(where: Folders) {
+function newestFor(found: readonly Source[], head: string) {
+  return found.find((source) => source.commit === head) ?? found[0];
+}
+
+export function coverageReader(where: Where) {
   const read = coverageCache();
   const gameTypesOf = (source: Source) =>
     MATCH_TYPES.filter((type) => type in read(source.file).gameTypes);
@@ -130,21 +147,30 @@ export function coverageReader(where: Folders) {
     roster,
   }: ToolInput<"get_coverage">): CoverageView => {
     const found = sources(where);
-    const chosen = found.find((source) =>
+    const chosen =
       wanted === undefined
-        ? gameTypesOf(source).includes(gameType)
-        : source.id === wanted
-    );
+        ? newestFor(
+            found.filter((source) => gameTypesOf(source).includes(gameType)),
+            where.head
+          )
+        : found.find((source) => source.id === wanted);
     if (wanted !== undefined && !chosen)
       throw new Error(`No coverage source called ${wanted}`);
     const listed = found.map((source) => ({
       id: source.id,
       label: source.label,
       modified: new Date(modified(source.file)).toISOString(),
+      commit: source.commit,
       gameTypes: gameTypesOf(source),
     }));
     const coverage = chosen && read(chosen.file).gameTypes[gameType];
     const view = coverage ? gameTypeView(coverage, roster) : EMPTY;
-    return { sources: listed, source: chosen?.id ?? null, gameType, ...view };
+    return {
+      sources: listed,
+      source: chosen?.id ?? null,
+      head: where.head,
+      gameType,
+      ...view,
+    };
   };
 }

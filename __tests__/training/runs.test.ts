@@ -9,6 +9,7 @@ import { STOP } from "../../training/server/jobs";
 import { mcpServer } from "../../training/server/mcp";
 import {
   flaggedLab,
+  HEAD,
   SAVED_AT,
   server,
   teamGames,
@@ -678,10 +679,12 @@ describe("training ground coverage", () => {
           id: "fleet/cov",
           label: "cov",
           modified: "2026-11-29T07:48:00.000Z",
+          commit: null,
           gameTypes: ["sevens"],
         },
       ],
       source: "fleet/cov",
+      head: HEAD,
       gameType: "sevens",
       matches: 2,
       neverUsedSkills: [
@@ -689,7 +692,7 @@ describe("training ground coverage", () => {
           name: "Animosity",
           label: "Animosity",
           rosters: ["Goblin"],
-          use: "engine",
+          use: "prices",
         },
       ],
       neverChosenActions: [
@@ -709,7 +712,7 @@ describe("training ground coverage", () => {
               label: "Animosity",
               offered: 2,
               used: 0,
-              use: "engine",
+              use: "prices",
             },
             {
               name: "Dodge",
@@ -727,6 +730,46 @@ describe("training ground coverage", () => {
       gameType: "deathbowl",
       matches: 0,
       rosters: [],
+    });
+  });
+
+  it("shows the coverage played on the app's own commit before newer coverage from an older one", async () => {
+    const { call, dir } = server();
+    const coverage = JSON.stringify({
+      format: "bb7-coverage",
+      gameTypes: { sevens: { seeds: [1], rosters: {} } },
+    });
+    const fleet = path.join(dir, "fleet", "runs");
+    writeFiles(path.join(fleet, "current"), {
+      "merged.json": coverage,
+      sha: `${HEAD} /trees/current\n`,
+    });
+    writeFiles(path.join(fleet, "older"), {
+      "merged.json": coverage,
+      sha: "9cb2517cb125b4c2a69154da72839be6783bfacc /trees/older\n",
+    });
+    const touch = (name: string, at: string) => {
+      utimesSync(
+        path.join(fleet, name, "merged.json"),
+        new Date(at),
+        new Date(at)
+      );
+    };
+    touch("current", "2026-11-29T07:48:00.000Z");
+    touch("older", "2026-12-01T07:48:00.000Z");
+
+    const view = await call("get_coverage", {});
+
+    expect(view.body).toMatchObject({
+      source: "fleet/current",
+      head: HEAD,
+      sources: [
+        {
+          id: "fleet/older",
+          commit: "9cb2517cb125b4c2a69154da72839be6783bfacc",
+        },
+        { id: "fleet/current", commit: HEAD },
+      ],
     });
   });
 });

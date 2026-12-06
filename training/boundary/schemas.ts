@@ -346,6 +346,7 @@ const source = z.object({
   id: text,
   label: text,
   modified: text,
+  commit: text.nullable(),
   gameTypes: z.array(matchType),
 });
 const rosterCoverage = z.object({
@@ -358,6 +359,7 @@ const rosterCoverage = z.object({
 const coverageView = z.object({
   sources: z.array(source),
   source: text.nullable(),
+  head: text,
   gameType: matchType,
   matches: count,
   neverUsedSkills: z.array(skillGap),

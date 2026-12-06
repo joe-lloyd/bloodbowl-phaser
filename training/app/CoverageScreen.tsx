@@ -3,6 +3,7 @@ import { BloodBowlTable } from "../../src/ui/components/componentWarehouse/Blood
 import { Chip } from "../../src/ui/components/componentWarehouse/HudBits";
 import {
   EmptyState,
+  Notice,
   Section,
 } from "../../src/ui/components/componentWarehouse/HudPage";
 import { cx } from "../../src/ui/components/componentWarehouse/hudTone";
@@ -23,6 +24,28 @@ const MATCH_OPTIONS = MATCH_TYPES.map((value) => ({
   label: MATCH_TYPE_LABELS[value],
 }));
 const NEWEST = "newest";
+
+const shortCommit = (commit: string | null) =>
+  commit === null ? "an unknown commit" : commit.slice(0, 9);
+
+function Provenance({ view }: { view: CoverageView }) {
+  const source = view.sources.find((s) => s.id === view.source);
+  if (!source) return null;
+  return (
+    <>
+      <p className="mb-4 mt-6 text-hud-sm text-hud-dim">
+        {view.matches.toLocaleString("en-GB")} matches from {source.label},
+        played {source.modified.slice(0, 10)} on {shortCommit(source.commit)}.
+      </p>
+      {source.commit !== view.head && (
+        <Notice tone="warn" className="mb-4">
+          The app runs {shortCommit(view.head)}. Start a coverage run to see
+          what the coach does now.
+        </Notice>
+      )}
+    </>
+  );
+}
 
 const per100 = (count: number, matches: number) =>
   matches === 0 ? "0" : ((100 * count) / matches).toFixed(1);
@@ -136,9 +159,7 @@ function Detail({ view }: { view: CoverageView }) {
   }));
   return (
     <>
-      <p className="mb-4 mt-6 text-hud-sm text-hud-dim">
-        {view.matches.toLocaleString("en-GB")} matches from {view.source}.
-      </p>
+      <Provenance view={view} />
       <Gaps view={view} />
       <div className="mb-4 mt-6 flex flex-wrap items-end gap-3">
         <Choice
@@ -184,7 +205,7 @@ export function CoverageScreen() {
                 .filter((s) => s.gameTypes.includes(gameType))
                 .map((s) => ({
                   value: s.id,
-                  label: `${s.label} · ${s.modified.slice(0, 10)}`,
+                  label: `${s.label} · ${s.modified.slice(0, 10)} · ${shortCommit(s.commit)}`,
                 })),
             ]}
             onChange={setSource}

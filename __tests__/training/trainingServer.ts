@@ -12,6 +12,7 @@ import { toolHandlers } from "../../training/server/tools";
 import { trainingStore } from "../../training/server/training";
 
 export const SAVED_AT = "2026-11-28T12:00:00.000Z";
+export const HEAD = "c04753eabee6061565be4d7a4e54da60a6fc670a";
 
 const now = () => new Date(SAVED_AT);
 
@@ -58,6 +59,7 @@ export function server(
   const coverage = coverageReader({
     fleetRuns: path.join(dir, "fleet", "runs"),
     runs: path.join(dir, "runs"),
+    head: HEAD,
   });
   const daily: { busy: string | null } = { busy: null };
   const training = trainingStore({
