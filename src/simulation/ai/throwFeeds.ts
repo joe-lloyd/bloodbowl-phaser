@@ -17,7 +17,7 @@ import type { Activation } from "./activations";
 import type { Route } from "./routes";
 import { gateChance } from "./gateActivations";
 import {
-  bestThrow,
+  bestLaunch,
   landedBoard,
   landingFor,
   throwable,
@@ -63,7 +63,7 @@ function feedFor(c: Context, thrower: Player, mate: Player): Activation | null {
   const available = new Map(c.available);
   available.delete(mate.id);
   const fed = context({ board: after, w: c.w, available, skillPlans: true });
-  const plan = bestThrow({
+  const plan = bestLaunch({
     c: fed,
     thrower,
     mate: landed,

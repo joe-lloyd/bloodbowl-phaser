@@ -22,7 +22,7 @@ import { animosityPasses, approachTo } from "./ballActivations";
 import { readyThrower } from "./throwFeeds";
 import { pickupPace } from "./pickupActivations";
 import { finalBallLoss } from "./latePlans";
-import { bestThrow, landingFor, throwable } from "./teammateActivations";
+import { bestLaunch, landingFor, throwable } from "./teammateActivations";
 
 const throwerBeside = (c: Context, mate: Player, actor: Player) =>
   c.board.ours.filter(
@@ -72,7 +72,7 @@ function launchWorth({ c, carrier, mate, at }: Handover): Launch {
   const thrown = after.ours.find((p) => p.id === mate.id) ?? mate;
   let best: Launch = { value: 0, thrower: null };
   for (const thrower of throwerBeside(fresh, thrown, carrier)) {
-    const plan = bestThrow({
+    const plan = bestLaunch({
       c: fresh,
       thrower,
       mate: thrown,
