@@ -17,7 +17,7 @@ export const forceDice = (
 ) => {
   const queue = [...values];
   const real = rng.rollMultipleDice.bind(rng);
-  rng.rollMultipleDice = vi.fn<[count: number, sides: number], number[]>(
+  rng.rollMultipleDice = vi.fn<(...args: [count: number, sides: number]) => number[]>(
     (count, sides) =>
       Array.from(
         { length: count },

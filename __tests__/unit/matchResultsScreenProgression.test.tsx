@@ -43,10 +43,7 @@ function computerCommands(
   services: ReturnType<typeof setup>["services"],
   refusal: { current: boolean }
 ) {
-  return vi.fn<
-    [command: { teamId: string; nominatedPlayerIds: string[] }],
-    Promise<{ ok: boolean; reason?: string; events: never[] }>
-  >(async (command) => {
+  return vi.fn<(...args: [command: { teamId: string; nominatedPlayerIds: string[] }]) => Promise<{ ok: boolean; reason?: string; events: never[] }>>(async (command) => {
     if (refusal.current) return { ok: false, reason: "engine busy", events: [] };
     services.matchStats.awardMvp(command.teamId, command.nominatedPlayerIds, 1);
     return { ok: true, events: [] };
@@ -133,7 +130,7 @@ describe("MatchResultsScreen", () => {
     state.paysWinnings = true;
     saveTeams([team1, team2]);
     activateBothTeams(services, team1, team2);
-    const clear = vi.fn<[], undefined>();
+    const clear = vi.fn<(...args: []) => undefined>();
     setMatchSaveRepository({
       read: () => null,
       write: () => {},

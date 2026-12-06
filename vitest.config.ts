@@ -42,21 +42,29 @@ const PAGE_TESTS = [
   "__tests__/unit/skill-catalog.test.ts",
 ];
 
+const EXCLUDED = [
+  ...configDefaults.exclude,
+  "**/.worktrees/**",
+  "**/.claude/worktrees/**",
+  ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
+];
+
 export default defineConfig({
   envDir: path.resolve(__dirname, "__tests__/setup"),
   test: {
     globals: true,
     maxWorkers: 2,
-    minWorkers: 1,
-    environment: "node",
-    environmentMatchGlobs: PAGE_TESTS.map((glob) => [glob, "jsdom"]),
     setupFiles: ["./__tests__/setup/vitest-setup.ts"],
-
-    exclude: [
-      ...configDefaults.exclude,
-      "**/.worktrees/**",
-      "**/.claude/worktrees/**",
-      ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
+    exclude: EXCLUDED,
+    projects: [
+      {
+        extends: true,
+        test: { name: "node", environment: "node", exclude: [...EXCLUDED, ...PAGE_TESTS] },
+      },
+      {
+        extends: true,
+        test: { name: "jsdom", environment: "jsdom", include: PAGE_TESTS },
+      },
     ],
     coverage: {
       provider: "v8",

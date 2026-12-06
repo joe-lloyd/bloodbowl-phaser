@@ -171,10 +171,7 @@ describe("MatchResultsScreen", () => {
       },homeScore: 0,awayScore: 2,progressedTeams: { home: team1,away: team2 }
     }    );
 
-    const runProgressionCommand = vi.fn<
-      [command: { teamId: string; nominatedPlayerIds: string[] }],
-      Promise<{ ok: boolean; events: never[] }>
-    >(
+    const runProgressionCommand = vi.fn<(...args: [command: { teamId: string; nominatedPlayerIds: string[] }]) => Promise<{ ok: boolean; events: never[] }>>(
       async (command) => {
         services.matchStats.awardMvp(
           command.teamId,

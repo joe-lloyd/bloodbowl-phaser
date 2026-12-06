@@ -97,7 +97,7 @@ export async function variantKick(kick: VariantKick) {
   kick.prepare?.(game);
   const movement = game.ctx.gameService.getBallMovementController();
   const landing = { ...kick.setup.landing };
-  movement.deviate = vi.fn<Parameters<typeof movement.deviate>, ReturnType<typeof movement.deviate>>(
+  movement.deviate = vi.fn<(...args: Parameters<typeof movement.deviate>) => ReturnType<typeof movement.deviate>>(
     () => landing
   );
   forceDice(game.ctx.rng, kick.dice);
