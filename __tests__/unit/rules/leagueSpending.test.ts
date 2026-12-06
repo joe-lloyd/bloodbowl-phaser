@@ -12,21 +12,22 @@ import {
 import { stampFirstCompletedMatch } from "../../../src/game/rules/teamLifecycle";
 import { Inducement } from "../../../src/types/Inducements";
 
-const human = getRosterByRosterName(RosterName.HUMAN);
-const position = (name: string): PlayerTemplate =>
-  fixtureValue(human.playerTemplates.find((template) => template.positionName === name));
+const position = (name: string, roster: RosterName = RosterName.HUMAN): PlayerTemplate =>
+  fixtureValue(
+    getRosterByRosterName(roster).playerTemplates.find((template) => template.positionName === name)
+  );
 
-function leagueTeam(treasury: number, positions: string[]): Team {
+function leagueTeam(treasury: number, positions: string[], roster: RosterName = RosterName.HUMAN): Team {
   const team = createTeam(
     "League",
-    RosterName.HUMAN,
+    roster,
     { primary: 0, secondary: 0 },
     50_000,
     treasury,
     "sevens-skill-selection"
   );
   team.players = positions.map((name, index) =>
-    createPlayer(position(name), team.id, index + 1)
+    createPlayer(position(name, roster), team.id, index + 1)
   );
   stampFirstCompletedMatch(team, 1);
   return team;
@@ -35,11 +36,11 @@ function leagueTeam(treasury: number, positions: string[]): Team {
 const LINEMEN = (count: number) => Array.from({ length: count }, () => "Human Lineman");
 
 describe("between league fixtures", () => {
-  it("hires a Blitzer for its 85,000 Hiring Fee", () => {
-    const team = leagueTeam(200_000, LINEMEN(6));
+  it("hires a Blitzer with exactly its 85,000 Hiring Fee in the Treasury", () => {
+    const team = leagueTeam(85_000, LINEMEN(6));
     const hired = hirePlayer(team, position("Human Blitzer"));
     expect(hired.amount).toBe(85_000);
-    expect(team.treasury).toBe(115_000);
+    expect(team.treasury).toBe(0);
     expect(draftListPlayers(team)).toHaveLength(7);
     expect(team.players.at(-1)).toMatchObject({
       positionName: "Human Blitzer",
@@ -103,6 +104,28 @@ describe("between league fixtures", () => {
         "Human Blitzer: the Human roster allows 0-2, and this team has 2.",
     });
     expect(team.treasury).toBe(500_000);
+  });
+
+  it("refuses a second Big Guy on a roster that allows one", () => {
+    const team = leagueTeam(500_000, [...Array.from({ length: 6 }, () => "Beastmen"), "Chaos Troll"], RosterName.CHAOS_CHOSEN);
+    expect(hirePlayer(team, position("Chaos Ogre", RosterName.CHAOS_CHOSEN))).toEqual({
+      amount: null,
+      reason: "Chaos Chosen teams may have at most 1 Big Guy.",
+    });
+    expect(team.players).toHaveLength(7);
+  });
+
+  it("refuses an Insignificant player who would outnumber the rest", () => {
+    const team = leagueTeam(
+      500_000,
+      ["Snotling Lineman", "Snotling Lineman", "Snotling Lineman", "Fungus Flinga", "Fun-hoppa", "Stilty Runna"],
+      RosterName.SNOTLING
+    );
+    expect(hirePlayer(team, position("Snotling Lineman", RosterName.SNOTLING))).toEqual({
+      amount: null,
+      reason: "A Team Draft List may not have more Insignificant players than players without Insignificant.",
+    });
+    expect(hirePlayer(team, position("Fungus Flinga", RosterName.SNOTLING)).amount).toBe(30_000);
   });
 
   it("refuses a fifth player without the Lineman keyword (D3)", () => {

@@ -46,20 +46,17 @@ const transaction: FakeTransaction = {
 type DocsQuery = typeof documentsUnder;
 
 export const firestoreFake = {
-  collection: vi.fn<[db: unknown, ...path: string[]], { path: string }>((_db, ...path) => ({
+  collection: vi.fn<(...args: [db: unknown, ...path: string[]]) => { path: string }>((_db, ...path) => ({
     path: path.join("/"),
   })),
-  collectionGroup: vi.fn<unknown[], undefined>(),
-  doc: vi.fn<[parent: Reference, id: string], { path: string }>((parent, id) => ({
+  collectionGroup: vi.fn<(...args: unknown[]) => undefined>(),
+  doc: vi.fn<(...args: [parent: Reference, id: string]) => { path: string }>((parent, id) => ({
     path: `${parent.path}/${id}`,
   })),
-  getDoc: vi.fn<unknown[], undefined>(),
-  getDocs: vi.fn<Parameters<DocsQuery>, ReturnType<DocsQuery>>(documentsUnder),
-  getDocsFromServer: vi.fn<Parameters<DocsQuery>, ReturnType<DocsQuery>>(documentsUnder),
-  runTransaction: vi.fn<
-    [db: unknown, run: (fake: FakeTransaction) => Promise<unknown>],
-    Promise<unknown>
-  >((_db, run) => (network.up ? run(transaction) : Promise.reject(offline()))),
+  getDoc: vi.fn<(...args: unknown[]) => undefined>(),
+  getDocs: vi.fn<(...args: Parameters<DocsQuery>) => ReturnType<DocsQuery>>(documentsUnder),
+  getDocsFromServer: vi.fn<(...args: Parameters<DocsQuery>) => ReturnType<DocsQuery>>(documentsUnder),
+  runTransaction: vi.fn<(...args: [db: unknown, run: (fake: FakeTransaction) => Promise<unknown>]) => Promise<unknown>>((_db, run) => (network.up ? run(transaction) : Promise.reject(offline()))),
 };
 
 export function resetTeamCloud(): void {

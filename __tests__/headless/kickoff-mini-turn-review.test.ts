@@ -140,8 +140,7 @@ describe("a kick resumed from a save", () => {
   it("refuses a kick while the resumed one is landing", async () => {
     const { game, landings } = await resumedCharge();
     const ending = game.execute({ type: "end-turn" });
-    await settle();
-    expect(game.isSuspended()).toBe(true);
+    await vi.waitUntil(() => game.isSuspended());
     expect(game.snapshot().phase).toBe(GamePhase.KICKOFF);
     expect(
       checkOwnership(

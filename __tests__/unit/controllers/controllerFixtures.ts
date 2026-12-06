@@ -28,7 +28,7 @@ export function teamWith(input: Partial<Team>): Team {
   return { ...createTestTeam(), ...input };
 }
 
-const tracked = <A extends unknown[], R>(method: (...args: A) => R) => vi.fn<A, R>(method);
+const tracked = <A extends unknown[], R>(method: (...args: A) => R) => vi.fn<(...args: A) => R>(method);
 
 export function diceWith() {
   const dice = new DiceController(new EventBus(), new RNGService(1));

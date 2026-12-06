@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/game/rules/moveLegs.ts",
+    "src/game/rules/turnSpend.ts",
+    "src/game/rules/jump.ts",
+    "src/game/rules/injuryTables.ts",
+    "src/game/rules/stalling.ts",
+    "src/game/rules/teamPricing.ts",
+    "src/game/rules/redraft.ts",
+    "src/game/rules/expensiveMistakes.ts",
+    "src/game/rules/winnings.ts"
+  ],
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json",
+  "reporters": [
+    "clear-text",
+    "progress",
+    "json"
+  ],
+  "jsonReporter": {
+    "fileName": "reports/mutation.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 70,
+    "break": null
+  },
+  "concurrency": 4,
+  "dryRunTimeoutMinutes": 30,
+  "ignoreStatic": true
+}

@@ -31,7 +31,7 @@ const firebase = vi.hoisted(() => ({
     emailVerified: false,
     photoURL: null,
   },
-  setDoc: vi.fn<[ref: { path: string }, data: unknown, options: unknown], Promise<void>>(
+  setDoc: vi.fn<(...args: [ref: { path: string }, data: unknown, options: unknown]) => Promise<void>>(
     () => Promise.resolve()
   ),
 }));
@@ -64,7 +64,7 @@ describe("MatchResultsScreen", () => {
 
   it("clears the save when a match against the computer ends", async () => {
     setup(false);
-    const clear = vi.fn<[], undefined>();
+    const clear = vi.fn<(...args: []) => undefined>();
     setMatchSaveRepository({
       read: () => null,
       write: () => {},

@@ -17,6 +17,7 @@ function scenario(opts: {
   carrier?: Partial<PlayerPlacement>;
   team1Roster?: RosterName;
   team2Placements?: PlayerPlacement[];
+  activeTeam?: "team1" | "team2";
 }): Scenario {
   return {
     id: "stalling",
@@ -25,13 +26,19 @@ function scenario(opts: {
     setup: {
       ...(opts.team1Roster !== undefined && { team1Roster: opts.team1Roster }),
       team1Placements: [
-        { playerIndex: 0, x: 15, y: 5, hasBall: true, ...opts.carrier },
+        {
+          playerIndex: 0,
+          x: 15,
+          y: 5,
+          ...(opts.activeTeam !== "team2" && { hasBall: true as const }),
+          ...opts.carrier,
+        },
         { playerIndex: 1, x: 14, y: 5 },
 
         { playerIndex: 2, x: 2, y: 9 },
       ],
       team2Placements: opts.team2Placements ?? [{ playerIndex: 0, x: 2, y: 1 }],
-      activeTeam: "team1",
+      activeTeam: opts.activeTeam ?? "team1",
       turn: opts.turn ?? 1,
       phase: GamePhase.PLAY,
       subPhase: SubPhase.TURN_RECEIVING,
@@ -213,14 +220,30 @@ describe("Stalling: the Crowd Takes Action", () => {
     expect(response.snapshot.stallingPlayerIds).toBeUndefined();
   });
 
-  it("is not Stalling when scoring would need a Rush", async () => {
+  it.each([
+    { squares: 6, x: 13, rolls: 1 },
+    { squares: 7, x: 12, rolls: 0 },
+  ])("a MA 6 carrier $squares squares from the End Zone draws $rolls crowd rolls", async ({ x, rolls }) => {
     const game = new HeadlessGame({
-      scenario: scenario({ carrier: { x: 12, y: 5 } }),
+      scenario: scenario({ carrier: { x, y: 5 } }),
       seed: 1,
     });
 
     const response = await declareAndEnd(game, "move");
-    expect(crowdRolls(response.events)).toEqual([]);
+    expect(crowdRolls(response.events)).toHaveLength(rolls);
+  });
+
+  it("is Stalling for the team scoring toward the other End Zone", async () => {
+    const game = new HeadlessGame({
+      scenario: scenario({
+        activeTeam: "team2",
+        team2Placements: [{ playerIndex: 0, x: 4, y: 5, hasBall: true }],
+      }),
+      seed: 1,
+    });
+    const carrierId = fixtureValue(game.ctx.teams[1].players[0]).id;
+    const response = await endActivationRollsCrowd(game, carrierId);
+    expect(response.snapshot.stallingPlayerIds).toEqual([carrierId]);
   });
 
   it("is not Stalling for a player who must roll when activated", async () => {

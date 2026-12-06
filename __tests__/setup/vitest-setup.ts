@@ -1,10 +1,10 @@
 import { vi, beforeAll, afterEach } from "vitest";
 
 beforeAll(() => {
-  vi.stubGlobal("ResizeObserver", vi.fn<[], object>().mockImplementation(() => ({
-    observe: vi.fn<unknown[], undefined>(),
-    unobserve: vi.fn<unknown[], undefined>(),
-    disconnect: vi.fn<unknown[], undefined>(),
+  vi.stubGlobal("ResizeObserver", vi.fn<(...args: []) => object>().mockImplementation(() => ({
+    observe: vi.fn<(...args: unknown[]) => undefined>(),
+    unobserve: vi.fn<(...args: unknown[]) => undefined>(),
+    disconnect: vi.fn<(...args: unknown[]) => undefined>(),
   })));
 });
 
@@ -18,24 +18,24 @@ vi.mock("phaser", () => {
       Math: {
         Easing: {
           Cubic: {
-            InOut: vi.fn<unknown[], undefined>(),
+            InOut: vi.fn<(...args: unknown[]) => undefined>(),
           },
           Sine: {
-            easeInOut: vi.fn<unknown[], undefined>(),
+            easeInOut: vi.fn<(...args: unknown[]) => undefined>(),
           },
         },
       },
       Events: {
         EventEmitter: class {
-          on = vi.fn<unknown[], undefined>();
-          off = vi.fn<unknown[], undefined>();
-          emit = vi.fn<unknown[], undefined>();
-          once = vi.fn<unknown[], undefined>();
+          on = vi.fn<(...args: unknown[]) => undefined>();
+          off = vi.fn<(...args: unknown[]) => undefined>();
+          emit = vi.fn<(...args: unknown[]) => undefined>();
+          once = vi.fn<(...args: unknown[]) => undefined>();
         },
       },
       Geom: {
         Rectangle: class {
-          static Contains = vi.fn<unknown[], undefined>();
+          static Contains = vi.fn<(...args: unknown[]) => undefined>();
           public x: number;
           public y: number;
           public width: number;
