@@ -33,6 +33,29 @@ function board(
   return game;
 }
 
+function acceptReactions(game: HeadlessGame) {
+  game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
+    if (request.type === "reaction")
+      game.ctx.gameService.getDecisionService().answer({ accept: true });
+  });
+}
+
+function acceptTeamRerolls(game: HeadlessGame) {
+  const offers: { kind: string; roll: number; needed?: number }[] = [];
+  game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
+    if (request.type !== "reroll") return;
+    offers.push({
+      kind: request.rollKind,
+      roll: request.roll,
+      ...(request.needed !== undefined && { needed: request.needed }),
+    });
+    game.ctx.gameService
+      .getDecisionService()
+      .answer({ accept: true, source: "team" });
+  });
+  return offers;
+}
+
 describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   it("keeps a blitzing carrier standing on a Skull without a turnover or bounce", async () => {
     const game = board([SkillType.STEADY_FOOTING]);
@@ -107,10 +130,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     const game = board([SkillType.STEADY_FOOTING], [SkillType.WRESTLE]);
     const attacker = game.ctx.teams[0].players[0];
     const defender = game.ctx.teams[1].players[0];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type === "reaction")
-        game.ctx.gameService.getDecisionService().answer({ accept: true });
-    });
+    acceptReactions(game);
     await game.execute({
       type: "declare-action",
       playerId: fixtureValue(attacker).id,
@@ -172,10 +192,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     const game = board([], [SkillType.STEADY_FOOTING, SkillType.STAND_FIRM]);
     const attacker = game.ctx.teams[0].players[0];
     const defender = game.ctx.teams[1].players[0];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type === "reaction")
-        game.ctx.gameService.getDecisionService().answer({ accept: true });
-    });
+    acceptReactions(game);
     await game.execute({
       type: "declare-action",
       playerId: fixtureValue(attacker).id,
@@ -198,18 +215,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     const game = board([SkillType.STEADY_FOOTING], [], 9);
     game.ctx.teams[0].rerolls = 1;
     const attacker = game.ctx.teams[0].players[0];
-    const offers: { kind: string; roll: number; needed?: number }[] = [];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type !== "reroll") return;
-      offers.push({
-        kind: request.rollKind,
-        roll: request.roll,
-        ...(request.needed !== undefined && { needed: request.needed }),
-      });
-      game.ctx.gameService
-        .getDecisionService()
-        .answer({ accept: true, source: "team" });
-    });
+    const offers = acceptTeamRerolls(game);
     await game.execute({
       type: "declare-action",
       playerId: fixtureValue(attacker).id,

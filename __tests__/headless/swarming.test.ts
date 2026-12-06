@@ -1,7 +1,7 @@
 import { parseJson } from "../../src/boundary/json";
 import { matchSaveSchema } from "../../src/boundary/schemas/MatchSave";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { FormationManager } from "../../src/game/managers/FormationManager";
 import { chooseFirstLinemanAsVeteran } from "../../src/game/rules/veteran";
@@ -11,6 +11,7 @@ import { enumerateDecision } from "../../src/simulation/candidates";
 import { GamePhase } from "../../src/types/GameState";
 import { createPlayer, PlayerStatus } from "../../src/types/Player";
 import { createTeam, RosterName, type Team } from "../../src/types/Team";
+import { forceDice } from "../utils/test-helpers";
 
 function snotlings(linemen = 7): Team {
   const roster = getRosterByRosterName(RosterName.SNOTLING);
@@ -70,49 +71,53 @@ async function setUp(game: HeadlessGame) {
 
 function gameWith(
   team1: Team,
+  rolls: number[],
   team2 = createReadyMadeTeam(RosterName.HUMAN, "Visitors", 1)
 ) {
   const game = new HeadlessGame({ seed: 17, teams: [team1, team2] });
-  const rollDieSpy = vi.spyOn(game.ctx.rng, "rollDie").mockReturnValue(6);
-  return Object.assign(game, { rollDieSpy });
+  forceDice(game.ctx.rng, rolls);
+  return game;
 }
 
 describe("2025 Swarming through the match protocol", () => {
   it("rolls once per drive, refuses a setup restart, and rolls again for the next drive", async () => {
-    const game = gameWith(snotlings());
+    const game = gameWith(snotlings(), [6, 1]);
     await setUp(game);
     const allowance = game.snapshot().setup?.swarming;
-    expect(game.rollDieSpy.mock.calls).toHaveLength(1);
+    expect(
+      game.ctx.gameService.getSetupStatus(game.ctx.teams[0].id)?.swarming
+    ).toMatchObject({ roll: 3, maximumAdditionalPlayers: 3 });
     await game.execute({
       type: "start-setup",
       kickingTeamId: game.ctx.teams[0].id,
     });
     expect(game.snapshot().setup?.swarming).toEqual(allowance);
-    expect(game.rollDieSpy.mock.calls).toHaveLength(1);
     await game.execute({ type: "confirm-setup", teamId: game.ctx.teams[0].id });
     game.ctx.gameService.resetDriveState();
     await setUp(game);
-    expect(game.rollDieSpy.mock.calls).toHaveLength(2);
     expect(
       game.ctx.gameService.getSetupStatus(game.ctx.teams[0].id)?.swarming
-        ?.additionalPlayerCount
-    ).toBe(0);
+    ).toMatchObject({
+      roll: 1,
+      maximumAdditionalPlayers: 1,
+      additionalPlayerCount: 0,
+    });
   });
 
   it("keeps Underworld Denizens at seven even though they have Snotlings", async () => {
     const game = gameWith(
-      createReadyMadeTeam(RosterName.UNDERWORLD_DENIZENS, "Underworld", 1)
+      createReadyMadeTeam(RosterName.UNDERWORLD_DENIZENS, "Underworld", 1),
+      []
     );
     await setUp(game);
     expect(game.snapshot().phase).toBe(GamePhase.KICKOFF);
     expect(
       game.ctx.teams[0].players.filter((player) => player.gridPosition)
     ).toHaveLength(7);
-    expect(game.rollDieSpy.mock.calls).toHaveLength(0);
   });
 
   it("adds reserve Linemen after both setups, with the usual placement restrictions", async () => {
-    const game = gameWith(snotlings());
+    const game = gameWith(snotlings(), [6]);
     await setUp(game);
     expect(game.snapshot().phase).toBe(GamePhase.SETUP);
     const legalResponse = await game.execute({ type: "legal-actions" });
@@ -155,7 +160,7 @@ describe("2025 Swarming through the match protocol", () => {
   });
 
   it("keeps confirmed players in place and refuses reserve positionals", async () => {
-    const game = gameWith(snotlings());
+    const game = gameWith(snotlings(), [6]);
     await setUp(game);
     const base = game.ctx.teams[0].players[0];
     const position = { ...fixtureValue(fixtureValue(base).gridPosition) };
@@ -187,8 +192,7 @@ describe("2025 Swarming through the match protocol", () => {
   });
 
   it("caps additions at the D3 result and allows declining them", async () => {
-    const game = gameWith(snotlings());
-    game.rollDieSpy.mockReturnValue(1);
+    const game = gameWith(snotlings(), [1]);
     await setUp(game);
     const firstAddition = await game.execute({
       type: "place-player",
@@ -204,7 +208,7 @@ describe("2025 Swarming through the match protocol", () => {
       y: 5,
     });
     expect(secondAddition.ok).toBe(false);
-    const declined = gameWith(snotlings());
+    const declined = gameWith(snotlings(), [6]);
     await setUp(declined);
     await declined.execute({
       type: "confirm-setup",
@@ -220,14 +224,14 @@ describe("2025 Swarming through the match protocol", () => {
     const team = snotlings(4);
 
     team.players.unshift(fixtureValue(team.players.pop()));
-    const game = gameWith(team);
+    const game = gameWith(team, [6]);
     await setUp(game);
     expect(
       game.ctx.gameService.getSetupStatus(team.id)?.swarming
         ?.maximumAdditionalPlayers
     ).toBe(1);
     const hurt = snotlings();
-    const noReserves = gameWith(hurt);
+    const noReserves = gameWith(hurt, [6]);
     const [home] = noReserves.ctx.teams;
     for (const player of home.players.slice(7)) player.status = PlayerStatus.KO;
     await setUp(noReserves);
@@ -235,7 +239,7 @@ describe("2025 Swarming through the match protocol", () => {
   });
 
   it("resumes a saved allowance and placements without rolling again", async () => {
-    const game = gameWith(snotlings());
+    const game = gameWith(snotlings(), [6]);
     await setUp(game);
     await game.execute({
       type: "place-player",
@@ -257,7 +261,10 @@ describe("2025 Swarming through the match protocol", () => {
     });
     await resumed.execute({ type: "legal-actions" });
     expect(resumed.ctx.rng.captureState()).toEqual(rng);
-    await resumed.execute({ type: "confirm-setup", teamId: game.ctx.teams[0].id });
+    await resumed.execute({
+      type: "confirm-setup",
+      teamId: game.ctx.teams[0].id,
+    });
     expect(
       resumed.ctx.teams[0].players.filter((player) => player.gridPosition)
     ).toHaveLength(8);
@@ -265,7 +272,7 @@ describe("2025 Swarming through the match protocol", () => {
   });
 
   it("offers both coaches their own allowance and lets the computer place extras", async () => {
-    const game = gameWith(snotlings(), snotlings());
+    const game = gameWith(snotlings(), [6, 6], snotlings());
     await setUp(game);
     for (const team of [game.ctx.teams[0], game.ctx.teams[1]]) {
       expect(game.snapshot().activeTeamId).toBe(team.id);

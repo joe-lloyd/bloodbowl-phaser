@@ -112,20 +112,27 @@ describe("Throw Team-mate landing", () => {
     ]);
   });
 
-  it("is no Turnover when a thrown player without the ball fails to land", async () => {
-    const { response, dice, mate } = await throwMate(LANDING_FAILS_SEED, {});
-
-    expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
-    expect(fixtureValue(mate).status).not.toBe("Active");
-    expect(response.snapshot.activeTeamId).toBe("team1");
-  });
-
-  it("is a Turnover when the thrown player was holding the ball", async () => {
-    const { response, dice } = await throwMate(LANDING_FAILS_SEED, {
+  it.each([
+    {
+      label: "thrown player without the ball",
+      mateHasBall: false,
+      activeTeamId: "team1",
+    },
+    {
+      label: "thrown player holding the ball",
       mateHasBall: true,
-    });
+      activeTeamId: "team2",
+    },
+  ])(
+    "a failed landing's Turnover depends on the ball: $label",
+    async ({ mateHasBall, activeTeamId }) => {
+      const { response, dice, mate } = await throwMate(LANDING_FAILS_SEED, {
+        mateHasBall,
+      });
 
-    expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
-    expect(response.snapshot.activeTeamId).toBe("team2");
-  });
+      expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
+      expect(fixtureValue(mate).status).not.toBe("Active");
+      expect(response.snapshot.activeTeamId).toBe(activeTeamId);
+    }
+  );
 });

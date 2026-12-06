@@ -61,22 +61,21 @@ describe("touchdown in the opponent's turn", () => {
       defenderId: fixtureValue(carrier).id,
     });
 
-    expect(
-      rolled.pendingDecision?.type === "block-dice" &&
-        rolled.pendingDecision.options.map((o) => o.type)
-    ).toEqual(["push"]);
+    expect(rolled.pendingDecision).toMatchObject({
+      type: "block-dice",
+      options: [{ type: "push" }],
+    });
     await game.execute({ type: "choose-block-result", index: 0 });
-    let response = await game.execute({
+    const pushed = await game.execute({
       type: "choose-push-direction",
       x: 0,
       y: 5,
     });
-    if (response.pendingDecision?.type === "follow-up") {
-      response = await game.execute({
-        type: "choose-follow-up",
-        followUp: false,
-      });
-    }
+    expect(pushed.pendingDecision).toMatchObject({ type: "follow-up" });
+    const response = await game.execute({
+      type: "choose-follow-up",
+      followUp: false,
+    });
     expect(response.snapshot.score).toEqual({ team1: 0, team2: 1 });
 
     expect(gs.getTurnNumber("team2")).toBe(3);

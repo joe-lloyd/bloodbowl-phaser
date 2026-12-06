@@ -1,6 +1,6 @@
 import { placeBall } from "@/game/rules/balls";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GameplayInteractionController } from "../../src/game/controllers/GameplayInteractionController";
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
@@ -61,7 +61,7 @@ function board(game: HeadlessGame) {
   };
   const pitch = new Proxy(members, {
     get: (target, key: string) => {
-      if (!(key in target)) target[key] = vi.fn();
+      if (!(key in target)) target[key] = () => undefined;
       return target[key];
     },
   });
@@ -69,9 +69,9 @@ function board(game: HeadlessGame) {
     teams: game.ctx.teams,
     team1: game.ctx.teams[0],
     team2: game.ctx.teams[1],
-    events: { on: vi.fn(), off: vi.fn() },
-    highlightPlayer: vi.fn(),
-    unhighlightPlayer: vi.fn(),
+    events: { on: () => undefined, off: () => undefined },
+    highlightPlayer: () => undefined,
+    unhighlightPlayer: () => undefined,
   };
   return new GameplayInteractionController({
     scene: scene as never,

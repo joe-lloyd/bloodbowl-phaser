@@ -7,6 +7,10 @@ import {
 } from "../../src/simulation/runMatch";
 import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { stateChecksum } from "../../src/headless/checksum";
+import {
+  type HeadlessCommand,
+  type PendingDecision,
+} from "../../src/headless/protocol";
 import { LockstepSession } from "../../src/network/LockstepSession";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 
@@ -16,6 +20,66 @@ async function settle(...sessions: LockstepSession[]) {
     await tick();
     for (const session of sessions) await session.whenIdle();
   }
+}
+
+type SimGame = ReturnType<typeof createSimGame>;
+type Transport = ReturnType<typeof createInMemoryTransportPair>[number];
+type Recording = Awaited<ReturnType<typeof runMatch>>;
+
+function sessionFor(game: SimGame, end: Transport, side: "host" | "guest") {
+  const [mine, peer] =
+    side === "host"
+      ? [game.ctx.teams[0].id, game.ctx.teams[1].id]
+      : [game.ctx.teams[1].id, game.ctx.teams[0].id];
+  return new LockstepSession({
+    transport: end,
+    game,
+    selfId: `${side}-uid`,
+    myTeamId: mine,
+    peerTeamId: peer,
+    hostTeamId: game.ctx.teams[0].id,
+  });
+}
+
+async function relay(
+  host: LockstepSession,
+  guest: LockstepSession,
+  command: HeadlessCommand
+) {
+  const hostResult = await host.run(command);
+  if (!hostResult.ok) await guest.run(command);
+}
+
+interface Pair {
+  host: LockstepSession;
+  guest: LockstepSession;
+  guestGame: SimGame;
+}
+
+interface Owed {
+  decision: Extract<PendingDecision["type"], "block-dice" | "reroll">;
+  reply: string;
+}
+
+async function replayUntilOwed(
+  recording: Recording,
+  pair: Pair,
+  owed: Owed
+): Promise<HeadlessCommand | null> {
+  const guestTeam = pair.guestGame.ctx.teams[1].id;
+  for (const [index, step] of recording.steps.entries()) {
+    await relay(pair.host, pair.guest, step.command);
+    await settle(pair.host, pair.guest);
+    const pending = pair.guestGame.pendingDecision();
+    const following = recording.steps[index + 1]?.command;
+    if (
+      pending?.type === owed.decision &&
+      pending.chooserTeamId === guestTeam &&
+      following?.type === owed.reply
+    )
+      return following;
+  }
+  return null;
 }
 
 describe.each([
@@ -44,39 +108,14 @@ describe.each([
       const hostGame = await build();
       const guestGame = await build();
       const [hostEnd, guestEnd] = createInMemoryTransportPair();
-      const session = (
-        game: typeof hostGame,
-        end: typeof hostEnd,
-        side: string
-      ) =>
-        new LockstepSession({
-          transport: end,
-          game,
-          selfId: `${side}-uid`,
-          myTeamId: side === "host" ? game.ctx.teams[0].id : game.ctx.teams[1].id,
-          peerTeamId: side === "host" ? game.ctx.teams[1].id : game.ctx.teams[0].id,
-          hostTeamId: game.ctx.teams[0].id,
-        });
-      const host = session(hostGame, hostEnd, "host");
-      const guest = session(guestGame, guestEnd, "guest");
-      const guestTeam = guestGame.ctx.teams[1].id;
+      const host = sessionFor(hostGame, hostEnd, "host");
+      const guest = sessionFor(guestGame, guestEnd, "guest");
 
-      let answer = null;
-      for (const [index, step] of recording.steps.entries()) {
-        const hostResult = await host.run(step.command);
-        if (!hostResult.ok) await guest.run(step.command);
-        await settle(host, guest);
-        const pending = guestGame.pendingDecision();
-        const following = recording.steps[index + 1]?.command;
-        if (
-          pending?.type === decision &&
-          pending.chooserTeamId === guestTeam &&
-          following?.type === reply
-        ) {
-          answer = following;
-          break;
-        }
-      }
+      const answer = await replayUntilOwed(
+        recording,
+        { host, guest, guestGame },
+        { decision, reply }
+      );
       expect(answer).not.toBeNull();
       expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
 

@@ -9,6 +9,9 @@ import {
   humanStep,
 } from "../utils/computerMatchSession";
 
+const pauseWhileActing = (live: ReturnType<typeof startNew>) =>
+  live.mayAct() ? ms(100) : undefined;
+
 describe("saving a match against the computer", () => {
   it("never saves while a block, push or kick-off choice is open", async () => {
     const live = startNew(0);
@@ -16,7 +19,7 @@ describe("saving a match against the computer", () => {
     await live.run({ type: "start-setup", kickingTeamId: "team2" });
     const rng = createCoachRng(11);
     while (!liveGame().snapshot().turn.isHalf2) {
-      if (live.mayAct()) await ms(100);
+      await pauseWhileActing(live);
       await humanStep(live, rng);
     }
 

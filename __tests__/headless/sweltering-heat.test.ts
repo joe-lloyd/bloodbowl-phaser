@@ -54,6 +54,10 @@ async function scoreTouchdown(weather: Weather) {
   return { game, res, dice };
 }
 
+function ownHalfX(teamIndex: number) {
+  return teamIndex === 0 ? 6 : 13;
+}
+
 function benched(game: HeadlessGame): string[][] {
   const modifiers = game.snapshot().driveEffects?.playerModifiers ?? {};
   return game
@@ -92,7 +96,7 @@ describe("Sweltering Heat", () => {
     const placed = await game.execute({
       type: "place-player",
       playerId: fainted.id,
-      x: kickingIndex === 0 ? 6 : 13,
+      x: ownHalfX(kickingIndex),
       y: 5,
     });
     expect(placed.reason).toBe(

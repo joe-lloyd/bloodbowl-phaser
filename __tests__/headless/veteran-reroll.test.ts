@@ -121,11 +121,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
     const game = newGame(pickupScenario, PICKUP_FAILS_SEED, 0);
     const moved = await pickUp(game);
 
-    const pending = moved.pendingDecision;
-    expect(pending?.type).toBe("reroll");
-    if (pending?.type !== "reroll") return;
-    expect(pending.rollKind).toBe("pickup");
-    expect(pending.sources).toEqual(["veteran"]);
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "pickup",
+      sources: ["veteran"],
+    });
   });
 
   it("spending it re-rolls the pick-up and marks it used for the game", async () => {
@@ -157,9 +157,10 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
     game.ctx.teams[0].rerolls = 2;
     const moved = await pickUp(game);
 
-    expect(
-      moved.pendingDecision?.type === "reroll" && moved.pendingDecision.sources
-    ).toEqual(["team", "veteran"]);
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      sources: ["team", "veteran"],
+    });
   });
 
   it("is not offered again once used this game", async () => {
@@ -209,9 +210,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
       targetId: fixtureValue(game.ctx.teams[0].players[1]).id,
     });
 
-    const pending = handed.pendingDecision;
-    expect(pending?.type === "reroll" && pending.rollKind).toBe("catch");
-    expect(pending?.type === "reroll" && pending.sources).toEqual(["veteran"]);
+    expect(handed.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "catch",
+      sources: ["veteran"],
+    });
   });
 
   it("offers the Veteran re-roll on a failed Pass Action roll", async () => {
@@ -229,9 +232,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
       y: 5,
     });
 
-    const pending = passed.pendingDecision;
-    expect(pending?.type === "reroll" && pending.rollKind).toBe("pass");
-    expect(pending?.type === "reroll" && pending.sources).toEqual(["veteran"]);
+    expect(passed.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "pass",
+      sources: ["veteran"],
+    });
   });
 });
 

@@ -28,147 +28,109 @@ const cascadeScenario: Scenario = {
   },
 };
 
-function eventNames(events: { name: string; data?: unknown }[]): string[] {
+const BOUNCE_CHAIN_SEED = 8;
+const PLAIN_PICKUP_FAILS_SEED = 7;
+
+type Events = { name: string; data?: unknown }[];
+
+function eventNames(events: Events): string[] {
   return events.map((e) => e.name);
+}
+
+function pickupFailed(events: Events): boolean {
+  return events.some(
+    (e) =>
+      e.name === GameEventNames.BallPickup &&
+      !z.object({ success: z.boolean() }).parse(e.data).success
+  );
+}
+
+function catchFailedIndexes(events: Events): number[] {
+  return events.flatMap((e, index) =>
+    e.name === GameEventNames.UI_Notification && e.data === "Catch Failed!"
+      ? [index]
+      : []
+  );
 }
 
 describe("turnover resolution", () => {
   it("a bounce chain after a failed pickup causes exactly one turnover", async () => {
-    let cascadesTested = 0;
+    const game = new HeadlessGame({
+      scenario: cascadeScenario,
+      seed: BOUNCE_CHAIN_SEED,
+    });
+    const [team1, team2] = game.snapshot().teams;
+    const mover = fixtureValue(team1).players[0];
 
-    for (let seed = 1; seed <= 200 && cascadesTested < 3; seed++) {
-      const game = new HeadlessGame({ scenario: cascadeScenario, seed });
-      const snap = game.snapshot();
-      const [team1, team2] = snap.teams;
-      const mover = fixtureValue(team1).players[0];
+    await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(mover).id,
+      action: "move",
+    });
+    const moved = await game.execute({
+      type: "move",
+      playerId: fixtureValue(mover).id,
+      path: [
+        { x: 5, y: 5 },
+        { x: 6, y: 5 },
+      ],
+    });
 
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(mover).id,
-        action: "move",
-      });
-      const moved = await game.execute({
-        type: "move",
-        playerId: fixtureValue(mover).id,
-        path: [
-          { x: 5, y: 5 },
-          { x: 6, y: 5 },
-        ],
-      });
-      if (!moved.ok) continue;
+    const notifications = moved.events
+      .filter((e) => e.name === GameEventNames.UI_Notification)
+      .map((e) => z.string().parse(e.data));
+    expect(moved.ok).toBe(true);
+    expect(pickupFailed(moved.events)).toBe(true);
+    expect(notifications).toEqual(
+      expect.arrayContaining(["Ball hits player!", "Catch Failed!"])
+    );
 
-      const pickupFailed = moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          !z.object({ success: z.boolean() }).parse(e.data).success
-      );
-      if (!pickupFailed) continue;
+    const names = eventNames(moved.events);
+    expect(names.filter((n) => n === GameEventNames.Turnover)).toHaveLength(1);
+    expect(names.filter((n) => n === GameEventNames.TurnStarted)).toHaveLength(
+      1
+    );
+    expect(moved.snapshot.activeTeamId).toBe(fixtureValue(team2).id);
+    expect(names.indexOf(GameEventNames.TurnStarted)).toBeGreaterThan(
+      Math.max(...catchFailedIndexes(moved.events))
+    );
 
-      const notifications = new Set(moved.events
-        .filter((e) => e.name === GameEventNames.UI_Notification)
-        .map((e) => z.string().parse(e.data)));
-      const cascade =
-        notifications.has("Ball hits player!") &&
-        notifications.has("Catch Failed!");
-      if (!cascade) continue;
-
-      cascadesTested++;
-
-      const names = eventNames(moved.events);
-      expect(names.filter((n) => n === GameEventNames.Turnover)).toHaveLength(
-        1
-      );
-      expect(
-        names.filter((n) => n === GameEventNames.TurnStarted)
-      ).toHaveLength(1);
-      expect(moved.snapshot.activeTeamId).toBe(fixtureValue(team2).id);
-
-      const turnStartIndex = names.indexOf(GameEventNames.TurnStarted);
-      let lastCatchFail = -1;
-      for (const [i, e] of moved.events.entries()) {
-        if (
-          e.name === GameEventNames.UI_Notification &&
-          e.data === "Catch Failed!"
-        ) {
-          lastCatchFail = i;
-        }
-      }
-      expect(turnStartIndex).toBeGreaterThan(lastCatchFail);
-
-      const moverAfter = fixtureValue(
-        fixtureValue(moved.snapshot.teams[0]).players.find(
-          (p) => p.id === fixtureValue(mover).id
-        )
-      );
-      expect(moverAfter.position).toEqual({ x: 5, y: 5 });
-    }
-
-    expect(cascadesTested).toBeGreaterThanOrEqual(3);
+    const moverAfter = fixtureValue(
+      fixtureValue(moved.snapshot.teams[0]).players.find(
+        (p) => p.id === fixtureValue(mover).id
+      )
+    );
+    expect(moverAfter.position).toEqual({ x: 5, y: 5 });
   });
 
-  it("a plain failed pickup still ends the turn exactly once", async () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const game = new HeadlessGame({ scenario: cascadeScenario, seed });
-      const mover = fixtureValue(game.snapshot().teams[0]).players[0];
+  it("a failed pickup ends the turn once, and a manual end-turn does not switch it again", async () => {
+    const game = new HeadlessGame({
+      scenario: cascadeScenario,
+      seed: PLAIN_PICKUP_FAILS_SEED,
+    });
+    const [team1, team2] = game.snapshot().teams;
+    const mover = fixtureValue(team1).players[0];
 
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(mover).id,
-        action: "move",
-      });
-      const moved = await game.execute({
-        type: "move",
-        playerId: fixtureValue(mover).id,
-        path: [{ x: 5, y: 5 }],
-      });
+    await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(mover).id,
+      action: "move",
+    });
+    const moved = await game.execute({
+      type: "move",
+      playerId: fixtureValue(mover).id,
+      path: [{ x: 5, y: 5 }],
+    });
 
-      const pickupFailed = moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          !z.object({ success: z.boolean() }).parse(e.data).success
-      );
-      if (!pickupFailed) continue;
+    const names = eventNames(moved.events);
+    expect(pickupFailed(moved.events)).toBe(true);
+    expect(names.filter((n) => n === GameEventNames.Turnover)).toHaveLength(1);
+    expect(names.filter((n) => n === GameEventNames.TurnStarted)).toHaveLength(
+      1
+    );
+    expect(moved.snapshot.activeTeamId).toBe(fixtureValue(team2).id);
 
-      const names = eventNames(moved.events);
-      expect(names.filter((n) => n === GameEventNames.Turnover)).toHaveLength(
-        1
-      );
-      expect(
-        names.filter((n) => n === GameEventNames.TurnStarted)
-      ).toHaveLength(1);
-      return;
-    }
-    throw new Error("no failing pickup found in seed range");
-  });
-
-  it("a manual end-turn during turnover resolution does not double-switch", async () => {
-    for (let seed = 1; seed <= 60; seed++) {
-      const game = new HeadlessGame({ scenario: cascadeScenario, seed });
-      const snap = game.snapshot();
-      const mover = fixtureValue(snap.teams[0]).players[0];
-
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(mover).id,
-        action: "move",
-      });
-      const moved = await game.execute({
-        type: "move",
-        playerId: fixtureValue(mover).id,
-        path: [{ x: 5, y: 5 }],
-      });
-      const pickupFailed = moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          !z.object({ success: z.boolean() }).parse(e.data).success
-      );
-      if (!pickupFailed) continue;
-
-      expect(moved.snapshot.activeTeamId).toBe(fixtureValue(snap.teams[1]).id);
-      const ended = await game.execute({ type: "end-turn" });
-      expect(ended.snapshot.activeTeamId).toBe(fixtureValue(snap.teams[0]).id);
-      return;
-    }
-    throw new Error("no failing pickup found in seed range");
+    const ended = await game.execute({ type: "end-turn" });
+    expect(ended.snapshot.activeTeamId).toBe(fixtureValue(team1).id);
   });
 });

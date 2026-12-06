@@ -7,6 +7,7 @@ import {
   deserializeGameState,
   serializeGameState,
 } from "../../src/headless/serialization";
+import { type EmittedEvent } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 
@@ -25,6 +26,16 @@ function preset(isTeam1: boolean) {
       .find((formation) => formation.name === "Balanced")
   ).positions;
 }
+
+const penaltyFreeFlags = (events: EmittedEvent[]) =>
+  events
+    .filter((event) => event.name === "setupConcessionResolved")
+    .map(
+      (event) =>
+        z
+          .object({ penaltyFree: z.boolean().exactOptional() })
+          .parse(event.data).penaltyFree
+    );
 
 describe("Sevens setup through the headless protocol", () => {
   it("enforces kicking-team-first setup and exposes setup legal actions", async () => {
@@ -251,22 +262,16 @@ describe("Sevens setup through the headless protocol", () => {
     });
     expect(response.ok).toBe(true);
     expect(response.snapshot.phase).toBe(GamePhase.GAME_OVER);
-    expect(
-      response.events.some(
-        (event) =>
-          event.name === "setupConcessionResolved" &&
-          z
-            .object({ penaltyFree: z.boolean().exactOptional() })
-            .parse(event.data).penaltyFree
-      )
-    ).toBe(true);
+    expect(penaltyFreeFlags(response.events)).toEqual([true]);
 
     expect(response.snapshot.result).toEqual({
       reason: "concession",
       concedingTeamId: game.ctx.teams[0].id,
     });
-    expect(response.snapshot.score[game.ctx.teams[0].id] ?? 0).toBe(0);
-    expect(response.snapshot.score[game.ctx.teams[1].id] ?? 0).toBe(0);
+    expect(response.snapshot.score).toEqual({
+      [game.ctx.teams[0].id]: 0,
+      [game.ctx.teams[1].id]: 0,
+    });
     expect(response.events.some((event) => event.name === "touchdown")).toBe(
       false
     );

@@ -29,8 +29,6 @@ afterEach(() => {
   ServiceContainer.reset();
 });
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 const state = () => ServiceContainer.getInstance().gameService.getState();
 
 const teams = () => ({
@@ -264,9 +262,12 @@ describe("the computer's pace", () => {
     expect(placed()).toBe(0);
 
     finishWalk?.();
-    const end = Date.now() + 5000;
-    while (placed() === 0 && Date.now() < end) await tick();
-    expect(placed()).toBeGreaterThan(0);
+    await vi.waitFor(
+      () => {
+        expect(placed()).toBeGreaterThan(0);
+      },
+      { timeout: 5000 }
+    );
     stopDrawing();
   });
 });

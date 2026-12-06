@@ -175,7 +175,7 @@ describe("a plan with a jump in it", () => {
 
 interface Spent {
   action: ActionType;
-  step?: string;
+  steps: string[];
   target: { x: number; y: number };
   team1: Parameters<typeof board>[0];
   team2?: Parameters<typeof board>[1];
@@ -183,10 +183,11 @@ interface Spent {
 }
 
 const LAST: Spent[] = [
-  { action: "pass", step: "pass", target: { x: 15, y: 5 }, team1: [CARRIER, { playerIndex: 1, x: 15, y: 5 }], needle: "Pass" },
-  { action: "handoff", target: { x: 13, y: 5 }, team1: [CARRIER, { playerIndex: 1, x: 13, y: 5 }], needle: "Catch" },
+  { action: "pass", steps: ["pass"], target: { x: 15, y: 5 }, team1: [CARRIER, { playerIndex: 1, x: 15, y: 5 }], needle: "Pass" },
+  { action: "handoff", steps: [], target: { x: 13, y: 5 }, team1: [CARRIER, { playerIndex: 1, x: 13, y: 5 }], needle: "Catch" },
   {
     action: "foul",
+    steps: [],
     target: { x: 13, y: 5 },
     team1: [CARRIER],
     team2: [{ ...DOWNED, playerIndex: 1, x: 13, y: 5 }],
@@ -195,14 +196,14 @@ const LAST: Spent[] = [
 ];
 
 describe("the last movement leaves the rest of the action", () => {
-  it.each(LAST)("$action after a jump", async ({ action, step, target, team1, team2 = [FAR], needle }) => {
+  it.each(LAST)("$action after a jump", async ({ action, steps, target, team1, team2 = [FAR], needle }) => {
     const set = board(team1, [DOWNED, ...team2]);
     const actor = fixtureValue(set.game.ctx.teams[0].players[0]);
     forceDice(set.game.ctx.rng, [6, 6, 6, 6, 5, 6, 5]);
     set.act(0, action);
     set.game.ctx.gameService.getState().turn.movementUsed.set(actor.id, actor.stats.MA);
     await planJump(set);
-    if (step) set.game.ctx.eventBus.emit(GameEventNames.UI_StepSelected, { stepId: step });
+    for (const stepId of steps) set.game.ctx.eventBus.emit(GameEventNames.UI_StepSelected, { stepId });
     await set.controller.onSquareClicked(target.x, target.y);
     go(set);
     await vi.waitFor(() => {
@@ -210,14 +211,14 @@ describe("the last movement leaves the rest of the action", () => {
     });
   });
 
-  it.each(LAST)("$action after a walk of Rushes", async ({ action, step, target, team1, team2 = [FAR], needle }) => {
+  it.each(LAST)("$action after a walk of Rushes", async ({ action, steps, target, team1, team2 = [FAR], needle }) => {
     const set = board(team1, [{ ...FAR, playerIndex: 2, y: 1 }, ...team2]);
     const actor = fixtureValue(set.game.ctx.teams[0].players[0]);
     forceDice(set.game.ctx.rng, [6, 6, 6, 6, 5, 6, 5]);
     set.act(0, action);
     set.game.ctx.gameService.getState().turn.movementUsed.set(actor.id, actor.stats.MA);
     await set.controller.onSquareClicked(12, 5);
-    if (step) set.game.ctx.eventBus.emit(GameEventNames.UI_StepSelected, { stepId: step });
+    for (const stepId of steps) set.game.ctx.eventBus.emit(GameEventNames.UI_StepSelected, { stepId });
     await set.controller.onSquareClicked(target.x, target.y);
     go(set);
     await vi.waitFor(() => {
@@ -394,17 +395,17 @@ describe("reach through a jump", () => {
 
 describe("the jump target on the plan is the target the dice use", () => {
   it.each([
-    { name: "unmarked", skills: [], tail: false, target: 3 },
-    { name: "marked", skills: [], tail: true, target: 5 },
-    { name: "Leap", skills: [SkillType.LEAP], tail: true, target: 4 },
-    { name: "Pogo", skills: [SkillType.POGO], tail: true, target: 3 },
-    { name: "Very Long Legs", skills: [SkillType.VERY_LONG_LEGS], tail: true, target: 4 },
-  ])("$name", async ({ skills, tail, target }) => {
+    { name: "unmarked", skills: [], tailX: 17, target: 3 },
+    { name: "marked", skills: [], tailX: 9, target: 5 },
+    { name: "Leap", skills: [SkillType.LEAP], tailX: 9, target: 4 },
+    { name: "Pogo", skills: [SkillType.POGO], tailX: 9, target: 3 },
+    { name: "Very Long Legs", skills: [SkillType.VERY_LONG_LEGS], tailX: 9, target: 4 },
+  ])("$name", async ({ skills, tailX, target }) => {
     const set = board(
       [{ playerIndex: 0, x: 10, y: 5, stats: { AG: 3 }, skills }],
       [
         DOWNED,
-        { playerIndex: 1, x: tail ? 9 : 17, y: 4, skills: [SkillType.PREHENSILE_TAIL] },
+        { playerIndex: 1, x: tailX, y: 4, skills: [SkillType.PREHENSILE_TAIL] },
       ]
     );
     forceDice(set.game.ctx.rng, [target, 6, 6]);

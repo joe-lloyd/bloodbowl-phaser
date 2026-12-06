@@ -103,8 +103,8 @@ describe("Swoop", () => {
     expect(fixtureValue(mate).position).toEqual({ x: 10, y: 3 });
   });
 
-  it("re-rolls a failed landing after travelling by the template", async () => {
-    const { dice, mate } = await throwMate(
+  it("re-rolls a failed landing after travelling by the template, and reports both rolls", async () => {
+    const { dice, mate, rerolls } = await throwMate(
       "thrown",
       LANDING_REROLL_SEED,
       "east"
@@ -119,11 +119,6 @@ describe("Swoop", () => {
     ]);
     expect(fixtureValue(mate).position).toEqual({ x: 11, y: 2 });
     expect(fixtureValue(mate).status).toBe("Active");
-  });
-
-  it("reports the landing re-roll with both rolls", async () => {
-    const { rerolls } = await throwMate("thrown", LANDING_REROLL_SEED, "east");
-
     expect(rerolls).toEqual([
       {
         playerId: "team1-player-2",
@@ -136,18 +131,11 @@ describe("Swoop", () => {
     ]);
   });
 
-  it("is not used unless the coach picks a facing", async () => {
-    const { dice } = await throwMate("thrown", SUPERB_SEED);
-
-    expect(dice.slice(0, 3)).toEqual([
-      "Throw Team-mate (Human Lineman #1): 5, needs 5+",
-      "Team-mate Scatter: 3, 3, 5",
-      "Landing (Human Lineman #2): 6, needs 3+",
-    ]);
-  });
-
-  it("does nothing on the thrower", async () => {
-    const { dice } = await throwMate("thrower", SUPERB_SEED);
+  it.each([
+    { holder: "the thrown player", where: "thrown" as const },
+    { holder: "the thrower", where: "thrower" as const },
+  ])("is not used without a facing: Swoop on $holder", async ({ where }) => {
+    const { dice } = await throwMate(where, SUPERB_SEED);
 
     expect(dice.slice(0, 3)).toEqual([
       "Throw Team-mate (Human Lineman #1): 5, needs 5+",

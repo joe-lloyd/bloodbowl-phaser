@@ -121,7 +121,9 @@ describe("the Team Captain's free Team Re-roll", () => {
     expect(
       teamRerollsLeft(resumed.ctx.gameService.getState(), resumed.ctx.teams[0])
     ).toBe(1);
-    expect(fixtureValue(resumed.ctx.teams[0].players[1]).teamCaptain).toBe(true);
+    expect(fixtureValue(resumed.ctx.teams[0].players[1]).teamCaptain).toBe(
+      true
+    );
   });
 });
 
@@ -193,7 +195,10 @@ describe("fielding the Team Captain", () => {
       formation: preset(),
     });
 
-    expect(fixtureValue(game.ctx.teams[0].players[7]).gridPosition).toBeDefined();
+    expect(fixtureValue(game.ctx.teams[0].players[7]).gridPosition).toEqual({
+      x: 2,
+      y: 4,
+    });
     const confirmed = await game.execute({
       type: "confirm-setup",
       teamId: "team1",

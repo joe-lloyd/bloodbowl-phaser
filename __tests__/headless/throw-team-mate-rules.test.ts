@@ -6,7 +6,10 @@ import { type PlayerPlacement, type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse, HeadlessCommand as Command } from "../../src/headless/protocol";
+import type {
+  CommandResponse,
+  HeadlessCommand as Command,
+} from "../../src/headless/protocol";
 
 interface Setup {
   mate: Omit<PlayerPlacement, "playerIndex">;
@@ -14,7 +17,11 @@ interface Setup {
   ball?: { x: number; y: number };
 }
 
-function scenario({ mate, thrower = { x: 4, y: 5 }, ball = { x: 15, y: 2 } }: Setup): Scenario {
+function scenario({
+  mate,
+  thrower = { x: 4, y: 5 },
+  ball = { x: 15, y: 2 },
+}: Setup): Scenario {
   return {
     id: "ttm-rules",
     name: "Throw Team-mate rules",
@@ -59,7 +66,10 @@ async function play(game: HeadlessGame, commands: Command[]) {
 
 function ids(game: HeadlessGame) {
   const [thrower, mate] = game.ctx.teams[0].players;
-  return { throwerId: fixtureValue(thrower).id, teammateId: fixtureValue(mate).id };
+  return {
+    throwerId: fixtureValue(thrower).id,
+    teammateId: fixtureValue(mate).id,
+  };
 }
 
 const declare = (playerId: string): Command => ({
@@ -88,28 +98,48 @@ async function throwFrom(
   return { ...result, mate: fixtureValue(mate) };
 }
 
-async function legalFor(mate: Setup["mate"]) {
+async function offersThrowTeamMate(mate: Setup["mate"]) {
   const game = new HeadlessGame({ scenario: scenario({ mate }), seed: 1 });
   const response = await game.execute({ type: "legal-actions" });
-  return response.legalActions?.players.find(
+  const thrower = fixtureValue(response.legalActions).players.find(
     (p) => p.playerId === ids(game).throwerId
-  )?.actions;
+  );
+  return fixtureValue(thrower).actions.includes("throwTeamMate");
 }
 
 const NATURAL_SIX_SEED = 4;
 
 const SUPERB_SCATTER_OFF_SEED = 1;
 
-const EDGE = { thrower: { x: 4, y: 1 }, mate: { x: 5, y: 1 }, aim: { x: 7, y: 0 } };
+const EDGE = {
+  thrower: { x: 4, y: 1 },
+  mate: { x: 5, y: 1 },
+  aim: { x: 7, y: 0 },
+};
 
 describe("declaring Throw Team-mate", () => {
-  it("is offered when the thrower can move next to a Right Stuff team-mate", async () => {
-    expect(await legalFor({ x: 7, y: 5 })).toContain("throwTeamMate");
-  });
-
-  it("is not offered when no Right Stuff team-mate is in reach", async () => {
-    expect(await legalFor({ x: 16, y: 1 })).not.toContain("throwTeamMate");
-  });
+  it.each([
+    {
+      label: "a standing team-mate in reach",
+      mate: { x: 7, y: 5 },
+      offered: true,
+    },
+    {
+      label: "a standing team-mate out of reach",
+      mate: { x: 16, y: 1 },
+      offered: false,
+    },
+    {
+      label: "a Prone team-mate in reach",
+      mate: { x: 5, y: 5, status: PlayerStatus.PRONE },
+      offered: true,
+    },
+  ])(
+    "offers Throw Team-mate only for a team-mate in reach: $label",
+    async ({ mate, offered }) => {
+      expect(await offersThrowTeamMate(mate)).toBe(offered);
+    }
+  );
 
   it("lets the thrower move first and then throw", async () => {
     const game = new HeadlessGame({
@@ -119,7 +149,14 @@ describe("declaring Throw Team-mate", () => {
     const { throwerId, teammateId } = ids(game);
     const { dice, response } = await play(game, [
       declare(throwerId),
-      { type: "move", playerId: throwerId, path: [{ x: 5, y: 5 }, { x: 6, y: 5 }] },
+      {
+        type: "move",
+        playerId: throwerId,
+        path: [
+          { x: 5, y: 5 },
+          { x: 6, y: 5 },
+        ],
+      },
       { type: "throw-teammate", throwerId, teammateId, x: 9, y: 5 },
     ]);
 
@@ -131,42 +168,35 @@ describe("declaring Throw Team-mate", () => {
 });
 
 describe("throwing a team-mate who is down", () => {
-  it("is offered for a Prone Right Stuff team-mate", async () => {
-    expect(
-      await legalFor({ x: 5, y: 5, status: PlayerStatus.PRONE })
-    ).toContain("throwTeamMate");
-  });
+  it.each([
+    { label: "Prone", status: PlayerStatus.PRONE },
+    { label: "Stunned", status: PlayerStatus.STUNNED },
+  ])(
+    "throws a $label team-mate and fails the landing with no roll",
+    async ({ status }) => {
+      const { dice, mate, response } = await throwFrom(NATURAL_SIX_SEED, {
+        mate: { x: 5, y: 5, status },
+        aim: { x: 8, y: 5 },
+      });
 
-  it("throws them and fails the landing with no roll", async () => {
-    const { dice, mate, response } = await throwFrom(NATURAL_SIX_SEED, {
-      mate: { x: 5, y: 5, status: PlayerStatus.PRONE },
-      aim: { x: 8, y: 5 },
-    });
-
-    expect(dice).toEqual([
-      "Throw Team-mate (Human Lineman #1): 6, needs 5+",
-      "Team-mate Scatter: 3, 2, 1",
-      "Armour Roll (Human Lineman #2): 2 + 4 = 6",
-    ]);
-    expect(mate.status).toBe(PlayerStatus.PRONE);
-    expect(mate.position).toEqual({ x: 8, y: 2 });
-    expect(response.snapshot.activeTeamId).toBe("team1");
-  });
-
-  it("fails the landing for a Stunned team-mate too", async () => {
-    const { dice, mate } = await throwFrom(NATURAL_SIX_SEED, {
-      mate: { x: 5, y: 5, status: PlayerStatus.STUNNED },
-      aim: { x: 8, y: 5 },
-    });
-
-    expect(dice.some((d) => d.startsWith("Landing"))).toBe(false);
-    expect(mate.position).toEqual({ x: 8, y: 2 });
-  });
+      expect(dice).toEqual([
+        "Throw Team-mate (Human Lineman #1): 6, needs 5+",
+        "Team-mate Scatter: 3, 2, 1",
+        "Armour Roll (Human Lineman #2): 2 + 4 = 6",
+      ]);
+      expect(mate.status).toBe(PlayerStatus.PRONE);
+      expect(mate.position).toEqual({ x: 8, y: 2 });
+      expect(response.snapshot.activeTeamId).toBe("team1");
+    }
+  );
 });
 
 describe("a thrown player who leaves the pitch", () => {
   it("is hurt by the crowd and causes a Turnover when the scatter goes off the pitch", async () => {
-    const { dice, mate, response } = await throwFrom(SUPERB_SCATTER_OFF_SEED, EDGE);
+    const { dice, mate, response } = await throwFrom(
+      SUPERB_SCATTER_OFF_SEED,
+      EDGE
+    );
 
     expect(dice).toEqual([
       "Throw Team-mate (Human Lineman #1): 4, needs 4+",

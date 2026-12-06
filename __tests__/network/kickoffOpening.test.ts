@@ -198,7 +198,8 @@ async function playMiniTurn(
         playerId: id,
         ...to,
       });
-      expect(stepped.ok, stepped.reason).toBe(true);
+      expect(stepped.reason).toBeUndefined();
+      expect(stepped.ok).toBe(true);
       continue;
     }
     const commands: HeadlessCommand[] = [
@@ -208,7 +209,8 @@ async function playMiniTurn(
     ];
     for (const command of commands) {
       const done = await play(owner, command);
-      expect(done.ok, done.reason).toBe(true);
+      expect(done.reason).toBeUndefined();
+      expect(done.ok).toBe(true);
     }
   }
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -282,7 +284,8 @@ describe.each([
         playerId: player.id,
         path: [to],
       });
-      expect(moved.ok, moved.reason).toBe(true);
+      expect(moved.reason).toBeUndefined();
+      expect(moved.ok).toBe(true);
       expect(
         fixtureValue(game.ctx.gameService.getPlayerById(player.id)).gridPosition
       ).toEqual(to);

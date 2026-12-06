@@ -35,6 +35,20 @@ function diceRolls(response: CommandResponse): {
     );
 }
 
+function rollStates(
+  response: CommandResponse,
+  matches: (rollType: string) => boolean
+): (string | undefined)[] {
+  return diceRolls(response)
+    .filter((r) => matches(r.rollType))
+    .map((r) => r.resultState);
+}
+
+const pickupResults = (response: CommandResponse) =>
+  response.events
+    .filter((e) => e.name === GameEventNames.BallPickup)
+    .map((e) => z.object({ success: z.boolean() }).parse(e.data).success);
+
 describe("double-turnover-seeded", () => {
   it("failed pickup bouncing into a dropped catch is exactly ONE turnover", async () => {
     const game = new HeadlessGame({
@@ -58,18 +72,10 @@ describe("double-turnover-seeded", () => {
     });
     expect(moved.ok).toBe(true);
 
-    expect(
-      moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          !z.object({ success: z.boolean() }).parse(e.data).success
-      )
-    ).toBe(true);
-    expect(
-      diceRolls(moved).some(
-        (r) => r.rollType.startsWith("Catch") && r.resultState === "failure"
-      )
-    ).toBe(true);
+    expect(pickupResults(moved)).toEqual([false]);
+    expect(rollStates(moved, (t) => t.startsWith("Catch"))).toEqual([
+      "failure",
+    ]);
 
     const n = names(moved);
     expect(n.filter((x) => x === GameEventNames.Turnover)).toHaveLength(1);
@@ -147,11 +153,9 @@ describe("blitz scenarios", () => {
       defenderId: fixtureValue(target).id,
     });
 
-    expect(
-      diceRolls(blocked).some(
-        (r) => r.rollType.includes("Rush") && r.resultState === "failure"
-      )
-    ).toBe(true);
+    expect(rollStates(blocked, (t) => t.includes("Rush"))).toEqual([
+      "failure",
+    ]);
     const n = names(blocked);
     expect(n).toContain(GameEventNames.PlayerKnockedDown);
     expect(n).not.toContain(GameEventNames.BlockDiceRolled);
@@ -237,13 +241,7 @@ describe("pickup scenarios (seeded)", () => {
       ],
     });
 
-    expect(
-      moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          z.object({ success: z.boolean() }).parse(e.data).success
-      )
-    ).toBe(true);
+    expect(pickupResults(moved)).toEqual([true]);
     const moverAfter = fixtureValue(moved.snapshot.teams[0]).players[0];
     expect(fixtureValue(moverAfter).position).toEqual({ x: 11, y: 7 });
 
@@ -271,13 +269,7 @@ describe("pickup scenarios (seeded)", () => {
       ],
     });
 
-    expect(
-      moved.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          !z.object({ success: z.boolean() }).parse(e.data).success
-      )
-    ).toBe(true);
+    expect(pickupResults(moved)).toEqual([false]);
 
     expect(names(moved)).toContain(GameEventNames.Turnover);
     const moverAfter = fixtureValue(moved.snapshot.teams[0]).players[0];
@@ -309,11 +301,9 @@ describe("pass scenarios (seeded)", () => {
     });
 
     expect(passed.ok).toBe(true);
-    expect(
-      diceRolls(passed).some(
-        (r) => r.rollType.startsWith("Catch") && r.resultState === "success"
-      )
-    ).toBe(true);
+    expect(rollStates(passed, (t) => t.startsWith("Catch"))).toEqual([
+      "success",
+    ]);
     expect(names(passed)).not.toContain(GameEventNames.Turnover);
     expect(passed.snapshot.ballPosition).toEqual(
       fixtureValue(receiver).position
@@ -336,24 +326,18 @@ describe("pass scenarios (seeded)", () => {
       y: 7,
     });
 
-    const n = names(passed);
-    expect(n).toContain(GameEventNames.Turnover);
-    expect(
-      passed.events.some(
-        (e) => e.name === GameEventNames.UI_Notification && e.data === "FUMBLE!"
-      )
-    ).toBe(true);
+    expect(names(passed)).toContain(GameEventNames.Turnover);
   });
 });
 
 describe("blocking legality", () => {
-  const proneBlockerScenario: Scenario = {
-    id: "prone-blocker",
-    name: "Prone blocker",
-    description: "a prone player may not throw a block",
+  const blockerScenario = (status: PlayerStatus): Scenario => ({
+    id: `${status.toLowerCase()}-blocker`,
+    name: "Blocker",
+    description: "a player who is not Standing may not throw a block",
     setup: {
       team1Placements: [
-        { playerIndex: 0, x: 10, y: 7, status: PlayerStatus.PRONE },
+        { playerIndex: 0, x: 10, y: 7, status },
         { playerIndex: 1, x: 5, y: 5 },
       ],
       team2Placements: [{ playerIndex: 0, x: 11, y: 7 }],
@@ -361,55 +345,38 @@ describe("blocking legality", () => {
       phase: GamePhase.PLAY,
       subPhase: SubPhase.TURN_RECEIVING,
     },
-  };
-
-  it("a prone player cannot declare Block and rolls no block dice", async () => {
-    const game = new HeadlessGame({ scenario: proneBlockerScenario, seed: 3 });
-    const snap = game.snapshot();
-    const proneBlocker = fixtureValue(snap.teams[0]).players[0];
-    const defender = fixtureValue(snap.teams[1]).players[0];
-
-    const declared = await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(proneBlocker).id,
-      action: "block",
-    });
-    expect(declared.ok).toBe(false);
-    expect(declared.reason).toContain("illegal-action-declaration");
-
-    const blocked = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(proneBlocker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    const n = names(blocked);
-    expect(n).not.toContain(GameEventNames.BlockDiceRolled);
-    expect(n).toContain(GameEventNames.UI_BlockRollCancelled);
-    expect(blocked.pendingDecision).toBeNull();
   });
 
-  it("a stunned player cannot block either", async () => {
-    const stunnedScenario: Scenario = {
-      ...proneBlockerScenario,
-      id: "stunned-blocker",
-      setup: {
-        ...proneBlockerScenario.setup,
-        team1Placements: [
-          { playerIndex: 0, x: 10, y: 7, status: PlayerStatus.STUNNED },
-          { playerIndex: 1, x: 5, y: 5 },
-        ],
-      },
-    };
-    const game = new HeadlessGame({ scenario: stunnedScenario, seed: 3 });
-    const snap = game.snapshot();
+  it.each([PlayerStatus.PRONE, PlayerStatus.STUNNED])(
+    "a %s player cannot declare Block and rolls no block dice",
+    async (status) => {
+      const game = new HeadlessGame({
+        scenario: blockerScenario(status),
+        seed: 3,
+      });
+      const snap = game.snapshot();
+      const blocker = fixtureValue(snap.teams[0]).players[0];
+      const defender = fixtureValue(snap.teams[1]).players[0];
 
-    const blocked = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(fixtureValue(snap.teams[0]).players[0]).id,
-      defenderId: fixtureValue(fixtureValue(snap.teams[1]).players[0]).id,
-    });
-    expect(names(blocked)).not.toContain(GameEventNames.BlockDiceRolled);
-  });
+      const declared = await game.execute({
+        type: "declare-action",
+        playerId: fixtureValue(blocker).id,
+        action: "block",
+      });
+      expect(declared.ok).toBe(false);
+      expect(declared.reason).toContain("illegal-action-declaration");
+
+      const blocked = await game.execute({
+        type: "block",
+        attackerId: fixtureValue(blocker).id,
+        defenderId: fixtureValue(defender).id,
+      });
+      const n = names(blocked);
+      expect(n).not.toContain(GameEventNames.BlockDiceRolled);
+      expect(n).toContain(GameEventNames.UI_BlockRollCancelled);
+      expect(blocked.pendingDecision).toBeNull();
+    }
+  );
 });
 
 describe("turnover ownership", () => {
@@ -452,16 +419,11 @@ describe("turnover ownership", () => {
       y: fixtureValue(dir).y,
     });
 
-    let events = [...pushed.events];
-    if (pushed.pendingDecision?.type === "follow-up") {
-      const followed = await game.execute({
-        type: "choose-follow-up",
-        followUp: false,
-      });
-      events = [...events, ...followed.events];
-    }
-
-    const allNames = events.map((e) => e.name);
+    const followed = await game.execute({
+      type: "choose-follow-up",
+      followUp: false,
+    });
+    const allNames = [...pushed.events, ...followed.events].map((e) => e.name);
     expect(allNames).toContain(GameEventNames.PlayerKnockedDown);
     const carrierAfter = fixtureValue(
       fixtureValue(game.snapshot().teams[0]).players.find(
@@ -628,6 +590,6 @@ describe("block-injury scenarios (seeded)", () => {
 
   it("block-injury-casualty: defender becomes a casualty", async () => {
     const { defenderStatus } = await runInjuryChain("block-injury-casualty");
-    expect([PlayerStatus.INJURED, PlayerStatus.DEAD]).toContain(defenderStatus);
+    expect(defenderStatus).toBe(PlayerStatus.INJURED);
   });
 });

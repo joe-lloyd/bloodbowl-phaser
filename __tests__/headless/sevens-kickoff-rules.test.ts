@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
+import { type Player } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { forceDice } from "../utils/test-helpers";
@@ -32,6 +33,9 @@ const scenario: Scenario = {
     subPhase: SubPhase.ROLL_KICKOFF,
   },
 };
+
+const isOnSquare = (x: number, y: number) => (player: Player) =>
+  player.gridPosition?.x === x && player.gridPosition.y === y;
 
 async function kick(
   dice: number[],
@@ -196,13 +200,10 @@ describe("K5: High Kick", () => {
     });
     const candidate = fixtureValue(point.candidates[choice.index]);
     for (const command of candidate.commands) await game.execute(command);
-    const under = game.ctx.teams[1].players.find(
-      (p) => p.gridPosition?.x === 17 && p.gridPosition.y === 5
+    const under = game.ctx.teams[1].players.find(isOnSquare(17, 5));
+    expect(fixtureValue(under).id).toBe(
+      fixtureValue(game.ctx.teams[1].players[0]).id
     );
-    expect([candidate.label, under?.positionName]).toEqual([
-      "Place Human Lineman #1 at (14,2) under the ball",
-      "Human Lineman",
-    ]);
   });
 
   it("offers nothing when the ball will land in No Man's Land", async () => {

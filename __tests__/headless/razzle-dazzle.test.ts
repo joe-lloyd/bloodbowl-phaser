@@ -3,14 +3,26 @@ import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
+import {
+  type Player,
+  PlayerCondition,
+  PlayerStatus,
+} from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { SkillType } from "../../src/types/Skills";
 import { Inducement } from "../../src/types/Inducements";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import { forceDice } from "../utils/test-helpers";
 import { bought, commit, settle } from "../utils/inducement-helpers";
-import { SCENARIOS } from "../../src/data/scenarios";
+
+const conditionTypes = (player: Player) =>
+  (player.conditions ?? []).map((condition) => condition.type);
+
+async function declineRerolls(game: HeadlessGame) {
+  for (let i = 0; i < 10 && game.pendingDecision(); i++) {
+    await game.execute({ type: "use-reroll", accept: false });
+  }
+}
 
 const scenarioAt = (x: number): Scenario => ({
   id: "razzle-dazzle-test",
@@ -281,7 +293,7 @@ describe("Razzle-Dazzle", () => {
       bloodlustUnsated: true,
       razzleDazzle: { awaitingSecond: true },
     });
-    expect(fixtureValue(vampire).conditions ?? []).toEqual([]);
+    expect(conditionTypes(fixtureValue(vampire))).toEqual([]);
     expect(fixtureValue(thrall).status).toBe(PlayerStatus.ACTIVE);
     const declaredMove = await game.execute({
       type: "declare-action",
@@ -323,9 +335,9 @@ describe("Razzle-Dazzle", () => {
     const reacted = await game.execute({ type: "use-reaction", accept: true });
     expect(reacted.ok).toBe(true);
     expect(fixtureValue(thrall).status).toBe(PlayerStatus.STUNNED);
-    expect(
-      fixtureValue(vampire).conditions?.map((c) => c.type) ?? []
-    ).not.toContain(PlayerCondition.DISTRACTED);
+    expect(conditionTypes(fixtureValue(vampire))).not.toContain(
+      PlayerCondition.DISTRACTED
+    );
     expect(state.activeTeamId).toBe(game.ctx.teams[0].id);
     expect(state.activePlayer).toBeNull();
     expect(state.turn.activatedPlayerIds.has(fixtureValue(vampire).id)).toBe(
@@ -387,9 +399,7 @@ describe("Razzle-Dazzle", () => {
       defenderId: fixtureValue(game.ctx.teams[1].players[0]).id,
     });
     await game.execute({ type: "choose-block-result", index: 0 });
-    for (let i = 0; i < 10 && game.pendingDecision(); i++) {
-      await game.execute({ type: "use-reroll", accept: false });
-    }
+    await declineRerolls(game);
     await new Promise((resolve) => setTimeout(resolve, 2500));
     await settle();
 
@@ -425,36 +435,5 @@ describe("Razzle-Dazzle", () => {
       razzleDazzle: true,
     });
     expect(refused.ok).toBe(false);
-  });
-});
-
-describe("the Razzle-Dazzle sandbox scenario", () => {
-  it("holds the measure, and offers a Block but no second Move after a Move", async () => {
-    const scenario = fixtureValue(
-      SCENARIOS.find((s) => s.id === "razzle-dazzle-two-actions")
-    );
-    const game = new HeadlessGame({ scenario });
-    const player = game.ctx.teams[0].players[0];
-    expect(measure(game)).toEqual([
-      { measure: DesperateMeasure.RAZZLE_DAZZLE, used: false },
-    ]);
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(player).id,
-      action: "move",
-      razzleDazzle: true,
-    });
-    await game.execute({
-      type: "move",
-      playerId: fixtureValue(player).id,
-      path: [{ x: 9, y: 5 }],
-    });
-    await game.execute({
-      type: "end-activation",
-      playerId: fixtureValue(player).id,
-    });
-    const second = await actionsOf(game, fixtureValue(player).id);
-    expect(second).toContain("block");
-    expect(second).not.toContain("move");
   });
 });

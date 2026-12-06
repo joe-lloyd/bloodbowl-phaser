@@ -77,32 +77,22 @@ const targetAt = (skills: SkillType[], extra: Partial<PlayerPlacement> = {}): Pl
 });
 
 describe("Strip Ball", () => {
-  it("cannot take the ball from a Sure Hands carrier", async () => {
-    const s = session(
-      scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([SkillType.SURE_HANDS], { hasBall: true })]),
-      [PUSH]
-    );
-    await blockTarget(s, "block");
-    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
-    await s.run({ type: "choose-follow-up", followUp: false });
+  it.each([SkillType.SURE_HANDS, SkillType.MONSTROUS_MOUTH])(
+    "cannot take the ball from a %s carrier",
+    async (skill) => {
+      const s = session(
+        scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([skill], { hasBall: true })]),
+        [PUSH]
+      );
+      await blockTarget(s, "block");
+      await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+      await s.run({ type: "choose-follow-up", followUp: false });
 
-    expect(s.target.gridPosition).toEqual({ x: 11, y: 5 });
-    expect(s.ballAt()).toEqual({ x: 11, y: 5 });
-    expect(s.triggered()).toEqual(["Sure Hands: Strip Ball cannot be used against this player"]);
-  });
-
-  it("cannot take the ball from a Monstrous Mouth carrier", async () => {
-    const s = session(
-      scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([SkillType.MONSTROUS_MOUTH], { hasBall: true })]),
-      [PUSH]
-    );
-    await blockTarget(s, "block");
-    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
-    await s.run({ type: "choose-follow-up", followUp: false });
-
-    expect(s.ballAt()).toEqual({ x: 11, y: 5 });
-    expect(s.triggered()).toEqual(["Monstrous Mouth: Strip Ball cannot be used against this player"]);
-  });
+      expect(s.target.gridPosition).toEqual({ x: 11, y: 5 });
+      expect(s.ballAt()).toEqual({ x: 11, y: 5 });
+      expect(s.triggered()).toEqual([`${skill}: Strip Ball cannot be used against this player`]);
+    }
+  );
 
   it("takes the ball from a Distracted Sure Hands carrier", async () => {
     const s = session(

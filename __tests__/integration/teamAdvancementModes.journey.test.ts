@@ -64,6 +64,12 @@ function buildLegalTeam(name: string, mode: Team["advancementMode"]): Team {
   return team;
 }
 
+function pendingSkillSelection(team: Team) {
+  const entry = fixtureValue(fixtureValue(team.pendingDevelopment)[0]);
+  if (entry.kind !== "sevens-skill-selection") throw new Error(entry.kind);
+  return entry;
+}
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -218,8 +224,7 @@ describe("Sevens Skill Selection journey", () => {
       1
     );
 
-    const entry = fixtureValue(fixtureValue(team.pendingDevelopment)[0]);
-    if (entry.kind !== "sevens-skill-selection") throw new Error(entry.kind);
+    const entry = pendingSkillSelection(team);
     expect(skillSelectionDecision(team, entry).type).toBe("choose-route");
     startPrimarySelection(
       team,
@@ -251,8 +256,7 @@ describe("Sevens Skill Selection journey", () => {
     const team = buildLegalTeam("SS Team 3", "sevens-skill-selection");
     const p1 = team.players[0];
     createPendingSkillSelection(team, "m1", [fixtureValue(p1).id]);
-    const entry = fixtureValue(fixtureValue(team.pendingDevelopment)[0]);
-    if (entry.kind !== "sevens-skill-selection") throw new Error(entry.kind);
+    const entry = pendingSkillSelection(team);
     startPrimarySelection(
       team,
       entry,
@@ -278,8 +282,7 @@ describe("Sevens Skill Selection journey", () => {
     const team = buildLegalTeam("SS Team 2", "sevens-skill-selection");
     const p1 = team.players[0];
     createPendingSkillSelection(team, "m1", [fixtureValue(p1).id]);
-    const entry = fixtureValue(fixtureValue(team.pendingDevelopment)[0]);
-    if (entry.kind !== "sevens-skill-selection") throw new Error(entry.kind);
+    const entry = pendingSkillSelection(team);
     startPrimarySelection(
       team,
       entry,

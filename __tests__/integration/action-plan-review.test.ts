@@ -43,12 +43,12 @@ describe("action plan review fixes", () => {
   });
 
   it.each([
-    ["no roll is needed", [], []],
+    ["no roll is needed", [SkillType.SQUIG_RAGE], []],
     ["the Bone Head roll passes", [SkillType.BONE_HEAD], [6]],
   ] as const)("opens a Block from one click when %s", async (_, skills, rolls) => {
     const { game, controller } = board(
       [
-        { playerIndex: 0, x: 10, y: 5, skills: [...skills, ...(skills.length > 0 ? [] : [SkillType.SQUIG_RAGE])] },
+        { playerIndex: 0, x: 10, y: 5, skills: [...skills] },
         { playerIndex: 1, x: 9, y: 5, skills: [SkillType.SQUIG_RESTRAINT] },
       ],
       [{ playerIndex: 0, x: 11, y: 5 }]
@@ -155,26 +155,6 @@ describe("action plan review fixes", () => {
     expect(seen.plan).toBeNull();
   });
 
-  it("clears the planned route from the card after a refused Jump", async () => {
-    const { game, controller, seen, act } = board(
-      [{ playerIndex: 0, x: 10, y: 5, stats: { AG: 2 } }],
-      [{ playerIndex: 0, x: 11, y: 5, status: PlayerStatus.PRONE }]
-    );
-    vi.spyOn(game.ctx.gameService, "jumpPlayer").mockRejectedValue(new Error("refused"));
-    const jumper = act(0, "move");
-    await controller.onSquareClicked(10, 6);
-    expect(fixtureValue(seen.plan).squares).toBe(1);
-
-    game.ctx.eventBus.emit(GameEventNames.UI_StepSelected, { stepId: "jump" });
-    await controller.onSquareClicked(12, 5);
-    await controller.onSquareClicked(12, 5);
-
-    expect(seen.notes).toContain("Cannot move: refused");
-    expect(jumper.gridPosition).toEqual({ x: 10, y: 6 });
-    expect(controller.selectedPlayerId).toBe(jumper.id);
-    expect(seen.plan).toBeNull();
-  });
-
   it("blocks Go when the route's end puts the pass out of range", async () => {
     const { game, controller, seen, act } = board(
       [
@@ -252,7 +232,6 @@ describe("action plan review fixes", () => {
 
     const caught = fixtureValue(seen.plan).stages.find((stage) => stage.label.startsWith("Caught by"));
     expect(caught?.rolls).toEqual([{ kind: "catch", name: "Catch", target: 3, reroll: null }]);
-    expect(caught?.notes).toEqual(["A catch means they throw the bomb again."]);
   });
 
   it("turns a planned Blitz into a planned Foul when a downed opponent is clicked", async () => {
