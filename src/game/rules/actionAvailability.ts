@@ -6,7 +6,7 @@ import {
   hasTackleZone,
 } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { isRightStuffEligible } from "./throwTeammate";
+import { isThrowableMate } from "./throwTeammate";
 import { legalJumpTargets } from "./jump";
 import { canSecureBall } from "./secureBall";
 import {
@@ -249,7 +249,6 @@ interface ActingBoard {
   here: Square;
   standingEnemies: Player[];
   downEnemies: Player[];
-  standingMates: Player[];
   handoffEligibleMates: Player[];
   ballReachable: boolean;
   canHaveBall: boolean;
@@ -275,7 +274,6 @@ function actingBoard(
     here,
     standingEnemies: opponents.filter((o) => onPitch(o) && isStanding(o)),
     downEnemies: opponents.filter((o) => onPitch(o) && isDown(o)),
-    standingMates: teammates.filter((t) => onPitch(t) && isStanding(t)),
 
     handoffEligibleMates: teammates.filter(
       (t) => onPitch(t) && hasTackleZone(t)
@@ -396,18 +394,18 @@ function blockReplacementActions(board: ActingBoard) {
 }
 
 function skillActions(board: ActingBoard) {
-  const { input, here, canHaveBall } = board;
+  const { input, canHaveBall } = board;
   const { player } = input;
   const gaze =
     hasSkill(player.skills, SkillType.HYPNOTIC_GAZE) &&
     board.standingEnemies.some((e) => board.canEndAdjacentTo(e.gridPosition!));
 
   const { thrownIds } = input.turn.spend;
-  const adjacentEligibleMate = board.standingMates.some(
+  const adjacentEligibleMate = input.teammates.some(
     (t) =>
-      chebyshev(here, t.gridPosition!) === 1 &&
-      isRightStuffEligible(t) &&
-      !thrownIds.includes(t.id)
+      isThrowableMate(player, t) &&
+      !thrownIds.includes(t.id) &&
+      board.canEndAdjacentTo(t.gridPosition)
   );
   const throwTeammate =
     hasSkill(player.skills, SkillType.THROW_TEAM_MATE) &&

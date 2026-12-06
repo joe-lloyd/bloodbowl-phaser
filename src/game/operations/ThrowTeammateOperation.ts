@@ -10,7 +10,8 @@ import { type FlowContext } from "../core/GameFlowManager";
 import {
   SWOOP_FACING_INDEX,
   type SwoopFacing,
-  isRightStuffEligible,
+  failsLandingOutright,
+  isThrowableMate,
   isThrowTeammateInRange,
 } from "../rules/throwTeammate";
 import { DIRS, templateOffset } from "./throwInTemplate";
@@ -50,8 +51,37 @@ interface Square {
 
 interface ThrownFlight {
   landing: Square;
+  lastOnPitch: Square;
   swooped: boolean;
   wall?: Square;
+}
+
+function swoopPath(from: Square, dir: Square, distance: number): Square[] {
+  const path: Square[] = [];
+  let at = from;
+  for (let step = 0; step < distance && isOnPitch(at); step++) {
+    at = { x: at.x + dir.x, y: at.y + dir.y };
+    path.push(at);
+  }
+  return path;
+}
+
+function flightAlong(
+  start: Square,
+  path: readonly Square[],
+  swooped: boolean
+): ThrownFlight {
+  const strike = firstWallOnPath(start, path);
+  if (strike)
+    return {
+      landing: strike.before,
+      lastOnPitch: strike.before,
+      swooped,
+      wall: strike.wall,
+    };
+  const landing = path.at(-1) ?? start;
+  const lastOnPitch = isOnPitch(landing) ? landing : (path.at(-2) ?? start);
+  return { landing, lastOnPitch, swooped };
 }
 
 const lethalFlight = (teammate: Player, occupant: Player): boolean =>
@@ -142,6 +172,7 @@ export class ThrowTeammateOperation extends GameOperation {
           landing: gameService
             .getBallMovementController()
             .bounce(thrower.gridPosition),
+          lastOnPitch: thrower.gridPosition,
           swooped: false,
         }
       : this.landingSquare(context, thrower, teammate, bullseye);
@@ -181,6 +212,7 @@ export class ThrowTeammateOperation extends GameOperation {
     }
     await this.resolveLanding(context, thrower, teammate, {
       landing,
+      lastOnPitch: flight.lastOnPitch,
       carriesBall,
       occupant,
       superbThrow,
@@ -256,6 +288,7 @@ export class ThrowTeammateOperation extends GameOperation {
     teammate: Player,
     flight: {
       landing: Square;
+      lastOnPitch: Square;
       carriesBall: boolean;
       occupant: Player | undefined;
       superbThrow: boolean;
@@ -266,7 +299,7 @@ export class ThrowTeammateOperation extends GameOperation {
     const { landing, carriesBall, occupant, superbThrow, swooped } = flight;
 
     if (!isOnPitch(landing)) {
-      this.landInCrowd(context, teammate, thrower.gridPosition!, carriesBall);
+      this.landInCrowd(context, teammate, flight.lastOnPitch, carriesBall);
       return;
     }
 
@@ -318,11 +351,7 @@ export class ThrowTeammateOperation extends GameOperation {
     teammate: Player,
     at: Square
   ): string | null {
-    if (
-      teammate.teamId !== thrower.teamId ||
-      teammate.status !== PlayerStatus.ACTIVE ||
-      !isRightStuffEligible(teammate)
-    ) {
+    if (!isThrowableMate(thrower, teammate)) {
       return "That team-mate cannot be thrown (needs Right Stuff and ST 3 or less)!";
     }
     const dx = Math.abs(from.x - at.x);
@@ -472,10 +501,8 @@ export class ThrowTeammateOperation extends GameOperation {
         skill: SkillType.BULLSEYE,
         effect: "Bullseye: a Superb Throw lands on target with no scatter",
       });
-      return {
-        landing: clampToPitch({ x: this.aimX, y: this.aimY }),
-        swooped: false,
-      };
+      const aim = clampToPitch({ x: this.aimX, y: this.aimY });
+      return { landing: aim, lastOnPitch: aim, swooped: false };
     }
     const dice = gameService.getDiceController();
     if (this.swoopFacing) {
@@ -490,26 +517,16 @@ export class ThrowTeammateOperation extends GameOperation {
       const dir =
         DIRS[(SWOOP_FACING_INDEX[this.swoopFacing] + templateOffset(roll) + 8) % 8];
       if (!dir) throw new Error(`No Swoop direction for roll ${String(roll)}`);
-      return {
-        landing: clampToPitch({
-          x: this.aimX + dir.x * distance,
-          y: this.aimY + dir.y * distance,
-        }),
-        swooped: true,
-      };
+      return flightAlong(this.aim(), swoopPath(this.aim(), dir, distance), true);
     }
     const path = gameService
       .getBallMovementController()
-      .scatter({ x: this.aimX, y: this.aimY }, "Team-mate Scatter");
-    const scatterEnd = path.at(-1);
-    if (!scatterEnd) throw new Error("Team-mate scatter produced no path");
-    const strike = firstWallOnPath({ x: this.aimX, y: this.aimY }, path);
-    if (strike)
-      return { landing: strike.before, swooped: false, wall: strike.wall };
-    return {
-      landing: clampToPitch(scatterEnd),
-      swooped: false,
-    };
+      .scatter(this.aim(), "Team-mate Scatter");
+    return flightAlong(this.aim(), path, false);
+  }
+
+  private aim(): Square {
+    return { x: this.aimX, y: this.aimY };
   }
 
   private async fly(
@@ -645,37 +662,19 @@ export class ThrowTeammateOperation extends GameOperation {
     }
   ): void {
     const { gameService, eventBus } = context;
-    const dice = gameService.getDiceController();
-    const { carriesBall, superbThrow, swooped } = throwResult;
-    const landingMarkers = gameService
-      .getCatchController()
-      .countMarkingOpponents(
-        landing,
-        gameService.getOpponents(teammate.teamId)
+    const { carriesBall, superbThrow } = throwResult;
+    const outright = failsLandingOutright(teammate);
+    if (outright) {
+      eventBus.emit(
+        GameEventNames.UI_Notification,
+        `${teammate.playerName} was thrown while down and cannot land on their feet!`
       );
-    const rollLanding = () =>
-      dice.rollSkillCheck(
-        { reason: "Landing",target: teammate.stats.AG,modifier: (superbThrow? 0:-1)-landingMarkers,playerName: teammate.playerName,teamId: teammate.teamId }      );
-    let land = rollLanding();
-    if (!land.success && swooped) {
-      eventBus.emit(GameEventNames.SkillTriggered, {
-        playerId: teammate.id,
-        skill: SkillType.SWOOP,
-        effect: "Swoop: re-rolls the landing",
-      });
-      const before = land.roll;
-      land = rollLanding();
-      eventBus.emit(GameEventNames.RerollUsed, {
-        playerId: teammate.id,
-        source: "skill",
-        skill: SkillType.SWOOP,
-        rollKind: "landing",
-        before,
-        after: land.roll,
-      });
     }
 
-    if (land.success) {
+    if (
+      !outright &&
+      this.landsOnFeet(context, teammate, { ...throwResult, landing })
+    ) {
       if (!carriesBall) bounceIfBallUnder(context, teammate);
       this.landSafely(context, thrower, teammate, superbThrow, carriesBall);
       return;
@@ -695,6 +694,45 @@ export class ThrowTeammateOperation extends GameOperation {
       carriesBall,
       "Thrown player landed Prone"
     );
+  }
+
+  private landsOnFeet(
+    context: FlowContext,
+    teammate: Player,
+    {
+      landing,
+      superbThrow,
+      swooped,
+    }: { landing: Square; superbThrow: boolean; swooped: boolean }
+  ): boolean {
+    const { gameService, eventBus } = context;
+    const dice = gameService.getDiceController();
+    const landingMarkers = gameService
+      .getCatchController()
+      .countMarkingOpponents(
+        landing,
+        gameService.getOpponents(teammate.teamId)
+      );
+    const rollLanding = () =>
+      dice.rollSkillCheck(
+        { reason: "Landing",target: teammate.stats.AG,modifier: (superbThrow? 0:-1)-landingMarkers,playerName: teammate.playerName,teamId: teammate.teamId }      );
+    const first = rollLanding();
+    if (first.success || !swooped) return first.success;
+    eventBus.emit(GameEventNames.SkillTriggered, {
+      playerId: teammate.id,
+      skill: SkillType.SWOOP,
+      effect: "Swoop: re-rolls the landing",
+    });
+    const second = rollLanding();
+    eventBus.emit(GameEventNames.RerollUsed, {
+      playerId: teammate.id,
+      source: "skill",
+      skill: SkillType.SWOOP,
+      rollKind: "landing",
+      before: first.roll,
+      after: second.roll,
+    });
+    return second.success;
   }
 
   private landSafely(
