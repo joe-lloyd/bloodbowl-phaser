@@ -75,7 +75,7 @@ export interface Square {
 
 const PARKED = { x: 10, y: 12 };
 
-export async function northToPlay(): Promise<HeadlessGame> {
+async function northToPlay(): Promise<HeadlessGame> {
   const game = rollOffWith([6, 1, 1, 1]);
   for (let seat = 0; seat < 3; seat++) await setUpSeat(game);
   rig(game, [7, 2]);
@@ -86,18 +86,18 @@ export async function northToPlay(): Promise<HeadlessGame> {
 
 export const stateOf = (game: HeadlessGame) => game.ctx.gameService.getState();
 
-export function fielded(game: HeadlessGame, teamId: string): Player[] {
+function fielded(game: HeadlessGame, teamId: string): Player[] {
   const { team } = seatOf(game.ctx.gameService.getSeating(), teamId);
   return team.players.filter((player) => player.gridPosition);
 }
 
-export function fieldedAt(game: HeadlessGame, teamId: string, index: number): Player {
+function fieldedAt(game: HeadlessGame, teamId: string, index: number): Player {
   const player = fielded(game, teamId)[index];
   if (!player) throw new Error(`${teamId} has no fielded player ${String(index)}.`);
   return player;
 }
 
-export function put(
+function put(
   game: HeadlessGame,
   player: Player,
   { at, ball }: { at: Square; ball?: 0 | 1 }

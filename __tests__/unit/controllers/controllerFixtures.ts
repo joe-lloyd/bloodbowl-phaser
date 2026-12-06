@@ -1,8 +1,7 @@
-import type { InteractionMarker } from "../../../src/game/controllers/interaction/ports";
 import { vi } from "vitest";
 import { DiceController } from "../../../src/game/controllers/DiceController";
 import { BallMovementController } from "../../../src/game/controllers/BallMovementController";
-import { EventBus, type IEventBus } from "../../../src/services/EventBus";
+import { EventBus } from "../../../src/services/EventBus";
 import { RNGService } from "../../../src/services/rng/RNGService";
 import { createTestPlayer } from "../../fixtures/players";
 import { createTestTeam } from "../../fixtures/teams";
@@ -59,21 +58,6 @@ export function busWith() {
   const bus = new EventBus();
   const spies = { emit: vi.spyOn(bus, "emit") };
   return Object.assign(bus, { ...spies, spies });
-}
-
-export function observeEmit(bus: IEventBus) {
-  return vi.spyOn(bus, "emit");
-}
-
-export function markerWith(input: Partial<InteractionMarker> = {}) {
-  const { destroy: destroyInput, ...rest } = input;
-  const destroy = vi.fn<Parameters<InteractionMarker["destroy"]>, void>((...args) => { destroyInput?.(...args); });
-  const marker: InteractionMarker = {
-    scene: {},
-    destroy,
-    setName: () => marker,
-  };
-  return Object.assign(marker, { destroySpy: destroy }, rest);
 }
 
 export function skillCheckWith(input: Partial<ReturnType<DiceController["rollSkillCheck"]>>) {

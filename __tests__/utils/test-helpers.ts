@@ -17,15 +17,6 @@ export const forceDice = (
   );
 };
 
-export const buttonLabel = (button: Element | null | undefined) => {
-  if (!button) return;
-  const words = button.cloneNode(true) as Element;
-  words.querySelectorAll("kbd").forEach((badge) => {
-    badge.remove();
-  });
-  return words.textContent;
-};
-
 export const foulAddingAllAssists = async (
   game: HeadlessGame,
   command: Extract<HeadlessCommand, { type: "foul" }>
