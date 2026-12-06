@@ -21,6 +21,7 @@ import {
 import { createCoachRng } from "../../src/simulation/rng";
 import type { Coach } from "../../src/simulation/coach";
 import { sequenceChance } from "../../src/simulation/ai/chance";
+import type { HeadlessCommand } from "../../src/headless/protocol";
 
 const coach = (w: Partial<Weights>) =>
   createPlannerCoach({ weights: { ...DEFAULT_WEIGHTS, ...w } });
@@ -178,6 +179,27 @@ const secure = (slowSkills: SkillType[]) => {
   return fixtureValue(secureBallActivations(c, slow)[0]);
 };
 
+type Game = ReturnType<typeof game>;
+
+const isActing = (subject: Game) =>
+  Boolean(subject.ctx.gameService.getState().activePlayer);
+
+const scored = (subject: Game) =>
+  (subject.ctx.gameService.getState().score["team1"] ?? 0) > 0;
+
+async function stepWhileActing(subject: Game, coach: Coach, limit: number) {
+  for (let i = 0; i < limit && isActing(subject); i++)
+    await step(subject, coach);
+}
+
+async function stepUntilScore(subject: Game, coach: Coach, limit: number) {
+  for (let i = 0; i < limit && !scored(subject); i++)
+    await step(subject, coach);
+}
+
+const throwsTo = (x: number, y: number) => (command: HeadlessCommand) =>
+  command.type === "pass" && command.x === x && command.y === y;
+
 
 describe("retained turn plans", () => {
   it("prices Pass and Catch rerolls and one shared team reroll literally", () => {
@@ -229,10 +251,7 @@ describe("retained turn plans", () => {
       type: "move",
       path: [{ x: 14 }],
     });
-    for (let i = 0; i < 7; i++) {
-      if (!subject.ctx.gameService.getState().activePlayer) break;
-      await step(subject, coach);
-    }
+    await stepWhileActing(subject, coach, 7);
     expect(fixtureValue(subject.ctx.teams[0].players[1]).gridPosition?.x).toBe(19);
   });
 
@@ -262,10 +281,7 @@ describe("retained turn plans", () => {
       type: "declare-action",
       action: "pass",
     });
-    for (let i = 0; i < 16; i++) {
-      if ((subject.ctx.gameService.getState().score["team1"] ?? 0) > 0) break;
-      await step(subject, coach);
-    }
+    await stepUntilScore(subject, coach, 16);
     expect(subject.ctx.gameService.getState().score["team1"]).toBe(1);
   });
 
@@ -289,10 +305,9 @@ describe("retained turn plans", () => {
     });
     expect(moved.ok).toBe(true);
     const point = await enumerateDecision(subject, null);
-    const pass = point.candidates.find((candidate) => {
-      const command = candidate.commands[0];
-      return command.type === "pass" && command.x === 19 && command.y === 5;
-    });
+    const pass = point.candidates.find((candidate) =>
+      throwsTo(19, 5)(candidate.commands[0])
+    );
     expect(pass?.commands[0]).toEqual({
       type: "pass",
       playerId: "team1-player-1",
@@ -477,41 +492,57 @@ describe("keeping the cage after the carrier moves", () => {
 });
 
 describe("cage walk", () => {
-
-  it("steps a carrier with Block up to the wall, which a one-die hit rarely downs", async () => {
-    expect(await carrierEnd([SkillType.BLOCK], { cageWalk: 1 })).toBe(10);
-  });
-
-  it("stops the same carrier short when every mark costs the same", async () => {
-    expect(await carrierEnd([SkillType.BLOCK], { cageWalk: 0 })).toBe(9);
-  });
-
-  it("stops a carrier with Block short of a wall that has Wrestle", async () => {
-    expect(
-      await carrierEnd([SkillType.BLOCK], { cageWalk: 1 }, [SkillType.WRESTLE])
-    ).toBe(9);
-  });
-
-  it("stops a carrier without Block short even on the walk", async () => {
-    expect(await carrierEnd([], { cageWalk: 1 })).toBe(9);
+  it.each([
+    {
+      name: "steps a carrier with Block up to the wall, which a one-die hit rarely downs",
+      skills: [SkillType.BLOCK],
+      cageWalk: 1,
+      wall: [],
+      x: 10,
+    },
+    {
+      name: "stops the same carrier short when every mark costs the same",
+      skills: [SkillType.BLOCK],
+      cageWalk: 0,
+      wall: [],
+      x: 9,
+    },
+    {
+      name: "stops a carrier with Block short of a wall that has Wrestle",
+      skills: [SkillType.BLOCK],
+      cageWalk: 1,
+      wall: [SkillType.WRESTLE],
+      x: 9,
+    },
+    {
+      name: "stops a carrier without Block short even on the walk",
+      skills: [],
+      cageWalk: 1,
+      wall: [],
+      x: 9,
+    },
+  ])("$name", async ({ skills, cageWalk, wall, x }) => {
+    expect(await carrierEnd(skills, { cageWalk }, wall)).toBe(x);
   });
 });
 
 describe("carrier pace", () => {
-
-  it("leaves the safer pick-up to the slow player when pace counts nothing", async () => {
+  it.each([
+    {
+      name: "leaves the safer pick-up to the slow player when pace counts nothing",
+      carrierPace: 0,
+      player: 0,
+    },
+    {
+      name: "sends the quick player for the ball when pace counts",
+      carrierPace: 4,
+      player: 1,
+    },
+  ])("$name", async ({ carrierPace, player }) => {
     const subject = looseBall();
-    const { command } = await step(subject, coach({ carrierPace: 0 }));
+    const { command } = await step(subject, coach({ carrierPace }));
     expect(command).toMatchObject({
-      playerId: fixtureValue(subject.ctx.teams[0].players[0]).id,
-    });
-  });
-
-  it("sends the quick player for the ball when pace counts", async () => {
-    const subject = looseBall();
-    const { command } = await step(subject, coach({ carrierPace: 4 }));
-    expect(command).toMatchObject({
-      playerId: fixtureValue(subject.ctx.teams[0].players[1]).id,
+      playerId: fixtureValue(subject.ctx.teams[0].players[player]).id,
     });
   });
 
@@ -582,9 +613,7 @@ describe("carrier pace", () => {
   it("charges a My Ball picker for every turn it will keep the ball", () => {
     const plain = secure([]);
     const myBall = secure([SkillType.MY_BALL]);
-    const chance =
-      plain.intent.kind === "secure-ball" ? plain.intent.route.chance : NaN;
-    expect(plain.value - myBall.value).toBeCloseTo(4 * 5 * 2 * chance, 6);
+    expect(plain.value - myBall.value).toBeCloseTo((4 * 5 * 2 * 5) / 6, 6);
   });
 
   it("hands the ball from a slow carrier to a quick team-mate when pace counts", async () => {

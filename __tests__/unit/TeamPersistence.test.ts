@@ -1,16 +1,13 @@
+import type * as FirestoreModule from "firebase/firestore";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { RosterName, type Team } from "../../src/types/Team";
 
-vi.mock("firebase/firestore", async () => {
+vi.mock("firebase/firestore", async (importOriginal) => {
+  const original = await importOriginal<typeof FirestoreModule>();
   const fake = await import("../utils/fakeTeamCloud");
-  return fake.firestoreFake;
+  return { ...original, ...fake.firestoreFake };
 });
-
-vi.mock("../../src/firebase/config", () => ({
-  getDb: vi.fn(() => ({})),
-  isFirebaseConfigured: vi.fn(() => true),
-}));
 
 import { FirebaseError } from "firebase/app";
 import { runTransaction } from "firebase/firestore";
@@ -41,28 +38,53 @@ function makeTeam(id: string, name = id): Team {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+function storageFailingOnce(real: Storage): Storage {
+  let failed = false;
+  return {
+    get length() {
+      return real.length;
+    },
+    key: (index) => real.key(index),
+    getItem: (key) => real.getItem(key),
+    removeItem: (key) => {
+      real.removeItem(key);
+    },
+    clear: () => {
+      real.clear();
+    },
+    setItem: (key, value) => {
+      if (!failed) {
+        failed = true;
+        throw new Error("Storage is unavailable");
+      }
+      real.setItem(key, value);
+    },
+  };
+}
+
 beforeEach(() => {
+  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
+  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "bloodbowl-test.firebaseapp.com");
+  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "bloodbowl-test");
+  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
   localStorage.clear();
   setTeamRepository(null);
   vi.clearAllMocks();
   resetTeamCloud();
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
 describe("signed-out persistence", () => {
   it("reports a failed deletion and keeps the local team", () => {
     const team = createComputerTeam({ rosterName: RosterName.ORC, name: "Local team", primaryColour: 0x224488, advancementMode: "advanced-league" });
     saveTeams([team]);
-    const write = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementationOnce(() => {
-        throw new Error("Storage is unavailable");
-      });
-    try {
-      expect(() => deleteTeam(team.id)).toThrow("Storage is unavailable");
-      expect(loadTeams().map((saved) => saved.id)).toEqual([team.id]);
-    } finally {
-      write.mockRestore();
-    }
+    vi.stubGlobal("localStorage", storageFailingOnce(localStorage));
+    expect(() => deleteTeam(team.id)).toThrow("Storage is unavailable");
+    expect(loadTeams().map((saved) => saved.id)).toEqual([team.id]);
   });
 
   it("saves and loads through localStorage", () => {

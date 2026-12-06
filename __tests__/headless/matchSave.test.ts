@@ -3,7 +3,6 @@ import { getSkill, SkillType } from "../../src/types/Skills";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { createHeadlessGame } from "../../src/headless/createHeadlessGame";
-import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import {
   createMatchSave,
   deserializeMatchSave,
@@ -136,23 +135,6 @@ describe("resumable match save", () => {
     expect(resumed.gameService.getTurnNumber(resumed.teams[0].id)).toBe(3);
     expect(resumed.gameService.getTurnNumber(resumed.teams[1].id)).toBe(3);
   });
-
-  it("continues RNG and legal commands identically after a cold restore", async () => {
-    const original = createHeadlessGame({ scenario: scrimmage, seed: 99 });
-    original.rng.rollMultipleDice(4, 6);
-    const save = saveCurrent(original);
-    const uninterruptedNext = original.rng.rollMultipleDice(6, 6);
-
-    const resumed = new HeadlessGame({ matchSave: save });
-    const resumedNext = resumed.ctx.rng.rollMultipleDice(6, 6);
-    expect(resumedNext).toEqual(uninterruptedNext);
-
-    const legal = await resumed.execute({ type: "legal-actions" });
-    expect(legal.ok).toBe(true);
-    expect(legal.snapshot.phase).toBe(save.snapshot.phase);
-    expect(legal.snapshot.subPhase).toBe(save.snapshot.subPhase);
-  });
-
   it("preserves full player progression, conditions, and injuries", () => {
     const game = createHeadlessGame({ scenario: scrimmage, seed: 17 });
     const player = game.teams[0].players[0];

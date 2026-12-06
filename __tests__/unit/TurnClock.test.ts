@@ -14,13 +14,9 @@ const base = (over: Partial<TimerState>): TimerState => ({
 });
 
 describe("turn clock resume", () => {
-  it("deducts the paused duration from the pauser's bank", () => {
-    const { remainingBankMs } = computeResume(base({}), "alice", 40_000);
+  it("deducts the paused duration from the pauser's bank and pushes the deadline out by it", () => {
+    const { remainingBankMs, newDeadline } = computeResume(base({}), "alice", 40_000);
     expect(remainingBankMs).toBe(5 * 60_000 - 30_000);
-  });
-
-  it("pushes the deadline out by the paused duration (no turn time lost)", () => {
-    const { newDeadline } = computeResume(base({}), "alice", 40_000);
     expect(newDeadline).toBe(100_000 + 30_000);
   });
 
@@ -37,11 +33,10 @@ describe("no time limit (turnSeconds sentinel)", () => {
     expect(nextTurnDeadline(120, 1000)).toBe(1000 + 120_000);
   });
 
-  it("returns null when turnSeconds is 0 (no time limit)", () => {
-    expect(nextTurnDeadline(0, 1000)).toBeNull();
-  });
-
-  it("returns null for any non-positive turnSeconds (defensive)", () => {
-    expect(nextTurnDeadline(-5, 1000)).toBeNull();
-  });
+  it.each([0, -5])(
+    "returns null when turnSeconds is %i (no time limit)",
+    (turnSeconds) => {
+      expect(nextTurnDeadline(turnSeconds, 1000)).toBeNull();
+    }
+  );
 });

@@ -1,7 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { RosterName } from "../../src/types/Team";
-import { runMatch } from "../../src/simulation/runMatch";
+import { runMatch, type MatchRecording } from "../../src/simulation/runMatch";
 import { plannerCoach } from "../../src/simulation/ai/planner";
 import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -17,6 +17,43 @@ import { createCoachRng } from "../../src/simulation/rng";
 
 const die = (type: "pow" | "skull") => ({ type, icon: "", label: type });
 
+type Step = MatchRecording["steps"][number];
+
+const isCarrierStepAfterRun = (steps: Step[], step: Step, index: number) => {
+  const before = steps[index - 1];
+  return (
+    index > 0 &&
+    step.command.type === "move" &&
+    step.note?.startsWith("moves the ball carrier") === true &&
+    before?.command.type === "move" &&
+    before.note?.startsWith("runs in to score") === true
+  );
+};
+
+async function firstBlock(game: HeadlessGame, decisions: number) {
+  const rng = createCoachRng(1);
+  for (let i = 0; i < decisions; i++) {
+    const point = await enumerateDecision(game, null);
+    const { index } = await plannerCoach.choose({
+      game,
+      snapshot: game.snapshot(),
+      point,
+      rng,
+    });
+    const { commands } = fixtureValue(point.candidates[index]);
+    for (const command of commands) {
+      const response = await game.execute(command);
+      expect(response.ok).toBe(true);
+      if (command.type === "block") {
+        const dice = fixtureValue(response.pendingDecision);
+        if (dice.type !== "block-dice") throw new Error("Expected block dice");
+        return { command, dice };
+      }
+    }
+  }
+  throw new Error("the planner never blocked the carrier");
+}
+
 describe("the planner's scoring run", () => {
   it("never abandons a run it has started for a carrier step", async () => {
     const recording = await runMatch({
@@ -26,15 +63,8 @@ describe("the planner's scoring run", () => {
       rosters: [RosterName.ORC, RosterName.HUMAN],
       coaches: [plannerCoach, heuristicCoach],
     });
-    const abandoned = recording.steps.filter(
-      (step, i) =>
-        i > 0 &&
-        step.command.type === "move" &&
-        step.note?.startsWith("moves the ball carrier") &&
-        fixtureValue(recording.steps[i - 1]).command.type === "move" &&
-        fixtureValue(recording.steps[i - 1]).note?.startsWith(
-          "runs in to score"
-        )
+    const abandoned = recording.steps.filter((step, i) =>
+      isCarrierStepAfterRun(recording.steps, step, i)
     );
     expect(abandoned.map((step) => step.label)).toEqual([]);
   }, 60_000);
@@ -281,58 +311,18 @@ describe("the planner's hit on their carrier", () => {
       },
       seed: 1,
     });
-    const rng = createCoachRng(1);
-    for (let i = 0; i < 30; i++) {
-      const point = await enumerateDecision(game, null);
-      const { index } = await plannerCoach.choose({
-        game,
-        snapshot: game.snapshot(),
-        point,
-        rng,
-      });
-      const commands = fixtureValue(point.candidates[index]).commands;
-      for (const command of commands) {
-        const response = await game.execute(command);
-        expect(response.ok).toBe(true);
-        if (command.type !== "block") continue;
-        expect(response.pendingDecision).toMatchObject({ type: "block-dice" });
-        const dice = fixtureValue(response.pendingDecision);
-        if (dice.type !== "block-dice") throw new Error("Expected block dice");
-        expect(dice.options).toHaveLength(2);
-        return;
-      }
-    }
-    throw new Error("the planner never blocked the carrier");
+    const { dice } = await firstBlock(game, 30);
+    expect(dice.options).toHaveLength(2);
   });
 
   it("brings the assist up first, so the blitz throws two dice", async () => {
     const game = carrierGame({ x: 10, y: 5 });
-    const rng = createCoachRng(1);
     const helper = game.ctx.teams[0].players[1];
-    for (let i = 0; i < 20; i++) {
-      const point = await enumerateDecision(game, null);
-      const { index } = await plannerCoach.choose({
-        game,
-        snapshot: game.snapshot(),
-        point,
-        rng,
-      });
-      const commands = fixtureValue(point.candidates[index]).commands;
-      for (const command of commands) {
-        const response = await game.execute(command);
-        expect(response.ok).toBe(true);
-        if (command.type !== "block") continue;
-        expect(command.attackerId).toBe(
-          fixtureValue(game.ctx.teams[0].players[0]).id
-        );
-        expect(fixtureValue(helper).gridPosition?.x).toBe(9);
-        expect(response.pendingDecision).toMatchObject({ type: "block-dice" });
-        const dice = fixtureValue(response.pendingDecision);
-        if (dice.type !== "block-dice") throw new Error("Expected block dice");
-        expect(dice.options).toHaveLength(2);
-        return;
-      }
-    }
-    throw new Error("the planner never blocked the carrier");
+    const { command, dice } = await firstBlock(game, 20);
+    expect(command.attackerId).toBe(
+      fixtureValue(game.ctx.teams[0].players[0]).id
+    );
+    expect(fixtureValue(helper).gridPosition?.x).toBe(9);
+    expect(dice.options).toHaveLength(2);
   });
 });
