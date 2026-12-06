@@ -12,7 +12,7 @@ const otherSide = (side: 0 | 1): 0 | 1 => (side === 0 ? 1 : 0);
 
 const ROSTERS = new Set<string>(Object.values(RosterName));
 
-export interface DriveTally {
+interface DriveTally {
   turns: number;
   scored: number;
   kept: number;
@@ -66,7 +66,7 @@ interface Open {
   marked: boolean;
 }
 
-export function watchDrives(
+function watchDrives(
   game: HeadlessGame,
   tallies: [DriveTally, DriveTally]
 ) {
@@ -167,7 +167,7 @@ export function watchDrives(
 const USAGE =
   "Usage: drives.ts <stage directory> [roster] [--shard i/n], with 0 <= i < n";
 
-export function driveArgs(argv: string[]) {
+function driveArgs(argv: string[]) {
   const [dir, ...rest] = argv;
   if (!dir) throw new Error(USAGE);
   const at = rest.indexOf("--shard");

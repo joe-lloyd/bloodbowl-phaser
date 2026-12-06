@@ -59,7 +59,14 @@
     "src/boundary/layerUnpackWorker.ts",
     "gallery/vite.config.ts",
     "studio/app/main.tsx",
-    "training/app/main.tsx"
+    "training/app/main.tsx",
+    "scripts/coach/advanced-study/probes.ts",
+    "scripts/coach/policy-lab/defence.ts",
+    "scripts/coach/policy-lab/drives.ts",
+    "scripts/coach/policy-lab/gate.ts",
+    "scripts/coach/policy-lab/outcomes.ts",
+    "scripts/coach/policy-lab/scorecard.ts",
+    "scripts/e2e-coverage.ts"
   ],
   "supportEntry": ["training/server/main.ts"],
   "ignoreBinaries": ["adb"],

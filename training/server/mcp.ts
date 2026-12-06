@@ -9,7 +9,7 @@ const text = (value: string, isError = false) => ({
   isError,
 });
 
-export function mcpServer(handlers: ToolHandlers): McpServer {
+function mcpServer(handlers: ToolHandlers): McpServer {
   const server = new McpServer({ name: "training-ground", version: "1.0.0" });
   for (const name of TOOL_NAMES) {
     const { description, input } = TOOLS[name];

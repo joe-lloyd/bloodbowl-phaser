@@ -22,22 +22,7 @@
       "count": 10
     }
   },
-  "__tests__/headless/blitzMoveBlockMove.test.ts": {
-    "unicorn-js/prefer-includes-over-repeated-comparisons": {
-      "count": 2
-    }
-  },
-  "__tests__/headless/driveTransition.test.ts": {
-    "unicorn-js/prefer-includes-over-repeated-comparisons": {
-      "count": 1
-    }
-  },
   "__tests__/headless/kickoffKicks.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
-  "__tests__/headless/loner-block-reroll.test.ts": {
     "no-implicit-coercion": {
       "count": 1
     }
@@ -60,19 +45,6 @@
   "__tests__/headless/veteran-reroll.test.ts": {
     "no-implicit-coercion": {
       "count": 1
-    }
-  },
-  "__tests__/integration/charge-click-to-move.test.ts": {
-    "no-empty-function": {
-      "count": 3
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 4
-    }
-  },
-  "__tests__/integration/developmentSeed.test.ts": {
-    "typescript/no-floating-promises": {
-      "count": 4
     }
   },
   "__tests__/integration/kickoff-ball-in-the-air.test.ts": {
@@ -115,19 +87,6 @@
       "count": 1
     }
   },
-  "__tests__/integration/sandbox-seed-replay.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "__tests__/integration/secure-ball-click-to-move.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "__tests__/integration/teamAdvancementModes.journey.test.ts": {
     "no-restricted-properties": {
       "count": 1
@@ -155,11 +114,6 @@
       "count": 1
     }
   },
-  "__tests__/network/houseBotPotion.test.ts": {
-    "no-implicit-coercion": {
-      "count": 2
-    }
-  },
   "__tests__/network/kickoffOpening.test.ts": {
     "max-params": {
       "count": 1
@@ -171,11 +125,6 @@
       "count": 1
     },
     "typescript/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
-  "__tests__/network/lockstep-reload-midmove.test.ts": {
-    "no-unused-expressions": {
       "count": 1
     }
   },
@@ -201,14 +150,6 @@
       "count": 2
     }
   },
-  "__tests__/network/networkedKickoffStep.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 10
-    },
-    "typescript/require-await": {
-      "count": 1
-    }
-  },
   "__tests__/network/onlineComputerCoach.test.ts": {
     "max-params": {
       "count": 1
@@ -226,28 +167,6 @@
     },
     "typescript/require-await": {
       "count": 1
-    }
-  },
-  "__tests__/network/onlineHudCards.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/network/otherCoachPrompt.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 5
     }
   },
   "__tests__/network/pregame-purchases.test.ts": {
@@ -268,14 +187,6 @@
       "count": 5
     },
     "typescript/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
-  "__tests__/network/waitingLabel.test.ts": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -320,70 +231,12 @@
       "count": 1
     }
   },
-  "__tests__/setup/FormationManager.test.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 6
-    },
-    "typescript/prefer-nullish-coalescing": {
-      "count": 1
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/setup/PlayerPlacementController.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 21
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-class-instance-assignment": {
-      "count": 1
-    },
-    "typescript/unbound-method": {
-      "count": 8
-    }
-  },
   "__tests__/setup/vitest-setup.ts": {
     "max-params": {
       "count": 1
     },
     "typescript/no-extraneous-class": {
       "count": 6
-    }
-  },
-  "__tests__/simulation/coachKickoffMoves.test.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/PlayerInfoPanel.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 5
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 9
-    }
-  },
-  "__tests__/unit/Presence.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
     }
   },
   "__tests__/unit/TeamPersistence.test.ts": {
@@ -400,67 +253,9 @@
       "count": 1
     }
   },
-  "__tests__/unit/announcer.test.tsx": {
-    "no-unused-expressions": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/ballMovementLog.test.tsx": {
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/biteTargetPrompt.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 9
-    }
-  },
-  "__tests__/unit/blockCardViewer.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/blockDialogsCloseForOtherCoach.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 4
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/blockDiceDialogBrawler.test.tsx": {
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/cardAndLogLandTogether.test.tsx": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
   "__tests__/unit/careerStats.test.ts": {
     "typescript/consistent-type-assertions": {
       "count": 1
-    }
-  },
-  "__tests__/unit/competitionActiveMembership.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-floating-promises": {
-      "count": 6
     }
   },
   "__tests__/unit/competitionBuilderComputer.test.tsx": {
@@ -518,73 +313,6 @@
       "count": 1
     }
   },
-  "__tests__/unit/competitionViewAllLink.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/competitionViewComputer.test.tsx": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 4
-    },
-    "typescript/require-await": {
-      "count": 8
-    }
-  },
-  "__tests__/unit/competitionViewLaunch.test.tsx": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/competitionViewLeagueRounds.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 8
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/competitionViewPenalties.test.tsx": {
-    "typescript/require-await": {
-      "count": 7
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
   "__tests__/unit/competitionWithdrawal.test.ts": {
     "max-params": {
       "count": 1
@@ -618,61 +346,9 @@
       "count": 1
     }
   },
-  "__tests__/unit/connectionSlow.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/controllers/CameraController.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/controllers/DiceController.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/controllers/GameplayInteractionController.movement.test.ts": {
-    "typescript/require-await": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/controllers/GameplayInteractionController.order.test.ts": {
-    "no-empty-function": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/controllers/GameplayInteractionController.selection.test.ts": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "__tests__/unit/controllers/PickupController.test.ts": {
     "no-empty-function": {
       "count": 1
-    }
-  },
-  "__tests__/unit/controllers/controllerFixtures.ts": {
-    "typescript/no-invalid-void-type": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/controllers/rendererFixtures.ts": {
-    "typescript/no-invalid-void-type": {
-      "count": 14
     }
   },
   "__tests__/unit/core/GameFlowManager.test.ts": {
@@ -687,340 +363,6 @@
     },
     "typescript/require-await": {
       "count": 12
-    }
-  },
-  "__tests__/unit/decisionDialogsClose.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/decisionDock.test.tsx": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 26
-    }
-  },
-  "__tests__/unit/decisionDockInterception.test.tsx": {
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/decisionsWaitForDice.test.tsx": {
-    "typescript/require-await": {
-      "count": 24
-    }
-  },
-  "__tests__/unit/diceLogLanding.test.tsx": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/diceStoppedEarly.test.ts": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 5
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/diceTrayArmourInjury.test.tsx": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/diceTrayClear.test.tsx": {
-    "no-empty-function": {
-      "count": 5
-    },
-    "typescript/require-await": {
-      "count": 10
-    }
-  },
-  "__tests__/unit/diceTrayEarlyBlockChoice.test.tsx": {
-    "no-empty-function": {
-      "count": 5
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/diceTrayEarlyMark.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 9
-    }
-  },
-  "__tests__/unit/diceTrayFallPace.test.tsx": {
-    "no-empty-function": {
-      "count": 5
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/diceTrayFallback.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/diceTrayLaterDrive.test.tsx": {
-    "no-empty-function": {
-      "count": 5
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/diceTrayQueueFull.test.tsx": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/diceTrayQueuedBlockChoice.test.tsx": {
-    "no-empty-function": {
-      "count": 5
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 9
-    }
-  },
-  "__tests__/unit/disconnectOneBanner.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/docs-check.test.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/elements/Dugout.test.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "no-empty-function": {
-      "count": 2
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 18
-    }
-  },
-  "__tests__/unit/elements/InteractiveHitArea.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 4
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/elements/Pitch.crowdHighlight.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/elements/ballSprite.test.ts": {
-    "no-empty-function": {
-      "count": 11
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/elements/ballTrail.test.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 8
-    }
-  },
-  "__tests__/unit/elements/pitchExits.test.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 17
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/foulAssistsDialog.test.tsx": {
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/gameHudMatchOptions.test.tsx": {
-    "no-empty-function": {
-      "count": 3
-    },
-    "no-restricted-properties": {
-      "count": 2
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 22
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/halfTimeCard.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/hotkeys.test.tsx": {
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/hudRects.test.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/hudTabs.test.tsx": {
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/kickoffEventOverlay.test.tsx": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/kickoffSandboxOverlay.test.tsx": {
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/kickoffTableDialog.test.tsx": {
-    "typescript/require-await": {
-      "count": 8
     }
   },
   "__tests__/unit/leagueTreasury.test.ts": {
@@ -1064,66 +406,6 @@
       "count": 1
     }
   },
-  "__tests__/unit/menuSignIn.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-extraneous-class": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 17
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/managers/BallManager.test.ts": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 5
-    },
-    "typescript/no-explicit-any": {
-      "count": 4
-    },
-    "typescript/no-floating-promises": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 8
-    },
-    "typescript/no-unsafe-call": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 10
-    }
-  },
-  "__tests__/unit/managers/BlockManager.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 7
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 3
-    }
-  },
   "__tests__/unit/managers/TurnManager.test.ts": {
     "no-empty-function": {
       "count": 2
@@ -1132,61 +414,12 @@
       "count": 1
     }
   },
-  "__tests__/unit/managers/WeatherManager.test.ts": {
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    }
-  },
   "__tests__/unit/matchAutosave.test.ts": {
     "typescript/consistent-type-assertions": {
       "count": 15
     },
     "typescript/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "__tests__/unit/matchInformation.test.tsx": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 18
-    }
-  },
-  "__tests__/unit/matchOptionsMenuComponent.test.tsx": {
-    "react/forbid-elements": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
-    },
-    "typescript/require-await": {
-      "count": 38
-    }
-  },
-  "__tests__/unit/matchOptionsMenuVisualBaseline.test.tsx": {
-    "no-empty-function": {
-      "count": 3
-    },
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/matchResultsScreen.test.tsx": {
-    "typescript/consistent-type-imports": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
     }
   },
   "__tests__/unit/matchResultsScreenFixtures.test.tsx": {
@@ -1259,11 +492,6 @@
       "count": 2
     }
   },
-  "__tests__/unit/matchStyle.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "__tests__/unit/network/firestoreTransport.test.ts": {
     "no-empty-function": {
       "count": 2
@@ -1289,20 +517,6 @@
       "count": 1
     }
   },
-  "__tests__/unit/onlineCoinFlip.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 10
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 7
-    },
-    "typescript/require-await": {
-      "count": 21
-    }
-  },
   "__tests__/unit/onlineDialogVisibility.test.tsx": {
     "typescript/consistent-type-assertions": {
       "count": 6
@@ -1312,45 +526,6 @@
     },
     "typescript/require-await": {
       "count": 19
-    }
-  },
-  "__tests__/unit/onlineLobbySettingsPanel.test.tsx": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "typescript/await-thenable": {
-      "count": 5
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-confusing-void-expression": {
-      "count": 5
-    },
-    "typescript/require-await": {
-      "count": 2
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/onlineWaitingSide.test.tsx": {
-    "no-empty-function": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 9
-    }
-  },
-  "__tests__/unit/ownConnection.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
     }
   },
   "__tests__/unit/persistence/teamLibraryGuards.test.ts": {
@@ -1386,79 +561,6 @@
       "count": 2
     }
   },
-  "__tests__/unit/playerActionMenuTurnover.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/playerInfoStatusAfterDice.test.tsx": {
-    "typescript/require-await": {
-      "count": 18
-    }
-  },
-  "__tests__/unit/pregameInducements.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    },
-    "typescript/no-unsafe-class-instance-assignment": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 8
-    }
-  },
-  "__tests__/unit/presentation/carrierMarkerDriveReset.test.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 2
-    },
-    "typescript/no-unsafe-call": {
-      "count": 6
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 7
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/presentation/dropAwaitsEngine.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-call": {
-      "count": 4
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 21
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
   "__tests__/unit/progression/randomSkillReroll.test.ts": {
     "no-restricted-properties": {
       "count": 1
@@ -1473,46 +575,6 @@
     },
     "typescript/no-unsafe-argument": {
       "count": 1
-    }
-  },
-  "__tests__/unit/purchasePlanner.test.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/purchasePlannerAfterFixture.test.ts": {
-    "max-params": {
-      "count": 3
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/rerollDialogTeamButton.test.tsx": {
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/rollBanner.test.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/rollBannerMoment.test.tsx": {
-    "typescript/require-await": {
-      "count": 7
     }
   },
   "__tests__/unit/rules/actionAvailability.test.ts": {
@@ -1545,93 +607,12 @@
       "count": 2
     }
   },
-  "__tests__/unit/scenes/boardInput.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/scenes/matchCamera.test.ts": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/seeding/competitionFixtures.test.ts": {
-    "typescript/prefer-optional-chain": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/seeding/validateSeeds.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "__tests__/unit/selfManagedSeason.test.ts": {
     "max-params": {
       "count": 1
     },
     "typescript/no-floating-promises": {
       "count": 1
-    }
-  },
-  "__tests__/unit/sentOffCard.test.tsx": {
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/services/GameService.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-explicit-any": {
-      "count": 5
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 5
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/services/GameServiceMovement.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    },
-    "typescript/no-explicit-any": {
-      "count": 6
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 4
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/services/GameServiceSetupSwitch.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/services/KickoffVerification.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/no-explicit-any": {
-      "count": 3
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 3
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 4
     }
   },
   "__tests__/unit/sevensRuleset.test.ts": {
@@ -1648,204 +629,9 @@
       "count": 2
     }
   },
-  "__tests__/unit/sidelineLayout.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/sidelineStaff.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 4
-    }
-  },
   "__tests__/unit/skill-catalog.test.ts": {
     "typescript/consistent-type-assertions": {
       "count": 2
-    }
-  },
-  "__tests__/unit/soundTeardown.test.ts": {
-    "no-empty": {
-      "count": 1
-    },
-    "no-empty-function": {
-      "count": 1
-    },
-    "no-restricted-globals": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 27
-    },
-    "typescript/no-explicit-any": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-member-access": {
-      "count": 2
-    },
-    "typescript/no-unsafe-return": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/soundTestPageNavigation.test.tsx": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/teamManagementComputer.test.tsx": {
-    "no-empty-function": {
-      "count": 3
-    },
-    "typescript/no-floating-promises": {
-      "count": 3
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/testing/coverage.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/testing/scenarioCase.test.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/turnCatchUpCard.test.tsx": {
-    "typescript/require-await": {
-      "count": 12
-    }
-  },
-  "__tests__/unit/turnClockNoTimeLimit.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 7
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 11
-    },
-    "typescript/unbound-method": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/turnClockOwnDecision.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 17
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 12
-    }
-  },
-  "__tests__/unit/turnClockPauses.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 37
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 53
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/turnClockStrip.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 6
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 3
-    },
-    "unicorn-js/no-for-each": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/turnClockTimeUp.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 5
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/turnIndicator.test.tsx": {
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/turnoverPace.test.tsx": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "typescript/require-await": {
-      "count": 4
-    }
-  },
-  "__tests__/unit/ui/AvailableHires.test.tsx": {
-    "no-empty-function": {
-      "count": 6
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 7
-    }
-  },
-  "__tests__/unit/ui/KickoffEventOverlay.test.tsx": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 3
-    }
-  },
-  "__tests__/unit/ui/LeagueTeamProgress.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 6
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 8
     }
   },
   "__tests__/unit/ui/PlayerDevelopment.test.tsx": {
@@ -1868,28 +654,6 @@
       "count": 2
     }
   },
-  "__tests__/unit/ui/PlayerPage.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/ui/PlayerPageSprite.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
   "__tests__/unit/ui/TeamBuilder.test.tsx": {
     "no-empty-function": {
       "count": 7
@@ -1907,86 +671,6 @@
       "count": 1
     }
   },
-  "__tests__/unit/ui/TeamBuilderLibraryFailure.test.tsx": {
-    "no-empty-function": {
-      "count": 3
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-misused-spread": {
-      "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 10
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/ui/TeamBuilderRouteLoad.test.tsx": {
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 8
-    }
-  },
-  "__tests__/unit/ui/TeamManagement.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 4
-    },
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
-  "__tests__/unit/ui/TeamRoster.test.tsx": {
-    "no-empty-function": {
-      "count": 18
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/require-await": {
-      "count": 14
-    }
-  },
-  "__tests__/unit/ui/TeamSelect.test.tsx": {
-    "typescript/no-floating-promises": {
-      "count": 3
-    },
-    "typescript/require-await": {
-      "count": 8
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    }
-  },
-  "__tests__/unit/ui/TeamStatsOverview.test.tsx": {
-    "typescript/require-await": {
-      "count": 2
-    }
-  },
-  "__tests__/unit/useTeamLibrary.test.tsx": {
-    "no-empty-function": {
-      "count": 4
-    },
-    "react/refs": {
-      "count": 1
-    },
-    "typescript/require-await": {
-      "count": 5
-    }
-  },
   "__tests__/unit/validators/FoulValidator.test.ts": {
     "max-params": {
       "count": 1
@@ -1999,16 +683,6 @@
     },
     "typescript/no-unsafe-return": {
       "count": 1
-    }
-  },
-  "__tests__/unit/waitingBanner.test.tsx": {
-    "typescript/require-await": {
-      "count": 6
-    }
-  },
-  "__tests__/unit/wordingSlips.test.tsx": {
-    "typescript/require-await": {
-      "count": 5
     }
   },
   "__tests__/utils/inducement-helpers.ts": {
@@ -2032,58 +706,6 @@
   "__tests__/utils/test-builders.ts": {
     "max-params": {
       "count": 1
-    },
-    "typescript/no-redundant-type-constituents": {
-      "count": 1
-    }
-  },
-  "__tests__/utils/test-helpers.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 1
-    }
-  },
-  "e2e/browser/armour-injury-throws.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 1
-    }
-  },
-  "e2e/browser/bloodlust-bite-reaction.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 6
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 3
-    }
-  },
-  "e2e/browser/camera-framing.e2e.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 8
-    }
-  },
-  "e2e/browser/computer-dice-log.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    },
-    "typescript/no-unsafe-assignment": {
-      "count": 1
-    },
-    "typescript/no-unsafe-return": {
-      "count": 2
     }
   },
   "e2e/browser/computer-match-save.e2e.ts": {
@@ -2102,121 +724,14 @@
       "count": 1
     }
   },
-  "e2e/browser/crowd-push-highlight.e2e.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "e2e/browser/decision-dock.e2e.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
-  "e2e/browser/friendly-short-team.e2e.ts": {
-    "no-unsafe-optional-chaining": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    }
-  },
-  "e2e/browser/half-time-card.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "e2e/browser/kickoff-ball-in-the-air.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "e2e/browser/kickoff-charge.e2e.ts": {
     "no-restricted-properties": {
       "count": 1
     }
   },
-  "e2e/browser/kickoff-reveal.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "e2e/browser/later-drive-kickoff.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "e2e/browser/match-strip.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 3
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 1
-    },
-    "unicorn/prefer-dom-node-text-content": {
-      "count": 1
-    }
-  },
-  "e2e/browser/opening.e2e.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 3
-    },
-    "no-unsafe-optional-chaining": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 7
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "e2e/browser/other-coach-move.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
   "e2e/browser/phone-layout.e2e.ts": {
     "typescript/consistent-type-assertions": {
       "count": 2
-    }
-  },
-  "e2e/browser/pitch-exits.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 4
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 2
-    }
-  },
-  "e2e/browser/pitch-geometry.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 6
-    }
-  },
-  "e2e/browser/player-sprite.e2e.ts": {
-    "typescript/no-non-null-assertion": {
-      "count": 10
     }
   },
   "e2e/browser/post-match-management.e2e.ts": {
@@ -2230,52 +745,9 @@
       "count": 4
     }
   },
-  "e2e/browser/razzle-dazzle.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "e2e/browser/roll-banner.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    }
-  },
-  "e2e/browser/score-run-prompts.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 4
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 6
-    }
-  },
   "e2e/browser/secure-the-ball.e2e.ts": {
     "typescript/consistent-type-assertions": {
       "count": 1
-    }
-  },
-  "e2e/browser/sent-off-card.e2e.ts": {
-    "no-unsafe-optional-chaining": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "e2e/browser/setup-drop-no-flashback.e2e.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 3
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 9
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 6
     }
   },
   "e2e/browser/setup-grid-pick.e2e.ts": {
@@ -2306,27 +778,6 @@
       "count": 1
     }
   },
-  "e2e/browser/sports-wizard.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "e2e/browser/stalling.e2e.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "e2e/browser/team-builder-layout.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 1
-    },
-    "typescript/no-deprecated": {
-      "count": 1
-    }
-  },
   "e2e/browser/team-edit-refresh.e2e.ts": {
     "no-restricted-properties": {
       "count": 1
@@ -2353,11 +804,6 @@
   },
   "e2e/engine/scenario-cases.e2e.ts": {
     "no-empty-pattern": {
-      "count": 1
-    }
-  },
-  "e2e/engine/smoke.e2e.ts": {
-    "typescript/require-await": {
       "count": 1
     }
   },
@@ -2530,11 +976,6 @@
   "e2e/support/browserRunner.ts": {
     "max-params": {
       "count": 1
-    }
-  },
-  "e2e/support/camera.ts": {
-    "typescript/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "e2e/support/engineTest.ts": {
@@ -3691,14 +2132,11 @@
     "no-restricted-properties": {
       "count": 1
     },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    },
     "typescript/no-unsafe-return": {
       "count": 1
     },
     "typescript/prefer-nullish-coalescing": {
-      "count": 2
+      "count": 1
     }
   },
   "src/game/managers/MovementManager.ts": {
@@ -3788,9 +2226,6 @@
   },
   "src/game/managers/WeatherManager.ts": {
     "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
       "count": 1
     }
   },
@@ -4967,7 +3402,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 14
+      "count": 13
     }
   },
   "src/services/gameService/activation.ts": {
@@ -5027,7 +3462,7 @@
   },
   "src/services/interfaces/IGameService.ts": {
     "typescript/consistent-type-imports": {
-      "count": 21
+      "count": 20
     }
   },
   "src/services/rng/RNGService.ts": {
@@ -5538,17 +3973,11 @@
     }
   },
   "src/testing/fixtures/rosterFixtures.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
     "typescript/consistent-type-imports": {
       "count": 2
     },
     "typescript/no-unnecessary-condition": {
-      "count": 9
+      "count": 6
     }
   },
   "src/testing/fixtures/validateFixtures.ts": {
@@ -5828,11 +4257,6 @@
   },
   "src/ui/components/common/SignInDialog.tsx": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/ui/components/common/TeamCrest.tsx": {
-    "react/only-export-components": {
       "count": 1
     }
   },
@@ -6359,11 +4783,6 @@
       "count": 1
     }
   },
-  "src/ui/components/pages/CompetitionHub.tsx": {
-    "typescript/no-misused-promises": {
-      "count": 2
-    }
-  },
   "src/ui/components/pages/CompetitionView.tsx": {
     "no-implicit-coercion": {
       "count": 1
@@ -6377,9 +4796,6 @@
   "src/ui/components/pages/LeagueTeamProgress.tsx": {
     "no-implicit-coercion": {
       "count": 1
-    },
-    "react/only-export-components": {
-      "count": 2
     },
     "sonarjs/no-duplicate-string": {
       "count": 1
@@ -6551,11 +4967,6 @@
       "count": 1
     }
   },
-  "src/ui/dice/animation.test.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/ui/hooks/useCoachProfile.ts": {
     "react/set-state-in-effect": {
       "count": 1
@@ -6700,9 +5111,6 @@
     },
     "react-hooks/exhaustive-deps": {
       "count": 3
-    },
-    "react/only-export-components": {
-      "count": 1
     },
     "react/purity": {
       "count": 1

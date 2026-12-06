@@ -9,7 +9,7 @@ import {
   positionAt,
 } from "./rosterFixtures";
 
-export interface DeclaredGrant {
+interface DeclaredGrant {
   player: string;
   skill: SkillType;
   reason: string;
@@ -19,7 +19,7 @@ type FixtureIssueKind = "redundant-grant" | "implausible-grant";
 
 type GrantJustification = "forced" | "declared";
 
-export interface FixtureIssue {
+interface FixtureIssue {
   ownerId: string;
   player: string;
   skill: SkillType;
@@ -42,7 +42,7 @@ interface FixtureGrantRecord {
   unfieldedNative?: { roster: RosterName; positionName: string };
 }
 
-export interface FixtureAudit {
+interface FixtureAudit {
   issues: FixtureIssue[];
   grants: FixtureGrantRecord[];
 }
@@ -60,7 +60,7 @@ function grantedSkills(placement: PlayerPlacement): SkillType[] {
   );
 }
 
-export interface AuditOptions {
+interface AuditOptions {
   defaultRoster?: RosterName;
 }
 
@@ -193,10 +193,4 @@ export function auditSetupFixtures(
   }
 
   return { issues, grants };
-}
-
-export function formatFixtureIssues(issues: FixtureIssue[]): string {
-  return issues
-    .map((issue) => `  ${issue.ownerId}: ${issue.message}`)
-    .join("\n");
 }

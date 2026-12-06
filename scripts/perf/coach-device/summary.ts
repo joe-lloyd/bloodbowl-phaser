@@ -16,7 +16,7 @@ export interface CellRun {
   minutes: number;
 }
 
-export interface CellSummary {
+interface CellSummary {
   name: string;
   samples: number;
   declarations: number;
@@ -43,7 +43,7 @@ const quarterP50 = (rows: readonly DecisionRow[], quarter: 0 | 3) => {
   return percentile(slice.map((row) => row.ms), 0.5);
 };
 
-export function summarizeCell(name: string, samples: number, rows: readonly DecisionRow[]): CellSummary {
+function summarizeCell(name: string, samples: number, rows: readonly DecisionRow[]): CellSummary {
   const declarations = rows.filter((row) => row.kind === "declaration").sort((a, b) => a.endedAt - b.endedAt);
   const n = declarations.length;
   const cut = n === 0 ? 0 : declarations.filter((row) => row.cut).length / n;

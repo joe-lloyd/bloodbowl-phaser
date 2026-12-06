@@ -283,18 +283,6 @@ function throwAt(bomb: Bomb, aim: Square): Activation {
   };
 }
 
-export function bombShortlist(c: Context, bomber: Player): Square[] {
-  return shortlist(bombFor(c, bomber), shortThrowAims(bomber.gridPosition));
-}
-
-export function bombValue(c: Context, bomber: Player, aim: Square): number {
-  return resolve(bombFor(c, bomber), {
-    thrower: bomber,
-    target: aim,
-    depth: 0,
-  });
-}
-
 export function bombActivations(c: Context, bomber: Player): Activation[] {
   if (!standing(bomber)) return [];
   const bomb = bombFor(c, bomber);

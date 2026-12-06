@@ -25,7 +25,7 @@ function missChance(matches: number, used: number, size: number): number {
   );
 }
 
-export function richness(
+function richness(
   matches: number,
   uses: Iterable<number>,
   size: number

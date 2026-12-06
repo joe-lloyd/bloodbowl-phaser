@@ -11,14 +11,14 @@ import { type Coach } from "./coach";
 import { heuristicCoach } from "./coaches/heuristic";
 import { createCoachRng } from "./rng";
 
-export interface PuzzleResult {
+interface PuzzleResult {
   scored: boolean;
   turnover: boolean;
 
   end: GameSnapshot;
 }
 
-export interface Puzzle {
+interface Puzzle {
   id: string;
 
   goal: string;
@@ -59,7 +59,7 @@ function holder(end: GameSnapshot): "team1" | "team2" | null {
     : null;
 }
 
-export const PUZZLES: readonly Puzzle[] = [
+const PUZZLES: readonly Puzzle[] = [
   {
     id: "score-this-turn",
     goal: "Walk the carrier round the marker and score without a dodge.",
@@ -190,7 +190,7 @@ function hasTeamEvent(
   });
 }
 
-export async function playPuzzle(
+async function playPuzzle(
   puzzle: Puzzle,
   coach: Coach,
   seed: number

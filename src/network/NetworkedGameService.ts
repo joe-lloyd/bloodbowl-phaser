@@ -123,9 +123,6 @@ export class NetworkedGameService implements IGameService {
   getDiceController() {
     return this.inner.getDiceController();
   }
-  getArmourController() {
-    return this.inner.getArmourController();
-  }
   getInjuryController() {
     return this.inner.getInjuryController();
   }

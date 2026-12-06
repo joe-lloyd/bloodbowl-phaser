@@ -7,7 +7,6 @@ import {
 } from "../../data/RosterTemplates";
 import { positionByPlayerIndex } from "../../game/TeamFactory";
 import { byCodeUnit } from "../../game/core/order";
-import { type PlayerRef } from "../scenarioCase/types";
 
 type FixtureSource = "native" | "advancement" | "synthetic";
 
@@ -22,13 +21,6 @@ export interface FixtureCandidate extends RosterSlot {
   source: Exclude<FixtureSource, "synthetic">;
 
   access?: "primary" | "secondary";
-}
-
-export function refFor(
-  team: "team1" | "team2",
-  slot: Pick<RosterSlot, "playerIndex">
-): PlayerRef {
-  return `${team}:${String(slot.playerIndex)}` as PlayerRef;
 }
 
 function templateHasSkill(template: PlayerTemplate, skill: SkillType): boolean {
@@ -95,69 +87,6 @@ export function nativeFixtures(skill: SkillType): FixtureCandidate[] {
   return found;
 }
 
-export function advancementFixtures(skill: SkillType): FixtureCandidate[] {
-  const definition = SKILL_DEFINITIONS[skill];
-  if (!definition || definition.kind === "trait") return [];
-  const category = definition.category;
-  if (!category) return [];
-
-  const found: FixtureCandidate[] = [];
-  for (const rosterName of orderedRosters()) {
-    const roster = getRosterByRosterName(rosterName);
-    if (!roster) continue;
-    const positions = positionByPlayerIndex(rosterName);
-    for (const [playerIndex, positionName] of positions.entries()) {
-      const template = roster.playerTemplates.find(
-        (candidate) => candidate.positionName === positionName
-      );
-      if (!template || templateHasSkill(template, skill)) continue;
-      const access = template.primary.includes(category)
-        ? "primary"
-        : template.secondary.includes(category)
-          ? "secondary"
-          : null;
-      if (!access) continue;
-      if (
-        found.some(
-          (f) => f.roster === rosterName && f.positionName === positionName
-        )
-      ) {
-        continue;
-      }
-      found.push({
-        source: "advancement",
-        roster: rosterName,
-        positionName,
-        playerIndex,
-        access,
-      });
-    }
-  }
-  return found;
-}
-
-export function preferredFixture(skill: SkillType): FixtureCandidate | null {
-  return nativeFixtures(skill)[0] ?? advancementFixtures(skill)[0] ?? null;
-}
-
-export function resolveSkillFixture(
-  skill: SkillType,
-  opts: { preferRoster?: RosterName } = {}
-): FixtureCandidate | null {
-  const natives = nativeFixtures(skill);
-  const advancements = advancementFixtures(skill);
-  const preferred = opts.preferRoster;
-  if (preferred) {
-    const nativeOnPreferred = natives.find((f) => f.roster === preferred);
-    if (nativeOnPreferred) return nativeOnPreferred;
-    const advancementOnPreferred = advancements.find(
-      (f) => f.roster === preferred
-    );
-    if (advancementOnPreferred) return advancementOnPreferred;
-  }
-  return natives[0] ?? advancements[0] ?? null;
-}
-
 export function positionAt(
   rosterName: RosterName,
   playerIndex: number
@@ -181,7 +110,7 @@ export function nativeSkillsAt(
   );
 }
 
-export function ownsNatively(
+function ownsNatively(
   rosterName: RosterName,
   playerIndex: number,
   skill: SkillType

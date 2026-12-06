@@ -14,11 +14,10 @@ export type {
   
   ScenarioCase,
 } from "./types";
-export {  step, checkpointsForLayer } from "./types";
+export {  checkpointsForLayer } from "./types";
 
 export type {  LayerSupport } from "./validate";
 export {
-  validateScenarioCase,
   validateScenarioCases,
   assertValidScenarioCases,
   
@@ -26,8 +25,6 @@ export {
 
 ;
 export {
-  sortScenarioCases,
-  expandRuns,
   runsForLayer,
   findScenarioCase,
   findByRegressionId,
@@ -35,9 +32,3 @@ export {
   interactiveCases,
 } from "./registry";
 
-export {
-  isSeededScenario,
-  scenarioCaseFromLegacy,
-  scenarioCasesFromLegacy,
-  DEFAULT_LEGACY_SEED,
-} from "./legacy";

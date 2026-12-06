@@ -24,11 +24,11 @@ import { chooseFirstLinemanAsVeteran } from "../game/rules/veteran";
 import { APOTHECARY_COST, TEAM_REROLL_COST } from "../game/rules/sevensPrices";
 import { rosterSlug, seedMetadata, seedTeamId } from "./seedMeta";
 
-export const DRAFT_BUDGET = 600_000;
+const DRAFT_BUDGET = 600_000;
 const TARGET_SQUAD_SIZE = 8;
 const DESIRED_REROLLS = 2;
 
-export class SeedFixtureError extends Error {
+class SeedFixtureError extends Error {
   public readonly fixtureKey: string;
   public readonly violations: RosterViolation[];
   constructor(fixtureKey: string, violations: RosterViolation[]) {
@@ -98,7 +98,7 @@ const ADVANCEMENT_MODE_CYCLE: readonly TeamAdvancementMode[] = [
   "sevens-skill-selection",
 ];
 
-export function seedAdvancementMode(
+function seedAdvancementMode(
   rosterName: RosterName
 ): TeamAdvancementMode {
   if (PROGRESSED_ADVANCED_LEAGUE_ROSTERS.has(rosterName)) {
@@ -253,7 +253,7 @@ function trimToBudget(
   return { rerolls, apothecary };
 }
 
-export function teamFixtureKey(rosterName: RosterName): string {
+function teamFixtureKey(rosterName: RosterName): string {
   return rosterSlug(rosterName);
 }
 
@@ -275,7 +275,7 @@ function hirePicks(
   }
 }
 
-export function buildSeedTeam(rosterName: RosterName): Team {
+function buildSeedTeam(rosterName: RosterName): Team {
   const fixtureKey = teamFixtureKey(rosterName);
   const roster = getRosterByRosterName(rosterName);
   const plan = planSquad(roster, fixtureKey);

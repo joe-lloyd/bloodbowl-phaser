@@ -17,7 +17,7 @@ export interface PolicyJob extends StudyJob {
 
 const DEPLETED_EVERY = 8;
 
-export const carriesSkill = (team: Team, skill: string): boolean =>
+const carriesSkill = (team: Team, skill: string): boolean =>
   team.players.some((p) => p.skills.some((s) => s.type === skill));
 
 export function withSkill(

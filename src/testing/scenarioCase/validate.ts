@@ -335,7 +335,7 @@ function checkSyntheticGrants(scenarioCase: ScenarioCase, add: Add): void {
   }
 }
 
-export function validateScenarioCase(
+function validateScenarioCase(
   scenarioCase: ScenarioCase,
   support?: LayerSupport
 ): ValidationIssue[] {

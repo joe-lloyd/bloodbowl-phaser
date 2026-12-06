@@ -17,7 +17,6 @@ import { PassController } from "../game/controllers/PassController";
 import { CatchController } from "../game/controllers/CatchController";
 import { BallMovementController } from "../game/controllers/BallMovementController";
 import { DiceController } from "../game/controllers/DiceController";
-import { ArmourController } from "../game/controllers/ArmourController";
 import { InjuryController } from "../game/controllers/InjuryController";
 import {
   GameFlowManager,
@@ -120,10 +119,6 @@ export class GameService implements IGameService {
 
   public getDiceController(): DiceController {
     return this.diceController;
-  }
-
-  public getArmourController(): ArmourController {
-    return this.parts.armourController;
   }
 
   public getInjuryController(): InjuryController {

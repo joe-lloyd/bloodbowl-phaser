@@ -10,7 +10,7 @@ import { isEntry, replaySteps } from "./lab";
 
 const otherSide = (side: 0 | 1): 0 | 1 => (side === 0 ? 1 : 0);
 
-export interface DefenceTally {
+interface DefenceTally {
   turns: number;
   won: number;
   loose: number;
@@ -27,7 +27,7 @@ export interface DefenceTally {
   dice: Record<string, number>;
 }
 
-export const emptyDefence = (): DefenceTally => ({
+const emptyDefence = (): DefenceTally => ({
   turns: 0,
   won: 0,
   loose: 0,
@@ -57,7 +57,7 @@ const isReroll = (command: unknown) =>
   typeof command.type === "string" &&
   command.type.endsWith("-reroll-block");
 
-export function watchDefence(
+function watchDefence(
   game: HeadlessGame,
   tallies: [DefenceTally, DefenceTally]
 ) {

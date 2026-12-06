@@ -1,4 +1,4 @@
-export const DEFAULT_LEGACY_SEED = 1;
+const DEFAULT_LEGACY_SEED = 1;
 
 import { type Scenario } from "../../types/Scenario";
 import {
@@ -62,11 +62,11 @@ function setupLoadedCheckpoint(scenario: Scenario): ExpectedCheckpoint {
   };
 }
 
-export function isSeededScenario(scenario: Scenario): boolean {
+function isSeededScenario(scenario: Scenario): boolean {
   return typeof scenario.seed === "number" && Number.isFinite(scenario.seed);
 }
 
-export function scenarioCaseFromLegacy(scenario: Scenario): ScenarioCase {
+function scenarioCaseFromLegacy(scenario: Scenario): ScenarioCase {
   const seed = isSeededScenario(scenario)
     ? scenario.seed!
     : DEFAULT_LEGACY_SEED;

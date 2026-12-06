@@ -418,7 +418,6 @@ export { DecisionService } from "./DecisionService";
 export { withRerollOffer, spendTeamReroll, PRO_TARGET } from "./rerolls";
 export type {  RerollDeps } from "./rerolls";
 export type {
-  SkillRule,
   BlockResultContext,
   DodgeDeclaredContext,
   DodgeResolvedContext,

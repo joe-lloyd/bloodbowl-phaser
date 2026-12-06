@@ -1,21 +1,5 @@
 import type { LobbyDoc } from "./lobby";
 
-export function isPlayerOnline({
-  lobby,
-  uid,
-  thresholdMs,
-  now = Date.now(),
-}: {
-  lobby: LobbyDoc;
-  uid: string;
-  thresholdMs: number;
-  now?: number;
-}): boolean {
-  const last = lobby.players[uid]?.lastSeen;
-  if (last == null) return true;
-  return now - last <= thresholdMs;
-}
-
 const OPPONENT_SLOW_MS = 12_000;
 
 export const OPPONENT_DISCONNECT_MS = 20_000;

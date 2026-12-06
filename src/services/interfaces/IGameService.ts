@@ -12,7 +12,6 @@ import { PassController } from "@/game/controllers/PassController";
 import { CatchController } from "@/game/controllers/CatchController";
 import { BallMovementController } from "@/game/controllers/BallMovementController";
 import { DiceController } from "@/game/controllers/DiceController";
-import { ArmourController } from "@/game/controllers/ArmourController";
 import { InjuryController } from "@/game/controllers/InjuryController";
 import type { NextHalf } from "../gameService/matchFlow";
 import type { MoveStep } from "../../headless/protocol";
@@ -44,7 +43,6 @@ export interface IGameService {
   getCatchController(): CatchController;
   getBallMovementController(): BallMovementController;
   getDiceController(): DiceController;
-  getArmourController(): ArmourController;
   getInjuryController(): InjuryController;
   getFoulController(): import("@/game/controllers/FoulController").FoulController;
   getFlowContext(): import("@/game/core/GameFlowManager").FlowContext;

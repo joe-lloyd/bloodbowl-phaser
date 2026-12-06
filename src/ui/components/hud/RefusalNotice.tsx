@@ -5,7 +5,7 @@ import { useEventBus } from "../../hooks/useEventBus";
 import { PitchNotice } from "../componentWarehouse/HudBanner";
 import { refusalMessage } from "../../../network/OwnershipGate";
 
-export const REFUSAL_SHOW_MS = 4000;
+const REFUSAL_SHOW_MS = 4000;
 
 export function RefusalNotice({ eventBus }: { eventBus: IEventBus }) {
   const [refusal, setRefusal] = useState<{ text: string; at: number } | null>(
