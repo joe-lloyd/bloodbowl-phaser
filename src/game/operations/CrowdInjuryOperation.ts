@@ -1,4 +1,4 @@
-import { ballOnSquare, restingBall } from "@/game/rules/balls";
+import { type BallId, ballOnSquare, restingBall } from "@/game/rules/balls";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { GameEventNames } from "../../types/events";
@@ -20,6 +20,7 @@ export interface CrowdFall {
   readonly isTurnover: boolean;
   readonly trapdoor?: { carriedBall: boolean };
   readonly carriedBall?: boolean;
+  readonly ball?: BallId;
   readonly pushedBy?: string;
 }
 
@@ -31,6 +32,7 @@ export class CrowdInjuryOperation extends GameOperation {
   private isTurnover: boolean;
   private trapdoor: ({ carriedBall: boolean }) | undefined;
   private carriedBallOverride: (boolean) | undefined;
+  private ball: BallId | undefined;
   private pushedBy: string | undefined;
   constructor(
     playerId: string,
@@ -43,6 +45,7 @@ export class CrowdInjuryOperation extends GameOperation {
     this.isTurnover = fall.isTurnover;
     this.trapdoor = fall.trapdoor;
     this.carriedBallOverride = fall.carriedBall;
+    this.ball = fall.ball;
     this.pushedBy = fall.pushedBy;
   }
 
@@ -126,6 +129,7 @@ export class CrowdInjuryOperation extends GameOperation {
   }
 
   private carriedBall(state: GameState): boolean {
+    if (this.ball !== undefined) return true;
     if (this.carriedBallOverride !== undefined) return this.carriedBallOverride;
     if (this.trapdoor) return this.trapdoor.carriedBall;
     return ballOnSquare(state, this.exitSquare);
@@ -133,7 +137,7 @@ export class CrowdInjuryOperation extends GameOperation {
 
   private afterCrowd(context: FlowContext, carriedBall: boolean): void {
     const { gameService, flowManager } = context;
-    const ball = restingBall(gameService.getState(), this.exitSquare);
+    const ball = this.ball ?? restingBall(gameService.getState(), this.exitSquare);
     if (carriedBall && this.trapdoor) {
       gameService.placeBall(ball, this.exitSquare);
       flowManager.add(new BounceOperation(this.exitSquare, { ball }), true);

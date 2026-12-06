@@ -18,6 +18,11 @@ import {
 import { BlockRerolls } from "./BlockRerolls";
 import { isStandableSquare } from "../rules/pitchSquares";
 
+interface CrowdSurfer {
+  attackerId: string;
+  forceFollowUp?: boolean;
+}
+
 const standingNeighbours = (a: Player, b: Player): boolean =>
   a.status === PlayerStatus.ACTIVE &&
   b.status === PlayerStatus.ACTIVE &&
@@ -320,19 +325,31 @@ export abstract class BlockActivation extends BlockRerolls {
     await this.startBlock(attackerId, defenderId);
   }
 
+  private crowdSurfStep({ attackerId, forceFollowUp }: CrowdSurfer): "continue" | "forced" | "prompt" {
+    const attacker = this.getPlayerById(attackerId);
+    if (this.multipleBlockState?.attackerId === attackerId) return "continue";
+    return forceFollowUp || (attacker && this.isBallAndChain(attacker)) ? "forced" : "prompt";
+  }
+
+  protected promptsCrowdSurfFollowUp(chain: CrowdSurfer): boolean {
+    return this.crowdSurfStep(chain) === "prompt";
+  }
+
   protected followUpCrowdSurf(
-    { attackerId, forceFollowUp }: { attackerId: string; forceFollowUp?: boolean },
+    { attackerId, forceFollowUp }: CrowdSurfer,
     vacated: { x: number; y: number }
   ): void {
     const flowManager = this.callbacks.getFlowManager?.();
-    const attacker = this.getPlayerById(attackerId);
-    if (this.multipleBlockState?.attackerId === attackerId) {
-      this.queueMultipleBlockContinuation(attackerId);
-    } else if (forceFollowUp || (attacker && this.isBallAndChain(attacker))) {
-      flowManager?.add(new ForcedFollowUpOperation(attackerId, vacated));
-      flowManager?.add(new FinishBlockOperation(attackerId));
-    } else {
-      flowManager?.add(new CrowdSurfFollowUpOperation(attackerId, vacated));
+    switch (this.crowdSurfStep({ attackerId, forceFollowUp })) {
+      case "continue":
+        this.queueMultipleBlockContinuation(attackerId);
+        return;
+      case "forced":
+        flowManager?.add(new ForcedFollowUpOperation(attackerId, vacated));
+        flowManager?.add(new FinishBlockOperation(attackerId));
+        return;
+      case "prompt":
+        flowManager?.add(new CrowdSurfFollowUpOperation(attackerId, vacated));
     }
   }
 
