@@ -2,7 +2,7 @@ import { isStandingOpponent } from "./players";
 import { withinOneSquare, adjacentTo } from "./squares";
 import type { ActionType } from "@/types/events";
 import { type AllEvents, GameEventNames } from "@/types/events";
-import { type Player, PlayerStatus } from "@/types/Player";
+import { type Player } from "@/types/Player";
 import { SkillType, hasSkill } from "@/types/Skills";
 import {
   type BlockReplacement,
@@ -12,7 +12,7 @@ import type { IGameService } from "@/services/interfaces/IGameService";
 import { PassController } from "../PassController";
 import { handoffTargetRefusalReason } from "../../rules/handoff";
 import {
-  isRightStuffEligible,
+  isThrowableMate,
   isThrowTeammateInRange,
 } from "../../rules/throwTeammate";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
@@ -209,15 +209,9 @@ function teamMateToThrow(
   { x, y, player: mate }: SquareClick
 ): Player | null {
   const adjacent = withinOneSquare(thrower?.gridPosition, { x, y });
-  const validTarget =
-    !!mate &&
-    !!thrower &&
-    mate.id !== thrower.id &&
-    mate.teamId === thrower.teamId &&
-    mate.status === PlayerStatus.ACTIVE &&
-    adjacent &&
-    isRightStuffEligible(mate);
-  return validTarget ? mate : null;
+  return mate && thrower && adjacent && isThrowableMate(thrower, mate)
+    ? mate
+    : null;
 }
 
 function pickTeamMate(c: GameplayInteractionController, mate: Player): void {

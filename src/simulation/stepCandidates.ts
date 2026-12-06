@@ -21,7 +21,7 @@ import { withDriveModifiers } from "../game/kickoff/driveEffects";
 import { hasSkill, SkillType } from "../types/Skills";
 import {
   SWOOP_FACINGS,
-  isRightStuffEligible,
+  isThrowableMate,
   shortThrowAims,
   teamMateModes,
 } from "../game/rules/throwTeammate";
@@ -391,10 +391,8 @@ function throwableMates(
     .getTeammates(player.id)
     .filter(
       (m) =>
-        m.status === PlayerStatus.ACTIVE &&
-        m.gridPosition &&
+        isThrowableMate(player, m) &&
         chebyshev(m.gridPosition, at) === 1 &&
-        isRightStuffEligible(m) &&
         !gs.getState().turn.spend.thrownIds.includes(m.id)
     );
 }

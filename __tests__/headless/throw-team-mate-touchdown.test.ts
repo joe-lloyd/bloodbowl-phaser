@@ -31,7 +31,7 @@ function scenario(ball?: { x: number; y: number }): Scenario {
   };
 }
 
-const LANDS_ON_TARGET_SEED = 1;
+const LANDS_ON_TARGET_SEED = 5;
 
 const LANDS_SHORT_SEED = 5;
 

@@ -8,11 +8,19 @@ Define the Throw Team-mate and Kick Team-mate Actions per the 2025 rulebook: tar
 
 ### Requirement: Throw Team-mate Action eligibility
 
-A Standing player that has the Throw Team-mate trait and has their Tackle Zone MAY declare a Throw Team-mate Action, choosing one team-mate to throw. A team-mate SHALL be a legal target only if they are Standing, adjacent to the thrower (or in a square the thrower can reach to pick them up per the Action's movement), have the Right Stuff trait, and have a Strength characteristic of 3 or less. The system SHALL offer the Throw Team-mate Action only when at least one such legal target exists, and SHALL reject the Action at resolution if the chosen target is not eligible.
+A Standing player that has the Throw Team-mate trait and has their Tackle Zone MAY declare a Throw Team-mate Action, choosing one team-mate to throw. No team-mate needs to be adjacent when the Action is declared: the thrower MAY make a Move first and then picks up a team-mate adjacent to the square they moved to. A team-mate SHALL be a legal target only if they are on the pitch and Standing, Prone or Stunned, adjacent to the thrower when the throw is made, have the Right Stuff trait, and have a Strength characteristic of 3 or less. The system SHALL offer the Throw Team-mate Action only when such a team-mate is adjacent to the thrower or next to a square the thrower can reach, and SHALL reject the Action at resolution if the chosen target is not eligible.
 
 #### Scenario: Right-Stuff team-mate is a legal target
 - **WHEN** a Throw Team-mate player selects an adjacent Standing team-mate that has Right Stuff and Strength 3
 - **THEN** the Throw Team-mate Action is offered and may resolve against that team-mate
+
+#### Scenario: Declared with nobody adjacent
+- **WHEN** a Throw Team-mate player has no team-mate beside them but can move next to a Right-Stuff-eligible team-mate
+- **THEN** the Throw Team-mate Action is offered, and the thrower may move next to that team-mate and throw them
+
+#### Scenario: A Prone team-mate is a legal target
+- **WHEN** a Throw Team-mate player selects an adjacent Prone or Stunned team-mate that has Right Stuff and Strength 3
+- **THEN** the team-mate may be thrown
 
 #### Scenario: Team-mate without Right Stuff is not a target
 - **WHEN** the chosen team-mate does not have the Right Stuff trait
@@ -23,7 +31,7 @@ A Standing player that has the Throw Team-mate trait and has their Tackle Zone M
 - **THEN** the team-mate is not a legal Throw or Kick Team-mate target
 
 #### Scenario: No eligible team-mate hides the action
-- **WHEN** the player has Throw Team-mate but no reachable Standing team-mate is Right-Stuff-eligible
+- **WHEN** the player has Throw Team-mate but no Right-Stuff-eligible team-mate is adjacent or next to a square the thrower can reach
 - **THEN** the Throw Team-mate Action is not offered
 
 ### Requirement: Throw Team-mate range limit
@@ -60,7 +68,7 @@ Resolving a Throw Team-mate Action SHALL make a Passing Ability Test for the thr
 
 ### Requirement: Thrown-player scatter and Right Stuff landing
 
-After a successful (non-fumbled) throw, the thrown player SHALL be scattered from the aim square and then make a Right Stuff landing roll to determine how they arrive. By default the scatter SHALL use the standard Scatter template. A thrown player with Swoop MAY choose the Throw-in template and may re-roll a failed Landing when using it. Landing SHALL use an Agility Test, with -1 for a Subpar or Fumbled Throw and -1 for each opponent Marking the landing square; on a success the thrown player lands Standing, otherwise they Fall Over. If the final square is occupied, the occupant SHALL be knocked down and the thrown player SHALL Bounce from that square. This SHALL repeat until reaching an empty square, where the thrown player Falls Over, or leaving the pitch for Injury by the Crowd. The thrown player SHALL NOT finish in another player's square.
+After a successful (non-fumbled) throw, the thrown player SHALL be scattered from the aim square and then make a Right Stuff landing roll to determine how they arrive. By default the scatter SHALL use the standard Scatter template. A thrown player with Swoop MAY choose the Throw-in template and may re-roll a failed Landing when using it. Landing SHALL use an Agility Test, with -1 for a Subpar or Fumbled Throw and -1 for each opponent Marking the landing square; on a success the thrown player lands Standing, otherwise they Fall Over. A player who was Prone, Stunned or Distracted when thrown SHALL fail the landing automatically, with no roll and no Swoop re-roll. If the Scatter or the Swoop flight leaves the pitch, the thrown player SHALL leave the pitch for Injury by the Crowd. Where a wall bounds the pitch, the flight SHALL hit the wall instead. If the final square is occupied, the occupant SHALL be knocked down and the thrown player SHALL Bounce from that square. This SHALL repeat until reaching an empty square, where the thrown player Falls Over, or leaving the pitch for Injury by the Crowd. The thrown player SHALL NOT finish in another player's square.
 
 #### Scenario: Standard scatter without Swoop
 - **WHEN** a thrown player is scattered and the thrown player does not use Swoop
@@ -73,6 +81,14 @@ After a successful (non-fumbled) throw, the thrown player SHALL be scattered fro
 #### Scenario: Landing on an occupied square is a crash
 - **WHEN** a thrown player's final square is occupied by another player
 - **THEN** the occupant is knocked down and the thrown player Bounces until reaching an empty square, where they Fall Over
+
+#### Scenario: A player thrown while down cannot land
+- **WHEN** a team-mate who was Prone or Stunned is thrown and lands in an empty square
+- **THEN** no landing roll is made and the thrown player Falls Over
+
+#### Scenario: Scatter off the pitch
+- **WHEN** the thrown player's Scatter or Swoop flight leaves the pitch
+- **THEN** the thrown player is hurt by the crowd and a Turnover is caused
 
 #### Scenario: Failed landing leaves the thrown player Prone
 - **WHEN** the Right Stuff landing roll fails
@@ -116,7 +132,7 @@ When a player with the Always Hungry trait performs a Throw Team-mate (or Kick T
 
 ### Requirement: Throw Team-mate turnover conditions
 
-A failed Landing or collision SHALL cause a Turnover if the thrown player held the ball. Leaving the pitch or knocking down another player on the active team SHALL also cause a Turnover. A failed Landing without the ball, or a fumbled Throw Team-mate Action alone, SHALL NOT cause a Turnover. A fumbled Kick Team-mate Action SHALL retain its separate removal and injury rules.
+A failed Landing or collision SHALL cause a Turnover if the thrown player held the ball. Leaving the pitch or knocking down another player on the active team SHALL also cause a Turnover. A thrown ball carrier who leaves the pitch SHALL have the ball thrown in from the last square they were on. A failed Landing without the ball, or a fumbled Throw Team-mate Action alone, SHALL NOT cause a Turnover. A fumbled Kick Team-mate Action SHALL retain its separate removal and injury rules.
 
 #### Scenario: Standing landing is not a turnover
 - **WHEN** a thrown player lands Standing in an empty square

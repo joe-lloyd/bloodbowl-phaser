@@ -299,7 +299,7 @@ export class PlayerActionManager {
       case "secureBall":
         return "Move onto the loose ball, then pick it up on a 2+. Ends the activation.";
       case "throwTeamMate":
-        return "Throw adjacent Right Stuff teammate.";
+        return "Move, then throw an adjacent Right Stuff team-mate.";
       case "forgoe":
         return "End activation immediately.";
       default:

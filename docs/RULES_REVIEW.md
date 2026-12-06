@@ -76,6 +76,14 @@ Ball bugs surfaced.
 | Blocking | A Knocked Down player's Armour Roll, and any Injury, come before the ball they dropped Bounces (p.44). A Skull or a Both Down on a carrier bounced the ball first. |
 | Simulation | The computer coach's Ball & Chain command passed a square where the protocol takes a facing, so every simulated lurch went East. |
 
+### Fourth pass, 6 December 2026
+
+| Area | Fix |
+| --- | --- |
+| Throw Team-mate | The Action may be declared with no team-mate beside the thrower, as long as a Right Stuff team-mate is in reach. The thrower moves first, then picks up the team-mate next to their new square (p.80). |
+| Throw Team-mate | A Prone or Stunned team-mate may be thrown. A player thrown while Prone, Stunned or Distracted fails the landing with no roll (p.82). A crash landing still knocks the occupant down. |
+| Throw Team-mate | A thrown player whose Scatter or Swoop flight leaves the pitch is hurt by the crowd, and that is a Turnover. A held ball is thrown in from the last square on the pitch (p.81). Before, the flight stopped at the edge of the pitch. On a walled sideline the flight hits the wall instead. |
+
 ## Still open
 
 ### Sevens rules from Spike! 22

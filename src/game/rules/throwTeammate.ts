@@ -1,4 +1,4 @@
-import { type Player } from "../../types/Player";
+import { PlayerStatus, hasTackleZone, type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { PassController } from "../controllers/PassController";
 import { GameConfig } from "../../config/GameConfig";
@@ -20,6 +20,28 @@ export function teamMateModes(player: Player): TeamMateMode[] {
 export function isRightStuffEligible(player: Player): boolean {
   return hasSkill(player.skills, SkillType.RIGHT_STUFF) && player.stats.ST <= 3;
 }
+
+const THROWABLE_STATUSES = new Set<PlayerStatus>([
+  PlayerStatus.ACTIVE,
+  PlayerStatus.PRONE,
+  PlayerStatus.STUNNED,
+]);
+
+export function isThrowableMate(
+  thrower: Player,
+  mate: Player
+): mate is Player & { gridPosition: { x: number; y: number } } {
+  return (
+    mate.id !== thrower.id &&
+    mate.teamId === thrower.teamId &&
+    mate.gridPosition !== undefined &&
+    THROWABLE_STATUSES.has(mate.status) &&
+    isRightStuffEligible(mate)
+  );
+}
+
+export const failsLandingOutright = (thrown: Player): boolean =>
+  !hasTackleZone(thrown);
 
 export function isThrowTeammateInRange(
   from: { x: number; y: number },

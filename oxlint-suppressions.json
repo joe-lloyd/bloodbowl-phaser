@@ -3374,7 +3374,7 @@
   },
   "src/game/controllers/interaction/stepClicks.ts": {
     "no-implicit-coercion": {
-      "count": 3
+      "count": 1
     }
   },
   "src/game/core/GameFlowManager.ts": {
@@ -4105,9 +4105,6 @@
     },
     "no-implicit-coercion": {
       "count": 2
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 1
     }
   },
   "src/game/operations/refereeCall.ts": {
@@ -4303,7 +4300,7 @@
       "count": 3
     },
     "typescript/no-non-null-assertion": {
-      "count": 6
+      "count": 5
     }
   },
   "src/game/rules/awaitingDeclaration.ts": {
