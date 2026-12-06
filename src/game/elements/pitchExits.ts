@@ -31,6 +31,12 @@ export function pitchExitFor(player: Player): PitchExit {
 }
 
 const CARRY_SPEED = 280;
+const PATIENT_LIFT = 11;
+const LIFT_MS = 250;
+
+function carrierDepth(y: number, coffinOnly: boolean): number {
+  return PLAYER_DEPTH + y - (coffinOnly ? 0 : PATIENT_LIFT + 1);
+}
 
 interface Carrier {
   prop: Phaser.GameObjects.Container;
@@ -133,6 +139,7 @@ async function runPitchExit(journey: PatientJourney): Promise<void> {
     medic.stand();
   }
   if (exit === "dead") sprite.setVisible(false);
+  else liftOntoBed(options.scene, [sprite, transport.stars]);
   await moveCarrier(
     { ...transport, patient: sprite, coffinOnly: exit === "dead" },
     route
@@ -148,7 +155,7 @@ function prepareCarrier(journey: PatientJourney): CarrierTransport {
   const carrier =
     exit === "dead" ? coffin(scene) : stretcher(scene, exit === "injured");
   const { prop } = carrier;
-  prop.setPosition(to.x, to.y).setDepth(PLAYER_DEPTH + to.y - 1);
+  prop.setPosition(to.x, to.y).setDepth(carrierDepth(to.y, false));
   const stars = exit === "knockedOut" ? seeingStars(scene, sprite) : null;
   const medics = [-1, 1].map(
     (side, index) =>
@@ -219,12 +226,11 @@ function updateCarrier(
     stars,
     coffinOnly,
   } = transport;
-  prop.setDepth(PLAYER_DEPTH + prop.y - (coffinOnly ? 0 : 1));
+  prop.setDepth(carrierDepth(prop.y, coffinOnly));
   placeMedics(transport, project);
-  if (!(patient && stars)) {
-    return;
-  }
-
+  if (!patient || coffinOnly) return;
+  patient.setPosition(prop.x, prop.y - PATIENT_LIFT);
+  if (!stars) return;
   stars.setPosition(patient.x, patient.y + patient.getHeadOffset() - 4);
   stars.setDepth(PLAYER_DEPTH + patient.y + 1);
 }
@@ -268,8 +274,6 @@ function moveCarrier(
   const {
     scene,
     carrier: { prop },
-    patient,
-    coffinOnly,
   } = transport;
   const first = route[0];
   if (!first) return Promise.resolve();
@@ -281,12 +285,24 @@ function moveCarrier(
   });
   return new Promise((resolve) => {
     scene.tweens.chain({
-      targets: patient && !coffinOnly ? [prop, patient] : [prop],
+      targets: [prop],
       tweens,
       onComplete: () => {
         resolve();
       },
     });
+  });
+}
+
+function liftOntoBed(
+  scene: Phaser.Scene,
+  riders: (Phaser.GameObjects.GameObject | null)[]
+): void {
+  scene.tweens.add({
+    targets: riders.filter((rider) => rider !== null),
+    y: `-=${String(PATIENT_LIFT)}`,
+    duration: LIFT_MS,
+    ease: "Quad.easeOut",
   });
 }
 

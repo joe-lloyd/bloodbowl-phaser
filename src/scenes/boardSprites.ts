@@ -228,17 +228,21 @@ export function reconcileBallVisual(scene: GameScene): void {
 
 function reconcilePlayerLocations(scene: GameScene): void {
   for (const player of allPlayers(scene)) {
-    scene.reconcilePlayerLocation(player.id, true);
+    scene.reconcilePlayerLocation(player.id, { kind: "board" });
   }
   scene.dugouts.forEach((dugout) => {
     dugout.refresh();
   });
 }
 
+export type LocationChange =
+  | { kind: "board" }
+  | { kind: "status"; settled: Promise<void> };
+
 export function reconcilePlayerLocation(
   scene: GameScene,
   playerId: string,
-  reposition: boolean
+  change: LocationChange
 ): void {
   const player = scene.gameService.getPlayerById(playerId);
   const sprite = scene.playerSprites.get(playerId);
@@ -246,24 +250,11 @@ export function reconcilePlayerLocation(
 
   const location = resolvePlayerLocation(player);
   if (location.kind !== "pitch") {
-    if (!reposition && sprite.visible) {
-      scene.dugouts
-        .get(player.teamId)
-        ?.arriveFrom(
-          player.id,
-          { x: sprite.x, y: sprite.y },
-          pitchExitFor(player)
-        );
-    }
-    sprite.setCarryingBall(false);
-    sprite.setVisible(false);
-    scene.dugouts.forEach((dugout) => {
-      dugout.refresh();
-    });
+    leavePitch(scene, { player, sprite }, change);
     return;
   }
 
-  if (reposition) {
+  if (change.kind === "board") {
     const pos = scene.pitch.getPixelPosition(
       location.square.x,
       location.square.y
@@ -271,6 +262,27 @@ export function reconcilePlayerLocation(
     sprite.setPosition(pos.x, pos.y);
   }
   sprite.updateStatus();
+}
+
+function leavePitch(
+  scene: GameScene,
+  { player, sprite }: { player: Player; sprite: PlayerSprite },
+  change: LocationChange
+): void {
+  const takeOff = () => {
+    sprite.setCarryingBall(false);
+    sprite.setVisible(false);
+    return { x: sprite.x, y: sprite.y };
+  };
+  const dugout = scene.dugouts.get(player.teamId);
+  if (change.kind === "status" && sprite.visible && dugout) {
+    dugout.arriveFrom(player.id, change.settled.then(takeOff), pitchExitFor(player));
+  } else {
+    takeOff();
+  }
+  scene.dugouts.forEach((each) => {
+    each.refresh();
+  });
 }
 
 function reconcileActivationStyling(scene: GameScene): void {

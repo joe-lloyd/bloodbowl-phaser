@@ -120,10 +120,12 @@ function makeFakeScene() {
 const exits = vi.hoisted(() => ({
   finish: new Array<(() => void)>(),
   signals: new Array<AbortSignal>(),
+  routes: new Array<{ x: number; y: number }[]>(),
 }));
 vi.mock("../../../src/game/elements/pitchExits", () => ({
-  playPitchExit: ({ signal }: { signal: AbortSignal }) => {
+  playPitchExit: ({ signal, route }: { signal: AbortSignal; route: { x: number; y: number }[] }) => {
     exits.signals.push(signal);
+    exits.routes.push(route);
     return new Promise<void>((resolve) => {
       exits.finish.push(resolve);
     });
@@ -196,7 +198,7 @@ async function build(players: unknown[]) {
   const DugoutCtor = Dugout as unknown as new (...args: unknown[]) => {
     getSprites(): Map<string, FakeContainer>;
     refresh(): void;
-    arriveFrom(id: string, from: { x: number; y: number }, exit: string): void;
+    arriveFrom(id: string, from: Promise<{ x: number; y: number }>, exit: string): void;
   };
   const team = makeTeam(players);
   const dugout = new DugoutCtor({ scene: scene, team: team, kit: team.colors, squares: SQUARES, toWorld: toWorld, facing: "s", rows: 11 }
@@ -253,7 +255,7 @@ describe("Dugout", () => {
     const withArrivals = dugout as unknown as {
       arriveFrom(
         id: string,
-        from: { x: number; y: number },
+        from: Promise<{ x: number; y: number }>,
         exit: string
       ): void;
       destroy(): void;
@@ -262,8 +264,9 @@ describe("Dugout", () => {
     (dugout as unknown as { team: { players: unknown[] } }).team.players.push(
       knocked
     );
-    withArrivals.arriveFrom("ko", { x: 0, y: 0 }, "knockedOut");
+    withArrivals.arriveFrom("ko", Promise.resolve({ x: 0, y: 0 }), "knockedOut");
     dugout.refresh();
+    await Promise.resolve();
     expect(sprites.size).toBe(1);
 
     withArrivals.destroy();
@@ -272,6 +275,45 @@ describe("Dugout", () => {
     }
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(sprites.size).toBe(0);
+  });
+
+  it("lays a knocked-out player down where their push ends, not where it began", async () => {
+    const knocked = player("pushed", PlayerStatus.KO);
+    const { dugout, sprites } = await build([knocked]);
+    const landing: { at?: (at: { x: number; y: number }) => void } = {};
+    const pushEnds = new Promise<{ x: number; y: number }>((resolve) => {
+      landing.at = resolve;
+    });
+    const exitsBefore = exits.routes.length;
+    dugout.arriveFrom(knocked.id, pushEnds, "knockedOut");
+    dugout.refresh();
+    dugout.refresh();
+    await Promise.resolve();
+    expect(fixtureValue(sprites.get(knocked.id)).visible).toBe(false);
+    expect(exits.routes).toHaveLength(exitsBefore);
+
+    landing.at?.({ x: 140, y: 95 });
+    await pushEnds;
+    await Promise.resolve();
+    const patient = fixtureValue(sprites.get(knocked.id));
+    expect(patient).toMatchObject({ x: 140, y: 95, visible: true });
+    expect(exits.routes).toHaveLength(exitsBefore + 1);
+    expect(exits.routes.at(-1)?.[0]).toEqual({ x: 140, y: 95 });
+  });
+
+  it("carries a player off once when their status changes twice before the push ends", async () => {
+    const knocked = player("twice", PlayerStatus.KO);
+    const { dugout } = await build([knocked]);
+    const exitsBefore = exits.routes.length;
+    dugout.arriveFrom(knocked.id, Promise.resolve({ x: 10, y: 10 }), "knockedOut");
+    dugout.refresh();
+    dugout.arriveFrom(knocked.id, Promise.resolve({ x: 10, y: 10 }), "knockedOut");
+    dugout.refresh();
+    await Promise.resolve();
+    fixtureValue(exits.finish.at(-1))();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.resolve();
+    expect(exits.routes).toHaveLength(exitsBefore + 1);
   });
 
   it("gives a reserve no red card", async () => {
@@ -286,8 +328,9 @@ describe("Dugout", () => {
     const knocked = player("returning", PlayerStatus.ACTIVE);
     const { dugout, sprites } = await build([knocked]);
     movePlayerToBox(knocked as never, { box: "ko" });
-    dugout.arriveFrom(knocked.id, { x: 120, y: 90 }, "knockedOut");
+    dugout.arriveFrom(knocked.id, Promise.resolve({ x: 120, y: 90 }), "knockedOut");
     dugout.refresh();
+    await Promise.resolve();
     const finish = exits.finish.at(-1);
     const signal = exits.signals.at(-1);
     expect(fixtureValue(signal).aborted).toBe(false);

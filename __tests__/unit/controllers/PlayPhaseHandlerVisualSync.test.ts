@@ -52,7 +52,9 @@ describe("PlayPhaseHandler board reconciliation", () => {
       
     }));
 
-    expect(scene.reconcilePlayerLocation).toHaveBeenCalledWith("punter");
+    const [playerId, change] = fixtureValue(scene.reconcilePlayerLocation.mock.calls[0]);
+    expect(playerId).toBe("punter");
+    expect(change.kind).toBe("status");
 
     expect(scene.reconcileBallVisual).toHaveBeenCalled();
   });

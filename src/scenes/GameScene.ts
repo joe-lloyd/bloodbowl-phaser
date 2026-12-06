@@ -603,8 +603,8 @@ export class GameScene extends Phaser.Scene {
     board.reconcileBallVisual(this);
   }
 
-  public reconcilePlayerLocation(playerId: string, reposition = false): void {
-    board.reconcilePlayerLocation(this, playerId, reposition);
+  public reconcilePlayerLocation(playerId: string, change: board.LocationChange): void {
+    board.reconcilePlayerLocation(this, playerId, change);
   }
 
   public reconcileBoard(): void {
