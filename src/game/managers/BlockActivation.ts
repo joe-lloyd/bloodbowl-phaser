@@ -336,11 +336,12 @@ export abstract class BlockActivation extends BlockRerolls {
   }
 
   protected followUpCrowdSurf(
-    { attackerId, forceFollowUp }: CrowdSurfer,
+    surfer: CrowdSurfer,
     vacated: { x: number; y: number }
   ): void {
+    const { attackerId } = surfer;
     const flowManager = this.callbacks.getFlowManager?.();
-    switch (this.crowdSurfStep({ attackerId, forceFollowUp })) {
+    switch (this.crowdSurfStep(surfer)) {
       case "continue":
         this.queueMultipleBlockContinuation(attackerId);
         return;
