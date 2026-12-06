@@ -1,26 +1,20 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOnlineMatch } from "../../src/network/OnlineMatch";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { GameEventNames } from "../../src/types/events";
 import { reopenBlockChoice } from "../../src/network/reopenBlockChoice";
 import { matchResumeSchema } from "../../src/boundary/schemas/MatchResume";
-import type { GameSnapshot } from "../../src/headless/serialization";
+import { gameSnapshotSchema } from "../../src/boundary/schemas/GameSnapshot";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import {
-  type LobbyDoc,
-  DEFAULT_SETTINGS,
-  type MatchResume,
-} from "../../src/firebase/lobby";
+import { type LobbyDoc, DEFAULT_SETTINGS } from "../../src/firebase/lobby";
 import { type Team, RosterName } from "../../src/types/Team";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
 import { CasualtyOperation } from "../../src/game/operations/CasualtyOperation";
 import { InjuryResult } from "../../src/game/controllers/InjuryController";
-
-const flushed = () => new Promise((resolve) => setTimeout(resolve, 200));
 
 const seat = (uid: string, team: Team) => ({
   uid,
@@ -31,29 +25,35 @@ const seat = (uid: string, team: Team) => ({
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 
-const saves = vi.hoisted(() => {
-  const turns: number[] = [];
-  const teams: ([Team, Team] | undefined)[] = [];
-  const spentBlocks: (boolean | undefined)[] = [];
-  const last: { snapshot?: GameSnapshot; resume?: MatchResume } = {};
-  return { turns, teams, spentBlocks, last };
+const cloud = vi.hoisted(() => {
+  const writes: { snapshot: unknown; resume: unknown }[] = [];
+  return { writes };
 });
-vi.mock("../../src/firebase/lobby", async (load) => ({
-  ...(await load<typeof import("../../src/firebase/lobby")>()),
-  persistMatch: async (
-    _code: string,
-    snapshot: {
-      turn: { turnNumber: number };
-      activePlayer?: { blitzBlockUsed?: boolean } | null;
-    },
-    resume: MatchResume
-  ) => {
-    saves.turns.push(snapshot.turn.turnNumber);
-    saves.teams.push(resume.teams);
-    Object.assign(saves.last, { snapshot, resume });
-    saves.spentBlocks.push(snapshot.activePlayer?.blitzBlockUsed);
-  },
+vi.mock("firebase/firestore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("firebase/firestore")>()),
+  doc: (_db: unknown, _path: string, id: string) => id,
+  serverTimestamp: () => "server-time",
+  runTransaction: (
+    _db: unknown,
+    work: (transaction: {
+      get: (ref: string) => Promise<{ data: () => object }>;
+      update: (
+        ref: string,
+        data: { snapshot: unknown; resume: unknown }
+      ) => void;
+    }) => Promise<void>
+  ) =>
+    work({
+      get: () => Promise.resolve({ data: () => ({}) }),
+      update: (_ref, data) => {
+        cloud.writes.push(data);
+      },
+    }),
 }));
+vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
+vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.example.com");
+vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
+vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
 import { type Scenario } from "../../src/types/Scenario";
 
 const midMatch: Scenario = {
@@ -69,6 +69,10 @@ const midMatch: Scenario = {
     ballPosition: { x: 10, y: 5 },
   },
 };
+
+beforeEach(() => {
+  cloud.writes.length = 0;
+});
 
 afterEach(() => {
   ServiceContainer.reset();
@@ -148,10 +152,15 @@ describe("online host resume", () => {
           conditions: [],
         }
       );
-      saves.teams.length = 0;
       match.saveState();
+      await vi.waitFor(() => {
+        expect(cloud.writes).toHaveLength(1);
+      });
+      const saved = matchResumeSchema.parse(
+        fixtureValue(cloud.writes[0]).resume
+      );
       expect(
-        saves.teams[0]?.[0].players.find((p) => p.id === raised.id)
+        saved.teams?.[0].players.find((p) => p.id === raised.id)
       ).toEqual({ ...raised, conditions: [] });
     } finally {
       match.close();
@@ -269,13 +278,11 @@ describe("online host resume", () => {
     });
     const gameService = ServiceContainer.getInstance().gameService;
 
-    saves.turns.length = 0;
-
     gameService.endTurn();
 
-    for (let i = 0; i < 25 && saves.turns.length === 0; i++) await flushed();
-
-    expect(saves.turns.length).toBe(1);
+    await vi.waitFor(() => {
+      expect(cloud.writes).toHaveLength(1);
+    });
     match.close();
   });
 
@@ -328,9 +335,15 @@ describe("online host resume", () => {
     });
     await settled();
     expect(gameService.getState().activePlayer?.blitzBlockUsed).toBe(true);
-    saves.spentBlocks.length = 0;
+    cloud.writes.length = 0;
     match.saveState();
-    expect(saves.spentBlocks).toEqual([undefined]);
+    await vi.waitFor(() => {
+      expect(cloud.writes).toHaveLength(1);
+    });
+    expect(
+      gameSnapshotSchema.parse(fixtureValue(cloud.writes[0]).snapshot)
+        .activePlayer?.blitzBlockUsed
+    ).toBeUndefined();
     const before = structuredClone(match.pendingDecision());
     const countedOnce = structuredClone(
       ServiceContainer.getInstance().matchStats.captureState()
@@ -338,14 +351,14 @@ describe("online host resume", () => {
     match.close();
     ServiceContainer.reset();
 
-    const { snapshot, resume } = saves.last;
+    const saved = fixtureValue(cloud.writes[0]);
     const resumedBus = new EventBus();
     const resumed = createOnlineMatch({
       ...options,
       lobby: {
         ...options.lobby,
-        snapshot: fixtureValue(snapshot),
-        resume: matchResumeSchema.parse(resume),
+        snapshot: gameSnapshotSchema.parse(saved.snapshot),
+        resume: matchResumeSchema.parse(saved.resume),
       },
       eventBus: resumedBus,
     });

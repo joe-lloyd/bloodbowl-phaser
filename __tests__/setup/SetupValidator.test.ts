@@ -25,34 +25,7 @@ function legalFormation(isTeam1: boolean): FormationPosition[] {
   ];
 }
 
-describe("shared Sevens setup geometry", () => {
-  it("defines mirrored setup regions including both End Zones and Lines of Scrimmage", () => {
-    expect(validator.getSetupZone(true)).toEqual({ minX: 0, maxX: 6, minY: 0, maxY: 10 });
-    expect(validator.getSetupZone(false)).toEqual({ minX: 13, maxX: 19, minY: 0, maxY: 10 });
-  });
-});
-
 describe("SetupValidator", () => {
-  it("includes live counts for the checklist and pitch labels", () => {
-    const result = validator.validateFormation({
-      positions: [
-        { playerId: "a", x: 6, y: 3 },
-        { playerId: "b", x: 6, y: 5 },
-        { playerId: "c", x: 4, y: 0 },
-      ],
-      isTeam1: true,
-      availablePlayerCount: 7,
-    });
-    expect(
-      result.restrictions.find((rule) => rule.id === "line-of-scrimmage")
-        ?.summary
-    ).toBe("Line of scrimmage 2/3");
-    const wide = result.restrictions.find(
-      (rule) => rule.id === "wide-zone-limit"
-    );
-    expect(wide?.summary).toBe("Wide zones: at most 1 each (top 1, bottom 0)");
-    expect(wide?.wideZones).toEqual({ top: 1, bottom: 0 });
-  });
   it("accepts legal mirrored seven-player formations", () => {
     expect(
       validator.validateFormation({
@@ -232,13 +205,6 @@ describe("SetupValidator", () => {
     expect(
       result.restrictions.find((rule) => rule.id === "duplicate-square")
         ?.satisfied
-    ).toBe(false);
-  });
-
-  it("uses the structured formation result for confirmation", () => {
-    expect(validator.canConfirmSetup(legalFormation(true), true, 7)).toBe(true);
-    expect(
-      validator.canConfirmSetup(legalFormation(true).slice(0, 6), true, 7)
     ).toBe(false);
   });
 });

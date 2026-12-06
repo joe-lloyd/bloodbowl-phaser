@@ -5,6 +5,20 @@ import { SkillType, SkillCategory } from "../../src/types/Skills";
 import { type Scenario } from "../../src/types/Scenario";
 import { checkOwnership } from "../../src/network/OwnershipGate";
 import { createMatch, uphillScenario } from "./sessionsHarness";
+import { type PendingDecision } from "../../src/headless/protocol";
+
+const PICKUP_SEED = 7;
+const STAND_FIRM_SEED = 1;
+
+const teamOfKickFixture = (id: string) =>
+  id.startsWith("kick") ? "kicking" : "receiving";
+const teamOfSppFixture = (id: string) =>
+  id.startsWith("one") ? "team-1" : "team-2";
+
+function blockDiceOf(pending: PendingDecision | null) {
+  if (pending?.type !== "block-dice") throw new Error("expected block dice");
+  return pending;
+}
 
 describe("networked sessions", () => {
   it("rejects an out-of-turn guest command without changing state", async () => {
@@ -125,8 +139,7 @@ describe("networked sessions", () => {
     const ctx = {
       activeTeamId: "receiving",
       pendingDecision: null,
-      teamIdOfPlayer: (id: string) =>
-        id.startsWith("kick") ? "kicking" : "receiving",
+      teamIdOfPlayer: teamOfKickFixture,
       hostTeamId: "kicking",
       phase: GamePhase.KICKOFF,
     };
@@ -158,8 +171,7 @@ describe("networked sessions", () => {
     const ctx = {
       activeTeamId: "team-1",
       pendingDecision: null,
-      teamIdOfPlayer: (id: string) =>
-        id.startsWith("one") ? "team-1" : "team-2",
+      teamIdOfPlayer: teamOfSppFixture,
       hostTeamId: "team-1",
       phase: GamePhase.GAME_OVER,
     };
@@ -211,10 +223,10 @@ describe("networked sessions", () => {
       defenderId: fixtureValue(defender).id,
     });
 
-    const pending = match.game.pendingDecision();
-    expect(pending?.type).toBe("block-dice");
-    if (pending?.type !== "block-dice") return;
-    expect(pending.chooserTeamId).toBe(match.guestTeamId);
+    expect(match.game.pendingDecision()).toMatchObject({
+      type: "block-dice",
+      chooserTeamId: match.guestTeamId,
+    });
 
     const hostAttempt = await match.host.executeLocal({
       type: "choose-block-result",
@@ -245,45 +257,42 @@ describe("networked sessions", () => {
       },
     };
 
-    for (let seed = 1; seed <= 100; seed++) {
-      const match = createMatch({ scenario: guestPickup, seed });
-      match.game.ctx.teams[1].rerolls = 3;
-      match.guestGame.ctx.teams[1].rerolls = 3;
-      const mover = match.game.ctx.teams[1].players[0];
+    const match = createMatch({ scenario: guestPickup, seed: PICKUP_SEED });
+    match.game.ctx.teams[1].rerolls = 3;
+    match.guestGame.ctx.teams[1].rerolls = 3;
+    const mover = match.game.ctx.teams[1].players[0];
 
-      await match.guest.sendCommand({
-        type: "declare-action",
-        playerId: fixtureValue(mover).id,
-        action: "move",
-      });
-      await match.guest.sendCommand({
-        type: "move",
-        playerId: fixtureValue(mover).id,
-        path: [{ x: 5, y: 5 }],
-      });
+    await match.guest.sendCommand({
+      type: "declare-action",
+      playerId: fixtureValue(mover).id,
+      action: "move",
+    });
+    await match.guest.sendCommand({
+      type: "move",
+      playerId: fixtureValue(mover).id,
+      path: [{ x: 5, y: 5 }],
+    });
 
-      const pending = match.game.pendingDecision();
-      if (pending?.type !== "reroll") continue;
-      expect(pending.chooserTeamId).toBe(match.guestTeamId);
+    expect(match.game.pendingDecision()).toMatchObject({
+      type: "reroll",
+      chooserTeamId: match.guestTeamId,
+    });
 
-      const hostAttempt = await match.host.executeLocal({
-        type: "use-reroll",
-        accept: true,
-      });
-      expect(hostAttempt.ok).toBe(false);
-      expect(hostAttempt.reason).toBe("not-your-decision");
-      expect(match.game.pendingDecision()?.type).toBe("reroll");
+    const hostAttempt = await match.host.executeLocal({
+      type: "use-reroll",
+      accept: true,
+    });
+    expect(hostAttempt.ok).toBe(false);
+    expect(hostAttempt.reason).toBe("not-your-decision");
+    expect(match.game.pendingDecision()?.type).toBe("reroll");
 
-      const guestAttempt = await match.guest.sendCommand({
-        type: "use-reroll",
-        accept: true,
-        source: "team",
-      });
-      expect(guestAttempt.ok).toBe(true);
-      expect(fixtureValue(match.game.snapshot().teams[1]).rerolls).toBe(2);
-      return;
-    }
-    throw new Error("no failing pickup found in seed range");
+    const guestAttempt = await match.guest.sendCommand({
+      type: "use-reroll",
+      accept: true,
+      source: "team",
+    });
+    expect(guestAttempt.ok).toBe(true);
+    expect(fixtureValue(match.game.snapshot().teams[1]).rerolls).toBe(2);
   });
 
   it("a reaction decision belongs to the REACTING coach, not the actor", async () => {
@@ -301,60 +310,56 @@ describe("networked sessions", () => {
       },
     };
 
-    for (let seed = 1; seed <= 60; seed++) {
-      const match = createMatch({ scenario: standFirmScenario, seed });
-      const attacker = match.game.ctx.teams[0].players[0];
-      const defender = match.game.ctx.teams[1].players[0];
-      fixtureValue(defender).skills.push({
-        type: SkillType.STAND_FIRM,
-        category: SkillCategory.GENERAL,
-        description: "",
-      });
+    const match = createMatch({
+      scenario: standFirmScenario,
+      seed: STAND_FIRM_SEED,
+    });
+    const attacker = match.game.ctx.teams[0].players[0];
+    const defender = match.game.ctx.teams[1].players[0];
+    fixtureValue(defender).skills.push({
+      type: SkillType.STAND_FIRM,
+      category: SkillCategory.GENERAL,
+      description: "",
+    });
 
-      await match.host.executeLocal({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "block",
-      });
-      await match.host.executeLocal({
-        type: "block",
-        attackerId: fixtureValue(attacker).id,
-        defenderId: fixtureValue(defender).id,
-      });
+    await match.host.executeLocal({
+      type: "declare-action",
+      playerId: fixtureValue(attacker).id,
+      action: "block",
+    });
+    await match.host.executeLocal({
+      type: "block",
+      attackerId: fixtureValue(attacker).id,
+      defenderId: fixtureValue(defender).id,
+    });
 
-      const dice = match.game.pendingDecision();
-      if (dice?.type !== "block-dice") continue;
-      const pushIndex = dice.options.findIndex((o) =>
-        ["push", "pow", "pow-dodge"].includes(o.type)
-      );
-      if (pushIndex === -1) continue;
+    const dice = blockDiceOf(match.game.pendingDecision());
+    const pushIndex = dice.options.findIndex((o) =>
+      ["push", "pow", "pow-dodge"].includes(o.type)
+    );
+    await match.host.executeLocal({
+      type: "choose-block-result",
+      index: pushIndex,
+    });
 
-      await match.host.executeLocal({
-        type: "choose-block-result",
-        index: pushIndex,
-      });
+    expect(match.game.pendingDecision()).toMatchObject({
+      type: "reaction",
+      chooserTeamId: match.guestTeamId,
+      skill: SkillType.STAND_FIRM,
+    });
 
-      const pending = match.game.pendingDecision();
-      expect(pending?.type).toBe("reaction");
-      if (pending?.type !== "reaction") return;
-      expect(pending.chooserTeamId).toBe(match.guestTeamId);
-      expect(pending.skill).toBe(SkillType.STAND_FIRM);
+    const hostAttempt = await match.host.executeLocal({
+      type: "use-reaction",
+      accept: false,
+    });
+    expect(hostAttempt.ok).toBe(false);
+    expect(hostAttempt.reason).toBe("not-your-decision");
 
-      const hostAttempt = await match.host.executeLocal({
-        type: "use-reaction",
-        accept: false,
-      });
-      expect(hostAttempt.ok).toBe(false);
-      expect(hostAttempt.reason).toBe("not-your-decision");
-
-      const guestAttempt = await match.guest.sendCommand({
-        type: "use-reaction",
-        accept: true,
-      });
-      expect(guestAttempt.ok).toBe(true);
-      expect(fixtureValue(defender).gridPosition).toEqual({ x: 11, y: 5 });
-      return;
-    }
-    throw new Error("no push result rolled in seed range");
+    const guestAttempt = await match.guest.sendCommand({
+      type: "use-reaction",
+      accept: true,
+    });
+    expect(guestAttempt.ok).toBe(true);
+    expect(fixtureValue(defender).gridPosition).toEqual({ x: 11, y: 5 });
   });
 });

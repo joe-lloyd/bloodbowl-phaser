@@ -1,7 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { shoppingTeamId } from "../../src/game/inducements/pregame";
 import { pregameGame } from "../utils/pregameGame";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createOnlineMatch,
   type OnlineMatch,
@@ -17,21 +17,45 @@ import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
-import {
-  DEFAULT_SETTINGS,
-  type LobbyDoc,
-  persistMatch,
-} from "../../src/firebase/lobby";
+import { DEFAULT_SETTINGS, type LobbyDoc } from "../../src/firebase/lobby";
 import { drawsFor } from "../../src/game/presentation/screenSettled";
 import { whenEngineQuiet } from "../../src/game/core/GameFlowManager";
 
-vi.mock("../../src/firebase/lobby", async (load) => ({
-  ...(await load<typeof import("../../src/firebase/lobby")>()),
-  persistMatch: vi.fn(async () => {}),
+const cloud = vi.hoisted(() => {
+  const writes: { snapshot: unknown; resume: unknown }[] = [];
+  return { writes };
+});
+vi.mock("firebase/firestore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("firebase/firestore")>()),
+  doc: (_db: unknown, _path: string, id: string) => id,
+  serverTimestamp: () => "server-time",
+  runTransaction: (
+    _db: unknown,
+    work: (transaction: {
+      get: (ref: string) => Promise<{ data: () => object }>;
+      update: (
+        ref: string,
+        data: { snapshot: unknown; resume: unknown }
+      ) => void;
+    }) => Promise<void>
+  ) =>
+    work({
+      get: () => Promise.resolve({ data: () => ({}) }),
+      update: (_ref, data) => {
+        cloud.writes.push(data);
+      },
+    }),
 }));
+vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
+vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "test.example.com");
+vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "test-project");
+vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
 
 const matches: OnlineMatch[] = [];
 const releaseNoop = () => {};
+beforeEach(() => {
+  cloud.writes.length = 0;
+});
 afterEach(() => {
   for (const match of matches.splice(0)) {
     match.close();
@@ -141,6 +165,9 @@ function connect(
   return { match, bus, snapshot, restore };
 }
 
+type Connected = ReturnType<typeof connect>;
+type Side = "host" | "guest";
+
 function recordCommands(transport: Transport): HeadlessCommand[] {
   const commands: HeadlessCommand[] = [];
   const send = transport.send.bind(transport);
@@ -151,8 +178,107 @@ function recordCommands(transport: Transport): HeadlessCommand[] {
   return commands;
 }
 
+const opposite = (side: Side): Side => (side === "host" ? "guest" : "host");
+
+function sidedEnds(side: Side) {
+  const [hostEnd, guestEnd] = createInMemoryTransportPair();
+  return side === "host"
+    ? { ownEnd: hostEnd, peerEnd: guestEnd }
+    : { ownEnd: guestEnd, peerEnd: hostEnd };
+}
+
+const isInducementCommand = (type: string) => /inducements?$/.test(type);
+
+function nextSetupPhase(bus: EventBus): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const onPhase = ({ phase }: { phase: GamePhase }) => {
+      if (phase !== GamePhase.SETUP) return;
+      bus.off(GameEventNames.PhaseChanged, onPhase);
+      resolve();
+    };
+    bus.on(GameEventNames.PhaseChanged, onPhase);
+  });
+}
+
+async function buyPregame(side: Side) {
+  const opening = pregameGame();
+  const lobby = matchPosition(side);
+  fixtureValue(lobby.players["host"]).team = opening.ctx.teams[0];
+  fixtureValue(lobby.players["guest"]).team = opening.ctx.teams[1];
+  lobby.snapshot = opening.snapshot();
+  lobby.resume = {
+    rng: opening.ctx.rng.captureState(),
+    matchStats: opening.ctx.matchStats.captureState(),
+    applied: 0,
+  };
+  const { ownEnd, peerEnd } = sidedEnds(side);
+  const sent = recordCommands(ownEnd);
+  const human = connect(lobby, opposite(side), peerEnd);
+  const bot = connect(lobby, side, ownEnd, true);
+  bot.restore();
+  const botReady = () =>
+    vi.waitFor(() => {
+      expect(
+        human.snapshot().pregameInducements?.ready[bot.match.myTeamId]
+      ).toBe(true);
+    });
+  const humanReady = async () => {
+    const result = await human.match.run({
+      type: "ready-weather",
+      teamId: human.match.myTeamId,
+    });
+    expect(result.ok).toBe(true);
+  };
+
+  if (side === "guest") {
+    await botReady();
+    await humanReady();
+  } else {
+    await humanReady();
+    await botReady();
+  }
+  if (
+    shoppingTeamId(human.snapshot().pregameInducements, ["team1", "team2"]) ===
+    human.match.myTeamId
+  )
+    await human.match.run({
+      type: "confirm-inducements",
+      teamId: human.match.myTeamId,
+    });
+  await vi.waitFor(() => {
+    expect(bot.snapshot().pregameInducements?.complete).toBe(true);
+  });
+  await vi.waitFor(() => {
+    expect(bot.snapshot()).toEqual(human.snapshot());
+  });
+  return { sent };
+}
+
+const PREGAME_SIDES = [
+  {
+    side: "host",
+    bought: ["select-inducement", "select-inducement", "confirm-inducements"],
+  },
+  { side: "guest", bought: [] },
+] as const;
+
+const STOPS: { stop: string; halt: (bot: Connected) => void }[] = [
+  {
+    stop: "pause",
+    halt: (bot) => {
+      bot.match.setClockPaused("timeout");
+    },
+  },
+  {
+    stop: "close",
+    halt: (bot) => {
+      bot.match.close();
+    },
+  },
+];
+
 describe("the online computer coach", () => {
-  it("refuses a manual save while pregame choices are unresolved", () => {
+  it("refuses a manual save while pregame choices are unresolved", async () => {
     const [end] = createInMemoryTransportPair();
     const { match } = connect(matchPosition(), "host", end);
     const state = ServiceContainer.getInstance().gameService.getState();
@@ -161,88 +287,29 @@ describe("the online computer coach", () => {
       complete: true,
       resolving: true,
     };
-    vi.mocked(persistMatch).mockClear();
     expect(() => {
       match.saveState();
     }).toThrow("Finish pregame choices");
-    expect(persistMatch).not.toHaveBeenCalled();
+    expect(cloud.writes).toEqual([]);
+
     state.pregameInducements.resolving = false;
     match.saveState();
-    expect(persistMatch).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(cloud.writes).toHaveLength(1);
+    });
   });
 
-  it.each(["host", "guest"] as const)(
-    "the %s readies and confirms its own pregame purchases over the wire",
-    async (side) => {
-      const opening = pregameGame();
-      const lobby = matchPosition(side);
-      fixtureValue(lobby.players["host"]).team = opening.ctx.teams[0];
-      fixtureValue(lobby.players["guest"]).team = opening.ctx.teams[1];
-      lobby.snapshot = opening.snapshot();
-      lobby.resume = {
-        rng: opening.ctx.rng.captureState(),
-        matchStats: opening.ctx.matchStats.captureState(),
-        applied: 0,
-      };
-      const [hostEnd, guestEnd] = createInMemoryTransportPair();
-      const ownEnd = side === "host" ? hostEnd : guestEnd;
-      const peerEnd = side === "host" ? guestEnd : hostEnd;
-      const sent = recordCommands(ownEnd);
-      const human = connect(lobby, side === "host" ? "guest" : "host", peerEnd);
-      const bot = connect(lobby, side, ownEnd, true);
-      bot.restore();
-      const botReady = () =>
-        vi.waitFor(() => {
-          expect(
-            human.snapshot().pregameInducements?.ready[bot.match.myTeamId]
-          ).toBe(true);
-        });
-      const humanReady = async () => {
-        const result = await human.match.run({
-          type: "ready-weather",
-          teamId: human.match.myTeamId,
-        });
-        expect(result.ok).toBe(true);
-      };
+  it.each(PREGAME_SIDES)(
+    "the $side readies and confirms its own pregame purchases over the wire",
+    async ({ side, bought }) => {
+      const { sent } = await buyPregame(side);
 
-      if (side === "guest") {
-        await botReady();
-        await humanReady();
-      } else {
-        await humanReady();
-        await botReady();
-      }
-      if (side === "guest")
-        expect(bot.snapshot().inducements).toBeUndefined();
-
-      if (
-        shoppingTeamId(human.snapshot().pregameInducements, [
-          "team1",
-          "team2",
-        ]) === human.match.myTeamId
-      )
-        await human.match.run({
-          type: "confirm-inducements",
-          teamId: human.match.myTeamId,
-        });
-      await vi.waitFor(() => {
-        expect(bot.snapshot().pregameInducements?.complete).toBe(true);
-      });
-      await vi.waitFor(() => {
-        expect(bot.snapshot()).toEqual(human.snapshot());
-      });
       expect(sent.map((command) => command.type)).toContain("ready-weather");
       expect(
         sent
           .map((command) => command.type)
-          .filter((type) => type.endsWith("inducements") || type.endsWith("inducement"))
-          .sort((left, right) => left.localeCompare(right))
-          .slice(0, 1)
-      ).toEqual(side === "host" ? ["confirm-inducements"] : []);
-      if (side === "host")
-        expect(sent.map((command) => command.type)).toContain(
-          "select-inducement"
-        );
+          .filter((type) => isInducementCommand(type))
+      ).toEqual(bought);
     }
   );
 
@@ -250,11 +317,9 @@ describe("the online computer coach", () => {
     "the %s blocks and resolves its dice over the wire",
     async (side) => {
       const lobby = matchPosition(side);
-      const [hostEnd, guestEnd] = createInMemoryTransportPair();
-      const ownEnd = side === "host" ? hostEnd : guestEnd;
-      const peerEnd = side === "host" ? guestEnd : hostEnd;
+      const { ownEnd, peerEnd } = sidedEnds(side);
       const sent = recordCommands(ownEnd);
-      const peer = connect(lobby, side === "host" ? "guest" : "host", peerEnd);
+      const peer = connect(lobby, opposite(side), peerEnd);
       const bot = connect(lobby, side, ownEnd, true);
       bot.restore();
 
@@ -284,9 +349,9 @@ describe("the online computer coach", () => {
     }
   );
 
-  it.each(["pause", "close"] as const)(
-    "does not send a delayed action after %s",
-    async (stop) => {
+  it.each(STOPS)(
+    "does not send a delayed action after $stop",
+    async ({ halt }) => {
       const [hostEnd, guestEnd] = createInMemoryTransportPair();
       const sent = recordCommands(hostEnd);
       const lobby = matchPosition();
@@ -306,8 +371,7 @@ describe("the online computer coach", () => {
         await vi.waitFor(() => {
           expect(draws).toBeGreaterThan(0);
         });
-        if (stop === "pause") bot.match.setClockPaused("timeout");
-        else bot.match.close();
+        halt(bot);
         release();
         await new Promise((resolve) => setTimeout(resolve, 50));
         expect(sent).toEqual([]);
@@ -335,14 +399,7 @@ describe("the online computer coach", () => {
     const peer = connect(lobby, "guest", guestEnd);
     const bot = connect(lobby, "host", hostEnd, true);
 
-    const peerNextDrive = new Promise<void>((resolve) => {
-      const onPhase = ({ phase }: { phase: GamePhase }) => {
-        if (phase !== GamePhase.SETUP) return;
-        peer.bus.off(GameEventNames.PhaseChanged, onPhase);
-        resolve();
-      };
-      peer.bus.on(GameEventNames.PhaseChanged, onPhase);
-    });
+    const peerNextDrive = nextSetupPhase(peer.bus);
     bot.restore();
     await vi.waitFor(
       () => {

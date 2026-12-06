@@ -14,13 +14,35 @@ import {
   type Transport,
 } from "../../src/network/transport";
 import { type Envelope } from "../../src/network/envelope";
-import { type HeadlessCommand } from "../../src/headless/protocol";
+import {
+  type CommandResponse,
+  type HeadlessCommand,
+} from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { trackEngineWork } from "../../src/game/core/GameFlowManager";
 import { refusalMessage } from "../../src/network/OwnershipGate";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const HOST_MOVE_STEP = 29;
+const LATE_TURN_STEP = 28;
+
+const SETUP_COMMANDS = new Set([
+  "place-player",
+  "remove-player",
+  "swap-players",
+  "apply-formation",
+  "confirm-setup",
+]);
+const isSetupCommand = (envelope: Envelope) =>
+  envelope.kind === "command" &&
+  SETUP_COMMANDS.has(envelope.payload.command.type);
+
+interface SeenMove {
+  from: { x: number; y: number } | null | undefined;
+  path: { x: number; y: number }[];
+}
 
 async function pair(seed: number) {
   const recording = await runMatch({
@@ -78,33 +100,104 @@ async function play(
   host: LockstepSession,
   guest: LockstepSession,
   command: HeadlessCommand
-) {
+): Promise<{ side: "host" | "guest"; response: CommandResponse }> {
   const byHost = await host.run(command);
   if (byHost.ok || !/not-your|host-only/.test(byHost.reason ?? ""))
     return { side: "host", response: byHost };
   return { side: "guest", response: await guest.run(command) };
 }
 
+async function playSteps(
+  host: LockstepSession,
+  guest: LockstepSession,
+  steps: readonly { command: HeadlessCommand }[]
+) {
+  for (const step of steps) {
+    await play(host, guest, step.command);
+    await settle(host, guest);
+  }
+}
+
+function okCount(
+  sides: readonly { side: string; ok: boolean }[],
+  side: string
+) {
+  return sides.filter((entry) => entry.side === side && entry.ok).length;
+}
+
+function dropFirst(
+  matches: (envelope: Envelope) => boolean,
+  send: (envelope: Envelope) => Promise<void>
+) {
+  const state = { dropped: false };
+  const sendUnlessDropped = async (envelope: Envelope) => {
+    if (!state.dropped && matches(envelope)) {
+      state.dropped = true;
+      return;
+    }
+    await send(envelope);
+  };
+  return { send: sendUnlessDropped, state };
+}
+
+function latch() {
+  const state: { open: (() => void) | null } = { open: null };
+  const gate = new Promise<void>((resolve) => {
+    state.open = resolve;
+  });
+  return {
+    gate,
+    release: () => {
+      fixtureValue(state.open)();
+    },
+  };
+}
+
+function holdFirstExecute(game: HeadlessGame, gate: Promise<void>) {
+  const realExecute = game.execute.bind(game);
+  game.execute = async (command: HeadlessCommand) => {
+    game.execute = realExecute;
+    await gate;
+    return realExecute(command);
+  };
+}
+
+function offPitch(command: HeadlessCommand): HeadlessCommand {
+  if (command.type !== "move") throw new Error("expected a move");
+  return { ...command, path: [{ x: -3, y: -3 }] };
+}
+
+function watchMoves(game: HeadlessGame, seen: SeenMove[]) {
+  return (command: HeadlessCommand) => {
+    if (command.type !== "move") return;
+    const player = game.ctx.gameService.getPlayerById(command.playerId);
+    seen.push({
+      from: player?.gridPosition && { ...player.gridPosition },
+      path: command.path,
+    });
+  };
+}
+
 describe("lockstep sessions", () => {
   it("play a whole match with each command run by its coach and replayed by the other", async () => {
     const { recording, hostGame, guestGame, host, guest, resyncs } =
       await pair(4242);
-    const sides = { host: 0, guest: 0 };
+    const sides: { side: "host" | "guest"; ok: boolean }[] = [];
 
     for (const [index, step] of recording.steps.entries()) {
       const { side, response } = await play(host, guest, step.command);
       await settle(host, guest);
-      if (stateChecksum(hostGame) !== stateChecksum(guestGame))
-        throw new Error(
-          `diverged at step ${String(index)}: ${step.command.type} by ${side}`
-        );
+      expect({ step: index, checksum: stateChecksum(hostGame) }).toEqual({
+        step: index,
+        checksum: stateChecksum(guestGame),
+      });
       expect(response.ok).toBe(step.ok);
-      if (response.ok) sides[side as "host" | "guest"]++;
+      sides.push({ side, ok: response.ok });
     }
 
     expect(hostGame.snapshot().phase).toBe(recording.final.phase);
-    expect(sides.host).toBeGreaterThan(50);
-    expect(sides.guest).toBeGreaterThan(50);
+    expect(okCount(sides, "host")).toBeGreaterThan(50);
+    expect(okCount(sides, "guest")).toBeGreaterThan(50);
     expect(resyncs).toEqual({ host: 0, guest: 0 });
   }, 120_000);
 
@@ -112,20 +205,14 @@ describe("lockstep sessions", () => {
     const { recording, hostGame, guestGame, hostEnd, host, guest, resyncs } =
       await pair(77);
     const steps = recording.steps.slice(0, 120);
-    const dropAt = 60;
     const realSend = hostEnd.send.bind(hostEnd);
+    const drop = dropFirst((envelope) => envelope.kind === "command", realSend);
 
-    for (const [index, step] of steps.entries()) {
-      hostEnd.send =
-        index === dropAt
-          ? async (envelope: Envelope) => {
-              if (envelope.kind !== "command") await realSend(envelope);
-            }
-          : realSend;
-      await play(host, guest, step.command);
-      await settle(host, guest);
-    }
+    await playSteps(host, guest, steps.slice(0, 60));
+    hostEnd.send = drop.send;
+    await playSteps(host, guest, steps.slice(60, 61));
     hostEnd.send = realSend;
+    await playSteps(host, guest, steps.slice(61));
     await settle(host, guest);
 
     expect(resyncs.guest + resyncs.host).toBeGreaterThan(0);
@@ -136,22 +223,18 @@ describe("lockstep sessions", () => {
     const { recording, hostGame, guestGame, host, guest, resyncs } =
       await pair(91);
     const steps = recording.steps.slice(0, 80);
-    for (const [index, step] of steps.entries()) {
-      if (index === 40) guestGame.ctx.rng.rollDie(6);
-      await play(host, guest, step.command);
-      await settle(host, guest);
-    }
+    await playSteps(host, guest, steps.slice(0, 40));
+    guestGame.ctx.rng.rollDie(6);
+    await playSteps(host, guest, steps.slice(40));
+
     expect(resyncs.guest + resyncs.host).toBeGreaterThan(0);
     expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
   }, 120_000);
 
   it("a reloaded page with an older save is caught up by the hello", async () => {
-    const { recording, hostGame, guestGame, guestEnd, host, guest, resyncs } =
+    const { recording, hostGame, guestEnd, host, guest, resyncs } =
       await pair(5150);
-    for (const step of recording.steps.slice(0, 50)) {
-      await play(host, guest, step.command);
-      await settle(host, guest);
-    }
+    await playSteps(host, guest, recording.steps.slice(0, 50));
     guest.close();
 
     const reloaded = createSimGame(
@@ -176,7 +259,6 @@ describe("lockstep sessions", () => {
     expect(resyncs.guest).toBe(1);
     expect(stateChecksum(reloaded)).toBe(stateChecksum(hostGame));
     expect(after.appliedCommands()).toBe(host.appliedCommands());
-    guestGame;
   }, 120_000);
 
   it("rolls the opening weather on both engines once both coaches are ready", async () => {
@@ -257,7 +339,7 @@ describe("lockstep sessions", () => {
   it("hands the other coach's move to the watcher before it runs, so the whole path can be drawn", async () => {
     const { recording, guestGame, host, guest, guestEnd } = await pair(4242);
     guest.close();
-    const seen: { from?: unknown; path: unknown }[] = [];
+    const seen: SeenMove[] = [];
     const watcher = new LockstepSession({
       transport: guestEnd,
       game: guestGame,
@@ -265,30 +347,11 @@ describe("lockstep sessions", () => {
       myTeamId: guestGame.ctx.teams[1].id,
       peerTeamId: guestGame.ctx.teams[0].id,
       hostTeamId: guestGame.ctx.teams[0].id,
-      onPeerCommand: (command) => {
-        if (command.type !== "move") return;
-        const player = guestGame.ctx.gameService.getPlayerById(
-          command.playerId
-        );
-        seen.push({
-          from: player?.gridPosition && { ...player.gridPosition },
-          path: command.path,
-        });
-      },
+      onPeerCommand: watchMoves(guestGame, seen),
     });
-    for (const step of recording.steps) {
-      if (step.command.type === "move" && seen.length > 0) break;
-      const response = await host.run(step.command);
-      if (!response.ok) await watcher.run(step.command);
-      await settle(host, watcher);
-    }
-    expect(seen.length).toBeGreaterThan(0);
-    const [first] = seen;
+    await playSteps(host, watcher, recording.steps.slice(0, HOST_MOVE_STEP + 1));
 
-    expect(fixtureValue(first).from).toBeDefined();
-    expect(fixtureValue(first).from).not.toEqual(
-      (fixtureValue(first).path as { x: number; y: number }[]).at(-1)
-    );
+    expect(seen).toEqual([{ from: { x: 6, y: 5 }, path: [{ x: 7, y: 4 }] }]);
   }, 120_000);
 });
 
@@ -296,105 +359,68 @@ describe("lockstep sessions send before they animate", () => {
   it("delivers a command to the other engine while the acting screen is still playing it out", async () => {
     const { recording, hostGame, guestGame, host, guest, resyncs } =
       await pair(4242);
+    const held = latch();
+    holdFirstExecute(hostGame, held.gate);
 
-    const realExecute = hostGame.execute.bind(hostGame);
-    let stalling = false;
-    const releases: (() => void)[] = [];
-    hostGame.execute = async (command: unknown) => {
-      if (stalling)
-        await new Promise<void>((resolve) => { releases.push(resolve); });
-      return realExecute(command);
-    };
+    const guestBefore = stateChecksum(guestGame);
+    const running = host.run(fixtureValue(recording.steps[0]).command);
+    await settle(guest);
+    expect(stateChecksum(hostGame)).toBe(guestBefore);
+    expect(stateChecksum(guestGame)).not.toBe(guestBefore);
 
-    let checked = false;
-    for (const step of recording.steps) {
-      stalling = !checked;
-      releases.length = 0;
-      const guestBefore = stateChecksum(guestGame);
-      const running = host.run(step.command);
-      await settle(guest);
-      const release = releases[0];
-      if (!checked && release) {
-        expect(stateChecksum(hostGame)).toBe(guestBefore);
-        expect(stateChecksum(guestGame)).not.toBe(guestBefore);
-        checked = true;
-        stalling = false;
-        release();
-      }
-      const response = await running;
-      if (!response.ok && /not-your|host-only/.test(response.reason ?? ""))
-        await guest.run(step.command);
-      await settle(host, guest);
-      expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
-      if (checked) break;
-    }
-    expect(checked).toBe(true);
+    held.release();
+    const response = await running;
+    await settle(host, guest);
+    expect(response.ok).toBe(fixtureValue(recording.steps[0]).ok);
+    expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
     expect(resyncs).toEqual({ host: 0, guest: 0 });
   }, 120_000);
 
   it("keeps both engines level when the acting engine refuses a command it already sent", async () => {
     const { recording, hostGame, guestGame, host, guest, resyncs } =
       await pair(4242);
-    let refused: { ok: boolean; reason?: string } | null = null;
-    for (const step of recording.steps) {
-      const command = step.command;
-      if (command.type === "move" && step.ok && !refused) {
-        const offPitch = await host.run({
-          ...command,
-          path: [{ x: -3, y: -3 }],
-        });
-        if (offPitch.ok || /not-your|host-only/.test(offPitch.reason ?? "")) {
-          refused = null;
-        } else {
-          refused = offPitch;
-        }
-        await settle(host, guest);
-        expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
-      }
-      await play(host, guest, command);
-      await settle(host, guest);
-      expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
-      if (refused) break;
-    }
-    expect(refused?.ok).toBe(false);
+    await playSteps(host, guest, recording.steps.slice(0, HOST_MOVE_STEP));
+
+    const refused = await host.run(
+      offPitch(fixtureValue(recording.steps[HOST_MOVE_STEP]).command)
+    );
+    await settle(host, guest);
+    expect(refused).toMatchObject({
+      ok: false,
+      reason: "command-failed: Invalid Move",
+    });
+    expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
+
+    await playSteps(host, guest, recording.steps.slice(HOST_MOVE_STEP, HOST_MOVE_STEP + 1));
+    expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
     expect(resyncs).toEqual({ host: 0, guest: 0 });
   }, 120_000);
 
   it("refuses a command as late for the turn when the turn ends while the screen plays out", async () => {
-    const { recording, hostGame, guestGame, host, guest, guestEnd, resyncs } =
+    const { recording, hostGame, guestGame, guestEnd, host, guest, resyncs } =
       await pair(4242);
-    const hostTeam = hostGame.ctx.teams[0].id;
-    let late: { ok: boolean; reason?: string } | null = null;
     const sent: string[] = [];
-    for (const step of recording.steps) {
-      const hostTurn = hostGame.snapshot().activeTeamId === hostTeam;
-      if (hostTurn && step.command.type === "declare-action" && step.ok) {
-        let finish: () => void = () => {};
-        const playing = trackEngineWork(
-          new Promise<void>((resolve) => (finish = resolve))
-        );
-        const click = host.run(step.command);
-        await tick();
+    await playSteps(host, guest, recording.steps.slice(0, LATE_TURN_STEP));
 
-        await hostGame.execute({ type: "end-turn" });
-        await guestGame.execute({ type: "end-turn" });
-        const before = stateChecksum(guestGame);
-        guestEnd.subscribe((envelope) => { sent.push(envelope.kind); });
-        finish();
-        await playing;
-        late = await click;
-        await settle(host, guest);
-        expect(stateChecksum(guestGame)).toBe(before);
-        break;
-      }
-      await play(host, guest, step.command);
-      await settle(host, guest);
-    }
+    const held = latch();
+    const playing = trackEngineWork(held.gate);
+    const click = host.run(fixtureValue(recording.steps[LATE_TURN_STEP]).command);
+    await tick();
+
+    await hostGame.execute({ type: "end-turn" });
+    await guestGame.execute({ type: "end-turn" });
+    const before = stateChecksum(guestGame);
+    guestEnd.subscribe((envelope) => { sent.push(envelope.kind); });
+    held.release();
+    await playing;
+    const late = await click;
+    await settle(host, guest);
+
+    expect(stateChecksum(guestGame)).toBe(before);
     expect(late).toMatchObject({ ok: false, reason: "not-your-turn" });
-    expect(refusalMessage(fixtureValue(fixtureValue(late).reason))).toBe(
+    expect(refusalMessage(fixtureValue(late.reason))).toBe(
       "Your turn has ended, so that was not played."
     );
-
     expect(sent).not.toContain("command");
     expect(resyncs).toEqual({ host: 0, guest: 0 });
   }, 120_000);
@@ -403,21 +429,13 @@ describe("lockstep sessions send before they animate", () => {
     const { recording, hostGame, guestGame, hostEnd, host, guest, resyncs } =
       await pair(77);
     const realSend = hostEnd.send.bind(hostEnd);
-    let dropped = false;
-    hostEnd.send = async (envelope: Envelope) => {
-      if (!dropped && envelope.kind === "settled") {
-        dropped = true;
-        return;
-      }
-      await realSend(envelope);
-    };
-    for (const step of recording.steps.slice(0, 80)) {
-      await play(host, guest, step.command);
-      await settle(host, guest);
-    }
+    const drop = dropFirst((envelope) => envelope.kind === "settled", realSend);
+    hostEnd.send = drop.send;
+    await playSteps(host, guest, recording.steps.slice(0, 80));
     hostEnd.send = realSend;
     await settle(host, guest);
-    expect(dropped).toBe(true);
+
+    expect(drop.state.dropped).toBe(true);
     expect(resyncs.guest + resyncs.host).toBeGreaterThan(0);
     expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
   }, 120_000);
@@ -427,47 +445,24 @@ describe("a resync during setup", () => {
   it("leaves both engines identical, so every later setup command counts on both", async () => {
     const { recording, hostGame, guestGame, guestEnd, host, guest, resyncs } =
       await pair(4242);
-    const setupCommands = new Set([
-      "place-player",
-      "remove-player",
-      "swap-players",
-      "apply-formation",
-      "confirm-setup",
-    ]);
-
     const realSend = guestEnd.send.bind(guestEnd);
-    let dropped: string | null = null;
-    guestEnd.send = async (envelope: Envelope) => {
-      if (
-        !dropped &&
-        envelope.kind === "command" &&
-        setupCommands.has(envelope.payload.command.type)
-      ) {
-        dropped = envelope.payload.command.type;
-        return;
-      }
-      await realSend(envelope);
-    };
-    let afterResync = 0;
-    for (const step of recording.steps) {
-      const inSetup = hostGame.snapshot().phase === GamePhase.SETUP;
-      const before = [host.appliedCommands(), guest.appliedCommands()];
-      const { response } = await play(host, guest, step.command);
+    const drop = dropFirst(isSetupCommand, realSend);
+    guestEnd.send = drop.send;
+
+    const setupSteps = recording.steps.slice(
+      0,
+      recording.steps.findIndex((step) => step.command.type === "kick-ball")
+    );
+    const counted: number[][] = [];
+    for (const step of setupSteps) {
+      await play(host, guest, step.command);
       await settle(host, guest);
-      if (
-        resyncs.host > 0 &&
-        response.ok &&
-        setupCommands.has(step.command.type)
-      ) {
-        afterResync++;
-        expect(host.appliedCommands()).toBe(fixtureValue(before[0]) + 1);
-        expect(guest.appliedCommands()).toBe(fixtureValue(before[1]) + 1);
-      }
       expect(stateChecksum(hostGame)).toBe(stateChecksum(guestGame));
-      if (resyncs.host > 0 && !inSetup) break;
+      counted.push([host.appliedCommands(), guest.appliedCommands()]);
     }
-    expect(dropped).not.toBeNull();
-    expect(afterResync).toBeGreaterThan(0);
+
+    expect(drop.state.dropped).toBe(true);
     expect(resyncs).toEqual({ host: 1, guest: 0 });
+    expect(counted).toEqual(setupSteps.map((_, index) => [index + 1, index + 1]));
   }, 120_000);
 });

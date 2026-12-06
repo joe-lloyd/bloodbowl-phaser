@@ -7,6 +7,33 @@ import {
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { SkillType } from "../../src/types/Skills";
 
+type Game = Parameters<typeof coachStep>[0];
+type Coach = Parameters<typeof coachStep>[1];
+
+async function stepUntilPass(game: Game, coach: Coach) {
+  let choice = await coachStep(game, coach);
+  for (
+    let i = 0;
+    i < 12 && fixtureValue(choice.command).type !== "pass";
+    i++
+  )
+    choice = await coachStep(game, coach);
+  return choice;
+}
+
+async function stepWhile(
+  game: Game,
+  coach: Coach,
+  keepGoing: (game: Game) => boolean
+) {
+  for (let i = 0; i < 12 && keepGoing(game); i++) await coachStep(game, coach);
+}
+
+const hasActivation = (game: Game) =>
+  Boolean(game.ctx.gameService.getState().activePlayer);
+const stillUnscored = (game: Game) =>
+  game.ctx.gameService.getState().score["team1"] === 0;
+
 describe("late-half scoring and preservation", () => {
   it("tries a low-probability final-turn pass when carrier progress cannot score", async () => {
     const game = tacticalGame({
@@ -46,14 +73,7 @@ describe("late-half scoring and preservation", () => {
         },
         { opponentTurnsPlayed: 6 }
       );
-      const coach = createPlannerCoach();
-      let choice = await coachStep(game, coach);
-      for (
-        let i = 0;
-        i < 12 && fixtureValue(choice.command).type !== "pass";
-        i++
-      )
-        choice = await coachStep(game, coach);
+      const choice = await stepUntilPass(game, createPlannerCoach());
       const receiver = fixtureValue(game.ctx.teams[0].players[2]).gridPosition;
       expect(choice.command).toMatchObject({ type: "pass", ...receiver });
       expect(receiver?.x).toBeGreaterThanOrEqual(scorer);
@@ -100,13 +120,7 @@ describe("late-half scoring and preservation", () => {
     });
     const coach = createPlannerCoach();
     await coachStep(game, coach);
-    for (
-      let i = 0;
-      i < 12 && game.ctx.gameService.getState().activePlayer;
-      i++
-    ) {
-      await coachStep(game, coach);
-    }
+    await stepWhile(game, coach, hasActivation);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition?.x).toBe(11);
   });
 
@@ -131,8 +145,7 @@ describe("late-half scoring and preservation", () => {
     );
     const coach = createPlannerCoach();
     await coachStep(game, coach);
-    for (let i = 0; i < 12 && game.ctx.gameService.getState().activePlayer; i++)
-      await coachStep(game, coach);
+    await stepWhile(game, coach, hasActivation);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toMatchObject({
       x: 11,
     });
@@ -157,13 +170,7 @@ describe("late-half scoring and preservation", () => {
     const coach = createPlannerCoach();
     const choice = await coachStep(game, coach);
     expect(choice.note).toContain("runs in to score");
-    for (
-      let i = 0;
-      i < 8 && game.ctx.gameService.getState().score["team1"] === 0;
-      i++
-    ) {
-      await coachStep(game, coach);
-    }
+    await stepWhile(game, coach, stillUnscored);
     expect(game.ctx.gameService.getState().score["team1"]).toBe(1);
   });
 
