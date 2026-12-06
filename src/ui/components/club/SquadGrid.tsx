@@ -1,9 +1,10 @@
 import type { Player } from "../../../types/Player";
-import type { Team } from "../../../types/Team";
+import { type Team, calculateTeamValue } from "../../../types/Team";
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import {
   CLUB_SQUAD_TYPES,
   clubPlayers,
+  clubSquad,
   followSevens,
   setSquadMember,
   squadFollowsSevens,
@@ -14,6 +15,7 @@ import { MATCH_TYPE_LABELS, type MatchType } from "../../../game/variants/gameTy
 import { Chip, HudButton, Section } from "../componentWarehouse/HudKit";
 import { GameTypeName } from "../common/GameTypeBadge";
 import { checkEntry } from "../pages/deathbowlSeats";
+import { formatGold } from "../TeamManagement/TeamStatsOverview";
 
 
 type Change = (team: Team) => void;
@@ -62,6 +64,9 @@ function SquadStatus({ team, gameType }: { team: Team; gameType: MatchType }) {
   return (
     <td className="align-top">
       <span className="hud-label block">{squadIds(team, gameType).length} players</span>
+      <span className="hud-label block" data-testid={`squad-value-${gameType}`}>
+        TV <span className="text-hud-gold">{formatGold(calculateTeamValue(clubSquad(team, gameType)))}</span>
+      </span>
       {problems.length === 0 ? (
         <Chip tone="good">Ready</Chip>
       ) : (

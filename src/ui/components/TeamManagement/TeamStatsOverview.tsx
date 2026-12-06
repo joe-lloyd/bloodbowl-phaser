@@ -10,15 +10,20 @@ export function numToHex(num: number): string {
 }
 
 export function TeamStatsOverview({ team }: { team: Team }) {
+  const squads = team.club !== undefined;
   return (
-    <div className="grid grid-cols-4 gap-2">
-      <Stat
-        label="Team Value"
-        value={formatGold(calculateTeamValue(team))}
-        tone="gold"
-      />
+    <div className={squads ? "grid grid-cols-2 gap-2" : "grid grid-cols-4 gap-2"}>
+      {!squads && (
+        <Stat
+          label="Team Value"
+          value={formatGold(calculateTeamValue(team))}
+          tone="gold"
+        />
+      )}
       <Stat label="Treasury" value={formatGold(team.treasury)} />
-      <Stat label="Roster" value={`${String(team.players.length)}/11`} />
+      {!squads && (
+        <Stat label="Roster" value={`${String(team.players.length)}/11`} />
+      )}
       <Stat
         label="Record"
         value={`${String(team.wins)}-${String(team.draws)}-${String(team.losses)}`}
