@@ -1,6 +1,10 @@
 import { GameConfig } from "../../../src/config/GameConfig";
 import { teamRerollsLeft } from "../../../src/game/teamRerolls";
-import { GAME_TYPES } from "../../../src/game/variants/gameTypes";
+import {
+  DEFAULT_GAME_TYPE,
+  GAME_TYPES,
+  type GameType,
+} from "../../../src/game/variants/gameTypes";
 import { PITCH_LAYOUTS, VENUES } from "../../../src/game/variants/pitchLayouts";
 import {
   PlayerCondition,
@@ -63,17 +67,22 @@ const ENCODED_SKILLS = [
   SkillType.BREAK_TACKLE,
 ] as const;
 
-const SLOTS_PER_TEAM = 8;
+export const SLOTS_PER_TEAM = 8;
 const SLOT_FIELDS = 21;
-const SLOT_SIZE = SLOT_FIELDS + ENCODED_SKILLS.length;
+export const SLOT_SIZE = SLOT_FIELDS + ENCODED_SKILLS.length;
 const ENCODED_VENUES = VENUES.filter((venue) => venue !== "deathbowl");
 const BALL_FIELDS = 6;
 const MATCH_FIELDS = 10;
-const GLOBAL_SIZE =
+export const GLOBAL_SIZE =
   GAME_TYPES.length + ENCODED_VENUES.length + BALL_FIELDS + MATCH_FIELDS;
 const ENCODING_SIZE = GLOBAL_SIZE + 2 * SLOTS_PER_TEAM * SLOT_SIZE;
 const FAR = 25;
 const LEAD_OFFSET = 8;
+
+export function encodedGameType(board: Board): GameType | undefined {
+  const played = board.gs.getState().gameType ?? DEFAULT_GAME_TYPE;
+  return GAME_TYPES.find((type) => type === played);
+}
 
 interface Lens {
   board: Board;

@@ -22,6 +22,16 @@ Copies the rows to the training host, runs `train.py` there, copies `refit.json`
 
 Then prove the new weights in a Hard lab before they ship.
 
+## Decision gate
+
+```sh
+pnpm exec tsx scripts/coach/value-net/gate.ts --roots <data dir> --out gate.jsonl --per-type 300 --refit refit.json
+```
+
+For held-out declarations from `roots.jsonl`, compares a 32-sample Hard search with 8-sample searches that play the full reply, cut at the hand-over and score with the network, with today's linear weights, or with the refitted weights. `--equal-time 24` instead plays the full reply at 8 samples beside the network and the refit at 24. It records each pick and its time, and resumes from its output. `--shard i --shards n` splits the work. Each process holds about 1.2 GB.
+
+`valueNet.ts` is the network's forward pass in TypeScript, with the weights `train.py --export` writes to `valueNetWeights.ts`. It uses only addition, multiplication and `max`, in a fixed order, so every machine gets the same number. `__tests__/simulation/value-net.test.ts` checks it against the trained network.
+
 ## Lab
 
 `policy-study/run.ts --candidate hard --opponent hard --hand-over-cut --candidate-hard-samples 12 --hard-samples 4` plays the candidate's Hard with the cut at 12 samples against the frozen Hard with full replies at 4, which is equal time.
