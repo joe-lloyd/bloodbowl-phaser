@@ -49,6 +49,9 @@ const throws =
     ...more,
   });
 
+const MISSILE =
+  "a throw onto an opponent prices no Lethal Flight and pays only on an exact landing, so no such plan is worth more than nothing";
+
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
@@ -120,11 +123,7 @@ const CASES: OptionCase[] = [
       throwerId: ourId(subject, 0),
       teammateId: ourId(subject, 2),
     }),
-    gap: {
-      planner:
-        "team-mate throws never aim at an opponent, so Lethal Flight is never used",
-      Hard: "team-mate throws never aim at an opponent, so Lethal Flight is never used",
-    },
+    gap: { planner: MISSILE, Hard: MISSILE },
   },
 ];
 
