@@ -13,7 +13,7 @@ import { TeamBuilder } from "../../utils/test-builders";
 function fixedDice(...rolls: number[]) {
   const queue = [...rolls];
   return {
-    rollDie: vi.fn((sides: number) => {
+    rollDie: vi.fn<[sides: number], number>((sides) => {
       const roll = queue.shift();
       if (roll === undefined) throw new Error("No fixed roll left.");
       if (roll < 1 || roll > sides)
@@ -138,7 +138,7 @@ describe("the post-game step", () => {
 
     const poor = leagueTeam(95_000);
     queueExpensiveMistakes(poor, "league:f1");
-    expect(poor.pendingDevelopment ?? []).toEqual([]);
+    expect(poor.pendingDevelopment).toBeUndefined();
   });
 
   it("waits for the team's other post-game choices, then rolls and clears", () => {

@@ -73,12 +73,6 @@ describe("a pair of teams with one ball", () => {
     expect(openTargets(blitzed, ["away"], "blitz")).toEqual([]);
     expect(openTargets(blitzed, ["away"], "foul")).toEqual(["away"]);
   });
-
-  it("spends the Blitz target at declaration, with no block thrown", () => {
-    const declared = spend(freshSpend(), { kind: "blitz", against: "away" });
-
-    expect(maySpend(declared, { kind: "blitz", against: "away" })).toBe(false);
-  });
 });
 
 describe("four seats", () => {

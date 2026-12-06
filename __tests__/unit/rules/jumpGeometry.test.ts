@@ -71,9 +71,16 @@ describe("jumpTargets", () => {
     expect(jumpTargets({ x: 0, y: 0 }, standing, false, inBounds)).toHaveLength(
       0
     );
-    expect(
-      jumpTargets({ x: 0, y: 0 }, standing, true, inBounds).length
-    ).toBeGreaterThan(0);
+    const overStanding = jumpTargets({ x: 0, y: 0 }, standing, true, inBounds).filter(
+      (t) => key(t.over) === key({ x: 1, y: 1 })
+    );
+    expect(set(overStanding.map((t) => t.dest))).toEqual(
+      set([
+        { x: 2, y: 1 },
+        { x: 1, y: 2 },
+        { x: 2, y: 2 },
+      ])
+    );
   });
 
   it("drops occupied push-back squares", () => {

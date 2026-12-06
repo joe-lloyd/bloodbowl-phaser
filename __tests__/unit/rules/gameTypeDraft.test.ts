@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../../src/testing/fixtureValue";
 import {
   RosterName,
   type Team,
@@ -147,8 +148,7 @@ describe("the Veteran per game type", () => {
     (gameType) => {
       const team = draftTeam(gameType, 750_000);
       hire(team, { "Eagle Warrior": 7 });
-      const first = team.players[0];
-      if (!first) throw new Error("No player hired.");
+      const first = fixtureValue(team.players[0]);
       expect(chooseVeteran(team, first.id).allowed).toBe(false);
       chooseFirstLinemanAsVeteran(team);
       expect(team.players.filter((player) => player.veteran)).toEqual([]);
