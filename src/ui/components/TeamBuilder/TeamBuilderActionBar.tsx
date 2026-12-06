@@ -39,7 +39,32 @@ function saveButtonLabel({
     return returnLabel;
   }
   if (postMatch || pendingMistakes) return "Finish post-match";
-  return <>Save Team {incomplete && "(saved as incomplete draft)"}</>;
+  if (!incomplete) return "Save Team";
+  return (
+    <>
+      <span className="phone:hidden">Save Team (saved as incomplete draft)</span>
+      <span className="hidden phone:inline">Save draft</span>
+    </>
+  );
+}
+
+function TeamTally({ team }: { team: Team }) {
+  return (
+    <div className="flex items-baseline gap-5 font-hud-label font-bold uppercase tracking-[0.06em] phone:hidden">
+      <span>
+        <span className="font-hud-display text-hud-xl text-hud-bone">
+          {draftListPlayers(team).length}/11
+        </span>{" "}
+        <span className="hud-label">Players</span>
+      </span>
+      <span>
+        <span className="hud-label">TV</span>{" "}
+        <span className="font-hud-display text-hud-xl text-hud-gold">
+          {formatGold(calculateTeamValue(team))}
+        </span>
+      </span>
+    </div>
+  );
 }
 
 export function TeamBuilderActionBar(props: Props) {
@@ -56,28 +81,21 @@ export function TeamBuilderActionBar(props: Props) {
   return (
     <>
       {!postMatch && !completion && (
-        <HudButton variant="ghost" onClick={onBack} disabled={saving}>
+        <HudButton
+          variant="ghost"
+          onClick={onBack}
+          disabled={saving}
+          className="phone:whitespace-nowrap"
+        >
           {returnLabel}
         </HudButton>
       )}
-      <div className="flex items-baseline gap-5 font-hud-label font-bold uppercase tracking-[0.06em]">
-        <span>
-          <span className="font-hud-display text-hud-xl text-hud-bone">
-            {draftListPlayers(team).length}/11
-          </span>{" "}
-          <span className="hud-label">Players</span>
-        </span>
-        <span>
-          <span className="hud-label">TV</span>{" "}
-          <span className="font-hud-display text-hud-xl text-hud-gold">
-            {formatGold(calculateTeamValue(team))}
-          </span>
-        </span>
-      </div>
+      {!team.club && <TeamTally team={team} />}
       <HudButton
         variant="primary"
         onClick={onSave}
         disabled={waitingForDevelopment || saving}
+        className="phone:flex-1 phone:whitespace-nowrap"
       >
         {saveButtonLabel(props)}
       </HudButton>
