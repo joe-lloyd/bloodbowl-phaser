@@ -163,6 +163,12 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Worth of a thrower standing next to a Right Stuff carrier who could be thrown toward the end zone.",
   },
+  park: {
+    label: "Team-mate parked by a thrower",
+    group: "ball",
+    description:
+      "Worth of a Right Stuff player ending the turn beside a thrower: most for Swoop, less for Lethal Flight, and more when the thrower is Really Stupid.",
+  },
   setPiece: {
     label: "Spend Set Piece",
     group: "ball",

@@ -116,7 +116,9 @@ async function throwStep(skills: SkillType[]) {
   const subject = game({ team1Placements: [thrower, diver(skills)] });
   const coach = createPlannerCoach();
   await step(subject, coach);
-  const thrown = await step(subject, coach);
+  let thrown = await step(subject, coach);
+  for (let i = 0; i < 6 && thrown.command.type === "move"; i++)
+    thrown = await step(subject, coach);
   return thrown.command;
 }
 

@@ -28,7 +28,7 @@ function modeLeft(c: Context, mode: TeamMateMode): boolean {
   return mode === "throw" ? !teamMateThrowSpent(turn) : !turn.hasKickedTeamMate;
 }
 
-const readyThrower = (c: Context, thrower: Player): boolean =>
+export const readyThrower = (c: Context, thrower: Player): boolean =>
   standing(thrower) &&
   c.available.has(thrower.id) &&
   teamMateModes(thrower).some((mode) => modeLeft(c, mode));

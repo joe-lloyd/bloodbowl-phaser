@@ -12,7 +12,7 @@ import type { Context } from "./activationContext";
 
 interface Planned {
   action: ActionType;
-  mate: string | null;
+  mates: readonly string[];
   value: number;
 }
 
@@ -78,6 +78,13 @@ function mateOf({ intent }: Activation): string | null {
   return "mate" in intent ? intent.mate.id : null;
 }
 
+function matesOf(plan: Activation): string[] {
+  const mate = mateOf(plan);
+  const { intent } = plan;
+  const launcher = intent.kind === "handoff" ? intent.launcher : null;
+  return [mate, launcher?.id ?? null].filter((id) => id !== null);
+}
+
 function onceActions(board: Board): ReadonlySet<ActionType> {
   const once = new Set<ActionType>();
   if (board.rivals.length === 1) once.add("blitz").add("foul");
@@ -100,7 +107,7 @@ export function turnOf(
       id,
       list.map((plan) => ({
         action: plan.action,
-        mate: mateOf(plan),
+        mates: matesOf(plan),
         value: plan.value,
       })),
     ])
@@ -167,8 +174,8 @@ function keptAfter(turn: Turn, plan: Activation): number {
     without: new Set([plan.player.id, ...(thrown ? [thrown] : [])]),
     keeps: (p) =>
       p.action !== used &&
-      p.mate !== plan.player.id &&
-      (mate === null || p.mate !== mate),
+      !p.mates.includes(plan.player.id) &&
+      (mate === null || !p.mates.includes(mate)),
   });
 }
 

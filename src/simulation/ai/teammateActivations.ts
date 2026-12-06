@@ -602,7 +602,7 @@ const lethalFlight = (mate: Player, victim: Player): boolean =>
   hasSkill(mate.skills, SkillType.RIGHT_STUFF) &&
   victim.teamId !== mate.teamId;
 
-export const crashWorth = (c: Context, mate: Player, victim: Player): number =>
+const crashWorth = (c: Context, mate: Player, victim: Player): number =>
   struckValue(
     c,
     victim,
