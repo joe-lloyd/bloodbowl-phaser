@@ -63,13 +63,12 @@ export function canStillScore(board: Board, available: Available): boolean {
   return scoreByTransfer({ board, available, carrier, carryReach });
 }
 
-export function injuryRiskValue(c: Context, player: Player): number {
-  return (
-    c.w.ownDown *
-    Math.max(1, playerValue(player) / 50_000) *
-    (c.board.persistentInjuries ? c.w.seasonInjury : 1)
-  );
-}
+export const playerWorth = (c: Context, player: Player): number =>
+  Math.max(1, playerValue(player) / 50_000) *
+  (c.board.persistentInjuries ? c.w.seasonInjury : 1);
+
+export const injuryRiskValue = (c: Context, player: Player): number =>
+  c.w.ownDown * playerWorth(c, player);
 
 interface LateMoveValueArgs {
   c: Context;
