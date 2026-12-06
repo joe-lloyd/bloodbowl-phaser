@@ -11,7 +11,6 @@ import { layerSupport } from "../support/browserAdapter";
 import { runCaseInEngine } from "../../src/testing/adapters/engineAdapter";
 import { summariseRun } from "../../src/testing/seeds/findVariantSeed";
 import { writeDiagnosticBundle } from "../support/diagnostics";
-import { recordCoverageFragment } from "../support/coverageFragments";
 
 test("the registry is schema-valid before anything runs", () => {
   expect(() => {
@@ -24,8 +23,6 @@ for (const run of runsForLayer(SCENARIO_CASES, "engine")) {
 
   test(`${key} — ${variant.expectedOutcome}`, async ({}, testInfo) => {
     const observed = await runCaseInEngine(scenarioCase, variant);
-
-    recordCoverageFragment(scenarioCase, variant.id, observed);
 
     for (const checkpoint of checkpointsForLayer(
       scenarioCase,

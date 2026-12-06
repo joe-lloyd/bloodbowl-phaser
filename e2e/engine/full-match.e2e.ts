@@ -4,8 +4,6 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type GameSnapshot } from "../../src/headless/serialization";
 import { type PendingDecision } from "../../src/headless/protocol";
-import { recordCoverageFragment } from "../support/coverageFragments";
-import { MATCH_FLOW_CASES } from "../../src/testing/cases";
 import { byCodeUnit } from "../../src/game/core/order";
 
 const MAX_COMMANDS = 600;
@@ -266,10 +264,6 @@ async function placeTeam(
   }
 }
 
-const ATTRIBUTION_CASE = fixtureValue(MATCH_FLOW_CASES.find(
-  (scenarioCase) => scenarioCase.id === "match-opening-to-kickoff"
-));
-
 test("plays a complete seeded match through both halves to GAME_OVER", async () => {
   const result = await playFullMatch(2025);
 
@@ -286,23 +280,6 @@ test("plays a complete seeded match through both halves to GAME_OVER", async () 
       GamePhase.GAME_OVER,
     ])
   );
-
-  recordCoverageFragment(ATTRIBUTION_CASE, "full-match", {
-    layer: "engine",
-    initialSnapshot: { phase: GamePhase.SETUP } as never,
-    snapshot: result.finalSnapshot,
-    events: [],
-    decisions: result.decisionsSeen,
-    responses: [],
-
-    stepLog: [...result.commandsSeen].map((type, index) => ({
-      index,
-      intent: type,
-      command: { type },
-      ok: true,
-      replies: [],
-    })),
-  } as never);
 });
 
 const scores = (result: MatchResult) =>

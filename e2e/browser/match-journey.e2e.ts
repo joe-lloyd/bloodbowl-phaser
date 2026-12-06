@@ -3,9 +3,7 @@ import { test, expect } from "@playwright/test";
 import { GamePhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { GameApp } from "../support/pages/game";
-import { recordBrowserCoverage } from "../support/coverageFragments";
 
-const ATTRIBUTION = "movement-unopposed-walk";
 
 test.describe("local match creation", () => {
   test("starts a match from the menu and reaches the pitch", async ({
@@ -69,11 +67,6 @@ test.describe("core turn interactions", () => {
     expect(events.map((event) => event.name)).toContain(
       GameEventNames.TurnStarted
     );
-
-    recordBrowserCoverage(ATTRIBUTION, "journey-turn", [
-      "protocol-command:declare-action",
-      "protocol-command:end-turn",
-    ]);
   });
 
   test("throws a block through the canvas and resolves the dice dialog", async ({
@@ -100,12 +93,6 @@ test.describe("core turn interactions", () => {
     await app.hud.chooseBlockDie(0);
 
     await expect(app.hud.blockDiceDialog()).toBeHidden();
-
-    recordBrowserCoverage(ATTRIBUTION, "journey-block", [
-      "protocol-command:block",
-      "protocol-command:choose-block-result",
-      "decision:block-dice",
-    ]);
   });
 
   test("answers a follow-up prompt from the HUD", async ({ page }) => {

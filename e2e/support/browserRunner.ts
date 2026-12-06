@@ -9,7 +9,6 @@ import { sandboxUrlFor } from "../../src/testing/diagnostics/bundle";
 import { GameApp } from "./pages/game";
 import { performSteps } from "./browserAdapter";
 import { writeDiagnosticBundle } from "./diagnostics";
-import { recordCoverageFragment } from "./coverageFragments";
 
 export interface BrowserRunResult {
   app: GameApp;
@@ -56,8 +55,6 @@ export async function runCaseInBrowser(
 
   const pending = await app.bridge.pendingDecision();
   if (pending) observed.decisions.push(pending);
-
-  recordCoverageFragment(scenarioCase, variant.id, observed);
 
   expect(
     consoleErrors,

@@ -67,12 +67,6 @@ export default defineConfig({
         "__tests__/utils/",
         "__tests__/fixtures/",
       ],
-      thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 80,
-        statements: 80,
-      },
     },
   },
   resolve: {

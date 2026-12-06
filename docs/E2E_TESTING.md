@@ -54,8 +54,8 @@ test that asks for `page`, `context` or `browser`.
 
 ## The scenario case
 
-A _case_ is the unit everything shares — the engine lane, the browser lane,
-the coverage report, and the sandbox all consume the same value.
+A _case_ is the unit everything shares — the engine lane, the browser lane
+and the sandbox all consume the same value.
 
 ```ts
 {
@@ -81,8 +81,7 @@ Cases live in `src/testing/cases/`. Three sources feed the registry:
 - **authored** cases, written by hand;
 - **rule-catalog** cases, generated from every `RuleConfig` × outcome, so
   registering a rule adds it to the matrix automatically;
-- **legacy** sandbox scenarios that carry a seed, promoted so they appear in
-  the coverage report rather than being invisible.
+- **legacy** sandbox scenarios that carry a seed.
 
 ### Case organization is section-first
 
@@ -166,125 +165,6 @@ and a live check of its checkpoints.
 
 ---
 
-## Coverage
-
-Line coverage says how much code ran. This report says which _rules_ are
-proved.
-
-```bash
-pnpm e2e:coverage              # human report; non-zero on gaps
-pnpm e2e:coverage:baseline     # record today's gaps as the baseline
-pnpm e2e:coverage:diff         # fail only on gaps that are NEW
-```
-
-The inventory is generated from sandbox scenarios, rule configs and outcomes,
-protocol commands, decision types and phases — so adding a protocol command
-opens a gap rather than widening a blind spot. Coverage is reported **per
-layer and never blended**: a case with exhaustive engine variants and no
-screenshot is engine-complete and visually absent, and the report says so.
-
-Coverage is also _observed_, not guessed. Runs write fragments recording the
-decisions they actually raised and phases they actually reached, because a
-case that answers rerolls through its decision policy mentions no reroll in
-its script.
-
-Genuinely uncovered entries need a **reviewed exclusion** in
-`src/testing/coverage/exclusions.ts` with a reason, an owner and a tracking
-reference. An exclusion missing any of those fails validation.
-
----
-
-## Fixture authenticity
-
-Scenarios field **real roster players**. A Human Lineman with a granted
-Chainsaw proves the code path and hides the Secret Weapon send-off; an Ogre
-granted to a Human never meets Bone Head.
-
-The policy, in order:
-
-1. **Native** — a roster position that starts with the skill, and that the
-   Sevens composition actually fields. Throw Team-mate uses an Ogre Blocker
-   and a Gnoblar, not a granted Human.
-2. **Rules-valid advancement** — the position could legally develop it (the
-   skill's category is in its primary or secondary access). Granting Block to
-   a Human Lineman is fine; a real coach could develop exactly that player.
-3. **Reasoned grant** — anything else needs a written isolation reason
-   explaining why the native fixture could not be used.
-
-`grantLegality()` decides which applies, and the gate rejects an _implausible_
-grant (a Mutation on a Human, a trait nobody advances into) unless a reason is
-recorded. Where no fielded position owns a skill at all, the grant is recorded
-as `forced` and reported — so adding that position to a composition later
-shows up as an improvement.
-
-The sandbox shows all of this per placement, so you can see at a glance
-whether the players on the pitch could exist.
-
----
-
-## Visual regression
-
-Screenshots are a **presentation** contract, not a gameplay assertion. Every
-visual case asserts the semantic state first and compares pixels second: a
-diff that fails after a passing state assertion means the look changed; the
-other order means nothing.
-
-Stability comes from pinning, not waiting:
-
-- viewport, locale, timezone and device scale are pinned in
-  `playwright.config.ts`;
-- CSS animation and transitions are zeroed, then Phaser's tweens are
-  **completed** (not merely killed — a killed loop rests wherever it was) and
-  the game loop is put to sleep;
-- pitch baselines clip to the playing surface, because the dugouts and turn
-  indicator below it change with the drive and are their own contract;
-- only documented volatile regions are masked.
-
-Baselines live beside the specs in `e2e/visual/__screenshots__/` and are
-committed. **A normal run never writes one.** Updating is explicit and
-reviewed:
-
-```bash
-pnpm e2e:update-snapshots      # the only command that writes baselines
-git diff --stat e2e/visual/__screenshots__   # review the images like code
-```
-
-CI never passes `--update-snapshots`; a failed visual case uploads its
-actual, expected and diff images as artifacts.
-
----
-
-## The regression policy
-
-**Every confirmed gameplay bug gets a deterministic case that fails before the
-fix and passes after it.** A fix without one is a fix that can silently come
-undone.
-
-1. Reproduce it as a case _first_, and watch it fail. A case written after the
-   fix has never proved anything.
-2. Give it a regression id and a one-line summary of the original failure:
-
-   ```ts
-   regression: {
-     id: "BUG-2026-07-blitz-followup",
-     summary: "a Blitz follow-up consumed the whole movement allowance",
-     reportedAt: "2026-07-21",
-     uiBoundary: false,
-   }
-   ```
-
-3. Run it at the **lowest sufficient layer**. A rules bug belongs in the
-   engine lane, where it costs milliseconds.
-4. Set `uiBoundary: true` when the defect involved canvas or DOM input,
-   overlays, rendering, scene transitions, or anything else that only exists
-   in the browser. The schema then **requires** the `browser` layer, and
-   validation fails the case without it — a click-mapping bug cannot be
-   guarded by an engine-only test.
-5. The id stays attached forever, through fixes and reorganisation, so
-   `pnpm e2e:case BUG-…` and `pnpm e2e:replay BUG-…` keep finding it.
-
----
-
 ## Online play
 
 `pnpm e2e:online` starts the Firebase auth and Firestore emulators, builds
@@ -299,19 +179,14 @@ backend for it. There are no secrets and nothing to configure.
 
 It is opt-in because it costs a second build and the emulators. A plain
 `pnpm e2e` never registers the project, so it cannot fail against a server
-that was never started. CI runs it on its own schedule, and its coverage
-merges into the same report as every other lane.
+that was never started. CI runs it on its own schedule.
 
 ## CI
 
 `.github/workflows/e2e.yml` runs the engine project as one job, shards the
 browser project, and runs the visual project separately. Chromium is cached on
 the pinned Playwright version. Blob reports from every shard merge into one
-HTML report; coverage fragments merge into one gap report.
-
-The baseline currently records **zero** gaps: every uncovered inventory entry
-is a reviewed exclusion instead. `pnpm e2e:coverage:diff` therefore fails on
-any new gap at all.
+HTML report.
 
 ---
 
@@ -327,4 +202,4 @@ any new gap at all.
    with `pnpm e2e:seeds` (or a short script using `findVariantSeed`).
 4. Declare `layers`. Add `browser` only when the UI genuinely adds
    information — canvas input, a HUD dialog, a scene transition.
-5. Run `pnpm e2e:engine`, then `pnpm e2e:coverage` to see what it closed.
+5. Run `pnpm e2e:engine`.

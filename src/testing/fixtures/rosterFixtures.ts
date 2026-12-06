@@ -33,30 +33,6 @@ function orderedRosters(): RosterName[] {
   return [...getAvailableRosterNames()].sort((a, b) => byCodeUnit(a, b));
 }
 
-export function nativePositions(
-  skill: SkillType
-): { roster: RosterName; positionName: string; fielded: boolean }[] {
-  const found: {
-    roster: RosterName;
-    positionName: string;
-    fielded: boolean;
-  }[] = [];
-  for (const rosterName of orderedRosters()) {
-    const roster = getRosterByRosterName(rosterName);
-    if (!roster) continue;
-    const fieldedPositions = new Set(positionByPlayerIndex(rosterName));
-    for (const template of roster.playerTemplates) {
-      if (!templateHasSkill(template, skill)) continue;
-      found.push({
-        roster: rosterName,
-        positionName: template.positionName,
-        fielded: fieldedPositions.has(template.positionName),
-      });
-    }
-  }
-  return found;
-}
-
 export function nativeFixtures(skill: SkillType): FixtureCandidate[] {
   const found: FixtureCandidate[] = [];
   for (const rosterName of orderedRosters()) {

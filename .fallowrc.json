@@ -65,8 +65,7 @@
     "scripts/coach/policy-lab/drives.ts",
     "scripts/coach/policy-lab/gate.ts",
     "scripts/coach/policy-lab/outcomes.ts",
-    "scripts/coach/policy-lab/scorecard.ts",
-    "scripts/e2e-coverage.ts"
+    "scripts/coach/policy-lab/scorecard.ts"
   ],
   "supportEntry": ["training/server/main.ts"],
   "ignoreBinaries": ["adb"],

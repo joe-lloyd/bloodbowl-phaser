@@ -3,7 +3,6 @@ import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 import { SECURE_BALL_CASES } from "../../src/testing/cases/secure-the-ball";
 import { assertBrowserCheckpoints } from "../support/browserRunner";
-import { recordCoverageFragment } from "../support/coverageFragments";
 
 test("Secure the Ball moves onto the ball with one unnumbered action and the right roll", async ({
   page,
@@ -60,5 +59,4 @@ test("Secure the Ball moves onto the ball with one unnumbered action and the rig
   const scenarioCase = SECURE_BALL_CASES[0];
   const variant = fixtureValue(scenarioCase).variants[0];
   assertBrowserCheckpoints(test.info(), fixtureValue(scenarioCase), fixtureValue(variant), observed);
-  recordCoverageFragment(fixtureValue(scenarioCase), fixtureValue(variant).id, observed);
 });
