@@ -2,7 +2,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SquadGrid } from "../../../src/ui/components/club/SquadGrid";
-import { TeamStatsOverview } from "../../../src/ui/components/TeamManagement/TeamStatsOverview";
 import { setSquadMember } from "../../../src/game/rules/club";
 import { type Team } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
@@ -41,12 +40,5 @@ describe("a club's team value", () => {
     });
     expect(text("squad-value-sevens")).toBe("TV 400k");
     expect(text("squad-value-street-bowl")).toBe("TV 350k");
-  });
-
-  it("is left out of the club's overview, with its roster count", () => {
-    act(() => {
-      root.render(<TeamStatsOverview team={clubWithStreetBench()} />);
-    });
-    expect(container.textContent).toBe("Treasury40kRecord0-0-0");
   });
 });

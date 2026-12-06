@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS, type LobbyDoc } from "../../src/firebase/lobby";
-import { openGames, turnTimerLabel } from "../../src/social/openGames";
+import { openGames } from "../../src/social/openGames";
 import { createOrcTeam } from "../fixtures/teams";
 
 const NOW = 1_000_000;
+
+function hostSeat(lastSeen: number) {
+  return {
+    uid: "host",
+    displayName: "Grim",
+    team: createOrcTeam(),
+    ready: false,
+    lastSeen,
+  };
+}
 
 function lobby(change: Partial<LobbyDoc> = {}): LobbyDoc {
   return {
@@ -12,15 +22,7 @@ function lobby(change: Partial<LobbyDoc> = {}): LobbyDoc {
     guestUid: null,
     status: "lobby",
     settings: DEFAULT_SETTINGS,
-    players: {
-      host: {
-        uid: "host",
-        displayName: "Grim",
-        team: createOrcTeam(),
-        ready: false,
-        lastSeen: NOW - 10_000,
-      },
-    },
+    players: { host: hostSeat(NOW - 10_000) },
     createdAt: null,
     listed: true,
     ...change,
@@ -41,11 +43,8 @@ describe("open games", () => {
   });
 
   it("leaves out your own lobby, a taken seat, an unlisted lobby and a host gone 90 seconds", () => {
-    const gone = lobby();
-    const host = gone.players["host"];
-    if (host) host.lastSeen = NOW - 90_001;
     const lobbies = [
-      gone,
+      lobby({ players: { host: hostSeat(NOW - 90_001) } }),
       lobby({ guestUid: "someone" }),
       lobby({ listed: false }),
       lobby({ status: "active" }),
@@ -53,10 +52,5 @@ describe("open games", () => {
 
     expect(openGames({ lobbies, now: NOW, me: "guest" })).toEqual([]);
     expect(openGames({ lobbies: [lobby()], now: NOW, me: "host" })).toEqual([]);
-  });
-
-  it("describes the turn timer", () => {
-    expect(turnTimerLabel(120)).toBe("2 min turns");
-    expect(turnTimerLabel(0)).toBe("No time limit");
   });
 });

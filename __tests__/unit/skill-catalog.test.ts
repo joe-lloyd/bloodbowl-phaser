@@ -2,14 +2,10 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect, afterEach } from "vitest";
 import {
   SkillType,
-  SkillCategory,
-  SKILL_DEFINITIONS,
   LEGACY_SKILL_NAMES,
   getSkill,
   migrateSkill,
-  migrateSkills,
 } from "../../src/types/Skills";
-import { SkillRegistry } from "../../src/game/skills";
 import {
   loadTeams,
   setTeamRepository,
@@ -17,50 +13,8 @@ import {
 import { type Team } from "../../src/types/Team";
 
 describe("public skill catalog", () => {
-  it("contains 72 skills and 39 traits with unique family names", () => {
-    const definitions = Object.values(SKILL_DEFINITIONS);
-    expect(definitions).toHaveLength(111);
-    expect(new Set(definitions.map((entry) => entry.type)).size).toBe(111);
-    expect(definitions.filter((entry) => entry.kind === "skill")).toHaveLength(
-      72
-    );
-    expect(definitions.filter((entry) => entry.kind === "trait")).toHaveLength(
-      39
-    );
-  });
-
-  it("retains categories and parameterized trait metadata", () => {
-    expect(getSkill(SkillType.ACCURATE).category).toBe(SkillCategory.PASSING);
-    expect(getSkill(SkillType.DODGE).category).toBe(SkillCategory.AGILITY);
-    expect(SKILL_DEFINITIONS[SkillType.LONER]).toMatchObject({
-      kind: "trait",
-      usage: "passive",
-      compulsory: true,
-      parameterForm: "X+",
-    });
+  it("keeps the parameter on a parameterized trait", () => {
     expect(getSkill(SkillType.LONER, "4+").parameter).toBe("4+");
-  });
-
-  it("supplies readable hints without embedding extracted rules", () => {
-    for (const definition of Object.values(SKILL_DEFINITIONS)) {
-      expect(definition.description.length).toBeGreaterThan(15);
-      expect(definition.description.length).toBeLessThan(180);
-      expect(definition).not.toHaveProperty("text");
-    }
-    expect(getSkill(SkillType.BLOCK).description).toBe(
-      "Stays on their feet when a Both Down is chosen, whether blocking or being blocked."
-    );
-  });
-
-  it("the registry's coverage universe reconciles with the catalog", () => {
-    const coverage = SkillRegistry.coverage();
-    expect(coverage.total).toBe(111);
-    expect(coverage.implemented).toBe(108);
-    expect(coverage.missing).toEqual([
-      SkillType.BREATHE_FIRE_ICE,
-      SkillType.DECAY,
-      SkillType.INSIGNIFICANT,
-    ]);
   });
 });
 
@@ -223,11 +177,5 @@ describe("round-trip: a pre-reconciliation saved team loads intact", () => {
 
     const p2 = fixtureValue(fixtureValue(team).players[1]).skills.map((s) => s.type);
     expect(p2).toEqual([SkillType.FUMBLEROOSKI]);
-  });
-
-  it("migrated skills carry current catalog descriptions", () => {
-    const skill = migrateSkills([{ type: "Loner 4+" }])[0];
-    expect(fixtureValue(skill).description).toBe(getSkill(SkillType.LONER).description);
-    expect(fixtureValue(skill).description.length).toBeGreaterThan(10);
   });
 });

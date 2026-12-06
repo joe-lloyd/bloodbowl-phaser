@@ -11,7 +11,12 @@ import {
   rollPendingCharacteristic,
   rollPendingRandomPrimary,
 } from "../../../src/game/progression/progression";
-import { createPlayer, type Player } from "../../../src/types/Player";
+import {
+  createPlayer,
+  type PendingAdvancementRoll,
+  type Player,
+} from "../../../src/types/Player";
+import type { SkillType } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
   createTeam,
@@ -38,6 +43,12 @@ function advancer(team: Team, spp: number): Player {
   const player = fixtureValue(team.players.find((p) => (p.primary ?? []).length > 0));
   player.spp = spp;
   return player;
+}
+
+function rolledSkills(roll: PendingAdvancementRoll): SkillType[] {
+  return roll.kind === "random-primary"
+    ? roll.candidates.map((candidate) => candidate.skill)
+    : [];
 }
 
 function dice(...values: number[]) {
@@ -68,8 +79,7 @@ describe("saved SPP advancement rolls", () => {
       fixtureValue(fixtureValue(player.primary)[0]),
       dice(1, 2, 4, 5)
     );
-    if (roll.kind !== "random-primary") throw new Error("unexpected roll");
-    const rolled = roll.candidates.map((candidate) => candidate.skill);
+    const rolled = rolledSkills(roll);
     const other = fixtureValue(eligibleSkills(player, fixtureValue(player.primary)).find(
       (skill) => !rolled.includes(skill)
     ));

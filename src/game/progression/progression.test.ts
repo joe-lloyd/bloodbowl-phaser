@@ -9,9 +9,10 @@ import { SkillCategory, SkillType } from "../../types/Skills";
 import { RosterName, type Team } from "../../types/Team";
 import { GameEventNames } from "../../types/events";
 import {
-  ADVANCEMENT_COSTS,
   applyAdvancement,
+  canAdvance,
   characteristicChoices,
+  mustAdvance,
   rollSkill,
 } from "./progression";
 import {
@@ -52,6 +53,19 @@ function player(
   };
 }
 
+function withAdvancements(count: number, spp: number): Player {
+  const subject = player("p1");
+  subject.advancements = Array.from({ length: count }, (_, index) => ({
+    id: `adv-${String(index + 1)}`,
+    type: "primary-skill",
+    name: SkillType.BLOCK,
+    sppCost: 0,
+    valueIncrease: 0,
+  }));
+  subject.spp = spp;
+  return subject;
+}
+
 function team(id: string, players: Player[]): Team {
   return { id, players, rosterName: RosterName.HUMAN } as Team;
 }
@@ -79,46 +93,24 @@ function stats(overrides: Partial<PlayerMatchStats>): PlayerMatchStats {
 }
 
 describe("2025 progression rules", () => {
-  it("uses the exact six advancement bands", () => {
-    expect(ADVANCEMENT_COSTS).toEqual([
-      {
-        randomPrimary: 3,
-        chosenPrimary: 6,
-        chosenSecondary: 10,
-        characteristic: 14,
-      },
-      {
-        randomPrimary: 4,
-        chosenPrimary: 8,
-        chosenSecondary: 12,
-        characteristic: 16,
-      },
-      {
-        randomPrimary: 6,
-        chosenPrimary: 12,
-        chosenSecondary: 16,
-        characteristic: 20,
-      },
-      {
-        randomPrimary: 8,
-        chosenPrimary: 16,
-        chosenSecondary: 20,
-        characteristic: 24,
-      },
-      {
-        randomPrimary: 10,
-        chosenPrimary: 20,
-        chosenSecondary: 24,
-        characteristic: 28,
-      },
-      {
-        randomPrimary: 15,
-        chosenPrimary: 30,
-        chosenSecondary: 34,
-        characteristic: 38,
-      },
-    ]);
-  });
+  it.each([
+    { advancements: 0, randomPrimary: 3, characteristic: 14 },
+    { advancements: 1, randomPrimary: 4, characteristic: 16 },
+    { advancements: 2, randomPrimary: 6, characteristic: 20 },
+    { advancements: 3, randomPrimary: 8, characteristic: 24 },
+    { advancements: 4, randomPrimary: 10, characteristic: 28 },
+    { advancements: 5, randomPrimary: 15, characteristic: 38 },
+  ])(
+    "a player with $advancements advancements needs $randomPrimary SPP for a random primary and $characteristic for a forced characteristic",
+    ({ advancements, randomPrimary, characteristic }) => {
+      expect([
+        canAdvance(withAdvancements(advancements, randomPrimary - 1)),
+        canAdvance(withAdvancements(advancements, randomPrimary)),
+        mustAdvance(withAdvancements(advancements, characteristic - 1)),
+        mustAdvance(withAdvancements(advancements, characteristic)),
+      ]).toEqual([false, true, false, true]);
+    }
+  );
 
   it("calculates the supplied combined SPP example", () => {
     expect(

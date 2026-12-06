@@ -32,34 +32,32 @@ describe("Apothecary decision ownership", () => {
     expect(decisionOwner(apothecaryPending, baseContext())).toBe("team-a");
   });
 
-  it("the owning coach may answer", () => {
-    const ctx = baseContext(apothecaryPending);
+  it.each([
+    {
+      name: "the owning coach may answer",
+      sender: "team-a",
+      pending: apothecaryPending,
+      expected: { allowed: true },
+    },
+    {
+      name: "the opposing coach's answer is rejected",
+      sender: "team-b",
+      pending: apothecaryPending,
+      expected: { allowed: false, reason: "not-your-decision" },
+    },
+    {
+      name: "no reply is accepted from anyone once nothing is pending",
+      sender: "team-a",
+      pending: null,
+      expected: { allowed: false, reason: "no-decision-pending" },
+    },
+  ])("apothecary answer: $name", ({ sender, pending, expected }) => {
     const verdict = checkOwnership(
       { type: "use-apothecary", accept: true },
-      "team-a",
-      ctx
+      sender,
+      baseContext(pending)
     );
-    expect(verdict.allowed).toBe(true);
-  });
-
-  it("the opposing coach's answer is rejected", () => {
-    const ctx = baseContext(apothecaryPending);
-    const verdict = checkOwnership(
-      { type: "use-apothecary", accept: true },
-      "team-b",
-      ctx
-    );
-    expect(verdict).toEqual({ allowed: false, reason: "not-your-decision" });
-  });
-
-  it("no reply is accepted from anyone once nothing is pending", () => {
-    const ctx = baseContext(null);
-    const verdict = checkOwnership(
-      { type: "use-apothecary", accept: true },
-      "team-a",
-      ctx
-    );
-    expect(verdict).toEqual({ allowed: false, reason: "no-decision-pending" });
+    expect(verdict).toEqual(expected);
   });
 });
 

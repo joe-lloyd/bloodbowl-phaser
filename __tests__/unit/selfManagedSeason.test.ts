@@ -100,6 +100,39 @@ function illegal(stored: Team): string[] {
   return problems;
 }
 
+function pendingKinds(stored: Team): string[] {
+  return (stored.pendingDevelopment ?? []).map((entry) => entry.kind);
+}
+
+function seasonProblems(stored: Team): string[] {
+  return [
+    ...illegal(stored),
+    ...(fitPlayers(stored).length >= 7 ? [] : ["cannot field 7"]),
+    ...(pendingKinds(stored).includes("expensive-mistakes")
+      ? ["expensive-mistakes still pending"]
+      : []),
+  ];
+}
+
+function storedTeams(built: Team[]): Team[] {
+  return built.map((team) => fixtureValue(getTeamById(team.id)));
+}
+
+function problemsByTeam(
+  teams: Team[],
+  check: (stored: Team) => string[]
+): Record<string, string[]> {
+  return Object.fromEntries(
+    teams
+      .map((stored): [string, string[]] => [stored.name, check(stored)])
+      .filter(([, problems]) => problems.length > 0)
+  );
+}
+
+function fixturesInRound(doc: LeagueDoc, round: number) {
+  return doc.fixtures.filter((fixture) => fixture.round === round);
+}
+
 beforeEach(() => {
   localStorage.clear();
   setTeamRepository(null);
@@ -124,9 +157,7 @@ describe("a league season reported by score only", () => {
 
     const rounds = Math.max(...doc.fixtures.map((fixture) => fixture.round));
     for (let round = 1; round <= rounds; round++) {
-      for (const fixture of doc.fixtures) {
-        if (fixture.round !== round) continue;
-        if (!fixture.homeEntrantId || !fixture.awayEntrantId) continue;
+      for (const fixture of fixturesInRound(doc, round)) {
         await recordCompetitionFixture({
           context: {
             competitionType: "league",
@@ -137,38 +168,27 @@ describe("a league season reported by score only", () => {
           awayScore: rng.rollDie(4) - 1,
           options: { rng },
         });
-        for (const built of computerTeams) {
-          const stored = fixtureValue(getTeamById(built.id));
-          expect(illegal(stored), `${stored.name} after ${fixture.id}`).toEqual(
-            []
-          );
-        }
+        expect(
+          problemsByTeam(storedTeams(computerTeams), illegal)
+        ).toEqual({});
       }
     }
 
     const finished = await getCompetition("league", doc.id);
     expect(finished?.status).toBe("complete");
-    for (const built of computerTeams) {
-      const stored = fixtureValue(getTeamById(built.id));
-      expect(illegal(stored), stored.name).toEqual([]);
-
-      expect(fitPlayers(stored).length, stored.name).toBeGreaterThanOrEqual(7);
-
-      expect(
-        (stored.pendingDevelopment ?? []).map((entry) => entry.kind),
-        stored.name
-      ).not.toContain("expensive-mistakes");
-    }
-
-    expect(fixtureValue(getTeamById(fixtureValue(computerTeams[1]).id)).players.length).toBeGreaterThan(4);
+    expect(
+      problemsByTeam(storedTeams(computerTeams), seasonProblems)
+    ).toEqual({});
+    expect(
+      fixtureValue(getTeamById(fixtureValue(computerTeams[1]).id)).players
+        .length
+    ).toBeGreaterThan(4);
 
     const stored = fixtureValue(getTeamById(person.id));
     expect(stored.players).toEqual(personBefore.players);
     expect(stored.rerolls).toBe(personBefore.rerolls);
     expect(stored.apothecary).toBe(personBefore.apothecary);
     expect(stored.treasury).toBeGreaterThan(300_000);
-    expect(
-      (stored.pendingDevelopment ?? []).map((entry) => entry.kind)
-    ).toContain("expensive-mistakes");
+    expect(pendingKinds(stored)).toContain("expensive-mistakes");
   });
 });

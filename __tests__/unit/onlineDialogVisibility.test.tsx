@@ -26,6 +26,16 @@ const rerollPending: PendingDecision = {
   roll: 1,
 };
 
+async function untilTextShows(container: HTMLElement, text: string) {
+  for (
+    let attempt = 0;
+    attempt < 60 && !container.textContent?.includes(text);
+    attempt++
+  ) {
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  }
+}
+
 describe("online dialogs", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -323,13 +333,7 @@ describe("online dialogs", () => {
     });
     expect(container.innerHTML).toContain("block-dice-dialog");
 
-    for (
-      let i = 0;
-      i < 60 && !container.textContent?.includes("The other coach is choosing");
-      i++
-    ) {
-      await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-    }
+    await untilTextShows(container, "The other coach is choosing");
     expect(container.textContent).toContain("The other coach is choosing");
 
     await act(async () => {

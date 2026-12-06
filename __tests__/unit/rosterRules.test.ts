@@ -145,8 +145,8 @@ describe("competition roster rule profiles", () => {
       advancementMode: "advanced-league",
       draftBudget: 5_000_000,
     });
-    expect(() => {
-      assertEntrantsCompatible([team], profile);
-    }).not.toThrow();
+    const before = structuredClone(team);
+    assertEntrantsCompatible([team], profile);
+    expect(team).toEqual(before);
   });
 });

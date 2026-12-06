@@ -122,6 +122,10 @@ function onlySelection(team: Team): SkillSelectionEntry {
   return fixtureValue(entries[0]);
 }
 
+function pendingOf(team: Team): PendingDevelopment[] {
+  return team.pendingDevelopment ?? [];
+}
+
 function draftOffers(team: Team): DraftOfferEntry[] {
   return (team.pendingDevelopment ?? []).filter(
     (entry): entry is DraftOfferEntry => entry.kind === "drafted-player-offer"
@@ -136,9 +140,8 @@ describe("advancement mode immutability", () => {
       setAdvancementMode(team, "advanced-league");
     }).toThrow(/immutable/);
 
-    expect(() => {
-      setAdvancementMode(team, "sevens-skill-selection");
-    }).not.toThrow();
+    setAdvancementMode(team, "sevens-skill-selection");
+    expect(team.advancementMode).toBe("sevens-skill-selection");
   });
 
   it("allows free changes before the team is locked", () => {
@@ -561,7 +564,7 @@ describe("Drafted Players (A6)", () => {
       offers: [],
       released: [],
     });
-    expect(team.pendingDevelopment ?? []).toEqual([]);
+    expect(pendingOf(team)).toEqual([]);
   });
 
   it("lets the coach keep an offered player by paying their current value", () => {
@@ -612,7 +615,7 @@ describe("Drafted Players (A6)", () => {
     expect(outcome.offers).toEqual([]);
     expect(outcome.released.map((record) => record.playerId)).toEqual(["p1"]);
     expect(team.players).toEqual([]);
-    expect(team.pendingDevelopment ?? []).toEqual([]);
+    expect(pendingOf(team)).toEqual([]);
   });
 
   it("refuses to keep a player once the Treasury can no longer pay", () => {

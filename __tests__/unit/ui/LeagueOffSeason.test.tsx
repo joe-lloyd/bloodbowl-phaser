@@ -40,6 +40,10 @@ async function click(container: HTMLElement, label: string): Promise<void> {
   await settle();
 }
 
+function seasonRow(league: LeagueDoc): [string, number, string] {
+  return [league.name, league.season ?? 1, league.status];
+}
+
 describe("a finished local league's off-season", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -102,7 +106,7 @@ describe("a finished local league's off-season", () => {
     const seasons = readLocalCompetitions().filter(
       (competition): competition is LeagueDoc => competition.type === "league"
     );
-    expect(seasons.map((each) => [each.name, each.season ?? 1, each.status])).toEqual(
+    expect(seasons.map((each) => seasonRow(each))).toEqual(
       expect.arrayContaining([
         ["Reikland League", 1, "complete"],
         ["Reikland League, season 2", 2, "active"],

@@ -67,14 +67,13 @@ describe("Firebase data boundaries", () => {
       },
     ]);
   });
-  it("keeps a valid competition's stored standings and status", () => {
-    const parsed = readCompetition({
-      ...legacyLeague(),
-      status: "complete",
-      standings: [],
-    });
-    expect(parsed.status).toBe("complete");
-  });
+  it.each(["complete", "draft"] as const)(
+    "keeps a valid competition's stored %s status",
+    (status) => {
+      const parsed = readCompetition({ ...legacyLeague(), status, standings: [] });
+      expect(parsed.status).toBe(status);
+    }
+  );
   it("falls back to derived standings, status and champion when the stored ones are invalid", () => {
     const parsed = readCompetition({
       ...legacyLeague(),
@@ -104,16 +103,13 @@ describe("Firebase data boundaries", () => {
     );
     expect(Object.keys(unreadable)).toEqual(["league:bad"]);
   });
-  it("keeps a draft competition a draft", () => {
-    expect(readCompetition({ ...legacyLeague(), status: "draft" }).status).toBe("draft");
-  });
   it("rejects malformed nested competition points", () => {
     expect(() =>
       readCompetition({
         ...legacyLeague(),
         points: { win: "three", draw: 1, loss: 0 },
       })
-    ).toThrow();
+    ).toThrow(/expected number, received string/);
   });
   it("validates nested lobby players before subscription callbacks receive them", () => {
     expect(readLobby(lobby()).players["coach"]?.ready).toBe(false);
@@ -129,7 +125,7 @@ describe("Firebase data boundaries", () => {
           },
         },
       })
-    ).toThrow();
+    ).toThrow(/expected boolean, received string/);
   });
   it("reads the applied command count without requiring unrelated lobby fields", () => {
     expect(readAppliedCommandCount({ resume: { applied: 9 } })).toBe(9);
@@ -139,7 +135,7 @@ describe("Firebase data boundaries", () => {
     expect(readAppliedCommandCount(undefined)).toBeUndefined();
     expect(() =>
       readAppliedCommandCount({ resume: { applied: "nine" } })
-    ).toThrow();
+    ).toThrow(/expected number, received string/);
   });
   it("keeps legacy team defaults while validating hydrated team data", () => {
     const stored = dehydrateTeam(
