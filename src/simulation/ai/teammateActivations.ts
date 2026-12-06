@@ -498,7 +498,7 @@ interface BestThrowArgs {
   route?: Route;
 }
 
-export function bestThrow({
+export function bestLaunch({
   c,
   thrower,
   mate,
@@ -566,7 +566,7 @@ function movedThrow(
 ): Activation | null {
   const moved = { ...thrower, gridPosition: route.to };
   const board = projectBoard(c.board, [{ player: thrower, at: route.to }]);
-  const plan = bestThrow({ c: { ...c, board }, thrower: moved, mate, landing, route });
+  const plan = bestLaunch({ c: { ...c, board }, thrower: moved, mate, landing, route });
   if (!plan) return null;
   return {
     ...plan,
@@ -582,19 +582,19 @@ export function throwTeammateActivations(
   thrower: Player
 ): Activation[] {
   if (!standing(thrower)) return [];
-  const out: Activation[] = [];
-  for (const mate of c.board.ours) {
-    if (!throwable(thrower, mate)) continue;
-    const landing = landingFor(c, mate);
-    const near = distance(mate.gridPosition, thrower.gridPosition) === 1;
-    const here = near ? bestThrow({ c, thrower, mate, landing }) : null;
-    if (here) out.push(here);
-    for (const route of throwerSquares(c, thrower, mate)) {
-      const plan = movedThrow(c, { thrower, mate, landing, route });
-      if (plan) out.push(plan);
-    }
-  }
-  return out;
+  return c.board.ours
+    .filter((mate) => throwable(thrower, mate))
+    .flatMap((mate) => launchesOf(c, thrower, mate));
+}
+
+function launchesOf(c: Context, thrower: Player, mate: Player): Activation[] {
+  const landing = landingFor(c, mate);
+  const near = distance(mate.gridPosition, thrower.gridPosition) === 1;
+  const here = near ? bestLaunch({ c, thrower, mate, landing }) : null;
+  const moved = throwerSquares(c, thrower, mate).map((route) =>
+    movedThrow(c, { thrower, mate, landing, route })
+  );
+  return [here, ...moved].filter((plan): plan is Activation => plan !== null);
 }
 
 const lethalFlight = (mate: Player, victim: Player): boolean =>

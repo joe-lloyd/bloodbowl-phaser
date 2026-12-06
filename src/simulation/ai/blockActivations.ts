@@ -57,7 +57,7 @@ function ourCarrierBonus({
   return (near <= 2 ? w.knockdown : 0) + (lane ? w.lane : 0);
 }
 
-export function contactBonus(c: Context, target: Player): number {
+function contactBonus(c: Context, target: Player): number {
   const carrier = carrierOf(c.board);
   if (!carrier || carrier.id === target.id) return 0;
   const near = distance(target.gridPosition, carrier.gridPosition);
