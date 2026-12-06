@@ -50,6 +50,7 @@ import {
   finalBallLoss,
   injuryRiskValue,
   nextTurnReach,
+  playerWorth,
   scoringValue,
 } from "./latePlans";
 
@@ -725,8 +726,16 @@ const crashWorth = (c: Context, mate: Player, victim: Player): number =>
           claws: false,
           blow: lethalFlight(mate, victim) ? 1 : 0,
         })
-      )
+      ) + targetWorth(c, victim)
   );
+
+function targetWorth(c: Context, victim: Player): number {
+  const struck =
+    victim.teamId !== c.board.us &&
+    standing(victim) &&
+    carrierOf(c.board)?.id !== victim.id;
+  return struck ? c.w.knockdown * (playerWorth(c, victim) - 1) : 0;
+}
 
 export function accuracyCounts(PA: number, modifier: number): [number, number] {
   let superb = 0;
