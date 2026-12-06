@@ -35,9 +35,15 @@ export interface SearchBudget {
 }
 
 export const BUDGETS = {
-  hard: { samples: 8, options: 4, deadlineMs: 1500 },
+  hard: { samples: 24, options: 4, deadlineMs: 1500, cutAtHandOver: true },
   legend: { samples: 16, options: 4, deadlineMs: 4000 },
 } as const satisfies Record<string, SearchBudget>;
+
+export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
+  samples: budget.samples,
+  options: budget.options,
+  ...(budget.cutAtHandOver && { cutAtHandOver: true }),
+});
 
 export interface Option {
   index: number;

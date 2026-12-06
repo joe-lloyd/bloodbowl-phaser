@@ -7,7 +7,7 @@ import { type Activation, activations } from "../../../src/simulation/ai/activat
 import { type FieldPlayer, carrierOf, readBoard, toGoal } from "../../../src/simulation/ai/board";
 import { nextTurnReach } from "../../../src/simulation/ai/latePlans";
 import { availableActions, declarationIndex } from "../../../src/simulation/ai/planner";
-import { BUDGETS, createSearchCoach } from "../../../src/simulation/ai/search";
+import { BUDGETS, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
 import { DEFAULT_WEIGHTS, GAME_TYPE_WEIGHTS, ROSTER_WEIGHTS, type Weights } from "../../../src/simulation/ai/weights";
 import { type Coach, type CoachChoice, type CoachContext } from "../../../src/simulation/coach";
 import { createCoachRng } from "../../../src/simulation/rng";
@@ -80,7 +80,7 @@ class Probe implements Coach {
   readonly name: string;
   private turn: TurnRecord | null = null;
   private readonly watched = new WeakSet<HeadlessGame>();
-  private readonly hard = createSearchCoach({ budget: { samples: BUDGETS.hard.samples, options: BUDGETS.hard.options } });
+  private readonly hard = createSearchCoach({ budget: withoutDeadline(BUDGETS.hard) });
   private readonly rng;
 
   private readonly inner: Coach;

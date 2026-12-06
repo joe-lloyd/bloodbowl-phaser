@@ -5,6 +5,7 @@ import {
   BUDGETS,
   type SearchBudget,
   createSearchCoach,
+  withoutDeadline,
 } from "../../../src/simulation/ai/search";
 import {
   GAME_TYPE_WEIGHTS,
@@ -64,11 +65,14 @@ export function candidateFor(
         );
       return createSearchCoach({
         name: "hard-candidate",
-        budget: {
-          samples: hard.samples ?? BUDGETS.hard.samples,
-          options: BUDGETS.hard.options,
-          ...(hard.cutAtHandOver && { cutAtHandOver: true }),
-        },
+        budget:
+          hard.samples === null
+            ? withoutDeadline(BUDGETS.hard)
+            : {
+                samples: hard.samples,
+                options: BUDGETS.hard.options,
+                ...(hard.cutAtHandOver && { cutAtHandOver: true }),
+              },
         weights: weights.weights,
       });
     case "standard":

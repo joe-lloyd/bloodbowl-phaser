@@ -69,7 +69,7 @@ describe("the lab's Hard sample budget", () => {
       [
         {
           name: "hard-candidate",
-          budget: { samples: 8, options: 4 },
+          budget: { samples: 24, options: 4, cutAtHandOver: true },
           weights: DEFAULT_WEIGHTS,
         },
       ],
