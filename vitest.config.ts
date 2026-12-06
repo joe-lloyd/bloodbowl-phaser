@@ -45,15 +45,24 @@ const PAGE_TESTS = [
   "__tests__/unit/skill-catalog.test.ts",
 ];
 
-const ART_TESTS = [
+const SKIPPED_UNDER_MUTATION = [
   "__tests__/unit/layered/compositor.test.ts",
   "__tests__/unit/layered/portraitBudget.test.tsx",
   "__tests__/unit/venueSidelines.test.ts",
+  "__tests__/network/computerMatch*.test.ts",
+  "__tests__/network/lockstep*.test.ts",
+  "__tests__/network/onlineComputerCoach.test.ts",
+  "__tests__/unit/noOdds.test.tsx",
+  "__tests__/unit/computerCompetitions.test.ts",
+  "__tests__/headless/kickResume.*.test.ts",
+  "__tests__/simulation/every-option/**",
+  "__tests__/simulation/search.test.ts",
+  "__tests__/simulation/lockstep-determinism.test.ts",
 ];
 
 const EXCLUDED = [
   ...configDefaults.exclude,
-  ...(underMutationTesting() ? ART_TESTS : []),
+  ...(underMutationTesting() ? SKIPPED_UNDER_MUTATION : []),
   "**/.worktrees/**",
   "**/.claude/worktrees/**",
   ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
