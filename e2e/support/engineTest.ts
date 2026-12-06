@@ -1,6 +1,6 @@
 import { test as base,  } from "@playwright/test";
 
-export function refuseBrowserFixture(fixture: string): never {
+function refuseBrowserFixture(fixture: string): never {
   throw new Error(
     `engine-scenarios is a browser-free project: '${fixture}' is not available here. ` +
       `Move this case to e2e/browser (browser-gameplay) if it needs the UI.`

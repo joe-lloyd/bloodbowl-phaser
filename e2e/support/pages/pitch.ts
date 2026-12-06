@@ -106,16 +106,6 @@ export class PitchPage {
     return projection;
   }
 
-  async designPoint(square: Square): Promise<Square> {
-    const projection = await this.settledProjection(square);
-    if (!projection) {
-      throw new Error(
-        `no pitch is rendered yet, so square (${String(square.x)},${String(square.y)}) has no position`
-      );
-    }
-    return projection.design;
-  }
-
   async canvasSize(): Promise<{ width: number; height: number }> {
     return this.page.evaluate(() =>
       ((globalThis as unknown as Record<string, BrowserTestBridge>)[
@@ -195,15 +185,4 @@ export class PitchPage {
     }
   }
 
-  async assertMappingMatchesProductionGeometry(): Promise<void> {
-    const origin = await this.designPoint({ x: 0, y: 0 });
-    const alongX = await this.designPoint({ x: 1, y: 0 });
-    const alongY = await this.designPoint({ x: 0, y: 1 });
-    const dx = { x: alongX.x - origin.x, y: alongX.y - origin.y };
-    const dy = { x: alongY.x - origin.x, y: alongY.y - origin.y };
-    expect(dx.x).toBeGreaterThan(0);
-    expect(dy.x).toBeCloseTo(-dx.x, 3);
-    expect(dy.y).toBeCloseTo(dx.y, 3);
-    expect(dx.x / dx.y).toBeCloseTo(2, 2);
-  }
 }

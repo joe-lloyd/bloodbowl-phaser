@@ -30,7 +30,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run __tests__/unit/docs-check.test.ts
       - run: pnpm docs:check
 
   # The pre-commit hook runs only the tests related to staged files, so this
