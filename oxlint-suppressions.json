@@ -3779,9 +3779,6 @@
     "typescript/consistent-type-imports": {
       "count": 2
     },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
     "typescript/no-unnecessary-condition": {
       "count": 1
     },
