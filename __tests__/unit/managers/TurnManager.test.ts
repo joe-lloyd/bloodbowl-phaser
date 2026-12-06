@@ -24,6 +24,7 @@ describe("TurnManager", () => {
   let mockCallbacks: {
     onPhaseChanged: Mock<[phase: GamePhase, subPhase?: SubPhase], void>;
     halfOver: Mock<[], undefined>;
+    whenSettled: () => Promise<boolean>;
   };
 
   beforeEach(() => {
@@ -40,6 +41,7 @@ describe("TurnManager", () => {
     mockCallbacks = {
       onPhaseChanged: vi.fn<[phase: GamePhase, subPhase?: SubPhase], void>(),
       halfOver: vi.fn<[], undefined>(),
+      whenSettled: () => Promise.resolve(true),
     };
 
     manager = new TurnManager(
@@ -268,11 +270,12 @@ describe("TurnManager", () => {
       );
     });
 
-    it("ends the turn after the activation when the turn says so", () => {
+    it("ends the turn after the activation when the turn says so", async () => {
       manager.startTurn("team1");
       mockState.turn.endsAfterActivation = true;
 
       manager.finishActivation("p1");
+      await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(mockState.activeTeamId).toBe("team2");
       expect(mockState.turn).not.toHaveProperty("endsAfterActivation");

@@ -47,6 +47,7 @@ import {
   sweepChomped,
   endKickoffTurnOnFall,
 } from "./turnHooks";
+import { whenSettled } from "./activation";
 
 interface ActivationMarks {
 
@@ -235,6 +236,7 @@ function makeTurnManager(
       onKickoffTurnEnded: (event, teamId) => {
         getParts().kickoffEventManager.finishTurn(event, teamId);
       },
+      whenSettled: () => whenSettled(getParts()),
     },
     delay
   );

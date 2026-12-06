@@ -58,6 +58,8 @@ interface TurnCallbacks {
   betweenTurns?: (endingTeamId: string) => Promise<void> | null;
 
   onKickoffTurnEnded?: (event: KickoffEvent, teamId: string) => void;
+
+  whenSettled: () => Promise<boolean>;
 }
 
 const activatePlayers = (team: Team) => {
@@ -317,24 +319,24 @@ export class TurnManager {
       this.state.turn.activatedPlayerIds.add(playerId);
       this.eventBus.emit(GameEventNames.PlayerActivated, playerId);
     }
-    if (this.state.turn.endsAfterActivation) {
-      this.endTurn();
-      return;
-    }
-
-    const activeTeam = this.activeTeam();
-    if (!activeTeam) return;
-    const hasActions = this.activationValidator.hasAvailablePlayers(
-      activeTeam,
-      this.state.turn
-    );
-
-    if (hasActions) return;
+    const { endsAfterActivation } = this.state.turn;
+    if (!endsAfterActivation && this.someoneCanAct()) return;
     const turn = this.state.turn;
-    this.delay(500).then(() => {
-      if (this.state.turn === turn && isTurnRunning(this.state))
-        this.endTurn();
-    });
+    const pause = endsAfterActivation ? Promise.resolve() : this.delay(500);
+    void Promise.all([pause, this.callbacks.whenSettled()]).then(
+      ([, settled]) => {
+        if (settled && this.state.turn === turn && isTurnRunning(this.state))
+          this.endTurn();
+      }
+    );
+  }
+
+  private someoneCanAct(): boolean {
+    const activeTeam = this.activeTeam();
+    return (
+      !activeTeam ||
+      this.activationValidator.hasAvailablePlayers(activeTeam, this.state.turn)
+    );
   }
 
   public checkTurnover(
