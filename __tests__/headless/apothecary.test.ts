@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { InjuryOperation } from "../../src/game/operations/InjuryOperation";
 import { CrowdInjuryOperation } from "../../src/game/operations/CrowdInjuryOperation";
@@ -15,6 +15,27 @@ import { forceDice } from "../utils/test-helpers";
 const scrimmage = fixtureValue(
   SCENARIOS.find((s) => s.id === "basic-scrimmage")
 );
+
+const CASUALTIES = [
+  {
+    label: "Badly Hurt",
+    injury: [5, 5],
+    casualtyType: "badly-hurt",
+    initialStatus: PlayerStatus.INJURED,
+  },
+  {
+    label: "Seriously Hurt",
+    injury: [5, 6],
+    casualtyType: "seriously-hurt",
+    initialStatus: PlayerStatus.INJURED,
+  },
+  {
+    label: "Dead",
+    injury: [6, 6],
+    casualtyType: "dead",
+    initialStatus: PlayerStatus.DEAD,
+  },
+] as const;
 
 function newGame(seed = 1): HeadlessGame {
   return new HeadlessGame({ scenario: scrimmage, seed });
@@ -41,10 +62,7 @@ const run = async () => {
   const game = newGame(77);
   game.ctx.teams[0].apothecary = true;
   const player = game.ctx.teams[0].players[0];
-  vi.spyOn(
-    game.ctx.gameService.getDiceController(),
-    "roll2D6"
-  ).mockReturnValue(10);
+  forceDice(game.ctx.rng, [5, 5]);
   await runUntilSettledOrDecision(
     game,
     new InjuryOperation(fixtureValue(player).id)
@@ -91,10 +109,7 @@ describe("Sevens Apothecary decision", () => {
   it("offers no decision when the team has no Apothecary", async () => {
     const game = newGame();
     const player = game.ctx.teams[0].players[0];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
     await runUntilSettledOrDecision(
       game,
       new InjuryOperation(fixtureValue(player).id)
@@ -108,21 +123,18 @@ describe("Sevens Apothecary decision", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
 
     await runUntilSettledOrDecision(
       game,
       new InjuryOperation(fixtureValue(player).id)
     );
-    const pending = game.pendingDecision();
-    expect(pending?.type).toBe("apothecary");
-    if (pending?.type !== "apothecary") return;
-    expect(pending.chooserTeamId).toBe(game.ctx.teams[0].id);
-    expect(pending.resultKind).toBe("ko");
-    expect(pending.location).toBe("pitch");
+    expect(game.pendingDecision()).toMatchObject({
+      type: "apothecary",
+      chooserTeamId: game.ctx.teams[0].id,
+      resultKind: "ko",
+      location: "pitch",
+    });
 
     await answer(game, false);
     expect(fixtureValue(player).status).toBe(PlayerStatus.KO);
@@ -131,7 +143,7 @@ describe("Sevens Apothecary decision", () => {
       game.ctx.gameService.getState().inducements?.apothecaryUsed[
         game.ctx.teams[0].id
       ]
-    ).toBeFalsy();
+    ).toBeUndefined();
   });
 
   it("an on-pitch KO patch-up returns the player Stunned on their square", async () => {
@@ -139,10 +151,7 @@ describe("Sevens Apothecary decision", () => {
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
     const square = { ...fixtureValue(fixtureValue(player).gridPosition) };
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -163,69 +172,52 @@ describe("Sevens Apothecary decision", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
 
     await runUntilSettledOrDecision(
       game,
       new CrowdInjuryOperation(fixtureValue(player).id, { x: 0, y: 0 }, { isTurnover: false })
     );
-    const pending = game.pendingDecision();
-    expect(pending?.type).toBe("apothecary");
-    if (pending?.type === "apothecary") expect(pending.location).toBe("crowd");
+    expect(game.pendingDecision()).toMatchObject({
+      type: "apothecary",
+      location: "crowd",
+    });
 
     await answer(game, true);
     expect(fixtureValue(player).status).toBe(PlayerStatus.RESERVE);
     expect(fixtureValue(player).gridPosition).toBeUndefined();
   });
 
-  for (const [rollTotal, label, casualtyType, initialStatus] of [
-    [10, "Badly Hurt", "badly-hurt", PlayerStatus.INJURED],
-    [11, "Seriously Hurt", "seriously-hurt", PlayerStatus.INJURED],
-    [12, "Dead", "dead", PlayerStatus.DEAD],
-  ] as const) {
-    it(`offers a patch-up for ${label} and succeeds on a 4+ roll`, async () => {
+  it.each(CASUALTIES)(
+    "offers a patch-up for $label and succeeds on a 4+ roll",
+    async ({ injury, casualtyType }) => {
       const game = newGame();
       game.ctx.teams[0].apothecary = true;
       const player = game.ctx.teams[0].players[0];
-      vi.spyOn(
-        game.ctx.gameService.getDiceController(),
-        "roll2D6"
-      ).mockReturnValue(rollTotal);
-      vi.spyOn(
-        game.ctx.gameService.getDiceController(),
-        "rollD6"
-      ).mockReturnValue(4);
+      forceDice(game.ctx.rng, [...injury, 4]);
 
       await runUntilSettledOrDecision(
         game,
         new InjuryOperation(fixtureValue(player).id)
       );
-      const pending = game.pendingDecision();
-      expect(pending?.type).toBe("apothecary");
-      if (pending?.type === "apothecary") {
-        expect(pending.resultKind).toBe("casualty");
-        expect(pending.casualtyType).toBe(casualtyType);
-      }
+      expect(game.pendingDecision()).toMatchObject({
+        type: "apothecary",
+        resultKind: "casualty",
+        casualtyType,
+      });
 
       await answer(game, true);
       expect(fixtureValue(player).status).toBe(PlayerStatus.RESERVE);
-    });
+    }
+  );
 
-    it(`a failed patch-up (1-3) for ${label} keeps the original result`, async () => {
+  it.each(CASUALTIES)(
+    "a failed patch-up (1-3) for $label keeps the original result",
+    async ({ injury, initialStatus }) => {
       const game = newGame();
       game.ctx.teams[0].apothecary = true;
       const player = game.ctx.teams[0].players[0];
-      vi.spyOn(
-        game.ctx.gameService.getDiceController(),
-        "roll2D6"
-      ).mockReturnValue(rollTotal);
-      vi.spyOn(
-        game.ctx.gameService.getDiceController(),
-        "rollD6"
-      ).mockReturnValue(2);
+      forceDice(game.ctx.rng, [...injury, 2]);
 
       await runUntilSettledOrDecision(
         game,
@@ -240,18 +232,15 @@ describe("Sevens Apothecary decision", () => {
           game.ctx.teams[0].id
         ]
       ).toBe(true);
-    });
-  }
+    }
+  );
 
   it("is offered once per match: a used Apothecary offers nothing further", async () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const first = game.ctx.teams[0].players[0];
     const second = game.ctx.teams[0].players[1];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5, 4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -272,10 +261,7 @@ describe("Sevens Apothecary decision", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -304,10 +290,7 @@ describe("Sevens Apothecary decision — save and resume", () => {
     const game = newGame();
     game.ctx.teams[0].apothecary = true;
     const player = game.ctx.teams[0].players[0];
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "roll2D6"
-    ).mockReturnValue(9);
+    forceDice(game.ctx.rng, [4, 5]);
 
     await runUntilSettledOrDecision(
       game,
@@ -330,31 +313,24 @@ describe("Sevens Apothecary decision — save and resume", () => {
     const resumed = new HeadlessGame({ matchSave: save });
     expect(resumed.pendingDecision()).toEqual(original);
 
-    const diceBefore = resumed.snapshot();
+    const before = resumed.snapshot();
     const response = await resumed.execute({
       type: "use-apothecary",
       accept: true,
     });
     expect(response.ok).toBe(true);
 
-    expect(
-      response.events.some(
-        (e) =>
-          e.name === GameEventNames.DiceRoll &&
-          typeof z
-            .object({ rollType: z.string().exactOptional() })
-            .parse(e.data).rollType === "string" &&
-          z
-            .object({ rollType: z.string() })
-            .parse(e.data)
-            .rollType.startsWith("Injury Roll")
-      )
-    ).toBe(false);
+    const rollTypes = response.events
+      .filter((e) => e.name === GameEventNames.DiceRoll)
+      .map((e) => z.object({ rollType: z.string() }).parse(e.data).rollType);
+    expect(rollTypes.filter((type) => type.startsWith("Injury Roll"))).toEqual(
+      []
+    );
     const resumedPlayer = fixtureValue(
       resumed.ctx.teams[0].players.find((p) => p.id === fixtureValue(player).id)
     );
     expect(resumedPlayer.status).toBe(PlayerStatus.STUNNED);
-    expect(diceBefore.phase).toBe(response.snapshot.phase);
+    expect(before.phase).toBe(response.snapshot.phase);
   });
 });
 
@@ -375,7 +351,7 @@ describe("Sevens Apothecary decision — what a patch-up undoes", () => {
     expect(fixtureValue(player).injuries).toEqual([]);
   });
 
-  it("announces no kill before the Apothecary decides, and none after a save", async () => {
+  it("announces no kill before the Apothecary decides, or after a patch-up", async () => {
     const game = newGame();
     forceDice(game.ctx.rng, [6, 6, 4]);
     const { victim, killer } = await blockByPlagueRidden(game);

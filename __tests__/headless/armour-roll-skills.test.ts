@@ -102,13 +102,14 @@ describe("Mighty Blow and Claws", () => {
     expect(fixtureValue(target).status).toBe(PlayerStatus.PRONE);
   });
 
-  for (const order of [
+  it.each([
     [SkillType.MIGHTY_BLOW, SkillType.CLAWS],
     [SkillType.CLAWS, SkillType.MIGHTY_BLOW],
-  ]) {
-    it(`saves Mighty Blow for the injury when Claws breaks armour (${order.join(", ")})`, async () => {
+  ])(
+    "saves Mighty Blow for the injury when Claws breaks armour (%s, %s)",
+    async (first, second) => {
       const { run, dice, skills, attacker, target } = session(
-        scenario({ skills: order }, { stats: { AV: 10 } }),
+        scenario({ skills: [first, second] }, { stats: { AV: 10 } }),
         POW_SEED
       );
 
@@ -139,8 +140,8 @@ describe("Mighty Blow and Claws", () => {
       );
 
       expect(playerBoxOf(fixtureValue(target))).toBe("ko");
-    });
-  }
+    }
+  );
 });
 
 const CHAINSAW_SEED = 5;

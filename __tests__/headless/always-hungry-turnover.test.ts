@@ -69,8 +69,17 @@ describe("Always Hungry eating a team-mate", () => {
     expect(fixtureValue(game.ctx.teams[0].players[1]).status).toBe(
       PlayerStatus.DEAD
     );
+    expect(fixtureValue(game.ctx.teams[0].players[1]).injuries).toContain(
+      InjuryType.DEAD
+    );
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
     expect(game.ctx.gameService.hasPlayerActed(throwerId)).toBe(true);
+    const notes = response.events
+      .filter((e) => e.name === "ui:notification")
+      .map((e) => e.data);
+    expect(notes).not.toContain(
+      "Only the team currently setting up may remove players."
+    );
   });
 
   it("is a Turnover when the eaten player had the ball", async () => {
@@ -84,19 +93,5 @@ describe("Always Hungry eating a team-mate", () => {
       PlayerStatus.DEAD
     );
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
-  });
-
-  it("records the eaten player as Dead, without a setup refusal", async () => {
-    const { game, response } = await eatMate(false);
-    const notes = response.events
-      .filter((e) => e.name === "ui:notification")
-      .map((e) => e.data);
-
-    expect(fixtureValue(game.ctx.teams[0].players[1]).injuries).toContain(
-      InjuryType.DEAD
-    );
-    expect(notes).not.toContain(
-      "Only the team currently setting up may remove players."
-    );
   });
 });

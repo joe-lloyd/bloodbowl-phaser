@@ -277,34 +277,57 @@ async function enter(slot: (typeof SCHEDULE)[number], index: number, clubIds: st
   }
 }
 
+function gamesOf(id: string): number {
+  return gamesPlayed.get(id) ?? 0;
+}
+
+function fewestGames(clubIds: string[]): number {
+  return Math.min(...clubIds.map((id) => gamesOf(id)));
+}
+
+async function playSlot(
+  slot: (typeof SCHEDULE)[number],
+  index: number,
+  clubIds: string[]
+): Promise<void> {
+  const competition = await enter(slot, index, clubIds);
+  if (!competition) return;
+  await playCompetition(competition, slot.gameType, clubIds);
+  for (const id of clubIds) {
+    if (mustLoad(id).activeCompetitionId)
+      note(competition.name, "lock-kept", `${mustLoad(id).name} is still locked`);
+  }
+}
+
+async function playSchedule(clubIds: string[]): Promise<void> {
+  for (let index = 0; index < 40 && fewestGames(clubIds) < TARGET_GAMES; index++) {
+    await playSlot(fixtureValue(SCHEDULE[index % SCHEDULE.length]), index, clubIds);
+  }
+}
+
+function writeReport(output: string | undefined, report: unknown): void {
+  if (!output) return;
+  mkdirSync(path.dirname(output), { recursive: true });
+  writeFileSync(output, JSON.stringify(report, null, 2));
+}
+
 describe.runIf(env["CLUB_CAMPAIGN"] === "1")("a club campaign across every game type", () => {
   it("plays computer clubs through leagues and tournaments until each has played its games", async () => {
     localStorage.clear();
     const clubIds = foundClubs();
-    const fewest = () => Math.min(...clubIds.map((id) => gamesPlayed.get(id) ?? 0));
-    for (let index = 0; index < 40 && fewest() < TARGET_GAMES; index++) {
-      const slot = fixtureValue(SCHEDULE[index % SCHEDULE.length]);
-      const competition = await enter(slot, index, clubIds);
-      if (!competition) continue;
-      await playCompetition(competition, slot.gameType, clubIds);
-      for (const id of clubIds) {
-        if (mustLoad(id).activeCompetitionId)
-          note(competition.name, "lock-kept", `${mustLoad(id).name} is still locked`);
-      }
-    }
+    await playSchedule(clubIds);
 
-    const output = env["CLUB_OUT"];
-    if (output) {
-      mkdirSync(path.dirname(output), { recursive: true });
-      writeFileSync(
-        output,
-        JSON.stringify({ findings, engineFindings, events, competitions, snapshots }, null, 2)
-      );
-    }
+    writeReport(env["CLUB_OUT"], {
+      findings,
+      engineFindings,
+      events,
+      competitions,
+      snapshots,
+    });
     console.log(
-      `club campaign: ${String(snapshots.length / 2)} fixtures, fewest games ${String(fewest())}, engine findings ${String(engineFindings.length)}`
+      `club campaign: ${String(snapshots.length / 2)} fixtures, fewest games ${String(fewestGames(clubIds))}, engine findings ${String(engineFindings.length)}`
     );
-    expect(fewest()).toBeGreaterThanOrEqual(TARGET_GAMES);
+    expect(fewestGames(clubIds)).toBeGreaterThanOrEqual(TARGET_GAMES);
     expect(findings).toEqual([]);
   }, 3_600_000);
 });

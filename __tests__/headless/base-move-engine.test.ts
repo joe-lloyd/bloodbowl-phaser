@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -35,6 +36,18 @@ function gameWith(placement: Partial<PlayerPlacement> = {}) {
   return { game, playerId };
 }
 
+async function settleBlitzBlock(game: HeadlessGame) {
+  for (let i = 0; i < 6 && game.pendingDecision(); i++) {
+    const pending = game.pendingDecision();
+    if (pending?.type === "block-dice")
+      await game.execute({ type: "choose-block-result", index: 0 });
+    else if (pending?.type === "push-direction")
+      await game.execute({ type: "choose-push-direction", x: 10, y: 3 });
+    else if (pending?.type === "follow-up")
+      await game.execute({ type: "choose-follow-up", followUp: false });
+  }
+}
+
 describe("one movement phase in the engine", () => {
   it.each(["block", "stab", "throwBomb"] as const)(
     "refuses to move or jump during a declared %s",
@@ -63,15 +76,7 @@ describe("one movement phase in the engine", () => {
     await game.execute({ type: "declare-action", playerId, action: "blitz" });
     forceDice(game.ctx.rng, [3, 3, 3, 6, 6, 6]);
     await game.execute({ type: "block", attackerId: playerId, defenderId });
-    for (let i = 0; i < 6 && game.pendingDecision(); i++) {
-      const pending = game.pendingDecision();
-      if (pending?.type === "block-dice")
-        await game.execute({ type: "choose-block-result", index: 0 });
-      else if (pending?.type === "push-direction")
-        await game.execute({ type: "choose-push-direction", x: 10, y: 3 });
-      else if (pending?.type === "follow-up")
-        await game.execute({ type: "choose-follow-up", followUp: false });
-    }
+    await settleBlitzBlock(game);
     expect(game.ctx.gameService.hasUsedBlitzBlock(playerId)).toBe(true);
     const jumped = await game.execute({ type: "jump", playerId, x: 12, y: 5 });
     expect(jumped.ok).toBe(true);
@@ -99,7 +104,14 @@ describe("one movement phase in the engine", () => {
     game.ctx.gameService.getState().turn.movementUsed.set(playerId, 6);
     forceDice(game.ctx.rng, [6, 6, 6, 1]);
     const { events } = await game.execute({ type: "jump", playerId, x: 12, y: 5 });
-    expect(events.filter(({ name }) => name === "diceRoll")).toHaveLength(3);
+    const rolls = events
+      .filter(({ name }) => name === "diceRoll")
+      .map(({ data }) => z.object({ rollType: z.string() }).parse(data).rollType);
+    expect(rolls).toEqual([
+      "Rush (Human Lineman #1)",
+      "Rush (Human Lineman #1)",
+      "Jump (Human Lineman #1)",
+    ]);
   });
 
   it("offers a prone player Move and no Stand Up action", () => {
