@@ -7,15 +7,13 @@ import {
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
-import { createLineupTeam } from "../../src/simulation/lineups";
-import { stabilizeIds } from "../../src/headless/createHeadlessGame";
 import { DEFAULT_SETTINGS, type LobbyDoc } from "../../src/firebase/lobby";
 import {
   ensureMatchServices,
   resolveMatchStart,
 } from "../../src/scenes/matchStart";
-import { RosterName } from "../../src/types/Team";
 import type { GameType } from "../../src/game/variants/gameTypes";
+import { seated, teams } from "../utils/seatedLineup";
 
 const matches: OnlineMatch[] = [];
 afterEach(() => {
@@ -24,16 +22,6 @@ afterEach(() => {
   }
   ServiceContainer.reset();
 });
-
-const teams = () => ({
-  team1: stabilizeIds(createLineupTeam(RosterName.HUMAN, "H", 1), "team1"),
-  team2: stabilizeIds(createLineupTeam(RosterName.ORC, "O", 2), "team2"),
-});
-
-const seated = () => {
-  const { team1, team2 } = teams();
-  return [team1, team2] as const;
-};
 
 const format = () => {
   const state = ServiceContainer.getInstance().gameService.getState();

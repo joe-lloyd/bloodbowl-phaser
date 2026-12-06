@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { RosterName, createTeam } from "../../src/types/Team";
 import { createPlayer, type PlayerTemplate } from "../../src/types/Player";
 import {
@@ -21,11 +21,6 @@ import {
   applyAdvancement,
   eligibleSkills,
 } from "../../src/game/progression/progression";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
 
 const humanRoster = getRosterByRosterName(RosterName.HUMAN);
 const lineman: PlayerTemplate = fixtureValue(

@@ -26,6 +26,15 @@ const P = (over: Partial<Player>): Player =>
     ...over,
   }) as Player;
 
+const rightStuffMate = (): Player =>
+  P({
+    id: "m",
+    gridPosition: { x: 6, y: 5 },
+    status: PlayerStatus.ACTIVE,
+    skills: [getSkill(SkillType.RIGHT_STUFF)],
+    stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
+  });
+
 const noTurn: TurnFlags = {
   spend: freshSpend(),
   hasThrownTeamMate: false,
@@ -67,38 +76,42 @@ describe("computeActionAvailability", () => {
     expect(computeActionAvailability(input).block).toBe(false);
   });
 
-  it("offers Jump over an adjacent Prone player with an empty landing square", () => {
-    const input = base();
-
-    input.opponents = [
-      P({
-        id: "e",
-        teamId: "team2",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.PRONE,
-      }),
-    ];
-    expect(computeActionAvailability(input).jump).toBe(true);
-  });
-
-  it("hides Jump when the only adjacent player is Standing (needs Leap/Pogo)", () => {
-    const input = base();
-    input.opponents = [
-      P({ id: "e", teamId: "team2", gridPosition: { x: 6, y: 5 } }),
-    ];
-    expect(computeActionAvailability(input).jump).toBe(false);
-  });
-
-  it("offers Jump over a Standing player when the jumper has Leap", () => {
-    const input = base();
-    input.player = P({
-      gridPosition: { x: 5, y: 5 },
+  it.each([
+    {
+      name: "offers Jump over an adjacent Prone player with an empty landing square",
+      skills: [],
+      status: PlayerStatus.PRONE,
+      square: { x: 6, y: 5 },
+      expected: true,
+    },
+    {
+      name: "hides Jump when the only adjacent player is Standing (needs Leap/Pogo)",
+      skills: [],
+      status: PlayerStatus.ACTIVE,
+      square: { x: 6, y: 5 },
+      expected: false,
+    },
+    {
+      name: "offers Jump over a Standing player when the jumper has Leap",
       skills: [getSkill(SkillType.LEAP)],
-    });
+      status: PlayerStatus.ACTIVE,
+      square: { x: 6, y: 5 },
+      expected: true,
+    },
+    {
+      name: "offers Jump over a diagonally-adjacent downed player (push-back squares)",
+      skills: [],
+      status: PlayerStatus.PRONE,
+      square: { x: 6, y: 6 },
+      expected: true,
+    },
+  ])("$name", ({ skills, status, square, expected }) => {
+    const input = base();
+    input.player = P({ gridPosition: { x: 5, y: 5 }, skills });
     input.opponents = [
-      P({ id: "e", teamId: "team2", gridPosition: { x: 6, y: 5 } }),
+      P({ id: "e", teamId: "team2", gridPosition: square, status }),
     ];
-    expect(computeActionAvailability(input).jump).toBe(true);
+    expect(computeActionAvailability(input).jump).toBe(expected);
   });
 
   it("hides Jump when all three push-back squares beyond the downed player are occupied", () => {
@@ -118,44 +131,26 @@ describe("computeActionAvailability", () => {
     expect(computeActionAvailability(input).jump).toBe(false);
   });
 
-  it("offers Jump over a diagonally-adjacent downed player (push-back squares)", () => {
-    const input = base();
 
-    input.opponents = [
-      P({
-        id: "e",
-        teamId: "team2",
-        gridPosition: { x: 6, y: 6 },
-        status: PlayerStatus.PRONE,
-      }),
-    ];
-    expect(computeActionAvailability(input).jump).toBe(true);
-  });
-
-  it("hides Foul when no downed enemy is reachable", () => {
-    const input = base();
-    input.opponents = [
-      P({
-        id: "e",
-        teamId: "team2",
-        gridPosition: { x: 18, y: 9 },
-        status: PlayerStatus.PRONE,
-      }),
-    ];
-    expect(computeActionAvailability(input).foul).toBe(false);
-  });
-
-  it("shows Foul when a downed enemy is adjacent (or reachable-adjacent)", () => {
+  it.each([
+    {
+      name: "hides Foul when no downed enemy is reachable",
+      status: PlayerStatus.PRONE,
+      square: { x: 18, y: 9 },
+      expected: false,
+    },
+    {
+      name: "shows Foul when a downed enemy is adjacent (or reachable-adjacent)",
+      status: PlayerStatus.STUNNED,
+      square: { x: 6, y: 5 },
+      expected: true,
+    },
+  ])("$name", ({ status, square, expected }) => {
     const input = base();
     input.opponents = [
-      P({
-        id: "e",
-        teamId: "team2",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.STUNNED,
-      }),
+      P({ id: "e", teamId: "team2", gridPosition: square, status }),
     ];
-    expect(computeActionAvailability(input).foul).toBe(true);
+    expect(computeActionAvailability(input).foul).toBe(expected);
   });
 
   it("hides Pass/Hand-off when the player neither holds nor can reach the ball", () => {
@@ -380,15 +375,7 @@ describe("computeActionAvailability", () => {
       skills: [getSkill(SkillType.THROW_TEAM_MATE)],
     });
 
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).throwTeammate).toBe(true);
 
     fixtureValue(input.teammates[0]).stats.ST = 4;
@@ -401,15 +388,7 @@ describe("computeActionAvailability", () => {
 
   it("does not offer Throw Team-mate to a player without the trait", () => {
     const input = base();
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).throwTeammate).toBe(false);
   });
 
@@ -419,15 +398,7 @@ describe("computeActionAvailability", () => {
       gridPosition: { x: 5, y: 5 },
       skills: [getSkill(SkillType.KICK_TEAM_MATE)],
     });
-    input.teammates = [
-      P({
-        id: "m",
-        gridPosition: { x: 6, y: 5 },
-        status: PlayerStatus.ACTIVE,
-        skills: [getSkill(SkillType.RIGHT_STUFF)],
-        stats: { MA: 6, ST: 2, AG: 3, PA: 3, AV: 7 },
-      }),
-    ];
+    input.teammates = [rightStuffMate()];
     expect(computeActionAvailability(input).kickTeammate).toBe(true);
     expect(computeActionAvailability(input).throwTeammate).toBe(false);
   });

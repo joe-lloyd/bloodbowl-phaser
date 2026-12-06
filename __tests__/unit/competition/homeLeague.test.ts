@@ -1,9 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   homeLeagueOf,
@@ -25,11 +20,8 @@ import {
   withdrawFromCompetition,
 } from "../../../src/competition/resultRecording";
 import type { CompetitionDoc, CompetitionType } from "../../../src/competition/types";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import { getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
 import { clubWorth, foundClub } from "../../../src/game/rules/club";
-import { hirePlayer } from "../../../src/game/rules/teamPricing";
-import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
 import {
   clearUnneededExpensiveMistakes,
   resolveExpensiveMistakes,
@@ -37,6 +29,15 @@ import {
 import { RNGService } from "../../../src/services/rng/RNGService";
 import { RosterName, type Team, calculateTeamValue } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import { newHumanClub } from "../../utils/human-club";
+
+const seasonsOf = (player: { seasons?: number }) => player.seasons ?? 0;
+
+const roundOneRivalFixtures = (league: CompetitionDoc, clubEntrantId: string) =>
+  league.fixtures.filter(
+    (fixture) =>
+      fixture.round === 1 && ![fixture.homeEntrantId, fixture.awayEntrantId].includes(clubEntrantId)
+  );
 
 function seeded(seed: number): () => number {
   const rng = new RNGService(seed);
@@ -44,14 +45,7 @@ function seeded(seed: number): () => number {
 }
 
 async function foundHumanClub(): Promise<Team> {
-  const club = foundClub("Altdorf Anvils", RosterName.HUMAN);
-  const lineman = fixtureValue(
-    getRosterByRosterName(RosterName.HUMAN).playerTemplates.find(
-      (template) => template.positionName === "Human Lineman"
-    )
-  );
-  for (let index = 0; index < 7; index++) hirePlayer(club, lineman);
-  chooseFirstLinemanAsVeteran(club);
+  const club = newHumanClub();
   await saveTeam(club);
   return club;
 }
@@ -125,7 +119,7 @@ describe("a club's league seasons", () => {
     for (const entrant of league.entrants) {
       const team = fixtureValue(getTeamById(entrant.teamId));
       expect(team.activeCompetitionId).toBe(league.id);
-      expect(team.club).toBeDefined();
+      expect(team.club).toEqual(expect.any(Object));
     }
     expect(homeLeagueOf(fixtureValue(getTeamById(club.id)))).toEqual({
       season: 1,
@@ -198,7 +192,7 @@ describe("a club's league seasons", () => {
       .filter((id) => id !== club.id);
     for (const id of rivalIds) {
       const rival = fixtureValue(getTeamById(id));
-      expect(rival.players.every((player) => (player.seasons ?? 0) <= 1)).toBe(true);
+      expect(rival.players.every((player) => seasonsOf(player) <= 1)).toBe(true);
       expect(rival.players.some((player) => player.seasons === 1)).toBe(true);
       expect(calculateTeamValue(rival)).toBeLessThanOrEqual(CLUB_REDRAFT_CAP);
     }
@@ -374,9 +368,7 @@ describe("a season of mixed game types", () => {
       () => 0.1
     );
     const clubEntrant = fixtureValue(league.entrants.find((entrant) => entrant.teamId === club.id));
-    for (const fixture of league.fixtures) {
-      if (fixture.round !== 1) continue;
-      if ([fixture.homeEntrantId, fixture.awayEntrantId].includes(clubEntrant.id)) continue;
+    for (const fixture of roundOneRivalFixtures(league, clubEntrant.id)) {
       await recordCompetitionFixture({
         context: fixtureContext({ competition: league, fixtureId: fixture.id, playedVia: "reported" }),
         homeScore: 1,
@@ -389,7 +381,7 @@ describe("a season of mixed game types", () => {
       clubEntrant.id
     );
     expect(roundTypes(withdrawn)[0]).toEqual(["sevens"]);
-    expect(fixtureValue(roundTypes(withdrawn)[1])[0]).toBeDefined();
+    expect(["sevens", "street-bowl"]).toContain(fixtureValue(roundTypes(withdrawn)[1])[0]);
   });
 
   it("lifts a computer club below 750k for Gutter Bowl and leaves other teams alone", async () => {

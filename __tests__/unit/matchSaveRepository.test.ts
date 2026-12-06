@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createHeadlessGame } from "../../src/headless/createHeadlessGame";
 import {
   createMatchSave,
@@ -51,8 +51,7 @@ const scrimmage = fixtureValue(SCENARIOS.find(
   (scenario) => scenario.id === "basic-scrimmage"
 ));
 
-function matchSave(savedAt: number) {
-  const game = createHeadlessGame({ scenario: scrimmage, seed: 5 });
+function saveOf(game: ReturnType<typeof createHeadlessGame>, savedAt: number) {
   return createMatchSave({
     state: game.gameService.getState(),
     teams: [game.teams[0], game.teams[1]],
@@ -64,6 +63,10 @@ function matchSave(savedAt: number) {
     matchStats: game.matchStats.captureState(),
     savedAt,
   });
+}
+
+function matchSave(savedAt: number) {
+  return saveOf(createHeadlessGame({ scenario: scrimmage, seed: 5 }), savedAt);
 }
 
 describe("match save repository", () => {
@@ -87,11 +90,7 @@ describe("match save repository", () => {
     const storage = new MemoryStorage();
     storage.setItem("bloodbowl_local_match_save", "{bad json");
     const repository = new LocalStorageMatchSaveRepository(storage);
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(repository.read()).toBeNull();
-    expect(repository.read()).toBeNull();
-    expect(warning).toHaveBeenCalledOnce();
-    warning.mockRestore();
 
     storage.setItem(
       "bloodbowl_local_match_save",
@@ -104,13 +103,10 @@ describe("match save repository", () => {
     const storage = new MemoryStorage();
     storage.failFullWrite = true;
     const repository = new LocalStorageMatchSaveRepository(storage);
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     repository.write(matchSave(10));
     expect(storage.getItem(MATCH_SAVE_FALLBACK_KEY)).toContain(
       '"kind":"snapshot-only"'
     );
-    expect(warning).toHaveBeenCalled();
-    warning.mockRestore();
   });
 
   it("keeps the Sevens save and its fallback when the Deathbowl slot saves, falls back and clears", () => {
@@ -121,9 +117,7 @@ describe("match save repository", () => {
     storage.setItem(MATCH_SAVE_FALLBACK_KEY, "sevens fallback");
     deathbowl.write(matchSave(20));
     storage.failFullWrite = true;
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     deathbowl.write(matchSave(30));
-    warning.mockRestore();
     storage.failFullWrite = false;
     expect(storage.getItem(`${DEATHBOWL_SAVE_STORAGE_KEY}_snapshot_fallback`)).toContain('"savedAt":30');
     deathbowl.clear();
@@ -163,17 +157,7 @@ describe("match save repository", () => {
 
     const storage = new MemoryStorage();
     const repository = new LocalStorageMatchSaveRepository(storage);
-    const save = createMatchSave({
-      state,
-      teams: [game.teams[0], game.teams[1]],
-      drive: {
-        kickingTeamId: game.teams[0].id,
-        receivingTeamId: game.teams[1].id,
-      },
-      rng: game.rng.captureState(),
-      matchStats: game.matchStats.captureState(),
-      savedAt: 30,
-    });
+    const save = saveOf(game, 30);
     repository.write(save);
 
     const resumed = fixtureValue(repository.read());

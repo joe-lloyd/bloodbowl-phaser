@@ -13,7 +13,7 @@ export interface SidelineStaffMember {
   effect: string;
 }
 
-export const SIDELINE_STAFF_CAPS: Readonly<Record<SidelineStaffType, number>> =
+const SIDELINE_STAFF_CAPS: Readonly<Record<SidelineStaffType, number>> =
   {
     coach: 3,
     cheerleader: 4,

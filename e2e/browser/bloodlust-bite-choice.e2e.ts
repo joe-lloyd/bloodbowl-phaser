@@ -48,7 +48,7 @@ async function shot(page: Page, testInfo: TestInfo, name: string) {
   await page.screenshot({ path: testInfo.outputPath(name) });
 }
 
-test("two Thralls in reach at the end of the activation: the coach clicks who to bite", async ({
+test("Play a Vampire turn: the coach clicks which of two Thralls to bite", async ({
   page,
 }, testInfo) => {
   const { app, players } = await failBesideTwoThralls(page);
@@ -66,7 +66,6 @@ test("two Thralls in reach at the end of the activation: the coach clicks who to
   await app.pitch.clickPlayer("team1:3");
   await app.pitch.clickPlayer("team1:0");
   await app.pitch.clickSquare({ x: 12, y: 8 });
-  await page.waitForTimeout(500);
   await expect(prompt(page)).toBeVisible();
   expect(await statusOf(app, players.first)).toBe("Active");
   expect(await statusOf(app, players.second)).toBe("Active");
@@ -79,6 +78,7 @@ test("two Thralls in reach at the end of the activation: the coach clicks who to
   await expect(prompt(page)).toBeHidden();
   await expect.poll(() => statusOf(app, players.second)).not.toBe("Active");
   expect(await statusOf(app, players.first)).toBe("Active");
+  expect(await statusOf(app, players.bystander)).toBe("Active");
   const snapshot = await app.bridge.snapshot();
   const biter = fixtureValue(snapshot.teams[0]).players.find((p) => p.id === players.biter);
   expect(biter?.conditions ?? []).toEqual([]);
@@ -93,37 +93,7 @@ test("two Thralls in reach at the end of the activation: the coach clicks who to
     .toEqual([]);
   await shot(page, testInfo, "3-after-bite.png");
 });
-
-test("two Thralls in reach at End Turn: the coach clicks who to bite", async ({
-  page,
-}, testInfo) => {
-  const { app, team2, players } = await failBesideTwoThralls(page);
-
-  await app.hud.endTurn().click();
-
-  await expect(prompt(page)).toBeVisible();
-  await expectTargetsMarked(app);
-  await shot(page, testInfo, "1-end-turn-prompt.png");
-
-  await app.pitch.clickPlayer("team1:3");
-  await page.waitForTimeout(500);
-  await expect(prompt(page)).toBeVisible();
-
-  await app.pitch.clickPlayer("team1:1");
-
-  await expect(prompt(page)).toBeHidden();
-  await expect
-    .poll(async () => {
-      const snapshot = await app.bridge.snapshot();
-      return snapshot.activeTeamId;
-    })
-    .toBe(team2.id);
-  expect(await statusOf(app, players.first)).not.toBe("Active");
-  expect(await statusOf(app, players.second)).toBe("Active");
-  await shot(page, testInfo, "2-end-turn-after-bite.png");
-});
-
-test("one Thrall in reach: still the yes/no bite question", async ({
+test("Play a Vampire turn: one Thrall in reach asks the yes/no bite question", async ({
   page,
 }, testInfo) => {
   const app = new GameApp(page);

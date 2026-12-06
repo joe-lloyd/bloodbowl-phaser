@@ -100,6 +100,11 @@ describe("Prayers to Nuffle (D8)", () => {
   });
 });
 
+function offeredSkills(decision: ReturnType<HeadlessGame["pendingDecision"]>) {
+  if (decision?.type !== "inducement-choice") return [];
+  return decision.skills ?? [];
+}
+
 const openField: Scenario = {
   id: "prayers-open-field",
   name: "Open field",
@@ -145,6 +150,30 @@ async function rushOnce(game: HeadlessGame) {
   return runner;
 }
 
+async function foulWithOrWithoutScrutiny(withScrutiny: boolean) {
+  const game = new HeadlessGame({ scenario: openField, seed: 3 });
+  if (withScrutiny) {
+    forceDice(game.ctx.rng, [7]);
+    await commit(game, [
+      bought(game.ctx.teams[1].id, Inducement.PRAYERS_TO_NUFFLE, 1),
+    ]);
+  }
+  const fouler = game.ctx.teams[0].players[1];
+  forceDice(game.ctx.rng, [5, 6, 2, 3, 1]);
+  await game.execute({
+    type: "declare-action",
+    playerId: fixtureValue(fouler).id,
+    action: "foul",
+  });
+  await game.execute({
+    type: "foul",
+    playerId: fixtureValue(fouler).id,
+    x: 11,
+    y: 8,
+  });
+  return fixtureValue(fouler);
+}
+
 describe("prayers that change the rules", () => {
   it("Moles Under the Pitch makes a Rush of 2 fail for the opposition only", async () => {
     const game = new HeadlessGame({ scenario: openField, seed: 3 });
@@ -173,45 +202,20 @@ describe("prayers that change the rules", () => {
     });
   });
 
-  it("Under Scrutiny sends off a fouler who breaks armour without a double", async () => {
-    const game = new HeadlessGame({ scenario: openField, seed: 3 });
-    forceDice(game.ctx.rng, [7]);
-    await commit(game, [
-      bought(game.ctx.teams[1].id, Inducement.PRAYERS_TO_NUFFLE, 1),
-    ]);
-    const fouler = game.ctx.teams[0].players[1];
-
-    forceDice(game.ctx.rng, [5, 6, 2, 3, 1]);
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(fouler).id,
-      action: "foul",
-    });
-    await game.execute({
-      type: "foul",
-      playerId: fixtureValue(fouler).id,
-      x: 11,
-      y: 8,
-    });
-    expect(fixtureValue(fouler).status).toBe(PlayerStatus.REMOVED);
-  });
-
-  it("without Under Scrutiny the same Foul goes unseen", async () => {
-    const game = new HeadlessGame({ scenario: openField, seed: 3 });
-    const fouler = game.ctx.teams[0].players[1];
-    forceDice(game.ctx.rng, [5, 6, 2, 3, 1]);
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(fouler).id,
-      action: "foul",
-    });
-    await game.execute({
-      type: "foul",
-      playerId: fixtureValue(fouler).id,
-      x: 11,
-      y: 8,
-    });
-    expect(fixtureValue(fouler).status).toBe(PlayerStatus.ACTIVE);
+  it.each([
+    {
+      title: "Under Scrutiny sends off a fouler who breaks armour without a double",
+      withScrutiny: true,
+      status: PlayerStatus.REMOVED,
+    },
+    {
+      title: "without Under Scrutiny the same Foul goes unseen",
+      withScrutiny: false,
+      status: PlayerStatus.ACTIVE,
+    },
+  ])("$title", async ({ withScrutiny, status }) => {
+    const fouler = await foulWithOrWithoutScrutiny(withScrutiny);
+    expect(fouler.status).toBe(status);
   });
 });
 
@@ -276,8 +280,7 @@ describe("prayers that ask the coach", () => {
       kind: "intensive-training",
       playerIds: [fixtureValue(team1.players[0]).id],
     });
-    const skills =
-      pending?.type === "inducement-choice" ? (pending.skills ?? []) : [];
+    const skills = offeredSkills(pending);
     expect(skills).toContain(SkillType.BLOCK);
     expect(skills).not.toContain(SkillType.STAB);
 

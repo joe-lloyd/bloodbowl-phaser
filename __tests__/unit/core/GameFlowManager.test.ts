@@ -7,8 +7,8 @@ const ignore = () => {};
 
 class MockOperation extends GameOperation {
   public name: string;
-  private action: (context: any) => Promise<void>;
-  constructor(name: string, action: (context: any) => Promise<void>) {
+  private action: (context: any) => void | Promise<void>;
+  constructor(name: string, action: (context: any) => void | Promise<void>) {
     super();
     this.name = name;
     this.action = action;
@@ -19,12 +19,17 @@ class MockOperation extends GameOperation {
   }
 }
 
+const laterOp = (ran: string[]) =>
+  new MockOperation("Later", () => {
+    ran.push("Later");
+  });
+
 describe("GameFlowManager", () => {
   let flowManager: GameFlowManager;
   let context: any;
 
   beforeEach(() => {
-    context = { eventBus: { emit: vi.fn() } };
+    context = { eventBus: { emit: vi.fn<unknown[], undefined>() } };
     flowManager = new GameFlowManager(context);
   });
 
@@ -37,7 +42,7 @@ describe("GameFlowManager", () => {
       sequence.push("Op1 End");
     });
 
-    const op2 = new MockOperation("Op2", async () => {
+    const op2 = new MockOperation("Op2", () => {
       sequence.push("Op2 Start", "Op2 End");
     });
 
@@ -52,18 +57,18 @@ describe("GameFlowManager", () => {
   it("should support recursive reactions (adding to front)", async () => {
     const sequence: string[] = [];
 
-    const reactionOp = new MockOperation("Reaction", async () => {
+    const reactionOp = new MockOperation("Reaction", () => {
       sequence.push("Reaction Executed");
     });
 
-    const triggerOp = new MockOperation("Trigger", async () => {
+    const triggerOp = new MockOperation("Trigger", () => {
       sequence.push("Trigger Start");
 
       flowManager.add(reactionOp, true);
       sequence.push("Trigger End");
     });
 
-    const followUpOp = new MockOperation("FollowUp", async () => {
+    const followUpOp = new MockOperation("FollowUp", () => {
       sequence.push("FollowUp Executed");
     });
 
@@ -81,154 +86,140 @@ describe("GameFlowManager", () => {
   });
 
   it("should clear queue on error", async () => {
-    const op1 = new MockOperation("ErrorOp", async () => {
+    const ran: string[] = [];
+    const op1 = new MockOperation("ErrorOp", () => {
       throw new Error("Failure");
     });
 
-    const op2 = new MockOperation("Survivor", async () => {});
-
-    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const op2 = new MockOperation("Survivor", () => {
+      ran.push("Survivor");
+    });
 
     flowManager.add(op1);
     flowManager.add(op2);
 
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(consoleSpy).toHaveBeenCalled();
+    expect(ran).toEqual([]);
   });
 
-  describe("running a chain to rest", () => {
-    it("runs the chain, and what it queues, before the caller goes on", async () => {
-      const ran: string[] = [];
-      flowManager.add(
-        new MockOperation("Block", async () => {
-          await tick();
-          await flowManager.runToRest(
-            new MockOperation("Bounce", async () => {
-              ran.push("Bounce");
-              flowManager.add(
-                new MockOperation("Catch", async () => {
-                  await tick();
-                  ran.push("Catch");
-                }),
-                true
-              );
-            })
-          );
-          ran.push("Block dice");
-        })
-      );
-      flowManager.add(
-        new MockOperation("Later", async () => {
-          ran.push("Later");
-        })
-      );
-      await tick();
-      await flowManager.whenIdle();
+  it("running a chain to rest runs the chain, and what it queues, before the caller goes on", async () => {
+    const ran: string[] = [];
+    flowManager.add(
+      new MockOperation("Block", async () => {
+        await tick();
+        await flowManager.runToRest(
+          new MockOperation("Bounce", () => {
+            ran.push("Bounce");
+            flowManager.add(
+              new MockOperation("Catch", async () => {
+                await tick();
+                ran.push("Catch");
+              }),
+              true
+            );
+          })
+        );
+        ran.push("Block dice");
+      })
+    );
+    flowManager.add(laterOp(ran));
+    await tick();
+    await flowManager.whenIdle();
 
-      expect(ran).toEqual(["Bounce", "Catch", "Block dice", "Later"]);
-    });
+    expect(ran).toEqual(["Bounce", "Catch", "Block dice", "Later"]);
+  });
 
-    it("drops what was queued behind it when the chain clears the flow", async () => {
-      const ran: string[] = [];
-      flowManager.add(
-        new MockOperation("Block", async () => {
-          await tick();
-          await flowManager.runToRest(
-            new MockOperation("Turnover", async () => {
-              ran.push("Turnover");
-              flowManager.clear();
-            })
-          );
-        })
-      );
-      flowManager.add(
-        new MockOperation("Later", async () => {
-          ran.push("Later");
-        })
-      );
-      await tick();
-      await flowManager.whenIdle();
+  it("running a chain to rest drops what was queued behind it when the chain clears the flow", async () => {
+    const ran: string[] = [];
+    flowManager.add(
+      new MockOperation("Block", async () => {
+        await tick();
+        await flowManager.runToRest(
+          new MockOperation("Turnover", () => {
+            ran.push("Turnover");
+            flowManager.clear();
+          })
+        );
+      })
+    );
+    flowManager.add(laterOp(ran));
+    await tick();
+    await flowManager.whenIdle();
 
-      expect(ran).toEqual(["Turnover"]);
-    });
+    expect(ran).toEqual(["Turnover"]);
+  });
 
-    it("leaves a flow that was abandoned under it alone", async () => {
-      const ran: string[] = [];
-      let resume = ignore;
-      flowManager.add(
-        new MockOperation("Block", async () => {
-          await tick();
-          await flowManager.runToRest(
-            new MockOperation(
-              "Paused",
-              () => new Promise<void>((resolve) => (resume = resolve))
-            )
-          );
-        })
-      );
-      flowManager.add(
-        new MockOperation("Later", async () => {
-          ran.push("Later");
-        })
-      );
-      await tick();
+  it("running a chain to rest leaves a flow that was abandoned under it alone", async () => {
+    const ran: string[] = [];
+    let resume = ignore;
+    flowManager.add(
+      new MockOperation("Block", async () => {
+        await tick();
+        await flowManager.runToRest(
+          new MockOperation(
+            "Paused",
+            () => new Promise<void>((resolve) => (resume = resolve))
+          )
+        );
+      })
+    );
+    flowManager.add(laterOp(ran));
+    await tick();
 
-      flowManager.abandon();
-      flowManager.add(
-        new MockOperation("Fresh", async () => {
-          ran.push("Fresh");
-        })
-      );
-      await flowManager.whenIdle();
+    flowManager.abandon();
+    flowManager.add(
+      new MockOperation("Fresh", () => {
+        ran.push("Fresh");
+      })
+    );
+    await flowManager.whenIdle();
 
-      resume();
-      await tick();
-      await tick();
+    resume();
+    await tick();
+    await tick();
 
-      expect(ran).toEqual(["Fresh"]);
-      await flowManager.whenIdle();
-    });
+    expect(ran).toEqual(["Fresh"]);
+    await flowManager.whenIdle();
+  });
 
-    it("lets an abandoned operation fail without clearing the fresh flow", async () => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      const ran: string[] = [];
-      let fail = (_error: Error) => {};
-      flowManager.add(
-        new MockOperation(
-          "Paused",
-          () => new Promise<void>((_resolve, reject) => (fail = reject))
-        )
-      );
-      await tick();
-      flowManager.abandon();
+  it("running a chain to rest lets an abandoned operation fail without clearing the fresh flow", async () => {
+    const ran: string[] = [];
+    let fail = (_error: Error) => {};
+    flowManager.add(
+      new MockOperation(
+        "Paused",
+        () => new Promise<void>((_resolve, reject) => (fail = reject))
+      )
+    );
+    await tick();
+    flowManager.abandon();
 
-      let finish = ignore;
-      flowManager.add(
-        new MockOperation(
-          "Fresh",
-          () =>
-            new Promise<void>((resolve) => {
-              finish = () => {
-                ran.push("Fresh");
-                resolve();
-              };
-            })
-        )
-      );
-      flowManager.add(
-        new MockOperation("Queued behind it", async () => {
-          ran.push("Queued behind it");
-        })
-      );
+    let finish = ignore;
+    flowManager.add(
+      new MockOperation(
+        "Fresh",
+        () =>
+          new Promise<void>((resolve) => {
+            finish = () => {
+              ran.push("Fresh");
+              resolve();
+            };
+          })
+      )
+    );
+    flowManager.add(
+      new MockOperation("Queued behind it", () => {
+        ran.push("Queued behind it");
+      })
+    );
 
-      fail(new Error("abandoned"));
-      await tick();
-      finish();
-      await flowManager.whenIdle();
+    fail(new Error("abandoned"));
+    await tick();
+    finish();
+    await flowManager.whenIdle();
 
-      expect(ran).toEqual(["Fresh", "Queued behind it"]);
-    });
+    expect(ran).toEqual(["Fresh", "Queued behind it"]);
   });
 
   it("runs an operation added while the queue is finishing", async () => {

@@ -1,9 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   canStartOffSeason,
@@ -19,6 +14,18 @@ import { createCompetition } from "../../../src/competition/create";
 import { finishedLeague, seeded } from "../../utils/finishedLeague";
 import { computerRedraftChoice } from "../../../src/game/rules/redraft";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import type { CompetitionDoc, LeagueDoc } from "../../../src/competition/types";
+
+function leagueOf(competition: CompetitionDoc): LeagueDoc {
+  if (competition.type !== "league") throw new Error("not a league");
+  return competition;
+}
+
+async function readyForNextSeason(leagueId: string) {
+  const ready = leagueOf(fixtureValue(await getCompetition("league", leagueId)));
+  expect(waitingForRedraft(ready)).toEqual([]);
+  return ready;
+}
 
 describe("a local league's next season", () => {
   beforeEach(() => {
@@ -76,9 +83,7 @@ describe("a local league's next season", () => {
       await confirmLeagueRedraft(team.id, computerRedraftChoice(current, budget));
       expect(getTeamById(team.id)?.pendingRedraft).toBeUndefined();
     }
-    const ready = fixtureValue(await getCompetition("league", league.id));
-    if (ready.type !== "league") throw new Error("not a league");
-    expect(waitingForRedraft(ready)).toEqual([]);
+    const ready = await readyForNextSeason(league.id);
 
     const next = await startNextSeason(ready);
 
@@ -91,7 +96,7 @@ describe("a local league's next season", () => {
       league.entrants.map((entrant) => entrant.teamId)
     );
     const old = fixtureValue(await getCompetition("league", league.id));
-    expect(old.type === "league" && old.nextSeasonId).toBe(next.id);
+    expect(leagueOf(old).nextSeasonId).toBe(next.id);
   });
 
   it("drops a team deleted during the off-season and starts the season without it", async () => {
@@ -101,10 +106,7 @@ describe("a local league's next season", () => {
     const current = fixtureValue(getTeamById(anvils.id));
     const budget = pendingRedraftBudget(current, fixtureValue(current.pendingRedraft));
     await confirmLeagueRedraft(anvils.id, computerRedraftChoice(current, budget));
-    const ready = fixtureValue(await getCompetition("league", league.id));
-    if (ready.type !== "league") throw new Error("not a league");
-
-    expect(waitingForRedraft(ready)).toEqual([]);
+    const ready = await readyForNextSeason(league.id);
     const next = await startNextSeason(ready);
     expect(next.entrants.map((entrant) => entrant.teamId)).not.toContain(tusks.id);
     expect(next.entrants).toHaveLength(3);

@@ -1,10 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   getCompetition,
@@ -18,6 +13,11 @@ import {
 beforeEach(() => {
   localStorage.clear();
 });
+
+const legacyDocs = [
+  ["league", "legacy-league", legacyLeagueDoc()],
+  ["tournament", "legacy-cup", legacyTournamentDoc()],
+] as const;
 
 function legacyLeagueDoc(): LeagueDoc {
   return {
@@ -75,39 +75,20 @@ function legacyTournamentDoc(): TournamentDoc {
 }
 
 describe("reading a legacy embedded-roster competition document", () => {
-  it("converts a league's entrants, dropping the embedded roster", async () => {
-    localStorage.setItem(
-      "bloodbowl_competitions",
-      JSON.stringify({ "league:legacy-league": legacyLeagueDoc() })
-    );
+  it.each(legacyDocs)(
+    "converts a legacy %s's entrants, dropping the embedded roster, and writes the converted shape back on save",
+    async (type, id, doc) => {
+      localStorage.setItem("bloodbowl_competitions", JSON.stringify({ [`${type}:${id}`]: doc }));
 
-    const loaded = await getCompetition("league", "legacy-league");
-    expect(loaded).not.toBeNull();
-    expect(fixtureValue(loaded).entrants[0]).not.toHaveProperty("team");
-    expect(fixtureValue(fixtureValue(loaded).entrants[0]).ownerUid).toBeNull();
-    expect(fixtureValue(fixtureValue(loaded).entrants[0]).teamId).toBe("home");
-  });
+      const loaded = fixtureValue(await getCompetition(type, id));
+      const [entrant] = loaded.entrants;
+      expect(fixtureValue(entrant)).not.toHaveProperty("team");
+      expect(fixtureValue(entrant).ownerUid).toBeNull();
+      expect(fixtureValue(entrant).teamId).toBe("home");
 
-  it("writes the converted shape back on the next save", async () => {
-    localStorage.setItem(
-      "bloodbowl_competitions",
-      JSON.stringify({ "league:legacy-league": legacyLeagueDoc() })
-    );
-    const loaded = await getCompetition("league", "legacy-league");
-    await saveCompetition(fixtureValue(loaded));
-
-    const raw = JSON.parse(fixtureValue(localStorage.getItem("bloodbowl_competitions")));
-    expect(raw["league:legacy-league"].entrants[0]).not.toHaveProperty("team");
-  });
-
-  it("converts a tournament's entrants the same way", async () => {
-    localStorage.setItem(
-      "bloodbowl_competitions",
-      JSON.stringify({ "tournament:legacy-cup": legacyTournamentDoc() })
-    );
-
-    const loaded = await getCompetition("tournament", "legacy-cup");
-    expect(fixtureValue(loaded).entrants[0]).not.toHaveProperty("team");
-    expect(fixtureValue(fixtureValue(loaded).entrants[0]).ownerUid).toBeNull();
-  });
+      await saveCompetition(loaded);
+      const raw = JSON.parse(fixtureValue(localStorage.getItem("bloodbowl_competitions")));
+      expect(raw[`${type}:${id}`].entrants[0]).not.toHaveProperty("team");
+    }
+  );
 });

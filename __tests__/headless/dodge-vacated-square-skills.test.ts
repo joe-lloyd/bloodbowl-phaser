@@ -8,6 +8,8 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { SkillType } from "../../src/types/Skills";
 import type { CommandResponse } from "../../src/headless/protocol";
+import { declareAndMove } from "../utils/headless-moves";
+import { rollModifier } from "../utils/headless-events";
 
 function scenario(skill: SkillType, at: { x: number; y: number }): Scenario {
   return {
@@ -33,16 +35,7 @@ function scenario(skill: SkillType, at: { x: number; y: number }): Scenario {
 async function dodge(skill: SkillType, at: { x: number; y: number }) {
   const game = new HeadlessGame({ scenario: scenario(skill, at), seed: 7 });
   const dodger = fixtureValue(game.snapshot().teams[0]).players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(dodger).id,
-    action: "move",
-  });
-  return game.execute({
-    type: "move",
-    playerId: fixtureValue(dodger).id,
-    path: [{ x: 11, y: 5 }],
-  });
+  return declareAndMove(game, fixtureValue(dodger).id, [{ x: 11, y: 5 }]);
 }
 
 const triggered = (response: CommandResponse, skill: SkillType) =>
@@ -52,47 +45,46 @@ const triggered = (response: CommandResponse, skill: SkillType) =>
       z.object({ skill: skillTypeSchema }).parse(e.data).skill === skill
   );
 
-function dodgeModifier(response: CommandResponse): number | undefined {
-  const roll = response.events.find(
-    (e) =>
-      e.name === GameEventNames.DiceRoll &&
-      z
-        .object({ rollType: z.string() })
-        .parse(e.data)
-        .rollType.startsWith("Dodge")
-  );
-  if (!roll) return undefined;
-  const data = z
-    .object({ value: z.number(), total: z.number() })
-    .parse(roll.data);
-  return data.total - data.value;
-}
-
 const destinationOnly = { x: 12, y: 5 };
 const bothSquares = { x: 11, y: 4 };
 
 describe("skills of the vacated square's markers", () => {
-  it("Tackle does not fire from a player marking only the destination", async () => {
-    const response = await dodge(SkillType.TACKLE, destinationOnly);
-    expect(triggered(response, SkillType.TACKLE)).toBe(false);
-  });
+  it.each([
+    {
+      skill: SkillType.TACKLE,
+      marks: "only the destination",
+      at: destinationOnly,
+      fires: false,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.TACKLE,
+      marks: "the vacated square",
+      at: bothSquares,
+      fires: true,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.PREHENSILE_TAIL,
+      marks: "only the destination",
+      at: destinationOnly,
+      fires: false,
+      modifier: -1,
+    },
+    {
+      skill: SkillType.PREHENSILE_TAIL,
+      marks: "the vacated square",
+      at: bothSquares,
+      fires: true,
+      modifier: -2,
+    },
+  ])(
+    "$skill from a player marking $marks: fires $fires, dodge modifier $modifier",
+    async ({ skill, at, fires, modifier }) => {
+      const response = await dodge(skill, at);
 
-  it("Tackle fires from a player marking the vacated square", async () => {
-    const response = await dodge(SkillType.TACKLE, bothSquares);
-    expect(triggered(response, SkillType.TACKLE)).toBe(true);
-  });
-
-  it("Prehensile Tail does not fire from a player marking only the destination", async () => {
-    const response = await dodge(SkillType.PREHENSILE_TAIL, destinationOnly);
-    expect(triggered(response, SkillType.PREHENSILE_TAIL)).toBe(false);
-
-    expect(dodgeModifier(response)).toBe(-1);
-  });
-
-  it("Prehensile Tail fires from a player marking the vacated square", async () => {
-    const response = await dodge(SkillType.PREHENSILE_TAIL, bothSquares);
-    expect(triggered(response, SkillType.PREHENSILE_TAIL)).toBe(true);
-
-    expect(dodgeModifier(response)).toBe(-2);
-  });
+      expect(triggered(response, skill)).toBe(fires);
+      expect(rollModifier(response, "Dodge")).toBe(modifier);
+    }
+  );
 });

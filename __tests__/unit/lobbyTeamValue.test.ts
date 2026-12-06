@@ -1,9 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { readLobby } from "../../src/boundary/firebaseLobby";
 import { createComputerTeamFromTemplate } from "../../src/competition/computerTeamTemplates";

@@ -35,29 +35,20 @@ describe("Insignificant draft-list limit", () => {
     expect(countInsignificant(list(0, 5))).toBe(0);
   });
 
-  it("allows a list with more non-Insignificant than Insignificant players", () => {
-    expect(insignificantLimitOk(list(3, 4))).toBe(true);
-    expect(validateInsignificant(list(3, 4))).toBeNull();
+  it.each([
+    { insignificant: 3, others: 4 },
+    { insignificant: 4, others: 4 },
+    { insignificant: 0, others: 0 },
+  ])("allows $insignificant Insignificant players against $others others", ({ insignificant, others }) => {
+    expect(insignificantLimitOk(list(insignificant, others))).toBe(true);
+    expect(validateInsignificant(list(insignificant, others))).toBeNull();
   });
 
-  it("allows an equal split (not MORE with the trait than without)", () => {
-    expect(insignificantLimitOk(list(4, 4))).toBe(true);
-    expect(validateInsignificant(list(4, 4))).toBeNull();
-  });
-
-  it("rejects a list where Insignificant players outnumber the rest", () => {
-    expect(insignificantLimitOk(list(5, 4))).toBe(false);
-    const error = validateInsignificant(list(5, 4));
-    expect(error).toContain("Insignificant");
-  });
-
-  it("rejects an all-Insignificant list", () => {
-    expect(insignificantLimitOk(list(7, 0))).toBe(false);
-    expect(validateInsignificant(list(7, 0))).not.toBeNull();
-  });
-
-  it("treats an empty list as legal", () => {
-    expect(insignificantLimitOk([])).toBe(true);
-    expect(validateInsignificant([])).toBeNull();
+  it.each([
+    { insignificant: 5, others: 4 },
+    { insignificant: 7, others: 0 },
+  ])("rejects $insignificant Insignificant players against $others others", ({ insignificant, others }) => {
+    expect(insignificantLimitOk(list(insignificant, others))).toBe(false);
+    expect(validateInsignificant(list(insignificant, others))).toContain("Insignificant");
   });
 });

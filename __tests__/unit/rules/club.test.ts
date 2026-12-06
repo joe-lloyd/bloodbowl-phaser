@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RosterName, type Team, createTeam } from "../../../src/types/Team";
 import { InjuryType } from "../../../src/types/Player";
 import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
+import { hire } from "../../utils/team-hiring";
 import { hirePlayer, purchase } from "../../../src/game/rules/teamPricing";
 import { legalGameTypes, validateRosterLegality } from "../../../src/game/rules/rosterLegality";
 import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
@@ -44,15 +45,6 @@ function template(positionName: string) {
   return found;
 }
 
-function hire(team: Team, positions: Record<string, number>): void {
-  for (const [positionName, count] of Object.entries(positions)) {
-    for (let i = 0; i < count; i++) {
-      const hired = hirePlayer(team, template(positionName));
-      if (hired.amount == null) throw new Error(hired.reason);
-    }
-  }
-}
-
 function club(budget = 600_000, linemen = 3): Team {
   const team = createTeam(
     "Naggaroth Nightmares",
@@ -64,7 +56,7 @@ function club(budget = 600_000, linemen = 3): Team {
   );
   team.club = {};
   team.startingTreasury = 600_000;
-  hire(team, {
+  hire(team, darkElf, {
     "Dark Elf Blitzer": 1,
     "Witch Elf": 1,
     "Dark Elf Runner": 1,
@@ -193,25 +185,24 @@ describe("a club's extra player and squads", () => {
       setSquadMember(team, gameType, { playerId: extra.id, plays: true });
       setSquadMember(team, gameType, { playerId: fixtureLineman(team).id, plays: false });
     }
-    const detail = (gameType: GameType) =>
-      validateRosterLegality(team, darkElf, gameType).map((violation) => violation.detail);
+    const rules = (gameType: GameType) =>
+      validateRosterLegality(team, darkElf, gameType).map((violation) => violation.rule);
 
-    expect(detail("street-bowl").join(" ")).toMatch(/positional|Lineman/);
-    expect(detail("gutter-bowl")).toEqual([]);
-    expect(detail("sevens")).toEqual([]);
+    expect(rules("street-bowl")).toEqual(["lineman-limit"]);
+    expect(rules("gutter-bowl")).toEqual([]);
+    expect(rules("sevens")).toEqual([]);
   });
 
   it("reloads squads exactly as saved, whichever column the coach edits first", async () => {
     localStorage.clear();
     const team = club();
-    const [first, second] = team.players;
-    if (!first || !second) throw new Error("no players");
+    const first = fixtureValue(team.players[0]);
+    const second = fixtureValue(team.players[1]);
     setSquadMember(team, "deathbowl", { playerId: first.id, plays: false });
     setSquadMember(team, "street-bowl", { playerId: first.id, plays: false });
     setSquadMember(team, "sevens", { playerId: second.id, plays: false });
     await saveTeam(team);
-    const stored = getTeamById(team.id);
-    if (!stored) throw new Error("not saved");
+    const stored = fixtureValue(getTeamById(team.id));
     expect(JSON.stringify(dehydrateTeam(stored))).toBe(JSON.stringify(dehydrateTeam(team)));
   });
 
@@ -246,11 +237,10 @@ describe("a club's extra player and squads", () => {
     setSquadMember(team, "street-bowl", { playerId: fired.id, plays: true });
     team.players = team.players.filter((player) => player.id !== fired.id);
 
-    const hired = hirePlayer(team, template("Dark Elf Lineman"));
-    if (!hired.player) throw new Error(hired.reason);
-    expect(hired.player.number).toBe(fired.number);
-    expect(hired.player.id).not.toBe(fired.id);
-    expect(squadIds(team, "street-bowl")).not.toContain(hired.player.id);
+    const hired = fixtureValue(hirePlayer(team, template("Dark Elf Lineman")).player);
+    expect(hired.number).toBe(fired.number);
+    expect(hired.id).not.toBe(fired.id);
+    expect(squadIds(team, "street-bowl")).not.toContain(hired.id);
   });
 });
 
@@ -263,24 +253,23 @@ function homeExtra(team: Team) {
 function fiveSpecialists(): Team {
   const team = club(900_000);
   team.treasury = 500_000;
-  hire(team, { "Dark Elf Blitzer": 1 });
+  hire(team, darkElf, { "Dark Elf Blitzer": 1 });
+  return team;
+}
+
+function computerFiveSpecialists(): Team {
+  const team = fiveSpecialists();
+  team.computerCoached = true;
   return team;
 }
 
 describe("a computer club with a fifth positional", () => {
-  it("leaves the fifth at home so its Sevens squad stays legal", () => {
-    const team = fiveSpecialists();
-    team.computerCoached = true;
-
-    expect(validateRosterLegality(team, darkElf, "sevens")).toEqual([]);
-  });
-
-  it("still asks a coach's own club to pick a legal squad", () => {
-    const team = fiveSpecialists();
-
-    expect(validateRosterLegality(team, darkElf, "sevens").map((violation) => violation.rule)).toEqual([
-      "lineman-limit",
-    ]);
+  const cases: { label: string; makeTeam: () => Team; rules: string[] }[] = [
+    { label: "a computer club leaves the fifth at home", makeTeam: computerFiveSpecialists, rules: [] },
+    { label: "a coach's own club must pick a legal squad", makeTeam: fiveSpecialists, rules: ["lineman-limit"] },
+  ];
+  it.each(cases)("$label", ({ makeTeam, rules }) => {
+    expect(validateRosterLegality(makeTeam(), darkElf, "sevens").map((violation) => violation.rule)).toEqual(rules);
   });
 });
 

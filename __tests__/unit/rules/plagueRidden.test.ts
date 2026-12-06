@@ -48,36 +48,13 @@ describe("Plague Ridden — eligible targets", () => {
     expect(isPlagueRiddenEligibleTarget(victim())).toBe(true);
   });
 
-  it("a Big Guy is immune", () => {
-    expect(
-      isPlagueRiddenEligibleTarget(
-        victim({ keywords: [TraitKeyWord.BIG_GUY, RaceKeyWord.HUMAN] })
-      )
-    ).toBe(false);
-  });
-
-  it("a Decay player is immune", () => {
-    expect(
-      isPlagueRiddenEligibleTarget(
-        victim({ skills: [getSkill(SkillType.DECAY)] })
-      )
-    ).toBe(false);
-  });
-
-  it("a Regeneration player is immune", () => {
-    expect(
-      isPlagueRiddenEligibleTarget(
-        victim({ skills: [getSkill(SkillType.REGENERATION)] })
-      )
-    ).toBe(false);
-  });
-
-  it("a Stunty player is immune", () => {
-    expect(
-      isPlagueRiddenEligibleTarget(
-        victim({ skills: [getSkill(SkillType.STUNTY)] })
-      )
-    ).toBe(false);
+  it.each([
+    { label: "Big Guy", target: victim({ keywords: [TraitKeyWord.BIG_GUY, RaceKeyWord.HUMAN] }) },
+    { label: "Decay player", target: victim({ skills: [getSkill(SkillType.DECAY)] }) },
+    { label: "Regeneration player", target: victim({ skills: [getSkill(SkillType.REGENERATION)] }) },
+    { label: "Stunty player", target: victim({ skills: [getSkill(SkillType.STUNTY)] }) },
+  ])("a $label is immune", ({ target }) => {
+    expect(isPlagueRiddenEligibleTarget(target)).toBe(false);
   });
 });
 

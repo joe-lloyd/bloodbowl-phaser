@@ -6,6 +6,8 @@ import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import type { CommandResponse } from "../../src/headless/protocol";
+import { eventsNamed, hasEvent } from "../utils/headless-events";
+import { declareAndMove } from "../utils/headless-moves";
 
 const play = {
   activeTeam: "team1" as const,
@@ -91,8 +93,7 @@ function newGame(scenario: Scenario, seed: number, veteranIndex: number) {
 
 async function pickUp(game: HeadlessGame): Promise<CommandResponse> {
   const id = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({ type: "declare-action", playerId: id, action: "move" });
-  return game.execute({ type: "move", playerId: id, path: [{ x: 5, y: 5 }] });
+  return declareAndMove(game, id, [{ x: 5, y: 5 }]);
 }
 
 async function block(game: HeadlessGame): Promise<CommandResponse> {
@@ -121,11 +122,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
     const game = newGame(pickupScenario, PICKUP_FAILS_SEED, 0);
     const moved = await pickUp(game);
 
-    const pending = moved.pendingDecision;
-    expect(pending?.type).toBe("reroll");
-    if (pending?.type !== "reroll") return;
-    expect(pending.rollKind).toBe("pickup");
-    expect(pending.sources).toEqual(["veteran"]);
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "pickup",
+      sources: ["veteran"],
+    });
   });
 
   it("spending it re-rolls the pick-up and marks it used for the game", async () => {
@@ -157,9 +158,10 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
     game.ctx.teams[0].rerolls = 2;
     const moved = await pickUp(game);
 
-    expect(
-      moved.pendingDecision?.type === "reroll" && moved.pendingDecision.sources
-    ).toEqual(["team", "veteran"]);
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      sources: ["team", "veteran"],
+    });
   });
 
   it("is not offered again once used this game", async () => {
@@ -170,28 +172,15 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
     const moved = await pickUp(game);
 
     expect(moved.pendingDecision).toBeNull();
-    expect(
-      moved.events.filter((e) => e.name === GameEventNames.Turnover)
-    ).toHaveLength(1);
+    expect(eventsNamed(moved.events, GameEventNames.Turnover)).toHaveLength(1);
   });
 
   it("does not cover a failed dodge", async () => {
     const game = newGame(pickupScenario, PICKUP_FAILS_SEED, 1);
     const dodgerId = fixtureValue(game.ctx.teams[0].players[1]).id;
-    await game.execute({
-      type: "declare-action",
-      playerId: dodgerId,
-      action: "move",
-    });
-    const dodged = await game.execute({
-      type: "move",
-      playerId: dodgerId,
-      path: [{ x: 15, y: 3 }],
-    });
+    const dodged = await declareAndMove(game, dodgerId, [{ x: 15, y: 3 }]);
 
-    expect(
-      dodged.events.some((e) => e.name === GameEventNames.PlayerKnockedDown)
-    ).toBe(true);
+    expect(hasEvent(dodged.events, GameEventNames.PlayerKnockedDown)).toBe(true);
     expect(dodged.pendingDecision).toBeNull();
   });
 
@@ -209,9 +198,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
       targetId: fixtureValue(game.ctx.teams[0].players[1]).id,
     });
 
-    const pending = handed.pendingDecision;
-    expect(pending?.type === "reroll" && pending.rollKind).toBe("catch");
-    expect(pending?.type === "reroll" && pending.sources).toEqual(["veteran"]);
+    expect(handed.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "catch",
+      sources: ["veteran"],
+    });
   });
 
   it("offers the Veteran re-roll on a failed Pass Action roll", async () => {
@@ -229,9 +220,11 @@ describe("Veteran re-roll on failed rolls (D8)", () => {
       y: 5,
     });
 
-    const pending = passed.pendingDecision;
-    expect(pending?.type === "reroll" && pending.rollKind).toBe("pass");
-    expect(pending?.type === "reroll" && pending.sources).toEqual(["veteran"]);
+    expect(passed.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "pass",
+      sources: ["veteran"],
+    });
   });
 });
 

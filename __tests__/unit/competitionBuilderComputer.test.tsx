@@ -1,21 +1,18 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
 import { getCompetition } from "../../src/competition/repository";
+import type { CompetitionFixture } from "../../src/competition/types";
 import { fixtureContext } from "../../src/competition/fixtureContext";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";
 import { loadTeams, saveTeam } from "../../src/game/managers/TeamManager";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
 import { CompetitionBuilder } from "../../src/ui/components/pages/CompetitionBuilder";
+import { mountInto, unmountFrom } from "../utils/reactMount";
 
 function OpenedLeague() {
   return <output data-testid="opened">{useParams()["id"]}</output>;
@@ -26,16 +23,11 @@ let root: Root;
 
 beforeEach(() => {
   localStorage.clear();
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
+  ({ container, root } = mountInto());
 });
 
 afterEach(async () => {
-  await act(async () => {
-    root.unmount();
-  });
-  container.remove();
+  await unmountFrom(container, root);
   vi.unstubAllGlobals();
 });
 
@@ -73,9 +65,14 @@ async function generatedLeague() {
     button("Generate competition").click();
   });
   const id = container.querySelector('[data-testid="opened"]')?.textContent;
-  expect(id).toBeTruthy();
-  return fixtureValue((await getCompetition("league", fixtureValue(id))));
+  return fixtureValue(await getCompetition("league", fixtureValue(id)));
 }
+
+const gamesOf = (fixtures: CompetitionFixture[], entrantId: string) =>
+  fixtures.filter((game) => game.homeEntrantId === entrantId || game.awayEntrantId === entrantId);
+
+const opponentOf = (game: CompetitionFixture, entrantId: string) =>
+  game.homeEntrantId === entrantId ? game.awayEntrantId : game.homeEntrantId;
 
 const button = (label: string) =>
   fixtureValue([...container.querySelectorAll("button")].find((candidate) =>
@@ -180,20 +177,7 @@ it("fills a 16-team solo season while keeping my team and a chosen opponent", as
   expect(new Set(league.entrants.map((team) => team.name)).size).toBe(16);
   expect(new Set(league.entrants.map((team) => team.rosterName)).size).toBe(16);
   const myEntrant = fixtureValue(league.entrants[0]).id;
-  const myGames = league.fixtures.filter(
-    (game) =>
-      game.homeEntrantId === myEntrant || game.awayEntrantId === myEntrant
-  );
-  expect(myGames).toHaveLength(15);
-  expect(
-    new Set(
-      myGames.map((game) =>
-        game.homeEntrantId === myEntrant
-          ? game.awayEntrantId
-          : game.homeEntrantId
-      )
-    ).size
-  ).toBe(15);
+  expect(new Set(gamesOf(league.fixtures, myEntrant).map((game) => opponentOf(game, myEntrant))).size).toBe(15);
   expect(league.fixtures).toHaveLength(120);
   expect(Math.max(...league.fixtures.map((game) => game.round))).toBe(15);
 });
@@ -220,12 +204,7 @@ it.each([8, 32])("fills an entire %i-team computer league", async (size) => {
   );
   expect(league.fixtures).toHaveLength((size * (size - 1)) / 2);
   for (const team of league.entrants) {
-    expect(
-      league.fixtures.filter(
-        (game) =>
-          game.homeEntrantId === team.id || game.awayEntrantId === team.id
-      )
-    ).toHaveLength(size - 1);
+    expect(gamesOf(league.fixtures, team.id)).toHaveLength(size - 1);
   }
 });
 
@@ -328,8 +307,8 @@ it("draws a random mixed tournament's first round and leaves the final for later
   expect(finalOf(tournament)).toEqual([undefined]);
 
   let current = tournament;
-  for (const game of tournament.fixtures) {
-    if (game.round !== 1) continue;
+  const roundOne = tournament.fixtures.filter((candidate) => candidate.round === 1);
+  for (const game of roundOne) {
     await recordCompetitionFixture({
       context: fixtureContext({ competition: current, fixtureId: game.id, playedVia: "reported" }),
       homeScore: 1,

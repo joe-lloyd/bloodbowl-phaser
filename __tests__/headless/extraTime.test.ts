@@ -6,7 +6,7 @@ import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
-import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
+import type { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { GameConfig } from "../../src/config/GameConfig";
 
 const ROSTERS: [RosterName, RosterName] = [RosterName.HUMAN, RosterName.ORC];
@@ -86,84 +86,63 @@ async function play(seed: number, knockout: boolean) {
   };
 }
 
+async function playKnockout(seed: number) {
+  const game = await play(seed, true);
+  expect(game.recording.findings).toEqual([]);
+  expect(game.state.phase).toBe(GamePhase.GAME_OVER);
+  return game;
+}
+
+const PENALTIES_SEED = 1;
+const EXTRA_TIME_WIN_SEED = 2;
+const FULL_TIME_WIN_SEED = 3;
+
 describe("a knockout tie", () => {
-  it("goes to Extra Time when level, and to Penalties if still level", async () => {
-    const seen = {
-      noExtraTime: 0,
-      wonInExtraTime: 0,
-      penalties: 0,
-      rerollsCarried: 0,
-    };
+  it("goes to Penalties when still level after Extra Time", async () => {
+    const game = await playKnockout(PENALTIES_SEED);
+    const { state, home, away } = game;
 
-    for (const seed of [...Array.from({ length: 16 }, (_, i) => i + 1), 26]) {
-      const game = await play(seed, true);
-      const { state, home, away } = game;
-      expect(game.recording.findings, `seed ${String(seed)}`).toEqual([]);
-      expect(state.phase, `seed ${String(seed)}`).toBe(GamePhase.GAME_OVER);
-      const level = state.score[home] === state.score[away];
-      if (!game.rerollsInExtraTime) {
-        expect(level, `seed ${String(seed)}`).toBe(false);
-        seen.noExtraTime++;
-        continue;
-      }
+    expect(game.kickChoice?.team).toBe(game.rollOffWinner);
+    expect(game.rerollsInExtraTime).toEqual(game.rerollsAtFullTime);
+    expect(state.result).toEqual({
+      reason: "completed",
+      penalties: { [home]: 3, [away]: 2 },
+    });
+    expect(game.extraTimeTurns).toEqual({
+      [home]: [2, GameConfig.TURNS_PER_HALF],
+      [away]: [2, GameConfig.TURNS_PER_HALF],
+    });
+    expect(game.fullTime).toBe(
+      "FULL TIME — Home 0 : 0 Away (Home win on Penalties, 3–2)"
+    );
+  }, 60_000);
 
-      expect(game.kickChoice?.team, `seed ${String(seed)}`).toBe(
-        game.rollOffWinner
-      );
+  it("ends Extra Time without Penalties when one side leads", async () => {
+    const game = await playKnockout(EXTRA_TIME_WIN_SEED);
+    const { state, home, away } = game;
 
-      expect(game.rerollsInExtraTime, `seed ${String(seed)}`).toEqual(
-        game.rerollsAtFullTime
-      );
-      if (Object.values(game.rerollsInExtraTime).some((used) => used > 0))
-        seen.rerollsCarried++;
-      const penalties = state.result?.penalties;
-      if (!level) {
-        expect(penalties, `seed ${String(seed)}`).toBeUndefined();
-        seen.wonInExtraTime++;
-        continue;
-      }
-      expect(
-        fixtureValue(fixtureValue(penalties)[home]) +
-          fixtureValue(fixtureValue(penalties)[away]),
-        `seed ${String(seed)}`
-      ).toBe(5);
+    expect(state.score).toEqual({ [home]: 0, [away]: 1 });
+    expect(game.kickChoice?.team).toBe(game.rollOffWinner);
+    expect(game.rerollsInExtraTime).toEqual(game.rerollsAtFullTime);
+    expect(state.result).toEqual({ reason: "completed" });
+  }, 60_000);
 
-      const firstTurn =
-        game.extraTimeOpeningKickoff === KickoffEvent.TIME_OUT ? 2 : 1;
-      const fullHalf = [firstTurn, GameConfig.TURNS_PER_HALF];
-      expect(game.extraTimeTurns, `seed ${String(seed)}`).toEqual({
-        [home]: fullHalf,
-        [away]: fullHalf,
-      });
+  it("skips Extra Time when the score is not level at full time", async () => {
+    const game = await playKnockout(FULL_TIME_WIN_SEED);
+    const { state, home, away } = game;
 
-      const [won, lost] = [...[
-        fixtureValue(penalties)[home],
-        fixtureValue(penalties)[away],
-      ]
-        .sort((a = 0, b = 0) => a - b)]
-        .reverse();
-      const winner =
-        fixtureValue(fixtureValue(penalties)[home]) >
-        fixtureValue(fixtureValue(penalties)[away])
-          ? "Home"
-          : "Away";
-      expect(game.fullTime, `seed ${String(seed)}`).toMatch(
-        `(${winner} win on Penalties, ${String(won)}–${String(lost)})`
-      );
-      seen.penalties++;
-    }
-    for (const [outcome, count] of Object.entries(seen))
-      expect(count, outcome).toBeGreaterThan(0);
-  }, 120_000);
+    expect(state.score).toEqual({ [home]: 0, [away]: 1 });
+    expect(game.rerollsInExtraTime).toBeUndefined();
+    expect(state.result).toEqual({ reason: "completed" });
+  }, 60_000);
 
   it("ends a game level after the second half as a draw when it is not a knockout", async () => {
-    const knockout = await play(1, true);
-    expect(knockout.state.result?.penalties).toBeDefined();
-    const friendly = await play(1, false);
-    expect(friendly.state.score[friendly.home]).toBe(
-      friendly.state.score[friendly.away]
-    );
+    const friendly = await play(PENALTIES_SEED, false);
+    const { home, away } = friendly;
+
+    expect(friendly.state.score).toEqual({ [home]: 0, [away]: 0 });
     expect(friendly.rerollsInExtraTime).toBeUndefined();
+    expect(friendly.fullTime).toBe("FULL TIME — Home 0 : 0 Away (draw)");
     expect(friendly.state.result).toEqual({ reason: "completed" });
   }, 60_000);
 });

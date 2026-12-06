@@ -13,6 +13,9 @@ import { type GameState } from "../../src/types/GameState";
 import { type Team } from "../../src/types/Team";
 import { type Player } from "../../src/types/Player";
 import { teamRerollsLeft } from "../../src/game/teamRerolls";
+import type { EmittedEvent } from "../../src/headless/protocol";
+import { eventsNamed, hasEvent } from "../utils/headless-events";
+import { declareAndMove } from "../utils/headless-moves";
 
 const scenario: Scenario = {
   id: "reroll-pickup",
@@ -31,6 +34,14 @@ const scenario: Scenario = {
   },
 };
 
+const TURN_KEPT_SEED = 8;
+const ONCE_PER_TURN_SEED = 8;
+
+const pickupResults = (events: EmittedEvent[]) =>
+  events
+    .filter((e) => e.name === GameEventNames.BallPickup)
+    .map((e) => z.object({ success: z.boolean() }).parse(e.data).success);
+
 function newGame(seed: number, rerolls = 3): HeadlessGame {
   const game = new HeadlessGame({ scenario, seed });
   game.ctx.teams[0].rerolls = rerolls;
@@ -39,16 +50,7 @@ function newGame(seed: number, rerolls = 3): HeadlessGame {
 
 async function moveOntoBall(game: HeadlessGame) {
   const mover = fixtureValue(game.snapshot().teams[0]).players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(mover).id,
-    action: "move",
-  });
-  return game.execute({
-    type: "move",
-    playerId: fixtureValue(mover).id,
-    path: [{ x: 5, y: 5 }],
-  });
+  return declareAndMove(game, fixtureValue(mover).id, [{ x: 5, y: 5 }]);
 }
 
 async function findOfferSeed(): Promise<number> {
@@ -65,22 +67,16 @@ const arbiter = (game: HeadlessGame) =>
 
 describe("reroll decisions (headless protocol)", () => {
   it("keeps this turn's spent Team Re-roll through a save", async () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      const game = newGame(seed);
-      const team1Id = game.ctx.teams[0].id;
-      const pickup = await moveOntoBall(game);
-      if (pickup.pendingDecision?.type !== "reroll")
-        continue;
-      await game.execute({ type: "use-reroll", accept: true, source: "team" });
+    const game = newGame(TURN_KEPT_SEED);
+    const team1Id = game.ctx.teams[0].id;
+    const pickup = await moveOntoBall(game);
+    expect(pickup.pendingDecision).toMatchObject({ type: "reroll" });
+    await game.execute({ type: "use-reroll", accept: true, source: "team" });
 
-      if (game.ctx.gameService.getState().activeTeamId !== team1Id) continue;
-
-      expect(arbiter(game).teamRerollAvailable(team1Id)).toBe(false);
-      const resumed = new HeadlessGame({ matchSave: game.matchSave() });
-      expect(arbiter(resumed).teamRerollAvailable(team1Id)).toBe(false);
-      return;
-    }
-    throw new Error("no seed whose re-rolled pickup kept the turn");
+    expect(game.ctx.gameService.getState().activeTeamId).toBe(team1Id);
+    expect(arbiter(game).teamRerollAvailable(team1Id)).toBe(false);
+    const resumed = new HeadlessGame({ matchSave: game.matchSave() });
+    expect(arbiter(resumed).teamRerollAvailable(team1Id)).toBe(false);
   });
 
   it("a failed pickup with a team reroll pauses on a reroll decision", async () => {
@@ -90,13 +86,13 @@ describe("reroll decisions (headless protocol)", () => {
     const moved = await moveOntoBall(game);
 
     expect(moved.ok).toBe(true);
-    const pending = moved.pendingDecision;
-    expect(pending?.type).toBe("reroll");
-    if (pending?.type !== "reroll") return;
-    expect(pending.rollKind).toBe("pickup");
-    expect(pending.needed).toBe(3);
-    expect(pending.chooserTeamId).toBe(team1Id);
-    expect(pending.sources).toEqual(["team"]);
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "pickup",
+      needed: 3,
+      chooserTeamId: team1Id,
+      sources: ["team"],
+    });
 
     expect(moved.events.some((e) => e.name === GameEventNames.Turnover)).toBe(
       false
@@ -124,9 +120,7 @@ describe("reroll decisions (headless protocol)", () => {
     expect(declined.ok).toBe(true);
     expect(declined.pendingDecision).toBeNull();
 
-    expect(
-      declined.events.filter((e) => e.name === GameEventNames.Turnover)
-    ).toHaveLength(1);
+    expect(eventsNamed(declined.events, GameEventNames.Turnover)).toHaveLength(1);
     expect(declined.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
     expect(fixtureValue(game.snapshot().teams[0]).rerolls).toBe(3);
     expect(
@@ -150,7 +144,6 @@ describe("reroll decisions (headless protocol)", () => {
     const rerollUsed = accepted.events.find(
       (e) => e.name === GameEventNames.RerollUsed
     );
-    expect(rerollUsed).toBeDefined();
     const data = z
       .object({
         source: z.string(),
@@ -173,47 +166,24 @@ describe("reroll decisions (headless protocol)", () => {
     const moved = await moveOntoBall(game);
 
     expect(moved.pendingDecision).toBeNull();
-    expect(
-      moved.events.filter((e) => e.name === GameEventNames.Turnover)
-    ).toHaveLength(1);
+    expect(eventsNamed(moved.events, GameEventNames.Turnover)).toHaveLength(1);
   });
 
   it("a team reroll is usable once per team turn", async () => {
-    for (let seed = 1; seed <= 200; seed++) {
-      const game = newGame(seed);
-      const moved = await moveOntoBall(game);
-      if (moved.pendingDecision?.type !== "reroll") continue;
+    const game = newGame(ONCE_PER_TURN_SEED);
+    const moved = await moveOntoBall(game);
+    expect(moved.pendingDecision).toMatchObject({ type: "reroll" });
 
-      const accepted = await game.execute({ type: "use-reroll", accept: true });
+    const accepted = await game.execute({ type: "use-reroll", accept: true });
+    expect(pickupResults(accepted.events)).toEqual([true]);
 
-      const pickedUp = accepted.events.some(
-        (e) =>
-          e.name === GameEventNames.BallPickup &&
-          z.object({ success: z.boolean() }).parse(e.data).success
-      );
-      if (!pickedUp) continue;
-
-      const dodger = fixtureValue(game.snapshot().teams[0]).players[1];
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(dodger).id,
-        action: "move",
-      });
-      const dodged = await game.execute({
-        type: "move",
-        playerId: fixtureValue(dodger).id,
-        path: [{ x: 15, y: 3 }],
-      });
-      const fell = dodged.events.some(
-        (e) => e.name === GameEventNames.PlayerKnockedDown
-      );
-      if (!fell) continue;
-
-      expect(dodged.pendingDecision).toBeNull();
-      expect(fixtureValue(game.snapshot().teams[0]).rerolls).toBe(2);
-      return;
-    }
-    throw new Error("no seed produced pickup-reroll-success + failed dodge");
+    const dodger = fixtureValue(game.snapshot().teams[0]).players[1];
+    const dodged = await declareAndMove(game, fixtureValue(dodger).id, [
+      { x: 15, y: 3 },
+    ]);
+    expect(hasEvent(dodged.events, GameEventNames.PlayerKnockedDown)).toBe(true);
+    expect(dodged.pendingDecision).toBeNull();
+    expect(fixtureValue(game.snapshot().teams[0]).rerolls).toBe(2);
   });
 
   it("identical seeds and answers produce identical games (determinism)", async () => {

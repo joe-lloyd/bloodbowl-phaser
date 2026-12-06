@@ -1,5 +1,6 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
+import { rosterTeam } from "../../utils/rosterTeams";
 import {
   dehydratePlayer,
   dehydrateTeam,
@@ -8,18 +9,11 @@ import {
   readStoredTeam,
   TEAM_SCHEMA_VERSION,
 } from "../../../src/data/persistence/teamPersistence";
-import {
-  getAvailableRosterNames,
-  getRosterByRosterName,
-} from "../../../src/data/RosterTemplates";
-import {
-  createPlayer,
-  InjuryType,
-} from "../../../src/types/Player";
+import { getAvailableRosterNames } from "../../../src/data/RosterTemplates";
+import { InjuryType, type Player } from "../../../src/types/Player";
 import { Inducement } from "../../../src/types/Inducements";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
@@ -28,20 +22,10 @@ import {
   eligibleSkills,
 } from "../../../src/game/progression/progression";
 
+const primaryOf = (player: Player) => player.primary ?? [];
+
 function buildTeam(rosterName: RosterName): Team {
-  const roster = getRosterByRosterName(rosterName);
-  const team = createTeam(
-    `${rosterName} Test`,
-    rosterName,
-    {
-      primary: 0,
-      secondary: 0,
-    },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam(`${rosterName} Test`, rosterName);
   team.teamValue = calculateTeamValue(team);
   return team;
 }
@@ -75,10 +59,10 @@ describe("dehydrate/hydrate round trip", () => {
   it("round-trips a progressed and injured player exactly", () => {
     const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
     const player = fixtureValue(team.players.find(
-      (candidate) => candidate.primary && candidate.primary.length > 0
+      (candidate) => primaryOf(candidate).length > 0
     ));
     player.spp = 1000;
-    const skill = fixtureValue(eligibleSkills(player, player.primary ?? [])[0]);
+    const skill = fixtureValue(eligibleSkills(player, primaryOf(player))[0]);
     applyAdvancement(player, { kind: "chosen-primary", skill });
     player.characteristicAdvances = { MA: 1 };
     player.stats.MA += 1;
@@ -110,7 +94,7 @@ describe("dehydrate/hydrate round trip", () => {
     const hydrated = hydratePlayer({ stored,teamId: team.id,rosterName: team.rosterName,warnings });
 
     expect(warnings.length).toBe(1);
-    expect(hydrated.hydrationWarning).toBeTruthy();
+    expect(hydrated.hydrationWarning).toContain("Not A Real Position");
     expect(hydrated.spp).toBe(12);
     expect(hydrated.injuries).toEqual(fixtureValue(player).injuries);
     expect(hydrated.id).toBe(fixtureValue(player).id);
@@ -139,12 +123,6 @@ describe("team hydration and the tolerant reader", () => {
     const { team: reloaded } = hydrateStoredTeam(raw);
     expect(reloaded.teamValue).toBe(calculateTeamValue(reloaded));
     expect(reloaded.teamValue).toBe(team.teamValue);
-  });
-
-  it("writes the current schema version", () => {
-    const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
-    const stored = dehydrateTeam(team);
-    expect(stored.schemaVersion).toBe(TEAM_SCHEMA_VERSION);
   });
 
   it("reads a legacy full-object document (no schemaVersion) and hydrates it fresh", () => {

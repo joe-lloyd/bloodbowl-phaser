@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { GameService } from "../../src/services/GameService.js";
 import { EventBus } from "../../src/services/EventBus.js";
 import { SceneOrchestrator } from "../../src/game/controllers/SceneOrchestrator.js";
@@ -9,6 +9,18 @@ import { GameEventNames } from "../../src/types/events.js";
 import { RNGService } from "../../src/services/rng/RNGService.js";
 import { BlockResolutionService } from "../../src/services/BlockResolutionService.js";
 import { noDelay } from "../../src/game/core/GameFlowManager.js";
+
+const TOUCHBACK_SEED = 1;
+
+const TEAM1_SETUP: [number, number][] = [
+  [6, 3],
+  [6, 5],
+  [6, 7],
+  [4, 2],
+  [4, 4],
+  [4, 6],
+  [4, 8],
+];
 
 function makeMockScene(team1: any, team2: any) {
   const scene: any = {
@@ -21,30 +33,30 @@ function makeMockScene(team1: any, team2: any) {
     dugouts: new Map(),
     pitch: {
       getPixelPosition: (x: number, y: number) => ({ x: x * 60, y: y * 60 }),
-      clearHighlights: () => {},
-      clearHover: () => {},
-      clearPath: () => {},
-      clearKickTarget: vi.fn(),
-      markKickTarget: vi.fn(),
+      clearHighlights: () => undefined,
+      clearHover: () => undefined,
+      clearPath: () => undefined,
+      clearKickTarget: () => undefined,
+      markKickTarget: () => undefined,
     },
     time: {
       delayedCall: (_ms: number, cb: () => void) => {
         cb();
       },
     },
-    tweens: { add: (_cfg: unknown) => {} },
-    startKickoffPhase: () => {},
-    startSetupPhase: () => {},
-    startPlayPhase: () => {},
-    placeBallVisual: () => {},
-    placePlayersOnPitch: () => {},
-    highlightSetupZone: () => {},
-    enablePlacement: () => {},
-    disableSetupInteraction: () => {},
-    applyPitchRepositioning: () => {},
-    refreshDugouts: () => {},
-    unhighlightPlayer: () => {},
-    highlightPlayer: () => {},
+    tweens: { add: (_cfg: unknown) => undefined },
+    startKickoffPhase: () => undefined,
+    startSetupPhase: () => undefined,
+    startPlayPhase: () => undefined,
+    placeBallVisual: () => undefined,
+    placePlayersOnPitch: () => undefined,
+    highlightSetupZone: () => undefined,
+    enablePlacement: () => undefined,
+    disableSetupInteraction: () => undefined,
+    applyPitchRepositioning: () => undefined,
+    refreshDugouts: () => undefined,
+    unhighlightPlayer: () => undefined,
+    highlightPlayer: () => undefined,
   };
   return scene;
 }
@@ -54,37 +66,22 @@ async function driveToKickoff(
   gameService: GameService,
   team1: any,
   team2: any
-) {
+): Promise<boolean[]> {
   eventBus.emit(GameEventNames.UI_CoinFlipComplete, {
     kickingTeam: team1,
     receivingTeam: team2,
   });
-  const team1Setup = [
-    [6, 3],
-    [6, 5],
-    [6, 7],
-    [4, 2],
-    [4, 4],
-    [4, 6],
-    [4, 8],
-  ];
-  for (let i = 0; i < 7; i++)
-    gameService.placePlayer(
-      team1.players[i].id,
-      fixtureValue(fixtureValue(team1Setup[i])[0]),
-      fixtureValue(fixtureValue(team1Setup[i])[1])
-    );
+  const team1Placed = TEAM1_SETUP.map(([x, y], i) =>
+    gameService.placePlayer(fixtureValue(team1.players[i]).id, x, y)
+  );
   gameService.confirmSetup("t1");
   await new Promise((r) => setTimeout(r, 20));
-  const team2Setup = team1Setup.map(([x, y]) => [19 - fixtureValue(x), y]);
-  for (let i = 0; i < 7; i++)
-    gameService.placePlayer(
-      team2.players[i].id,
-      fixtureValue(fixtureValue(team2Setup[i])[0]),
-      fixtureValue(fixtureValue(team2Setup[i])[1])
-    );
+  const team2Placed = TEAM1_SETUP.map(([px, y], i) =>
+    gameService.placePlayer(fixtureValue(team2.players[i]).id, 19 - px, y)
+  );
   gameService.confirmSetup("t2");
   await new Promise((r) => setTimeout(r, 20));
+  return [...team1Placed, ...team2Placed];
 }
 
 describe("local play: kickoff hands the turn to the receiving team", () => {
@@ -131,70 +128,8 @@ describe("local play: kickoff hands the turn to the receiving team", () => {
       turnsStarted.push(turn.teamId);
     });
 
-    eventBus.emit(GameEventNames.UI_CoinFlipComplete, {
-      kickingTeam: team1,
-      receivingTeam: team2,
-    });
-
-    console.log(
-      "after coin flip:",
-      gameService.getPhase(),
-      gameService.getSubPhase(),
-      gameService.getActiveTeamId()
-    );
-
-    const team1Setup: [number, number][] = [
-      [6, 3],
-      [6, 5],
-      [6, 7],
-      [4, 2],
-      [4, 4],
-      [4, 6],
-      [4, 8],
-    ];
-    for (let i = 0; i < 7; i++) {
-      const [x, y] = fixtureValue(team1Setup[i]);
-      const ok = gameService.placePlayer(
-        fixtureValue(team1.players[i]).id,
-        x,
-        y
-      );
-      if (!ok)
-        console.log(
-          `t1 place ${String(i)} at (${String(x)},${String(y)}) FAILED`
-        );
-    }
-    gameService.confirmSetup("t1");
-
-    await new Promise((r) => setTimeout(r, 20));
-    console.log(
-      "after t1 confirm:",
-      gameService.getPhase(),
-      gameService.getSubPhase(),
-      gameService.getActiveTeamId()
-    );
-    for (let i = 0; i < 7; i++) {
-      const [px, y] = fixtureValue(team1Setup[i]);
-      const x = 19 - px;
-      const ok = gameService.placePlayer(
-        fixtureValue(team2.players[i]).id,
-        x,
-        y
-      );
-      if (!ok)
-        console.log(
-          `t2 place ${String(i)} at (${String(x)},${String(y)}) FAILED`
-        );
-    }
-    gameService.confirmSetup("t2");
-    console.log(
-      "after t2 confirm:",
-      gameService.getPhase(),
-      gameService.getSubPhase(),
-      gameService.getActiveTeamId()
-    );
-
-    await new Promise((r) => setTimeout(r, 20));
+    const placed = await driveToKickoff(eventBus, gameService, team1, team2);
+    expect(placed).toEqual(Array.from({ length: 14 }, () => true));
 
     expect(gameService.getPhase()).toBe(GamePhase.KICKOFF);
     expect(scene.kickingTeam.id).toBe("t1");
@@ -215,69 +150,61 @@ describe("local play: kickoff hands the turn to the receiving team", () => {
   });
 
   it("touchback kick still hands the turn over, then awards the ball", async () => {
-    let found = false;
-    for (let seed = 1; seed < 60 && !found; seed++) {
-      const bus = new EventBus();
-      const t1 = new TeamBuilder()
-        .withId("t1")
-        .withName("T1")
-        .withPlayers(7)
-        .build();
-      const t2 = new TeamBuilder()
-        .withId("t2")
-        .withName("T2")
-        .withPlayers(7)
-        .build();
-      const rng = new RNGService(seed);
-      const svc = new GameService({
-        eventBus: bus,
+    const bus = new EventBus();
+    const t1 = new TeamBuilder()
+      .withId("t1")
+      .withName("T1")
+      .withPlayers(7)
+      .build();
+    const t2 = new TeamBuilder()
+      .withId("t2")
+      .withName("T2")
+      .withPlayers(7)
+      .build();
+    const rng = new RNGService(TOUCHBACK_SEED);
+    const svc = new GameService({
+      eventBus: bus,
+      teams: [t1, t2],
+      rngService: rng,
+      blockResolutionService: new BlockResolutionService(rng),
+      initialState: GameService.createInitialState({
         teams: [t1, t2],
-        rngService: rng,
-        blockResolutionService: new BlockResolutionService(rng),
-        initialState: GameService.createInitialState({
-          teams: [t1, t2],
-          startingPhase: GamePhase.SETUP,
-          startingSubPhase: SubPhase.COIN_FLIP,
-        }),
-        delay: noDelay,
-      });
-      const mockScene = makeMockScene(t1, t2);
-      const orch = new SceneOrchestrator({
-        scene: mockScene,
-        gameService: svc,
-        eventBus: bus,
-      });
-      orch.initialize();
+        startingPhase: GamePhase.SETUP,
+        startingSubPhase: SubPhase.COIN_FLIP,
+      }),
+      delay: noDelay,
+    });
+    const orch = new SceneOrchestrator({
+      scene: makeMockScene(t1, t2),
+      gameService: svc,
+      eventBus: bus,
+    });
+    orch.initialize();
 
-      bus.on(GameEventNames.KickoffEventStepStarted, () =>
-        svc.skipKickoffEventStep()
-      );
+    bus.on(GameEventNames.KickoffEventStepStarted, () =>
+      svc.skipKickoffEventStep()
+    );
 
-      let touchback = false;
-      bus.on(GameEventNames.TouchbackAwarded, () => (touchback = true));
-      await driveToKickoff(bus, svc, t1, t2);
-      expect(svc.getPhase()).toBe(GamePhase.KICKOFF);
+    let touchback = false;
+    bus.on(GameEventNames.TouchbackAwarded, () => (touchback = true));
+    await driveToKickoff(bus, svc, t1, t2);
+    expect(svc.getPhase()).toBe(GamePhase.KICKOFF);
 
-      svc.kickBall({
-        isTeam1Kicking: true,
-        playerId: fixtureValue(t1.players[0]).id,
-        targetX: 7,
-        targetY: 7,
-      });
-      await new Promise((r) => setTimeout(r, 50));
+    svc.kickBall({
+      isTeam1Kicking: true,
+      playerId: fixtureValue(t1.players[0]).id,
+      targetX: 7,
+      targetY: 7,
+    });
+    await new Promise((r) => setTimeout(r, 50));
 
-      expect(svc.getPhase()).toBe(GamePhase.PLAY);
-      expect(svc.getActiveTeamId()).toBe("t2");
+    expect(svc.getPhase()).toBe(GamePhase.PLAY);
+    expect(svc.getActiveTeamId()).toBe("t2");
+    expect(touchback).toBe(true);
+    expect(svc.isTouchbackPending()).toBe(true);
 
-      if (touchback) {
-        found = true;
-        expect(svc.isTouchbackPending()).toBe(true);
-
-        expect(svc.awardTouchback(fixtureValue(t2.players[0]).id)).toBe(true);
-        expect(svc.isTouchbackPending()).toBe(false);
-      }
-      orch.destroy();
-    }
-    expect(found).toBe(true);
+    expect(svc.awardTouchback(fixtureValue(t2.players[0]).id)).toBe(true);
+    expect(svc.isTouchbackPending()).toBe(false);
+    orch.destroy();
   });
 });

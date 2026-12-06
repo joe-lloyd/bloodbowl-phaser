@@ -4,18 +4,13 @@ import { confirmPregame } from "../support/pregame";
 import { test, expect, type Page } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 import { pickTeam } from "../support/teamSelect";
+import { seedAllRosters } from "../support/seedTeams";
 
 const SAVE_KEY = "bloodbowl_local_match_save";
 
 async function startComputerMatch(page: Page, app: GameApp) {
   page.on("dialog", (dialog) => void dialog.accept());
-  await page.goto("/build-team");
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
-  await page.reload();
-  await page.getByText("Development fixtures", { exact: true }).click();
-  await page.getByRole("button", { name: /Seed All Rosters/ }).click();
+  await seedAllRosters(page);
   await page.goto("/select-team");
   await pickTeam(page, "Home", /Human Founders/);
   await page.getByRole("radio", { name: /Versus computer/ }).click();
@@ -55,7 +50,7 @@ async function isOnTop(page: Page, name: RegExp) {
   );
 }
 
-test("saves after the toss, resumes, and abandons from the options menu", async ({
+test("Save a match: save after the toss, resume, and abandon from the options menu", async ({
   page,
 }) => {
   test.setTimeout(300_000);

@@ -122,10 +122,26 @@ function onlySelection(team: Team): SkillSelectionEntry {
   return fixtureValue(entries[0]);
 }
 
+function pendingOf(team: Team): PendingDevelopment[] {
+  return team.pendingDevelopment ?? [];
+}
+
 function draftOffers(team: Team): DraftOfferEntry[] {
   return (team.pendingDevelopment ?? []).filter(
     (entry): entry is DraftOfferEntry => entry.kind === "drafted-player-offer"
   );
+}
+
+function rollSecondaryFor(
+  team: ReturnType<typeof teamOf>,
+  category: SkillCategory,
+  rolls: number[]
+) {
+  createPendingSkillSelection(team, "match-1", ["p1"]);
+  const entry = onlySelection(team);
+  startSecondarySelection(team, entry, fakeRng([1]));
+  rollSecondaryCandidates(team, entry, category, fakeRng(rolls));
+  return entry;
 }
 
 describe("advancement mode immutability", () => {
@@ -136,9 +152,8 @@ describe("advancement mode immutability", () => {
       setAdvancementMode(team, "advanced-league");
     }).toThrow(/immutable/);
 
-    expect(() => {
-      setAdvancementMode(team, "sevens-skill-selection");
-    }).not.toThrow();
+    setAdvancementMode(team, "sevens-skill-selection");
+    expect(team.advancementMode).toBe("sevens-skill-selection");
   });
 
   it("allows free changes before the team is locked", () => {
@@ -495,15 +510,7 @@ describe("Sevens Skill Selection, Secondary route (A3, A4, A5)", () => {
   it("charges 30,000 for a Secondary skill after the player's first", () => {
     const p1 = withAddedSkill(player("p1"), SkillType.DODGE);
     const team = teamOf([p1]);
-    createPendingSkillSelection(team, "match-1", ["p1"]);
-    const entry = onlySelection(team);
-    startSecondarySelection(team, entry, fakeRng([1]));
-    rollSecondaryCandidates(
-      team,
-      entry,
-      SkillCategory.STRENGTH,
-      fakeRng([1, 6, 4, 2])
-    );
+    const entry = rollSecondaryFor(team, SkillCategory.STRENGTH, [1, 6, 4, 2]);
     chooseSecondarySkill(team, entry, SkillType.MIGHTY_BLOW, fakeRng([6]));
     expect(p1.teamValue).toBe(40_000);
   });
@@ -512,16 +519,7 @@ describe("Sevens Skill Selection, Secondary route (A3, A4, A5)", () => {
     const p1 = player("p1");
     p1.secondary = [SkillCategory.GENERAL, SkillCategory.PASSING];
     const team = teamOf([p1]);
-    createPendingSkillSelection(team, "match-1", ["p1"]);
-    const entry = onlySelection(team);
-    startSecondarySelection(team, entry, fakeRng([1]));
-
-    rollSecondaryCandidates(
-      team,
-      entry,
-      SkillCategory.GENERAL,
-      fakeRng([1, 6, 1, 1, 4, 3])
-    );
+    const entry = rollSecondaryFor(team, SkillCategory.GENERAL, [1, 6, 1, 1, 4, 3]);
     expect(skillSelectionDecision(team, entry)).toMatchObject({
       candidates: [
         { skill: SkillType.BLOCK, firstD6: 1, secondD6: 1 },
@@ -534,16 +532,7 @@ describe("Sevens Skill Selection, Secondary route (A3, A4, A5)", () => {
     const p1 = withAddedSkill(player("p1"), SkillType.GUARD);
     p1.skills.push(getSkill(SkillType.FRENZY));
     const team = teamOf([p1]);
-    createPendingSkillSelection(team, "match-1", ["p1"]);
-    const entry = onlySelection(team);
-    startSecondarySelection(team, entry, fakeRng([1]));
-
-    rollSecondaryCandidates(
-      team,
-      entry,
-      SkillCategory.STRENGTH,
-      fakeRng([1, 6, 1, 5, 1, 1, 4, 2])
-    );
+    const entry = rollSecondaryFor(team, SkillCategory.STRENGTH, [1, 6, 1, 5, 1, 1, 4, 2]);
     expect(skillSelectionDecision(team, entry)).toMatchObject({
       candidates: [
         { skill: SkillType.ARM_BAR, firstD6: 1, secondD6: 1 },
@@ -561,7 +550,7 @@ describe("Drafted Players (A6)", () => {
       offers: [],
       released: [],
     });
-    expect(team.pendingDevelopment ?? []).toEqual([]);
+    expect(pendingOf(team)).toEqual([]);
   });
 
   it("lets the coach keep an offered player by paying their current value", () => {
@@ -612,7 +601,7 @@ describe("Drafted Players (A6)", () => {
     expect(outcome.offers).toEqual([]);
     expect(outcome.released.map((record) => record.playerId)).toEqual(["p1"]);
     expect(team.players).toEqual([]);
-    expect(team.pendingDevelopment ?? []).toEqual([]);
+    expect(pendingOf(team)).toEqual([]);
   });
 
   it("refuses to keep a player once the Treasury can no longer pay", () => {
@@ -640,15 +629,7 @@ describe("Drafted Players (A6)", () => {
   it("rolls the Draft as soon as the game's skill is learned", () => {
     const p1 = withAddedSkill(player("p1"), SkillType.DODGE);
     const team = teamOf([p1], 0);
-    createPendingSkillSelection(team, "match-1", ["p1"]);
-    const entry = onlySelection(team);
-    startSecondarySelection(team, entry, fakeRng([1]));
-    rollSecondaryCandidates(
-      team,
-      entry,
-      SkillCategory.STRENGTH,
-      fakeRng([1, 6, 4, 2])
-    );
+    const entry = rollSecondaryFor(team, SkillCategory.STRENGTH, [1, 6, 4, 2]);
 
     const result = chooseSecondarySkill(
       team,

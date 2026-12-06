@@ -22,7 +22,7 @@ const SHARES: ReadonlySet<WeightName> = new Set([
   "pickupMin",
 ]);
 
-export const TUNED: readonly WeightName[] = WEIGHT_NAMES.filter((name) => {
+const TUNED: readonly WeightName[] = WEIGHT_NAMES.filter((name) => {
   const [low, high] = weightBounds(name);
   return low < high && DEFAULT_WEIGHTS[name] > 0;
 });

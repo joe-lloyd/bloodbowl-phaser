@@ -4,6 +4,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import type { CommandResponse } from "../../src/headless/protocol";
+import { declaredHandoff } from "../utils/headless-session";
 
 const passScenario: Scenario = {
   id: "pass-to-opponent",
@@ -76,14 +77,10 @@ async function passTo(seed: number) {
 }
 
 async function handOff(seed: number) {
-  const game = new HeadlessGame({ scenario: handoffScenario, seed });
-  const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  const targetId = fixtureValue(game.ctx.teams[0].players[1]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: passerId,
-    action: "handoff",
-  });
+  const { game, passerId, targetId } = await declaredHandoff(
+    handoffScenario,
+    seed
+  );
   return declineRerolls(
     game,
     await game.execute({ type: "handoff", playerId: passerId, targetId })

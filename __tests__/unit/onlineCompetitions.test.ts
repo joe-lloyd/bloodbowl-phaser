@@ -1,9 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { generateRoundRobin, seedEntrants } from "../../src/competition/logic";
 import {
@@ -32,6 +27,7 @@ import type {
 } from "../../src/competition/types";
 import { createHumanTeam, createOrcTeam } from "../fixtures/teams";
 import { hostedFixture } from "../../src/ui/components/competition/useFixtureLaunch";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = 1000 * DAY;
@@ -62,6 +58,20 @@ function league(change: Partial<LeagueDoc> = {}): LeagueDoc {
 function played(fixture: CompetitionFixture, completedAt: number): CompetitionFixture {
   return { ...fixture, status: "complete", result: { homeScore: 1, awayScore: 0, completedAt } };
 }
+
+function playWhere(
+  fixtures: CompetitionFixture[],
+  isPlayed: (fixture: CompetitionFixture) => boolean,
+  completedAt: number
+): CompetitionFixture[] {
+  return fixtures.map((fixture) => (isPlayed(fixture) ? played(fixture, completedAt) : fixture));
+}
+
+const DEE_AND_AMY = new Set<string | null>(["dee", "amy"]);
+
+const isRoundOneExcept =
+  (unplayed: CompetitionFixture) => (fixture: CompetitionFixture) =>
+    fixture.round === 1 && fixture !== unplayed;
 
 function season(): LeagueDoc {
   const entrants = seedEntrants([entrant("amy"), entrant("bob"), entrant("cpu", { computerCoached: true, ownerUid: "boss" }), entrant("dee")]);
@@ -167,11 +177,10 @@ describe("the round schedule", () => {
 
   it("opens the next round as soon as every game in the last one is played", () => {
     const current = season();
-    current.fixtures = current.fixtures.map((fixture) => (fixture.round === 1 ? played(fixture, START + 2 * DAY) : fixture));
+    current.fixtures = playWhere(current.fixtures, (fixture) => fixture.round === 1, START + 2 * DAY);
 
     expect(openRound(current)).toEqual({ round: 2, opensAt: START + 2 * DAY, deadline: START + 9 * DAY });
-    const later = current.fixtures.find((fixture) => fixture.round === 3);
-    if (!later) throw new Error("no round three");
+    const later = fixtureValue(current.fixtures.find((fixture) => fixture.round === 3));
     expect(() => { assertFixtureInOpenRound(current, later); }).toThrow(
       "Round 3 has not opened yet. Every game in the round before it has to finish first."
     );
@@ -180,9 +189,8 @@ describe("the round schedule", () => {
   it("names the coaches behind unplayed games once the deadline passes", () => {
     const current = season();
     const open = current.fixtures.filter((fixture) => fixture.round === 1);
-    const human = open.find((fixture) => ![fixture.homeEntrantId, fixture.awayEntrantId].includes("cpu"));
-    if (!human) throw new Error("no human game");
-    current.fixtures = current.fixtures.map((fixture) => (fixture.round === 1 && fixture !== human ? played(fixture, START) : fixture));
+    const human = fixtureValue(open.find((fixture) => ![fixture.homeEntrantId, fixture.awayEntrantId].includes("cpu")));
+    current.fixtures = playWhere(current.fixtures, isRoundOneExcept(human), START);
 
     expect(overdueEntrantIds(current, START + 7 * DAY)).toEqual([]);
     expect([...overdueEntrantIds(current, START + 7 * DAY + 1)].sort((a, b) => a.localeCompare(b))).toEqual([human.homeEntrantId, human.awayEntrantId].sort((a, b) => String(a).localeCompare(String(b))));
@@ -192,9 +200,8 @@ describe("the round schedule", () => {
     const local = season();
     delete local.online;
     expect(openRound(local)).toBeNull();
-    const later = local.fixtures.at(-1);
-    if (!later) throw new Error("no fixtures");
-    expect(() => { assertFixtureInOpenRound(local, later); }).not.toThrow();
+    const later = fixtureValue(local.fixtures.at(-1));
+    assertFixtureInOpenRound(local, later);
   });
 });
 
@@ -248,12 +255,11 @@ describe("a team's competition lock", () => {
 describe("hosting a fixture online", () => {
   it("seats the host with the team they own and holds the lobby for the other coach", () => {
     const current = season();
-    const fixture = current.fixtures.find((candidate) =>
-      [candidate.homeEntrantId, candidate.awayEntrantId].every((id) => id === "dee" || id === "amy")
-    );
-    const home = current.entrants.find((candidate) => candidate.id === fixture?.homeEntrantId);
-    const away = current.entrants.find((candidate) => candidate.id === fixture?.awayEntrantId);
-    if (!fixture || !home || !away) throw new Error("no fixture between dee and amy");
+    const fixture = fixtureValue(current.fixtures.find((candidate) =>
+      [candidate.homeEntrantId, candidate.awayEntrantId].every((id) => DEE_AND_AMY.has(id))
+    ));
+    const home = fixtureValue(current.entrants.find((candidate) => candidate.id === fixture.homeEntrantId));
+    const away = fixtureValue(current.entrants.find((candidate) => candidate.id === fixture.awayEntrantId));
     const teams = { home, away, homeTeam: createOrcTeam(), awayTeam: createHumanTeam() };
 
     const byAway = hostedFixture({ competition: current, fixture, teams, uid: away.id });

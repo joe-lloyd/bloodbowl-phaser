@@ -1,5 +1,5 @@
 import { oneBall } from "@/game/rules/balls";
-import { freshSpend, spend } from "../../src/game/rules/turnSpend.js";
+import { freshSpend } from "../../src/game/rules/turnSpend.js";
 import { RosterName, type Team, createTeam } from "../../src/types/Team.js";
 import {
   type Player,
@@ -59,23 +59,8 @@ export class TeamBuilder {
     return this;
   }
 
-  withCustomPlayers(players: Player[]): this {
-    this.team.players = players;
-    return this;
-  }
-
   withTreasury(amount: number): this {
     this.team.treasury = amount;
-    return this;
-  }
-
-  withRerolls(count: number): this {
-    this.team.rerolls = count;
-    return this;
-  }
-
-  withApothecary(has = true): this {
-    this.team.apothecary = has;
     return this;
   }
 
@@ -121,18 +106,8 @@ export class PlayerBuilder {
     this.status = PlayerStatus.RESERVE;
   }
 
-  withPosition(position: string | PositionKeyWord): this {
-    this.template.positionName = position;
-    return this;
-  }
-
   withStats(stats: Partial<PlayerStats>): this {
     this.template.stats = { ...this.template.stats, ...stats };
-    return this;
-  }
-
-  withCost(cost: number): this {
-    this.template.cost = cost;
     return this;
   }
 
@@ -143,11 +118,6 @@ export class PlayerBuilder {
 
   withNumber(number: number): this {
     this.number = number;
-    return this;
-  }
-
-  withName(name: string): this {
-    this.name = name;
     return this;
   }
 
@@ -212,37 +182,8 @@ export class GameStateBuilder {
     };
   }
 
-  inPhase(phase: GamePhase): this {
-    this.state.phase = phase;
-    return this;
-  }
-
-  withActiveTeam(teamId: string): this {
-    this.state.activeTeamId = teamId;
-    this.state.turn.teamId = teamId;
-    return this;
-  }
-
-  withTurnNumber(turnNumber: number): this {
-    this.state.turn.turnNumber = turnNumber;
-    return this;
-  }
-
   inHalf2(): this {
     this.state.turn.isHalf2 = true;
-    return this;
-  }
-
-  withActivatedPlayers(...playerIds: string[]): this {
-    this.state.turn.activatedPlayerIds = new Set(playerIds);
-    return this;
-  }
-
-  withBlitzUsed(against: string): this {
-    this.state.turn.spend = spend(this.state.turn.spend, {
-      kind: "blitz",
-      against,
-    });
     return this;
   }
 

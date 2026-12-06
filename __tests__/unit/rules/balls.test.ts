@@ -43,15 +43,13 @@ const pair = (): BallState => {
 };
 
 describe("a kicked ball still in the air", () => {
-  it("is in the air from the deviated kick until play starts", () => {
-    expect(ballInTheAir(state({}))).toBe(true);
-    expect(ballOnSquare(state({}), square)).toBe(false);
-  });
-
-  it("is on the ground once play has started", () => {
-    const landed = state({ phase: GamePhase.PLAY });
-    expect(ballInTheAir(landed)).toBe(false);
-    expect(ballOnSquare(landed, square)).toBe(true);
+  it.each([
+    { name: "from the deviated kick until play starts", phase: GamePhase.KICKOFF, inAir: true, onSquare: false },
+    { name: "once play has started, on the ground", phase: GamePhase.PLAY, inAir: false, onSquare: true },
+  ])("is in the air $name", ({ phase, inAir, onSquare }) => {
+    const game = state({ phase });
+    expect(ballInTheAir(game)).toBe(inAir);
+    expect(ballOnSquare(game, square)).toBe(onSquare);
   });
 
   it("is not in the air before the kick or after a Touchback", () => {

@@ -27,14 +27,14 @@ import { computeStandings } from "../competition/logic";
 import { getRosterByRosterName } from "../data/RosterTemplates";
 import { isSeedOwned } from "./seedMeta";
 
-export interface SeedViolation {
+interface SeedViolation {
   area: string;
 
   subject: string;
   detail: string;
 }
 
-export class SeedValidationError extends Error {
+class SeedValidationError extends Error {
   public readonly violations: SeedViolation[];
   constructor(violations: SeedViolation[]) {
     super(
@@ -517,7 +517,7 @@ function validateMembership(
   return violations;
 }
 
-export function validateDevelopmentSeedData(
+function validateDevelopmentSeedData(
   teams: Team[],
   competitions: CompetitionDoc[]
 ): SeedViolation[] {

@@ -2,11 +2,12 @@ import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
+import { type Player } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { forceDice } from "../utils/test-helpers";
+import { kickoffSetup, landingSquareOf } from "../utils/kickoffSetup";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { plannerCoach } from "../../src/simulation/ai/planner";
 import { createCoachRng } from "../../src/simulation/rng";
@@ -15,23 +16,11 @@ const scenario: Scenario = {
   id: "sevens-kickoff-rules",
   name: "Sevens kick-off rules",
   description: "Team 1 on its Line of Scrimmage kicks to team 2.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 6,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    turn: 2,
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(6, 14, 2),
 };
+
+const isOnSquare = (x: number, y: number) => (player: Player) =>
+  player.gridPosition?.x === x && player.gridPosition.y === y;
 
 async function kick(
   dice: number[],
@@ -53,21 +42,7 @@ async function kick(
         .object({ rollType: z.string(), value: z.unknown(), total: z.number() })
         .parse(event.data)
     );
-  const landing = z
-    .union([
-      z.object({
-        landingSquare: z.union([
-          z.object({ x: z.number(), y: z.number() }),
-          z.null(),
-        ]),
-      }),
-      z.undefined(),
-    ])
-    .parse(
-      response.events.find(
-        (event) => event.name === GameEventNames.KickoffBallLanding
-      )?.data
-    )?.landingSquare;
+  const landing = landingSquareOf(response.events);
   return { game, response, rolls, landing };
 }
 
@@ -196,13 +171,10 @@ describe("K5: High Kick", () => {
     });
     const candidate = fixtureValue(point.candidates[choice.index]);
     for (const command of candidate.commands) await game.execute(command);
-    const under = game.ctx.teams[1].players.find(
-      (p) => p.gridPosition?.x === 17 && p.gridPosition.y === 5
+    const under = game.ctx.teams[1].players.find(isOnSquare(17, 5));
+    expect(fixtureValue(under).id).toBe(
+      fixtureValue(game.ctx.teams[1].players[0]).id
     );
-    expect([candidate.label, under?.positionName]).toEqual([
-      "Place Human Lineman #1 at (14,2) under the ball",
-      "Human Lineman",
-    ]);
   });
 
   it("offers nothing when the ball will land in No Man's Land", async () => {

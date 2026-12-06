@@ -29,11 +29,19 @@ async function actionsFor(x: number) {
 }
 
 describe("Foul legal actions", () => {
-  it("include a Foul for a player who can walk beside a downed opponent", async () => {
-    expect(await actionsFor(6)).toContain("foul");
-  });
-
-  it("leave it out when no downed opponent is in reach", async () => {
-    expect(await actionsFor(0)).not.toContain("foul");
+  it.each([
+    {
+      title: "include a Foul for a player who can walk beside a downed opponent",
+      x: 6,
+      offered: true,
+    },
+    {
+      title: "leave it out when no downed opponent is in reach",
+      x: 0,
+      offered: false,
+    },
+  ])("$title", async ({ x, offered }) => {
+    const actions = fixtureValue(await actionsFor(x));
+    expect(actions.includes("foul")).toBe(offered);
   });
 });

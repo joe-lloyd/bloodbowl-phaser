@@ -15,6 +15,27 @@ import type { Route } from "../../src/simulation/ai/routes";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createCoachRng } from "../../src/simulation/rng";
 import { SkillType } from "../../src/types/Skills";
+import type { Player } from "../../src/types/Player";
+import type { HeadlessGame } from "../../src/headless/HeadlessGame";
+
+type Routes = ReturnType<typeof context>["routes"];
+type SecureActivation = ReturnType<typeof secureBallActivations>[number];
+
+const routesGiving =
+  (receiverId: string, routes: Map<number, Route>, lookup: Routes): Routes =>
+  (player) =>
+    player.id === receiverId ? routes : lookup(player);
+
+const spendDodgeIf = (spent: boolean, game: HeadlessGame, player: Player) => {
+  if (spent)
+    game.ctx.gameService.getRerollArbiter().consumeSkillReroll(player, SkillType.DODGE);
+};
+
+const securingChance = (plan: SecureActivation) => {
+  if (plan.intent.kind !== "secure-ball")
+    throw new Error("Expected securing route");
+  return plan.intent.route.chance;
+};
 
 describe("policy review controls", () => {
   it("prices each scoring finish with the catch before choosing its route", () => {
@@ -73,9 +94,7 @@ describe("policy review controls", () => {
         },
       ],
     ]);
-    const lookup = c.routes;
-    c.routes = (player) =>
-      player.id === fixtureValue(receiver).id ? routes : lookup(player);
+    c.routes = routesGiving(fixtureValue(receiver).id, routes, c.routes);
     expect(
       fixtureValue(handoffActivations(c, fieldPlayer(carrier))[0]).value
     ).toBeCloseTo((385 / 1296) * 100 - 1, 10);
@@ -127,10 +146,7 @@ describe("policy review controls", () => {
         ballPosition: { x: 19, y: 5 },
       });
       const player = game.ctx.teams[0].players[0];
-      if (spent)
-        game.ctx.gameService
-          .getRerollArbiter()
-          .consumeSkillReroll(fixtureValue(player), SkillType.DODGE);
+      spendDodgeIf(spent, game, fixtureValue(player));
       const c = context({
         board: readBoard(game, fixtureValue(player).teamId),
         w: DEFAULT_WEIGHTS,
@@ -141,10 +157,7 @@ describe("policy review controls", () => {
       const plans = secureBallActivations(c, fieldPlayer(player));
       expect(plans).toHaveLength(1);
       expect(fixtureValue(plans[0]).intent.kind).toBe("secure-ball");
-      const intent = fixtureValue(plans[0]).intent;
-      if (intent.kind !== "secure-ball")
-        throw new Error("Expected securing route");
-      expect(intent.route.chance).toBeCloseTo(expected, 12);
+      expect(securingChance(fixtureValue(plans[0]))).toBeCloseTo(expected, 12);
     }
   );
 

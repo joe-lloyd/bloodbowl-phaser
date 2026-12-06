@@ -33,6 +33,7 @@ export interface ComputerCoachOptions {
   run(command: HeadlessCommand): Promise<CommandResponse>;
   coach?: Coach & { close?(): void };
   pace?: number;
+  seed?: number;
 }
 
 function pause(command: HeadlessCommand): number {
@@ -129,7 +130,7 @@ class ComputerCoach {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly coach: Coach & { close?(): void };
   private readonly pace: number;
-  private readonly rng = createCoachRng(Math.floor(Math.random() * 2 ** 31));
+  private readonly rng: ReturnType<typeof createCoachRng>;
   private readonly refused = new Set<string>();
   private readonly options: ComputerCoachOptions;
 
@@ -137,6 +138,7 @@ class ComputerCoach {
     this.options = options;
     this.coach = options.coach ?? plannerCoach;
     this.pace = options.pace ?? 1;
+    this.rng = createCoachRng(options.seed ?? Math.floor(Math.random() * 2 ** 31));
   }
 
   readonly start = (): void => {

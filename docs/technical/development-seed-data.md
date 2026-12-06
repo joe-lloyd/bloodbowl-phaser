@@ -50,12 +50,7 @@ Competition cleanup selects only records with seed metadata.
 
 The runner validates before persisting and refuses to write an illegal
 catalog (`SeedFixtureError` names the fixture key and rule; the post-build
-`SeedValidationError` lists every invariant violation). To check persisted
-state directly:
-
-```bash
-pnpm exec vitest run __tests__/unit/seeding __tests__/integration/developmentSeed.test.ts
-```
+`SeedValidationError` lists every invariant violation).
 
 `validateDevelopmentSeedData(teams, competitions)` is the programmatic
 entry point (roster legality, finances, history totals, competition

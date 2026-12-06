@@ -133,15 +133,6 @@ export class SetupValidator {
     return setupValidation(restrictions);
   }
 
-  canConfirmSetup(
-    positions: FormationPosition[],
-    isTeam1: boolean,
-    availablePlayerCount: number
-  ): boolean {
-    return this.validateFormation({ positions, isTeam1, availablePlayerCount })
-      .valid;
-  }
-
   validateFormation({ isTeam1, ...rest }: FormationInput): ValidationResult {
     return this.validateFrameFormation({ ...rest, frame: pairFrame(isTeam1) });
   }

@@ -1,10 +1,25 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { pregameGame } from "../utils/pregameGame";
-import { describe, expect, it, vi } from "vitest";
+import { forceDice } from "../utils/test-helpers";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { deserializeGameState } from "../../src/headless/serialization";
 import { SubPhase } from "../../src/types/GameState";
 import { Inducement } from "../../src/types/Inducements";
+
+function inducementChoice(game: HeadlessGame) {
+  const pending = game.pendingDecision();
+  if (pending?.type !== "inducement-choice")
+    throw new Error("missing prayer choice");
+  return pending;
+}
+
+function hangoverChoice(game: HeadlessGame) {
+  const pending = game.pendingDecision();
+  if (pending?.type !== "inducement-choice" || pending.kind !== "hangover")
+    throw new Error("missing Hangover choice");
+  return pending;
+}
 
 async function ready(game: HeadlessGame) {
   for (const team of [game.ctx.teams[1], game.ctx.teams[0]]) {
@@ -170,16 +185,19 @@ describe("graphical match pregame through the protocol", () => {
     expect(team1Setup.ok).toBe(true);
   });
 
-  it.each(["sevens", "street-bowl", "beach-bowl", "gutter-bowl"] as const)(
-    "finishes the purchases of a %s match nobody can afford to buy in",
-    async (gameType) => {
+  it.each([
+    { gameType: "sevens", pendingType: undefined },
+    { gameType: "street-bowl", pendingType: "inducement-choice" },
+    { gameType: "beach-bowl", pendingType: undefined },
+    { gameType: "gutter-bowl", pendingType: undefined },
+  ] as const)(
+    "finishes the purchases of a $gameType match nobody can afford to buy in",
+    async ({ gameType, pendingType }) => {
       const game = pregameGame(false, gameType);
       game.ctx.teams[1].rerolls = game.ctx.teams[0].rerolls;
       await ready(game);
       expect(game.snapshot().pregameInducements?.complete).toBe(true);
-      if (gameType === "street-bowl")
-        expect(game.pendingDecision()?.type).toBe("inducement-choice");
-      else expect(game.pendingDecision()).toBeNull();
+      expect(game.pendingDecision()?.type).toBe(pendingType);
     }
   );
 
@@ -187,7 +205,7 @@ describe("graphical match pregame through the protocol", () => {
     const game = pregameGame();
     await ready(game);
     await game.execute(team2Confirms);
-    vi.spyOn(game.ctx.rng, "rollDie").mockReturnValue(3);
+    forceDice(game.ctx.rng, [3, 3, 3, 3, 3, 3, 3, 3]);
     await game.execute({
       ...buyTraining,
       inducement: Inducement.PRAYERS_TO_NUFFLE,
@@ -218,9 +236,7 @@ describe("graphical match pregame through the protocol", () => {
       kickingTeamId: "team2",
     });
     expect(setupBeforePrayers.ok).toBe(false);
-    const pending = game.pendingDecision();
-    if (pending?.type !== "inducement-choice")
-      throw new Error("missing prayer choice");
+    const pending = inducementChoice(game);
     const playerId = pending.playerIds[0];
     const armour = fixtureValue(
       game.ctx.gameService.getPlayerById(fixtureValue(playerId))
@@ -230,9 +246,7 @@ describe("graphical match pregame through the protocol", () => {
       fixtureValue(game.ctx.gameService.getPlayerById(fixtureValue(playerId)))
         .stats.AV
     ).toBe(armour + 1);
-    const hangover = game.pendingDecision();
-    if (hangover?.type !== "inducement-choice" || hangover.kind !== "hangover")
-      throw new Error("missing Hangover choice");
+    const hangover = hangoverChoice(game);
     expect(() => game.matchSave()).toThrow("Finish pregame choices");
     expect(() => service.tossCoin()).toThrow("inducements-not-confirmed");
     await game.execute({

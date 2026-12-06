@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { OnlinePage } from "../support/pages/online";
+import { withTwoPages } from "../../__tests__/utils/e2e-helpers";
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
@@ -23,11 +24,7 @@ const shot = (page: Page, name: string) =>
 test("two coaches become friends and one invites the other into a match @online", async ({
   browser,
 }) => {
-  const hostContext = await browser.newContext();
-  const guestContext = await browser.newContext();
-  try {
-    const hostPage = await hostContext.newPage();
-    const guestPage = await guestContext.newPage();
+  await withTwoPages(browser, async (hostPage, guestPage) => {
     await hostPage.goto("/");
     await new OnlinePage(hostPage).signIn();
     await guestPage.goto("/");
@@ -71,8 +68,5 @@ test("two coaches become friends and one invites the other into a match @online"
     await expect(hostPage.getByText("Waiting for opponent…")).toBeHidden();
     await expect(hostPage.getByText("Friend", { exact: true })).toBeVisible();
     await shot(hostPage, "host-lobby-joined");
-  } finally {
-    await hostContext.close();
-    await guestContext.close();
-  }
+  });
 });

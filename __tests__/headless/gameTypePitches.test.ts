@@ -21,6 +21,7 @@ import {
   forceDice,
   pitchGame,
 } from "../utils/pitchGame";
+import { playAction } from "../utils/declared-actions";
 
 const wallStreet = () =>
   pitchGame({
@@ -90,18 +91,11 @@ const passAt = async (
   const { game, rolls, wallHits } = pitchGame(pitch);
   forceDice(game.ctx.rng, dice);
   const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: passerId,
-    action: "pass",
-  });
-  let response = await game.execute({
+  await playAction(game, { playerId: passerId, action: "pass" }, {
     type: "pass",
     playerId: passerId,
     ...target,
   });
-  while (response.pendingDecision?.type === "reroll")
-    response = await game.execute({ type: "use-reroll", accept: false });
   return { game, rolls, wallHits };
 };
 
@@ -144,7 +138,14 @@ describe("SB-M8 pushed into a wall", () => {
     forceDice(game.ctx.rng, [PUSH, 3]);
     const { offered, defender } = await blockAndPush(game, { x: 10, y: -1 });
 
-    expect(JSON.stringify(offered)).toContain('{"x":10,"y":-1}');
+    expect(offered.pendingDecision).toMatchObject({
+      type: "push-direction",
+      options: [
+        { x: 10, y: -1 },
+        { x: 11, y: -1 },
+        { x: 9, y: -1 },
+      ],
+    });
     expect(defender.gridPosition).toEqual({ x: 10, y: 0 });
   });
 
@@ -247,27 +248,31 @@ describe("GB-M8 sewer pits", () => {
 });
 
 describe("dropped balls bounce by game type", () => {
-  it("SB-M5 bounces twice on the Street", async () => {
-    const { game, rolls } = pitchGame({ format: STREET });
+  it.each([
+    {
+      name: "SB-M5 bounces twice on the Street",
+      format: STREET,
+      landsAt: { x: 12, y: 3 },
+      bounces: ["Bounce Direction 5", "Bounce Direction 5"],
+    },
+    {
+      name: "bounces once in Sevens",
+      format: SEVENS,
+      landsAt: { x: 11, y: 3 },
+      bounces: ["Bounce Direction 5"],
+    },
+    {
+      name: "BB-M7 does not bounce on the sand",
+      format: BEACH,
+      landsAt: { x: 10, y: 3 },
+      bounces: [],
+    },
+  ])("$name", async ({ format, landsAt, bounces }) => {
+    const { game, rolls } = pitchGame({ format });
     forceDice(game.ctx.rng, [5, 5]);
 
-    expect(await bounceFrom(game, { x: 10, y: 3 })).toEqual({ x: 12, y: 3 });
-    expect(rolls).toEqual(["Bounce Direction 5", "Bounce Direction 5"]);
-  });
-
-  it("bounces once in Sevens", async () => {
-    const { game, rolls } = pitchGame({ format: SEVENS });
-    forceDice(game.ctx.rng, [5, 5]);
-
-    expect(await bounceFrom(game, { x: 10, y: 3 })).toEqual({ x: 11, y: 3 });
-    expect(rolls).toEqual(["Bounce Direction 5"]);
-  });
-
-  it("BB-M7 does not bounce on the sand", async () => {
-    const { game, rolls } = pitchGame({ format: BEACH });
-
-    expect(await bounceFrom(game, { x: 10, y: 3 })).toEqual({ x: 10, y: 3 });
-    expect(rolls).toEqual([]);
+    expect(await bounceFrom(game, { x: 10, y: 3 })).toEqual(landsAt);
+    expect(rolls).toEqual(bounces);
   });
 });
 
@@ -382,7 +387,8 @@ describe("SB-M7 and GB-M3 kicks on walled pitches", () => {
 
 describe("GB-M9 passing past a market stall", () => {
   it("takes -1 when the range ruler crosses a stall and not a pit", () => {
-    expect(modifier(MARKET)).toBe(modifier(SEWER) - 1);
+    expect(modifier(MARKET)).toBe(-3);
+    expect(modifier(SEWER)).toBe(-2);
   });
 });
 

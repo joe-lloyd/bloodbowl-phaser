@@ -11,6 +11,7 @@ import { LockstepSession } from "../../src/network/LockstepSession";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { type HeadlessCommand } from "../../src/headless/protocol";
 import { RosterName } from "../../src/types/Team";
+import { relay } from "../utils/lockstepHarness";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function settle(...sessions: LockstepSession[]) {
@@ -21,17 +22,20 @@ async function settle(...sessions: LockstepSession[]) {
 }
 
 const SEEDS = [5150, 5151, 5152, 5153];
+const OPTIONAL_INDUCEMENT_SEED = 7009;
 
 type SimGame = ReturnType<typeof createSimGame>;
 type Transport = ReturnType<typeof createInMemoryTransportPair>[number];
 type Side = "host" | "guest";
 
-function sideSession(
-  game: SimGame,
-  end: Transport,
-  side: Side,
-  onDesync?: (detail: string) => void
-) {
+interface SideOptions {
+  game: SimGame;
+  end: Transport;
+  side: Side;
+  onDesync?: (detail: string) => void;
+}
+
+function sideSession({ game, end, side, onDesync }: SideOptions) {
   return new LockstepSession({
     transport: end,
     game,
@@ -41,6 +45,41 @@ function sideSession(
     hostTeamId: game.ctx.teams[0].id,
     ...(onDesync !== undefined && { onDesync: onDesync }),
   });
+}
+
+function sessionOfTeam(
+  game: SimGame,
+  teamId: string | undefined,
+  sessions: { host: LockstepSession; guest: LockstepSession }
+) {
+  return teamId === game.ctx.teams[0].id ? sessions.host : sessions.guest;
+}
+
+const buildOptionalInducementGame = async () => {
+  const game = createSimGame(
+    OPTIONAL_INDUCEMENT_SEED,
+    [RosterName.HUMAN, RosterName.ORC],
+    3
+  );
+  await grantSimInducements(game);
+  return game;
+};
+
+function rerollChooser(game: SimGame): string | undefined {
+  const decision = game.pendingDecision();
+  return decision?.type === "reroll" ? decision.chooserTeamId : undefined;
+}
+
+function optionalInducementChooser(game: SimGame): string | undefined {
+  const pending = game.pendingDecision();
+  return pending?.type === "inducement-choice" && pending.optional
+    ? pending.chooserTeamId
+    : undefined;
+}
+
+function divergeScore(game: SimGame) {
+  const { score } = game.ctx.gameService.getState();
+  score[game.ctx.teams[0].id] = (score[game.ctx.teams[0].id] ?? 0) + 7;
 }
 
 async function playUntilOwed(decision: string, reply: string) {
@@ -80,15 +119,23 @@ describe.each([
     const guestGame = await build();
     const [hostEnd, guestEnd] = createInMemoryTransportPair();
     const desyncs: string[] = [];
-    const session = (game: SimGame, end: Transport, side: Side) =>
-      sideSession(game, end, side, (detail) => {
-        desyncs.push(`${side}: ${detail}`);
-      });
-    const host = session(hostGame, hostEnd, "host");
-    const guest = session(guestGame, guestEnd, "guest");
+    const onDesync = (side: Side) => (detail: string) => {
+      desyncs.push(`${side}: ${detail}`);
+    };
+    const host = sideSession({
+      game: hostGame,
+      end: hostEnd,
+      side: "host",
+      onDesync: onDesync("host"),
+    });
+    const guest = sideSession({
+      game: guestGame,
+      end: guestEnd,
+      side: "guest",
+      onDesync: onDesync("guest"),
+    });
     const play = async (command: HeadlessCommand) => {
-      const hostResult = await host.run(command);
-      if (!hostResult.ok) await guest.run(command);
+      await relay(host, guest, command);
       await settle(host, guest);
     };
 
@@ -98,16 +145,12 @@ describe.each([
     }
     expect(hostGame.pendingDecision()?.type).toBe(decision);
 
-    const diverge = (game: typeof hostGame) => {
-      const { score } = game.ctx.gameService.getState();
-      score[game.ctx.teams[0].id] = (score[game.ctx.teams[0].id] ?? 0) + 7;
-    };
     const honest = stateChecksum(hostGame);
     for (const [game, side] of [
       [guestGame, guest],
       [hostGame, host],
     ] as const) {
-      diverge(game);
+      divergeScore(game);
       expect(stateChecksum(game)).not.toBe(honest);
       await side.requestResync();
       await settle(host, guest);
@@ -129,32 +172,21 @@ describe.each([
 
 describe("a full resync while a pre-match inducement choice is open", () => {
   it("leaves the choice answerable when both engines already agree", async () => {
-    for (let seed = 7000; seed < 7100; seed++) {
-      const build = async () => {
-        const game = createSimGame(seed, [RosterName.HUMAN, RosterName.ORC], 3);
-        await grantSimInducements(game);
-        return game;
-      };
-      const hostGame = await build();
-      const pending = hostGame.pendingDecision();
-      if (pending?.type !== "inducement-choice" || !pending.optional) continue;
-      const guestGame = await build();
-      const [hostEnd, guestEnd] = createInMemoryTransportPair();
-      const host = sideSession(hostGame, hostEnd, "host");
-      const guest = sideSession(guestGame, guestEnd, "guest");
-      await guest.requestResync();
-      await settle(host, guest);
+    const hostGame = await buildOptionalInducementGame();
+    const chooser = fixtureValue(optionalInducementChooser(hostGame));
+    const guestGame = await buildOptionalInducementGame();
+    const [hostEnd, guestEnd] = createInMemoryTransportPair();
+    const host = sideSession({ game: hostGame, end: hostEnd, side: "host" });
+    const guest = sideSession({ game: guestGame, end: guestEnd, side: "guest" });
+    await guest.requestResync();
+    await settle(host, guest);
 
-      const owner =
-        pending.chooserTeamId === hostGame.ctx.teams[0].id ? host : guest;
-      const answered = await owner.run({ type: "choose-inducement" });
-      await settle(host, guest);
-      expect(answered.reason).toBeUndefined();
-      expect(answered.ok).toBe(true);
-      expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
-      return;
-    }
-    throw new Error("no seed opens an optional inducement choice");
+    const owner = sessionOfTeam(hostGame, chooser, { host, guest });
+    const answered = await owner.run({ type: "choose-inducement" });
+    await settle(host, guest);
+    expect(answered.reason).toBeUndefined();
+    expect(answered.ok).toBe(true);
+    expect(stateChecksum(guestGame)).toBe(stateChecksum(hostGame));
   }, 120_000);
 });
 
@@ -167,30 +199,27 @@ describe("a full resync onto a page with nothing paused", () => {
     const hostGame = await build();
     const guestGame = await build();
     const [hostEnd, guestEnd] = createInMemoryTransportPair();
-    const host = sideSession(hostGame, hostEnd, "host");
-    const guest = sideSession(guestGame, guestEnd, "guest");
+    const host = sideSession({ game: hostGame, end: hostEnd, side: "host" });
+    const guest = sideSession({ game: guestGame, end: guestEnd, side: "guest" });
     const steps = recording.steps;
     const prefix = steps.slice(0, stop + 1);
     for (const step of prefix) {
-      const hostResult = await host.run(step.command);
-      if (!hostResult.ok) await guest.run(step.command);
+      await relay(host, guest, step.command);
       await settle(host, guest);
     }
-    const decision = hostGame.pendingDecision();
-    const owner =
-      decision?.type === "reroll" ? decision.chooserTeamId : undefined;
+    const owner = rerollChooser(hostGame);
 
     guest.close();
     const freshGame = await build();
     const { score } = freshGame.ctx.gameService.getState();
     score[freshGame.ctx.teams[0].id] = 7;
-    const fresh = sideSession(freshGame, guestEnd, "guest");
+    const fresh = sideSession({ game: freshGame, end: guestEnd, side: "guest" });
     await fresh.sendHello();
     await settle(host, fresh);
     expect(stateChecksum(freshGame)).toBe(stateChecksum(hostGame));
     expect(freshGame.pendingDecision()?.type).toBe("reroll");
 
-    const answerer = owner === hostGame.ctx.teams[0].id ? host : fresh;
+    const answerer = sessionOfTeam(hostGame, owner, { host, guest: fresh });
     const answered = await answerer.run(fixtureValue(steps[stop + 1]).command);
     await settle(host, fresh);
     expect(answered.reason).toBeUndefined();

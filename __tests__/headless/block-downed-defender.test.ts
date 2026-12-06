@@ -45,7 +45,7 @@ describe("a Block against a downed opponent", () => {
       numDice: 1,
       isAttackerChoice: true,
     });
-    expect(game.snapshot().activePlayer?.committed).toBeFalsy();
+    expect(game.snapshot().activePlayer).not.toMatchObject({ committed: true });
 
     const foul = await game.execute({
       type: "declare-action",
@@ -73,35 +73,33 @@ describe("a Foul whose declaration a failed negatrait ended", () => {
         ],
       },
     };
-    for (let seed = 1; seed <= 300; seed++) {
-      const game = new HeadlessGame({ scenario, seed });
-      const foulerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-      const declared = await game.execute({
-        type: "declare-action",
-        playerId: foulerId,
-        action: "foul",
-      });
-      if (declared.pendingDecision || declared.snapshot.activePlayer) continue;
-      const fouled = await game.execute({
-        type: "foul",
-        playerId: foulerId,
-        x: 11,
-        y: 5,
-      });
-      expect(
-        fouled.events.some((e) => e.name === GameEventNames.DiceRoll)
-      ).toBe(false);
-      expect(
-        fixtureValue(fixtureValue(fouled.snapshot.teams[1]).players[0]).status
-      ).toBe(PlayerStatus.PRONE);
-      return;
-    }
-    throw new Error("no seed failed the Bone Head roll");
+    const game = new HeadlessGame({ scenario, seed: 7 });
+    const foulerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const declared = await game.execute({
+      type: "declare-action",
+      playerId: foulerId,
+      action: "foul",
+    });
+    expect(declared.pendingDecision).toBeNull();
+    expect(declared.snapshot.activePlayer).toBeNull();
+
+    const fouled = await game.execute({
+      type: "foul",
+      playerId: foulerId,
+      x: 11,
+      y: 5,
+    });
+    expect(
+      fouled.events.some((e) => e.name === GameEventNames.DiceRoll)
+    ).toBe(false);
+    expect(
+      fixtureValue(fixtureValue(fouled.snapshot.teams[1]).players[0]).status
+    ).toBe(PlayerStatus.PRONE);
   });
 });
 
 describe("a Foul on a downed opponent out of reach", () => {
-  it("is refused until the fouler stands next to them", async () => {
+  it("is refused while the fouler is out of reach", async () => {
     const scenario: Scenario = {
       ...downedNeighbour,
       id: "foul-out-of-reach",

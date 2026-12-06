@@ -1,33 +1,35 @@
+import type * as Firestore from "firebase/firestore";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type Team } from "../../src/types/Team";
+import { createReadyMadeTeam } from "../../src/simulation/lineups";
+import { RosterName, type Team } from "../../src/types/Team";
+import { stubFirebaseEnv } from "../utils/firebaseTestEnv";
 
-vi.mock("firebase/firestore", () => ({
-  collection: vi.fn(),
-  deleteDoc: vi.fn(),
-  doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join("/") })),
-  getDoc: vi.fn(),
-  getDocs: vi.fn(),
-  onSnapshot: vi.fn(),
-  runTransaction: vi.fn(),
-  serverTimestamp: vi.fn(() => "server-time"),
-  setDoc: vi.fn(() => Promise.resolve()),
-  updateDoc: vi.fn(),
-  writeBatch: vi.fn(),
+const writes = vi.hoisted((): unknown[][] => []);
+
+vi.mock("firebase/firestore", async (importOriginal) => ({
+  ...(await importOriginal<typeof Firestore>()),
+  setDoc: (...args: unknown[]) => {
+    writes.push(args);
+    return Promise.resolve();
+  },
+  runTransaction: () => Promise.resolve(undefined),
 }));
 
-vi.mock("../../src/firebase/config", () => ({
-  getDb: vi.fn(() => ({})),
-}));
-
-import { setDoc } from "firebase/firestore";
 import { createLobby } from "../../src/firebase/lobby";
 
-const setDocMock = vi.mocked(setDoc);
-const team = (id: string) => ({ id, name: id, players: [] }) as unknown as Team;
+const team = (id: string): Team => ({
+  ...createReadyMadeTeam(RosterName.HUMAN, id, 0xaa2222),
+  id,
+});
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  writes.length = 0;
+  stubFirebaseEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("hosted competition fixtures", () => {
@@ -46,11 +48,8 @@ describe("hosted competition fixtures", () => {
     expect(created.competitionContext).toEqual(context);
     expect(fixtureValue(created.players["host"]).team?.id).toBe("home");
     expect(created.fixtureTeams?.away.id).toBe("away");
-
-    expect(created.settings).not.toHaveProperty("pitchThemeId");
-
     expect(created.settings.progressionEnabled).toBe(true);
-    expect(fixtureValue(setDocMock.mock.calls[0])[1]).toMatchObject({
+    expect(fixtureValue(writes[0])[1]).toMatchObject({
       settings: { progressionEnabled: true },
       competitionContext: context,
       fixtureTeams: {

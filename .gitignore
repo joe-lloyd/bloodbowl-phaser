@@ -13,9 +13,7 @@ firebase-debug.log
 ui-debug.log
 emulator.log
 
-# Vitest coverage output. Root-anchored on purpose: an unanchored
-# `coverage/` silently swallowed src/testing/coverage/, so the whole E2E
-# coverage module was missing from the repo and only CI noticed.
+# Vitest coverage output.
 /coverage/
 .nyc_output/
 

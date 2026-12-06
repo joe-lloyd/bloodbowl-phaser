@@ -84,7 +84,7 @@ export function fitPlayers(team: Team): Player[] {
   return draftListPlayers(team).filter((player) => isFit(team, player));
 }
 
-export function draftReserve(team: Team): number {
+function draftReserve(team: Team): number {
   if (team.advancementMode !== "sevens-skill-selection") return 0;
   return Math.max(
     0,

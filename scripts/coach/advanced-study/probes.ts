@@ -34,7 +34,7 @@ function endpoints(game: HeadlessGame) {
   }));
 }
 
-export async function probeRun(
+async function probeRun(
   config: RuleConfig,
   skill: SkillType,
   seed: number,
@@ -73,7 +73,7 @@ export async function probeRun(
   };
 }
 
-export async function firstChoice(config: RuleConfig, seed: number) {
+async function firstChoice(config: RuleConfig, seed: number) {
   const expected = config.script?.[0];
   if (expected?.type !== "declare-action")
     return { status: "not an opening declaration" };

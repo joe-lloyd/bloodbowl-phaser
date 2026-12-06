@@ -7,8 +7,34 @@ import { SkillType, getSkill } from "../../src/types/Skills";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { computerOwnsDecision } from "../../src/network/computerCoach";
 import { matchSaveSchema } from "../../src/boundary/schemas/MatchSave";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { forceDice } from "../utils/test-helpers";
 import { choose, rehearse, settle } from "./kickoffRehearsal";
+
+type Decision = ReturnType<HeadlessGame["pendingDecision"]>;
+
+const pushIndex = (decision: Decision) =>
+  decision?.type === "block-dice"
+    ? decision.options.findIndex(({ type }) => type === "push")
+    : -1;
+
+const selectedIds = (decision: Decision): string[] => {
+  if (decision?.type !== "kickoff-event") return [];
+  return decision.selectedPlayerIds;
+};
+
+async function resolvePush(game: HeadlessGame) {
+  const direction = game.pendingDecision();
+  if (direction?.type === "push-direction")
+    await game.execute({
+      type: "choose-push-direction",
+      x: direction.options[0]?.x ?? 0,
+      y: direction.options[0]?.y ?? 0,
+    });
+  await settle();
+  if (game.pendingDecision()?.type === "follow-up")
+    await game.execute({ type: "choose-follow-up", followUp: false });
+}
 
 async function walk(game: HeadlessGame, playerId: string, dx = 1) {
   const player = game.ctx.gameService.getPlayerById(playerId);
@@ -149,23 +175,11 @@ describe("Charge! as a miniature turn", () => {
       defenderId: away(1).id,
     });
     expect(block.pendingDecision?.type).toBe("block-dice");
-    const push =
-      block.pendingDecision?.type === "block-dice"
-        ? block.pendingDecision.options.findIndex(({ type }) => type === "push")
-        : -1;
+    const push = pushIndex(block.pendingDecision);
     expect(push).toBeGreaterThanOrEqual(0);
     await game.execute({ type: "choose-block-result", index: push });
     await settle();
-    const direction = game.pendingDecision();
-    if (direction?.type === "push-direction")
-      await game.execute({
-        type: "choose-push-direction",
-        x: direction.options[0]?.x ?? 0,
-        y: direction.options[0]?.y ?? 0,
-      });
-    await settle();
-    if (game.pendingDecision()?.type === "follow-up")
-      await game.execute({ type: "choose-follow-up", followUp: false });
+    await resolvePush(game);
     await endActivation(game, home(1).id);
 
     expect(away(1).gridPosition).not.toEqual({ x: 10, y: 5 });
@@ -196,7 +210,7 @@ describe("Charge! as a miniature turn", () => {
   it("Rushes and Jumps as a normal Move does", async () => {
     const { game, gs, home } = await rehearse(KickoffEvent.CHARGE, { players: 2 });
     await choose(game, [home(1).id, home(2).id]);
-    const { x, y } = home(1).gridPosition ?? { x: 0, y: 0 };
+    const { x, y } = fixtureValue(home(1).gridPosition);
     const reach = home(1).stats.MA + 1;
     await game.execute({
       type: "declare-action",
@@ -324,13 +338,15 @@ describe("Charge! as a miniature turn", () => {
     expectReceivingTurn(game);
   });
 
-  it("lands the kick after a skip, or after starting with nobody", async () => {
-    for (const type of ["kickoff-skip", "kickoff-confirm"] as const) {
-      const { game } = await rehearse(KickoffEvent.CHARGE, { players: 3 });
-      await game.execute({ type });
-      await settle();
-      expectReceivingTurn(game);
-    }
+  it.each([
+    { how: "a skip", type: "kickoff-skip" },
+    { how: "starting with nobody", type: "kickoff-confirm" },
+  ] as const)("lands the kick after $how", async ({ type }) => {
+    const { game } = await rehearse(KickoffEvent.CHARGE, { players: 3 });
+    const response = await game.execute({ type });
+    expect(response.ok).toBe(true);
+    await settle();
+    expectReceivingTurn(game);
   });
 
   it("offers the computer the picked player and the end of the event, and keeps the other coach's hands off", async () => {
@@ -371,20 +387,20 @@ describe("Charge! as a miniature turn", () => {
 });
 
 describe.each([
-  { event: KickoffEvent.ALERT_DEFENCE, side: "home" as const },
-  { event: KickoffEvent.QUICK_SNAP, side: "away" as const },
-])("$event as a one-square turn", ({ event, side }) => {
+  { event: KickoffEvent.ALERT_DEFENCE, side: "home" as const, dx: 1 },
+  { event: KickoffEvent.QUICK_SNAP, side: "away" as const, dx: -1 },
+])("$event as a one-square turn", ({ event, side, dx: forward }) => {
   it("moves each picked player one square in any order, with no dice", async () => {
     const run = await rehearse(event, { players: 2 });
     const { game } = run;
     const player = run[side];
     await choose(game, [player(1).id, player(2).id]);
     for (const index of [2, 1]) {
-      const { x, y } = player(index).gridPosition ?? { x: 0, y: 0 };
+      const { x, y } = fixtureValue(player(index).gridPosition);
       const moved = await game.execute({
         type: "kickoff-move-player",
         playerId: player(index).id,
-        x: x + (side === "home" ? 1 : -1),
+        x: x + forward,
         y,
       });
       expect(moved.ok).toBe(true);
@@ -399,7 +415,7 @@ describe.each([
     const player = run[side];
     await choose(game, [player(1).id, player(2).id]);
     const step = (index: number, dx: number) => {
-      const { x, y } = player(index).gridPosition ?? { x: 0, y: 0 };
+      const { x, y } = fixtureValue(player(index).gridPosition);
       return game.execute({
         type: "kickoff-move-player",
         playerId: player(index).id,
@@ -455,9 +471,6 @@ describe("the other kick-off turns", () => {
 
   it("Get Ready, Lads! starts with every Open receiver picked", async () => {
     const { game } = await rehearse(KickoffEvent.GET_READY_LADS);
-    const pending = game.pendingDecision();
-    expect(
-      pending?.type === "kickoff-event" ? pending.selectedPlayerIds.length : 0
-    ).toBe(7);
+    expect(selectedIds(game.pendingDecision())).toHaveLength(7);
   });
 });

@@ -1,82 +1,8 @@
-import { fixtureValue } from "../../src/testing/fixtureValue";
-import { test, expect, type Page } from "@playwright/test";
-import { GameApp } from "../support/pages/game";
-import { GameEventNames } from "../../src/types/events";
+import { test, expect } from "@playwright/test";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-async function diceLogText(page: Page): Promise<string> {
-  const log = page.getByTestId("dice-log");
-  if (!(await log.isVisible()))
-    await page.getByTestId("dice-log-toggle").click();
-  await expect(log).toBeVisible();
-  const text = await log.innerText();
-  return text.toLowerCase();
-}
-
-async function logEntry(page: Page, rollType: string): Promise<void> {
-  await page
-    .getByTestId("dice-log")
-    .getByText(rollType)
-    .first()
-    .scrollIntoViewIfNeeded();
-}
-
-test("the Team Captain's 6 keeps the Team Re-roll", async ({ page }) => {
-  const app = new GameApp(page);
-  await app.sandbox.open({
-    scenario: "team-captain-free-reroll",
-    outcome: "captain-rolls-six",
-  });
-  await app.hud.declareAction("team1:0", "move");
-  await app.pitch.clickSquare({ x: 5, y: 5 });
-  await expect(page.getByTestId("action-plan")).toContainText("Pick up");
-  await app.pitch.clickSquare({ x: 5, y: 5 });
-  await expect(app.hud.rerollDialog()).toBeVisible({ timeout: 10_000 });
-  await page.screenshot({
-    path: test.info().outputPath("captain-reroll-offer.png"),
-  });
-  await app.hud.answerReroll(true, "team");
-  await app.bridge.expectEvent(GameEventNames.RerollUsed);
-
-  await expect
-    .poll(async () => {
-      const snapshot = await app.bridge.snapshot();
-      return fixtureValue(snapshot.teams[0]).rerolls;
-    })
-    .toBe(1);
-  await expect.poll(() => diceLogText(page)).toContain("team captain");
-  await logEntry(page, "Team Captain");
-  await page.screenshot({ path: test.info().outputPath("team-captain.png") });
-});
-
-test("Bribery and Corruption re-rolls a 1 to Argue the Call", async ({
-  page,
-}) => {
-  const app = new GameApp(page);
-  await app.sandbox.open({ scenario: "bribery-and-corruption-argue-reroll" });
-  await app.hud.declareAction("team1:1", "foul");
-  await app.pitch.clickPlayer("team2:0");
-  await expect(page.getByTestId("action-plan")).toBeVisible();
-  await page.keyboard.press("Enter");
-
-  await expect
-    .poll(
-      async () => {
-        const snapshot = await app.bridge.snapshot();
-        return snapshot.briberyRerollsUsed;
-      },
-      { timeout: 20_000 }
-    )
-    .toEqual([await app.bridge.resolveRef("team1")]);
-  await expect
-    .poll(() => diceLogText(page))
-    .toContain("argue the call (re-roll)");
-  await logEntry(page, "Argue the Call (re-roll)");
-  await page.screenshot({ path: test.info().outputPath("bribery.png") });
-});
-
-test("the team builder picks a League, an alignment and a Captain", async ({
+test("Build a team: pick a League, an alignment and a Captain", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

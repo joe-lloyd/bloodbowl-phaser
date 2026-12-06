@@ -83,6 +83,8 @@ export interface ComputerMatchOptions {
   gameType?: GameType;
 
   venue?: Venue;
+
+  seed?: number;
 }
 
 function pairFormat(options: ComputerMatchOptions) {
@@ -142,9 +144,11 @@ class ComputerSession {
   private readonly autosave: MatchAutosave | null;
   private readonly computerCoaches: ReadonlyMap<string, ReturnType<typeof createComputerCoach>>;
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly matchSeed: number;
 
   constructor(options: ComputerMatchOptions) {
     this.options = options;
+    this.matchSeed = options.seed ?? Math.floor(Math.random() * 2 ** 31);
     this.eventBus = scopeEventBus(options.eventBus);
     this.myTeamId = options.humanTeamId;
     this.container = this.initializeServices();
@@ -176,12 +180,13 @@ class ComputerSession {
   }
 
   private coachFor(teamId: string) {
-    const { coach, pace } = this.options;
+    const { coach, pace, seed } = this.options;
     return createComputerCoach({
       game: this.game, eventBus: this.eventBus, computerTeamId: teamId,
       mayAct: () => this.owner(teamId), run: (command) => this.runAs(teamId, command),
       ...(coach !== undefined && { coach }),
       ...(pace !== undefined && { pace }),
+      ...(seed !== undefined && { seed }),
     });
   }
 
@@ -192,7 +197,7 @@ class ComputerSession {
     const turnManagerState = this.options.resume?.save.turnManager;
     return ServiceContainer.initialize({
       eventBus: this.eventBus, teams, initialState: computerMatchState(this.options),
-      seed: Math.floor(Math.random() * 2 ** 31), progressionEnabled: progressionOf(this.options),
+      seed: this.matchSeed, progressionEnabled: progressionOf(this.options),
       gameServiceFactory: (engine) => new ComputerGameService({ engine,
         forward: (command) => this.runAs(this.myTeamId, command), pendingDecision: () => this.game.pendingDecision(), eventBus: this.eventBus }),
       ...(rngState !== undefined && { rngState }),

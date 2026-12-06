@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("a draft team removes re-rolls and cheerleaders it bought and gets the gold back", async ({
+test("Build a team: a draft team sells back re-rolls and cheerleaders for the gold", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

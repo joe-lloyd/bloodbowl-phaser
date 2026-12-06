@@ -116,31 +116,12 @@ describe("naming the Team Captain", () => {
 });
 
 describe("loading a stored Team Captain", () => {
-  it("drops the title from a Big Guy, with no Pro", () => {
-    const loaded = loadFlagged(
-      draft(RosterName.ORC, ["Untrained Troll", "Orc Lineman"]),
-      [0]
-    );
-
-    expect(fixtureValue(loaded.players[0]).teamCaptain).toBeUndefined();
-    expect(skillsOf(fixtureValue(loaded.players[0]))).not.toContain(SkillType.PRO);
-  });
-
-  it("drops the title from a Human team's Ogre", () => {
-    const loaded = loadFlagged(
-      draft(RosterName.HUMAN, ["Ogre", "Human Lineman"]),
-      [0]
-    );
-
-    expect(fixtureValue(loaded.players[0]).teamCaptain).toBeUndefined();
-    expect(skillsOf(fixtureValue(loaded.players[0]))).not.toContain(SkillType.PRO);
-  });
-
-  it("drops the title on a roster without the rule", () => {
-    const loaded = loadFlagged(
-      draft(RosterName.NORSE, ["Norse Raider Lineman"]),
-      [0]
-    );
+  it.each([
+    { label: "a Big Guy", rosterName: RosterName.ORC, positions: ["Untrained Troll", "Orc Lineman"] },
+    { label: "a Human team's Ogre", rosterName: RosterName.HUMAN, positions: ["Ogre", "Human Lineman"] },
+    { label: "a roster without the rule", rosterName: RosterName.NORSE, positions: ["Norse Raider Lineman"] },
+  ])("drops the title and Pro from $label", ({ rosterName, positions }) => {
+    const loaded = loadFlagged(draft(rosterName, positions), [0]);
 
     expect(fixtureValue(loaded.players[0]).teamCaptain).toBeUndefined();
     expect(skillsOf(fixtureValue(loaded.players[0]))).not.toContain(SkillType.PRO);

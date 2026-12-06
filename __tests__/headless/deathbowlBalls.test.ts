@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { ballOf, ballSquare, placeBall } from "../../src/game/rules/balls";
 import { BounceOperation } from "../../src/game/operations/BounceOperation";
@@ -15,6 +15,7 @@ import {
   stand,
   stateOf,
 } from "../utils/deathbowlGame";
+import { forceDice } from "../utils/test-helpers";
 
 const balls = (game: HeadlessGame) => [ballSquare(stateOf(game), 0), ballSquare(stateOf(game), 1)];
 
@@ -164,23 +165,50 @@ interface Push {
   readonly rolls: readonly number[];
 }
 
-async function pushOnto(game: HeadlessGame, [attacker, defender]: readonly [Player, Player], { to, face, rolls }: Push) {
+async function blockPush(game: HeadlessGame, [attacker, defender]: readonly [Player, Player], { to, face, rolls }: Push) {
   await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-  vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([face]);
+  forceDice(game.ctx.rng, [face]);
   rig(game, rolls);
   await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
   await play(game, { type: "choose-block-result", index: 0 });
   await play(game, { type: "choose-push-direction", ...to });
+}
+
+async function pushOnto(game: HeadlessGame, pair: readonly [Player, Player], push: Push) {
+  await blockPush(game, pair, push);
   await play(game, { type: "choose-follow-up", followUp: false });
+}
+
+function strongDuel(
+  game: HeadlessGame,
+  attacker: { at: Square; ball?: 0 | 1 },
+  defender: { at: Square; ball?: 0 | 1 }
+) {
+  const first = stand(game, ["seat0", 0], attacker);
+  const second = stand(game, ["seat1", 0], defender);
+  first.stats.ST = 3;
+  second.stats.ST = 3;
+  return [first, second] as const;
+}
+
+const FOLLOWED_UP = {
+  square: { x: 10, y: 9 },
+  ball: 1,
+  balls: [{ x: 11, y: 9 }, { x: 10, y: 9 }],
+};
+
+function followUpState(game: HeadlessGame, attacker: Player) {
+  return {
+    square: attacker.gridPosition,
+    ball: ballOf(stateOf(game), attacker),
+    balls: balls(game),
+  };
 }
 
 describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
   it("keeps its own ball and bounces the other one", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 } });
-    const carrier = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 0 });
-    attacker.stats.ST = 3;
-    carrier.stats.ST = 3;
+    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 0 });
     placeBall(stateOf(game), 1, { x: 10, y: 10 });
 
     await pushOnto(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 3, rolls: [5] });
@@ -192,10 +220,7 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
 
   it("bounces both balls when the carrier is knocked down there", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 } });
-    const carrier = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 1 });
-    attacker.stats.ST = 3;
-    carrier.stats.ST = 3;
+    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
     placeBall(stateOf(game), 0, { x: 10, y: 10 });
 
     await pushOnto(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 5, rolls: [1, 1, 5, 7] });
@@ -206,10 +231,7 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
 
   it("keeps its own ball when Steady Footing saves it from the knock-down", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 } });
-    const carrier = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 1 });
-    attacker.stats.ST = 3;
-    carrier.stats.ST = 3;
+    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
     carrier.skills = [getSkill(SkillType.STEADY_FOOTING)];
     placeBall(stateOf(game), 0, { x: 10, y: 10 });
 
@@ -224,59 +246,36 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
 describe("the other ball bounces onto a carrier who followed up (DB-B1)", () => {
   it("keeps its own ball and knocks the other one aside", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 1 });
-    const defender = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 0 });
-    attacker.stats.ST = 3;
-    defender.stats.ST = 3;
+    const [attacker, defender] = strongDuel(game, { at: { x: 10, y: 8 }, ball: 1 }, { at: { x: 10, y: 9 }, ball: 0 });
 
-    await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([5]);
-    rig(game, [2, 5]);
-    await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
-    await play(game, { type: "choose-block-result", index: 0 });
-    await play(game, { type: "choose-push-direction", x: 10, y: 10 });
+    await blockPush(game, [attacker, defender], { to: { x: 10, y: 10 }, face: 5, rolls: [2, 5] });
     expect(balls(game)).toEqual([{ x: 10, y: 10 }, { x: 10, y: 8 }]);
 
     await play(game, { type: "choose-follow-up", followUp: true });
 
-    expect(attacker.gridPosition).toEqual({ x: 10, y: 9 });
-    expect(ballOf(stateOf(game), attacker)).toBe(1);
-    expect(balls(game)).toEqual([{ x: 11, y: 9 }, { x: 10, y: 9 }]);
+    expect(followUpState(game, attacker)).toEqual(FOLLOWED_UP);
   });
 
   it("knocks the other ball aside on a Frenzy follow-up", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 1 });
-    const defender = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 0 });
-    attacker.stats.ST = 3;
-    defender.stats.ST = 3;
+    const [attacker, defender] = strongDuel(game, { at: { x: 10, y: 8 }, ball: 1 }, { at: { x: 10, y: 9 }, ball: 0 });
     attacker.skills = [getSkill(SkillType.FRENZY)];
 
-    await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([5]);
-    rig(game, [2, 5]);
-    await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
-    await play(game, { type: "choose-block-result", index: 0 });
-    await play(game, { type: "choose-push-direction", x: 10, y: 10 });
+    await blockPush(game, [attacker, defender], { to: { x: 10, y: 10 }, face: 5, rolls: [2, 5] });
 
-    expect(attacker.gridPosition).toEqual({ x: 10, y: 9 });
-    expect(ballOf(stateOf(game), attacker)).toBe(1);
-    expect(balls(game)).toEqual([{ x: 11, y: 9 }, { x: 10, y: 9 }]);
+    expect(followUpState(game, attacker)).toEqual(FOLLOWED_UP);
   });
 });
 
 describe("Safe Pair of Hands beside the other ball (DB-B1)", () => {
   it("places the ball on the next square free of players and balls", async () => {
     const game = await northWithBallsAside();
-    const attacker = stand(game, ["seat0", 0], { at: { x: 10, y: 10 } });
-    const carrier = stand(game, ["seat1", 0], { at: { x: 10, y: 9 }, ball: 0 });
-    attacker.stats.ST = 3;
-    carrier.stats.ST = 3;
+    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 10 } }, { at: { x: 10, y: 9 }, ball: 0 });
     carrier.skills = [getSkill(SkillType.SAFE_PAIR_OF_HANDS)];
     placeBall(stateOf(game), 1, { x: 10, y: 8 });
 
     await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([2]);
+    forceDice(game.ctx.rng, [2]);
     await play(game, { type: "block", attackerId: attacker.id, defenderId: carrier.id });
     await play(game, { type: "choose-block-result", index: 0 });
 
@@ -322,31 +321,22 @@ describe("two Passes and two Hand-offs a turn (DB-A1)", () => {
     expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
   });
 
-  it("refuses to pass the same ball twice", async () => {
-    const game = await northWithBallsAside();
-    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
-    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
-    rig(game, [6, 6]);
+  it.each(["pass", "handoff"] as const)(
+    "refuses a %s from the player holding a passed ball",
+    async (action) => {
+      const game = await northWithBallsAside();
+      const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
+      const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
+      rig(game, [6, 6]);
 
-    await passTo(game, first, { x: 10, y: 10 });
-    const again = await game.execute({ type: "declare-action", playerId: catcher.id, action: "pass" });
+      await passTo(game, first, { x: 10, y: 10 });
+      const refused = await game.execute({ type: "declare-action", playerId: catcher.id, action });
 
-    expect(again).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
-    expect(ballOf(stateOf(game), catcher)).toBe(0);
-  });
-
-  it("will not let a player holding a passed ball declare a Hand-off", async () => {
-    const game = await northWithBallsAside();
-    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
-    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
-    rig(game, [6, 6]);
-
-    await passTo(game, first, { x: 10, y: 10 });
-    const refused = await game.execute({ type: "declare-action", playerId: catcher.id, action: "handoff" });
-
-    expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
-    expect(stateOf(game).turn.spend).toMatchObject({ handOffs: 0 });
-  });
+      expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
+      expect(ballOf(stateOf(game), catcher)).toBe(0);
+      expect(stateOf(game).turn.spend).toMatchObject({ passes: 1, handOffs: 0 });
+    }
+  );
 
   it("will not let a player holding a handed-off ball declare a Pass", async () => {
     const game = await northWithBallsAside();

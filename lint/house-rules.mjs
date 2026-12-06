@@ -22,6 +22,17 @@ const LOCKED_RULES = new Set([
   "no-identical-functions",
   "no-duplicated-branches",
   "no-duplicate-string",
+  "no-internal-mocks",
+  "no-restricted-matchers",
+  "no-restricted-vi-methods",
+  "prefer-called-with",
+  "no-conditional-in-test",
+  "max-nested-describe",
+  "no-wait-for-timeout",
+  "no-networkidle",
+  "no-force-option",
+  "no-skipped-test",
+  "prefer-web-first-assertions",
 ]);
 
 function splitDirective(rest) {
@@ -103,7 +114,38 @@ const noBallWrites = {
   },
 };
 
+const MOCK_METHODS = new Set(["mock", "doMock", "importMock"]);
+const OWN_MODULE = /^(\.{1,2}\/|\/|@\/|~\/|src\/)/;
+
+function mockedPath(node) {
+  const { callee } = node;
+  if (callee.type !== "MemberExpression" || callee.object.type !== "Identifier") return undefined;
+  if (!["vi", "jest"].includes(callee.object.name) || !MOCK_METHODS.has(callee.property.name)) return undefined;
+  const [target] = node.arguments;
+  const literal = target?.type === "ImportExpression" ? target.source : target;
+  return literal?.type === "Literal" && typeof literal.value === "string" ? literal.value : undefined;
+}
+
+const noInternalMocks = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      internal:
+        "Do not mock your own module {{path}}. Run the real code, and fake only the network edge, the clock or a third-party package.",
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const path = mockedPath(node);
+        if (path !== undefined && OWN_MODULE.test(path)) context.report({ node, messageId: "internal", data: { path } });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "house" },
-  rules: { "no-comments": noComments, "no-ball-writes": noBallWrites },
+  rules: { "no-comments": noComments, "no-ball-writes": noBallWrites, "no-internal-mocks": noInternalMocks },
 };

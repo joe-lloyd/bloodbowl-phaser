@@ -10,8 +10,8 @@ function draftTeam(): Team {
   return team;
 }
 
-function fire(team: Team, playerId: string) {
-  const result = fireFromTeam(team, playerId);
+function fire(team: Team, playerId: string, now?: number) {
+  const result = fireFromTeam(team, playerId, now);
   if (result.kind !== "fired") throw new Error(`expected a fire, got ${result.kind}`);
   return result.fired;
 }
@@ -26,11 +26,12 @@ describe("firing a player with undo", () => {
     expect(fired.before).toBe(team);
   });
 
-  it("gives no refund once the team has played", () => {
+  it("refuses to fire a Sevens player once the team has played", () => {
     const team = { ...draftTeam(), firstMatchPlayedAt: 1 };
-    const result = fireFromTeam(team, fixtureValue(team.players[0]).id);
-    if (result.kind === "fired") expect(result.fired.after.treasury).toBe(100_000);
-    else expect(result.kind).toBe("refused");
+    expect(fireFromTeam(team, fixtureValue(team.players[0]).id)).toEqual({
+      kind: "refused",
+      reason: "Sevens teams cannot fire players after a game.",
+    });
   });
 
   it("records a fire on a team that has played, and Undo takes the record back", () => {
@@ -42,10 +43,9 @@ describe("firing a player with undo", () => {
       players: built.players.map((player) => ({ ...player, positionName: "Human Blitzer" })),
     };
     const target = fixtureValue(team.players[2]);
-    const result = fireFromTeam(team, target.id, 1234);
-    if (result.kind !== "fired") throw new Error(`expected a fire, got ${result.kind}`);
-    expect(result.fired.after.departed).toEqual([{ player: target, reason: "fired", at: 1234 }]);
-    expect(result.fired.before.departed).toBeUndefined();
+    const fired = fire(team, target.id, 1234);
+    expect(fired.after.departed).toEqual([{ player: target, reason: "fired", at: 1234 }]);
+    expect(fired.before.departed).toBeUndefined();
   });
 
   it("does not record a fire while the team is still a draft", () => {

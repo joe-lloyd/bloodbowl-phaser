@@ -1,4 +1,3 @@
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import {
   type HeadlessCommand,
@@ -15,6 +14,14 @@ import {
   type Transport,
 } from "../../src/network/transport";
 import { decisionOwner } from "../../src/network/OwnershipGate";
+import { kickoffSetup } from "../utils/kickoffSetup";
+import {
+  choosePushDirection,
+  kickOff,
+  playActivation,
+  playSetup,
+  takeTouchback,
+} from "../utils/botPlay";
 
 export interface Side {
   executeLocal(command: HeadlessCommand): Promise<CommandResponse>;
@@ -199,13 +206,9 @@ export async function playNetworkedMatch(seed: number): Promise<{
       } else if (pending.type === "block-dice") {
         await exec({ type: "choose-block-result", index: 0 });
       } else if (pending.type === "push-direction") {
-        const dir = pending.options[0];
-        await exec({ type: "choose-push-direction", x: fixtureValue(dir).x, y: fixtureValue(dir).y });
+        await choosePushDirection(exec, pending.options);
       } else if (pending.type === "touchback") {
-        const receiver = fixtureValue(fixtureValue(snap.teams
-          .find((t) => t.id === pending.teamId))
-          .players.find((p) => p.position && p.status === "Active"));
-        await exec({ type: "touchback", playerId: receiver.id });
+        await takeTouchback(exec, snap, pending.teamId);
       } else if (pending.type === "reroll") {
         await exec({ type: "use-reroll", accept: false });
       } else if (pending.type === "reaction") {
@@ -219,87 +222,20 @@ export async function playNetworkedMatch(seed: number): Promise<{
     }
 
     if (snap.phase === GamePhase.SETUP) {
-      if (
-        snap.subPhase === SubPhase.SETUP_KICKING ||
-        snap.subPhase === SubPhase.SETUP_RECEIVING
-      ) {
-        if (snap.subPhase === SubPhase.SETUP_KICKING) {
-          kickingTeamId = snap.activeTeamId;
-        }
-        const teamId = fixtureValue(snap.activeTeamId);
-        await placeTeam(match, exec, snap, teamId);
-        await exec({ type: "confirm-setup", teamId });
-      } else {
-        await exec({ type: "coin-flip" });
+      if (snap.subPhase === SubPhase.SETUP_KICKING) {
+        kickingTeamId = snap.activeTeamId;
       }
+      await playSetup(match.game, exec, snap);
       continue;
     }
 
     if (snap.phase === GamePhase.KICKOFF) {
-      const kickerTeam = fixtureValue(snap.teams.find((t) => t.id === kickingTeamId));
-      const kicker = fixtureValue(kickerTeam.players.find((p) => p.position));
-      const isTeam1 = kickerTeam.id === fixtureValue(snap.teams[0]).id;
-      const target = ({ x: isTeam1 ? 15 : 4, y: 5 });
-      const kicked = await exec({
-        type: "kick-ball",
-        playerId: kicker.id,
-        x: target.x,
-        y: target.y,
-      });
-      if (!kicked.ok) throw new Error(`kick failed: ${String(kicked.reason)}`);
+      await kickOff(exec, snap, kickingTeamId);
       continue;
     }
 
     if (snap.phase === GamePhase.PLAY) {
-      const legal = await exec({ type: "legal-actions" });
-      const candidates = fixtureValue(legal.legalActions).players.filter((p) =>
-        p.actions.includes("move")
-      );
-      if (candidates.length === 0) {
-        await exec({ type: "end-turn" });
-        continue;
-      }
-
-      const actor = candidates[0];
-      const detailed = await exec({
-        type: "legal-actions",
-        playerId: fixtureValue(actor).playerId,
-      });
-      const targets =
-        fixtureValue(detailed.legalActions).players.find(
-          (p) => p.playerId === fixtureValue(actor).playerId
-        )?.moveTargets ?? [];
-
-      const me = fixtureValue(snap.teams
-        .flatMap((t) => t.players)
-        .find((p) => p.id === fixtureValue(actor).playerId));
-      const goalRight = me.teamId === fixtureValue(snap.teams[0]).id;
-      const adjacent = targets
-        .filter(
-          (t) =>
-            Math.abs(t.x - fixtureValue(me.position).x) <= 1 &&
-            Math.abs(t.y - fixtureValue(me.position).y) <= 1
-        )
-        .sort((a, b) => (goalRight ? b.x - a.x : a.x - b.x));
-
-      if (adjacent.length === 0) {
-        await exec({ type: "end-activation", playerId: fixtureValue(actor).playerId });
-        await exec({ type: "end-turn" });
-        continue;
-      }
-
-      await exec({
-        type: "declare-action",
-        playerId: fixtureValue(actor).playerId,
-        action: "move",
-      });
-      await exec({
-        type: "move",
-        playerId: fixtureValue(actor).playerId,
-        path: [fixtureValue(adjacent[0])],
-      });
-      await exec({ type: "end-activation", playerId: fixtureValue(actor).playerId });
-      await exec({ type: "end-turn" });
+      await playActivation(exec, snap);
       continue;
     }
 
@@ -309,56 +245,6 @@ export async function playNetworkedMatch(seed: number): Promise<{
   }
 
   return { match, finalSnapshot: game.snapshot(), commandCount };
-}
-
-async function placeTeam(
-  match: Match,
-  exec: (cmd: HeadlessCommand) => Promise<CommandResponse>,
-  snap: GameSnapshot,
-  teamId: string
-): Promise<void> {
-  const zone = fixtureValue(match.game.ctx.gameService.getSetupZone(teamId));
-  const team = fixtureValue(snap.teams.find((t) => t.id === teamId));
-  const eligible = team.players.filter(
-    (p) => p.status === "Active" || p.status === "Reserve"
-  );
-  const positioned = eligible.filter((p) => p.position);
-  const toPlace = eligible
-    .filter((p) => !p.position)
-    .slice(0, Math.max(0, 7 - positioned.length));
-
-  const occupied = new Set(
-    snap.teams
-      .flatMap((t) => t.players)
-      .filter((p) => p.position)
-      .map((p) => `${String(fixtureValue(p.position).x)},${String(fixtureValue(p.position).y)}`)
-  );
-
-  const lineX = teamId === fixtureValue(snap.teams[0]).id ? zone.maxX : zone.minX;
-  let placed = 0;
-  outer: for (
-    let x = lineX;
-    x >= zone.minX && x <= zone.maxX;
-    x += teamId === fixtureValue(snap.teams[0]).id ? -1 : 1
-  ) {
-    for (let y = 2; y <= 8; y++) {
-      if (placed >= toPlace.length) break outer;
-      if (occupied.has(`${String(x)},${String(y)}`)) continue;
-      const player = toPlace[placed];
-      const response = await exec({
-        type: "place-player",
-        playerId: fixtureValue(player).id,
-        x,
-        y,
-      });
-      if (!response.ok) {
-        continue;
-      }
-
-      occupied.add(`${String(x)},${String(y)}`);
-      placed++;
-    }
-  }
 }
 
 export const uphillScenario: Scenario = {
@@ -416,19 +302,5 @@ export const kickoffInteractionScenario: Scenario = {
   id: "online-kickoff-interaction",
   name: "Online kickoff interaction",
   description: "Open teams ready for a team-one kick.",
-  setup: {
-    team1Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 5,
-      y: playerIndex + 2,
-    })),
-    team2Placements: Array.from({ length: 7 }, (_, playerIndex) => ({
-      playerIndex,
-      x: 14,
-      y: playerIndex + 2,
-    })),
-    activeTeam: "team2",
-    phase: GamePhase.KICKOFF,
-    subPhase: SubPhase.ROLL_KICKOFF,
-  },
+  setup: kickoffSetup(5, 14),
 };

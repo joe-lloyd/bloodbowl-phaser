@@ -49,8 +49,7 @@ describe("portrait download size", () => {
         .filter(({ bytes }) => bytes > PORTRAIT_BUDGET)
         .map(({ look, bytes }) => `${look}: ${String(Math.round(bytes / 1000))} KB`)
     );
-    const why = `A portrait may download at most ${String(PORTRAIT_BUDGET / 1000)} KB. Rerun portrait_layers.py, or render the model smaller`;
-    expect(over, why).toEqual([]);
+    expect(over).toEqual([]);
   });
 
   it("draws a team page portrait from the idle-only portrait files", async () => {

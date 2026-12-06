@@ -110,7 +110,7 @@ interface Signature {
   scored: number;
 }
 
-export interface RosterCard {
+interface RosterCard {
   roster: string;
   tier: Tier;
   bar: Bar;
@@ -144,7 +144,7 @@ export interface RosterCard {
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
-export interface FitGame {
+interface FitGame {
   roster: string;
   opponent: string;
 
@@ -152,7 +152,7 @@ export interface FitGame {
   points: number;
 }
 
-export function strengths(games: FitGame[]): {
+function strengths(games: FitGame[]): {
   strength: Map<string, number>;
   edge: number;
 } | null {
@@ -223,7 +223,7 @@ function eliminate(m: number[][], col: number, tiny: number): boolean {
 const at = (xs: number[], q: number) =>
   nth(xs, Math.floor(q * (xs.length - 1)));
 
-export function strengthIntervals(
+function strengthIntervals(
   games: (FitGame & { block: string })[],
   draws = 1000
 ): Map<string, [number, number]> | null {
@@ -402,7 +402,7 @@ function cardOf(roster: string, env: CardEnv): RosterCard {
   };
 }
 
-export function scorecard(
+function scorecard(
   teamGames: TeamGame[],
   usage: Record<string, Record<string, PlayTally>>,
   fouls: Record<"candidate" | "frozen", Record<string, FoulTally>>,

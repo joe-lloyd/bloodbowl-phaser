@@ -10,6 +10,7 @@ import { type ActionType } from "../../src/types/events";
 import { SkillType } from "../../src/types/Skills";
 import { nativeFixtures } from "../../src/testing/fixtures/rosterFixtures";
 import { forceDice } from "../utils/test-helpers";
+import { declareMove } from "../utils/turnActions";
 
 function scenario(opts: {
   turn?: number;
@@ -44,6 +45,27 @@ const crowdRolls = (events: { name: string; data?: unknown }[]): string[] =>
     .map((e) => z.object({ description: z.string() }).parse(e.data).description)
     .filter((d) => d.startsWith("Crowd Takes Action"));
 
+const TURN_SIX_HIT_SEED = 4;
+const TURN_SIX_MISS_SEED = 7;
+
+function grailKnightGame() {
+  const slot = fixtureValue(
+    nativeFixtures(SkillType.STEADY_FOOTING).find(
+      (slot) => slot.positionName === "Grail Knight"
+    )
+  );
+  const game = new HeadlessGame({
+    seed: 1,
+    scenario: scenario({
+      turn: 1,
+      team1Roster: slot.roster,
+      carrier: { playerIndex: slot.playerIndex },
+    }),
+  });
+  const carrier = fixtureValue(game.ctx.teams[0].players[slot.playerIndex]);
+  return { game, carrier };
+}
+
 async function declareAndEnd(game: HeadlessGame, action: ActionType) {
   const id = fixtureValue(game.ctx.teams[0].players[0]).id;
   const declared = await game.execute({
@@ -55,64 +77,61 @@ async function declareAndEnd(game: HeadlessGame, action: ActionType) {
   return game.execute({ type: "end-activation", playerId: id });
 }
 
+async function declareMoveAndEnd(game: HeadlessGame, playerId: string) {
+  await game.execute({ type: "declare-action", playerId, action: "move" });
+  return game.execute({ type: "end-activation", playerId });
+}
+
+async function endActivationRollsCrowd(game: HeadlessGame, playerId: string) {
+  const response = await game.execute({ type: "end-activation", playerId });
+  expect(crowdRolls(response.events)).toHaveLength(1);
+  return response;
+}
+
+async function carrierStepsUp(game: HeadlessGame) {
+  const carrier = game.ctx.teams[0].players[0];
+  await declareMove(game, fixtureValue(carrier).id, [{ x: 15, y: 4 }]);
+  return carrier;
+}
+
 describe("Stalling: the Crowd Takes Action", () => {
-  for (const saved of [true, false]) {
-    const outcome = saved ? "prevents" : "fails to prevent";
-    it(`native Steady Footing ${outcome} the crowd knockdown and Turnover`, async () => {
-      const slot = fixtureValue(
-        nativeFixtures(SkillType.STEADY_FOOTING).find(
-          (slot) => slot.positionName === "Grail Knight"
-        )
-      );
-      const game = new HeadlessGame({
-        seed: 1,
-        scenario: scenario({
-          turn: 1,
-          team1Roster: slot.roster,
-          carrier: { playerIndex: slot.playerIndex },
-        }),
-      });
-      const carrier = game.ctx.teams[0].players[slot.playerIndex];
+  it("native Steady Footing prevents the crowd knockdown and Turnover", async () => {
+    const { game, carrier } = grailKnightGame();
+    forceDice(game.ctx.rng, [4, 6]);
+    const response = await declareMoveAndEnd(game, fixtureValue(carrier).id);
 
-      if (saved) forceDice(game.ctx.rng, [4, 6]);
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(carrier).id,
-        action: "move",
-      });
-      const response = await game.execute({
-        type: "end-activation",
-        playerId: fixtureValue(carrier).id,
-      });
-
-      expect(crowdRolls(response.events)).toHaveLength(1);
-      const expectedData: unknown = expect.objectContaining({
-        description: `Steady Footing (${fixtureValue(carrier).playerName}): ${String(saved ? 6 : 1)}, needs 6+`,
-      });
-      expect(response.events).toContainEqual(
-        expect.objectContaining({
-          name: "diceRoll",
-          data: expectedData,
-        })
-      );
-      if (!saved) {
-        expect(fixtureValue(carrier).status).not.toBe(PlayerStatus.ACTIVE);
-        expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
-        return;
-      }
-      expect(fixtureValue(carrier).status).toBe(PlayerStatus.ACTIVE);
-      expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
-      expect(response.snapshot.ballPosition).toEqual({ x: 15, y: 5 });
-      expect(
-        response.events.some(
-          (e) => e.name === "turnover" || e.name === "playerKnockedDown"
-        )
-      ).toBe(false);
-      expect(
-        game.ctx.gameService.hasPlayerActed(fixtureValue(carrier).id)
-      ).toBe(true);
+    expect(crowdRolls(response.events)).toHaveLength(1);
+    const expectedData: unknown = expect.objectContaining({
+      description: `Steady Footing (${fixtureValue(carrier).playerName}): 6, needs 6+`,
     });
-  }
+    expect(response.events).toContainEqual(
+      expect.objectContaining({ name: "diceRoll", data: expectedData })
+    );
+    expect(fixtureValue(carrier).status).toBe(PlayerStatus.ACTIVE);
+    expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
+    expect(response.snapshot.ballPosition).toEqual({ x: 15, y: 5 });
+    const eventNames = response.events.map((e) => e.name);
+    expect(eventNames).not.toContain("turnover");
+    expect(eventNames).not.toContain("playerKnockedDown");
+    expect(game.ctx.gameService.hasPlayerActed(fixtureValue(carrier).id)).toBe(
+      true
+    );
+  });
+
+  it("native Steady Footing fails to prevent the crowd knockdown and Turnover", async () => {
+    const { game, carrier } = grailKnightGame();
+    const response = await declareMoveAndEnd(game, fixtureValue(carrier).id);
+
+    expect(crowdRolls(response.events)).toHaveLength(1);
+    const expectedData: unknown = expect.objectContaining({
+      description: `Steady Footing (${fixtureValue(carrier).playerName}): 1, needs 6+`,
+    });
+    expect(response.events).toContainEqual(
+      expect.objectContaining({ name: "diceRoll", data: expectedData })
+    );
+    expect(fixtureValue(carrier).status).not.toBe(PlayerStatus.ACTIVE);
+    expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
+  });
 
   it("on Turn 1 the crowd always hits: Knocked Down and a Turnover", async () => {
     const game = new HeadlessGame({ scenario: scenario({}), seed: 1 });
@@ -127,49 +146,52 @@ describe("Stalling: the Crowd Takes Action", () => {
     ]);
   });
 
-  it("on Turn 6 only a 6 hits; otherwise the player stays up, still Stalling", async () => {
-    let missed = 0;
-    let hit = 0;
-    for (let seed = 1; seed <= 40 && (missed < 2 || hit < 1); seed++) {
-      const game = new HeadlessGame({ scenario: scenario({ turn: 6 }), seed });
-      const carrier = game.ctx.teams[0].players[0];
-      const response = await declareAndEnd(game, "move");
-      const [roll] = crowdRolls(response.events);
-      expect(roll, `seed ${String(seed)}`).toMatch(
-        /^Crowd Takes Action \(Human Lineman #1\): [1-6]$/
-      );
-      expect(response.snapshot.stallingPlayerIds).toEqual([
-        fixtureValue(carrier).id,
-      ]);
-      if (fixtureValue(roll).endsWith(": 6")) {
-        hit++;
-        expect(fixtureValue(carrier).status).toBe(PlayerStatus.PRONE);
-        expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
-      } else {
-        missed++;
-        expect(fixtureValue(carrier).status).toBe(PlayerStatus.ACTIVE);
-        expect(game.ctx.gameService.getState().balls[0].at).toEqual({
-          x: 15,
-          y: 5,
-        });
-        expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
-      }
-    }
-    expect(missed).toBeGreaterThanOrEqual(2);
-    expect(hit).toBe(1);
+  it("on Turn 6 a crowd 6 knocks the player down and turns it over", async () => {
+    const game = new HeadlessGame({
+      scenario: scenario({ turn: 6 }),
+      seed: TURN_SIX_HIT_SEED,
+    });
+    const carrier = game.ctx.teams[0].players[0];
+    const response = await declareAndEnd(game, "move");
+
+    expect(crowdRolls(response.events)).toEqual([
+      "Crowd Takes Action (Human Lineman #1): 6",
+    ]);
+    expect(response.snapshot.stallingPlayerIds).toEqual([
+      fixtureValue(carrier).id,
+    ]);
+    expect(fixtureValue(carrier).status).toBe(PlayerStatus.PRONE);
+    expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
+  });
+
+  it("on Turn 6 a crowd roll short of 6 leaves the player up, still Stalling", async () => {
+    const game = new HeadlessGame({
+      scenario: scenario({ turn: 6 }),
+      seed: TURN_SIX_MISS_SEED,
+    });
+    const carrier = game.ctx.teams[0].players[0];
+    const response = await declareAndEnd(game, "move");
+
+    expect(crowdRolls(response.events)).toEqual([
+      "Crowd Takes Action (Human Lineman #1): 1",
+    ]);
+    expect(response.snapshot.stallingPlayerIds).toEqual([
+      fixtureValue(carrier).id,
+    ]);
+    expect(fixtureValue(carrier).status).toBe(PlayerStatus.ACTIVE);
+    expect(game.ctx.gameService.getState().balls[0].at).toEqual({
+      x: 15,
+      y: 5,
+    });
+    expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
   });
 
   it("rolls when the player Forgoes their activation", async () => {
     const game = new HeadlessGame({ scenario: scenario({}), seed: 1 });
     const carrier = game.ctx.teams[0].players[0];
-    const response = await game.execute({
-      type: "end-activation",
-      playerId: fixtureValue(carrier).id,
-    });
-    expect(crowdRolls(response.events)).toHaveLength(1);
-    expect(response.snapshot.stallingPlayerIds).toEqual([
-      fixtureValue(carrier).id,
-    ]);
+    const carrierId = fixtureValue(carrier).id;
+    const response = await endActivationRollsCrowd(game, carrierId);
+    expect(response.snapshot.stallingPlayerIds).toEqual([carrierId]);
   });
 
   it("does not roll when the turn ends before the player is activated", async () => {
@@ -245,17 +267,7 @@ describe("Stalling: the Crowd Takes Action", () => {
       scenario: scenario({ team1Roster: RosterName.ELVEN_UNION }),
       seed: 1,
     });
-    const carrier = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(carrier).id,
-      action: "move",
-    });
-    await game.execute({
-      type: "move",
-      playerId: fixtureValue(carrier).id,
-      path: [{ x: 15, y: 4 }],
-    });
+    const carrier = await carrierStepsUp(game);
     const dropped = await game.execute({
       type: "fumblerooski",
       playerId: fixtureValue(carrier).id,
@@ -263,46 +275,26 @@ describe("Stalling: the Crowd Takes Action", () => {
       y: 5,
     });
     expect(dropped.ok).toBe(true);
-    const response = await game.execute({
-      type: "end-activation",
-      playerId: fixtureValue(carrier).id,
-    });
-    expect(crowdRolls(response.events)).toHaveLength(1);
-    expect(response.snapshot.stallingPlayerIds).toEqual([
-      fixtureValue(carrier).id,
-    ]);
+    const carrierId = fixtureValue(carrier).id;
+    const response = await endActivationRollsCrowd(game, carrierId);
+    expect(response.snapshot.stallingPlayerIds).toEqual([carrierId]);
   });
 
   it("is not Stalling once the player scores", async () => {
     const game = new HeadlessGame({ scenario: scenario({}), seed: 1 });
     const carrier = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(carrier).id,
-      action: "move",
-    });
-    const response = await game.execute({
-      type: "move",
-      playerId: fixtureValue(carrier).id,
-      path: [16, 17, 18, 19].map((x) => ({ x, y: 5 })),
-    });
+    const response = await declareMove(
+      game,
+      fixtureValue(carrier).id,
+      [16, 17, 18, 19].map((x) => ({ x, y: 5 }))
+    );
     expect(response.snapshot.score[game.ctx.teams[0].id]).toBe(1);
     expect(crowdRolls(response.events)).toEqual([]);
   });
 
   it("rolls when a stalling player's turn is ended mid-activation", async () => {
     const game = new HeadlessGame({ scenario: scenario({}), seed: 1 });
-    const carrier = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(carrier).id,
-      action: "move",
-    });
-    await game.execute({
-      type: "move",
-      playerId: fixtureValue(carrier).id,
-      path: [{ x: 15, y: 4 }],
-    });
+    const carrier = await carrierStepsUp(game);
     const response = await game.execute({ type: "end-turn" });
     expect(crowdRolls(response.events)).toHaveLength(1);
     expect(response.snapshot.stallingPlayerIds).toEqual([

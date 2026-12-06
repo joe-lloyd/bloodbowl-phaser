@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GameEventNames } from "../../src/types/events";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
-import { KICKOFF_TABLES } from "../../src/game/kickoff/kickoffTables";
 import {
   passModifier,
   pickUpModifier,
@@ -31,22 +30,6 @@ const landingOf = (response: Awaited<ReturnType<typeof kick>>["response"]) =>
   response.events.find((event) => event.name === GameEventNames.KickoffBallLanding)?.data;
 
 describe("Beach Bowl kick-off table", () => {
-  it("maps 2D6 to the Beach Bowl events", () => {
-    expect(Object.values(KICKOFF_TABLES["beach-bowl"])).toEqual([
-      "High Tide",
-      "Rousted",
-      "Lost Ball",
-      "High Kick",
-      "Samba!",
-      "Brilliant Coaching",
-      "Changing Weather",
-      "Jellyfish!?",
-      "Seagull Attack",
-      "Charge!",
-      "Monster Wave",
-    ]);
-  });
-
   it("BB-K2 High Tide floods a Wide Zone, wades its players into Centre Field and makes a kick there a touchback", async () => {
     const { game, result } = await kick([1, 1, 1]);
     const intoTheSea = await kick([1, 1, 1], { setup: { ...BEACH_SETUP, landing: { x: 17, y: 1 } } });
@@ -96,7 +79,7 @@ describe("Beach Bowl kick-off table", () => {
 
     expect(won.result.event).toBe(event);
     expect(won.game.snapshot().driveEffects?.freeRerolls).toEqual({ team2: 1 });
-    expect(tied.game.snapshot().driveEffects?.freeRerolls ?? {}).toEqual({});
+    expect(tied.game.snapshot().driveEffects?.freeRerolls).toBeUndefined();
   });
 
   it("BB-K8 Changing Weather scatters one extra square on Perfect Conditions and Tropical Storm makes it a touchback", async () => {

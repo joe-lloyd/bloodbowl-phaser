@@ -1,10 +1,25 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import type { CommandResponse } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import { PlayerStatus } from "../../src/types/Player";
+import { PlayerStatus, type Player } from "../../src/types/Player";
 import { forceDice } from "../utils/test-helpers";
+import { declareAndMove } from "../utils/headless-moves";
+
+function expectSteadyFootingHeld(
+  dived: CommandResponse,
+  players: { diver: Player | undefined; mover: Player | undefined },
+  moverSquare: { x: number; y: number }
+) {
+  expect(dived.pendingDecision).toMatchObject({
+    type: "reroll",
+    rollKind: "steady-footing",
+  });
+  expect(fixtureValue(players.diver).gridPosition).toEqual({ x: 5, y: 5 });
+  expect(fixtureValue(players.mover).gridPosition).toEqual(moverSquare);
+}
 
 describe("Diving Tackle", () => {
   it("never leaves the diver and the dodger on one square", async () => {
@@ -34,25 +49,13 @@ describe("Diving Tackle", () => {
 
     forceDice(game.ctx.rng, [4, 1]);
 
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(dodger).id,
-      action: "move",
-    });
-    const dodged = await game.execute({
-      type: "move",
-      playerId: fixtureValue(dodger).id,
-      path: [{ x: 4, y: 4 }],
-    });
+    const dodged = await declareAndMove(game, fixtureValue(dodger).id, [
+      { x: 4, y: 4 },
+    ]);
     expect(dodged.pendingDecision?.type).toBe("reaction");
     const dived = await game.execute({ type: "use-reaction", accept: true });
 
-    expect(dived.pendingDecision).toMatchObject({
-      type: "reroll",
-      rollKind: "steady-footing",
-    });
-    expect(fixtureValue(diver).gridPosition).toEqual({ x: 5, y: 5 });
-    expect(fixtureValue(dodger).gridPosition).toEqual({ x: 4, y: 4 });
+    expectSteadyFootingHeld(dived, { diver, mover: dodger }, { x: 4, y: 4 });
   });
 
   it("never leaves the diver and a jumper on one square", async () => {
@@ -97,11 +100,6 @@ describe("Diving Tackle", () => {
     expect(jumped.pendingDecision?.type).toBe("reaction");
     const dived = await game.execute({ type: "use-reaction", accept: true });
 
-    expect(dived.pendingDecision).toMatchObject({
-      type: "reroll",
-      rollKind: "steady-footing",
-    });
-    expect(fixtureValue(diver).gridPosition).toEqual({ x: 5, y: 5 });
-    expect(fixtureValue(jumper).gridPosition).toEqual({ x: 7, y: 5 });
+    expectSteadyFootingHeld(dived, { diver, mover: jumper }, { x: 7, y: 5 });
   });
 });

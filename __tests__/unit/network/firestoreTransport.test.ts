@@ -1,6 +1,6 @@
 import { Timestamp } from "firebase/firestore";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Envelope } from "../../../src/network/envelope";
 
 type Listener = (snapshot: {
@@ -25,11 +25,10 @@ const firestore = vi.hoisted(() => {
   return state;
 });
 
-vi.mock("../../../src/firebase/config", () => ({ getDb: () => ({}) }));
 vi.mock("firebase/firestore", async (importOriginal) => {
-  const { Timestamp } = await importOriginal<typeof import("firebase/firestore")>();
+  const actual = await importOriginal<typeof import("firebase/firestore")>();
   return {
-  Timestamp,
+  ...actual,
   collection: () => "messages",
   query: (...parts: unknown[]) => parts,
   orderBy: (field: string, dir: string) => ["orderBy", field, dir],
@@ -81,11 +80,19 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const noop = () => {};
 
 beforeEach(() => {
+  vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
+  vi.stubEnv("VITE_FIREBASE_AUTH_DOMAIN", "bloodbowl-test.firebaseapp.com");
+  vi.stubEnv("VITE_FIREBASE_PROJECT_ID", "bloodbowl-test");
+  vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
   firestore.listener = null;
   firestore.listened = [];
   firestore.newestAt = null;
   firestore.written = [];
   firestore.newestLookup = Promise.resolve();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("FirestoreTransport", () => {
@@ -108,9 +115,10 @@ describe("FirestoreTransport", () => {
     const transport = new FirestoreTransport("CODE", "guest-uid");
     await flush();
 
-    expect(firestore.listened).not.toContainEqual(
-      expect.arrayContaining(["where"])
-    );
+    expect(firestore.listened).toEqual([
+      "messages",
+      ["orderBy", "at", "asc"],
+    ]);
     const received: number[] = [];
     transport.subscribe((incoming) => {
       received.push(incoming.seq);

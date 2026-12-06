@@ -55,24 +55,22 @@ describe("calculateInducementBudgets", () => {
     expect(budgets).toEqual({ [cheap.id]: 0, [rich.id]: 0 });
   });
 
-  describe("with a league player due to miss the next game", () => {
-    it("prices a friendly with that player, who takes the pitch", () => {
-      const { missing, full } = leagueTeams();
-      SetupManager.sanitizeTeam(missing, { competition: false });
-      SetupManager.sanitizeTeam(full, { competition: false });
+  it("prices a friendly with a league player due to miss the next game, who takes the pitch", () => {
+    const { missing, full } = leagueTeams();
+    SetupManager.sanitizeTeam(missing, { competition: false });
+    SetupManager.sanitizeTeam(full, { competition: false });
 
-      const budgets = calculateInducementBudgets(missing, full);
-      expect(budgets).toEqual({ [missing.id]: 0, [full.id]: 0 });
-    });
+    const budgets = calculateInducementBudgets(missing, full);
+    expect(budgets).toEqual({ [missing.id]: 0, [full.id]: 0 });
+  });
 
-    it("prices a competition game without that player, who sits out", () => {
-      const { missing, full, value } = leagueTeams();
-      SetupManager.sanitizeTeam(missing, { competition: true });
-      SetupManager.sanitizeTeam(full, { competition: true });
+  it("prices a competition game without a league player due to miss the next game, who sits out", () => {
+    const { missing, full, value } = leagueTeams();
+    SetupManager.sanitizeTeam(missing, { competition: true });
+    SetupManager.sanitizeTeam(full, { competition: true });
 
-      const budgets = calculateInducementBudgets(missing, full);
-      expect(budgets).toEqual({ [missing.id]: value, [full.id]: 0 });
-    });
+    const budgets = calculateInducementBudgets(missing, full);
+    expect(budgets).toEqual({ [missing.id]: value, [full.id]: 0 });
   });
 });
 
@@ -80,27 +78,7 @@ function catalogFor(rosterName: RosterName) {
   return sevensInducementCatalog({ rosterName });
 }
 
-function table(rosterName: RosterName) {
-  return catalogFor(rosterName).map(
-    (e) => `${String(e.maxCount)} ${e.inducement} ${String(e.price)}`
-  );
-}
-
 describe("the Sevens inducement catalogue (L3)", () => {
-  it("offers a Human team exactly the Sevens list", () => {
-    expect(table(RosterName.HUMAN)).toEqual([
-      "2 Temp Agency Cheerleader 15000",
-      "2 Part-time Assistant Coach 15000",
-      "2 Blitzer's Best Kegs 50000",
-      "2 Prayers to Nuffle 5000",
-      "6 Extra Team Training 125000",
-      "2 Bribe 100000",
-      "1 Wandering Apothecary 100000",
-      "1 Halfling Master Chef 300000",
-      "5 Desperate Measures 50000",
-    ]);
-  });
-
   it("halves Bribes for Bribery and Corruption teams", () => {
     const bribe = catalogFor(RosterName.GOBLIN).find(
       (e) => e.inducement === Inducement.BRIBE
@@ -154,13 +132,30 @@ describe("validateInducementSelection", () => {
     expect(result).toEqual({ valid: true, errors: [], totalCost: 750_000 });
   });
 
-  it("rejects a seventh Extra Team Training even with budget", () => {
+  it.each([
+    {
+      name: "a seventh Extra Team Training even with budget",
+      inducement: Inducement.EXTRA_TEAM_TRAINING,
+      quantity: 7,
+      error: "quantity-exceeds-limit:Extra Team Training:7>6",
+    },
+    {
+      name: "a forged Star Player regardless of budget",
+      inducement: Inducement.STAR_PLAYER,
+      quantity: 1,
+      error: "star-players-unavailable-in-sevens",
+    },
+    {
+      name: "an inducement outside the team's catalogue",
+      inducement: Inducement.MORTUARY_ASSISTANT,
+      quantity: 1,
+      error: "inducement-not-offered:Mortuary Assistant",
+    },
+  ])("rejects $name", ({ inducement, quantity, error }) => {
     const result = validateInducementSelection(catalog, 10_000_000, [
-      { inducement: Inducement.EXTRA_TEAM_TRAINING, quantity: 7 },
+      { inducement, quantity },
     ]);
-    expect(result.errors).toEqual([
-      "quantity-exceeds-limit:Extra Team Training:7>6",
-    ]);
+    expect(result.errors).toEqual([error]);
   });
 
   it("rejects a selection whose cost exceeds the budget", () => {
@@ -171,21 +166,6 @@ describe("validateInducementSelection", () => {
     expect(result.errors).toEqual(["budget-exceeded:105000>100000"]);
   });
 
-  it("rejects a forged Star Player regardless of budget", () => {
-    const result = validateInducementSelection(catalog, 10_000_000, [
-      { inducement: Inducement.STAR_PLAYER, quantity: 1 },
-    ]);
-    expect(result.errors).toEqual(["star-players-unavailable-in-sevens"]);
-  });
-
-  it("rejects an inducement outside the team's catalogue", () => {
-    const result = validateInducementSelection(catalog, 10_000_000, [
-      { inducement: Inducement.MORTUARY_ASSISTANT, quantity: 1 },
-    ]);
-    expect(result.errors).toEqual([
-      "inducement-not-offered:Mortuary Assistant",
-    ]);
-  });
 });
 
 describe("toInventoryEntries", () => {

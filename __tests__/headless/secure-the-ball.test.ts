@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -7,6 +6,8 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus, TraitKeyWord } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import type { Weather } from "../../src/game/rules/weather";
+import { diceOf } from "../utils/headless-events";
+import { declareAndMove } from "../utils/headless-moves";
 
 function scenario(opts: {
   securer?: Partial<PlayerPlacement>;
@@ -32,23 +33,27 @@ function scenario(opts: {
   };
 }
 
-function diceOf(events: { name: string; data?: unknown }[]): string[] {
-  return events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+const towardBall = [
+  { x: 6, y: 5 },
+  { x: 7, y: 5 },
+];
+
+function declareSecure(game: HeadlessGame) {
+  return game.execute({
+    type: "declare-action",
+    playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
+    action: "secureBall",
+  });
 }
 
 async function secure(game: HeadlessGame, path: { x: number; y: number }[]) {
-  const id = fixtureValue(game.ctx.teams[0].players[0]).id;
-  const declared = await game.execute({
-    type: "declare-action",
-    playerId: id,
-    action: "secureBall",
-  });
+  const declared = await declareSecure(game);
   expect(declared.ok).toBe(true);
-  return game.execute({ type: "move", playerId: id, path });
+  return game.execute({
+    type: "move",
+    playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
+    path,
+  });
 }
 
 describe("a Secure the Ball pick-up", () => {
@@ -83,10 +88,7 @@ describe("a Secure the Ball pick-up", () => {
       seed: 7,
     });
     game.ctx.teams[0].rerolls = 1;
-    const failed = await secure(game, [
-      { x: 6, y: 5 },
-      { x: 7, y: 5 },
-    ]);
+    const failed = await secure(game, towardBall);
 
     expect(diceOf(failed.events)).toEqual([
       "Secure the Ball (Human Lineman #1): 1, needs 2+",
@@ -111,10 +113,7 @@ describe("a Secure the Ball pick-up in Pouring Rain", () => {
       seed: 9,
     });
     game.ctx.teams[0].rerolls = 0;
-    const failed = await secure(game, [
-      { x: 6, y: 5 },
-      { x: 7, y: 5 },
-    ]);
+    const failed = await secure(game, towardBall);
 
     expect(diceOf(failed.events)).toEqual([
       "Secure the Ball (Human Lineman #1): 2, needs 3+",
@@ -131,10 +130,7 @@ describe("a Secure the Ball pick-up in Pouring Rain", () => {
       }),
       seed: 9,
     });
-    const secured = await secure(game, [
-      { x: 6, y: 5 },
-      { x: 7, y: 5 },
-    ]);
+    const secured = await secure(game, towardBall);
 
     expect(diceOf(secured.events)).toEqual([
       "Secure the Ball (Human Lineman #1): 2, needs 2+",
@@ -154,10 +150,7 @@ describe("a Secure the Ball pick-up in Pouring Rain", () => {
       seed: 9,
     });
     game.ctx.teams[0].rerolls = 0;
-    const failed = await secure(game, [
-      { x: 6, y: 5 },
-      { x: 7, y: 5 },
-    ]);
+    const failed = await secure(game, towardBall);
 
     expect(diceOf(failed.events)[0]).toBe(
       "Secure the Ball (Human Lineman #1): 2, needs 3+"
@@ -175,20 +168,11 @@ describe("a Big Hand pick-up in Pouring Rain", () => {
       }),
       seed: 1,
     });
-    const id = fixtureValue(game.ctx.teams[0].players[0]).id;
-    await game.execute({
-      type: "declare-action",
-      playerId: id,
-      action: "move",
-    });
-    const moved = await game.execute({
-      type: "move",
-      playerId: id,
-      path: [
-        { x: 6, y: 5 },
-        { x: 7, y: 5 },
-      ],
-    });
+    const moved = await declareAndMove(
+      game,
+      fixtureValue(game.ctx.teams[0].players[0]).id,
+      towardBall
+    );
 
     expect(diceOf(moved.events)[0]).toMatch(/^Pickup .*needs 3\+$/);
   });
@@ -200,11 +184,7 @@ describe("declaring Secure the Ball", () => {
       scenario: scenario({ opponent: { x: 9, y: 6 } }),
       seed: 1,
     });
-    const declared = await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
-      action: "secureBall",
-    });
+    const declared = await declareSecure(game);
 
     expect(declared.ok).toBe(false);
   });
@@ -216,11 +196,7 @@ describe("declaring Secure the Ball", () => {
       }),
       seed: 1,
     });
-    const declared = await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
-      action: "secureBall",
-    });
+    const declared = await declareSecure(game);
 
     expect(declared.ok).toBe(true);
   });
@@ -233,11 +209,7 @@ describe("declaring Secure the Ball", () => {
       ...fixtureValue(securer).keywords,
       TraitKeyWord.BIG_GUY,
     ];
-    const declared = await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
-      action: "secureBall",
-    });
+    const declared = await declareSecure(game);
 
     expect(declared.ok).toBe(false);
   });

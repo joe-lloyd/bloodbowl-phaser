@@ -110,14 +110,6 @@ export function kickoffEventSummary(event: KickoffEvent): string {
   return summaryOf(event);
 }
 
-export function kickoffMomentDetail(
-  outcome: KickoffEventOutcome,
-  kicking: Team,
-  receiving: Team
-): string {
-  return `${summaryOf(outcome.event)} ${favoursLine(outcome, kicking, receiving)}`;
-}
-
 function favoursLine(
   outcome: KickoffEventOutcome,
   kicking: Team,

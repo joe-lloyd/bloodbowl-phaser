@@ -47,6 +47,8 @@ export async function step(subject: HeadlessGame, coach: Coach, seed = 1) {
   });
   const command = fixtureValue(point.candidates[choice.index]).commands[0];
   const result = await subject.execute(command);
-  expect(result.ok, JSON.stringify(command)).toBe(true);
+  expect({ ok: result.ok, command: JSON.stringify(command) }).toMatchObject({
+    ok: true,
+  });
   return { command, note: choice.note };
 }

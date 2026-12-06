@@ -1,11 +1,14 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse } from "../../src/headless/protocol";
+import {
+  declineRerolls,
+  diceDescriptions,
+  throwTeamMate,
+} from "../utils/declared-actions";
 
 function scenario(opts: {
   throwerSkills?: SkillType[];
@@ -50,30 +53,11 @@ const LANDING_FAILS_SEED = 5;
 
 async function throwMate(seed: number, opts: Parameters<typeof scenario>[0]) {
   const game = new HeadlessGame({ scenario: scenario(opts), seed });
-  const throwerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  const teammateId = fixtureValue(game.ctx.teams[0].players[1]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: throwerId,
-    action: "throwTeamMate",
-  });
-  let response: CommandResponse = await game.execute({
-    type: "throw-teammate",
-    throwerId,
-    teammateId,
-    x: 8,
-    y: 5,
-  });
-  const events = [...response.events];
-  while (response.pendingDecision?.type === "reroll") {
-    response = await game.execute({ type: "use-reroll", accept: false });
-    events.push(...response.events);
-  }
-  const dice = events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  const { response, events } = await declineRerolls(
+    game,
+    await throwTeamMate(game, { x: 8, y: 5 })
+  );
+  const dice = diceDescriptions(events);
   const mate = fixtureValue(response.snapshot.teams[0]).players[1];
   return { response, dice, mate };
 }
@@ -112,20 +96,27 @@ describe("Throw Team-mate landing", () => {
     ]);
   });
 
-  it("is no Turnover when a thrown player without the ball fails to land", async () => {
-    const { response, dice, mate } = await throwMate(LANDING_FAILS_SEED, {});
-
-    expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
-    expect(fixtureValue(mate).status).not.toBe("Active");
-    expect(response.snapshot.activeTeamId).toBe("team1");
-  });
-
-  it("is a Turnover when the thrown player was holding the ball", async () => {
-    const { response, dice } = await throwMate(LANDING_FAILS_SEED, {
+  it.each([
+    {
+      label: "thrown player without the ball",
+      mateHasBall: false,
+      activeTeamId: "team1",
+    },
+    {
+      label: "thrown player holding the ball",
       mateHasBall: true,
-    });
+      activeTeamId: "team2",
+    },
+  ])(
+    "a failed landing's Turnover depends on the ball: $label",
+    async ({ mateHasBall, activeTeamId }) => {
+      const { response, dice, mate } = await throwMate(LANDING_FAILS_SEED, {
+        mateHasBall,
+      });
 
-    expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
-    expect(response.snapshot.activeTeamId).toBe("team2");
-  });
+      expect(dice[2]).toBe("Landing (Human Lineman #2): 1, needs 3+");
+      expect(fixtureValue(mate).status).not.toBe("Active");
+      expect(response.snapshot.activeTeamId).toBe(activeTeamId);
+    }
+  );
 });

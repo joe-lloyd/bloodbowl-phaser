@@ -1,11 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { writeFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { createComputerTeam } from "../fixtures/computerTeam";
 import { createCompetition as enterCompetition } from "../../src/competition/create";
@@ -511,6 +506,67 @@ async function playCompetition(competition: CompetitionDoc): Promise<void> {
   }
 }
 
+const NEWCOMERS: Record<TeamAdvancementMode, RosterName[]> = {
+  "advanced-league": [RosterName.DARK_ELF, RosterName.OGRE],
+  "sevens-skill-selection": [RosterName.AMAZON, RosterName.VAMPIRE],
+  "matched-play": [RosterName.HALFLING, RosterName.BLACK_ORC],
+};
+
+const CUP_FORMAT: Record<TeamAdvancementMode, TournamentFormat> = {
+  "advanced-league": "single-elimination",
+  "sevens-skill-selection": "single-elimination",
+  "matched-play": "round-robin",
+};
+
+interface CompetitionSlot {
+  type: "league" | "tournament";
+  name: string;
+  teamIds: string[];
+  profile: RosterRuleProfile;
+  format: TournamentFormat;
+}
+
+async function runAndFinish(slot: CompetitionSlot): Promise<void> {
+  const competition = await createCompetition(
+    slot.type,
+    slot.name,
+    slot.teamIds,
+    slot.profile,
+    slot.format
+  );
+  if (!competition) return;
+  await playCompetition(competition);
+  await finishCompetition(competition, slot.teamIds);
+}
+
+function summarize(team: Team) {
+  return {
+    name: team.name,
+    mode: team.advancementMode,
+    record: `${String(team.wins)}-${String(team.draws)}-${String(team.losses)}`,
+    touchdowns: team.touchdowns,
+    teamValue: team.teamValue,
+    treasury: team.treasury,
+    fans: team.dedicatedFans,
+    drafted: (team.draftHistory ?? []).length,
+    players: team.players.map((p) => ({
+      name: p.playerName,
+      spp: p.spp,
+      level: p.level,
+      skills: p.skills.map((s) => s.type),
+      injuries: p.injuries,
+      advancements: (p.advancements ?? []).map(
+        (a) => `${a.type}:${a.name}`
+      ),
+    })),
+  };
+}
+
+function writeReport(output: string | undefined, report: unknown): void {
+  if (!output) return;
+  writeFileSync(output, JSON.stringify(report, null, 2));
+}
+
 describe.runIf(process.env["CAMPAIGN"] === "1")(
   "a three-season campaign",
   () => {
@@ -530,82 +586,40 @@ describe.runIf(process.env["CAMPAIGN"] === "1")(
 
       for (let season = 1; season <= seasonCount; season++) {
         for (const mode of modes) {
-          const teamIds = fixtureValue(teamsByMode.get(mode));
-          const league = await createCompetition(
-            "league",
-            `${mode} season ${String(season)}`,
-            teamIds,
-            fixtureValue(profiles.get(mode))
-          );
-          if (!league) continue;
-          await playCompetition(league);
-          await finishCompetition(league, teamIds);
+          await runAndFinish({
+            type: "league",
+            name: `${mode} season ${String(season)}`,
+            teamIds: fixtureValue(teamsByMode.get(mode)),
+            profile: fixtureValue(profiles.get(mode)),
+            format: "single-elimination",
+          });
         }
       }
 
       for (const mode of modes) {
-        const newcomers = buildTeams(
-          mode,
-          mode === "advanced-league"
-            ? [RosterName.DARK_ELF, RosterName.OGRE]
-            : mode === "sevens-skill-selection"
-              ? [RosterName.AMAZON, RosterName.VAMPIRE]
-              : [RosterName.HALFLING, RosterName.BLACK_ORC],
-          "Rookies"
-        );
+        const newcomers = buildTeams(mode, NEWCOMERS[mode], "Rookies");
         const teamIds = [...fixtureValue(teamsByMode.get(mode)), ...newcomers];
-        const cup = await createCompetition(
-          "tournament",
-          `${mode} cup`,
+        await runAndFinish({
+          type: "tournament",
+          name: `${mode} cup`,
           teamIds,
-          fixtureValue(profiles.get(mode)),
-          mode === "matched-play" ? "round-robin" : "single-elimination"
-        );
-        if (!cup) continue;
-        await playCompetition(cup);
-        await finishCompetition(cup, teamIds);
+          profile: fixtureValue(profiles.get(mode)),
+          format: CUP_FORMAT[mode],
+        });
       }
 
       const finalTeams = [...teamsByMode.values()]
         .flat()
         .map((element) => mustLoad(element))
-        .map((team) => ({
-          name: team.name,
-          mode: team.advancementMode,
-          record: `${String(team.wins)}-${String(team.draws)}-${String(team.losses)}`,
-          touchdowns: team.touchdowns,
-          teamValue: team.teamValue,
-          treasury: team.treasury,
-          fans: team.dedicatedFans,
-          drafted: (team.draftHistory ?? []).length,
-          players: team.players.map((p) => ({
-            name: p.playerName,
-            spp: p.spp,
-            level: p.level,
-            skills: p.skills.map((s) => s.type),
-            injuries: p.injuries,
-            advancements: (p.advancements ?? []).map(
-              (a) => `${a.type}:${a.name}`
-            ),
-          })),
-        }));
+        .map((team) => summarize(team));
 
-      if (process.env["CAMPAIGN_OUT"]) {
-        writeFileSync(
-          process.env["CAMPAIGN_OUT"],
-          JSON.stringify(
-            {
-              findings,
-              happenings,
-              fixtures,
-              seasons: seasonsLog,
-              teams: finalTeams,
-            },
-            null,
-            2
-          )
-        );
-      }
+      writeReport(process.env["CAMPAIGN_OUT"], {
+        findings,
+        happenings,
+        fixtures,
+        seasons: seasonsLog,
+        teams: finalTeams,
+      });
       const byRule = (list: Finding[]) =>
         Object.fromEntries(
           [...new Set(list.map((f) => f.rule))].map((rule) => [

@@ -10,6 +10,32 @@ import { type Scenario } from "../../src/types/Scenario";
 
 const LANDING = { x: 7, y: 3 };
 
+type GameService = HeadlessGame["ctx"]["gameService"];
+
+async function pushDefender(
+  gs: GameService,
+  { attackerId, defenderId }: { attackerId: string; defenderId: string },
+  direction: { x: number; y: number }
+) {
+  await gs.resolveBlock(attackerId, defenderId, {
+    type: "push",
+    icon: "",
+    label: "Push",
+  });
+  await gs.executePush({
+    attackerId,
+    defenderId,
+    direction,
+    resultType: "push",
+    followUp: false,
+  });
+}
+
+function expectBallOnLanding(gs: GameService, ballEvents: string[]) {
+  expect(gs.getState().balls[0].at).toEqual(LANDING);
+  expect(ballEvents).toEqual([]);
+}
+
 async function charge(
   blocker: { x: number; y: number },
   target: { x: number; y: number },
@@ -69,8 +95,7 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     await settle();
 
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 8, y: 3 });
-    expect(gs.getState().balls[0].at).toEqual(LANDING);
-    expect(ballEvents).toEqual([]);
+    expectBallOnLanding(gs, ballEvents);
   });
 
   it("stays put when the player under it is pushed away", async () => {
@@ -79,27 +104,18 @@ describe("a kick still in the air during a Charge! Blitz", () => {
       LANDING
     );
 
-    await gs.resolveBlock(
-      fixtureValue(attacker).id,
-      fixtureValue(defender).id,
+    await pushDefender(
+      gs,
       {
-        type: "push",
-        icon: "",
-        label: "Push",
-      }
+        attackerId: fixtureValue(attacker).id,
+        defenderId: fixtureValue(defender).id,
+      },
+      { x: 8, y: 3 }
     );
-    await gs.executePush({
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-      direction: { x: 8, y: 3 },
-      resultType: "push",
-      followUp: false,
-    });
     await settle();
 
     expect(fixtureValue(defender).gridPosition).toEqual({ x: 8, y: 3 });
-    expect(gs.getState().balls[0].at).toEqual(LANDING);
-    expect(ballEvents).toEqual([]);
+    expectBallOnLanding(gs, ballEvents);
   });
 
   it("is not dropped when the player under it is knocked down", async () => {
@@ -127,9 +143,8 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     gs.finishBlockActivation(fixtureValue(attacker).id);
     await settle();
 
-    expect(fixtureValue(defender).status).not.toBe(PlayerStatus.ACTIVE);
-    expect(gs.getState().balls[0].at).toEqual(LANDING);
-    expect(ballEvents).toEqual([]);
+    expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
+    expectBallOnLanding(gs, ballEvents);
   });
 
   it("is not dropped when the blocker under it goes down on Both Down", async () => {
@@ -149,9 +164,8 @@ describe("a kick still in the air during a Charge! Blitz", () => {
     );
     await settle();
 
-    expect(fixtureValue(attacker).status).not.toBe(PlayerStatus.ACTIVE);
-    expect(gs.getState().balls[0].at).toEqual(LANDING);
-    expect(ballEvents).toEqual([]);
+    expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
+    expectBallOnLanding(gs, ballEvents);
   });
 
   it("is not thrown in when the player under it is pushed into the crowd", async () => {
@@ -162,25 +176,17 @@ describe("a kick still in the air during a Charge! Blitz", () => {
       sideline
     );
 
-    await gs.resolveBlock(
-      fixtureValue(attacker).id,
-      fixtureValue(defender).id,
+    await pushDefender(
+      gs,
       {
-        type: "push",
-        icon: "",
-        label: "Push",
-      }
+        attackerId: fixtureValue(attacker).id,
+        defenderId: fixtureValue(defender).id,
+      },
+      { x: 7, y: -1 }
     );
-    await gs.executePush({
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-      direction: { x: 7, y: -1 },
-      resultType: "push",
-      followUp: false,
-    });
     await settle();
 
-    expect(fixtureValue(defender).gridPosition).toBeFalsy();
+    expect(fixtureValue(defender).gridPosition).toBeUndefined();
     expect(gs.getState().balls[0].at).toEqual(sideline);
     expect(ballEvents).toEqual([]);
   });

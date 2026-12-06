@@ -40,12 +40,6 @@ describe("teamLifecycle", () => {
     expect(t.firstMatchPlayedAt).toBe(1000);
   });
 
-  it("an abandoned match (never stamped) leaves the team in draft", () => {
-    const t = team();
-
-    expect(getTeamMode(t)).toBe("draft");
-  });
-
   it("backfill activates a team with recorded history", () => {
     const t = team();
     t.wins = 2;

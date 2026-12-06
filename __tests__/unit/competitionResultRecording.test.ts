@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   generateRoundRobin,
   generateSingleElimination,
@@ -8,7 +8,6 @@ import {
 import { saveCompetition } from "../../src/competition/repository";
 import { recordCompetitionFixture } from "../../src/competition/resultRecording";
 import {
-  type CompetitionEntrant,
   type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
@@ -20,11 +19,7 @@ import {
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { InjuryType } from "../../src/types/Player";
 import { TeamBuilder } from "../utils/test-builders";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { localEntrants } from "../utils/leagueSeeds";
 
 function team(id: string): Team {
   return {
@@ -45,17 +40,11 @@ beforeEach(() => {
 });
 
 describe("competition result orchestration", () => {
-  it("updates standings and owned team records exactly once", async () => {
+  it("updates standings, owned team records and first-match activation exactly once", async () => {
     const teams = [team("home"), team("away")];
     saveTeams(teams);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    expect(teams.every((candidate) => candidate.firstMatchPlayedAt == null)).toBe(true);
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season",
@@ -91,19 +80,14 @@ describe("competition result orchestration", () => {
       losses: 1,
       touchdowns: 1,
     });
+    expect(saved.find((candidate) => candidate.id === "home")?.firstMatchPlayedAt).toEqual(expect.any(Number));
+    expect(saved.find((candidate) => candidate.id === "away")?.firstMatchPlayedAt).toEqual(expect.any(Number));
   });
 
   it("keeps the Dedicated Fans each team ended the game on", async () => {
     const teams = [team("home3"), team("away3")];
     saveTeams(teams);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const league: LeagueDoc = {
       id: "season3",
@@ -141,14 +125,7 @@ describe("competition result orchestration", () => {
   it("counts a cup game won on Penalties as a win and a loss", async () => {
     const teams = [team("home4"), team("away4")];
     saveTeams(teams);
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
+    const entrants = localEntrants(teams);
     const fixtures = generateSingleElimination(entrants);
     const cup: TournamentDoc = {
       id: "cup4",
@@ -192,51 +169,6 @@ describe("competition result orchestration", () => {
     });
   });
 
-  it("activates both teams on their first recorded fixture (team-lifecycle-modes)", async () => {
-    const teams = [team("home2"), team("away2")];
-    saveTeams(teams);
-    expect(teams.every((t) => t.firstMatchPlayedAt == null)).toBe(true);
-
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
-    const fixtures = generateRoundRobin(entrants);
-    const league: LeagueDoc = {
-      id: "season2",
-      type: "league",
-      name: "Season2",
-      organizerUid: null,
-      participantUids: [],
-      status: "active",
-      entrants,
-      fixtures,
-      standings: computeStandings(entrants, fixtures),
-      points: { win: 3, draw: 1, loss: 0 },
-      createdAt: 1,
-      updatedAt: 1,
-    };
-    await saveCompetition(league);
-    await recordCompetitionFixture(
-    {
-      context: {
-        competitionType: "league",
-        competitionId: league.id,
-        fixtureId: fixtureValue(fixtures[0]).id,
-      },homeScore: 2,awayScore: 1
-    }    );
-
-    const saved = loadTeams();
-    const home = saved.find((candidate) => candidate.id === "home2");
-    const away = saved.find((candidate) => candidate.id === "away2");
-    expect(home?.firstMatchPlayedAt).toEqual(expect.any(Number));
-    expect(away?.firstMatchPlayedAt).toEqual(expect.any(Number));
-  });
-
   it.each([
     ["matched-play", []],
     ["advanced-league", [InjuryType.MISS_NEXT_GAME]],
@@ -257,14 +189,7 @@ describe("competition result orchestration", () => {
         return built;
       });
       await saveTeams(teams);
-      const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-        id: `local:${snapshot.id}`,
-        teamId: snapshot.id,
-        ownerUid: null,
-        name: snapshot.name,
-        rosterName: snapshot.rosterName,
-        seed: index + 1,
-      }));
+      const entrants = localEntrants(teams);
       const fixtures = generateRoundRobin(entrants);
       await saveCompetition({
         id: `season-${mode}`,

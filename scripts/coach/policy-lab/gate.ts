@@ -49,7 +49,7 @@ const tacticalEvidence: Partial<Record<SkillType, string[]>> = {
   [SkillType.EXTRA_ARMS]: ["securing excludes pickup modifiers"],
 };
 
-export function coverageInventory() {
+function coverageInventory() {
   return Object.values(SkillType).map((skill) => ({
     skill,
     mechanics: ruleScenariosFor(skill)?.configs.map((c) => c.id) ?? [],

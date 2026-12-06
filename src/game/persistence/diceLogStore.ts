@@ -44,7 +44,7 @@ function readIndex(storage: StorageLike): string[] {
     : [];
 }
 
-export function readDiceLog(
+function readDiceLog(
   id: string,
   storage: StorageLike | null = browserStorage()
 ): DiceLog | null {

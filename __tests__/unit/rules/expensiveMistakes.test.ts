@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   type ExpensiveMistake,
   expensiveMistakeFor,
@@ -9,19 +9,7 @@ import {
 } from "../../../src/game/rules/expensiveMistakes";
 import { type Team } from "../../../src/types/Team";
 import { TeamBuilder } from "../../utils/test-builders";
-
-function fixedDice(...rolls: number[]) {
-  const queue = [...rolls];
-  return {
-    rollDie: vi.fn((sides: number) => {
-      const roll = queue.shift();
-      if (roll === undefined) throw new Error("No fixed roll left.");
-      if (roll < 1 || roll > sides)
-        throw new Error(`Bad d${String(sides)}: ${String(roll)}`);
-      return roll;
-    }),
-  };
-}
+import { fixedDice } from "../../utils/league-money";
 
 function leagueTeam(treasury: number): Team {
   const team = new TeamBuilder()
@@ -138,7 +126,7 @@ describe("the post-game step", () => {
 
     const poor = leagueTeam(95_000);
     queueExpensiveMistakes(poor, "league:f1");
-    expect(poor.pendingDevelopment ?? []).toEqual([]);
+    expect(poor.pendingDevelopment).toBeUndefined();
   });
 
   it("waits for the team's other post-game choices, then rolls and clears", () => {

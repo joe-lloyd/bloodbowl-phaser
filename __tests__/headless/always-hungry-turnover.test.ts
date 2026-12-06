@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -6,6 +5,7 @@ import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
+import { diceDescriptions, throwTeamMate } from "../utils/declared-actions";
 
 const EATEN_SEED = 7;
 
@@ -41,23 +41,8 @@ async function eatMate(mateHasBall: boolean) {
     seed: EATEN_SEED,
   });
   const throwerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: throwerId,
-    action: "throwTeamMate",
-  });
-  const response = await game.execute({
-    type: "throw-teammate",
-    throwerId,
-    teammateId: fixtureValue(game.ctx.teams[0].players[1]).id,
-    x: 8,
-    y: 5,
-  });
-  const dice = response.events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  const response = await throwTeamMate(game, { x: 8, y: 5 });
+  const dice = diceDescriptions(response.events);
   return { game, response, dice, throwerId };
 }
 
@@ -69,8 +54,17 @@ describe("Always Hungry eating a team-mate", () => {
     expect(fixtureValue(game.ctx.teams[0].players[1]).status).toBe(
       PlayerStatus.DEAD
     );
+    expect(fixtureValue(game.ctx.teams[0].players[1]).injuries).toContain(
+      InjuryType.DEAD
+    );
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
     expect(game.ctx.gameService.hasPlayerActed(throwerId)).toBe(true);
+    const notes = response.events
+      .filter((e) => e.name === "ui:notification")
+      .map((e) => e.data);
+    expect(notes).not.toContain(
+      "Only the team currently setting up may remove players."
+    );
   });
 
   it("is a Turnover when the eaten player had the ball", async () => {
@@ -84,19 +78,5 @@ describe("Always Hungry eating a team-mate", () => {
       PlayerStatus.DEAD
     );
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
-  });
-
-  it("records the eaten player as Dead, without a setup refusal", async () => {
-    const { game, response } = await eatMate(false);
-    const notes = response.events
-      .filter((e) => e.name === "ui:notification")
-      .map((e) => e.data);
-
-    expect(fixtureValue(game.ctx.teams[0].players[1]).injuries).toContain(
-      InjuryType.DEAD
-    );
-    expect(notes).not.toContain(
-      "Only the team currently setting up may remove players."
-    );
   });
 });

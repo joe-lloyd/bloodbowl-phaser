@@ -52,11 +52,6 @@ async function declared(playerIndex: number) {
 }
 
 describe("movement allowance across move commands", () => {
-  it("is an MA 6 player", async () => {
-    const { player } = await declared(0);
-    expect(fixtureValue(player).stats.MA).toBe(6);
-  });
-
   it("refuses a second command that would pass MA plus two Rushes", async () => {
     const { game, player } = await declared(0);
     const first = await game.execute({

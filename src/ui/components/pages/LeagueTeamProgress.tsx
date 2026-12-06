@@ -14,12 +14,12 @@ type LeagueTeamStatus =
   | { kind: "can-advance"; players: number }
   | { kind: "up-to-date" };
 
-export interface LeagueTeamProgressRow {
+interface LeagueTeamProgressRow {
   team: Team;
   status: LeagueTeamStatus;
 }
 
-export function leagueTeamProgressRows(
+function leagueTeamProgressRows(
   competition: CompetitionDoc,
   findTeam: (teamId: string) => Team | undefined = getTeamById
 ): LeagueTeamProgressRow[] {
@@ -91,7 +91,7 @@ function statusCopy(status: LeagueTeamStatus): {
   }
 }
 
-export function progressTeamPath(teamId: string, leagueId: string): string {
+function progressTeamPath(teamId: string, leagueId: string): string {
   const params = new URLSearchParams({ returnTo: `/leagues/${leagueId}` });
   return `/build-team/${encodeURIComponent(teamId)}?${params}`;
 }

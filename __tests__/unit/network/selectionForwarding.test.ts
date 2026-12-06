@@ -46,9 +46,13 @@ describe("nextSelectionToForward", () => {
   });
 
   it("switching from my own player to an opponent's clears via the intervening deselect", () => {
-    expect(nextSelectionToForward(myTeamId, "p1", null)).toBeNull();
+    const own = createTestPlayer({ id: "p1", teamId: myTeamId });
     const opponent = createTestPlayer({ id: "p9", teamId: opponentTeamId });
-    expect(nextSelectionToForward(myTeamId, null, opponent)).toBe(NO_CHANGE);
+    expect([
+      nextSelectionToForward(myTeamId, null, own),
+      nextSelectionToForward(myTeamId, "p1", null),
+      nextSelectionToForward(myTeamId, null, opponent),
+    ]).toEqual(["p1", null, NO_CHANGE]);
   });
 });
 
@@ -61,21 +65,23 @@ describe("isValidSelectionClaim", () => {
     expect(isValidSelectionClaim(null, team1.id, teams)).toBe(true);
   });
 
-  it("accepts a player that actually belongs to the claimed sender's team", () => {
-    expect(isValidSelectionClaim(fixtureValue(team1.players[0]).id, team1.id, teams)).toBe(
-      true
-    );
-  });
-
-  it("rejects a player that belongs to the OTHER team", () => {
-    expect(isValidSelectionClaim(fixtureValue(team2.players[0]).id, team1.id, teams)).toBe(
-      false
-    );
-  });
-
-  it("rejects an unknown/forged player id", () => {
-    expect(isValidSelectionClaim("no-such-player", team1.id, teams)).toBe(
-      false
-    );
+  it.each([
+    {
+      name: "accepts a player that belongs to the claimed sender's team",
+      playerId: fixtureValue(team1.players[0]).id,
+      expected: true,
+    },
+    {
+      name: "rejects a player that belongs to the OTHER team",
+      playerId: fixtureValue(team2.players[0]).id,
+      expected: false,
+    },
+    {
+      name: "rejects an unknown/forged player id",
+      playerId: "no-such-player",
+      expected: false,
+    },
+  ])("a selection claim from team-1: $name", ({ playerId, expected }) => {
+    expect(isValidSelectionClaim(playerId, team1.id, teams)).toBe(expected);
   });
 });

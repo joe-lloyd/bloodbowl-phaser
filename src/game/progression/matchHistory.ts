@@ -33,7 +33,7 @@ export interface PlayedGame {
   players: PlayedGamePlayer[];
 }
 
-export const PLAYED_GAMES_KEPT = 100;
+const PLAYED_GAMES_KEPT = 100;
 
 function outcomeFor(
   team: Team,

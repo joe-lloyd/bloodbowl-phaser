@@ -6,8 +6,10 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { forceDice } from "../utils/test-helpers";
+import { diceDescriptions } from "../utils/declared-actions";
 import type { Scenario, PlayerPlacement } from "../../src/types/Scenario";
 import { checkInvariants } from "../../src/simulation/invariants";
+import type { EmittedEvent } from "../../src/headless/protocol";
 
 function scenario(options: {
   carrier?: boolean;
@@ -46,9 +48,17 @@ function scenario(options: {
       subPhase: SubPhase.TURN_RECEIVING,
       ...(!options.carrier &&
         !options.throwerHasBall &&
-        !options.opponents?.some((p) => p.hasBall) && { ballPosition: options.looseBall ?? { x: 15, y: 2 } }),
+        !options.opponents?.some((p) => p.hasBall) && {
+          ballPosition: options.looseBall ?? { x: 15, y: 2 },
+        }),
     },
   };
+}
+
+function isMoveOf(playerId: string) {
+  return (e: EmittedEvent) =>
+    e.name === "playerMoved" &&
+    z.object({ playerId: z.string() }).parse(e.data).playerId === playerId;
 }
 
 async function fumble(
@@ -102,11 +112,7 @@ describe("fumbled Throw Team-mate", () => {
     expect(game.ctx.gameService.hasPlayerActed(fixtureValue(thrower).id)).toBe(
       true
     );
-    const rolls = response.events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+    const rolls = diceDescriptions(response.events);
     expect(rolls).toEqual([
       "Throw Team-mate (Ogre Blocker #1): 1, needs 6+",
       "Bounce: 2",
@@ -114,13 +120,16 @@ describe("fumbled Throw Team-mate", () => {
     ]);
   });
 
-  it.each([false, true])(
-    "only turns over on a failed landing when carrying the ball: %s",
-    async (carrier) => {
+  it.each([
+    { carrier: false, activeTeamId: "team1" },
+    { carrier: true, activeTeamId: "team2" },
+  ])(
+    "only turns over on a failed landing when carrying the ball: $carrier",
+    async ({ carrier, activeTeamId }) => {
       const { mate, response } = await fumble([1, 2, 1, 1, 1, 2], { carrier });
       expect(fixtureValue(mate).gridPosition).toEqual({ x: 4, y: 4 });
       expect(fixtureValue(mate).status).toBe(PlayerStatus.PRONE);
-      expect(response.snapshot.activeTeamId).toBe(carrier ? "team2" : "team1");
+      expect(response.snapshot.activeTeamId).toBe(activeTeamId);
     }
   );
 
@@ -195,12 +204,7 @@ describe("fumbled Throw Team-mate", () => {
     );
     expect(
       response.events
-        .filter(
-          (e) =>
-            e.name === "playerMoved" &&
-            z.object({ playerId: z.string() }).parse(e.data).playerId ===
-              fixtureValue(mate).id
-        )
+        .filter(isMoveOf(fixtureValue(mate).id))
         .map(
           (e) =>
             z
@@ -236,11 +240,7 @@ describe("fumbled Throw Team-mate", () => {
     expect(fixtureValue(victim).gridPosition).toBeUndefined();
     expect(fixtureValue(mate).gridPosition).toEqual({ x: 4, y: 4 });
     expect(fixtureValue(mate).status).toBe(PlayerStatus.PRONE);
-    const rolls = response.events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+    const rolls = diceDescriptions(response.events);
     const armour = rolls.findIndex((r) =>
       r.startsWith(`Armour Roll (${fixtureValue(victim).playerName})`)
     );

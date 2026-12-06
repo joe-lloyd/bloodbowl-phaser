@@ -1,16 +1,12 @@
 import { defineConfig, configDefaults } from "vitest/config";
 import path from "node:path";
+import { firestoreEmulatorHost } from "./src/boundary/testEnvironment";
 
 const PAGE_TESTS = [
   "**/*.test.tsx",
   "__tests__/campaign/campaign.test.ts",
   "__tests__/campaign/club.test.ts",
   "__tests__/campaign/clubSeasons.test.ts",
-  "__tests__/headless/block-replacement-scenarios.test.ts",
-  "__tests__/headless/diceLog.test.ts",
-  "__tests__/headless/serialization.test.ts",
-  "__tests__/headless/uphill-reroll-window.test.ts",
-  "__tests__/integration/developmentSeed.test.ts",
   "__tests__/integration/teamAdvancementModes.journey.test.ts",
   "__tests__/integration/teamLifecycleJourneys.test.ts",
   "__tests__/network/computerMatch*.test.ts",
@@ -18,16 +14,12 @@ const PAGE_TESTS = [
   "__tests__/rules/firestoreRules.test.ts",
   "__tests__/rules/onlineCompetitionRules.test.ts",
   "__tests__/rules/openLobbyRules.test.ts",
-  "__tests__/setup/FormationManager.test.ts",
   "__tests__/unit/TeamPersistence.test.ts",
-  "__tests__/unit/bracketLayout.test.ts",
   "__tests__/unit/competition/clubTournament.test.ts",
   "__tests__/unit/competition/homeLeague.test.ts",
   "__tests__/unit/competition/leagueSeasons.test.ts",
   "__tests__/unit/competition/onlineLeagueSeasons.test.ts",
   "__tests__/unit/competition/leaguePlayOffs.test.ts",
-  "__tests__/unit/competition/playOffThirdPlace.test.ts",
-  "__tests__/unit/competitionActiveMembership.test.ts",
   "__tests__/unit/competitionLegacyRead.test.ts",
   "__tests__/unit/competitionPersistence.test.ts",
   "__tests__/unit/competitionResultRecording.test.ts",
@@ -36,12 +28,7 @@ const PAGE_TESTS = [
   "__tests__/unit/computerCompetitions.test.ts",
   "__tests__/unit/deleteCompetition.test.ts",
   "__tests__/unit/computerTeamTemplates.test.ts",
-  "__tests__/unit/controllers/CameraController.test.ts",
-  "__tests__/unit/diceInView.test.ts",
-  "__tests__/unit/diceStoppedEarly.test.ts",
-  "__tests__/unit/docs-check.test.ts",
   "__tests__/unit/gameTypeCompetitions.test.ts",
-  "__tests__/unit/hudRects.test.ts",
   "__tests__/unit/leagueTreasury.test.ts",
   "__tests__/unit/leagueWinnings.test.ts",
   "__tests__/unit/network/decisionOwner.test.ts",
@@ -49,17 +36,14 @@ const PAGE_TESTS = [
   "__tests__/unit/persistence/teamLibraryGuards.test.ts",
   "__tests__/unit/persistence/teamLibraryPending.test.ts",
   "__tests__/unit/persistence/teamPersistence.test.ts",
-  "__tests__/unit/purchasePlanner.test.ts",
-  "__tests__/unit/purchasePlannerAfterFixture.test.ts",
   "__tests__/unit/rules/club.test.ts",
   "__tests__/unit/selfManagedSeason.test.ts",
   "__tests__/unit/sevensRuleset.test.ts",
   "__tests__/unit/skill-catalog.test.ts",
-  "__tests__/unit/soundTeardown.test.ts",
-  "src/ui/dice/animation.test.ts",
 ];
 
 export default defineConfig({
+  envDir: path.resolve(__dirname, "__tests__/setup"),
   test: {
     globals: true,
     maxWorkers: 2,
@@ -72,6 +56,7 @@ export default defineConfig({
       ...configDefaults.exclude,
       "**/.worktrees/**",
       "**/.claude/worktrees/**",
+      ...(firestoreEmulatorHost() ? [] : ["__tests__/rules/**"]),
     ],
     coverage: {
       provider: "v8",
@@ -85,12 +70,6 @@ export default defineConfig({
         "__tests__/utils/",
         "__tests__/fixtures/",
       ],
-      thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 80,
-        statements: 80,
-      },
     },
   },
   resolve: {

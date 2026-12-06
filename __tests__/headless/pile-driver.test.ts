@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -14,6 +13,7 @@ import type {
 import { Inducement } from "../../src/types/Inducements";
 import { forceDice } from "../utils/test-helpers";
 import { bought, commit } from "../utils/inducement-helpers";
+import { startSession } from "../utils/headless-session";
 
 const scenario: Scenario = {
   id: "pile-driver",
@@ -39,13 +39,7 @@ async function knockDownAndFollowUp(
   action: ActionType,
   setup: Scenario = scenario
 ) {
-  const game = new HeadlessGame({ scenario: setup, seed: POW_SEED });
-  const events: EmittedEvent[] = [];
-  const run = async (command: unknown): Promise<CommandResponse> => {
-    const response = await game.execute(command);
-    events.push(...response.events);
-    return response;
-  };
+  const { game, run, rolled } = startSession(setup, POW_SEED);
   const attacker = game.ctx.teams[0].players[0];
   const defender = game.ctx.teams[1].players[0];
   await run({
@@ -61,13 +55,13 @@ async function knockDownAndFollowUp(
   await run({ type: "choose-block-result", index: 0 });
   await run({ type: "choose-push-direction", x: 12, y: 5 });
   const offer = await run({ type: "choose-follow-up", followUp: true });
-  const dice = () =>
-    events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
-  return { game, run, dice, offer, attacker, defender };
+  return { game, run, dice: rolled, offer, attacker, defender };
+}
+
+async function declineReaction(action: ActionType) {
+  const knocked = await knockDownAndFollowUp(action);
+  const response = await knocked.run({ type: "use-reaction", accept: false });
+  return { ...knocked, response };
 }
 
 const BLOCK_DICE = [
@@ -76,8 +70,9 @@ const BLOCK_DICE = [
 ];
 
 describe("Pile Driver", () => {
-  for (const action of ["block", "blitz"] as const) {
-    it(`is offered after a ${action} knocks the target down`, async () => {
+  it.each(["block", "blitz"] as const)(
+    "is offered after a %s knocks the target down",
+    async (action) => {
       const { offer, attacker } = await knockDownAndFollowUp(action);
 
       expect(offer.pendingDecision).toMatchObject({
@@ -86,9 +81,12 @@ describe("Pile Driver", () => {
         chooserTeamId: "team1",
         skill: SkillType.PILE_DRIVER,
       });
-    });
+    }
+  );
 
-    it(`fouls and lies the player down when accepted on a ${action}`, async () => {
+  it.each(["block", "blitz"] as const)(
+    "fouls and lies the player down when accepted on a %s",
+    async (action) => {
       const { run, dice, attacker, defender } =
         await knockDownAndFollowUp(action);
 
@@ -101,13 +99,11 @@ describe("Pile Driver", () => {
       expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
       expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
       expect(response.snapshot.activePlayer).toBeNull();
-    });
-  }
+    }
+  );
 
   it("ends a declined Block's activation with the player on their feet", async () => {
-    const { run, dice, attacker } = await knockDownAndFollowUp("block");
-
-    const response = await run({ type: "use-reaction", accept: false });
+    const { response, dice, attacker } = await declineReaction("block");
 
     expect(dice()).toEqual(BLOCK_DICE);
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.ACTIVE);
@@ -125,9 +121,7 @@ describe("Pile Driver", () => {
 
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
     expect(response.events.some((e) => e.name === "turnover")).toBe(true);
-    expect(response.snapshot.ballPosition).not.toEqual(
-      fixtureValue(attacker).gridPosition
-    );
+    expect(response.snapshot.ballPosition).toEqual({ x: 10, y: 5 });
   });
 
   it("starts the next drive when the dropped ball is caught for a touchdown", async () => {
@@ -188,9 +182,7 @@ describe("Pile Driver", () => {
   });
 
   it("lets a declined Blitz keep moving", async () => {
-    const { run, dice, attacker } = await knockDownAndFollowUp("blitz");
-
-    const response = await run({ type: "use-reaction", accept: false });
+    const { response, dice, attacker } = await declineReaction("blitz");
 
     expect(dice()).toEqual(BLOCK_DICE);
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.ACTIVE);

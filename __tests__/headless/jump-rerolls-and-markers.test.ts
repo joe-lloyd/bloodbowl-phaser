@@ -1,11 +1,11 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario, type PlayerPlacement } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { PlayerStatus } from "../../src/types/Player";
+import { PlayerStatus, type Player } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
+import { diceOf } from "../utils/headless-events";
 
 function scenario(marker: PlayerPlacement | null): Scenario {
   return {
@@ -41,12 +41,13 @@ async function jump(game: HeadlessGame) {
   return game.execute({ type: "jump", playerId: jumper, x: 12, y: 5 });
 }
 
-function diceOf(events: { name: string; data?: unknown }[]): string[] {
-  return events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+function expectPlayerState(
+  player: Player | undefined,
+  square: { x: number; y: number },
+  status: PlayerStatus
+) {
+  expect(fixtureValue(player).gridPosition).toEqual(square);
+  expect(fixtureValue(player).status).toBe(status);
 }
 
 describe("a Jump Agility Test", () => {
@@ -68,13 +69,7 @@ describe("a Jump Agility Test", () => {
     expect(diceOf(second.events)).toEqual([
       "Jump (Human Lineman #1): 6, needs 3+",
     ]);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 12,
-      y: 5,
-    });
-    expect(fixtureValue(game.ctx.teams[0].players[0]).status).toBe(
-      PlayerStatus.ACTIVE
-    );
+    expectPlayerState(game.ctx.teams[0].players[0], { x: 12, y: 5 }, PlayerStatus.ACTIVE);
   });
 });
 
@@ -125,20 +120,8 @@ describe("skills of a marker the jumper leaves", () => {
     expect(diceOf(dived.events)).toEqual([
       "Armour Roll (Human Lineman #1): 2 + 2 = 4",
     ]);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 12,
-      y: 5,
-    });
-    expect(fixtureValue(game.ctx.teams[0].players[0]).status).toBe(
-      PlayerStatus.PRONE
-    );
-    expect(fixtureValue(game.ctx.teams[1].players[1]).gridPosition).toEqual({
-      x: 10,
-      y: 5,
-    });
-    expect(fixtureValue(game.ctx.teams[1].players[1]).status).toBe(
-      PlayerStatus.PRONE
-    );
+    expectPlayerState(game.ctx.teams[0].players[0], { x: 12, y: 5 }, PlayerStatus.PRONE);
+    expectPlayerState(game.ctx.teams[1].players[1], { x: 10, y: 5 }, PlayerStatus.PRONE);
   });
 
   it("Tentacles holds the jumper in place with no Jump roll", async () => {
@@ -161,13 +144,7 @@ describe("skills of a marker the jumper leaves", () => {
 
     const held = await game.execute({ type: "use-reaction", accept: true });
     expect(diceOf(held.events)).toEqual(["Tentacles (Human Lineman #2): 4"]);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 10,
-      y: 5,
-    });
-    expect(fixtureValue(game.ctx.teams[0].players[0]).status).toBe(
-      PlayerStatus.ACTIVE
-    );
+    expectPlayerState(game.ctx.teams[0].players[0], { x: 10, y: 5 }, PlayerStatus.ACTIVE);
     expect(held.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
   });
 });

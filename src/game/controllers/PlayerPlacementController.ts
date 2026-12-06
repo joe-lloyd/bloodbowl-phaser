@@ -253,24 +253,6 @@ export class PlayerPlacementController extends Phaser.Events.EventEmitter {
     }
   }
 
-  loadFormation(formation: FormationPosition[]): void {
-    this.clearPlacements();
-
-    for (const [index, pos] of formation.entries()) {
-      if (!this.currentTeam) continue;
-      const parsed = Number.parseInt(pos.playerId, 10);
-      const rosterIndex = Number.isNaN(parsed) ? index : parsed;
-      const player = this.currentTeam.players[rosterIndex];
-      if (player) {
-        this.placePlayer(player.id, pos.x, pos.y);
-      }
-    }
-  }
-
-  getPlacements(): FormationPosition[] {
-    return [...this.placedPlayers.values()];
-  }
-
   syncFromTeam(): void {
     this.placedPlayers.clear();
     const players = this.currentTeam?.players ?? [];
@@ -282,10 +264,6 @@ export class PlayerPlacementController extends Phaser.Events.EventEmitter {
         });
       }
     }
-  }
-
-  getPlacedCount(): number {
-    return this.placedPlayers.size;
   }
 
   getSelectedPlayerId(): string | null {

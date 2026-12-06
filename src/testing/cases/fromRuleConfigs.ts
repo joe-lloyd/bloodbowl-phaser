@@ -11,7 +11,7 @@ import {
 import type { EngineObservedRun } from "../adapters/engineAdapter";
 import { committedSeedFor } from "../seeds/committedSeeds";
 
-export function ruleCaseId(configId: string): string {
+function ruleCaseId(configId: string): string {
   return `rule-${configId}`;
 }
 
@@ -114,29 +114,4 @@ export function ruleScenarioCases(): ScenarioCase[] {
       scenarioCaseFromRuleConfig(entry.skill, config)
     )
   );
-}
-
-export function ruleOutcomesMissingSeeds(): {
-  configId: string;
-  outcomeId: string;
-  skill: SkillType;
-}[] {
-  const missing: { configId: string; outcomeId: string; skill: SkillType }[] =
-    [];
-  for (const entry of RULE_SCENARIOS) {
-    for (const config of entry.configs) {
-      for (const outcome of config.outcomes) {
-        const seed =
-          committedSeedFor(config.id, outcome.id) ?? outcome.exampleSeed;
-        if (seed === undefined) {
-          missing.push({
-            configId: config.id,
-            outcomeId: outcome.id,
-            skill: entry.skill,
-          });
-        }
-      }
-    }
-  }
-  return missing;
 }

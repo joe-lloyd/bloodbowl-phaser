@@ -37,6 +37,17 @@ async function moverReady() {
   return { game, moverId: fixtureValue(mover).id };
 }
 
+async function moveMover(path: { x: number; y: number }[]) {
+  const { game, moverId } = await moverReady();
+  const response = await game.execute({ type: "move", playerId: moverId, path });
+  const mover = fixtureValue(
+    fixtureValue(response.snapshot.teams[0]).players.find(
+      (p) => p.id === moverId
+    )
+  );
+  return { response, mover };
+}
+
 describe("movement into occupied squares", () => {
   it("does not offer a square holding a Prone or Stunned player", async () => {
     const { game, moverId } = await moverReady();
@@ -55,53 +66,23 @@ describe("movement into occupied squares", () => {
     ["a Stunned opponent", { x: 4, y: 4 }],
     ["a standing team-mate", { x: 5, y: 6 }],
   ])("refuses a move that ends on %s", async (_label, square) => {
-    const { game, moverId } = await moverReady();
-    const response = await game.execute({
-      type: "move",
-      playerId: moverId,
-      path: [square],
-    });
+    const { response, mover } = await moveMover([square]);
 
     expect(response.ok).toBe(false);
-    const mover = fixtureValue(
-      fixtureValue(response.snapshot.teams[0]).players.find(
-        (p) => p.id === moverId
-      )
-    );
     expect(mover.position).toEqual({ x: 5, y: 5 });
   });
 
   it("refuses a path that skips squares", async () => {
-    const { game, moverId } = await moverReady();
-    const response = await game.execute({
-      type: "move",
-      playerId: moverId,
-      path: [{ x: 8, y: 8 }],
-    });
+    const { response, mover } = await moveMover([{ x: 8, y: 8 }]);
 
     expect(response.ok).toBe(false);
-    const mover = fixtureValue(
-      fixtureValue(response.snapshot.teams[0]).players.find(
-        (p) => p.id === moverId
-      )
-    );
     expect(mover.position).toEqual({ x: 5, y: 5 });
   });
 
   it("still accepts an ordinary step into a free square", async () => {
-    const { game, moverId } = await moverReady();
-    const response = await game.execute({
-      type: "move",
-      playerId: moverId,
-      path: [{ x: 6, y: 6 }],
-    });
+    const { response, mover } = await moveMover([{ x: 6, y: 6 }]);
 
     expect(response.ok).toBe(true);
-    const mover = fixtureValue(
-      fixtureValue(response.snapshot.teams[0]).players.find(
-        (p) => p.id === moverId
-      )
-    );
     expect(mover.position).toEqual({ x: 6, y: 6 });
   });
 });

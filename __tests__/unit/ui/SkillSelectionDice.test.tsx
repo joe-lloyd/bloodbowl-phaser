@@ -1,5 +1,6 @@
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
+import { mountInto } from "../../utils/reactMount";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PendingDevelopmentPanel } from "../../../src/ui/components/TeamManagement/PendingDevelopmentPanel";
 import {
@@ -7,16 +8,16 @@ import {
   saveTeams,
   setTeamRepository,
 } from "../../../src/game/managers/TeamManager";
-import { RNGService } from "../../../src/services/rng/RNGService";
+import { HeadlessGame } from "../../../src/headless/HeadlessGame";
+import { EventBus } from "../../../src/services/EventBus";
+import { ServiceContainer } from "../../../src/services/ServiceContainer";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { RosterName, type Team } from "../../../src/types/Team";
 import { SkillCategory, SkillType } from "../../../src/types/Skills";
 import { createComputerTeam } from "../../fixtures/computerTeam";
 
-const playRoll = vi.hoisted(() => vi.fn<[HTMLElement, unknown], unknown>());
-vi.mock("../../../src/ui/dice/diceScene", () => ({ playRoll }));
-
 const NAMED = [SkillType.DAUNTLESS, SkillType.FRENZY, SkillType.KICK];
+const SEED_WHOSE_D3_IS_TWO = 1;
 
 function readyForD3(named: readonly SkillType[] = NAMED): Team {
   const team = createComputerTeam({
@@ -55,17 +56,13 @@ describe("rolling a Skill Selection D3", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    playRoll.mockReset();
-    playRoll.mockReturnValue({
-      landed: Promise.resolve([]),
-      stop: vi.fn(),
-      still: () => null,
+    const game = new HeadlessGame({ seed: 1 });
+    ServiceContainer.initialize({
+      eventBus: new EventBus(),
+      teams: [game.ctx.teams[0], game.ctx.teams[1]],
+      seed: SEED_WHOSE_D3_IS_TWO,
     });
-    vi.spyOn(Math, "random").mockReturnValue(0.4);
-    vi.spyOn(RNGService.prototype, "rollDie").mockReturnValue(2);
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
@@ -75,7 +72,7 @@ describe("rolling a Skill Selection D3", () => {
     });
     container.remove();
     setTeamRepository(null);
-    vi.restoreAllMocks();
+    ServiceContainer.reset();
   });
 
   async function open(team: Team) {
@@ -118,21 +115,17 @@ describe("rolling a Skill Selection D3", () => {
     expect(container.textContent).toContain("Roll D3");
   });
 
-  it("throws a doubled D6 once the result is saved, then names the skill", async () => {
+  it("learns the skill its D3 names once the roll is saved", async () => {
     await saveTeams([readyForD3()]);
     const team = fixtureValue(loadTeams()[0]);
     await rollD3(team);
     await vi.waitFor(
       async () => {
         await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-        expect(container.textContent).toContain("learned Frenzy");
+        expect(container.textContent).toContain("learned Frenzy (D3 rolled 2)");
       },
       { timeout: 4500 }
     );
-    expect(playRoll.mock.calls[0]?.[1]).toMatchObject({
-      kind: "d6",
-      values: [4],
-    });
     expect(fixtureValue(loadTeams()[0]).pendingDevelopment).toEqual([]);
   });
 
@@ -143,14 +136,12 @@ describe("rolling a Skill Selection D3", () => {
       saveTeams: () => Promise.reject(new Error("Cloud offline")),
       deleteTeam: () => undefined,
     });
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
     const team = structuredClone(stored);
     await rollD3(team);
 
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       "Cloud offline"
     );
-    expect(playRoll).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="roll-tray"]')).toBeNull();
     expect(team).toEqual(stored);
     expect(stored.pendingDevelopment).toMatchObject([
@@ -187,7 +178,7 @@ describe("rolling a Skill Selection D3", () => {
     await rollD3(structuredClone(fixtureValue(library[0])));
 
     await press("Let them go");
-    expect(playRoll).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="roll-tray"]')).toBeNull();
     expect(fixtureValue(library[0]).pendingDevelopment).toMatchObject([
       { id: "offer" },
     ]);

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
-import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario, type PlayerPlacement } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
@@ -11,11 +10,12 @@ import {
   hasCondition,
 } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
-import type {
-  CommandResponse,
-  EmittedEvent,
-} from "../../src/headless/protocol";
-import { forceDice } from "../utils/test-helpers";
+import { SCENARIOS } from "../../src/data/scenarios";
+import {
+  declareBlock,
+  declareBlockAndChoose,
+  startSession,
+} from "../utils/headless-session";
 
 function scenario(
   team1: PlayerPlacement[],
@@ -37,20 +37,7 @@ function scenario(
 }
 
 function session(setup: Scenario, dice: number[]) {
-  const game = new HeadlessGame({ scenario: setup, seed: 1 });
-  forceDice(game.ctx.rng, dice);
-  const events: EmittedEvent[] = [];
-  const run = async (command: unknown): Promise<CommandResponse> => {
-    const response = await game.execute(command);
-    events.push(...response.events);
-    return response;
-  };
-  const rolled = () =>
-    events
-      .filter((e) => e.name === "diceRoll")
-      .map(
-        (e) => z.object({ description: z.string() }).parse(e.data).description
-      );
+  const { game, events, run, rolled } = startSession(setup, 1, dice);
   const triggered = (skill: SkillType) =>
     events
       .filter(
@@ -60,31 +47,27 @@ function session(setup: Scenario, dice: number[]) {
             .skill === skill
       )
       .map((e) => z.object({ effect: z.string() }).parse(e.data).effect);
-  return { game, run, rolled, triggered };
+  return {
+    game,
+    run,
+    rolled,
+    triggered,
+    attacker: game.ctx.teams[0].players[0],
+    defender: game.ctx.teams[1].players[0],
+  };
 }
 
 describe("Brawler", () => {
   it("is not offered on the Block of a Blitz", async () => {
-    const { game, run, rolled, triggered } = session(
+    const { run, rolled, triggered, attacker, defender } = session(
       scenario(
         [{ playerIndex: 0, x: 10, y: 5, skills: [SkillType.BRAWLER] }],
         [{ playerIndex: 0, x: 11, y: 5 }]
       ),
       [2, 3]
     );
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "blitz",
-    });
-    const roll = await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
+    const roll = await declareBlock(run, { attacker, defender }, "blitz");
     await run({
       type: "brawler-reroll-block",
       attackerId: fixtureValue(attacker).id,
@@ -99,7 +82,7 @@ describe("Brawler", () => {
   });
 
   it("re-rolls only once per activation, across Frenzy's two Blocks", async () => {
-    const { game, run, rolled, triggered } = session(
+    const { run, rolled, triggered, attacker, defender } = session(
       scenario(
         [
           {
@@ -113,19 +96,8 @@ describe("Brawler", () => {
       ),
       [2, 3, 2, 3]
     );
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
+    await declareBlock(run, { attacker, defender }, "block");
     await run({
       type: "brawler-reroll-block",
       attackerId: fixtureValue(attacker).id,
@@ -152,34 +124,21 @@ describe("Brawler", () => {
   });
 });
 
+const boxedDefenders = fixtureValue(
+  SCENARIOS.find((s) => s.id === "chain-push-grab-open")
+).setup.team2Placements;
+
 const grabScenario = (targetSkills: SkillType[] = []) =>
   scenario(
     [{ playerIndex: 0, x: 9, y: 5, skills: [SkillType.GRAB] }],
-    [
-      { playerIndex: 0, x: 10, y: 5, skills: targetSkills },
-      { playerIndex: 1, x: 9, y: 4 },
-      { playerIndex: 2, x: 11, y: 4 },
-      { playerIndex: 3, x: 11, y: 5 },
-      { playerIndex: 4, x: 9, y: 6 },
-      { playerIndex: 5, x: 10, y: 6 },
-      { playerIndex: 6, x: 11, y: 6 },
-    ]
+    [{ playerIndex: 0, x: 10, y: 5, skills: targetSkills }, ...boxedDefenders.slice(1)]
   );
 
 async function grabPush(setup: Scenario, action: "block" | "blitz") {
   const s = session(setup, [3, 3]);
   const attacker = s.game.ctx.teams[0].players[0];
   const defender = s.game.ctx.teams[1].players[0];
-  await s.run({
-    type: "declare-action",
-    playerId: fixtureValue(attacker).id,
-    action,
-  });
-  await s.run({
-    type: "block",
-    attackerId: fixtureValue(attacker).id,
-    defenderId: fixtureValue(defender).id,
-  });
+  await declareBlock(s.run, { attacker, defender }, action);
   const pushed = await s.run({ type: "choose-block-result", index: 0 });
   return { ...s, pushed, attacker, defender };
 }
@@ -255,27 +214,15 @@ describe("Grab", () => {
 
 describe("Eye Gouge", () => {
   it("is not applied when the target stands firm", async () => {
-    const { game, run, rolled, triggered } = session(
+    const { run, rolled, triggered, attacker, defender } = session(
       scenario(
         [{ playerIndex: 0, x: 10, y: 5, skills: [SkillType.EYE_GOUGE] }],
         [{ playerIndex: 0, x: 11, y: 5, skills: [SkillType.STAND_FIRM] }]
       ),
       [3]
     );
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    const reaction = await run({ type: "choose-block-result", index: 0 });
+    const reaction = await declareBlockAndChoose(run, { attacker, defender }, "block");
     expect(reaction.pendingDecision).toMatchObject({
       type: "reaction",
       skill: SkillType.STAND_FIRM,
@@ -306,17 +253,7 @@ describe("Eye Gouge", () => {
     const attacker = game.ctx.teams[0].players[0];
     const [defender, , chained] = game.ctx.teams[1].players;
 
-    await run({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    await run({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(defender).id,
-    });
-    await run({ type: "choose-block-result", index: 0 });
+    await declareBlockAndChoose(run, { attacker, defender }, "block");
     await run({ type: "choose-push-direction", x: 11, y: 5 });
     await run({ type: "choose-push-direction", x: 12, y: 5 });
 

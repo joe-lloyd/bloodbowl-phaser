@@ -20,67 +20,48 @@ describe("FoulController", () => {
     foulController = new FoulController();
   });
 
-  describe("analyzeFoul", () => {
-    it("should calculate correct assists and modifier", () => {
-      const fouler = mockPlayer("fouler");
-      const target = mockPlayer("target");
-      target.teamId = "team-2";
-      target.gridPosition = { x: 5, y: 5 };
-      fouler.gridPosition = { x: 4, y: 5 };
+  it("counts the offensive assists and the modifier for a foul", () => {
+    const fouler = mockPlayer("fouler");
+    const target = mockPlayer("target");
+    target.teamId = "team-2";
+    target.gridPosition = { x: 5, y: 5 };
+    fouler.gridPosition = { x: 4, y: 5 };
 
-      const assistMatet = mockPlayer("assist");
-      assistMatet.gridPosition = { x: 5, y: 4 };
+    const assistMatet = mockPlayer("assist");
+    assistMatet.gridPosition = { x: 5, y: 4 };
 
-      const analysis = foulController.analyzeFoul(fouler, target, [
-        fouler,
-        target,
-        assistMatet,
-      ]);
-      expect(analysis.offensiveAssists.length).toBe(1);
-      expect(analysis.modifier).toBe(1);
-    });
+    const analysis = foulController.analyzeFoul(fouler, target, [
+      fouler,
+      target,
+      assistMatet,
+    ]);
+    expect(analysis.offensiveAssists.length).toBe(1);
+    expect(analysis.modifier).toBe(1);
   });
 
-  describe("resolveArmourRoll", () => {
-    it("should break armour when total + modifier >= AV", () => {
-      const target = mockPlayer("target");
-      const rolls = [4, 4];
-      const result = foulController.resolveArmourRoll(target, rolls, 0);
-      expect(result.broken).toBe(true);
-      expect(result.isNaturalDouble).toBe(true);
-    });
-
-    it("should not break armour when total + modifier < AV", () => {
-      const target = mockPlayer("target");
-      const rolls = [3, 4];
-      const result = foulController.resolveArmourRoll(target, rolls, 0);
-      expect(result.broken).toBe(false);
-      expect(result.isNaturalDouble).toBe(false);
-    });
+  it.each([
+    { label: "a total that meets the armour value", rolls: [4, 4], broken: true, natural: true },
+    { label: "a total under the armour value", rolls: [3, 4], broken: false, natural: false },
+  ])("resolves armour for $label", ({ rolls, broken, natural }) => {
+    const result = foulController.resolveArmourRoll(mockPlayer("target"), rolls, 0);
+    expect(result).toMatchObject({ broken, isNaturalDouble: natural });
   });
 
-  describe("resolveInjuryRoll", () => {
-    it("should identify doubles correctly", () => {
-      expect(foulController.resolveInjuryRoll([5, 5]).isNaturalDouble).toBe(
-        true
-      );
-      expect(foulController.resolveInjuryRoll([4, 5]).isNaturalDouble).toBe(
-        false
-      );
-    });
+  it("identifies doubles in an injury roll", () => {
+    expect(foulController.resolveInjuryRoll([5, 5]).isNaturalDouble).toBe(
+      true
+    );
+    expect(foulController.resolveInjuryRoll([4, 5]).isNaturalDouble).toBe(
+      false
+    );
   });
 
-  describe("resolveArgueTheCall", () => {
-    it("should return stay on 1-4", () => {
-      expect(
-        [1, 2, 3, 4].map((roll) => foulController.resolveArgueTheCall(roll))
-      ).toEqual(["stay", "stay", "stay", "stay"]);
-    });
-
-    it("should return swayed on 5-6", () => {
-      expect(
-        [5, 6].map((roll) => foulController.resolveArgueTheCall(roll))
-      ).toEqual(["swayed", "swayed"]);
-    });
+  it.each([
+    { label: "1-4", rolls: [1, 2, 3, 4], outcome: "stay" },
+    { label: "5-6", rolls: [5, 6], outcome: "swayed" },
+  ])("resolves argue the call on $label as $outcome", ({ rolls, outcome }) => {
+    expect(rolls.map((roll) => foulController.resolveArgueTheCall(roll))).toEqual(
+      rolls.map(() => outcome)
+    );
   });
 });

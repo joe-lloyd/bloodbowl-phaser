@@ -29,10 +29,8 @@ The report accepts `--allow-partial` for provisional progress. It validates game
 To reproduce the published acquisition exactly, use its frozen source archive and manifest. The resume fingerprint includes engine sources, catalogue TypeScript, the acquisition runner/builders, dependencies and TypeScript configuration; report, dashboard, documentation and probe edits do not invalidate a new acquisition. Paths use forward slashes in the digest on every host. Acquisition source changes still require a fresh output directory even when they preserve every variant and job. Older manifests retain the fingerprint algorithm in their archived source. No user library or public template is edited.
 
 ```sh
-pnpm exec vitest run __tests__/simulation/advanced-study.test.ts \
-  __tests__/simulation/catalogue-study.test.ts
 pnpm exec tsrs -p scripts/coach/advanced-study/tsconfig.json
-pnpm exec oxlint scripts/coach/advanced-study __tests__/simulation/advanced-study.test.ts
+pnpm exec oxlint scripts/coach/advanced-study
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \
   -s scripts/coach/advanced-study -p 'test_*.py'
 ```

@@ -91,7 +91,6 @@ Every roll's chance of success is known before it lands, so successes minus chan
 
 ```sh
 pnpm exec vitest run __tests__/simulation/skill-plans.test.ts \
-  __tests__/simulation/policy-study.test.ts \
   __tests__/headless/frenzy-second-block.test.ts
 pnpm exec tsrs --noEmit -p scripts/coach/policy-study/tsconfig.json
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover \

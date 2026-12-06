@@ -6,6 +6,14 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 import { SkillType } from "../../src/types/Skills";
+import type { EmittedEvent } from "../../src/headless/protocol";
+
+const DODGE_FAILS_SEED = 7;
+
+const triggeredSkills = (events: EmittedEvent[]) =>
+  events
+    .filter((e) => e.name === GameEventNames.SkillTriggered)
+    .map((e) => z.object({ skill: z.string() }).parse(e.data).skill);
 
 describe("reported gameplay bugs (engine regressions)", () => {
   it("Horns applies +1 Strength on a Blitz block and the dice reflect it", async () => {
@@ -45,26 +53,20 @@ describe("reported gameplay bugs (engine regressions)", () => {
       defenderId: fixtureValue(defender).id,
     });
 
-    expect(
-      blocked.events.some(
-        (e) =>
-          e.name === GameEventNames.SkillTriggered &&
-          z.object({ skill: z.string() }).parse(e.data).skill ===
-            SkillType.HORNS
-      )
-    ).toBe(true);
+    expect(triggeredSkills(blocked.events)).toContain(SkillType.HORNS);
 
     const rolled = blocked.events.find(
       (e) => e.name === GameEventNames.BlockDiceRolled
     );
-    expect(rolled).toBeDefined();
     expect(
       z.object({ numDice: z.number() }).parse(fixtureValue(rolled).data).numDice
     ).toBe(2);
     expect(blocked.pendingDecision?.type).toBe("block-dice");
-    if (blocked.pendingDecision?.type === "block-dice") {
-      expect(blocked.pendingDecision.options).toHaveLength(2);
-    }
+    expect(
+      z
+        .object({ options: z.array(z.unknown()) })
+        .parse(blocked.pendingDecision).options
+    ).toHaveLength(2);
   });
 
   it("a failed Dodge offers a reroll whose sources include the Dodge skill (accept, not decline-only)", async () => {
@@ -84,42 +86,41 @@ describe("reported gameplay bugs (engine regressions)", () => {
       },
     };
 
-    let offered = false;
-    for (let seed = 1; seed <= 100 && !offered; seed++) {
-      const game = new HeadlessGame({ scenario, seed });
+    const game = new HeadlessGame({ scenario, seed: DODGE_FAILS_SEED });
+    game.ctx.teams[0].rerolls = 0;
+    const dodger = fixtureValue(game.snapshot().teams[0]).players[0];
+    await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(dodger).id,
+      action: "move",
+    });
+    const moved = await game.execute({
+      type: "move",
+      playerId: fixtureValue(dodger).id,
+      path: [{ x: 15, y: 3 }],
+    });
 
-      game.ctx.teams[0].rerolls = 0;
-      const dodger = fixtureValue(game.snapshot().teams[0]).players[0];
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(dodger).id,
-        action: "move",
-      });
-      const moved = await game.execute({
-        type: "move",
-        playerId: fixtureValue(dodger).id,
-        path: [{ x: 15, y: 3 }],
-      });
-      const pending = moved.pendingDecision;
-      if (pending?.type !== "reroll" || pending.rollKind !== "dodge") continue;
+    expect(moved.pendingDecision).toMatchObject({
+      type: "reroll",
+      rollKind: "dodge",
+      skill: SkillType.DODGE,
+    });
+    expect(
+      z
+        .object({ sources: z.array(z.string()) })
+        .parse(moved.pendingDecision).sources
+    ).toEqual(["skill"]);
 
-      offered = true;
-
-      expect(pending.sources).toContain("skill");
-      expect(pending.skill).toBe(SkillType.DODGE);
-
-      const accepted = await game.execute({
-        type: "use-reroll",
-        accept: true,
-        source: "skill",
-      });
-      expect(accepted.ok).toBe(true);
-      expect(accepted.pendingDecision).toBeNull();
-      expect(
-        accepted.events.some((e) => e.name === GameEventNames.RerollUsed)
-      ).toBe(true);
-    }
-    expect(offered).toBe(true);
+    const accepted = await game.execute({
+      type: "use-reroll",
+      accept: true,
+      source: "skill",
+    });
+    expect(accepted.ok).toBe(true);
+    expect(accepted.pendingDecision).toBeNull();
+    expect(
+      accepted.events.some((e) => e.name === GameEventNames.RerollUsed)
+    ).toBe(true);
   });
 
   it("force-ending a turn mid-activation clears the stale declaration so the next team can act", async () => {

@@ -56,10 +56,7 @@ export async function bounceFrom(
   return game.ctx.gameService.getState().balls[0].at;
 }
 
-export async function blockAndPush(
-  game: HeadlessGame,
-  push: { x: number; y: number }
-) {
+export async function declareFirstBlock(game: HeadlessGame) {
   const attacker = fixtureValue(game.ctx.teams[0].players[0]);
   const defender = fixtureValue(game.ctx.teams[1].players[0]);
   await game.execute({
@@ -72,12 +69,40 @@ export async function blockAndPush(
     attackerId: attacker.id,
     defenderId: defender.id,
   });
+  return { attacker, defender };
+}
+
+export async function blockAndPush(
+  game: HeadlessGame,
+  push: { x: number; y: number }
+) {
+  const { attacker, defender } = await declareFirstBlock(game);
   const offered = await game.execute({ type: "choose-block-result", index: 0 });
   const response = await game.execute({
     type: "choose-push-direction",
     ...push,
   });
   return { attacker, defender, offered, response };
+}
+
+export function blockScenario(
+  id: string,
+  name: string,
+  team1: PlayerPlacement[]
+): Scenario {
+  return {
+    id,
+    name,
+    description: "",
+    setup: {
+      team1Placements: team1,
+      team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
+      activeTeam: "team1",
+      phase: GamePhase.PLAY,
+      subPhase: SubPhase.TURN_RECEIVING,
+      ballPosition: { x: 1, y: 1 },
+    },
+  };
 }
 
 export const PUSH = 3;

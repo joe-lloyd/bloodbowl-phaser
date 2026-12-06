@@ -1,9 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { computeStandings, generateRoundRobin } from "../../src/competition/logic";
-import type { CompetitionEntrant, CompetitionFixture, LeagueDoc } from "../../src/competition/types";
+import type { CompetitionFixture, LeagueDoc } from "../../src/competition/types";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";
+import { expectNoSideways } from "../../__tests__/utils/e2eLayout";
+import { localEntrants, seedLeagueStorage } from "../../__tests__/utils/leagueSeeds";
 
 const ROSTERS = [
   [RosterName.HUMAN, "Altdorf Reavers"],
@@ -24,14 +26,7 @@ function finishedSeason() {
     team.treasury = 200_000;
     return team;
   });
-  const entrants: CompetitionEntrant[] = teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
+  const entrants = localEntrants(teams);
   const fixtures = generateRoundRobin(entrants);
   for (const fixture of fixtures) play(fixture);
   const league: LeagueDoc = {
@@ -53,18 +48,9 @@ function finishedSeason() {
 
 async function openFinishedLeague(page: Page) {
   await page.goto("/build-team");
-  await page.evaluate(({ teams, league }) => {
-    localStorage.clear();
-    localStorage.setItem("bloodbowl_teams", JSON.stringify(teams));
-    localStorage.setItem("bloodbowl_competitions", JSON.stringify({ [`league:${league.id}`]: league }));
-  }, finishedSeason());
+  await seedLeagueStorage(page, finishedSeason());
   await page.goto("/leagues/off-season");
   await expect(page.getByRole("heading", { name: "Season end", exact: true })).toBeVisible();
-}
-
-async function expectNoSideways(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 const redraftButtons = (page: Page) => page.getByRole("button", { name: "Redraft", exact: true });
@@ -73,10 +59,10 @@ for (const device of [
   { label: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
   { label: "phone", viewport: { width: 390, height: 844 }, touch: true },
 ]) {
-  test.describe(`a league's off-season on a ${device.label}`, () => {
+  test.describe(`Run a league's off-season on a ${device.label}`, () => {
     test.use({ viewport: device.viewport, hasTouch: device.touch });
 
-    test("starts the play-offs from the top four", async ({ page }) => {
+    test("start the play-offs from the top four", async ({ page }) => {
       await openFinishedLeague(page);
 
       await page.getByRole("button", { name: "Start the play-offs" }).click();
@@ -89,7 +75,7 @@ for (const device of [
       await expect(page.getByRole("button", { name: "Go to the play-offs" })).toBeVisible();
     });
 
-    test("redrafts every team, then starts season 2", async ({ page }) => {
+    test("redraft every team, then start season 2", async ({ page }) => {
       await openFinishedLeague(page);
       const shot = (name: string) =>
         page.screenshot({ path: test.info().outputPath(`${device.label}-${name}.png`), fullPage: true });
@@ -106,8 +92,10 @@ for (const device of [
       await expectNoSideways(page);
       await shot("3-redraft");
 
-      for (let left = 4; left > 0; left--) {
-        if (left < 4) await redraftButtons(page).first().click();
+      await page.getByRole("button", { name: "Confirm the redraft" }).click();
+      await expect(redraftButtons(page)).toHaveCount(3);
+      for (const left of [3, 2, 1]) {
+        await redraftButtons(page).first().click();
         await page.getByRole("button", { name: "Confirm the redraft" }).click();
         await expect(redraftButtons(page)).toHaveCount(left - 1);
       }

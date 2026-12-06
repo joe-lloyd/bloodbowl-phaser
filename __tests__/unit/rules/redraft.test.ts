@@ -14,7 +14,7 @@ import {
 import { TeamFactory } from "../../../src/game/TeamFactory";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { InjuryType, type PlayerAdvancement } from "../../../src/types/Player";
-import { RosterName, type Team, playerValue } from "../../../src/types/Team";
+import { RosterName, type Team } from "../../../src/types/Team";
 import { SkillType, getSkill } from "../../../src/types/Skills";
 
 function leagueTeam(): Team {
@@ -77,7 +77,7 @@ describe("re-drafting between seasons", () => {
   it("buys a player back at their value plus 20,000 for each season played", () => {
     const player = fixtureValue(leagueTeam().players[0]);
     player.seasons = 2;
-    expect(rehirePrice(player)).toBe(playerValue(player) + 40_000);
+    expect(rehirePrice(player)).toBe(90_000);
   });
 });
 
@@ -100,13 +100,12 @@ describe("applying a redraft", () => {
       rerolls: 1,
       cheerleaders: 0,
     };
-    const cost = redraftCost(team, choice);
 
     expect(applyRedraft(team, choice, 800_000)).toBeUndefined();
     expect(team.players.map((player) => player.id)).toEqual(choice.keep);
     expect(team.rerolls).toBe(1);
     expect(team.cheerleaders).toBe(0);
-    expect(team.treasury).toBe(800_000 - cost);
+    expect(team.treasury).toBe(560_000);
   });
 
   it("refuses a redraft over budget and changes nothing", () => {
@@ -162,7 +161,7 @@ describe("redraft edge cases", () => {
 
     expect(applyRedraft(team, choice, 800_000)).toBeUndefined();
     expect(team.rerolls).toBe(2);
-    expect(team.treasury).toBe(800_000 - redraftCost(team, choice));
+    expect(team.treasury).toBe(190_000);
   });
 
   it("lets a club keep twelve players, its extra player included", () => {

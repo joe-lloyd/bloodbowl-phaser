@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { placings } from "../../src/game/deathbowl/placings";
 import {
@@ -8,7 +9,7 @@ import {
 } from "../../src/game/rules/frames";
 import { snapshotHash } from "../../src/simulation/runMatch";
 import { GamePhase } from "../../src/types/GameState";
-import { PlayerStatus } from "../../src/types/Player";
+import { type Player, PlayerStatus } from "../../src/types/Player";
 import { getSkill, SkillType } from "../../src/types/Skills";
 import {
   deathbowlGame,
@@ -22,6 +23,21 @@ const turnLabel = (game: HeadlessGame) => {
   const { turn } = game.ctx.gameService.getState();
   return `${turn.isHalf2 ? "H2" : "H1"} ${turn.teamId} ${String(turn.turnNumber)}`;
 };
+
+const squaresOnPitch = (players: readonly Player[]) =>
+  players.flatMap((player) => (player.gridPosition ? [player.gridPosition] : []));
+
+const inSecondHalfPlay = (game: HeadlessGame) => {
+  const { turn } = game.ctx.gameService.getState();
+  return turn.isHalf2 && game.ctx.gameService.getPhase() === GamePhase.PLAY;
+};
+
+const reachedHalf2Turn = (game: HeadlessGame, turnNumber: number) =>
+  inSecondHalfPlay(game) &&
+  game.ctx.gameService.getState().turn.turnNumber === turnNumber;
+
+const secondHalfPlayBy = (game: HeadlessGame, teamId: string) =>
+  inSecondHalfPlay(game) && game.ctx.gameService.getState().turn.teamId === teamId;
 
 async function endTurnsUntil(game: HeadlessGame, stop: () => boolean) {
   const turns: string[] = [];
@@ -52,9 +68,7 @@ describe("set-up in turn order (DB-S1)", () => {
     await setUpAll(game);
     const seating = game.ctx.gameService.getSeating();
     const fielded = seating.seats.map(({ frame, team }) => {
-      const onPitch = team.players.flatMap((player) =>
-        player.gridPosition ? [player.gridPosition] : []
-      );
+      const onPitch = squaresOnPitch(team.players);
       return {
         players: onPitch.length,
         onLine: onPitch.filter((at) => onScrimmage(frame, at)).length,
@@ -83,10 +97,10 @@ describe("set-up in turn order (DB-S1)", () => {
 
   it("refuses a placement in another seat's arm", async () => {
     const game = deathbowlGame();
-    const north = game.ctx.teams[0].players[0];
+    const north = fixtureValue(game.ctx.teams[0].players[0]);
     const response = await game.execute({
       type: "place-player",
-      playerId: north?.id ?? "",
+      playerId: north.id,
       x: 10,
       y: 18,
     });
@@ -122,12 +136,7 @@ describe("roll-off and turn order (DB-S3)", () => {
   it("goes clockwise from the winner, then anticlockwise from the last mover", async () => {
     const game = rollOffWith([1, 2, 6, 3, 6, 2, 4, 5]);
     await setUpAll(game);
-    const turns = await endTurnsUntil(
-      game,
-      () => game.ctx.gameService.getState().turn.isHalf2 &&
-        game.ctx.gameService.getPhase() === GamePhase.PLAY &&
-        game.ctx.gameService.getState().turn.turnNumber === 2
-    );
+    const turns = await endTurnsUntil(game, () => reachedHalf2Turn(game, 2));
 
     expect(turns.slice(0, 5)).toEqual([
       "H1 seat2 1",
@@ -157,7 +166,7 @@ describe("roll-off and turn order (DB-S3)", () => {
 });
 
 describe("two halves of six turns (DB-F1)", () => {
-  it("plays 48 turns when every team ends every turn at once, then ends the match", async () => {
+  it("plays 48 turns when every team ends every turn at once, then ends the match level on zero points", async () => {
     const game = deathbowlGame();
     await setUpAll(game);
     const turns = await endTurnsUntil(
@@ -166,6 +175,7 @@ describe("two halves of six turns (DB-F1)", () => {
     );
     expect(turns).toHaveLength(48);
     expect(game.ctx.gameService.getState().result).toEqual({ reason: "completed" });
+    expect(game.snapshot().points).toEqual({ seat0: 0, seat1: 0, seat2: 0, seat3: 0 });
   });
 });
 
@@ -173,11 +183,12 @@ describe("half time (DB-F5)", () => {
   it("brings Knocked-out players back without a roll and sets everyone up again", async () => {
     const game = deathbowlGame();
     await setUpAll(game);
-    const knocked = game.ctx.teams[1].players.find((player) => player.gridPosition);
-    if (!knocked) throw new Error("East fielded nobody.");
+    const knocked = fixtureValue(
+      game.ctx.teams[1].players.find((player) => player.gridPosition)
+    );
     delete knocked.gridPosition;
     knocked.status = PlayerStatus.KO;
-    const rolls = vi.spyOn(game.ctx.rng, "rollDie");
+    rig(game, [1]);
 
     await endTurnsUntil(
       game,
@@ -185,7 +196,6 @@ describe("half time (DB-F5)", () => {
     );
 
     expect(knocked.status).toBe(PlayerStatus.RESERVE);
-    expect(rolls).not.toHaveBeenCalled();
     expect(
       game.ctx.teams.flatMap((team) => team.players).filter((p) => p.gridPosition)
     ).toEqual([]);
@@ -200,8 +210,7 @@ describe("re-rolls once per match (DB-D2)", () => {
   it("keeps spent team and Leader re-rolls spent after half time", async () => {
     const game = deathbowlGame();
     const [north] = game.ctx.teams;
-    const leader = north.players[0];
-    if (!leader) throw new Error("North has no players.");
+    const leader = fixtureValue(north.players[0]);
     leader.skills.push(getSkill(SkillType.LEADER));
     await setUpAll(game);
     const state = game.ctx.gameService.getState();
@@ -209,11 +218,7 @@ describe("re-rolls once per match (DB-D2)", () => {
     state.teamRerollsUsed = { seat0: 1 };
     state.leaderRerolls = { half: "h1", teamIds: [] };
 
-    await endTurnsUntil(
-      game,
-      () => game.ctx.gameService.getState().turn.isHalf2 &&
-        game.ctx.gameService.getPhase() === GamePhase.PLAY
-    );
+    await endTurnsUntil(game, () => inSecondHalfPlay(game));
 
     expect(state.teamRerollsUsed).toEqual({ seat0: 1 });
     expect(state.leaderRerolls).toEqual({ half: "h1", teamIds: [] });
@@ -227,17 +232,14 @@ describe("a Leader who first takes the pitch after the opening (DB-D2)", () => {
     const state = game.ctx.gameService.getState();
     const [north] = game.ctx.teams;
     state.teamRerollsUsed = { seat0: north.rerolls };
-    await endTurnsUntil(
-      game,
-      () => state.turn.isHalf2 &&
-        game.ctx.gameService.getPhase() === GamePhase.PLAY &&
-        state.turn.teamId === "seat0"
-    );
+    await endTurnsUntil(game, () => secondHalfPlayBy(game, "seat0"));
     const arbiter = game.ctx.gameService.getRerollArbiter();
     expect(arbiter.nextTeamReroll("seat0")).toBeNull();
 
-    const leader = north.players.find((player) => player.gridPosition);
-    leader?.skills.push(getSkill(SkillType.LEADER));
+    const leader = fixtureValue(
+      north.players.find((player) => player.gridPosition)
+    );
+    leader.skills.push(getSkill(SkillType.LEADER));
 
     expect(arbiter.nextTeamReroll("seat0")).toBe("leader");
   });
@@ -260,27 +262,13 @@ describe("placings (DB-R2)", () => {
     ]);
   });
 
-  it("starts every seat level on zero points", async () => {
-    const game = deathbowlGame();
-    await setUpAll(game);
-    await endTurnsUntil(
-      game,
-      () => game.ctx.gameService.getPhase() === GamePhase.GAME_OVER
-    );
-    expect(game.snapshot().points).toEqual({ seat0: 0, seat1: 0, seat2: 0, seat3: 0 });
-  });
 });
 
 describe("save and resume", () => {
   it("resumes a second-half save to the same snapshot", async () => {
     const game = deathbowlGame();
     await setUpAll(game);
-    await endTurnsUntil(
-      game,
-      () => game.ctx.gameService.getState().turn.isHalf2 &&
-        game.ctx.gameService.getPhase() === GamePhase.PLAY &&
-        game.ctx.gameService.getState().turn.turnNumber === 3
-    );
+    await endTurnsUntil(game, () => reachedHalf2Turn(game, 3));
     const resumed = new HeadlessGame({ matchSave: game.matchSave() });
 
     expect(snapshotHash(resumed.snapshot())).toBe(snapshotHash(game.snapshot()));

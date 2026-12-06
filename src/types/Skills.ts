@@ -285,11 +285,3 @@ export function migrateSkill(raw: {
   console.warn(message);
   return null;
 }
-
-export function migrateSkills(
-  raw: { type: string; parameter?: string | number }[]
-): Skill[] {
-  return raw
-    .map((skill) => migrateSkill(skill))
-    .filter((skill): skill is Skill => skill !== null);
-}

@@ -67,7 +67,7 @@ const PANEL_MARGIN_PX = 24;
 
 const TEAM_MAX_ZOOM = 42 / ISO.tileHeight;
 
-export function clearArea(
+function clearArea(
   width: number,
   height: number,
   panels: ScreenRect[]

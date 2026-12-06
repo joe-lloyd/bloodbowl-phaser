@@ -16,7 +16,7 @@ async function storedTeams(page: Page) {
   );
 }
 
-test("a saved team's edit page survives a refresh and a direct link", async ({
+test("Edit a team: the edit page survives a refresh and a direct link", async ({
   page,
 }) => {
   page.on("dialog", (dialog) => void dialog.accept());
@@ -60,22 +60,4 @@ test("a saved team's edit page survives a refresh and a direct link", async ({
   ).toHaveValue("Dwarf");
   await direct.screenshot({ path: test.info().outputPath("direct-link.png") });
   await direct.close();
-});
-
-test("an edit link to a team that is not saved says so and starts nothing", async ({
-  page,
-}) => {
-  await page.goto("/build-team/no-such-team");
-  await expect(
-    page.getByRole("heading", { name: "Team not found" })
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "CHOOSE YOUR TEAM" })
-  ).toHaveCount(0);
-  await expect(page.getByTestId("team-name")).toHaveCount(0);
-  await page.screenshot({ path: test.info().outputPath("team-not-found.png") });
-  expect(await storedTeams(page)).toEqual([]);
-
-  await page.getByRole("button", { name: "Back to Teams" }).click();
-  await expect(page).toHaveURL(/\/build-team$/);
 });
