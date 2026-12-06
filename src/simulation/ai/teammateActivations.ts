@@ -34,7 +34,13 @@ import {
   standing,
   toGoal,
 } from "./board";
-import { type RollTarget, d6, knockdownCasualty } from "./chance";
+import {
+  type RollTarget,
+  d6,
+  fallCasualtyChance,
+  knockdownCasualty,
+} from "./chance";
+import { teamShare } from "./threatTargets";
 import { type Route, routesFor, withTeamReroll } from "./routes";
 import { blockFrom, struckValue, targetValue } from "./blockActivations";
 import { memoOn, serialOf } from "./boardMemo";
@@ -50,6 +56,7 @@ import {
 const THROW_REACH = 6;
 const SWOOP_REACH = 3;
 const THROWER_SQUARES = 2;
+const AIM_SHORTLIST = 4;
 
 export const throwReach = (mate: Player): number =>
   THROW_REACH + (hasSkill(mate.skills, SkillType.SWOOP) ? SWOOP_REACH : 0);
@@ -174,6 +181,7 @@ interface Launch {
   mode: TeamMateMode;
   swoop?: SwoopFacing;
   route: Route | null;
+  near: boolean;
 }
 
 function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
@@ -380,6 +388,27 @@ interface ComingDownArgs {
   odds: ThrowOdds;
   bullseye: boolean;
   swoop: SwoopFacing | undefined;
+  near: boolean;
+}
+
+const nearCache = new Map<string, ReadonlyMap<number, number>>();
+function nearFrom(aim: Square): ReadonlyMap<number, number> {
+  const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}`;
+  const known = nearCache.get(cacheKey);
+  if (known) return known;
+  const out = new Map<number, number>([[key(aim), 1 / 2]]);
+  for (const [dx, dy] of DIRECTIONS) {
+    const at = { x: aim.x + dx, y: aim.y + dy };
+    const k = onPitch(at) ? key(at) : CROWD;
+    out.set(k, (out.get(k) ?? 0) + 1 / 16);
+  }
+  nearCache.set(cacheKey, out);
+  return out;
+}
+
+function spreadOf({ aim, swoop, near }: ComingDownArgs): ReadonlyMap<number, number> {
+  if (swoop) return swoopFrom(aim, swoop);
+  return near ? nearFrom(aim) : scatterFrom(aim);
 }
 
 export const cellAt = (cell: number) => ({
@@ -387,9 +416,10 @@ export const cellAt = (cell: number) => ({
   y: Math.floor(cell / pitchWidth()),
 });
 
-function comingDown({ aim, from, odds, bullseye, swoop }: ComingDownArgs): Descent[] {
+function comingDown(args: ComingDownArgs): Descent[] {
+  const { aim, from, odds, bullseye } = args;
   const out = fumbledLandings(from, odds);
-  const cells = swoop ? swoopFrom(aim, swoop) : scatterFrom(aim);
+  const cells = spreadOf(args);
   for (const [superb, p] of [
     [true, odds.superb],
     [false, odds.subpar],
@@ -407,7 +437,7 @@ function comingDown({ aim, from, odds, bullseye, swoop }: ComingDownArgs): Desce
 const DESCENT_CACHE_LIMIT = 50_000;
 const descentCache = new Map<string, Descent[]>();
 
-function descentsFor({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[] {
+function descentsFor({ thrower, aim, swoop, near }: Launch, odds: ThrowOdds): Descent[] {
   const bullseye = hasSkill(thrower.skills, SkillType.BULLSEYE);
   const cacheKey = [
     pitchWidth(),
@@ -415,6 +445,7 @@ function descentsFor({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[
     key(thrower.gridPosition),
     key(aim),
     swoop ?? "",
+    near,
     bullseye,
     odds.superb,
     odds.subpar,
@@ -424,7 +455,14 @@ function descentsFor({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[
   const known = descentCache.get(cacheKey);
   if (known) return known;
   if (descentCache.size >= DESCENT_CACHE_LIMIT) descentCache.clear();
-  const made = comingDown({ aim, from: thrower.gridPosition, odds, bullseye, swoop });
+  const made = comingDown({
+    aim,
+    from: thrower.gridPosition,
+    odds,
+    bullseye,
+    swoop,
+    near,
+  });
   descentCache.set(cacheKey, made);
   return made;
 }
@@ -441,7 +479,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
   const { thrower, aim, mode, route } = launch;
   const carrying = carrierOf(board)?.id === mate.id;
   const odds = throwOdds(board, launch);
-  const hurt = injuryRiskValue(c, mate);
+  const hurt = downedCost(c, mate, carrying);
 
   const last = board.turnsLeft === 0;
   const turnover = last ? 0 : c.turnover;
@@ -543,7 +581,7 @@ export function bestLaunch({
   const facings = hasSkill(mate.skills, SkillType.SWOOP)
     ? [undefined, ...SWOOP_FACINGS]
     : [undefined];
-  const launches = teamMateModes(thrower).flatMap((mode) =>
+  const rough = teamMateModes(thrower).flatMap((mode) =>
     shortThrowAims(thrower.gridPosition)
       .filter((aim) => ahead(aim))
       .flatMap((aim) =>
@@ -554,18 +592,19 @@ export function bestLaunch({
             mode,
             ...(swoop && { swoop }),
             route: route ?? null,
+            near: swoop === undefined,
           })
         )
       )
   );
+  const price = (launch: Launch) => throwAt({ c, launch, mate, landing });
+  const shortlist = rough
+    .map((launch) => ({ launch, value: price(launch).value }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, AIM_SHORTLIST);
   let best: Activation | null = null;
-  for (const launch of launches) {
-    const plan = throwAt({
-      c: c,
-      launch: launch,
-      mate: mate,
-      landing: landing,
-    });
+  for (const { launch } of shortlist) {
+    const plan = price({ ...launch, near: false });
     if (!best || plan.value > best.value) best = plan;
   }
   return best;
@@ -625,6 +664,25 @@ function launchesOf(c: Context, thrower: Player, mate: Player): Activation[] {
     movedThrow(c, { thrower, mate, landing, route })
   );
   return [here, ...moved].filter((plan): plan is Activation => plan !== null);
+}
+
+const downedCosts = memoOn<number>();
+
+const downedCost = (c: Context, mate: Player, carrying: boolean): number =>
+  downedCosts(
+    c.board,
+    `${String(serialOf(mate))}|${String(carrying)}|${String(c.casualty)}|${String(serialOf(c.w))}`,
+    () => downedCostOf(c, mate, carrying)
+  );
+
+function downedCostOf(c: Context, mate: Player, carrying: boolean): number {
+  const scorer = teamShare(c.board.ours, mate).scorer;
+  const role = carrying ? 0 : c.w.scorerDown * scorer;
+  return (
+    injuryRiskValue(c, mate) +
+    role +
+    fallCasualtyChance(mate) * (c.casualty + c.w.scorerOut * scorer)
+  );
 }
 
 const lethalFlight = (mate: Player, victim: Player): boolean =>
