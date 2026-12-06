@@ -83,6 +83,8 @@ async function playOut(id: string, clubId: string): Promise<CompetitionDoc> {
 const offersOf = (team: Team) =>
   (team.pendingDevelopment ?? []).filter((entry) => entry.kind === "drafted-player-offer");
 
+const scoutedCount = (team: Team) => offersOf(team).length + (team.draftHistory?.length ?? 0);
+
 describe("a club's tournament against computer teams", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -104,9 +106,9 @@ describe("a club's tournament against computer teams", () => {
   });
 
   it.each([
-    ["keeps the offer", 2_000_000],
-    ["keeps the scouted player gone", 0],
-  ])("%s when the results screen saves the final's team", async (_label, treasury) => {
+    ["keeps the offer", 2_000_000, true],
+    ["keeps the scouted player gone", 0, false],
+  ])("%s when the results screen saves the final's team", async (_label, treasury, starKept) => {
     const club = await starClub();
     const tournament = await knockout(club);
     const inFinal = fixtureValue(getTeamById(club.id));
@@ -120,9 +122,8 @@ describe("a club's tournament against computer teams", () => {
     await saveTeam(matchCopy);
 
     const saved = fixtureValue(getTeamById(club.id));
-    const scouted = offersOf(saved).length + (saved.draftHistory?.length ?? 0);
-    expect(scouted).toBe(1);
-    expect(saved.players.some((player) => player.id === star)).toBe(treasury > 0);
+    expect(scoutedCount(saved)).toBe(1);
+    expect(saved.players.some((player) => player.id === star)).toBe(starKept);
     expect(saved.activeCompetitionId).toBeUndefined();
   });
 

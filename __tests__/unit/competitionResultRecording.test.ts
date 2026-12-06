@@ -40,9 +40,10 @@ beforeEach(() => {
 });
 
 describe("competition result orchestration", () => {
-  it("updates standings and owned team records exactly once", async () => {
+  it("updates standings, owned team records and first-match activation exactly once", async () => {
     const teams = [team("home"), team("away")];
     saveTeams(teams);
+    expect(teams.every((candidate) => candidate.firstMatchPlayedAt == null)).toBe(true);
     const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
       id: `local:${snapshot.id}`,
       teamId: snapshot.id,
@@ -86,6 +87,8 @@ describe("competition result orchestration", () => {
       losses: 1,
       touchdowns: 1,
     });
+    expect(saved.find((candidate) => candidate.id === "home")?.firstMatchPlayedAt).toEqual(expect.any(Number));
+    expect(saved.find((candidate) => candidate.id === "away")?.firstMatchPlayedAt).toEqual(expect.any(Number));
   });
 
   it("keeps the Dedicated Fans each team ended the game on", async () => {
@@ -185,51 +188,6 @@ describe("competition result orchestration", () => {
       draws: 0,
       touchdowns: 1,
     });
-  });
-
-  it("activates both teams on their first recorded fixture (team-lifecycle-modes)", async () => {
-    const teams = [team("home2"), team("away2")];
-    saveTeams(teams);
-    expect(teams.every((t) => t.firstMatchPlayedAt == null)).toBe(true);
-
-    const entrants: CompetitionEntrant[] = teams.map((snapshot, index) => ({
-      id: `local:${snapshot.id}`,
-      teamId: snapshot.id,
-      ownerUid: null,
-      name: snapshot.name,
-      rosterName: snapshot.rosterName,
-      seed: index + 1,
-    }));
-    const fixtures = generateRoundRobin(entrants);
-    const league: LeagueDoc = {
-      id: "season2",
-      type: "league",
-      name: "Season2",
-      organizerUid: null,
-      participantUids: [],
-      status: "active",
-      entrants,
-      fixtures,
-      standings: computeStandings(entrants, fixtures),
-      points: { win: 3, draw: 1, loss: 0 },
-      createdAt: 1,
-      updatedAt: 1,
-    };
-    await saveCompetition(league);
-    await recordCompetitionFixture(
-    {
-      context: {
-        competitionType: "league",
-        competitionId: league.id,
-        fixtureId: fixtureValue(fixtures[0]).id,
-      },homeScore: 2,awayScore: 1
-    }    );
-
-    const saved = loadTeams();
-    const home = saved.find((candidate) => candidate.id === "home2");
-    const away = saved.find((candidate) => candidate.id === "away2");
-    expect(home?.firstMatchPlayedAt).toEqual(expect.any(Number));
-    expect(away?.firstMatchPlayedAt).toEqual(expect.any(Number));
   });
 
   it.each([

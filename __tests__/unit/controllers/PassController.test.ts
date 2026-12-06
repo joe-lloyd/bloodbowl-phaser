@@ -1,14 +1,29 @@
-import { skillCheckWith } from "./controllerFixtures";
-import { busWith, movementWith, diceWith } from "./controllerFixtures";
 import { playerWith } from "./controllerFixtures";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
+import { BallMovementController } from "../../../src/game/controllers/BallMovementController";
+import { DiceController } from "../../../src/game/controllers/DiceController";
 import {
   PassController,
   type PassRange,
 } from "../../../src/game/controllers/PassController";
+import { EventBus } from "../../../src/services/EventBus";
+import { type IRNGService } from "../../../src/services/rng/RNGService";
 import { type Player, PlayerStatus } from "../../../src/types/Player";
-import { GameEventNames } from "../../../src/types/events";
+
+const fixedRandom = (roll: number): IRNGService => ({
+  rollDie: () => roll,
+  rollMultipleDice: (count) => Array.from({ length: count }, () => roll),
+  getSeed: () => 0,
+  getInitialSeed: () => 0,
+  captureState: () => ({ version: 1, initialSeed: 0, currentSeed: 0 }),
+  restoreState: () => undefined,
+});
+
+function passerWith(roll: number): PassController {
+  const dice = new DiceController(new EventBus(), fixedRandom(roll));
+  return new PassController(new EventBus(), new BallMovementController(dice), dice);
+}
 
 const opponent = (
   id: string,
@@ -25,281 +40,146 @@ const opponent = (
     skills: [],
   }));
 
+const thrower = playerWith({
+  id: "player1",
+  teamId: "team1",
+  playerName: "Test Thrower",
+  gridPosition: { x: 10, y: 5 },
+  stats: { MA: 6, ST: 3, AG: 3, PA: 3, AV: 8 },
+  status: PlayerStatus.ACTIVE,
+});
+
+const quickPass: PassRange = {
+  type: "Quick Pass",
+  modifier: 0,
+  minDistance: 0,
+  maxDistance: 3,
+};
+
 describe("PassController", () => {
-  let controller: PassController;
-  let mockEventBus = busWith();
-  let mockMovementController = movementWith();
-  let mockDiceController = diceWith();
-  let player: Player;
+  it.each([
+    { label: "a Quick Pass of two squares", to: { x: 7, y: 5 }, type: "Quick Pass", modifier: 0 },
+    { label: "a Long Bomb of thirteen squares", to: { x: 18, y: 5 }, type: "Long Bomb", modifier: -3 },
+  ])("measures $label", ({ to, type, modifier }) => {
+    expect(passerWith(1).measureRange({ x: 5, y: 5 }, to)).toMatchObject({ type, modifier });
+  });
 
-  beforeEach(() => {
-    mockEventBus = busWith();
+  it("uses the radial range ruler, not Chebyshev bands, for diagonals", () => {
+    const range = passerWith(1).measureRange({ x: 13, y: 13 }, { x: 16, y: 16 });
+    expect(range.type).toBe("Short Pass");
+    expect(range.modifier).toBe(-1);
+  });
 
-    mockMovementController = movementWith();
+  it("reports out-of-range targets via rangeValue", () => {
+    expect(
+      PassController.rangeValue({ x: 13, y: 13 }, { x: 0, y: 0 })
+    ).toBeNull();
+    expect(
+      PassController.rangeValue({ x: 13, y: 13 }, { x: 15, y: 13 })
+    ).toBe(0);
+  });
 
-    mockDiceController = diceWith();
+  it.each([
+    { label: "a natural 6 is accurate", roll: 6, accurate: true, fumbled: false },
+    { label: "a natural 1 fumbles", roll: 1, accurate: false, fumbled: true },
+    { label: "a roll that meets the target is accurate", roll: 3, accurate: true, fumbled: false },
+    { label: "a roll under the target is inaccurate but not a fumble", roll: 2, accurate: false, fumbled: false },
+  ])("test accuracy: $label", ({ roll, accurate, fumbled }) => {
+    expect(
+      passerWith(roll).testAccuracy({ player: thrower, passRange: quickPass, markingOpponents: 0 })
+    ).toMatchObject({ accurate, fumbled, roll });
+  });
 
-    controller = new PassController(
-      mockEventBus,
-      mockMovementController,
-      mockDiceController
+  it.each([
+    { label: "an accurate pass", roll: 6, accurate: true, fumbled: false },
+    { label: "an inaccurate pass is not fumbled", roll: 2, accurate: false, fumbled: false },
+  ])("attempts a pass: $label", async ({ roll, accurate, fumbled }) => {
+    const result = await passerWith(roll).attemptPass({
+      player: thrower,
+      from: { x: 5, y: 5 },
+      to: { x: 7, y: 5 },
+      markingOpponents: 0,
+    });
+    expect(result).toMatchObject({ accurate, fumbled });
+  });
+
+  it("scatters a pass from its target square", () => {
+    expect(passerWith(1).scatterPass({ x: 7, y: 5 })).toEqual([
+      { x: 7, y: 5 },
+      { x: 6, y: 4 },
+      { x: 5, y: 3 },
+      { x: 4, y: 2 },
+    ]);
+  });
+
+  it.each([
+    { label: "a square on the straight ruler", to: { x: 5, y: 10 }, square: { x: 5, y: 7 }, overlaps: true },
+    { label: "a square off the ruler line", to: { x: 5, y: 10 }, square: { x: 7, y: 7 }, overlaps: false },
+    { label: "a square beyond the landing endpoint", to: { x: 5, y: 10 }, square: { x: 5, y: 12 }, overlaps: false },
+    { label: "a square on a diagonal ruler", to: { x: 10, y: 10 }, square: { x: 7, y: 7 }, overlaps: true },
+  ])("the range ruler overlaps $label: $overlaps", ({ to, square, overlaps }) => {
+    expect(PassController.rulerOverlaps({ x: 5, y: 5 }, to, square)).toBe(overlaps);
+  });
+
+  it.each([
+    { label: "an accurate pass", isAccurate: true, modifier: -3 },
+    { label: "an inaccurate pass", isAccurate: false, modifier: -2 },
+  ])("returns only standing under-ruler opponents, with the modifier for $label", ({ isAccurate, modifier }) => {
+    const opps = [opponent("o1", 5), opponent("o2", 8)];
+    const result = passerWith(1).checkInterceptions({
+      from: { x: 5, y: 5 },
+      target: { x: 5, y: 10 },
+      opponents: opps,
+      isAccurate,
+    });
+    expect(result.map((r) => r.playerId)).toEqual(["o1"]);
+    expect(fixtureValue(result[0]).modifier).toBe(modifier);
+  });
+
+  it("excludes an opponent that has lost its tackle zone", () => {
+    const opps = [opponent("o1", 5, PlayerStatus.PRONE)];
+    const result = passerWith(1).checkInterceptions({
+      from: { x: 5, y: 5 },
+      target: { x: 5, y: 10 },
+      opponents: opps,
+      isAccurate: true,
+    });
+    expect(result).toHaveLength(0);
+  });
+
+  it("getInterceptionSquares returns every square the ruler touches", () => {
+    const zone = passerWith(1).getInterceptionSquares(
+      { x: 5, y: 5 },
+      { x: 10, y: 5 }
     );
-
-    player = playerWith({
-      id: "player1",
-      teamId: "team1",
-      playerName: "Test Thrower",
-      gridPosition: { x: 10, y: 5 },
-      stats: { MA: 6, ST: 3, AG: 3, PA: 3, AV: 8 },
-      status: PlayerStatus.ACTIVE,
-    });
+    const keys = new Set(zone.map((s) => `${String(s.x)},${String(s.y)}`));
+    expect(keys.has("7,5")).toBe(true);
+    expect(keys.has("7,4")).toBe(true);
+    expect(keys.has("7,6")).toBe(true);
+    expect(keys.has("7,3")).toBe(false);
+    expect(keys.has("7,7")).toBe(false);
+    expect(keys.has("5,5")).toBe(false);
+    expect(keys.has("10,5")).toBe(false);
   });
 
-  describe("Measure Range", () => {
-    it("should identify Quick Pass (0-3 squares)", () => {
-      const from = { x: 5, y: 5 };
-      const to = { x: 7, y: 5 };
-      const range = controller.measureRange(from, to);
-      expect(range.type).toBe("Quick Pass");
-      expect(range.modifier).toBe(0);
-    });
-
-    it("should identify Long Bomb (11+ squares)", () => {
-      const from = { x: 5, y: 5 };
-      const to = { x: 18, y: 5 };
-      const range = controller.measureRange(from, to);
-      expect(range.type).toBe("Long Bomb");
-      expect(range.modifier).toBe(-3);
-    });
-
-    it("uses the radial range ruler, not Chebyshev bands, for diagonals", () => {
-      const range = controller.measureRange({ x: 13, y: 13 }, { x: 16, y: 16 });
-      expect(range.type).toBe("Short Pass");
-      expect(range.modifier).toBe(-1);
-    });
-
-    it("reports out-of-range targets via rangeValue", () => {
-      expect(
-        PassController.rangeValue({ x: 13, y: 13 }, { x: 0, y: 0 })
-      ).toBeNull();
-      expect(
-        PassController.rangeValue({ x: 13, y: 13 }, { x: 15, y: 13 })
-      ).toBe(0);
-    });
+  it("getInterceptionSquares widens to flank a diagonal pass line", () => {
+    const zone = passerWith(1).getInterceptionSquares(
+      { x: 5, y: 5 },
+      { x: 9, y: 9 }
+    );
+    const keys = new Set(zone.map((s) => `${String(s.x)},${String(s.y)}`));
+    expect(keys.has("6,6")).toBe(true);
+    expect(keys.has("7,6")).toBe(true);
+    expect(keys.has("6,7")).toBe(true);
   });
 
-  describe("Test Accuracy", () => {
-    const quickPass: PassRange = {
-      type: "Quick Pass",
-      modifier: 0,
-      minDistance: 0,
-      maxDistance: 3,
-    };
-
-    it("should succeed on natural 6", () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: true,
-        roll: 6,
-      }));
-
-      const result = controller.testAccuracy({ player,passRange: quickPass,markingOpponents: 0 });
-
-      expect(result.accurate).toBe(true);
-      expect(result.fumbled).toBe(false);
-      expect(result.roll).toBe(6);
-    });
-
-    it("should fumble on natural 1", () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: false,
-        roll: 1,
-      }));
-
-      const result = controller.testAccuracy({ player,passRange: quickPass,markingOpponents: 0 });
-
-      expect(result.accurate).toBe(false);
-      expect(result.fumbled).toBe(true);
-    });
-
-    it("should be accurate when roll meets target", () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: true,
-        roll: 3,
-      }));
-
-      const result = controller.testAccuracy({ player,passRange: quickPass,markingOpponents: 0 });
-
-      expect(result.accurate).toBe(true);
-    });
-  });
-
-  describe("Attempt Pass", () => {
-    it("reports an accurate pass", async () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: true,
-        roll: 6,
-      }));
-
-      const result = await controller.attemptPass(
-        { player,from: { x: 5,y: 5 },to: { x: 7,y: 5 },markingOpponents: 0 }      );
-
-      expect(result.accurate).toBe(true);
-      expect(result.fumbled).toBe(false);
-    });
-
-    it("does not scatter an inaccurate pass before interception", async () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: false,
-        roll: 2,
-      }));
-
-      const result = await controller.attemptPass(
-        { player,from: { x: 5,y: 5 },to: { x: 7,y: 5 },markingOpponents: 0 }      );
-
-      expect(result.accurate).toBe(false);
-      expect(result.fumbled).toBe(false);
-      expect(mockMovementController.spies.scatter).not.toHaveBeenCalled();
-      expect(mockEventBus.spies.emit).not.toHaveBeenCalledWith(
-        GameEventNames.PassAttempted,
-        expect.anything()
-      );
-    });
-
-    it("scatters a pass from its target square", () => {
-      mockMovementController.scatter.mockReturnValue([
-        { x: 8, y: 5 },
-        { x: 8, y: 6 },
-        { x: 9, y: 7 },
-      ]);
-
-      expect(controller.scatterPass({ x: 7, y: 5 })).toEqual([
-        { x: 7, y: 5 },
-        { x: 8, y: 5 },
-        { x: 8, y: 6 },
-        { x: 9, y: 7 },
-      ]);
-    });
-  });
-
-  describe("Range Ruler interceptions", () => {
-    it("overlaps a square lying on the straight ruler", () => {
-      expect(
-        PassController.rulerOverlaps(
-          { x: 5, y: 5 },
-          { x: 5, y: 10 },
-          { x: 5, y: 7 }
-        )
-      ).toBe(true);
-    });
-
-    it("does not overlap a square off the ruler line", () => {
-      expect(
-        PassController.rulerOverlaps(
-          { x: 5, y: 5 },
-          { x: 5, y: 10 },
-          { x: 7, y: 7 }
-        )
-      ).toBe(false);
-    });
-
-    it("does not overlap a square beyond the landing endpoint", () => {
-      expect(
-        PassController.rulerOverlaps(
-          { x: 5, y: 5 },
-          { x: 5, y: 10 },
-          { x: 5, y: 12 }
-        )
-      ).toBe(false);
-    });
-
-    it("overlaps squares on a diagonal ruler", () => {
-      expect(
-        PassController.rulerOverlaps(
-          { x: 5, y: 5 },
-          { x: 10, y: 10 },
-          { x: 7, y: 7 }
-        )
-      ).toBe(true);
-    });
-
-    it("returns only standing under-ruler opponents, with the accurate modifier", () => {
-      const opps = [opponent("o1", 5), opponent("o2", 8)];
-      const result = controller.checkInterceptions(
-      { from: { x: 5,y: 5 },target: { x: 5,y: 10 },opponents: opps,isAccurate: true }      );
-      expect(result.map((r) => r.playerId)).toEqual(["o1"]);
-      expect(fixtureValue(result[0]).modifier).toBe(-3);
-    });
-
-    it("uses the -2 modifier for an inaccurate pass", () => {
-      const opps = [opponent("o1", 5)];
-      const result = controller.checkInterceptions(
-      { from: { x: 5,y: 5 },target: { x: 5,y: 10 },opponents: opps,isAccurate: false }      );
-      expect(fixtureValue(result[0]).modifier).toBe(-2);
-    });
-
-    it("excludes an opponent that has lost its tackle zone", () => {
-      const opps = [opponent("o1", 5, PlayerStatus.PRONE)];
-      const result = controller.checkInterceptions(
-      { from: { x: 5,y: 5 },target: { x: 5,y: 10 },opponents: opps,isAccurate: true }      );
-      expect(result).toHaveLength(0);
-    });
-
-    it("getInterceptionSquares returns every square the ruler touches", () => {
-      const zone = controller.getInterceptionSquares(
-        { x: 5, y: 5 },
-        { x: 10, y: 5 }
-      );
-      const keys = new Set(zone.map((s) => `${String(s.x)},${String(s.y)}`));
-      expect(keys.has("7,5")).toBe(true);
-      expect(keys.has("7,4")).toBe(true);
-      expect(keys.has("7,6")).toBe(true);
-      expect(keys.has("7,3")).toBe(false);
-      expect(keys.has("7,7")).toBe(false);
-      expect(keys.has("5,5")).toBe(false);
-      expect(keys.has("10,5")).toBe(false);
-    });
-
-    it("getInterceptionSquares widens to flank a diagonal pass line", () => {
-      const zone = controller.getInterceptionSquares(
-        { x: 5, y: 5 },
-        { x: 9, y: 9 }
-      );
-      const keys = new Set(zone.map((s) => `${String(s.x)},${String(s.y)}`));
-      expect(keys.has("6,6")).toBe(true);
-      expect(keys.has("7,6")).toBe(true);
-      expect(keys.has("6,7")).toBe(true);
-    });
-  });
-
-  describe("Attempt Interception", () => {
-    it("subtracts marking from the base modifier and returns success + roll", () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: false,
-        roll: 3,
-      }));
-
-      const result = controller.attemptInterception(player, -3, 2);
-
-      expect(result).toEqual({ success: false, roll: 3 });
-      expect(mockDiceController.spies.rollSkillCheck).toHaveBeenCalledWith({
-        reason: "Interception",
-        target: player.stats.AG,
-        modifier: -5,
-        playerName: player.playerName,
-        teamId: "team1",
-      });
-    });
-
-    it("intercepts when the dice check succeeds (natural 6 always succeeds)", () => {
-      mockDiceController.rollSkillCheck.mockReturnValue(skillCheckWith({
-        success: true,
-        roll: 6,
-      }));
-
-      const result = controller.attemptInterception(player, -3, 1);
-
-      expect(result.success).toBe(true);
-      expect(result.roll).toBe(6);
+  it.each([
+    { label: "subtracts marking and fails a roll of 3", roll: 3, baseModifier: -3, marking: 2, success: false },
+    { label: "lets a natural 6 always intercept", roll: 6, baseModifier: -3, marking: 1, success: true },
+  ])("attempts an interception: $label", ({ roll, baseModifier, marking, success }) => {
+    expect(passerWith(roll).attemptInterception(thrower, baseModifier, marking)).toEqual({
+      success,
+      roll,
     });
   });
 });

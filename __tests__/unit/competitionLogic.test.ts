@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -42,7 +42,6 @@ function cupOf(ids: string[]): TournamentDoc {
 
 describe("single-elimination brackets", () => {
   it("pairs deterministic seeds and advances winners to a champion", () => {
-    vi.spyOn(Date, "now").mockReturnValue(123);
     const entrants = ["one", "two", "three", "four"].map((id, index) =>
       entrant(id, index + 1)
     );
@@ -110,24 +109,19 @@ describe("single-elimination brackets", () => {
   });
 
   it.each([
-    [{ home: 2, away: 2 }, "a tied shoot-out"],
-    [{ home: 3, away: 1 }, "fewer than five roll-offs"],
-  ])("refuses %o, %s", (penalties) => {
-    expect(() =>
-      recordTournamentResult(
-        { tournament: cupOf(["one","two"]),fixtureId: "round-1-match-1",homeScore: 0,awayScore: 0,penalties }      )
-    ).toThrow(/five roll-offs/);
-  });
-
-  it("refuses Penalties after a game someone won", () => {
+    { label: "a tied shoot-out", homeScore: 0, awayScore: 0, penalties: { home: 2, away: 2 }, message: /five roll-offs/ },
+    { label: "a shoot-out with fewer than five roll-offs", homeScore: 0, awayScore: 0, penalties: { home: 3, away: 1 }, message: /five roll-offs/ },
+    { label: "Penalties after a game someone won", homeScore: 2, awayScore: 1, penalties: { home: 3, away: 2 }, message: /level/ },
+  ])("refuses $label", ({ homeScore, awayScore, penalties, message }) => {
     expect(() =>
       recordTournamentResult({
-          tournament: cupOf(["one","two"]),fixtureId: "round-1-match-1",homeScore: 2,awayScore: 1,penalties: {
-            home: 3,
-            away: 2,
-          }
-        })
-    ).toThrow(/level/);
+        tournament: cupOf(["one", "two"]),
+        fixtureId: "round-1-match-1",
+        homeScore,
+        awayScore,
+        penalties,
+      })
+    ).toThrow(message);
   });
 
   it("automatically advances a seeded bye", () => {
@@ -161,7 +155,7 @@ describe("round robin and standings", () => {
     );
   });
 
-  it("computes points and score-difference tiebreakers from results", () => {
+  it("computes win and draw points from results", () => {
     const entrants = [
       entrant("one", 1),
       entrant("two", 2),

@@ -33,6 +33,14 @@ import { RNGService } from "../../../src/services/rng/RNGService";
 import { RosterName, type Team, calculateTeamValue } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
+const seasonsOf = (player: { seasons?: number }) => player.seasons ?? 0;
+
+const roundOneRivalFixtures = (league: CompetitionDoc, clubEntrantId: string) =>
+  league.fixtures.filter(
+    (fixture) =>
+      fixture.round === 1 && ![fixture.homeEntrantId, fixture.awayEntrantId].includes(clubEntrantId)
+  );
+
 function seeded(seed: number): () => number {
   const rng = new RNGService(seed);
   return () => (rng.rollDie(1000) - 1) / 1000;
@@ -120,7 +128,7 @@ describe("a club's league seasons", () => {
     for (const entrant of league.entrants) {
       const team = fixtureValue(getTeamById(entrant.teamId));
       expect(team.activeCompetitionId).toBe(league.id);
-      expect(team.club).toBeDefined();
+      expect(team.club).toEqual(expect.any(Object));
     }
     expect(homeLeagueOf(fixtureValue(getTeamById(club.id)))).toEqual({
       season: 1,
@@ -193,7 +201,7 @@ describe("a club's league seasons", () => {
       .filter((id) => id !== club.id);
     for (const id of rivalIds) {
       const rival = fixtureValue(getTeamById(id));
-      expect(rival.players.every((player) => (player.seasons ?? 0) <= 1)).toBe(true);
+      expect(rival.players.every((player) => seasonsOf(player) <= 1)).toBe(true);
       expect(rival.players.some((player) => player.seasons === 1)).toBe(true);
       expect(calculateTeamValue(rival)).toBeLessThanOrEqual(CLUB_REDRAFT_CAP);
     }
@@ -369,9 +377,7 @@ describe("a season of mixed game types", () => {
       () => 0.1
     );
     const clubEntrant = fixtureValue(league.entrants.find((entrant) => entrant.teamId === club.id));
-    for (const fixture of league.fixtures) {
-      if (fixture.round !== 1) continue;
-      if ([fixture.homeEntrantId, fixture.awayEntrantId].includes(clubEntrant.id)) continue;
+    for (const fixture of roundOneRivalFixtures(league, clubEntrant.id)) {
       await recordCompetitionFixture({
         context: fixtureContext({ competition: league, fixtureId: fixture.id, playedVia: "reported" }),
         homeScore: 1,
@@ -384,7 +390,7 @@ describe("a season of mixed game types", () => {
       clubEntrant.id
     );
     expect(roundTypes(withdrawn)[0]).toEqual(["sevens"]);
-    expect(fixtureValue(roundTypes(withdrawn)[1])[0]).toBeDefined();
+    expect(["sevens", "street-bowl"]).toContain(fixtureValue(roundTypes(withdrawn)[1])[0]);
   });
 
   it("lifts a computer club below 750k for Gutter Bowl and leaves other teams alone", async () => {

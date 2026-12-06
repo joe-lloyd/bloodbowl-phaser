@@ -14,6 +14,12 @@ import { createCompetition } from "../../../src/competition/create";
 import { finishedLeague, seeded } from "../../utils/finishedLeague";
 import { computerRedraftChoice } from "../../../src/game/rules/redraft";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import type { CompetitionDoc, LeagueDoc } from "../../../src/competition/types";
+
+function leagueOf(competition: CompetitionDoc): LeagueDoc {
+  if (competition.type !== "league") throw new Error("not a league");
+  return competition;
+}
 
 describe("a local league's next season", () => {
   beforeEach(() => {
@@ -71,8 +77,7 @@ describe("a local league's next season", () => {
       await confirmLeagueRedraft(team.id, computerRedraftChoice(current, budget));
       expect(getTeamById(team.id)?.pendingRedraft).toBeUndefined();
     }
-    const ready = fixtureValue(await getCompetition("league", league.id));
-    if (ready.type !== "league") throw new Error("not a league");
+    const ready = leagueOf(fixtureValue(await getCompetition("league", league.id)));
     expect(waitingForRedraft(ready)).toEqual([]);
 
     const next = await startNextSeason(ready);
@@ -86,7 +91,7 @@ describe("a local league's next season", () => {
       league.entrants.map((entrant) => entrant.teamId)
     );
     const old = fixtureValue(await getCompetition("league", league.id));
-    expect(old.type === "league" && old.nextSeasonId).toBe(next.id);
+    expect(leagueOf(old).nextSeasonId).toBe(next.id);
   });
 
   it("drops a team deleted during the off-season and starts the season without it", async () => {
@@ -96,8 +101,7 @@ describe("a local league's next season", () => {
     const current = fixtureValue(getTeamById(anvils.id));
     const budget = pendingRedraftBudget(current, fixtureValue(current.pendingRedraft));
     await confirmLeagueRedraft(anvils.id, computerRedraftChoice(current, budget));
-    const ready = fixtureValue(await getCompetition("league", league.id));
-    if (ready.type !== "league") throw new Error("not a league");
+    const ready = leagueOf(fixtureValue(await getCompetition("league", league.id)));
 
     expect(waitingForRedraft(ready)).toEqual([]);
     const next = await startNextSeason(ready);
