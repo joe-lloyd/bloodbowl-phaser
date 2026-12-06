@@ -101,12 +101,13 @@ export class ActionPresentation {
     const pixelPath = data.path.map((step) =>
       this.scene.pitch.getPixelPosition(step.x, step.y)
     );
+    const moved = sprite.queueMove();
     sprite.motion = sprite.motion
       .then(() => this.dice.landed())
       .then(async () => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         this.moveBall(data, style);
-        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style });
+        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style }).finally(moved);
         this.scene.refreshDugouts();
         if (data.followUpData) {
           this.eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
@@ -115,7 +116,10 @@ export class ActionPresentation {
           });
         }
       })
-      .finally(acknowledge);
+      .finally(() => {
+        moved();
+        acknowledge();
+      });
   }
 
   private readonly onThrowGesture = (data: GameEventMap[typeof GameEventNames.PlayerThrowGesture]) => {
