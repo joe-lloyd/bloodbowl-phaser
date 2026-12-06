@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { execFileSync } from "node:child_process";
 import {
   createServer,
   type IncomingMessage,
@@ -54,6 +55,10 @@ tick();
 const coverage = coverageReader({
   fleetRuns: path.join(path.dirname(env.fleet), "runs"),
   runs: runsDir,
+  head: execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: REPOSITORY,
+    encoding: "utf8",
+  }).trim(),
 });
 const handle = trainingHandler({
   handlers: toolHandlers({ candidates, runs, training, coverage }),

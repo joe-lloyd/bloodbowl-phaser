@@ -196,7 +196,9 @@ it("shows a coverage run that finished while the app was open as the newest sour
   utimesSync(path.join(fleetReport, "merged.json"), written, written);
   openApp(handle);
   await eventually(() => {
-    expect(coverageLine()).toBe("2 matches from fleet/cov.");
+    expect(coverageLine()).toBe(
+      "2 matches from cov, played 2026-11-29 on an unknown commit."
+    );
   });
 
   await call("start_run", { kind: "coverage", gameType: "sevens", games: 8 });
@@ -210,7 +212,9 @@ it("shows a coverage run that finished while the app was open as the newest sour
   });
 
   await eventually(() => {
-    expect(coverageLine()).toBe("8 matches from run/coverage-20261128-120000.");
+    expect(coverageLine()).toMatch(
+      /^8 matches from coverage-20261128-120000, played \d{4}-\d{2}-\d{2} on an unknown commit\.$/
+    );
   });
 });
 
