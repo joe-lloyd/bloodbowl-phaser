@@ -18,7 +18,7 @@ import {
   standing,
   toGoal,
 } from "./board";
-import { EVALUATION_WEIGHTS } from "./evaluationWeights";
+import { EVALUATION_WEIGHTS, HAND_OVER_WEIGHTS } from "./evaluationWeights";
 
 export const FEATURES = [
   "half2",
@@ -216,4 +216,10 @@ export function evaluate(
     (value, n) => value + w[n] * f[n],
     board.lead + w.bias
   );
+}
+
+export function handOverScore(board: Board): number | null {
+  const type = board.gs.getState().gameType ?? DEFAULT_GAME_TYPE;
+  if (type === "deathbowl" || board.rivals.length !== 1) return null;
+  return evaluate(board, HAND_OVER_WEIGHTS);
 }

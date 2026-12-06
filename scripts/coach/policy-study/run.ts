@@ -154,6 +154,14 @@ const hardSamples = readHardSamples(flag("hard-samples", ""), {
   opponent,
 });
 
+const cutAtHandOver = args.includes("--hand-over-cut");
+const candidateHardSamples = readHardSamples(flag("candidate-hard-samples", ""), {
+  candidate: candidateKind,
+  opponent: "none",
+});
+if ((cutAtHandOver || candidateHardSamples !== null) && candidateKind !== "hard")
+  throw new Error("--hand-over-cut and --candidate-hard-samples need a Hard candidate");
+
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
   ? readFileSync(path.resolve(weightsFile), "utf8")
@@ -177,7 +185,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    hardSamples
+    { samples: candidateHardSamples ?? hardSamples, cutAtHandOver }
   );
 
 function atomic(file: string, data: unknown) {
@@ -279,6 +287,8 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
+  "cutAtHandOver",
+  "candidateHardSamples",
   "apothecaries",
   "jobs",
 ] as const;
@@ -488,6 +498,8 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
+    ...(cutAtHandOver && { cutAtHandOver }),
+    ...(candidateHardSamples !== null && { candidateHardSamples }),
     ...(apothecaries && { apothecaries }),
     workers,
     variants,

@@ -914,7 +914,7 @@ declaration.
 | Level    | Options | Samples | Deadline | Measured over mirrored games                               |
 | -------- | ------- | ------- | -------- | ---------------------------------------------------------- |
 | Standard | none    | none    | none     | The planner, with a game plan and close-call variety       |
-| Hard     | 4       | 8       | 1.5 s    | Against Hard with 2 samples: 54.7% ±3.8 over 400, +0.16 TD |
+| Hard     | 4       | 24, cut | 1.5 s    | Cut at 12 against full replies at 4: +0.24 [−1.92, +2.36] points share over 1,248 |
 | Legend   | 4       | 16      | 4 s      | Against Hard with 8 samples: 52.7% ±5.1 over 200, +0.10 TD |
 
 Each doubling of the samples buys less. Hard with 2 samples beat the planner,
@@ -933,6 +933,29 @@ touchdowns a game against 0.72.
 
 The bench plays `hard` and `legend` without the deadline, so its games can be
 repeated. The browser applies it.
+
+### Cutting the playout at the hand-over
+
+Since 6 December Hard's playouts stop when its turn passes to the opponent
+(`SearchBudget.cutAtHandOver`). The board at that moment is scored with
+`HAND_OVER_WEIGHTS` in `evaluationWeights.ts`: the 24 features of the
+position score, refitted to predict the score the full playout would have
+reached after the opponent's reply. A playout that ends in Hard's own turn,
+by a touchdown or the end of a half, is scored as before, and Deathbowl keeps
+the full reply. The reply was about two thirds of a playout, so the cut makes
+a search about three times cheaper, and Hard spends that on 24 samples
+instead of 8.
+
+The weights came from 919,187 hand-over boards logged in 273 Hard games
+across the four game types (`scripts/coach/value-net/`). A small network
+trained on the same boards on an RTX 3090 predicted the target 6% better,
+but chose no better: on 540 held-out declarations, a 32-sample full search
+was matched by Hard at 8 samples 61.9% of the time, by the refitted cut at
+24 samples 61.9%, and by the network's cut at 24 samples 58.5%. In the
+policy lab, the cut at 12 samples against full replies at 4 scored
++0.24 points share pooled, −1.92 to +2.36, with Street Bowl +3.53, Sevens
++0.32, Gutter −1.44 and Beach −1.44, none wholly below zero. Legend keeps
+the full reply: its budget has not been tested with the cut.
 
 In the browser the search runs on the page and shares its playouts over a
 pool of Web Workers, one for each core but the page's, up to eight

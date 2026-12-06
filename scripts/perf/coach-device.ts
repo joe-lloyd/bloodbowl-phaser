@@ -50,7 +50,7 @@ const cellPlan = (kind: "normal" | "vampire", samples: number): CellPlan => ({
 });
 
 const CELLS = new Map(
-  [4, 8].flatMap((samples) => [cellPlan("normal", samples), cellPlan("vampire", samples)]).map((cell) => [cell.name, cell])
+  [4, 8, 24].flatMap((samples) => [cellPlan("normal", samples), cellPlan("vampire", samples)]).map((cell) => [cell.name, cell])
 );
 
 const adb = (...args: string[]) => execFileSync("adb", ["-s", serial, ...args], { encoding: "utf8" });

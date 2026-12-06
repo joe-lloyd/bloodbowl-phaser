@@ -3,7 +3,7 @@ import { type Coach } from "../coach";
 import { randomCoach } from "../coaches/random";
 import { heuristicCoach } from "../coaches/heuristic";
 import { createPlannerCoach, plannerCoach } from "../ai/planner";
-import { BUDGETS, createSearchCoach } from "../ai/search";
+import { BUDGETS, createSearchCoach, withoutDeadline } from "../ai/search";
 import { parseWeights, type Weights } from "../ai/weights";
 import { createJevCoach, type JevStats } from "../coaches/jev";
 
@@ -33,10 +33,7 @@ export function makeCoach(
   if (name === "heuristic") return heuristicCoach;
   if (name === "hard" || name === "legend")
     return createSearchCoach({
-      budget: {
-        samples: BUDGETS[name].samples,
-        options: BUDGETS[name].options,
-      },
+      budget: withoutDeadline(BUDGETS[name]),
       ...(weightsFile && { weights: readWeights(weightsFile) }),
     });
   if (name === "planner")
