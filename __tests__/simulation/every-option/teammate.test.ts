@@ -91,6 +91,7 @@ const CASES: OptionCase[] = [
     gap: {
       planner:
         "on the last turn the planner runs a Strong Arm thrower into the end zone as a receiver, priced above the throw",
+      Hard: "a throw at the back column now scatters into the crowd instead of being held in the end zone, so Hard runs the Strong Arm thrower in as a receiver too",
     },
   },
   {
