@@ -119,7 +119,7 @@ function lineup(id: string, blueprint: SecretTeamBlueprint): Parsed<Lineup> {
   });
 }
 
-export const SECRET_TEAMS: readonly SecretTeam[] = Object.entries(
+const SECRET_TEAMS: readonly SecretTeam[] = Object.entries(
   SECRET_LEAGUE_FILES.teams
 )
   .filter(([, blueprint]) => !STANDARD_NAMES.includes(blueprint.name))

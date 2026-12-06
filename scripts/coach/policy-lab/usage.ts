@@ -93,7 +93,7 @@ interface Pending {
   turnsSince: number;
 }
 
-export async function usageOfTrace(file: string, id: string) {
+async function usageOfTrace(file: string, id: string) {
   const { recording, game } = openTrace(file);
   const rosters = [
     game.ctx.teams[0].rosterName,

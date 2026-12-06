@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -8,6 +9,8 @@ import {
 } from "../../src/competition/logic";
 import {
   type CompetitionEntrant,
+  type CompetitionFixture,
+  type Standing,
   type TournamentDoc,
 } from "../../src/competition/types";
 
@@ -42,7 +45,6 @@ function cupOf(ids: string[]): TournamentDoc {
 
 describe("single-elimination brackets", () => {
   it("pairs deterministic seeds and advances winners to a champion", () => {
-    vi.spyOn(Date, "now").mockReturnValue(123);
     const entrants = ["one", "two", "three", "four"].map((id, index) =>
       entrant(id, index + 1)
     );
@@ -110,24 +112,19 @@ describe("single-elimination brackets", () => {
   });
 
   it.each([
-    [{ home: 2, away: 2 }, "a tied shoot-out"],
-    [{ home: 3, away: 1 }, "fewer than five roll-offs"],
-  ])("refuses %o, %s", (penalties) => {
-    expect(() =>
-      recordTournamentResult(
-        { tournament: cupOf(["one","two"]),fixtureId: "round-1-match-1",homeScore: 0,awayScore: 0,penalties }      )
-    ).toThrow(/five roll-offs/);
-  });
-
-  it("refuses Penalties after a game someone won", () => {
+    { label: "a tied shoot-out", homeScore: 0, awayScore: 0, penalties: { home: 2, away: 2 }, message: /five roll-offs/ },
+    { label: "a shoot-out with fewer than five roll-offs", homeScore: 0, awayScore: 0, penalties: { home: 3, away: 1 }, message: /five roll-offs/ },
+    { label: "Penalties after a game someone won", homeScore: 2, awayScore: 1, penalties: { home: 3, away: 2 }, message: /level/ },
+  ])("refuses $label", ({ homeScore, awayScore, penalties, message }) => {
     expect(() =>
       recordTournamentResult({
-          tournament: cupOf(["one","two"]),fixtureId: "round-1-match-1",homeScore: 2,awayScore: 1,penalties: {
-            home: 3,
-            away: 2,
-          }
-        })
-    ).toThrow(/level/);
+        tournament: cupOf(["one", "two"]),
+        fixtureId: "round-1-match-1",
+        homeScore,
+        awayScore,
+        penalties,
+      })
+    ).toThrow(message);
   });
 
   it("automatically advances a seeded bye", () => {
@@ -142,48 +139,80 @@ describe("single-elimination brackets", () => {
   });
 });
 
+const pairOf = (fixture: CompetitionFixture) =>
+  [fixture.homeEntrantId, fixture.awayEntrantId]
+    .map(String)
+    .sort((x, y) => x.localeCompare(y))
+    .join(":");
+
+const entrantsOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => entrant(`e${String(index)}`, index + 1));
+
+const everyPair = (entrants: CompetitionEntrant[]) =>
+  entrants
+    .flatMap((home, index) => entrants.slice(index + 1).map((away) => [home.id, away.id].sort((x, y) => x.localeCompare(y)).join(":")))
+    .sort((x, y) => x.localeCompare(y));
+
+const seatsInRound = (fixtures: CompetitionFixture[], round: number) =>
+  fixtures.flatMap((fixture) =>
+    fixture.round === round ? [fixture.homeEntrantId, fixture.awayEntrantId] : []
+  );
+
+const scored = (fixture: CompetitionFixture, [home, away]: [number, number]): CompetitionFixture => ({
+  ...fixture,
+  status: "complete",
+  result: {
+    homeScore: home,
+    awayScore: away,
+    completedAt: 1,
+    ...(home > away && { winnerEntrantId: String(fixture.homeEntrantId) }),
+    ...(away > home && { winnerEntrantId: String(fixture.awayEntrantId) }),
+  },
+});
+
+const total = (table: Standing[], key: "played" | "wins" | "draws" | "losses" | "points") =>
+  table.reduce((sum, row) => sum + row[key], 0);
+
 describe("round robin and standings", () => {
-  it("schedules every pairing once, including odd entrant counts", () => {
-    const entrants = [
-      entrant("one", 1),
-      entrant("two", 2),
-      entrant("three", 3),
-    ];
-    const fixtures = generateRoundRobin(entrants);
-    expect(fixtures).toHaveLength(3);
-    const pairs = fixtures.map((fixture) =>
-      [fixture.homeEntrantId, fixture.awayEntrantId]
-        .sort((a, b) => String(a).localeCompare(String(b)))
-        .join(":")
-    );
-    expect(new Set(pairs)).toEqual(
-      new Set(["one:two", "one:three", "three:two"])
+  it("schedules every pairing exactly once, and nobody twice in a round, for any number of entrants", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 2, max: 12 }), (count) => {
+        const entrants = entrantsOf(count);
+        const fixtures = generateRoundRobin(entrants);
+        expect(fixtures.map((fixture) => pairOf(fixture)).sort((x, y) => x.localeCompare(y))).toEqual(everyPair(entrants));
+        const rounds = new Set(fixtures.map((fixture) => fixture.round));
+        for (const round of rounds) {
+          const seats = seatsInRound(fixtures, round);
+          expect(new Set(seats).size).toBe(seats.length);
+        }
+      })
     );
   });
 
-  it("computes points and score-difference tiebreakers from results", () => {
-    const entrants = [
-      entrant("one", 1),
-      entrant("two", 2),
-      entrant("three", 3),
-    ];
-    const fixtures = generateRoundRobin(entrants);
-    fixtureValue(fixtures[0]).status = "complete";
-    fixtureValue(fixtures[0]).result = {
-      homeScore: 2,
-      awayScore: 0,
-      winnerEntrantId: fixtureValue(fixtureValue(fixtures[0]).homeEntrantId),
-      completedAt: 1,
-    };
-    fixtureValue(fixtures[1]).status = "complete";
-    fixtureValue(fixtures[1]).result = {
-      homeScore: 1,
-      awayScore: 1,
-      completedAt: 1,
-    };
+  it("keeps the table consistent with the results, whatever they are", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 8 }).chain((count) =>
+          fc.tuple(
+            fc.constant(count),
+            fc.array(fc.tuple(fc.integer({ min: 0, max: 4 }), fc.integer({ min: 0, max: 4 })), {
+              minLength: (count * (count - 1)) / 2,
+              maxLength: (count * (count - 1)) / 2,
+            })
+          )
+        ),
+        ([count, scores]) => {
+          const entrants = entrantsOf(count);
+          const fixtures = generateRoundRobin(entrants).map((fixture, index) => scored(fixture, fixtureValue(scores[index])));
+          const table = computeStandings(entrants, fixtures);
+          const decided = scores.filter(([home, away]) => home !== away).length;
+          const level = scores.length - decided;
 
-    const table = computeStandings(entrants, fixtures);
-    expect(table[0]).toMatchObject({ wins: 1, draws: 1, points: 4 });
-    expect(table.reduce((sum, row) => sum + row.played, 0)).toBe(4);
+          expect(total(table, "played")).toBe(2 * scores.length);
+          expect([total(table, "wins"), total(table, "losses"), total(table, "draws")]).toEqual([decided, decided, 2 * level]);
+          expect(total(table, "points")).toBe(3 * decided + 2 * level);
+        }
+      )
+    );
   });
 });

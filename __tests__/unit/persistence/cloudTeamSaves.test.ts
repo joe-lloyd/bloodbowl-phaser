@@ -1,6 +1,8 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FirebaseError } from "firebase/app";
+import type * as AuthModule from "firebase/auth";
+import type * as FirestoreModule from "firebase/firestore";
 import { getDocsFromServer, runTransaction } from "firebase/firestore";
 import {
   CloudTeamRepository,
@@ -13,26 +15,19 @@ import { getComputerTeamTemplates, createComputerTeamFromTemplate } from "../../
 import { type Team } from "../../../src/types/Team";
 import { TeamBuilder } from "../../utils/test-builders";
 import { cloudDocuments, cloudWrites, network, resetTeamCloud } from "../../utils/fakeTeamCloud";
+import { firebaseAuth } from "../../utils/fakeFirebaseAuth";
+import { stubFirebaseEnv } from "../../utils/firebaseTestEnv";
 
-vi.mock("firebase/firestore", async () => {
+vi.mock("firebase/firestore", async (importOriginal) => {
+  const actual = await importOriginal<typeof FirestoreModule>();
   const fake = await import("../../utils/fakeTeamCloud");
-  return fake.firestoreFake;
+  return { ...actual, ...fake.firestoreFake };
 });
-const auth = vi.hoisted(() => {
-  const state: { listener: ((user: unknown) => void) | null } = { listener: null };
-  return state;
+vi.mock("firebase/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof AuthModule>();
+  const fake = await import("../../utils/fakeFirebaseAuth");
+  return { ...actual, ...fake.firebaseAuthFake };
 });
-vi.mock("../../../src/firebase/auth", () => ({
-  isAuthResolved: () => true,
-  subscribeToAuth: (listener: (user: unknown) => void) => {
-    auth.listener = listener;
-    return vi.fn();
-  },
-}));
-vi.mock("../../../src/firebase/config", () => ({
-  isFirebaseConfigured: () => true,
-  getDb: vi.fn(),
-}));
 
 const UID = "coach";
 const path = (id: string) => `users/${UID}/teams/${id}`;
@@ -61,6 +56,11 @@ beforeEach(() => {
   resetTeamCloud();
   localStorage.clear();
   vi.clearAllMocks();
+  stubFirebaseEnv();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("cloud team writes", () => {
@@ -251,7 +251,7 @@ describe("a signed-out library", () => {
     );
     const saved = repository.saveTeams([activeTeam("first", 55_000)]);
     await vi.waitFor(() => {
-      expect(runTransaction).toHaveBeenCalled();
+      expect(runTransaction).toHaveBeenCalledWith(expect.anything(), expect.any(Function));
     });
     repository.retire();
     refuse(new FirebaseError("permission-denied", "Signed out"));
@@ -265,7 +265,7 @@ describe("a signed-out library", () => {
 async function signedIn(teams: Team[]): Promise<void> {
   for (const team of teams) cloudDocuments.set(path(team.id), cloudDocument(team));
   connectTeamPersistenceToAuth(() => false);
-  fixtureValue(auth.listener)({ uid: UID });
+  fixtureValue(firebaseAuth.listener)({ uid: UID });
   await vi.waitFor(() => {
     expect(readTeamMirror(UID)).not.toBeNull();
   });

@@ -2,13 +2,21 @@ import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { planMoveLegs, stepRolls } from "../../src/game/rules/moveLegs";
+import {
+  planMoveLegs,
+  stepRolls,
+  type MoveLeg,
+} from "../../src/game/rules/moveLegs";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
 import { SkillType } from "../../src/types/Skills";
 import { GameEventNames } from "../../src/types/events";
 import type { Scenario } from "../../src/types/Scenario";
 import { forceDice } from "../utils/test-helpers";
+
+function previewRolls(leg: MoveLeg) {
+  return leg.risk ? stepRolls(leg.risk, leg.path[0]) : [];
+}
 
 function scenario(skills: SkillType[] = []): Scenario {
   return {
@@ -61,9 +69,7 @@ describe("Stunty dodge preview and resolution", () => {
         opponents: game.ctx.teams[1].players,
       }
     );
-    const preview = legs.flatMap((leg) =>
-      leg.risk ? stepRolls(leg.risk, leg.path[0]) : []
-    );
+    const preview = legs.flatMap((leg) => previewRolls(leg));
     expect(preview).toEqual([
       { type: "rush", target: 2, square: path[1] },
       { type: "dodge", target, square: path[1] },

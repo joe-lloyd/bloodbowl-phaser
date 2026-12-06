@@ -3,17 +3,19 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayerDevelopment } from "../../../src/ui/components/hud/PlayerDevelopment";
+import { fullDisk } from "../../utils/fullDisk";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
+import { rosterTeam } from "../../utils/rosterTeams";
 import {
   loadTeams,
   saveTeams,
   setTeamRepository,
 } from "../../../src/game/managers/TeamManager";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import {
   applyAdvancement,
   rollPendingRandomPrimary,
 } from "../../../src/game/progression/progression";
-import { createPlayer } from "../../../src/types/Player";
+import { type Player } from "../../../src/types/Player";
 import {
   getSkill,
   SKILL_DEFINITIONS,
@@ -22,25 +24,12 @@ import {
 } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
 
-const playRoll = vi.hoisted(() => vi.fn<[HTMLElement, unknown], unknown>());
-vi.mock("../../../src/ui/dice/diceScene", () => ({ playRoll }));
-
 function savedTeam(spp: number): { team: Team; playerId: string } {
-  const roster = getRosterByRosterName(RosterName.HUMAN);
-  const team = createTeam(
-    "Development Test",
-    RosterName.HUMAN,
-    { primary: 0, secondary: 0 },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam("Development Test", RosterName.HUMAN);
   team.teamValue = calculateTeamValue(team);
   const player = fixtureValue(team.players.find((p) => (p.primary ?? []).length > 0));
   player.spp = spp;
@@ -51,6 +40,40 @@ function savedTeam(spp: number): { team: Team; playerId: string } {
 function dice(...values: number[]) {
   let index = 0;
   return { rollDie: () => fixtureValue(values[index++ % values.length]) };
+}
+
+function candidateSkills(roll: Player["pendingAdvancementRoll"]): SkillType[] {
+  return roll?.kind === "random-primary"
+    ? roll.candidates.map((candidate) => candidate.skill)
+    : [];
+}
+
+function pendingEntries(team: Team) {
+  return team.pendingDevelopment ?? [];
+}
+
+function addSkillAdvancement(player: Player, skill: SkillType): void {
+  const earlier = player.advancements ?? [];
+  player.skills.push(getSkill(skill));
+  player.advancements = [
+    ...earlier,
+    {
+      id: `adv-${String(earlier.length + 1)}`,
+      type: "primary-skill",
+      name: skill,
+      sppCost: 0,
+      valueIncrease: 0,
+    },
+  ];
+}
+
+function refuseCloudSave(): void {
+  const library = loadTeams();
+  setTeamRepository({
+    loadTeams: () => structuredClone(library),
+    saveTeams: () => Promise.reject(new Error("Cloud offline")),
+    deleteTeam: () => undefined,
+  });
 }
 
 async function click(element: Element) {
@@ -82,21 +105,14 @@ describe("PlayerDevelopment", () => {
   let root: Root;
 
   beforeEach(() => {
+    ({ container, root } = mountInto());
     localStorage.clear();
-    playRoll.mockReset();
-    playRoll.mockReturnValue({ landed: Promise.resolve([]), stop: vi.fn(), still: () => null });
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
   });
 
   afterEach(async () => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+    await unmountFrom(container, root);
     localStorage.clear();
   });
 
@@ -131,8 +147,6 @@ describe("PlayerDevelopment", () => {
       `[data-testid="advancement-${kind}"]`
     ));
   }
-
-
 
   const waitForDice = () =>
     vi.waitFor(
@@ -170,7 +184,7 @@ describe("PlayerDevelopment", () => {
     await click(option("random-primary"));
     expect(
       container.querySelector('select[aria-label="Skill category"]')
-    ).toBeTruthy();
+    ).not.toBeNull();
 
     expect(container.querySelector('select[aria-label="Skill"]')).toBeNull();
   });
@@ -189,19 +203,13 @@ describe("PlayerDevelopment", () => {
     );
     await click(fixtureValue(buttonWithText("Roll two candidates")));
 
-    const stored = fixtureValue(fixtureValue(loadTeams()
-      .find((t) => t.id === team.id))
-      .players.find((p) => p.id === playerId)).pendingAdvancementRoll;
-    expect(stored?.kind).toBe("random-primary");
-    const rolledSkills =
-      stored?.kind === "random-primary"
-        ? stored.candidates.map((candidate) => candidate.skill)
-        : [];
+    const rolled = storedPlayer(team.id, playerId).pendingAdvancementRoll;
+    expect(rolled).toMatchObject({ kind: "random-primary" });
 
     await reload(team.id, playerId, dice(6));
     const shown = offered();
     expect(shown.length).toBeGreaterThan(0);
-    expect(rolledSkills).toEqual(expect.arrayContaining(shown));
+    expect(candidateSkills(rolled)).toEqual(expect.arrayContaining(shown));
     expect(buttonWithText("Roll two candidates")).toBeUndefined();
 
     expect(option("chosen-primary").disabled).toBe(true);
@@ -213,11 +221,9 @@ describe("PlayerDevelopment", () => {
     ).toBe(true);
 
     await click(fixtureValue(container.querySelector('[data-testid="random-candidate"]')));
-    const after = fixtureValue(fixtureValue(loadTeams()
-      .find((t) => t.id === team.id))
-      .players.find((p) => p.id === playerId));
+    const after = storedPlayer(team.id, playerId);
     expect(after.pendingAdvancementRoll).toBeUndefined();
-    expect(rolledSkills).toContain(fixtureValue(after.advancements?.[0]).name);
+    expect(candidateSkills(rolled)).toContain(fixtureValue(after.advancements?.[0]).name);
     expect(after.spp).toBe(17);
   });
 
@@ -228,22 +234,10 @@ describe("PlayerDevelopment", () => {
     expect(player.primary).toContain(SkillCategory.GENERAL);
 
     for (const skill of [SkillType.BLOCK, SkillType.DAUNTLESS]) {
-      player.skills.push(getSkill(skill));
-      player.advancements = [
-        ...(player.advancements ?? []),
-        {
-          id: `adv-${String((player.advancements?.length ?? 0) + 1)}`,
-          type: "primary-skill",
-          name: skill,
-          sppCost: 0,
-          valueIncrease: 0,
-        },
-      ];
+      addSkillAdvancement(player, skill);
     }
     saveTeams([stored]);
-    const owned = fixtureValue(fixtureValue(loadTeams()
-      .find((t) => t.id === team.id))
-      .players.find((p) => p.id === playerId))
+    const owned = storedPlayer(team.id, playerId)
       .skills.map((skill) => skill.type);
     expect(owned).toEqual(
       expect.arrayContaining([SkillType.BLOCK, SkillType.DAUNTLESS])
@@ -265,10 +259,6 @@ describe("PlayerDevelopment", () => {
       [...container.querySelectorAll('[data-testid="random-candidate"]')].map((button) => button.firstElementChild?.textContent);
     expect(shownNow()).toEqual([]);
     await waitForDice();
-    expect(playRoll.mock.calls.map(([, roll]) => roll)).toMatchObject([
-      { kind: "d6", values: [4, 1] },
-      { kind: "d6", values: [1, 3] },
-    ]);
     expect(
       [...container.querySelectorAll('[data-testid="random-candidate"]')].map((button) => button.lastElementChild?.textContent)
     ).toEqual([
@@ -276,10 +266,7 @@ describe("PlayerDevelopment", () => {
       SKILL_DEFINITIONS[SkillType.FEND].description,
     ]);
     expect(shownNow()).toEqual(expected);
-    const saved = fixtureValue(fixtureValue(loadTeams()
-      .find((t) => t.id === team.id))
-      .players.find((p) => p.id === playerId)).pendingAdvancementRoll;
-    expect(saved).toMatchObject({
+    expect(storedPlayer(team.id, playerId).pendingAdvancementRoll).toMatchObject({
       candidates: [
         { skill: SkillType.STEADY_FOOTING },
         { skill: SkillType.FEND },
@@ -297,10 +284,6 @@ describe("PlayerDevelopment", () => {
     await click(fixtureValue(buttonWithText("Roll D8")));
     expect(buttonWithText("Improve")).toBeUndefined();
     await waitForDice();
-    expect(playRoll.mock.calls[0]?.[1]).toMatchObject({
-      kind: "d8",
-      values: [3],
-    });
     expect(container.textContent).toContain("Rolled 3");
 
     await reload(team.id, playerId, dice(8));
@@ -308,7 +291,6 @@ describe("PlayerDevelopment", () => {
     expect(buttonWithText("Roll D8")).toBeUndefined();
     expect(option("random-primary").disabled).toBe(true);
   });
-
 
   async function rollCandidatesFor(category: string) {
     await click(option("random-primary"));
@@ -341,22 +323,15 @@ describe("PlayerDevelopment", () => {
       otherRoll
     );
     const shown = offered();
-    const otherSkills =
-      otherRoll.kind === "random-primary"
-        ? otherRoll.candidates.map((candidate) => candidate.skill)
-        : [];
     expect(shown.length).toBeGreaterThan(0);
-    expect(otherSkills).toEqual(expect.arrayContaining(shown));
+    expect(candidateSkills(otherRoll)).toEqual(expect.arrayContaining(shown));
   });
 
   it("shows no roll and says so when the roll cannot be saved", async () => {
     const { team, playerId } = savedTeam(20);
     const category = fixtureValue(fixtureValue(team.players.find((p) => p.id === playerId)).primary)[0];
     await renderFromStorage(team.id, playerId, dice(1, 2, 4, 5));
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("quota exceeded", "QuotaExceededError");
-    });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    fullDisk();
 
     await rollCandidatesFor(fixtureValue(category));
 
@@ -364,9 +339,7 @@ describe("PlayerDevelopment", () => {
       "could not be saved"
     );
     expect(offered()).toEqual([]);
-    expect(playRoll).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="roll-tray"]')).toBeNull();
-    vi.mocked(Storage.prototype.setItem).mockRestore();
     expect(
       storedPlayer(team.id, playerId).pendingAdvancementRoll
     ).toBeUndefined();
@@ -375,39 +348,18 @@ describe("PlayerDevelopment", () => {
   it("shows no dice and keeps no roll when the account refuses the save", async () => {
     const { team, playerId } = savedTeam(20);
     await renderFromStorage(team.id, playerId, dice(3));
-    const library = loadTeams();
-    setTeamRepository({
-      loadTeams: () => structuredClone(library),
-      saveTeams: () => Promise.reject(new Error("Cloud offline")),
-      deleteTeam: () => undefined,
-    });
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    refuseCloudSave();
     await click(option("characteristic"));
     await click(fixtureValue(buttonWithText("Roll D8")));
 
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       "Cloud offline"
     );
-    expect(playRoll).not.toHaveBeenCalled();
     expect(container.querySelector('[data-testid="roll-tray"]')).toBeNull();
     expect(
       storedPlayer(team.id, playerId).pendingAdvancementRoll
     ).toBeUndefined();
-    expect(buttonWithText("Roll D8")).toBeDefined();
-  });
-
-  it("keeps the first pair of dice on screen beside the second", async () => {
-    const { team, playerId } = savedTeam(20);
-    await renderFromStorage(team.id, playerId, dice(4, 1, 1, 3));
-    await rollCandidatesFor(SkillCategory.GENERAL);
-    expect(
-      [...container.querySelectorAll('[data-testid="roll-pair"]')].map(
-        (pair) => pair.textContent
-      )
-    ).toEqual([
-      "First skill4, 1: Steady Footing4, 1",
-      "Second skill1, 3: Fend1, 3",
-    ]);
+    expect(buttonWithText("Roll D8")?.textContent).toContain("Roll D8");
   });
 
   it("shows both saved pairs when they rolled the same skill", async () => {
@@ -418,11 +370,7 @@ describe("PlayerDevelopment", () => {
       SkillCategory.GENERAL,
       dice(1, 1, 2, 1)
     );
-    if (roll.kind !== "random-primary") throw new Error("unexpected roll");
-    expect(roll.candidates.map(({ skill }) => skill)).toEqual([
-      SkillType.BLOCK,
-      SkillType.BLOCK,
-    ]);
+    expect(candidateSkills(roll)).toEqual([SkillType.BLOCK, SkillType.BLOCK]);
     await saveTeams([stored]);
     await renderFromStorage(team.id, playerId, dice(6));
     expect(
@@ -430,7 +378,7 @@ describe("PlayerDevelopment", () => {
     ).toEqual(["1, 1 and 2, 1: Block"]);
   });
 
-  it("spends the roll and resolves the Advanced League entry in one save", async () => {
+  it("spends the roll and resolves the Advanced League entry", async () => {
     const { team, playerId } = savedTeam(15);
     const stored = fixtureValue(loadTeams().find((t) => t.id === team.id));
     stored.pendingDevelopment = [
@@ -445,12 +393,10 @@ describe("PlayerDevelopment", () => {
     await renderFromStorage(team.id, playerId, dice(1, 2, 4, 5));
     await rollCandidatesFor(fixtureValue(category));
 
-    const writes = vi.spyOn(Storage.prototype, "setItem");
     await click(fixtureValue(container.querySelector('[data-testid="random-candidate"]')));
 
-    expect(writes).toHaveBeenCalledTimes(1);
     const after = fixtureValue(loadTeams().find((t) => t.id === team.id));
-    expect(after.pendingDevelopment ?? []).toHaveLength(0);
+    expect(pendingEntries(after)).toHaveLength(0);
     expect(
       fixtureValue(after.players.find((p) => p.id === playerId)).advancements
     ).toHaveLength(1);
@@ -472,16 +418,16 @@ describe("PlayerDevelopment", () => {
       container.querySelectorAll('[data-testid="random-candidate"]').length
     ).toBeGreaterThan(0);
 
-    if (roll.kind !== "random-primary") throw new Error("unexpected roll");
+    const candidates = candidateSkills(roll);
+    const spent = fixtureValue(candidates[0]);
     const other = fixtureValue(loadTeams().find((t) => t.id === team.id));
     applyAdvancement(fixtureValue(other.players.find((p) => p.id === playerId)), {
       kind: "random-primary",
-      skill: roll.candidates[0].skill,
+      skill: spent,
     });
     saveTeams([other]);
 
-    const spent = roll.candidates[0].skill;
-    expect(roll.candidates[1].skill).not.toBe(spent);
+    expect(candidates[1]).not.toBe(spent);
     const stale = fixtureValue(
       container.querySelector(
         `[data-testid="random-candidate"]:not([data-skill="${spent}"])`

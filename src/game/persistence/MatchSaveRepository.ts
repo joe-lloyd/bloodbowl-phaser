@@ -9,7 +9,7 @@ import { type StorageLike, browserStorage } from "./browserStorage";
 import { type RosterName } from "../../types/Team";
 import { type Venue } from "../variants/pitchLayouts";
 
-export const MATCH_SAVE_STORAGE_KEY = "bloodbowl_local_match_save";
+const MATCH_SAVE_STORAGE_KEY = "bloodbowl_local_match_save";
 const fallbackKeyOf = (key: string) => `${key}_snapshot_fallback`;
 export const MATCH_SAVE_FALLBACK_KEY = fallbackKeyOf(MATCH_SAVE_STORAGE_KEY);
 export const DEATHBOWL_SAVE_STORAGE_KEY = "bloodbowl_deathbowl_match_save";

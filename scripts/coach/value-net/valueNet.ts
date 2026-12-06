@@ -95,7 +95,7 @@ interface ValueInput {
   base: number;
 }
 
-export function valueOfEncoded({ bytes, features: f, base }: ValueInput): number {
+function valueOfEncoded({ bytes, features: f, base }: ValueInput): number {
   const teamBytes = SLOTS_PER_TEAM * SLOT_SIZE;
   const input = Float64Array.from([
     ...pool(NETWORK.ours, bytes.subarray(GLOBAL_SIZE, GLOBAL_SIZE + teamBytes)),

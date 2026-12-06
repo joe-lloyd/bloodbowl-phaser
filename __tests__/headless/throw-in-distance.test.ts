@@ -4,7 +4,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
-import type { CommandResponse } from "../../src/headless/protocol";
+import { playAction } from "../utils/declared-actions";
 import { forceDice } from "../utils/test-helpers";
 
 const scenario: Scenario = {
@@ -30,22 +30,16 @@ describe("a Throw-in", () => {
 
     forceDice(game.ctx.rng, [4, 1, 5, 8, 3, 4]);
     const passerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    await game.execute({
-      type: "declare-action",
-      playerId: passerId,
-      action: "pass",
-    });
-    let response: CommandResponse = await game.execute({
-      type: "pass",
-      playerId: passerId,
-      x: 8,
-      y: 0,
-    });
-    const events = [...response.events];
-    while (response.pendingDecision?.type === "reroll") {
-      response = await game.execute({ type: "use-reroll", accept: false });
-      events.push(...response.events);
-    }
+    const { response, events } = await playAction(
+      game,
+      { playerId: passerId, action: "pass" },
+      {
+        type: "pass",
+        playerId: passerId,
+        x: 8,
+        y: 0,
+      }
+    );
 
     const throwIn = events.find(
       (e) => e.name === GameEventNames.BallThrownIn

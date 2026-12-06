@@ -59,7 +59,8 @@ export const liveGame = () => fixtureValue(globalThis.__computerMatch).game;
 
 export function startNew(
   pace: number,
-  competitionContext?: CompetitionContext
+  competitionContext?: CompetitionContext,
+  seed?: number
 ): OnlineMatch {
   setMatchSaveRepository(repository);
   match = createComputerMatch({
@@ -80,6 +81,7 @@ export function startNew(
     humanTeamId: "team1",
     pace,
     autosave,
+    ...(seed !== undefined && { seed }),
   });
   return match;
 }

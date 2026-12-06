@@ -120,8 +120,7 @@ time. Public metadata and project-written UI hints live in
 files. `SkillRegistry.coverage()` SHALL report 106 registered families and
 `missing` SHALL equal `[DECAY, INSIGNIFICANT]`. Both exclusions are deliberate:
 Decay only modifies the Casualty Roll, which the injury code reads directly, and Insignificant is
-checked during draft-list construction. The implemented-set snapshot in
-`gate.test.ts` SHALL change with any registration change.
+checked during draft-list construction.
 
 #### Scenario: Only deliberate exclusions remain
 

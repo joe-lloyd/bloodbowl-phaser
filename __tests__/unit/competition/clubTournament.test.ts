@@ -1,9 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createCompetition } from "../../../src/competition/create";
 import { fixtureContext } from "../../../src/competition/fixtureContext";
@@ -16,14 +11,11 @@ import {
 import { releaseFinishedEntries } from "../../../src/competition/teamLocks";
 import { getComputerTeamTemplates } from "../../../src/competition/computerTeamTemplates";
 import type { CompetitionDoc } from "../../../src/competition/types";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import { deleteTeam, getTeamById, saveTeam } from "../../../src/game/managers/TeamManager";
-import { foundClub } from "../../../src/game/rules/club";
-import { hirePlayer } from "../../../src/game/rules/teamPricing";
-import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
 import type { PlayerAdvancement } from "../../../src/types/Player";
-import { RosterName, type Team, calculateTeamValue } from "../../../src/types/Team";
+import { type Team, calculateTeamValue } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import { newHumanClub } from "../../utils/human-club";
 
 const SKILLS = ["Block", "Dauntless", "Fend", "Pro", "Tackle", "Wrestle"];
 
@@ -36,14 +28,7 @@ const skill = (name: string): PlayerAdvancement => ({
 });
 
 async function starClub(): Promise<Team> {
-  const club = foundClub("Altdorf Anvils", RosterName.HUMAN);
-  const lineman = fixtureValue(
-    getRosterByRosterName(RosterName.HUMAN).playerTemplates.find(
-      (template) => template.positionName === "Human Lineman"
-    )
-  );
-  for (let index = 0; index < 7; index++) hirePlayer(club, lineman);
-  chooseFirstLinemanAsVeteran(club);
+  const club = newHumanClub();
   const star = fixtureValue(club.players[1]);
   star.advancements = SKILLS.map((name) => skill(name));
   star.teamValue = 1_200_000;
@@ -88,6 +73,8 @@ async function playOut(id: string, clubId: string): Promise<CompetitionDoc> {
 const offersOf = (team: Team) =>
   (team.pendingDevelopment ?? []).filter((entry) => entry.kind === "drafted-player-offer");
 
+const scoutedCount = (team: Team) => offersOf(team).length + (team.draftHistory?.length ?? 0);
+
 describe("a club's tournament against computer teams", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -109,9 +96,9 @@ describe("a club's tournament against computer teams", () => {
   });
 
   it.each([
-    ["keeps the offer", 2_000_000],
-    ["keeps the scouted player gone", 0],
-  ])("%s when the results screen saves the final's team", async (_label, treasury) => {
+    ["keeps the offer", 2_000_000, true],
+    ["keeps the scouted player gone", 0, false],
+  ])("%s when the results screen saves the final's team", async (_label, treasury, starKept) => {
     const club = await starClub();
     const tournament = await knockout(club);
     const inFinal = fixtureValue(getTeamById(club.id));
@@ -125,9 +112,8 @@ describe("a club's tournament against computer teams", () => {
     await saveTeam(matchCopy);
 
     const saved = fixtureValue(getTeamById(club.id));
-    const scouted = offersOf(saved).length + (saved.draftHistory?.length ?? 0);
-    expect(scouted).toBe(1);
-    expect(saved.players.some((player) => player.id === star)).toBe(treasury > 0);
+    expect(scoutedCount(saved)).toBe(1);
+    expect(saved.players.some((player) => player.id === star)).toBe(starKept);
     expect(saved.activeCompetitionId).toBeUndefined();
   });
 

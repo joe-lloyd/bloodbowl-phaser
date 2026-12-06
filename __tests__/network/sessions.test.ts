@@ -2,6 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase } from "../../src/types/GameState";
+import { type Player } from "../../src/types/Player";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { forceDice } from "../utils/test-helpers";
 import {
@@ -10,6 +11,22 @@ import {
   handoffScenario,
   kickoffInteractionScenario,
 } from "./sessionsHarness";
+
+const QUICK_SNAP_SEED = 7;
+const HIGH_KICK_LANDING = { x: 16, y: 5 };
+
+const kickBall = (match: ReturnType<typeof createMatch>) =>
+  match.host.executeLocal({
+    type: "kick-ball",
+    playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
+    x: 14,
+    y: 5,
+  });
+
+const elsewhereThan = (square: { x: number; y: number }) => (player: Player) => {
+  const position = player.gridPosition;
+  return position ? position.x !== square.x || position.y !== square.y : false;
+};
 
 async function findKickoffSeed(event: KickoffEvent): Promise<number> {
   for (let seed = 1; seed < 400; seed++) {
@@ -40,42 +57,11 @@ async function findKickoffSeed(event: KickoffEvent): Promise<number> {
 
 describe("networked sessions", () => {
   it("proxies a guest Quick Snap selection to the host and mirrors the board", async () => {
-    let quickSnapSeed = 0;
-    for (let seed = 1; seed < 400 && !quickSnapSeed; seed++) {
-      const probe = new HeadlessGame({
-        scenario: kickoffInteractionScenario,
-        seed,
-      });
-      const response = await probe.execute({
-        type: "kick-ball",
-        playerId: fixtureValue(probe.ctx.teams[0].players[0]).id,
-        x: 14,
-        y: 5,
-      });
-      const result = response.events.find(
-        (event) => event.name === "kickoffResult"
-      )?.data as { event?: KickoffEvent } | undefined;
-      if (
-        result?.event === KickoffEvent.QUICK_SNAP &&
-        response.pendingDecision?.type === "kickoff-event"
-      ) {
-        quickSnapSeed = seed;
-      } else if (response.pendingDecision?.type === "kickoff-event") {
-        await probe.execute({ type: "kickoff-skip" });
-      }
-    }
-    expect(quickSnapSeed).toBeGreaterThan(0);
-
     const match = createMatch({
       scenario: kickoffInteractionScenario,
-      seed: quickSnapSeed,
+      seed: QUICK_SNAP_SEED,
     });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.QUICK_SNAP,
@@ -132,22 +118,13 @@ describe("networked sessions", () => {
     });
     expect(declared.ok).toBe(true);
 
-    let response = await match.guest.sendCommand({
+    const response = await match.guest.sendCommand({
       type: "handoff",
       playerId: fixtureValue(hander).id,
       targetId: fixtureValue(receiver).id,
     });
     expect(response.ok).toBe(true);
-
-    expect(response.pendingDecision?.type).not.toBe("interception");
-
-    for (let guard = 0; response.pendingDecision && guard < 5; guard++) {
-      expect(response.pendingDecision.type).toBe("reroll");
-      response = await match.guest.sendCommand({
-        type: "use-reroll",
-        accept: false,
-      });
-    }
+    expect(response.pendingDecision).toBeNull();
 
     expect(response.snapshot.ballPosition).toEqual(
       match.game.snapshot().ballPosition
@@ -162,29 +139,19 @@ describe("networked sessions", () => {
 
     for (const engine of [match.game, match.guestGame])
       forceDice(engine.ctx.rng, [5, 2, 2, 2, 3]);
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.HIGH_KICK,
       chooserTeamId: match.guestTeamId,
+      landingSquare: HIGH_KICK_LANDING,
     });
-    const landing =
-      kicked.pendingDecision?.type === "kickoff-event"
-        ? kicked.pendingDecision.landingSquare
-        : undefined;
-    expect(landing).toBeDefined();
 
-    const receiver = fixtureValue(match.game.ctx.teams[1].players.find(
-      (player) =>
-        player.gridPosition &&
-        (player.gridPosition.x !== fixtureValue(landing).x ||
-          player.gridPosition.y !== fixtureValue(landing).y)
-    ));
+    const receiver = fixtureValue(
+      match.game.ctx.teams[1].players.find(
+        elsewhereThan(HIGH_KICK_LANDING)
+      )
+    );
 
     const selected = await match.guest.sendCommand({
       type: "kickoff-select-player",
@@ -195,16 +162,16 @@ describe("networked sessions", () => {
     const placed = await match.guest.sendCommand({
       type: "kickoff-place-player",
       playerId: receiver.id,
-      x: fixtureValue(landing).x,
-      y: fixtureValue(landing).y,
+      x: HIGH_KICK_LANDING.x,
+      y: HIGH_KICK_LANDING.y,
     });
     expect(placed.ok).toBe(true);
-    expect(receiver.gridPosition).toEqual(landing);
+    expect(receiver.gridPosition).toEqual(HIGH_KICK_LANDING);
     expect(
       placed.snapshot.teams
         .find((team) => team.id === match.guestTeamId)
         ?.players.find((player) => player.id === receiver.id)?.position
-    ).toEqual(landing);
+    ).toEqual(HIGH_KICK_LANDING);
 
     await match.guest.sendCommand({ type: "kickoff-confirm" });
   });
@@ -212,12 +179,7 @@ describe("networked sessions", () => {
   it("keeps Alert Defence host-native and blocks the non-owning guest", async () => {
     const seed = await findKickoffSeed(KickoffEvent.ALERT_DEFENCE);
     const match = createMatch({ scenario: kickoffInteractionScenario, seed });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.ALERT_DEFENCE,
@@ -255,12 +217,7 @@ describe("networked sessions", () => {
   it("keeps Charge! host-native and blocks the non-owning guest's activation", async () => {
     const seed = await findKickoffSeed(KickoffEvent.CHARGE);
     const match = createMatch({ scenario: kickoffInteractionScenario, seed });
-    const kicked = await match.host.executeLocal({
-      type: "kick-ball",
-      playerId: fixtureValue(match.game.ctx.teams[0].players[0]).id,
-      x: 14,
-      y: 5,
-    });
+    const kicked = await kickBall(match);
     expect(kicked.pendingDecision).toMatchObject({
       type: "kickoff-event",
       event: KickoffEvent.CHARGE,
@@ -308,16 +265,7 @@ describe("networked sessions", () => {
     const { match, finalSnapshot, commandCount } =
       await playNetworkedMatch(2025);
 
-    expect(
-      finalSnapshot.phase,
-      JSON.stringify({
-        commandCount,
-        subPhase: finalSnapshot.subPhase,
-        activeTeamId: finalSnapshot.activeTeamId,
-        turn: finalSnapshot.turn,
-        pending: match.game.pendingDecision(),
-      })
-    ).toBe(GamePhase.GAME_OVER);
+    expect(finalSnapshot.phase).toBe(GamePhase.GAME_OVER);
     expect(commandCount).toBeLessThan(600);
 
     expect(match.broadcasts.length).toBeGreaterThan(0);

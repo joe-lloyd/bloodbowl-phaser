@@ -1,14 +1,19 @@
 import { parseJson } from "../../src/boundary/json";
 import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { InjuryOperation } from "../../src/game/operations/InjuryOperation";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { InjuryType, PlayerStatus } from "../../src/types/Player";
-import { RosterName, calculateTeamValue } from "../../src/types/Team";
+import {
+  RosterName,
+  type Team,
+  calculateTeamValue,
+} from "../../src/types/Team";
 import { SkillType, getSkill } from "../../src/types/Skills";
-import { createMatchSave } from "../../src/headless/serialization";
+import { resumeMatch } from "../utils/matchResume";
+import { resyncSessions } from "../utils/lockstepHarness";
 import { GameEventNames } from "../../src/types/events";
 import {
   canKeepRaisedDead,
@@ -20,11 +25,12 @@ import {
   readStoredTeam,
 } from "../../src/data/persistence/teamPersistence";
 import { eligibleSkillSelectionPlayers } from "../../src/game/progression/advancementModes";
-import { LockstepSession } from "../../src/network/LockstepSession";
-import { createInMemoryTransportPair } from "../../src/network/transport";
 import { stateChecksum } from "../../src/headless/checksum";
+import { forceDice } from "../utils/test-helpers";
 
 const noop = () => undefined;
+
+const DEATH = [6, 6];
 
 function newGame(roster: RosterName = RosterName.TOMB_KINGS) {
   return new HeadlessGame({
@@ -50,10 +56,12 @@ function newGame(roster: RosterName = RosterName.TOMB_KINGS) {
   });
 }
 
-async function injure(game: HeadlessGame, playerId: string, total = 12) {
-  vi.spyOn(game.ctx.gameService.getDiceController(), "roll2D6").mockReturnValue(
-    total
-  );
+async function injure(
+  game: HeadlessGame,
+  playerId: string,
+  dice: number[] = DEATH
+) {
+  forceDice(game.ctx.rng, dice);
   let decisionRaised: () => void = noop;
   const decision = new Promise<void>((resolve) => {
     decisionRaised = resolve;
@@ -64,11 +72,33 @@ async function injure(game: HeadlessGame, playerId: string, total = 12) {
   game.ctx.eventBus.off(GameEventNames.DecisionRequested, decisionRaised);
 }
 
+type Ineligible = "strength" | "stunty" | "own team" | "no special rule";
+
+function ineligibleVictim(reason: Ineligible) {
+  const game = newGame(
+    reason === "no special rule" ? RosterName.HUMAN : RosterName.TOMB_KINGS
+  );
+  const victim = fixtureValue(
+    reason === "own team"
+      ? game.ctx.teams[0].players[0]
+      : game.ctx.teams[1].players[0]
+  );
+  if (reason === "strength") victim.stats.ST = 5;
+  else if (reason === "stunty") victim.skills.push(getSkill(SkillType.STUNTY));
+  else if (reason === "own team") victim.skills = [];
+  return { game, victim };
+}
+
+async function injureFirstOpponent() {
+  const game = newGame();
+  const size = game.ctx.teams[0].players.length;
+  await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+  return { game, size };
+}
+
 describe("Masters of Undeath in Sevens", () => {
   it("raises a Skeleton in Reserves even when the death has no killer", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+    const { game, size } = await injureFirstOpponent();
     expect(game.ctx.teams[0].players).toHaveLength(size + 1);
     const raised = fixtureValue(game.ctx.teams[0].players.at(-1));
     expect(raised.positionName).toBe("Skeleton Lineman");
@@ -77,95 +107,93 @@ describe("Masters of Undeath in Sevens", () => {
     expect(raised.stats).toEqual({ MA: 5, ST: 3, AG: 4, PA: 6, AV: 8 });
   });
 
-  it.each([10, 11])(
-    "does not raise anyone for injury total %i",
-    async (total) => {
+  it.each([
+    { total: 10, dice: [5, 5, 5, 5] },
+    { total: 11, dice: [5, 6, 5, 6] },
+  ])(
+    "does not raise anyone for injury total $total",
+    async ({ dice }) => {
       const game = newGame();
       const size = game.ctx.teams[0].players.length;
-      await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id, total);
+      await injure(
+        game,
+        fixtureValue(game.ctx.teams[1].players[0]).id,
+        dice
+      );
       expect(game.ctx.teams[0].players).toHaveLength(size);
     }
   );
 
-  it.each(["strength", "stunty", "own team", "no special rule"])(
+  it.each(["strength", "stunty", "own team", "no special rule"] as const)(
     "does not raise an ineligible victim: %s",
     async (reason) => {
-      const game = newGame(
-        reason === "no special rule" ? RosterName.HUMAN : RosterName.TOMB_KINGS
-      );
-      const victim =
-        reason === "own team"
-          ? game.ctx.teams[0].players[0]
-          : game.ctx.teams[1].players[0];
-      if (reason === "strength") fixtureValue(victim).stats.ST = 5;
-      else if (reason === "stunty")
-        fixtureValue(victim).skills.push(getSkill(SkillType.STUNTY));
-      else if (reason === "own team") fixtureValue(victim).skills = [];
+      const { game, victim } = ineligibleVictim(reason);
       const size = game.ctx.teams[0].players.length;
-      await injure(game, fixtureValue(victim).id);
+      await injure(game, victim.id);
       expect(game.ctx.teams[0].players).toHaveLength(size);
     }
   );
 
   it("preserves the once-per-game limit through a saved match", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-    });
-    const resumed = new HeadlessGame({ matchSave: save });
+    const { game, size } = await injureFirstOpponent();
+    const resumed = resumeMatch(game);
     await injure(resumed, fixtureValue(resumed.ctx.teams[1].players[1]).id);
     expect(resumed.ctx.teams[0].players).toHaveLength(size + 1);
   });
 
-  it.each([true, false])(
-    "waits for the Apothecary, saved = %s",
-    async (saved) => {
+  it.each([
+    { roll: 4, raised: 0 },
+    { roll: 3, raised: 1 },
+  ])(
+    "waits for the Apothecary, rolling $roll",
+    async ({ roll, raised }) => {
       const game = newGame();
       const size = game.ctx.teams[0].players.length;
       game.ctx.teams[1].apothecary = true;
-      await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+      await injure(
+        game,
+        fixtureValue(game.ctx.teams[1].players[0]).id,
+        [...DEATH, roll]
+      );
       expect(game.pendingDecision()?.type).toBe("apothecary");
       expect(game.ctx.teams[0].players).toHaveLength(size);
-      vi.spyOn(
-        game.ctx.gameService.getDiceController(),
-        "rollD6"
-      ).mockReturnValue(saved ? 4 : 3);
       const response = await game.execute({
         type: "use-apothecary",
         accept: true,
       });
       expect(response.ok).toBe(true);
-      expect(game.ctx.teams[0].players).toHaveLength(size + (saved ? 0 : 1));
+      expect(game.ctx.teams[0].players).toHaveLength(size + raised);
     }
   );
 
-  it("does not raise a player saved by Regeneration", async () => {
+  it.each([
+    {
+      title: "does not raise a player saved by Regeneration",
+      strength: 3,
+      regenRoll: 4,
+      dead: false,
+      raised: 0,
+    },
+    {
+      title: "allows an ST 4 victim whose Regeneration fails",
+      strength: 4,
+      regenRoll: 3,
+      dead: true,
+      raised: 1,
+    },
+  ])("$title", async ({ strength, regenRoll, dead, raised }) => {
     const game = newGame();
     const size = game.ctx.teams[0].players.length;
-    const victim = game.ctx.teams[1].players[0];
-    fixtureValue(victim).skills.push(getSkill(SkillType.REGENERATION));
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "rollD6"
-    ).mockReturnValue(4);
-    await injure(game, fixtureValue(victim).id);
-    expect(fixtureValue(victim).injuries).not.toContain(InjuryType.DEAD);
-    expect(game.ctx.teams[0].players).toHaveLength(size);
+    const victim = fixtureValue(game.ctx.teams[1].players[0]);
+    victim.stats.ST = strength;
+    victim.skills.push(getSkill(SkillType.REGENERATION));
+    await injure(game, victim.id, [...DEATH, regenRoll]);
+    expect(victim.injuries.includes(InjuryType.DEAD)).toBe(dead);
+    expect(game.ctx.teams[0].players).toHaveLength(size + raised);
   });
 
   it("records a raised player's subsequent participation and touchdown", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    await injure(game, fixtureValue(game.ctx.teams[1].players[0]).id);
+    const { game, size } = await injureFirstOpponent();
     expect(game.ctx.teams[0].players).toHaveLength(size + 1);
     const raised = fixtureValue(game.ctx.teams[0].players.at(-1));
     game.ctx.eventBus.emit(GameEventNames.PlayerPlaced, {
@@ -189,20 +217,6 @@ describe("Masters of Undeath in Sevens", () => {
     });
   });
 
-  it("allows an ST 4 victim whose Regeneration fails", async () => {
-    const game = newGame();
-    const size = game.ctx.teams[0].players.length;
-    const victim = game.ctx.teams[1].players[0];
-    fixtureValue(victim).stats.ST = 4;
-    fixtureValue(victim).skills.push(getSkill(SkillType.REGENERATION));
-    vi.spyOn(
-      game.ctx.gameService.getDiceController(),
-      "rollD6"
-    ).mockReturnValue(3);
-    await injure(game, fixtureValue(victim).id);
-    expect(game.ctx.teams[0].players).toHaveLength(size + 1);
-  });
-
   it("temporarily raises a Lineman even above the Sevens roster limit", async () => {
     const game = newGame();
     const size = game.ctx.teams[0].players.length;
@@ -218,28 +232,7 @@ describe("Masters of Undeath in Sevens", () => {
     const originalRoster = guest.ctx.teams[0].players;
     await injure(host, fixtureValue(host.ctx.teams[1].players[0]).id);
     const raised = fixtureValue(host.ctx.teams[0].players.at(-1));
-    const [hostEnd, guestEnd] = createInMemoryTransportPair();
-    let restored: () => void = noop;
-    const done = new Promise<void>((resolve) => {
-      restored = resolve;
-    });
-    const hostSession = new LockstepSession({
-      transport: hostEnd,
-      game: host,
-      selfId: "host",
-      myTeamId: host.ctx.teams[0].id,
-      peerTeamId: host.ctx.teams[1].id,
-      hostTeamId: host.ctx.teams[0].id,
-    });
-    const guestSession = new LockstepSession({
-      transport: guestEnd,
-      game: guest,
-      selfId: "guest",
-      myTeamId: guest.ctx.teams[1].id,
-      peerTeamId: guest.ctx.teams[0].id,
-      hostTeamId: guest.ctx.teams[0].id,
-      onResynced: restored,
-    });
+    const { hostSession, guestSession, done } = resyncSessions(host, guest);
     try {
       await guestSession.requestResync();
       await done;
@@ -273,17 +266,29 @@ async function offer() {
   return { team, raised, pending };
 }
 
-describe("Raised Lineman post-match recruitment", () => {
+async function temporaryRecruitAfter(reason: "matched-play" | "dead") {
+  const { team, raised, pending } = await offer();
+  team.pendingDevelopment = [];
+  if (reason === "matched-play") team.advancementMode = "matched-play";
+  else raised.injuries.push(InjuryType.DEAD);
+  offerRaisedDeadRecruit(team, raised.id);
+  return { team, raised, pending };
+}
 
+function reloadTeam(team: Team) {
+  return readStoredTeam(
+    parseJson(
+      JSON.stringify(dehydrateTeam(team)),
+      z.record(z.string(), z.unknown())
+    )
+  ).team;
+}
+
+describe("Raised Lineman post-match recruitment", () => {
   it("persists the choice without charging treasury and keeps the player's full value", async () => {
     const { team, raised, pending } = await offer();
     const treasury = team.treasury;
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.pendingDevelopment).toContainEqual(pending);
     resolveRaisedDeadRecruit(loaded, pending, true);
     expect(loaded.treasury).toBe(treasury);
@@ -322,24 +327,15 @@ describe("Raised Lineman post-match recruitment", () => {
     fixtureValue(team.players[1]).playerKind = "journeyman";
     expect(canKeepRaisedDead(team, raised.id)).toBe(true);
     resolveRaisedDeadRecruit(team, pending, true);
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.players).toHaveLength(team.maxRosterSize);
     expect(loaded.players.map((p) => p.id)).toContain(raised.id);
   });
 
-  it.each(["matched-play", "dead"])(
+  it.each(["matched-play", "dead"] as const)(
     "releases a temporary recruit after %s",
     async (reason) => {
-      const { team, raised, pending } = await offer();
-      team.pendingDevelopment = [];
-      if (reason === "matched-play") team.advancementMode = "matched-play";
-      else raised.injuries.push(InjuryType.DEAD);
-      offerRaisedDeadRecruit(team, raised.id);
+      const { team, raised, pending } = await temporaryRecruitAfter(reason);
       expect(team.players.map((p) => p.id)).not.toContain(raised.id);
       expect(team.pendingDevelopment).not.toContainEqual(pending);
     }
@@ -387,12 +383,7 @@ describe("Raised Lineman post-match recruitment", () => {
   it("excludes the unhired recruit from current and persisted team value", async () => {
     const { team, pending } = await offer();
     expect(calculateTeamValue(team)).toBe(280_000);
-    const loaded = readStoredTeam(
-      parseJson(
-        JSON.stringify(dehydrateTeam(team)),
-        z.record(z.string(), z.unknown())
-      )
-    ).team;
+    const loaded = reloadTeam(team);
     expect(loaded.teamValue).toBe(280_000);
     resolveRaisedDeadRecruit(loaded, pending, true);
     expect(loaded.teamValue).toBe(320_000);

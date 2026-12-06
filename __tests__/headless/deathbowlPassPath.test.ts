@@ -1,5 +1,6 @@
 import { oneBall } from "../../src/game/rules/balls";
 import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { stabilizeIds } from "../../src/headless/createHeadlessGame";
 import { GameService } from "../../src/services/GameService";
@@ -125,9 +126,8 @@ describe("pass targets and paths across teams (DB-B2)", () => {
 
   it("refuses a hand-off to an opposing player on the plus", async () => {
     const game = arenaGame([{ seat: 2, x: 3, y: 6 }]);
-    const [hander] = game.ctx.teams[0].players;
-    const [rival] = game.ctx.teams[2]?.players ?? [];
-    if (!hander || !rival) throw new Error("The teams have no players.");
+    const hander = fixtureValue(game.ctx.teams[0].players[0]);
+    const rival = fixtureValue(fixtureValue(game.ctx.teams[2]).players[0]);
 
     await game.execute({ type: "declare-action", playerId: hander.id, action: "handoff" });
     const result = await game.execute({

@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
@@ -47,7 +47,6 @@ function foulGame(
     if (rollType.startsWith("Foul Armour Roll")) armourRolls.push(description);
   });
 
-  vi.spyOn(game.ctx.rng, "rollDie").mockReturnValue(1);
   const startFoul = async () => {
     await game.execute({
       type: "declare-action",

@@ -10,6 +10,7 @@ import {
 } from "../../../src/game/progression/advancementModes";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import type { PlayerAdvancement } from "../../../src/types/Player";
+import type { Team } from "../../../src/types/Team";
 
 const block: PlayerAdvancement = {
   id: "adv-block",
@@ -18,6 +19,13 @@ const block: PlayerAdvancement = {
   sppCost: 6,
   valueIncrease: 20_000,
 };
+
+const pendingOf = (team: Team) => team.pendingDevelopment ?? [];
+
+const offeredPlayerIds = (team: Team) =>
+  pendingOf(team).flatMap((entry) =>
+    entry.kind === "drafted-player-offer" ? [entry.playerId] : []
+  );
 
 describe("settling a computer club's pro offers before its redraft", () => {
   it("pays to keep the offers it can afford and spends nothing else", () => {
@@ -33,7 +41,7 @@ describe("settling a computer club's pro offers before its redraft", () => {
 
     settleDraftOffers(team);
 
-    expect(team.pendingDevelopment ?? []).toEqual([]);
+    expect(pendingOf(team)).toEqual([]);
     expect(team.treasury).toBe(1000);
     expect(team.players.map((player) => player.id)).toContain(fixtureValue(kept).id);
     expect(team.players.map((player) => player.id)).not.toContain(fixtureValue(lost).id);
@@ -50,6 +58,6 @@ describe("settling a computer club's pro offers before its redraft", () => {
     rollDraftOffers(team, { rollDie: () => 1 }, "match-1");
     rollDraftOffers(team, { rollDie: () => 1 }, "season-1");
 
-    expect((team.pendingDevelopment ?? []).map((entry) => entry.kind === "drafted-player-offer" && entry.playerId)).toEqual([player.id]);
+    expect(offeredPlayerIds(team)).toEqual([player.id]);
   });
 });

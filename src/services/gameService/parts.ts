@@ -23,7 +23,6 @@ import { PlayerActionManager } from "@/game/managers/PlayerActionManager";
 import { PassController } from "@/game/controllers/PassController";
 import { CatchController } from "@/game/controllers/CatchController";
 import { DiceController } from "@/game/controllers/DiceController";
-import { ArmourController } from "@/game/controllers/ArmourController";
 import { InjuryController } from "@/game/controllers/InjuryController";
 import { FoulController } from "@/game/controllers/FoulController";
 import {
@@ -73,7 +72,6 @@ export interface GameParts {
   kickoffEventManager: KickoffEventManager;
   passController: PassController;
   catchController: CatchController;
-  armourController: ArmourController;
   injuryController: InjuryController;
   foulController: FoulController;
   movementManager: MovementManager;
@@ -367,7 +365,6 @@ function makeActionControllers(
     diceController
   );
   const catchController = new CatchController();
-  const armourController = new ArmourController();
   const injuryController = new InjuryController();
   const foulController = new FoulController();
 
@@ -407,7 +404,6 @@ function makeActionControllers(
   return {
     passController,
     catchController,
-    armourController,
     injuryController,
     foulController,
     movementManager,

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   BENCH_LIMIT,
-  RETURNING_RIVALS,
-  SEASON_RIVALS,
   newHomeLeague,
   rotateRivals,
 } from "../../../src/game/rules/homeLeague";
@@ -25,7 +23,7 @@ describe("rotating a club league's rivals", () => {
       returning: [],
       comingBack: [],
       resting: [],
-      newcomers: SEASON_RIVALS,
+      newcomers: 7,
       bench: [],
     });
   });
@@ -38,7 +36,7 @@ describe("rotating a club league's rivals", () => {
     expect(rotation.returning).toEqual(["b", "f", "d", "c"]);
     expect(rotation.resting).toEqual(["g", "e", "a"]);
     expect(rotation.comingBack).toEqual([]);
-    expect(rotation.newcomers).toBe(SEASON_RIVALS - RETURNING_RIVALS);
+    expect(rotation.newcomers).toBe(3);
     expect(rotation.bench).toEqual(["g", "e", "a"]);
   });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { TeamFactory } from "../../src/game/TeamFactory";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { createPlayer } from "../../src/types/Player";
@@ -102,8 +103,7 @@ describe("Deathbowl team entry", () => {
 
   it("refuses Star Players and inducements (DB-D4)", () => {
     const team = humans(linemen(8));
-    const [first] = team.players;
-    if (!first) throw new Error("The team has no players.");
+    const first = fixtureValue(team.players[0]);
     first.playerKind = "star";
     first.playerName = "Griff";
     team.draftInducements = [{ inducement: Inducement.BRIBE, quantity: 1 }];

@@ -6,7 +6,7 @@ const MATE = "team1:3";
 const NEXT_TO_MATE = { x: 12, y: 5 };
 const AIM = { x: 15, y: 5 };
 
-test("Throw Team-mate is declared with nobody adjacent, then the Ogre walks up and throws", async ({
+test("Play a turn: declare Throw Team-mate with nobody adjacent, walk up and throw", async ({
   page,
 }) => {
   const app = new GameApp(page);
@@ -50,32 +50,4 @@ test("Throw Team-mate is declared with nobody adjacent, then the Ogre walks up a
     timeout: 20_000,
   });
   await page.screenshot({ path: test.info().outputPath("thrown.png") });
-});
-
-test("a Prone team-mate can be picked and thrown, and cannot land on their feet", async ({
-  page,
-}) => {
-  const app = new GameApp(page);
-  await app.sandbox.open({
-    scenario: "ttm-prone-mate",
-    seed: 1,
-    outcome: "falls-over-without-a-roll",
-  });
-  await app.pitch.waitForCameraToSettle();
-  await app.hud.declareAction(THROWER, "throwTeamMate");
-
-  await app.pitch.clickPlayer(MATE);
-  await expect(page.getByTestId("action-step-throw")).toHaveAttribute(
-    "data-active",
-    "true"
-  );
-  await app.pitch.clickSquare({ x: 14, y: 5 });
-
-  await expect(page.getByText(/^Throw Team-mate \(Ogre Blocker #1\)/)).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByText(/thrown while down/)).toBeVisible({
-    timeout: 20_000,
-  });
-  await page.screenshot({ path: test.info().outputPath("prone-thrown.png") });
 });

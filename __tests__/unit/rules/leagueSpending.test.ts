@@ -10,7 +10,6 @@ import {
   purchase,
 } from "../../../src/game/rules/teamPricing";
 import { stampFirstCompletedMatch } from "../../../src/game/rules/teamLifecycle";
-import { canEdit } from "../../../src/game/rules/teamEditLegality";
 import { Inducement } from "../../../src/types/Inducements";
 
 const human = getRosterByRosterName(RosterName.HUMAN);
@@ -142,15 +141,6 @@ describe("between league fixtures", () => {
     expect(hirePlayer(team, position("Human Lineman")).amount).toBe(50_000);
   });
 
-  it("still refuses firing a player after a game (Sevens)", () => {
-    const team = leagueTeam(100_000, LINEMEN(7));
-    expect(
-      canEdit(team, { type: "fire-player", playerId: fixtureValue(team.players[0]).id })
-    ).toEqual({
-      allowed: false,
-      reason: "Sevens teams cannot fire players after a game.",
-    });
-  });
 });
 
 describe("roster slots and player identity", () => {

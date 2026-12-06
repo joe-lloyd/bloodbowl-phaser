@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fixtureValue } from "../../../src/testing/fixtureValue";
 import {
   RosterName,
   type Team,
@@ -7,11 +8,7 @@ import {
   createTeam,
 } from "../../../src/types/Team";
 import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
-import {
-  hirePlayer,
-  priceOf,
-  purchase,
-} from "../../../src/game/rules/teamPricing";
+import { priceOf, purchase } from "../../../src/game/rules/teamPricing";
 import {
   legalGameTypes,
   validateRosterLegality,
@@ -22,16 +19,9 @@ import {
 } from "../../../src/game/rules/veteran";
 import type { GameType } from "../../../src/game/variants/gameTypes";
 import { withDraftGameType } from "../../../src/game/rules/gameTypeChange";
+import { hire } from "../../utils/team-hiring";
 
 const amazon = getRosterByRosterName(RosterName.AMAZON);
-
-function template(positionName: string) {
-  const found = amazon.playerTemplates.find(
-    (candidate) => candidate.positionName === positionName
-  );
-  if (!found) throw new Error(`${positionName} is not an Amazon position.`);
-  return found;
-}
 
 function draftTeam(
   gameType: GameType,
@@ -48,15 +38,6 @@ function draftTeam(
   );
   if (gameType !== "sevens") team.gameType = gameType;
   return team;
-}
-
-function hire(team: Team, positions: Record<string, number>): void {
-  for (const [positionName, count] of Object.entries(positions)) {
-    for (let i = 0; i < count; i++) {
-      const hired = hirePlayer(team, template(positionName));
-      if (hired.amount == null) throw new Error(hired.reason);
-    }
-  }
 }
 
 describe("team re-roll prices per game type", () => {
@@ -98,10 +79,10 @@ describe("sideline staff per game type", () => {
 
   it("Beach Bowl allows coaches and cheerleaders but no Apothecary (BB-D3)", () => {
     const team = draftTeam("beach-bowl", 600_000);
-    expect(purchase(team, { type: "coach" })).toEqual({ amount: 20_000 });
-    expect(purchase(team, { type: "cheerleader" })).toEqual({
-      amount: 20_000,
-    });
+    expect([
+      purchase(team, { type: "coach" }),
+      purchase(team, { type: "cheerleader" }),
+    ]).toEqual([{ amount: 20_000 }, { amount: 20_000 }]);
     expect(priceOf(team, { type: "apothecary" }).reason).toBe(
       "Beach Bowl teams cannot have an Apothecary."
     );
@@ -132,7 +113,7 @@ describe("sideline staff per game type", () => {
 
   it("flags staff a game type does not allow when checking legality", () => {
     const team = draftTeam("sevens", 600_000);
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     chooseFirstLinemanAsVeteran(team);
     purchase(team, { type: "apothecary" });
     expect(
@@ -146,9 +127,8 @@ describe("the Veteran per game type", () => {
     "%s refuses a Veteran (SB-D4, BB-D4, GB-D4)",
     (gameType) => {
       const team = draftTeam(gameType, 750_000);
-      hire(team, { "Eagle Warrior": 7 });
-      const first = team.players[0];
-      if (!first) throw new Error("No player hired.");
+      hire(team, amazon, { "Eagle Warrior": 7 });
+      const first = fixtureValue(team.players[0]);
       expect(chooseVeteran(team, first.id).allowed).toBe(false);
       chooseFirstLinemanAsVeteran(team);
       expect(team.players.filter((player) => player.veteran)).toEqual([]);
@@ -158,7 +138,7 @@ describe("the Veteran per game type", () => {
 
   it("Sevens still requires one", () => {
     const team = draftTeam("sevens", 600_000);
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     expect(validateRosterLegality(team, amazon).map((v) => v.rule)).toEqual([
       "veteran",
     ]);
@@ -168,7 +148,7 @@ describe("the Veteran per game type", () => {
 describe("legalGameTypes", () => {
   it("lets a Street Bowl draft play Beach Bowl and Gutter Bowl but not Sevens", () => {
     const team = draftTeam("street-bowl", 600_000);
-    hire(team, {
+    hire(team, amazon, {
       "Python Warrior": 2,
       "Piranha Warrior": 1,
       "Eagle Warrior": 4,
@@ -184,7 +164,7 @@ describe("legalGameTypes", () => {
 
   it("keeps a fifth positional player to Gutter Bowl (GB-D1)", () => {
     const team = draftTeam("gutter-bowl", 750_000);
-    hire(team, {
+    hire(team, amazon, {
       "Python Warrior": 2,
       "Piranha Warrior": 2,
       "Jaguar Warrior": 1,
@@ -198,7 +178,7 @@ describe("legalGameTypes", () => {
 
   it("keeps a Gutter Bowl draft over 600,000 out of Street Bowl", () => {
     const team = draftTeam("gutter-bowl", 750_000);
-    hire(team, {
+    hire(team, amazon, {
       "Python Warrior": 2,
       "Piranha Warrior": 2,
       "Eagle Warrior": 4,
@@ -214,7 +194,7 @@ describe("legalGameTypes", () => {
 
   it("keeps a Matched Play team with bought Dedicated Fans out of Beach Bowl (BB-D3)", () => {
     const team = draftTeam("sevens", 600_000, "matched-play");
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     chooseFirstLinemanAsVeteran(team);
     expect(purchase(team, { type: "dedicated-fan" }).amount).not.toBeNull();
 
@@ -226,7 +206,7 @@ describe("legalGameTypes", () => {
 
   it("lets a Sevens team bring its Veteran to the other game types", () => {
     const team = draftTeam("sevens", 600_000);
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     chooseFirstLinemanAsVeteran(team);
     expect(legalGameTypes(team, amazon)).toEqual([
       "sevens",
@@ -240,7 +220,7 @@ describe("legalGameTypes", () => {
 describe("changing a draft's game type", () => {
   it("moves a Sevens draft to Street Bowl prices and staff", () => {
     const team = draftTeam("sevens", 600_000);
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     chooseFirstLinemanAsVeteran(team);
     purchase(team, { type: "reroll" });
     purchase(team, { type: "apothecary" });
@@ -260,7 +240,7 @@ describe("changing a draft's game type", () => {
 
   it("raises the budget to 750,000 for Gutter Bowl and back", () => {
     const team = draftTeam("sevens", 600_000);
-    hire(team, { "Eagle Warrior": 7 });
+    hire(team, amazon, { "Eagle Warrior": 7 });
     const gutter = withDraftGameType(team, "gutter-bowl");
     expect(gutter.startingTreasury).toBe(750_000);
     expect(gutter.treasury).toBe(400_000);

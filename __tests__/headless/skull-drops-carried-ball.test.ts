@@ -4,6 +4,13 @@ import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { PlayerStatus } from "../../src/types/Player";
+
+const optionTypes = (decision: unknown) =>
+  z
+    .object({ options: z.object({ type: z.string() }).array() })
+    .parse(decision)
+    .options.map((option) => option.type);
 
 const scenario: Scenario = {
   id: "skull-drops-carried-ball",
@@ -47,10 +54,7 @@ describe("a Skull on a ball carrier", () => {
       attackerId: carrier,
       defenderId: defender,
     });
-    expect(
-      rolled.pendingDecision?.type === "block-dice" &&
-        rolled.pendingDecision.options.map((o) => o.type)
-    ).toEqual(["skull"]);
+    expect(optionTypes(rolled.pendingDecision)).toEqual(["skull"]);
 
     const response = await game.execute({
       type: "choose-block-result",
@@ -69,6 +73,6 @@ describe("a Skull on a ball carrier", () => {
     expect(response.snapshot.activeTeamId).toBe("team2");
     const fallen = fixtureValue(response.snapshot.teams[0]).players[0];
     expect(fixtureValue(fallen).position).toEqual({ x: 10, y: 5 });
-    expect(fixtureValue(fallen).status).not.toBe("Active");
+    expect(fixtureValue(fallen).status).toBe(PlayerStatus.PRONE);
   });
 });

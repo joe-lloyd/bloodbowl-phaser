@@ -1,9 +1,9 @@
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
+import { declareBlock } from "../utils/headless-session";
 
 const scenario: Scenario = {
   id: "touchdown-in-opponents-turn",
@@ -48,35 +48,26 @@ describe("touchdown in the opponent's turn", () => {
     for (let i = 0; i < 4; i++) await game.execute({ type: "end-turn" });
     expect(turns.at(-1)).toEqual({ teamId: "team1", turnNumber: 3 });
 
-    const attacker = fixtureValue(game.snapshot().teams[0]).players[0];
-    const carrier = fixtureValue(game.snapshot().teams[1]).players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
-    const rolled = await game.execute({
-      type: "block",
-      attackerId: fixtureValue(attacker).id,
-      defenderId: fixtureValue(carrier).id,
+    const rolled = await declareBlock((command) => game.execute(command), {
+      attacker: game.ctx.teams[0].players[0],
+      defender: game.ctx.teams[1].players[0],
     });
 
-    expect(
-      rolled.pendingDecision?.type === "block-dice" &&
-        rolled.pendingDecision.options.map((o) => o.type)
-    ).toEqual(["push"]);
+    expect(rolled.pendingDecision).toMatchObject({
+      type: "block-dice",
+      options: [{ type: "push" }],
+    });
     await game.execute({ type: "choose-block-result", index: 0 });
-    let response = await game.execute({
+    const pushed = await game.execute({
       type: "choose-push-direction",
       x: 0,
       y: 5,
     });
-    if (response.pendingDecision?.type === "follow-up") {
-      response = await game.execute({
-        type: "choose-follow-up",
-        followUp: false,
-      });
-    }
+    expect(pushed.pendingDecision).toMatchObject({ type: "follow-up" });
+    const response = await game.execute({
+      type: "choose-follow-up",
+      followUp: false,
+    });
     expect(response.snapshot.score).toEqual({ team1: 0, team2: 1 });
 
     expect(gs.getTurnNumber("team2")).toBe(3);

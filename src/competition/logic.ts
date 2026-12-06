@@ -267,7 +267,7 @@ function repairNext(
   return true;
 }
 
-export const THIRD_PLACE_FIXTURE = "third-place";
+const THIRD_PLACE_FIXTURE = "third-place";
 
 export function generatePlayOffs(
   entrants: CompetitionEntrant[]

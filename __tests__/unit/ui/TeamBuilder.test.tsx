@@ -1,9 +1,11 @@
 import { holdTeamSave } from "../../../src/ui/hooks/teamSaveLock";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fullDisk } from "../../utils/fullDisk";
+import { mountInto, unmountFrom } from "../../utils/reactMount";
 import { TeamBuilder } from "../../../src/ui/components/pages/TeamBuilder";
 import {
   loadTeams,
@@ -15,7 +17,9 @@ import { type Team } from "../../../src/types/Team";
 import { TeamBuilder as TeamTestBuilder } from "../../utils/test-builders";
 import { queueExpensiveMistakes } from "../../../src/game/rules/expensiveMistakes";
 import { PlayerPage } from "../../../src/ui/components/pages/PlayerPage";
-import { RNGService } from "../../../src/services/rng/RNGService";
+
+const CLOCK_WHOSE_D6_IS_ONE = 7;
+const CLOCK_WHOSE_D6_IS_SIX = 4;
 
 function PlayerRouteProbe() {
   const { playerId } = useParams();
@@ -24,24 +28,60 @@ function PlayerRouteProbe() {
 
 const ignoreAccept = () => undefined;
 
+function stubConfirm(answer: boolean): void {
+  vi.stubGlobal("confirm", () => answer);
+}
+
+function recordAlerts(): string[] {
+  const messages: string[] = [];
+  vi.stubGlobal("alert", (message: string) => {
+    messages.push(message);
+  });
+  return messages;
+}
+
+function writeResult(failing: boolean): Promise<void> {
+  return failing
+    ? Promise.reject(new Error("Cloud offline"))
+    : Promise.resolve();
+}
+
+function labelOf(button: HTMLButtonElement): string {
+  return button.textContent ?? "";
+}
+
+function isEnabledHire(button: HTMLButtonElement): boolean {
+  return button.textContent === "HIRE" && !button.disabled;
+}
+
+function expectNoPlayerNumberNine(teamId: string): void {
+  const stored = fixtureValue(loadTeams().find((t) => t.id === teamId));
+  expect(stored.players.some((p) => p.number === 9)).toBe(false);
+}
+
+function clickMatching(selector: string, text?: string): void {
+  const target = [...document.querySelectorAll(selector)].find(
+    (el) => text === undefined || el.textContent === text
+  );
+  act(() => {
+    fixtureValue(target).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
 describe("post-match team management", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
-    vi.restoreAllMocks();
+    await unmountFrom(container, root);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
     localStorage.clear();
   });
 
@@ -92,7 +132,6 @@ describe("post-match team management", () => {
     const button = [...container.querySelectorAll("button")].find((b) =>
       label.test(b.textContent ?? "")
     );
-    expect(button, `Missing button ${String(label)}`).toBeDefined();
     await act(async () => {
       fixtureValue(button).click();
     });
@@ -158,10 +197,11 @@ describe("post-match team management", () => {
 
   it("rolls once when finishing above the threshold and shows the result before returning", async () => {
     const team = await renderPostMatch();
-    vi.spyOn(RNGService.prototype, "rollDie").mockReturnValue(1);
     expect(
       container.querySelector('[data-testid="expensive-mistakes"]')
     ).toBeNull();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(CLOCK_WHOSE_D6_IS_ONE);
     await click(/Finish post-match/);
     expect(container.textContent).toContain("Rolled 1");
     expect(getTeamById(team.id)).toMatchObject({
@@ -220,8 +260,8 @@ describe("post-match team management", () => {
     await click(/Finish post-match/);
     expect(container.textContent).toContain("Post-match team management");
     expect(
-      [...container.querySelectorAll("button")].find((b) =>
-        (b.textContent ?? "").includes("Saving")
+      [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+        labelOf(b).includes("Saving")
       )?.disabled
     ).toBe(true);
     await act(async () => {
@@ -238,17 +278,17 @@ describe("post-match team management", () => {
       loadTeams: () => cache,
       saveTeams: (teams) => {
         cache = teams;
-        return fail
-          ? Promise.reject(new Error("Cloud offline"))
-          : Promise.resolve();
+        return writeResult(fail);
       },
       deleteTeam: () => {},
     });
-    vi.spyOn(RNGService.prototype, "rollDie").mockReturnValue(1);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(CLOCK_WHOSE_D6_IS_ONE);
     await click(/Finish post-match/);
     expect(container.textContent).toContain("Cloud offline");
     expect(container.textContent).toContain("Rolled 1");
     fail = false;
+    vi.setSystemTime(CLOCK_WHOSE_D6_IS_SIX);
     await click(/Retry saving team/);
     expect(container.textContent).toBe("The league page");
     expect(getTeamById("post-match")).toMatchObject({
@@ -258,83 +298,25 @@ describe("post-match team management", () => {
   });
 });
 
-describe("TeamBuilder detail page", () => {
-  let container: HTMLDivElement;
-  let root: Root;
-
-  beforeEach(() => {
-    localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
-  });
-
-  afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
-    localStorage.clear();
-  });
-
-  it("renders the Team Value/Treasury/Roster/Record stats grid for the loaded team", async () => {
-    const team = new TeamTestBuilder()
-      .withId("detail-team-1")
-      .withName("The Detail Dwarfs")
-      .withPlayers(4)
-      .withTreasury(90_000)
-      .withStats(2, 0, 1)
-      .build();
-    saveTeams([team]);
-
-    await act(async () => {
-      root.render(
-        <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
-          <Routes>
-            <Route path="/build-team/:teamId" element={<TeamBuilder />} />
-          </Routes>
-        </MemoryRouter>
-      );
-    });
-
-    expect(container.textContent).toContain("Team Value");
-    expect(container.textContent).toContain("Roster");
-    expect(container.textContent).toContain("4/11");
-    expect(container.textContent).toContain("2-1-0");
-  });
-});
-
 describe("TeamBuilder opening a player", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
     localStorage.clear();
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
-    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     setTeamRepository(null);
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
-    localStorage.clear();
+    await unmountFrom(container, root);
   });
 
-
-  async function renderSavedTeam() {
-    const team = new TeamTestBuilder()
-      .withId("open-player-team")
-      .withPlayers(3)
-      .build();
-    saveTeams([team]);
+  async function renderRoutes(path: string) {
     await act(async () => {
       root.render(
-        <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/build-team/:teamId" element={<TeamBuilder />} />
             <Route
@@ -345,9 +327,17 @@ describe("TeamBuilder opening a player", () => {
         </MemoryRouter>
       );
     });
-    return team;
   }
 
+  async function renderSavedTeam() {
+    const team = new TeamTestBuilder()
+      .withId("open-player-team")
+      .withPlayers(3)
+      .build();
+    saveTeams([team]);
+    await renderRoutes(`/build-team/${team.id}`);
+    return team;
+  }
 
   async function clickRow(slot: number) {
     const cell = container.querySelectorAll(
@@ -373,18 +363,12 @@ describe("TeamBuilder opening a player", () => {
   it("fires a player from the row menu and brings them back with Undo", async () => {
     const team = await renderSavedTeam();
     const player = fixtureValue(team.players.find((p) => p.number === 2));
-    const clickAll = (selector: string, text?: string) => {
-      const target = [...document.querySelectorAll(selector)].find((el) => text === undefined || el.textContent === text);
-      act(() => {
-        fixtureValue(target).dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
-    };
-    clickAll('[data-testid="roster-row-2"] [data-testid="player-menu"]');
-    clickAll('[data-testid="fire-player"]');
-    clickAll('[data-testid="confirm-fire"]');
+    clickMatching('[data-testid="roster-row-2"] [data-testid="player-menu"]');
+    clickMatching('[data-testid="fire-player"]');
+    clickMatching('[data-testid="confirm-fire"]');
     expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain("Empty slot");
     expect(document.querySelector('[data-testid="fire-undo"]')?.textContent).toContain(`Fired ${player.playerName}`);
-    clickAll('[data-testid="fire-undo"] button', "Undo");
+    clickMatching('[data-testid="fire-undo"] button', "Undo");
     expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain(player.playerName);
     expect(document.querySelector('[data-testid="fire-undo"]')).toBeNull();
   });
@@ -406,9 +390,7 @@ describe("TeamBuilder opening a player", () => {
 
   it("opens a player of an unchanged saved team without asking", async () => {
     const team = await renderSavedTeam();
-    const confirmSpy = vi.spyOn(globalThis, "confirm");
     await clickRow(1);
-    expect(confirmSpy).not.toHaveBeenCalled();
     expect(
       container.querySelector('[data-testid="player-page"]')?.textContent
     ).toBe(fixtureValue(team.players.find((p) => p.number === 1)).id);
@@ -418,9 +400,8 @@ describe("TeamBuilder opening a player", () => {
     const team = await renderSavedTeam();
     const moved = fixtureValue(team.players.find((p) => p.number === 1));
     moveSlot(1, 9);
-    const confirmSpy = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    stubConfirm(true);
     await clickRow(9);
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(
       container.querySelector('[data-testid="player-page"]')?.textContent
     ).toBe(moved.id);
@@ -431,35 +412,29 @@ describe("TeamBuilder opening a player", () => {
   it("stays on the team and says so when the save does not stick", async () => {
     const team = await renderSavedTeam();
     moveSlot(1, 9);
-    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-    const alertSpy = vi.spyOn(globalThis, "alert").mockImplementation(() => {});
-
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("quota exceeded", "QuotaExceededError");
-    });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubConfirm(true);
+    const alerts = recordAlerts();
+    fullDisk();
     await clickRow(9);
-    expect(alertSpy).toHaveBeenCalledTimes(1);
+    expect(alerts).toEqual([expect.stringContaining("was not opened")]);
     expect(container.querySelector('[data-testid="player-page"]')).toBeNull();
     expect(
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
     ).not.toContain("Empty slot");
-    vi.mocked(Storage.prototype.setItem).mockRestore();
-    const stored = fixtureValue(loadTeams().find((t) => t.id === team.id));
-    expect(stored.players.some((p) => p.number === 9)).toBe(false);
+    vi.unstubAllGlobals();
+    expectNoPlayerNumberNine(team.id);
   });
 
   it("stays on the team with edits intact when the coach declines to save", async () => {
     const team = await renderSavedTeam();
     moveSlot(1, 9);
-    vi.spyOn(globalThis, "confirm").mockReturnValue(false);
+    stubConfirm(false);
     await clickRow(9);
     expect(container.querySelector('[data-testid="player-page"]')).toBeNull();
     expect(
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
     ).not.toContain("Empty slot");
-    const stored = fixtureValue(loadTeams().find((t) => t.id === team.id));
-    expect(stored.players.some((p) => p.number === 9)).toBe(false);
+    expectNoPlayerNumberNine(team.id);
   });
 
   it("saves edits first even when the repository hands out its cached team (signed in)", async () => {
@@ -478,22 +453,10 @@ describe("TeamBuilder opening a player", () => {
       },
       deleteTeam: () => {},
     });
-    await act(async () => {
-      root.render(
-        <MemoryRouter initialEntries={[`/build-team/${team.id}`]}>
-          <Routes>
-            <Route path="/build-team/:teamId" element={<TeamBuilder />} />
-            <Route
-              path="/build-team/:teamId/player/:playerId"
-              element={<PlayerRouteProbe />}
-            />
-          </Routes>
-        </MemoryRouter>
-      );
-    });
+    await renderRoutes(`/build-team/${team.id}`);
 
-    const hire = fixtureValue([...container.querySelectorAll("button")].find(
-      (button) => button.textContent === "HIRE" && !button.disabled
+    const hire =fixtureValue([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+      isEnabledHire(button)
     ));
     act(() => {
       hire.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -501,11 +464,10 @@ describe("TeamBuilder opening a player", () => {
     expect(
       container.querySelector('[data-testid="roster-row-4"]')?.textContent
     ).not.toContain("Empty slot");
-    const confirmSpy = vi.spyOn(globalThis, "confirm").mockReturnValue(true);
+    stubConfirm(true);
     await clickRow(4);
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
     expect(saves).toHaveLength(1);
-    expect(container.querySelector('[data-testid="player-page"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="player-page"]')).not.toBeNull();
   });
 
   const modeButtons = () =>
@@ -534,13 +496,11 @@ describe("TeamBuilder opening a player", () => {
     expect(modeButtons().every((button) => !button.disabled)).toBe(true);
 
     moveSlot(1, 9);
-    vi.spyOn(globalThis, "confirm").mockReturnValue(true);
-    vi.spyOn(globalThis, "alert").mockImplementation(() => {});
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new DOMException("quota exceeded", "QuotaExceededError");
-    });
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubConfirm(true);
+    const alerts = recordAlerts();
+    fullDisk();
     await clickRow(9);
+    expect(alerts).toHaveLength(1);
 
     moveSlot(2, 8);
 

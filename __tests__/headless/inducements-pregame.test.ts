@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { SCENARIOS } from "../../src/data/scenarios";
 import { Inducement } from "../../src/types/Inducements";
-import { createMatchSave } from "../../src/headless/serialization";
+import { resumeMatch } from "../utils/matchResume";
 import { stabilizeIds } from "../../src/headless/createHeadlessGame";
 import { TeamFactory } from "../../src/game/TeamFactory";
 import { RosterName } from "../../src/types/Team";
@@ -15,6 +15,20 @@ const scrimmage = fixtureValue(
 
 function newGame(): HeadlessGame {
   return new HeadlessGame({ scenario: scrimmage, seed: 1 });
+}
+
+function inventoryOf(game: HeadlessGame) {
+  return game.ctx.gameService.getState().inducements?.inventory ?? [];
+}
+
+async function selectInducement(game: HeadlessGame, inducement: Inducement) {
+  game.ctx.teams[1].rerolls = 6;
+  return game.execute({
+    type: "select-inducement",
+    teamId: game.ctx.teams[0].id,
+    inducement,
+    quantity: 1,
+  });
 }
 
 describe("headless pregame inducement commands", () => {
@@ -49,13 +63,10 @@ describe("headless pregame inducement commands", () => {
 
   it("selecting a legal quantity within budget succeeds and is reflected in the offer", async () => {
     const game = newGame();
-    game.ctx.teams[1].rerolls = 6;
-    const response = await game.execute({
-      type: "select-inducement",
-      teamId: game.ctx.teams[0].id,
-      inducement: Inducement.EXTRA_TEAM_TRAINING,
-      quantity: 1,
-    });
+    const response = await selectInducement(
+      game,
+      Inducement.EXTRA_TEAM_TRAINING
+    );
     expect(response.ok).toBe(true);
 
     const listed = await game.execute({ type: "offer-inducements" });
@@ -93,26 +104,14 @@ describe("headless pregame inducement commands", () => {
 
   it("a forged Star Player selection is rejected", async () => {
     const game = newGame();
-    game.ctx.teams[1].rerolls = 6;
-    const response = await game.execute({
-      type: "select-inducement",
-      teamId: game.ctx.teams[0].id,
-      inducement: Inducement.STAR_PLAYER,
-      quantity: 1,
-    });
+    const response = await selectInducement(game, Inducement.STAR_PLAYER);
     expect(response.ok).toBe(false);
     expect(response.reason).toContain("star-players-unavailable-in-sevens");
   });
 
   it("removes a selection back to zero", async () => {
     const game = newGame();
-    game.ctx.teams[1].rerolls = 6;
-    await game.execute({
-      type: "select-inducement",
-      teamId: game.ctx.teams[0].id,
-      inducement: Inducement.EXTRA_TEAM_TRAINING,
-      quantity: 1,
-    });
+    await selectInducement(game, Inducement.EXTRA_TEAM_TRAINING);
     const removed = await game.execute({
       type: "remove-inducement",
       teamId: game.ctx.teams[0].id,
@@ -128,22 +127,14 @@ describe("headless pregame inducement commands", () => {
 
   it("commits inventory into match state only once both teams confirm", async () => {
     const game = newGame();
-    game.ctx.teams[1].rerolls = 6;
-    await game.execute({
-      type: "select-inducement",
-      teamId: game.ctx.teams[0].id,
-      inducement: Inducement.EXTRA_TEAM_TRAINING,
-      quantity: 1,
-    });
+    await selectInducement(game, Inducement.EXTRA_TEAM_TRAINING);
 
     const firstConfirm = await game.execute({
       type: "confirm-inducements",
       teamId: game.ctx.teams[0].id,
     });
     expect(firstConfirm.ok).toBe(true);
-    expect(
-      game.ctx.gameService.getState().inducements?.inventory ?? []
-    ).toEqual([]);
+    expect(inventoryOf(game)).toEqual([]);
 
     const secondConfirm = await game.execute({
       type: "confirm-inducements",
@@ -165,13 +156,7 @@ describe("headless pregame inducement commands", () => {
 
   it("a confirmed inventory survives save/restore without recharging", async () => {
     const game = newGame();
-    game.ctx.teams[1].rerolls = 6;
-    await game.execute({
-      type: "select-inducement",
-      teamId: game.ctx.teams[0].id,
-      inducement: Inducement.EXTRA_TEAM_TRAINING,
-      quantity: 1,
-    });
+    await selectInducement(game, Inducement.EXTRA_TEAM_TRAINING);
     await game.execute({
       type: "confirm-inducements",
       teamId: game.ctx.teams[0].id,
@@ -181,18 +166,7 @@ describe("headless pregame inducement commands", () => {
       teamId: game.ctx.teams[1].id,
     });
 
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatch(game);
     const inventory = fixtureValue(
       resumed.ctx.gameService.getState().inducements
     ).inventory;
@@ -246,9 +220,7 @@ describe("Matched Play inducements (MP2)", () => {
       format: { gameType: "street-bowl", venue: "street" },
     });
 
-    expect(game.ctx.gameService.getState().inducements?.inventory ?? []).toEqual(
-      []
-    );
+    expect(inventoryOf(game)).toEqual([]);
   });
 
   it("offers no petty cash, even to the lower-value team", async () => {

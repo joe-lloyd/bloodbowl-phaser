@@ -7,8 +7,19 @@ import {
   deserializeGameState,
   serializeGameState,
 } from "../../src/headless/serialization";
+import { type EmittedEvent } from "../../src/headless/protocol";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
+
+async function applyPreset(game: HeadlessGame) {
+  const applied = await game.execute({
+    type: "apply-formation",
+    teamId: game.ctx.teams[0].id,
+    formation: preset(true),
+  });
+  expect(applied.ok).toBe(true);
+  return applied;
+}
 
 async function begin(game: HeadlessGame) {
   const response = await game.execute({
@@ -25,6 +36,16 @@ function preset(isTeam1: boolean) {
       .find((formation) => formation.name === "Balanced")
   ).positions;
 }
+
+const penaltyFreeFlags = (events: EmittedEvent[]) =>
+  events
+    .filter((event) => event.name === "setupConcessionResolved")
+    .map(
+      (event) =>
+        z
+          .object({ penaltyFree: z.boolean().exactOptional() })
+          .parse(event.data).penaltyFree
+    );
 
 describe("Sevens setup through the headless protocol", () => {
   it("enforces kicking-team-first setup and exposes setup legal actions", async () => {
@@ -58,12 +79,7 @@ describe("Sevens setup through the headless protocol", () => {
       ],
     });
 
-    const applied = await game.execute({
-      type: "apply-formation",
-      teamId: game.ctx.teams[0].id,
-      formation: preset(true),
-    });
-    expect(applied.ok).toBe(true);
+    await applyPreset(game);
     const confirmed = await game.execute({
       type: "confirm-setup",
       teamId: game.ctx.teams[0].id,
@@ -179,12 +195,7 @@ describe("Sevens setup through the headless protocol", () => {
       concede: false,
     });
     expect(conceded.ok).toBe(true);
-    const applied = await game.execute({
-      type: "apply-formation",
-      teamId: game.ctx.teams[0].id,
-      formation: preset(true),
-    });
-    expect(applied.ok).toBe(true);
+    const applied = await applyPreset(game);
     const lineRule = fixtureValue(
       applied.snapshot.setup?.teams[game.ctx.teams[0].id]
     ).restrictions.find((rule) => rule.id === "line-of-scrimmage");
@@ -251,22 +262,16 @@ describe("Sevens setup through the headless protocol", () => {
     });
     expect(response.ok).toBe(true);
     expect(response.snapshot.phase).toBe(GamePhase.GAME_OVER);
-    expect(
-      response.events.some(
-        (event) =>
-          event.name === "setupConcessionResolved" &&
-          z
-            .object({ penaltyFree: z.boolean().exactOptional() })
-            .parse(event.data).penaltyFree
-      )
-    ).toBe(true);
+    expect(penaltyFreeFlags(response.events)).toEqual([true]);
 
     expect(response.snapshot.result).toEqual({
       reason: "concession",
       concedingTeamId: game.ctx.teams[0].id,
     });
-    expect(response.snapshot.score[game.ctx.teams[0].id] ?? 0).toBe(0);
-    expect(response.snapshot.score[game.ctx.teams[1].id] ?? 0).toBe(0);
+    expect(response.snapshot.score).toEqual({
+      [game.ctx.teams[0].id]: 0,
+      [game.ctx.teams[1].id]: 0,
+    });
     expect(response.events.some((event) => event.name === "touchdown")).toBe(
       false
     );

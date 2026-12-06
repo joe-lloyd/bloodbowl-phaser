@@ -1,10 +1,7 @@
-import { parseJson } from "../../src/boundary/json";
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { TeamFactory } from "../../src/game/TeamFactory";
-import { stabilizeIds } from "../../src/headless/createHeadlessGame";
+import { humanTeamOf, reloadTeam } from "../utils/league-team-fixture";
 import { createPlayer, InjuryType } from "../../src/types/Player";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import {
@@ -23,23 +20,9 @@ import {
   releaseJourneyman,
 } from "../../src/game/rules/journeymen";
 import { draftListPlayers } from "../../src/game/rules/teamPricing";
-import {
-  dehydrateTeam,
-  hydrateStoredTeam,
-} from "../../src/data/persistence/teamPersistence";
 
 function team(id: string, size: number, treasury = 0): Team {
-  const built = stabilizeIds(
-    TeamFactory.createTestTeam(RosterName.HUMAN, id, 0xcc0000),
-    id
-  );
-  const lineman = getRosterByRosterName(RosterName.HUMAN).playerTemplates[0];
-  while (built.players.length < size) {
-    built.players.push(
-      createPlayer(fixtureValue(lineman), id, built.players.length + 1)
-    );
-  }
-  built.players = built.players.slice(0, size);
+  const built = humanTeamOf(id, size);
   built.advancementMode = "sevens-skill-selection";
   built.firstMatchPlayedAt = 1;
   built.treasury = treasury;
@@ -63,13 +46,6 @@ const offers = (t: Team) =>
   );
 const offerFor = (t: Team, playerId: string) =>
   fixtureValue(offers(t).find((entry) => entry.playerId === playerId));
-const reload = (saved: Team): Team =>
-  hydrateStoredTeam(
-    parseJson(
-      JSON.stringify(dehydrateTeam(saved)),
-      z.record(z.string(), z.unknown())
-    )
-  ).team;
 const loner = (t: Team, playerId: string) =>
   fixtureValue(t.players.find((p) => p.id === playerId))
     .skills.filter((s) => s.type === SkillType.LONER)
@@ -97,10 +73,10 @@ describe("a league team short of players", () => {
     ]);
     expect(hasBlockingPendingDevelopment(inMatch)).toBe(true);
 
-    const stored = reload(inMatch);
+    const stored = reloadTeam(inMatch);
     expect(journeymen(stored)).toHaveLength(2);
     expect(draftListPlayers(stored)).toHaveLength(5);
-    expect(calculateTeamValue(stored)).toBe(calculateTeamValue(reload(home)));
+    expect(calculateTeamValue(stored)).toBe(calculateTeamValue(reloadTeam(home)));
 
     expect(
       hireJourneyman(stored, offerFor(stored, fixtureValue(first).id))
@@ -119,7 +95,7 @@ describe("a league team short of players", () => {
     );
     expect(offers(stored)).toEqual([]);
 
-    const next = reload(stored);
+    const next = reloadTeam(stored);
     expect(draftListPlayers(next)).toHaveLength(6);
     expect(next.players.find((p) => p.id === fixtureValue(first).id)?.spp).toBe(
       3

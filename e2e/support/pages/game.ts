@@ -2,7 +2,7 @@ import { type Locator, type Page, expect } from "@playwright/test";
 import { GameBridge } from "./bridge";
 import { PitchPage } from "./pitch";
 
-export async function openTeams(page: Page): Promise<void> {
+async function openTeams(page: Page): Promise<void> {
   await page
     .getByRole("navigation", { name: "Main menu" })
     .getByRole("link", { name: /^(Teams|Clubs)$/ })

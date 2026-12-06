@@ -5,10 +5,6 @@ const environmentSchema = z.object({
   FIRESTORE_EMULATOR_HOST: z.string().optional(),
 });
 
-export function shouldUpdateVisualBaselines(): boolean {
-  return environmentSchema.parse(process.env).UPDATE_VISUAL_BASELINES === "1";
-}
-
 export function firestoreEmulatorHost(): string | undefined {
   return environmentSchema.parse(process.env).FIRESTORE_EMULATOR_HOST;
 }

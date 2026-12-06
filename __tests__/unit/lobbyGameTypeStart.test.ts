@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RosterName, type Team, createTeam } from "../../src/types/Team";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { hirePlayer, purchase } from "../../src/game/rules/teamPricing";
@@ -6,33 +6,37 @@ import { chooseFirstLinemanAsVeteran } from "../../src/game/rules/veteran";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 
-const stored: { lobby: unknown; teams: Record<string, unknown> } = {
-  lobby: null,
-  teams: {},
-};
-const update = vi.fn();
+const { stored, update } = vi.hoisted(() => {
+  const stored: { lobby: unknown; teams: Record<string, unknown> } = {
+    lobby: null,
+    teams: {},
+  };
+  const update = vi.fn<[ref: { path: string }, data: unknown], undefined>();
+  return { stored, update };
+});
 
-vi.mock("firebase/firestore", () => ({
-  doc: vi.fn((_db: unknown, ...path: string[]) => ({ path: path.join("/") })),
-  runTransaction: vi.fn(
-    (_db: unknown, work: (tx: unknown) => Promise<unknown>) =>
-      work({
-        get: ({ path }: { path: string }) => {
-          const data = path.startsWith("games/")
-            ? stored.lobby
-            : (stored.teams[path] ?? null);
-          return Promise.resolve({
-            exists: () => data !== null,
-            data: () => data,
-          });
-        },
-        update,
-      })
+vi.mock("firebase/firestore", async (load) => ({
+  ...(await load<object>()),
+  doc: vi.fn<[db: unknown, ...path: string[]], { path: string }>(
+    (_db, ...path) => ({ path: path.join("/") })
   ),
-}));
-
-vi.mock("../../src/firebase/config", () => ({
-  getDb: vi.fn(() => ({})),
+  runTransaction: vi.fn<
+    [db: unknown, work: (tx: unknown) => Promise<unknown>],
+    Promise<unknown>
+  >((_db, work) =>
+    work({
+      get: ({ path }: { path: string }) => {
+        const data = path.startsWith("games/")
+          ? stored.lobby
+          : (stored.teams[path] ?? null);
+        return Promise.resolve({
+          exists: () => data !== null,
+          data: () => data,
+        });
+      },
+      update,
+    })
+  ),
 }));
 
 import {
@@ -41,6 +45,7 @@ import {
   canStart,
   startLobbyMatch,
 } from "../../src/firebase/lobby";
+import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const amazon = getRosterByRosterName(RosterName.AMAZON);
 
@@ -79,38 +84,35 @@ function readyLobby(gameType: GameType, host: Team, guest: Team): LobbyDoc {
   };
 }
 
+registerFirebaseEnv();
+
+beforeEach(() => {
+  update.mockClear();
+  stored.lobby = null;
+  stored.teams = {};
+});
+
 describe("starting a lobby match on a game type", () => {
-  it("starts a Sevens match with an Apothecary on either side", () => {
-    const lobby = readyLobby(
-      "sevens",
-      sevensTeam("home", true),
-      sevensTeam("away", false)
-    );
-    expect(canStart(lobby)).toBe(true);
-  });
+  it.each([
+    { gameType: "sevens", homeApothecary: true, starts: true },
+    { gameType: "street-bowl", homeApothecary: true, starts: false },
+    { gameType: "street-bowl", homeApothecary: false, starts: true },
+  ] as const)(
+    "a $gameType lobby with the home Apothecary set to $homeApothecary starts: $starts",
+    ({ gameType, homeApothecary, starts }) => {
+      const lobby = readyLobby(
+        gameType,
+        sevensTeam("home", homeApothecary),
+        sevensTeam("away", false)
+      );
 
-  it("refuses Street Bowl once a ready team's Apothecary makes it illegal", () => {
-    const lobby = readyLobby(
-      "street-bowl",
-      sevensTeam("home", true),
-      sevensTeam("away", false)
-    );
-    expect(canStart(lobby)).toBe(false);
-  });
-
-  it("starts Street Bowl when both Sevens teams meet its rules", () => {
-    const lobby = readyLobby(
-      "street-bowl",
-      sevensTeam("home", false),
-      sevensTeam("away", false)
-    );
-    expect(canStart(lobby)).toBe(true);
-  });
+      expect(canStart(lobby)).toBe(starts);
+    }
+  );
 });
 
 describe("the Start Match button", () => {
   it("starts the lobby as it now stands in Firestore", async () => {
-    update.mockClear();
     stored.lobby = readyLobby(
       "street-bowl",
       sevensTeam("home", false),
@@ -126,7 +128,6 @@ describe("the Start Match button", () => {
   });
 
   it("refuses when the stored lobby changed to a format a team cannot play", async () => {
-    update.mockClear();
     stored.lobby = readyLobby(
       "street-bowl",
       sevensTeam("home", true),
@@ -140,7 +141,6 @@ describe("the Start Match button", () => {
   });
 
   it("refuses a club that entered a tournament after its coach picked it", async () => {
-    update.mockClear();
     const club = sevensTeam("home", false);
     club.club = {};
     stored.lobby = readyLobby("sevens", club, sevensTeam("away", false));
@@ -155,6 +155,5 @@ describe("the Start Match button", () => {
       "home is playing a tournament. A club in a tournament plays no other games until the tournament ends."
     );
     expect(update).not.toHaveBeenCalled();
-    stored.teams = {};
   });
 });

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { DiceRoll, DiceTeam } from "./diceScene";
 import { indexed } from "./diceValues";
 
-export const BLOCK_FACES = [
+const BLOCK_FACES = [
   "skull",
   "both-down",
   "push",

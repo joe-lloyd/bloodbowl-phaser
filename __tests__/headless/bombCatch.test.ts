@@ -16,6 +16,14 @@ const BOMBER = fixtureValue(
   fixtureValue(config).setup.team1Placements[0]
 ).playerIndex;
 
+const DISTRACTED_LANDING_SEED = 1;
+const CATCH_RE_ROLL_SEED = 1;
+
+interface Throw {
+  landed: boolean;
+  dice: string[];
+}
+
 async function bombOn(
   target: {
     status?: PlayerStatus;
@@ -23,7 +31,7 @@ async function bombOn(
     skills?: SkillType[];
   },
   seed: number
-): Promise<string[] | null> {
+): Promise<Throw> {
   const game = new HeadlessGame({
     seed,
     scenario: {
@@ -57,48 +65,38 @@ async function bombOn(
   const to = z
     .object({ to: z.object({ x: z.number(), y: z.number() }).exactOptional() })
     .parse(thrown?.data).to;
-  if (to?.x !== 13 || to.y !== 5) return null;
-  return events
-    .filter((e) => e.name === GameEventNames.DiceRoll)
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  return {
+    landed: to?.x === 13 && to.y === 5,
+    dice: events
+      .filter((e) => e.name === GameEventNames.DiceRoll)
+      .map(
+        (e) => z.object({ description: z.string() }).parse(e.data).description
+      ),
+  };
 }
 
 describe("a bomb that lands on a player", () => {
   it("is dropped by a Distracted player without a Catch roll", async () => {
-    let landed = 0;
-    for (let seed = 1; seed <= 60 && landed < 3; seed++) {
-      const dice = await bombOn(
-        { conditions: [PlayerCondition.DISTRACTED] },
-        seed
-      );
-      if (!dice) continue;
-      landed++;
-      expect(
-        dice.filter((d) => d.startsWith("Catch")),
-        `seed ${String(seed)}`
-      ).toEqual([]);
-    }
-    expect(landed).toBe(3);
+    const thrown = await bombOn(
+      { conditions: [PlayerCondition.DISTRACTED] },
+      DISTRACTED_LANDING_SEED
+    );
+    expect(thrown).toEqual({
+      landed: true,
+      dice: [
+        "Pass (Bomma #6): 4, needs 4+",
+        "Armour Roll (Human Lineman #1): 1 + 4 = 5",
+      ],
+    });
   });
 
   it("is re-rolled with the Catch skill when the first try fails", async () => {
-    let dropped = 0;
-    for (let seed = 1; seed <= 200 && dropped < 3; seed++) {
-      const dice = await bombOn({ skills: [SkillType.CATCH] }, seed);
-
-      const catches =
-        dice?.filter((d) => d.startsWith("Catch (Human Lineman #1)")) ?? [];
-
-      if (
-        catches.length === 0 ||
-        / [3-6], needs/.test(fixtureValue(catches[0]))
-      )
-        continue;
-      dropped++;
-      expect(catches, `seed ${String(seed)}`).toHaveLength(2);
-    }
-    expect(dropped).toBe(3);
+    const thrown = await bombOn({ skills: [SkillType.CATCH] }, CATCH_RE_ROLL_SEED);
+    expect(
+      thrown.dice.filter((d) => d.startsWith("Catch (Human Lineman #1)"))
+    ).toEqual([
+      "Catch (Human Lineman #1): 1, needs 3+",
+      "Catch (Human Lineman #1): 4, needs 3+",
+    ]);
   });
 });

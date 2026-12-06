@@ -115,11 +115,6 @@ export class FormationManager {
     return formation ? formation.positions.map((p) => ({ ...p })) : null;
   }
 
-  listFormations(teamId: string): string[] {
-    const formations = this.getAllFormations();
-    return formations[teamId]?.map((f) => f.name) || [];
-  }
-
   deleteFormation(teamId: string, name: string): boolean {
     const formations = this.getAllFormations();
 
@@ -160,12 +155,6 @@ export class FormationManager {
       ],
       isTeam1
     );
-  }
-
-  clearFormations(teamId: string): void {
-    const formations = this.getAllFormations();
-    delete formations[teamId];
-    this.saveToStorage(formations);
   }
 
   private getAllFormations(): Record<string, Formation[]> {

@@ -53,10 +53,6 @@ export class SoundManager {
     return this.initPromise;
   }
 
-  public isReady(): boolean {
-    return this.isInitialized;
-  }
-
   public play(build: Build, durationMs: number): void {
     if (!this.isInitialized || !this.ctx || !this.masterGain) return;
     try {

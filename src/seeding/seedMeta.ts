@@ -4,9 +4,9 @@ import { type SeedMetadata } from "../types/seedMetadata";
 import { DeterministicRNG } from "../services/rng/DeterministicRNG";
 import { getAvailableRosterNames } from "../data/RosterTemplates";
 
-export const SEED_NAMESPACE = "dev-seed";
+const SEED_NAMESPACE = "dev-seed";
 
-export const SEED_VERSION = 2;
+const SEED_VERSION = 2;
 
 const LEGACY_VERSION = 1;
 

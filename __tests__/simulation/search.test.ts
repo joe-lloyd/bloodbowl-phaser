@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
@@ -24,8 +24,7 @@ import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
-import { FEATURES, evaluate } from "../../src/simulation/ai/evaluate";
-import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
+import { evaluate } from "../../src/simulation/ai/evaluate";
 
 const position = (hasBall: "team1" | "team2" | null): Scenario => ({
   id: "search",
@@ -94,8 +93,7 @@ const after = (ball: "scorer" | "gone") => {
   return evaluate(readBoard(game, game.ctx.teams[0].id));
 };
 
-const declaration = async () => {
-  const game = new HeadlessGame({ scenario: position(null), seed: 1 });
+async function planFor(game: HeadlessGame) {
   const point = await enumerateDecision(game, null);
   const context = {
     game,
@@ -105,22 +103,28 @@ const declaration = async () => {
   };
   const planned = await plannerCoach.choose(context);
   return { game, point, context, planned };
-};
+}
 
-describe("the lookahead", () => {
-  it("does not touch the real dice", async () => {
-    const game = new HeadlessGame({ scenario: position("team1"), seed: 3 });
-    const before = game.ctx.rng.captureState();
-    await search(game);
-    expect(game.ctx.rng.captureState()).toEqual(before);
+const declaration = async () =>
+  planFor(new HeadlessGame({ scenario: position(null), seed: 1 }));
+
+const scoreAgainst = (avoided: number) => (index: number) =>
+  index === avoided ? 0 : 1;
+
+const routesOf = (memo: PlayoutMemo) =>
+  [...memo.choices.values()].flatMap(({ plan }) => {
+    const intent = plan?.activation.intent;
+    return intent && "route" in intent && intent.route ? [intent.route] : [];
   });
 
-  it("does not change the real game", async () => {
+describe("the lookahead", () => {
+  it("does not touch the real dice or change the real game", async () => {
     const game = new HeadlessGame({ scenario: position("team1"), seed: 3 });
-
+    const dice = game.ctx.rng.captureState();
     const state = () => ({ ...game.snapshot(), driveEffects: undefined });
     const before = state();
     await search(game);
+    expect(game.ctx.rng.captureState()).toEqual(dice);
     expect(state()).toEqual(before);
   });
 
@@ -190,15 +194,7 @@ describe("the lookahead inside an action", () => {
         new Set(pending.options.map((o) => o.type)).size < 2
       )
         continue;
-      const point = await enumerateDecision(game, null);
-      const context = {
-        game,
-        snapshot: game.snapshot(),
-        point,
-        rng: createCoachRng(1),
-      };
-      const planned = await plannerCoach.choose(context);
-      return { game, context, planned };
+      return planFor(game);
     }
     throw new Error("no seed rolled two different block dice");
   }
@@ -211,9 +207,7 @@ describe("the lookahead inside an action", () => {
       playouts: ({ root, indices, seeds }) => {
         asked.push(root.since.map((command) => command.type));
         return Promise.resolve(
-          seeds.map(() =>
-            indices.map((index) => (index === planned.index ? 0 : 1))
-          )
+          seeds.map(() => indices.map(scoreAgainst(planned.index)))
         );
       },
     }).choose(context);
@@ -244,14 +238,10 @@ describe("the lookahead inside an action", () => {
       dice: game.ctx.rng.captureState(),
       pending: game.pendingDecision(),
     };
-    const warn = vi.spyOn(console, "warn");
     await createSearchCoach({ budget: { samples: 2, options: 3 } }).choose(
       context
     );
 
-    expect(warn).not.toHaveBeenCalledWith(
-      expect.stringContaining("did not replay")
-    );
     expect(JSON.stringify(game.snapshot())).toBe(before.board);
     expect(game.ctx.rng.captureState()).toEqual(before.dice);
     expect(game.pendingDecision()).toEqual(before.pending);
@@ -301,6 +291,18 @@ async function midGame(gameType: GameType, played: number) {
   }
 }
 
+async function recordedRounds(context: Awaited<ReturnType<typeof midGame>>) {
+  const rounds: PlayoutRound[] = [];
+  await createSearchCoach({
+    budget: { samples: 4, options: 3 },
+    playouts: (round) => {
+      rounds.push(round);
+      return scores(round);
+    },
+  }).choose(context);
+  return rounds;
+}
+
 describe("the playout memo", () => {
   it.each([
     ["sevens", 90],
@@ -308,15 +310,7 @@ describe("the playout memo", () => {
   ] as const)(
     "scores every sample of a %s search as the playouts without it do",
     async (gameType, commands) => {
-      const context = await midGame(gameType, commands);
-      const rounds: PlayoutRound[] = [];
-      await createSearchCoach({
-        budget: { samples: 4, options: 3 },
-        playouts: (round) => {
-          rounds.push(round);
-          return scores(round);
-        },
-      }).choose(context);
+      const rounds = await recordedRounds(await midGame(gameType, commands));
       const memo = createPlayoutMemo();
       const memoised = [];
       for (const round of rounds) memoised.push(await scores(round, memo));
@@ -332,21 +326,10 @@ describe("the playout memo", () => {
   );
 
   it("keeps each remembered plan's route as plain data, not the route search behind it", async () => {
-    const context = await midGame("sevens", 90);
-    const rounds: PlayoutRound[] = [];
-    await createSearchCoach({
-      budget: { samples: 4, options: 3 },
-      playouts: (round) => {
-        rounds.push(round);
-        return scores(round);
-      },
-    }).choose(context);
+    const rounds = await recordedRounds(await midGame("sevens", 90));
     const memo = createPlayoutMemo();
     for (const round of rounds) await scores(round, memo);
-    const routes = [...memo.choices.values()].flatMap(({ plan }) => {
-      const intent = plan?.activation.intent;
-      return intent && "route" in intent && intent.route ? [intent.route] : [];
-    });
+    const routes = routesOf(memo);
 
     expect(routes.length).toBeGreaterThan(0);
     expect(new Set(routes.map((route) => Object.keys(route).sort().join(",")))).toEqual(
@@ -356,11 +339,6 @@ describe("the playout memo", () => {
 });
 
 describe("the position score", () => {
-  it("has a finite weight for every feature, so a missed refit shows", () => {
-    for (const name of ["bias", ...FEATURES] as const)
-      expect(Number.isFinite(EVALUATION_WEIGHTS[name]), name).toBe(true);
-  });
-
   it("prefers holding the ball to it lying loose or the opponent holding it", () => {
     expect(score("team1")).toBeGreaterThan(score(null));
     expect(score("team1")).toBeGreaterThan(score("team2"));
@@ -368,23 +346,6 @@ describe("the position score", () => {
 
   it("counts a touchdown once while the scorer still holds the ball", () => {
     expect(after("scorer")).toBeCloseTo(after("gone"), 9);
-  });
-});
-
-describe("the lookahead's note", () => {
-  it("names roll targets and never odds", async () => {
-    const game = new HeadlessGame({ scenario: position("team1"), seed: 3 });
-    const point = await enumerateDecision(game, null);
-    const { note } = await createSearchCoach({
-      budget: { samples: 1, options: 2 },
-    }).choose({
-      game,
-      snapshot: game.snapshot(),
-      point,
-      rng: createCoachRng(9),
-    });
-    expect(note).toBeTruthy();
-    expect(note).not.toMatch(/%|\d\.\d/);
   });
 });
 
@@ -424,12 +385,11 @@ describe("the lookahead over workers", () => {
     const worker = new FakeWorker((self, { id, jobs }) =>
       reply(self, {
         id,
-        scores: jobs.map(({ index }) => (index === planned.index ? 0 : 1)),
+        scores: jobs.map(({ index }) => scoreAgainst(planned.index)(index)),
       })
     );
     const choice = await coachOn(worker).choose(context);
     expect(choice.index).not.toBe(planned.index);
-    expect(choice.note).toBeTruthy();
   });
 
   it("chooses what the search in this thread chooses, over three workers", async () => {

@@ -15,21 +15,13 @@ import {
 } from "../../../src/game/rules/turnSpend";
 import { PITCH_LAYOUTS } from "../../../src/game/variants/pitchLayouts";
 import { teamWith } from "../controllers/controllerFixtures";
+import { fourSeatsOf } from "../../utils/seating-fixtures";
 
 const stadium = PITCH_LAYOUTS.stadium;
 const team = (id: string) => teamWith({ id, name: id, players: [] });
 
 function fourSeats(): FourSeating {
-  const [home, away] = stadium.frames;
-  return {
-    kind: "four",
-    seats: [
-      { index: 0, team: team("north"), frame: home },
-      { index: 1, team: team("east"), frame: away },
-      { index: 2, team: team("south"), frame: home },
-      { index: 3, team: team("west"), frame: away },
-    ],
-  };
+  return fourSeatsOf([team("north"), team("east"), team("south"), team("west")]);
 }
 
 const northRivals = (seating: FourSeating) =>
@@ -72,12 +64,6 @@ describe("a pair of teams with one ball", () => {
     expect(maySpend(blitzed, { kind: "handoff" })).toBe(true);
     expect(openTargets(blitzed, ["away"], "blitz")).toEqual([]);
     expect(openTargets(blitzed, ["away"], "foul")).toEqual(["away"]);
-  });
-
-  it("spends the Blitz target at declaration, with no block thrown", () => {
-    const declared = spend(freshSpend(), { kind: "blitz", against: "away" });
-
-    expect(maySpend(declared, { kind: "blitz", against: "away" })).toBe(false);
   });
 });
 

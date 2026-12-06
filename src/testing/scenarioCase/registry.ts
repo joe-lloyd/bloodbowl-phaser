@@ -22,7 +22,7 @@ export function sortScenarioCases(cases: ScenarioCase[]): ScenarioCase[] {
   }));
 }
 
-export function expandRuns(cases: ScenarioCase[]): ScenarioCaseRun[] {
+function expandRuns(cases: ScenarioCase[]): ScenarioCaseRun[] {
   return sortScenarioCases(cases).flatMap((scenarioCase) =>
     scenarioCase.variants.map((variant) => ({
       scenarioCase,

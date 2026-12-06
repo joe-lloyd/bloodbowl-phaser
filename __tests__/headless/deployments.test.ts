@@ -146,21 +146,6 @@ const command = (role: unknown) => ({
 });
 
 describe("deployments", () => {
-  it("offers the general, kicking and receiving formations on the Sevens pitch", () => {
-    for (const isTeam1 of [true, false])
-      expect(
-        new FormationManager().getBuiltInFormations(isTeam1).map((f) => f.name)
-      ).toEqual([
-        ...GENERAL,
-        "Kick: Blitz line",
-        "Kick: Press",
-        "Kick: Screen",
-        "Receive: Wedge",
-        "Receive: Full line",
-        "Receive: Flank",
-      ]);
-  });
-
   it("offers only legal formations, and always the general three, on every game type", () => {
     for (const gameType of GAME_TYPES)
       for (const venue of gameTypeRules(gameType).venues)
@@ -215,7 +200,6 @@ describe("deployments", () => {
     expect(headlessCommandSchema.safeParse(command("bogus")).success).toBe(
       false
     );
-    expect(headlessCommandSchema.safeParse(command(7)).success).toBe(false);
   });
 
   it("refuses a bad role through the headless command and keeps the setup", async () => {

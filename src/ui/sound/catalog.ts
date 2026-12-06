@@ -48,7 +48,7 @@ const entry = (
   ...partial,
 });
 
-export const pickDiceRollTapCount = (): number =>
+const pickDiceRollTapCount = (): number =>
   3 + Math.floor(Math.random() * 3);
 
 export const CATALOG: Record<SoundName, SoundCatalogEntry> = {

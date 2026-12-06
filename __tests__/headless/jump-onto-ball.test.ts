@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
+import { declareAction, diceDescriptions } from "../utils/declared-actions";
 
 const scenario: Scenario = {
   id: "jump-onto-ball",
@@ -28,23 +28,25 @@ async function jumpOntoBall(seed: number) {
   const jumper = fixtureValue(
     fixtureValue(game.snapshot().teams[0]).players[0]
   ).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: jumper,
-    action: "move",
-  });
+  await declareAction(game, jumper, "move");
   const response = await game.execute({
     type: "jump",
     playerId: jumper,
     x: 12,
     y: 5,
   });
-  const dice = response.events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
-  return { game, response, dice };
+  return { game, response, dice: diceDescriptions(response.events) };
+}
+
+function expectJumperAndBall(
+  game: HeadlessGame,
+  ballAt: { x: number; y: number }
+) {
+  expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
+    x: 12,
+    y: 5,
+  });
+  expect(game.ctx.gameService.getState().balls[0].at).toEqual(ballAt);
 }
 
 describe("a Jump that lands on the loose ball", () => {
@@ -56,14 +58,7 @@ describe("a Jump that lands on the loose ball", () => {
       "Pickup (Human Lineman #1): 5, needs 3+",
     ]);
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[0].id);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 12,
-      y: 5,
-    });
-    expect(game.ctx.gameService.getState().balls[0].at).toEqual({
-      x: 12,
-      y: 5,
-    });
+    expectJumperAndBall(game, { x: 12, y: 5 });
   });
 
   it("bounces the ball and turns over on a failed Pick-up", async () => {
@@ -75,13 +70,6 @@ describe("a Jump that lands on the loose ball", () => {
       "Bounce Direction: 5",
     ]);
     expect(response.snapshot.activeTeamId).toBe(game.ctx.teams[1].id);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 12,
-      y: 5,
-    });
-    expect(game.ctx.gameService.getState().balls[0].at).toEqual({
-      x: 13,
-      y: 5,
-    });
+    expectJumperAndBall(game, { x: 13, y: 5 });
   });
 });

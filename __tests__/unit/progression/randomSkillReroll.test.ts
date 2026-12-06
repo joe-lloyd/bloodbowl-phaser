@@ -1,20 +1,18 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
-import {
-  dehydrateTeam,
-  hydrateStoredTeam,
-} from "../../../src/data/persistence/teamPersistence";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
+import { reloadTeam, rosterTeam } from "../../utils/rosterTeams";
 import {
   eligibleSkills,
   rollPendingRandomPrimary,
   SKILL_ROLL_TABLE,
 } from "../../../src/game/progression/progression";
-import { createPlayer, type Player } from "../../../src/types/Player";
+import {
+  type PendingAdvancementRoll,
+  type Player,
+} from "../../../src/types/Player";
 import { getSkill, SkillCategory, SkillType } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
@@ -35,16 +33,7 @@ function learn(player: Player, skill: SkillType): void {
 }
 
 function blitzerWith(...extra: SkillType[]): { team: Team; player: Player } {
-  const roster = getRosterByRosterName(RosterName.HUMAN);
-  const team = createTeam(
-    "Re-roll Test",
-    RosterName.HUMAN,
-    { primary: 0, secondary: 0 },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam("Re-roll Test", RosterName.HUMAN);
   const player = team.players.find(
     (p) =>
       p.primary?.includes(SkillCategory.GENERAL) &&
@@ -73,6 +62,12 @@ function scriptedDice(...values: number[]) {
 }
 
 const owned = (player: Player) => player.skills.map((skill) => skill.type);
+
+function rolledSkills(roll: PendingAdvancementRoll | undefined): SkillType[] {
+  return roll?.kind === "random-primary"
+    ? roll.candidates.map((candidate) => candidate.skill)
+    : [];
+}
 
 describe("random skill rolls repeat until the player can take the skill", () => {
   it("rolls again when the first roll lands on a skill the player already has", () => {
@@ -131,9 +126,11 @@ describe("random skill rolls repeat until the player can take the skill", () => 
   it("rolls no dice and saves nothing when no skill in the table can be taken", () => {
     const { player } = blitzerWith();
     const generalSkills = SKILL_ROLL_TABLE[SkillCategory.GENERAL];
-    for (const skill of generalSkills) {
-      if (!owned(player).includes(skill)) player.skills.push(getSkill(skill));
-    }
+    player.skills.push(
+      ...generalSkills
+        .filter((skill) => !owned(player).includes(skill))
+        .map((skill) => getSkill(skill))
+    );
     const dice = scriptedDice(4, 1);
 
     expect(() =>
@@ -151,20 +148,16 @@ describe("random skill rolls repeat until the player can take the skill", () => 
       scriptedDice(1, 1, 4, 1, 1, 2, 1, 3)
     );
 
-    const { team: reloaded } = hydrateStoredTeam(
-      JSON.parse(JSON.stringify(dehydrateTeam(team)))
-    );
+    const reloaded = reloadTeam(team);
     const again = fixtureValue(reloaded.players.find((p) => p.id === player.id));
     expect(owned(again)).toEqual(
       expect.arrayContaining([SkillType.BLOCK, SkillType.DAUNTLESS])
     );
     expect(again.pendingAdvancementRoll).toEqual(roll);
-    if (again.pendingAdvancementRoll?.kind !== "random-primary") {
-      throw new Error("The saved roll was lost");
-    }
-    for (const candidate of again.pendingAdvancementRoll.candidates) {
-      expect(owned(again)).not.toContain(candidate.skill);
-    }
+    expect(rolledSkills(again.pendingAdvancementRoll)).toEqual([
+      SkillType.STEADY_FOOTING,
+      SkillType.FEND,
+    ]);
   });
 
   it("never lists an owned or clashing skill to choose directly", () => {

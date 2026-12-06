@@ -9,10 +9,8 @@ import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 
 const firebaseState: {
   app: FirebaseApp | null;
-  auth: Auth | null;
-  db: Firestore | null;
   initialized: boolean;
-} = { app: null, auth: null, db: null, initialized: false };
+} = { app: null, initialized: false };
 
 function init(): void {
   if (firebaseState.initialized) return;
@@ -24,9 +22,7 @@ function init(): void {
   const app = initializeApp(config);
   firebaseState.app = app;
   const auth = getAuth(app);
-  firebaseState.auth = auth;
   const db = getFirestore(app);
-  firebaseState.db = db;
 
   const env = firebaseEnvironment();
 
@@ -51,14 +47,14 @@ export function isFirebaseConfigured(): boolean {
 
 export function getFirebaseAuth(): Auth {
   init();
-  if (!firebaseState.auth) throw new Error("firebase-not-configured");
-  return firebaseState.auth;
+  if (!firebaseState.app) throw new Error("firebase-not-configured");
+  return getAuth(firebaseState.app);
 }
 
 export function getDb(): Firestore {
   init();
-  if (!firebaseState.db) throw new Error("firebase-not-configured");
-  return firebaseState.db;
+  if (!firebaseState.app) throw new Error("firebase-not-configured");
+  return getFirestore(firebaseState.app);
 }
 
 function environmentValue(value: string | undefined, fallback: string): string {

@@ -1,35 +1,25 @@
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
-import {
-  dehydrateTeam,
-  hydrateStoredTeam,
-} from "../../../src/data/persistence/teamPersistence";
-import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
+import { reloadTeam, rosterTeam } from "../../utils/rosterTeams";
 import {
   applyAdvancement,
   eligibleSkills,
   rollPendingCharacteristic,
   rollPendingRandomPrimary,
 } from "../../../src/game/progression/progression";
-import { createPlayer, type Player } from "../../../src/types/Player";
+import {
+  type PendingAdvancementRoll,
+  type Player,
+} from "../../../src/types/Player";
+import type { SkillType } from "../../../src/types/Skills";
 import {
   calculateTeamValue,
-  createTeam,
   RosterName,
   type Team,
 } from "../../../src/types/Team";
 
 function buildTeam(): Team {
-  const roster = getRosterByRosterName(RosterName.HUMAN);
-  const team = createTeam(
-    "Saved Roll Test",
-    RosterName.HUMAN,
-    { primary: 0, secondary: 0 },
-    roster.rerollCost
-  );
-  team.players = roster.playerTemplates.map((template, index) =>
-    createPlayer(template, team.id, index + 1)
-  );
+  const team = rosterTeam("Saved Roll Test", RosterName.HUMAN);
   team.teamValue = calculateTeamValue(team);
   return team;
 }
@@ -38,6 +28,12 @@ function advancer(team: Team, spp: number): Player {
   const player = fixtureValue(team.players.find((p) => (p.primary ?? []).length > 0));
   player.spp = spp;
   return player;
+}
+
+function rolledSkills(roll: PendingAdvancementRoll): SkillType[] {
+  return roll.kind === "random-primary"
+    ? roll.candidates.map((candidate) => candidate.skill)
+    : [];
 }
 
 function dice(...values: number[]) {
@@ -68,8 +64,7 @@ describe("saved SPP advancement rolls", () => {
       fixtureValue(fixtureValue(player.primary)[0]),
       dice(1, 2, 4, 5)
     );
-    if (roll.kind !== "random-primary") throw new Error("unexpected roll");
-    const rolled = roll.candidates.map((candidate) => candidate.skill);
+    const rolled = rolledSkills(roll);
     const other = fixtureValue(eligibleSkills(player, fixtureValue(player.primary)).find(
       (skill) => !rolled.includes(skill)
     ));
@@ -124,9 +119,7 @@ describe("saved SPP advancement rolls", () => {
       fixtureValue(fixtureValue(player.primary)[0]),
       dice(3, 6, 4, 1)
     );
-    const { team: reloaded } = hydrateStoredTeam(
-      JSON.parse(JSON.stringify(dehydrateTeam(team)))
-    );
+    const reloaded = reloadTeam(team);
     const again = fixtureValue(reloaded.players.find((p) => p.id === player.id));
     expect(again.pendingAdvancementRoll).toEqual(roll);
   });

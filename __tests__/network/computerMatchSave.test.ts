@@ -14,6 +14,12 @@ import {
   savedTurn,
 } from "../utils/computerMatchSession";
 
+const humanTurnSave = () =>
+  latest?.snapshot.phase === GamePhase.PLAY &&
+  latest.snapshot.activeTeamId === "team1"
+    ? latest
+    : null;
+
 describe("saving a match against the computer", () => {
   it("saves readiness before the toss and keeps the match resumable", async () => {
     const live = startNew(0);
@@ -71,44 +77,32 @@ describe("saving a match against the computer", () => {
     const live = startNew(0);
     await confirmComputerPregame(live);
     await live.run({ type: "coin-flip" });
-    const end = Date.now() + 2000;
-    while (!latest && Date.now() < end) await ms(10);
+    await vi.waitUntil(() => latest, { timeout: 2000 });
     expect(latest?.computer).toMatchObject({ computerTeamId: "team2" });
   });
 
   it.each([
     { landing: "touchback", seed: 510_522_575 },
     { landing: "on the pitch", seed: 764_218_399 },
-  ])(
-    "resumes on the same board, score and turn after landing $landing",
-    async ({ seed }) => {
-      const random = vi.spyOn(Math, "random").mockReturnValue(seed / 2 ** 31);
-      const live = startNew(0);
-      random.mockRestore();
-      await confirmComputerPregame(live);
-      await live.run({ type: "start-setup", kickingTeamId: "team2" });
-      await playToHumanTurn(live);
-      const save = await vi.waitUntil(() =>
-        latest?.snapshot.phase === GamePhase.PLAY &&
-        latest.snapshot.activeTeamId === "team1"
-          ? latest
-          : null
-      );
-      live.close();
+  ])("resumes on the same board, score and turn after landing $landing", async ({ seed }) => {
+    const live = startNew(0, undefined, seed);
+    await confirmComputerPregame(live);
+    await live.run({ type: "start-setup", kickingTeamId: "team2" });
+    await playToHumanTurn(live);
+    const save = await vi.waitUntil(humanTurnSave);
+    live.close();
 
-      resume(save);
+    resume(save);
 
-      const { turnManager, ...resumed } = liveGame().snapshot();
-      expect(structuredClone(resumed)).toEqual({
-        ...save.snapshot,
-        turnManager: undefined,
-      });
-      expect(turnManager).toEqual(save.turnManager);
-      expect(resumed.phase).toBe(GamePhase.PLAY);
-      expect(resumed.activeTeamId).toBe("team1");
-    },
-    60_000
-  );
+    const { turnManager, ...resumed } = liveGame().snapshot();
+    expect(structuredClone(resumed)).toEqual({
+      ...save.snapshot,
+      turnManager: undefined,
+    });
+    expect(turnManager).toEqual(save.turnManager);
+    expect(resumed.phase).toBe(GamePhase.PLAY);
+    expect(resumed.activeTeamId).toBe("team1");
+  }, 60_000);
 
   it("holds the computer's turn until the board is ready", async () => {
     const live = startNew(1);

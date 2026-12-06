@@ -1,13 +1,11 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createCompetition } from "../../src/competition/create";
-import { getComputerTeamTemplates } from "../../src/competition/computerTeamTemplates";
+import {
+  createComputerTeamFromTemplate,
+  getComputerTeamTemplates,
+} from "../../src/competition/computerTeamTemplates";
 import {
   simulatableFixtures,
   simulateFixture,
@@ -15,11 +13,14 @@ import {
 import { getTeamById } from "../../src/game/managers/TeamManager";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
-import { RosterName } from "../../src/types/Team";
+import { calculateTeamValue, RosterName, type Team } from "../../src/types/Team";
 
 beforeEach(() => {
   localStorage.clear();
 });
+
+const veteranIds = (team: Team) =>
+  team.players.filter((player) => player.veteran).map((player) => player.id);
 
 describe("a Street Bowl tournament of computer teams", () => {
   it("drafts every computer team to Street Bowl rules and plays on the street", async () => {
@@ -78,13 +79,20 @@ describe("entering a competition with a game type", () => {
         { computerTemplateId: fixtureValue(template).id },
       ],
     });
+    const entrant = fixtureValue(league.entrants.find((candidate) => candidate.name === "Sevens side"));
+    const sevensVeterans = veteranIds(sevens);
+
+    expect(sevensVeterans.length).toBeGreaterThan(0);
     expect(league.gameType).toBe("beach-bowl");
-    expect(league.entrants.map((entrant) => entrant.name)).toContain("Sevens side");
+    expect(veteranIds(fixtureValue(getTeamById(entrant.teamId)))).toEqual(sevensVeterans);
   });
 
-  it("builds Gutter Bowl computer teams on the 750,000 budget", () => {
-    const sevens = getComputerTeamTemplates();
-    const gutter = getComputerTeamTemplates({ gameType: "gutter-bowl" });
-    expect(gutter.length).toBeGreaterThanOrEqual(sevens.length);
+  it("builds every Gutter Bowl computer team within the 750,000 budget", () => {
+    const values = getComputerTeamTemplates({ gameType: "gutter-bowl" }).map((template) =>
+      calculateTeamValue(createComputerTeamFromTemplate(template.id, { gameType: "gutter-bowl" }))
+    );
+
+    expect(values.length).toBeGreaterThan(0);
+    expect(Math.max(...values)).toBeLessThanOrEqual(750_000);
   });
 });

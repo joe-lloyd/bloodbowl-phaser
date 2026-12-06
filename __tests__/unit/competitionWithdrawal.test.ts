@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -16,16 +16,12 @@ import {
 import { getTeamById, saveTeams } from "../../src/game/managers/TeamManager";
 import { type Team } from "../../src/types/Team";
 import {
+  type CompetitionDoc,
   type CompetitionEntrant,
   type CompetitionFixture,
   type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -83,8 +79,33 @@ async function cup(): Promise<TournamentDoc> {
   return doc;
 }
 
+async function reportSemiThenWithdraw(draw: TournamentDoc) {
+  const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
+  await report(draw, semi, ...winsFor(semi));
+  await withdraw(draw, "e1");
+  return semi;
+}
+
 const has = (fixture: CompetitionFixture) =>
   [fixture.homeEntrantId, fixture.awayEntrantId].includes("e1");
+
+const opponentOfE1 = (fixture: CompetitionFixture) =>
+  fixture.homeEntrantId === "e1" ? fixture.awayEntrantId : fixture.homeEntrantId;
+
+const winsFor = (fixture: CompetitionFixture): [number, number] =>
+  fixture.homeEntrantId === "e1" ? [2, 0] : [0, 2];
+
+const losesTo = (fixture: CompetitionFixture): [number, number] =>
+  fixture.homeEntrantId === "e1" ? [0, 2] : [2, 0];
+
+const isE1GameOtherThan = (played: CompetitionFixture) => (fixture: CompetitionFixture) =>
+  has(fixture) && fixture.id !== played.id;
+
+const isOpeningGameOtherThan = (semi: CompetitionFixture) => (fixture: CompetitionFixture) =>
+  fixture.round === 1 && fixture.id !== semi.id;
+
+const championOf = (competition: CompetitionDoc) =>
+  competition.type === "tournament" ? competition.championEntrantId : undefined;
 
 const report = (
   doc: LeagueDoc | TournamentDoc,
@@ -106,30 +127,24 @@ describe("a league team that withdraws", () => {
     const season = await league(4);
     const played = fixtureValue(season.fixtures.find((f) => has(f)));
 
-    const homeIsE1 = played.homeEntrantId === "e1";
-    await report(season, played, homeIsE1 ? 0 : 2, homeIsE1 ? 2 : 0);
+    await report(season, played, ...losesTo(played));
     const after = await withdraw(season, "e1");
 
-    const left = after.fixtures.filter(
-      (f) => has(f) && f.id !== played.id
-    );
+    const left = after.fixtures.filter(isE1GameOtherThan(played));
     expect(left).toHaveLength(2);
     for (const fixture of left) {
       expect(fixture.status).toBe("complete");
       expect(fixture.result).toMatchObject({
         homeScore: 0,
         awayScore: 0,
-        winnerEntrantId:
-          fixture.homeEntrantId === "e1"
-            ? fixture.awayEntrantId
-            : fixture.homeEntrantId,
+        winnerEntrantId: opponentOfE1(fixture),
         walkover: { withdrawnEntrantIndex: 0 },
       });
     }
 
     const table = new Map(after.standings.map((s) => [s.entrantId, s]));
     expect(table.get("e1")).toMatchObject({ played: 1, losses: 1, points: 0 });
-    const beatE1 = fixtureValue(homeIsE1 ? played.awayEntrantId : played.homeEntrantId);
+    const beatE1 = fixtureValue(opponentOfE1(played));
     expect(table.get(beatE1)).toMatchObject({ played: 1, wins: 1, points: 3 });
     const others = ["e2", "e3", "e4"].filter((id) => id !== beatE1);
     for (const id of others)
@@ -140,15 +155,13 @@ describe("a league team that withdraws", () => {
   it("lets the league finish once the other games are played", async () => {
     const season = await league(4);
     await withdraw(season, "e2");
-    let latest = fixtureValue((await getCompetition("league", season.id)));
-    for (const fixture of latest.fixtures) {
-      if (fixture.status === "complete") continue;
+    let latest = fixtureValue(await getCompetition("league", season.id));
+    const unfinished = latest.fixtures.filter((candidate) => candidate.status !== "complete");
+    for (const fixture of unfinished) {
       latest = await report(latest, fixture, 1, 0);
     }
     expect(latest.status).toBe("complete");
-    expect(fixtureValue((await getCompetition("league", season.id))).status).toBe(
-      "complete"
-    );
+    expect(fixtureValue(await getCompetition("league", season.id)).status).toBe("complete");
   });
 
   it("closes every game of a large league, more than one write holds", async () => {
@@ -168,8 +181,7 @@ describe("a cup team that withdraws", () => {
   it("sends its opponent through", async () => {
     const draw = await cup();
     const first = fixtureValue(draw.fixtures.find((f) => has(f)));
-    const rival =
-      fixtureValue(first.homeEntrantId === "e1" ? first.awayEntrantId : first.homeEntrantId);
+    const rival = fixtureValue(opponentOfE1(first));
     const after = await withdraw(draw, "e1");
     const final = fixtureValue(after.fixtures.find((f) => f.id === first.nextFixtureId));
     expect([final.homeEntrantId, final.awayEntrantId]).toContain(rival);
@@ -178,23 +190,20 @@ describe("a cup team that withdraws", () => {
   it("walks over a game whose opponent arrives after the withdrawal", async () => {
     const draw = await cup();
 
-    const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
-    const e1Home = semi.homeEntrantId === "e1";
-    await report(draw, semi, e1Home ? 2 : 0, e1Home ? 0 : 2);
-    await withdraw(draw, "e1");
+    const semi = await reportSemiThenWithdraw(draw);
 
-    const other = fixtureValue(fixtureValue((await getCompetition("tournament", draw.id))).fixtures.find(
-      (f) => f.round === 1 && f.id !== semi.id
-    ));
+    const other = fixtureValue(
+      fixtureValue(await getCompetition("tournament", draw.id)).fixtures.find(
+        isOpeningGameOtherThan(semi)
+      )
+    );
     const after = await report(draw, other, 3, 1);
     const final = fixtureValue(after.fixtures.find((f) => f.id === semi.nextFixtureId));
     expect(final.status).toBe("complete");
     expect(final.result?.walkover).toEqual({ withdrawnEntrantIndex: 0 });
     expect(final.result?.winnerEntrantId).toBe(other.homeEntrantId);
     expect(after.status).toBe("complete");
-    expect(after.type === "tournament" && after.championEntrantId).toBe(
-      other.homeEntrantId
-    );
+    expect(championOf(after)).toBe(other.homeEntrantId);
   });
 
   it("frees every team when a walkover finishes the cup", async () => {
@@ -211,11 +220,8 @@ describe("a cup team that withdraws", () => {
           }) as unknown as Team
       )
     );
-    const semi = fixtureValue(draw.fixtures.find((f) => has(f)));
-    const e1Home = semi.homeEntrantId === "e1";
-    await report(draw, semi, e1Home ? 2 : 0, e1Home ? 0 : 2);
-    await withdraw(draw, "e1");
-    const other = fixtureValue(draw.fixtures.find((f) => f.round === 1 && f.id !== semi.id));
+    const semi = await reportSemiThenWithdraw(draw);
+    const other = fixtureValue(draw.fixtures.find(isOpeningGameOtherThan(semi)));
 
     await report(draw, other, 3, 1);
 

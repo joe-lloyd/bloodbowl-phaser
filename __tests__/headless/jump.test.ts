@@ -8,19 +8,17 @@ import {
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { PlayerStatus } from "../../src/types/Player";
+import { describeRuleOutcomes } from "../utils/rule-outcomes";
 
-for (const config of JUMP_SCENARIOS) {
-  describe(`jump scenario: ${config.id}`, () => {
-    for (const outcome of config.outcomes) {
-      it(outcome.id, async () => {
-        const found = await findSeed(config, outcome.id);
+describeRuleOutcomes("jump scenario", JUMP_SCENARIOS);
 
-        const again = await findSeed(config, outcome.id);
-        expect(again.seed).toBe(found.seed);
-        outcome.verify?.(found.result);
-      });
-    }
+async function jumpTo(game: HeadlessGame, jumperId: string) {
+  await game.execute({
+    type: "declare-action",
+    playerId: jumperId,
+    action: "move",
   });
+  return game.execute({ type: "jump", playerId: jumperId, x: 12, y: 5 });
 }
 
 describe("jump protocol round-trip", () => {
@@ -36,17 +34,7 @@ describe("jump protocol round-trip", () => {
     const game = new HeadlessGame({ scenario, seed });
     const jumperId = fixtureValue(game.ctx.teams[0].players[0]).id;
 
-    await game.execute({
-      type: "declare-action",
-      playerId: jumperId,
-      action: "move",
-    });
-    const res = await game.execute({
-      type: "jump",
-      playerId: jumperId,
-      x: 12,
-      y: 5,
-    });
+    const res = await jumpTo(game, jumperId);
 
     expect(res.ok).toBe(true);
     const jumper = game.ctx.teams[0].players[0];
@@ -68,17 +56,7 @@ describe("jump protocol round-trip", () => {
     const game = new HeadlessGame({ scenario: standingScenario, seed: 1 });
     const jumperId = fixtureValue(game.ctx.teams[0].players[0]).id;
 
-    await game.execute({
-      type: "declare-action",
-      playerId: jumperId,
-      action: "move",
-    });
-    const res = await game.execute({
-      type: "jump",
-      playerId: jumperId,
-      x: 12,
-      y: 5,
-    });
+    const res = await jumpTo(game, jumperId);
 
     expect(res.ok).toBe(false);
 

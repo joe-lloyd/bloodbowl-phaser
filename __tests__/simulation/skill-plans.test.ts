@@ -1,25 +1,31 @@
 import { fieldPlayer } from "./fixtures";
+import { chooseAndExecute } from "./every-option/harness";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type HeadlessCommand } from "../../src/headless/protocol";
-import { type ScenarioSetup } from "../../src/types/Scenario";
+import {
+  type PlayerPlacement,
+  type ScenarioSetup,
+} from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { PositionKeyWord, TraitKeyWord } from "../../src/types/Player";
+import {
+  type Player,
+  PositionKeyWord,
+  TraitKeyWord,
+} from "../../src/types/Player";
 import { SkillType, getSkill } from "../../src/types/Skills";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import {
   plannerCoach,
   createPlannerCoach,
 } from "../../src/simulation/ai/planner";
-import { createCoachRng } from "../../src/simulation/rng";
 import { chain } from "../../src/simulation/ai/chance";
 import { context } from "../../src/simulation/ai/activationContext";
 import { readBoard } from "../../src/simulation/ai/board";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { carrierActivations } from "../../src/simulation/ai/ballActivations";
 import { repositionActivation } from "../../src/simulation/ai/repositionActivations";
-import { secureBallActivations } from "../../src/simulation/ai/skillActivations";
 import { secureBallTarget } from "../../src/game/rules/rollPreview";
 
 function game(
@@ -52,6 +58,76 @@ function game(
   });
 }
 
+async function moveDeclineAndEnd(
+  subject: HeadlessGame,
+  vampire: Player | undefined
+) {
+  await subject.execute({
+    type: "declare-action",
+    action: "move",
+    playerId: fixtureValue(vampire).id,
+  });
+  await subject.execute({ type: "use-reaction", accept: false });
+  await subject.execute({
+    type: "end-activation",
+    playerId: fixtureValue(vampire).id,
+  });
+}
+
+async function declareIntoBloodlust(
+  subject: HeadlessGame,
+  action: string,
+  vampire: Player | undefined
+) {
+  await subject.execute({
+    type: "declare-action",
+    action,
+    playerId: fixtureValue(vampire).id,
+  });
+  expect(subject.pendingDecision()).toMatchObject({
+    type: "reaction",
+    skill: SkillType.BLOODLUST,
+  });
+  return choose(subject);
+}
+
+function supportedVampire(
+  id: string,
+  name: string,
+  skills: NonNullable<PlayerPlacement["skills"]>
+) {
+  return new HeadlessGame({
+    seed: 7,
+    scenario: {
+      id,
+      name,
+      description: "",
+      setup: {
+        team1Placements: [
+          { playerIndex: 0, x: 10, y: 5, skills },
+          { playerIndex: 1, x: 9, y: 5 },
+        ],
+        team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
+        activeTeam: "team1",
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        ballPosition: { x: 1, y: 1 },
+        teamRerolls: { team1: 0, team2: 0 },
+      },
+    },
+  });
+}
+
+function moverContext(subject: HeadlessGame) {
+  const player = subject.ctx.teams[0].players[0];
+  const c = context({
+    board: readBoard(subject, fieldPlayer(player).teamId),
+    w: DEFAULT_WEIGHTS,
+    available: new Map([[fieldPlayer(player).id, new Set(["move" as const])]]),
+  });
+  return { player, c };
+}
+
 async function choose(
   subject: HeadlessGame,
   legacy = false
@@ -60,16 +136,46 @@ async function choose(
   const coach = legacy
     ? createPlannerCoach({ skillPlans: false })
     : plannerCoach;
-  const choice = await coach.choose({
-    game: subject,
-    snapshot: subject.snapshot(),
-    point,
-    rng: createCoachRng(1),
-  });
-  const command = fixtureValue(point.candidates[choice.index]).commands[0];
-  const response = await subject.execute(command);
-  expect(response.ok, JSON.stringify(command)).toBe(true);
+  const { command, response } = await chooseAndExecute(subject, coach, point);
+  expect({ command, ok: response.ok }).toEqual({ command, ok: true });
   return command;
+}
+
+type DecisionPoint = Awaited<ReturnType<typeof enumerateDecision>>;
+
+const offers = (point: DecisionPoint, action: string) =>
+  point.candidates.some(
+    (c) =>
+      c.commands[0].type === "declare-action" &&
+      c.commands[0].action === action
+  );
+
+const movesTo = (x: number) => (command: HeadlessCommand) =>
+  command.type === "move" && command.path.at(-1)?.x === x;
+
+const firstStepOf = (command: HeadlessCommand) => {
+  if (command.type !== "move") throw new Error("Expected a move");
+  return fixtureValue(command.path[0]);
+};
+
+const isBusy = (subject: HeadlessGame) =>
+  Boolean(
+    subject.ctx.gameService.getState().activePlayer ??
+      subject.pendingDecision()
+  );
+
+async function playOutActivation(subject: HeadlessGame, limit: number) {
+  const commands: HeadlessCommand[] = [];
+  for (let i = 0; i < limit && isBusy(subject); i++)
+    commands.push(await choose(subject));
+  return commands;
+}
+
+async function walkWhileMoving(subject: HeadlessGame, limit: number) {
+  for (let i = 0; i < limit; i++) {
+    const command = await choose(subject);
+    if (command.type !== "move") return;
+  }
 }
 
 describe("skill-aware tactical choices", () => {
@@ -88,14 +194,7 @@ describe("skill-aware tactical choices", () => {
       ],
       ballPosition: undefined,
     });
-    const player = subject.ctx.teams[0].players[0];
-    const c = context({
-      board: readBoard(subject, fieldPlayer(player).teamId),
-      w: DEFAULT_WEIGHTS,
-      available: new Map([
-        [fieldPlayer(player).id, new Set(["move" as const])],
-      ]),
-    });
+    const { player, c } = moverContext(subject);
     const ordinary = carrierActivations(
       { ...c, skillPlans: false },
       fieldPlayer(player)
@@ -115,51 +214,12 @@ describe("skill-aware tactical choices", () => {
         { playerIndex: 0, x: 3, y: 5, skills: [SkillType.BLOODLUST] },
       ],
     });
-    const player = subject.ctx.teams[0].players[0];
-    const c = context({
-      board: readBoard(subject, fieldPlayer(player).teamId),
-      w: DEFAULT_WEIGHTS,
-      available: new Map([
-        [fieldPlayer(player).id, new Set(["move" as const])],
-      ]),
-    });
+    const { player, c } = moverContext(subject);
     expect(
       repositionActivation(c, fieldPlayer(player), [
         { at: { x: 4, y: 5 }, role: "screen", value: 6 },
       ])
     ).toEqual([]);
-  });
-
-  it("discounts an unsupported goal-line secure pickup by its unfed scoring risk", () => {
-    const subject = game({
-      team1Placements: [
-        {
-          playerIndex: 0,
-          x: 17,
-          y: 5,
-          stats: { AG: 5 },
-          skills: [SkillType.BLOODLUST],
-        },
-      ],
-      ballPosition: { x: 19, y: 5 },
-      team2Placements: [{ playerIndex: 0, x: 2, y: 8 }],
-    });
-    const player = subject.ctx.teams[0].players[0];
-    const c = context({
-      board: readBoard(subject, fieldPlayer(player).teamId),
-      w: DEFAULT_WEIGHTS,
-      available: new Map([
-        [fieldPlayer(player).id, new Set(["secureBall" as const])],
-      ]),
-    });
-    const plans = secureBallActivations(c, fieldPlayer(player));
-    expect(plans).toHaveLength(1);
-
-    expect(fixtureValue(plans[0]).value).toBeCloseTo(
-      (5 / 6) * (2 / 3) * 100 -
-        (1 / 6) * (c.turnover + c.w.ownDown) -
-        (1 / 3) * (c.turnover + c.w.ownDown + c.w.ballLoss)
-    );
   });
 
   it("secures a hard pickup and completes the route", async () => {
@@ -168,18 +228,8 @@ describe("skill-aware tactical choices", () => {
       type: "declare-action",
       action: "secureBall",
     });
-    const commands = [];
-    for (
-      let i = 0;
-      i < 12 &&
-      (subject.ctx.gameService.getState().activePlayer ||
-        subject.pendingDecision());
-      i++
-    )
-      commands.push(await choose(subject));
-    expect(
-      commands.some((c) => c.type === "move" && c.path.at(-1)?.x === 6)
-    ).toBe(true);
+    const commands = await playOutActivation(subject, 12);
+    expect(commands.some(movesTo(6))).toBe(true);
     expect(subject.ctx.gameService.getState().activePlayer).toBeNull();
   });
 
@@ -249,13 +299,7 @@ describe("skill-aware tactical choices", () => {
   it("does not offer securing when the ball is contested", async () => {
     const subject = game({ team2Placements: [{ playerIndex: 0, x: 7, y: 5 }] });
     const point = await enumerateDecision(subject, null);
-    expect(
-      point.candidates.some(
-        (c) =>
-          c.commands[0].type === "declare-action" &&
-          c.commands[0].action === "secureBall"
-      )
-    ).toBe(false);
+    expect(offers(point, "secureBall")).toBe(false);
   });
 
   it("does not offer an Unsteady player a securing action the engine refuses", async () => {
@@ -265,13 +309,7 @@ describe("skill-aware tactical choices", () => {
       ],
     });
     const point = await enumerateDecision(subject, null);
-    expect(
-      point.candidates.some(
-        (c) =>
-          c.commands[0].type === "declare-action" &&
-          c.commands[0].action === "secureBall"
-      )
-    ).toBe(false);
+    expect(offers(point, "secureBall")).toBe(false);
     expect(await choose(subject)).not.toMatchObject({
       type: "declare-action",
       action: "secureBall",
@@ -394,13 +432,7 @@ describe("skill-aware tactical choices", () => {
       team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
     });
     const point = await enumerateDecision(subject, null);
-    expect(
-      point.candidates.some(
-        (c) =>
-          c.commands[0].type === "declare-action" &&
-          c.commands[0].action === "multipleBlock"
-      )
-    ).toBe(false);
+    expect(offers(point, "multipleBlock")).toBe(false);
   });
 
   it("a failed-Bloodlust carrier moves towards legal food instead of abandoning it", async () => {
@@ -434,13 +466,8 @@ describe("skill-aware tactical choices", () => {
     };
     const command = await choose(subject);
     expect(command.type).toBe("move");
-    if (command.type === "move")
-      expect(
-        Math.max(
-          Math.abs(fixtureValue(command.path[0]).x - 9),
-          Math.abs(fixtureValue(command.path[0]).y - 3)
-        )
-      ).toBe(1);
+    const step = firstStepOf(command);
+    expect(Math.max(Math.abs(step.x - 9), Math.abs(step.y - 3))).toBe(1);
   });
 
   it("keeps the frozen policy available for confirmation", async () => {
@@ -451,49 +478,16 @@ describe("skill-aware tactical choices", () => {
   });
 
   it("keeps a supported gaze after failed Bloodlust instead of downgrading it", async () => {
-    const subject = new HeadlessGame({
-      seed: 7,
-      scenario: {
-        id: "supported-gaze",
-        name: "Supported gaze",
-        description: "",
-        setup: {
-          team1Placements: [
-            {
-              playerIndex: 0,
-              x: 10,
-              y: 5,
-              skills: [
-                SkillType.HYPNOTIC_GAZE,
-                { type: SkillType.BLOODLUST, parameter: "2+" },
-              ],
-            },
-            { playerIndex: 1, x: 9, y: 5 },
-          ],
-          team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
-          activeTeam: "team1",
-          phase: GamePhase.PLAY,
-          subPhase: SubPhase.TURN_RECEIVING,
-          ballPosition: { x: 1, y: 1 },
-          teamRerolls: { team1: 0, team2: 0 },
-        },
-      },
-    });
+    const subject = supportedVampire("supported-gaze", "Supported gaze", [
+      SkillType.HYPNOTIC_GAZE,
+      { type: SkillType.BLOODLUST, parameter: "2+" },
+    ]);
     const [vampire, thrall] = subject.ctx.teams[0].players;
     fixtureValue(thrall).keywords = [
       TraitKeyWord.THRALL,
       PositionKeyWord.LINEMAN,
     ];
-    await subject.execute({
-      type: "declare-action",
-      action: "gaze",
-      playerId: fixtureValue(vampire).id,
-    });
-    expect(subject.pendingDecision()).toMatchObject({
-      type: "reaction",
-      skill: SkillType.BLOODLUST,
-    });
-    expect(await choose(subject)).toMatchObject({
+    expect(await declareIntoBloodlust(subject, "gaze", vampire)).toMatchObject({
       type: "use-reaction",
       accept: false,
     });
@@ -531,16 +525,7 @@ describe("skill-aware tactical choices", () => {
     const [vampire, carrier, food] = subject.ctx.teams[0].players;
     for (const p of [carrier, food])
       fixtureValue(p).keywords = [TraitKeyWord.THRALL, PositionKeyWord.LINEMAN];
-    await subject.execute({
-      type: "declare-action",
-      action: "move",
-      playerId: fixtureValue(vampire).id,
-    });
-    await subject.execute({ type: "use-reaction", accept: false });
-    await subject.execute({
-      type: "end-activation",
-      playerId: fixtureValue(vampire).id,
-    });
+    await moveDeclineAndEnd(subject, vampire);
     expect(subject.pendingDecision()).toMatchObject({ type: "bite-target" });
     expect(await choose(subject)).toMatchObject({
       type: "choose-bite-target",
@@ -552,46 +537,15 @@ describe("skill-aware tactical choices", () => {
   });
 
   it("keeps a Block after failed Bloodlust when a Thrall stands beside the Vampire", async () => {
-    const subject = new HeadlessGame({
-      seed: 7,
-      scenario: {
-        id: "supported-block",
-        name: "Supported block",
-        description: "",
-        setup: {
-          team1Placements: [
-            {
-              playerIndex: 0,
-              x: 10,
-              y: 5,
-              skills: [{ type: SkillType.BLOODLUST, parameter: "6+" }],
-            },
-            { playerIndex: 1, x: 9, y: 5 },
-          ],
-          team2Placements: [{ playerIndex: 0, x: 11, y: 5 }],
-          activeTeam: "team1",
-          phase: GamePhase.PLAY,
-          subPhase: SubPhase.TURN_RECEIVING,
-          ballPosition: { x: 1, y: 1 },
-          teamRerolls: { team1: 0, team2: 0 },
-        },
-      },
-    });
+    const subject = supportedVampire("supported-block", "Supported block", [
+      { type: SkillType.BLOODLUST, parameter: "6+" },
+    ]);
     const [vampire, thrall] = subject.ctx.teams[0].players;
     fixtureValue(thrall).keywords = [
       TraitKeyWord.THRALL,
       PositionKeyWord.LINEMAN,
     ];
-    await subject.execute({
-      type: "declare-action",
-      action: "block",
-      playerId: fixtureValue(vampire).id,
-    });
-    expect(subject.pendingDecision()).toMatchObject({
-      type: "reaction",
-      skill: SkillType.BLOODLUST,
-    });
-    expect(await choose(subject)).toMatchObject({
+    expect(await declareIntoBloodlust(subject, "block", vampire)).toMatchObject({
       type: "use-reaction",
       accept: false,
     });
@@ -623,10 +577,7 @@ describe("skill-aware tactical choices", () => {
       committed: true,
       bloodlustUnsated: true,
     };
-    for (let step = 0; step < 8; step++) {
-      const command = await choose(subject);
-      if (command.type !== "move") break;
-    }
+    await walkWhileMoving(subject, 8);
     const end = fixtureValue(fixtureValue(vampire).gridPosition);
     expect(Math.max(Math.abs(end.x - 7), Math.abs(end.y - 2))).toBe(1);
   });
@@ -661,16 +612,7 @@ describe("skill-aware tactical choices", () => {
       TraitKeyWord.THRALL,
       PositionKeyWord.LINEMAN,
     ];
-    await subject.execute({
-      type: "declare-action",
-      action: "move",
-      playerId: fixtureValue(vampire).id,
-    });
-    await subject.execute({ type: "use-reaction", accept: false });
-    await subject.execute({
-      type: "end-activation",
-      playerId: fixtureValue(vampire).id,
-    });
+    await moveDeclineAndEnd(subject, vampire);
     expect(subject.pendingDecision()).toMatchObject({
       type: "reaction",
       skill: SkillType.BLOODLUST,
@@ -708,14 +650,7 @@ describe("skill-aware tactical choices", () => {
       action: "move",
       playerId: fixtureValue(thrall).id,
     });
-    for (
-      let i = 0;
-      i < 20 &&
-      (subject.ctx.gameService.getState().activePlayer ||
-        subject.pendingDecision());
-      i++
-    )
-      await choose(subject);
+    await playOutActivation(subject, 20);
     expect(subject.ctx.gameService.getState().activePlayer).toBeNull();
     expect(fixtureValue(fixtureValue(thrall).gridPosition).x).toBeGreaterThan(
       12

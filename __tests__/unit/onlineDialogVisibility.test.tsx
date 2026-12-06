@@ -1,7 +1,8 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mountInto, unmountFrom } from "../utils/reactMount";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -26,6 +27,36 @@ const rerollPending: PendingDecision = {
   roll: 1,
 };
 
+const otherCoachCatch = {
+  type: "reroll",
+  playerId: "team2-player-2",
+  chooserTeamId: "team2",
+  rollKind: "catch",
+  sources: ["skill"],
+} as PendingDecision;
+
+const followUpAt66: PendingDecision = {
+  type: "follow-up",
+  attackerId: "team1-player-2",
+  targetSquare: { x: 6, y: 6 },
+};
+
+const followUpAt55: PendingDecision = {
+  type: "follow-up",
+  attackerId: "team1-player-1",
+  targetSquare: { x: 5, y: 5 },
+};
+
+async function untilTextShows(container: HTMLElement, text: string) {
+  for (
+    let attempt = 0;
+    attempt < 60 && !container.textContent?.includes(text);
+    attempt++
+  ) {
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  }
+}
+
 describe("online dialogs", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -45,16 +76,11 @@ describe("online dialogs", () => {
       mayAct: () => mayAct,
       pendingDecision: () => pending,
     } as OnlineMatch);
-    container = document.createElement("div");
-    document.body.append(container);
-    root = createRoot(container);
+    ({ container, root } = mountInto());
   });
 
   afterEach(async () => {
-    await act(async () => {
-      root.unmount();
-    });
-    container.remove();
+    await unmountFrom(container, root);
     setActiveOnlineMatch(null);
     ServiceContainer.reset();
     vi.useRealTimers();
@@ -69,6 +95,26 @@ describe("online dialogs", () => {
       sources: ["team"],
       roll: 1,
     } as never);
+  };
+
+  const showFollowUp = () =>
+    act(async () => {
+      root.render(<FollowUpDialog eventBus={eventBus} />);
+    });
+
+  const promptFollowUp = async (
+    attackerId: string,
+    targetSquare: { x: number; y: number },
+    repeat = false
+  ) => {
+    await act(async () => {
+      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
+        attackerId,
+        targetSquare,
+        ...(repeat && { repeat: true }),
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
   };
 
   it("shows a re-roll prompt to the coach who rolled it", async () => {
@@ -112,61 +158,25 @@ describe("online dialogs", () => {
   it("does not show a follow-up the computer has already answered", async () => {
     mayAct = true;
     pending = null;
-    await act(async () => {
-      root.render(<FollowUpDialog eventBus={eventBus} />);
-    });
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team2-player-1",
-        targetSquare: { x: 5, y: 5 },
-        repeat: true,
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await showFollowUp();
+    await promptFollowUp("team2-player-1", { x: 5, y: 5 }, true);
     expect(container.textContent).not.toContain("Follow Up?");
   });
 
   it("keeps a newer follow-up when an older one's repeat arrives", async () => {
     mayAct = true;
-    pending = {
-      type: "follow-up",
-      attackerId: "team1-player-2",
-      targetSquare: { x: 6, y: 6 },
-    };
-    await act(async () => {
-      root.render(<FollowUpDialog eventBus={eventBus} />);
-    });
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team1-player-2",
-        targetSquare: { x: 6, y: 6 },
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    pending = followUpAt66;
+    await showFollowUp();
+    await promptFollowUp("team1-player-2", { x: 6, y: 6 });
     expect(container.textContent).toContain("Follow Up?");
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team1-player-1",
-        targetSquare: { x: 5, y: 5 },
-        repeat: true,
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await promptFollowUp("team1-player-1", { x: 5, y: 5 }, true);
     expect(container.textContent).toContain("Follow Up?");
   });
 
   it("shows a held follow-up even if an older repeat arrived meanwhile", async () => {
     mayAct = false;
-    pending = {
-      type: "reroll",
-      playerId: "team2-player-2",
-      chooserTeamId: "team2",
-      rollKind: "catch",
-      sources: ["skill"],
-    } as PendingDecision;
-    await act(async () => {
-      root.render(<FollowUpDialog eventBus={eventBus} />);
-    });
+    pending = otherCoachCatch;
+    await showFollowUp();
     await act(async () => {
       eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
         attackerId: "team1-player-2",
@@ -180,11 +190,7 @@ describe("online dialogs", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     mayAct = true;
-    pending = {
-      type: "follow-up",
-      attackerId: "team1-player-2",
-      targetSquare: { x: 6, y: 6 },
-    };
+    pending = followUpAt66;
     await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
     expect(container.textContent).toContain("Follow Up?");
   });
@@ -192,64 +198,26 @@ describe("online dialogs", () => {
   it("waits for a new follow-up's own prompt after an old repeat", async () => {
     mayAct = true;
     pending = null;
-    await act(async () => {
-      root.render(<FollowUpDialog eventBus={eventBus} />);
-    });
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team1-player-1",
-        targetSquare: { x: 5, y: 5 },
-        repeat: true,
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await showFollowUp();
+    await promptFollowUp("team1-player-1", { x: 5, y: 5 }, true);
 
-    pending = {
-      type: "follow-up",
-      attackerId: "team1-player-2",
-      targetSquare: { x: 6, y: 6 },
-    };
+    pending = followUpAt66;
     await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
     expect(container.textContent).not.toContain("Follow Up?");
 
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team1-player-2",
-        targetSquare: { x: 6, y: 6 },
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    await promptFollowUp("team1-player-2", { x: 6, y: 6 });
     expect(container.textContent).toContain("Follow Up?");
   });
 
   it("shows a follow-up handed back after the other coach's decision", async () => {
     mayAct = false;
-    pending = {
-      type: "reroll",
-      playerId: "team2-player-2",
-      chooserTeamId: "team2",
-      rollKind: "catch",
-      sources: ["skill"],
-    } as PendingDecision;
-    await act(async () => {
-      root.render(<FollowUpDialog eventBus={eventBus} />);
-    });
-    await act(async () => {
-      eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-        attackerId: "team1-player-1",
-        targetSquare: { x: 5, y: 5 },
-        repeat: true,
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
+    pending = otherCoachCatch;
+    await showFollowUp();
+    await promptFollowUp("team1-player-1", { x: 5, y: 5 }, true);
     expect(container.textContent).not.toContain("Follow Up?");
 
     mayAct = true;
-    pending = {
-      type: "follow-up",
-      attackerId: "team1-player-1",
-      targetSquare: { x: 5, y: 5 },
-    };
+    pending = followUpAt55;
     await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
     expect(container.textContent).toContain("Follow Up?");
   });
@@ -323,13 +291,7 @@ describe("online dialogs", () => {
     });
     expect(container.innerHTML).toContain("block-dice-dialog");
 
-    for (
-      let i = 0;
-      i < 60 && !container.textContent?.includes("The other coach is choosing");
-      i++
-    ) {
-      await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-    }
+    await untilTextShows(container, "The other coach is choosing");
     expect(container.textContent).toContain("The other coach is choosing");
 
     await act(async () => {

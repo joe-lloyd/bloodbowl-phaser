@@ -690,7 +690,7 @@ function PlayerCard({
   );
 }
 
-export function SettingsPanel({
+function SettingsPanel({
   settings,
   readOnly,
   gameTypeLocked = false,

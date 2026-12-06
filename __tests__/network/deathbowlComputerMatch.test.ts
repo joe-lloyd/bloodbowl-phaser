@@ -77,6 +77,26 @@ afterEach(() => {
 
 const liveGame = () => fixtureValue(globalThis.__computerMatch).game;
 
+function acknowledgePresentation(
+  eventBus: EventBus,
+  presentationId: string | undefined
+) {
+  if (presentationId)
+    eventBus.emit(GameEventNames.UI_PresentationAcknowledged, {
+      id: presentationId,
+    });
+}
+
+const atRestInPlay = (live: OnlineMatch) => {
+  const game = liveGame();
+  return (
+    live.mayAct() &&
+    game.isAtRest() &&
+    !game.pendingDecision() &&
+    game.snapshot().phase === GamePhase.PLAY
+  );
+};
+
 async function playHuman(live: OnlineMatch, until: () => boolean) {
   const rng = createCoachRng(3);
   const refused = new Set<string>();
@@ -115,8 +135,7 @@ describe("a Deathbowl match against three computer teams", () => {
     const teams = seatTeams();
     const eventBus = new EventBus();
     eventBus.on(GameEventNames.PassFumbled, ({ presentationId }) => {
-      if (presentationId)
-        eventBus.emit(GameEventNames.UI_PresentationAcknowledged, { id: presentationId });
+      acknowledgePresentation(eventBus, presentationId);
     });
     const turns: string[] = [];
     eventBus.on(GameEventNames.TurnStarted, ({ teamId }) => {
@@ -135,10 +154,7 @@ describe("a Deathbowl match against three computer teams", () => {
     await playHuman(live, () => new Set(turns).size === 4);
     expect(new Set(turns)).toEqual(new Set(teams.map(({ id }) => id)));
 
-    await playHuman(live, () => {
-      const game = liveGame();
-      return live.mayAct() && game.isAtRest() && !game.pendingDecision() && game.snapshot().phase === GamePhase.PLAY;
-    });
+    await playHuman(live, () => atRestInPlay(live));
     await new Promise((resolve) => setTimeout(resolve, 300));
     const hash = snapshotHash(liveGame().snapshot());
     live.close();

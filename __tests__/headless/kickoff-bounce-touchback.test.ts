@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -6,6 +5,7 @@ import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import type { PlayerPlacement } from "../../src/types/Scenario";
 import { forceDice } from "../utils/test-helpers";
+import { diceDescriptions } from "../utils/declared-actions";
 
 function scenario(extra: PlayerPlacement[] = []): Scenario {
   return {
@@ -46,10 +46,9 @@ async function kick(
     playerId: fixtureValue(kicker).id,
     ...target,
   });
-  const dice = res.events
-    .filter((e) => e.name === "diceRoll")
-    .map((e) => z.object({ description: z.string() }).parse(e.data).description)
-    .filter((d) => !d.startsWith("Kickoff Event") && !d.includes(" — "));
+  const dice = diceDescriptions(res.events).filter(
+    (d) => !d.startsWith("Kickoff Event") && !d.includes(" — ")
+  );
   return { game, res, dice };
 }
 

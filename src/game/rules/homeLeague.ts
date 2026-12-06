@@ -1,7 +1,7 @@
 import type { HomeLeague } from "../../types/Team";
 
 export const SEASON_RIVALS = 7;
-export const RETURNING_RIVALS = 4;
+const RETURNING_RIVALS = 4;
 export const BENCH_LIMIT = 9;
 const COMEBACK_CHANCE = 0.5;
 

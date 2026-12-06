@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type PlayerPlacement, type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
-import type { CommandResponse, EmittedEvent } from "../../src/headless/protocol";
-import { forceDice } from "../utils/test-helpers";
+import { startSession } from "../utils/headless-session";
 
 const PUSH = 3;
 const BOTH_DOWN = 2;
@@ -31,18 +29,7 @@ function scenario(team1: PlayerPlacement[], team2: PlayerPlacement[]): Scenario 
 }
 
 function session(setup: Scenario, dice: number[]) {
-  const game = new HeadlessGame({ scenario: setup, seed: 1 });
-  forceDice(game.ctx.rng, dice);
-  const events: EmittedEvent[] = [];
-  const run = async (command: unknown): Promise<CommandResponse> => {
-    const response = await game.execute(command);
-    events.push(...response.events);
-    return response;
-  };
-  const rolled = () =>
-    events
-      .filter((e) => e.name === "diceRoll")
-      .map((e) => z.object({ description: z.string() }).parse(e.data).description);
+  const { game, events, run, rolled } = startSession(setup, 1, dice);
   const triggered = () =>
     events
       .filter((e) => e.name === GameEventNames.SkillTriggered)
@@ -61,6 +48,17 @@ async function blockTarget(s: Session, action: "block" | "blitz") {
   return s.run({ type: "choose-block-result", index: 0 });
 }
 
+async function blockAndPush(s: Session, action: "block" | "blitz") {
+  await blockTarget(s, action);
+  return s.run({ type: "choose-push-direction", x: 11, y: 5 });
+}
+
+async function blockAndDeclineFollowUp(s: Session) {
+  await blockTarget(s, "block");
+  await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+  await s.run({ type: "choose-follow-up", followUp: false });
+}
+
 const attackerAt = (skills: SkillType[]): PlayerPlacement => ({
   playerIndex: 0,
   x: 9,
@@ -77,32 +75,20 @@ const targetAt = (skills: SkillType[], extra: Partial<PlayerPlacement> = {}): Pl
 });
 
 describe("Strip Ball", () => {
-  it("cannot take the ball from a Sure Hands carrier", async () => {
-    const s = session(
-      scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([SkillType.SURE_HANDS], { hasBall: true })]),
-      [PUSH]
-    );
-    await blockTarget(s, "block");
-    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
-    await s.run({ type: "choose-follow-up", followUp: false });
+  it.each([SkillType.SURE_HANDS, SkillType.MONSTROUS_MOUTH])(
+    "cannot take the ball from a %s carrier",
+    async (skill) => {
+      const s = session(
+        scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([skill], { hasBall: true })]),
+        [PUSH]
+      );
+      await blockAndDeclineFollowUp(s);
 
-    expect(s.target.gridPosition).toEqual({ x: 11, y: 5 });
-    expect(s.ballAt()).toEqual({ x: 11, y: 5 });
-    expect(s.triggered()).toEqual(["Sure Hands: Strip Ball cannot be used against this player"]);
-  });
-
-  it("cannot take the ball from a Monstrous Mouth carrier", async () => {
-    const s = session(
-      scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([SkillType.MONSTROUS_MOUTH], { hasBall: true })]),
-      [PUSH]
-    );
-    await blockTarget(s, "block");
-    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
-    await s.run({ type: "choose-follow-up", followUp: false });
-
-    expect(s.ballAt()).toEqual({ x: 11, y: 5 });
-    expect(s.triggered()).toEqual(["Monstrous Mouth: Strip Ball cannot be used against this player"]);
-  });
+      expect(s.target.gridPosition).toEqual({ x: 11, y: 5 });
+      expect(s.ballAt()).toEqual({ x: 11, y: 5 });
+      expect(s.triggered()).toEqual([`${skill}: Strip Ball cannot be used against this player`]);
+    }
+  );
 
   it("takes the ball from a Distracted Sure Hands carrier", async () => {
     const s = session(
@@ -112,9 +98,7 @@ describe("Strip Ball", () => {
       ),
       [PUSH]
     );
-    await blockTarget(s, "block");
-    await s.run({ type: "choose-push-direction", x: 11, y: 5 });
-    await s.run({ type: "choose-follow-up", followUp: false });
+    await blockAndDeclineFollowUp(s);
 
     expect(s.triggered()).toEqual(["Strip Ball: the carrier drops the ball where pushed"]);
     expect(s.ballAt()).not.toEqual({ x: 11, y: 5 });
@@ -125,8 +109,7 @@ describe("Strip Ball", () => {
       scenario([attackerAt([SkillType.STRIP_BALL])], [targetAt([], { hasBall: true })]),
       [PUSH]
     );
-    await blockTarget(s, "block");
-    const pushed = await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+    const pushed = await blockAndPush(s, "block");
 
     expect(pushed.pendingDecision?.type).toBe("follow-up");
     expect(s.rolled().filter((r) => r.startsWith("Bounce"))).toEqual([]);
@@ -154,8 +137,7 @@ describe("Strip Ball", () => {
 describe("Fend", () => {
   it("stops a Frenzy follow-up, so there is no second Block", async () => {
     const s = session(scenario([attackerAt([SkillType.FRENZY])], [targetAt([SkillType.FEND])]), [PUSH, PUSH]);
-    await blockTarget(s, "block");
-    const pushed = await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+    const pushed = await blockAndPush(s, "block");
 
     expect(pushed.pendingDecision).toBeNull();
     expect(s.attacker.gridPosition).toEqual({ x: 9, y: 5 });
@@ -164,16 +146,14 @@ describe("Fend", () => {
 
   it("does not stop a Juggernaut on a Blitz from following up", async () => {
     const s = session(scenario([attackerAt([SkillType.JUGGERNAUT])], [targetAt([SkillType.FEND])]), [PUSH]);
-    await blockTarget(s, "blitz");
-    const pushed = await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+    const pushed = await blockAndPush(s, "blitz");
 
     expect(pushed.pendingDecision?.type).toBe("follow-up");
   });
 
   it("stops a Juggernaut following up on a plain Block", async () => {
     const s = session(scenario([attackerAt([SkillType.JUGGERNAUT])], [targetAt([SkillType.FEND])]), [PUSH]);
-    await blockTarget(s, "block");
-    const pushed = await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+    const pushed = await blockAndPush(s, "block");
 
     expect(pushed.pendingDecision).toBeNull();
     expect(s.attacker.gridPosition).toEqual({ x: 9, y: 5 });

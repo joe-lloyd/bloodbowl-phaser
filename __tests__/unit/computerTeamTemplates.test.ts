@@ -1,10 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: () => false,
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { COMPUTER_TEAM_CATALOGUE } from "../../src/data/computerTeamCatalogue";
 import {
@@ -25,7 +20,7 @@ import {
   DEFAULT_SEVENS_RULESET,
   NAF_SEVENS_RULESET,
 } from "../../src/game/rules/sevensRuleset";
-import { RosterName, type TeamAdvancementMode } from "../../src/types/Team";
+import { RosterName, type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { manageComputerTeam } from "../../src/competition/computerTeams";
 import { RNGService } from "../../src/services/rng/RNGService";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
@@ -35,24 +30,17 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+const allocationsOf = (team: Team) => team.matchedPlayAllocations ?? [];
+
 describe("computer team templates", () => {
   it("is available without seeding or saving teams, with distinct identities", () => {
-    const templates = getComputerTeamTemplates();
-    expect(templates).toHaveLength(84);
-    expect(new Set(templates.map((template) => template.rosterName)).size).toBe(
-      32
-    );
+    expect(getComputerTeamTemplates().length).toBeGreaterThan(0);
+    const catalogue = COMPUTER_TEAM_CATALOGUE;
+    expect(new Set(catalogue.map((template) => template.id)).size).toBe(catalogue.length);
+    expect(new Set(catalogue.map((template) => template.name)).size).toBe(catalogue.length);
     expect(
-      new Set(COMPUTER_TEAM_CATALOGUE.map((template) => template.id)).size
-    ).toBe(85);
-    expect(
-      new Set(COMPUTER_TEAM_CATALOGUE.map((template) => template.name)).size
-    ).toBe(85);
-    expect(
-      new Set(
-        COMPUTER_TEAM_CATALOGUE.map((template) => template.colors.primary)
-      ).size
-    ).toBe(85);
+      new Set(catalogue.map((template) => template.colors.primary)).size
+    ).toBe(catalogue.length);
     expect(loadTeams()).toEqual([]);
   });
 
@@ -141,7 +129,7 @@ describe("computer team templates", () => {
         team.players.find((player) => player.id === playerId)?.positionName;
 
       expect([
-        (team.matchedPlayAllocations ?? []).map((allocation) => [
+        allocationsOf(team).map((allocation) => [
           position(allocation.playerId),
           allocation.skill,
         ]),

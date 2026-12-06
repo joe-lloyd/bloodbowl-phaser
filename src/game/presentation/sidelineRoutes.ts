@@ -23,7 +23,7 @@ export function carrierProjection(
   });
 }
 
-export function worldToBoard(
+function worldToBoard(
   point: BoardPoint,
   project: BoardProjection
 ): BoardPoint {

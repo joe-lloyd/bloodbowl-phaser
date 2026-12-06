@@ -42,12 +42,9 @@ describe("joint seed", () => {
   it("both coaches derive the same seed from both secrets", async () => {
     const lobby = await lobbyWith("bbbb");
     expect(seedReady(lobby)).toBe(true);
-    const seed = await seedFor(lobby);
-    expect(seed).toBe(await seedFor(structuredClone(lobby)));
-    expect(Number.isSafeInteger(seed)).toBe(true);
-    expect(seed).toBeGreaterThanOrEqual(0);
-
-    expect(await seedFor(await lobbyWith("cccc"))).not.toBe(seed);
+    expect(await seedFor(lobby)).toBe(951_137_959);
+    expect(await seedFor(structuredClone(lobby))).toBe(951_137_959);
+    expect(await seedFor(await lobbyWith("cccc"))).toBe(1_454_753_759);
   });
 
   it("refuses a secret that does not match its commitment", async () => {

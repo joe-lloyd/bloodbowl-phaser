@@ -1,5 +1,6 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { confirmComputerPregame } from "../utils/computerPregame";
+import { seated } from "../utils/seatedLineup";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createComputerMatch } from "../../src/network/ComputerMatch";
@@ -29,18 +30,8 @@ afterEach(() => {
   ServiceContainer.reset();
 });
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 const state = () => ServiceContainer.getInstance().gameService.getState();
 
-const teams = () => ({
-  team1: stabilizeIds(createLineupTeam(RosterName.HUMAN, "H", 1), "team1"),
-  team2: stabilizeIds(createLineupTeam(RosterName.ORC, "O", 2), "team2"),
-});
-const seated = () => {
-  const { team1, team2 } = teams();
-  return [team1, team2] as const;
-};
 const listeners = (bus: EventBus) =>
   Object.values(GameEventNames)
     .filter((name) => name !== GameEventNames.PlayerDeselected)
@@ -264,9 +255,12 @@ describe("the computer's pace", () => {
     expect(placed()).toBe(0);
 
     finishWalk?.();
-    const end = Date.now() + 5000;
-    while (placed() === 0 && Date.now() < end) await tick();
-    expect(placed()).toBeGreaterThan(0);
+    await vi.waitFor(
+      () => {
+        expect(placed()).toBeGreaterThan(0);
+      },
+      { timeout: 5000 }
+    );
     stopDrawing();
   });
 });

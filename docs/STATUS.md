@@ -16,9 +16,8 @@ and their sources. Team Captain, Bribery and Corruption, Favoured of and
 League choice follow the [team special rules](SEVENS_RULES.md#8-team-special-rules)
 section of the Sevens checklist.
 
-The public catalog contains 108 skill and trait families. The
-[rule coverage gate](../__tests__/headless/rules/gate.test.ts) currently expects
-106 registered in-match rules. Insignificant is enforced during roster
+The public catalog contains 108 skill and trait families, and 106 of them are
+registered as in-match rules. Insignificant is enforced during roster
 construction instead, unless the competition selects the dated NAF Sevens
 rulings. Swarming is a team special rule implemented in setup, and applies
 under both rule choices. See the [rules policy](SEVENS_RULES.md).
@@ -66,8 +65,6 @@ is still open and can be answered. Treat online play as experimental.
 
 | Claim                                         | Check                                                                                       |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Skill registration and scenario coverage      | `pnpm exec vitest run __tests__/headless/rules/gate.test.ts`                                |
-| Legal development rosters                     | `pnpm exec vitest run __tests__/unit/seeding __tests__/integration/developmentSeed.test.ts` |
 | Deterministic scenarios                       | `pnpm e2e:engine`                                                                           |
 | Actual browser interactions                   | `pnpm e2e:browser`                                                                          |
 | Reviewed screenshot baselines                 | `pnpm e2e:visual`                                                                           |

@@ -2,7 +2,6 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { act } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { GameEventNames } from "../../src/types/events";
 import { MatchResultsScreen } from "../../src/ui/components/hud/MatchResultsScreen";
 import {
   type OnlineMatch,
@@ -12,27 +11,60 @@ import { setMatchSaveRepository } from "../../src/game/persistence/MatchSaveRepo
 import { loadTeams, saveTeams } from "../../src/game/managers/TeamManager";
 import { resultsHarness, setup } from "./matchResultsScreenHarness";
 import { InjuryType } from "../../src/types/Player";
+import {
+  activateBothTeams,
+  buttonLabeled,
+  buttonsLabeled,
+  pressButton,
+  pressLabeled,
+  rollEveryMvp,
+} from "../utils/matchResultsActions";
 
-const clearActiveMatchCode = vi.fn<[uid: string], Promise<void>>(() => Promise.resolve());
-vi.mock("../../src/firebase/lobby", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/lobby")>()),
-  clearActiveMatchCode: (uid: string) => clearActiveMatchCode(uid),
-}));
-vi.mock("../../src/firebase/auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/firebase/auth")>()),
-  getCurrentUser: () => ({ uid: "coach-uid" }),
-}));
+function failingStorageWrites(): void {
+  const real = localStorage;
+  const full: Storage = {
+    length: real.length,
+    clear: () => {
+      real.clear();
+    },
+    getItem: (key) => real.getItem(key),
+    key: (index) => real.key(index),
+    removeItem: (key) => {
+      real.removeItem(key);
+    },
+    setItem: () => {
+      throw new Error("Storage full");
+    },
+  };
+  vi.stubGlobal("localStorage", full);
+}
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
-
-const press = (button: HTMLButtonElement) =>
-  act(async () => {
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await Promise.resolve();
+function computerCommands(
+  services: ReturnType<typeof setup>["services"],
+  refusal: { current: boolean }
+) {
+  return vi.fn<
+    [command: { teamId: string; nominatedPlayerIds: string[] }],
+    Promise<{ ok: boolean; reason?: string; events: never[] }>
+  >(async (command) => {
+    if (refusal.current) return { ok: false, reason: "engine busy", events: [] };
+    services.matchStats.awardMvp(command.teamId, command.nominatedPlayerIds, 1);
+    return { ok: true, events: [] };
   });
+}
+
+async function confirmSppAndSettle(container: HTMLElement): Promise<void> {
+  await rollEveryMvp(container);
+  await pressLabeled(container, "Confirm and assign SPP");
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+}
+
+function sppOf(id: string): number {
+  return fixtureValue(loadTeams().find((team) => team.id === id)).players.reduce(
+    (sum, player) => sum + player.spp,
+    0
+  );
+}
 
 describe("MatchResultsScreen", () => {
   const h = resultsHarness();
@@ -41,39 +73,18 @@ describe("MatchResultsScreen", () => {
     const { services, state, team1, team2 } = setup(true);
     state.score["team-1"] = 1;
     state.score["team-2"] = 0;
-
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
 
     await h.render();
+    expect(buttonLabeled(h.container, "Continue to Main Menu").disabled).toBe(true);
 
-    let exitButton = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Continue to Main Menu")
-    ));
-    expect(exitButton.disabled).toBe(true);
-
-    const rollButtons = [...h.container.querySelectorAll("button")].filter(
-      (b) => b.textContent?.includes("Roll MVP D6")
-    );
+    const rollButtons = buttonsLabeled(h.container, "Roll MVP D6");
     expect(rollButtons).toHaveLength(2);
-    for (const button of rollButtons) {
-      await act(async () => {
-        button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
-    }
+    await rollEveryMvp(h.container);
 
-    const confirmButton = fixtureValue([...h.container.querySelectorAll("button")].find(
-      (b) => b.textContent?.includes("Confirm and assign SPP")
-    ));
-    expect(confirmButton.disabled).toBe(false);
-    await act(async () => {
-      confirmButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-
-    exitButton = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Continue to Main Menu")
-    ));
-    expect(exitButton.disabled).toBe(false);
+    expect(buttonLabeled(h.container, "Confirm and assign SPP").disabled).toBe(false);
+    await pressLabeled(h.container, "Confirm and assign SPP");
+    expect(buttonLabeled(h.container, "Continue to Main Menu").disabled).toBe(false);
   });
 
   it("lets a club keep the SPP from a friendly the coach chose to count", async () => {
@@ -83,24 +94,14 @@ describe("MatchResultsScreen", () => {
     team1.advancementMode = "advanced-league";
     team2.advancementMode = "advanced-league";
     await saveTeams([team1, team2]);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
 
     await h.render();
-    const click = (label: string) =>
-      [...h.container.querySelectorAll("button")].filter((b) =>
-        b.textContent.includes(label)
-      );
-    for (const button of click("Roll MVP D6")) await press(button);
-    await press(fixtureValue(click("Confirm and assign SPP")[0]));
+    await rollEveryMvp(h.container);
+    await pressLabeled(h.container, "Confirm and assign SPP");
 
-    const spp = (id: string) =>
-      fixtureValue(loadTeams().find((team) => team.id === id)).players.reduce(
-        (sum, player) => sum + player.spp,
-        0
-      );
-    expect(spp("team-1")).toBe(4);
-    expect(spp("team-2")).toBe(4);
+    expect(sppOf("team-1")).toBe(4);
+    expect(sppOf("team-2")).toBe(4);
   });
 
   it("does not keep a player who joined during a counted friendly", async () => {
@@ -115,23 +116,10 @@ describe("MatchResultsScreen", () => {
       id: "plague-ridden-rotter",
       number: 12,
     });
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+    activateBothTeams(services, team1, team2);
 
     await h.render();
-    const buttons = (label: string) =>
-      [...h.container.querySelectorAll("button")].filter((b) =>
-        b.textContent.includes(label)
-      );
-    for (const button of buttons("Roll MVP D6")) {
-      act(() => {
-        button.click();
-      });
-    }
-    act(() => {
-      fixtureValue(buttons("Confirm and assign SPP")[0]).click();
-    });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await confirmSppAndSettle(h.container);
 
     const saved = fixtureValue(loadTeams().find((team) => team.id === team1.id));
     expect(saved.players.map((player) => player.id)).toEqual(starters);
@@ -144,9 +132,8 @@ describe("MatchResultsScreen", () => {
     team2.advancementMode = "advanced-league";
     state.paysWinnings = true;
     saveTeams([team1, team2]);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
-    const clear = vi.fn();
+    activateBothTeams(services, team1, team2);
+    const clear = vi.fn<[], undefined>();
     setMatchSaveRepository({
       read: () => null,
       write: () => {},
@@ -171,68 +158,35 @@ describe("MatchResultsScreen", () => {
         </MemoryRouter>
       );
     });
-    const rollButtons = [...h.container.querySelectorAll("button")].filter(
-      (b) => b.textContent?.includes("Roll MVP D6")
-    );
-    for (const button of rollButtons)
-      await act(async () => {
-        button.click();
-      });
-    const write = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("Storage full");
-      });
-    const confirm = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Confirm and assign SPP")
-    ));
-    await act(async () => {
-      confirm.click();
-    });
+    await rollEveryMvp(h.container);
+    failingStorageWrites();
+    await pressLabeled(h.container, "Confirm and assign SPP");
     expect(h.container.textContent).toContain("Full Time");
     expect(h.container.textContent).toContain("Storage full");
     expect(clear).not.toHaveBeenCalled();
-    write.mockRestore();
-    const retry = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Retry saving team")
-    ));
-    await act(async () => {
-      retry.click();
-    });
+    vi.unstubAllGlobals();
+    await pressLabeled(h.container, "Retry saving team");
     expect(h.container.textContent).toBe("Team management");
     expect(loadTeams().map((team) => fixtureValue(team.players[0]).spp)).toEqual([4, 4]);
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ["a friendly forgets", false, []],
-    ["a tournament game keeps", true, [InjuryType.MISS_NEXT_GAME]],
-  ] as const)(
-    "%s the injuries a league team suffered",
-    async (_name, competition, kept) => {
+    { name: "a friendly forgets", competition: false, kept: [] },
+    { name: "a tournament game keeps", competition: true, kept: [InjuryType.MISS_NEXT_GAME] },
+  ])(
+    "$name the injuries a league team suffered",
+    async ({ competition, kept }) => {
       localStorage.clear();
       const { services, state, team1, team2 } = setup(true);
       team1.advancementMode = "advanced-league";
       team2.advancementMode = "advanced-league";
-      if (competition) state.competition = true;
+      state.competition = competition;
       await saveTeams([team1, team2]);
       fixtureValue(team1.players[0]).injuries.push(InjuryType.MISS_NEXT_GAME);
-      services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-      services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+      activateBothTeams(services, team1, team2);
       await h.render();
-      const buttons = (label: string) =>
-        [...h.container.querySelectorAll("button")].filter((b) =>
-          b.textContent.includes(label)
-        );
-      for (const button of buttons("Roll MVP D6")) {
-        act(() => {
-          button.click();
-        });
-      }
-      act(() => {
-        fixtureValue(buttons("Confirm and assign SPP")[0]).click();
-      });
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await confirmSppAndSettle(h.container);
       const saved = loadTeams().find((team) => team.id === team1.id);
       expect(fixtureValue(saved?.players[0]).injuries).toEqual(kept);
     }
@@ -242,20 +196,9 @@ describe("MatchResultsScreen", () => {
     const { services, state, team1, team2 } = setup(true);
     state.score["team-1"] = 1;
     state.score["team-2"] = 0;
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team1.players[0]).id);
-    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
-    let refuse = true;
-    const runProgressionCommand = vi.fn(
-      async (command: { teamId: string; nominatedPlayerIds: string[] }) => {
-        if (refuse) return { ok: false, reason: "engine busy", events: [] };
-        services.matchStats.awardMvp(
-          command.teamId,
-          command.nominatedPlayerIds,
-          1
-        );
-        return { ok: true, events: [] };
-      }
-    );
+    activateBothTeams(services, team1, team2);
+    const refusal = { current: true };
+    const runProgressionCommand = computerCommands(services, refusal);
     setActiveOnlineMatch({
       kind: "computer",
       myTeamId: "team-1",
@@ -265,20 +208,12 @@ describe("MatchResultsScreen", () => {
     try {
       await h.render();
       expect(h.container.textContent).toContain("engine busy");
-      const rolls = [...h.container.querySelectorAll("button")].filter((b) =>
-        b.textContent?.includes("Roll MVP D6")
-      );
+      const rolls = buttonsLabeled(h.container, "Roll MVP D6");
 
       expect(rolls).toHaveLength(2);
-      refuse = false;
-      for (const roll of rolls)
-        await act(async () => {
-          roll.click();
-        });
-      const confirm = fixtureValue([...h.container.querySelectorAll("button")].find((b) =>
-        b.textContent?.includes("Confirm and assign SPP")
-      ));
-      expect(confirm.disabled).toBe(false);
+      refusal.current = false;
+      for (const roll of rolls) await pressButton(roll);
+      expect(buttonLabeled(h.container, "Confirm and assign SPP").disabled).toBe(false);
     } finally {
       setActiveOnlineMatch(null);
     }

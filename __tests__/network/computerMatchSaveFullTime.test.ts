@@ -14,47 +14,62 @@ import {
   forgetMatch,
 } from "../utils/computerMatchSession";
 
+interface SaveRun {
+  live: ReturnType<typeof startNew>;
+  reloads: number;
+  sinceReload: number;
+  resumedFrom: string;
+}
+
+const isFullTime = () => liveGame().snapshot().phase === GamePhase.GAME_OVER;
+
+async function advance(
+  run: SaveRun,
+  rng: ReturnType<typeof createCoachRng>
+): Promise<SaveRun> {
+  const sinceReload = run.sinceReload + (await humanStep(run.live, rng));
+  if (sinceReload < 25) return { ...run, sinceReload };
+
+  await whenEngineQuiet();
+  await ms(100);
+  const save = fixtureValue(latest);
+  const saved = JSON.stringify(save.snapshot);
+  const stale = saved === run.resumedFrom;
+  expect(stale ? sinceReload : 0).toBeLessThan(150);
+  if (stale) return { ...run, sinceReload };
+
+  run.live.close();
+  const next = resume(save);
+  next.boardReady();
+  return {
+    live: next.live,
+    reloads: run.reloads + 1,
+    sinceReload: 0,
+    resumedFrom: saved,
+  };
+}
+
 describe("saving a match against the computer", () => {
   it("plays to full time across reloads, then clears the save", async () => {
-    let live = startNew(0);
-    await confirmComputerPregame(live);
-    await live.run({ type: "start-setup", kickingTeamId: "team2" });
+    let run: SaveRun = {
+      live: startNew(0),
+      reloads: 0,
+      sinceReload: 0,
+      resumedFrom: "",
+    };
+    await confirmComputerPregame(run.live);
+    await run.live.run({ type: "start-setup", kickingTeamId: "team2" });
     const rng = createCoachRng(5);
-    let reloads = 0;
-    let sinceReload = 0;
-    let resumedFrom = "";
-    for (let i = 0; i < 60_000; i++) {
-      if (liveGame().snapshot().phase === GamePhase.GAME_OVER) break;
-      sinceReload += await humanStep(live, rng);
-      if (sinceReload < 25) continue;
-      await whenEngineQuiet();
-      await ms(100);
-      const save = fixtureValue(latest);
-
-      const saved = JSON.stringify(save.snapshot);
-      if (saved === resumedFrom) {
-        expect(sinceReload, "human commands with no newer save").toBeLessThan(
-          150
-        );
-        continue;
-      }
-      resumedFrom = saved;
-      live.close();
-      const next = resume(save);
-      live = next.live;
-      next.boardReady();
-      reloads++;
-      sinceReload = 0;
-    }
+    while (!isFullTime()) run = await advance(run, rng);
 
     const final = liveGame().snapshot();
     expect(final.phase).toBe(GamePhase.GAME_OVER);
     expect(final.turn.isHalf2).toBe(true);
-    expect(reloads).toBeGreaterThan(3);
+    expect(run.reloads).toBeGreaterThan(3);
 
     await whenEngineQuiet();
     await ms(150);
-    live.close();
+    run.live.close();
     forgetMatch();
     expect(latest).toBeNull();
   }, 280_000);

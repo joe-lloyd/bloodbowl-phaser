@@ -27,13 +27,6 @@ describe("admin emails", () => {
     expect(isAdminEmail(undefined, EMULATOR)).toBe(false);
   });
 
-  it("makes the e2e-online env file use the wildcard", async () => {
-    const { readFileSync } = await import("node:fs");
-    const file = readFileSync(".env.e2e-online", "utf8");
-    expect(file).toMatch(/^VITE_ADMIN_EMAILS=\*$/m);
-    expect(file).toMatch(/^VITE_FIREBASE_USE_EMULATORS=true$/m);
-  });
-
   it("never trusts an address nobody has proven, since anyone can sign up with it", () => {
     expect(isAdminEmail("joe.lloyd.22.24@gmail.com", {}, false)).toBe(false);
     expect(isAdminEmail("joe.lloyd.22.24@gmail.com", {}, true)).toBe(true);

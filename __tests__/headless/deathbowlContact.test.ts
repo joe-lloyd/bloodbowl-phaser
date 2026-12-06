@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { PendingDecision } from "../../src/headless/protocol";
 import { type Player, PlayerStatus } from "../../src/types/Player";
 import { getSkill, SkillType } from "../../src/types/Skills";
+import { GameEventNames } from "../../src/types/events";
 import {
   type Square,
   northWithBallsAside,
@@ -11,6 +12,7 @@ import {
   stand as standAt,
   stateOf,
 } from "../utils/deathbowlGame";
+import { forceDice } from "../utils/test-helpers";
 
 function blockDice(pending: PendingDecision | null): number {
   return pending?.type === "block-dice" ? pending.options.length : 0;
@@ -166,7 +168,11 @@ describe("cross-team assists (DB-A4)", () => {
     const target = stand(game, ["seat1", 0], { x: 10, y: 9 });
     target.status = PlayerStatus.PRONE;
     const west = stand(game, ["seat3", 0], { x: 11, y: 9 });
-    const armour = vi.spyOn(game.ctx.gameService.getDiceController(), "rollArmorCheck");
+    const rolls: string[] = [];
+    game.ctx.eventBus.on(GameEventNames.DiceRoll, (roll) => {
+      rolls.push(roll.description);
+    });
+    forceDice(game.ctx.rng, [6, 6]);
 
     await play(game, { type: "declare-action", playerId: fouler.id, action: "foul", against: "seat1" });
     const asked = await play(game, { type: "foul", playerId: fouler.id, x: 10, y: 9 });
@@ -178,7 +184,9 @@ describe("cross-team assists (DB-A4)", () => {
     });
     await play(game, { type: "lend-assists", toAttacker: [], toDefender: [west.id] });
 
-    expect(armour.mock.calls[0]?.[0]).toMatchObject({ modifier: -1 });
+    expect(rolls.filter((d) => d.startsWith("Foul Armour Roll"))).toEqual([
+      expect.stringContaining("6 + 6 -1 = 11"),
+    ]);
   });
 
   it("counts a third team's tackle zone against a North assist (DB-A3)", async () => {

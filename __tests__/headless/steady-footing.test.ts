@@ -2,11 +2,12 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { PlayerStatus } from "../../src/types/Player";
+import { PlayerStatus, type Player } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
 import { forceDice } from "../utils/test-helpers";
+import { declareAction } from "../utils/declared-actions";
 
 function board(
   attackerSkills: SkillType[] = [],
@@ -33,15 +34,70 @@ function board(
   return game;
 }
 
+async function declaredBoard({
+  action,
+  attackerSkills = [],
+  defenderSkills = [],
+  seed = 4,
+}: {
+  action: "block" | "blitz" | "move";
+  attackerSkills?: SkillType[];
+  defenderSkills?: SkillType[];
+  seed?: number;
+}) {
+  const game = board(attackerSkills, defenderSkills, seed);
+  const attacker = game.ctx.teams[0].players[0];
+  const defender = game.ctx.teams[1].players[0];
+  await declareAction(game, fixtureValue(attacker).id, action);
+  return { game, attacker, defender };
+}
+
+function exhaustMovement(game: HeadlessGame, player: Player) {
+  game.ctx.gameService
+    .getState()
+    .turn.movementUsed.set(player.id, player.stats.MA);
+}
+
+function stepTwoSouth(game: HeadlessGame, playerId: string, dice: number[]) {
+  forceDice(game.ctx.rng, dice);
+  return game.execute({
+    type: "move",
+    playerId,
+    path: [
+      { x: 5, y: 6 },
+      { x: 5, y: 7 },
+    ],
+  });
+}
+
+function acceptReactions(game: HeadlessGame) {
+  game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
+    if (request.type === "reaction")
+      game.ctx.gameService.getDecisionService().answer({ accept: true });
+  });
+}
+
+function acceptTeamRerolls(game: HeadlessGame) {
+  const offers: { kind: string; roll: number; needed?: number }[] = [];
+  game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
+    if (request.type !== "reroll") return;
+    offers.push({
+      kind: request.rollKind,
+      roll: request.roll,
+      ...(request.needed !== undefined && { needed: request.needed }),
+    });
+    game.ctx.gameService
+      .getDecisionService()
+      .answer({ accept: true, source: "team" });
+  });
+  return offers;
+}
+
 describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   it("keeps a blitzing carrier standing on a Skull without a turnover or bounce", async () => {
-    const game = board([SkillType.STEADY_FOOTING]);
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "blitz",
+      attackerSkills: [SkillType.STEADY_FOOTING],
     });
     const rolls: number[] = [];
     game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
@@ -66,29 +122,25 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   });
 
   it("still knocks the attacker down when the save fails", async () => {
-    const game = board([SkillType.STEADY_FOOTING], [], 1);
-    const attacker = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "block",
+      attackerSkills: [SkillType.STEADY_FOOTING],
+      defenderSkills: [],
+      seed: 1,
     });
     await game.ctx.gameService.resolveBlock(
       fixtureValue(attacker).id,
-      fixtureValue(game.ctx.teams[1].players[0]).id,
+      fixtureValue(defender).id,
       { type: "skull", icon: "", label: "Skull" }
     );
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
   });
 
   it("saves a defender from Both Down while the attacker with Block stays up", async () => {
-    const game = board([SkillType.BLOCK], [SkillType.STEADY_FOOTING]);
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "block",
+      attackerSkills: [SkillType.BLOCK],
+      defenderSkills: [SkillType.STEADY_FOOTING],
     });
     await game.ctx.gameService.resolveBlock(
       fixtureValue(attacker).id,
@@ -104,18 +156,12 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   });
 
   it("does not save a player placed prone by Wrestle", async () => {
-    const game = board([SkillType.STEADY_FOOTING], [SkillType.WRESTLE]);
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type === "reaction")
-        game.ctx.gameService.getDecisionService().answer({ accept: true });
-    });
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "block",
+      attackerSkills: [SkillType.STEADY_FOOTING],
+      defenderSkills: [SkillType.WRESTLE],
     });
+    acceptReactions(game);
     const rolls: string[] = [];
     game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
       rolls.push(data.rollType);
@@ -139,13 +185,10 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   it.each(["pow", "pow-dodge"] as const)(
     "keeps a pushed defender standing on %s",
     async (type) => {
-      const game = board([], [SkillType.STEADY_FOOTING]);
-      const attacker = game.ctx.teams[0].players[0];
-      const defender = game.ctx.teams[1].players[0];
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
+      const { game, attacker, defender } = await declaredBoard({
         action: "block",
+        attackerSkills: [],
+        defenderSkills: [SkillType.STEADY_FOOTING],
       });
       await game.ctx.gameService.resolveBlock(
         fixtureValue(attacker).id,
@@ -169,18 +212,12 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   );
 
   it("saves a defender that refuses the push with Stand Firm", async () => {
-    const game = board([], [SkillType.STEADY_FOOTING, SkillType.STAND_FIRM]);
-    const attacker = game.ctx.teams[0].players[0];
-    const defender = game.ctx.teams[1].players[0];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type === "reaction")
-        game.ctx.gameService.getDecisionService().answer({ accept: true });
-    });
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "block",
+      attackerSkills: [],
+      defenderSkills: [SkillType.STEADY_FOOTING, SkillType.STAND_FIRM],
     });
+    acceptReactions(game);
     await game.ctx.gameService.resolveBlock(
       fixtureValue(attacker).id,
       fixtureValue(defender).id,
@@ -195,29 +232,17 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   });
 
   it("offers a team re-roll for a failed save during the player's turn", async () => {
-    const game = board([SkillType.STEADY_FOOTING], [], 9);
-    game.ctx.teams[0].rerolls = 1;
-    const attacker = game.ctx.teams[0].players[0];
-    const offers: { kind: string; roll: number; needed?: number }[] = [];
-    game.ctx.eventBus.on(GameEventNames.DecisionRequested, (request) => {
-      if (request.type !== "reroll") return;
-      offers.push({
-        kind: request.rollKind,
-        roll: request.roll,
-        ...(request.needed !== undefined && { needed: request.needed }),
-      });
-      game.ctx.gameService
-        .getDecisionService()
-        .answer({ accept: true, source: "team" });
-    });
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker, defender } = await declaredBoard({
       action: "blitz",
+      attackerSkills: [SkillType.STEADY_FOOTING],
+      defenderSkills: [],
+      seed: 9,
     });
+    game.ctx.teams[0].rerolls = 1;
+    const offers = acceptTeamRerolls(game);
     await game.ctx.gameService.resolveBlock(
       fixtureValue(attacker).id,
-      fixtureValue(game.ctx.teams[1].players[0]).id,
+      fixtureValue(defender).id,
       { type: "skull", icon: "", label: "Skull" }
     );
     expect(offers).toEqual([{ kind: "steady-footing", roll: 2, needed: 6 }]);
@@ -226,19 +251,13 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   });
 
   it("saves a failed Rush for the Block part of a Blitz", async () => {
-    const game = board([SkillType.STEADY_FOOTING], [], 45);
-    const attacker = game.ctx.teams[0].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
+    const { game, attacker } = await declaredBoard({
       action: "blitz",
+      attackerSkills: [SkillType.STEADY_FOOTING],
+      defenderSkills: [],
+      seed: 45,
     });
-    game.ctx.gameService
-      .getState()
-      .turn.movementUsed.set(
-        fixtureValue(attacker).id,
-        fixtureValue(attacker).stats.MA
-      );
+    exhaustMovement(game, fixtureValue(attacker));
     expect(
       await game.ctx.gameService.chargeBlitzBlockSquare(
         fixtureValue(attacker).id
@@ -260,12 +279,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
         blockReplacement: "stab",
       })
     ).toMatchObject({ ok: true });
-    game.ctx.gameService
-      .getState()
-      .turn.movementUsed.set(
-        fixtureValue(attacker).id,
-        fixtureValue(attacker).stats.MA
-      );
+    exhaustMovement(game, fixtureValue(attacker));
     forceDice(game.ctx.rng, [1, 6, 1, 1]);
     const result = await game.execute({
       type: "stab",
@@ -302,26 +316,9 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     const game = board([SkillType.STEADY_FOOTING]);
     const player = game.ctx.teams[0].players[0];
     fixtureValue(game.ctx.teams[1].players[0]).status = PlayerStatus.PRONE;
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(player).id,
-      action: "move",
-    });
-    game.ctx.gameService
-      .getState()
-      .turn.movementUsed.set(
-        fixtureValue(player).id,
-        fixtureValue(player).stats.MA
-      );
-    forceDice(game.ctx.rng, [1, 6, 2]);
-    const result = await game.execute({
-      type: "move",
-      playerId: fixtureValue(player).id,
-      path: [
-        { x: 5, y: 6 },
-        { x: 5, y: 7 },
-      ],
-    });
+    await declareAction(game, fixtureValue(player).id, "move");
+    exhaustMovement(game, fixtureValue(player));
+    const result = await stepTwoSouth(game, fixtureValue(player).id, [1, 6, 2]);
     expect(result.ok).toBe(true);
     expect(fixtureValue(player).status).toBe(PlayerStatus.ACTIVE);
     expect(fixtureValue(player).gridPosition).toEqual({ x: 5, y: 7 });
@@ -342,21 +339,13 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     const game = board([SkillType.STEADY_FOOTING], [SkillType.SHADOWING]);
     const player = game.ctx.teams[0].players[0];
     const shadower = game.ctx.teams[1].players[0];
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(player).id,
-      action: "move",
-    });
+    await declareAction(game, fixtureValue(player).id, "move");
 
-    forceDice(game.ctx.rng, [1, 6, 6, 4]);
-    const result = await game.execute({
-      type: "move",
-      playerId: fixtureValue(player).id,
-      path: [
-        { x: 5, y: 6 },
-        { x: 5, y: 7 },
-      ],
-    });
+    const result = await stepTwoSouth(
+      game,
+      fixtureValue(player).id,
+      [1, 6, 6, 4]
+    );
     expect(result.ok).toBe(true);
     expect(game.pendingDecision()).toMatchObject({
       type: "reaction",
@@ -392,12 +381,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
       action: "blitz",
       blockReplacement: "stab",
     });
-    game.ctx.gameService
-      .getState()
-      .turn.movementUsed.set(
-        fixtureValue(attacker).id,
-        fixtureValue(attacker).stats.MA
-      );
+    exhaustMovement(game, fixtureValue(attacker));
     forceDice(game.ctx.rng, [1, 5, 1, 1, 1]);
     const result = await game.execute({
       type: "stab",
@@ -423,11 +407,7 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
       const game = board([SkillType.STEADY_FOOTING], [], seed);
       const attacker = game.ctx.teams[0].players[0];
       fixtureValue(game.ctx.teams[1].players[0]).status = PlayerStatus.PRONE;
-      await game.execute({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "move",
-      });
+      await declareAction(game, fixtureValue(attacker).id, "move");
       await game.ctx.gameService.jumpPlayer(fixtureValue(attacker).id, {
         x: 7,
         y: 5,

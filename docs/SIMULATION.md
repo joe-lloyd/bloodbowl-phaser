@@ -261,28 +261,21 @@ localStorage.setItem("bloodbowl_local_match_save", JSON.stringify(save));
 ```
 
 Then open `/play`. The game resumes at that exact step.
-`e2e/browser/sim-recording.e2e.ts` proves the resumed board matches the
-engine's.
 
 ## Turn a finding into a regression test
 
-1. Trim the recording to the step that exposed the bug:
+1. Replay the recording to the step that exposed the bug:
 
    ```bash
-   pnpm sim:replay <recording.json> --step 516 \
-     --trim-out __tests__/simulation/recordings/<what-broke>.json
+   pnpm sim:replay <recording.json> --step 516
    ```
 
-2. Add an entry for the file in `__tests__/simulation/recordings.test.ts`
-   that asserts what the last step must now produce.
-3. Fix the engine. The test replays every committed recording, fails on any
-   broken invariant, and checks the expected end state.
+2. Build that board in a test under `__tests__/headless/` that drives the
+   headless game and asserts what the step must now produce.
+3. Fix the engine.
 
-If an engine change alters the order of dice rolls, a committed recording
-stops matching and the test names the first step that differs. Re-record it
-on purpose, as with committed seeds. Recordings made before 20 November 2026
-hash their final state in key insertion order, so replay them with the source that made
-them.
+Recordings made before 20 November 2026 hash their final state in key
+insertion order, so replay them with the source that made them.
 
 ## Prove an engine change keeps every result
 

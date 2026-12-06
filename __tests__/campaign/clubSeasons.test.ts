@@ -2,12 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { env } from "node:process";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { describe, expect, it } from "vitest";
 
 import { createComputerTeam } from "../fixtures/computerTeam";
 import { homeLeagueOf, startSeason } from "../../src/competition/homeLeague";
@@ -139,71 +134,101 @@ function checkSeasonEnd(where: string, league: CompetitionDoc, clubId: string): 
   }
 }
 
+interface RivalState {
+  previousRivals: Set<string>;
+  everSeen: Set<string>;
+}
+
+function checkRivals(where: string, season: number, rivals: SeasonReport["rivals"]): void {
+  for (const rival of rivals) {
+    if (rival.arrival !== "new" && rival.teamValue > CLUB_REDRAFT_CAP)
+      note(where, "over-cap", `${rival.name} starts at ${String(rival.teamValue)}`);
+  }
+  const returning = rivals.filter((rival) => rival.arrival === "returning").length;
+  if (season > 1 && returning !== 4)
+    note(where, "returning", `${String(returning)} returning rivals`);
+}
+
+function checkTrophy(where: string, team: Team, places: ReturnType<typeof playOffPlaces>): void {
+  const champion = [...places].find(([, finish]) => finish === "champion")?.[0];
+  if (homeLeagueOf(team).trophyHolderId !== champion)
+    note(where, "trophy", `held by ${String(homeLeagueOf(team).trophyHolderId)}, champion ${String(champion)}`);
+}
+
+function checkHistory(where: string, season: number, team: Team): void {
+  if (homeLeagueOf(team).history.length !== season)
+    note(where, "history", `${String(homeLeagueOf(team).history.length)} seasons recorded`);
+}
+
+function writeReport(output: string | undefined, report: unknown): void {
+  if (!output) return;
+  mkdirSync(path.dirname(output), { recursive: true });
+  writeFileSync(output, JSON.stringify(report, null, 2));
+}
+
+async function playSeason(clubId: string, season: number, state: RivalState): Promise<boolean> {
+  const where = `season ${String(season)}`;
+  const gameType = fixtureValue(SEASON_GAME_TYPES[(season - 1) % SEASON_GAME_TYPES.length]);
+  const league = await startSeason(clubId, { format: { kind: "single", gameType }, difficulty: "standard", organizerUid: null }, random);
+  checkSeasonStart(where, league, clubId);
+  const rivalIds = league.entrants.map((entrant) => entrant.teamId).filter((id) => id !== clubId);
+  const rivals = arrivals(state.previousRivals, state.everSeen, rivalIds);
+  checkRivals(where, season, rivals);
+  const finished = await playOut(league);
+  if (finished.status !== "complete") {
+    note(where, "not-complete", finished.status);
+    return false;
+  }
+  const playOffs = await playOut(await startPlayOffs(clubId, null));
+  if (playOffs.type !== "tournament" || playOffs.status !== "complete") {
+    note(where, "play-offs-unfinished", playOffs.status);
+    return false;
+  }
+  const places = playOffPlaces(playOffs);
+  const record = await finishSeason(clubId, random);
+  checkSeasonEnd(where, finished, clubId);
+  checkSeasonEnd(`${where} play-offs`, playOffs, clubId);
+  const team = mustLoad(clubId);
+  const redraft = await redraftClub(clubId);
+  seasons.push({
+    redraft,
+    record,
+    rivals,
+    club: {
+      teamValue: calculateTeamValue(team),
+      treasury: team.treasury,
+      players: team.players.length,
+      spp: team.players.reduce((sum, player) => sum + player.spp, 0),
+    },
+    table: finished.standings.map((standing) => ({
+      name: fixtureValue(finished.entrants.find((entrant) => entrant.id === standing.entrantId)).name,
+      points: standing.points,
+      played: standing.played,
+    })),
+    playOffs: [...places].map(([teamId, finish]) => ({ name: mustLoad(teamId).name, finish })),
+  });
+  checkTrophy(where, team, places);
+  checkHistory(where, season, team);
+  state.previousRivals = new Set(rivalIds);
+  for (const id of rivalIds) state.everSeen.add(id);
+  return true;
+}
+
+async function playSeasons(clubId: string): Promise<void> {
+  const state: RivalState = { previousRivals: new Set(), everSeen: new Set() };
+  for (let season = 1; season <= SEASONS; season++) {
+    const played = await playSeason(clubId, season, state);
+    if (!played) break;
+  }
+}
+
 describe.runIf(env["CLUB_SEASONS"] === "1")("club league seasons", () => {
   it("plays a club through several seasons with rotating rivals", async () => {
     localStorage.clear();
     const club = foundPlayerClub();
-    let previousRivals = new Set<string>();
-    const everSeen = new Set<string>();
-    for (let season = 1; season <= SEASONS; season++) {
-      const where = `season ${String(season)}`;
-      const gameType = fixtureValue(SEASON_GAME_TYPES[(season - 1) % SEASON_GAME_TYPES.length]);
-      const league = await startSeason(club.id, { format: { kind: "single", gameType }, difficulty: "standard", organizerUid: null }, random);
-      checkSeasonStart(where, league, club.id);
-      const rivalIds = league.entrants.map((entrant) => entrant.teamId).filter((id) => id !== club.id);
-      const rivals = arrivals(previousRivals, everSeen, rivalIds);
-      for (const rival of rivals) {
-        if (rival.arrival !== "new" && rival.teamValue > CLUB_REDRAFT_CAP)
-          note(where, "over-cap", `${rival.name} starts at ${String(rival.teamValue)}`);
-      }
-      if (season > 1 && rivals.filter((rival) => rival.arrival === "returning").length !== 4)
-        note(where, "returning", `${String(rivals.filter((rival) => rival.arrival === "returning").length)} returning rivals`);
-      const finished = await playOut(league);
-      if (finished.status !== "complete") {
-        note(where, "not-complete", finished.status);
-        break;
-      }
-      const playOffs = await playOut(await startPlayOffs(club.id, null));
-      if (playOffs.type !== "tournament" || playOffs.status !== "complete") {
-        note(where, "play-offs-unfinished", playOffs.status);
-        break;
-      }
-      const places = playOffPlaces(playOffs);
-      const record = await finishSeason(club.id, random);
-      checkSeasonEnd(where, finished, club.id);
-      checkSeasonEnd(`${where} play-offs`, playOffs, club.id);
-      const team = mustLoad(club.id);
-      const redraft = await redraftClub(club.id);
-      seasons.push({
-        redraft,
-        record,
-        rivals,
-        club: {
-          teamValue: calculateTeamValue(team),
-          treasury: team.treasury,
-          players: team.players.length,
-          spp: team.players.reduce((sum, player) => sum + player.spp, 0),
-        },
-        table: finished.standings.map((standing) => ({
-          name: fixtureValue(finished.entrants.find((entrant) => entrant.id === standing.entrantId)).name,
-          points: standing.points,
-          played: standing.played,
-        })),
-        playOffs: [...places].map(([teamId, finish]) => ({ name: mustLoad(teamId).name, finish })),
-      });
-      const champion = [...places].find(([, finish]) => finish === "champion")?.[0];
-      if (homeLeagueOf(team).trophyHolderId !== champion)
-        note(where, "trophy", `held by ${String(homeLeagueOf(team).trophyHolderId)}, champion ${String(champion)}`);
-      if (homeLeagueOf(team).history.length !== season) note(where, "history", `${String(homeLeagueOf(team).history.length)} seasons recorded`);
-      previousRivals = new Set(rivalIds);
-      for (const id of rivalIds) everSeen.add(id);
-    }
+    await playSeasons(club.id);
 
-    const output = env["CLUB_SEASONS_OUT"];
-    if (output) {
-      mkdirSync(path.dirname(output), { recursive: true });
-      writeFileSync(output, JSON.stringify({ findings, engineFindings, seasons }, null, 2));
-    }
+    writeReport(env["CLUB_SEASONS_OUT"], { findings, engineFindings, seasons });
     console.log(
       `club seasons: ${String(seasons.length)} seasons, finishes ${seasons.map((report) => report.record.position).join(", ")}, engine findings ${String(engineFindings.length)}`
     );

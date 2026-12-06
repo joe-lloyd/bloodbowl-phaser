@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -12,8 +12,6 @@ import {
 } from "../../src/competition/resultRecording";
 import {
   type CompetitionContext,
-  type CompetitionEntrant,
-  type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
 import {
@@ -28,31 +26,30 @@ import {
   rollD3,
   winningsFor,
 } from "../../src/game/rules/winnings";
-import { GameService } from "../../src/services/GameService";
-import { EventBus } from "../../src/services/EventBus";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
 import { TeamBuilder } from "../utils/test-builders";
+import { fixedDice, league } from "../utils/league-money";
+import { localEntrants } from "../utils/leagueSeeds";
+import { EventBus } from "../../src/services/EventBus";
+import { GameService } from "../../src/services/GameService";
 
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+function matchService(teams: Team[], dice: ReturnType<typeof fixedDice>) {
+  const eventBus = new EventBus();
+  const engine = new GameService({
+    eventBus: eventBus,
+    teams: teams,
+    rngService: dice as never,
+    blockResolutionService: {} as never,
+  });
+  return { eventBus, engine };
+}
 
-function fixedDice(...rolls: number[]) {
-  const queue = [...rolls];
-  return {
-    rollDie: vi.fn((sides: number) => {
-      const roll = queue.shift();
-      if (roll === undefined) throw new Error("No fixed roll left.");
-      if (roll < 1 || roll > sides)
-        throw new Error(`Bad d${String(sides)}: ${String(roll)}`);
-      return roll;
-    }),
-    rollMultipleDice: vi.fn(),
-    getSeed: vi.fn(() => 1),
-  };
+function finishedMatch(teams: Team[], dice: ReturnType<typeof fixedDice>) {
+  const { eventBus, engine } = matchService(teams, dice);
+  eventBus.emit(GameEventNames.PhaseChanged, { phase: GamePhase.GAME_OVER });
+  return engine;
 }
 
 function libraryTeam(
@@ -72,47 +69,6 @@ function libraryTeam(
   return team;
 }
 
-function entrantsFor(teams: Team[]): CompetitionEntrant[] {
-  return teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
-}
-
-async function league(id: string, teams: Team[]): Promise<CompetitionContext> {
-  saveTeams(teams);
-  const entrants = entrantsFor(teams);
-  const fixtures = generateRoundRobin(entrants);
-  const doc: LeagueDoc = {
-    id,
-    type: "league",
-    name: id,
-    organizerUid: null,
-    participantUids: [],
-    status: "active",
-    entrants,
-    fixtures,
-    standings: computeStandings(entrants, fixtures),
-    points: { win: 3, draw: 1, loss: 0 },
-    createdAt: 1,
-    updatedAt: 1,
-  };
-  await saveCompetition(doc);
-
-  const first = fixtureValue(fixtures.find(
-    (fixture) => fixture.homeEntrantId === fixtureValue(entrants[0]).id
-  ));
-  return {
-    competitionType: "league",
-    competitionId: id,
-    fixtureId: first.id,
-  };
-}
-
 const treasuryOf = (id: string) =>
   loadTeams().find((team) => team.id === id)?.treasury;
 
@@ -122,23 +78,22 @@ beforeEach(() => {
 });
 
 describe("the winnings formula", () => {
-  it("pays half the Fan Attendance plus the team's touchdowns, plus 1 for not Stalling, times 10,000", () => {
-    expect(winningsFor(8, 2, false)).toBe(70_000);
-    expect(winningsFor(8, 1, false)).toBe(60_000);
-    expect(winningsFor(8, 0, false)).toBe(50_000);
-  });
+  it.each([
+    { fans: 8, touchdowns: 2, stalled: false, pays: 70_000 },
+    { fans: 8, touchdowns: 1, stalled: false, pays: 60_000 },
+    { fans: 8, touchdowns: 0, stalled: false, pays: 50_000 },
+    { fans: 8, touchdowns: 2, stalled: true, pays: 60_000 },
+    { fans: 8, touchdowns: 0, stalled: true, pays: 40_000 },
+    { fans: 7, touchdowns: 2, stalled: false, pays: 65_000 },
+    { fans: 7, touchdowns: 0, stalled: true, pays: 35_000 },
+  ])(
+    "pays $pays for $fans Fan Attendance, $touchdowns touchdowns, stalled: $stalled",
+    ({ fans, touchdowns, stalled, pays }) => {
+      expect(winningsFor(fans, touchdowns, stalled)).toBe(pays);
+    }
+  );
 
-  it("drops the +1 when a player on the team was deemed to be Stalling", () => {
-    expect(winningsFor(8, 2, true)).toBe(60_000);
-    expect(winningsFor(8, 0, true)).toBe(40_000);
-  });
-
-  it("pays the rulebook's worked example: 7 / 2 + 2 + 1 = 65,000", () => {
-    expect(winningsFor(7, 2, false)).toBe(65_000);
-    expect(winningsFor(7, 0, true)).toBe(35_000);
-  });
-
-  it("pays winner, loser and draw by the same formula", () => {
+  it("pays both sides by the same formula, the Stalling side without the +1", () => {
     expect(
       fixtureWinnings({ home: 3, away: 2 }, 0, 0, { home: false, away: true })
     ).toEqual({
@@ -162,9 +117,10 @@ describe("league winnings in the Treasury", () => {
     const away = libraryTeam("team-b", 1, 50_000);
     const context = await league("worked", [home, away]);
 
-    const eventBus = new EventBus();
     const dice = fixedDice(4, 6, 1, 6);
-    const engine = new GameService({ eventBus: eventBus, teams: [structuredClone(home), structuredClone(away)], rngService: dice as never, blockResolutionService: {} as never }
+    const { eventBus, engine } = matchService(
+      [structuredClone(home), structuredClone(away)],
+      dice
     );
     const state = engine.getState();
 
@@ -293,7 +249,7 @@ describe("games that pay nothing", () => {
       libraryTeam("cup-b", 1, 50_000),
     ];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateSingleElimination(entrants);
     const cup: TournamentDoc = {
       id: "cup",
@@ -316,9 +272,10 @@ describe("games that pay nothing", () => {
       fixtureId: fixtureValue(fixtures[0]).id,
     };
 
-    const eventBus = new EventBus();
     const dice = fixedDice(2, 1);
-    const engine = new GameService({ eventBus: eventBus, teams: [fixtureValue(structuredClone(teams[0])), fixtureValue(structuredClone(teams[1]))], rngService: dice as never, blockResolutionService: {} as never }
+    const { eventBus, engine } = matchService(
+      [fixtureValue(structuredClone(teams[0])), fixtureValue(structuredClone(teams[1]))],
+      dice
     );
     const state = engine.getState();
     state.knockout = true;
@@ -348,7 +305,7 @@ describe("games that pay nothing", () => {
       libraryTeam("pool-b", 1, 50_000),
     ];
     saveTeams(teams);
-    const entrants = entrantsFor(teams);
+    const entrants = localEntrants(teams);
     const fixtures = generateRoundRobin(entrants);
     const pool: TournamentDoc = {
       id: "pool",
@@ -399,11 +356,8 @@ describe("games that pay nothing", () => {
   it("a game with no league team rolls no Fan Factors and records none", async () => {
     const home = libraryTeam("friendly-a", 0, 100_000, "matched-play");
     const away = libraryTeam("friendly-b", 0, 50_000, "matched-play");
-    const eventBus = new EventBus();
     const dice = fixedDice();
-    const engine = new GameService({ eventBus: eventBus, teams: [home, away], rngService: dice as never, blockResolutionService: {} as never }
-    );
-    eventBus.emit(GameEventNames.PhaseChanged, { phase: GamePhase.GAME_OVER });
+    const engine = finishedMatch([home, away], dice);
 
     expect(engine.getState().fanFactors).toBeUndefined();
     expect(dice.rollDie).not.toHaveBeenCalled();
@@ -412,11 +366,11 @@ describe("games that pay nothing", () => {
   it("a league team's friendly match leaves its stored Treasury unchanged", () => {
     const stored = libraryTeam("friendly-league", 2, 70_000);
     saveTeams([stored]);
-    const eventBus = new EventBus();
     const dice = fixedDice(6, 6, 6, 6);
-    const engine = new GameService({ eventBus: eventBus, teams: [structuredClone(stored), libraryTeam("visitor", 1, 0)], rngService: dice as never, blockResolutionService: {} as never }
+    const engine = finishedMatch(
+      [structuredClone(stored), libraryTeam("visitor", 1, 0)],
+      dice
     );
-    eventBus.emit(GameEventNames.PhaseChanged, { phase: GamePhase.GAME_OVER });
 
     expect(engine.getState().fanFactors).toBeUndefined();
     expect(dice.rollDie).not.toHaveBeenCalled();

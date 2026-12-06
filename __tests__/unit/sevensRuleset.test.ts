@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createCompetition } from "../../src/competition/create";
 import {
   getCompetition,
@@ -25,11 +25,6 @@ import {
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { createPlayer } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: () => false,
-  getDb: vi.fn(),
-}));
 
 beforeEach(() => {
   localStorage.clear();

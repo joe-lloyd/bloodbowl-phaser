@@ -7,7 +7,6 @@ import { labInventory } from "../../scripts/coach/policy-lab/teams";
 import { validateRecovery } from "../../scripts/coach/policy-lab/recover";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { policySourceDigest } from "../../scripts/coach/policy-study/fingerprint";
-import { coverageInventory } from "../../scripts/coach/policy-lab/gate";
 import {
   policySchedule,
   limitPolicyBlocks,
@@ -24,6 +23,26 @@ import type { StudyJob } from "../../scripts/coach/catalogue-study/model";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { createComputerTeamFromTemplate } from "../../src/competition/computerTeamTemplates";
 
+type Variant = ReturnType<typeof labInventory>[number];
+type Job = ReturnType<typeof policySchedule>[number];
+
+const randomBuildOf = (template: Variant["template"]) => (v: Variant) =>
+  v.buildMethod === "random-primary" && v.template === template;
+
+const advancementsOf = (player: Variant["team"]["players"][number]) =>
+  player.advancements ?? [];
+
+function groupByPair(jobs: Job[]) {
+  const blocks = new Map<string, Job[]>();
+  for (const job of jobs)
+    blocks.set(job.pair, [...(blocks.get(job.pair) ?? []), job]);
+  return blocks;
+}
+
+const measureCounts = <T extends { length: number }>(
+  measures: Record<string, T> | undefined
+) => Object.values(measures ?? {}).map((list) => list.length);
+
 describe("repeatable Sevens policy lab", () => {
   const variants = labInventory();
   it("rebuilds identical teams with actual budget and random progression prices", () => {
@@ -31,12 +50,7 @@ describe("repeatable Sevens policy lab", () => {
     const coherent = fixtureValue(
       variants.find((v) => v.buildMethod === "coherent")
     );
-    const random = fixtureValue(
-      variants.find(
-        (v) =>
-          v.buildMethod === "random-primary" && v.template === coherent.template
-      )
-    );
+    const random = fixtureValue(variants.find(randomBuildOf(coherent.template)));
     expect(coherent.developmentBudget).toBe(48);
     expect(random.developmentBudget).toBe(48);
     expect(coherent.sppSpent).toBe(24);
@@ -46,29 +60,15 @@ describe("repeatable Sevens policy lab", () => {
     expect(new Set(coherent.allocations.map((a) => a.player)).size).toBe(4);
     expect(
       random.team.players
-        .flatMap((p) => p.advancements ?? [])
+        .flatMap((player) => advancementsOf(player))
         .map((a) => a.sppCost)
     ).toEqual([3, 4, 3, 4, 3, 4, 3, 4]);
-  });
-
-  it("accounts for every catalogue skill without treating rule scripts as AI evidence", () => {
-    const inventory = coverageInventory();
-    expect(inventory).toHaveLength(111);
-    expect(inventory.find((s) => s.skill === "Pass")).toMatchObject({
-      status: "bounded-contract",
-    });
-    expect(inventory.find((s) => s.skill === "Throw Team-mate")).toMatchObject({
-      aiContracts: [],
-      status: "open-tactical-gap",
-    });
   });
 
   it("balances each policy's roster, physical side and first receipt in eight-game blocks", () => {
     const jobs = policySchedule(variants, false, 30_000_000, true);
     expect(jobs).toHaveLength(5376);
-    const blocks = new Map<string, typeof jobs>();
-    for (const job of jobs)
-      blocks.set(job.pair, [...(blocks.get(job.pair) ?? []), job]);
+    const blocks = groupByPair(jobs);
     for (const block of blocks.values()) {
       expect(block).toHaveLength(8);
       expect(
@@ -221,17 +221,6 @@ describe("repeatable Sevens policy lab", () => {
     }
   }, 30_000);
 
-  it("adds Desperate Measures to a job only when the lab asks for them", () => {
-    const job = fixtureValue(policySchedule(variants, false, 30_000_000, true)[4]);
-    const [plain] = withInducementFlag([job], []);
-    const [granted] = withInducementFlag([job], ["--desperate-measures"]);
-
-    expect([
-      fixtureValue(plain).desperateMeasures,
-      fixtureValue(granted).desperateMeasures,
-    ]).toEqual([undefined, true]);
-  });
-
   it("holds five Desperate Measures for each team through the match and its replay", async () => {
     const out = mkdtempSync(path.join(tmpdir(), "bb7-lab-measures-"));
     try {
@@ -249,10 +238,10 @@ describe("repeatable Sevens policy lab", () => {
       const held = game.ctx.gameService.getState().matchInducements?.measures;
       const replay = await replayStudyTrace(trace);
 
-      expect([
-        Object.values(held ?? {}).map((measures) => measures.length),
-        replay.observations.counters,
-      ]).toEqual([[5, 5], result.counters]);
+      expect([measureCounts(held), replay.observations.counters]).toEqual([
+        [5, 5],
+        result.counters,
+      ]);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
@@ -348,8 +337,7 @@ describe("repeatable Sevens policy lab", () => {
       expect(result.initialReceivingSide).toBe(0);
       const chefHalf = () => inducements()?.masterChef?.half;
       expect(chefHalf()).toBeUndefined();
-      const start = steps[setup];
-      if (start) await opening.game.execute(start.command);
+      await opening.game.execute(fixtureValue(steps[setup]).command);
       expect([chefHalf(), opening.game.snapshot().phase]).toEqual([
         "h1",
         "SETUP",

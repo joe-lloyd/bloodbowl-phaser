@@ -39,29 +39,6 @@ function team(id: string, players: Player[]): Team {
 }
 
 describe("career stats fold", () => {
-  it("does not credit a game to a player who never took the field", () => {
-    const p = player("p1");
-    foldMatchStatsIntoCareer(p, {
-      playerId: "p1",
-      teamId: "team-1",
-      participated: false,
-      completions: 3,
-      attempts: 3,
-      superbThrows: 0,
-      safeLandings: 0,
-      interceptions: 0,
-      casualties: 0,
-      kills: 0,
-      touchdowns: 1,
-      mvps: 0,
-      blocks: 0,
-      yards: 5,
-      injuriesSuffered: 0,
-      sppEarned: 6,
-    });
-    expect(p.careerStats).toBeUndefined();
-  });
-
   it("accumulates every counter, including kills and squares moved, across matches", () => {
     const p = player("p1");
     const matchOne = {

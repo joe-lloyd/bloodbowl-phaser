@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   TeamLibraryUnavailableError,
   deleteAllSeedTeams,
@@ -34,7 +34,6 @@ describe.each(["loading", "failed"] as const)("team library %s", (status) => {
 
   afterEach(() => {
     setTeamRepository(null);
-    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -44,7 +43,6 @@ describe.each(["loading", "failed"] as const)("team library %s", (status) => {
   });
 
   it("refuses saves and deletes", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
     const before = storageSnapshot();
     await expect(saveTeams([localTeam()])).rejects.toBeInstanceOf(
       TeamLibraryUnavailableError

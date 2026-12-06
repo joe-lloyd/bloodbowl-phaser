@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import type { Weather } from "../../src/game/rules/weather";
+import { declareAction, diceDescriptions } from "../utils/declared-actions";
 
 function scenario(weather: Weather): Scenario {
   return {
@@ -33,11 +33,7 @@ function scenario(weather: Weather): Scenario {
 async function scoreTouchdown(weather: Weather) {
   const game = new HeadlessGame({ scenario: scenario(weather), seed: 7 });
   const carrier = fixtureValue(game.ctx.teams[0].players[0]).id;
-  await game.execute({
-    type: "declare-action",
-    playerId: carrier,
-    action: "move",
-  });
+  await declareAction(game, carrier, "move");
   const res = await game.execute({
     type: "move",
     playerId: carrier,
@@ -46,12 +42,12 @@ async function scoreTouchdown(weather: Weather) {
       { x: 19, y: 5 },
     ],
   });
-  const dice = res.events
-    .filter((e) => e.name === "diceRoll")
-    .map(
-      (e) => z.object({ description: z.string() }).parse(e.data).description
-    );
+  const dice = diceDescriptions(res.events);
   return { game, res, dice };
+}
+
+function ownHalfX(teamIndex: number) {
+  return teamIndex === 0 ? 6 : 13;
 }
 
 function benched(game: HeadlessGame): string[][] {
@@ -92,7 +88,7 @@ describe("Sweltering Heat", () => {
     const placed = await game.execute({
       type: "place-player",
       playerId: fainted.id,
-      x: kickingIndex === 0 ? 6 : 13,
+      x: ownHalfX(kickingIndex),
       y: 5,
     });
     expect(placed.reason).toBe(

@@ -49,7 +49,7 @@ const fmt = (ms: number) => {
   return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, "0")}`;
 };
 
-export const secondsLeftText = (ms: number): string => {
+const secondsLeftText = (ms: number): string => {
   const seconds = Math.ceil(ms / 1000);
   return `${String(seconds)} ${seconds === 1 ? "second" : "seconds"} left`;
 };

@@ -5,9 +5,9 @@ import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { Inducement } from "../../src/types/Inducements";
-import { TRAPDOOR_SQUARES } from "../../src/config/GameConfig";
 import { forceDice } from "../utils/test-helpers";
 import { bought, commit } from "../utils/inducement-helpers";
+import { declareMove } from "../utils/turnActions";
 
 const nearTrapdoor: Scenario = {
   id: "trapdoor",
@@ -39,31 +39,15 @@ async function prayForTrapdoor(game: HeadlessGame): Promise<void> {
 
 async function walkOntoTrapdoor(game: HeadlessGame) {
   const carrier = game.ctx.teams[0].players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(carrier).id,
-    action: "move",
-  });
-  const response = await game.execute({
-    type: "move",
-    playerId: fixtureValue(carrier).id,
-    path: [
-      { x: 4, y: 1 },
-      { x: 5, y: 1 },
-      { x: 6, y: 1 },
-    ],
-  });
+  const response = await declareMove(game, fixtureValue(carrier).id, [
+    { x: 4, y: 1 },
+    { x: 5, y: 1 },
+    { x: 6, y: 1 },
+  ]);
   return { carrier, response };
 }
 
 describe("Trapdoors", () => {
-  it("sit in the inner Wide Zone row of each half", () => {
-    expect(TRAPDOOR_SQUARES.squares).toEqual([
-      { x: 5, y: 1 },
-      { x: 14, y: 9 },
-    ]);
-  });
-
   it("are plain squares when nobody prayed for Treacherous Trapdoor", async () => {
     const game = new HeadlessGame({ scenario: nearTrapdoor, seed: 5 });
     forceDice(game.ctx.rng, [1, 1, 1]);

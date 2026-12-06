@@ -13,14 +13,6 @@ export interface RefContext {
 
 const PLAYER_REF = /^(team1|team2):(\d+)$/;
 
-function isTeamRef(ref: string): boolean {
-  return ref === "team1" || ref === "team2";
-}
-
-function isPlayerRef(ref: string): boolean {
-  return PLAYER_REF.test(ref);
-}
-
 export function resolveReference(ctx: RefContext, ref: string): string {
   const match = PLAYER_REF.exec(ref);
   if (match) {
@@ -67,23 +59,6 @@ export function resolveCommandReferences(
     );
   }
   return headlessCommandSchema.parse(resolved);
-}
-
-export function referencesInCommand(command: HeadlessCommand): string[] {
-  const record: Record<string, unknown> = { ...command };
-  const refs: string[] = [];
-  for (const field of REFERENCE_FIELDS) {
-    const value = record[field];
-    if (typeof value === "string" && (isPlayerRef(value) || isTeamRef(value))) {
-      refs.push(value);
-    }
-  }
-  if ("nominatedPlayerIds" in command) {
-    for (const value of command.nominatedPlayerIds) {
-      if (isPlayerRef(value)) refs.push(value);
-    }
-  }
-  return refs;
 }
 
 export function parsePlayerRef(

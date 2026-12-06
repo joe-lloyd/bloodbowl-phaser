@@ -21,11 +21,16 @@ function fixture(
 }
 
 describe("roundPlan", () => {
-  it("puts round one first when nothing has been played", () => {
-    const fixtures = [1, 2, 3].flatMap((round) => [
-      fixture(round, 1),
-      fixture(round, 2),
-    ]);
+  it.each([
+    {
+      order: "in round order",
+      fixtures: [1, 2, 3].flatMap((round) => [fixture(round, 1), fixture(round, 2)]),
+    },
+    {
+      order: "whatever order the fixtures are in",
+      fixtures: [fixture(3, 1), fixture(1, 1), fixture(2, 1)],
+    },
+  ])("puts round one first when nothing has been played, $order", ({ fixtures }) => {
     expect(roundPlan(fixtures)).toEqual({
       next: 1,
       upcoming: [2, 3],
@@ -78,15 +83,6 @@ describe("roundPlan", () => {
       next: 2,
       upcoming: [4],
       completed: [1, 3],
-    });
-  });
-
-  it("orders scheduled rounds by number whatever order the fixtures are in", () => {
-    const fixtures = [fixture(3, 1), fixture(1, 1), fixture(2, 1)];
-    expect(roundPlan(fixtures)).toEqual({
-      next: 1,
-      upcoming: [2, 3],
-      completed: [],
     });
   });
 

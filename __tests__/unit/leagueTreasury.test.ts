@@ -1,5 +1,6 @@
+import { localEntrants } from "../utils/leagueSeeds";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   computeStandings,
   generateRoundRobin,
@@ -13,8 +14,6 @@ import {
 import { manageComputerTeam } from "../../src/competition/computerTeams";
 import {
   type CompetitionContext,
-  type CompetitionEntrant,
-  type LeagueDoc,
   type TournamentDoc,
 } from "../../src/competition/types";
 import {
@@ -27,12 +26,11 @@ import { RosterName, type Team } from "../../src/types/Team";
 import { createPlayer } from "../../src/types/Player";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { TeamBuilder } from "../utils/test-builders";
+import {
+  fixedDice,
+  league,
+} from "../utils/league-money";
 import { queueExpensiveMistakes } from "../../src/game/rules/expensiveMistakes";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
 
 describe("Expensive Mistakes after spending", () => {
   it("clears the saved task below 100,000 while preserving other development", () => {
@@ -69,21 +67,6 @@ describe("Expensive Mistakes after spending", () => {
   });
 });
 
-function fixedDice(...rolls: number[]) {
-  const queue = [...rolls];
-  return {
-    rollDie: vi.fn((sides: number) => {
-      const roll = queue.shift();
-      if (roll === undefined) throw new Error("No fixed roll left.");
-      if (roll < 1 || roll > sides)
-        throw new Error(`Bad d${String(sides)}: ${String(roll)}`);
-      return roll;
-    }),
-    rollMultipleDice: vi.fn(),
-    getSeed: vi.fn(() => 1),
-  };
-}
-
 function libraryTeam(id: string, treasury: number): Team {
   const team = new TeamBuilder()
     .withId(id)
@@ -96,49 +79,13 @@ function libraryTeam(id: string, treasury: number): Team {
   return team;
 }
 
-function entrantsFor(teams: Team[]): CompetitionEntrant[] {
-  return teams.map((team, index) => ({
-    id: `local:${team.id}`,
-    teamId: team.id,
-    ownerUid: null,
-    name: team.name,
-    rosterName: team.rosterName,
-    seed: index + 1,
-  }));
-}
-
-async function league(id: string, teams: Team[]): Promise<CompetitionContext> {
-  saveTeams(teams);
-  const entrants = entrantsFor(teams);
-  const fixtures = generateRoundRobin(entrants);
-  const doc: LeagueDoc = {
-    id,
-    type: "league",
-    name: id,
-    organizerUid: null,
-    participantUids: [],
-    status: "active",
-    entrants,
-    fixtures,
-    standings: computeStandings(entrants, fixtures),
-    points: { win: 3, draw: 1, loss: 0 },
-    createdAt: 1,
-    updatedAt: 1,
-  };
-  await saveCompetition(doc);
-  const first = fixtureValue(fixtures.find(
-    (fixture) => fixture.homeEntrantId === fixtureValue(entrants[0]).id
-  ));
-  return { competitionType: "league", competitionId: id, fixtureId: first.id };
-}
-
 async function tournament(
   id: string,
   teams: Team[],
   format: "single-elimination" | "round-robin"
 ): Promise<CompetitionContext> {
   saveTeams(teams);
-  const entrants = entrantsFor(teams);
+  const entrants = localEntrants(teams);
   const fixtures =
     format === "round-robin"
       ? generateRoundRobin(entrants)

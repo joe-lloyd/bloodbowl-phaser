@@ -51,26 +51,20 @@ async function passTo({
 }
 
 describe("a pass target beyond the Range Ruler", () => {
-  it("is refused for an ordinary pass", async () => {
-    const response = await passTo({ skills: [], x: 18 });
+  it.each<{ title: string; skills: SkillType[] }>([
+    { title: "is refused for an ordinary pass", skills: [] },
+    {
+      title: "is refused for a Hail Mary passer who does not declare a Hail Mary",
+      skills: [SkillType.HAIL_MARY_PASS],
+    },
+  ])("$title", async ({ skills }) => {
+    const response = await passTo({ skills, x: 18 });
 
     expect(response.ok).toBe(false);
     expect(response.reason).toBe(
       "command-failed: Target is beyond the Range Ruler"
     );
     expect(response.snapshot.ballPosition).toEqual({ x: 1, y: 5 });
-  });
-
-  it("is refused for a Hail Mary passer who does not declare a Hail Mary", async () => {
-    const response = await passTo({
-      skills: [SkillType.HAIL_MARY_PASS],
-      x: 18,
-    });
-
-    expect(response.ok).toBe(false);
-    expect(response.reason).toBe(
-      "command-failed: Target is beyond the Range Ruler"
-    );
   });
 
   it("is thrown as a declared Hail Mary Pass", async () => {

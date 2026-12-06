@@ -39,7 +39,7 @@ describe("team re-rolls (D4)", () => {
     expect(team.treasury).toBe(1_900_000);
   });
 
-  it("are never sold once the team has played its first match", () => {
+  it("re-rolls are never sold once the team has played its first match", () => {
     const team = activeTeam();
     expect(purchase(team, { type: "reroll" }).amount).toBeNull();
     expect(team.rerolls).toBe(0);
@@ -109,17 +109,12 @@ describe("Apothecary (D6)", () => {
 });
 
 describe("Dedicated Fans (D7)", () => {
-  it("league teams start with 1", () => {
-    expect(draftTeam(RosterName.HUMAN, "advanced-league").dedicatedFans).toBe(
-      1
-    );
-    expect(
-      draftTeam(RosterName.HUMAN, "sevens-skill-selection").dedicatedFans
-    ).toBe(1);
-  });
-
-  it("Matched Play teams start with 0", () => {
-    expect(draftTeam(RosterName.HUMAN, "matched-play").dedicatedFans).toBe(0);
+  it.each([
+    ["advanced-league", 1],
+    ["sevens-skill-selection", 1],
+    ["matched-play", 0],
+  ] as const)("%s teams start with %d Dedicated Fans", (mode, fans) => {
+    expect(draftTeam(RosterName.HUMAN, mode).dedicatedFans).toBe(fans);
   });
 
   it("follow the mode when a draft team changes mode", () => {
@@ -145,7 +140,7 @@ describe("Dedicated Fans (D7)", () => {
     expect(team.treasury).toBe(2_000_000 - 80_000);
   });
 
-  it("are never sold once the team has played its first match", () => {
+  it("Dedicated Fans are never sold once the team has played its first match", () => {
     const team = activeTeam();
     expect(purchase(team, { type: "dedicated-fan" }).amount).toBeNull();
     expect(team.dedicatedFans).toBe(1);

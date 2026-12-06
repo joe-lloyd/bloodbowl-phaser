@@ -80,7 +80,7 @@ function heldContext({ after, mate, at, used }: Holding) {
   };
 }
 
-export function crowdCost(c: Context, holder: Player): number {
+function crowdCost(c: Context, holder: Player): number {
   if (!stalls(c, holder)) return 0;
   const hitsOn = stallingHitsOn(
     activeRules().stallingPenalty,

@@ -227,9 +227,6 @@ Bloodlust on a block or blitz costs the feeding turnover at the square the
 hit ends on, and a Thrall can move there first. A Vampire who failed his
 roll takes no role move, since he ends Distracted unless he bites.
 
-`__tests__/simulation/priced-risk.test.ts` holds a board and its control
-for each case.
-
 The change went through all three lab stages on 3 December, against main
 21fffe223:
 
@@ -890,8 +887,7 @@ between activations and every command played since. Replaying those on the
 save reaches the same choice with the same dice already rolled, because the
 engine is deterministic. The dice are reseeded after the replay, so a playout
 never sees what is coming. A fork whose checksum differs from the live game's
-is never searched, and the planner answers. `__tests__/simulation/fork.test.ts`
-replays the fork at every choice of six matches and requires the checksum.
+is never searched, and the planner answers.
 
 The fork found a bug the declaration search had lived with. The turn's spent
 Team Re-roll and once-a-turn skill re-rolls were kept outside the game state,

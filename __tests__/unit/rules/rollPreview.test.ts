@@ -6,12 +6,12 @@ import {
   passTarget,
   bombInterceptPreviewLine,
   bombThrowTarget,
+  blockPreview,
   interceptPreviewLine,
   rushRollModifier,
   dodgeTarget,
   secureBallTarget,
   throwConditions,
-  blockPreviewLines,
   foulPreview,
   interceptTarget,
 } from "../../../src/game/rules/rollPreview";
@@ -41,6 +41,11 @@ const inWeather = (weather: Weather) => ({
   ...new GameStateBuilder().build(),
   weather,
 });
+
+const targetsOf = (line: ReturnType<typeof bombInterceptPreviewLine>) => [
+  line.accurate,
+  line.inaccurate,
+];
 
 describe("roll preview analysis", () => {
   it("includes marking and rain for pickups and catches", () => {
@@ -244,8 +249,8 @@ describe("roll preview analysis", () => {
         ),
       ],
       intercept: [
-        bombInterceptPreviewLine(interceptor, [player]).line,
-        interceptPreviewLine(interceptor, [player], conch).line,
+        targetsOf(bombInterceptPreviewLine(interceptor, [player])),
+        targetsOf(interceptPreviewLine(interceptor, [player], conch)),
       ],
       rush: [
         rushRollModifier(inWeather("Nice"), player),
@@ -254,8 +259,8 @@ describe("roll preview analysis", () => {
     }).toEqual({
       throw: [6, 3],
       intercept: [
-        "Intercept #4: 5+, if inaccurate 4+",
-        "Intercept #4: 4+, if inaccurate 3+",
+        [5, 4],
+        [4, 3],
       ],
       rush: [0, -1],
     });
@@ -281,47 +286,35 @@ describe("roll preview analysis", () => {
       activeTeamId: "ours",
     });
     expect(analysis.attackerAssists.map((p) => p.number)).toEqual([8]);
-    expect(blockPreviewLines(analysis, player, defender, "ours")).toEqual(
-      expect.arrayContaining([
-        "2 dice, you pick",
-        "ST 4 (3 +1) vs 3",
-        "Our assists: #8",
-        "Their Dodge: Stumble becomes Push",
-      ])
-    );
+    expect(analysis.diceCount).toBe(2);
+    expect(blockPreview(analysis, player, defender, "ours").viewerPicks).toBe(true);
   });
-  it("says a coach picks when their Fanatic hits their own teammate", () => {
+  it("a coach picks the dice when a player hits their own teammate", () => {
     const teammate = { ...enemy, teamId: "ours" };
     const strong = { ...teammate, stats: { ...enemy.stats, ST: 5 } };
-    const dice = (target: typeof teammate, viewer: string) =>
-      blockPreviewLines(
-        new BlockValidator().analyzeBlock({
-          attacker: player,
-          defender: target,
-          allPlayers: [player, target],
-          activeTeamId: "ours",
-        }),
-        player,
-        target,
-        viewer
-      )[0];
-    expect(dice(teammate, "ours")).toBe("1 die, you pick");
-    expect(dice(strong, "ours")).toBe("2 dice, you pick");
-    expect(dice(teammate, "theirs")).toBe("1 die, they pick");
+    const picks = (target: typeof teammate, viewer: string) => {
+      const analysis = new BlockValidator().analyzeBlock({
+        attacker: player,
+        defender: target,
+        allPlayers: [player, target],
+        activeTeamId: "ours",
+      });
+      return [analysis.diceCount, blockPreview(analysis, player, target, viewer).viewerPicks];
+    };
+    expect(picks(teammate, "ours")).toEqual([1, true]);
+    expect(picks(strong, "ours")).toEqual([2, true]);
+    expect(picks(teammate, "theirs")).toEqual([1, false]);
   });
-  it("counts one die as a die", () => {
+  it("rolls one die when the strengths are equal", () => {
     const analysis = new BlockValidator().analyzeBlock({
       attacker: player,
       defender: enemy,
       allPlayers: [player, enemy],
       activeTeamId: "ours",
     });
-    expect(blockPreviewLines(analysis, player, enemy, "ours")).toEqual([
-      "1 die, you pick",
-      "ST 3 vs 3",
-    ]);
+    expect(analysis.diceCount).toBe(1);
   });
-  it("says the defender picks when they are stronger", () => {
+  it("the defender picks the dice when they are stronger", () => {
     const strong = { ...enemy, stats: { ...enemy.stats, ST: 4 } };
     const analysis = new BlockValidator().analyzeBlock({
       attacker: player,
@@ -329,14 +322,9 @@ describe("roll preview analysis", () => {
       allPlayers: [player, strong],
       activeTeamId: "ours",
     });
-    expect(
-      blockPreviewLines(analysis, player, strong, "ours")
-    ).toEqual([
-      "2 dice, they pick",
-      "ST 3 vs 4",
-    ]);
+    expect([analysis.diceCount, blockPreview(analysis, player, strong, "ours").viewerPicks]).toEqual([2, false]);
   });
-  it("shows the foul's assisted armour target", () => {
+  it("an offensive assist lowers the foul's armour target", () => {
     const target = {
       ...enemy,
       status: PlayerStatus.PRONE,
@@ -355,7 +343,7 @@ describe("roll preview analysis", () => {
       [player, target, assist],
       new GameStateBuilder().build()
     );
-    expect(preview.lines[0]).toBe("Armour: 8+");
-    expect(preview.lines).toContain("Our assists: #8");
+    expect(preview.targetNumber).toBe(8);
+    expect(preview.analysis.offensiveAssists.map((p) => p.number)).toEqual([8]);
   });
 });

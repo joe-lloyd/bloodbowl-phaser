@@ -21,7 +21,7 @@ function numberRgb(n: number): Rgb {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-export function rampTint(colour: number, tone: number): Rgb {
+function rampTint(colour: number, tone: number): Rgb {
   const c = numberRgb(colour);
   const stops: readonly (readonly [number, Rgb])[] = [
     [0, mix(c, SHADE, 0.8)],

@@ -95,7 +95,11 @@ export async function variantKick(kick: VariantKick) {
   game.ctx.gameService.seedTurnCounts(kick.turn ?? 2);
   for (const team of [game.ctx.teams[0], game.ctx.teams[1]]) team.dedicatedFans = 1;
   kick.prepare?.(game);
-  vi.spyOn(game.ctx.gameService.getBallMovementController(), "deviate").mockReturnValue({ ...kick.setup.landing });
+  const movement = game.ctx.gameService.getBallMovementController();
+  const landing = { ...kick.setup.landing };
+  movement.deviate = vi.fn<Parameters<typeof movement.deviate>, ReturnType<typeof movement.deviate>>(
+    () => landing
+  );
   forceDice(game.ctx.rng, kick.dice);
   const response = await game.execute({
     type: "kick-ball",

@@ -1,11 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { GameEventNames } from "../../src/types/events";
-import type { CommandResponse } from "../../src/headless/protocol";
+import { declareAndMove } from "../utils/headless-moves";
+import { rollModifier } from "../utils/headless-events";
 
 function scenario(markers: { x: number; y: number }[]): Scenario {
   return {
@@ -26,47 +25,28 @@ function scenario(markers: { x: number; y: number }[]): Scenario {
   };
 }
 
-function pickupModifier(response: CommandResponse): number | undefined {
-  const roll = response.events.find(
-    (e) =>
-      e.name === GameEventNames.DiceRoll &&
-      z
-        .object({ rollType: z.string() })
-        .parse(e.data)
-        .rollType.startsWith("Pickup")
-  );
-  if (!roll) return undefined;
-  const data = z
-    .object({ value: z.number(), total: z.number() })
-    .parse(roll.data);
-  return data.total - data.value;
-}
-
 async function stepOntoBall(markers: { x: number; y: number }[]) {
   const game = new HeadlessGame({ scenario: scenario(markers), seed: 1 });
   const mover = fixtureValue(game.snapshot().teams[0]).players[0];
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(mover).id,
-    action: "move",
-  });
-  return game.execute({
-    type: "move",
-    playerId: fixtureValue(mover).id,
-    path: [{ x: 5, y: 5 }],
-  });
+  return declareAndMove(game, fixtureValue(mover).id, [{ x: 5, y: 5 }]);
 }
 
 describe("pick-up modifiers", () => {
-  it("applies no modifier to an unmarked pick-up", async () => {
-    expect(pickupModifier(await stepOntoBall([]))).toBe(0);
-  });
-
-  it("applies -1 per opponent marking the player", async () => {
-    const response = await stepOntoBall([
-      { x: 6, y: 5 },
-      { x: 6, y: 6 },
-    ]);
-    expect(pickupModifier(response)).toBe(-2);
+  it.each([
+    {
+      title: "applies no modifier to an unmarked pick-up",
+      markers: [],
+      modifier: 0,
+    },
+    {
+      title: "applies -1 per opponent marking the player",
+      markers: [
+        { x: 6, y: 5 },
+        { x: 6, y: 6 },
+      ],
+      modifier: -2,
+    },
+  ])("$title", async ({ markers, modifier }) => {
+    expect(rollModifier(await stepOntoBall(markers), "Pickup")).toBe(modifier);
   });
 });

@@ -31,23 +31,10 @@ const AUTHORED_CASES: ScenarioCase[] = [
 
 const LEGACY_CASES: ScenarioCase[] = scenarioCasesFromLegacy(SCENARIOS);
 
-export const RULE_CASES: ScenarioCase[] = ruleScenarioCases();
+const RULE_CASES: ScenarioCase[] = ruleScenarioCases();
 
 export const SCENARIO_CASES: ScenarioCase[] = sortScenarioCases([
   ...AUTHORED_CASES,
   ...LEGACY_CASES,
   ...RULE_CASES,
 ]);
-
-;
-;
-
-export const MATCH_FLOW_CASES: ScenarioCase[] = [
-  ...KICKOFF_EVENTS_CASES,
-  ...SEVENS_SETUP_CASES,
-  ...ACTIVATION_CASES.filter(
-    (scenarioCase) => scenarioCase.id === "activation-cancel-declared-action"
-  ),
-  ...DRIVE_RESET_CASES,
-  ...DRIVE_TRANSITION_CASES,
-];

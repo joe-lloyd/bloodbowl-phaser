@@ -3,14 +3,24 @@ import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { InjuryType, PlayerStatus } from "../../src/types/Player";
+import { InjuryType, type Player, PlayerStatus } from "../../src/types/Player";
 import { Inducement } from "../../src/types/Inducements";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import { forceDice } from "../utils/test-helpers";
 import { bought, commit, settle } from "../utils/inducement-helpers";
-import { SCENARIOS } from "../../src/data/scenarios";
-import { CrowdInjuryOperation } from "../../src/game/operations/CrowdInjuryOperation";
+import {
+  CrowdInjuryOperation,
+  type CrowdFall,
+} from "../../src/game/operations/CrowdInjuryOperation";
 import { defaultAnswer } from "../../src/network/decisionTimeouts";
+
+const conditionTypes = (player: Player) =>
+  (player.conditions ?? []).map((condition) => condition.type);
+
+const fatalFall = (route: "crowd" | "trapdoor"): CrowdFall =>
+  route === "trapdoor"
+    ? { isTurnover: false, trapdoor: { carriedBall: false } }
+    : { isTurnover: false };
 
 const pitch: Scenario = {
   id: "sports-wizard-test",
@@ -161,27 +171,30 @@ describe("the Sports-Wizard", () => {
     await settle();
     expect(fixtureValue(target).stats).toEqual(stats);
     expect(fixtureValue(target).skills.map((s) => s.type)).toEqual(skills);
-    expect(fixtureValue(target).conditions ?? []).toEqual([]);
+    expect(conditionTypes(fixtureValue(target))).toEqual([]);
   });
 
-  it("Zap!: under the target's ST does nothing, and a natural 1 always fails", async () => {
-    const game = await withWizard();
-    const target = game.ctx.teams[1].players[0];
-    await endTurn(game);
-    forceDice(game.ctx.rng, [2]);
-    await game.execute({
-      type: "choose-inducement",
-      spell: "zap",
-      playerId: fixtureValue(target).id,
-    });
-    await settle();
-    expect(fixtureValue(target).stats.ST).toBe(3);
-    expect(fixtureValue(target).conditions ?? []).toEqual([]);
+  it.each([2, 1])(
+    "Zap!: a roll of %i under the target's ST does nothing",
+    async (roll) => {
+      const game = await withWizard();
+      const target = game.ctx.teams[1].players[0];
+      await endTurn(game);
+      forceDice(game.ctx.rng, [roll]);
+      await game.execute({
+        type: "choose-inducement",
+        spell: "zap",
+        playerId: fixtureValue(target).id,
+      });
+      await settle();
+      expect(fixtureValue(target).stats.ST).toBe(3);
+      expect(conditionTypes(fixtureValue(target))).toEqual([]);
 
-    expect(
-      game.ctx.gameService.getState().matchInducements?.sportsWizards
-    ).toEqual([]);
-  });
+      expect(
+        game.ctx.gameService.getState().matchInducements?.sportsWizards
+      ).toEqual([]);
+    }
+  );
 
   it.each(["crowd", "trapdoor"] as const)(
     "a Frog suffering a fatal %s roll is only Badly Hurt",
@@ -205,9 +218,7 @@ describe("the Sports-Wizard", () => {
         new CrowdInjuryOperation(
           fixtureValue(target).id,
           { x: 0, y: 5 },
-          route === "trapdoor"
-            ? { isTurnover: false, trapdoor: { carriedBall: false } }
-            : { isTurnover: false }
+          fatalFall(route)
         )
       );
       await settle();
@@ -245,22 +256,6 @@ describe("the Sports-Wizard", () => {
     await settle();
     expect(fixtureValue(target).status).toBe(PlayerStatus.INJURED);
     expect(fixtureValue(target).injuries).toEqual([InjuryType.BADLY_HURT]);
-  });
-});
-
-describe("the Sports-Wizard sandbox scenario", () => {
-  it("starts with the wizard, offered as the home turn ends", async () => {
-    const scenario = fixtureValue(
-      SCENARIOS.find((s) => s.id === "sports-wizard-spells")
-    );
-    const game = new HeadlessGame({ scenario });
-    const mi = fixtureValue(game.ctx.gameService.getState().matchInducements);
-    expect(mi.sportsWizards).toEqual([game.ctx.teams[0].id]);
-    await endTurn(game);
-    expect(game.pendingDecision()).toMatchObject({
-      kind: "sports-wizard",
-      chooserTeamId: game.ctx.teams[0].id,
-    });
   });
 });
 

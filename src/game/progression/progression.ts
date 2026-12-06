@@ -20,7 +20,7 @@ export interface AdvancementCosts {
   characteristic: number;
 }
 
-export const ADVANCEMENT_COSTS: readonly AdvancementCosts[] = [
+const ADVANCEMENT_COSTS: readonly AdvancementCosts[] = [
   {
     randomPrimary: 3,
     chosenPrimary: 6,

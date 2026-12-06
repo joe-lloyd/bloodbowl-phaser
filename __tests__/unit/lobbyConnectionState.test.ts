@@ -11,38 +11,15 @@ const lobbyWith = (lastSeen: number | undefined): LobbyDoc =>
     players: { opponent: { uid: "opponent", lastSeen } },
   }) as unknown as LobbyDoc;
 
+const NOW = 1_000_000;
+
 describe("describeOpponentConnection", () => {
-  const NOW = 1_000_000;
-
-  it("is online with a recent heartbeat", () => {
-    expect(
-      describeOpponentConnection(lobbyWith(NOW - 1000), "opponent", NOW)
-    ).toBe("online");
-  });
-
-  it("is reconnecting once stale past the disconnect grace but within the abandon grace", () => {
-    expect(
-      describeOpponentConnection(
-        lobbyWith(NOW - OPPONENT_DISCONNECT_MS - 1),
-        "opponent",
-        NOW
-      )
-    ).toBe("reconnecting");
-  });
-
-  it("is abandonable once stale past the abandon grace", () => {
-    expect(
-      describeOpponentConnection(
-        lobbyWith(NOW - OPPONENT_ABANDON_MS - 1),
-        "opponent",
-        NOW
-      )
-    ).toBe("abandonable");
-  });
-
-  it("treats a player with no heartbeat yet as online (not a false drop)", () => {
-    expect(
-      describeOpponentConnection(lobbyWith(undefined), "opponent", NOW)
-    ).toBe("online");
+  it.each([
+    { case: "a recent heartbeat is online", lastSeen: NOW - 1000, state: "online" },
+    { case: "a stale heartbeat past the disconnect grace is reconnecting", lastSeen: NOW - OPPONENT_DISCONNECT_MS - 1, state: "reconnecting" },
+    { case: "a stale heartbeat past the abandon grace is abandonable", lastSeen: NOW - OPPONENT_ABANDON_MS - 1, state: "abandonable" },
+    { case: "no heartbeat yet is online, not a false drop", lastSeen: undefined, state: "online" },
+  ])("$case", ({ lastSeen, state }) => {
+    expect(describeOpponentConnection(lobbyWith(lastSeen), "opponent", NOW)).toBe(state);
   });
 });

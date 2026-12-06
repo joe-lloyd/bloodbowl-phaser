@@ -10,7 +10,8 @@ import { getDriveEffects } from "../../src/game/kickoff/driveEffects";
 import { RosterName } from "../../src/types/Team";
 import { SkillType } from "../../src/types/Skills";
 import { type CommandResponse } from "../../src/headless/protocol";
-import { createMatchSave } from "../../src/headless/serialization";
+import { resumeMatchWithTurns } from "../utils/matchResume";
+import { landingSquareOf } from "../utils/kickoffSetup";
 import {
   kick,
   findEveryEvent,
@@ -21,43 +22,30 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
     const { game, result } = await kick(5);
 
     const state = game.ctx.gameService.getState();
-    expect(state.kick?.resolution).toBeDefined();
     expect(state.kick?.resolution?.event).toBe(result.event);
     expect(state.kick?.resolution?.roll).toBe(result.roll);
 
     const bribesBeforeReplay = { ...game.snapshot().bribes };
     const driveEffectsBeforeReplay = structuredClone(
-      game.snapshot().driveEffects ?? {}
+      game.snapshot().driveEffects
     );
 
-    const save = createMatchSave({
-      state,
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-      turnManager: game.ctx.gameService.captureTurnManagerState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatchWithTurns(game);
     expect(resumed.ctx.gameService.getState().kick?.resolution?.event).toBe(
       result.event
     );
 
     expect(resumed.ctx.rng.captureState()).toEqual(game.ctx.rng.captureState());
 
-    expect(resumed.snapshot().bribes ?? {}).toEqual(bribesBeforeReplay);
-    expect(resumed.snapshot().driveEffects ?? {}).toEqual(
-      driveEffectsBeforeReplay
-    );
+    expect({ ...resumed.snapshot().bribes }).toEqual(bribesBeforeReplay);
+    expect(resumed.snapshot().driveEffects).toEqual(driveEffectsBeforeReplay);
   });
 
   it("clears the guard at end-of-drive teardown so the next drive can roll", async () => {
-    const { game } = await kick(5);
-    expect(game.ctx.gameService.getState().kick?.resolution).toBeDefined();
+    const { game, result } = await kick(5);
+    expect(game.ctx.gameService.getState().kick?.resolution?.event).toBe(
+      result.event
+    );
 
     game.ctx.gameService.resetDriveState();
 
@@ -76,19 +64,7 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
     expect(originalResolution?.event).toBe(KickoffEvent.CHARGE);
     expect(game.ctx.gameService.getState().kick?.kickingTeamId).toBe("team1");
 
-    const save = createMatchSave({
-      state: game.ctx.gameService.getState(),
-      teams: [game.ctx.teams[0], game.ctx.teams[1]],
-      drive: {
-        kickingTeamId: game.ctx.teams[0].id,
-        receivingTeamId: game.ctx.teams[1].id,
-      },
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
-      turnManager: game.ctx.gameService.captureTurnManagerState(),
-    });
-
-    const resumed = new HeadlessGame({ matchSave: save });
+    const resumed = resumeMatchWithTurns(game);
     expect(resumed.ctx.gameService.getState().kick?.kickingTeamId).toBe("team1");
     expect(resumed.snapshot().ballPosition).toEqual(originalBallPosition);
 
@@ -112,22 +88,7 @@ describe("Kickoff table resolves exactly once per drive (regression: reroll afte
       originalResolution
     );
 
-    const landing = z
-      .union([
-        z.object({
-          landingSquare: z.union([
-            z.object({ x: z.number(), y: z.number() }),
-            z.null(),
-          ]),
-        }),
-        z.undefined(),
-      ])
-      .parse(
-        response.events.find(
-          (event) => event.name === GameEventNames.KickoffBallLanding
-        )?.data
-      );
-    expect(landing?.landingSquare).toEqual(originalBallPosition);
+    expect(landingSquareOf(response.events)).toEqual(originalBallPosition);
   });
 });
 
@@ -171,36 +132,25 @@ describe("Dodgy Snack MA modifier applies before Rushes (regression)", () => {
     },
   };
 
-  it("an afflicted MA 6 player reaches 7 squares as 5 + 2 Rushes", async () => {
-    const game = new HeadlessGame({ scenario: maRushScenario, seed: 2 });
+  it.each([
+    [
+      "an afflicted MA 6 player reaches 7 squares as 5 + 2 Rushes",
+      { scenario: maRushScenario, lastX: 10, rushes: 2 },
+    ],
+    [
+      "a Sprint variant reaches 8 squares as 5 + 3 Rushes",
+      { scenario: sprintScenario, lastX: 11, rushes: 3 },
+    ],
+  ])("%s", async (_title, { scenario, lastX, rushes }) => {
+    const game = new HeadlessGame({ scenario, seed: 2 });
     const playerId = fixtureValue(game.ctx.teams[0].players[0]).id;
     getDriveEffects(game.ctx.gameService.getState()).playerModifiers[playerId] =
       { maModifier: -1 };
 
-    const path = [4, 5, 6, 7, 8, 9, 10].map((x) => ({ x, y: 7 }));
-    const response = await game.execute({ type: "move", playerId, path });
-
-    expect(response.ok).toBe(true);
-    expect(
-      response.events.some(
-        (event) => event.name === GameEventNames.PlayerKnockedDown
-      )
-    ).toBe(false);
-
-    expect(rushRolls(response)).toHaveLength(2);
-    expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 10,
+    const path = Array.from({ length: lastX - 3 }, (_, i) => ({
+      x: i + 4,
       y: 7,
-    });
-  });
-
-  it("a Sprint variant reaches 8 squares as 5 + 3 Rushes", async () => {
-    const game = new HeadlessGame({ scenario: sprintScenario, seed: 2 });
-    const playerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-    getDriveEffects(game.ctx.gameService.getState()).playerModifiers[playerId] =
-      { maModifier: -1 };
-
-    const path = [4, 5, 6, 7, 8, 9, 10, 11].map((x) => ({ x, y: 7 }));
+    }));
     const response = await game.execute({ type: "move", playerId, path });
 
     expect(response.ok).toBe(true);
@@ -209,9 +159,9 @@ describe("Dodgy Snack MA modifier applies before Rushes (regression)", () => {
         (event) => event.name === GameEventNames.PlayerKnockedDown
       )
     ).toBe(false);
-    expect(rushRolls(response)).toHaveLength(3);
+    expect(rushRolls(response)).toHaveLength(rushes);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition).toEqual({
-      x: 11,
+      x: lastX,
       y: 7,
     });
   });

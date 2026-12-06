@@ -24,6 +24,8 @@ const markers = [
     skills: [],
   })
 );
+const titchyMarker = { ...fixtureValue(markers[0]), skills: [getSkill(SkillType.TITCHY)] };
+const titchyMixture = [titchyMarker, fixtureValue(markers[1]), fixtureValue(markers[2])];
 
 describe("Dodge targets in a marked destination", () => {
   it.each([
@@ -55,13 +57,10 @@ describe("Dodge targets in a marked destination", () => {
   });
 
   it("does not count a Titchy marker's penalty but still requires a Dodge", () => {
-    const opponents = [
-      { ...fixtureValue(markers[0]), skills: [getSkill(SkillType.TITCHY)] },
-    ];
     expect(
       planMoveLegs(from, [to], {
         player,
-        opponents,
+        opponents: [titchyMarker],
         ma: 6,
         allowance: 8,
         used: 0,
@@ -71,11 +70,7 @@ describe("Dodge targets in a marked destination", () => {
   });
 
   it("counts only the ordinary markers in a mixture with Titchy", () => {
-    const opponents = markers.map((p, i) => ({
-      ...p,
-      skills: i === 0 ? [getSkill(SkillType.TITCHY)] : [],
-    }));
-    expect(dodgeTarget(player, { from, to }, opponents)).toBe(5);
+    expect(dodgeTarget(player, { from, to }, titchyMixture)).toBe(5);
   });
 
   it("ignores Prehensile Tail when it marks only the destination", () => {

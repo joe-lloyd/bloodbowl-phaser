@@ -71,7 +71,7 @@ export async function playBenchGame(
   };
 }
 
-export function wilson(wins: number, n: number): [number, number] {
+function wilson(wins: number, n: number): [number, number] {
   if (n === 0) return [0, 0];
   const z = 1.96;
   const p = wins / n;

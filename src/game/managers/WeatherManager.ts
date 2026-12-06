@@ -50,7 +50,4 @@ export class WeatherManager {
     return weather;
   }
 
-  public getWeather(): Weather {
-    return this.state.weather || "Nice";
-  }
 }

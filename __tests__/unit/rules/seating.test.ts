@@ -14,6 +14,7 @@ import {
 } from "../../../src/game/seating";
 import { PITCH_LAYOUTS } from "../../../src/game/variants/pitchLayouts";
 import { playerWith, teamWith } from "../controllers/controllerFixtures";
+import { fourSeatsOf } from "../../utils/seating-fixtures";
 
 const stadium = PITCH_LAYOUTS.stadium;
 
@@ -32,16 +33,7 @@ function team(id: string) {
 const ids = (teams: readonly { id: string }[]) => teams.map((t) => t.id);
 
 function fourSeats(): FourSeating {
-  const [home, away] = stadium.frames;
-  return {
-    kind: "four",
-    seats: [
-      { index: 0, team: team("north"), frame: home },
-      { index: 1, team: team("east"), frame: away },
-      { index: 2, team: team("south"), frame: home },
-      { index: 3, team: team("west"), frame: away },
-    ],
-  };
+  return fourSeatsOf([team("north"), team("east"), team("south"), team("west")]);
 }
 
 describe("seatTeams", () => {

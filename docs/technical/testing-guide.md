@@ -9,7 +9,6 @@ comparisons. Simulations exercise rules together across full matches.
 ```bash
 pnpm exec vitest run path/to/test.ts
 pnpm exec vitest run __tests__/unit/skill-catalog.test.ts
-pnpm exec vitest run __tests__/headless/rules/gate.test.ts
 pnpm exec vitest run                         # full Vitest suite
 pnpm docs:check                              # links and private references
 ```

@@ -76,7 +76,7 @@ function toAdvancementChoice(
   };
 }
 
-export function careerStatsFor(
+function careerStatsFor(
   sppEarned: number,
   matches: number
 ): PlayerCareerStats {

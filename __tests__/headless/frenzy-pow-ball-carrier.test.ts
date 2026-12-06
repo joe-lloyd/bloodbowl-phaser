@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
+import { declareAction, diceDescriptions } from "../utils/declared-actions";
 
 const scenario: Scenario = {
   id: "frenzy-pow-ball-carrier",
@@ -32,11 +32,7 @@ describe("Frenzy knocking down the ball carrier", () => {
     const attacker = game.ctx.teams[0].players[0];
     const defender = game.ctx.teams[1].players[0];
 
-    await game.execute({
-      type: "declare-action",
-      playerId: fixtureValue(attacker).id,
-      action: "block",
-    });
+    await declareAction(game, fixtureValue(attacker).id, "block");
     await game.execute({
       type: "block",
       attackerId: fixtureValue(attacker).id,
@@ -49,13 +45,7 @@ describe("Frenzy knocking down the ball carrier", () => {
       y: 5,
     });
 
-    expect(
-      push.events
-        .filter((e) => e.name === "diceRoll")
-        .map(
-          (e) => z.object({ description: z.string() }).parse(e.data).description
-        )
-    ).toEqual([
+    expect(diceDescriptions(push.events)).toEqual([
       "Armour Roll (Human Lineman #1): 6 + 3 = 9",
       "Injury Roll (Human Lineman #1): 2 + 1 = 3",
       "Bounce Direction: 4",

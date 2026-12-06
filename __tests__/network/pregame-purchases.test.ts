@@ -9,14 +9,8 @@ import {
 import { stateChecksum } from "../../src/headless/checksum";
 import { Inducement } from "../../src/types/Inducements";
 import { deserializeGameState } from "../../src/headless/serialization";
+import { settle } from "../utils/lockstepHarness";
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-async function settle(...sessions: LockstepSession[]) {
-  for (let i = 0; i < 3; i++) {
-    await tick();
-    for (const session of sessions) await session.whenIdle();
-  }
-}
 function session(
   game: HeadlessGame,
   transport: Transport,

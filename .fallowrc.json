@@ -59,7 +59,13 @@
     "src/boundary/layerUnpackWorker.ts",
     "gallery/vite.config.ts",
     "studio/app/main.tsx",
-    "training/app/main.tsx"
+    "training/app/main.tsx",
+    "scripts/coach/advanced-study/probes.ts",
+    "scripts/coach/policy-lab/defence.ts",
+    "scripts/coach/policy-lab/drives.ts",
+    "scripts/coach/policy-lab/gate.ts",
+    "scripts/coach/policy-lab/outcomes.ts",
+    "scripts/coach/policy-lab/scorecard.ts"
   ],
   "supportEntry": ["training/server/main.ts"],
   "ignoreBinaries": ["adb"],
@@ -118,11 +124,8 @@
   "duplicates": {
     "minTokens": 50,
     "minLines": 6,
+    "ignoreDefaults": false,
     "ignore": [
-      "**/*.test.*",
-      "**/*.spec.*",
-      "__tests__/**",
-      "e2e/**",
       "src/testing/**",
       "src/data/ruleScenarios/**"
     ]

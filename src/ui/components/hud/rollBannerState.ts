@@ -9,7 +9,7 @@ type ArmourOutcome = GameEventMap[typeof GameEventNames.ArmorRolled];
 
 type InjuryOutcome = GameEventMap[typeof GameEventNames.InjuryRolled];
 
-export type RollOutcome =
+type RollOutcome =
   | ({ kind: "armour"; playerName: string } & ArmourOutcome)
   | ({ kind: "injury"; playerName: string } & InjuryOutcome);
 
@@ -20,7 +20,7 @@ export interface RollBannerText {
   result: boolean;
 }
 
-export function readRoll(
+function readRoll(
   rollType: string
 ): { kind: RollOutcome["kind"]; playerName: string } | null {
   if (rollType === "Armor Check") return { kind: "armour", playerName: "" };
@@ -41,9 +41,9 @@ const INJURY_HEADLINE: Record<InjuryResult, string> = {
   [InjuryResult.DEAD]: "Casualty",
 };
 
-export type ThrowOutcome = RollOutcome | "superseded" | undefined;
+type ThrowOutcome = RollOutcome | "superseded" | undefined;
 
-export function rollBannerText(
+function rollBannerText(
   roll: { kind: RollOutcome["kind"]; playerName: string },
   stage: "thrown" | "landed",
   outcome: ThrowOutcome
@@ -124,7 +124,7 @@ interface Tracked {
   outcome: ThrowOutcome;
 }
 
-export class RollBook {
+class RollBook {
   private throws: Tracked[] = [];
 
   queued(seq: number, rollType: string, teamId?: string): void {

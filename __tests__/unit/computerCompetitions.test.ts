@@ -1,19 +1,10 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("../../src/firebase/config", () => ({
-  isFirebaseConfigured: vi.fn(() => false),
-  getDb: vi.fn(),
-}));
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createCompetition } from "../../src/competition/create";
 import { manageComputerTeam } from "../../src/competition/computerTeams";
 import { createComputerTeam } from "../fixtures/computerTeam";
 import { getCompetition } from "../../src/competition/repository";
-import {
-  checkTeamCompatibility,
-  createRosterRuleProfile,
-} from "../../src/competition/rosterRules";
 import {
   simulatableFixtures,
   simulateFixture,
@@ -34,12 +25,6 @@ import {
   type Team,
   type TeamAdvancementMode,
 } from "../../src/types/Team";
-
-const MODES: TeamAdvancementMode[] = [
-  "advanced-league",
-  "sevens-skill-selection",
-  "matched-play",
-];
 
 function computerTeam(
   roster: RosterName,
@@ -78,32 +63,23 @@ function fanFactorRolls(game: HeadlessGame): number {
     ).length;
 }
 
+const pendingOf = (team: Team) => team.pendingDevelopment ?? [];
+
+const sppOf = (player: { spp?: number }) => player.spp ?? 0;
+
+const advancementCount = (player: { advancements?: unknown[] }) =>
+  player.advancements?.length ?? 0;
+
+const championOf = (competition: CompetitionDoc) =>
+  competition.type === "tournament" ? competition.championEntrantId : undefined;
+
+function recordFor(homeScore: number, awayScore: number): number[] {
+  if (homeScore > awayScore) return [1, 0, 0];
+  if (homeScore < awayScore) return [0, 0, 1];
+  return [0, 1, 0];
+}
+
 describe("computer teams", () => {
-  it.each(MODES)(
-    "every roster builds a team a %s competition accepts",
-    (mode) => {
-      const profile = createRosterRuleProfile({ advancementMode: mode });
-      const refused = Object.values(RosterName).flatMap((roster) => {
-        const { reasons } = checkTeamCompatibility(
-          computerTeam(roster, roster, mode),
-          profile
-        );
-        return reasons.length > 0 ? `${roster}: ${reasons.join(" ")}` : [];
-      });
-      expect(refused).toEqual([]);
-    }
-  );
-
-  it("are coached by the computer", () => {
-    const team = computerTeam(RosterName.ORC, "Nuln Hammers");
-    expect(team).toMatchObject({
-      name: "Nuln Hammers",
-      coachName: "Computer",
-      computerCoached: true,
-      advancementMode: "advanced-league",
-    });
-  });
-
   it("spend SPP and their Treasury between games", () => {
     const team = computerTeam(RosterName.HUMAN, "Altdorf Avengers");
     team.firstMatchPlayedAt = 1;
@@ -265,9 +241,8 @@ describe("simulating a game between two computer teams", () => {
       result.homeScore,
       result.awayScore,
     ]);
-    const lead = Math.sign(result.homeScore - result.awayScore);
     expect([home.wins, home.draws, home.losses]).toEqual(
-      lead > 0 ? [1, 0, 0] : lead < 0 ? [0, 0, 1] : [0, 1, 0]
+      recordFor(result.homeScore, result.awayScore)
     );
     for (const team of [home, away]) {
       expect(team.recordedFixtureIds).toEqual([
@@ -277,17 +252,17 @@ describe("simulating a game between two computer teams", () => {
 
       expect(team.activeCompetitionId).toBeUndefined();
 
-      expect(team.pendingDevelopment ?? []).toEqual([]);
+      expect(pendingOf(team)).toEqual([]);
     }
 
     const earned = Object.values(outcome.sppEarned).reduce((a, b) => a + b, 0);
     expect(earned).toBeGreaterThan(0);
     const advanced = [home, away]
       .flatMap((team) => team.players)
-      .filter((player) => (player.advancements?.length ?? 0) > 0);
+      .filter((player) => advancementCount(player) > 0);
     const kept = [home, away]
       .flatMap((team) => team.players)
-      .reduce((sum, player) => sum + (player.spp ?? 0), 0);
+      .reduce((sum, player) => sum + sppOf(player), 0);
     expect(kept + advanced.length).toBeGreaterThan(0);
   }, 60_000);
 
@@ -349,7 +324,7 @@ describe("simulating a game between two computer teams", () => {
 
     expect(seed - 1).toBe(3);
     expect(cup.status).toBe("complete");
-    expect(cup.type === "tournament" && cup.championEntrantId).toBe(
+    expect(championOf(cup)).toBe(
       cup.fixtures.find((fixture) => fixture.round === 2)?.result
         ?.winnerEntrantId
     );

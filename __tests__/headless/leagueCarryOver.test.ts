@@ -1,15 +1,10 @@
-import { parseJson } from "../../src/boundary/json";
-import { z } from "zod";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { TeamFactory } from "../../src/game/TeamFactory";
-import { stabilizeIds } from "../../src/headless/createHeadlessGame";
-import { InjuryType, PlayerStatus, createPlayer } from "../../src/types/Player";
-import { getRosterByRosterName } from "../../src/data/RosterTemplates";
+import { humanTeamOf, reloadTeam } from "../utils/league-team-fixture";
+import { InjuryType, PlayerStatus } from "../../src/types/Player";
 import { eligibleSkillSelectionPlayers } from "../../src/game/progression/advancementModes";
 import {
-  RosterName,
   type Team,
   type TeamAdvancementMode,
   calculateTeamValue,
@@ -17,27 +12,13 @@ import {
 import { SkillType } from "../../src/types/Skills";
 import { GamePhase } from "../../src/types/GameState";
 import { GameService } from "../../src/services/GameService";
-import {
-  dehydrateTeam,
-  hydrateStoredTeam,
-} from "../../src/data/persistence/teamPersistence";
 
 function team(
   id: string,
   size: number,
   mode: TeamAdvancementMode = "sevens-skill-selection"
 ): Team {
-  const built = stabilizeIds(
-    TeamFactory.createTestTeam(RosterName.HUMAN, id, 0xcc0000),
-    id
-  );
-  const lineman = getRosterByRosterName(RosterName.HUMAN).playerTemplates[0];
-  while (built.players.length < size) {
-    built.players.push(
-      createPlayer(fixtureValue(lineman), id, built.players.length + 1)
-    );
-  }
-  built.players = built.players.slice(0, size);
+  const built = humanTeamOf(id, size);
   built.advancementMode = mode;
   return built;
 }
@@ -55,13 +36,6 @@ function startGame(
   });
 }
 
-const reload = (saved: Team): Team =>
-  hydrateStoredTeam(
-    parseJson(
-      JSON.stringify(dehydrateTeam(saved)),
-      z.record(z.string(), z.unknown())
-    )
-  ).team;
 
 describe("Miss Next Game", () => {
   it("sits the player out of the next league game, after which they recover", () => {
@@ -79,7 +53,7 @@ describe("Miss Next Game", () => {
       game.ctx.teams[0].players.filter((p) => p.status === PlayerStatus.RESERVE)
     ).toHaveLength(8);
 
-    const next = startGame(reload(game.ctx.teams[0]));
+    const next = startGame(reloadTeam(game.ctx.teams[0]));
     expect(
       next.ctx.teams[0].players.filter((p) => p.status === PlayerStatus.RESERVE)
     ).toHaveLength(9);
@@ -128,7 +102,7 @@ describe("Miss Next Game", () => {
     );
     fixtureValue(home.players[1]).injuries.push(InjuryType.BADLY_HURT);
 
-    const loaded = reload(home);
+    const loaded = reloadTeam(home);
     expect(fixtureValue(loaded.players[0]).injuries).toEqual([
       InjuryType.MISS_NEXT_GAME,
     ]);
@@ -141,7 +115,7 @@ describe("Miss Next Game", () => {
     fixtureValue(home.players[1]).injuries.push(InjuryType.DEAD);
     fixtureValue(home.players[2]).injuries.push(InjuryType.BADLY_HURT);
 
-    const loaded = reload(home);
+    const loaded = reloadTeam(home);
     expect(loaded.players).toHaveLength(9);
     expect(loaded.players.flatMap((p) => p.injuries)).toEqual([]);
   });
@@ -154,7 +128,7 @@ describe("Miss Next Game", () => {
     expect(calculateTeamValue(home)).toBe(
       full - fixtureValue(home.players[0]).cost
     );
-    expect(reload(home).teamValue).toBe(
+    expect(reloadTeam(home).teamValue).toBe(
       full - fixtureValue(home.players[0]).cost
     );
 
@@ -170,7 +144,7 @@ describe("Dead", () => {
     const dead = home.players[2];
     fixtureValue(dead).injuries.push(InjuryType.DEAD);
 
-    const loaded = reload(home);
+    const loaded = reloadTeam(home);
     expect(loaded.players.map((p) => p.id)).not.toContain(
       fixtureValue(dead).id
     );
@@ -180,67 +154,71 @@ describe("Dead", () => {
     );
   });
 
-  it("never fields a dead player still on an unsaved roster", () => {
-    const home = team("home", 9);
-    fixtureValue(home.players[2]).injuries.push(InjuryType.DEAD);
+  it.each([true, false])(
+    "never fields a dead player still on an unsaved roster (league fixture: %s)",
+    (leagueFixture) => {
+      const home = team("home", 9);
+      fixtureValue(home.players[2]).injuries.push(InjuryType.DEAD);
 
-    const game = startGame(home);
-    expect(fixtureValue(game.ctx.teams[0].players[2]).status).toBe(
-      PlayerStatus.DEAD
-    );
-  });
-
-  it("never fields a dead player in a friendly either", () => {
-    const home = team("home", 9);
-    fixtureValue(home.players[2]).injuries.push(InjuryType.DEAD);
-
-    const game = startGame(home, undefined, { leagueFixture: false });
-    expect(fixtureValue(game.ctx.teams[0].players[2]).status).toBe(
-      PlayerStatus.DEAD
-    );
-  });
+      const game = startGame(home, undefined, { leagueFixture });
+      expect(fixtureValue(game.ctx.teams[0].players[2]).status).toBe(
+        PlayerStatus.DEAD
+      );
+    }
+  );
 });
 
 const journeymen = (t: Team) =>
   t.players.filter((p) => p.playerKind === "journeyman");
 
+function teamMissing(size: number, missing: number) {
+  const home = team("home", size);
+  for (const player of home.players.slice(0, missing)) {
+    player.injuries.push(InjuryType.MISS_NEXT_GAME);
+  }
+  return home;
+}
+
 describe("Journeymen (L2)", () => {
-
-  it("brings a team that cannot field 7 up to exactly 7, with Loner (5+)", () => {
-    const home = team("home", 7);
-    fixtureValue(home.players[0]).injuries.push(InjuryType.MISS_NEXT_GAME);
-
-    const game = startGame(home);
+  it.each([
+    {
+      title: "brings a team that cannot field 7 up to exactly 7, with Loner (5+)",
+      size: 7,
+      missing: 1,
+      hires: 1,
+    },
+    {
+      title: "hires none while 7 players are available",
+      size: 8,
+      missing: 1,
+      hires: 0,
+    },
+    {
+      title: "fills a team of 5 up to 7",
+      size: 5,
+      missing: 0,
+      hires: 2,
+    },
+  ])("$title", ({ size, missing, hires }) => {
+    const game = startGame(teamMissing(size, missing));
     const hired = journeymen(game.ctx.teams[0]);
-    expect(hired).toHaveLength(1);
-    expect(fixtureValue(hired[0]).positionName).toBe("Human Lineman");
-    expect(fixtureValue(hired[0]).status).toBe(PlayerStatus.RESERVE);
+    expect(hired.map((p) => p.positionName)).toEqual(
+      Array.from({ length: hires }, () => "Human Lineman")
+    );
     expect(
-      fixtureValue(hired[0])
-        .skills.filter((s) => s.type === SkillType.LONER)
-        .map((s) => s.parameter)
-    ).toEqual(["5+"]);
+      hired.map((p) =>
+        p.skills.filter((s) => s.type === SkillType.LONER).map((s) => s.parameter)
+      )
+    ).toEqual(Array.from({ length: hires }, () => ["5+"]));
     expect(
       game.ctx.teams[0].players.filter((p) => p.status === PlayerStatus.RESERVE)
     ).toHaveLength(7);
   });
 
-  it("hires none while 7 players are available", () => {
-    const home = team("home", 8);
-    fixtureValue(home.players[0]).injuries.push(InjuryType.MISS_NEXT_GAME);
-
-    expect(journeymen(startGame(home).ctx.teams[0])).toEqual([]);
-  });
-
-  it("fills a roster that injuries took below 7", () => {
-    const game = startGame(team("home", 5));
-    expect(journeymen(game.ctx.teams[0])).toHaveLength(2);
-  });
-
   it("leaves after the game: a reloaded team has none", () => {
     const game = startGame(team("home", 6));
     expect(journeymen(game.ctx.teams[0])).toHaveLength(1);
-    expect(journeymen(reload(game.ctx.teams[0]))).toEqual([]);
+    expect(journeymen(reloadTeam(game.ctx.teams[0]))).toEqual([]);
   });
 
   it("is never offered the game's Skill Selection, since they leave", () => {

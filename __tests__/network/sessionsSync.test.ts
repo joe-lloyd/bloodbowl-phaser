@@ -8,12 +8,25 @@ import { RosterName } from "../../src/types/Team";
 import { PlayerStatus } from "../../src/types/Player";
 import { LockstepSession } from "../../src/network/LockstepSession";
 import { createInMemoryTransportPair } from "../../src/network/transport";
-import { createMatch, bloodlustDesyncScenario } from "./sessionsHarness";
+import {
+  createMatch,
+  bloodlustDesyncScenario,
+  type Match,
+} from "./sessionsHarness";
 
 const status = (game: HeadlessGame, id: string) =>
   game.ctx.teams[1].players.find((p) => p.id === id)?.status;
 
+const endActiveTurn = (match: Match) => {
+  const active = match.game.ctx.gameService.getState().activeTeamId;
+  return active === match.guestTeamId
+    ? match.guest.sendCommand({ type: "end-turn" })
+    : match.host.executeLocal({ type: "end-turn" });
+};
+
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const BITE_SEED = 7;
 
 describe("networked sessions", () => {
   it("a Bloodlust bite target is the biting coach's pick, and both boards bite that Thrall", async () => {
@@ -42,51 +55,47 @@ describe("networked sessions", () => {
       },
     };
 
-    for (let seed = 1; seed <= 60; seed++) {
-      const match = createMatch({ scenario: biteScenario, seed });
-      const [vampire, first, second] = match.game.ctx.teams[1].players;
-      const declared = await match.guest.sendCommand({
-        type: "declare-action",
-        playerId: fixtureValue(vampire).id,
-        action: "move",
-      });
+    const match = createMatch({ scenario: biteScenario, seed: BITE_SEED });
+    const [vampire, first, second] = match.game.ctx.teams[1].players;
+    const declared = await match.guest.sendCommand({
+      type: "declare-action",
+      playerId: fixtureValue(vampire).id,
+      action: "move",
+    });
+    expect(declared.pendingDecision?.type).toBe("reaction");
 
-      if (declared.pendingDecision?.type !== "reaction") continue;
-      await match.guest.sendCommand({ type: "use-reaction", accept: false });
-      const ended = await match.guest.sendCommand({
-        type: "end-activation",
-        playerId: fixtureValue(vampire).id,
-      });
-      expect(ended.pendingDecision).toMatchObject({
-        type: "bite-target",
-        chooserTeamId: match.guestTeamId,
-        targetIds: [fixtureValue(first).id, fixtureValue(second).id],
-      });
+    await match.guest.sendCommand({ type: "use-reaction", accept: false });
+    const ended = await match.guest.sendCommand({
+      type: "end-activation",
+      playerId: fixtureValue(vampire).id,
+    });
+    expect(ended.pendingDecision).toMatchObject({
+      type: "bite-target",
+      chooserTeamId: match.guestTeamId,
+      targetIds: [fixtureValue(first).id, fixtureValue(second).id],
+    });
 
-      const hostAttempt = await match.host.executeLocal({
-        type: "choose-bite-target",
-        playerId: fixtureValue(first).id,
-      });
-      expect(hostAttempt.ok).toBe(false);
-      expect(hostAttempt.reason).toBe("not-your-decision");
+    const hostAttempt = await match.host.executeLocal({
+      type: "choose-bite-target",
+      playerId: fixtureValue(first).id,
+    });
+    expect(hostAttempt.ok).toBe(false);
+    expect(hostAttempt.reason).toBe("not-your-decision");
 
-      const bitten = await match.guest.sendCommand({
-        type: "choose-bite-target",
-        playerId: fixtureValue(second).id,
-      });
-      expect(bitten.ok).toBe(true);
+    const bitten = await match.guest.sendCommand({
+      type: "choose-bite-target",
+      playerId: fixtureValue(second).id,
+    });
+    expect(bitten.ok).toBe(true);
 
-      for (const game of [match.game, match.guestGame]) {
-        expect(status(game, fixtureValue(second).id)).not.toBe(PlayerStatus.ACTIVE);
-        expect(status(game, fixtureValue(first).id)).toBe(PlayerStatus.ACTIVE);
-      }
-      expect(status(match.guestGame, fixtureValue(second).id)).toBe(
-        status(match.game, fixtureValue(second).id)
-      );
-      expect(match.resyncs).toBe(0);
-      return;
+    for (const game of [match.game, match.guestGame]) {
+      expect(status(game, fixtureValue(second).id)).not.toBe(PlayerStatus.ACTIVE);
+      expect(status(game, fixtureValue(first).id)).toBe(PlayerStatus.ACTIVE);
     }
-    throw new Error("no failed Bloodlust roll in seed range");
+    expect(status(match.guestGame, fixtureValue(second).id)).toBe(
+      status(match.game, fixtureValue(second).id)
+    );
+    expect(match.resyncs).toBe(0);
   });
 
   it("keeps a Bloodlust-committed declaration intact through a stale cancel and redeclare (regression: infinite-block desync)", async () => {
@@ -101,13 +110,7 @@ describe("networked sessions", () => {
     });
     expect(response.ok).toBe(true);
 
-    if (response.pendingDecision?.type === "reaction") {
-      await match.guest.sendCommand({
-        type: "use-reaction",
-        accept: false,
-      });
-    }
-
+    expect(response.pendingDecision).toBeNull();
     expect(match.game.ctx.gameService.getState().activePlayer).toMatchObject({
       id: fixtureValue(vampire).id,
       action: "handoff",
@@ -205,24 +208,14 @@ describe("networked sessions", () => {
     game.ctx.gameService.startGame(hostTeamId);
     match.guestGame.ctx.gameService.startGame(hostTeamId);
     for (let i = 0; i < 2; i++) {
-      const active = game.ctx.gameService.getState().activeTeamId;
-      const response =
-        active === guestTeamId
-          ? await match.guest.sendCommand({ type: "end-turn" })
-          : await match.host.executeLocal({ type: "end-turn" });
+      const response = await endActiveTurn(match);
       expect(response.ok).toBe(true);
     }
 
     const snapshot = game.snapshot();
-    expect(snapshot.turnManager).toBeDefined();
-    expect(fixtureValue(snapshot.turnManager).turnCounts[hostTeamId]).toBe(
-      game.ctx.gameService.getTurnNumber(hostTeamId)
-    );
-    expect(fixtureValue(snapshot.turnManager).turnCounts[guestTeamId]).toBe(
-      game.ctx.gameService.getTurnNumber(guestTeamId)
-    );
-    expect(fixtureValue(snapshot.turnManager).turnCounts[hostTeamId]).toBeGreaterThan(0);
-    expect(fixtureValue(snapshot.turnManager).turnCounts[guestTeamId]).toBeGreaterThan(0);
+    expect(snapshot.turnManager?.turnCounts).toEqual({ team1: 1, team2: 2 });
+    expect(game.ctx.gameService.getTurnNumber(hostTeamId)).toBe(1);
+    expect(game.ctx.gameService.getTurnNumber(guestTeamId)).toBe(2);
   });
 
   it("a host force-ending the turn mid-activation does not block the guest's next declaration", async () => {

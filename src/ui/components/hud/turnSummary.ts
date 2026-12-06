@@ -46,7 +46,7 @@ function statusLabel(player: Player): string {
   }
 }
 
-export function describeBall(
+function describeBall(
   players: readonly Player[],
   position: { x: number; y: number } | null
 ): string | null {

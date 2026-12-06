@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 
-test("a blocker following up walks into the square once when the board refreshes first", async ({
+test("Play a turn: a blocker who follows up walks into the square once when the board refreshes first", async ({
   page,
 }) => {
   const app = new GameApp(page);
