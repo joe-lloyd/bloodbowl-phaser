@@ -310,7 +310,7 @@ function gazeBoard(teammateAG: number): HeadlessGame {
     [
       { playerIndex: 0, x: 12, y: 4, stats: { ST: 3 } },
       { playerIndex: 1, x: 15, y: 5, stats: { ST: 3 }, hasBall: true },
-      { playerIndex: 2, x: 10, y: 3, stats: { ST: 1, AV: 8 } },
+      { playerIndex: 2, x: 10, y: 3, stats: { ST: 1, AV: 7 } },
     ]
   );
 }
