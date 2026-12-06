@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fixtureValue } from "../../testing/fixtureValue";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { RosterName } from "../../types/Team";
-import { type PlayerStats } from "../../types/Player";
+import { PlayerStatus, type PlayerStats } from "../../types/Player";
 import { GameEventNames } from "../../types/events";
 import { type ScenarioSetup } from "../../types/Scenario";
 import { type SwoopFacing } from "../../game/rules/throwTeammate";
@@ -63,6 +63,7 @@ interface TtmOpts {
   mate?: { x: number; y: number };
   mateST?: number;
   mateAG?: number;
+  mateStatus?: PlayerStatus;
 
   opponents?: {
     x: number;
@@ -93,6 +94,7 @@ const ttm = (opts: TtmOpts): ScenarioSetup => {
         y: opts.mate?.y ?? 5,
         ...(opts.extraMateSkills && { skills: opts.extraMateSkills }),
         ...((Object.keys(mateStats).length > 0) && { stats: mateStats }),
+        ...(opts.mateStatus && { status: opts.mateStatus }),
       },
     ],
     team2Placements: (opts.opponents ?? [{ x: 1, y: 1 }]).map((o, i) => ({
@@ -108,11 +110,13 @@ const ttm = (opts: TtmOpts): ScenarioSetup => {
 const script = ({
   mode,
   x,
+  y = 5,
   mateRef = MATE,
   swoopFacing,
 }: {
   mode: "throw" | "kick";
   x: number;
+  y?: number;
   mateRef?: string;
   swoopFacing?: SwoopFacing;
 }) => [
@@ -126,7 +130,7 @@ const script = ({
     throwerId: throwerRef(mode),
     teammateId: mateRef,
     x,
-    y: 5,
+    y,
     mode,
     ...(swoopFacing && { swoopFacing }),
   },
@@ -143,6 +147,24 @@ const ring = (count = 7) =>
     { x: 14, y: 6 },
     { x: 15, y: 6 },
   ].slice(0, count);
+
+const crowdHurt = (r: Result): boolean =>
+  rolled(r, `Injury by the Crowd (${playerOf(r, MATE).playerName})`);
+
+const EDGE = { thrower: { x: 10, y: 1 }, mate: { x: 11, y: 1 } };
+
+const intoTheCrowd = (name: string) => ({
+  id: "into-the-crowd",
+  name,
+  matches: crowdHurt,
+  verify: (r: Result) => {
+    assert(
+      playerOf(r, MATE).gridPosition === undefined,
+      "the thrown player leaves the pitch"
+    );
+    assert(turnoverHappened(r), "a thrown player leaving the pitch is a Turnover");
+  },
+});
 
 const injuryOf = (r: Result, ref: string) =>
   rolled(r, `Injury Roll (${playerOf(r, ref).playerName})`);
@@ -390,6 +412,104 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
                 !turnoverHappened(r),
                 "a safe fumble landing is not a turnover"
               );
+            },
+          },
+        ],
+      },
+      {
+        id: "ttm-move-then-throw",
+        name: "Throw Team-mate — move first, then throw",
+        description:
+          "The Ogre declares Throw Team-mate with no Gnoblar beside it, walks next to one and throws it (the Action allows a Move first)",
+        setup: ttm({ mode: "throw", mate: { x: 13, y: 5 } }),
+        script: [
+          {
+            type: "declare-action" as const,
+            playerId: throwerRef("throw"),
+            action: "throwTeamMate" as const,
+          },
+          {
+            type: "move" as const,
+            playerId: throwerRef("throw"),
+            path: [
+              { x: 11, y: 5 },
+              { x: 12, y: 5 },
+            ],
+          },
+          ...script({ mode: "throw", x: 15 }).slice(1),
+        ],
+        seedSearch: { from: 1, limit: 400 },
+        outcomes: [
+          {
+            id: "thrown-after-move",
+            name: "The Ogre moves next to the Gnoblar and throws it",
+            matches: (r) => skillTriggered(r, SkillType.THROW_TEAM_MATE),
+            verify: (r) => {
+              const thrower = fixtureValue(playerOf(r, "team1:0").gridPosition);
+              assert(
+                thrower.x === 12 && thrower.y === 5,
+                "the throw is made from the square the Ogre moved to"
+              );
+            },
+          },
+        ],
+      },
+      {
+        id: "ttm-prone-mate",
+        name: "Throw Team-mate — a Prone team-mate",
+        description:
+          "A Prone Gnoblar can still be thrown, but a player thrown while Prone, Stunned or Distracted fails the landing automatically",
+        setup: ttm({ mode: "throw", mateStatus: PlayerStatus.PRONE }),
+        script: script({ mode: "throw", x: 14 }),
+        seedSearch: { from: 1, limit: 400 },
+        outcomes: [
+          {
+            id: "falls-over-without-a-roll",
+            name: "The Gnoblar is thrown and falls over with no landing roll",
+            matches: (r) =>
+              skillTriggered(r, SkillType.THROW_TEAM_MATE) &&
+              saw(r, "thrown while down"),
+            verify: (r) => {
+              assert(landingRolls(r) === 0, "no Agility Test is rolled to land");
+              assert(
+                !playerStanding(r, MATE),
+                "the Gnoblar does not land on its feet"
+              );
+              assert(
+                !turnoverHappened(r),
+                "a Fall Over without the ball is no turnover"
+              );
+            },
+          },
+        ],
+      },
+      {
+        id: "ttm-off-pitch",
+        name: "Throw Team-mate — scattered off the pitch",
+        description:
+          "A Gnoblar thrown at the sideline that scatters off the pitch is hurt by the crowd, and that is a Turnover",
+        setup: ttm({ mode: "throw", ...EDGE }),
+        script: script({ mode: "throw", x: 13, y: 0 }),
+        seedSearch: { from: 1, limit: 400 },
+        outcomes: [
+          intoTheCrowd("The Gnoblar goes into the crowd and the turn ends"),
+        ],
+      },
+      {
+        id: "ttm-off-pitch-carrier",
+        name: "Throw Team-mate — a ball carrier scattered off the pitch",
+        description:
+          "A thrown ball carrier who leaves the pitch is hurt by the crowd and the ball is thrown in from where they left",
+        setup: ttm({ mode: "throw", ...EDGE, ball: EDGE.mate }),
+        script: script({ mode: "throw", x: 13, y: 0 }),
+        seedSearch: { from: 1, limit: 400 },
+        outcomes: [
+          {
+            id: "ball-thrown-in",
+            name: "The crowd throws the ball back in",
+            matches: (r) => crowdHurt(r) && rolled(r, "Throw-in Direction"),
+            verify: (r) => {
+              assert(turnoverHappened(r), "leaving the pitch is a Turnover");
             },
           },
         ],
@@ -656,6 +776,18 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
               );
             },
           },
+        ],
+      },
+      {
+        id: "swoop-off-pitch",
+        name: "Swoop across the sideline",
+        description:
+          "A Swooping Gnoblar whose template flight crosses the sideline leaves the pitch: it is hurt by the crowd and the turn ends",
+        setup: ttm({ mode: "throw", ...EDGE, extraMateSkills: [SkillType.SWOOP] }),
+        script: script({ mode: "throw", x: 13, y: 0, swoopFacing: "north" }),
+        seedSearch: { from: 1, limit: 400 },
+        outcomes: [
+          intoTheCrowd("The Swooping Gnoblar flies into the crowd"),
         ],
       },
       {
