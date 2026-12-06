@@ -18,11 +18,12 @@ import { BUDGETS, createSearchCoach } from "../../../src/simulation/ai/search";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
-export const GAPS = "https://github.com/joe-lloyd/bloodbowl-phaser/issues/281";
+const GAPS =
+  "https://github.com/joe-lloyd/bloodbowl-phaser/issues/281#issuecomment-7454334711";
 
 const LAB_HARD_SAMPLES = 4;
 
-export const LEVELS = [
+const LEVELS = [
   { level: "planner", coach: (): Coach => createPlannerCoach() },
   {
     level: "Hard",
@@ -39,7 +40,7 @@ export const LEVELS = [
 
 type Level = (typeof LEVELS)[number]["level"];
 
-export type Setup = Pick<ScenarioSetup, "team1Placements"> &
+type Setup = Pick<ScenarioSetup, "team1Placements"> &
   Partial<ScenarioSetup>;
 
 export function board(setup: Setup, seed = 1): HeadlessGame {
