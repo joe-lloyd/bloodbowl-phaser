@@ -9,11 +9,12 @@ export const forceDice = (
 ) => {
   const queue = [...values];
   const real = rng.rollMultipleDice.bind(rng);
-  vi.spyOn(rng, "rollMultipleDice").mockImplementation((count, sides) =>
-    Array.from(
-      { length: count },
-      () => queue.shift() ?? fixtureValue(real(1, sides)[0])
-    )
+  rng.rollMultipleDice = vi.fn<[count: number, sides: number], number[]>(
+    (count, sides) =>
+      Array.from(
+        { length: count },
+        () => queue.shift() ?? fixtureValue(real(1, sides)[0])
+      )
   );
 };
 

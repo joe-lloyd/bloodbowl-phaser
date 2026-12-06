@@ -5,7 +5,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
-import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
+import { type Player, PlayerCondition, PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { GameEventNames } from "../../src/types/events";
 import { enumerateDecision } from "../../src/simulation/candidates";
@@ -65,6 +65,9 @@ async function failBloodlust(ball?: { x: number; y: number }) {
   return { game, vampire, first, second, turnovers: () => turnovers };
 }
 
+const conditionTypes = (player: Player) =>
+  (player.conditions ?? []).map((c) => c.type);
+
 const injuryRolls = (r: { events: { name: string; data?: unknown }[] }) =>
   r.events
     .filter((e) => e.name === "diceRoll")
@@ -106,7 +109,7 @@ describe("Bloodlust with two or more Thrall Linemen in reach", () => {
     expect(fixtureValue(r.second).status).not.toBe(PlayerStatus.ACTIVE);
     expect(fixtureValue(r.first).status).toBe(PlayerStatus.ACTIVE);
     expect(r.turnovers()).toBe(0);
-    expect(fixtureValue(r.vampire).conditions ?? []).toEqual([]);
+    expect(conditionTypes(fixtureValue(r.vampire))).toEqual([]);
     expect(bitten.pendingDecision).toBeNull();
   });
 
@@ -165,10 +168,15 @@ describe("Bloodlust with two or more Thrall Linemen in reach", () => {
       expect.stringContaining(`(${fixtureValue(r.second).playerName})`),
     ]);
     expect(fixtureValue(r.first).status).toBe(PlayerStatus.ACTIVE);
-    expect(fixtureValue(r.vampire).conditions ?? []).toEqual([]);
+    expect(conditionTypes(fixtureValue(r.vampire))).toEqual([]);
     expect(r.game.snapshot().activeTeamId).toBe(team2);
   });
 });
+
+type Failed = Awaited<ReturnType<typeof failBloodlust>>;
+
+const thrallOf = (r: Failed, which: "first" | "second") =>
+  which === "first" ? r.first : r.second;
 
 async function pick(coach: Coach, ball?: { x: number; y: number }) {
   const r = await failBloodlust(ball);
@@ -194,17 +202,20 @@ async function pick(coach: Coach, ball?: { x: number; y: number }) {
   return { r, picks: [...picks] };
 }
 
+const BITE_RULES = [
+  { label: "the first Thrall in board order", ball: undefined, bites: "first" as const },
+  {
+    label: "the second Thrall, skipping the ball holder",
+    ball: { x: 11, y: 5 },
+    bites: "second" as const,
+  },
+];
+
 describe("the computer coach picks a bite target by rule", () => {
-
   for (const coach of [plannerCoach, heuristicCoach]) {
-    it(`${coach.name}: always bites, the first Thrall in board order`, async () => {
-      const { r, picks } = await pick(coach);
-      expect(picks).toEqual([fixtureValue(r.first).id]);
-    });
-
-    it(`${coach.name}: not the Thrall holding the ball while another is in reach`, async () => {
-      const { r, picks } = await pick(coach, { x: 11, y: 5 });
-      expect(picks).toEqual([fixtureValue(r.second).id]);
+    it.each(BITE_RULES)(`${coach.name}: always bites $label`, async ({ ball, bites }) => {
+      const { r, picks } = await pick(coach, ball);
+      expect(picks).toEqual([fixtureValue(thrallOf(r, bites)).id]);
     });
   }
 });

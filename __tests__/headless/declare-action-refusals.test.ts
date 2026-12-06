@@ -241,6 +241,6 @@ describe("declaring an Action", () => {
       GameEventNames.UI_Notification,
     ]);
     expect(fixtureValue(events[2]).data).toBe("Action Declared: MOVE");
-    expect(fixtureValue(player).conditions ?? []).toEqual([]);
+    expect(fixtureValue(player).conditions).toEqual([]);
   });
 });

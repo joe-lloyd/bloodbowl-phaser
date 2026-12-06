@@ -81,9 +81,10 @@ describe("resumable match save", () => {
 
     const restored = deserializeMatchSave(serializeMatchSave(older));
 
-    expect(fixtureValue(restored.teams[0].players[0]).keywords).toEqual(
-      fixtureValue(save.teams[0].players[0]).keywords
-    );
+    expect(fixtureValue(restored.teams[0].players[0]).keywords).toEqual([
+      "Lineman",
+      "Human",
+    ]);
   });
 
   it("restores a save held mid Stand Up, now a Move", () => {

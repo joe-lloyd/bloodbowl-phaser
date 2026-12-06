@@ -76,8 +76,9 @@ const BLOCK_DICE = [
 ];
 
 describe("Pile Driver", () => {
-  for (const action of ["block", "blitz"] as const) {
-    it(`is offered after a ${action} knocks the target down`, async () => {
+  it.each(["block", "blitz"] as const)(
+    "is offered after a %s knocks the target down",
+    async (action) => {
       const { offer, attacker } = await knockDownAndFollowUp(action);
 
       expect(offer.pendingDecision).toMatchObject({
@@ -86,9 +87,12 @@ describe("Pile Driver", () => {
         chooserTeamId: "team1",
         skill: SkillType.PILE_DRIVER,
       });
-    });
+    }
+  );
 
-    it(`fouls and lies the player down when accepted on a ${action}`, async () => {
+  it.each(["block", "blitz"] as const)(
+    "fouls and lies the player down when accepted on a %s",
+    async (action) => {
       const { run, dice, attacker, defender } =
         await knockDownAndFollowUp(action);
 
@@ -101,8 +105,8 @@ describe("Pile Driver", () => {
       expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
       expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
       expect(response.snapshot.activePlayer).toBeNull();
-    });
-  }
+    }
+  );
 
   it("ends a declined Block's activation with the player on their feet", async () => {
     const { run, dice, attacker } = await knockDownAndFollowUp("block");
@@ -125,9 +129,7 @@ describe("Pile Driver", () => {
 
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
     expect(response.events.some((e) => e.name === "turnover")).toBe(true);
-    expect(response.snapshot.ballPosition).not.toEqual(
-      fixtureValue(attacker).gridPosition
-    );
+    expect(response.snapshot.ballPosition).toEqual({ x: 10, y: 5 });
   });
 
   it("starts the next drive when the dropped ball is caught for a touchdown", async () => {

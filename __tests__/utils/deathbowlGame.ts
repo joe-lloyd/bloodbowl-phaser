@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import type { HeadlessCommand } from "../../src/headless/protocol";
 import { placeBall } from "../../src/game/rules/balls";
 import { movePlayerToBox } from "../../src/game/rules/playerLocation";
@@ -21,11 +22,15 @@ const ROSTERS = [
 ];
 
 export function rollOffWith(rolls: readonly number[]): HeadlessGame {
-  const spy = vi.spyOn(RNGService.prototype, "rollDie");
-  for (const roll of rolls) spy.mockReturnValueOnce(roll);
-  const game = deathbowlGame();
-  spy.mockRestore();
-  return game;
+  const queue = [...rolls];
+  const rollDie = vi.fn<[sides: number], number>(() => fixtureValue(queue.shift()));
+  const original = Object.getOwnPropertyDescriptor(RNGService.prototype, "rollDie");
+  Object.defineProperty(RNGService.prototype, "rollDie", { ...original, value: rollDie });
+  try {
+    return deathbowlGame();
+  } finally {
+    if (original) Object.defineProperty(RNGService.prototype, "rollDie", original);
+  }
 }
 
 export function deathbowlGame(northSize?: number): HeadlessGame {
@@ -63,8 +68,11 @@ export async function setUpAll(game: HeadlessGame): Promise<string[]> {
 }
 
 export function rig(game: HeadlessGame, rolls: readonly number[]) {
-  const spy = vi.spyOn(game.ctx.rng, "rollDie");
-  for (const roll of rolls) spy.mockReturnValueOnce(roll);
+  const { rng } = game.ctx;
+  const queue = [...rolls];
+  const real = rng.rollDie.bind(rng);
+  const spy = vi.fn<[sides: number], number>((sides) => queue.shift() ?? real(sides));
+  rng.rollDie = spy;
   return spy;
 }
 

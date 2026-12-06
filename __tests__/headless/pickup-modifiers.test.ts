@@ -58,15 +58,21 @@ async function stepOntoBall(markers: { x: number; y: number }[]) {
 }
 
 describe("pick-up modifiers", () => {
-  it("applies no modifier to an unmarked pick-up", async () => {
-    expect(pickupModifier(await stepOntoBall([]))).toBe(0);
-  });
-
-  it("applies -1 per opponent marking the player", async () => {
-    const response = await stepOntoBall([
-      { x: 6, y: 5 },
-      { x: 6, y: 6 },
-    ]);
-    expect(pickupModifier(response)).toBe(-2);
+  it.each([
+    {
+      title: "applies no modifier to an unmarked pick-up",
+      markers: [],
+      modifier: 0,
+    },
+    {
+      title: "applies -1 per opponent marking the player",
+      markers: [
+        { x: 6, y: 5 },
+        { x: 6, y: 6 },
+      ],
+      modifier: -2,
+    },
+  ])("$title", async ({ markers, modifier }) => {
+    expect(pickupModifier(await stepOntoBall(markers))).toBe(modifier);
   });
 });

@@ -29,17 +29,19 @@ export function teamWith(input: Partial<Team>): Team {
   return { ...createTestTeam(), ...input };
 }
 
+const tracked = <A extends unknown[], R>(method: (...args: A) => R) => vi.fn<A, R>(method);
+
 export function diceWith() {
   const dice = new DiceController(new EventBus(), new RNGService(1));
   const spies = {
-    rollD3: vi.spyOn(dice, "rollD3"),
-    rollD6: vi.spyOn(dice, "rollD6"),
-    rollD8: vi.spyOn(dice, "rollD8"),
-    rollD16: vi.spyOn(dice, "rollD16"),
-    roll2D6: vi.spyOn(dice, "roll2D6"),
-    rollMultipleD8: vi.spyOn(dice, "rollMultipleD8"),
-    rollLowerOf2D6: vi.spyOn(dice, "rollLowerOf2D6"),
-    rollSkillCheck: vi.spyOn(dice, "rollSkillCheck"),
+    rollD3: tracked(dice.rollD3.bind(dice)),
+    rollD6: tracked(dice.rollD6.bind(dice)),
+    rollD8: tracked(dice.rollD8.bind(dice)),
+    rollD16: tracked(dice.rollD16.bind(dice)),
+    roll2D6: tracked(dice.roll2D6.bind(dice)),
+    rollMultipleD8: tracked(dice.rollMultipleD8.bind(dice)),
+    rollLowerOf2D6: tracked(dice.rollLowerOf2D6.bind(dice)),
+    rollSkillCheck: tracked(dice.rollSkillCheck.bind(dice)),
   };
   return Object.assign(dice, { ...spies, spies });
 }
@@ -47,16 +49,16 @@ export function diceWith() {
 export function movementWith() {
   const movement = new BallMovementController(diceWith());
   const spies = {
-    bounce: vi.spyOn(movement, "bounce"),
-    scatter: vi.spyOn(movement, "scatter"),
-    deviate: vi.spyOn(movement, "deviate"),
+    bounce: tracked(movement.bounce.bind(movement)),
+    scatter: tracked(movement.scatter.bind(movement)),
+    deviate: tracked(movement.deviate.bind(movement)),
   };
   return Object.assign(movement, { ...spies, spies });
 }
 
 export function busWith() {
   const bus = new EventBus();
-  const spies = { emit: vi.spyOn(bus, "emit") };
+  const spies = { emit: tracked(bus.emit.bind(bus)) };
   return Object.assign(bus, { ...spies, spies });
 }
 

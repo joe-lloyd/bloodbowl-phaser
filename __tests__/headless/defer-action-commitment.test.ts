@@ -4,6 +4,10 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it, vi } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { createHeadlessGame } from "../../src/headless/createHeadlessGame";
+import type {
+  CommandResponse,
+  HeadlessCommand,
+} from "../../src/headless/protocol";
 import {
   serializeGameState,
   deserializeGameState,
@@ -18,6 +22,21 @@ import { EventBus } from "../../src/services/EventBus";
 import { GameEventNames } from "../../src/types/events";
 
 const flushMicrotasks = () => new Promise((resolve) => setImmediate(resolve));
+
+const acceptedReply = (game: HeadlessGame): CommandResponse => ({
+  ok: true,
+  events: [],
+  snapshot: game.snapshot(),
+  pendingDecision: null,
+});
+
+const rejectedReply = (game: HeadlessGame, reason: string): CommandResponse => ({
+  ok: false,
+  reason,
+  events: [],
+  snapshot: game.snapshot(),
+  pendingDecision: null,
+});
 
 const scenario = (id: string): Scenario => ({
   id,
@@ -146,10 +165,7 @@ describe("defer-action-commitment", () => {
       action: "block",
     });
     expect(response.ok).toBe(true);
-
-    if (response.pendingDecision?.type === "reaction") {
-      await game.execute({ type: "use-reaction", accept: false });
-    }
+    expect(response.pendingDecision).toBeNull();
     expect(game.snapshot().activePlayer).toMatchObject({
       id: playerId,
       action: "block",
@@ -198,35 +214,23 @@ describe("defer-action-commitment", () => {
   });
 
   it("Bone-head fails its gate: Distracted, activation ended, Blitz spent (5.3)", async () => {
-    let found: Awaited<ReturnType<HeadlessGame["execute"]>> | null = null;
-    for (let seed = 1; seed <= 300 && !found; seed++) {
-      const game = new HeadlessGame({
-        scenario: boneHeadScenario(`bone-head-${String(seed)}`),
-        seed,
-      });
-      const playerId = fixtureValue(game.ctx.teams[0].players[0]).id;
-      await game.execute({
-        type: "declare-action",
-        playerId,
-        action: "blitz",
-      });
-      const snap = game.snapshot();
-      const distracted = fixtureValue(
-        fixtureValue(snap.teams[0]).players[0]
-      ).conditions.some((c) => c.type === PlayerCondition.DISTRACTED);
-      if (distracted) {
-        found = { ok: true, events: [], snapshot: snap, pendingDecision: null };
-      }
-    }
-    expect(found).not.toBeNull();
-    const snap = fixtureValue(found).snapshot;
+    const game = new HeadlessGame({
+      scenario: boneHeadScenario("bone-head-7"),
+      seed: 7,
+    });
+    const playerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+    await game.execute({
+      type: "declare-action",
+      playerId,
+      action: "blitz",
+    });
+    const snap = game.snapshot();
     expect(
       fixtureValue(fixtureValue(snap.teams[0]).players[0]).conditions.some(
         (c) => c.type === PlayerCondition.DISTRACTED
       )
     ).toBe(true);
     expect(snap.activePlayer).toBeNull();
-
     expect(snap.turn.hasBlitzed).toBe(true);
   });
 
@@ -258,8 +262,11 @@ describe("defer-action-commitment", () => {
     applySnapshotToTeams(roundTripped, [game.ctx.teams[0], game.ctx.teams[1]]);
 
     expect(restoredState.turn.spend.blitzed).toHaveLength(0);
-    expect(restoredState.activePlayer?.id).toBe(blitzerId);
-    expect(restoredState.activePlayer?.committed).toBeFalsy();
+    expect(restoredState.activePlayer).toMatchObject({
+      id: blitzerId,
+      action: "blitz",
+    });
+    expect(restoredState.activePlayer).not.toMatchObject({ committed: true });
 
     const resumed = createHeadlessGame({
       teams: [game.ctx.teams[0], game.ctx.teams[1]],
@@ -271,18 +278,20 @@ describe("defer-action-commitment", () => {
   });
 
   it("a guest's release is proxied to the host as cancel-action (5.5)", () => {
-    const local = createHeadlessGame({
+    const local = new HeadlessGame({
       scenario: scenario("network-release"),
       seed: 1,
     });
-    const dispatch = vi.fn().mockResolvedValue({ ok: true });
+    const dispatch = vi
+      .fn<[command: HeadlessCommand], Promise<CommandResponse>>()
+      .mockResolvedValue(acceptedReply(local));
     const networked = new NetworkedGameService({
-      inner: local.gameService,
+      inner: local.ctx.gameService,
       dispatch: dispatch,
       pendingDecision: () => null,
     });
 
-    const playerId = fixtureValue(local.teams[0].players[0]).id;
+    const playerId = fixtureValue(local.ctx.teams[0].players[0]).id;
     const released = networked.cancelAction(playerId);
 
     expect(released).toBe(true);
@@ -293,23 +302,21 @@ describe("defer-action-commitment", () => {
   });
 
   it("a rejected declare-action/cancel-action is surfaced via NetworkCommandRejected (regression: infinite-block desync)", async () => {
-    const local = createHeadlessGame({
+    const local = new HeadlessGame({
       scenario: scenario("network-rejection-reconcile"),
       seed: 1,
     });
-    const playerId = fixtureValue(local.teams[0].players[0]).id;
+    const playerId = fixtureValue(local.ctx.teams[0].players[0]).id;
 
     const dispatch = vi
-      .fn()
-      .mockResolvedValueOnce({
-        ok: false,
-        reason: "command-failed: action-already-committed",
-      })
-      .mockResolvedValueOnce({
-        ok: false,
-        reason: "command-failed: illegal-action-declaration",
-      })
-      .mockResolvedValueOnce({ ok: true });
+      .fn<[command: HeadlessCommand], Promise<CommandResponse>>()
+      .mockResolvedValueOnce(
+        rejectedReply(local, "command-failed: action-already-committed")
+      )
+      .mockResolvedValueOnce(
+        rejectedReply(local, "command-failed: illegal-action-declaration")
+      )
+      .mockResolvedValueOnce(acceptedReply(local));
 
     const eventBus = new EventBus();
     const rejections: unknown[] = [];
@@ -318,7 +325,7 @@ describe("defer-action-commitment", () => {
     });
 
     const networked = new NetworkedGameService({
-      inner: local.gameService,
+      inner: local.ctx.gameService,
       dispatch: dispatch,
       pendingDecision: () => null,
       eventBus: eventBus,

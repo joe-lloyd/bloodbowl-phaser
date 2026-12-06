@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { CommandResponse, HeadlessCommand, PendingDecision } from "../../src/headless/protocol";
 import { placings } from "../../src/game/deathbowl/placings";
@@ -13,6 +13,7 @@ import {
   stand,
   stateOf,
 } from "../utils/deathbowlGame";
+import { forceDice } from "../utils/test-helpers";
 
 const NOBODY = { seat0: 0, seat1: 0, seat2: 0, seat3: 0 };
 
@@ -50,8 +51,7 @@ function plain(player: Player): Player {
 }
 
 function rollPairs(game: HeadlessGame, ...rolls: number[][]) {
-  const spy = vi.spyOn(game.ctx.rng, "rollMultipleDice");
-  for (const roll of rolls) spy.mockReturnValueOnce(roll);
+  forceDice(game.ctx.rng, rolls.flat());
 }
 
 interface Clash {
@@ -87,22 +87,14 @@ function placed(game: HeadlessGame) {
 }
 
 describe("contact points go to the causer's team (DB-R1)", () => {
-  it("pays 1 for a Stun", async () => {
-    const { game, defender } = await northDownsEast([1, 1]);
-    expect(defender.status).toBe(PlayerStatus.STUNNED);
-    expect(game.snapshot().points).toEqual({ ...NOBODY, seat0: 1 });
-  });
-
-  it("pays 2 for a Knock-out", async () => {
-    const { game, defender } = await northDownsEast([4, 4]);
-    expect(defender.status).toBe(PlayerStatus.KO);
-    expect(game.snapshot().points).toEqual({ ...NOBODY, seat0: 2 });
-  });
-
-  it("pays 5 for a casualty", async () => {
-    const { game, defender } = await northDownsEast([5, 5]);
-    expect(defender.status).toBe(PlayerStatus.INJURED);
-    expect(game.snapshot().points).toEqual({ ...NOBODY, seat0: 5 });
+  it.each([
+    { result: "a Stun", injury: [1, 1], status: PlayerStatus.STUNNED, points: 1 },
+    { result: "a Knock-out", injury: [4, 4], status: PlayerStatus.KO, points: 2 },
+    { result: "a casualty", injury: [5, 5], status: PlayerStatus.INJURED, points: 5 },
+  ])("pays $points for $result", async ({ injury, status, points }) => {
+    const { game, defender } = await northDownsEast(injury);
+    expect(defender.status).toBe(status);
+    expect(game.snapshot().points).toEqual({ ...NOBODY, seat0: points });
   });
 
   it("pays 2 for a crowd surf into the reserves", async () => {

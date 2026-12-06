@@ -85,19 +85,25 @@ const conditions = (r: ReturnType<typeof start>) =>
   (fixtureValue(r.vampire).conditions ?? []).map((c) => c.type);
 
 describe("End Turn with a failed Bloodlust bite still owed", () => {
-  it("on the team's last player: Distracted, a Turnover, and no Tackle Zone into the next turn", async () => {
-    const r = start({});
-    await declareMove(r);
+  it.each([
+    { label: "on the team's last player", teammate: false },
+    { label: "with a team-mate still to activate", teammate: true },
+  ])(
+    "End Turn with the bite owed, $label: Distracted, a Turnover, and no Tackle Zone into the next turn",
+    async ({ teammate }) => {
+      const r = start({ teammate });
+      await declareMove(r);
 
-    const ended = await r.game.execute({ type: "end-turn" });
+      const ended = await r.game.execute({ type: "end-turn" });
 
-    expect(ended.pendingDecision).toBeNull();
-    expect(r.game.snapshot().activeTeamId).toBe(r.team2);
-    expect(conditions(r)).toEqual([PlayerCondition.DISTRACTED]);
-    expect(hasTackleZone(fixtureValue(r.vampire))).toBe(false);
-    expect(r.turnovers()).toBe(1);
-    expect(r.penalties()).toBe(1);
-  });
+      expect(ended.pendingDecision).toBeNull();
+      expect(r.game.snapshot().activeTeamId).toBe(r.team2);
+      expect(conditions(r)).toEqual([PlayerCondition.DISTRACTED]);
+      expect(hasTackleZone(fixtureValue(r.vampire))).toBe(false);
+      expect(r.turnovers()).toBe(1);
+      expect(r.penalties()).toBe(1);
+    }
+  );
 
   it("keeps the penalty through the opponent's turn and lifts it when the player is next activated", async () => {
     const r = start({});
@@ -115,19 +121,6 @@ describe("End Turn with a failed Bloodlust bite still owed", () => {
       action: "move",
     });
     expect(conditions(r)).not.toContain(PlayerCondition.DISTRACTED);
-  });
-
-  it("does not depend on being the last player: a team-mate still to activate changes nothing", async () => {
-    const r = start({ teammate: true });
-    await declareMove(r);
-
-    await r.game.execute({ type: "end-turn" });
-
-    expect(r.game.snapshot().activeTeamId).toBe(r.team2);
-    expect(conditions(r)).toEqual([PlayerCondition.DISTRACTED]);
-    expect(hasTackleZone(fixtureValue(r.vampire))).toBe(false);
-    expect(r.turnovers()).toBe(1);
-    expect(r.penalties()).toBe(1);
   });
 
   it("matches explicitly ending the activation first, and settles the penalty once", async () => {

@@ -98,7 +98,7 @@ async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
     });
     const command = fixtureValue(point.candidates[choice.index]).commands[0];
     const response = await subject.execute(command);
-    expect(response.ok, JSON.stringify(command)).toBe(true);
+    expect({ ok: response.ok, command: JSON.stringify(command) }).toMatchObject({ ok: true });
     commands.push(command);
     if (matches(wants)(command) || command.type === "end-turn") break;
   }

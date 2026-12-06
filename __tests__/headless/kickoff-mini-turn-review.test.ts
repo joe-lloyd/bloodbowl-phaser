@@ -11,9 +11,19 @@ import { GameEventNames } from "../../src/types/events";
 import { SkillType, getSkill } from "../../src/types/Skills";
 import type { Scenario } from "../../src/types/Scenario";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { LockstepSession } from "../../src/network/LockstepSession";
+import { createInMemoryTransportPair } from "../../src/network/transport";
+import { stateChecksum } from "../../src/headless/checksum";
 import { forceDice } from "../utils/test-helpers";
 import { kick, kickoffScenario } from "./kickoffKicks";
 import { choose, rehearse, settle } from "./kickoffRehearsal";
+
+const noop = () => undefined;
+
+function actingPair<T>(event: KickoffEvent, home: T, away: T): [T, T] {
+  if (event === KickoffEvent.CHARGE) return [home, away];
+  return [away, home];
+}
 
 const paced = () =>
   new Promise<void>((resolve) => {
@@ -40,8 +50,7 @@ describe("a kick during a kick-off turn", () => {
   it("is refused to the coach who is not acting, and the turn carries on", async () => {
     for (const event of [KickoffEvent.CHARGE, KickoffEvent.QUICK_SNAP]) {
       const { game, gs, home, away } = await rehearse(event, { players: 1 });
-      const [actor, other] =
-        event === KickoffEvent.CHARGE ? [home(1), away(1)] : [away(1), home(1)];
+      const [actor, other] = actingPair(event, home(1), away(1));
       await choose(game, [actor.id]);
       for (const type of ["kick-ball", "select-kicker"] as const) {
         const command = { type, playerId: other.id, x: 14, y: 5 };
@@ -168,7 +177,8 @@ describe("a kick resumed from a save", () => {
 
   it("lands once when the last player finishes", async () => {
     const { game, landings, ids } = await resumedCharge();
-    await game.execute({ type: "end-activation", playerId: fixtureValue(ids[0]) });
+    const ended = await game.execute({ type: "end-activation", playerId: fixtureValue(ids[0]) });
+    expect(ended.ok).toBe(true);
     await vi.waitFor(() => {
       expectOneLanding(game, landings);
     });
@@ -182,7 +192,8 @@ describe("a kick resumed from a save", () => {
     fixtureValue(game.ctx.teams[1].players[1]).gridPosition = { x: 10, y: 5 };
     await game.execute({ type: "declare-action", playerId: faller.id, action: "move" });
     forceDice(game.ctx.rng, [1, 1, 1]);
-    await game.execute({ type: "move", playerId: faller.id, path: [{ x: 8, y: 5 }] });
+    const moved = await game.execute({ type: "move", playerId: faller.id, path: [{ x: 8, y: 5 }] });
+    expect(moved.ok).toBe(true);
     await vi.waitFor(() => {
       expectOneLanding(game, landings);
     });
@@ -190,11 +201,38 @@ describe("a kick resumed from a save", () => {
 
   it("is dropped with the rest of the old state on a resync", async () => {
     const { game } = await resumedCharge();
-    const ending = game.execute({ type: "end-turn" });
-    void ending;
-    delete game.ctx.gameService.getState().kick;
-    game.adoptPending(null);
-    expect(game.isSuspended()).toBe(false);
+    const host = new HeadlessGame({ scenario: PLAY, seed: 1 });
+    const [hostEnd, guestEnd] = createInMemoryTransportPair();
+    let resynced: () => void = noop;
+    const done = new Promise<void>((resolve) => {
+      resynced = resolve;
+    });
+    const hostSession = new LockstepSession({
+      transport: hostEnd,
+      game: host,
+      selfId: "host",
+      myTeamId: host.ctx.teams[0].id,
+      peerTeamId: host.ctx.teams[1].id,
+      hostTeamId: host.ctx.teams[0].id,
+    });
+    const guestSession = new LockstepSession({
+      transport: guestEnd,
+      game,
+      selfId: "guest",
+      myTeamId: game.ctx.teams[1].id,
+      peerTeamId: game.ctx.teams[0].id,
+      hostTeamId: game.ctx.teams[0].id,
+      onResynced: resynced,
+    });
+    try {
+      await guestSession.requestResync();
+      await done;
+      expect(game.isSuspended()).toBe(false);
+      expect(stateChecksum(game)).toBe(stateChecksum(host));
+    } finally {
+      hostSession.close();
+      guestSession.close();
+    }
   });
 });
 
@@ -322,18 +360,21 @@ const PLAY: Scenario = {
   },
 };
 
+async function blitzedSave(where: "a Charge" | "a normal turn") {
+  const charged =
+    where === "a Charge" ? await rehearse(KickoffEvent.CHARGE, { players: 2 }) : null;
+  const game = charged?.game ?? new HeadlessGame({ scenario: PLAY, seed: 1 });
+  const attackerId = fixtureValue(game.ctx.teams[0].players[1]).id;
+  const defenderId = fixtureValue(game.ctx.teams[1].players[1]).id;
+  if (where === "a Charge")
+    await choose(game, [attackerId, fixtureValue(game.ctx.teams[0].players[2]).id]);
+  await blitzPush(game, attackerId, defenderId);
+  return { game, attackerId, defenderId };
+}
+
 describe("a save taken after a Blitz's Block", () => {
-  it.each(["a Charge", "a normal turn"])("has no second Block in %s", async (where) => {
-    const charged =
-      where === "a Charge"
-        ? await rehearse(KickoffEvent.CHARGE, { players: 2 })
-        : null;
-    const game = charged?.game ?? new HeadlessGame({ scenario: PLAY, seed: 1 });
-    const attackerId = fixtureValue(game.ctx.teams[0].players[1]).id;
-    const defenderId = fixtureValue(game.ctx.teams[1].players[1]).id;
-    if (where === "a Charge")
-      await choose(game, [attackerId, fixtureValue(game.ctx.teams[0].players[2]).id]);
-    await blitzPush(game, attackerId, defenderId);
+  it.each(["a Charge", "a normal turn"] as const)("has no second Block in %s", async (where) => {
+    const { game, attackerId, defenderId } = await blitzedSave(where);
     expect(game.ctx.gameService.hasUsedBlitzBlock(attackerId)).toBe(true);
 
     const { second, spent } = await blockAgainAfterReload(game, attackerId, defenderId);

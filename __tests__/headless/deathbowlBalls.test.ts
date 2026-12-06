@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { ballOf, ballSquare, placeBall } from "../../src/game/rules/balls";
 import { BounceOperation } from "../../src/game/operations/BounceOperation";
@@ -15,6 +15,7 @@ import {
   stand,
   stateOf,
 } from "../utils/deathbowlGame";
+import { forceDice } from "../utils/test-helpers";
 
 const balls = (game: HeadlessGame) => [ballSquare(stateOf(game), 0), ballSquare(stateOf(game), 1)];
 
@@ -166,7 +167,7 @@ interface Push {
 
 async function pushOnto(game: HeadlessGame, [attacker, defender]: readonly [Player, Player], { to, face, rolls }: Push) {
   await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-  vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([face]);
+  forceDice(game.ctx.rng, [face]);
   rig(game, rolls);
   await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
   await play(game, { type: "choose-block-result", index: 0 });
@@ -230,7 +231,7 @@ describe("the other ball bounces onto a carrier who followed up (DB-B1)", () => 
     defender.stats.ST = 3;
 
     await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([5]);
+    forceDice(game.ctx.rng, [5]);
     rig(game, [2, 5]);
     await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
     await play(game, { type: "choose-block-result", index: 0 });
@@ -253,7 +254,7 @@ describe("the other ball bounces onto a carrier who followed up (DB-B1)", () => 
     attacker.skills = [getSkill(SkillType.FRENZY)];
 
     await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([5]);
+    forceDice(game.ctx.rng, [5]);
     rig(game, [2, 5]);
     await play(game, { type: "block", attackerId: attacker.id, defenderId: defender.id });
     await play(game, { type: "choose-block-result", index: 0 });
@@ -276,7 +277,7 @@ describe("Safe Pair of Hands beside the other ball (DB-B1)", () => {
     placeBall(stateOf(game), 1, { x: 10, y: 8 });
 
     await play(game, { type: "declare-action", playerId: attacker.id, action: "block" });
-    vi.spyOn(game.ctx.rng, "rollMultipleDice").mockReturnValueOnce([2]);
+    forceDice(game.ctx.rng, [2]);
     await play(game, { type: "block", attackerId: attacker.id, defenderId: carrier.id });
     await play(game, { type: "choose-block-result", index: 0 });
 
@@ -322,31 +323,22 @@ describe("two Passes and two Hand-offs a turn (DB-A1)", () => {
     expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
   });
 
-  it("refuses to pass the same ball twice", async () => {
-    const game = await northWithBallsAside();
-    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
-    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
-    rig(game, [6, 6]);
+  it.each(["pass", "handoff"] as const)(
+    "refuses a %s from the player holding a passed ball",
+    async (action) => {
+      const game = await northWithBallsAside();
+      const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
+      const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
+      rig(game, [6, 6]);
 
-    await passTo(game, first, { x: 10, y: 10 });
-    const again = await game.execute({ type: "declare-action", playerId: catcher.id, action: "pass" });
+      await passTo(game, first, { x: 10, y: 10 });
+      const refused = await game.execute({ type: "declare-action", playerId: catcher.id, action });
 
-    expect(again).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
-    expect(ballOf(stateOf(game), catcher)).toBe(0);
-  });
-
-  it("will not let a player holding a passed ball declare a Hand-off", async () => {
-    const game = await northWithBallsAside();
-    const first = stand(game, ["seat0", 0], { at: { x: 10, y: 8 }, ball: 0 });
-    const catcher = stand(game, ["seat0", 1], { at: { x: 10, y: 10 } });
-    rig(game, [6, 6]);
-
-    await passTo(game, first, { x: 10, y: 10 });
-    const refused = await game.execute({ type: "declare-action", playerId: catcher.id, action: "handoff" });
-
-    expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
-    expect(stateOf(game).turn.spend).toMatchObject({ handOffs: 0 });
-  });
+      expect(refused).toMatchObject({ ok: false, reason: "command-failed: illegal-action-declaration" });
+      expect(ballOf(stateOf(game), catcher)).toBe(0);
+      expect(stateOf(game).turn.spend).toMatchObject({ passes: 1, handOffs: 0 });
+    }
+  );
 
   it("will not let a player holding a handed-off ball declare a Pass", async () => {
     const game = await northWithBallsAside();
