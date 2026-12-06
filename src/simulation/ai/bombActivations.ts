@@ -1,7 +1,6 @@
 import {
   type FieldPlayer as Player,
   type Square,
-  carrierOf,
   distance,
   key,
   neighbours,
@@ -18,7 +17,7 @@ import {
 } from "../../game/rules/rollPreview";
 import { type Context, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
-import { contactBonus, targetValue } from "./blockActivations";
+import { struckValue } from "./blockActivations";
 import { casualtyChance, d6 } from "./chance";
 import {
   DIRECTIONS,
@@ -79,17 +78,8 @@ function remembered<T>(
   };
 }
 
-function hitWorth(c: Context, bomber: Player, victim: Player): number {
-  const hurt = casualtyChance(bomber, victim);
-  if (victim.teamId === c.board.us) {
-    const ballLost = carrierOf(c.board)?.id === victim.id ? c.w.ballLoss : 0;
-    const knocked = standing(victim) ? c.w.ownDown : 0;
-    return -(hurt * c.casualty + ballLost + knocked);
-  }
-  if (standing(victim))
-    return targetValue(c, bomber, victim) - contactBonus(c, victim);
-  return hurt * (c.casualty + c.w.scorerOut * c.removal(victim).scorer);
-}
+const hitWorth = (c: Context, bomber: Player, victim: Player): number =>
+  struckValue(c, victim, casualtyChance(bomber, victim));
 
 interface Bomb {
   c: Context;

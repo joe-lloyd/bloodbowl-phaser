@@ -39,7 +39,7 @@ import { d6, withReroll } from "./chance";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
 import { hungry } from "./feedingSupport";
-import { THROW_REACH, throwersFor } from "./teammateActivations";
+import { throwReach, throwersFor } from "./teammateActivations";
 import {
   exposureCost,
   injuryRiskValue,
@@ -63,7 +63,7 @@ function launchSquares(c: Context, carrier: Player, add: AddSquare): void {
   if (
     board.turnsLeft !== 1 ||
     !isRightStuffEligible(carrier) ||
-    toGoal(board, at) > THROW_REACH + nextTurnReach(carrier)
+    toGoal(board, at) > throwReach(carrier) + nextTurnReach(carrier)
   )
     return;
   for (const thrower of throwersFor(board, carrier))

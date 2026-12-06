@@ -17,7 +17,7 @@ function leavesSquare(a: Pick<Activation, "intent">): boolean {
   return "route" in a.intent && (a.intent.route?.path.length ?? 0) > 0;
 }
 
-function gateChance(
+export function gateChance(
   a: Pick<Activation, "player" | "action" | "intent">,
   teammates: RosterPlayer[]
 ): number {
