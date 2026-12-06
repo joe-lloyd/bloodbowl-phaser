@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, it, expect } from "vitest";
 import {
   runMatch,
@@ -6,8 +7,6 @@ import {
 } from "../../src/simulation/runMatch";
 import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { stateChecksum } from "../../src/headless/checksum";
-
-const SEEDS = Array.from({ length: 20 }, (_, i) => 1000 + i * 37);
 
 interface Checkpoint {
   step: number;
@@ -57,14 +56,15 @@ async function playInLockstep(seed: number) {
 }
 
 describe("lockstep determinism", () => {
-  it.each(SEEDS)(
-    "seed %i: two engines agree after every command",
-    async (seed) => {
-      const { steps, checkpoints } = await playInLockstep(seed);
-      expect(checkpoints.filter((checkpoint) => isDiverged(checkpoint))).toEqual([]);
-      expect(steps).toBeGreaterThan(100);
-      expect(checkpoints.filter((checkpoint) => checkpoint.pending).length).toBeGreaterThan(0);
-    },
-    120_000
-  );
+  it("two engines fed the same commands agree after every command, for any seed", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 1, max: 2 ** 31 - 1 }), async (seed) => {
+        const { steps, checkpoints } = await playInLockstep(seed);
+        expect(checkpoints.filter((checkpoint) => isDiverged(checkpoint))).toEqual([]);
+        expect(steps).toBeGreaterThan(100);
+        expect(checkpoints.filter((checkpoint) => checkpoint.pending).length).toBeGreaterThan(0);
+      }),
+      { numRuns: 8 }
+    );
+  }, 300_000);
 });
