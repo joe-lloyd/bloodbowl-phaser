@@ -10,8 +10,8 @@ import {
   planIdentity,
   plainActivation,
 } from "./activations";
-import { readBoard } from "./board";
-import { type EvaluationWeights, evaluate } from "./evaluate";
+import { type Board, readBoard } from "./board";
+import { type EvaluationWeights, evaluate, handOverScore } from "./evaluate";
 import {
   type PlannerCoach,
   type RetainedPlan,
@@ -30,12 +30,20 @@ export interface SearchBudget {
   options: number;
 
   deadlineMs?: number;
+
+  cutAtHandOver?: boolean;
 }
 
 export const BUDGETS = {
-  hard: { samples: 8, options: 4, deadlineMs: 1500 },
+  hard: { samples: 24, options: 4, deadlineMs: 1500, cutAtHandOver: true },
   legend: { samples: 16, options: 4, deadlineMs: 4000 },
 } as const satisfies Record<string, SearchBudget>;
+
+export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
+  samples: budget.samples,
+  options: budget.options,
+  ...(budget.cutAtHandOver && { cutAtHandOver: true }),
+});
 
 export interface Option {
   index: number;
@@ -87,7 +95,14 @@ interface ScorePlayoutArgs {
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
   deadlineAt?: number | undefined;
+  handOver?: HandOverValue | undefined;
 }
+
+export type HandOverValue = (board: Board) => number | null;
+
+export const handOverCut = (
+  on: boolean | undefined
+): HandOverValue | undefined => (on ? handOverScore : undefined);
 
 export async function scorePlayout({
   root,
@@ -99,6 +114,7 @@ export async function scorePlayout({
   evaluation,
   memo,
   deadlineAt,
+  handOver,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
@@ -112,14 +128,15 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  await finishPlayout({
+  const cut = await finishPlayout({
     game,
     us,
     startScore,
     step: { policy, rng, memo },
     deadlineAt,
+    handOver,
   });
-  return evaluate(readBoard(game, us), evaluation);
+  return cut ?? evaluate(readBoard(game, us), evaluation);
 }
 
 interface PlayoutStep {
@@ -134,7 +151,11 @@ interface FinishPlayoutArgs {
   startScore: GameState["score"];
   step: PlayoutStep;
   deadlineAt: number | undefined;
+  handOver: HandOverValue | undefined;
 }
+
+const ourTurn = (game: HeadlessGame, us: string) =>
+  game.ctx.gameService.getState().activeTeamId === us;
 
 async function finishPlayout({
   game,
@@ -142,24 +163,27 @@ async function finishPlayout({
   startScore,
   step,
   deadlineAt,
-}: FinishPlayoutArgs): Promise<void> {
+  handOver,
+}: FinishPlayoutArgs): Promise<number | undefined> {
   let handedOver = false;
+  let wasOurs = ourTurn(game, us);
   const seats = game.ctx.gameService.getSeating().seats.length;
   const commands = (PLAYOUT_COMMANDS * seats) / 2;
   for (let steps = 0; steps < commands; steps++) {
-    if (game.ctx.gameService.getState().activeTeamId !== us) handedOver = true;
+    const ours = ourTurn(game, us);
+    handedOver ||= !ours;
     if (
       pastDeadline(deadlineAt) ||
-      playoutOver({
-        game: game,
-        us: us,
-        startScore: startScore,
-        handedOver: handedOver,
-      })
+      playoutOver({ game, us, startScore, handedOver })
     )
-      break;
-    if (await playStep(game, step)) break;
+      return undefined;
+    const cut =
+      wasOurs && !ours && handOver ? handOver(readBoard(game, us)) : null;
+    if (cut !== null) return cut;
+    wasOurs = ours;
+    if (await playStep(game, step)) return undefined;
   }
+  return undefined;
 }
 
 async function chosenCommands(
@@ -270,7 +294,11 @@ export interface PlayoutRound {
 
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
-function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
+function playoutsHere(
+  w: Weights,
+  evaluation: EvaluationWeights | undefined,
+  handOver: HandOverValue | undefined
+): Playouts {
   const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     let memo = memos.get(root);
@@ -291,6 +319,7 @@ function playoutsHere(w: Weights, evaluation?: EvaluationWeights): Playouts {
             evaluation,
             memo,
             deadlineAt,
+            handOver,
           })
         );
       }
@@ -306,6 +335,7 @@ interface SearchCoachOptions {
   budget: SearchBudget;
   playouts?: Playouts;
   evaluation?: EvaluationWeights;
+  handOver?: HandOverValue;
 }
 
 interface SearchEnvironment {
@@ -472,7 +502,13 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     weights,
     environment: {
       budget: options.budget,
-      playouts: options.playouts ?? playoutsHere(weights, options.evaluation),
+      playouts:
+        options.playouts ??
+        playoutsHere(
+          weights,
+          options.evaluation,
+          options.handOver ?? handOverCut(options.budget.cutAtHandOver)
+        ),
     },
   };
   return {
