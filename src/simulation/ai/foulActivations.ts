@@ -11,7 +11,9 @@ import type { Route } from "./routes";
 import type { Context } from "./activationContext";
 import type { Activation } from "./activations";
 import { activeRules } from "../../game/variants/activeMatch";
-import { injuryRules, twoD6 } from "./chance";
+import { fallCasualtyChance, injuryRules, twoD6 } from "./chance";
+import { injuryRiskValue } from "./latePlans";
+import { lossScale } from "./playerWorth";
 
 const validator = new FoulValidator();
 
@@ -101,7 +103,11 @@ export function foulOdds(
 }
 
 function sendOffCost(c: Context, fouler: RosterPlayer): number {
-  return c.w.sentOff * (playerValue(fouler) / LINEMAN_VALUE) ** 2;
+  return (
+    c.w.sentOff *
+    (playerValue(fouler) / LINEMAN_VALUE) ** 2 *
+    lossScale(c, fouler.teamId)
+  );
 }
 
 function spottedChances(c: Context, fouler: RosterPlayer) {
@@ -145,8 +151,7 @@ function oddsAt({ c, fouler, target, at }: FoulAtArgs): FoulOdds {
   });
 }
 
-export const spottedChance = (args: FoulAtArgs): number =>
-  oddsAt(args).spotted;
+export const spottedChance = (args: FoulAtArgs): number => oddsAt(args).spotted;
 
 interface Fouling {
   c: Context;
@@ -154,7 +159,10 @@ interface Fouling {
   target: Player;
 }
 
-export function foulValue({ c, fouler, target }: Fouling, odds: FoulOdds): number {
+export function foulValue(
+  { c, fouler, target }: Fouling,
+  odds: FoulOdds
+): number {
   const offPitch = (odds.casualty + odds.ko) * c.w.scorerOut;
   return (
     odds.casualty * c.casualty +
@@ -211,7 +219,10 @@ function foulFrom({
     tier: "risky",
     value:
       chance * foulAt({ c: c, fouler: fouler, target: target, at: at }) -
-      (1 - chance) * (c.turnover + c.w.ownDown),
+      (1 - chance) *
+        (c.turnover +
+          c.w.ownDown +
+          fallCasualtyChance(fouler) * injuryRiskValue(c, fouler)),
     rolls: route?.rolls ?? [],
   };
 }

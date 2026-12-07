@@ -93,9 +93,13 @@ export const DEFAULT_WEIGHTS = {
 
   foulKnockOut: 12,
 
-  attrition: 0,
-
   ownDown: 12,
+
+  lossClock: 1,
+
+  spareLoss: 0.15,
+
+  hitClock: 0,
 
   lateProgress: 0.05,
 
@@ -202,6 +206,9 @@ export function weightBounds(name: keyof Weights): [number, number] {
     pickupMin: [0.2, 0.99],
     kickDepth: [2, 6],
     kickWide: [0, 1],
+    lossClock: [0, 1],
+    spareLoss: [0, 0.5],
+    hitClock: [0, 1],
     targetStrength: [0, 4],
     turnoverRerolls: [0, 24],
     turnoverCarrier: [0, 24],
