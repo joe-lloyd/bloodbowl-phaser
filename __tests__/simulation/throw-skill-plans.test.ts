@@ -78,8 +78,10 @@ async function choose(subject: HeadlessGame, coach: Coach) {
   return fixtureValue(point.candidates[choice.index]).commands[0];
 }
 
-async function throwValue(team1Placements: PlayerPlacement[]) {
-  const subject = game({ team1Placements });
+const throwValue = (team1Placements: PlayerPlacement[]) =>
+  bestThrowValue(game({ team1Placements }));
+
+async function bestThrowValue(subject: HeadlessGame) {
   const point = await enumerateDecision(subject, null);
   const plans = activations({
     board: readBoard(subject, "team1"),
@@ -174,16 +176,8 @@ async function cagedCarrier(goblinSkills: SkillType[]) {
   return subject;
 }
 
-async function crashValue(goblinSkills: SkillType[]) {
-  const subject = await cagedCarrier(goblinSkills);
-  const point = await enumerateDecision(subject, null);
-  const plans = activations({
-    board: readBoard(subject, "team1"),
-    w: DEFAULT_WEIGHTS,
-    available: availableActions(point.candidates),
-  }).filter((a) => a.action === "throwTeamMate");
-  return Math.max(-Infinity, ...plans.map((a) => a.value));
-}
+const crashValue = async (goblinSkills: SkillType[]) =>
+  bestThrowValue(await cagedCarrier(goblinSkills));
 
 describe("A crash on the caged carrier, with the Blitz spent", () => {
   it("throws the Goblin at the carrier, and Lethal Flight makes it worth more", async () => {

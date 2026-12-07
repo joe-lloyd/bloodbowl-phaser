@@ -4,7 +4,7 @@ import { type HeadlessCommand } from "../../src/headless/protocol";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { createSearchCoach } from "../../src/simulation/ai/search";
-import { createCoachRng } from "../../src/simulation/rng";
+import { chooseAndExecute } from "./every-option/harness";
 import type { Coach } from "../../src/simulation/coach";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
@@ -76,15 +76,8 @@ function game(setup: Partial<ScenarioSetup>, seed: number) {
 
 async function step(subject: HeadlessGame, coach: Coach) {
   const point = await enumerateDecision(subject, null);
-  const choice = await coach.choose({
-    game: subject,
-    snapshot: subject.snapshot(),
-    point,
-    rng: createCoachRng(1),
-  });
-  const command = fixtureValue(point.candidates[choice.index]).commands[0];
-  const result = await subject.execute(command);
-  expect({ command, ok: result.ok }).toMatchObject({ ok: true });
+  const { command, response } = await chooseAndExecute(subject, coach, point);
+  expect({ command, ok: response.ok }).toMatchObject({ ok: true });
   return command;
 }
 
