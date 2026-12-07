@@ -40,8 +40,7 @@ const LEVELS = [
 
 type Level = (typeof LEVELS)[number]["level"];
 
-type Setup = Pick<ScenarioSetup, "team1Placements"> &
-  Partial<ScenarioSetup>;
+type Setup = Pick<ScenarioSetup, "team1Placements"> & Partial<ScenarioSetup>;
 
 export function board(setup: Setup, seed = 1): HeadlessGame {
   return new HeadlessGame({
@@ -106,7 +105,9 @@ async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
     const point = await enumerateDecision(subject, null);
     if (point.teamId !== team || point.candidates.length === 0) break;
     const { command, response } = await chooseAndExecute(subject, coach, point);
-    expect({ ok: response.ok, command: JSON.stringify(command) }).toMatchObject({ ok: true });
+    expect({ ok: response.ok, command: JSON.stringify(command) }).toMatchObject(
+      { ok: true }
+    );
     commands.push(command);
     if (matches(wants)(command) || command.type === "end-turn") break;
   }
@@ -119,6 +120,7 @@ export interface OptionCase {
   wants: (subject: HeadlessGame) => Wants;
   gap?: Partial<Record<Level, string>>;
   plannerOnly?: string;
+  refuses?: true;
 }
 
 const MINUTE = 60_000;
@@ -137,6 +139,18 @@ function nameFor(
   return gap === undefined ? name : `${name} (gap: ${gap}, ${GAPS})`;
 }
 
+function expectChoice(
+  commands: HeadlessCommand[],
+  wants: Wants,
+  refuses: true | undefined
+) {
+  if (refuses) {
+    expect(commands).not.toContainEqual(expect.objectContaining(wants));
+    return;
+  }
+  expect(commands).toContainEqual(expect.objectContaining(wants));
+}
+
 export function optionSuite(title: string, cases: readonly OptionCase[]) {
   describe.each(LEVELS)(`${title} at $level`, ({ level, coach }) => {
     for (const option of cases) {
@@ -150,7 +164,7 @@ export function optionSuite(title: string, cases: readonly OptionCase[]) {
           const subject = await option.board();
           const wants = option.wants(subject);
           const commands = await play(subject, coach(), wants);
-          expect(commands).toContainEqual(expect.objectContaining(wants));
+          expectChoice(commands, wants, option.refuses);
         },
         2 * MINUTE
       );
