@@ -251,12 +251,6 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Bonus for knocking down an opponent in the path ahead of our carrier. Off.",
   },
-  attrition: {
-    label: "Early casualties",
-    group: "hitting",
-    description:
-      "Makes a casualty worth more the more of the match is left. Off.",
-  },
   sureBlock: {
     label: "Safe block chance",
     group: "risk",
@@ -350,6 +344,24 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     group: "risk",
     description:
       "Cost of one of our players ending on the ground. Late in a half it is scaled up for players worth more than 50,000.",
+  },
+  lossClock: {
+    label: "Losses follow the clock",
+    group: "risk",
+    description:
+      "How much losing one of our players falls as the match runs out. At 1 a casualty or sending-off costs its full price in the first turn, half by half-time and a twelfth in the last turn. At 0 the cost never changes.",
+  },
+  hitClock: {
+    label: "Their losses follow the clock",
+    group: "hitting",
+    description:
+      "How much hurting an opponent is worth less as the match runs out, on the same scale as our losses. Off.",
+  },
+  spareLoss: {
+    label: "Spare players",
+    group: "risk",
+    description:
+      "How much each player we have over the opponent, or short of a full pitch, changes what losing one of ours costs. Outnumbering makes a loss cheaper; being short makes it dearer.",
   },
   seasonInjury: {
     label: "Lasting injuries",

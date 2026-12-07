@@ -620,6 +620,46 @@ and Beach Bowl, with an interval of −0.03 to +0.08. Street Bowl gained 0.09,
 +0.01 to +0.19. Sevens and Gutter Bowl moved −0.01 and Beach Bowl +0.03,
 each inside its interval. No roster's interval lies wholly below zero.
 
+### Losses late in the match
+
+Losing one of our players costs what he would still have played this
+match. `lossScale` in `playerWorth.ts` scales the injury cost
+(`injuryRiskValue`) and the sending-off cost of a Foul. At `lossClock` 1 a
+loss costs its full price in the first turn, about half by half-time and a
+twelfth in the last turn. In a league the lasting part of an injury,
+`seasonInjury − 1` times the price, does not shrink. The count of turns left
+is the team's own turn counter, which resets at half-time.
+
+Spare players change the price too. Each player we have over the opponent
+makes a loss cheaper by a factor of `e^−spareLoss`, and each one short of a
+full pitch makes it dearer by the same factor. `spareLoss` is 0.15.
+
+Blocks, Blitzes and a Foul's approach price the chance that our own player
+is hurt, from a failed Dodge or Rush or from going down in the block, with
+the same `injuryRiskValue`. A team-mate throw prices the thrown player the
+same way.
+
+An opponent's casualty keeps its full worth. `hitClock`, 0 by default, can
+make it shrink on the same scale. A first attempt shrank both sides and lost
+2.5 points in a Hard pilot, most in Gutter Bowl, where hurting opponents
+early wins games.
+
+So a costly fouler stays out of a first-half Foul and takes it on the last
+turns. A star dodges into a block late but steps away early. The last Goblin
+runner is not thrown at half-time.
+
+A paired Hard lab against the coach before the change, 1,248 games over the
+four game types at four samples, took +0.28 points share, −1.68 to +2.32,
+and +0.87 net of luck. Gutter Bowl and Street Bowl gained 1.4 and 1.6,
+Sevens moved −0.2 and Beach Bowl −1.8, each inside its interval. Sevens
+fouled 66 times in the second half per 100 team-matches, against 35, and
+29 times in the last two turns, against 11.
+
+After the Throw Team-mate change merged, a planner screen of the two
+together over 3,840 games took −0.01, −1.03 to +0.98, and +0.14 net of
+luck, with no game type wholly below zero. Team-mate throws in the second
+half went from 1.5 to 3.6 per 100 team-matches.
+
 ### Stalling with the lead
 
 With the lead and one or two turns left, a carrier who can score this turn

@@ -17,6 +17,7 @@ import { type Weights } from "./weights";
 import type { Available, Tier } from "./activations";
 import { canStillScore } from "./latePlans";
 import { type Removal, removalOf } from "./threatTargets";
+import { clockFactor } from "./playerWorth";
 
 export interface Context {
   goal: "attack" | "finish" | "protect";
@@ -103,9 +104,7 @@ export function context({
     spareReroll,
     urgency: (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed),
     casualty:
-      w.casualtyHit *
-      casualtyWorth(board) *
-      (1 + w.attrition * gameLeft(board)),
+      w.casualtyHit * casualtyWorth(board) * clockFactor(board, w.hitClock),
     turnLeft: 0,
     turnover: exposure(board, w, null),
     routes: teamReroll ? rerollRoutes : plainRoutes,

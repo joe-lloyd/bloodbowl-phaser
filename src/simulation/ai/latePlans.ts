@@ -16,6 +16,7 @@ import {
 } from "./board";
 import { movesLeft } from "./routes";
 import { memoOn, serialOf } from "./boardMemo";
+import { lastingWorth, lossScale, priceScale } from "./playerWorth";
 import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
 import type { Context } from "./activationContext";
@@ -68,7 +69,8 @@ export const playerWorth = (c: Context, player: Player): number =>
   (c.board.persistentInjuries ? c.w.seasonInjury : 1);
 
 export const injuryRiskValue = (c: Context, player: Player): number =>
-  c.w.ownDown * playerWorth(c, player);
+  priceScale(c.w, player) * lossScale(c, player.teamId) +
+  lastingWorth(c, player);
 
 interface LateMoveValueArgs {
   c: Context;
@@ -230,7 +232,9 @@ export function scoringValue({
 }: ScoringValueArgs): number {
   const lost = 1 - chance - held;
   if (c.board.turnsLeft > 0) {
-    return chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss);
+    return (
+      chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss)
+    );
   }
   const { board } = c;
   const at = carrierOf(board)?.gridPosition ?? player.gridPosition;
