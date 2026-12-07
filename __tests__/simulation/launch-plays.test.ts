@@ -84,7 +84,7 @@ async function step(subject: HeadlessGame, coach: Coach) {
   });
   const command = fixtureValue(point.candidates[choice.index]).commands[0];
   const result = await subject.execute(command);
-  expect(result.ok, JSON.stringify(command)).toBe(true);
+  expect({ command, ok: result.ok }).toMatchObject({ ok: true });
   return command;
 }
 
@@ -168,17 +168,20 @@ describe("Doom Diver parked beside the Troll", () => {
   });
 });
 
+function chainStep(c: HeadlessCommand): string[] {
+  if (c.type === "declare-action") return [`${c.playerId} ${c.action}`];
+  if (c.type === "handoff") return [`hand-off to ${c.targetId}`];
+  return c.type === "throw-teammate" ? [`throw ${c.teammateId}`] : [];
+}
+
+const chainSteps = (played: readonly HeadlessCommand[]) =>
+  played.flatMap((c) => chainStep(c));
+
 describe("Pick-up, hand-off, throw and run", () => {
   it("plays the whole chain in order and scores", async () => {
     const subject = chainBoard();
     const played = await playTurn(subject, createPlannerCoach());
-    const steps = played.flatMap((c): string[] => {
-      if (c.type === "declare-action") return [`${c.playerId} ${c.action}`];
-      if (c.type === "handoff") return [`hand-off to ${c.targetId}`];
-      return c.type === "throw-teammate" ? [`throw ${c.teammateId}`] : [];
-    });
-
-    expect(steps).toEqual([
+    expect(chainSteps(played)).toEqual([
       `${idOf(subject, LINEMAN)} handoff`,
       `hand-off to ${idOf(subject, DIVER)}`,
       `${idOf(subject, TROLL)} throwTeamMate`,

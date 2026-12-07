@@ -92,6 +92,16 @@ async function throwValue(team1Placements: PlayerPlacement[]) {
 const thrownBy = async (skills: SkillType[]) =>
   throwValue([troll(skills), goblin([])]);
 
+async function playUntilThrow(subject: HeadlessGame, coach: Coach) {
+  const played: HeadlessCommand[] = [];
+  while (played.at(-1)?.type !== "throw-teammate" && played.length < 8) {
+    const command = await choose(subject, coach);
+    played.push(command);
+    await subject.execute(command);
+  }
+  return played;
+}
+
 const declared = (command: HeadlessCommand) =>
   command.type === "declare-action" ? command.action : command.type;
 
@@ -187,15 +197,11 @@ describe("A crash on the caged carrier, with the Blitz spent", () => {
   });
 
   it("aims the crash at the carrier's square", async () => {
-    const subject = await cagedCarrier([SkillType.LETHAL_FLIGHT]);
-    const coach = createPlannerCoach();
-    await subject.execute(await choose(subject, coach));
-    let command = await choose(subject, coach);
-    for (let i = 0; i < 6 && command.type === "move"; i++) {
-      await subject.execute(command);
-      command = await choose(subject, coach);
-    }
-    expect(command).toMatchObject({ type: "throw-teammate", x: 13, y: 4 });
+    const played = await playUntilThrow(
+      await cagedCarrier([SkillType.LETHAL_FLIGHT]),
+      createPlannerCoach()
+    );
+    expect(played.at(-1)).toMatchObject({ type: "throw-teammate", x: 13, y: 4 });
   });
 
   it("throws the Lethal Flight Goblin at the carrier at Hard", async () => {
@@ -209,13 +215,7 @@ describe("A crash on the caged carrier, with the Blitz spent", () => {
 describe("Moving before the throw", () => {
   it("walks the Troll forward, then throws the carrier from the new square", async () => {
     const subject = game({ team1Placements: [troll([]), goblin([])] });
-    const coach = createPlannerCoach();
-    const played: HeadlessCommand[] = [];
-    while (played.at(-1)?.type !== "throw-teammate" && played.length < 8) {
-      const command = await choose(subject, coach);
-      played.push(command);
-      await subject.execute(command);
-    }
+    const played = await playUntilThrow(subject, createPlannerCoach());
     const trollId = fixtureValue(subject.ctx.teams[0].players[0]).id;
 
     expect(played[0]).toMatchObject({ playerId: trollId, action: "throwTeamMate" });
