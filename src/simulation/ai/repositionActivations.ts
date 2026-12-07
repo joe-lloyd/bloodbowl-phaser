@@ -2,7 +2,10 @@ import { type FieldPlayer as Player } from "./board";
 
 import { PlayerStatus } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { isRightStuffEligible } from "../../game/rules/throwTeammate";
+import {
+  isRightStuffEligible,
+  teamMateModes,
+} from "../../game/rules/throwTeammate";
 import {
   type Board,
   pitchHeight,
@@ -39,7 +42,7 @@ import { d6, withReroll } from "./chance";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
 import { hungry } from "./feedingSupport";
-import { THROW_REACH, throwersFor } from "./teammateActivations";
+import { throwReach, throwable, throwersFor } from "./teammateActivations";
 import {
   exposureCost,
   injuryRiskValue,
@@ -63,7 +66,7 @@ function launchSquares(c: Context, carrier: Player, add: AddSquare): void {
   if (
     board.turnsLeft !== 1 ||
     !isRightStuffEligible(carrier) ||
-    toGoal(board, at) > THROW_REACH + nextTurnReach(carrier)
+    toGoal(board, at) > throwReach(carrier) + nextTurnReach(carrier)
   )
     return;
   for (const thrower of throwersFor(board, carrier))
@@ -333,7 +336,71 @@ function squaresFor(c: Context): RoleSquare[] {
     for (const s of neighbours(ball.at))
       add({ role: "chase", at: s, value: w.chase });
   }
+  parkSquares(c, add);
   return out;
+}
+
+const parkKind = (mate: Player): number => {
+  if (hasSkill(mate.skills, SkillType.SWOOP)) return 1;
+  return hasSkill(mate.skills, SkillType.LETHAL_FLIGHT) ? 0.6 : 0.3;
+};
+
+const steadies = (thrower: Player, mate: Player): number =>
+  hasSkill(thrower.skills, SkillType.REALLY_STUPID) &&
+  !hasSkill(mate.skills, SkillType.REALLY_STUPID)
+    ? 0.5
+    : 0;
+
+function parkedMate(board: Board, thrower: Player): Player | undefined {
+  const carrier = carrierOf(board);
+  const gap = (m: Player) => distance(m.gridPosition, thrower.gridPosition);
+  return board.ours
+    .filter((m) => m.id !== carrier?.id && throwable(thrower, m))
+    .sort(
+      (a, b) =>
+        parkKind(b) - parkKind(a) || gap(a) - gap(b) || a.id.localeCompare(b.id)
+    )[0];
+}
+
+const parksBeside = (c: Context, thrower: Player): boolean =>
+  !c.available.has(thrower.id) ||
+  hasSkill(thrower.skills, SkillType.REALLY_STUPID);
+
+function parkingSquares(thrower: Player): Square[] {
+  if (hasSkill(thrower.skills, SkillType.REALLY_STUPID))
+    return neighbours(thrower.gridPosition);
+  const out: Square[] = [];
+  const { x, y } = thrower.gridPosition;
+  const reach = thrower.stats.MA;
+  for (let dx = -reach; dx <= reach; dx++)
+    for (let dy = -reach; dy <= reach; dy++)
+      if (dx !== 0 || dy !== 0) out.push({ x: x + dx, y: y + dy });
+  return out;
+}
+
+function stayBeside(c: Context, thrower: Player, add: AddSquare): void {
+  if (!hasSkill(thrower.skills, SkillType.REALLY_STUPID)) return;
+  for (const mate of c.board.ours) {
+    if (c.available.has(mate.id) || !throwable(thrower, mate)) continue;
+    const value = c.w.park * (parkKind(mate) + steadies(thrower, mate));
+    for (const at of neighbours(mate.gridPosition))
+      add({ role: "park", at, value, only: thrower.id });
+  }
+}
+
+function parkSquares(c: Context, add: AddSquare): void {
+  const { board, w } = c;
+  if (board.turnsLeft === 0) return;
+  for (const thrower of board.ours) {
+    if (!standing(thrower) || teamMateModes(thrower).length === 0) continue;
+    stayBeside(c, thrower, add);
+    if (!parksBeside(c, thrower)) continue;
+    const mate = parkedMate(board, thrower);
+    if (!mate) continue;
+    const value = w.park * (parkKind(mate) + steadies(thrower, mate));
+    for (const at of parkingSquares(thrower))
+      add({ role: "park", at, value, only: mate.id });
+  }
 }
 
 interface Reposition {
@@ -405,11 +472,20 @@ export const squareWorth = (
 ) =>
   worthFrom(c, player, rolePriorities(player, squares));
 
-function chaseRoute(
-  c: Context,
-  player: Player,
-  routes: Map<number, Route>
-): Reposition | null {
+const parkedHere = (player: Player, squares: readonly RoleSquare[]) =>
+  roleValues(
+    player,
+    squares.filter((s) => s.role === "park")
+  )(player.gridPosition);
+
+interface ChaseArgs {
+  c: Context;
+  player: Player;
+  routes: Map<number, Route>;
+  held: number;
+}
+
+function chaseRoute({ c, player, routes, held }: ChaseArgs): Reposition | null {
   const { board } = c;
   const target = chaseTarget(c, player);
   if (!target) return null;
@@ -420,7 +496,7 @@ function chaseRoute(
     const gain =
       gamble(c, route.chance, (now - distance(route.to, target)) * 0.5) -
       moveFeedingCost(c, player, route.to);
-    if (now > 3 && gain > (best?.gain ?? 0.5))
+    if (now > 3 && gain > (best?.gain ?? 0.5 + held))
       best = { route, gain, role: "chase" };
   }
   return best;
@@ -458,7 +534,7 @@ export function repositionActivation(
     : squares.filter((s) => s.role !== "receiver");
   const best =
     roleRoute({ c: c, player: player, squares: roles, routes: routes }) ??
-    chaseRoute(c, player, routes);
+    chaseRoute({ c, player, routes, held: parkedHere(player, roles) });
   const withdrawal = withdrawalRoute(c, player, routes);
   const selected =
     withdrawal && withdrawal.gain > (best?.gain ?? 0) ? withdrawal : best;

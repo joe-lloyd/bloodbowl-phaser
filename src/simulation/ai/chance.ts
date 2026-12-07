@@ -300,11 +300,22 @@ function regenerated(player: Player, rules: InjuryRules): number {
 }
 
 export function casualtyChance(attacker: Player, defender: Player): Chance {
+  const ironHard = has(defender, SkillType.IRON_HARD_SKIN);
+  return knockdownCasualty(defender, {
+    claws: has(attacker, SkillType.CLAWS) && !ironHard,
+    blow: has(attacker, SkillType.MIGHTY_BLOW) ? 1 : 0,
+  });
+}
+
+interface Blow {
+  claws: boolean;
+  blow: number;
+}
+
+export function knockdownCasualty(defender: Player, { claws, blow }: Blow): Chance {
   const rules = injuryRules();
   const ironHard = has(defender, SkillType.IRON_HARD_SKIN);
-  const claws = has(attacker, SkillType.CLAWS) && !ironHard;
   const injury = casualtyTarget(defender, rules);
-  const blow = has(attacker, SkillType.MIGHTY_BLOW) ? 1 : 0;
 
   const breakAt = (modifier: number) => {
     const target = defender.stats.AV - modifier - rules.knockdown;

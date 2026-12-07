@@ -46,6 +46,8 @@ import { foulActivations } from "./foulActivations";
 import { gateOnly, gatePriced } from "./gateActivations";
 import { type Turn, chargeMoves, rankTurn, turnLeft, turnOf } from "./turnValue";
 import { puntActivations } from "./puntActivations";
+import { throwFeeds } from "./throwFeeds";
+import { launchHandoffs, pickupLaunches } from "./launchChain";
 import { fumblerooskiActivations } from "./fumblerooskiActivations";
 import { pickupActivation } from "./pickupActivations";
 import {
@@ -83,6 +85,7 @@ export type Role =
   | "safety"
   | "feed"
   | "throw"
+  | "park"
   | "flank"
   | "deep"
   | "steady";
@@ -94,7 +97,7 @@ export type Intent =
   | { kind: "secure-ball"; route: Route }
   | { kind: "gaze"; target: Player; route: Route | null }
   | { kind: "multiple-block"; targets: [Player, Player] }
-  | { kind: "handoff"; to: Player; route: Route | null }
+  | { kind: "handoff"; to: Player; route: Route | null; launcher: Player | null }
   | {
       kind: "pass";
       to: Player;
@@ -109,6 +112,7 @@ export type Intent =
       carrying: boolean;
       mode: TeamMateMode;
       swoop?: SwoopFacing;
+      route: Route | null;
     }
   | { kind: "block"; target: Player }
   | { kind: "foul"; target: Player; route: Route | null }
@@ -200,7 +204,8 @@ function carrierOptions(
       ...carrierActivations(c, player),
       ...fumblerooskiActivations(c, player, ownPlan(c))
     );
-  if (actions.has("handoff")) out.push(...handoffActivations(c, player));
+  if (actions.has("handoff"))
+    out.push(...handoffActivations(c, player), ...launchHandoffs(c, player));
   if (actions.has("pass")) out.push(...passPlans(c, player));
   if (actions.has("punt")) out.push(...puntActivations(c, player));
   if (actions.has("blitz")) out.push(...carrierBlitzActivations(c, player));
@@ -212,7 +217,10 @@ function fieldOptions(
   player: Player,
   actions: ReadonlySet<ActionType>
 ): Activation[] {
-  const out: Activation[] = [...pickupOptions(c, player, actions)];
+  const out: Activation[] = [
+    ...pickupOptions(c, player, actions),
+    ...pickupLaunches(c, player),
+  ];
   if (actions.has("block")) out.push(...blockActivations(c, player));
   out.push(...skillOptions(c, player, actions));
   if (actions.has("blitz"))
@@ -298,6 +306,7 @@ function activationsOn({
     ...hitFeedingSupport(c, plans, (player) => turnLeft(turn, player)),
     ...feedingSupportActivations(c),
     ...lastTurnReceivers(c),
+    ...throwFeeds(c),
   ];
   const priced = gatePriced(c, [...plans, ...chargeMoves(extras, turn)]);
   return rankTurn(
@@ -532,7 +541,7 @@ function transferContinuation(
 ): Activation[] {
   if (carrierOf(c.board)?.id !== player.id) return pickupActivation(c, player);
   return action === "handoff"
-    ? handoffActivations(c, player)
+    ? [...handoffActivations(c, player), ...launchHandoffs(c, player)]
     : passPlans(c, player);
 }
 

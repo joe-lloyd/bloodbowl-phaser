@@ -394,7 +394,7 @@ export function deepReceiverActivations(
   return [...out].sort((a, b) => b.value - a.value).slice(0, 1);
 }
 
-function approachTo(
+export function approachTo(
   carrier: Player,
   mate: Player,
   routes: Map<number, Route>
@@ -542,7 +542,7 @@ function handoffTo({
   return {
     player: carrier,
     action: "handoff",
-    intent: { kind: "handoff", to: mate, route: approach },
+    intent: { kind: "handoff", to: mate, route: approach, launcher: null },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
       transferValue(c, carrier, {

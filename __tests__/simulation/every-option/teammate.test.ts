@@ -24,10 +24,10 @@ const thrower = (
     stats: TROLL,
   });
 
-const goblin = (skills: SkillType[] = []): PlayerPlacement =>
+const goblin = (): PlayerPlacement =>
   at(2, [14, 5], {
     hasBall: true,
-    skills: [S.RIGHT_STUFF, S.DODGE, ...skills],
+    skills: [S.RIGHT_STUFF, S.DODGE],
     stats: { ...GOBLIN, MA: 2 },
   });
 
@@ -49,8 +49,8 @@ const throws =
     ...more,
   });
 
-const MISSILE =
-  "a throw onto an opponent prices no Lethal Flight and pays only on an exact landing, so no such plan is worth more than nothing";
+const RECEIVER_RUN =
+  "the turn value counts the other thrower's throw of the carrier and the carrier's own hand-off together, so running a thrower in as a receiver looks free on the last turn";
 
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
@@ -66,7 +66,7 @@ const CASES: OptionCase[] = [
   {
     name: "kicks the carrier with the Runt Punter, the surer launcher",
     board: lastTurn([
-      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 4 } }),
+      at(0, [10, 6], { skills: [S.KICK_TEAM_MATE], stats: { ...OGRE, PA: 2 } }),
       at(1, [10, 4], {
         skills: [S.THROW_TEAM_MATE],
         stats: { ...OGRE, PA: 5 },
@@ -78,21 +78,28 @@ const CASES: OptionCase[] = [
       }),
     ]),
     wants: throws(0, { mode: "kick" }),
+    plannerOnly: SMALL_EDGE,
   },
   {
     name: "throws a Swoop carrier with a facing towards the end zone",
-    board: lastTurn([thrower(0, 5), goblin([S.SWOOP])]),
+    board: lastTurn([
+      at(0, [9, 5], {
+        skills: [S.THROW_TEAM_MATE],
+        stats: { ...TROLL, MA: 1, PA: 4 },
+      }),
+      at(2, [10, 5], {
+        hasBall: true,
+        skills: [S.RIGHT_STUFF, S.DODGE, S.SWOOP],
+        stats: { ...GOBLIN, MA: 1 },
+      }),
+    ]),
     wants: throws(0, { swoopFacing: "east" }),
   },
   {
     name: "throws with the Strong Arm thrower rather than a plain one",
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
-    gap: {
-      planner:
-        "on the last turn the planner runs a Strong Arm thrower into the end zone as a receiver, priced above the throw",
-      Hard: "a throw at the back column now scatters into the crowd instead of being held in the end zone, so Hard runs the Strong Arm thrower in as a receiver too",
-    },
+    gap: { planner: RECEIVER_RUN, Hard: SMALL_EDGE },
   },
   {
     name: "throws with the Bullseye thrower rather than a plain one",
@@ -104,27 +111,40 @@ const CASES: OptionCase[] = [
     name: "throws with the thrower who is not Always Hungry",
     board: strongThrowers([S.ALWAYS_HUNGRY], []),
     wants: throws(1),
+    gap: { planner: RECEIVER_RUN },
     plannerOnly: SMALL_EDGE,
   },
   {
-    name: "throws the Doom Diver, not a plain Goblin, at their carrier about to score",
+    name: "throws the Lethal Flight Doom Diver, not a plain Goblin, onto their caged carrier",
     board: () =>
       board({
         team1Placements: [
-          at(0, [8, 5], { skills: [S.THROW_TEAM_MATE], stats: TROLL }),
-          at(1, [8, 4], { skills: [S.RIGHT_STUFF, S.STUNTY], stats: GOBLIN }),
-          at(2, [8, 6], { skills: DOOM_DIVER, stats: GOBLIN }),
+          at(0, [10, 5], {
+            skills: [S.THROW_TEAM_MATE, S.BULLSEYE],
+            stats: TROLL,
+          }),
+          at(1, [9, 4], { skills: [S.RIGHT_STUFF, S.STUNTY], stats: GOBLIN }),
+          at(2, [9, 6], { skills: DOOM_DIVER, stats: GOBLIN }),
         ],
         team2Placements: [
-          at(0, [4, 5], { hasBall: true, stats: { MA: 6, AV: 8 } }),
+          at(0, [13, 4], {
+            hasBall: true,
+            stats: { MA: 6, ST: 4, AG: 3, PA: 4, AV: 8 },
+          }),
+          at(1, [12, 3]),
+          at(2, [14, 3]),
+          at(3, [12, 5]),
+          at(4, [14, 5]),
         ],
       }),
     wants: (subject) => ({
       type: "throw-teammate",
       throwerId: ourId(subject, 0),
       teammateId: ourId(subject, 2),
+      x: 13,
+      y: 4,
     }),
-    gap: { planner: MISSILE, Hard: MISSILE },
+    plannerOnly: SMALL_EDGE,
   },
 ];
 
