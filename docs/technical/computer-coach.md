@@ -655,6 +655,11 @@ Sevens moved −0.2 and Beach Bowl −1.8, each inside its interval. Sevens
 fouled 66 times in the second half per 100 team-matches, against 35, and
 29 times in the last two turns, against 11.
 
+After the Throw Team-mate change merged, a planner screen of the two
+together over 3,840 games took −0.01, −1.03 to +0.98, and +0.14 net of
+luck, with no game type wholly below zero. Team-mate throws in the second
+half went from 1.5 to 3.6 per 100 team-matches.
+
 ### Stalling with the lead
 
 With the lead and one or two turns left, a carrier who can score this turn
