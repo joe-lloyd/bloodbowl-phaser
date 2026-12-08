@@ -2,6 +2,7 @@ import { placeBall } from "@/game/rules/balls";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it, vi } from "vitest";
 import { PassController } from "../../src/game/controllers/PassController";
+import { isThrowTeammateInRange } from "../../src/game/rules/throwTeammate";
 import { GameEventNames, type AllEvents } from "../../src/types/events";
 import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
@@ -212,22 +213,45 @@ describe("action plan review fixes", () => {
     await controller.onSquareClicked(13, 5);
     expect(thrower.gridPosition).toEqual({ x: 12, y: 5 });
     expect(seen.dice).toEqual([]);
-    expect(fixtureValue(seen.plan).stages.map((stage) => [stage.label, stage.rolls])).toEqual([
-      ["Move 2 squares", []],
+    expect(fixtureValue(seen.plan).stages.map((stage) => [stage.label, stage.rolls, stage.notes])).toEqual([
+      ["Move 2 squares", [], []],
       [
         `Throw #${String(mate.number)} ${mate.playerName}`,
-        [
-          { kind: "throw", name: "Quick Pass", target: 4, reroll: null },
-          { kind: "landing", name: "Landing", target: 3, reroll: null },
-        ],
+        [{ kind: "throw", name: "Quick Pass", target: 4, reroll: null }],
+        ["Landing 3+ after a Superb throw, 4+ otherwise, 1 worse for each marker where they land."],
       ],
     ]);
+    expect(fixtureValue(seen.plan).blocked).toBeNull();
 
     game.ctx.eventBus.emit(GameEventNames.UI_GoMovePlan, undefined);
     await vi.waitFor(() => {
       expect(seen.dice).toContainEqual(expect.stringContaining("Throw Team-mate"));
     });
     expect(thrower.gridPosition).toEqual({ x: 10, y: 5 });
+  });
+
+  it("blocks Go when a route edit puts the team-mate throw out of range", async () => {
+    const { game, controller, seen, act } = board(
+      [
+        { playerIndex: 0, x: 12, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
+        { playerIndex: 1, x: 9, y: 5, skills: [SkillType.RIGHT_STUFF] },
+      ],
+      [{ playerIndex: 0, x: 1, y: 9 }]
+    );
+    expect(isThrowTeammateInRange({ x: 10, y: 5 }, { x: 16, y: 5 })).toBe(true);
+    expect(isThrowTeammateInRange({ x: 9, y: 4 }, { x: 16, y: 5 })).toBe(false);
+    const thrower = act(0, "throwTeamMate");
+
+    await controller.onSquareClicked(10, 5);
+    await controller.onSquareClicked(9, 5);
+    await controller.onSquareClicked(16, 5);
+    controller.eventBus.emit(GameEventNames.UI_StepSelected, { stepId: "move" });
+    await controller.onSquareClicked(9, 4);
+    expect(fixtureValue(seen.plan).blocked).toBe("The aim is out of Quick or Short range from the end of the route.");
+
+    game.ctx.eventBus.emit(GameEventNames.UI_GoMovePlan, undefined);
+    expect(seen.notes).toContain("The aim is out of Quick or Short range from the end of the route.");
+    expect(thrower.gridPosition).toEqual({ x: 12, y: 5 });
   });
 
   it("blocks the defender where it stands after it moves", async () => {

@@ -222,10 +222,6 @@ export function teamMateThrowTarget({
   );
 }
 
-export function teamMateLandingTarget(mate: Player, landing: Square, opponents: Player[]): number {
-  return requiredRoll(mate.stats.AG, -markingPlayers(landing, opponents).length);
-}
-
 const assistLines = (ours: Player[], theirs: Player[]): string[] =>
   [
     { side: "Our", players: ours },

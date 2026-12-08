@@ -44,7 +44,7 @@ test("Play a turn on a phone: plan a walk and a Throw Team-mate, see the arrow, 
 
   await drawn(app, "pass_line").toBe(true);
   await drawn(app, "path_line").toBe(true);
-  await expect(page.getByTestId("action-plan")).toContainText("Landing");
+  await expect(page.getByTestId("action-plan")).toContainText("Quick Pass");
   expect(await app.pitch.squareOf("team1:0")).toEqual(start);
   await shot(page, "ttm-planned");
 

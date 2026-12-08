@@ -8,6 +8,7 @@ import { standUpTarget } from "../../skills/rules/TimmberRule";
 import { routeSquares } from "../../rules/jump";
 import { activeRules } from "../../variants/activeMatch";
 import { requiredRoll } from "../../rules/rollTargets";
+import { failsLandingOutright, isThrowTeammateInRange } from "../../rules/throwTeammate";
 import { weatherEffects } from "../../rules/weather";
 import { groundBall } from "../../rules/balls";
 import { PassController } from "../PassController";
@@ -19,7 +20,6 @@ import {
   bombThrowTarget,
   passTarget,
   rushRollModifier,
-  teamMateLandingTarget,
   teamMateThrowTarget,
   throwConditions,
 } from "../../rules/rollPreview";
@@ -193,11 +193,17 @@ function teamMateStages(c: GameplayInteractionController, actor: Player, finish:
       label: `Throw #${String(mate.number)} ${mate.playerName}`,
       rolls: [
         { kind: "throw", name: range.type, target: teamMateThrowTarget({ thrower: actor, opponents: c.gameService.getOpponents(actor.teamId), range, state }), reroll: null },
-        { kind: "landing", name: "Landing", target: teamMateLandingTarget(mate, finish, c.gameService.getOpponents(mate.teamId)), reroll: null },
       ],
-      notes: [],
+      notes: [landingNote(mate)],
     },
   ];
+}
+
+function landingNote(mate: Player): string {
+  if (failsLandingOutright(mate)) return "A Prone or Stunned team-mate always lands Prone.";
+  const superb = requiredRoll(mate.stats.AG);
+  const other = requiredRoll(mate.stats.AG, -1);
+  return `Landing ${String(superb)}+ after a Superb throw, ${String(other)}+ otherwise, 1 worse for each marker where they land.`;
 }
 
 function finishStages(c: GameplayInteractionController, actor: Player, finish: PlanFinish): PlanStage[] {
@@ -244,9 +250,10 @@ function passRefusal(c: GameplayInteractionController, actor: Player, finish: Pl
 
 function throwRefusal(c: GameplayInteractionController, actor: Player, finish: PlanFinish): string | null {
   if (finish.kind !== "throwTeamMate") return passRefusal(c, actor, finish);
-  return withinOneSquare(actor.gridPosition, pickedMate(c)?.gridPosition)
+  if (!withinOneSquare(actor.gridPosition, pickedMate(c)?.gridPosition)) return "The route has to end next to the team-mate.";
+  return actor.gridPosition && isThrowTeammateInRange(actor.gridPosition, finish)
     ? null
-    : "The route has to end next to the team-mate.";
+    : "The aim is out of Quick or Short range from the end of the route.";
 }
 
 function blockedReason(c: GameplayInteractionController, actor: Player, finish: PlanFinish | null): string | null {
