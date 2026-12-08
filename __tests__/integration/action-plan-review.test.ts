@@ -22,6 +22,22 @@ function blitzingBoard() {
   return { game, seen, controller, rolled };
 }
 
+async function aimTeamMateAfterWalk(aim: { x: number; y: number }) {
+  const { game, controller, seen, act } = board(
+    [
+      { playerIndex: 0, x: 12, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
+      { playerIndex: 1, x: 9, y: 5, skills: [SkillType.RIGHT_STUFF] },
+    ],
+    [{ playerIndex: 0, x: 1, y: 9 }]
+  );
+  forceDice(game.ctx.rng, [6, 6, 6, 6]);
+  const thrower = act(0, "throwTeamMate");
+  await controller.onSquareClicked(10, 5);
+  await controller.onSquareClicked(9, 5);
+  await controller.onSquareClicked(aim.x, aim.y);
+  return { game, controller, seen, thrower, mate: fixtureValue(game.ctx.teams[0].players[1]) };
+}
+
 describe("action plan review fixes", () => {
   it.each([
     ["no marker has Tackle", [], SkillType.DODGE],
@@ -197,20 +213,7 @@ describe("action plan review fixes", () => {
   });
 
   it("plans a run and a team-mate throw from the route's end, and throws only on Go", async () => {
-    const { game, controller, seen, act } = board(
-      [
-        { playerIndex: 0, x: 12, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
-        { playerIndex: 1, x: 9, y: 5, skills: [SkillType.RIGHT_STUFF] },
-      ],
-      [{ playerIndex: 0, x: 1, y: 9 }]
-    );
-    forceDice(game.ctx.rng, [6, 6, 6, 6]);
-    const thrower = act(0, "throwTeamMate");
-    const mate = fixtureValue(game.ctx.teams[0].players[1]);
-
-    await controller.onSquareClicked(10, 5);
-    await controller.onSquareClicked(9, 5);
-    await controller.onSquareClicked(13, 5);
+    const { game, seen, thrower, mate } = await aimTeamMateAfterWalk({ x: 13, y: 5 });
     expect(thrower.gridPosition).toEqual({ x: 12, y: 5 });
     expect(seen.dice).toEqual([]);
     expect(fixtureValue(seen.plan).stages.map((stage) => [stage.label, stage.rolls, stage.notes])).toEqual([
@@ -231,20 +234,9 @@ describe("action plan review fixes", () => {
   });
 
   it("blocks Go when a route edit puts the team-mate throw out of range", async () => {
-    const { game, controller, seen, act } = board(
-      [
-        { playerIndex: 0, x: 12, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
-        { playerIndex: 1, x: 9, y: 5, skills: [SkillType.RIGHT_STUFF] },
-      ],
-      [{ playerIndex: 0, x: 1, y: 9 }]
-    );
     expect(isThrowTeammateInRange({ x: 10, y: 5 }, { x: 16, y: 5 })).toBe(true);
     expect(isThrowTeammateInRange({ x: 9, y: 4 }, { x: 16, y: 5 })).toBe(false);
-    const thrower = act(0, "throwTeamMate");
-
-    await controller.onSquareClicked(10, 5);
-    await controller.onSquareClicked(9, 5);
-    await controller.onSquareClicked(16, 5);
+    const { game, controller, seen, thrower } = await aimTeamMateAfterWalk({ x: 16, y: 5 });
     controller.eventBus.emit(GameEventNames.UI_StepSelected, { stepId: "move" });
     await controller.onSquareClicked(9, 4);
     expect(fixtureValue(seen.plan).blocked).toBe("The aim is out of Quick or Short range from the end of the route.");
