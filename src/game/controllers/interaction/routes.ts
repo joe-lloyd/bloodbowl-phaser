@@ -500,10 +500,10 @@ export function refreshPlayerVisualization(
   const isOwnTurn = state.activeTeamId === player.teamId;
   if (!isOwnTurn || !canActivate) return;
 
-  if (
-    c.currentActionMode !== "ballAndChain" &&
-    (c.currentActionMode !== "pass" || c.currentStepId === "move")
-  ) {
+  const aiming =
+    (c.currentActionMode === "pass" || c.currentActionMode === "throwTeamMate") &&
+    c.currentStepId !== "move";
+  if (c.currentActionMode !== "ballAndChain" && !aiming) {
     drawMoveRange(c, player, effectivePlayer);
   } else {
     c.pitch.clearLayer("range_overlay");

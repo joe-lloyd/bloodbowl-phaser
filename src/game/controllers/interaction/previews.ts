@@ -89,32 +89,38 @@ function drawHandoffAim(
   c.pitch.drawHandoffTargets(targets);
 }
 
-function drawTeamMateAim(
-{ c,selectedId,x,y }: { c: GameplayInteractionController; selectedId: string; x: number; y: number; }): void {
+function drawTeamMateZones(c: GameplayInteractionController, selectedId: string): Square | null {
   keepRoute(c);
-  const thrower = c.gameService.getPlayerById(selectedId);
-  if (!thrower?.gridPosition) return;
+  const from = plannedPlayer(c, selectedId)?.gridPosition;
+  if (!from) return null;
   if (!c.ttmTeammateId) {
     c.pitch.clearPassVisualization();
-    return;
+    return null;
   }
 
-  const all = c.passController.getAllRanges(thrower.gridPosition);
+  const all = c.passController.getAllRanges(from);
   const limited = new Map<string, { x: number; y: number }[]>();
   for (const type of ["Quick Pass", "Short Pass"] as const) {
     const squares = all.get(type);
     if (squares) limited.set(type, squares);
   }
   c.pitch.drawPassZones(limited);
+  return from;
+}
 
-  const inRange = isThrowTeammateInRange(thrower.gridPosition, { x, y });
-  const passRange = c.passController.measureRange(thrower.gridPosition, {
+function drawTeamMateAim(
+{ c,selectedId,x,y }: { c: GameplayInteractionController; selectedId: string; x: number; y: number; }): void {
+  const from = drawTeamMateZones(c, selectedId);
+  if (!from) return;
+
+  const inRange = isThrowTeammateInRange(from, { x, y });
+  const passRange = c.passController.measureRange(from, {
     x,
     y,
   });
 
   c.pitch.drawPassLine(
-    thrower.gridPosition,
+    from,
     { x, y },
     inRange ? passRange.type : "Out of Range"
   );
@@ -210,8 +216,33 @@ export function previewSquare(
   if (c.jumpTargeting) { drawJumpAim(c, selectedId, { x, y }); return; }
   if (drawActionAim({ c, selectedId, x: aim.x, y: aim.y })) return;
   c.pitch.clearPassVisualization();
-  if (c.getPlayerAt(x, y)) {c.pitch.clearPath();}
-  else {drawPath(c, x, y);}
+  if (c.getPlayerAt(x, y)) keepRoute(c);
+  else drawPath(c, x, y);
+}
+
+function drawAimZones(c: GameplayInteractionController, selectedId: string): void {
+  const mode = c.currentActionMode;
+  const step = c.currentStepId;
+  if (mode === "throwTeamMate" && step === "throw") {
+    drawTeamMateZones(c, selectedId);
+    return;
+  }
+  const throwing = (mode === "pass" && step === "pass") || (mode === "throwBomb" && step === "bomb");
+  const from = throwing ? plannedPlayer(c, selectedId)?.gridPosition : undefined;
+  if (!from) return;
+  const { passTypes } = weatherEffects(c.gameService.getState().weather);
+  c.pitch.drawPassZones(c.passController.getAllRanges(from, passTypes));
+}
+
+export function previewAim(c: GameplayInteractionController): void {
+  const finish = currentFinish(c);
+  if (finish) {
+    previewSquare(c, finish.x, finish.y);
+    return;
+  }
+  c.pitch.clearPassVisualization();
+  keepRoute(c);
+  if (c.selectedPlayerId && !c.jumpTargeting) drawAimZones(c, c.selectedPlayerId);
 }
 
 function ringAssists(

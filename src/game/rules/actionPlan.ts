@@ -7,6 +7,7 @@ export type PlanRollKind =
   | "standUp"
   | "pass"
   | "catch"
+  | "throw"
   | "armour";
 
 interface PlanRoll {

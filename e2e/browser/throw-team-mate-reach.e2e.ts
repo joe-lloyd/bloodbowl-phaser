@@ -42,9 +42,10 @@ test("Play a turn: declare Throw Team-mate with nobody adjacent, walk up and thr
     "data-active",
     "true"
   );
-  await app.pitch.hoverSquare(AIM);
-  await page.screenshot({ path: test.info().outputPath("aim.png") });
   await app.pitch.clickSquare(AIM);
+  await expect(page.getByTestId("action-plan")).toContainText("Throw #");
+  await page.screenshot({ path: test.info().outputPath("aim.png") });
+  await page.getByTestId("action-plan-go").click();
 
   await expect(page.getByText(/^Throw Team-mate \(Ogre Blocker #1\)/)).toBeVisible({
     timeout: 20_000,

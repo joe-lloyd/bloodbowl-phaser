@@ -18,6 +18,7 @@ import { type Player, PlayerStatus } from "@/types/Player";
 import type { RouteStep } from "../../rules/jump";
 import { showSteps } from "./movement";
 import { handoffTargetRefusalReason } from "../../rules/handoff";
+import { isThrowTeammateInRange } from "../../rules/throwTeammate";
 import { planProblem, publishPlan } from "./planSummary";
 import { cancelAction } from "./actionModes";
 import { previewSquare } from "./previews";
@@ -31,6 +32,17 @@ function refusesTarget(c: GameplayInteractionController, kind: FinishKind, targe
   const reason = handoffTargetRefusalReason(plannedActor(c, hander), target);
   if (!reason || reason === "not adjacent") return false;
   c.eventBus.emit(GameEventNames.UI_Notification, `Cannot hand off to ${target.playerName}: ${reason}.`);
+  return true;
+}
+
+function refusesAim(c: GameplayInteractionController, kind: FinishKind, aim: SquareClick): boolean {
+  const thrower = c.selectedPlayerId ? c.gameService.getPlayerById(c.selectedPlayerId) : undefined;
+  const from = thrower ? plannedActor(c, thrower).gridPosition : undefined;
+  if (kind !== "throwTeamMate" || !from || isThrowTeammateInRange(from, aim)) return false;
+  c.eventBus.emit(
+    GameEventNames.UI_Notification,
+    "Out of range — a team-mate can only be thrown to Quick or Short range!"
+  );
   return true;
 }
 
@@ -48,7 +60,7 @@ export function planFinishAt(
 ): Promise<void> | void {
   const locked = currentFinish(c);
   if (locked?.x === click.x && locked.y === click.y) return goPlan(c);
-  if (refusesTarget(c, kind, click.player)) return;
+  if (refusesTarget(c, kind, click.player) || refusesAim(c, kind, click)) return;
   if (needsContact(kind) && !reachNextTo(c, click)) return;
   c.jumpTargeting = false;
   c.finish = { kind, key: finishKey(c), x: click.x, y: click.y, targetId: click.player?.id ?? null };
@@ -166,7 +178,7 @@ function readyToGo(c: GameplayInteractionController): string | null {
   return problem ? null : playerId;
 }
 
-const THROWS = new Set<FinishKind>(["pass", "handoff", "bomb"]);
+const THROWS = new Set<FinishKind>(["pass", "handoff", "bomb", "throwTeamMate"]);
 
 async function runPlan(
   c: GameplayInteractionController,

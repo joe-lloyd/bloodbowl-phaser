@@ -12,7 +12,7 @@ import {
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { actionStepsFor } from "./actionSteps";
-import { drawJumpAim } from "./previews";
+import { drawJumpAim, previewAim } from "./previews";
 import { afterMove, refreshPlayerVisualization } from "./routes";
 import { movementHalf, showSteps } from "./movement";
 import { gateRequest } from "./Confirmations";
@@ -209,8 +209,7 @@ export function selectStep(
   if (c.lastHoverGrid) {
     c.onSquareHovered(c.lastHoverGrid.x, c.lastHoverGrid.y);
   } else {
-    c.pitch.clearPassVisualization();
-    c.pitch.clearPath();
+    previewAim(c);
   }
 }
 

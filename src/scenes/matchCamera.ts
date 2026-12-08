@@ -11,6 +11,12 @@ import { isInsideLayout } from "../game/variants/pitchLayouts";
 import { seatOf } from "../game/seating";
 import { sceneSeating } from "../game/controllers/sceneSeating";
 import { blockOf } from "../game/rules/frames";
+import { shortThrowAims } from "../game/rules/throwTeammate";
+
+interface Square {
+  x: number;
+  y: number;
+}
 
 const OPENING_MOVE_MS = 900;
 
@@ -159,24 +165,13 @@ export function followMatchWithCamera(scene: GameScene): void {
     else camera().overview();
   });
 
-  let aimingPass = false;
+  let aimingStep: string | null = null;
   subscribe(GameEventNames.UI_UpdateActionSteps, ({ currentStepId }) => {
-    const aiming = currentStepId === "pass";
-    if (aiming === aimingPass) return;
-    aimingPass = aiming;
-    const id = gameService().getState().activePlayer?.id;
-    const from = id ? gameService().getPlayerById(id)?.gridPosition : null;
-    if (!aiming || !id || !from) return;
-    const receivers = gameService()
-      .getTeammates(id)
-      .flatMap((p) =>
-        p.status === PlayerStatus.ACTIVE &&
-        p.gridPosition &&
-        PassController.rangeValue(from, p.gridPosition) !== null
-          ? [p.gridPosition]
-          : []
-      );
-    camera().focusSquares([from, ...receivers]);
+    const aim = throwAim(scene, currentStepId);
+    const step = aim ? currentStepId : null;
+    if (step === aimingStep) return;
+    aimingStep = step;
+    if (aim) camera().focusSquares(aim);
   });
 
   subscribe(GameEventNames.Camera_ChooseNextPlayer, (intent) => {
@@ -191,6 +186,25 @@ export function followMatchWithCamera(scene: GameScene): void {
   subscribe(GameEventNames.NetworkCommandRejected, () => {
     nextPlayerChoice = null;
   });
+}
+
+function throwAim(scene: GameScene, stepId: string): Square[] | null {
+  const plan = scene.gameplayController;
+  const teamMate = stepId === "throw" && plan.currentActionMode === "throwTeamMate";
+  const id = plan.selectedPlayerId;
+  const from = id ? (plan.waypoints.at(-1) ?? scene.gameService.getPlayerById(id)?.gridPosition) : undefined;
+  if ((stepId !== "pass" && !teamMate) || !id || !from) return null;
+  if (teamMate) return [from, ...shortThrowAims(from)];
+  const receivers = scene.gameService
+    .getTeammates(id)
+    .flatMap((p) =>
+      p.status === PlayerStatus.ACTIVE &&
+      p.gridPosition &&
+      PassController.rangeValue(from, p.gridPosition) !== null
+        ? [p.gridPosition]
+        : []
+    );
+  return [from, ...receivers];
 }
 
 function teamSquares(scene: GameScene, teamId?: string, eligibleOnly = false) {
