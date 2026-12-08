@@ -12,6 +12,10 @@ export interface NetworkUIEvents {
     ma: number;
   };
   [GameEventNames.UI_OtherCoachMoveResolved]: { playerId: string };
+  [GameEventNames.UI_ShowOtherCoachTarget]: {
+    from: { x: number; y: number };
+    targets: { x: number; y: number }[];
+  };
   [GameEventNames.UI_SyncBoard]: void | { positions: true };
   [GameEventNames.NetworkCommandRejected]: {
     commandType: string;

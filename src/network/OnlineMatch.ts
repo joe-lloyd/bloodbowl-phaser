@@ -42,6 +42,7 @@ import {
   startingFormat,
 } from "../game/variants/startingFormat";
 import { type AuthUser } from "../firebase/auth";
+import { otherCoachTarget } from "./otherCoachTarget";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import {
   type ComputerCoachOptions,
@@ -455,6 +456,8 @@ class OnlineSession {
   }
 
   private showPeerCommand(command: HeadlessCommand): void {
+    const target = otherCoachTarget(command, (id) => this.engine.getPlayerById(id));
+    if (target) this.eventBus.emit(GameEventNames.UI_ShowOtherCoachTarget, target);
     if (command.type !== "move") return;
     const player = this.engine.getPlayerById(command.playerId);
     if (player?.gridPosition) this.eventBus.emit(GameEventNames.UI_ShowOtherCoachMove, {

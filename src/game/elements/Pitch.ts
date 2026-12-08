@@ -15,6 +15,7 @@ import {
   squareCorners,
 } from "./GridUtils";
 import { drawKickTarget, KICK_TARGET_LAYER } from "./kickTargetRing";
+import { drawOtherCoachTarget, OTHER_COACH_TARGET_LAYER } from "./otherCoachTargetMarker";
 import { JUMP_COST, type RouteStep } from "../rules/jump";
 import { jumpArc, marchDashedArc, strokeDashedArc } from "./jumpFan";
 import { drawRollTag, TAG_COLOR, type TagPart } from "./rollTag";
@@ -157,6 +158,15 @@ export class Pitch {
 
   public clearKickTarget(): void {
     this.clearTweenedLayer(KICK_TARGET_LAYER);
+  }
+
+  public markOtherCoachTarget(from: GridPosition, targets: GridPosition[]): void {
+    this.clearOtherCoachTarget();
+    this.container.add(drawOtherCoachTarget(this.scene, from, targets));
+  }
+
+  public clearOtherCoachTarget(): void {
+    this.clearTweenedLayer(OTHER_COACH_TARGET_LAYER);
   }
 
   public highlightHoverSquare(gridX: number, gridY: number): void {

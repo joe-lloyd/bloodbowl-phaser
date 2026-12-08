@@ -1,5 +1,6 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { isCommandOf } from "./commandKinds";
+import { otherCoachTarget } from "./otherCoachTarget";
 import { nextComputerPregameCommand } from "../game/inducements/computerPurchases";
 import { whenEngineQuiet } from "../game/core/GameFlowManager";
 import { whenScreenSettled } from "../game/presentation/screenSettled";
@@ -237,6 +238,8 @@ class ComputerCoach {
     const { eventBus, game } = this.options;
     if (command.type === DECLARE_ACTION) eventBus.emit(GameEventNames.RemoteSelectionChanged, { playerId: command.playerId });
     if (command.type === END_ACTIVATION || command.type === "end-turn") eventBus.emit(GameEventNames.RemoteSelectionChanged, { playerId: null });
+    const target = otherCoachTarget(command, (id) => game.ctx.gameService.getPlayerById(id));
+    if (target) eventBus.emit(GameEventNames.UI_ShowOtherCoachTarget, target);
     if (command.type !== "move") return;
     const player = game.ctx.gameService.getPlayerById(command.playerId);
     if (player?.gridPosition) eventBus.emit(GameEventNames.UI_ShowOtherCoachMove, { from: { ...player.gridPosition }, path: command.path, ma: player.stats.MA });
