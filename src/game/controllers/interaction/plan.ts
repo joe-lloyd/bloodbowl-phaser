@@ -15,7 +15,7 @@ interface Square {
   y: number;
 }
 
-export type FinishKind = "pass" | "handoff" | "bomb" | "block" | "foul";
+export type FinishKind = "pass" | "handoff" | "bomb" | "block" | "foul" | "throwTeamMate";
 
 export interface PlanFinish extends Square {
   kind: FinishKind;
@@ -110,6 +110,8 @@ const FINISH_RULES: Partial<Record<ActionType, (click: ClickContext) => FinishKi
   handoff: ({ teammate }) => (teammate ? "handoff" : null),
   blitz: ({ c, actor, target }) => (blitzTarget(c, actor, target) ? "block" : null),
   foul: ({ target, teammate }) => (target && !teammate && isDowned(target) ? "foul" : null),
+  throwTeamMate: ({ c, target }) =>
+    c.currentStepId === "throw" && c.ttmTeammateId !== null && target?.id !== c.ttmTeammateId ? "throwTeamMate" : null,
 };
 
 export function finishKindAt(

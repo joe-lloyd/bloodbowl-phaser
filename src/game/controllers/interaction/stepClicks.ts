@@ -18,7 +18,8 @@ import {
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { SPECIAL_ACTION_MODES } from "./actionSteps";
 import { playerById } from "../../seating";
-import { type FinishKind, finishKindAt } from "./plan";
+import { type FinishKind, finishKindAt, plannedActor } from "./plan";
+import { previewAim } from "./previews";
 import { showSteps } from "./movement";
 
 export interface SquareClick {
@@ -220,6 +221,7 @@ function pickTeamMate(c: GameplayInteractionController, mate: Player): void {
     c.currentStepId = "throw";
     showSteps(c);
   }
+  previewAim(c);
   c.eventBus.emit(
     GameEventNames.UI_Notification,
     `Aim ${mate.playerName}'s throw — click a Quick/Short-range square.`
@@ -269,21 +271,25 @@ function dropTeamMateOutOfReach(
     c.ttmTeammateId = null;
 }
 
+function plannedThrower(c: GameplayInteractionController, id: string): Player | undefined {
+  const thrower = c.gameService.getPlayerById(id);
+  return thrower ? plannedActor(c, thrower) : undefined;
+}
+
 function teamMateClickFor(
   c: GameplayInteractionController,
   selectedId: string,
   click: SquareClick
 ): StepClick | null {
-  const thrower = c.gameService.getPlayerById(selectedId);
+  const thrower = plannedThrower(c, selectedId);
   dropTeamMateOutOfReach(c, thrower);
-  if (c.ttmTeammateId && c.currentStepId === "throw") return throwTeamMateAt;
   const mate = teamMateToThrow(thrower, click);
   if (mate)
     return () => {
       pickTeamMate(c, mate);
     };
 
-  return c.currentStepId === "throw" ? askForTeamMate : null;
+  return c.currentStepId === "throw" && !c.ttmTeammateId ? askForTeamMate : null;
 }
 
 function clickFoulTarget(c: GameplayInteractionController): void {
@@ -338,6 +344,7 @@ export const FINISHERS: Record<FinishKind, StepClick> = {
   bomb: clickBombTarget,
   block: blockPlanned,
   foul: foulPlanned,
+  throwTeamMate: throwTeamMateAt,
 };
 
 function clickSpecialTarget(

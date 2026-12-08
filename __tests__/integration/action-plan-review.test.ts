@@ -195,6 +195,41 @@ describe("action plan review fixes", () => {
     expect(game.ctx.gameService.getMovementUsed(thrower.id)).toBe(0);
   });
 
+  it("plans a run and a team-mate throw from the route's end, and throws only on Go", async () => {
+    const { game, controller, seen, act } = board(
+      [
+        { playerIndex: 0, x: 12, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
+        { playerIndex: 1, x: 9, y: 5, skills: [SkillType.RIGHT_STUFF] },
+      ],
+      [{ playerIndex: 0, x: 1, y: 9 }]
+    );
+    forceDice(game.ctx.rng, [6, 6, 6, 6]);
+    const thrower = act(0, "throwTeamMate");
+    const mate = fixtureValue(game.ctx.teams[0].players[1]);
+
+    await controller.onSquareClicked(10, 5);
+    await controller.onSquareClicked(9, 5);
+    await controller.onSquareClicked(13, 5);
+    expect(thrower.gridPosition).toEqual({ x: 12, y: 5 });
+    expect(seen.dice).toEqual([]);
+    expect(fixtureValue(seen.plan).stages.map((stage) => [stage.label, stage.rolls])).toEqual([
+      ["Move 2 squares", []],
+      [
+        `Throw #${String(mate.number)} ${mate.playerName}`,
+        [
+          { kind: "throw", name: "Quick Pass", target: 4, reroll: null },
+          { kind: "landing", name: "Landing", target: 3, reroll: null },
+        ],
+      ],
+    ]);
+
+    game.ctx.eventBus.emit(GameEventNames.UI_GoMovePlan, undefined);
+    await vi.waitFor(() => {
+      expect(seen.dice).toContainEqual(expect.stringContaining("Throw Team-mate"));
+    });
+    expect(thrower.gridPosition).toEqual({ x: 10, y: 5 });
+  });
+
   it("blocks the defender where it stands after it moves", async () => {
     const { game, seen, controller, rolled } = blitzingBoard();
     const defender = fixtureValue(game.ctx.teams[1].players[0]);

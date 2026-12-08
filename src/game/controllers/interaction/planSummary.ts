@@ -19,6 +19,8 @@ import {
   bombThrowTarget,
   passTarget,
   rushRollModifier,
+  teamMateLandingTarget,
+  teamMateThrowTarget,
   throwConditions,
 } from "../../rules/rollPreview";
 import type { ActionPlanSummary, PlanStage } from "../../rules/actionPlan";
@@ -33,7 +35,7 @@ import {
   plannedActor,
 } from "./plan";
 import { movementAfterRoute, syncMovementHalf } from "./movement";
-import { adjacentTo } from "./squares";
+import { adjacentTo, withinOneSquare } from "./squares";
 import { interceptions } from "./previews";
 import { rerollSources, routeRerolls, skillRerollFor } from "./routes";
 
@@ -49,6 +51,7 @@ const TITLES: Partial<Record<ActionType, string>> = {
   handoff: "Hand-off",
   foul: "Foul",
   throwBomb: "Bomb",
+  throwTeamMate: "Throw Team-mate",
 };
 
 export function throwNeeds(
@@ -175,6 +178,28 @@ function foulStage(c: GameplayInteractionController, actor: Player, target: Play
   };
 }
 
+function pickedMate(c: GameplayInteractionController): Player | null {
+  return (c.ttmTeammateId ? c.gameService.getPlayerById(c.ttmTeammateId) : undefined) ?? null;
+}
+
+function teamMateStages(c: GameplayInteractionController, actor: Player, finish: PlanFinish): PlanStage[] {
+  const mate = pickedMate(c);
+  const from = actor.gridPosition;
+  if (!mate || !from) return [];
+  const state = c.gameService.getState();
+  const range = c.passController.measureRange(from, finish);
+  return [
+    {
+      label: `Throw #${String(mate.number)} ${mate.playerName}`,
+      rolls: [
+        { kind: "throw", name: range.type, target: teamMateThrowTarget({ thrower: actor, opponents: c.gameService.getOpponents(actor.teamId), range, state }), reroll: null },
+        { kind: "landing", name: "Landing", target: teamMateLandingTarget(mate, finish, c.gameService.getOpponents(mate.teamId)), reroll: null },
+      ],
+      notes: [],
+    },
+  ];
+}
+
 function finishStages(c: GameplayInteractionController, actor: Player, finish: PlanFinish): PlanStage[] {
   const target = c.getPlayerAt(finish.x, finish.y);
   switch (finish.kind) {
@@ -186,6 +211,8 @@ function finishStages(c: GameplayInteractionController, actor: Player, finish: P
       return target ? [blockStage(c, actor, target)] : [];
     case "foul":
       return target ? [foulStage(c, actor, target)] : [];
+    case "throwTeamMate":
+      return teamMateStages(c, actor, finish);
     default: {
       const exhaustive: never = finish.kind;
       return exhaustive;
@@ -215,6 +242,13 @@ function passRefusal(c: GameplayInteractionController, actor: Player, finish: Pl
   return weatherEffects(weather).passTypes.includes(type) ? null : `${weather} rules out a ${type}.`;
 }
 
+function throwRefusal(c: GameplayInteractionController, actor: Player, finish: PlanFinish): string | null {
+  if (finish.kind !== "throwTeamMate") return passRefusal(c, actor, finish);
+  return withinOneSquare(actor.gridPosition, pickedMate(c)?.gridPosition)
+    ? null
+    : "The route has to end next to the team-mate.";
+}
+
 function blockedReason(c: GameplayInteractionController, actor: Player, finish: PlanFinish | null): string | null {
   if (!finish) return null;
   if (needsContact(finish.kind) && !adjacentTo(actor.gridPosition, finish)) {
@@ -226,7 +260,7 @@ function blockedReason(c: GameplayInteractionController, actor: Player, finish: 
   if ((finish.kind === "pass" || finish.kind === "handoff") && !endsWithBall(c)) {
     return "They need the ball first. Route them over it.";
   }
-  return passRefusal(c, actor, finish);
+  return throwRefusal(c, actor, finish);
 }
 
 function selectedPlayer(c: GameplayInteractionController): Player | null {

@@ -203,6 +203,29 @@ export function passTarget(
   );
 }
 
+export function teamMateThrowTarget({
+  thrower,
+  opponents,
+  range,
+  state,
+}: {
+  thrower: Player;
+  opponents: Player[];
+  range: PassRange;
+  state: GameState;
+}): number {
+  const marking = thrower.gridPosition ? markingPlayers(thrower.gridPosition, opponents).length : 0;
+  const strongArm = has(thrower, SkillType.STRONG_ARM) ? 1 : 0;
+  return requiredRoll(
+    thrower.stats.PA,
+    range.modifier - marking + strongArm + weatherEffects(state.weather).passingAbility
+  );
+}
+
+export function teamMateLandingTarget(mate: Player, landing: Square, opponents: Player[]): number {
+  return requiredRoll(mate.stats.AG, -markingPlayers(landing, opponents).length);
+}
+
 const assistLines = (ours: Player[], theirs: Player[]): string[] =>
   [
     { side: "Our", players: ours },
