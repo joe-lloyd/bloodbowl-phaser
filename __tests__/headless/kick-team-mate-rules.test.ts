@@ -10,7 +10,7 @@ import { PlayerStatus } from "../../src/types/Player";
 const FUMBLE_THEN_STUNNED = 7;
 const FOUR_THEN_LANDS = 1;
 const SUPERB_THEN_LANDS = 2;
-const SUPERB_ON_TARGET = 5;
+const SUPERB_KICK = 5;
 
 interface Launch {
   seed: number;
@@ -122,18 +122,23 @@ describe("Kick Team-mate uses Throw Team-mate skills", () => {
     ]);
   });
 
-  it("lands a Superb Bullseye kick on the target square with no scatter", async () => {
-    const { response, mate } = await launch({
-      seed: SUPERB_ON_TARGET,
+  it("scatters a Superb Bullseye kick twice, then offers a Scatter re-roll", async () => {
+    const { response } = await launch({
+      seed: SUPERB_KICK,
       skills: [SkillType.KICK_TEAM_MATE, SkillType.BULLSEYE],
     });
 
     expect(dice(response)).toEqual([
       "Kick Team-mate (Human Lineman #1): 5, needs 5+",
-      "Landing (Human Lineman #2): 5, needs 3+",
+      "Team-mate Scatter: 7, 2",
     ]);
-    expect(mate.gridPosition).toEqual({ x: 14, y: 5 });
-    expect(mate.status).toBe(PlayerStatus.ACTIVE);
+    expect(effects(response)).toContain(
+      "Bullseye: a Superb Throw scatters 2 instead of 3"
+    );
+    expect(response.pendingDecision).toMatchObject({
+      type: "reaction",
+      skill: SkillType.BULLSEYE,
+    });
   });
 });
 

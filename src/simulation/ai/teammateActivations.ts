@@ -108,11 +108,14 @@ const CROWD = -1;
 
 type Leaving = (at: Square) => number;
 
-function scatterer(
-  inside: (s: Square) => boolean,
-  layout: () => string,
-  leaving: Leaving
-) {
+interface Scattering {
+  inside: (s: Square) => boolean;
+  layout: () => string;
+  leaving: Leaving;
+  scatters?: number;
+}
+
+function scatterer({ inside, layout, leaving, scatters = 3 }: Scattering) {
   const cache = new Map<string, ReadonlyMap<number, number>>();
   return (aim: Square): ReadonlyMap<number, number> => {
     const cacheKey = `${layout()}:${String(key(aim))}`;
@@ -120,7 +123,7 @@ function scatterer(
     if (known) return known;
     const out = new Map<number, number>();
     const visit = (at: Square, rolls: number, p: number) => {
-      if (rolls === 3 || !inside(at)) {
+      if (rolls === scatters || !inside(at)) {
         const k = inside(at) ? key(at) : leaving(at);
         out.set(k, (out.get(k) ?? 0) + p);
         return;
@@ -134,17 +137,26 @@ function scatterer(
   };
 }
 
-const scatterFrom = scatterer(
-  onPitch,
-  () => `${String(pitchWidth())}x${String(pitchHeight())}`,
-  () => CROWD
-);
+const pitchLayout = () => `${String(pitchWidth())}x${String(pitchHeight())}`;
 
-export const bombScatter = scatterer(
-  isOnPitch,
-  () => activeLayout().venue,
-  (at) => key(clamp(at))
-);
+const scatterFrom = scatterer({
+  inside: onPitch,
+  layout: pitchLayout,
+  leaving: () => CROWD,
+});
+
+const bullseyeScatterFrom = scatterer({
+  inside: onPitch,
+  layout: pitchLayout,
+  leaving: () => CROWD,
+  scatters: 2,
+});
+
+export const bombScatter = scatterer({
+  inside: isOnPitch,
+  layout: () => activeLayout().venue,
+  leaving: (at) => key(clamp(at)),
+});
 
 const swoopCache = new Map<string, ReadonlyMap<number, number>>();
 function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number> {
@@ -421,9 +433,13 @@ function nearFrom(aim: Square): ReadonlyMap<number, number> {
   return out;
 }
 
-function spreadOf({ aim, swoop, near }: ComingDownArgs): ReadonlyMap<number, number> {
+function spreadOf(
+  { aim, swoop, near, bullseye }: ComingDownArgs,
+  superb: boolean
+): ReadonlyMap<number, number> {
   if (swoop) return swoopFrom(aim, swoop);
-  return near ? nearFrom(aim) : scatterFrom(aim);
+  if (near) return nearFrom(aim);
+  return superb && bullseye ? bullseyeScatterFrom(aim) : scatterFrom(aim);
 }
 
 export const cellAt = (cell: number) => ({
@@ -432,18 +448,13 @@ export const cellAt = (cell: number) => ({
 });
 
 function comingDown(args: ComingDownArgs): Descent[] {
-  const { aim, from, odds, bullseye } = args;
+  const { from, odds } = args;
   const out = fumbledLandings(from, odds);
-  const cells = spreadOf(args);
   for (const [superb, p] of [
     [true, odds.superb],
     [false, odds.subpar],
   ] as const) {
-    if (superb && bullseye) {
-      out.push({ at: clamp(aim), p, superb });
-      continue;
-    }
-    for (const [cell, q] of cells)
+    for (const [cell, q] of spreadOf(args, superb))
       out.push({ at: cell === CROWD ? "crowd" : cellAt(cell), p: p * q, superb });
   }
   return out.filter((d) => d.p > 0);

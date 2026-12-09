@@ -41,6 +41,19 @@ const rolled = (r: Result, type: string): boolean =>
       type
   );
 
+const scatterDice = (r: Result): string | undefined =>
+  r.events
+    .filter((e) => e.name === GameEventNames.DiceRoll)
+    .map((e) =>
+      z
+        .object({
+          rollType: z.string().exactOptional(),
+          diceType: z.string().exactOptional(),
+        })
+        .parse(e.data)
+    )
+    .find((d) => d.rollType === "Team-mate Scatter")?.diceType;
+
 const landingRolls = (r: Result): number =>
   r.events.filter(
     (e) =>
@@ -823,29 +836,39 @@ export const THROW_TEAMMATE_RULE_SCENARIOS: RuleScenarioEntry[] = [
     configs: [
       {
         id: "bullseye-superb-throw",
-        name: "Bullseye — a Superb Throw lands on target",
+        name: "Bullseye — Scatter (2) on a Superb Throw, and one Scatter re-rolled",
         description:
-          "On a Superb Throw (a natural 6 on the Passing Ability Test), a thrower with Bullseye lands the Gnoblar dead on the target square with no Scatter — it still makes its Right Stuff landing roll there",
+          "A thrower with Bullseye (November 2026 errata) scatters a Superb Throw 2 squares instead of 3, and may re-roll one Scatter on any throw. The coach here re-rolls the first Scatter. The Gnoblar still makes its Right Stuff landing roll",
         setup: ttm({ mode: "throw", extraThrowerSkills: [SkillType.BULLSEYE] }),
         script: script({ mode: "throw", x: 14 }),
         seedSearch: { from: 1, limit: 2000 },
         outcomes: [
           {
-            id: "no-scatter-on-target",
-            name: "The thrown Gnoblar lands on the target square, no Scatter",
-
+            id: "superb-scatters-two",
+            name: "A Superb Throw scatters twice and lands within 2 squares",
             matches: (r) =>
-              skillTriggered(r, SkillType.BULLSEYE) &&
-              !!playerOf(r, MATE).gridPosition,
+              scatterDice(r) === "2d8" && !!playerOf(r, MATE).gridPosition,
             verify: (r) => {
               const mate = playerOf(r, MATE).gridPosition;
               assert(
-                !!mate && mate.x === 14 && mate.y === 5,
-                "a Superb Throw lands the Gnoblar on the target square"
+                !!mate &&
+                  Math.max(Math.abs(mate.x - 14), Math.abs(mate.y - 5)) <= 2,
+                "two Scatters land the Gnoblar within 2 squares of the target"
               );
               assert(
-                !rolled(r, "Team-mate Scatter"),
-                "Bullseye skips the Scatter template entirely"
+                rolled(r, "Bullseye Scatter Re-roll"),
+                "Bullseye re-rolls one Scatter"
+              );
+            },
+          },
+          {
+            id: "subpar-scatters-three",
+            name: "A Subpar Throw still scatters three times, with one re-roll",
+            matches: (r) => scatterDice(r) === "3d8",
+            verify: (r) => {
+              assert(
+                rolled(r, "Bullseye Scatter Re-roll"),
+                "Bullseye re-rolls one Scatter on a Subpar Throw too"
               );
             },
           },

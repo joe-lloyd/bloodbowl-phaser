@@ -30,7 +30,8 @@ import { ArmourOperation } from "./ArmourOperation";
 import { BounceOperation } from "./BounceOperation";
 import { FinishActivationOperation } from "./FinishActivationOperation";
 import { bounceIfBallUnder, knockDownPlayer } from "./knockDown";
-import { clampToPitch } from "../rules/pitchBounds";
+import { scatterPath } from "../rules/scatter";
+import { teamMateScatter } from "./teamMateScatter";
 import { CrowdInjuryOperation } from "./CrowdInjuryOperation";
 import { trapdoorOpens } from "../inducements/matchInducements";
 import { weatherEffects } from "../rules/weather";
@@ -151,9 +152,9 @@ export class ThrowTeammateOperation extends GameOperation {
     const hunger = this.alwaysHungry(context, thrower, teammate);
     if (hunger === "eaten") return;
 
-    const { fumbled, bullseye, superbThrow } =
+    const { fumbled, superbThrow } =
       hunger === "squirmed"
-        ? { fumbled: true, bullseye: false, superbThrow: false }
+        ? { fumbled: true, superbThrow: false }
         : this.passingTest(context, thrower, thrower.gridPosition);
 
     if (fumbled && this.mode === "kick") {
@@ -175,7 +176,7 @@ export class ThrowTeammateOperation extends GameOperation {
           lastOnPitch: thrower.gridPosition,
           swooped: false,
         }
-      : this.landingSquare(context, thrower, teammate, bullseye);
+      : await this.landingSquare(context, thrower, teammate, superbThrow);
     await this.throwTo(context, teammate, {
       ...flight,
       thrower,
@@ -437,7 +438,7 @@ export class ThrowTeammateOperation extends GameOperation {
     context: FlowContext,
     thrower: Player,
     from: Square
-  ): { fumbled: boolean; bullseye: boolean; superbThrow: boolean } {
+  ): { fumbled: boolean; superbThrow: boolean } {
     const { gameService, eventBus } = context;
     const opponents = gameService.getOpponents(thrower.teamId);
     const marking = gameService
@@ -463,11 +464,7 @@ export class ThrowTeammateOperation extends GameOperation {
       .getPassController()
       .testAccuracy(
         { player: thrower,passRange,markingOpponents: marking,extraModifier: extra+weatherEffects(gameService.getState().weather).passingAbility,rollName }      );
-    return {
-      fumbled: test.fumbled,
-      bullseye: test.accurate && hasSkill(thrower.skills, SkillType.BULLSEYE),
-      superbThrow: test.accurate,
-    };
+    return { fumbled: test.fumbled, superbThrow: test.accurate };
   }
 
   private async fumbleKick(
@@ -488,22 +485,13 @@ export class ThrowTeammateOperation extends GameOperation {
     this.finishLanding(gameService, context, carriedBall, "Fumbled Kick Team-mate");
   }
 
-  private landingSquare(
+  private async landingSquare(
     context: FlowContext,
     thrower: Player,
     teammate: Player,
-    bullseye: boolean
-  ): ThrownFlight {
+    superbThrow: boolean
+  ): Promise<ThrownFlight> {
     const { gameService, eventBus } = context;
-    if (bullseye) {
-      eventBus.emit(GameEventNames.SkillTriggered, {
-        playerId: thrower.id,
-        skill: SkillType.BULLSEYE,
-        effect: "Bullseye: a Superb Throw lands on target with no scatter",
-      });
-      const aim = clampToPitch({ x: this.aimX, y: this.aimY });
-      return { landing: aim, lastOnPitch: aim, swooped: false };
-    }
     const dice = gameService.getDiceController();
     if (this.swoopFacing) {
       eventBus.emit(GameEventNames.SkillTriggered, {
@@ -519,10 +507,13 @@ export class ThrowTeammateOperation extends GameOperation {
       if (!dir) throw new Error(`No Swoop direction for roll ${String(roll)}`);
       return flightAlong(this.aim(), swoopPath(this.aim(), dir, distance), true);
     }
-    const path = gameService
-      .getBallMovementController()
-      .scatter(this.aim(), "Team-mate Scatter");
-    return flightAlong(this.aim(), path, false);
+    const directions = await teamMateScatter(context, {
+      thrower,
+      teammate,
+      aim: this.aim(),
+      superbThrow,
+    });
+    return flightAlong(this.aim(), scatterPath(this.aim(), directions), false);
   }
 
   private aim(): Square {

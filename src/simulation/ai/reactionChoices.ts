@@ -36,6 +36,7 @@ import { roleSquares, roleValues, squareWorth } from "./repositionActivations";
 import { foulAt } from "./foulActivations";
 import { replacementDown } from "./replacementActivations";
 import { continuation } from "./activations";
+import { rerollsScatter } from "./bullseyeChoice";
 
 type Reaction = PendingOf<"reaction">;
 
@@ -246,6 +247,8 @@ export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
       return pending.square
         ? passRun(c, pending, pending.square)
         : kickoffRun(c, pending);
+    case SkillType.BULLSEYE:
+      return pending.scatter ? rerollsScatter(pending.scatter) : null;
     default:
       return null;
   }

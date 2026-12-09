@@ -9,6 +9,7 @@ import type {
   RerollSource,
   ReserveMoveDecisionRequest,
   CrossAssistDecisionRequest,
+  ScatterChoice,
   WizardSpell,
 } from "../types/decisions";
 import { type GameSnapshot } from "./serialization";
@@ -227,6 +228,7 @@ export type PendingDecision =
       prompt: string;
       opponentId?: string;
       square?: GridPosition;
+      scatter?: ScatterChoice;
     } | {
       type: "interception";
       chooserTeamId: string;

@@ -147,7 +147,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "An accurate Throw Team-mate lands exactly on the target square, with no scatter.",
+      "Throwing or kicking a team-mate, may re-roll one Scatter. A Superb Throw scatters 2 squares instead of 3. Needs Throw Team-mate or Kick Team-mate.",
   },
   Cannoneer: {
     kind: "skill",
@@ -800,7 +800,8 @@ export const SKILL_CATALOG = {
     usage: "active",
     compulsory: false,
     parameterForm: null,
-    description: "+1 to the Throw Team-mate or Kick Team-mate roll.",
+    description:
+      "+1 to the Throw Team-mate or Kick Team-mate roll. Needs Throw Team-mate or Kick Team-mate.",
   },
   "Squig Rage": {
     kind: "trait",
@@ -852,7 +853,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "Thrown without Bullseye, glides D6 squares from the target in a rolled direction instead of scattering, and re-rolls a failed landing.",
+      "When thrown, may glide D6 squares from the target in a rolled direction instead of scattering, and then re-rolls a failed landing.",
   },
   Tackle: {
     kind: "skill",

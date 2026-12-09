@@ -39,6 +39,12 @@ export interface RerollDecisionAnswer {
   source?: RerollSource;
 }
 
+export interface ScatterChoice {
+  aim: { x: number; y: number };
+  directions: number[];
+  step: number;
+}
+
 export interface ReactionDecisionRequest {
   type: "reaction";
 
@@ -49,6 +55,7 @@ export interface ReactionDecisionRequest {
   prompt: string;
   opponentId?: string;
   square?: { x: number; y: number };
+  scatter?: ScatterChoice;
 }
 
 export interface ReactionDecisionAnswer {

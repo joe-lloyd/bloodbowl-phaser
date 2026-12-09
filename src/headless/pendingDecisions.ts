@@ -30,6 +30,13 @@ export function requestedDecision(
         prompt: request.prompt,
         ...(request.opponentId !== undefined && { opponentId: request.opponentId }),
         ...(request.square !== undefined && { square: { ...request.square } }),
+        ...(request.scatter !== undefined && {
+          scatter: {
+            aim: { ...request.scatter.aim },
+            directions: [...request.scatter.directions],
+            step: request.scatter.step,
+          },
+        }),
       };
     case "bite-target":
       return {
