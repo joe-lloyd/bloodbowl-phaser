@@ -28,7 +28,7 @@ export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "
   "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
-  pitch: PhasePitch;
+  pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget">;
   tweens: SceneTweens;
   add: { graphics(options?: Phaser.Types.GameObjects.Graphics.Options): Graphics };
   cameras: { main: Commands<Pick<Phaser.Cameras.Scene2D.Camera, "shake">> };

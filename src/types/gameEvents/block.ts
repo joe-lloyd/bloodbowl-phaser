@@ -4,6 +4,7 @@ import { type BlockResult } from "../../services/BlockResolutionService";
 export interface BlockGameEvents {
   [GameEventNames.BlockDiceKept]: import("../../services/BlockResolutionService").BlockRollData;
   [GameEventNames.BlockDiceRolled]: import("../../services/BlockResolutionService").BlockRollData;
+  [GameEventNames.BlockResultChosen]: { attackerId: string; defenderId: string };
 
   [GameEventNames.ArmorRolled]: {
     playerId: string;

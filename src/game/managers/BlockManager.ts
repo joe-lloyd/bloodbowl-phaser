@@ -443,6 +443,7 @@ export class BlockManager extends BlockPushChain {
     result: BlockResult
   ): Promise<void> {
     this.pendingBlockRoll = null;
+    this.eventBus.emit(GameEventNames.BlockResultChosen, { attackerId, defenderId });
     const isFrenzyExtra = this.frenzyExtraFor === attackerId;
     const attacker = this.getPlayerById(attackerId);
     const defender = this.getPlayerById(defenderId);
