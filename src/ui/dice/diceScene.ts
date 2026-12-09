@@ -52,18 +52,25 @@ type Control = Pick<DiceThrow, "mark" | "stop" | "hurry"> & {
   still?: () => string | null;
 };
 
+function diceOf(thrown: DiceRoll | readonly DiceRoll[] | CoinToss): readonly DiceRoll[] {
+  if (!("kind" in thrown)) return thrown;
+  return thrown.kind === "coin" ? [] : [thrown];
+}
+
 export function playRoll(
   host: HTMLElement,
-  roll: DiceRoll | CoinToss,
+  thrown: DiceRoll | readonly DiceRoll[] | CoinToss,
   opts: { sound: boolean }
 ): DiceThrow {
+  const toss = "kind" in thrown && thrown.kind === "coin" ? thrown : null;
+  const rolls = diceOf(thrown);
   const pickers: ((index: number) => void)[] = [];
   let marked: number | null = null;
   let control: Control | null = null;
   let stopped = false;
   let hurried = false;
   const landed = shared.lane.then(() => {
-    if (stopped) return roll.kind === "coin" ? [roll.side] : roll.values;
+    if (stopped) return toss ? [toss.side] : rolls.flatMap((roll) => roll.values);
     const hooks = {
       pick: (index: number) => {
         for (const listener of pickers) {
@@ -78,11 +85,11 @@ export function playRoll(
       },
     };
     shared.showing?.stop();
-    return roll.kind === "coin"
-      ? throwCoin({ host, toss: roll, sound: opts.sound, ready: hooks.ready })
+    return toss
+      ? throwCoin({ host, toss, sound: opts.sound, ready: hooks.ready })
       : throwDice({
           host,
-          roll,
+          rolls,
           sound: opts.sound,
           ...hooks,
         });

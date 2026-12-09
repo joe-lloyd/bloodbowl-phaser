@@ -233,23 +233,25 @@ function settledFace(body: CANNON.Body, kind: DiceKind): number {
   return dot > 0.97 ? face : -1;
 }
 
-function attemptThrow(count: number, kind: DiceKind): Throw {
+function attemptThrow(kinds: readonly DiceKind[]): Throw {
   const tray = createTray();
   const impacts: Throw["impacts"] = [];
   const frames: DieFrame[][] = [];
   const onImpact = (speed: number) => {
     impacts.push({ frame: frames.length, strength: Math.min(1, speed / 12) });
   };
-  const dice = Array.from({ length: count }, (_, index) =>
-    createDie({ tray, index, count, kind, onImpact })
-  );
-  animatePhysics(tray.world, dice, frames);
-  return { frames, impacts, ups: dice.map((body) => settledFace(body, kind)) };
+  const count = kinds.length;
+  const dice = kinds.map((kind, index) => ({
+    kind,
+    body: createDie({ tray, index, count, kind, onImpact }),
+  }));
+  animatePhysics(tray.world, dice.map(({ body }) => body), frames);
+  return { frames, impacts, ups: dice.map(({ body, kind }) => settledFace(body, kind)) };
 }
 
-export function simulate(count: number, kind: DiceKind = "d6"): Throw {
+export function simulate(kinds: readonly DiceKind[]): Throw {
   for (let attempt = 0; attempt < 12; attempt++) {
-    const result = attemptThrow(count, kind);
+    const result = attemptThrow(kinds);
     if (result.ups.every((face) => face >= 0)) return result;
   }
   throw new Error("dice would not settle");

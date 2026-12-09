@@ -37,6 +37,16 @@ export function toDice(event: RollEvent): Omit<DiceRoll, "team"> | null {
     : null;
 }
 
+export const ROLLED_TOGETHER: readonly (readonly [string, string])[] = [
+  ["Kickoff Deviate Direction", "Kickoff Deviate Distance"],
+  ["Throw-in Direction", "Throw-in Distance"],
+  ["Wall Ricochet Direction", "Wall Ricochet Distance"],
+];
+
+export function rolledTogether(first: string | undefined, then: string | undefined): boolean {
+  return ROLLED_TOGETHER.some(([a, b]) => a === first && b === then);
+}
+
 export function teamLook(teamId?: string): DiceTeam | null {
   if (!ServiceContainer.isInitialized()) return null;
   const { gameService } = ServiceContainer.getInstance();

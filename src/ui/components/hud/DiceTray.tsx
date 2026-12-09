@@ -5,7 +5,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { diceTrayStage } from "./diceTrayStage";
 import { PhoneDice } from "./PhoneDice";
-import { DiceTrayController, type Queued } from "./diceTrayController";
+import { DiceTrayController, trayValues, type Queued } from "./diceTrayController";
 export function DiceTray({ eventBus }: { eventBus: EventBus }) {
   const host = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<Queued | null>(null);
@@ -28,7 +28,7 @@ function DiceTrayView({
   eventBus: EventBus;
 }) {
   const color = current
-    ? "#" + current.roll.team.primary.toString(16).padStart(6, "0")
+    ? "#" + current.rolls[0].team.primary.toString(16).padStart(6, "0")
     : undefined;
   const phone = useMediaQuery(PHONE_QUERY);
   if (phone)
@@ -125,7 +125,7 @@ function FlatDice({
                 {label}
               </button>
             ))
-          : roll.roll.values.map((value, index) => (
+          : trayValues(roll).map((value, index) => (
               <span
                 key={index}
                 data-flat-die
