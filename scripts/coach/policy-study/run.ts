@@ -23,6 +23,7 @@ import { replayStudyTrace } from "../catalogue-study/replay";
 import {
   candidateFor,
   frozenOpponent,
+  cutsBySide,
   readCandidateKind,
   readHardSamples,
 } from "./candidate";
@@ -154,13 +155,12 @@ const hardSamples = readHardSamples(flag("hard-samples", ""), {
   opponent,
 });
 
-const cutAtHandOver = args.includes("--hand-over-cut");
 const candidateHardSamples = readHardSamples(flag("candidate-hard-samples", ""), {
   candidate: candidateKind,
   opponent: "none",
 });
-if ((cutAtHandOver || candidateHardSamples !== null) && candidateKind !== "hard")
-  throw new Error("--hand-over-cut and --candidate-hard-samples need a Hard candidate");
+if (candidateHardSamples !== null && candidateKind !== "hard")
+  throw new Error("--candidate-hard-samples needs a Hard candidate");
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -185,7 +185,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    { samples: candidateHardSamples ?? hardSamples, cutAtHandOver }
+    candidateHardSamples ?? hardSamples
   );
 
 function atomic(file: string, data: unknown) {
@@ -287,7 +287,7 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
-  "cutAtHandOver",
+  "handOverCut",
   "candidateHardSamples",
   "apothecaries",
   "jobs",
@@ -324,13 +324,16 @@ async function frozenFormats(): Promise<FormatActivator | null> {
   return module;
 }
 
-if (args.includes("--worker")) {
-  const tree: unknown = {
+async function frozenTree(): Promise<unknown> {
+  return {
     ...(await import(frozenUrl("src/simulation/commands/shared.ts"))),
     ...(await import(frozenUrl("src/simulation/ai/search.ts"))),
   };
+}
+
+if (args.includes("--worker")) {
   const legacy: Coach = {
-    ...frozenOpponent(tree, opponent, hardSamples),
+    ...frozenOpponent(await frozenTree(), opponent, hardSamples),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -498,7 +501,10 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
-    ...(cutAtHandOver && { cutAtHandOver }),
+    handOverCut: cutsBySide(await frozenTree(), {
+      candidate: candidateKind,
+      opponent,
+    }),
     ...(candidateHardSamples !== null && { candidateHardSamples }),
     ...(apothecaries && { apothecaries }),
     workers,

@@ -34,4 +34,4 @@ For held-out declarations from `roots.jsonl`, compares a 32-sample Hard search w
 
 ## Lab
 
-`policy-study/run.ts --candidate hard --opponent hard --hand-over-cut --candidate-hard-samples 12 --hard-samples 4` plays the candidate's Hard with the cut at 12 samples against the frozen Hard with full replies at 4, which is equal time.
+The cut's lab played the candidate's Hard with the cut at 12 samples against the frozen Hard with full replies at 4, which is equal time. It used a `--hand-over-cut` flag, since removed: `policy-study/run.ts` now gives each Hard side its own tree's cut.
