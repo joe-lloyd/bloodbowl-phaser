@@ -407,6 +407,43 @@ function playoutRound(
   };
 }
 
+const PROBE_SAMPLES = 2;
+
+const allTied = (rows: number[][]) =>
+  rows.every((row) => row.every((score) => score === row[0]));
+
+type PlaySamples<T> = (
+  alive: ScoredOption<T>[],
+  count: number
+) => Promise<number[][] | null>;
+
+interface Rounds<T> {
+  play: PlaySamples<T>;
+  baseline: ScoredOption<T>;
+  first: number;
+  later: number;
+  late: () => boolean;
+}
+
+async function playRounds<T>(
+  start: ScoredOption<T>[],
+  rounds: Rounds<T>
+): Promise<ScoredOption<T>[]> {
+  let alive = start;
+  for (let round = 0; alive.length > 1 && !rounds.late(); round++) {
+    const count = round === 0 ? rounds.first : rounds.later;
+    if (!(await rounds.play(alive, count))) break;
+    alive = contenders(alive, rounds.baseline);
+    if (alive.length === 2 && round > 0) break;
+  }
+  return alive;
+}
+
+function bestOf<T>(alive: ScoredOption<T>[], baseline: ScoredOption<T>): T {
+  const rival = [...alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;
+  return mean(rival) > mean(baseline) ? rival.option : baseline.option;
+}
+
 async function searchAmong<T extends SearchOption>(
   context: SearchContext,
   options: readonly [T, ...T[]],
@@ -416,29 +453,36 @@ async function searchAmong<T extends SearchOption>(
     budget.deadlineMs === undefined
       ? undefined
       : Date.now() + budget.deadlineMs;
-  const late = () => pastDeadline(deadlineAt);
   const base = context.rng.int(2_147_483_647);
-  const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
-  let alive = [
-    baseline,
-    ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
-  ];
   let sampleAt = 0;
-  for (let round = 0; alive.length > 1 && !late(); round++) {
-    const samples = round === 0 ? budget.samples : budget.samples * 2;
-    const seeds = Array.from({ length: samples }, () =>
+  const play: PlaySamples<T> = async (alive, count) => {
+    if (count === 0) return [];
+    const seeds = Array.from({ length: count }, () =>
       sampleSeed(base, sampleAt++)
     );
     const rows = await playouts(
       playoutRound(context, alive, { seeds, deadlineAt })
     );
     addRoundScores(alive, rows);
-    if (rows.length < seeds.length) break;
-    alive = contenders(alive, baseline);
-    if (alive.length === 2 && round > 0) break;
-  }
-  const rival = [...alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;
-  return mean(rival) > mean(baseline) ? rival.option : baseline.option;
+    return rows.length === seeds.length ? rows : null;
+  };
+  const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
+  const alive = [
+    baseline,
+    ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
+  ];
+  const probe = Math.min(PROBE_SAMPLES, budget.samples);
+  const probed = await play(alive, probe);
+  if (!probed) return bestOf(alive, baseline);
+  if (allTied(probed)) return baseline.option;
+  const kept = await playRounds(alive, {
+    play,
+    baseline,
+    first: budget.samples - probe,
+    later: budget.samples * 2,
+    late: () => pastDeadline(deadlineAt),
+  });
+  return bestOf(kept, baseline);
 }
 
 interface SearchPolicy {

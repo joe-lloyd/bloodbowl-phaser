@@ -518,7 +518,7 @@ describe("the shortlist Hard searches", () => {
   });
 });
 
-describe("the second round of a search", () => {
+describe("the rounds of a search", () => {
   interface Roles {
     plan: number;
     leader: number;
@@ -526,12 +526,12 @@ describe("the second round of a search", () => {
   }
   const roundsWhen = async (score: (roles: Roles) => Map<number, number>) => {
     const { context, planned } = await declaration();
-    const asked: number[][] = [];
+    const asked: { indices: number[]; samples: number }[] = [];
     let roles: Roles | undefined;
     const choice = await createSearchCoach({
       budget: { samples: 4, options: 4 },
       playouts: ({ indices, seeds }) => {
-        asked.push([...indices]);
+        asked.push({ indices: [...indices], samples: seeds.length });
         const rivals = indices.filter((index) => index !== planned.index);
         roles ??= {
           plan: planned.index,
@@ -544,27 +544,38 @@ describe("the second round of a search", () => {
         );
       },
     }).choose(context);
-    return { asked, choice: choice.index, roles: fixtureValue(roles) };
+    return {
+      asked: asked.map(({ indices, samples }) => [indices.length, samples]),
+      last: asked.at(-1)?.indices,
+      choice: choice.index,
+      roles: fixtureValue(roles),
+    };
   };
+
+  it("keeps the planner's choice when every rival ties it on the first two samples", async () => {
+    const { asked, choice, roles } = await roundsWhen(() => new Map());
+
+    expect(asked).toEqual([[4, 2]]);
+    expect(choice).toBe(roles.plan);
+  });
 
   it("keeps the planner's choice after the first round when no rival leads it", async () => {
     const { asked, choice, roles } = await roundsWhen(
       ({ plan, trailer }) => new Map([[plan, 1], [trailer, 0.5]])
     );
 
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toHaveLength(4);
+    expect(asked).toEqual([[4, 2], [4, 2]]);
     expect(choice).toBe(roles.plan);
   });
 
   it("plays the second round only for the rivals that lead the planner's choice", async () => {
-    const { asked, choice, roles } = await roundsWhen(
+    const { asked, last, choice, roles } = await roundsWhen(
       ({ plan, leader, trailer }) =>
         new Map([[leader, 2], [plan, 1], [trailer, 0.5]])
     );
 
-    expect(asked[0]).toHaveLength(4);
-    expect(asked[1]).toEqual([roles.leader, roles.plan]);
+    expect(asked).toEqual([[4, 2], [4, 2], [2, 8]]);
+    expect(last).toEqual([roles.leader, roles.plan]);
     expect(choice).toBe(roles.leader);
   });
 });
