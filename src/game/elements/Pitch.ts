@@ -52,8 +52,8 @@ interface JumpFan {
 
 export type SquareMarker = Phaser.GameObjects.Polygon;
 
-type TargetLayer = "kick" | "otherCoach";
-const TARGET_LAYER: Record<TargetLayer, string> = { kick: "kick_target", otherCoach: "other_coach_target" };
+type TargetLayer = "ball" | "otherCoach";
+const TARGET_LAYER: Record<TargetLayer, string> = { ball: "ball_landing", otherCoach: "other_coach_target" };
 
 export const BITE_TARGET_LAYER = "bite_target";
 
@@ -154,7 +154,7 @@ export class Pitch {
   }
 
   private readonly targetTiles: Record<TargetLayer, { square: GridPosition; tile: Phaser.GameObjects.Container }[]> = {
-    kick: [],
+    ball: [],
     otherCoach: [],
   };
 
@@ -173,13 +173,13 @@ export class Pitch {
     this.targetTiles[layer] = tiles.filter(({ square }) => !leaves(square));
   }
 
-  public markKickTarget(square: GridPosition): void {
-    this.clearKickTarget();
-    this.drawTargets("kick", [square], "ball");
+  public markBallLanding(square: GridPosition): void {
+    this.clearBallLanding();
+    this.drawTargets("ball", [square], "ball");
   }
 
-  public clearKickTarget(landed = false): void {
-    this.clearTargets("kick", landed);
+  public clearBallLanding(landed = false): void {
+    this.clearTargets("ball", landed);
   }
 
   public markOtherCoachTarget({ tone, targets }: { tone: TargetTone; targets: GridPosition[] }): void {

@@ -288,7 +288,7 @@ export interface IGameService {
   ): Promise<boolean>;
 
   attemptPickup(player: Player, position: { x: number; y: number }): boolean;
-  throwInBall(from: { x: number; y: number }, flight: ThrowInFlight): void;
+  throwInBall(from: { x: number; y: number }, flight: ThrowInFlight): Promise<void>;
 
   followUpPush(
     attackerId: string,

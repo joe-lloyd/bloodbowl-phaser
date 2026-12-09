@@ -61,8 +61,7 @@ class ThrowInOperation extends GameOperation {
 
   execute(context: FlowContext): Promise<void> {
     context.eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
-    context.gameService.throwInBall(this.from, this.flight);
-    return Promise.resolve();
+    return context.gameService.throwInBall(this.from, this.flight);
   }
 }
 

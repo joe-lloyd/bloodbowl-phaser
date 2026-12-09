@@ -5,6 +5,7 @@ import {
   waitForCoach,
 } from "../core/GameFlowManager";
 import { GameEventNames } from "../../types/events";
+import type { BallFlight } from "../../types/gameEvents/kickoff";
 
 const presentationIds = { counter: 0 };
 
@@ -49,4 +50,13 @@ export function awaitCoach(
   return waitForCoach(delay, answered, headlessGuardMs).finally(() => {
     eventBus.off(GameEventNames.UI_PresentationAcknowledged, onAck);
   });
+}
+
+const BALL_FLIGHT_TIMEOUT_MS = 6000;
+
+export function presentBallFlight(eventBus: IEventBus, delay: DelayProvider, flight: BallFlight): Promise<void> {
+  const presentationId = nextPresentationId("ball-flight");
+  const shown = awaitPresentation(eventBus, delay, presentationId, BALL_FLIGHT_TIMEOUT_MS);
+  eventBus.emit(GameEventNames.BallFlight, { ...flight, presentationId });
+  return shown;
 }

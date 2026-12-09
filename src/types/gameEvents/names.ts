@@ -65,6 +65,7 @@ export const GameEventNames = {
   PlayerClimbedOutOfPit: "playerClimbedOutOfPit",
   BallHitWall: "ballHitWall",
   BallThrownIn: "ballThrownIn",
+  BallFlight: "ballFlight",
   DriveEnded: "driveEnded",
   BallPickup: "ballPickup",
   WeatherChanged: "weatherChanged",

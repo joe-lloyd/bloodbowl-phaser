@@ -103,7 +103,7 @@ export class BounceOperation extends GameOperation {
 
     if (!isOnPitch(bounced)) {
       eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
-      gameService.throwInBall(this.startPosition, {
+      await gameService.throwInBall(this.startPosition, {
         ball,
         toward: bounced,
         kickoff: this.kickoff,
