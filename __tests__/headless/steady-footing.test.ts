@@ -191,6 +191,7 @@ describe("Steady Footing block knockdowns, November 2026 errata", () => {
         resultType: type,
         followUp: false,
       });
+      await game.execute({ type: "choose-follow-up", followUp: false });
       expect(fixtureValue(defender).gridPosition).toEqual({ x: 7, y: 5 });
       expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
       expect(rolls.filter((name) => name.startsWith("Steady Footing"))).toEqual(
