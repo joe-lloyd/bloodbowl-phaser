@@ -913,9 +913,12 @@ and the search stops there. After the first round only the better half plays
 on, and only the rivals in it that lead the planner's choice. When none leads,
 the search ends there. The planner's choice stands unless a rival beats it.
 
-Over 2,198 logged Hard searches in the four game types, the probe and the
-early end together saved 14% of playout time and changed 91 choices, all
-back to the planner's.
+Over 2,198 logged Hard searches in the four game types, played with the
+full reply, the probe and the early end together saved 14% of playout time
+and changed 91 choices, all back to the planner's. In a 320-game Hard pilot
+at 4 samples with the cut on both sides, they took Hard's coach time from
+29 to 24 seconds a game and scored −0.16 points share, −4.22 to +4.06, with
+no game type wholly below zero.
 
 Scoring at the end of our own turn lost to the plain planner, 3 won, 12 drawn,
 9 lost in 24 games: it could not see what an exposed carrier would suffer.
