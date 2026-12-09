@@ -40,7 +40,7 @@ const sewerPitch = () =>
 const throwInOf = async (format: MatchFormat, dice: number[]) => {
   const { game, rolls } = pitchGame({ format });
   forceDice(game.ctx.rng, dice);
-  game.ctx.gameService.throwInBall({ x: 0, y: 3 }, { ball: 0, toward: { x: -1, y: 3 } });
+  await game.ctx.gameService.throwInBall({ x: 0, y: 3 }, { ball: 0, toward: { x: -1, y: 3 } });
   await game.ctx.gameService.getFlowContext().flowManager.whenIdle();
   return { at: game.ctx.gameService.getState().balls[0].at, rolls };
 };
