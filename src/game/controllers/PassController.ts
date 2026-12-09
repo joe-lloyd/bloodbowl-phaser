@@ -7,6 +7,7 @@ import type { BallMovementController } from "./BallMovementController";
 import type { DiceController } from "./DiceController";
 import { isOnPitch, rulerCrossesStall } from "../rules/pitchSquares";
 import { settleOffObstacle } from "../rules/ballFlight";
+import { fumbles } from "../rules/rollTargets";
 import { withRerollOffer } from "../skills";
 import { GameConfig } from "../../config/GameConfig";
 
@@ -152,7 +153,11 @@ export class PassController {
       { reason: rollName,target,modifier: modifiers,playerName: player.playerName }    );
     const roll = check.roll;
 
-    const fumbled = roll === 1 || (roll !== 6 && roll + modifiers <= 1);
+    const fumbled = fumbles(
+      roll,
+      modifiers,
+      rollName === "Pass" ? "pass" : "throw"
+    );
 
     return {
       success: check.success || !fumbled,

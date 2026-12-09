@@ -121,7 +121,11 @@ function throwOdds(c: Context, thrower: Player, target: Square) {
     range.modifier -
     markers(c, thrower) +
     weatherEffects(c.board.weather).passingAbility;
-  const [accurate, fumble] = accuracyCounts(thrower.stats.PA, modifier);
+  const [accurate, fumble] = accuracyCounts(
+    thrower.stats.PA,
+    modifier,
+    "pass"
+  );
   return {
     accurate: accurate / 6,
     scatter: (6 - accurate - fumble) / 6,

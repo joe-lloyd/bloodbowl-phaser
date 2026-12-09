@@ -1,6 +1,6 @@
 import { activeRules } from "../variants/activeMatch";
 import type { DiceController } from "./DiceController";
-import { isOnPitch } from "../rules/pitchSquares";
+import { d8Offset, scatterPath } from "../rules/scatter";
 
 type MovementDice = Pick<DiceController, "rollD8" | "rollMultipleD8" | "rollD3" | "rollD6" | "rollLowerOf2D6">;
 
@@ -23,18 +23,10 @@ export class BallMovementController {
     rollType: "Scatter" | "Team-mate Scatter" = "Scatter",
     squares = 3
   ): { x: number; y: number }[] {
-    const path: { x: number; y: number }[] = [];
-    let currentPos = { ...position };
-
-    const rolls = this.diceController.rollMultipleD8(rollType, squares);
-
-    for (const direction of rolls) {
-      currentPos = this.calculateOffsetPosition(currentPos, direction, 1);
-      path.push(currentPos);
-      if (!isOnPitch(currentPos)) break;
-    }
-
-    return path;
+    return scatterPath(
+      position,
+      this.diceController.rollMultipleD8(rollType, squares)
+    );
   }
 
   public deviate(
@@ -53,7 +45,7 @@ export class BallMovementController {
       ? this.diceController.rollD3("Kickoff Deviate Distance (Kick)", teamId)
       : this.kickDistance(teamId);
 
-    return this.calculateOffsetPosition(position, direction, distance);
+    return d8Offset(position, direction, distance);
   }
 
   private kickDistance(teamId?: string): number {
@@ -67,55 +59,6 @@ export class BallMovementController {
     reason: string
   ): { x: number; y: number } {
     const direction = this.diceController.rollD8(reason);
-    return this.calculateOffsetPosition(position, direction, 1);
-  }
-
-  private calculateOffsetPosition(
-    start: { x: number; y: number },
-    direction: number,
-    distance: number
-  ): { x: number; y: number } {
-    let dx = 0;
-    let dy = 0;
-
-    switch (direction) {
-      case 1:
-        dx = -1;
-        dy = -1;
-        break;
-      case 2:
-        dx = 0;
-        dy = -1;
-        break;
-      case 3:
-        dx = 1;
-        dy = -1;
-        break;
-      case 4:
-        dx = -1;
-        dy = 0;
-        break;
-      case 5:
-        dx = 1;
-        dy = 0;
-        break;
-      case 6:
-        dx = -1;
-        dy = 1;
-        break;
-      case 7:
-        dx = 0;
-        dy = 1;
-        break;
-      case 8:
-        dx = 1;
-        dy = 1;
-        break;
-    }
-
-    return {
-      x: start.x + dx * distance,
-      y: start.y + dy * distance,
-    };
+    return d8Offset(position, direction, 1);
   }
 }

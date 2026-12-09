@@ -186,7 +186,14 @@ const SPECIAL_ACTION_TRAITS: readonly SkillType[] = [
   SkillType.STAB,
 ];
 
+const THROWS_TEAM_MATES: readonly SkillType[] = [
+  SkillType.THROW_TEAM_MATE,
+  SkillType.KICK_TEAM_MATE,
+];
+
 const NEEDS_ONE_OF: Partial<Record<SkillType, readonly SkillType[]>> = {
+  [SkillType.BULLSEYE]: THROWS_TEAM_MATES,
+  [SkillType.STRONG_ARM]: THROWS_TEAM_MATES,
   [SkillType.SABOTEUR]: [SkillType.SECRET_WEAPON],
   [SkillType.VIOLENT_INNOVATOR]: SPECIAL_ACTION_TRAITS,
 };

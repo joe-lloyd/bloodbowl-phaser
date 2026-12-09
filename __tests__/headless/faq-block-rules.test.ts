@@ -171,27 +171,17 @@ describe("Grab", () => {
     expect(triggered(SkillType.GRAB)).toEqual([]);
   });
 
-  it("stops the target using Sidestep on a Block", async () => {
-    const { pushed } = await grabPush(
-      grabScenario([SkillType.SIDESTEP]),
-      "block"
-    );
+  it.each(["block", "blitz"] as const)(
+    "stops the target using Sidestep on a %s",
+    async (action) => {
+      const { pushed } = await grabPush(
+        grabScenario([SkillType.SIDESTEP]),
+        action
+      );
 
-    expect(pushed.pendingDecision).toMatchObject({ type: "push-direction" });
-  });
-
-  it("lets the target use Sidestep on a Blitz", async () => {
-    const { pushed, defender } = await grabPush(
-      grabScenario([SkillType.SIDESTEP]),
-      "blitz"
-    );
-
-    expect(pushed.pendingDecision).toMatchObject({
-      type: "reaction",
-      playerId: fixtureValue(defender).id,
-      skill: SkillType.SIDESTEP,
-    });
-  });
+      expect(pushed.pendingDecision).toMatchObject({ type: "push-direction" });
+    }
+  );
 
   it("lets a chain-pushed player use Sidestep", async () => {
     const setup = grabScenario();

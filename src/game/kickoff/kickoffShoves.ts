@@ -8,23 +8,6 @@ export interface PitchMove {
   to: Square;
 }
 
-const D8_STEPS: readonly Square[] = [
-  { x: -1, y: -1 },
-  { x: 0, y: -1 },
-  { x: 1, y: -1 },
-  { x: -1, y: 0 },
-  { x: 1, y: 0 },
-  { x: -1, y: 1 },
-  { x: 0, y: 1 },
-  { x: 1, y: 1 },
-];
-
-export function d8Step(direction: number): Square {
-  const step = D8_STEPS[direction - 1];
-  if (!step) throw new Error(`Invalid D8 direction: ${String(direction)}`);
-  return step;
-}
-
 export function ownEndZoneStep(teamIsTeam1: boolean): number {
   return teamIsTeam1 ? -1 : 1;
 }

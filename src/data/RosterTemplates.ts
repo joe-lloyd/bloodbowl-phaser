@@ -164,11 +164,12 @@ const BRETONIAN_ROSTER: TeamRoster = {
     {
       positionName: "Bretonian Knight Catcher",
       keywords: [PositionKeyWord.CATCHER, RaceKeyWord.HUMAN],
-      cost: 85_000,
+      cost: 90_000,
       stats: { MA: 7, ST: 3, AG: 3, PA: 4, AV: 9 },
       skills: [
         getSkill(SkillType.CATCH),
         getSkill(SkillType.DAUNTLESS),
+        getSkill(SkillType.HIT_AND_RUN),
         getSkill(SkillType.NERVES_OF_STEEL),
       ],
       maxAllowed: 2,
@@ -192,8 +193,8 @@ const BRETONIAN_ROSTER: TeamRoster = {
     {
       positionName: "Grail Knight",
       keywords: [PositionKeyWord.BLITZER, RaceKeyWord.HUMAN],
-      cost: 95_000,
-      stats: { MA: 7, ST: 3, AG: 3, PA: 4, AV: 10 },
+      cost: 100_000,
+      stats: { MA: 7, ST: 4, AG: 3, PA: 4, AV: 10 },
       skills: [
         getSkill(SkillType.BLOCK),
         getSkill(SkillType.DAUNTLESS),
@@ -755,7 +756,7 @@ const DWARF_ROSTER: TeamRoster = {
         RaceKeyWord.DWARF,
         PositionKeyWord.SPECIAL,
       ],
-      cost: 170_000,
+      cost: 120_000,
       stats: { MA: 5, ST: 7, AG: 5, PA: 6, AV: 11 },
       skills: [
         getSkill(SkillType.BREAK_TACKLE),
@@ -2273,8 +2274,12 @@ const ORC_ROSTER: TeamRoster = {
         getSkill(SkillType.UNSTEADY),
       ],
       maxAllowed: 2,
-      primary: [SkillCategory.GENERAL, SkillCategory.STRENGTH],
-      secondary: [SkillCategory.AGILITY, SkillCategory.DEVIOUS],
+      primary: [SkillCategory.STRENGTH],
+      secondary: [
+        SkillCategory.AGILITY,
+        SkillCategory.DEVIOUS,
+        SkillCategory.GENERAL,
+      ],
     },
     {
       positionName: "Untrained Troll",

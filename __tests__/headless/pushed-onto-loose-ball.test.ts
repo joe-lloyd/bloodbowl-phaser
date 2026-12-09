@@ -5,7 +5,6 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { PlayerStatus } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
-import { SkillType } from "../../src/types/Skills";
 import { forceDice } from "../utils/test-helpers";
 import { declareBlock } from "../utils/headless-session";
 
@@ -143,12 +142,10 @@ async function pushDefender({
   defenderAt,
   ball,
   result,
-  skills = [],
 }: {
   defenderAt: { x: number; y: number };
   ball: { x: number; y: number };
   result: "push" | "pow";
-  skills?: SkillType[];
 }) {
   for (let seed = 1; seed < 200; seed++) {
     const game = new HeadlessGame({
@@ -167,7 +164,7 @@ async function pushDefender({
             { playerIndex: 1, x: 18, y: 9 },
           ],
           team2Placements: [
-            { playerIndex: 0, ...defenderAt, stats: { ST: 2 }, skills },
+            { playerIndex: 0, ...defenderAt, stats: { ST: 2 } },
           ],
           ballPosition: ball,
           ...RECEIVING_TURN,
@@ -193,20 +190,6 @@ async function pushDefender({
 }
 
 describe("a push onto a loose ball, further cases", () => {
-
-  it("bounces it when Steady Footing keeps a POW defender standing", async () => {
-    const { events, game } = await pushDefender({
-      defenderAt: { x: 8, y: 5 },
-      ball: { x: 7, y: 5 },
-      result: "pow",
-      skills: [SkillType.STEADY_FOOTING],
-    });
-    expect(fixtureValue(game.ctx.teams[1].players[0]).status).toBe(
-      PlayerStatus.ACTIVE
-    );
-    expect(events).toContain("Bounce Direction");
-  });
-
   it("does not score for a player pushed onto it in their end zone", async () => {
     const { game, events } = await pushDefender({
       defenderAt: { x: 1, y: 5 },

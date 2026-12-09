@@ -78,7 +78,7 @@ best multi-turn use. The [policy study](../../scripts/coach/policy-study/README.
 describes the frozen-generation comparison and remaining tactical modules.
 
 Throw Team-mate prices every Quick or Short aim over the engine's own dice:
-the Passing Ability Test, three Scatter rolls or a Bullseye, the Landing roll,
+the Passing Ability Test, three Scatter rolls or two for a Superb Bullseye throw, the Landing roll,
 crashes and Always Hungry. A thrown carrier who lands in the end zone scores.
 One who lands short and has not acted may run in, so a goblin thrown from ten
 squares out can still score that turn. On the last turn a dropped ball costs

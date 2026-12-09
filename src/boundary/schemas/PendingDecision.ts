@@ -10,6 +10,12 @@ import { crossAssistDecisionRequestSchema } from "./CrossAssistDecisionRequest";
 import { apothecaryRequestFields } from "./ApothecaryDecisionRequest";
 import type { PendingDecision } from "../../headless/protocol";
 
+const scatterChoiceSchema = z.object({
+  aim: gridPositionSchema,
+  directions: z.number().int().min(1).max(8).array(),
+  step: z.number().int().min(0),
+});
+
 const flagSchema = z.union([z.literal(false), z.literal(true)]);
 
 const blockChoiceStageSchema = z.union([
@@ -87,6 +93,7 @@ export const pendingDecisionSchema: z.ZodType<PendingDecision> = z.union([
     prompt: z.string(),
     opponentId: z.string().exactOptional(),
     square: gridPositionSchema.exactOptional(),
+    scatter: scatterChoiceSchema.exactOptional(),
   }),
   z.looseObject({
     type: z.literal("bite-target"),

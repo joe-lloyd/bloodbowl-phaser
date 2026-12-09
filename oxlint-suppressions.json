@@ -1907,14 +1907,11 @@
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 6
     },
     "no-implicit-coercion": {
-      "count": 6
+      "count": 5
     },
     "typescript/consistent-type-assertions": {
       "count": 1

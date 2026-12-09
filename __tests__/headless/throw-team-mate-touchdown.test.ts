@@ -17,7 +17,7 @@ function scenario(ball?: { x: number; y: number }): Scenario {
           playerIndex: 0,
           x: 15,
           y: 5,
-          skills: [SkillType.THROW_TEAM_MATE, SkillType.BULLSEYE],
+          skills: [SkillType.THROW_TEAM_MATE],
         },
         { playerIndex: 1, x: 16, y: 5, skills: [SkillType.RIGHT_STUFF] },
         { playerIndex: 2, x: 10, y: 1 },
@@ -31,9 +31,11 @@ function scenario(ball?: { x: number; y: number }): Scenario {
   };
 }
 
-const LANDS_ON_TARGET_SEED = 5;
+const SCORES_SEED = 122;
 
-const LANDS_SHORT_SEED = 5;
+const LANDS_SHORT_SEED = 49;
+
+const LANDS_ON_BALL_SEED = 254;
 
 const FALLS_IN_END_ZONE_SEED = 12;
 
@@ -41,7 +43,7 @@ async function throwCarrier(
   aimX: number,
   options: { seed?: number; ball?: { x: number; y: number } }
 ) {
-  const { seed = LANDS_ON_TARGET_SEED, ball } = options;
+  const { seed = SCORES_SEED, ball } = options;
   const game = new HeadlessGame({ scenario: scenario(ball), seed });
   const { response } = await declineRerolls(
     game,
@@ -81,7 +83,7 @@ describe("Throw Team-mate touchdown", () => {
 
   it("does not score for a player without the ball who lands on it in the end zone", async () => {
     const snapshot = await throwCarrier(19, {
-      seed: LANDS_ON_TARGET_SEED,
+      seed: LANDS_ON_BALL_SEED,
       ball: { x: 19, y: 5 },
     });
 
