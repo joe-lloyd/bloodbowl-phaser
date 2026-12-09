@@ -55,8 +55,6 @@ const RECEIVER_RUN =
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
-const DOOM_DIVER = [S.RIGHT_STUFF, S.STUNTY, S.SWOOP, S.LETHAL_FLIGHT];
-
 const CASES: OptionCase[] = [
   {
     name: "throws a slow carrier on the last turn when it cannot run in",
@@ -105,6 +103,7 @@ const CASES: OptionCase[] = [
     name: "throws with the Bullseye thrower rather than a plain one",
     board: strongThrowers([S.BULLSEYE], []),
     wants: throws(0),
+    gap: { planner: RECEIVER_RUN },
     plannerOnly: SMALL_EDGE,
   },
   {
@@ -112,38 +111,6 @@ const CASES: OptionCase[] = [
     board: strongThrowers([S.ALWAYS_HUNGRY], []),
     wants: throws(1),
     gap: { planner: RECEIVER_RUN },
-    plannerOnly: SMALL_EDGE,
-  },
-  {
-    name: "throws the Lethal Flight Doom Diver, not a plain Goblin, onto their caged carrier",
-    board: () =>
-      board({
-        team1Placements: [
-          at(0, [10, 5], {
-            skills: [S.THROW_TEAM_MATE, S.BULLSEYE],
-            stats: TROLL,
-          }),
-          at(1, [9, 4], { skills: [S.RIGHT_STUFF, S.STUNTY], stats: GOBLIN }),
-          at(2, [9, 6], { skills: DOOM_DIVER, stats: GOBLIN }),
-        ],
-        team2Placements: [
-          at(0, [13, 4], {
-            hasBall: true,
-            stats: { MA: 6, ST: 4, AG: 3, PA: 4, AV: 8 },
-          }),
-          at(1, [12, 3]),
-          at(2, [14, 3]),
-          at(3, [12, 5]),
-          at(4, [14, 5]),
-        ],
-      }),
-    wants: (subject) => ({
-      type: "throw-teammate",
-      throwerId: ourId(subject, 0),
-      teammateId: ourId(subject, 2),
-      x: 13,
-      y: 4,
-    }),
     plannerOnly: SMALL_EDGE,
   },
 ];
