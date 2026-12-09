@@ -27,11 +27,16 @@ const frozenExports = (frozen: string) =>
     .map((file) => `export * from "./${file}";`)
     .join("\n");
 
+interface BundledWorkers {
+  launch: WorkerLaunch;
+  frozenBundle: string;
+}
+
 export async function bundledWorkers(
   entry: string,
   frozen: string,
   dir: string
-): Promise<WorkerLaunch> {
+): Promise<BundledWorkers> {
   mkdirSync(dir, { recursive: true });
   const frozenBundle = path.join(dir, "frozen.mjs");
   await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
@@ -43,8 +48,11 @@ export async function bundledWorkers(
   const launcher = path.join(dir, "worker.mjs");
   writeFileSync(launcher, 'import "./run.mjs";\n');
   return {
-    entry: launcher,
-    args: ["--frozen-bundle", frozenBundle],
-    execArgv: ["--single-threaded-gc"],
+    launch: {
+      entry: launcher,
+      args: ["--frozen-bundle", frozenBundle],
+      execArgv: ["--single-threaded-gc"],
+    },
+    frozenBundle,
   };
 }

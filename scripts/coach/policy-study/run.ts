@@ -81,9 +81,9 @@ const out = path.resolve(flag("out", "sim-results/skill-plans"));
 const baseline = flag("baseline", "");
 if (!baseline) throw new Error("--baseline must name the frozen source root");
 const frozen = path.resolve(baseline);
-const frozenBundle = flag("frozen-bundle", "");
-const frozenUrl = (file: string) =>
-  pathToFileURL(frozenBundle || path.join(frozen, file)).href;
+const frozenAt = (bundle: string) => (file: string) =>
+  pathToFileURL(bundle || path.join(frozen, file)).href;
+const frozenUrl = frozenAt(flag("frozen-bundle", ""));
 const runtime = args.includes("--tsx-workers") ? "tsx" : "bundle";
 const lab = args.includes("--lab");
 const gameType = readGameType(flag("game-type", "sevens"));
@@ -324,16 +324,16 @@ async function frozenFormats(): Promise<FormatActivator | null> {
   return module;
 }
 
-async function frozenTree(): Promise<unknown> {
+async function frozenTree(url: (file: string) => string): Promise<unknown> {
   return {
-    ...(await import(frozenUrl("src/simulation/commands/shared.ts"))),
-    ...(await import(frozenUrl("src/simulation/ai/search.ts"))),
+    ...(await import(url("src/simulation/commands/shared.ts"))),
+    ...(await import(url("src/simulation/ai/search.ts"))),
   };
 }
 
 if (args.includes("--worker")) {
   const legacy: Coach = {
-    ...frozenOpponent(await frozenTree(), opponent, hardSamples),
+    ...frozenOpponent(await frozenTree(frozenUrl), opponent, hardSamples),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -478,6 +478,10 @@ if (args.includes("--worker")) {
     lab ? [...FROZEN_TEAM_SOURCES] : ["src"]
   );
   mkdirSync(path.join(out, "games"), { recursive: true });
+  const { launch, frozenBundle } =
+    runtime === "bundle"
+      ? await bundledWorkers(entry, frozen, path.join(out, "worker"))
+      : { launch: { entry, args: [] }, frozenBundle: "" };
   const inventory = catalogueInventory(gameType);
   const objectives = Object.fromEntries(
     inventory.teams.map((t) => [t.rosterName, sppValuesFor(t.rosterName)])
@@ -501,7 +505,7 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
-    handOverCut: cutsBySide(await frozenTree(), {
+    handOverCut: cutsBySide(await frozenTree(frozenAt(frozenBundle)), {
       candidate: candidateKind,
       opponent,
     }),
@@ -542,10 +546,6 @@ if (args.includes("--worker")) {
     (job) => !existsSync(path.join(out, "games", job.id + ".json"))
   );
   const started = Date.now();
-  const launch =
-    runtime === "bundle"
-      ? await bundledWorkers(entry, frozen, path.join(out, "worker"))
-      : { entry, args: [] };
   await processPool({ ...launch, args: [...args, ...launch.args] }, pending, workers);
   atomic(path.join(out, "complete.json"), {
     games: jobs.length,
