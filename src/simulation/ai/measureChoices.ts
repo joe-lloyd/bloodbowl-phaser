@@ -2,6 +2,7 @@ import { GameConfig } from "../../config/GameConfig";
 import { BRIBE_DECISION } from "../../game/inducements/bribes";
 import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
 import { Inducement } from "../../types/Inducements";
+import type { Player } from "../../types/Player";
 import { type Context } from "./activationContext";
 import { type Activation } from "./activations";
 import { type FieldPlayer, distance, standing } from "./board";
@@ -17,8 +18,9 @@ function foulTarget(
   c: Context,
   fouler: FieldPlayer,
   planned: Activation | undefined
-): FieldPlayer | undefined {
-  if (planned?.intent.kind === "foul") return planned.intent.target;
+): Player | undefined {
+  if (planned?.intent.kind === "foul")
+    return c.board.gs.getPlayerById(planned.intent.target.id);
   return c.board.theirs.find(
     (p) => !standing(p) && distance(p.gridPosition, fouler.gridPosition) === 1
   );

@@ -1,6 +1,6 @@
 import type { HeadlessGame } from "../../headless/HeadlessGame";
 import type { HeadlessCommand } from "../../headless/protocol";
-import type { Activation } from "./activations";
+import { planIdentity } from "./activations";
 import { GamePhase } from "../../types/GameState";
 import type { RetainedPlan } from "./planner";
 
@@ -12,7 +12,6 @@ interface Remembered {
 export interface PlayoutMemo {
   readonly choices: Map<number, Remembered>;
   readonly names: Map<string, number>;
-  readonly plans: WeakMap<Activation, number>;
   fresh: number;
   hits: number;
 }
@@ -20,7 +19,6 @@ export interface PlayoutMemo {
 export const createPlayoutMemo = (): PlayoutMemo => ({
   choices: new Map(),
   names: new Map(),
-  plans: new WeakMap(),
   fresh: 0,
   hits: 0,
 });
@@ -156,12 +154,13 @@ function mixPlan(hash: Hash, plan: RetainedPlan | undefined): void {
     return;
   }
   const { memo } = hash;
-  let id = memo.plans.get(plan.activation);
-  if (id === undefined) memo.plans.set(plan.activation, (id = memo.fresh++));
+  const { activation } = plan;
+  const { intent } = activation;
   mix(hash, TAG.plan);
-  mix(hash, id);
+  mix(hash, intern(memo, planIdentity(activation)));
   mix(hash, intern(memo, plan.turn));
   mix(hash, intern(memo, plan.possession));
+  mixValue(hash, "route" in intent ? intent.route?.chance : undefined);
 }
 
 export function positionKey(

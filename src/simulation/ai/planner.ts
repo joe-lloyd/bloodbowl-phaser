@@ -19,7 +19,6 @@ import {
   type Available,
   activations,
   aimsAt,
-  continuation,
   continuationPlans,
   planIdentity,
 } from "./activations";
@@ -350,7 +349,7 @@ interface RetainedStepArgs {
   actor: Player;
   plan: Activation;
   candidates: readonly Candidate[];
-  available: () => Available;
+  continuations: () => readonly Activation[];
   skillPlans: boolean;
 }
 
@@ -598,42 +597,11 @@ function kickoffTurnChoice(
   return index === -1 ? null : { index };
 }
 
-interface ContinueChoiceArgs {
-  board: Board;
-  w: Weights;
-  candidates: readonly Candidate[];
-  actor: Player;
-  action: ActionType;
-  skillPlans: boolean;
-  available?: Available;
-}
-
-function continueChoice({
-  board,
-  w,
-  candidates,
-  actor,
-  action,
-  skillPlans,
-  available,
-}: ContinueChoiceArgs): CoachChoice | null {
-  const acted = new Set(board.gs.getState().turn.activatedPlayerIds);
-  const waiting: Available =
-    available ??
-    new Map(
-      board.ours
-        .filter((p) => p.id !== actor.id && !acted.has(p.id))
-        .map((p) => [p.id, new Set<ActionType>(["move"])])
-    );
-  const plan = continuation({
-    board,
-    w,
-    player: actor,
-    action,
-    blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-    available: waiting,
-    skillPlans,
-  });
+function continueChoice(
+  candidates: readonly Candidate[],
+  plans: readonly Activation[]
+): CoachChoice | null {
+  const plan = plans[0];
   const index = plan ? nextStep(plan, candidates) : -1;
   if (plan && index >= 0) return { index, note: noteFor(plan) };
   const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
@@ -692,23 +660,13 @@ function declareChoice({
 export const plannerCoach = createPlannerCoach();
 
 function resumeAction({
-  board,
-  w,
-  actor,
   plan,
   candidates,
-  available,
-  skillPlans,
+  continuations,
 }: RetainedStepArgs): CoachChoice | null {
-  const resumed = continuationPlans({
-    board: board,
-    w: w,
-    player: actor,
-    action: plan.action,
-    blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-    available: available(),
-    skillPlans: skillPlans,
-  }).find((option) => planIdentity(option) === planIdentity(plan));
+  const resumed = continuations().find(
+    (option) => planIdentity(option) === planIdentity(plan)
+  );
   const index = resumed ? nextStep(resumed, candidates) : -1;
   return index < 0 || !resumed ? null : { index, note: noteFor(resumed) };
 }
@@ -717,6 +675,14 @@ interface ActiveChoiceArgs extends PlanChoiceArgs {
   board: Board;
   actor: Player;
   action: ActionType;
+}
+
+function othersAvailable(game: HeadlessGame, actor: Player): Available {
+  return new Map(
+    enumerateLegalActions({ ctx: game.ctx, pending: null })
+      .players.filter((p) => p.playerId !== actor.id)
+      .map((p) => [p.playerId, new Set(p.actions)])
+  );
 }
 
 function activeChoice({
@@ -729,13 +695,17 @@ function activeChoice({
   action,
 }: ActiveChoiceArgs): CoachChoice | null {
   const candidates = point.candidates;
-  let legal: Available | null = null;
-  const waiting = (): Available =>
-    (legal ??= new Map(
-      enumerateLegalActions({ ctx: game.ctx, pending: null })
-        .players.filter((p) => p.playerId !== actor.id)
-        .map((p) => [p.playerId, new Set(p.actions)])
-    ));
+  let plans: readonly Activation[] | null = null;
+  const continuations = () =>
+    (plans ??= continuationPlans({
+      board: board,
+      w: w,
+      player: actor,
+      action: action,
+      blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
+      available: othersAvailable(game, actor),
+      skillPlans: skillPlans,
+    }));
   const stored = currentIntent({
     board: board,
     stored: memory.get(game),
@@ -749,22 +719,17 @@ function activeChoice({
       actor: actor,
       plan: stored,
       candidates: candidates,
-      available: waiting,
+      continuations: continuations,
       skillPlans: skillPlans,
     });
     if (choice) return choice;
     memory.delete(game);
   }
-  return continueChoice({
-    board: board,
-    w: w,
-    candidates: candidates,
-    actor: actor,
-    action: action,
-    skillPlans: skillPlans,
-    available: waiting(),
-  });
+  return continueChoice(candidates, continuations());
 }
+
+export const travels = (plan: RetainedPlan | undefined): boolean =>
+  plan !== undefined && isTravelIntent(plan.activation.intent);
 
 function isTravelIntent(
   intent: Intent
