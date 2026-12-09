@@ -125,6 +125,7 @@ export const GameEventNames = {
   UI_HideSetupControls: "ui:hideSetupControls",
   UI_ShowOtherCoachMove: "ui:showOtherCoachMove",
   UI_OtherCoachMoveResolved: "ui:otherCoachMoveResolved",
+  UI_ShowOtherCoachTarget: "ui:showOtherCoachTarget",
   UI_SyncBoard: "ui:syncBoard",
   NetworkCommandRejected: "network:commandRejected",
   UI_SetupComplete: "ui:setupcomplete",

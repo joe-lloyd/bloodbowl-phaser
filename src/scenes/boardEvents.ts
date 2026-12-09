@@ -60,7 +60,21 @@ export function subscribeBoardEvents(scene: GameScene): void {
   let otherMovesDrawn = 0;
   subscribe(GameEventNames.UI_ShowOtherCoachMove, ({ from, path, ma }) => {
     otherMovesDrawn++;
+    scene.pitch.clearOtherCoachTarget();
     scene.pitch.drawMovementPath([from, ...path], [], ma);
+  });
+  subscribe(GameEventNames.UI_ShowOtherCoachTarget, ({ from, targets }) => {
+    scene.pitch.markOtherCoachTarget(from, targets);
+  });
+  const clearOtherCoachTarget = () => {
+    scene.pitch.clearOtherCoachTarget();
+  };
+  subscribe(GameEventNames.ActionResolved, clearOtherCoachTarget);
+  subscribe(GameEventNames.UI_ResumeBlitzMove, clearOtherCoachTarget);
+  subscribe(GameEventNames.TurnStarted, clearOtherCoachTarget);
+  subscribe(GameEventNames.GameStateRestored, clearOtherCoachTarget);
+  subscribe(GameEventNames.RemoteSelectionChanged, ({ playerId }) => {
+    if (playerId === null) clearOtherCoachTarget();
   });
   subscribe(GameEventNames.UI_OtherCoachMoveResolved, ({ playerId }) => {
     const drawn = otherMovesDrawn;
