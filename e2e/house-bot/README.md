@@ -21,10 +21,14 @@ while the invite is still fresh.
   in, creating the account (coach name House Bot) the first time. The
   address is `lead.mushroom+housebot@gmail.com`, which reaches Joe's inbox.
 - The runner sets the `bb-house-bot` flag in that browser.
-- The bot's browser flag enables the same planner and paced command loop
-  as the local Standard computer opponent. Its choices go through the
-  online session, including block dice, pushes, follow-ups and re-rolls.
-  Both peers execute the same commands and check their resulting states.
+- The bot's browser flag gives it the local computer opponent's Hard coach
+  (`coachFor("hard")` in `src/simulation/ai/difficulty.ts`) and the same
+  paced command loop. Its choices go through the online session, including
+  block dice, pushes, follow-ups and re-rolls. Both peers execute the same
+  commands and check their resulting states.
+- Hard plays out its options in Web Workers, one per core less one. The
+  runner tells the bot's page it has 4 cores, so the bot runs at most 3
+  workers and old-mac keeps its other cores.
 - The runner handles sign-in, waiting on the main menu, the opening toss
   and leaving full time. On start it goes back to any match or lobby the
   bot was already in. It does not choose moves or translate them into board clicks.
@@ -55,6 +59,26 @@ while the invite is still fresh.
   team that fits. If the host has not started after twenty minutes, the bot
   leaves the seat. If a lobby it opens never loads, it goes back to the menu
   after thirty seconds.
+
+## Match results
+
+The runner writes one JSON line per match to
+`~/.bb-house-bot/logs/matches.jsonl`, next to `bot.log`:
+
+```json
+{"code":"QZ2229","startedAt":"2026-12-09T20:01:02.000Z","endedAt":"2026-12-09T20:41:13.000Z","ending":"finished","teams":[{"team":"Gouged Eye","roster":"Orc","coach":"Joe","score":1},{"team":"Darkwood Stalkers","roster":"Wood Elf","coach":"House Bot","score":2}]}
+```
+
+- `teams` lists the host's team first. The bot's team has the coach
+  `House Bot`; the other coach shows whatever their team builder says, or
+  `null`.
+- `ending` is `finished` at full time, `conceded` when a team conceded
+  (with `concededBy`, the conceding team), `opponent left` when the match
+  closed before full time, whether the bot agreed to end it or the other
+  coach abandoned it, and `crash` when the runner failed mid-match or the
+  page crashed (with `error`). The score is the last one the bot saw.
+- A match the bot resumes after a restart gets a second line with the same
+  code.
 
 ## Running it
 

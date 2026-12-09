@@ -11,6 +11,8 @@ const TEST_BRIDGE_VERSION = 1;
 export interface BridgeTeam {
   id: string;
   name: string;
+  rosterName: string;
+  coachName: string | null;
   players: { id: string; name: string; positionName: string }[];
 }
 
@@ -64,6 +66,8 @@ function cloneTeam(team: Team): BridgeTeam {
   return {
     id: team.id,
     name: team.name,
+    rosterName: team.rosterName,
+    coachName: team.coachName ?? null,
     players: team.players.map((player) => ({
       id: player.id,
       name: player.playerName,
