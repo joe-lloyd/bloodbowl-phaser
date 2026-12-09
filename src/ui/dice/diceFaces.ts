@@ -196,17 +196,17 @@ const PIPS: Record<number, [number, number][]> = {
     [1, 3],
     [3, 3],
   ],
+  6: [
+    [1, 1],
+    [1, 2],
+    [1, 3],
+    [3, 1],
+    [3, 2],
+    [3, 3],
+  ],
 };
 
-function d6Face(
-  g: CanvasRenderingContext2D,
-  team: DiceTeam,
-  { value, S, body }: { value: number; S: number; body: string }
-) {
-  if (value === 6) {
-    crest(g, team, { S, body });
-    return;
-  }
+function d6Face(g: CanvasRenderingContext2D, { value, S }: { value: number; S: number }) {
   const pips = PIPS[value];
   if (!pips) throw new Error(`Invalid D6 face: ${String(value)}`);
   for (const [x, y] of pips) {
@@ -235,7 +235,7 @@ function faceTexture(roll: DiceRoll, value: number): THREE.CanvasTexture {
     g.fillRect(0, 0, S, S);
     g.fillStyle = g.strokeStyle = ink;
     if (roll.kind === "d8" || roll.kind === "d16") numberFace(g, value, S);
-    else if (roll.kind === "d6") d6Face(g, roll.team, { value, S, body });
+    else if (roll.kind === "d6") d6Face(g, { value, S });
     else blockIcon(g, indexed(BLOCK_FACES, value - 1), { S, body });
   });
 }
