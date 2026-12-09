@@ -728,6 +728,9 @@ function activeChoice({
   return continueChoice(candidates, continuations());
 }
 
+export const travels = (plan: RetainedPlan | undefined): boolean =>
+  plan !== undefined && isTravelIntent(plan.activation.intent);
+
 function isTravelIntent(
   intent: Intent
 ): intent is Extract<Intent, { kind: "reposition" | "score" | "carrier" }> {

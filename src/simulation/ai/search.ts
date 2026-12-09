@@ -20,6 +20,7 @@ import {
   declarationIndex,
   noteFor,
   plannerWeights,
+  travels,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
 import type { HeadlessCommand } from "../../headless/protocol";
@@ -208,12 +209,18 @@ async function chosenCommands(
   return candidate.commands;
 }
 
+const plannedCheaply = (game: HeadlessGame, plan: RetainedPlan | undefined) =>
+  game.pendingDecision() !== null ||
+  (game.ctx.gameService.getState().activePlayer !== null && travels(plan));
+
 async function playStep(
   game: HeadlessGame,
   { policy, rng, memo }: PlayoutStep
 ): Promise<boolean> {
-  if (!memo) return playCommands(game, await chosenCommands(game, policy, rng));
-  const key = positionKey(memo, game, policy.memory.get(game));
+  const plan = policy.memory.get(game);
+  if (!memo || plannedCheaply(game, plan))
+    return playCommands(game, await chosenCommands(game, policy, rng));
+  const key = positionKey(memo, game, plan);
   const known = memo.choices.get(key);
   if (known) {
     memo.hits++;

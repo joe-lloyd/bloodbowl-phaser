@@ -131,6 +131,8 @@ interface FoulAtArgs {
   at: Square;
 }
 
+type OddsArgs = Omit<FoulAtArgs, "target"> & { target: RosterPlayer };
+
 export function spottedPrice(c: Context, fouler: RosterPlayer): number {
   const spotted = spottedChances(c, fouler);
   return (
@@ -138,7 +140,7 @@ export function spottedPrice(c: Context, fouler: RosterPlayer): number {
   );
 }
 
-function oddsAt({ c, fouler, target, at }: FoulAtArgs): FoulOdds {
+function oddsAt({ c, fouler, target, at }: OddsArgs): FoulOdds {
   const moved = { ...fouler, gridPosition: at };
   const everyone = c.board.everyone.map((p) =>
     p.id === fouler.id ? moved : p
@@ -151,7 +153,7 @@ function oddsAt({ c, fouler, target, at }: FoulAtArgs): FoulOdds {
   });
 }
 
-export const spottedChance = (args: FoulAtArgs): number => oddsAt(args).spotted;
+export const spottedChance = (args: OddsArgs): number => oddsAt(args).spotted;
 
 interface Fouling {
   c: Context;
