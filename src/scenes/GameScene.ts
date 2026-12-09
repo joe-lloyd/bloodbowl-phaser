@@ -48,6 +48,7 @@ import { subscribeWallHits } from "./wallHitEffects";
 import { keepScreenAwake, type ScreenWake } from "../boundary/screenWake";
 import * as board from "./boardSprites";
 import { subscribeBoardEvents, subscribeTurnMarkers } from "./boardEvents";
+import { subscribeSkillCallouts } from "./skillCallouts";
 import { wirePointerInput, wireTouchInput } from "./boardInput";
 import {
   applyPitchRepositioning,
@@ -433,6 +434,7 @@ export class GameScene extends Phaser.Scene {
       }    );
 
     subscribeBoardEvents(this);
+    subscribeSkillCallouts(this);
   }
 
   public startSetupPhase(): void {

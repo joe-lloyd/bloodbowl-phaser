@@ -529,7 +529,7 @@ export class CameraController {
     this.view = { kind: "overview" };
   }
 
-  private clearAreaNow(): ScreenRect {
+  public clearAreaNow(): ScreenRect {
     const { width, height } = this.scene.scale;
     const panels = this.hudRects?.() ?? defaultHudRects(width, height);
     return this.phone()
