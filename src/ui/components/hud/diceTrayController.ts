@@ -9,7 +9,7 @@ import type { BlockRollData } from "../../../services/BlockResolutionService";
 import { DIE_LANDING_TIMEOUT_MS } from "../../../game/presentation/diceWatch";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
-import { toDice, teamLook, BLOCK_VALUE } from "./diceTrayData";
+import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
 type RollEvent = GameEventMap[typeof GameEventNames.DiceRoll];
 
 const HOLD_MS = 1800;
@@ -18,7 +18,7 @@ const MAX_QUEUE = 5;
 const CHOSEN_MS = 1200;
 const MAX_DICE_PER_THROW = 6;
 export interface Queued {
-  roll: DiceRoll;
+  rolls: [DiceRoll, ...DiceRoll[]];
 
   title: string;
 
@@ -44,17 +44,16 @@ export interface Queued {
 
   chosen?: number;
 }
+export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
+
+const allD6 = (item: Queued): boolean => item.rolls.every((roll) => roll.kind === "d6");
+
 function joinsThrow(waiting: Queued, next: Queued): boolean {
-  return (
-    !waiting.closed &&
-    !next.closed &&
-    waiting.roll.kind === "d6" &&
-    next.roll.kind === "d6" &&
-    !waiting.block &&
-    !next.block &&
-    waiting.roll.team.key === next.roll.team.key &&
-    waiting.roll.values.length + next.roll.values.length <= MAX_DICE_PER_THROW
-  );
+  if (waiting.block || next.block) return false;
+  if (waiting.rolls[0].team.key !== next.rolls[0].team.key) return false;
+  if (trayValues(waiting).length + trayValues(next).length > MAX_DICE_PER_THROW) return false;
+  if (rolledTogether(waiting.rollType, next.rollType)) return true;
+  return !waiting.closed && !next.closed && allD6(waiting) && allD6(next);
 }
 function isOpeningWeather({ rollType }: RollEvent): boolean {
   return (
@@ -202,7 +201,7 @@ export class DiceTrayController {
 
     if (event.rollType === KICKOFF_TABLE_ROLL || isOpeningWeather(event)) return;
     this.enqueue({
-      roll: { ...dice, team },
+      rolls: [{ ...dice, team }],
       title: event.rollType,
       result: event.description || event.rollType,
       rollType: event.rollType,
@@ -229,7 +228,7 @@ export class DiceTrayController {
     if (this.shown?.block && !this.release) this.shown.endAfterMs = 0;
     this.enqueue(
       {
-        roll: { kind: "block", values, team },
+        rolls: [{ kind: "block", values, team }],
         title: `Block: ${String(faces.length)} ${faces.length === 1 ? "die" : "dice"}`,
         result: payload.results.map((r) => r.label).join(" · "),
         teamName: teamName(team.key),
@@ -290,7 +289,7 @@ export class DiceTrayController {
       const host = this.host.current;
       if (!host)
         throw new Error("Dice tray was removed before its renderer loaded");
-      const handle = scene.playRoll(host, next.roll, {
+      const handle = scene.playRoll(host, next.rolls, {
         sound: !soundSettings.get().muted,
       });
       this.throwing = handle;
@@ -339,6 +338,13 @@ export class DiceTrayController {
     });
   };
 
+  private startSoon(): void {
+    this.playing = true;
+    queueMicrotask(() => {
+      void this.playNext();
+    });
+  }
+
   private beginRoll(next: Queued): void {
     this.playing = true;
     this.shown = next;
@@ -367,17 +373,14 @@ export class DiceTrayController {
     }
   }
   private mergeThrow(waiting: Queued, item: Queued): void {
-    waiting.roll = {
-      ...waiting.roll,
-      values: [...waiting.roll.values, ...item.roll.values],
-    };
+    waiting.rolls = [...waiting.rolls, ...item.rolls];
     waiting.title = `${waiting.title} · ${item.title}`;
     waiting.result = `${waiting.result} · ${item.result}`;
     if (item.closed === undefined) delete waiting.closed;
     else waiting.closed = item.closed;
   }
   private paceQueue(): void {
-    if (!this.playing) void this.playNext();
+    if (!this.playing) this.startSoon();
     else if (this.shown && !this.shown.settled && !this.shown.block)
       this.throwing?.hurry();
     else this.cutHold?.();

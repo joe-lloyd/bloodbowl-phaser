@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import type { Queued } from "./diceTrayController";
+import { trayValues, type Queued } from "./diceTrayController";
 import { diceTrayStage } from "./diceTrayStage";
 import { RollBanner } from "./RollBanner";
 
@@ -33,7 +33,7 @@ export function PhoneDice({
           <div ref={host} data-testid="dice-tray-dice" className="h-full w-full" />
           {current?.settled && current.failed !== undefined && (
             <p className="absolute inset-0 flex items-center justify-center gap-2 font-hud-display text-hud-xl text-hud-bone">
-              {(current.labels ?? current.roll.values).join(" · ")}
+              {(current.labels ?? trayValues(current)).join(" · ")}
             </p>
           )}
         </div>

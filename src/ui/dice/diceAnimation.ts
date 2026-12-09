@@ -28,21 +28,35 @@ function snapshot(mesh: THREE.Mesh): Pose {
 
 const SPREAD = 1.35;
 
-function createDice(input: {
+interface ThrownDie {
   roll: DiceRoll;
+  value: number;
+}
+
+function thrownDice(rolls: readonly DiceRoll[]): ThrownDie[] {
+  return rolls.flatMap((roll) => roll.values.map((value) => ({ roll, value })));
+}
+
+function solidGeometry(kind: DiceRoll["kind"]): THREE.BufferGeometry {
+  const solid = bipyramid(kind);
+  return solid ? bipyramidGeometry(solid) : new RoundedBoxGeometry(1, 1, 1, 4, 0.12);
+}
+
+function createDice(input: {
+  thrown: ThrownDie[];
   sim: Simulation;
   stage: Stage;
-  geometry: THREE.BufferGeometry;
+  geometry: (kind: DiceRoll["kind"]) => THREE.BufferGeometry;
 }) {
-  const { roll, sim, stage, geometry } = input;
-  const solid = bipyramid(roll.kind);
-  return roll.values.map((value, i) => {
+  const { thrown, sim, stage, geometry } = input;
+  return thrown.map(({ roll, value }, i) => {
+    const solid = bipyramid(roll.kind);
     const up = indexed(sim.ups, i);
     const labels = solid
       ? bipyramidLabelling(solid, up, value)
       : labelling(up, value);
     const mesh = new THREE.Mesh(
-      geometry,
+      geometry(roll.kind),
       labels.map((v) => faceMaterial(roll, v))
     );
     mesh.castShadow = true;
@@ -51,6 +65,7 @@ function createDice(input: {
     const position = new THREE.Vector3();
     return {
       mesh,
+      kind: roll.kind,
       labels,
       lifted: { position, quaternion: new THREE.Quaternion() },
       settled: snapshot(mesh),
@@ -67,7 +82,8 @@ class DiceAnimation implements Control {
   private readonly input;
   private readonly sim;
   private readonly stage;
-  private readonly geometry;
+  private readonly geometries = new Map<DiceRoll["kind"], THREE.BufferGeometry>();
+  private readonly thrown;
   private readonly dice;
   private readonly raycaster = new THREE.Raycaster();
   private running = true;
@@ -80,24 +96,21 @@ class DiceAnimation implements Control {
 
   constructor(input: {
     host: HTMLElement;
-    roll: DiceRoll;
+    rolls: readonly DiceRoll[];
     sound: boolean;
     pick: (index: number) => void;
     resolve: (values: number[]) => void;
   }) {
     this.input = input;
-    this.sim = simulate(input.roll.values.length, input.roll.kind);
+    this.thrown = thrownDice(input.rolls);
+    this.sim = simulate(this.thrown.map(({ roll }) => roll.kind));
     if (input.sound) void loadClacks();
     this.stage = createStage(input.host);
-    const solid = bipyramid(input.roll.kind);
-    this.geometry = solid
-      ? bipyramidGeometry(solid)
-      : new RoundedBoxGeometry(1, 1, 1, 4, 0.12);
     this.dice = createDice({
-      ...input,
+      thrown: this.thrown,
       sim: this.sim,
       stage: this.stage,
-      geometry: this.geometry,
+      geometry: (kind) => this.geometryFor(kind),
     });
     this.stage.gl.domElement.addEventListener(
       "pointerdown",
@@ -109,10 +122,16 @@ class DiceAnimation implements Control {
     );
   }
 
+  private geometryFor(kind: DiceRoll["kind"]): THREE.BufferGeometry {
+    const made = this.geometries.get(kind) ?? solidGeometry(kind);
+    this.geometries.set(kind, made);
+    return made;
+  }
+
   private forward(die: (typeof this.dice)[number]): THREE.Quaternion {
     return faceForward({
       mesh: die.mesh,
-      kind: this.input.roll.kind,
+      kind: die.kind,
       camera: this.stage.camera,
       at: die.lifted.position,
     });
@@ -158,8 +177,8 @@ class DiceAnimation implements Control {
     element.removeEventListener("pointerdown", this.onPointerDown);
     element.removeEventListener("pointermove", this.onPointerMove);
     element.style.cursor = "";
-    this.geometry.dispose();
-    this.input.resolve(this.input.roll.values);
+    for (const geometry of this.geometries.values()) geometry.dispose();
+    this.input.resolve(this.thrown.map(({ value }) => value));
   }
 
   still(): string {
@@ -219,8 +238,8 @@ class DiceAnimation implements Control {
     }
     this.liftedAt = performance.now();
     this.input.resolve(
-      this.dice.map(({ mesh, labels }) =>
-        indexed(labels, upFace(mesh.quaternion, this.input.roll.kind).face)
+      this.dice.map(({ mesh, labels, kind }) =>
+        indexed(labels, upFace(mesh.quaternion, kind).face)
       )
     );
   }
@@ -269,7 +288,7 @@ class DiceAnimation implements Control {
 
 export function throwDice(input: {
   host: HTMLElement;
-  roll: DiceRoll;
+  rolls: readonly DiceRoll[];
   sound: boolean;
   pick: (index: number) => void;
   ready: (control: Control) => void;
