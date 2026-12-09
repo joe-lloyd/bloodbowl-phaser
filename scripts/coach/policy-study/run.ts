@@ -23,6 +23,7 @@ import { replayStudyTrace } from "../catalogue-study/replay";
 import {
   candidateFor,
   frozenOpponent,
+  cutsBySide,
   readCandidateKind,
   readHardSamples,
 } from "./candidate";
@@ -80,9 +81,9 @@ const out = path.resolve(flag("out", "sim-results/skill-plans"));
 const baseline = flag("baseline", "");
 if (!baseline) throw new Error("--baseline must name the frozen source root");
 const frozen = path.resolve(baseline);
-const frozenBundle = flag("frozen-bundle", "");
-const frozenUrl = (file: string) =>
-  pathToFileURL(frozenBundle || path.join(frozen, file)).href;
+const frozenAt = (bundle: string) => (file: string) =>
+  pathToFileURL(bundle || path.join(frozen, file)).href;
+const frozenUrl = frozenAt(flag("frozen-bundle", ""));
 const runtime = args.includes("--tsx-workers") ? "tsx" : "bundle";
 const lab = args.includes("--lab");
 const gameType = readGameType(flag("game-type", "sevens"));
@@ -154,13 +155,12 @@ const hardSamples = readHardSamples(flag("hard-samples", ""), {
   opponent,
 });
 
-const cutAtHandOver = args.includes("--hand-over-cut");
 const candidateHardSamples = readHardSamples(flag("candidate-hard-samples", ""), {
   candidate: candidateKind,
   opponent: "none",
 });
-if ((cutAtHandOver || candidateHardSamples !== null) && candidateKind !== "hard")
-  throw new Error("--hand-over-cut and --candidate-hard-samples need a Hard candidate");
+if (candidateHardSamples !== null && candidateKind !== "hard")
+  throw new Error("--candidate-hard-samples needs a Hard candidate");
 
 const weightsFile = flag("weights", "");
 const weightsText = weightsFile
@@ -185,7 +185,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    { samples: candidateHardSamples ?? hardSamples, cutAtHandOver }
+    candidateHardSamples ?? hardSamples
   );
 
 function atomic(file: string, data: unknown) {
@@ -287,7 +287,7 @@ const RUN_KEYS = [
   "candidateRosters",
   "candidateGameTypes",
   "hardSamples",
-  "cutAtHandOver",
+  "handOverCut",
   "candidateHardSamples",
   "apothecaries",
   "jobs",
@@ -324,13 +324,16 @@ async function frozenFormats(): Promise<FormatActivator | null> {
   return module;
 }
 
-if (args.includes("--worker")) {
-  const tree: unknown = {
-    ...(await import(frozenUrl("src/simulation/commands/shared.ts"))),
-    ...(await import(frozenUrl("src/simulation/ai/search.ts"))),
+async function frozenTree(url: (file: string) => string): Promise<unknown> {
+  return {
+    ...(await import(url("src/simulation/commands/shared.ts"))),
+    ...(await import(url("src/simulation/ai/search.ts"))),
   };
+}
+
+if (args.includes("--worker")) {
   const legacy: Coach = {
-    ...frozenOpponent(tree, opponent, hardSamples),
+    ...frozenOpponent(await frozenTree(frozenUrl), opponent, hardSamples),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -475,6 +478,10 @@ if (args.includes("--worker")) {
     lab ? [...FROZEN_TEAM_SOURCES] : ["src"]
   );
   mkdirSync(path.join(out, "games"), { recursive: true });
+  const { launch, frozenBundle } =
+    runtime === "bundle"
+      ? await bundledWorkers(entry, frozen, path.join(out, "worker"))
+      : { launch: { entry, args: [] }, frozenBundle: "" };
   const inventory = catalogueInventory(gameType);
   const objectives = Object.fromEntries(
     inventory.teams.map((t) => [t.rosterName, sppValuesFor(t.rosterName)])
@@ -498,7 +505,10 @@ if (args.includes("--worker")) {
     candidateRosters,
     candidateGameTypes,
     hardSamples,
-    ...(cutAtHandOver && { cutAtHandOver }),
+    handOverCut: cutsBySide(await frozenTree(frozenAt(frozenBundle)), {
+      candidate: candidateKind,
+      opponent,
+    }),
     ...(candidateHardSamples !== null && { candidateHardSamples }),
     ...(apothecaries && { apothecaries }),
     workers,
@@ -536,10 +546,6 @@ if (args.includes("--worker")) {
     (job) => !existsSync(path.join(out, "games", job.id + ".json"))
   );
   const started = Date.now();
-  const launch =
-    runtime === "bundle"
-      ? await bundledWorkers(entry, frozen, path.join(out, "worker"))
-      : { entry, args: [] };
   await processPool({ ...launch, args: [...args, ...launch.args] }, pending, workers);
   atomic(path.join(out, "complete.json"), {
     games: jobs.length,

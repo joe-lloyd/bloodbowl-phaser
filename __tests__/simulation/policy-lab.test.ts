@@ -21,6 +21,11 @@ import {
 } from "../../scripts/coach/catalogue-study/replay";
 import type { StudyJob } from "../../scripts/coach/catalogue-study/model";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
+import type { SearchBudget } from "../../src/simulation/ai/search";
+import {
+  cutsBySide,
+  frozenOpponent,
+} from "../../scripts/coach/policy-study/candidate";
 import { createComputerTeamFromTemplate } from "../../src/competition/computerTeamTemplates";
 
 type Variant = ReturnType<typeof labInventory>[number];
@@ -410,4 +415,28 @@ describe("repeatable Sevens policy lab", () => {
     },
     60_000
   );
+});
+
+describe("a Hard lab at a sample count", () => {
+  it.each([
+    [{ options: 4, cutAtHandOver: true }, { samples: 4, options: 4, cutAtHandOver: true }, true],
+    [{ options: 4 }, { samples: 4, options: 4 }, false],
+  ])("gives the frozen Hard its own tree's budget %o", (hard, budget, frozenCut) => {
+    const asked: SearchBudget[] = [];
+    const tree = {
+      makeCoach: () => createPlannerCoach(),
+      createSearchCoach: (options: { budget: SearchBudget }) => {
+        asked.push(options.budget);
+        return createPlannerCoach();
+      },
+      BUDGETS: { hard },
+    };
+    frozenOpponent(tree, "hard", 4);
+
+    expect(asked).toEqual([budget]);
+    expect(cutsBySide(tree, { candidate: "hard", opponent: "hard" })).toEqual({
+      candidate: true,
+      frozen: frozenCut,
+    });
+  });
 });

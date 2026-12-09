@@ -32,7 +32,7 @@ interface Inputs {
   candidateRosters?: unknown;
   candidateGameTypes?: unknown;
   hardSamples?: number | null;
-  cutAtHandOver?: boolean;
+  handOverCut?: unknown;
   candidateHardSamples?: number;
   apothecaries?: boolean;
 }
@@ -47,7 +47,7 @@ const candidateOf = (m: Inputs) => ({
   rosters: m.candidateRosters ?? {},
   gameTypes: m.candidateGameTypes ?? {},
   hardSamples: m.hardSamples ?? null,
-  cutAtHandOver: m.cutAtHandOver ?? false,
+  handOverCut: m.handOverCut ?? null,
   candidateHardSamples: m.candidateHardSamples ?? null,
 });
 const sameInput = (a: Inputs, b: Inputs) =>

@@ -44,15 +44,23 @@ export function readHardSamples(
   return samples;
 }
 
-interface HardSettings {
-  samples: number | null;
-  cutAtHandOver: boolean;
+interface HardBudget {
+  options: number;
+  cutAtHandOver?: boolean | undefined;
 }
+
+const cutOf = (budget: HardBudget) => budget.cutAtHandOver ?? false;
+
+const atSamples = (budget: HardBudget, samples: number): SearchBudget => ({
+  samples,
+  options: budget.options,
+  ...(cutOf(budget) && { cutAtHandOver: true }),
+});
 
 export function candidateFor(
   kind: CandidateKind,
   weights: CandidateWeights,
-  hard: HardSettings
+  samples: number | null
 ): Coach {
   switch (kind) {
     case "hard":
@@ -66,13 +74,9 @@ export function candidateFor(
       return createSearchCoach({
         name: "hard-candidate",
         budget:
-          hard.samples === null
+          samples === null
             ? withoutDeadline(BUDGETS.hard)
-            : {
-                samples: hard.samples,
-                options: BUDGETS.hard.options,
-                ...(hard.cutAtHandOver && { cutAtHandOver: true }),
-              },
+            : atSamples(BUDGETS.hard, samples),
         weights: weights.weights,
       });
     case "standard":
@@ -88,7 +92,10 @@ export function candidateFor(
 
 const isFunction = (value: unknown) => typeof value === "function";
 
-const hardBudget = z.object({ options: z.number() });
+const hardBudget = z.object({
+  options: z.number(),
+  cutAtHandOver: z.boolean().optional(),
+});
 const frozenTree = z.object({
   makeCoach: z.custom<(name: string, jevStats: []) => Coach>(isFunction),
   createSearchCoach: z
@@ -108,6 +115,22 @@ export function frozenOpponent(
   if (!frozen.createSearchCoach || !frozen.BUDGETS)
     throw new Error("The frozen tree cannot build Hard at a sample count");
   return frozen.createSearchCoach({
-    budget: { samples: hardSamples, options: frozen.BUDGETS.hard.options },
+    budget: atSamples(frozen.BUDGETS.hard, hardSamples),
   });
+}
+
+interface SideCuts {
+  candidate: boolean | null;
+  frozen: boolean | null;
+}
+
+export function cutsBySide(
+  tree: unknown,
+  sides: { candidate: CandidateKind; opponent: string }
+): SideCuts {
+  const frozen = frozenTree.parse(tree).BUDGETS;
+  return {
+    candidate: sides.candidate === "hard" ? cutOf(BUDGETS.hard) : null,
+    frozen: sides.opponent === "hard" && frozen ? cutOf(frozen.hard) : null,
+  };
 }
