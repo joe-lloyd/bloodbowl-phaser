@@ -70,6 +70,7 @@ export function subscribeBoardEvents(scene: GameScene): void {
     scene.pitch.clearOtherCoachTarget();
   };
   subscribe(GameEventNames.ActionResolved, clearOtherCoachTarget);
+  subscribe(GameEventNames.UI_ResumeBlitzMove, clearOtherCoachTarget);
   subscribe(GameEventNames.TurnStarted, clearOtherCoachTarget);
   subscribe(GameEventNames.GameStateRestored, clearOtherCoachTarget);
   subscribe(GameEventNames.RemoteSelectionChanged, ({ playerId }) => {
