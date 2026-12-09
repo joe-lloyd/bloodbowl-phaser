@@ -35,6 +35,7 @@ import { TurnClock } from "./TurnClock";
 import { RefusalNotice } from "../components/hud/RefusalNotice";
 import { MatchBanner } from "./ConnectionBanner";
 import { isHouseBotBrowser } from "../../firebase/houseBot";
+import { coachFor } from "../../simulation/ai/difficulty";
 
 interface OnlinePlayPageProps {
   eventBus: EventBus;
@@ -80,7 +81,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
           user,
           eventBus,
           seed,
-          ...(isHouseBotBrowser() && { computer: {} }),
+          ...(isHouseBotBrowser() && { computer: { coach: coachFor("hard") } }),
         });
         created.onFatalError((message) => {
           setError(message);

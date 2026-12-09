@@ -9,28 +9,9 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { GameApp } from "../support/pages/game";
 import { HOUSE_BOT_EMAIL } from "../../src/firebase/houseBotAccount";
 import { type Recorder } from "../fullgame/driver";
-
-const CLICK_TIMEOUT_MS = 1000;
-const MAX_MISSED_CLICKS = 60;
-let missedClicks = 0;
-
-async function press(page: Page, name: RegExp): Promise<boolean> {
-  const button = page.getByRole("button", { name }).first();
-  if (!(await button.isVisible().catch(() => false))) return false;
-  try {
-    await button.click({ timeout: CLICK_TIMEOUT_MS });
-    missedClicks = 0;
-    return true;
-  } catch {
-    missedClicks++;
-    if (missedClicks >= MAX_MISSED_CLICKS)
-      throw new Error(`${name.source} stayed visible but took no click`);
-    return false;
-  }
-}
+import { type BotLogin, CLICK_TIMEOUT_MS, playAndRecord, prepareBotPages } from "./botMatch";
 
 const PORT = Number(process.env["HOUSE_BOT_PORT"] ?? 5299);
 const APP_URL = `http://localhost:${String(PORT)}`;
@@ -59,10 +40,7 @@ test("the house bot joins games until stopped", async () => {
     viewport: { width: 1280, height: 800 },
   });
 
-  await context.addInitScript((login) => {
-    globalThis.__houseBotLogin = login;
-    localStorage.setItem("bb-house-bot", "1");
-  }, botLogin());
+  await prepareBotPages(context, botLogin());
   const page = context.pages()[0] ?? (await context.newPage());
   page.on("dialog", (dialog) => void dialog.accept());
   page.on("console", (message) => {
@@ -88,20 +66,17 @@ test("the house bot joins games until stopped", async () => {
     if (!(await waitForMatch(page))) continue;
     const match = page.url().split("/").pop() ?? "";
     log(`match ${match} started`);
-    if ((await playMatch(page)) === "full time") await leaveFullTime(page);
+    await playAndRecord(page, rec, `${OUT}/matches.jsonl`);
     log(`match ${match} over`);
     played++;
   }
   await context.close();
 });
 
-function botLogin(): { email: string; password: string } {
+function botLogin(): BotLogin {
   const file = `${path.dirname(PROFILE)}/credentials.json`;
   if (existsSync(file))
-    return JSON.parse(readFileSync(file, "utf8")) as {
-      email: string;
-      password: string;
-    };
+    return JSON.parse(readFileSync(file, "utf8")) as BotLogin;
   const login = {
     email: HOUSE_BOT_EMAIL,
     password: randomBytes(24).toString("base64url"),
@@ -179,47 +154,4 @@ async function waitForMatch(page: Page): Promise<boolean> {
     await page.waitForTimeout(2000);
   }
   throw new Error("nobody started a game with the bot in a day");
-}
-
-async function answerPrompt(page: Page): Promise<boolean> {
-  if (await press(page, /^End Match$/)) {
-    log("the other coach ended the match");
-    return true;
-  }
-  return (
-    (await press(page, /^READY — ROLL WEATHER$/)) ||
-    (await press(page, /^ON TO THE COIN TOSS$/)) ||
-    (await press(page, /^READY — FLIP COIN$/)) ||
-    (await press(page, /^RECEIVE$/))
-  );
-}
-
-async function playMatch(page: Page): Promise<"full time" | "ended"> {
-  const app = new GameApp(page);
-  for (;;) {
-    await page.waitForTimeout(250);
-    if (!page.url().includes("/online/play/")) return "ended";
-    if (await answerPrompt(page)) continue;
-    const state = await app.bridge.phase().catch(() => null);
-    if (state?.phase === "GAME_OVER") return "full time";
-  }
-}
-
-async function leaveFullTime(page: Page) {
-  await page.waitForTimeout(3000);
-  for (let k = 0; k < 20; k++) {
-    if (await press(page, /^Roll MVP D6$/)) {
-      await page.waitForTimeout(1200);
-      continue;
-    }
-    if (await press(page, /^Confirm and assign SPP$/)) {
-      await page.waitForTimeout(1500);
-      continue;
-    }
-    if (await press(page, /^Continue to Main Menu$/)) return;
-    await page.mouse.wheel(0, 800);
-    await page.waitForTimeout(500);
-  }
-  await rec.shot(page, "stuck-at-full-time");
-  log("could not leave full time; going back to the menu");
 }
