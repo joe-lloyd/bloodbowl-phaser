@@ -163,7 +163,7 @@ describe("validateInducementSelection", () => {
       { inducement: Inducement.BRIBE, quantity: 1 },
       { inducement: Inducement.PRAYERS_TO_NUFFLE, quantity: 1 },
     ]);
-    expect(result.errors).toEqual(["budget-exceeded:105000>100000"]);
+    expect(result.errors).toEqual(["budget-exceeded:125000>100000"]);
   });
 
 });

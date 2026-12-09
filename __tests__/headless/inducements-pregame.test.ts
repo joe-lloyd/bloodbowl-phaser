@@ -239,6 +239,6 @@ describe("Matched Play inducements (MP2)", () => {
       quantity: 1,
     });
 
-    expect(response.reason).toBe("command-failed: budget-exceeded:5000>0");
+    expect(response.reason).toBe("command-failed: budget-exceeded:25000>0");
   });
 });
