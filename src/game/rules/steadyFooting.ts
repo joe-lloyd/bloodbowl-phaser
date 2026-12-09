@@ -32,6 +32,7 @@ export async function steadyFootingSaves(
     playerId: player.id,
     skill: SkillType.STEADY_FOOTING,
     effect: `${player.playerName} keeps their feet with Steady Footing`,
+    outcome: "passed",
   });
   return true;
 }

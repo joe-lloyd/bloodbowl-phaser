@@ -20,6 +20,7 @@ export const LonerRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.LONER,
       effect: `Loner (${String(threshold)}+): the Team Re-roll is lost unspent`,
+      outcome: "failed",
     });
   },
 };

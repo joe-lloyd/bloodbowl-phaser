@@ -1,5 +1,6 @@
 import { type Player } from "../../types/Player";
 import { type ActionType } from "../../types/events";
+import type { SkillTrigger } from "../../types/gameEvents/match";
 import {
   type BlockResult,
   type BlockResultType,
@@ -13,18 +14,12 @@ import { InjuryResult } from "../controllers/InjuryController";
 import { type InjuryTableKind } from "../rules/injuryTables";
 import type { CasualtyCause } from "../rules/plagueRidden";
 
-interface SkillTriggerRecord {
-  playerId: string;
-  skill: string;
-  effect: string;
-}
-
 interface FlowLike {
   add(operation: GameOperation, next?: boolean): void;
 }
 
 interface TriggerContextBase {
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 
   decisions?: DecisionService;
 
@@ -249,7 +244,7 @@ export interface InjuryRollContext extends TriggerContextBase {
 
   table: InjuryTableKind;
 
-  koDowngrade?: SkillTriggerRecord;
+  koDowngrade?: SkillTrigger;
 
   result: InjuryResult;
 }
@@ -277,7 +272,7 @@ export interface CountAssistContext {
 
   negated: boolean;
 
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 }
 
 export interface ActionDeclaredContext {
@@ -289,7 +284,7 @@ export interface ActionDeclaredContext {
 
   refused: boolean;
 
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 }
 
 type ActivationGateFailure =
@@ -315,7 +310,7 @@ export interface ActivationDeclaredContext {
 
   teammates: Player[];
   gates: ActivationGate[];
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 }
 
 export interface RushDeclaredContext extends TriggerContextBase {
@@ -358,7 +353,7 @@ export interface TurnEndingContext {
   rolledFor: Set<string>;
 
   standUp: string[];
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 }
 
 export interface TeamRerollGateContext {
@@ -366,7 +361,7 @@ export interface TeamRerollGateContext {
   dice: DiceController;
 
   allowed: boolean;
-  triggers: SkillTriggerRecord[];
+  triggers: SkillTrigger[];
 }
 
 export interface SkillRule {

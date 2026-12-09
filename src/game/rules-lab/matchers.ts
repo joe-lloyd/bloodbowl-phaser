@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GameEventNames } from "../../types/events";
 import { PlayerStatus } from "../../types/Player";
 import { type ScriptResult } from "./types";
+import type { SkillOutcome } from "../../types/gameEvents/match";
 import { resolveRef } from "./runner";
 
 export function rerollOffered(
@@ -45,6 +46,26 @@ export function skillTriggered(result: ScriptResult, skill?: string): boolean {
     result,
     GameEventNames.SkillTriggered,
     (d) => !skill || z.object({ skill: z.string() }).parse(d).skill === skill
+  );
+}
+
+const reportedTrigger = z.object({
+  skill: z.string(),
+  outcome: z.enum(["passed", "failed", "used"]).exactOptional(),
+});
+
+export function skillOutcome(result: ScriptResult, skill: string): SkillOutcome | undefined {
+  return result.events
+    .filter((e) => e.name === GameEventNames.SkillTriggered)
+    .map((e) => reportedTrigger.parse(e.data))
+    .find((d) => d.skill === skill && d.outcome)?.outcome;
+}
+
+export function activationRollPassed(result: ScriptResult, skill: string): boolean {
+  return sawEvent(
+    result,
+    GameEventNames.ActivationRollPassed,
+    (d) => z.object({ skill: z.string() }).parse(d).skill === skill
   );
 }
 

@@ -34,6 +34,7 @@ export const DivingTackleRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.DIVING_TACKLE,
       effect: `Diving Tackle: -2 brings ${ctx.player.playerName} down`,
+      outcome: "used",
     });
   },
 

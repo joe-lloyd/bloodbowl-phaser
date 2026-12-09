@@ -29,6 +29,7 @@ export const WrestleRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.WRESTLE,
       effect: "Wrestle: both players placed prone, no armour rolls",
+      outcome: "used",
     });
   },
 };

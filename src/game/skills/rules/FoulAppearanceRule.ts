@@ -18,6 +18,7 @@ export const FoulAppearanceRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.FOUL_APPEARANCE,
       effect: "Foul Appearance: the block is cancelled",
+      outcome: "used",
     });
   },
 };

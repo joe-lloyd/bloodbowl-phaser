@@ -18,6 +18,7 @@ export const DauntlessRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.DAUNTLESS,
       effect: `Dauntless: matches Strength ${String(defenderBaseST)}`,
+      outcome: "passed",
     });
   },
 };

@@ -6,6 +6,7 @@ import { type Player, PlayerStatus } from "@/types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { BlockResolutionService } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
+import type { SkillTrigger } from "../../types/gameEvents/match";
 import { BounceOperation } from "../operations/BounceOperation";
 import { DiceController } from "../controllers/DiceController";
 import { GameOperation } from "../core/GameOperation";
@@ -172,7 +173,7 @@ export abstract class BlockManagerBase {
   }
 
   protected announce(
-    triggers: { playerId: string; skill: string; effect: string }[]
+    triggers: SkillTrigger[]
   ): void {
     for (const t of triggers) {
       this.eventBus.emit(GameEventNames.SkillTriggered, t);

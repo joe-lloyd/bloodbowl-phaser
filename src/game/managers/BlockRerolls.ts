@@ -171,12 +171,14 @@ export abstract class BlockRerolls extends BlockManagerBase {
         playerId: attackerId,
         skill: SkillType.PRO,
         effect: "Pro: re-rolled a block die",
+        outcome: "passed",
       });
     } else {
       this.eventBus.emit(GameEventNames.SkillTriggered, {
         playerId: attackerId,
         skill: SkillType.PRO,
         effect: "Pro: the attempt fails — no other re-roll may be used",
+        outcome: "failed",
       });
     }
     this.closeRerolls(pending);
@@ -217,6 +219,7 @@ export abstract class BlockRerolls extends BlockManagerBase {
       playerId: attackerId,
       skill: SkillType.BRAWLER,
       effect: "Brawler: re-rolled a Both Down",
+      outcome: "used",
     });
     this.closeRerolls(pending);
   }

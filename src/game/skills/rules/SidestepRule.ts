@@ -28,6 +28,7 @@ export const SidestepRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.SIDESTEP,
       effect: "Sidestep: the pushed player's coach picks the square",
+      outcome: "used",
     });
   },
 };

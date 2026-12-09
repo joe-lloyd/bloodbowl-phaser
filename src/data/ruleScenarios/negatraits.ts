@@ -21,6 +21,8 @@ import {
   resolveRef,
   skillCheckDiff,
   type ScriptResult,
+  skillOutcome,
+  activationRollPassed,
 } from "../../game/rules-lab";
 
 type R = ScriptResult;
@@ -132,6 +134,10 @@ export const NEGATRAIT_RULE_SCENARIOS: RuleScenarioEntry[] = [
                 hasCondition(r, "team1:0", PlayerCondition.DISTRACTED),
                 "the player becomes Distracted"
               );
+              assert(
+                skillOutcome(r, SkillType.REALLY_STUPID) === "failed",
+                "the roll is announced as failed"
+              );
             },
           },
           {
@@ -140,6 +146,12 @@ export const NEGATRAIT_RULE_SCENARIOS: RuleScenarioEntry[] = [
             matches: (r) =>
               rolled(r, "Really Stupid") &&
               !skillTriggered(r, SkillType.REALLY_STUPID),
+            verify: (r) => {
+              assert(
+                activationRollPassed(r, SkillType.REALLY_STUPID),
+                "the roll is announced as passed"
+              );
+            },
           },
         ],
       },

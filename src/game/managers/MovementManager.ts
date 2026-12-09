@@ -136,6 +136,7 @@ export class MovementManager {
       effect: check.success
         ? "Jump Up: stood up to make a Block"
         : "Jump Up: failed the stand-up test — Action wasted",
+      outcome: check.success ? "passed" : "failed",
     });
     if (check.success) rise(this.deps, player, 0);
     else this.callbacks.onActivationFinished(player.id);

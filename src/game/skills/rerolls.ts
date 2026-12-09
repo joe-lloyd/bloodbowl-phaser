@@ -107,6 +107,7 @@ function spendReroll(
         playerId: player.id,
         skill: SkillType.PRO,
         effect: "Pro: the attempt fails — no other re-roll may be used",
+        outcome: "failed",
       });
       return false;
     }
@@ -114,14 +115,10 @@ function spendReroll(
       playerId: player.id,
       skill: SkillType.PRO,
       effect: `Pro: re-roll the failed ${rollKind}`,
+      outcome: "passed",
     });
   } else if (chosen === "skill" && skillSource) {
     arbiter.consumeSkillReroll(player, skillSource);
-    deps.eventBus.emit(GameEventNames.SkillTriggered, {
-      playerId: player.id,
-      skill: skillSource,
-      effect: `${skillSource}: reroll the failed ${rollKind}`,
-    });
   } else if (chosen === "veteran") {
     arbiter.consumeVeteranReroll(player);
   } else if (!spendTeamReroll(deps, player)) {
@@ -187,15 +184,39 @@ export async function withRerollOffer<T extends RollLike>(
   }
 
   const second = doRoll();
+  announceReroll(deps, player, { chosen, skillSource, rollKind, before: first.roll, after: second });
+  return second;
+}
+
+function announceReroll(
+  deps: RerollDeps,
+  player: Player,
+  spent: {
+    chosen: RerollSource;
+    skillSource: SkillType | undefined;
+    rollKind: RerollableRollKind;
+    before: number;
+    after: RollLike;
+  }
+): void {
+  const { chosen, skillSource, rollKind, before, after } = spent;
+  const skill = chosen === "skill" ? skillSource : undefined;
+  if (skill) {
+    deps.eventBus.emit(GameEventNames.SkillTriggered, {
+      playerId: player.id,
+      skill,
+      effect: `${skill}: reroll the failed ${rollKind}`,
+      outcome: after.success ? "passed" : "failed",
+    });
+  }
   deps.eventBus.emit(GameEventNames.RerollUsed, {
     playerId: player.id,
     source: chosen,
     rollKind,
-    ...(chosen === "skill" && skillSource && { skill: skillSource }),
-    before: first.roll,
-    after: second.roll,
+    ...(skill && { skill }),
+    before,
+    after: after.roll,
   });
-  return second;
 }
 
 export function spendTeamReroll(deps: RerollDeps, player: Player): boolean {
