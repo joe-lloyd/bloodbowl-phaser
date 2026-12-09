@@ -13,7 +13,7 @@ export function facingDirection(dx: number): number {
 type ActionScene = Pick<
   KickoffScene,
   "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"
-> & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition"> };
+> & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding"> };
 
 type MovedEvent = GameEventMap[typeof GameEventNames.PlayerMoved];
 type MovingSprite = KickoffScene["playerSprites"] extends ReadonlyMap<string, infer S> ? S : never;
@@ -107,7 +107,9 @@ export class ActionPresentation {
       .then(async () => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         this.moveBall(data, style);
+        if (data.thrown) this.scene.pitch.markBallLanding(data.to);
         await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style }).finally(moved);
+        if (data.thrown) this.scene.pitch.clearBallLanding(true);
         this.scene.refreshDugouts();
         if (data.followUpData) {
           this.eventBus.emit(GameEventNames.UI_FollowUpPrompt, {

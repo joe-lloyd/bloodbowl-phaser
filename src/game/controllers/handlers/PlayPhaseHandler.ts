@@ -192,6 +192,7 @@ export class PlayPhaseHandler implements PhaseHandler {
     const p1 = pitch.getPixelPosition(data.to.x, data.to.y);
 
     const bomb = this.scene.createBombSprite(p0.x, p0.y);
+    pitch.markBallLanding(data.to);
     const dist = Phaser.Math.Distance.Between(p0.x, p0.y, p1.x, p1.y);
     const arc = Math.min(160, 50 + dist * 0.25);
 
@@ -209,6 +210,7 @@ export class PlayPhaseHandler implements PhaseHandler {
       },
       onComplete: () => {
         bomb.destroy();
+        pitch.clearBallLanding(true);
       },
     });
   }
