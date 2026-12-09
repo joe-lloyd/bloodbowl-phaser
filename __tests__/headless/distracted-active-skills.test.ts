@@ -158,6 +158,7 @@ describe("Distracted players cannot use Active skills", () => {
         playerId: fixtureValue(defender).id,
         skill: SkillType.FOUL_APPEARANCE,
         effect: "Foul Appearance: the block is cancelled",
+        outcome: "used",
       },
     ]);
     expect(fixtureValue(defender).status).toBe(PlayerStatus.ACTIVE);

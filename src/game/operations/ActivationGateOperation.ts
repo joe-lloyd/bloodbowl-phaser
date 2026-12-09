@@ -89,6 +89,10 @@ export class ActivationGateOperation extends GameOperation {
         { rollName: gate.skill }
       );
       if (result.success) {
+        eventBus.emit(GameEventNames.ActivationRollPassed, {
+          playerId: player.id,
+          skill: gate.skill,
+        });
         gameService.commitAction(this.playerId);
         continue;
       }
@@ -114,6 +118,7 @@ export class ActivationGateOperation extends GameOperation {
           playerId: player.id,
           skill: gate.skill,
           effect: `${gate.skill}: the activation ends with nothing to show for it`,
+          outcome: "failed",
         });
         this.endActivationNow(gameService);
         return;
@@ -123,6 +128,7 @@ export class ActivationGateOperation extends GameOperation {
           playerId: player.id,
           skill: gate.skill,
           effect: `${gate.skill}: ${player.playerName} becomes Rooted — they may act but not leave their square`,
+          outcome: "failed",
         });
         eventBus.emit(GameEventNames.PlayerStatusChanged, player);
         return;
@@ -138,6 +144,7 @@ export class ActivationGateOperation extends GameOperation {
             playerId: player.id,
             skill: gate.skill,
             effect: `${gate.skill}: no team-mate adjacent. The activation ends.`,
+            outcome: "failed",
           });
           this.endActivationNow(gameService);
         }
@@ -151,6 +158,7 @@ export class ActivationGateOperation extends GameOperation {
           playerId: player.id,
           skill: gate.skill,
           effect: `${gate.skill}: the thirst takes hold — the coach may change the action to a Move`,
+          outcome: "failed",
         });
         const decisions = gameService.getDecisionService();
         const answer = (await decisions.request({
@@ -194,6 +202,7 @@ export class ActivationGateOperation extends GameOperation {
         playerId: player.id,
         skill,
         effect: `${player.playerName} must Block ${opponent.playerName}.`,
+        outcome: "failed",
       });
       await gameService.forceBlock(player.id, opponent.id);
       return;
@@ -233,6 +242,7 @@ export class ActivationGateOperation extends GameOperation {
       playerId: player.id,
       skill,
       effect: `${skill}: ${player.playerName} becomes Distracted. The activation ends.`,
+      outcome: "failed",
     });
     eventBus.emit(GameEventNames.PlayerStatusChanged, player);
     eventBus.emit(
@@ -254,6 +264,7 @@ export class ActivationGateOperation extends GameOperation {
       playerId: player.id,
       skill,
       effect: `${skill}: ${player.playerName} lashes out at ${victim.playerName}!`,
+      outcome: "failed",
     });
     const dice = gameService.getDiceController();
     if (await steadyFootingSaves(victim, dice, eventBus, gameService)) return;

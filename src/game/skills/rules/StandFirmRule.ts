@@ -23,6 +23,7 @@ export const StandFirmRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.STAND_FIRM,
       effect: "Stand Firm: refuses the push",
+      outcome: "used",
     });
   },
 };

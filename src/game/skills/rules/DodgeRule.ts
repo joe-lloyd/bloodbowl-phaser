@@ -14,6 +14,7 @@ export const DodgeRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.DODGE,
       effect: "Dodge: Defender Stumbles becomes a push",
+      outcome: "used",
     });
   },
 };

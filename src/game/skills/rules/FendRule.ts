@@ -10,6 +10,7 @@ export const FendRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.FEND,
       effect: "Fend: the blocker may not follow up",
+      outcome: "used",
     });
   },
 };

@@ -19,6 +19,7 @@ export const BlockRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.BLOCK,
       effect: "Block: stays up on Both Down",
+      outcome: "used",
     });
   },
 };

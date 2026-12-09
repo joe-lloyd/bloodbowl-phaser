@@ -41,6 +41,7 @@ export class HypnoticGazeOperation extends AdjacentTargetOperation {
         playerId: attacker.id,
         skill: SkillType.HYPNOTIC_GAZE,
         effect: `Hypnotic Gaze: ${target.playerName} is Distracted`,
+        outcome: "passed",
       });
       eventBus.emit(GameEventNames.PlayerStatusChanged, target);
       eventBus.emit(

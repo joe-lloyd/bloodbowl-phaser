@@ -48,6 +48,7 @@ export const ShadowingRule: SkillRule = {
         roll >= 4
           ? `Shadowing: follows ${ctx.player.playerName} into the vacated square`
           : "Shadowing: fails to follow",
+      outcome: roll >= 4 ? "passed" : "failed",
     });
   },
 };

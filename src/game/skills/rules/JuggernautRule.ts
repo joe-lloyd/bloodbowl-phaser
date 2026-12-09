@@ -14,6 +14,7 @@ export const JuggernautRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.JUGGERNAUT,
       effect: "Juggernaut: Both Down treated as a Push Back",
+      outcome: "used",
     });
   },
 

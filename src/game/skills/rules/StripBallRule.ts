@@ -13,6 +13,7 @@ export const StripBallRule: SkillRule = {
         playerId: ctx.pushed.id,
         skill: guard,
         effect: `${guard}: Strip Ball cannot be used against this player`,
+        outcome: "used",
       });
       return;
     }
@@ -21,6 +22,7 @@ export const StripBallRule: SkillRule = {
       playerId: self.id,
       skill: SkillType.STRIP_BALL,
       effect: "Strip Ball: the carrier drops the ball where pushed",
+      outcome: "used",
     });
   },
 };

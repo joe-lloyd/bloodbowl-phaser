@@ -21,6 +21,7 @@ import {
   playerOf,
   armourRolls,
   blockDiceCount,
+  skillOutcome,
 } from "../../game/rules-lab";
 
 const steadyFootingRolled = (r: ScriptResult): boolean =>
@@ -315,6 +316,7 @@ export const GENERAL_RULE_SCENARIOS: RuleScenarioEntry[] = [
               playerStanding(r, "team1:0"),
             verify: (r) => {
               assert(playerDown(r, "team2:0"), "defender must still go down");
+              assert(skillOutcome(r, SkillType.BLOCK) === "used", "Block is announced as used");
               assert(
                 !turnoverHappened(r),
                 "no turnover when Block saves the attacker"

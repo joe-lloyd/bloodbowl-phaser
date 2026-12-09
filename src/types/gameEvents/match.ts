@@ -5,6 +5,15 @@ import { type Player } from "../Player";
 import type { TurnSpend } from "../../game/rules/turnSpend";
 import type { PointsReason } from "../../game/deathbowl/points";
 
+export type SkillOutcome = "passed" | "failed" | "used";
+
+export interface SkillTrigger {
+  playerId: string;
+  skill: string;
+  effect: string;
+  outcome?: SkillOutcome;
+}
+
 export interface MatchGameEvents {
   [GameEventNames.PhaseChanged]: {
     phase: GamePhase;
@@ -73,11 +82,8 @@ export interface MatchGameEvents {
   [GameEventNames.PlayerStatusChanged]: Player;
   [GameEventNames.Turnover]: { teamId: string };
 
-  [GameEventNames.SkillTriggered]: {
-    playerId: string;
-    skill: string;
-    effect: string;
-  };
+  [GameEventNames.SkillTriggered]: SkillTrigger;
+  [GameEventNames.ActivationRollPassed]: { playerId: string; skill: string };
 
   [GameEventNames.RefereeCall]: RefereeCallStep;
 

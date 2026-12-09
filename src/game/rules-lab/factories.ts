@@ -10,7 +10,7 @@ import {
   type PlayerRef,
   type DecisionPolicy,
 } from "./types";
-import { rerollOffered, rerollUsed, skillTriggered } from "./matchers";
+import { rerollOffered, rerollUsed, skillOutcome } from "./matchers";
 
 export function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -61,8 +61,8 @@ export function skillRerollConfig(opts: {
             `accepting the offer must consume the ${skill} re-roll`
           );
           assert(
-            skillTriggered(r, skill),
-            `${skill} must announce its re-roll as a skill trigger`
+            skillOutcome(r, skill) !== undefined,
+            `${skill} must announce its re-roll with the re-rolled result`
           );
         },
       },

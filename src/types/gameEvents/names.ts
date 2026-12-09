@@ -34,6 +34,7 @@ export const GameEventNames = {
   PlayerStoodUp: "playerStoodUp",
   PlayerThrowGesture: "playerThrowGesture",
   SkillTriggered: "skillTriggered",
+  ActivationRollPassed: "activationRollPassed",
   RerollUsed: "rerollUsed",
   RefereeCall: "refereeCall",
   DecisionRequested: "decisionRequested",
