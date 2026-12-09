@@ -783,7 +783,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "When a failed rush, dodge or jump, or a block, would put them down, stays standing on a 6.",
+      "During their own activation, when a failed rush, dodge or jump, or their own block, would put them down, stays standing on a 6.",
   },
   "Strip Ball": {
     kind: "skill",

@@ -606,29 +606,17 @@ export class BlockManager extends BlockPushChain {
     }
 
     const gameService = this.callbacks.getFlowManager?.()?.context.gameService;
-    if (!ctx.placedProne) {
-      if (
-        ctx.attackerKnockedDown &&
-        (await steadyFootingSaves(
-          attacker,
-          this.diceController,
-          this.eventBus,
-          gameService
-        ))
-      ) {
-        ctx.attackerKnockedDown = false;
-      }
-      if (
-        ctx.defenderKnockedDown &&
-        (await steadyFootingSaves(
-          defender,
-          this.diceController,
-          this.eventBus,
-          gameService
-        ))
-      ) {
-        ctx.defenderKnockedDown = false;
-      }
+    if (
+      !ctx.placedProne &&
+      ctx.attackerKnockedDown &&
+      (await steadyFootingSaves(
+        attacker,
+        this.diceController,
+        this.eventBus,
+        gameService
+      ))
+    ) {
+      ctx.attackerKnockedDown = false;
     }
     this.resolveBothDown(attacker, defender, ctx);
   }

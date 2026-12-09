@@ -16,7 +16,6 @@ import { barricadeBetween, pushLandingAt } from "../rules/pitchSquares";
 import { dropIntoSewerPit } from "../rules/playerLocation";
 import { activeRules } from "../variants/activeMatch";
 import { type PushContext, foldTrigger } from "../skills";
-import { steadyFootingSaves } from "../rules/steadyFooting";
 import {
   FallIntoPitOperation,
   FinishBlockOperation,
@@ -108,12 +107,7 @@ export abstract class BlockPushChain extends BlockActivation {
     }
 
     if (pushCtx.refused) {
-      await this.resolveRefusedPush(
-        attacker,
-        defender,
-        knockDownDefender,
-        frenzy
-      );
+      this.resolveRefusedPush(attacker, defender, knockDownDefender, frenzy);
       return;
     }
 
@@ -164,17 +158,14 @@ export abstract class BlockPushChain extends BlockActivation {
     pushCtx.forceFollowUp = true;
   }
 
-  private async resolveRefusedPush(
+  private resolveRefusedPush(
     attacker: Player,
     defender: Player,
     knockDownDefender: boolean,
     frenzy: boolean
-  ): Promise<void> {
+  ): void {
     const flowManager = this.callbacks.getFlowManager?.();
 
-    if (knockDownDefender && (await this.keepsFeet(defender))) {
-      knockDownDefender = false;
-    }
     if (knockDownDefender) {
       this.knockDownOnSquare(attacker.id, defender, { square: defender.gridPosition });
     }
@@ -304,7 +295,7 @@ export abstract class BlockPushChain extends BlockActivation {
       const reaction = await this.foldChainPush(occupant);
       if (!this.chain) return;
       if (reaction.refused) {
-        await this.refuseChain();
+        this.refuseChain();
         return;
       }
       this.chain.sideStepPush = reaction.sideStepPush;
@@ -343,13 +334,13 @@ export abstract class BlockPushChain extends BlockActivation {
     return ctx;
   }
 
-  private async refuseChain(): Promise<void> {
+  private refuseChain(): void {
     const chain = this.chain!;
     this.chain = null;
     const attacker = this.getPlayerById(chain.attackerId);
     const defender = this.getPlayerById(chain.links[0]?.playerId ?? "");
     if (!attacker || !defender) return;
-    await this.resolveRefusedPush(
+    this.resolveRefusedPush(
       attacker,
       defender,
       chain.knockDownDefender ?? isPow(chain.resultType),
@@ -369,7 +360,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const target = this.getPlayerById(first.playerId);
     if (chain.eyeGouge && target) this.eyeGouge(chain.attackerId, target);
     if (first.pit && knockDownDefender && target) {
-      await this.knockIntoPit(chain, target, {
+      this.knockIntoPit(chain, target, {
         from: first.from,
         pit: first.pit,
       });
@@ -383,7 +374,10 @@ export abstract class BlockPushChain extends BlockActivation {
       return;
     }
     const pushed: PushedTarget = { first, to: first.to, knockDownDefender, landing };
-    await this.holdUntilAnswered(chain.attackerId, held, () => this.knockDownPushedTarget(chain, pushed));
+    await this.holdUntilAnswered(chain.attackerId, held, () => {
+      this.knockDownPushedTarget(chain, pushed);
+      return Promise.resolve();
+    });
   }
 
   private landHolding(
@@ -417,36 +411,24 @@ export abstract class BlockPushChain extends BlockActivation {
     this.heldKnockDown = { attackerId, settle };
   }
 
-  private async knockDownPushedTarget(
+  private knockDownPushedTarget(
     chain: PushChain,
     { first, to, knockDownDefender, landing }: PushedTarget
-  ): Promise<void> {
+  ): void {
     const defender =
       knockDownDefender && !landing.fellThrough.has(first.playerId) ? this.getPlayerById(first.playerId) : undefined;
-    const saved = !!defender && (await this.keepsFeet(defender));
-    this.settlePushedTarget(chain, first, to, { defender, saved, knockDownDefender, landing });
+    this.settlePushedTarget(chain, first, to, { defender, knockDownDefender, landing });
   }
 
-  private keepsFeet(player: Player): Promise<boolean> {
-    return steadyFootingSaves(
-      player,
-      this.diceController,
-      this.eventBus,
-      this.flow()?.context.gameService
-    );
-  }
-
-  private async knockIntoPit(
+  private knockIntoPit(
     chain: PushChain,
     player: Player,
     fall: { from: Square; pit: Square }
-  ): Promise<void> {
-    if (await this.keepsFeet(player)) this.dropIntoPit(player, fall.from, fall.pit);
-    else
-      this.knockDownOnSquare(chain.attackerId, player, {
-        square: fall.from,
-        then: [new FallIntoPitOperation(player.id, fall)],
-      });
+  ): void {
+    this.knockDownOnSquare(chain.attackerId, player, {
+      square: fall.from,
+      then: [new FallIntoPitOperation(player.id, fall)],
+    });
     this.followUpCrowdSurf(chain, fall.from);
   }
 
@@ -580,7 +562,7 @@ export abstract class BlockPushChain extends BlockActivation {
   ): Promise<void> {
     const landing = pushLandingAt(from, direction);
     if (landing === "wall") {
-      await this.pushIntoWall(chain, pushed, { square: from, wall: direction });
+      this.pushIntoWall(chain, pushed, { square: from, wall: direction });
       return;
     }
     chain.links.push({
@@ -610,11 +592,11 @@ export abstract class BlockPushChain extends BlockActivation {
       });
   }
 
-  private async pushIntoWall(
+  private pushIntoWall(
     chain: PushChain,
     pushed: Player,
     at: { square: Square; wall: Square }
-  ): Promise<void> {
+  ): void {
     this.chain = null;
     const attacker = this.getPlayerById(chain.attackerId);
     const defender = this.getPlayerById(chain.links[0]?.playerId ?? pushed.id);
@@ -629,7 +611,7 @@ export abstract class BlockPushChain extends BlockActivation {
       return;
     }
     const frenzy = !!chain.frenzy && !(fell && isDefender);
-    await this.resolveRefusedPush(attacker, defender, pow, frenzy);
+    this.resolveRefusedPush(attacker, defender, pow, frenzy);
   }
 
   private hitTheWall(
@@ -727,19 +709,16 @@ export abstract class BlockPushChain extends BlockActivation {
     to: Square,
     {
       defender,
-      saved,
       knockDownDefender,
       landing,
     }: {
       defender: Player | undefined;
-
-      saved: boolean;
       knockDownDefender: boolean;
       landing: ChainLanding;
     }
   ): void {
-    if (defender) this.landPushedTarget(chain, defender, to, saved, landing);
-    const standing = !knockDownDefender || saved;
+    if (defender) this.landPushedTarget(chain, defender, to, landing);
+    const standing = !knockDownDefender;
 
     if (
       chain.stripBall &&
@@ -756,22 +735,10 @@ export abstract class BlockPushChain extends BlockActivation {
     chain: PushChain,
     defender: Player,
     to: Square,
-    saved: boolean,
     landing: ChainLanding
   ): void {
-    if (!saved) {
-      this.bounceStrayBall(to, landing.strayBall === undefined ? undefined : SECOND_BALL);
-      this.knockDownOnSquare(chain.attackerId, defender, { square: to });
-      return;
-    }
-    const flowManager = this.callbacks.getFlowManager?.();
-    if (landing.landedOnLooseBall.has(defender.id)) {
-      flowManager?.add(new BounceOperation(to), true);
-      return;
-    }
-    this.bounceStrayBall(to, landing.strayBall);
-    if (!chain.stripBall)
-      flowManager?.context.gameService.checkForTouchdown(defender.id);
+    this.bounceStrayBall(to, landing.strayBall === undefined ? undefined : SECOND_BALL);
+    this.knockDownOnSquare(chain.attackerId, defender, { square: to });
   }
 
   private knockDownOnSquare(

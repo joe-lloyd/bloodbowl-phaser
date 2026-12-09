@@ -93,7 +93,7 @@ function acceptTeamRerolls(game: HeadlessGame) {
   return offers;
 }
 
-describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
+describe("Steady Footing block knockdowns, November 2026 errata", () => {
   it("keeps a blitzing carrier standing on a Skull without a turnover or bounce", async () => {
     const { game, attacker, defender } = await declaredBoard({
       action: "blitz",
@@ -136,25 +136,6 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
   });
 
-  it("saves a defender from Both Down while the attacker with Block stays up", async () => {
-    const { game, attacker, defender } = await declaredBoard({
-      action: "block",
-      attackerSkills: [SkillType.BLOCK],
-      defenderSkills: [SkillType.STEADY_FOOTING],
-    });
-    await game.ctx.gameService.resolveBlock(
-      fixtureValue(attacker).id,
-      fixtureValue(defender).id,
-      {
-        type: "both-down",
-        icon: "",
-        label: "Both Down",
-      }
-    );
-    expect(fixtureValue(defender).status).toBe(PlayerStatus.ACTIVE);
-    expect(game.ctx.gameService.getActiveTeamId()).toBe(game.ctx.teams[0].id);
-  });
-
   it("does not save a player placed prone by Wrestle", async () => {
     const { game, attacker, defender } = await declaredBoard({
       action: "block",
@@ -183,12 +164,16 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
   });
 
   it.each(["pow", "pow-dodge"] as const)(
-    "keeps a pushed defender standing on %s",
+    "knocks down a defender on %s without a roll, outside its own activation",
     async (type) => {
       const { game, attacker, defender } = await declaredBoard({
         action: "block",
         attackerSkills: [],
         defenderSkills: [SkillType.STEADY_FOOTING],
+      });
+      const rolls: string[] = [];
+      game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
+        rolls.push(data.rollType);
       });
       await game.ctx.gameService.resolveBlock(
         fixtureValue(attacker).id,
@@ -207,29 +192,12 @@ describe("Steady Footing block knockdowns, May 2026 FAQ", () => {
         followUp: false,
       });
       expect(fixtureValue(defender).gridPosition).toEqual({ x: 7, y: 5 });
-      expect(fixtureValue(defender).status).toBe(PlayerStatus.ACTIVE);
+      expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
+      expect(rolls.filter((name) => name.startsWith("Steady Footing"))).toEqual(
+        []
+      );
     }
   );
-
-  it("saves a defender that refuses the push with Stand Firm", async () => {
-    const { game, attacker, defender } = await declaredBoard({
-      action: "block",
-      attackerSkills: [],
-      defenderSkills: [SkillType.STEADY_FOOTING, SkillType.STAND_FIRM],
-    });
-    acceptReactions(game);
-    await game.ctx.gameService.resolveBlock(
-      fixtureValue(attacker).id,
-      fixtureValue(defender).id,
-      {
-        type: "pow",
-        icon: "",
-        label: "POW",
-      }
-    );
-    expect(fixtureValue(defender).gridPosition).toEqual({ x: 6, y: 5 });
-    expect(fixtureValue(defender).status).toBe(PlayerStatus.ACTIVE);
-  });
 
   it("offers a team re-roll for a failed save during the player's turn", async () => {
     const { game, attacker, defender } = await declaredBoard({

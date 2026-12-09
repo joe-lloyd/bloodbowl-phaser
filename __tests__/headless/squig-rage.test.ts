@@ -528,32 +528,6 @@ describe("Squig Rage", () => {
     expect(rolls.some((type) => type.includes("Gaze"))).toBe(false);
   });
 
-  it("lets Steady Footing save a ball carrier from the knockdown", async () => {
-    const { game, wrangler, declare } = match(
-      [{ playerIndex: 4, x: 9, y: 5, skills: [SkillType.STEADY_FOOTING] }],
-      [{ ...OPPONENT, x: 18 }]
-    );
-    const carrier = fixtureValue(game.ctx.teams[0].players[4]);
-    const { gameService } = game.ctx;
-    placeBall(gameService.getState(), 0, { x: 9, y: 5 });
-    game.ctx.teams[0].rerolls = 0;
-    forceDice(game.ctx.rng, [1, 6]);
-    const turnovers: string[] = [];
-    game.ctx.eventBus.on(GameEventNames.Turnover, ({ teamId }) => {
-      turnovers.push(teamId);
-    });
-    const rage = await declare();
-    expect(rage.pendingDecision).toMatchObject({ type: "bite-target" });
-    await game.execute({ type: "choose-bite-target", playerId: carrier.id });
-    expect(carrier.status).toBe(PlayerStatus.ACTIVE);
-    expect(gameService.getState().balls[0].at).toEqual({ x: 9, y: 5 });
-    expect(turnovers).toEqual([]);
-    expect(gameService.getState().activePlayer).toMatchObject({
-      id: wrangler.id,
-      action: null,
-    });
-  });
-
   it("skips the roll with a standing Herder three squares away diagonally", async () => {
     const { game, rolls, wrangler, declare } = match(
       [{ playerIndex: 2, x: 7, y: 8 }],

@@ -17,7 +17,6 @@ import {
   type BiteTargetDecisionRequest,
   type ReactionDecisionAnswer,
 } from "../../types/decisions";
-import { steadyFootingSaves } from "../rules/steadyFooting";
 import { ArmourOperation } from "./ArmourOperation";
 import { BounceOperation } from "./BounceOperation";
 
@@ -138,7 +137,7 @@ export class ActivationGateOperation extends GameOperation {
           gameService.getTeammates(player.id)
         )[0];
         if (victim) {
-          await this.lashOut(context, { player, victim, skill: gate.skill });
+          this.lashOut(context, { player, victim, skill: gate.skill });
         } else {
           eventBus.emit(GameEventNames.SkillTriggered, {
             playerId: player.id,
@@ -218,7 +217,7 @@ export class ActivationGateOperation extends GameOperation {
       purpose: "squig-knock-down",
     });
     if (victim) {
-      await this.lashOut(context, { player, victim, skill });
+      this.lashOut(context, { player, victim, skill });
       this.reopenActivation(context);
     } else {
       this.distract(context, player, skill);
@@ -252,10 +251,10 @@ export class ActivationGateOperation extends GameOperation {
     this.endActivationNow(gameService);
   }
 
-  private async lashOut(
+  private lashOut(
     context: FlowContext,
     { player, victim, skill }: { player: Player; victim: Player; skill: string }
-  ): Promise<void> {
+  ): void {
     const { gameService, eventBus, flowManager } = context;
     const square = victim.gridPosition;
     if (!square) return;
@@ -266,8 +265,6 @@ export class ActivationGateOperation extends GameOperation {
       effect: `${skill}: ${player.playerName} lashes out at ${victim.playerName}!`,
       outcome: "failed",
     });
-    const dice = gameService.getDiceController();
-    if (await steadyFootingSaves(victim, dice, eventBus, gameService)) return;
     victim.status = PlayerStatus.PRONE;
     eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: victim.id });
     eventBus.emit(GameEventNames.PlayerStatusChanged, victim);
