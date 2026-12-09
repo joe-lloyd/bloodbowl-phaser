@@ -120,9 +120,6 @@ const CASES: OptionCase[] = [
     board: dodgeAndBlock(FIRST_HALF),
     wants: (subject) => declared(ourId(subject, 0), "blitz"),
     refuses: true,
-    gap: {
-      Hard: `${HARD_EVALUATION}, so it blitzes with the star early too`,
-    },
   },
   {
     name: "takes the dodge-and-block with the star late in the second half",
