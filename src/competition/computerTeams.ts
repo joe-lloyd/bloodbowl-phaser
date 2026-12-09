@@ -1,5 +1,6 @@
 import { saveTeam } from "../game/managers/TeamManager";
 import { ownLocalTeam } from "./teamRefs";
+import { skillsInPickOrder } from "./computerTeamTemplates";
 import {
   chooseSecondarySkill,
   draftedPlayerPrice,
@@ -184,7 +185,7 @@ function resolveLeagueAdvancement({
 }): void {
   const player = team.players.find((p) => p.id === entry.playerId);
   const choice =
-    player && advancementChoice(player, nextAdvancementCosts(player)!, rng);
+    player && advancementChoice(team, player, rng);
   if (!player || !choice) {
     team.pendingDevelopment = team.pendingDevelopment!.filter(
       (candidate) => candidate.id !== entry.id
@@ -250,7 +251,7 @@ function advanceOnce({
 }): boolean {
   let choice: AdvancementChoice | null = null;
   try {
-    choice = advancementChoice(player, nextAdvancementCosts(player)!, rng);
+    choice = advancementChoice(team, player, rng);
     if (!choice) return false;
     applyAdvancement(player, choice);
     report.done.push(
@@ -273,6 +274,7 @@ function describeChoice(choice: AdvancementChoice): string {
 }
 
 function characteristicAdvancement(
+  team: Team,
   player: Player,
   rng: Rng
 ): AdvancementChoice | null {
@@ -280,22 +282,24 @@ function characteristicAdvancement(
   const stats = characteristicChoices(player, roll);
   const [stat] = stats;
   if (stat !== undefined) return { kind: "characteristic", roll, stat };
-  const skill = eligibleSkills(player, player.primary ?? [])[0];
+  const skill = skillsInPickOrder(team, player, player.primary ?? [])[0];
   return skill
     ? { kind: "characteristic-fallback", roll, skill, access: "primary" }
     : null;
 }
 
 function advancementChoice(
+  team: Team,
   player: Player,
-  costs: NonNullable<ReturnType<typeof nextAdvancementCosts>>,
   rng: Rng
 ): AdvancementChoice | null {
+  const costs = nextAdvancementCosts(player);
+  if (!costs) return null;
   const spp = player.spp ?? 0;
   if (spp >= costs.characteristic)
-    return characteristicAdvancement(player, rng);
-  if (spp >= costs.chosenSecondary && (player.secondary ?? []).length > 0) {
-    const skill = eligibleSkills(player, player.secondary ?? [])[0];
+    return characteristicAdvancement(team, player, rng);
+  if (spp >= costs.chosenSecondary) {
+    const skill = skillsInPickOrder(team, player, player.secondary ?? [])[0];
     if (skill) return { kind: "chosen-secondary", skill };
   }
   if (spp >= costs.chosenPrimary) {

@@ -29,8 +29,12 @@ import {
   matchedPlaySkillStatus,
 } from "../game/progression/advancementModes";
 import { ELITE_SKILLS, eligibleSkills } from "../game/progression/progression";
+import {
+  isRightStuffEligible,
+  teamMateModes,
+} from "../game/rules/throwTeammate";
 import type { Player } from "../types/Player";
-import type { SkillType } from "../types/Skills";
+import { type SkillCategory, SkillType } from "../types/Skills";
 
 export const COMPUTER_COACH = "Computer";
 
@@ -47,6 +51,27 @@ function buyRerolls(team: Team, template: ComputerTeamTemplate): void {
   while (purchase(team, { type: "reroll" }).amount != null);
 }
 
+const THROWN_ONLY_SKILLS: ReadonlySet<SkillType> = new Set([
+  SkillType.LETHAL_FLIGHT,
+]);
+
+const canBeThrown = (team: Team, player: Player): boolean =>
+  isRightStuffEligible(player) &&
+  team.players.some((mate) => teamMateModes(mate).length > 0);
+
+export function skillsInPickOrder(
+  team: Team,
+  player: Player,
+  categories: readonly SkillCategory[]
+): SkillType[] {
+  const skills = eligibleSkills(player, categories);
+  if (!canBeThrown(team, player)) return skills;
+  return [
+    ...skills.filter((skill) => THROWN_ONLY_SKILLS.has(skill)),
+    ...skills.filter((skill) => !THROWN_ONLY_SKILLS.has(skill)),
+  ];
+}
+
 function firstAllowedPrimary(
   team: Team,
   roster: TeamRoster,
@@ -55,7 +80,7 @@ function firstAllowedPrimary(
   const elitesFull =
     matchedPlaySkillStatus(team, roster).eliteCount >=
     MATCHED_PLAY_ELITE_LIMIT;
-  return eligibleSkills(player, player.primary ?? []).find(
+  return skillsInPickOrder(team, player, player.primary ?? []).find(
     (skill) => !elitesFull || !ELITE_SKILLS.has(skill)
   );
 }

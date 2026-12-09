@@ -113,14 +113,31 @@ describe("computer team templates", () => {
     [
       "goblin-1-reroll",
       [
-        ["Goblin Lineman", "Catch"],
-        ["Goblin Lineman", "Catch"],
-        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Lethal Flight"],
+        ["Goblin Lineman", "Lethal Flight"],
+        ["Goblin Lineman", "Lethal Flight"],
         ["Doom Diver", "Catch"],
       ],
     ],
+    [
+      "chaos-renegades-3-big-guys",
+      [
+        ["Renegade Lineman", "Dirty Player"],
+        ["Renegade Orc", "Dirty Player"],
+        ["Renegade Goblin", "Lethal Flight"],
+      ],
+    ],
+    [
+      "goblin-max-weapons",
+      [
+        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Catch"],
+        ["Goblin Lineman", "Catch"],
+      ],
+    ],
   ])(
-    "spends every Matched Play skill point of %s on its players' first legal skills",
+    "spends every Matched Play skill point of %s on its players' first picks",
     (id, spent) => {
       const team = createComputerTeamFromTemplate(id, {
         advancementMode: "matched-play",
@@ -136,6 +153,28 @@ describe("computer team templates", () => {
         matchedPlaySkillStatus(team, getRosterByRosterName(team.rosterName))
           .remaining,
       ]).toEqual([spent, 0]);
+    }
+  );
+
+  it.each([
+    ["halfling-best-stuff-reroll", "Lethal Flight"],
+    ["halfling-legendary-mode", "Dirty Player"],
+  ])(
+    "a league Halfling Hopeful of %s spends 10 SPP on %s",
+    (id, skill) => {
+      const team = createComputerTeamFromTemplate(id, {
+        advancementMode: "advanced-league",
+      });
+      team.firstMatchPlayedAt = 1;
+      const hopeful = fixtureValue(team.players[0]);
+      hopeful.spp = 10;
+      manageComputerTeam(team, new RNGService(7));
+      expect(hopeful.skills.map((owned) => owned.type)).toEqual([
+        "Dodge",
+        "Right Stuff",
+        "Stunty",
+        skill,
+      ]);
     }
   );
 
