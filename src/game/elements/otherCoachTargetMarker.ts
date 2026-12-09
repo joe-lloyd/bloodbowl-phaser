@@ -18,9 +18,8 @@ interface Point {
   y: number;
 }
 
-function edgeToward(centre: Point, toward: Point): Point {
-  const angle = Math.atan2(toward.y - centre.y, toward.x - centre.x);
-  return { x: centre.x + RX * Math.cos(angle), y: centre.y + RY * Math.sin(angle) };
+function ringRadiusAlong(ux: number, uy: number): number {
+  return (RX * RY) / Math.hypot(RY * ux, RX * uy);
 }
 
 function dashedLine(graphics: Phaser.GameObjects.Graphics, from: Point, to: Point): void {
@@ -42,16 +41,21 @@ function dashedLine(graphics: Phaser.GameObjects.Graphics, from: Point, to: Poin
   );
 }
 
-function connector(scene: Phaser.Scene, from: Point, to: Point): Phaser.GameObjects.Graphics {
+function connector(scene: Phaser.Scene, from: Point, to: Point): Phaser.GameObjects.Graphics[] {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const ux = (to.x - from.x) / length;
+  const uy = (to.y - from.y) / length;
+  const trim = ringRadiusAlong(ux, uy);
+  if (Number.isNaN(trim) || length < 2 * trim + ARROW + DASH) return [];
+  const start = { x: from.x + ux * trim, y: from.y + uy * trim };
+  const end = { x: to.x - ux * trim, y: to.y - uy * trim };
   const graphics = scene.add.graphics();
-  const start = edgeToward(from, to);
-  const end = edgeToward(to, from);
   graphics.lineStyle(4, CASING, 0.35);
   dashedLine(graphics, start, end);
   graphics.lineStyle(2, COLOR, 0.75);
   graphics.fillStyle(COLOR, 0.75);
   dashedLine(graphics, start, end);
-  return graphics;
+  return [graphics];
 }
 
 function reticle(scene: Phaser.Scene, centre: Point): Phaser.GameObjects.Container {
@@ -74,7 +78,7 @@ export function drawOtherCoachTarget(
   const start = gridToPixel(from.x, from.y);
   const parts = targets.flatMap((square) => {
     const centre = gridToPixel(square.x, square.y);
-    return [connector(scene, start, centre), reticle(scene, centre)];
+    return [...connector(scene, start, centre), reticle(scene, centre)];
   });
   const marker = scene.add.container(0, 0, parts).setName(OTHER_COACH_TARGET_LAYER);
   if (!prefersReducedMotion())
