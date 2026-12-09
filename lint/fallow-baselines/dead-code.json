@@ -82,7 +82,6 @@
     "unused-class-member:src/game/elements/Dugout.ts:Dugout:arriveFrom",
     "unused-class-member:src/game/elements/Dugout.ts:Dugout:getBounds",
     "unused-class-member:src/game/elements/Pitch.ts:Pitch:layerNames",
-    "unused-class-member:src/game/elements/Pitch.ts:Pitch:markKickTarget",
     "unused-class-member:src/game/elements/Pitch.ts:Pitch:visibleHighlights",
     "unused-class-member:src/game/elements/PlayerSprite.ts:PlayerSprite:getFacing",
     "unused-class-member:src/game/elements/PlayerSprite.ts:PlayerSprite:resetOrientation",
