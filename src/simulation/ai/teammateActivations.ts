@@ -46,6 +46,7 @@ import { blockFrom, struckValue, targetValue } from "./blockActivations";
 import { memoOn, serialOf } from "./boardMemo";
 import { type Context, gamble, threats, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
+import { type AccuracyRoll, fumbles } from "../../game/rules/rollTargets";
 import {
   finalBallLoss,
   injuryRiskValue,
@@ -194,7 +195,7 @@ function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
     weatherEffects(board.weather).passingAbility +
     (hasSkill(thrower.skills, SkillType.STRONG_ARM) ? 1 : 0);
   const PA = thrower.stats.PA;
-  const [superb, fumble] = accuracyCounts(PA, modifier);
+  const [superb, fumble] = accuracyCounts(PA, modifier, "throw");
   const hungry = hasSkill(thrower.skills, SkillType.ALWAYS_HUNGRY) ? 1 / 6 : 0;
   const thrown = 1 - hungry;
   return {
@@ -737,11 +738,15 @@ function targetWorth(c: Context, victim: Player): number {
   return struck ? c.w.knockdown * (playerWorth(c, victim) - 1) : 0;
 }
 
-export function accuracyCounts(PA: number, modifier: number): [number, number] {
+export function accuracyCounts(
+  PA: number,
+  modifier: number,
+  kind: AccuracyRoll
+): [number, number] {
   let superb = 0;
   let fumble = 0;
   for (let roll = 1; roll <= 6; roll++) {
-    if (roll === 1 || (roll !== 6 && roll + modifier <= 1)) fumble++;
+    if (fumbles(roll, modifier, kind)) fumble++;
     else if (roll === 6 || Math.min(6, roll + modifier) >= PA) superb++;
   }
   return [superb, fumble];

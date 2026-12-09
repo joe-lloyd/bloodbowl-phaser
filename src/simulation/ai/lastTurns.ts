@@ -34,7 +34,7 @@ import { nextTurnReach, scoringValue } from "./latePlans";
 
 const HAIL_MARY_SCATTERS = 3;
 
-const FUMBLES_UNDER_PA = 2;
+const FUMBLES_UNDER_PA = 1;
 
 const SCATTER_STEPS = [-1, 0, 1]
   .flatMap((dx) => [-1, 0, 1].map((dy) => ({ dx, dy })))
