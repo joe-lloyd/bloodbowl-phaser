@@ -202,7 +202,7 @@ export class KickoffPhaseHandler implements PhaseHandler {
         void ball
           .flyTo(position, { duration: 650, apex: 0, ease: "Quad.easeIn" })
           .then(() => {
-            this.kickTarget.clear();
+            this.kickTarget.land();
             return ball.bounce();
           });
       };

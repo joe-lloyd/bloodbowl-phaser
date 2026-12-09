@@ -26,6 +26,7 @@ export const GameEventNames = {
   Turnover: "turnover",
   BlockDiceKept: "blockDiceKept",
   BlockDiceRolled: "blockDiceRolled",
+  BlockResultChosen: "blockResultChosen",
   ArmorRolled: "armorRolled",
   InjuryRolled: "injuryRolled",
   PlayerKnockedDown: "playerKnockedDown",

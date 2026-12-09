@@ -148,7 +148,9 @@ export class PlayPhaseHandler implements PhaseHandler {
         endHeight: 0,
         ease: "Linear",
       }
-    );
+    ).then(() => {
+      this.scene.pitch.clearOtherCoachTarget(true);
+    });
   }
 
   private handlePuntDeclaration(

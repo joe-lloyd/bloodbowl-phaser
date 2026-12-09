@@ -63,13 +63,17 @@ export function subscribeBoardEvents(scene: GameScene): void {
     scene.pitch.clearOtherCoachTarget();
     scene.pitch.drawMovementPath([from, ...path], [], ma);
   });
-  subscribe(GameEventNames.UI_ShowOtherCoachTarget, ({ from, targets }) => {
-    scene.pitch.markOtherCoachTarget(from, targets);
+  subscribe(GameEventNames.UI_ShowOtherCoachTarget, (target) => {
+    scene.pitch.markOtherCoachTarget(target);
   });
   const clearOtherCoachTarget = () => {
     scene.pitch.clearOtherCoachTarget();
   };
   subscribe(GameEventNames.ActionResolved, clearOtherCoachTarget);
+  subscribe(GameEventNames.BlockResultChosen, ({ defenderId }) => {
+    const square = gameService().getPlayerById(defenderId)?.gridPosition;
+    if (square) scene.pitch.clearOtherCoachTargetAt(square);
+  });
   subscribe(GameEventNames.UI_ResumeBlitzMove, clearOtherCoachTarget);
   subscribe(GameEventNames.TurnStarted, clearOtherCoachTarget);
   subscribe(GameEventNames.GameStateRestored, clearOtherCoachTarget);

@@ -14,8 +14,8 @@ import {
   pixelToGrid,
   squareCorners,
 } from "./GridUtils";
-import { drawKickTarget, KICK_TARGET_LAYER } from "./kickTargetRing";
-import { drawOtherCoachTarget, OTHER_COACH_TARGET_LAYER } from "./otherCoachTargetMarker";
+import { drawTargetTile, leaveTargetTile } from "./targetTile";
+import type { TargetTone } from "../../types/gameEvents/network";
 import { JUMP_COST, type RouteStep } from "../rules/jump";
 import { jumpArc, marchDashedArc, strokeDashedArc } from "./jumpFan";
 import { drawRollTag, TAG_COLOR, type TagPart } from "./rollTag";
@@ -51,6 +51,9 @@ interface JumpFan {
 }
 
 export type SquareMarker = Phaser.GameObjects.Polygon;
+
+type TargetLayer = "kick" | "otherCoach";
+const TARGET_LAYER: Record<TargetLayer, string> = { kick: "kick_target", otherCoach: "other_coach_target" };
 
 export const BITE_TARGET_LAYER = "bite_target";
 
@@ -150,23 +153,46 @@ export class Pitch {
     }).setName("highlight");
   }
 
-  public markKickTarget(square: GridPosition, color: number): void {
+  private readonly targetTiles: Record<TargetLayer, { square: GridPosition; tile: Phaser.GameObjects.Container }[]> = {
+    kick: [],
+    otherCoach: [],
+  };
+
+  private drawTargets(layer: TargetLayer, squares: GridPosition[], tone: TargetTone): void {
+    this.targetTiles[layer] = squares.filter((square) => isOnPitch(square)).map((square) => {
+      const tile = drawTargetTile(this.scene, square, tone).setName(TARGET_LAYER[layer]);
+      this.container.add(tile);
+      return { square, tile };
+    });
+  }
+
+  private clearTargets(layer: TargetLayer, landed: boolean, at: GridPosition | null = null): void {
+    const tiles = this.targetTiles[layer];
+    const leaves = (square: GridPosition) => at === null || sameSquare(square, at);
+    for (const { square, tile } of tiles) if (leaves(square)) leaveTargetTile(this.scene, tile, landed);
+    this.targetTiles[layer] = tiles.filter(({ square }) => !leaves(square));
+  }
+
+  public markKickTarget(square: GridPosition): void {
     this.clearKickTarget();
-    if (!isOnPitch(square)) return;
-    this.container.add(drawKickTarget(this.scene, square, color));
+    this.drawTargets("kick", [square], "ball");
   }
 
-  public clearKickTarget(): void {
-    this.clearTweenedLayer(KICK_TARGET_LAYER);
+  public clearKickTarget(landed = false): void {
+    this.clearTargets("kick", landed);
   }
 
-  public markOtherCoachTarget(from: GridPosition, targets: GridPosition[]): void {
+  public markOtherCoachTarget({ tone, targets }: { tone: TargetTone; targets: GridPosition[] }): void {
     this.clearOtherCoachTarget();
-    this.container.add(drawOtherCoachTarget(this.scene, from, targets));
+    this.drawTargets("otherCoach", targets, tone);
   }
 
-  public clearOtherCoachTarget(): void {
-    this.clearTweenedLayer(OTHER_COACH_TARGET_LAYER);
+  public clearOtherCoachTarget(landed = false): void {
+    this.clearTargets("otherCoach", landed);
+  }
+
+  public clearOtherCoachTargetAt(square: GridPosition): void {
+    this.clearTargets("otherCoach", false, square);
   }
 
   public highlightHoverSquare(gridX: number, gridY: number): void {
