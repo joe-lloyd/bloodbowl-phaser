@@ -1,5 +1,7 @@
 import { GameEventNames } from "./names";
 
+export type TargetTone = "attack" | "ball";
+
 export interface NetworkGameEvents {
   [GameEventNames.RemoteSelectionChanged]: { playerId: string | null };
   [GameEventNames.RemotePromptChanged]: StepPrompt | null;
@@ -13,7 +15,7 @@ export interface NetworkUIEvents {
   };
   [GameEventNames.UI_OtherCoachMoveResolved]: { playerId: string };
   [GameEventNames.UI_ShowOtherCoachTarget]: {
-    from: { x: number; y: number };
+    tone: TargetTone;
     targets: { x: number; y: number }[];
   };
   [GameEventNames.UI_SyncBoard]: void | { positions: true };
