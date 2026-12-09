@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Scenario } from "../../src/types/Scenario";
@@ -25,6 +25,7 @@ import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
 import { evaluate } from "../../src/simulation/ai/evaluate";
+import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 
 const position = (hasBall: "team1" | "team2" | null): Scenario => ({
   id: "search",
@@ -481,5 +482,38 @@ describe("the lookahead over workers", () => {
     const worker = new FakeWorker(() => undefined);
     await coachOn(worker).choose({ ...context, point });
     expect(worker.asked).toBe(0);
+  });
+});
+
+describe("the shortlist Hard searches", () => {
+  afterEach(() => {
+    delete GAME_TYPE_WEIGHTS.sevens;
+  });
+
+  it("ranks its options with the game type's weights", async () => {
+    const game = new HeadlessGame({ scenario: position("team1"), seed: 3 });
+    const point = await enumerateDecision(game, null);
+    const context = {
+      game,
+      snapshot: game.snapshot(),
+      point,
+      rng: createCoachRng(9),
+    };
+    const offeredBy = async () => {
+      const asked: number[][] = [];
+      await createSearchCoach({
+        budget: { samples: 1, options: 2 },
+        playouts: ({ indices, seeds }) => {
+          asked.push([...indices]);
+          return Promise.resolve(seeds.map(() => indices.map(() => 0)));
+        },
+      }).choose(context);
+      return asked[0];
+    };
+
+    expect(await offeredBy()).toEqual([6, 8]);
+
+    GAME_TYPE_WEIGHTS.sevens = { advance: 0 };
+    expect(await offeredBy()).toEqual([5, 7]);
   });
 });
