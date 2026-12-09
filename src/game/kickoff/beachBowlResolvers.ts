@@ -27,7 +27,8 @@ import {
   randomWideZone,
   rollOff,
 } from "./kickoffDice";
-import { type PitchMove, d8Step, washedTo } from "./kickoffShoves";
+import { type PitchMove, washedTo } from "./kickoffShoves";
+import { d8Step } from "../rules/scatter";
 
 export function beachBowlResolvers(deps: ResolverDeps) {
   return {

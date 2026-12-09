@@ -18,13 +18,18 @@ const D8_STEPS: readonly Square[] = [
 
 export const D8_DIRECTIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
+export function d8Step(direction: number): Square {
+  const step = D8_STEPS[direction - 1];
+  if (!step) throw new Error(`Invalid D8 direction: ${String(direction)}`);
+  return step;
+}
+
 export function d8Offset(
   from: Square,
   direction: number,
   distance: number
 ): Square {
-  const step = D8_STEPS[direction - 1];
-  if (!step) throw new Error(`No D8 direction ${String(direction)}`);
+  const step = d8Step(direction);
   return { x: from.x + step.x * distance, y: from.y + step.y * distance };
 }
 

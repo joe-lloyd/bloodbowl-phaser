@@ -6,6 +6,7 @@ import { PlayerStatus, type Player } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
+import { type BlockResultType } from "../../src/services/BlockResolutionService";
 import { forceDice } from "../utils/test-helpers";
 import { declareAction } from "../utils/declared-actions";
 
@@ -68,6 +69,26 @@ function stepTwoSouth(game: HeadlessGame, playerId: string, dice: number[]) {
       { x: 5, y: 7 },
     ],
   });
+}
+
+function steadyFootingRolls(game: HeadlessGame) {
+  const rolls: string[] = [];
+  game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
+    rolls.push(data.rollType);
+  });
+  return () => rolls.filter((name) => name.startsWith("Steady Footing"));
+}
+
+function rollBlock(
+  game: HeadlessGame,
+  { attacker, defender }: { attacker?: Player; defender?: Player },
+  type: BlockResultType
+) {
+  return game.ctx.gameService.resolveBlock(
+    fixtureValue(attacker).id,
+    fixtureValue(defender).id,
+    { type, icon: "", label: type }
+  );
 }
 
 function acceptReactions(game: HeadlessGame) {
@@ -143,24 +164,11 @@ describe("Steady Footing block knockdowns, November 2026 errata", () => {
       defenderSkills: [SkillType.WRESTLE],
     });
     acceptReactions(game);
-    const rolls: string[] = [];
-    game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
-      rolls.push(data.rollType);
-    });
-    await game.ctx.gameService.resolveBlock(
-      fixtureValue(attacker).id,
-      fixtureValue(defender).id,
-      {
-        type: "both-down",
-        icon: "",
-        label: "Both Down",
-      }
-    );
+    const saves = steadyFootingRolls(game);
+    await rollBlock(game, { attacker, defender }, "both-down");
     expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
     expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
-    expect(rolls.filter((name) => name.startsWith("Steady Footing"))).toEqual(
-      []
-    );
+    expect(saves()).toEqual([]);
   });
 
   it.each(["pow", "pow-dodge"] as const)(
@@ -171,19 +179,8 @@ describe("Steady Footing block knockdowns, November 2026 errata", () => {
         attackerSkills: [],
         defenderSkills: [SkillType.STEADY_FOOTING],
       });
-      const rolls: string[] = [];
-      game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
-        rolls.push(data.rollType);
-      });
-      await game.ctx.gameService.resolveBlock(
-        fixtureValue(attacker).id,
-        fixtureValue(defender).id,
-        {
-          type,
-          icon: "",
-          label: type,
-        }
-      );
+      const saves = steadyFootingRolls(game);
+      await rollBlock(game, { attacker, defender }, type);
       await game.ctx.gameService.executePush({
         attackerId: fixtureValue(attacker).id,
         defenderId: fixtureValue(defender).id,
@@ -194,9 +191,7 @@ describe("Steady Footing block knockdowns, November 2026 errata", () => {
       await game.execute({ type: "choose-follow-up", followUp: false });
       expect(fixtureValue(defender).gridPosition).toEqual({ x: 7, y: 5 });
       expect(fixtureValue(defender).status).toBe(PlayerStatus.PRONE);
-      expect(rolls.filter((name) => name.startsWith("Steady Footing"))).toEqual(
-        []
-      );
+      expect(saves()).toEqual([]);
     }
   );
 
