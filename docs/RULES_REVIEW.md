@@ -49,7 +49,7 @@ change follows the 2025 rulebook text.
 | Weather | Very Sunny, Pouring Rain, Blizzard and Sweltering Heat now change rolls, from one weather table in `src/game/rules/weather.ts`. A Blizzard refuses Long Passes and Long Bombs. |
 | Kick-off | A kick-off that bounces back over the line or off the pitch is a touchback. |
 | Passing | Hail Mary Pass is a choice, and a pass beyond the Range Ruler is refused without it. An inaccurate pass that leaves the pitch is thrown in from the last square it was on. No Ball players may not intercept, and Extra Arms gives +1. Distracted players cannot catch. |
-| Throw Team-mate | It has its own once-per-turn limit, and Kick Team-mate does not use it. The landing roll counts marking and a Subpar Throw. A failed landing is a turnover only with the ball. Swoop belongs to the thrown player. Bullseye works on any Superb Throw. |
+| Throw Team-mate | It has its own once-per-turn limit, and Kick Team-mate does not use it. The landing roll counts marking and a Subpar Throw. A failed landing is a turnover only with the ball. Swoop belongs to the thrown player. Bullseye re-rolls one Scatter, and a Superb Throw scatters 2 instead of 3 (November 2026 errata). |
 | Bombardier | No move before the throw, and one bomb per turn. |
 | Movement | A Jump onto the ball needs a Pick-up. Jumps can be re-rolled, and Prehensile Tail, Diving Tackle and Tentacles affect them. Leap and Pogo can cross an empty square. |
 | Movement | Every action with a Move shares one movement phase: walk, Rush, Dodge, Jump, Stand Up and carry. It covers Move, Blitz, Pass, Hand-off, Foul, Secure the Ball, Throw and Kick Team-mate, Punt and Hypnotic Gaze. The engine refuses movement in any other declared action. Stand Up is part of Move, not an action. Standing to Block with Jump Up is the one exception. |
@@ -131,7 +131,9 @@ Journeymen and firing now follow it. Still open there:
 
 - "A pass of 1 or less after modifiers should be Wildly Inaccurate, not a
   fumble." The 2025 rules have no Wildly Inaccurate result. A pass that is a
-  1 after modifiers is a fumble, so the engine is right.
+  1 after modifiers was a fumble, so the engine was right. The November 2026
+  errata later moved the line: a pass fumbles below 1 after modifiers, or on
+  a natural 1. See [the November errata](ROSTER_UPDATES_2026.md#november-2026-errata-9-december-2026).
 - "Following up onto the ball skipped the +1 pick-up modifier." This was
   claimed in [pull request #41](https://github.com/joe-lloyd/bloodbowl-phaser/pull/41). There is no +1, so that old path was right. The
   follow-up now shares the corrected pick-up path with every move.

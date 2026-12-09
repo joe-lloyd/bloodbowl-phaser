@@ -181,3 +181,59 @@ Teams now store both choices:
 
 [Section 8 of the Sevens checklist](SEVENS_RULES.md#8-team-special-rules)
 describes the rules.
+
+## November 2026 errata, 9 December 2026
+
+The [November 2026 Designer's Commentary](https://assets.warhammer-community.com/eng_09-12_blood_bowl_faq_errata_designers_commentary_nov26-98nwzpmdtj-rdvqbkuvbg.pdf)
+corrects the 2025 rulebook and its rosters. It is written for
+eleven-a-side play. Each line was checked against the engine and applied
+wherever Sevens uses the same rule.
+
+Roster changes:
+
+- Bretonnian Knight Catchers gain Hit and Run and cost 90,000.
+- Grail Knights cost 100,000 and have ST 4. The errata prints "Change ST
+  from 4" and leaves out the new value. The rulebook roster and the launch
+  coverage both give ST 3, and the price rises, so the game reads it as
+  ST 3 to ST 4.
+- The Dwarf Deathroller costs 120,000.
+- Orc Big Un Blockers move General from primary to secondary access.
+- The other roster lines repeat the May errata and were already in place.
+
+Both computer Bretonnian builds still fit the 600,000 budget. The one
+re-roll build now spends exactly 600,000.
+
+Rule changes:
+
+- A pass fumbles when the result is below 1 after modifiers, or on a
+  natural 1. A modified 1 from a higher roll is now an inaccurate pass.
+  Bombs and Hail Mary passes follow the pass rule. Throw Team-mate keeps its
+  own unchanged rule, a fumble on 1 or less.
+- Steady Footing works only during the player's own activation: its moves,
+  Rushes, Jumps and blocks, and the Stalling roll at the end of its
+  activation. A block target, a pushed player and a team-mate hit by Animal
+  Savagery no longer roll for it.
+- Bullseye lets the thrower re-roll one Scatter of a Throw or Kick
+  Team-mate, and a Superb Throw scatters 2 squares instead of 3. The coach
+  is asked about each Scatter in turn and may re-roll one of them. A Superb
+  Throw no longer lands on the target outright.
+- Only a player with Throw Team-mate or Kick Team-mate can take Bullseye or
+  Strong Arm. Players who already have one keep it.
+
+Already in place: modified results may go below 1, a pass or hand-off that
+ends with the other team is a Turnover, Prone players may declare Punt and
+Hypnotic Gaze, Ball & Chain ignores Chomped, and the Team Captain wording
+matches.
+
+Not applied: Prayers to Nuffle now cost 25,000 in eleven-a-side play. The
+errata line names the rulebook's page 142 table. Sevens sets its own price
+for its D8 Prayers table in Spike! Journal 22, 5,000 under rule L3, so that
+price stays.
+
+Every FAQ answer was checked as well. One answer changed since May and
+needed a fix: Grab still stops the target's Sidestep during a Blitz, although
+the blitzer cannot pick the push square. The computer coach's push forecast
+follows the same rule. Three answers never arise in Sevens. Sevens teams
+cannot fire players (rule L6), which covers the hire-before-fire and the
+Insignificant answers. Sevens Matched Play allows two Elite skills in any
+combination, where the FAQ explains the eleven-a-side limit of four of each.
