@@ -81,7 +81,10 @@ function steadyFootingRolls(game: HeadlessGame) {
 
 function rollBlock(
   game: HeadlessGame,
-  { attacker, defender }: { attacker?: Player; defender?: Player },
+  {
+    attacker,
+    defender,
+  }: { attacker: Player | undefined; defender: Player | undefined },
   type: BlockResultType
 ) {
   return game.ctx.gameService.resolveBlock(
