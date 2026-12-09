@@ -364,15 +364,15 @@ interface ScoredOption<T> {
 const mean = (scored: Pick<ScoredOption<unknown>, "total" | "count">) =>
   scored.count ? scored.total / scored.count : -Infinity;
 
-function betterHalf<T>(
+function contenders<T>(
   alive: ScoredOption<T>[],
   baseline: ScoredOption<T>
 ): ScoredOption<T>[] {
   const kept = [...alive]
     .sort((a, b) => mean(b) - mean(a))
-    .slice(0, Math.max(1, alive.length >> 1));
-  if (!kept.includes(baseline) && kept.length > 0) kept.push(baseline);
-  return kept;
+    .slice(0, Math.max(1, alive.length >> 1))
+    .filter((option) => mean(option) > mean(baseline));
+  return [...kept, baseline];
 }
 
 function addRoundScores(
@@ -434,7 +434,7 @@ async function searchAmong<T extends SearchOption>(
     );
     addRoundScores(alive, rows);
     if (rows.length < seeds.length) break;
-    alive = betterHalf(alive, baseline);
+    alive = contenders(alive, baseline);
     if (alive.length === 2 && round > 0) break;
   }
   const rival = [...alive].sort((a, b) => mean(b) - mean(a))[0] ?? baseline;

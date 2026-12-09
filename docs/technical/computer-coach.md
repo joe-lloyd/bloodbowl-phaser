@@ -907,8 +907,9 @@ it clones the game, reseeds the dice so a playout cannot see the real ones,
 plays out our turn and the opponent's reply with the planner, and scores the
 end position with `evaluate` (see [the position score](#the-position-score)).
 Every option meets the same dice, sample for
-sample, and weak options drop out between rounds. The planner's choice stands
-unless a rival beats it.
+sample. After the first round only the better half plays on, and only the
+rivals in it that lead the planner's choice. When none leads, the search ends
+there. The planner's choice stands unless a rival beats it.
 
 Scoring at the end of our own turn lost to the plain planner, 3 won, 12 drawn,
 9 lost in 24 games: it could not see what an exposed carrier would suffer.
