@@ -5,7 +5,7 @@ import type { DiceRoll, DiceTeam } from "../../dice/diceScene";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import type { Team, TeamColors } from "../../../types/Team";
 import { kitOf } from "../../../game/presentation/kits";
-import { isBlockDice, isD6, isD16 } from "../../dice/thrownDice";
+import { isBlockDice, isD6, isD8, isD16 } from "../../dice/thrownDice";
 type RollEvent = GameEventMap[typeof GameEventNames.DiceRoll];
 
 export const BLOCK_VALUE: Record<BlockResultType, number> = {
@@ -28,15 +28,13 @@ export function toDice(event: RollEvent): Omit<DiceRoll, "team"> | null {
       ? { kind: "block", values: faces }
       : null;
   }
-  if (isD6(event.diceType) || isD16(event.diceType)) {
-    const sides = isD16(event.diceType) ? 16 : 6;
-    const pips = values.map(Number);
-    return pips.length > 0 &&
-      pips.every((v) => Number.isSafeInteger(v) && v >= 1 && v <= sides)
-      ? { kind: sides === 16 ? "d16" : "d6", values: pips }
-      : null;
-  }
-  return null;
+  const numbered = numberedDie(event.diceType);
+  if (!numbered) return null;
+  const pips = values.map(Number);
+  return pips.length > 0 &&
+    pips.every((v) => Number.isSafeInteger(v) && v >= 1 && v <= numbered.sides)
+    ? { kind: numbered.kind, values: pips }
+    : null;
 }
 
 export function teamLook(teamId?: string): DiceTeam | null {
@@ -63,4 +61,11 @@ function blockValue(value: string | number): number | undefined {
   const name = String(value);
   const entry = Object.entries(BLOCK_VALUE).find(([face]) => face === name);
   return entry?.[1];
+}
+
+function numberedDie(diceType: string): { kind: "d6" | "d8" | "d16"; sides: number } | null {
+  if (isD6(diceType)) return { kind: "d6", sides: 6 };
+  if (isD8(diceType)) return { kind: "d8", sides: 8 };
+  if (isD16(diceType)) return { kind: "d16", sides: 16 };
+  return null;
 }
