@@ -19,6 +19,7 @@ import {
   createPlannerCoach,
   declarationIndex,
   noteFor,
+  plannerWeights,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
 import type { HeadlessCommand } from "../../headless/protocol";
@@ -453,7 +454,7 @@ async function declareSearch(
   const { game, point } = context;
   const [first, ...rest] = shortlist(
     context,
-    weights,
+    plannerWeights(context, { weights }),
     environment.budget.options
   );
   if (!first || rest.length === 0) return policy.choose(context);
