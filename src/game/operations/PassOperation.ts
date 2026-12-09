@@ -484,7 +484,7 @@ export class PassOperation extends GameOperation {
         );
         await fly(landingPos, scatterPath);
 
-        this.land(context, passer, landingPos, {
+        await this.land(context, passer, landingPos, {
           scatterPath,
           accurate: result.accurate,
           setPiece: isSetPiece,
@@ -520,10 +520,10 @@ export class PassOperation extends GameOperation {
     if (await this.catchOnTheWay(context, passer, path)) return;
     const scattered = ricochetDrop(dice, flight);
     if (!isOnPitch(scattered)) {
-      gameService.throwInBall(last, { ball: this.ball, toward: scattered });
+      await gameService.throwInBall(last, { ball: this.ball, toward: scattered });
       return;
     }
-    this.land(context, passer, settleOffObstacle(dice, scattered), {
+    await this.land(context, passer, settleOffObstacle(dice, scattered), {
       scatterPath: undefined,
       accurate: false,
       setPiece: false,
@@ -552,7 +552,7 @@ export class PassOperation extends GameOperation {
     return true;
   }
 
-  private land(
+  private async land(
     context: FlowContext,
     passer: Player,
     landingPos: { x: number; y: number },
@@ -562,7 +562,7 @@ export class PassOperation extends GameOperation {
       setPiece: boolean;
       opponents: Player[];
     }
-  ): void {
+  ): Promise<void> {
     const { gameService, eventBus } = context;
     const { scatterPath, accurate, setPiece, opponents } = flight;
     if (accurate) {
@@ -629,7 +629,7 @@ export class PassOperation extends GameOperation {
       const lastInBounds = path.at(-2);
       eventBus.emit(GameEventNames.UI_Notification, "Ball Out of Bounds!");
       if (!lastInBounds) throw new Error("Pass left the pitch without a path");
-      gameService.throwInBall(lastInBounds, {
+      await gameService.throwInBall(lastInBounds, {
         ball: this.ball,
         toward: landingPos,
       });

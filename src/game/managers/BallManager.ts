@@ -7,6 +7,7 @@ import {
 } from "@/game/rules/balls";
 import { DIE_LANDING_TIMEOUT_MS, DiceWatch } from "../presentation/diceWatch";
 import { whenMomentsComplete } from "../presentation/momentQueue";
+import { presentBallFlight } from "../presentation/presentationGate";
 import {
   type DelayProvider,
   type GameFlowManager,
@@ -499,10 +500,10 @@ export class BallManager {
     return this.state.kick?.touchbackTeamId != null;
   }
 
-  public throwIn(from: { x: number; y: number }, flight: ThrowInFlight): void {
+  public async throwIn(from: { x: number; y: number }, flight: ThrowInFlight): Promise<void> {
     const wall = leavesByWall(from, flight.toward);
-    if (wall) this.ricochet(from, wall, flight);
-    else this.crowdThrowIn(from, flight.ball);
+    if (wall) await this.ricochet(from, wall, flight);
+    else await this.crowdThrowIn(from, flight.ball);
   }
 
   private throwInDistance(): number {
@@ -517,7 +518,7 @@ export class BallManager {
     }
   }
 
-  private crowdThrowIn(from: { x: number; y: number }, ball: BallId): void {
+  private async crowdThrowIn(from: { x: number; y: number }, ball: BallId): Promise<void> {
     const dirs = throwInDirections(from);
 
     const directionRoll = this.diceController.rollD6("Throw-in Direction");
@@ -539,33 +540,39 @@ export class BallManager {
         y: lastIn.y + dir.y,
       });
       if (wall) {
-        this.ricochet(lastIn, wall, { ball });
+        await this.ricochet(lastIn, wall, { ball });
         return;
       }
       this.eventBus.emit(GameEventNames.UI_Notification, "Thrown out again!");
-      this.crowdThrowIn(lastIn, ball);
+      await this.crowdThrowIn(lastIn, ball);
       return;
     }
 
-    this.placeThrownIn(ball, settleOffObstacle(this.diceController, landing), {
+    await this.placeThrownIn(ball, settleOffObstacle(this.diceController, landing), {
       from,
       distance,
     });
   }
 
-  private ricochet(
+  private async ricochet(
     from: { x: number; y: number },
     wall: { x: number; y: number },
     { ball, kickoff = false }: ThrowInFlight
-  ): void {
+  ): Promise<void> {
     const flight = ricochetFlight(this.diceController, from, wall);
     this.announceWallHits(flight.hits);
     if (flight.kind === "crowd") {
       if (kickoff) this.touchback();
-      else this.crowdThrowIn(flight.lastIn, ball);
+      else await this.crowdThrowIn(flight.lastIn, ball);
       return;
     }
     const landing = settleOffObstacle(this.diceController, flight.landing);
+    await presentBallFlight(this.eventBus, this.delay, {
+      kind: "ricochet",
+      from,
+      via: flight.hits.flatMap((hit, i) => (i === 0 ? [hit.wall] : [hit.from, hit.wall])),
+      to: landing,
+    });
     if (kickoff && this.kickoffBounceTouchback(landing)) return;
     placeBall(this.state, ball, landing);
     this.eventBus.emit(GameEventNames.BallPlaced, { ...landing });
@@ -580,17 +587,18 @@ export class BallManager {
       );
   }
 
-  private placeThrownIn(
+  private async placeThrownIn(
     ball: BallId,
     landing: { x: number; y: number },
     { from, distance }: { from: { x: number; y: number }; distance: number }
-  ): void {
+  ): Promise<void> {
     placeBall(this.state, ball, landing);
     this.eventBus.emit(GameEventNames.BallThrownIn, {
       from,
       to: landing,
       distance,
     });
+    await presentBallFlight(this.eventBus, this.delay, { kind: "throw-in", from, via: [], to: landing });
     this.eventBus.emit(GameEventNames.BallPlaced, landing);
 
     const occupant = playerAt(this.seating, landing);

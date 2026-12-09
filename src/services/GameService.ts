@@ -683,8 +683,8 @@ export class GameService implements IGameService {
     return this.parts.ballManager.attemptPickup(player, position);
   }
 
-  throwInBall(from: { x: number; y: number }, flight: ThrowInFlight): void {
-    this.parts.ballManager.throwIn(from, flight);
+  throwInBall(from: { x: number; y: number }, flight: ThrowInFlight): Promise<void> {
+    return this.parts.ballManager.throwIn(from, flight);
   }
 
   public getTeam(teamId: string): Team | undefined {

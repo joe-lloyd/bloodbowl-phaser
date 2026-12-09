@@ -4,6 +4,13 @@ import type { ActionType } from "./match";
 
 type KickoffTurnEvent = Pick<KickoffTurn, "event">;
 
+export interface BallFlight {
+  kind: "throw-in" | "ricochet" | "drop";
+  from: { x: number; y: number } | null;
+  via: { x: number; y: number }[];
+  to: { x: number; y: number };
+}
+
 export interface KickoffGameEvents {
   [GameEventNames.KickoffStarted]: void;
 
@@ -13,6 +20,7 @@ export interface KickoffGameEvents {
     to: { x: number; y: number };
     distance: number;
   };
+  [GameEventNames.BallFlight]: BallFlight & { presentationId: string };
   [GameEventNames.BallHitWall]: {
     from: { x: number; y: number };
     wall: { x: number; y: number };

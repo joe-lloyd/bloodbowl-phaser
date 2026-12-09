@@ -16,6 +16,7 @@ import { type FourSeating, playerAt } from "../seating";
 import { activeLayout } from "../variants/activeMatch";
 import type { Square } from "../variants/pitchLayouts";
 import { centreSquare } from "./openingBalls";
+import { presentBallFlight } from "../presentation/presentationGate";
 import { awardPoints } from "./points";
 
 const otherBall = (ball: BallId): BallId => (ball === 0 ? 1 : 0);
@@ -109,7 +110,7 @@ class BallReentryOperation extends GameOperation {
     this.ball = ball;
   }
 
-  execute(context: FlowContext): Promise<void> {
+  async execute(context: FlowContext): Promise<void> {
     const dice = context.gameService.getDiceController();
     const label = `Ball ${String(this.ball + 1)} re-enters`;
     const square = centreSquare(activeLayout(), () => dice.rollD8(label), []);
@@ -118,8 +119,8 @@ class BallReentryOperation extends GameOperation {
       headline: label,
       detail: `It drops onto square ${String(square.x)}, ${String(square.y)}.`,
     });
+    await presentBallFlight(context.eventBus, context.delay, { kind: "drop", from: null, via: [], to: square });
     const next = landing(context, this.ball, square);
     if (next) context.flowManager.add(next, true);
-    return Promise.resolve();
   }
 }

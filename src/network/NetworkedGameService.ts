@@ -689,7 +689,7 @@ export class NetworkedGameService implements IGameService {
   endDrive: IGameService["endDrive"] = () => undefined;
   resetDriveState: IGameService["resetDriveState"] = () => undefined;
   rollKORecovery: IGameService["rollKORecovery"] = () => Promise.resolve();
-  throwInBall: IGameService["throwInBall"] = () => undefined;
+  throwInBall: IGameService["throwInBall"] = () => Promise.resolve();
   kickoffBounceTouchback(): boolean {
     return false;
   }

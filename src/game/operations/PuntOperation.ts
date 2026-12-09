@@ -131,7 +131,7 @@ export class PuntOperation extends GameOperation {
         effect: `Punt: ${String(distance)} squares into the crowd`,
       });
       gameService.triggerTurnover("Punt entered the crowd");
-      gameService.throwInBall(
+      await gameService.throwInBall(
         { x: landing.x - direction.x, y: landing.y - direction.y },
         { ball, toward: landing }
       );

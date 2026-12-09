@@ -79,7 +79,7 @@ export class CrowdInjuryOperation extends GameOperation {
     eventBus.emit(GameEventNames.PlayerStatusChanged, player);
     await context.delay(600);
 
-    this.afterCrowd(context, carriedBall);
+    await this.afterCrowd(context, carriedBall);
   }
 
   private async settle(
@@ -135,14 +135,14 @@ export class CrowdInjuryOperation extends GameOperation {
     return ballOnSquare(state, this.exitSquare);
   }
 
-  private afterCrowd(context: FlowContext, carriedBall: boolean): void {
+  private async afterCrowd(context: FlowContext, carriedBall: boolean): Promise<void> {
     const { gameService, flowManager } = context;
     const ball = this.ball ?? restingBall(gameService.getState(), this.exitSquare);
     if (carriedBall && this.trapdoor) {
       gameService.placeBall(ball, this.exitSquare);
       flowManager.add(new BounceOperation(this.exitSquare, { ball }), true);
     } else if (carriedBall) {
-      gameService.throwInBall(this.exitSquare, { ball });
+      await gameService.throwInBall(this.exitSquare, { ball });
     }
 
     if (this.isTurnover) {
