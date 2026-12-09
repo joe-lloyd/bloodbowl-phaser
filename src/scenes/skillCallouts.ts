@@ -30,6 +30,6 @@ export function subscribeSkillCallouts(scene: GameScene): void {
     if (outcome) callout(playerId, skill, MOTION[outcome]);
   });
   scene.subscribe(GameEventNames.ActivationRollPassed, ({ playerId, skill }) => {
-    callout(playerId, skill, "hop");
+    callout(playerId, skill, "punch");
   });
 }

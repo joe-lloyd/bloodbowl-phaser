@@ -1,11 +1,10 @@
 import type Phaser from "phaser";
 import { prefersReducedMotion } from "../presentation/motion";
 
-export type CalloutMotion = "punch" | "hop" | "drop";
+export type CalloutMotion = "punch" | "drop";
 
-const GOLD = "#f5c542";
-const COLOR: Record<CalloutMotion, string> = { punch: GOLD, hop: GOLD, drop: "#e0453a" };
-const HOLD_MS: Record<CalloutMotion, number> = { punch: 1500, hop: 1100, drop: 1800 };
+const COLOR: Record<CalloutMotion, string> = { punch: "#f5c542", drop: "#e0453a" };
+const HOLD_MS: Record<CalloutMotion, number> = { punch: 1500, drop: 1800 };
 const DEPTH = 20_000;
 const FONT_PX = 36;
 const MIN_SCREEN_PX = 22;
@@ -15,7 +14,6 @@ const BELOW_FEET = 10;
 const STACK_GAP = 40;
 const FADE_MS = 300;
 const EASE_IN = "Quad.easeIn";
-const EASE_OUT = "Quad.easeOut";
 
 type Pose = Partial<Pick<Phaser.GameObjects.Text, "y" | "scaleX" | "scaleY" | "angle">>;
 type Step = Omit<Phaser.Types.Tweens.TweenBuilderConfig, "targets">;
@@ -41,14 +39,6 @@ interface Placement {
 }
 
 const ENTER: Record<CalloutMotion, { from: Pose; steps: Step[] }> = {
-  hop: {
-    from: { y: 6, scaleX: 0.92, scaleY: 0.92 },
-    steps: [
-      { alpha: 1, y: -13, scaleX: 1, scaleY: 1, duration: 120, ease: "Cubic.easeOut" },
-      { y: 0, duration: 130, ease: EASE_IN },
-      { y: -3, duration: 110, ease: EASE_OUT },
-    ],
-  },
   drop: {
     from: { y: -24 },
     steps: [
