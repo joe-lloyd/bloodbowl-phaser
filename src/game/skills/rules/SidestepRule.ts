@@ -6,11 +6,7 @@ export const SidestepRule: SkillRule = {
   async onPush(ctx, self) {
     if (self.id !== ctx.pushed.id) return;
     if (ctx.refused || ctx.sideStepPush) return;
-    if (
-      hasSkill(ctx.attacker.skills, SkillType.GRAB) &&
-      !ctx.isBlitz &&
-      !ctx.chainPush
-    )
+    if (hasSkill(ctx.attacker.skills, SkillType.GRAB) && !ctx.chainPush)
       return;
     if (!ctx.decisions) return;
 

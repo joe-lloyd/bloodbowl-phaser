@@ -164,10 +164,12 @@ function anySquareOpen(
 ): boolean {
   const from = defender.gridPosition;
   if (!from) return false;
+  const grabber = has(attacker, SkillType.GRAB);
   const sidesteps =
     has(defender, SkillType.SIDESTEP) &&
-    !hasCondition(defender, PlayerCondition.DISTRACTED);
-  const grabs = has(attacker, SkillType.GRAB) && !blitz;
+    !hasCondition(defender, PlayerCondition.DISTRACTED) &&
+    !grabber;
+  const grabs = grabber && !blitz;
   const widened = sidesteps || grabs;
   return (
     widened &&
