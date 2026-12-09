@@ -23,6 +23,7 @@ import {
   travels,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
+import { razzleIndex } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
@@ -503,11 +504,8 @@ async function declareSearch(
   { policy, weights, environment }: SearchPolicy
 ): Promise<CoachChoice> {
   const { game, point } = context;
-  const [first, ...rest] = shortlist(
-    context,
-    plannerWeights(context, { weights }),
-    environment.budget.options
-  );
+  const w = plannerWeights(context, { weights });
+  const [first, ...rest] = shortlist(context, w, environment.budget.options);
   if (!first || rest.length === 0) return policy.choose(context);
   const pick = await searchAmong(
     {
@@ -519,7 +517,13 @@ async function declareSearch(
     environment
   );
   policy.remember(game, pick.activation);
-  return { index: pick.index, note: noteFor(pick.activation) };
+  const index = razzleIndex({
+    board: readBoard(game, point.teamId),
+    w,
+    candidates: point.candidates,
+    pick,
+  });
+  return { index, note: noteFor(pick.activation) };
 }
 
 async function answerSearch(
