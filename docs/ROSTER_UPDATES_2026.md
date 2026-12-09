@@ -219,16 +219,14 @@ Rule changes:
   Throw no longer lands on the target outright.
 - Only a player with Throw Team-mate or Kick Team-mate can take Bullseye or
   Strong Arm. Players who already have one keep it.
+- Prayers to Nuffle cost 25,000. The errata raises the eleven-a-side price
+  from 10,000 to 25,000. Spike! Journal 22 prices the Sevens D8 table at
+  5,000 under rule L3, and the owner chose to follow the errata's price.
 
 Already in place: modified results may go below 1, a pass or hand-off that
 ends with the other team is a Turnover, Prone players may declare Punt and
 Hypnotic Gaze, Ball & Chain ignores Chomped, and the Team Captain wording
 matches.
-
-Not applied: Prayers to Nuffle now cost 25,000 in eleven-a-side play. The
-errata line names the rulebook's page 142 table. Sevens sets its own price
-for its D8 Prayers table in Spike! Journal 22, 5,000 under rule L3, so that
-price stays.
 
 Every FAQ answer was checked as well. One answer changed since May and
 needed a fix: Grab still stops the target's Sidestep during a Blitz, although
