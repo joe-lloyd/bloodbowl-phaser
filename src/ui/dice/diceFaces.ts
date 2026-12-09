@@ -243,9 +243,8 @@ function faceTexture(roll: DiceRoll, value: number): THREE.CanvasTexture {
 export function faceMaterial(roll: DiceRoll, value: number): THREE.Material {
   return new THREE.MeshPhysicalMaterial({
     map: faceTexture(roll, value),
-    roughness: 0.42,
-    clearcoat: 0.7,
-    clearcoatRoughness: 0.25,
+    roughness: 0.65,
+    specularIntensity: 0.35,
   });
 }
 
