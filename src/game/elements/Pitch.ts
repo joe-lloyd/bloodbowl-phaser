@@ -153,25 +153,29 @@ export class Pitch {
     }).setName("highlight");
   }
 
-  private readonly targetTiles: Record<TargetLayer, Phaser.GameObjects.Container[]> = { kick: [], otherCoach: [] };
+  private readonly targetTiles: Record<TargetLayer, { square: GridPosition; tile: Phaser.GameObjects.Container }[]> = {
+    kick: [],
+    otherCoach: [],
+  };
 
-  private markTargets(layer: TargetLayer, squares: GridPosition[], tone: TargetTone): void {
-    this.clearTargets(layer, false);
+  private drawTargets(layer: TargetLayer, squares: GridPosition[], tone: TargetTone): void {
     this.targetTiles[layer] = squares.filter((square) => isOnPitch(square)).map((square) => {
       const tile = drawTargetTile(this.scene, square, tone).setName(TARGET_LAYER[layer]);
       this.container.add(tile);
-      return tile;
+      return { square, tile };
     });
   }
 
-  private clearTargets(layer: TargetLayer, landed: boolean): void {
-    const leaving = this.targetTiles[layer];
-    for (const tile of leaving) leaveTargetTile(this.scene, tile, landed);
-    this.targetTiles[layer] = [];
+  private clearTargets(layer: TargetLayer, landed: boolean, at: GridPosition | null = null): void {
+    const tiles = this.targetTiles[layer];
+    const leaves = (square: GridPosition) => at === null || sameSquare(square, at);
+    for (const { square, tile } of tiles) if (leaves(square)) leaveTargetTile(this.scene, tile, landed);
+    this.targetTiles[layer] = tiles.filter(({ square }) => !leaves(square));
   }
 
   public markKickTarget(square: GridPosition): void {
-    this.markTargets("kick", [square], "ball");
+    this.clearKickTarget();
+    this.drawTargets("kick", [square], "ball");
   }
 
   public clearKickTarget(landed = false): void {
@@ -179,11 +183,16 @@ export class Pitch {
   }
 
   public markOtherCoachTarget({ tone, targets }: { tone: TargetTone; targets: GridPosition[] }): void {
-    this.markTargets("otherCoach", targets, tone);
+    this.clearOtherCoachTarget();
+    this.drawTargets("otherCoach", targets, tone);
   }
 
   public clearOtherCoachTarget(landed = false): void {
     this.clearTargets("otherCoach", landed);
+  }
+
+  public clearOtherCoachTargetAt(square: GridPosition): void {
+    this.clearTargets("otherCoach", false, square);
   }
 
   public highlightHoverSquare(gridX: number, gridY: number): void {
