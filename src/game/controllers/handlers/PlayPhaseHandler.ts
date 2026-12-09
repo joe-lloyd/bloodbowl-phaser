@@ -137,6 +137,8 @@ export class PlayPhaseHandler implements PhaseHandler {
     this.eventBus.emit(GameEventNames.Camera_TrackBall, {
       animationDuration: 1000,
     });
+    this.scene.pitch.clearOtherCoachTarget();
+    this.scene.pitch.markBallLanding(data.finalPosition);
     void ball.flyTo(
       this.scene.pitch.getPixelPosition(
         data.finalPosition.x,
@@ -149,7 +151,7 @@ export class PlayPhaseHandler implements PhaseHandler {
         ease: "Linear",
       }
     ).then(() => {
-      this.scene.pitch.clearOtherCoachTarget(true);
+      this.scene.pitch.clearBallLanding(true);
     });
   }
 
@@ -174,7 +176,11 @@ export class PlayPhaseHandler implements PhaseHandler {
     const pitch = this.scene.pitch;
 
     const target = pitch.getPixelPosition(data.landing.x, data.landing.y);
-    void ballSprite.flyTo(target, { duration: 900, apex: 7 }).then(acknowledge);
+    pitch.markBallLanding(data.landing);
+    void ballSprite.flyTo(target, { duration: 900, apex: 7 }).then(() => {
+      pitch.clearBallLanding(true);
+      acknowledge();
+    });
   }
 
   private handleBombThrow(data: {
@@ -297,8 +303,12 @@ export class PlayPhaseHandler implements PhaseHandler {
         .then(() => {
           if (this.ballMoves !== moves) return;
           this.scene.placeBallVisual(data.position.x, data.position.y, 1);
+          this.scene.pitch.markBallLanding(data.bouncePosition);
           const ball = this.scene.ballSprite;
           return ball?.flyTo(target, { duration: 380, apex: 0.9 });
+        })
+        .then(() => {
+          if (this.ballMoves === moves) this.scene.pitch.clearBallLanding(true);
         })
         .then(() => new Promise((resolve) => setTimeout(resolve, 150)))
         .finally(acknowledge);

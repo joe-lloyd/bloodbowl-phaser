@@ -23,18 +23,18 @@ export class KickTargetMarker {
         .landed()
         .then(() => {
           if (request !== this.latest) return;
-          this.scene.pitch.markKickTarget(square);
+          this.scene.pitch.markBallLanding(square);
         });
     });
   }
 
   clear(): void {
     this.latest++;
-    this.scene.pitch.clearKickTarget();
+    this.scene.pitch.clearBallLanding();
   }
 
   land(): void {
     this.latest++;
-    this.scene.pitch.clearKickTarget(true);
+    this.scene.pitch.clearBallLanding(true);
   }
 }

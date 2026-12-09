@@ -20,7 +20,7 @@ type SceneTweens = Commands<Pick<Phaser.Tweens.TweenManager, "add" | "addCounter
 export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
-  pitch: PhasePitch & Pick<Pitch, "markKickTarget" | "clearKickTarget">;
+  pitch: PhasePitch & Pick<Pitch, "markBallLanding" | "clearBallLanding">;
   tweens: SceneTweens;
 };
 
@@ -28,7 +28,7 @@ export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "
   "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
-  pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget">;
+  pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget" | "markBallLanding" | "clearBallLanding">;
   tweens: SceneTweens;
   add: { graphics(options?: Phaser.Types.GameObjects.Graphics.Options): Graphics };
   cameras: { main: Commands<Pick<Phaser.Cameras.Scene2D.Camera, "shake">> };

@@ -49,6 +49,7 @@ import { keepScreenAwake, type ScreenWake } from "../boundary/screenWake";
 import * as board from "./boardSprites";
 import { subscribeBoardEvents, subscribeTurnMarkers } from "./boardEvents";
 import { subscribeSkillCallouts } from "./skillCallouts";
+import { subscribeBallFlights } from "./ballFlights";
 import { wirePointerInput, wireTouchInput } from "./boardInput";
 import {
   applyPitchRepositioning,
@@ -291,6 +292,8 @@ export class GameScene extends Phaser.Scene {
 
     subscribeTurnMarkers(this);
     subscribeWallHits(this);
+    subscribeSkillCallouts(this);
+    subscribeBallFlights(this);
     followMatchWithCamera(this);
     this.eventBus.emit(GameEventNames.UI_LoadProgress, { progress: 1 });
     if (!this.resumedMatch) this.cameraController.intro();
@@ -434,7 +437,6 @@ export class GameScene extends Phaser.Scene {
       }    );
 
     subscribeBoardEvents(this);
-    subscribeSkillCallouts(this);
   }
 
   public startSetupPhase(): void {
