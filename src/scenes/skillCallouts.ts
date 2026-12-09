@@ -2,11 +2,13 @@ import type { GameScene } from "./GameScene";
 import { GameEventNames } from "../types/events";
 import type { SkillOutcome } from "../types/gameEvents/match";
 import { DiceWatch } from "../game/presentation/diceWatch";
-import { floatSkillCallout } from "../game/elements/skillCallout";
+import { floatSkillCallout, type CalloutMotion } from "../game/elements/skillCallout";
+
+const MOTION: Record<SkillOutcome, CalloutMotion> = { passed: "punch", used: "punch", failed: "drop" };
 
 export function subscribeSkillCallouts(scene: GameScene): void {
   const calloutsOn = new Map<string, number>();
-  const callout = (playerId: string, skill: string, outcome: SkillOutcome) => {
+  const callout = (playerId: string, skill: string, motion: CalloutMotion) => {
     void DiceWatch.shared(scene.eventBus).landed().then(async () => {
       const sprite = scene.playerSprites.get(playerId);
       if (!sprite?.active) return;
@@ -20,14 +22,14 @@ export function subscribeSkillCallouts(scene: GameScene): void {
         topEdge: camera.getWorldPoint(0, scene.cameraController.clearAreaNow().top).y,
         stacked,
       };
-      await floatSkillCallout(scene, spot, { skill, outcome });
+      await floatSkillCallout(scene, spot, { skill, motion });
       calloutsOn.set(playerId, Math.max(0, (calloutsOn.get(playerId) ?? 1) - 1));
     });
   };
   scene.subscribe(GameEventNames.SkillTriggered, ({ playerId, skill, outcome }) => {
-    if (outcome) callout(playerId, skill, outcome);
+    if (outcome) callout(playerId, skill, MOTION[outcome]);
   });
   scene.subscribe(GameEventNames.ActivationRollPassed, ({ playerId, skill }) => {
-    callout(playerId, skill, "passed");
+    callout(playerId, skill, "hop");
   });
 }
