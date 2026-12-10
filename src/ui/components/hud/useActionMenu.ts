@@ -17,8 +17,10 @@ import {
 } from "../../../game/rules/actionAvailability";
 import { kickoffTurnAllows } from "../../../game/kickoff/kickoffTurn";
 import { ballInReach, groundBall } from "../../../game/rules/balls";
+import { mayLeaveBall } from "../../../game/rules/fumblerooski";
 import { holdsMeasure, spendFor } from "../../../game/inducements/matchInducements";
 import { DesperateMeasure } from "../../../game/inducements/desperateMeasures";
+import type { TeamMateMode } from "../../../game/rules/throwTeammate";
 import {
   freshSpend,
   maySpend,
@@ -46,6 +48,12 @@ export function actingSide(
     kickoffTurnOf(state)?.play.kind === "actions" &&
     gameService.canActivate(player.id);
   return acts ? state.turn.teamId : null;
+}
+
+export function leavesBall(player: Player | null): boolean {
+  if (!player || !ServiceContainer.isInitialized()) return false;
+  const gs = ServiceContainer.getInstance().gameService;
+  return mayLeaveBall(gs.getState(), gs.getPlayerById(player.id) ?? player);
 }
 
 export function razzleDazzle(player: Player | null) {
@@ -203,17 +211,19 @@ export function menuActionRequest(
     blockReplacement?: BlockReplacement | undefined;
     half?: MovementHalf | undefined;
     against?: string | undefined;
+    teamMateMode?: TeamMateMode | undefined;
     razzleOn: boolean;
     canRazzle: boolean;
   }
 ): UIEvents[typeof GameEventNames.UI_ActionSelected] {
-  const { blockReplacement, half, against, razzleOn, canRazzle } = options;
+  const { blockReplacement, half, against, teamMateMode, razzleOn, canRazzle } = options;
   return {
     action,
     playerId,
     ...(blockReplacement !== undefined && { blockReplacement }),
     ...(half !== undefined && { half }),
     ...(against !== undefined && { against }),
+    ...(teamMateMode !== undefined && { teamMateMode }),
     ...(razzleOn && canRazzle && action !== "forgoe" && { razzleDazzle: true }),
   };
 }

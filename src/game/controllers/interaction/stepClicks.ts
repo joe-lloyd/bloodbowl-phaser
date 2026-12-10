@@ -3,24 +3,25 @@ import { withinOneSquare, adjacentTo } from "./squares";
 import type { ActionType } from "@/types/events";
 import { type AllEvents, GameEventNames } from "@/types/events";
 import { type Player } from "@/types/Player";
-import { SkillType, hasSkill } from "@/types/Skills";
 import {
   type BlockReplacement,
   blockReplacementForDirectAction,
 } from "@/types/BlockReplacement";
 import type { IGameService } from "@/services/interfaces/IGameService";
-import { PassController } from "../PassController";
+import type { FinishPick } from "../../rules/actionPlan";
 import { handoffTargetRefusalReason } from "../../rules/handoff";
 import {
+  isSwoopFacing,
   isThrowableMate,
   isThrowTeammateInRange,
 } from "../../rules/throwTeammate";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { SPECIAL_ACTION_MODES } from "./actionSteps";
 import { playerById } from "../../seating";
-import { type FinishKind, finishKindAt, plannedActor } from "./plan";
+import { type FinishKind, finishKindAt, hailMaryThrow, plannedActor } from "./plan";
 import { previewAim } from "./previews";
 import { showSteps } from "./movement";
+import { dropBallAt } from "./fumblerooski";
 
 export interface SquareClick {
   x: number;
@@ -30,6 +31,11 @@ export interface SquareClick {
 type StepClick = (
   c: GameplayInteractionController,
   click: SquareClick
+) => Promise<void> | void;
+type Finisher = (
+  c: GameplayInteractionController,
+  click: SquareClick,
+  pick: FinishPick
 ) => Promise<void> | void;
 
 export function attack(
@@ -54,7 +60,8 @@ async function runThenDeselect(
 
 async function clickPassTarget(
   c: GameplayInteractionController,
-  { x, y, player: playerAtSquare }: SquareClick
+  { x, y, player: playerAtSquare }: SquareClick,
+  pick: FinishPick
 ): Promise<void> {
   if (!c.selectedPlayerId) return;
   console.log("[Interaction] Attempting pass Execution...");
@@ -63,10 +70,7 @@ async function clickPassTarget(
   }
 
   const passer = c.gameService.getPlayerById(c.selectedPlayerId);
-  const hailMary =
-    !!passer?.gridPosition &&
-    hasSkill(passer.skills, SkillType.HAIL_MARY_PASS) &&
-    PassController.rangeValue(passer.gridPosition, { x, y }) === null;
+  const hailMary = !!passer && hailMaryThrow(passer, { x, y }, pick);
   c.isBusy = true;
   let thrown = true;
   try {
@@ -237,10 +241,12 @@ function askForTeamMate(c: GameplayInteractionController): void {
 
 async function throwTeamMateAt(
   c: GameplayInteractionController,
-  { x, y }: SquareClick
+  { x, y }: SquareClick,
+  pick: FinishPick
 ): Promise<void> {
   if (!c.selectedPlayerId || !c.ttmTeammateId) return;
-  const thrower = c.gameService.getPlayerById(c.selectedPlayerId);
+  const throwerId = c.selectedPlayerId;
+  const thrower = c.gameService.getPlayerById(throwerId);
   if (
     thrower?.gridPosition &&
     !isThrowTeammateInRange(thrower.gridPosition, { x, y })
@@ -253,8 +259,14 @@ async function throwTeamMateAt(
   }
   c.isBusy = true;
   try {
-    await c.gameService.throwTeammate({ throwerId: c.selectedPlayerId, teammateId: c.ttmTeammateId, x: x, y: y }
-    );
+    await c.gameService.throwTeammate({
+      throwerId,
+      teammateId: c.ttmTeammateId,
+      x,
+      y,
+      ...(c.kickerId === throwerId && { mode: "kick" }),
+      ...(isSwoopFacing(pick) && { swoopFacing: pick }),
+    });
   } finally {
     c.isBusy = false;
     c.ttmTeammateId = null;
@@ -338,7 +350,7 @@ function blockPlanned(
   });
 }
 
-export const FINISHERS: Record<FinishKind, StepClick> = {
+export const FINISHERS: Record<FinishKind, Finisher> = {
   pass: clickPassTarget,
   handoff: clickHandoffTarget,
   bomb: clickBombTarget,
@@ -383,6 +395,7 @@ const AIMING_STEPS: Partial<
   punt: { step: "punt", click: clickPuntFacing },
   multipleBlock: { step: "multipleBlock", click: clickMultipleBlockTarget },
   ballAndChain: { step: "swing", click: clickSwingFacing },
+  move: { step: "fumblerooski", click: dropBallAt },
 };
 
 function specialTargetStep(c: GameplayInteractionController): StepClick | null {

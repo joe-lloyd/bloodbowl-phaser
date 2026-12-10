@@ -3,7 +3,10 @@ import { GameEventNames } from "@/types/events";
 import type { GameState } from "@/types/GameState";
 import { type Player, PlayerStatus } from "@/types/Player";
 import type { BlockReplacement } from "@/types/BlockReplacement";
+import { SkillType, hasSkill } from "@/types/Skills";
+import type { FinishPick } from "../../rules/actionPlan";
 import { GameConfig } from "../../../config/GameConfig";
+import { PassController } from "../PassController";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { activeActionFor, isStandingOpponent } from "./players";
 import { adjacentSquares, adjacentTo } from "./squares";
@@ -21,6 +24,13 @@ export interface PlanFinish extends Square {
   kind: FinishKind;
   key: string;
   targetId: string | null;
+  pick: FinishPick;
+}
+
+export function hailMaryThrow(passer: Player, aim: Square, pick: FinishPick): boolean {
+  const from = passer.gridPosition;
+  if (!from || !hasSkill(passer.skills, SkillType.HAIL_MARY_PASS)) return false;
+  return pick === "hailMary" || PassController.rangeValue(from, aim) === null;
 }
 
 export interface PlannedDeclaration {

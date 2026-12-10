@@ -4,6 +4,7 @@ import { GamePhase, SubPhase } from "../types/GameState";
 import { PlayerStatus } from "../types/Player";
 import { RosterName } from "../types/Team";
 import { DesperateMeasure } from "../game/inducements/desperateMeasures";
+import { KICK_OR_THROW } from "./kickOrThrowScenario";
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -1234,4 +1235,5 @@ export const SCENARIOS: Scenario[] = [
       ballPosition: { x: 10, y: 5 },
     },
   },
+  KICK_OR_THROW,
 ];

@@ -8,7 +8,7 @@ import { GamePhase } from "../../types/GameState";
 import { isWallSquare } from "../rules/pitchSquares";
 import { type IEventBus } from "../../services/EventBus";
 import { type Player } from "@/types/Player";
-import { type ActionStep, type ActionType, GameEventNames, type MovementHalf, type UIEvents } from "@/types/events";
+import { type ActionStep, type ActionType, GameEventNames, type UIEvents } from "@/types/events";
 import { HighlightManager } from "../managers/HighlightManager";
 import { DiceWatch } from "../presentation/diceWatch";
 import type { PassController } from "./PassController";
@@ -40,7 +40,8 @@ import {
   syncKickoffStep,
 } from "./interaction/kickoffInteraction";
 import { previewSquare } from "./interaction/previews";
-import { clearPlan, goPlan } from "./interaction/planRun";
+import { clearPlan, goPlan, pickFinish } from "./interaction/planRun";
+import type { FinishPick } from "../rules/actionPlan";
 import type { PlanFinish, PlannedDeclaration } from "./interaction/plan";
 import { PLANNED_MOVE } from "./interaction/plan";
 import { dragRouteTo, routeOwnerAt } from "./interaction/routes";
@@ -128,9 +129,11 @@ export class GameplayInteractionController {
   jumpTargeting = false;
   routeHeld = false;
 
-  shownHalf: MovementHalf | null = null;
+  shownSteps = "";
 
   ttmTeammateId: string | null = null;
+
+  kickerId: string | null = null;
 
   multipleBlockFirstTargetId: string | null = null;
   readonly passController: PassController;
@@ -208,6 +211,7 @@ export class GameplayInteractionController {
     this.eventBus.on(GameEventNames.UI_WizardTargeting, this.onWizardTargeting);
     this.eventBus.on(GameEventNames.UI_GoMovePlan, this.onGoMovePlan);
     this.eventBus.on(GameEventNames.UI_ClearMovePlan, this.onClearMovePlan);
+    this.eventBus.on(GameEventNames.UI_PickFinish, this.onPickFinish);
     this.eventBus.on( GameEventNames.UI_ResumeBlitzMove, this.resumeBlitzMoveHandler );
   }
 
@@ -584,6 +588,10 @@ export class GameplayInteractionController {
 
   private onClearMovePlan = (): void => {
     clearPlan(this);
+  };
+
+  private onPickFinish = ({ pick }: { pick: FinishPick }): void => {
+    pickFinish(this, pick);
   };
 
   public destroy(): void {

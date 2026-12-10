@@ -25,7 +25,7 @@ import type { GameplayInteractionController } from "../GameplayInteractionContro
 import { climbRequest } from "./Confirmations";
 import { plannedActionFor } from "./plan";
 import { publishPlan } from "./planSummary";
-import { movementAfterRoute, movementStarted, syncMovementHalf } from "./movement";
+import { LEAVE_BALL_STEP, movementAfterRoute, movementStarted, syncSteps } from "./movement";
 import { routeSquares, type RouteStep } from "../../rules/jump";
 import { usesBaseMove } from "../../rules/actionAvailability";
 import type { MoveStep } from "@/headless/protocol";
@@ -494,15 +494,16 @@ export function refreshPlayerVisualization(
   const player = c.gameService.getPlayerById(playerId);
   if (!player) return;
   const effectivePlayer = withDriveModifiers(player, state);
-  syncMovementHalf(c);
+  syncSteps(c);
 
   const canActivate = c.gameService.canActivate(playerId);
   const isOwnTurn = state.activeTeamId === player.teamId;
   if (!isOwnTurn || !canActivate) return;
 
   const aiming =
-    (c.currentActionMode === "pass" || c.currentActionMode === "throwTeamMate") &&
-    c.currentStepId !== "move";
+    ((c.currentActionMode === "pass" || c.currentActionMode === "throwTeamMate") &&
+      c.currentStepId !== "move") ||
+    c.currentStepId === LEAVE_BALL_STEP.id;
   if (c.currentActionMode !== "ballAndChain" && !aiming) {
     drawMoveRange(c, player, effectivePlayer);
   } else {

@@ -16,6 +16,7 @@ import { MenuHeader, ActionList, type ActionChoice } from "./actionMenuButtons";
 import {
   menuActionRequest,
   actingSide,
+  leavesBall,
   razzleDazzle,
   readMenuAvailability,
   readMenuTargets,
@@ -123,6 +124,13 @@ interface PlayerActionMenuViewProps {
   setRazzleOn: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+function leaveBallHandler(eventBus: EventBus, player: Player): (() => void) | null {
+  if (!leavesBall(player)) return null;
+  return () => {
+    eventBus.emit(GameEventNames.UI_StepSelected, { stepId: "fumblerooski" });
+  };
+}
+
 function stopMenuPointer(event: React.SyntheticEvent): void {
   event.stopPropagation();
   event.nativeEvent.stopImmediatePropagation();
@@ -181,6 +189,7 @@ function PlayerActionMenuView({
             onToggleRazzle={() => {
               setRazzleOn((on) => !on);
             }}
+            onLeaveBall={leaveBallHandler(eventBus, selectedPlayer)}
           />
         )}
       </Panel>

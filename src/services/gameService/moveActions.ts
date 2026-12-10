@@ -9,6 +9,7 @@ import { SkillType, hasSkill } from "@/types/Skills";
 import type { GameParts } from "./parts";
 import { awaitingSecondAction, whenSettled } from "./activation";
 import { mustRedeclare } from "@/game/rules/awaitingDeclaration";
+import { mayLeaveBall } from "@/game/rules/fumblerooski";
 import type { MoveStep } from "../../headless/protocol";
 
 interface Square {
@@ -76,8 +77,7 @@ export function dropBallWithFumblerooski(
 ): boolean {
   if (awaitingSecondAction(parts, playerId)) return false;
   const player = parts.game.getPlayerById(playerId);
-  if (!player?.gridPosition || !canDropFumblerooski(parts, playerId, player))
-    return false;
+  if (!player?.gridPosition || !mayLeaveBall(parts.state, player)) return false;
   if (
     !adjacentSquare(player.gridPosition, square) ||
     parts.game.getPlayerAt(square.x, square.y) ||
@@ -147,16 +147,3 @@ export async function jumpPlayer(
   parts.playerActionManager.commitAction(playerId);
 }
 
-function canDropFumblerooski(
-  parts: GameParts,
-  playerId: string,
-  player: Player
-): boolean {
-  const active = parts.state.activePlayer;
-  return (
-    active?.id === playerId &&
-    active.action === "move" &&
-    hasSkill(player.skills, SkillType.FUMBLEROOSKI) &&
-    parts.ballManager.hasBall(playerId)
-  );
-}

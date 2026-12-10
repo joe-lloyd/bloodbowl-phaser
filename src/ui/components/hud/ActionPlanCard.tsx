@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
-import type { ActionPlanSummary, PlanStage } from "../../../game/rules/actionPlan";
+import type { ActionPlanSummary, PlanChoice, PlanStage } from "../../../game/rules/actionPlan";
 import { HudButton, Panel, PanelHeader } from "../componentWarehouse/HudKit";
 import { StepRow } from "../componentWarehouse/HudSteps";
 import { useActionPlan } from "./useActionPlan";
@@ -55,6 +55,36 @@ function PlanButtons({
         Go
       </HudButton>
     </>
+  );
+}
+
+function PlanChoiceRow({ eventBus, choice }: { eventBus: IEventBus; choice: PlanChoice | null }) {
+  if (!choice) return null;
+  return (
+    <div role="radiogroup" aria-label={choice.label} className="flex flex-wrap items-center gap-1.5">
+      <span className="hud-label pr-0.5 text-hud-2xs text-hud-gold">{choice.label}</span>
+      {choice.options.map((option) => {
+        const picked = choice.picked === option.pick;
+        return (
+          <HudButton
+            key={option.pick}
+            data-testid={`plan-pick-${option.pick}`}
+            role="radio"
+            aria-checked={picked}
+            aria-label={option.name}
+            size="sm"
+            variant={picked ? "selected" : "ghost"}
+            className="min-h-[40px] min-w-[40px] px-2"
+            onClick={(event) => {
+              event.stopPropagation();
+              eventBus.emit(GameEventNames.UI_PickFinish, { pick: option.pick });
+            }}
+          >
+            {option.label}
+          </HudButton>
+        );
+      })}
+    </div>
   );
 }
 
@@ -115,6 +145,7 @@ export function ActionPlanCard({ eventBus }: { eventBus: IEventBus }) {
       <PanelHeader title={plan.title} />
       <div className="flex flex-col gap-2 p-3">
         <PlanDetails plan={plan} />
+        <PlanChoiceRow eventBus={eventBus} choice={plan.choice} />
         <div className="flex items-center gap-2">
           <PlanButtons eventBus={eventBus} plan={plan} hotkey />
         </div>
@@ -135,6 +166,7 @@ export function PhonePlanBar({ eventBus, plan }: { eventBus: IEventBus; plan: Ac
           <PlanDetails plan={plan} />
         </div>
       )}
+      <PlanChoiceRow eventBus={eventBus} choice={plan.choice} />
       <div className="flex items-center gap-2">
         <button
           type="button"

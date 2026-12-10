@@ -6,6 +6,8 @@ import { type Player } from "../Player";
 import { type SidelineCrewInfo } from "../../game/presentation/sidelineStaff";
 import type { StepPrompt } from "./network";
 import type { ActionType } from "./match";
+import type { TeamMateMode } from "../../game/rules/throwTeammate";
+import type { FinishPick } from "../../game/rules/actionPlan";
 
 export type MovementHalf = "jump" | "standup";
 
@@ -33,6 +35,8 @@ export interface CommonUIEvents {
     half?: MovementHalf;
 
     against?: string;
+
+    teamMateMode?: TeamMateMode;
   };
   [GameEventNames.UI_ConfirmAction]: { actionId: string };
   [GameEventNames.UI_CancelAction]: void;
@@ -155,6 +159,7 @@ export interface CommonUIEvents {
     | null;
   [GameEventNames.UI_GoMovePlan]: void;
   [GameEventNames.UI_ClearMovePlan]: void;
+  [GameEventNames.UI_PickFinish]: { pick: FinishPick };
   [GameEventNames.UI_TargetRollPreview]:
     | (import("../../game/rules/rollPreview").TargetRollPreview & {
         anchor: { x: number; y: number };
