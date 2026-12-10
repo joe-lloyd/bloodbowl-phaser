@@ -568,6 +568,17 @@ the planner does. Hard against Hard in Sevens over 312 games it took
 +1.60 points share, −0.32 to +3.85, and +1.22 net of luck, −0.72 to
 +3.19. Declarations rose from 5.8 to 52.2 per 100 team-matches.
 
+Since 10 December the search weighs the variant itself. While the team
+holds the card, the last of the search's options goes to the Razzle-Dazzle
+variant of the shortlisted plan whose two Actions the planner prices
+highest. The playouts score it like any other option. They stop at the
+hand-over and cannot see a later use of the card, so the variant pays what
+the planner's test gives for keeping it, in touchdowns. The search's pick
+is declared as it is. Hard against Hard in Sevens over 312 games on 10
+December it took +1.15 points share, −2.80 to +4.77, and +0.07 net of
+luck, −3.46 to +3.32. Declarations fell from 47.4 to 17.0 per 100
+team-matches, and Hard's time per game stayed at 20 seconds.
+
 The three parts together, Hard against Hard over 1,240 games in the four
 game types on 4 December, took −0.24 points share, −1.77 to +1.33, and
 +1.15 net of luck, −0.18 to +2.48. No game type moved wholly below zero.
