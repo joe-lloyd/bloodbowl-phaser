@@ -402,6 +402,8 @@ if (args.includes("--worker")) {
   if (lab) {
     if (!args.includes("--no-depleted"))
       jobs = withDepletedPairs(jobs, getTeam);
+    if (args.includes("--depleted-only"))
+      jobs = jobs.filter((job) => job.depleted);
     if (args.includes("--base-only"))
       jobs = jobs.filter((j) => j.development === "base");
 
