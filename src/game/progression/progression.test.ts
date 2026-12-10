@@ -5,13 +5,14 @@ import {
   PlayerStatus,
   type PlayerStats,
 } from "../../types/Player";
-import { SkillCategory, SkillType } from "../../types/Skills";
+import { SkillCategory, SkillType, getSkill } from "../../types/Skills";
 import { RosterName, type Team } from "../../types/Team";
 import { GameEventNames } from "../../types/events";
 import {
   applyAdvancement,
   canAdvance,
   characteristicChoices,
+  isSkillLegal,
   mustAdvance,
   rollSkill,
 } from "./progression";
@@ -150,6 +151,14 @@ describe("2025 progression rules", () => {
     subject.stats.AG = 1;
     subject.characteristicAdvances = { MA: 2 };
     expect(characteristicChoices(subject, 8)).toEqual(["ST", "PA", "AV"]);
+  });
+
+  it("lets only a player with Right Stuff take Lethal Flight", () => {
+    const plain = player("p1");
+    const rightStuff = player("p2");
+    rightStuff.skills = [getSkill(SkillType.RIGHT_STUFF)];
+    expect(isSkillLegal(plain, SkillType.LETHAL_FLIGHT)).toBe(false);
+    expect(isSkillLegal(rightStuff, SkillType.LETHAL_FLIGHT)).toBe(true);
   });
 });
 
