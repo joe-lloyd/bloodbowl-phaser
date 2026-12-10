@@ -179,13 +179,9 @@ function nearCentre(players: readonly FieldPlayer[]): number {
 function plusFeatures(board: Board, f: Record<Feature, number>): void {
   const points = board.gs.getState().points ?? {};
   const ours = points[board.us] ?? 0;
-  const top = Math.max(
-    ours,
-    ...board.rivals.map(({ team }) => points[team.id] ?? 0)
-  );
+  const top = Math.max(ours, ...board.rivals.map(({ team }) => points[team.id] ?? 0));
   f.leaderGap = (ours - top) / POINTS_PER_TOUCHDOWN;
-  f.centre =
-    nearCentre(board.ours) - nearCentre(board.theirs) / board.rivals.length;
+  f.centre = nearCentre(board.ours) - nearCentre(board.theirs) / board.rivals.length;
 }
 
 function clockFeatures(board: Board, f: Record<Feature, number>): void {
