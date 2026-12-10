@@ -18,6 +18,7 @@ import {
   type Intent,
   type Available,
   activations,
+  actorTurnLeft,
   aimsAt,
   continuationPlans,
   planIdentity,
@@ -300,6 +301,7 @@ export interface RetainedPlan {
   turn: string;
   possession: string;
   activation: Activation;
+  turnLeft: number | null;
 }
 
 export interface PlannerCoach extends Coach {
@@ -424,6 +426,7 @@ export function createPlannerCoach(
       turn: turnKey(board),
       possession: possessionKey(board),
       activation,
+      turnLeft: null,
     });
   };
   return {
@@ -685,6 +688,25 @@ function othersAvailable(game: HeadlessGame, actor: Player): Available {
   );
 }
 
+interface ActivationPlansArgs {
+  game: HeadlessGame;
+  memory: WeakMap<HeadlessGame, RetainedPlan>;
+  current: RetainedPlan | undefined;
+  plan: Parameters<typeof continuationPlans>[0];
+}
+
+function activationPlans({
+  game,
+  memory,
+  current,
+  plan,
+}: ActivationPlansArgs): Activation[] {
+  if (!current || plan.board.balls.length !== 1) return continuationPlans(plan);
+  const turnLeft = current.turnLeft ?? actorTurnLeft(plan);
+  if (current.turnLeft === null) memory.set(game, { ...current, turnLeft });
+  return continuationPlans({ ...plan, turnLeft });
+}
+
 function activeChoice({
   context: { game, point },
   w,
@@ -695,23 +717,30 @@ function activeChoice({
   action,
 }: ActiveChoiceArgs): CoachChoice | null {
   const candidates = point.candidates;
-  let plans: readonly Activation[] | null = null;
-  const continuations = () =>
-    (plans ??= continuationPlans({
-      board: board,
-      w: w,
-      player: actor,
-      action: action,
-      blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-      available: othersAvailable(game, actor),
-      skillPlans: skillPlans,
-    }));
+  const retained = memory.get(game);
   const stored = currentIntent({
     board: board,
-    stored: memory.get(game),
+    stored: retained,
     actor: actor,
     action: action,
   });
+  let plans: readonly Activation[] | null = null;
+  const continuations = () =>
+    (plans ??= activationPlans({
+      game,
+      memory,
+      current: stored ? retained : undefined,
+      plan: {
+        board: board,
+        w: w,
+        player: actor,
+        action: action,
+        blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
+        available: othersAvailable(game, actor),
+        skillPlans: skillPlans,
+        turnLeft: null,
+      },
+    }));
   if (stored) {
     const choice = retainedStep({
       board: board,

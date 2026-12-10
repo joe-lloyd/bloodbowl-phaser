@@ -337,6 +337,7 @@ function pricedWithSetPiece(
     blitzBlockUsed: false,
     available: c.available,
     skillPlans: c.skillPlans,
+    turnLeft: null,
   }).filter((plan) => plan.intent.kind === "pass");
   const thrown =
     passes.find(

@@ -90,6 +90,7 @@ function blitzLeft(c: Context, attacker: Player): number {
     blitzBlockUsed: true,
     available: c.available,
     skillPlans: c.skillPlans,
+    turnLeft: null,
   });
   return Math.max(0, plan?.value ?? 0);
 }
