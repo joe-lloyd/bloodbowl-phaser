@@ -31,6 +31,7 @@
     "parity": "tsx scripts/parity.ts",
     "perf": "tsx scripts/perf/bench.ts",
     "perf:coach-device": "node --import tsx scripts/perf/coach-device.ts",
+    "perf:coach-pacing": "node --import tsx scripts/perf/coach-pacing.ts",
     "test": "vitest",
     "mutate": "stryker run",
     "tests:redundant": "stryker run --disableBail --force && node scripts/redundant-tests.mjs",
