@@ -15,6 +15,7 @@ import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { heuristicCoach } from "../coaches/heuristic";
 import {
   type Activation,
+  type Declared,
   type Intent,
   type Available,
   activations,
@@ -300,10 +301,11 @@ export interface RetainedPlan {
   turn: string;
   possession: string;
   activation: Activation;
+  turnLeft: number | null;
 }
 
 export interface PlannerCoach extends Coach {
-  remember(game: HeadlessGame, activation: Activation): void;
+  remember(game: HeadlessGame, activation: Activation, turnLeft: number | null): void;
   readonly memory: WeakMap<HeadlessGame, RetainedPlan>;
 }
 
@@ -418,12 +420,17 @@ export function createPlannerCoach(
     if (!plan) plans.set(context.game, (plan = context.rng.pick(GAME_PLANS)));
     return { plan, variety, rng: context.rng };
   };
-  const remember = (game: HeadlessGame, activation: Activation) => {
+  const remember = (
+    game: HeadlessGame,
+    activation: Activation,
+    turnLeft: number | null
+  ) => {
     const board = readBoard(game, activation.player.teamId);
     memory.set(game, {
       turn: turnKey(board),
       possession: possessionKey(board),
       activation,
+      turnLeft,
     });
   };
   return {
@@ -475,7 +482,7 @@ interface PlanChoiceArgs {
   w: Weights;
   skillPlans: boolean;
   memory: WeakMap<HeadlessGame, RetainedPlan>;
-  remember: (game: HeadlessGame, activation: Activation) => void;
+  remember: PlannerCoach["remember"];
   choosing: (context: CoachContext) => Choosing | null;
 }
 
@@ -530,7 +537,7 @@ function planChoice({
     candidates: candidates,
     skillPlans: skillPlans,
     selected: (activation) => {
-      remember(game, activation);
+      remember(game, activation, activation.turnLeft);
     },
     choosing: choosing(context),
   });
@@ -613,7 +620,7 @@ interface DeclareChoiceArgs {
   w: Weights;
   candidates: readonly Candidate[];
   skillPlans: boolean;
-  selected: (activation: Activation) => void;
+  selected: (activation: Declared) => void;
   choosing: Choosing | null;
 }
 
@@ -631,7 +638,7 @@ function declareChoice({
     available: availableActions(candidates),
     skillPlans: skillPlans,
   });
-  const options: { activation: Activation; index: number }[] = [];
+  const options: { activation: Declared; index: number }[] = [];
   for (const activation of plan) {
     const index = declarationIndex(candidates, activation);
     if (index < 0) continue;
@@ -685,6 +692,9 @@ function othersAvailable(game: HeadlessGame, actor: Player): Available {
   );
 }
 
+const declaredTurnLeft = (board: Board, retained: RetainedPlan | undefined) =>
+  board.balls.length === 1 ? (retained?.turnLeft ?? null) : null;
+
 function activeChoice({
   context: { game, point },
   w,
@@ -695,6 +705,14 @@ function activeChoice({
   action,
 }: ActiveChoiceArgs): CoachChoice | null {
   const candidates = point.candidates;
+  const retained = memory.get(game);
+  const stored = currentIntent({
+    board: board,
+    stored: retained,
+    actor: actor,
+    action: action,
+  });
+  const turnLeft = stored ? declaredTurnLeft(board, retained) : null;
   let plans: readonly Activation[] | null = null;
   const continuations = () =>
     (plans ??= continuationPlans({
@@ -705,13 +723,8 @@ function activeChoice({
       blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
       available: othersAvailable(game, actor),
       skillPlans: skillPlans,
+      turnLeft: turnLeft,
     }));
-  const stored = currentIntent({
-    board: board,
-    stored: memory.get(game),
-    actor: actor,
-    action: action,
-  });
   if (stored) {
     const choice = retainedStep({
       board: board,

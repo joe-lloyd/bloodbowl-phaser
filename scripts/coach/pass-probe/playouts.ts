@@ -1,6 +1,6 @@
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { type MatchSave } from "../../../src/headless/serialization";
-import { type Activation } from "../../../src/simulation/ai/activations";
+import { type Declared } from "../../../src/simulation/ai/activations";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { evaluate } from "../../../src/simulation/ai/evaluate";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
@@ -104,7 +104,7 @@ async function forcedPlayout(root: Root, steps: readonly Step[], streams: Stream
 
 export interface Baseline {
   index: number;
-  plan: Activation | undefined;
+  plan: Declared | undefined;
 }
 
 export interface Comparison {

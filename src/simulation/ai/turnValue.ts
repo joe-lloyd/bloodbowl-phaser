@@ -7,7 +7,7 @@ import {
   standing,
 } from "./board";
 import { type ActionType } from "../../types/events";
-import type { Activation } from "./activations";
+import type { Activation, Declared } from "./activations";
 import type { Context } from "./activationContext";
 
 interface Planned {
@@ -185,12 +185,18 @@ export function rankTurn(
   plans: Activation[],
   turn: Turn,
   tie: Tie
-): Activation[] {
+): Declared[] {
+  const left = new Map<string, number>();
+  const leftFor = (player: Player) => {
+    let value = left.get(player.id);
+    if (value === undefined) left.set(player.id, (value = turnLeft(turn, player)));
+    return value;
+  };
   return plans
     .map((plan) => {
       const value =
         plan.value + keptAfter(turn, plan) + optionValue(turn, plan);
-      return { own: plan.value, plan: { ...plan, value } };
+      return { own: plan.value, plan: { ...plan, value, turnLeft: leftFor(plan.player) } };
     })
     .sort(
       (a, b) =>

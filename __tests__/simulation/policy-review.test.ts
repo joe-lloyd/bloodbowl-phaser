@@ -208,7 +208,7 @@ describe("policy review controls", () => {
       tier: "support",
       value: 999,
       rolls,
-    });
+    }, null);
     game.ctx.gameService
       .getRerollArbiter()
       .consumeSkillReroll(fixtureValue(player), SkillType.DODGE);

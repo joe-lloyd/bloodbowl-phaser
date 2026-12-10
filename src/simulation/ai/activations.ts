@@ -151,7 +151,9 @@ const plainRoute = ({ to, path, squares, rolls, chance }: Route): Route => ({
   chance,
 });
 
-export function plainActivation(plan: Activation): Activation {
+export type Declared = Activation & { readonly turnLeft: number };
+
+export function plainActivation<T extends Activation>(plan: T): T {
   const { intent } = plan;
   if (!("route" in intent) || !intent.route) return plan;
   return { ...plan, intent: { ...intent, route: plainRoute(intent.route) } };
@@ -189,7 +191,7 @@ const byTier = (a: Activation, b: Activation) =>
   TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) ||
   a.player.id.localeCompare(b.player.id);
 
-function sortActivations(list: Activation[]): Activation[] {
+function sortActivations<T extends Activation>(list: T[]): T[] {
   return [...list].sort((a, b) => b.value - a.value || byTier(a, b));
 }
 
@@ -260,8 +262,8 @@ interface ActivationsArgs {
   skillPlans?: boolean;
 }
 
-function bestPerPlan(lists: readonly Activation[][]): Activation[] {
-  const best = new Map<string, Activation>();
+function bestPerPlan<T extends Activation>(lists: readonly T[][]): T[] {
+  const best = new Map<string, T>();
   for (const plan of lists.flat()) {
     const id = planIdentity(plan);
     const seen = best.get(id);
@@ -275,7 +277,7 @@ function holdsOtherBall(board: Board, player: Player): boolean {
   return held !== undefined && held.id !== board.balls[0].id;
 }
 
-export function activations(args: ActivationsArgs): Activation[] {
+export function activations(args: ActivationsArgs): Declared[] {
   if (args.board.balls.length === 1) return activationsOn(args);
   return bestPerPlan(
     ballFocuses(args.board).map((board) =>
@@ -291,7 +293,7 @@ function activationsOn({
   w,
   available,
   skillPlans = true,
-}: ActivationsArgs): Activation[] {
+}: ActivationsArgs): Declared[] {
   const c = context({
     board: board,
     w: w,
@@ -453,6 +455,7 @@ interface ContinuationPlansArgs {
   blitzBlockUsed: boolean;
   available: Available;
   skillPlans?: boolean;
+  turnLeft: number | null;
 }
 
 function continuationBoards(board: Board, player: Player): Board[] {
@@ -483,6 +486,7 @@ function continuationOn({
   blitzBlockUsed,
   available,
   skillPlans = true,
+  turnLeft,
 }: ContinuationPlansArgs): Activation[] {
   const turn = context({
     board: board,
@@ -494,7 +498,7 @@ function continuationOn({
     skillPlans: skillPlans,
   });
   const options = continuationOptions({
-    c: forActivation(turn, player, turnLeftFor(turn, player)),
+    c: forActivation(turn, player, turnLeft ?? turnLeftFor(turn, player)),
     player: player,
     action: action,
     blitzBlockUsed: blitzBlockUsed,

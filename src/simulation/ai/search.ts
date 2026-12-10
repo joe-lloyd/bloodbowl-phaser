@@ -5,7 +5,7 @@ import { enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import {
-  type Activation,
+  type Declared,
   activations,
   planIdentity,
   plainActivation,
@@ -49,7 +49,7 @@ export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
 
 export interface Option {
   index: number;
-  activation: Activation;
+  activation: Declared;
 }
 
 const PLAYOUT_COMMANDS = 200;
@@ -93,7 +93,7 @@ interface ScorePlayoutArgs {
   index: number;
   seed: number;
   w?: Weights | undefined;
-  openingPlan?: Activation | undefined;
+  openingPlan?: Declared | undefined;
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
   deadlineAt?: number | undefined;
@@ -127,7 +127,7 @@ export async function scorePlayout({
   if (opening) await game.execute(opening.commands[0]);
 
   const policy = createPlannerCoach({ weights: w });
-  if (openingPlan) policy.remember(game, openingPlan);
+  if (openingPlan) policy.remember(game, openingPlan, openingPlan.turnLeft);
 
   const rng = createCoachRng(sampleSeed(seed, index));
   const cut = await finishPlayout({
@@ -294,7 +294,7 @@ export interface PlayoutRound {
   root: GameFork;
   us: string;
   indices: number[];
-  plans?: Activation[];
+  plans?: Declared[];
   seeds: number[];
 
   deadlineAt?: number;
@@ -359,7 +359,7 @@ interface SearchContext {
 
 interface SearchOption {
   index: number;
-  activation?: Activation;
+  activation?: Declared;
 }
 
 interface ScoredOption<T> {
@@ -518,7 +518,7 @@ async function declareSearch(
     [first, ...rest],
     environment
   );
-  policy.remember(game, pick.activation);
+  policy.remember(game, pick.activation, pick.activation.turnLeft);
   return { index: pick.index, note: noteFor(pick.activation) };
 }
 

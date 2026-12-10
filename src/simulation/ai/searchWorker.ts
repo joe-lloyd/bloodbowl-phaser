@@ -1,13 +1,13 @@
 import type { GameFork } from "../../headless/HeadlessGame";
 import { handOverCut, pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
-import type { Activation } from "./activations";
+import type { Declared } from "./activations";
 import { type PlayoutMemo, createPlayoutMemo } from "./playoutMemo";
 
 interface PlayoutJob {
   index: number;
   seed: number;
-  plan?: Activation | undefined;
+  plan?: Declared | undefined;
 }
 
 export interface SearchRequest {

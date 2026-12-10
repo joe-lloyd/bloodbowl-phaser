@@ -3,7 +3,7 @@ import { seatOf } from "../../../src/game/seating";
 import { DEFAULT_GAME_TYPE } from "../../../src/game/variants/gameTypes";
 import { type HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { type Context, context as activationContext } from "../../../src/simulation/ai/activationContext";
-import { type Activation, activations } from "../../../src/simulation/ai/activations";
+import { type Declared, activations } from "../../../src/simulation/ai/activations";
 import { type FieldPlayer, carrierOf, readBoard, toGoal } from "../../../src/simulation/ai/board";
 import { nextTurnReach } from "../../../src/simulation/ai/latePlans";
 import { availableActions, declarationIndex } from "../../../src/simulation/ai/planner";
@@ -40,7 +40,7 @@ interface Reading {
   choice: CoachChoice;
   c: Context;
   carrier: FieldPlayer;
-  plans: Activation[];
+  plans: Declared[];
   standard: ChoiceKind;
 }
 
