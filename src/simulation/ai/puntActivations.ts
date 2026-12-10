@@ -1,3 +1,4 @@
+import { floor } from "./probeFloor";
 import {
   type FieldPlayer as Player,
   type Square,
@@ -222,7 +223,7 @@ function bestKick(
   for (const route of starts) {
     const from = route?.to ?? carrier.gridPosition;
     const worth = puntFrom(punt, from, aim);
-    if (worth <= keeping(punt, from)) continue;
+    if (floor() === 0 && worth <= keeping(punt, from)) continue;
     const value = route
       ? gamble(c, route.chance, worth - kept) -
         (1 - route.chance) * c.w.ballLoss

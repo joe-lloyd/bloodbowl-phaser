@@ -1,3 +1,4 @@
+import { floor } from "./probeFloor";
 import { type FieldPlayer as Player } from "./board";
 import { type Player as RosterPlayer, PlayerStatus } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
@@ -265,7 +266,7 @@ export function foulActivations(c: Context, fouler: Player): Activation[] {
   const { board } = c;
   if (
     !standing(fouler) ||
-    isBigGuy(fouler.keywords) ||
+    (floor() === 0 && isBigGuy(fouler.keywords)) ||
     !c.available.get(fouler.id)?.has("foul")
   )
     return [];

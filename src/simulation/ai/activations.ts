@@ -1,3 +1,4 @@
+import { floor } from "./probeFloor";
 import { type FieldPlayer as Player } from "./board";
 
 import { type ActionType } from "../../types/events";
@@ -250,7 +251,7 @@ function forPlayer(
     carrierOf(c.board)?.id === player.id
       ? carrierOptions(c, player, actions)
       : fieldOptions(c, player, actions);
-  return out.filter((a) => actions.has(a.action) && a.value > 0);
+  return out.filter((a) => actions.has(a.action) && a.value > floor());
 }
 
 interface ActivationsArgs {
@@ -312,7 +313,7 @@ function activationsOn({
   return rankTurn(
     hitMarkersFirst(
       c,
-      priced.filter((plan) => plan.value > 0)
+      priced.filter((plan) => plan.value > floor())
     ),
     turn,
     byTier

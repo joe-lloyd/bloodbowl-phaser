@@ -1,3 +1,4 @@
+import { floor } from "./probeFloor";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -119,7 +120,7 @@ function directActivations(
   return adjacentTargets(c, player).flatMap((target): Activation[] => {
     const worth = PRICES[replacement](c, player, target);
     const value = worth.gain - worth.selfDown * cost;
-    if (value <= 0) return [];
+    if (value <= floor()) return [];
     return [
       {
         player,
@@ -180,7 +181,7 @@ function bestBlitzOn(args: BlitzArgs, declared: boolean): Activation[] {
     const plan = blitzFrom(args, route);
     if (!best || plan.value > best.value) best = plan;
   }
-  return best && best.value > 0 ? [best] : [];
+  return best && best.value > floor() ? [best] : [];
 }
 
 export function replacementBlitzes(

@@ -1,3 +1,4 @@
+import { floor } from "./probeFloor";
 import {
   type FieldPlayer as Player,
   type Board,
@@ -240,5 +241,5 @@ export function chargeMoves(
       const lost = turnLeft(turn, plan.player);
       return { ...plan, value: plan.value - (1 - (route?.chance ?? 1)) * lost };
     })
-    .filter((plan) => plan.value > 0);
+    .filter((plan) => plan.value > floor());
 }
