@@ -95,9 +95,11 @@ function stepsShown(c: Controller): ActionStep[] {
 const stepsKey = (steps: ActionStep[]): string =>
   steps.map((step) => `${step.id}:${step.half ?? ""}`).join(",");
 
+const shownStepsKey = new WeakMap<Controller, string>();
+
 export function showSteps(c: Controller): void {
   const steps = stepsShown(c);
-  c.shownSteps = stepsKey(steps);
+  shownStepsKey.set(c, stepsKey(steps));
   c.eventBus.emit(GameEventNames.UI_UpdateActionSteps, {
     steps,
     currentStepId: c.jumpTargeting ? "jump" : (c.currentStepId ?? "move"),
@@ -105,5 +107,5 @@ export function showSteps(c: Controller): void {
 }
 
 export function syncSteps(c: Controller): void {
-  if (c.actionSteps.length > 0 && stepsKey(stepsShown(c)) !== c.shownSteps) showSteps(c);
+  if (c.actionSteps.length > 0 && stepsKey(stepsShown(c)) !== shownStepsKey.get(c)) showSteps(c);
 }

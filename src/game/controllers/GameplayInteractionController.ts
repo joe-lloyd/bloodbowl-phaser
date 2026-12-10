@@ -129,7 +129,6 @@ export class GameplayInteractionController {
   jumpTargeting = false;
   routeHeld = false;
 
-  shownSteps = "";
 
   ttmTeammateId: string | null = null;
 
