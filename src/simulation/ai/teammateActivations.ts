@@ -460,38 +460,15 @@ function comingDown(args: ComingDownArgs): Descent[] {
   return out.filter((d) => d.p > 0);
 }
 
-const DESCENT_CACHE_LIMIT = 50_000;
-const descentCache = new Map<string, Descent[]>();
-
-function descentsFor({ thrower, aim, swoop, near }: Launch, odds: ThrowOdds): Descent[] {
-  const bullseye = hasSkill(thrower.skills, SkillType.BULLSEYE);
-  const cacheKey = [
-    pitchWidth(),
-    pitchHeight(),
-    key(thrower.gridPosition),
-    key(aim),
-    swoop ?? "",
-    near,
-    bullseye,
-    odds.superb,
-    odds.subpar,
-    odds.fumble,
-    odds.kick,
-  ].join("|");
-  const known = descentCache.get(cacheKey);
-  if (known) return known;
-  if (descentCache.size >= DESCENT_CACHE_LIMIT) descentCache.clear();
-  const made = comingDown({
+const descentsFor = ({ thrower, aim, swoop, near }: Launch, odds: ThrowOdds): Descent[] =>
+  comingDown({
     aim,
     from: thrower.gridPosition,
     odds,
-    bullseye,
+    bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
     swoop,
     near,
   });
-  descentCache.set(cacheKey, made);
-  return made;
-}
 
 interface ThrowAtArgs {
   c: Context;
