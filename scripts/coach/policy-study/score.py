@@ -2,6 +2,7 @@
 
 Each argument is a report folder holding team-games.csv. Several folders pool, one per game type.
 The interval resamples whole blocks 2,000 times with seed 7, as the orchestrator always has.
+The verdict reads the net-of-luck line, with the weights in luck-weights.json; the plain line prints beside it.
 """
 import argparse
 import bisect
@@ -22,6 +23,7 @@ WEIGHTS = Path(__file__).with_name("luck-weights.json")
 LOOK_EVERY = 5
 STOP_AT = (0.05, 0.95)
 STOP_MIN_BLOCKS = 20
+LOOK_SALT = b"look "
 
 BUCKETS = {
     "mean_ma": ((5.5, 6.1), ("low", "Mean MA under 5.5"), ("mid", "Mean MA 5.5 to 6.1"), ("high", "Mean MA 6.1 or more")),
@@ -73,13 +75,18 @@ def results_digest(folder):
     return json.loads(provenance.read_text())["results_sha256"] if provenance.exists() else None
 
 
+def look_order(pairs):
+    """The stopping rule's order. Salted, because schedule.ts picks the depleted pairs by the bare hash."""
+    return sorted(pairs, key=lambda pair: (hashlib.sha256(LOOK_SALT + pair.encode()).digest()[:4], pair))
+
+
 def subtract_luck(folder, rows, luck):
     """Take each team's predicted dice luck off its points. The two rows of a game move by opposite amounts."""
     digest = results_digest(folder)
     if digest and digest in {lab["results"] for lab in luck["labs"]}:
         sys.exit(f"{folder}: the luck weights were fitted on this lab; fit them without it")
     if rows and not any(column.startswith("luck:") for column in rows[0]):
-        sys.exit(f"{folder}: team-games.csv has no luck columns; rebuild it with report.py --luck")
+        sys.exit(f"{folder}: team-games.csv has no luck columns; rebuild it with report.py --luck, or judge it with --plain")
     games = collections.defaultdict(list)
     for row in rows:
         games[row["game"]].append(row)
@@ -92,17 +99,22 @@ def subtract_luck(folder, rows, luck):
 class Scorer:
     """Every group resamples the same block draws, so a group's interval matches a fresh reseed."""
 
-    def __init__(self, folders, game_types=None, luck=None):
-        self.rows = []
-        self.recorded = True
+    @classmethod
+    def read(cls, folders, game_types=None, luck=None):
+        rows, recorded = [], True
         for index, folder in enumerate(folders):
-            rows, recorded = read_folder(folder, (game_types or {}).get(folder))
+            found, known = read_folder(folder, (game_types or {}).get(folder))
             if luck:
-                subtract_luck(folder, rows, luck)
-            self.recorded = self.recorded and recorded
-            for row in rows:
+                subtract_luck(folder, found, luck)
+            recorded = recorded and known
+            for row in found:
                 row["blk"] = f"{index}/{row['block']}"
-                self.rows.append(row)
+            rows += found
+        return cls(rows, recorded)
+
+    def __init__(self, rows, recorded):
+        self.rows = rows
+        self.recorded = recorded
         self.keys = list(dict.fromkeys(r["blk"] for r in self.rows))
         position = {k: i for i, k in enumerate(self.keys)}
         rng = random.Random(7)
@@ -161,7 +173,7 @@ def replicated(buckets, replications, luck):
         if not row["flagged"] or not folders:
             row["replication"] = None
             continue
-        score = Scorer(folders, luck=luck).estimate(in_bucket(row["id"]))
+        score = Scorer.read(folders, luck=luck).estimate(in_bucket(row["id"]))
         if score["change"] is None:
             sys.exit(f"The replication of {row['id']} holds no team-matches in that bucket")
         row["replication"] = {**score, "stands": score["high"] < 0}
@@ -191,70 +203,112 @@ def block_changes(scorer, select):
     return changes
 
 
-def stopping(scorer):
+def played_pairs(folders, scorer):
+    """Each folder's played pairs, from its manifest's job list, so a pair the report excluded still counts."""
+    played = collections.defaultdict(set)
+    for r in scorer.rows:
+        folder, block = r["blk"].split("/", 1)
+        played[folder].add(block)
+    for index, folder in enumerate(folders):
+        manifest = folder / "manifest.json"
+        jobs = json.loads(manifest.read_text()).get("jobs") if manifest.exists() else None
+        if jobs:
+            played[str(index)] = {job["id"].rsplit("-", 1)[0] for job in jobs}
+    return played
+
+
+def first_pairs(played, pairs):
+    """Whether a row lies in the first `pairs` played pairs of its folder, in look order."""
+    early = {f"{folder}/{block}" for folder, names in played.items() for block in look_order(names)[:pairs]}
+    return lambda r: r["blk"] in early
+
+
+def stopping(scorer, played, pairs=None):
     """Look every LOOK_EVERY pairs of each game type and stop once the full run's sign is clear.
 
-    Pairs come in the order of their hash, as schedule.ts ranks them, because schedule order runs one group of
+    Pairs come in look order, which keep.py writes as shard.mjs keep files, because schedule order runs one group of
     rosters first and its early pairs are not a fair sample.
+    `pairs` is the full run's pairs per game type, for a lab still playing; by default it is the pairs in the reports.
     No look before STOP_MIN_BLOCKS pairs in all, because a standard error from fewer pairs is too rough.
     With a flat prior, the full run's pooled change given the first t of it is normal around the current change,
     with spread se * sqrt(1 - t), where se is the current change's standard error."""
-    blocks = collections.defaultdict(set)
-    for r in scorer.rows:
-        blocks[r["blk"].split("/")[0]].add(r["blk"])
-    def hashed(blk):
-        return hashlib.sha256(blk.split("/", 1)[1].encode()).digest()[:4], blk
-    rank = {folder: {blk: i for i, blk in enumerate(sorted(names, key=hashed))} for folder, names in blocks.items()}
-    total = sum(len(folder) for folder in rank.values())
-    full = scorer.estimate(lambda r: True, .5)["change"]
+    present = {folder: len(names) for folder, names in played.items()}
+    planned = {folder: max(pairs or 0, count) for folder, count in present.items()}
+    total = sum(planned.values())
     looks = []
-    for pairs in range(LOOK_EVERY, max(len(folder) for folder in rank.values()), LOOK_EVERY):
-        def early(r, pairs=pairs):
-            return rank[r["blk"].split("/")[0]][r["blk"]] < pairs
-        changes = block_changes(scorer, early)
+    for look in range(LOOK_EVERY, max(planned.values()), LOOK_EVERY):
+        if any(present[folder] < min(look, planned[folder]) for folder in present):
+            break
+        changes = block_changes(scorer, first_pairs(played, look))
         if len(changes) < STOP_MIN_BLOCKS:
             continue
         mean = sum(changes) / len(changes)
         se = math.sqrt(sum((c - mean) ** 2 for c in changes) / (len(changes) - 1) / len(changes))
         spread = se * math.sqrt(1 - len(changes) / total)
         chance = .5 * (1 + math.erf(mean / spread / math.sqrt(2))) if spread else .5 + .5 * ((mean > 0) - (mean < 0))
-        looks.append({"pairs": pairs, "blocks": len(changes), "change": mean, "chanceAtOrAboveZero": chance})
+        looks.append({"pairs": look, "blocks": len(changes), "change": mean, "chanceAtOrAboveZero": chance})
         if not STOP_AT[0] <= chance <= STOP_AT[1]:
             break
     last = looks[-1] if looks else None
     stopped = last is not None and not STOP_AT[0] <= last["chanceAtOrAboveZero"] <= STOP_AT[1]
-    early_sign = last["chanceAtOrAboveZero"] > .5 if stopped else full >= 0
+    played_at_stop = sum(min(last["pairs"], count) for count in present.values()) if stopped else None
     return {"stopped": stopped, "pairs": last["pairs"] if stopped else None,
-            "blocksPlayed": last["blocks"] if stopped else total, "blocks": total,
-            "notBelowZero": early_sign, "fullNotBelowZero": full >= 0, "looks": looks}
+            "blocksPlayed": played_at_stop if stopped else sum(present.values()), "blocks": total,
+            "complete": sum(present.values()) == total,
+            "notBelowZero": last["chanceAtOrAboveZero"] > .5 if stopped else None, "looks": looks}
 
 
-def score(folders, replications=None, focus=None, game_types=None, luck=None, stop=False):
-    scorer = Scorer(folders, game_types, luck)
-    games = len({r["blk"].split("/")[0] + r["game"] for r in scorer.rows})
-    pooled = {"games": games, **scorer.estimate(lambda r: True, .5)}
+def headline(scorer):
+    pooled = {"games": len({r["blk"].split("/")[0] + r["game"] for r in scorer.rows}),
+              **scorer.estimate(lambda r: True, .5)}
     game_types = [{"gameType": t, "games": len({r["game"] for r in scorer.rows if r["game_type"] == t}),
                    **scorer.estimate(lambda r, t=t: r["game_type"] == t, .5)}
                   for t in dict.fromkeys(r["game_type"] for r in scorer.rows)]
+    return pooled, game_types
+
+
+def plain_line(folders, game_types, keep):
+    scorer = Scorer.read(folders, game_types)
+    pooled, types = headline(Scorer([r for r in scorer.rows if keep(r)], scorer.recorded))
+    return {"pooled": pooled, "gameTypes": types}
+
+
+def score(folders, replications=None, focus=None, game_types=None, luck=None, stop=False, pairs=None):
+    """With `stop`, every line reads the pairs a lab plays under the stopping rule, so a replay judges as a live lab."""
+    scorer = Scorer.read(folders, game_types, luck)
+    played = played_pairs(folders, scorer)
+    stopped = stopping(scorer, played, pairs) if stop else None
+    keep = first_pairs(played, stopped["pairs"]) if stopped and stopped["stopped"] else lambda r: True
+    scorer = Scorer([r for r in scorer.rows if keep(r)], scorer.recorded)
+    plain = plain_line(folders, game_types, keep) if luck else None
+    pooled, types = headline(scorer)
     buckets = bucket_rows(scorer) if scorer.recorded else []
     replicated(buckets, replications or {}, luck)
     rosters = [{"roster": ro, **scorer.estimate(lambda r, ro=ro: r["roster"] == ro)}
                for ro in sorted({r["roster"] for r in scorer.rows}) if not focus or ro in focus]
-    state, reasons = verdict(pooled, game_types, buckets)
-    return {"pooled": pooled, "gameTypes": game_types, "buckets": buckets, "featuresRecorded": scorer.recorded,
-            "rosters": rosters, "verdict": state, "reasons": reasons, "luck": bool(luck),
-            "stop": stopping(scorer) if stop else None}
+    state, reasons = verdict(pooled, types, buckets)
+    return {"pooled": pooled, "gameTypes": types, "buckets": buckets, "featuresRecorded": scorer.recorded,
+            "rosters": rosters, "verdict": state, "reasons": reasons, "luck": bool(luck), "plain": plain,
+            "stop": stopped}
 
 
 def span(e, unit=100, digits=1):
     return f"change={unit * e['change']:+.{digits}f} [{unit * e['low']:+.{digits}f}, {unit * e['high']:+.{digits}f}]"
 
 
+def headline_text(pooled, game_types, prefix, note):
+    lines = [f"{prefix}pooled games={pooled['games']} {span(pooled, digits=2)} ({note})"]
+    lines += [f"{prefix + g['gameType']:22s} games={g['games']:4d} {span(g, digits=2)}" for g in game_types]
+    return lines
+
+
 def text(result):
-    p = result["pooled"]
-    adjusted = ", luck-adjusted" if result["luck"] else ""
-    lines = [f"pooled games={p['games']} {span(p, digits=2)} (points share, half of cand-minus-frozen{adjusted})"]
-    lines += [f"{g['gameType']:22s} games={g['games']:4d} {span(g, digits=2)}" for g in result["gameTypes"]]
+    adjusted = ", net of luck" if result["luck"] else ""
+    lines = headline_text(result["pooled"], result["gameTypes"], "",
+                          f"points share, half of cand-minus-frozen{adjusted}")
+    if result["plain"]:
+        lines += headline_text(result["plain"]["pooled"], result["plain"]["gameTypes"], "plain ",
+                               "before luck comes off, not judged")
     lines.append("buckets, change is cand-minus-frozen as for rosters; flagged when scored and wholly below zero"
                  if result["featuresRecorded"] else "buckets: features not recorded in these reports")
     for b in result["buckets"]:
@@ -278,14 +332,17 @@ def text(result):
 
 
 def stop_text(stop):
-    sign = "not below zero" if stop["notBelowZero"] else "below zero"
-    full = "not below zero" if stop["fullNotBelowZero"] else "below zero"
-    if not stop["stopped"]:
-        return f"stopping rule: no stop; all {stop['blocks']} pairs play, and the full run is {full}"
-    saved = 1 - stop["blocksPlayed"] / stop["blocks"]
-    chance = stop["looks"][-1]["chanceAtOrAboveZero"]
-    return (f"stopping rule: stops after {stop['pairs']} pairs per game type ({stop['blocksPlayed']} of {stop['blocks']},"
-            f" {100 * saved:.0f}% of games saved), P(full run >= 0) = {chance:.3f}, so {sign}; the full run is {full}")
+    last = stop["looks"][-1]["chanceAtOrAboveZero"] if stop["looks"] else None
+    if stop["stopped"]:
+        sign = "not below zero" if stop["notBelowZero"] else "below zero"
+        saved = 1 - stop["blocksPlayed"] / stop["blocks"]
+        return (f"stopping rule: stops after {stop['pairs']} pairs per game type ({stop['blocksPlayed']} of"
+                f" {stop['blocks']}, {100 * saved:.0f}% of games saved), P(full run >= 0) = {last:.3f}, so {sign};"
+                " every line above reads those pairs")
+    if not stop["complete"]:
+        chance = f", P(full run >= 0) = {last:.3f}" if last is not None else ""
+        return f"stopping rule: play on; {stop['blocksPlayed']} of {stop['blocks']} pairs played, sign not clear{chance}"
+    return f"stopping rule: no stop; all {stop['blocks']} pairs played"
 
 
 def game_type_arg(value):
@@ -311,16 +368,21 @@ if __name__ == "__main__":
     parser.add_argument("--game-type", type=game_type_arg, action="append", default=[],
                         help="REPORT=GAME_TYPE for a report that records no game type")
     parser.add_argument("--focus", help="comma-separated rosters to list; the rule still reads every row")
-    parser.add_argument("--luck", nargs="?", const=WEIGHTS, type=Path,
-                        help="subtract predicted dice luck, with weights from this file (default luck-weights.json)")
+    parser.add_argument("--luck", nargs="?", const=WEIGHTS, default=WEIGHTS, type=Path,
+                        help="judge net of dice luck, with weights from this file (default luck-weights.json)")
+    parser.add_argument("--plain", action="store_true",
+                        help="judge on the plain line, for a report saved before games recorded their luck")
     parser.add_argument("--stop", action="store_true",
-                        help=f"report where the stopping rule, a look every {LOOK_EVERY} pairs, would have stopped")
+                        help=f"apply the stopping rule, a look every {LOOK_EVERY} pairs in keep.py's order:"
+                             " every line reads the pairs played up to its stop")
+    parser.add_argument("--pairs", type=int,
+                        help="with --stop, the full run's pairs per game type while a lab is still playing")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     replications = collections.defaultdict(list)
     for bucket, folder in args.replication:
         replications[bucket].append(folder)
-    luck = json.loads(args.luck.read_text()) if args.luck else None
+    luck = None if args.plain else json.loads(args.luck.read_text())
     result = score(args.reports, replications, args.focus.split(",") if args.focus else None, dict(args.game_type),
-                   luck, args.stop)
+                   luck, args.stop, args.pairs)
     print(json.dumps(result) if args.json else text(result))

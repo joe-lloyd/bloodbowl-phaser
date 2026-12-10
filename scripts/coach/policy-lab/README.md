@@ -66,7 +66,7 @@ Turn-five preparation includes necessary rushes into next-turn scoring reach. Tu
 
 The inventory retains base recipes and one frozen coverage replicate. It adds coherent roles and genuine Random Primary progression. Four distinct players each receive a 12 SPP budget. The coherent arm selects legal Primary skills by handler, passer, receiver and hitter roles. The random arm rolls the game's two candidates, then selects the better role fit. It pays actual random costs. Unspent SPP and actual team value remain in snapshots. Equal budgets do not imply equal team values. These arms compare policies on identical builds; they are not a causal chosen-versus-random strength comparison.
 
-Reports resample whole eight-game blocks 2,000 times. They show both recipe-weighted and equal-roster estimates, plus separate build-method estimates. Persistent fixtures restart teams after each match. Their player-loss counts do not measure a whole season. Match score remains the primary policy outcome; roster-specific SPP objectives are descriptive.
+Reports resample whole eight-game blocks 2,000 times. They show both recipe-weighted and equal-roster estimates, plus separate build-method estimates. A lab's verdict comes from [`score.py`](../policy-study/README.md#score-a-lab-by-the-ship-rule), net of dice luck, with the plain line beside it. A lab plays its pairs look by look and stops once the sign of its full run is clear; see [Stop a lab early](../policy-study/README.md#stop-a-lab-early). Persistent fixtures restart teams after each match. Their player-loss counts do not measure a whole season. Match score remains the primary policy outcome; roster-specific SPP objectives are descriptive.
 
 ## Run and resume locally
 

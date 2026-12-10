@@ -1,7 +1,7 @@
 import { BloodBowlTable } from "../../src/ui/components/componentWarehouse/BloodBowlTable";
 import { Chip, Stat } from "../../src/ui/components/componentWarehouse/HudBits";
 import type { BenchResult, LabResult, RunResult } from "../boundary/schemas";
-import { PooledChange, TeamFeatures } from "./Changes";
+import { LuckChange, TeamFeatures } from "./Changes";
 import { toneClass, VERDICT } from "./verdicts";
 import { CandidateJudgement } from "./Judgement";
 import { between, signed } from "./text";
@@ -51,7 +51,8 @@ export function Scorecard({
     <div className="mb-6">
       <p className="mb-3 text-hud-base">
         {judged && <Chip tone={verdict.tone}>{verdict.label}</Chip>} Pooled
-        change in points share <PooledChange estimate={result.pooled} /> over{" "}
+        change in points share{" "}
+        <LuckChange pooled={result.pooled} plain={result.plain} /> over{" "}
         {result.games.toLocaleString("en-GB")} games of{" "}
         {MATCH_TYPE_LABELS[result.gameType]}, stage {result.stage}.
       </p>

@@ -70,9 +70,11 @@ const bucketRow = estimate.extend({
   replication: replicationRow.nullable(),
 });
 const rosterRow = estimate.extend({ roster: z.string() });
+const pooledRow = estimate.extend({ games: z.number() });
 const scoreSchema = z.object({
-  pooled: estimate.extend({ games: z.number() }),
+  pooled: pooledRow,
   gameTypes: z.array(gameTypeRow),
+  plain: z.object({ pooled: pooledRow }),
   buckets: z.array(bucketRow),
   featuresRecorded: z.boolean(),
   rosters: z.array(rosterRow),
@@ -142,6 +144,7 @@ export function readLabResult(
     gameType,
     games: result.pooled.games,
     pooled: spread(result.pooled),
+    plain: spread(result.plain.pooled),
     buckets: result.buckets.map((b) => bucketOf(b)),
     featuresRecorded: result.featuresRecorded,
     rosters: result.rosters.map((r) => ({
@@ -227,6 +230,7 @@ export function judge(
     candidate,
     gameTypes,
     pooled: result ? spread(result.pooled) : null,
+    plain: result ? spread(result.plain.pooled) : null,
     buckets:
       result?.buckets.map((b) => ({
         ...bucketOf(b),
