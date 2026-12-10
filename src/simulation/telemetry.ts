@@ -163,6 +163,23 @@ function watchPlay({ game, team, player }: Sides): void {
   });
 }
 
+function watchSetups({ game, team }: Sides): void {
+  game.ctx.eventBus.on(GameEventNames.SetupConfirmed, (teamId) => {
+    const side = team(teamId);
+    if (!side) return;
+    const fielded = (game.ctx.gameService.getTeam(teamId)?.players ?? []).filter((p) => p.gridPosition);
+    const skills = new Set([...side.held, ...fielded.flatMap((p) => p.skills.map((s) => s.type))]);
+    side.held.splice(0, side.held.length, ...[...skills].sort());
+  });
+}
+
+function countReaction(side: Side, { pending }: DecisionPoint, command: HeadlessCommand): void {
+  if (pending?.type !== "reaction") return;
+  const key = `reaction:${pending.skill}`;
+  bump(side.offered, key);
+  if (command.type === "use-reaction" && command.accept) bump(side.chosen, key);
+}
+
 function decide(side: Side | undefined, point: DecisionPoint, candidate: Candidate): void {
   if (!side) return;
   const offered = new Set(point.candidates.map((option) => optionKey(option.commands[0])));
@@ -170,6 +187,7 @@ function decide(side: Side | undefined, point: DecisionPoint, candidate: Candida
   const [command] = candidate.commands;
   bump(side.chosen, optionKey(command));
   if (command.type === "declare-action") bump(side.actions, command.action);
+  countReaction(side, point, command);
 }
 
 export function watchMatch(game: HeadlessGame): MatchTelemetry {
@@ -180,7 +198,7 @@ export function watchMatch(game: HeadlessGame): MatchTelemetry {
       {
         ...emptyUsage(),
         actions: {},
-        held: [...new Set(one.players.flatMap((p) => p.skills.map((s) => s.type)))].sort(),
+        held: [],
       },
     ])
   );
@@ -191,6 +209,7 @@ export function watchMatch(game: HeadlessGame): MatchTelemetry {
   watchRolls(watched);
   watchBall(watched);
   watchPlay(watched);
+  watchSetups(watched);
   return {
     decided(point, candidate) {
       decide(team(point.teamId), point, candidate);

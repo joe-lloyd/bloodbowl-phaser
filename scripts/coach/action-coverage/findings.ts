@@ -29,7 +29,10 @@ export const rarelyUsed = (uses: readonly Use[], matches: number) =>
 
 const words = (name: string) => name.replaceAll(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 
+const REACTION = "reaction:";
+
 export function actionLabel(key: string): string {
+  if (key.startsWith(REACTION)) return `use ${key.slice(REACTION.length)}`;
   const [action = key, replacement] = key.replace(/^declare:/, "").split(":", 2);
   return replacement ? `${words(action)} with ${words(replacement)}` : words(action);
 }
@@ -37,7 +40,7 @@ export function actionLabel(key: string): string {
 function actionUses({ usage }: RosterCoverage): Use[] {
   const keys = new Set([...Object.keys(usage.offered), ...Object.keys(usage.chosen)]);
   return [...keys]
-    .filter((key) => key.startsWith("declare:"))
+    .filter((key) => key.startsWith("declare:") || key.startsWith(REACTION))
     .sort()
     .map((key) => ({ name: key, offered: usage.offered[key] ?? 0, used: usage.chosen[key] ?? 0 }));
 }

@@ -26,7 +26,8 @@ The fleet script takes the same shape. Merge refuses a seed that appears in two 
 The counts come from `src/simulation/telemetry.ts`, which every runner uses.
 
 - An action is offered once per decision point at which the coach could declare it, and chosen when the coach declared it. Block replacements count by name, such as `declare:blitz:stab`.
-- A skill is held in each match where a player on the roster has it, and triggered each time the engine announces its effect with `SkillTriggered`. A skill whose effect the engine never announces shows zero triggers even when it changed a roll.
+- A reaction counts by skill, such as `reaction:Pile Driver`: offered each time the engine asks the coach whether to use it, and chosen when the coach says yes. The report lists it as "use Pile Driver" with the actions.
+- A skill is held in each match where a player with it was set up on the pitch for at least one drive, so a holder who stayed on the bench does not count. It is triggered each time the engine announces its effect with `SkillTriggered`. A skill whose effect the engine never announces shows zero triggers even when it changed a roll.
 - Re-rolls count by source and skill, such as `skill:Sure Feet` or `team`.
 - Rushes and Dodges count every roll, re-rolls included, and the failed ones. Passes count throws; completions count caught passes and hand-offs count caught hand-offs.
 
