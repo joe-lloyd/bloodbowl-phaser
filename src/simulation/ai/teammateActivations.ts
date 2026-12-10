@@ -195,7 +195,6 @@ interface Launch {
   mode: TeamMateMode;
   swoop?: SwoopFacing;
   route: Route | null;
-  near: boolean;
 }
 
 function throwOdds(board: Board, { thrower, aim, mode }: Launch): ThrowOdds {
@@ -415,30 +414,13 @@ interface ComingDownArgs {
   odds: ThrowOdds;
   bullseye: boolean;
   swoop: SwoopFacing | undefined;
-  near: boolean;
-}
-
-const nearCache = new Map<string, ReadonlyMap<number, number>>();
-function nearFrom(aim: Square): ReadonlyMap<number, number> {
-  const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}`;
-  const known = nearCache.get(cacheKey);
-  if (known) return known;
-  const out = new Map<number, number>([[key(aim), 1 / 2]]);
-  for (const [dx, dy] of DIRECTIONS) {
-    const at = { x: aim.x + dx, y: aim.y + dy };
-    const k = onPitch(at) ? key(at) : CROWD;
-    out.set(k, (out.get(k) ?? 0) + 1 / 16);
-  }
-  nearCache.set(cacheKey, out);
-  return out;
 }
 
 function spreadOf(
-  { aim, swoop, near, bullseye }: ComingDownArgs,
+  { aim, swoop, bullseye }: ComingDownArgs,
   superb: boolean
 ): ReadonlyMap<number, number> {
   if (swoop) return swoopFrom(aim, swoop);
-  if (near) return nearFrom(aim);
   return superb && bullseye ? bullseyeScatterFrom(aim) : scatterFrom(aim);
 }
 
@@ -460,14 +442,13 @@ function comingDown(args: ComingDownArgs): Descent[] {
   return out.filter((d) => d.p > 0);
 }
 
-const descentsFor = ({ thrower, aim, swoop, near }: Launch, odds: ThrowOdds): Descent[] =>
+const descentsFor = ({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[] =>
   comingDown({
     aim,
     from: thrower.gridPosition,
     odds,
     bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
     swoop,
-    near,
   });
 
 interface ThrowAtArgs {
@@ -546,19 +527,23 @@ export const throwable = (thrower: Player, mate: Player) =>
 
 type Landing = (at: Square) => number;
 
-export function landingFor(c: Context, mate: Player): Landing {
-  const carrying = carrierOf(c.board)?.id === mate.id;
-  const worth = new Map<number, number>();
+function perCell(worth: Landing): Landing {
+  const known = new Map<number, number>();
   return (at: Square) => {
-    let value = worth.get(key(at));
+    let value = known.get(key(at));
     if (value === undefined) {
-      value = carrying
-        ? carrierLanding(c, mate, at)
-        : supportLanding(c, mate, at);
-      worth.set(key(at), value);
+      value = worth(at);
+      known.set(key(at), value);
     }
     return value;
   };
+}
+
+export function landingFor(c: Context, mate: Player): Landing {
+  const carrying = carrierOf(c.board)?.id === mate.id;
+  return perCell((at) =>
+    carrying ? carrierLanding(c, mate, at) : supportLanding(c, mate, at)
+  );
 }
 
 interface BestThrowArgs {
@@ -595,14 +580,13 @@ export function bestLaunch({
             mode,
             ...(swoop && { swoop }),
             route: route ?? null,
-            near: swoop === undefined,
           })
         )
       )
   );
   const price = (launch: Launch) => throwAt({ c, launch, mate, landing });
   const sketch = carrying
-    ? (at: Square) => carrierSketch(c, mate, at)
+    ? perCell((at) => carrierSketch(c, mate, at))
     : landing;
   const shortlist = rough
     .map((launch) => ({
@@ -613,7 +597,7 @@ export function bestLaunch({
     .slice(0, AIM_SHORTLIST);
   let best: Activation | null = null;
   for (const { launch } of shortlist) {
-    const plan = price({ ...launch, near: false });
+    const plan = price(launch);
     if (!best || plan.value > best.value) best = plan;
   }
   return best;

@@ -27,6 +27,8 @@ const tallySchema = z.object({
   carrierThrows: z.number(),
   kicks: z.number(),
   diverThrows: z.number(),
+  diverAimedAt: z.number(),
+  diverCrashes: z.number(),
   lethalThrows: z.number(),
   movedFirst: z.number(),
   safeLandings: z.number(),
@@ -97,7 +99,8 @@ type Handoff = Extract<HeadlessCommand, { type: "handoff" }>;
 class LaunchWatch {
   readonly sides: [Tally, Tally] = [tally(), tally()];
   private turns: [Turn, Turn] = [freshTurn(), freshTurn()];
-  private open: { side: Side; crashed: Set<Player> } | null = null;
+  private open: { side: Side; crashed: Set<Player>; diver: boolean } | null =
+    null;
   private moved: string | null = null;
   private carrierAtDeclare: string | null = null;
   private lastSide: Side | null = null;
@@ -151,6 +154,7 @@ class LaunchWatch {
     if (this.sideOf(playerId) === open.side) this.count(open.side, "ownCrashes");
     else {
       this.count(open.side, "crashes");
+      if (open.diver) this.count(open.side, "diverCrashes");
       open.crashed.add(victim);
     }
   }
@@ -232,12 +236,17 @@ class LaunchWatch {
     const carrying = this.holderId() === command.teammateId;
     const has = (skill: SkillType) =>
       mate !== undefined && hasSkill(mate.skills, skill);
+    const diver = has(SkillType.SWOOP);
+    const aimedAt = this.service.getPlayerAt(command.x, command.y);
+    const atOpponent =
+      aimedAt !== undefined && this.sideOf(aimedAt.id) !== side;
     const flags: [boolean, Key][] = [
       [true, "throws"],
       [carrying, "carrierThrows"],
       [command.mode === "kick", "kicks"],
       [this.moved === command.throwerId, "movedFirst"],
-      [has(SkillType.SWOOP), "diverThrows"],
+      [diver, "diverThrows"],
+      [diver && atOpponent, "diverAimedAt"],
       [has(SkillType.LETHAL_FLIGHT), "lethalThrows"],
     ];
     for (const [on, key] of flags) if (on) this.count(side, key);
@@ -247,7 +256,7 @@ class LaunchWatch {
       turn.chained = true;
       this.count(side, "chainThrows");
     }
-    this.open = { side, crashed: new Set() };
+    this.open = { side, crashed: new Set(), diver };
   }
 }
 
@@ -314,7 +323,7 @@ async function main() {
     games: manifest.jobs.length,
     ...summarise(out, files),
     scope:
-      "Counts per side over the run; each game is one team-match per policy. A throw is an accepted throw-teammate command. Crashes count opponents knocked down while a throw resolved; out and casualties count those KO'd, or injured or dead, when the next action began. A launch hand-off goes to a Right Stuff player beside an unacted thrower; a chain throw throws that receiver with the ball in the same turn, and a chain is one he then scores. Parked turns end with a Right Stuff player standing beside a standing thrower.",
+      "Counts per side over the run; each game is one team-match per policy. A throw is an accepted throw-teammate command; a Doom Diver throw is one of a Swoop player, aimed at an opponent when an opponent stands on the aimed square. Crashes count opponents knocked down while a throw resolved, and Doom Diver crashes those of a Swoop player's throw; out and casualties count those KO'd, or injured or dead, when the next action began. A launch hand-off goes to a Right Stuff player beside an unacted thrower; a chain throw throws that receiver with the ball in the same turn, and a chain is one he then scores. Parked turns end with a Right Stuff player standing beside a standing thrower.",
   };
   writeFileSync(
     path.join(run, "launches-summary.json"),
