@@ -49,8 +49,8 @@ const throws =
     ...more,
   });
 
-const RECEIVER_RUN =
-  "the turn value counts the other thrower's throw of the carrier and the carrier's own hand-off together, so running a thrower in as a receiver looks free on the last turn";
+const NEAR_SHORTLIST =
+  "the throw's aims are shortlisted on a nine-square spread, so end-zone aims that the full scatter prices low crowd out the aims that score";
 
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
@@ -97,20 +97,20 @@ const CASES: OptionCase[] = [
     name: "throws with the Strong Arm thrower rather than a plain one",
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
-    gap: { planner: RECEIVER_RUN, Hard: SMALL_EDGE },
+    gap: { planner: NEAR_SHORTLIST, Hard: SMALL_EDGE },
   },
   {
     name: "throws with the Bullseye thrower rather than a plain one",
     board: strongThrowers([S.BULLSEYE], []),
     wants: throws(0),
-    gap: { planner: RECEIVER_RUN },
+    gap: { planner: NEAR_SHORTLIST },
     plannerOnly: SMALL_EDGE,
   },
   {
     name: "throws with the thrower who is not Always Hungry",
     board: strongThrowers([S.ALWAYS_HUNGRY], []),
     wants: throws(1),
-    gap: { planner: RECEIVER_RUN },
+    gap: { planner: NEAR_SHORTLIST },
     plannerOnly: SMALL_EDGE,
   },
 ];

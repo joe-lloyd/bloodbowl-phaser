@@ -156,3 +156,33 @@ describe("Moving before the throw", () => {
     expect(played.at(-1)).toMatchObject({ type: "throw-teammate", throwerId: trollId });
   });
 });
+
+const LINE_TROLL = { MA: 4, ST: 5, AG: 5, PA: 3, AV: 10 };
+
+const receiverOrThrow = (turn: number) =>
+  game({
+    turn,
+    team1Placements: [
+      { playerIndex: 0, x: 13, y: 4, stats: LINE_TROLL },
+      troll([], { playerIndex: 1, x: 13, y: 6, stats: { ...LINE_TROLL, MA: 1 } }),
+      goblin([], { playerIndex: 2, x: 14, y: 5 }),
+    ],
+  });
+
+describe("A receiver run beside a throw of its passer", () => {
+  it.each([
+    { turn: 6, actor: 1, action: "throwTeamMate" },
+    { turn: 5, actor: 2, action: "move" },
+  ])(
+    "opens turn $turn with player $actor's $action",
+    async ({ turn, actor, action }) => {
+      const subject = receiverOrThrow(turn);
+      const first = await choose(subject, createPlannerCoach());
+      expect(first).toMatchObject({
+        type: "declare-action",
+        playerId: fixtureValue(subject.ctx.teams[0].players[actor]).id,
+        action,
+      });
+    }
+  );
+});
