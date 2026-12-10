@@ -84,9 +84,13 @@ export function struckValue(c: Context, victim: Player, hurt: number): number {
   return hurt * (c.casualty + c.w.scorerOut * c.removal(victim).scorer);
 }
 
+export const threatValue = (c: Context, target: Player): number =>
+  c.w.targetStrength * target.stats.ST +
+  c.w.stopperDown * c.removal(target).stopper;
+
 function downValue(c: Context, target: Player, hurt: number): number {
   const { w } = c;
-  const { scorer, stopper } = c.removal(target);
+  const { scorer } = c.removal(target);
   const out = hurt * (c.casualty + w.scorerOut * scorer);
   if (carrierOf(c.board)?.id === target.id)
     return (
@@ -97,9 +101,8 @@ function downValue(c: Context, target: Player, hurt: number): number {
   return (
     w.knockdown +
     contactBonus(c, target) +
-    w.targetStrength * target.stats.ST +
+    threatValue(c, target) +
     w.scorerDown * scorer +
-    w.stopperDown * stopper +
     out
   );
 }
