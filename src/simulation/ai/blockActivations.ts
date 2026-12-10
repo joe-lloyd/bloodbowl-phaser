@@ -1,6 +1,9 @@
 import { type FieldPlayer as Player } from "./board";
 
-import { BlockValidator } from "../../game/validators/BlockValidator";
+import {
+  BlockValidator,
+  blockDiceForStrength,
+} from "../../game/validators/BlockValidator";
 import {
   type Board,
   type Square,
@@ -15,6 +18,7 @@ import {
 } from "./board";
 import {
   type BlockOdds,
+  type Chance,
   blockOdds,
   casualtyChance,
   d6,
@@ -113,29 +117,84 @@ interface BlockFromArgs {
   blitz?: boolean;
 }
 
-const diceMemo = memoOn<BlockDice>();
-
 type BlockDice = Parameters<typeof blockOdds>[0];
+
+interface Weighted<T> {
+  value: T;
+  chance: Chance;
+}
+
+const diceMemo = memoOn<readonly Weighted<BlockDice>[]>();
 
 const helperKey = (helper: BlockFromArgs["helper"]) =>
   helper ? `${String(serialOf(helper.player))}@${String(key(helper.at))}` : "-";
 
+const mixed = (parts: readonly Weighted<BlockOdds>[]): BlockOdds => ({
+  knockdown: parts.reduce((sum, p) => sum + p.chance * p.value.knockdown, 0),
+  attackerDown: parts.reduce(
+    (sum, p) => sum + p.chance * p.value.attackerDown,
+    0
+  ),
+});
+
+const brawlerOdds =
+  (c: Context, attacker: Player, target: Player) =>
+  (dice: BlockDice): BlockOdds =>
+    brawlerBlockOdds({
+      ...dice,
+      worth: {
+        ...dice,
+        gain: targetValue(c, attacker, target),
+        loss: c.turnover + c.w.ownDown,
+      },
+    });
+
 export function blockFrom(args: BlockFromArgs): BlockOdds {
   const { c, attacker, target, from, helper, blitz = false } = args;
-  const dice = diceMemo(
+  const rolls = diceMemo(
     c.board,
     `${String(serialOf(attacker))}|${String(serialOf(target))}|${String(key(from))}|${helperKey(helper)}|${String(blitz)}|${String(c.teamReroll)}`,
     () => blockDice(args)
   );
-  if (blitz || !brawls(c, attacker)) return blockOdds(dice);
-  return brawlerBlockOdds({
-    ...dice,
-    worth: {
-      ...dice,
-      gain: targetValue(c, attacker, target),
-      loss: c.turnover + c.w.ownDown,
+  const odds =
+    blitz || !brawls(c, attacker)
+      ? blockOdds
+      : brawlerOdds(c, attacker, target);
+  return mixed(
+    rolls.map(({ value, chance }) => ({ value: odds(value), chance }))
+  );
+}
+
+function dauntlessChance(attacker: Player, target: Player): Chance {
+  const gap = target.stats.ST - attacker.stats.ST;
+  if (!hasSkill(attacker.skills, SkillType.DAUNTLESS) || gap <= 0) return 0;
+  return gap > 5 ? 0 : d6(gap + 1);
+}
+
+interface StrengthArgs {
+  attacker: Player;
+  target: Player;
+  blitz: boolean;
+  assisted: number;
+}
+
+function strengthRolls({
+  attacker,
+  target,
+  blitz,
+  assisted,
+}: StrengthArgs): Weighted<number>[] {
+  const horns = blitz && hasSkill(attacker.skills, SkillType.HORNS);
+  const strength = assisted + (horns ? 1 : 0);
+  const matched = dauntlessChance(attacker, target);
+  if (matched === 0) return [{ value: strength, chance: 1 }];
+  return [
+    { value: strength, chance: 1 - matched },
+    {
+      value: strength + target.stats.ST - attacker.stats.ST,
+      chance: matched,
     },
-  });
+  ];
 }
 
 function blockDice({
@@ -145,7 +204,7 @@ function blockDice({
   from,
   helper,
   blitz = false,
-}: BlockFromArgs): BlockDice {
+}: BlockFromArgs): Weighted<BlockDice>[] {
   const moved = { ...attacker, gridPosition: from };
   const players = c.board.everyone.map((p) => {
     if (p.id === attacker.id) return moved;
@@ -162,12 +221,26 @@ function blockDice({
     { player: attacker, at: from },
     ...(helper ? [{ player: helper.player, at: helper.at }] : []),
   ]);
-  return {
-    dice: analysis.diceCount,
-    attackerPicks: !analysis.isUphill,
+  const shared = {
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
   };
+  return strengthRolls({
+    attacker,
+    target,
+    blitz,
+    assisted: analysis.attackerST,
+  }).map(({ value, chance }) => {
+    const rolled = blockDiceForStrength(value, analysis.defenderST);
+    return {
+      value: {
+        dice: rolled.diceCount,
+        attackerPicks: !rolled.isUphill,
+        ...shared,
+      },
+      chance,
+    };
+  });
 }
 
 interface HitBack {
