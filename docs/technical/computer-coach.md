@@ -561,6 +561,13 @@ activation. Hard against Hard in Sevens over 312 games on 5 December it
 took +4.97 points share, +1.60 to +8.49, and +5.15 net of luck, with 4.2
 declarations per 100 team-matches.
 
+Those 4.2 came only when Hard's shortlist held one plan and the planner
+chose. Since 9 December Hard and Legend ask the planner's Razzle-Dazzle
+test about the plan their search picks, so they declare it as often as
+the planner does. Hard against Hard in Sevens over 312 games it took
++1.60 points share, −0.32 to +3.85, and +1.22 net of luck, −0.72 to
++3.19. Declarations rose from 5.8 to 52.2 per 100 team-matches.
+
 The three parts together, Hard against Hard over 1,240 games in the four
 game types on 4 December, took −0.24 points share, −1.77 to +1.33, and
 +1.15 net of luck, −0.18 to +2.48. No game type moved wholly below zero.
