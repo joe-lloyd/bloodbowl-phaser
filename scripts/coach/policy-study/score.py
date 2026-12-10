@@ -203,17 +203,27 @@ def block_changes(scorer, select):
     return changes
 
 
-def first_pairs(scorer, pairs):
-    """Whether a row lies in the first `pairs` pairs of its folder, in look order."""
-    blocks = collections.defaultdict(set)
+def played_pairs(folders, scorer):
+    """Each folder's played pairs, from its manifest's job list, so a pair the report excluded still counts."""
+    played = collections.defaultdict(set)
     for r in scorer.rows:
         folder, block = r["blk"].split("/", 1)
-        blocks[folder].add(block)
-    early = {f"{folder}/{block}" for folder, names in blocks.items() for block in look_order(names)[:pairs]}
+        played[folder].add(block)
+    for index, folder in enumerate(folders):
+        manifest = folder / "manifest.json"
+        jobs = json.loads(manifest.read_text()).get("jobs") if manifest.exists() else None
+        if jobs:
+            played[str(index)] = {job["id"].rsplit("-", 1)[0] for job in jobs}
+    return played
+
+
+def first_pairs(played, pairs):
+    """Whether a row lies in the first `pairs` played pairs of its folder, in look order."""
+    early = {f"{folder}/{block}" for folder, names in played.items() for block in look_order(names)[:pairs]}
     return lambda r: r["blk"] in early
 
 
-def stopping(scorer, pairs=None):
+def stopping(scorer, played, pairs=None):
     """Look every LOOK_EVERY pairs of each game type and stop once the full run's sign is clear.
 
     Pairs come in look order, which keep.py writes as shard.mjs keep files, because schedule order runs one group of
@@ -222,14 +232,14 @@ def stopping(scorer, pairs=None):
     No look before STOP_MIN_BLOCKS pairs in all, because a standard error from fewer pairs is too rough.
     With a flat prior, the full run's pooled change given the first t of it is normal around the current change,
     with spread se * sqrt(1 - t), where se is the current change's standard error."""
-    present = collections.Counter(blk.split("/")[0] for blk in {r["blk"] for r in scorer.rows})
+    present = {folder: len(names) for folder, names in played.items()}
     planned = {folder: max(pairs or 0, count) for folder, count in present.items()}
     total = sum(planned.values())
     looks = []
     for look in range(LOOK_EVERY, max(planned.values()), LOOK_EVERY):
         if any(present[folder] < min(look, planned[folder]) for folder in present):
             break
-        changes = block_changes(scorer, first_pairs(scorer, look))
+        changes = block_changes(scorer, first_pairs(played, look))
         if len(changes) < STOP_MIN_BLOCKS:
             continue
         mean = sum(changes) / len(changes)
@@ -241,8 +251,9 @@ def stopping(scorer, pairs=None):
             break
     last = looks[-1] if looks else None
     stopped = last is not None and not STOP_AT[0] <= last["chanceAtOrAboveZero"] <= STOP_AT[1]
+    played_at_stop = sum(min(last["pairs"], count) for count in present.values()) if stopped else None
     return {"stopped": stopped, "pairs": last["pairs"] if stopped else None,
-            "blocksPlayed": last["blocks"] if stopped else sum(present.values()), "blocks": total,
+            "blocksPlayed": played_at_stop if stopped else sum(present.values()), "blocks": total,
             "complete": sum(present.values()) == total,
             "notBelowZero": last["chanceAtOrAboveZero"] > .5 if stopped else None, "looks": looks}
 
@@ -265,8 +276,9 @@ def plain_line(folders, game_types, keep):
 def score(folders, replications=None, focus=None, game_types=None, luck=None, stop=False, pairs=None):
     """With `stop`, every line reads the pairs a lab plays under the stopping rule, so a replay judges as a live lab."""
     scorer = Scorer.read(folders, game_types, luck)
-    stopped = stopping(scorer, pairs) if stop else None
-    keep = first_pairs(scorer, stopped["pairs"]) if stopped and stopped["stopped"] else lambda r: True
+    played = played_pairs(folders, scorer)
+    stopped = stopping(scorer, played, pairs) if stop else None
+    keep = first_pairs(played, stopped["pairs"]) if stopped and stopped["stopped"] else lambda r: True
     scorer = Scorer([r for r in scorer.rows if keep(r)], scorer.recorded)
     plain = plain_line(folders, game_types, keep) if luck else None
     pooled, types = headline(scorer)
