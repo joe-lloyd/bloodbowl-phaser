@@ -8,10 +8,10 @@ import { RosterName } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import {
   type OptionCase,
-  type Plan,
   at,
   blockBy,
   board,
+  carrierDodges,
   declared,
   dodgesAway,
   optionSuite,
@@ -118,20 +118,6 @@ async function failedBloodlust() {
   await subject.execute({ type: "end-activation", playerId: vampire });
   return subject;
 }
-
-const dodgeOut: Plan = {
-  setup: {
-    teamRerolls: { team1: 1, team2: 0 },
-    team1Placements: [
-      at(0, [14, 5], { hasBall: true, stats: { MA: 6, AG: 4 } }),
-    ],
-    team2Placements: [at(0, [13, 5])],
-  },
-  script: (subject) => [
-    { type: "declare-action", playerId: ourId(subject, 0), action: "move" },
-    { type: "move", playerId: ourId(subject, 0), path: [{ x: 15, y: 5 }] },
-  ],
-};
 
 const UNUSED_TURN =
   "no team-mate can use the turn it saves, so Hard's hand-over evaluation scores the Both Down higher";
@@ -314,7 +300,7 @@ const CASES: OptionCase[] = [
     name: "spends the team re-roll on its carrier's failed dodge",
     board: () =>
       reach(
-        dodgeOut,
+        carrierDodges({ team1: 1, team2: 0 }, []),
         (pending) =>
           pending.type === "reroll" && pending.sources.includes("team")
       ),

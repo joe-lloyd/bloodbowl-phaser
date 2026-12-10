@@ -7,6 +7,7 @@ import {
   type Plan,
   at,
   blockBy,
+  carrierDodges,
   declines,
   dodgesAway,
   optionSuite,
@@ -74,19 +75,9 @@ const rushIn: Plan = {
   ],
 };
 
-const leaderDodge: Plan = {
-  setup: {
-    team1Placements: [
-      at(0, [14, 5], { hasBall: true, stats: { MA: 6, AG: 4 } }),
-      at(1, [6, 8], { skills: [S.LEADER] }),
-    ],
-    team2Placements: [at(0, [13, 5])],
-  },
-  script: (subject) => [
-    { type: "declare-action", playerId: ourId(subject, 0), action: "move" },
-    { type: "move", playerId: ourId(subject, 0), path: [{ x: 15, y: 5 }] },
-  ],
-};
+const leaderDodge = carrierDodges({ team1: 0, team2: 0 }, [
+  at(1, [6, 8], { skills: [S.LEADER] }),
+]);
 
 const grabOffMarker: Plan = {
   setup: {

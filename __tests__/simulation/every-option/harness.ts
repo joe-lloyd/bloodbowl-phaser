@@ -246,11 +246,11 @@ export const reaction =
   (pending: PendingDecision): boolean =>
     pending.type === "reaction" && pending.skill === skill;
 
-export const accepts = { type: "use-reaction", accept: true };
+const accepts = { type: "use-reaction", accept: true };
 
 export const declines = { type: "use-reaction", accept: false };
 
-export const theirMove =
+const theirMove =
   (to: { x: number; y: number }) =>
   (subject: HeadlessGame): HeadlessCommand[] => [
     { type: "declare-action", playerId: theirId(subject, 0), action: "move" },
@@ -297,4 +297,22 @@ export const dodgesAway = (ours: Partial<PlayerPlacement>): Plan => ({
     team2Placements: [at(0, [10, 5], { hasBall: true }), at(1, [15, 9])],
   },
   script: theirMove({ x: 9, y: 5 }),
+});
+
+export const carrierDodges = (
+  teamRerolls: NonNullable<ScenarioSetup["teamRerolls"]>,
+  mates: PlayerPlacement[]
+): Plan => ({
+  setup: {
+    teamRerolls,
+    team1Placements: [
+      at(0, [14, 5], { hasBall: true, stats: { MA: 6, AG: 4 } }),
+      ...mates,
+    ],
+    team2Placements: [at(0, [13, 5])],
+  },
+  script: (subject) => [
+    { type: "declare-action", playerId: ourId(subject, 0), action: "move" },
+    { type: "move", playerId: ourId(subject, 0), path: [{ x: 15, y: 5 }] },
+  ],
 });
