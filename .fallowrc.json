@@ -57,6 +57,7 @@
     "studio/worker/index.ts",
     "gallery/main.ts",
     "scripts/perf/coach-device/page.ts",
+    "scripts/perf/coach-pacing/page.ts",
     "src/boundary/layerUnpackWorker.ts",
     "gallery/vite.config.ts",
     "studio/app/main.tsx",

@@ -159,8 +159,14 @@ class ComputerCoach {
     this.coach.close?.();
   }
 
-  private wait(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms * this.pace));
+  private beat(ms: number, stillSince: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms * this.pace - (Date.now() - stillSince)));
+  }
+
+  private stillSince(): Promise<number> {
+    return whenWatched()
+      .then(() => whenScreenSettled(this.options.eventBus))
+      .then(() => Date.now());
   }
 
   private mayAct(): boolean {
@@ -201,8 +207,9 @@ class ComputerCoach {
       if (!this.mayAct()) return false;
       const pregameActed = await this.thinkPregame();
       if (pregameActed !== null) return pregameActed;
+      const still = this.stillSince();
       const candidate = await this.choose();
-      return candidate ? await this.execute(candidate) : false;
+      return candidate ? await this.execute(candidate, still) : false;
     } catch (error) {
       console.error("[Computer] coach failed:", error);
       return false;
@@ -211,11 +218,11 @@ class ComputerCoach {
     }
   }
 
-  private async execute(candidate: Candidate): Promise<boolean> {
+  private async execute(candidate: Candidate, stillSince: Promise<number>): Promise<boolean> {
+    let still = stillSince;
     for (const command of candidate.commands) {
       await whenWatched();
-      await whenScreenSettled(this.options.eventBus);
-      await this.wait(pause(command));
+      await this.beat(pause(command), await still);
       if (!this.mayAct()) return false;
       this.showIntent(command);
       const response = await this.options.run(command);
@@ -226,6 +233,7 @@ class ComputerCoach {
       }
       this.refused.clear();
       this.moveResolved(command);
+      still = this.stillSince();
     }
     return true;
   }
