@@ -2,7 +2,7 @@ import { type GameState } from "../../types/GameState";
 import { type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { ballOnSquare } from "./balls";
-import { isOnPitch } from "./pitchSquares";
+import { isStandableSquare } from "./pitchSquares";
 
 interface Square {
   x: number;
@@ -28,7 +28,7 @@ export function ballDropSquares(
   for (let dx = -1; dx <= 1; dx++)
     for (let dy = -1; dy <= 1; dy++) {
       const square = { x: from.x + dx, y: from.y + dy };
-      const free = isOnPitch(square) && !occupied(square) && !ballOnSquare(state, square);
+      const free = isStandableSquare(square) && !occupied(square) && !ballOnSquare(state, square);
       if ((dx !== 0 || dy !== 0) && free) squares.push(square);
     }
   return squares;

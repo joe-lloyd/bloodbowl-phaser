@@ -18,6 +18,7 @@ import { mustRedeclare } from "../rules/awaitingDeclaration";
 import { DesperateMeasure } from "../inducements/desperateMeasures";
 import { activeRules } from "../variants/activeMatch";
 import { teamMateThrowSpent } from "../rules/actionAvailability";
+import type { TeamMateMode } from "../rules/throwTeammate";
 
 export type CommitReason =
   | "movement"
@@ -45,7 +46,10 @@ type ActivePlayer = NonNullable<GameState["activePlayer"]>;
 interface DeclarationChoices {
   blockReplacement?: BlockReplacement | undefined;
   against?: string | undefined;
+  teamMateMode?: TeamMateMode | undefined;
 }
+
+type Intent = Omit<DeclarationChoices, "blockReplacement">;
 
 export class PlayerActionManager {
   private eventBus: IEventBus;
@@ -64,12 +68,12 @@ export class PlayerActionManager {
   public declareAction(
     playerId: string,
     action: ActionType,
-    { blockReplacement, against }: DeclarationChoices = {}
+    { blockReplacement, against, teamMateMode }: DeclarationChoices = {}
   ): boolean {
-    if (!this.canDeclareAction(playerId, action, against)) {
+    if (!this.canDeclareAction(playerId, action, { against, teamMateMode })) {
       return false;
     }
-    const foul = action === "foul" && this.declarationOf(playerId, action, against);
+    const foul = action === "foul" && this.declarationOf(playerId, action, { against });
 
     this.state.activePlayer = {
       id: playerId,
@@ -78,6 +82,7 @@ export class PlayerActionManager {
       ...(foul && !maySpend(this.state.turn.spend, foul) && { grudgeMatch: true }),
       ...(blockReplacement && { blockReplacement, blockReplacementUsed: false }),
       ...(against !== undefined && { against }),
+      ...(teamMateMode !== undefined && { teamMateMode }),
     };
 
     this.eventBus.emit(
@@ -167,10 +172,10 @@ export class PlayerActionManager {
   public canDeclareAction(
     playerId: string,
     action: ActionType,
-    against?: string
+    intent: Intent
   ): boolean {
     if (this.holdsMovedBall(playerId, action)) return false;
-    const declaration = this.declarationOf(playerId, action, against);
+    const declaration = this.declarationOf(playerId, action, intent);
     if (declaration) return this.mayDeclare(playerId, declaration);
     switch (action) {
       case "blitz":
@@ -179,7 +184,7 @@ export class PlayerActionManager {
       case "foul":
         return false;
       case "throwTeamMate":
-        return this.teamMateThrowLimit(playerId) !== null;
+        return this.teamMateThrowLimit(playerId, intent.teamMateMode) !== null;
       case "throwBomb":
         return !this.state.turn.hasThrownBomb;
       case "secureBall":
@@ -190,18 +195,21 @@ export class PlayerActionManager {
   }
 
   private teamMateThrowLimit(
-    playerId: string
+    playerId: string,
+    mode: TeamMateMode | undefined
   ): "hasThrownTeamMate" | "hasKickedTeamMate" | null {
     const player = this.getPlayer(playerId);
     if (!player) return null;
     const turn = this.state.turn;
     if (
+      mode !== "kick" &&
       hasSkill(player.skills, SkillType.THROW_TEAM_MATE) &&
       !teamMateThrowSpent(turn)
     ) {
       return "hasThrownTeamMate";
     }
     if (
+      mode !== "throw" &&
       hasSkill(player.skills, SkillType.KICK_TEAM_MATE) &&
       !turn.hasKickedTeamMate
     ) {
@@ -210,10 +218,10 @@ export class PlayerActionManager {
     return null;
   }
 
-  private throwUsesPass(playerId: string): boolean {
+  private throwUsesPass(playerId: string, mode: TeamMateMode | undefined): boolean {
     return (
       activeRules().format.teamMateThrowUsesPass &&
-      this.teamMateThrowLimit(playerId) === "hasThrownTeamMate"
+      this.teamMateThrowLimit(playerId, mode) === "hasThrownTeamMate"
     );
   }
 
@@ -235,10 +243,10 @@ export class PlayerActionManager {
   private declarationOf(
     playerId: string,
     action: ActionType | null,
-    against: string | undefined
+    { against, teamMateMode }: Intent
   ): Declaration | undefined {
     if (action === "pass" || action === "handoff") return { kind: action };
-    if (action === "throwTeamMate" && this.throwUsesPass(playerId)) {
+    if (action === "throwTeamMate" && this.throwUsesPass(playerId, teamMateMode)) {
       return { kind: "pass" };
     }
     if (action !== "blitz" && action !== "foul") return undefined;
@@ -249,7 +257,7 @@ export class PlayerActionManager {
 
   private updateTurnFlags(active: ActivePlayer): void {
     const turn = this.state.turn;
-    const declaration = this.declarationOf(active.id, active.action, active.against);
+    const declaration = this.declarationOf(active.id, active.action, active);
     if (declaration) {
       turn.spend = spend(turn.spend, declaration);
       this.emitTurnFlags();
@@ -257,7 +265,7 @@ export class PlayerActionManager {
     }
     switch (active.action) {
       case "throwTeamMate": {
-        const limit = this.teamMateThrowLimit(active.id);
+        const limit = this.teamMateThrowLimit(active.id, active.teamMateMode);
         if (limit) turn[limit] = true;
         break;
       }

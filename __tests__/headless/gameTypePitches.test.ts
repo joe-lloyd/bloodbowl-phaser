@@ -245,6 +245,23 @@ describe("GB-M8 sewer pits", () => {
     expect(defender.gridPosition).toBeUndefined();
     expect(defender.status).toBe(PlayerStatus.INJURED);
   });
+
+  it.each([
+    { target: { x: 9, y: 4 }, ball: { x: 10, y: 5 } },
+    { target: { x: 10, y: 4 }, ball: { x: 10, y: 4 } },
+  ])("lets Fumblerooski leave the ball only off the pits ($target.x, $target.y)", async ({ target, ball }) => {
+    const { game } = pitchGame({
+      format: SEWER,
+      team1: [{ playerIndex: 0, x: 10, y: 4, hasBall: true, skills: [SkillType.FUMBLEROOSKI] }],
+      team2: [{ playerIndex: 0, x: 22, y: 9 }],
+    });
+    const carrier = fixtureValue(game.ctx.teams[0].players[0]);
+    await game.execute({ type: "declare-action", playerId: carrier.id, action: "move" });
+    await game.execute({ type: "move", playerId: carrier.id, path: [{ x: 10, y: 5 }] });
+    await game.execute({ type: "fumblerooski", playerId: carrier.id, ...target });
+
+    expect(game.ctx.gameService.getState().balls[0].at).toEqual(ball);
+  });
 });
 
 describe("dropped balls bounce by game type", () => {

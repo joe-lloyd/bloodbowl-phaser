@@ -5,6 +5,7 @@ import { type Player, PlayerStatus } from "@/types/Player";
 import type { BlockReplacement } from "@/types/BlockReplacement";
 import { SkillType, hasSkill } from "@/types/Skills";
 import type { FinishPick } from "../../rules/actionPlan";
+import type { TeamMateMode } from "../../rules/throwTeammate";
 import { GameConfig } from "../../../config/GameConfig";
 import { PassController } from "../PassController";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
@@ -43,10 +44,12 @@ export interface PlannedDeclaration {
 export function declarationOptions(choice: {
   razzleDazzle?: boolean | undefined;
   against?: string | undefined;
-}): { options?: { razzleDazzle?: boolean; against?: string } } {
+  teamMateMode?: TeamMateMode | undefined;
+}): { options?: { razzleDazzle?: boolean; against?: string; teamMateMode?: TeamMateMode } } {
   const options = {
     ...(choice.razzleDazzle && { razzleDazzle: true }),
     ...(choice.against !== undefined && { against: choice.against }),
+    ...(choice.teamMateMode !== undefined && { teamMateMode: choice.teamMateMode }),
   };
   return Object.keys(options).length > 0 ? { options } : {};
 }

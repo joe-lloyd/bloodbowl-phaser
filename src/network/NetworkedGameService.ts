@@ -481,6 +481,7 @@ export class NetworkedGameService implements IGameService {
       ...(blockReplacement !== undefined && { blockReplacement }),
       ...(options.razzleDazzle && { razzleDazzle: true }),
       ...(options.against !== undefined && { against: options.against }),
+      ...(options.teamMateMode !== undefined && { teamMateMode: options.teamMateMode }),
     });
     return true;
   }

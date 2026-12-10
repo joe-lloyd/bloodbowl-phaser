@@ -376,7 +376,7 @@ const COMMAND_HANDLERS: CommandHandlers = {
       throw new Error("invalid-block-replacement");
     }
     if (cmd.against !== undefined) assertRivalTarget(ctx, cmd.playerId, cmd.against);
-    const declared = ctx.gameService.declareAction({ playerId: cmd.playerId, action: cmd.action, ...(cmd.blockReplacement !== undefined && { blockReplacement: cmd.blockReplacement }), options: { ...(cmd.razzleDazzle !== undefined && { razzleDazzle: cmd.razzleDazzle }), ...(cmd.against !== undefined && { against: cmd.against }) } }
+    const declared = ctx.gameService.declareAction({ playerId: cmd.playerId, action: cmd.action, ...(cmd.blockReplacement !== undefined && { blockReplacement: cmd.blockReplacement }), options: { ...(cmd.razzleDazzle !== undefined && { razzleDazzle: cmd.razzleDazzle }), ...(cmd.against !== undefined && { against: cmd.against }), ...(cmd.teamMateMode !== undefined && { teamMateMode: cmd.teamMateMode }) } }
     );
     if (!declared) throw new Error("illegal-action-declaration");
   },

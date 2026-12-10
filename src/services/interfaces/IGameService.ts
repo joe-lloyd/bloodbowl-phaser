@@ -15,6 +15,7 @@ import { DiceController } from "@/game/controllers/DiceController";
 import { InjuryController } from "@/game/controllers/InjuryController";
 import type { NextHalf } from "../gameService/matchFlow";
 import type { MoveStep } from "../../headless/protocol";
+import type { TeamMateMode } from "@/game/rules/throwTeammate";
 import type { ReserveMoveDecisionAnswer } from "@/types/decisions";
 
 export type ReserveMove = ReserveMoveDecisionAnswer["move"];
@@ -167,7 +168,11 @@ export interface IGameService {
     playerId: string;
     action: import("@/types/events").ActionType;
     blockReplacement?: import("@/types/BlockReplacement").BlockReplacement;
-    options?: { razzleDazzle?: boolean; against?: string };
+    options?: {
+      razzleDazzle?: boolean;
+      against?: string;
+      teamMateMode?: TeamMateMode;
+    };
   }): boolean;
 
   cancelAction(playerId: string): boolean;
