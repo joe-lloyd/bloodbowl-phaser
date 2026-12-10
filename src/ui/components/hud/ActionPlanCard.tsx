@@ -61,8 +61,7 @@ function PlanButtons({
 function PlanChoiceRow({ eventBus, choice }: { eventBus: IEventBus; choice: PlanChoice | null }) {
   if (!choice) return null;
   return (
-    <div role="radiogroup" aria-label={choice.label} className="flex flex-wrap items-center gap-1.5">
-      <span className="hud-label pr-0.5 text-hud-2xs text-hud-gold">{choice.label}</span>
+    <div role="radiogroup" aria-label={choice.label} data-testid="action-plan-choice" className="flex flex-wrap items-center gap-1">
       {choice.options.map((option) => {
         const picked = choice.picked === option.pick;
         return (

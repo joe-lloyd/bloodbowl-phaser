@@ -220,6 +220,7 @@ function teamMateToThrow(
 }
 
 function pickTeamMate(c: GameplayInteractionController, mate: Player): void {
+  if (c.finish && c.ttmTeammateId !== mate.id) c.finish = { ...c.finish, pick: "plain" };
   c.ttmTeammateId = mate.id;
   if (c.currentStepId !== "throw") {
     c.currentStepId = "throw";
