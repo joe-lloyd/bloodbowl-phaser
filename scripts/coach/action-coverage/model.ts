@@ -25,7 +25,19 @@ export interface RosterCoverage {
   readonly held: Record<string, number>;
 }
 
+export type CoverageCoach = { readonly level: "planner" } | { readonly level: "hard"; readonly samples: number };
+
+export const TEAM_SOURCES = ["starting", "developed"] as const;
+
+export interface CoveragePlay {
+  readonly coach: CoverageCoach;
+  readonly teams: (typeof TEAM_SOURCES)[number];
+}
+
+const STARTING_PLANNER: CoveragePlay = { coach: { level: "planner" }, teams: "starting" };
+
 export interface GameTypeCoverage {
+  readonly play: CoveragePlay;
   readonly seeds: number[];
   readonly rosters: Record<string, RosterCoverage>;
 }
@@ -49,7 +61,16 @@ const rosterCoverageSchema: z.ZodType<RosterCoverage> = z.object({
   held: z.record(z.string(), z.number()),
 });
 
+const plannerSchema = z.object({ level: z.literal("planner") });
+const hardSchema = z.object({ level: z.literal("hard"), samples: z.number() });
+
+const coveragePlaySchema: z.ZodType<CoveragePlay> = z.object({
+  coach: z.discriminatedUnion("level", [plannerSchema, hardSchema]),
+  teams: z.enum(TEAM_SOURCES),
+});
+
 const gameTypeCoverageSchema: z.ZodType<GameTypeCoverage> = z.object({
+  play: coveragePlaySchema.default(STARTING_PLANNER),
   seeds: z.number().array(),
   rosters: z.record(z.string(), rosterCoverageSchema),
 });
@@ -87,7 +108,11 @@ function rosterOf(team: PlayedTeam, completed: boolean): RosterCoverage {
   return one;
 }
 
+const samePlay = (a: CoveragePlay, b: CoveragePlay) => JSON.stringify(a) === JSON.stringify(b);
+
 function addGameType(into: GameTypeCoverage, from: GameTypeCoverage): void {
+  if (!samePlay(into.play, from.play))
+    throw new Error(`cannot merge ${JSON.stringify(from.play)} coverage into ${JSON.stringify(into.play)}`);
   const overlap = from.seeds.find((seed) => into.seeds.includes(seed));
   if (overlap !== undefined) throw new Error(`seed ${String(overlap)} appears in two shards`);
   into.seeds.push(...from.seeds);
@@ -98,18 +123,18 @@ export function mergeCoverage(files: readonly CoverageFile[]): CoverageFile {
   const merged: CoverageFile = { format: COVERAGE_FORMAT, gameTypes: {} };
   for (const file of files)
     for (const [gameType, coverage] of Object.entries(file.gameTypes)) {
-      merged.gameTypes[gameType] ??= { seeds: [], rosters: {} };
+      merged.gameTypes[gameType] ??= { play: coverage.play, seeds: [], rosters: {} };
       addGameType(merged.gameTypes[gameType], coverage);
     }
   for (const coverage of Object.values(merged.gameTypes)) coverage.seeds.sort((a, b) => a - b);
   return merged;
 }
 
-function matchCoverage({ gameType, seed, completed, teams }: PlayedMatch): CoverageFile {
+function matchCoverage({ gameType, seed, completed, teams }: PlayedMatch, play: CoveragePlay): CoverageFile {
   const rosters: Record<string, RosterCoverage> = {};
   for (const team of teams) addTo(rosters, team.roster, rosterOf(team, completed));
-  return { format: COVERAGE_FORMAT, gameTypes: { [gameType]: { seeds: [seed], rosters } } };
+  return { format: COVERAGE_FORMAT, gameTypes: { [gameType]: { play, seeds: [seed], rosters } } };
 }
 
-export const coverageOf = (matches: readonly PlayedMatch[]): CoverageFile =>
-  mergeCoverage(matches.map((match) => matchCoverage(match)));
+export const coverageOf = (matches: readonly PlayedMatch[], play: CoveragePlay): CoverageFile =>
+  mergeCoverage(matches.map((match) => matchCoverage(match, play)));

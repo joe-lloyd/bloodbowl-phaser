@@ -1,4 +1,4 @@
-import type { GameTypeCoverage, RosterCoverage } from "./model";
+import type { CoveragePlay, GameTypeCoverage, RosterCoverage } from "./model";
 
 export const RARE_PER_100 = 5;
 
@@ -13,6 +13,11 @@ export interface RosterFindings {
   readonly coverage: RosterCoverage;
   readonly actions: readonly Use[];
   readonly skills: readonly Use[];
+}
+
+export function playLabel({ coach, teams }: CoveragePlay): string {
+  const level = coach.level === "planner" ? "Planner" : `Hard at ${String(coach.samples)} samples`;
+  return `${level} on ${teams === "starting" ? "starting rosters" : "developed teams"}`;
 }
 
 export const per100 = (count: number, matches: number) => (matches === 0 ? 0 : (100 * count) / matches);

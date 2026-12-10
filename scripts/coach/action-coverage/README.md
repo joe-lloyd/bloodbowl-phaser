@@ -1,6 +1,6 @@
 # Action and skill coverage
 
-Plays planner-against-planner matches over every roster of one game type and counts, per roster, how often each action and skill came up and how often the coach used it.
+Plays matches over every roster of one game type, the same coach on both sides, and counts, per roster, how often each action and skill came up and how often the coach used it.
 
 ```sh
 pnpm exec tsx scripts/coach/action-coverage/run.ts --game-type sevens --games 640 --seed 992 --out sim-results/coverage/sevens.json
@@ -8,7 +8,10 @@ pnpm exec tsx scripts/coach/action-coverage/merge.ts sim-results/coverage/merged
 pnpm exec tsx scripts/coach/action-coverage/report.ts sim-results/coverage/merged.json sim-results/coverage/report.html
 ```
 
-`--game-type` takes `sevens`, `street-bowl`, `beach-bowl`, `gutter-bowl` or `deathbowl`. Deathbowl plays four seats through the four-seat runner. `--workers` sets the processes on one machine, 4 by default. A run writes one file per match under `<out>.parts/` and folds them into `<out>` at the end, so a stopped run resumes where it left off. The run records its settings beside the parts and refuses to resume over parts made with other settings; delete `<out>.parts/` or choose another `--out`.
+`--game-type` takes `sevens`, `street-bowl`, `beach-bowl`, `gutter-bowl` or `deathbowl`. Deathbowl plays four seats through the four-seat runner.
+
+Every side plays the planner unless `--hard-samples N` is given; then every side plays Hard as the policy lab plays it, at N samples a round with no deadline and with the game's hand-over cut. `--teams starting` (the default) plays each roster's starting lineup. `--teams developed` plays the policy lab's developed teams from `labInventory` in `scripts/coach/policy-lab/teams.ts`, so skills that only come from learning count as held. Each roster takes one of its developed teams by seed, so 128 seeds from a multiple of 32 give every roster at least three of them. Deathbowl plays starting rosters only. The coverage file records the coach and the teams per game type, and merge refuses to join game types played differently.
+ `--workers` sets the processes on one machine, 4 by default. A run writes one file per match under `<out>.parts/` and folds them into `<out>` at the end, so a stopped run resumes where it left off. The run records its settings beside the parts and refuses to resume over parts made with other settings; delete `<out>.parts/` or choose another `--out`.
 
 The seed picks the rosters, so shards of one seed range add up to the same matches as one long run. For two teams, seed `s` puts roster `s mod 32` at home against a different roster that changes each time the home roster comes round again; every ordered pair plays once in 992 seeds. Deathbowl seats rosters by `rostersFor` in `src/simulation/commands/fourSeat.ts`. Every roster plays 40 matches in 640 two-team seeds that start at a multiple of 32, or in any 320 Deathbowl seeds.
 

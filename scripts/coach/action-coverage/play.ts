@@ -1,11 +1,16 @@
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
+import { BUDGETS, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
+import type { Coach } from "../../../src/simulation/coach";
 import { rostersFor } from "../../../src/simulation/commands/fourSeat";
 import { runFourSeatMatch } from "../../../src/simulation/fourSeat";
-import { runMatch } from "../../../src/simulation/runMatch";
+import { runMatch, seededFormat } from "../../../src/simulation/runMatch";
+import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
+import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { GAME_TYPES, type GameType } from "../../../src/game/variants/gameTypes";
 import { GamePhase } from "../../../src/types/GameState";
-import { RosterName } from "../../../src/types/Team";
-import type { PlayedMatch } from "./model";
+import { RosterName, type Team } from "../../../src/types/Team";
+import { labInventory } from "../policy-lab/teams";
+import type { CoverageCoach, CoveragePlay, PlayedMatch } from "./model";
 
 const COVERAGE_GAME_TYPES = [...GAME_TYPES, "deathbowl"] as const;
 
@@ -26,13 +31,49 @@ export function pairingFor(seed: number): [RosterName, RosterName] {
   return [ROSTERS[home] ?? RosterName.HUMAN, ROSTERS[away] ?? RosterName.ORC];
 }
 
-async function twoTeamMatch(gameType: GameType, seed: number): Promise<PlayedMatch> {
+const coachFor = (coach: CoverageCoach): Coach =>
+  coach.level === "planner"
+    ? createPlannerCoach()
+    : createSearchCoach({ budget: { ...withoutDeadline(BUDGETS.hard), samples: coach.samples } });
+
+type DevelopedTeam = (roster: RosterName, seed: number) => Team;
+
+function developedTeams(gameType: GameType): DevelopedTeam {
+  const byRoster = new Map<string, Team[]>();
+  for (const { arm, team } of labInventory(gameType))
+    if (arm !== "base") byRoster.set(team.rosterName, [...(byRoster.get(team.rosterName) ?? []), team]);
+  return (roster, seed) => {
+    const teams = byRoster.get(roster) ?? [];
+    const team = teams[Math.floor(seed / ROSTERS.length) % teams.length];
+    if (!team) throw new Error(`no developed ${roster} team in ${gameType}`);
+    return structuredClone(team);
+  };
+}
+
+const developedGame = (gameType: GameType, seed: number, teams: readonly [Team, Team]) =>
+  new HeadlessGame({
+    seed,
+    teams: [stabilizeIds(teams[0], "team1"), stabilizeIds(teams[1], "team2")],
+    startingPhase: GamePhase.SETUP,
+    format: seededFormat(gameType, seed),
+  });
+
+interface TwoTeamMatch {
+  readonly gameType: GameType;
+  readonly coach: CoverageCoach;
+  readonly developed: DevelopedTeam | null;
+}
+
+async function twoTeamMatch({ gameType, coach, developed }: TwoTeamMatch, seed: number): Promise<PlayedMatch> {
   const rosters = pairingFor(seed);
   const recording = await runMatch({
     seed,
     rosters,
-    coaches: [createPlannerCoach(), createPlannerCoach()],
+    coaches: [coachFor(coach), coachFor(coach)],
     gameType,
+    ...(developed && {
+      game: developedGame(gameType, seed, [developed(rosters[0], seed), developed(rosters[1], seed)]),
+    }),
   });
   return {
     gameType,
@@ -45,12 +86,12 @@ async function twoTeamMatch(gameType: GameType, seed: number): Promise<PlayedMat
   };
 }
 
-async function deathbowlMatch(seed: number): Promise<PlayedMatch> {
+async function deathbowlMatch(coach: CoverageCoach, seed: number): Promise<PlayedMatch> {
   const rosters = rostersFor(seed);
   const run = await runFourSeatMatch({
     seed,
     rosters,
-    coaches: [createPlannerCoach(), createPlannerCoach(), createPlannerCoach(), createPlannerCoach()],
+    coaches: [coachFor(coach), coachFor(coach), coachFor(coach), coachFor(coach)],
   });
   return {
     gameType: "deathbowl",
@@ -63,5 +104,14 @@ async function deathbowlMatch(seed: number): Promise<PlayedMatch> {
   };
 }
 
-export const playCoverageMatch = (gameType: CoverageGameType, seed: number): Promise<PlayedMatch> =>
-  gameType === "deathbowl" ? deathbowlMatch(seed) : twoTeamMatch(gameType, seed);
+export function coverageMatches(
+  gameType: CoverageGameType,
+  { coach, teams }: CoveragePlay
+): (seed: number) => Promise<PlayedMatch> {
+  if (gameType !== "deathbowl") {
+    const match = { gameType, coach, developed: teams === "developed" ? developedTeams(gameType) : null };
+    return (seed) => twoTeamMatch(match, seed);
+  }
+  if (teams === "developed") throw new Error("Deathbowl coverage plays starting rosters only");
+  return (seed) => deathbowlMatch(coach, seed);
+}

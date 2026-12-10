@@ -222,7 +222,7 @@ export function createSimGame(
   });
 }
 
-function seededFormat(gameType: GameType, seed: number): MatchFormat {
+export function seededFormat(gameType: GameType, seed: number): MatchFormat {
   const { venues } = gameTypeRules(gameType);
   return {
     gameType,

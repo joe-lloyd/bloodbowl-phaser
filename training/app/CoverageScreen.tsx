@@ -35,7 +35,8 @@ function Provenance({ view }: { view: CoverageView }) {
     <>
       <p className="mb-4 mt-6 text-hud-sm text-hud-dim">
         {view.matches.toLocaleString("en-GB")} matches from {source.label},
-        played {source.modified.slice(0, 10)} on {shortCommit(source.commit)}.
+        {source.play === null ? "" : ` ${source.play},`} played{" "}
+        {source.modified.slice(0, 10)} on {shortCommit(source.commit)}.
       </p>
       {source.commit !== view.head && (
         <Notice tone="warn" className="mb-4">
@@ -205,7 +206,7 @@ export function CoverageScreen() {
                 .filter((s) => s.gameTypes.includes(gameType))
                 .map((s) => ({
                   value: s.id,
-                  label: `${s.label} · ${s.modified.slice(0, 10)} · ${shortCommit(s.commit)}`,
+                  label: `${s.label} · ${s.play ?? ""} · ${s.modified.slice(0, 10)} · ${shortCommit(s.commit)}`,
                 })),
             ]}
             onChange={setSource}
