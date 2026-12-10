@@ -6,13 +6,17 @@ import { enumerateDecision } from "../../../src/simulation/candidates";
 import { type EvaluationWeights, evaluate, handOverScore } from "../../../src/simulation/ai/evaluate";
 import { HAND_OVER_WEIGHTS } from "../../../src/simulation/ai/evaluationWeights";
 import { createPlannerCoach, plannerWeights } from "../../../src/simulation/ai/planner";
-import { type HandOverValue, sampleSeed, shortlist } from "../../../src/simulation/ai/search";
+import { type HandOverValue, createSearchCoach, sampleSeed, shortlist } from "../../../src/simulation/ai/search";
+import { readBoard } from "../../../src/simulation/ai/board";
+import { features, FEATURES } from "../../../src/simulation/ai/evaluate";
+import { activeRules } from "../../../src/game/variants/activeMatch";
+import { playerValue } from "../../../src/types/Team";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { PlayerStatus, PositionKeyWord, TraitKeyWord } from "../../../src/types/Player";
 import type { PlayerPlacement } from "../../../src/types/Scenario";
 import { SkillType } from "../../../src/types/Skills";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
-import { at, blockBy, board, ourBlock, ourId, reach, reaction } from "../../../__tests__/simulation/every-option/harness";
+import { at, blockBy, board, ourBlock, reach, reaction } from "../../../__tests__/simulation/every-option/harness";
 import { flag } from "./flag";
 import { type Opening, playOn } from "./playOn";
 
@@ -113,6 +117,45 @@ const CASES: Case[] = [
   { name: "last Goblin, last turn of the match (throw)", board: lastGoblin(true), wanted: (_, c) => c.includes("throwTeamMate") },
 ];
 
+const STATUS = [PlayerStatus.ACTIVE, PlayerStatus.PRONE, PlayerStatus.STUNNED, PlayerStatus.KO, PlayerStatus.INJURED, PlayerStatus.DEAD, PlayerStatus.RESERVE, PlayerStatus.REMOVED];
+
+function rowOf(game: HeadlessGame, side: string) {
+  const board = readBoard(game, side);
+  const gs = game.ctx.gameService;
+  const rival = board.rivals[0]?.team.id ?? "";
+  const serious = gs.getState().seriousKnockoutIds ?? [];
+  const f = features(board);
+  const rules = activeRules();
+  const players = [...(gs.getTeam(side)?.players ?? []), ...(gs.getTeam(rival)?.players ?? [])].map((p) => {
+    const carrying = board.balls.some((b) => b.kind === "carried" && b.carrier.id === p.id);
+    return [p.teamId === side ? 0 : 1, STATUS.indexOf(p.status), p.gridPosition ? 1 : 0, Math.round(playerValue(p) / 1000), p.stats.MA, p.stats.ST, p.stats.AG, p.stats.AV, carrying ? 1 : 0, serious.includes(p.id) ? 1 : 0, p.skills.length];
+  });
+  return { ourTurn: gs.getTurnNumber(side), theirTurn: gs.getTurnNumber(rival), half2: board.half2, lead: board.lead, cut: handOverScore(board), f: FEATURES.map((n) => Math.round(f[n] * 1e4) / 1e4), p: players, gl: [rules.turnsPerHalf, rules.setup.maxOnPitch, rules.injuryTables.short === "beach-bowl" ? 1 : 0, board.rerolls] };
+}
+
+const ARMS: [string, HandOverValue][] = [["old", oldScore], ["new", handOverScore]];
+const BUDGETS_TRIED = [4, 24];
+
+async function decisions(one: Case, rngSeeds: number) {
+  const tally: Record<string, number> = {};
+  for (let r = 1; r <= rngSeeds; r++) {
+    for (const [arm, handOver] of ARMS) {
+      for (const samples of BUDGETS_TRIED) {
+        const subject = await one.board();
+        const point = await enumerateDecision(subject, null);
+        const coach = createSearchCoach({ budget: { samples, options: 4, cutAtHandOver: true }, handOver });
+        const choice = await coach.choose({ game: subject, snapshot: subject.snapshot(), point, rng: createCoachRng(r) });
+        const candidate = point.candidates[choice.index];
+        const hit = one.wanted(candidate?.label ?? "", JSON.stringify(candidate?.commands[0] ?? {}));
+        const key = `${arm}${String(samples)}`;
+        tally[key] = (tally[key] ?? 0) + (hit ? 1 : 0);
+        if (r === 1) tally[`${key}AtTestSeed`] = hit ? 1 : 0;
+      }
+    }
+  }
+  return { rngSeeds, ...tally };
+}
+
 async function optionsOf(subject: HeadlessGame) {
   const point = await enumerateDecision(subject, null);
   const context = { game: subject, snapshot: subject.snapshot(), point, rng: createCoachRng(1) };
@@ -138,12 +181,14 @@ async function probe(one: Case, seeds: number) {
   const us = point.teamId;
   const options = [];
   for (const opening of list) {
+    const rows: unknown[] = [];
     const old: number[] = [];
     const now: number[] = [];
     const half: number[] = [];
     const final: number[] = [];
     for (let j = 0; j < seeds; j++) {
-      const played = await playOn({ root, us, opening, seed: sampleSeed(0x9a9, j) }, { scorers: [oldScore, handOverScore], row: () => null });
+      const played = await playOn({ root, us, opening, seed: sampleSeed(0x9a9, j) }, { scorers: [oldScore, handOverScore], row: rowOf });
+      rows.push({ j, cutKind: played.cutKind, cut: played.cuts[0], halfLead: played.halfLead, finalLead: played.finalLead, cutRow: played.rows.find((x) => x.cut)?.row ?? null });
       old.push(played.cuts[0] ?? Number.NaN);
       now.push(played.cuts[1] ?? Number.NaN);
       if (played.halfLead !== null) half.push(played.halfLead);
@@ -152,17 +197,18 @@ async function probe(one: Case, seeds: number) {
     const candidate = point.candidates[opening.index];
     const command = JSON.stringify(candidate?.commands[0] ?? {});
     const label = candidate?.label ?? "";
-    options.push({ index: opening.index, label, wanted: one.wanted(label, command), old: [mean(old), se(old)], now: [mean(now), se(now)], half: [mean(half), se(half)], final: [mean(final), se(final)] });
+    options.push({ index: opening.index, label, wanted: one.wanted(label, command), old: [mean(old), se(old)], now: [mean(now), se(now)], half: [mean(half), se(half)], final: [mean(final), se(final)], rows });
   }
-  return { name: one.name, options };
+  return { name: one.name, options, decisions: await decisions(one, rngSeeds) };
 }
 
 const seeds = Number(flag(process.argv.slice(2), "seeds", "200"));
+const rngSeeds = Number(flag(process.argv.slice(2), "decisions", "20"));
 const out = flag(process.argv.slice(2), "out", "sim-results/gap-probe.json");
 const results = [];
 for (const one of CASES) {
   const result = await probe(one, seeds);
   results.push(result);
-  process.stderr.write(`${JSON.stringify(result)}\n`);
+  process.stderr.write(`${result.name} ${JSON.stringify(result.decisions)} ${JSON.stringify(result.options.map((o) => ({ label: o.label, wanted: o.wanted, old: o.old, now: o.now, half: o.half, final: o.final })))}\n`);
 }
 writeFileSync(out, JSON.stringify(results, null, 1));
