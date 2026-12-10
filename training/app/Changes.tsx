@@ -26,6 +26,22 @@ export const PooledChange = ({ estimate }: { estimate: Estimate }) => (
   <Change value={estimate.value} interval={estimate} />
 );
 
+export const LuckChange = ({
+  pooled,
+  plain,
+}: {
+  pooled: Estimate;
+  plain: Estimate | null;
+}) =>
+  plain ? (
+    <>
+      net of luck <PooledChange estimate={pooled} />, plain{" "}
+      <PooledChange estimate={plain} />
+    </>
+  ) : (
+    <PooledChange estimate={pooled} />
+  );
+
 const FLOOR = 60;
 
 function BucketChange({ bucket }: { bucket: Bucket }) {

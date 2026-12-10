@@ -37,7 +37,7 @@ export function judgeStep({
   if (pooled.value < 0)
     return {
       kind: "reject",
-      reason: `The pooled change is ${points(pooled.value)}, below zero.`,
+      reason: `The pooled change net of luck is ${points(pooled.value)}, below zero.`,
     };
   for (const row of guard) {
     const kind = narrower(row);

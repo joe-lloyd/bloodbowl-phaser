@@ -111,8 +111,9 @@ line in its log.
 
 `judge_candidate` takes the newest finished lab run of the candidate's
 current weights in each of Sevens, Street, Gutter and Beach Bowl, preferring
-fresh-seed runs to pilots, and scores them together with `score.py`. The
-ship rule:
+fresh-seed runs to pilots, and scores them together with `score.py`, net
+of dice luck. The scorecard and the verdict show the plain pooled change
+beside the judged one. The ship rule:
 
 1. Pooled over the game types, the change is not below zero.
 2. No game type's interval lies wholly below zero.

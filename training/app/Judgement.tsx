@@ -6,7 +6,7 @@ import { Notice } from "../../src/ui/components/componentWarehouse/HudPage";
 import { errorText } from "../../src/ui/errorText";
 import { api } from "../boundary/client";
 import type { Judgement } from "../boundary/schemas";
-import { PooledChange, TeamFeatures } from "./Changes";
+import { LuckChange, PooledChange, TeamFeatures } from "./Changes";
 import { VERDICT } from "./verdicts";
 import { Loaded } from "./Loaded";
 import { MATCH_TYPE_LABELS } from "../../src/game/variants/gameTypes";
@@ -73,13 +73,14 @@ function JudgementTable({ judgement }: { judgement: Judgement }) {
         <Chip tone={verdict.tone}>{verdict.label}</Chip> across game types
         {judgement.pooled && (
           <>
-            , pooled <PooledChange estimate={judgement.pooled} />
+            , pooled{" "}
+            <LuckChange pooled={judgement.pooled} plain={judgement.plain} />
           </>
         )}
         .
       </p>
       <BloodBowlTable
-        headers={["Game type", "Run", "Games", "Change, 95% interval"]}
+        headers={["Game type", "Run", "Games", "Change net of luck, 95% interval"]}
       >
         {judgement.gameTypes.map(({ gameType, run, games, change }) => (
           <tr key={gameType}>

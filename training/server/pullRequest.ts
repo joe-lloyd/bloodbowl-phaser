@@ -38,6 +38,9 @@ function flags(result: LabResult): string {
   return `Flagged: ${named.join(", ")}.`;
 }
 
+const plainOf = ({ plain }: LabResult) =>
+  plain ? `, plain ${share(plain.value)} (${span(plain)})` : "";
+
 function confirmation(round: RoundView): string[] {
   const { scorecard, seeds, replications } = round;
   if (!scorecard) return [];
@@ -48,7 +51,7 @@ function confirmation(round: RoundView): string[] {
       : [];
   });
   return [
-    `- Confirmation: pooled change ${share(scorecard.pooled.value)} (${span(scorecard.pooled)}) in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
+    `- Confirmation: pooled change net of luck ${share(scorecard.pooled.value)} (${span(scorecard.pooled)})${plainOf(scorecard)} in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
     ...replicated,
   ];
 }

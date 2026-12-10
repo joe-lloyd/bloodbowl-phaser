@@ -264,6 +264,7 @@ export const labResultSchema = z.object({
   gameType,
   games: count,
   pooled: estimate,
+  plain: estimate.nullable().default(null),
   buckets: z.array(bucketChange).default([]),
   featuresRecorded: z.boolean().default(true),
   rosters: z.array(rosterChange),
@@ -330,6 +331,7 @@ const judgement = z.object({
   candidate: candidateId,
   gameTypes: z.array(judgedType),
   pooled: estimate.nullable(),
+  plain: estimate.nullable(),
   buckets: z.array(judgedBucket),
   featuresRecorded: z.boolean(),
   verdict: z.enum(["passes", "fails", "replicate", "incomplete"]),
@@ -524,7 +526,7 @@ export const TOOLS = {
     z.object({ runs: z.array(runSummary) })
   ),
   get_run: tool(
-    "One run with its progress, the end of its log and, once finished, its result. A lab run's result is its scorecard from score.py: the points-share change against the current weights pooled, per team-feature bucket and per roster, with 95% intervals.",
+    "One run with its progress, the end of its log and, once finished, its result. A lab run's result is its scorecard from score.py: the points-share change against the current weights net of dice luck, pooled, per team-feature bucket and per roster, with 95% intervals, and the plain pooled change beside it.",
     z.object({ id: runId }),
     runDetail
   ),
@@ -534,7 +536,7 @@ export const TOOLS = {
     runDetail
   ),
   judge_candidate: tool(
-    "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs, with score.py. It passes when every game type has a run, the change pooled over them is not below zero and no game type's interval lies wholly below zero. A team-feature bucket with 60 or more team-matches whose interval lies wholly below zero is flagged: replicate it with a study per game type of the bucket's rosters, naming the bucket in replicates. It fails only if the replication is wholly below zero too. Roster rows are a diagnostic.",
+    "Judge a candidate across Sevens, Street, Gutter and Beach Bowl from its latest finished lab run in each, preferring fresh-seed runs, with score.py, net of dice luck. It passes when every game type has a run, the change pooled over them is not below zero and no game type's interval lies wholly below zero. A team-feature bucket with 60 or more team-matches whose interval lies wholly below zero is flagged: replicate it with a study per game type of the bucket's rosters, naming the bucket in replicates. It fails only if the replication is wholly below zero too. Roster rows are a diagnostic.",
     byId,
     judgement
   ),
