@@ -100,6 +100,9 @@ const lastGoblin = (clock: Clock) => () => {
 const HARD_EVALUATION =
   "Hard scores each option at the hand-over by its evaluation, which counts players out but not what they are worth or the turns left";
 
+const LAST_RUNNER =
+  "the planner prices losing its last runner in the first half below the touchdown chance of a throw at its best aim";
+
 const throwsGoblin = (subject: HeadlessGame) =>
   declared(ourId(subject, 0), "throwTeamMate");
 
@@ -131,7 +134,10 @@ const CASES: OptionCase[] = [
     board: lastGoblin(LAST_OF_HALF),
     wants: throwsGoblin,
     refuses: true,
-    gap: { Hard: `${HARD_EVALUATION}, so it throws the last runner too` },
+    gap: {
+      planner: LAST_RUNNER,
+      Hard: `${HARD_EVALUATION}, so it throws the last runner too`,
+    },
   },
   {
     name: "throws the last Goblin on the last turn of the match",

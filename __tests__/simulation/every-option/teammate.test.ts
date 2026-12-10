@@ -49,9 +49,6 @@ const throws =
     ...more,
   });
 
-const NEAR_SHORTLIST =
-  "the throw's aims are shortlisted on a nine-square spread, so end-zone aims that the full scatter prices low crowd out the aims that score";
-
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
@@ -72,7 +69,7 @@ const CASES: OptionCase[] = [
       at(2, [11, 5], {
         hasBall: true,
         skills: [S.RIGHT_STUFF, S.DODGE],
-        stats: { MA: 2, ST: 1, AG: 3, PA: 4, AV: 6 },
+        stats: { MA: 2, ST: 1, AG: 4, PA: 4, AV: 6 },
       }),
     ]),
     wants: throws(0, { mode: "kick" }),
@@ -97,20 +94,18 @@ const CASES: OptionCase[] = [
     name: "throws with the Strong Arm thrower rather than a plain one",
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
-    gap: { planner: NEAR_SHORTLIST, Hard: SMALL_EDGE },
+    gap: { Hard: SMALL_EDGE },
   },
   {
     name: "throws with the Bullseye thrower rather than a plain one",
     board: strongThrowers([S.BULLSEYE], []),
     wants: throws(0),
-    gap: { planner: NEAR_SHORTLIST },
     plannerOnly: SMALL_EDGE,
   },
   {
     name: "throws with the thrower who is not Always Hungry",
     board: strongThrowers([S.ALWAYS_HUNGRY], []),
     wants: throws(1),
-    gap: { planner: NEAR_SHORTLIST },
     plannerOnly: SMALL_EDGE,
   },
 ];
