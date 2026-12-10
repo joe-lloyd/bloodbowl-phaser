@@ -14,7 +14,7 @@ export interface WallStrike {
   wall: Square;
 }
 
-const hardSquare = (square: Square): boolean =>
+export const hardSquare = (square: Square): boolean =>
   isWallSquare(square) || obstacleKindAt(square) === "market-stall";
 
 export function firstWallOnPath(

@@ -3,7 +3,8 @@ import { type FieldPlayer as Player } from "./board";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { PassController } from "../../game/controllers/PassController";
 import { weatherEffects } from "../../game/rules/weather";
-import { isOnPitch } from "../../game/rules/pitchSquares";
+import { isOnPitch, obstacleKindAt } from "../../game/rules/pitchSquares";
+import { hardSquare } from "../../game/operations/thrownIntoObstacles";
 import { activeLayout } from "../../game/variants/activeMatch";
 import {
   SWOOP_FACINGS,
@@ -105,70 +106,86 @@ const clamp = (s: Square): Square => ({
 });
 
 const CROWD = -1;
+const WALL = -2;
 
-type Leaving = (at: Square) => number;
+const flies = (s: Square) => isOnPitch(s) && !hardSquare(s);
+
+const leftFlight = (at: Square, before: Square): number =>
+  hardSquare(at) ? WALL - key(before) : CROWD;
+
+type Leaving = (at: Square, before: Square) => number;
 
 interface Scattering {
   inside: (s: Square) => boolean;
-  layout: () => string;
   leaving: Leaving;
   scatters?: number;
 }
 
-function scatterer({ inside, layout, leaving, scatters = 3 }: Scattering) {
+const venue = () => activeLayout().venue;
+
+interface Step {
+  at: Square;
+  before: Square;
+}
+
+function scatterer({ inside, leaving, scatters = 3 }: Scattering) {
   const cache = new Map<string, ReadonlyMap<number, number>>();
   return (aim: Square): ReadonlyMap<number, number> => {
-    const cacheKey = `${layout()}:${String(key(aim))}`;
+    const cacheKey = `${venue()}:${String(key(aim))}`;
     const known = cache.get(cacheKey);
     if (known) return known;
     const out = new Map<number, number>();
-    const visit = (at: Square, rolls: number, p: number) => {
+    const visit = ({ at, before }: Step, rolls: number, p: number) => {
       if (rolls === scatters || !inside(at)) {
-        const k = inside(at) ? key(at) : leaving(at);
+        const k = inside(at) ? key(at) : leaving(at, before);
         out.set(k, (out.get(k) ?? 0) + p);
         return;
       }
       for (const [dx, dy] of DIRECTIONS)
-        visit({ x: at.x + dx, y: at.y + dy }, rolls + 1, p / 8);
+        visit({ at: { x: at.x + dx, y: at.y + dy }, before: at }, rolls + 1, p / 8);
     };
-    visit(aim, 0, 1);
+    visit({ at: aim, before: aim }, 0, 1);
     cache.set(cacheKey, out);
     return out;
   };
 }
 
-const pitchLayout = () => `${String(pitchWidth())}x${String(pitchHeight())}`;
-
 const scatterFrom = scatterer({
-  inside: onPitch,
-  layout: pitchLayout,
-  leaving: () => CROWD,
+  inside: flies,
+  leaving: leftFlight,
 });
 
 const bullseyeScatterFrom = scatterer({
-  inside: onPitch,
-  layout: pitchLayout,
-  leaving: () => CROWD,
+  inside: flies,
+  leaving: leftFlight,
   scatters: 2,
 });
 
 export const bombScatter = scatterer({
   inside: isOnPitch,
-  layout: () => activeLayout().venue,
   leaving: (at) => key(clamp(at)),
 });
 
+function swoopEnd(aim: Square, dir: Square, far: number): number {
+  let before = aim;
+  for (let step = 1; step <= far; step++) {
+    const at = { x: aim.x + dir.x * step, y: aim.y + dir.y * step };
+    if (!flies(at)) return leftFlight(at, before);
+    before = at;
+  }
+  return key(before);
+}
+
 const swoopCache = new Map<string, ReadonlyMap<number, number>>();
 function swoopFrom(aim: Square, facing: SwoopFacing): ReadonlyMap<number, number> {
-  const cacheKey = `${String(pitchWidth())}x${String(pitchHeight())}:${String(key(aim))}:${facing}`;
+  const cacheKey = `${venue()}:${String(key(aim))}:${facing}`;
   const known = swoopCache.get(cacheKey);
   if (known) return known;
   const out = new Map<number, number>();
   for (let roll = 1; roll <= 6; roll++) {
     const dir = DIRS[(SWOOP_FACING_INDEX[facing] + templateOffset(roll) + 8) % 8];
     for (let far = 1; dir && far <= 6; far++) {
-      const at = { x: aim.x + dir.x * far, y: aim.y + dir.y * far };
-      const k = onPitch(at) ? key(at) : CROWD;
+      const k = swoopEnd(aim, dir, far);
       out.set(k, (out.get(k) ?? 0) + 1 / 36);
     }
   }
@@ -406,6 +423,16 @@ interface Descent {
   at: Square | "crowd" | null;
   p: number;
   superb: boolean;
+  free: number;
+}
+
+const PUSHED_OFF_THE_WALL = 1 / 6;
+
+function landingOf(cell: number): Pick<Descent, "at" | "free"> {
+  if (cell === CROWD) return { at: "crowd", free: 1 };
+  if (cell <= WALL) return { at: cellAt(WALL - cell), free: PUSHED_OFF_THE_WALL };
+  const at = cellAt(cell);
+  return { at: obstacleKindAt(at) === "sewer-pit" ? null : at, free: 1 };
 }
 
 interface ComingDownArgs {
@@ -437,7 +464,7 @@ function comingDown(args: ComingDownArgs): Descent[] {
     [false, odds.subpar],
   ] as const) {
     for (const [cell, q] of spreadOf(args, superb))
-      out.push({ at: cell === CROWD ? "crowd" : cellAt(cell), p: p * q, superb });
+      out.push({ ...landingOf(cell), p: p * q, superb });
   }
   return out.filter((d) => d.p > 0);
 }
@@ -450,6 +477,8 @@ const descentsFor = ({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[
     bullseye: hasSkill(thrower.skills, SkillType.BULLSEYE),
     swoop,
   });
+
+type Landed = Pick<Descent, "superb" | "free"> & { at: Square };
 
 interface ThrowAtArgs {
   c: Context;
@@ -472,7 +501,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
       ? turnover + (last ? finalBallLoss(c, at, w.ballLoss) : w.ballLoss)
       : 0;
 
-  const comesDown = (at: Square, superb: boolean): [number, number] => {
+  const comesDown = ({ at, superb, free }: Landed): [number, number] => {
     const occupant = board.occupant[key(at)];
     if (occupant && occupant.id !== mate.id) {
       const own = occupant.teamId === board.us && !carrying ? turnover : 0;
@@ -480,7 +509,7 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
     }
     const needed =
       mate.stats.AG + (superb ? 0 : 1) + board.marks.getUint8(key(at));
-    const lands = failsLandingOutright(mate) ? 0 : d6(needed);
+    const lands = failsLandingOutright(mate) ? 0 : free * d6(needed);
     return [lands, lands * landing(at) - (1 - lands) * (hurt + dropped(at))];
   };
   const from = thrower.gridPosition;
@@ -491,11 +520,11 @@ function throwAt({ c, launch, mate, landing }: ThrowAtArgs): Activation {
     0,
     -(hurt * 2 + (carrying ? dropped(from) : Number(crowd) * turnover)),
   ];
-  for (const { at, p, superb } of descents) {
+  for (const { at, p, superb, free } of descents) {
     const [lands, worth] =
       at === null || at === "crowd"
         ? offPitch(at === "crowd")
-        : comesDown(at, superb);
+        : comesDown({ at, superb, free });
     value += p * worth;
     if (worth > 0) good += p * lands;
   }
@@ -725,9 +754,9 @@ export function accuracyCounts(
 }
 
 function fumbledLandings(from: Square, odds: ThrowOdds): Descent[] {
-  if (odds.kick) return [{ at: null, p: odds.fumble, superb: false }];
+  if (odds.kick) return [{ at: null, p: odds.fumble, superb: false, free: 1 }];
   return DIRECTIONS.map(([dx, dy]) => {
     const at = { x: from.x + dx, y: from.y + dy };
-    return { at: onPitch(at) ? at : "crowd", p: odds.fumble / 8, superb: false };
+    return { at: onPitch(at) ? at : "crowd", p: odds.fumble / 8, superb: false, free: 1 };
   });
 }
