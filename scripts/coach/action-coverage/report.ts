@@ -10,6 +10,7 @@ import {
   gaps,
   neverUsed,
   per100,
+  playLabel,
   rarelyUsed,
   rosterFindings,
 } from "./findings";
@@ -83,7 +84,7 @@ function gameTypeSection(gameType: string, coverage: GameTypeCoverage): string {
   const fewest = Math.min(...rows.map(({ coverage: { matches } }) => matches));
   const head = ["Roster", "Matches", "Full time", "Touchdowns a match", ...PLAY.map(([, label]) => `${label} /100`), "Secure the ball /100", "Actions never chosen", "Skills never triggered", "Rarely used"];
   return `<section><h2>${escape(gameType)}</h2>
-<p>${String(coverage.seeds.length)} matches over ${String(rows.length)} rosters; every roster played at least ${String(fewest)}.</p>
+<p>${escape(playLabel(coverage.play))}. ${String(coverage.seeds.length)} matches over ${String(rows.length)} rosters; every roster played at least ${String(fewest)}.</p>
 ${gapList("Actions offered but never chosen", gaps(rows, (row) => neverUsed(row.actions)), actionLabel)}
 ${gapList("Skills held but never triggered", gaps(rows, (row) => neverUsed(row.skills)), (name) => name)}
 ${gapList(`Actions chosen under ${String(RARE_PER_100)} times per 100 matches`, gaps(rows, (row) => rarelyUsed(row.actions, row.coverage.matches)), actionLabel)}
@@ -104,7 +105,7 @@ function page(sections: readonly string[]): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coach coverage</title><style>${STYLE}</style></head><body>
 <h1>Coach coverage</h1>
-<p>Planner against planner. An action counts as offered once per decision point where the coach could declare it, and as chosen when the coach declared it. A skill counts as held in each match where a player on the roster has it, and as triggered each time the engine announces its effect. A skill whose effect the engine never announces shows zero triggers even when it changed a roll, so check the engine before treating such a skill as unused.</p>
+<p>Both sides play the same coach. An action counts as offered once per decision point where the coach could declare it, and as chosen when the coach declared it. A skill counts as held in each match where a player on the roster has it, and as triggered each time the engine announces its effect. A skill whose effect the engine never announces shows zero triggers even when it changed a roll, so check the engine before treating such a skill as unused.</p>
 ${sections.join("\n")}</body></html>`;
 }
 

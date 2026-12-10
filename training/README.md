@@ -142,7 +142,10 @@ Driver and the fleet hosts.
 ## Coverage
 
 `get_coverage` reads `merged.json` in each of the fleet's run folders and the
-coverage runs started here, and shows the newest that has the game type.
+coverage runs started here, and shows the newest that has the game type. Each
+source names the coach that played it, the planner or Hard at a sample count,
+and its teams, starting rosters or the lab's developed teams. Runs started
+here play the planner on starting rosters.
 Per roster it counts the actions offered and chosen and the skills held and
 used. Each skill carries the same badge as the Teams screen. A skill whose
 effect the engine never announces shows no uses even when it worked.

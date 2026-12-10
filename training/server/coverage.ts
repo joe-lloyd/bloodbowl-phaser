@@ -4,6 +4,7 @@ import {
   actionLabel,
   gaps,
   neverUsed,
+  playLabel,
   type RosterFindings,
   rosterFindings,
   type Use,
@@ -141,6 +142,10 @@ export function coverageReader(where: Where) {
   const read = coverageCache();
   const gameTypesOf = (source: Source) =>
     MATCH_TYPES.filter((type) => type in read(source.file).gameTypes);
+  const playOf = (source: Source, gameType: string) => {
+    const coverage = read(source.file).gameTypes[gameType];
+    return coverage ? playLabel(coverage.play) : null;
+  };
   return ({
     gameType,
     source: wanted,
@@ -162,6 +167,7 @@ export function coverageReader(where: Where) {
       modified: new Date(modified(source.file)).toISOString(),
       commit: source.commit,
       gameTypes: gameTypesOf(source),
+      play: playOf(source, gameType),
     }));
     const coverage = chosen && read(chosen.file).gameTypes[gameType];
     const view = coverage ? gameTypeView(coverage, roster) : EMPTY;
