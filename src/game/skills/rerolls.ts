@@ -12,7 +12,6 @@ import { SkillRegistry } from "./SkillRegistry";
 import { type TeamRerollGateContext } from "./SkillRule";
 import { type IGameService } from "../../services/interfaces/IGameService";
 import { VETERAN_REROLL_KINDS } from "../rules/veteran";
-import { teamCaptain } from "../rules/teamCaptain";
 import { requiredRoll } from "../rules/rollTargets";
 import { teamRerollBarred } from "../kickoff/ballConditions";
 
@@ -233,10 +232,7 @@ export function spendTeamReroll(deps: RerollDeps, player: Player): boolean {
     deps.eventBus.emit(GameEventNames.SkillTriggered, t);
   }
   const arbiter = deps.gameService.getRerollArbiter();
-  if (
-    teamCaptainFreesReroll(deps, player.teamId) ||
-    snackStandFreesReroll(deps, player.teamId)
-  ) {
+  if (snackStandFreesReroll(deps, player.teamId)) {
     arbiter.markTeamRerollUsed(player.teamId);
   } else {
     arbiter.consumeTeamReroll(player.teamId);
@@ -256,23 +252,5 @@ function snackStandFreesReroll(deps: RerollDeps, teamId: string): boolean {
       GameEventNames.UI_GameLog,
       "Snack Stand: a natural 6, the Team Re-roll is free"
     );
-  return roll === 6;
-}
-
-function teamCaptainFreesReroll(deps: RerollDeps, teamId: string): boolean {
-  const team = deps.gameService.getTeam(teamId);
-  const captain = team && teamCaptain(team);
-  if (!captain?.gridPosition) return false;
-  const roll = deps.gameService
-    .getDiceController()
-    .rollD6("Team Captain", teamId);
-  deps.eventBus.emit(GameEventNames.SkillTriggered, {
-    playerId: captain.id,
-    skill: "Team Captain",
-    effect:
-      roll === 6
-        ? "Team Captain: a natural 6, the Team Re-roll is free"
-        : `Team Captain: rolled ${String(roll)}, the Team Re-roll is spent`,
-  });
   return roll === 6;
 }
