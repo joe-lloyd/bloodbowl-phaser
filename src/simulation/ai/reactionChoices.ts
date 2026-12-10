@@ -234,6 +234,19 @@ function passRun(c: Context, pending: Reaction, target: Square): boolean | null 
   return up * catchSwing(c, { self, end, target }) > (1 - up) * c.w.ownDown;
 }
 
+function slips(c: Context, pending: Reaction): boolean | null {
+  const self = ours(c, pending.playerId);
+  const attacker = theirs(c, pending.opponentId);
+  const to = pending.square;
+  if (!self || !attacker || !to) return null;
+  const board = projectBoard(c.board, [{ player: self, at: to }]);
+  const moved = board.ours.find((p) => p.id === self.id) ?? self;
+  return (
+    knockedDown({ ...c, board }, attacker, moved) <
+    knockedDown(c, attacker, self)
+  );
+}
+
 export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
   switch (pending.skill) {
     case SkillType.SHADOWING:
@@ -244,6 +257,8 @@ export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
       return dumpsOff(c, pending);
     case SkillType.HIT_AND_RUN:
       return hitsAndRuns(c, pending);
+    case SkillType.TRICKSTER:
+      return slips(c, pending);
     case SkillType.ON_THE_BALL:
       return pending.square
         ? passRun(c, pending, pending.square)

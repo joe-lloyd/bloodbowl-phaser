@@ -36,6 +36,8 @@ export const TricksterRule: SkillRule = {
       chooserTeamId: self.teamId,
       skill: SkillType.TRICKSTER,
       prompt: `${self.playerName} is being blocked — use Trickster to slip to another square?`,
+      opponentId: ctx.attacker.id,
+      square,
     })) as ReactionDecisionAnswer;
     if (!answer.accept) return;
 

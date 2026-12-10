@@ -175,7 +175,6 @@ const CASES: OptionCase[] = [
     board: () =>
       reach(trickster([at(2, [9, 3]), at(3, [10, 3])]), reaction(S.TRICKSTER)),
     wants: () => declines,
-    gap: { planner: UNPRICED("Trickster") },
     plannerOnly:
       "the edge of one block die against two is smaller than the noise of Hard at the lab's four samples",
   },
