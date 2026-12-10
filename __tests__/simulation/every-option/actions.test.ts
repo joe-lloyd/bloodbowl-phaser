@@ -9,6 +9,10 @@ import { createLineupTeam } from "../../../src/simulation/lineups";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { freshSpend } from "../../../src/game/rules/turnSpend";
 import {
+  type MatchFormat,
+  SEVENS_FORMAT,
+} from "../../../src/game/variants/activeMatch";
+import {
   type OptionCase,
   at,
   board,
@@ -134,6 +138,28 @@ function lastTurnPunt() {
   return subject;
 }
 
+const dirtyBigGuy = (format: MatchFormat) => () =>
+  board(
+    {
+      team1Roster: RosterName.SNOTLING,
+      team1Placements: [
+        at(0, [10, 5], {
+          skills: [S.DIRTY_PLAYER, S.JUGGERNAUT, S.MIGHTY_BLOW, S.STAND_FIRM],
+        }),
+      ],
+      team2Placements: [
+        at(0, [11, 5], {
+          status: PlayerStatus.PRONE,
+          stats: { AV: 8 },
+          skills: [],
+        }),
+        at(1, [3, 1], { hasBall: true }),
+      ],
+    },
+    1,
+    format
+  );
+
 function razzleBoard() {
   const subject = board({
     turn: 6,
@@ -229,6 +255,17 @@ const CASES: OptionCase[] = [
         })
       ),
     wants: (subject) => declared(ourId(subject, 0), "foul"),
+  },
+  {
+    name: "fouls with a Dirty Player big guy where no referee watches",
+    board: dirtyBigGuy({ gameType: "gutter-bowl", venue: "gutter-street" }),
+    wants: (subject) => declared(ourId(subject, 0), "foul"),
+  },
+  {
+    name: "keeps a Dirty Player big guy from fouling where the referee would send him off",
+    board: dirtyBigGuy(SEVENS_FORMAT),
+    wants: (subject) => declared(ourId(subject, 0), "foul"),
+    refuses: true,
   },
   {
     name: "secures the ball on the last turn when scoring is out of reach",
