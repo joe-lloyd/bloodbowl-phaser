@@ -138,6 +138,9 @@ function throwsFresh(
 const throwsUsePass = (): boolean =>
   activeRules().format.teamMateThrowUsesPass;
 
+const defaultMode = ({ canThrow, canKick }: { canThrow: boolean; canKick: boolean }): "throw" | "kick" =>
+  canKick && !canThrow ? "kick" : "throw";
+
 export function throwTeammate(
   parts: GameParts,
   request: {
@@ -153,13 +156,11 @@ export function throwTeammate(
   if (awaitingSecondAction(parts, throwerId)) return;
   const abilities = teammateThrowAbilities(parts, throwerId);
   if (!abilities) return;
-  const { canThrow, canKick } = abilities;
   if (!throwsFresh(parts, throwerId, teammateId)) return;
   if (throwsUsePass())
     parts.state.turn.spend = throwPlayer(parts.state.turn.spend, teammateId);
 
-  const resolved: "throw" | "kick" =
-    mode ?? (canKick && !canThrow ? "kick" : "throw");
+  const resolved = parts.state.activePlayer?.teamMateMode ?? mode ?? defaultMode(abilities);
   if (swoopFacing !== undefined) checkSwoop(parts, teammateId, swoopFacing);
 
   parts.flowManager.add(

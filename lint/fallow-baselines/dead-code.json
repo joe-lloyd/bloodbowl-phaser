@@ -64,7 +64,6 @@
     "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:handlePointerMove",
     "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:hasSelection",
     "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:playerAtPoint",
-    "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:shownHalf",
     "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:startRouteDrag",
     "unused-class-member:src/game/controllers/GameplayInteractionController.ts:GameplayInteractionController:tap",
     "unused-class-member:src/game/controllers/InjuryController.ts:InjuryController:getInjuryBand",

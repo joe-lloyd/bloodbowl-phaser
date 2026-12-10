@@ -168,6 +168,7 @@ export const GameEventNames = {
   UI_ActionPlan: "ui:actionPlan",
   UI_GoMovePlan: "ui:goMovePlan",
   UI_ClearMovePlan: "ui:clearMovePlan",
+  UI_PickFinish: "ui:pickFinish",
   UI_PassAimed: "ui:passAimed",
   UI_UpdateActionSteps: "ui:updateActionSteps",
   UI_ResumeBlitzMove: "ui:resumeBlitzMove",

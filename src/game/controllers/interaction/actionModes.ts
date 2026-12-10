@@ -1,4 +1,5 @@
 import type { ActionType, MovementHalf } from "@/types/events";
+import type { TeamMateMode } from "../../rules/throwTeammate";
 import { errorText } from "../../../ui/errorText";
 import { GameEventNames } from "@/types/events";
 import { PlayerStatus } from "@/types/Player";
@@ -11,15 +12,24 @@ import {
 } from "@/types/BlockReplacement";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
-import { actionStepsFor } from "./actionSteps";
+import { actionStepsFor, kickTeamMateSteps } from "./actionSteps";
 import { drawJumpAim, previewAim } from "./previews";
 import { afterMove, refreshPlayerVisualization } from "./routes";
-import { movementHalf, showSteps } from "./movement";
+import { LEAVE_BALL_STEP, ballLeaver, movementHalf, showSteps } from "./movement";
+import { drawDropSquares } from "./fumblerooski";
 import { gateRequest } from "./Confirmations";
 import { activationGates } from "../../skills";
 import type { ActivationGate } from "../../skills/SkillRule";
 import { declarationOptions, plansBeforeDeclaring } from "./plan";
 import { publishPlan } from "./planSummary";
+
+function stepsFor(
+  c: GameplayInteractionController,
+  request: { playerId: string; action: ActionType; blockReplacement: BlockReplacement | null }
+) {
+  const kicks = request.action === "throwTeamMate" && c.kickerId === request.playerId;
+  return kicks ? kickTeamMateSteps() : actionStepsFor(request.action, request.blockReplacement);
+}
 
 export function enterActionMode(
 { c,playerId,action,blockReplacement }: { c: GameplayInteractionController; playerId: string; action: ActionType; blockReplacement: BlockReplacement|null; }): void {
@@ -31,7 +41,7 @@ export function enterActionMode(
 
   if (action === "multipleBlock") c.multipleBlockFirstTargetId = null;
   else if (action === "throwTeamMate") c.ttmTeammateId = null;
-  c.actionSteps = actionStepsFor(action, blockReplacement);
+  c.actionSteps = stepsFor(c, { playerId, action, blockReplacement });
 
   const defaultStep = c.actionSteps[0]?.id ?? "move";
 
@@ -94,8 +104,11 @@ export async function selectAction(
     razzleDazzle?: boolean;
     half?: MovementHalf;
     against?: string;
+    teamMateMode?: TeamMateMode;
   }
 ): Promise<void> {
+  if (data.action === "throwTeamMate")
+    c.kickerId = data.teamMateMode === "kick" ? data.playerId : null;
   const blockReplacement =
     data.blockReplacement ??
     blockReplacementForDirectAction(data.action) ??
@@ -175,6 +188,24 @@ function jumpStep(c: GameplayInteractionController, playerId: string): void {
   );
 }
 
+function leaveBallStep(c: GameplayInteractionController): void {
+  const carrier = ballLeaver(c);
+  if (!carrier) return;
+  if (c.currentActionMode !== "move") {
+    enterActionMode({ c, playerId: carrier.id, action: "move", blockReplacement: null });
+    c.hasMovedInAction = c.gameService.getMovementUsed(carrier.id) > 0;
+  }
+  c.jumpTargeting = false;
+  c.currentStepId = LEAVE_BALL_STEP.id;
+  showSteps(c);
+  refreshPlayerVisualization(c, carrier.id);
+  drawDropSquares(c, carrier);
+  c.eventBus.emit(
+    GameEventNames.UI_Notification,
+    `Fumblerooski: pick a gold square next to ${carrier.playerName} to leave the ball.`
+  );
+}
+
 function availableStep(c: GameplayInteractionController, stepId: string): boolean {
   if (c.actionSteps.some((step) => step.id === stepId)) return true;
   if (movementHalf(c) === stepId) return true;
@@ -186,7 +217,15 @@ export function selectStep(
   c: GameplayInteractionController,
   data: { stepId: string }
 ): void {
-  if (!availableStep(c, data.stepId)) return;
+  if (data.stepId === LEAVE_BALL_STEP.id) leaveBallStep(c);
+  else if (availableStep(c, data.stepId)) switchStep(c, data);
+}
+
+function switchStep(
+  c: GameplayInteractionController,
+  data: { stepId: string }
+): void {
+  if (c.currentStepId === LEAVE_BALL_STEP.id) c.pitch.clearLayer("highlight");
 
   if (data.stepId === "standup" && c.selectedPlayerId) {
     standUpStep(c, c.selectedPlayerId);

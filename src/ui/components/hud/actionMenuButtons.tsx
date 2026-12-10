@@ -16,6 +16,7 @@ import {
 import { MoveSplit } from "./MoveSplit";
 import { MOVEMENT_HALVES } from "./movementHalves";
 import type { ActionAvailability } from "../../../game/rules/actionAvailability";
+import type { TeamMateMode } from "../../../game/rules/throwTeammate";
 import type { RivalTarget, TargetState } from "./useActionMenu";
 
 const DEFAULT_ACTION_TONE: HudTone = "info";
@@ -41,12 +42,14 @@ interface ActionButtonProps {
   half?: MovementHalf;
   against?: string;
   hotkey?: Hotkey;
+  teamMateMode?: TeamMateMode;
 }
 
 export interface ActionChoice {
   blockReplacement?: BlockReplacement | undefined;
   half?: MovementHalf | undefined;
   against?: string | undefined;
+  teamMateMode?: TeamMateMode | undefined;
 }
 
 type OnAction = (action: ActionType, choice: ActionChoice) => void;
@@ -59,7 +62,7 @@ type AvailabilityFlag = {
 
 type MenuAction = { when: AvailabilityFlag } & Pick<
   ActionButtonProps,
-  "label" | "sub" | "hotkey" | "color" | "blockReplacement"
+  "label" | "sub" | "hotkey" | "color" | "blockReplacement" | "teamMateMode"
 > & { action: ActionType };
 
 const BLOCK_ACTIONS: MenuAction[] = [
@@ -177,6 +180,7 @@ const OTHER_ACTIONS: MenuAction[] = [
   {
     when: "kickTeammate",
     action: "throwTeamMate",
+    teamMateMode: "kick",
     label: "KICK TEAM-MATE",
     sub: "1/Turn",
     color: "green",
@@ -207,6 +211,7 @@ interface ActionListProps {
   razzleOn: boolean;
   onToggleRazzle: () => void;
   rivals: readonly RivalTarget[];
+  onLeaveBall: (() => void) | null;
 }
 export function ActionList(props: ActionListProps) {
   const {
@@ -304,6 +309,13 @@ function actionOffers(props: ActionListProps): MenuButton[] {
     });
   if (targeted) buttons.push(...targetOffers("foul", props));
   buttons.push(...offeredActions(OTHER_ACTIONS, a, targeted));
+  if (props.onLeaveBall)
+    buttons.push({
+      id: "fumblerooski",
+      label: "LEAVE BALL",
+      color: "yellow",
+      onClick: props.onLeaveBall,
+    });
   if (a.secureBall)
     buttons.push({
       id: "secureBall",
@@ -375,17 +387,18 @@ function ActionButton(props: ActionButtonContextProps) {
     half,
     against,
     hotkey,
+    teamMateMode,
     compact,
     onAction,
   } = props;
   const tone = ACTION_TONES[color] ?? DEFAULT_ACTION_TONE;
   const press = () => {
     if (onClick) onClick();
-    else if (action) onAction(action, { blockReplacement, half, against });
+    else if (action) onAction(action, { blockReplacement, half, against, teamMateMode });
   };
   const button = useRef<HTMLButtonElement | null>(null);
   useHotkey(hotkey, press, !disabled, button);
-  const variant = blockReplacement ?? half ?? against;
+  const variant = blockReplacement ?? half ?? against ?? teamMateMode;
   const testId = variant
     ? `action-${action ?? "block"}-${variant}`
     : `action-${action ?? label.toLowerCase().replaceAll(/\s+/g, "-")}`;

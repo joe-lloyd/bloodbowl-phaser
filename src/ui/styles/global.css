@@ -332,6 +332,10 @@
   .phone-hud:has([data-testid="setup-controls"]) .phone-column-right {
     bottom: var(--edge-bottom);
   }
+  .phone-hud:has([data-testid="action-plan-choice"]) .phone-column,
+  .phone-hud:has([data-testid="action-plan-choice"]) .phone-column-right {
+    bottom: calc(var(--edge-bottom) + 108px);
+  }
   .phone-notice-bar,
   .phone-hud:has([data-testid="action-plan"]) .phone-notice-bar,
   .phone-hud:has([data-decision-dialog]) .phone-notice-bar {

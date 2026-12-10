@@ -35,6 +35,7 @@ import {
 import type { GameParts } from "./parts";
 import { everyone } from "@/game/seating";
 import { couldScoreWithoutDice } from "./activation";
+import type { TeamMateMode } from "@/game/rules/throwTeammate";
 
 type Declaration = NonNullable<GameState["activePlayer"]>;
 
@@ -67,7 +68,7 @@ export function declareAction({
   playerId: string;
   action: ActionType;
   blockReplacement?: BlockReplacement;
-  options?: { razzleDazzle?: boolean; against?: string };
+  options?: { razzleDazzle?: boolean; against?: string; teamMateMode?: TeamMateMode };
 }): boolean {
   if (!parts.game.canActivate(playerId)) return false;
   if (!kickoffTurnAllows(parts.state, action)) return false;
@@ -142,6 +143,7 @@ function declareForPlayer({
     held,
     razzleDazzle: options.razzleDazzle,
     against: options.against,
+    teamMateMode: options.teamMateMode,
   });
 }
 
@@ -292,7 +294,7 @@ function replacementAllowed({
   if (!hasSkill(activating.skills, definition.skill)) return false;
   if (action === "blitz") {
     return (
-      parts.playerActionManager.canDeclareAction(activating.id, action, against) &&
+      parts.playerActionManager.canDeclareAction(activating.id, action, { against }) &&
       hasReachableBlockReplacementTarget(
         activating,
         parts.game.getOpponents(activating.teamId),
@@ -450,6 +452,7 @@ function recordDeclaration(
     held: Declaration | null;
     razzleDazzle: boolean | undefined;
     against: string | undefined;
+    teamMateMode: TeamMateMode | undefined;
   }
 ): boolean {
   if (!mayDeclare(parts, declaring)) return false;
@@ -466,6 +469,7 @@ function recordDeclaration(
     !parts.playerActionManager.declareAction(playerId, action, {
       blockReplacement: declaring.blockReplacement,
       against: declaring.against,
+      teamMateMode: declaring.teamMateMode,
     })
   ) {
     return false;
@@ -531,10 +535,11 @@ function mayDeclare(
     player,
     action,
     against,
-  }: { player: Player; action: ActionType; against: string | undefined }
+    teamMateMode,
+  }: { player: Player; action: ActionType; against: string | undefined; teamMateMode: TeamMateMode | undefined }
 ): boolean {
   return (
-    parts.playerActionManager.canDeclareAction(player.id, action, against) &&
+    parts.playerActionManager.canDeclareAction(player.id, action, { against, teamMateMode }) &&
     !(action === "blitz" && blitzOutOfReach(parts, player, against))
   );
 }

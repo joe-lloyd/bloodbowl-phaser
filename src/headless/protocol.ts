@@ -63,6 +63,7 @@ export type HeadlessCommand =
 
       razzleDazzle?: boolean;
       against?: string;
+      teamMateMode?: "throw" | "kick";
     }
   | { type: "cancel-action"; playerId: string }
   | { type: "move"; playerId: string; path: MoveStep[] }

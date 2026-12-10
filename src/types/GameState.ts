@@ -5,6 +5,7 @@ import type { LostBall } from "../game/kickoff/ballConditions";
 import type { ActiveFormat } from "../game/variants/activeMatch";
 import type { TurnSpend } from "../game/rules/turnSpend";
 import type { BallId, Balls } from "../game/rules/balls";
+import type { TeamMateMode } from "../game/rules/throwTeammate";
 export const SubPhase = {
   INTRO: "INTRO",
   WEATHER: "WEATHER",
@@ -116,6 +117,8 @@ export interface GameState {
     grudgeMatch?: boolean;
 
     against?: string;
+
+    teamMateMode?: TeamMateMode;
 
     droppedBall?: BallId;
 

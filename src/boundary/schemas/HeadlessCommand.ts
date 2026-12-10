@@ -104,6 +104,7 @@ export const headlessCommandSchema: z.ZodType<HeadlessCommand> = z.union([
     blockReplacement: blockReplacementSchema.exactOptional(),
     razzleDazzle: flagSchema.exactOptional(),
     against: z.string().exactOptional(),
+    teamMateMode: throwModeSchema.exactOptional(),
   }),
   z.looseObject({
     type: z.literal("cancel-action"),

@@ -28,17 +28,21 @@ function scenario(
   };
 }
 
-const throwers = scenario(
-  [
-    { playerIndex: 0, x: 10, y: 9 },
-    { playerIndex: 1, x: 12, y: 9 },
-    { playerIndex: 2, x: 4, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
-    { playerIndex: 3, x: 5, y: 5, skills: [SkillType.RIGHT_STUFF] },
-    { playerIndex: 4, x: 4, y: 2, skills: [SkillType.THROW_TEAM_MATE] },
-    { playerIndex: 5, x: 4, y: 8, skills: [SkillType.KICK_TEAM_MATE] },
-  ],
-  { x: 10, y: 9 }
-);
+const throwerSquad = (firstThrowerExtra: SkillType[]) =>
+  scenario(
+    [
+      { playerIndex: 0, x: 10, y: 9 },
+      { playerIndex: 1, x: 12, y: 9 },
+      { playerIndex: 2, x: 4, y: 5, skills: [SkillType.THROW_TEAM_MATE, ...firstThrowerExtra] },
+      { playerIndex: 3, x: 5, y: 5, skills: [SkillType.RIGHT_STUFF] },
+      { playerIndex: 4, x: 4, y: 2, skills: [SkillType.THROW_TEAM_MATE] },
+      { playerIndex: 5, x: 4, y: 8, skills: [SkillType.KICK_TEAM_MATE] },
+    ],
+    { x: 10, y: 9 }
+  );
+
+const throwers = throwerSquad([]);
+const dualKicker = throwerSquad([SkillType.KICK_TEAM_MATE]);
 
 const bombers = scenario(
   [
@@ -110,6 +114,19 @@ describe("once-per-Turn special throws", () => {
     expect(fourthDeclared.ok).toBe(false);
     const fifthDeclared = await declare(game, 5, "throwTeamMate");
     expect(fifthDeclared.ok).toBe(true);
+  });
+
+  it("spends only the Kick Team-mate allowance when a player who can do both declares a kick", async () => {
+    const game = new HeadlessGame({ scenario: dualKicker, seed: SEED });
+    await game.execute({ type: "declare-action", playerId: id(2), action: "throwTeamMate", teamMateMode: "kick" });
+    const kicked = await run(game, { type: "throw-teammate", throwerId: id(2), teammateId: id(3), x: 7, y: 5 });
+    const rolls = kicked.events
+      .filter((event) => event.name === "diceRoll")
+      .map((event) => JSON.stringify(event.data));
+    const secondKick = await declare(game, 5, "throwTeamMate");
+    const throwAfter = await declare(game, 4, "throwTeamMate");
+
+    expect([rolls.some((roll) => roll.includes("Kick Team-mate")), secondKick.ok, throwAfter.ok]).toEqual([true, false, true]);
   });
 
   it("lets a Kick Team-mate launch a player already thrown this Turn on a two-team pitch", async () => {

@@ -16,8 +16,9 @@ import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { drawCurrentPath, drawPath, routeRerolls, skillRerollFor } from "./routes";
 import type { JumpLanding } from "../../elements/Pitch";
-import { plannedJumpTargets } from "./movement";
-import { boardWith, currentFinish, plannedActor } from "./plan";
+import { LEAVE_BALL_STEP, plannedJumpTargets } from "./movement";
+import { boardWith, currentFinish, hailMaryThrow, plannedActor } from "./plan";
+import type { FinishPick } from "../../rules/actionPlan";
 import { throwNeeds } from "./planSummary";
 
 interface Square {
@@ -43,6 +44,11 @@ function keepRoute(c: GameplayInteractionController): void {
   else c.pitch.clearPath();
 }
 
+function pickAt(c: GameplayInteractionController, square: Square): FinishPick {
+  const finish = currentFinish(c);
+  return finish?.x === square.x && finish.y === square.y ? finish.pick : "plain";
+}
+
 function drawThrowAim(
 { c,selectedId,x,y }: { c: GameplayInteractionController; selectedId: string; x: number; y: number; }): void {
   keepRoute(c);
@@ -55,11 +61,17 @@ function drawThrowAim(
   );
   c.pitch.drawPassZones(ranges);
 
+  const hailMary = c.currentActionMode === "pass" && hailMaryThrow(selectedPlayer, { x, y }, pickAt(c, { x, y }));
   const passRange = c.passController.measureRange(
     selectedPlayer.gridPosition,
-    { x, y }
+    { x, y },
+    hailMary
   );
   c.pitch.drawPassLine(selectedPlayer.gridPosition, { x, y }, passRange.type);
+  if (hailMary) {
+    c.pitch.clearLayer("pass_intercept");
+    return;
+  }
 
   const opponents = c.gameService.getOpponents(selectedPlayer.teamId);
   const zone = c.passController.getInterceptionSquares(
@@ -194,7 +206,7 @@ function drawActionAim(input: Parameters<typeof drawThrowStep>[0]): boolean {
   if (mode === "handoff" && step === "handoff") { drawHandoffAim(c, selectedId); return true; }
   if (mode === "throwTeamMate" && step === "throw") { drawTeamMateAim({ c, selectedId, x, y }); return true; }
   if (mode === "foul" && step === "foul") { drawFoulTargets(c, selectedId); return true; }
-  return false;
+  return step === LEAVE_BALL_STEP.id;
 }
 
 export function previewSquare(
@@ -311,11 +323,11 @@ export function interceptions(
 function throwTargetPreview(
 { c,actor,from,target,square,opponents }: { c: GameplayInteractionController; actor: Player; from: Square; target: Player; square: Square; opponents: Player[]; }): { preview: TargetRollPreview; aim: StepPrompt } {
   const handoff = c.currentActionMode === "handoff";
-  const needs = throwNeeds(c, { passer: actor, receiver: target, square, handoff, bomb: false });
+  const needs = throwNeeds(c, { passer: actor, receiver: target, square, handoff, bomb: false, pick: pickAt(c, square) });
   const catchNeeds = needs.catch ?? 6;
   const lines: PreviewLine[] = handoff
     ? []
-    : [{ name: needs.range.type, target: needs.pass, reroll: skillRerollFor(c, actor, "pass") }];
+    : [{ name: needs.hailMary ? "Hail Mary" : needs.range.type, target: needs.pass, reroll: skillRerollFor(c, actor, "pass") }];
   lines.push({ name: "Catch", target: catchNeeds, reroll: skillRerollFor(c, target, "catch") });
 
   const aimRolls: StepPrompt["rolls"] = handoff
@@ -324,7 +336,7 @@ function throwTargetPreview(
         { type: "pass", target: needs.pass },
         { type: "catch", target: catchNeeds },
       ];
-  const intercepts = handoff
+  const intercepts = handoff || needs.hailMary
     ? { lines: [], rolls: [] }
     : interceptions({ c,actor,from,square,opponents });
   lines.push(...intercepts.lines);

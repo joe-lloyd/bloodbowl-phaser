@@ -8,7 +8,13 @@ import { standUpTarget } from "../../skills/rules/TimmberRule";
 import { routeSquares } from "../../rules/jump";
 import { activeRules } from "../../variants/activeMatch";
 import { requiredRoll } from "../../rules/rollTargets";
-import { failsLandingOutright, isThrowTeammateInRange } from "../../rules/throwTeammate";
+import {
+  SWOOP_FACINGS,
+  type SwoopFacing,
+  failsLandingOutright,
+  isSwoopFacing,
+  isThrowTeammateInRange,
+} from "../../rules/throwTeammate";
 import { weatherEffects } from "../../rules/weather";
 import { groundBall } from "../../rules/balls";
 import { PassController } from "../PassController";
@@ -23,7 +29,7 @@ import {
   teamMateThrowTarget,
   throwConditions,
 } from "../../rules/rollPreview";
-import type { ActionPlanSummary, PlanStage } from "../../rules/actionPlan";
+import type { ActionPlanSummary, FinishPick, PlanChoice, PlanStage } from "../../rules/actionPlan";
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { GATE_FAILURE_TEXT, gateNeed } from "./Confirmations";
@@ -31,10 +37,11 @@ import {
   type PlanFinish,
   boardWith,
   currentFinish,
+  hailMaryThrow,
   needsContact,
   plannedActor,
 } from "./plan";
-import { movementAfterRoute, syncMovementHalf } from "./movement";
+import { movementAfterRoute, syncSteps } from "./movement";
 import { adjacentTo, withinOneSquare } from "./squares";
 import { interceptions } from "./previews";
 import { rerollSources, routeRerolls, skillRerollFor } from "./routes";
@@ -56,13 +63,14 @@ const TITLES: Partial<Record<ActionType, string>> = {
 
 export function throwNeeds(
   c: GameplayInteractionController,
-  throw_: { passer: Player; receiver: Player | null; square: Square; handoff: boolean; bomb: boolean }
+  throw_: { passer: Player; receiver: Player | null; square: Square; handoff: boolean; bomb: boolean; pick: FinishPick }
 ) {
-  const { passer, receiver, square, handoff, bomb } = throw_;
+  const { passer, receiver, square, handoff, bomb, pick } = throw_;
   const state = c.gameService.getState();
   const opponents = c.gameService.getOpponents(passer.teamId);
   const from = passer.gridPosition ?? square;
-  const range = c.passController.measureRange(from, square);
+  const hailMary = !handoff && !bomb && hailMaryThrow(passer, square, pick);
+  const range = c.passController.measureRange(from, square, hailMary);
   const catcherOpponents = receiver
     ? c.gameService.getOpponents(receiver.teamId).map((p) => (p.id === passer.id ? passer : p))
     : [];
@@ -71,6 +79,7 @@ export function throwNeeds(
     : null;
   return {
     range,
+    hailMary,
     pass: bomb
       ? bombThrowTarget(withDriveModifiers(passer, state), opponents, range.modifier + weatherEffects(state.weather).passingAbility)
       : passTarget(withDriveModifiers(passer, state), opponents, throwConditions(state, passer, range.type), range),
@@ -126,16 +135,22 @@ function catcherAt(c: GameplayInteractionController, actor: Player, finish: Plan
   return target.teamId === actor.teamId ? target : null;
 }
 
+const HAIL_MARY_NOTE = "Never accurate, and it cannot be intercepted.";
+
+function throwNotes(c: GameplayInteractionController, actor: Player, finish: PlanFinish): string[] {
+  if (finish.kind === "handoff" || !actor.gridPosition) return [];
+  return interceptions({ c, actor, from: actor.gridPosition, square: finish, opponents: c.gameService.getOpponents(actor.teamId), bomb: finish.kind === "bomb" }).lines;
+}
+
 function throwStages(c: GameplayInteractionController, actor: Player, finish: PlanFinish): PlanStage[] {
   const receiver = catcherAt(c, actor, finish);
   const handoff = finish.kind === "handoff";
-  const needs = throwNeeds(c, { passer: actor, receiver, square: finish, handoff, bomb: finish.kind === "bomb" });
-  const intercepts = handoff || !actor.gridPosition
-    ? []
-    : interceptions({ c, actor, from: actor.gridPosition, square: finish, opponents: c.gameService.getOpponents(actor.teamId), bomb: finish.kind === "bomb" }).lines;
+  const needs = throwNeeds(c, { passer: actor, receiver, square: finish, handoff, bomb: finish.kind === "bomb", pick: finish.pick });
+  const name = needs.hailMary ? "Hail Mary" : needs.range.type;
+  const notes = needs.hailMary ? [HAIL_MARY_NOTE] : throwNotes(c, actor, finish);
   const stages: PlanStage[] = handoff
     ? []
-    : [{ label: "Throw", rolls: [{ kind: "pass", name: needs.range.type, target: needs.pass, reroll: finish.kind === "bomb" ? null : skillRerollFor(c, actor, "pass") }], notes: intercepts }];
+    : [{ label: "Throw", rolls: [{ kind: "pass", name, target: needs.pass, reroll: finish.kind === "bomb" ? null : skillRerollFor(c, actor, "pass") }], notes }];
   if (receiver && needs.catch !== null) {
     stages.push({
       label: `${handoff ? "Hand-off to" : "Caught by"} #${String(receiver.number)} ${receiver.playerName}`,
@@ -182,6 +197,19 @@ function pickedMate(c: GameplayInteractionController): Player | null {
   return (c.ttmTeammateId ? c.gameService.getPlayerById(c.ttmTeammateId) : undefined) ?? null;
 }
 
+const SWOOP_ARROWS: Record<SwoopFacing, string> = { north: "↗", east: "↘", south: "↙", west: "↖" };
+
+const kicks = (c: GameplayInteractionController): boolean =>
+  c.currentActionMode === "throwTeamMate" && c.kickerId !== null && c.kickerId === c.selectedPlayerId;
+
+function flightNotes(c: GameplayInteractionController, mate: Player, pick: FinishPick): string[] {
+  return [
+    ...(kicks(c) ? ["A fumble takes them off the pitch with an Injury roll."] : []),
+    ...(isSwoopFacing(pick) ? [`Swoops D6 squares ${SWOOP_ARROWS[pick]} instead of scattering, and may re-roll the landing.`] : []),
+    landingNote(mate),
+  ];
+}
+
 function teamMateStages(c: GameplayInteractionController, actor: Player, finish: PlanFinish): PlanStage[] {
   const mate = pickedMate(c);
   const from = actor.gridPosition;
@@ -190,13 +218,45 @@ function teamMateStages(c: GameplayInteractionController, actor: Player, finish:
   const range = c.passController.measureRange(from, finish);
   return [
     {
-      label: `Throw #${String(mate.number)} ${mate.playerName}`,
+      label: `${kicks(c) ? "Kick" : "Throw"} #${String(mate.number)} ${mate.playerName}`,
       rolls: [
         { kind: "throw", name: range.type, target: teamMateThrowTarget({ thrower: actor, opponents: c.gameService.getOpponents(actor.teamId), range, state }), reroll: null },
       ],
-      notes: [landingNote(mate)],
+      notes: flightNotes(c, mate, finish.pick),
     },
   ];
+}
+
+function passChoice(actor: Player, finish: PlanFinish): PlanChoice | null {
+  const from = actor.gridPosition;
+  if (!from || !hasSkill(actor.skills, SkillType.HAIL_MARY_PASS)) return null;
+  if (PassController.rangeValue(from, finish) === null) return null;
+  return {
+    label: "Throw",
+    picked: finish.pick,
+    options: [
+      { pick: "plain", label: "Pass", name: "Pass" },
+      { pick: "hailMary", label: "Hail Mary", name: "Hail Mary Pass" },
+    ],
+  };
+}
+
+function landingChoice(c: GameplayInteractionController, finish: PlanFinish): PlanChoice | null {
+  const mate = pickedMate(c);
+  if (!mate || !hasSkill(mate.skills, SkillType.SWOOP)) return null;
+  return {
+    label: "Landing",
+    picked: finish.pick,
+    options: [
+      { pick: "plain", label: "Scatter", name: "Scatter" },
+      ...SWOOP_FACINGS.map((facing) => ({ pick: facing, label: SWOOP_ARROWS[facing], name: `Swoop ${facing}` })),
+    ],
+  };
+}
+
+function finishChoice(c: GameplayInteractionController, actor: Player, finish: PlanFinish | null): PlanChoice | null {
+  if (finish?.kind === "pass") return passChoice(actor, finish);
+  return finish?.kind === "throwTeamMate" ? landingChoice(c, finish) : null;
 }
 
 function landingNote(mate: Player): string {
@@ -239,11 +299,11 @@ function endsWithBall(c: GameplayInteractionController): boolean {
 function passRefusal(c: GameplayInteractionController, actor: Player, finish: PlanFinish): string | null {
   const from = actor.gridPosition;
   if (finish.kind !== "pass" || !from) return null;
-  const outOfRange = PassController.rangeValue(from, finish) === null;
-  if (outOfRange && !hasSkill(actor.skills, SkillType.HAIL_MARY_PASS)) {
+  const hailMary = hailMaryThrow(actor, finish, finish.pick);
+  if (!hailMary && PassController.rangeValue(from, finish) === null) {
     return "The target is out of range from the end of the route.";
   }
-  const { type } = c.passController.measureRange(from, finish, outOfRange);
+  const { type } = c.passController.measureRange(from, finish, hailMary);
   const weather = c.gameService.getState().weather;
   return weatherEffects(weather).passTypes.includes(type) ? null : `${weather} rules out a ${type}.`;
 }
@@ -295,6 +355,11 @@ export function planProblem(c: GameplayInteractionController): string | null {
   return mover ? blockedReason(c, plannedActor(c, mover), currentFinish(c)) : null;
 }
 
+function planTitle(c: GameplayInteractionController): string {
+  if (kicks(c)) return "Kick Team-mate";
+  return TITLES[c.undeclared?.action ?? c.currentActionMode ?? "move"] ?? "Plan";
+}
+
 function buildPlan(c: GameplayInteractionController): ActionPlanSummary | null {
   const player = selectedPlayer(c);
   if (!player) return null;
@@ -304,9 +369,8 @@ function buildPlan(c: GameplayInteractionController): ActionPlanSummary | null {
   const actor = plannedActor(c, mover);
   const stages = [gateStage(c, mover), standStage(c, mover), routeStage(c, player), ...(finish ? finishStages(c, actor, finish) : [])]
     .filter((stage): stage is PlanStage => stage !== null);
-  const action = c.undeclared?.action ?? c.currentActionMode ?? "move";
   return {
-    title: TITLES[action] ?? "Plan",
+    title: planTitle(c),
     squares: routeSquares(c.waypoints),
     stages,
     rerolls: [
@@ -314,10 +378,11 @@ function buildPlan(c: GameplayInteractionController): ActionPlanSummary | null {
       ...receiverCatchReroll(c, actor, finish),
     ],
     blocked: blockedReason(c, actor, finish),
+    choice: finishChoice(c, actor, finish),
   };
 }
 
 export function publishPlan(c: GameplayInteractionController): void {
-  syncMovementHalf(c);
+  syncSteps(c);
   c.eventBus.emit(GameEventNames.UI_ActionPlan, buildPlan(c));
 }

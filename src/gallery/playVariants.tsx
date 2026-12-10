@@ -221,6 +221,7 @@ const PLAN_ROWS: MatchRow[] = [
         ],
         rerolls: ["team 2 left"],
         blocked: null,
+        choice: null,
       });
     },
   },
@@ -235,6 +236,7 @@ const PLAN_ROWS: MatchRow[] = [
         stages: [{ label: "Move 9 squares", rolls: [], notes: [] }],
         rerolls: [],
         blocked: "Too far for this player.",
+        choice: null,
       });
     },
   },

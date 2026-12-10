@@ -1,14 +1,14 @@
-import { ballOnSquare, restingBall } from "@/game/rules/balls";
+import { restingBall } from "@/game/rules/balls";
 import { kickoffTurnOf } from "@/game/kickoff/kickRecord";
 import { usesBaseMove } from "@/game/rules/actionAvailability";
 import { kickoffTurnAllows } from "@/game/kickoff/kickoffTurn";
 import type { Player } from "@/types/Player";
-import { adjacentSquare } from "./squares";
 import { type ActionType, GameEventNames } from "@/types/events";
 import { SkillType, hasSkill } from "@/types/Skills";
 import type { GameParts } from "./parts";
 import { awaitingSecondAction, whenSettled } from "./activation";
 import { mustRedeclare } from "@/game/rules/awaitingDeclaration";
+import { ballDropSquares, mayLeaveBall } from "@/game/rules/fumblerooski";
 import type { MoveStep } from "../../headless/protocol";
 
 interface Square {
@@ -76,15 +76,9 @@ export function dropBallWithFumblerooski(
 ): boolean {
   if (awaitingSecondAction(parts, playerId)) return false;
   const player = parts.game.getPlayerById(playerId);
-  if (!player?.gridPosition || !canDropFumblerooski(parts, playerId, player))
-    return false;
-  if (
-    !adjacentSquare(player.gridPosition, square) ||
-    parts.game.getPlayerAt(square.x, square.y) ||
-    ballOnSquare(parts.state, square)
-  ) {
-    return false;
-  }
+  if (!player?.gridPosition || !mayLeaveBall(parts.state, player)) return false;
+  const legal = ballDropSquares(parts.state, player.gridPosition, ({ x, y }) => parts.game.getPlayerAt(x, y) !== undefined);
+  if (legal.every(({ x, y }) => x !== square.x || y !== square.y)) return false;
   const ball = restingBall(parts.state, player.gridPosition);
   parts.game.placeBall(ball, square);
   if (parts.state.balls.length > 1 && parts.state.activePlayer)
@@ -147,16 +141,3 @@ export async function jumpPlayer(
   parts.playerActionManager.commitAction(playerId);
 }
 
-function canDropFumblerooski(
-  parts: GameParts,
-  playerId: string,
-  player: Player
-): boolean {
-  const active = parts.state.activePlayer;
-  return (
-    active?.id === playerId &&
-    active.action === "move" &&
-    hasSkill(player.skills, SkillType.FUMBLEROOSKI) &&
-    parts.ballManager.hasBall(playerId)
-  );
-}

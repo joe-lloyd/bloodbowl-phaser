@@ -16,6 +16,7 @@ import {
 } from "./plan";
 import { type Player, PlayerStatus } from "@/types/Player";
 import type { RouteStep } from "../../rules/jump";
+import type { FinishPick } from "../../rules/actionPlan";
 import { showSteps } from "./movement";
 import { handoffTargetRefusalReason } from "../../rules/handoff";
 import { isThrowTeammateInRange } from "../../rules/throwTeammate";
@@ -63,9 +64,17 @@ export function planFinishAt(
   if (refusesTarget(c, kind, click.player) || refusesAim(c, kind, click)) return;
   if (needsContact(kind) && !reachNextTo(c, click)) return;
   c.jumpTargeting = false;
-  c.finish = { kind, key: finishKey(c), x: click.x, y: click.y, targetId: click.player?.id ?? null };
+  c.finish = { kind, key: finishKey(c), x: click.x, y: click.y, targetId: click.player?.id ?? null, pick: "plain" };
   showFinishStep(c, kind);
   previewSquare(c, click.x, click.y);
+  publishPlan(c);
+}
+
+export function pickFinish(c: GameplayInteractionController, pick: FinishPick): void {
+  const finish = currentFinish(c);
+  if (c.isBusy || !finish) return;
+  c.finish = { ...finish, pick };
+  previewSquare(c, finish.x, finish.y);
   publishPlan(c);
 }
 
@@ -167,7 +176,7 @@ function finishPlanned(c: GameplayInteractionController, playerId: string, finis
     stopPlan(c, playerId, "The target moved out of reach. Pick a new one.");
     return;
   }
-  return FINISHERS[finish.kind](c, click);
+  return FINISHERS[finish.kind](c, click, finish.pick);
 }
 
 function readyToGo(c: GameplayInteractionController): string | null {

@@ -42,6 +42,11 @@ const ACTION_STEPS: Partial<Record<ActionType, ActionStep[]>> = {
   secureBall: [{ id: "move", label: "Move to secure the ball" }],
 };
 
+export const kickTeamMateSteps = (): ActionStep[] => [
+  { ...MOVE },
+  { id: "throw", label: "Kick Team-mate" },
+];
+
 export function actionStepsFor(
   action: ActionType,
   blockReplacement: BlockReplacement | null
