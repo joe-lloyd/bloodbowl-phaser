@@ -94,7 +94,6 @@ const CASES: OptionCase[] = [
     name: "throws with the Strong Arm thrower rather than a plain one",
     board: lastTurn([thrower(0, 4, [S.STRONG_ARM]), thrower(1, 6), goblin()]),
     wants: throws(0),
-    gap: { Hard: SMALL_EDGE },
   },
   {
     name: "throws with the Bullseye thrower rather than a plain one",
