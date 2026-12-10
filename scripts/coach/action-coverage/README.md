@@ -1,6 +1,6 @@
 # Action and skill coverage
 
-Plays matches over every roster of one game type, the same coach on both sides, and counts, per roster, how often each action and skill came up and how often the coach used it.
+Plays matches over every official roster of one game type, the same coach on both sides, and counts, per roster, how often each action and skill came up and how often the coach used it.
 
 ```sh
 pnpm exec tsx scripts/coach/action-coverage/run.ts --game-type sevens --games 640 --seed 992 --out sim-results/coverage/sevens.json
@@ -13,7 +13,7 @@ pnpm exec tsx scripts/coach/action-coverage/report.ts sim-results/coverage/merge
 Every side plays the planner unless `--hard-samples N` is given; then every side plays Hard as the policy lab plays it, at N samples a round with no deadline and with the game's hand-over cut. `--teams starting` (the default) plays each roster's starting lineup. `--teams developed` plays the policy lab's developed teams from `labInventory` in `scripts/coach/policy-lab/teams.ts`, so skills that only come from learning count as held. Each roster takes one of its developed teams by seed, so 128 seeds from a multiple of 32 give every roster at least three of them. Deathbowl plays starting rosters only. The coverage file records the coach and the teams per game type, and merge refuses to join game types played differently.
  `--workers` sets the processes on one machine, 4 by default. A run writes one file per match under `<out>.parts/` and folds them into `<out>` at the end, so a stopped run resumes where it left off. The run records its settings beside the parts and refuses to resume over parts made with other settings; delete `<out>.parts/` or choose another `--out`.
 
-The seed picks the rosters, so shards of one seed range add up to the same matches as one long run. For two teams, seed `s` puts roster `s mod 32` at home against a different roster that changes each time the home roster comes round again; every ordered pair plays once in 992 seeds. Deathbowl seats rosters by `rostersFor` in `src/simulation/commands/fourSeat.ts`. Every roster plays 40 matches in 640 two-team seeds that start at a multiple of 32, or in any 320 Deathbowl seeds.
+The seed picks the rosters, so shards of one seed range add up to the same matches as one long run. For two teams, seed `s` puts roster `s mod 31` at home against a different roster that changes each time the home roster comes round again; every ordered pair plays once in any 930 consecutive seeds, so every roster plays 60 matches. Deathbowl seats rosters by `rostersFor` in `src/simulation/commands/fourSeat.ts`, which still draws on all 32 roster names, Witch Elf included. Every roster plays 40 matches in any 320 Deathbowl seeds.
 
 The fleet script takes the same shape. Merge refuses a seed that appears in two shards.
 
@@ -26,6 +26,7 @@ The fleet script takes the same shape. Merge refuses a seed that appears in two 
 The counts come from `src/simulation/telemetry.ts`, which every runner uses.
 
 - An action is offered once per decision point at which the coach could declare it, and chosen when the coach declared it. Block replacements count by name, such as `declare:blitz:stab`.
+- Kicks count apart from throws: a kick launch is `throw-teammate:kick`, a declaration by a player who can only kick is `declare:throwTeamMate:kick`, and two-team coverage plays the official rosters only, so Witch Elf is out.
 - A reaction counts by skill, such as `reaction:Pile Driver`: offered each time the engine asks the coach whether to use it, and chosen when the coach says yes. The report lists it as "use Pile Driver" with the actions.
 - A skill is held in each match where a player with it was set up on the pitch for at least one drive, so a holder who stayed on the bench does not count. Coverage made before 10 Dec 2026 counted the whole squad; the file records which, the report and the training app say so, and merge refuses to join the two. It is triggered each time the engine announces its effect with `SkillTriggered`. A skill whose effect the engine never announces shows zero triggers even when it changed a roll.
 - Re-rolls count by source and skill, such as `skill:Sure Feet` or `team`.

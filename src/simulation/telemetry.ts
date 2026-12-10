@@ -1,3 +1,4 @@
+import { teamMateModes } from "../game/rules/throwTeammate";
 import type { HeadlessGame } from "../headless/HeadlessGame";
 import type { HeadlessCommand } from "../headless/protocol";
 import { type ActionType, GameEventNames } from "../types/events";
@@ -43,8 +44,11 @@ export interface MatchTelemetry {
   readonly teams: () => TeamTelemetry[];
 }
 
+const DECLARE = "declare-action";
+
 export function optionKey(command: HeadlessCommand): string {
-  if (command.type !== "declare-action") return command.type;
+  if (command.type === "throw-teammate" && command.mode === "kick") return "throw-teammate:kick";
+  if (command.type !== DECLARE) return command.type;
   const replacement = command.blockReplacement ? `:${command.blockReplacement}` : "";
   return `declare:${command.action}${replacement}`;
 }
@@ -180,13 +184,30 @@ function countReaction(side: Side, { pending }: DecisionPoint, command: Headless
   if (command.type === "use-reaction" && command.accept) bump(side.chosen, key);
 }
 
-function decide(side: Side | undefined, point: DecisionPoint, candidate: Candidate): void {
+const kickOnly = (game: HeadlessGame, playerId: string): boolean => {
+  const player = game.ctx.gameService.getPlayerById(playerId);
+  const modes = player ? teamMateModes(player) : [];
+  return modes.length === 1 && modes[0] === "kick";
+};
+
+function countedKey({ game }: Sides, command: HeadlessCommand): string {
+  if (
+    command.type === DECLARE &&
+    command.action === "throwTeamMate" &&
+    kickOnly(game, command.playerId)
+  )
+    return "declare:throwTeamMate:kick";
+  return optionKey(command);
+}
+
+function decide(sides: Sides, point: DecisionPoint, candidate: Candidate): void {
+  const side = sides.team(point.teamId);
   if (!side) return;
-  const offered = new Set(point.candidates.map((option) => optionKey(option.commands[0])));
+  const offered = new Set(point.candidates.map((option) => countedKey(sides, option.commands[0])));
   for (const key of offered) bump(side.offered, key);
   const [command] = candidate.commands;
-  bump(side.chosen, optionKey(command));
-  if (command.type === "declare-action") bump(side.actions, command.action);
+  bump(side.chosen, countedKey(sides, command));
+  if (command.type === DECLARE) bump(side.actions, command.action);
   countReaction(side, point, command);
 }
 
@@ -212,7 +233,7 @@ export function watchMatch(game: HeadlessGame): MatchTelemetry {
   watchSetups(watched);
   return {
     decided(point, candidate) {
-      decide(team(point.teamId), point, candidate);
+      decide(watched, point, candidate);
     },
     team: (teamId) => team(teamId) ?? { ...emptyUsage(), actions: {}, held: [] },
     teams: () => [...sides.values()],

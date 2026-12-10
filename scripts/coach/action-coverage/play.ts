@@ -1,3 +1,4 @@
+import { getStandardRosterNames } from "../../../src/data/RosterTemplates";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { BUDGETS, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
 import type { Coach } from "../../../src/simulation/coach";
@@ -22,7 +23,7 @@ export function coverageGameTypeOf(value: string): CoverageGameType {
   return known;
 }
 
-const ROSTERS = Object.values(RosterName);
+const ROSTERS = getStandardRosterNames();
 
 export function pairingFor(seed: number): [RosterName, RosterName] {
   const count = ROSTERS.length;
