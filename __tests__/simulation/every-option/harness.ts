@@ -11,6 +11,7 @@ import type {
   ScenarioSetup,
 } from "../../../src/types/Scenario";
 import type { BlockResultType } from "../../../src/services/BlockResolutionService";
+import type { SkillType } from "../../../src/types/Skills";
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import type { Coach } from "../../../src/simulation/coach";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
@@ -43,7 +44,7 @@ type Level = (typeof LEVELS)[number]["level"];
 type Setup = Pick<ScenarioSetup, "team1Placements"> & Partial<ScenarioSetup>;
 
 export function board(setup: Setup, seed = 1): HeadlessGame {
-  return new HeadlessGame({
+  const subject = new HeadlessGame({
     seed,
     scenario: {
       id: "every-option",
@@ -60,6 +61,8 @@ export function board(setup: Setup, seed = 1): HeadlessGame {
       },
     },
   });
+  subject.keepForks();
+  return subject;
 }
 
 export const at = (
@@ -237,3 +240,61 @@ export const declared = (
   action: string,
   more: Wants = {}
 ): Wants => ({ type: "declare-action", playerId, action, ...more });
+
+export const reaction =
+  (skill: SkillType) =>
+  (pending: PendingDecision): boolean =>
+    pending.type === "reaction" && pending.skill === skill;
+
+export const accepts = { type: "use-reaction", accept: true };
+
+export const declines = { type: "use-reaction", accept: false };
+
+export const theirMove =
+  (to: { x: number; y: number }) =>
+  (subject: HeadlessGame): HeadlessCommand[] => [
+    { type: "declare-action", playerId: theirId(subject, 0), action: "move" },
+    { type: "move", playerId: theirId(subject, 0), path: [to] },
+  ];
+
+export const blockBy =
+  (team: 0 | 1) =>
+  (subject: HeadlessGame): HeadlessCommand[] => {
+    const [attacker, defender] =
+      team === 0
+        ? [ourId(subject, 0), theirId(subject, 0)]
+        : [theirId(subject, 0), ourId(subject, 0)];
+    return [
+      { type: "declare-action", playerId: attacker, action: "block" },
+      { type: "block", attackerId: attacker, defenderId: defender },
+    ];
+  };
+
+export const reacts = (
+  name: string,
+  plan: Plan,
+  skill: SkillType
+): OptionCase => ({
+  name,
+  board: () => reach(plan, reaction(skill)),
+  wants: () => accepts,
+});
+
+export const ourBlock = (
+  skills: NonNullable<PlayerPlacement["skills"]>
+): Plan => ({
+  setup: {
+    team1Placements: [at(0, [10, 5], { skills }), at(1, [2, 1])],
+    team2Placements: [at(0, [11, 5], { hasBall: true }), at(1, [17, 9])],
+  },
+  script: blockBy(0),
+});
+
+export const dodgesAway = (ours: Partial<PlayerPlacement>): Plan => ({
+  setup: {
+    activeTeam: "team2",
+    team1Placements: [at(0, [11, 5], ours), at(1, [2, 1])],
+    team2Placements: [at(0, [10, 5], { hasBall: true }), at(1, [15, 9])],
+  },
+  script: theirMove({ x: 9, y: 5 }),
+});

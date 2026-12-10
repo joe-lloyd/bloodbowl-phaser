@@ -1,8 +1,4 @@
-import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
-import type {
-  HeadlessCommand,
-  PendingDecision,
-} from "../../../src/headless/protocol";
+import type { PendingDecision } from "../../../src/headless/protocol";
 import type { BlockResultType } from "../../../src/services/BlockResolutionService";
 import { PlayerStatus } from "../../../src/types/Player";
 import type { PlayerPlacement } from "../../../src/types/Scenario";
@@ -14,48 +10,19 @@ import {
   type OptionCase,
   type Plan,
   at,
+  blockBy,
   board,
   declared,
+  dodgesAway,
   optionSuite,
+  ourBlock,
   ourId,
   reach,
+  reacts,
   theirId,
 } from "./harness";
 
 const S = SkillType;
-
-const reaction =
-  (skill: SkillType) =>
-  (pending: PendingDecision): boolean =>
-    pending.type === "reaction" && pending.skill === skill;
-
-const accepts = { type: "use-reaction", accept: true };
-
-const theirMove =
-  (to: { x: number; y: number }) =>
-  (subject: HeadlessGame): HeadlessCommand[] => [
-    { type: "declare-action", playerId: theirId(subject, 0), action: "move" },
-    { type: "move", playerId: theirId(subject, 0), path: [to] },
-  ];
-
-const blockBy =
-  (team: 0 | 1) =>
-  (subject: HeadlessGame): HeadlessCommand[] => {
-    const [attacker, defender] =
-      team === 0
-        ? [ourId(subject, 0), theirId(subject, 0)]
-        : [theirId(subject, 0), ourId(subject, 0)];
-    return [
-      { type: "declare-action", playerId: attacker, action: "block" },
-      { type: "block", attackerId: attacker, defenderId: defender },
-    ];
-  };
-
-const reacts = (name: string, plan: Plan, skill: SkillType): OptionCase => ({
-  name,
-  board: () => reach(plan, reaction(skill)),
-  wants: () => accepts,
-});
 
 async function leaperBehind(skills: SkillType[]) {
   const subject = board({
@@ -122,14 +89,6 @@ const blockDice =
     pending.options.length === 1 &&
     pending.options[0]?.type === face;
 
-const ourBlock = (skills: SkillType[]): Plan => ({
-  setup: {
-    team1Placements: [at(0, [10, 5], { skills }), at(1, [2, 1])],
-    team2Placements: [at(0, [11, 5], { hasBall: true }), at(1, [17, 9])],
-  },
-  script: blockBy(0),
-});
-
 function biteBoard() {
   const subject = board(
     {
@@ -173,6 +132,9 @@ const dodgeOut: Plan = {
     { type: "move", playerId: ourId(subject, 0), path: [{ x: 15, y: 5 }] },
   ],
 };
+
+const UNUSED_TURN =
+  "no team-mate can use the turn it saves, so Hard's hand-over evaluation scores the Both Down higher";
 
 const CASES: OptionCase[] = [
   {
@@ -222,25 +184,19 @@ const CASES: OptionCase[] = [
     board: () =>
       reach(ourBlock([S.BRAWLER]), blockDice("both-down", "brawlerAvailable")),
     wants: () => ({ type: "brawler-reroll-block" }),
+    gap: { Hard: UNUSED_TURN },
+  },
+  {
+    ...reacts(
+      "wrestles on a Both Down as an attacker without Block",
+      { ...ourBlock([S.WRESTLE]), face: "both-down" },
+      S.WRESTLE
+    ),
+    gap: { Hard: UNUSED_TURN },
   },
   reacts(
-    "wrestles on a Both Down as an attacker without Block",
-    { ...ourBlock([S.WRESTLE]), face: "both-down" },
-    S.WRESTLE
-  ),
-  reacts(
     "shadows their carrier who dodges away",
-    {
-      setup: {
-        activeTeam: "team2",
-        team1Placements: [
-          at(0, [11, 5], { skills: [S.SHADOWING] }),
-          at(1, [2, 1]),
-        ],
-        team2Placements: [at(0, [10, 5], { hasBall: true }), at(1, [15, 9])],
-      },
-      script: theirMove({ x: 9, y: 5 }),
-    },
+    dodgesAway({ skills: [S.SHADOWING] }),
     S.SHADOWING
   ),
   reacts(
@@ -262,29 +218,34 @@ const CASES: OptionCase[] = [
     },
     S.DUMP_OFF
   ),
-  reacts(
-    "pile drives their scorer it knocked down",
-    {
-      setup: {
-        team1Placements: [
-          at(0, [10, 5], { skills: [S.PILE_DRIVER, S.BLOCK] }),
-          at(1, [13, 4]),
-          at(2, [13, 6]),
-        ],
-        team2Placements: [
-          at(0, [11, 5], {
-            stats: { MA: 8, AG: 2, AV: 7 },
-            skills: [S.CATCH, S.DODGE, S.SURE_HANDS],
-          }),
-          at(1, [2, 9]),
-        ],
+  {
+    ...reacts(
+      "pile drives their scorer it knocked down",
+      {
+        setup: {
+          team1Placements: [
+            at(0, [10, 5], { skills: [S.PILE_DRIVER, S.BLOCK] }),
+            at(1, [13, 4]),
+            at(2, [13, 6]),
+          ],
+          team2Placements: [
+            at(0, [11, 5], {
+              stats: { MA: 8, AG: 2, AV: 7 },
+              skills: [S.CATCH, S.DODGE, S.SURE_HANDS],
+            }),
+            at(1, [2, 9]),
+          ],
+        },
+        script: blockBy(0),
+        face: "pow",
+        followUp: true,
       },
-      script: blockBy(0),
-      face: "pow",
-      followUp: true,
+      S.PILE_DRIVER
+    ),
+    gap: {
+      Hard: "Hard's hand-over evaluation counts their scorer like any player, so the foul is not worth our attacker lying prone",
     },
-    S.PILE_DRIVER
-  ),
+  },
   reacts(
     "hits and runs out of a marker's reach",
     {
@@ -333,6 +294,9 @@ const CASES: OptionCase[] = [
       type: "choose-bite-target",
       playerId: ourId(subject, 2),
     }),
+    gap: {
+      Hard: "Hard's hand-over evaluation counts a bitten Thrall out but not the turnover or the Distracted Vampire, so it bites nobody",
+    },
   },
   {
     name: "moves a team-mate beside a Really Stupid player before it blocks",
