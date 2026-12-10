@@ -26,6 +26,8 @@ import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
 import { evaluate } from "../../src/simulation/ai/evaluate";
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
+import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
+import type { Candidate } from "../../src/simulation/candidates";
 
 const position = (hasBall: "team1" | "team2" | null): Scenario => ({
   id: "search",
@@ -516,6 +518,68 @@ describe("the shortlist Hard searches", () => {
     GAME_TYPE_WEIGHTS.sevens = { advance: 0 };
     expect(await offeredBy()).toEqual([5, 7]);
   });
+});
+
+function razzleBoard(when: "early in the match" | "in the last turn") {
+  const game = new HeadlessGame({
+    seed: 1,
+    scenario: {
+      id: "razzle",
+      name: "Razzle-Dazzle",
+      description: "",
+      setup: {
+        phase: GamePhase.PLAY,
+        subPhase: SubPhase.TURN_RECEIVING,
+        activeTeam: "team1",
+        turn: 3,
+        measures: { team1: [DesperateMeasure.RAZZLE_DAZZLE] },
+        team1Placements: [{ playerIndex: 0, x: 8, y: 5, stats: { ST: 4 } }],
+        team2Placements: [
+          { playerIndex: 0, x: 9, y: 5 },
+          { playerIndex: 1, x: 11, y: 7 },
+        ],
+      },
+    },
+  });
+  if (when === "early in the match") return game;
+  game.ctx.gameService.seedTurnCounts(6);
+  game.ctx.gameService.getState().turn.isHalf2 = true;
+  return game;
+}
+
+const razzles = (candidate: Candidate | undefined) => {
+  const command = candidate?.commands[0];
+  return command?.type === "declare-action" && command.razzleDazzle === true;
+};
+
+describe("the Razzle-Dazzle variant Hard searches", () => {
+  it.each([
+    ["early in the match", 0.2, false],
+    ["early in the match", 1, true],
+    ["in the last turn", 0.2, true],
+  ] as const)(
+    "%s, with the variant %s touchdowns ahead, declares it: %s",
+    async (when, lead, declares) => {
+      const game = razzleBoard(when);
+      const point = await enumerateDecision(game, null);
+      const isRazzle = (index: number) => razzles(point.candidates[index]);
+      const asked: boolean[][] = [];
+      const { index } = await createSearchCoach({
+        budget: { samples: 4, options: 4 },
+        playouts: ({ indices, seeds }) => {
+          asked.push(indices.map((i) => isRazzle(i)));
+          return Promise.resolve(
+            seeds.map(() => indices.map((i) => Number(isRazzle(i)) * lead))
+          );
+        },
+      }).choose({ game, snapshot: game.snapshot(), point, rng: createCoachRng(1) });
+
+      expect({ first: asked[0], declares: isRazzle(index) }).toEqual({
+        first: [false, false, false, true],
+        declares,
+      });
+    }
+  );
 });
 
 describe("the rounds of a search", () => {

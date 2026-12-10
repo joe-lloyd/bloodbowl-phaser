@@ -78,9 +78,15 @@ function razzleVariant(candidates: readonly Candidate[], index: number): number 
   });
 }
 
-export function razzleIndex(args: RazzleArgs): number {
+interface Priced {
+  razzle: number;
+  now: number;
+  hold: number;
+}
+
+function priced(args: RazzleArgs): Priced | null {
   const razzle = razzleVariant(args.candidates, args.pick.index);
-  if (razzle < 0) return args.pick.index;
+  if (razzle < 0) return null;
   const { w } = args;
   const now = secondWorth(args);
   const hold = holdWorth({
@@ -94,5 +100,40 @@ export function razzleIndex(args: RazzleArgs): number {
     turns: matchTurnsLeft(args.board),
     held: 1,
   });
-  return now > 0 && now >= hold ? razzle : args.pick.index;
+  return { razzle, now, hold };
+}
+
+export function razzleIndex(args: RazzleArgs): number {
+  const price = priced(args);
+  return price && price.now > 0 && price.now >= price.hold
+    ? price.razzle
+    : args.pick.index;
+}
+
+export interface RazzleOption {
+  index: number;
+  activation: Activation;
+  cost: number;
+}
+
+export function bestRazzle({
+  picks,
+  ...args
+}: Omit<RazzleArgs, "pick"> & {
+  picks: readonly RazzleArgs["pick"][];
+}): RazzleOption | null {
+  let best: RazzleOption | null = null;
+  let top = -Infinity;
+  for (const pick of picks) {
+    const price = priced({ ...args, pick });
+    const worth = pick.activation.value + (price?.now ?? 0);
+    if (!price || price.now <= 0 || worth <= top) continue;
+    top = worth;
+    best = {
+      index: price.razzle,
+      activation: pick.activation,
+      cost: price.hold / args.w.touchdown,
+    };
+  }
+  return best;
 }
