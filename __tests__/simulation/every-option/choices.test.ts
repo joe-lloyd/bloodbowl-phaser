@@ -139,7 +139,6 @@ const CASES: OptionCase[] = [
         reaction(S.TAUNT)
       ),
     wants: () => declines,
-    gap: { planner: UNPRICED("Taunt") },
   },
   reacts(
     "grips their carrier who dodges away with Tentacles",
