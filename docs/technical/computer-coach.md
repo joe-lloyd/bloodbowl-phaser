@@ -1255,8 +1255,8 @@ groups name the next factor to price.
 
 A coach change is judged with paired lab games against the coach without
 it, in Sevens, Street, Gutter and Beach Bowl, and scored by
-[`score.py`](../../scripts/coach/policy-study/README.md#score-a-lab-by-the-ship-rule).
-The coach is one algorithm that reads stats, skills and rules, so the rule
+[`score.py`](../../scripts/coach/policy-study/README.md#score-a-lab-by-the-ship-rule)
+net of dice luck. The coach is one algorithm that reads stats, skills and rules, so the rule
 slices the games by team features, never by team name:
 
 1. Pooled over the game types, the change in points share is not below
@@ -1269,14 +1269,20 @@ slices the games by team features, never by team name:
    rosters in it. The flag blocks only if the replication is wholly below
    zero too.
 
-Two optional readings sit beside the rule and do not change it yet.
-`score.py --luck` takes each game's dice luck off its result: every roll's
-chance is known before it lands, so successes minus chance average zero for
-any coach. The weights in `luck-weights.json` were fitted on the replayed
-TG6 attempt and TG7b retry, and a lab whose own games trained them is
-refused. They narrow a lab's interval as much as 1.15 to 1.36 times the
-games would. `score.py --stop` shows where a lab could have stopped once
-the sign of its full run was clear.
+Since 10 December 2026 the rule reads the net-of-luck line, and
+`score.py` prints the plain line beside it. It takes each game's dice luck
+off its result: every roll's chance is known before it lands, so successes
+minus chance average zero for any coach. The weights in `luck-weights.json`
+were fitted on the replayed TG6 attempt and TG7b retry, and a lab whose own
+games trained them is refused. They narrow a lab's interval as much as 1.15
+to 1.36 times the games would.
+
+A lab also stops once the sign of its full run is clear. It plays its pairs
+in a fixed hash order and looks every 5 pairs of each game type. It stops
+when the chance that the full run ends at or above zero passes 95% or falls
+under 5%, and the verdict reads the pairs played. Replayed on the six full
+Hard runs of 9 and 10 December, it stopped four of them after 13% to 90% of
+their games and changed no verdict.
 
 Roster intervals are still printed as a diagnostic. They no longer block a
 change. Over the Sevens and Street labs of the Hard hand-off on 2 December
