@@ -24,7 +24,8 @@ import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
-import { evaluate } from "../../src/simulation/ai/evaluate";
+import { evaluate, features } from "../../src/simulation/ai/evaluate";
+import { PlayerStatus } from "../../src/types/Player";
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import type { Candidate } from "../../src/simulation/candidates";
@@ -339,6 +340,61 @@ describe("the playout memo", () => {
       new Set(["chance,path,rolls,squares,to"])
     );
   }, 120_000);
+});
+
+interface Clock {
+  turn: number;
+  half2: boolean;
+}
+
+function clocked(hasBall: "team1" | null, { turn, half2 }: Clock) {
+  const game = new HeadlessGame({ scenario: position(hasBall), seed: 1 });
+  game.ctx.gameService.seedTurnCounts(turn);
+  game.ctx.gameService.getState().turn.isHalf2 = half2;
+  return game;
+}
+
+function goneTheirs(status: PlayerStatus, clock: Clock) {
+  const game = clocked(null, clock);
+  const player = fixtureValue(game.ctx.teams[1].players[1]);
+  player.cost = 100_000;
+  player.teamValue = 0;
+  player.status = status;
+  delete player.gridPosition;
+  return features(readBoard(game, game.ctx.teams[0].id)).goneTheirs;
+}
+
+describe("the end-of-turn score", () => {
+  it.each([
+    { status: PlayerStatus.KO, turn: 2, half2: false, halves: 4 / 6 + 1 / 2 },
+    { status: PlayerStatus.INJURED, turn: 2, half2: false, halves: 4 / 6 + 1 },
+    { status: PlayerStatus.KO, turn: 2, half2: true, halves: 4 / 6 },
+    { status: PlayerStatus.INJURED, turn: 6, half2: true, halves: 0 },
+  ])(
+    "weighs a $status player of 100,000 by the halves he misses after turn $turn (second half $half2)",
+    ({ status, turn, half2, halves }) => {
+      expect(goneTheirs(status, { turn, half2 })).toBeCloseTo(halves, 9);
+    }
+  );
+
+  it("stops counting our carrier's square once our last turn of the half is spent", () => {
+    const spent = features(
+      readBoard(clocked("team1", { turn: 6, half2: false }), "team1")
+    );
+    const early = features(
+      readBoard(clocked("team1", { turn: 5, half2: false }), "team1")
+    );
+    expect([
+      spent.oursAtEnd,
+      spent.oursInReachAtEnd,
+      spent.oursToGoalAtEnd,
+    ]).toEqual([spent.ours, spent.oursInReach, spent.oursToGoal]);
+    expect([
+      early.oursAtEnd,
+      early.oursInReachAtEnd,
+      early.oursToGoalAtEnd,
+    ]).toEqual([0, 0, 0]);
+  });
 });
 
 describe("the position score", () => {

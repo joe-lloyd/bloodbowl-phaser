@@ -2,16 +2,29 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
-import { type GameFork, HeadlessGame } from "../../../src/headless/HeadlessGame";
+import {
+  type GameFork,
+  HeadlessGame,
+} from "../../../src/headless/HeadlessGame";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
-import { GAME_TYPES, type GameType } from "../../../src/game/variants/gameTypes";
+import {
+  GAME_TYPES,
+  type GameType,
+} from "../../../src/game/variants/gameTypes";
 import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import { activeRules } from "../../../src/game/variants/activeMatch";
 import type { Coach } from "../../../src/simulation/coach";
 import { readBoard, type Board } from "../../../src/simulation/ai/board";
-import { features, FEATURES, handOverScore } from "../../../src/simulation/ai/evaluate";
+import {
+  features,
+  FEATURES,
+  handOverScore,
+} from "../../../src/simulation/ai/evaluate";
 import { noteFor } from "../../../src/simulation/ai/planner";
-import { createPlayoutMemo, type PlayoutMemo } from "../../../src/simulation/ai/playoutMemo";
+import {
+  createPlayoutMemo,
+  type PlayoutMemo,
+} from "../../../src/simulation/ai/playoutMemo";
 import {
   BUDGETS,
   type PlayoutRound,
@@ -75,7 +88,11 @@ interface Row {
 const carries = (board: Board, player: Player) =>
   board.balls.some((b) => b.kind === "carried" && b.carrier.id === player.id);
 
-function playerRow(board: Board, player: Player, serious: readonly string[]): number[] {
+function playerRow(
+  board: Board,
+  player: Player,
+  serious: readonly string[]
+): number[] {
   const { MA, ST, AG, AV } = player.stats;
   return [
     player.teamId === board.us ? 0 : 1,
@@ -96,7 +113,10 @@ function playersOf(game: HeadlessGame, board: Board): number[][] {
   const gs = game.ctx.gameService;
   const serious = gs.getState().seriousKnockoutIds ?? [];
   const rival = board.rivals[0]?.team.id ?? "";
-  const players = [...(gs.getTeam(board.us)?.players ?? []), ...(gs.getTeam(rival)?.players ?? [])];
+  const players = [
+    ...(gs.getTeam(board.us)?.players ?? []),
+    ...(gs.getTeam(rival)?.players ?? []),
+  ];
   return players.map((p) => playerRow(board, p, serious));
 }
 
@@ -113,7 +133,12 @@ function rowOf(game: HeadlessGame, side: string): Row {
     cut: handOverScore(board),
     f: FEATURES.map((n) => Math.round(f[n] * 1e4) / 1e4),
     players: playersOf(game, board),
-    globals: [rules.turnsPerHalf, rules.setup.maxOnPitch, rules.injuryTables.short === "beach-bowl" ? 1 : 0, board.rerolls],
+    globals: [
+      rules.turnsPerHalf,
+      rules.setup.maxOnPitch,
+      rules.injuryTables.short === "beach-bowl" ? 1 : 0,
+      board.rerolls,
+    ],
   };
 }
 
@@ -142,7 +167,12 @@ function optionMeta(round: PlayoutRound, k: number, labels: readonly string[]) {
   return {
     index,
     label: labels[index] ?? "",
-    ...(plan && { action: plan.action, intent: plan.intent.kind, note: noteFor(plan), value: Math.round(plan.value * 1000) / 1000 }),
+    ...(plan && {
+      action: plan.action,
+      intent: plan.intent.kind,
+      note: noteFor(plan),
+      value: Math.round(plan.value * 1000) / 1000,
+    }),
     runs,
   };
 }
@@ -160,9 +190,13 @@ interface RowLine {
   played: PlayedOn<Row>;
 }
 
-const flipped = (value: number | null, flip: number) => (value === null ? null : flip * value);
+const flipped = (value: number | null, flip: number) =>
+  value === null ? null : flip * value;
 
-function rowLines({ settings, gameSeed, current }: Measure, { k, j, us, played }: RowLine): string[] {
+function rowLines(
+  { settings, gameSeed, current }: Measure,
+  { k, j, us, played }: RowLine
+): string[] {
   return played.rows.map(({ side, cut, row }: CapturedRow<Row>, depth) => {
     const flip = side === us ? 1 : -1;
     return JSON.stringify({
@@ -199,19 +233,53 @@ async function measure(job: Measure, round: PlayoutRound) {
   const base = (Math.imul(gameSeed, 31) + current.number * 7919) >>> 0;
   const started = Date.now();
   const startLead = readBoard(await replayedRoot(round.root), round.us).lead;
-  const options = round.indices.map((_, k) => optionMeta(round, k, current.labels));
+  const options = round.indices.map((_, k) =>
+    optionMeta(round, k, current.labels)
+  );
   const lines: string[] = [];
   for (let j = 0; j < settings.seeds; j++) {
     for (const [k, option] of options.entries()) {
-      const request = { root: round.root, us: round.us, opening: { index: option.index, plan: round.plans?.[k] }, seed: sampleSeed(base, j) };
-      const played = await playOn(request, { scorers: [handOverScore], row: rowOf });
-      option.runs.push({ cut: played.cuts[0], cutKind: played.cutKind, startLead, halfLead: played.halfLead, finalLead: played.finalLead });
+      const request = {
+        root: round.root,
+        us: round.us,
+        opening: { index: option.index, plan: round.plans?.[k] },
+        seed: sampleSeed(base, j),
+      };
+      const played = await playOn(request, {
+        scorers: [handOverScore],
+        row: rowOf,
+      });
+      option.runs.push({
+        cut: played.cuts[0],
+        cutKind: played.cutKind,
+        startLead,
+        halfLead: played.halfLead,
+        finalLead: played.finalLead,
+      });
       lines.push(...rowLines(job, { k, j, us: round.us, played }));
     }
   }
-  const record = { g: gameSeed, t: settings.gameType, n: current.number, us: round.us, kind: current.kind, pending: current.pending, turn: current.turn, half2: current.half2, options, ms: Date.now() - started };
-  appendFileSync(path.join(settings.out, "searches.jsonl"), JSON.stringify(record) + "\n");
-  if (lines.length > 0) appendFileSync(path.join(settings.out, "rows.jsonl"), lines.join("\n") + "\n");
+  const record = {
+    g: gameSeed,
+    t: settings.gameType,
+    n: current.number,
+    us: round.us,
+    kind: current.kind,
+    pending: current.pending,
+    turn: current.turn,
+    half2: current.half2,
+    options,
+    ms: Date.now() - started,
+  };
+  appendFileSync(
+    path.join(settings.out, "searches.jsonl"),
+    JSON.stringify(record) + "\n"
+  );
+  if (lines.length > 0)
+    appendFileSync(
+      path.join(settings.out, "rows.jsonl"),
+      lines.join("\n") + "\n"
+    );
 }
 
 function cutPlayouts(memos: WeakMap<GameFork, PlayoutMemo>): Playouts {
@@ -222,16 +290,39 @@ function cutPlayouts(memos: WeakMap<GameFork, PlayoutMemo>): Playouts {
     for (const seed of round.seeds) {
       const row: number[] = [];
       for (const [k, index] of round.indices.entries())
-        row.push(await scorePlayout({ root: round.root, us: round.us, index, seed, w: DEFAULT_WEIGHTS, openingPlan: round.plans?.[k], memo, handOver: handOverScore }));
+        row.push(
+          await scorePlayout({
+            root: round.root,
+            us: round.us,
+            index,
+            seed,
+            w: DEFAULT_WEIGHTS,
+            openingPlan: round.plans?.[k],
+            memo,
+            handOver: handOverScore,
+          })
+        );
       rows.push(row);
     }
     return rows;
   };
 }
 
-function measuring(settings: Settings, gameSeed: number, counter: Counter): Coach {
+function measuring(
+  settings: Settings,
+  gameSeed: number,
+  counter: Counter
+): Coach {
   const plain = cutPlayouts(new WeakMap());
-  const current: Current = { fresh: false, number: 0, kind: "", pending: null, turn: 0, half2: false, labels: [] };
+  const current: Current = {
+    fresh: false,
+    number: 0,
+    kind: "",
+    pending: null,
+    turn: 0,
+    half2: false,
+    labels: [],
+  };
   const playouts: Playouts = async (round) => {
     if (current.fresh) {
       current.fresh = false;
@@ -244,7 +335,15 @@ function measuring(settings: Settings, gameSeed: number, counter: Counter): Coac
     }
     return plain(round);
   };
-  const hard = createSearchCoach({ name: "hard", budget: { samples: settings.samples, options: BUDGETS.hard.options, cutAtHandOver: true }, playouts });
+  const hard = createSearchCoach({
+    name: "hard",
+    budget: {
+      samples: settings.samples,
+      options: BUDGETS.hard.options,
+      cutAtHandOver: true,
+    },
+    playouts,
+  });
   return {
     name: "hard",
     async choose(context) {
@@ -267,7 +366,9 @@ function measuring(settings: Settings, gameSeed: number, counter: Counter): Coac
 function lineup(gameType: GameType, seed: number) {
   const pick = createCoachRng(seed);
   const variants = labInventory(gameType);
-  const teams = [pick.pick(variants), pick.pick(variants)].map((v, i) => stabilizeIds(structuredClone(v.team), `team${String(i + 1)}`));
+  const teams = [pick.pick(variants), pick.pick(variants)].map((v, i) =>
+    stabilizeIds(structuredClone(v.team), `team${String(i + 1)}`)
+  );
   const [home, away] = teams;
   if (!home || !away) throw new Error("No lab teams for this game type");
   return { home, away };
@@ -278,24 +379,54 @@ async function playGame(settings: Settings, seed: number): Promise<void> {
   const { home, away } = lineup(gameType, seed);
   const { venues } = gameTypeRules(gameType);
   const format = { gameType, venue: venues[seed % venues.length] ?? venues[0] };
-  const game = new HeadlessGame({ seed, teams: [home, away], startingPhase: GamePhase.SETUP, format });
+  const game = new HeadlessGame({
+    seed,
+    teams: [home, away],
+    startingPhase: GamePhase.SETUP,
+    format,
+  });
   const started = Date.now();
   const counter: Counter = { searches: 0, sampled: 0, startedAt: started };
-  const coaches: [Coach, Coach] = [measuring(settings, seed, counter), measuring(settings, seed, counter)];
-  await runMatch({ seed, rosters: [home.rosterName, away.rosterName], coaches, game });
+  const coaches: [Coach, Coach] = [
+    measuring(settings, seed, counter),
+    measuring(settings, seed, counter),
+  ];
+  await runMatch({
+    seed,
+    rosters: [home.rosterName, away.rosterName],
+    coaches,
+    game,
+  });
   const { searches, sampled } = counter;
   const score = game.ctx.gameService.getState().score;
-  const summary = { seed, gameType, rosters: [home.rosterName, away.rosterName], score, searches, sampled, ms: Date.now() - started };
+  const summary = {
+    seed,
+    gameType,
+    rosters: [home.rosterName, away.rosterName],
+    score,
+    searches,
+    sampled,
+    ms: Date.now() - started,
+  };
   appendFileSync(path.join(out, "games.jsonl"), JSON.stringify(summary) + "\n");
 }
 
 function readSettings(args: readonly string[]) {
-  const gameType = GAME_TYPES.find((type) => type === flag(args, "game-type", ""));
+  const gameType = GAME_TYPES.find(
+    (type) => type === flag(args, "game-type", "")
+  );
   const seed = Number(flag(args, "seed", ""));
   const games = Number(flag(args, "games", ""));
   const out = flag(args, "out", "");
-  if (!gameType || !Number.isSafeInteger(seed) || !Number.isSafeInteger(games) || !out)
-    throw new Error("usage: halfEnd.ts --game-type <type> --seed <first> --games <n> --out <dir> [--samples 4] [--every 6] [--seeds 4] [--budget-min 45]");
+  if (
+    !gameType ||
+    !Number.isSafeInteger(seed) ||
+    !Number.isSafeInteger(games) ||
+    !out
+  )
+    throw new Error(
+      "usage: halfEnd.ts --game-type <type> --seed <first> --games <n> --out <dir> [--samples 4] [--every 6] [--seeds 4] [--budget-min 45]"
+    );
   const settings: Settings = {
     gameType,
     out,

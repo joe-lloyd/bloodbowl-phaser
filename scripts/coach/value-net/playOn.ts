@@ -1,13 +1,26 @@
-import { type GameFork, HeadlessGame } from "../../../src/headless/HeadlessGame";
+import {
+  type GameFork,
+  HeadlessGame,
+} from "../../../src/headless/HeadlessGame";
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import type { Activation } from "../../../src/simulation/ai/activations";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { evaluate } from "../../../src/simulation/ai/evaluate";
-import { type PlannerCoach, createPlannerCoach } from "../../../src/simulation/ai/planner";
-import { type HandOverValue, sampleSeed } from "../../../src/simulation/ai/search";
+import {
+  type PlannerCoach,
+  createPlannerCoach,
+} from "../../../src/simulation/ai/planner";
+import {
+  type HandOverValue,
+  sampleSeed,
+} from "../../../src/simulation/ai/search";
 import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
 import { type CoachRng, createCoachRng } from "../../../src/simulation/rng";
-import { GamePhase, type GameState, SubPhase } from "../../../src/types/GameState";
+import {
+  GamePhase,
+  type GameState,
+  SubPhase,
+} from "../../../src/types/GameState";
 
 const PLAYOUT_COMMANDS = 200;
 const MATCH_COMMANDS = 8000;
@@ -51,9 +64,11 @@ interface Run {
   startScore: string;
 }
 
-const stateOf = (game: HeadlessGame): GameState => game.ctx.gameService.getState();
+const stateOf = (game: HeadlessGame): GameState =>
+  game.ctx.gameService.getState();
 const scoreOf = (game: HeadlessGame) => JSON.stringify(stateOf(game).score);
-const leadFor = (game: HeadlessGame, side: string) => readBoard(game, side).lead;
+const leadFor = (game: HeadlessGame, side: string) =>
+  readBoard(game, side).lead;
 
 async function opened({ root, opening, seed }: PlayOnRequest): Promise<Run> {
   const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
@@ -73,8 +88,12 @@ async function opened({ root, opening, seed }: PlayOnRequest): Promise<Run> {
 async function stepOnce(run: Run): Promise<boolean> {
   const { game, kicking } = run;
   const state = stateOf(game);
-  if (state.subPhase === SubPhase.SETUP_KICKING) kicking.team = state.activeTeamId;
-  const point = await enumerateDecision(game, state.phase === GamePhase.PLAY ? null : kicking.team);
+  if (state.subPhase === SubPhase.SETUP_KICKING)
+    kicking.team = state.activeTeamId;
+  const point = await enumerateDecision(
+    game,
+    state.phase === GamePhase.PLAY ? null : kicking.team
+  );
   if (point.candidates.length === 0) return true;
   const { index } = await run.policy.choose({
     game,
@@ -130,7 +149,10 @@ interface Watch {
 function endedTurn(state: GameState, watch: Watch): string | null {
   const playing = state.phase === GamePhase.PLAY;
   const ended =
-    playing && watch.inPlay && watch.active && state.activeTeamId !== watch.active
+    playing &&
+    watch.inPlay &&
+    watch.active &&
+    state.activeTeamId !== watch.active
       ? watch.active
       : null;
   watch.active = state.activeTeamId;
@@ -140,12 +162,16 @@ function endedTurn(state: GameState, watch: Watch): string | null {
 
 async function toFinalWhistle<T>(run: Run, us: string, capture: Capture<T>) {
   const half2 = stateOf(run.game).turn.isHalf2;
-  const watch: Watch = { active: stateOf(run.game).activeTeamId, inPlay: stateOf(run.game).phase === GamePhase.PLAY };
+  const watch: Watch = {
+    active: stateOf(run.game).activeTeamId,
+    inPlay: stateOf(run.game).phase === GamePhase.PLAY,
+  };
   const rows: CapturedRow<T>[] = [];
   let halfLead: number | null = null;
   for (let step = 0; step < MATCH_COMMANDS; step++) {
     const state = stateOf(run.game);
-    if (halfLead === null && halfOver(state, half2)) halfLead = leadFor(run.game, us);
+    if (halfLead === null && halfOver(state, half2))
+      halfLead = leadFor(run.game, us);
     if (state.phase === GamePhase.GAME_OVER) break;
     const side = endedTurn(state, watch);
     if (side) rows.push({ side, cut: false, row: capture.row(run.game, side) });
@@ -160,7 +186,10 @@ function cutScores<T>(run: Run, us: string, capture: Capture<T>) {
   return capture.scorers.map((score) => score(board) ?? evaluate(board));
 }
 
-export async function playOn<T>(request: PlayOnRequest, capture: Capture<T>): Promise<PlayedOn<T>> {
+export async function playOn<T>(
+  request: PlayOnRequest,
+  capture: Capture<T>
+): Promise<PlayedOn<T>> {
   const run = await opened(request);
   const handedOver = await reachedHandOver(run, request.us);
   const cuts = handedOver

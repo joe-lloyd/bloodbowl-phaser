@@ -11,11 +11,17 @@ export interface Clock {
   nextHalf: number;
 }
 
-function halvesMissed(player: Player, serious: readonly string[], clock: Clock): number {
+function halvesMissed(
+  player: Player,
+  serious: readonly string[],
+  clock: Clock
+): number {
   switch (player.status) {
     case PlayerStatus.KO: {
       const table = activeRules().injuryTables.short;
-      const back = d6(knockoutRecoveryTarget(table, serious.includes(player.id)));
+      const back = d6(
+        knockoutRecoveryTarget(table, serious.includes(player.id))
+      );
       return clock.thisHalf + clock.nextHalf * (1 - back);
     }
     case PlayerStatus.INJURED:
@@ -30,9 +36,15 @@ function halvesMissed(player: Player, serious: readonly string[], clock: Clock):
   }
 }
 
-export function goneWorth(team: Team, serious: readonly string[], clock: Clock): number {
+export function goneWorth(
+  team: Team,
+  serious: readonly string[],
+  clock: Clock
+): number {
   return team.players.reduce(
-    (sum, player) => sum + (playerValue(player) / WORTH_UNIT) * halvesMissed(player, serious, clock),
+    (sum, player) =>
+      sum +
+      (playerValue(player) / WORTH_UNIT) * halvesMissed(player, serious, clock),
     0
   );
 }
