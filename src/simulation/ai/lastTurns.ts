@@ -247,7 +247,7 @@ function receiverValue(
 
 function receiverPlan(c: Context, args: ReceiverArgs): Activation | null {
   const { board, w } = c;
-  const { mate } = args;
+  const { carrier, mate } = args;
   if (toGoal(board, mate.gridPosition) <= receiverDepth(c)) return null;
   let best: Activation | null = null;
   for (const route of c.plainRoutes(mate).values()) {
@@ -257,7 +257,7 @@ function receiverPlan(c: Context, args: ReceiverArgs): Activation | null {
     best = {
       player: mate,
       action: "move",
-      intent: { kind: "reposition", role: "deep", route },
+      intent: { kind: "reposition", role: "deep", route, partner: carrier },
       tier: tierFor(route.chance, w.safeMove, "handoff"),
       value,
       rolls: route.rolls,

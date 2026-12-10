@@ -385,7 +385,12 @@ export function deepReceiverActivations(
     out.push({
       player: mate,
       action: "move",
-      intent: { kind: "reposition", role: "receiver", route: best },
+      intent: {
+        kind: "reposition",
+        role: "receiver",
+        route: best,
+        partner: carrier,
+      },
       tier: "handoff",
       value: gamble(c, best.chance, w.touchdown * 0.4),
       rolls: best.rolls,
