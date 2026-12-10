@@ -192,7 +192,7 @@ export function summaryLines(name: string, rows: Decision[]): string[] {
   ];
 }
 
-export function readEvents(dir: string): PacingEvent[] {
+function readEvents(dir: string): PacingEvent[] {
   const lines = readFileSync(path.join(dir, "events.jsonl"), "utf8").trim().split("\n");
   return parseJson(`[${lines.join(",")}]`, pacingEvents);
 }

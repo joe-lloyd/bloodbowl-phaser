@@ -1,7 +1,10 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs, promisify } from "node:util";
-import { chromium, expect, type Page } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
+import { confirmPregame } from "../../e2e/support/pregame";
+import { seedAllRosters } from "../../e2e/support/seedTeams";
+import { pickTeam } from "../../e2e/support/teamSelect";
 import { type PacingEvent, pacingEvents, probeScript } from "./coach-pacing/protocol";
 import { decisions, summaryLines } from "./coach-pacing/summary";
 
@@ -20,37 +23,18 @@ const { values: flags } = parseArgs({
 const outDir = path.resolve(flags.out);
 const pause = promisify(setTimeout);
 
-async function seedRosters(page: Page): Promise<void> {
-  await page.goto("/build-team");
-  await page.evaluate(() => {
-    localStorage.clear();
-  });
-  await page.reload();
-  await page.getByText("Development fixtures", { exact: true }).click();
-  await page.getByRole("button", { name: /Seed All Rosters/ }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("bloodbowl_teams")?.length ?? 0)).toBeGreaterThan(100);
-}
-
-async function pickTeam(page: Page, role: string, name: string): Promise<void> {
-  await page.getByRole("button", { name: new RegExp(`^${role}:`) }).click();
-  await page.getByRole("dialog").getByRole("button", { name: new RegExp(name) }).first().click();
-}
-
 async function startMatch(page: Page): Promise<void> {
-  await seedRosters(page);
+  await seedAllRosters(page);
   await page.goto("/select-team");
-  await pickTeam(page, "Home", flags.home);
+  await pickTeam(page, "Home", new RegExp(flags.home));
   await page.getByRole("radio", { name: /Versus computer/ }).click();
-  await pickTeam(page, "Computer", flags.computer);
+  await pickTeam(page, "Computer", new RegExp(flags.computer));
   await page.getByRole("radio", { name: "Hard", exact: true }).click();
   await page.getByRole("button", { name: /Start Game/ }).click();
   await page.getByRole("button", { name: "ROLL WEATHER" }).click({ timeout: 120_000 });
   await page.getByRole("button", { name: "ON TO THE COIN TOSS" }).click({ timeout: 15_000 });
-  const confirm = page.getByRole("button", { name: "Confirm — no purchases", exact: true });
-  const toss = page.getByRole("button", { name: "FLIP COIN", exact: true });
-  await expect(confirm.or(toss)).toBeVisible({ timeout: 45_000 });
-  if (await confirm.isVisible()) await confirm.click();
-  await toss.click({ timeout: 15_000 });
+  await confirmPregame(page);
+  await page.getByRole("button", { name: "FLIP COIN", exact: true }).click();
   const receive = page.getByRole("button", { name: /^RECEIVE$/ });
   await pause(3000);
   if (await receive.count()) await receive.first().click();
