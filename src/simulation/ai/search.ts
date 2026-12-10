@@ -23,7 +23,7 @@ import {
   travels,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
-import { razzleIndex } from "./razzleChoices";
+import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
 
@@ -361,16 +361,26 @@ interface SearchContext {
 interface SearchOption {
   index: number;
   activation?: Activation;
+  cost?: number;
 }
 
 interface ScoredOption<T> {
   option: T;
   total: number;
   count: number;
+  cost: number;
 }
 
-const mean = (scored: Pick<ScoredOption<unknown>, "total" | "count">) =>
-  scored.count ? scored.total / scored.count : -Infinity;
+const unplayed = <T extends SearchOption>(option: T): ScoredOption<T> => ({
+  option,
+  total: 0,
+  count: 0,
+  cost: option.cost ?? 0,
+});
+
+const mean = (
+  scored: Pick<ScoredOption<unknown>, "total" | "count" | "cost">
+) => (scored.count ? scored.total / scored.count - scored.cost : -Infinity);
 
 function contenders<T>(
   alive: ScoredOption<T>[],
@@ -474,11 +484,8 @@ async function searchAmong<T extends SearchOption>(
     addRoundScores(alive, rows);
     return rows.length === seeds.length ? rows : null;
   };
-  const baseline: ScoredOption<T> = { option: options[0], total: 0, count: 0 };
-  const alive = [
-    baseline,
-    ...options.slice(1).map((option) => ({ option, total: 0, count: 0 })),
-  ];
+  const baseline = unplayed(options[0]);
+  const alive = [baseline, ...options.slice(1).map((option) => unplayed(option))];
   const probe = Math.min(PROBE_SAMPLES, budget.samples);
   const probed = await play(alive, probe);
   if (!probed) return bestOf(alive, baseline);
@@ -499,13 +506,30 @@ interface SearchPolicy {
   environment: SearchEnvironment;
 }
 
+function declareOptions(
+  context: CoachContext,
+  w: Weights,
+  size: number
+): (Option | RazzleOption)[] {
+  const { game, point } = context;
+  const plain = shortlist(context, w, size);
+  const razzle = bestRazzle({
+    board: readBoard(game, point.teamId),
+    w,
+    candidates: point.candidates,
+    picks: plain,
+  });
+  return razzle ? [...plain.slice(0, size - 1), razzle] : plain;
+}
+
 async function declareSearch(
   context: CoachContext,
   { policy, weights, environment }: SearchPolicy
 ): Promise<CoachChoice> {
   const { game, point } = context;
   const w = plannerWeights(context, { weights });
-  const [first, ...rest] = shortlist(context, w, environment.budget.options);
+  const size = environment.budget.options;
+  const [first, ...rest] = declareOptions(context, w, size);
   if (!first || rest.length === 0) return policy.choose(context);
   const pick = await searchAmong(
     {
@@ -517,13 +541,7 @@ async function declareSearch(
     environment
   );
   policy.remember(game, pick.activation);
-  const index = razzleIndex({
-    board: readBoard(game, point.teamId),
-    w,
-    candidates: point.candidates,
-    pick,
-  });
-  return { index, note: noteFor(pick.activation) };
+  return { index: pick.index, note: noteFor(pick.activation) };
 }
 
 async function answerSearch(
