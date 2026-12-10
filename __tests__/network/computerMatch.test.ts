@@ -221,35 +221,41 @@ describe("whose turn it is against the computer", () => {
   }, 60_000);
 });
 
+const setUpAgainst = async (
+  eventBus: EventBus,
+  computer: { pace: number; coach?: Coach }
+) => {
+  const team1 = stabilizeIds(
+    createLineupTeam(RosterName.HUMAN, "H", 1),
+    "team1"
+  );
+  const team2 = stabilizeIds(
+    createLineupTeam(RosterName.ORC, "O", 2),
+    "team2"
+  );
+  match = createComputerMatch({
+    eventBus,
+    teams: [team1, team2],
+    humanTeamId: team1.id,
+    ...computer,
+  });
+  await confirmComputerPregame(match);
+  await match.run({ type: "start-setup", kickingTeamId: team2.id });
+  const game = fixtureValue(globalThis.__computerMatch).game;
+  return () =>
+    fixtureValue(game.snapshot().teams[1]).players.filter((p) => p.position)
+      .length;
+};
+
 describe("the computer's pace", () => {
   it("waits for the board to finish drawing before its next step", async () => {
-    const team1 = stabilizeIds(
-      createLineupTeam(RosterName.HUMAN, "H", 1),
-      "team1"
-    );
-    const team2 = stabilizeIds(
-      createLineupTeam(RosterName.ORC, "O", 2),
-      "team2"
-    );
     const eventBus = new EventBus();
-
     let finishWalk: (() => void) | undefined;
     const walk = new Promise<void>((resolve) => {
       finishWalk = resolve;
     });
     const stopDrawing = drawsFor(eventBus, () => walk);
-    match = createComputerMatch({
-      eventBus,
-      teams: [team1, team2],
-      humanTeamId: team1.id,
-      pace: 0,
-    });
-    await confirmComputerPregame(match);
-    await match.run({ type: "start-setup", kickingTeamId: team2.id });
-    const game = fixtureValue(globalThis.__computerMatch).game;
-    const placed = () =>
-      fixtureValue(game.snapshot().teams[1]).players.filter((p) => p.position)
-        .length;
+    const placed = await setUpAgainst(eventBus, { pace: 0 });
 
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(placed()).toBe(0);
@@ -263,4 +269,27 @@ describe("the computer's pace", () => {
     );
     stopDrawing();
   });
+
+  it("lets its pause after a still board run while it thinks", async () => {
+    let choseAt = 0;
+    const slow: Coach = {
+      name: "slow",
+      async choose(context) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const choice = await plannerCoach.choose(context);
+        choseAt ||= Date.now();
+        return choice;
+      },
+    };
+    const placed = await setUpAgainst(new EventBus(), { pace: 10, coach: slow });
+
+    await vi.waitFor(
+      () => {
+        expect(placed()).toBeGreaterThan(0);
+      },
+      { timeout: 10_000, interval: 20 }
+    );
+
+    expect(Date.now() - choseAt).toBeLessThan(250);
+  }, 20_000);
 });
