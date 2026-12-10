@@ -119,10 +119,66 @@ async function failedBloodlust() {
   return subject;
 }
 
+const FAR_CARRIER = at(1, [1, 1], { hasBall: true });
+
+type Extra = Partial<PlayerPlacement>;
+
+const ASSIST_SQUARES = [
+  [12, 4],
+  [12, 6],
+] as const;
+
+const TROLL_SLAYER: Extra = {
+  stats: { ST: 3, AV: 8 },
+  skills: [S.BLOCK, S.DAUNTLESS],
+};
+
+const slayerFacing = (defender: Extra, assists = 0) =>
+  board({
+    team1Placements: [at(0, [10, 5], TROLL_SLAYER)],
+    team2Placements: [
+      at(0, [11, 5], defender),
+      ...ASSIST_SQUARES.slice(0, assists).map((square, i) => at(i + 2, square)),
+      FAR_CARRIER,
+    ],
+  });
+
+const HORNED_BLOCKER: Extra = {
+  stats: { ST: 3, MA: 6, AV: 9 },
+  skills: [S.HORNS, S.BLOCK],
+};
+
 const UNUSED_TURN =
   "no team-mate can use the turn it saves, so Hard's hand-over evaluation scores the Both Down higher";
 
 const CASES: OptionCase[] = [
+  {
+    name: "blocks a stronger player with Dauntless",
+    board: () => slayerFacing({ stats: { ST: 4, AV: 10 }, skills: [] }),
+    wants: (subject) => declared(ourId(subject, 0), "block"),
+  },
+  {
+    name: "keeps a Dauntless player from blocking a guarded Big Guy",
+    board: () =>
+      slayerFacing(
+        { stats: { ST: 6, AV: 10 }, skills: [S.BLOCK, S.MIGHTY_BLOW] },
+        2
+      ),
+    wants: (subject) => declared(ourId(subject, 0), "block"),
+    refuses: true,
+  },
+  {
+    name: "blitzes a stronger player with Horns",
+    board: () =>
+      board({
+        team1Placements: [at(0, [14, 5], HORNED_BLOCKER)],
+        team2Placements: [
+          at(0, [16, 5], { stats: { ST: 4, AV: 9 }, skills: [] }),
+          FAR_CARRIER,
+        ],
+      }),
+    wants: (subject) => declared(ourId(subject, 0), "blitz"),
+  },
   {
     name: "jumps a carrier without Leap over a prone player when no walk reaches",
     board: () => leaperBehind([]),
