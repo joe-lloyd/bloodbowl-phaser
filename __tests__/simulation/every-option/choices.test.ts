@@ -79,17 +79,17 @@ const leaderDodge = carrierDodges({ team1: 0, team2: 0 }, [
   at(1, [6, 8], { skills: [S.LEADER] }),
 ]);
 
-const grabOffMarker: Plan = {
+const grabOffMarker = (others: PlayerPlacement[]): Plan => ({
   setup: {
     team1Placements: [
       at(0, [11, 2], { skills: [S.GRAB] }),
       at(1, [12, 0], { hasBall: true, stats: { MA: 8, AG: 5 } }),
     ],
-    team2Placements: [at(0, [12, 1]), at(1, [13, 2])],
+    team2Placements: [at(0, [12, 1]), at(1, [13, 2]), ...others],
   },
   script: blockBy(0),
   face: "push",
-};
+});
 
 const openPush = (pending: PendingDecision) =>
   pending.type === "push-direction" && pending.options.length > 3;
@@ -153,12 +153,13 @@ const CASES: OptionCase[] = [
   },
   {
     name: "grabs the marker off its carrier into a square that frees the carrier",
-    board: () => reach(grabOffMarker, openPush),
+    board: () => reach(grabOffMarker([]), openPush),
     wants: () => ({ type: "choose-push-direction", x: 12, y: 2 }),
-    gap: {
-      planner:
-        "the planner scores a push square for their player only by its distance from the middle row, not by whether it still marks our carrier",
-    },
+  },
+  {
+    name: "grabs the marker to the sideline when another player still marks the carrier",
+    board: () => reach(grabOffMarker([at(2, [11, 1])]), openPush),
+    wants: () => ({ type: "choose-push-direction", x: 11, y: 0 }),
   },
   reacts(
     "re-rolls a Player Down on a hated defender",

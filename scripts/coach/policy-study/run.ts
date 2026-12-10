@@ -222,9 +222,25 @@ function stepKey(command: HeadlessCommand): string | null {
     : null;
 }
 
+function pushKey(context: CoachContext, command: HeadlessCommand) {
+  const pending = context.point.pending;
+  if (pending?.type !== "push-direction") return null;
+  if (command.type !== "choose-push-direction") return null;
+  const game = context.game.ctx.gameService;
+  const from = game.getPlayerById(pending.attackerId)?.gridPosition;
+  const at = game.getPlayerById(pending.defenderId)?.gridPosition;
+  if (!from || !at) return null;
+  if (Math.max(Math.abs(at.x - from.x), Math.abs(at.y - from.y)) !== 1)
+    return null;
+  const ahead =
+    (command.x - at.x) * Math.sign(at.x - from.x) +
+    (command.y - at.y) * Math.sign(at.y - from.y);
+  return ahead >= 1 ? "push:usual" : "push:open";
+}
+
 function choiceKey(context: CoachContext, choice: CoachChoice) {
   const command = context.point.candidates[choice.index]?.commands[0];
-  const step = command && stepKey(command);
+  const step = command && (stepKey(command) ?? pushKey(context, command));
   if (step) return step;
   const pending = context.point.pending;
   const verdict = command && commandVerdict(command);

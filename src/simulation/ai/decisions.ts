@@ -12,13 +12,22 @@ import {
   middleRow,
   pitchCentre,
   type Square,
+  standing,
   toGoal,
 } from "./board";
 import { hasBiteSupport } from "./feeding";
 import { isThrallLineman } from "../../game/rules/bloodlust";
 import { inducementChoice } from "./inducementChoices";
 import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
-import { chooserFaces, defenderWrestles, takesWrestle } from "./wrestle";
+import {
+  blockFaces,
+  chooserFaces,
+  defenderWrestles,
+  takesWrestle,
+} from "./wrestle";
+import { d6, withReroll } from "./chance";
+import { requiredRoll } from "../../game/rules/rollTargets";
+import { hasTackleZone } from "../../types/Player";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
 import { type Context, context, forActivation } from "./activationContext";
@@ -171,14 +180,23 @@ const OFF_PITCH_PUSH: Record<Exclude<PushLanding, "pitch">, number> = {
   wall: 100,
 };
 
-function pushChoice(
-  board: Board,
-  pending: PendingOf<"push-direction">,
-  candidates: readonly Candidate[]
-): number | null {
+interface PushArgs {
+  board: Board;
+  pending: PendingOf<"push-direction">;
+  candidates: readonly Candidate[];
+  price: Pricing;
+}
+
+function pushChoice({
+  board,
+  pending,
+  candidates,
+  price,
+}: PushArgs): number | null {
   const defender = board.gs.getPlayerById(pending.defenderId);
   const from = defender?.gridPosition;
   const pushingThem = defender?.teamId !== board.us;
+  const marking = markingPrice(board, pending, price);
   return best(candidates, (c) => {
     const command = c.commands[0];
     if (command.type !== "choose-push-direction" || !from) return;
@@ -186,8 +204,69 @@ function pushChoice(
     const landing = pushLandingAt(from, square);
     if (landing !== "pitch") return pushingThem ? OFF_PITCH_PUSH[landing] : NaN;
     const wide = wideness(board, square) * 2;
-    return pushingThem ? wide : -wide - board.marks.getUint8(key(square));
+    return pushingThem
+      ? wide - marking(square)
+      : -wide - board.marks.getUint8(key(square));
   });
+}
+
+interface Marker {
+  defender: FieldPlayer;
+  carrier: FieldPlayer;
+}
+
+function readyCarrier(board: Board): FieldPlayer | undefined {
+  const carrier = carrierOf(board);
+  if (carrier?.teamId !== board.us || !standing(carrier)) return undefined;
+  const { turn, activePlayer } = board.gs.getState();
+  const acted =
+    turn.activatedPlayerIds.has(carrier.id) || activePlayer?.id === carrier.id;
+  return acted ? undefined : carrier;
+}
+
+function staysUp(
+  board: Board,
+  pending: PendingOf<"push-direction">,
+  defender: FieldPlayer
+) {
+  if (pending.resultType === "push") return true;
+  const attacker = board.everyone.find((p) => p.id === pending.attackerId);
+  return (
+    pending.resultType === "pow-dodge" &&
+    attacker !== undefined &&
+    blockFaces(board, { attacker, defender })["pow-dodge"].knockdown < 1
+  );
+}
+
+function soleMarker(
+  board: Board,
+  pending: PendingOf<"push-direction">
+): Marker | null {
+  const defender = board.theirs.find((p) => p.id === pending.defenderId);
+  const carrier = readyCarrier(board);
+  if (!defender || !carrier || !hasTackleZone(defender)) return null;
+  if (!staysUp(board, pending, defender)) return null;
+  const at = carrier.gridPosition;
+  const marks = distance(defender.gridPosition, at) === 1 ? 1 : 0;
+  return board.marks.getUint8(key(at)) > marks ? null : { defender, carrier };
+}
+
+const dodgeOut = (carrier: FieldPlayer) => {
+  const roll = d6(requiredRoll(carrier.stats.AG));
+  return hasSkill(carrier.skills, SkillType.DODGE) ? withReroll(roll) : roll;
+};
+
+function markingPrice(
+  board: Board,
+  pending: PendingOf<"push-direction">,
+  price: Pricing
+): (square: Square) => number {
+  const marker = price && soleMarker(board, pending);
+  if (!marker) return () => 0;
+  const c = price();
+  const { carrier } = marker;
+  const cost = (1 - dodgeOut(carrier)) * (c.turnover + c.w.ballLoss);
+  return (square) => (distance(square, carrier.gridPosition) === 1 ? cost : 0);
 }
 
 function wideness(board: Board, square: Square): number {
@@ -466,7 +545,7 @@ export function decide(args: DecideArgs): number | null {
     case "reroll":
       return rerollChoice(pending, candidates, skillPlans);
     case "push-direction":
-      return pushChoice(board, pending, candidates);
+      return pushChoice({ board, pending, candidates, price });
     case "follow-up":
       return followUpChoice(board, candidates);
     case "touchback":
