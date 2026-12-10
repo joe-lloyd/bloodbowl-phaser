@@ -2,8 +2,7 @@ import { getStandardRosterNames } from "../../../src/data/RosterTemplates";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { BUDGETS, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
 import type { Coach } from "../../../src/simulation/coach";
-import { rostersFor } from "../../../src/simulation/commands/fourSeat";
-import { runFourSeatMatch } from "../../../src/simulation/fourSeat";
+import { type FourRosters, runFourSeatMatch } from "../../../src/simulation/fourSeat";
 import { runMatch, seededFormat } from "../../../src/simulation/runMatch";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
@@ -30,6 +29,17 @@ export function pairingFor(seed: number): [RosterName, RosterName] {
   const home = seed % count;
   const away = (home + 1 + (Math.floor(seed / count) % (count - 1))) % count;
   return [ROSTERS[home] ?? RosterName.HUMAN, ROSTERS[away] ?? RosterName.ORC];
+}
+
+const seatsApart = (stride: number, count: number) =>
+  [1, 2, 3].every((seat) => (seat * stride) % count !== 0);
+
+export function deathbowlTableFor(seed: number): FourRosters {
+  const count = ROSTERS.length;
+  const strides = Array.from({ length: count - 1 }, (_, i) => i + 1).filter((stride) => seatsApart(stride, count));
+  const stride = strides[Math.floor(seed / count) % strides.length] ?? 1;
+  const at = (seat: number) => ROSTERS[(seed + seat * stride) % count] ?? RosterName.HUMAN;
+  return [at(0), at(1), at(2), at(3)];
 }
 
 const coachFor = (coach: CoverageCoach): Coach =>
@@ -88,7 +98,7 @@ async function twoTeamMatch({ gameType, coach, developed }: TwoTeamMatch, seed: 
 }
 
 async function deathbowlMatch(coach: CoverageCoach, seed: number): Promise<PlayedMatch> {
-  const rosters = rostersFor(seed);
+  const rosters = deathbowlTableFor(seed);
   const run = await runFourSeatMatch({
     seed,
     rosters,

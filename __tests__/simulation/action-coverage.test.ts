@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { mergeCoverage, readCoverage } from "../../scripts/coach/action-coverage/model";
+import { deathbowlTableFor } from "../../scripts/coach/action-coverage/play";
+import { getStandardRosterNames } from "../../src/data/RosterTemplates";
 import type { Candidate, DecisionPoint } from "../../src/simulation/candidates";
 import { createSimGame } from "../../src/simulation/runMatch";
 import { emptyUsage, watchMatch } from "../../src/simulation/telemetry";
@@ -29,6 +31,21 @@ describe("coverage files", () => {
     const planner = coverageFile({ seeds: [1], rosters });
     const pitch = coverageFile({ play: { coach: { level: "planner" }, teams: "starting", held: "pitch" }, seeds: [2], rosters });
     expect(() => mergeCoverage([planner, pitch])).toThrow("cannot merge");
+  });
+});
+
+describe("Deathbowl coverage tables", () => {
+  it("seats every roster equally often against a changing set of rivals", () => {
+    const names = getStandardRosterNames();
+    const first = Math.ceil(2_000_000 / names.length) * names.length;
+    const tables = Array.from({ length: names.length * 10 }, (_, i) => deathbowlTableFor(first + i));
+    const seats = (roster: RosterName) => tables.flat().filter((seated) => seated === roster).length;
+    const rivals = (roster: RosterName) => new Set(tables.filter((table) => table.includes(roster)).flat()).size - 1;
+    expect({
+      distinctTables: tables.every((table) => new Set(table).size === 4),
+      seatsPerRoster: [...new Set(names.map((roster) => seats(roster)))],
+      fewestRivals: Math.min(...names.map((roster) => rivals(roster))),
+    }).toEqual({ distinctTables: true, seatsPerRoster: [40], fewestRivals: 28 });
   });
 });
 
