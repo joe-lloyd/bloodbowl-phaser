@@ -4,7 +4,6 @@ import { SkillType, hasSkill } from "../../types/Skills";
 import { TeamSpecialRule, playerValue } from "../../types/Team";
 import { hasTeamSpecialRule } from "../../game/rules/teamAllegiance";
 import { bribesLeft } from "../../game/inducements/bribes";
-import { isBigGuy } from "../../game/rules/rosterLegality";
 import { FoulValidator } from "../../game/validators/FoulValidator";
 import { type Square, distance, key, neighbours, standing } from "./board";
 import type { Route } from "./routes";
@@ -263,12 +262,7 @@ function foulFrom({
 
 export function foulActivations(c: Context, fouler: Player): Activation[] {
   const { board } = c;
-  if (
-    !standing(fouler) ||
-    isBigGuy(fouler.keywords) ||
-    !c.available.get(fouler.id)?.has("foul")
-  )
-    return [];
+  if (!standing(fouler) || !c.available.get(fouler.id)?.has("foul")) return [];
   const routes = c.routes(fouler);
   const free = (s: Square) => {
     const occupant = board.occupant[key(s)];
