@@ -161,6 +161,7 @@ function mixPlan(hash: Hash, plan: RetainedPlan | undefined): void {
   mix(hash, intern(memo, plan.turn));
   mix(hash, intern(memo, plan.possession));
   mixValue(hash, "route" in intent ? intent.route?.chance : undefined);
+  mixValue(hash, plan.turnLeft);
 }
 
 export function positionKey(

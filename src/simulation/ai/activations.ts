@@ -453,6 +453,7 @@ interface ContinuationPlansArgs {
   blitzBlockUsed: boolean;
   available: Available;
   skillPlans?: boolean;
+  turnLeft: number | null;
 }
 
 function continuationBoards(board: Board, player: Player): Board[] {
@@ -475,16 +476,15 @@ export function continuationPlans(args: ContinuationPlansArgs): Activation[] {
   return lists.length === 1 ? (lists[0] ?? []) : bestPerPlan(lists);
 }
 
-function continuationOn({
+const continuationContext = ({
   board,
   w,
   player,
   action,
-  blitzBlockUsed,
   available,
   skillPlans = true,
-}: ContinuationPlansArgs): Activation[] {
-  const turn = context({
+}: ContinuationPlansArgs): Context =>
+  context({
     board: board,
     w: w,
     available: new Map([
@@ -493,8 +493,15 @@ function continuationOn({
     ]),
     skillPlans: skillPlans,
   });
+
+export const actorTurnLeft = (args: ContinuationPlansArgs): number =>
+  turnLeftFor(continuationContext(args), args.player);
+
+function continuationOn(args: ContinuationPlansArgs): Activation[] {
+  const { player, action, blitzBlockUsed, turnLeft } = args;
+  const turn = continuationContext(args);
   const options = continuationOptions({
-    c: forActivation(turn, player, turnLeftFor(turn, player)),
+    c: forActivation(turn, player, turnLeft ?? turnLeftFor(turn, player)),
     player: player,
     action: action,
     blitzBlockUsed: blitzBlockUsed,
