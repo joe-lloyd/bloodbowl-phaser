@@ -6,6 +6,7 @@ import { createHeadlessGame } from "../../src/headless/createHeadlessGame";
 import {
   createMatchSave,
   deserializeMatchSave,
+  restoreMatchSave,
   serializeMatchSave,
 } from "../../src/headless/serialization";
 import { SCENARIOS } from "../../src/data/scenarios";
@@ -36,7 +37,24 @@ function saveCurrent(
   });
 }
 
+function objectsIn(value: unknown, seen = new Set<object>()): Set<object> {
+  if (typeof value !== "object" || value === null || seen.has(value)) return seen;
+  seen.add(value);
+  for (const inner of Object.values(value)) objectsIn(inner, seen);
+  return seen;
+}
+
 describe("resumable match save", () => {
+  it("restores a save without sharing any object with it", () => {
+    const game = createHeadlessGame({ scenario: scrimmage, seed: 21 });
+    const save = saveCurrent(game);
+    const inSave = objectsIn(save);
+
+    const shared = [...objectsIn(restoreMatchSave(save))].filter((o) => inSave.has(o));
+
+    expect(shared).toEqual([]);
+  });
+
   it("round-trips through JSON without changing GameSnapshot", () => {
     const game = createHeadlessGame({ scenario: scrimmage, seed: 21 });
     const competition: CompetitionContext = {

@@ -435,8 +435,8 @@ export interface RestoredMatchSave {
   teams: SeatedTeams;
 }
 
-export function restoreMatchSave(value: MatchSave | string): RestoredMatchSave {
-  const save = deserializeMatchSave(value);
+export function restoreMatchSave(value: MatchSave): RestoredMatchSave {
+  const save = structuredClone(value);
   const teams = seatedTeams(save.teams.map((team) => structuredClone(team)));
   applySnapshotToTeams(save.snapshot, teams);
   return {
