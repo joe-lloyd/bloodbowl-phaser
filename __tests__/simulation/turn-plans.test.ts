@@ -173,16 +173,8 @@ const secure = (slowSkills: SkillType[]) => {
 
 type Game = ReturnType<typeof game>;
 
-const isActing = (subject: Game) =>
-  Boolean(subject.ctx.gameService.getState().activePlayer);
-
 const scored = (subject: Game) =>
   (subject.ctx.gameService.getState().score["team1"] ?? 0) > 0;
-
-async function stepWhileActing(subject: Game, coach: Coach, limit: number) {
-  for (let i = 0; i < limit && isActing(subject); i++)
-    await step(subject, coach);
-}
 
 async function stepUntilScore(subject: Game, coach: Coach, limit: number) {
   for (let i = 0; i < limit && !scored(subject); i++)
@@ -228,7 +220,7 @@ describe("retained turn plans", () => {
     ).toBeCloseTo(1225 / 1296, 12);
   });
 
-  it("takes a prepared receiver toward the end zone instead of back to the cage", async () => {
+  it("passes to a receiver in quick range rather than sending him to the end zone for a long pass", async () => {
     const subject = game({
       turn: 1,
       team1Placements: [
@@ -237,19 +229,16 @@ describe("retained turn plans", () => {
       ],
     });
     const coach = createPlannerCoach();
-    const declared = await step(subject, coach);
-    expect(declared.command).toMatchObject({
-      type: "declare-action",
-      playerId: "team1-player-2",
-      action: "move",
-    });
-    const moved = await step(subject, coach);
-    expect(moved.command).toMatchObject({
-      type: "move",
-      path: [{ x: 14 }],
-    });
-    await stepWhileActing(subject, coach, 7);
-    expect(fixtureValue(subject.ctx.teams[0].players[1]).gridPosition?.x).toBe(19);
+    const played = [];
+    for (let i = 0; i < 3; i++) {
+      const { command } = await step(subject, coach);
+      played.push(command);
+    }
+    expect(played).toMatchObject([
+      { type: "declare-action", playerId: "team1-player-1", action: "pass" },
+      { type: "move", path: [{ x: 10, y: 4 }] },
+      { type: "pass", x: 13, y: 5 },
+    ]);
   });
 
   it("chooses a useful Pass and Catch scoring transfer over non-scoring progress", async () => {

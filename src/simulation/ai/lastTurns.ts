@@ -84,9 +84,7 @@ function lastTurnsCarrier(c: Context): Player | null {
 }
 
 const ownRun = (c: Context, carrier: Player) =>
-  c.board.turnsLeft === 0
-    ? 0
-    : c.w.lastSetup * c.w.touchdown * runInChance(c, carrier);
+  c.w.lastSetup * c.w.touchdown * runInChance(c, carrier);
 
 const receiverDepth = (c: Context) => (c.board.turnsLeft === 0 ? 0 : 1);
 
@@ -239,15 +237,16 @@ function receiverValue(
   route: Route
 ): number {
   const there = { ...mate, gridPosition: route.to };
-  const gain = Math.max(0, deliveryGain(c, carrier, there) - covered);
-  if (c.board.turnsLeft > 0) return gamble(c, route.chance, gain);
-  const failed = c.turnover * c.w.lastTurnover + c.w.ownDown + covered;
+  const gain = deliveryGain(c, carrier, there);
+  if (c.board.turnsLeft > 0)
+    return gamble(c, route.chance, Math.max(0, gain - covered));
+  const failed = c.turnover * c.w.lastTurnover + c.w.ownDown;
   return route.chance * gain - (1 - route.chance) * failed;
 }
 
 function receiverPlan(c: Context, args: ReceiverArgs): Activation | null {
   const { board, w } = c;
-  const { mate } = args;
+  const { carrier, mate } = args;
   if (toGoal(board, mate.gridPosition) <= receiverDepth(c)) return null;
   let best: Activation | null = null;
   for (const route of c.plainRoutes(mate).values()) {
@@ -257,7 +256,12 @@ function receiverPlan(c: Context, args: ReceiverArgs): Activation | null {
     best = {
       player: mate,
       action: "move",
-      intent: { kind: "reposition", role: "deep", route },
+      intent: {
+        kind: "reposition",
+        role: "deep",
+        route,
+        ...(board.turnsLeft === 0 && { partner: carrier }),
+      },
       tier: tierFor(route.chance, w.safeMove, "handoff"),
       value,
       rolls: route.rolls,
@@ -278,7 +282,10 @@ const runners = (c: Context, carrier: Player) =>
 export function lastTurnReceivers(c: Context): Activation[] {
   const carrier = lastTurnsCarrier(c);
   if (!carrier) return [];
-  const covered = Math.max(coveredGain(c, carrier), ownRun(c, carrier));
+  const covered =
+    c.board.turnsLeft === 0
+      ? 0
+      : Math.max(coveredGain(c, carrier), ownRun(c, carrier));
   return runners(c, carrier).flatMap(
     (mate) => receiverPlan(c, { carrier, mate, covered }) ?? []
   );

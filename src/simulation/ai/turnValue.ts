@@ -13,6 +13,7 @@ import type { Context } from "./activationContext";
 interface Planned {
   action: ActionType;
   mates: readonly string[];
+  partners: readonly string[];
   value: number;
 }
 
@@ -78,11 +79,19 @@ function mateOf({ intent }: Activation): string | null {
   return "mate" in intent ? intent.mate.id : null;
 }
 
+function partnersOf({ intent }: Activation): string[] {
+  if (intent.kind === "throw-teammate") return [intent.mate.id];
+  if (intent.kind === "reposition" && intent.partner)
+    return [intent.partner.id];
+  return [];
+}
+
 function matesOf(plan: Activation): string[] {
-  const mate = mateOf(plan);
   const { intent } = plan;
   const launcher = intent.kind === "handoff" ? intent.launcher : null;
-  return [mate, launcher?.id ?? null].filter((id) => id !== null);
+  return [mateOf(plan), launcher?.id ?? null, ...partnersOf(plan)].filter(
+    (id) => id !== null
+  );
 }
 
 function onceActions(board: Board): ReadonlySet<ActionType> {
@@ -108,6 +117,7 @@ export function turnOf(
       list.map((plan) => ({
         action: plan.action,
         mates: matesOf(plan),
+        partners: partnersOf(plan),
         value: plan.value,
       })),
     ])
@@ -129,38 +139,61 @@ interface Keeping {
   keeps: (p: Planned) => boolean;
 }
 
-function withOnce(
+type Bits = ReadonlyMap<string, number>;
+
+function resourceBits(
+  { planned, once }: Pick<Turn, "planned" | "once">,
+  without: ReadonlySet<string>
+): Bits {
+  const partners = [...planned]
+    .filter(([id]) => !without.has(id))
+    .flatMap(([, list]) => list.flatMap((plan) => plan.partners))
+    .filter((partner) => !without.has(partner));
+  const names = new Set([...once, ...partners]);
+  return new Map([...names].map((name, index) => [name, 1 << index]));
+}
+
+const spends = (id: string, plan: Planned, bits: Bits): number =>
+  [id, plan.action, ...plan.partners].reduce(
+    (used, name) => used | (bits.get(name) ?? 0),
+    0
+  );
+
+function optionsOf(id: string, list: readonly Planned[], bits: Bits) {
+  const options = new Map([[0, 0]]);
+  for (const plan of list) {
+    const used = spends(id, plan, bits);
+    options.set(used, Math.max(options.get(used) ?? 0, plan.value));
+  }
+  return options;
+}
+
+function withOptions(
   best: ReadonlyMap<number, number>,
-  extra: readonly number[]
+  options: ReadonlyMap<number, number>
 ): Map<number, number> {
-  const next = new Map(best);
+  const next = new Map<number, number>();
   for (const [used, value] of best)
-    for (const [k, gain] of extra.entries()) {
-      const bit = 1 << k;
-      if (gain <= 0 || (used & bit) !== 0) continue;
-      next.set(used | bit, Math.max(next.get(used | bit) ?? 0, value + gain));
+    for (const [spent, gain] of options) {
+      if ((used & spent) !== 0) continue;
+      const at = used | spent;
+      next.set(at, Math.max(next.get(at) ?? 0, value + gain));
     }
   return next;
 }
 
 function kept(
-  { planned, once }: Pick<Turn, "planned" | "once">,
+  turn: Pick<Turn, "planned" | "once">,
   { without, keeps }: Keeping
 ): number {
-  const actions = [...once];
-  let sum = 0;
+  const bits = resourceBits(turn, without);
   let best = new Map([[0, 0]]);
-  for (const [id, list] of planned) {
+  for (const [id, list] of turn.planned) {
     if (without.has(id)) continue;
     const allowed = list.filter((p) => keeps(p));
-    const base = top(allowed, (p) => !once.has(p.action));
-    sum += base;
-    best = withOnce(
-      best,
-      actions.map((a) => top(allowed, (p) => p.action === a) - base)
-    );
+    best = withOptions(best, optionsOf(id, allowed, bits));
   }
-  return sum + Math.max(...best.values());
+  return Math.max(...best.values());
 }
 
 export const turnLeft = (turn: Turn, player: Player): number =>
@@ -168,14 +201,11 @@ export const turnLeft = (turn: Turn, player: Player): number =>
 
 function keptAfter(turn: Turn, plan: Activation): number {
   const used = turn.once.has(plan.action) ? plan.action : null;
-  const mate = mateOf(plan);
-  const thrown = plan.intent.kind === "throw-teammate" ? mate : null;
+  const named = new Set([plan.player.id, ...matesOf(plan)]);
   return kept(turn, {
-    without: new Set([plan.player.id, ...(thrown ? [thrown] : [])]),
+    without: new Set([plan.player.id, ...partnersOf(plan)]),
     keeps: (p) =>
-      p.action !== used &&
-      !p.mates.includes(plan.player.id) &&
-      (mate === null || !p.mates.includes(mate)),
+      p.action !== used && p.mates.every((mate) => !named.has(mate)),
   });
 }
 

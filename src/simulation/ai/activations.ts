@@ -123,7 +123,7 @@ export type Intent =
       target: Player;
       route: Route | null;
     }
-  | { kind: "reposition"; role: Role; route: Route }
+  | { kind: "reposition"; role: Role; route: Route; partner?: Player }
   | { kind: "punt"; aim: Square; route: Route | null }
   | { kind: "ball-and-chain"; aim: Square }
   | { kind: "fumblerooski"; aim: Square; receiver: Player }
