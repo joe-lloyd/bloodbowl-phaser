@@ -161,7 +161,7 @@ class Seeds:
         return idx
 
 
-def shipped(V, n, seeds):
+def shipped(V, n, seeds, T):
     k = len(V)
     total = np.zeros(k)
     count = np.zeros(k)
@@ -184,7 +184,7 @@ def shipped(V, n, seeds):
     alive = list(range(k))
     probe = min(PROBE, n)
     idx = play(alive, probe)
-    raw = V[:, idx]
+    raw = T[:, idx]
     if np.all(raw == raw[0:1, :]):
         return 0, used
     rnd = 0
@@ -199,12 +199,12 @@ def shipped(V, n, seeds):
     return (best if mean(best) > mean(0) else 0), used
 
 
-VARIANTS = {"shipped": ("Y", False), "luck": ("A", False), "luckd": ("D", False), "luckc": ("C", False), "even": ("Y", True), "both": ("A", True), "bothd": ("D", True), "bothc": ("C", True)}
+VARIANTS = {"shipped": ("Y", False, "Y"), "luck": ("A", False, "A"), "luckr": ("A", False, "Y"), "luckd": ("D", False, "D"), "luckc": ("C", False, "C"), "even": ("Y", True, "Y"), "both": ("A", True, "A"), "bothr": ("A", True, "Y"), "bothd": ("D", True, "D"), "bothc": ("C", True, "C")}
 
 
 def trials(s, variant, n, reps, rng, margins):
-    key, strat = VARIANTS[variant]
-    V, A = s[key], s["Y"]
+    key, strat, tie = VARIANTS[variant]
+    V, A, T = s[key], s["Y"], s[tie]
     total = A.sum(axis=1)
     hit = np.zeros(len(margins))
     regret = 0.0
@@ -212,7 +212,7 @@ def trials(s, variant, n, reps, rng, margins):
     fallback = 0
     for _ in range(reps):
         seeds = Seeds(rng, s["u0"], strat)
-        pick, used = shipped(V, n, seeds)
+        pick, used = shipped(V, n, seeds, T)
         rest = ~seeds.free
         truth = (total - A[:, rest].sum(axis=1)) / (~rest).sum()
         r = truth.max() - truth[pick]
