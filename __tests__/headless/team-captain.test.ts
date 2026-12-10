@@ -36,39 +36,7 @@ const scenario: Scenario = {
   },
 };
 
-async function rerollFailedPickup(game: HeadlessGame, after: number[]) {
-  const mover = game.ctx.teams[0].players[0];
-  forceDice(game.ctx.rng, [1, ...after]);
-  await game.execute({
-    type: "declare-action",
-    playerId: fixtureValue(mover).id,
-    action: "move",
-  });
-  const moved = await game.execute({
-    type: "move",
-    playerId: fixtureValue(mover).id,
-    path: [{ x: 5, y: 5 }],
-  });
-  expect(moved.pendingDecision).toMatchObject({
-    type: "reroll",
-    sources: ["team"],
-  });
-  const rerolled = await game.execute({
-    type: "use-reroll",
-    accept: true,
-    source: "team",
-  });
-  const captainRolls = diceRollTotals(
-    rerolled.events,
-    (rollType) => rollType === "Team Captain"
-  );
-  return { captainRolls, rerolled };
-}
-
-const rerollsLeft = (game: HeadlessGame) =>
-  teamRerollsLeft(game.ctx.gameService.getState(), game.ctx.teams[0]);
-
-describe("the Team Captain's free Team Re-roll", () => {
+describe("the Team Captain in a match", () => {
   it("gives the Captain Pro for the game", () => {
     const game = new HeadlessGame({ scenario, seed: 1 });
     expect(
@@ -76,49 +44,30 @@ describe("the Team Captain's free Team Re-roll", () => {
     ).toBe(true);
   });
 
-  it("keeps the Team Re-roll on a natural 6", async () => {
+  it("spends a Team Re-roll with the Captain on the pitch and rolls no Captain D6", async () => {
     const game = new HeadlessGame({ scenario, seed: 1 });
-    const { captainRolls } = await rerollFailedPickup(game, [6, 6]);
-
-    expect(captainRolls).toEqual([6]);
-    expect(rerollsLeft(game)).toBe(1);
-
-    expect(
-      game.ctx.gameService.getRerollArbiter().teamRerollAvailable("team1")
-    ).toBe(false);
-  });
-
-  it("spends the Team Re-roll on anything else", async () => {
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    const { captainRolls } = await rerollFailedPickup(game, [5, 6]);
-
-    expect(captainRolls).toEqual([5]);
-    expect(rerollsLeft(game)).toBe(0);
-  });
-
-  it("rolls nothing while the Captain is off the pitch", async () => {
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    movePlayerToBox(fixtureValue(game.ctx.teams[0].players[1]), {
-      box: "reserves",
+    const mover = fixtureValue(game.ctx.teams[0].players[0]);
+    forceDice(game.ctx.rng, [1, 6]);
+    await game.execute({
+      type: "declare-action",
+      playerId: mover.id,
+      action: "move",
     });
-    const { captainRolls } = await rerollFailedPickup(game, [6]);
+    await game.execute({
+      type: "move",
+      playerId: mover.id,
+      path: [{ x: 5, y: 5 }],
+    });
+    const rerolled = await game.execute({
+      type: "use-reroll",
+      accept: true,
+      source: "team",
+    });
 
-    expect(captainRolls).toEqual([]);
-    expect(rerollsLeft(game)).toBe(0);
-  });
-
-  it("keeps a free re-roll through a save", async () => {
-    const game = new HeadlessGame({ scenario, seed: 1 });
-    await rerollFailedPickup(game, [6, 6]);
-
-    const resumed = new HeadlessGame({ matchSave: game.matchSave() });
-
+    expect(diceRollTotals(rerolled.events, () => true)).toEqual([6]);
     expect(
-      teamRerollsLeft(resumed.ctx.gameService.getState(), resumed.ctx.teams[0])
-    ).toBe(1);
-    expect(fixtureValue(resumed.ctx.teams[0].players[1]).teamCaptain).toBe(
-      true
-    );
+      teamRerollsLeft(game.ctx.gameService.getState(), game.ctx.teams[0])
+    ).toBe(0);
   });
 });
 

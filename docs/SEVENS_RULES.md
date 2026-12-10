@@ -416,7 +416,7 @@ Team Captain with a Team Mascot does not apply.
 
 | ID | Rule | Status |
 | --- | --- | --- |
-| T1 | Team Captain (Human, Orc): when drafting, name any player except a Big Guy. The Captain gains Pro at no extra cost. While the Captain is on the pitch, each Team Re-roll the team uses rolls a D6, and a natural 6 makes it free. The Captain must be set up at the start of a Drive if able. | ok |
+| T1 | Team Captain (Human, Orc): when drafting, name any player except a Big Guy. The Captain gains Pro at no extra cost. The Captain must be set up at the start of a Drive if able. The November 2026 errata drops the rulebook's D6 for a free Team Re-roll while the Captain is on the pitch. | ok |
 | T2 | Team Captain replacement (May 2026 errata): a team whose Captain leaves its roster may appoint a new one during the Pre-game Sequence of its next League Fixture. | ok |
 | T3 | Bribery and Corruption: once per game, an Argue the Call roll of 1 may be re-rolled. Bribes cost 50,000 (L3). | ok |
 | T4 | Favoured of: a roster with a choice picks one alignment when drafting and keeps it. Chaos Chosen may pick Hashut, Khorne, Nurgle, Slaanesh, Tzeentch or Undivided. Chaos Renegades pick from the same list without Hashut. | ok |
@@ -428,10 +428,6 @@ this:
 - The Captain's title lives on the player, as the Veteran's does, so
   saves, the online lobby and match snapshots carry it. A saved Captain
   is given Pro again on load. A Captain may also be the Veteran.
-- The Captain's D6 is rolled every time, because a free re-roll has no
-  downside. A free re-roll is still the team's one Team Re-roll for that
-  turn. "On the pitch" means on a pitch square, Prone and Stunned
-  included, as the Leader Re-roll counts it.
 - A custom formation that leaves out an available Captain gives the
   Captain its last square. A built-in formation always fields the
   Captain, in the square whose role suits them best. The set-up checklist shows the Captain, and

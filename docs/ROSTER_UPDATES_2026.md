@@ -222,11 +222,14 @@ Rule changes:
 - Prayers to Nuffle cost 25,000. The errata raises the eleven-a-side price
   from 10,000 to 25,000. Spike! Journal 22 prices the Sevens D8 table at
   5,000 under rule L3, and the owner chose to follow the errata's price.
+- Team Captain loses its free Team Re-roll. The errata rewrites the rule's
+  second paragraph, and the new text keeps Pro and the replacement rule
+  but drops the D6 that made a Team Re-roll free on a natural 6 while the
+  Captain was on the pitch. The Captain still must be set up if able.
 
 Already in place: modified results may go below 1, a pass or hand-off that
 ends with the other team is a Turnover, Prone players may declare Punt and
-Hypnotic Gaze, Ball & Chain ignores Chomped, and the Team Captain wording
-matches.
+Hypnotic Gaze, and Ball & Chain ignores Chomped.
 
 Every FAQ answer was checked as well. One answer changed since May and
 needed a fix: Grab still stops the target's Sidestep during a Blitz, although

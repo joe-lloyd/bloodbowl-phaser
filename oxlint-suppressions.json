@@ -3752,7 +3752,7 @@
   },
   "src/testing/cases/team-special-rules.ts": {
     "typescript/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     }
   },
   "src/testing/diagnostics/bundle.ts": {
