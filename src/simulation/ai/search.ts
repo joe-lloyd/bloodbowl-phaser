@@ -347,9 +347,40 @@ interface SearchCoachOptions {
   handOver?: HandOverValue;
 }
 
+interface TimeBank {
+  turn: string;
+  savedMs: number;
+}
+
 interface SearchEnvironment {
   budget: SearchBudget;
   playouts: Playouts;
+  bank: TimeBank;
+}
+
+function turnOf(game: HeadlessGame): string {
+  const { turn } = game.ctx.gameService.getState();
+  return `${String(turn.isHalf2)}:${String(turn.turnNumber)}:${turn.teamId}`;
+}
+
+function openTurn(bank: TimeBank, game: HeadlessGame): void {
+  const turn = turnOf(game);
+  if (bank.turn === turn) return;
+  bank.turn = turn;
+  bank.savedMs = 0;
+}
+
+function deadlineOf(
+  { budget, bank }: SearchEnvironment,
+  startedAt: number
+): number | undefined {
+  if (budget.deadlineMs === undefined) return undefined;
+  return startedAt + budget.deadlineMs + Math.min(bank.savedMs, budget.deadlineMs);
+}
+
+function closeSearch({ budget, bank }: SearchEnvironment, startedAt: number): void {
+  if (budget.deadlineMs === undefined) return;
+  bank.savedMs = Math.max(0, bank.savedMs + budget.deadlineMs - (Date.now() - startedAt));
 }
 
 interface SearchContext {
@@ -465,12 +496,28 @@ function bestOf<T>(alive: ScoredOption<T>[], baseline: ScoredOption<T>): T {
 async function searchAmong<T extends SearchOption>(
   context: SearchContext,
   options: readonly [T, ...T[]],
-  { budget, playouts }: SearchEnvironment
+  environment: SearchEnvironment
 ): Promise<T> {
-  const deadlineAt =
-    budget.deadlineMs === undefined
-      ? undefined
-      : Date.now() + budget.deadlineMs;
+  const startedAt = Date.now();
+  try {
+    return await searchUntil(context, options, {
+      ...environment,
+      deadlineAt: deadlineOf(environment, startedAt),
+    });
+  } finally {
+    closeSearch(environment, startedAt);
+  }
+}
+
+async function searchUntil<T extends SearchOption>(
+  context: SearchContext,
+  options: readonly [T, ...T[]],
+  {
+    budget,
+    playouts,
+    deadlineAt,
+  }: SearchEnvironment & { deadlineAt: number | undefined }
+): Promise<T> {
   const base = context.rng.int(2_147_483_647);
   let sampleAt = 0;
   const play: PlaySamples<T> = async (alive, count) => {
@@ -576,6 +623,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     weights,
     environment: {
       budget: options.budget,
+      bank: { turn: "", savedMs: 0 },
       playouts:
         options.playouts ??
         playoutsHere(
@@ -590,6 +638,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     async choose(context: CoachContext): Promise<CoachChoice> {
       const { game, point } = context;
       game.keepForks();
+      openTurn(search.environment.bank, game);
       if (point.phase !== GamePhase.PLAY) return search.policy.choose(context);
       if (point.pending) return answerSearch(context, search);
       if (game.ctx.gameService.getState().activePlayer)

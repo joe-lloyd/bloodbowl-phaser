@@ -643,3 +643,29 @@ describe("the rounds of a search", () => {
     expect(choice).toBe(roles.leader);
   });
 });
+describe("the time bank of a turn", () => {
+  const ALLOWANCE = 10_000;
+
+  it("lends a search the time earlier searches of its turn saved, at most one allowance more", async () => {
+    const { context } = await declaration();
+    const deadlines: number[] = [];
+    const coach = createSearchCoach({
+      budget: { samples: 4, options: 4, deadlineMs: ALLOWANCE },
+      playouts: ({ indices, seeds, deadlineAt }) => {
+        deadlines.push(fixtureValue(deadlineAt));
+        return Promise.resolve(seeds.map(() => indices.map(() => 0)));
+      },
+    });
+    const allowances = async () => {
+      deadlines.length = 0;
+      const startedAt = Date.now();
+      await coach.choose(context);
+      return Math.round((fixtureValue(deadlines[0]) - startedAt) / ALLOWANCE);
+    };
+
+    const sameTurn = [await allowances(), await allowances(), await allowances()];
+    context.game.ctx.gameService.getState().turn.turnNumber++;
+
+    expect([...sameTurn, await allowances()]).toEqual([1, 2, 2, 1]);
+  });
+});
