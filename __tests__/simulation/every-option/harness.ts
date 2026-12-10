@@ -18,6 +18,7 @@ import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { BUDGETS, createSearchCoach } from "../../../src/simulation/ai/search";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import type { MatchFormat } from "../../../src/game/variants/activeMatch";
 
 const GAPS =
   "https://github.com/joe-lloyd/bloodbowl-phaser/issues/281#issuecomment-7454334711";
@@ -43,9 +44,14 @@ type Level = (typeof LEVELS)[number]["level"];
 
 type Setup = Pick<ScenarioSetup, "team1Placements"> & Partial<ScenarioSetup>;
 
-export function board(setup: Setup, seed = 1): HeadlessGame {
+export function board(
+  setup: Setup,
+  seed = 1,
+  format?: MatchFormat
+): HeadlessGame {
   const subject = new HeadlessGame({
     seed,
+    ...(format && { format }),
     scenario: {
       id: "every-option",
       name: "Every option",

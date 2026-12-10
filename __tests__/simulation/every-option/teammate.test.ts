@@ -49,6 +49,29 @@ const throws =
     ...more,
   });
 
+function pastTheStalls() {
+  const subject = board(
+    {
+      turn: 6,
+      team1Placements: [
+        at(0, [14, 12], { skills: [S.THROW_TEAM_MATE], stats: TROLL }),
+        at(2, [15, 12], {
+          hasBall: true,
+          skills: [S.RIGHT_STUFF, S.DODGE],
+          stats: { ...GOBLIN, MA: 3 },
+        }),
+        at(3, [12, 10]),
+      ],
+      team2Placements: [at(0, [3, 7]), at(1, [18, 13])],
+    },
+    1,
+    { gameType: "gutter-bowl", venue: "gutter-street" }
+  );
+  subject.ctx.gameService.seedTurnCounts(6);
+  subject.ctx.gameService.getState().turn.isHalf2 = true;
+  return subject;
+}
+
 const SMALL_EDGE =
   "the edge is smaller than the noise of Hard at the lab's four samples";
 
@@ -100,6 +123,11 @@ const CASES: OptionCase[] = [
     board: strongThrowers([S.BULLSEYE], []),
     wants: throws(0),
     plannerOnly: SMALL_EDGE,
+  },
+  {
+    name: "throws a carrier over the market stalls in Gutter Bowl to score",
+    board: pastTheStalls,
+    wants: throws(0),
   },
   {
     name: "throws with the thrower who is not Always Hungry",
