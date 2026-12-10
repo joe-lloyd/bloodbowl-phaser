@@ -278,11 +278,16 @@ const CASES: OptionCase[] = [
   },
   replaces("chainsaw", { skills: [S.CHAINSAW] }),
   replaces("breatheFire", { skills: [S.BREATHE_FIRE] }),
-  replaces("vomit", {
-    skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW],
-    ST: 5,
-    target: wardancer([11, 5]),
-  }),
+  {
+    ...replaces("vomit", {
+      skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW],
+      ST: 5,
+      target: wardancer([11, 5]),
+    }),
+    gap: {
+      Hard: "400 playouts put vomit 0.006 ahead of a block, inside the noise of 4 samples",
+    },
+  },
   replaces("chomp", {
     skills: [S.MONSTROUS_MOUTH],
     target: at(0, [11, 5], {
@@ -300,6 +305,9 @@ const CASES: OptionCase[] = [
     }),
     wants: (subject) =>
       declared(ourId(subject, 0), "blitz", { blockReplacement: "vomit" }),
+    gap: {
+      Hard: "400 playouts put stepping away 0.013 ahead of the vomit blitz and a plain blitz 0.006 behind it",
+    },
   },
   {
     name: "gazes the sideline carrier before the blitz",
