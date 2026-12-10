@@ -342,9 +342,6 @@ const CASES: OptionCase[] = [
     board: razzleBoard,
     wants: (subject) =>
       declared(ourId(subject, 0), "block", { razzleDazzle: true }),
-    gap: {
-      Hard: "Hard's declare search takes the plain declaration and never asks whether to add Razzle-Dazzle",
-    },
   },
 ];
 
