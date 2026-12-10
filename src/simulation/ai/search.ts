@@ -363,11 +363,11 @@ function turnOf(game: HeadlessGame): string {
   return `${String(turn.isHalf2)}:${String(turn.turnNumber)}:${turn.teamId}`;
 }
 
-function openTurn(bank: TimeBank, game: HeadlessGame): void {
+function openTurn({ budget, bank }: SearchEnvironment, game: HeadlessGame): void {
   const turn = turnOf(game);
   if (bank.turn === turn) return;
   bank.turn = turn;
-  bank.savedMs = 0;
+  bank.savedMs = budget.deadlineMs ?? 0;
 }
 
 function deadlineOf(
@@ -638,7 +638,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     async choose(context: CoachContext): Promise<CoachChoice> {
       const { game, point } = context;
       game.keepForks();
-      openTurn(search.environment.bank, game);
+      openTurn(search.environment, game);
       if (point.phase !== GamePhase.PLAY) return search.policy.choose(context);
       if (point.pending) return answerSearch(context, search);
       if (game.ctx.gameService.getState().activePlayer)
