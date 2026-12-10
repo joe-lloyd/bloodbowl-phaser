@@ -99,6 +99,7 @@ interface ScorePlayoutArgs {
   memo?: PlayoutMemo | undefined;
   deadlineAt?: number | undefined;
   handOver?: HandOverValue | undefined;
+  onDice?: ((game: HeadlessGame) => void) | undefined;
 }
 
 export type HandOverValue = (board: Board) => number | null;
@@ -118,10 +119,12 @@ export async function scorePlayout({
   memo,
   deadlineAt,
   handOver,
+  onDice,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
+  onDice?.(game);
   const startScore = { ...game.ctx.gameService.getState().score };
   const first = await enumerateDecision(game, null);
   const opening = first.candidates[index];
