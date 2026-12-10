@@ -52,7 +52,7 @@ Limitations: one frozen scripted opponent, fixed skill inventories, no induced l
 python3 -B scripts/coach/policy-study/score.py sim-results/sevens/report sim-results/street/report
 ```
 
-It prints the pooled change in points share, a line per game type and per team-feature bucket, the roster lines as a diagnostic and a verdict. Each interval resamples whole blocks 2,000 times with seed 7. The pooled and game-type lines give half the candidate-minus-frozen gap, which is the change in points share. Bucket and roster lines give the whole gap between the candidate's games with those teams and the frozen coach's games with them, as `ci.py` did.
+It prints the pooled change in points share net of dice luck, a line per game type, the same two lines plain, a line per team-feature bucket, the roster lines as a diagnostic and a verdict. Every line but the plain ones is net of luck, and the verdict reads them. Each interval resamples whole blocks 2,000 times with seed 7. The pooled and game-type lines give half the candidate-minus-frozen gap, which is the change in points share. Bucket and roster lines give the whole gap between the candidate's games with those teams and the frozen coach's games with them, as `ci.py` did.
 
 The buckets come from each team's players at kick-off, never from its roster name. `report.py` writes the features into `team-games.csv`. For a report made before that, `score.py` reads them from the report's `manifest.json`. The thresholds split the 1,344 teams of the lab inventory, 336 in each of the four game types, into buckets of about equal size:
 
@@ -71,7 +71,7 @@ Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the 
 
 ## Score net of dice luck
 
-`score.py --luck` is optional for now. With it, every line and the verdict are luck-adjusted, so run `score.py` once without it as well: the ship rule still reads the plain score while labs build a record.
+The ship rule reads the net-of-luck line (owner, 10 Dec 2026). `score.py` takes the luck off with the weights in `luck-weights.json`; `--luck FILE` names other weights. It prints the plain pooled and game-type lines under the judged ones. A report saved before games recorded their luck has no luck columns, so `score.py` refuses it; `--plain` judges it on the plain line.
 
 Every roll's chance of success is known before it lands, so successes minus chance average zero whatever either coach does. A weighted sum of those terms can come off each game's result without biasing the change, whatever the weights. Mirrored pairs already cancel luck until the coaches first differ, and this removes part of the noise after that.
 
@@ -85,7 +85,23 @@ Every roll's chance of success is known before it lands, so successes minus chan
 
 ## Stop a lab early
 
-`score.py --stop` reports where a sequential rule would have stopped: a look every 5 pairs of each game type, in hash order, from 20 pairs in all. It stops once the chance that the full run ends at or above zero is over 95% or under 5%, reading the full run as normal around today's change with spread `se * sqrt(1 - t)`, where `t` is the share of pairs played. It changes nothing on its own.
+A lab stops once the sign of its full run is clear (owner, 10 Dec 2026). It plays its pairs in look order and looks every 5 pairs of each game type, from 20 pairs in all. It stops once the chance that the full run ends at or above zero is over 95% or under 5%, reading the full run as normal around the current change with spread `se * sqrt(1 - t)`, where `t` is the share of pairs played. The verdict then reads only the pairs played.
+
+Look order sorts the pairs by a salted SHA-256 of their ids. The bare hash is the one `schedule.ts` uses to pick the depleted pairs, which put every depleted pair at the front of a look.
+
+`score.py --stop` applies the rule. On a finished lab it replays the looks and judges the pairs played up to its stop, as the live lab would have. `--pairs N` gives the full run's pairs per game type while a lab is still playing. The last line then says `stops`, `play on` or `no stop`. `keep.py` writes each look's keep file for `shard.mjs`, from the job list that `shard.mjs` reads. Every stage that judges a verdict plays this way. A pilot is the looks to 10 pairs, and its full run carries on from there in the same run folders. A lab of one game type has no look before 20 pairs, so its loop starts at 20:
+
+```sh
+for pairs in 5 10 15 20 25 30 35 39; do
+  python3 -B scripts/coach/policy-study/keep.py all-ids.txt $pairs > keep-$pairs.txt
+  # each game type: node shard.mjs all-ids.txt keep-$pairs.txt runs/<type> -- tsx scripts/coach/policy-study/run.ts ...
+  # each game type: merge.py --subset look-$pairs/merged/<type> runs/<type>, then report.py into look-$pairs/reports/<type>
+  python3 -B scripts/coach/policy-study/score.py look-$pairs/reports/* --stop --pairs 39 > look-$pairs/score.txt
+  grep -q '^stopping rule: play on' look-$pairs/score.txt || break
+done
+```
+
+Replayed on the full Hard runs of 9 and 10 December, the rule stopped B2 after 25 of 39 pairs, the Street Bowl round 3 and round 7 labs after 20 and 35, and the 1,200-game standing run after 20 of 150. None of their verdicts changed. B1b passed on the plain line and fails net of luck, with Beach Bowl wholly below zero.
 
 ## Checks
 

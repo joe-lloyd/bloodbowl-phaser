@@ -9,7 +9,7 @@ from pathlib import Path
 
 from report import team_features
 from luck import fit
-from score import bucket_of, score
+from score import bucket_of, look_order, score
 
 TEAMS = {
     "Slow": {"mean_ma": 4.0, "mean_st": 3.0, "mean_av": 9.0, "dodge_share": 0.0,
@@ -118,7 +118,8 @@ class RuleTest(unittest.TestCase):
     def test_the_command_line_prints_the_replication_rosters(self):
         lab = write_report(self.root / "lab", 60)
         script = Path(__file__).with_name("score.py")
-        out = subprocess.run([sys.executable, str(script), str(lab)], capture_output=True, text=True, check=True)
+        out = subprocess.run([sys.executable, str(script), str(lab), "--plain"], capture_output=True, text=True,
+                             check=True)
         lines = out.stdout.splitlines()
         self.assertEqual(lines[0], "pooled games=120 change=+0.00 [+0.00, +0.00] "
                                    "(points share, half of cand-minus-frozen)")
@@ -173,13 +174,13 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(bucket(result, "mean_ma:high")["rosters"], ["Fast"])
 
 
-def write_luck_report(folder, games, digest="lab"):
+def write_luck_report(folder, games, digest="lab", blocks=None):
     """One game a block: (candidate points, candidate Dodge luck), and the frozen side holds the opposite."""
     folder.mkdir(parents=True)
     rows = []
-    for b, (points, luck) in enumerate(games):
+    for b, (points, luck) in zip(blocks or [f"b{i}" for i in range(len(games))], games):
         for side, policy, own, mine in ((0, "candidate", points, luck), (1, "frozen", 1 - points, -luck)):
-            rows.append({"game": f"g{b}", "block": f"b{b}", "policy": policy, "roster": "Slow", "variant": "Slow",
+            rows.append({"game": f"g{b}", "block": b, "policy": policy, "roster": "Slow", "variant": "Slow",
                          "side": side, "points": own, "game_type": "sevens", **TEAMS["Slow"], "luck:Dodge": mine})
     with (folder / "team-games.csv").open("w", newline="") as out:
         writer = csv.DictWriter(out, list(rows[0]))
@@ -225,12 +226,57 @@ class LuckTest(unittest.TestCase):
         self.assertEqual((raw["high"], raw["stands"]), (-1.0, True))
         self.assertEqual((adjusted["change"], adjusted["high"], adjusted["stands"]), (0.0, 0.0, False))
 
-    def test_a_clear_winner_stops_at_the_first_look_and_a_null_change_runs_on(self):
-        winner = score([write_luck_report(self.root / "win", [(1, 0)] * 40)], stop=True)["stop"]
-        null = score([write_luck_report(self.root / "null", self.games)], stop=True)["stop"]
-        self.assertEqual((winner["stopped"], winner["pairs"], winner["blocksPlayed"], winner["notBelowZero"]),
-                         (True, 20, 20, True))
-        self.assertEqual((null["stopped"], null["blocksPlayed"], null["fullNotBelowZero"]), (False, 40, True))
+    def test_a_clear_winner_stops_at_the_first_look_and_every_line_reads_those_pairs(self):
+        winner = score([write_luck_report(self.root / "win", [(1, 0)] * 40)], stop=True)
+        null = score([write_luck_report(self.root / "null", [(0.5, 0)] * 40)], stop=True)
+        self.assertEqual((winner["stop"]["stopped"], winner["stop"]["pairs"], winner["stop"]["notBelowZero"]),
+                         (True, 20, True))
+        self.assertEqual((winner["pooled"]["games"], winner["gameTypes"][0]["games"], winner["verdict"]),
+                         (20, 20, "passes"))
+        self.assertEqual((null["stop"]["stopped"], null["stop"]["blocksPlayed"], null["stop"]["complete"]),
+                         (False, 40, True))
+        self.assertEqual(null["pooled"]["games"], 40)
+
+    def test_the_command_line_judges_net_of_luck_and_prints_the_plain_line(self):
+        lab = write_luck_report(self.root / "lab", [(0, -1.0)] * 20 + [(0.5, 0.0)] * 20)
+        weights = self.root / "weights.json"
+        weights.write_text(json.dumps({"labs": [], "weights": {"Dodge": 0.25}}))
+        script = Path(__file__).with_name("score.py")
+        out = subprocess.run([sys.executable, str(script), str(lab), "--luck", str(weights)], capture_output=True,
+                             text=True, check=True)
+        lines = out.stdout.splitlines()
+        self.assertEqual(lines[0], "pooled games=40 change=+0.00 [+0.00, +0.00] "
+                                   "(points share, half of cand-minus-frozen, net of luck)")
+        self.assertEqual(lines[2], "plain pooled games=40 change=-25.00 [-32.50, -17.50] "
+                                   "(before luck comes off, not judged)")
+        self.assertEqual(lines[-1], "verdict: passes")
+
+    def test_the_command_line_refuses_a_report_without_luck_unless_told_plain(self):
+        lab = write_report(self.root / "lab", 8)
+        script = Path(__file__).with_name("score.py")
+        out = subprocess.run([sys.executable, str(script), str(lab)], capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stdout), (1, ""))
+        self.assertIn("no luck columns; rebuild it with report.py --luck, or judge it with --plain", out.stderr)
+
+    def test_a_lab_played_look_by_look_from_keep_files_stops_where_its_replay_does(self):
+        names = look_order([f"b{i}" for i in range(40)])
+        results = [(1 - i % 2, 0) for i in range(20)] + [(1, 0)] * 20
+        replay = score([write_luck_report(self.root / "full", results, blocks=names)], stop=True)
+        jobs = self.root / "all-ids.txt"
+        jobs.write_text("".join(f"b{i}-{leg}\n" for i in range(40) for leg in range(8)))
+        keep = Path(__file__).with_name("keep.py")
+        looks = []
+        for pairs in (20, 25, 30):
+            out = subprocess.run([sys.executable, str(keep), str(jobs), str(pairs)], capture_output=True, text=True,
+                                 check=True, cwd=keep.parent)
+            kept = out.stdout.split()
+            played = [results[names.index(b)] for b in kept]
+            live = score([write_luck_report(self.root / f"look-{pairs}", played, blocks=kept)], stop=True, pairs=40)
+            looks.append((pairs, live["stop"]["stopped"], live["stop"]["complete"]))
+        self.assertEqual(looks, [(20, False, False), (25, False, False), (30, True, False)])
+        self.assertEqual((replay["stop"]["pairs"], replay["stop"]["blocksPlayed"], replay["stop"]["blocks"]), (30, 30, 40))
+        self.assertEqual((live["pooled"], live["verdict"], live["stop"]["looks"]),
+                         (replay["pooled"], replay["verdict"], replay["stop"]["looks"]))
 
 
 if __name__ == "__main__":
