@@ -10,6 +10,7 @@ import { evaluate, features, FEATURES } from "../../../src/simulation/ai/evaluat
 import { createPlayoutMemo, type PlayoutMemo } from "../../../src/simulation/ai/playoutMemo";
 import {
   BUDGETS,
+  type PlayoutScore,
   type Playouts,
   createSearchCoach,
   scorePlayout,
@@ -74,7 +75,7 @@ function loggingPlayouts(shard: Shard): Playouts {
     const jobs = seeds.flatMap((seed) =>
       indices.map((index, k) => ({ seed, index, openingPlan: plans?.[k] }))
     );
-    const scores: number[] = [];
+    const scores: PlayoutScore[] = [];
     for (const job of jobs) {
       const seen: Capture[] = [];
       const handOver = (board: Board) => {
@@ -82,7 +83,7 @@ function loggingPlayouts(shard: Shard): Playouts {
         return null;
       };
       const score = await scorePlayout({ root, us, memo, handOver, ...job });
-      for (const one of seen) record(shard, one, score);
+      for (const one of seen) record(shard, one, score.plain);
       scores.push(score);
     }
     return seeds.map((_, s) =>

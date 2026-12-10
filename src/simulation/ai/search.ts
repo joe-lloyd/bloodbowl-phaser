@@ -23,6 +23,7 @@ import {
   travels,
 } from "./planner";
 import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
+import { watchLuck } from "./playoutLuck";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
@@ -118,10 +119,11 @@ export async function scorePlayout({
   memo,
   deadlineAt,
   handOver,
-}: ScorePlayoutArgs): Promise<number> {
+}: ScorePlayoutArgs): Promise<PlayoutScore> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
+  const luck = watchLuck(game, us);
   const startScore = { ...game.ctx.gameService.getState().score };
   const first = await enumerateDecision(game, null);
   const opening = first.candidates[index];
@@ -139,7 +141,7 @@ export async function scorePlayout({
     deadlineAt,
     handOver,
   });
-  return cut ?? evaluate(readBoard(game, us), evaluation);
+  return { plain: cut ?? evaluate(readBoard(game, us), evaluation), luck: luck() };
 }
 
 interface PlayoutStep {
@@ -301,7 +303,12 @@ export interface PlayoutRound {
   deadlineAt?: number;
 }
 
-export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
+export interface PlayoutScore {
+  plain: number;
+  luck: number;
+}
+
+export type Playouts = (round: PlayoutRound) => Promise<PlayoutScore[][]>;
 
 function playoutsHere(
   w: Weights,
@@ -312,9 +319,9 @@ function playoutsHere(
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
     let memo = memos.get(root);
     if (!memo) memos.set(root, (memo = createPlayoutMemo()));
-    const rows: number[][] = [];
+    const rows: PlayoutScore[][] = [];
     for (const seed of seeds) {
-      const row: number[] = [];
+      const row: PlayoutScore[] = [];
       for (const [k, index] of indices.entries()) {
         if (pastDeadline(deadlineAt)) return rows;
         row.push(
@@ -395,14 +402,14 @@ function contenders<T>(
 
 function addRoundScores(
   alive: Pick<ScoredOption<unknown>, "total" | "count">[],
-  rows: number[][]
+  rows: PlayoutScore[][]
 ): void {
   for (const row of rows)
     for (const [column, option] of alive.entries()) {
       const score = row[column];
       if (score === undefined)
         throw new RangeError("Playout result omitted an option score");
-      option.total += score;
+      option.total += score.plain - score.luck;
       option.count++;
     }
 }
@@ -427,13 +434,13 @@ function playoutRound(
 
 const PROBE_SAMPLES = 2;
 
-const allTied = (rows: number[][]) =>
-  rows.every((row) => row.every((score) => score === row[0]));
+const allTied = (rows: PlayoutScore[][]) =>
+  rows.every((row) => row.every(({ plain }) => plain === row[0]?.plain));
 
 type PlaySamples<T> = (
   alive: ScoredOption<T>[],
   count: number
-) => Promise<number[][] | null>;
+) => Promise<PlayoutScore[][] | null>;
 
 interface Rounds<T> {
   play: PlaySamples<T>;

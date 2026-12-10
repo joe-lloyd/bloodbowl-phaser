@@ -46,10 +46,10 @@ interface Sampling {
 async function playouts({ root, options, seeds }: Sampling): Promise<number[][]> {
   const columns = options.map((): number[] => []);
   for (const seed of seeds)
-    for (const [k, { index, activation }] of options.entries())
-      columns[k]?.push(
-        await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation })
-      );
+    for (const [k, { index, activation }] of options.entries()) {
+      const { plain } = await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation });
+      columns[k]?.push(plain);
+    }
   return columns;
 }
 

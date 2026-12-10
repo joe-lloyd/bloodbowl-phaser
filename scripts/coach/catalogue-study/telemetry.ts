@@ -14,7 +14,7 @@ import { SkillType, hasSkill } from "../../../src/types/Skills";
 import type { RollTally, SkillObservation } from "./model";
 import { GameConfig } from "../../../src/config/GameConfig";
 import { optionKey } from "../../../src/simulation/telemetry";
-import { createLuckLedger } from "./luck";
+import { createLuckLedger } from "../../../src/simulation/ai/rollLuck";
 
 type Data = Record<string, unknown>;
 const increment = (tally: Record<string, number>, key: string) => {

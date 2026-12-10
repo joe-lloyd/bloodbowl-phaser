@@ -2,6 +2,7 @@ import { type Coach } from "../coach";
 import type { GameFork } from "../../headless/HeadlessGame";
 import {
   type PlayoutRound,
+  type PlayoutScore,
   type Playouts,
   type SearchBudget,
   createSearchCoach,
@@ -35,7 +36,7 @@ function ask(
   pool: WorkerPool,
   slot: number,
   request: SearchRequest
-): Promise<(number | null)[]> {
+): Promise<(PlayoutScore | null)[]> {
   return new Promise((resolve) => {
     const none = () => request.jobs.map(() => null);
     let live: SearchWorker;
@@ -45,7 +46,7 @@ function ask(
       resolve(none());
       return;
     }
-    const finish = (scores: (number | null)[]) => {
+    const finish = (scores: (PlayoutScore | null)[]) => {
       clearTimeout(timer);
       live.removeEventListener("message", onMessage);
       live.removeEventListener("error", onError);
@@ -84,7 +85,7 @@ async function workerPlayouts(
   pool: WorkerPool,
   { weights, cutAtHandOver }: PlayoutSettings,
   round: PlayoutRound
-): Promise<number[][]> {
+): Promise<PlayoutScore[][]> {
   const { root, us, indices, seeds, deadlineAt } = round;
   const plans = round.plans?.map((plan) => plainActivation(plan));
   const jobs = seeds
@@ -99,7 +100,7 @@ async function workerPlayouts(
   const shares = pool.workers.map((_, slot) =>
     jobs.filter(({ index }) => index % pool.workers.length === slot)
   );
-  const scores: (number | null)[] = jobs.map(() => null);
+  const scores: (PlayoutScore | null)[] = jobs.map(() => null);
   let search = pool.searches.get(root);
   if (search === undefined) pool.searches.set(root, (search = pool.nextId++));
   await Promise.all(
@@ -120,10 +121,11 @@ async function workerPlayouts(
       }
     })
   );
-  const rows: number[][] = [];
+  const rows: PlayoutScore[][] = [];
   for (const s of seeds.keys()) {
     const row = scores.slice(s * indices.length, (s + 1) * indices.length);
-    if (row.every((score): score is number => score !== null)) rows.push(row);
+    if (row.every((score): score is PlayoutScore => score !== null))
+      rows.push(row);
   }
   return rows;
 }

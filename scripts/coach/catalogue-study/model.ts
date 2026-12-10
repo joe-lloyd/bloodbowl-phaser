@@ -1,4 +1,4 @@
-import type { LuckTally } from "./luck";
+import type { LuckTally } from "../../../src/simulation/ai/rollLuck";
 import type { TeamPlayStats, Finding } from "../../../src/simulation/runMatch";
 import type { CoachName } from "../../../src/simulation/commands/shared";
 import type { MatchFormat } from "../../../src/game/variants/activeMatch";

@@ -1,5 +1,10 @@
 import type { GameFork } from "../../headless/HeadlessGame";
-import { handOverCut, pastDeadline, scorePlayout } from "./search";
+import {
+  type PlayoutScore,
+  handOverCut,
+  pastDeadline,
+  scorePlayout,
+} from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
 import { type PlayoutMemo, createPlayoutMemo } from "./playoutMemo";
@@ -28,7 +33,7 @@ export interface SearchRequest {
 export interface SearchReply {
   id: number;
 
-  scores: (number | null)[];
+  scores: (PlayoutScore | null)[];
 }
 
 console.log = () => undefined;
@@ -51,7 +56,7 @@ function memoFor(search: number): PlayoutMemo {
 
 async function answer(data: SearchRequest): Promise<void> {
   const memo = memoFor(data.search);
-  const scores: (number | null)[] = [];
+  const scores: (PlayoutScore | null)[] = [];
   for (const { index, seed, plan } of data.jobs) {
     if (pastDeadline(data.deadlineAt)) {
       scores.push(null);

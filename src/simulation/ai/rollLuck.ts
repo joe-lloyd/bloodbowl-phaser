@@ -1,6 +1,6 @@
-import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
-import type { DiceRollData } from "../../../src/boundary/diceRoll";
-import { GameEventNames } from "../../../src/types/events";
+import type { HeadlessGame } from "../../headless/HeadlessGame";
+import type { DiceRollData } from "../../boundary/diceRoll";
+import { GameEventNames } from "../../types/events";
 
 type Side = 0 | 1;
 

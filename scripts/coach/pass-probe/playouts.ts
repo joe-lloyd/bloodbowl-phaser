@@ -138,7 +138,7 @@ export async function compare({ root, baseline, options, samples, seed }: Compar
   const diffs = options.map((): Sample[] => []);
   for (let sample = 0; sample < samples; sample++) {
     const dice = sampleSeed(seed, sample);
-    const base = await scorePlayout({
+    const { plain: base } = await scorePlayout({
       root: { save: root.save, since: [] },
       us: root.us,
       index: baseline.index,

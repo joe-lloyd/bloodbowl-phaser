@@ -7,6 +7,7 @@ import { enumerateDecision } from "../../src/simulation/candidates";
 import { createCoachRng } from "../../src/simulation/rng";
 import {
   type PlayoutRound,
+  type PlayoutScore,
   createSearchCoach,
   scorePlayout,
 } from "../../src/simulation/ai/search";
@@ -111,8 +112,10 @@ async function planFor(game: HeadlessGame) {
 const declaration = async () =>
   planFor(new HeadlessGame({ scenario: position(null), seed: 1 }));
 
+const plainScore = (plain: number): PlayoutScore => ({ plain, luck: 0 });
+
 const scoreAgainst = (avoided: number) => (index: number) =>
-  index === avoided ? 0 : 1;
+  plainScore(index === avoided ? 0 : 1);
 
 const routesOf = (memo: PlayoutMemo) =>
   [...memo.choices.values()].flatMap(({ plan }) => {
@@ -157,8 +160,10 @@ describe("the lookahead", () => {
     await opened.execute(fixtureValue(candidates[index]).commands[0]);
     const reached = evaluate(readBoard(opened, us));
 
-    expect(await playout(0)).toBe(reached);
-    expect(await playout()).not.toBe(reached);
+    const played = await playout();
+
+    expect(await playout(0)).toEqual({ plain: reached, luck: 0 });
+    expect(played.plain).not.toBe(reached);
   });
 });
 
@@ -252,9 +257,9 @@ describe("the lookahead inside an action", () => {
 });
 
 async function scores(round: PlayoutRound, memo?: PlayoutMemo) {
-  const rows: number[][] = [];
+  const rows: PlayoutScore[][] = [];
   for (const seed of round.seeds) {
-    const row: number[] = [];
+    const row: PlayoutScore[] = [];
     for (const [k, index] of round.indices.entries())
       row.push(
         await scorePlayout({
@@ -322,7 +327,7 @@ describe("the playout memo", () => {
 
       expect(rounds.length).toBeGreaterThan(0);
       expect(memoised).toEqual(plain);
-      expect(new Set(plain.flat().flat()).size).toBeGreaterThan(1);
+      expect(new Set(plain.flat().flat().map((score) => score.plain)).size).toBeGreaterThan(1);
       expect(memo.hits).toBeGreaterThan(0);
     },
     120_000
@@ -507,7 +512,7 @@ describe("the shortlist Hard searches", () => {
         budget: { samples: 1, options: 2 },
         playouts: ({ indices, seeds }) => {
           asked.push([...indices]);
-          return Promise.resolve(seeds.map(() => indices.map(() => 0)));
+          return Promise.resolve(seeds.map(() => indices.map(() => plainScore(0))));
         },
       }).choose(context);
       return asked[0];
@@ -569,7 +574,7 @@ describe("the Razzle-Dazzle variant Hard searches", () => {
         playouts: ({ indices, seeds }) => {
           asked.push(indices.map((i) => isRazzle(i)));
           return Promise.resolve(
-            seeds.map(() => indices.map((i) => Number(isRazzle(i)) * lead))
+            seeds.map(() => indices.map((i) => plainScore(Number(isRazzle(i)) * lead)))
           );
         },
       }).choose({ game, snapshot: game.snapshot(), point, rng: createCoachRng(1) });
@@ -604,7 +609,7 @@ describe("the rounds of a search", () => {
         };
         const scores = score(roles);
         return Promise.resolve(
-          seeds.map(() => indices.map((index) => scores.get(index) ?? 0))
+          seeds.map(() => indices.map((index) => plainScore(scores.get(index) ?? 0)))
         );
       },
     }).choose(context);

@@ -3,7 +3,7 @@ import { readBoard } from "../../../src/simulation/ai/board";
 import { evaluate } from "../../../src/simulation/ai/evaluate";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { snapshotHash } from "../../../src/simulation/runMatch";
-import { createLuckLedger } from "./luck";
+import { createLuckLedger } from "../../../src/simulation/ai/rollLuck";
 import { openTrace } from "./replay";
 
 interface DiceCall {
