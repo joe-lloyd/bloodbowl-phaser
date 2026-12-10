@@ -21,13 +21,13 @@ function coverageFile(sevens: Record<string, unknown>) {
 describe("coverage files", () => {
   it("reads a file from before the coach was recorded as the planner on starting rosters", () => {
     const old = coverageFile({ seeds: [1], rosters });
-    expect(old.gameTypes["sevens"]?.play).toEqual({ coach: { level: "planner" }, teams: "starting" });
+    expect(old.gameTypes["sevens"]?.play).toEqual({ coach: { level: "planner" }, teams: "starting", held: "squad" });
   });
 
   it("refuses to merge one game type played two ways", () => {
     const planner = coverageFile({ seeds: [1], rosters });
-    const hard = coverageFile({ play: { coach: { level: "hard", samples: 4 }, teams: "developed" }, seeds: [2], rosters });
-    expect(() => mergeCoverage([planner, hard])).toThrow("cannot merge");
+    const pitch = coverageFile({ play: { coach: { level: "planner" }, teams: "starting", held: "pitch" }, seeds: [2], rosters });
+    expect(() => mergeCoverage([planner, pitch])).toThrow("cannot merge");
   });
 });
 

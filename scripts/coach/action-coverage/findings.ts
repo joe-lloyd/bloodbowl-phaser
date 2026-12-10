@@ -15,9 +15,10 @@ export interface RosterFindings {
   readonly skills: readonly Use[];
 }
 
-export function playLabel({ coach, teams }: CoveragePlay): string {
+export function playLabel({ coach, teams, held }: CoveragePlay): string {
   const level = coach.level === "planner" ? "Planner" : `Hard at ${String(coach.samples)} samples`;
-  return `${level} on ${teams === "starting" ? "starting rosters" : "developed teams"}`;
+  const holders = held === "pitch" ? "players set up on the pitch" : "the whole squad";
+  return `${level} on ${teams === "starting" ? "starting rosters" : "developed teams"}, held by ${holders}`;
 }
 
 export const per100 = (count: number, matches: number) => (matches === 0 ? 0 : (100 * count) / matches);

@@ -27,7 +27,7 @@ function teamsOf(value: string): CoveragePlay["teams"] {
 }
 
 const { gameType, common } = seedCommand(values, import.meta.url);
-const play: CoveragePlay = { coach: coachOf(values["hard-samples"]), teams: teamsOf(values.teams) };
+const play: CoveragePlay = { coach: coachOf(values["hard-samples"]), teams: teamsOf(values.teams), held: "pitch" };
 
 await runSeeds({
   ...common,

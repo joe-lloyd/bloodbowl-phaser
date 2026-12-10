@@ -32,9 +32,10 @@ export const TEAM_SOURCES = ["starting", "developed"] as const;
 export interface CoveragePlay {
   readonly coach: CoverageCoach;
   readonly teams: (typeof TEAM_SOURCES)[number];
+  readonly held: "squad" | "pitch";
 }
 
-const STARTING_PLANNER: CoveragePlay = { coach: { level: "planner" }, teams: "starting" };
+const STARTING_PLANNER: CoveragePlay = { coach: { level: "planner" }, teams: "starting", held: "squad" };
 
 export interface GameTypeCoverage {
   readonly play: CoveragePlay;
@@ -67,6 +68,7 @@ const hardSchema = z.object({ level: z.literal("hard"), samples: z.number() });
 const coveragePlaySchema: z.ZodType<CoveragePlay> = z.object({
   coach: z.discriminatedUnion("level", [plannerSchema, hardSchema]),
   teams: z.enum(TEAM_SOURCES),
+  held: z.enum(["squad", "pitch"]).default("squad"),
 });
 
 const gameTypeCoverageSchema: z.ZodType<GameTypeCoverage> = z.object({

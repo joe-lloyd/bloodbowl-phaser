@@ -105,7 +105,7 @@ function page(sections: readonly string[]): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coach coverage</title><style>${STYLE}</style></head><body>
 <h1>Coach coverage</h1>
-<p>Both sides play the same coach. An action counts as offered once per decision point where the coach could declare it, and as chosen when the coach declared it. A reaction counts as offered each time the engine asks whether to use the skill, and as chosen when the coach says yes. A skill counts as held in each match where a player with it was set up on the pitch, and as triggered each time the engine announces its effect. A skill whose effect the engine never announces shows zero triggers even when it changed a roll, so check the engine before treating such a skill as unused.</p>
+<p>Both sides play the same coach. An action counts as offered once per decision point where the coach could declare it, and as chosen when the coach declared it. A reaction counts as offered each time the engine asks whether to use the skill, and as chosen when the coach says yes. A skill counts as held in each match where a player with it was set up on the pitch, or, in coverage made before 10 Dec 2026, anywhere in the squad; each game type says which. It counts as triggered each time the engine announces its effect. A skill whose effect the engine never announces shows zero triggers even when it changed a roll, so check the engine before treating such a skill as unused.</p>
 ${sections.join("\n")}</body></html>`;
 }
 
