@@ -19,6 +19,7 @@ import {
   toGoal,
 } from "./board";
 import { EVALUATION_WEIGHTS, HAND_OVER_WEIGHTS } from "./evaluationWeights";
+import { type Clock, goneWorth } from "./squads";
 
 export const FEATURES = [
   "half2",
@@ -45,6 +46,11 @@ export const FEATURES = [
   "rerollsTheirs",
   "leaderGap",
   "centre",
+  "oursAtEnd",
+  "oursInReachAtEnd",
+  "oursToGoalAtEnd",
+  "goneOurs",
+  "goneTheirs",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -75,6 +81,11 @@ const ZERO_FEATURES: Record<Feature, number> = {
   rerollsTheirs: 0,
   leaderGap: 0,
   centre: 0,
+  oursAtEnd: 0,
+  oursInReachAtEnd: 0,
+  oursToGoalAtEnd: 0,
+  goneOurs: 0,
+  goneTheirs: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -173,6 +184,26 @@ function plusFeatures(board: Board, f: Record<Feature, number>): void {
   f.centre = nearCentre(board.ours) - nearCentre(board.theirs) / board.rivals.length;
 }
 
+function clockFeatures(board: Board, f: Record<Feature, number>): void {
+  const perHalf = GameConfig.TURNS_PER_HALF;
+  const ourTurnsLeft = Math.max(0, perHalf - board.gs.getTurnNumber(board.us));
+  if (ourTurnsLeft === 0) {
+    f.oursAtEnd = f.ours;
+    f.oursInReachAtEnd = f.oursInReach;
+    f.oursToGoalAtEnd = f.oursToGoal;
+  }
+  const clock: Clock = {
+    thisHalf: ourTurnsLeft / perHalf,
+    nextHalf: board.half2 ? 0 : 1,
+  };
+  const serious = board.gs.getState().seriousKnockoutIds ?? [];
+  const ourTeam = board.gs.getTeam(board.us);
+  f.goneOurs = ourTeam ? goneWorth(ourTeam, serious, clock) : 0;
+  f.goneTheirs = meanOverRivals(board, (team) =>
+    goneWorth(team, serious, clock)
+  );
+}
+
 export function features(board: Board): Record<Feature, number> {
   const state = board.gs.getState();
   const f = {
@@ -190,6 +221,7 @@ export function features(board: Board): Record<Feature, number> {
     ),
   };
   for (const ball of board.balls) ballFeatures(board, ball, f);
+  clockFeatures(board, f);
   if (board.rivals.length > 1) plusFeatures(board, f);
   return f;
 }

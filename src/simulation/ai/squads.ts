@@ -6,62 +6,33 @@ import { d6 } from "./chance";
 
 const WORTH_UNIT = 100_000;
 
-export interface Squad {
-  standing: number;
-  down: number;
-  knockedOut: number;
-  hurt: number;
-  short: number;
+export interface Clock {
+  thisHalf: number;
+  nextHalf: number;
 }
 
-interface Tally {
-  squad: Squad;
-  fit: number;
-}
-
-function comesBack(serious: boolean): number {
-  return d6(knockoutRecoveryTarget(activeRules().injuryTables.short, serious));
-}
-
-function count(tally: Tally, player: Player, serious: readonly string[]): void {
-  const worth = playerValue(player) / WORTH_UNIT;
-  const { squad } = tally;
+function halvesMissed(player: Player, serious: readonly string[], clock: Clock): number {
   switch (player.status) {
-    case PlayerStatus.ACTIVE: {
-      if (player.gridPosition) squad.standing += worth;
-      tally.fit += 1;
-      return;
-    }
-    case PlayerStatus.PRONE:
-    case PlayerStatus.STUNNED: {
-      squad.down += worth;
-      tally.fit += 1;
-      return;
-    }
-    case PlayerStatus.RESERVE: {
-      tally.fit += 1;
-      return;
-    }
     case PlayerStatus.KO: {
-      squad.knockedOut += worth;
-      tally.fit += comesBack(serious.includes(player.id));
-      return;
+      const table = activeRules().injuryTables.short;
+      const back = d6(knockoutRecoveryTarget(table, serious.includes(player.id)));
+      return clock.thisHalf + clock.nextHalf * (1 - back);
     }
     case PlayerStatus.INJURED:
     case PlayerStatus.DEAD:
-    case PlayerStatus.REMOVED: {
-      squad.hurt += worth;
-      return;
-    }
+    case PlayerStatus.REMOVED:
+      return clock.thisHalf + clock.nextHalf;
+    case PlayerStatus.ACTIVE:
+    case PlayerStatus.PRONE:
+    case PlayerStatus.STUNNED:
+    case PlayerStatus.RESERVE:
+      return 0;
   }
 }
 
-export function squadOf(team: Team, serious: readonly string[]): Squad {
-  const tally: Tally = {
-    squad: { standing: 0, down: 0, knockedOut: 0, hurt: 0, short: 0 },
-    fit: 0,
-  };
-  for (const player of team.players) count(tally, player, serious);
-  tally.squad.short = Math.max(0, activeRules().setup.maxOnPitch - tally.fit);
-  return tally.squad;
+export function goneWorth(team: Team, serious: readonly string[], clock: Clock): number {
+  return team.players.reduce(
+    (sum, player) => sum + (playerValue(player) / WORTH_UNIT) * halvesMissed(player, serious, clock),
+    0
+  );
 }
