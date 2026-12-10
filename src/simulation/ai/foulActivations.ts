@@ -11,9 +11,17 @@ import type { Route } from "./routes";
 import type { Context } from "./activationContext";
 import type { Activation } from "./activations";
 import { activeRules } from "../../game/variants/activeMatch";
-import { fallCasualtyChance, injuryRules, twoD6 } from "./chance";
+import { knockoutRecoveryTarget } from "../../game/rules/injuryTables";
+import {
+  armourHit,
+  d6,
+  fallCasualtyChance,
+  injuryRules,
+  twoD6,
+} from "./chance";
 import { injuryRiskValue } from "./latePlans";
 import { lossScale } from "./playerWorth";
+import { threatValue } from "./blockActivations";
 
 const validator = new FoulValidator();
 
@@ -21,6 +29,8 @@ const LINEMAN_VALUE = 50_000;
 
 export interface FoulOdds {
   casualty: number;
+
+  serious: number;
 
   ko: number;
 
@@ -58,16 +68,18 @@ export function foulOdds(
   const sneaky = has(fouler, SkillType.SNEAKY_GIT);
   const lone = has(fouler, SkillType.LONE_FOULER) && assists.none;
   const [stunnedUpTo, koUpTo] = injuryBands(target);
+  const { casualties } = injuryRules();
   const regenerates =
-    has(target, SkillType.REGENERATION) && injuryRules().casualties ? 0.5 : 1;
+    has(target, SkillType.REGENERATION) && casualties ? 0.5 : 1;
+  const removed = casualties ? "casualty" : "serious";
   const AV = target.stats.AV;
-  const out: FoulOdds = { casualty: 0, ko: 0, spotted: 0 };
+  const out: FoulOdds = { casualty: 0, serious: 0, ko: 0, spotted: 0 };
 
   const injury = (p: number, bonus: number, armourDouble: boolean) => {
     eachPair(p, (c, d, q) => {
       const total = c + d + bonus;
       if (armourDouble || c === d) out.spotted += q;
-      if (total > koUpTo) out.casualty += q * regenerates;
+      if (total > koUpTo) out[removed] += q * regenerates;
       else if (total > stunnedUpTo) out.ko += q;
     });
   };
@@ -102,12 +114,10 @@ export function foulOdds(
   return out;
 }
 
+const worth = (player: RosterPlayer) => playerValue(player) / LINEMAN_VALUE;
+
 function sendOffCost(c: Context, fouler: RosterPlayer): number {
-  return (
-    c.w.sentOff *
-    (playerValue(fouler) / LINEMAN_VALUE) ** 2 *
-    lossScale(c, fouler.teamId)
-  );
+  return c.w.sentOff * worth(fouler) ** 2 * lossScale(c, fouler.teamId);
 }
 
 function spottedChances(c: Context, fouler: RosterPlayer) {
@@ -161,15 +171,29 @@ interface Fouling {
   target: Player;
 }
 
+function seriousKnockOut(c: Context): number {
+  const table = activeRules().injuryTables.short;
+  const staysOut = (serious: boolean) =>
+    1 - d6(knockoutRecoveryTarget(table, serious));
+  const mild = staysOut(false);
+  return (
+    c.w.foulKnockOut +
+    ((c.casualty - c.w.foulKnockOut) * (staysOut(true) - mild)) / (1 - mild)
+  );
+}
+
 export function foulValue(
   { c, fouler, target }: Fouling,
   odds: FoulOdds
 ): number {
-  const offPitch = (odds.casualty + odds.ko) * c.w.scorerOut;
+  const offPitch = odds.casualty + odds.serious + odds.ko;
+  const removed =
+    c.w.scorerOut * c.removal(target).scorer + threatValue(c, target);
   return (
     odds.casualty * c.casualty +
+    odds.serious * seriousKnockOut(c) +
     odds.ko * c.w.foulKnockOut +
-    offPitch * c.removal(target).scorer -
+    offPitch * removed -
     odds.spotted * spottedPrice(c, fouler)
   );
 }
@@ -179,6 +203,11 @@ export const foulAt = (args: FoulAtArgs): number =>
 
 const RETRIBUTION_CHANCE = 1 / 2;
 
+function sandKnockDown(c: Context, fouler: Player): number {
+  const hurt = armourHit(fouler, injuryRules().knockdown).casualty;
+  return c.w.ownDown * worth(fouler) + hurt * injuryRiskValue(c, fouler);
+}
+
 function afterRetribution(c: Context, fouler: Player, value: number): number {
   const punished = c.turnLeft + c.w.ownDown;
   switch (activeRules().foulRetribution) {
@@ -187,7 +216,10 @@ function afterRetribution(c: Context, fouler: Player, value: number): number {
     case "rock":
       return value - RETRIBUTION_CHANCE * twoD6(fouler.stats.AV - 1) * punished;
     case "sand":
-      return (1 - RETRIBUTION_CHANCE) * value - RETRIBUTION_CHANCE * punished;
+      return (
+        (1 - RETRIBUTION_CHANCE) * value -
+        RETRIBUTION_CHANCE * (c.turnLeft + sandKnockDown(c, fouler))
+      );
   }
 }
 

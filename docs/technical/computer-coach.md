@@ -679,6 +679,27 @@ together over 3,840 games took −0.01, −1.03 to +0.98, and +0.14 net of
 luck, with no game type wholly below zero. Team-mate throws in the second
 half went from 1.5 to 3.6 per 100 team-matches.
 
+### What a Foul trades
+
+`foulActivations.ts` prices a Foul by the two players it trades.
+
+- The target leaves the pitch on a Knock-out or worse. That gains its share
+  of their ball handling (`scorerOut`), its Strength (`targetStrength`) and,
+  while we hold the ball, its share of the players who could reach our
+  carrier (`stopperDown`). These are the terms a block on a standing player
+  uses, through `threatValue` in `blockActivations.ts`.
+- A Beach Bowl 10+ is a Serious Knock-out, not a Casualty. It is priced
+  between a Knock-out and a Casualty by its chance to stay out at the next
+  kick-off: back on 5+ against 3+ for a Knock-out.
+- The referee's sending-off costs `sentOff` times the square of the fouler's
+  value over a lineman's.
+- Sand in the Face stops half of Beach Bowl Fouls and knocks the fouler
+  down. That costs `ownDown` times the fouler's value over a lineman's, plus
+  the fouler's armour roll times `injuryRiskValue`, as a fall would.
+
+So a 15,000 Snotling or Gnoblar fouls on the beach when it has nothing
+better to do. A Night Goblin or a Union Lineman ends the turn.
+
 ### Stalling with the lead
 
 With the lead and one or two turns left, a carrier who can score this turn
