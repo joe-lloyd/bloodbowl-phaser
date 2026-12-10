@@ -9,6 +9,7 @@ import { emptyUsage, watchMatch } from "../../src/simulation/telemetry";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
+import { SkillType, getSkill } from "../../src/types/Skills";
 
 const rosters = { Human: { matches: 1, completed: 1, usage: emptyUsage(), held: { Block: 1 } } };
 
@@ -39,6 +40,18 @@ const answer = (accept: boolean): Candidate => ({
   label: accept ? "Use Pile Driver" : "Do not use Pile Driver",
 });
 
+const launch = (mode: "throw" | "kick"): Candidate => ({
+  kind: "step",
+  commands: [{ type: "throw-teammate", throwerId: "p1", teammateId: "p2", x: 5, y: 5, mode }],
+  label: `${mode} a team-mate`,
+});
+
+const teamMateDeclaration = (playerId: string): Candidate => ({
+  kind: "declare",
+  commands: [{ type: "declare-action", playerId, action: "throwTeamMate" }],
+  label: "throw a team-mate",
+});
+
 describe("coverage telemetry", () => {
   it("counts a reaction as offered each time it is asked and chosen only when accepted", () => {
     const game = simGame();
@@ -54,6 +67,37 @@ describe("coverage telemetry", () => {
     telemetry.decided(point, answer(false));
     const side = telemetry.team(teamId);
     expect([side.offered["reaction:Pile Driver"], side.chosen["reaction:Pile Driver"]]).toEqual([2, 1]);
+  });
+
+  it("counts a kick launch and a throw launch under their own keys", () => {
+    const game = simGame();
+    const telemetry = watchMatch(game);
+    const teamId = game.ctx.teams[0].id;
+    const point: DecisionPoint = { teamId, phase: GamePhase.PLAY, pending: null, candidates: [launch("throw"), launch("kick")] };
+    telemetry.decided(point, launch("kick"));
+    telemetry.decided(point, launch("throw"));
+    const side = telemetry.team(teamId);
+    expect([side.offered, side.chosen]).toEqual([
+      { "throw-teammate": 2, "throw-teammate:kick": 2 },
+      { "throw-teammate": 1, "throw-teammate:kick": 1 },
+    ]);
+  });
+
+  it.each([
+    { skills: [SkillType.KICK_TEAM_MATE], key: "declare:throwTeamMate:kick" },
+    { skills: [SkillType.THROW_TEAM_MATE], key: "declare:throwTeamMate" },
+    { skills: [SkillType.KICK_TEAM_MATE, SkillType.THROW_TEAM_MATE], key: "declare:throwTeamMate" },
+  ])("counts a team-mate declaration as $key when the player's skills are $skills", ({ skills, key }) => {
+    const game = simGame();
+    const telemetry = watchMatch(game);
+    const team = game.ctx.teams[0];
+    const declarations = team.players.map((player) => {
+      player.skills = skills.map((skill) => getSkill(skill));
+      return teamMateDeclaration(player.id);
+    });
+    const point: DecisionPoint = { teamId: team.id, phase: GamePhase.PLAY, pending: null, candidates: declarations };
+    for (const candidate of declarations) telemetry.decided(point, candidate);
+    expect(telemetry.team(team.id).chosen).toEqual({ [key]: team.players.length });
   });
 
   it("holds only the skills of players set up on the pitch", () => {
