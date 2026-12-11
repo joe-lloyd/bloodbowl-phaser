@@ -17,6 +17,7 @@
     "studio": "pnpm --filter studio dev",
     "training:build": "vite build -c training/vite.config.ts",
     "training:serve": "tsx training/server/main.ts",
+    "xray:precompute": "tsx scripts/coach/xray/precompute.ts",
     "sprites:roster-cards": "tsx scripts/sprites/roster_picker_cards.ts",
     "sprites:portrait-check": "tsx scripts/sprites/portrait_check.ts",
     "sprites:cut-portraits": "tsx scripts/sprites/cutPortraits.ts",

@@ -462,6 +462,9 @@ function worthFrom(
 export const roleValues = (player: Player, squares: readonly RoleSquare[]) =>
   roleAt(rolePriorities(player, squares).top);
 
+export const roleWinners = (player: Player, squares: readonly RoleSquare[]) =>
+  rolePriorities(player, squares).top;
+
 export const squareWorth = (
   c: Context,
   player: Player,

@@ -466,6 +466,105 @@ const trainingView = z.object({
 });
 export type TrainingView = z.infer<typeof trainingView>;
 
+const square = z.object({ x: count, y: count });
+
+const xrayOption = z.object({
+  key: text,
+  player: text,
+  text,
+  target: text.nullable(),
+  tier: text,
+  value: count,
+  own: count,
+  path: z.array(square),
+  also: z.array(square),
+});
+
+const heatCell = square.extend({
+  worth: count,
+  role: text.nullable(),
+  reach: count.nullable(),
+});
+
+const xrayParts = z.record(text, z.partialRecord(weightName, count));
+
+const heatMap = z.record(text, z.array(heatCell));
+const stripPoints = z.array(z.object({ at: count, pick: text }));
+const ballAt = square.extend({ carrier: text.nullable() });
+
+const xrayPlayer = square.extend({
+  id: text,
+  ours: z.boolean(),
+  name: text,
+  number: count,
+  standing: text,
+  stats: z.object({ MA: count, ST: count, AG: count, PA: count, AV: count }),
+  skills: z.array(text),
+});
+
+const hardOption = z.object({
+  key: text,
+  text,
+  to: square.nullable(),
+  mean: count,
+  scores: z.array(count),
+  cut: count,
+  parts: z.record(text, count),
+});
+
+export const xrayBoardSchema = z.object({
+  id: text,
+  title: text,
+  group: text,
+  gameType: matchType,
+  turn: count,
+  half: count,
+  pitch: z.object({
+    us: text,
+    width: count,
+    height: count,
+    attacks: z.enum(["left", "right"]),
+    players: z.array(xrayPlayer),
+    balls: z.array(ballAt),
+  }),
+  options: z.array(xrayOption),
+  parts: xrayParts,
+  matter: z.array(weightName),
+  strips: z.partialRecord(weightName, stripPoints),
+  heat: heatMap,
+  hard: z.array(hardOption).nullable(),
+  samples: count,
+});
+export type XrayBoard = z.infer<typeof xrayBoardSchema>;
+
+export const xrayFileSchema = z.object({
+  commit: text,
+  computedAt: text,
+  boards: z.array(xrayBoardSchema),
+});
+
+const xrayWeight = plannerWeight.pick({
+  name: true,
+  label: true,
+  value: true,
+  bounds: true,
+});
+
+const xrayView = z.object({
+  commit: text,
+  computedAt: text,
+  boards: z.array(z.object({ id: text, title: text, group: text })),
+  board: xrayBoardSchema
+    .extend({
+      weights: z.array(xrayWeight),
+      labels: z.record(text, text),
+      features: z.record(text, text),
+    })
+    .nullable(),
+});
+
+const xrayPricing = z.object({ board: text, weights: overrides });
+
 const tool = <Input extends z.ZodType, Output extends z.ZodType>(
   description: string,
   input: Input,
@@ -560,6 +659,21 @@ export const TOOLS = {
     "The pull request text for a candidate the training loop kept: its weight changes, the evidence from each round that kept them and the commands that reproduce the confirmation. The loop never opens the pull request itself.",
     byId,
     z.object({ title: text, body: text })
+  ),
+  get_xray: tool(
+    "One every-option board as the planner sees it, from the file the X-ray precompute wrote: the pitch, the options best first with each price split by weight, which option wins along each weight that matters, each player's role worth per square and Hard's end-of-turn scores. Leave out board for the first one.",
+    z.object({ board: text.optional() }),
+    xrayView
+  ),
+  price_xray: tool(
+    "Price an every-option board again with some weights changed: the options best first and each player's role worth per square.",
+    xrayPricing,
+    z.object({ options: z.array(xrayOption), heat: heatMap })
+  ),
+  split_xray: tool(
+    "Split each option's price on an every-option board by weight, with some weights changed. Only the weights that matter on that board are split.",
+    xrayPricing,
+    z.object({ parts: xrayParts })
   ),
   get_coverage: tool(
     "Which actions each roster was offered and chose, and which skills it held and used, for one game type, from a coverage run. Leave out source for the newest that has the game type.",

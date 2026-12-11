@@ -138,6 +138,7 @@ export interface Activation {
   intent: Intent;
   tier: Tier;
   value: number;
+  own?: number;
 
   rolls: RollTarget[];
 }
