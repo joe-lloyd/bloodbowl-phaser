@@ -146,16 +146,17 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "Worth of a team-mate standing a few squares ahead of the carrier, ready for a hand-off or pass.",
   },
-  deep: {
-    label: "Deep receiver",
+  deepThreat: {
+    label: "Deep scoring threat",
     group: "ball",
     description:
-      "Worth of a receiver going deep to a square the carrier can throw to, times the chance the throw is accurate.",
+      "Worth, in touchdowns, of each unit of scoring chance next turn that a receiver adds by standing on a square: the carrier or a thrower he hands off to passes, or the carrier hands off, he catches and runs in, beyond what the team's best other plan would score.",
   },
-  deepCrowd: {
-    label: "Crowded deep square",
+  deepMark: {
+    label: "Deep receiver marked",
     group: "ball",
-    description: "Cost for each opponent near a deep receiver's square.",
+    description:
+      "Chance that each opponent who can reach a player on his turn does so: it marks a deep receiver, who then catches and runs worse, or gets at our carrier.",
   },
   launch: {
     label: "Team-mate throw ready",
