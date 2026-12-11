@@ -32,7 +32,7 @@ export const DEFAULT_WEIGHTS = {
 
   receiver: 6,
 
-  deepThreat: 1,
+  deepThreat: 0.5,
 
   deepMark: 0.2,
 

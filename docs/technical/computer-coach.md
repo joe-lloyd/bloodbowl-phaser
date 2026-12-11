@@ -488,7 +488,7 @@ card.
 When we hold the ball, `deepThreat.ts` prices each square a team-mate could
 end on by how much he raises the team's chance to score next turn. The
 planner offers those squares as the `deep` role, worth `touchdown` times
-`deepThreat`, 1 by default, times that added chance.
+`deepThreat`, 0.5 by default, times that added chance.
 
 - **Delivery next turn.** The carrier passes after walking up to his
   Movement toward the receiver, stopping short of their tackle zones; or he
