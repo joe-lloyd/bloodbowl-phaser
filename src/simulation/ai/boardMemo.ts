@@ -13,7 +13,6 @@ export function serialOf(value: object): number {
 
 type Memo<V> = (owner: object, key: string, make: () => V) => V;
 
-
 export function recentOn<V>(limit: number): Memo<V> {
   const cache = new WeakMap<object, Map<string, V>>();
   return (owner, key, make) => {

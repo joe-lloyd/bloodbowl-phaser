@@ -141,14 +141,4 @@ export const FEATURE_INFO: Record<keyof EvaluationWeights, FeatureInfo> = {
     description:
       "Counts 1 once the drive has ended, after a touchdown or at the half end.",
   },
-  oursDeep: {
-    label: "Our deep threat",
-    description:
-      "Chance a team-mate who is not our carrier adds to scoring on our next turn: a pass or hand-off reaches him, he catches and runs in, beyond the carrier's own run or a team-mate throw, after their players may mark him and our carrier.",
-  },
-  theirsDeep: {
-    label: "Their deep threat",
-    description:
-      "The same for the opponent's carrier and receivers on their coming turn, from the board as it stands.",
-  },
 };

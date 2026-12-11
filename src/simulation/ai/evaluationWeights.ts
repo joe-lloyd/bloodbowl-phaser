@@ -32,8 +32,6 @@ export const EVALUATION_WEIGHTS: EvaluationWeights = {
   goneOurs: 0,
   goneTheirs: 0,
   driveOver: 0,
-  oursDeep: 0,
-  theirsDeep: 0,
 };
 
 export const HAND_OVER_WEIGHTS: EvaluationWeights = {
@@ -68,8 +66,6 @@ export const HAND_OVER_WEIGHTS: EvaluationWeights = {
   goneOurs: -0.1824,
   goneTheirs: 0.1818,
   driveOver: 0.1389,
-  oursDeep: 0.5295,
-  theirsDeep: -0.6514,
 };
 
 export const HAND_OVER_RESTART = 0.1967;
@@ -106,6 +102,4 @@ export const DEATHBOWL_HAND_OVER_WEIGHTS: EvaluationWeights = {
   goneOurs: -0.02031,
   goneTheirs: -0.03943,
   driveOver: 0,
-  oursDeep: 0,
-  theirsDeep: 0,
 };

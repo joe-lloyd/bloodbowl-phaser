@@ -476,35 +476,6 @@ describe("the end-of-turn score", () => {
     }
   );
 
-  it.each([
-    { carrierPA: 2, counted: true },
-    { carrierPA: 0, counted: false },
-  ])(
-    "counts an open deep receiver as our threat only when someone can pass him the ball (carrier PA $carrierPA)",
-    ({ carrierPA, counted }) => {
-      const game = new HeadlessGame({
-        seed: 1,
-        scenario: {
-          ...position("team1"),
-          setup: {
-            ...position("team1").setup,
-            team1Placements: [
-              { playerIndex: 0, x: 4, y: 5, hasBall: true, stats: { MA: 6, AG: 3, PA: carrierPA } },
-              { playerIndex: 1, x: 15, y: 2, stats: { MA: 7, AG: 2, PA: 0 } },
-              { playerIndex: 2, x: 2, y: 9, stats: { MA: 6, AG: 3, PA: 0 } },
-            ],
-            team2Placements: [
-              { playerIndex: 0, x: 9, y: 8 },
-              { playerIndex: 1, x: 8, y: 1 },
-            ],
-          },
-        },
-      });
-      const f = features(readBoard(game, game.ctx.teams[0].id));
-      expect(f.oursDeep > 0).toBe(counted);
-    }
-  );
-
   it("stops counting our carrier's square once our last turn of the half is spent", () => {
     const spent = features(
       readBoard(clocked("team1", { turn: 6, half2: false }), "team1")
