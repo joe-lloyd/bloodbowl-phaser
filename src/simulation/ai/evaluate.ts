@@ -25,6 +25,7 @@ import {
   HAND_OVER_WEIGHTS,
 } from "./evaluationWeights";
 import { type Clock, goneWorth } from "./squads";
+import { pinHold } from "./chompPin";
 
 export const FEATURES = [
   "half2",
@@ -110,6 +111,9 @@ const meanOverRivals = (board: Board, count: (team: Team) => number) =>
   board.rivals.reduce((sum, { team }) => sum + count(team), 0) /
   board.rivals.length;
 
+const inReach = (board: Board, carrier: FieldPlayer, dist: number) =>
+  Number(dist <= carrier.stats.MA + 2) * (1 - pinHold(board, carrier));
+
 function ourCarrierFeatures(
   board: Board,
   carrier: FieldPlayer,
@@ -127,7 +131,7 @@ function ourCarrierFeatures(
       Math.abs(p.gridPosition.x - at.x) === 1 &&
       Math.abs(p.gridPosition.y - at.y) === 1
   ).length;
-  f.oursInReach += dist <= carrier.stats.MA + 2 ? 1 : 0;
+  f.oursInReach += inReach(board, carrier, dist);
 }
 
 function theirCarrierFeatures(
@@ -143,7 +147,7 @@ function theirCarrierFeatures(
   f.theirsMarkers += board.ours.filter(
     (p) => standing(p) && distance(p.gridPosition, at) === 1
   ).length;
-  f.theirsInReach += dist <= carrier.stats.MA + 2 ? 1 : 0;
+  f.theirsInReach += inReach(board, carrier, dist);
 }
 
 function looseFeatures(

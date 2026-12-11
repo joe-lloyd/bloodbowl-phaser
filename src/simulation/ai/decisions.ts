@@ -25,8 +25,8 @@ import {
   defenderWrestles,
   takesWrestle,
 } from "./wrestle";
-import { d6, withReroll } from "./chance";
-import { requiredRoll } from "../../game/rules/rollTargets";
+import { dodgeOut } from "./chance";
+import { pinKept } from "./chompPin";
 import { hasTackleZone } from "../../types/Player";
 import { type PendingOf, best, first } from "./decisionPicks";
 import { crossAssistChoice, reserveChoice } from "./deathbowlChoices";
@@ -197,6 +197,7 @@ function pushChoice({
   const from = defender?.gridPosition;
   const pushingThem = defender?.teamId !== board.us;
   const marking = markingPrice(board, pending, price);
+  const pinned = pinPrice(board, pending, price);
   return best(candidates, (c) => {
     const command = c.commands[0];
     if (command.type !== "choose-push-direction" || !from) return;
@@ -205,7 +206,7 @@ function pushChoice({
     if (landing !== "pitch") return pushingThem ? OFF_PITCH_PUSH[landing] : NaN;
     const wide = wideness(board, square) * 2;
     return pushingThem
-      ? wide - marking(square)
+      ? wide - marking(square) + pinned(square)
       : -wide - board.marks.getUint8(key(square));
   });
 }
@@ -251,11 +252,6 @@ function soleMarker(
   return board.marks.getUint8(key(at)) > marks ? null : { defender, carrier };
 }
 
-const dodgeOut = (carrier: FieldPlayer) => {
-  const roll = d6(requiredRoll(carrier.stats.AG));
-  return hasSkill(carrier.skills, SkillType.DODGE) ? withReroll(roll) : roll;
-};
-
 function markingPrice(
   board: Board,
   pending: PendingOf<"push-direction">,
@@ -267,6 +263,15 @@ function markingPrice(
   const { carrier } = marker;
   const cost = (1 - dodgeOut(carrier)) * (c.turnover + c.w.ballLoss);
   return (square) => (distance(square, carrier.gridPosition) === 1 ? cost : 0);
+}
+
+function pinPrice(
+  board: Board,
+  pending: PendingOf<"push-direction">,
+  price: Pricing
+): (square: Square) => number {
+  const defender = board.theirs.find((p) => p.id === pending.defenderId);
+  return price && defender ? pinKept(price(), defender) : () => 0;
 }
 
 function wideness(board: Board, square: Square): number {

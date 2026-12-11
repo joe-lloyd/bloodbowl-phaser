@@ -1,7 +1,6 @@
 import {
   type Board,
   type FieldPlayer as Player,
-  carrierOf,
   distance,
   key,
   neighbours,
@@ -20,6 +19,7 @@ import type { Activation, Intent } from "./activations";
 import { blitzReach, targetValue } from "./blockActivations";
 import { type Chance, armourHit, d6 } from "./chance";
 import type { Route } from "./routes";
+import { pinWorth } from "./chompPin";
 
 interface Odds {
   down: Chance;
@@ -93,8 +93,8 @@ const PRICES: Record<BlockReplacement, Pricing> = {
   stab: (c, a, t) => hit(c, [a, t], ODDS.stab(a, t)),
   chainsaw: (c, a, t) => hit(c, [a, t], ODDS.chainsaw(a, t)),
   breatheFire: (c, a, t) => hit(c, [a, t], ODDS.breatheFire(a, t)),
-  chomp: (c, _attacker, target) => ({
-    gain: carrierOf(c.board)?.id === target.id ? d6(3) * c.w.carrierMarked : 0,
+  chomp: (c, attacker, target) => ({
+    gain: pinWorth(c, attacker, target),
     selfDown: 0,
   }),
 };

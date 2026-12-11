@@ -180,7 +180,7 @@ function anySquareOpen(
   );
 }
 
-function immovable({ attacker, defender, blitz }: Matchup): boolean {
+export function immovable({ attacker, defender, blitz }: Matchup): boolean {
   if (hasCondition(defender, PlayerCondition.ROOTED)) return true;
   const juggernaut = !!blitz && has(attacker, SkillType.JUGGERNAUT);
   const distracted = hasCondition(defender, PlayerCondition.DISTRACTED);

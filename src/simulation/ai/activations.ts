@@ -1,5 +1,6 @@
 import { type FieldPlayer as Player } from "./board";
 
+import { withPinMoves } from "./chompPin";
 import { type ActionType } from "../../types/events";
 import { type BlockReplacement } from "../../types/BlockReplacement";
 import type {
@@ -308,7 +309,10 @@ function activationsOn({
     ...lastTurnReceivers(c),
     ...throwFeeds(c),
   ];
-  const priced = gatePriced(c, [...plans, ...chargeMoves(extras, turn)]);
+  const priced = withPinMoves(
+    c,
+    gatePriced(c, [...plans, ...chargeMoves(extras, turn)])
+  );
   return rankTurn(
     hitMarkersFirst(
       c,
