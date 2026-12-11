@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { afterEach, describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
-import { type Scenario } from "../../src/types/Scenario";
+import { type PlayerPlacement, type Scenario } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { createCoachRng } from "../../src/simulation/rng";
 import {
@@ -675,6 +675,13 @@ describe("the shortlist Hard searches", () => {
   });
 });
 
+const NEAR_THEIR_END_ZONE: PlayerPlacement = {
+  playerIndex: 2,
+  x: 1,
+  y: 9,
+  hasBall: true,
+};
+
 function razzleBoard(when: "early in the match" | "in the last turn") {
   const last = when === "in the last turn";
   const game = new HeadlessGame({
@@ -693,7 +700,7 @@ function razzleBoard(when: "early in the match" | "in the last turn") {
         team2Placements: [
           { playerIndex: 0, x: 9, y: 5 },
           { playerIndex: 1, x: 11, y: 7 },
-          ...(last ? [{ playerIndex: 2, x: 1, y: 9, hasBall: true }] : []),
+          ...(last ? [NEAR_THEIR_END_ZONE] : []),
         ],
       },
     },
