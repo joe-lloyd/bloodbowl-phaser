@@ -297,6 +297,37 @@ describe("Dauntless with a second Block", () => {
   });
 });
 
+describe("Dauntless against Strength 6", () => {
+  it("never rolls, so the defender's block dice decide the block", async () => {
+    const s = session(
+      scenario(
+        [{ ...attackerAt([SkillType.DAUNTLESS]), stats: { ST: 3 } }],
+        [targetAt([], { stats: { ST: 6 } })]
+      ),
+      [PUSH, PUSH, PUSH]
+    );
+    await s.run({
+      type: "declare-action",
+      playerId: s.attacker.id,
+      action: "block",
+    });
+    const asked = await s.run({
+      type: "block",
+      attackerId: s.attacker.id,
+      defenderId: s.target.id,
+    });
+
+    expect(dauntlessRolls(s)).toHaveLength(0);
+    expect(s.triggered()).toContain(
+      "Dauntless: a D6 never goes above 6, so it cannot match Strength 6"
+    );
+    expect(asked.pendingDecision).toMatchObject({
+      type: "block-dice",
+      chooserTeamId: s.target.teamId,
+    });
+  });
+});
+
 describe("Frenzy with Juggernaut on a Blitz", () => {
   it("pushes a Stand Firm target on both Blocks", async () => {
     const s = session(

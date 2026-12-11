@@ -168,6 +168,12 @@ const CASES: OptionCase[] = [
     refuses: true,
   },
   {
+    name: "keeps a Dauntless player from blocking an unguarded ST 6 player",
+    board: () => slayerFacing({ stats: { ST: 6, AV: 10 }, skills: [] }),
+    wants: (subject) => declared(ourId(subject, 0), "block"),
+    refuses: true,
+  },
+  {
     name: "blitzes a stronger player with Horns",
     board: () =>
       board({
