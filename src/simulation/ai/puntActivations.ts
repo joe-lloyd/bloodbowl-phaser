@@ -1,14 +1,13 @@
 import {
   type FieldPlayer as Player,
   type Square,
-  canCarry,
   distance,
   key,
   standing,
   toGoal,
 } from "./board";
 import type { Activation } from "./activations";
-import { type Context, gamble } from "./activationContext";
+import { type Context, gamble, movingMates } from "./activationContext";
 import { isOnPitch } from "../../game/rules/pitchSquares";
 import { catchTarget, pickupTarget } from "../../game/rules/rollPreview";
 import { rushAllowance } from "../../game/skills/movement";
@@ -196,16 +195,6 @@ function origins(c: Context, carrier: Player): (Route | null)[] {
   return [null, ...walks];
 }
 
-function collectorsFor(c: Context, carrier: Player): Player[] {
-  return c.board.ours.filter(
-    (p) =>
-      p.id !== carrier.id &&
-      standing(p) &&
-      canCarry(p) &&
-      c.available.get(p.id)?.has("move") === true
-  );
-}
-
 interface Kick {
   route: Route | null;
   value: number;
@@ -236,7 +225,7 @@ export function puntActivations(c: Context, carrier: Player): Activation[] {
   const punt: Punt = {
     c,
     carrier,
-    collectors: collectorsFor(c, carrier),
+    collectors: movingMates(c, carrier),
     rest: new Map(),
   };
   const starts = origins(c, carrier);

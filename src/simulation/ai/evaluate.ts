@@ -13,6 +13,7 @@ import {
   type Board,
   type FieldPlayer,
   type Square,
+  cornersHeld,
   distance,
   key,
   pitchCentre,
@@ -126,12 +127,7 @@ function ourCarrierFeatures(
   f.oursTurns += f.turns;
   f.oursToGoal += dist / board.goalScale;
   f.oursMarks += board.marks.getUint8(key(at));
-  f.oursCorners += board.ours.filter(
-    (p) =>
-      standing(p) &&
-      Math.abs(p.gridPosition.x - at.x) === 1 &&
-      Math.abs(p.gridPosition.y - at.y) === 1
-  ).length;
+  f.oursCorners += cornersHeld(board.ours, at);
   f.oursInReach += inReach(board, carrier, dist);
 }
 
