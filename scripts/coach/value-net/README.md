@@ -2,6 +2,16 @@
 
 Hard's playouts stop when its turn passes to the opponent (`SearchBudget.cutAtHandOver`), including when the chosen answer itself ends the turn. The board at that moment is scored by `handOverScore`, with `HAND_OVER_WEIGHTS` in `src/simulation/ai/evaluationWeights.ts`: the position score's features, plus who each side has lost (each player's value times the halves he will miss) and our carrier's square, which stops counting once our last turn of the half is spent. A drive that ends inside the playout, on a touchdown or at the half end, is scored by `driveOverScore`: the same score with a drive-over term, plus who receives a second-half restart times the turns left (`HAND_OVER_RESTART`), and the final lead once the match is over. Since 11 Dec 2026 the weights are fitted to the lead at the final whistle; before that they were fitted to the `evaluate` score where the full playout would have stopped. These tools collect the boards, fit the weights, and also train networks on the same boards for comparison. The results are in `RESULTS.md`.
 
+## Play searches past the cut
+
+```sh
+SEED_OFFSET=0 scripts/coach/value-net/half-end-job.sh <out dir> <workers> <games per type> --every 8 --seeds 4
+```
+
+Runs `halfEnd.ts` one game per process. Hard plays Hard at the lab's four samples. On one search in `--every`, every shortlisted option is played on `--seeds` shared seeds past the cut, on to the half end and the final whistle. `searches.jsonl` holds, per playout, how it ended (`hand-over`, `early` when the chosen answer itself ended our turn, `drive` on a touchdown or the half end, `reply`, `other`), the score Hard gives it, the score `today` before the 11 Dec change, and the lead at the half end and the final whistle. `rows.jsonl` holds every hand-over and drive-over board on the way, with the features, each player's status, value and stats, and who receives the next kick-off. A game takes one to five minutes on the work Mac; 96 games at one search in four make about 4,400 searches.
+
+`decisionTime.ts --games 6 --every 6 --label <tree>` times Hard's decisions without a deadline on planner-game positions. Run it in two trees on one quiet machine and pair the positions to compare their coach time.
+
 ## Collect
 
 ```sh
