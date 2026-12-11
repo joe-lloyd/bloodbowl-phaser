@@ -69,3 +69,37 @@ export const HAND_OVER_WEIGHTS: EvaluationWeights = {
 };
 
 export const HAND_OVER_RESTART = 0.1967;
+
+export const DEATHBOWL_HAND_OVER_WEIGHTS: EvaluationWeights = {
+  bias: -0.06542,
+  half2: -0.003906,
+  turns: 0,
+  lead: 0.06809,
+  ours: 0.1076,
+  oursTurns: 0,
+  oursToGoal: -0.2713,
+  oursMarks: -0.02297,
+  oursCorners: 0.003577,
+  oursInReach: 0.203,
+  theirs: -0.1991,
+  theirsTurns: 0,
+  theirsToGoal: 0.1659,
+  theirsMarkers: 0.02509,
+  theirsInReach: -0.08885,
+  loose: -0.0393,
+  looseNearer: -0.04254,
+  standingOurs: 0.04816,
+  standingTheirs: -0.04241,
+  outOurs: -0.04773,
+  outTheirs: 0.06883,
+  rerollsOurs: 0,
+  rerollsTheirs: 0,
+  leaderGap: 0.08972,
+  centre: 0.01302,
+  oursAtEnd: -0.1398,
+  oursInReachAtEnd: 0.035,
+  oursToGoalAtEnd: 0.3695,
+  goneOurs: -0.02031,
+  goneTheirs: -0.03943,
+  driveOver: 0,
+};

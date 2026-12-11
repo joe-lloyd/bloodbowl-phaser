@@ -19,6 +19,8 @@ import numpy as np
 import torch
 from torch import nn
 
+from refit import linear_refit, refit_weights, seeds_of, split
+
 GAME_TYPES = ["sevens", "gutter-bowl", "street-bowl", "beach-bowl"]
 SLOTS = 8
 FEATURE_NAMES = [
@@ -62,15 +64,6 @@ def load(data_dir):
         ys.append(y[:rows])
         ks.append(k[:rows])
     return np.concatenate(xs), np.concatenate(ys), np.concatenate(ks)
-
-
-def seeds_of(k):
-    return k[:, 0].view(np.uint32).astype(np.int64)
-
-
-def split(k):
-    last = seeds_of(k) % 10
-    return last == 0, last == 1, last >= 2
 
 
 class DeepSets(nn.Module):
@@ -182,20 +175,6 @@ def train_model(model, tensors, rows, device, settings, log):
     return best[0]
 
 
-def linear_refit(f, base, y, train):
-    design = np.concatenate([np.ones((len(f), 1), np.float32), f], 1).astype(np.float64)
-    a = design[train]
-    w = np.linalg.solve(a.T @ a + np.eye(a.shape[1]) * 1e-3, a.T @ y[train].astype(np.float64))
-    return design @ w, w
-
-
-def refit_weights(w):
-    weights = {"bias": float(w[0])}
-    for name, value in zip(FEATURE_NAMES, w[1:]):
-        weights[name] = float(value) - (1.0 if name == "lead" else 0.0)
-    return weights
-
-
 def metrics(pred, y, groups):
     out = {}
     for name, mask in groups.items():
@@ -285,7 +264,7 @@ def main():
     groups = groups_for(x, k, globals_size, slot_size, test)
 
     refit_pred, refit_w = linear_refit(f, base, y, train)
-    (out / "refit.json").write_text(json.dumps(refit_weights(refit_w), indent=2))
+    (out / "refit.json").write_text(json.dumps(refit_weights(refit_w, FEATURE_NAMES), indent=2))
     results = {"evaluate(B)": metrics(base, y, groups), "linear refit": metrics(refit_pred, y, groups)}
     timings = {}
     models = {}

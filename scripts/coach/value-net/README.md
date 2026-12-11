@@ -12,6 +12,27 @@ Plays Hard against Hard with full replies at `--samples` (default 4). For every 
 
 Each game logs about 3,600 rows of 1,001 bytes and takes 1.5 to 8 minutes a worker, so run it on the simulation hosts.
 
+`--game-type deathbowl` plays a four-seat match with Hard in every seat. A Deathbowl playout hands over once, when our turn passes to the next rival, and its label is the score after all three rivals' turns.
+
+Each row also keeps its board: `boards/<seed>.br` holds the hand-over snapshot and turn state, brotli-packed per search, and `boards/<seed>.base.json` one match save for the rosters. `features.json` names the feature columns of `Y.f32`.
+
+## Recompute features
+
+```sh
+pnpm exec tsx scripts/coach/value-net/refeature.ts --data <collect dir> --out <dir> [--every 10] [--check]
+```
+
+Rebuilds every stored board and writes `Y.f32`, `K.i32` and `features.json` with today's `FEATURES`, so a changed feature list refits without collecting again. `--check` fails if a feature both lists share differs from the logged value.
+
+## Refit with numpy
+
+```sh
+python3 scripts/coach/value-net/refit.py <data dir> <out dir>
+python3 scripts/coach/value-net/apply_refit.py <out dir>/refit.json src/simulation/ai/evaluationWeights.ts DEATHBOWL_HAND_OVER_WEIGHTS
+```
+
+Holds out the games whose seed ends in 0, fits the features named in `features.json` to the label, and reports held-out error and bias against `evaluate` at the hand-over. It needs no PyTorch, and `train.py` uses the same fit.
+
 ## Refit and retrain
 
 ```sh

@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
@@ -15,13 +15,21 @@ import {
   scorePlayout,
 } from "../../../src/simulation/ai/search";
 import { encodeBoard } from "./valueEncoding";
+import { boardLine, pack } from "./boards";
 import { createCoachRng } from "../../../src/simulation/rng";
 import { runMatch } from "../../../src/simulation/runMatch";
-import { GAME_TYPES, type GameType } from "../../../src/game/variants/gameTypes";
+import {
+  FOUR_TEAM_MATCH_TYPES,
+  GAME_TYPES,
+  type GameType,
+  type MatchType,
+} from "../../../src/game/variants/gameTypes";
 import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import { GamePhase } from "../../../src/types/GameState";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { labInventory } from "../policy-lab/teams";
+import { runFourSeatMatch } from "../../../src/simulation/fourSeat";
+import { rostersFor } from "../../../src/simulation/commands/fourSeat";
 import { flag } from "./flag";
 
 console.log = () => undefined;
@@ -29,7 +37,10 @@ console.info = () => undefined;
 console.debug = () => undefined;
 console.warn = () => undefined;
 
+const MATCH_TYPES: readonly MatchType[] = [...GAME_TYPES, ...FOUR_TEAM_MATCH_TYPES];
+
 interface Capture {
+  line: string;
   bytes: Uint8Array;
   base: number;
   f: number[];
@@ -39,8 +50,11 @@ interface Capture {
 
 interface Shard {
   out: string;
-  gameType: GameType;
+  gameType: MatchType;
   seed: number;
+  base: string | null;
+  boards: Buffer[];
+  lines: string[];
   x: Buffer[];
   y: number[];
   k: number[];
@@ -52,6 +66,7 @@ interface Shard {
 function capture(board: Board): Capture {
   const f = features(board);
   return {
+    line: boardLine(board),
     bytes: encodeBoard(board),
     base: evaluate(board),
     f: FEATURES.map((n) => f[n]),
@@ -61,9 +76,16 @@ function capture(board: Board): Capture {
 }
 
 function record(shard: Shard, seen: Capture, label: number): void {
+  shard.lines.push(seen.line);
   shard.x.push(Buffer.from(seen.bytes));
   shard.y.push(label, seen.base, ...seen.f, seen.turn);
-  shard.k.push(shard.seed, GAME_TYPES.indexOf(shard.gameType), seen.half2 ? 1 : 0);
+  shard.k.push(shard.seed, MATCH_TYPES.indexOf(shard.gameType), seen.half2 ? 1 : 0);
+}
+
+function packLines(shard: Shard): void {
+  if (shard.lines.length === 0) return;
+  shard.boards.push(pack(shard.lines));
+  shard.lines = [];
 }
 
 function loggingPlayouts(shard: Shard): Playouts {
@@ -71,6 +93,7 @@ function loggingPlayouts(shard: Shard): Playouts {
   return async ({ root, us, indices, seeds, plans }) => {
     const memo = memos.get(root) ?? createPlayoutMemo();
     memos.set(root, memo);
+    shard.base ??= JSON.stringify(root.save);
     const jobs = seeds.flatMap((seed) =>
       indices.map((index, k) => ({ seed, index, openingPlan: plans?.[k] }))
     );
@@ -85,6 +108,7 @@ function loggingPlayouts(shard: Shard): Playouts {
       for (const one of seen) record(shard, one, score);
       scores.push(score);
     }
+    packLines(shard);
     return seeds.map((_, s) =>
       scores.slice(s * indices.length, (s + 1) * indices.length)
     );
@@ -116,7 +140,17 @@ function loggingCoach(shard: Shard, samples: number): Coach {
 const bytesOf = (view: Float32Array | Int32Array) =>
   Buffer.from(view.buffer, view.byteOffset, view.byteLength);
 
+function flushBoards(shard: Shard): void {
+  packLines(shard);
+  const boards = path.join(shard.out, "boards");
+  mkdirSync(boards, { recursive: true });
+  writeFileSync(path.join(boards, `${String(shard.seed)}.br`), Buffer.concat(shard.boards));
+  if (shard.base) writeFileSync(path.join(boards, `${String(shard.seed)}.base.json`), shard.base);
+  writeFileSync(path.join(shard.out, "features.json"), `${JSON.stringify(FEATURES)}\n`);
+}
+
 function flush(shard: Shard, rosters: readonly string[]): void {
+  flushBoards(shard);
   const file = (name: string) => path.join(shard.out, name);
   appendFileSync(file("X.u8"), Buffer.concat(shard.x));
   appendFileSync(file("Y.f32"), bytesOf(Float32Array.from(shard.y)));
@@ -129,14 +163,28 @@ function flush(shard: Shard, rosters: readonly string[]): void {
 }
 
 interface Settings {
-  gameType: GameType;
+  gameType: MatchType;
   out: string;
   samples: number;
   rootsEvery: number;
 }
 
-async function playGame(settings: Settings, seed: number): Promise<void> {
-  const { gameType, out, samples, rootsEvery } = settings;
+const newShard = ({ out, gameType, rootsEvery }: Settings, seed: number): Shard => ({
+  out,
+  gameType,
+  seed,
+  base: null,
+  boards: [],
+  lines: [],
+  x: [],
+  y: [],
+  k: [],
+  roots: [],
+  declarations: 0,
+  rootsEvery,
+});
+
+async function playPair(settings: Settings, gameType: GameType, seed: number): Promise<void> {
   const pick = createCoachRng(seed);
   const variants = labInventory(gameType);
   const teams = [pick.pick(variants), pick.pick(variants)].map((v, i) =>
@@ -151,18 +199,28 @@ async function playGame(settings: Settings, seed: number): Promise<void> {
     startingPhase: GamePhase.SETUP,
     format: { gameType, venue: venues[seed % venues.length] ?? venues[0] },
   });
-  const shard: Shard = { out, gameType, seed, x: [], y: [], k: [], roots: [], declarations: 0, rootsEvery };
-  await runMatch({
-    seed,
-    rosters: [home.rosterName, away.rosterName],
-    coaches: [loggingCoach(shard, samples), loggingCoach(shard, samples)],
-    game,
-  });
+  const shard = newShard(settings, seed);
+  const coach = () => loggingCoach(shard, settings.samples);
+  await runMatch({ seed, rosters: [home.rosterName, away.rosterName], coaches: [coach(), coach()], game });
   flush(shard, [home.rosterName, away.rosterName]);
 }
 
+async function playFour(settings: Settings, seed: number): Promise<void> {
+  const shard = newShard(settings, seed);
+  const coach = () => loggingCoach(shard, settings.samples);
+  const rosters = rostersFor(seed);
+  await runFourSeatMatch({ seed, rosters, coaches: [coach(), coach(), coach(), coach()] });
+  flush(shard, rosters);
+}
+
+async function playGame(settings: Settings, seed: number): Promise<void> {
+  const { gameType } = settings;
+  if (gameType === "deathbowl") await playFour(settings, seed);
+  else await playPair(settings, gameType, seed);
+}
+
 function readSettings(args: readonly string[]) {
-  const gameType = GAME_TYPES.find((type) => type === flag(args, "game-type", ""));
+  const gameType = MATCH_TYPES.find((type) => type === flag(args, "game-type", ""));
   const seed = Number(flag(args, "seed", ""));
   const games = Number(flag(args, "games", ""));
   const out = flag(args, "out", "");
