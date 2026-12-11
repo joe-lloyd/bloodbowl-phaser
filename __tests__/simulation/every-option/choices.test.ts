@@ -160,6 +160,8 @@ const CASES: OptionCase[] = [
     name: "grabs the marker to the sideline when another player still marks the carrier",
     board: () => reach(grabOffMarker([at(2, [11, 1])]), openPush),
     wants: () => ({ type: "choose-push-direction", x: 11, y: 0 }),
+    plannerOnly:
+      "playouts to the final whistle put pushing to (11,0) within 0.04 of pushing to (12,2), smaller than the noise of Hard at the lab's four samples; Hard takes (11,0) on 14 of 20 seeds",
   },
   reacts(
     "re-rolls a Player Down on a hated defender",
