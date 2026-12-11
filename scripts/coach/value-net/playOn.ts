@@ -293,8 +293,9 @@ async function toFinalWhistle<T>(job: Job<T>, early: boolean) {
 function scoredAt<T>({ run, us, capture }: Job<T>, kind: CutKind) {
   const board = readBoard(run.game, us);
   const cutting = kind === "hand-over" || kind === "early";
+  const scoring = cutting || kind === "drive";
   const cuts = capture.scorers.map((score) =>
-    cutting ? (score(board) ?? evaluate(board)) : evaluate(board)
+    scoring ? (score(board) ?? evaluate(board)) : evaluate(board)
   );
   const receiver =
     kind === "drive" ? receiverAfter(run.game, us, run.startScore) : null;
@@ -306,6 +307,15 @@ function scoredAt<T>({ run, us, capture }: Job<T>, kind: CutKind) {
   return { cuts, receiver, first, stopValue: evaluate(board) };
 }
 
+function todayOf(
+  kind: CutKind,
+  at: { cuts: number[]; stopValue: number },
+  todayAt: number | null
+): number {
+  if (kind === "early") return todayAt ?? at.stopValue;
+  return kind === "hand-over" ? (at.cuts[0] ?? at.stopValue) : at.stopValue;
+}
+
 export async function playOn<T>(
   request: PlayOnRequest,
   capture: Capture<T>
@@ -315,10 +325,7 @@ export async function playOn<T>(
   const cutKind = await reachedCut(run, request.us);
   const at = scoredAt(job, cutKind);
   const rest = await toFinalWhistle(job, cutKind === "early");
-  const today =
-    cutKind === "early"
-      ? (rest.todayAt ?? at.stopValue)
-      : (at.cuts[0] ?? at.stopValue);
+  const today = todayOf(cutKind, at, rest.todayAt);
   return {
     cuts: at.cuts,
     cutKind,
