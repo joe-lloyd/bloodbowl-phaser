@@ -30,7 +30,11 @@ import {
   features,
   handOverScore,
 } from "../../src/simulation/ai/evaluate";
-import { PlayerStatus } from "../../src/types/Player";
+import {
+  PlayerCondition,
+  PlayerStatus,
+  addCondition,
+} from "../../src/types/Player";
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import type { Candidate } from "../../src/simulation/candidates";
@@ -447,6 +451,30 @@ describe("the end-of-turn score", () => {
   it("scores a touchdown that ends the match by the final lead", async () => {
     expect(handOverScore(await touchdown({ turn: 6, half2: true }))).toBe(1);
   });
+
+  it.each([
+    { holder: "team1", carrier: 0, chomper: 1, ours: 12, theirs: 13, feature: "oursInReach" },
+    { holder: "team2", carrier: 1, chomper: 0, ours: 7, theirs: 6, feature: "theirsInReach" },
+  ] as const)(
+    "counts a Chomped carrier of $holder in reach only as often as one die frees him, and nothing else",
+    ({ holder, carrier, chomper, ours, theirs, feature }) => {
+      const scenario = position(holder);
+      const [us, them] = [scenario.setup.team1Placements, scenario.setup.team2Placements];
+      us[0] = { ...fixtureValue(us[0]), x: ours };
+      them[0] = { ...fixtureValue(them[0]), x: theirs };
+      const game = new HeadlessGame({ scenario, seed: 1 });
+      const free = features(readBoard(game, game.ctx.teams[0].id));
+      addCondition(
+        fixtureValue(game.ctx.teams[carrier].players[0]),
+        PlayerCondition.CHOMPED,
+        fixtureValue(game.ctx.teams[chomper].players[0]).id
+      );
+      const pinned = features(readBoard(game, game.ctx.teams[0].id));
+      expect({ ...pinned, [feature]: free[feature] }).toEqual(free);
+      expect(free[feature]).toBe(1);
+      expect(pinned[feature]).toBeCloseTo(4 / 6, 9);
+    }
+  );
 
   it("stops counting our carrier's square once our last turn of the half is spent", () => {
     const spent = features(
