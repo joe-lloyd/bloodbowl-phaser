@@ -14,9 +14,8 @@ function offLine(p: Square, a: Square, b: Square): number {
 }
 
 export interface Lane {
-  passers: FieldPlayer[];
   interceptors: readonly FieldPlayer[];
-  state: GameState;
+  odds: (interceptor: FieldPlayer) => number;
 }
 
 export function laneOdds(lane: Lane, from: Square, to: Square): number {
@@ -27,18 +26,18 @@ export function laneOdds(lane: Lane, from: Square, to: Square): number {
         offLine(o.gridPosition, from, to) <= 1 &&
         distance(o.gridPosition, from) > 0
     )
-    .reduce(
-      (p, o) => p * (1 - d6(interceptTarget(o, -3, lane.passers, lane.state))),
-      1
-    );
+    .reduce((p, o) => p * (1 - lane.odds(o)), 1);
 }
+
+export const interceptOdds =
+  (passers: FieldPlayer[], state: GameState) => (interceptor: FieldPlayer) =>
+    d6(interceptTarget(interceptor, -3, passers, state));
 
 export const notIntercepted = (c: Context, from: Square, to: Square): number =>
   laneOdds(
     {
-      passers: c.board.ours,
       interceptors: c.board.theirs,
-      state: c.board.gs.getState(),
+      odds: interceptOdds(c.board.ours, c.board.gs.getState()),
     },
     from,
     to

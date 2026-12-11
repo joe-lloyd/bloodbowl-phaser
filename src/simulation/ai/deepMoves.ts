@@ -56,10 +56,7 @@ export function legOdds(m: Mover, leg: Leg): Chance {
 
 const STAND_UP = 3;
 
-export function markReach(board: Board, player: Player): number {
-  const { status } = player;
-  if (status !== PlayerStatus.ACTIVE && status !== PlayerStatus.PRONE)
-    return -1;
-  const m = moverOf(board, player);
-  return m.ma + m.rushes - (status === PlayerStatus.PRONE ? STAND_UP : 0);
+export function riseCost(player: Player): number | null {
+  if (player.status === PlayerStatus.ACTIVE) return 0;
+  return player.status === PlayerStatus.PRONE ? STAND_UP : null;
 }
