@@ -8,20 +8,13 @@ import type { Coach, CoachContext } from "../../src/simulation/coach";
 import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { STANDARD_VARIETY } from "../../src/simulation/ai/gamePlans";
-import {
-  BUDGETS,
-  type HandOverValue,
-  type SearchBudget,
-  createSearchCoach,
-  handOverCut,
-  withoutDeadline,
-} from "../../src/simulation/ai/search";
+import { BUDGETS, type SearchBudget, createSearchCoach, withoutDeadline } from "../../src/simulation/ai/search";
 import { type FourCoaches, type FourSeatRun, runFourSeatMatch } from "../../src/simulation/fourSeat";
 import { rostersFor } from "../../src/simulation/commands/fourSeat";
 import { BLOCKING } from "../../src/simulation/commands/run";
 import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
 import { type EvaluationWeights, FEATURES } from "../../src/simulation/ai/evaluate";
-import { GamePhase } from "../../src/types/GameState";
+import type { CoachRng } from "../../src/simulation/rng";
 
 console.log = () => undefined;
 console.info = () => undefined;
@@ -39,8 +32,6 @@ const COACHES = [
   "heuristic",
 ] as const;
 type CoachName = (typeof COACHES)[number];
-
-const PLANNERS = new Set<CoachName>(["planner", "standard", "heuristic"]);
 
 interface Options {
   readonly games: number;
@@ -107,25 +98,9 @@ async function loadFitted(file: string | undefined): Promise<EvaluationWeights |
   return fittedModule.parse(loaded).DEATHBOWL_EVALUATION_WEIGHTS;
 }
 
-interface Watch {
-  handOvers: number;
-}
-
-function watched(base: HandOverValue | undefined, watch: Watch): HandOverValue {
-  return (board) => {
-    watch.handOvers++;
-    return base ? base(board) : null;
-  };
-}
-
-function makeCoach(name: CoachName, fitted: EvaluationWeights | null, watch: Watch): Coach {
+function makeCoach(name: CoachName, fitted: EvaluationWeights | null): Coach {
   const search = (budget: SearchBudget, evaluation?: EvaluationWeights) =>
-    createSearchCoach({
-      name,
-      budget,
-      handOver: watched(handOverCut(budget.cutAtHandOver), watch),
-      ...(evaluation && { evaluation }),
-    });
+    createSearchCoach({ name, budget, ...(evaluation && { evaluation }) });
   switch (name) {
     case "planner":
       return createPlannerCoach();
@@ -156,25 +131,38 @@ interface Side {
   readonly trace: (search: Search) => void;
 }
 
-const answersBySearch = (name: CoachName, { point }: CoachContext) =>
-  !PLANNERS.has(name) && point.phase === GamePhase.PLAY && point.pending !== null && point.candidates.length > 1;
+const SEARCH_SEED_RANGE = 2_147_483_647;
+
+interface SearchClock {
+  startedAt: number | null;
+}
+
+function clocked(rng: CoachRng, clock: SearchClock): CoachRng {
+  return {
+    next: () => rng.next(),
+    int(maxExclusive) {
+      if (maxExclusive === SEARCH_SEED_RANGE) clock.startedAt ??= performance.now();
+      return rng.int(maxExclusive);
+    },
+    pick: (items) => rng.pick(items),
+  };
+}
 
 function timedCoach(name: CoachName, fitted: EvaluationWeights | null, { timing, trace }: Side): Coach {
-  const watch = { handOvers: 0 };
-  const coach = makeCoach(name, fitted, watch);
+  const coach = makeCoach(name, fitted);
   return {
     name: coach.name,
     async choose(context) {
       const turn = turnOf(context.game);
-      const handOvers = watch.handOvers;
+      const clock: SearchClock = { startedAt: null };
       const started = performance.now();
-      const choice = await coach.choose(context);
-      const ms = performance.now() - started;
+      const choice = await coach.choose({ ...context, rng: clocked(context.rng, clock) });
+      const ended = performance.now();
       timing.decisions++;
-      timing.totalMs += ms;
-      timing.maxMs = Math.max(timing.maxMs, ms);
-      if (watch.handOvers <= handOvers && !answersBySearch(name, context)) return choice;
-      const search: Search = [turn, ms];
+      timing.totalMs += ended - started;
+      timing.maxMs = Math.max(timing.maxMs, ended - started);
+      if (clock.startedAt === null) return choice;
+      const search: Search = [turn, ended - clock.startedAt];
       timing.searches.push(search);
       trace(search);
       return choice;
@@ -297,10 +285,12 @@ function searchTiming(results: readonly MatchResult[], side: "coach" | "vs") {
   const ms = results.flatMap((result) => result.timing[side].searches.map(([, took]) => took)).sort((a, b) => a - b);
   const count = Math.max(1, ms.length);
   const at = (share: number) => ms[Math.min(ms.length - 1, Math.floor(share * ms.length))] ?? 0;
+  const middle = ms.length / 2;
+  const median = Number.isSafeInteger(middle) ? ((ms[middle - 1] ?? 0) + (ms[middle] ?? 0)) / 2 : at(0.5);
   return {
     searches: ms.length,
     meanMs: mean(ms),
-    medianMs: at(0.5),
+    medianMs: median,
     p90Ms: at(0.9),
     p99Ms: at(0.99),
     maxMs: at(1),
