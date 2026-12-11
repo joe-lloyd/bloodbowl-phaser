@@ -199,7 +199,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "Against a stronger opponent, roll a D6 and add Strength. Beating their Strength matches it, before assists and other modifiers.",
+      "Against a stronger opponent, roll a D6 and add Strength. Beating their Strength matches it, before assists and other modifiers. The total never goes above 6, so it cannot match Strength 6 or more.",
   },
   Decay: {
     kind: "trait",

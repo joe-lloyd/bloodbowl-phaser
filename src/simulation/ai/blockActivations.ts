@@ -4,6 +4,7 @@ import {
   BlockValidator,
   blockDiceForStrength,
 } from "../../game/validators/BlockValidator";
+import { D6_CAP } from "../../game/skills/rules/DauntlessRule";
 import {
   type Board,
   type Square,
@@ -171,7 +172,7 @@ export function blockFrom(args: BlockFromArgs): BlockOdds {
 function dauntlessChance(attacker: Player, target: Player): Chance {
   const gap = target.stats.ST - attacker.stats.ST;
   if (!hasSkill(attacker.skills, SkillType.DAUNTLESS) || gap <= 0) return 0;
-  return gap > 5 ? 0 : d6(gap + 1);
+  return target.stats.ST >= D6_CAP ? 0 : d6(gap + 1);
 }
 
 interface StrengthArgs {

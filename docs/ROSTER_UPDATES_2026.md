@@ -240,7 +240,8 @@ Rule changes:
   the other game types, and Samba!, Furious Neighbour and Throw a Bomb in
   Beach, Gutter and Street Bowl. Skill checks were already capped. KO
   recovery adds Blitzer's Best Kegs but needs at most a 5, so the cap never
-  changes it. Dauntless is left as it is for now.
+  changes it. Joe ruled on 11 Dec that Dauntless's D6 + Strength is capped
+  at 6 too, so it cannot match Strength 6 or more.
 
 Already in place: modified results may go below 1, a pass or hand-off that
 ends with the other team is a Turnover, Prone players may declare Punt and
