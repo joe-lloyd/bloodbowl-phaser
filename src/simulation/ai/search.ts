@@ -109,12 +109,12 @@ interface ScorePlayoutArgs {
 
 export type HandOverValue = (board: Board) => number | null;
 
-export type DriveOverValue = (
+type DriveOverValue = (
   board: Board,
   receiver: Receiver
 ) => number | null;
 
-export interface Cut {
+interface Cut {
   handOver: HandOverValue;
   driveOver?: DriveOverValue;
 }
