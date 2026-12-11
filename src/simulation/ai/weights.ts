@@ -135,6 +135,7 @@ export type RosterWeights = Partial<Record<RosterName, Partial<Weights>>>;
 export type GameTypeWeights = Partial<Record<MatchType, Partial<Weights>>>;
 
 export const GAME_TYPE_WEIGHTS: GameTypeWeights = {
+  "gutter-bowl": { deepThreat: 0 },
   "street-bowl": {
     safeScore: 0.657,
     safeMove: 0.904,

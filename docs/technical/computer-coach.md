@@ -522,7 +522,8 @@ that changes.
 Hard sees the threat only through the planner, which offers the deep move
 and plays it in Hard's playouts. Hard's end-of-turn score has no deep
 feature: one fitted on 11 December made Hard go deep 2.4 times as often as
-the planner and lost its lab.
+the planner and lost its lab. Gutter Bowl sets `deepThreat` to 0, so no one
+goes deep there.
 
 ### One-off choices
 

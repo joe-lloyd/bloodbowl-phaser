@@ -161,12 +161,13 @@ const deepRolesByRead = new WeakMap<DeepRead, Map<number, RoleSquare[]>>();
 
 function deepSquares(c: Context, add: AddSquare): void {
   const { board, w } = c;
+  const worth = w.touchdown * w.deepThreat;
+  if (worth <= 0) return;
   const carrier = carrierOf(board);
   if (!carrier) return;
   const helpers = movingMates(c, carrier);
   const read = ourDeep({ board, mark: w.deepMark, helpers });
   if (!read) return;
-  const worth = w.touchdown * w.deepThreat;
   let byWorth = deepRolesByRead.get(read);
   if (!byWorth)
     deepRolesByRead.set(read, (byWorth = new Map<number, RoleSquare[]>()));
