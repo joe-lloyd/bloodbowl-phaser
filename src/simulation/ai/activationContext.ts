@@ -6,6 +6,7 @@ import {
   distance,
   firstBall,
   key,
+  canCarry,
   standing,
   toGoal,
 } from "./board";
@@ -204,6 +205,15 @@ export function crowd(board: Board, at: Square): number {
     (o) => o.status === PlayerStatus.ACTIVE && distance(o.gridPosition, at) <= 3
   ).length;
 }
+
+export const movingMates = (c: Context, carrier: Player): Player[] =>
+  c.board.ours.filter(
+    (p) =>
+      p.id !== carrier.id &&
+      standing(p) &&
+      canCarry(p) &&
+      c.available.get(p.id)?.has("move") === true
+  );
 
 export function scoreChanceOf(c: Context, player: Player): number {
   let best = 0;

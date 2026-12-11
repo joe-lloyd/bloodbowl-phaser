@@ -276,6 +276,21 @@ export const standing = (p: Player) => p.status === PlayerStatus.ACTIVE;
 
 export const canCarry = (p: Player) => !hasSkill(p.skills, SkillType.NO_BALL);
 
+export const CORNERS = [
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+  [1, 1],
+] as const;
+
+export const cornersHeld = (players: readonly FieldPlayer[], at: Square) =>
+  players.filter(
+    (p) =>
+      standing(p) &&
+      Math.abs(p.gridPosition.x - at.x) === 1 &&
+      Math.abs(p.gridPosition.y - at.y) === 1
+  ).length;
+
 export function carrierOf(board: Board): FieldPlayer | undefined {
   const ball = firstBall(board);
   return ball.kind === "carried" ? ball.carrier : undefined;

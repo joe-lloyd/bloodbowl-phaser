@@ -7,6 +7,7 @@ import {
   teamMateModes,
 } from "../../game/rules/throwTeammate";
 import {
+  CORNERS,
   type Board,
   pitchHeight,
   type Square,
@@ -35,7 +36,6 @@ import {
   variantRoot,
 } from "./activationContext";
 import { memoOn } from "./boardMemo";
-import { CORNERS } from "./ballActivations";
 import { passRange } from "./passRange";
 import { CERTAIN, IMPOSSIBLE, passRoll, rollChance } from "./chance";
 import { passOdds } from "./throwSpots";

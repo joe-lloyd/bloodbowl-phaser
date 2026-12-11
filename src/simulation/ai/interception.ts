@@ -1,6 +1,7 @@
 import { interceptTarget } from "../../game/rules/rollPreview";
+import type { GameState } from "../../types/GameState";
 import type { Context } from "./activationContext";
-import { type Square, distance, standing } from "./board";
+import { type FieldPlayer, type Square, distance, standing } from "./board";
 import { d6 } from "./chance";
 
 function offLine(p: Square, a: Square, b: Square): number {
@@ -12,10 +13,14 @@ function offLine(p: Square, a: Square, b: Square): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-export function notIntercepted(c: Context, from: Square, to: Square): number {
-  const { board } = c;
+export interface Lane {
+  passers: FieldPlayer[];
+  interceptors: readonly FieldPlayer[];
+  state: GameState;
+}
 
-  return board.theirs
+export function laneOdds(lane: Lane, from: Square, to: Square): number {
+  return lane.interceptors
     .filter(
       (o) =>
         standing(o) &&
@@ -23,8 +28,18 @@ export function notIntercepted(c: Context, from: Square, to: Square): number {
         distance(o.gridPosition, from) > 0
     )
     .reduce(
-      (p, o) =>
-        p * (1 - d6(interceptTarget(o, -3, board.ours, board.gs.getState()))),
+      (p, o) => p * (1 - d6(interceptTarget(o, -3, lane.passers, lane.state))),
       1
     );
 }
+
+export const notIntercepted = (c: Context, from: Square, to: Square): number =>
+  laneOdds(
+    {
+      passers: c.board.ours,
+      interceptors: c.board.theirs,
+      state: c.board.gs.getState(),
+    },
+    from,
+    to
+  );

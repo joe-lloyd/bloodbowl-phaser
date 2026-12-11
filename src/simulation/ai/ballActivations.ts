@@ -5,6 +5,7 @@ import { SkillType } from "../../types/Skills";
 import { catchTarget } from "../../game/rules/rollPreview";
 import { PassController } from "../../game/controllers/PassController";
 import {
+  CORNERS,
   sidelineGap,
   type Square,
   canCarry,
@@ -51,13 +52,6 @@ import {
 } from "./latePlans";
 import { bestBy } from "../../game/core/order";
 import { catchRollFor, setPieceCards } from "./setPieceRolls";
-
-export const CORNERS = [
-  [-1, -1],
-  [-1, 1],
-  [1, -1],
-  [1, 1],
-] as const;
 
 function cornerHeld(
   board: Context["board"],
