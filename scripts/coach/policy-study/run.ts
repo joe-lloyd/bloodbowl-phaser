@@ -249,6 +249,11 @@ function choiceKey(context: CoachContext, choice: CoachChoice) {
     : null;
 }
 
+const NOTED_PLAYS = [
+  ["moves to feed", "feedingSupport"],
+  ["moves to deep", "deepSetup"],
+] as const;
+
 function track(coach: Coach, collectPlans = false) {
   const selected: Record<string, number> = {};
   const opportunities = createOpportunityLog();
@@ -263,11 +268,11 @@ function track(coach: Coach, collectPlans = false) {
       const command = context.point.candidates[choice.index]?.commands[0];
       if (collectPlans) opportunities.observe(context, choice, decisions);
       decisions++;
-      if (
-        command?.type === DECLARE &&
-        choice.note?.startsWith("moves to feed")
-      )
-        selected["feedingSupport"] = (selected["feedingSupport"] ?? 0) + 1;
+      const noted = NOTED_PLAYS.find(([prefix]) =>
+        choice.note?.startsWith(prefix)
+      );
+      if (command?.type === DECLARE && noted)
+        selected[noted[1]] = (selected[noted[1]] ?? 0) + 1;
       if (command) {
         const key =
           command.type === DECLARE
