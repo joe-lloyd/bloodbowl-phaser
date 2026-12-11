@@ -10,6 +10,7 @@ import { RunsScreen } from "./RunsScreen";
 import { TeamsScreen } from "./TeamsScreen";
 import { TrainingScreen } from "./TrainingScreen";
 import { WeightsScreen } from "./WeightsScreen";
+import { XrayScreen } from "./XrayScreen";
 import { ScreenVisit } from "./screenVisit";
 import { registerWebMcp } from "./webMcp";
 
@@ -20,6 +21,7 @@ const SCREENS = [
   { id: "runs", label: "Runs", show: RunsScreen },
   { id: "training", label: "Training", show: TrainingScreen },
   { id: "coverage", label: "Coverage", show: CoverageScreen },
+  { id: "xray", label: "X-ray", show: XrayScreen },
 ] as const;
 
 type ScreenId = (typeof SCREENS)[number]["id"];
