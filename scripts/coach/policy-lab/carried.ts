@@ -6,6 +6,7 @@ import { parseJson } from "../../../src/boundary/json";
 import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { GameConfig } from "../../../src/config/GameConfig";
 import { InjuryType, type Player } from "../../../src/types/Player";
+import { playerValue } from "../../../src/types/Team";
 import { openTrace } from "../catalogue-study/replay";
 import {
   analyzerSha256,
@@ -18,7 +19,12 @@ import {
 
 const WORKERS = 4;
 
-const tallySchema = z.object({ late: z.number(), earlier: z.number() });
+const tallySchema = z.object({
+  late: z.number(),
+  earlier: z.number(),
+  lateGold: z.number(),
+  earlierGold: z.number(),
+});
 
 const gameSchema = z.object({
   id: z.string(),
@@ -36,10 +42,13 @@ const carries = (player: Player) =>
   player.injuries.includes(InjuryType.DEAD);
 
 function carriedTracker(game: HeadlessGame) {
-  const victims: [Tally, Tally] = [
-    { late: 0, earlier: 0 },
-    { late: 0, earlier: 0 },
-  ];
+  const empty = (): Tally => ({
+    late: 0,
+    earlier: 0,
+    lateGold: 0,
+    earlierGold: 0,
+  });
+  const victims: [Tally, Tally] = [empty(), empty()];
   const seen = new Set<string>();
   const when = { late: false };
   const squad = (side: 0 | 1) =>
@@ -49,7 +58,13 @@ function carriedTracker(game: HeadlessGame) {
     for (const side of [0, 1] as const) {
       const hurt = squad(side).filter((player) => fresh(player));
       for (const player of hurt) seen.add(player.id);
-      victims[side][when.late ? "late" : "earlier"] += counted * hurt.length;
+      const [count, gold] = when.late
+        ? (["late", "lateGold"] as const)
+        : (["earlier", "earlierGold"] as const);
+      const thousands =
+        hurt.reduce((sum, player) => sum + playerValue(player), 0) / 1000;
+      victims[side][count] += counted * hurt.length;
+      victims[side][gold] += counted * thousands;
     }
   };
   sweep(0);
@@ -87,6 +102,8 @@ function rates(games: readonly Game[], side: "candidate" | "frozen") {
   return {
     late: perHundred(total("late"), games.length),
     earlier: perHundred(total("earlier"), games.length),
+    lateGold: perHundred(total("lateGold"), games.length),
+    earlierGold: perHundred(total("earlierGold"), games.length),
   };
 }
 
@@ -139,9 +156,11 @@ async function main() {
       causedByFrozen: rates(games, "frozen"),
       netLate: netInterval(games, "late"),
       netEarlier: netInterval(games, "earlier"),
+      netLateGold: netInterval(games, "lateGold"),
+      netEarlierGold: netInterval(games, "earlierGold"),
     },
     scope:
-      "A carried casualty is a Miss Next Game or Dead result recorded on a player during the match. Late means each team's last two turns of the second half. Net is the candidate's carried casualties caused minus suffered, per 100 team-matches, with a 95% interval over pairs.",
+      "A carried casualty is a Miss Next Game or Dead result recorded on a player during the match. Late means each team's last two turns of the second half. Gold is the injured players' value in thousands. Net is the candidate's carried casualties caused minus suffered, per 100 team-matches, with a 95% interval over pairs.",
   };
   writeFileSync(
     path.join(run, "carried-summary.json"),
