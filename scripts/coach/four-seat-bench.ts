@@ -4,23 +4,33 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
-import type { Coach } from "../../src/simulation/coach";
+import type { Coach, CoachContext } from "../../src/simulation/coach";
 import { heuristicCoach } from "../../src/simulation/coaches/heuristic";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { STANDARD_VARIETY } from "../../src/simulation/ai/gamePlans";
-import { BUDGETS, createSearchCoach } from "../../src/simulation/ai/search";
+import { BUDGETS, type SearchBudget, createSearchCoach, withoutDeadline } from "../../src/simulation/ai/search";
 import { type FourCoaches, type FourSeatRun, runFourSeatMatch } from "../../src/simulation/fourSeat";
 import { rostersFor } from "../../src/simulation/commands/fourSeat";
 import { BLOCKING } from "../../src/simulation/commands/run";
 import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
 import { type EvaluationWeights, FEATURES } from "../../src/simulation/ai/evaluate";
+import type { CoachRng } from "../../src/simulation/rng";
 
 console.log = () => undefined;
 console.info = () => undefined;
 console.debug = () => undefined;
 console.warn = () => undefined;
 
-const COACHES = ["planner", "standard", "hard", "hard-hand-set", "hard-fitted", "legend", "heuristic"] as const;
+const COACHES = [
+  "planner",
+  "standard",
+  "hard",
+  "hard-untimed",
+  "hard-hand-set",
+  "hard-fitted",
+  "legend",
+  "heuristic",
+] as const;
 type CoachName = (typeof COACHES)[number];
 
 interface Options {
@@ -31,9 +41,18 @@ interface Options {
   readonly vs: CoachName;
   readonly out: string;
   readonly fitted: EvaluationWeights | null;
+  readonly paired: boolean;
+  readonly trace: string | undefined;
 }
 
-const timingSchema = z.object({ decisions: z.number(), totalMs: z.number(), maxMs: z.number() });
+const searchSchema = z.tuple([z.string(), z.number()]);
+
+const timingSchema = z.object({
+  decisions: z.number(),
+  totalMs: z.number(),
+  maxMs: z.number(),
+  searches: z.array(searchSchema).default([]),
+});
 
 const matchResultSchema = z.object({
   seed: z.number(),
@@ -51,9 +70,14 @@ const matchResultSchema = z.object({
 const benchFileSchema = z.object({ results: z.array(matchResultSchema) });
 
 type Timing = z.infer<typeof timingSchema>;
+type Search = z.infer<typeof searchSchema>;
 type MatchResult = z.infer<typeof matchResultSchema>;
 
 const HAND_SET_DEATHBOWL_WEIGHTS = { ...EVALUATION_WEIGHTS, leaderGap: 0.1, centre: 0.03 };
+
+const DEADLINE_MS = BUDGETS.hard.deadlineMs;
+
+const SEATS = [0, 1, 2, 3] as const;
 
 const SEAT_PAIRS = [
   [0, 2],
@@ -75,6 +99,8 @@ async function loadFitted(file: string | undefined): Promise<EvaluationWeights |
 }
 
 function makeCoach(name: CoachName, fitted: EvaluationWeights | null): Coach {
+  const search = (budget: SearchBudget, evaluation?: EvaluationWeights) =>
+    createSearchCoach({ name, budget, ...(evaluation && { evaluation }) });
   switch (name) {
     case "planner":
       return createPlannerCoach();
@@ -82,33 +108,72 @@ function makeCoach(name: CoachName, fitted: EvaluationWeights | null): Coach {
       return createPlannerCoach({ name, variety: STANDARD_VARIETY });
     case "hard":
     case "legend":
-      return createSearchCoach({ name, budget: BUDGETS[name] });
+      return search(BUDGETS[name]);
+    case "hard-untimed":
+      return search(withoutDeadline(BUDGETS.hard));
     case "hard-hand-set":
-      return createSearchCoach({ name, budget: BUDGETS.hard, evaluation: HAND_SET_DEATHBOWL_WEIGHTS });
+      return search(BUDGETS.hard, HAND_SET_DEATHBOWL_WEIGHTS);
     case "hard-fitted":
       if (!fitted) throw new Error("hard-fitted needs --fitted <evaluationWeights.deathbowl.ts>");
-      return createSearchCoach({ name, budget: BUDGETS.hard, evaluation: fitted });
+      return search(BUDGETS.hard, fitted);
     case "heuristic":
       return heuristicCoach;
   }
 }
 
-function timed(coach: Coach, timing: Timing): Coach {
+function turnOf(game: CoachContext["game"]): string {
+  const { turn } = game.ctx.gameService.getState();
+  return `${String(turn.isHalf2)}:${String(turn.turnNumber)}:${turn.teamId}`;
+}
+
+interface Side {
+  readonly timing: Timing;
+  readonly trace: (search: Search) => void;
+}
+
+const SEARCH_SEED_RANGE = 2_147_483_647;
+
+interface SearchClock {
+  startedAt: number | null;
+}
+
+function clocked(rng: CoachRng, clock: SearchClock): CoachRng {
+  return {
+    next: () => rng.next(),
+    int(maxExclusive) {
+      if (maxExclusive === SEARCH_SEED_RANGE) clock.startedAt ??= performance.now();
+      return rng.int(maxExclusive);
+    },
+    pick: (items) => rng.pick(items),
+  };
+}
+
+function timedCoach(name: CoachName, fitted: EvaluationWeights | null, { timing, trace }: Side): Coach {
+  const coach = makeCoach(name, fitted);
   return {
     name: coach.name,
     async choose(context) {
+      const turn = turnOf(context.game);
+      const clock: SearchClock = { startedAt: null };
       const started = performance.now();
-      const choice = await coach.choose(context);
-      const ms = performance.now() - started;
+      const choice = await coach.choose({ ...context, rng: clocked(context.rng, clock) });
+      const ended = performance.now();
       timing.decisions++;
-      timing.totalMs += ms;
-      timing.maxMs = Math.max(timing.maxMs, ms);
+      timing.totalMs += ended - started;
+      timing.maxMs = Math.max(timing.maxMs, ended - started);
+      if (clock.startedAt === null) return choice;
+      const search: Search = [turn, ended - clock.startedAt];
+      timing.searches.push(search);
+      trace(search);
       return choice;
     },
   };
 }
 
-const newTiming = (): Timing => ({ decisions: 0, totalMs: 0, maxMs: 0 });
+const bySeedThenSeats = (a: MatchResult, b: MatchResult) =>
+  a.seed - b.seed || (a.coachSeats[0] ?? 0) - (b.coachSeats[0] ?? 0);
+
+const newTiming = (): Timing => ({ decisions: 0, totalMs: 0, maxMs: 0, searches: [] });
 
 function seatsFor(seed: number): readonly number[] {
   return SEAT_PAIRS[seed % SEAT_PAIRS.length] ?? SEAT_PAIRS[0];
@@ -129,12 +194,26 @@ function summarise(seed: number, coachSeats: readonly number[], run: FourSeatRun
   };
 }
 
+function fixture(options: Options, index: number): { seed: number; coachSeats: readonly number[] } {
+  if (!options.paired) return { seed: options.seed + index, coachSeats: seatsFor(options.seed + index) };
+  const seed = options.seed + Math.floor(index / 2);
+  const pair: readonly number[] = seatsFor(seed);
+  return { seed, coachSeats: index % 2 === 0 ? pair : SEATS.filter((seat) => !pair.includes(seat)) };
+}
+
 async function playMatch(options: Options, index: number): Promise<MatchResult> {
-  const seed = options.seed + index;
-  const coachSeats = seatsFor(seed);
+  const { seed, coachSeats } = fixture(options, index);
   const timing = { coach: newTiming(), vs: newTiming() };
-  const coach = timed(makeCoach(options.coach, options.fitted), timing.coach);
-  const vs = timed(makeCoach(options.vs, options.fitted), timing.vs);
+  const side = (which: "coach" | "vs"): Side => ({
+    timing: timing[which],
+    trace: ([turn, ms]) => {
+      if (!options.trace) return;
+      const line = { seed, coachSeats, side: which, coach: options[which], turn, ms: Math.round(ms) };
+      fs.appendFileSync(options.trace, `${JSON.stringify(line)}\n`);
+    },
+  });
+  const coach = timedCoach(options.coach, options.fitted, side("coach"));
+  const vs = timedCoach(options.vs, options.fitted, side("vs"));
   const at = (seat: number) => (coachSeats.includes(seat) ? coach : vs);
   const coaches: FourCoaches = [at(0), at(1), at(2), at(3)];
   const run = await runFourSeatMatch({ seed, rosters: rostersFor(seed), coaches });
@@ -169,7 +248,7 @@ function runWorkers(options: Options): Promise<MatchResult[]> {
       });
     })
   );
-  return Promise.all(shards).then(() => results.sort((a, b) => a.seed - b.seed));
+  return Promise.all(shards).then(() => results.sort(bySeedThenSeats));
 }
 
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
@@ -179,6 +258,45 @@ function interval(values: readonly number[]) {
   const variance = values.reduce((sum, value) => sum + (value - centre) ** 2, 0) / Math.max(1, values.length - 1);
   const half = 1.96 * Math.sqrt(variance / Math.max(1, values.length));
   return { mean: centre, low: centre - half, high: centre + half };
+}
+
+function seedMeans(results: readonly MatchResult[], values: readonly number[]): number[] {
+  const bySeed = new Map<number, number[]>();
+  for (const [index, result] of results.entries()) {
+    bySeed.set(result.seed, [...(bySeed.get(result.seed) ?? []), values[index] ?? 0]);
+  }
+  return [...bySeed.values()].map((group) => mean(group));
+}
+
+function cutByBank(searches: readonly Search[]): number {
+  let turn = "";
+  let saved = 0;
+  let cut = 0;
+  for (const [key, took] of searches) {
+    if (key !== turn) [turn, saved] = [key, DEADLINE_MS];
+    const allowed = DEADLINE_MS + Math.min(saved, DEADLINE_MS);
+    if (took > allowed) cut++;
+    saved = Math.max(0, saved + DEADLINE_MS - Math.min(took, allowed));
+  }
+  return cut;
+}
+
+function searchTiming(results: readonly MatchResult[], side: "coach" | "vs") {
+  const ms = results.flatMap((result) => result.timing[side].searches.map(([, took]) => took)).sort((a, b) => a - b);
+  const count = Math.max(1, ms.length);
+  const at = (share: number) => ms[Math.min(ms.length - 1, Math.floor(share * ms.length))] ?? 0;
+  const middle = ms.length / 2;
+  const median = Number.isSafeInteger(middle) ? ((ms[middle - 1] ?? 0) + (ms[middle] ?? 0)) / 2 : at(0.5);
+  return {
+    searches: ms.length,
+    meanMs: mean(ms),
+    medianMs: median,
+    p90Ms: at(0.9),
+    p99Ms: at(0.99),
+    maxMs: at(1),
+    over1500: ms.filter((took) => took > DEADLINE_MS).length / count,
+    cutWithBank: results.reduce((sum, result) => sum + cutByBank(result.timing[side].searches), 0) / count,
+  };
 }
 
 const sideOf = (result: MatchResult, seat: number) => (result.coachSeats.includes(seat) ? "coach" : "vs");
@@ -191,7 +309,7 @@ function timingOf(results: readonly MatchResult[], side: "coach" | "vs") {
   const decisions = results.reduce((sum, result) => sum + result.timing[side].decisions, 0);
   const totalMs = results.reduce((sum, result) => sum + result.timing[side].totalMs, 0);
   const maxMs = Math.max(0, ...results.map((result) => result.timing[side].maxMs));
-  return { decisions, meanMs: totalMs / Math.max(1, decisions), maxMs };
+  return { decisions, meanMs: totalMs / Math.max(1, decisions), maxMs, search: searchTiming(results, side) };
 }
 
 function report(options: Options, results: readonly MatchResult[]) {
@@ -202,12 +320,13 @@ function report(options: Options, results: readonly MatchResult[]) {
     coach: options.coach,
     vs: options.vs,
     matches: results.length,
+    seeds: new Set(results.map((result) => result.seed)).size,
     fullTime: results.filter((result) => result.phase === "GAME_OVER").length,
     meanPlace: {
       coach: mean(results.map((result) => sideMean(result, "coach", placeOf(result)))),
       vs: mean(results.map((result) => sideMean(result, "vs", placeOf(result)))),
     },
-    placeGain: interval(gain),
+    placeGain: interval(seedMeans(results, gain)),
     meanPoints: {
       coach: mean(results.map((result) => sideMean(result, "coach", pointsOf(result)))),
       vs: mean(results.map((result) => sideMean(result, "vs", pointsOf(result)))),
@@ -238,16 +357,20 @@ async function parseOptions(): Promise<{ options: Options; shard: number | undef
       out: { type: "string", default: "sim-results/four-seat-bench.json" },
       shard: { type: "string" },
       fitted: { type: "string" },
+      paired: { type: "boolean", default: false },
+      trace: { type: "string" },
     },
   });
   const options: Options = {
     games: Number(values.games),
     seed: Number(values.seed),
-    workers: Math.min(4, Number(values.workers)),
+    workers: Number(values.workers),
     coach: coachName(values.coach),
     vs: coachName(values.vs),
     out: values.out,
     fitted: await loadFitted(values.fitted),
+    paired: values.paired,
+    trace: values.trace,
   };
   return { options, shard: values.shard === undefined ? undefined : Number(values.shard), merge: positionals };
 }
@@ -255,7 +378,7 @@ async function parseOptions(): Promise<{ options: Options; shard: number | undef
 function merged(files: readonly string[]): MatchResult[] {
   return files
     .flatMap((file) => parseJson(fs.readFileSync(file, "utf8"), benchFileSchema).results)
-    .sort((a, b) => a.seed - b.seed);
+    .sort(bySeedThenSeats);
 }
 
 async function main(): Promise<void> {
