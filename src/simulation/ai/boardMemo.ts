@@ -13,16 +13,6 @@ export function serialOf(value: object): number {
 
 type Memo<V> = (owner: object, key: string, make: () => V) => V;
 
-export function memoOn<V>(): Memo<V> {
-  const cache = new WeakMap<object, Map<string, V>>();
-  return (owner, key, make) => {
-    let entries = cache.get(owner);
-    if (!entries) cache.set(owner, (entries = new Map<string, V>()));
-    let value = entries.get(key);
-    if (value === undefined) entries.set(key, (value = make()));
-    return value;
-  };
-}
 
 export function recentOn<V>(limit: number): Memo<V> {
   const cache = new WeakMap<object, Map<string, V>>();
@@ -39,3 +29,5 @@ export function recentOn<V>(limit: number): Memo<V> {
     return value;
   };
 }
+
+export const memoOn = <V>(): Memo<V> => recentOn<V>(Infinity);
