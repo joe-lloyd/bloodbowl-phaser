@@ -20,6 +20,7 @@ import {
   toGoal,
 } from "./board";
 import {
+  DEATHBOWL_HAND_OVER_WEIGHTS,
   EVALUATION_WEIGHTS,
   HAND_OVER_RESTART,
   HAND_OVER_WEIGHTS,
@@ -269,9 +270,9 @@ export function evaluate(
 export function handOverScore(board: Board): number | null {
   const state = board.gs.getState();
   const type = state.gameType ?? DEFAULT_GAME_TYPE;
-  if (type === "deathbowl" || board.rivals.length !== 1) return null;
+  if (type !== "deathbowl" && board.rivals.length !== 1) return null;
   if (state.phase === GamePhase.GAME_OVER) return board.lead;
-  return evaluate(board, HAND_OVER_WEIGHTS);
+  return evaluate(board, type === "deathbowl" ? DEATHBOWL_HAND_OVER_WEIGHTS : HAND_OVER_WEIGHTS);
 }
 
 function secondHalfRestart(board: Board, receiver: Receiver): number {
@@ -285,7 +286,8 @@ export function driveOverScore(
   receiver: Receiver
 ): number | null {
   const value = handOverScore(board);
-  if (value === null || board.gs.getState().phase === GamePhase.GAME_OVER)
+  const { phase, gameType } = board.gs.getState();
+  if (value === null || phase === GamePhase.GAME_OVER || gameType === "deathbowl")
     return value;
   return value + HAND_OVER_RESTART * secondHalfRestart(board, receiver);
 }
