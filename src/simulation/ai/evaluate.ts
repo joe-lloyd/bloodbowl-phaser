@@ -28,6 +28,8 @@ import {
 } from "./evaluationWeights";
 import { type Clock, goneWorth } from "./squads";
 import { pinHold } from "./chompPin";
+import { deepFeature, ourDeep, theirDeep } from "./deepThreat";
+import { DEFAULT_WEIGHTS } from "./weights";
 
 export const FEATURES = [
   "half2",
@@ -60,6 +62,8 @@ export const FEATURES = [
   "goneOurs",
   "goneTheirs",
   "driveOver",
+  "oursDeep",
+  "theirsDeep",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -98,6 +102,8 @@ const ZERO_FEATURES: Record<Feature, number> = {
   goneOurs: 0,
   goneTheirs: 0,
   driveOver: 0,
+  oursDeep: 0,
+  theirsDeep: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -217,7 +223,30 @@ function clockFeatures(board: Board, f: Record<Feature, number>): void {
   f.driveOver = board.gs.getState().phase === GamePhase.PLAY ? 0 : 1;
 }
 
-export function features(board: Board): Record<Feature, number> {
+type Deep = Pick<Record<Feature, number>, "oursDeep" | "theirsDeep">;
+
+const NO_DEEP: Deep = { oursDeep: 0, theirsDeep: 0 };
+
+function deepFeatures(board: Board): Deep {
+  const state = board.gs.getState();
+  if (state.phase !== GamePhase.PLAY || board.rivals.length !== 1)
+    return NO_DEEP;
+  const mark = DEFAULT_WEIGHTS.deepMark;
+  return {
+    oursDeep:
+      halfLeft(board) > 0
+        ? deepFeature(ourDeep({ board, mark, helpers: [] }))
+        : 0,
+    theirsDeep: deepFeature(theirDeep(board, mark)),
+  };
+}
+
+export const features = (board: Board): Record<Feature, number> => ({
+  ...boardFeatures(board),
+  ...deepFeatures(board),
+});
+
+function boardFeatures(board: Board): Record<Feature, number> {
   const state = board.gs.getState();
   const f = {
     ...ZERO_FEATURES,
@@ -256,7 +285,9 @@ export function evaluate(
     board.gs.getState().gameType ?? DEFAULT_GAME_TYPE
   )
 ): number {
-  const f = features(board);
+  const deep =
+    w.oursDeep === 0 && w.theirsDeep === 0 ? NO_DEEP : deepFeatures(board);
+  const f = { ...boardFeatures(board), ...deep };
   return FEATURES.reduce(
     (value, n) => value + w[n] * f[n],
     board.lead + w.bias
