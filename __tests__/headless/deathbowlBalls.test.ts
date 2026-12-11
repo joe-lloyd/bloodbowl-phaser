@@ -221,11 +221,16 @@ function readings(game: HeadlessGame, carrier: Player) {
   };
 }
 
+async function carrierBesideBallZero() {
+  const game = await northWithBallsAside();
+  const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
+  placeBall(stateOf(game), 0, { x: 10, y: 10 });
+  return { game, attacker, carrier };
+}
+
 describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
   it("holds one ball over the loose other one until the follow-up, then the loose one bounces", async () => {
-    const game = await northWithBallsAside();
-    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
-    placeBall(stateOf(game), 0, { x: 10, y: 10 });
+    const { game, attacker, carrier } = await carrierBesideBallZero();
 
     await blockPush(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 3, rolls: [5] });
     const atFollowUp = readings(game, carrier);
@@ -249,9 +254,7 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
   });
 
   it("bounces both balls when the carrier is knocked down there", async () => {
-    const game = await northWithBallsAside();
-    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
-    placeBall(stateOf(game), 0, { x: 10, y: 10 });
+    const { game, attacker, carrier } = await carrierBesideBallZero();
 
     await pushOnto(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 5, rolls: [1, 1, 5, 7] });
 
