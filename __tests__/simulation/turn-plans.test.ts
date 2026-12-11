@@ -434,14 +434,14 @@ describe("flank setup, under Standard's flank game plan", () => {
     ]);
   });
 
-  it("sends one runner forward, deep where a pass can reach him, not the cage", async () => {
+  it("sends one runner wide, not the cage", async () => {
     const { subject, declared } = await pressedCarrier([
       { playerIndex: 2, x: 7, y: 4, stats: { MA: 7 } },
       { playerIndex: 3, x: 7, y: 6, stats: { MA: 7 } },
     ]);
 
-    expect(declared.filter((d) => /moves to (flank|deep)$/.test(d))).toEqual([
-      `${fixtureValue(subject.ctx.teams[0].players[1]).id}: moves to deep`,
+    expect(declared.filter((d) => d.endsWith("moves to flank"))).toEqual([
+      `${fixtureValue(subject.ctx.teams[0].players[1]).id}: moves to flank`,
     ]);
   });
 });

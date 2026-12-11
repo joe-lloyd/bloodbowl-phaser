@@ -1,10 +1,6 @@
 import { hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import {
-  catchTarget,
-  passTarget,
-  throwConditions,
-} from "../../game/rules/rollPreview";
+import { catchTarget } from "../../game/rules/rollPreview";
 import { holdsMeasure } from "../../game/inducements/matchInducements";
 import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
 import { byCodeUnit } from "../../game/core/order";
@@ -25,7 +21,16 @@ import {
   standing,
   toGoal,
 } from "./board";
-import { type Chance, d6, withReroll } from "./chance";
+import {
+  type Chance,
+  CERTAIN,
+  IMPOSSIBLE,
+  d6,
+  passRoll,
+  rollChance,
+  withReroll,
+} from "./chance";
+import { passOdds } from "./throwSpots";
 import { passRange } from "./passRange";
 import { type Lane, interceptOdds, laneOdds } from "./interception";
 import { SET_PIECE_ROLL } from "./setPieceRolls";
@@ -146,19 +151,34 @@ interface Throw {
   card: Chance;
 }
 
-function throwTo(read: DeepRead, source: Source, to: Square): Throw {
+interface Target {
+  to: Square;
+  mate: Player;
+}
+
+function throwTo(read: DeepRead, source: Source, { to, mate }: Target): Throw {
   const walk = { from: source.thrower.gridPosition, steps: source.walk };
   const from = towards(read, walk, to);
   const range = passRange(from, to);
   const by = source.thrower.id;
   if (!range) return { by, aimed: 0, card: 0 };
   const thrower = { ...source.thrower, gridPosition: from };
-  const state = read.board.gs.getState();
-  const conditions = throwConditions(state, thrower, range.type);
-  const target = passTarget(thrower, read.rivals, conditions, range);
-  const accurate = rerolled(thrower, SkillType.PASS, d6(target));
+  const opponents = read.rivals;
+  const odds = passOdds(read.board, {
+    thrower,
+    mate,
+    aim: to,
+    range,
+    opponents,
+  });
+  const works = hasSkill(thrower.skills, SkillType.PASS) ? CERTAIN : IMPOSSIBLE;
+  const roll = passRoll(thrower, odds.target, odds.strays);
   const reaches = source.ready * laneOdds(read.lane, from, to);
-  return { by, aimed: reaches * accurate, card: reaches * read.card };
+  return {
+    by,
+    aimed: reaches * rollChance(roll, works),
+    card: reaches * read.card,
+  };
 }
 
 const gives = (carrier: Player) => !hasSkill(carrier.skills, SkillType.MY_BALL);
@@ -249,10 +269,17 @@ interface Delivery {
   throws: readonly Throw[];
 }
 
-const deliveryTo = (read: DeepRead, at: Square): Delivery =>
-  cached(read.deliveries, key(at), () => ({
-    hand: gives(read.carrier) ? walkBeside(read, at) : 0,
-    throws: read.sources.map((source) => throwTo(read, source, at)),
+const CELLS = 4096;
+
+const deliveryKey = (read: DeepRead, { to, mate }: Target) =>
+  hasSkill(mate.skills, SkillType.DIVING_CATCH)
+    ? key(to) + CELLS * (1 + read.own.findIndex((p) => p.id === mate.id))
+    : key(to);
+
+const deliveryTo = (read: DeepRead, target: Target): Delivery =>
+  cached(read.deliveries, deliveryKey(read, target), () => ({
+    hand: gives(read.carrier) ? walkBeside(read, target.to) : 0,
+    throws: read.sources.map((source) => throwTo(read, source, target)),
   }));
 
 function carried(player: Player, delivery: Delivery, hands: Catches): Chance {
@@ -270,7 +297,7 @@ interface Place {
 function added(read: DeepRead, { r, at }: Place, other: Chance) {
   const spot = { player: r.player, at };
   if (runFrom(read, spot, 0) === 0) return 0;
-  const delivery = deliveryTo(read, at);
+  const delivery = deliveryTo(read, { to: at, mate: r.player });
   let sum = 0;
   for (const view of outlooks(read, r, at)) {
     const run = runFrom(read, spot, view.dodges);

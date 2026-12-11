@@ -94,7 +94,7 @@ function hailMary(c: Context, carrier: Player, mate: Player): Thrown {
     .getPassController()
     .measureRange(carrier.gridPosition, aim, true);
   const opponents = board.theirs;
-  const odds = passOdds(c, { thrower: carrier, mate, aim, range, opponents });
+  const odds = passOdds(c.board, { thrower: carrier, mate, aim, range, opponents });
   const throwRoll = passRoll(carrier, odds.clear);
   const catchRoll = {
     kind: "catch" as const,
@@ -110,7 +110,7 @@ function hailMary(c: Context, carrier: Player, mate: Player): Thrown {
       board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
   );
   return {
-    chance: landsForCatch(c, mate, aim) * outcome.success,
+    chance: landsForCatch(c.board, mate, aim) * outcome.success,
     held: outcome.held,
     rolls: [throwRoll, catchRoll],
   };
