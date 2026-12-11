@@ -519,9 +519,10 @@ with an open catch and a certain run, is skipped. A skipped square would
 change a move's value by less than 0.5, so no choice that wins by more than
 that changes.
 
-Hard sees the same threat at the end of its turn through two features,
-`oursDeep` (after their turn, as above) and `theirsDeep` (their carrier and
-receivers on the turn they are about to play, from the board as it stands).
+Hard sees the threat only through the planner, which offers the deep move
+and plays it in Hard's playouts. Hard's end-of-turn score has no deep
+feature: one fitted on 11 December made Hard go deep 2.4 times as often as
+the planner and lost its lab.
 
 ### One-off choices
 

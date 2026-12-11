@@ -6,8 +6,6 @@ import { type Chance, d6, withReroll } from "./chance";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { rushTarget } from "./routeRules";
 
-export type Timing = "after-their-turn" | "now";
-
 export interface Side {
   board: Board;
   team: string;
@@ -15,7 +13,6 @@ export interface Side {
   rivals: Player[];
   carrier: Player;
   helpers: readonly Player[];
-  timing: Timing;
   mark: number;
 }
 

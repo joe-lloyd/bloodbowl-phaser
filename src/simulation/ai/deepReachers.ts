@@ -15,7 +15,6 @@ interface Rival {
 
 function rivalsOf(side: Side): Rival[] {
   const out: Rival[] = [];
-  if (side.timing === "now") return out;
   for (const o of side.rivals) {
     const lost = riseCost(o);
     if (lost !== null)

@@ -206,14 +206,6 @@ function catchOf(read: Side, player: Player, origin: Origin): Chance {
   return rerolled(player, SkillType.CATCH, roll);
 }
 
-function handsAt(read: DeepRead, player: Player, at: Square): Catches {
-  const there = { ...player, gridPosition: at };
-  return {
-    pass: catchOf(read, there, "pass"),
-    handoff: catchOf(read, there, "handoff"),
-  };
-}
-
 const handsWith = (read: DeepRead, player: Player, markers: number) =>
   cached(read.hands, `${player.id}|${String(markers)}`, () =>
     handsFor(read, player, markers)
@@ -256,10 +248,6 @@ const receiverOf = (read: DeepRead, player: Player): Receiver => ({
 
 function outlooks(read: DeepRead, r: Receiver, at: Square): Outlook[] {
   const marked = markersAt(read, at) > 0;
-  if (read.timing === "now")
-    return [
-      { p: 1, hands: handsAt(read, r.player, at), dodges: marked ? 1 : 0 },
-    ];
   const open = marked ? 0 : read.reachers.open(at);
   const standing = read.reachers.standing(at, r.down);
   return [
@@ -407,7 +395,6 @@ const keepFor = (read: DeepRead, player: Player): Chance =>
   cached(read.keeps, player.id, () => keepOf(read, player));
 
 function keepOf(read: DeepRead, player: Player): Chance {
-  if (read.timing === "now") return 1;
   const corners = cageFor(read);
   const { markers, holders } = corners;
   const held = holders.filter((p) => p.id !== player.id);
@@ -463,7 +450,7 @@ const placeOf = (p: Player) =>
   `${p.id}@${String(p.gridPosition.x)},${String(p.gridPosition.y)}:${p.status}:${(p.conditions ?? []).map((c) => c.type).join("+")}`;
 
 const layoutOf = (side: Side) =>
-  `${side.team}|${side.timing}|${String(side.mark)}|${side.board.weather}|${side.rivals.map((p) => placeOf(p)).join(";")}`;
+  `${side.team}|${String(side.mark)}|${side.board.weather}|${side.rivals.map((p) => placeOf(p)).join(";")}`;
 
 const sourceOf = (s: Source) =>
   `${placeOf(s.thrower)}:${String(s.ready)}:${String(s.walk)}`;
@@ -524,7 +511,7 @@ function deepRead(side: Side): DeepRead {
   let known = reads.get(side.board);
   if (!known) reads.set(side.board, (known = new Map<string, DeepRead>()));
   const helpers = side.helpers.map((p) => p.id).join(",");
-  const id = `${side.team}|${side.timing}|${String(side.mark)}|${helpers}`;
+  const id = `${side.team}|${String(side.mark)}|${helpers}`;
   const found = known.get(id);
   if (found) return found;
   const made = readSide(side);
@@ -548,39 +535,6 @@ export function ourDeep({ board, mark, helpers }: Ours): DeepRead | null {
     rivals: board.theirs,
     carrier,
     helpers,
-    timing: "after-their-turn",
     mark,
   });
-}
-
-export function theirDeep(board: Board, mark: number): DeepRead | null {
-  const carrier = carrierOf(board);
-  if (!carrier || carrier.teamId === board.us) return null;
-  return deepRead({
-    board,
-    team: carrier.teamId,
-    own: board.theirs.filter((p) => p.teamId === carrier.teamId),
-    rivals: board.ours,
-    carrier,
-    helpers: [],
-    timing: "now",
-    mark,
-  });
-}
-
-export function deepFeature(read: DeepRead | null): number {
-  if (!read) return 0;
-  let best = 0;
-  for (const mate of receivers(read))
-    if (deepReachable(read, mate, mate.gridPosition))
-      best = Math.max(
-        best,
-        keepFor(read, mate) *
-          added(
-            read,
-            { r: receiverOf(read, mate), at: mate.gridPosition },
-            baseFor(read)
-          )
-      );
-  return best;
 }
