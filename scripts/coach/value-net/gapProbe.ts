@@ -16,6 +16,7 @@ import { PlayerStatus, PositionKeyWord, TraitKeyWord } from "../../../src/types/
 import type { PlayerPlacement } from "../../../src/types/Scenario";
 import { SkillType } from "../../../src/types/Skills";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
+import { DesperateMeasure } from "../../../src/game/inducements/desperateMeasures";
 import { at, blockBy, board, ourBlock, reach, reaction } from "../../../__tests__/simulation/every-option/harness";
 import { flag } from "./flag";
 import { type Opening, playOn } from "./playOn";
@@ -80,6 +81,27 @@ interface Case {
   wanted: (label: string, command: string) => boolean;
 }
 
+function razzleBoard() {
+  const subject = board({
+    turn: 6,
+    measures: { team1: [DesperateMeasure.RAZZLE_DAZZLE] },
+    team1Placements: [at(0, [8, 5], { stats: { ST: 4 } })],
+    team2Placements: [at(0, [9, 5]), at(1, [11, 7])],
+  });
+  subject.ctx.gameService.seedTurnCounts(6);
+  subject.ctx.gameService.getState().turn.isHalf2 = true;
+  return subject;
+}
+
+const grabOffMarker = {
+  setup: {
+    team1Placements: [at(0, [11, 2], { skills: [S.GRAB] }), at(1, [12, 0], { hasBall: true, stats: { MA: 8, AG: 5 } })],
+    team2Placements: [at(0, [12, 1]), at(1, [13, 2]), at(2, [11, 1])],
+  },
+  script: blockBy(0),
+  face: "push" as const,
+};
+
 const CASES: Case[] = [
   {
     name: "Brawler re-roll of a lone Both Down",
@@ -122,6 +144,16 @@ const CASES: Case[] = [
     name: "blitz with vomit at a Wardancer two squares away",
     board: () => board({ team1Placements: [at(0, [10, 5], { stats: { ST: 5 }, skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW] })], team2Placements: [at(0, [12, 5], { stats: { ST: 3, AV: 8 }, skills: [S.DODGE, S.BLOCK] }), at(1, [1, 1], { hasBall: true })] }),
     wanted: (_, c) => c.includes('"action":"blitz"') && c.includes('"blockReplacement":"vomit"'),
+  },
+  {
+    name: "Razzle-Dazzle block on the last turn of the match",
+    board: razzleBoard,
+    wanted: (_, c) => c.includes('"razzleDazzle":true'),
+  },
+  {
+    name: "Grab the marker to the sideline",
+    board: () => reach(grabOffMarker, (p) => p.type === "push-direction" && p.options.length > 3),
+    wanted: (_, c) => c.includes('"x":11') && c.includes('"y":0'),
   },
   { name: "last Goblin, last turn of half 1 (keep)", board: lastGoblin(false), wanted: (_, c) => c.includes("throwTeamMate") },
   { name: "last Goblin, last turn of the match (throw)", board: lastGoblin(true), wanted: (_, c) => c.includes("throwTeamMate") },
@@ -216,11 +248,12 @@ async function probe(one: Case, seeds: number) {
   return { name: one.name, options, decisions: await decisions(one, rngSeeds) };
 }
 
+const only = flag(process.argv.slice(2), "only", "");
 const seeds = Number(flag(process.argv.slice(2), "seeds", "200"));
 const rngSeeds = Number(flag(process.argv.slice(2), "decisions", "20"));
 const out = flag(process.argv.slice(2), "out", "sim-results/gap-probe.json");
 const results = [];
-for (const one of CASES) {
+for (const one of CASES.filter((c) => !only || c.name.includes(only))) {
   const result = await probe(one, seeds);
   results.push(result);
   process.stderr.write(`${result.name} ${JSON.stringify(result.decisions)} ${JSON.stringify(result.options.map((o) => ({ label: o.label, wanted: o.wanted, kinds: o.kinds, today: o.today, earlyCut: o.old, now: o.now, half: o.half, final: o.final })))}\n`);
