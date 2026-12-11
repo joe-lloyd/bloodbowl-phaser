@@ -98,14 +98,18 @@ interface ScorePlayoutArgs {
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
   deadlineAt?: number | undefined;
-  handOver?: HandOverValue | undefined;
+  cut?: Cut | undefined;
 }
 
 export type HandOverValue = (board: Board) => number | null;
 
-export const handOverCut = (
-  on: boolean | undefined
-): HandOverValue | undefined => (on ? handOverScore : undefined);
+export interface Cut {
+  handOver: HandOverValue;
+  driveOver?: HandOverValue;
+}
+
+export const hardCut = (on: boolean | undefined): Cut | undefined =>
+  on ? { handOver: handOverScore } : undefined;
 
 export async function scorePlayout({
   root,
@@ -117,12 +121,13 @@ export async function scorePlayout({
   evaluation,
   memo,
   deadlineAt,
-  handOver,
+  cut,
 }: ScorePlayoutArgs): Promise<number> {
   const game = await replay(root);
   const dice = game.ctx.rng.captureState();
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
   const startScore = { ...game.ctx.gameService.getState().score };
+  const ourRoot = ourTurn(game, us);
   const first = await enumerateDecision(game, null);
   const opening = first.candidates[index];
   if (opening) await game.execute(opening.commands[0]);
@@ -131,15 +136,16 @@ export async function scorePlayout({
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
-  const cut = await finishPlayout({
+  const scored = await finishPlayout({
     game,
     us,
     startScore,
     step: { policy, rng, memo },
     deadlineAt,
-    handOver,
+    cut,
+    ourRoot,
   });
-  return cut ?? evaluate(readBoard(game, us), evaluation);
+  return scored ?? evaluate(readBoard(game, us), evaluation);
 }
 
 interface PlayoutStep {
@@ -154,35 +160,30 @@ interface FinishPlayoutArgs {
   startScore: GameState["score"];
   step: PlayoutStep;
   deadlineAt: number | undefined;
-  handOver: HandOverValue | undefined;
+  cut: Cut | undefined;
+  ourRoot: boolean;
 }
 
 const ourTurn = (game: HeadlessGame, us: string) =>
   game.ctx.gameService.getState().activeTeamId === us;
 
-async function finishPlayout({
-  game,
-  us,
-  startScore,
-  step,
-  deadlineAt,
-  handOver,
-}: FinishPlayoutArgs): Promise<number | undefined> {
+async function finishPlayout(
+  args: FinishPlayoutArgs
+): Promise<number | undefined> {
+  const { game, us, startScore, step, deadlineAt, cut } = args;
   let handedOver = false;
-  let wasOurs = ourTurn(game, us);
+  let wasOurs = args.ourRoot;
   const seats = game.ctx.gameService.getSeating().seats.length;
   const commands = (PLAYOUT_COMMANDS * seats) / 2;
   for (let steps = 0; steps < commands; steps++) {
     const ours = ourTurn(game, us);
     handedOver ||= !ours;
-    if (
-      pastDeadline(deadlineAt) ||
-      playoutOver({ game, us, startScore, handedOver })
-    )
-      return undefined;
-    const cut =
-      wasOurs && !ours && handOver ? handOver(readBoard(game, us)) : null;
-    if (cut !== null) return cut;
+    if (pastDeadline(deadlineAt)) return undefined;
+    const over = playoutOver({ game, us, startScore, handedOver });
+    if (over) return stopValue(over, args);
+    const value =
+      wasOurs && !ours && cut ? cut.handOver(readBoard(game, us)) : null;
+    if (value !== null) return value;
     wasOurs = ours;
     if (await playStep(game, step)) return undefined;
   }
@@ -271,21 +272,33 @@ interface PlayoutOverArgs {
   handedOver: boolean;
 }
 
+const scoredSince = (game: HeadlessGame, startScore: GameState["score"]) =>
+  Object.entries(game.ctx.gameService.getState().score).some(
+    ([t, now]) => now !== (startScore[t] ?? 0)
+  );
+
+type Stop = "drive" | "reply";
+
 function playoutOver({
   game,
   us,
   startScore,
   handedOver,
-}: PlayoutOverArgs): boolean {
+}: PlayoutOverArgs): Stop | null {
   const state = game.ctx.gameService.getState();
-  const scored = Object.keys(startScore).some(
-    (t) => (state.score[t] ?? 0) !== startScore[t]
-  );
-  return (
-    scored ||
-    state.phase !== GamePhase.PLAY ||
-    (handedOver && state.activeTeamId === us && !game.pendingDecision())
-  );
+  if (scoredSince(game, startScore)) return "drive";
+  if (state.phase !== GamePhase.PLAY) return "drive";
+  const backToUs =
+    handedOver && state.activeTeamId === us && !game.pendingDecision();
+  return backToUs ? "reply" : null;
+}
+
+function stopValue(
+  stop: Stop,
+  { game, us, cut }: FinishPlayoutArgs
+): number | undefined {
+  if (stop === "reply" || !cut?.driveOver) return undefined;
+  return cut.driveOver(readBoard(game, us)) ?? undefined;
 }
 
 export const sampleSeed = (base: number, sample: number) =>
@@ -306,7 +319,7 @@ export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 function playoutsHere(
   w: Weights,
   evaluation: EvaluationWeights | undefined,
-  handOver: HandOverValue | undefined
+  cut: Cut | undefined
 ): Playouts {
   const memos = new WeakMap<GameFork, PlayoutMemo>();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
@@ -328,7 +341,7 @@ function playoutsHere(
             evaluation,
             memo,
             deadlineAt,
-            handOver,
+            cut,
           })
         );
       }
@@ -344,7 +357,7 @@ interface SearchCoachOptions {
   budget: SearchBudget;
   playouts?: Playouts;
   evaluation?: EvaluationWeights;
-  handOver?: HandOverValue;
+  cut?: Cut;
 }
 
 interface TimeBank {
@@ -629,7 +642,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
         playoutsHere(
           weights,
           options.evaluation,
-          options.handOver ?? handOverCut(options.budget.cutAtHandOver)
+          options.cut ?? hardCut(options.budget.cutAtHandOver)
         ),
     },
   };

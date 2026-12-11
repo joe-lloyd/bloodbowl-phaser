@@ -175,23 +175,27 @@ describe("the lookahead inside an action", () => {
     },
   };
 
+  async function blockAt(seed: number, keepForks: boolean) {
+    const game = new HeadlessGame({ scenario: block, seed });
+    if (keepForks) game.keepForks();
+    const attacker = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const defender = fixtureValue(game.ctx.teams[1].players[0]).id;
+    await game.execute({
+      type: "declare-action",
+      playerId: attacker,
+      action: "block",
+    });
+    const response = await game.execute({
+      type: "block",
+      attackerId: attacker,
+      defenderId: defender,
+    });
+    return { game, pending: response.pendingDecision };
+  }
+
   async function atBlockDice(keepForks: boolean) {
     for (let seed = 1; seed < 200; seed++) {
-      const game = new HeadlessGame({ scenario: block, seed });
-      if (keepForks) game.keepForks();
-      const attacker = fixtureValue(game.ctx.teams[0].players[0]).id;
-      const defender = fixtureValue(game.ctx.teams[1].players[0]).id;
-      await game.execute({
-        type: "declare-action",
-        playerId: attacker,
-        action: "block",
-      });
-      const response = await game.execute({
-        type: "block",
-        attackerId: attacker,
-        defenderId: defender,
-      });
-      const pending = response.pendingDecision;
+      const { game, pending } = await blockAt(seed, keepForks);
       if (
         pending?.type !== "block-dice" ||
         new Set(pending.options.map((o) => o.type)).size < 2
@@ -217,6 +221,30 @@ describe("the lookahead inside an action", () => {
 
     expect(choice.index).not.toBe(planned.index);
     expect(asked[0]).toEqual(["declare-action", "block"]);
+  });
+
+  async function atSkull() {
+    for (let seed = 1; seed < 400; seed++) {
+      const { game, pending } = await blockAt(seed, true);
+      if (pending?.type !== "block-dice") continue;
+      const face = pending.options.findIndex((o) => o.type === "skull");
+      if (face === -1) continue;
+      const point = await enumerateDecision(game, null);
+      const index = point.candidates.findIndex((c) => {
+        const command = c.commands[0];
+        return command.type === "choose-block-result" && command.index === face;
+      });
+      const root = fixtureValue(game.fork());
+      return { root, us: game.ctx.teams[0].id, index };
+    }
+    throw new Error("no seed rolled a skull");
+  }
+
+  it("cuts at once when the chosen answer itself ends our turn", async () => {
+    const { root, us, index } = await atSkull();
+    const cut = { handOver: () => 42 };
+    const score = await scorePlayout({ root, us, index, seed: 1, cut });
+    expect(score).toBe(42);
   });
 
   it("lets the planner answer when no fork reaches the choice", async () => {
