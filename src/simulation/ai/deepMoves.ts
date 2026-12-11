@@ -2,7 +2,8 @@ import { PlayerStatus } from "../../types/Player";
 import { rushAllowance } from "../../game/skills/movement";
 import { withDriveModifiers } from "../../game/kickoff/driveEffects";
 import { type Board, type FieldPlayer as Player } from "./board";
-import { type Chance, type RollTarget, chainWith, rerollsFor } from "./chance";
+import { type Chance, d6, withReroll } from "./chance";
+import { SkillType, hasSkill } from "../../types/Skills";
 import { rushTarget } from "./routeRules";
 
 export type Timing = "after-their-turn" | "now";
@@ -21,7 +22,9 @@ export interface Side {
 export interface Mover {
   ma: number;
   rushes: number;
-  odds: readonly (readonly Chance[])[];
+  dodge: Chance;
+  rush: Chance;
+  sureFeet: boolean;
 }
 
 export interface Leg {
@@ -31,27 +34,21 @@ export interface Leg {
 
 export function moverOf(board: Board, player: Player): Mover {
   const fielded = withDriveModifiers(player, board.gs.getState());
-  const rushes = rushAllowance(fielded);
-  const rerolls = rerollsFor({ player, teamReroll: false });
-  const rush: RollTarget = { kind: "rush", target: rushTarget(board, player) };
-  const dodge: RollTarget = { kind: "dodge", target: player.stats.AG };
-  const odds = [0, 1].map((dodges) =>
-    Array.from({ length: rushes + 1 }, (_, used) =>
-      chainWith(
-        [
-          ...Array.from({ length: dodges }, () => dodge),
-          ...Array.from({ length: used }, () => rush),
-        ],
-        rerolls
-      )
-    )
-  );
-  return { ma: fielded.stats.MA, rushes, odds };
+  const dodge = d6(player.stats.AG);
+  return {
+    ma: fielded.stats.MA,
+    rushes: rushAllowance(fielded),
+    dodge: hasSkill(player.skills, SkillType.DODGE) ? withReroll(dodge) : dodge,
+    rush: d6(rushTarget(board, player)),
+    sureFeet: hasSkill(player.skills, SkillType.SURE_FEET),
+  };
 }
 
 export function legOdds(m: Mover, leg: Leg): Chance {
   const used = Math.max(0, leg.squares - m.ma);
-  return used > m.rushes ? 0 : (m.odds[leg.dodges]?.[used] ?? 0);
+  if (used > m.rushes) return 0;
+  const rushes = m.rush ** used * (m.sureFeet ? 1 + used * (1 - m.rush) : 1);
+  return rushes * (leg.dodges === 1 ? m.dodge : 1);
 }
 
 const STAND_UP = 3;
