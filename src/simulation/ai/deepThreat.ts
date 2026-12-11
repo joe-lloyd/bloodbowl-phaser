@@ -18,7 +18,10 @@ import {
   cornersHeld,
   distance,
   key,
+  neighbours,
   onPitch,
+  pitchHeight,
+  pitchWidth,
   standing,
   toGoal,
 } from "./board";
@@ -54,6 +57,7 @@ interface Outlook {
 }
 
 export interface DeepRead extends Side {
+  zones: Uint8Array;
   movers: Map<string, Mover>;
   lane: Lane;
   carrierMarked: boolean;
@@ -78,9 +82,17 @@ function deepRange(read: DeepRead, player: Player): number {
   return m.ma + m.rushes;
 }
 
-const markersAt = (rivals: readonly Player[], at: Square): number =>
-  rivals.filter((o) => hasTackleZone(o) && distance(o.gridPosition, at) === 1)
-    .length;
+function zonesOf(rivals: readonly Player[]): Uint8Array {
+  const zones = new Uint8Array(pitchWidth() * pitchHeight());
+  for (const o of rivals)
+    if (hasTackleZone(o))
+      for (const s of neighbours(o.gridPosition))
+        zones[key(s)] = (zones[key(s)] ?? 0) + 1;
+  return zones;
+}
+
+const markersAt = (read: Pick<DeepRead, "zones">, at: Square): number =>
+  onPitch(at) ? (read.zones[key(at)] ?? 0) : 0;
 
 interface Spot {
   player: Player;
@@ -104,7 +116,7 @@ function towards(read: DeepRead, { from, steps }: Walk, to: Square): Square {
       x: at.x + Math.sign(to.x - at.x),
       y: at.y + Math.sign(to.y - at.y),
     };
-    if (markersAt(read.rivals, next) > 0) break;
+    if (markersAt(read, next) > 0) break;
     at = next;
   }
   return at;
@@ -113,23 +125,23 @@ function towards(read: DeepRead, { from, steps }: Walk, to: Square): Square {
 const rerolled = (player: Player, skill: SkillType, chance: Chance) =>
   hasSkill(player.skills, skill) ? withReroll(chance) : chance;
 
-interface Aim {
-  to: Square;
-  catches: Chance;
+interface Throw {
+  aimed: Chance;
+  card: Chance;
 }
 
-function throwTo(read: DeepRead, source: Source, { to, catches }: Aim) {
+function throwTo(read: DeepRead, source: Source, to: Square): Throw {
   const walk = { from: source.thrower.gridPosition, steps: source.walk };
   const from = towards(read, walk, to);
   const range = passRange(from, to);
-  if (!range) return 0;
+  if (!range) return { aimed: 0, card: 0 };
   const thrower = { ...source.thrower, gridPosition: from };
   const state = read.board.gs.getState();
   const conditions = throwConditions(state, thrower, range.type);
   const target = passTarget(thrower, read.rivals, conditions, range);
   const accurate = rerolled(thrower, SkillType.PASS, d6(target));
-  const lane = laneOdds(read.lane, from, to);
-  return source.ready * lane * Math.max(accurate * catches, read.card);
+  const reaches = source.ready * laneOdds(read.lane, from, to);
+  return { aimed: reaches * accurate, card: reaches * read.card };
 }
 
 const gives = (carrier: Player) => !hasSkill(carrier.skills, SkillType.MY_BALL);
@@ -183,7 +195,7 @@ const downChance = (player: Player): Chance =>
   FACES;
 
 function outlooks(read: DeepRead, player: Player, at: Square): Outlook[] {
-  const marked = markersAt(read.rivals, at) > 0;
+  const marked = markersAt(read, at) > 0;
   if (read.timing === "now")
     return [{ p: 1, hands: handsAt(read, player, at), dodges: marked ? 1 : 0 }];
   const open = marked ? 0 : read.reachers.open(at);
@@ -198,22 +210,35 @@ function outlooks(read: DeepRead, player: Player, at: Square): Outlook[] {
   ];
 }
 
-function planIn(read: DeepRead, spot: Spot, view: Outlook) {
-  const run = runFrom(read, spot, view.dodges);
-  if (run === 0) return 0;
-  const hand = gives(read.carrier) ? walkBeside(read, spot.at) : 0;
-  const aim = { to: spot.at, catches: view.hands.pass };
-  let best = hand * view.hands.handoff;
-  for (const source of read.sources)
-    if (source.thrower.id !== spot.player.id)
-      best = Math.max(best, throwTo(read, source, aim));
-  return best * run;
+interface Delivery {
+  hand: Chance;
+  throws: readonly Throw[];
+}
+
+function deliveryTo(read: DeepRead, { player, at }: Spot): Delivery {
+  return {
+    hand: gives(read.carrier) ? walkBeside(read, at) : 0,
+    throws: read.sources
+      .filter((source) => source.thrower.id !== player.id)
+      .map((source) => throwTo(read, source, at)),
+  };
+}
+
+function carried({ hand, throws }: Delivery, hands: Catches): Chance {
+  let best = hand * hands.handoff;
+  for (const t of throws) best = Math.max(best, t.aimed * hands.pass, t.card);
+  return best;
 }
 
 function added(read: DeepRead, spot: Spot, other: Chance) {
+  if (runFrom(read, spot, 0) === 0) return 0;
+  const delivery = deliveryTo(read, spot);
   let sum = 0;
-  for (const view of outlooks(read, spot.player, spot.at))
-    sum += view.p * Math.max(0, planIn(read, spot, view) - other);
+  for (const view of outlooks(read, spot.player, spot.at)) {
+    const plan =
+      runFrom(read, spot, view.dodges) * carried(delivery, view.hands);
+    sum += view.p * Math.max(0, plan - other);
+  }
   return sum;
 }
 
@@ -253,7 +278,7 @@ export function deepCeiling(read: DeepRead, player: Player): Chance {
 }
 
 function relay(read: DeepRead, thrower: Player): Source {
-  const marked = markersAt(read.rivals, thrower.gridPosition) > 0;
+  const marked = markersAt(read, thrower.gridPosition) > 0;
   return {
     thrower,
     ready:
@@ -294,7 +319,7 @@ function cageOf(read: DeepRead): Cage {
   })).filter((s) => onPitch(s) && read.board.occupant[key(s)] === undefined);
   const corner = (p: Player) => cornersHeld([p], at) === 1;
   return {
-    markers: markersAt(read.rivals, at),
+    markers: markersAt(read, at),
     holders: read.own.filter((p) => corner(p)),
     free,
   };
@@ -344,11 +369,13 @@ function cardOf(side: Side): Chance {
 
 function readSide(side: Side): DeepRead {
   const state = side.board.gs.getState();
+  const zones = zonesOf(side.rivals);
   const read: DeepRead = {
     ...side,
+    zones,
     movers: new Map(),
     lane: { passers: [...side.own], interceptors: side.rivals, state },
-    carrierMarked: markersAt(side.rivals, side.carrier.gridPosition) > 0,
+    carrierMarked: markersAt({ zones }, side.carrier.gridPosition) > 0,
     sources: [],
     card: cardOf(side),
     reachers: reachersOf(side),
