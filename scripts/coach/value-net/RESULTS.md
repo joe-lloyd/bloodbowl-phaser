@@ -32,7 +32,16 @@ Squared error on option differences, S3 against S0, per search: -0.003 (-0.011 t
 - End-of-turn fouls (O-F's boards): the cut's lean towards the foul in Sevens, +0.098 (+0.001 to +0.195) against the half end, was the early-stop bug, because the end-turn option ends our turn at once. With the early cut it is +0.025 (-0.027 to +0.078).
 - Coach time per decision, 880 paired positions against main, 24 samples, no deadline: 0.82 of main by geometric mean (0.78 to 0.86), every game type below 0.89, because a turnover no longer plays the opponent's whole turn.
 
-The Hard lab is in the pull request.
+## Hard lab
+
+Candidate ec5191167 against main f2a91be6e, Hard against Hard at four samples, fresh seeds 3,857,100,000 (Sevens), 3,857,200,000 (Street), 3,857,300,000 (Gutter) and 3,857,400,000 (Beach). Points share, candidate minus frozen, halved, net of luck, with 95% intervals. The full run stopped after 15 pairs per game type, when the stopping rule put the chance of a full run at or above zero at 0.973.
+
+| Stage | Games | Pooled | Sevens | Street | Gutter | Beach |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pilot, 10 pairs | 320 | +2.19 (-1.47, +6.10) | +2.00 | +4.61 | +4.13 | -1.98 |
+| Full, 15 pairs | 480 | +2.33 (-0.61, +5.43) | +1.00 (-4.43, +6.70) | +4.25 (-2.94, +12.13) | +4.04 (-1.91, +10.17) | +0.04 (-5.38, +5.12) |
+
+No team-feature bucket is wholly below zero. It passes the ship rule.
 
 # Results, 5 and 6 Dec 2026
 
