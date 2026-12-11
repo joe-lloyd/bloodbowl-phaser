@@ -40,7 +40,7 @@ console.warn = () => undefined;
 const MATCH_TYPES: readonly MatchType[] = [...GAME_TYPES, ...FOUR_TEAM_MATCH_TYPES];
 
 interface Capture {
-  board: Board;
+  line: string;
   bytes: Uint8Array;
   base: number;
   f: number[];
@@ -66,7 +66,7 @@ interface Shard {
 function capture(board: Board): Capture {
   const f = features(board);
   return {
-    board,
+    line: boardLine(board),
     bytes: encodeBoard(board),
     base: evaluate(board),
     f: FEATURES.map((n) => f[n]),
@@ -76,7 +76,7 @@ function capture(board: Board): Capture {
 }
 
 function record(shard: Shard, seen: Capture, label: number): void {
-  shard.lines.push(boardLine(seen.board, shard.x.length));
+  shard.lines.push(seen.line);
   shard.x.push(Buffer.from(seen.bytes));
   shard.y.push(label, seen.base, ...seen.f, seen.turn);
   shard.k.push(shard.seed, MATCH_TYPES.indexOf(shard.gameType), seen.half2 ? 1 : 0);

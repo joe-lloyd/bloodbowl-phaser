@@ -71,7 +71,7 @@ function* refeatureGame(shard: string, seed: number, every: number) {
   const base = parseMatchSave(saved);
   const packed = readFileSync(path.join(boards, `${String(seed)}.br`));
   const lines = unpack(packed);
-  for (const [i, line] of lines.entries()) if (i % every === 0) yield rebuild(base, line);
+  for (const [row, line] of lines.entries()) if (row % every === 0) yield { row, board: rebuild(base, line) };
 }
 
 function refeatureShard(shard: string, out: string, every: number): Tally {

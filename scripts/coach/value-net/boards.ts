@@ -16,11 +16,10 @@ const BROTLI = {
   },
 };
 
-export function boardLine(board: Board, row: number): string {
+export function boardLine(board: Board): string {
   const { gs } = board;
   const teams = teamsOf(gs.getSeating());
   return JSON.stringify({
-    row,
     us: board.us,
     snapshot: serializeGameState(gs.getState(), teams),
     turnManager: gs.captureTurnManagerState(),
@@ -46,15 +45,14 @@ export function unpack(file: Buffer): string[] {
 }
 
 const rowSchema = z.object({
-  row: z.number(),
   us: z.string(),
   snapshot: gameSnapshotSchema,
   turnManager: turnManagerStateSchema,
 });
 
-export function rebuild(base: MatchSave, line: string): { row: number; board: Board } {
-  const { row, us, snapshot, turnManager } = parseJson(line, rowSchema);
+export function rebuild(base: MatchSave, line: string): Board {
+  const { us, snapshot, turnManager } = parseJson(line, rowSchema);
   const save: MatchSave = { ...base, snapshot, turnManager };
   activateStateFormat(snapshot);
-  return { row, board: readBoard(new HeadlessGame({ matchSave: save }), us) };
+  return readBoard(new HeadlessGame({ matchSave: save }), us);
 }

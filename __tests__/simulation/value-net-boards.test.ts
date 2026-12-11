@@ -24,7 +24,7 @@ function recordingCoach(logged: Logged): Coach {
       if (point.phase === GamePhase.PLAY && !point.pending) {
         const board = readBoard(game, point.teamId);
         logged.saves.push(JSON.stringify(game.matchSave()));
-        logged.lines.push(boardLine(board, logged.lines.length));
+        logged.lines.push(boardLine(board));
         logged.features.push(features(board));
       }
       return planner.choose(context);
@@ -37,7 +37,7 @@ it("rebuilds a stored four-seat board to the features it was logged with", async
   const coach = recordingCoach(logged);
   await runFourSeatMatch({ seed: 7, rosters: rostersFor(7), coaches: [coach, coach, coach, coach], maxCommands: 200 });
   const base = parseMatchSave(logged.saves[0]);
-  const rebuilt = unpack(pack(logged.lines)).map((line) => features(rebuild(base, line).board));
+  const rebuilt = unpack(pack(logged.lines)).map((line) => features(rebuild(base, line)));
   expect(logged.lines.length).toBeGreaterThan(20);
   expect(rebuilt).toEqual(logged.features);
 }, 30_000);
