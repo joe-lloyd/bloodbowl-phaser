@@ -219,7 +219,9 @@ function driveFeatures(
   if (state.phase === GamePhase.PLAY) return;
   f.driveOver = 1;
   const kicker = state.setup?.kickingTeamId;
-  if (kicker) f.receiveNext = (kicker === board.us ? -1 : 1) * clock.thisHalf;
+  const restart = board.half2 && clock.thisHalf < 1;
+  if (kicker && restart)
+    f.receiveNext = (kicker === board.us ? -1 : 1) * clock.thisHalf;
 }
 
 export function features(board: Board): Record<Feature, number> {

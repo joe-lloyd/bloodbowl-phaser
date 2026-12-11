@@ -24,7 +24,11 @@ import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
-import { evaluate, features } from "../../src/simulation/ai/evaluate";
+import {
+  evaluate,
+  features,
+  handOverScore,
+} from "../../src/simulation/ai/evaluate";
 import { PlayerStatus } from "../../src/types/Player";
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
@@ -392,6 +396,23 @@ function goneTheirs(status: PlayerStatus, clock: Clock) {
   return features(readBoard(game, game.ctx.teams[0].id)).goneTheirs;
 }
 
+async function touchdown(clock: Clock) {
+  const scenario = position("team1");
+  scenario.setup.team1Placements[0] = {
+    playerIndex: 0,
+    x: 18,
+    y: 5,
+    hasBall: true,
+  };
+  const game = new HeadlessGame({ scenario, seed: 1 });
+  game.ctx.gameService.seedTurnCounts(clock.turn);
+  game.ctx.gameService.getState().turn.isHalf2 = clock.half2;
+  const scorer = fixtureValue(game.ctx.teams[0].players[0]).id;
+  await game.execute({ type: "declare-action", playerId: scorer, action: "move" });
+  await game.execute({ type: "move", playerId: scorer, path: [{ x: 19, y: 5 }] });
+  return readBoard(game, "team1");
+}
+
 describe("the end-of-turn score", () => {
   it.each([
     { status: PlayerStatus.KO, turn: 2, half2: false, halves: 4 / 6 + 1 / 2 },
@@ -404,6 +425,21 @@ describe("the end-of-turn score", () => {
       expect(goneTheirs(status, { turn, half2 })).toBeCloseTo(halves, 9);
     }
   );
+
+  it.each([
+    { turn: 3, half2: true, drive: [1, -0.5] },
+    { turn: 3, half2: false, drive: [1, 0] },
+  ])(
+    "scores our touchdown on turn $turn (second half $half2) by who receives and the turns left",
+    async ({ turn, half2, drive }) => {
+      const f = features(await touchdown({ turn, half2 }));
+      expect([f.driveOver, f.receiveNext]).toEqual(drive);
+    }
+  );
+
+  it("scores a touchdown that ends the match by the final lead", async () => {
+    expect(handOverScore(await touchdown({ turn: 6, half2: true }))).toBe(1);
+  });
 
   it("stops counting our carrier's square once our last turn of the half is spent", () => {
     const spent = features(
