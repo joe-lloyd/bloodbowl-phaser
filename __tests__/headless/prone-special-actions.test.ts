@@ -1,6 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { diceOf } from "../utils/headless-events";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
@@ -8,7 +9,7 @@ import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
 
 function scenario(
   skill: SkillType,
-  opts: { ball?: { x: number; y: number } }
+  opts: { ball?: { x: number; y: number }; status?: PlayerStatus; mate?: boolean }
 ): Scenario {
   return {
     id: "prone-special-actions",
@@ -21,10 +22,13 @@ function scenario(
           x: 10,
           y: 5,
           skills: [skill],
-          status: PlayerStatus.PRONE,
+          status: opts.status ?? PlayerStatus.PRONE,
         },
 
         { playerIndex: 1, x: 2, y: 9 },
+        ...(opts.mate
+          ? [{ playerIndex: 2, x: 10, y: 6, skills: [SkillType.RIGHT_STUFF] }]
+          : []),
       ],
       team2Placements: [{ playerIndex: 0, x: 12, y: 5 }],
       activeTeam: "team1",
@@ -117,6 +121,68 @@ describe("a Prone player with Stab", () => {
       type: "declare-action",
       playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
       action: "stab",
+    });
+    expect(declared.ok).toBe(false);
+  });
+});
+
+async function proneTeamMateThrow(skill: SkillType, mode: "throw" | "kick") {
+  const game = new HeadlessGame({
+    scenario: scenario(skill, { mate: true }),
+    seed: 2,
+  });
+  const [thrower, , mate] = game.ctx.teams[0].players;
+  const throwerId = fixtureValue(thrower).id;
+  expect(await legalFor(game)).toContain("throwTeamMate");
+  const declared = await game.execute({
+    type: "declare-action",
+    playerId: throwerId,
+    action: "throwTeamMate",
+  });
+  expect(declared.ok).toBe(true);
+  await game.execute({ type: "stand-up", playerId: throwerId });
+  expect(fixtureValue(thrower).status).toBe(PlayerStatus.ACTIVE);
+  expect(game.ctx.gameService.getMovementUsed(throwerId)).toBe(3);
+  const thrown = await game.execute({
+    type: "throw-teammate",
+    throwerId,
+    teammateId: fixtureValue(mate).id,
+    x: 14,
+    y: 6,
+    mode,
+  });
+  return { thrown, mate: fixtureValue(mate) };
+}
+
+describe("a Prone player with Throw or Kick Team-mate", () => {
+  it.each([
+    [SkillType.THROW_TEAM_MATE, "throw", "Throw Team-mate"],
+    [SkillType.KICK_TEAM_MATE, "kick", "Kick Team-mate"],
+  ] as const)(
+    "declares %s, stands as part of the move and launches the team-mate",
+    async (skill, mode, rollName) => {
+      const { thrown, mate } = await proneTeamMateThrow(skill, mode);
+      expect(diceOf(thrown.events)).toEqual([
+        `${rollName} (Human Lineman #1): 5, needs 5+`,
+        "Team-mate Scatter: 3, 3, 5",
+        "Landing (Human Lineman #3): 6, needs 3+",
+      ]);
+      expect(mate.gridPosition).toEqual({ x: 17, y: 4 });
+    }
+  );
+
+  it("may not declare the throw while Stunned", async () => {
+    const game = new HeadlessGame({
+      scenario: scenario(SkillType.THROW_TEAM_MATE, {
+        mate: true,
+        status: PlayerStatus.STUNNED,
+      }),
+      seed: 2,
+    });
+    const declared = await game.execute({
+      type: "declare-action",
+      playerId: fixtureValue(game.ctx.teams[0].players[0]).id,
+      action: "throwTeamMate",
     });
     expect(declared.ok).toBe(false);
   });
