@@ -12,6 +12,7 @@ import { teamList, teamView, weightsView } from "../catalogue/views";
 import type { CandidateStore } from "./candidates";
 import type { RunStore } from "./runs";
 import type { TrainingStore } from "./training";
+import type { XrayStore } from "./xray";
 
 const serve =
   <Input extends z.ZodType, Output>(
@@ -26,9 +27,16 @@ interface Stores {
   runs: RunStore;
   training: TrainingStore;
   coverage: (input: ToolInput<"get_coverage">) => CoverageView;
+  xray: XrayStore;
 }
 
-export function toolHandlers({ candidates, runs, training, coverage }: Stores) {
+export function toolHandlers({
+  candidates,
+  runs,
+  training,
+  coverage,
+  xray,
+}: Stores) {
   return {
     list_weights: serve(TOOLS.list_weights.input, weightsView),
     list_teams: serve(TOOLS.list_teams.input, () => teamList(ALL_ROSTERS)),
@@ -59,7 +67,12 @@ export function toolHandlers({ candidates, runs, training, coverage }: Stores) {
       training.pullRequest(id)
     ),
     get_coverage: serve(TOOLS.get_coverage.input, coverage),
-  } satisfies { [N in ToolName]: (raw: unknown) => ToolOutput<N> };
+    get_xray: serve(TOOLS.get_xray.input, xray.get),
+    price_xray: serve(TOOLS.price_xray.input, xray.price),
+    split_xray: serve(TOOLS.split_xray.input, xray.split),
+  } satisfies {
+    [N in ToolName]: (raw: unknown) => ToolOutput<N> | Promise<ToolOutput<N>>;
+  };
 }
 
 export type ToolHandlers = ReturnType<typeof toolHandlers>;

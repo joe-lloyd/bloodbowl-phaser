@@ -49,7 +49,8 @@ Vite serves the page on port 3300 and passes `/api` and `/mcp` to the server.
 The tools are `list_weights`, `list_teams`, `get_team`, `list_candidates`,
 `get_candidate`, `save_candidate`, `delete_candidate`, `start_run`,
 `list_runs`, `get_run`, `cancel_run`, `judge_candidate`, `start_training`,
-`stop_training`, `get_training`, `get_pull_request_text` and `get_coverage`.
+`stop_training`, `get_training`, `get_pull_request_text`, `get_coverage`,
+`get_xray`, `price_xray` and `split_xray`.
 
 There is no sign-in, so serve it only on the home network. The server refuses
 any request whose `Origin` header names another site, so a web page elsewhere
@@ -220,3 +221,34 @@ while a run from the Runs screen or another lab job is using Daily Driver.
 Two failed rounds in a row stop it. Seeds come from ranges no run uses:
 fleet games from 1,800,000,000 and studies from 2,000,500,000, 4,000,000
 apart.
+
+## X-ray
+
+The X-ray tools show how the planner prices one every-option board, the
+named positions in `__tests__/simulation/every-option/boards.ts`: the pitch,
+each player's role worth on every square, the options best first with each
+price split by weight, which option wins along each weight's tuning range,
+and Hard's end-of-turn score for each option it shortlists.
+
+A price splits by weight by raising one weight 10% and scaling the change
+back up. Most terms are linear in their weight, so the parts add up to the
+price. What a single weight cannot account for shows as "Not linear in one
+weight".
+
+Everything at the shipped weights comes from one file, because the strips
+and Hard's playouts take minutes on the large boards. Write it on hasaki and
+copy it to the data folder:
+
+```sh
+heavy sim pnpm xray:precompute --commit "$(git rev-parse --short HEAD)"
+cp sim-results/xray.json "$TRAINING_GROUND_DATA/xray.json"
+```
+
+It takes about 5 minutes on 4 workers. The screen names the commit it was
+written at. Boards that stop at a reaction or a dice choice rather than a
+declaration are left out.
+
+A call with changed weights prices the board again on the server, about 0.4 to 0.7 s on
+old-mac for seven players a side, then splits the new prices over the
+weights that matter on that board, about 6 s. Hard never runs live.
+

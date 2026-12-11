@@ -36,7 +36,7 @@ async function toolResponse(
   try {
     const body = await request.text();
     const input = body === "" ? {} : parseJson(body, z.unknown());
-    return json(handlers[name](input));
+    return json(await handlers[name](input));
   } catch (error: unknown) {
     return json({ error: errorText(error) }, 400);
   }

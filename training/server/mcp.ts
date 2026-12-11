@@ -16,9 +16,9 @@ function mcpServer(handlers: ToolHandlers): McpServer {
     server.registerTool(
       name,
       { description, inputSchema: input },
-      (args: unknown) => {
+      async (args: unknown) => {
         try {
-          return text(JSON.stringify(handlers[name](args)));
+          return text(JSON.stringify(await handlers[name](args)));
         } catch (error: unknown) {
           return text(errorText(error), true);
         }

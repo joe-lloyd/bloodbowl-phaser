@@ -16,6 +16,7 @@ import { runStore } from "./runs";
 import { labsElsewhere } from "./dailyDriver";
 import { toolHandlers } from "./tools";
 import { trainingStore } from "./training";
+import { xrayStore } from "./xray";
 
 const MAX_BODY = 1_000_000;
 const env = trainingEnvironment();
@@ -60,8 +61,9 @@ const coverage = coverageReader({
     encoding: "utf8",
   }).trim(),
 });
+const xray = xrayStore(path.join(data, "xray.json"));
 const handle = trainingHandler({
-  handlers: toolHandlers({ candidates, runs, training, coverage }),
+  handlers: toolHandlers({ candidates, runs, training, coverage, xray }),
   root: path.join(REPOSITORY, "dist-training"),
   hosts: env.TRAINING_GROUND_NAMES,
 });

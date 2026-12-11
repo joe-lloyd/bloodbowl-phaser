@@ -221,7 +221,7 @@ export function rankTurn(
     .map((plan) => {
       const value =
         plan.value + keptAfter(turn, plan) + optionValue(turn, plan);
-      return { own: plan.value, plan: { ...plan, value } };
+      return { own: plan.value, plan: { ...plan, value, own: plan.value } };
     })
     .sort(
       (a, b) =>
