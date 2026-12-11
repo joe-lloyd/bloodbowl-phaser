@@ -38,9 +38,9 @@ import {
 import { memoOn } from "./boardMemo";
 import {
   type DeepRead,
-  deepAdded,
   deepCeiling,
   deepReachable,
+  deepValues,
   ourDeep,
 } from "./deepThreat";
 import type { Activation, Role } from "./activations";
@@ -150,11 +150,13 @@ function deepSquares(c: Context, add: AddSquare): void {
   const worth = w.touchdown * w.deepThreat;
   for (const receiver of helpers) {
     if (worth * deepCeiling(read, receiver) < DEEP_PRUNE) continue;
-    for (const at of deepSpots(c, read, receiver))
+    const spots = deepSpots(c, read, receiver);
+    const values = deepValues(read, receiver, spots);
+    for (const [i, at] of spots.entries())
       add({
         role: "deep",
         at,
-        value: worth * deepAdded(read, receiver, at),
+        value: worth * (values[i] ?? 0),
         only: receiver.id,
       });
   }

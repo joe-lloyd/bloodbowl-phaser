@@ -23,3 +23,19 @@ export function memoOn<V>(): Memo<V> {
     return value;
   };
 }
+
+export function recentOn<V>(limit: number): Memo<V> {
+  const cache = new WeakMap<object, Map<string, V>>();
+  return (owner, key, make) => {
+    let entries = cache.get(owner);
+    if (!entries) cache.set(owner, (entries = new Map<string, V>()));
+    let value = entries.get(key);
+    if (value !== undefined) return value;
+    entries.set(key, (value = make()));
+    if (entries.size > limit) {
+      const [oldest] = entries.keys();
+      if (oldest !== undefined) entries.delete(oldest);
+    }
+    return value;
+  };
+}
