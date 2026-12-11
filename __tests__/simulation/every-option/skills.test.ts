@@ -148,8 +148,8 @@ const HORNED_BLOCKER: Extra = {
   skills: [S.HORNS, S.BLOCK],
 };
 
-const UNUSED_TURN =
-  "no team-mate can use the turn it saves, so Hard's hand-over evaluation scores the Both Down higher";
+const REROLL_UNDERRATED =
+  "Hard's end-of-turn score puts the board after the re-roll about 0.3 below where playouts to the final whistle end, so it takes the Both Down";
 
 const CASES: OptionCase[] = [
   {
@@ -226,16 +226,13 @@ const CASES: OptionCase[] = [
     board: () =>
       reach(ourBlock([S.BRAWLER]), blockDice("both-down", "brawlerAvailable")),
     wants: () => ({ type: "brawler-reroll-block" }),
-    gap: { Hard: UNUSED_TURN },
+    gap: { Hard: REROLL_UNDERRATED },
   },
-  {
-    ...reacts(
-      "wrestles on a Both Down as an attacker without Block",
-      { ...ourBlock([S.WRESTLE]), face: "both-down" },
-      S.WRESTLE
-    ),
-    gap: { Hard: UNUSED_TURN },
-  },
+  reacts(
+    "wrestles on a Both Down as an attacker without Block",
+    { ...ourBlock([S.WRESTLE]), face: "both-down" },
+    S.WRESTLE
+  ),
   reacts(
     "shadows their carrier who dodges away",
     dodgesAway({ skills: [S.SHADOWING] }),
@@ -284,9 +281,8 @@ const CASES: OptionCase[] = [
       },
       S.PILE_DRIVER
     ),
-    gap: {
-      Hard: "Hard's hand-over evaluation counts their scorer like any player, so the foul is not worth our attacker lying prone",
-    },
+    plannerOnly:
+      "playouts to the final whistle find no difference between piling on and not (+0.03 ± 0.15), smaller than the noise of Hard at the lab's four samples",
   },
   reacts(
     "hits and runs out of a marker's reach",
@@ -336,9 +332,6 @@ const CASES: OptionCase[] = [
       type: "choose-bite-target",
       playerId: ourId(subject, 2),
     }),
-    gap: {
-      Hard: "Hard's hand-over evaluation counts a bitten Thrall out but not the turnover or the Distracted Vampire, so it bites nobody",
-    },
   },
   {
     name: "moves a team-mate beside a Really Stupid player before it blocks",

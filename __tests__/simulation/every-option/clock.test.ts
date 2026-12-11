@@ -97,8 +97,8 @@ const lastGoblin = (clock: Clock) => () => {
   return subject;
 };
 
-const HARD_EVALUATION =
-  "Hard scores each option at the hand-over by its evaluation, which counts players out but not what they are worth or the turns left";
+const MATCH_ENDS_AT_HALF_TIME =
+  "with two players left the playouts' match ends at half time, and there throwing is the better play (+0.19)";
 
 const LAST_RUNNER =
   "the planner prices losing its last runner in the first half below the touchdown chance of a throw at its best aim";
@@ -136,7 +136,7 @@ const CASES: OptionCase[] = [
     refuses: true,
     gap: {
       planner: LAST_RUNNER,
-      Hard: `${HARD_EVALUATION}, so it throws the last runner too`,
+      Hard: MATCH_ENDS_AT_HALF_TIME,
     },
   },
   {
