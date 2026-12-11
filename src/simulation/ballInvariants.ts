@@ -19,6 +19,7 @@ function restingBalls(snapshot: GameSnapshot): Square[] {
 export function twoBallViolations(snapshot: GameSnapshot): InvariantViolation[] {
   const [first, second] = restingBalls(snapshot);
   if (!first || !second || first.x !== second.x || first.y !== second.y) return [];
+  if (snapshot.strayBall !== undefined) return [];
   const at = `(${String(first.x)},${String(first.y)})`;
   const holder = snapshot.teams
     .flatMap(({ players }) => players)

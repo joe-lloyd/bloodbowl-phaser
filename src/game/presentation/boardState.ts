@@ -34,10 +34,11 @@ export function resolveBallRepresentation(
   players: Player[],
   id: BallId = 0
 ): BallRepresentation {
-  const ball = state.balls.find((slot) => slot.id === id)?.at;
-  if (!ball) return { kind: "none" };
+  const slot = state.balls.find((each) => each.id === id);
+  if (!slot?.at) return { kind: "none" };
+  const ball = slot.at;
 
-  const carrier = players.find((player) => {
+  const carrier = slot.stray ? undefined : players.find((player) => {
     const location = resolvePlayerLocation(player);
     return (
       location.kind === "pitch" &&

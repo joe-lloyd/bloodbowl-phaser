@@ -83,12 +83,12 @@ const FITTED_GOAL_SCALE = PITCH_LAYOUTS.stadium.cols - 1;
 export const POINTS_PER_TOUCHDOWN = 10;
 
 function ballOn(
-  { id, at: position }: BallSlot,
+  { id, at: position, stray }: BallSlot,
   occupant: (FieldPlayer | undefined)[]
 ): BallView {
   if (!position) return { id, kind: "none" };
   const at = { ...position };
-  const holder = occupant[key(at)];
+  const holder = stray ? undefined : occupant[key(at)];
   return holder?.status === PlayerStatus.ACTIVE
     ? { id, kind: "carried", at, carrier: holder }
     : { id, kind: "loose", at };

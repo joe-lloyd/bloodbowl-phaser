@@ -5,6 +5,9 @@ import { BounceOperation } from "../../src/game/operations/BounceOperation";
 import { CatchOperation } from "../../src/game/operations/CatchOperation";
 import { interferenceOrder } from "../../src/game/operations/interference";
 import { createRuleMonitor } from "../../src/simulation/invariants";
+import { twoBallViolations } from "../../src/simulation/ballInvariants";
+import { readBoard } from "../../src/simulation/ai/board";
+import { resolveBallRepresentation } from "../../src/game/presentation/boardState";
 import { type Player, PlayerStatus } from "../../src/types/Player";
 import { getSkill, SkillType } from "../../src/types/Skills";
 import {
@@ -205,7 +208,34 @@ function followUpState(game: HeadlessGame, attacker: Player) {
   };
 }
 
+function readings(game: HeadlessGame, carrier: Player) {
+  const snapshot = game.snapshot();
+  return {
+    pending: game.pendingDecision()?.type,
+    balls: balls(game),
+    held: ballOf(stateOf(game), carrier),
+    coach: readBoard(game, carrier.teamId).balls.map(({ id, kind }) => [id, kind]),
+    pitch: ([0, 1] as const).map((id) => resolveBallRepresentation(stateOf(game), [carrier], id).kind),
+    strayBall: snapshot.strayBall,
+    violations: twoBallViolations(snapshot),
+  };
+}
+
 describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
+  it("holds one ball over the loose other one until the follow-up, then the loose one bounces", async () => {
+    const game = await northWithBallsAside();
+    const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 1 });
+    placeBall(stateOf(game), 0, { x: 10, y: 10 });
+
+    await blockPush(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 3, rolls: [5] });
+    const atFollowUp = readings(game, carrier);
+    await play(game, { type: "choose-follow-up", followUp: false });
+
+    const held = { held: 1, coach: [[0, "loose"], [1, "carried"]], pitch: ["loose", "carried"], violations: [] };
+    expect(atFollowUp).toEqual({ ...held, pending: "follow-up", balls: [{ x: 10, y: 10 }, { x: 10, y: 10 }], strayBall: 0 });
+    expect(readings(game, carrier)).toEqual({ ...held, pending: undefined, balls: [{ x: 11, y: 10 }, { x: 10, y: 10 }], strayBall: undefined });
+  });
+
   it("keeps its own ball and bounces the other one", async () => {
     const game = await northWithBallsAside();
     const [attacker, carrier] = strongDuel(game, { at: { x: 10, y: 8 } }, { at: { x: 10, y: 9 }, ball: 0 });
