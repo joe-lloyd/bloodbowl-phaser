@@ -68,7 +68,7 @@ function variants(refit: EvaluationWeights | null, samples: number): Variant[] {
 function coachFor(variant: Variant): Coach {
   return createSearchCoach({
     budget: { samples: variant.samples, options: BUDGETS.hard.options },
-    ...(variant.handOver && { handOver: variant.handOver }),
+    ...(variant.handOver && { cut: { handOver: variant.handOver } }),
   });
 }
 

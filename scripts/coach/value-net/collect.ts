@@ -81,7 +81,7 @@ function loggingPlayouts(shard: Shard): Playouts {
         seen.push(capture(board));
         return null;
       };
-      const score = await scorePlayout({ root, us, memo, handOver, ...job });
+      const score = await scorePlayout({ root, us, memo, cut: { handOver }, ...job });
       for (const one of seen) record(shard, one, score);
       scores.push(score);
     }

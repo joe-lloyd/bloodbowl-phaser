@@ -30,6 +30,7 @@ import {
   type PlayoutRound,
   type Playouts,
   createSearchCoach,
+  hardCut,
   sampleSeed,
   scorePlayout,
 } from "../../../src/simulation/ai/search";
@@ -155,6 +156,8 @@ interface Current {
 interface OptionRun {
   cut: number | undefined;
   cutKind: PlayedOn<Row>["cutKind"];
+  receiver: PlayedOn<Row>["receiver"];
+  today: number;
   startLead: number;
   halfLead: number | null;
   finalLead: number | null;
@@ -197,29 +200,33 @@ function rowLines(
   { settings, gameSeed, current }: Measure,
   { k, j, us, played }: RowLine
 ): string[] {
-  return played.rows.map(({ side, cut, row }: CapturedRow<Row>, depth) => {
-    const flip = side === us ? 1 : -1;
-    return JSON.stringify({
-      g: gameSeed,
-      t: settings.gameType,
-      n: current.number,
-      k,
-      j,
-      depth,
-      cutRow: cut,
-      mine: side === us,
-      ourTurn: row.ourTurn,
-      theirTurn: row.theirTurn,
-      half2: row.half2,
-      lead: row.lead,
-      cut: row.cut,
-      halfLead: flipped(played.halfLead, flip),
-      finalLead: flipped(played.finalLead, flip),
-      f: row.f,
-      p: row.players,
-      gl: row.globals,
-    });
-  });
+  return played.rows.map(
+    ({ side, kind, receiver, row }: CapturedRow<Row>, depth) => {
+      const flip = side === us ? 1 : -1;
+      return JSON.stringify({
+        g: gameSeed,
+        t: settings.gameType,
+        n: current.number,
+        k,
+        j,
+        depth,
+        cutRow: kind === "cut",
+        kind,
+        receiver,
+        mine: side === us,
+        ourTurn: row.ourTurn,
+        theirTurn: row.theirTurn,
+        half2: row.half2,
+        lead: row.lead,
+        cut: row.cut,
+        halfLead: flipped(played.halfLead, flip),
+        finalLead: flipped(played.finalLead, flip),
+        f: row.f,
+        p: row.players,
+        gl: row.globals,
+      });
+    }
+  );
 }
 
 async function replayedRoot(root: GameFork): Promise<HeadlessGame> {
@@ -252,6 +259,8 @@ async function measure(job: Measure, round: PlayoutRound) {
       option.runs.push({
         cut: played.cuts[0],
         cutKind: played.cutKind,
+        receiver: played.receiver,
+        today: played.today,
         startLead,
         halfLead: played.halfLead,
         finalLead: played.finalLead,
@@ -299,7 +308,7 @@ function cutPlayouts(memos: WeakMap<GameFork, PlayoutMemo>): Playouts {
             w: DEFAULT_WEIGHTS,
             openingPlan: round.plans?.[k],
             memo,
-            handOver: handOverScore,
+            cut: hardCut(true),
           })
         );
       rows.push(row);

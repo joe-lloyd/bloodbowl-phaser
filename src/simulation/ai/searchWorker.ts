@@ -1,5 +1,5 @@
 import type { GameFork } from "../../headless/HeadlessGame";
-import { handOverCut, pastDeadline, scorePlayout } from "./search";
+import { hardCut, pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
 import { type PlayoutMemo, createPlayoutMemo } from "./playoutMemo";
@@ -68,7 +68,7 @@ async function answer(data: SearchRequest): Promise<void> {
           openingPlan: plan,
           memo,
           deadlineAt: data.deadlineAt,
-          handOver: handOverCut(data.cutAtHandOver),
+          cut: hardCut(data.cutAtHandOver),
         })
       );
     } catch (error) {

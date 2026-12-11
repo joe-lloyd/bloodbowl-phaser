@@ -5,7 +5,7 @@ import {
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import type { Activation } from "../../../src/simulation/ai/activations";
 import { readBoard } from "../../../src/simulation/ai/board";
-import { evaluate } from "../../../src/simulation/ai/evaluate";
+import { type Receiver, evaluate } from "../../../src/simulation/ai/evaluate";
 import {
   type PlannerCoach,
   createPlannerCoach,
@@ -42,15 +42,22 @@ export interface Capture<T> {
   row: (game: HeadlessGame, side: string) => T;
 }
 
+export type RowKind = "cut" | "stop" | "hand-over" | "drive";
+
 export interface CapturedRow<T> {
   side: string;
-  cut: boolean;
+  kind: RowKind;
+  receiver: Receiver;
   row: T;
 }
 
+export type CutKind = "hand-over" | "early" | "drive" | "reply" | "other";
+
 export interface PlayedOn<T> {
   cuts: number[];
-  cutKind: "hand-over" | "stop";
+  cutKind: CutKind;
+  receiver: Receiver;
+  today: number;
   halfLead: number | null;
   finalLead: number | null;
   rows: CapturedRow<T>[];
@@ -61,28 +68,34 @@ interface Run {
   policy: PlannerCoach;
   rng: CoachRng;
   kicking: { team: string | null };
-  startScore: string;
+  startScore: GameState["score"];
+  ourRoot: boolean;
 }
 
 const stateOf = (game: HeadlessGame): GameState =>
   game.ctx.gameService.getState();
-const scoreOf = (game: HeadlessGame) => JSON.stringify(stateOf(game).score);
 const leadFor = (game: HeadlessGame, side: string) =>
   readBoard(game, side).lead;
 
-async function opened({ root, opening, seed }: PlayOnRequest): Promise<Run> {
+async function opened({
+  root,
+  us,
+  opening,
+  seed,
+}: PlayOnRequest): Promise<Run> {
   const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
   for (const command of root.since) await game.execute(command);
   const dice = game.ctx.rng.captureState();
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
-  const startScore = scoreOf(game);
+  const startScore = { ...stateOf(game).score };
+  const ourRoot = stateOf(game).activeTeamId === us;
   const first = await enumerateDecision(game, null);
   const opener = first.candidates[opening.index];
   if (opener) await game.execute(opener.commands[0]);
   const policy = createPlannerCoach({ weights: DEFAULT_WEIGHTS });
   if (opening.plan) policy.remember(game, opening.plan);
   const rng = createCoachRng(sampleSeed(seed, opening.index));
-  return { game, policy, rng, kicking: { team: null }, startScore };
+  return { game, policy, rng, kicking: { team: null }, startScore, ourRoot };
 }
 
 async function stepOnce(run: Run): Promise<boolean> {
@@ -113,27 +126,130 @@ async function stepOnce(run: Run): Promise<boolean> {
   return false;
 }
 
-function stopped(run: Run, ours: boolean, handedOver: boolean): boolean {
-  const state = stateOf(run.game);
-  return (
-    scoreOf(run.game) !== run.startScore ||
-    state.phase !== GamePhase.PLAY ||
-    (handedOver && ours && !run.game.pendingDecision())
+const scoredSince = (
+  game: HeadlessGame,
+  start: GameState["score"],
+  team: (id: string) => boolean
+) =>
+  Object.entries(stateOf(game).score).some(
+    ([t, now]) => team(t) && now !== (start[t] ?? 0)
   );
+
+function receiverAfter(
+  game: HeadlessGame,
+  side: string,
+  start: GameState["score"]
+): Receiver {
+  if (scoredSince(game, start, (t) => t === side)) return "them";
+  return scoredSince(game, start, (t) => t !== side) ? "us" : null;
 }
 
-async function reachedHandOver(run: Run, us: string): Promise<boolean> {
+function stopOf(
+  run: Run,
+  us: string,
+  handedOver: boolean
+): "drive" | "reply" | null {
+  const state = stateOf(run.game);
+  if (
+    scoredSince(run.game, run.startScore, () => true) ||
+    state.phase !== GamePhase.PLAY
+  )
+    return "drive";
+  return handedOver && state.activeTeamId === us && !run.game.pendingDecision()
+    ? "reply"
+    : null;
+}
+
+async function reachedCut(run: Run, us: string): Promise<CutKind> {
   let handedOver = false;
-  let wasOurs = stateOf(run.game).activeTeamId === us;
+  let wasOurs = run.ourRoot;
   for (let step = 0; step < PLAYOUT_COMMANDS; step++) {
     const ours = stateOf(run.game).activeTeamId === us;
     handedOver ||= !ours;
-    if (stopped(run, ours, handedOver)) return false;
-    if (wasOurs && !ours) return true;
+    const stop = stopOf(run, us, handedOver);
+    if (stop) return stop;
+    if (wasOurs && !ours) return step === 0 ? "early" : "hand-over";
     wasOurs = ours;
-    if (await stepOnce(run)) return false;
+    if (await stepOnce(run)) return "other";
   }
-  return false;
+  return "other";
+}
+
+interface Watch {
+  active: string | null;
+  inPlay: boolean;
+  score: GameState["score"];
+  todayAt: number | null;
+}
+
+function turnEnded(state: GameState, watch: Watch): string | null {
+  const playing = state.phase === GamePhase.PLAY;
+  return playing &&
+    watch.inPlay &&
+    watch.active &&
+    state.activeTeamId !== watch.active
+    ? watch.active
+    : null;
+}
+
+function driveEnded(game: HeadlessGame, watch: Watch): boolean {
+  const state = stateOf(game);
+  const scored = JSON.stringify(state.score) !== JSON.stringify(watch.score);
+  const halfEnded =
+    watch.inPlay &&
+    state.phase !== GamePhase.PLAY &&
+    state.phase !== GamePhase.GAME_OVER;
+  return scored || halfEnded;
+}
+
+function sidesOf(game: HeadlessGame, us: string): string[] {
+  const rival = readBoard(game, us).rivals[0]?.team.id;
+  return rival ? [us, rival] : [us];
+}
+
+interface Job<T> {
+  run: Run;
+  us: string;
+  capture: Capture<T>;
+}
+
+function watchRows<T>(
+  { run, us, capture }: Job<T>,
+  watch: Watch
+): CapturedRow<T>[] {
+  const { game } = run;
+  const state = stateOf(game);
+  const rows: CapturedRow<T>[] = [];
+  const ended = turnEnded(state, watch);
+  if (ended)
+    rows.push({
+      side: ended,
+      kind: "hand-over",
+      receiver: null,
+      row: capture.row(game, ended),
+    });
+  if (driveEnded(game, watch))
+    for (const side of sidesOf(game, us))
+      rows.push({
+        side,
+        kind: "drive",
+        receiver: receiverAfter(game, side, watch.score),
+        row: capture.row(game, side),
+      });
+  watch.active = state.activeTeamId;
+  watch.inPlay = state.phase === GamePhase.PLAY;
+  watch.score = { ...state.score };
+  return rows;
+}
+
+function oldStop(run: Run, us: string): boolean {
+  const state = stateOf(run.game);
+  if (
+    scoredSince(run.game, run.startScore, () => true) ||
+    state.phase !== GamePhase.PLAY
+  )
+    return true;
+  return state.activeTeamId === us && !run.game.pendingDecision();
 }
 
 const halfOver = (state: GameState, half2: boolean) =>
@@ -141,30 +257,15 @@ const halfOver = (state: GameState, half2: boolean) =>
   state.phase === GamePhase.HALFTIME ||
   state.phase === GamePhase.GAME_OVER;
 
-interface Watch {
-  active: string | null;
-  inPlay: boolean;
-}
-
-function endedTurn(state: GameState, watch: Watch): string | null {
-  const playing = state.phase === GamePhase.PLAY;
-  const ended =
-    playing &&
-    watch.inPlay &&
-    watch.active &&
-    state.activeTeamId !== watch.active
-      ? watch.active
-      : null;
-  watch.active = state.activeTeamId;
-  watch.inPlay = playing;
-  return ended;
-}
-
-async function toFinalWhistle<T>(run: Run, us: string, capture: Capture<T>) {
+async function toFinalWhistle<T>(job: Job<T>, early: boolean) {
+  const { run, us } = job;
   const half2 = stateOf(run.game).turn.isHalf2;
+  const start = stateOf(run.game);
   const watch: Watch = {
-    active: stateOf(run.game).activeTeamId,
-    inPlay: stateOf(run.game).phase === GamePhase.PLAY,
+    active: start.activeTeamId,
+    inPlay: start.phase === GamePhase.PLAY,
+    score: { ...start.score },
+    todayAt: null,
   };
   const rows: CapturedRow<T>[] = [];
   let halfLead: number | null = null;
@@ -172,18 +273,35 @@ async function toFinalWhistle<T>(run: Run, us: string, capture: Capture<T>) {
     const state = stateOf(run.game);
     if (halfLead === null && halfOver(state, half2))
       halfLead = leadFor(run.game, us);
+    if (early && watch.todayAt === null && oldStop(run, us))
+      watch.todayAt = evaluate(readBoard(run.game, us));
     if (state.phase === GamePhase.GAME_OVER) break;
-    const side = endedTurn(state, watch);
-    if (side) rows.push({ side, cut: false, row: capture.row(run.game, side) });
+    rows.push(...watchRows(job, watch));
     if (await stepOnce(run)) break;
   }
   const over = stateOf(run.game).phase === GamePhase.GAME_OVER;
-  return { halfLead, finalLead: over ? leadFor(run.game, us) : null, rows };
+  return {
+    halfLead,
+    finalLead: over ? leadFor(run.game, us) : null,
+    rows,
+    todayAt: watch.todayAt,
+  };
 }
 
-function cutScores<T>(run: Run, us: string, capture: Capture<T>) {
+function scoredAt<T>({ run, us, capture }: Job<T>, kind: CutKind) {
   const board = readBoard(run.game, us);
-  return capture.scorers.map((score) => score(board) ?? evaluate(board));
+  const cutting = kind === "hand-over" || kind === "early";
+  const cuts = capture.scorers.map((score) =>
+    cutting ? (score(board) ?? evaluate(board)) : evaluate(board)
+  );
+  const receiver =
+    kind === "drive" ? receiverAfter(run.game, us, run.startScore) : null;
+  const rowKind: RowKind = cutting ? "cut" : "stop";
+  const first: CapturedRow<T>[] =
+    cutting || kind === "drive"
+      ? [{ side: us, kind: rowKind, receiver, row: capture.row(run.game, us) }]
+      : [];
+  return { cuts, receiver, first, stopValue: evaluate(board) };
 }
 
 export async function playOn<T>(
@@ -191,19 +309,21 @@ export async function playOn<T>(
   capture: Capture<T>
 ): Promise<PlayedOn<T>> {
   const run = await opened(request);
-  const handedOver = await reachedHandOver(run, request.us);
-  const cuts = handedOver
-    ? cutScores(run, request.us, capture)
-    : capture.scorers.map(() => evaluate(readBoard(run.game, request.us)));
-  const first: CapturedRow<T>[] = handedOver
-    ? [{ side: request.us, cut: true, row: capture.row(run.game, request.us) }]
-    : [];
-  const rest = await toFinalWhistle(run, request.us, capture);
+  const job = { run, us: request.us, capture };
+  const cutKind = await reachedCut(run, request.us);
+  const at = scoredAt(job, cutKind);
+  const rest = await toFinalWhistle(job, cutKind === "early");
+  const today =
+    cutKind === "early"
+      ? (rest.todayAt ?? at.stopValue)
+      : (at.cuts[0] ?? at.stopValue);
   return {
-    cuts,
-    cutKind: handedOver ? "hand-over" : "stop",
+    cuts: at.cuts,
+    cutKind,
+    receiver: at.receiver,
+    today,
     halfLead: rest.halfLead,
     finalLead: rest.finalLead,
-    rows: [...first, ...rest.rows],
+    rows: [...at.first, ...rest.rows],
   };
 }

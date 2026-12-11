@@ -54,6 +54,8 @@ export const FEATURES = [
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
+
+export type Receiver = "us" | "them" | null;
 export type EvaluationWeights = Record<"bias" | Feature, number>;
 
 const ZERO_FEATURES: Record<Feature, number> = {
