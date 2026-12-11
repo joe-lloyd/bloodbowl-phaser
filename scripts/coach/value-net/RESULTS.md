@@ -86,3 +86,26 @@ Candidate Hard with the cut at 12 samples against frozen main's Hard with full r
 | Full, 39 pairs | 1,248 | +0.24 (−1.92, +2.36) | +0.32 (−3.80, +4.31) | +3.53 (−0.51, +7.85) | −1.44 (−6.44, +3.26) | −1.44 (−5.40, +2.39) |
 
 Luck-adjusted, the full run is +0.73 (−1.25, +2.76) pooled. No team-feature bucket is flagged. It passes the keep rule: the pooled interval spans zero and no game type is wholly below zero.
+
+## Deathbowl, 11 Dec 2026
+
+Deathbowl's Hard had no cut: its playouts ran through all three rivals' turns, and under the 1.5 s deadline it lost to Standard on the four-seat bench, place gain −0.16 (−0.34, +0.03) over 40 paired seeds. 82% of its searches passed 1.5 s; with no deadline the median search took 17 s.
+
+**Data.** `collect.ts --game-type deathbowl`: 20 four-seat matches with Hard in every seat at 4 samples, 140,379 rows, one per playout where our turn passes to the next rival, labelled with the score after all three rivals' turns. Each row keeps its board; `refeature.ts --check` rebuilt every one with no feature differing.
+
+**Fit.** `refit.py`, games with seeds ending in 0 held out (8 matches, 57,808 rows):
+
+| Scorer | Held-out RMSE | Bias |
+| --- | --- | --- |
+| `evaluate` at the hand-over | 0.541 | +0.370 |
+| Linear refit, 24 features | 0.363 | +0.051 |
+| Linear refit, 30 features (shipped) | 0.362 | +0.047 |
+
+**Bench.** `four-seat-bench.ts --paired --coach hard --vs hard-full`: two seats of Hard with the cut against two of Hard without it, both at the game's budget (24 samples, 1.5 s deadline with the time bank), work Mac M5 Pro, 8 workers. Place gain is the cut side's mean place advantage, interval over seeds.
+
+| Run | Seeds | Place gain | Time per decision, cut / full | Searches over 1.5 s, cut / full | Stopped by the deadline, cut / full |
+| --- | --- | --- | --- | --- | --- |
+| 24-feature fit, before main's drive-over scoring | 32 | +0.71 (+0.45, +0.97) | 362 / 532 ms | 33% / 80% | 23% / 77% |
+| 30-feature fit on main (shipped) | 32 | +0.57 (+0.33, +0.82) | 288 / 532 ms | 23% / 81% | 14% / 78% |
+
+With no deadline the cut Hard's median search takes 0.45 s (p90 3.0 s, max 74 s), against 17 s before. Against Standard with no deadline it was level over 8 paired seeds, 0.00 (−0.81, +0.81); that sample is too small to rank them.
