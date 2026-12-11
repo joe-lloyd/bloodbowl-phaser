@@ -230,7 +230,10 @@ named positions in `__tests__/simulation/every-option/boards.ts`:
 - the pitch, with the selected player's role worth on every square, the role
   that wins each square and the squares he can reach;
 - the options best first, each price split by weight;
-- for a clicked option, the pick against it weight by weight.
+- for a clicked option, the pick against it weight by weight;
+- a slider for each weight that matters on the board, with a strip that shows
+  which option wins along the weight's tuning range;
+- Hard's end-of-turn score for each option it shortlists, split by feature.
 
 A price splits by weight by raising one weight 10% and scaling the change
 back up. Most terms are linear in their weight, so the parts add up to the
@@ -250,7 +253,7 @@ It takes about 5 minutes on 4 workers. The screen names the commit it was
 written at. Boards that stop at a reaction or a dice choice rather than a
 declaration are left out.
 
-A call with changed weights prices the board again on the server, about 0.4 to 0.7 s on
+A moved slider prices the board again on the server, about 0.4 to 0.7 s on
 old-mac for seven players a side, then splits the new prices over the
 weights that matter on that board, about 6 s. Hard never runs live.
 

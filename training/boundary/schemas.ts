@@ -514,6 +514,7 @@ const hardOption = z.object({
   cut: count,
   parts: z.record(text, count),
 });
+export type HardOption = z.infer<typeof hardOption>;
 
 export const xrayBoardSchema = z.object({
   id: text,
@@ -552,6 +553,7 @@ const xrayWeight = plannerWeight.pick({
   value: true,
   bounds: true,
 });
+export type XrayWeight = z.infer<typeof xrayWeight>;
 
 const xrayView = z.object({
   commit: text,
