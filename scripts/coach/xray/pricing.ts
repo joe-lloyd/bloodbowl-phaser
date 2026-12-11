@@ -34,6 +34,7 @@ import {
   roleWinners,
   squareWorth,
 } from "../../../src/simulation/ai/repositionActivations";
+import { activateStateFormat } from "../../../src/game/variants/activeMatch";
 import {
   DEFAULT_WEIGHTS,
   type Weights,
@@ -82,7 +83,10 @@ export async function declarationOf(
   };
 }
 
-const boardOf = (pos: Position): Board => readBoard(pos.game, pos.teamId);
+const boardOf = (pos: Position): Board => {
+  activateStateFormat(pos.game.ctx.gameService.getState());
+  return readBoard(pos.game, pos.teamId);
+};
 
 const planned = (pos: Position, w: Weights): Activation[] =>
   activations({ board: boardOf(pos), w, available: pos.available });
