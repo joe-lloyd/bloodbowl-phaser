@@ -81,6 +81,20 @@ function hailMary() {
   return subject;
 }
 
+const longBombTo = (hands: SkillType[]) => () =>
+  board({
+    team1Roster: RosterName.ELVEN_UNION,
+    team1Placements: [
+      at(1, [5, 5], {
+        hasBall: true,
+        stats: { MA: 1, PA: 2 },
+        skills: [S.HAIL_MARY_PASS, S.PASS],
+      }),
+      at(2, [18, 6], { stats: { MA: 8, AG: 2 }, skills: hands }),
+    ],
+    team2Placements: [at(0, [17, 9]), at(1, [2, 9])],
+  });
+
 const blockDice =
   (face: BlockResultType, offer: "proAvailable" | "brawlerAvailable") =>
   (pending: PendingDecision) =>
@@ -221,6 +235,19 @@ const CASES: OptionCase[] = [
       playerId: ourId(subject, 0),
       hailMary: true,
     }),
+  },
+  {
+    name: "throws a Long Bomb to a Diving Catch receiver, who can dive for an inaccurate pass",
+    board: longBombTo([S.CATCH, S.DIVING_CATCH, S.NERVES_OF_STEEL]),
+    wants: (subject) => declared(ourId(subject, 1), "pass"),
+  },
+  {
+    name: "keeps the ball when the Long Bomb goes to a receiver without Diving Catch",
+    board: longBombTo([S.CATCH, S.NERVES_OF_STEEL]),
+    wants: (subject) => declared(ourId(subject, 1), "pass"),
+    refuses: true,
+    plannerOnly:
+      "Hard's playouts throw this Long Bomb on main as well; the credit moves only the planner's price here",
   },
   {
     name: "re-rolls a lone Push on their carrier with Pro",

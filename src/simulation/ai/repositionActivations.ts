@@ -37,8 +37,8 @@ import {
 import { memoOn } from "./boardMemo";
 import { CORNERS } from "./ballActivations";
 import { passRange } from "./passRange";
-import { passTarget, throwConditions } from "../../game/rules/rollPreview";
-import { d6, withReroll } from "./chance";
+import { CERTAIN, IMPOSSIBLE, passRoll, rollChance } from "./chance";
+import { passOdds } from "./throwSpots";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
 import { hungry } from "./feedingSupport";
@@ -173,15 +173,12 @@ function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
       const s = { x, y };
       const range = isDeep({ c, from: at, s, receiver });
       if (!range) continue;
-      const target = passTarget(
-        carrier,
-        [],
-        throwConditions(board.gs.getState(), carrier, range.type),
-        range
+      const aimed = { thrower: carrier, mate: receiver, aim: s, range };
+      const odds = passOdds(c, { ...aimed, opponents: [] });
+      const throws = rollChance(
+        passRoll(carrier, odds.target, odds.strays),
+        hasSkill(carrier.skills, SkillType.PASS) ? CERTAIN : IMPOSSIBLE
       );
-      const throws = hasSkill(carrier.skills, SkillType.PASS)
-        ? withReroll(d6(target))
-        : d6(target);
       add({
         role: "deep",
         at: s,

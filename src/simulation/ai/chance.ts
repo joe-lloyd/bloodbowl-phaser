@@ -31,6 +31,8 @@ export interface RollTarget {
   noSkillReroll?: true;
 
   holds?: Chance;
+
+  strays?: Chance;
 }
 
 export function d6(target: number): Chance {
@@ -49,10 +51,19 @@ export function dodgeOut(player: Player): Chance {
 
 const DIE_ROLLS = [1, 2, 3, 4, 5, 6] as const;
 
-export function passRoll(thrower: Player, target: number): RollTarget {
+export function passRoll(
+  thrower: Player,
+  target: number,
+  strays: Chance = IMPOSSIBLE
+): RollTarget {
   const held = DIE_ROLLS.filter((roll) => safePassHolds(thrower, roll));
   const holds = held.length / DIE_ROLLS.length;
-  return { kind: "pass", target, ...(holds > 0 && { holds }) };
+  return {
+    kind: "pass",
+    target,
+    ...(holds > 0 && { holds }),
+    ...(strays > 0 && { strays }),
+  };
 }
 
 export function teamRerollWorks(player: Player): Chance {
@@ -178,16 +189,29 @@ function rolled(
 ): Outcome {
   const p = d6(roll.target);
   const holds = roll.holds ?? IMPOSSIBLE;
+  const strays = roll.strays ?? IMPOSSIBLE;
+  const through = p + strays;
   if (!retry)
-    return { success: p * pass.success, held: p * pass.held + holds };
+    return {
+      success: through * pass.success,
+      held: through * pass.held + holds,
+    };
   const { works, after } = retry;
   return {
-    success: p * pass.success + (1 - p) * works * p * after.success,
+    success:
+      p * pass.success +
+      (1 - p) * works * through * after.success +
+      (1 - works) * strays * pass.success,
     held:
       p * pass.held +
-      (1 - p) * works * (p * after.held + holds) +
-      (1 - works) * holds,
+      (1 - p) * works * (through * after.held + holds) +
+      (1 - works) * (holds + strays * pass.held),
   };
+}
+
+export function rollChance(roll: RollTarget, works: Chance): Chance {
+  const retry = works > 0 ? { works, after: FINISHED } : null;
+  return rolled(roll, FINISHED, retry).success;
 }
 
 export function sequenceOutcome(
