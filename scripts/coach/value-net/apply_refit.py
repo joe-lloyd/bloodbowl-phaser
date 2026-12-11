@@ -1,6 +1,6 @@
-"""Write a refit.json from train.py into HAND_OVER_WEIGHTS in evaluationWeights.ts.
+"""Write a refit.json from train.py or refit.py into a weights block in evaluationWeights.ts.
 
-    python3 apply_refit.py <refit.json> <evaluationWeights.ts>
+    python3 apply_refit.py <refit.json> <evaluationWeights.ts> [block, default HAND_OVER_WEIGHTS]
 """
 
 import json
@@ -12,10 +12,11 @@ from pathlib import Path
 def main():
     refit = json.loads(Path(sys.argv[1]).read_text())
     target = Path(sys.argv[2])
+    name = sys.argv[3] if len(sys.argv) > 3 else "HAND_OVER_WEIGHTS"
     source = target.read_text()
-    block = re.search(r"export const HAND_OVER_WEIGHTS: EvaluationWeights = \{\n(.*?)\n\};", source, re.S)
+    block = re.search(rf"export const {name}: EvaluationWeights = \{{\n(.*?)\n\}};", source, re.S)
     if not block:
-        raise SystemExit(f"{target}: no HAND_OVER_WEIGHTS block")
+        raise SystemExit(f"{target}: no {name} block")
     names = re.findall(r"^  (\w+):", block.group(1), re.M)
     missing = [name for name in names if name not in refit]
     if missing:

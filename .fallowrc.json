@@ -47,6 +47,7 @@
     "scripts/coach/trait-weights/collect.ts",
     "scripts/coach/value-net/collect.ts",
     "scripts/coach/value-net/gate.ts",
+    "scripts/coach/value-net/refeature.ts",
     "scripts/coach/training-loop/pairs.ts",
     "scripts/coach/training-loop/variety.ts",
     "e2e/fullgame/brain.ts",

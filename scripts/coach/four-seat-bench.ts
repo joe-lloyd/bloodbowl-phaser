@@ -26,6 +26,7 @@ const COACHES = [
   "standard",
   "hard",
   "hard-untimed",
+  "hard-full",
   "hard-hand-set",
   "hard-fitted",
   "legend",
@@ -77,6 +78,17 @@ const HAND_SET_DEATHBOWL_WEIGHTS = { ...EVALUATION_WEIGHTS, leaderGap: 0.1, cent
 
 const DEADLINE_MS = BUDGETS.hard.deadlineMs;
 
+const SEARCH_BUDGETS = {
+  hard: BUDGETS.hard,
+  legend: BUDGETS.legend,
+  "hard-untimed": withoutDeadline(BUDGETS.hard),
+  "hard-full": { samples: BUDGETS.hard.samples, options: BUDGETS.hard.options, deadlineMs: DEADLINE_MS },
+} satisfies Partial<Record<CoachName, SearchBudget>>;
+
+type SearchName = keyof typeof SEARCH_BUDGETS;
+
+const searchName = (name: CoachName): name is SearchName => Object.hasOwn(SEARCH_BUDGETS, name);
+
 const SEATS = [0, 1, 2, 3] as const;
 
 const SEAT_PAIRS = [
@@ -101,16 +113,12 @@ async function loadFitted(file: string | undefined): Promise<EvaluationWeights |
 function makeCoach(name: CoachName, fitted: EvaluationWeights | null): Coach {
   const search = (budget: SearchBudget, evaluation?: EvaluationWeights) =>
     createSearchCoach({ name, budget, ...(evaluation && { evaluation }) });
+  if (searchName(name)) return search(SEARCH_BUDGETS[name]);
   switch (name) {
     case "planner":
       return createPlannerCoach();
     case "standard":
       return createPlannerCoach({ name, variety: STANDARD_VARIETY });
-    case "hard":
-    case "legend":
-      return search(BUDGETS[name]);
-    case "hard-untimed":
-      return search(withoutDeadline(BUDGETS.hard));
     case "hard-hand-set":
       return search(BUDGETS.hard, HAND_SET_DEATHBOWL_WEIGHTS);
     case "hard-fitted":
