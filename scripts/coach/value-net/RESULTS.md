@@ -1,3 +1,39 @@
+# Results, 11 Dec 2026: the clock, who is gone, and drives that end in the playout
+
+Measured on Hard searches where every shortlisted option was played on four shared seeds past the cut, to the half end and the final whistle: 5,816 searches and 763,000 boards from 141 Hard-against-Hard games over the four two-team game types, plus 742 searches from 32 fresh games held out to check the result.
+
+## What was wrong
+
+- The cut had no clock. On the opponent's turn the board reads no turns left, so the cut paid for our carrier's square on our last turn of the half. Regressing the cut's error on option differences, that term came out at -0.44 (t -17).
+- Players out counted alike, whoever they were and however much of the match they would miss. Against the final whistle their players gone were under-valued by +0.14 (t +3.6) and ours by -0.18 (t -3.4).
+- A playout that stopped before the cut was scored by `evaluate`, on a more generous scale. Final lead minus score: -0.40 when we scored, -0.08 to -0.13 when the chosen answer itself ended our turn, against +0.01 for a hand-over. `scorePlayout` read whose turn it was after the opening command, so an answer that turned over at once (take the Both Down, decline Wrestle, bite nobody) never reached the cut.
+
+## The fix
+
+1. Cut at once when the opening command ends our turn.
+2. Score a drive that ends inside the playout on the cut's scale: a drive-over term, and who receives a second-half restart times the turns left. In the first half who receives the restart was worth nothing (fit +0.005). A finished match scores its final lead.
+3. Five features: goneOurs and goneTheirs (value per 100,000 times the halves missed: the rest of this half, plus the second half for a casualty or for a knocked-out player who fails his return roll), and oursAtEnd, oursInReachAtEnd and oursToGoalAtEnd, which cancel our carrier's square once our last turn of the half is spent.
+
+The weights are fitted to the final-whistle lead, the scale `evaluate` was fitted to.
+
+## Offline
+
+Each part on the held-out games (S0 today, S1 the early cut, S2 the drive-over scoring, S3 the refit). Final lead minus score:
+
+| Playout ended by | S0 | S2 | S3 |
+| --- | --- | --- | --- |
+| Our touchdown | -0.241 | -0.036 | -0.065 |
+| A drive end without a score | -0.122 | +0.040 | +0.065 |
+| A hand-over | -0.037 | -0.037 | -0.004 |
+
+Squared error on option differences, S3 against S0, per search: -0.003 (-0.011 to +0.005) against the final whistle and -0.005 (-0.011 to +0.001) against the half end. The new score changes Hard's pick in about 10% of searches.
+
+- Gap boards, 200 shared seeds each: Wrestle and the Bloodlust bite are fixed (Hard takes them on 20 of 20 seeds). Brawler is not: the cut puts the re-roll's board about 0.3 below where its playouts end.
+- End-of-turn fouls (O-F's boards): the cut's lean towards the foul in Sevens, +0.098 (+0.001 to +0.195) against the half end, was the early-stop bug, because the end-turn option ends our turn at once. With the early cut it is +0.025 (-0.027 to +0.078).
+- Coach time per decision, 880 paired positions against main, 24 samples, no deadline: 0.82 of main by geometric mean (0.78 to 0.86), every game type below 0.89, because a turnover no longer plays the opponent's whole turn.
+
+The Hard lab is in the pull request.
+
 # Results, 5 and 6 Dec 2026
 
 Hard now cuts its playouts at the hand-over, scores the board with the refitted linear weights, and plays 24 samples in the same 1.5 s. A network trained for the same job predicted better but chose worse, so the game has no network code.
