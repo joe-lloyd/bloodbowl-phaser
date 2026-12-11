@@ -7,7 +7,7 @@ to try. It never ships with the game: the live site builds from the root
 
 | Part         | What it holds                                                              |
 | ------------ | -------------------------------------------------------------------------- |
-| `app/`       | The page: Weights, Teams, Candidates, Runs, Training and Coverage          |
+| `app/`       | The page: Weights, Teams, Candidates, Runs, Training, Coverage and X-ray   |
 | `server/`    | A Node server for the built page, a JSON API and an MCP endpoint           |
 | `catalogue/` | The plain-English descriptions and the views built from the game's modules |
 | `boundary/`  | The schemas every request and response passes through                      |
@@ -224,11 +224,13 @@ apart.
 
 ## X-ray
 
-The X-ray tools show how the planner prices one every-option board, the
-named positions in `__tests__/simulation/every-option/boards.ts`: the pitch,
-each player's role worth on every square, the options best first with each
-price split by weight, which option wins along each weight's tuning range,
-and Hard's end-of-turn score for each option it shortlists.
+The X-ray screen shows how the planner prices one every-option board, the
+named positions in `__tests__/simulation/every-option/boards.ts`:
+
+- the pitch, with the selected player's role worth on every square, the role
+  that wins each square and the squares he can reach;
+- the options best first, each price split by weight;
+- for a clicked option, the pick against it weight by weight.
 
 A price splits by weight by raising one weight 10% and scaling the change
 back up. Most terms are linear in their weight, so the parts add up to the

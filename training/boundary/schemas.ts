@@ -479,14 +479,17 @@ const xrayOption = z.object({
   path: z.array(square),
   also: z.array(square),
 });
+export type XrayOption = z.infer<typeof xrayOption>;
 
 const heatCell = square.extend({
   worth: count,
   role: text.nullable(),
   reach: count.nullable(),
 });
+export type HeatCell = z.infer<typeof heatCell>;
 
 const xrayParts = z.record(text, z.partialRecord(weightName, count));
+export type XrayParts = z.infer<typeof xrayParts>;
 
 const heatMap = z.record(text, z.array(heatCell));
 const stripPoints = z.array(z.object({ at: count, pick: text }));
@@ -562,6 +565,7 @@ const xrayView = z.object({
     })
     .nullable(),
 });
+export type XrayView = z.infer<typeof xrayView>;
 
 const xrayPricing = z.object({ board: text, weights: overrides });
 

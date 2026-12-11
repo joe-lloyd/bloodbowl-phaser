@@ -40,6 +40,7 @@ export const api = {
   startTraining: typed("start_training", TOOLS.start_training.output),
   stopTraining: typed("stop_training", TOOLS.stop_training.output),
   getTraining: typed("get_training", TOOLS.get_training.output),
+  getXray: typed("get_xray", TOOLS.get_xray.output),
   pullRequestText: typed(
     "get_pull_request_text",
     TOOLS.get_pull_request_text.output
