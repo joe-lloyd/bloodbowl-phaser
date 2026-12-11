@@ -6,7 +6,7 @@ import {
 import { rulerCrossesStall } from "../../game/rules/pitchSquares";
 import type { Square } from "./board";
 
-const PASS_TYPES = [
+export const PASS_TYPES = [
   "Quick Pass",
   "Short Pass",
   "Long Pass",

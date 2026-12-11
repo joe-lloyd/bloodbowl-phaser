@@ -54,8 +54,16 @@ export function landsForCatch(board: Board, mate: Player, aim: Square): Chance {
     .reduce((sum, s) => sum + at(s), at(aim));
 }
 
-export function passOdds(board: Board, aimed: Aimed): PassOdds {
-  const { thrower, mate, aim, range, opponents } = aimed;
+export interface PassAccuracy {
+  target: number;
+  clear: number;
+  inaccurate: Chance;
+}
+
+type Thrown = Pick<Aimed, "thrower" | "range" | "opponents">;
+
+export function passAccuracy(board: Board, thrown: Thrown): PassAccuracy {
+  const { thrower, range, opponents } = thrown;
   const state = board.gs.getState();
   const conditions = throwConditions(state, thrower, range.type);
   const modifier = passAccuracyModifier({
@@ -66,12 +74,19 @@ export function passOdds(board: Board, aimed: Aimed): PassOdds {
   });
   const { PA } = thrower.stats;
   const [accurate, fumble] = accuracyCounts(PA, modifier, "pass");
-  const inaccurate = (6 - accurate - fumble) / 6;
   return {
     target: requiredRoll(PA, modifier),
     clear: fumble + 1,
-    strays: inaccurate > 0 ? inaccurate * landsForCatch(board, mate, aim) : 0,
+    inaccurate: (6 - accurate - fumble) / 6,
   };
+}
+
+export const straysOf = (board: Board, aimed: Aimed, inaccurate: Chance) =>
+  inaccurate > 0 ? inaccurate * landsForCatch(board, aimed.mate, aimed.aim) : 0;
+
+export function passOdds(board: Board, aimed: Aimed): PassOdds {
+  const { target, clear, inaccurate } = passAccuracy(board, aimed);
+  return { target, clear, strays: straysOf(board, aimed, inaccurate) };
 }
 
 interface SpotArgs {
