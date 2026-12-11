@@ -107,7 +107,9 @@ export async function chooseAndExecute(
   return { command, response: await subject.execute(command) };
 }
 
-async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
+type Stop = (command: HeadlessCommand) => boolean;
+
+async function play(subject: HeadlessGame, coach: Coach, stop: Stop) {
   const team = subject.ctx.teams[0].id;
   const commands: HeadlessCommand[] = [];
   for (let i = 0; i < 40; i++) {
@@ -118,7 +120,7 @@ async function play(subject: HeadlessGame, coach: Coach, wants: Wants) {
       { ok: true }
     );
     commands.push(command);
-    if (matches(wants)(command) || command.type === "end-turn") break;
+    if (stop(command) || command.type === "end-turn") break;
   }
   return commands;
 }
@@ -130,6 +132,7 @@ export interface OptionCase {
   gap?: Partial<Record<Level, string>>;
   plannerOnly?: string;
   refuses?: true;
+  ends?: (subject: HeadlessGame) => boolean;
 }
 
 const MINUTE = 60_000;
@@ -172,8 +175,12 @@ export function optionSuite(title: string, cases: readonly OptionCase[]) {
         async () => {
           const subject = await option.board();
           const wants = option.wants(subject);
-          const commands = await play(subject, coach(), wants);
-          expectChoice(commands, wants, option.refuses);
+          const { ends } = option;
+          const stop: Stop = (command) =>
+            matches(wants)(command) || (ends?.(subject) ?? false);
+          const commands = await play(subject, coach(), stop);
+          if (ends) expect(ends(subject)).toBe(!option.refuses);
+          else expectChoice(commands, wants, option.refuses);
         },
         2 * MINUTE
       );
