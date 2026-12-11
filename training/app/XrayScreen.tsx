@@ -133,7 +133,7 @@ function liveView(
   return {
     options: shown.options,
     heat: shown.heat,
-    parts: split?.value ?? {},
+    parts: now(split, overrides) ?? {},
     busy:
       error === null
         ? busyText(
