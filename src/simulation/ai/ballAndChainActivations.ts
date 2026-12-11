@@ -11,6 +11,7 @@ import { blockDiceForStrength } from "../../game/validators/BlockValidator";
 import type { Context } from "./activationContext";
 import type { Activation } from "./activations";
 import { blockFrom, targetValue } from "./blockActivations";
+import { carriedValue } from "./carriedInjuries";
 import { type Chance, blockOdds, casualtyChance, chain } from "./chance";
 import { movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
@@ -88,11 +89,17 @@ function hitTeamMate(swing: Swing, at: Square, mate: Player): Lurch {
 function pushDown(swing: Swing, lying: Player): Lurch {
   const { c, fanatic } = swing;
   const hurt = casualtyChance(fanatic, lying);
-  const worth =
-    lying.teamId === c.board.us
-      ? -c.casualty
-      : c.casualty + c.w.scorerOut * c.removal(lying).scorer;
-  return { gain: hurt * worth, turnover: 0, onward: 1, to: lying.gridPosition };
+  const ours = lying.teamId === c.board.us;
+  const worth = ours
+    ? -c.casualty
+    : c.casualty + c.w.scorerOut * c.removal(lying).scorer;
+  const carried = ours ? 0 : carriedValue(c, lying, hurt);
+  return {
+    gain: hurt * worth + carried,
+    turnover: 0,
+    onward: 1,
+    to: lying.gridPosition,
+  };
 }
 
 function lurchInto(swing: Swing, at: Square, into: Square): Lurch {
@@ -132,7 +139,7 @@ function facingPlan(swing: Swing, step: Step, facing: Square): Plan {
     normal: rushing ? 0 : step.normal - 1,
     rushes: rushing ? step.rushes - 1 : step.rushes,
   };
-  const cost = swing.c.turnover + swing.c.w.ownDown;
+  const cost = swing.c.turnover + swing.c.downed;
   const share = 1 / DEVIATIONS.length;
   const plan: Plan = { value: 0, turnover: 0, facing };
   for (const into of lurchSquares(step.at, facing)) {

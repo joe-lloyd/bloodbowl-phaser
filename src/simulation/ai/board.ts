@@ -5,7 +5,7 @@ import { type Player, PlayerStatus, hasTackleZone } from "../../types/Player";
 import { GameService } from "../../services/GameService";
 import { type Weather } from "../../game/rules/weather";
 import { teamRerollsLeft } from "../../game/teamRerolls";
-import { isLeagueMode } from "../../types/Team";
+import { carriesInjuries } from "../../game/rules/injuryRules";
 import { SkillType, hasSkill } from "../../types/Skills";
 import type { BallId, BallSlot } from "../../game/rules/balls";
 import type { Frame } from "../../game/rules/frames";
@@ -67,7 +67,6 @@ export interface Board {
   turnsLeft: number;
 
   opponentTurnsLeft: number;
-  persistentInjuries: boolean;
   half2: boolean;
 
   lead: number;
@@ -103,6 +102,12 @@ export function mapBalls(
 }
 
 export const firstBall = (board: Board): BallView => board.balls[0];
+
+export const carriesFor = (board: Board, teamId: string): boolean =>
+  carriesInjuries(
+    board.gs.getTeam(teamId) ?? {},
+    board.gs.getState().competition === true
+  );
 
 export function focusBall(board: Board, id: BallId): Board {
   const focused = board.balls.find((ball) => ball.id === id);
@@ -179,9 +184,6 @@ export function readBoard(game: HeadlessGame, us: string): Board {
     opponentTurnsLeft: Math.max(
       ...rivals.map(({ team }) => turnsLeftOf(gs, team.id))
     ),
-    persistentInjuries:
-      game.ctx.matchStats.progressionEnabled ||
-      isLeagueMode(ourTeam?.advancementMode),
     half2: turn.isHalf2,
     lead:
       seating.kind === "pair"

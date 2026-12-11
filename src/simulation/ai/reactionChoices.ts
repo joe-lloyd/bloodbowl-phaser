@@ -244,7 +244,7 @@ function passRun(c: Context, pending: Reaction, target: Square): boolean | null 
   const end = steps.at(-1)?.to;
   if (!end) return null;
   const up = staysUp(c, self, steps);
-  return up * catchSwing(c, { self, end, target }) > (1 - up) * c.w.ownDown;
+  return up * catchSwing(c, { self, end, target }) > (1 - up) * c.downed;
 }
 
 function slips(c: Context, pending: Reaction): boolean | null {

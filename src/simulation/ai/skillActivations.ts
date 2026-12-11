@@ -188,7 +188,7 @@ function multipleBlockActivations(c: Context, player: Player): Activation[] {
       const value =
         first.knockdown * targetValue(c, player, firstTarget) +
         second.knockdown * targetValue(c, player, secondTarget) -
-        down * (c.turnover + c.w.ownDown) -
+        down * (c.turnover + c.downed) -
         feedingCost({
           c: c,
           player: player,

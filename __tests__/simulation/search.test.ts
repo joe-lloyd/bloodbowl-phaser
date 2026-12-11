@@ -676,6 +676,7 @@ describe("the shortlist Hard searches", () => {
 });
 
 function razzleBoard(when: "early in the match" | "in the last turn") {
+  const last = when === "in the last turn";
   const game = new HeadlessGame({
     seed: 1,
     scenario: {
@@ -692,13 +693,17 @@ function razzleBoard(when: "early in the match" | "in the last turn") {
         team2Placements: [
           { playerIndex: 0, x: 9, y: 5 },
           { playerIndex: 1, x: 11, y: 7 },
+          ...(last ? [{ playerIndex: 2, x: 1, y: 9, hasBall: true }] : []),
         ],
       },
     },
   });
-  if (when === "early in the match") return game;
+  if (!last) return game;
   game.ctx.gameService.seedTurnCounts(6);
   game.ctx.gameService.getState().turn.isHalf2 = true;
+  const turns = game.ctx.gameService.captureTurnManagerState();
+  turns.turnCounts[game.ctx.teams[1].id] = 5;
+  game.ctx.gameService.restoreTurnManagerState(turns);
   return game;
 }
 

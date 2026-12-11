@@ -44,6 +44,26 @@ export function board(
   return subject;
 }
 
+export function lastTurnOfMatch(subject: HeadlessGame): HeadlessGame {
+  subject.ctx.gameService.seedTurnCounts(6);
+  subject.ctx.gameService.getState().turn.isHalf2 = true;
+  return subject;
+}
+
+export function league(subject: HeadlessGame): HeadlessGame {
+  subject.ctx.gameService.getState().competition = true;
+  for (const team of subject.ctx.teams) team.advancementMode = "advanced-league";
+  return subject;
+}
+
+export const STAR_VALUE = 200_000;
+
+export function priced(subject: HeadlessGame, team: 0 | 1, costs: readonly number[]) {
+  for (const [index, cost] of costs.entries())
+    fixtureValue(subject.ctx.teams[team].players[index]).cost = cost;
+  return subject;
+}
+
 export const at = (
   playerIndex: number,
   [x, y]: readonly [number, number],

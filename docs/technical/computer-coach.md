@@ -664,7 +664,7 @@ make it shrink on the same scale. A first attempt shrank both sides and lost
 early wins games.
 
 So a costly fouler stays out of a first-half Foul and takes it on the last
-turns. A star dodges into a block late but steps away early. The last Goblin
+turns while the result can still change, or in a league. A star dodges into a block late but steps away early. The last Goblin
 runner is not thrown at half-time.
 
 A paired Hard lab against the coach before the change, 1,248 games over the
@@ -678,6 +678,36 @@ After the Throw Team-mate change merged, a planner screen of the two
 together over 3,840 games took −0.01, −1.03 to +0.98, and +0.14 net of
 luck, with no game type wholly below zero. Team-mate throws in the second
 half went from 1.5 to 3.6 per 100 team-matches.
+
+### Hurting them for next week
+
+Injuries carry over only in a competition fixture between teams in a league
+advancement mode, the rule `carriesInjuries` in `injuryRules.ts` applies to
+results. The board asks that rule for each team through `carriesFor`. A
+friendly carries nothing, with or without progression.
+
+`resultStake` in `latePlans.ts` is the chance the rest of the match can still
+change the result. Each side's chance to score once more is its best
+`reachChance` to the ball and on to the end zone in the turns it has left in
+the match. A side needs as many touchdowns as change the result, and each one
+after the first needs a whole drive in the turns that remain. A points format,
+Deathbowl, keeps the stake at 1, because there the hits themselves score.
+
+`forTheMatch` in `weights.ts` scales every in-match weight by the stake when
+the planner builds its context. The touchdown, the terms for their carrier and
+the bonuses that clear our carrier's path keep their full value. So do our
+own injury prices, which rest on `ownDown`; the cost of our player going down
+in a block uses `downed`, the stake times `ownDown`.
+
+`carriedInjuries.ts` adds what a hit is worth next week: one minus the stake,
+times the chance the injury carries over, times the player's worth for a
+missed match. The chance comes from the table that team's injuries use, with
+Stunty, Niggling Injuries, Decay and an unused apothecary. A missed match is
+two halves at the worth the hand-over score fits for a gone player, 0.18
+touchdowns per 100,000 a half. Hard's end-of-turn score counts the same halves
+for players injured for next week, and the final whistle counts them in full.
+When the stake is 0, playouts can only see dice luck on rare injuries, so Hard
+lets the planner answer.
 
 ### What a Foul trades
 

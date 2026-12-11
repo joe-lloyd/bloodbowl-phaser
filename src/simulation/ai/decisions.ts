@@ -97,7 +97,7 @@ function proChoice({ price, matchup, faces, pending, candidates }: ProArgs) {
     {
       faces,
       gain: targetValue(c, attacker, defender),
-      loss: c.turnover + c.w.ownDown,
+      loss: c.turnover + c.downed,
       attackerPicks: attackerPicks(pending),
     },
     pending,

@@ -59,7 +59,7 @@ function crowdHit(c: Context, carrier: Player): number {
 }
 
 function hitCost(c: Context, carrier: Player): number {
-  const lost = c.turnover + c.w.ownDown + c.w.ballLoss;
+  const lost = c.turnover + c.downed + c.w.ballLoss;
   if (activeRules().stallingPenalty !== "bottle") return lost;
   return lost + injuryCasualtyChance(carrier) * injuryRiskValue(c, carrier);
 }
@@ -127,7 +127,7 @@ export function stallOf(c: Context, carrier: Player): Stall | null {
   const keep = keeper(c, carrier);
   const ended = (at: Square) => (1 - hit) * keep(at) - crowd;
   const acting = board.gs.getState().activePlayer?.id === carrier.id;
-  const fail = c.turnover + w.ownDown + w.ballLoss;
+  const fail = c.turnover + c.downed + w.ballLoss;
   return {
     reply: replyCost(c, carrier, board.opponentTurnsLeft),
     hold: acting ? ended(carrier.gridPosition) : keep(carrier.gridPosition),

@@ -13,9 +13,9 @@ import { type Chance } from "./chance";
 import { SPP_VALUES, sppValuesFor } from "../../game/progression/MatchStats";
 import { type Route, routesFor, withTeamReroll } from "./routes";
 import { type FoundRoute } from "./foundRoute";
-import { type Weights } from "./weights";
+import { type Weights, forTheMatch } from "./weights";
 import type { Available, Tier } from "./activations";
-import { canStillScore } from "./latePlans";
+import { canStillScore, resultStake } from "./latePlans";
 import { type Removal, removalOf } from "./threatTargets";
 import { clockFactor } from "./playerWorth";
 
@@ -32,6 +32,8 @@ export interface Context {
   turnLeft: number;
 
   turnover: number;
+
+  downed: number;
 
   urgency: number;
 
@@ -55,10 +57,12 @@ interface ContextArgs {
 
 export function context({
   board,
-  w,
+  w: base,
   available,
   skillPlans = true,
 }: ContextArgs): Context {
+  const stake = resultStake(board);
+  const w = forTheMatch(base, stake);
   const teamReroll = board.gs.getRerollArbiter().teamRerollAvailable(board.us);
   const spareReroll = teamReroll && board.rerolls > board.turnsLeft;
 
@@ -87,13 +91,6 @@ export function context({
     if (!found) removals.set(target.id, (found = removalOf(board, w, target)));
     return found;
   };
-  const ball = firstBall(board);
-  const ballAt = ball.kind === "none" ? null : ball.at;
-  const pace = ballAt ? toGoal(board, ballAt) / (board.turnsLeft + 1) : 0;
-
-  const speed =
-    board.ours.reduce((sum, p) => sum + p.stats.MA, 0) /
-    Math.max(1, board.ours.length);
   return {
     goal: phaseGoal(board, available),
     skillPlans,
@@ -102,16 +99,27 @@ export function context({
     available,
     teamReroll,
     spareReroll,
-    urgency: (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed),
+    urgency: urgencyOf(board),
     casualty:
       w.casualtyHit * casualtyWorth(board) * clockFactor(board, w.hitClock),
     turnLeft: 0,
     turnover: exposure(board, w, null),
+    downed: stake * base.ownDown,
     routes: teamReroll ? rerollRoutes : plainRoutes,
     plainRoutes,
     moveRoutes: spareReroll ? rerollRoutes : plainRoutes,
     removal,
   };
+}
+
+function urgencyOf(board: Board): number {
+  const ball = firstBall(board);
+  const ballAt = ball.kind === "none" ? null : ball.at;
+  const pace = ballAt ? toGoal(board, ballAt) / (board.turnsLeft + 1) : 0;
+  const speed =
+    board.ours.reduce((sum, p) => sum + p.stats.MA, 0) /
+    Math.max(1, board.ours.length);
+  return (Math.min(3, Math.max(1, pace / 4)) * 6) / Math.max(3, speed);
 }
 
 const variantRoots = new WeakMap<Context, Context>();
@@ -186,7 +194,7 @@ function casualtyWorth(board: Board): number {
 }
 
 export const gamble = (c: Context, p: number, gain: number) =>
-  p * gain - (1 - p) * (c.turnover + c.w.ownDown);
+  p * gain - (1 - p) * (c.turnover + c.downed);
 
 export const tierFor = (p: Chance, threshold: number, safe: Tier): Tier =>
   p >= threshold ? safe : "risky";

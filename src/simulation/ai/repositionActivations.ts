@@ -17,6 +17,7 @@ import {
   stepFrom,
   canCarry,
   carrierOf,
+  carriesFor,
   firstBall,
   distance,
   key,
@@ -48,7 +49,10 @@ import {
   injuryRiskValue,
   nextTurnReach,
   opponentCanScore,
+  resultStake,
 } from "./latePlans";
+
+const CHASE_STEP = 0.5;
 
 export interface RoleSquare {
   role: Role;
@@ -278,7 +282,7 @@ function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void 
   const heading = frameOf(board, carrier.teamId);
   const preserve =
     c.goal === "protect" &&
-    board.persistentInjuries &&
+    carriesFor(board, board.us) &&
     !opponentCanScore(board);
 
   const markers = board.ours.filter(
@@ -490,11 +494,12 @@ function chaseRoute({ c, player, routes, held }: ChaseArgs): Reposition | null {
   const target = chaseTarget(c, player);
   if (!target) return null;
   const now = distance(player.gridPosition, target);
+  const square = CHASE_STEP * resultStake(board);
   let best: Reposition | null = null;
   for (const route of routes.values()) {
     if (board.marks.getUint8(key(route.to)) > 0) continue;
     const gain =
-      gamble(c, route.chance, (now - distance(route.to, target)) * 0.5) -
+      gamble(c, route.chance, (now - distance(route.to, target)) * square) -
       moveFeedingCost(c, player, route.to);
     if (now > 3 && gain > (best?.gain ?? 0.5 + held))
       best = { route, gain, role: "chase" };

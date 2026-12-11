@@ -14,7 +14,11 @@ import {
   at,
   board,
   declared,
+  lastTurnOfMatch,
+  league,
   ourId,
+  priced,
+  STAR_VALUE,
 } from "./setup";
 
 const S = SkillType;
@@ -39,11 +43,8 @@ const hitBy =
       team2Placements: target.hasBall ? [target] : [target, FAR_CARRIER],
     });
 
-function lastTurnOfMatch(subject: HeadlessGame) {
-  subject.ctx.gameService.seedTurnCounts(6);
-  subject.ctx.gameService.getState().turn.isHalf2 = true;
-  return subject;
-}
+const lastTurnOfLeagueMatch = (subject: HeadlessGame) =>
+  league(lastTurnOfMatch(subject));
 
 function blitzSpent(subject: HeadlessGame) {
   subject.ctx.gameService.getState().turn.spend = {
@@ -140,15 +141,18 @@ function lastTurnPunt() {
 }
 
 function razzleBoard() {
-  const subject = board({
-    turn: 6,
-    measures: { team1: [DesperateMeasure.RAZZLE_DAZZLE] },
-    team1Placements: [at(0, [8, 5], { stats: { ST: 4 } })],
-    team2Placements: [at(0, [9, 5]), at(1, [11, 7])],
-  });
-  subject.ctx.gameService.seedTurnCounts(6);
-  subject.ctx.gameService.getState().turn.isHalf2 = true;
-  return subject;
+  return lastTurnOfLeagueMatch(
+    priced(
+      board({
+        turn: 6,
+        measures: { team1: [DesperateMeasure.RAZZLE_DAZZLE] },
+        team1Placements: [at(0, [8, 5], { stats: { ST: 4 } })],
+        team2Placements: [at(0, [9, 5]), at(1, [11, 7])],
+      }),
+      1,
+      [STAR_VALUE, STAR_VALUE]
+    )
+  );
 }
 
 const CASES: OptionCase[] = [
@@ -216,22 +220,26 @@ const CASES: OptionCase[] = [
     wants: (subject) => declared(ourId(subject, 0), "handoff"),
   },
   {
-    name: "fouls a prone opponent on the last turn of the match",
+    name: "fouls a prone star on the last turn of a league match",
     board: () =>
-      lastTurnOfMatch(
-        board({
-          turn: 6,
-          team1Roster: RosterName.ORC,
-          team1Placements: [at(0, [9, 5])],
-          team2Placements: [
-            at(0, [10, 5], {
-              status: PlayerStatus.PRONE,
-              stats: { AV: 8 },
-              skills: [],
-            }),
-            at(1, [19, 1], { hasBall: true }),
-          ],
-        })
+      lastTurnOfLeagueMatch(
+        priced(
+          board({
+            turn: 6,
+            team1Roster: RosterName.ORC,
+            team1Placements: [at(0, [9, 5])],
+            team2Placements: [
+              at(0, [10, 5], {
+                status: PlayerStatus.PRONE,
+                stats: { AV: 8 },
+                skills: [],
+              }),
+              at(1, [19, 1], { hasBall: true }),
+            ],
+          }),
+          1,
+          [STAR_VALUE]
+        )
       ),
     wants: (subject) => declared(ourId(subject, 0), "foul"),
   },
@@ -341,12 +349,10 @@ const CASES: OptionCase[] = [
     wants: () => ({ type: "declare-action", action: "ballAndChain" }),
   },
   {
-    name: "takes a second action with Razzle-Dazzle in the last turn of the match",
+    name: "takes a second action with Razzle-Dazzle in the last turn of a league match",
     board: razzleBoard,
     wants: (subject) =>
       declared(ourId(subject, 0), "block", { razzleDazzle: true }),
-    plannerOnly:
-      "on the last turn of the match every option ends at the final lead, so Hard's search ties and keeps its first plan",
   },
 ];
 

@@ -9,6 +9,7 @@ import {
 } from "./board";
 import { armourHit } from "./chance";
 import { scoresNextTurn } from "./latePlans";
+import { carriedValue } from "./carriedInjuries";
 import { driveTurns, holdWorth, matchTurnsLeft } from "./playerWorth";
 import { handlerRating } from "./threatTargets";
 
@@ -42,12 +43,15 @@ export function downWorth(c: Context, p: FieldPlayer): number {
 }
 
 function hitWorth(c: Context, p: FieldPlayer, armour: number): number {
-  const hurt = armourHit(p, armour).casualty * c.casualty;
+  const struck = armourHit(p, armour).casualty;
+  const hurt = struck * c.casualty;
   if (p.teamId === c.board.us) {
     const ball = carrierOf(c.board)?.id === p.id ? c.w.ballLoss : 0;
-    return -hurt - (standing(p) ? c.w.ownDown + ball : 0);
+    return -hurt - (standing(p) ? c.downed + ball : 0);
   }
-  return hurt + (standing(p) ? downWorth(c, p) : 0);
+  return (
+    hurt + (standing(p) ? downWorth(c, p) : 0) + carriedValue(c, p, struck)
+  );
 }
 
 function frogWorth(c: Context, p: FieldPlayer, drives: number): number {

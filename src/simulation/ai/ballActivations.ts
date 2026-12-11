@@ -792,7 +792,7 @@ function transferValue(
     );
   return (
     gamble(c, chance, progress) +
-    held * (c.turnover + c.w.ownDown) -
+    held * (c.turnover + c.downed) -
     (1 - reach - held) * c.w.ballLoss
   );
 }

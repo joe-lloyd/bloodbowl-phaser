@@ -103,7 +103,7 @@ function launchWorthOf({ c, carrier, mate, at }: Handover): Launch {
 const dropCost = (c: Context, at: Square): number =>
   c.board.turnsLeft === 0
     ? finalBallLoss(c, at, c.w.ballLoss)
-    : c.turnover + c.w.ownDown + c.w.ballLoss;
+    : c.turnover + c.downed + c.w.ballLoss;
 
 function launchHandoff(
   c: Context,

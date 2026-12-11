@@ -34,7 +34,7 @@ function firstBlock({ c }: KickoffGround, player: Player, at: Square): number {
       const odds = blockFrom({ c, attacker: player, target, from: at });
       return (
         odds.knockdown * targetValue(c, player, target) -
-        odds.attackerDown * (c.turnover + c.w.ownDown)
+        odds.attackerDown * (c.turnover + c.downed)
       );
     });
   return Math.max(0, ...hits);

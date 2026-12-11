@@ -3,14 +3,16 @@ import { PlayerStatus } from "../../../src/types/Player";
 import type { PlayerPlacement } from "../../../src/types/Scenario";
 import { SkillType } from "../../../src/types/Skills";
 import { RosterName } from "../../../src/types/Team";
-import { fixtureValue } from "../../../src/testing/fixtureValue";
 import {
   type CaseGroup,
   type OptionCase,
   at,
   board,
   declared,
+  league,
   ourId,
+  priced,
+  STAR_VALUE,
 } from "./setup";
 
 const S = SkillType;
@@ -21,37 +23,31 @@ const LAST_OF_MATCH = { turn: 6, half2: true };
 
 type Clock = typeof FIRST_HALF;
 
-function valued(subject: HeadlessGame, cost: number) {
-  fixtureValue(subject.ctx.teams[0].players[0]).cost = cost;
-  return subject;
-}
-
 function playing(subject: HeadlessGame, { turn, half2 }: Clock) {
   subject.ctx.gameService.seedTurnCounts(turn);
   subject.ctx.gameService.getState().turn.isHalf2 = half2;
   return subject;
 }
 
-const foul = (clock: Clock) => () =>
-  playing(
-    valued(
-      board({
-        turn: clock.turn,
-        team1Roster: RosterName.ORC,
-        team1Placements: [at(0, [9, 5])],
-        team2Placements: [
-          at(0, [10, 5], { status: PlayerStatus.PRONE, stats: { AV: 7 } }),
-          at(1, [19, 1], { hasBall: true }),
-        ],
-      }),
-      75_000
-    ),
-    clock
+const foul = (clock: Clock) => () => {
+  const subject = league(
+    board({
+      turn: clock.turn,
+      team1Roster: RosterName.ORC,
+      team1Placements: [at(0, [9, 5])],
+      team2Placements: [
+        at(0, [10, 5], { status: PlayerStatus.PRONE, stats: { AV: 7 } }),
+        at(1, [19, 1], { hasBall: true }),
+      ],
+    })
   );
+  priced(subject, 0, [75_000]);
+  return playing(priced(subject, 1, [STAR_VALUE]), clock);
+};
 
 const dodgeAndBlock = (clock: Clock) => () =>
   playing(
-    valued(
+    priced(
       board({
         turn: clock.turn,
         team1Placements: [
@@ -69,7 +65,8 @@ const dodgeAndBlock = (clock: Clock) => () =>
           at(2, [19, 1], { hasBall: true }),
         ],
       }),
-      250_000
+      0,
+      [250_000]
     ),
     clock
   );
@@ -108,13 +105,13 @@ const throwsGoblin = (subject: HeadlessGame) =>
 
 const CASES: OptionCase[] = [
   {
-    name: "keeps a 75,000 fouler out of a foul in the first half",
+    name: "keeps a 75,000 fouler off a prone star in the first half of a league match",
     board: foul(FIRST_HALF),
     wants: (subject) => declared(ourId(subject, 0), "foul"),
     refuses: true,
   },
   {
-    name: "fouls with the 75,000 fouler on the last turn of the match",
+    name: "fouls a prone star with the 75,000 fouler on the last turn of a league match",
     board: foul(LAST_OF_MATCH),
     wants: (subject) => declared(ourId(subject, 0), "foul"),
   },

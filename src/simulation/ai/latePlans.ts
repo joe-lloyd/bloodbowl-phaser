@@ -10,12 +10,16 @@ import {
   type Board,
   type Square,
   carrierOf,
+  carriesFor,
   firstBall,
   distance,
   toGoal,
 } from "./board";
 import { movesLeft } from "./routes";
 import { memoOn, serialOf } from "./boardMemo";
+import { GameConfig } from "../../config/GameConfig";
+import { GamePhase } from "../../types/GameState";
+import { activeRules } from "../../game/variants/activeMatch";
 import { lastingWorth, lossScale, priceScale } from "./playerWorth";
 import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
@@ -47,9 +51,86 @@ export function opponentCanScore(board: Board): boolean {
       mate.id !== carrier.id &&
       mate.teamId === carrier.teamId &&
       goal(mate, mate.gridPosition) <= turns * nextTurnReach(mate) &&
-      distance(ball.at, mate.gridPosition) <=
-        reach + (carrier.stats.PA > 0 ? 13 : 1)
+      distance(ball.at, mate.gridPosition) <= reach + handedOn(carrier)
   );
+}
+
+const handedOn = (carrier: Player) => (carrier.stats.PA > 0 ? 13 : 1);
+
+interface Side {
+  team: string;
+  players: readonly Player[];
+  ahead: number;
+}
+
+const stakes = memoOn<number>();
+
+export const resultStake = (board: Board): number =>
+  stakes(board, "stake", () => stakeOf(board));
+
+function stakeOf(board: Board): number {
+  const [rival] = board.rivals;
+  if (!rival || activeRules().format.result === "points") return 1;
+  const ours = changeChance(board, {
+    team: board.us,
+    players: board.ours,
+    ahead: board.lead,
+  });
+  const theirs = changeChance(board, {
+    team: rival.team.id,
+    players: board.theirs,
+    ahead: -board.lead,
+  });
+  return 1 - (1 - ours) * (1 - theirs);
+}
+
+function changeChance(board: Board, side: Side): number {
+  if (side.ahead > 0) return 0;
+  const turns = turnsToPlay(board, side.team);
+  let chance = bestReach(board, side, {
+    steps: (p) => scoringSteps(board, side.team, p),
+    turns,
+  });
+  for (let more = 1; more < -side.ahead; more++)
+    chance *= bestReach(board, side, {
+      steps: () => board.goalScale,
+      turns: turns - more,
+    });
+  return chance;
+}
+
+interface Reach {
+  steps: (p: Player) => number;
+  turns: number;
+}
+
+function bestReach(board: Board, side: Side, { steps, turns }: Reach): number {
+  if (turns <= 0) return 0;
+  return Math.max(
+    0,
+    ...side.players.map((p) => reachChance(board, p, { left: steps(p), turns }))
+  );
+}
+
+function turnsToPlay(board: Board, team: string): number {
+  const { gs } = board;
+  const state = gs.getState();
+  const half = GameConfig.TURNS_PER_HALF;
+  const acting = state.phase === GamePhase.PLAY && state.turn.teamId === team;
+  const left = Math.max(0, half - gs.getTurnNumber(team)) + Number(acting);
+  return board.half2 ? left : left + half;
+}
+
+function scoringSteps(board: Board, team: string, p: Player): number {
+  const ball = firstBall(board);
+  if (ball.kind === "none") return board.goalScale;
+  const viaBall =
+    distance(p.gridPosition, ball.at) + toGoal(board, ball.at, team);
+  if (ball.kind === "loose" || ball.carrier.teamId !== team) return viaBall;
+  const thrown = nextTurnReach(ball.carrier) + handedOn(ball.carrier);
+  return distance(ball.at, p.gridPosition) <= thrown
+    ? toGoal(board, p.gridPosition, team)
+    : viaBall;
 }
 
 export function canStillScore(board: Board, available: Available): boolean {
@@ -66,7 +147,7 @@ export function canStillScore(board: Board, available: Available): boolean {
 
 export const playerWorth = (c: Context, player: Player): number =>
   Math.max(1, playerValue(player) / 50_000) *
-  (c.board.persistentInjuries ? c.w.seasonInjury : 1);
+  (carriesFor(c.board, player.teamId) ? c.w.seasonInjury : 1);
 
 export const injuryRiskValue = (c: Context, player: Player): number =>
   priceScale(c.w, player) * lossScale(c, player.teamId) +
@@ -248,14 +329,14 @@ export function scoringValue({
   const lost = 1 - chance - held;
   if (c.board.turnsLeft > 0) {
     return (
-      chance * c.w.touchdown - lost * (c.turnover + c.w.ownDown + ballLoss)
+      chance * c.w.touchdown - lost * (c.turnover + c.downed + ballLoss)
     );
   }
   const { board } = c;
   const at = carrierOf(board)?.gridPosition ?? player.gridPosition;
   const replyCost = finalBallLoss(c, at, ballLoss);
   const fallCasualty = fallCasualtyChance(player);
-  const personalCost = board.persistentInjuries
+  const personalCost = carriesFor(board, player.teamId)
     ? fallChance * injuryRiskValue(c, player) * fallCasualty
     : 0;
   return chance * c.w.touchdown - lost * replyCost - personalCost;

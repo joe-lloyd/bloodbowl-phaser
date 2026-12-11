@@ -200,7 +200,7 @@ function receiverValue(
   const there = { ...mate, gridPosition: route.to };
   const gain = Math.max(0, deliveryGain(c, carrier, there) - covered);
   if (c.board.turnsLeft > 0) return gamble(c, route.chance, gain);
-  const failed = c.turnover * c.w.lastTurnover + c.w.ownDown + covered;
+  const failed = c.turnover * c.w.lastTurnover + c.downed + covered;
   return route.chance * gain - (1 - route.chance) * failed;
 }
 

@@ -130,6 +130,58 @@ export const DEFAULT_WEIGHTS = {
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };
 
+const IN_MATCH = [
+  "pickup",
+  "advance",
+  "carrierMarked",
+  "cageWalk",
+  "carrierThreat",
+  "sideline",
+  "wallSide",
+  "cageCorner",
+  "cageKeep",
+  "carrierPace",
+  "receiver",
+  "deep",
+  "deepCrowd",
+  "launch",
+  "park",
+  "setPiece",
+  "flank",
+  "sideways",
+  "markCarrier",
+  "assist",
+  "screen",
+  "chase",
+  "knockdown",
+  "casualtyHit",
+  "targetStrength",
+  "scorerDown",
+  "scorerOut",
+  "stopperDown",
+  "turnoverBase",
+  "turnoverPerPlayer",
+  "turnoverRerolls",
+  "turnoverCarrier",
+  "turnoverMarker",
+  "turnoverBehind",
+  "keptBack",
+  "ballLoss",
+  "sentOff",
+  "foulKnockOut",
+  "endInContact",
+  "standUp",
+  "kickDepth",
+  "kickWide",
+] as const satisfies readonly (keyof Weights)[];
+
+export function forTheMatch(w: Weights, stake: number): Weights {
+  if (stake === 1) return w;
+  const faded: { -readonly [K in keyof Weights]: number } = { ...w };
+  for (const name of IN_MATCH) faded[name] = stake * w[name];
+  return faded;
+}
+
 export type RosterWeights = Partial<Record<RosterName, Partial<Weights>>>;
 
 export type GameTypeWeights = Partial<Record<MatchType, Partial<Weights>>>;

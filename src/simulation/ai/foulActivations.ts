@@ -22,6 +22,7 @@ import {
 import { injuryRiskValue } from "./latePlans";
 import { lossScale } from "./playerWorth";
 import { threatValue } from "./blockActivations";
+import { carriedValue } from "./carriedInjuries";
 
 const validator = new FoulValidator();
 
@@ -193,7 +194,8 @@ export function foulValue(
     odds.casualty * c.casualty +
     odds.serious * seriousKnockOut(c) +
     odds.ko * c.w.foulKnockOut +
-    offPitch * removed -
+    offPitch * removed +
+    carriedValue(c, target, odds.casualty) -
     odds.spotted * spottedPrice(c, fouler)
   );
 }
@@ -205,11 +207,11 @@ const RETRIBUTION_CHANCE = 1 / 2;
 
 function sandKnockDown(c: Context, fouler: Player): number {
   const hurt = armourHit(fouler, injuryRules().knockdown).casualty;
-  return c.w.ownDown * worth(fouler) + hurt * injuryRiskValue(c, fouler);
+  return c.downed * worth(fouler) + hurt * injuryRiskValue(c, fouler);
 }
 
 function afterRetribution(c: Context, fouler: Player, value: number): number {
-  const punished = c.turnLeft + c.w.ownDown;
+  const punished = c.turnLeft + c.downed;
   switch (activeRules().foulRetribution) {
     case "none":
       return value;
@@ -255,7 +257,7 @@ function foulFrom({
       chance * foulAt({ c: c, fouler: fouler, target: target, at: at }) -
       (1 - chance) *
         (c.turnover +
-          c.w.ownDown +
+          c.downed +
           fallCasualtyChance(fouler) * injuryRiskValue(c, fouler)),
     rolls: route?.rolls ?? [],
   };

@@ -36,6 +36,7 @@ import { injuryRiskValue, scoresNextTurn } from "./latePlans";
 import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 import { pinBroken } from "./chompPin";
+import { carriedValue } from "./carriedInjuries";
 
 const blockValidator = new BlockValidator();
 
@@ -73,28 +74,34 @@ function contactBonus(c: Context, target: Player): number {
   return near === 1 ? c.w.cageBreak : 0;
 }
 
-export const targetValue = (
+export function targetValue(
   c: Context,
   attacker: Player,
   target: Player
-): number => downValue(c, target, casualtyChance(attacker, target));
+): number {
+  const hurt = casualtyChance(attacker, target);
+  return downValue(c, target, hurt) + carriedValue(c, target, hurt);
+}
 
 export function struckValue(c: Context, victim: Player, hurt: number): number {
   if (victim.teamId === c.board.us) {
     const ballLost = carrierOf(c.board)?.id === victim.id ? c.w.ballLoss : 0;
-    const knocked = standing(victim) ? c.w.ownDown : 0;
+    const knocked = standing(victim) ? c.downed : 0;
     return -(hurt * c.casualty + ballLost + knocked);
   }
+  const carried = carriedValue(c, victim, hurt);
   if (standing(victim))
-    return downValue(c, victim, hurt) - contactBonus(c, victim);
-  return hurt * (c.casualty + c.w.scorerOut * c.removal(victim).scorer);
+    return downValue(c, victim, hurt) - contactBonus(c, victim) + carried;
+  return (
+    hurt * (c.casualty + c.w.scorerOut * c.removal(victim).scorer) + carried
+  );
 }
 
 export const threatValue = (c: Context, target: Player): number =>
   c.w.targetStrength * target.stats.ST +
   c.w.stopperDown * c.removal(target).stopper;
 
-function downValue(c: Context, target: Player, hurt: number): number {
+export function downValue(c: Context, target: Player, hurt: number): number {
   const { w } = c;
   const { scorer } = c.removal(target);
   const out = hurt * (c.casualty + w.scorerOut * scorer);
@@ -150,7 +157,7 @@ const brawlerOdds =
       worth: {
         ...dice,
         gain: targetValue(c, attacker, target),
-        loss: c.turnover + c.w.ownDown,
+        loss: c.turnover + c.downed,
       },
     });
 
@@ -284,7 +291,7 @@ export function blockActivations(c: Context, player: Player): Activation[] {
     });
     const value =
       odds.knockdown * targetValue(c, player, target) -
-      odds.attackerDown * (c.turnover + w.ownDown) -
+      odds.attackerDown * (c.turnover + c.downed) -
       (1 - odds.attackerDown) * pinBroken(c, player.gridPosition, target) -
       hurtHitting(c, {
         attacker: player,
@@ -398,7 +405,6 @@ function bestBlitz({
   target,
   moves: { routes, normal, rushes },
 }: BestBlitzArgs): Blitz | null {
-  const { w } = c;
   let best: Blitz | null = null;
   const squares = blitzSquares({
     player: player,
@@ -419,7 +425,7 @@ function bestBlitz({
     const chance = reach * (1 - odds.attackerDown);
     const value =
       reach * odds.knockdown * targetValue(c, player, target) -
-      (1 - chance) * (c.turnover + w.ownDown) -
+      (1 - chance) * (c.turnover + c.downed) -
       chance * pinBroken(c, from, target) -
       hurtHitting(c, {
         attacker: player,
@@ -610,7 +616,7 @@ export function carrierBlitzActivations(
     const keeps = reach * (1 - odds.attackerDown);
     const value =
       reach * odds.knockdown * targetValue(c, carrier, marker) -
-      (1 - keeps) * (c.turnover + w.ownDown + w.ballLoss) -
+      (1 - keeps) * (c.turnover + c.downed + w.ballLoss) -
       hurtHitting(c, {
         attacker: carrier,
         target: marker,

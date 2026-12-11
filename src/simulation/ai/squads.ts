@@ -1,15 +1,25 @@
 import { knockoutRecoveryTarget } from "../../game/rules/injuryTables";
 import { activeRules } from "../../game/variants/activeMatch";
-import { type Player, PlayerStatus } from "../../types/Player";
+import { InjuryType, type Player, PlayerStatus } from "../../types/Player";
 import { type Team, playerValue } from "../../types/Team";
 import { d6 } from "./chance";
 
 const WORTH_UNIT = 100_000;
 
+export const NEXT_MATCH_HALVES = 2;
+
 export interface Clock {
   thisHalf: number;
   nextHalf: number;
+  nextMatch: number;
 }
+
+export const worthUnits = (player: Player): number =>
+  playerValue(player) / WORTH_UNIT;
+
+const carriesOver = (player: Player): boolean =>
+  player.injuries.includes(InjuryType.MISS_NEXT_GAME) ||
+  player.injuries.includes(InjuryType.DEAD);
 
 function halvesMissed(
   player: Player,
@@ -26,6 +36,11 @@ function halvesMissed(
     }
     case PlayerStatus.INJURED:
     case PlayerStatus.DEAD:
+      return (
+        clock.thisHalf +
+        clock.nextHalf +
+        (carriesOver(player) ? clock.nextMatch : 0)
+      );
     case PlayerStatus.REMOVED:
       return clock.thisHalf + clock.nextHalf;
     case PlayerStatus.ACTIVE:
@@ -43,8 +58,7 @@ export function goneWorth(
 ): number {
   return team.players.reduce(
     (sum, player) =>
-      sum +
-      (playerValue(player) / WORTH_UNIT) * halvesMissed(player, serious, clock),
+      sum + worthUnits(player) * halvesMissed(player, serious, clock),
     0
   );
 }

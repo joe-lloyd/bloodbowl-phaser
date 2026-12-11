@@ -86,7 +86,7 @@ function crowdCost(c: Context, holder: Player): number {
     activeRules().stallingPenalty,
     c.board.gs.getState().turn.turnNumber
   );
-  return d6(hitsOn) * (c.w.ballLoss + c.w.ownDown);
+  return d6(hitsOn) * (c.w.ballLoss + c.downed);
 }
 
 function holdingValue(c: Context, carrier: Player, holding: Holding): number {

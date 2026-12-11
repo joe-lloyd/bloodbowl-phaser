@@ -16,8 +16,9 @@ import type { ActionType } from "../../types/events";
 import type { HeadlessCommand } from "../../headless/protocol";
 import type { Context } from "./activationContext";
 import type { Activation, Intent } from "./activations";
-import { blitzReach, targetValue } from "./blockActivations";
-import { type Chance, armourHit, d6 } from "./chance";
+import { blitzReach, downValue } from "./blockActivations";
+import { carriedValue } from "./carriedInjuries";
+import { type Chance, armourHit, casualtyChance, d6 } from "./chance";
 import type { Route } from "./routes";
 import { pinWorth } from "./chompPin";
 
@@ -36,9 +37,13 @@ type Pricing = (c: Context, attacker: Player, target: Player) => Worth;
 
 function hit(c: Context, pair: [Player, Player], odds: Odds): Worth {
   const [attacker, target] = pair;
-  const down = targetValue({ ...c, casualty: 0 }, attacker, target);
+  const blocked = casualtyChance(attacker, target);
+  const down = downValue({ ...c, casualty: 0 }, target, blocked);
   return {
-    gain: odds.down * down + odds.casualty * c.casualty,
+    gain:
+      odds.down * down +
+      odds.casualty * c.casualty +
+      carriedValue(c, target, odds.casualty),
     selfDown: odds.selfDown,
   };
 }
@@ -115,7 +120,7 @@ function directActivations(
   replacement: BlockReplacement
 ): Activation[] {
   if (!standing(player) || !holds(player, replacement)) return [];
-  const cost = c.turnover + c.w.ownDown;
+  const cost = c.turnover + c.downed;
   return adjacentTargets(c, player).flatMap((target): Activation[] => {
     const worth = PRICES[replacement](c, player, target);
     const value = worth.gain - worth.selfDown * cost;
@@ -157,7 +162,7 @@ function blitzFrom(
     action: "blitz",
     intent: { kind: "replacement", replacement, target, route },
     tier: keeps >= c.w.sureBlock ? "blitz" : "risky",
-    value: reach * worth.gain - (1 - keeps) * (c.turnover + c.w.ownDown),
+    value: reach * worth.gain - (1 - keeps) * (c.turnover + c.downed),
     rolls: route?.rolls ?? [],
   };
 }

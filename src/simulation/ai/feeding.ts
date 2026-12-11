@@ -83,7 +83,7 @@ export function feedingCost({
   const support = hasBiteSupport(board, player, at);
   return (
     failure *
-    (support ? w.ownDown : c.turnover + w.ownDown + (carrying ? w.ballLoss : 0))
+    (support ? c.downed : c.turnover + c.downed + (carrying ? w.ballLoss : 0))
   );
 }
 
