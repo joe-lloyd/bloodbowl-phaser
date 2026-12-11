@@ -34,6 +34,9 @@ offers and never builds a command itself. Its code is in
 | `ballActivations.ts`              | Scoring, carrying, hand-offs, passes, receivers and pick-ups        |
 | `blockActivations.ts`             | Blocks, blitzes and the assists for a hit on their carrier          |
 | `repositionActivations.ts`        | Role squares around the ball, chasing it, and standing up           |
+| `deepThreat.ts`                   | A receiver's scoring chance next turn, above the team's other plans |
+| `deepMoves.ts`, `deepReachers.ts` | Next turn's runs and Rushes, and who can reach a square first       |
+| `deepLaunch.ts`                   | A Throw Team-mate of the carrier, the deep man's rival plan         |
 | `skillActivations.ts`             | Capability registry, Secure the Ball and Multiple Block plans       |
 | `ballAndChainActivations.ts`      | Ball & Chain swings: facing, collisions and Rush falls              |
 | `fumblerooskiActivations.ts`      | Fumblerooski drops for a faster team-mate                           |
@@ -479,6 +482,46 @@ against 73 times for the heuristic. It passed 1,052 times instead of 136,
 and scored in the same turn after 485 of those passes instead of 60. The
 other game types play identical games, because no team there can hold the
 card.
+
+### The deep scoring threat
+
+When we hold the ball, `deepThreat.ts` prices each square a team-mate could
+end on by how much he raises the team's chance to score next turn. The
+planner offers those squares as the `deep` role, worth `touchdown` times
+`deepThreat`, 1 by default, times that added chance.
+
+- **Delivery next turn.** The carrier passes after walking up to his
+  Movement toward the receiver, stopping short of their tackle zones; or he
+  hands off to the best of two team-mates with a PA, who walks and passes;
+  or he walks beside the receiver and hands off. A carrier with My Ball
+  delivers nothing. The pass uses the engine's targets with Pass, Accurate
+  and Cannoneer, Set Piece if held, and their interceptions along the line.
+- **Their turn first.** Each opponent who can reach a square next to the
+  receiver comes with chance `deepMark`, 0.2 by default, scaled by the Rushes
+  he would need. One who comes knocks him down with the chance of a one-die
+  block, lower with Dodge and Block, and otherwise marks him. One already
+  beside him blocks for certain. A marked receiver catches at -1 unless he has
+  Nerves of Steel, and dodges out before he runs.
+- **The run in.** From the catch square with his whole Movement, Rushes at
+  the game type's target, Sprint, Sure Feet, Catch and Dodge re-rolls.
+- **The carrier must keep the ball.** The same opponents can reach our
+  carrier, and cage corners keep them off: the corners already held, plus
+  the ones team-mates who can still move this turn could fill. A deep plan no
+  longer takes `cageKeep` off the corners, so the team cages while one man
+  goes deep.
+- **Above the other plans.** The added chance is what the receiver scores
+  above the team's best plan without him: the carrier's own run, a Throw
+  Team-mate of the carrier, or another receiver already placed. A Goblin team
+  whose Troll can throw the carrier in gives a deep Goblin little.
+
+A receiver whose deep value could not reach 0.5 points on any square, even
+with an open catch and a certain run, is skipped. A skipped square would
+change a move's value by less than 0.5, so no choice that wins by more than
+that changes.
+
+Hard sees the same threat at the end of its turn through two features,
+`oursDeep` (after their turn, as above) and `theirsDeep` (their carrier and
+receivers on the turn they are about to play, from the board as it stands).
 
 ### One-off choices
 
