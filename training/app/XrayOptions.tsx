@@ -91,21 +91,20 @@ function gapsBetween(pick: readonly Part[], other: readonly Part[]): Part[] {
   const names = new Set([...pick, ...other].map((p) => p.name));
   const gaps = [...names]
     .map((name) => ({ name, value: of(pick, name) - of(other, name) }))
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const weights = gaps.filter((g) => g.name !== "rest");
+  const shown = weights
     .filter((g) => Math.abs(g.value) >= FAINT)
-    .sort(
-      (a, b) =>
-        Number(a.name === "rest") - Number(b.name === "rest") ||
-        Math.abs(b.value) - Math.abs(a.value)
-    );
-  const tail = gaps.slice(SHOWN).filter((g) => g.name !== "rest");
+    .slice(0, SHOWN);
+  const tail = weights.filter((g) => !shown.includes(g));
   const others = {
     name: "others",
     value: tail.reduce((sum, g) => sum + g.value, 0),
   };
   return [
-    ...gaps.slice(0, SHOWN),
+    ...shown,
     ...(tail.length > 0 ? [others] : []),
-    ...gaps.filter((g, i) => i >= SHOWN && g.name === "rest"),
+    ...gaps.filter((g) => g.name === "rest" && Math.abs(g.value) >= FAINT),
   ];
 }
 
