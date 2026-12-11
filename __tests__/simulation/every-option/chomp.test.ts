@@ -161,7 +161,37 @@ async function chompedCarrierPushed() {
   return subject;
 }
 
+async function chompedFirst(): Promise<HeadlessGame> {
+  for (let seed = 1; seed <= 40; seed++) {
+    const subject = turnsPlayed(
+      board(
+        {
+          turn: 4,
+          team1Placements: [hopper([5, 5]), at(1, [10, 8])],
+          team2Placements: [
+            at(0, [4, 5], { hasBall: true, stats: { MA: 8, ST: 4, AG: 2 }, skills: [S.DODGE, S.BLOCK] }),
+            at(1, [11, 8], { stats: { ST: 2, AV: 7 } }),
+          ],
+        },
+        seed
+      ),
+      4
+    );
+    for (const command of pinnedPush.script(subject).slice(0, 2)) await subject.execute(command);
+    if (hasCondition(fixtureValue(subject.ctx.teams[1].players[0]), PlayerCondition.CHOMPED))
+      return subject;
+  }
+  throw new Error("No seed lands the Chomp");
+}
+
 CASES.push({
+  name: "moves a second marker onto a Chomped fast carrier rather than block a lineman",
+  board: chompedFirst,
+  wants: (subject) => declared(ourId(subject, 1), "move"),
+  gap: {
+    Hard: "the end-of-turn score credits a second marker at its usual weight, not for the escape it takes from a pinned carrier",
+  },
+}, {
   name: "pushes a Chomped carrier to a square the Chomper still marks",
   board: chompedCarrierPushed,
   wants: () => ({ type: "choose-push-direction", x: 3, y: 5 }),

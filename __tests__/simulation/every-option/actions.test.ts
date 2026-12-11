@@ -292,14 +292,6 @@ const CASES: OptionCase[] = [
     },
     "playouts put the vomit 0.06 to 0.09 above the Blitz, inside the noise of Hard at the lab's four samples; Hard takes it on 15 of 20 seeds"
   ),
-  replaces("chomp", {
-    skills: [S.MONSTROUS_MOUTH],
-    target: at(0, [11, 5], {
-      stats: { ST: 4 },
-      skills: [S.BLOCK],
-      hasBall: true,
-    }),
-  }),
   {
     name: "blitzes with Projectile Vomit at a Wardancer two squares away",
     board: hitBy({

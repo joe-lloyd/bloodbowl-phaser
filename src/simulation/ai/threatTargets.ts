@@ -62,7 +62,7 @@ function passing(p: Player): number {
   return THROW_NEEDS_A_RECEIVER * hands(p) * pass;
 }
 
-function reliability(p: Player): number {
+export function reliability(p: Player): number {
   let left = 1;
   for (const [skill, share] of UNRELIABLE) if (has(p, skill)) left *= share;
   return left;
