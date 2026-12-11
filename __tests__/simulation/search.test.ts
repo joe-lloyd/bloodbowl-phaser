@@ -25,6 +25,7 @@ import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
 import {
+  driveOverScore,
   evaluate,
   features,
   handOverScore,
@@ -426,16 +427,22 @@ describe("the end-of-turn score", () => {
     }
   );
 
-  it.each([
-    { turn: 3, half2: true, drive: [1, -0.5] },
-    { turn: 3, half2: false, drive: [1, 0] },
-  ])(
-    "scores our touchdown on turn $turn (second half $half2) by who receives and the turns left",
-    async ({ turn, half2, drive }) => {
-      const f = features(await touchdown({ turn, half2 }));
-      expect([f.driveOver, f.receiveNext]).toEqual(drive);
-    }
-  );
+  it("marks a drive that ended inside the playout", async () => {
+    const f = features(await touchdown({ turn: 3, half2: false }));
+    expect(f.driveOver).toBe(1);
+  });
+
+  it("values a second-half restart by who receives it", async () => {
+    const board = await touchdown({ turn: 3, half2: true });
+    const plain = fixtureValue(handOverScore(board));
+    expect(fixtureValue(driveOverScore(board, "us"))).toBeGreaterThan(plain);
+    expect(fixtureValue(driveOverScore(board, "them"))).toBeLessThan(plain);
+  });
+
+  it("gives no weight to who receives a first-half restart", async () => {
+    const board = await touchdown({ turn: 3, half2: false });
+    expect(driveOverScore(board, "them")).toBe(handOverScore(board));
+  });
 
   it("scores a touchdown that ends the match by the final lead", async () => {
     expect(handOverScore(await touchdown({ turn: 6, half2: true }))).toBe(1);

@@ -32,7 +32,6 @@ export const EVALUATION_WEIGHTS: EvaluationWeights = {
   goneOurs: 0,
   goneTheirs: 0,
   driveOver: 0,
-  receiveNext: 0,
 };
 
 export const HAND_OVER_WEIGHTS: EvaluationWeights = {
@@ -67,5 +66,6 @@ export const HAND_OVER_WEIGHTS: EvaluationWeights = {
   goneOurs: -0.1824,
   goneTheirs: 0.1818,
   driveOver: 0.1389,
-  receiveNext: 0.1967,
 };
+
+export const HAND_OVER_RESTART = 0.1967;
