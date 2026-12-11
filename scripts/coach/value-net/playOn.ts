@@ -5,7 +5,7 @@ import {
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import type { Activation } from "../../../src/simulation/ai/activations";
 import { readBoard } from "../../../src/simulation/ai/board";
-import { type Receiver, evaluate } from "../../../src/simulation/ai/evaluate";
+import { evaluate } from "../../../src/simulation/ai/evaluate";
 import {
   type PlannerCoach,
   createPlannerCoach,
@@ -41,6 +41,8 @@ export interface Capture<T> {
   scorers: readonly HandOverValue[];
   row: (game: HeadlessGame, side: string) => T;
 }
+
+export type Receiver = "us" | "them" | null;
 
 export type RowKind = "cut" | "stop" | "hand-over" | "drive";
 

@@ -11,12 +11,7 @@ import {
   plainActivation,
 } from "./activations";
 import { type Board, readBoard } from "./board";
-import {
-  type EvaluationWeights,
-  type Receiver,
-  evaluate,
-  handOverScore,
-} from "./evaluate";
+import { type EvaluationWeights, evaluate, handOverScore } from "./evaluate";
 import {
   type PlannerCoach,
   type RetainedPlan,
@@ -108,18 +103,13 @@ interface ScorePlayoutArgs {
 
 export type HandOverValue = (board: Board) => number | null;
 
-export type DriveOverValue = (
-  board: Board,
-  receiver: Receiver
-) => number | null;
-
 export interface Cut {
   handOver: HandOverValue;
-  driveOver?: DriveOverValue;
+  driveOver?: HandOverValue;
 }
 
 export const hardCut = (on: boolean | undefined): Cut | undefined =>
-  on ? { handOver: handOverScore } : undefined;
+  on ? { handOver: handOverScore, driveOver: handOverScore } : undefined;
 
 export async function scorePlayout({
   root,
@@ -282,13 +272,9 @@ interface PlayoutOverArgs {
   handedOver: boolean;
 }
 
-const scoredSince = (
-  game: HeadlessGame,
-  startScore: GameState["score"],
-  team: (id: string) => boolean
-) =>
+const scoredSince = (game: HeadlessGame, startScore: GameState["score"]) =>
   Object.entries(game.ctx.gameService.getState().score).some(
-    ([t, now]) => team(t) && now !== (startScore[t] ?? 0)
+    ([t, now]) => now !== (startScore[t] ?? 0)
   );
 
 type Stop = "drive" | "reply";
@@ -300,29 +286,19 @@ function playoutOver({
   handedOver,
 }: PlayoutOverArgs): Stop | null {
   const state = game.ctx.gameService.getState();
-  if (scoredSince(game, startScore, () => true)) return "drive";
+  if (scoredSince(game, startScore)) return "drive";
   if (state.phase !== GamePhase.PLAY) return "drive";
   const backToUs =
     handedOver && state.activeTeamId === us && !game.pendingDecision();
   return backToUs ? "reply" : null;
 }
 
-function receiverAfter(
-  game: HeadlessGame,
-  us: string,
-  startScore: GameState["score"]
-): Receiver {
-  if (scoredSince(game, startScore, (t) => t === us)) return "them";
-  return scoredSince(game, startScore, (t) => t !== us) ? "us" : null;
-}
-
 function stopValue(
   stop: Stop,
-  { game, us, startScore, cut }: FinishPlayoutArgs
+  { game, us, cut }: FinishPlayoutArgs
 ): number | undefined {
   if (stop === "reply" || !cut?.driveOver) return undefined;
-  const receiver = receiverAfter(game, us, startScore);
-  return cut.driveOver(readBoard(game, us), receiver) ?? undefined;
+  return cut.driveOver(readBoard(game, us)) ?? undefined;
 }
 
 export const sampleSeed = (base: number, sample: number) =>

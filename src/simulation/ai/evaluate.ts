@@ -1,5 +1,6 @@
 import { GameConfig } from "../../config/GameConfig";
 import { teamRerollsLeft } from "../../game/teamRerolls";
+import { GamePhase } from "../../types/GameState";
 import { PlayerStatus } from "../../types/Player";
 import type { Team } from "../../types/Team";
 import {
@@ -51,11 +52,11 @@ export const FEATURES = [
   "oursToGoalAtEnd",
   "goneOurs",
   "goneTheirs",
+  "driveOver",
+  "receiveNext",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
-
-export type Receiver = "us" | "them" | null;
 export type EvaluationWeights = Record<"bias" | Feature, number>;
 
 const ZERO_FEATURES: Record<Feature, number> = {
@@ -88,6 +89,8 @@ const ZERO_FEATURES: Record<Feature, number> = {
   oursToGoalAtEnd: 0,
   goneOurs: 0,
   goneTheirs: 0,
+  driveOver: 0,
+  receiveNext: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -204,6 +207,19 @@ function clockFeatures(board: Board, f: Record<Feature, number>): void {
   f.goneTheirs = meanOverRivals(board, (team) =>
     goneWorth(team, serious, clock)
   );
+  driveFeatures(board, f, clock);
+}
+
+function driveFeatures(
+  board: Board,
+  f: Record<Feature, number>,
+  clock: Clock
+): void {
+  const state = board.gs.getState();
+  if (state.phase === GamePhase.PLAY) return;
+  f.driveOver = 1;
+  const kicker = state.setup?.kickingTeamId;
+  if (kicker) f.receiveNext = (kicker === board.us ? -1 : 1) * clock.thisHalf;
 }
 
 export function features(board: Board): Record<Feature, number> {
@@ -253,7 +269,9 @@ export function evaluate(
 }
 
 export function handOverScore(board: Board): number | null {
-  const type = board.gs.getState().gameType ?? DEFAULT_GAME_TYPE;
+  const state = board.gs.getState();
+  const type = state.gameType ?? DEFAULT_GAME_TYPE;
   if (type === "deathbowl" || board.rivals.length !== 1) return null;
+  if (state.phase === GamePhase.GAME_OVER) return board.lead;
   return evaluate(board, HAND_OVER_WEIGHTS);
 }
