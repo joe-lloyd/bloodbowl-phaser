@@ -57,12 +57,20 @@ const drive = (ours: PlayerPlacement[], roster?: RosterName) => () =>
     })
   );
 
-const crew = (from: number, kind: Partial<PlayerPlacement>) =>
+const crew = (kind: Partial<PlayerPlacement>) =>
   [
     [1, 3],
     [1, 7],
     [5, 7],
-  ].map(([x = 0, y = 0], index) => at(from + index, [x, y], kind));
+  ].map(([x = 0, y = 0], index) => at(2 + index, [x, y], kind));
+
+const cage = (kind: Partial<PlayerPlacement>) =>
+  [
+    [1, 4],
+    [1, 6],
+    [3, 4],
+    [3, 6],
+  ].map(([x = 0, y = 0], index) => at(3 + index, [x, y], kind));
 
 const placed = (subject: HeadlessGame, index: number) => {
   const board = readBoard(subject, subject.ctx.teams[0].id);
@@ -93,7 +101,7 @@ const steadiness = (skills: SkillType[]) =>
     at(0, [2, 5], passer),
     at(1, [6, 1], runner([])),
     at(2, [7, 0], runner(skills)),
-    ...crew(3, { stats: { ...LINEMAN.stats, AG: 4 }, skills: [] }),
+    ...cage({ stats: { ...LINEMAN.stats, AG: 4 }, skills: [] }),
   ]);
 
 const goblins = drive(
@@ -114,7 +122,7 @@ const CASES: OptionCase[] = [
     board: drive([
       at(0, [2, 5], passer),
       at(1, [7, 1], ELF_CATCHER),
-      ...crew(2, LINEMAN),
+      ...crew(LINEMAN),
     ]),
     wants: endTurn,
     ends: deepAndCaged,
@@ -125,7 +133,7 @@ const CASES: OptionCase[] = [
       at(0, [2, 5], { hasBall: true, ...NO_PASS }),
       at(1, [7, 1], ELF_CATCHER),
       at(2, [1, 5], THROWER),
-      ...crew(3, NO_PASS),
+      ...cage(NO_PASS),
     ]),
     wants: endTurn,
     ends: pastTheirLine(1),
@@ -155,7 +163,7 @@ const CASES: OptionCase[] = [
     board: drive([
       at(0, [2, 5], { hasBall: true, ...NO_PASS }),
       at(1, [7, 1], { ...ELF_CATCHER, stats: { ...ELF_CATCHER.stats, PA: 0 } }),
-      ...crew(2, NO_PASS),
+      ...crew(NO_PASS),
     ]),
     wants: endTurn,
     ends: pastTheirLine(1),
