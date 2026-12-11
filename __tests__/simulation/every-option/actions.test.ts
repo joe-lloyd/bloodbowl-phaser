@@ -56,10 +56,15 @@ function blitzSpent(subject: HeadlessGame) {
 const wardancer = (square: readonly [number, number]) =>
   at(0, square, { stats: { ST: 3, AV: 8 }, skills: [S.DODGE, S.BLOCK] });
 
-const replaces = (action: string, hit: Hit): OptionCase => ({
+const replaces = (
+  action: string,
+  hit: Hit,
+  plannerOnly?: string
+): OptionCase => ({
   name: `declares ${action} on a stronger blocker`,
   board: hitBy(hit),
   wants: (subject) => declared(ourId(subject, 0), action),
+  ...(plannerOnly !== undefined && { plannerOnly }),
 });
 
 const VAMPIRES = [
@@ -278,11 +283,15 @@ const CASES: OptionCase[] = [
   },
   replaces("chainsaw", { skills: [S.CHAINSAW] }),
   replaces("breatheFire", { skills: [S.BREATHE_FIRE] }),
-  replaces("vomit", {
-    skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW],
-    ST: 5,
-    target: wardancer([11, 5]),
-  }),
+  replaces(
+    "vomit",
+    {
+      skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW],
+      ST: 5,
+      target: wardancer([11, 5]),
+    },
+    "playouts put the vomit 0.06 to 0.09 above the Blitz, inside the noise of Hard at the lab's four samples; Hard takes it on 15 of 20 seeds"
+  ),
   replaces("chomp", {
     skills: [S.MONSTROUS_MOUTH],
     target: at(0, [11, 5], {
@@ -300,6 +309,8 @@ const CASES: OptionCase[] = [
     }),
     wants: (subject) =>
       declared(ourId(subject, 0), "blitz", { blockReplacement: "vomit" }),
+    plannerOnly:
+      "on this board playouts to the final whistle favour moving (-0.64) over the vomit Blitz (-0.76)",
   },
   {
     name: "gazes the sideline carrier before the blitz",
@@ -342,6 +353,8 @@ const CASES: OptionCase[] = [
     board: razzleBoard,
     wants: (subject) =>
       declared(ourId(subject, 0), "block", { razzleDazzle: true }),
+    plannerOnly:
+      "on the last turn of the match every option ends at the final lead, so Hard's search ties and keeps its first plan",
   },
 ];
 

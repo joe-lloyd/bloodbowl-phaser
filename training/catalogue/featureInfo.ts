@@ -112,4 +112,33 @@ export const FEATURE_INFO: Record<keyof EvaluationWeights, FeatureInfo> = {
     description:
       "In matches of more than two teams, our players near the centre against the rivals' average.",
   },
+  oursAtEnd: {
+    label: "Our ball, last turn spent",
+    description:
+      "Counts 1 when we carry the ball and our last turn of the half is spent.",
+  },
+  oursInReachAtEnd: {
+    label: "Our carrier in reach, last turn spent",
+    description:
+      "Counts 1 when our carrier is in reach of the end zone and our last turn of the half is spent.",
+  },
+  oursToGoalAtEnd: {
+    label: "Our carrier's distance, last turn spent",
+    description:
+      "How far our carrier is from scoring once our last turn of the half is spent.",
+  },
+  goneOurs: {
+    label: "Our players gone",
+    description:
+      "Each of our players out, by value per 100,000, times the halves he will miss: the rest of this half, plus the second half for a casualty or a knocked-out player who stays out.",
+  },
+  goneTheirs: {
+    label: "Their players gone",
+    description: "The same for their players, averaged over the rivals.",
+  },
+  driveOver: {
+    label: "Drive over",
+    description:
+      "Counts 1 once the drive has ended, after a touchdown or at the half end.",
+  },
 };

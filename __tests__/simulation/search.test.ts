@@ -24,7 +24,13 @@ import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
 import { readBoard } from "../../src/simulation/ai/board";
-import { evaluate } from "../../src/simulation/ai/evaluate";
+import {
+  driveOverScore,
+  evaluate,
+  features,
+  handOverScore,
+} from "../../src/simulation/ai/evaluate";
+import { PlayerStatus } from "../../src/types/Player";
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import type { Candidate } from "../../src/simulation/candidates";
@@ -175,23 +181,27 @@ describe("the lookahead inside an action", () => {
     },
   };
 
+  async function blockAt(seed: number, keepForks: boolean) {
+    const game = new HeadlessGame({ scenario: block, seed });
+    if (keepForks) game.keepForks();
+    const attacker = fixtureValue(game.ctx.teams[0].players[0]).id;
+    const defender = fixtureValue(game.ctx.teams[1].players[0]).id;
+    await game.execute({
+      type: "declare-action",
+      playerId: attacker,
+      action: "block",
+    });
+    const response = await game.execute({
+      type: "block",
+      attackerId: attacker,
+      defenderId: defender,
+    });
+    return { game, pending: response.pendingDecision };
+  }
+
   async function atBlockDice(keepForks: boolean) {
     for (let seed = 1; seed < 200; seed++) {
-      const game = new HeadlessGame({ scenario: block, seed });
-      if (keepForks) game.keepForks();
-      const attacker = fixtureValue(game.ctx.teams[0].players[0]).id;
-      const defender = fixtureValue(game.ctx.teams[1].players[0]).id;
-      await game.execute({
-        type: "declare-action",
-        playerId: attacker,
-        action: "block",
-      });
-      const response = await game.execute({
-        type: "block",
-        attackerId: attacker,
-        defenderId: defender,
-      });
-      const pending = response.pendingDecision;
+      const { game, pending } = await blockAt(seed, keepForks);
       if (
         pending?.type !== "block-dice" ||
         new Set(pending.options.map((o) => o.type)).size < 2
@@ -217,6 +227,30 @@ describe("the lookahead inside an action", () => {
 
     expect(choice.index).not.toBe(planned.index);
     expect(asked[0]).toEqual(["declare-action", "block"]);
+  });
+
+  async function atSkull() {
+    for (let seed = 1; seed < 400; seed++) {
+      const { game, pending } = await blockAt(seed, true);
+      if (pending?.type !== "block-dice") continue;
+      const face = pending.options.findIndex((o) => o.type === "skull");
+      if (face === -1) continue;
+      const point = await enumerateDecision(game, null);
+      const index = point.candidates.findIndex((c) => {
+        const command = c.commands[0];
+        return command.type === "choose-block-result" && command.index === face;
+      });
+      const root = fixtureValue(game.fork());
+      return { root, us: game.ctx.teams[0].id, index };
+    }
+    throw new Error("no seed rolled a skull");
+  }
+
+  it("cuts at once when the chosen answer itself ends our turn", async () => {
+    const { root, us, index } = await atSkull();
+    const cut = { handOver: () => 42 };
+    const score = await scorePlayout({ root, us, index, seed: 1, cut });
+    expect(score).toBe(42);
   });
 
   it("lets the planner answer when no fork reaches the choice", async () => {
@@ -339,6 +373,99 @@ describe("the playout memo", () => {
       new Set(["chance,path,rolls,squares,to"])
     );
   }, 120_000);
+});
+
+interface Clock {
+  turn: number;
+  half2: boolean;
+}
+
+function clocked(hasBall: "team1" | null, { turn, half2 }: Clock) {
+  const game = new HeadlessGame({ scenario: position(hasBall), seed: 1 });
+  game.ctx.gameService.seedTurnCounts(turn);
+  game.ctx.gameService.getState().turn.isHalf2 = half2;
+  return game;
+}
+
+function goneTheirs(status: PlayerStatus, clock: Clock) {
+  const game = clocked(null, clock);
+  const player = fixtureValue(game.ctx.teams[1].players[1]);
+  player.cost = 100_000;
+  player.teamValue = 0;
+  player.status = status;
+  delete player.gridPosition;
+  return features(readBoard(game, game.ctx.teams[0].id)).goneTheirs;
+}
+
+async function touchdown(clock: Clock) {
+  const scenario = position("team1");
+  scenario.setup.team1Placements[0] = {
+    playerIndex: 0,
+    x: 18,
+    y: 5,
+    hasBall: true,
+  };
+  const game = new HeadlessGame({ scenario, seed: 1 });
+  game.ctx.gameService.seedTurnCounts(clock.turn);
+  game.ctx.gameService.getState().turn.isHalf2 = clock.half2;
+  const scorer = fixtureValue(game.ctx.teams[0].players[0]).id;
+  await game.execute({ type: "declare-action", playerId: scorer, action: "move" });
+  await game.execute({ type: "move", playerId: scorer, path: [{ x: 19, y: 5 }] });
+  return readBoard(game, "team1");
+}
+
+describe("the end-of-turn score", () => {
+  it.each([
+    { status: PlayerStatus.KO, turn: 2, half2: false, halves: 4 / 6 + 1 / 2 },
+    { status: PlayerStatus.INJURED, turn: 2, half2: false, halves: 4 / 6 + 1 },
+    { status: PlayerStatus.KO, turn: 2, half2: true, halves: 4 / 6 },
+    { status: PlayerStatus.INJURED, turn: 6, half2: true, halves: 0 },
+  ])(
+    "weighs a $status player of 100,000 by the halves he misses after turn $turn (second half $half2)",
+    ({ status, turn, half2, halves }) => {
+      expect(goneTheirs(status, { turn, half2 })).toBeCloseTo(halves, 9);
+    }
+  );
+
+  it("marks a drive that ended inside the playout", async () => {
+    const f = features(await touchdown({ turn: 3, half2: false }));
+    expect(f.driveOver).toBe(1);
+  });
+
+  it("values a second-half restart by who receives it", async () => {
+    const board = await touchdown({ turn: 3, half2: true });
+    const plain = fixtureValue(handOverScore(board));
+    expect(fixtureValue(driveOverScore(board, "us"))).toBeGreaterThan(plain);
+    expect(fixtureValue(driveOverScore(board, "them"))).toBeLessThan(plain);
+  });
+
+  it("gives no weight to who receives a first-half restart", async () => {
+    const board = await touchdown({ turn: 3, half2: false });
+    expect(driveOverScore(board, "them")).toBe(handOverScore(board));
+  });
+
+  it("scores a touchdown that ends the match by the final lead", async () => {
+    expect(handOverScore(await touchdown({ turn: 6, half2: true }))).toBe(1);
+  });
+
+  it("stops counting our carrier's square once our last turn of the half is spent", () => {
+    const spent = features(
+      readBoard(clocked("team1", { turn: 6, half2: false }), "team1")
+    );
+    const early = features(
+      readBoard(clocked("team1", { turn: 5, half2: false }), "team1")
+    );
+    expect([
+      spent.oursAtEnd,
+      spent.oursInReachAtEnd,
+      spent.oursToGoalAtEnd,
+    ]).toEqual([spent.ours, spent.oursInReach, spent.oursToGoal]);
+    expect([
+      early.oursAtEnd,
+      early.oursInReachAtEnd,
+      early.oursToGoalAtEnd,
+    ]).toEqual([0, 0, 0]);
+  });
 });
 
 describe("the position score", () => {
