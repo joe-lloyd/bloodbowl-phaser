@@ -140,6 +140,25 @@ function deepSpots(c: Context, read: DeepRead, receiver: Player): Square[] {
   return spots.filter((s) => deepReachable(read, receiver, s));
 }
 
+function deepRoles(c: Context, read: DeepRead, worth: number): RoleSquare[] {
+  const out: RoleSquare[] = [];
+  for (const receiver of read.helpers) {
+    if (worth * deepCeiling(read, receiver) < DEEP_PRUNE) continue;
+    const spots = deepSpots(c, read, receiver);
+    const values = deepValues(read, receiver, spots);
+    for (const [i, at] of spots.entries())
+      out.push({
+        role: "deep",
+        at,
+        value: worth * (values[i] ?? 0),
+        only: receiver.id,
+      });
+  }
+  return out;
+}
+
+const deepRolesByRead = new WeakMap<DeepRead, Map<number, RoleSquare[]>>();
+
 function deepSquares(c: Context, add: AddSquare): void {
   const { board, w } = c;
   const carrier = carrierOf(board);
@@ -148,18 +167,12 @@ function deepSquares(c: Context, add: AddSquare): void {
   const read = ourDeep({ board, mark: w.deepMark, helpers });
   if (!read) return;
   const worth = w.touchdown * w.deepThreat;
-  for (const receiver of helpers) {
-    if (worth * deepCeiling(read, receiver) < DEEP_PRUNE) continue;
-    const spots = deepSpots(c, read, receiver);
-    const values = deepValues(read, receiver, spots);
-    for (const [i, at] of spots.entries())
-      add({
-        role: "deep",
-        at,
-        value: worth * (values[i] ?? 0),
-        only: receiver.id,
-      });
-  }
+  let byWorth = deepRolesByRead.get(read);
+  if (!byWorth)
+    deepRolesByRead.set(read, (byWorth = new Map<number, RoleSquare[]>()));
+  let roles = byWorth.get(worth);
+  if (!roles) byWorth.set(worth, (roles = deepRoles(c, read, worth)));
+  for (const role of roles) add(role);
 }
 
 function transferSquares(c: Context, carrier: Player): RoleSquare[] {

@@ -30,8 +30,8 @@ import {
   rollChance,
   withReroll,
 } from "./chance";
-import { passOdds } from "./throwSpots";
-import { passRange } from "./passRange";
+import { type PassAccuracy, passAccuracy, straysOf } from "./throwSpots";
+import { PASS_TYPES, passRange } from "./passRange";
 import { type Lane, interceptOdds, laneOdds } from "./interception";
 import { SET_PIECE_ROLL } from "./setPieceRolls";
 import { type Mover, type Side, legOdds, moverOf } from "./deepMoves";
@@ -78,6 +78,7 @@ export interface DeepRead extends Side {
   others: Map<string, Chance>;
   hands: Map<string, Catches>;
   deliveries: Map<number, Delivery> | null;
+  accuracy: Map<number, PassAccuracy>;
 }
 
 function cached<K, V>(memo: Map<K, V>, id: K, make: () => V): V {
@@ -146,6 +147,9 @@ function towards(read: DeepRead, { from, steps }: Walk, to: Square): Square {
 const rerolled = (player: Player, skill: SkillType, chance: Chance) =>
   hasSkill(player.skills, skill) ? withReroll(chance) : chance;
 
+const CELLS = 4096;
+const BANDS = 8;
+
 interface Throw {
   by: string;
   aimed: Chance;
@@ -164,16 +168,15 @@ function throwTo(read: DeepRead, source: Source, { to, mate }: Target): Throw {
   const by = source.thrower.id;
   if (!range) return { by, aimed: 0, card: 0 };
   const thrower = { ...source.thrower, gridPosition: from };
-  const opponents = read.rivals;
-  const odds = passOdds(read.board, {
-    thrower,
-    mate,
-    aim: to,
-    range,
-    opponents,
-  });
+  const aimed = { thrower, mate, aim: to, range, opponents: read.rivals };
+  const slot = (read.sources?.indexOf(source) ?? 0) * CELLS + key(from);
+  const band = PASS_TYPES.indexOf(range.type) * BANDS - range.modifier;
+  const odds = cached(read.accuracy, slot * BANDS * BANDS + band, () =>
+    passAccuracy(read.board, aimed)
+  );
+  const strays = straysOf(read.board, aimed, odds.inaccurate);
   const works = hasSkill(thrower.skills, SkillType.PASS) ? CERTAIN : IMPOSSIBLE;
-  const roll = passRoll(thrower, odds.target, odds.strays);
+  const roll = passRoll(thrower, odds.target, strays);
   const reaches = source.ready * laneOdds(read.lane, from, to);
   return {
     by,
@@ -269,8 +272,6 @@ interface Delivery {
   hand: Chance;
   throws: readonly Throw[];
 }
-
-const CELLS = 4096;
 
 const deliveryKey = (read: DeepRead, { to, mate }: Target) =>
   hasSkill(mate.skills, SkillType.DIVING_CATCH)
@@ -472,6 +473,7 @@ const cageFor = (read: DeepRead) => (read.cage ??= cageOf(read));
 const baseFor = (read: DeepRead) => (read.base ??= baseOf(read));
 
 function deliveriesFor(read: DeepRead): Map<number, Delivery> {
+  if (read.deliveries) return read.deliveries;
   const sources = sourcesFor(read)
     .map((s) => sourceOf(s))
     .join(";");
@@ -512,6 +514,7 @@ function readSide(side: Side): DeepRead {
     others: new Map(),
     hands: new Map(),
     deliveries: null,
+    accuracy: new Map(),
   };
 }
 
