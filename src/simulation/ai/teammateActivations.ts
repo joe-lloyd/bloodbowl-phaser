@@ -166,6 +166,11 @@ export const bombScatter = scatterer({
   leaving: (at) => key(clamp(at)),
 });
 
+export const passScatter = scatterer({
+  inside: isOnPitch,
+  leaving: () => CROWD,
+});
+
 function swoopEnd(aim: Square, dir: Square, far: number): number {
   let before = aim;
   for (let step = 1; step <= far; step++) {

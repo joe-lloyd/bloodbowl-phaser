@@ -602,8 +602,8 @@ interface BestThrowArgs {
 
 function priceThrow(args: BestThrowArgs, spot: ThrowSpot): Throw {
   const { c, carrier, mate, catchRoll, scoring } = args;
-  const { route, throwRoll, intercepted } = spot;
-  const transfer = [passRoll(carrier, throwRoll)];
+  const { route, throwRoll, intercepted, strays } = spot;
+  const transfer = [passRoll(carrier, throwRoll, strays)];
   const legs = { c, carrier, mate, approach: route, transfer, catchRoll };
   const reached = transferOutcome(legs);
   return {

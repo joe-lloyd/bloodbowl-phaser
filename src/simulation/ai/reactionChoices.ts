@@ -22,13 +22,20 @@ import {
   onTheBallSteps,
 } from "../../game/operations/PassOperation";
 import { pairSeating, pairTeams } from "../../game/seating";
-import {
-  catchTarget,
-  passTarget,
-  throwConditions,
-} from "../../game/rules/rollPreview";
+import { catchTarget } from "../../game/rules/rollPreview";
 import { requiredRoll } from "../../game/rules/rollTargets";
-import { type Chance, blockOdds, d6, teamRerollWorks, withReroll } from "./chance";
+import {
+  type Chance,
+  CERTAIN,
+  IMPOSSIBLE,
+  blockOdds,
+  d6,
+  passRoll,
+  rollChance,
+  teamRerollWorks,
+  withReroll,
+} from "./chance";
+import { passOdds } from "./throwSpots";
 import { blockFaces } from "./wrestle";
 import { passRange } from "./passRange";
 import { carrierSquare } from "./ballActivations";
@@ -53,11 +60,12 @@ interface SkillRoll {
   skill: SkillType;
 }
 
-function skillReroll(c: Context, { player, skill }: SkillRoll, p: Chance) {
-  const ready =
-    hasSkill(player.skills, skill) &&
-    c.board.gs.getRerollArbiter().skillRerollAvailable(player, skill);
-  return ready ? withReroll(p) : p;
+const rerollReady = (c: Context, { player, skill }: SkillRoll) =>
+  hasSkill(player.skills, skill) &&
+  c.board.gs.getRerollArbiter().skillRerollAvailable(player, skill);
+
+function skillReroll(c: Context, roll: SkillRoll, p: Chance) {
+  return rerollReady(c, roll) ? withReroll(p) : p;
 }
 
 function shadows(c: Context, pending: Reaction): boolean | null {
@@ -140,13 +148,18 @@ function knockedDown(c: Context, attacker: Player, carrier: Player): Chance {
 function dumpOffCompletes(c: Context, passer: Player, receiver: Player) {
   const range = passRange(passer.gridPosition, receiver.gridPosition);
   if (!range) return 0;
+  const aim = receiver.gridPosition;
+  const opponents = c.board.theirs;
+  const odds = passOdds(c, { thrower: passer, mate: receiver, aim, range, opponents });
+  const ready = rerollReady(c, { player: passer, skill: SkillType.PASS });
+  const thrown = rollChance(
+    passRoll(passer, odds.target, odds.strays),
+    ready ? CERTAIN : IMPOSSIBLE
+  );
   const state = c.board.gs.getState();
-  const conditions = throwConditions(state, passer, range.type);
-  const thrown = d6(passTarget(passer, c.board.theirs, conditions, range));
-  const caught = d6(catchTarget(receiver, c.board.theirs, state, "pass"));
+  const caught = d6(catchTarget(receiver, opponents, state, "pass"));
   return (
-    skillReroll(c, { player: passer, skill: SkillType.PASS }, thrown) *
-    skillReroll(c, { player: receiver, skill: SkillType.CATCH }, caught)
+    thrown * skillReroll(c, { player: receiver, skill: SkillType.CATCH }, caught)
   );
 }
 

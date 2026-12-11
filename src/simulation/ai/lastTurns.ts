@@ -1,6 +1,4 @@
 import { type FieldPlayer as Player } from "./board";
-import { passTarget, throwConditions } from "../../game/rules/rollPreview";
-import { isOnPitch } from "../../game/rules/pitchSquares";
 import { weatherEffects } from "../../game/rules/weather";
 import { SkillType, hasSkill } from "../../types/Skills";
 import {
@@ -9,7 +7,6 @@ import {
   carriedBy,
   carrierOf,
   distance,
-  key,
   sidelineGap,
   toGoal,
 } from "./board";
@@ -30,20 +27,8 @@ import {
   throwSquares,
 } from "./ballActivations";
 import { catchRollFor, setPieceCards } from "./setPieceRolls";
+import { landsForCatch, passOdds } from "./throwSpots";
 import { nextTurnReach, scoringValue } from "./latePlans";
-
-const HAIL_MARY_SCATTERS = 3;
-
-const FUMBLES_UNDER_PA = 1;
-
-const SCATTER_STEPS = [-1, 0, 1]
-  .flatMap((dx) => [-1, 0, 1].map((dy) => ({ dx, dy })))
-  .filter(({ dx, dy }) => dx !== 0 || dy !== 0);
-
-interface Landing {
-  at: Square;
-  chance: number;
-}
 
 interface Delivery {
   chance: number;
@@ -94,27 +79,6 @@ const receiverSquare = (c: Context, at: Square) =>
   toGoal(c.board, at) <= receiverDepth(c) &&
   (c.board.turnsLeft === 0 || sidelineGap(c.board, at) > 0);
 
-function scatterOnce(spread: readonly Landing[]): Landing[] {
-  const next = new Map<number, Landing>();
-  for (const { at, chance } of spread)
-    for (const { dx, dy } of SCATTER_STEPS) {
-      const to = { x: at.x + dx, y: at.y + dy };
-      if (!isOnPitch(to)) continue;
-      const before = next.get(key(to))?.chance ?? 0;
-      next.set(key(to), {
-        at: to,
-        chance: before + chance / SCATTER_STEPS.length,
-      });
-    }
-  return [...next.values()];
-}
-
-function staysOn(aim: Square): number {
-  let spread: Landing[] = [{ at: aim, chance: 1 }];
-  for (let i = 0; i < HAIL_MARY_SCATTERS; i++) spread = scatterOnce(spread);
-  return spread.find(({ at }) => key(at) === key(aim))?.chance ?? 0;
-}
-
 function mayHailMary(c: Context, carrier: Player): boolean {
   const { passTypes } = weatherEffects(c.board.gs.getState().weather);
   return (
@@ -125,18 +89,13 @@ function mayHailMary(c: Context, carrier: Player): boolean {
 
 function hailMary(c: Context, carrier: Player, mate: Player): Thrown {
   const { board } = c;
+  const aim = mate.gridPosition;
   const range = board.gs
     .getPassController()
-    .measureRange(carrier.gridPosition, mate.gridPosition, true);
-  const fumbleLine = {
-    ...carrier,
-    stats: { ...carrier.stats, PA: FUMBLES_UNDER_PA },
-  };
-  const conditions = throwConditions(board.gs.getState(), carrier, range.type);
-  const throwRoll = passRoll(
-    carrier,
-    passTarget(fumbleLine, board.theirs, conditions, range)
-  );
+    .measureRange(carrier.gridPosition, aim, true);
+  const opponents = board.theirs;
+  const odds = passOdds(c, { thrower: carrier, mate, aim, range, opponents });
+  const throwRoll = passRoll(carrier, odds.clear);
   const catchRoll = {
     kind: "catch" as const,
     target: catchRollFor(c, mate, false),
@@ -151,7 +110,7 @@ function hailMary(c: Context, carrier: Player, mate: Player): Thrown {
       board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
   );
   return {
-    chance: staysOn(mate.gridPosition) * outcome.success,
+    chance: landsForCatch(c, mate, aim) * outcome.success,
     held: outcome.held,
     rolls: [throwRoll, catchRoll],
   };

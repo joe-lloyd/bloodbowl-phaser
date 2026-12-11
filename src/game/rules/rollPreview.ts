@@ -179,12 +179,19 @@ export function catchTarget(
   return requiredRoll(player.stats.AG, modifier);
 }
 
-export function passTarget(
-  player: Player,
-  opponents: Player[],
-  conditions: number,
-  range: PassRange
-): number {
+export interface PassThrow {
+  player: Player;
+  opponents: Player[];
+  conditions: number;
+  range: PassRange;
+}
+
+export function passAccuracyModifier({
+  player,
+  opponents,
+  conditions,
+  range,
+}: PassThrow): number {
   const marking =
     player.gridPosition && !has(player, SkillType.NERVES_OF_STEEL)
       ? markingPlayers(player.gridPosition, opponents).length
@@ -193,13 +200,20 @@ export function passTarget(
   const bonus = has(player, short ? SkillType.ACCURATE : SkillType.CANNONEER)
     ? 1
     : 0;
+  return (
+    range.modifier - marking + conditions + bonus - disturbing(player, opponents)
+  );
+}
+
+export function passTarget(
+  player: Player,
+  opponents: Player[],
+  conditions: number,
+  range: PassRange
+): number {
   return requiredRoll(
     player.stats.PA,
-    range.modifier -
-      marking +
-      conditions +
-      bonus -
-      disturbing(player, opponents)
+    passAccuracyModifier({ player, opponents, conditions, range })
   );
 }
 
