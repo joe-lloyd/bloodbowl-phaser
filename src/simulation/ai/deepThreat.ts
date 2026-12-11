@@ -67,16 +67,17 @@ export interface DeepRead extends Side {
   movers: Map<string, Mover>;
   lane: Lane;
   carrierMarked: boolean;
-  sources: readonly Source[];
+  layout: string;
+  sources: readonly Source[] | null;
   card: Chance;
   reachers: Reachers;
-  cage: Cage;
-  base: Chance;
+  cage: Cage | null;
+  base: Chance | null;
   plans: Map<string, Chance>;
   keeps: Map<string, Chance>;
   others: Map<string, Chance>;
   hands: Map<string, Catches>;
-  deliveries: Map<number, Delivery>;
+  deliveries: Map<number, Delivery> | null;
 }
 
 function cached<K, V>(memo: Map<K, V>, id: K, make: () => V): V {
@@ -277,9 +278,9 @@ const deliveryKey = (read: DeepRead, { to, mate }: Target) =>
     : key(to);
 
 const deliveryTo = (read: DeepRead, target: Target): Delivery =>
-  cached(read.deliveries, deliveryKey(read, target), () => ({
+  cached(deliveriesFor(read), deliveryKey(read, target), () => ({
     hand: gives(read.carrier) ? walkBeside(read, target.to) : 0,
-    throws: read.sources.map((source) => throwTo(read, source, target)),
+    throws: sourcesFor(read).map((source) => throwTo(read, source, target)),
   }));
 
 function carried(player: Player, delivery: Delivery, hands: Catches): Chance {
@@ -330,7 +331,7 @@ const otherThan = (read: DeepRead, player: Player): Chance =>
   cached(read.others, player.id, () => otherFor(read, player));
 
 function otherFor(read: DeepRead, player: Player): Chance {
-  let best = read.base;
+  let best = baseFor(read);
   for (const mate of receivers(read))
     if (mate.id !== player.id) best = Math.max(best, planOf(read, mate));
   return best;
@@ -406,12 +407,13 @@ const keepFor = (read: DeepRead, player: Player): Chance =>
 
 function keepOf(read: DeepRead, player: Player): Chance {
   if (read.timing === "now") return 1;
-  const { markers, holders } = read.cage;
+  const corners = cageFor(read);
+  const { markers, holders } = corners;
   const held = holders.filter((p) => p.id !== player.id);
   const free =
     held.length < holders.length
-      ? [...read.cage.free, player.gridPosition]
-      : read.cage.free;
+      ? [...corners.free, player.gridPosition]
+      : corners.free;
   const fills = (mate: Player) =>
     mate.id !== player.id &&
     free.some((s) => distance(mate.gridPosition, s) <= mover(read, mate).ma);
@@ -465,32 +467,52 @@ const layoutOf = (side: Side) =>
 const sourceOf = (s: Source) =>
   `${placeOf(s.thrower)}:${String(s.ready)}:${String(s.walk)}`;
 
+const sourcesFor = (read: DeepRead) => (read.sources ??= sourcesOf(read));
+const cageFor = (read: DeepRead) => (read.cage ??= cageOf(read));
+const baseFor = (read: DeepRead) => (read.base ??= baseOf(read));
+
+function deliveriesFor(read: DeepRead): Map<number, Delivery> {
+  const sources = sourcesFor(read)
+    .map((s) => sourceOf(s))
+    .join(";");
+  const id = `${read.layout}|${placeOf(read.carrier)}|${String(read.card)}|${sources}`;
+  return (read.deliveries ??= recentDeliveries(
+    read.board.gs,
+    id,
+    () => new Map()
+  ));
+}
+
+const zonesFor = (side: Side): Uint8Array =>
+  side.team === side.board.us
+    ? new Uint8Array(
+        side.board.marks.buffer,
+        side.board.marks.byteOffset,
+        side.board.marks.byteLength
+      )
+    : zonesOf(side.rivals);
+
 function readSide(side: Side): DeepRead {
   const layout = layoutOf(side);
-  const zones = zonesOf(side.rivals);
-  const read: DeepRead = {
+  const zones = zonesFor(side);
+  return {
     ...side,
+    layout,
     zones,
     movers: new Map(),
     lane: { interceptors: side.rivals, odds: interceptOf(side) },
     carrierMarked: markersAt({ zones }, side.carrier.gridPosition) > 0,
-    sources: [],
+    sources: null,
     card: cardOf(side),
     reachers: recentReachers(side.board.gs, layout, () => reachersOf(side)),
-    cage: { markers: 0, holders: [], free: [] },
-    base: 0,
+    cage: null,
+    base: null,
     plans: new Map(),
     keeps: new Map(),
     others: new Map(),
     hands: new Map(),
-    deliveries: new Map(),
+    deliveries: null,
   };
-  read.sources = sourcesOf(read);
-  const delivery = `${layout}|${placeOf(side.carrier)}|${String(read.card)}|${read.sources.map((s) => sourceOf(s)).join(";")}`;
-  read.deliveries = recentDeliveries(side.board.gs, delivery, () => new Map());
-  read.cage = cageOf(read);
-  read.base = baseOf(read);
-  return read;
 }
 
 const reads = new WeakMap<Board, Map<string, DeepRead>>();
@@ -554,7 +576,7 @@ export function deepFeature(read: DeepRead | null): number {
           added(
             read,
             { r: receiverOf(read, mate), at: mate.gridPosition },
-            read.base
+            baseFor(read)
           )
       );
   return best;
