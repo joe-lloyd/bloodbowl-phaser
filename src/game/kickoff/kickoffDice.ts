@@ -66,8 +66,10 @@ export const onPitch = (team: Team): Player[] =>
 export const everyoneOnPitch = (ctx: KickoffEventResolverContext): Player[] =>
   bothTeams(ctx).flatMap((element) => onPitch(element));
 
+type RollOffDeps = Pick<ResolverDeps, "diceController" | "eventBus" | "diceShown">;
+
 async function rollTeam(
-  { diceController, eventBus, diceShown }: ResolverDeps,
+  { diceController, eventBus, diceShown }: RollOffDeps,
   { label, modifierName, modifierOf, stakes }: RollOffRule,
   team: Team
 ): Promise<{ team: Team; total: number }> {
@@ -75,12 +77,13 @@ async function rollTeam(
   const adds = modifierName && modifier > 0 ? ` + ${String(modifier)} ${modifierName}` : "";
   const roll = diceController.rollD6(`${label}: D6${adds} for ${team.name}, ${stakes}`, team.id);
   await diceShown();
-  const total = roll + modifier;
-  eventBus.emit(GameEventNames.UI_GameLog, `${label} — ${team.name}: D6 ${String(roll)} + ${String(modifier)} = ${String(total)}`);
+  const total = Math.min(6, roll + modifier);
+  const capped = roll + modifier > total ? ", a D6 never goes above 6" : "";
+  eventBus.emit(GameEventNames.UI_GameLog, `${label} — ${team.name}: D6 ${String(roll)} + ${String(modifier)} = ${String(total)}${capped}`);
   return { team, total };
 }
 
-export async function rollOff(deps: ResolverDeps, rule: RollOffRule, teams: [Team, Team]): Promise<Team[]> {
+export async function rollOff(deps: RollOffDeps, rule: RollOffRule, teams: [Team, Team]): Promise<Team[]> {
   const a = await rollTeam(deps, rule, teams[0]);
   const b = await rollTeam(deps, rule, teams[1]);
   if (a.total === b.total) return [a.team, b.team];

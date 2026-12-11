@@ -389,7 +389,7 @@ function otherTraitsAllow(
 ): boolean {
   if (action === "throwTeamMate") {
     return (
-      player.status === PlayerStatus.ACTIVE &&
+      canDeclareMoveFirst(player) &&
       (hasSkill(player.skills, SkillType.THROW_TEAM_MATE) ||
         hasSkill(player.skills, SkillType.KICK_TEAM_MATE))
     );

@@ -203,6 +203,9 @@ function allowed(entries: [ActionType, boolean][]): ActionType[] {
   return entries.filter(([, ok]) => ok).map(([action]) => action);
 }
 
+const launchesTeamMate = (availability: ActionAvailability): boolean =>
+  availability.throwTeammate || availability.kickTeammate;
+
 function declarableActions({
   player,
   availability,
@@ -225,6 +228,7 @@ function declarableActions({
       ["blitz", canBlitz],
       ["foul", canFoul],
 
+      ["throwTeamMate", launchesTeamMate(availability)],
       ["punt", availability.punt],
       ["gaze", availability.gaze],
     ]);
@@ -238,7 +242,7 @@ function declarableActions({
     ["pass", carriesBall && availability.pass],
     ["handoff", availability.handoff],
     ["secureBall", availability.secureBall],
-    ["throwTeamMate", availability.throwTeammate || availability.kickTeammate],
+    ["throwTeamMate", launchesTeamMate(availability)],
     ["punt", availability.punt],
     ["gaze", availability.gaze],
     ["throwBomb", availability.throwBomb],
