@@ -226,6 +226,21 @@ Rule changes:
   second paragraph, and the new text keeps Pro and the replacement rule
   but drops the D6 that made a Team Re-roll free on a natural 6 while the
   Captain was on the pitch. The Captain still must be set up if able.
+- A Prone player may declare Throw Team-mate or Kick Team-mate. The
+  rulebook lets a Prone player declare any Action that includes a Move, and
+  Throw Team-mate allows a Move first. The errata's page 122 entry adds
+  Special Actions that allow a free Move first, which covers Kick
+  Team-mate. The player stands up as part of the Move at the normal cost,
+  then throws or kicks. A Stunned player still cannot. This line and the
+  next were missed on 9 December and fixed on 11 December.
+- No D6 can be modified above 6 (page 33). Kick-off roll-offs now cap each
+  total at 6, so in Cheering Fans a 6 plus a Cheerleader ties a plain 6.
+  The cap covers every roll-off that adds to the D6: Cheering Fans,
+  Brilliant Coaching and Pitch Invasion, their Dedicated Fans versions in
+  the other game types, and Samba!, Furious Neighbour and Throw a Bomb in
+  Beach, Gutter and Street Bowl. Skill checks were already capped. KO
+  recovery adds Blitzer's Best Kegs but needs at most a 5, so the cap never
+  changes it. Dauntless is left as it is for now.
 
 Already in place: modified results may go below 1, a pass or hand-off that
 ends with the other team is a Turnover, Prone players may declare Punt and

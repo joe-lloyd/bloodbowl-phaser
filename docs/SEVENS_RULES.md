@@ -111,13 +111,13 @@ roll when it decides whether a leading carrier scores or stalls.
 | K3 | 3 | Time-Out: if the kicking team's marker is on turn 5 or 6, both markers go back one; otherwise both go forward one. | ok |
 | K4 | 4 | Alert Defence: the kicking coach picks up to D3+1 Open players. Each may move one square in any direction, even into No Man's Land. | ok |
 | K5 | 5 | High Kick: if the ball will land between the receiving End Zone and the receiving Line of Scrimmage, one Open receiving player may be placed on the landing square. Not in No Man's Land. | ok: a landing square someone already holds takes nobody, so the step is skipped with a log line |
-| K6 | 6 | Cheering Fans: D6 plus Cheerleaders each. The higher coach, or both on a tie, gets an extra Offensive Assist on the first Block of their next turn. | ok |
-| K7 | 7 | Brilliant Coaching: D6 plus Assistant Coaches each. The higher coach, or both on a tie, gets a free re-roll that expires at the end of the drive. | ok |
+| K6 | 6 | Cheering Fans: D6 plus Cheerleaders each, a total of at most 6. The higher coach, or both on a tie, gets an extra Offensive Assist on the first Block of their next turn. | ok |
+| K7 | 7 | Brilliant Coaching: D6 plus Assistant Coaches each, a total of at most 6. The higher coach, or both on a tie, gets a free re-roll that expires at the end of the drive. | ok |
 | K8 | 8 | Changing Weather: roll new weather. Perfect Conditions makes the ball Scatter (3) in the air. | ok |
 | K9 | 9 | Quick Snap: the receiving coach picks up to D3+1 Open players. Each may move one square in any direction, even into No Man's Land. | ok |
 | K10 | 10 | Charge!: the kicking coach picks up to D3+1 Open players and activates them one by one, in any order, for a free Move. One may Blitz instead, one may Throw Team-mate and one may Kick Team-mate. A player who falls or is Knocked Down ends the Charge. | ok |
 | K11 | 11 | Dodgy Snack: both coaches roll a D6. The lower one, or both on a tie, picks a random player on the pitch and rolls a D6. On a 2 or more that player has MA and AV -1 for the drive. On a 1 they go to the Reserves for the drive. | ok |
-| K12 | 12 | Pitch Invasion: D6 plus Dedicated Fans each. The lower coach, or both on a tie, picks one random player on the pitch, who is Placed Prone and Stunned. | ok |
+| K12 | 12 | Pitch Invasion: D6 plus Dedicated Fans each, a total of at most 6. The lower coach, or both on a tie, picks one random player on the pitch, who is Placed Prone and Stunned. | ok |
 
 ### Injury tables (2D6)
 
@@ -225,7 +225,7 @@ What each L3 inducement does in the engine, from the 2025 rulebook pages
 147 to 149:
 
 - Temp Agency Cheerleaders and Part-time Assistant Coaches add 1 each to
-  the Cheering Fans and Brilliant Coaching rolls.
+  the Cheering Fans and Brilliant Coaching rolls. No D6 total goes above 6.
 - Each Blitzer's Best Keg adds 1 to its team's KO recovery rolls.
 - Each Extra Team Training adds a team re-roll to every half. The re-roll
   tracker runs to 6 (P4), so a team never starts a half with more than 6.
