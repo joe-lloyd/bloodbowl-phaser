@@ -24,7 +24,7 @@ function Grid({ pitch }: { pitch: Pitch }) {
     for (let y = 0; y < pitch.height; y++) squares.push({ x, y });
   const end = (x: number) => x === 0 || x === pitch.width - 1;
   return (
-    <g>
+    <g fontSize={10} fill="#6f685e">
       {squares.map((s) => (
         <rect
           key={keyOf(s)}
@@ -44,6 +44,20 @@ function Grid({ pitch }: { pitch: Pitch }) {
         stroke="#3a4a3e"
         strokeWidth={2}
       />
+      {squares
+        .filter((s) => s.y === 0)
+        .map((s) => (
+          <text key={s.x} x={middle(s.x)} y={EDGE - 4} textAnchor="middle">
+            {s.x}
+          </text>
+        ))}
+      {squares
+        .filter((s) => s.x === 0)
+        .map((s) => (
+          <text key={s.y} x={EDGE / 2} y={middle(s.y) + 4} textAnchor="middle">
+            {s.y}
+          </text>
+        ))}
     </g>
   );
 }

@@ -222,6 +222,44 @@ function WhyThePickWins({
   );
 }
 
+function PickParts({
+  pick,
+  parts,
+  paint,
+}: {
+  pick: XrayOption;
+  parts: XrayParts;
+  paint: Paint;
+}) {
+  const rows = gapsBetween(partsOf(parts, pick), []);
+  return (
+    <div
+      className="mt-3 grid grid-cols-[0.75rem_minmax(0,1fr)_4rem] gap-x-2 gap-y-0.5 text-hud-sm"
+      data-why={pick.key}
+    >
+      {rows.map((p) => (
+        <span key={p.name} className="contents">
+          <span
+            className="mt-1 h-2.5 w-2.5 rounded-sm"
+            style={{
+              background: swatchOf(p.name, paint),
+            }}
+          />
+          <span className="text-hud-dim">{paint.label(p.name)}</span>
+          <span className="text-right">{withSign(p.value)}</span>
+        </span>
+      ))}
+      <span />
+      <span className="text-hud-dim">
+        This action, then the rest of the turn
+      </span>
+      <span className="text-right">
+        {one(pick.own)} + {one(pick.value - pick.own)}
+      </span>
+    </div>
+  );
+}
+
 function OptionHead({
   option,
   paint,
@@ -297,6 +335,7 @@ function OptionRow({
           />
         </span>
       </Button>
+      {open && isPick && <PickParts pick={pick} parts={parts} paint={paint} />}
       {open && !isPick && (
         <WhyThePickWins
           pick={pick}

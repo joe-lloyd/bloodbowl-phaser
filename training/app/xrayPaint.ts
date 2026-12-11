@@ -58,7 +58,8 @@ export function paintFor(
   };
   const name = (key: string) => {
     const o = byKey.get(key);
-    if (!o) return key;
+    const [who = key, action = ""] = key.split("/", 2);
+    if (!o) return `${player(who) ?? who} ${action}`;
     const target = player(o.target);
     return `${player(o.player) ?? o.player} ${o.text}${target ? ` → ${target}` : ""}`;
   };
