@@ -35,6 +35,7 @@ import { type Context, gamble } from "./activationContext";
 import { injuryRiskValue, scoresNextTurn } from "./latePlans";
 import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
+import { pinBroken } from "./chompPin";
 
 const blockValidator = new BlockValidator();
 
@@ -284,6 +285,7 @@ export function blockActivations(c: Context, player: Player): Activation[] {
     const value =
       odds.knockdown * targetValue(c, player, target) -
       odds.attackerDown * (c.turnover + w.ownDown) -
+      (1 - odds.attackerDown) * pinBroken(c, player.gridPosition, target) -
       hurtHitting(c, {
         attacker: player,
         target,
@@ -418,6 +420,7 @@ function bestBlitz({
     const value =
       reach * odds.knockdown * targetValue(c, player, target) -
       (1 - chance) * (c.turnover + w.ownDown) -
+      chance * pinBroken(c, from, target) -
       hurtHitting(c, {
         attacker: player,
         target,

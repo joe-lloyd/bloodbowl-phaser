@@ -42,7 +42,7 @@ function reach(p: Player): number {
   return p.stats.MA + 2 + sprint + sureFeet;
 }
 
-const pace = (p: Player) => Math.min(1, reach(p) / SQUARES_FOR_FULL_PACE);
+export const pace = (p: Player) => Math.min(1, reach(p) / SQUARES_FOR_FULL_PACE);
 
 function hands(p: Player): number {
   const pickup = d6(p.stats.AG - count(p, HANDS));

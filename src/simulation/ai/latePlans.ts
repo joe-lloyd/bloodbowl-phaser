@@ -141,19 +141,34 @@ export function markRisk(c: Context, carrier: Player, at: Square): number {
   return marks;
 }
 
-export function stripChance(c: Context, holder: Player, at: Square): number {
-  const marked = Math.min(1, markRisk(c, holder, at) / 2);
-  const blitzer = c.board.theirs.some(
+const blitzersOn = (board: Board, at: Square) =>
+  board.theirs.filter(
     (o) =>
       hasTackleZone(o) &&
       distance(o.gridPosition, at) > 1 &&
       distance(o.gridPosition, at) <= nextTurnReach(o) + 1
   );
+
+function blitzDown(holder: Player): number {
   const has = (skill: SkillType) => Number(hasSkill(holder.skills, skill));
-  const blitz = blitzer
-    ? (3 - has(SkillType.DODGE) - has(SkillType.BLOCK)) / 6
-    : 0;
+  return (3 - has(SkillType.DODGE) - has(SkillType.BLOCK)) / 6;
+}
+
+export function stripChance(c: Context, holder: Player, at: Square): number {
+  const marked = Math.min(1, markRisk(c, holder, at) / 2);
+  const blitz = blitzersOn(c.board, at).length > 0 ? blitzDown(holder) : 0;
   return 1 - (1 - marked) * (1 - blitz);
+}
+
+export function loneBlitzerStrip(
+  c: Context,
+  holder: Player,
+  blitzer: Player
+): number {
+  const at = holder.gridPosition;
+  const [only, ...more] = blitzersOn(c.board, at);
+  if (only?.id !== blitzer.id || more.length > 0) return 0;
+  return (1 - Math.min(1, markRisk(c, holder, at) / 2)) * blitzDown(holder);
 }
 
 const worstHits = memoOn<number>();

@@ -42,6 +42,11 @@ export function withReroll(p: Chance): Chance {
   return p + (1 - p) * p;
 }
 
+export function dodgeOut(player: Player): Chance {
+  const roll = d6(player.stats.AG);
+  return hasSkill(player.skills, SkillType.DODGE) ? withReroll(roll) : roll;
+}
+
 const DIE_ROLLS = [1, 2, 3, 4, 5, 6] as const;
 
 export function passRoll(thrower: Player, target: number): RollTarget {
