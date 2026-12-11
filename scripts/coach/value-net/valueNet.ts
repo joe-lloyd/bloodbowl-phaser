@@ -41,7 +41,8 @@ function layers(data: Float64Array, sizes: readonly (readonly [number, number])[
   return { dense, end: at };
 }
 
-const HEAD_EXTRA = FEATURES.length + 1;
+const NET_FEATURES = FEATURES.slice(0, FEATURES.indexOf("oursAtEnd"));
+const HEAD_EXTRA = NET_FEATURES.length + 1;
 
 function build(): Network {
   const data = decode(VALUE_NET.data);
@@ -116,7 +117,7 @@ export function valueNetScore(board: Board): number | null {
   const f = features(board);
   return valueOfEncoded({
     bytes: encodeBoard(board),
-    features: FEATURES.map((n) => f[n]),
+    features: NET_FEATURES.map((n) => f[n]),
     base: evaluate(board),
   });
 }

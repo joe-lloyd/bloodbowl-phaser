@@ -1,5 +1,6 @@
 import { GameConfig } from "../../config/GameConfig";
 import { teamRerollsLeft } from "../../game/teamRerolls";
+import { GamePhase } from "../../types/GameState";
 import { PlayerStatus } from "../../types/Player";
 import type { Team } from "../../types/Team";
 import {
@@ -19,6 +20,7 @@ import {
   toGoal,
 } from "./board";
 import { EVALUATION_WEIGHTS, HAND_OVER_WEIGHTS } from "./evaluationWeights";
+import { type Clock, goneWorth } from "./squads";
 
 export const FEATURES = [
   "half2",
@@ -45,6 +47,13 @@ export const FEATURES = [
   "rerollsTheirs",
   "leaderGap",
   "centre",
+  "oursAtEnd",
+  "oursInReachAtEnd",
+  "oursToGoalAtEnd",
+  "goneOurs",
+  "goneTheirs",
+  "driveOver",
+  "receiveNext",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -75,6 +84,13 @@ const ZERO_FEATURES: Record<Feature, number> = {
   rerollsTheirs: 0,
   leaderGap: 0,
   centre: 0,
+  oursAtEnd: 0,
+  oursInReachAtEnd: 0,
+  oursToGoalAtEnd: 0,
+  goneOurs: 0,
+  goneTheirs: 0,
+  driveOver: 0,
+  receiveNext: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -173,6 +189,41 @@ function plusFeatures(board: Board, f: Record<Feature, number>): void {
   f.centre = nearCentre(board.ours) - nearCentre(board.theirs) / board.rivals.length;
 }
 
+function clockFeatures(board: Board, f: Record<Feature, number>): void {
+  const perHalf = GameConfig.TURNS_PER_HALF;
+  const ourTurnsLeft = Math.max(0, perHalf - board.gs.getTurnNumber(board.us));
+  if (ourTurnsLeft === 0) {
+    f.oursAtEnd = f.ours;
+    f.oursInReachAtEnd = f.oursInReach;
+    f.oursToGoalAtEnd = f.oursToGoal;
+  }
+  const clock: Clock = {
+    thisHalf: ourTurnsLeft / perHalf,
+    nextHalf: board.half2 ? 0 : 1,
+  };
+  const serious = board.gs.getState().seriousKnockoutIds ?? [];
+  const ourTeam = board.gs.getTeam(board.us);
+  f.goneOurs = ourTeam ? goneWorth(ourTeam, serious, clock) : 0;
+  f.goneTheirs = meanOverRivals(board, (team) =>
+    goneWorth(team, serious, clock)
+  );
+  driveFeatures(board, f, clock);
+}
+
+function driveFeatures(
+  board: Board,
+  f: Record<Feature, number>,
+  clock: Clock
+): void {
+  const state = board.gs.getState();
+  if (state.phase === GamePhase.PLAY) return;
+  f.driveOver = 1;
+  const kicker = state.setup?.kickingTeamId;
+  const restart = board.half2 && clock.thisHalf < 1;
+  if (kicker && restart)
+    f.receiveNext = (kicker === board.us ? -1 : 1) * clock.thisHalf;
+}
+
 export function features(board: Board): Record<Feature, number> {
   const state = board.gs.getState();
   const f = {
@@ -190,6 +241,7 @@ export function features(board: Board): Record<Feature, number> {
     ),
   };
   for (const ball of board.balls) ballFeatures(board, ball, f);
+  clockFeatures(board, f);
   if (board.rivals.length > 1) plusFeatures(board, f);
   return f;
 }
@@ -219,7 +271,9 @@ export function evaluate(
 }
 
 export function handOverScore(board: Board): number | null {
-  const type = board.gs.getState().gameType ?? DEFAULT_GAME_TYPE;
+  const state = board.gs.getState();
+  const type = state.gameType ?? DEFAULT_GAME_TYPE;
   if (type === "deathbowl" || board.rivals.length !== 1) return null;
+  if (state.phase === GamePhase.GAME_OVER) return board.lead;
   return evaluate(board, HAND_OVER_WEIGHTS);
 }

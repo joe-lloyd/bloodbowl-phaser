@@ -1,0 +1,50 @@
+import { knockoutRecoveryTarget } from "../../game/rules/injuryTables";
+import { activeRules } from "../../game/variants/activeMatch";
+import { type Player, PlayerStatus } from "../../types/Player";
+import { type Team, playerValue } from "../../types/Team";
+import { d6 } from "./chance";
+
+const WORTH_UNIT = 100_000;
+
+export interface Clock {
+  thisHalf: number;
+  nextHalf: number;
+}
+
+function halvesMissed(
+  player: Player,
+  serious: readonly string[],
+  clock: Clock
+): number {
+  switch (player.status) {
+    case PlayerStatus.KO: {
+      const table = activeRules().injuryTables.short;
+      const back = d6(
+        knockoutRecoveryTarget(table, serious.includes(player.id))
+      );
+      return clock.thisHalf + clock.nextHalf * (1 - back);
+    }
+    case PlayerStatus.INJURED:
+    case PlayerStatus.DEAD:
+    case PlayerStatus.REMOVED:
+      return clock.thisHalf + clock.nextHalf;
+    case PlayerStatus.ACTIVE:
+    case PlayerStatus.PRONE:
+    case PlayerStatus.STUNNED:
+    case PlayerStatus.RESERVE:
+      return 0;
+  }
+}
+
+export function goneWorth(
+  team: Team,
+  serious: readonly string[],
+  clock: Clock
+): number {
+  return team.players.reduce(
+    (sum, player) =>
+      sum +
+      (playerValue(player) / WORTH_UNIT) * halvesMissed(player, serious, clock),
+    0
+  );
+}

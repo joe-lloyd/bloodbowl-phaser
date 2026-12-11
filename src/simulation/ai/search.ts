@@ -109,7 +109,7 @@ export interface Cut {
 }
 
 export const hardCut = (on: boolean | undefined): Cut | undefined =>
-  on ? { handOver: handOverScore } : undefined;
+  on ? { handOver: handOverScore, driveOver: handOverScore } : undefined;
 
 export async function scorePlayout({
   root,
