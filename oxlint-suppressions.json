@@ -3335,11 +3335,6 @@
       "count": 1
     }
   },
-  "src/simulation/ai/repositionActivations.ts": {
-    "no-implicit-coercion": {
-      "count": 2
-    }
-  },
   "src/simulation/ai/wrestle.ts": {
     "no-implicit-coercion": {
       "count": 4

@@ -32,9 +32,9 @@ export const DEFAULT_WEIGHTS = {
 
   receiver: 6,
 
-  deep: 20,
+  deepThreat: 1,
 
-  deepCrowd: 2,
+  deepMark: 0.2,
 
   launch: 10,
 
@@ -151,8 +151,6 @@ export const GAME_TYPE_WEIGHTS: GameTypeWeights = {
     cageKeep: 24.4,
     carrierPace: 4.88,
     receiver: 7.32,
-    deep: 16.4,
-    deepCrowd: 2.44,
     launch: 8.19,
     park: 6.55,
     setPiece: 12.2,
@@ -263,6 +261,7 @@ export function weightBounds(name: keyof Weights): [number, number] {
   const fixed: Partial<Record<keyof Weights, [number, number]>> = {
     safeScore: [0.2, 0.99],
     safeMove: [0.2, 0.99],
+    deepMark: [0, 0.9],
     sureBlock: [0.2, 0.99],
     pickupMin: [0.2, 0.99],
     kickDepth: [2, 6],

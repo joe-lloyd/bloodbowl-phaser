@@ -11,7 +11,6 @@ import {
   type Board,
   pitchHeight,
   type Square,
-  pitchWidth,
   acrossGap,
   forwardOf,
   frameOf,
@@ -32,13 +31,18 @@ import {
   type Context,
   crowd,
   gamble,
+  movingMates,
   tierFor,
   variantRoot,
 } from "./activationContext";
 import { memoOn } from "./boardMemo";
-import { passRange } from "./passRange";
-import { CERTAIN, IMPOSSIBLE, passRoll, rollChance } from "./chance";
-import { passOdds } from "./throwSpots";
+import {
+  type DeepRead,
+  deepAdded,
+  deepCeiling,
+  deepReachable,
+  ourDeep,
+} from "./deepThreat";
 import type { Activation, Role } from "./activations";
 import { moveFeedingCost } from "./feeding";
 import { hungry } from "./feedingSupport";
@@ -126,89 +130,35 @@ function flankSquares(c: Context, carrier: Player, add: AddSquare): void {
     }
 }
 
-function deepReceiver(c: Context, carrier: Player): Player | undefined {
-  const at = carrier.gridPosition;
-  const hands = (p: Player) =>
-    p.stats.AG - (hasSkill(p.skills, SkillType.CATCH) ? 1 : 0);
-  const canGo = (p: Player) =>
-    isDeep({ c: c, from: at, s: p.gridPosition, receiver: p }) ??
-    [...c.moveRoutes(p).values()].some(
-      (r) =>
-        gamble(c, r.chance, c.w.deep) > 0 &&
-        isDeep({ c: c, from: at, s: r.to, receiver: p })
-    );
-  return c.board.ours
-    .filter(
-      (p) =>
-        p.id !== carrier.id &&
-        standing(p) &&
-        canCarry(p) &&
-        !!c.available.get(p.id)?.has("move") &&
-        canGo(p)
-    )
-    .sort(
-      (a, b) =>
-        hands(a) - hands(b) ||
-        b.stats.MA - a.stats.MA ||
-        a.id.localeCompare(b.id)
-    )[0];
+const DEEP_PRUNE = 0.5;
+
+function deepSpots(c: Context, read: DeepRead, receiver: Player): Square[] {
+  const spots = [
+    receiver.gridPosition,
+    ...[...c.moveRoutes(receiver).values()].map((route) => route.to),
+  ];
+  return spots.filter((s) => deepReachable(read, receiver, s));
 }
 
-function deepSquares(c: Context, carrier: Player, add: AddSquare): void {
+function deepSquares(c: Context, add: AddSquare): void {
   const { board, w } = c;
-  const at = carrier.gridPosition;
-  if (carrier.stats.PA <= 0 || toGoal(board, at) <= nextTurnReach(carrier))
-    return;
-
-  const wentDeep = (p: Player) =>
-    p.id !== carrier.id &&
-    standing(p) &&
-    !c.available.get(p.id)?.has("move") &&
-    isDeep({ c: c, from: at, s: p.gridPosition, receiver: p });
-  if (board.ours.some((element) => wentDeep(element))) return;
-  const receiver = deepReceiver(c, carrier);
-  if (!receiver) return;
-  for (let x = 0; x < pitchWidth(); x++)
-    for (let y = 1; y < pitchHeight() - 1; y++) {
-      const s = { x, y };
-      const range = isDeep({ c, from: at, s, receiver });
-      if (!range) continue;
-      const aimed = { thrower: carrier, mate: receiver, aim: s, range };
-      const odds = passOdds(c, { ...aimed, opponents: [] });
-      const throws = rollChance(
-        passRoll(carrier, odds.target, odds.strays),
-        hasSkill(carrier.skills, SkillType.PASS) ? CERTAIN : IMPOSSIBLE
-      );
+  const carrier = carrierOf(board);
+  if (!carrier) return;
+  const helpers = movingMates(c, carrier);
+  const read = ourDeep({ board, mark: w.deepMark, helpers });
+  if (!read) return;
+  const worth = w.touchdown * w.deepThreat;
+  for (const receiver of helpers) {
+    if (worth * deepCeiling(read, receiver) < DEEP_PRUNE) continue;
+    for (const at of deepSpots(c, read, receiver))
       add({
         role: "deep",
-        at: s,
-        value: w.deep * throws - w.deepCrowd * crowd(board, s),
+        at,
+        value: worth * deepAdded(read, receiver, at),
         only: receiver.id,
       });
-    }
+  }
 }
-
-interface IsDeepArgs {
-  c: Context;
-  from: Square;
-  s: Square;
-  receiver: Player;
-}
-
-function isDeep({ c, from, s, receiver }: IsDeepArgs) {
-  const run = toGoal(c.board, s);
-  const range = passRange(from, s);
-  return s.y > 0 &&
-    s.y < pitchHeight() - 1 &&
-    run > 0 &&
-    run <= receiver.stats.MA &&
-    !!range &&
-    range.type !== "Long Bomb"
-    ? range
-    : null;
-}
-
-const TRANSFER_ROLES: ReadonlySet<Role> = new Set(["throw", "flank", "deep"]);
 
 function transferSquares(c: Context, carrier: Player): RoleSquare[] {
   const out: RoleSquare[] = [];
@@ -217,7 +167,6 @@ function transferSquares(c: Context, carrier: Player): RoleSquare[] {
   };
   launchSquares(c, carrier, add);
   flankSquares(c, carrier, add);
-  deepSquares(c, carrier, add);
   return out;
 }
 
@@ -230,7 +179,6 @@ function cornerWorth(
   const acted = board.gs.getState().turn.activatedPlayerIds;
   const planned = transfer.some(
     (s) =>
-      TRANSFER_ROLES.has(s.role) &&
       s.value > 0 &&
       onPitch(s.at) &&
       (s.only === undefined || !acted.has(s.only))
@@ -255,6 +203,7 @@ function ownCarrierSquares(c: Context, carrier: Player, add: AddSquare): void {
         value: w.receiver,
       });
   for (const s of transfer) add(s);
+  deepSquares(c, add);
 }
 
 interface CageWallSquaresArgs {
@@ -272,7 +221,11 @@ function cageWallSquares({ board, at, press, add }: CageWallSquaresArgs): void {
   }
 }
 
-function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void {
+function theirCarrierSquares(
+  c: Context,
+  carrier: Player,
+  add: AddSquare
+): void {
   const { board, w } = c;
   const at = carrier.gridPosition;
   const heading = frameOf(board, carrier.teamId);
@@ -469,8 +422,7 @@ export const squareWorth = (
   c: Context,
   player: Player,
   squares: readonly RoleSquare[]
-) =>
-  worthFrom(c, player, rolePriorities(player, squares));
+) => worthFrom(c, player, rolePriorities(player, squares));
 
 const parkedHere = (player: Player, squares: readonly RoleSquare[]) =>
   roleValues(
