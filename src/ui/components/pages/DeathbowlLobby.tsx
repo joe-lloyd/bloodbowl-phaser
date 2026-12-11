@@ -138,7 +138,7 @@ export function DeathbowlLobby() {
   const [library] = useTeamLibrary();
   const navigate = useNavigate();
   const [picked, setPicked] = useState<Team | null>(null);
-  const [difficulty, setDifficulty] = useState<Difficulty>("standard");
+  const [difficulty, setDifficulty] = useState<Difficulty>("hard");
   const computers = useMemo(() => (picked ? computerSeats(picked) : null), [picked]);
   const check = picked ? checkEntry(picked, getRosterByRosterName(picked.rosterName)) : null;
   const canStart = picked !== null && computers !== null && check?.blocks.length === 0;
