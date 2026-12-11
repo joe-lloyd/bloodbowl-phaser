@@ -150,7 +150,7 @@ function dumpOffCompletes(c: Context, passer: Player, receiver: Player) {
   if (!range) return 0;
   const aim = receiver.gridPosition;
   const opponents = c.board.theirs;
-  const odds = passOdds(c, { thrower: passer, mate: receiver, aim, range, opponents });
+  const odds = passOdds(c.board, { thrower: passer, mate: receiver, aim, range, opponents });
   const ready = rerollReady(c, { player: passer, skill: SkillType.PASS });
   const thrown = rollChance(
     passRoll(passer, odds.target, odds.strays),

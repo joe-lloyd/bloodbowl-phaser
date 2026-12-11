@@ -106,4 +106,6 @@ export const DEATHBOWL_HAND_OVER_WEIGHTS: EvaluationWeights = {
   goneOurs: -0.02031,
   goneTheirs: -0.03943,
   driveOver: 0,
+  oursDeep: 0,
+  theirsDeep: 0,
 };
