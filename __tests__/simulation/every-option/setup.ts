@@ -65,6 +65,7 @@ export interface OptionCase {
   gap?: Partial<Record<Level, string>>;
   plannerOnly?: string;
   refuses?: true;
+  ends?: (subject: HeadlessGame) => boolean;
 }
 
 export interface CaseGroup {
