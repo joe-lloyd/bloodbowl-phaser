@@ -6,7 +6,7 @@ import { enumerateDecision } from "../../../src/simulation/candidates";
 import { type EvaluationWeights, evaluate, handOverScore } from "../../../src/simulation/ai/evaluate";
 import { HAND_OVER_WEIGHTS } from "../../../src/simulation/ai/evaluationWeights";
 import { createPlannerCoach, plannerWeights } from "../../../src/simulation/ai/planner";
-import { type HandOverValue, createSearchCoach, sampleSeed, shortlist } from "../../../src/simulation/ai/search";
+import { type Cut, type HandOverValue, createSearchCoach, hardCut, sampleSeed, shortlist } from "../../../src/simulation/ai/search";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { features, FEATURES } from "../../../src/simulation/ai/evaluate";
 import { activeRules } from "../../../src/game/variants/activeMatch";
@@ -111,7 +111,17 @@ const CASES: Case[] = [
   {
     name: "bite a Thrall after a failed Bloodlust",
     board: failedBloodlust,
-    wanted: (_, c) => c.includes("choose-bite-target"),
+    wanted: (label) => label.includes("(10,6)"),
+  },
+  {
+    name: "vomit on an adjacent Wardancer",
+    board: () => board({ team1Placements: [at(0, [10, 5], { stats: { ST: 5 }, skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW] })], team2Placements: [at(0, [11, 5], { stats: { ST: 3, AV: 8 }, skills: [S.DODGE, S.BLOCK] }), at(1, [1, 1], { hasBall: true })] }),
+    wanted: (_, c) => c.includes('"action":"vomit"'),
+  },
+  {
+    name: "blitz with vomit at a Wardancer two squares away",
+    board: () => board({ team1Placements: [at(0, [10, 5], { stats: { ST: 5 }, skills: [S.PROJECTILE_VOMIT, S.MIGHTY_BLOW] })], team2Placements: [at(0, [12, 5], { stats: { ST: 3, AV: 8 }, skills: [S.DODGE, S.BLOCK] }), at(1, [1, 1], { hasBall: true })] }),
+    wanted: (_, c) => c.includes('"action":"blitz"') && c.includes('"blockReplacement":"vomit"'),
   },
   { name: "last Goblin, last turn of half 1 (keep)", board: lastGoblin(false), wanted: (_, c) => c.includes("throwTeamMate") },
   { name: "last Goblin, last turn of the match (throw)", board: lastGoblin(true), wanted: (_, c) => c.includes("throwTeamMate") },
@@ -133,17 +143,17 @@ function rowOf(game: HeadlessGame, side: string) {
   return { ourTurn: gs.getTurnNumber(side), theirTurn: gs.getTurnNumber(rival), half2: board.half2, lead: board.lead, cut: handOverScore(board), f: FEATURES.map((n) => Math.round(f[n] * 1e4) / 1e4), p: players, gl: [rules.turnsPerHalf, rules.setup.maxOnPitch, rules.injuryTables.short === "beach-bowl" ? 1 : 0, board.rerolls] };
 }
 
-const ARMS: [string, HandOverValue][] = [["old", oldScore], ["new", handOverScore]];
+const ARMS: [string, Cut | undefined][] = [["earlyCutOnly", { handOver: oldScore }], ["new", hardCut(true)]];
 const BUDGETS_TRIED = [4, 24];
 
 async function decisions(one: Case, rngSeeds: number) {
   const tally: Record<string, number> = {};
   for (let r = 1; r <= rngSeeds; r++) {
-    for (const [arm, handOver] of ARMS) {
+    for (const [arm, cut] of ARMS) {
       for (const samples of BUDGETS_TRIED) {
         const subject = await one.board();
         const point = await enumerateDecision(subject, null);
-        const coach = createSearchCoach({ budget: { samples, options: 4, cutAtHandOver: true }, handOver });
+        const coach = createSearchCoach({ budget: { samples, options: 4, cutAtHandOver: true }, ...(cut && { cut }) });
         const choice = await coach.choose({ game: subject, snapshot: subject.snapshot(), point, rng: createCoachRng(r) });
         const candidate = point.candidates[choice.index];
         const hit = one.wanted(candidate?.label ?? "", JSON.stringify(candidate?.commands[0] ?? {}));
@@ -182,22 +192,26 @@ async function probe(one: Case, seeds: number) {
   const options = [];
   for (const opening of list) {
     const rows: unknown[] = [];
+    const today: number[] = [];
     const old: number[] = [];
     const now: number[] = [];
     const half: number[] = [];
     const final: number[] = [];
     for (let j = 0; j < seeds; j++) {
       const played = await playOn({ root, us, opening, seed: sampleSeed(0x9a9, j) }, { scorers: [oldScore, handOverScore], row: rowOf });
-      rows.push({ j, cutKind: played.cutKind, cut: played.cuts[0], halfLead: played.halfLead, finalLead: played.finalLead, cutRow: played.rows.find((x) => x.cut)?.row ?? null });
-      old.push(played.cuts[0] ?? Number.NaN);
-      now.push(played.cuts[1] ?? Number.NaN);
+      const first = played.rows.find((x) => x.kind === "cut" || x.kind === "stop");
+      rows.push({ j, cutKind: played.cutKind, today: played.today, cut: played.cuts[0], halfLead: played.halfLead, finalLead: played.finalLead, cutRow: first?.row ?? null });
+      const cutting = played.cutKind === "hand-over" || played.cutKind === "early";
+      today.push(played.today);
+      old.push(cutting ? (played.cuts[0] ?? Number.NaN) : played.today);
+      now.push(cutting || played.cutKind === "drive" ? (played.cuts[1] ?? Number.NaN) : played.today);
       if (played.halfLead !== null) half.push(played.halfLead);
       if (played.finalLead !== null) final.push(played.finalLead);
     }
     const candidate = point.candidates[opening.index];
     const command = JSON.stringify(candidate?.commands[0] ?? {});
     const label = candidate?.label ?? "";
-    options.push({ index: opening.index, label, wanted: one.wanted(label, command), old: [mean(old), se(old)], now: [mean(now), se(now)], half: [mean(half), se(half)], final: [mean(final), se(final)], rows });
+    options.push({ index: opening.index, label, wanted: one.wanted(label, command), kinds: [...new Set(rows.map((r) => (r as { cutKind: string }).cutKind))], today: [mean(today), se(today)], old: [mean(old), se(old)], now: [mean(now), se(now)], half: [mean(half), se(half)], final: [mean(final), se(final)], rows });
   }
   return { name: one.name, options, decisions: await decisions(one, rngSeeds) };
 }
@@ -209,6 +223,6 @@ const results = [];
 for (const one of CASES) {
   const result = await probe(one, seeds);
   results.push(result);
-  process.stderr.write(`${result.name} ${JSON.stringify(result.decisions)} ${JSON.stringify(result.options.map((o) => ({ label: o.label, wanted: o.wanted, old: o.old, now: o.now, half: o.half, final: o.final })))}\n`);
+  process.stderr.write(`${result.name} ${JSON.stringify(result.decisions)} ${JSON.stringify(result.options.map((o) => ({ label: o.label, wanted: o.wanted, kinds: o.kinds, today: o.today, earlyCut: o.old, now: o.now, half: o.half, final: o.final })))}\n`);
 }
 writeFileSync(out, JSON.stringify(results, null, 1));

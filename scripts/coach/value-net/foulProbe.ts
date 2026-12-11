@@ -7,7 +7,8 @@ import { activeRules } from "../../../src/game/variants/activeMatch";
 import { isBigGuy } from "../../../src/game/rules/rosterLegality";
 import { activations, type Activation } from "../../../src/simulation/ai/activations";
 import { readBoard, type Board } from "../../../src/simulation/ai/board";
-import { features, FEATURES, handOverScore } from "../../../src/simulation/ai/evaluate";
+import { type EvaluationWeights, evaluate, features, FEATURES, handOverScore } from "../../../src/simulation/ai/evaluate";
+import { HAND_OVER_WEIGHTS } from "../../../src/simulation/ai/evaluationWeights";
 import { availableActions, createPlannerCoach, declarationIndex, noteFor, plannerWeights } from "../../../src/simulation/ai/planner";
 import { setFloor } from "../../../src/simulation/ai/probeFloor";
 import { sampleSeed } from "../../../src/simulation/ai/search";
@@ -70,6 +71,16 @@ function rowOf(game: HeadlessGame, side: string) {
   };
 }
 
+const OLD_HAND_OVER: Record<string, number> = {
+  bias: -0.1862, half2: -0.002273, turns: 0, lead: 0.07756, ours: 0.3792, oursTurns: 0, oursToGoal: -0.461,
+  oursMarks: -0.0699, oursCorners: 0.005043, oursInReach: 0.2339, theirs: -0.5828, theirsTurns: 0,
+  theirsToGoal: 0.6109, theirsMarkers: 0.07059, theirsInReach: -0.2206, loose: 0.01743, looseNearer: -0.04672,
+  standingOurs: 0.0575, standingTheirs: -0.03499, outOurs: -0.04995, outTheirs: 0.08157, rerollsOurs: 0.02744,
+  rerollsTheirs: -0.03942, leaderGap: 0, centre: 0,
+};
+const zeroed = Object.fromEntries(Object.keys(HAND_OVER_WEIGHTS).map((k) => [k, OLD_HAND_OVER[k] ?? 0])) as EvaluationWeights;
+const oldScore = (b: Board) => evaluate(b, zeroed);
+
 interface Root {
   save: MatchSave;
   us: string;
@@ -130,9 +141,12 @@ async function judge(root: Root, seed: number) {
   const runs = [];
   for (let j = 0; j < seeds; j++) {
     for (const [k, opening] of options.entries()) {
-      const played = await playOn({ root: { save: root.save, since: [] }, us: root.us, opening, seed: sampleSeed(seed, j) }, { scorers: [handOverScore], row: rowOf });
-      const cutRow = played.rows.find((r) => r.cut)?.row ?? null;
-      runs.push({ k, j, cut: played.cuts[0], cutKind: played.cutKind, halfLead: played.halfLead, finalLead: played.finalLead, cutRow });
+      const played = await playOn({ root: { save: root.save, since: [] }, us: root.us, opening, seed: sampleSeed(seed, j) }, { scorers: [oldScore, handOverScore], row: rowOf });
+      const cutRow = played.rows.find((r) => r.kind === "cut" || r.kind === "stop")?.row ?? null;
+      const cutting = played.cutKind === "hand-over" || played.cutKind === "early";
+      const earlyCut = cutting ? played.cuts[0] : played.today;
+      const now = cutting || played.cutKind === "drive" ? played.cuts[1] : played.today;
+      runs.push({ k, j, cut: played.cuts[0], today: played.today, earlyCut, now, cutKind: played.cutKind, halfLead: played.halfLead, finalLead: played.finalLead, cutRow });
     }
   }
   return { roster: root.roster, turn: state.turn.turnNumber, half: state.turn.isHalf2 ? 2 : 1, note: noteFor(foul), value: foul.value, runs };
