@@ -1,4 +1,4 @@
-import { ballsFromWire, ballsToWire } from "@/game/rules/balls";
+import { type BallId, ballsFromWire, ballsToWire } from "@/game/rules/balls";
 import { type KickRecord, type KickResolution, newKick } from "../game/kickoff/kickRecord";
 import type { MatchType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
@@ -94,6 +94,7 @@ export interface GameSnapshot {
   weather: Weather;
   ballPosition: { x: number; y: number } | null;
   extraBalls?: ({ x: number; y: number } | null)[];
+  strayBall?: BallId;
   activePlayer: GameState["activePlayer"];
   setup?: SetupState | null;
 

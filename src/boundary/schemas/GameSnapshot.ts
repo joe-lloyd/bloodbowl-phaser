@@ -72,6 +72,7 @@ export const gameSnapshotSchema: z.ZodType<GameSnapshot> = z.looseObject({
   weather: weatherSchema,
   ballPosition: z.union([z.null(), ballPositionSchema]),
   extraBalls: z.union([z.null(), ballPositionSchema]).array().exactOptional(),
+  strayBall: z.union([z.literal(0), z.literal(1)]).exactOptional(),
   activePlayer: z.union([z.null(), activePlayerSchema]),
   setup: z.union([z.null(), setupStateSchema]).exactOptional(),
   result: matchResultSchema.exactOptional(),

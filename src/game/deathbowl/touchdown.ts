@@ -8,6 +8,7 @@ import { CatchOperation } from "../operations/CatchOperation";
 import {
   type BallId,
   ballSquare,
+  isStray,
   mayTakeBall,
   otherBallSquare,
   placeBall,
@@ -30,7 +31,9 @@ function liftedBalls(
   const at = ballSquare(parts.state, other);
   const holder = at ? playerAt(seating, at) : undefined;
   const holds =
-    holder?.teamId === scorer.teamId && holder.status === PlayerStatus.ACTIVE;
+    !isStray(parts.state, other) &&
+    holder?.teamId === scorer.teamId &&
+    holder.status === PlayerStatus.ACTIVE;
   return holds ? [ball, other] : [ball];
 }
 

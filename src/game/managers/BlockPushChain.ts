@@ -1,4 +1,4 @@
-import { type BallId, ballAt, placeBall } from "../rules/balls";
+import { type BallId, ballAt, markStray, placeBall } from "../rules/balls";
 import {
   type Player,
   PlayerCondition,
@@ -667,6 +667,8 @@ export abstract class BlockPushChain extends BlockActivation {
   private carryBall(from: Square, to: Square): boolean {
     const ball = ballAt(this.state, from);
     if (ball === undefined) return false;
+    const resting = ballAt(this.state, to);
+    if (resting !== undefined) markStray(this.state, resting);
     placeBall(this.state, ball, to);
     this.eventBus.emit(GameEventNames.BallPlaced, { ...to });
     return true;

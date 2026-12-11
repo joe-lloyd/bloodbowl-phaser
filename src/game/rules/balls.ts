@@ -7,6 +7,7 @@ export type BallId = 0 | 1;
 export interface BallSlot {
   readonly id: BallId;
   readonly at: Readonly<Square> | null;
+  readonly stray?: true;
 }
 
 export type Balls = readonly [BallSlot] | readonly [BallSlot, BallSlot];
@@ -76,8 +77,8 @@ export function ballAt(
   square: Readonly<Square> | null | undefined
 ): BallId | undefined {
   if (!square) return undefined;
-  return groundBalls(state).find((slot) => slot.at && sameSquare(slot.at, square))
-    ?.id;
+  const here = groundBalls(state).filter((slot) => slot.at && sameSquare(slot.at, square));
+  return (here.find((slot) => slot.stray !== true) ?? here[0])?.id;
 }
 
 export function ballOnSquare(
@@ -132,6 +133,15 @@ function withBall(balls: Balls, slot: BallSlot): Balls {
   return [slot];
 }
 
+export function isStray(state: Pick<GameState, "balls">, ball: BallId): boolean {
+  return state.balls.some((slot) => slot.id === ball && slot.stray === true);
+}
+
+export function markStray(state: Pick<GameState, "balls">, ball: BallId): void {
+  const at = ballSquare(state, ball);
+  if (at) state.balls = withBall(state.balls, { id: ball, at, stray: true });
+}
+
 export function placeBall(
   state: Pick<GameState, "balls">,
   ball: BallId,
@@ -154,20 +164,28 @@ export function ballsToWire(balls: Balls): BallWire {
   const [first, ...rest] = balls;
   const ballPosition = first.at ? { ...first.at } : null;
   if (rest.length === 0) return { ballPosition };
+  const stray = balls.find((slot) => slot.stray === true);
   return {
     ballPosition,
     extraBalls: rest.map((slot) => (slot.at ? { ...slot.at } : null)),
+    ...(stray && { strayBall: stray.id }),
   };
 }
 
 export interface BallWire {
   ballPosition: Square | null;
   extraBalls?: (Square | null)[];
+  strayBall?: BallId;
+}
+
+function slotFromWire(wire: BallWire, id: BallId, at: Square | null): BallSlot {
+  if (!at) return { id, at: null };
+  return wire.strayBall === id ? { id, at: { ...at }, stray: true } : { id, at: { ...at } };
 }
 
 export function ballsFromWire(wire: BallWire): Balls {
-  const first: BallSlot = { id: 0, at: wire.ballPosition ? { ...wire.ballPosition } : null };
+  const first = slotFromWire(wire, 0, wire.ballPosition);
   const second = wire.extraBalls?.[0];
   if (second === undefined) return [first];
-  return [first, { id: 1, at: second ? { ...second } : null }];
+  return [first, slotFromWire(wire, 1, second)];
 }
