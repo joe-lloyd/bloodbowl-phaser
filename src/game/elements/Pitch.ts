@@ -207,10 +207,12 @@ export class Pitch {
     cursor.setStrokeStyle(target ? 4 : 2, color, 0.95);
     cursor.setName("hover_cursor");
     if (target) {
-      pitchLabel(this.readout, square, { layer: "target_label", text: focus.label });
+      const label = pitchLabel(this.readout, square, { layer: "target_label", text: focus.label });
+      this.markerSquares.set(label, square);
     } else if (focus?.kind === "empty" && this.inTackleZone(square)) {
       this.container.add(hatchSquare(this.scene, square));
-      pitchLabel(this.readout, square, { layer: "marked_label", text: "Marked" });
+      const label = pitchLabel(this.readout, square, { layer: "marked_label", text: "Marked" });
+      this.markerSquares.set(label, square);
     }
   }
 
@@ -225,7 +227,8 @@ export class Pitch {
     const marked = touch && this.inTackleZone(square);
     const text = groundName(square, benches) ?? (marked ? "Marked" : null);
     if (!text || this.readout.list.some((item) =>
-      item.name === "target_label" || item.name === "marked_label"
+      (item.name === "target_label" || item.name === "marked_label") &&
+      sameSquare(square, this.markerSquares.get(item) ?? null)
     )) return false;
     const label = pitchLabel(this.readout, square, { layer: "ground_label", text });
     const hatch = marked ? hatchSquare(this.scene, square) : null;

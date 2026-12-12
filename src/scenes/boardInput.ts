@@ -28,9 +28,9 @@ export function wirePointerInput(scene: GameScene): void {
   let lastGround: { x: number; y: number } | null = null;
   scene.input.on("gameout", () => {
     lastGround = null;
-    gameplay().lastHoverGrid = null;
     pitch().clearLayer("ground_label");
-    pitch().clearHover();
+    if (scene.isSetupActive) pitch().clearHover();
+    else gameplay().leavePitch();
   });
   scene.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
     if (pointer.wasTouch) return;
