@@ -60,6 +60,7 @@ import {
 export class GameScene extends Phaser.Scene {
   public pitch!: Pitch;
   public venue!: VenueBackdrop;
+  private stadiumSource!: ReturnType<typeof preloadVenue>;
 
   public getPitch(): Pitch | undefined {
     return this.pitch;
@@ -202,7 +203,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadVenue(this);
+    const seed = this.sys.settings.key === "GameScene"
+      ? ServiceContainer.getInstance().rngService.getInitialSeed()
+      : undefined;
+    this.stadiumSource = preloadVenue(this, seed);
     preloadSidelineArt(this);
     this.queueTeamArt();
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
@@ -233,6 +237,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.venue = createVenueBackdrop(
       this,
+      this.stadiumSource,
       this.teams.map((team) => this.kitOf(team.id).primary)
     );
     wirePointerInput(this);

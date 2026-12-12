@@ -25,7 +25,7 @@ async function filesUnder(root: string): Promise<string[]> {
   return entries
     .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
     .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
-    .filter((file) => !SKIPPED.has(file))
+    .filter((file) => !SKIPPED.has(file) && !file.startsWith("stadium/grounds/"))
     .sort((a, b) => a.localeCompare(b));
 }
 

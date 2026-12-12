@@ -12,16 +12,40 @@ function key(path: string, part: string): string {
   return `stadium:${path}:${part}`;
 }
 
+export interface StadiumSource {
+  readonly metaPath: string;
+  readonly artPath: string;
+}
+
 export function preloadStadium(
   scene: Phaser.Scene,
-  path: string,
+  source: StadiumSource,
   seatLayers: readonly string[]
-) {
-  scene.load.json(key(path, "meta"), `${path}/meta.json`);
-  for (const layer of [BASE.name, ...seatLayers]) {
-    if (!scene.textures.exists(key(path, layer)))
-      scene.load.image(key(path, layer), `${path}/${layer}.webp`);
-  }
+): StadiumSource {
+  const { metaPath, artPath } = source;
+  scene.load.json(key(metaPath, "meta"), `${metaPath}/meta.json`);
+  const layers = [BASE.name, ...seatLayers];
+  const queue = (path: string) => {
+    for (const layer of layers) {
+      if (!scene.textures.exists(key(path, layer)))
+        scene.load.image(key(path, layer), `${path}/${layer}.webp`);
+    }
+  };
+  queue(artPath);
+  if (metaPath === artPath) return source;
+
+  const selected = { ...source };
+  const failed = (file: Phaser.Loader.File) => {
+    if (layers.every((layer) => file.key !== key(artPath, layer))) return;
+    scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+    selected.artPath = metaPath;
+    queue(metaPath);
+  };
+  scene.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+  scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
+    scene.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+  });
+  return selected;
 }
 
 export interface SeatLayer {
@@ -33,8 +57,9 @@ export class Stadium {
   public readonly meta: StadiumMeta;
   private image: Phaser.GameObjects.Image | null = null;
 
-  constructor(scene: Phaser.Scene, path: string, seats: readonly SeatLayer[]) {
-    this.meta = parseStadiumMeta(scene.cache.json.get(key(path, "meta")));
+  constructor(scene: Phaser.Scene, source: StadiumSource, seats: readonly SeatLayer[]) {
+    const { metaPath, artPath: path } = source;
+    this.meta = parseStadiumMeta(scene.cache.json.get(key(metaPath, "meta")));
     const layers = [BASE, ...seats]
       .filter(({ name }) => scene.textures.exists(key(path, name)))
       .flatMap(({ name, tint }) => {
