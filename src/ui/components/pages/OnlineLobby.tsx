@@ -1,19 +1,21 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { Title } from "../componentWarehouse/HudTitle";
+import { LibraryHeader, EmptyLibrary } from "../menu/TeamCard";
+import { VenueArt } from "../menu/SavedMatch";
+import { ShareCode } from "../social/ShareCode";
+import { TeamLineup } from "../common/TeamLineup";
+import { turnTimerLabel } from "../../../social/openGames";
 import {
+  Link,
   useLocation,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
 import {
-  Chip,
-  EmptyState,
-  Eyebrow,
+  hudButtonClass,
   Field,
   HudButton,
   Notice,
-  PageHeader,
   PageShell,
   Panel,
   Section,
@@ -56,7 +58,7 @@ import {
   acceptLobbyInvite,
   sendFixtureInvite,
 } from "../../../firebase/invites";
-import { type GameType, isGameType } from "../../../game/variants/gameTypes";
+import { type GameType, GAME_TYPE_LABELS, isGameType } from "../../../game/variants/gameTypes";
 import { teamPlaysGameType } from "../../../game/rules/rosterLegality";
 import { GameTypeSelector } from "../common/GameTypeSelector";
 import { isVenue, type Venue } from "../../../game/variants/pitchLayouts";
@@ -66,6 +68,8 @@ import { TeamChoice } from "./TeamChoice";
 import { TeamValueSetting } from "./TeamValueSetting";
 import { useHouseBotTeam } from "../social/useHouseBotTeam";
 import { SignInPrompt } from "../menu/SignInGate";
+
+import "./lobby.css";
 
 type Mode = "host" | "join";
 
@@ -216,6 +220,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
         <JoinByCode
           inbox={
             <InviteInbox
+              layout="panel"
               uid={user.uid}
               busy={busy}
               onAccept={(invite) => void enter(() => acceptLobbyInvite(invite))}
@@ -233,7 +238,6 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           busy={busy}
           error={error}
           onJoin={() => void join(joinInput)}
-          onBack={() => navigate("/")}
         />
       </JoinOnce>
     );
@@ -241,7 +245,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
 
   if (!lobby) {
     return closed ? (
-      <LobbyClosed onBack={() => void navigate("/")} />
+      <LobbyClosed />
     ) : (
       <LobbyLoading busy={busy} error={error} />
     );
@@ -253,7 +257,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
 
   return (
     <PageShell
-      width="medium"
+      className="mn-library mn-lobby"
       actionBar={
         <LobbyActions
           lobby={lobby}
@@ -284,27 +288,12 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
         />
       }
     >
-      <PageHeader
-        title="Match Lobby"
-        subtitle={
-          lobby.competitionContext
-            ? `Competition fixture: ${lobby.competitionContext.fixtureId}`
-            : undefined
-        }
-        actions={
-          <p
-            data-testid="lobby-code"
-            data-code={lobby.code}
-            className="flex items-baseline gap-3 rounded-hud border border-hud-gold/40 bg-black/50 px-4 py-2"
-          >
-            <span className="hud-label text-hud-gold">CODE: </span>
-            <span className="font-hud-display text-hud-3xl -mr-[0.3em] tracking-[0.3em] text-hud-gold">
-              {lobby.code}
-            </span>
-          </p>
-        }
-      />
-
+      <LibraryHeader title="Match lobby">
+        <ShareCode key={lobby.code} kind="lobby" value={lobby.code} />
+      </LibraryHeader>
+      {lobby.competitionContext && (
+        <p className="mb-3">Competition fixture {lobby.competitionContext.fixtureId}</p>
+      )}
       <LobbyPlayers
         lobby={lobby}
         isHost={isHost}
@@ -313,19 +302,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
             <FriendButton me={user.uid} other={opponentUid} friends={friends} />
           )
         }
-      />
-      {isHost && !lobby.guestUid && !lobby.competitionContext && (
-        <>
-          <OpenLobbyToggle lobby={lobby} uid={user.uid} />
-          <InviteFriendsPanel
-            me={user.uid}
-            code={lobby.code}
-            friends={friends}
-          />
-        </>
-      )}
-
-      <Section title="Your team">
+      >
         <TeamPicker
           me={me}
           fixture={!!lobby.fixtureTeams}
@@ -334,14 +311,20 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           teamValue={lobby.settings.teamValue}
           onPick={(team) => void selectTeam(lobby.code, user.uid, team)}
         />
-      </Section>
-
-      <SettingsPanel
-        settings={lobby.settings}
-        readOnly={!isHost}
-        gameTypeLocked={!!lobby.competitionContext}
+      </LobbyPlayers>
+      <LobbyRules
+        lobby={lobby}
+        isHost={isHost}
         onChange={(settings) => void updateSettings(lobby.code, settings)}
       />
+      {isHost && !lobby.guestUid && !lobby.competitionContext ? (
+        <EmptyLibrary title="Invite a coach" description="Share the code or list the game so anyone can join.">
+          <OpenLobbyToggle lobby={lobby} uid={user.uid} />
+          <InviteFriendsPanel me={user.uid} code={lobby.code} friends={friends} />
+        </EmptyLibrary>
+      ) : (
+        <ReadyCheck lobby={lobby} me={me} isHost={isHost} />
+      )}
 
       {error && <ErrorText text={error} />}
       {confirmingLeave && (
@@ -442,7 +425,6 @@ function JoinByCode({
   busy,
   error,
   onJoin,
-  onBack,
 }: {
   inbox: ReactNode;
   openGames: ReactNode;
@@ -451,45 +433,31 @@ function JoinByCode({
   busy: boolean;
   error: string | null;
   onJoin: () => void;
-  onBack: () => void;
 }) {
   return (
-    <PageShell width="narrow" className="flex flex-col justify-center">
-      <Panel
-        accent="gold"
-        className="flex flex-col items-center gap-5 px-6 py-8 text-center"
-      >
-        <div>
-          <Title level="page" as="h1">
-            Join Game
-          </Title>
-        </div>
-        {inbox}
-        <input
-          value={joinInput}
-          onChange={(e) => {
-            onJoinInput(e.target.value.toUpperCase());
-          }}
-          placeholder="MATCH CODE"
-          maxLength={6}
-          aria-label="Match code"
-          className="hud-field !w-72 max-w-full text-center !font-hud-display !text-hud-2xl uppercase tracking-[0.3em] indent-[0.3em]"
-        />
-        <HudButton
-          variant="primary"
-          size="lg"
-          className="w-72 max-w-full"
-          disabled={busy || joinInput.trim().length < 6}
-          onClick={onJoin}
-        >
-          Join
-        </HudButton>
-        {error && <ErrorText text={error} />}
-        {openGames}
-        <HudButton variant="ghost" onClick={onBack}>
-          Back
-        </HudButton>
-      </Panel>
+    <PageShell className="mn-library mn-lobby">
+      <LibraryHeader title="Join a game">
+        <form className="mn-lobby-join" onSubmit={(event) => {
+          event.preventDefault();
+          onJoin();
+        }}>
+          <input
+            value={joinInput}
+            onChange={(event) => { onJoinInput(event.target.value.toUpperCase()); }}
+            placeholder="Six-character code"
+            maxLength={6}
+            aria-label="Match code"
+            autoComplete="off"
+            className="hud-field"
+          />
+          <HudButton type="submit" variant="primary" disabled={busy || joinInput.trim().length < 6}>
+            Join
+          </HudButton>
+        </form>
+      </LibraryHeader>
+      {error && <ErrorText text={error} />}
+      <div className="mn-lobby-columns">{openGames}{inbox}</div>
+      <Link to="/" className={hudButtonClass("ghost")}>Back to play</Link>
     </PageShell>
   );
 }
@@ -514,19 +482,32 @@ function LobbyLoading({
   );
 }
 
-function LobbyClosed({ onBack }: { onBack: () => void }) {
+function LobbyClosed() {
   return (
-    <PageShell width="narrow" className="flex flex-col justify-center">
-      <EmptyState
-        title="This lobby has closed."
-        titleAs="p"
-        action={
-          <HudButton variant="ghost" onClick={onBack}>
-            Back to Menu
-          </HudButton>
-        }
-      />
+    <PageShell>
+      <EmptyLibrary title="Lobby closed" description="You can still join another open game.">
+        <Link to="/online/join" className={hudButtonClass("primary")}>Open games</Link>
+        <Link to="/" className={hudButtonClass()}>Back to play</Link>
+      </EmptyLibrary>
     </PageShell>
+  );
+}
+
+function ReadyCheck({ lobby, me, isHost }: {
+  lobby: LobbyDoc;
+  me: LobbyPlayer | undefined;
+  isHost: boolean;
+}) {
+  const waiting = lobbyWaitingOn(lobby, me, isHost);
+  const host = lobby.players[lobby.hostUid]?.displayName ?? "The host";
+  const start = canStart(lobby);
+  const progress = start ? `${host} can start the match.` : "Preparing the match…";
+  return (
+    <section className="mn-empty-library mn-lobby-check" role="status" data-startable={start}>
+      <VenueArt venue={lobby.settings.venue ?? gameTypeRules(lobbyGameType(lobby)).venues[0]} />
+      <h2>{waiting.length > 0 ? "Ready check" : "Both coaches ready"}</h2>
+      <p>{waiting.length > 0 ? `Waiting for ${waiting.join(", ")}.` : progress}</p>
+    </section>
   );
 }
 
@@ -545,22 +526,15 @@ function LobbyActions({
   onReady: () => void;
   onStart: () => void;
 }) {
-  const waitingOn = lobbyWaitingOn(lobby, me, isHost);
   const startable = isHost && canStart(lobby);
   return (
     <>
       <HudButton variant="ghost" onClick={onLeave}>
         Leave
       </HudButton>
-      {waitingOn.length > 0 && (
-        <p className="min-w-0 flex-1 text-center font-hud-body text-hud-sm text-hud-dim">
-          Waiting for {waitingOn.join(", ")}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mn-lobby-controls">
         <HudButton
           variant={startable || me?.ready ? "secondary" : "primary"}
-          size="lg"
           disabled={!me?.team || (!me.ready && !teamFitsLobby(me.team, lobby))}
           onClick={onReady}
         >
@@ -569,7 +543,6 @@ function LobbyActions({
         {isHost && (
           <HudButton
             variant={startable ? "primary" : "secondary"}
-            size="lg"
             disabled={!canStart(lobby)}
             onClick={onStart}
           >
@@ -585,23 +558,24 @@ function LobbyPlayers({
   lobby,
   isHost,
   opponentAction,
+  children,
 }: {
+  children: ReactNode;
   lobby: LobbyDoc;
   isHost: boolean;
   opponentAction: ReactNode;
 }) {
   return (
-    <div className="mb-6 grid gap-4 sm:grid-cols-2">
+    <div className="mn-lobby-columns">
       <PlayerCard
-        label={isHost ? "You (Host)" : "Host"}
+        label="Host"
         player={lobby.players[lobby.hostUid]}
-        action={isHost ? null : opponentAction}
+        action={isHost ? children : opponentAction}
       />
       <PlayerCard
-        label={isHost ? "Guest" : "You (Guest)"}
+        label="Guest"
         player={lobby.guestUid ? lobby.players[lobby.guestUid] : null}
-        empty={lobby.guestUid ? undefined : "Waiting for opponent…"}
-        action={isHost ? opponentAction : null}
+        action={isHost ? opponentAction : children}
       />
     </div>
   );
@@ -625,13 +599,13 @@ function TeamPicker({
   if (fixture && me?.team)
     return (
       <p className="font-hud-body text-hud-base text-hud-bone">
-        {me.team.name} ({me.team.rosterName}) — locked for this fixture
+        Locked for this fixture
       </p>
     );
   if (myTeams.length === 0)
     return (
       <p className="font-hud-body text-hud-base text-hud-dim">
-        No saved teams — build one first.
+        <Link to="/build-team/new-team" className="text-hud-gold underline">Build a team</Link>
       </p>
     );
   return (
@@ -645,48 +619,59 @@ function TeamPicker({
   );
 }
 
-function PlayerCard({
-  label,
-  player,
-  empty,
-  action,
-}: {
-  label: string;
+function PlayerCard({ label, player, action }: {
+  label: "Host" | "Guest";
   player: LobbyPlayer | null | undefined;
-  empty?: string | undefined;
   action: ReactNode;
 }) {
   return (
-    <Panel accent={player?.ready ? "good" : "neutral"} className="p-4">
+    <Panel className="mn-lobby-seat mn-anim">
+      {player?.team
+        ? <TeamLineup team={player.team} flip={label === "Guest"} />
+        : <span className="mn-avatar" aria-hidden>?</span>}
+      <div className="mn-lobby-coach">
+        <h2>{player ? player.displayName : "Open seat"}</h2>
+        <p>{label} · {player?.team?.name ?? "No team"}</p>
+      </div>
       {player ? (
-        <>
-          <Title level="card" as="p" className="truncate">
-            {player.displayName}
-          </Title>
-          <p className="truncate font-hud-body text-hud-sm text-hud-dim">
-            {label} ·{" "}
-            {player.team
-              ? `${player.team.name} (${player.team.rosterName})`
-              : "No team picked"}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            {player.ready ? (
-              <Chip tone="good">READY</Chip>
-            ) : (
-              <Chip>not ready</Chip>
-            )}
-            {action}
-          </div>
-        </>
-      ) : (
-        <>
-          <Eyebrow>{label}</Eyebrow>
-          <p className="mt-2 font-hud-body text-hud-base text-hud-mute">
-            {empty}
-          </p>
-        </>
-      )}
+        <div className="mn-lobby-choice">
+          <strong className={player.ready ? "text-hud-good" : "text-hud-dim"}>
+            {player.ready ? "✓ Ready" : "Not ready"}
+          </strong>
+          {action}
+        </div>
+      ) : <span className="hud-label">Waiting</span>}
     </Panel>
+  );
+}
+
+function LobbyRules({ lobby, isHost, onChange }: {
+  lobby: LobbyDoc;
+  isHost: boolean;
+  onChange: (settings: LobbySettings) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const { settings } = lobby;
+  const label = isHost ? "Edit rules" : "View rules";
+  return (
+    <>
+      <div className="mn-lobby-rules">
+        <span>{GAME_TYPE_LABELS[lobbyGameType(lobby)]}</span>
+        <span>{turnTimerLabel(settings.turnSeconds)}</span>
+        <span>{settings.timeoutBankMs / 60_000} min bank</span>
+        <HudButton aria-expanded={open} onClick={() => { setOpen(!open); }}>
+          {open ? "Hide rules" : label}
+        </HudButton>
+      </div>
+      {open && (
+        <SettingsPanel
+          settings={settings}
+          readOnly={!isHost}
+          gameTypeLocked={!!lobby.competitionContext}
+          onChange={onChange}
+        />
+      )}
+    </>
   );
 }
 

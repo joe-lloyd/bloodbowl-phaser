@@ -24,21 +24,20 @@ export function OpenGames({
   const games = openGames({ lobbies, now, me: uid });
 
   return (
-    <section className="w-full text-left" aria-label="Open games">
-      <Title level="section" as="h2" className="mb-2">Open games</Title>
+    <section className="hud-slab mn-invitations mn-open-games" aria-label="Open games">
+      <h2>Open games</h2>
       {games.length === 0 ? (
         <p className="font-hud-body text-hud-sm text-hud-dim">
-          Nobody is waiting in an open game right now. Host one and tick Open
-          game so other coaches can find it.
+          No open games right now.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul>
           {games.map((game) => (
             <li
               key={game.code}
               data-testid="open-game"
               data-code={game.code}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-hud border border-white/15 bg-black/30 px-3 py-2"
+              className="flex items-center justify-between gap-3"
             >
               <span className="min-w-0">
                 <Title level="row" as="span" className="block">
@@ -53,7 +52,6 @@ export function OpenGames({
                 </span>
               </span>
               <HudButton
-                size="sm"
                 variant="primary"
                 disabled={busy}
                 onClick={() => {

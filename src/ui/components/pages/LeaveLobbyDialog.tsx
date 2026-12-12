@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { closeHostedLobby, type LobbyDoc } from "../../../firebase/lobby";
-import { DialogActions, DialogShell } from "../componentWarehouse/HudDialog";
+import { LibraryDialog } from "../menu/LibraryDialog";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { unlistWhenHostLeaves } from "./lobbyChoices";
 
@@ -31,35 +31,21 @@ export function LeaveLobbyDialog({
         );
       });
   };
+  const guest = lobby.guestUid ? lobby.players[lobby.guestUid]?.displayName : null;
   return (
-    <div className="fixed inset-0 z-[100]">
-      <DialogShell
-        testId="leave-lobby-dialog"
-        placement="center"
-        backdrop="heavy"
-        tone="blood"
-        title="Abandon lobby?"
-        actions={
-          <DialogActions>
-            <HudButton variant="ghost" onClick={onStay}>
-              Stay
-            </HudButton>
-            <HudButton variant="secondary" onClick={keepOpen}>
-              Keep it open
-            </HudButton>
-            <HudButton variant="primary" onClick={abandon}>
-              Abandon
-            </HudButton>
-          </DialogActions>
-        }
-      >
-        <p>
-          {lobby.guestUid
-            ? "Abandoning closes the lobby and sends your opponent back to the menu."
-            : "Abandoning closes the lobby so nobody can join it."}{" "}
-          Keep it open to come back to it later.
+    <LibraryDialog label="Leave lobby" onDismiss={onStay}>
+      <div data-testid="leave-lobby-dialog">
+        <h2>Leave lobby {lobby.code}?</h2>
+        <p className="my-4 wrap-anywhere">
+          {guest ? `Closing ends the lobby for ${guest}.` : "Closing stops anyone from joining."}{" "}
+          Keep it open to return later.
         </p>
-      </DialogShell>
-    </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <HudButton onClick={onStay}>Stay</HudButton>
+          <HudButton variant="primary" onClick={keepOpen}>Keep open</HudButton>
+          <HudButton variant="danger" className="ml-auto" onClick={abandon}>Close lobby</HudButton>
+        </div>
+      </div>
+    </LibraryDialog>
   );
 }

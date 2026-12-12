@@ -34,28 +34,31 @@ export function TeamChoice({
   const chosenProblem = chosen && unfit(chosen, gameType, teamValue);
   return (
     <>
-      <select
-        value={chosen?.id ?? ""}
-        onChange={(e) => {
-          const team = myTeams.find((t: Team) => t.id === e.target.value);
-          if (team) onPick(team);
-        }}
-        aria-label="Your team"
-        className="hud-field"
-      >
-        <option value="" disabled>
-          Pick a team…
-        </option>
-        {myTeams.map((team: Team) => {
-          const problem = unfit(team, gameType, teamValue);
-          return (
-            <option key={team.id} value={team.id} disabled={problem !== null}>
-              {team.name} ({team.rosterName}, {calculateTeamValue(team) / 1000}k)
-              {problem === null ? "" : ` · ${problem}`}
-            </option>
-          );
-        })}
-      </select>
+      <label className="mn-change-team">
+        {chosen ? "Change team" : "Pick team"}
+        <select
+          value={chosen?.id ?? ""}
+          onChange={(e) => {
+            const team = myTeams.find((t: Team) => t.id === e.target.value);
+            if (team) onPick(team);
+          }}
+          aria-label="Your team"
+          className="hud-field"
+        >
+          <option value="" disabled>
+            Pick a team…
+          </option>
+          {myTeams.map((team: Team) => {
+            const problem = unfit(team, gameType, teamValue);
+            return (
+              <option key={team.id} value={team.id} disabled={problem !== null}>
+                {team.name} ({team.rosterName}, {calculateTeamValue(team) / 1000}k)
+                {problem === null ? "" : ` · ${problem}`}
+              </option>
+            );
+          })}
+        </select>
+      </label>
       {chosen && chosenProblem && (
         <Notice tone="warn" className="mt-3">
           {chosen.name} {chosenProblem}. Pick another team.

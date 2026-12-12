@@ -22,7 +22,7 @@ test("a host opens a lobby and a stranger joins it from Open games @online", asy
 }) => {
   await withTwoPages(browser, async (hostPage, guestPage) => {
     const { code } = await hostLobby(hostPage);
-    const open = hostPage.getByRole("checkbox", { name: /Open game/ });
+    const open = hostPage.getByRole("checkbox", { name: "List in open games" });
     await open.click();
     await expect(open).toBeChecked();
     await shot(hostPage, "host-open-lobby");
@@ -45,9 +45,9 @@ test("a host opens a lobby and a stranger joins it from Open games @online", asy
       code,
       { timeout: 30_000 }
     );
-    await expect(hostPage.getByText("Waiting for opponent…")).toBeHidden();
+    await expect(hostPage.getByText("Open seat", { exact: true })).toBeHidden();
     await expect(
-      hostPage.getByRole("checkbox", { name: /Open game/ })
+      hostPage.getByRole("checkbox", { name: "List in open games" })
     ).toBeHidden();
   });
 });
@@ -57,14 +57,14 @@ test("a host who leaves takes the lobby off Open games @online", async ({
 }) => {
   await withTwoPages(browser, async (hostPage, guestPage) => {
     const { code } = await hostLobby(hostPage);
-    await hostPage.getByRole("checkbox", { name: /Open game/ }).click();
+    await hostPage.getByRole("checkbox", { name: "List in open games" }).click();
 
     await guestPage.goto("/");
     await new OnlinePage(guestPage).signIn();
     const listed = await listedInOpenGames(guestPage, code);
 
     await hostPage.getByRole("button", { name: "Leave" }).click();
-    await hostPage.getByRole("button", { name: "Keep it open" }).click();
+    await hostPage.getByRole("button", { name: "Keep open" }).click();
     await expect(listed).toBeHidden({ timeout: 15_000 });
   });
 });
@@ -83,10 +83,12 @@ test("a host who abandons the lobby closes it for the guest @online", async ({
     await hostPage.getByRole("button", { name: "Leave" }).click();
     await expect(hostPage.getByTestId("leave-lobby-dialog")).toBeVisible();
     await shot(hostPage, "host-abandon-dialog");
-    await hostPage.getByRole("button", { name: "Abandon" }).click();
+    await hostPage.getByRole("button", { name: "Close lobby" }).click();
 
     await expect(hostPage).toHaveURL(/\/$/, { timeout: 15_000 });
-    await expect(guestPage.getByText("This lobby has closed.")).toBeVisible({
+    await expect(
+      guestPage.getByRole("heading", { name: "Lobby closed" })
+    ).toBeVisible({
       timeout: 15_000,
     });
   });

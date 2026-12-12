@@ -9,7 +9,6 @@ import {
   cx,
   HudButton,
   Notice,
-  Section,
 } from "../componentWarehouse/HudKit";
 import { errorText } from "../../errorText";
 
@@ -124,24 +123,28 @@ export function InviteFriendsPanel({
   code: string;
   friends: FriendRow[];
 }) {
+  const [open, setOpen] = useState(false);
   const accepted = friends.filter((row) => row.kind === "friend");
   return (
-    <Section title="Invite a friend" bodyClassName="flex flex-col gap-3">
-      {accepted.length === 0 ? (
-        <p className="font-hud-body text-hud-base text-hud-dim">
-          No friends yet.{" "}
-          <Link to="/friends" className="text-hud-gold underline">
-            Add friends
-          </Link>{" "}
-          to invite them straight into your lobby.
-        </p>
-      ) : (
-        <FriendInviteList
-          friends={accepted}
-          send={(friend) => sendMatchInvite({ fromUid: me, toUid: friend.uid, code })}
-        />
-      )}
-    </Section>
+    <>
+      <HudButton aria-expanded={open} onClick={() => { setOpen(!open); }}>Invite friend</HudButton>
+      <div hidden={!open} className="w-full">
+        {accepted.length === 0 ? (
+          <p className="font-hud-body text-hud-base text-hud-dim">
+            No friends yet.{" "}
+            <Link to="/friends" className="text-hud-gold underline">
+              Add friends
+            </Link>{" "}
+            to invite them straight into your lobby.
+          </p>
+        ) : (
+          <FriendInviteList
+            friends={accepted}
+            send={(friend) => sendMatchInvite({ fromUid: me, toUid: friend.uid, code })}
+          />
+        )}
+      </div>
+    </>
   );
 }
 
