@@ -1,0 +1,71 @@
+.mn-death {
+  --arena-gap: clamp(12px, 1.5vw, 22px);
+  --arena-pad: clamp(14px, 1.9vw, 28px);
+}
+.mn-death-columns, .mn-death-right { display: grid; gap: var(--arena-gap); align-content: start; }
+.mn-death-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.mn-death .hud-slab, .mn-death-arena { padding: var(--arena-pad); }
+.mn-death .hud-slab { min-width: 0; }
+.mn-death h2 {
+  font: 400 clamp(22px, 2.1vw, 30px)/1.2 Anton, sans-serif;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.mn-death-picks { max-height: clamp(185px, 45dvh, 550px); overflow-y: auto; }
+.mn-death-picks .mn-pick[aria-pressed=true] .mn-swap { color: var(--mint); border-color: var(--mint); }
+.mn-death-arena {
+  min-height: clamp(235px, 32dvh, 420px);
+  display: grid;
+  align-content: end;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: #102430;
+}
+.mn-death-arena::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 8%, #06111adb 80%, #06111a);
+}
+.mn-death-arena h2 { margin-bottom: 3px; }
+.mn-death-arena:has(.mn-death-seats)::before {
+  background: linear-gradient(150deg, #06111ac9, #06111a80 62%, #06111aef);
+}
+.mn-death-seats { display: grid; gap: 7px; overflow-wrap: anywhere; }
+.mn-death-seats > div { display: flex; gap: 10px; align-items: baseline; }
+.mn-death-seats dt {
+  flex: 0 0 54px;
+  font: 700 17px/1.2 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.mn-death-seats dd { font-weight: 700; }
+.mn-death-seats span { color: var(--mist); font-weight: 500; }
+.mn-death .mn-difficulty button { flex: 1; padding-inline: 5px; }
+@media (max-width: 699px) {
+  .mn-death-columns { grid-template-columns: minmax(0, 1fr); }
+  .mn-death h2 { font-size: 20px; margin-bottom: 8px; }
+  .mn-death-picks { max-height: 31dvh; }
+  .mn-death-picks .mn-pick { padding-block: 7px; }
+  .mn-death-arena { min-height: 150px; }
+  .mn-death-seats { font-size: 15px; }
+  .mn-death-seats dt { flex-basis: 44px; }
+}
+@media (max-height: 520px) {
+  .mn-library.mn-death { --arena-pad: 10px 12px; --arena-gap: 8px; padding-block: 8px; }
+  .mn-death .mn-library-head { margin-bottom: 8px; }
+  .mn-death h2 { font-size: 18px; margin-bottom: 6px; }
+  .mn-death .mn-button, .mn-death + [data-scroll-cover] .mn-button { min-height: 36px; }
+  .mn-death-picks { max-height: 36dvh; }
+  .mn-death-picks .mn-pick { padding: 5px 2px; gap: 7px; }
+  .mn-death-picks .mn-lineup { width: 65px; }
+  .mn-death-picks .mn-pick-copy strong, .mn-death-seats dt { font-size: 16px; }
+  .mn-death-picks small, .mn-death-seats { font-size: 14px; }
+  .mn-death-arena { min-height: 112px; }
+  .mn-death-seats { gap: 2px; }
+  .mn-death-seats dt { flex-basis: 45px; }
+}

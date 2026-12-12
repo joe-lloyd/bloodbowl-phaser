@@ -18,17 +18,17 @@ export interface PickerProps {
   random?: (candidates: Team[]) => void;
 }
 
-function PickCard({
+export function PickCard({
   team,
   picked,
-  issues,
+  issues = [],
   chip,
   onPick,
 }: {
   team: Team;
   picked: boolean;
-  issues: string[];
-  chip: string;
+  issues?: string[];
+  chip?: string;
   onPick: () => void;
 }) {
   const value = Math.round(calculateTeamValue(team) / 1000);
@@ -49,7 +49,7 @@ function PickCard({
         </small>
       </span>
       {issues.length > 0 ? (
-        <Chip tone="blood">{chip}</Chip>
+        <Chip tone="blood">{chip ?? issues[0]}</Chip>
       ) : (
         <span className="mn-swap">{picked ? "Picked" : "Pick"}</span>
       )}
