@@ -1,10 +1,14 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { deleteTeam, getTeamById } from "../../../game/managers/TeamManager";
 import { calculateTeamValue, type Team } from "../../../types/Team";
-import { hudButtonClass } from "../componentWarehouse/HudKit";
+import { mustAdvance } from "../../../game/progression/progression";
+import { getTeamMode } from "../../../game/rules/teamLifecycle";
+import { errorText } from "../../errorText";
+import { HudButton, hudButtonClass, Notice } from "../componentWarehouse/HudKit";
 import { TeamLineup } from "../common/TeamLineup";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
+import { LibraryDialog } from "./LibraryDialog";
 import { VenueArt } from "./SavedMatch";
 import "./cards.css";
 
@@ -51,30 +55,55 @@ export function NewTeamLink() {
 }
 
 export function TeamArt({ team, tag }: { team: Team; tag?: string | null }) {
+  const turf = useRef<HTMLSpanElement>(null);
+  const [ready, setReady] = useState(() => typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (ready || !turf.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setReady(true);
+    }, { root: turf.current.closest(".mn-main"), rootMargin: "360px 0px" });
+    observer.observe(turf.current);
+    return () => {
+      observer.disconnect();
+    };
+  }, [ready]);
   return (
     <span
+      ref={turf}
       className="mn-turf"
       style={{ borderBottomColor: numToHex(team.colors.primary) }}
     >
-      <TeamLineup team={team} />
+      {ready ? <TeamLineup team={team} /> : <span className="mn-lineup" />}
       {tag && <span className="mn-tcard-tag">{tag}</span>}
     </span>
   );
+}
+
+function developmentTag(team: Team) {
+  const pending = team.pendingDevelopment ?? [];
+  if (
+    team.players.some((player) => mustAdvance(player)) ||
+    pending.some(({ kind }) =>
+      kind === "sevens-skill-selection" || kind === "advanced-league-advancement"
+    )
+  ) return "Skill pending";
+  return pending.length > 0 ? "Action pending" : null;
 }
 
 export function TeamCard({
   team,
   to,
   meta,
-  tag,
+  tag = developmentTag(team),
   onDeleted,
 }: {
   team: Team;
   to: string;
   meta: string;
-  tag: string | null;
+  tag?: string | null;
   onDeleted: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const value = Math.round(calculateTeamValue(team) / 1000);
   const roster = team.name.toLowerCase().includes(team.rosterName.toLowerCase())
     ? null
@@ -96,9 +125,9 @@ export function TeamCard({
       <button
         type="button"
         className="mn-tcard-delete"
-        onClick={() => void removeTeam(team).then((deleted) => {
-          if (deleted) onDeleted();
-        })}
+        onClick={() => {
+          setConfirming(true);
+        }}
         aria-label="Delete team"
         title={`Delete ${team.name}`}
       >
@@ -106,24 +135,81 @@ export function TeamCard({
           <path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7" />
         </svg>
       </button>
+      {confirming && (
+        <DeleteTeamDialog
+          team={team}
+          onDeleted={onDeleted}
+          onDismiss={() => {
+            setConfirming(false);
+          }}
+        />
+      )}
     </article>
   );
 }
 
-async function removeTeam(team: Team): Promise<boolean> {
-  const latest = getTeamById(team.id);
-  if (latest?.computerCoached && latest.activeCompetitionId) {
-    alert(
-      "This computer team is still playing in a competition. Delete it once the competition is over."
-    );
-    return false;
-  }
-  if (!confirm(`Delete ${team.name}? This cannot be undone.`)) return false;
-  try {
-    await deleteTeam(team.id);
-    return true;
-  } catch (reason) {
-    alert(reason instanceof Error ? reason.message : String(reason));
-    return false;
-  }
+function deletionWarning(team: Team) {
+  const pending = developmentTag(team);
+  if (pending === "Skill pending") return "You’ll lose the team and its pending skill choice.";
+  if (pending) return "You’ll lose the team and its pending development.";
+  if (team.club) return "You’ll lose the club and its career history.";
+  return getTeamMode(team) === "draft"
+    ? "You’ll lose this draft and its roster."
+    : "You’ll lose this team and its match history.";
+}
+
+function DeleteTeamDialog({
+  team,
+  onDeleted,
+  onDismiss,
+}: {
+  team: Team;
+  onDeleted: () => void;
+  onDismiss: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const title = `Delete ${team.name}?`;
+  const locked = team.computerCoached && team.activeCompetitionId;
+  const remove = async () => {
+    setBusy(true);
+    try {
+      const latest = getTeamById(team.id);
+      if (latest?.computerCoached && latest.activeCompetitionId) {
+        setError("This computer team is still playing in a competition.");
+        return;
+      }
+      await deleteTeam(team.id);
+      onDismiss();
+      onDeleted();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <LibraryDialog
+      label={title}
+      onDismiss={() => {
+        if (!busy) onDismiss();
+      }}
+    >
+      <h2>{title}</h2>
+      <p className="my-4">
+        {locked
+          ? "This computer team is playing in a competition. You can delete it when the competition ends."
+          : deletionWarning(team)}
+      </p>
+      {error && <Notice tone="bad" role="alert" className="mb-4">{error}</Notice>}
+      <div className="flex flex-wrap justify-between gap-2">
+        <HudButton disabled={busy} onClick={onDismiss}>Keep team</HudButton>
+        {!locked && (
+          <HudButton variant="danger" disabled={busy} onClick={() => void remove()}>
+            {busy ? "Deleting…" : "Delete team"}
+          </HudButton>
+        )}
+      </div>
+    </LibraryDialog>
+  );
 }

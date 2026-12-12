@@ -194,7 +194,7 @@
   color: var(--mist);
 }
 
-.mn-tabs :is(a, button):hover {
+.mn-tabs :where(a, button):hover {
   color: #f1ebdd;
 }
 

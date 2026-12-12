@@ -134,3 +134,74 @@
   .mn-tcard-meta { font-size: 13px; }
   .mn-tcard-delete { width: 36px; height: 36px; }
 }
+
+.mn-library-dialog {
+  margin: auto;
+  width: min(94vw, 550px);
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-top: 4px solid var(--amber);
+  border-radius: 7px;
+  padding: clamp(16px, 2.4vw, 30px);
+  color: var(--paper);
+  background: linear-gradient(130deg, #173342, #0d202d);
+  text-align: left;
+}
+.mn-library-dialog::backdrop { background: #020b14cc; backdrop-filter: blur(4px); }
+.mn-library-dialog header { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.mn-library-dialog h2 { font: 400 clamp(23px, 2vw, 30px)/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-library-dialog table { width: 100%; margin-top: 16px; }
+.mn-library-dialog :is(th,td) { padding: 9px; border-bottom: 1px solid var(--edge); }
+.mn-library-dialog th { font: 700 16px/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; background: #1d3c4d; }
+.mn-library-dialog td:first-child { color: var(--mist); white-space: nowrap; }
+.mn-catalogue-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 235px) minmax(0, 220px) minmax(0, 320px) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.mn-catalogue-filters .hud-field { min-width: 0; width: 100%; text-overflow: ellipsis; }
+.mn-computer-card, .mn-computer-card .mn-tcard-body { display: flex; flex-direction: column; }
+.mn-computer-card .mn-tcard-body { flex: 1; }
+.mn-computer-actions { display: grid; gap: 8px; margin-top: auto; padding-top: 8px; }
+.mn-computer-counts::before { content: "· "; }
+.mn-computer-card summary {
+  cursor: pointer;
+  font: 700 16px/1.2 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  color: var(--mist);
+  padding-block: 10px;
+}
+.mn-computer-card summary:hover { color: var(--amber); }
+@media (max-width: 699px) {
+  .mn-library-dialog :is(th,td) { padding: 8px 5px; font-size: 15px; }
+  .mn-catalogue-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mn-catalogue-filters p { grid-area: 2 / 2; justify-self: end; }
+  .mn-catalogue-filters .hud-field { padding-inline: 8px; }
+  .mn-catalogue-filters select:last-of-type {
+    grid-area: 2 / 1 / 3 / -1;
+    width: calc(100% - 96px);
+  }
+  .mn-computer-counts { display: block; }
+  .mn-computer-counts::before { content: none; }
+  .mn-computer-card summary { font-size: 14px; }
+  .mn-library .mn-computer-card .mn-button { padding-inline: 5px; font-size: 15px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .mn-library-dialog { padding: 12px 18px; }
+  .mn-library-dialog table { margin-top: 8px; }
+  .mn-library-dialog :is(th,td) { padding: 5px 8px; font-size: 15px; }
+  .mn-catalogue-filters { margin-bottom: 8px; }
+  .mn-catalogue-filters .hud-field { min-height: 36px; padding-block: 5px; }
+  .mn-computer-card .mn-tcard-body { padding: 6px 8px; }
+  .mn-computer-actions { grid-template-columns: 1fr 1.15fr; align-items: center; padding-top: 2px; gap: 5px; }
+  .mn-library .mn-computer-actions .mn-button { padding-inline: 3px; font-size: 14px; }
+  .mn-computer-card summary { font-size: 14px; padding-block: 5px; }
+}

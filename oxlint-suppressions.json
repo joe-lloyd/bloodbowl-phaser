@@ -3937,14 +3937,6 @@
       "count": 1
     }
   },
-  "src/ui/components/TeamManagement/ComputerTeamBrowser.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "typescript/no-misused-promises": {
-      "count": 2
-    }
-  },
   "src/ui/components/TeamManagement/PendingDevelopmentPanel.tsx": {
     "max-lines-per-function": {
       "count": 5
@@ -4600,11 +4592,6 @@
     },
     "typescript/no-misused-promises": {
       "count": 2
-    }
-  },
-  "src/ui/components/pages/SharedTeamBrowser.tsx": {
-    "typescript/prefer-nullish-coalescing": {
-      "count": 1
     }
   },
   "src/ui/components/pages/SoundTest.tsx": {
