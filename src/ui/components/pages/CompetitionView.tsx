@@ -24,7 +24,7 @@ import {
 } from "../componentWarehouse/HudKit";
 import { LeagueRounds } from "./LeagueRounds";
 import { LeaguePage } from "./LeaguePage";
-import { LeagueTeamProgress } from "./LeagueTeamProgress";
+import { SignupPage } from "./SignupPage";
 import { useCompetitionDoc } from "../competition/useCompetitionDoc";
 import { useFixtureHandlers } from "../competition/useFixtureHandlers";
 import { FixtureButtons } from "../competition/FixtureButtons";
@@ -32,7 +32,6 @@ import { FixtureCard } from "../competition/FixtureCard";
 import { EntrantsSection } from "../competition/EntrantsSection";
 import { StandingsTable } from "../competition/StandingsTable";
 import { RoundStatus } from "../competition/RoundStatus";
-import { SignupPanel } from "../competition/SignupPanel";
 import {
   SimulatedResults,
   SimulateRoundTools,
@@ -198,21 +197,16 @@ function TournamentSchedule({ competition, renderActions, renderCard, children }
 
 function CompetitionPage(props: CompetitionProps & { error: string | null }) {
   const { competition, error } = props;
-  const signups = competition.status === "draft" && competition.online;
-  if (competition.type === "league" && !signups) return <Season {...props} />;
-  const champion =
-    competition.type === "tournament"
-      ? competition.entrants.find((entrant) => entrant.id === competition.championEntrantId)
-      : undefined;
+  if (competition.status === "draft" && competition.online) {
+    return <SignupPage {...props} back={allCompetitionsLink(competition.type)} />;
+  }
+  if (competition.type === "league") return <Season {...props} />;
+  const champion = competition.entrants.find((entrant) => entrant.id === competition.championEntrantId);
   return (
     <PageShell width="wide">
       <PageHeader
         back={allCompetitionsLink(competition.type)}
-        subtitle={
-          competition.type === "tournament"
-            ? competition.format.replace("-", " ")
-            : undefined
-        }
+        subtitle={competition.format.replace("-", " ")}
         title={competition.name}
         actions={<Chip>{STATUS_LABEL[competition.status]}</Chip>}
       />
@@ -224,14 +218,7 @@ function CompetitionPage(props: CompetitionProps & { error: string | null }) {
           </span>
         </Panel>
       )}
-      {signups ? (
-        <>
-          <LeagueTeamProgress competition={competition} />
-          <SignupPanel competition={competition} uid={props.uid ?? null} onChange={props.setCompetition} onError={props.setError} />
-        </>
-      ) : (
-        <Season {...props} />
-      )}
+      <Season {...props} />
       {error && (
         <Notice tone="bad" role="alert">
           {error}
