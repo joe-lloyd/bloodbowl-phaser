@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Title } from "../componentWarehouse/HudTitle";
+import { CoachAvatar } from "../menu/MenuNav";
 import { useNavigate } from "react-router-dom";
 import type { Invite, LobbyInvite } from "../../../boundary/social";
 import { competitionPath } from "../../../competition/types";
 import { acceptLobbyInvite, dismissInvite } from "../../../firebase/invites";
 import { inviteId } from "../../../social/friends";
 import { errorText } from "../../errorText";
-import { type InviteRow, useInvites } from "../../hooks/useSocial";
+import { useInvites } from "../../hooks/useSocial";
 import { cx, HudButton, Notice, Panel } from "../componentWarehouse/HudKit";
 
 interface InviteText {
@@ -15,22 +15,22 @@ interface InviteText {
   accept: string;
 }
 
-function inviteText({ invite, fromName }: InviteRow): InviteText {
+function inviteText(invite: Invite): InviteText {
   switch (invite.kind) {
     case "match":
       return {
-        line: `${fromName} invited you to a match`,
+        line: "invited you to a match",
         accept: "Join",
       };
     case "fixture":
       return {
         label: invite.competitionName,
-        line: `${fromName} is waiting in your fixture lobby`,
+        line: "is waiting in your fixture lobby",
         accept: "Join",
       };
     case "competition":
       return {
-        line: `${fromName} invited you to ${invite.competitionName}`,
+        line: `invited you to ${invite.competitionName}`,
         accept: "View",
       };
   }
@@ -98,7 +98,8 @@ export function InviteInbox({
         <InviteCard
           key={inviteId(row.invite)}
           kind={row.invite.kind}
-          text={inviteText(row)}
+          fromName={row.fromName}
+          text={inviteText(row.invite)}
           busy={busy || invites.joining}
           onAccept={() => {
             invites.accept(row.invite);
@@ -118,12 +119,14 @@ export function InviteInbox({
 }
 
 function InviteCard({
+  fromName,
   kind,
   text,
   busy,
   onAccept,
   onDecline,
 }: {
+  fromName: string;
   kind: Invite["kind"];
   text: InviteText;
   busy: boolean;
@@ -136,10 +139,10 @@ function InviteCard({
       className="flex flex-wrap items-center justify-between gap-3 p-4 text-left"
       data-testid={`${kind}-invite`}
     >
-      <span className="min-w-0">
-        <Title level="row" as="span" className="block">
-          {text.line}
-        </Title>
+      <CoachAvatar name={fromName} />
+      <span className="min-w-0 flex-1 break-words leading-tight">
+        <strong className="block">{fromName}</strong>
+        <span className="text-hud-sm text-hud-dim">{text.line}</span>
         {text.label && (
           <span className="block text-hud-sm text-hud-dim">{text.label}</span>
         )}

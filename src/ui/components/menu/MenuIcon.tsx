@@ -1,5 +1,4 @@
 const PATHS = {
-  join: <path d="M14 4h5v16h-5M10 8l4 4-4 4M4 12h10" />,
   screen: (
     <>
       <rect x="3" y="4" width="18" height="12" rx="1.5" />
