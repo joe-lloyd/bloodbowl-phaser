@@ -6,6 +6,7 @@ import type {
   CompetitionDoc,
   CompetitionFixture,
   CompetitionType,
+  TournamentDoc,
 } from "../../../competition/types";
 import { useAuth } from "../../hooks/useAuth";
 import { useNow } from "../../hooks/useSocial";
@@ -22,6 +23,7 @@ import {
   Section,
 } from "../componentWarehouse/HudKit";
 import { LeagueRounds } from "./LeagueRounds";
+import { LeaguePage } from "./LeaguePage";
 import { LeagueTeamProgress } from "./LeagueTeamProgress";
 import { useCompetitionDoc } from "../competition/useCompetitionDoc";
 import { useFixtureHandlers } from "../competition/useFixtureHandlers";
@@ -31,7 +33,6 @@ import { EntrantsSection } from "../competition/EntrantsSection";
 import { StandingsTable } from "../competition/StandingsTable";
 import { RoundStatus } from "../competition/RoundStatus";
 import { SignupPanel } from "../competition/SignupPanel";
-import { LeagueOffSeason } from "../competition/LeagueOffSeason";
 import {
   SimulatedResults,
   SimulateRoundTools,
@@ -112,7 +113,7 @@ function RoundList({
   );
 }
 
-function Season({ competition, setCompetition, setError, uid }: CompetitionProps) {
+function Season({ competition, setCompetition, setError, uid, error }: CompetitionProps & { error: string | null }) {
   const now = useNow(60_000);
   const fixtures = useFixtureHandlers({ competition, setCompetition, setError, uid });
   const renderActions = ({ fixture, home, away }: BracketFixtureContext) => (
@@ -129,48 +130,76 @@ function Season({ competition, setCompetition, setError, uid }: CompetitionProps
       onSimulate={fixtures.simulateRound}
     />
   );
-  const roundRobin = competition.type === "league" || competition.format === "round-robin";
+  const entrants = (
+    <EntrantsSection
+      competition={competition}
+      organizer={!!uid && competition.organizerUid === uid}
+      now={now}
+      onChange={setCompetition}
+      onError={setError}
+    />
+  );
+  const status = <RoundStatus competition={competition} now={now} />;
+  const results = <SimulatedResults results={fixtures.simulation.simulated} />;
+  if (competition.type === "league") {
+    return (
+      <LeaguePage
+        league={competition}
+        handlers={fixtures.handlers}
+        error={error}
+        entrants={entrants}
+        status={status}
+        results={results}
+        tools={simulateTools}
+      >
+        <LeagueRounds competition={competition} renderActions={renderActions} renderCompactFixture={renderCard} nextRoundTools={simulateTools} />
+      </LeaguePage>
+    );
+  }
   return (
     <>
-      <RoundStatus competition={competition} now={now} />
-      {competition.status === "active" && (
-        <EntrantsSection
-          competition={competition}
-          organizer={!!uid && competition.organizerUid === uid}
-          now={now}
-          onChange={setCompetition}
-          onError={setError}
-        />
-      )}
-      {roundRobin && <StandingsTable competition={competition} />}
-      {competition.type === "league" ? (
-        <LeagueRounds competition={competition} renderActions={renderActions} renderCompactFixture={renderCard} nextRoundTools={simulateTools} />
-      ) : (
-        <Section title={isBracket(competition) ? "Bracket" : "Schedule"}>
-          {simulateTools}
-          {isBracket(competition) ? (
-            <>
-              <TournamentBracket
-                fixtures={competition.fixtures.filter((fixture) => !fixture.thirdPlace)}
-                entrants={competition.entrants}
-                championEntrantId={competition.championEntrantId}
-                renderActions={renderActions}
-                fallback={<RoundList competition={competition} renderCard={renderCard} />}
-              />
-              <ThirdPlaceGame competition={competition} renderCard={renderCard} />
-            </>
-          ) : (
-            <RoundList competition={competition} renderCard={renderCard} />
-          )}
-        </Section>
-      )}
-      <SimulatedResults results={fixtures.simulation.simulated} />
+      {status}
+      {competition.status === "active" && entrants}
+      {competition.format === "round-robin" && <StandingsTable competition={competition} />}
+      <TournamentSchedule competition={competition} renderActions={renderActions} renderCard={renderCard}>
+        {simulateTools}
+      </TournamentSchedule>
+      {results}
     </>
+  );
+}
+
+function TournamentSchedule({ competition, renderActions, renderCard, children }: {
+  competition: TournamentDoc;
+  renderActions: (context: BracketFixtureContext) => React.ReactNode;
+  renderCard: (fixture: CompetitionFixture) => React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Section title={isBracket(competition) ? "Bracket" : "Schedule"}>
+      {children}
+      {isBracket(competition) ? (
+        <>
+          <TournamentBracket
+            fixtures={competition.fixtures.filter((fixture) => !fixture.thirdPlace)}
+            entrants={competition.entrants}
+            championEntrantId={competition.championEntrantId}
+            renderActions={renderActions}
+            fallback={<RoundList competition={competition} renderCard={renderCard} />}
+          />
+          <ThirdPlaceGame competition={competition} renderCard={renderCard} />
+        </>
+      ) : (
+        <RoundList competition={competition} renderCard={renderCard} />
+      )}
+    </Section>
   );
 }
 
 function CompetitionPage(props: CompetitionProps & { error: string | null }) {
   const { competition, error } = props;
+  const signups = competition.status === "draft" && competition.online;
+  if (competition.type === "league" && !signups) return <Season {...props} />;
   const champion =
     competition.type === "tournament"
       ? competition.entrants.find((entrant) => entrant.id === competition.championEntrantId)
@@ -195,12 +224,11 @@ function CompetitionPage(props: CompetitionProps & { error: string | null }) {
           </span>
         </Panel>
       )}
-      {competition.type === "league" && (
-        <LeagueOffSeason league={competition} onChange={props.setCompetition} uid={props.uid} />
-      )}
-      <LeagueTeamProgress competition={competition} />
-      {competition.status === "draft" && competition.online ? (
-        <SignupPanel competition={competition} uid={props.uid ?? null} onChange={props.setCompetition} onError={props.setError} />
+      {signups ? (
+        <>
+          <LeagueTeamProgress competition={competition} />
+          <SignupPanel competition={competition} uid={props.uid ?? null} onChange={props.setCompetition} onError={props.setError} />
+        </>
       ) : (
         <Season {...props} />
       )}

@@ -95,6 +95,8 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     await expect(rival.getByTestId("round-status")).toContainText("Round 1 is open until", { timeout: 30_000 });
     await shot(organizer, "organizer-round-one");
 
+    await organizer.getByRole("tab", { name: "Rounds" }).click();
+    await rival.getByRole("tab", { name: "Rounds" }).click();
     await playUntilTheyMeet(organizer, { alpha, bravo });
     await shot(organizer, "organizer-open-round");
     await shot(rival, "rival-open-round");

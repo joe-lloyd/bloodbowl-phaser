@@ -76,7 +76,7 @@ export function EntrantsSection({
             key={entrant.id}
             entrant={entrant}
             overdue={overdue.has(entrant.id)}
-            action={actionFor({ entrant, overdue, organizer })}
+            action={competition.status === "active" ? actionFor({ entrant, overdue, organizer }) : null}
             onAct={(action) => {
               act(entrant, action);
             }}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { LobbyInvite } from "../../../boundary/social";
 import { fixtureInOpenRound } from "../../../competition/schedule";
 import type {
@@ -30,6 +31,7 @@ interface FixtureProps {
   home: CompetitionEntrant;
   away: CompetitionEntrant;
   handlers: FixtureHandlers;
+  foldScore?: boolean | undefined;
 }
 
 const isComputer = (entrant: CompetitionEntrant) => !!entrant.computerCoached;
@@ -59,16 +61,23 @@ function ComputerGame({ competition, fixture, home, away, handlers }: FixturePro
   );
 }
 
-function ResultEntry({ competition, fixture, home, away, handlers }: FixtureProps) {
+function ResultEntry({ competition, fixture, home, away, handlers, foldScore }: FixtureProps) {
+  const [open, setOpen] = useState(false);
+  if (foldScore && !open) {
+    return <HudButton size="sm" onClick={() => { setOpen(true); }}>Record result</HudButton>;
+  }
   return (
-    <ReportResultForm
-      competition={competition}
-      fixture={fixture}
-      home={home}
-      away={away}
-      onRecorded={handlers.onRecorded}
-      onError={handlers.onError}
-    />
+    <div className="mn-result-entry">
+      {foldScore && <HudButton size="sm" onClick={() => { setOpen(false); }}>Cancel</HudButton>}
+      <ReportResultForm
+        competition={competition}
+        fixture={fixture}
+        home={home}
+        away={away}
+        onRecorded={handlers.onRecorded}
+        onError={handlers.onError}
+      />
+    </div>
   );
 }
 
@@ -87,7 +96,8 @@ function ComputerOpponent(props: FixtureProps) {
   );
 }
 
-function HumanGame({ competition, fixture, home, away, handlers }: FixtureProps) {
+function HumanGame(props: FixtureProps) {
+  const { competition, fixture, home, away, handlers } = props;
   const invite = handlers.joinInvite(fixture);
   const playsIn = plays(competition, home, handlers.uid) || plays(competition, away, handlers.uid);
   return (
@@ -109,7 +119,7 @@ function HumanGame({ competition, fixture, home, away, handlers }: FixtureProps)
           </>
         )}
       </div>
-      <ResultEntry competition={competition} fixture={fixture} home={home} away={away} handlers={handlers} />
+      <ResultEntry {...props} />
     </>
   );
 }
@@ -128,7 +138,7 @@ export function FixtureButtons(props: Omit<FixtureProps, "home" | "away"> & {
   if (!home || !away || !handlers.mayReport(fixture)) return null;
   if (!fixtureInOpenRound(competition, fixture))
     return <p className="font-hud-body text-hud-sm text-hud-mute">{waitingForRound(competition, fixture)}</p>;
-  const sides = { competition, fixture, home, away, handlers };
+  const sides = { ...props, home, away };
   if (isComputer(home) && isComputer(away)) return <ComputerGame {...sides} />;
   if (isComputer(home) || isComputer(away)) return <ComputerOpponent {...sides} />;
   return <HumanGame {...sides} />;

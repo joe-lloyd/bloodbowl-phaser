@@ -81,6 +81,13 @@ for (const device of [
       await back.click();
       await expect(page).toHaveURL(/\/leagues\/progress$/);
 
+      const next = page.getByTestId("league-next");
+      await expect(next).toContainText("Gouged Eye Grinders v Karak Hammers");
+      const nextBox = await next.boundingBox();
+      const standings = await page.getByRole("table", { name: "Standings", exact: true }).boundingBox();
+      expect(fixtureValue(nextBox).y).toBeLessThan(fixtureValue(standings).y);
+      const development = page.getByRole("tab", { name: "Development" });
+      await development.click();
       const yours = page.getByTestId("league-your-teams");
       await expect(yours.getByRole("listitem")).toHaveCount(2);
       const hammers = yours
@@ -91,11 +98,6 @@ for (const device of [
         yours.getByRole("listitem").filter({ hasText: "Gouged Eye Grinders" })
       ).toHaveCount(0);
 
-      const yoursBox = await yours.boundingBox();
-      const standings = await page
-        .getByRole("heading", { name: "Standings", exact: true })
-        .boundingBox();
-      expect(fixtureValue(yoursBox).y).toBeLessThan(fixtureValue(standings).y);
       await expectNoSideways(page);
       await shot(page, `${device.label}-1-league-your-teams.png`);
 
@@ -123,7 +125,8 @@ for (const device of [
         .click();
       await page.getByRole("button", { name: "Back to the league" }).click();
       await expect(page).toHaveURL(/\/leagues\/progress$/);
-      await expect(page.getByTestId("league-your-teams")).toBeVisible();
+      await development.click();
+      await expect(yours).toBeVisible();
     });
   });
 }
