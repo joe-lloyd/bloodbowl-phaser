@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import type { CompetitionType, TournamentFormat } from "../../../competition/types";
+import { fitRounds } from "../../../game/rules/seasonFormat";
 import { SEVENS_RULESET_LABELS, type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import { GAME_TYPE_LABELS, GAME_TYPES, type GameType, isGameType } from "../../../game/variants/gameTypes";
 import type { SeasonFormat } from "../../../types/Team";
@@ -61,6 +62,8 @@ function PitchField({ value, onChange, onMix }: {
 
 export function LocalPitches(props: Pick<GameTypeMixPickerProps, "scope" | "rounds" | "value" | "onChange">) {
   const [mix, setMix] = useState(false);
+  const { value, rounds } = props;
+  const draft = value.kind === "order" && value.gameTypes.length < rounds ? fitRounds(value, rounds) : value;
   return (
     <>
       <PitchField
@@ -73,7 +76,7 @@ export function LocalPitches(props: Pick<GameTypeMixPickerProps, "scope" | "roun
       />
       {mix && (
         <div className="mn-setup-mix">
-          <GameTypeMixPicker {...props} open={GAME_TYPES} />
+          <GameTypeMixPicker {...props} value={draft} open={GAME_TYPES} />
         </div>
       )}
     </>

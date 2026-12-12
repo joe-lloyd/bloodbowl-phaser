@@ -161,10 +161,16 @@ it.each([8, 32])("fills a %i-team computer league in the chosen pitch order", as
   click(button("Set order"));
   click(gameTypeToggle("Beach Bowl"));
   click(button("3 Entrants"));
+  click(button("+ Add computer team"));
+  click(button("+ Add computer team"));
+  click(button("1 Format"));
+  click(roundChoice(1, "Beach Bowl"));
+  click(button("3 Entrants"));
   click(button("Fill league with computer teams"));
   const league = await generatedLeague();
   expect(league.entrants).toHaveLength(size);
-  expect(league.fixtures.find((fixture) => fixture.round === 3)?.gameType).toBe("beach-bowl");
+  const pitches = [1, 2, 3].map((round) => league.fixtures.find((fixture) => fixture.round === round)?.gameType);
+  expect(pitches).toEqual(["beach-bowl", "street-bowl", "beach-bowl"]);
   expect(league.entrants.every((team) => team.computerCoached)).toBe(true);
   expect(new Set(league.entrants.map((team) => team.name)).size).toBe(size);
   expect(new Set(league.entrants.map((team) => team.rosterName)).size).toBe(

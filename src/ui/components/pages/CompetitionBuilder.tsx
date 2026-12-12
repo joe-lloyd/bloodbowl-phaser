@@ -219,7 +219,7 @@ function LocalCompetitionBuilder({
         <LocalPitches
           scope={type}
           rounds={pitchRounds}
-          value={gameFormat}
+          value={chosenFormat}
           onChange={(next, nextInvolved) => {
             const nextBuild = teamBuildType(nextInvolved);
             setGameFormat(next);
