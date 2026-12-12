@@ -35,7 +35,6 @@ export function EditorTabs(props: Props) {
   const [tab, setTab] = useState<Tab>(props.initial);
   const tabs = TABS.filter((id) => id !== "Squads" || team.club);
   const panels = {
-    Players: props.players,
     Hire: props.hire,
     Staff: props.staff,
     Details: props.details,
@@ -54,8 +53,11 @@ export function EditorTabs(props: Props) {
       <div className="mn-editor-grid">
         <div role="tabpanel" className="min-w-0" id={tabId + "-panel"} aria-labelledby={hudTabId(tabId, tab)}>
           <fieldset className="min-w-0" disabled={props.disabled}>
-            <div hidden={tab !== "Players"}>{props.pending}</div>
-            {panels[tab]}
+            <div hidden={tab !== "Players"}>
+              {props.pending}
+              {props.players}
+            </div>
+            {tab !== "Players" && panels[tab]}
           </fieldset>
         </div>
 
