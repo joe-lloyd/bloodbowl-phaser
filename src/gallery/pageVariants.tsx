@@ -238,6 +238,8 @@ const cloudLeague = () => at(CLOUD_LEAGUE);
 const hub = routed("/leagues");
 
 const COMPETITIONS = competitionPages("Lists", [
+  { id: "page-all", title: "All competitions", view: routed("/competitions") },
+  { id: "page-finished", title: "Finished competitions", view: routed("/competitions/finished") },
   { id: "page-leagues", title: "Leagues", view: hub },
   { id: "page-leagues-empty", title: "None yet", prepare: nothing, view: hub },
   {

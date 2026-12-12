@@ -49,7 +49,11 @@ function finishedSeason() {
 async function openFinishedLeague(page: Page) {
   await page.goto("/build-team");
   await seedLeagueStorage(page, finishedSeason());
-  await page.goto("/leagues/off-season");
+  await page.goto("/competitions");
+  await page.getByRole("link", { name: "Finished", exact: true }).click();
+  const season = page.getByRole("link", { name: /Reikland League/ });
+  await expect(season).toContainText("Season complete · Altdorf Reavers · 6 pts");
+  await season.click();
   await expect(page.getByRole("heading", { name: "Season end", exact: true })).toBeVisible();
 }
 
