@@ -357,12 +357,16 @@ export class GameplayInteractionController {
         this.onSquareHovered(gridX, gridY);
       }
     } else {
-      this.lastHoverGrid = null;
-      this.clearRollPreviews();
-      this.pitch.clearHover();
-      if (!this.isBusy && !this.routeHeld) this.pitch.clearPath();
-      this.eventBus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
+      this.leavePitch();
     }
+  }
+
+  public leavePitch(): void {
+    if (!this.lastHoverGrid) return;
+    this.lastHoverGrid = null;
+    this.clearRollPreviews();
+    if (!this.isBusy && !this.routeHeld) this.pitch.clearPath();
+    this.eventBus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
   }
 
   private getGridFromPointer(
@@ -604,6 +608,7 @@ export class GameplayInteractionController {
   }
 
   clearRollPreviews(): void {
+    this.pitch.clearHover();
     this.targetRollPreview = null;
     this.targetAnchor = null;
     this.eventBus.emit(GameEventNames.UI_TargetRollPreview, null);

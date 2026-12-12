@@ -4,6 +4,8 @@ import {
   GameConfig,
   TRAPDOOR_SQUARES,
 } from "../../config/GameConfig";
+import { groundName, hatchSquare, pitchLabel, strokeLeg, type SquareFocus } from "./pitchFocus";
+import type { Bench } from "./venue/backdrop";
 import { isOnPitch } from "../rules/pitchSquares";
 import { type Frame, type Span, blockOf, noMansLand } from "../rules/frames";
 import {
@@ -195,15 +197,47 @@ export class Pitch {
     this.clearTargets("otherCoach", false, square);
   }
 
-  public highlightHoverSquare(gridX: number, gridY: number): void {
+  public highlightHoverSquare(gridX: number, gridY: number, focus?: SquareFocus): void {
     this.clearHover();
-    if (!isOnPitch({ x: gridX, y: gridY })) return;
-    const cursor = this.diamond(
-      { x: gridX, y: gridY },
-      { color: 0xffffff, alpha: 0.08 }
-    );
-    cursor.setStrokeStyle(2, 0xffffff, 0.85);
+    const square = { x: gridX, y: gridY };
+    if (!isOnPitch(square)) return;
+    const target = focus?.kind === "target";
+    const color = target ? 0xffc14c : 0xffffff;
+    const cursor = this.diamond(square, { color, alpha: target ? 0.2 : 0.08 });
+    cursor.setStrokeStyle(target ? 4 : 2, color, 0.95);
     cursor.setName("hover_cursor");
+    if (target) {
+      const label = pitchLabel(this.readout, square, { layer: "target_label", text: focus.label });
+      this.markerSquares.set(label, square);
+    } else if (focus?.kind === "empty" && this.inTackleZone(square)) {
+      this.container.add(hatchSquare(this.scene, square));
+      const label = pitchLabel(this.readout, square, { layer: "marked_label", text: "Marked" });
+      this.markerSquares.set(label, square);
+    }
+  }
+
+  private inTackleZone(square: GridPosition): boolean {
+    return this.container.getAll("name", "tackle_zone").some((tile) =>
+      sameSquare(square, this.markerSquares.get(tile) ?? null)
+    );
+  }
+
+  public inspectGround(square: GridPosition, benches: readonly Bench[], touch = false): boolean {
+    this.clearLayer("ground_label");
+    const marked = touch && this.inTackleZone(square);
+    const text = groundName(square, benches) ?? (marked ? "Marked" : null);
+    if (!text || this.readout.list.some((item) =>
+      (item.name === "target_label" || item.name === "marked_label") &&
+      sameSquare(square, this.markerSquares.get(item) ?? null)
+    )) return false;
+    const label = pitchLabel(this.readout, square, { layer: "ground_label", text });
+    const hatch = marked ? hatchSquare(this.scene, square) : null;
+    if (hatch) this.container.add(hatch.setName("ground_label"));
+    if (touch) this.scene.time.delayedCall(2000, () => {
+      label.destroy();
+      hatch?.destroy();
+    });
+    return true;
   }
 
   public clearHighlights(): void {
@@ -453,29 +487,13 @@ export class Pitch {
 
   private movementDot(step: GridPosition, rolls: RerollableRoll[]): void {
     const local = gridToPixel(step.x, step.y);
+    const roll = rolls.find((r) => sameSquare(step, r.square));
     let color = 0xffffff;
-    let radius = 6;
-    const roll = rolls.find(
-      (r) => r.square.x === step.x && r.square.y === step.y
-    );
-    if (roll?.type === "rush") {
-      color = 0xffff00;
-      radius = 8;
-    }
-    if (roll?.type === "dodge") {
-      color = 0xff0000;
-      radius = 8;
-    }
-
-    const dot = this.scene.add.ellipse(
-      local.x,
-      local.y,
-      radius * 2.4,
-      radius * 1.2,
-      color
-    );
+    if (roll?.type === "rush") color = 0xffd24b;
+    if (roll?.type === "dodge") color = 0xff7455;
+    const dot = this.diamond(step, { color, alpha: 1, inset: roll ? 0.39 : 0.42 });
     dot.setName("path_dot");
-    dot.setStrokeStyle(2, 0x000000);
+    dot.setStrokeStyle(2, 0x09131a);
     this.readout.add(dot);
     const parts = rolls
       .filter((r) => r.square.x === step.x && r.square.y === step.y)
@@ -561,6 +579,9 @@ export class Pitch {
 
   public clearHover(): void {
     this.clearLayer("hover_cursor");
+    this.clearLayer("marked_square");
+    this.clearLayer("marked_label");
+    this.clearLayer("target_label");
   }
 
   public drawPassZones(ranges: Map<string, { x: number; y: number }[]>): void {
@@ -776,17 +797,4 @@ export class Pitch {
     this.container.destroy();
     this.readout.destroy();
   }
-}
-
-function strokeLeg(
-  graphics: Phaser.GameObjects.Graphics,
-  leg: { from: GridPosition; to: GridPosition; color: number }
-): void {
-  const a = gridToPixel(leg.from.x, leg.from.y);
-  const b = gridToPixel(leg.to.x, leg.to.y);
-  graphics.lineStyle(4, leg.color, 0.8);
-  graphics.beginPath();
-  graphics.moveTo(a.x, a.y);
-  graphics.lineTo(b.x, b.y);
-  graphics.strokePath();
 }

@@ -226,7 +226,7 @@ function StatusRow({ status }: { status: StatusView }) {
     <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
       <span data-testid="player-status" className="inline-flex">
         <Chip tone={status.status === PlayerStatus.RESERVE ? "neutral" : "bad"}>
-          {status.status}
+          {status.status === PlayerStatus.KO ? "Knocked out" : status.status}
         </Chip>
       </span>
       {status.injuries.length > 0 && (

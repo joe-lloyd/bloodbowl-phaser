@@ -89,9 +89,13 @@ export class SidelineTerrace {
       });
     };
     object.on("pointerover", show);
-    object.on("pointerdown", show);
-    object.on("pointerout", () => {
-      bus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
+    type StaffPress = [pointer: Phaser.Input.Pointer, x: number, y: number, event: { stopPropagation(): void }];
+    object.on("pointerdown", (...press: StaffPress) => {
+      press[3].stopPropagation();
+      show();
+    });
+    object.on("pointerout", (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.wasTouch) bus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
     });
   }
 
