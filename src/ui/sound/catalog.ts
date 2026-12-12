@@ -1,6 +1,12 @@
 import { combine, noiseBurst, noiseSweep, tone, type PlaybackUnit } from "./synth";
 
 export type SoundName =
+  | "select"
+  | "step"
+  | "turn"
+  | "invalid"
+  | "skill"
+  | "reroll"
   | "diceRoll"
   | "blockImpact"
   | "pushback"
@@ -51,7 +57,23 @@ const entry = (
 const pickDiceRollTapCount = (): number =>
   3 + Math.floor(Math.random() * 3);
 
+function cue(name: SoundName, label: string, gap: number) {
+  return entry({
+    name, label,
+    samples: name === "step" ? sounds("step-1", "step-2", "step-3") : sounds(name),
+    priority: 5,
+    minRetriggerMs: gap,
+    build: (ctx, dest) => tone(ctx, dest, { freq: 660, decay: 0.1, gain: 0.12 }),
+  });
+}
+
 export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
+  select: cue("select", "Select player", 120),
+  step: cue("step", "Footwork", 85),
+  turn: cue("turn", "New turn", 600),
+  skill: cue("skill", "Skill", 450),
+  reroll: cue("reroll", "Reroll", 450),
+  invalid: cue("invalid", "Invalid placement", 250),
   diceRoll: entry({
     name: "diceRoll",
     samples: sounds("dice-roll-1", "dice-roll-2", "dice-roll-3"),
@@ -433,6 +455,8 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
 
 export const CATALOG_ENTRIES: SoundCatalogEntry[] = Object.values(CATALOG);
 
-export const SAMPLE_URLS: readonly string[] = CATALOG_ENTRIES.flatMap(
-  (entry) => entry.samples
-);
+export const clacks = sounds("dice-clack-1", "dice-clack-2", "dice-clack-3");
+export const SAMPLE_URLS = [
+  ...CATALOG_ENTRIES.flatMap((item) => item.samples),
+  ...clacks, ...sounds("tap", "coin"),
+];

@@ -20,7 +20,8 @@ import { GamePage } from "./pages/GamePage";
 import { KickoffPlaygroundPage } from "./pages/KickoffPlaygroundPage";
 import { ComputerPlayPage } from "./pages/ComputerPlayPage";
 import { OnlinePlayPage } from "./pages/OnlinePlayPage";
-import { type ReactElement } from "react";
+import { mountAudio } from "./sound/SoundManager";
+import { type ReactElement, useEffect } from "react";
 import { EventBus } from "../services/EventBus";
 import { useAuth } from "./hooks/useAuth";
 import { useCoachPresence } from "./hooks/useSocial";
@@ -53,6 +54,7 @@ function withTeamLibrary(page: ReactElement): ReactElement {
 }
 
 export function App({ eventBus }: AppProps) {
+  useEffect(mountAudio, []);
   return (
     <BrowserRouter>
       <CoachPresence />

@@ -1,15 +1,21 @@
 import { type SoundName } from "./catalog";
 
 export const BINDING_LABELS: Record<SoundName, string[]> = {
+  select: ["PlayerSelected"],
+  step: ["PlayerMoved", "PlayerPlaced", "PlayerStoodUp"],
+  turn: ["TurnStarted"],
+  skill: ["SkillTriggered"],
+  reroll: ["RerollUsed"],
+  invalid: ["PlacementInvalid", "Skill failed"],
   diceRoll: ["DiceRoll"],
-  blockImpact: ["BlockDiceRolled"],
+  blockImpact: ["BlockResultChosen", "PlayerPushedIntoWall"],
   pushback: ["PlayerPushedIntoCrowd"],
-  knockdown: ["PlayerKnockedDown"],
+  knockdown: ["PlayerKnockedDown", "BombExploded"],
   kickoff: ["BallKicked"],
-  ballBounce: ["BallScattered"],
-  catch: ["CatchSucceeded"],
+  ballBounce: ["BallScattered", "BallHitWall"],
+  catch: ["CatchSucceeded", "BallPickup", "PassIntercepted"],
   fumble: ["CatchFailed", "BallPickup (failed)", "PassFumbled"],
-  pass: ["PassAttempted"],
+  pass: ["PassAttempted", "Jump", "Throw teammate"],
   turnoverWhistle: ["Turnover"],
   touchdown: ["Touchdown"],
   koInjury: [

@@ -1,12 +1,12 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
 import { useNavigate } from "react-router-dom";
 import { EventBus } from "../../../services/EventBus";
-import { SoundManager } from "../../sound/SoundManager";
 import { SoundSuite } from "../../sound/SoundSuite";
 import { CATALOG_ENTRIES } from "../../sound/catalog";
 import { BINDING_LABELS } from "../../sound/bindingLabels";
-import { useSoundSettings } from "../../sound/useSoundSettings";
+import { SoundToggle } from "../hud/SoundToggle";
+import { appSound } from "../../sound/SoundManager";
 import {
   HudButton,
   PageHeader,
@@ -19,35 +19,16 @@ interface SoundTestProps {
 }
 
 export const SoundTest: React.FC<SoundTestProps> = ({ eventBus }) => {
-  const managerRef = useRef<SoundManager | null>(null);
-  const suiteRef = useRef<SoundSuite | null>(null);
-  const settings = useSoundSettings();
+  const suite = useMemo(() => new SoundSuite(eventBus, appSound), [eventBus]);
   const navigate = useNavigate();
 
-  const getManager = () => {
-    if (!managerRef.current) {
-      managerRef.current = new SoundManager();
-      suiteRef.current = new SoundSuite(eventBus, managerRef.current);
-      void managerRef.current.init();
-    }
-    return managerRef.current;
-  };
-
   useEffect(() => {
+    appSound.setScene("silent");
     return () => {
-      suiteRef.current?.dispose();
-      managerRef.current?.dispose();
+      appSound.stop();
+      appSound.setScene("menu");
     };
   }, []);
-
-  const handleStop = () => {
-    getManager().stop();
-  };
-
-  const handlePlaySound = (name: (typeof CATALOG_ENTRIES)[number]["name"]) => {
-    getManager();
-    suiteRef.current?.play(name);
-  };
 
   const handleBack = () => {
     navigate("/");
@@ -61,37 +42,24 @@ export const SoundTest: React.FC<SoundTestProps> = ({ eventBus }) => {
       />
 
       <Section title="Sound Settings" bodyClassName="flex flex-col gap-4">
-        <label className="flex items-center gap-3 font-hud-body text-hud-base text-hud-bone">
-          <input
-            type="checkbox"
-            className="hud-check"
-            checked={settings.muted}
-            onChange={(e) => {
-              settings.setMuted(e.target.checked);
+        <SoundToggle />
+        <div className="flex flex-wrap gap-2">
+          {(["menu", "drive", "pressure"] as const).map((scene) => (
+            <HudButton
+              key={scene}
+              onClick={() => {
+                appSound.setScene(scene);
+              }}
+            >
+              {{ menu: "Menu", drive: "Drive", pressure: "Final turns" }[scene]}
+            </HudButton>
+          ))}
+          <HudButton
+            variant="danger"
+            onClick={() => {
+              appSound.stop();
             }}
-          />
-          Mute all sound effects
-        </label>
-        <label className="flex flex-col gap-2 font-hud-body text-hud-base text-hud-bone">
-          Volume: {Math.round(settings.volume * 100)}%
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={settings.volume}
-            onChange={(e) => {
-              settings.setVolume(Number(e.target.value));
-            }}
-            className="w-full max-w-md accent-hud-gold"
-          />
-        </label>
-        <p className="font-hud-body text-hud-sm text-hud-dim">
-          Persisted to localStorage; applied live to every suite sound below,
-          including sound already playing.
-        </p>
-        <div>
-          <HudButton variant="danger" onClick={handleStop}>
+          >
             Stop All
           </HudButton>
         </div>
@@ -118,7 +86,7 @@ export const SoundTest: React.FC<SoundTestProps> = ({ eventBus }) => {
                 size="sm"
                 className="shrink-0"
                 onClick={() => {
-                  handlePlaySound(sound.name);
+                  suite.play(sound.name);
                 }}
               >
                 Play
