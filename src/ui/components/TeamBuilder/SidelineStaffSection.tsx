@@ -150,10 +150,13 @@ function StaffCounter({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="hud-label">
-        {label}
-        {price.amount != null && ` (${formatGold(price.amount)})`}
-      </span>
+      <div>
+        <span className="hud-label">
+          {label}
+          {price.amount != null && ` (${formatGold(price.amount)})`}
+        </span>
+        {locked && <p className="text-hud-sm text-hud-dim">Locked after the first match</p>}
+      </div>
       <div className="flex h-11 items-center justify-between rounded-hud border border-white/10 bg-black/35 pl-3 pr-1">
         <span className="font-hud-display text-hud-lg">{count}</span>
         <span className="flex gap-1">

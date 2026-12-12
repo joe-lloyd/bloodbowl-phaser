@@ -1,0 +1,44 @@
+.mn-hires table { table-layout: fixed; }
+.mn-hires th:first-child { width: 43%; }
+.mn-hires th:last-child { width: 28%; }
+.mn-hires :is(td, th):not(:first-child) { text-align: center; }
+.mn-hire-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  font-weight: 700;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.mn-hire-name:hover { color: var(--amber); }
+.mn-hire-name span:last-child { color: var(--mist); margin-left: auto; }
+.mn-hire-info {
+  background: #071722;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.mn-hires .mn-button { min-width: 76px; min-height: 38px; }
+.mn-shell .mn-hires .mn-button:disabled {
+  background: transparent;
+  color: var(--mist);
+  text-transform: none;
+  border-color: transparent;
+  letter-spacing: 0;
+  line-height: 1.25;
+  padding: 3px;
+  opacity: 1;
+  white-space: normal;
+}
+@media (max-width: 639px) {
+  .mn-editor .mn-hires :is(td, th) { padding-inline: 3px; }
+  .mn-editor .mn-hires th { letter-spacing: .04em; }
+  .mn-hires th:first-child { width: 44%; }
+  .mn-hires th:last-child { width: 25%; }
+  .mn-hire-name { font: 600 16px/1.1 "Barlow Condensed", sans-serif; gap: 3px; }
+  .mn-hires .mn-button { min-width: 58px; min-height: 44px; }
+  .mn-hires .mn-button:disabled { font-size: 14px; }
+}

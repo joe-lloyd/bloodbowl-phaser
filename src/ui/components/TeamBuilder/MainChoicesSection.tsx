@@ -53,6 +53,9 @@ export function MainChoicesSection({
           locked={saving || active}
           onChange={onChange}
         />
+        {active && !team.club && (
+          <p className="text-hud-sm text-hud-dim sm:col-span-3">{rosterLockReason(team, active)}</p>
+        )}
         <div className="sm:col-span-3">
           <AdvancementModeSelector team={team} onChange={onChange} />
         </div>

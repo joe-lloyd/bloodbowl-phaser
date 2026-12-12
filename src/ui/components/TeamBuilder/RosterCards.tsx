@@ -1,12 +1,14 @@
 import type { MouseEvent } from "react";
 import type { Player } from "../../../types/Player";
-import type { Team } from "../../../types/Team";
+import { playsNextGame, type Team } from "../../../types/Team";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { PlayerPortrait } from "../common/PlayerPortrait";
+import { rosterLabel } from "./rosterLabel";
 import { Panel } from "../componentWarehouse/HudKit";
 import { RosterRowMenu, type RosterActions } from "./RosterRowMenu";
-import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
-import { CardHead, CardNumber, SkillList, StatBoxes } from "./playerCard";
+import { DragGrip, PlayerBadges, PlayerName, RosterTotal } from "./rosterParts";
+import { CardNumber } from "./playerCard";
+import { STAT_LABELS, statValues } from "./statHeaders";
 import type { SlideTarget } from "./slideDrag";
 
 export interface RosterViewProps {
@@ -25,49 +27,38 @@ interface CardProps {
   index: number;
 }
 
-function CardTop({ view, player, slot }: CardProps) {
-  return (
-    <CardHead
-      lead={<CardNumber value={slot} />}
-      portrait={<PlayerPortrait rosterName={view.team.rosterName} positionName={player.positionName} colors={view.team.colors} appearance={appearanceOf(player, view.team.rosterName)} size={40} />}
-      title={
-        <>
-          <PlayerName player={player} onOpen={view.actions.onOpenPlayer} />
-          <PlayerBadges player={player} />
-        </>
-      }
-      sub={<>{player.positionName} · {player.spp} SPP</>}
-      end={
-        <>
-          <span className="flex-none text-right font-hud-label text-hud-base font-bold text-hud-gold" data-testid="player-value">
-            <PlayerValue team={view.team} player={player} />
-          </span>
-          <RosterRowMenu team={view.team} player={player} actions={view.actions} />
-        </>
-      }
-    />
-  );
-}
-
-function PlayerCard(props: CardProps) {
-  const { view, player, slot, index } = props;
+function PlayerCard({ view, player, slot, index }: CardProps) {
+  const { team } = view;
   return (
     <div
       data-slide-index={index}
       data-testid={`roster-row-${String(slot)}`}
-      className="grid cursor-pointer grid-cols-[minmax(0,1fr)_40px] border-b border-white/[0.06] bg-hud-slab transition-colors hover:bg-white/[0.03]"
-      title="Open player details"
+      className="mn-roster-player"
       onClick={(event) => {
         view.onRowClick(event, player);
       }}
     >
-      <div className="grid min-w-0 gap-2 py-2.5 pl-2 pr-1">
-        <CardTop {...props} />
-        <StatBoxes stats={player.stats} />
-        <SkillList skills={player.skills} />
+      <div className="mn-roster-person">
+        <PlayerPortrait rosterName={team.rosterName} positionName={player.positionName} colors={team.colors} appearance={appearanceOf(player, team.rosterName)} size={36} />
+        <div>
+          <div className="flex flex-wrap items-center gap-x-1.5">
+            <span data-slot-number>{slot}</span>
+            <PlayerName player={player} onOpen={view.actions.onOpenPlayer} />
+            <strong className="mn-spp text-hud-sm">{player.spp} SPP</strong>
+            <PlayerBadges player={player} />
+            {!playsNextGame(team, player) && <span className="text-hud-sm text-hud-dim">Not in TV</span>}
+          </div>
+          {rosterLabel(player).name !== player.positionName && (
+            <div className="text-hud-sm text-hud-dim">{player.positionName}</div>
+          )}
+        </div>
       </div>
-      <div className="flex items-center justify-center border-l border-white/5">
-        <DragGrip name={player.playerName} target={{ index, onMove: view.onMove }} />
+      <RosterRowMenu team={team} player={player} actions={view.actions} />
+      <DragGrip name={player.playerName} target={{ index, onMove: view.onMove }} />
+      <div className="mn-roster-attributes">
+        {statValues(player.stats).map((value, stat) => (
+          <span key={stat}>{STAT_LABELS[stat]} <b>{value}</b></span>
+        ))}
       </div>
     </div>
   );
