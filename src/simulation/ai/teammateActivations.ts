@@ -43,7 +43,7 @@ import {
 } from "./chance";
 import { teamShare } from "./threatTargets";
 import { type Route, movesLeft, routesFor, withTeamReroll } from "./routes";
-import { blockFrom, struckValue, targetValue } from "./blockActivations";
+import { blockFrom, hitValue, struckValue, targetValue } from "./blockActivations";
 import { memoOn, serialOf } from "./boardMemo";
 import { type Context, gamble, threats, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
@@ -293,7 +293,7 @@ function carrierSketch(c: Context, mate: Player, at: Square): number {
   const goal = toGoal(board, at);
   if (goal === 0) return w.touchdown;
   const stand = carrierStanding(c, at) - carrierStanding(c, mate.gridPosition);
-  const runs = c.available.has(mate.id) && goal <= mate.stats.MA + 2;
+  const runs = c.available.has(mate.id) && goal <= nextTurnReach(mate);
   return runs ? Math.max(stand, w.touchdown * SKETCHED_RUN) : stand;
 }
 
@@ -421,7 +421,7 @@ function landedBlitz({ c, mate, at, carrier }: ReceiverLandingArgs): number {
     from: at,
     blitz: true,
   });
-  return gamble(c, 1 - hit.attackerDown, hit.knockdown * targetValue(c, landed, carrier));
+  return gamble(c, 1 - hit.attackerDown, hitValue(c, hit, targetValue(c, landed, carrier)));
 }
 
 interface Descent {

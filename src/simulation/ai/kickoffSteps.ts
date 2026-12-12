@@ -1,5 +1,5 @@
 import type { Candidate } from "../candidates";
-import { blockFrom, targetValue } from "./blockActivations";
+import { blockFrom, hitValue, targetValue } from "./blockActivations";
 import {
   type FieldPlayer as Player,
   type Square,
@@ -33,7 +33,7 @@ function firstBlock({ c }: KickoffGround, player: Player, at: Square): number {
     .map((target) => {
       const odds = blockFrom({ c, attacker: player, target, from: at });
       return (
-        odds.knockdown * targetValue(c, player, target) -
+        hitValue(c, odds, targetValue(c, player, target)) -
         odds.attackerDown * (c.turnover + c.w.ownDown)
       );
     });

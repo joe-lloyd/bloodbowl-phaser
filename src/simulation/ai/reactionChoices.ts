@@ -1,3 +1,4 @@
+import { blockPools, expectedBlock } from "./blockStrength";
 import {
   type FieldPlayer as Player,
   type Square,
@@ -28,7 +29,6 @@ import {
   type Chance,
   CERTAIN,
   IMPOSSIBLE,
-  blockOdds,
   d6,
   passRoll,
   rollChance,
@@ -117,32 +117,37 @@ function pileDrives(c: Context, pending: Reaction): boolean | null {
   return foul > placedProne + dropped + blitzLeft(c, attacker);
 }
 
-function knockedDown(c: Context, attacker: Player, carrier: Player): Chance {
-  const { board } = c;
+interface ThreatenedPlayer {
+  attacker: Player;
+  defender: Player;
+}
+
+function losesBallOrFalls(
+  board: Context["board"],
+  { attacker, defender }: ThreatenedPlayer,
+  stage: "declared" | "relocated" = "declared"
+): Chance {
   const active = board.gs.getState().activePlayer;
   const replacement =
     active?.blockReplacement ??
     BLOCK_REPLACEMENTS.find((r) => r === active?.action);
-  if (replacement) return replacementDown(replacement, attacker, carrier);
+  if (replacement) return replacementDown(replacement, attacker, defender);
   if (active?.action !== "block" && active?.action !== "blitz") return 0;
   const analysis = validator.analyzeBlock({
     attacker,
-    defender: carrier,
+    defender,
     allPlayers: board.everyone,
     activeTeamId: attacker.teamId,
   });
-  return blockOdds({
-    dice: analysis.diceCount,
-    attackerPicks: !analysis.isUphill,
+  const matchup = { attacker, defender, blitz: active.action === "blitz" };
+  const odds = expectedBlock({
+    pools: blockPools(matchup, analysis, stage),
     reroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId)
       ? teamRerollWorks(attacker)
       : 0,
-    faces: blockFaces(board, {
-      attacker,
-      defender: carrier,
-      blitz: active.action === "blitz",
-    }),
-  }).knockdown;
+    faces: blockFaces(board, matchup),
+  });
+  return odds.knockdown + odds.strip;
 }
 
 function dumpOffCompletes(c: Context, passer: Player, receiver: Player) {
@@ -170,7 +175,7 @@ function dumpsOff(c: Context, pending: Reaction): boolean | null {
   const receiver = ours(c, dumpOffTarget(passer, c.board.everyone)?.receiver?.id);
   if (!receiver) return false;
   const kept = dumpOffCompletes(c, passer, receiver);
-  return kept > 1 - knockedDown(c, attacker, passer);
+  return kept > 1 - losesBallOrFalls(c.board, { attacker, defender: passer });
 }
 
 function hitsAndRuns(c: Context, pending: Reaction): boolean | null {
@@ -255,8 +260,8 @@ function slips(c: Context, pending: Reaction): boolean | null {
   const board = projectBoard(c.board, [{ player: self, at: to }]);
   const moved = board.ours.find((p) => p.id === self.id) ?? self;
   return (
-    knockedDown({ ...c, board }, attacker, moved) <
-    knockedDown(c, attacker, self)
+    losesBallOrFalls(board, { attacker, defender: moved }, "relocated") <
+    losesBallOrFalls(c.board, { attacker, defender: self })
   );
 }
 

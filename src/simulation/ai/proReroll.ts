@@ -3,26 +3,12 @@ import { PRO_TARGET } from "../../game/skills";
 import { type Candidate } from "../candidates";
 import { type BlockOdds, type Chance, d6 } from "./chance";
 import { type PendingOf, best } from "./decisionPicks";
-import { type BlockFaces, DIE_FACES, pickedFaceOdds } from "./wrestle";
-
-export function keptType(
-  types: readonly BlockResultType[],
-  rank: (type: BlockResultType) => number,
-  attackerPicks: boolean
-): BlockResultType | null {
-  let kept: BlockResultType | null = null;
-  for (const type of types) {
-    const better = attackerPicks
-      ? kept === null || rank(type) > rank(kept)
-      : kept === null || rank(type) < rank(kept);
-    if (better) kept = type;
-  }
-  return kept;
-}
+import { type BlockFaces, DIE_FACES, diceOutcomes, keptType, pickedFaceOdds } from "./wrestle";
 
 export interface DiceWorth {
   faces: BlockFaces;
   gain: number;
+  stripGain: number;
   loss: number;
   attackerPicks: boolean;
 }
@@ -34,7 +20,8 @@ function worthOf(types: readonly BlockResultType[], worth: DiceWorth): number {
   const kept = keptOf(types, worth);
   if (kept === null) return 0;
   const face = worth.faces[kept];
-  return face.knockdown * worth.gain - (face.attackerDown ? worth.loss : 0);
+  const gain = face.knockdown * worth.gain + (face.strip ?? 0) * worth.stripGain;
+  return gain - (face.attackerDown ? worth.loss : 0);
 }
 
 const rerolled = (types: readonly BlockResultType[], index: number) =>
@@ -86,18 +73,6 @@ function brawls(types: readonly BlockResultType[], worth: DiceWorth): boolean {
   return falls || brawlerGain(types, worth) > 0;
 }
 
-const outcomesByDice = new Map<number, BlockResultType[][]>();
-
-function diceOutcomes(dice: number): BlockResultType[][] {
-  const known = outcomesByDice.get(dice);
-  if (known) return known;
-  let outcomes: BlockResultType[][] = [[]];
-  for (let i = 0; i < dice; i++)
-    outcomes = outcomes.flatMap((rolled) => DIE_FACES.map((face) => [...rolled, face]));
-  outcomesByDice.set(dice, outcomes);
-  return outcomes;
-}
-
 interface BrawlerOddsArgs {
   worth: DiceWorth;
   dice: number;
@@ -107,19 +82,19 @@ interface BrawlerOddsArgs {
 
 export function brawlerBlockOdds({ worth, dice, reroll }: BrawlerOddsArgs): BlockOdds {
   const fresh = pickedFaceOdds(worth.faces, dice, worth.attackerPicks);
-  const outcomes = diceOutcomes(Math.max(1, dice));
-  const odds = { knockdown: 0, attackerDown: 0 };
+  const outcomes = diceOutcomes(dice, worth.faces);
+  const odds = { knockdown: 0, strip: 0, attackerDown: 0 };
   const add = (types: readonly BlockResultType[], weight: number, open: Chance) => {
     const kept = keptOf(types, worth);
     if (kept === null) return;
     const face = worth.faces[kept];
     const again = face.attackerDown ? open : 0;
+    odds.strip += weight * (again * fresh.strip + (1 - again) * (face.strip ?? 0));
     odds.knockdown += weight * (again * fresh.knockdown + (1 - again) * face.knockdown);
     odds.attackerDown +=
       weight * (again * fresh.attackerDown + (face.attackerDown ? 1 - again : 0));
   };
-  const weight = 1 / outcomes.length;
-  for (const types of outcomes) {
+  for (const { types, weight } of outcomes) {
     const index = brawled(types);
     if (index === -1 || !brawls(types, worth)) add(types, weight, reroll);
     else

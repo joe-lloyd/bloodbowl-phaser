@@ -22,6 +22,7 @@ import { type PushLanding, pushLandingAt } from "../../game/rules/pitchSquares";
 import {
   blockFaces,
   chooserFaces,
+  keptType,
   defenderWrestles,
   takesWrestle,
 } from "./wrestle";
@@ -47,7 +48,7 @@ import { apothecaryChoice } from "./healingChoices";
 import { foulAssistChoice, interceptionChoice } from "./actionChoices";
 import { oneOffReaction } from "./measureChoices";
 import { type Valuer } from "./playerWorth";
-import { keptType, proPick } from "./proReroll";
+import { proPick } from "./proReroll";
 
 const USE_REROLL = "use-reroll";
 
@@ -97,6 +98,7 @@ function proChoice({ price, matchup, faces, pending, candidates }: ProArgs) {
     {
       faces,
       gain: targetValue(c, attacker, defender),
+      stripGain: c.w.ballLoss,
       loss: c.turnover + c.w.ownDown,
       attackerPicks: attackerPicks(pending),
     },

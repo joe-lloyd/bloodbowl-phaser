@@ -1,3 +1,4 @@
+import { blockPools, expectedBlock } from "./blockStrength";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -13,7 +14,7 @@ import {
   hasCondition,
   hasTackleZone,
 } from "../../types/Player";
-import { type Chance, blockOdds, d6, dodgeOut } from "./chance";
+import { type Chance, d6, dodgeOut } from "./chance";
 import { type BlockFaces, blockFaces, immovable } from "./wrestle";
 import { loneBlitzerStrip, reachesGoal } from "./latePlans";
 import { pace, reliability } from "./threatTargets";
@@ -57,11 +58,11 @@ function hitOn(board: Board, chomper: Player, hitter: Player): Hit {
   });
   const matchup = { attacker: hitter, defender: chomper, blitz: true };
   const faces = blockFaces(board, matchup);
+  const pools = blockPools(matchup, hit);
   const odds = (movable: boolean) =>
     reliability(hitter) *
-    blockOdds({
-      dice: hit.diceCount,
-      attackerPicks: !hit.isUphill,
+    expectedBlock({
+      pools,
       reroll: 0,
       faces: freeingFaces(faces, movable),
     }).knockdown;

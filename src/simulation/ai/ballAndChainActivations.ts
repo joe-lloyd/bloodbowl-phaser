@@ -10,7 +10,7 @@ import { DIRS, toCardinalIndex } from "../../game/operations/throwInTemplate";
 import { blockDiceForStrength } from "../../game/validators/BlockValidator";
 import type { Context } from "./activationContext";
 import type { Activation } from "./activations";
-import { blockFrom, targetValue } from "./blockActivations";
+import { blockFrom, hitValue, targetValue } from "./blockActivations";
 import { type Chance, blockOdds, casualtyChance, chain } from "./chance";
 import { movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
@@ -59,7 +59,7 @@ function hitOpponent(swing: Swing, at: Square, target: Player): Lurch {
   const fanatic = { ...swing.fanatic, gridPosition: at };
   const odds = blockFrom({ c, attacker: swing.fanatic, target, from: at });
   return {
-    gain: odds.knockdown * targetValue(c, fanatic, target),
+    gain: hitValue(c, odds, targetValue(c, fanatic, target)),
     turnover: odds.attackerDown,
     onward: 1 - odds.attackerDown,
     to: target.gridPosition,

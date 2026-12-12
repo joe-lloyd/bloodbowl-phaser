@@ -4,7 +4,7 @@ import { hasSkill, SkillType } from "../../types/Skills";
 import { canSecureBall } from "../../game/rules/secureBall";
 import { type Context, gamble, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
-import { blockFrom, targetValue } from "./blockActivations";
+import { blockFrom, hitValue, targetValue } from "./blockActivations";
 import {
   type Board,
   canCarry,
@@ -186,8 +186,8 @@ function multipleBlockActivations(c: Context, player: Player): Activation[] {
       });
       const down = 1 - (1 - first.attackerDown) * (1 - second.attackerDown);
       const value =
-        first.knockdown * targetValue(c, player, firstTarget) +
-        second.knockdown * targetValue(c, player, secondTarget) -
+        hitValue(c, first, targetValue(c, player, firstTarget)) +
+        hitValue(c, second, targetValue(c, player, secondTarget)) -
         down * (c.turnover + c.w.ownDown) -
         feedingCost({
           c: c,
