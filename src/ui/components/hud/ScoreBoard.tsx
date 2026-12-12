@@ -7,8 +7,10 @@ import { teamRerollsLeft } from "../../../game/teamRerolls";
 import { kitOf } from "../../../game/presentation/kits";
 import { GameConfig } from "../../../config/GameConfig";
 import { activeLayout } from "../../../game/variants/activeMatch";
-import { playOrderAfter, type Rotation } from "../../../game/seating";
+import { playOrderAfter, seatOf, type Rotation } from "../../../game/seating";
 import { type ScoreView, SeatScoreBoard, type TeamRow } from "./SeatScoreBoard";
+
+const SEATS = ["North", "East", "South", "West"] as const;
 
 const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
@@ -25,14 +27,17 @@ function readScoreView(): ScoreView | null {
   const state = gs.getState();
   const online = getActiveOnlineMatch();
   const seated = gs.getTeams();
+  const seatName = (id: string) =>
+    seated.length === 4 ? SEATS[seatOf(gs.getSeating(), id).index] : null;
   const { spend } = state.turn;
   const rotation: Rotation = state.turn.isHalf2 ? -1 : 1;
   const rows = Object.keys(state.score)
     .map((teamId) => gs.getTeam(teamId))
-    .filter((t): t is NonNullable<typeof t> => !!t)
+    .filter((t): t is NonNullable<typeof t> => t != null)
     .map((team) => ({
       id: team.id,
       name: team.name,
+      seat: seatName(team.id),
       roster: team.rosterName,
       color: hexColor(kitOf(seated, team.id).primary),
       score: state.score[team.id] ?? 0,
@@ -103,155 +108,95 @@ export function ScoreBoard({
   if (activeLayout().frames.length !== 2)
     return <SeatScoreBoard view={view} compact={compact} />;
 
-  if (compact) {
-    const slim = (row: TeamRow, mirrored: boolean) => (
-      <div
-        key={row.id}
-        className={`hud-slab relative flex min-w-0 items-center gap-2 px-2.5 py-1 ${
-          mirrored ? "flex-row-reverse" : ""
-        }`}
-        style={{
-          [mirrored ? "borderRight" : "borderLeft"]: `4px solid ${row.color}`,
-        }}
-      >
-        <span className="min-w-0 flex-1 truncate font-hud-label text-hud-base font-bold uppercase leading-none tracking-[0.03em] text-hud-bone">
-          {row.name}
-        </span>
-        <span
-          data-testid={`rerolls-${row.id}`}
-          className="whitespace-nowrap font-hud-display text-hud-sm leading-none text-hud-gold"
-        >
-          RR {row.rerolls}
-          {row.freeRerolls > 0 ? `+${String(row.freeRerolls)}` : ""}
-        </span>
-        <span className="font-hud-display text-hud-2xl leading-none text-hud-bone">
-          {row.score}
-        </span>
-        {row.id === activeTeamId && (
-          <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-[3px] bg-hud-gold"
-          />
-        )}
-      </div>
-    );
-    return (
-      <div
-        data-testid="scoreboard"
-        className="grid w-full max-w-[520px] grid-cols-[1fr_52px_1fr] pointer-events-auto animate-hud-in"
-      >
-        {rows[0] && slim(rows[0], false)}
-        <div className="flex flex-col items-center justify-center border-y border-hud-gold/30 bg-hud-sunk/95">
-          <span className="hud-label text-hud-2xs">Half</span>
-          <span className="font-hud-display text-hud-lg leading-none text-hud-gold">
-            {half}
-          </span>
-        </div>
-        {rows.slice(1).map((row) => slim(row, true))}
-      </div>
-    );
-  }
-
-  const side = (row: TeamRow, mirrored: boolean) => {
-    const active = row.id === activeTeamId;
-    return (
-      <div
-        key={row.id}
-        className={`hud-slab relative flex min-w-0 items-center gap-3 px-3 py-1.5 ${
-          mirrored ? "flex-row-reverse text-right" : ""
-        }`}
-        style={{
-          [mirrored ? "borderRight" : "borderLeft"]: `5px solid ${row.color}`,
-          backgroundImage: `linear-gradient(${String(mirrored ? 270 : 90)}deg, ${row.color}38, transparent 75%)`,
-        }}
-      >
-        <div className="min-w-0 flex-1">
-          <span
-            className={`block truncate font-hud-label text-hud-lg font-bold uppercase leading-tight tracking-[0.03em] ${
-              active ? "text-hud-bone" : "text-hud-bone/70"
-            }`}
-          >
-            {row.name}
-            <span className="font-hud-body text-hud-sm font-normal normal-case tracking-normal text-hud-dim">
-              {" "}
-              ({row.roster})
-            </span>
-          </span>
-          {row.coach && (
-            <span className="block truncate font-hud-body text-hud-xs tracking-normal text-hud-gold/90">
-              <span className="sr-only">Coach </span>
-              {row.coach}
-              {row.isMe && <span className="text-hud-dim"> (you)</span>}
-            </span>
-          )}
-
-          <div
-            className={`mt-0.5 flex items-center gap-2 ${
-              mirrored ? "flex-row-reverse" : ""
-            }`}
-          >
-            <div className="flex items-center gap-1.5">
-              <span className="hud-label text-hud-2xs">Turn</span>
-              <span
-                className={`font-hud-display text-hud-base leading-none ${
-                  active ? "text-hud-bone" : "text-hud-dim"
-                }`}
-              >
-                {row.turn}
-              </span>
-              <div className="flex gap-[3px]">
-                {Array.from({ length: GameConfig.TURNS_PER_HALF }, (_, i) => (
-                  <span
-                    key={i}
-                    className={`h-2 w-2 -skew-x-12 border ${
-                      i < row.turn
-                        ? "border-hud-gold bg-hud-gold"
-                        : "border-hud-gold/40 bg-transparent"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-            <span
-              data-testid={`rerolls-${row.id}`}
-              className="whitespace-nowrap font-hud-display text-hud-lg leading-none text-hud-gold"
-            >
-              RR {row.rerolls}
-              {row.freeRerolls > 0 ? ` +${String(row.freeRerolls)}` : ""}
-              {row.bribes > 0 ? ` · Bribe ${String(row.bribes)}` : ""}
-            </span>
-          </div>
-        </div>
-        <span
-          className={`font-hud-display text-hud-3xl leading-none ${
-            active ? "text-hud-bone" : "text-hud-bone/75"
-          }`}
-        >
-          {row.score}
-        </span>
-        {active && (
-          <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-[3px] bg-hud-gold"
-          />
-        )}
-      </div>
-    );
-  };
-
   return (
     <div
       data-testid="scoreboard"
-      className="grid w-[clamp(380px,calc(100vw-38rem),620px)] grid-cols-[1fr_60px_1fr] pointer-events-auto animate-hud-in"
+      className="match-scoreboard grid pointer-events-auto animate-hud-in"
     >
-      {rows[0] && side(rows[0], false)}
-      <div className="flex flex-col items-center justify-center border-y border-hud-gold/30 bg-hud-sunk/95">
-        <span className="hud-label text-hud-2xs">Half</span>
-        <span className="font-hud-display text-hud-xl leading-none text-hud-gold">
-          {half}
-        </span>
+      {rows[0] && (
+        <ScoreSide row={rows[0]} active={rows[0].id === activeTeamId} compact={compact} />
+      )}
+      <div className="match-half flex flex-col items-center justify-center">
+        <span className="hud-label">Half</span>
+        <span className="font-hud-display leading-none text-hud-gold">{half}</span>
       </div>
-      {rows.slice(1).map((row) => side(row, true))}
+      {rows.slice(1).map((row) => (
+        <ScoreSide key={row.id} row={row} active={row.id === activeTeamId} compact={compact} mirrored />
+      ))}
+    </div>
+  );
+}
+
+function ScoreSide({
+  row, active, compact, mirrored = false,
+}: {
+  row: TeamRow;
+  active: boolean;
+  compact: boolean;
+  mirrored?: boolean;
+}) {
+  return (
+    <div
+      aria-current={active}
+      title={row.name}
+      className={`match-score-side relative flex min-w-0 items-center ${mirrored ? "flex-row-reverse text-right" : ""}`}
+      style={{
+        [mirrored ? "borderRight" : "borderLeft"]: `4px solid ${row.color}`,
+        backgroundImage: `linear-gradient(${String(mirrored ? 270 : 90)}deg, ${row.color}38, transparent 75%)`,
+      }}
+    >
+      <div className="min-w-0 flex-1">
+        <ScoreIdentity row={row} compact={compact} />
+        <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${mirrored ? "flex-row-reverse" : ""}`}>
+          {!compact && <TurnTicks turn={row.turn} />}
+          <span data-testid={`rerolls-${row.id}`} className="match-rerolls font-hud-display leading-none">
+            RR {row.rerolls}
+            {row.freeRerolls > 0 ? ` +${String(row.freeRerolls)}` : ""}
+            {row.bribes > 0 ? ` · Bribe ${String(row.bribes)}` : ""}
+          </span>
+        </div>
+      </div>
+      <span className="match-score-value font-hud-display leading-none text-white">
+        {row.score}
+      </span>
+    </div>
+  );
+}
+
+function ScoreIdentity({ row, compact }: { row: TeamRow; compact: boolean }) {
+  return (
+    <>
+      <div className="truncate font-hud-label font-bold uppercase leading-tight tracking-wide">
+        {row.name}
+        {!compact && (
+          <span className="font-hud-body text-hud-sm font-normal normal-case tracking-normal text-[#bbcfda]">
+            {" "}({row.roster})
+          </span>
+        )}
+      </div>
+      {!compact && row.coach && (
+        <span className="block truncate font-hud-body text-xs text-hud-gold">
+          <span className="sr-only">Coach </span>
+          {row.coach}{row.isMe && " (you)"}
+        </span>
+      )}
+    </>
+  );
+}
+
+function TurnTicks({ turn }: { turn: number }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="hud-label">Turn</span>
+      <span className="font-hud-display text-hud-base leading-none">{turn}</span>
+      <div className="match-turn-ticks flex gap-[3px]">
+        {Array.from({ length: GameConfig.TURNS_PER_HALF }, (_, i) => (
+          <span
+            key={i}
+            className={`h-2 w-2 -skew-x-12 border ${i < turn ? "border-[#71e2c6] bg-[#71e2c6]" : "border-[#55707f]"}`}
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -143,7 +143,8 @@ function ActionFooter({
 
       <HudButton
         data-testid="action-end-activation"
-        variant="danger"
+        variant="ghost"
+        className="end-activation"
         block
         onClick={(e) => {
           e.stopPropagation();

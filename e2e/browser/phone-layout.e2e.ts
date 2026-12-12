@@ -80,6 +80,8 @@ test("Play on a phone: the match plays on in both orientations", async ({ page }
   );
   expect(menu.x + menu.width).toBeLessThanOrEqual(390);
   expect(menu.y + menu.height).toBeLessThanOrEqual(844);
+  await page.getByTestId("end-turn").tap();
+  await expect(page.getByText("Hold to end the turn")).toBeVisible();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.getByTestId("player-chip")).toBeVisible();
   await expect

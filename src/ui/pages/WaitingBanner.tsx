@@ -48,7 +48,7 @@ export function WaitingBanner({
   if (!label || moment) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[11.5rem] z-[90] flex justify-center">
+    <div className="pointer-events-none match-notice absolute inset-x-0 z-[90] flex justify-center">
       <PitchNotice tone="gold" data-testid="waiting-banner">
         ⏳ {label}
       </PitchNotice>

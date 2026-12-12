@@ -56,13 +56,12 @@ export function ConnectionBanner({
     }
   }
   return (
-    <div className="absolute inset-x-0 top-[11.5rem] z-[93] flex justify-center pointer-events-none">
+    <div className="match-notice absolute inset-x-0 z-[93] flex justify-center pointer-events-none">
       <PitchNotice
         tone="bad"
         data-testid="connection-banner"
         role="status"
         detail={detail}
-        className="pointer-events-auto"
       >
         ⚠ {headline}
       </PitchNotice>

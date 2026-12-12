@@ -4,6 +4,7 @@ import type { Rotation } from "../../../game/seating";
 export interface TeamRow {
   id: string;
   name: string;
+  seat: string | null;
   roster: string;
   color: string;
   score: number;
@@ -62,7 +63,7 @@ function SeatRow({ row, active }: { row: TeamRow; active: boolean }) {
             active ? "text-hud-bone" : "text-hud-bone/70"
           }`}
         >
-          {active && <span aria-hidden>▶ </span>}
+          <span className="match-seat">{row.seat}</span>{" "}
           {row.name}
           {row.isMe && (
             <span className="font-hud-body text-hud-xs font-normal normal-case text-hud-dim">
@@ -73,7 +74,7 @@ function SeatRow({ row, active }: { row: TeamRow; active: boolean }) {
         </span>
         <SpentAgainst row={row} />
       </span>
-      <span className="text-right font-hud-display text-hud-lg leading-none text-hud-bone">
+      <span className="text-right font-hud-display text-hud-lg leading-none text-white">
         {row.points}
       </span>
       <span className="text-right font-hud-display text-hud-base leading-none text-hud-dim">
@@ -91,18 +92,17 @@ function SeatChip({ row, active }: { row: TeamRow; active: boolean }) {
     <Panel
       data-testid={`seat-row-${row.id}`}
       aria-current={active ? "true" : undefined}
-      className="relative flex min-w-0 max-w-[132px] flex-1 flex-col px-1.5 py-0.5"
+      className="match-seat-chip relative flex min-w-0 flex-1 flex-col"
+      title={row.name}
       style={{ borderLeft: `4px solid ${row.color}` }}
     >
       <span className="truncate font-hud-label text-hud-xs font-bold uppercase leading-tight text-hud-bone">
+        <span className="match-seat" aria-label={row.seat ?? undefined}>{row.seat?.[0]}</span>{" "}
         {row.name}
       </span>
-      <span className="whitespace-nowrap font-hud-display text-hud-sm leading-none text-hud-gold">
+      <span className="whitespace-nowrap font-hud-display leading-none text-white">
         {row.points} pts · {row.score} TD
       </span>
-      {active && (
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-hud-gold" />
-      )}
     </Panel>
   );
 }
@@ -121,7 +121,7 @@ export function SeatScoreBoard({
     return (
       <div
         data-testid="seat-scoreboard"
-        className="pointer-events-auto flex w-full max-w-[560px] gap-1 animate-hud-in"
+        className="match-seats pointer-events-auto flex w-full max-w-[520px] gap-0.5 animate-hud-in"
       >
         <Panel
           data-testid="turn-direction"
@@ -140,7 +140,7 @@ export function SeatScoreBoard({
   return (
     <Panel
       data-testid="seat-scoreboard"
-      className="pointer-events-auto w-[min(460px,calc(100vw-2rem))] animate-hud-in"
+      className="match-seats pointer-events-auto w-[min(460px,calc(100vw-2rem))] animate-hud-in"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_40px_32px_40px] items-center gap-2 border-b border-hud-gold/30 px-2.5 py-1">
         <span className="hud-label text-hud-2xs">

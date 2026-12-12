@@ -59,7 +59,7 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
         data-testid="end-turn"
         onClick={onClick}
         disabled={disabled || held}
-        className={cx(hudButtonClass("primary", "lg", true), "!px-3")}
+        className={cx(hudButtonClass("ghost", "lg", true), "end-turn !px-3")}
       >
         {label}
         <KeyBadge hotkey="shift+e" />
@@ -113,8 +113,8 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
         }}
         onClick={(e) => e.detail === 0 && onClick()}
         className={cx(
-          hudButtonClass("primary", "md", true),
-          "relative select-none flex-col !gap-0.5 overflow-hidden !px-2 py-1 [-webkit-touch-callout:none]"
+          hudButtonClass("ghost", "md", true),
+          "end-turn relative select-none flex-col !gap-0.5 overflow-hidden !px-2 py-1 [-webkit-touch-callout:none]"
         )}
       >
         <span
