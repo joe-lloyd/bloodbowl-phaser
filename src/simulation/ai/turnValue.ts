@@ -13,6 +13,7 @@ import type { Context } from "./activationContext";
 
 interface Planned {
   action: ActionType;
+  pickup: boolean;
   mates: readonly string[];
   partners: readonly string[];
   value: number;
@@ -87,6 +88,14 @@ function partnersOf({ intent }: Activation): string[] {
   return [];
 }
 
+export function takesLooseBall({ intent }: Activation): boolean {
+  if (intent.kind === "pickup" || intent.kind === "secure-ball") return true;
+  return (
+    intent.kind === "handoff" &&
+    Boolean(intent.route?.rolls.some((roll) => roll.kind === "pickup"))
+  );
+}
+
 function matesOf(plan: Activation): string[] {
   const { intent } = plan;
   const launcher = intent.kind === "handoff" ? intent.launcher : null;
@@ -118,6 +127,7 @@ export function turnOf(
       id,
       list.map((plan) => ({
         action: plan.action,
+        pickup: takesLooseBall(plan),
         mates: matesOf(plan),
         partners: partnersOf(plan),
         value: plan.value,
@@ -152,13 +162,15 @@ function resourceBits(
     .flatMap(([, list]) => list.flatMap((plan) => plan.partners))
     .filter((partner) => !without.has(partner));
   const names = new Set([...once, ...partners]);
-  return new Map([...names].map((name, index) => [name, 1 << index]));
+  return new Map([...names].map((name, index) => [name, 1 << (index + 1)]));
 }
+
+const LOOSE_BALL = 1;
 
 const spends = (id: string, plan: Planned, bits: Bits): number =>
   [id, plan.action, ...plan.partners].reduce(
     (used, name) => used | (bits.get(name) ?? 0),
-    0
+    plan.pickup ? LOOSE_BALL : 0
   );
 
 function optionsOf(id: string, list: readonly Planned[], bits: Bits) {
@@ -201,13 +213,19 @@ function kept(
 export const turnLeft = (turn: Turn, player: Player): number =>
   kept(turn, { without: new Set([player.id]), keeps: every });
 
+export const leftAfterPickup = (turn: Turn, player: Player): number =>
+  kept(turn, { without: new Set([player.id]), keeps: (p) => !p.pickup });
+
 function keptAfter(turn: Turn, plan: Activation): number {
   const used = turn.once.has(plan.action) ? plan.action : null;
+  const pickup = takesLooseBall(plan);
   const named = new Set([plan.player.id, ...matesOf(plan)]);
   return kept(turn, {
     without: new Set([plan.player.id, ...partnersOf(plan)]),
     keeps: (p) =>
-      p.action !== used && p.mates.every((mate) => !named.has(mate)),
+      !(pickup && p.pickup) &&
+      p.action !== used &&
+      p.mates.every((mate) => !named.has(mate)),
   });
 }
 
