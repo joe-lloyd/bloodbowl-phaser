@@ -47,19 +47,34 @@ def medal(x,y,z,r,m):
         crest=r*(.94 if j%12==0 else .6)
         mesh(m,[(crest*cos(a),crest*sin(a),z),(-.32*sin(a),.32*cos(a),z),(.26*cos(a),.26*sin(a),z)],[(0,1,2)])
     frame()
-def stage():
-    frame(-4.37,0,pi/2)
-    stand(-H-4,9,0,7,.38,'home',.49)
-    frame(W+4.37,0,-pi/2)
-    stand(-8,H+4,0,3,.27,'away',.28)
+def sidelines():
+    for side,sections in layout['dugouts'].items():
+        for name,cells in sections.items():
+            tint=st['BOX_TRIM'].get(name,'trim_'+side)
+            xs,ys=zip(*cells)
+            u,v=(min(xs)+max(xs))*S/2,-(min(ys)+max(ys))*S/2
+            w=(max(xs)-min(xs)+1)*S
+            for sign in (-1,1):
+                box(tint,(u,v+sign*4.09,.092),(w-.16,.16,.03))
+                box(tint,(u+sign*(w/2-.11),v,.092),(.16,8.29,.03))
+            for x,y in cells:
+                for d in (-1,1):
+                    box('cream',(x*S+1.18*d,-y*S,.086),(.068,.58,.02))
+                    box('cream',(x*S,-y*S+1.18*d,.086),(.58,.068,.02))
+            title=st['THEME']['labels'][name]
+            pos=(u,v+4.8,.105)
+            b.text('beam' if beach else 'label',title,pos,st['label_size'](title,w/S,1.08),(0,0,0))
+def onlookers(x,y,a,count,side):
+    frame(x,y,a)
+    for i in range(count):
+        fan((i-count/2)*1.13,rand(-.55,.47),0,side)
+        if i%3==1:fan((i-count/2)*1.13+.57,1.27,0,side)
     frame()
-    center=W/2
-    for team,s in [('home',-1),('away',1)]:
-        stand(center-1+(center+1)*min(0,s),center-1+(center+1)*max(0,s),12.12,4,1.43,team,.48)
-    frame(0,-H-14.86,pi)
-    stand(-W-3,-W/2,0,2,.19,'away',.27)
-    stand(-W/2,3,0,2,.19,'home',.27)
-    frame()
+def bystanders():
+    for x,y,n in [(-3.8,-H*.27,5),(-3.62,-H*.74,6),(W+5.66,-H*.57,6)]:
+        onlookers(x,y,pi/2 if x<0 else -pi/2,n,'home' if x<0 else 'away')
+    for x,y,n in [(W-5,2.77,4),(-4,-H-1.6,4),(W+5.25,-H+.36,4)]:
+        onlookers(x,y,0 if y>0 else pi,n,'home' if x<W/2 else 'away')
 def paving():
     tones={
         'street':('565361','666273','747180'),
@@ -70,9 +85,9 @@ def paving():
         material('pave'+str(i),c,noise=('22242c' if night else '524332',2,.052))
     skip=vn['obstacle_set'](layout,'sewer-pit')
     box('shade',(W/2,-H/2,-2.61),(W+30,H+34,.35))
-    for x in range(-5,layout['cols']+5):
-        for y in range(-6,layout['rows']+6):
-            if (x,y) in skip:continue
+    for x in range(-12,layout['cols']+16):
+        for y in range(-14,layout['rows']+18):
+            if (x,y) in skip or (kind.startswith('gutter') and (x>30 or y>20 or x<-6 or y<-7)):continue
             u,v=x*S,-y*S
             inside=0<=x<layout['cols'] and 0<=y<layout['rows']
             zone=vn['end_zone'](layout,x) if inside else None
@@ -81,22 +96,42 @@ def paving():
             step=S/n
             for i in range(n):
                 for j in range(n):
-                    tile=zone or ('pave'+str(pick([0,1,(x+y)%2*2])) if inside else 'ash')
+                    tile=zone or ('pave'+str(pick([0,1,(x+y)%2*2])) if inside else pick(['ash','shadow','rock']))
                     box(tile,(u+(i+.5)*step,v-(j+.5)*step,-.049),(step-.026,step-.031,.139 if sewer else .205))
             if inside and x>0 and y>0:
                 post('silver',u,v,.025 if sewer else .056,.012,.071,k=4)
+def crate(x,y,z,r):
+    box('timber',(x,y,z+r),(2*r,2*r,2*r))
+    for sign in (-1,1):
+        for d in (-1,1):
+            box('deck',(x+r*sign,y+d*r,z+r),(.16,.16,2*r+.12))
+            box('deck',(x,y+d*r,z+r+sign*r),(2*r,.16,.17))
+        rod('oak',(x-r,y-r,z+r+sign*r),(x+r,y-r,z+r-sign*r),.117)
+        box('deck',(x,y,z+r*2),(.17,r*2.7,.12),sign*.78)
+def cart(x,y,a):
+    frame(x,y,a)
+    for d in (-1,1):
+        disc('beam',0,d*1.6,1.17,1.18,.24)
+        disc('deck',0,d*1.6-.25,1.17,1,.12)
+        disc('iron',0,d*1.6-.41,1.17,.23,.22)
+        rod('oak',(0,d*1.23,1.28),(5,d*1.23,.32),.15)
+    for j in range(3):
+        box('deck',(0,0,1.4+j*.38),(4.4,2.77,.32))
+    for j in range(36):
+        post(pick(['red','yellow','leaf']),rand(-1.91,1.91),rand(-1,1),2.27,rand(.26,.65),.29,.19)
+    frame()
 def build_pair():
     if beach:
         sandbar()
     else:paving()
     vn['markings'](b,layout)
-    vn['dugouts'](b,layout)
+    sidelines()
     vn['sideline_walls'](b,R,layout)
     vn['barricades'](b,layout)
     if sewer:vn['pits'](b,R,layout)
     if kind=='gutter-street':vn['stalls'](b,R,layout)
-    assert b.dugouts==meta['dugouts']
+    assert layout['dugouts']==meta['dugouts']
     b.finish()
-    stage()
-if not beach:box('void',(25,-20,-4),(450,450,.4))
+    bystanders()
+if death:box('void',(25,-20,-4),(450,450,.4))
 if not beach and not death:build_pair()

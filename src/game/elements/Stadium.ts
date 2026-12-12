@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { parseStadiumMeta, type StadiumMeta } from "../../boundary/stadium";
+import { animateGround, preloadAtmosphere } from "./venue/atmosphere";
 export type {
   DugoutBox,
   DugoutSquares,
@@ -23,6 +24,7 @@ export function preloadStadium(
   seatLayers: readonly string[]
 ): StadiumSource {
   const { metaPath, artPath } = source;
+  preloadAtmosphere(scene);
   scene.load.json(key(metaPath, "meta"), `${metaPath}/meta.json`);
   const layers = [BASE.name, ...seatLayers];
   const queue = (path: string) => {
@@ -55,6 +57,7 @@ export interface SeatLayer {
 
 export class Stadium {
   public readonly meta: StadiumMeta;
+  private readonly stopMotion: (() => void) | undefined;
   private image: Phaser.GameObjects.Image | null = null;
 
   constructor(scene: Phaser.Scene, source: StadiumSource, seats: readonly SeatLayer[]) {
@@ -77,6 +80,7 @@ export class Stadium {
     if (!texture) return;
     texture.add("__BASE", 0, 0, 0, canvas.width, canvas.height);
     this.image = scene.add.image(0, 0, texture).setOrigin(0).setDepth(0);
+    this.stopMotion = animateGround(scene, path, this.meta);
   }
 
   public get dugouts(): StadiumMeta["dugouts"] {
@@ -97,6 +101,7 @@ export class Stadium {
   }
 
   public destroy(): void {
+    this.stopMotion?.();
     const texture = this.image?.texture;
     this.image?.destroy();
     this.image = null;

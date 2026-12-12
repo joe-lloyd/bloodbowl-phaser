@@ -35,18 +35,6 @@ def pub(x,y,h,c):
         u=x-3.5+j
         mesh(c if j%2 else 'parchment',[(u-.5,y-3,8.52),(u+.5,y-3,8.52),(u+.5,y-6,7.57),(u-.5,y-6,7.57)],[(0,1,2,3)])
     lamp(x,y-5.8,6.24,.47)
-def bell(x,y,h):
-    post('stone',x,y,-3,h+3,3.83,3.17,8)
-    for z in [h-7,h-2,h]:
-        post('beam',x,y,z,.54,3.84,3.76)
-    for j in range(8):
-        a=tau*j/8
-        u,v=x+3*cos(a),y+3*sin(a)
-        box('shade',(u,v,h-4.18),(.39,1.52,3.82),a)
-        for i in [-1,1]:
-            box('glass',(u+.34*i*sin(a),v-.34*i*cos(a),h-4.2),(.52,.46,3.1),a)
-    for j in range(8):post('roof',x,y,h+.46+j*.88,.91,4.4*(1-j/8)**1.43+.13,4.4*(1-(j+1)/8)**1.43)
-    post('gold',x,y,h+7.52,1.36,.27,.012)
 def streetlights(s,e,y):
     for i in range(s,e+1,8):
         post('iron',i,y,0,6.82,.141)
@@ -56,38 +44,22 @@ def streetlights(s,e,y):
             def bulb(t):return (i+1.6*t,y,6.72-1.47*sin(t*pi/5))
             rod('beam',bulb(j),bulb(j+1),.038)
             lamp(*bulb(j+.5),.36)
+for x,y,a,n in [(-33,23,0,4),(10,22,0,5),(62,20,0,7),(-16,3,pi/2,4),(-16,-49,pi/2,5)]:
+    frame(x,y,a)
+    for j in range(n):
+        pub(j*8,rand(-.4,.4),rand(10.3,15.1),pick(['tile','roof','slate','brick']))
+        box('beam',(j*8,-3.3,2.29),(2.21,.38,4.59))
+        box('deck',(j*8,-3.61,2.09),(1.85,.29,4.13))
+        lamp(j*8-1.72,-3.74,2.95,.57)
+    streetlights(-4,n*8-4,-6.8)
 frame()
-for i in range(11):pub(i*8-3,21.7,rand(12.54,15.06),pick(['tile','roof','slate','brick']))
-streetlights(-4,76,11.93)
-frame(-11.56,0,pi/2)
-for i in range(4):pub(-22+i*8,5.6,rand(11,14),pick(['tile','roof','slate']))
-streetlights(-24,8,-.81)
-frame()
-bell(79,20,16)
-bell(-14,-28,13)
-bell(45,23,19)
-frame(-11,14,pi/4)
-box('rock',(0,2,6),(11,6,16))
-for i in [-1,1]:bell(i*5,1,10.33)
-disc('bronze',0,-2.86,12.16,4.1)
-disc('shade',0,-3.11,12.16,3.73)
-for j in range(12):
-    a=j*tau/12
-    rod('glass',(2.83*cos(a),-3.38,12.16+2.83*sin(a)),(3.43*cos(a),-3.38,12.16+3.43*sin(a)),.141)
-for x,z in [(1.26,13.5),(-2.39,13.68)]:rod('gold',(0,-3.54,12.16),(x,-3.54,z),.17)
-disc('glass',0,-3.84,12.16,.47)
-for i in [-1,1]:lamp(i*2.67,-3,6.83,.56)
-frame()
-for i in range(4):
-    x=1+3.72*i
-    for j in range(5):cask(x+rand(-1,1),rand(-32,-26),.05,.69)
-for i in range(10):
-    x=3.12+i*7.57
-    post('iron',x,-H-16,0,2.53,.17)
-    lamp(x,-H-16,2.48,.46)
-for j in range(140):
+for x,y in [(-9,-7),(1,13),(57,17),(80,-7),(10,-31),(76,-34),(-5,-33),(29,-38)]:
+    for j in range(3):cask(x+j*1.49,y,.05,.69)
+    crate(x,y+1.8,.06,1)
+    lamp(x,y+1.8,2.12,.41)
+for x,y,a in [(-3,-24,-.26),(69,6,.25),(14,-27,.48),(48,-43,-.14),(84,-27,1.36)]:cart(x,y,a)
+for j in range(135):
     post(pick(['gold','tile','oak']),rand(.2,W),pick([rand(-21.8,-20.56),rand(.86,2.21)]),.053,.019,.112,k=4)
-medal(W/2,-H/2,.067,3.6,'bronze')
 def stall(x,y,c):
     box('beam',(x,y,.78),(5.54,2.38,1.55))
     for k in range(5):cask(x-2.1+1.06*k,y,1.58,.44)
@@ -96,16 +68,45 @@ def stall(x,y,c):
         u=x-2.8+j*.66
         mesh(c if j%2 else 'parchment',[(u,y+.95,3.98),(u+.69,y+.95,3.98),(u+.69,y-1.6,3.14),(u,y-1.6,3.14)],[(0,1,2,3)])
     lamp(x,y-1.6,2.11)
-for x,y,c in [(-7,-27,'red'),(2,-31,'green'),(10,-31,'red'),(68,9,'red'),(76,9,'green'),(5,9,'green')]:stall(x,y,c)
-for x,y,a,n in [(-12,-35.61,0,18),(84,-34,pi/2,10)]:
+for x,y,c in [(-8,-27,'red'),(3,-30,'green'),(60,12,'red'),(69,12,'green'),(77,12,'red'),(-8,8,'green')]:
+    stall(x,y,c)
+    onlookers(x,y-2.67,0,4,'home' if x<35 else 'away')
+for x,y,a,n in [(-29,-47,0,4),(27,-56,pi,4),(82,-50,0,4),(96,-21,-pi/2,5)]:
+    frame(x,y,a)
+    for j in range(n):pub(8*j,0,rand(8.7,10.2),pick(['slate','tile','roof']))
+frame()
+for x,y in [(1,4.7),(-7,-16),(58,6),(71,-28),(-3,-35),(25,-41),(79,2)]:
+    post('timber',x,y,.04,.99,.15)
+    post('deck',x,y,1.01,.18,1.51,k=14)
+    lamp(x,y,1.19,.27)
+    for j in range(4):
+        a=j*1.57+.42
+        cask(x+cos(a)*1.92,y+sin(a)*1.92,.1,.44)
+        post('gold',x+cos(a),y+sin(a),1.2,.39,.17)
+box('rock',(0,0,-.48),(400,400,.6))
+for x,y,a,n in [(-52,16,0,4),(-42,-33,pi/2,10),(-13,48,0,16),(15,-72,0,12),(107,-9,pi/2,9),(-10,68,0,13)]:
     frame(x,y,a)
     for i in range(n):
-        u=i*5
-        box('beam',(u,0,.49),(4.9,1.24,1))
-        box('deck',(u,0,.92),(4.96,1.32,.19))
-        for j in range(13):
-            v=rand(-.4,.4)
-            post(pick(['pine','leaf']),u+j*.35-2.1,v,1,rand(.41,.84),.41,.29)
-            post(pick(['red','yellow','white']),u+j*.35-2.1,v,1.43,.34,.15)
-        if i%2==0:lamp(u,0,1.64,.52)
+        if i%7==3:continue
+        h=rand(7,12)
+        u=i*8
+        roof=pick(['slate','roof','tile','brick'])
+        box(pick(['brick','plaster','stucco']),(u,6,h/2-.5),(8,12,h+1))
+        panel('stucco',[(u-4,h),(u+4,h),(u,h+4)],12,12)
+        for d in (-1,1):
+            box('beam',(u+d*3.84,-.12,h/2),(.34,.32,h))
+            for j in range(8):
+                rod(roof,(u+d*j*.56,-.56,h+4.4-j*.56),(u+d*j*.56,12,h+4.4-j*.56),.59,k=6)
+        for j in range(3):
+            box('beam',(u,-.15,h-3*j),(8,.37,.31))
+            for k in (-2,0,2):
+                box('beam',(u+k,-.21,h-1.42-3*j),(1.54,.21,2.38))
+                box('glass',(u+k,-.34,h-1.42-3*j),(.91,.17,1.67))
+        box('brick',(u+2,1.6,h+3),(1.26,1.44,4.4))
+        box('stone',(u+2,1.6,h+5.23),(1.57,1.62,.43))
+frame()
+for x,y,a in [(-12,-16,pi/2),(46,13,0),(8,-37,0),(80,-7,pi/2)]:
+    frame(x,y,a)
+    for i in [0,14]:post('oak',i,0,0,6.4,.136)
+    rope(0,0,6.28,14)
 frame()
