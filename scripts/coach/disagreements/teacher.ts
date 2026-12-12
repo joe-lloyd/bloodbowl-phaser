@@ -2,6 +2,7 @@ import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { readBoard } from "../../../src/simulation/ai/board";
 import { type hardCut, type Option, sampleSeed, scorePlayout, shortlist } from "../../../src/simulation/ai/search";
 import { plannerWeights } from "../../../src/simulation/ai/planner";
+import { createPlayoutMemo } from "../../../src/simulation/ai/playoutMemo";
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import { PLANNER, type Root } from "./boards";
 import { type Choice, choiceOf, type Drawing, drawingOf, type Situation, situationOf } from "./describe";
@@ -46,10 +47,11 @@ export interface Sampling {
 
 export async function playouts({ root, options, seeds, cut }: Sampling): Promise<number[][]> {
   const columns = options.map((): number[] => []);
+  const memo = createPlayoutMemo();
   for (const seed of seeds)
     for (const [k, { index, activation }] of options.entries())
       columns[k]?.push(
-        await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation, cut })
+        await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation, cut, memo })
       );
   return columns;
 }
