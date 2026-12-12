@@ -11,6 +11,7 @@ import { isThrownIn3D } from "../dice/thrownDice";
 type Unsubscribe = () => void;
 
 const PRIORITY_LOCK_MS = 600;
+const DICE_SOUNDS = new Set<SoundName>(["diceRoll", "twoDice", "threeDice"]);
 
 export class SoundSuite {
   private unsubs: Unsubscribe[] = [];
@@ -26,9 +27,11 @@ export class SoundSuite {
   }
 
   mount(): void {
-    this.bind(GameEventNames.DiceRoll, (roll) =>
-      isThrownIn3D(roll.diceType) ? null : "diceRoll"
-    );
+    this.bind(GameEventNames.DiceRoll, ({ diceType, value }) => {
+      if (isThrownIn3D(diceType)) return null;
+      if (!Array.isArray(value) || value.length < 2) return "diceRoll";
+      return value.length === 2 ? "twoDice" : "threeDice";
+    });
     this.bindMovement();
     this.bindScore();
     this.bind(GameEventNames.BlockResultChosen, () => "blockImpact");
@@ -170,6 +173,9 @@ export class SoundSuite {
     const variant =
       entry.samples[Math.floor(Math.random() * entry.samples.length)] ??
       entry.samples[0];
-    this.manager.playSample(variant, entry);
+    this.manager.playSample(variant, {
+      fallback: entry,
+      rate: DICE_SOUNDS.has(name) ? 0.94 + Math.random() * 0.12 : 1,
+    });
   }
 }

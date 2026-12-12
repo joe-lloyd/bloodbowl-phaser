@@ -1,6 +1,6 @@
 import { Score, type Scene } from "./Score";
 import { type PlaybackUnit, sample } from "./synth";
-import { SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
+import { ironDrive, SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
 import { outputGain, soundSettings } from "./settings";
 import { loadAudio } from "../../boundary/audio";
 
@@ -95,8 +95,17 @@ export class SoundManager {
 
   public playSample(
     url: string,
-    fallback?: SoundCatalogEntry,
-    level = 1
+    {
+      fallback,
+      level = 1,
+      pan = 0,
+      rate = 1,
+    }: {
+      fallback?: SoundCatalogEntry;
+      level?: number;
+      pan?: number;
+      rate?: number;
+    } = {}
   ): void {
     if (!this.ctx || document.hidden || soundSettings.get().muted) return;
     const loading = this.samples.get(url) ?? loadSample(this.ctx, url);
@@ -108,12 +117,10 @@ export class SoundManager {
         if (fallback) this.play(fallback.build, fallback.durationMs);
         return;
       }
-      this.play((ctx, dest) => {
-        const gain = ctx.createGain();
-        gain.gain.value = level;
-        gain.connect(dest);
-        return sample(ctx, gain, buffer);
-      }, buffer.duration * 1000);
+      this.play(
+        (ctx, dest) => sample(ctx, dest, { buffer, level, pan, rate }),
+        (buffer.duration / rate) * 1000
+      );
     });
   }
 
@@ -184,9 +191,8 @@ function button(event: MouseEvent) {
     !event.target.closest("button:enabled, a[href]")
   )
     return;
-  if (soundSettings.get().muted || location.pathname === "/music")
-    return;
-  appSound.playSample("/assets/sounds/tap.mp3");
+  if (soundSettings.get().muted || location.pathname === "/music") return;
+  appSound.playSample(ironDrive("tap"));
 }
 
 export function mountAudio() {

@@ -1,4 +1,10 @@
-import { combine, noiseBurst, noiseSweep, tone, type PlaybackUnit } from "./synth";
+import {
+  combine,
+  noiseBurst,
+  noiseSweep,
+  tone,
+  type PlaybackUnit,
+} from "./synth";
 
 export type SoundName =
   | "select"
@@ -8,6 +14,8 @@ export type SoundName =
   | "skill"
   | "reroll"
   | "diceRoll"
+  | "twoDice"
+  | "threeDice"
   | "blockImpact"
   | "pushback"
   | "knockdown"
@@ -46,6 +54,8 @@ const sounds = (name: string, ...more: string[]): SampleUrls => [
   ...more.map((n) => `/assets/sounds/${n}.mp3`),
 ];
 
+export const ironDrive = (name: string) => `/assets/sounds/iron-drive/${name}.mp3`;
+
 const entry = (
   partial: Omit<SoundCatalogEntry, "durationMs"> &
     Partial<Pick<SoundCatalogEntry, "durationMs">>
@@ -54,16 +64,46 @@ const entry = (
   ...partial,
 });
 
-const pickDiceRollTapCount = (): number =>
-  3 + Math.floor(Math.random() * 3);
+function roll(name: "diceRoll" | "twoDice" | "threeDice", count: number) {
+  return entry({
+    name,
+    samples: [ironDrive(`dice-roll-${String(count)}`)],
+    label: count === 1 ? "One die" : `${String(count)} dice`,
+    priority: 10,
+    minRetriggerMs: 150,
+    durationMs: 850,
+    build: (ctx, dest) => {
+      const units: PlaybackUnit[] = [];
+      for (let die = 0; die < count; die++) {
+        for (const delay of [0, 0.16, 0.27, 0.34, 0.39]) {
+          units.push(
+            noiseBurst(ctx, dest, {
+              filterType: "bandpass",
+              freq: 720 + Math.random() * 620,
+              Q: 1.6,
+              attack: 0.001,
+              decay: 0.05,
+              gain: 0.6 - delay,
+              delay: die * 0.065 + delay,
+            })
+          );
+        }
+      }
+      return combine(units);
+    },
+  });
+}
 
 function cue(name: SoundName, label: string, gap: number) {
   return entry({
-    name, label,
-    samples: name === "step" ? sounds("step-1", "step-2", "step-3") : sounds(name),
+    name,
+    label,
+    samples:
+      name === "step" ? sounds("step-1", "step-2", "step-3") : [ironDrive(name)],
     priority: 5,
     minRetriggerMs: gap,
-    build: (ctx, dest) => tone(ctx, dest, { freq: 660, decay: 0.1, gain: 0.12 }),
+    build: (ctx, dest) =>
+      tone(ctx, dest, { freq: 660, decay: 0.1, gain: 0.12 }),
   });
 }
 
@@ -74,44 +114,9 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   skill: cue("skill", "Skill", 450),
   reroll: cue("reroll", "Reroll", 450),
   invalid: cue("invalid", "Invalid placement", 250),
-  diceRoll: entry({
-    name: "diceRoll",
-    samples: sounds("dice-roll-1", "dice-roll-2", "dice-roll-3"),
-    label: "Dice Roll",
-    priority: 10,
-    minRetriggerMs: 150,
-    durationMs: 280,
-    build: (ctx, dest) => {
-      const tapCount = pickDiceRollTapCount();
-      const units: PlaybackUnit[] = [];
-      let t = 0;
-      for (let i = 0; i < tapCount; i++) {
-        t += 0.02 + Math.random() * 0.03;
-        units.push(
-          noiseBurst(ctx, dest, {
-            filterType: "highpass",
-            freq: 2500 + Math.random() * 2500,
-            Q: 0.8,
-            attack: 0.001,
-            decay: 0.025 + Math.random() * 0.02,
-            gain: 0.5 + Math.random() * 0.2,
-            delay: t,
-          })
-        );
-      }
-      units.push(
-        tone(ctx, dest, {
-          type: "sine",
-          freq: 140,
-          attack: 0.002,
-          decay: 0.06,
-          gain: 0.5,
-          delay: t + 0.03,
-        })
-      );
-      return combine(units);
-    },
-  }),
+  diceRoll: roll("diceRoll", 1),
+  twoDice: roll("twoDice", 2),
+  threeDice: roll("threeDice", 3),
   blockImpact: entry({
     name: "blockImpact",
     samples: sounds(
@@ -243,7 +248,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   catch: entry({
     name: "catch",
-    samples: sounds("catch-1", "catch-2"),
+    samples: [ironDrive("catch-1"), ironDrive("catch-2")],
     label: "Catch",
     priority: 25,
     minRetriggerMs: 150,
@@ -269,7 +274,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   fumble: entry({
     name: "fumble",
-    samples: sounds("fumble"),
+    samples: [ironDrive("fumble")],
     label: "Fumble",
     priority: 40,
     minRetriggerMs: 300,
@@ -303,7 +308,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   turnoverWhistle: entry({
     name: "turnoverWhistle",
-    samples: sounds("whistle-short"),
+    samples: [ironDrive("whistle-short")],
     label: "Turnover",
     priority: 80,
     minRetriggerMs: 800,
@@ -329,7 +334,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   touchdown: entry({
     name: "touchdown",
-    samples: sounds("touchdown"),
+    samples: [ironDrive("touchdown")],
     label: "Touchdown",
     priority: 100,
     minRetriggerMs: 1500,
@@ -362,7 +367,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   koInjury: entry({
     name: "koInjury",
-    samples: sounds("ko-injury"),
+    samples: [ironDrive("ko-injury")],
     label: "KO / Injury",
     priority: 60,
     minRetriggerMs: 500,
@@ -455,8 +460,14 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
 
 export const CATALOG_ENTRIES: SoundCatalogEntry[] = Object.values(CATALOG);
 
-export const clacks = sounds("dice-clack-1", "dice-clack-2", "dice-clack-3");
+export const clacks: SampleUrls = [
+  ironDrive("dice-clack-1"),
+  ironDrive("dice-clack-2"),
+  ironDrive("dice-clack-3"),
+];
 export const SAMPLE_URLS = [
   ...CATALOG_ENTRIES.flatMap((item) => item.samples),
-  ...clacks, ...sounds("tap", "coin"),
+  ...clacks,
+  ironDrive("tap"),
+  ironDrive("coin"),
 ];

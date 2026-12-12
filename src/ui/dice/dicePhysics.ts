@@ -103,9 +103,15 @@ export function upFace(
 export const TRAY = { w: 8, d: 4.4 };
 const STEP = 1 / 120;
 
+export interface DieImpact {
+  frame: number;
+  die: number;
+  strength: number;
+}
+
 interface Throw {
   frames: DieFrame[][];
-  impacts: { frame: number; strength: number }[];
+  impacts: DieImpact[];
   ups: number[];
 }
 
@@ -237,13 +243,30 @@ function attemptThrow(kinds: readonly DiceKind[]): Throw {
   const tray = createTray();
   const impacts: Throw["impacts"] = [];
   const frames: DieFrame[][] = [];
-  const onImpact = (speed: number) => {
-    impacts.push({ frame: frames.length, strength: Math.min(1, speed / 12) });
+  const last = new Map<number, DieImpact>();
+  const onImpact = (die: number, speed: number) => {
+    const strength = Math.min(1, speed / 12);
+    const previous = last.get(die);
+    if (previous && frames.length - previous.frame < 2) {
+      previous.strength = Math.max(previous.strength, strength);
+      return;
+    }
+    const impact = { frame: frames.length, die, strength };
+    last.set(die, impact);
+    impacts.push(impact);
   };
   const count = kinds.length;
   const dice = kinds.map((kind, index) => ({
     kind,
-    body: createDie({ tray, index, count, kind, onImpact }),
+    body: createDie({
+      tray,
+      index,
+      count,
+      kind,
+      onImpact: (speed) => {
+        onImpact(index, speed);
+      },
+    }),
   }));
   animatePhysics(tray.world, dice.map(({ body }) => body), frames);
   return { frames, impacts, ups: dice.map(({ body, kind }) => settledFace(body, kind)) };
