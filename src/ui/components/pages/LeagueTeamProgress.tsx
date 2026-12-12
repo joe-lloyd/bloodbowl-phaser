@@ -1,11 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type CompetitionDoc } from "../../../competition/types";
-import { getTeamById } from "../../../game/managers/TeamManager";
+import { loadTeams } from "../../../game/managers/TeamManager";
 import { canAdvance, mustAdvance } from "../../../game/progression/progression";
 import { hasBlockingPendingDevelopment, type Team } from "../../../types/Team";
 import { TeamCrest } from "../common/TeamCrest";
-import { Chip, HudButton, Section } from "../componentWarehouse/HudKit";
+import { Chip, HudButton, hudButtonClass, Section } from "../componentWarehouse/HudKit";
 import type { HudTone } from "../componentWarehouse/hudTone";
 
 type LeagueTeamStatus =
@@ -20,13 +20,13 @@ interface LeagueTeamProgressRow {
 }
 
 function leagueTeamProgressRows(
-  competition: CompetitionDoc,
-  findTeam: (teamId: string) => Team | undefined = getTeamById
+  competition: CompetitionDoc
 ): LeagueTeamProgressRow[] {
+  const library = new Map(loadTeams().map((team) => [team.id, team]));
   const rows: LeagueTeamProgressRow[] = [];
   for (const entrant of competition.entrants) {
     if (entrant.withdrawn) continue;
-    const team = findTeam(entrant.teamId);
+    const team = library.get(entrant.teamId);
     if (!team) continue;
     rows.push({
       team,
@@ -96,6 +96,25 @@ function progressTeamPath(teamId: string, leagueId: string): string {
   return `/build-team/${encodeURIComponent(teamId)}?${params}`;
 }
 
+export function DevelopmentSummary({ league }: { league: CompetitionDoc }) {
+  const local = leagueTeamProgressRows(league).filter(({ status }) => status.kind !== "computer");
+  if (local.length === 0) return null;
+  const waiting = local.filter(({ status }) => status.kind !== "up-to-date");
+  const first = waiting.find(({ status }) => status.kind === "development") ?? waiting[0];
+  if (!first) return <p className="text-hud-good">Your teams are up to date.</p>;
+  const { team, status } = first;
+  return (
+    <div className="grid gap-2">
+      <strong>{team.name}</strong>
+      <span>{statusCopy(status).chip}</span>
+      <Link to={progressTeamPath(team.id, league.id)} className={hudButtonClass()}>
+        Progress team
+      </Link>
+      {waiting.length > 1 && <span>More teams need attention in Development.</span>}
+    </div>
+  );
+}
+
 export function LeagueTeamProgress({
   competition,
 }: {
@@ -104,7 +123,10 @@ export function LeagueTeamProgress({
   const navigate = useNavigate();
   if (competition.type !== "league") return null;
   const rows = leagueTeamProgressRows(competition);
-  if (rows.length === 0) return null;
+  if (rows.length === 0) {
+    if (competition.status === "draft" && competition.online) return null;
+    return <p>No teams from your library are in this league.</p>;
+  }
   return (
     <Section title="Your teams" accent="gold">
       <ul className="grid gap-3 md:grid-cols-2" data-testid="league-your-teams">

@@ -1,0 +1,95 @@
+.mn-league .mn-library-head { flex-wrap: nowrap; }
+.mn-league .mn-library-head h1 { min-width: 0; overflow-wrap: anywhere; }
+.mn-league .mn-library-head .mn-button { min-height: 40px; }
+.mn-league-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(270px, 1fr);
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.mn-league-overview .hud-slab { margin-bottom: 0; min-width: 0; }
+.mn-league-overview > div { display: grid; gap: 12px; }
+.mn-league-overview .hud-table { font-size: clamp(14px, 1.2vw, 17px); }
+.mn-league-overview .hud-table th {
+  color: var(--mist);
+  background: #193645;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+.mn-league-overview .hud-table :is(th, td) { padding: 12px; border-color: var(--edge); }
+.mn-league-overview .hud-table th:first-child { padding-block: 4px; }
+.mn-league-overview .hud-table th .mn-button {
+  margin-left: 12px;
+  padding-inline: 8px;
+  vertical-align: middle;
+  font-size: 13px;
+}
+.mn-league-overview .hud-table :is(th, td):first-child { padding-left: 12px; }
+.mn-league-overview .hud-table td:first-child { overflow-wrap: anywhere; }
+.mn-league-overview .hud-table td:last-child { color: var(--mint); }
+.mn-league-news {
+  display: grid;
+  gap: 18px;
+  padding: clamp(16px, 1.6vw, 24px);
+  overflow-wrap: anywhere;
+}
+.mn-league-news:empty { display: none; }
+.mn-league-news h2, .mn-league-news strong { font: 400 clamp(22px, 2vw, 28px)/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-league-next { flex-wrap: wrap; }
+.mn-league-next .mn-up-next-copy { flex-basis: 310px; }
+.mn-match-buttons, .mn-match-buttons > div, .mn-match-buttons .mn-result-entry > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.mn-match-buttons { flex-direction: row-reverse; max-width: 100%; }
+.mn-match-buttons > .flex { flex-direction: row-reverse; }
+.mn-up-next .mn-match-buttons .mn-button { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.mn-match-buttons:has(.mn-result-entry) > :not(.mn-result-entry) { display: none; }
+.mn-match-buttons .mn-result-entry { max-width: 100%; }
+.mn-match-buttons .mn-result-entry > div .mn-button {
+  background: var(--amber);
+  color: var(--navy);
+}
+.mn-match-buttons .mn-result-entry > div { margin-top: 0; }
+.mn-match-buttons .hud-field { width: 60px; }
+.mn-league [data-testid="entrant"] { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.mn-league [data-testid="league-your-teams"] li { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1040px) {
+  .mn-league-overview .hud-table :is(th, td) { padding: 8px 5px; }
+  .mn-league-overview .hud-table th { font-size: 13px; }
+  .mn-league-next .mn-up-next-copy { flex-basis: 248px; }
+  .mn-match-buttons .mn-button { padding-inline: 9px; font-size: 15px; }
+}
+@media (max-width: 699px) {
+  .mn-league .mn-library-head h1 { font-size: clamp(21px, 5.8vw, 28px); }
+  .mn-league .mn-library-head .mn-button { padding-inline: 10px; }
+  .mn-league .mn-tabs { gap: 2px; justify-content: space-between; }
+  .mn-league .mn-tabs button { font-size: clamp(12px, 3.8vw, 17px); padding-inline: 1px; }
+  .mn-league-overview { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .mn-league-overview .hud-table :is(th, td) { padding: 9px 4px; }
+  .mn-league-next { gap: 14px; padding: 14px 12px; margin-bottom: 10px; }
+  .mn-league-next .mn-up-next-copy { flex-basis: 100%; }
+  .mn-league .mn-match-buttons { width: 100%; justify-content: space-between; }
+  .mn-match-buttons .mn-button { padding-inline: 7px; font-size: clamp(13px, 3.8vw, 16px); }
+  .mn-match-buttons, .mn-match-buttons > div { gap: 5px; }
+  .mn-league-overview .hud-table th .mn-button { margin-left: 7px; padding-inline: 5px; }
+}
+@media (max-width: 360px) {
+  .mn-match-buttons .mn-button { padding-inline: 5px; }
+  .mn-match-buttons .hud-field { width: 44px; padding-inline: 2px; }
+  .mn-match-buttons .mn-result-entry > div { gap: 4px; }
+}
+@media (max-height: 520px) {
+  .mn-league .mn-library-head h1 { font-size: 25px; }
+  .mn-league .mn-tabs { margin-bottom: 10px; }
+  .mn-league .mn-tabs button { font-size: 16px; padding-block: 9px; }
+  .mn-league-next { min-height: 77px; margin-bottom: 10px; }
+  .mn-league-next .mn-up-next-copy strong { font-size: 20px; }
+  .mn-league-overview .hud-table :is(th, td) { padding-block: 3px; }
+  .mn-league-overview .hud-table th:first-child { padding-block: 1px; }
+}

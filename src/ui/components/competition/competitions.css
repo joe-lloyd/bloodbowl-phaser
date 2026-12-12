@@ -63,7 +63,7 @@
 .mn-up-next-copy strong { font: 400 clamp(22px, 2.2vw, 32px)/1.2 Anton, sans-serif; text-transform: uppercase; }
 .mn-match-stage { color: var(--mint); font-weight: 700; font-size: clamp(16px, 1.45vw, 20px); }
 .mn-competition-row:has(a:hover), .mn-join-competition:hover { border-color: var(--amber); }
-.mn-up-next:is(:hover, :focus-visible) .mn-button { transform: translateX(3px); }
+a.mn-up-next:is(:hover, :focus-visible) .mn-button { transform: translateX(3px); }
 .mn-competition-row > a:focus-visible, .mn-up-next:focus-visible, .mn-join-competition:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 2px;
