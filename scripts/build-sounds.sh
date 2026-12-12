@@ -23,7 +23,7 @@ FREESOUND="261/261267_2399519 276/276600_464940 417/417994_7482766
 504/504626_4437257 447/447922_9159316 514/514989_10132653
 164/164536_2320755 346/346373_4882199 523/523230_11537497
 378/378355_7020379 538/538422_11966684 631/631849_13817463
-397/397434_4019029"
+528/528799_11431915 113/113698_190760"
 for path in $FREESOUND; do
   file="$SRC/$(basename "$path").mp3"
   [ -f "$file" ] || curl -sfL -o "$file" "https://cdn.freesound.org/previews/$path-hq.mp3"
@@ -108,11 +108,6 @@ render ko-injury -1 1 \
   "[0]$LEAD[c];[1]$LEAD,volume=0.7[t];[c][t]amix=inputs=2:normalize=0[o]" \
   "$(s 447922_9159316.mp3)" "$(s impactSoft_heavy_002.ogg)"
 
-# Dice rattling on a table.
-for n in 1 2 3; do
-  render "dice-roll-$n" -3 1 "[0]$LEAD[o]" "$(s dice-throw-$n.ogg)"
-done
-
 # Single die knocks, cut from one-die throws, for the 3D dice tray's collisions.
 render dice-clack-1 -3 1 "[0]atrim=start=0.07:duration=0.06,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.04:d=0.02[o]" "$(s die-throw-3.ogg)"
 render dice-clack-2 -3 1 "[0]atrim=start=0.22:duration=0.09,asetpts=PTS-STARTPTS,afade=t=in:d=0.003,afade=t=out:st=0.06:d=0.03[o]" "$(s die-throw-3.ogg)"
@@ -130,9 +125,7 @@ render whistle-final -6 1 \
   "[0]$SHORT[a];[1]$SHORT,adelay=380[b];[2]$LONG,adelay=800[c];[a][b][c]amix=inputs=3:normalize=0[o]" \
   "$(s 538422_11966684.mp3)" "$(s 538422_11966684.mp3)" "$(s 631849_13817463.mp3)"
 
-# Touchdown: the crowd erupts.
-render touchdown -3 2 \
-  "[0]atrim=start=1.0:duration=4.8,asetpts=PTS-STARTPTS,afade=t=in:d=0.15,afade=t=out:st=3.3:d=1.5[o]" \
-  "$(s 397434_4019029.mp3)"
+render goal-reaction -3 2 "[0]atrim=start=3.88:duration=7,asetpts=PTS-STARTPTS[o]" "$(s 528799_11431915.mp3)"
+render goal-loop -3 2 "[0]anull[o]" "$(s 113698_190760.mp3)"
 
 ls -l "$OUT"
