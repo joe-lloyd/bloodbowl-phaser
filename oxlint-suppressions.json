@@ -4524,11 +4524,6 @@
       "count": 1
     }
   },
-  "src/ui/components/pages/LeagueRounds.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/ui/components/pages/LeagueTeamProgress.tsx": {
     "no-implicit-coercion": {
       "count": 1

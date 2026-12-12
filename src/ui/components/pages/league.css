@@ -48,7 +48,7 @@
 }
 .mn-match-buttons { flex-direction: row-reverse; max-width: 100%; }
 .mn-match-buttons > .flex { flex-direction: row-reverse; }
-.mn-up-next .mn-match-buttons .mn-button { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.mn-league .mn-match-buttons .mn-button { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .mn-match-buttons:has(.mn-result-entry) > :not(.mn-result-entry) { display: none; }
 .mn-match-buttons .mn-result-entry { max-width: 100%; }
 .mn-match-buttons .mn-result-entry > div .mn-button {

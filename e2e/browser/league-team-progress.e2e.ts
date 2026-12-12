@@ -67,6 +67,30 @@ for (const device of [
 ]) {
   test.describe(`Progress a team after a league game on a ${device.label}`, () => {
     test.use({ viewport: device.viewport, hasTouch: device.touch });
+    test("record a score in Rounds and find the result after reloading", async ({ page }) => {
+      await seed(page);
+      await page.goto("/leagues/progress");
+      const rounds = page.getByRole("tab", { name: "Rounds" });
+      await rounds.click();
+      const fixture = page.getByTestId("next-round-fixture").filter({ hasText: "Karak Hammers" });
+      const record = fixture.getByRole("button", { name: "Record result" });
+      await expect(fixture.getByRole("spinbutton")).toHaveCount(0);
+      await record.click();
+      await fixture.getByLabel("Gouged Eye Grinders score").fill("2");
+      await page.getByRole("tab", { name: "Overview" }).click();
+      await rounds.click();
+      await expect(fixture.getByLabel("Gouged Eye Grinders score")).toHaveValue("2");
+      await fixture.getByLabel("Karak Hammers score").fill("1");
+      await record.click();
+      await expect(page.getByTestId("next-round")).toContainText("Round 2");
+      await page.reload();
+      await rounds.click();
+      const completed = page.getByTestId("completed-round");
+      await completed.getByRole("button", { name: "Round 1" }).click();
+      await expect(completed).toContainText("Gouged Eye Grinders 2–1 Karak Hammers");
+      await expectNoSideways(page);
+    });
+
     test("finish a game, return to the league, progress the right team", async ({
       page,
     }) => {
