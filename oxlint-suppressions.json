@@ -4603,15 +4603,6 @@
     }
   },
   "src/ui/components/pages/SharedTeamBrowser.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    },
     "typescript/prefer-nullish-coalescing": {
       "count": 1
     }

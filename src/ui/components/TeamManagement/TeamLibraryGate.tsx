@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTeamLibraryStatus } from "../../hooks/useTeamLibrary";
 import { HudButton, PageShell } from "../componentWarehouse/HudKit";
+import { EmptyLibrary } from "../menu/TeamCard";
 import { TeamLibraryUnavailable } from "./TeamLibraryUnavailable";
 
 export function TeamLibraryGate({ children }: { children: ReactNode }) {
@@ -11,18 +12,18 @@ export function TeamLibraryGate({ children }: { children: ReactNode }) {
   if (status === "loading") {
     return (
       <PageShell>
-        <p className="hud-label" role="status">
-          Loading your teams...
-        </p>
+        <EmptyLibrary title="Loading teams" description="Checking your team library…">
+          <progress aria-label="Loading teams" className="h-2 w-64 max-w-full accent-hud-gold" />
+        </EmptyLibrary>
       </PageShell>
     );
   }
   return (
-    <PageShell width="narrow" className="flex flex-col justify-center">
+    <PageShell>
       <TeamLibraryUnavailable
         action={
           <HudButton variant="ghost" onClick={() => navigate("/")}>
-            Back to Menu
+            Back to Play
           </HudButton>
         }
       />

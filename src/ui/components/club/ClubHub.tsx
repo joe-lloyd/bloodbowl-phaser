@@ -1,67 +1,58 @@
+import { Link } from "react-router-dom";
 import type { Team } from "../../../types/Team";
 import { clubEntries } from "../../../game/rules/clubEntries";
 import { inTournament } from "../../../game/rules/club";
+import { GAME_TYPE_LABELS } from "../../../game/variants/gameTypes";
 import { homeLeagueOf } from "../../../competition/homeLeague";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { Chip, PageHeader, PageShell } from "../componentWarehouse/HudKit";
-import { AddCard, CardGrid, DeleteTeamButton, TeamCard } from "../menu/TeamCard";
-import { GutterProgress } from "./GutterProgress";
-import { GameTypeName } from "../common/GameTypeBadge";
+import { hudButtonClass, PageShell } from "../componentWarehouse/HudKit";
+import { EmptyLibrary, LibraryHeader, TeamCard } from "../menu/TeamCard";
 import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
 
-function competitionChip(team: Team) {
+function competitionLabel(team: Team) {
   if (!team.activeCompetitionId) return null;
   const league = homeLeagueOf(team);
   if (team.activeCompetitionId === league.leagueId)
-    return <Chip tone="gold">Season {league.season}</Chip>;
-  return inTournament(team) ? (
-    <Chip tone="blood">In a tournament</Chip>
-  ) : (
-    <Chip tone="gold">In a league</Chip>
-  );
-}
-
-function ClubCard({ team, onDeleted }: { team: Team; onDeleted: () => void }) {
-  const playable = clubEntries(team).filter(
-    (entry) => entry.problems.length === 0
-  );
-  return (
-    <TeamCard
-      team={team}
-      to={`/clubs/${team.id}`}
-      corner={<DeleteTeamButton team={team} onDeleted={onDeleted} />}
-      chips={
-        <>
-          {playable.map((entry) => (
-            <Chip key={entry.gameType} tone="good">
-              <GameTypeName gameType={entry.gameType} size={14} />
-            </Chip>
-          ))}
-          {competitionChip(team)}
-        </>
-      }
-    >
-      <GutterProgress team={team} />
-    </TeamCard>
-  );
+    return `Season ${String(league.season)}`;
+  return inTournament(team) ? "In a tournament" : "In a league";
 }
 
 export function ClubHub() {
   const [library, reload] = useTeamLibrary();
   const clubs = library.filter((team) => team.club && !team.computerCoached);
+  const create = (
+    <Link className={hudButtonClass("primary")} to="/clubs/new">
+      <span aria-hidden>+</span> Found a club
+    </Link>
+  );
   return (
-    <PageShell>
-      <PageHeader
-        title="Clubs"
-        subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
-      />
+    <PageShell className="mn-library">
       <TeamSyncPanel noun="clubs" />
-      <CardGrid>
-        {clubs.map((team) => (
-          <ClubCard key={team.id} team={team} onDeleted={reload} />
-        ))}
-        <AddCard to="/clubs/new" label="Found a club" />
-      </CardGrid>
+      {clubs.length === 0 ? (
+        <EmptyLibrary title="Start a club" description="Keep one career across several game types.">
+          {create}
+          <Link className={hudButtonClass()} to="/build-team">See teams</Link>
+        </EmptyLibrary>
+      ) : (
+        <>
+          <LibraryHeader title="Clubs">{create}</LibraryHeader>
+          <div className="mn-grid mn-clubs">
+            {clubs.map((team) => (
+              <TeamCard
+                key={team.id}
+                team={team}
+                to={`/clubs/${team.id}`}
+                onDeleted={reload}
+                tag={competitionLabel(team)}
+                meta={clubEntries(team)
+                  .filter((entry) => entry.problems.length === 0)
+                  .map((entry) => GAME_TYPE_LABELS[entry.gameType])
+                  .join(" · ")}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </PageShell>
   );
 }

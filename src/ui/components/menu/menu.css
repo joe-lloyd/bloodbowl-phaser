@@ -184,7 +184,7 @@
   border-bottom: 1px solid var(--edge);
 }
 
-.mn-tabs a {
+.mn-tabs :is(a, button) {
   margin-bottom: -1px;
   padding: 12px 4px 13px;
   border-bottom: 3px solid transparent;
@@ -194,11 +194,11 @@
   color: var(--mist);
 }
 
-.mn-tabs a:hover {
+.mn-tabs :is(a, button):hover {
   color: #f1ebdd;
 }
 
-.mn-tabs a[aria-current="page"] {
+.mn-tabs :is(a[aria-current="page"], button[aria-selected="true"]) {
   border-color: currentColor;
   color: var(--amber);
 }
@@ -209,7 +209,7 @@
     margin-bottom: 16px;
   }
 
-  .mn-tabs a {
+  .mn-tabs :is(a, button) {
     font-size: 17px;
   }
 }
