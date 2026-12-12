@@ -27,9 +27,10 @@ export function terraceFloor(
 ) {
   const { kit, project } = options;
   const corners = staffTerraceCorners(layout).map((p) => project(p.x, p.y));
-  const style = TERRACE_FLOORS[activeLayout().surface];
+  const surface = activeLayout().surface;
+  const style = TERRACE_FLOORS[surface];
   const floor = scene.add.graphics().setDepth(5);
-  floor.fillStyle(style.base, 1).fillPoints(corners, true);
+  floor.fillStyle(style.base, surface === "grass" ? 1 : 0.39).fillPoints(corners, true);
   for (let col = 0; col < layout.width; col++) {
     for (let row = 0; row < 3; row++) {
       const tile = (
@@ -41,7 +42,7 @@ export function terraceFloor(
         ] as const
       ).map(([x, y]) => project(layout.x + x, layout.y + y * layout.direction));
       floor
-        .fillStyle(style.tiles[(col + row) % 2] ?? style.base, 1)
+        .fillStyle(style.tiles[(col + row) % 2] ?? style.base, surface === "grass" ? 1 : 0.18)
         .fillPoints(tile, true);
     }
   }

@@ -57,24 +57,18 @@ def gallery(x0,n):
             if i%2:stack(x+2.9,3.3,15,.93)
         elif i%2==0:
             post('patina',x,3,h,1.84,2.4,.74,12)
-frame(0,17)
-gallery(0,8)
-frame(-12,0,pi/2)
-gallery(-50,5)
-for x,y in [(5.3,1.3),(-49,3)]:
-    h=9 if sewer else 14
-    post('patina',x,y,-2,h+2,3.8,k=24)
-    for z in [2,3.5,h-2,h-.27]:post('bronze',x,y,z,.32,4,k=24)
-    post('iron',x,y,h,.86,3.91,2.1,24)
-    post('bronze',x,y,h+.86,.44,2.1,k=24)
-frame(-6,13,pi/4)
-box('rock',(0,3.9,3.5),(16,7.83,11))
-wheel(0,-.8,6.3 if sewer else 8.3,4.2 if sewer else 6)
-for s in [-1,1]:
-    stack(s*6.83,1.58,10 if sewer else 17,1.41)
-    lamp(s*5,-1,4.5,.75)
-    if not sewer:flag(s*6.84,1.53,17,'home',1.32)
-for x,y,a,n in [(-11,-H-14,pi/2,3),(W+9,-H-13,pi/2,12),(W+6,-H-18,pi,19)]:
+material('drain','083239' if sewer else '134550',noise=('1e7766' if sewer else '2b8783',.71,.16))
+box('drain',(20,-30,-1.96),(500,500,.46))
+def wharf(x,y,a,length):
+    frame(x,y,a)
+    for i in range(length):
+        box('deck' if i%4 else 'timber',(i,0,-.17),(.97,5,.44))
+        if i%4==0:
+            for d in (-1,1):
+                post('beam',i,d*2.35,-2.14,3.04,.34)
+                post('iron',i,d*2.35,.61,.21,.38)
+    frame()
+def pipe(x,y,a,n):
     frame(x,y,a)
     for i in range(n):
         u=i*4
@@ -82,7 +76,34 @@ for x,y,a,n in [(-11,-H-14,pi/2,3),(W+9,-H-13,pi/2,12),(W+6,-H-18,pi,19)]:
             rod('bronze' if j==0 else 'patina',(u-2,0,j*.82),(u+2,0,j*.82),.43)
             rod('iron',(u-.24,0,j*.82),(u+.24,0,j*.82),.53)
         if i%3==1:lamp(u,0,1.37,.43)
+    frame()
+frame(-17,0,pi/2)
+gallery(-32,3)
+frame(21,19)
+gallery(0,3)
 frame()
+for x,y,r in [(-14,-46,3.1),(-12,-38,3.6),(15,18,3.23),(79,15,4.2)]:
+    h=8 if sewer else 12
+    post('patina',x,y,-2,h+2,r,k=24)
+    for z in [2,3.5,h-2,h-.27]:post('bronze',x,y,z,.32,r+.24,k=24)
+    post('iron',x,y,h,.86,r,.57*r,24)
+    post('bronze',x,y,h+.86,.44,.58*r,k=24)
+wharf(0,17,pi/2,36)
+wharf(65,17,pi/2,32)
+wharf(-15,-51,pi,39)
+wharf(11,-57,-pi/2,33)
+wharf(85,-21,0,39)
+pipe(-9,-42,pi/2,6)
+pipe(23,14,0,7)
+pipe(83,-47,pi/2,8)
+pipe(28,-58,0,12)
+for x,y in [(6,-46),(6,16),(55,12),(78,-39),(-7,-8),(-9,-32),(19,-57),(45,-57),(76,9)]:
+    for j in range(3):crate(x+2.03*j,y,.06,.98)
+    crate(x+.73,y,2.1,.89)
+    lamp(x+3.99,y,2.07,.42)
+    for j in range(3):cask(x+1.31*j,y-1.82,.06,.61)
+for x,y in [(9,-52),(59,4),(-7,-25),(77,1)]:
+    onlookers(x,y,0,5,'home' if x<35 else 'away')
 if sewer:
     material('waste','042e2f',glow=.69,noise=('39ae43',.66,.25))
     for obstacle,x0,y0,x1,y1 in vn['obstacle_blocks'](layout):
@@ -92,7 +113,40 @@ if sewer:
             u,v=rand(x0+.12,x1-.12)*S,-rand(y0+.12,y1-.12)*S
             post('grate',u,v,-1.57,.087,rand(.026,.147),.028)
 else:
-    for x,y in [(2,-51),(11,-49),(63,7),(70,8)]:
-        for i in range(4):
-            cask(x+i*1.64,y,0,.8)
-            if i%2:cask(x+i*1.64,y,1.55,.62)
+    for x,y,a in [(7,-38,.54),(57,9,.12),(78,-29,-1.4)]:cart(x,y,a)
+    for x,y in [(-12,10),(-13,-55),(53,18),(82,-8)]:
+        stack(x,y,rand(12.8,19.5),1.69)
+        for i in range(2):stack(x+3.61,y-3.1*i,rand(8,13),1.27)
+def culvert(u,h):
+    box('rock',(u,5,h/2-2),(14,10,h+5))
+    disc('shade',u,-.12,1,5.51,.1)
+    box('shade',(u,-.14,-.4),(11,.18,2.8))
+    for j in range(15):
+        def p(a,r):return (u+r*cos(pi*a/15),1+r*sin(pi*a/15))
+        panel('stone' if j%2 else 'ash',[p(j,5.39),p(j,6.5),p(j+.985,6.5),p(j+.985,5.39)],-.26,.91)
+    for j in range(-5,6):
+        post('iron',u+j,-.45,-1.88,2.91+sqrt(30-j*j),.157)
+    for j in range(6):
+        box('foundry',(u+6.6,-.41,j*1.52),(1.6,1.6,1.45))
+    lamp(u+6.59,-1.2,4,.65)
+    rod('patina',(u-7,0,h+.5),(u+7,0,h+.5),.72)
+    box('grate',(u,-.32,-1.19),(10.67,.27,.39))
+    dotlight(u,-1.42,.37,330,(.21,1,.48))
+for x,y,a,n in [(-54,34,0,14),(-32,-98,pi/2,10),(105,-55,-pi/2,6),(-16,-82,pi,4)]:
+    frame(x,y,a)
+    for j in range(n):
+        u=j*14
+        if sewer:culvert(u,rand(8.37,11.38))
+        else:
+            box('foundry',(u,6,2),(14,12,8))
+            for k in range(3):
+                box('iron',(u-4+k*4,0,3.4),(3.4,.38,4))
+                for i in range(3):box('glass',(u-5+i+k*4,-.23,3.4),(.77,.21,2.72))
+            box('patina',(u,6,6.51),(14,12,1))
+            stack(u+3,4,rand(9,18),1.85)
+frame()
+for x,y in [(82,-64),(-21,-37),(57,23),(95,6)]:
+    post('rock',x,y,-3,3.89,3.71)
+    for j in range(4):post('bronze',x,y,.89+j*.71,.68,3-j*.26)
+    post('patina',x,y,3.73,3.6,2.23)
+    lamp(x,y,7.41,.63)
