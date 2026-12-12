@@ -41,7 +41,7 @@ export function VenuePicker({
   };
   const keys = choiceKeys({ ids, value, onChange: pick });
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="mn-venue-picker flex min-w-0 flex-col gap-1.5">
       <span className="hud-label">Pitch</span>
       <div
         role="radiogroup"
