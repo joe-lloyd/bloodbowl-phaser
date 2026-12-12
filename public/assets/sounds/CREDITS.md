@@ -1,14 +1,15 @@
 # Sound credits
 
 The original score runs at 150 BPM. Each stereo part lasts 48 bars.
-`lanterns-guitar.mp3` opens with the low riff, kick and synth bass under the melody.
-`rush-guitar.mp3` adds the full kit and pulse-wave lead. `overtime.mp3` brings in
+`lanterns-chug.mp3` opens with the low riff, kick and synth bass under the melody.
+`rush-chug.mp3` adds the full kit and pulse-wave lead. `overtime.mp3` brings in
 double kicks and tremolo picking.
 
-The low riff uses recorded guitar notes. The muted notes come from a Squier
-Bass VI and the ringing notes from a Fender electric. Each side of the stereo
-mix uses different takes through Matt Hartman’s [RiffSmith Distorted amp and
-cabinet model](https://github.com/hartmamt/riffsmith).
+The low riff layers two guitar parts under the 8-bit melody. The first pairs
+muted Squier Bass VI notes with ringing Fender chords. A second Bass VI part
+doubles the accents and adds short palm-muted hits between them. Both use
+different takes on each side through Matt Hartman’s [RiffSmith Distorted
+amp and cabinet model](https://github.com/hartmamt/riffsmith).
 
 The high tremolo part and short musical cues use synthesized guitar strings.
 The touchdown riff plays over two stadium recordings.
