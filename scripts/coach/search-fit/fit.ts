@@ -13,7 +13,7 @@ const { values, positionals } = parseArgs({
   },
 });
 
-const LAMBDAS = [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1];
+const LAMBDAS = [0.1, 0.03, 0.01, 0.003, 0.001, 0.0003];
 
 const meanCi = (xs: readonly number[]) => {
   const n = Math.max(1, xs.length);
@@ -75,7 +75,7 @@ function predictedRegret(boards: readonly FitBoard[], step: readonly number[]): 
 function chooseLambda(tune: readonly FitBoard[], theta: Theta): number {
   const inner = tune.filter((b) => Math.floor(b.seed / 8) % 2 === 0);
   const outer = tune.filter((b) => Math.floor(b.seed / 8) % 2 === 1);
-  let best = { lambda: LAMBDAS.at(-1) ?? 0.1, regret: Infinity };
+  let best = { lambda: LAMBDAS[0] ?? 0.1, regret: Infinity };
   for (const lambda of LAMBDAS) {
     const regret = predictedRegret(outer, fitOn(inner, theta, lambda));
     console.log(`lambda ${String(lambda)}: inner-fold regret ${regret.toFixed(4)}`);
