@@ -38,6 +38,8 @@ import {
 import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import type { Candidate } from "../../src/simulation/candidates";
+import { EVERY_OPTION } from "./every-option/boards";
+import type { HeadlessCommand } from "../../src/headless/protocol";
 
 const position = (hasBall: "team1" | "team2" | null): Scenario => ({
   id: "search",
@@ -673,6 +675,31 @@ describe("the shortlist Hard searches", () => {
     GAME_TYPE_WEIGHTS.sevens = { advance: 0 };
     expect(await offeredBy()).toEqual([5, 7]);
   });
+
+  it("gives each player's action one slot, so the blitz and block are searched", async () => {
+    const sideline = EVERY_OPTION.actions.cases.find(
+      (option) => option.name === "gazes the sideline carrier before the blitz"
+    );
+    const game = await fixtureValue(sideline).board();
+    const point = await enumerateDecision(game, null);
+    const searched: HeadlessCommand[][] = [];
+    await createSearchCoach({
+      budget: { samples: 1, options: 4 },
+      playouts: ({ indices, seeds }) => {
+        searched.push(
+          indices.map((i) => fixtureValue(point.candidates[i]).commands[0])
+        );
+        return Promise.resolve(seeds.map(() => indices.map(() => 0)));
+      },
+    }).choose({ game, snapshot: game.snapshot(), point, rng: createCoachRng(1) });
+
+    expect(searched[0]).toMatchObject([
+      { playerId: "team1-player-2", action: "gaze" },
+      { playerId: "team1-player-7", action: "move" },
+      { playerId: "team1-player-3", action: "blitz" },
+      { playerId: "team1-player-2", action: "block" },
+    ]);
+  });
 });
 
 function razzleBoard(when: "early in the match" | "in the last turn") {
@@ -730,7 +757,7 @@ describe("the Razzle-Dazzle variant Hard searches", () => {
       }).choose({ game, snapshot: game.snapshot(), point, rng: createCoachRng(1) });
 
       expect({ first: asked[0], declares: isRazzle(index) }).toEqual({
-        first: [false, false, false, true],
+        first: [false, false, true],
         declares,
       });
     }

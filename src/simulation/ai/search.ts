@@ -7,7 +7,6 @@ import { type CoachRng, createCoachRng } from "../rng";
 import {
   type Activation,
   activations,
-  planIdentity,
   plainActivation,
 } from "./activations";
 import { type Board, readBoard } from "./board";
@@ -71,18 +70,17 @@ export function shortlist(
 ): Option[] {
   const board = readBoard(game, point.teamId);
   const out: Option[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<number>();
   const found = activations({
     board: board,
     w: w,
     available: availableActions(point.candidates),
   });
   for (const activation of found) {
-    const id = planIdentity(activation);
-    if (seen.has(id)) continue;
-    seen.add(id);
     const index = declarationIndex(point.candidates, activation);
-    if (index >= 0) out.push({ index, activation });
+    if (index < 0 || seen.has(index)) continue;
+    seen.add(index);
+    out.push({ index, activation });
     if (out.length >= size) break;
   }
   return out;
