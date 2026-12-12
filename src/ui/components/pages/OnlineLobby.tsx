@@ -189,7 +189,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
     }
   }, [lobby?.status, code, navigate]);
 
-  if (!user) return <SignInPrompt title="Sign in to play online." />;
+  if (!user) return <PageShell><SignInPrompt purpose="match" /></PageShell>;
 
   if (!code) {
     const enter = async (joining: () => Promise<string>) => {

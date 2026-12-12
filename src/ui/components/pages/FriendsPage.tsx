@@ -1,6 +1,6 @@
 import { SignInPrompt } from "../menu/SignInGate";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseFriendCode } from "../../../boundary/social";
 import {
   displayName,
@@ -15,7 +15,7 @@ import {
   requestFriend,
 } from "../../../firebase/friends";
 import { inviteFriendToMatch } from "../../../firebase/invites";
-import { formatFriendCode } from "../../../social/friends";
+import { formatFriendCode, isOnline } from "../../../social/friends";
 import { useAuth } from "../../hooks/useAuth";
 import {
   type FriendRow,
@@ -26,13 +26,16 @@ import {
 import {
   HudButton,
   Notice,
-  PageHeader,
+  hudButtonClass,
   PageShell,
-  Section,
+  Panel,
 } from "../componentWarehouse/HudKit";
 import { InviteInbox } from "../social/InviteInbox";
 import { errorText } from "../../errorText";
-import { FriendName } from "../social/LobbyFriends";
+import { LibraryDialog } from "../menu/LibraryDialog";
+import { CoachAvatar } from "../menu/MenuNav";
+import { LibraryHeader } from "../menu/TeamCard";
+import "../social/friends.css";
 
 type Feedback = { tone: "good" | "bad"; text: string } | null;
 
@@ -44,58 +47,73 @@ const OUTCOME_TEXT: Record<FriendRequestOutcome, (name: string) => string> = {
 
 export function FriendsPage() {
   const { user } = useAuth();
-  return user ? <FriendsBody uid={user.uid} /> : <SignInPrompt title="Sign in to add friends." />;
+  if (!user) return <PageShell><SignInPrompt purpose="friends" /></PageShell>;
+  return <FriendsBody key={user.uid} uid={user.uid} />;
 }
 
 function FriendsBody({ uid }: { uid: string }) {
-  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const requestsOnly = params.get("view") === "requests";
   const friends = useFriends(uid);
+  const accepted = friends.filter((row) => row.kind === "friend");
+  const requests = friends.filter((row) => row.kind !== "friend");
+  const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   useEffect(() => {
-    ensureCoachProfile(uid).catch(() => undefined);
+    ensureCoachProfile(uid).catch((reason: unknown) => { setError(errorText(reason)); });
   }, [uid]);
 
   const act = (work: Promise<unknown>) => {
+    setError("");
     setFeedback(null);
-    work.catch((reason: unknown) => {
-      setFeedback({ tone: "bad", text: errorText(reason) });
-    });
+    work.catch((reason: unknown) => { setError(errorText(reason)); });
   };
 
   return (
-    <PageShell width="medium">
-      <PageHeader
-        title="Friends"
-      />
-      <InviteInbox uid={uid} className="mb-6" />
-      <FriendCodeSection uid={uid} />
-      <AddFriendSection uid={uid} onResult={setFeedback} />
-      <FeedbackNotice feedback={feedback} />
-      <RequestsSection
-        friends={friends}
-        onAccept={(row) => {
-          act(acceptFriend(row.key));
-        }}
-        onDismiss={(row) => {
-          act(removeFriendship(row.key));
-        }}
-      />
-      <FriendListSection
-        friends={friends}
-        onInvite={(row) => {
-          act(
-            inviteFriendToMatch({ fromUid: uid, toUid: row.uid }).then(
-              (code) => navigate(`/online/lobby/${code}`)
-            )
-          );
-        }}
-        onRemove={(row) => {
-          if (confirm(`Remove ${row.name} from your friends?`))
-            act(removeFriendship(row.key));
-        }}
-      />
+    <PageShell className="mn-library mn-friends">
+      <FriendsHeader uid={uid} requestsOnly={requestsOnly} count={requests.length} />
+      {error && <Notice tone="bad" role="alert" className="mb-3">{error}</Notice>}
+      <div className="mn-friend-columns">
+        {!requestsOnly && (
+          <div>
+            <FriendsList uid={uid} friends={accepted} act={act} />
+            <AddFriendSection uid={uid} feedback={feedback} onResult={setFeedback} />
+          </div>
+        )}
+        <div>
+          <RequestsSection requests={requests} act={act} />
+          {requests.length === 0 && (requestsOnly || friends.length === 0) && (
+            <p className="mn-friend-tip">
+              {requestsOnly ? "No pending friend requests." : "Share your code so another coach can add you."}
+            </p>
+          )}
+          <InviteInbox uid={uid} layout="panel" />
+        </div>
+      </div>
     </PageShell>
+  );
+}
+
+function FriendsHeader({ uid, requestsOnly, count }: {
+  uid: string;
+  requestsOnly: boolean;
+  count: number;
+}) {
+  if (requestsOnly) {
+    return (
+      <LibraryHeader title="Requests">
+        <Link className={hudButtonClass()} to="/friends">← Friends</Link>
+      </LibraryHeader>
+    );
+  }
+  return (
+    <LibraryHeader title="Friends">
+      {count > 0 && (
+        <Link className={hudButtonClass("ghost", "sm")} to="?view=requests">Requests · {count}</Link>
+      )}
+      <FriendCodeSection uid={uid} />
+    </LibraryHeader>
   );
 }
 
@@ -105,7 +123,6 @@ function FeedbackNotice({ feedback }: { feedback: Feedback }) {
     <Notice
       tone={feedback.tone}
       role={feedback.tone === "bad" ? "alert" : "status"}
-      className="mb-6"
     >
       {feedback.text}
     </Notice>
@@ -114,35 +131,26 @@ function FeedbackNotice({ feedback }: { feedback: Feedback }) {
 
 function FriendCodeSection({ uid }: { uid: string }) {
   const profile = useCoachProfiles([uid]).get(uid);
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
   const code = profile ? formatFriendCode(profile.friendCode) : null;
-  const copy = () => {
+  const copy = async () => {
     if (!code) return;
-    navigator.clipboard
-      .writeText(code)
-      .then(() => {
-        setCopied(true);
-      })
-      .catch(() => undefined);
+    try {
+      await navigator.clipboard.writeText(code);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
   };
   return (
-    <Section title="Your friend code">
-      <div className="flex flex-wrap items-center gap-4">
-        <span
-          data-testid="friend-code"
-          data-code={profile?.friendCode}
-          className="font-hud-display text-hud-3xl tracking-[0.2em] text-hud-gold"
-        >
-          {code ?? "…"}
-        </span>
-        <HudButton size="sm" disabled={!code} onClick={copy}>
-          {copied ? "Copied" : "Copy"}
-        </HudButton>
-      </div>
-      <p className="mt-2 font-hud-body text-hud-sm text-hud-dim">
-        Share it with another coach so they can add you.
-      </p>
-    </Section>
+    <div className="mn-friend-code">
+      <span className="hud-label">Your code</span>
+      <strong data-testid="friend-code" data-code={profile?.friendCode}>{code ?? "…"}</strong>
+      <HudButton disabled={!code} onClick={() => void copy()}>
+        {status === "copied" ? "Copied" : "Copy"}
+      </HudButton>
+      {status === "manual" && <span role="status">Select the code to copy it manually.</span>}
+    </div>
   );
 }
 
@@ -157,11 +165,9 @@ async function addByCode(uid: string, input: string): Promise<Feedback> {
   return { tone: "good", text: OUTCOME_TEXT[outcome](name) };
 }
 
-function AddFriendSection({
-  uid,
-  onResult,
-}: {
+function AddFriendSection({ uid, feedback, onResult }: {
   uid: string;
+  feedback: Feedback;
   onResult: (feedback: Feedback) => void;
 }) {
   const [input, setInput] = useState("");
@@ -181,134 +187,96 @@ function AddFriendSection({
       });
   };
   return (
-    <Section title="Add a friend">
-      <form
-        className="flex flex-wrap items-center gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+    <Panel as="section" className="mn-add-friend">
+      <h2>Add a friend</h2>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}>
         <input
           value={input}
+          disabled={busy}
           onChange={(event) => {
             setInput(event.target.value.toUpperCase());
+            onResult(null);
           }}
           placeholder="ABCD-2345"
           maxLength={9}
           aria-label="Friend code"
-          className="hud-field !w-56 text-center font-hud-display tracking-[0.2em]"
+          autoComplete="off"
+          className="hud-field"
         />
-        <HudButton type="submit" variant="primary" disabled={busy}>
+        <HudButton type="submit" variant="primary" disabled={busy || !input.trim()}>
           Send request
         </HudButton>
       </form>
-    </Section>
+      <FeedbackNotice feedback={feedback} />
+    </Panel>
   );
 }
 
-function RequestsSection({
-  friends,
-  onAccept,
-  onDismiss,
-}: {
-  friends: FriendRow[];
-  onAccept: (row: FriendRow) => void;
-  onDismiss: (row: FriendRow) => void;
-}) {
-  const requests = friends.filter((row) => row.kind !== "friend");
-  if (requests.length === 0) return null;
-  return (
-    <Section title="Requests">
-      <ul className="flex flex-col gap-2">
-        {requests.map((row) => (
-          <li
-            key={row.key}
-            className="flex flex-wrap items-center justify-between gap-3"
-          >
-            <span className="font-hud-body text-hud-base text-hud-bone">
-              {row.kind === "incoming"
-                ? `${row.name} wants to be friends`
-                : `Waiting for ${row.name} to accept`}
-            </span>
-            <span className="flex gap-2">
-              {row.kind === "incoming" && (
-                <HudButton
-                  size="sm"
-                  variant="primary"
-                  onClick={() => {
-                    onAccept(row);
-                  }}
-                >
-                  Accept
-                </HudButton>
-              )}
-              <HudButton
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  onDismiss(row);
-                }}
-              >
-                {row.kind === "incoming" ? "Decline" : "Cancel"}
-              </HudButton>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
+type Act = (work: Promise<unknown>) => void;
 
-function FriendListSection({
-  friends,
-  onInvite,
-  onRemove,
-}: {
-  friends: FriendRow[];
-  onInvite: (row: FriendRow) => void;
-  onRemove: (row: FriendRow) => void;
-}) {
-  const now = useNow(30_000);
-  const accepted = friends.filter((row) => row.kind === "friend");
-  return (
-    <Section title="Your friends">
-      {accepted.length === 0 ? (
-        <p className="font-hud-body text-hud-base text-hud-dim">
-          No friends yet. Share your code or add one above.
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {accepted.map((row) => (
-            <li
-              key={row.key}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              <FriendName row={row} now={now} />
-              <span className="flex gap-2">
-                <HudButton
-                  size="sm"
-                  variant="primary"
-                  onClick={() => {
-                    onInvite(row);
-                  }}
-                >
-                  Invite to game
-                </HudButton>
-                <HudButton
-                  size="sm"
-                  variant="danger"
-                  onClick={() => {
-                    onRemove(row);
-                  }}
-                >
-                  Remove
-                </HudButton>
-              </span>
-            </li>
-          ))}
-        </ul>
+function RequestsSection({ requests, act }: { requests: FriendRow[]; act: Act }) {
+  return requests.map((row) => (
+    <Panel key={row.key} className="mn-friend-row">
+      <div className="mn-friend-name">
+        <strong>{row.name}</strong>
+        <span>{row.kind === "incoming" ? "Wants to be friends" : "Request sent"}</span>
+      </div>
+      <HudButton onClick={() => { act(removeFriendship(row.key)); }}>
+        {row.kind === "incoming" ? "Decline" : "Cancel"}
+      </HudButton>
+      {row.kind === "incoming" && (
+        <HudButton variant="primary" onClick={() => { act(acceptFriend(row.key)); }}>
+          Accept
+        </HudButton>
       )}
-    </Section>
+    </Panel>
+  ));
+}
+
+function FriendOptions({ row, act }: { row: FriendRow; act: Act }) {
+  const [open, setOpen] = useState(false);
+  const close = () => { setOpen(false); };
+  return (
+    <>
+      <HudButton aria-label={`Options for ${row.name}`} aria-haspopup="dialog"
+        onClick={() => { setOpen(true); }}>•••</HudButton>
+      {open && (
+        <LibraryDialog label="Friend options" onDismiss={close}>
+          <h2 className="wrap-anywhere">{row.name}</h2>
+          <p className="my-4">Remove this coach from your friends?</p>
+          <div className="flex flex-wrap justify-between gap-3">
+            <HudButton onClick={close}>Keep friend</HudButton>
+            <HudButton variant="danger" onClick={() => {
+              close();
+              act(removeFriendship(row.key));
+            }}>Remove</HudButton>
+          </div>
+        </LibraryDialog>
+      )}
+    </>
   );
+}
+
+function FriendsList({ uid, friends, act }: { uid: string; friends: FriendRow[]; act: Act }) {
+  const now = useNow(30_000);
+  const navigate = useNavigate();
+  const invite = (row: FriendRow) => {
+    act(inviteFriendToMatch({ fromUid: uid, toUid: row.uid }).then(
+      (code) => navigate(`/online/lobby/${code}`)
+    ));
+  };
+  return friends.map((row) => (
+    <Panel key={row.key} className="mn-friend-row">
+      <CoachAvatar name={row.name} />
+      <div className="mn-friend-name">
+        <strong>{row.name}</strong>
+        <span>{isOnline(row.lastSeen, now) ? "Online" : "Offline"}</span>
+      </div>
+      <HudButton variant="primary" onClick={() => { invite(row); }}>Invite to game</HudButton>
+      <FriendOptions row={row} act={act} />
+    </Panel>
+  ));
 }

@@ -13,7 +13,7 @@ import {
 } from "../componentWarehouse/HudKit";
 import { errorText } from "../../errorText";
 
-export function FriendName({ row, now }: { row: FriendRow; now: number }) {
+function FriendName({ row, now }: { row: FriendRow; now: number }) {
   const online = isOnline(row.lastSeen, now);
   return (
     <span className="flex min-w-0 items-center gap-2">

@@ -8,6 +8,9 @@ import { inviteId } from "../../../social/friends";
 import { errorText } from "../../errorText";
 import { useInvites } from "../../hooks/useSocial";
 import { cx, HudButton, Notice, Panel } from "../componentWarehouse/HudKit";
+import "./invitations.css";
+
+type Layout = "cards" | "panel";
 
 interface InviteText {
   label?: string;
@@ -15,22 +18,22 @@ interface InviteText {
   accept: string;
 }
 
-function inviteText(invite: Invite): InviteText {
+function inviteText(invite: Invite, layout: Layout): InviteText {
   switch (invite.kind) {
     case "match":
       return {
-        line: "invited you to a match",
+        line: layout === "panel" ? "Match invitation" : "invited you to a match",
         accept: "Join",
       };
     case "fixture":
       return {
         label: invite.competitionName,
-        line: "is waiting in your fixture lobby",
+        line: layout === "panel" ? "Waiting in the lobby" : "is waiting in your fixture lobby",
         accept: "Join",
       };
     case "competition":
       return {
-        line: `invited you to ${invite.competitionName}`,
+        line: layout === "panel" ? invite.competitionName : `invited you to ${invite.competitionName}`,
         accept: "View",
       };
   }
@@ -78,11 +81,13 @@ function useInviteActions(onAccept: ((invite: LobbyInvite) => void) | undefined)
 export function InviteInbox({
   uid,
   className,
+  layout = "cards",
   busy = false,
   onAccept,
 }: {
   uid: string;
   className?: string;
+  layout?: Layout;
   busy?: boolean;
   onAccept?: (invite: LobbyInvite) => void;
 }) {
@@ -90,16 +95,17 @@ export function InviteInbox({
   const rows = useInvites(uid);
   if (rows.length === 0 && !invites.error) return null;
   return (
-    <div
-      className={cx("flex w-full flex-col gap-3", className)}
+    <section
+      className={cx("flex w-full flex-col gap-3", layout === "panel" && "hud-slab mn-invitations", className)}
       aria-label="Invitations"
     >
+      {layout === "panel" && <h2>Invitations</h2>}
       {rows.map((row) => (
         <InviteCard
           key={inviteId(row.invite)}
           kind={row.invite.kind}
           fromName={row.fromName}
-          text={inviteText(row.invite)}
+          text={inviteText(row.invite, layout)}
           busy={busy || invites.joining}
           onAccept={() => {
             invites.accept(row.invite);
@@ -114,7 +120,7 @@ export function InviteInbox({
           {invites.error}
         </Notice>
       )}
-    </div>
+    </section>
   );
 }
 

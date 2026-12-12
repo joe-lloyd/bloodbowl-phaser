@@ -1,0 +1,69 @@
+.mn-friends {
+  --friend-gap: clamp(12px, 1.5vw, 22px);
+  --friend-pad: clamp(16px, 1.8vw, 26px);
+  overflow-wrap: anywhere;
+}
+.mn-friends .mn-library-head { margin-bottom: var(--friend-gap); }
+.mn-friend-code {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.mn-friend-code .hud-label { font-size: 15px; letter-spacing: .06em; }
+.mn-friend-code strong {
+  font: 400 clamp(23px, 2.4vw, 34px)/1.2 Anton, sans-serif;
+  color: var(--amber);
+  user-select: all;
+  -webkit-user-select: all;
+}
+.mn-friend-code [role=status] { width: 100%; text-align: right; color: var(--mist); }
+.mn-friend-columns, .mn-friend-columns > div, .mn-add-friend, .mn-add-friend form {
+  display: grid;
+  gap: var(--friend-gap);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mn-friend-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mn-friend-columns > div:only-child { grid-column: 1 / -1; }
+.mn-friend-row, .mn-add-friend { padding: var(--friend-pad); }
+.mn-add-friend h2 { font: 400 clamp(21px, 2vw, 29px)/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-add-friend .hud-field { min-width: 0; font-size: 18px; }
+.mn-friend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mn-friend-name { min-width: 0; flex: 1; font-size: 18px; line-height: 1.2; }
+.mn-friend-name span { display: block; margin-top: 3px; color: var(--mist); font-size: 16px; }
+.mn-friend-row .mn-button { padding-inline: 14px; }
+.mn-friend-row .mn-button[aria-haspopup] { width: 44px; padding: 0; }
+.mn-friend-tip { border-radius: 6px; background: #123333; border-left: 4px solid var(--mint); padding: 16px; }
+@media (max-width: 990px) {
+  .mn-friend-row { gap: 8px; }
+  .mn-friends .mn-friend-row .mn-button { padding-inline: 10px; font-size: 15px; }
+  .mn-friend-row .mn-avatar { width: 30px; height: 30px; }
+  .mn-friend-name { font-size: 16px; }
+  .mn-friend-name span { font-size: 15px; }
+}
+@media (max-width: 779px) {
+  .mn-friend-columns { grid-template-columns: minmax(0, 1fr); }
+  .mn-friend-columns > div:empty { display: none; }
+}
+@media (max-width: 600px) {
+  .mn-friend-code { width: 100%; justify-content: space-between; gap: 6px; }
+  .mn-friend-code [role=status] { text-align: left; }
+  .mn-friends { --friend-pad: 14px; --friend-gap: 10px; }
+}
+@media (max-width: 370px) {
+  .mn-friend-row .mn-avatar { display: none; }
+  .mn-friends .mn-friend-row .mn-button { font-size: 14px; padding-inline: 8px; }
+}
+@media (max-height: 520px) {
+  .mn-friends { --friend-pad: 12px 14px; --friend-gap: 10px; }
+  .mn-friends .mn-button { min-height: 36px; }
+  .mn-friends .mn-friend-row .mn-button[aria-haspopup] { width: 38px; }
+  .mn-friends .mn-add-friend .hud-field { min-height: 38px; }
+}
