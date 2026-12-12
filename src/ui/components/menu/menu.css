@@ -1,4 +1,4 @@
-.mn-shell {
+.mn-shell.hud-page {
   --navy: #07131c;
   --edge: #314854;
   --paper: #f7f3e7;
@@ -7,6 +7,8 @@
   --mint: #65e8c1;
   background: radial-gradient(ellipse at 70% 8%, #142e3a 0, transparent 70%), var(--navy);
   color: var(--paper);
+}
+.mn-shell {
   height: 100dvh;
   display: grid;
   pointer-events: auto;
@@ -83,7 +85,7 @@
 }
 .mn-badge { min-width:19px; height:19px; background:var(--amber); color:var(--navy); font-size:14px; }
 .mn-note { color:var(--mint); font-weight:600; font-size:14px; text-transform:none; letter-spacing:0; }
-.mn-avatar { width:36px; height:36px; background:#204458; color:var(--mint); }
+.mn-avatar { flex: none; width:36px; height:36px; background:#204458; color:var(--mint); }
 .mn-top-coach { gap:8px; min-height:40px; white-space:nowrap; }
 .mn-top-coach[aria-current="page"] { color:var(--amber); }
 .mn-signin { padding:9px 14px; background:#193441; border:1px solid #416077; border-radius:5px; }
@@ -132,19 +134,6 @@
   .mn-brand-name { display:none; }
 }
 
-
-.mn-wordmark {
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-
-.mn-wordmark i {
-  display: inline-block;
-  margin: 0 0.02em;
-  font-style: normal;
-  color: #d72631;
-  transform: skewX(-6deg);
-}
 
 .mn-live {
   display: inline-flex;

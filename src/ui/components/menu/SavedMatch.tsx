@@ -40,7 +40,7 @@ function DiscardButton() {
         else setArmed(true);
       }}
     >
-      {armed ? "Tap again to discard" : "Discard"}
+      {armed ? "Confirm discard" : "Discard"}
     </HudButton>
   );
 }
@@ -61,31 +61,32 @@ export function SavedMatchCard({
         onClick={onResume}
         data-testid="resume-local-match"
       >
-        <span className="mn-score-line">
+        <span className="mn-saved-team">
           <RosterLineup roster={save.homeRoster} flip />
-          <span className="mn-score">
-            {save.homeScore} : {save.awayScore}
-            <small>
-              Half {save.half} · Turn {save.turn}
-            </small>
-          </span>
-          <RosterLineup roster={save.awayRoster} />
+          <strong>{save.homeTeamName}</strong>
         </span>
-        <span className="mn-saved-names">
-          <span className="hud-label text-hud-gold">
-            {save.againstComputer
-              ? "Resume match against the computer"
-              : "Resume local match"}
-          </span>
-          <strong>
-            {save.homeTeamName} v {save.awayTeamName}
-          </strong>
+        <span className="mn-score">
+          <small>Half {save.half} · Turn {save.turn}</small>
+          {save.homeScore} : {save.awayScore}
+          <small>{save.againstComputer ? "vs computer" : "Local match"}</small>
+        </span>
+        <span className="mn-saved-team">
+          <RosterLineup roster={save.awayRoster} />
+          <strong>{save.awayTeamName}</strong>
+        </span>
+        <span className="sr-only">
+          {save.againstComputer
+            ? "Resume match against the computer"
+            : "Resume local match"}
         </span>
       </button>
       <div className="mn-saved-actions">
-        <DiscardButton />
-        <HudButton variant="primary" size="lg" onClick={onResume}>
-          Resume
+        <details>
+          <summary aria-label="Saved match options">•••</summary>
+          <DiscardButton />
+        </details>
+        <HudButton variant="primary" onClick={onResume}>
+          Resume →
         </HudButton>
       </div>
     </section>

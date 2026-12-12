@@ -11,12 +11,9 @@ import {
   PageShell,
   Panel,
 } from "../componentWarehouse/HudKit";
-import { Title } from "../componentWarehouse/HudTitle";
-import { InviteInbox } from "../social/InviteInbox";
-import { BrandMark } from "./BrandMark";
-import { MenuIcon } from "./MenuIcon";
 import { useShell } from "./shellContext";
-import { PitchGrid } from "./PitchGrid";
+import { InviteInbox } from "../social/InviteInbox";
+import { NewMatchGrid, PitchGrid } from "./PitchGrid";
 import { SavedMatchCard } from "./SavedMatch";
 import { useSignedInThen } from "./signIn";
 import { useLocalSave } from "./useLocalSave";
@@ -42,12 +39,11 @@ function JoinBar() {
         open(`?code=${code}`);
       }}
     >
-      <label htmlFor="join-code">
-        <MenuIcon name="join" />
-        Join with a code
-      </label>
+      <label htmlFor="join-code">Match code</label>
       <input
         id="join-code"
+        aria-label="Join with a code"
+        placeholder="Match code"
         className="hud-field"
         value={code}
         maxLength={CODE_LENGTH}
@@ -65,7 +61,6 @@ function JoinBar() {
         Join
       </HudButton>
       <HudButton
-        variant="ghost"
         className="mn-browse"
         disabled={offline}
         onClick={() => {
@@ -98,6 +93,8 @@ export function PlayHome() {
   const save = useLocalSave();
   const [deathbowlSaved] = useState(() => deathbowlSaveSlot.read() !== null);
 
+  const invites = user && <InviteInbox uid={user.uid} className="mn-inbox" />;
+
   const resume = () => {
     const match = readMatchSave();
     if (!match) return;
@@ -106,25 +103,33 @@ export function PlayHome() {
   };
 
   return (
-    <PageShell className="flex flex-col justify-center gap-4">
-      <header className="mn-hero">
-        <Title level="hero" as="h1">
-          <BrandMark />
-        </Title>
-      </header>
+    <PageShell className="mn-home">
+      <h1 className="sr-only">Play Blood Bowl Sevens</h1>
       {active && (
         <ResumeStrip
           label={`Online ${active.label.toLowerCase()} ${active.code}`}
           to={active.path}
         />
       )}
-      {user && <InviteInbox uid={user.uid} />}
       {save && <SavedMatchCard save={save} onResume={resume} />}
       {deathbowlSaved && (
         <ResumeStrip label="Saved Deathbowl match" to="/deathbowl/play" />
       )}
-      <PitchGrid />
-      <JoinBar />
+      {save || deathbowlSaved ? (
+        <>
+          {invites}
+          <div className="mn-new-row">
+            <h2 className="mn-new">New match</h2>
+            <JoinBar />
+          </div>
+          <NewMatchGrid />
+        </>
+      ) : (
+        <>
+          <PitchGrid>{invites}</PitchGrid>
+          <JoinBar />
+        </>
+      )}
     </PageShell>
   );
 }

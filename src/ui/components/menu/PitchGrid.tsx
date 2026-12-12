@@ -6,7 +6,6 @@ import {
   type MatchType,
 } from "../../../game/variants/gameTypes";
 import { cx } from "../componentWarehouse/HudKit";
-import { GameTypeBadge } from "../common/GameTypeBadge";
 import { VenueArt } from "./SavedMatch";
 
 const PITCH_LINES: Record<MatchType, string> = {
@@ -20,7 +19,7 @@ const PITCH_LINES: Record<MatchType, string> = {
 const pitchPath = (type: MatchType) =>
   type === "deathbowl" ? "/deathbowl" : `/select-team?gameType=${type}`;
 
-function PitchCard({ type, big }: { type: MatchType; big: boolean }) {
+function PitchCard({ type, big = false }: { type: MatchType; big?: boolean }) {
   return (
     <Link
       to={pitchPath(type)}
@@ -31,28 +30,38 @@ function PitchCard({ type, big }: { type: MatchType; big: boolean }) {
       {matchTypeRules(type).venues.map((venue) => (
         <VenueArt key={venue} venue={venue} />
       ))}
-      <span className="mn-pitch-badge">
-        <GameTypeBadge gameType={type} size={28} />
-      </span>
       <span className="mn-pitch-name">{MATCH_TYPE_LABELS[type]}</span>
-      <span className="mn-pitch-meta">{PITCH_LINES[type]}</span>
+      {big ? (
+        <span className="mn-pick-teams">Pick teams →</span>
+      ) : (
+        <span className="mn-pitch-meta">{PITCH_LINES[type]}</span>
+      )}
     </Link>
   );
 }
 
 const MATCH_TYPES: readonly MatchType[] = [...GAME_TYPES, "deathbowl"];
 
-export function PitchGrid() {
-  const types = MATCH_TYPES;
+export function NewMatchGrid() {
   return (
-    <nav
-      className="mn-pitches"
-      aria-label="Pick a pitch"
-      data-count={types.length}
-    >
-      {types.map((type, index) => (
-        <PitchCard key={type} type={type} big={index === 0} />
-      ))}
+    <nav className="mn-new-grid" aria-label="Pick a pitch">
+      {MATCH_TYPES.map((type) => <PitchCard key={type} type={type} />)}
     </nav>
+  );
+}
+
+export function PitchGrid({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="mn-pitches" aria-label="Pick a pitch">
+      <PitchCard type="sevens" big />
+      <div className="mn-other">
+        {children}
+        <div className="mn-small-pitches">
+          {MATCH_TYPES.filter((type) => type !== "sevens").map((type) => (
+            <PitchCard key={type} type={type} />
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
