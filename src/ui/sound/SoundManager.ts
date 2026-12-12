@@ -1,65 +1,88 @@
+import { Score, type Scene } from "./Score";
 import { type PlaybackUnit, sample } from "./synth";
-import { SAMPLE_URLS } from "./catalog";
+import { SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
 import { outputGain, soundSettings } from "./settings";
 import { loadAudio } from "../../boundary/audio";
 
-type AudioContextFactory = () => AudioContext;
 type Build = (ctx: AudioContext, dest: AudioNode) => PlaybackUnit;
 
 export class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
-  private isInitialized = false;
-  private initPromise: Promise<void> | null = null;
+  private effects: GainNode | null = null;
+  private score: Score | null = null;
+  private scene: Scene = "silent";
   private activeUnits = new Set<PlaybackUnit>();
 
   private samples = new Map<string, Promise<AudioBuffer | null>>();
 
   private generation = 0;
   private unsubscribeSettings: (() => void) | null = null;
-  private gestureListenerAttached = false;
-  private gestureResumeHandler: (() => void) | null = null;
-  private readonly createContext: AudioContextFactory;
 
-  constructor(createContext?: AudioContextFactory) {
-    this.createContext = createContext ?? defaultCreateContext;
+  public unlock() {
+    if (!this.ctx) {
+      try {
+        this.init();
+      } catch {
+        return;
+      }
+    }
+    if (this.ctx?.state !== "running" && !document.hidden) {
+      void this.ctx?.resume().catch(() => undefined);
+    }
   }
 
-  public async init(): Promise<void> {
-    if (this.isInitialized) return;
-    if (this.initPromise) return this.initPromise;
-
-    this.initPromise = new Promise((resolve) => {
-      this.ctx = this.createContext();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = outputGain(soundSettings.get());
-      this.masterGain.connect(this.ctx.destination);
-
-      this.unsubscribeSettings = soundSettings.subscribe((settings) => {
-        if (this.masterGain) {
-          this.masterGain.gain.value = outputGain(settings);
-        }
-      });
-
-      this.attachGestureUnlock();
-
-      const ctx = this.ctx;
-      for (const url of SAMPLE_URLS) this.samples.set(url, loadSample(ctx, url));
-
-      this.isInitialized = true;
-      resolve();
+  private init() {
+    const ctx = defaultCreateContext();
+    this.ctx = ctx;
+    this.masterGain = ctx.createGain();
+    this.masterGain.gain.value = outputGain(soundSettings.get());
+    this.masterGain.connect(ctx.destination);
+    this.effects = ctx.createGain();
+    this.effects.gain.value = soundSettings.get().effects;
+    this.effects.connect(this.masterGain);
+    this.score = new Score(ctx, this.masterGain);
+    this.mix();
+    this.unsubscribeSettings = soundSettings.subscribe(() => {
+      this.mix();
     });
-
-    return this.initPromise;
+    document.addEventListener("visibilitychange", this.visibility);
+    for (const url of SAMPLE_URLS) this.samples.set(url, loadSample(ctx, url));
   }
 
-  public play(build: Build, durationMs: number): void {
-    if (!this.isInitialized || !this.ctx || !this.masterGain) return;
+  private readonly visibility = () => {
+    if (document.hidden) {
+      void this.ctx?.suspend().catch(() => undefined);
+    } else {
+      this.unlock();
+    }
+  };
+
+  private mix() {
+    if (!this.ctx || !this.effects || !this.masterGain) return;
+    const settings = soundSettings.get();
+    const now = this.ctx.currentTime;
+    this.masterGain.gain.setTargetAtTime(outputGain(settings), now, 0.01);
+    this.effects.gain.setTargetAtTime(settings.effects, now, 0.01);
+    this.score?.update(this.scene, settings);
+  }
+
+  public setScene(scene: Scene) {
+    this.scene = scene;
+    this.score?.update(scene, soundSettings.get());
+  }
+
+  public accent(seconds: number) {
+    if (soundSettings.get().effects) this.score?.accent(seconds);
+  }
+
+  private play(build: Build, durationMs: number): void {
+    if (!this.ctx || !this.effects || document.hidden) return;
     try {
       if (this.ctx.state === "suspended") {
         void this.ctx.resume().catch(() => undefined);
       }
-      const unit = build(this.ctx, this.masterGain);
+      const unit = build(this.ctx, this.effects);
       this.activeUnits.add(unit);
       setTimeout(
         () => this.activeUnits.delete(unit),
@@ -70,25 +93,32 @@ export class SoundManager {
     }
   }
 
-  public playSample(url: string, fallback: Build, fallbackMs: number): void {
-    if (!this.isInitialized || !this.ctx) return;
+  public playSample(
+    url: string,
+    fallback?: SoundCatalogEntry,
+    level = 1
+  ): void {
+    if (!this.ctx || document.hidden || soundSettings.get().muted) return;
     const loading = this.samples.get(url) ?? loadSample(this.ctx, url);
     this.samples.set(url, loading);
     const generation = this.generation;
     void loading.then((buffer) => {
       if (generation !== this.generation) return;
       if (!buffer) {
-        this.play(fallback, fallbackMs);
+        if (fallback) this.play(fallback.build, fallback.durationMs);
         return;
       }
-      this.play(
-        (ctx, dest) => sample(ctx, dest, buffer),
-        buffer.duration * 1000
-      );
+      this.play((ctx, dest) => {
+        const gain = ctx.createGain();
+        gain.gain.value = level;
+        gain.connect(dest);
+        return sample(ctx, gain, buffer);
+      }, buffer.duration * 1000);
     });
   }
 
   public stop(): void {
+    this.setScene("silent");
     this.generation += 1;
     this.activeUnits.forEach((unit) => {
       try {
@@ -98,56 +128,23 @@ export class SoundManager {
       }
     });
     this.activeUnits.clear();
-
-    if (this.ctx?.state === "running") {
-      this.ctx.suspend().catch((error: unknown) => {
-        console.error("SoundManager: Error suspending AudioContext", error);
-      });
-    }
   }
 
   public dispose(): void {
     this.stop();
     this.unsubscribeSettings?.();
     this.unsubscribeSettings = null;
-    this.detachGestureUnlock();
+    document.removeEventListener("visibilitychange", this.visibility);
     if (this.ctx && this.ctx.state !== "closed") {
       this.ctx.close().catch((error: unknown) => {
         console.error("SoundManager: Error closing AudioContext", error);
       });
     }
+    this.score = null;
+    this.effects = null;
     this.ctx = null;
     this.masterGain = null;
     this.samples.clear();
-    this.isInitialized = false;
-    this.initPromise = null;
-  }
-
-  private attachGestureUnlock(): void {
-    if (this.gestureListenerAttached || typeof document === "undefined") {
-      return;
-    }
-    this.gestureListenerAttached = true;
-    const resume = () => {
-      this.ctx?.resume().catch((error: unknown) => {
-        console.error("SoundManager: Error resuming AudioContext", error);
-      });
-    };
-    this.gestureResumeHandler = resume;
-    document.addEventListener("pointerdown", resume, { once: true });
-    document.addEventListener("keydown", resume, { once: true });
-  }
-
-  private detachGestureUnlock(): void {
-    if (!this.gestureListenerAttached || typeof document === "undefined") {
-      return;
-    }
-    if (this.gestureResumeHandler) {
-      document.removeEventListener("pointerdown", this.gestureResumeHandler);
-      document.removeEventListener("keydown", this.gestureResumeHandler);
-    }
-    this.gestureListenerAttached = false;
-    this.gestureResumeHandler = null;
   }
 }
 
@@ -173,4 +170,35 @@ function defaultCreateContext(): AudioContext {
     throw new Error("Web Audio API is not available in this browser");
   }
   return new Ctor();
+}
+
+export const appSound = new SoundManager();
+
+function unlock() {
+  appSound.unlock();
+}
+
+function button(event: MouseEvent) {
+  if (
+    !(event.target instanceof Element) ||
+    !event.target.closest("button:enabled, a[href]")
+  )
+    return;
+  if (soundSettings.get().muted || location.pathname === "/music")
+    return;
+  appSound.playSample("/assets/sounds/tap.mp3");
+}
+
+export function mountAudio() {
+  document.addEventListener("pointerdown", unlock);
+  document.addEventListener("keydown", unlock);
+  document.addEventListener("pointerup", unlock);
+  document.addEventListener("click", button, { capture: true });
+  return () => {
+    document.removeEventListener("pointerdown", unlock);
+    document.removeEventListener("keydown", unlock);
+    document.removeEventListener("pointerup", unlock);
+    document.removeEventListener("click", button, { capture: true });
+    appSound.dispose();
+  };
 }

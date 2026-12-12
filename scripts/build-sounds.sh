@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuilds the sound effects in public/assets/sounds/ from their CC0 sources.
+# Prepares the CC0 source cuts for mixing. Use a scratch output directory.
 # public/assets/sounds/CREDITS.md lists every source, author and license.
 #
 # Needs ffmpeg with libmp3lame and curl.

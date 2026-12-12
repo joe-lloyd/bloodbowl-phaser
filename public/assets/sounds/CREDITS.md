@@ -1,9 +1,16 @@
 # Sound credits
 
-Every sound here is cut from a CC0 recording. CC0 needs no attribution, but
-the sources are listed so anyone can trace or rebuild a file.
-`scripts/build-sounds.sh` shows how each one was trimmed, mixed and
-normalized.
+The original score runs at 150 BPM. Each stereo part lasts 48 bars.
+`lanterns.mp3` carries the plucked melody and chords, `rush.mp3` adds bass and
+drums, and `overtime.mp3` adds distorted chords and a counter-melody.
+
+The button, coin, selection, skill, reroll, invalid placement and turn cues use
+original synthesis. Footsteps use a pitched cut of the first knockdown.
+The match effects mix the CC0 recordings below with synthesized transients,
+pitch sweeps and stereo reverb. The touchdown adds an original fanfare.
+
+`scripts/build-sounds.sh` prepares the source cuts only. Use a scratch output
+directory to keep the finished mixes intact.
 
 Freesound files come from the public MP3 previews of each sound, which need no
 login. Kenney files come from the free asset packs.
@@ -28,7 +35,7 @@ login. Kenney files come from the free asset packs.
 | [Casino Audio](https://kenney.nl/assets/casino-audio) | Kenney | CC0 1.0 |
 | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 1.0 |
 
-## Files
+## Source cuts
 
 | File | Game sound | Made from |
 | --- | --- | --- |

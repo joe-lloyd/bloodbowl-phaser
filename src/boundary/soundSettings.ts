@@ -1,9 +1,17 @@
 import { z } from "zod";
 import { parseJson } from "./json";
 
+const level = (fallback: number) =>
+  z
+    .number()
+    .transform((value) => Math.min(1, Math.max(0, value)))
+    .catch(fallback);
+
 const soundSettingsSchema = z.object({
   muted: z.boolean().catch(false),
-  volume: z.number().transform((volume) => Math.min(1, Math.max(0, volume))).catch(0.7),
+  volume: level(0.7),
+  effects: level(1),
+  music: level(0.35),
 });
 
 export type SoundSettings = z.infer<typeof soundSettingsSchema>;

@@ -1,3 +1,4 @@
+import { activeRules } from "../../game/variants/activeMatch";
 import { type IEventBus } from "../../services/EventBus";
 import { type AllEvents, GameEventNames } from "../../types/events";
 import { GamePhase } from "../../types/GameState";
@@ -28,18 +29,14 @@ export class SoundSuite {
     this.bind(GameEventNames.DiceRoll, (roll) =>
       isThrownIn3D(roll.diceType) ? null : "diceRoll"
     );
-    this.bind(GameEventNames.BlockDiceRolled, () => "blockImpact");
+    this.bindMovement();
+    this.bindScore();
+    this.bind(GameEventNames.BlockResultChosen, () => "blockImpact");
     this.bind(GameEventNames.PlayerPushedIntoCrowd, () => "pushback");
+    this.bind(GameEventNames.PlayerPushedIntoWall, () => "blockImpact");
+    this.bind(GameEventNames.BombExploded, () => "knockdown");
     this.bind(GameEventNames.PlayerKnockedDown, () => "knockdown");
-    this.bind(GameEventNames.BallKicked, () => "kickoff");
-    this.bind(GameEventNames.BallScattered, () => "ballBounce");
-    this.bind(GameEventNames.CatchSucceeded, () => "catch");
-    this.bind(GameEventNames.CatchFailed, () => "fumble");
-    this.bind(GameEventNames.BallPickup, (data) =>
-      data.success ? null : "fumble"
-    );
-    this.bind(GameEventNames.PassFumbled, () => "fumble");
-    this.bind(GameEventNames.PassAttempted, () => "pass");
+    this.bindBall();
     this.bind(GameEventNames.Turnover, () => "turnoverWhistle");
     this.bind(GameEventNames.Touchdown, () => "touchdown");
     this.bind(GameEventNames.PlayerStatusChanged, (player) => {
@@ -53,15 +50,69 @@ export class SoundSuite {
       return null;
     });
     this.bind(GameEventNames.PlayerCasualtyInflicted, (data) =>
-      data.cause === "special" || data.cause === "foul"
-        ? "foul" : "koInjury"
+      data.cause === "special" || data.cause === "foul" ? "foul" : "koInjury"
     );
     this.bind(GameEventNames.DriveEnded, (data) =>
       data.reason === "halftime" ? "endOfHalf" : null
     );
-    this.bind(GameEventNames.PhaseChanged, (data) =>
-      data.phase === GamePhase.GAME_OVER ? "endOfHalf" : null
+  }
+
+  private bindBall() {
+    this.bind(GameEventNames.BallKicked, () => "kickoff");
+    this.bind(GameEventNames.BallScattered, () => "ballBounce");
+    this.bind(GameEventNames.BallHitWall, () => "ballBounce");
+    this.bind(GameEventNames.PassIntercepted, () => "catch");
+    this.bind(GameEventNames.CatchSucceeded, () => "catch");
+    this.bind(GameEventNames.CatchFailed, () => "fumble");
+    this.bind(GameEventNames.BallPickup, (data) =>
+      data.success ? "catch" : "fumble"
     );
+    this.bind(GameEventNames.PassFumbled, () => "fumble");
+    this.bind(GameEventNames.PassAttempted, () => "pass");
+  }
+
+  private bindMovement() {
+    this.bind(GameEventNames.PlayerSelected, ({ player }) =>
+      player ? "select" : null
+    );
+    this.bind(GameEventNames.PlayerPlaced, () => "step");
+    this.bind(GameEventNames.PlayerStoodUp, () => "step");
+    this.bind(GameEventNames.PlayerMoved, ({ thrown, jumped }) =>
+      thrown || jumped ? "pass" : "step"
+    );
+    this.bind(GameEventNames.PlacementInvalid, () => "invalid");
+    this.bind(GameEventNames.RerollUsed, () => "reroll");
+    this.bind(GameEventNames.SkillTriggered, ({ outcome }) =>
+      outcome === "failed" ? "invalid" : "skill"
+    );
+  }
+
+  private bindScore() {
+    let turn = 0;
+    const score = (phase: GamePhase) => {
+      if (phase === GamePhase.PLAY && turn >= activeRules().turnsPerHalf - 1) {
+        this.manager.setScene("pressure");
+      } else if (phase === GamePhase.PLAY || phase === GamePhase.KICKOFF) {
+        this.manager.setScene("drive");
+      } else {
+        this.manager.setScene("menu");
+      }
+    };
+    score(GamePhase.SETUP);
+    this.bind(GameEventNames.GameStateRestored, (state) => {
+      turn = state.turn.turnNumber;
+      score(state.phase);
+      return null;
+    });
+    this.bind(GameEventNames.TurnStarted, ({ turnNumber }) => {
+      turn = turnNumber;
+      score(GamePhase.PLAY);
+      return "turn";
+    });
+    this.bind(GameEventNames.PhaseChanged, ({ phase }) => {
+      score(phase);
+      return phase === GamePhase.GAME_OVER ? "endOfHalf" : null;
+    });
   }
 
   dispose(): void {
@@ -69,10 +120,6 @@ export class SoundSuite {
       unsub();
     }
     this.unsubs = [];
-  }
-
-  play(name: SoundName): void {
-    this.trigger(name);
   }
 
   private bind<K extends keyof AllEvents>(
@@ -107,12 +154,22 @@ export class SoundSuite {
     }
 
     this.lastPlayedAt.set(name, now);
-    this.priorityLockUntil = now + PRIORITY_LOCK_MS;
+    this.priorityLockUntil =
+      now + (entry.priority >= 45 ? PRIORITY_LOCK_MS : 80);
     this.priorityLockLevel = entry.priority;
+
+    this.play(name);
+  }
+
+  play(name: SoundName) {
+    const entry = CATALOG[name];
+    if (name === "touchdown") this.manager.accent(3.4);
+    else if (entry.priority >= 45 || name === "kickoff")
+      this.manager.accent(0.35);
 
     const variant =
       entry.samples[Math.floor(Math.random() * entry.samples.length)] ??
       entry.samples[0];
-    this.manager.playSample(variant, entry.build, entry.durationMs);
+    this.manager.playSample(variant, entry);
   }
 }

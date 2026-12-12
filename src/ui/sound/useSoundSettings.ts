@@ -3,7 +3,7 @@ import { soundSettings, type SoundSettings } from "./settings";
 
 export function useSoundSettings(): SoundSettings & {
   setMuted: (muted: boolean) => void;
-  setVolume: (volume: number) => void;
+  setVolume: typeof soundSettings.setVolume;
 } {
   const [settings, setSettings] = useState(soundSettings.get());
 
@@ -14,8 +14,6 @@ export function useSoundSettings(): SoundSettings & {
     setMuted: (muted: boolean) => {
       soundSettings.setMuted(muted);
     },
-    setVolume: (volume: number) => {
-      soundSettings.setVolume(volume);
-    },
+    setVolume: soundSettings.setVolume.bind(soundSettings),
   };
 }

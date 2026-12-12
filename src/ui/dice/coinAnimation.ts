@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { CoinToss, DiceTeam, DiceThrow } from "./diceScene";
 import { coinTexture } from "./diceFaces";
-import { clack, loadClacks } from "./diceSound";
+import { appSound } from "../sound/SoundManager";
 import {
   createStage,
   drawStage,
@@ -67,7 +67,6 @@ class CoinAnimation implements Control {
     resolve: (values: number[]) => void;
   }) {
     this.input = input;
-    if (input.sound) void loadClacks();
     this.stage = createStage(input.host);
     this.coin = createCoin(input.toss);
     this.stage.scene.add(this.coin);
@@ -108,7 +107,7 @@ class CoinAnimation implements Control {
   private settle(elapsed: number): void {
     if (!this.landed) {
       this.landed = true;
-      if (this.input.sound) clack(0.7);
+      if (this.input.sound) appSound.playSample("/assets/sounds/coin.mp3");
     }
     const u = (elapsed - FLIP_MS) / SETTLE_MS;
     this.coin.position.copy(this.to);

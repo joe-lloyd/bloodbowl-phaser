@@ -23,7 +23,7 @@ import {
   type MatchSaveRepository,
   readMatchSave,
 } from "../../game/persistence/MatchSaveRepository";
-import { SoundManager } from "../sound/SoundManager";
+import { appSound } from "../sound/SoundManager";
 import { SoundSuite } from "../sound/SoundSuite";
 import type { GameType } from "../../game/variants/gameTypes";
 import type { Venue } from "../../game/variants/pitchLayouts";
@@ -122,13 +122,12 @@ export function GamePage({
   const matchTeams = teams ?? savedOrRoutedTeams(resumeSave, routeState);
 
   useEffect(() => {
-    const manager = new SoundManager();
-    const suite = new SoundSuite(eventBus, manager);
-    void manager.init();
+    const suite = new SoundSuite(eventBus, appSound);
     suite.mount();
     return () => {
       suite.dispose();
-      manager.dispose();
+      appSound.stop();
+      appSound.setScene("menu");
     };
   }, [eventBus]);
 
@@ -148,6 +147,7 @@ export function GamePage({
       backgroundColor: "#000000",
       pixelArt: true,
 
+      audio: { noAudio: true },
       maxTextures: 1,
       scene: SCENES[mode],
       physics: {

@@ -7,7 +7,12 @@ export type { SoundSettings } from "../../boundary/soundSettings";
 
 const STORAGE_KEY = "bb-sound-settings";
 
-const DEFAULT_SETTINGS: SoundSettings = { muted: false, volume: 0.7 };
+const DEFAULT_SETTINGS: SoundSettings = {
+  muted: false,
+  volume: 0.7,
+  effects: 1,
+  music: 0.35,
+};
 
 const MASTER_LEVEL = 0.4;
 
@@ -51,10 +56,10 @@ class SoundSettingsStore {
     });
   }
 
-  setVolume(volume: number): void {
+  setVolume(channel: "volume" | "effects" | "music", volume: number): void {
     this.settings = {
       ...this.settings,
-      volume: Math.min(1, Math.max(0, volume)),
+      [channel]: Math.min(1, Math.max(0, volume)),
     };
     writeSettings(this.settings);
     this.listeners.forEach((listener) => {

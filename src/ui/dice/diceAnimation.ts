@@ -4,7 +4,7 @@ import type { DiceRoll, DiceThrow } from "./diceScene";
 import { bipyramid, bipyramidGeometry, bipyramidLabelling } from "./bipyramid";
 import { faceMaterial } from "./diceFaces";
 import { labelling, simulate, upFace } from "./dicePhysics";
-import { clack, loadClacks } from "./diceSound";
+import { clack } from "./diceSound";
 import {
   createStage,
   drawStage,
@@ -104,7 +104,6 @@ class DiceAnimation implements Control {
     this.input = input;
     this.thrown = thrownDice(input.rolls);
     this.sim = simulate(this.thrown.map(({ roll }) => roll.kind));
-    if (input.sound) void loadClacks();
     this.stage = createStage(input.host);
     this.dice = createDice({
       thrown: this.thrown,
