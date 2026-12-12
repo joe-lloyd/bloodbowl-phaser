@@ -1,0 +1,68 @@
+.mn-season { display: flex; flex-direction: column; gap: 18px; }
+.mn-season .mn-library-head { margin: 0; }
+.mn-season h1 { overflow-wrap: anywhere; }
+.mn-season h2 {
+  font: 400 clamp(22px, 2vw, 30px)/1.2 Anton, sans-serif;
+  text-transform: uppercase;
+}
+.mn-season-pitch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(110px, 25vw, 280px);
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-left: 5px solid var(--amber);
+  border-radius: 7px;
+  min-height: clamp(130px, 20vh, 220px);
+  padding: 14px 3%;
+  font-size: 18px;
+  font-weight: 600;
+}
+.mn-season-pitch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #041320ee, #08192855);
+  z-index: -1;
+}
+.mn-season-pitch p { margin-top: 6px; text-wrap: pretty; }
+.mn-season-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mn-season-options section { padding: clamp(14px, 2vw, 28px); }
+.mn-season-options h2 { margin-bottom: 14px; }
+.mn-season + [data-scroll-cover] dialog p { margin-block: 12px; }
+.mn-season-options .mn-button { padding-inline: 8px; }
+.mn-season-options [role="group"] button { flex: 1; padding-inline: 5px; }
+.mn-shell .mn-season-options .mn-button:is([aria-pressed="true"], [aria-checked="true"]).bg-hud-gold {
+  background: #113d3d;
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.mn-season-options :is([aria-pressed="true"], .grid [aria-checked="true"])::before { content: "✓ "; }
+.mn-season-options ol button { min-height: 36px; }
+.mn-season-options ol [role="radiogroup"] { flex-wrap: wrap; }
+@media (max-width: 375px) {
+  .mn-season-options [role="group"]:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .mn-main .mn-season { padding: 16px 12px; gap: 14px; }
+  .mn-season .mn-library-head h1 { font-size: clamp(24px, 6.5vw, 32px); }
+  .mn-season .mn-library-head .mn-button { padding-inline: 12px; }
+  .mn-season-options { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mn-season-pitch { padding: 14px; font-size: 16px; }
+  .mn-season-options .mn-button { gap: 3px; font-size: 15px; padding-inline: 3px; }
+  .mn-main:has(.mn-season) [data-scroll-cover] > div { gap: 6px; padding-inline: 12px; }
+  .mn-main:has(.mn-season) [data-scroll-cover] > div > button { padding-inline: 9px; font-size: 15px; }
+}
+@media (max-height: 520px) {
+  .mn-main .mn-season { padding: 8px 3%; gap: 10px; }
+  .mn-season .mn-library-head h1 { font-size: 27px; }
+  .mn-season-pitch { grid-template-columns: 1fr 124px; min-height: 76px; padding-block: 2px; font-size: 15px; }
+  .mn-season + [data-scroll-cover] > div { padding-block: 6px; }
+  .mn-season-options section { padding: 10px 12px; }
+  .mn-season-options h2 { margin-bottom: 9px; }
+  .mn-season .mn-button { font-size: 15px; min-height: 36px; height: auto; }
+}

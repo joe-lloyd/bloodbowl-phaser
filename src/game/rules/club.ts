@@ -13,7 +13,7 @@ import { draftRulesFor } from "./draftRules";
 import { nextFreeNumber, staysOnRoster } from "./leagueRoster";
 import { ROSTER_SLOTS, rosterSlotsFor } from "./playerSlots";
 
-const GUTTER_UNLOCK_WORTH = 750_000;
+export const GUTTER_UNLOCK_WORTH = 750_000;
 
 export const CLUB_GAME_TYPES: readonly GameType[] = [
   "sevens",

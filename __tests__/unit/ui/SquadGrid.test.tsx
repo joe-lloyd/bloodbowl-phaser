@@ -30,11 +30,19 @@ describe("a club's team value", () => {
   const text = (testId: string) =>
     container.querySelector(`[data-testid="${testId}"]`)?.textContent;
 
-  it("is shown for each squad", () => {
+  it("counts the whole squad while showing only players who change between formats", () => {
     act(() => {
       root.render(<SquadGrid team={clubWithStreetBench()} onChange={() => undefined} />);
     });
     expect(text("squad-value-sevens")).toBe("TV 400k");
     expect(text("squad-value-street-bowl")).toBe("TV 350k");
+    const players = () => container.querySelectorAll('[data-testid^="squad-row-"]');
+    expect(players()).toHaveLength(1);
+    expect(players().item(0).getAttribute("data-testid")).toBe("squad-row-1");
+    const showAll = fixtureValue([...container.querySelectorAll("button")].find((button) =>
+      button.textContent === "Show all 8"
+    ));
+    act(() => { showAll.click(); });
+    expect(players()).toHaveLength(8);
   });
 });

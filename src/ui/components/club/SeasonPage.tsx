@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  type HomeLeague,
   type PlayOffFinish,
-  type SeasonFormat,
   type SeasonRecord,
   type Team,
   hasBlockingPendingDevelopment,
@@ -12,7 +10,6 @@ import {
   homeLeagueOf,
   type SeasonPhase,
   seasonPhase,
-  startSeason,
 } from "../../../competition/homeLeague";
 import {
   finishSeason,
@@ -21,18 +18,14 @@ import {
   startPlayOffs,
 } from "../../../competition/seasonEnd";
 import { thousands } from "../../../game/rules/club";
-import { SEVENS_SEASON, seasonFormatProblem } from "../../../game/rules/seasonFormat";
-import { SeasonFormatPicker } from "./SeasonFormatPicker";
+import { SeasonSetup } from "./SeasonSetup";
 import type { CompetitionDoc, LeagueDoc } from "../../../competition/types";
 import { SEASON_RIVALS } from "../../../game/rules/homeLeague";
-import { getTeamById } from "../../../game/managers/TeamManager";
-import type { Difficulty } from "../../../simulation/ai/difficulty";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { useAuth } from "../../hooks/useAuth";
 import { errorText } from "../../errorText";
 import { useCompetitionDoc } from "../competition/useCompetitionDoc";
 import { StandingsTable } from "../competition/StandingsTable";
-import { DifficultyPicker } from "../competition/DifficultyPicker";
 import { PostGameSteps } from "./PostGameSteps";
 import { RedraftStep } from "./RedraftStep";
 import {
@@ -49,84 +42,6 @@ function placing(position: number): string {
   const teen = position % 100 >= 11 && position % 100 <= 13;
   const suffix = teen ? "th" : (["th", "st", "nd", "rd"][position % 10] ?? "th");
   return `${String(position)}${suffix}`;
-}
-
-function newcomerText(newcomers: number): string {
-  if (newcomers === SEASON_RIVALS)
-    return "Seven new computer clubs join when the season starts.";
-  const clubs = newcomers === 1 ? "club joins" : "clubs join";
-  return `${String(newcomers)} new computer ${clubs} when the season starts.`;
-}
-
-function Rivals({ league }: { league: HomeLeague }) {
-  const known = league.rivalIds.flatMap((id) => getTeamById(id) ?? []);
-  const newcomers = SEASON_RIVALS - known.length;
-  return (
-    <Section title={`Rivals in season ${String(league.season)}`}>
-      <ul className="flex flex-col gap-1 font-hud-body text-hud-base text-hud-bone">
-        {known.map((rival) => (
-          <li key={rival.id}>
-            {rival.name}{" "}
-            <span className="text-hud-dim">· {rival.rosterName}</span>
-          </li>
-        ))}
-      </ul>
-      {newcomers > 0 && (
-        <p className="mt-2 font-hud-body text-hud-sm text-hud-dim">
-          {newcomerText(newcomers)}
-        </p>
-      )}
-    </Section>
-  );
-}
-
-function StartSeason({ club, onStarted }: { club: Team; onStarted: () => void }) {
-  const { user } = useAuth();
-  const league = homeLeagueOf(club);
-  const [format, setFormat] = useState<SeasonFormat>(league.format ?? SEVENS_SEASON);
-  const [difficulty, setDifficulty] = useState<Difficulty>("standard");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const start = async () => {
-    setBusy(true);
-    try {
-      await startSeason(club.id, {
-        format,
-        difficulty,
-        organizerUid: user?.uid ?? null,
-      });
-      onStarted();
-    } catch (cause) {
-      setError(errorText(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Section title={`Start season ${String(league.season)}`}>
-      <p className="mb-3 font-hud-body text-hud-sm text-hud-dim">
-        Every club plays every other club once. Play the whole season in one
-        game type, draw each round's game type at random, or set the order
-        yourself.
-      </p>
-      <PostGameSteps club={club} />
-      <SeasonFormatPicker club={club} value={format} onChange={setFormat} />
-      <DifficultyPicker value={difficulty} onChange={setDifficulty} />
-      {error && (
-        <Notice tone="bad" role="alert" className="mt-4">
-          {error}
-        </Notice>
-      )}
-      <HudButton
-        variant="primary"
-        className="mt-5"
-        disabled={busy || hasBlockingPendingDevelopment(club) || !!seasonFormatProblem(format)}
-        onClick={() => void start()}
-      >
-        Start season {league.season}
-      </HudButton>
-    </Section>
-  );
 }
 
 function ActionStep({
@@ -327,6 +242,14 @@ function SeasonBody({ club, reload }: { club: Team; reload: () => void }) {
   const [finished, setFinished] = useState<SeasonRecord | null>(null);
   const current = regular?.type === "league" ? regular : null;
   const phase = seasonPhase(league, current, playOffs);
+  if (phase === "ready") {
+    return (
+      <SeasonSetup club={club} onStarted={reload}>
+        <FinishedNotice record={finished} />
+        <History history={league.history} />
+      </SeasonSetup>
+    );
+  }
   return (
     <PageShell width="wide">
       <PageHeader
@@ -338,13 +261,7 @@ function SeasonBody({ club, reload }: { club: Team; reload: () => void }) {
       />
       <FinishedNotice record={finished} />
       {phase === "redraft" && <RedraftStep club={club} onDone={reload} />}
-      {phase === "ready" && (
-        <>
-          <Rivals league={league} />
-          <StartSeason club={club} onStarted={reload} />
-        </>
-      )}
-      {phase !== "ready" && current && (
+      {current && (
         <>
           <SeasonPhaseView
             phase={phase}
