@@ -1,11 +1,16 @@
 # Sound credits
 
 The original score runs at 150 BPM. Each stereo part lasts 48 bars.
-`lanterns-chug.mp3` opens with the low riff, kick and synth bass under the melody.
-`rush-chug.mp3` adds the full kit and pulse-wave lead. `overtime.mp3` brings in
-double kicks and tremolo picking.
+`lanterns-layered.mp3` opens with the low riff, kick and synth bass.
+`rush-layered.mp3` adds the full kit. `overtime-layered.mp3` brings in double
+kicks and tremolo picking.
 
-The low riff layers two guitar parts under the 8-bit melody. The first pairs
+The 8-bit melody runs throughout the score. An industrial synth doubles
+selected phrases. The sampled Fender lead guitar comes in at 38.4 seconds
+for four bars and returns for one bar in the finale. All three tracks use
+the same arrangement so the parts stay in sync as the match builds.
+
+The low riff layers two guitar parts. The first pairs
 muted Squier Bass VI notes with ringing Fender chords. A second Bass VI part
 doubles the accents and adds short palm-muted hits between them. Both use
 different takes on each side through Matt Hartman’s [RiffSmith Distorted
