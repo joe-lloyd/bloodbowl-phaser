@@ -78,8 +78,8 @@ function NameEditor(props: PlayerIdentityProps) {
           setDraft(event.target.value);
         }}
       />
-      <HudButton type="submit" disabled={draft.trim() === player.playerName}>
-        Rename
+      <HudButton type="submit" disabled={!draft.trim() || draft.trim() === player.playerName}>
+        Save
       </HudButton>
       {canRoll && (
         <HudButton
@@ -101,7 +101,7 @@ export function PlayerLookControls(props: PlayerIdentityProps) {
   const { player, team } = props;
   const { save, error } = useSave(props);
   const options = lookOptions(modelFor(team.rosterName, player.positionName));
-  if (options.length === 0) return null;
+  if (options.length === 0) return <p>This player has a fixed kit.</p>;
   const current = appearanceOf(player, team.rosterName) ?? {};
   return (
     <div className="flex flex-col gap-1.5" aria-label="Player look">

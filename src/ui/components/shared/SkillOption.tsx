@@ -19,13 +19,14 @@ export function SkillOption({
       type="button"
       data-testid={testId}
       data-skill={skill}
-      aria-pressed={selected}
+      aria-pressed={rolled === undefined ? selected : undefined}
       onClick={onChoose}
-      className={cx(hudChoiceClass(selected), "px-3 py-2 text-left")}
+      className={cx(hudChoiceClass(selected), "px-3 py-2 text-left", rolled !== undefined && "mn-rolled-skill")}
     >
       <span className="block font-hud-label text-hud-sm font-bold uppercase tracking-[0.04em] text-hud-bone">
         {rolled === undefined ? skill : `${rolled}: ${skill}`}
       </span>
+      {rolled !== undefined && <span className="mn-take-skill hidden">Take {skill}</span>}
       <SkillText skill={skill} />
     </button>
   );

@@ -4572,23 +4572,6 @@
       "count": 4
     }
   },
-  "src/ui/components/pages/PlayerPage.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "react/purity": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 2
-    }
-  },
   "src/ui/components/pages/SoundTest.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -4664,17 +4647,11 @@
     "max-lines-per-function": {
       "count": 3
     },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 3
-    },
     "sonarjs/no-duplicate-string": {
       "count": 1
     },
     "typescript/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     },
     "typescript/consistent-type-imports": {
       "count": 1

@@ -109,12 +109,6 @@ const SELECT = pages("Pre-match", "Team selection", [
   },
 ]);
 
-const showAdvancement = () =>
-  later(500, () => {
-    const sections = [...document.querySelectorAll("section")];
-    sections.at(-1)?.scrollIntoView({ block: "end" });
-  });
-
 const playerPage = () => {
   const team = teamAt(0);
   return at(`/build-team/${team.id}/player/${String(team.players[0]?.id)}`);
@@ -173,14 +167,12 @@ const PLAYER = teamPages("Player development", [
     title: "Enough points for any advancement",
     prepare: rolledPlayer(),
     view: playerPage,
-    drive: showAdvancement,
   },
   {
     id: "page-player-random",
     title: "Two random skills to choose from",
     prepare: rolledPlayer(RANDOM_ROLL),
     view: playerPage,
-    drive: showAdvancement,
   },
   {
     id: "page-player-dice",
@@ -191,7 +183,6 @@ const PLAYER = teamPages("Player development", [
       const stop = press("Characteristic")(fx);
       later(800, () => {
         click("button", "Roll D8");
-        showAdvancement();
       });
       return stop;
     },
