@@ -1,0 +1,76 @@
+.mn-account-form, .mn-account-form fieldset {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.mn-account-form .hud-field, .mn-coach-profile .hud-field { font-size: 17px; }
+.mn-account-form .hud-label, .mn-coach-profile .hud-label { font-size: 14px; letter-spacing: .08em; }
+.mn-account-link {
+  min-height: 36px;
+  font: 600 17px/1.2 Barlow, sans-serif;
+  color: var(--mint);
+}
+.mn-account-link:hover, .mn-account-link:focus-visible { text-decoration: underline; }
+.mn-password > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 8px;
+  min-height: 36px;
+  margin-top: -6px;
+}
+.mn-account-form .mn-button { min-height: 48px; }
+.mn-account-form header .mn-button { min-height: 38px; }
+.mn-account-form .mn-button[type=submit]:enabled {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 9px) 100%, 0 100%);
+}
+.mn-coach-page .mn-empty-library { margin-block: clamp(24px, 16dvh, 185px) 20px; }
+.mn-coach-page .mn-empty-library p { font-size: 18px; }
+.mn-coach-page .mn-empty-library:not(:only-child) { margin: 0; align-content: center; }
+.mn-main .mn-coach-page:has(.mn-coach-profile:only-child) { max-width: 760px; }
+.mn-coach-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.mn-coach-panels > :only-child { grid-column: 1 / -1; }
+.mn-coach-profile, .mn-workshop { padding: clamp(16px, 2.2vw, 32px); }
+.mn-coach-profile h2, .mn-workshop h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 400 clamp(24px, 2vw, 30px)/1.2 Anton, sans-serif;
+  text-transform: uppercase;
+}
+.mn-coach-profile { display: grid; align-content: start; gap: 18px; }
+.mn-workshop a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+  font-weight: 600;
+  font-size: 18px;
+}
+.mn-workshop a:last-child { padding-bottom: 0; }
+.mn-workshop a + a { border-top: 1px solid var(--edge); }
+.mn-workshop a:is(:hover, :focus-visible) { color: var(--amber); }
+@media (max-width: 700px) {
+  .mn-coach-panels { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mn-coach-profile h2 { font-size: min(6.6vw, 24px); }
+  .mn-coach-page .mn-empty-library { margin-top: 10dvh; }
+  .mn-account-link { font-size: 16px; }
+}
+@media (max-height: 530px) {
+  .mn-coach-page .mn-empty-library { margin-top: 1dvh; gap: 10px; }
+  .mn-coach-profile { gap: 12px; }
+  .mn-workshop a { padding-block: 8px; }
+  .mn-account-form, .mn-account-form fieldset { gap: 8px; }
+  .mn-account-form .mn-button { min-height: 38px; }
+  .mn-account-form header .mn-button { min-height: 32px; }
+  .mn-account-form .hud-field { min-height: 38px; }
+  .mn-account-form .mn-account-link { min-height: 31px; }
+}

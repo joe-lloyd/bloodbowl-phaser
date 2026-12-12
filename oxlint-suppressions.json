@@ -3996,11 +3996,6 @@
       "count": 1
     }
   },
-  "src/ui/components/common/SignInDialog.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/ui/components/competition/FixtureButtons.tsx": {
     "no-implicit-coercion": {
       "count": 1

@@ -78,9 +78,9 @@ export function MenuShell() {
     if (main.current) main.current.scrollTop = 0;
   }, [pathname]);
   return (
-    <SignInGate>
-      <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
-        <div className="mn-shell hud-page">
+    <div className="mn-shell hud-page">
+      <SignInGate>
+        <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
           <TopBar
             section={section}
             uid={uid}
@@ -96,8 +96,8 @@ export function MenuShell() {
               <Outlet />
             </InsideMenuShell.Provider>
           </div>
-        </div>
-      </ShellContext.Provider>
-    </SignInGate>
+        </ShellContext.Provider>
+      </SignInGate>
+    </div>
   );
 }
