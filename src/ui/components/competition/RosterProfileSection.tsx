@@ -1,3 +1,5 @@
+import type { SevensRuleset } from "../../../game/rules/sevensRuleset";
+import { SevensRulesetSelector } from "../common/SevensRulesetSelector";
 import type { TeamAdvancementMode } from "../../../types/Team";
 import { Field, Section } from "../componentWarehouse/HudKit";
 import type { ProfileChoice } from "./profileChoice";
@@ -26,11 +28,10 @@ export function RosterProfileSection({
           }}
           className="hud-check mt-0.5"
         />
-        Require an advancement mode, draft budget, and roster rules for
-        entrants (leave unchecked for an unrestricted legacy competition)
+        Set a draft budget and advancement mode for all entrants.
       </label>
       {value.enabled && (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Field label="Advancement mode">
             <select
               value={value.advancementMode}
@@ -61,5 +62,30 @@ export function RosterProfileSection({
         </div>
       )}
     </Section>
+  );
+}
+
+export function RosterProfileSummary({ value }: { value: ProfileChoice }) {
+  if (!value.enabled) return <p>No extra roster requirements</p>;
+  const mode = ADVANCEMENT_MODES.find(({ id }) => id === value.advancementMode);
+  return <p>{mode?.label} · {value.draftBudget.toLocaleString("en-GB")} gold</p>;
+}
+
+export function CompetitionRulesStep({ sevens, ruleset, onRuleset, profile, onProfile }: {
+  sevens: boolean;
+  ruleset: SevensRuleset;
+  onRuleset: (value: SevensRuleset) => void;
+  profile: ProfileChoice;
+  onProfile: (value: ProfileChoice) => void;
+}) {
+  return (
+    <div className="mn-setup-rules">
+      {sevens && (
+        <Section title="Sevens">
+          <SevensRulesetSelector compact value={ruleset} onChange={onRuleset} />
+        </Section>
+      )}
+      <RosterProfileSection value={profile} onChange={onProfile} />
+    </div>
   );
 }

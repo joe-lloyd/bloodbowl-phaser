@@ -46,7 +46,7 @@ export function SevensRulesetSelect({
   );
 }
 
-export function SevensRulesetSelector(props: RulesetProps) {
+export function SevensRulesetSelector(props: RulesetProps & { compact?: boolean }) {
   return (
     <Field label="Sevens rules">
       <SevensRulesetSelect {...props} />

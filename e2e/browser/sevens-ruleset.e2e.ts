@@ -13,16 +13,19 @@ for (const type of ["leagues", "tournaments"]) {
       localStorage.setItem("bloodbowl_teams", JSON.stringify(teams));
     }, teams);
     await page.goto(`/${type}/new`);
+    await page.getByLabel("Name", { exact: true }).fill("NAF rules test");
+    await page.getByRole("button", { name: /Next · Rules/ }).click();
     await expect(
       page.getByRole("combobox", { name: "Sevens rules", exact: true })
     ).toHaveValue("gw-2025");
-    await page.getByLabel("Name", { exact: true }).fill("NAF rules test");
     await page
       .getByRole("combobox", { name: "Sevens rules", exact: true })
       .selectOption("naf-sevens-2026-09-26");
+    await page.getByRole("button", { name: /Next · Entrants/ }).click();
     for (const team of teams) {
       await page.getByRole("button", { name: new RegExp(team.name) }).click();
     }
+    await page.getByRole("button", { name: /Next · Review/ }).click();
     await page.getByRole("button", { name: "Generate competition" }).click();
     await expect(page).toHaveURL(new RegExp(`/${type}/(?:league|tournament)-`));
     await page.getByRole("button", { name: "Rules", exact: true }).click();

@@ -115,10 +115,15 @@ function RoundRow({ round, value, choices, onPick }: { round: number; value: Gam
   );
 }
 
-function OrderChoice({ value, choices, onChange }: { value: readonly GameType[]; choices: readonly GameType[]; onChange: (format: SeasonFormat) => void }) {
+function OrderChoice({ value, rounds, choices, onChange }: {
+  value: readonly GameType[];
+  rounds: number;
+  choices: readonly GameType[];
+  onChange: (format: SeasonFormat) => void;
+}) {
   return (
     <ol className="flex flex-col gap-2">
-      {value.map((gameType, index) => (
+      {value.slice(0, rounds).map((gameType, index) => (
         <RoundRow
           key={index}
           round={index + 1}
@@ -149,7 +154,7 @@ export function GameTypeMixPicker({ scope, open, lockNote, rounds, playOffs = fa
   const label = `Game types in the ${scope}`;
   const choose = (next: GameType[], nextMix: SeasonMix) => {
     setInvolved(next);
-    onChange(seasonFormatFor(next, nextMix, rounds), next);
+    onChange(seasonFormatFor(next, nextMix, Math.max(rounds, next.length)), next);
   };
   return (
     <div className="flex flex-col gap-3">
@@ -178,7 +183,7 @@ export function GameTypeMixPicker({ scope, open, lockNote, rounds, playOffs = fa
           {playOffs && ` ${PLAY_OFF_NOTES[value.kind]}`}
         </p>
       )}
-      {value.kind === "order" && <OrderChoice value={value.gameTypes} choices={involved} onChange={(format) => { onChange(format, involved); }} />}
+      {value.kind === "order" && <OrderChoice value={value.gameTypes} rounds={rounds} choices={involved} onChange={(format) => { onChange(format, involved); }} />}
     </div>
   );
 }

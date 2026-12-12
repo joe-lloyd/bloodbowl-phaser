@@ -61,6 +61,7 @@ async function openBuilder(type: "league" | "tournament" = "league") {
 }
 
 async function generatedLeague() {
+  click(button("4 Review"));
   await act(async () => {
     button("Generate competition").click();
   });
@@ -83,30 +84,12 @@ it("creates a league of my team and two computer teams", async () => {
   const mine = createReadyMadeTeam(RosterName.HUMAN, "My Team", 0xaa2222);
   mine.advancementMode = "advanced-league";
   saveTeam(mine);
-  await act(async () => {
-    root.render(
-      <MemoryRouter initialEntries={["/leagues/new"]}>
-        <Routes>
-          <Route
-            path="/leagues/new"
-            element={<CompetitionBuilder type="league" />}
-          />
-          <Route path="/leagues/:id" element={<OpenedLeague />} />
-        </Routes>
-      </MemoryRouter>
-    );
-  });
-
+  await openBuilder();
   typeInto(fixtureValue(container.querySelector("input")), "Sunday League");
-  await act(async () => {
-    button("My Team").click();
-  });
-  await act(async () => {
-    button("+ Add computer team").click();
-  });
-  await act(async () => {
-    button("+ Add computer team").click();
-  });
+  click(button("3 Entrants"));
+  click(button("My Team"));
+  click(button("+ Add computer team"));
+  click(button("+ Add computer team"));
   const rosters = [
     ...container.querySelectorAll<HTMLSelectElement>(
       "select[aria-label$=' roster']"
@@ -117,12 +100,7 @@ it("creates a league of my team and two computer teams", async () => {
     fixtureValue(rosters[0]).value = RosterName.ORC;
     fixtureValue(rosters[0]).dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await act(async () => {
-    button("Generate competition").click();
-  });
-
-  const id = container.querySelector('[data-testid="opened"]')?.textContent;
-  const league = fixtureValue((await getCompetition("league", fixtureValue(id))));
+  const league = await generatedLeague();
   expect(league.name).toBe("Sunday League");
   expect(
     league.entrants.map((entrant) => [entrant.name, !!entrant.computerCoached])
@@ -144,12 +122,9 @@ it("fills a 16-team solo season while keeping my team and a chosen opponent", as
   mine.advancementMode = "advanced-league";
   saveTeam(mine);
   await openBuilder();
-  await act(async () => {
-    button("My Team").click();
-  });
-  await act(async () => {
-    button("+ Add computer team").click();
-  });
+  click(button("3 Entrants"));
+  click(button("My Team"));
+  click(button("+ Add computer team"));
   const chosen = fixtureValue(container.querySelector<HTMLSelectElement>(
     "select[aria-label$=' roster']"
   ));
@@ -158,13 +133,9 @@ it("fills a 16-team solo season while keeping my team and a chosen opponent", as
     chosen.dispatchEvent(new Event("change", { bubbles: true }));
   });
   const chosenName = fixtureValue(chosen.getAttribute("aria-label")).replace(/ roster$/, "");
-  await act(async () => {
-    button("Fill league with computer teams").click();
-  });
+  click(button("Fill league with computer teams"));
   expect(button("Fill league with computer teams").disabled).toBe(true);
-  await act(async () => {
-    button("Fill league with computer teams").click();
-  });
+  click(button("Fill league with computer teams"));
 
   const league = await generatedLeague();
   expect(league.entrants).toHaveLength(16);
@@ -182,21 +153,24 @@ it("fills a 16-team solo season while keeping my team and a chosen opponent", as
   expect(Math.max(...league.fixtures.map((game) => game.round))).toBe(15);
 });
 
-it.each([8, 32])("fills an entire %i-team computer league", async (size) => {
+it.each([8, 32])("fills a %i-team computer league in the chosen pitch order", async (size) => {
   await openBuilder();
-  const sizePicker = fixtureValue(container.querySelector<HTMLSelectElement>(
-    'select[aria-label="League size"]'
-  ));
-  expect(sizePicker).not.toBeNull();
-  await act(async () => {
-    sizePicker.value = String(size);
-    sizePicker.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await act(async () => {
-    button("Fill league with computer teams").click();
-  });
+  choose('select[aria-label="League size"]', String(size));
+  choose('select[aria-label="Game type"]', "mixed");
+  click(gameTypeToggle("Street Bowl"));
+  click(button("Set order"));
+  click(gameTypeToggle("Beach Bowl"));
+  click(button("3 Entrants"));
+  click(button("+ Add computer team"));
+  click(button("+ Add computer team"));
+  click(button("1 Format"));
+  click(roundChoice(1, "Beach Bowl"));
+  click(button("3 Entrants"));
+  click(button("Fill league with computer teams"));
   const league = await generatedLeague();
   expect(league.entrants).toHaveLength(size);
+  const pitches = [1, 2, 3].map((round) => league.fixtures.find((fixture) => fixture.round === round)?.gameType);
+  expect(pitches).toEqual(["beach-bowl", "street-bowl", "beach-bowl"]);
   expect(league.entrants.every((team) => team.computerCoached)).toBe(true);
   expect(new Set(league.entrants.map((team) => team.name)).size).toBe(size);
   expect(new Set(league.entrants.map((team) => team.rosterName)).size).toBe(
@@ -211,9 +185,8 @@ it.each([8, 32])("fills an entire %i-team computer league", async (size) => {
 it("fills a league without secure-context browser APIs", async () => {
   vi.stubGlobal("crypto", {});
   await openBuilder();
-  await act(async () => {
-    button("Fill league with computer teams").click();
-  });
+  click(button("3 Entrants"));
+  click(button("Fill league with computer teams"));
   const league = await generatedLeague();
   expect(league.entrants).toHaveLength(16);
   expect(new Set(league.entrants.map((team) => team.name)).size).toBe(16);
@@ -222,30 +195,23 @@ it("fills a league without secure-context browser APIs", async () => {
 
 it("lets an organizer replace a NAF-only build after switching to GW rules", async () => {
   await openBuilder();
-  const choose = async (selector: string, value: string) => {
-    await act(async () => {
-      const select = fixtureValue(container.querySelector<HTMLSelectElement>(selector));
-      select.value = value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  };
-  await choose('select[aria-label="Sevens rules"]', "naf-sevens-2026-09-26");
-  await act(async () => {
-    button("+ Add computer team").click();
-  });
-  await choose('select[aria-label$=" roster"]', RosterName.SNOTLING);
-  await choose('select[aria-label$=" build"]', "snotling-max-snots");
-  await choose('select[aria-label="Sevens rules"]', "gw-2025");
+  click(button("2 Rules"));
+  choose('select[aria-label="Sevens rules"]', "naf-sevens-2026-09-26");
+  click(button("3 Entrants"));
+  click(button("+ Add computer team"));
+  choose('select[aria-label$=" roster"]', RosterName.SNOTLING);
+  choose('select[aria-label$=" build"]', "snotling-max-snots");
+  click(button("2 Rules"));
+  choose('select[aria-label="Sevens rules"]', "gw-2025");
+  click(button("3 Entrants"));
   expect(container.textContent).toContain("Choose another build.");
   expect(
     fixtureValue(container.querySelector<HTMLSelectElement>('select[aria-label$=" build"]'))
       .value
   ).toBe("snotling-max-snots");
-  await choose('select[aria-label$=" build"]', "snotling-max-strength");
+  choose('select[aria-label$=" build"]', "snotling-max-strength");
   expect(container.textContent).not.toContain("Choose another build.");
-  await act(async () => {
-    button("+ Add computer team").click();
-  });
+  click(button("+ Add computer team"));
   await generatedLeague();
   expect(
     loadTeams().filter(
@@ -253,6 +219,14 @@ it("lets an organizer replace a NAF-only build after switching to GW rules", asy
     )
   ).toHaveLength(1);
 });
+
+function choose(selector: string, value: string) {
+  act(() => {
+    const select = fixtureValue(container.querySelector<HTMLSelectElement>(selector));
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
 
 const click = (target: HTMLElement) => {
   act(() => {
@@ -262,14 +236,17 @@ const click = (target: HTMLElement) => {
 
 async function openFourTeamTournament() {
   await openBuilder("tournament");
+  click(button("3 Entrants"));
   for (let added = 0; added < 4; added++) click(button("+ Add computer team"));
+  click(button("1 Format"));
+  choose('select[aria-label="Game type"]', "mixed");
 }
 
 const gameTypeToggle = (label: string) =>
   fixtureValue(
     [
       ...container.querySelectorAll<HTMLButtonElement>(
-        ':scope [aria-label="Game types in the tournament"] button'
+        ':scope [aria-label^="Game types in the "] button'
       ),
     ].find((candidate) => candidate.textContent.includes(label))
   );
@@ -282,6 +259,7 @@ const roundChoice = (round: number, label: string) =>
   );
 
 async function generatedTournament() {
+  click(button("4 Review"));
   await act(async () => {
     button("Generate competition").click();
     await Promise.resolve();
@@ -324,8 +302,10 @@ it("plays a set-order tournament in the order the organizer picked", async () =>
   await openFourTeamTournament();
   click(gameTypeToggle("Beach Bowl"));
   click(button("Set order"));
+  click(button("2 Rules"));
   click(fixtureValue(container.querySelector<HTMLInputElement>('input[type="checkbox"]')));
   typeInto(fixtureValue(container.querySelector<HTMLInputElement>('input[type="number"]')), "800000");
+  click(button("1 Format"));
   click(roundChoice(1, "Beach Bowl"));
   click(roundChoice(2, "Sevens"));
 

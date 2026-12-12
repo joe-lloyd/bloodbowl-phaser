@@ -1,9 +1,9 @@
-import { type ReactNode, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { type ReactNode, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { createCompetition } from "../../../competition/create";
 import { getComputerTeamTemplates } from "../../../competition/computerTeamTemplates";
 import { pickComputerTemplates } from "../../../competition/computerFill";
-import { RosterProfileSection } from "../competition/RosterProfileSection";
+import { CompetitionRulesStep, RosterProfileSummary } from "../competition/RosterProfileSection";
 import {
   DEFAULT_PROFILE_CHOICE,
   profileFrom,
@@ -13,7 +13,6 @@ import { BuilderModeSwitch, type BuilderMode } from "../competition/BuilderModeS
 import { DifficultyPicker } from "../competition/DifficultyPicker";
 import { type ComputerTeamTemplate } from "../../../data/computerTeamCatalogue";
 import {
-  competitionPath,
   type CompetitionType,
   type TournamentFormat,
 } from "../../../competition/types";
@@ -21,7 +20,7 @@ import {
   checkTeamCompatibility,
 } from "../../../competition/rosterRules";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { type Difficulty } from "../../../simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
 import { type SeasonFormat, type Team } from "../../../types/Team";
 import { useAuth } from "../../hooks/useAuth";
 import {
@@ -29,11 +28,17 @@ import {
   NAF_SEVENS_RULESET,
   type SevensRuleset,
 } from "../../../game/rules/sevensRuleset";
-import { SevensRulesetSelector } from "../common/SevensRulesetSelector";
-import { GameTypeMixPicker } from "../common/GameTypeMixPicker";
+import { ComputerPick } from "../competition/ComputerPick";
+import { CompetitionSteps } from "../competition/CompetitionSteps";
+import {
+  FormatSummary,
+  LocalPitches,
+  LocalSchedule,
+  NameField,
+  TournamentFormatField,
+} from "../competition/CompetitionFormat";
 import {
   DEFAULT_GAME_TYPE,
-  GAME_TYPES,
   type GameType,
   isGameType,
 } from "../../../game/variants/gameTypes";
@@ -48,15 +53,12 @@ import {
   Field,
   HudButton,
   hudChoiceClass,
-  Notice,
-  PageHeader,
-  PageShell,
+  Panel,
   Section,
 } from "../componentWarehouse/HudKit";
 
 interface Candidate {
   id: string;
-  label: string;
   team: Team;
   ownerUid?: string | undefined;
 }
@@ -81,6 +83,31 @@ interface ComputerRow {
   template: ComputerTeamTemplate;
 }
 
+function SeedSummary({ name, teams, computerRows, rounds }: {
+  name: string;
+  teams: Candidate[];
+  computerRows: ComputerRow[];
+  rounds: number;
+}) {
+  const count = teams.length + computerRows.length;
+  return (
+    <Panel className="mn-setup-summary">
+      <h2>{name.trim() || "Choose a name on Format"}</h2>
+      {count < 2 ? (
+        <p>Select at least two teams on Entrants.</p>
+      ) : (
+        <p>{count} teams · {rounds} {rounds === 1 ? "round" : "rounds"}</p>
+      )}
+      <ol className="mn-setup-seeds">
+        {teams.map(({ team }) => <li key={team.id}>{team.name} · {team.rosterName}</li>)}
+        {computerRows.map(({ id, template }) => (
+          <li key={id}>{template.name} · {template.rosterName} · {template.buildName}</li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 function LocalCompetitionBuilder({
   type,
   modeSwitch,
@@ -88,31 +115,29 @@ function LocalCompetitionBuilder({
   type: CompetitionType;
   modeSwitch: ReactNode;
 }) {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const nextComputerId = useRef(1);
   const { user } = useAuth();
   const [name, setName] = useState("");
   const [format, setFormat] = useState<TournamentFormat>("single-elimination");
   const [selected, setSelected] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [profileChoice, setProfileChoice] = useState(DEFAULT_PROFILE_CHOICE);
-  const [ruleset, setRuleset] = useState<SevensRuleset>(
+  const [ruleset, setRuleset] = useState<SevensRuleset>(() =>
     searchParams.get("ruleset") === NAF_SEVENS_RULESET
       ? NAF_SEVENS_RULESET
       : DEFAULT_SEVENS_RULESET
   );
-  const gameTypeParam = searchParams.get("gameType");
-  const [chosenFormat, setGameFormat] = useState<SeasonFormat>({
-    kind: "single",
-    gameType: isGameType(gameTypeParam) ? gameTypeParam : DEFAULT_GAME_TYPE,
+  const [chosenFormat, setGameFormat] = useState<SeasonFormat>(() => {
+    const pitch = searchParams.get("gameType");
+    return { kind: "single", gameType: isGameType(pitch) ? pitch : DEFAULT_GAME_TYPE };
   });
   const [involved, setInvolved] = useState<readonly GameType[]>(() => formatGameTypes(chosenFormat));
   const gameType = teamBuildType(involved);
-  const templates = getComputerTeamTemplates({ ruleset, gameType });
-  const rosters = [
-    ...new Set(templates.map((template) => template.rosterName)),
-  ];
+  const [profileChoice, setProfileChoice] = useState(() => ({
+    ...DEFAULT_PROFILE_CHOICE,
+    draftBudget: draftRulesFor(gameType).budget,
+  }));
+  const templates = useMemo(() => getComputerTeamTemplates({ ruleset, gameType }), [ruleset, gameType]);
+  const rosters = [...new Set(templates.map((template) => template.rosterName))];
   const [computerRows, setComputerRows] = useState<ComputerRow[]>(() => {
     const template = templates.find(
       (candidate) => candidate.id === searchParams.get("computer")
@@ -125,16 +150,11 @@ function LocalCompetitionBuilder({
 
   const profile = profileFrom(profileChoice);
 
-  const candidates: Candidate[] =
-    localTeams
-      .filter((team) => !team.computerCoached)
-      .map((team) => ({
-        id: `own:${team.id}`,
-        label: `${team.name} (${team.rosterName}) · your team`,
-        team,
-        ownerUid: user?.uid,
-      }))
-  ;
+  const candidates: Candidate[] = localTeams
+    .filter((team) => !team.computerCoached)
+    .map((team) => ({ id: team.id, team, ownerUid: user?.uid }));
+
+  const chosen = selected.flatMap((id) => candidates.find((candidate) => candidate.id === id) ?? []);
 
   const toggle = (id: string) => {
     setSelected((current) =>
@@ -146,7 +166,6 @@ function LocalCompetitionBuilder({
 
   const addComputerTeams = (count: number) => {
     const ids = Array.from({ length: count }, () => nextComputerId.current++);
-    const chosen = candidates.filter((candidate) => selected.includes(candidate.id));
     setComputerRows((rows) => {
       const picks = pickComputerTemplates({
         templates,
@@ -162,145 +181,98 @@ function LocalCompetitionBuilder({
     });
   };
 
-  const entrantCount = selected.length + computerRows.length;
+  const entrantCount = chosen.length + computerRows.length;
   const rounds = roundCount(type, format, entrantCount);
-  const gameFormat = fitRounds(chosenFormat, rounds);
+  const pitchRounds = entrantCount < 2 ? Math.max(rounds, involved.length) : rounds;
+  const gameFormat = fitRounds(chosenFormat, pitchRounds);
 
-  const computerEntrants = computerRows.length;
+  const create = () => createCompetition({
+    ruleset,
+    ...seasonRoundRules(gameFormat, { first: 0, count: rounds }, Math.random),
+    gameType,
+    type,
+    name,
+    format,
+    organizerUid: user?.uid ?? null,
+    entrants: [
+      ...chosen.map((candidate) => ({ team: candidate.team, ownerUid: candidate.ownerUid ?? null })),
+      ...computerRows.map((row) => ({ computerTemplateId: row.template.id })),
+    ],
+    ...(profile && { profile }),
+    computerDifficulty: difficulty,
+  });
 
-  const create = async () => {
-    setError(null);
-    const chosen = selected
-      .map((id) => candidates.find((candidate) => candidate.id === id))
-      .filter((candidate): candidate is Candidate => Boolean(candidate));
-    try {
-      const competition = await createCompetition({
-        ruleset,
-        ...seasonRoundRules(gameFormat, { first: 0, count: rounds }, Math.random),
-        gameType,
-        type,
-        name,
-        format,
-        organizerUid: user?.uid ?? null,
-        entrants: [
-          ...chosen.map((candidate) => ({
-            team: candidate.team,
-            ownerUid: candidate.ownerUid ?? null,
-          })),
-          ...computerRows.map((row) => ({
-            computerTemplateId: row.template.id,
-          })),
-        ],
-        ...(profile !== undefined && { profile: profile }),
-        computerDifficulty: difficulty,
-      });
-      navigate(
-        competitionPath({
-          competitionType: competition.type,
-          competitionId: competition.id,
-        })
-      );
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    }
-  };
+  const setup = (
+    <div className="mn-setup-columns">
+      <Panel className="mn-setup-fields">
+        <NameField name={name} onChange={setName} />
+        {type === "tournament" ? (
+          <TournamentFormatField value={format} onChange={setFormat} />
+        ) : (
+          <Field label="League size">
+            <select aria-label="League size" className="hud-field" value={leagueSize}
+              onChange={(event) => { setLeagueSize(Number(event.target.value)); }}>
+              {[8, 16, 32].map((size) => <option key={size} value={size}>{size} teams</option>)}
+            </select>
+          </Field>
+        )}
+        <LocalPitches
+          scope={type}
+          rounds={pitchRounds}
+          value={chosenFormat}
+          onChange={(next, nextInvolved) => {
+            const nextBuild = teamBuildType(nextInvolved);
+            setGameFormat(next);
+            setInvolved(nextInvolved);
+            if (nextBuild !== gameType) {
+              setProfileChoice((choice) => ({ ...choice, draftBudget: draftRulesFor(nextBuild).budget }));
+            }
+          }}
+        />
+        {modeSwitch}
+      </Panel>
+      <FormatSummary type={type} format={format} game={gameFormat} ruleset={ruleset}>
+        <LocalSchedule type={type} format={format} leagueSize={leagueSize} />
+        <p className="mn-setup-note">Your teams keep their development. Each computer team starts as a copy of its template.</p>
+      </FormatSummary>
+    </div>
+  );
+
+  const rules = (
+    <CompetitionRulesStep
+      sevens={involved.includes(DEFAULT_GAME_TYPE)}
+      ruleset={ruleset}
+      onRuleset={setRuleset}
+      profile={profileChoice}
+      onProfile={setProfileChoice}
+    />
+  );
+
+  const review = (
+    <div className="mn-setup-columns">
+      <SeedSummary name={name} teams={chosen} computerRows={computerRows} rounds={rounds} />
+      <FormatSummary type={type} format={format} game={gameFormat} ruleset={ruleset}>
+        <RosterProfileSummary value={profileChoice} />
+        {computerRows.length > 0 && <p>Computer · {DIFFICULTIES.find(({ id }) => id === difficulty)?.label}</p>}
+        <p className="mn-setup-note">Teams can enter only one active competition at a time.</p>
+      </FormatSummary>
+    </div>
+  );
 
   return (
-    <PageShell
-      width="medium"
-      actionBar={
-        <>
-          <HudButton variant="ghost" onClick={() => navigate(-1)}>
-            Cancel
-          </HudButton>
-
-          {error && (
-            <Notice
-              tone="bad"
-              role="alert"
-              className="order-last w-full py-2 sm:order-none sm:w-auto sm:flex-1"
-            >
-              {error}
-            </Notice>
-          )}
-          <HudButton variant="primary" onClick={() => void create()}>
-            Generate competition
-          </HudButton>
-        </>
-      }
+    <CompetitionSteps
+      type={type}
+      format={setup}
+      rules={rules}
+      review={review}
+      confirm="Generate competition"
+      create={create}
     >
-      <PageHeader title={`Create ${type}`} />
-      {modeSwitch}
-
-      <Section title="Details">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Name">
-            <input
-              value={name}
-              maxLength={60}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-              className="hud-field"
-            />
-          </Field>
-
-          {type === "tournament" && (
-            <Field label="Format">
-              <select
-                value={format}
-                onChange={(event) => {
-                  setFormat(event.target.value as TournamentFormat);
-                }}
-                className="hud-field"
-              >
-                <option value="single-elimination">Single elimination</option>
-                <option value="round-robin">Round robin</option>
-              </select>
-            </Field>
-          )}
-        </div>
-      </Section>
-
-      <Section title="Rules for this competition">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <GameTypeMixPicker
-              scope={type}
-              open={GAME_TYPES}
-              rounds={rounds}
-              value={gameFormat}
-              onChange={(next, nextInvolved) => {
-                const nextBuild = teamBuildType(nextInvolved);
-                setGameFormat(next);
-                setInvolved(nextInvolved);
-                if (nextBuild === gameType) return;
-                setProfileChoice((choice) => ({
-                  ...choice,
-                  draftBudget: draftRulesFor(nextBuild).budget,
-                }));
-                setComputerRows([]);
-              }}
-            />
-          </div>
-          {involved.includes(DEFAULT_GAME_TYPE) && (
-            <SevensRulesetSelector value={ruleset} onChange={setRuleset} />
-          )}
-        </div>
-        <p className="mt-3 font-hud-body text-hud-sm text-hud-dim">
-          These choices apply to the whole tournament or league season. Every
-          entrant must meet the draft rules of each game type in it.
-        </p>
-      </Section>
-
-      <RosterProfileSection value={profileChoice} onChange={setProfileChoice} />
-
-      <Section title="Entrants and seeding">
+      <Section title="Your teams" aside={`${String(chosen.length)} selected`}>
         <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">
-          Selection order becomes seed order. Entrants reference live rosters,
-          so advancement gained between fixtures carries into the next one.
+          {candidates.length > 0 ? "Pick teams in seed order. Computer teams follow your picks." : "You can start with computer teams or build a team in Teams."}
         </p>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid min-w-0 gap-2">
           {candidates.map((candidate) => {
             const seed = selected.indexOf(candidate.id) + 1;
 
@@ -316,7 +288,6 @@ function LocalCompetitionBuilder({
                 )
               ),
             ];
-            const compatibility = { compatible: reasons.length === 0, reasons };
             return (
               <button
                 key={candidate.id}
@@ -333,8 +304,7 @@ function LocalCompetitionBuilder({
                 className={cx(
                   hudChoiceClass(seed > 0),
                   "flex flex-col justify-start p-3 font-hud-body text-hud-sm text-hud-bone",
-                  !seed &&
-                    !compatibility.compatible &&
+                  !committed && reasons.length > 0 &&
                     "ring-1 ring-inset ring-hud-bad/60"
                 )}
               >
@@ -344,12 +314,12 @@ function LocalCompetitionBuilder({
                       Seed {seed}:{" "}
                     </span>
                   )}
-                  {candidate.label}
-                  {committed ? " (already entered elsewhere)" : ""}
+                  {candidate.team.name} · {candidate.team.rosterName}
+                  {committed ? " · Already entered" : ""}
                 </span>
-                {!compatibility.compatible && (
-                  <span className="mt-1 text-hud-sm leading-snug text-hud-bad">
-                    {compatibility.reasons.join(" ")}
+                {!committed && reasons.length > 0 && (
+                  <span className="mt-1 text-hud-sm leading-snug text-hud-bad-soft">
+                    {reasons.join(" ")}
                   </span>
                 )}
               </button>
@@ -360,31 +330,11 @@ function LocalCompetitionBuilder({
 
       <Section title="Computer teams">
         <p className="mb-4 font-hud-body text-hud-sm text-hud-dim">
-          The computer coaches these teams. You play your own games against
-          them, or take one over for a game. A game between two computer teams
-          is played out in seconds, injuries and all. Each selected starting
-          roster becomes a separate team for this competition and follows its
-          advancement mode. Its template stays unchanged.
+          Play against the computer, take over a team or simulate computer matches.
         </p>
         {type === "league" && (
           <div className="mb-5 space-y-3">
             <div className="flex flex-wrap items-end gap-3">
-              <Field label="League size">
-                <select
-                  aria-label="League size"
-                  className="hud-field"
-                  value={leagueSize}
-                  onChange={(event) => {
-                    setLeagueSize(Number(event.target.value));
-                  }}
-                >
-                  {[8, 16, 32].map((size) => (
-                    <option key={size} value={size}>
-                      {size} teams · {size - 1} matches per team
-                    </option>
-                  ))}
-                </select>
-              </Field>
               <HudButton
                 variant="primary"
                 disabled={entrantCount >= leagueSize}
@@ -396,107 +346,24 @@ function LocalCompetitionBuilder({
               </HudButton>
             </div>
             <p className="font-hud-body text-hud-sm text-hud-dim" role="status">
-              {entrantCount} of {leagueSize} places filled. Each team plays
-              every opponent once.
-              {entrantCount > leagueSize &&
-                " Remove teams to use a smaller league."}
+              {entrantCount} selected · Fill to {leagueSize} teams
             </p>
           </div>
         )}
         {computerRows.length > 0 && (
           <ul className="mb-4 space-y-2">
             {computerRows.map((row, index) => (
-              <li
+              <ComputerPick
                 key={row.id}
-                className="flex flex-wrap items-center gap-2 font-hud-body text-hud-base text-hud-bone"
-              >
-                <span className="min-w-[12rem] flex-1">
-                  <span className="font-hud-label font-bold uppercase tracking-[0.06em] text-hud-gold">
-                    Seed {selected.length + index + 1}:{" "}
-                  </span>
-                  {row.template.name}
-                </span>
-                <select
-                  aria-label={`${row.template.name} roster`}
-                  value={row.template.rosterName}
-                  onChange={(event) => {
-                    const template = templates.find(
-                      (candidate) => candidate.rosterName === event.target.value
-                    );
-                    if (template)
-                      setComputerRows((rows) =>
-                        rows.map((candidate) =>
-                          candidate.id === row.id
-                            ? { ...candidate, template }
-                            : candidate
-                        )
-                      );
-                  }}
-                  className="hud-field w-auto"
-                >
-                  {rosters.map((roster) => (
-                    <option key={roster} value={roster}>
-                      {roster}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={`${row.template.name} build`}
-                  value={row.template.id}
-                  className="hud-field w-auto max-w-full"
-                  onChange={(event) => {
-                    const template = templates.find(
-                      (candidate) => candidate.id === event.target.value
-                    );
-                    if (template)
-                      setComputerRows((rows) =>
-                        rows.map((candidate) =>
-                          candidate.id === row.id
-                            ? { ...candidate, template }
-                            : candidate
-                        )
-                      );
-                  }}
-                >
-                  {templates.every(
-                    (template) => template.id !== row.template.id
-                  ) && (
-                    <option value={row.template.id} disabled>
-                      Choose a legal build
-                    </option>
-                  )}
-                  {templates
-                    .filter(
-                      (template) =>
-                        template.rosterName === row.template.rosterName
-                    )
-                    .map((template) => (
-                      <option key={template.id} value={template.id}>
-                        {template.name} · {template.buildName}
-                      </option>
-                    ))}
-                </select>
-                {templates.every(
-                  (template) => template.id !== row.template.id
-                ) && (
-                  <Notice tone="bad">
-                    This starting roster is not legal under the selected rules.
-                    Choose another build.
-                  </Notice>
-                )}
-                <HudButton
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Remove ${row.template.name}`}
-                  onClick={() => {
-                    setComputerRows((rows) =>
-                      rows.filter((candidate) => candidate.id !== row.id)
-                    );
-                  }}
-                >
-                  Remove
-                </HudButton>
-              </li>
+                seed={chosen.length + index + 1}
+                team={row.template}
+                templates={templates}
+                rosters={rosters}
+                onChange={(template) => {
+                  setComputerRows((rows) => rows.map((each) => each.id === row.id ? { ...each, template } : each));
+                }}
+                onRemove={() => { setComputerRows((rows) => rows.filter((each) => each.id !== row.id)); }}
+              />
             ))}
           </ul>
         )}
@@ -507,11 +374,14 @@ function LocalCompetitionBuilder({
         >
           + Add computer team
         </HudButton>
-        {computerEntrants > 0 && (
-          <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+        {computerRows.length > 0 && (
+          <div className="mt-4">
+            <p className="hud-label mb-2">Computer difficulty</p>
+            <DifficultyPicker compact value={difficulty} onChange={setDifficulty} />
+          </div>
         )}
       </Section>
-    </PageShell>
+    </CompetitionSteps>
   );
 }
 
