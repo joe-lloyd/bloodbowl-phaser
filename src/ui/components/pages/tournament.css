@@ -12,3 +12,55 @@
   .mn-tournament .mn-library-head h1 { font-size: 25px; }
   .mn-tournament .mn-champion .mn-lineup { max-width: 125px; }
 }
+.mn-bracket, .mn-bracket-games {
+  display: grid;
+  align-items: start;
+  gap: clamp(10px, 1.4vw, 18px);
+}
+.mn-bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 16px; }
+.mn-bracket > :only-child { grid-column: 1 / -1; width: min(100%, 700px); justify-self: center; }
+.mn-bracket > :nth-last-child(n + 3) { grid-column: 1 / -1; }
+.mn-bracket > :nth-last-child(n + 3) .mn-bracket-games {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mn-bracket :is(h2, summary) {
+  font: 700 clamp(15px, 1.3vw, 19px)/1.2 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+.mn-bracket summary { cursor: pointer; padding: 12px; background: #193645; border-radius: 6px; }
+.mn-bracket summary:is(:hover, :focus-visible) { color: var(--amber); }
+.mn-bracket-games { margin-top: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.mn-bracket article {
+  padding: 5px clamp(12px, 1.7vw, 24px);
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(110deg, #162e3d, #0d202d);
+  overflow-wrap: anywhere;
+}
+.mn-bracket article > * + * { border-top: 1px solid var(--edge); }
+.mn-bracket-side { display: flex; gap: 12px; align-items: center; min-height: 50px; padding-block: 9px; }
+.mn-bracket-side .mn-lineup { width: clamp(64px, 7.3vw, 112px); flex: none; }
+.mn-bracket-side strong { display: block; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.2; }
+.mn-bracket-side div > span, .mn-bracket article > p { font-size: 15px; color: var(--mist); }
+.mn-bracket-side div > span + span::before { content: " · "; }
+.mn-bracket-side b { margin-left: auto; font: 400 clamp(23px, 2.4vw, 36px)/1 Anton, sans-serif; }
+.mn-bracket article > p, .mn-bracket .mn-match-buttons:not(:empty) { padding-block: 10px; }
+.mn-bracket .mn-match-buttons:empty { display: none; }
+.mn-bracket-note { border-left: 3px solid var(--mint); background: #103332; border-radius: 6px; padding: 14px; }
+@media (max-width: 1040px) {
+  .mn-bracket .mn-match-buttons .mn-button { padding-inline: 8px; }
+  .mn-bracket-side { gap: 8px; padding-block: 6px; }
+}
+@media (max-width: 760px) {
+  .mn-bracket, .mn-bracket > :nth-last-child(n + 3) .mn-bracket-games { grid-template-columns: minmax(0, 1fr); }
+  .mn-bracket { gap: 16px; }
+  .mn-bracket .mn-match-buttons .mn-button { padding-inline: 6px; }
+  .mn-tournament .mn-library-head h1 { font-size: clamp(23px, 6vw, 30px); }
+  .mn-tournament .mn-library-head .mn-button { padding-inline: 8px; }
+}
+@media (max-height: 520px) {
+  .mn-bracket-games { margin-top: 6px; }
+  .mn-bracket-side { min-height: 42px; }
+  .mn-bracket .mn-match-buttons:not(:empty) { padding-block: 6px; }
+}

@@ -6,10 +6,9 @@ import type { CompetitionDoc, CompetitionEntrant, FixtureResult } from "../../..
 import { GameTypeName } from "../common/GameTypeBadge";
 import { pairingLabel } from "../competition/competitionProgress";
 import { FixtureButtons, type FixtureHandlers } from "../competition/FixtureButtons";
-import { coachLabel, PLAYED_VIA } from "../competition/labels";
+import { coachLabel, PLAYED_VIA, walkoverLine } from "../competition/labels";
 import { StandingsTable } from "../competition/StandingsTable";
 import { HudButton, Panel } from "../componentWarehouse/HudKit";
-import { walkoverLine } from "./TournamentBracket";
 import "./rounds.css";
 
 interface RoundProps {

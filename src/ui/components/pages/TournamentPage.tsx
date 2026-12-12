@@ -13,7 +13,7 @@ import { LibraryHeader } from "../menu/TeamCard";
 import "../competition/competitions.css";
 import "./tournament.css";
 
-function Champion({ tournament }: { tournament: TournamentDoc }) {
+export function Champion({ tournament }: { tournament: TournamentDoc }) {
   const winner = tournament.entrants.find(({ id }) => id === tournament.championEntrantId);
   if (!winner) return null;
   const roster = findRosterName(winner.rosterName);
@@ -63,7 +63,7 @@ export function TournamentPage({ tournament, error, entrants, children }: Tourna
           )}
         </LibraryDialog>
       ) : notice}
-      <Champion tournament={tournament} />
+      {tournament.format === "round-robin" && <Champion tournament={tournament} />}
       {children}
     </PageShell>
   );

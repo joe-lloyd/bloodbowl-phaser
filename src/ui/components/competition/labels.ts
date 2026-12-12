@@ -2,6 +2,7 @@ import { COMPUTER_COACH } from "../../../competition/computerTeamTemplates";
 import type {
   CompetitionEntrant,
   FixturePlay,
+  FixtureResult,
 } from "../../../competition/types";
 
 export const PLAYED_VIA: Record<FixturePlay, string> = {
@@ -26,4 +27,11 @@ export function deadlineText(ms: number): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+export function walkoverLine(
+  entrants: CompetitionEntrant[],
+  { withdrawnEntrantIndex }: NonNullable<FixtureResult["walkover"]>
+): string {
+  return `Walkover: ${entrants[withdrawnEntrantIndex]?.name ?? "a team"} withdrew`;
 }

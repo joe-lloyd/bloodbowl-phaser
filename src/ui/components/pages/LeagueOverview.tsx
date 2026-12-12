@@ -4,12 +4,12 @@ import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import { GAME_TYPE_LABELS } from "../../../game/variants/gameTypes";
 import { FixtureButtons, type FixtureHandlers } from "../competition/FixtureButtons";
 import { LeagueOffSeason } from "../competition/LeagueOffSeason";
+import { walkoverLine } from "../competition/labels";
 import { StandingsTable } from "../competition/StandingsTable";
 import { pairingLabel } from "../competition/competitionProgress";
 import { Panel } from "../componentWarehouse/HudKit";
 import { VenueArt } from "../menu/SavedMatch";
 import { DevelopmentSummary } from "./LeagueTeamProgress";
-import { walkoverLine } from "./TournamentBracket";
 
 interface OverviewProps {
   league: LeagueDoc;
