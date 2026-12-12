@@ -51,6 +51,9 @@ export interface Choice {
   aim: Square | null;
 }
 
+export const choiceKey = ({ kind, intent, from, aim }: Choice) =>
+  `${kind}|${intent}|${String(from.x)},${String(from.y)}|${aim ? `${String(aim.x)},${String(aim.y)}` : "-"}`;
+
 export function choiceOf(board: Board, plan: Activation): Choice {
   const ball = firstBall(board);
   return {

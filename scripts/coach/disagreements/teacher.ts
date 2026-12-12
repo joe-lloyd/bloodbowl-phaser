@@ -1,6 +1,6 @@
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { readBoard } from "../../../src/simulation/ai/board";
-import { type Option, sampleSeed, scorePlayout, shortlist } from "../../../src/simulation/ai/search";
+import { type hardCut, type Option, sampleSeed, scorePlayout, shortlist } from "../../../src/simulation/ai/search";
 import { plannerWeights } from "../../../src/simulation/ai/planner";
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import { PLANNER, type Root } from "./boards";
@@ -30,33 +30,34 @@ export interface Lesson {
 
 const NOISE_FACTOR = 2;
 
-const meanOf = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
+export const meanOf = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
 
-function spreadOf(values: readonly number[]): number {
+export function spreadOf(values: readonly number[]): number {
   const mean = meanOf(values);
   return Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / Math.max(1, values.length - 1));
 }
 
-interface Sampling {
+export interface Sampling {
   root: Root;
   options: readonly Option[];
   seeds: readonly number[];
+  cut: ReturnType<typeof hardCut>;
 }
 
-async function playouts({ root, options, seeds }: Sampling): Promise<number[][]> {
+export async function playouts({ root, options, seeds, cut }: Sampling): Promise<number[][]> {
   const columns = options.map((): number[] => []);
   for (const seed of seeds)
     for (const [k, { index, activation }] of options.entries())
       columns[k]?.push(
-        await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation })
+        await scorePlayout({ root: { save: root.save, since: [] }, us: root.us, index, seed, openingPlan: activation, cut })
       );
   return columns;
 }
 
-const seedsFrom = (base: number, first: number, count: number) =>
+export const seedsFrom = (base: number, first: number, count: number) =>
   Array.from({ length: count }, (_, i) => sampleSeed(base, first + i));
 
-function bestRival(columns: readonly number[][]): number {
+export function bestRival(columns: readonly number[][]): number {
   let best = 1;
   for (const [k, column] of columns.entries()) if (k > 0 && meanOf(column) > meanOf(columns[best] ?? [])) best = k;
   return best;
@@ -76,7 +77,7 @@ async function confirm(sampling: Sampling): Promise<Confirmation> {
   return { gap, se, clear: gap > NOISE_FACTOR * se };
 }
 
-async function gapOf(sampling: Sampling, columns: readonly number[][], best: number): Promise<Confirmation> {
+export async function gapOf(sampling: Sampling, columns: readonly number[][], best: number): Promise<Confirmation> {
   const rival = sampling.options[best];
   const planner = sampling.options[0];
   if (!rival || !planner || meanOf(columns[best] ?? []) <= meanOf(columns[0] ?? []))
@@ -95,9 +96,9 @@ export async function teach(root: Root, budget: Budget): Promise<Lesson | null> 
   const situation = situationOf(board, toAct.size);
   const drawing = drawingOf(board);
   const choices = options.map(({ activation }) => choiceOf(board, activation));
-  const columns = await playouts({ root, options, seeds: seedsFrom(budget.seed, 0, budget.samples) });
+  const columns = await playouts({ root, options, seeds: seedsFrom(budget.seed, 0, budget.samples), cut: undefined });
   const best = bestRival(columns);
-  const fresh = { root, options, seeds: seedsFrom(budget.seed, budget.samples, budget.samples) };
+  const fresh = { root, options, seeds: seedsFrom(budget.seed, budget.samples, budget.samples), cut: undefined };
   return {
     situation,
     drawing,

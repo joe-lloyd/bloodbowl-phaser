@@ -8,7 +8,7 @@ import { plannerWeights } from "../../../src/simulation/ai/planner";
 import { shortlist } from "../../../src/simulation/ai/search";
 import { enumerateDecision } from "../../../src/simulation/candidates";
 import { PLANNER } from "./boards";
-import { type ActionKind, type Choice, choiceOf } from "./describe";
+import { type ActionKind, type Choice, choiceKey, choiceOf } from "./describe";
 import { type Position, readMinedFile, readPositions } from "./schema";
 import { type Lesson } from "./teacher";
 
@@ -40,9 +40,6 @@ interface Repriced {
   chose: string;
   change: number | null;
 }
-
-const choiceKey = ({ kind, intent, from, aim }: Choice) =>
-  `${kind}|${intent}|${String(from.x)},${String(from.y)}|${aim ? `${String(aim.x)},${String(aim.y)}` : "-"}`;
 
 function topOf({ options }: Lesson): number {
   let top = 0;
