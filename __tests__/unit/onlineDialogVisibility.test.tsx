@@ -16,7 +16,8 @@ import { FollowUpDialog } from "../../src/ui/components/hud/FollowUpDialog";
 import { RerollDialog } from "../../src/ui/components/hud/RerollDialog";
 import { BlockDiceDialog } from "../../src/ui/components/hud/BlockDiceDialog";
 import { InducementChoiceDialog } from "../../src/ui/components/hud/InducementChoiceDialog";
-import { type BlockRollData } from "../../src/services/BlockResolutionService";
+import { getSkill, SkillType } from "../../src/types/Skills";
+import { BlockResolutionService, type BlockRollData } from "../../src/services/BlockResolutionService";
 
 const rerollPending: PendingDecision = {
   type: "reroll",
@@ -233,6 +234,38 @@ describe("online dialogs", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("matches the chosen die to the skills under each player", async () => {
+    mayAct = true;
+    const game = ServiceContainer.getInstance().gameService;
+    const attacker = fixtureValue(game.getPlayerById(fixtureValue(team1Ids[0])));
+    const defender = fixtureValue(game.getPlayerById(fixtureValue(team2Ids[0])));
+    attacker.skills = [getSkill(SkillType.BLOCK), getSkill(SkillType.CATCH)];
+    defender.skills = [getSkill(SkillType.WRESTLE), getSkill(SkillType.DODGE)];
+    act(() => {
+      root.render(<BlockDiceDialog eventBus={eventBus} />);
+    });
+    const roll = {
+      attackerId: attacker.id,
+      defenderId: defender.id,
+      numDice: 2,
+      isAttackerChoice: true,
+      results: [2, 1].map((face) => BlockResolutionService.mapRollToResult(face)),
+    };
+    act(() => {
+      eventBus.emit(GameEventNames.BlockDiceRolled, roll);
+    });
+    await untilTextShows(container, "Pick a die");
+    const badges = () => [...container.querySelectorAll("[data-block-skill]")].map(
+      (tag) => [tag.getAttribute("data-block-skill"), tag.textContent, tag.getAttribute("data-active")]
+    );
+    expect(badges()).toEqual([["Attacker", "Block", "true"], ["Defender", "Wrestle", "true"]]);
+    act(() => {
+      eventBus.emit(GameEventNames.DecisionResolved, { type: "block-dice", result: "skull" });
+    });
+    expect(badges()).toEqual([["Attacker", "Block", "false"], ["Defender", "Wrestle", "false"]]);
+    expect(container.textContent).toContain("Attacker Down");
+  });
+
   it("keeps Frenzy's second dice visible after the first result's hold timer expires", async () => {
     vi.useFakeTimers();
     mayAct = true;
@@ -258,7 +291,7 @@ describe("online dialogs", () => {
         result: "push",
       });
     });
-    expect(container.textContent).toContain("Chosen: PUSH");
+    expect(container.textContent).toContain("✓ Push");
     await act(async () => vi.advanceTimersByTime(500));
     await act(async () => {
       eventBus.emit(GameEventNames.BlockDiceRolled, { ...roll });
@@ -271,7 +304,7 @@ describe("online dialogs", () => {
     expect(
       container.querySelector('[data-testid="block-die-0"]')
     ).not.toBeNull();
-    expect(container.textContent).not.toContain("Chosen:");
+    expect(container.textContent).not.toContain("✓ Push");
   });
 
   it("shows the other coach's block dice and then the face they picked", async () => {

@@ -16,7 +16,7 @@ import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import { DialogShell, HudButton } from "../componentWarehouse/HudKit";
 import { useHotkey } from "../../hotkeys";
-import { PHONE_QUERY, matchesMedia } from "../../../game/presentation/phoneLayout";
+import { BlockSide } from "./BlockSide";
 
 interface BlockDiceDialogProps {
   eventBus: EventBus;
@@ -129,7 +129,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
     }) => {
       if (type !== "block-dice") return;
 
-      if (getActiveOnlineMatch() && result) {
+      if (result) {
         setIsOpen(true);
         setChosen(result);
         clearTimeout(holdTimer);
@@ -156,7 +156,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
   const shownRoll = useAfterDice(eventBus, rollData);
 
   useLayoutEffect(() => {
-    if (!isOpen || !data) {
+    if (!isOpen || !data || chosen) {
       pickRef.current = null;
       return;
     }
@@ -164,7 +164,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
       const result = shownRoll?.results[index];
       if (!result) return;
       if (proMode) handleProReroll(index);
-      else if (!rerollFirst) handleSelectResult(result);
+      else if (!rerollFirst) handleSelectResult(result, index);
     };
     return () => {
       pickRef.current = null;
@@ -196,16 +196,16 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
     });
   };
 
-  const handleSelectResult = (result: BlockResult) => {
+  const handleSelectResult = (result: BlockResult, index: number) => {
     if (getActiveOnlineMatch()?.mayAct() === false) return;
 
+    setIsOpen(false);
     eventBus.emit(GameEventNames.UI_BlockResultSelected, {
+      index,
       attackerId: data.attackerId,
       defenderId: data.defenderId,
       result,
     });
-
-    setIsOpen(false);
   };
 
   const handleTeamReroll = () => {
@@ -268,28 +268,34 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
       }
     >
       <div className="flex items-stretch gap-2">
-        <div className="flex flex-1 flex-col items-center rounded-hud border border-hud-good/30 bg-black/35 py-1.5 phone:flex-row phone:justify-center phone:gap-2 phone:py-0">
-          <span className="hud-label">ATTACKER</span>
-          <span className="font-hud-display text-hud-2xl text-hud-good">
-            {attackerST}
-          </span>
-        </div>
+        <BlockSide
+          side="Attacker"
+          strength={attackerST}
+          player={attacker}
+          opponent={defender}
+          roll={shownRoll}
+          chosen={chosen}
+        />
         <div className="flex items-center px-1 font-hud-display text-hud-xl text-hud-gold">
           VS
         </div>
-        <div className="flex flex-1 flex-col items-center rounded-hud border border-hud-bad/30 bg-black/35 py-1.5 phone:flex-row phone:justify-center phone:gap-2 phone:py-0">
-          <span className="hud-label">DEFENDER</span>
-          <span className="font-hud-display text-hud-2xl text-hud-bad">
-            {defenderST}
-          </span>
-        </div>
+        <BlockSide
+          side="Defender"
+          strength={defenderST}
+          player={defender}
+          opponent={attacker}
+          roll={shownRoll}
+          chosen={chosen}
+        />
       </div>
 
-      <BlockMath
-        analysis={{ ...analysis, diceCount, isUphill }}
-        attacker={attacker}
-        defender={defender}
-      />
+      {!shownRoll && (
+        <BlockMath
+          analysis={{ ...analysis, diceCount, isUphill }}
+          attacker={attacker}
+          defender={defender}
+        />
+      )}
 
       {shownRoll ? (
         <BlockChoices
@@ -452,14 +458,15 @@ function BlockChoices({
   onPick: (index: number) => void;
   children: React.ReactNode;
 }) {
+  const prompt = choiceStatus({ chosen, proMode, rerollFirst, attackingTeamName });
   return (
-    <div className="mt-3 phone:mt-1">
+    <div className="mt-2">
       {canAct && rerollFirst && (
         <HudButton data-testid="block-keep-dice" block onClick={onKeep}>
           Keep dice
         </HudButton>
       )}
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex justify-center gap-2">
         {canAct &&
           (!rerollFirst || proMode) &&
           roll.results.map((result, idx) => (
@@ -475,16 +482,29 @@ function BlockChoices({
             </DieChoice>
           ))}
       </div>
-      <div className="rounded-hud border border-hud-gold/30 bg-hud-gold/10 px-3 py-2 phone:mt-1.5 phone:py-0.5 phone:text-hud-sm text-center font-hud-label text-hud-base font-semibold text-hud-gold">
-        {choiceStatus({
-          chosen,
-          proMode,
-          rerollFirst,
-          attackingTeamName,
-          diceShown: roll.results.length,
-        })}
-      </div>
+      <BlockStatus roll={roll} chosen={chosen} prompt={prompt} />
       {canAct && children}
+    </div>
+  );
+}
+
+function BlockStatus({
+  roll,
+  chosen,
+  prompt,
+}: {
+  roll: BlockRollData;
+  chosen: string | null;
+  prompt: string;
+}) {
+  const selected = roll.results.find((result) => result.type === chosen)?.label;
+  return (
+    <div
+      role="status"
+      data-testid="block-roll-analysis"
+      className={`block-pick ${chosen ? "resolved" : ""} ${prompt ? "" : "phone:sr-only"}`}
+    >
+      {selected ? `✓ ${selected}` : prompt || "Pick a die"}
     </div>
   );
 }
@@ -500,24 +520,17 @@ function choiceStatus({
   proMode,
   rerollFirst,
   attackingTeamName = "Attacking team",
-  diceShown,
 }: {
   chosen: string | null;
   proMode: boolean;
   rerollFirst: boolean;
   attackingTeamName: string | undefined;
-  diceShown: number;
 }): string {
-  if (chosen) return `Chosen: ${chosen.replaceAll('-', " ").toUpperCase()}`;
-  if (proMode)
-    return `Pro: ${pickText(diceShown)}, to re-roll it (3+)`;
+  if (chosen) return `Chosen: ${chosen.replaceAll("-", " ").toUpperCase()}`;
+  if (proMode) return "Pro · pick a die to re-roll on 3+";
   if (getActiveOnlineMatch()?.mayAct() === false)
     return "The other coach is choosing…";
-  if (rerollFirst)
-    return `${attackingTeamName}: re-roll first?`;
-  return matchesMedia(PHONE_QUERY)
-    ? "Tap a result"
-    : `Click a die in the tray, or press ${dieKeys(diceShown)}, to choose the result`;
+  return rerollFirst ? `${attackingTeamName} · re-roll first?` : "";
 }
 
 function BlockRerolls({
@@ -535,15 +548,8 @@ function BlockRerolls({
   onBrawlerReroll: () => void;
   onVeteranReroll: () => void;
 }) {
-  if (
-    !roll.teamRerollAvailable &&
-    !roll.proAvailable &&
-    !roll.brawlerAvailable &&
-    !roll.veteranRerollAvailable
-  )
-    return null;
   return (
-    <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+    <div className="mt-2 grid empty:hidden justify-center gap-1.5 phone:flex phone:flex-wrap phone:[&>button]:flex-1 phone:[&>button]:whitespace-nowrap">
       {roll.teamRerollAvailable && (
         <HudButton
           data-testid="block-team-reroll"
@@ -551,7 +557,7 @@ function BlockRerolls({
           hotkey="r"
           onClick={onTeamReroll}
         >
-          TEAM RE-ROLL (all dice)
+          Team · {roll.numDice === 1 ? "One die" : "All dice"}
         </HudButton>
       )}
       {roll.proAvailable && (
@@ -560,7 +566,7 @@ function BlockRerolls({
           variant={proMode ? "selected" : "secondary"}
           onClick={onTogglePro}
         >
-          {proMode ? "PICK A DIE…" : "USE PRO (re-roll one die)"}
+          {proMode ? "Cancel Pro" : "Pro · One die"}
         </HudButton>
       )}
       {roll.brawlerAvailable && (
@@ -569,7 +575,7 @@ function BlockRerolls({
           size="sm"
           onClick={onBrawlerReroll}
         >
-          BRAWLER: RE-ROLL 1 BOTH DOWN
+          Brawler · Both Down
         </HudButton>
       )}
       {roll.veteranRerollAvailable && (
@@ -578,21 +584,12 @@ function BlockRerolls({
           size="sm"
           onClick={onVeteranReroll}
         >
-          VETERAN RE-ROLL (all dice, once per game)
+          Veteran · Once per game
         </HudButton>
       )}
     </div>
   );
 }
-
-function pickText(diceShown: number): string {
-  return matchesMedia(PHONE_QUERY)
-    ? "tap a die"
-    : `click a die in the tray, or press ${dieKeys(diceShown)}`;
-}
-
-const dieKeys = (count: number) =>
-  count === 1 ? "1" : count === 2 ? "1 or 2" : `1 to ${String(count)}`;
 
 function DieChoice({
   index,
@@ -613,7 +610,7 @@ function DieChoice({
       data-testid={`block-die-${String(index)}`}
       data-block-result={result}
       onClick={onPick}
-      className="sr-only phone:not-sr-only phone:min-h-[48px] phone:min-w-[84px] phone:flex-1 phone:rounded-hud phone:border phone:border-hud-gold/60 phone:bg-hud-raise phone:px-2 phone:font-hud-label phone:text-hud-base phone:font-bold phone:text-hud-bone focus:not-sr-only focus:rounded-hud focus:border focus:border-hud-gold focus:bg-hud-raise focus:px-3 focus:py-1 focus:font-hud-label focus:text-hud-sm focus:font-bold focus:text-hud-bone"
+      className="sr-only phone:not-sr-only phone:min-h-[44px] phone:min-w-0 phone:flex-1 phone:rounded-hud phone:border phone:border-hud-gold/60 phone:bg-hud-raise phone:px-2 phone:font-hud-label phone:text-hud-base phone:font-bold phone:text-hud-bone focus:not-sr-only focus:rounded-hud focus:border focus:border-hud-gold focus:bg-hud-raise focus:px-3 focus:py-1 focus:font-hud-label focus:text-hud-sm focus:font-bold focus:text-hud-bone"
     >
       {children}
     </button>

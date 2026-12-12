@@ -1,5 +1,7 @@
 import Phaser from "phaser";
 import { parseStadiumMeta, type StadiumMeta } from "../../boundary/stadium";
+import { gridPointToPixel } from "./GridUtils";
+import { activeLayout } from "../variants/activeMatch";
 import { animateGround, preloadAtmosphere } from "./venue/atmosphere";
 export type {
   DugoutBox,
@@ -72,7 +74,7 @@ export class Stadium {
     const [first, ...rest] = layers;
     if (!first) return;
 
-    const canvas = flatten([first, ...rest]);
+    const canvas = flatten([first, ...rest], this.meta);
     const texture = scene.textures.create(
       key(path, `match-${Phaser.Math.RND.uuid()}`),
       canvas
@@ -114,7 +116,10 @@ interface StadiumLayer {
   tint: number;
 }
 
-function flatten(layers: [StadiumLayer, ...StadiumLayer[]]): HTMLCanvasElement {
+function flatten(
+  layers: [StadiumLayer, ...StadiumLayer[]],
+  meta: StadiumMeta
+): HTMLCanvasElement {
   const { width, height } = layers[0].image;
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -128,7 +133,60 @@ function flatten(layers: [StadiumLayer, ...StadiumLayer[]]): HTMLCanvasElement {
     blendPixels(out.data, context.getImageData(0, 0, width, height).data, tint);
   }
   context.putImageData(out, 0, 0);
+  darkenOutsidePitch({ context, width, height, meta });
   return canvas;
+}
+
+function darkenOutsidePitch({
+  context,
+  width,
+  height,
+  meta,
+}: {
+  context: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  meta: StadiumMeta;
+}): void {
+  const { origin } = meta.sizes.lo;
+  const layout = activeLayout();
+  context.globalCompositeOperation = "source-atop";
+  context.fillStyle = "rgba(19,23,31,0.12)";
+  context.beginPath();
+  context.rect(0, 0, width, height);
+  traceGridRect(context, origin, {
+    x0: 0,
+    y0: 0,
+    x1: layout.cols,
+    y1: layout.rows,
+  });
+  for (const { columns, rows } of layout.offPitch) {
+    traceGridRect(context, origin, {
+      x0: columns.min,
+      y0: rows.min,
+      x1: columns.max + 1,
+      y1: rows.max + 1,
+    });
+  }
+  context.fill("evenodd");
+}
+
+function traceGridRect(
+  context: CanvasRenderingContext2D,
+  origin: readonly [number, number],
+  { x0, y0, x1, y1 }: { x0: number; y0: number; x1: number; y1: number }
+): void {
+  const points = [
+    gridPointToPixel(x1, y0),
+    gridPointToPixel(x1, y1),
+    gridPointToPixel(x0, y1),
+  ];
+  const first = gridPointToPixel(x0, y0);
+  context.moveTo(origin[0] + first.x, origin[1] + first.y);
+  for (const point of points) {
+    context.lineTo(origin[0] + point.x, origin[1] + point.y);
+  }
+  context.closePath();
 }
 
 function blendPixels(
