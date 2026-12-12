@@ -74,6 +74,7 @@ function CrossAssistView({
   const verb = request.action === "block" ? "blocks" : "fouls";
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       testId="cross-assist-prompt"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}

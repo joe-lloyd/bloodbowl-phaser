@@ -19,6 +19,7 @@ export function ReserveMovePrompt({ eventBus }: { eventBus: EventBus }) {
   };
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       testId="reserve-move-prompt"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}

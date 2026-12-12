@@ -65,6 +65,7 @@ function InterceptionDialogView({
 }: InterceptionDialogViewProps) {
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="interception-dialog"

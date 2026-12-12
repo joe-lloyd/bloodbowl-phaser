@@ -1,3 +1,4 @@
+import type { StepPrompt } from "../types/gameEvents/network";
 import { GameEventNames } from "../types/events";
 import { GamePhase, SubPhase } from "../types/GameState";
 import type {
@@ -91,13 +92,15 @@ interface Confirmation {
   cancelLabel: string;
   risky: boolean;
   alternativeLabel?: string;
+  rolls?: StepPrompt["rolls"];
 }
 
 const confirm =
-  (prompt: Confirmation): Opener =>
+  ({ rolls, ...prompt }: Confirmation): Opener =>
   (fx) => {
     fx.bus.emit(GameEventNames.UI_RequestConfirmation, {
       actionId: "gallery",
+      ...(rolls && { step: { playerId: fx.player(1, 0).id, rolls } }),
       ...prompt,
     });
   };
@@ -152,6 +155,7 @@ const CONFIRM_ROWS = playRows("Confirmations", [
       title: "Blitzer: Dodge",
       message: "Dodge: 3+. A fall is a turnover.\nNo re-roll available.",
       confirmLabel: "Dodge!",
+      rolls: [{ type: "dodge", target: 3 }],
       cancelLabel: STOP,
       risky: true,
     }),
@@ -163,6 +167,7 @@ const CONFIRM_ROWS = playRows("Confirmations", [
       title: "Blitzer: Rush",
       message: "Rush: 2+. A fall is a turnover.\nTeam re-roll available.",
       confirmLabel: "Rush!",
+      rolls: [{ type: "rush", target: 2 }],
       cancelLabel: STOP,
       risky: true,
     }),
@@ -175,6 +180,7 @@ const CONFIRM_ROWS = playRows("Confirmations", [
       message:
         "Rush: 2+, then Dodge: 4+. A fall on either is a turnover.\nNo re-roll available.",
       confirmLabel: "Rush & Dodge!",
+      rolls: [{ type: "rush", target: 2 }, { type: "dodge", target: 4 }],
       cancelLabel: STOP,
       risky: true,
     }),
@@ -186,6 +192,7 @@ const CONFIRM_ROWS = playRows("Confirmations", [
       title: "Pick up the ball?",
       message: "Pick up: 3+. A drop is a turnover.",
       confirmLabel: "Pick up",
+      rolls: [{ type: "pickup", target: 3 }],
       cancelLabel: STOP,
       alternativeLabel: "Secure the ball",
       risky: true,

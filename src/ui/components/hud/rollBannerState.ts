@@ -16,7 +16,7 @@ type RollOutcome =
 export interface RollBannerText {
   headline: string;
   subtitle: string;
-
+  dice?: string;
   result: boolean;
 }
 
@@ -44,71 +44,53 @@ const INJURY_HEADLINE: Record<InjuryResult, string> = {
 type ThrowOutcome = RollOutcome | "superseded" | undefined;
 
 function rollBannerText(
-  roll: { kind: RollOutcome["kind"]; playerName: string },
+  roll: Tracked,
   stage: "thrown" | "landed",
-  outcome: ThrowOutcome
+  diceTotal: number | undefined
 ): RollBannerText {
+  const { outcome } = roll;
   const name = rollPlayerName(roll.playerName, outcome);
-  if (stage === "landed" && outcome === "superseded") {
+  if (stage === "thrown" || !outcome || outcome === "superseded") {
     return {
       headline: roll.kind === "armour" ? "Armour Roll" : "Injury Roll",
-      subtitle: `${name} · re-rolled`,
+      subtitle: [name, pendingDetail(stage, outcome)].filter(Boolean).join(" · "),
       result: false,
     };
   }
-  const landed = stage === "landed";
-  const decided = outcome === "superseded" ? undefined : outcome;
-  return roll.kind === "armour"
-    ? armourText(name, landed, decided?.kind === "armour" ? decided : undefined)
-    : injuryText(
-        name,
-        landed,
-        decided?.kind === "injury" ? decided : undefined
-      );
+  return outcome.kind === "armour"
+    ? armourText(name, outcome, diceTotal)
+    : injuryText(name, outcome);
+}
+
+function pendingDetail(stage: "thrown" | "landed", outcome: ThrowOutcome): string {
+  if (outcome === "superseded") return stage === "landed" ? "re-rolled" : "";
+  return outcome?.kind === "armour" ? `AV ${String(outcome.armor)}+` : "";
 }
 
 function armourText(
   name: string,
-  landed: boolean,
-  armour: ArmourOutcome | undefined
+  armour: ArmourOutcome,
+  diceTotal: number | undefined
 ): RollBannerText {
-  const against = armour ? `AV ${String(armour.armor)}+` : "";
-  if (!landed || !armour) {
-    return {
-      headline: "Armour Roll",
-      subtitle: [name, against].filter(Boolean).join(" · "),
-      result: false,
-    };
-  }
-  return armour.broken
-    ? {
-        headline: "Armour Broken",
-        subtitle: `${name} · ${String(armour.roll)} against ${against}, injury roll next`,
-        result: true,
-      }
-    : {
-        headline: "Armour Holds",
-        subtitle: `${name} · ${String(armour.roll)} against ${against}`,
-        result: true,
-      };
+  const against = `AV ${String(armour.armor)}+`;
+  const modifier = diceTotal === undefined ? 0 : armour.roll - diceTotal;
+  const adjustment = modifier === 0
+    ? ""
+    : `${modifier > 0 ? "+" : ""}${String(modifier)} modifier · `;
+  return {
+    headline: armour.broken ? "Armour Broken" : "Armour Holds",
+    subtitle: `${name} · ${adjustment}${String(armour.roll)} against ${against}${armour.broken ? ", injury roll next" : ""}`,
+    result: true,
+  };
 }
 
-function injuryText(
-  name: string,
-  landed: boolean,
-  injury: InjuryOutcome | undefined
-): RollBannerText {
-  if (!landed || !injury) {
-    return { headline: "Injury Roll", subtitle: name, result: false };
-  }
-
+function injuryText(name: string, injury: InjuryOutcome): RollBannerText {
   const headline =
     injury.stunnedToReserves && injury.result === InjuryResult.STUNNED
       ? "Into the Reserves"
       : INJURY_HEADLINE[injury.result];
   return {
     headline,
-
     subtitle: headline === "Casualty" ? `${name} · ${injury.result}` : name,
     result: true,
   };
@@ -154,9 +136,16 @@ class RollBook {
     for (const t of open) (t.outcome = "superseded");
   }
 
-  text(seq: number, stage: "thrown" | "landed"): RollBannerText | null {
+  text({ seq, stage, faces }: Throw): RollBannerText | null {
+    if (stage !== "thrown" && stage !== "landed") return null;
     const tracked = this.throws.find((t) => t.seq === seq);
-    return tracked ? rollBannerText(tracked, stage, tracked.outcome) : null;
+    if (!tracked) return null;
+    const total = faces?.length === 2
+      ? faces.reduce((sum, value) => sum + value, 0)
+      : undefined;
+    const text = rollBannerText(tracked, stage, total);
+    if (!text.result || !faces || total === undefined) return text;
+    return { ...text, dice: `${faces.join(" + ")} = ${String(total)}` };
   }
 
   forget(seq: number): void {
@@ -174,7 +163,7 @@ function playerOf(playerId: string): { playerName: string } | undefined {
 }
 export class RollPresentation {
   private book = new RollBook();
-  private showing: { seq: number; stage: "thrown" | "landed" } | null = null;
+  private showing: Throw | null = null;
   private held: RollBannerText | null = null;
   private momentOn = false;
   private readonly setBanner: (banner: RollBannerText | null) => void;
@@ -190,7 +179,7 @@ export class RollPresentation {
   private decided = (outcome: RollOutcome) => {
     this.book.decided(outcome);
     const current = this.showing;
-    const text = current && this.book.text(current.seq, current.stage);
+    const text = current && this.book.text(current);
     if (text) this.show(text);
   };
 
@@ -221,9 +210,9 @@ export class RollPresentation {
         return;
       case "thrown":
       case "landed": {
-        const text = this.book.text(data.seq, data.stage);
+        const text = this.book.text(data);
         if (!text) return;
-        this.showing = { seq: data.seq, stage: data.stage };
+        this.showing = data;
         this.show(text);
         return;
       }

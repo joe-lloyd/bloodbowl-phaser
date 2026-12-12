@@ -126,6 +126,7 @@ function FollowUpDialogView({
 }: FollowUpDialogViewProps) {
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={<DecisionTeam playerId={offer.attackerId} />}
       testId="follow-up-dialog"

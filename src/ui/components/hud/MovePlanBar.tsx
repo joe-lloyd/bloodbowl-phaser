@@ -99,6 +99,8 @@ export function PhoneNotice({ eventBus }: { eventBus: IEventBus }) {
     []
   );
   useEventBus(eventBus, GameEventNames.UI_Notification, (notice) => {
+    const inDiceTray = notice === "Armour Holds." || notice === "ARMOUR BROKEN!";
+    if (inDiceTray) return;
     setText(notice);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {

@@ -87,6 +87,7 @@ function BiteTargetPromptView({
   const copy = biteTargetCopy(request, biter);
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       testId="bite-target-prompt"
       eyebrow={

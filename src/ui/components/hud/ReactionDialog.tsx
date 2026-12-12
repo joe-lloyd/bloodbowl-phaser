@@ -30,6 +30,7 @@ export const ReactionDialog: React.FC<ReactionDialogProps> = ({ eventBus }) => {
 
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="reaction-dialog"

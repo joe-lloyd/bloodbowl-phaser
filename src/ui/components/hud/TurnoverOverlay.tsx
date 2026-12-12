@@ -28,17 +28,17 @@ export const TurnoverOverlay: React.FC<TurnoverOverlayProps> = ({
   return (
     <div
       data-testid="turnover-moment"
-      className="absolute inset-0 z-[200] flex items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(92,10,14,0.55),rgba(0,0,0,0.55)_70%)] pointer-events-none"
+      className="absolute inset-0 z-[200] flex items-center justify-center bg-[linear-gradient(transparent,rgba(23,9,10,0.6),transparent)] pointer-events-none"
     >
-      <div className="flex flex-col items-center animate-hud-slam">
-        <div className="-rotate-3 -skew-x-12 border-y-4 border-hud-gold bg-hud-blood px-12 py-2 shadow-hud">
-          <h1 className="skew-x-12 font-hud-display text-[clamp(64px,10vw,120px)] uppercase leading-none tracking-[0.02em] text-white [text-shadow:0_6px_0_theme(colors.hud.blood-deep)]">
+      <div className="flex max-w-[90vw] flex-col items-center animate-hud-in">
+        <div className="-skew-x-12 border-y-2 border-[#ffb5a2] bg-[#b62539] px-6 py-2 shadow-hud">
+          <h1 className="skew-x-12 font-hud-display text-[clamp(32px,10vw,76px)] uppercase leading-none tracking-[0.02em] text-white">
             TURNOVER
           </h1>
         </div>
 
-        <div className="mt-3 -rotate-3 -skew-x-12 bg-hud-ink/95 px-8 py-2">
-          <span className="block skew-x-12 font-hud-label text-hud-xl font-bold uppercase tracking-[0.14em] text-hud-bone">
+        <div className="-skew-x-12 bg-[#0c202e] px-4 py-2 text-center">
+          <span className="block skew-x-12 font-hud-label text-hud-lg phone:text-hud-base font-bold uppercase tracking-wide [overflow-wrap:anywhere] text-hud-bone">
             {message}
           </span>
         </div>

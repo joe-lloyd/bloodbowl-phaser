@@ -143,6 +143,7 @@ export interface CommonUIEvents {
     teamId?: string;
 
     total?: number;
+    faces?: readonly number[];
 
     stage: "queued" | "thrown" | "landed" | "done" | "dropped";
   };
