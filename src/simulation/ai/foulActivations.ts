@@ -16,11 +16,11 @@ import {
   d6,
   fallCasualtyChance,
   injuryRules,
-  twoD6,
 } from "./chance";
 import { injuryRiskValue } from "./latePlans";
 import { lossScale } from "./playerWorth";
 import { threatValue } from "./blockActivations";
+import { ROCK_ARMOUR_BONUS } from "../../game/operations/foulRetribution";
 
 const validator = new FoulValidator();
 
@@ -202,23 +202,30 @@ export const foulAt = (args: FoulAtArgs): number =>
 
 const RETRIBUTION_CHANCE = 1 / 2;
 
-function sandKnockDown(c: Context, fouler: Player): number {
-  const hurt = armourHit(fouler, injuryRules().knockdown).casualty;
-  return c.w.ownDown * worth(fouler) + hurt * injuryRiskValue(c, fouler);
+function knockedDown(c: Context, fouler: Player, armourModifier: number) {
+  const { breaks, casualty } = armourHit(fouler, armourModifier);
+  return {
+    breaks,
+    down: c.turnLeft + c.w.ownDown * worth(fouler),
+    hurt: casualty * injuryRiskValue(c, fouler),
+  };
 }
 
 function afterRetribution(c: Context, fouler: Player, value: number): number {
-  const punished = c.turnLeft + c.w.ownDown;
   switch (activeRules().foulRetribution) {
     case "none":
       return value;
-    case "rock":
-      return value - RETRIBUTION_CHANCE * twoD6(fouler.stats.AV - 1) * punished;
-    case "sand":
+    case "rock": {
+      const rock = knockedDown(c, fouler, ROCK_ARMOUR_BONUS);
+      return value - RETRIBUTION_CHANCE * (rock.breaks * rock.down + rock.hurt);
+    }
+    case "sand": {
+      const sand = knockedDown(c, fouler, injuryRules().knockdown);
       return (
         (1 - RETRIBUTION_CHANCE) * value -
-        RETRIBUTION_CHANCE * (c.turnLeft + sandKnockDown(c, fouler))
+        RETRIBUTION_CHANCE * (sand.down + sand.hurt)
       );
+    }
   }
 }
 

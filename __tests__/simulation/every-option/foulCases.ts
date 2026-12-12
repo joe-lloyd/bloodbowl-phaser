@@ -71,6 +71,29 @@ const dirtyBigGuy = (format: MatchFormat) => () =>
     format
   );
 
+const STREET = { gameType: "street-bowl", venue: "street" } as const;
+
+const OGRE = 1;
+
+const GNOBLAR = 3;
+
+const ogreAndGnoblar = (gnoblarAt: readonly [number, number]) => () =>
+  board(
+    {
+      team1Roster: RosterName.OGRE,
+      team1Placements: [at(OGRE, [9, 5]), at(GNOBLAR, gnoblarAt)],
+      team2Placements: [
+        at(3, [10, 5], {
+          status: PlayerStatus.PRONE,
+          stats: { ST: 4, AV: 9 },
+        }),
+        at(0, [19, 1]),
+      ],
+    },
+    1,
+    STREET
+  );
+
 const fouls = (subject: HeadlessGame) =>
   declared(ourId(subject, LINEMAN), "foul");
 
@@ -91,6 +114,18 @@ const CASES: OptionCase[] = [
     board: lastToAct(RosterName.ELVEN_UNION),
     wants: fouls,
     refuses: true,
+  },
+  {
+    name: "a 15,000 Gnoblar takes the Street Foul from the 140,000 Ogre beside him, whom a rock costs more",
+    board: ogreAndGnoblar([10, 6]),
+    wants: (subject) => declared(ourId(subject, GNOBLAR), "foul"),
+    plannerOnly:
+      "Hard picks either foul 5 times in 10 seeds at 24 samples: the playouts find no difference",
+  },
+  {
+    name: "a 140,000 Ogre fouls in Street when no cheaper fouler can reach",
+    board: ogreAndGnoblar([2, 1]),
+    wants: (subject) => declared(ourId(subject, OGRE), "foul"),
   },
   {
     name: "fouls with a Dirty Player big guy where no referee watches",

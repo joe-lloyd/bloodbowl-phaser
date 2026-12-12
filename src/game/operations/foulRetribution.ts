@@ -16,7 +16,7 @@ import {
 } from "./knockDown";
 
 const RETRIBUTION_HITS_ON = 4;
-const ROCK_ARMOUR_BONUS = 1;
+export const ROCK_ARMOUR_BONUS = 1;
 
 export function sandStopsFoul(
   context: FlowContext,
