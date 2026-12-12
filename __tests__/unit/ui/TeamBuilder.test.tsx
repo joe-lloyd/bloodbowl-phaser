@@ -3,7 +3,7 @@ import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { act } from "react";
 import { type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fullDisk } from "../../utils/fullDisk";
 import { mountInto, unmountFrom } from "../../utils/reactMount";
 import { TeamBuilder } from "../../../src/ui/components/pages/TeamBuilder";
@@ -304,6 +304,17 @@ describe("TeamBuilder opening a player", () => {
   let container: HTMLDivElement;
   let root: Root;
 
+  beforeAll(() => {
+    const dialog = HTMLDialogElement.prototype;
+    if (typeof dialog.showModal === "function") return;
+    dialog.showModal = vi.fn<() => void>();
+    dialog.close = vi.fn<() => void>();
+    return () => {
+      Reflect.deleteProperty(dialog, "showModal");
+      Reflect.deleteProperty(dialog, "close");
+    };
+  });
+
   beforeEach(() => {
     localStorage.clear();
     ({ container, root } = mountInto());
@@ -371,7 +382,8 @@ describe("TeamBuilder opening a player", () => {
     expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain("Empty slot");
     expect(document.querySelector('[data-testid="fire-undo"]')?.textContent).toContain(`Fired ${player.playerName}`);
     clickMatching('[data-testid="fire-undo"] button', "Undo");
-    expect(container.querySelector('[data-testid="roster-row-2"]')?.textContent).toContain(player.playerName);
+    const restored = container.querySelector(':scope [data-testid="roster-row-2"] [data-testid="player-menu"]');
+    expect(restored?.getAttribute("aria-label")).toBe("More for #2 Lineman");
     expect(document.querySelector('[data-testid="fire-undo"]')).toBeNull();
   });
 

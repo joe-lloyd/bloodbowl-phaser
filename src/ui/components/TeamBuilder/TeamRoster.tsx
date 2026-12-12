@@ -6,13 +6,12 @@ import { appearanceOf } from "../../../game/names/playerIdentity";
 import { CLUB_ROSTER_SLOTS } from "../../../game/rules/club";
 import { rosterSlotNumbers } from "../../../game/rules/rosterOrder";
 import { PlayerPortrait } from "../common/PlayerPortrait";
+import { rosterLabel } from "./rosterLabel";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
-import { StatCells } from "./AvailableHires";
-import { SkillList } from "./playerCard";
 import { RosterCards, type RosterViewProps } from "./RosterCards";
 import { RosterRowMenu } from "./RosterRowMenu";
 import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
-import { STAT_HEADERS } from "./statHeaders";
+import { STAT_HEADERS, statValues } from "./statHeaders";
 import { usePhoneCards } from "./usePhoneCards";
 import "./roster.css";
 
@@ -33,10 +32,8 @@ const EXTRA_SLOT =
 
 const HEADERS = [
   { label: "#", width: "40px", className: "num" },
-  { label: "Name", width: "22%" },
-  { label: "Position", width: "15%" },
+  { label: "Player", width: "37%" },
   ...STAT_HEADERS,
-  { label: "Skills", width: "15%" },
   { label: "SPP", className: "num" },
   { label: "Value", className: "num" },
   { label: "", width: "44px" },
@@ -46,7 +43,7 @@ const HEADERS = [
 function isRowControl(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("button, a, input, select, textarea, [data-slide-grip]") !== null
+    target.closest("button, dialog, a, input, select, textarea, [data-slide-grip]") !== null
   );
 }
 
@@ -54,23 +51,22 @@ function PlayerCells({ view, player, index }: { view: RosterViewProps; player: P
   const { team } = view;
   return (
     <>
-      <td className="text-hud-base">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <PlayerName player={player} onOpen={view.actions.onOpenPlayer} />
-          <PlayerBadges player={player} />
+      <td>
+        <div className="flex items-center gap-2">
+          <PlayerPortrait rosterName={team.rosterName} positionName={player.positionName} colors={team.colors} appearance={appearanceOf(player, team.rosterName)} size={40} />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <PlayerName player={player} onOpen={view.actions.onOpenPlayer} />
+            <PlayerBadges player={player} />
+            {rosterLabel(player).name !== player.positionName && (
+              <span className="w-full text-hud-sm text-hud-dim">{player.positionName}</span>
+            )}
+          </div>
         </div>
       </td>
-      <td>
-        <span className="flex items-center gap-2 text-hud-sm text-hud-bone">
-          <PlayerPortrait rosterName={team.rosterName} positionName={player.positionName} colors={team.colors} appearance={appearanceOf(player, team.rosterName)} size={40} />
-          {player.positionName}
-        </span>
-      </td>
-      <StatCells stats={player.stats} />
-      <td>
-        <SkillList skills={player.skills} />
-      </td>
-      <td className={player.spp ? "num" : "num text-hud-mute"} data-testid="player-spp" title="Star Player Points">
+      {statValues(player.stats).map((value, index) => (
+        <td key={index} className="num text-hud-base">{value}</td>
+      ))}
+      <td className="num mn-spp" data-testid="player-spp" title="Star Player Points">
         {player.spp}
       </td>
       <td className="num font-hud-label font-bold text-hud-gold" data-testid="player-value">

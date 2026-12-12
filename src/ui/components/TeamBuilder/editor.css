@@ -91,3 +91,63 @@
   .mn-team-totals div { display: flex; align-items: center; gap: 8px; }
   .mn-team-totals dd { margin: 0; font-size: 20px; }
 }
+.mn-player-more {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #193444;
+  color: var(--paper);
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+.mn-player-more:hover { border-color: var(--amber); }
+.mn-editor .mn-library-dialog {
+  font: 500 16px/1.35 Barlow, sans-serif;
+  overflow-wrap: anywhere;
+  cursor: default;
+}
+.mn-player-options { display: grid; gap: 12px; margin-top: 16px; }
+.mn-player-options > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  gap: 12px;
+}
+.mn-player-options > div:first-child { border: 0; padding: 0; }
+.mn-player-options .mn-button { flex-shrink: 0; }
+.mn-player-options p { color: var(--mist); text-wrap: pretty; }
+.mn-player-options .mn-fire {
+  background: #491e27;
+  color: #ffbec2;
+}
+.mn-editor .mn-spp {
+  color: var(--mint);
+  font-weight: 700;
+}
+.mn-roster-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px 40px;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 8px 9px;
+  border-bottom: 1px solid var(--edge);
+  cursor: pointer;
+}
+.mn-roster-person { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.mn-roster-person > div { min-width: 0; }
+.mn-roster-person [data-slot-number] { color: var(--mist); }
+.mn-roster-person [data-slot-number]::before { content: "#"; }
+.mn-roster-attributes {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: var(--mist);
+  padding-inline: 5px 12px;
+  font: 600 15px/1.1 "Barlow Condensed", sans-serif;
+}
+.mn-roster-attributes b { color: var(--paper); }

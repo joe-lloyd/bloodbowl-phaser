@@ -21,7 +21,7 @@ test("Build a team on a phone: hire from a card and see why a card is refused", 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   const ogre = cards.filter({ hasText: "Ogre" });
-  await expect(ogre).toContainText("Not enough gold in the treasury.");
+  await expect(ogre).toContainText("80k short");
   await expect(ogre.getByRole("button", { name: "HIRE" })).toBeDisabled();
   await ogre.scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath("hire-cards.png") });

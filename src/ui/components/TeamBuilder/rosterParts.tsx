@@ -10,6 +10,7 @@ import {
 } from "../../../types/Team";
 import { InjuryType, type Player, PlayerStatus } from "../../../types/Player";
 import { canAdvance, mustAdvance } from "../../../game/progression/progression";
+import { rosterLabel } from "./rosterLabel";
 import { Chip } from "../componentWarehouse/HudKit";
 import { slideByKey, startSlide, type SlideTarget } from "./slideDrag";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
@@ -102,16 +103,18 @@ export function DragGrip({ name, target }: { name: string; target: SlideTarget }
 }
 
 export function PlayerName({ player, onOpen }: { player: Player; onOpen: (playerId: string) => void }) {
+  const { name, numbered } = rosterLabel(player);
   return (
     <button
       type="button"
-      className="rounded-hud text-left font-hud-label font-bold uppercase tracking-[0.03em] text-hud-bone hover:text-hud-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
+      className="rounded-hud text-left [overflow-wrap:anywhere] font-hud-label font-bold uppercase tracking-[0.03em] text-hud-bone hover:text-hud-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
+      aria-label={numbered}
       title="View player development page"
       onClick={() => {
         onOpen(player.id);
       }}
     >
-      {player.playerName}
+      {name}
     </button>
   );
 }

@@ -10,8 +10,6 @@ import { useFireWithUndo } from "../TeamBuilder/useFireWithUndo";
 import { hireWithIdentity } from "../../../game/names/playerIdentity";
 import {
   type StaffItem,
-  hireRefusal,
-  positionAllowance,
   purchase,
   refund,
 } from "../../../game/rules/teamPricing";
@@ -649,14 +647,7 @@ export function TeamBuilder() {
           </>
         }
         hire={
-          <AvailableHires
-            roster={roster}
-            colors={team.colors}
-            treasury={team.treasury}
-            onHirePlayer={handleHirePlayer}
-            hireRefusal={(template) => hireRefusal(team, template)}
-            allowance={(template) => positionAllowance(team, template)}
-          />
+          <AvailableHires team={team} roster={roster} onHirePlayer={handleHirePlayer} />
         }
         staff={
           <>
