@@ -89,11 +89,11 @@ export function MatchStrip({
   return (
     <div
       data-testid="match-strip"
-      className="flex w-[clamp(380px,calc(100vw-38rem),620px)] flex-col phone:w-full items-center font-hud-body text-hud-xs leading-tight text-hud-bone"
+      className="match-strip flex flex-col items-center font-hud-body text-xs leading-tight text-hud-bone"
     >
       <div
         data-testid="match-strip-bar"
-        className="hud-slab grid w-full grid-cols-[1fr_auto_1fr] items-stretch !border-t-0"
+        className="match-strip-bar grid w-full items-stretch"
       >
         <div className="flex min-w-0 justify-end">
           {strip && (
@@ -117,24 +117,25 @@ export function MatchStrip({
           )}
         </div>
         {children}
-        <div className="flex min-w-0 justify-start">
+        <div className="match-timing flex min-w-0 justify-start">
           <div
             id="match-strip-clock"
             data-testid="match-strip-clock"
-            className={`${FLAP} pointer-events-auto whitespace-nowrap empty:hidden`}
+            className="flex items-center px-2 pointer-events-auto whitespace-nowrap empty:hidden"
           />
           {strip?.gameType && (
             <span
               data-testid="match-game-type"
-              className={`${FLAP} whitespace-nowrap font-bold uppercase text-hud-gold`}
+              title={strip.gameType}
+              className="flex min-w-0 items-center px-1 font-bold uppercase text-hud-gold"
             >
-              <span className="skew-x-12">{strip.gameType}</span>
+              <span className="truncate">{strip.gameType}</span>
             </span>
           )}
         </div>
       </div>
       {strip?.teams.some((team) => team.spent || team.effects.length > 0) && (
-        <div className="mt-1 grid w-full grid-cols-2 gap-2">
+        <div className="match-effects mt-1 grid w-full grid-cols-2 gap-2">
           {strip.teams.map((team, index) => (
             <div
               key={team.id}

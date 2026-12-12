@@ -429,7 +429,7 @@ function ActionButtonShell({
         press();
       }}
       {...(disabled === undefined ? {} : { disabled: disabled })}
-      className={className}
+      className={`${className} ${props.action === "forgoe" ? "end-activation" : "player-command"}`}
     >
       <span
         aria-hidden

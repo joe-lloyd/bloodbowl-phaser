@@ -42,12 +42,9 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    getFocusable()[0]?.focus();
-  }, [open]);
-
-  useEffect(() => {
     if (confirming) cancelRef.current?.focus();
-  }, [confirming]);
+    else getFocusable()[0]?.focus();
+  }, [open, confirming]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,7 +105,7 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
 
   return (
     <div
-      className="relative pointer-events-auto"
+      className="match-options relative pointer-events-auto"
       onKeyDown={handleKeyDown}
       data-testid="match-options-menu-root"
     >
@@ -149,8 +146,8 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
           aria-label="Match options"
           className={
             compact
-              ? "hud-slab absolute left-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[70vw] overflow-y-auto p-2 animate-hud-in"
-              : "hud-slab fixed z-50 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto p-2 animate-hud-in"
+              ? "hud-slab absolute left-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-2 animate-hud-in"
+              : "hud-slab fixed z-50 max-h-[calc(100dvh-5rem)] w-80 overflow-y-auto p-2 animate-hud-in"
           }
           style={compact ? undefined : anchor}
         >
@@ -166,14 +163,14 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
               <p className="text-hud-sm text-hud-bone/85">
                 {confirming.confirm!.message}
               </p>
-              <div className="mt-1 flex justify-end gap-2">
+              <div className="mt-1 grid grid-cols-2 gap-2">
                 <button
                   ref={cancelRef}
                   type="button"
                   onClick={() => {
                     setConfirming(null);
                   }}
-                  className={hudButtonClass("ghost", "sm")}
+                  className={hudButtonClass("secondary", "md")}
                 >
                   {confirming.confirm!.cancelLabel}
                 </button>
@@ -184,7 +181,7 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
                     close();
                     onSelect(id);
                   }}
-                  className={hudButtonClass("primary", "sm")}
+                  className={hudButtonClass(confirming.destructive ? "danger" : "selected", "md")}
                 >
                   {confirming.confirm!.confirmLabel}
                 </button>
@@ -208,10 +205,11 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
                     <button
                       type="button"
                       role="menuitem"
+                      data-destructive={entry.destructive}
                       {...(entry.disabled === undefined
                         ? {}
                         : { disabled: entry.disabled })}
-                      aria-disabled={entry.disabled || undefined}
+                      aria-disabled={entry.disabled}
                       tabIndex={entry.disabled ? -1 : 0}
                       onClick={() => {
                         selectEntry(entry);
@@ -226,7 +224,7 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
                     >
                       <div>{entry.label}</div>
                       {entry.description && (
-                        <div className="font-hud-body text-hud-xs font-normal normal-case tracking-normal text-hud-dim">
+                        <div className="font-hud-body text-hud-sm font-normal normal-case tracking-normal text-[#bed1db]">
                           {entry.description}
                         </div>
                       )}

@@ -458,7 +458,7 @@ function turnTimeLeft({
 
 const clockClass = (inStrip: boolean) =>
   inStrip
-    ? "flex skew-x-12 items-center gap-2 whitespace-nowrap text-hud-xs"
+    ? "match-clock flex items-center gap-2 whitespace-nowrap text-xs"
     : "hud-slab absolute top-[7.25rem] left-1/2 -translate-x-1/2 z-[92] pointer-events-auto flex min-w-[168px] flex-col items-center gap-0.5 px-4 py-2";
 
 function StoppedClock({
@@ -539,7 +539,7 @@ function RunningClock({
           timer.pausedBy
             ? "text-hud-info"
             : low
-              ? "text-hud-bad animate-pulse"
+              ? "match-clock-low"
               : "text-hud-bone"
         }`}
       >
@@ -607,7 +607,7 @@ function PausedBy({
           >
             Resume
           </button>
-          <span className="ml-2">({fmt(bankLeft)} left)</span>
+          <span className="ml-2">{fmt(bankLeft)} left</span>
         </>
       )}
     </div>

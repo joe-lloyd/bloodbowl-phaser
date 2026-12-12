@@ -16,18 +16,10 @@ export const TurnIndicator: React.FC<TurnIndicatorProps> = ({
     return null;
   }
 
-  const showKickoff = phase === GamePhase.KICKOFF;
-
   return (
     <div className="flex flex-col items-center pointer-events-none select-none">
-      <div
-        className={`-mt-px -skew-x-12 border px-6 py-1 shadow-hud ${
-          showKickoff
-            ? "border-hud-gold-hi bg-hud-gold text-hud-ink"
-            : "border-hud-blood-edge/50 bg-hud-blood text-white"
-        }`}
-      >
-        <div className="skew-x-12 whitespace-nowrap font-hud-display text-hud-lg uppercase tracking-[0.08em]">
+      <div className="match-turn -skew-x-12">
+        <div className="skew-x-12 whitespace-nowrap font-hud-display uppercase">
           <TurnLabel phase={phase} turnNumber={turnNumber} />
         </div>
       </div>

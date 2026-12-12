@@ -81,8 +81,7 @@ function localEntries(matchOver: boolean): MatchOptionsMenuEntry[] {
       id: "return-to-menu",
       label: matchOver ? "Leave Results" : "Return to Main Menu",
       ...(!matchOver && {
-        description:
-          "Leave now — your progress is saved and this match stays resumable.",
+        description: "Resume this match from Play.",
       }),
     },
   ];
@@ -91,12 +90,11 @@ function localEntries(matchOver: boolean): MatchOptionsMenuEntry[] {
     entries.push({
       id: "abandon-match",
       label: "Abandon Match",
-      description: "End this match now and discard its saved progress.",
+      description: "Delete the saved match.",
       destructive: true,
       confirm: {
         title: "Abandon this match?",
-        message:
-          "This ends the match immediately and discards its saved progress. It cannot be resumed afterward.",
+        message: "This deletes your saved match. You won’t be able to resume it.",
         confirmLabel: "Abandon Match",
         cancelLabel: "Keep Playing",
       },
@@ -119,21 +117,20 @@ function onlineEntries(context: {
     entries.push({
       id: "save-and-exit",
       label: "Save & Exit",
-      description:
-        "Persists the match and leaves — resume it any time from the main menu.",
+      description: "Save this match and resume it from Play.",
     });
   } else {
     entries.push(
       {
         id: "save-and-exit",
         label: "Save & Exit",
-        description: "Only the host can force-save the match state.",
+        description: "Only the host can save the match.",
         disabled: true,
       },
       {
         id: "leave-match",
         label: "Leave Match",
-        description: `${opponentName} (the host) keeps the match saved automatically. You can rejoin any time.`,
+        description: `You can rejoin later. ${opponentName} keeps the save.`,
       }
     );
   }
@@ -148,18 +145,17 @@ function onlineEntries(context: {
     entries.push({
       id: "respond-end-match",
       label: "Respond to End Request",
-      description: `${opponentName} wants to end the match — respond in the prompt.`,
+      description: `${opponentName} wants to end the match. Respond in the prompt.`,
       disabled: true,
     });
   } else if (connection !== "offline") {
     entries.push({
       id: "request-end-match",
       label: "End Match",
-      description: `Propose ending the match now. ${opponentName} must agree.`,
-      destructive: true,
+      description: `Ask ${opponentName} to agree to end the match.`,
       confirm: {
         title: "End the match?",
-        message: `This asks ${opponentName} to agree to end the match now. Nothing already recorded is undone.`,
+        message: `The match ends if ${opponentName} agrees. Recorded results stay on file.`,
         confirmLabel: "Propose Ending",
         cancelLabel: "Keep Playing",
       },
@@ -207,9 +203,9 @@ function connectionLabel(
     case "offline":
       return "You are offline, reconnecting…";
     case "slow":
-      return "Connection slow: moves may arrive late";
+      return "Slow connection. Moves may arrive late.";
     case "reconnecting":
-      return `${opponentName} disconnected — waiting to reconnect…`;
+      return `${opponentName} disconnected. Waiting to reconnect…`;
     case "abandonable":
       return `${opponentName} has been disconnected`;
     default: {
