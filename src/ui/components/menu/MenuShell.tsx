@@ -5,9 +5,8 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
-import { BrandMark } from "./BrandMark";
 import { CoachAvatar, MenuNav } from "./MenuNav";
-import { sectionHome, sectionLabel, sectionOf } from "./menuSections";
+import { type MenuSection, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
 import { SignInGate } from "./SignInGate";
 import { type ActiveMatch, useActiveMatch } from "./useActiveMatch";
@@ -25,39 +24,40 @@ function LivePill({ match }: { match: ActiveMatch }) {
 }
 
 function TopBar({
-  crumb,
-  crumbTo,
+  section,
+  uid,
   live,
   coachName,
-  onCoach,
 }: {
-  crumb: string;
-  crumbTo: string;
+  section: MenuSection;
+  uid: string | null;
   live: ActiveMatch | null;
   coachName: string | null;
-  onCoach: boolean;
 }) {
   return (
     <header className="mn-top">
       <Link className="mn-brand" to="/" aria-label="Blood Bowl Sevens home">
-        <BrandMark className="mn-brand-full" />
-        <span className="mn-brand-mono mn-wordmark" aria-hidden="true">
-          B<i>7</i>
-        </span>
+        <span className="mn-shield" aria-hidden="true">7</span>
+        <span className="mn-brand-name">Blood Bowl</span>
       </Link>
-      <Link className="mn-crumb" to={crumbTo}>
-        {crumb}
-      </Link>
+      <MenuNav current={section} uid={uid} />
       <div className="mn-top-right">
         <SoundMenu />
         {live && <LivePill match={live} />}
         <Link
           className="mn-top-coach"
           to="/coach"
-          aria-label="Coach profile"
-          aria-current={onCoach ? "page" : undefined}
+          aria-label={coachName ? "Coach profile" : "Sign in"}
+          aria-current={section === "coach" ? "page" : undefined}
         >
-          <CoachAvatar name={coachName ?? ""} />
+          {coachName ? (
+            <>
+              <CoachAvatar name={coachName} />
+              <span className="mn-coach-name">{coachName}</span>
+            </>
+          ) : (
+            <span className="mn-signin">Sign in</span>
+          )}
         </Link>
       </div>
     </header>
@@ -82,27 +82,19 @@ export function MenuShell() {
       <ShellContext.Provider value={{ coach: user ? coach : null, active }}>
         <div className="mn-shell hud-page">
           <TopBar
-            crumb={sectionLabel(section)}
-            crumbTo={sectionHome(section)}
+            section={section}
+            uid={uid}
             live={active && active.path !== pathname ? active : null}
             coachName={coachName}
-            onCoach={section === "coach"}
           />
-          <div className="mn-body">
-            <MenuNav
-              current={section}
-              uid={uid}
-              coachName={coachName}
-            />
-            <div
-              ref={main}
-              className="mn-main hud-scroll"
-              data-testid="menu-main"
-            >
-              <InsideMenuShell.Provider value>
-                <Outlet />
-              </InsideMenuShell.Provider>
-            </div>
+          <div
+            ref={main}
+            className="mn-main hud-scroll"
+            data-testid="menu-main"
+          >
+            <InsideMenuShell.Provider value>
+              <Outlet />
+            </InsideMenuShell.Provider>
           </div>
         </div>
       </ShellContext.Provider>

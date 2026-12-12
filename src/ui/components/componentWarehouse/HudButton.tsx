@@ -35,7 +35,7 @@ export const hudButtonClass = (
   block = false
 ) =>
   cx(
-    "inline-flex items-center justify-center gap-2 rounded-hud border font-hud-label font-bold uppercase tracking-[0.06em] leading-none",
+    "mn-button inline-flex items-center justify-center gap-2 rounded-hud border font-hud-label font-bold uppercase tracking-[0.06em] leading-none",
     "transition-[background-color,border-color,color,transform] duration-150 ease-bb",
     "active:translate-y-[2px] active:shadow-none",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold focus-visible:ring-offset-2 focus-visible:ring-offset-hud-ink",
