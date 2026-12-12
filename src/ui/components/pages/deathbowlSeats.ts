@@ -14,7 +14,7 @@ function travellingSquad(team: Team): Team {
   return team.club ? clubSquad(team, "deathbowl") : structuredClone(team);
 }
 
-function enteredTeam(team: Team): Team {
+export function enteredTeam(team: Team): Team {
   const entered = travellingSquad(team);
   entered.players = entered.players.filter(
     ({ playerKind }) => playerKind !== "star"

@@ -6,55 +6,45 @@ import { type EntryProblem } from "../../../game/deathbowl/entry";
 import { deathbowlSaveSlot } from "../../../game/persistence/MatchSaveRepository";
 import { type Difficulty } from "../../../simulation/ai/difficulty";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { DifficultyPicker } from "../competition/DifficultyPicker";
-import { Title } from "../componentWarehouse/HudTitle";
-import {
-  Chip,
-  cx,
-  EmptyState,
-  HudButton,
-  hudChoiceClass,
-  Notice,
-  PageHeader,
-  PageShell,
-  Panel,
-  Section,
-  TeamSwatch,
-} from "../componentWarehouse/HudKit";
-import { numToHex } from "../TeamManagement/TeamStatsOverview";
+import { matchTypeRules } from "../../../game/variants/gameTypeRules";
+import { Chip, HudButton, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
+import { LibraryDialog } from "../menu/LibraryDialog";
+import { LibraryHeader, NewTeamLink } from "../menu/TeamCard";
+import { VenueArt } from "../menu/SavedMatch";
+import { PickCard } from "../setup/TeamPicker";
+import { DifficultyChoice } from "../setup/SetupParts";
 import {
   checkEntry,
   computerSeats,
   type DeathbowlEntryCheck,
   deathbowlTeams,
+  enteredTeam,
 } from "./deathbowlSeats";
+import "./deathbowl.css";
 
 const COMPUTER_SEATS = ["East", "South", "West"] as const;
 
-function TeamChoice({
-  team,
-  picked,
-  onPick,
-}: {
-  team: Team;
-  picked: boolean;
-  onPick: (team: Team) => void;
-}) {
+function ArenaRules() {
+  const [open, setOpen] = useState(false);
+  const close = () => { setOpen(false); };
+  const { turnsPerHalf, draft } = matchTypeRules("deathbowl");
   return (
-    <button
-      type="button"
-      aria-pressed={picked}
-      className={cx(hudChoiceClass(picked), "flex w-full items-center gap-2.5 px-3 py-2")}
-      onClick={() => {
-        onPick(team);
-      }}
-    >
-      <TeamSwatch color={numToHex(team.colors.primary)} className="h-4 w-4" />
-      <Title level="row" as="span" className="min-w-0 flex-1 truncate">
-        {team.name}
-      </Title>
-      <span className="shrink-0 text-hud-sm text-hud-dim">{team.rosterName}</span>
-    </button>
+    <>
+      <HudButton aria-haspopup="dialog" onClick={() => { setOpen(true); }}>Rules</HudButton>
+      {open && (
+        <LibraryDialog label="Deathbowl rules" onDismiss={close}>
+          <header>
+            <h2>Deathbowl rules</h2>
+            <HudButton onClick={close}>Close</HudButton>
+          </header>
+          <div className="mt-4 grid gap-3">
+            <p>You play North. Three computer teams share the pitch with you. Each team gets {turnsPerHalf} turns per half.</p>
+            <p>Two balls are in play. The highest points total wins. You can earn points for passes, knock-outs and interceptions as well as touchdowns.</p>
+            <p>Bring {draft.minPlayers} to {draft.maxPlayers} players. New teams have a budget of {draft.budget.toLocaleString("en-GB")} gold. Star players and inducements stay home.</p>
+          </div>
+        </LibraryDialog>
+      )}
+    </>
   );
 }
 
@@ -90,41 +80,42 @@ function EntryReport({ check }: { check: DeathbowlEntryCheck }) {
   );
 }
 
-function Opponents({ teams }: { teams: readonly Team[] }) {
+function Arena({ teams }: { teams: readonly Team[] | null }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      {teams.map((team, index) => (
-        <Panel key={team.id} className="flex items-center gap-2.5 px-3 py-2">
-          <TeamSwatch color={numToHex(team.colors.primary)} className="h-4 w-4" />
-          <span className="min-w-0 flex-1">
-            <Title level="row" as="span" className="block truncate">
-              {team.name}
-            </Title>
-            <span className="text-hud-sm text-hud-dim">
-              {COMPUTER_SEATS[index]} · {team.rosterName}
-            </span>
-          </span>
-        </Panel>
-      ))}
-    </div>
+    <section className="mn-death-arena">
+      <VenueArt venue="deathbowl" />
+      {teams ? (
+        <dl className="mn-death-seats">
+          {teams.map((team, index) => (
+            <div key={team.id}>
+              <dt>{COMPUTER_SEATS[index]}</dt>
+              <dd>{team.name} <span>· {team.rosterName}</span></dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <>
+          <h2>Four teams · Two balls</h2>
+          <p>East, South and West play against you.</p>
+        </>
+      )}
+    </section>
   );
 }
 
-function YourTeam({
-  teams,
-  picked,
-  onPick,
-}: {
+function YourTeam({ teams, picked, onPick }: {
   teams: readonly Team[];
   picked: Team | null;
   onPick: (team: Team) => void;
 }) {
-  if (teams.length === 0)
-    return <EmptyState title="No saved teams yet">Build one in Team Builder first.</EmptyState>;
+  const choices = useMemo(() => teams.filter((team) => !team.computerCoached)
+    .map((team) => ({ team, squad: enteredTeam(team) })), [teams]);
+  if (choices.length === 0) return <NewTeamLink />;
   return (
-    <div className="hud-scroll flex max-h-[40dvh] flex-col gap-1.5 overflow-y-auto p-1">
-      {teams.map((team) => (
-        <TeamChoice key={team.id} team={team} picked={picked?.id === team.id} onPick={onPick} />
+    <div className="hud-scroll mn-death-picks">
+      {choices.map(({ team, squad }) => (
+        <PickCard key={team.id} team={squad} picked={picked?.id === team.id}
+          onPick={() => { onPick(team); }} />
       ))}
     </div>
   );
@@ -154,30 +145,33 @@ export function DeathbowlLobby() {
 
   return (
     <PageShell
+      className="mn-library mn-death"
       actionBar={
         <>
           <HudButton variant="ghost" onClick={() => void navigate("/")}>
-            ← Back to Menu
+            ← Pitches
           </HudButton>
-          <HudButton variant="primary" size="lg" onClick={start} disabled={!canStart}>
+          <HudButton variant="primary" onClick={start} disabled={!canStart}>
             Start Match →
           </HudButton>
         </>
       }
     >
-      <PageHeader
-        title="DEATHBOWL SEVENS"
-      />
-      <Section title="Your team · North">
-        <YourTeam teams={library.filter((team) => !team.computerCoached)} picked={picked} onPick={setPicked} />
-        {check && <EntryReport check={check} />}
-      </Section>
-      {computers && (
-        <Section title="Computer teams" className="mt-6">
-          <Opponents teams={computers} />
-        </Section>
-      )}
-      <DifficultyPicker value={difficulty} onChange={setDifficulty} />
+      <LibraryHeader title="Deathbowl"><ArenaRules /></LibraryHeader>
+      <div className="mn-death-columns">
+        <Panel as="section">
+          <h2>Pick your team · North</h2>
+          <YourTeam teams={library} picked={picked} onPick={setPicked} />
+          {check && <EntryReport check={check} />}
+        </Panel>
+        <div className="mn-death-right">
+          <Arena teams={computers} />
+          <Panel as="section">
+            <h2>Computer difficulty</h2>
+            <DifficultyChoice value={difficulty} onChange={setDifficulty} />
+          </Panel>
+        </div>
+      </div>
     </PageShell>
   );
 }
