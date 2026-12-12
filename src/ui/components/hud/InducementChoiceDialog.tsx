@@ -81,6 +81,7 @@ export const InducementChoiceDialog: React.FC<InducementChoiceDialogProps> = ({
     return (
       <DialogShell
         testId="sports-wizard-dialog"
+        className="inducement-choice"
         placement="dock"
         eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
         title={spell ? SPELLS[spell].aim : TITLES[request.kind]}
@@ -176,7 +177,7 @@ function InducementChoiceDialogView({
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       title={titleOf(request)}
       backdrop="heavy"
-      className="max-h-[80vh] overflow-y-auto hud-scroll"
+      className="inducement-choice max-h-[80vh] overflow-y-auto hud-scroll"
       actions={
         request.optional && (
           <HudButton

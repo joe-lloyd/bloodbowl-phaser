@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Panel, PanelHeader } from "../componentWarehouse/HudKit";
+import "./matchOpening.css";
 
 export function OpeningPanel({
   testId,
@@ -28,14 +29,14 @@ export function OpeningPanel({
         as="section"
         accent="gold"
         aria-label={title}
-        className="pointer-events-auto flex max-h-[min(560px,calc(100dvh-8rem))] w-[min(640px,calc(100vw-39rem))] min-w-[min(560px,100%)] flex-col animate-hud-in phone:max-h-[calc(100dvh-1rem)] phone:w-[640px] phone:min-w-0 phone:max-w-full"
+        className="opening-panel pointer-events-auto flex max-h-[min(560px,calc(100dvh-8rem))] w-[min(640px,calc(100vw-39rem))] min-w-[min(560px,100%)] flex-col animate-hud-in phone:max-h-[calc(100dvh-1rem)] phone:w-[640px] phone:min-w-0 phone:max-w-full"
       >
         <PanelHeader title={title} as="h2" />
         <div className="hud-scroll min-h-0 overflow-y-auto p-3 phone:p-2">
           {children}
         </div>
         {footer && (
-          <div className="border-t border-hud-gold/20 p-3 phone:p-2">
+          <div className="opening-footer">
             {footer}
           </div>
         )}

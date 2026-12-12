@@ -27,7 +27,7 @@ export function RollShell(props: RollShellProps) {
       {props.header}
       <div className="flex gap-4 phone:gap-3 phone:portrait:flex-col">
         <RollStage {...props} />
-        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 phone:gap-1">
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 phone:gap-1 phone:portrait:text-center">
           <div className="min-h-[96px] font-hud-body text-hud-base phone:text-hud-sm [overflow-wrap:anywhere]">
             {props.children}
           </div>
@@ -51,7 +51,7 @@ function RollStage({
   idle,
 }: Pick<RollShellProps, "stage" | "stageTestId" | "thrown" | "idle">) {
   return (
-    <div className="relative h-[176px] w-[240px] shrink-0 phone:h-[min(176px,36dvh)] phone:portrait:w-full">
+    <div className="relative h-[176px] w-[240px] shrink-0 phone:h-[min(176px,36dvh)] phone:portrait:h-[min(176px,24dvh)] phone:portrait:w-full">
       <div
         ref={stage}
         data-testid={stageTestId}

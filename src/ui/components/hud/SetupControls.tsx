@@ -57,7 +57,7 @@ const SetupActionButton = ({
         else onAction(action);
       }}
       disabled={disabled}
-      className="!justify-between"
+      className={action === "confirm" ? undefined : "!justify-between"}
     >
       {label}
     </HudButton>
@@ -140,7 +140,7 @@ export const SetupControls: React.FC<SetupControlsProps> = ({
     <Panel
       data-testid="setup-controls"
       accent="gold"
-      className="w-full phone:landscape:w-[220px] shrink-0 flex flex-col pointer-events-auto animate-hud-in z-50"
+      className="setup-panel w-full phone:landscape:w-[220px] shrink-0 flex flex-col pointer-events-auto animate-hud-in z-50"
     >
       {compact ? (
         <div className="hud-label px-2.5 pt-2 text-hud-gold">{title}</div>
@@ -148,7 +148,7 @@ export const SetupControls: React.FC<SetupControlsProps> = ({
         <PanelHeader title={activeTeam?.name || "Unknown Team"} aside={title} />
       )}
 
-      <div className={`flex flex-col gap-2 ${compact ? "p-2" : "p-3"}`}>
+      <div className={`setup-tools hud-scroll flex flex-col gap-2 ${compact ? "p-2" : "p-3"}`}>
         {concessionPending && (
           <ConcessionOffer status={status} onAction={handleAction} />
         )}
@@ -176,7 +176,8 @@ export const SetupControls: React.FC<SetupControlsProps> = ({
         )}
 
         {status && <SetupChecklist status={status} />}
-
+      </div>
+      <div className="setup-confirm">
         <SetupActionButton
           onAction={handleAction}
           action="confirm"
@@ -252,6 +253,7 @@ function FormationSelect({
         onChange={(e) => {
           onSelect(e.target.value);
         }}
+        aria-label="Formation"
         className="hud-field cursor-pointer"
       >
         <optgroup label="Presets">
@@ -327,7 +329,7 @@ function FormationTools({
         />
       )}
 
-      <div className="flex gap-2">
+      <div className="formation-shortcuts flex gap-2">
         <SetupActionButton
           onAction={onAction}
           action="load"

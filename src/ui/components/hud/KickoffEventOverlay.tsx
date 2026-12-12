@@ -108,7 +108,7 @@ export function KickoffEventOverlay({ eventBus }: { eventBus: IEventBus }) {
     <Panel
       as="section"
       accent="gold"
-      className="pointer-events-auto mt-auto max-h-[48vh] phone:max-h-none w-full max-w-sm overflow-y-auto hud-scroll animate-hud-in"
+      className="kickoff-steps pointer-events-auto mt-auto max-h-[48vh] phone:max-h-none w-full max-w-sm overflow-y-auto hud-scroll animate-hud-in"
     >
       <PanelHeader
         as="h2"
