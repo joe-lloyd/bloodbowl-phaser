@@ -1,4 +1,3 @@
-import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
 import { GameTypeName } from "../common/GameTypeBadge";
 import { Title } from "../componentWarehouse/HudTitle";
 import { useParams } from "react-router-dom";
@@ -15,22 +14,20 @@ import {
   TournamentBracket,
 } from "./TournamentBracket";
 import {
-  Chip,
   Notice,
   PageHeader,
   PageShell,
-  Panel,
   Section,
 } from "../componentWarehouse/HudKit";
-import { LeagueRounds } from "./LeagueRounds";
+import { CompetitionRounds } from "./CompetitionRounds";
 import { LeaguePage } from "./LeaguePage";
 import { SignupPage } from "./SignupPage";
 import { useCompetitionDoc } from "../competition/useCompetitionDoc";
 import { useFixtureHandlers } from "../competition/useFixtureHandlers";
-import { FixtureButtons } from "../competition/FixtureButtons";
+import { FixtureButtons, type FixtureHandlers } from "../competition/FixtureButtons";
 import { FixtureCard } from "../competition/FixtureCard";
-import { EntrantsSection } from "../competition/EntrantsSection";
-import { StandingsTable } from "../competition/StandingsTable";
+import { EntrantsList } from "../competition/EntrantsList";
+import { TournamentPage } from "./TournamentPage";
 import { RoundStatus } from "../competition/RoundStatus";
 import {
   SimulatedResults,
@@ -38,17 +35,12 @@ import {
 } from "../competition/SimulationPanels";
 
 interface CompetitionProps {
+  error: string | null;
   competition: CompetitionDoc;
   setCompetition: (competition: CompetitionDoc) => void;
   setError: (error: string | null) => void;
   uid: string | undefined;
 }
-
-const STATUS_LABEL: Record<CompetitionDoc["status"], string> = {
-  draft: "sign-ups open",
-  active: "active",
-  complete: "complete",
-};
 
 function allCompetitionsLink(type: CompetitionType) {
   return {
@@ -81,30 +73,23 @@ function ThirdPlaceGame({
   );
 }
 
-function isBracket(competition: CompetitionDoc): boolean {
-  return (
-    competition.type === "tournament" &&
-    competition.format === "single-elimination"
-  );
-}
-
 function RoundList({
-  competition,
+  fixtures,
   renderCard,
 }: {
-  competition: CompetitionDoc;
+  fixtures: CompetitionFixture[];
   renderCard: (fixture: CompetitionFixture) => React.ReactNode;
 }) {
-  const rounds = [...new Set(competition.fixtures.map((fixture) => fixture.round))];
+  const rounds = [...new Set(fixtures.map((fixture) => fixture.round))];
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {rounds.map((round) => (
         <div key={round}>
           <Title level="row" as="h3" className="mb-2">Round {round}</Title>
           <div className="space-y-3">
-            {competition.fixtures
+            {fixtures
               .filter((fixture) => fixture.round === round)
-              .map((element) => renderCard(element))}
+              .map((fixture) => renderCard(fixture))}
           </div>
         </div>
       ))}
@@ -112,15 +97,35 @@ function RoundList({
   );
 }
 
-function Season({ competition, setCompetition, setError, uid, error }: CompetitionProps & { error: string | null }) {
-  const now = useNow(60_000);
-  const fixtures = useFixtureHandlers({ competition, setCompetition, setError, uid });
+function Knockout({ competition, handlers, children }: {
+  competition: TournamentDoc;
+  handlers: FixtureHandlers;
+  children: React.ReactNode;
+}) {
+  const fixtures = competition.fixtures.filter((fixture) => !fixture.thirdPlace);
   const renderActions = ({ fixture, home, away }: BracketFixtureContext) => (
-    <FixtureButtons competition={competition} fixture={fixture} home={home} away={away} handlers={fixtures.handlers} />
+    <FixtureButtons competition={competition} fixture={fixture} home={home} away={away} handlers={handlers} />
   );
   const renderCard = (fixture: CompetitionFixture) => (
     <FixtureCard key={fixture.id} competition={competition} fixture={fixture} renderActions={renderActions} />
   );
+  return (
+    <Section title="Bracket">
+      {children}
+      <TournamentBracket
+        fixtures={fixtures}
+        entrants={competition.entrants}
+        renderActions={renderActions}
+        fallback={<RoundList fixtures={fixtures} renderCard={renderCard} />}
+      />
+      <ThirdPlaceGame competition={competition} renderCard={renderCard} />
+    </Section>
+  );
+}
+
+function Season({ competition, setCompetition, setError, uid, error }: CompetitionProps) {
+  const now = useNow(60_000);
+  const fixtures = useFixtureHandlers({ competition, setCompetition, setError, uid });
   const simulateTools = (
     <SimulateRoundTools
       round={fixtures.roundToSimulate}
@@ -130,7 +135,7 @@ function Season({ competition, setCompetition, setError, uid, error }: Competiti
     />
   );
   const entrants = (
-    <EntrantsSection
+    <EntrantsList
       competition={competition}
       organizer={!!uid && competition.organizerUid === uid}
       now={now}
@@ -140,6 +145,9 @@ function Season({ competition, setCompetition, setError, uid, error }: Competiti
   );
   const status = <RoundStatus competition={competition} now={now} />;
   const results = <SimulatedResults results={fixtures.simulation.simulated} />;
+  const rounds = (
+    <CompetitionRounds competition={competition} handlers={fixtures.handlers} nextRoundTools={simulateTools} />
+  );
   if (competition.type === "league") {
     return (
       <LeaguePage
@@ -151,80 +159,18 @@ function Season({ competition, setCompetition, setError, uid, error }: Competiti
         results={results}
         tools={simulateTools}
       >
-        <LeagueRounds competition={competition} handlers={fixtures.handlers} nextRoundTools={simulateTools} />
+        {rounds}
       </LeaguePage>
     );
   }
   return (
-    <>
+    <TournamentPage tournament={competition} error={error} entrants={entrants}>
       {status}
-      {competition.status === "active" && entrants}
-      {competition.format === "round-robin" && <StandingsTable competition={competition} />}
-      <TournamentSchedule competition={competition} renderActions={renderActions} renderCard={renderCard}>
-        {simulateTools}
-      </TournamentSchedule>
+      {competition.format === "round-robin" ? rounds : (
+        <Knockout competition={competition} handlers={fixtures.handlers}>{simulateTools}</Knockout>
+      )}
       {results}
-    </>
-  );
-}
-
-function TournamentSchedule({ competition, renderActions, renderCard, children }: {
-  competition: TournamentDoc;
-  renderActions: (context: BracketFixtureContext) => React.ReactNode;
-  renderCard: (fixture: CompetitionFixture) => React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Section title={isBracket(competition) ? "Bracket" : "Schedule"}>
-      {children}
-      {isBracket(competition) ? (
-        <>
-          <TournamentBracket
-            fixtures={competition.fixtures.filter((fixture) => !fixture.thirdPlace)}
-            entrants={competition.entrants}
-            championEntrantId={competition.championEntrantId}
-            renderActions={renderActions}
-            fallback={<RoundList competition={competition} renderCard={renderCard} />}
-          />
-          <ThirdPlaceGame competition={competition} renderCard={renderCard} />
-        </>
-      ) : (
-        <RoundList competition={competition} renderCard={renderCard} />
-      )}
-    </Section>
-  );
-}
-
-function CompetitionPage(props: CompetitionProps & { error: string | null }) {
-  const { competition, error } = props;
-  if (competition.status === "draft" && competition.online) {
-    return <SignupPage {...props} back={allCompetitionsLink(competition.type)} />;
-  }
-  if (competition.type === "league") return <Season {...props} />;
-  const champion = competition.entrants.find((entrant) => entrant.id === competition.championEntrantId);
-  return (
-    <PageShell width="wide">
-      <PageHeader
-        back={allCompetitionsLink(competition.type)}
-        subtitle={competition.format.replace("-", " ")}
-        title={competition.name}
-        actions={<Chip>{STATUS_LABEL[competition.status]}</Chip>}
-      />
-      <CompetitionRulesLine competition={competition} />
-      {champion && (
-        <Panel accent="gold" className="mb-6 px-5 py-4">
-          <span className="font-hud-display text-hud-2xl uppercase tracking-[0.03em] text-hud-gold">
-            Champion: {champion.name}
-          </span>
-        </Panel>
-      )}
-      <Season {...props} />
-      {error && (
-        <Notice tone="bad" role="alert">
-          {error}
-        </Notice>
-      )}
-    </PageShell>
+    </TournamentPage>
   );
 }
 
@@ -251,13 +197,8 @@ function LoadedCompetition({ type, id }: { type: CompetitionType; id: string | u
       </PageShell>
     );
   }
-  return (
-    <CompetitionPage
-      competition={competition}
-      setCompetition={setCompetition}
-      error={error}
-      setError={setError}
-      uid={user?.uid}
-    />
-  );
+  const props = { competition, setCompetition, error, setError, uid: user?.uid };
+  return competition.status === "draft" && competition.online
+    ? <SignupPage {...props} back={allCompetitionsLink(type)} />
+    : <Season {...props} />;
 }

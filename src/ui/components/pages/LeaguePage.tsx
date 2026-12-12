@@ -2,7 +2,7 @@ import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import type { LeagueDoc } from "../../../competition/types";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
-import { HudButton, hudButtonClass, HudTabs, Notice, PageShell } from "../componentWarehouse/HudKit";
+import { HudButton, hudButtonClass, HudTabs, Notice, PageShell, Section } from "../componentWarehouse/HudKit";
 import { hudTabId } from "../componentWarehouse/HudPanel";
 import type { FixtureHandlers } from "../competition/FixtureButtons";
 import { LibraryDialog } from "../menu/LibraryDialog";
@@ -68,7 +68,7 @@ export function LeaguePage({ league, handlers, error, entrants, status, results,
         </div>
         <div hidden={tab !== "Rounds"}>{children}</div>
         {tab === "Development" && <LeagueTeamProgress competition={league} />}
-        {tab === "Entrants" && entrants}
+        {tab === "Entrants" && <Section title="Entrants">{entrants}</Section>}
       </div>
       {(tab === "Overview" || tab === "Rounds") && results}
     </PageShell>

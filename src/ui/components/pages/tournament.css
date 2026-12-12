@@ -1,0 +1,14 @@
+.mn-tournament .mn-library-head h1 { overflow-wrap: anywhere; }
+.mn-tournament .mn-library-head .mn-button { min-height: 42px; }
+.mn-tournament .mn-entrants { display: grid; }
+.mn-tournament .mn-entrants > div { gap: 4px 12px; }
+.mn-tournament .mn-entrants button { margin-left: auto; min-height: 40px; }
+.mn-tournament .mn-champion .mn-lineup { width: min(36%, 178px); }
+@media (max-width: 699px) {
+  .mn-tournament .mn-library-head .mn-button { padding-inline: 12px; }
+  .mn-tournament .mn-champion { min-height: 110px; }
+}
+@media (max-height: 520px) {
+  .mn-tournament .mn-library-head h1 { font-size: 25px; }
+  .mn-tournament .mn-champion .mn-lineup { max-width: 125px; }
+}

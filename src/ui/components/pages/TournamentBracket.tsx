@@ -66,7 +66,6 @@ export function FixtureActions({
 interface TournamentBracketProps {
   fixtures: CompetitionFixture[];
   entrants: CompetitionEntrant[];
-  championEntrantId?: string | undefined;
 
   renderActions: (context: BracketFixtureContext) => React.ReactNode;
 
@@ -127,7 +126,6 @@ function FixtureGameType({ fixture }: { fixture: CompetitionFixture }) {
 export function TournamentBracket({
   fixtures,
   entrants,
-  championEntrantId,
   renderActions,
   fallback,
 }: TournamentBracketProps) {
@@ -192,7 +190,6 @@ export function TournamentBracket({
   const sideOf = new Map(
     layout.nodes.map((node) => [node.fixture.id, node.side])
   );
-  const champion = entrantOf(championEntrantId);
 
   return (
     <div className="overflow-x-auto pb-4">
@@ -248,8 +245,9 @@ export function TournamentBracket({
               const ready = fixture.status === "ready" && Boolean(home && away);
               const isFinal = node.side === "final";
 
-              const card = (
+              return (
                 <article
+                  key={fixture.id}
                   ref={registerCard(fixture.id)}
                   className={cx(
                     "rounded-hud border bg-hud-slab/90 p-3",
@@ -285,23 +283,6 @@ export function TournamentBracket({
                   />
                 </article>
               );
-
-              if (isFinal && champion) {
-                return (
-                  <div key={fixture.id} className="flex flex-col gap-2">
-                    <div className="text-center">
-                      <div className="text-hud-3xl leading-none" aria-hidden="true">
-                        🏆
-                      </div>
-                      <div className="mt-1 font-hud-display text-hud-lg uppercase leading-tight tracking-[0.04em] text-hud-gold">
-                        {champion.name}
-                      </div>
-                    </div>
-                    {card}
-                  </div>
-                );
-              }
-              return <React.Fragment key={fixture.id}>{card}</React.Fragment>;
             })}
           </div>
         ))}

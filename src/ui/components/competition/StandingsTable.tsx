@@ -53,7 +53,7 @@ export function StandingsTable({
     </table>
   );
   return compact ? (
-    <Panel as="section">
+    <Panel as="section" className="mn-standings">
       <div className="overflow-x-auto">{table}</div>
     </Panel>
   ) : (
