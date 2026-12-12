@@ -27,14 +27,16 @@ import {
   keepPreMatchSquad,
 } from "../../../game/rules/leagueRoster";
 import { careerCounts } from "../../../game/rules/club";
-import { hudButtonClass, Panel } from "../componentWarehouse/HudKit";
+import { HudButton } from "../componentWarehouse/HudKit";
 import {
   LeaveControls,
   type MatchWinnings,
   ResultHeader,
-  StatsTables,
+  Scorecard,
 } from "./MatchResultsSections";
-import { MvpAwardCard } from "./MvpAwardCard";
+import { AwardedTouchdowns, MvpAwardCard } from "./MvpAwardCard";
+import { MatchAwards } from "./MatchAwards";
+import "./matchResults.css";
 import {
   type CompetitionContext,
   type CompetitionDoc,
@@ -563,86 +565,86 @@ export function MatchResultsScreen({
     navigate(leaveTo);
   };
 
-  return (
-    <div className="hud-scroll absolute inset-0 z-[250] overflow-auto bg-hud-ink/95 p-6 font-hud-body text-hud-bone pointer-events-auto backdrop-blur-sm">
-      <Panel
-        accent="blood"
-        data-testid="match-results"
-        className="mx-auto max-w-6xl p-6 animate-hud-pop"
-      >
-        <ResultHeader
-          teams={teams}
-          score={state.score}
-          {...(result === undefined ? {} : { result: result })}
-          competitionRecorded={competitionRecorded}
-          winnings={winnings}
-        />
+  const awards = progressionEnabled && !confirmed;
+  const scorecard = (
+    <Scorecard teams={teams} state={state} summary={statsSummary} winnings={winnings} />
+  );
 
-        <StatsTables
-          teams={teams}
-          summary={statsSummary}
-          showSpp={progressionEnabled}
+  const awardHint = () => {
+    const next = pendingMvpTeams.find((team) => mvpTeams.includes(team));
+    if (!next) {
+      const other = pendingMvpTeams[0];
+      return other ? `Waiting for ${other.name} to roll.` : "Both rolls are final.";
+    }
+    const required = Math.min(6, tracker.getEligibleMvpPlayers(next.id).length);
+    if (nomineesFor(next).length < required)
+      return `Choose ${String(required)} nominees for ${next.name}.`;
+    return `Roll for ${next.name}.`;
+  };
+
+  return (
+    <div className="mr-screen font-hud-body" data-testid="match-results">
+      <ResultHeader teams={teams} state={state} awards={awards} competitionRecorded={competitionRecorded} />
+      {awards ? (
+        <MatchAwards
+          score={scorecard}
+          mvp={mvpTeams.map((team) => (
+            <MvpAwardCard
+              key={team.id}
+              team={team}
+              eligibleIds={tracker.getEligibleMvpPlayers(team.id)}
+              nominees={nomineesFor(team)}
+              mvpResult={mvpResults[team.id]}
+              onToggleNominee={(playerId) => { toggleNominee(team, playerId); }}
+              onRollMvp={() => void rollMvp(team)}
+            />
+          ))}
+          touchdowns={mvpTeams.map((team) => (
+            <AwardedTouchdowns
+              key={team.id}
+              team={team}
+              summary={statsSummary}
+              recipient={touchdownRecipients[team.id]}
+              onChoose={(playerId) => {
+                setTouchdownRecipients((previous) => ({
+                  ...previous, [team.id]: playerId,
+                }));
+              }}
+              onAssign={() => void assignAwardedTouchdown(team)}
+            />
+          ))}
         />
-        {progressionEnabled ? confirmed ? (
-          <p className="mt-6 rounded-hud border border-white/10 bg-black/30 p-4 text-hud-lg">
-            MVP and SPP are confirmed. Any player now eligible to advance is
-            saved as pending development — finish it any time from{" "}
-            <strong>Manage Team</strong>.
-          </p>
-        ) : (
+      ) : (
+        <div className="mr-content hud-scroll">
+          {confirmed && <p className="mr-mint mb-2">MVP and SPP confirmed. Finish any pending development in Manage Team.</p>}
+          {scorecard}
+        </div>
+      )}
+      <LeaveControls
+        canExit={canExit}
+        savingTeams={savingTeams}
+        error={error}
+        confirmed={confirmed}
+        paysWinnings={Boolean(state.paysWinnings)}
+        leaveTo={leaveTo}
+        recordingPending={recordingPending}
+        recordingError={recordingError}
+        onLeave={leave}
+        onRetryRecording={() => { setRecordingAttempt((attempt) => attempt + 1); }}
+      >
+        {awards ? (
           <>
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-              {mvpTeams.map((team) => (
-                <MvpAwardCard
-                  key={team.id}
-                  team={team}
-                  eligibleIds={tracker.getEligibleMvpPlayers(team.id)}
-                  nominees={nomineesFor(team)}
-                  mvpResult={mvpResults[team.id]}
-                  touchdownRecipient={touchdownRecipients[team.id]}
-                  onToggleNominee={(playerId) => {
-                    toggleNominee(team, playerId);
-                  }}
-                  onRollMvp={() => void rollMvp(team)}
-                  onChooseTouchdownRecipient={(playerId) => {
-                    setTouchdownRecipients((previous) => ({
-                      ...previous,
-                      [team.id]: playerId,
-                    }));
-                  }}
-                  onAssignTouchdown={() => void assignAwardedTouchdown(team)}
-                />
-              ))}
-            </div>
-            <button
+            {!busy && <p role="status">{awardHint()}</p>}
+            <HudButton
+              variant="primary"
               onClick={() => void confirmSpp()}
               disabled={pendingMvpTeams.length > 0 || busy}
-              className={`${hudButtonClass("primary", "lg")} mt-5`}
             >
               Confirm and assign SPP
-            </button>
+            </HudButton>
           </>
-        ) : (
-          <p className="mt-3 text-hud-sm italic text-hud-dim">
-            This match does not award SPP or MVP recognition.
-          </p>
-        )}
-
-        <LeaveControls
-          canExit={canExit}
-          savingTeams={savingTeams}
-          error={error}
-          confirmed={confirmed}
-          paysWinnings={!!state.paysWinnings}
-          leaveTo={leaveTo}
-          recordingPending={recordingPending}
-          recordingError={recordingError}
-          onLeave={leave}
-          onRetryRecording={() => {
-            setRecordingAttempt((attempt) => attempt + 1);
-          }}
-        />
-      </Panel>
+        ) : null}
+      </LeaveControls>
     </div>
   );
 }

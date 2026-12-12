@@ -73,7 +73,8 @@ describe("MatchResultsScreen", () => {
     activateBothTeams(services, team1, team2);
 
     await h.render();
-    expect(buttonLabeled(h.container, "Continue to Main Menu").disabled).toBe(true);
+    expect(buttonsLabeled(h.container, "Continue to Main Menu")).toHaveLength(0);
+    expect(buttonLabeled(h.container, "Confirm and assign SPP").disabled).toBe(true);
 
     const rollButtons = buttonsLabeled(h.container, "Roll MVP D6");
     expect(rollButtons).toHaveLength(2);
