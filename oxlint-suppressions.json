@@ -4253,10 +4253,10 @@
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 7
+      "count": 6
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -4286,9 +4286,6 @@
   "src/ui/components/hud/MatchResultsSections.tsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
     }
   },
   "src/ui/components/hud/MatchStrip.tsx": {
@@ -4296,17 +4293,6 @@
       "count": 1
     },
     "typescript/prefer-nullish-coalescing": {
-      "count": 1
-    }
-  },
-  "src/ui/components/hud/MvpAwardCard.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/no-non-null-assertion": {
       "count": 1
     }
   },

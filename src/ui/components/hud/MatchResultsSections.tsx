@@ -1,9 +1,12 @@
+import { type ReactNode, useId, useState } from "react";
+import { venueArtPath } from "../../../game/presentation/matchStyle";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { type Team } from "../../../types/Team";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type GameState, type MatchResult } from "../../../types/GameState";
 import { type MatchStatsSummary } from "../../../game/progression/MatchStats";
 import { earnsWinnings } from "../../../game/rules/winnings";
-import { hudButtonClass } from "../componentWarehouse/HudKit";
+import { HudButton, HudTabs, hudTabId } from "../componentWarehouse/HudKit";
 import { injuryLabel, playerLabel } from "./turnSummary";
 
 export interface MatchWinnings {
@@ -42,34 +45,47 @@ function outcomeLabel(
   return result?.penalties ? penaltiesLabel(a, b, result.penalties) : "Draw";
 }
 
-export function ResultHeader({
-  teams,
-  score,
-  result,
-  competitionRecorded,
-  winnings,
-}: {
+export function ResultHeader({ teams, state, awards, competitionRecorded }: {
   teams: Team[];
-  score: GameState["score"];
-  result?: MatchResult;
+  state: GameState;
+  awards: boolean;
   competitionRecorded: boolean;
+}) {
+  const [a, b] = teams;
+  const venue = venueArtPath(state.venue ?? "stadium");
+  return (
+    <header className={awards ? "mr-header mr-compact" : "mr-header"}>
+      <Title level="hero" as="h1">{awards ? "Match awards" : "Full Time"}</Title>
+      {a && b && (
+        <div className="mr-score" style={{ backgroundImage: `url(${venue}/card.webp)` }}>
+          <span>{a.name}</span>
+          <strong>
+            <span>{state.score[a.id] ?? 0}</span>
+            <span className="mr-divider"> : </span>
+            <span>{state.score[b.id] ?? 0}</span>
+          </strong>
+          <span>{b.name}</span>
+        </div>
+      )}
+      {competitionRecorded && <p className="mr-mint">Competition fixture result recorded.</p>}
+    </header>
+  );
+}
+
+export function Scorecard({ teams, state, summary, winnings }: {
+  teams: Team[];
+  state: GameState;
+  summary: MatchStatsSummary;
   winnings: MatchWinnings | null;
 }) {
   return (
     <>
-      <Title level="hero" as="h1">
-        Full Time
-      </Title>
-      <ResultScoreline teams={teams} score={score} />
-      <p className="mt-3 font-hud-label text-hud-xl font-bold uppercase tracking-[0.06em] text-hud-gold">
-        {outcomeLabel(teams, score, result)}
-      </p>
-      {competitionRecorded && (
-        <p className="mt-2 text-hud-sm text-hud-good">
-          ✓ Competition fixture result recorded.
-        </p>
-      )}
+      <div className="mr-outcome">
+        <Title as="h2" level="card">{outcomeLabel(teams, state.score, state.result)}</Title>
+        {!summary.progressionEnabled && <p>No SPP or MVP awards</p>}
+      </div>
       {winnings && <WinningsPanel teams={teams} winnings={winnings} />}
+      <StatsTables teams={teams} summary={summary} />
     </>
   );
 }
@@ -88,7 +104,7 @@ function WinningsPanel({
   return (
     <section
       data-testid="match-winnings"
-      className="mt-4 rounded-hud border border-hud-gold/30 bg-black/30 p-4"
+      className="mt-3 rounded-hud border border-white/10 bg-black/20 p-3"
     >
       <Title level="section" as="h2">
         Winnings
@@ -129,92 +145,126 @@ function WinningsPanel({
   );
 }
 
-export function StatsTables({
-  teams,
-  summary,
-  showSpp,
-}: {
+const views = ["Player stats", "Injuries"] as const;
+
+function StatsTables({ teams, summary }: {
   teams: Team[];
   summary: MatchStatsSummary;
-  showSpp: boolean;
 }) {
+  const id = useId();
+  const narrow = useMediaQuery("(max-width: 599px)");
+  const short = useMediaQuery("(min-width: 600px) and (max-height: 500px)");
+  const [side, setSide] = useState(teams[0]?.id ?? "");
+  const [view, setView] = useState<(typeof views)[number] | "">(summary.progressionEnabled ? views[0] : "");
+  const injuries = teams.flatMap((team) => team.players.filter(injuryLabel));
+  const visible = narrow ? teams.filter((team) => team.id === side) : teams;
   return (
-    <div className="mt-6 grid gap-5 xl:grid-cols-2">
-      {teams.map((team) => (
-        <section key={team.id} className="overflow-auto">
-          <Title level="section" as="h2" className="mb-2">
-            {team.name}
-          </Title>
-          <table className="w-full text-hud-sm tabular-nums">
-            <thead>
-              <tr className="hud-label border-b border-hud-gold/30 text-left [&>th]:py-1.5 [&>th]:font-bold">
-                <th>Player</th>
-                <th>CMP</th>
-                <th>TTM</th>
-                <th>INT</th>
-                <th>CAS</th>
-                <th>TD</th>
-                {showSpp && <th>MVP</th>}
-                {showSpp && <th>SPP</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {team.players.map((player) => {
-                const stats = summary.players.find(
-                  (entry) => entry.playerId === player.id
-                );
-                if (!stats?.participated) return null;
-                return (
-                  <tr
-                    key={player.id}
-                    className="border-t border-white/5 odd:bg-white/[0.02]"
-                  >
-                    <td className="py-1">{player.playerName}</td>
-                    <td>{stats.completions}</td>
-                    <td>{stats.superbThrows + stats.safeLandings}</td>
-                    <td>{stats.interceptions}</td>
-                    <td>{stats.casualties}</td>
-                    <td>{stats.touchdowns}</td>
-                    {showSpp && <td>{stats.mvps}</td>}
-                    {showSpp && (
-                      <td className="font-bold text-hud-gold">
-                        +{stats.sppEarned}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div
-            data-testid={`match-injuries-${team.id}`}
-            className="mt-4 rounded-hud border border-hud-edge bg-black/20 p-3"
-          >
-            <Title level="row" as="h3">
-              Injuries
-            </Title>
-            {team.players.some((player) => injuryLabel(player)) ? (
-              <ul className="mt-1 space-y-1 text-hud-sm text-hud-bone">
-                {team.players.map((player) => {
-                  const injury = injuryLabel(player);
-                  return injury ? (
-                    <li key={player.id}>
-                      {playerLabel(player)}: {injury}
-                    </li>
-                  ) : null;
-                })}
-              </ul>
-            ) : (
-              <p className="text-hud-sm text-hud-dim">No injuries</p>
-            )}
-          </div>
-        </section>
-      ))}
+    <>
+      {narrow && (
+        <HudTabs label="Team statistics" idBase={id} value={side} onChange={setSide}
+          tabs={teams.map((team) => ({ id: team.id, label: team.name }))} />
+      )}
+      {short && (
+        <div className="mt-2 flex gap-2">
+          {views.map((label) => (
+            <HudButton key={label} aria-pressed={view === label}
+              onClick={() => { setView(view === label ? "" : label); }}>
+              {label}{label === "Injuries" && ` · ${String(injuries.length)}`}
+            </HudButton>
+          ))}
+        </div>
+      )}
+      <div className="mr-pair mr-stats" {...(narrow && {
+        role: "tabpanel", id: id + "-panel", "aria-labelledby": hudTabId(id, side),
+      })}>
+        {visible.map((team) => (
+          <section key={team.id}>
+            {!narrow && (!short || view) && <Title level="section" as="h3">{team.name}</Title>}
+            {(!short || view === "Player stats") && <PlayerStats team={team} summary={summary} />}
+            {(!short || view === "Injuries") && <Injuries team={team} />}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function PlayerStats({ team, summary }: { team: Team; summary: MatchStatsSummary }) {
+  const showSpp = summary.progressionEnabled;
+  return (
+    <table className="w-full tabular-nums">
+      <thead>
+        <tr className="text-left">
+          <th>Player</th>
+          <th>CMP</th>
+          <th>TTM</th>
+          <th>INT</th>
+          <th>CAS</th>
+          <th>TD</th>
+          {showSpp && <th>MVP</th>}
+          {showSpp && <th>SPP</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {team.players.map((player) => {
+          const stats = summary.players.find(
+            (entry) => entry.playerId === player.id
+          );
+          if (!stats?.participated) return null;
+          return (
+            <tr
+              key={player.id}
+              className="border-t border-white/5 odd:bg-white/[0.02]"
+            >
+              <td className="py-1">{player.playerName}</td>
+              <td>{stats.completions}</td>
+              <td>{stats.superbThrows + stats.safeLandings}</td>
+              <td>{stats.interceptions}</td>
+              <td>{stats.casualties}</td>
+              <td>{stats.touchdowns}</td>
+              {showSpp && <td>{stats.mvps}</td>}
+              {showSpp && (
+                <td className="font-bold text-hud-gold">
+                  +{stats.sppEarned}
+                </td>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function Injuries({ team }: { team: Team }) {
+  return (
+    <div
+      data-testid={`match-injuries-${team.id}`}
+      className="mt-4 rounded-hud border border-hud-edge bg-black/20 p-3"
+    >
+      <Title level="row" as="h3">
+        Injuries
+      </Title>
+      {team.players.some((player) => injuryLabel(player)) ? (
+        <ul className="mt-1 space-y-1 text-hud-sm text-hud-bone">
+          {team.players.map((player) => {
+            const injury = injuryLabel(player);
+            return injury ? (
+              <li key={player.id}>
+                {playerLabel(player)}: {injury}
+              </li>
+            ) : null;
+          })}
+        </ul>
+      ) : (
+        <p className="text-hud-sm text-hud-dim">No injuries</p>
+      )}
     </div>
   );
 }
 
 interface LeaveProps {
+  children?: ReactNode;
   canExit: boolean;
   savingTeams: boolean;
   error: string;
@@ -250,63 +300,26 @@ export function LeaveControls(props: LeaveProps) {
     onRetryRecording,
   } = props;
   return (
-    <>
-      <button
-        onClick={onLeave}
-        disabled={!canExit}
-        className={`${hudButtonClass("primary", "lg")} mt-6`}
-      >
-        {leaveLabel(props)}
-      </button>
-      {!canExit && (
-        <p className="mt-2 text-hud-sm italic text-hud-dim">
-          {recordingPending
-            ? "Saving the competition result and winnings..."
-            : "Confirm MVP nomination and SPP for both teams before leaving."}
-        </p>
-      )}
-
+    <footer>
       {recordingError && (
-        <div className="mt-4">
-          <p role="alert" className="text-hud-bad-soft">
+        <div role="alert">
+          <p className="text-hud-bad-soft">
             The competition result could not be saved. {recordingError}
           </p>
-          <button
-            className={`${hudButtonClass("primary")} mt-2`}
-            onClick={onRetryRecording}
-          >
+          <HudButton className="mt-2" onClick={onRetryRecording}>
             Retry saving result
-          </button>
+          </HudButton>
         </div>
       )}
-
-      {error && <p className="mt-4 text-hud-bad-soft">{error}</p>}
-    </>
-  );
-}
-
-function ResultScoreline({
-  teams,
-  score,
-}: {
-  teams: Team[];
-  score: GameState["score"];
-}) {
-  const [a, b] = teams;
-  if (!a || !b) return null;
-  return (
-    <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-y border-hud-gold/30 bg-black/40 px-5 py-4">
-      <span className="truncate font-hud-label text-hud-2xl font-bold uppercase tracking-[0.03em]">
-        {a.name}
-      </span>
-      <span className="-skew-x-12 bg-hud-blood px-5 py-1 font-hud-display text-hud-3xl text-white">
-        <span className="block skew-x-12">
-          {score[a.id] ?? 0} : {score[b.id] ?? 0}
-        </span>
-      </span>
-      <span className="truncate text-right font-hud-label text-hud-2xl font-bold uppercase tracking-[0.03em]">
-        {b.name}
-      </span>
-    </div>
+      {error && <p role="alert" className="text-hud-bad-soft">{error}</p>}
+      {recordingPending && !recordingError && <p>Saving the competition result and winnings...</p>}
+      <div className="mr-actions">
+        {props.children ?? (
+          <HudButton onClick={onLeave} disabled={!canExit} variant="primary">
+            {leaveLabel(props)}
+          </HudButton>
+        )}
+      </div>
+    </footer>
   );
 }
