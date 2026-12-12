@@ -1,12 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { type AuthUser } from "../../../firebase/auth";
 import { useAuth } from "../../hooks/useAuth";
 import { SignInDialog } from "../common/SignInDialog";
-import {
-  EmptyState,
-  HudButton,
-  PageShell,
-} from "../componentWarehouse/HudKit";
+import { HudButton, hudButtonClass } from "../componentWarehouse/HudKit";
+import { EmptyLibrary } from "./TeamCard";
 import { SignInCancelled, SignInContext, useSignIn } from "./signIn";
 
 interface PendingSignIn {
@@ -67,22 +65,27 @@ export function SignInGate({ children }: { children: ReactNode }) {
   );
 }
 
-export function SignInPrompt({ title }: { title: string }) {
+const PROMPTS = {
+  friends: { title: "Find coaches", description: "Sign in to add friends and invite them to a match." },
+  match: { title: "Join a match", description: "Sign in to play online." },
+  coach: { title: "Play online", description: "Sign in to add friends or join a match." },
+};
+
+export function SignInPrompt({ purpose }: { purpose: keyof typeof PROMPTS }) {
+  const { onlineAvailable } = useAuth();
   const signIn = useSignIn();
+  const { title, description } = PROMPTS[purpose];
   return (
-    <PageShell width="narrow" className="flex flex-col justify-center">
-      <EmptyState
-        title={title}
-        titleAs="p"
-        action={
-          <HudButton
-            variant="primary"
-            onClick={() => void signIn().catch(() => undefined)}
-          >
-            Sign in
-          </HudButton>
-        }
-      />
-    </PageShell>
+    <EmptyLibrary title={purpose === "coach" && !onlineAvailable ? "Coach" : title}
+      description={onlineAvailable ? description : "Online play is off in this build."}>
+      {onlineAvailable && (
+        <HudButton variant="primary" onClick={() => void signIn().catch(() => undefined)}>
+          Sign in
+        </HudButton>
+      )}
+      <Link to="/" className={hudButtonClass()}>
+        {purpose === "friends" ? "Back to play" : "Local play"}
+      </Link>
+    </EmptyLibrary>
   );
 }

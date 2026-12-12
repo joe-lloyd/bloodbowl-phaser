@@ -6,7 +6,7 @@ test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 async function openFriends(page: Page): Promise<void> {
   await page.goto("/");
-  await page.getByRole("button", { name: /^Friends/ }).click();
+  await page.getByRole("link", { name: /^Friends/ }).click();
   await expect(page).toHaveURL(/\/friends$/);
 }
 
@@ -34,12 +34,19 @@ test("two coaches become friends and one invites the other into a match @online"
     const code = await friendCode(guestPage);
 
     await openFriends(hostPage);
+    await expect(
+      hostPage.getByRole("button", { name: "Send request" })
+    ).toBeDisabled();
     await hostPage.getByLabel("Friend code").fill(code.toLowerCase());
     await hostPage.getByRole("button", { name: "Send request" }).click();
     await expect(hostPage.getByText(/Friend request sent to/)).toBeVisible();
-    await expect(hostPage.getByText(/^Waiting for .* to accept$/)).toBeVisible();
+    await expect(
+      hostPage.getByText("Request sent", { exact: true })
+    ).toBeVisible();
 
-    await expect(guestPage.getByText(/wants to be friends$/)).toBeVisible();
+    await expect(
+      guestPage.getByText("Wants to be friends", { exact: true })
+    ).toBeVisible();
     await shot(guestPage, "guest-request");
     await guestPage.getByRole("button", { name: "Accept" }).click();
 

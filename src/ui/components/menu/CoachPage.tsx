@@ -8,8 +8,8 @@ import { InstallGame } from "../common/InstallGame";
 import { Field, HudButton, hudButtonClass, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { CoachAvatar } from "./MenuNav";
 import { useShell } from "./shellContext";
-import { useSignIn } from "./signIn";
-import { EmptyLibrary, LibraryHeader } from "./TeamCard";
+import { SignInPrompt } from "./SignInGate";
+import { LibraryHeader } from "./TeamCard";
 import "./account.css";
 
 function confirmLinkText(link: ConfirmLink): string {
@@ -126,22 +126,6 @@ function CoachProfile({ user, coach, confirmLink }: {
   );
 }
 
-function SignedOut() {
-  const { onlineAvailable } = useAuth();
-  const signIn = useSignIn();
-  return (
-    <EmptyLibrary title={onlineAvailable ? "Play online" : "Coach"}
-      description={onlineAvailable ? "Sign in to add friends or join a match." : "Online play is off in this build."}>
-      {onlineAvailable && (
-        <HudButton variant="primary" onClick={() => void signIn().catch(() => undefined)}>
-          Sign in
-        </HudButton>
-      )}
-      <Link to="/" className={hudButtonClass()}>Local play</Link>
-    </EmptyLibrary>
-  );
-}
-
 export function CoachPage() {
   const { user, confirmLink, signOut } = useAuth();
   const { coach } = useShell();
@@ -155,7 +139,7 @@ export function CoachPage() {
       <div className="mn-coach-panels">
         {user && coach ? (
           <CoachProfile key={user.uid} user={user} coach={coach} confirmLink={confirmLink} />
-        ) : <SignedOut />}
+        ) : <SignInPrompt purpose="coach" />}
         {isAdminUser(user) && <Workshop />}
       </div>
       <InstallGame />

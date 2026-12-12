@@ -1,0 +1,26 @@
+.mn-invitations { min-width: 0; gap: 0; padding: clamp(14px, 1.8vw, 26px); }
+.mn-invitations h2 { font: 400 clamp(21px, 2vw, 29px)/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-shell .mn-invitations > .hud-slab {
+  padding: 12px 0;
+  gap: 10px;
+  flex-wrap: nowrap;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+.mn-invitations > .hud-slab:last-child { padding-bottom: 0; }
+.mn-shell .mn-invitations > .hud-slab + .hud-slab { border-top: 1px solid var(--edge); }
+.mn-invitations > .hud-slab > span:last-child { flex-wrap: nowrap; flex-direction: row-reverse; }
+.mn-invitations .mn-button { padding-inline: 14px; }
+@media (max-width: 960px) {
+  .mn-invitations .mn-button { padding-inline: 10px; font-size: 15px; }
+  .mn-invitations .mn-avatar { width: 30px; height: 30px; }
+}
+@media (max-width: 370px) {
+  .mn-invitations .mn-avatar { display: none; }
+}
+@media (max-height: 520px) {
+  .mn-invitations { padding: 12px 14px; }
+  .mn-invitations .mn-button { min-height: 36px; }
+  .mn-shell .mn-invitations > .hud-slab { padding-block: 7px; }
+}
