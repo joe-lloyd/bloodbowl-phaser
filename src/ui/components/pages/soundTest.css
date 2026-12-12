@@ -1,0 +1,58 @@
+.mn-sound .mn-library-head {
+  position: sticky;
+  top: 0;
+  background: #0c202df5;
+  margin: 0 -4px 12px;
+  padding: 8px 4px;
+  z-index: 1;
+}
+.mn-sound-levels, .mn-sounds { display: grid; margin-bottom: 20px; }
+.mn-sound-levels { grid-template-columns: 2fr 1fr 1fr; gap: clamp(12px, 3.5vw, 56px); }
+.mn-sound-levels .hud-label { font-size: 15px; letter-spacing: .05em; }
+.mn-sound-levels input { accent-color: var(--mint); min-height: 28px; cursor: pointer; }
+.mn-sounds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; align-items: start; }
+.mn-sound-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 1.25;
+  padding: 12px 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mn-sound-row summary { font-weight: 700; cursor: pointer; }
+.mn-sound-row summary::marker { color: var(--mist); font-size: .75em; }
+.mn-sound-row details p { margin-top: 6px; color: var(--mist); font-size: 15px; }
+.mn-sound-row .mn-button { flex: none; padding-inline: 14px; }
+.mn-sound-row .mn-button span { font-size: 13px; }
+.mn-shell .mn-sound-row .mn-button[aria-pressed=true] {
+  border-color: var(--mint);
+  background: #123733;
+  color: var(--mint);
+}
+@media (max-width: 699px) {
+  .mn-sound .mn-library-head { gap: 5px; }
+  .mn-sound .mn-library-head h1 { font-size: clamp(24px, 7vw, 30px); }
+  .mn-sound .mn-library-head .mn-button { padding-inline: 9px; font-size: 15px; }
+  .mn-sound .mn-tabs { gap: 10px; justify-content: space-between; }
+  .mn-sound .mn-tabs button { font-size: 16px; }
+  .mn-sound-levels { grid-template-columns: 1fr 1fr; gap: 5px 16px; margin-bottom: 6px; }
+  .mn-sound-levels label { gap: 0; }
+  .mn-sound-levels label:first-child { grid-column: span 2; }
+  .mn-sounds { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .mn-sound-row { padding: 8px 12px; font-size: 16px; }
+}
+@media (max-height: 520px) {
+  .mn-library.mn-sound { padding-top: 0; }
+  .mn-sound .mn-library-head { margin-bottom: 4px; }
+  .mn-sound .mn-library-head h1 { font-size: 26px; }
+  .mn-sound .mn-button { min-height: 36px; font-size: 15px; }
+  .mn-sound-levels { margin-bottom: 0; }
+  .mn-sound-levels label { gap: 0; }
+  .mn-sound .mn-tabs { margin-bottom: 9px; }
+  .mn-sound .mn-tabs button { padding-block: 8px; font-size: 16px; }
+  .mn-sound-row { padding: 6px 12px; font-size: 16px; }
+  .mn-sounds { gap: 8px; }
+}

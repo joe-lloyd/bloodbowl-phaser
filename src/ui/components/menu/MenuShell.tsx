@@ -74,7 +74,7 @@ export function MenuShell() {
   const coachName = user ? coach.effectiveName : null;
   const main = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    appSound.setScene("menu");
+    appSound.setScene(pathname === "/music" ? "silent" : "menu");
     if (main.current) main.current.scrollTop = 0;
   }, [pathname]);
   return (

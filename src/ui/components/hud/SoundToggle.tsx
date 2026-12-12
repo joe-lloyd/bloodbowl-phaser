@@ -18,6 +18,14 @@ export const SoundToggle: React.FC = () => {
         />
         Mute sound
       </label>
+      <SoundLevels settings={settings} />
+    </div>
+  );
+};
+
+export function SoundLevels({ settings }: { settings: ReturnType<typeof useSoundSettings> }) {
+  return (
+    <>
       {(["volume", "music", "effects"] as const).map((channel) => {
         const name = { volume: "Master", music: "Music", effects: "Effects" }[
           channel
@@ -42,9 +50,9 @@ export const SoundToggle: React.FC = () => {
           </Field>
         );
       })}
-    </div>
+    </>
   );
-};
+}
 
 export function SoundMenu() {
   const { muted, volume } = useSoundSettings();
