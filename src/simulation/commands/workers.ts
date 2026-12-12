@@ -1,4 +1,16 @@
 import { fork, type ChildProcess } from "node:child_process";
+import type { BuildOptions } from "esbuild";
+
+export const NODE_BUILD = {
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  logLevel: "error",
+  banner: {
+    js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
+  },
+} as const satisfies BuildOptions;
 
 export interface WorkerLaunch {
   entry: string;
@@ -10,7 +22,7 @@ interface WorkerSpawn extends WorkerLaunch {
   count: number;
 }
 
-type AttachWorker = (
+export type AttachWorker = (
   child: ChildProcess,
   finish: () => void,
   fail: (error: Error) => void

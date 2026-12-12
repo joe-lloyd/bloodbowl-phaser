@@ -2,8 +2,7 @@ import type { GameType } from "../../game/variants/gameTypes";
 import * as fs from "node:fs";
 import path from "node:path";
 import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
-import { forkWorkers } from "./workers";
+import { batchProcesses } from "./bundledWorker";
 import type { RosterName } from "../../types/Team";
 import { type Coach } from "../coach";
 import { type JevStats } from "../coaches/jev";
@@ -138,31 +137,24 @@ async function parallelMatches(
   collect: Collect
 ): Promise<void> {
   let next = 0;
-  await forkWorkers(
-    {
-      entry: fileURLToPath(new URL("../cli.ts", import.meta.url)),
-      args: ["batch-worker"],
-      execArgv: ["--single-threaded-gc", "--import", "tsx"],
-      count: Math.min(options.concurrency, plan.length, availableParallelism()),
-    },
-    (child, finish, fail) => {
-      let finished = false;
-      child.on("message", (result: MatchResult | "ready") => {
-        if (result !== "ready") collect(result);
-        const job = plan[next++];
-        if (job) child.send(job);
-        else {
-          finished = true;
-          child.disconnect();
-        }
-      });
-      child.on("exit", (code) => {
-        if (!finished || code !== 0) fail(new Error("Simulation worker exited early"));
-        else finish();
-      });
-      child.send(options);
-    }
-  );
+  const count = Math.min(options.concurrency, plan.length, availableParallelism());
+  await batchProcesses(count, (child, finish, fail) => {
+    let finished = false;
+    child.on("message", (result: MatchResult | "ready") => {
+      if (result !== "ready") collect(result);
+      const job = plan[next++];
+      if (job) child.send(job);
+      else {
+        finished = true;
+        child.disconnect();
+      }
+    });
+    child.on("exit", (code) => {
+      if (!finished || code !== 0) fail(new Error("Simulation worker exited early"));
+      else finish();
+    });
+    child.send(options);
+  });
 }
 
 async function playMatches(
