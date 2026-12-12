@@ -4,7 +4,7 @@ import { fetchCoachTeam } from "../firebase/cloudTeamRepository";
 import { type Team } from "../types/Team";
 import { type CompetitionDoc, type CompetitionEntrant } from "./types";
 
-function viewerOwns(entrant: CompetitionEntrant): boolean {
+export function viewerOwns(entrant: CompetitionEntrant): boolean {
   const viewer = getCurrentUser()?.uid;
   return !viewer || entrant.ownerUid === null || entrant.ownerUid === viewer;
 }

@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type CompetitionDoc,
   competitionPath,
 } from "../../../competition/types";
 import { sendCompetitionInvite } from "../../../firebase/invites";
 import { useFriends } from "../../hooks/useSocial";
-import { HudButton, Section } from "../componentWarehouse/HudKit";
+import { HudButton, Panel } from "../componentWarehouse/HudKit";
 import { FriendInviteList } from "../social/LobbyFriends";
 
 function shareLink(competition: CompetitionDoc): string {
@@ -16,52 +16,57 @@ function shareLink(competition: CompetitionDoc): string {
 }
 
 function CopyLink({ competition }: { competition: CompetitionDoc }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const link = shareLink(competition);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setState("copied");
+    } catch {
+      setState("manual");
+    }
+  }
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <HudButton
-        size="sm"
-        onClick={() => {
-          navigator.clipboard
-            .writeText(shareLink(competition))
-            .then(() => {
-              setCopied(true);
-            })
-            .catch(() => undefined);
-        }}
-      >
-        {copied ? "Link copied" : "Copy link"}
+    <>
+      <HudButton onClick={() => void copy()}>
+        {state === "copied" ? "Link copied" : "Copy sign-up link"}
       </HudButton>
-      <span className="font-hud-body text-hud-sm text-hud-dim">
-        Anyone signed in who opens the link can enter a team.
-        {competition.online?.listed
-          ? " It is also listed under Open for sign-up."
-          : ""}
-      </span>
-    </div>
+      {state === "manual" && (
+        <label>
+          Copy this link to share it
+          <input className="hud-field" readOnly value={link} onFocus={(event) => { event.target.select(); }} />
+        </label>
+      )}
+    </>
   );
 }
 
 export function CompetitionFriendInvites({
   competition,
   uid,
+  children,
 }: {
   competition: CompetitionDoc;
   uid: string;
+  children: ReactNode;
 }) {
   const friends = useFriends(uid).filter(
     (row) =>
       row.kind === "friend" && !competition.participantUids.includes(row.uid)
   );
   return (
-    <Section title="Bring in coaches" bodyClassName="flex flex-col gap-3">
+    <Panel as="section" className="mn-signup-pane">
+      <h2>Invite coaches</h2>
       <CopyLink competition={competition} />
-      <FriendInviteList
-        friends={friends}
-        send={(friend) =>
-          sendCompetitionInvite({ fromUid: uid, toUid: friend.uid, competition })
-        }
-      />
-    </Section>
+      {children}
+      {friends.length > 0 && (
+        <FriendInviteList
+          friends={friends}
+          send={(friend) =>
+            sendCompetitionInvite({ fromUid: uid, toUid: friend.uid, competition })
+          }
+        />
+      )}
+    </Panel>
   );
 }

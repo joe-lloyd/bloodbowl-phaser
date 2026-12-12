@@ -7,13 +7,18 @@ import {
 } from "../../../competition/online";
 import { checkTeamCompatibility } from "../../../competition/rosterRules";
 import type { CompetitionDoc } from "../../../competition/types";
+import { findRosterName } from "../../../data/RosterTemplates";
 import { readSevensRuleset } from "../../../game/rules/sevensRuleset";
 import { readGameType } from "../../../game/variants/gameTypes";
 import type { Team } from "../../../types/Team";
 import { errorText } from "../../errorText";
 import { dismissCompetitionInvites } from "../../../firebase/invites";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { HudButton, Section } from "../componentWarehouse/HudKit";
+import { RosterLineup } from "../common/RosterLineup";
+import { TeamLineup } from "../common/TeamLineup";
+import { useSignIn } from "../menu/signIn";
+import { NewTeamLink } from "../menu/TeamCard";
+import { HudButton, Panel } from "../componentWarehouse/HudKit";
 import { CompetitionFriendInvites } from "./CompetitionFriendInvites";
 import { coachLabel } from "./labels";
 
@@ -54,22 +59,31 @@ function eligibleTeams(competition: CompetitionDoc, library: Team[]): Team[] {
   );
 }
 
+function EntryHelp() {
+  return (
+    <>
+      <p>No eligible teams. You need a team that meets the rules and is free to enter.</p>
+      <NewTeamLink />
+    </>
+  );
+}
+
 function EnterTeam({ competition, uid, onChange, onError }: SignupProps & { uid: string }) {
   const [library] = useTeamLibrary();
   const teams = eligibleTeams(competition, library);
   const [teamId, setTeamId] = useState("");
   const { busy, run } = useAction(onError, onChange);
   const team = teams.find((candidate) => candidate.id === teamId);
-  if (teams.length === 0)
-    return (
-      <p className="font-hud-body text-hud-base text-hud-dim">
-        None of your teams can enter. A team must be legal for these rules, fit
-        the roster profile, and not be playing in another competition.
-      </p>
-    );
+  if (teams.length === 0) return <EntryHelp />;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <select aria-label="Team to enter" value={teamId} onChange={(event) => { setTeamId(event.target.value); }} className="hud-field !w-72">
+    <>
+      {team && <div className="mn-signup-preview mn-anim"><TeamLineup team={team} /></div>}
+      <select
+        aria-label="Team to enter"
+        value={teamId}
+        onChange={(event) => { setTeamId(event.target.value); }}
+        className="hud-field"
+      >
         <option value="" disabled>
           Pick one of your teams…
         </option>
@@ -95,16 +109,18 @@ function EnterTeam({ competition, uid, onChange, onError }: SignupProps & { uid:
       >
         Enter team
       </HudButton>
-    </div>
+    </>
   );
 }
 
 function OrganizerStart({ competition, onChange, onError }: SignupProps) {
   const { busy, run } = useAction(onError, onChange);
-  const places = competition.online?.places ?? 0;
-  const empty = Math.max(0, places - competition.entrants.length);
+  const empty = Math.max(0, (competition.online?.places ?? 0) - competition.entrants.length);
+  const fill = empty === 1 ? "1 computer team will fill the last place."
+    : `${String(empty)} computer teams will fill the remaining places.`;
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <>
+      <p className="mn-signup-fill">{empty > 0 ? `Start now and ${fill}` : "Every place is taken."}</p>
       <HudButton
         variant="primary"
         disabled={busy}
@@ -115,75 +131,92 @@ function OrganizerStart({ competition, onChange, onError }: SignupProps) {
       >
         Start {competition.type}
       </HudButton>
-      <span className="font-hud-body text-hud-sm text-hud-dim">
-        {empty > 0
-          ? `${String(empty)} computer ${empty === 1 ? "team fills the empty place" : "teams fill the empty places"}.`
-          : "Every place is taken."}
-      </span>
-    </div>
+    </>
   );
+}
+
+function SignupArt({ name }: { name: string }) {
+  const roster = findRosterName(name);
+  return roster ? <RosterLineup roster={roster} /> : null;
 }
 
 function SignupList({ competition, uid, organizer, onChange, onError }: SignupProps & { organizer: boolean }) {
   const { busy, run } = useAction(onError, onChange);
+  const places = competition.online?.places ?? 0;
+  const taken = competition.entrants.length;
   return (
-    <ul className="mb-4 flex flex-col gap-2">
-      {competition.entrants.map((entrant) => (
-        <li key={entrant.id} data-testid="signup" className="flex flex-wrap items-center justify-between gap-3 rounded-hud border border-white/15 bg-black/30 px-3 py-2">
-          <span className="font-hud-body text-hud-base text-hud-bone">
-            {entrant.name} <span className="text-hud-dim">({entrant.rosterName}) · {coachLabel(entrant)}</span>
-          </span>
-          {uid && entrant.ownerUid === uid ? (
-            <HudButton size="sm" variant="ghost" disabled={busy} onClick={() => { run(() => leaveCompetition({ competition, uid })); }}>
-              Leave
-            </HudButton>
-          ) : (
-            organizer && (
-              <HudButton size="sm" variant="danger" disabled={busy} onClick={() => { run(() => removeEntrant({ competition, entrantId: entrant.id })); }}>
-                Remove
-              </HudButton>
-            )
-          )}
-        </li>
-      ))}
-    </ul>
+    <Panel as="section" className="mn-signup-list">
+      <header>
+        <h2>{taken} of {places} places taken</h2>
+        <progress aria-label="Places taken" value={taken} max={places} />
+      </header>
+      {taken > 0 && (
+        <ul>
+          {competition.entrants.map((entrant) => (
+            <li key={entrant.id} data-testid="signup" className="mn-anim">
+              <SignupArt name={entrant.rosterName} />
+              <div>
+                <strong>{entrant.name}</strong>
+                <span>{[entrant.rosterName, coachLabel(entrant)].filter(Boolean).join(" · ")}</span>
+              </div>
+              {uid && entrant.ownerUid === uid ? (
+                <HudButton size="sm" variant="ghost" disabled={busy} onClick={() => { run(() => leaveCompetition({ competition, uid })); }}>
+                  Leave
+                </HudButton>
+              ) : (
+                organizer && (
+                  <HudButton size="sm" variant="ghost" disabled={busy} onClick={() => { run(() => removeEntrant({ competition, entrantId: entrant.id })); }}>
+                    Remove
+                  </HudButton>
+                )
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
-function EntryControls(props: SignupProps & { organizer: boolean }) {
-  const { competition, uid, organizer } = props;
-  if (!uid)
-    return (
-      <p className="font-hud-body text-hud-base text-hud-dim">
-        Sign in from the main menu to enter a team.
-      </p>
-    );
-  const entered = competition.participantUids.includes(uid);
-  const full = competition.entrants.length >= (competition.online?.places ?? 0);
+function EntryControls(props: SignupProps & { full: boolean }) {
+  const { uid, full } = props;
+  const signIn = useSignIn();
+  if (full) return <p>Every place is taken.</p>;
+  if (!uid) {
+    return <HudButton variant="primary" onClick={() => void signIn().catch(() => undefined)}>Sign in to enter</HudButton>;
+  }
+  return <EnterTeam {...props} uid={uid} />;
+}
+
+function SignupActions(props: SignupProps & { organizer: boolean; full: boolean }) {
+  const { competition, uid, organizer, full } = props;
+  const entered = uid !== null && competition.participantUids.includes(uid);
+  const showEntry = !entered && !(organizer && full);
   return (
-    <>
-      {!entered && !full && <EnterTeam {...props} uid={uid} />}
-      {organizer && (
-        <div className="mt-4 border-t border-white/10 pt-4">
-          <OrganizerStart {...props} />
-        </div>
+    <div className="mn-signup-actions">
+      {showEntry && (
+        <Panel as="section" className="mn-signup-pane">
+          <h2>Your entry</h2>
+          <EntryControls {...props} />
+        </Panel>
       )}
-    </>
+      {uid && (organizer || entered) && (
+        <CompetitionFriendInvites competition={competition} uid={uid}>
+          {organizer && <OrganizerStart {...props} />}
+        </CompetitionFriendInvites>
+      )}
+    </div>
   );
 }
 
 export function SignupPanel(props: SignupProps) {
   const { competition, uid } = props;
-  const places = competition.online?.places ?? 0;
-  const organizer = !!uid && competition.organizerUid === uid;
-  const inside = organizer || (!!uid && competition.participantUids.includes(uid));
+  const organizer = uid !== null && competition.organizerUid === uid;
+  const full = competition.entrants.length >= (competition.online?.places ?? 0);
   return (
-    <>
-      <Section title={`Sign-ups · ${String(competition.entrants.length)} of ${String(places)} places taken`}>
-        <SignupList {...props} organizer={organizer} />
-        <EntryControls {...props} organizer={organizer} />
-      </Section>
-      {uid && inside && <CompetitionFriendInvites competition={competition} uid={uid} />}
-    </>
+    <div className="mn-signup-layout">
+      <SignupList {...props} organizer={organizer} />
+      <SignupActions {...props} organizer={organizer} full={full} />
+    </div>
   );
 }

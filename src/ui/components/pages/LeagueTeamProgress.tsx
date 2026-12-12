@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type CompetitionDoc } from "../../../competition/types";
+import { viewerOwns } from "../../../competition/teamRefs";
 import { loadTeams } from "../../../game/managers/TeamManager";
 import { canAdvance, mustAdvance } from "../../../game/progression/progression";
 import { hasBlockingPendingDevelopment, type Team } from "../../../types/Team";
@@ -25,7 +26,7 @@ function leagueTeamProgressRows(
   const library = new Map(loadTeams().map((team) => [team.id, team]));
   const rows: LeagueTeamProgressRow[] = [];
   for (const entrant of competition.entrants) {
-    if (entrant.withdrawn) continue;
+    if (entrant.withdrawn || !viewerOwns(entrant)) continue;
     const team = library.get(entrant.teamId);
     if (!team) continue;
     rows.push({
@@ -124,7 +125,9 @@ export function LeagueTeamProgress({
   if (competition.type !== "league") return null;
   const rows = leagueTeamProgressRows(competition);
   if (rows.length === 0) {
-    if (competition.status === "draft" && competition.online) return null;
+    if (competition.status === "draft" && competition.online) {
+      return <p>Your team will appear here once you enter the league.</p>;
+    }
     return <p>No teams from your library are in this league.</p>;
   }
   return (
@@ -138,7 +141,7 @@ export function LeagueTeamProgress({
               className="flex flex-wrap items-center gap-3 rounded-hud border border-white/15 bg-black/30 px-3 py-3"
             >
               <TeamCrest name={team.name} colors={team.colors} size="lg" />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_10rem] wrap-anywhere">
                 <Title level="card" as="h3">
                   {team.name}
                 </Title>
@@ -153,6 +156,7 @@ export function LeagueTeamProgress({
                 <HudButton
                   variant={status.kind === "up-to-date" ? "secondary" : "primary"}
                   size="sm"
+                  className="max-lg:w-full"
                   aria-label={`Progress team: ${team.name}`}
                   onClick={() =>
                     navigate(progressTeamPath(team.id, competition.id))

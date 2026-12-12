@@ -4006,11 +4006,6 @@
       "count": 1
     }
   },
-  "src/ui/components/competition/SignupPanel.tsx": {
-    "no-implicit-coercion": {
-      "count": 2
-    }
-  },
   "src/ui/components/competition/useCompetitionDoc.ts": {
     "no-implicit-coercion": {
       "count": 1
