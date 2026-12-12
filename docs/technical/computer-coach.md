@@ -687,17 +687,22 @@ results. The board asks that rule for each team through `carriesFor`. A
 friendly carries nothing, with or without progression.
 
 `resultStake` in `latePlans.ts` is the chance the rest of the match can still
-change the result. Each side's chance to score once more is its best
-`reachChance` to the ball and on to the end zone in the turns it has left in
-the match. A side needs as many touchdowns as change the result, and each one
-after the first needs a whole drive in the turns that remain. A points format,
-Deathbowl, keeps the stake at 1, because there the hits themselves score.
+change the result. `scoreStake` is the chance anyone scores again, result or
+not. Each side's chance to score once more is its best `reachChance` to the
+ball and on to the end zone in the turns it has left in the match. Between
+drives, with every player off the pitch, it is the best full-pitch reach of the
+side's available squad. A side needs as many touchdowns as change the result,
+and each one after the first needs a whole drive in the turns that remain. A
+points format, Deathbowl, keeps both stakes at 1, because there the hits
+themselves score.
 
-`forTheMatch` in `weights.ts` scales every in-match weight by the stake when
-the planner builds its context. The touchdown, the terms for their carrier and
-the bonuses that clear our carrier's path keep their full value. So do our
-own injury prices, which rest on `ownDown`; the cost of our player going down
-in a block uses `downed`, the stake times `ownDown`.
+`forTheMatch` in `weights.ts` scales every in-match weight by the score stake
+when the planner builds its context, so ball play and defence keep full value
+while a touchdown can still happen, result or not. The touchdown, the terms
+for their carrier and the bonuses that clear our carrier's path keep their
+full value. So do our own injury prices, which rest on `ownDown`; the cost of
+our player going down in a block uses `downed`, the score stake times
+`ownDown`.
 
 `carriedInjuries.ts` adds what a hit is worth next week: one minus the stake,
 times the chance the injury carries over, times the player's worth for a
@@ -705,9 +710,9 @@ missed match. The chance comes from the table that team's injuries use, with
 Stunty, Niggling Injuries, Decay and an unused apothecary. A missed match is
 two halves at the worth the hand-over score fits for a gone player, 0.18
 touchdowns per 100,000 a half. Hard's end-of-turn score counts the same halves
-for players injured for next week, and the final whistle counts them in full.
-When the stake is 0, playouts can only see dice luck on rare injuries, so Hard
-lets the planner answer.
+for players injured for next week, times one minus the result stake, and the
+final whistle counts them in full. When the score stake is 0, playouts can
+only see dice luck on rare injuries, so Hard lets the planner answer.
 
 ### What a Foul trades
 

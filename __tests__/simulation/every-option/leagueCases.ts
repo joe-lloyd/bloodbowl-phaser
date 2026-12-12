@@ -46,18 +46,26 @@ const pronePair: PlayerPlacement[] = [
 const starHit = () =>
   lastTurn({ team1Placements: [HITTER], team2Placements: standingPair });
 
-function scored(subject: HeadlessGame, ours: number, theirs: number) {
+function leading(subject: HeadlessGame, by: number) {
   const { score } = subject.ctx.gameService.getState();
-  score[subject.ctx.teams[0].id] = ours;
-  score[subject.ctx.teams[1].id] = theirs;
+  score[subject.ctx.teams[0].id] = by;
+  score[subject.ctx.teams[1].id] = 0;
   return subject;
 }
 
-function theirTurnToCome(subject: HeadlessGame) {
+function theirTurnsPlayed(subject: HeadlessGame, played: number) {
   const turns = subject.ctx.gameService.captureTurnManagerState();
-  turns.turnCounts[subject.ctx.teams[1].id] = 5;
+  turns.turnCounts[subject.ctx.teams[1].id] = played;
   subject.ctx.gameService.restoreTurnManagerState(turns);
   return subject;
+}
+
+const theirTurnToCome = (subject: HeadlessGame) => theirTurnsPlayed(subject, 5);
+
+function fifthTurnOfSecondHalf(subject: HeadlessGame) {
+  subject.ctx.gameService.seedTurnCounts(5);
+  subject.ctx.gameService.getState().turn.isHalf2 = true;
+  return theirTurnsPlayed(subject, 4);
 }
 
 const anyHit = (subject: HeadlessGame) => ({
@@ -122,7 +130,7 @@ const CASES: OptionCase[] = [
     board: () =>
       league(
         theirTurnToCome(
-          scored(
+          leading(
             lastTurn({
               team1Placements: [{ ...HITTER, x: 4, y: 5 }],
               team2Placements: [
@@ -130,12 +138,34 @@ const CASES: OptionCase[] = [
                 at(1, [5, 6], { stats: { ST: 3, AV: 8 } }),
               ],
             }),
-            1,
-            0
+            1
           )
         )
       ),
     wants: hits(0),
+  },
+  {
+    name: "chases their carrier toward a touchdown that cannot change the result",
+    board: () =>
+      league(
+        leading(
+          fifthTurnOfSecondHalf(
+            board({
+              turn: 5,
+              team1Placements: [at(0, [17, 5], { stats: { MA: 6 } })],
+              team2Placements: [
+                at(0, [8, 5], { hasBall: true, stats: { MA: 6 } }),
+              ],
+            })
+          ),
+          2
+        )
+      ),
+    wants: (subject) => ({
+      type: "declare-action",
+      playerId: ourId(subject, 0),
+      action: "move",
+    }),
   },
   {
     name: "keeps a 250,000 star out of an uphill hit on a lineman on the last turn of a league match",

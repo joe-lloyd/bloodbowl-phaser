@@ -6,6 +6,12 @@ import {
 } from "../../scripts/coach/policy-lab/fixtures";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { SkillType } from "../../src/types/Skills";
+import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { GamePhase } from "../../src/types/GameState";
+import { RosterName } from "../../src/types/Team";
+import { readBoard } from "../../src/simulation/ai/board";
+import { resultStake, scoreStake } from "../../src/simulation/ai/latePlans";
+import { createComputerTeam } from "../fixtures/computerTeam";
 
 type Game = Parameters<typeof coachStep>[0];
 type Coach = Parameters<typeof coachStep>[1];
@@ -292,5 +298,25 @@ describe("late-half scoring and preservation", () => {
       type: "declare-action",
       action: "block",
     });
+  });
+});
+
+describe("the stake between drives, with every player off the pitch", () => {
+  it.each([
+    { when: "before the first kick-off", half2: false, played: 0, stakes: [1, 1] },
+    { when: "after the last turn of the match", half2: true, played: 6, stakes: [0, 0] },
+  ])("$when reads the result and score stakes as $stakes", ({ half2, played, stakes }) => {
+    const game = new HeadlessGame({
+      seed: 1,
+      startingPhase: GamePhase.SETUP,
+      teams: [
+        createComputerTeam({ rosterName: RosterName.HUMAN, name: "Home", primaryColour: 1, advancementMode: "advanced-league" }),
+        createComputerTeam({ rosterName: RosterName.ORC, name: "Away", primaryColour: 2, advancementMode: "advanced-league" }),
+      ],
+    });
+    game.ctx.gameService.seedTurnCounts(played);
+    game.ctx.gameService.getState().turn.isHalf2 = half2;
+    const board = readBoard(game, game.ctx.teams[0].id);
+    expect([board.ours.length, resultStake(board), scoreStake(board)]).toEqual([0, ...stakes]);
   });
 });

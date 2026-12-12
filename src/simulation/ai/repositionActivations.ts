@@ -49,7 +49,7 @@ import {
   injuryRiskValue,
   nextTurnReach,
   opponentCanScore,
-  resultStake,
+  scoreStake,
 } from "./latePlans";
 
 const CHASE_STEP = 0.5;
@@ -494,7 +494,7 @@ function chaseRoute({ c, player, routes, held }: ChaseArgs): Reposition | null {
   const target = chaseTarget(c, player);
   if (!target) return null;
   const now = distance(player.gridPosition, target);
-  const square = CHASE_STEP * resultStake(board);
+  const square = CHASE_STEP * scoreStake(board);
   let best: Reposition | null = null;
   for (const route of routes.values()) {
     if (board.marks.getUint8(key(route.to)) > 0) continue;

@@ -1,6 +1,6 @@
 import { type FieldPlayer as Player } from "./board";
 import { blockFaces } from "./wrestle";
-import { hasTackleZone } from "../../types/Player";
+import { type Player as RosterPlayer, hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { playerValue } from "../../types/Team";
 import { rushAllowance } from "../../game/skills/movement";
@@ -20,7 +20,7 @@ import { memoOn, serialOf } from "./boardMemo";
 import { GameConfig } from "../../config/GameConfig";
 import { GamePhase } from "../../types/GameState";
 import { activeRules } from "../../game/variants/activeMatch";
-import { lastingWorth, lossScale, priceScale } from "./playerWorth";
+import { lastingWorth, lossScale, priceScale, squad } from "./playerWorth";
 import { rushTarget } from "./routeRules";
 import type { Route } from "./routes";
 import type { Context } from "./activationContext";
@@ -28,7 +28,7 @@ import type { Available } from "./activations";
 
 const validator = new BlockValidator();
 
-export const nextTurnReach = (player: Player) =>
+export const nextTurnReach = (player: RosterPlayer) =>
   player.stats.MA + rushAllowance(player);
 
 export function opponentCanScore(board: Board): boolean {
@@ -66,20 +66,23 @@ interface Side {
 const stakes = memoOn<number>();
 
 export const resultStake = (board: Board): number =>
-  stakes(board, "stake", () => stakeOf(board));
+  stakes(board, "result", () => stakeOf(board, board.lead));
 
-function stakeOf(board: Board): number {
+export const scoreStake = (board: Board): number =>
+  stakes(board, "score", () => stakeOf(board, 0));
+
+function stakeOf(board: Board, lead: number): number {
   const [rival] = board.rivals;
   if (!rival || activeRules().format.result === "points") return 1;
   const ours = changeChance(board, {
     team: board.us,
     players: board.ours,
-    ahead: board.lead,
+    ahead: lead,
   });
   const theirs = changeChance(board, {
     team: rival.team.id,
     players: board.theirs,
-    ahead: -board.lead,
+    ahead: -lead,
   });
   return 1 - (1 - ours) * (1 - theirs);
 }
@@ -87,6 +90,7 @@ function stakeOf(board: Board): number {
 function changeChance(board: Board, side: Side): number {
   if (side.ahead > 0) return 0;
   const turns = turnsToPlay(board, side.team);
+  if (side.players.length === 0) return nextDrives(board, side, turns);
   let chance = bestReach(board, side, {
     steps: (p) => scoringSteps(board, side.team, p),
     turns,
@@ -96,6 +100,21 @@ function changeChance(board: Board, side: Side): number {
       steps: () => board.goalScale,
       turns: turns - more,
     });
+  return chance;
+}
+
+function nextDrives(board: Board, side: Side, turns: number): number {
+  const drive = (left: number) =>
+    left <= 0
+      ? 0
+      : Math.max(
+          0,
+          ...squad(board, side.team).map((p) =>
+            reachChance(board, p, { left: board.goalScale, turns: left })
+          )
+        );
+  let chance = drive(turns);
+  for (let more = 1; more < -side.ahead; more++) chance *= drive(turns - more);
   return chance;
 }
 
@@ -183,7 +202,7 @@ export function lateMoveValue({
 
 export function reachChance(
   board: Board,
-  player: Player,
+  player: RosterPlayer,
   { left, turns }: { left: number; turns: number }
 ): number {
   const walked = turns * player.stats.MA;
@@ -200,7 +219,7 @@ export function reachesGoal(board: Board, carrier: Player): number {
   return reachChance(board, carrier, { left, turns: 1 });
 }
 
-function rushChance(board: Board, player: Player): number {
+function rushChance(board: Board, player: RosterPlayer): number {
   return d6(rushTarget(board, player));
 }
 

@@ -32,7 +32,7 @@ export function matchTurnsLeft(board: Board): number {
   return board.half2 ? left : left + half;
 }
 
-const squad = (board: Board, teamId = board.us): Player[] =>
+export const squad = (board: Board, teamId = board.us): Player[] =>
   (board.gs.getTeam(teamId)?.players ?? []).filter((p) =>
     PLAYING.has(p.status)
   );

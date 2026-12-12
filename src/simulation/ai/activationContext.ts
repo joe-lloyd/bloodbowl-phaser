@@ -15,7 +15,7 @@ import { type Route, routesFor, withTeamReroll } from "./routes";
 import { type FoundRoute } from "./foundRoute";
 import { type Weights, forTheMatch } from "./weights";
 import type { Available, Tier } from "./activations";
-import { canStillScore, resultStake } from "./latePlans";
+import { canStillScore, scoreStake } from "./latePlans";
 import { type Removal, removalOf } from "./threatTargets";
 import { clockFactor } from "./playerWorth";
 
@@ -61,7 +61,7 @@ export function context({
   available,
   skillPlans = true,
 }: ContextArgs): Context {
-  const stake = resultStake(board);
+  const stake = scoreStake(board);
   const w = forTheMatch(base, stake);
   const teamReroll = board.gs.getRerollArbiter().teamRerollAvailable(board.us);
   const spareReroll = teamReroll && board.rerolls > board.turnsLeft;

@@ -32,7 +32,7 @@ import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo"
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
-import { resultStake } from "./latePlans";
+import { scoreStake } from "./latePlans";
 
 export interface SearchBudget {
   samples: number;
@@ -680,7 +680,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
       openTurn(search.environment, game);
       if (
         point.phase !== GamePhase.PLAY ||
-        resultStake(readBoard(game, point.teamId)) === 0
+        scoreStake(readBoard(game, point.teamId)) === 0
       )
         return search.policy.choose(context);
       if (point.pending) return answerSearch(context, search);
