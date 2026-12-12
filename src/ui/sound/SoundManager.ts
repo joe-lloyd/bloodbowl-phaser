@@ -1,6 +1,6 @@
 import { Score, type Scene } from "./Score";
 import { type PlaybackUnit, sample } from "./synth";
-import { actionSound, SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
+import { classicSound, SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
 import { outputGain, soundSettings } from "./settings";
 import { loadAudio } from "../../boundary/audio";
 
@@ -192,7 +192,7 @@ function button(event: MouseEvent) {
   )
     return;
   if (soundSettings.get().muted || location.pathname === "/music") return;
-  appSound.playSample(actionSound("tap"));
+  appSound.playSample(classicSound("tap"));
 }
 
 export function mountAudio() {

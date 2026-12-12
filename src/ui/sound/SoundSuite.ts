@@ -11,7 +11,6 @@ import { isThrownIn3D } from "../dice/thrownDice";
 type Unsubscribe = () => void;
 
 const PRIORITY_LOCK_MS = 600;
-const DICE_SOUNDS = new Set<SoundName>(["diceRoll", "twoDice", "threeDice"]);
 
 export class SoundSuite {
   private unsubs: Unsubscribe[] = [];
@@ -55,6 +54,7 @@ export class SoundSuite {
     this.bind(GameEventNames.PlayerCasualtyInflicted, (data) =>
       data.cause === "special" || data.cause === "foul" ? "foul" : "koInjury"
     );
+    this.bind(GameEventNames.PlayerCasualtyInflicted, () => "casualty");
     this.bind(GameEventNames.DriveEnded, (data) =>
       data.reason === "halftime" ? "endOfHalf" : null
     );
@@ -173,9 +173,6 @@ export class SoundSuite {
     const variant =
       entry.samples[Math.floor(Math.random() * entry.samples.length)] ??
       entry.samples[0];
-    this.manager.playSample(variant, {
-      fallback: entry,
-      rate: DICE_SOUNDS.has(name) ? 0.94 + Math.random() * 0.12 : 1,
-    });
+    this.manager.playSample(variant, { fallback: entry });
   }
 }
