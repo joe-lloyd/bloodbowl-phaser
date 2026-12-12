@@ -4607,29 +4607,6 @@
       "count": 1
     }
   },
-  "src/ui/components/pages/TournamentBracket.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "react/only-export-components": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 2
-    }
-  },
   "src/ui/components/shared/AdvancementForm.tsx": {
     "complexity": {
       "count": 1
