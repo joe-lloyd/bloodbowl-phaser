@@ -4081,10 +4081,10 @@
   },
   "src/ui/components/hud/BlockDiceDialog.tsx": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
-      "count": 3
+      "count": 2
     },
     "max-statements": {
       "count": 1
@@ -4093,7 +4093,7 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     },
     "react/immutability": {
       "count": 3
@@ -4124,11 +4124,6 @@
       "count": 2
     },
     "max-statements": {
-      "count": 1
-    }
-  },
-  "src/ui/components/hud/DiceTray.tsx": {
-    "no-implicit-coercion": {
       "count": 1
     }
   },

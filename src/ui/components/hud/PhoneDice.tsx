@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { trayValues, type Queued } from "./diceTrayController";
-import { diceTrayStage } from "./diceTrayStage";
+import { BlockDieMark, FlatDice } from "./BlockTray";
+import { type Queued } from "./diceTrayController";
+import { diceTrayStage, showingBlock } from "./diceTrayStage";
 import { RollBanner } from "./RollBanner";
 
 export function PhoneDice({
@@ -24,20 +25,19 @@ export function PhoneDice({
         data-testid="dice-tray"
         aria-hidden={!current}
         data-dice={diceTrayStage(current)}
-        className={`phone-dice hud-slab pointer-events-none absolute z-[110] flex flex-col overflow-hidden transition-opacity duration-200 [&_*]:!pointer-events-none ${
+        className={`phone-dice hud-slab pointer-events-none absolute z-[110] flex flex-col overflow-hidden transition-opacity duration-200 ${
           current ? "opacity-100" : "opacity-0"
         }`}
         style={{ borderTop: color ? `3px solid ${color}` : undefined }}
       >
         <div className="relative h-[84px] w-full bg-[radial-gradient(ellipse_at_50%_80%,rgba(44,48,57,0.7),transparent_70%)]">
-          <div ref={host} data-testid="dice-tray-dice" className="h-full w-full" />
+          <div ref={host} data-testid="dice-tray-dice" className={`h-full w-full ${showingBlock(current) ? "pointer-events-auto" : ""}`} />
+          <BlockDieMark roll={current} />
           {current?.settled && current.failed !== undefined && (
-            <p className="absolute inset-0 flex items-center justify-center gap-2 font-hud-display text-hud-xl text-hud-bone">
-              {(current.labels ?? trayValues(current)).join(" · ")}
-            </p>
+            <FlatDice roll={current} eventBus={eventBus} {...(color ? { color } : {})} />
           )}
         </div>
-        <PhoneCaption current={current} />
+        {!showingBlock(current) && <PhoneCaption current={current} />}
         <RollBanner eventBus={eventBus} phone />
       </div>
     </>

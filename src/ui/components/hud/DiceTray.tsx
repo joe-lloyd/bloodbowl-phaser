@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { GameEventNames } from "../../../types/events";
+import { BlockDieMark, FlatDice } from "./BlockTray";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
-import { diceTrayStage } from "./diceTrayStage";
+import { diceTrayStage, showingBlock } from "./diceTrayStage";
 import { PhoneDice } from "./PhoneDice";
-import { DiceTrayController, trayValues, type Queued } from "./diceTrayController";
+import { DiceTrayController, type Queued } from "./diceTrayController";
 export function DiceTray({ eventBus }: { eventBus: EventBus }) {
   const host = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<Queued | null>(null);
@@ -59,6 +59,10 @@ function DiceTrayView({
     </div>
   );
 }
+function trayCaption(current: Queued | null) {
+  return current?.settled ? current.result : current?.title;
+}
+
 function DiceTrayHeader({
   current,
   color,
@@ -86,62 +90,8 @@ function DiceTrayHeader({
           current?.settled ? "text-hud-bone" : "text-hud-dim"
         }`}
       >
-        {current?.settled ? current.result : current?.title}
+        {showingBlock(current) ? null : trayCaption(current)}
       </span>
-    </div>
-  );
-}
-
-function FlatDice({
-  roll,
-  color,
-  onPick,
-}: {
-  roll: Queued;
-  color?: string;
-  onPick: (index: number) => void;
-}) {
-  const face =
-    "flex min-w-[56px] items-center justify-center rounded-hud border-2 px-2 py-3 font-hud-label text-hud-lg font-bold text-hud-bone";
-  return (
-    <div className="pointer-events-auto absolute inset-0 flex flex-col items-center justify-center gap-3 bg-hud-ink px-3">
-      <div className="flex flex-wrap justify-center gap-2">
-        {roll.labels
-          ? roll.labels.map((label, index) => (
-              <button
-                key={index}
-                type="button"
-                data-flat-die
-                onClick={() => {
-                  onPick(index);
-                }}
-                className={`${face} ${
-                  roll.chosen === undefined || roll.chosen === index
-                    ? ""
-                    : "opacity-40"
-                } ${roll.chosen === index ? "ring-2 ring-hud-gold" : ""}`}
-                style={{ borderColor: color }}
-              >
-                {label}
-              </button>
-            ))
-          : trayValues(roll).map((value, index) => (
-              <span
-                key={index}
-                data-flat-die
-                className={face}
-                style={{ borderColor: color }}
-              >
-                {value}
-              </span>
-            ))}
-      </div>
-      <p
-        {...(roll.failed === undefined ? {} : { title: roll.failed })}
-        className="max-w-full truncate text-hud-xs text-hud-dim"
-      >
-        3D dice unavailable: {roll.failed}
-      </p>
     </div>
   );
 }
@@ -157,7 +107,7 @@ function DiceTrayBody({
   eventBus: EventBus;
   color?: string;
 }) {
-  const pickable = !!current?.block && current.settled;
+  const pickable = showingBlock(current);
   return (
     <div className="relative">
       <div
@@ -165,13 +115,12 @@ function DiceTrayBody({
         data-testid="dice-tray-dice"
         className={`h-[220px] w-full bg-[radial-gradient(ellipse_at_50%_85%,rgba(44,48,57,0.6),transparent_70%)] ${pickable ? "pointer-events-auto" : ""}`}
       />
+      <BlockDieMark roll={current} />
       {current?.settled && current.failed !== undefined && (
         <FlatDice
           roll={current}
           {...(color === undefined ? {} : { color: color })}
-          onPick={(index) => {
-            eventBus.emit(GameEventNames.UI_BlockDieClicked, { index });
-          }}
+          eventBus={eventBus}
         />
       )}
     </div>

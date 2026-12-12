@@ -20,11 +20,24 @@ function diamond(scene: Phaser.Scene, fill: { color: number; alpha: number }): P
   return scene.add.polygon(0, 0, [w / 2, 0, w, h / 2, w / 2, h, 0, h / 2], fill.color, fill.alpha);
 }
 
-export function drawTargetTile(scene: Phaser.Scene, square: GridPosition, tone: TargetTone): Tile {
-  const centre = gridToPixel(square.x, square.y);
+export function tileOutline(scene: Phaser.Scene, color: number) {
+  return diamond(scene, { color, alpha: 0 }).setStrokeStyle(3, color, 0.95);
+}
+
+function targetSurface(scene: Phaser.Scene, tone: TargetTone) {
   const casing = diamond(scene, { color: CASING, alpha: 0 }).setStrokeStyle(6, CASING, 0.45);
   const face = diamond(scene, { color: COLOR[tone], alpha: FILL[tone] }).setStrokeStyle(3, COLOR[tone], 1);
-  const tile = scene.add.container(centre.x, centre.y, [casing, face]);
+  return { tile: scene.add.container(0, 0, [casing, face]), face };
+}
+
+export function looseBallTile(scene: Phaser.Scene): Tile {
+  return targetSurface(scene, "ball").tile.setScale(0.69).setAlpha(0.68);
+}
+
+export function drawTargetTile(scene: Phaser.Scene, square: GridPosition, tone: TargetTone): Tile {
+  const centre = gridToPixel(square.x, square.y);
+  const { tile, face } = targetSurface(scene, tone);
+  tile.setPosition(centre.x, centre.y);
   if (prefersReducedMotion()) return tile;
   tile.setAlpha(0).setScale(ENTER_SCALE[tone]);
   scene.tweens.add({ targets: tile, alpha: 1, scale: 1, duration: ENTER_MS, ease: "Back.easeOut" });

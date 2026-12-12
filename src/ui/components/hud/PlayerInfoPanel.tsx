@@ -273,7 +273,7 @@ function PlayerChip({
           {player.positionName}
         </span>
       </span>
-      <span className="flex flex-wrap gap-x-2 font-hud-label text-hud-xs font-semibold leading-tight text-hud-dim">
+      <span className="phone-stats flex flex-wrap gap-x-2 font-hud-label text-hud-xs font-semibold leading-tight text-hud-dim">
         {[
           ["MA", ma],
           ["ST", player.stats.ST],
@@ -342,7 +342,7 @@ function PhonePlayerPanels({ subjects, renderPanel }: PhonePlayerPanelsProps) {
   } = subjects;
   const cardPlayer = chipOpened ? selectedPlayer : hoveredPlayer;
   return (
-    <div className="flex flex-col items-start self-start empty:hidden">
+    <div className="phone-player flex flex-col items-start empty:hidden">
       {selectedPlayer && (
         <PlayerChip
           player={selectedPlayer}

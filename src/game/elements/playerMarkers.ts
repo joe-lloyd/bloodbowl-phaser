@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { tileOutline } from "./targetTile";
 
 const RING = { w: 66, h: 30 };
 
@@ -22,13 +23,7 @@ function ring(
 
 export function playerRings(scene: Phaser.Scene) {
   const shadow = scene.add.ellipse(0, 0, 44, 18, 0x000000, 0.35);
-  const teamTurnBorder = ring(scene, {
-    width: RING.w,
-    height: RING.h,
-    stroke: 2,
-    color: 0xffffff,
-    alpha: 0.4,
-  });
+  const teamTurnBorder = tileOutline(scene, 0xffffff).setVisible(false);
   const selectionRing = ring(scene, {
     width: RING.w + 6,
     height: RING.h + 3,
@@ -41,13 +36,7 @@ export function playerRings(scene: Phaser.Scene) {
     stroke: 3,
     color: 0xff3b30,
   });
-  const carrierMarker = ring(scene, {
-    width: RING.w - 10,
-    height: RING.h - 5,
-    stroke: 3,
-    color: 0xffc83a,
-    alpha: 0.95,
-  });
+  const carrierMarker = tileOutline(scene, 0xffc83a).setScale(0.75).setVisible(false);
   return {
     shadow,
     teamTurnBorder,
@@ -94,7 +83,7 @@ function carrierBadge(
   headY: number
 ): Phaser.GameObjects.Container {
   const marker = scene.add.container(0, headY - 18);
-  const disc = scene.add.circle(0, 0, 10, 0x140c08, 0.85);
+  const disc = scene.add.rectangle(0, 0, 21, 17, 0x140c08, 0.85);
   disc.setStrokeStyle(2, 0xffc83a);
   const leather = scene.add.ellipse(0, 0, 13, 8, 0x8b4513);
   leather.setStrokeStyle(1, 0x2a1408);
@@ -129,20 +118,4 @@ export function playerStatusMarkers(
   stunnedMarker.setVisible(false);
   owner.add(stunnedMarker);
   return { distractedMarker, frogMarker, carrierBadge: badge, stunnedMarker };
-}
-
-export function playerNumber(
-  scene: Phaser.Scene,
-  number: number
-): Phaser.GameObjects.Text {
-  const text = scene.add.text(0, 10, number.toString(), {
-    fontFamily: "Georgia, serif",
-    fontSize: "12px",
-    color: "#ffffff",
-    fontStyle: "bold",
-    stroke: "#000000",
-    strokeThickness: 3,
-  });
-  text.setOrigin(0.5, 0);
-  return text;
 }

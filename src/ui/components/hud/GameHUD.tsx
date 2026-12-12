@@ -365,13 +365,23 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             <KickoffEventOverlay eventBus={eventBus} />
           </>
         }
-        bottomLeft={<PlayerInfoPanel eventBus={eventBus} phone />}
         bottomRight={
           <>
             <SetupControls eventBus={eventBus} compact />
-            <div className="flex w-fit max-w-full min-h-0 flex-col items-end [&:has(>[data-testid=decision-dock]:not(:empty))]:w-full [&:has([data-decision-dialog])_.decision-actions]:hidden">
+            <div
+              className="phone-bottom-bar fixed left-1/2 flex w-max max-w-[96vw] -translate-x-1/2 pointer-events-none z-[55]"
+              data-hud-panels=""
+            >
+              <MovePlanBar
+                eventBus={eventBus}
+                phase={turnData.phase}
+                activeTeamId={turnData.activeTeamId}
+              />
+            </div>
+            <div className="phone-commands flex w-fit max-w-full min-h-0 flex-col items-end [&:has(>[data-testid=decision-dock]:not(:empty))]:w-full [&:has([data-decision-dialog])_.decision-actions]:hidden">
+              <PlayerInfoPanel eventBus={eventBus} phone />
               {decisionDock}
-              <div className="decision-actions flex w-fit min-w-[112px] flex-col items-end gap-2">
+              <div className="decision-actions relative flex w-fit min-w-[112px] flex-col items-end gap-2">
                 <PlayerActionMenu
                   eventBus={eventBus}
                   turnData={turnData}
@@ -445,16 +455,6 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             </div>
             <div className="phone-notice-bar absolute left-1/2 -translate-x-1/2 pointer-events-none z-40">
               <PhoneNotice eventBus={eventBus} />
-            </div>
-            <div
-              className="phone-bottom-bar absolute left-1/2 flex w-max max-w-[96vw] -translate-x-1/2 pointer-events-none z-[55]"
-              data-hud-panels=""
-            >
-              <MovePlanBar
-                eventBus={eventBus}
-                phase={turnData.phase}
-                activeTeamId={turnData.activeTeamId}
-              />
             </div>
             {takeovers}
           </>

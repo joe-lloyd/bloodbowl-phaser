@@ -81,6 +81,7 @@ export interface BlockGameEvents {
 
 export interface BlockUIEvents {
   [GameEventNames.UI_BlockResultSelected]: {
+    index: number;
     attackerId: string;
     defenderId: string;
     result: BlockResult;

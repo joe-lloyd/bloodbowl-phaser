@@ -31,7 +31,7 @@ export function useInfoSubjects(eventBus: EventBus, phone: boolean) {
     setHoveredCrew(null);
   };
   useEventBus(eventBus, GameEventNames.UI_ShowPlayerInfo, (player) => {
-    setHoveredPlayer(player);
+    if (!phone || player.id !== selectedPlayer?.id) setHoveredPlayer(player);
     setHoveredCrew(null);
   });
   useEventBus(eventBus, GameEventNames.UI_ShowInfo, (subject) => {
@@ -46,6 +46,7 @@ export function useInfoSubjects(eventBus: EventBus, phone: boolean) {
   useEventBus(eventBus, GameEventNames.UI_HidePlayerInfo, clearHover);
   useEventBus(eventBus, GameEventNames.TurnStarted, clearHover);
   useEventBus(eventBus, GameEventNames.PlayerSelected, (data) => {
+    clearHover();
     setSelectedPlayer(data.player);
     setChipOpened(false);
   });

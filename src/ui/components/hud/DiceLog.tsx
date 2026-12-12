@@ -262,6 +262,15 @@ export const DiceLog: React.FC<DiceLogProps> = ({ eventBus }) => {
   useEventBus(eventBus, GameEventNames.PassFumbled, (data) => {
     locateBall(data.bouncePosition);
   });
+  const blockFaces = React.useRef(new Map<string, string>());
+  useEventBus(eventBus, GameEventNames.BlockDiceRolled, ({ results }) => {
+    blockFaces.current = new Map(results.map(({ type, label }) => [type, label]));
+  });
+  useEventBus(eventBus, GameEventNames.DecisionResolved, ({ type, result }) => {
+    if (type !== "block-dice" || !result) return;
+    const label = blockFaces.current.get(result);
+    if (label) pushLogEntry({ category: "info", headline: `Selected · ${label}` });
+  });
   useEventBus(eventBus, GameEventNames.UI_GameLog, (description) => {
     pushLogEntry({ category: "kickoff", headline: description });
   });

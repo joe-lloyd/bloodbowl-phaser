@@ -18,7 +18,6 @@ import { layeredArt, lookTextureKey } from "../presentation/layered/layeredModel
 import { appearanceOf } from "../names/playerIdentity";
 import { playerBoxOf } from "../rules/playerLocation";
 import {
-  playerNumber,
   playerRings,
   playerStatusMarkers,
 } from "./playerMarkers";
@@ -107,7 +106,6 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.figure = scene.add.container(0, 0);
     this.add(this.figure);
     this.buildFigure();
-    this.add(playerNumber(scene, player.number));
     this.markers = playerStatusMarkers(scene, this, this.headY);
     this.setSize(56, 80);
     this.setDepth(this.depthNow());

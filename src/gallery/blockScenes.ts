@@ -53,7 +53,10 @@ export const everyReroll =
   (next: Opener): Opener =>
   (fx) => {
     fx.team1.rerolls = 2;
-    sides(fx).attacker.skills.push(
+    const { attacker, defender } = sides(fx);
+    defender.skills.push(getSkill(SkillType.WRESTLE));
+    attacker.skills.push(
+      getSkill(SkillType.BLOCK),
       getSkill(SkillType.PRO),
       getSkill(SkillType.BRAWLER)
     );

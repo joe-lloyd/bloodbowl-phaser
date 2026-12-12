@@ -86,6 +86,7 @@ export class DiceTrayController {
     this.eventBus.on(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.on(GameEventNames.BlockDiceRolled, this.onBlockRolled);
     this.eventBus.on(GameEventNames.DecisionResolved, this.onResolved);
+    this.eventBus.on(GameEventNames.UI_BlockResultSelected, this.onPicked);
     this.eventBus.on(GameEventNames.UI_BlockRollCancelled, this.onCancelled);
   }
   stop(): void {
@@ -93,6 +94,7 @@ export class DiceTrayController {
     this.eventBus.off(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.off(GameEventNames.BlockDiceRolled, this.onBlockRolled);
     this.eventBus.off(GameEventNames.DecisionResolved, this.onResolved);
+    this.eventBus.off(GameEventNames.UI_BlockResultSelected, this.onPicked);
     this.eventBus.off(GameEventNames.UI_BlockRollCancelled, this.onCancelled);
     this.generation++;
     this.release?.();
@@ -259,15 +261,24 @@ export class DiceTrayController {
     this.resolveShown(result);
   };
 
+  private onPicked = ({ index }: { index: number }) => {
+    if (!this.shown?.settled || !this.shown.block?.[index]) return;
+    this.markDie(index);
+  };
+
+  private markDie(index: number) {
+    if (!this.shown) return;
+    this.shown.chosen = index;
+    if (!this.shown.settled) return;
+    this.throwing?.mark(index >= 0 ? index : null);
+    this.setCurrent({ ...this.shown });
+  }
+
   private resolveShown = (result: string | undefined) => {
     if (!this.shown?.block) return;
-    const index = result ? this.shown.block.indexOf(result) : -1;
-
-    this.shown.chosen = index;
-    if (this.shown.settled) {
-      this.throwing?.mark(index >= 0 ? index : null);
-      this.setCurrent({ ...this.shown });
-    }
+    const { block, chosen } = this.shown;
+    if (chosen === undefined || block[chosen] !== result)
+      this.markDie(result ? block.indexOf(result) : -1);
     if (!this.release) {
       this.shown.endAfterMs = CHOSEN_MS;
       return;
