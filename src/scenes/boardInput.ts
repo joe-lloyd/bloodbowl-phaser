@@ -25,20 +25,30 @@ export function wirePointerInput(scene: GameScene): void {
         scene.onBackgroundClick();
     });
 
+  let lastGround: { x: number; y: number } | null = null;
+  scene.input.on("gameout", () => {
+    lastGround = null;
+    gameplay().lastHoverGrid = null;
+    pitch().clearLayer("ground_label");
+    pitch().clearHover();
+  });
   scene.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
     if (pointer.wasTouch) return;
 
     if (!pointer.isDown) scene.raisePlayerAt(pointer.worldX, pointer.worldY);
+    const gridPos = pitch().worldToGrid(pointer.worldX, pointer.worldY);
     if (scene.isSetupActive) {
-      const gridPos = pitch().worldToGrid(pointer.worldX, pointer.worldY);
       if (isOnPitch(gridPos)) {
         pitch().highlightHoverSquare(gridPos.x, gridPos.y);
       } else {
         pitch().clearHover();
       }
-      return;
+    } else {
+      gameplay().handlePointerMove(pointer, scene.isSetupActive);
     }
-    gameplay().handlePointerMove(pointer, scene.isSetupActive);
+    if (lastGround?.x === gridPos.x && lastGround.y === gridPos.y) return;
+    lastGround = gridPos;
+    scene.pitch.inspectGround(gridPos, venue.benches);
   });
 
   scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -63,6 +73,7 @@ export function wireTouchInput(scene: GameScene): TouchController {
 
   const touch = new TouchController(scene, camera, {
     tap: (at) => {
+      pitch().clearLayer("ground_label");
       const square = pitch().worldToGrid(at.worldX, at.worldY);
       if (!isOnPitch(square) && !gameplay().passesAtWall(square))
         scene.onBackgroundClick();
@@ -76,8 +87,12 @@ export function wireTouchInput(scene: GameScene): TouchController {
     },
     showCard: (at) => {
       const player = gameplay().playerAtPoint(at);
-      if (player) scene.eventBus.emit(GameEventNames.UI_ShowPlayerInfo, player);
-      return player !== null;
+      if (player) {
+        scene.eventBus.emit(GameEventNames.UI_ShowPlayerInfo, player);
+        return true;
+      }
+      const square = pitch().worldToGrid(at.worldX, at.worldY);
+      return scene.pitch.inspectGround(square, scene.venue.benches, true);
     },
     startRoute: (at) => !scene.isSetupActive && gameplay().startRouteDrag(at),
     routeTo: (at) => {

@@ -356,10 +356,9 @@ export class GameplayInteractionController {
         this.lastHoverGrid = { x: gridX, y: gridY };
         this.onSquareHovered(gridX, gridY);
       }
-    } else {
+    } else if (this.lastHoverGrid) {
       this.lastHoverGrid = null;
       this.clearRollPreviews();
-      this.pitch.clearHover();
       if (!this.isBusy && !this.routeHeld) this.pitch.clearPath();
       this.eventBus.emit(GameEventNames.UI_HidePlayerInfo, undefined);
     }
@@ -604,6 +603,7 @@ export class GameplayInteractionController {
   }
 
   clearRollPreviews(): void {
+    this.pitch.clearHover();
     this.targetRollPreview = null;
     this.targetAnchor = null;
     this.eventBus.emit(GameEventNames.UI_TargetRollPreview, null);

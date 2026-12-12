@@ -42,7 +42,7 @@ export class TouchController {
       },
       doubleTap: (at) => targets.fitAll(this.world(at)),
       longPress: (at) => {
-        if (targets.showCard(this.world(at))) navigator.vibrate(15);
+        if (targets.showCard(this.world(at)) && "vibrate" in navigator) navigator.vibrate(15);
       },
       dragStart: (from) => targets.startRoute(this.world(from)),
       routeTo: (at) => {
