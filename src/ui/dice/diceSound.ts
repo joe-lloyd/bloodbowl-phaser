@@ -6,8 +6,8 @@ export function clack({ die, strength }: DieImpact, count: number) {
   const position = count === 1 ? 0 : (2 * die) / (count - 1) - 1;
   const url = clacks[Math.floor(Math.random() * clacks.length)] ?? clacks[0];
   appSound.playSample(url, {
-    level: (0.91 * strength ** 0.8) / Math.sqrt(count),
+    level: 0.6 * strength,
     pan: position * 0.46,
-    rate: 0.96 + position * 0.115 + Math.random() * 0.075,
+    rate: 0.9 + Math.random() * 0.2,
   });
 }

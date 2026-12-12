@@ -24,7 +24,8 @@ export const BINDING_LABELS: Record<SoundName, string[]> = {
     "PlayerStatusChanged (KO/Injured)",
     "PlayerCasualtyInflicted (non-foul)",
   ],
-  foul: ["PlayerCasualtyInflicted (special)"],
+  casualty: ["PlayerCasualtyInflicted"],
+  foul: ["PlayerCasualtyInflicted (special or foul)"],
   sendOff: ["PlayerStatusChanged (Removed)"],
   endOfHalf: ["DriveEnded (halftime)", "PhaseChanged (Game Over)"],
 };

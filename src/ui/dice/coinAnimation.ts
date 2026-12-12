@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { CoinToss, DiceTeam, DiceThrow } from "./diceScene";
 import { coinTexture } from "./diceFaces";
-import { ironDrive } from "../sound/catalog";
+import { classicSound } from "../sound/catalog";
 import { appSound } from "../sound/SoundManager";
 import {
   createStage,
@@ -108,7 +108,7 @@ class CoinAnimation implements Control {
   private settle(elapsed: number): void {
     if (!this.landed) {
       this.landed = true;
-      if (this.input.sound) appSound.playSample(ironDrive("coin"));
+      if (this.input.sound) appSound.playSample(classicSound("coin"));
     }
     const u = (elapsed - FLIP_MS) / SETTLE_MS;
     this.coin.position.copy(this.to);
