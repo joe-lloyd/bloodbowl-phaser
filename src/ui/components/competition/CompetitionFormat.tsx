@@ -12,6 +12,14 @@ const FORMATS: readonly { id: TournamentFormat; label: string }[] = [
   { id: "round-robin", label: "Round robin" },
 ];
 
+export interface CompetitionDetails {
+  type: CompetitionType;
+  name: string;
+  format: TournamentFormat;
+  fields: ReactNode;
+  modeSwitch: ReactNode;
+}
+
 export function NameField({ name, onChange }: { name: string; onChange: (name: string) => void }) {
   return (
     <Field label="Name" className="mn-setup-name">
@@ -39,7 +47,7 @@ export function TournamentFormatField({ value, onChange }: {
   );
 }
 
-function PitchField({ value, onChange, onMix }: {
+export function PitchField({ value, onChange, onMix }: {
   value: GameType | "mixed";
   onChange: (type: GameType) => void;
   onMix?: () => void;
@@ -90,17 +98,18 @@ function pitches(format: SeasonFormat, ruleset: SevensRuleset) {
   return format.gameTypes.map((game, index) => `${String(index + 1)}. ${label(game)}`).join(" · ");
 }
 
-export function FormatSummary({ type, format, game, ruleset, children }: {
+export function FormatSummary({ type, format, game, ruleset, title, children }: {
   type: CompetitionType;
   format: TournamentFormat;
   game: SeasonFormat;
   ruleset: SevensRuleset;
+  title?: string;
   children: ReactNode;
 }) {
   const id = type === "league" ? "round-robin" : format;
   return (
     <Panel as="section" className="mn-setup-summary">
-      <h2>{FORMATS.find((entry) => entry.id === id)?.label}</h2>
+      <h2>{title ?? FORMATS.find((entry) => entry.id === id)?.label}</h2>
       <p className="text-hud-dim">{pitches(game, ruleset)}</p>
       {children}
     </Panel>

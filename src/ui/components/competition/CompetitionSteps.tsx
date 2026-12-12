@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type CompetitionDoc, competitionPath, type CompetitionType } from "../../../competition/types";
 import { errorText } from "../../errorText";
@@ -44,32 +44,44 @@ function StepButtons({ step, change, cancel, submit, confirm, busy }: {
   );
 }
 
-export function CompetitionSteps({ type, format, rules, children, review, confirm, create }: StepsProps) {
-  const id = useId();
+function useCreateCompetition(create: StepsProps["create"]) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [step, setStep] = useState<Step>("Format");
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cancel = () => {
-    if (location.key === "default") void navigate(type === "league" ? "/leagues" : "/tournaments");
-    else void navigate(-1);
-  };
-  const change = (target: Step) => {
-    setError(null);
-    setStep(target);
-    const tab = document.getElementById(hudTabId(id, target));
-    tab?.focus({ preventScroll: true });
-    const scroller = tab?.closest(".mn-main");
-    if (scroller) scroller.scrollTop = 0;
-  };
   const submit = () => {
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setError(null);
     Promise.resolve().then(create)
       .then((created) => navigate(competitionPath({ competitionType: created.type, competitionId: created.id })))
       .catch((reason: unknown) => { setError(errorText(reason)); })
-      .finally(() => { setBusy(false); });
+      .finally(() => {
+        pending.current = false;
+        setBusy(false);
+      });
+  };
+  return { busy, error, submit, clearError: () => { setError(null); } };
+}
+
+export function CompetitionSteps({ type, format, rules, children, review, confirm, create }: StepsProps) {
+  const id = useId();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [step, setStep] = useState<Step>("Format");
+  const { busy, error, submit, clearError } = useCreateCompetition(create);
+  const cancel = () => {
+    if (location.key === "default") void navigate(type === "league" ? "/leagues" : "/tournaments");
+    else void navigate(-1);
+  };
+  const change = (target: Step) => {
+    clearError();
+    setStep(target);
+    const tab = document.getElementById(hudTabId(id, target));
+    tab?.focus({ preventScroll: true });
+    const scroller = tab?.closest(".mn-main");
+    if (scroller) scroller.scrollTop = 0;
   };
   const panels = {
     Format: null,

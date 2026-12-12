@@ -88,3 +88,20 @@
   .mn-setup-computer select { grid-column: 1 / -1; }
   .mn-setup-entrants [role=radio] { font-size: 15px; }
 }
+.mn-setup-mode { display: flex; gap: 8px; }
+.mn-competition-builder .mn-setup-mode .mn-button[aria-checked=true]:not(:disabled) {
+  background: #103736;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.mn-setup-organizer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mn-setup-organizer .hud-field { width: 100%; }
+.mn-setup-organizer label { display: flex; align-items: flex-start; gap: 12px; }
+.mn-setup-organizer .hud-check { flex-shrink: 0; margin-top: 2px; }
+@media (max-width: 520px), (max-height: 520px) {
+  .mn-setup-mode { order: -1; }
+}
+@media (max-width: 520px) {
+  .mn-setup-mode { display: grid; grid-template-columns: 1fr 1.15fr; }
+  .mn-setup-mode .mn-button { padding-inline: 3px; font-size: clamp(13px, 3.8vw, 16px); gap: 4px; }
+}

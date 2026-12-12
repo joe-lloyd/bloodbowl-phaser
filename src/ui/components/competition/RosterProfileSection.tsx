@@ -10,7 +10,7 @@ const ADVANCEMENT_MODES: readonly { id: TeamAdvancementMode; label: string }[] =
   { id: "sevens-skill-selection", label: "Sevens Skill Selection" },
 ];
 
-export function RosterProfileSection({
+function RosterProfileSection({
   value,
   onChange,
 }: {
