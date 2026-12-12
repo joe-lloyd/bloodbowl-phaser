@@ -88,12 +88,15 @@ function partnersOf({ intent }: Activation): string[] {
   return [];
 }
 
-export function takesLooseBall({ intent }: Activation): boolean {
-  if (intent.kind === "pickup" || intent.kind === "secure-ball") return true;
-  return (
+export function pickupSquare({ intent }: Activation): Square | undefined {
+  if (intent.kind === "pickup" || intent.kind === "secure-ball")
+    return intent.route.to;
+  if (
     intent.kind === "handoff" &&
-    Boolean(intent.route?.rolls.some((roll) => roll.kind === "pickup"))
-  );
+    intent.route?.rolls.some((roll) => roll.kind === "pickup")
+  )
+    return intent.route.to;
+  return undefined;
 }
 
 function matesOf(plan: Activation): string[] {
@@ -127,7 +130,7 @@ export function turnOf(
       id,
       list.map((plan) => ({
         action: plan.action,
-        pickup: takesLooseBall(plan),
+        pickup: pickupSquare(plan) !== undefined,
         mates: matesOf(plan),
         partners: partnersOf(plan),
         value: plan.value,
@@ -218,7 +221,7 @@ export const leftAfterPickup = (turn: Turn, player: Player): number =>
 
 function keptAfter(turn: Turn, plan: Activation): number {
   const used = turn.once.has(plan.action) ? plan.action : null;
-  const pickup = takesLooseBall(plan);
+  const pickup = pickupSquare(plan) !== undefined;
   const named = new Set([plan.player.id, ...matesOf(plan)]);
   return kept(turn, {
     without: new Set([plan.player.id, ...partnersOf(plan)]),

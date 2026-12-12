@@ -15,6 +15,7 @@ import {
   carriedBy,
   carrierOf,
   distance,
+  firstBall,
   focusBall,
 } from "./board";
 import { hasTackleZone } from "../../types/Player";
@@ -49,8 +50,8 @@ import {
   type Turn,
   chargeMoves,
   leftAfterPickup,
+  pickupSquare,
   rankTurn,
-  takesLooseBall,
   turnLeft,
   turnOf,
 } from "./turnValue";
@@ -354,7 +355,7 @@ function turnPlans(c: Context): { turn: Turn; plans: Activation[] } {
     const lost = turnLeft(turn, player);
     if (lost <= 0) return last;
     const active = forActivation(c, player, lost);
-    const pickup = last.some((plan) => takesLooseBall(plan))
+    const pickup = last.some((plan) => pickupSquare(plan) !== undefined)
       ? forActivation(c, player, leftAfterPickup(turn, player))
       : active;
     return forPlayer(active, actor, pickup);
@@ -362,8 +363,18 @@ function turnPlans(c: Context): { turn: Turn; plans: Activation[] } {
   return { turn, plans };
 }
 
-export const turnLeftFor = (c: Context, actor: Player): number =>
-  turnFrom(c, alonePlans(c, actor)).total;
+export function turnLeftFor(
+  c: Context,
+  actor: Player,
+  retained?: Activation | null
+): number {
+  const turn = turnFrom(c, alonePlans(c, actor));
+  const pickup = retained && pickupSquare(retained);
+  const ball = firstBall(c.board);
+  return pickup && ball.kind === "loose" && distance(pickup, ball.at) === 0
+    ? leftAfterPickup(turn, actor)
+    : turn.total;
+}
 
 function markerHit(
   plan: Activation,
@@ -469,6 +480,7 @@ interface ContinuationPlansArgs {
   available: Available;
   skillPlans?: boolean;
   turnLeft: number | null;
+  retained?: Activation | null;
 }
 
 function continuationBoards(board: Board, player: Player): Board[] {
@@ -510,13 +522,17 @@ const continuationContext = ({
   });
 
 export const actorTurnLeft = (args: ContinuationPlansArgs): number =>
-  turnLeftFor(continuationContext(args), args.player);
+  turnLeftFor(continuationContext(args), args.player, args.retained);
 
 function continuationOn(args: ContinuationPlansArgs): Activation[] {
   const { player, action, blitzBlockUsed, turnLeft } = args;
   const turn = continuationContext(args);
   const options = continuationOptions({
-    c: forActivation(turn, player, turnLeft ?? turnLeftFor(turn, player)),
+    c: forActivation(
+      turn,
+      player,
+      turnLeft ?? turnLeftFor(turn, player, args.retained)
+    ),
     player: player,
     action: action,
     blitzBlockUsed: blitzBlockUsed,

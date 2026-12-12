@@ -737,6 +737,7 @@ function activeChoice({
         action: action,
         blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
         available: othersAvailable(game, actor),
+        retained: stored,
         skillPlans: skillPlans,
         turnLeft: null,
       },

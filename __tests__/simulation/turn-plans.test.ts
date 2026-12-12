@@ -5,7 +5,11 @@ import { SkillType } from "../../src/types/Skills";
 import { RosterName } from "../../src/types/Team";
 import type { PlayerPlacement } from "../../src/types/Scenario";
 import { enumerateDecision } from "../../src/simulation/candidates";
-import { createPlannerCoach } from "../../src/simulation/ai/planner";
+import {
+  availableActions,
+  createPlannerCoach,
+} from "../../src/simulation/ai/planner";
+import { activations } from "../../src/simulation/ai/activations";
 import { context } from "../../src/simulation/ai/activationContext";
 import { readBoard } from "../../src/simulation/ai/board";
 import { secureBallActivations } from "../../src/simulation/ai/skillActivations";
@@ -576,6 +580,45 @@ describe("carrier pace", () => {
       expect(note).toContain(intent);
     }
   );
+
+  it("takes the first step of a pickup chosen by search with a second runner nearby", async () => {
+    const subject = game({
+      turn: 2,
+      ballPosition: { x: 6, y: 5 },
+      team1Placements: [
+        { playerIndex: 0, x: 5, y: 5, skills: [] },
+        { playerIndex: 1, x: 7, y: 6, skills: [] },
+        { playerIndex: 2, x: 3, y: 7, skills: [] },
+        { playerIndex: 3, x: 2, y: 5, skills: [] },
+        { playerIndex: 4, x: 2, y: 2, skills: [] },
+      ],
+      team2Placements: [{ playerIndex: 0, x: 17, y: 9 }],
+    });
+    const planner = createPlannerCoach();
+    const picker = fieldPlayer(subject.ctx.teams[0].players[0]);
+    const point = await enumerateDecision(subject, null);
+    const options = activations({
+      board: readBoard(subject, picker.teamId),
+      w: DEFAULT_WEIGHTS,
+      available: availableActions(point.candidates),
+    });
+    const selected = options
+      .filter((p) => p.player.id === picker.id)
+      .find((p) => p.intent.kind === "pickup");
+    planner.remember(subject, fixtureValue(selected));
+    const declaration = await subject.execute({
+      type: "declare-action",
+      playerId: picker.id,
+      action: "move",
+    });
+    expect(declaration.ok).toBe(true);
+    const { command } = await step(subject, planner);
+    expect(command).toMatchObject({
+      type: "move",
+      playerId: picker.id,
+      path: [{ x: 6, y: 5 }],
+    });
+  });
 
   it("prices a pick-up by a prone player with nobody else standing", () => {
     const subject = game({
