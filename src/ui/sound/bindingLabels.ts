@@ -8,6 +8,8 @@ export const BINDING_LABELS: Record<SoundName, string[]> = {
   reroll: ["RerollUsed"],
   invalid: ["PlacementInvalid", "Skill failed"],
   diceRoll: ["DiceRoll"],
+  twoDice: ["DiceRoll"],
+  threeDice: ["DiceRoll"],
   blockImpact: ["BlockResultChosen", "PlayerPushedIntoWall"],
   pushback: ["PlayerPushedIntoCrowd"],
   knockdown: ["PlayerKnockedDown", "BombExploded"],

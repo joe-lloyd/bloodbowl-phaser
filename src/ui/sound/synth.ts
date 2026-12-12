@@ -313,18 +313,33 @@ function playFiltered(
 export function sample(
   ctx: AudioContext,
   dest: AudioNode,
-  buffer: AudioBuffer
+  { buffer, level, pan, rate }: {
+    buffer: AudioBuffer;
+    level: number;
+    pan: number;
+    rate: number;
+  }
 ): PlaybackUnit {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.connect(dest);
+  source.playbackRate.value = rate;
+  const gain = ctx.createGain();
+  gain.gain.value = level;
+  const nodes: AudioNode[] = [source, gain];
+  source.connect(gain);
+  if (pan === 0) {
+    gain.connect(dest);
+  } else {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    nodes.push(panner);
+    gain.connect(panner).connect(dest);
+  }
   source.start(ctx.currentTime);
   return playback({
     ctx,
     source,
     secondary: null,
-    onEnded: () => {
-      source.disconnect();
-    },
+    onEnded: cleanup(nodes, undefined),
   });
 }

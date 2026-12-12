@@ -224,7 +224,7 @@ class DiceAnimation implements Control {
       impact && impact.frame <= frame;
       impact = this.sim.impacts[this.played]
     ) {
-      if (this.input.sound) clack(impact.strength);
+      if (this.input.sound) clack(impact, this.dice.length);
       this.played++;
     }
   }

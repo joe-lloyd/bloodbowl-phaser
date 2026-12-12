@@ -74,7 +74,7 @@ export class Score {
     );
     if (!buffer || ctx.state === "closed") return;
     const track = ctx.createGain();
-    track.gain.value = 0;
+    track.gain.value = index === 0 ? mixes[this.scene][0] : 0;
     this.tracks.set(index, track);
     this.fade(track, index);
     const loop = ctx.createBufferSource();
