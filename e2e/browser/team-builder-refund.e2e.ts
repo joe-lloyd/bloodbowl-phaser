@@ -6,6 +6,7 @@ test("Build a team: a draft team sells back re-rolls and cheerleaders for the go
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Human").click();
+  await page.getByRole("tab", { name: "Staff", exact: true }).click();
   const staff = page
     .locator(".hud-slab")
     .filter({ has: page.getByRole("heading", { name: "SIDELINE STAFF" }) });

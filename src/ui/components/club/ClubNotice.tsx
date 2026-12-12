@@ -1,9 +1,9 @@
 import type { Team } from "../../../types/Team";
 import { inTournament } from "../../../game/rules/club";
 import { homeLeagueOf } from "../../../competition/homeLeague";
-import { HudButton, Notice } from "../componentWarehouse/HudKit";
+import { Notice } from "../componentWarehouse/HudKit";
 
-function CompetitionLine({ team }: { team: Team }) {
+export function ClubNotice({ team }: { team: Team }) {
   const league = homeLeagueOf(team);
   if (!team.activeCompetitionId) return null;
   if (team.activeCompetitionId === league.leagueId)
@@ -23,25 +23,5 @@ function CompetitionLine({ team }: { team: Team }) {
       The club may play friendlies between league fixtures. It cannot enter
       another competition until the league ends.
     </Notice>
-  );
-}
-
-export function ClubNotice({
-  team,
-  onOpenSeason,
-}: {
-  team: Team;
-  onOpenSeason: () => void;
-}) {
-  if (!team.club) return null;
-  return (
-    <div className="mb-4 flex flex-col gap-2">
-      <CompetitionLine team={team} />
-      <div>
-        <HudButton size="sm" onClick={onOpenSeason}>
-          Club league · season {homeLeagueOf(team).season}
-        </HudButton>
-      </div>
-    </div>
   );
 }

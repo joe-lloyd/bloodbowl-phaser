@@ -317,7 +317,7 @@ export interface PositionAllowance {
   max: number;
 }
 
-function rosterSizeLimit(team: Team): number {
+export function rosterSizeLimit(team: Team): number {
   if (team.club) return CLUB_ROSTER_SLOTS;
   const { maxPlayers } = teamDraftRules(team);
   return Math.min(team.maxRosterSize, maxPlayers);

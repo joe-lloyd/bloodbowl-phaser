@@ -11,6 +11,11 @@ test("Build a team on a phone: hire from a card and see why a card is refused", 
   team.treasury = 60_000;
   await openSavedTeam(page, team);
 
+  const rosterCards = page.getByTestId("roster-cards");
+  await expect(rosterCards).toBeVisible();
+  const rosterSlots = rosterCards.locator("[data-slide-index]").filter({ hasNot: page.getByText("Empty slot") });
+  const before = await rosterSlots.count();
+  await page.getByRole("tab", { name: "Hire", exact: true }).click();
   const cards = page.getByTestId("hire-card");
   await expect(cards.first()).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -21,7 +26,7 @@ test("Build a team on a phone: hire from a card and see why a card is refused", 
   await ogre.scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath("hire-cards.png") });
 
-  const before = await page.getByTestId("roster-cards").locator("[data-slide-index]").filter({ hasNot: page.getByText("Empty slot") }).count();
   await cards.filter({ hasText: "Lineman" }).getByRole("button", { name: "HIRE" }).click();
-  await expect(page.getByTestId("roster-cards").locator("[data-slide-index]").filter({ hasNot: page.getByText("Empty slot") })).toHaveCount(before + 1);
+  await page.getByRole("tab", { name: "Players", exact: true }).click();
+  await expect(rosterSlots).toHaveCount(before + 1);
 });

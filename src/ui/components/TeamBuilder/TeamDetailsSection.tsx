@@ -7,10 +7,7 @@ import {
   teamSpecialRules,
 } from "../../../game/rules/teamAllegiance";
 import { cx, Field, Section } from "../componentWarehouse/HudKit";
-import {
-  TeamStatsOverview,
-  numToHex,
-} from "../TeamManagement/TeamStatsOverview";
+import { numToHex } from "../TeamManagement/TeamStatsOverview";
 
 const TEAM_COLORS = [
   0x8e1b1b, 0x1e3a5f, 0x556b2f, 0xd6b25e, 0x2a1f1a, 0xb32020, 0xe8ddc4,
@@ -41,11 +38,8 @@ export function TeamDetailsSection({
       title="Team details"
       accent={{ color: numToHex(team.colors.primary) }}
     >
-      <div className="mb-5 max-w-xl">
-        <TeamStatsOverview team={team} />
-      </div>
-      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Team Name">
+      <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
+        <Field label="Team Name" className="sm:col-span-2">
           <input
             type="text"
             data-testid="team-name"

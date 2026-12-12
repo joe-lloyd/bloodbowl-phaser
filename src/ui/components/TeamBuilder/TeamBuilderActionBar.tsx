@@ -1,8 +1,5 @@
-import { type ReactNode } from "react";
-import { type Team, calculateTeamValue } from "../../../types/Team";
-import { draftListPlayers } from "../../../game/rules/teamPricing";
+import type { Team } from "../../../types/Team";
 import { HudButton } from "../componentWarehouse/HudKit";
-import { formatGold } from "../TeamManagement/TeamStatsOverview";
 
 interface Props {
   team: Team;
@@ -23,6 +20,7 @@ interface Props {
 }
 
 function saveButtonLabel({
+  team,
   postMatch,
   completion,
   saving,
@@ -31,7 +29,7 @@ function saveButtonLabel({
   incomplete,
   hasNextTeam,
   returnLabel = "Back to Teams",
-}: Props): ReactNode {
+}: Props): string {
   if (saving) return "Saving team...";
   if (saveError) return "Retry saving team";
   if (completion) {
@@ -39,37 +37,12 @@ function saveButtonLabel({
     return returnLabel;
   }
   if (postMatch || pendingMistakes) return "Finish post-match";
-  if (!incomplete) return "Save Team";
-  return (
-    <>
-      <span className="phone:hidden">Save Team (saved as incomplete draft)</span>
-      <span className="hidden phone:inline">Save draft</span>
-    </>
-  );
-}
-
-function TeamTally({ team }: { team: Team }) {
-  return (
-    <div className="flex items-baseline gap-5 font-hud-label font-bold uppercase tracking-[0.06em] phone:hidden">
-      <span>
-        <span className="font-hud-display text-hud-xl text-hud-bone">
-          {draftListPlayers(team).length}/11
-        </span>{" "}
-        <span className="hud-label">Players</span>
-      </span>
-      <span>
-        <span className="hud-label">TV</span>{" "}
-        <span className="font-hud-display text-hud-xl text-hud-gold">
-          {formatGold(calculateTeamValue(team))}
-        </span>
-      </span>
-    </div>
-  );
+  if (team.club) return "Save club";
+  return incomplete ? "Save draft" : "Save team";
 }
 
 export function TeamBuilderActionBar(props: Props) {
   const {
-    team,
     postMatch,
     completion,
     saving,
@@ -90,7 +63,6 @@ export function TeamBuilderActionBar(props: Props) {
           {returnLabel}
         </HudButton>
       )}
-      {!team.club && <TeamTally team={team} />}
       <HudButton
         variant="primary"
         onClick={onSave}

@@ -5,9 +5,6 @@ import { draftRulesFor } from "../../../game/rules/draftRules";
 import { DEFAULT_SEVENS_RULESET, type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import {
   DEFAULT_GAME_TYPE,
-  GAME_TYPES,
-  GAME_TYPE_LABELS,
-  readGameType,
   type GameType,
 } from "../../../game/variants/gameTypes";
 import { HudButton, HudTabs, PageShell } from "../componentWarehouse/HudKit";
@@ -17,6 +14,7 @@ import { LibraryHeader } from "../menu/TeamCard";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
 import { AdditionalRosters } from "./AdditionalRosters";
 import { RosterCard } from "./RosterCard";
+import { DraftGameType } from "./DraftGameType";
 import "./rosterPicker.css";
 
 const SecretRosterCatalogue = lazy(() => import("./SecretRosterCatalogue"));
@@ -45,18 +43,7 @@ export function NewTeamPicker({
     <PageShell className="mn-library mn-roster-picker">
       <LibraryHeader title="Build a team">
         <div ref={options} className="mn-draft-options">
-          <select
-            className="hud-field"
-            aria-label="Game type"
-            value={gameType}
-            onChange={(event) => {
-              setGameType(readGameType(event.target.value));
-            }}
-          >
-            {GAME_TYPES.map((type) => (
-              <option key={type} value={type}>{GAME_TYPE_LABELS[type]}</option>
-            ))}
-          </select>
+          <DraftGameType value={gameType} onChange={setGameType} />
           {gameType === "sevens" && (
             <SevensRulesetSelect compact value={ruleset} onChange={setRuleset} />
           )}

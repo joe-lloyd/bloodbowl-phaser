@@ -141,6 +141,7 @@ describe("post-match team management", () => {
     const team = await renderPostMatch();
     expect(container.textContent).toContain("Post-match team management");
     expect(container.textContent).toContain("60,000 gp");
+    clickMatching('[role="tab"]', "Staff");
     const staff = fixtureValue([...container.querySelectorAll("section")].find((s) =>
       s.textContent?.includes("Sideline staff")
     ));
@@ -231,6 +232,7 @@ describe("post-match team management", () => {
   it("manages both human teams before returning to the league", async () => {
     await renderPostMatch(30_000, true);
     await click(/Finish post-match/);
+    clickMatching('[role="tab"]', "Details");
     expect(
       container
         .querySelector('[data-testid="team-name"]')
@@ -455,12 +457,14 @@ describe("TeamBuilder opening a player", () => {
     });
     await renderRoutes(`/build-team/${team.id}`);
 
-    const hire =fixtureValue([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    clickMatching('[role="tab"]', "Hire");
+    const hire = fixtureValue([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
       isEnabledHire(button)
     ));
     act(() => {
       hire.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
+    clickMatching('[role="tab"]', "Players");
     expect(
       container.querySelector('[data-testid="roster-row-4"]')?.textContent
     ).not.toContain("Empty slot");
@@ -492,9 +496,11 @@ describe("TeamBuilder opening a player", () => {
         </MemoryRouter>
       );
     });
+    clickMatching('[role="tab"]', "Details");
     expect(modeButtons().length).toBeGreaterThan(0);
     expect(modeButtons().every((button) => !button.disabled)).toBe(true);
 
+    clickMatching('[role="tab"]', "Players");
     moveSlot(1, 9);
     stubConfirm(true);
     const alerts = recordAlerts();
@@ -503,7 +509,8 @@ describe("TeamBuilder opening a player", () => {
     expect(alerts).toHaveLength(1);
 
     moveSlot(2, 8);
-
+    clickMatching('[role="tab"]', "Details");
+    expect(modeButtons().length).toBeGreaterThan(0);
     expect(modeButtons().every((button) => !button.disabled)).toBe(true);
   });
 });

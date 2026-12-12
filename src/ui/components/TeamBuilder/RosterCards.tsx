@@ -3,18 +3,15 @@ import type { Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { PlayerPortrait } from "../common/PlayerPortrait";
-import { Panel, PanelHeader } from "../componentWarehouse/HudKit";
-import { numToHex } from "../TeamManagement/TeamStatsOverview";
+import { Panel } from "../componentWarehouse/HudKit";
 import { RosterRowMenu, type RosterActions } from "./RosterRowMenu";
 import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
-import { careerValues } from "./rosterValues";
-import { CardHead, CardNumber, CareerLine, SkillList, StatBoxes } from "./playerCard";
+import { CardHead, CardNumber, SkillList, StatBoxes } from "./playerCard";
 import type { SlideTarget } from "./slideDrag";
 
 export interface RosterViewProps {
   team: Team;
   slots: number[];
-  aside: string;
   actions: RosterActions;
   onMove: SlideTarget["onMove"];
   onRowClick: (event: MouseEvent, player: Player) => void;
@@ -39,7 +36,7 @@ function CardTop({ view, player, slot }: CardProps) {
           <PlayerBadges player={player} />
         </>
       }
-      sub={player.positionName}
+      sub={<>{player.positionName} · {player.spp} SPP</>}
       end={
         <>
           <span className="flex-none text-right font-hud-label text-hud-base font-bold text-hud-gold" data-testid="player-value">
@@ -68,7 +65,6 @@ function PlayerCard(props: CardProps) {
         <CardTop {...props} />
         <StatBoxes stats={player.stats} />
         <SkillList skills={player.skills} />
-        <CareerLine numbers={[["SPP", player.spp], ...careerValues(player)]} />
       </div>
       <div className="flex items-center justify-center border-l border-white/5">
         <DragGrip name={player.playerName} target={{ index, onMove: view.onMove }} />
@@ -89,8 +85,7 @@ function EmptyCard({ view, slot, index }: { view: RosterViewProps; slot: number;
 export function RosterCards(view: RosterViewProps) {
   const { team } = view;
   return (
-    <Panel accent={{ color: numToHex(team.colors.primary) }} className="w-full">
-      <PanelHeader as="h2" title={team.name.toUpperCase()} aside={view.aside} className="px-4" />
+    <Panel className="w-full">
       <div data-slide-list data-testid="roster-cards">
         {view.slots.map((slot, index) => {
           const player = team.players.find((p) => p.number === slot);
