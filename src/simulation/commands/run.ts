@@ -1,7 +1,10 @@
 import type { GameType } from "../../game/variants/gameTypes";
 import * as fs from "node:fs";
 import path from "node:path";
-import { RosterName } from "../../types/Team";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
+import { forkWorkers } from "./workers";
+import type { RosterName } from "../../types/Team";
 import { type Coach } from "../coach";
 import { type JevStats } from "../coaches/jev";
 import {
@@ -65,67 +68,142 @@ export function planMatches(
   }));
 }
 
-export async function runBatch(options: RunOptions): Promise<number> {
-  fs.mkdirSync(options.out, { recursive: true });
-  const jevStats: JevStats[] = [];
+type BatchFinding = Finding & { file: string | null; seed: number };
+
+interface MatchResult {
+  match: MatchSummary | null;
+  findings: BatchFinding[];
+  counts: Record<string, number>;
+}
+
+function runner(options: RunOptions, stats: JevStats[]) {
   const coaches: [Coach, Coach] = [
-    makeCoach(options.home, jevStats),
-    makeCoach(options.away, jevStats),
+    makeCoach(options.home, stats),
+    makeCoach(options.away, stats),
   ];
-  const plan = planMatches(options);
-
-  const matches: MatchSummary[] = [];
-  const findings: (Finding & { file: string | null; seed: number })[] = [];
-  const commandCounts: Record<string, number> = {};
-  let next = 0;
-  let done = 0;
-  const started = Date.now();
-
-  const worker = async () => {
-    while (next < plan.length) {
-      const job = plan[next++];
-      if (!job) break;
-      const { seed, rosters } = job;
-      const t0 = Date.now();
-      let recording: MatchRecording;
-      try {
-        recording = await runMatch({
-          seed,
-          rosters,
-          coaches,
-          ...(options.maxCommands !== undefined && { maxCommands: options.maxCommands }),
-          ...(options.gameType !== undefined && { gameType: options.gameType }),
-        });
-      } catch (error) {
-        findings.push(runnerThrew(error, seed));
-        done++;
-        continue;
-      }
-      const ms = Date.now() - t0;
-      const file = await keepRecording(options, seed, rosters, recording);
-      countCommands(commandCounts, recording);
-      for (const finding of recording.findings)
-        findings.push({ ...finding, file, seed });
-      matches.push({
+  return async (job: PlannedMatch): Promise<MatchResult> => {
+    const started = Date.now();
+    let recording: MatchRecording;
+    try {
+      recording = await runMatch({
+        ...job,
+        coaches,
+        ...(options.maxCommands !== undefined && { maxCommands: options.maxCommands }),
+        ...(options.gameType !== undefined && { gameType: options.gameType }),
+      });
+    } catch (error) {
+      return { match: null, findings: [runnerThrew(error, job.seed)], counts: {} };
+    }
+    const ms = Date.now() - started;
+    const file = await keepRecording(options, job, recording);
+    const counts: Record<string, number> = {};
+    countCommands(counts, recording);
+    return {
+      match: {
+        ...job,
         file,
-        seed,
-        rosters,
         score: recording.final.score,
         phase: recording.final.phase,
         commands: recording.steps.length,
         ms,
         findings: recording.findings.length,
         hash: recording.final.hash,
-      });
-      done++;
-      process.stderr.write(
-        `\r${String(done)}/${String(plan.length)} matches, ${String(findings.length)} findings, ${((Date.now() - started) / 1000).toFixed(0)}s`
-      );
-    }
+      },
+      findings: recording.findings.map((item) => ({ ...item, file, seed: job.seed })),
+      counts,
+    };
   };
-  await Promise.all(Array.from({ length: options.concurrency }, worker));
-  process.stderr.write("\n");
+}
 
+export async function batchWorker(): Promise<number> {
+  if (!process.send) throw new Error("A batch worker needs a parent process");
+  await new Promise<void>((finish, fail) => {
+    process.once("disconnect", finish);
+    process.once("message", (options: RunOptions) => {
+      const play = runner(options, []);
+      process.on("message", (job: PlannedMatch) => {
+        play(job).then((result) => process.send?.(result), fail);
+      });
+      process.send?.("ready");
+    });
+  });
+  return 0;
+}
+
+type Collect = (result: MatchResult) => void;
+
+async function parallelMatches(
+  options: RunOptions,
+  plan: PlannedMatch[],
+  collect: Collect
+): Promise<void> {
+  let next = 0;
+  await forkWorkers(
+    {
+      entry: fileURLToPath(new URL("../cli.ts", import.meta.url)),
+      args: ["batch-worker"],
+      execArgv: ["--single-threaded-gc", "--import", "tsx"],
+      count: Math.min(options.concurrency, plan.length, availableParallelism()),
+    },
+    (child, finish, fail) => {
+      let finished = false;
+      child.on("message", (result: MatchResult | "ready") => {
+        if (result !== "ready") collect(result);
+        const job = plan[next++];
+        if (job) child.send(job);
+        else {
+          finished = true;
+          child.disconnect();
+        }
+      });
+      child.on("exit", (code) => {
+        if (!finished || code !== 0) fail(new Error("Simulation worker exited early"));
+        else finish();
+      });
+      child.send(options);
+    }
+  );
+}
+
+async function playMatches(
+  options: RunOptions,
+  stats: JevStats[],
+  collect: Collect
+): Promise<void> {
+  const plan = planMatches(options);
+  const local = options.home !== "jev" && options.away !== "jev";
+  if (local && options.concurrency > 1 && plan.length > 1)
+    return parallelMatches(options, plan, collect);
+
+  const play = runner(options, stats);
+  let next = 0;
+  const worker = async () => {
+    for (let job = plan[next++]; job; job = plan[next++]) collect(await play(job));
+  };
+  const length = Math.min(options.concurrency, plan.length);
+  await Promise.all(Array.from({ length }, worker));
+}
+
+function collectMatches(games: number) {
+  const matches: MatchSummary[] = [];
+  const findings: BatchFinding[] = [];
+  const commandCounts: Record<string, number> = {};
+  let done = 0;
+  const started = Date.now();
+  const collect = (result: MatchResult) => {
+    if (result.match) matches.push(result.match);
+    findings.push(...result.findings);
+    for (const [command, count] of Object.entries(result.counts))
+      commandCounts[command] = (commandCounts[command] ?? 0) + count;
+    done++;
+    process.stderr.write(
+      `\r${String(done)}/${String(games)} matches, ${String(findings.length)} findings, ${((Date.now() - started) / 1000).toFixed(0)}s`
+    );
+  };
+  return { matches, findings, commandCounts, collect };
+}
+
+function groupFindings(findings: BatchFinding[]) {
   const groups = new Map<
     string,
     {
@@ -146,7 +224,7 @@ export async function runBatch(options: RunOptions): Promise<number> {
     group.matches.add(finding.seed);
     groups.set(finding.key, group);
   }
-  const grouped = [...groups]
+  return [...groups]
     .map(([key, g]) => ({
       key,
       kind: g.kind,
@@ -164,7 +242,17 @@ export async function runBatch(options: RunOptions): Promise<number> {
     .sort(
       (a, b) => Number(b.blocking) - Number(a.blocking) || b.matches - a.matches
     );
+}
 
+export async function runBatch(options: RunOptions): Promise<number> {
+  fs.mkdirSync(options.out, { recursive: true });
+  const jevStats: JevStats[] = [];
+  const { matches, findings, commandCounts, collect } = collectMatches(options.games);
+  await playMatches(options, jevStats, collect);
+  process.stderr.write("\n");
+  matches.sort((a, b) => a.seed - b.seed);
+  findings.sort((a, b) => a.seed - b.seed);
+  const grouped = groupFindings(findings);
   const completed = matches.filter((m) => m.phase === "GAME_OVER").length;
   const touchdowns = matches.reduce(
     (sum, m) => sum + m.score[0] + m.score[1],
@@ -184,7 +272,7 @@ export async function runBatch(options: RunOptions): Promise<number> {
     commandCoverage: commandCounts,
     ...((jevStats.length > 0) && { jev: jevStats }),
     findings: grouped,
-    perMatch: [...matches].sort((a, b) => a.seed - b.seed),
+    perMatch: matches,
   };
   if (options.html) {
     fs.writeFileSync(
@@ -236,8 +324,7 @@ function runnerThrew(
 
 async function keepRecording(
   options: RunOptions,
-  seed: number,
-  rosters: [RosterName, RosterName],
+  { seed, rosters }: PlannedMatch,
   recording: MatchRecording
 ): Promise<string | null> {
   const keep =

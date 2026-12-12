@@ -3461,20 +3461,6 @@
       "count": 1
     }
   },
-  "src/simulation/commands/run.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/simulation/commands/shared.ts": {
     "no-restricted-properties": {
       "count": 3
