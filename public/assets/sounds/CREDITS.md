@@ -1,8 +1,9 @@
 # Sound credits
 
 The original score runs at 150 BPM. Each stereo part lasts 48 bars.
-`lanterns.mp3` carries the plucked melody and chords, `rush.mp3` adds bass and
-drums, and `overtime.mp3` adds distorted chords and a counter-melody.
+`lanterns.mp3` carries the plucked melody and chords, `rush.mp3` adds bass, drums
+and palm-muted riffs. `overtime.mp3` doubles the kick pattern and brings back
+the hook on a pulse wave over tremolo picking.
 
 The button, coin, selection, skill, reroll, invalid placement and turn cues use
 original synthesis. Footsteps use a pitched cut of the first knockdown.
@@ -31,7 +32,8 @@ login. Kenney files come from the free asset packs.
 | [Thud / Falling on wooden floor / Snapping, breaking neck](https://freesound.org/people/Breviceps/sounds/447922/) | Breviceps | CC0 1.0 |
 | [Referee whistle sound.wav](https://freesound.org/people/Rosa-Orenes256/sounds/538422/) | Rosa-Orenes256 | CC0 1.0 |
 | [Trillerpfeife/ Whistle](https://freesound.org/people/Musik-Fan/sounds/631849/) | Musik-Fan | CC0 1.0 |
-| [Crowd Cheer](https://freesound.org/people/FoolBoyMedia/sounds/397434/) | FoolBoyMedia | CC0 1.0 |
+| [19 Football Crowd - Reaction To Goal](https://freesound.org/people/D.jones/sounds/528799/) | D.jones | CC0 1.0 |
+| [goalloop](https://freesound.org/people/huubjeroen/sounds/113698/) | huubjeroen | CC0 1.0 |
 | [Casino Audio](https://kenney.nl/assets/casino-audio) | Kenney | CC0 1.0 |
 | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 1.0 |
 
@@ -52,10 +54,10 @@ login. Kenney files come from the free asset packs.
 | `knockdown-1.mp3` | Knockdown | "BODY FALL - V HVY - DIRT" |
 | `knockdown-2.mp3` | Knockdown | "Body fall.wav" |
 | `ko-injury.mp3` | KO or injury | "Thud / Falling on wooden floor / Snapping, breaking neck" over Kenney `impactSoft_heavy_002` |
-| `dice-roll-1.mp3` to `dice-roll-3.mp3` | Dice roll | Kenney Casino Audio `dice-throw-1` to `dice-throw-3` |
+| `dice-roll-1.mp3` to `dice-roll-3.mp3` | Dice roll | Two staggered sequences of the single knocks below, with shorter gaps and softer impacts as the dice settle |
 | `dice-clack-1.mp3` to `dice-clack-3.mp3` | 3D dice tray collisions | Single knocks cut from Kenney Casino Audio `die-throw-3` and `die-throw-1` |
 | `whistle-short.mp3` | Turnover | "Referee whistle sound.wav" |
 | `whistle-double.mp3` | Foul | "Referee whistle sound.wav", twice |
 | `whistle-long.mp3` | Send-off | "Trillerpfeife/ Whistle" |
 | `whistle-final.mp3` | End of half or game | Two short blasts of "Referee whistle sound.wav", then "Trillerpfeife/ Whistle" |
-| `touchdown.mp3` | Touchdown | 4.8 seconds of "Crowd Cheer" |
+| `touchdown.mp3` | Touchdown | The goal reaction starting at 3.88 seconds, layered with "goalloop" and the original fanfare |
