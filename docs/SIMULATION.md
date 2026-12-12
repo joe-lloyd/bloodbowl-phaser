@@ -15,12 +15,18 @@ pnpm sim --games 200                          # heuristic coaches, every roster
 pnpm sim --games 500 --coach random           # the fuzzer
 pnpm sim --home heuristic --away random       # mix coaches
 pnpm sim --rosters Human,Orc --games 50       # one matchup
+pnpm sim --games 40 --coach hard --concurrency 4
 pnpm sim --games 4 --coach jev --concurrency 4  # Jev, see below
 ```
 
-Match `i` uses seed `--seed + i`, and rosters are drawn from that seed, so a
-batch is repeatable. Run several seeds as separate processes to use more
-cores.
+Match `i` uses seed `--seed + i`. The first seed also fixes the roster
+pairings for the batch. Changing the worker count keeps those pairings.
+
+For local coaches, set `--concurrency` to the number of CPU cores you want
+to use. It defaults to one and stops at the available CPU count. Each worker
+plays a whole match, writes any recording and takes the next seed. Hard
+keeps its full search budget. More workers let you finish more matches
+per hour and use more memory. They do not split a single match across cores.
 
 The run writes `summary.json` and one recording per match that had a finding
 to `sim-results/<timestamp>/` (`--record all` keeps every match). It prints

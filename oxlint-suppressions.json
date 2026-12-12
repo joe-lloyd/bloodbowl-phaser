@@ -3398,12 +3398,6 @@
     "max-params": {
       "count": 1
     },
-    "no-empty-function": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    },
     "sonarjs/no-duplicate-string": {
       "count": 1
     },
@@ -3458,20 +3452,6 @@
       "count": 1
     },
     "max-statements": {
-      "count": 1
-    }
-  },
-  "src/simulation/commands/run.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },

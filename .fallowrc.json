@@ -60,6 +60,7 @@
     "scripts/perf/coach-device/page.ts",
     "scripts/perf/coach-pacing/page.ts",
     "src/boundary/layerUnpackWorker.ts",
+    "src/simulation/commands/batchWorker.ts",
     "gallery/vite.config.ts",
     "studio/app/main.tsx",
     "training/app/main.tsx",

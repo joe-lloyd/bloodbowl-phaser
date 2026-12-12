@@ -1,19 +1,8 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { type BuildOptions, build } from "esbuild";
-import type { WorkerLaunch } from "../catalogue-study/workers";
+import { build } from "esbuild";
+import { NODE_BUILD, type WorkerLaunch } from "../catalogue-study/workers";
 import { FROZEN_TEAM_MODULES } from "./builders";
-
-const NODE_BUILD: BuildOptions = {
-  bundle: true,
-  platform: "node",
-  format: "esm",
-  target: "node22",
-  logLevel: "error",
-  banner: {
-    js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
-  },
-};
 
 const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",

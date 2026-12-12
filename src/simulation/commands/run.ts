@@ -1,18 +1,19 @@
-import type { GameType } from "../../game/variants/gameTypes";
 import * as fs from "node:fs";
 import path from "node:path";
-import { RosterName } from "../../types/Team";
-import { type Coach } from "../coach";
-import { type JevStats } from "../coaches/jev";
-import {
-  type Finding,
-  type FindingKind,
-  type MatchRecording,
-  runMatch,
-} from "../runMatch";
+import { availableParallelism } from "node:os";
+import { batchProcesses } from "./bundledWorker";
+import type { JevStats } from "../coaches/jev";
+import type { FindingKind } from "../runMatch";
 import { createCoachRng } from "../rng";
-import { buildMatchDump, renderIndexHtml, renderMatchHtml } from "../viewer";
-import { type CoachName, makeCoach } from "./shared";
+import { renderIndexHtml } from "../viewer";
+import {
+  type BatchFinding,
+  type MatchResult,
+  type MatchSummary,
+  type PlannedMatch,
+  type RunOptions,
+  runner,
+} from "./matchRunner";
 
 export const BLOCKING: ReadonlySet<FindingKind> = new Set([
   "invariant",
@@ -20,40 +21,6 @@ export const BLOCKING: ReadonlySet<FindingKind> = new Set([
   "no-candidates",
   "budget-exhausted",
 ]);
-
-export interface RunOptions {
-  games: number;
-  seed: number;
-  rosters: RosterName[];
-  home: CoachName;
-  away: CoachName;
-  maxCommands?: number;
-  out: string;
-  record: "all" | "failures" | "none";
-  concurrency: number;
-  strict: boolean;
-
-  html: boolean;
-
-  gameType?: GameType;
-}
-
-interface MatchSummary {
-  file: string | null;
-  seed: number;
-  rosters: [string, string];
-  score: [number, number];
-  phase: string;
-  commands: number;
-  ms: number;
-  findings: number;
-  hash: string;
-}
-
-export interface PlannedMatch {
-  seed: number;
-  rosters: [RosterName, RosterName];
-}
 
 export function planMatches(
   options: Pick<RunOptions, "seed" | "games" | "rosters">
@@ -65,67 +32,73 @@ export function planMatches(
   }));
 }
 
-export async function runBatch(options: RunOptions): Promise<number> {
-  fs.mkdirSync(options.out, { recursive: true });
-  const jevStats: JevStats[] = [];
-  const coaches: [Coach, Coach] = [
-    makeCoach(options.home, jevStats),
-    makeCoach(options.away, jevStats),
-  ];
-  const plan = planMatches(options);
+type Collect = (result: MatchResult) => void;
 
-  const matches: MatchSummary[] = [];
-  const findings: (Finding & { file: string | null; seed: number })[] = [];
-  const commandCounts: Record<string, number> = {};
+async function parallelMatches(
+  options: RunOptions,
+  plan: PlannedMatch[],
+  collect: Collect
+): Promise<void> {
   let next = 0;
+  const count = Math.min(options.concurrency, plan.length, availableParallelism());
+  await batchProcesses(count, (child, finish, fail) => {
+    let finished = false;
+    child.on("message", (result: MatchResult | "ready") => {
+      if (result !== "ready") collect(result);
+      const job = plan[next++];
+      if (job) child.send(job);
+      else {
+        finished = true;
+        child.disconnect();
+      }
+    });
+    child.on("exit", (code) => {
+      if (!finished || code !== 0) fail(new Error("Simulation worker exited early"));
+      else finish();
+    });
+    child.send(options);
+  });
+}
+
+async function playMatches(
+  options: RunOptions,
+  stats: JevStats[],
+  collect: Collect
+): Promise<void> {
+  const plan = planMatches(options);
+  const local = options.home !== "jev" && options.away !== "jev";
+  if (local && options.concurrency > 1 && plan.length > 1)
+    return parallelMatches(options, plan, collect);
+
+  const play = runner(options, stats);
+  let next = 0;
+  const worker = async () => {
+    for (let job = plan[next++]; job; job = plan[next++]) collect(await play(job));
+  };
+  const length = Math.min(options.concurrency, plan.length);
+  await Promise.all(Array.from({ length }, worker));
+}
+
+function collectMatches(games: number) {
+  const matches: MatchSummary[] = [];
+  const findings: BatchFinding[] = [];
+  const commandCounts: Record<string, number> = {};
   let done = 0;
   const started = Date.now();
-
-  const worker = async () => {
-    while (next < plan.length) {
-      const job = plan[next++];
-      if (!job) break;
-      const { seed, rosters } = job;
-      const t0 = Date.now();
-      let recording: MatchRecording;
-      try {
-        recording = await runMatch({
-          seed,
-          rosters,
-          coaches,
-          ...(options.maxCommands !== undefined && { maxCommands: options.maxCommands }),
-          ...(options.gameType !== undefined && { gameType: options.gameType }),
-        });
-      } catch (error) {
-        findings.push(runnerThrew(error, seed));
-        done++;
-        continue;
-      }
-      const ms = Date.now() - t0;
-      const file = await keepRecording(options, seed, rosters, recording);
-      countCommands(commandCounts, recording);
-      for (const finding of recording.findings)
-        findings.push({ ...finding, file, seed });
-      matches.push({
-        file,
-        seed,
-        rosters,
-        score: recording.final.score,
-        phase: recording.final.phase,
-        commands: recording.steps.length,
-        ms,
-        findings: recording.findings.length,
-        hash: recording.final.hash,
-      });
-      done++;
-      process.stderr.write(
-        `\r${String(done)}/${String(plan.length)} matches, ${String(findings.length)} findings, ${((Date.now() - started) / 1000).toFixed(0)}s`
-      );
-    }
+  const collect = (result: MatchResult) => {
+    if (result.match) matches.push(result.match);
+    findings.push(...result.findings);
+    for (const [command, count] of Object.entries(result.counts))
+      commandCounts[command] = (commandCounts[command] ?? 0) + count;
+    done++;
+    process.stderr.write(
+      `\r${String(done)}/${String(games)} matches, ${String(findings.length)} findings, ${((Date.now() - started) / 1000).toFixed(0)}s`
+    );
   };
-  await Promise.all(Array.from({ length: options.concurrency }, worker));
-  process.stderr.write("\n");
+  return { matches, findings, commandCounts, collect };
+}
 
+function groupFindings(findings: BatchFinding[]) {
   const groups = new Map<
     string,
     {
@@ -146,7 +119,7 @@ export async function runBatch(options: RunOptions): Promise<number> {
     group.matches.add(finding.seed);
     groups.set(finding.key, group);
   }
-  const grouped = [...groups]
+  return [...groups]
     .map(([key, g]) => ({
       key,
       kind: g.kind,
@@ -164,7 +137,17 @@ export async function runBatch(options: RunOptions): Promise<number> {
     .sort(
       (a, b) => Number(b.blocking) - Number(a.blocking) || b.matches - a.matches
     );
+}
 
+export async function runBatch(options: RunOptions): Promise<number> {
+  fs.mkdirSync(options.out, { recursive: true });
+  const jevStats: JevStats[] = [];
+  const { matches, findings, commandCounts, collect } = collectMatches(options.games);
+  await playMatches(options, jevStats, collect);
+  process.stderr.write("\n");
+  matches.sort((a, b) => a.seed - b.seed);
+  findings.sort((a, b) => a.seed - b.seed);
+  const grouped = groupFindings(findings);
   const completed = matches.filter((m) => m.phase === "GAME_OVER").length;
   const touchdowns = matches.reduce(
     (sum, m) => sum + m.score[0] + m.score[1],
@@ -184,7 +167,7 @@ export async function runBatch(options: RunOptions): Promise<number> {
     commandCoverage: commandCounts,
     ...((jevStats.length > 0) && { jev: jevStats }),
     findings: grouped,
-    perMatch: [...matches].sort((a, b) => a.seed - b.seed),
+    perMatch: matches,
   };
   if (options.html) {
     fs.writeFileSync(
@@ -215,57 +198,6 @@ export async function runBatch(options: RunOptions): Promise<number> {
     (g) => g.blocking || (options.strict && g.kind === "rejected-candidate")
   );
   return blocking ? 1 : 0;
-}
-
-function runnerThrew(
-  error: unknown,
-  seed: number
-): Finding & { file: null; seed: number } {
-  return {
-    kind: "engine-error",
-    key: "engine-error:runner-threw",
-    message:
-      error instanceof Error ? (error.stack ?? error.message) : String(error),
-    step: -1,
-    phase: "?",
-    turn: "?",
-    file: null,
-    seed,
-  };
-}
-
-async function keepRecording(
-  options: RunOptions,
-  seed: number,
-  rosters: [RosterName, RosterName],
-  recording: MatchRecording
-): Promise<string | null> {
-  const keep =
-    options.record === "all" ||
-    (options.record === "failures" && recording.findings.length > 0);
-  if (!keep) return null;
-  const file = path.join(
-    options.out,
-    `${String(seed)}-${slug(rosters[0])}-vs-${slug(rosters[1])}.json`
-  );
-  fs.writeFileSync(file, JSON.stringify(recording));
-  if (options.html) {
-    fs.writeFileSync(
-      file.replace(/\.json$/, ".html"),
-      renderMatchHtml(await buildMatchDump(recording))
-    );
-  }
-  return file;
-}
-
-function countCommands(
-  counts: Record<string, number>,
-  recording: MatchRecording
-): void {
-  for (const step of recording.steps) {
-    if (step.ok)
-      counts[step.command.type] = (counts[step.command.type] ?? 0) + 1;
-  }
 }
 
 function printSummary(
@@ -319,5 +251,3 @@ function printSummary(
   lines.push("", `Summary: ${path.join(options.out, "summary.json")}`);
   process.stdout.write(`${lines.join("\n")}\n`);
 }
-
-const slug = (name: string) => name.toLowerCase().replaceAll(/[^a-z]+/g, "-");

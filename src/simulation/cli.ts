@@ -3,7 +3,9 @@ import * as os from "node:os";
 import path from "node:path";
 import { RosterName } from "../types/Team";
 import { type CoachName, fail } from "./commands/shared";
-import { type RunOptions, runBatch } from "./commands/run";
+import { runBatch } from "./commands/run";
+import type { RunOptions } from "./commands/matchRunner";
+import { quietEngine } from "../boundary/simulationLog";
 import { replay } from "./commands/replay";
 import { type BenchOptions, benchWorker, runBench } from "./commands/bench";
 import { type TuneOptions, runTune, tuneWorker } from "./commands/tune";
@@ -93,8 +95,7 @@ function parseRunOptions(argv: string[]): RunOptions {
         o.record = record;
         recordChosen = true;
       },
-      "--concurrency": (o, value) =>
-        (o.concurrency = Math.max(1, Number(value()))),
+      "--concurrency": (o, value) => (o.concurrency = Number(value())),
       "--strict": (o) => (o.strict = true),
       "--html": (o) => (o.html = true),
       "--game-type": (o, value) => {
@@ -107,6 +108,8 @@ function parseRunOptions(argv: string[]): RunOptions {
     HELP
   );
   checkGamesAndSeed(options);
+  if (!Number.isSafeInteger(options.concurrency) || options.concurrency < 1)
+    fail("--concurrency must be a positive integer");
 
   if (options.html && !recordChosen) options.record = "all";
   return options;
@@ -122,12 +125,13 @@ const HELP = `Usage: pnpm sim [options]
   --games <n>          matches to play (default 20)
   --seed <n>           first match seed; match i uses seed+i (default 1)
   --rosters <list>     "all" or comma-separated roster names (default all)
-  --coach <name>       both sides: random | heuristic | jev | planner
+  --coach <name>       both sides: random | heuristic | jev | planner | hard | legend
   --home/--away <name> one side each
   --max-commands <n>   per-match budget before a match counts as stuck
   --out <dir>          output directory (default sim-results/<timestamp>)
   --record <mode>      all | failures | none (default failures)
-  --concurrency <n>    matches in flight at once; useful with jev (default 1)
+  --concurrency <n>    parallel workers up to available CPUs (default 1)
+                       with jev, overlap calls in one process
   --strict             also fail on rejected-candidate findings
   --game-type <type>   sevens | gutter-bowl | street-bowl | beach-bowl
   --html               write a playback page per recorded match and an
@@ -311,24 +315,7 @@ function parseFourSeatOptions(argv: string[]): FourSeatOptions {
   return options;
 }
 
-const engineLog = { errors: 0 };
-const quiet = () => {};
-console.log = quiet;
-console.info = quiet;
-console.debug = quiet;
-console.warn = quiet;
-const stderrError = console.error.bind(console);
-console.error = (...args: unknown[]) => {
-  engineLog.errors++;
-  if (process.env["SIM_VERBOSE"]) stderrError(...args);
-};
-process.on("exit", () => {
-  if (engineLog.errors > 0) {
-    process.stderr.write(
-      `The engine logged ${String(engineLog.errors)} console errors (set SIM_VERBOSE=1 to see them).\n`
-    );
-  }
-});
+quietEngine();
 
 const [mode, ...rest] = process.argv.slice(2);
 const MODES = new Map<string, () => Promise<number>>([
