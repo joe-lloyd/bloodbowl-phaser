@@ -72,27 +72,28 @@ export function InducementSelectionPanel({
     <OpeningPanel
       testId="inducement-panel"
       zClass="z-[100]"
-      title={`Inducements — ${team.name}`}
+      title={`Inducements · ${team.name}`}
       footer={
-        <HudButton
-          variant="primary"
-          size="lg"
-          block
-          disabled={busy}
-          onClick={() => void run(() => service.confirmInducements(teamId))}
-        >
-          {busy
-            ? "Saving…"
-            : spent > 0
-              ? "Confirm inducements"
-              : "Confirm — no purchases"}
-        </HudButton>
+        <>
+          <p role="status" className="opening-budget">
+            {(budget - spent).toLocaleString()} / {budget.toLocaleString()} gold remaining
+          </p>
+          <HudButton
+            variant="primary"
+            size="lg"
+            block
+            disabled={busy}
+            onClick={() => void run(() => service.confirmInducements(teamId))}
+          >
+            {busy
+              ? "Saving…"
+              : spent > 0
+                ? "Confirm inducements"
+                : "Confirm — no purchases"}
+          </HudButton>
+        </>
       }
     >
-      <p className="mb-4 font-hud-display text-hud-xl text-hud-gold">
-        {(budget - spent).toLocaleString()} / {budget.toLocaleString()} gold
-        remaining
-      </p>
       {error && (
         <Notice tone="bad" role="alert" className="mb-3">
           {error}

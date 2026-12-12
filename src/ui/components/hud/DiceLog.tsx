@@ -32,6 +32,7 @@ import { pointsLine } from "./pointsLogText";
 
 interface DiceLogProps {
   eventBus: EventBus;
+  controls?: React.ReactNode;
 }
 
 interface DiceRow {
@@ -139,7 +140,7 @@ function teamIdForPlayer(playerId: string): string | undefined {
   }
 }
 
-export const DiceLog: React.FC<DiceLogProps> = ({ eventBus }) => {
+export const DiceLog: React.FC<DiceLogProps> = ({ eventBus, controls }) => {
   const [logs, setLogs] = useState<LogRow[]>([]);
   const counterRef = React.useRef(0);
   const match = getActiveOnlineMatch();
@@ -399,7 +400,7 @@ export const DiceLog: React.FC<DiceLogProps> = ({ eventBus }) => {
             "Dice log"
           )
         }
-        controls={sizeControl || undefined}
+        controls={controls ? <>{sizeControl}{controls}</> : sizeControl || undefined}
       />
 
       <div

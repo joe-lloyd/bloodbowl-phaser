@@ -41,7 +41,7 @@ import { InterceptionDialog } from "./InterceptionDialog";
 import { TurnoverOverlay } from "./TurnoverOverlay";
 import { OtherCoachPrompt } from "./OtherCoachPrompt";
 import { HUDLayout } from "./HUDLayout";
-import { MovePlanBar, PhoneNotice } from "./MovePlanBar";
+import { KickAimHint, MovePlanBar, PhoneNotice } from "./MovePlanBar";
 import { ActionPlanCard } from "./ActionPlanCard";
 import { FullscreenButton } from "./FullscreenButton";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -316,6 +316,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       {!phone && <RollBanner eventBus={eventBus} />}
 
       <WeatherOverlay eventBus={eventBus} />
+      {turnData.phase === GamePhase.KICKOFF && <KickAimHint eventBus={eventBus} phone={phone} />}
       <KickoffTableDialog eventBus={eventBus} />
       <CoinFlipOverlay eventBus={eventBus} />
 
@@ -486,9 +487,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       bottomLeft={
         <>
           <PlayerInfoPanel eventBus={eventBus} />
-          <div className="min-h-[160px] w-full flex-[0_1_50vh]">
-            <DiceLog eventBus={eventBus} />
-          </div>
+          <DesktopLog eventBus={eventBus} phase={turnData.phase} kickoffTurn={kickoffTurn} />
         </>
       }
       bottomRight={
@@ -531,3 +530,26 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     />
   );
 };
+
+function DesktopLog({ eventBus, phase, kickoffTurn }: {
+  eventBus: EventBus;
+  phase: GamePhase;
+  kickoffTurn: string | null;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const opening = phase === GamePhase.SETUP || (phase === GamePhase.KICKOFF && !kickoffTurn);
+  const compact = opening && getActiveOnlineMatch()?.kind !== "online";
+  return (
+    <div className={compact && !expanded ? "opening-log" : "min-h-[160px] w-full flex-[0_1_50vh]"}>
+      <DiceLog
+        eventBus={eventBus}
+        controls={compact && (
+          <button type="button" className="opening-log-toggle" aria-expanded={expanded}
+            onClick={() => { setExpanded(!expanded); }}>
+            {expanded ? "Shrink" : "Expand"}
+          </button>
+        )}
+      />
+    </div>
+  );
+}

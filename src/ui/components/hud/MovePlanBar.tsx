@@ -39,8 +39,6 @@ export function MovePlanBar({
   useEventBus(eventBus, GameEventNames.KickoffTurnStarted, bump);
   useEventBus(eventBus, GameEventNames.KickoffTurnEnded, bump);
 
-  if (isAimingKick(phase) && !getActiveOnlineMatch())
-    return <MoveHint>Tap your kicker, then a square in their half</MoveHint>;
   if (!movesRun(phase)) return null;
 
   if (plan) return <PhonePlanBar eventBus={eventBus} plan={plan} />;
@@ -58,12 +56,23 @@ function movesRun(phase: GamePhase): boolean {
   return kickoffTurnOf(state)?.play.kind === "actions";
 }
 
-function isAimingKick(phase: GamePhase): boolean {
-  if (phase !== GamePhase.KICKOFF || !ServiceContainer.isInitialized())
-    return false;
+export function KickAimHint({ eventBus, phone }: { eventBus: IEventBus; phone: boolean }) {
+  const [selected, setSelected] = useState(false);
+  const [kicked, setKicked] = useState(false);
+  useEventBus(eventBus, GameEventNames.PlayerSelected, ({ player }) => {
+    setSelected(player !== null);
+  });
+  useEventBus(eventBus, GameEventNames.BallKicked, () => { setKicked(true); });
+
+  if (kicked || !ServiceContainer.isInitialized()) return null;
   const game = ServiceContainer.getInstance().gameService;
+  if (game.getSubPhase() !== SubPhase.ROLL_KICKOFF || game.getState().kick) return null;
+  if (game.getKickoffEventStep() || getActiveOnlineMatch()?.mayAct() === false) return null;
+  const initial = phone ? "Tap your kicker, then a square in their half" : "Choose a kicker";
   return (
-    game.getSubPhase() === SubPhase.ROLL_KICKOFF && !game.getKickoffEventStep()
+    <div className="kick-aim" role="status">
+      <MoveHint>{selected ? "Choose a square in their half" : initial}</MoveHint>
+    </div>
   );
 }
 
