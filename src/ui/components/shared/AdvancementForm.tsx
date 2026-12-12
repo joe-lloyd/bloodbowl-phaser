@@ -5,6 +5,7 @@ import {
 import { SkillCategory, SkillType } from "../../../types/Skills";
 import {
   type AdvancementChoice,
+  type AdvancementCosts,
   characteristicChoices,
   nextAdvancementCosts,
 } from "../../../game/progression/progression";
@@ -21,10 +22,10 @@ const CHOICE_TEXT =
   "px-3 py-2 font-hud-label text-hud-sm font-bold uppercase tracking-[0.04em] text-hud-bone";
 
 export type SkillAccess = "primary" | "secondary";
-type AdvancementKind = AdvancementChoice["kind"];
+export type AdvancementKind = Exclude<AdvancementChoice["kind"], "characteristic-fallback">;
 
 const OPTION_HELP: Record<
-  Exclude<AdvancementKind, "characteristic-fallback">,
+  AdvancementKind,
   string
 > = {
   "random-primary":
@@ -70,93 +71,39 @@ export function AdvancementForm({
 }) {
   const costs = nextAdvancementCosts(player)!;
   const spp = player.spp ?? 0;
-  const options: {
-    kind: Exclude<AdvancementKind, "characteristic-fallback">;
-    label: string;
-    cost: number;
-  }[] = [
-    {
-      kind: "random-primary",
-      label: "Random Primary",
-      cost: costs.randomPrimary,
-    },
-    {
-      kind: "chosen-primary",
-      label: "Choose Primary",
-      cost: costs.chosenPrimary,
-    },
-    {
-      kind: "chosen-secondary",
-      label: "Choose Secondary",
-      cost: costs.chosenSecondary,
-    },
-    {
-      kind: "characteristic",
-      label: "Characteristic",
-      cost: costs.characteristic,
-    },
-  ];
-
-  return (
-    <div className="mt-2" data-testid="advancement-form">
-      <p className="text-hud-base text-hud-bone">
-        <strong>{spp} SPP</strong> to spend.{" "}
-        {savedRoll
-          ? "Finish the saved roll below."
-          : "Pick an advancement you can afford:"}
-      </p>
-      <div
-        className="mt-2 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Advancement type"
-      >
-        {options.map((option) => {
-          const short = option.cost - spp;
-          const lockedByRoll = !!savedRoll && savedRoll.kind !== option.kind;
-          return (
-            <button
-              type="button"
-              key={option.kind}
-              data-testid={`advancement-${option.kind}`}
-              disabled={short > 0 || lockedByRoll}
-              aria-pressed={kind === option.kind}
-              title={
-                short > 0
-                  ? `Needs ${String(short)} more SPP`
-                  : lockedByRoll
-                    ? "Finish the saved roll first"
-                    : OPTION_HELP[option.kind]
-              }
-              onClick={() => {
-                setKind(option.kind);
-              }}
-              className={cx(hudChoiceClass(kind === option.kind), CHOICE_TEXT)}
-            >
-              <span className="block">{option.label}</span>
-              <span className="block font-hud-body font-normal normal-case tracking-normal text-hud-dim">
-                {option.cost} SPP
-                {short > 0 ? ` · needs ${String(short)} more` : ""}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {savedRoll && (
-        <Notice tone="info" role="status" className="mt-3">
-          This roll is saved. Take one of its results to finish the advancement;
-          it cannot be rolled again.
+  if (savedRoll?.kind === "random-primary") {
+    return (
+      <div data-testid="advancement-form">
+        <h2>Choose one saved result</h2>
+        <Notice tone="good" role="status" className="mt-3">
+          This roll is saved. You cannot roll again. {savedRoll.category} · {balance(costs.randomPrimary, spp)}
         </Notice>
+        <CandidateOptions
+          candidates={savedRoll.candidates}
+          onChoose={(chosen) => {
+            applyChoice({ kind: "random-primary", skill: chosen });
+          }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div data-testid="advancement-form">
+      {savedRoll ? (
+        <Notice tone="good" role="status" className="mt-3">
+          This roll is saved. You cannot roll again. {balance(costs.characteristic, spp)}
+        </Notice>
+      ) : (
+        <>
+          <h2>{spp} SPP available</h2>
+          <AdvancementOptions costs={costs} spp={spp} kind={kind} setKind={setKind} />
+        </>
       )}
 
-      {kind === null ? (
-        <p className="mt-3 text-hud-dim">
-          Choose an advancement above to see its options.
-        </p>
-      ) : kind === "characteristic" ? (
+      {kind === "characteristic" && (
         <CharacteristicStep
           player={player}
-          roll={savedRoll?.kind === "characteristic" ? savedRoll.roll : null}
+          roll={savedRoll?.roll ?? null}
           rollCharacteristic={rollCharacteristic}
           access={access}
           setAccess={setAccess}
@@ -167,10 +114,11 @@ export function AdvancementForm({
           skills={skills}
           applyChoice={applyChoice}
         />
-      ) : (
+      )}
+      {kind && kind !== "characteristic" && (
         <div className="mt-3">
           <p className="text-hud-dim">
-            {OPTION_HELP[kind as keyof typeof OPTION_HELP]}
+            {OPTION_HELP[kind]}
           </p>
           <SkillSelectors
             access={access}
@@ -179,30 +127,15 @@ export function AdvancementForm({
             category={category}
             setCategory={setCategory}
             categories={categories}
-            categoryLocked={savedRoll?.kind === "random-primary"}
             showSkill={kind !== "random-primary"}
             skill={skill}
             setSkill={setSkill}
             skills={skills}
           />
           {kind === "random-primary" ? (
-            savedRoll?.kind === "random-primary" ? (
-              <CandidateOptions
-                candidates={savedRoll.candidates}
-                onChoose={(chosen) => {
-                  applyChoice({ kind: "random-primary", skill: chosen });
-                }}
-              />
-            ) : (
-              <HudButton
-                size="sm"
-                className="mt-3"
-                disabled={!category}
-                onClick={rollRandom}
-              >
-                Roll two candidates
-              </HudButton>
-            )
+            <HudButton size="sm" className="mt-3" disabled={!category} onClick={rollRandom}>
+              Roll two candidates
+            </HudButton>
           ) : (
             <HudButton
               size="sm"
@@ -213,7 +146,7 @@ export function AdvancementForm({
                 applyChoice({
                   kind,
                   skill,
-                } as AdvancementChoice)
+                })
               }
             >
               Confirm skill
@@ -221,6 +154,65 @@ export function AdvancementForm({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function balance(cost: number, spp: number) {
+  const left = spp - cost;
+  const detail = left < 0 ? `needs ${String(-left)} more` : `${String(left)} left`;
+  return `${String(cost)} SPP · ${detail}`;
+}
+
+function AdvancementOptions({ costs, spp, kind, setKind }: {
+  costs: AdvancementCosts;
+  spp: number;
+  kind: AdvancementKind | null;
+  setKind: (kind: AdvancementKind) => void;
+}) {
+  const options: { kind: AdvancementKind; label: string; cost: number }[] = [
+    { kind: "random-primary", label: "Random Primary", cost: costs.randomPrimary },
+    { kind: "chosen-primary", label: "Choose Primary", cost: costs.chosenPrimary },
+    { kind: "chosen-secondary", label: "Choose Secondary", cost: costs.chosenSecondary },
+    { kind: "characteristic", label: "Characteristic", cost: costs.characteristic },
+  ];
+  return (
+    <div
+      className="mt-2 flex flex-wrap gap-2"
+      role="group"
+      aria-label="Advancement type"
+    >
+      {options.map((option) => {
+        const short = option.cost - spp;
+        return (
+          <button
+            type="button"
+            key={option.kind}
+            data-testid={`advancement-${option.kind}`}
+            disabled={short > 0}
+            aria-pressed={kind === option.kind}
+            title={
+              short > 0
+                ? `Needs ${String(short)} more SPP`
+                : OPTION_HELP[option.kind]
+            }
+            onClick={() => {
+              setKind(option.kind);
+            }}
+            className={cx(hudChoiceClass(kind === option.kind), CHOICE_TEXT)}
+          >
+            <span className="block">{option.label}</span>
+            <span className="block font-hud-body font-normal normal-case tracking-normal text-hud-dim">
+              {balance(option.cost, spp)}
+            </span>
+            {short <= 0 && (
+              <span aria-hidden className="mn-take-skill hidden">
+                {kind === option.kind ? "Selected" : "Choose"}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -323,7 +315,6 @@ function SkillSelectors({
   category,
   setCategory,
   categories,
-  categoryLocked = false,
   showSkill = true,
   skill,
   setSkill,
@@ -335,7 +326,6 @@ function SkillSelectors({
   category: SkillCategory | "";
   setCategory: (category: SkillCategory | "") => void;
   categories: SkillCategory[];
-  categoryLocked?: boolean;
   showSkill?: boolean;
   skill: SkillType | "";
   setSkill: (skill: SkillType | "") => void;
@@ -360,17 +350,13 @@ function SkillSelectors({
         <select
           aria-label="Skill category"
           value={category}
-          disabled={categoryLocked}
           onChange={(event) => {
             setCategory(event.target.value as SkillCategory | "");
           }}
           className="hud-field w-auto max-w-full disabled:opacity-60"
         >
           <option value="">Choose category</option>
-          {(categoryLocked && category && !categories.includes(category)
-            ? [category, ...categories]
-            : categories
-          ).map((item) => (
+          {categories.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>

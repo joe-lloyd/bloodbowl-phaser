@@ -1,55 +1,47 @@
-import { useMemo, useState } from "react";
-import { Title } from "../componentWarehouse/HudTitle";
+import { useId, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { type Player, type PlayerStats } from "../../../types/Player";
-import type { Team } from "../../../types/Team";
 import { loadTeams } from "../../../game/managers/TeamManager";
+import { appearanceOf } from "../../../game/names/playerIdentity";
 import {
   canAdvance,
   mustAdvance,
   nextAdvancementCosts,
 } from "../../../game/progression/progression";
 import { RNGService } from "../../../services/rng/RNGService";
-import { PlayerDevelopment } from "../hud/PlayerDevelopment";
+import type { Player } from "../../../types/Player";
+import type { Team } from "../../../types/Team";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PlayerPortrait } from "../common/PlayerPortrait";
-import { numToHex } from "../TeamManagement/TeamStatsOverview";
-import {
-  Chip,
-  EmptyState,
-  HudButton,
-  Notice,
-  PageHeader,
-  PageShell,
-  Panel,
-  Section,
-  Stat,
-} from "../componentWarehouse/HudKit";
-import { appearanceOf } from "../../../game/names/playerIdentity";
+import { Chip, EmptyState, HudButton, HudTabs, Notice, PageShell, Panel, Section, Stat } from "../componentWarehouse/HudKit";
+import { hudTabId } from "../componentWarehouse/HudPanel";
+import { PlayerDevelopment } from "../hud/PlayerDevelopment";
+import { LibraryHeader } from "../menu/TeamCard";
 import { TeamSaveFieldset } from "../shared/TeamSaveFieldset";
+import { rosterLabel } from "../TeamBuilder/rosterLabel";
+import { statValues } from "../TeamBuilder/statHeaders";
 import { PlayerLookControls, PlayerNameEditor } from "./PlayerIdentity";
+import "./player.css";
 
-const STAT_LABELS: Record<keyof PlayerStats, string> = {
-  MA: "Movement",
-  ST: "Strength",
-  AG: "Agility",
-  PA: "Passing",
-  AV: "Armour",
-};
+const TABS = ["Profile", "Kit", "Development", "Career"] as const;
+type Tab = (typeof TABS)[number];
+const STATS = ["MA", "ST", "AG", "PA", "AV"] as const;
+const LABELS = { MA: "Movement", ST: "Strength", AG: "Agility", PA: "Passing", AV: "Armour" };
+
+interface PlayerProps {
+  player: Player;
+  team: Team;
+  onSaved: () => void;
+}
 
 export function PlayerPage() {
   const navigate = useNavigate();
   const { search } = useLocation();
-  const { teamId, playerId } = useParams<{
-    teamId: string;
-    playerId: string;
-  }>();
-  const [, setRefreshTick] = useState(0);
-  const [notice, setNotice] = useState("");
-  const rngService = useMemo(() => new RNGService(Date.now()), []);
-
-  const teams = loadTeams();
-  const team = teams.find((candidate) => candidate.id === teamId);
+  const { teamId, playerId } = useParams();
+  const [, refresh] = useState(0);
+  const team = loadTeams().find((candidate) => candidate.id === teamId);
   const player = team?.players.find((candidate) => candidate.id === playerId);
+  const base = team?.club ? "/clubs" : "/build-team";
+  const back = () => { void navigate(team ? `${base}/${team.id}${search}` : base); };
 
   if (!team || !player) {
     return (
@@ -57,272 +49,198 @@ export function PlayerPage() {
         <EmptyState
           title="Player not found"
           titleAs="h2"
-          action={
-            <HudButton
-              variant="ghost"
-              onClick={() => navigate(`/build-team/${teamId ?? ""}${search}`)}
-            >
-              Back to Manage Team
-            </HudButton>
-          }
+          action={<HudButton onClick={back}>{team ? "Back to the team" : "Back to Teams"}</HudButton>}
         />
       </PageShell>
     );
   }
-
-  const refresh = () => {
-    setRefreshTick((value) => value + 1);
-  };
-
-  const startingSkillNames = new Set(
-    player.skills
-      .map((skill) => skill.type)
-      .filter(
-        (type) =>
-          (player.advancements ?? []).every((advancement) =>
-            advancement.type === "characteristic" || advancement.name !== type
-          )
-      )
-  );
-  const startingSkills = player.skills.filter((skill) =>
-    startingSkillNames.has(skill.type)
-  );
-  const gainedSkills = player.skills.filter(
-    (skill) => !startingSkillNames.has(skill.type)
-  );
-
-  const characteristicRows = (
-    Object.keys(player.stats) as (keyof PlayerStats)[]
-  ).map((stat) => {
-    const current = player.stats[stat];
-    const base = player.baseStats[stat];
-    const advances = player.characteristicAdvances?.[stat] ?? 0;
-    return { stat, current, base, advances };
-  });
-
-  const eligible = canAdvance(player);
-  const costs = nextAdvancementCosts(player);
-  const required = mustAdvance(player);
-
   return (
-    <PageShell width="medium">
-      <PageHeader
-        title={`#${String(player.number)} ${player.playerName}`}
-        subtitle={`${player.positionName} · Level ${String(player.level)} · ${team.name}`}
-        actions={
-          <HudButton
-            variant="ghost"
-            onClick={() => navigate(`/build-team/${team.id}${search}`)}
-          >
-            Back to Manage Team
-          </HudButton>
-        }
-      />
-
-      <TeamSaveFieldset>
-      <div className="mb-4 max-w-xl">
-        <PlayerNameEditor player={player} team={team} onSaved={refresh} />
-      </div>
-
-      <div className="grid gap-x-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-        <PlayerSprite player={player} team={team} onSaved={refresh} />
-        <div className="min-w-0">
-          <Section title="Characteristics">
-            <div className="flex gap-2">
-              {characteristicRows.map(({ stat, current, base }) => (
-                <Stat
-                  key={stat}
-                  label={STAT_LABELS[stat]}
-                  value={current}
-                  {...(current === base ? {} : { tone: "gold" as const })}
-                />
-              ))}
-            </div>
-            {characteristicRows.some(
-              ({ current, base }) => current !== base
-            ) && (
-              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-hud-sm text-hud-dim">
-                {characteristicRows
-                  .filter(({ current, base }) => current !== base)
-                  .map(({ stat, base, advances }) => (
-                    <li key={stat}>
-                      {STAT_LABELS[stat]}: base {base}
-                      {advances > 0 ? `, +${String(advances)} advance(s)` : ""}
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Skills">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Title level="row" as="h3" className="mb-2">
-                  Starting skills
-                </Title>
-                {startingSkills.length === 0 ? (
-                  <p className="text-hud-mute">None</p>
-                ) : (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {startingSkills.map((skill) => (
-                      <li key={skill.type}>
-                        <Chip>{skill.type}</Chip>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <Title level="row" as="h3" className="mb-2">Gained skills</Title>
-                {gainedSkills.length === 0 ? (
-                  <p className="text-hud-mute">None</p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {gainedSkills.map((skill) => {
-                      const advancement = (player.advancements ?? []).find(
-                        (candidate) => candidate.name === skill.type
-                      );
-                      return (
-                        <li key={skill.type}>
-                          <Chip tone="skill">{skill.type}</Chip>
-                          {advancement && (
-                            <span className="ml-2 text-hud-sm text-hud-dim">
-                              ({advancement.type.replace("-", " ")},{" "}
-                              {advancement.sppCost} SPP
-                              {advancement.elite ? ", elite" : ""})
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </Section>
-        </div>
-      </div>
-
-      <Section title="Injuries">
-        {player.injuries.length === 0 ? (
-          <p className="text-hud-mute">No permanent injuries.</p>
-        ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {player.injuries.map((injury, index) => (
-              <li key={`${injury}-${String(index)}`}>
-                <Chip tone="bad">{injury}</Chip>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <SppAndCareer player={player} team={team} required={required} />
-
-      <Section
-        title="Pending development"
-        accent={required ? "blood" : undefined}
-      >
-        {notice && (
-          <Notice tone="info" role="status" className="mb-3">
-            {notice}
-          </Notice>
-        )}
-        {eligible ? (
-          <PlayerDevelopment
-            player={player}
-            team={team}
-            rngService={rngService}
-            onSaved={() => {
-              setNotice("");
-              refresh();
-            }}
-            onNotice={setNotice}
-          />
-        ) : (
-          <p className="text-hud-mute">
-            {costs
-              ? `Not enough SPP to advance yet: ${String(player.spp)} SPP, and the cheapest advancement (Random Primary) costs ${String(costs.randomPrimary)}.`
-              : "This player is a Legend and cannot advance further."}
-          </p>
-        )}
-      </Section>
-      </TeamSaveFieldset>
+    <PageShell className="mn-player">
+      <LibraryHeader title={rosterLabel(player).numbered}>
+        <HudButton onClick={back}>
+          <span className="sr-only">Back to Manage Team </span>
+          <span aria-hidden>←</span> {team.name}
+        </HudButton>
+      </LibraryHeader>
+      <PlayerSheet key={player.id} team={team} player={player} onSaved={() => { refresh((n) => n + 1); }} />
     </PageShell>
   );
 }
 
-const SPRITE_BOX = 240;
-
-function PlayerSprite({ player, team, onSaved }: { player: Player; team: Team; onSaved: () => void }) {
+function PlayerSheet(props: PlayerProps) {
+  const { player } = props;
+  const id = useId();
+  const [tab, setTab] = useState<Tab>(player.pendingAdvancementRoll || mustAdvance(player) ? "Development" : "Profile");
   return (
-    <Panel
-      accent={{ color: numToHex(team.colors.primary) }}
-      className="mx-auto mb-6 w-fit p-3 md:mx-0"
-      data-testid="player-sprite"
-    >
-      <figure className="flex flex-col items-center gap-2">
-        <div
-          className="flex items-end justify-center"
-          style={{ width: SPRITE_BOX, height: SPRITE_BOX }}
-        >
-          <PlayerPortrait
-            rosterName={team.rosterName}
-            positionName={player.positionName}
-            colors={team.colors}
-            appearance={appearanceOf(player, team.rosterName)}
-            size={SPRITE_BOX}
-            wholePixels
-          />
+    <>
+      <HudTabs<Tab>
+        label="Player"
+        idBase={id}
+        tabs={TABS.map((label) => ({ id: label, label }))}
+        value={tab}
+        onChange={setTab}
+      />
+      <TeamSaveFieldset>
+        <div className="mn-player-grid" data-tab={tab}>
+          <PlayerCard {...props} />
+          <div className="min-w-0" id={id + "-panel"} role="tabpanel" aria-labelledby={hudTabId(id, tab)}>
+            {tab === "Profile" && <Profile player={player} />}
+            {tab === "Kit" && (
+              <Section title="Kit">
+                <PlayerLookControls {...props} />
+              </Section>
+            )}
+            <div hidden={tab !== "Development"}>
+              <Development {...props} />
+            </div>
+            {tab === "Career" && <Career {...props} />}
+          </div>
         </div>
-        <figcaption className="sr-only">
-          {player.positionName} · {team.rosterName}
-        </figcaption>
-        <PlayerLookControls player={player} team={team} onSaved={onSaved} />
-      </figure>
+      </TeamSaveFieldset>
+    </>
+  );
+}
+
+function PlayerCard({ player, team, onSaved }: PlayerProps) {
+  const [renaming, setRenaming] = useState(false);
+  const phone = useMediaQuery("(max-width: 700px)");
+  const short = useMediaQuery("(max-height: 520px)");
+  const size = phone ? 168 : 240;
+  return (
+    <Panel className="mn-player-card" data-testid="player-sprite">
+      <div className="mn-portrait">
+        <span aria-hidden>{String(player.number).padStart(2, "0")}</span>
+        <PlayerPortrait
+          rosterName={team.rosterName}
+          positionName={player.positionName}
+          colors={team.colors}
+          appearance={appearanceOf(player, team.rosterName)}
+          size={short ? 124 : size}
+          wholePixels
+        />
+      </div>
+      <div className="mn-player-meta">
+        <strong>Level {player.level}</strong>
+        <HudButton size="sm" aria-expanded={renaming} onClick={() => { setRenaming(!renaming); }}>
+          {renaming ? "Cancel" : "Rename"}
+        </HudButton>
+        <strong>{player.spp} SPP</strong>
+      </div>
+      {rosterLabel(player).name !== player.positionName && <p>{player.positionName}</p>}
+      {renaming && (
+        <PlayerNameEditor player={player} team={team} onSaved={() => {
+          onSaved();
+          setRenaming(false);
+        }} />
+      )}
     </Panel>
   );
 }
 
-function SppAndCareer({
-  player,
-  team,
-  required,
-}: {
-  player: Player;
-  team: Team;
-  required: boolean;
-}) {
+function Attributes({ player }: { player: Player }) {
+  const stats = statValues(player.stats);
+  const changed = STATS.filter((key) => player.stats[key] !== player.baseStats[key]);
+  return (
+    <>
+      <dl className="mn-attributes">
+        {STATS.map((key, index) => (
+          <div key={key}>
+            <dt>{key === "MA" ? "Move" : LABELS[key]}</dt>
+            <dd className={changed.includes(key) ? "text-hud-gold" : ""}>{stats[index]}</dd>
+          </div>
+        ))}
+      </dl>
+      {changed.map((key) => (
+        <p key={key}>
+          {LABELS[key]} · Base {player.baseStats[key]}
+          {player.characteristicAdvances?.[key] ? ` · Advances +${String(player.characteristicAdvances[key])}` : null}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function profileProgress(player: Player) {
+  const costs = nextAdvancementCosts(player);
+  if (!costs) return "This player has reached Legend.";
+  if (player.pendingAdvancementRoll) return "Choose a saved result in Development.";
+  if (mustAdvance(player)) return "Advance this player before the next match.";
+  if (canAdvance(player)) return "You can spend points in Development.";
+  return `${String(costs.randomPrimary - player.spp)} more SPP to roll a random primary skill.`;
+}
+
+function Profile({ player }: { player: Player }) {
+  const learned = (player.advancements ?? []).filter((entry) => entry.type !== "characteristic");
+  const starting = player.skills.filter((skill) => learned.every((entry) => entry.name !== skill.type));
+  const gained = player.skills.filter((skill) => !starting.includes(skill));
+  return (
+    <div className="grid gap-3">
+      <Panel className="mn-player-profile">
+        <Attributes player={player} />
+        <div>
+          <strong>Starting skills</strong>
+          <p>{starting.map((skill) => skill.type).join(" · ") || "None"}</p>
+        </div>
+        <div>
+          <strong>Learned skills</strong>
+          {gained.length === 0 && <p>None</p>}
+          {gained.map(({ type }) => {
+            const entry = learned.find((advancement) => advancement.name === type);
+            return (
+              <p key={type}>
+                {type}
+                {entry && <span> · {entry.type.replace("-", " ")} · {entry.sppCost} SPP{entry.elite && " · Elite"}</span>}
+              </p>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {player.injuries.length === 0 && <p>No permanent injuries.</p>}
+          {player.injuries.map((injury, index) => <Chip key={index} tone="bad">{injury}</Chip>)}
+        </div>
+      </Panel>
+      <Notice tone={mustAdvance(player) ? "warn" : "good"}>{profileProgress(player)}</Notice>
+    </div>
+  );
+}
+
+function Development({ player, team, onSaved }: PlayerProps) {
+  const [rng] = useState(() => new RNGService(Date.now()));
+  const [notice, setNotice] = useState("");
+  return (
+    <Panel className="mn-advance">
+      {notice && <Notice tone="info" role="status">{notice}</Notice>}
+      {mustAdvance(player) && !player.pendingAdvancementRoll && <p className="mb-2 text-hud-gold">Advance before the next match.</p>}
+      <PlayerDevelopment
+        player={player}
+        team={team}
+        rngService={rng}
+        onSaved={() => {
+          setNotice("");
+          onSaved();
+        }}
+        onNotice={setNotice}
+      />
+    </Panel>
+  );
+}
+
+function Career({ player, team }: PlayerProps) {
+  const stats = player.careerStats;
   return (
     <Section title="SPP & career statistics">
-      <p className="mb-3 text-hud-base text-hud-bone">
-        {player.spp} SPP available
-        {required && (
-          <span className="ml-2 font-bold text-hud-blood-hot">
-            — must advance
-          </span>
-        )}
-      </p>
-      {player.careerStats ? (
-        <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
-          <Stat label="Matches" value={player.careerStats.matches} />
-          <Stat label="Completions" value={player.careerStats.completions} />
-          <Stat
-            label="Interceptions"
-            value={player.careerStats.interceptions}
-          />
-          <Stat label="Casualties" value={player.careerStats.casualties} />
-          <Stat label="Touchdowns" value={player.careerStats.touchdowns} />
-          <Stat label="MVPs" value={player.careerStats.mvps} />
+      {stats ? (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <Stat label="Matches" value={stats.matches} />
+          <Stat label="Completions" value={stats.completions} />
+          <Stat label="Interceptions" value={stats.interceptions} />
+          <Stat label="Casualties" value={stats.casualties} />
+          <Stat label="Touchdowns" value={stats.touchdowns} />
+          <Stat label="MVPs" value={stats.mvps} />
         </div>
-      ) : (
-        <p className="text-hud-mute">
-          This player has not appeared in a recorded match yet.
-        </p>
-      )}
-      <p className="mt-3 text-hud-sm text-hud-mute">
-        Provenance: {player.playerKind ?? "roster"} player
-        {team.seedMetadata ? " (development seed data)" : ""}
+      ) : <p>No recorded matches.</p>}
+      <p className="mt-3 text-hud-dim">
+        {player.playerKind ?? "Roster"} player{team.seedMetadata && " · Development seed data"}
       </p>
     </Section>
   );

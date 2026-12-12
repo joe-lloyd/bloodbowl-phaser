@@ -174,6 +174,7 @@ describe("PlayerDevelopment", () => {
 
     expect(container.textContent).toContain("4 SPP");
     expect(option("random-primary").disabled).toBe(false);
+    expect(option("random-primary").textContent).toContain("3 SPP · 1 left");
     expect(option("chosen-primary").disabled).toBe(true);
     expect(option("chosen-primary").textContent).toContain("needs 2 more");
     expect(option("chosen-secondary").disabled).toBe(true);
@@ -212,13 +213,9 @@ describe("PlayerDevelopment", () => {
     expect(candidateSkills(rolled)).toEqual(expect.arrayContaining(shown));
     expect(buttonWithText("Roll two candidates")).toBeUndefined();
 
-    expect(option("chosen-primary").disabled).toBe(true);
-    expect(option("characteristic").disabled).toBe(true);
-    expect(
-      fixtureValue(container.querySelector<HTMLSelectElement>(
-        'select[aria-label="Skill category"]'
-      )).disabled
-    ).toBe(true);
+    expect(container.querySelector('[aria-label="Advancement type"]')).toBeNull();
+    expect(container.querySelector('select[aria-label="Skill category"]')).toBeNull();
+    expect(container.textContent).toContain("17 left");
 
     await click(fixtureValue(container.querySelector('[data-testid="random-candidate"]')));
     const after = storedPlayer(team.id, playerId);
@@ -289,7 +286,7 @@ describe("PlayerDevelopment", () => {
     await reload(team.id, playerId, dice(8));
     expect(container.textContent).toContain("Rolled 3");
     expect(buttonWithText("Roll D8")).toBeUndefined();
-    expect(option("random-primary").disabled).toBe(true);
+    expect(container.querySelector('[aria-label="Advancement type"]')).toBeNull();
   });
 
   async function rollCandidatesFor(category: string) {

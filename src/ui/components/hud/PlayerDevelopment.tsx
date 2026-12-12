@@ -17,7 +17,7 @@ import {
   rollPendingCharacteristic,
   rollPendingRandomPrimary,
 } from "../../../game/progression/progression";
-import { AdvancementForm, type SkillAccess } from "../shared/AdvancementForm";
+import { AdvancementForm, type AdvancementKind, type SkillAccess } from "../shared/AdvancementForm";
 import { advancementThrows, type RollThrow } from "../shared/rollThrows";
 import { RollStage } from "../shared/RollTray";
 import { useRollTray } from "../shared/useRollTray";
@@ -45,7 +45,7 @@ export function PlayerDevelopment({
   onNotice,
 }: PlayerDevelopmentProps) {
   const [selectedKind, setSelectedKind] = useState<
-    AdvancementChoice["kind"] | null
+    AdvancementKind | null
   >(null);
   const [access, setAccess] = useState<SkillAccess>("primary");
   const [category, setCategory] = useState<SkillCategory | "">("");

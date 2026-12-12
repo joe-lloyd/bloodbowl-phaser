@@ -222,6 +222,8 @@ describe("post-match team management", () => {
     await act(async () =>
       fixtureValue(cell).dispatchEvent(new MouseEvent("click", { bubbles: true }))
     );
+    expect(container.textContent).toContain("Starting skills");
+    clickMatching('[role="tab"]', "Career");
     expect(container.textContent).toContain("SPP & career statistics");
     await click(/Back to Manage Team/);
     expect(container.textContent).toContain("Post-match team management");
