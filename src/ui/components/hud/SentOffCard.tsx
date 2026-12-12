@@ -112,6 +112,7 @@ export const SentOffCard: React.FC<{ eventBus: EventBus }> = ({ eventBus }) => {
   const stays = card.outcome && card.outcome.result !== "sent-off";
   return (
     <DialogShell
+      className="match-choice"
       testId="sent-off-card"
       placement="dock"
       tone={stays ? "good" : "blood"}

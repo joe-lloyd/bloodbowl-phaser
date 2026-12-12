@@ -33,6 +33,7 @@ export function PushChoicePrompt({ eventBus }: { eventBus: EventBus }) {
   if (!push || getActiveOnlineMatch()?.mayAct() === false) return null;
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       testId="push-choice-prompt"
       eyebrow={

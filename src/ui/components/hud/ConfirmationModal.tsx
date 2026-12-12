@@ -87,6 +87,7 @@ function ConfirmationModalView({
 }: ConfirmationModalViewProps) {
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={
         <DecisionTeam
@@ -115,6 +116,7 @@ function ConfirmationModalView({
             onClick={handleConfirm}
           >
             {confirmationLabel(data.confirmLabel, "Confirm")}
+            <StepTarget data={data} />
           </HudButton>
         </DialogActions>
       }
@@ -129,4 +131,11 @@ function confirmationLabel(
   fallback: string
 ): string {
   return value?.length ? value : fallback;
+}
+
+function StepTarget({ data }: { data: ConfirmationData }) {
+  const rolls = data.step?.rolls;
+  if (!data.risky || rolls?.length !== 1 || !rolls[0]) return null;
+
+  return <strong aria-hidden className="step-target">{rolls[0].target}+</strong>;
 }

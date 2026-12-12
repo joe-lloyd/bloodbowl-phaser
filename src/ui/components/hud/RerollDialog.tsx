@@ -74,6 +74,7 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
 
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="reroll-dialog"
@@ -102,7 +103,7 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
               }
             }
             return (
-              <div key={source}>
+              <div key={source} className="reroll-option">
                 <HudButton
                   data-testid={`reroll-use-${source}`}
                   variant={offered.length === 1 ? "primary" : "secondary"}
@@ -113,8 +114,8 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
                   }}
                 >
                   {keepRerollWhole(label)}
+                  <SourceNeed source={source} needed={request.needed} />
                 </HudButton>
-                <SourceNeed source={source} needed={request.needed} />
               </div>
             );
           })}
@@ -136,10 +137,11 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
         {player?.playerName ?? "Player"} failed the{" "}
         {request.rollName ?? request.rollKind} roll.
       </p>
-      <p data-testid="reroll-odds">
-        {request.needed === undefined
-          ? `Rolled ${String(request.roll)}.`
-          : `Needed ${String(request.needed)}+, rolled ${String(request.roll)}.`}
+      <p data-testid="reroll-odds" className="reroll-result">
+        <span>Rolled <strong>{request.roll}</strong></span>
+        {request.needed !== undefined && (
+          <span>Needed <strong>{request.needed}+</strong></span>
+        )}
       </p>
     </DialogShell>
   );
@@ -152,21 +154,14 @@ function SourceNeed({
   source: RerollSource;
   needed: number | undefined;
 }) {
-  if (source === "pro")
+  if (source === "pro") {
     return (
-      <p data-testid="reroll-need-pro" className="mt-1 text-hud-sm">
-        {needed === undefined
-          ? "Pro needs 3+."
-          : `Pro needs 3+, then ${String(needed)}+.`}{" "}
+      <span data-testid="reroll-need-pro" className="reroll-note">
+        {needed === undefined ? "Pro needs 3+." : `Pro needs 3+, then ${String(needed)}+.`}{" "}
         A failed Pro check ends the re-roll.
-      </p>
+      </span>
     );
-  if (needed === undefined && source !== "veteran") return null;
-  return (
-    <p data-testid={`reroll-need-${source}`} className="mt-1 text-hud-sm">
-      {needed !== undefined && `Needs ${String(needed)}+.`}
-      {needed !== undefined && source === "veteran" && " "}
-      {source === "veteran" && "Once per game."}
-    </p>
-  );
+  }
+  if (source !== "veteran") return null;
+  return <span data-testid="reroll-need-veteran" className="reroll-note">Once per game</span>;
 }

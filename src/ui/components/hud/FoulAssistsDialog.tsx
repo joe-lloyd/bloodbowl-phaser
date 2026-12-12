@@ -54,6 +54,7 @@ function FoulAssistsDialogView({
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="foul-assists-dialog"
       title="Foul assists"
+      className="match-choice foul-assists"
       actions={
         <DialogActions>
           {counts.map((count) => (
@@ -66,16 +67,14 @@ function FoulAssistsDialogView({
                 answer(count);
               }}
             >
-              +{count}
+              {count === 0 ? "No assists" : `+${String(count)} to armour`}
             </HudButton>
           ))}
         </DialogActions>
       }
     >
-      <p>
-        {name(request.playerId)} fouls {name(request.targetId)}. Add how many of
-        the {request.available} Offensive Assists to the Armour Roll?
-      </p>
+      <p>{name(request.playerId)} fouls {name(request.targetId)}.</p>
+      <p>Choose offensive assists for the armour roll.</p>
       {request.defensive > 0 && (
         <p>
           {request.defensive === 1

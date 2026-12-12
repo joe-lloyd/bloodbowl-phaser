@@ -124,6 +124,7 @@ export class DiceTrayController {
       rollType: item.rollType,
       ...(item.teamId !== undefined && { teamId: item.teamId }),
       ...(item.total !== undefined && { total: item.total }),
+      ...(stage === "landed" && { faces: trayValues(item) }),
       stage,
     });
   };

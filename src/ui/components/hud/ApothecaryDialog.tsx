@@ -51,6 +51,7 @@ function ApothecaryView({ request, answer, playerName }: ApothecaryViewProps) {
   const outcomeDescription = apothecaryOutcomeDescription(request);
   return (
     <DialogShell
+      className="match-choice"
       placement="dock"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="apothecary-dialog"
@@ -58,11 +59,10 @@ function ApothecaryView({ request, answer, playerName }: ApothecaryViewProps) {
       actions={<ApothecaryActions answer={answer} />}
     >
       <p className="font-hud-label text-hud-lg font-bold text-hud-bone">
-        {playerName} — {resultLabel}
+        {playerName} · {resultLabel}
       </p>
       <p className="mt-2 text-hud-sm text-hud-dim">
-        If used: {outcomeDescription}. The Apothecary is consumed either way
-        once used.
+        {outcomeDescription}. Once used, the Apothecary is spent for this match.
       </p>
     </DialogShell>
   );
@@ -105,10 +105,10 @@ function apothecaryOutcomeDescription(
   request: ApothecaryDecisionRequest
 ): string {
   if (request.resultKind !== "ko" && request.casualtyRoll)
-    return "makes a second Casualty roll and keeps the better result. Badly Hurt goes to the Reserves";
+    return "Roll for Casualty again and keep the better result. A Badly Hurt player goes to the Reserves";
   if (request.resultKind !== "ko")
-    return "rolls a D6 — 4+ moves them to the Reserves, 1-3 leaves the result unchanged";
+    return "Roll a D6. On 4+ the player goes to the Reserves. On 1 to 3 the injury stands";
   return request.location === "crowd"
-    ? "moves straight to the Reserves"
-    : "stays on their square, Stunned";
+    ? "The player goes straight to the Reserves"
+    : "The player stays on their square, Stunned";
 }
