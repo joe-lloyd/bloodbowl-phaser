@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { mustAdvance } from "../../../game/progression/progression";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type Team } from "../../../types/Team";
 import {
@@ -48,17 +47,6 @@ function teamStatus(team: Team): TeamStatus {
   } catch {
     return { mode, legal: false };
   }
-}
-
-function developmentTag(team: Team) {
-  const pending = team.pendingDevelopment ?? [];
-  if (
-    team.players.some((player) => mustAdvance(player)) ||
-    pending.some(({ kind }) =>
-      kind === "sevens-skill-selection" || kind === "advanced-league-advancement"
-    )
-  ) return "Skill pending";
-  return pending.length > 0 ? "Action pending" : null;
 }
 
 function teamSummary(team: Team) {
@@ -189,7 +177,6 @@ export function TeamManagement() {
                 to={`/build-team/${team.id}`}
                 onDeleted={reloadTeams}
                 meta={teamSummary(team)}
-                tag={developmentTag(team)}
               />
             ))}
           </div>

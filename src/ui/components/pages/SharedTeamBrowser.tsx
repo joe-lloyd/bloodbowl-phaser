@@ -14,9 +14,14 @@ import {
   PageShell,
 } from "../componentWarehouse/HudKit";
 import { EmptyLibrary, LibraryHeader, TeamArt } from "../menu/TeamCard";
+import { LibraryDialog } from "../menu/LibraryDialog";
 import { useSignIn } from "../menu/signIn";
 
 function SharedCard({ team }: Pick<OwnedTeam, "team">) {
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+  };
   return (
     <article className="mn-tcard mn-anim">
       <TeamArt team={team} />
@@ -26,20 +31,38 @@ function SharedCard({ team }: Pick<OwnedTeam, "team">) {
           {team.rosterName} · {team.wins}W {team.draws}D {team.losses}L
         </p>
         <p className="hud-label">{getTeamMode(team)} · {team.players.length} players</p>
-        <details className="mt-2">
-          <summary className={hudButtonClass("secondary", "md", true)}>
-            View roster
-          </summary>
-          <p className="mt-3">Coach {team.coachName || "Unnamed"}</p>
-          <ol className="mt-2 space-y-1 text-hud-sm">
-            {team.players.map((player) => (
-              <li key={player.id}>
-                <span className="tabular-nums text-hud-mute">#{player.number}</span>{" "}
-                {player.playerName} · <span className="text-hud-dim">{player.positionName}</span>
-              </li>
-            ))}
-          </ol>
-        </details>
+        <HudButton block className="mt-2" onClick={() => {
+          setOpen(true);
+        }}>
+          View roster
+        </HudButton>
+        {open && (
+          <LibraryDialog label={team.name} onDismiss={close}>
+            <header>
+              <h2>{team.name}</h2>
+              <HudButton onClick={close}>Close</HudButton>
+            </header>
+            {team.coachName && <p className="mn-tcard-meta">Coach {team.coachName}</p>}
+            {team.players.length === 0 ? (
+              <p className="mt-4">No players hired yet.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr><th>#</th><th>Player</th><th>Position</th></tr>
+                </thead>
+                <tbody>
+                  {team.players.map((player) => (
+                    <tr key={player.id}>
+                      <td>{player.number}</td>
+                      <td>{player.playerName}</td>
+                      <td>{player.positionName}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </LibraryDialog>
+        )}
       </div>
     </article>
   );
