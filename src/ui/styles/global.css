@@ -368,7 +368,7 @@
 @media (orientation: portrait) {
   .phone-hud:has([data-testid="action-forgoe"]):not(:has([data-decision-dialog])) {
     .phone-column-right { bottom: var(--edge-bottom); }
-    .phone-bottom-bar:has([data-testid="move-hint"]) {
+    .phone-bottom-bar {
       position: static;
       transform: none;
       align-self: center;
