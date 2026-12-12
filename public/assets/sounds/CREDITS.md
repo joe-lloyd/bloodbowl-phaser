@@ -16,10 +16,11 @@ doubles the accents and adds short palm-muted hits between them. Both use
 different takes on each side through Matt Hartman’s [RiffSmith Distorted
 amp and cabinet model](https://github.com/hartmamt/riffsmith).
 
-The high tremolo part uses synthesized guitar strings. Only casualties,
-turnovers and touchdowns add short guitar phrases at 225 BPM. They use
-palm-muted cuts of the low riff. The touchdown run lasts just under a
-second over two stadium recordings.
+The high tremolo part uses synthesized guitar strings. The casualty cue follows
+two muted hits with a sustained low chord. The turnover guitar drops
+through a minor third and bends down on the last chord. A Fender lead
+answers the touchdown riff over two stadium recordings. The referee
+whistles use lower pitches and softer attacks.
 
 The button, coin and player controls use synthesized chimes.
 Footsteps use a pitched cut of the first knockdown. Dice use the original
@@ -70,11 +71,11 @@ login. Kenney files come from the free asset packs.
 | `pushback-1.mp3`, `pushback-2.mp3` | Pushback | Kenney Impact Sounds `impactPunch_medium_000`, `_003` |
 | `knockdown-1.mp3` | Knockdown | "BODY FALL - V HVY - DIRT" |
 | `knockdown-2.mp3` | Knockdown | "Body fall.wav" |
-| `ko-injury.mp3` | KO or injury | "Thud / Falling on wooden floor / Snapping, breaking neck" over Kenney `impactSoft_heavy_002` |
+| `injury-hit.mp3` | KO or injury | "Thud / Falling on wooden floor / Snapping, breaking neck" over Kenney `impactSoft_heavy_002` |
 | `dice-roll-1.mp3` to `dice-roll-3.mp3` | Dice roll | Kenney Casino Audio `dice-throw-1` to `dice-throw-3` |
 | `dice-clack-1.mp3` to `dice-clack-3.mp3` | 3D dice tray collisions | Single knocks cut from Kenney Casino Audio `die-throw-3` and `die-throw-1` |
-| `turnover.mp3` | Turnover | "Referee whistle sound.wav" |
-| `whistle-double.mp3` | Foul | "Referee whistle sound.wav", twice |
-| `whistle-long.mp3` | Send-off | "Trillerpfeife/ Whistle" |
-| `whistle-final.mp3` | End of half or game | Two short blasts of "Referee whistle sound.wav", then "Trillerpfeife/ Whistle" |
-| `stadium.mp3` | Touchdown | The goal reaction starting at 3.88 seconds, layered with "goalloop" and the low guitar riff |
+| `turnover-fall.mp3` | Turnover | "Referee whistle sound.wav" |
+| `foul-whistle.mp3` | Foul | "Referee whistle sound.wav", twice |
+| `send-off-whistle.mp3` | Send-off | "Trillerpfeife/ Whistle" |
+| `final-whistle.mp3` | End of half or game | Two short blasts of "Referee whistle sound.wav", then "Trillerpfeife/ Whistle" |
+| `stadium-lead.mp3` | Touchdown | The goal reaction starting at 3.88 seconds, layered with "goalloop" and the low guitar riff |
