@@ -25,10 +25,12 @@ function coachTeam(index: number, name: string): { id: string; stored: string } 
 }
 
 async function recordByHand(game: Locator): Promise<void> {
+  const record = game.getByRole("button", { name: "Record result" });
+  await record.click();
   const scores = game.getByRole("spinbutton");
   await scores.nth(0).fill("1");
   await scores.nth(1).fill("0");
-  await game.getByRole("button", { name: "Record result" }).click();
+  await record.click();
 }
 
 async function coach(context: BrowserContext, teams: string): Promise<Page> {

@@ -1,395 +1,212 @@
-import { useId, useMemo, useState } from "react";
-import { Title } from "../componentWarehouse/HudTitle";
-import {
-  roundFixtures,
-  roundGameType,
-  roundPlan,
-} from "../../../competition/roundPlan";
-import {
-  type CompetitionDoc,
-  type CompetitionEntrant,
-  type CompetitionFixture,
-} from "../../../competition/types";
-import { type TeamColors } from "../../../types/Team";
-import { loadTeams } from "../../../game/managers/TeamManager";
-import { TeamCrest } from "../common/TeamCrest";
+import { type ReactNode, useId, useState } from "react";
+import { roundGameType, roundPlan } from "../../../competition/roundPlan";
+import { fixtureInOpenRound } from "../../../competition/schedule";
+import { type Pairing, roundPairings } from "../../../competition/summary";
+import type { CompetitionEntrant, FixtureResult, LeagueDoc } from "../../../competition/types";
 import { GameTypeName } from "../common/GameTypeBadge";
-import { cx, Section } from "../componentWarehouse/HudKit";
+import { pairingLabel } from "../competition/competitionProgress";
+import { FixtureButtons, type FixtureHandlers } from "../competition/FixtureButtons";
 import { coachLabel, PLAYED_VIA } from "../competition/labels";
-import {
-  type BracketFixtureContext,
-  FixtureActions,
-  walkoverLine,
-} from "./TournamentBracket";
+import { HudButton, Panel } from "../componentWarehouse/HudKit";
+import { walkoverLine } from "./TournamentBracket";
+import "./rounds.css";
 
-type Kits = (entrant?: CompetitionEntrant) => TeamColors | undefined;
-
-function RoundGameType({
-  fixtures,
-  round,
-  drawnLater = false,
-}: {
-  fixtures: readonly CompetitionFixture[];
-  round: number;
-  drawnLater?: boolean;
-}) {
-  const gameType = roundGameType(fixtures, round);
-  if (gameType)
-    return <GameTypeName gameType={gameType} className="hud-label text-hud-dim" />;
-  return drawnLater ? (
-    <span className="hud-label text-hud-mute">Game type drawn when the round comes up</span>
-  ) : null;
+interface RoundProps {
+  competition: LeagueDoc;
+  handlers: FixtureHandlers;
 }
 
-interface LeagueRoundsProps {
-  competition: CompetitionDoc;
-
-  renderActions: (context: BracketFixtureContext) => React.ReactNode;
-
-  renderCompactFixture: (fixture: CompetitionFixture) => React.ReactNode;
-
-  nextRoundTools?: React.ReactNode;
-}
-
-export function LeagueRounds({
-  competition,
-  renderActions,
-  renderCompactFixture,
-  nextRoundTools,
-}: LeagueRoundsProps) {
-  const plan = roundPlan(competition.fixtures);
-  const entrant = (entrantId: string | null) =>
-    competition.entrants.find((candidate) => candidate.id === entrantId);
-
-  const { entrants } = competition;
-  const kits = useMemo<Kits>(() => {
-    const library = new Map(loadTeams().map((team) => [team.id, team.colors]));
-    const byEntrant = new Map(
-      entrants.map((candidate) => [candidate.id, library.get(candidate.teamId)])
-    );
-    return (candidate) => (candidate ? byEntrant.get(candidate.id) : undefined);
-  }, [entrants]);
-
+function RoundHeading({ competition, round }: { competition: LeagueDoc; round: number }) {
+  const pitch = roundGameType(competition.fixtures, round);
   return (
     <>
-      {plan.next === undefined ? (
-        nextRoundTools && <div className="mb-6">{nextRoundTools}</div>
-      ) : (
-        <NextRound
-          round={plan.next}
-          fixtures={roundFixtures(competition.fixtures, plan.next)}
-          entrants={competition.entrants}
-          entrant={entrant}
-          kits={kits}
-          renderActions={renderActions}
-          tools={nextRoundTools}
-        />
-      )}
-
-      {plan.upcoming.length > 0 && (
-        <Section title="Upcoming rounds">
-          <div className="grid lg:grid-cols-2 gap-6">
-            {plan.upcoming.map((round) => (
-              <div key={round}>
-                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Title level="row" as="h3">Round {round}</Title>
-                  <RoundGameType
-                    fixtures={competition.fixtures}
-                    round={round}
-                    drawnLater={competition.gameTypePool !== undefined}
-                  />
-                </div>
-                <div className="space-y-3">
-                  {roundFixtures(competition.fixtures, round).map(
-                    (element) => renderCompactFixture(element)
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      {plan.completed.length > 0 && (
-        <Section title="Completed rounds">
-          <div className="space-y-3">
-            {plan.completed.map((round) => (
-              <CompletedRound
-                key={round}
-                round={round}
-                gameType={<RoundGameType fixtures={competition.fixtures} round={round} />}
-              >
-                {roundFixtures(competition.fixtures, round).map(
-                  (element) => renderCompactFixture(element)
-                )}
-              </CompletedRound>
-            ))}
-          </div>
-        </Section>
-      )}
+      <span>Round {round}</span>
+      {pitch && <GameTypeName gameType={pitch} className="hud-label text-hud-dim" />}
+      {!pitch && competition.gameTypePool && <small>Pitch drawn when the round opens</small>}
     </>
   );
 }
 
-function NextRound({
-  round,
-  fixtures,
-  entrants,
-  entrant,
-  kits,
-  renderActions,
-  tools,
-}: {
-  round: number;
-  fixtures: CompetitionFixture[];
-  entrants: CompetitionEntrant[];
-  entrant: (entrantId: string | null) => CompetitionEntrant | undefined;
-  kits: Kits;
-  renderActions: (context: BracketFixtureContext) => React.ReactNode;
-  tools?: React.ReactNode;
-}) {
-  const played = fixtures.filter(
-    (fixture) => fixture.status === "complete"
-  ).length;
+function teamName(team: CompetitionEntrant | undefined) {
+  return team?.name ?? "TBD";
+}
+
+function matchTitle({ fixture: { result }, home, away }: Pairing) {
+  if (result?.bye) return `${teamName(home ?? away)} · Bye`;
+  const score = result && !result.walkover
+    ? `${String(result.homeScore)}–${String(result.awayScore)}`
+    : "v";
+  return <>{teamName(home)} <b>{score}</b> {teamName(away)}</>;
+}
+
+function teamLine(entrant: CompetitionEntrant | undefined) {
+  return entrant && [entrant.name, entrant.rosterName, coachLabel(entrant)].filter(Boolean).join(" · ");
+}
+
+function ResultDetails({ game }: { game: Pairing }) {
+  const { home, away, fixture: { result } } = game;
+  if (!result) return null;
   return (
-    <Section title="Next round" accent="gold">
-      <div
-        data-testid="next-round"
-        className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
-      >
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Title level="card" as="h3">
-            Round {round}
-          </Title>
-          <RoundGameType fixtures={fixtures} round={round} />
-        </span>
-        <span className="hud-label text-hud-dim">
-          {played} of {fixtures.length}{" "}
-          {fixtures.length === 1 ? "game" : "games"} played
-        </span>
-      </div>
-      {tools}
-      <div className="grid gap-4 lg:grid-cols-2">
-        {fixtures.map((fixture) => (
-          <FeaturedFixture
-            key={fixture.id}
-            fixture={fixture}
-            home={entrant(fixture.homeEntrantId)}
-            away={entrant(fixture.awayEntrantId)}
-            entrants={entrants}
-            kits={kits}
-            renderActions={renderActions}
-          />
-        ))}
-      </div>
-    </Section>
+    <div className="mn-result-details">
+      <p>{!result.walkover && <b>{result.homeScore}</b>} {teamLine(home)}</p>
+      <p>{!result.walkover && <b>{result.awayScore}</b>} {teamLine(away)}</p>
+      {result.penalties && <p>Penalties {result.penalties.home}–{result.penalties.away}</p>}
+    </div>
   );
 }
 
-function FeaturedFixture({
-  fixture,
-  home,
-  away,
-  entrants,
-  kits,
-  renderActions,
-}: {
-  fixture: CompetitionFixture;
-  home?: CompetitionEntrant | undefined;
-  away?: CompetitionEntrant | undefined;
-  entrants: CompetitionEntrant[];
-  kits: Kits;
-  renderActions: (context: BracketFixtureContext) => React.ReactNode;
-}) {
-  const ready = fixture.status === "ready" && Boolean(home && away);
-  const played = fixture.status === "complete";
-  const homeLabel = home?.name ?? "TBD";
-  const awayLabel = away?.name ?? (fixture.result?.bye ? "BYE" : "TBD");
+function resultStatus(league: LeagueDoc, result: FixtureResult) {
+  if (result.walkover) return walkoverLine(league.entrants, result.walkover);
+  if (result.bye) return null;
+  return result.playedVia ? PLAYED_VIA[result.playedVia] : "Played";
+}
+
+function matchStatus(league: LeagueDoc, { fixture, home, away }: Pairing, current: boolean) {
+  if (fixture.result) return resultStatus(league, fixture.result);
+  if (!fixtureInOpenRound(league, fixture)) return fixture.round === 1
+    ? "Opens when the league starts"
+    : `Opens after round ${String(fixture.round - 1)}`;
+  if (league.online) return [coachLabel(home), coachLabel(away)].filter(Boolean).join(" v ");
+  return current ? [home?.rosterName, away?.rosterName].filter(Boolean).join(" v ") : null;
+}
+
+function MatchDisclosure({ label, children }: { label: string; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <HudButton
+        className="mn-match-toggle"
+        size="sm"
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => { setExpanded(!expanded); }}
+      >
+        {label}
+      </HudButton>
+      <div id={id} className="mn-round-extra" hidden={!expanded}>{children}</div>
+    </>
+  );
+}
+
+interface FixtureProps extends RoundProps {
+  game: Pairing;
+  current: boolean;
+}
+
+function MatchControls({ competition, handlers, game, current }: FixtureProps) {
+  const { fixture } = game;
+  if (fixture.result?.bye) return null;
+  if (fixture.result) return <MatchDisclosure label="Result"><ResultDetails game={game} /></MatchDisclosure>;
+  if (fixture.status !== "ready" || !handlers.mayReport(fixture) || !fixtureInOpenRound(competition, fixture)) {
+    return null;
+  }
+  const actions = (
+    <div className="mn-match-buttons">
+      <FixtureButtons {...game} competition={competition} handlers={handlers} foldScore />
+    </div>
+  );
+  return current ? (
+    <div className="mn-round-actions">{actions}</div>
+  ) : (
+    <MatchDisclosure label="Match options">{actions}</MatchDisclosure>
+  );
+}
+
+function RoundFixture(props: FixtureProps) {
+  const { competition, game, current } = props;
+  const status = matchStatus(competition, game, current);
   return (
     <article
-      data-testid="next-round-fixture"
-      data-status={fixture.status}
-      aria-label={`${homeLabel} v ${awayLabel}`}
-      className={cx(
-        "min-w-0 rounded-hud border p-4 font-hud-body text-hud-base text-hud-bone",
-        played
-          ? "border-white/10 bg-black/20"
-          : "border-hud-gold/40 bg-black/40"
-      )}
+      className="mn-round-match"
+      data-testid={current ? "next-round-fixture" : undefined}
+      data-status={game.fixture.status}
+      aria-label={pairingLabel(game)}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-        <FixtureSide entrant={home} colors={kits(home)} label={homeLabel} />
-        <FixtureScore fixture={fixture} />
-        <FixtureSide
-          entrant={away}
-          colors={kits(away)}
-          label={awayLabel}
-          away
-        />
+      <div className="mn-round-teams">
+        <strong>{matchTitle(game)}</strong>
+        {status && <span>{status}</span>}
       </div>
-      <ResultNotes fixture={fixture} entrants={entrants} />
-      <FixtureActions
-        className="mt-4 border-t border-white/10 pt-4"
-        context={{ fixture, home, away, ready }}
-        renderActions={renderActions}
-      />
+      <MatchControls {...props} />
     </article>
   );
 }
 
-function FixtureScore({ fixture }: { fixture: CompetitionFixture }) {
-  if (fixture.status !== "complete") {
-    return <span className="hud-label text-center text-hud-dim">v</span>;
-  }
-  const result = fixture.result;
-  return (
-    <div className="text-center">
-      <strong
-        className={cx(
-          "font-hud-display text-hud-2xl tabular-nums",
-          result?.walkover ? "text-hud-mute" : "text-hud-gold"
-        )}
-      >
-        {result?.walkover
-          ? "—"
-          : `${String(result?.homeScore ?? "—")}–${String(result?.awayScore ?? "—")}`}
-      </strong>
-    </div>
-  );
-}
-
-function ResultNotes({
-  fixture: { result },
-  entrants,
-}: {
-  fixture: CompetitionFixture;
-  entrants: CompetitionEntrant[];
+function RoundGames({ competition, handlers, games, current }: RoundProps & {
+  games: Pairing[];
+  current: boolean;
 }) {
-  return (
-    <>
-      {result?.walkover && (
-        <p className="mt-2 text-center text-hud-sm text-hud-mute">
-          {walkoverLine(entrants, result.walkover)}
-        </p>
-      )}
-      {result?.penalties && (
-        <p className="mt-2 text-center text-hud-sm text-hud-mute tabular-nums">
-          Penalties {result.penalties.home}–{result.penalties.away}
-        </p>
-      )}
-      {result?.playedVia && (
-        <p className="mt-2 text-center text-hud-sm text-hud-mute">
-          {PLAYED_VIA[result.playedVia]}
-        </p>
-      )}
-    </>
-  );
+  return games.map((game) => (
+    <RoundFixture
+      key={game.fixture.id}
+      competition={competition}
+      handlers={handlers}
+      game={game}
+      current={current}
+    />
+  ));
 }
 
-function FixtureSide({
-  entrant,
-  colors,
-  label,
-  away = false,
-}: {
-  entrant?: CompetitionEntrant | undefined;
-  colors?: TeamColors | undefined;
-  label: string;
-  away?: boolean;
-}) {
-  const name = entrant?.name;
-  return (
-    <div
-      className={cx(
-        "flex min-w-0 flex-col items-center gap-2 text-center",
-        away ? "sm:flex-row-reverse sm:text-right" : "sm:flex-row sm:text-left"
-      )}
-    >
-      <TeamCrest
-        {...(name === undefined ? {} : { name })}
-        {...(colors === undefined ? {} : { colors })}
-        size="lg"
-      />
-      <div className="min-w-0">
-        <span
-          className={cx(
-            "block break-words font-bold",
-            !entrant && "italic text-hud-mute"
-          )}
-        >
-          {label}
-        </span>
-        {entrant?.rosterName && (
-          <span className="block text-hud-sm text-hud-dim">
-            {entrant.rosterName}
-          </span>
-        )}
-        {entrant && (
-          <span className="block text-hud-sm text-hud-mute">
-            {coachLabel(entrant)}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CompletedRound({
-  round,
-  gameType,
-  children,
-}: {
+function Round({ competition, handlers, round, current = false, children }: RoundProps & {
   round: number;
-  gameType: React.ReactNode;
-  children: React.ReactNode;
+  current?: boolean;
+  children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const toggleId = `${id}-toggle`;
-  const panelId = `${id}-panel`;
+  const games = roundPairings(competition, round);
+  const played = games.filter(({ fixture }) => fixture.status === "complete").length;
   return (
-    <div
-      data-testid="completed-round"
-      className="rounded-hud border border-white/10 bg-black/20"
-    >
-      <h3>
-        <button
-          type="button"
-          id={toggleId}
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => {
-            setOpen((shown) => !shown);
-          }}
-          className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold"
-        >
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Title level="row" as="span">Round {round}</Title>
-            {gameType}
-          </span>
-          <span aria-hidden className="flex items-center gap-2 text-hud-dim">
-            <svg
-              viewBox="0 0 12 12"
-              className={cx(
-                "h-3 w-3 transition-transform",
-                open && "rotate-90"
-              )}
-            >
-              <path
-                d="M4 2l4 4-4 4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
-          </span>
+    <Panel as="section" className="mn-round">
+      <header data-testid={current ? "next-round" : undefined}>
+        <h2><RoundHeading competition={competition} round={round} /></h2>
+        {current && !competition.online && <span>{played} of {games.length} played</span>}
+        {children}
+      </header>
+      <RoundGames competition={competition} handlers={handlers} games={games} current={current} />
+    </Panel>
+  );
+}
+
+function CompletedRound({ competition, handlers, round, latest }: RoundProps & {
+  round: number;
+  latest: boolean;
+}) {
+  const [open, setOpen] = useState(latest);
+  const id = useId();
+  return (
+    <Panel as="section" className="mn-round mn-round-complete" data-testid="completed-round">
+      <h2>
+        <button type="button" aria-controls={id} aria-expanded={open} onClick={() => { setOpen(!open); }}>
+          <RoundHeading competition={competition} round={round} />
+          <span aria-hidden="true">{open ? "−" : "+"}</span>
         </button>
-      </h3>
-      <div id={panelId} role="region" aria-labelledby={toggleId} hidden={!open}>
-        <div className="grid gap-3 border-t border-white/10 p-4 md:grid-cols-2">
-          {children}
-        </div>
+      </h2>
+      <div id={id} hidden={!open}>
+        {open && (
+          <RoundGames
+            competition={competition}
+            handlers={handlers}
+            games={roundPairings(competition, round)}
+            current={false}
+          />
+        )}
       </div>
+    </Panel>
+  );
+}
+
+export function LeagueRounds({ competition, handlers, nextRoundTools }: RoundProps & {
+  nextRoundTools: ReactNode;
+}) {
+  const { next, upcoming, completed } = roundPlan(competition.fixtures);
+  const props = { competition, handlers };
+  return (
+    <div className="mn-rounds">
+      {next !== undefined && <Round {...props} round={next} current>{nextRoundTools}</Round>}
+      {upcoming.map((round) => <Round key={round} {...props} round={round} />)}
+      {completed.length > 0 && <h2>Completed rounds</h2>}
+      {completed.reverse().map((round, index) => (
+        <CompletedRound key={round} {...props} round={round} latest={next === undefined && index === 0} />
+      ))}
     </div>
   );
 }

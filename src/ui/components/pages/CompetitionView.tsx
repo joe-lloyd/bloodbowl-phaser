@@ -152,7 +152,7 @@ function Season({ competition, setCompetition, setError, uid, error }: Competiti
         results={results}
         tools={simulateTools}
       >
-        <LeagueRounds competition={competition} renderActions={renderActions} renderCompactFixture={renderCard} nextRoundTools={simulateTools} />
+        <LeagueRounds competition={competition} handlers={fixtures.handlers} nextRoundTools={simulateTools} />
       </LeaguePage>
     );
   }
