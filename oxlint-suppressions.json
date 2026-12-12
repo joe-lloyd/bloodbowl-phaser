@@ -4545,17 +4545,6 @@
       "count": 4
     }
   },
-  "src/ui/components/pages/SoundTest.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/ui/components/pages/TeamBuilder.tsx": {
     "complexity": {
       "count": 1

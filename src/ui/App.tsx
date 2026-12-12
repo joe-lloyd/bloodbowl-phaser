@@ -146,6 +146,10 @@ export function App({ eventBus }: AppProps) {
             path="/online/lobby/:code"
             element={withTeamLibrary(<LobbyAtCode />)}
           />
+          <Route
+            path="/music"
+            element={<AdminRoute><SoundTest eventBus={eventBus} /></AdminRoute>}
+          />
           {deathbowlLobbyRoute()}
         </Route>
         <Route
@@ -177,14 +181,6 @@ export function App({ eventBus }: AppProps) {
           }
         />
         {deathbowlPlayRoute(eventBus)}
-        <Route
-          path="/music"
-          element={
-            <AdminRoute>
-              <SoundTest eventBus={eventBus} />
-            </AdminRoute>
-          }
-        />
       </Routes>
     </BrowserRouter>
   );

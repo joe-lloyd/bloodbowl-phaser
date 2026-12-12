@@ -14,6 +14,7 @@ const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
   ["/tournaments", "competitions"],
   ["/friends", "friends"],
   ["/coach", "coach"],
+  ["/music", "coach"],
 ];
 
 export function sectionOf(pathname: string): MenuSection {

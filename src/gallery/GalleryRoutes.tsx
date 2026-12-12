@@ -66,6 +66,7 @@ const PAGES: readonly [string, ReactNode][] = [
   ["/clubs/new", <ClubFounding key="new-club" />],
   ["/clubs/:teamId", <TeamBuilder key="club" />],
   ["/shared-teams", <SharedTeamBrowser key="shared" />],
+  ["/music", <SoundTest key="music" eventBus={galleryBus} />],
   ["/friends", <FriendsPage key="friends" />],
   ["/competitions", <CompetitionsHome key="competitions" filter="all" />],
   ["/competitions/finished", <CompetitionsHome key="finished" filter="finished" />],
@@ -99,10 +100,6 @@ export function GalleryRoutes({ path, own }: Place) {
             )
           )}
         </Route>
-        <Route
-          path="/music"
-          element={<SoundTest key="music" eventBus={galleryBus} />}
-        />
         <Route path="*" element={<NotInGallery />} />
       </Routes>
     </MemoryRouter>
