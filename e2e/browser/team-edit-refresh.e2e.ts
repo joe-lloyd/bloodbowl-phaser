@@ -39,7 +39,7 @@ test("Edit a team: the edit page survives a refresh and a direct link", async ({
   );
   await expect(roster).toHaveValue("Dwarf");
   await expect(
-    page.getByRole("heading", { name: "CHOOSE YOUR TEAM" })
+    page.getByRole("tablist", { name: "Roster categories" })
   ).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("after-refresh.png") });
 

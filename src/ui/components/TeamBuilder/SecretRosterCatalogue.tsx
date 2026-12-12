@@ -51,7 +51,7 @@ function ReadyToPlay({
         <div
           role="list"
           aria-label="Playable secret rosters"
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          className="mn-rosters"
         >
           {names.map((name) => (
             <div key={name} role="listitem">

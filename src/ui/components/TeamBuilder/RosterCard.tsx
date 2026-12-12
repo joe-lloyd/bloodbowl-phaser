@@ -1,9 +1,6 @@
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
-import { Title } from "../componentWarehouse/HudTitle";
 import { type RosterName, TeamSpecialRule } from "../../../types/Team";
-import { cx, hudChoiceClass } from "../componentWarehouse/HudKit";
-import { rosterArtSrc } from "../common/rosterArt";
-import "./rosterPicker.css";
+import { RosterLineup } from "../common/RosterLineup";
 
 export function RosterCard({
   name,
@@ -23,32 +20,18 @@ export function RosterCard({
       onClick={() => {
         onChoose(name);
       }}
-      className={cx(
-        hudChoiceClass(false),
-        "roster-picker-card flex h-full w-full flex-col p-3"
-      )}
+      className="mn-anim mn-roster-choice"
+      title={rules.join(", ")}
     >
-      <span className="flex w-full items-baseline justify-between gap-2">
-        <Title level="row" as="span">
-          {name}
-        </Title>
-        <span className="hud-label shrink-0">Tier {roster.tier}</span>
+      <span className="mn-roster-art">
+        <RosterLineup roster={name} />
       </span>
-      <span aria-hidden="true" className="roster-picker-lineup">
-        <img
-          src={rosterArtSrc(name)}
-          alt=""
-          width={1760}
-          height={126}
-          loading="lazy"
-          decoding="async"
-        />
+      <span className="mn-roster-label">
+        <strong>{name}</strong>
+        <span>Tier {roster.tier}</span>
       </span>
-      {rules.length > 0 && (
-        <span className="text-hud-sm text-hud-gold">{rules.join(", ")}</span>
-      )}
       <span className="sr-only">
-        {roster.playerTemplates.map((player) => player.positionName).join(", ")}
+        {rules.join(", ")} {roster.playerTemplates.map((player) => player.positionName).join(", ")}
       </span>
     </button>
   );

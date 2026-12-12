@@ -37,7 +37,7 @@ function CatalogueSummary({
         </span>
       )}
       {lineup !== undefined && (
-        <span aria-hidden="true" className="roster-picker-lineup">
+        <span aria-hidden="true" className="mn-lineup">
           <img
             src={lineup}
             alt=""
@@ -67,7 +67,7 @@ export function RosterCatalogueCard({
   readonly blockers?: readonly string[];
 }) {
   return (
-    <details className="roster-picker-card rounded-hud border border-white/10 bg-black/25 px-3 py-2">
+    <details className="mn-anim rounded-hud border border-white/10 bg-black/25 px-3 py-2">
       <CatalogueSummary roster={roster} lineup={lineup} blockers={blockers} />
       <ul className="mt-2 divide-y divide-white/10">
         {roster.positions.map(({ name, quantity, cost, skills }) => (

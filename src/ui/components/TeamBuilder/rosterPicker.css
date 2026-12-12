@@ -1,38 +1,101 @@
-.roster-picker-lineup {
-  display: block;
+.mn-roster-picker .mn-library-head { margin-bottom: 12px; }
+.mn-draft-options, .mn-roster-tabs, .mn-roster-filters, .mn-roster-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mn-roster-picker .mn-club-name { width: min(320px, 45%); }
+.mn-draft-options .hud-field { width: auto; }
+.mn-draft-options select:last-child { max-width: 180px; }
+.mn-draft-options .hud-field, .mn-roster-filters select {
+  font: 700 17px/1.1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.mn-roster-tabs {
+  justify-content: space-between;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--edge);
+}
+.mn-roster-tabs .mn-tabs { margin: 0; border: 0; }
+.mn-roster-filters {
+  margin-bottom: 18px;
+  color: var(--mist);
+  font-weight: 600;
+}
+.mn-roster-filters input { width: min(230px, 32%); }
+.mn-roster-filters select { width: 130px; }
+.mn-rosters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.3vw, 18px);
+}
+.mn-roster-choice {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  aspect-ratio: 220 / 126;
+  height: 100%;
   overflow: hidden;
-  margin: 0.25rem auto;
-  background: radial-gradient(
-    ellipse at 50% 73%,
-    rgb(229 188 106 / 0.12),
-    transparent 68%
-  );
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: #102430;
+  text-align: left;
 }
-
-.roster-picker-lineup img {
-  display: block;
-  width: 800%;
-  max-width: none;
-  height: auto;
-  image-rendering: pixelated;
+.mn-roster-choice:is(:hover, :focus-visible) { border-color: var(--amber); }
+.mn-roster-choice:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.mn-roster-art {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background:
+    radial-gradient(ellipse at 50% 80%, #26485c, transparent 76%),
+    repeating-linear-gradient(125deg, #ffffff05 0 2px, transparent 2px 9px),
+    #0b1b28;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .roster-picker-card:focus-visible .roster-picker-lineup img {
-    animation: roster-picker-idle 1.33s steps(8, jump-none) infinite;
+.mn-roster-art .mn-lineup { max-width: min(100%, 238px); }
+.mn-roster-label {
+  width: 100%;
+  justify-content: space-between;
+  padding: 12px 16px;
+  font: 600 16px/1.2 Barlow, sans-serif;
+  color: var(--mist);
+}
+.mn-roster-label strong { color: var(--paper); font-size: 19px; overflow-wrap: anywhere; }
+.mn-roster-label span { white-space: nowrap; }
+@media (min-width: 700px) and (max-width: 990px) and (min-height: 521px) {
+  .mn-rosters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 699px) {
+  .mn-roster-picker .mn-library-head { gap: 8px; margin-bottom: 8px; }
+  .mn-roster-picker .mn-library-head h1 { font-size: clamp(23px, 6vw, 30px); }
+  .mn-draft-options { flex: 1; justify-content: flex-end; gap: 6px; min-width: 190px; }
+  .mn-draft-options .hud-field, .mn-roster-filters select {
+    min-width: 0;
+    font-size: 14px;
+    letter-spacing: .01em;
+    padding-inline: 5px;
   }
+  .mn-draft-options .hud-field { max-width: 124px; }
+  .mn-roster-tabs { gap: 6px; }
+  .mn-roster-tabs .mn-tabs { gap: clamp(8px, 3vw, 16px); }
+  .mn-roster-tabs .mn-tabs button { font-size: clamp(13px, 3.65vw, 17px); padding-inline: 0; }
+  .mn-roster-tabs .mn-button { font-size: 13px; padding-inline: 6px; }
+  .mn-roster-filters, .mn-roster-tabs { margin-bottom: 10px; }
+  .mn-roster-filters { flex-wrap: wrap; gap: 8px; font-size: 14px; }
+  .mn-roster-filters input { width: auto; flex: 1; min-width: 0; }
+  .mn-roster-filters select { width: 100px; }
+  .mn-roster-filters span { width: 100%; }
+  .mn-rosters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .roster-picker-card:hover .roster-picker-lineup img {
-    animation: roster-picker-idle 1.33s steps(8, jump-none) infinite;
-  }
+@media (max-width: 990px) {
+  .mn-roster-label { padding: 9px; gap: 5px; font-size: 13px; }
+  .mn-roster-label strong { font-size: 15px; }
 }
-
-@keyframes roster-picker-idle {
-  to {
-    transform: translateX(-87.5%);
-  }
+@media (orientation: landscape) and (max-height: 520px) {
+  .mn-roster-picker .mn-library-head { margin-bottom: 2px; }
+  .mn-roster-picker .hud-field { min-height: 36px; padding-block: 4px; }
+  .mn-roster-tabs, .mn-roster-filters { margin-bottom: 8px; }
+  .mn-roster-tabs .mn-tabs button { padding-block: 9px; font-size: 16px; }
+  .mn-roster-art .mn-lineup { max-width: 41dvh; }
 }
