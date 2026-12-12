@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   type AuthUser,
   authErrorMessage,
@@ -7,162 +7,142 @@ import {
   signInWithEmail,
   signInWithGoogle,
 } from "../../../firebase/auth";
-import {
-  DialogActions,
-  DialogShell,
-  Field,
-  HudButton,
-  Notice,
-} from "../componentWarehouse/HudKit";
+import { Field, HudButton, Notice } from "../componentWarehouse/HudKit";
+import { LibraryDialog } from "../menu/LibraryDialog";
+import "../menu/account.css";
 
-type Mode = "sign-in" | "create";
+const TITLES = {
+  "sign-in": "Sign in",
+  create: "Create account",
+  reset: "Reset password",
+};
 
-export function SignInDialog({
-  onSignedIn,
-  onClose,
-}: {
+type Mode = keyof typeof TITLES;
+type Submission = "idle" | "busy" | "sent" | { error: string };
+
+function useAccountForm(onSignedIn: (user: AuthUser) => void) {
+  const [mode, setMode] = useState<Mode>("sign-in");
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<Submission>("idle");
+  const address = useRef<HTMLInputElement>(null);
+
+  const change = (next: Mode) => {
+    setStatus("idle");
+    setMode(next);
+    address.current?.focus();
+  };
+  const submit = async (work: () => Promise<AuthUser> | Promise<void>) => {
+    setStatus("busy");
+    try {
+      const user = await work();
+      if (user) onSignedIn(user);
+      else setStatus("sent");
+    } catch (cause) {
+      setStatus({ error: authErrorMessage(cause) });
+    }
+  };
+  const withEmail = (form: HTMLFormElement) => {
+    if (mode === "reset") return submit(() => sendPasswordReset(email));
+    const password = new FormData(form).get("password");
+    if (typeof password !== "string") return;
+    const authenticate = mode === "create" ? createAccountWithEmail : signInWithEmail;
+    return submit(() => authenticate(email, password));
+  };
+
+  return {
+    mode, change, email, status, address, withEmail,
+    busy: status === "busy",
+    google: () => submit(signInWithGoogle),
+    edit: (value: string) => {
+      setEmail(value);
+      setStatus("idle");
+    },
+  };
+}
+
+function PasswordField({ mode, recover }: {
+  mode: Exclude<Mode, "reset">;
+  recover: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className="mn-password">
+      <div>
+        <label className="hud-label" htmlFor={id}>Password</label>
+        {mode === "sign-in" ? (
+          <button type="button" className="mn-account-link" onClick={recover}>Forgot password?</button>
+        ) : (
+          <span className="hud-label">6 or more characters</span>
+        )}
+      </div>
+      <input
+        id={id}
+        key={mode}
+        name="password"
+        type="password"
+        autoComplete={mode === "create" ? "new-password" : "current-password"}
+        className="hud-field"
+        minLength={6}
+        required
+      />
+    </div>
+  );
+}
+
+function AccountFields({ form }: { form: ReturnType<typeof useAccountForm> }) {
+  const { mode, status, email, busy, change } = form;
+  return (
+    <fieldset disabled={busy}>
+      {mode !== "reset" && (
+        <HudButton block onClick={() => void form.google()}>
+          {mode === "create" ? "Continue with Google" : "Sign in with Google"}
+        </HudButton>
+      )}
+      <Field label="Email">
+        <input ref={form.address} type="email" name="email" autoComplete="email" className="hud-field" value={email}
+          onChange={(event) => { form.edit(event.target.value); }} required />
+      </Field>
+      {mode === "reset" ? (
+        <p className="text-hud-dim">Enter your account email to receive a reset link.</p>
+      ) : (
+        <PasswordField mode={mode} recover={() => { change("reset"); }} />
+      )}
+      {typeof status === "object" && <Notice tone="bad" role="alert">{status.error}</Notice>}
+      {status === "sent" && <Notice tone="info" role="status">Check {email} for a link to reset your password.</Notice>}
+      <HudButton variant="primary" type="submit" disabled={mode === "reset" && !email.trim()} block>
+        {mode === "reset" ? "Send reset link" : TITLES[mode]}
+      </HudButton>
+      {mode === "sign-in" ? (
+        <button type="button" className="mn-account-link" onClick={() => { change("create"); }}>
+          Create an account
+        </button>
+      ) : (
+        <HudButton block onClick={() => { change("sign-in"); }}>Back to sign in</HudButton>
+      )}
+    </fieldset>
+  );
+}
+
+export function SignInDialog({ onSignedIn, onClose }: {
   onSignedIn: (user: AuthUser) => void;
   onClose: () => void;
 }) {
-  const [mode, setMode] = useState<Mode>("sign-in");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const run = async (work: () => Promise<AuthUser>) => {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      onSignedIn(await work());
-    } catch (cause) {
-      setError(authErrorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const withEmail = () =>
-    run(() =>
-      mode === "create"
-        ? createAccountWithEmail(email, password)
-        : signInWithEmail(email, password)
-    );
-
-  const resetPassword = async () => {
-    setError("");
-    setNotice("");
-    if (!email.trim()) {
-      setError("Enter your email first, then ask for the link.");
-      return;
-    }
-    try {
-      await sendPasswordReset(email);
-      setNotice(`A link to choose a new password is on its way to ${email}.`);
-    } catch (cause) {
-      setError(authErrorMessage(cause));
-    }
-  };
-
+  const form = useAccountForm(onSignedIn);
+  const title = TITLES[form.mode];
   return (
-    <DialogShell
-      testId="sign-in-dialog"
-      placement="center"
-      backdrop="heavy"
-      title={mode === "create" ? "Create account" : "Sign in"}
-    >
-      <div className="flex flex-col gap-4">
-        <HudButton
-          variant="secondary"
-          block
-          disabled={busy}
-          onClick={() => void run(signInWithGoogle)}
-        >
-          Sign in with Google
-        </HudButton>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void withEmail();
-          }}
-        >
-          <Field label="Email">
-            <input
-              type="email"
-              autoComplete="email"
-              className="hud-field"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-              }}
-              required
-            />
-          </Field>
-          <Field
-            label="Password"
-            hint={mode === "create" ? "At least 6 characters." : undefined}
-          >
-            <input
-              type="password"
-              autoComplete={
-                mode === "create" ? "new-password" : "current-password"
-              }
-              className="hud-field"
-              value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-              }}
-              required
-              minLength={6}
-            />
-          </Field>
-          {error && (
-            <Notice tone="bad" role="alert">
-              {error}
-            </Notice>
-          )}
-          {notice && (
-            <Notice tone="info" role="status">
-              {notice}
-            </Notice>
-          )}
-          <DialogActions>
-            <HudButton variant="ghost" type="button" onClick={onClose}>
-              Cancel
-            </HudButton>
-            <HudButton variant="primary" type="submit" disabled={busy}>
-              {mode === "create" ? "Create account" : "Sign in"}
-            </HudButton>
-          </DialogActions>
-        </form>
-        <div className="flex flex-wrap justify-between gap-2 text-hud-sm">
-          <button
-            type="button"
-            className="text-hud-gold underline-offset-2 hover:underline"
-            onClick={() => {
-              setMode(mode === "create" ? "sign-in" : "create");
-              setError("");
-              setNotice("");
-            }}
-          >
-            {mode === "create"
-              ? "Have an account? Sign in"
-              : "New here? Create an account"}
-          </button>
-          {mode === "sign-in" && (
-            <button
-              type="button"
-              className="text-hud-dim underline-offset-2 hover:underline"
-              onClick={() => void resetPassword()}
-            >
-              Forgot password?
-            </button>
-          )}
-        </div>
-      </div>
-    </DialogShell>
+    <LibraryDialog label={title} onDismiss={onClose}>
+      <form className="mn-account-form" data-testid="sign-in-dialog" aria-busy={form.busy}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.withEmail(event.currentTarget);
+        }}
+      >
+        <header>
+          <h2>{title}</h2>
+          <HudButton size="sm" onClick={onClose}>Cancel</HudButton>
+        </header>
+        <AccountFields form={form} />
+      </form>
+    </LibraryDialog>
   );
 }

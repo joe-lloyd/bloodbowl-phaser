@@ -13,8 +13,19 @@ test("a coach creates an email account, signs out and back in @online", async ({
 
   await page.goto("/coach");
   await openSignIn();
+  await dialog.getByRole("button", { name: "Forgot password?" }).click();
+  const emailField = dialog.getByLabel("Email");
+  const sendResetLink = dialog.getByRole("button", {
+    name: "Send reset link",
+    exact: true,
+  });
+  await expect(sendResetLink).toBeDisabled();
+  await emailField.fill(email);
+  await expect(sendResetLink).toBeEnabled();
+  await dialog.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(emailField).toHaveValue(email);
   await dialog
-    .getByRole("button", { name: "New here? Create an account" })
+    .getByRole("button", { name: "Create an account", exact: true })
     .click();
   await dialog.getByLabel("Email").fill(email);
   await dialog.getByLabel("Password").fill("tackle-zone-7");
