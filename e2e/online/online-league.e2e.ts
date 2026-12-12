@@ -76,10 +76,18 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
 
     await organizer.getByRole("link", { name: "Competitions" }).click();
     await organizer.getByRole("button", { name: "Create league" }).first().click();
+    await organizer.getByRole("textbox", { name: "Name", exact: true }).fill(league);
     await organizer.getByRole("radio", { name: /Online sign-ups/ }).click();
-    await organizer.getByLabel("Name").fill(league);
-    await organizer.getByLabel("Places").selectOption("4");
-    await organizer.getByLabel("Your team").selectOption(alphaTeam.id);
+    await organizer.getByRole("combobox", { name: "Places", exact: true }).selectOption("4");
+    await organizer.getByRole("radio", { name: /Your teams/ }).click();
+    await organizer.getByRole("radio", { name: /Online sign-ups/ }).click();
+    await expect(organizer.getByRole("textbox", { name: "Name", exact: true })).toHaveValue(league);
+    await expect(organizer.getByRole("combobox", { name: "Places", exact: true })).toHaveValue("4");
+    await organizer.getByRole("button", { name: /Next · Rules/ }).click();
+    await organizer.getByRole("button", { name: /Next · Entrants/ }).click();
+    await organizer.getByRole("combobox", { name: "Your team", exact: true }).selectOption(alphaTeam.id);
+    await organizer.getByRole("button", { name: /Next · Review/ }).click();
+    await expect(organizer.getByRole("tabpanel")).toContainText(alpha);
     await shot(organizer, "organizer-builder");
     await organizer.getByRole("button", { name: "Open sign-ups" }).click();
     await expect(organizer.getByText("1 of 4 places taken")).toBeVisible({ timeout: 30_000 });

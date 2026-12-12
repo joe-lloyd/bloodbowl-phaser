@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { Activity, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { createCompetition } from "../../../competition/create";
 import { getComputerTeamTemplates } from "../../../competition/computerTeamTemplates";
@@ -22,6 +22,7 @@ import {
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
 import { type SeasonFormat, type Team } from "../../../types/Team";
+import { useSignedInThen } from "../menu/signIn";
 import { useAuth } from "../../hooks/useAuth";
 import {
   DEFAULT_SEVENS_RULESET,
@@ -31,6 +32,7 @@ import {
 import { ComputerPick } from "../competition/ComputerPick";
 import { CompetitionSteps } from "../competition/CompetitionSteps";
 import {
+  type CompetitionDetails,
   FormatSummary,
   LocalPitches,
   LocalSchedule,
@@ -108,18 +110,10 @@ function SeedSummary({ name, teams, computerRows, rounds }: {
   );
 }
 
-function LocalCompetitionBuilder({
-  type,
-  modeSwitch,
-}: {
-  type: CompetitionType;
-  modeSwitch: ReactNode;
-}) {
+function LocalCompetitionBuilder({ type, name, format, fields, modeSwitch }: CompetitionDetails) {
   const [searchParams] = useSearchParams();
   const nextComputerId = useRef(1);
   const { user } = useAuth();
-  const [name, setName] = useState("");
-  const [format, setFormat] = useState<TournamentFormat>("single-elimination");
   const [selected, setSelected] = useState<string[]>([]);
   const [ruleset, setRuleset] = useState<SevensRuleset>(() =>
     searchParams.get("ruleset") === NAF_SEVENS_RULESET
@@ -205,10 +199,8 @@ function LocalCompetitionBuilder({
   const setup = (
     <div className="mn-setup-columns">
       <Panel className="mn-setup-fields">
-        <NameField name={name} onChange={setName} />
-        {type === "tournament" ? (
-          <TournamentFormatField value={format} onChange={setFormat} />
-        ) : (
+        {fields}
+        {type === "league" && (
           <Field label="League size">
             <select aria-label="League size" className="hud-field" value={leagueSize}
               onChange={(event) => { setLeagueSize(Number(event.target.value)); }}>
@@ -385,16 +377,52 @@ function LocalCompetitionBuilder({
   );
 }
 
-export function CompetitionBuilder({ type }: { type: CompetitionType }) {
-  const { user, onlineAvailable } = useAuth();
+function useBuilderMode() {
+  const { user, onlineAvailable, ready } = useAuth();
+  const signedInThen = useSignedInThen();
   const [mode, setMode] = useState<BuilderMode>("local");
-  const modeSwitch =
-    user && onlineAvailable ? (
-      <BuilderModeSwitch type={type} mode={mode} onChange={setMode} />
-    ) : null;
-  return mode === "online" && user ? (
-    <OnlineCompetitionBuilder type={type} uid={user.uid} modeSwitch={modeSwitch} />
-  ) : (
-    <LocalCompetitionBuilder type={type} modeSwitch={modeSwitch} />
+  const selected = useRef<HTMLButtonElement>(null);
+  const switching = useRef(false);
+  const active = user && mode === "online" ? "online" : "local";
+  useLayoutEffect(() => {
+    if (switching.current) selected.current?.focus();
+    switching.current = false;
+  }, [active]);
+  const change = (next: BuilderMode) => {
+    if (next === active) return;
+    void signedInThen(() => {
+      switching.current = true;
+      setMode(next);
+    });
+  };
+  const modeSwitch = ready && onlineAvailable && (
+    <BuilderModeSwitch mode={active} onChange={change} selected={selected} />
+  );
+  return { user, active, modeSwitch };
+}
+
+export function CompetitionBuilder({ type }: { type: CompetitionType }) {
+  const { user, active, modeSwitch } = useBuilderMode();
+  const [name, setName] = useState("");
+  const [format, setFormat] = useState<TournamentFormat>("single-elimination");
+  const fields = (
+    <>
+      <NameField name={name} onChange={setName} />
+      {type === "tournament" && <TournamentFormatField value={format} onChange={setFormat} />}
+    </>
+  );
+  const details = { type, name, format, fields, modeSwitch };
+
+  return (
+    <>
+      <Activity mode={active === "local" ? "visible" : "hidden"}>
+        <LocalCompetitionBuilder {...details} />
+      </Activity>
+      {user && (
+        <Activity mode={active === "online" ? "visible" : "hidden"}>
+          <OnlineCompetitionBuilder key={user.uid} {...details} uid={user.uid} />
+        </Activity>
+      )}
+    </>
   );
 }
