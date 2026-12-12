@@ -535,6 +535,48 @@ describe("carrier pace", () => {
     });
   });
 
+  it.each([
+    {
+      marker: { x: 17, y: 9 },
+      skills: [],
+      action: "secureBall",
+      intent: "secures the ball",
+    },
+    {
+      marker: { x: 17, y: 9 },
+      skills: [SkillType.SURE_HANDS],
+      action: "move",
+      intent: "goes for the ball",
+    },
+    {
+      marker: { x: 13, y: 5 },
+      skills: [],
+      action: "move",
+      intent: "moves to chase",
+    },
+  ])(
+    "with competing runners, the closest $intent",
+    async ({ marker, skills, action, intent }) => {
+      const subject = game({
+        turn: 2,
+        ballPosition: { x: 12, y: 5 },
+        team1Placements: [
+          { playerIndex: 0, x: 5, y: 5, skills },
+          { playerIndex: 1, x: 4, y: 3, skills: [] },
+          { playerIndex: 2, x: 3, y: 7, skills: [] },
+        ],
+        team2Placements: [{ playerIndex: 0, ...marker }],
+      });
+      const { command, note } = await step(subject, createPlannerCoach());
+      expect(command).toMatchObject({
+        type: "declare-action",
+        playerId: fixtureValue(subject.ctx.teams[0].players[0]).id,
+        action,
+      });
+      expect(note).toContain(intent);
+    }
+  );
+
   it("prices a pick-up by a prone player with nobody else standing", () => {
     const subject = game({
       turn: 2,

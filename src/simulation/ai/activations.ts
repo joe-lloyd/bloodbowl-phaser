@@ -45,7 +45,15 @@ import { repositionActivation, roleSquares } from "./repositionActivations";
 import { SKILL_PLANS } from "./skillActivations";
 import { foulActivations } from "./foulActivations";
 import { gateOnly, gatePriced } from "./gateActivations";
-import { type Turn, chargeMoves, rankTurn, turnLeft, turnOf } from "./turnValue";
+import {
+  type Turn,
+  chargeMoves,
+  leftAfterPickup,
+  rankTurn,
+  takesLooseBall,
+  turnLeft,
+  turnOf,
+} from "./turnValue";
 import { puntActivations } from "./puntActivations";
 import { throwFeeds } from "./throwFeeds";
 import { launchHandoffs, pickupLaunches } from "./launchChain";
@@ -214,17 +222,19 @@ function carrierOptions(
   return out;
 }
 
-function fieldOptions(
-  c: Context,
-  player: Player,
-  actions: ReadonlySet<ActionType>
-): Activation[] {
+interface Actor {
+  player: Player;
+  actions: ReadonlySet<ActionType>;
+}
+
+function fieldOptions(c: Context, actor: Actor, pickup: Context): Activation[] {
+  const { player, actions } = actor;
   const out: Activation[] = [
-    ...pickupOptions(c, player, actions),
-    ...pickupLaunches(c, player),
+    ...pickupOptions(pickup, player, actions),
+    ...pickupLaunches(pickup, player),
   ];
   if (actions.has("block")) out.push(...blockActivations(c, player));
-  out.push(...skillOptions(c, player, actions));
+  out.push(...skillOptions(c, actor, pickup));
   if (actions.has("blitz"))
     out.push(...blitzActivations(c, player), ...replacementBlitzes(c, player));
   if (actions.has("foul")) out.push(...foulActivations(c, player));
@@ -236,22 +246,18 @@ function fieldOptions(
 const ownPlan = (c: Context) => (mate: Player) =>
   Math.max(
     0,
-    ...forPlayer(
-      forActivation(c, mate, 0),
-      mate,
-      c.available.get(mate.id) ?? new Set<ActionType>()
-    ).map((plan) => plan.value)
+    ...forPlayer(forActivation(c, mate, 0), {
+      player: mate,
+      actions: c.available.get(mate.id) ?? new Set<ActionType>(),
+    }).map((plan) => plan.value)
   );
 
-function forPlayer(
-  c: Context,
-  player: Player,
-  actions: ReadonlySet<ActionType>
-): Activation[] {
+function forPlayer(c: Context, actor: Actor, pickup = c): Activation[] {
+  const { player, actions } = actor;
   const out =
     carrierOf(c.board)?.id === player.id
       ? carrierOptions(c, player, actions)
-      : fieldOptions(c, player, actions);
+      : fieldOptions(c, actor, pickup);
   return out.filter((a) => actions.has(a.action) && a.value > 0);
 }
 
@@ -329,7 +335,7 @@ function alonePlans(c: Context, actor: Player | null) {
     .filter((player) => player.id !== actor?.id && c.available.has(player.id))
     .map((player) => {
       const actions = c.available.get(player.id) ?? new Set<ActionType>();
-      const plans = forPlayer(forActivation(c, player, 0), player, actions);
+      const plans = forPlayer(forActivation(c, player, 0), { player, actions });
       return { player, actions, plans };
     });
 }
@@ -343,11 +349,15 @@ const turnFrom = (c: Context, alone: ReturnType<typeof alonePlans>) =>
 function turnPlans(c: Context): { turn: Turn; plans: Activation[] } {
   const alone = alonePlans(c, null);
   const turn = turnFrom(c, alone);
-  const plans = alone.flatMap(({ player, actions, plans: last }) => {
+  const plans = alone.flatMap((actor) => {
+    const { player, plans: last } = actor;
     const lost = turnLeft(turn, player);
-    return lost > 0
-      ? forPlayer(forActivation(c, player, lost), player, actions)
-      : last;
+    if (lost <= 0) return last;
+    const active = forActivation(c, player, lost);
+    const pickup = last.some((plan) => takesLooseBall(plan))
+      ? forActivation(c, player, leftAfterPickup(turn, player))
+      : active;
+    return forPlayer(active, actor, pickup);
   });
   return { turn, plans };
 }
@@ -535,14 +545,12 @@ function pickupOptions(
   }));
 }
 
-function skillOptions(
-  c: Context,
-  player: Player,
-  actions: ReadonlySet<ActionType>
-): Activation[] {
+function skillOptions(c: Context, actor: Actor, pickup: Context): Activation[] {
+  const { player, actions } = actor;
   if (!c.skillPlans) return [];
   return [...actions].flatMap(
-    (action) => SKILL_PLANS[action]?.(c, player) ?? []
+    (action) =>
+      SKILL_PLANS[action]?.(action === "secureBall" ? pickup : c, player) ?? []
   );
 }
 
