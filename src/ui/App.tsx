@@ -112,7 +112,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/leagues/new"
-            element={withTeamLibrary(<CompetitionBuilder type="league" />)}
+            element={<CompetitionBuilder type="league" />}
           />
           <Route
             path="/leagues/:id"
@@ -124,7 +124,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/tournaments/new"
-            element={withTeamLibrary(<CompetitionBuilder type="tournament" />)}
+            element={<CompetitionBuilder type="tournament" />}
           />
           <Route
             path="/tournaments/:id"

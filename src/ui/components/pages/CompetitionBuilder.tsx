@@ -19,7 +19,8 @@ import {
 import {
   checkTeamCompatibility,
 } from "../../../competition/rosterRules";
-import { useTeamLibrary } from "../../hooks/useTeamLibrary";
+import { useTeamLibrary, useTeamLibraryStatus } from "../../hooks/useTeamLibrary";
+import { TeamLibraryFallback } from "../TeamManagement/TeamLibraryGate";
 import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
 import { type SeasonFormat, type Team } from "../../../types/Team";
 import { useSignedInThen } from "../menu/signIn";
@@ -378,6 +379,7 @@ function LocalCompetitionBuilder({ type, name, format, fields, modeSwitch }: Com
 }
 
 function useBuilderMode() {
+  const status = useTeamLibraryStatus();
   const { user, onlineAvailable, ready } = useAuth();
   const signedInThen = useSignedInThen();
   const [mode, setMode] = useState<BuilderMode>("local");
@@ -385,9 +387,10 @@ function useBuilderMode() {
   const switching = useRef(false);
   const active = user && mode === "online" ? "online" : "local";
   useLayoutEffect(() => {
+    if (status !== "loaded") return;
     if (switching.current) selected.current?.focus();
     switching.current = false;
-  }, [active]);
+  }, [active, status]);
   const change = (next: BuilderMode) => {
     if (next === active) return;
     void signedInThen(() => {
@@ -398,11 +401,11 @@ function useBuilderMode() {
   const modeSwitch = ready && onlineAvailable && (
     <BuilderModeSwitch mode={active} onChange={change} selected={selected} />
   );
-  return { user, active, modeSwitch };
+  return { user, active, modeSwitch, status };
 }
 
 export function CompetitionBuilder({ type }: { type: CompetitionType }) {
-  const { user, active, modeSwitch } = useBuilderMode();
+  const { user, active, modeSwitch, status } = useBuilderMode();
   const [name, setName] = useState("");
   const [format, setFormat] = useState<TournamentFormat>("single-elimination");
   const fields = (
@@ -415,11 +418,12 @@ export function CompetitionBuilder({ type }: { type: CompetitionType }) {
 
   return (
     <>
-      <Activity mode={active === "local" ? "visible" : "hidden"}>
+      {status !== "loaded" && <TeamLibraryFallback status={status} />}
+      <Activity mode={status === "loaded" && active === "local" ? "visible" : "hidden"}>
         <LocalCompetitionBuilder {...details} />
       </Activity>
       {user && (
-        <Activity mode={active === "online" ? "visible" : "hidden"}>
+        <Activity mode={status === "loaded" && active === "online" ? "visible" : "hidden"}>
           <OnlineCompetitionBuilder key={user.uid} {...details} uid={user.uid} />
         </Activity>
       )}
