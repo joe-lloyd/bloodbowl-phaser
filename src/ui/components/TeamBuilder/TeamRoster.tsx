@@ -5,16 +5,13 @@ import type { Player } from "../../../types/Player";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { CLUB_ROSTER_SLOTS } from "../../../game/rules/club";
 import { rosterSlotNumbers } from "../../../game/rules/rosterOrder";
-import { rosterSlotsFor } from "../../../game/rules/playerSlots";
 import { PlayerPortrait } from "../common/PlayerPortrait";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
-import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import { StatCells } from "./AvailableHires";
 import { SkillList } from "./playerCard";
 import { RosterCards, type RosterViewProps } from "./RosterCards";
 import { RosterRowMenu } from "./RosterRowMenu";
 import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
-import { careerValues } from "./rosterValues";
 import { STAT_HEADERS } from "./statHeaders";
 import { usePhoneCards } from "./usePhoneCards";
 import "./roster.css";
@@ -42,7 +39,6 @@ const HEADERS = [
   { label: "Skills", width: "15%" },
   { label: "SPP", className: "num" },
   { label: "Value", className: "num" },
-  ...["GP", "TD", "CMP", "CAS", "Kills", "MVP"].map((label) => ({ label, className: "num" })),
   { label: "", width: "44px" },
   { label: "", width: "48px" },
 ];
@@ -80,11 +76,6 @@ function PlayerCells({ view, player, index }: { view: RosterViewProps; player: P
       <td className="num font-hud-label font-bold text-hud-gold" data-testid="player-value">
         <PlayerValue team={team} player={player} />
       </td>
-      {careerValues(player).map(([label, value]) => (
-        <td key={label} className={value ? "num" : "num text-hud-mute"}>
-          {value}
-        </td>
-      ))}
       <td className="!px-1">
         <RosterRowMenu team={team} player={player} actions={view.actions} />
       </td>
@@ -107,7 +98,7 @@ function EmptyCells({ view, slot }: { view: RosterViewProps; slot: number }) {
 function RosterTable(view: RosterViewProps) {
   const { team } = view;
   return (
-    <BloodBowlTable title={team.name.toUpperCase()} aside={view.aside} accent={{ color: numToHex(team.colors.primary) }} headers={HEADERS}>
+    <BloodBowlTable headers={HEADERS}>
       {view.slots.map((slot, index) => {
         const player = team.players.find((p) => p.number === slot);
         return (
@@ -149,7 +140,6 @@ export function TeamRoster({ team, onFirePlayer, onReorderPlayers, onChooseVeter
   const view: RosterViewProps = {
     team,
     slots,
-    aside: `${String(team.players.length)} / ${String(rosterSlotsFor(team))} players`,
     actions: { onOpenPlayer: openPlayer, onFirePlayer, onChooseVeteran, onChooseTeamCaptain },
     onMove: (from, to) => {
       const source = slots[from];

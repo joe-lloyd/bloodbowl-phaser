@@ -1,9 +1,9 @@
 import { RosterName, type Team } from "../../../types/Team";
 import { getAvailableRosterNames } from "../../../data/RosterTemplates";
 import { Field, Section } from "../componentWarehouse/HudKit";
-import { SevensRulesetSelector } from "../common/SevensRulesetSelector";
+import { SevensRulesetSelect } from "../common/SevensRulesetSelector";
 import { AdvancementModeSelector } from "./AdvancementModePanel";
-import { GameTypeSelector } from "../common/GameTypeSelector";
+import { DraftGameType } from "./DraftGameType";
 import { withDraftGameType } from "../../../game/rules/gameTypeChange";
 import { teamGameType } from "../../../game/rules/draftRules";
 
@@ -29,8 +29,8 @@ export function MainChoicesSection({
     ? standard
     : [...standard, selectedRace];
   return (
-    <Section title="Main choices">
-      <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+    <Section title="Roster and rules">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Roster">
           <select
             className="hud-field cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
@@ -53,7 +53,7 @@ export function MainChoicesSection({
           locked={saving || active}
           onChange={onChange}
         />
-        <div className="lg:col-span-2">
+        <div className="sm:col-span-3">
           <AdvancementModeSelector team={team} onChange={onChange} />
         </div>
       </div>
@@ -77,40 +77,33 @@ function FormatChoices({
 }) {
   if (team.club)
     return (
-      <p className="font-hud-body text-hud-sm text-hud-dim lg:col-span-2">
-        A club has no single game type. It plays Sevens, Street Bowl and Beach
-        Bowl, and Gutter Bowl once it opens, each with its own squad.
+      <p className="self-end text-hud-sm text-hud-dim sm:col-span-2">
+        Clubs keep their starting roster. Choose who plays each format under Squads.
       </p>
     );
   const disabled = locked || !!team.activeCompetitionId;
   return (
     <>
-      <div className="lg:col-span-2">
-        <GameTypeSelector
-          label="Game type"
-          {...(team.gameType === undefined ? {} : { value: team.gameType })}
+      <Field label="Game type">
+        <DraftGameType
+          value={teamGameType(team)}
           disabled={disabled}
           onChange={(gameType) => {
             onChange(withDraftGameType(team, gameType));
           }}
         />
-      </div>
+      </Field>
       {teamGameType(team) === "sevens" && (
-        <div>
-          <SevensRulesetSelector
-            {...(team.draftRuleset === undefined
-              ? {}
-              : { value: team.draftRuleset })}
+        <Field label="Sevens rules">
+          <SevensRulesetSelect
+            compact
+            {...(team.draftRuleset === undefined ? {} : { value: team.draftRuleset })}
             disabled={disabled}
             onChange={(draftRuleset) => {
               onChange({ ...team, draftRuleset });
             }}
           />
-          <p className="mt-2 font-hud-body text-hud-sm text-hud-dim">
-            Prepare a roster for these rules. Tournament and league entry use
-            the competition&apos;s own choice. Friendly matches use GW rules.
-          </p>
-        </div>
+        </Field>
       )}
     </>
   );

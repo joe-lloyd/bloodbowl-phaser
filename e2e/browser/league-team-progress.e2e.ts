@@ -105,8 +105,10 @@ for (const device of [
       await expect(page).toHaveURL(
         /\/build-team\/progress-1\?returnTo=%2Fleagues%2Fprogress$/
       );
+      await page.getByRole("tab", { name: "Details", exact: true }).click();
       await expect(page.getByLabel("Team Name")).toHaveValue("Karak Hammers");
       await expect(page.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+      await page.getByRole("tab", { name: "Players", exact: true }).click();
       await expectNoSideways(page);
       await shot(page, `${device.label}-2-team-page.png`);
 

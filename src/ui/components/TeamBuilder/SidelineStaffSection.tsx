@@ -30,7 +30,7 @@ export function SidelineStaffSection({
   const refundable = active ? undefined : onRefund;
   return (
     <Section title="Sideline staff" aside={`Gold ${formatGold(team.treasury)}`}>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+      <div className="mn-staff-list">
         <StaffCounter
           label="Re-Rolls"
           count={team.rerolls}
@@ -110,7 +110,7 @@ export function DraftInducementsSection({
   if (team.advancementMode !== "matched-play") return null;
   return (
     <Section title="Inducements on the draft list">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+      <div className="mn-staff-list">
         {inducementCatalog(team, teamGameType(team)).map((entry) => (
           <StaffCounter
             key={entry.inducement}

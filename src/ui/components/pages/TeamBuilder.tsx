@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { type Team, RosterName, createTeam } from "../../../types/Team";
 import { validateInsignificant } from "../../../game/rules/insignificant";
 import { validateRosterLegality } from "../../../game/rules/rosterLegality";
-import { type TeamMode, getTeamMode } from "../../../game/rules/teamLifecycle";
+import { isActiveTeam } from "../../../game/rules/teamLifecycle";
 import { canEdit } from "../../../game/rules/teamEditLegality";
 import { slidePlayer } from "../../../game/rules/rosterOrder";
 import { useFireWithUndo } from "../TeamBuilder/useFireWithUndo";
@@ -21,7 +21,6 @@ import { withDraftGameType } from "../../../game/rules/gameTypeChange";
 import { type GameType } from "../../../game/variants/gameTypes";
 import { type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import {
-  captainVacancyCandidates,
   chooseTeamCaptain,
   hasTeamCaptainRule,
 } from "../../../game/rules/teamCaptain";
@@ -36,7 +35,6 @@ import {
   EmptyState,
   HudButton,
   Notice,
-  PageHeader,
   PageShell,
 } from "../componentWarehouse/HudKit";
 import { AvailableHires } from "../TeamBuilder/AvailableHires";
@@ -64,29 +62,19 @@ import {
 } from "../../../game/rules/expensiveMistakes";
 import { RNGService } from "../../../services/rng/RNGService";
 import { NewTeamPicker } from "../TeamBuilder/RosterPicker";
-import { PlayedGames } from "../TeamManagement/PlayedGames";
+import { EditorTabs } from "../TeamBuilder/EditorTabs";
+import { TeamStatsOverview } from "../TeamManagement/TeamStatsOverview";
+import { LibraryHeader } from "../menu/TeamCard";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   isTeamSaving,
   onTeamSaveSettled,
   useTeamSaving,
 } from "../../hooks/teamSaveLock";
 import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPanel";
-import { ClubNotice } from "../club/ClubNotice";
-import { TeamCompetitionBanner } from "../competition/TeamCompetitionBanner";
-import { RosterPanel } from "../club/RosterPanel";
+import { homeLeagueOf } from "../../../competition/homeLeague";
+import { TeamRoster } from "../TeamBuilder/TeamRoster";
 import { TeamLibraryUnavailable } from "../TeamManagement/TeamLibraryUnavailable";
-
-const MODE_TITLES: Record<TeamMode, string> = {
-  active: "Active team",
-  draft: "Draft team",
-};
-
-const MODE_SUBTITLES: Record<TeamMode, string> = {
-  active:
-    "This team has played its first match. Roster type is locked and nobody can be fired. Between league fixtures, spend the Treasury on players at roster price and on Sideline Staff at the prices of the team's game type, within the roster limits. Re-rolls and Dedicated Fans are no longer for sale.",
-  draft:
-    "Draft teams may be edited freely and saved even while incomplete, but must pass roster legality before they can be selected for a match or entered in a competition.",
-};
 
 function freshTeam(race: RosterName, color: number, previous?: Team): Team {
   const team = createTeam(
@@ -241,6 +229,7 @@ export function TeamBuilder() {
   );
   const [selectedColor, setSelectedColor] = useState<number>(0x8e1b1b);
 
+  const compact = useMediaQuery("(max-width: 999px)");
   const [rosterChosen, setRosterChosen] = useState(true);
   const navigate = useNavigate();
   const { teamId } = useParams<{ teamId: string }>();
@@ -566,8 +555,7 @@ export function TeamBuilder() {
   }
 
   const roster = getRosterByRosterName(selectedRace);
-  const mode = getTeamMode(team);
-  const active = mode === "active";
+  const active = isActiveTeam(team);
   const violations = rosterViolations();
   const waitingForDevelopment = postMatch && developmentPending(team);
   const pendingMistakes = hasPendingExpensiveMistakes(team);
@@ -577,30 +565,36 @@ export function TeamBuilder() {
     else handleBuy({ type: "apothecary" });
   };
 
+  const stats = <TeamStatsOverview team={team} />;
   return (
-    <PageShell
-      actionBar={
-        <TeamBuilderActionBar
-          team={team}
-          postMatch={postMatch}
-          completion={completion}
-          saving={saving}
-          saveError={saveError}
-          waitingForDevelopment={waitingForDevelopment}
-          pendingMistakes={pendingMistakes}
-          incomplete={violations.length > 0}
-          hasNextTeam={searchParams.has("nextTeam")}
-          returnLabel={returnLabel}
-          onBack={handleBack}
-          onSave={handleSave}
-        />
-      }
-    >
-      <PageHeader
-        title={`${team.club ? "Club" : MODE_TITLES[mode]} · ${team.rosterName}`}
-        subtitle={MODE_SUBTITLES[mode]}
-      />
-
+    <PageShell className="mn-editor" actionBar={compact && stats}>
+      <LibraryHeader title={team.name.trim() || team.rosterName}>
+        <div className="mn-editor-actions">
+          {team.club && (
+            <HudButton
+              size="sm"
+              onClick={() => void leaveSaved(`/clubs/${team.id}/season`, "the club league")}
+              disabled={saving}
+            >
+              Season {homeLeagueOf(team).season} →
+            </HudButton>
+          )}
+          <TeamBuilderActionBar
+            team={team}
+            postMatch={postMatch}
+            completion={completion}
+            saving={saving}
+            saveError={saveError}
+            waitingForDevelopment={waitingForDevelopment}
+            pendingMistakes={pendingMistakes}
+            incomplete={violations.length > 0}
+            hasNextTeam={searchParams.has("nextTeam")}
+            returnLabel={returnLabel}
+            onBack={handleBack}
+            onSave={handleSave}
+          />
+        </div>
+      </LibraryHeader>
       <PostMatchSection
         postMatch={postMatch}
         pendingMistakes={pendingMistakes}
@@ -608,83 +602,53 @@ export function TeamBuilder() {
         matchWinnings={matchWinnings}
         waitingForDevelopment={waitingForDevelopment}
       />
-      <TeamCompetitionBanner
-        team={team}
-        onOpen={(path) => void leaveSaved(path, "the competition")}
-      />
-      <ClubNotice
-        team={team}
-        onOpenSeason={() =>
-          void leaveSaved(`/clubs/${team.id}/season`, "the club league")
-        }
-      />
-      {captainVacancyCandidates(team).length > 0 && (
-        <Notice tone="info" title="No Team Captain" className="mb-4">
-          This team has no Team Captain. You may appoint one in the pre-game of
-          your next league fixture, after both coaches confirm their
-          inducements. Any player except a Big Guy may take the title.
-        </Notice>
-      )}
       {saveError && (
         <Notice tone="bad" role="alert" className="mb-4">
           {saveError}
         </Notice>
       )}
-
-      <fieldset disabled={!!completion || saving} className="min-w-0">
-        {!(postMatch || completion) && (
-          <MainChoicesSection
+      <EditorTabs
+        key={teamId}
+        initial={teamId ? "Players" : "Hire"}
+        team={team}
+        onChange={setTeam}
+        disabled={!!completion || saving}
+        stats={!compact && stats}
+        violations={violations}
+        onOpenCompetition={(path) => void leaveSaved(path, "the competition")}
+        pending={
+          <PendingDevelopmentPanel
             team={team}
-            selectedRace={selectedRace}
-            active={active}
-            saving={saving}
-            onRaceChange={handleRaceChange}
-            onChange={setTeam}
+            showExpensiveMistakes={false}
+            onOpenPlayer={handleOpenPlayer}
+            onChange={(updated) => {
+              savedSnapshot.current = snapshotOf(updated);
+              setTeam(updated);
+            }}
           />
-        )}
-        <PendingDevelopmentPanel
-          team={team}
-          showExpensiveMistakes={false}
-          onOpenPlayer={handleOpenPlayer}
-          onChange={(updated) => {
-            savedSnapshot.current = snapshotOf(updated);
-            setTeam(updated);
-          }}
-        />
-
-        {violations.length > 0 && (
-          <Notice
-            tone="warn"
-            title="Not yet legal for play or competition entry"
-            className="mb-6"
-          >
-            <ul className="list-disc pl-5">
-              {violations.map((detail, index) => (
-                <li key={index}>{detail}</li>
-              ))}
-            </ul>
-          </Notice>
-        )}
-
-        <TeamDetailsSection
-          team={team}
-          active={active}
-          selectedColor={selectedColor}
-          onChange={setTeam}
-          onColorChange={handleColorChange}
-          onChooseLeague={handleChooseLeague}
-          onChooseFavouredOf={handleChooseFavouredOf}
-        />
-
-        <AdvancementModePanel
-          team={team}
-          roster={roster}
-          onChange={(next) => {
-            setTeam(next);
-          }}
-        />
-
-        <div className="mb-6">
+        }
+        players={
+          <>
+            <TeamRoster
+              team={team}
+              onFirePlayer={firing.fire}
+              onReorderPlayers={handleReorderPlayers}
+              onOpenPlayer={handleOpenPlayer}
+              onChooseVeteran={
+                active || !teamDraftRules(team).veteran
+                  ? undefined
+                  : handleChooseVeteran
+              }
+              onChooseTeamCaptain={
+                !active && hasTeamCaptainRule(team)
+                  ? handleChooseTeamCaptain
+                  : undefined
+              }
+            />
+            <AdvancementModePanel team={team} roster={roster} onChange={setTeam} />
+          </>
+        }
+        hire={
           <AvailableHires
             roster={roster}
             colors={team.colors}
@@ -693,44 +657,48 @@ export function TeamBuilder() {
             hireRefusal={(template) => hireRefusal(team, template)}
             allowance={(template) => positionAllowance(team, template)}
           />
-        </div>
+        }
+        staff={
+          <>
+            <SidelineStaffSection
+              team={team}
+              active={active}
+              onBuy={handleBuy}
+              onRefund={handleRefund}
+              onApothecaryToggle={handleApothecaryToggle}
+            />
 
-        <div className="mb-6">
-          <RosterPanel
-            team={team}
-            onSquadsChange={setTeam}
-            onFirePlayer={firing.fire}
-            onReorderPlayers={handleReorderPlayers}
-            onOpenPlayer={handleOpenPlayer}
-            onChooseVeteran={
-              active || !teamDraftRules(team).veteran
-                ? undefined
-                : handleChooseVeteran
-            }
-            onChooseTeamCaptain={
-              !active && hasTeamCaptainRule(team)
-                ? handleChooseTeamCaptain
-                : undefined
-            }
-          />
-        </div>
-
-        <SidelineStaffSection
-          team={team}
-          active={active}
-          onBuy={handleBuy}
-          onRefund={handleRefund}
-          onApothecaryToggle={handleApothecaryToggle}
-        />
-
-        <DraftInducementsSection
-          team={team}
-          onBuy={handleBuy}
-          onRefund={handleRefund}
-        />
-      </fieldset>
-
-      <PlayedGames games={team.playedGames ?? []} />
+            <DraftInducementsSection
+              team={team}
+              onBuy={handleBuy}
+              onRefund={handleRefund}
+            />
+          </>
+        }
+        details={
+          <>
+            <TeamDetailsSection
+              team={team}
+              active={active}
+              selectedColor={selectedColor}
+              onChange={setTeam}
+              onColorChange={handleColorChange}
+              onChooseLeague={handleChooseLeague}
+              onChooseFavouredOf={handleChooseFavouredOf}
+            />
+            {!(postMatch || completion) && (
+              <MainChoicesSection
+                team={team}
+                selectedRace={selectedRace}
+                active={active}
+                saving={saving}
+                onRaceChange={handleRaceChange}
+                onChange={setTeam}
+              />
+            )}
+          </>
+        }
+      />
       {firing.toast}
     </PageShell>
   );

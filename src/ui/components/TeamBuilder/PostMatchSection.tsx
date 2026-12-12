@@ -39,7 +39,7 @@ export function PostMatchSection({
       )}
       {waitingForDevelopment && (
         <p className="mt-2 text-hud-warn">
-          Complete the pending team development before finishing.
+          Complete team development under Players before finishing.
         </p>
       )}
     </Section>

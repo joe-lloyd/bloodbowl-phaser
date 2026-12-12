@@ -12,6 +12,7 @@ test("Build a team: pick a League, an alignment and a Captain", async ({
   const rules = page.getByTestId("team-special-rules");
 
   await page.getByTestId("roster-choice-Norse").click();
+  await page.getByRole("tab", { name: "Details", exact: true }).click();
   await expect(roster).toHaveValue("Norse");
   await expect(league).toHaveValue("Chaos Clash");
   await expect(rules).toHaveText("Favoured of Khorne");
@@ -38,6 +39,7 @@ test("Build a team: pick a League, an alignment and a Captain", async ({
   const hires = page
     .locator(".hud-slab")
     .filter({ has: page.getByRole("heading", { name: "AVAILABLE HIRES" }) });
+  await page.getByRole("tab", { name: "Hire", exact: true }).click();
   await hires
     .getByRole("row")
     .filter({ hasText: "Human Blitzer" })
@@ -49,6 +51,7 @@ test("Build a team: pick a League, an alignment and a Captain", async ({
     .getByRole("button", { name: "HIRE" })
     .click();
 
+  await page.getByRole("tab", { name: "Players", exact: true }).click();
   await page
     .locator('[data-testid^="roster-row-"]')
     .filter({ hasText: "Blitzer" })

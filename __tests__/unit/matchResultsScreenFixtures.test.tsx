@@ -229,6 +229,7 @@ describe("MatchResultsScreen", () => {
       expect(fixtureValue(storedTeam("team-2").players[0]).spp).toBeGreaterThan(0);
 
       expect(h.container.textContent).toContain("Post-match team management");
+      await pressLabeled(h.container, "Details");
       expect(
         h.container
           .querySelector('[data-testid="team-name"]')

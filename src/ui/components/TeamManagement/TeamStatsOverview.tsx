@@ -1,5 +1,5 @@
 import { type Team, calculateTeamValue } from "../../../types/Team";
-import { Stat } from "../componentWarehouse/HudKit";
+import { draftListPlayers, rosterSizeLimit } from "../../../game/rules/teamPricing";
 
 export function formatGold(amount: number): string {
   return `${(amount / 1000).toFixed(0)}k`;
@@ -10,24 +10,20 @@ export function numToHex(num: number): string {
 }
 
 export function TeamStatsOverview({ team }: { team: Team }) {
-  const squads = team.club !== undefined;
   return (
-    <div className={squads ? "grid grid-cols-2 gap-2" : "grid grid-cols-4 gap-2"}>
-      {!squads && (
-        <Stat
-          label="Team Value"
-          value={formatGold(calculateTeamValue(team))}
-          tone="gold"
-        />
-      )}
-      <Stat label="Treasury" value={formatGold(team.treasury)} />
-      {!squads && (
-        <Stat label="Roster" value={`${String(team.players.length)}/11`} />
-      )}
-      <Stat
-        label="Record"
-        value={`${String(team.wins)}-${String(team.draws)}-${String(team.losses)}`}
-      />
-    </div>
+    <dl className="mn-team-totals" aria-label="Team totals" aria-live="polite">
+      <div>
+        <dt>Players</dt>
+        <dd>{draftListPlayers(team).length} / {rosterSizeLimit(team)}</dd>
+      </div>
+      <div>
+        <dt>Treasury</dt>
+        <dd>{formatGold(team.treasury)}</dd>
+      </div>
+      <div>
+        <dt>{team.club ? "Club value" : "Team value"}</dt>
+        <dd>{formatGold(calculateTeamValue(team))}</dd>
+      </div>
+    </dl>
   );
 }
