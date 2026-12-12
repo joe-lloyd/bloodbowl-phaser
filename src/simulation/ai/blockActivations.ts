@@ -186,6 +186,7 @@ function blockDice({
 }
 
 interface HitBack {
+  stopped?: number;
   attacker: Player;
   target: Player;
   reach: number;
@@ -194,7 +195,7 @@ interface HitBack {
 
 function hurtHitting(c: Context, hit: HitBack): number {
   const { attacker, target, reach } = hit;
-  const falls = (1 - reach) * fallCasualtyChance(attacker);
+  const falls = (1 - reach - (hit.stopped ?? 0)) * fallCasualtyChance(attacker);
   const struck = reach * hit.attackerDown * casualtyChance(target, attacker);
   return (falls + struck) * injuryRiskValue(c, attacker);
 }
@@ -364,12 +365,13 @@ function bestBlitz({
     const chance = reach * (1 - odds.attackerDown);
     const value =
       reach * hitValue(c, odds, targetValue(c, player, target)) -
-      (1 - chance) * (c.turnover + w.ownDown) -
+      (1 - chance - (route?.stopped ?? 0)) * (c.turnover + w.ownDown) -
       chance * pinBroken(c, from, target) -
       hurtHitting(c, {
         attacker: player,
         target,
         reach,
+        stopped: route?.stopped ?? 0,
         attackerDown: odds.attackerDown,
       });
     if (!best || value > best.value) best = { route, value, chance };
@@ -479,7 +481,7 @@ function assistRoute({
       hitValue(c, odds, w.carrierKnockdown) -
       hitValue(c, before, w.carrierKnockdown) +
       (before.attackerDown - odds.attackerDown) * c.turnover;
-    const price = gamble(c, route.chance, gain);
+    const price = gamble(c, route, gain);
     if (price <= bestPrice) continue;
     best = { route, gain };
     bestPrice = price;
@@ -530,7 +532,7 @@ export function assistActivations(
         action: "move",
         intent: { kind: "reposition", role: "mark", route: best.route },
         tier: "assist",
-        value: gamble(c, best.route.chance, hit.value + best.gain),
+        value: gamble(c, best.route, hit.value + best.gain),
         rolls: best.route.rolls,
       });
   }

@@ -668,7 +668,7 @@ function movedThrow(
     ...plan,
     player: thrower,
     tier: route.chance >= c.w.safeMove ? plan.tier : "risky",
-    value: gamble(c, route.chance, plan.value),
+    value: gamble(c, route, plan.value),
     rolls: [...route.rolls, ...plan.rolls],
   };
 }

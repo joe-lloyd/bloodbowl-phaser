@@ -13,7 +13,7 @@ import {
 import { activeRules } from "../../game/variants/activeMatch";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { d6, injuryCasualtyChance } from "./chance";
-import { type Route } from "./routes";
+import { type Route, fallRisk } from "./routes";
 import type { Context } from "./activationContext";
 import { injuryRiskValue, reachChance, stripChance } from "./latePlans";
 
@@ -134,7 +134,7 @@ export function stallOf(c: Context, carrier: Player): Stall | null {
     park: bestPark(
       c,
       c.routes(carrier).values(),
-      (route) => route.chance * ended(route.to) - (1 - route.chance) * fail
+      (route) => route.chance * ended(route.to) - fallRisk(route) * fail
     ),
   };
 }

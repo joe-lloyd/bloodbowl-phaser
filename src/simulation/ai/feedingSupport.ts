@@ -41,7 +41,7 @@ function thrallMoves(
         action: "move",
         intent: { kind: "reposition", role: "feed", route: support },
         tier: "prepare",
-        value: gamble(c, support.chance, gain),
+        value: gamble(c, support, gain),
         rolls: support.rolls,
       })
     )
@@ -175,7 +175,7 @@ export function feedActivations(c: Context, player: Player): Activation[] {
               route,
             },
             tier: "support" as const,
-            value: gamble(c, route.chance, c.turnover),
+            value: gamble(c, route, c.turnover),
             rolls: route.rolls,
           }
       : [];

@@ -90,7 +90,7 @@ function steadyPlans({ c, big, best, teammates }: SteadyPlan): Activation[] {
       action: "move",
       intent: { kind: "reposition", role: "steady", route },
       tier: "prepare",
-      value: gamble(c, route.chance, (helped - alone) * best.value),
+      value: gamble(c, route, (helped - alone) * best.value),
       rolls: route.rolls,
     };
     const own = gateChance(step, c.board.gs.getTeammates(move.helper.id));

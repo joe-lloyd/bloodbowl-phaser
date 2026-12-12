@@ -12,7 +12,7 @@ import {
 } from "./board";
 import { type RollTarget, passRoll, sequenceOutcome } from "./chance";
 import { passRange } from "./passRange";
-import { type Route } from "./routes";
+import { type Route, fallRisk } from "./routes";
 import {
   type Context,
   gamble,
@@ -199,9 +199,9 @@ function receiverValue(
 ): number {
   const there = { ...mate, gridPosition: route.to };
   const gain = Math.max(0, deliveryGain(c, carrier, there) - covered);
-  if (c.board.turnsLeft > 0) return gamble(c, route.chance, gain);
+  if (c.board.turnsLeft > 0) return gamble(c, route, gain);
   const failed = c.turnover * c.w.lastTurnover + c.w.ownDown + covered;
-  return route.chance * gain - (1 - route.chance) * failed;
+  return route.chance * gain - fallRisk(route) * failed;
 }
 
 function receiverPlan(c: Context, args: ReceiverArgs): Activation | null {

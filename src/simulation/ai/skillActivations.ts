@@ -25,7 +25,7 @@ import { pickupPace } from "./pickupActivations";
 import type { ActionType } from "../../types/events";
 import { standUpCost } from "../../game/skills/movement";
 import { withDriveModifiers } from "../../game/kickoff/driveEffects";
-import { chain } from "./chance";
+import { sequenceOutcome } from "./chance";
 import type { Route } from "./routes";
 
 export const SKILL_PLANS: Partial<
@@ -68,18 +68,17 @@ function pickupScoreValue(c: Context, player: Player): number {
   let value = -Infinity;
   for (const end of endings) {
     if (toGoal(board, end.to) !== 0) continue;
-    const chance = chain({
-      player: player,
-      rolls: [...pickup.rolls, ...end.rolls],
-      teamReroll: c.teamReroll,
-      available: (skill) =>
-        board.gs.getRerollArbiter().skillRerollAvailable(player, skill),
-    });
+    const result = sequenceOutcome(
+      [{ player, rolls: [...pickup.rolls, ...end.rolls] }],
+      c.teamReroll,
+      (_, skill) =>
+        board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
+    );
     value = Math.max(
       value,
       gamble(
         c,
-        chance,
+        { chance: result.success, stopped: result.held },
         (1 -
           unfedChance({ c: c, player: player, action: "move", at: end.to })) *
           w.touchdown
@@ -125,7 +124,7 @@ export function secureBallActivations(
   const value =
     gamble(
       c,
-      route.chance,
+      route,
       goal === 0
         ? (1 -
             unfedChance({

@@ -29,6 +29,7 @@ export interface RollTarget {
   target: number;
 
   noSkillReroll?: true;
+  movement?: MovementCheck | undefined;
 
   holds?: Chance;
 
@@ -111,6 +112,7 @@ interface ChainArgs {
 }
 
 export interface Rerolls {
+  player: Player;
   has: readonly boolean[];
   works: Chance;
   team: boolean;
@@ -125,13 +127,27 @@ export function rerollsFor({
     const skill = REROLL_SKILL[kind];
     return skillReroll(player, kind) && skill !== null && available(skill);
   });
-  return { has, works: teamRerollWorks(player), team: teamReroll };
+  return { player, has, works: teamRerollWorks(player), team: teamReroll };
 }
 
 const unrerolled = (rolls: readonly RollTarget[]): Chance =>
   rolls.reduceRight((chance, { target }) => d6(target) * chance, CERTAIN);
 
-export function chainWith(
+export function chainOutcome(
+  rolls: readonly RollTarget[],
+  rerolls: Rerolls
+): Outcome {
+  if (rolls.some((roll) => roll.movement))
+    return sequenceOutcome(
+      [{ player: rerolls.player, rolls }],
+      rerolls.team,
+      (_, skill) =>
+        KINDS.some((kind, i) => REROLL_SKILL[kind] === skill && rerolls.has[i])
+    );
+  return { success: ordinaryChance(rolls, rerolls), held: 0 };
+}
+
+function ordinaryChance(
   rolls: readonly RollTarget[],
   rerolls: Rerolls
 ): Chance {
@@ -140,7 +156,7 @@ export function chainWith(
 }
 
 export const chain = (args: ChainArgs): Chance =>
-  chainWith(args.rolls, rerollsFor(args));
+  chainOutcome(args.rolls, rerollsFor(args)).success;
 
 interface SequenceStep {
   player: Player;
@@ -148,6 +164,12 @@ interface SequenceStep {
 }
 
 type SkillAvailable = (player: Player, skill: SkillType) => boolean;
+
+export interface MovementCheck {
+  grip: Chance;
+  clear: Chance;
+  steady: boolean;
+}
 
 export interface Outcome {
   success: Chance;
@@ -157,15 +179,18 @@ export interface Outcome {
 
 const FINISHED: Outcome = { success: CERTAIN, held: IMPOSSIBLE };
 
-interface Retry {
-  works: Chance;
+interface RerollState {
   spent: ReadonlySet<string>;
   team: boolean;
 }
 
+interface Retry extends RerollState {
+  works: Chance;
+}
+
 function retryFor(
   { player, roll }: SequenceStep,
-  state: { spent: ReadonlySet<string>; team: boolean },
+  state: RerollState,
   available: SkillAvailable
 ): Retry | null {
   const skill = REROLL_SKILL[roll.kind];
@@ -214,6 +239,50 @@ export function rollChance(roll: RollTarget, works: Chance): Chance {
   return rolled(roll, FINISHED, retry).success;
 }
 
+interface MovementSequence {
+  step: SequenceStep;
+  retry: Retry | null;
+  state: RerollState;
+  next: (state: RerollState) => Outcome;
+}
+
+function movementOutcome(
+  check: MovementCheck,
+  { step, retry, state, next }: MovementSequence
+): Outcome {
+  const { grip, clear, steady } = check;
+  const success = d6(step.roll.target);
+  const escape = 1 - grip;
+  const result = { success: 0, held: grip };
+  const advance = (p: Chance, after: RerollState) => {
+    if (!p) return;
+    const rest = next(after);
+    result.success += escape * p * rest.success;
+    result.held += escape * p * rest.held;
+  };
+  const save = (falls: Chance, ones: Chance, after: RerollState) => {
+    if (!steady || falls <= 0) return;
+    const short = step.roll.kind === "jump" ? Math.min(falls, ones) : 0;
+    advance((falls - short) / 6, after);
+    result.held += (escape * short) / 6;
+    if (!after.team) return;
+    const again = (5 / 36) * teamRerollWorks(step.player);
+    advance((falls - short) * again, { ...after, team: false });
+    result.held += escape * short * again;
+  };
+  advance(clear, state);
+  save(success - clear, 0, state);
+  if (!retry) {
+    save(1 - success, 1 / 6, state);
+    return result;
+  }
+  const retried = (1 - success) * retry.works;
+  advance(retried * clear, retry);
+  save(retried * (1 - clear), retried / 6, retry);
+  save((1 - success) * (1 - retry.works), (1 - retry.works) / 6, retry);
+  return result;
+}
+
 export function sequenceOutcome(
   stages: readonly { player: Player; rolls: readonly RollTarget[] }[],
   teamReroll: boolean,
@@ -230,11 +299,18 @@ export function sequenceOutcome(
     const known = seen.get(key);
     if (known !== undefined) return known;
     const retry = retryFor(step, { spent, team }, available);
-    const value = rolled(
-      step.roll,
-      visit(i + 1, spent, team),
-      retry && { works: retry.works, after: visit(i + 1, retry.spent, retry.team) }
-    );
+    const value = step.roll.movement
+      ? movementOutcome(step.roll.movement, {
+          step,
+          retry,
+          state: { spent, team },
+          next: (after) => visit(i + 1, after.spent, after.team),
+        })
+      : rolled(
+          step.roll,
+          visit(i + 1, spent, team),
+          retry && { works: retry.works, after: visit(i + 1, retry.spent, retry.team) }
+        );
     seen.set(key, value);
     return value;
   };

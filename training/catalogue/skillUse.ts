@@ -32,7 +32,7 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.DEFENSIVE]: prices("Cancels assists in the block dice odds."),
   [SkillType.DIVING_CATCH]: prices(PASSING),
   [SkillType.DIVING_TACKLE]: prices(
-    "Rates the player as a threat to runners. Route odds omit the dive that could stop a dodge or jump."
+    "Rates the player as a threat to runners. Checks the dive after any dodge or jump re-roll. A natural six still succeeds."
   ),
   [SkillType.DODGE]: prices(
     "Counts the dodge re-roll and the chance to turn a Stumble into a push. Tackle cancels both."
@@ -95,7 +95,7 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
     "Weighs a Pro re-roll of one block die against the dice it has."
   ),
   [SkillType.STEADY_FOOTING]: prices(
-    "Counts the save against a crowd attack while stalling. Block estimates omit the save against a skull."
+    "Counts saves on a rush, dodge, jump, barricade crossing or crowd attack while stalling. Block estimates omit the save against a skull."
   ),
   [SkillType.STRIP_BALL]: prices(
     "Values a push that frees the ball separately from a knockdown. Checks whether the carrier can refuse the push or keep the ball."
@@ -123,8 +123,8 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
     "Plans a Chomp against a carrier and counts its protection against Strip Ball."
   ),
   [SkillType.PREHENSILE_TAIL]: prices(DODGE_ODDS),
-  [SkillType.TENTACLES]: engine(
-    "The planner accepts the grip. Escape routes omit the risk that the grip ends the activation."
+  [SkillType.TENTACLES]: prices(
+    "Counts one grip before a dodge or jump, using both Strengths. A hold ends the activation without a fall or turnover."
   ),
   [SkillType.TWO_HEADS]: prices(DODGE_ODDS),
   [SkillType.VERY_LONG_LEGS]: prices("Counted in jump and interception odds."),

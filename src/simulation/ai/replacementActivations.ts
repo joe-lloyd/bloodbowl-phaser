@@ -157,7 +157,7 @@ function blitzFrom(
     action: "blitz",
     intent: { kind: "replacement", replacement, target, route },
     tier: keeps >= c.w.sureBlock ? "blitz" : "risky",
-    value: reach * worth.gain - (1 - keeps) * (c.turnover + c.w.ownDown),
+    value: reach * worth.gain - (1 - keeps - (route?.stopped ?? 0)) * (c.turnover + c.w.ownDown),
     rolls: route?.rolls ?? [],
   };
 }

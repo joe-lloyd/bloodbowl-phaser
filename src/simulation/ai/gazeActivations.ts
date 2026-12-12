@@ -150,11 +150,10 @@ function gazePlan(args: GazePlanArgs): Activation[] {
   const before = projectedValue(args, null);
   const gain = after - Math.max(before, baseline.value);
   if (gain <= 1) return [];
-  const reach = route?.chance ?? 1;
   const value =
     gamble(
       c,
-      reach,
+      route ?? 1,
       Math.max(before, baseline.alternative) +
         (1 - unfedChance({ c: c, player: player, action: "gaze", at: at })) *
           d6(3) *

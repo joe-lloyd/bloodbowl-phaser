@@ -7,6 +7,7 @@ import {
   standing,
 } from "./board";
 import { type ActionType } from "../../types/events";
+import { fallRisk } from "./routes";
 import type { Activation } from "./activations";
 import type { Context } from "./activationContext";
 
@@ -238,7 +239,7 @@ export function chargeMoves(
     .map((plan) => {
       const route = "route" in plan.intent ? plan.intent.route : null;
       const lost = turnLeft(turn, plan.player);
-      return { ...plan, value: plan.value - (1 - (route?.chance ?? 1)) * lost };
+      return { ...plan, value: plan.value - (route ? fallRisk(route) : 0) * lost };
     })
     .filter((plan) => plan.value > 0);
 }

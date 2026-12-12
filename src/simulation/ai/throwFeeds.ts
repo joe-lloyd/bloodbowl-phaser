@@ -77,7 +77,7 @@ function feedFor(c: Context, thrower: Player, mate: Player): Activation | null {
     action: "move",
     intent: { kind: "reposition", role: "throw", route, partner: thrower },
     tier: "prepare",
-    value: gamble(c, route.chance, steady * plan.value),
+    value: gamble(c, route, steady * plan.value),
     rolls: route.rolls,
   };
 }

@@ -1,11 +1,13 @@
 import { RECKLESS_CROSSING_TARGET } from "../../game/rules/barricades";
 import { type Square, key } from "./board";
-import { CERTAIN, type Chance, type RollTarget, type Rerolls, chainWith } from "./chance";
+import { type Chance, type Outcome, type RollTarget, type Rerolls, chainOutcome, d6 } from "./chance";
 import {
   FIRST_DODGE,
   MARK_ROWS,
   type RouteGrid,
   type SquareRules,
+  movementCheck,
+  dodgeClear,
   squareAt,
 } from "./routeRules";
 import type { Route } from "./routes";
@@ -48,6 +50,7 @@ interface Stride {
 const rushRoll = ({ rules }: Walk): RollTarget => ({
   kind: "rush",
   target: rules.rush.target,
+  movement: movementCheck(rules, d6(rules.rush.target)),
 });
 
 function crosses({ starts, ends, crossing }: RouteGrid, from: number, to: number) {
@@ -65,6 +68,7 @@ function dodgeRoll(stride: Stride, to: number): RollTarget {
     (rules.markers[to] ?? 0);
   return {
     kind: "dodge",
+    movement: movementCheck(rules, dodgeClear(rules, stride.from, row), { from: stride.from }),
     target: rules.dodgeTargets[row] ?? 7,
     ...(rules.tackled[stride.from] === 1 && { noSkillReroll: true as const }),
   };
@@ -78,7 +82,11 @@ function stepRolls(stride: Stride, to: number): void {
     stride.dodged = true;
   }
   if (crosses(walk.grid, from, to))
-    rolls.push({ kind: "barricade", target: RECKLESS_CROSSING_TARGET });
+    rolls.push({
+      kind: "barricade",
+      target: RECKLESS_CROSSING_TARGET,
+      movement: movementCheck(walk.rules, d6(RECKLESS_CROSSING_TARGET)),
+    });
   stride.used += 1;
 }
 
@@ -90,7 +98,11 @@ function jumpRolls(stride: Stride, to: number): void {
     .jumps(squareAt(from, walk.grid.width))
     .find((jump) => key(jump.to) === to);
   if (!edge) throw new Error("A found jump has no jump edge");
-  rolls.push({ kind: "jump", target: edge.target });
+  rolls.push({
+    kind: "jump",
+    target: edge.target,
+    movement: movementCheck(walk.rules, edge.clear, { from, jump: true }),
+  });
   stride.used += 2;
 }
 
@@ -119,7 +131,7 @@ export class FoundRoute implements Leg, Route {
   private readonly rerolls: Rerolls;
   private foundPath: Square[] | null = null;
   private foundRolls: RollTarget[] | null = null;
-  private found: Chance = -1;
+  private found: Outcome | null = null;
 
   constructor(leg: Leg, rerolls: Rerolls, base: FoundRoute | null = null) {
     this.walk = leg.walk;
@@ -144,10 +156,17 @@ export class FoundRoute implements Leg, Route {
     return this.foundRolls;
   }
 
-  get chance(): Chance {
-    if (this.found < 0)
-      this.found = this.certain ? CERTAIN : chainWith(this.rolls, this.rerolls);
+  private get outcome(): Outcome {
+    this.found ??= chainOutcome(this.rolls, this.rerolls);
     return this.found;
+  }
+
+  get chance(): Chance {
+    return this.certain ? 1 : this.outcome.success;
+  }
+
+  get stopped(): Chance {
+    return this.certain ? 0 : this.outcome.held;
   }
 }
 

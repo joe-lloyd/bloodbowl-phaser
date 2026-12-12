@@ -5,7 +5,7 @@ import { rushAllowance, standUpCost } from "../../game/skills/movement";
 import { withDriveModifiers } from "../../game/kickoff/driveEffects";
 import { RECKLESS_CROSSING_TARGET } from "../../game/rules/barricades";
 import { type Board, type Square, key } from "./board";
-import { type Chance, type RollTarget, d6, rerollsFor } from "./chance";
+import { type Chance, type RollTarget, rerollsFor } from "./chance";
 import { noJumps } from "./jumps";
 import {
   FIRST_DODGE,
@@ -13,6 +13,8 @@ import {
   MAX_STEPS,
   type RouteGrid,
   type SquareRules,
+  keptFeet,
+  dodgeClear,
   routeGrid,
   squareAt,
   squareRules,
@@ -26,7 +28,11 @@ export interface Route {
   squares: number;
   rolls: RollTarget[];
   chance: Chance;
+  stopped?: Chance;
 }
+
+export const fallRisk = (route: Pick<Route, "chance" | "stopped">): Chance =>
+  Math.max(0, 1 - route.chance - (route.stopped ?? 0));
 
 export function movesLeft(
   board: Board,
@@ -57,19 +63,24 @@ interface Pass {
   rush: number;
 }
 
+function dodgeChance(pass: Pass, cell: number, next: number): Chance {
+  const { rules } = pass.plan;
+  const row =
+    (pass.k === 0 ? FIRST_DODGE : 0) +
+    (rules.leaving[cell] ?? 0) * MARK_ROWS +
+    (rules.boardMarks[next] ?? 0);
+  const clear = dodgeClear(rules, cell, row);
+  if (!rules.grip) return keptFeet(clear, rules.steady);
+  return (1 - (rules.grip[cell] ?? 0)) * keptFeet(clear, rules.steady);
+}
+
 function stepChance(pass: Pass, cell: number, edge: number): number {
   const { rules } = pass.plan;
   const { crossing, ends } = pass.grid;
   const next = ends[edge] ?? 0;
   let chance = pass.rush;
-  if (crossing[edge] === 1) chance *= RECKLESS_CHANCE;
-  if (rules.marks.getUint8(cell) > 0) {
-    const row =
-      (pass.k === 0 ? FIRST_DODGE : 0) +
-      (rules.leaving[cell] ?? 0) * MARK_ROWS +
-      (rules.boardMarks[next] ?? 0);
-    chance *= rules.dodgeChances[row] ?? 0;
-  }
+  if (crossing[edge] === 1) chance *= keptFeet(RECKLESS_CHANCE, rules.steady);
+  if (rules.marks.getUint8(cell) > 0) chance *= dodgeChance(pass, cell, next);
   if (next === rules.ballKey) chance *= rules.landing.chance;
   return chance;
 }
@@ -97,11 +108,12 @@ function relaxJumps(pass: Pass, cell: number, p: number): void {
   const rushes = rushesAt(pass.k, plan.normal, rules.rush.chance);
   const row = (pass.k + 2) * grid.cells;
   const edges = rules.jumps(squareAt(cell, grid.width));
-  for (const { to, target } of edges) {
+  const free = 1 - (rules.jumpGrip?.[cell] ?? 0);
+  for (const { to, clear } of edges) {
     const next = key(to);
     if (rules.otherBalls.has(next)) continue;
     const landing = next === rules.ballKey ? rules.landing.chance : 1;
-    const q = p * rushes * d6(target) * landing;
+    const q = p * rushes * free * keptFeet(clear, rules.steady, true) * landing;
     if (!(q > (grid.best[row + next] ?? 0))) continue;
     grid.best[row + next] = q;
     grid.parent[row + next] = -(cell + 1);

@@ -87,12 +87,12 @@ function jumpPenalty({ player, from, to, opponents }: PlannedJump): number {
   return has(player, SkillType.LEAP) && penalty > 1 ? penalty - 1 : penalty;
 }
 
-export function jumpTarget(jump: PlannedJump): number {
+export function jumpTarget(jump: PlannedJump, bonus = 0): number {
   const { player } = jump;
   const legs = has(player, SkillType.VERY_LONG_LEGS) ? 1 : 0;
   return requiredRoll(
     player.stats.AG,
-    legs - jumpPenalty(jump)
+    legs + bonus - jumpPenalty(jump)
   );
 }
 
