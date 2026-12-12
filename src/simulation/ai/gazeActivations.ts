@@ -6,6 +6,7 @@ import {
   context,
   gamble,
   scoreChanceOf,
+  variantRoot,
 } from "./activationContext";
 import type { Activation } from "./activations";
 import { blockActivations, blitzActivations } from "./blockActivations";
@@ -19,6 +20,7 @@ import {
   projectBoard,
   standing,
 } from "./board";
+import { memoOn, serialOf } from "./boardMemo";
 import { d6 } from "./chance";
 import { feedingCost, unfedChance } from "./feeding";
 import type { Route } from "./routes";
@@ -114,42 +116,38 @@ interface GazePlanArgs {
   baseline: {
     value: number;
     alternative: number;
-    befores: Map<number, number>;
   };
 }
 
-function gazePlan({
-  c,
-  player,
-  target,
-  route,
-  baseline,
-}: GazePlanArgs): Activation[] {
-  const { board, w } = c;
+const projectedValues = memoOn<number>();
+
+function projectedValue(
+  { c, player, route }: GazePlanArgs,
+  target: Player | null
+): number {
   const at = route?.to ?? player.gridPosition;
-  const placed = projectBoard(board, [{ player, at }]);
-  let before = baseline.befores.get(key(at));
-  if (before === undefined) {
-    before = followupValue(
+  const victim = target ? key(target.gridPosition) : -1;
+  const id = `${String(serialOf(player))}|${String(key(at))}|${String(victim)}`;
+  return projectedValues(variantRoot(c) ?? c, id, () => {
+    const placed = projectBoard(c.board, [{ player, at }]);
+    return followupValue(
       context({
-        board: placed,
-        w: w,
+        board: target ? distractedBoard(placed, target) : placed,
+        w: c.w,
         available: c.available,
         skillPlans: c.skillPlans,
       }),
       player
     );
-    baseline.befores.set(key(at), before);
-  }
-  const after = followupValue(
-    context({
-      board: distractedBoard(placed, target),
-      w: w,
-      available: c.available,
-      skillPlans: c.skillPlans,
-    }),
-    player
-  );
+  });
+}
+
+function gazePlan(args: GazePlanArgs): Activation[] {
+  const { c, player, target, route, baseline } = args;
+  const at = route?.to ?? player.gridPosition;
+  const after = projectedValue(args, target);
+  if (after - baseline.value <= 1) return [];
+  const before = projectedValue(args, null);
   const gain = after - Math.max(before, baseline.value);
   if (gain <= 1) return [];
   const reach = route?.chance ?? 1;
@@ -177,18 +175,15 @@ function gazePlan({
 }
 
 export function gazeActivations(c: Context, player: Player): Activation[] {
-  if (
-    !hasSkill(player.skills, SkillType.HYPNOTIC_GAZE) ||
-    carrierOf(c.board)?.id === player.id
-  )
-    return [];
+  if (!hasSkill(player.skills, SkillType.HYPNOTIC_GAZE)) return [];
+  const carrier = carrierOf(c.board);
+  if (!carrier || carrier.id === player.id) return [];
   const alternative = c.available.get(player.id)?.has("block")
     ? Math.max(0, ...blockActivations(c, player).map((a) => a.value))
     : 0;
   const baseline = {
     value: followupValue(c, player),
     alternative,
-    befores: new Map<number, number>(),
   };
   return c.board.theirs.filter(hasTackleZone).flatMap((target) =>
     gazeRoutes(c, player, target).flatMap((route) =>

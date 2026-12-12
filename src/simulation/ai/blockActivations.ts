@@ -222,10 +222,7 @@ function blockDice({
     activeTeamId: c.board.us,
   });
   const rerolls = c.teamReroll && carrierOf(c.board)?.id === target.id;
-  const projected = projectBoard(c.board, [
-    { player: attacker, at: from },
-    ...(helper ? [{ player: helper.player, at: helper.at }] : []),
-  ]);
+  const projected = helper ? projectBoard(c.board, [helper]) : c.board;
   const shared = {
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
@@ -467,15 +464,19 @@ export function blitzActivations(
   player: Player,
   targets: readonly Player[] = c.board.theirs
 ): Activation[] {
-  const routes = c.routes(player);
   const [normal, rushes] = movesLeft(c.board, player);
+  const reach = Math.max(1, normal + rushes);
   return targets.flatMap((target) => {
-    if (!standing(target)) return [];
+    if (
+      !standing(target) ||
+      distance(player.gridPosition, target.gridPosition) > reach
+    )
+      return [];
     const blitz = blitzOn({
       c: c,
       player: player,
       target: target,
-      moves: { routes, normal, rushes },
+      moves: { routes: c.routes(player), normal, rushes },
     });
     return blitz ? [blitz] : [];
   });

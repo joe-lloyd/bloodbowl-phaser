@@ -13,6 +13,7 @@ import {
   carriesFor,
   firstBall,
   distance,
+  key,
   toGoal,
 } from "./board";
 import { movesLeft } from "./routes";
@@ -126,6 +127,7 @@ function rushChance(board: Board, player: Player): number {
 
 export function markRisk(c: Context, carrier: Player, at: Square): number {
   const { board } = c;
+  if (board.marks.getUint8(key(at)) === 0) return 0;
   const has = (s: SkillType) => hasSkill(carrier.skills, s);
   let marks = 0;
   for (const { opponent, hit } of adjacentBlocks(board, carrier, at)) {
@@ -176,7 +178,8 @@ const worstHits = memoOn<number>();
 
 export function exposureCost(c: Context, player: Player, at: Square): number {
   const { board } = c;
-  if (board.opponentTurnsLeft === 0) return 0;
+  if (board.opponentTurnsLeft === 0 || board.marks.getUint8(key(at)) === 0)
+    return 0;
   const worst = worstHits(
     board,
     `${String(serialOf(player))}|${String(at.x)},${String(at.y)}`,

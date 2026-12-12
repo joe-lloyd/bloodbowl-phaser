@@ -73,7 +73,7 @@ function dodgeRoll(stride: Stride, to: number): RollTarget {
 function stepRolls(stride: Stride, to: number): void {
   const { walk, rolls, from } = stride;
   if (stride.used >= walk.normal) rolls.push(rushRoll(walk));
-  if (walk.rules.leaves[from] === 1) {
+  if (walk.rules.marks.getUint8(from) > 0) {
     rolls.push(dodgeRoll(stride, to));
     stride.dodged = true;
   }

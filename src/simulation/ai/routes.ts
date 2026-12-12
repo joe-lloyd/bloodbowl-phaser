@@ -63,7 +63,7 @@ function stepChance(pass: Pass, cell: number, edge: number): number {
   const next = ends[edge] ?? 0;
   let chance = pass.rush;
   if (crossing[edge] === 1) chance *= RECKLESS_CHANCE;
-  if (rules.leaves[cell] === 1) {
+  if (rules.marks.getUint8(cell) > 0) {
     const row =
       (pass.k === 0 ? FIRST_DODGE : 0) +
       (rules.leaving[cell] ?? 0) * MARK_ROWS +
@@ -114,13 +114,22 @@ function blockSquares(board: Board, rules: SquareRules, grid: RouteGrid): void {
   for (const cell of rules.otherBalls) grid.blocked[cell] = 1;
 }
 
+function improvesRoute({ grid, k }: Pass, cell: number, chance: number): boolean {
+  if (chance <= 0) return false;
+  const steps = grid.bestSteps[cell] ?? 0;
+  const earlier = grid.best[steps * grid.cells + cell] ?? 0;
+  if (steps === 0 || chance > earlier + 1e-9) grid.bestSteps[cell] = k;
+  return steps === 0 || chance > earlier;
+}
+
 function relaxRow(pass: Pass): void {
   const { plan, grid, k } = pass;
   const { rules, steps } = plan;
   const jumping = rules.jumps !== noJumps && k + 2 <= steps;
   for (let cell = 0; cell < grid.cells; cell++) {
     const p = grid.best[k * grid.cells + cell] ?? -1;
-    if (p < 0 || (cell === rules.ballKey && k > 0)) continue;
+    if (!improvesRoute(pass, cell, p)) continue;
+    if (k === steps || (cell === rules.ballKey && k > 0)) continue;
     relaxWalks(pass, cell, p);
     if (jumping && rules.takeoff[cell] === 1) relaxJumps(pass, cell, p);
   }
@@ -128,25 +137,14 @@ function relaxRow(pass: Pass): void {
 
 function spread(plan: Plan, grid: RouteGrid): void {
   grid.best.fill(-1, 0, (plan.steps + 1) * grid.cells);
+  grid.bestSteps.fill(0);
   grid.best[plan.start] = 1;
   const pass: Pass = { plan, grid, k: 0, rush: 1 };
-  for (let k = 0; k < plan.steps; k++) {
+  for (let k = 0; k <= plan.steps; k++) {
     pass.k = k;
     pass.rush = k >= plan.normal ? plan.rules.rush.chance : 1;
     relaxRow(pass);
   }
-}
-
-function bestStepCount(grid: RouteGrid, cell: number, steps: number): number {
-  let bestK = -1;
-  let top = 0;
-  for (let k = 1; k <= steps; k++) {
-    const p = grid.best[k * grid.cells + cell] ?? -1;
-    if (p <= top) continue;
-    bestK = k;
-    top = p + 1e-9;
-  }
-  return bestK;
 }
 
 function traceBack(grid: RouteGrid, slot: number, at: number): number {
@@ -173,8 +171,8 @@ function searchRoutes(board: Board, plan: Plan): Map<number, FoundRoute> {
   let at = 0;
   for (let cell = 0; cell < grid.cells; cell++) {
     if (cell === plan.start) continue;
-    const squares = bestStepCount(grid, cell, plan.steps);
-    if (squares < 0) continue;
+    const squares = grid.bestSteps[cell] ?? 0;
+    if (squares === 0) continue;
     const slot = squares * grid.cells + cell;
     const end = at + traceBack(grid, slot, at);
     const to = squareAt(cell, grid.width);
