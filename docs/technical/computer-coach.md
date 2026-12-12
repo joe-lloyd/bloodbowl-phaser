@@ -491,7 +491,9 @@ plus `scorerOut` times his share of his team's ball handling and
 `stopperDown` times his share of its tackling, the shares from
 `threatTargets.ts`. It scales with the turns left in the match. In a
 league, a lasting injury or a death adds `seasonInjury − 1` times the
-value term.
+value term. A league means what `carriesInjuries` in `injuryRules.ts`
+says for the player's team: a competition fixture in a league advancement
+mode. Friendlies carry nothing, with or without progression.
 
 Keeping a resource is worth the chance that a better use comes in the
 turns left, times what that use is worth then. Each later use has a rate

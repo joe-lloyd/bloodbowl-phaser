@@ -35,7 +35,10 @@ export function tacticalGame(
     },
   });
   const state = game.ctx.gameService.getState();
-  if (options.league) game.ctx.teams[0].advancementMode = "advanced-league";
+  if (options.league) {
+    state.competition = true;
+    for (const team of game.ctx.teams) team.advancementMode = "advanced-league";
+  }
   if (options.half2) state.turn.isHalf2 = true;
   if (options.score) {
     state.score[game.ctx.teams[0].id] = options.score[0];

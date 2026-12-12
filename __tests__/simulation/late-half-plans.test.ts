@@ -240,11 +240,12 @@ describe("late-half scoring and preservation", () => {
   });
 
   it.each([
-    [1, "block"],
-    [6, "move"],
+    { strength: 1, fixture: "a league fixture", competition: true, command: { type: "declare-action", action: "block" } },
+    { strength: 6, fixture: "a league fixture", competition: true, command: { type: "declare-action", action: "move" } },
+    { strength: 6, fixture: "a friendly with progression on", competition: false, command: { type: "end-turn" } },
   ] as const)(
-    "hits a Strength %i target or withdraws according to the actual matchup",
-    async (strength, action) => {
+    "against a Strength $strength target in $fixture, a valuable player hits, withdraws or holds as the matchup and the next match warrant",
+    async ({ strength, competition, command }) => {
       const game = tacticalGame(
         {
           team1Placements: [
@@ -263,9 +264,10 @@ describe("late-half scoring and preservation", () => {
         },
         { league: true, opponentTurnsPlayed: 5 }
       );
+      game.ctx.gameService.getState().competition = competition;
       fixtureValue(game.ctx.teams[0].players[0]).cost = 600_000;
       const stepped = await coachStep(game, createPlannerCoach());
-      expect(stepped.command).toMatchObject({ type: "declare-action", action });
+      expect(stepped.command).toMatchObject(command);
     }
   );
 

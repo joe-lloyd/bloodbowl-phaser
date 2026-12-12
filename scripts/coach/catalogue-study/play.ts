@@ -133,12 +133,19 @@ function choices(recording: MatchRecording) {
   return { offered: both.offered, selected: both.chosen };
 }
 
+const inLeague = (team: Team): Team => ({
+  ...team,
+  advancementMode: "advanced-league",
+});
+
 function studyGame(job: StudyJob, teams: [Team, Team]): HeadlessGame {
+  const league = job.persistentInjuries ?? false;
   const game = new HeadlessGame({
     seed: job.seed,
-    teams,
+    teams: league ? [inLeague(teams[0]), inLeague(teams[1])] : teams,
     startingPhase: GamePhase.SETUP,
-    progressionEnabled: job.persistentInjuries ?? false,
+    progressionEnabled: league,
+    ...(league && { competition: true }),
     ...(job.format && { format: job.format }),
   });
   if (job.desperateMeasures) holdSimDesperateMeasures(game);
