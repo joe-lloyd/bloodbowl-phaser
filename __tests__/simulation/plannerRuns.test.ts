@@ -8,7 +8,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType, getSkill } from "../../src/types/Skills";
 import { createTestPlayer } from "../fixtures/players";
-import { fieldPlayer } from "./fixtures";
+import { fieldPlayer, game as match } from "./fixtures";
 import { casualtyChance, chain } from "../../src/simulation/ai/chance";
 import { key, readBoard } from "../../src/simulation/ai/board";
 import { routesFor } from "../../src/simulation/ai/routes";
@@ -66,6 +66,22 @@ async function plannerChoice(game: HeadlessGame) {
 }
 
 describe("the planner's scoring run", () => {
+  it("keeps a longer path when it avoids a dodge, then takes the shortest safe finish", () => {
+    const game = match({
+      team1Placements: [{ playerIndex: 0, x: 4, y: 5 }],
+      team2Placements: [{ playerIndex: 0, x: 6, y: 5 }],
+      ballPosition: { x: 4, y: 5 },
+    });
+    const [team] = game.ctx.teams;
+    const routes = routesFor({
+      board: readBoard(game, team.id),
+      player: fieldPlayer(team.players[0]),
+    });
+    const route = fixtureValue(routes.get(key({ x: 9, y: 5 })));
+    expect(route.squares).toBe(6);
+    expect(route.rolls).toEqual([]);
+  });
+
   it("never abandons a run it has started for a carrier step", async () => {
     const recording = await runMatch({
       seed: 10,

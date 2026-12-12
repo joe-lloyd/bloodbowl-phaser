@@ -38,6 +38,7 @@ export interface RouteGrid {
   ends: Int32Array;
   crossing: Uint8Array;
   best: Float64Array;
+  bestSteps: Uint8Array;
   parent: Int32Array;
   blocked: Uint8Array;
   trail: Int32Array;
@@ -71,6 +72,7 @@ function buildGrid(): RouteGrid {
     ends: Int32Array.from(ends),
     crossing: Uint8Array.from(crossing),
     best: new Float64Array(rows),
+    bestSteps: new Uint8Array(cells),
     parent: new Int32Array(rows),
     blocked: new Uint8Array(cells),
     trail: new Int32Array(cells * MAX_STEPS),
@@ -105,7 +107,7 @@ interface Landing extends Roll {
 }
 
 interface LeavingSquares {
-  leaves: Uint8Array;
+  marks: DataView;
   leaving: Uint8Array;
   tackled: Uint8Array;
 }
@@ -176,12 +178,8 @@ function markedBy(board: Board, grid: RouteGrid, skill: SkillType): Uint8Array {
 
 function leavingSquares(board: Board, grid: RouteGrid): LeavingSquares {
   return {
-    leaves: Uint8Array.from({ length: grid.cells }, (_, cell) =>
-      board.marks.getUint8(cell) > 0 ? 1 : 0
-    ),
-    leaving: markedBy(board, grid, SkillType.PREHENSILE_TAIL).map((tailed) =>
-      tailed === 1 ? TAILED : 0
-    ),
+    marks: board.marks,
+    leaving: markedBy(board, grid, SkillType.PREHENSILE_TAIL),
     tackled: markedBy(board, grid, SkillType.TACKLE),
   };
 }
