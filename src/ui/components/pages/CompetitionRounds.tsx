@@ -2,21 +2,22 @@ import { type ReactNode, useId, useState } from "react";
 import { roundGameType, roundPlan } from "../../../competition/roundPlan";
 import { fixtureInOpenRound } from "../../../competition/schedule";
 import { type Pairing, roundPairings } from "../../../competition/summary";
-import type { CompetitionEntrant, FixtureResult, LeagueDoc } from "../../../competition/types";
+import type { CompetitionDoc, CompetitionEntrant, FixtureResult } from "../../../competition/types";
 import { GameTypeName } from "../common/GameTypeBadge";
 import { pairingLabel } from "../competition/competitionProgress";
 import { FixtureButtons, type FixtureHandlers } from "../competition/FixtureButtons";
 import { coachLabel, PLAYED_VIA } from "../competition/labels";
+import { StandingsTable } from "../competition/StandingsTable";
 import { HudButton, Panel } from "../componentWarehouse/HudKit";
 import { walkoverLine } from "./TournamentBracket";
 import "./rounds.css";
 
 interface RoundProps {
-  competition: LeagueDoc;
+  competition: CompetitionDoc;
   handlers: FixtureHandlers;
 }
 
-function RoundHeading({ competition, round }: { competition: LeagueDoc; round: number }) {
+function RoundHeading({ competition, round }: { competition: CompetitionDoc; round: number }) {
   const pitch = roundGameType(competition.fixtures, round);
   return (
     <>
@@ -55,18 +56,18 @@ function ResultDetails({ game }: { game: Pairing }) {
   );
 }
 
-function resultStatus(league: LeagueDoc, result: FixtureResult) {
-  if (result.walkover) return walkoverLine(league.entrants, result.walkover);
+function resultStatus(competition: CompetitionDoc, result: FixtureResult) {
+  if (result.walkover) return walkoverLine(competition.entrants, result.walkover);
   if (result.bye) return null;
   return result.playedVia ? PLAYED_VIA[result.playedVia] : "Played";
 }
 
-function matchStatus(league: LeagueDoc, { fixture, home, away }: Pairing, current: boolean) {
-  if (fixture.result) return resultStatus(league, fixture.result);
-  if (!fixtureInOpenRound(league, fixture)) return fixture.round === 1
-    ? "Opens when the league starts"
+function matchStatus(competition: CompetitionDoc, { fixture, home, away }: Pairing, current: boolean) {
+  if (fixture.result) return resultStatus(competition, fixture.result);
+  if (!fixtureInOpenRound(competition, fixture)) return fixture.round === 1
+    ? "Opens when the competition starts"
     : `Opens after round ${String(fixture.round - 1)}`;
-  if (league.online) return [coachLabel(home), coachLabel(away)].filter(Boolean).join(" v ");
+  if (competition.online) return [coachLabel(home), coachLabel(away)].filter(Boolean).join(" v ");
   return current ? [home?.rosterName, away?.rosterName].filter(Boolean).join(" v ") : null;
 }
 
@@ -194,7 +195,7 @@ function CompletedRound({ competition, handlers, round, latest }: RoundProps & {
   );
 }
 
-export function LeagueRounds({ competition, handlers, nextRoundTools }: RoundProps & {
+export function CompetitionRounds({ competition, handlers, nextRoundTools }: RoundProps & {
   nextRoundTools: ReactNode;
 }) {
   const { next, upcoming, completed } = roundPlan(competition.fixtures);
@@ -202,6 +203,7 @@ export function LeagueRounds({ competition, handlers, nextRoundTools }: RoundPro
   return (
     <div className="mn-rounds">
       {next !== undefined && <Round {...props} round={next} current>{nextRoundTools}</Round>}
+      {competition.type === "tournament" && <StandingsTable competition={competition} compact />}
       {upcoming.map((round) => <Round key={round} {...props} round={round} />)}
       {completed.length > 0 && <h2>Completed rounds</h2>}
       {completed.reverse().map((round, index) => (

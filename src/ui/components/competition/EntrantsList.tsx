@@ -7,7 +7,7 @@ import type {
 } from "../../../competition/types";
 import { ownLocalTeam } from "../../../competition/teamRefs";
 import { errorText } from "../../errorText";
-import { cx, Section } from "../componentWarehouse/HudKit";
+import { cx } from "../componentWarehouse/HudKit";
 import { coachLabel } from "./labels";
 
 const LINK_BUTTON =
@@ -35,7 +35,7 @@ const CONFIRM: Record<Exclude<EntrantAction, null>, string> = {
     "Remove this coach? Every game they have left becomes a walkover for their opponent.",
 };
 
-export function EntrantsSection({
+export function EntrantsList({
   competition,
   organizer,
   now,
@@ -69,21 +69,19 @@ export function EntrantsSection({
   };
 
   return (
-    <Section title="Entrants">
-      <div className="flex flex-wrap gap-2">
-        {competition.entrants.map((entrant) => (
-          <EntrantChip
-            key={entrant.id}
-            entrant={entrant}
-            overdue={overdue.has(entrant.id)}
-            action={competition.status === "active" ? actionFor({ entrant, overdue, organizer }) : null}
-            onAct={(action) => {
-              act(entrant, action);
-            }}
-          />
-        ))}
-      </div>
-    </Section>
+    <div className="mn-entrants flex flex-wrap gap-2">
+      {competition.entrants.map((entrant) => (
+        <EntrantChip
+          key={entrant.id}
+          entrant={entrant}
+          overdue={overdue.has(entrant.id)}
+          action={competition.status === "active" ? actionFor({ entrant, overdue, organizer }) : null}
+          onAct={(action) => {
+            act(entrant, action);
+          }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -104,7 +102,7 @@ function EntrantChip({
     <div
       data-testid="entrant"
       className={cx(
-        "flex items-center gap-3 rounded-hud border px-3 py-2 font-hud-body text-hud-sm",
+        "flex min-w-0 flex-wrap items-center gap-3 rounded-hud border px-3 py-2 font-hud-body text-hud-sm",
         entrant.withdrawn
           ? "border-white/5 text-hud-mute line-through"
           : "border-white/15 bg-black/30 text-hud-bone"
