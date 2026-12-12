@@ -60,56 +60,46 @@ and every dugout square land.
 blender -b --factory-startup --python stadium.py -- OUT corners
 ```
 
-## Street, Beach and Gutter Bowl venues
+## Beach Bowl, Street Bowl, Gutter Bowl and Deathbowl
 
-`venues.py` builds the other four venues (street, beach, gutter-street,
-gutter-sewer) with the stadium's camera, light style, materials and colour
-and mask passes. It reads the pitch from the game rather than its own
-numbers: `venue_layouts.ts` prints every venue's pitch layout, dugout squares
-and wall gates from `src/game/variants/pitchLayouts.ts`. Each venue takes a
-few seconds on Daily Driver.
+The game uses the Cycles renders from `grounds/ground.py`. Each venue keeps the
+camera and square positions in its existing `meta.json`. The two Gutter Bowl
+layouts share a pumping station. Render both to keep the market stalls and
+sewer pits on their own squares.
 
-```sh
-pnpm exec tsx scripts/sprites/venue_layouts.ts > layouts.json
-# on the Blender machine, one venue per run
-blender -b --factory-startup --python venues.py -- OUT layouts.json street
-# back in the repo
-python3 scripts/sprites/build_game_assets.py venues OUT
-```
-
-The last step writes `public/venues/<venue>/`. Then run
-`python3 scripts/sprites/venue_cards.py` to rebuild the `card.webp` each game
-type card shows: the venue's layers tinted in kit colours and cropped to the
-pitch. `venueSidelines.test.ts`
-checks each venue's `meta.json` against the rules layout, so a change to a
-pitch layout fails the tests until the venue is rendered again.
-
-## Deathbowl arena
-
-`deathbowl.py` builds the four-team plus pitch. It reuses `stadium.py` and
-`venues.py` and reads the same `layouts.json`, whose last entry holds the
-arena's squares, end zones, lines and dugouts. Each seat keeps its reserves
-box in the corner beside its own arm. Its KO, casualty and sent-off boxes
-sit in a 26 by 3 strip behind its own end line, one square off the pitch.
-The four strips turn like a pinwheel, each covering the ring corner by its
-reserves, so the pitch and dugouts fill a 29 by 29 square.
-`arenaDugoutStrips` in `src/game/presentation/venueSidelines.ts` defines the
-strips, so the render and the game share them. The mask pass paints North red, East green, South
-blue and West white, and meta.json lists those colours under `masks`. A
-render takes about 25 seconds on Jellybingus.
+Run these commands from the repository root with Blender 5.1, an OptiX GPU
+and Pillow. Use an absolute output path. When rendering on another machine,
+copy `scripts/sprites`, the exported layouts and the five JSON files there.
 
 ```sh
-pnpm exec tsx scripts/sprites/venue_layouts.ts > layouts.json
-# on the Blender machine; give OUT as an absolute path
-blender -b --factory-startup --python deathbowl.py -- OUT layouts.json
-# back in the repo
-python3 scripts/sprites/build_game_assets.py venues OUT
-python3 scripts/sprites/venue_cards.py
+out="$PWD/bowl-renders"
+mkdir -p "$out"
+pnpm exec tsx scripts/sprites/venue_layouts.ts > "$out/layouts.json"
+for venue in beach street gutter-street gutter-sewer deathbowl
+do
+  cp "public/venues/$venue/meta.json" "$out/$venue.json"
+  blender -b --factory-startup --python-exit-code 1 \
+    --python scripts/sprites/grounds/ground.py -- "$venue" full "$out" || exit 1
+  python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
+  cp "$out/$venue/"*.webp "public/venues/$venue/"
+done
 ```
 
-This writes `public/venues/deathbowl/` with `base.webp`, one tint layer
-per seat (`north`, `east`, `south`, `west`) and `card.webp`. The game does
-not load the arena yet: `Stadium.ts` reads only `home` and `away` layers.
+Use `proof` in place of `full` for a smaller preview and skip the last two
+commands in the loop. A full render saves a Blender scene, a colour pass and a
+team mask. The packer writes a base, a tint layer per team and a menu card.
+Only the WebPs belong in the game.
+
+`venues.py` and `deathbowl.py` still supply the pitch markings, obstacles and
+dugouts. If the rules change the layout, update the metadata with those
+scripts first. Run `pnpm exec vitest run __tests__/unit/venueSidelines.test.ts`
+to compare the dugout squares with the game.
+
+Deathbowl uses four tint layers. The mask encodes north as red, east as green,
+south as blue and west as white. Each team has a reserves box beside its arm
+of the cross and a 26 by 3 strip behind its end line. The four strips turn
+around the pitch in a 29 by 29 square. The game defines their positions in
+`arenaDugoutStrips` in `src/game/presentation/venueSidelines.ts`.
 
 ## Into the game
 
