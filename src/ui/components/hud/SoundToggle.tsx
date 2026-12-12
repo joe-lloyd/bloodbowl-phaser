@@ -25,7 +25,7 @@ export const SoundToggle: React.FC = () => {
         return (
           <Field
             key={channel}
-            label={`${name}  ${String(Math.round(settings[channel] * 100))}%`}
+            label={`${name} ${String(Math.round(settings[channel] * 100))} / 100`}
           >
             <input
               aria-label={name}
