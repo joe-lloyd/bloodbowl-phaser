@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { activeLayout } from "../../variants/activeMatch";
 import type { PitchLayout } from "../../variants/pitchLayouts";
-import { venueArtPath } from "../../presentation/matchStyle";
+import { matchArtPath, venueArtPath } from "../../presentation/matchStyle";
 import type { Facing } from "../../presentation/playerArt";
 import {
   ARENA_SEATS,
@@ -14,6 +14,7 @@ import {
   preloadStadium,
   Stadium,
   type StadiumMeta,
+  type StadiumSource,
 } from "../Stadium";
 
 export interface Bench {
@@ -43,9 +44,13 @@ const ARENA_FACINGS: Readonly<Record<ArenaSeat, Facing>> = {
 const seatLayers = (layout: PitchLayout): readonly string[] =>
   layout.frames.length === ARENA_SEATS.length ? ARENA_SEATS : PAIR_LAYERS;
 
-export function preloadVenue(scene: Phaser.Scene): void {
+export function preloadVenue(scene: Phaser.Scene, seed?: number): StadiumSource {
   const layout = activeLayout();
-  preloadStadium(scene, venueArtPath(layout.venue), seatLayers(layout));
+  return preloadStadium(
+    scene,
+    { metaPath: venueArtPath(layout.venue), artPath: matchArtPath(layout.venue, seed) },
+    seatLayers(layout)
+  );
 }
 
 function benchesOf(
@@ -71,12 +76,13 @@ function benchesOf(
 
 export function createVenueBackdrop(
   scene: Phaser.Scene,
+  source: StadiumSource,
   seatColours: readonly number[]
 ): VenueBackdrop {
   const layout = activeLayout();
   const art = new Stadium(
     scene,
-    venueArtPath(layout.venue),
+    source,
     seatLayers(layout).map((name, index) => ({
       name,
       tint: seatColours[index] ?? 0xffffff,
