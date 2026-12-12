@@ -14,6 +14,10 @@ export const TauntRule: SkillRule = {
       playerId: self.id,
       chooserTeamId: self.teamId,
       skill: SkillType.TAUNT,
+      opponentId: ctx.attacker.id,
+      ...(ctx.knockDownDefender !== undefined && {
+        afterPush: ctx.knockDownDefender ? "down" : "standing",
+      }),
       prompt: `${self.playerName} taunts the blocker — force them to follow up?`,
     })) as ReactionDecisionAnswer;
     if (!answer.accept) return;

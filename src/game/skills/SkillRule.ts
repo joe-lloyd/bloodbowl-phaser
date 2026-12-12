@@ -101,6 +101,7 @@ export interface PushContext extends TriggerContextBase {
   isBlitz: boolean;
 
   pushedHasBall: boolean;
+  knockDownDefender?: boolean;
 
   blockerIgnoresReactions: boolean;
 

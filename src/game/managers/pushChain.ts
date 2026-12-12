@@ -13,6 +13,8 @@ export interface PushLink {
   pit?: Square;
 }
 
+export type AfterPush = "down" | "standing" | "frenzy";
+
 export interface PushChain {
   attackerId: string;
   resultType: BlockResultType;
@@ -54,6 +56,12 @@ export interface PushedTarget {
   to: Square;
   knockDownDefender: boolean;
   landing: ChainLanding;
+}
+
+export function afterPush(chain: PushChain): AfterPush {
+  if (chain.links.length > 0) return "standing";
+  if (chain.knockDownDefender ?? isPow(chain.resultType)) return "down";
+  return chain.frenzy ? "frenzy" : "standing";
 }
 
 export function offersFollowUp(chain: PushChain, followUp: boolean): boolean {

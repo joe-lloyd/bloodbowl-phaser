@@ -47,7 +47,9 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.SAFE_PAIR_OF_HANDS]: engine(
     "The game offers a landing square after a qualifying fall. The initial block estimate leaves out controlled placement."
   ),
-  [SkillType.SIDESTEP]: prices("Counted when it picks push squares."),
+  [SkillType.SIDESTEP]: prices(
+    "Takes a scoring square when the carrier stays up. Otherwise weighs safety and a possible second block."
+  ),
   [SkillType.SPRINT]: prices("Allows a third rush on routes and when judging scoring range."),
   [SkillType.SURE_FEET]: prices(REROLL),
   [SkillType.DIRTY_PLAYER]: prices(INJURY),
@@ -84,11 +86,11 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
   [SkillType.DAUNTLESS]: prices(
     "Combines the dice for a failed roll and a successful match of base Strength. Assists still count. Strength 6 or more cannot be matched."
   ),
-  [SkillType.FEND]: engine(
-    "The game stops a follow-up. The planner does not value the space that leaves behind."
+  [SkillType.FEND]: prices(
+    "When Fend prevents a follow-up, the planner leaves the second block out of its push choice."
   ),
-  [SkillType.FRENZY]: engine(
-    "Search can see the forced follow-up and second block. The first block estimate stops after one hit."
+  [SkillType.FRENZY]: prices(
+    "Compares second blocks from the new squares when choosing a push. The initial block estimate still stops after one hit."
   ),
   [SkillType.KICK]: ignores(ACCEPTS),
   [SkillType.PRO]: chooses(
@@ -104,8 +106,8 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
     "Counts the pickup re-roll and protection against Strip Ball."
   ),
   [SkillType.TACKLE]: prices("Counted in dodge and block dice odds."),
-  [SkillType.TAUNT]: engine(
-    "The planner accepts a forced follow-up by default. Search can decline it."
+  [SkillType.TAUNT]: chooses(
+    "Pulls a blocker away from the ball or draws their carrier into more markers. Declines a forced follow-up that would score for them."
   ),
   [SkillType.WRESTLE]: chooses("Decides when to use Wrestle on a block."),
   [SkillType.BIG_HAND]: prices("Counted in pick-up odds."),
@@ -162,7 +164,9 @@ export const SKILL_USE: Record<SkillType, CoachUse> = {
     "Applies the available bonus to the first dodge on a route."
   ),
   [SkillType.BULLSEYE]: prices(TEAM_MATE_THROW),
-  [SkillType.GRAB]: prices("Counted when it picks push squares."),
+  [SkillType.GRAB]: prices(
+    "Avoids pushing an opposing carrier over the goal line. Looks for a square that frees its own carrier."
+  ),
   [SkillType.GUARD]: prices("Counted as assists in the block dice odds."),
   [SkillType.JUGGERNAUT]: prices(BLOCK_DICE),
   [SkillType.MIGHTY_BLOW]: prices(INJURY),

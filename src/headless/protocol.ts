@@ -1,3 +1,4 @@
+import type { AfterPush } from "../game/managers/pushChain";
 import { GamePhase, SubPhase } from "../types/GameState";
 import { type ActionType } from "../types/events";
 import { type BlockResult } from "../services/BlockResolutionService";
@@ -198,6 +199,7 @@ export type PendingDecision =
       attackerId: string;
       defenderId: string;
       resultType: string;
+      afterPush?: AfterPush;
 
       chooserTeamId?: string;
       options: GridPosition[];
@@ -228,6 +230,7 @@ export type PendingDecision =
       skill: string;
       prompt: string;
       opponentId?: string;
+      afterPush?: "down" | "standing";
       square?: GridPosition;
       scatter?: ScatterChoice;
     } | {

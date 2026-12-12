@@ -94,9 +94,6 @@ const grabOffMarker = (others: PlayerPlacement[]): Plan => ({
 const openPush = (pending: PendingDecision) =>
   pending.type === "push-direction" && pending.options.length > 3;
 
-const UNPRICED = (skill: string) =>
-  `the planner does not price ${skill}, so the heuristic accepts every offer`;
-
 const CASES: OptionCase[] = [
   reacts(
     "dives on their carrier who dodges away",
@@ -139,7 +136,6 @@ const CASES: OptionCase[] = [
         reaction(S.TAUNT)
       ),
     wants: () => declines,
-    gap: { planner: UNPRICED("Taunt") },
   },
   reacts(
     "grips their carrier who dodges away with Tentacles",

@@ -1,5 +1,5 @@
 import { type PendingDecision } from "./protocol";
-import { GameEventNames } from "../types/events";
+import { GameEventNames, type UIEvents } from "../types/events";
 import { type DecisionRequest } from "../types/decisions";
 import { type Player } from "../types/Player";
 import { type BlockRollData } from "../services/BlockResolutionService";
@@ -28,6 +28,7 @@ export function requestedDecision(
         chooserTeamId: request.chooserTeamId,
         skill: request.skill,
         prompt: request.prompt,
+        ...(request.afterPush && { afterPush: request.afterPush }),
         ...(request.opponentId !== undefined && { opponentId: request.opponentId }),
         ...(request.square !== undefined && { square: { ...request.square } }),
         ...(request.scatter !== undefined && {
@@ -122,6 +123,20 @@ function blockDiceDecision(
   };
 }
 
+function pushDecision(
+  data: UIEvents[typeof GameEventNames.UI_SelectPushDirection]
+): PendingDecision {
+  return {
+    type: "push-direction",
+    attackerId: data.attackerId,
+    defenderId: data.defenderId,
+    resultType: data.resultType ?? "push",
+    ...(data.afterPush && { afterPush: data.afterPush }),
+    ...(data.chooserTeamId !== undefined && { chooserTeamId: data.chooserTeamId }),
+    options: data.validDirections,
+  };
+}
+
 export function engineDecision(
   name: string,
 
@@ -132,15 +147,10 @@ export function engineDecision(
     case GameEventNames.BlockDiceRolled:
     case GameEventNames.BlockDiceKept:
       return blockDiceDecision(data, findPlayer);
-    case GameEventNames.UI_SelectPushDirection:
-      return {
-        type: "push-direction",
-        attackerId: data.attackerId,
-        defenderId: data.defenderId,
-        resultType: data.resultType,
-        chooserTeamId: data.chooserTeamId,
-        options: data.validDirections,
-      };
+    case GameEventNames.UI_SelectPushDirection: {
+      const push: UIEvents[typeof GameEventNames.UI_SelectPushDirection] = data;
+      return pushDecision(push);
+    }
     case GameEventNames.PlayerMoved:
       return data?.followUpData
         ? {

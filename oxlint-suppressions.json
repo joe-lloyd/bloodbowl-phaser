@@ -2984,10 +2984,10 @@
       "count": 1
     },
     "typescript/no-unsafe-assignment": {
-      "count": 10
+      "count": 6
     },
     "typescript/no-unsafe-member-access": {
-      "count": 12
+      "count": 7
     }
   },
   "src/headless/protocol.ts": {

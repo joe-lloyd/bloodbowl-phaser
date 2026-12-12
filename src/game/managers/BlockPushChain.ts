@@ -32,6 +32,7 @@ import {
   type LandedPush,
   type Square,
   SECOND_BALL,
+  afterPush,
   isPow,
   offersFollowUp,
 } from "./pushChain";
@@ -76,6 +77,7 @@ export abstract class BlockPushChain extends BlockActivation {
       attacker,
       pushed: defender,
       resultType,
+      knockDownDefender,
       isBlitz: this.isBlitzBlock(attacker),
       pushedHasBall: this.isOnBall(defender),
       blockerIgnoresReactions: false,
@@ -240,6 +242,7 @@ export abstract class BlockPushChain extends BlockActivation {
         this.blockResolutionService.allowsFollowUp(chain.resultType) &&
         !chain.preventFollowUp,
       resultType: chain.resultType,
+      afterPush: afterPush(chain),
       attackerId: chain.attackerId,
       ...(chooserTeamId !== undefined && { chooserTeamId }),
       pushTier: tier,
