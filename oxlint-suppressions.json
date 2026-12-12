@@ -3967,11 +3967,6 @@
       "count": 2
     }
   },
-  "src/ui/components/club/SeasonPage.tsx": {
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
   "src/ui/components/common/PlayerPortrait.tsx": {
     "max-lines-per-function": {
       "count": 2

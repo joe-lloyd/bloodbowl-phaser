@@ -21,8 +21,7 @@ const MIX_LABELS: Record<SeasonMix, string> = {
 
 const NOTES: Record<SeasonFormat["kind"], string> = {
   single: "Every round uses this game type.",
-  random:
-    "Each round's game type is drawn from these when the round comes up, so nobody knows the next one until the round before it is over.",
+  random: "The game draws a format from your choices at the start of each round.",
   order: "Pick the game type for each round.",
 };
 
@@ -39,22 +38,29 @@ function toggled(involved: readonly GameType[], gameType: GameType): GameType[] 
   return involved.length > 1 ? involved.filter((each) => each !== gameType) : [...involved];
 }
 
-function InvolvedChoice({ label, involved, open, onToggle }: { label: string; involved: readonly GameType[]; open: readonly GameType[]; onToggle: (gameType: GameType) => void }) {
+function InvolvedChoice({ label, involved, open, onToggle, season }: {
+  label: string;
+  involved: readonly GameType[];
+  open: readonly GameType[];
+  onToggle: (gameType: GameType) => void;
+  season: boolean;
+}) {
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
-      {CLUB_GAME_TYPES.map((gameType) => {
+      {(season ? open : CLUB_GAME_TYPES).map((gameType) => {
         const picked = involved.includes(gameType);
         return (
           <HudButton
             key={gameType}
             aria-pressed={picked}
+            aria-label={GAME_TYPE_LABELS[gameType]}
             variant={picked ? "selected" : "secondary"}
             disabled={!open.includes(gameType) || (picked && involved.length === 1)}
             onClick={() => {
               onToggle(gameType);
             }}
           >
-            <GameTypeName gameType={gameType} size={18} />
+            {season ? GAME_TYPE_LABELS[gameType].replace(" Bowl", "") : <GameTypeName gameType={gameType} size={18} />}
           </HudButton>
         );
       })}
@@ -147,9 +153,10 @@ export function GameTypeMixPicker({ scope, open, lockNote, rounds, playOffs = fa
   };
   return (
     <div className="flex flex-col gap-3">
-      <span className="hud-label">{label}</span>
+      {scope !== "season" && <span className="hud-label">{label}</span>}
       <InvolvedChoice
         label={label}
+        season={scope === "season"}
         involved={involved}
         open={open}
         onToggle={(gameType) => {
@@ -165,10 +172,12 @@ export function GameTypeMixPicker({ scope, open, lockNote, rounds, playOffs = fa
           }}
         />
       )}
-      <p className="font-hud-body text-hud-sm text-hud-dim">
-        {NOTES[value.kind]}
-        {playOffs && ` ${PLAY_OFF_NOTES[value.kind]}`}
-      </p>
+      {(scope !== "season" || value.kind !== "single") && (
+        <p className="font-hud-body text-hud-sm text-hud-dim">
+          {NOTES[value.kind]}
+          {playOffs && ` ${PLAY_OFF_NOTES[value.kind]}`}
+        </p>
+      )}
       {value.kind === "order" && <OrderChoice value={value.gameTypes} choices={involved} onChange={(format) => { onChange(format, involved); }} />}
     </div>
   );

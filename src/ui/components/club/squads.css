@@ -1,0 +1,41 @@
+.mn-squads { display: grid; gap: 12px; }
+.mn-squads header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mn-squads h2 { font: 400 24px/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-squads table {
+  table-layout: fixed;
+  width: 100%;
+  color: var(--paper);
+  font: 600 17px/1.2 "Barlow Condensed", sans-serif;
+}
+.mn-squads thead {
+  background: #193444;
+  font-size: 15px;
+  color: var(--mist);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.mn-squads :is(td, th) { text-align: center; border-bottom: 1px solid var(--edge); }
+.mn-squads th:first-child { width: 30%; padding: 6px 12px; text-align: left; overflow-wrap: anywhere; }
+.mn-squads tbody th { font-weight: 600; }
+.mn-squads small { color: var(--mist); display: block; font-weight: 500; }
+.mn-squads label { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
+.mn-squads label:hover { background: #1b3847; }
+.mn-squads input { cursor: pointer; accent-color: var(--mint); }
+.mn-squads tfoot { background: #112a38; font-variant-numeric: tabular-nums; }
+.mn-squads tfoot tr:last-child { color: var(--mint); }
+@media (max-width: 640px) {
+  .mn-squads { gap: 9px; }
+  .mn-squads h2 { font-size: 20px; }
+  .mn-squads .mn-button { padding-inline: 8px; min-height: 42px; }
+  .mn-squads table { font-size: 15px; }
+  .mn-squads thead { font-size: 13px; letter-spacing: 0; }
+  .mn-squads th:first-child { padding: 6px; }
+  .mn-squads th:last-child { width: 17%; }
+}
+@media (max-width: 365px) {
+  .mn-squads thead { font-size: 12px; }
+  .mn-squads th:first-child { width: 27%; }
+  .mn-squads th:last-child { width: 20%; }
+  .mn-squads h2 { font-size: 18px; }
+  .mn-squads tfoot { font-size: 14px; }
+}
