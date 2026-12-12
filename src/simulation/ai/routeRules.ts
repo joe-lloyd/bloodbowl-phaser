@@ -22,7 +22,7 @@ import {
   pitchHeight,
   pitchWidth,
 } from "./board";
-import { type Chance, type Rerolls, d6, rerollsFor } from "./chance";
+import { type Chance, type MovementCheck, type Rerolls, d6, rerollsFor } from "./chance";
 import { type JumpEdge, jumpEdges, takeoffSquares } from "./jumps";
 
 export const MAX_STEPS = 16;
@@ -110,6 +110,9 @@ interface LeavingSquares {
   marks: DataView;
   leaving: Uint8Array;
   tackled: Uint8Array;
+  dives: Uint8Array | undefined;
+  grip: Float64Array | undefined;
+  jumpGrip: Float64Array | undefined;
 }
 
 interface EnteringSquares {
@@ -124,6 +127,8 @@ export interface SquareRules extends LeavingSquares, EnteringSquares {
   landing: Landing;
   dodgeTargets: readonly number[];
   dodgeChances: readonly Chance[];
+  diveChances: readonly Chance[] | undefined;
+  steady: boolean;
   jumps: (from: Square) => readonly JumpEdge[];
   takeoff: Uint8Array;
   rerolls: Rerolls;
@@ -134,7 +139,7 @@ const breakTackleFor = (board: Board, player: RosterPlayer) =>
     ? breakTackleBonus(player)
     : 0;
 
-function dodgeTargets(board: Board, player: FieldPlayer): number[] {
+function dodgeTargets(board: Board, player: FieldPlayer, bonus = 0): number[] {
   const souvenir = souvenirModifier(board.gs.getState(), player.id, "dodge");
   const firstBonus = breakTackleFor(board, player);
   return Array.from({ length: FIRST_DODGE * 2 }, (_, row) =>
@@ -144,7 +149,7 @@ function dodgeTargets(board: Board, player: FieldPlayer): number[] {
         marking: row % MARK_ROWS,
         tail: Math.floor(row / MARK_ROWS) % LEAVING_ROWS === TAILED,
       },
-      (row >= FIRST_DODGE ? firstBonus : 0) + souvenir
+      (row >= FIRST_DODGE ? firstBonus : 0) + souvenir + bonus
     )
   );
 }
@@ -167,21 +172,80 @@ function around(grid: RouteGrid, at: Square): Int32Array {
   return grid.ends.subarray(grid.starts[cell] ?? 0, grid.starts[cell + 1] ?? 0);
 }
 
-function markedBy(board: Board, grid: RouteGrid, skill: SkillType): Uint8Array {
-  const marked = new Uint8Array(grid.cells);
-  for (const o of board.theirs) {
-    if (!hasTackleZone(o) || !hasSkill(o.skills, skill)) continue;
-    for (const cell of around(grid, o.gridPosition)) marked[cell] = 1;
+function exitMarkers(board: Board, grid: RouteGrid) {
+  const leaving = new Uint8Array(grid.cells);
+  const tackled = new Uint8Array(grid.cells);
+  let dives: Uint8Array | undefined;
+  const tentacles: FieldPlayer[] = [];
+  const mark = (map: Uint8Array, opponent: FieldPlayer) => {
+    for (const cell of around(grid, opponent.gridPosition)) map[cell] = 1;
+  };
+  for (const opponent of board.theirs) {
+    if (!hasTackleZone(opponent)) continue;
+    const { skills } = opponent;
+    if (hasSkill(skills, SkillType.PREHENSILE_TAIL)) mark(leaving, opponent);
+    if (hasSkill(skills, SkillType.TACKLE)) mark(tackled, opponent);
+    if (hasSkill(skills, SkillType.DIVING_TACKLE)) {
+      dives ??= new Uint8Array(grid.cells);
+      mark(dives, opponent);
+    }
+    if (hasSkill(skills, SkillType.TENTACLES)) tentacles.push(opponent);
   }
-  return marked;
+  return { leaving, tackled, dives, tentacles };
 }
 
-function leavingSquares(board: Board, grid: RouteGrid): LeavingSquares {
+function grips(
+  grid: RouteGrid,
+  markers: FieldPlayer[],
+  runner: FieldPlayer
+): Float64Array | undefined {
+  if (markers.length === 0) return undefined;
+  const grip = new Float64Array(grid.cells);
+  for (const opponent of markers) {
+    const held = d6(6 + runner.stats.ST - opponent.stats.ST);
+    for (const cell of around(grid, opponent.gridPosition)) grip[cell] ||= held;
+  }
+  return grip;
+}
+
+function leavingSquares(board: Board, grid: RouteGrid, player: FieldPlayer): LeavingSquares {
+  const { leaving, tackled, dives, tentacles } = exitMarkers(board, grid);
+  const jumpGrip = grips(grid, tentacles, player);
+  const bySquare = (a: FieldPlayer, b: FieldPlayer) =>
+    key(a.gridPosition) - key(b.gridPosition);
+  const grip = tentacles.length > 1
+    ? grips(grid, tentacles.sort(bySquare), player)
+    : jumpGrip;
   return {
     marks: board.marks,
-    leaving: markedBy(board, grid, SkillType.PREHENSILE_TAIL),
-    tackled: markedBy(board, grid, SkillType.TACKLE),
+    leaving,
+    tackled,
+    dives,
+    grip,
+    jumpGrip,
   };
+}
+
+export function keptFeet(clear: Chance, steady: boolean, jump = false): Chance {
+  return steady ? clear + (1 - clear - (jump ? 1 / 6 : 0)) / 6 : clear;
+}
+
+export function movementCheck(
+  rules: SquareRules,
+  clear: Chance,
+  exit?: { from: number; jump?: true }
+): MovementCheck | undefined {
+  const { steady } = rules;
+  if (!exit) return steady ? { grip: 0, clear, steady } : undefined;
+  const holds = exit.jump ? rules.jumpGrip : rules.grip;
+  const grip = holds?.[exit.from] ?? 0;
+  if (steady || grip || rules.dives?.[exit.from]) return { grip, clear, steady };
+  return undefined;
+}
+
+export function dodgeClear(rules: SquareRules, cell: number, row: number): Chance {
+  const odds = rules.dives?.[cell] ? rules.diveChances : rules.dodgeChances;
+  return odds?.[row] ?? 0;
 }
 
 function enteringSquares(board: Board, grid: RouteGrid): EnteringSquares {
@@ -209,16 +273,20 @@ export function squareRules(
   const grid = routeGrid();
   const rush = rushTarget(board, player);
   const targets = dodgeTargets(board, player);
+  const steady = hasSkill(player.skills, SkillType.STEADY_FOOTING);
+  const leaving = leavingSquares(board, grid, player);
   return {
     ballKey: looseBallKey(board),
     otherBalls: otherBallKeys(board),
-    rush: { target: rush, chance: d6(rush) },
+    rush: { target: rush, chance: keptFeet(d6(rush), steady) },
     landing: landingFor(board, player, securing),
     dodgeTargets: targets,
     dodgeChances: targets.map((target) => d6(target)),
-    ...leavingSquares(board, grid),
+    steady,
+    diveChances: leaving.dives ? dodgeTargets(board, player, -2).map((target) => d6(target)) : undefined,
+    ...leaving,
     ...enteringSquares(board, grid),
-    jumps: jumpEdges(board, player),
+    jumps: jumpEdges(board, player, leaving.dives),
     takeoff: takeoffSquares(board, player),
     rerolls: rerollsFor({
       player,

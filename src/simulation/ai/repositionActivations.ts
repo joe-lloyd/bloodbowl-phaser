@@ -26,7 +26,7 @@ import {
   standing,
   toGoal,
 } from "./board";
-import { type Route } from "./routes";
+import { type Route, fallRisk } from "./routes";
 import { PassController } from "../../game/controllers/PassController";
 import {
   type Context,
@@ -135,7 +135,7 @@ function deepReceiver(c: Context, carrier: Player): Player | undefined {
     isDeep({ c: c, from: at, s: p.gridPosition, receiver: p }) ??
     [...c.moveRoutes(p).values()].some(
       (r) =>
-        gamble(c, r.chance, c.w.deep) > 0 &&
+        gamble(c, r, c.w.deep) > 0 &&
         isDeep({ c: c, from: at, s: r.to, receiver: p })
     );
   return c.board.ours
@@ -433,7 +433,7 @@ function roleRoute({
     const route = routes.get(key(s.at));
     if (!route) continue;
     const gain =
-      gamble(c, route.chance, worth(s.at) - here) -
+      gamble(c, route, worth(s.at) - here) -
       moveFeedingCost(c, player, s.at);
     if (gain > (best?.gain ?? 0.5)) best = { route, gain, role: s.role };
   }
@@ -495,7 +495,7 @@ function chaseRoute({ c, player, routes, held }: ChaseArgs): Reposition | null {
   for (const route of routes.values()) {
     if (board.marks.getUint8(key(route.to)) > 0) continue;
     const gain =
-      gamble(c, route.chance, (now - distance(route.to, target)) * 0.5) -
+      gamble(c, route, (now - distance(route.to, target)) * 0.5) -
       moveFeedingCost(c, player, route.to);
     if (now > 3 && gain > (best?.gain ?? 0.5 + held))
       best = { route, gain, role: "chase" };
@@ -568,7 +568,7 @@ function withdrawalRoute(
   for (const route of routes.values()) {
     const gain =
       route.chance * (here - exposureCost(c, player, route.to)) -
-      (1 - route.chance) * (c.turnover + injuryRiskValue(c, player)) -
+      fallRisk(route) * (c.turnover + injuryRiskValue(c, player)) -
       moveFeedingCost(c, player, route.to);
     if (gain > (best?.gain ?? 0)) best = { route, gain, role: "safety" };
   }

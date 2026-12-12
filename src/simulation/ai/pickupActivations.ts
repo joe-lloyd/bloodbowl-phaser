@@ -46,7 +46,7 @@ export function pickupActivation(c: Context, player: Player): Activation[] {
       action: "move",
       intent: { kind: "pickup", route },
       tier: tierFor(route.chance, w.pickupMin, "pickup"),
-      value: gamble(c, route.chance, w.pickup + pickupPace(c, player)),
+      value: gamble(c, route, w.pickup + pickupPace(c, player)),
       rolls: route.rolls,
     },
   ];

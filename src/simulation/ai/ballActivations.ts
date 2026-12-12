@@ -24,7 +24,7 @@ import {
   sequenceOutcome,
   IMPOSSIBLE,
 } from "./chance";
-import { type Route } from "./routes";
+import { type Route, fallRisk } from "./routes";
 import { type ThrowSpot, throwSpots } from "./throwSpots";
 import {
   type Context,
@@ -89,7 +89,7 @@ function cageCorners(c: Context, at: Square, carrier: Player): number {
     const helper = helpers.find(
       (p) =>
         !used.has(p.id) &&
-        gamble(c, c.moveRoutes(p).get(key(corner))?.chance ?? 0, w.cageCorner) > 0
+        gamble(c, c.moveRoutes(p).get(key(corner)) ?? 0, w.cageCorner) > 0
     );
     if (!helper) {
       continue;
@@ -180,7 +180,8 @@ function scoreActivation(
       chance: success(bestScore),
       player: carrier,
       ballLoss: w.ballLoss,
-      fallChance: 1 - bestScore.chance,
+      fallChance: fallRisk(bestScore),
+      held: bestScore.stopped ?? 0,
     }) +
     success(bestScore) * pressure(c, carrier) -
     feedingCost({
@@ -228,8 +229,8 @@ function carrierMoves({ c, carrier, routes, plain }: CarrierMovesArgs): {
   for (const route of candidateRoutes) {
     const gain = carrierSquare(c, route.to, carrier) - here;
     const ordinary =
-      gamble(c, route.chance, gain) -
-      (1 - route.chance) * w.ballLoss -
+      gamble(c, route, gain) -
+      fallRisk(route) * w.ballLoss -
       moveFeedingCost(c, carrier, route.to);
     const value = lateMoveValue({
       c: c,
@@ -350,7 +351,7 @@ function endZoneRoute(c: Context, from: Square, mate: Player): Route | null {
     const range = PassController.rangeValue(from, route.to);
     if (toGoal(board, route.to) !== 0 || range === null || range > 2) continue;
     if (
-      gamble(c, route.chance, w.touchdown * 0.4) <= 0 ||
+      gamble(c, route, w.touchdown * 0.4) <= 0 ||
       board.marks.getUint8(key(route.to)) > 0
     )
       continue;
@@ -392,7 +393,7 @@ export function deepReceiverActivations(
         partner: carrier,
       },
       tier: "handoff",
-      value: gamble(c, best.chance, w.touchdown * 0.4),
+      value: gamble(c, best, w.touchdown * 0.4),
       rolls: best.rolls,
     });
   }
@@ -444,50 +445,19 @@ function transferOutcome({
   );
 }
 
-const transferChance = (args: TransferChanceArgs): Chance =>
-  transferOutcome(args).success;
-
-interface ScoringTransferChanceArgs {
-  c: Context;
-  carrier: Player;
-  mate: Player;
-  approach: Route | null;
-  transfer: readonly RollTarget[];
-  catchRoll: number;
-}
-
-function scoringTransferChance({
-  c,
-  carrier,
-  mate,
-  approach,
-  transfer,
-  catchRoll,
-}: ScoringTransferChanceArgs): Chance {
-  if (toGoal(c.board, mate.gridPosition) === 0)
-    return transferChance({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: approach,
-      transfer: transfer,
-      catchRoll: catchRoll,
-    });
-  let best = IMPOSSIBLE;
+function scoringTransfer(
+  legs: TransferChanceArgs,
+  reached: Outcome
+): Outcome {
+  const { c, mate } = legs;
+  if (toGoal(c.board, mate.gridPosition) === 0) return reached;
+  let best: Outcome | undefined;
   for (const finish of c.routes(mate).values()) {
     if (toGoal(c.board, finish.to) !== 0) continue;
-    const chance = transferChance({
-      c: c,
-      carrier: carrier,
-      mate: mate,
-      approach: approach,
-      transfer: transfer,
-      catchRoll: catchRoll,
-      finish: finish,
-    });
-    if (chance > best) best = chance;
+    const run = transferOutcome({ ...legs, finish });
+    if (!best || run.success > best.success) best = run;
   }
-  return best;
+  return best ?? { success: IMPOSSIBLE, held: reached.held };
 }
 
 interface HandoffToArgs {
@@ -524,25 +494,11 @@ function handoffTo({
 
   const approach = approachTo(carrier, mate, routes);
   if (approach === undefined) return null;
-  const reach = transferChance({
-    c: c,
-    carrier: carrier,
-    mate: mate,
-    approach: approach,
-    transfer: [],
-    catchRoll: target,
-  });
+  const legs = { c, carrier, mate, approach, transfer: [], catchRoll: target };
+  const reached = transferOutcome(legs);
   const scoring = scoreChance > 0;
-  const chance = scoring
-    ? scoringTransferChance({
-        c: c,
-        carrier: carrier,
-        mate: mate,
-        approach: approach,
-        transfer: [],
-        catchRoll: target,
-      })
-    : reach;
+  const result = scoring ? scoringTransfer(legs, reached) : reached;
+  const chance = result.success;
   const gain = scoring ? w.touchdown : progress;
   return {
     player: carrier,
@@ -555,7 +511,8 @@ function handoffTo({
         chance,
         escape,
         progress: gain,
-        reach,
+        reach: reached.success,
+        held: result.held,
       }) - 1,
     rolls: [...(approach?.rolls ?? []), { kind: "catch", target }],
   };
@@ -606,16 +563,18 @@ function priceThrow(args: BestThrowArgs, spot: ThrowSpot): Throw {
   const transfer = [passRoll(carrier, throwRoll, strays)];
   const legs = { c, carrier, mate, approach: route, transfer, catchRoll };
   const reached = transferOutcome(legs);
+  const finish = scoring ? scoringTransfer(legs, reached) : null;
+  const stoppedAfterCatch = finish ? finish.held - reached.held : 0;
   return {
     route,
     chance: reached.success * intercepted,
-    held: reached.held,
+    held: reached.held + intercepted * stoppedAfterCatch,
     rolls: [
       ...(route?.rolls ?? []),
       ...transfer,
       { kind: "catch", target: catchRoll },
     ],
-    scoreChance: scoring ? scoringTransferChance(legs) * intercepted : 0,
+    scoreChance: finish ? finish.success * intercepted : 0,
   };
 }
 

@@ -11,7 +11,7 @@ import {
 } from "./board";
 import { type Chance } from "./chance";
 import { SPP_VALUES, sppValuesFor } from "../../game/progression/MatchStats";
-import { type Route, routesFor, withTeamReroll } from "./routes";
+import { type Route, fallRisk, routesFor, withTeamReroll } from "./routes";
 import { type FoundRoute } from "./foundRoute";
 import { type Weights } from "./weights";
 import type { Available, Tier } from "./activations";
@@ -185,8 +185,15 @@ function casualtyWorth(board: Board): number {
   );
 }
 
-export const gamble = (c: Context, p: number, gain: number) =>
-  p * gain - (1 - p) * (c.turnover + c.w.ownDown);
+export function gamble(
+  c: Context,
+  bet: number | Pick<Route, "chance" | "stopped">,
+  gain: number
+): number {
+  const p = typeof bet === "number" ? bet : bet.chance;
+  const falls = typeof bet === "number" ? 1 - bet : fallRisk(bet);
+  return p * gain - falls * (c.turnover + c.w.ownDown);
+}
 
 export const tierFor = (p: Chance, threshold: number, safe: Tier): Tier =>
   p >= threshold ? safe : "risky";
@@ -219,7 +226,7 @@ export function bestReach(c: Context, player: Player): number {
   let best = 0;
   for (const route of c.moveRoutes(player).values()) {
     const gained = (here - toGoal(c.board, route.to)) * square;
-    best = Math.max(best, gamble(c, route.chance, gained));
+    best = Math.max(best, gamble(c, route, gained));
   }
   return here - best / square;
 }

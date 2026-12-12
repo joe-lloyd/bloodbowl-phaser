@@ -14,7 +14,7 @@ import { catchTarget, pickupTarget } from "../../game/rules/rollPreview";
 import { rushAllowance } from "../../game/skills/movement";
 import { hasTackleZone } from "../../types/Player";
 import { type RollTarget, d6, sequenceChance } from "./chance";
-import { type Route } from "./routes";
+import { type Route, fallRisk } from "./routes";
 import { rushTarget } from "./routeRules";
 import { nextTurnReach, stripChance } from "./latePlans";
 import {
@@ -224,8 +224,8 @@ function bestKick(
     const worth = puntFrom(punt, from, aim);
     if (worth <= keeping(punt, from)) continue;
     const value = route
-      ? gamble(c, route.chance, worth - kept) -
-        (1 - route.chance) * c.w.ballLoss
+      ? gamble(c, route, worth - kept) -
+        fallRisk(route) * c.w.ballLoss
       : worth - kept;
     if (value > best.value) best = { route, value };
   }

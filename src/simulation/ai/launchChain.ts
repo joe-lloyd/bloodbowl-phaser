@@ -224,7 +224,7 @@ export function pickupLaunches(c: Context, player: Player): Activation[] {
       tier: tierFor(pickup.chance, c.w.pickupMin, "pickup"),
       value: gamble(
         c,
-        pickup.chance,
+        pickup,
         c.w.pickup + pickupPace(c, player) + best.value
       ),
       rolls: [...pickup.rolls, ...best.rolls],
