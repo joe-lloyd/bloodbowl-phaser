@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { GAME_TYPE_LABELS } from "../../../game/variants/gameTypes";
+import { VenuePicker } from "../common/VenuePicker";
 import type { Team } from "../../../types/Team";
 import {
   HudButton,
+  hudButtonClass,
   Notice,
   PageShell,
-  Panel,
 } from "../componentWarehouse/HudKit";
 import {
   DifficultyChoice,
   OpponentChoice,
-  PitchBanner,
   TeamSlot,
 } from "../setup/SetupParts";
 import { TeamPicker } from "../setup/TeamPicker";
@@ -66,7 +67,6 @@ function Matchup({
   setup: MatchSetup;
   onOpen: (slot: Slot) => void;
 }) {
-  const computer = setup.opponent === "computer";
   return (
     <div className="mn-matchup">
       <TeamSlot
@@ -89,20 +89,14 @@ function Matchup({
           onOpen(2);
         }}
       />
-      <div
-        className={computer ? "mn-matchup-foot" : "mn-matchup-foot mn-reserved"}
-        inert={!computer}
-      >
-        <DifficultyChoice value={setup.difficulty} onChange={setup.setDifficulty} />
-      </div>
     </div>
   );
 }
 
 function Counted({ setup }: { setup: MatchSetup }) {
   return (
-    <Panel className="mt-4 p-4">
-      <label className="flex cursor-pointer items-center gap-3 text-hud-base text-hud-bone">
+    <div className="mn-count">
+      <label>
         <input
           type="checkbox"
           className="hud-check"
@@ -111,10 +105,30 @@ function Counted({ setup }: { setup: MatchSetup }) {
             setup.setProgressionEnabled(event.target.checked);
           }}
         />
-        Count this game: players keep the SPP and advancements they earn.
-        Injuries, gold and the win-loss record do not carry.
+        Count this game
       </label>
-    </Panel>
+      <span>Keep SPP and advances. Injuries, gold and the match record reset.</span>
+    </div>
+  );
+}
+
+function TeamShortage({ setup }: { setup: MatchSetup }) {
+  const local = setup.opponent === "human";
+  if (setup.teams.length >= (local ? 2 : 1)) return null;
+  return (
+    <div className="mn-short">
+      <span>{local ? "You need two teams to play on this screen." : "Choose a home team to play the computer."}</span>
+      <Link to="/build-team/new-team" className={hudButtonClass("primary")}>
+        Build a team
+      </Link>
+      {local && (
+        <HudButton onClick={() => {
+          setup.setOpponent("computer");
+        }}>
+          Play the computer
+        </HudButton>
+      )}
+    </div>
   );
 }
 
@@ -142,10 +156,11 @@ export function TeamSelect() {
   const [picking, setPicking] = useState<Slot | null>(null);
   return (
     <PageShell
+      className="mn-setup"
       actionBar={
         <>
           <HudButton variant="ghost" onClick={() => void navigate("/")}>
-            ← Back to Menu
+            ← Pitches
           </HudButton>
           <HudButton
             variant="primary"
@@ -158,17 +173,23 @@ export function TeamSelect() {
         </>
       }
     >
-      <PitchBanner
+      <header className="mn-setup-head">
+        <h1>{GAME_TYPE_LABELS[setup.gameType]}</h1>
+        <OpponentChoice value={setup.opponent} onChange={setup.setOpponent} />
+      </header>
+      <VenuePicker
         gameType={setup.gameType}
         venue={setup.venue}
-        onVenue={setup.setVenue}
+        onChange={setup.setVenue}
+        disabled={false}
       />
-      <div className="mt-5">
-        <OpponentChoice value={setup.opponent} onChange={setup.setOpponent} />
-      </div>
       <Matchup setup={setup} onOpen={setPicking} />
+      {setup.opponent === "computer" && (
+        <DifficultyChoice value={setup.difficulty} onChange={setup.setDifficulty} />
+      )}
       {!setup.hosting && (
         <>
+          <TeamShortage setup={setup} />
           <Blocking count={setup.blocking.length} />
           <Counted setup={setup} />
         </>

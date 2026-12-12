@@ -4,7 +4,6 @@ import { TeamLineup } from "../common/TeamLineup";
 import { Chip, HudButton } from "../componentWarehouse/HudKit";
 import { Title } from "../componentWarehouse/HudTitle";
 import { matchesFilter } from "./teamIssues";
-import "../menu/cards.css";
 import "./setup.css";
 
 export interface PickerProps {
@@ -36,26 +35,24 @@ function PickCard({
   return (
     <button
       type="button"
-      className="mn-tcard mn-anim mn-pick"
+      className="mn-anim mn-pick"
       aria-pressed={picked}
       disabled={issues.length > 0}
       title={issues.length > 0 ? issues.join("; ") : undefined}
       onClick={onPick}
     >
-      <span className="mn-turf">
-        <TeamLineup team={team} />
-      </span>
-      <span className="mn-tcard-body">
-        <span className="mn-tcard-name">{team.name}</span>
-        <span className="mn-tcard-meta">
+      <TeamLineup team={team} />
+      <span className="mn-pick-copy">
+        <strong>{team.name}</strong>
+        <small>
           {team.rosterName} · {value}k
-        </span>
-        {issues.length > 0 && (
-          <span className="mn-tcard-chips">
-            <Chip tone="blood">{chip}</Chip>
-          </span>
-        )}
+        </small>
       </span>
+      {issues.length > 0 ? (
+        <Chip tone="blood">{chip}</Chip>
+      ) : (
+        <span className="mn-swap">{picked ? "Picked" : "Pick"}</span>
+      )}
     </button>
   );
 }
@@ -153,20 +150,18 @@ export function TeamPicker(props: PickerProps) {
                 : "No saved teams yet. Build one in Teams."}
             </p>
           ) : (
-            <div className="mn-grid">
-              {shown.map((team) => (
-                <PickCard
-                  key={team.id}
-                  team={team}
-                  picked={props.selected?.id === team.id}
-                  issues={props.issues(team)}
-                  chip={props.chip(team)}
-                  onPick={() => {
-                    props.onPick(team);
-                  }}
-                />
-              ))}
-            </div>
+            shown.map((team) => (
+              <PickCard
+                key={team.id}
+                team={team}
+                picked={props.selected?.id === team.id}
+                issues={props.issues(team)}
+                chip={props.chip(team)}
+                onPick={() => {
+                  props.onPick(team);
+                }}
+              />
+            ))
           )}
         </div>
       </section>

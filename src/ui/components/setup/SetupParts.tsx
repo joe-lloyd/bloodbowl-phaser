@@ -1,52 +1,14 @@
-import { gameTypeRules } from "../../../game/variants/gameTypeRules";
-import {
-  GAME_TYPE_LABELS,
-  type GameType,
-} from "../../../game/variants/gameTypes";
-import type { Venue } from "../../../game/variants/pitchLayouts";
 import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
 import { calculateTeamValue, type Team } from "../../../types/Team";
 import { TeamLineup } from "../common/TeamLineup";
-import { VenuePicker } from "../common/VenuePicker";
-import { Title } from "../componentWarehouse/HudTitle";
-import { MenuIcon, type MenuIconName } from "../menu/MenuIcon";
-import { VenueArt } from "../menu/SavedMatch";
+import { choiceKeys } from "../componentWarehouse/choiceKeys";
 import type { Opponent } from "./useMatchSetup";
-import "../menu/cards.css";
 import "./setup.css";
 
-export function PitchBanner({
-  gameType,
-  venue,
-  onVenue,
-}: {
-  gameType: GameType;
-  venue: Venue | undefined;
-  onVenue: (venue: Venue | undefined) => void;
-}) {
-  const [first] = gameTypeRules(gameType).venues;
-  return (
-    <>
-      <div className="mn-banner">
-        <VenueArt venue={venue ?? first} />
-        <Title level="page" as="h1">
-          {GAME_TYPE_LABELS[gameType]}
-        </Title>
-      </div>
-      <VenuePicker
-        gameType={gameType}
-        venue={venue}
-        onChange={onVenue}
-        disabled={false}
-      />
-    </>
-  );
-}
-
-const OPPONENTS: readonly (readonly [Opponent, MenuIconName, string])[] = [
-  ["human", "screen", "Same screen"],
-  ["computer", "computer", "Versus computer"],
-  ["online", "online", "Online"],
+const OPPONENTS: readonly (readonly [Opponent, string])[] = [
+  ["human", "Same screen"],
+  ["computer", "Versus computer"],
+  ["online", "Online"],
 ];
 
 export function OpponentChoice({
@@ -56,19 +18,20 @@ export function OpponentChoice({
   value: Opponent;
   onChange: (opponent: Opponent) => void;
 }) {
+  const keys = choiceKeys({ ids: OPPONENTS.map(([id]) => id), value, onChange });
   return (
     <div role="radiogroup" aria-label="Opponent" className="mn-opponents">
-      {OPPONENTS.map(([id, icon, label]) => (
+      {OPPONENTS.map(([id, label]) => (
         <button
           key={id}
           type="button"
           role="radio"
+          {...keys(id)}
           aria-checked={value === id}
           onClick={() => {
             onChange(id);
           }}
         >
-          <MenuIcon name={icon} />
           {label}
         </button>
       ))}
@@ -83,6 +46,7 @@ export function DifficultyChoice({
   value: Difficulty;
   onChange: (difficulty: Difficulty) => void;
 }) {
+  const keys = choiceKeys({ ids: DIFFICULTIES.map(({ id }) => id), value, onChange });
   return (
     <div
       role="radiogroup"
@@ -94,6 +58,7 @@ export function DifficultyChoice({
           key={id}
           type="button"
           role="radio"
+          {...keys(id)}
           aria-checked={value === id}
           title={detail}
           onClick={() => {
@@ -120,41 +85,41 @@ export function TeamSlot({
   waiting: string | null;
   onOpen: () => void;
 }) {
-  if (waiting)
+  if (waiting) {
     return (
-      <div className="mn-slot mn-empty mn-waiting">
-        {role}
-        <small>{waiting}</small>
+      <div className="mn-slot mn-waiting">
+        <strong>{role}</strong>
+        <span>{waiting}</span>
       </div>
     );
-  if (!team)
-    return (
-      <button
-        type="button"
-        className="mn-slot mn-empty"
-        aria-label={`${role}: choose team`}
-        onClick={onOpen}
-      >
-        <span className="mn-ring" aria-hidden="true">
-          +
-        </span>
-        {role}
-      </button>
-    );
+  }
   return (
     <button
       type="button"
       className="mn-slot mn-anim"
-      aria-label={`${role}: ${team.name}. Change team`}
+      aria-label={team ? `${role}: ${team.name}. Change team` : `${role}: choose team`}
       onClick={onOpen}
     >
-      <span className="hud-label text-hud-gold">{role}</span>
-      <TeamLineup team={team} flip={flip} />
-      <span>
-        <span className="mn-slot-name">{team.name}</span>
-        <span className="mn-slot-meta">
-          {team.rosterName} · {Math.round(calculateTeamValue(team) / 1000)}k
+      <span className="mn-squad">
+        {team ? (
+          <>
+            <span className="mn-role">{role}</span>
+            <TeamLineup team={team} flip={flip} />
+          </>
+        ) : (
+          <span className="mn-swap">+ Choose {role} team</span>
+        )}
+      </span>
+      <span className="mn-slot-foot">
+        <span>
+          <strong>{team?.name ?? role}</strong>
+          {team && (
+            <small>
+              {team.rosterName} · {Math.round(calculateTeamValue(team) / 1000)}k
+            </small>
+          )}
         </span>
+        {team && <span className="mn-swap">Change</span>}
       </span>
     </button>
   );
