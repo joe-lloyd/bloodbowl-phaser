@@ -11,8 +11,11 @@ doubles the accents and adds short palm-muted hits between them. Both use
 different takes on each side through Matt Hartman’s [RiffSmith Distorted
 amp and cabinet model](https://github.com/hartmamt/riffsmith).
 
-The high tremolo part and short musical cues use synthesized guitar strings.
-The touchdown riff plays over two stadium recordings.
+The high tremolo part uses synthesized guitar strings.
+The action cues use palm-muted cuts of the double guitar riff at 225 BPM.
+The 8-bit notes climb on a catch and fall on a fumble. A low synth
+reinforces the heavier hits. The touchdown run lasts just under a second
+over two stadium recordings.
 Footsteps use a pitched cut of the first knockdown.
 The dice mix single knocks with synthesized wood resonance. Each die has
 its own pitch range and position in the stereo mix.
