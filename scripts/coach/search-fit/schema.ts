@@ -33,7 +33,7 @@ export interface Shard {
   count: number;
 }
 
-export const EVERY_LINE: Shard = { index: 0, count: 1 };
+const EVERY_LINE: Shard = { index: 0, count: 1 };
 
 async function* linesOf(file: string, shard: Shard): AsyncGenerator<string> {
   let n = 0;

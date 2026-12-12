@@ -19,21 +19,21 @@ const { values } = parseArgs({
   options: {
     ...SEED_OPTIONS,
     "game-type": { type: "string", default: "all" },
-    samples: { type: "string", default: "128" },
-    options: { type: "string", default: "8" },
-    "hard-samples": { type: "string", default: "4" },
     "per-game": { type: "string", default: "6" },
+    "hard-samples": { type: "string", default: "4" },
+    options: { type: "string", default: "8" },
+    samples: { type: "string", default: "128" },
     out: { type: "string", default: "sim-results/search-fit/boards.jsonl" },
   },
 });
 
 const types = values["game-type"] === "all" ? GAME_TYPES : [readGameType(values["game-type"])];
 const settings = {
-  gameTypes: types.join(","),
-  samples: Number(values.samples),
-  options: Number(values.options),
-  hardSamples: Number(values["hard-samples"]),
   perGame: Number(values["per-game"]),
+  hardSamples: Number(values["hard-samples"]),
+  options: Number(values.options),
+  samples: Number(values.samples),
+  gameTypes: types.join(","),
 };
 const cut = hardCut(true);
 

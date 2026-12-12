@@ -25,7 +25,7 @@ export interface FitBoard {
   options: readonly PricedOption[];
 }
 
-export const MAX_STEP = Math.log(1.5);
+const MAX_STEP = Math.log(1.5);
 const NOISE = 2;
 
 export const halfOf = (seed: number): "tune" | "held-out" => (Math.floor(seed / 4) % 2 === 0 ? "tune" : "held-out");
@@ -34,7 +34,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 const normalCdf = (z: number) => sigmoid(1.702 * z);
 
-export function pairWeight({ gap, se }: Pick<Pair, "gap" | "se">): number {
+function pairWeight({ gap, se }: Pick<Pair, "gap" | "se">): number {
   if (se > 0) return Math.abs(2 * normalCdf(gap / se) - 1);
   return gap === 0 ? 0 : 1;
 }
@@ -77,7 +77,7 @@ export interface Problem {
   theta: readonly number[];
 }
 
-export function lossAt(problem: Problem, step: readonly number[]): number {
+function lossAt(problem: Problem, step: readonly number[]): number {
   const { terms, temperature, lambda, theta } = problem;
   const data = terms.reduce((sum, t) => sum + t.weight * softplus(-(t.margin + dot(t.slope, step)) / temperature), 0);
   const prior = theta.reduce((sum, v, j) => sum + (v + (step[j] ?? 0)) ** 2, 0);
@@ -136,7 +136,7 @@ function curvatureAt(problem: Problem, step: readonly number[]): Curvature {
 
 const times = (matrix: readonly (readonly number[])[], v: readonly number[]) => matrix.map((row) => dot(row, v));
 
-export function solve(matrix: readonly (readonly number[])[], rhs: readonly number[]): number[] {
+function solve(matrix: readonly (readonly number[])[], rhs: readonly number[]): number[] {
   const x = rhs.map(() => 0);
   let r = [...rhs];
   let p = [...r];
