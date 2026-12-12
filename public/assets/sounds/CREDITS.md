@@ -1,13 +1,18 @@
 # Sound credits
 
 The original score runs at 150 BPM. Each stereo part lasts 48 bars.
-`lanterns.mp3` opens with the low riff, kick and synth bass under the melody.
-`rush.mp3` adds the full kit and pulse-wave lead. `overtime.mp3` brings in
+`lanterns-guitar.mp3` opens with the low riff, kick and synth bass under the melody.
+`rush-guitar.mp3` adds the full kit and pulse-wave lead. `overtime.mp3` brings in
 double kicks and tremolo picking.
 
-The score and short musical cues use synthesized guitar strings, distortion
-and electronic percussion. The touchdown riff plays over two stadium
-recordings. Footsteps use a pitched cut of the first knockdown.
+The low riff uses recorded guitar notes. The muted notes come from a Squier
+Bass VI and the ringing notes from a Fender electric. Each side of the stereo
+mix uses different takes through Matt Hartman’s [RiffSmith Distorted amp and
+cabinet model](https://github.com/hartmamt/riffsmith).
+
+The high tremolo part and short musical cues use synthesized guitar strings.
+The touchdown riff plays over two stadium recordings.
+Footsteps use a pitched cut of the first knockdown.
 The dice mix single knocks with synthesized wood resonance. Each die has
 its own pitch range and position in the stereo mix.
 
@@ -21,6 +26,8 @@ login. Kenney files come from the free asset packs.
 
 | Source | Author | License |
 | --- | --- | --- |
+| [FSBS Electric Guitar Direct](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html#FSBS_Direct) | FreePats | CC0 1.0 |
+| [Pastabass, Tagliatelle](https://github.com/sfzinstruments/karoryfer.pastabass) | Space Coyote and Karoryfer Samples | CC0 1.0 |
 | [Soccer Kick.wav](https://freesound.org/people/musita182/sounds/261267/) | musita182 | CC0 1.0 |
 | [Hard Swing 1](https://freesound.org/people/magnuswaker/sounds/523230/) | magnuswaker | CC0 1.0 |
 | [Throwing / Whip Effect](https://freesound.org/people/denao270/sounds/346373/) | denao270 | CC0 1.0 |

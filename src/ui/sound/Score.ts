@@ -63,9 +63,12 @@ export class Score {
   }
 
   private async start() {
-    await this.layer("lanterns", 0);
+    await this.layer("lanterns-guitar", 0);
     if (this.ctx.state === "closed") return;
-    await Promise.all([this.layer("rush", 1), this.layer("overtime", 2)]);
+    await Promise.all([
+      this.layer("rush-guitar", 1),
+      this.layer("overtime", 2),
+    ]);
   }
 
   private async layer(name: string, index: number) {
