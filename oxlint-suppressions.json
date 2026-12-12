@@ -234,7 +234,7 @@
       "count": 1
     },
     "typescript/require-await": {
-      "count": 19
+      "count": 4
     },
     "typescript/unbound-method": {
       "count": 1
@@ -4496,21 +4496,12 @@
   },
   "src/ui/components/pages/CompetitionBuilder.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "max-statements": {
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
       "count": 1
     }
   },

@@ -149,7 +149,7 @@ export function GameTypeMixPicker({ scope, open, lockNote, rounds, playOffs = fa
   const label = `Game types in the ${scope}`;
   const choose = (next: GameType[], nextMix: SeasonMix) => {
     setInvolved(next);
-    onChange(seasonFormatFor(next, nextMix, rounds), next);
+    onChange(seasonFormatFor(next, nextMix, Math.max(rounds, next.length)), next);
   };
   return (
     <div className="flex flex-col gap-3">

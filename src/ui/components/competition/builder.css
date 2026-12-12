@@ -1,0 +1,90 @@
+.mn-competition-builder {
+  --form-gap: clamp(14px, 1.7vw, 22px);
+  --form-pad: clamp(16px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+.mn-competition-builder .mn-library-head { flex-wrap: nowrap; }
+.mn-competition-builder .mn-library-head button { flex-shrink: 0; }
+.mn-competition-builder .mn-tabs { gap: clamp(12px, 2vw, 30px); margin-bottom: var(--form-gap); }
+.mn-competition-builder .mn-tabs button { word-spacing: .3em; }
+.mn-setup-columns, .mn-setup-rules {
+  display: grid;
+  align-items: start;
+  gap: var(--form-gap);
+  grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr);
+}
+.mn-setup-fields, .mn-setup-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--form-gap);
+  padding: var(--form-pad);
+}
+.mn-setup-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mn-setup-name, .mn-setup-mix, .mn-setup-fields > [role=radiogroup] { grid-column: 1 / -1; }
+.mn-setup-fields > [role=radiogroup] { margin-bottom: 0; }
+.mn-competition-builder :is(.hud-field, .mn-button) { max-width: 100%; }
+.mn-competition-builder .hud-field { min-width: 0; min-height: 44px; }
+.mn-setup-fields .hud-field { width: 100%; }
+.mn-setup-mix button { padding-inline: 9px; }
+.mn-setup-mix li [role=radiogroup] { flex-wrap: wrap; }
+.mn-setup-summary { align-self: stretch; font-size: clamp(16px, 1.35vw, 19px); }
+.mn-setup-summary h2 { font: 400 clamp(23px, 2vw, 32px)/1.2 Anton, sans-serif; text-transform: uppercase; }
+.mn-setup-note { border-left: 4px solid var(--mint); background: #123333; padding: 14px; border-radius: 6px; }
+.mn-setup-seeds { list-style: decimal inside; }
+.mn-setup-seeds li { padding-block: 9px; border-top: 1px solid var(--edge); }
+.mn-setup-seeds li::marker { color: var(--mint); }
+.mn-setup-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mn-setup-rules .hud-slab { margin-bottom: 0; }
+.mn-setup-rules > :only-child { grid-column: 1 / -1; }
+.mn-competition-builder + [data-scroll-cover] > div { max-width: 1440px; }
+.mn-step-actions { width: 100%; min-width: 0; display: grid; gap: 8px; }
+.mn-step-actions [role=alert] { max-height: 22dvh; overflow-y: auto; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .mn-setup-columns, .mn-setup-rules { grid-template-columns: minmax(0, 1fr); }
+  .mn-competition-builder .mn-tabs { gap: 4px; justify-content: space-between; }
+  .mn-competition-builder .mn-tabs button { font-size: clamp(12px, 3.8vw, 17px); word-spacing: .12em; padding-inline: 0; }
+  .mn-competition-builder .mn-library-head h1 { font-size: clamp(23px, 6.7vw, 30px); }
+  .mn-competition-builder .mn-library-head .mn-button { padding-inline: 10px; }
+  .mn-competition-builder .mn-button { white-space: normal; }
+  .mn-setup-mix .mn-button { padding-inline: 6px; }
+  .mn-setup-mix li { flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+  .mn-setup-fields { grid-template-columns: minmax(0, 1fr); }
+  .mn-step-actions .mn-button { padding-inline: 10px; font-size: 15px; }
+}
+@media (max-height: 520px) {
+  .mn-competition-builder { --form-gap: 10px; --form-pad: 14px; }
+  .mn-competition-builder .mn-library-head h1 { font-size: 25px; }
+  .mn-competition-builder .mn-tabs button { font-size: 16px; padding-block: 9px; }
+  .mn-competition-builder .mn-setup-summary { font-size: 15px; }
+  .mn-competition-builder .mn-setup-note { padding: 9px; }
+  .mn-step-actions .mn-button { min-height: 40px; }
+}
+.mn-setup-entrants {
+  display: grid;
+  align-items: start;
+  gap: var(--form-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+}
+.mn-setup-entrants .hud-slab { margin-bottom: 0; }
+.mn-setup-entrants [role=radio] { padding-inline: 5px; white-space: nowrap; }
+.mn-setup-computer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+  padding-block: 10px;
+  border-top: 1px solid var(--edge);
+}
+.mn-setup-computer span { grid-area: 1 / 1 / 2 / -1; padding-right: 88px; }
+.mn-setup-computer .hud-label { color: var(--amber); margin-right: 6px; }
+.mn-setup-computer .mn-button { grid-area: 1 / 2; justify-self: end; }
+@media (max-width: 840px) {
+  .mn-setup-entrants { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .mn-setup-computer select { grid-column: 1 / -1; }
+  .mn-setup-entrants [role=radio] { font-size: 15px; }
+}
