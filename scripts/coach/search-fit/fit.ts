@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { type FitBoard, fitStep, fitTemperature, halfOf, judge, type Judged, pickAt, termsOf } from "./model";
+import { type FitBoard, fitStep, type PairScope, fitTemperature, halfOf, judge, type Judged, pickAt, termsOf } from "./model";
 import { readFitBoards } from "./schema";
 import { FREE_WEIGHTS, readTheta, type Theta, thetaFile } from "./weights";
 
@@ -9,9 +9,16 @@ const { values, positionals } = parseArgs({
   options: {
     weights: { type: "string" },
     lambda: { type: "string" },
+    pairs: { type: "string", default: "all" },
     out: { type: "string", default: "sim-results/search-fit/weights.json" },
   },
 });
+
+const scopeOf = (text: string): PairScope => {
+  if (text === "all" || text === "best") return text;
+  throw new Error(`--pairs ${text}: want all or best`);
+};
+const scope = scopeOf(values.pairs);
 
 const LAMBDAS = [0.1, 0.03, 0.01, 0.003, 0.001, 0.0003];
 
@@ -64,7 +71,7 @@ function report(rows: readonly Scored[]): string[] {
 }
 
 const fitOn = (boards: readonly FitBoard[], theta: Theta, lambda: number) => {
-  const terms = termsOf(boards);
+  const terms = termsOf(boards, scope);
   return fitStep({ terms, temperature: fitTemperature(terms), lambda, theta });
 };
 
@@ -88,7 +95,7 @@ const boards = await readFitBoards(positionals);
 const theta = readTheta(values.weights);
 const tune = boards.filter((b) => halfOf(b.seed) === "tune");
 const lambda = values.lambda ? Number(values.lambda) : chooseLambda(tune, theta);
-const terms = termsOf(tune);
+const terms = termsOf(tune, scope);
 const temperature = fitTemperature(terms);
 const step = fitStep({ terms, temperature, lambda, theta });
 const none = theta.map(() => 0);

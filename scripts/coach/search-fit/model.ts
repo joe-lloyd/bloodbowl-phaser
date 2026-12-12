@@ -62,9 +62,23 @@ function termOf(board: FitBoard, pair: Pair, size: number): Term {
   };
 }
 
-export function termsOf(boards: readonly FitBoard[]): Term[] {
+function teacherBest(labels: Labels): string | null {
+  let best: string | null = null;
+  for (const [key, mean] of Object.entries(labels.means)) if (best === null || mean > (labels.means[best] ?? -Infinity)) best = key;
+  return best;
+}
+
+export type PairScope = "all" | "best";
+
+function pairsIn(labels: Labels, scope: PairScope): readonly Pair[] {
+  if (scope === "all") return labels.pairs;
+  const best = teacherBest(labels);
+  return labels.pairs.filter((p) => p.hi === best || p.lo === best);
+}
+
+export function termsOf(boards: readonly FitBoard[], scope: PairScope): Term[] {
   const size = width(boards);
-  return boards.flatMap((board) => board.labels.pairs.map((pair) => termOf(board, pair, size)));
+  return boards.flatMap((board) => pairsIn(board.labels, scope).map((pair) => termOf(board, pair, size)));
 }
 
 const softplus = (x: number) => (x > 30 ? x : Math.log1p(Math.exp(x)));
@@ -189,11 +203,6 @@ export function pickAt(board: FitBoard, step: readonly number[]): string | null 
   return best?.key ?? null;
 }
 
-function teacherBest(labels: Labels): string | null {
-  let best: string | null = null;
-  for (const [key, mean] of Object.entries(labels.means)) if (best === null || mean > (labels.means[best] ?? -Infinity)) best = key;
-  return best;
-}
 
 function withinNoise(labels: Labels, a: string, b: string): boolean {
   const pair = labels.pairs.find((p) => (p.hi === a && p.lo === b) || (p.hi === b && p.lo === a));

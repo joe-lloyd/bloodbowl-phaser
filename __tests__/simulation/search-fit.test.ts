@@ -30,7 +30,7 @@ it("recovers known weights from a teacher's rankings and leaves an unused weight
   const boards = Array.from({ length: 160 }, (_, i) => syntheticBoard(i, random));
   const tune = boards.slice(0, 120);
   const heldOut = boards.slice(120);
-  const terms = termsOf(tune);
+  const terms = termsOf(tune, "all");
   const step = fitStep({ terms, temperature: fitTemperature(terms), lambda: 0.0001, theta: [0, 0, 0] });
   const agreeing = (at: readonly number[]) => heldOut.filter((b) => judge(b, pickAt(b, at)).regret === 0).length;
 
