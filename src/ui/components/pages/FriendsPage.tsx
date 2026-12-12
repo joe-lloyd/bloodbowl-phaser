@@ -15,7 +15,7 @@ import {
   requestFriend,
 } from "../../../firebase/friends";
 import { inviteFriendToMatch } from "../../../firebase/invites";
-import { formatFriendCode, isOnline } from "../../../social/friends";
+import { isOnline } from "../../../social/friends";
 import { useAuth } from "../../hooks/useAuth";
 import {
   type FriendRow,
@@ -35,7 +35,7 @@ import { errorText } from "../../errorText";
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { CoachAvatar } from "../menu/MenuNav";
 import { LibraryHeader } from "../menu/TeamCard";
-import "../social/friends.css";
+import { ShareCode } from "../social/ShareCode";
 
 type Feedback = { tone: "good" | "bad"; text: string } | null;
 
@@ -131,27 +131,7 @@ function FeedbackNotice({ feedback }: { feedback: Feedback }) {
 
 function FriendCodeSection({ uid }: { uid: string }) {
   const profile = useCoachProfiles([uid]).get(uid);
-  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
-  const code = profile ? formatFriendCode(profile.friendCode) : null;
-  const copy = async () => {
-    if (!code) return;
-    try {
-      await navigator.clipboard.writeText(code);
-      setStatus("copied");
-    } catch {
-      setStatus("manual");
-    }
-  };
-  return (
-    <div className="mn-friend-code">
-      <span className="hud-label">Your code</span>
-      <strong data-testid="friend-code" data-code={profile?.friendCode}>{code ?? "…"}</strong>
-      <HudButton disabled={!code} onClick={() => void copy()}>
-        {status === "copied" ? "Copied" : "Copy"}
-      </HudButton>
-      {status === "manual" && <span role="status">Select the code to copy it manually.</span>}
-    </div>
-  );
+  return <ShareCode kind="friend" value={profile?.friendCode} />;
 }
 
 async function addByCode(uid: string, input: string): Promise<Feedback> {

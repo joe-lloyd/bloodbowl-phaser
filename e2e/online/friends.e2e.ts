@@ -72,7 +72,7 @@ test("two coaches become friends and one invites the other into a match @online"
       matchCode,
       { timeout: 30_000 }
     );
-    await expect(hostPage.getByText("Waiting for opponent…")).toBeHidden();
+    await expect(hostPage.getByText("Open seat", { exact: true })).toBeHidden();
     await expect(hostPage.getByText("Friend", { exact: true })).toBeVisible();
     await shot(hostPage, "host-lobby-joined");
   });

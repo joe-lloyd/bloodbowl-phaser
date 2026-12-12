@@ -140,7 +140,7 @@ export function App({ eventBus }: AppProps) {
           />
           <Route
             path="/online/join"
-            element={withTeamLibrary(<OnlineLobby mode="join" />)}
+            element={withTeamLibrary(<OnlineLobby key="join" mode="join" />)}
           />
           <Route
             path="/online/lobby/:code"

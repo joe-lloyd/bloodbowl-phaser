@@ -1,0 +1,132 @@
+.mn-lobby {
+  --room-gap: clamp(10px, 1.4vw, 20px);
+  overflow-wrap: anywhere;
+}
+.mn-lobby .mn-library-head { margin-bottom: var(--room-gap); }
+.mn-lobby-join, .mn-lobby-controls, .mn-lobby-rules {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mn-lobby-join .hud-field { min-width: 0; width: 215px; font-size: 17px; }
+.mn-lobby-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--room-gap);
+  margin-block: var(--room-gap);
+}
+.mn-lobby-columns > :only-child { grid-column: 1 / -1; }
+.mn-open-games li { padding: 12px 0; }
+.mn-open-games li + li { border-top: 1px solid var(--edge); }
+.mn-open-games li:last-child { padding-bottom: 0; }
+.mn-open-games p { margin-top: 12px; }
+.mn-shell .mn-lobby-seat {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.1vw, 16px);
+  padding: clamp(12px, 1.4vw, 20px);
+  border-top: 4px solid #65b4ff;
+}
+.mn-shell .mn-lobby-seat + .mn-lobby-seat { border-top-color: #fa947b; }
+.mn-lobby-seat .mn-lineup { width: 28%; flex: none; }
+.mn-lobby-coach { flex: 1; min-width: 0; }
+.mn-lobby h2 {
+  font: 400 clamp(21px, 2vw, 29px)/1.2 Anton, sans-serif;
+  text-transform: uppercase;
+}
+.mn-lobby-coach p { margin-top: 6px; color: var(--mist); line-height: 1.2; }
+.mn-lobby-choice {
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+  max-width: 34%;
+  gap: 6px;
+}
+.mn-change-team {
+  position: relative;
+  padding: 9px 12px;
+  background: #1a3545;
+  border: 1px solid #416077;
+  border-radius: 5px;
+  font: 700 16px/1.2 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  text-align: center;
+}
+.mn-change-team:hover, .mn-change-team:focus-within { border-color: var(--amber); }
+.mn-change-team:focus-within { outline: 2px solid var(--amber); }
+.mn-change-team .hud-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mn-lobby-rules { margin-bottom: var(--room-gap); flex-wrap: wrap; }
+.mn-lobby-rules span, .mn-list-lobby {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 16px;
+  background: #102430;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  font: 700 17px/1.1 "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+}
+.mn-lobby .mn-empty-library {
+  width: 100%;
+  margin: var(--room-gap) 0;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 28px);
+}
+.mn-list-lobby { cursor: pointer; }
+.mn-list-lobby:hover { border-color: var(--amber); }
+@media (max-width: 550px), (max-height: 520px) {
+  .mn-lobby .mn-lobby-check {
+    background: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--mist);
+    font-size: 15px;
+  }
+  .mn-lobby-check[data-startable=true], .mn-lobby-check :is(img,h2), .mn-lobby-check::before { display: none; }
+}
+@media (max-width: 960px) {
+  .mn-lobby-seat .mn-lineup { width: 23%; }
+  .mn-lobby-seat .mn-button { padding-inline: 8px; }
+  .mn-lobby-coach p, .mn-lobby-choice, .mn-lobby .hud-label { font-size: 15px; }
+  .mn-change-team { padding-inline: 7px; font-size: 15px; }
+  .mn-lobby-choice .text-hud-base { font-size: 15px; }
+  .mn-lobby-choice { max-width: 35%; }
+}
+@media (max-width: 750px) {
+  .mn-lobby-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 550px) {
+  .mn-lobby-join { width: 100%; }
+  .mn-lobby-join .hud-field { flex: 1; }
+  .mn-lobby-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .mn-lobby-rules span, .mn-list-lobby { font-size: 16px; padding-inline: 8px; }
+  .mn-lobby-controls { gap: 6px; }
+  .mn-lobby + [data-scroll-cover] > div { gap: 6px; padding-inline: 12px; }
+  .mn-lobby + [data-scroll-cover] .mn-button { padding-inline: 9px; font-size: 15px; }
+}
+@media (max-height: 520px) {
+  .mn-library.mn-lobby { padding-block: 9px; }
+  .mn-lobby .mn-library-head h1 { font-size: 27px; }
+  .mn-lobby .mn-button, .mn-lobby .hud-field, .mn-lobby-rules span, .mn-list-lobby,
+  .mn-lobby + [data-scroll-cover] .mn-button { font-size: 16px; min-height: 36px; }
+  .mn-lobby + [data-scroll-cover] > div { padding-block: 7px; }
+  .mn-shell .mn-lobby-seat { padding-block: 7px; }
+  .mn-lobby-choice { gap: 3px; }
+  .mn-open-games li { padding-block: 7px; }
+  .mn-lobby .mn-empty-library:not(.mn-lobby-check) { padding: 7px 12px; }
+  .mn-lobby .mn-empty-library:not(.mn-lobby-check) > :is(h2,p) { display: none; }
+}

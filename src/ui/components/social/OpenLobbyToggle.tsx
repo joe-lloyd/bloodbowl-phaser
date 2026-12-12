@@ -6,7 +6,7 @@ import {
 } from "../../../firebase/lobby";
 import { OPEN_GAME_HEARTBEAT_MS } from "../../../social/openGames";
 import { errorText } from "../../errorText";
-import { Notice, Section } from "../componentWarehouse/HudKit";
+import { Notice } from "../componentWarehouse/HudKit";
 
 function warnHeartbeat(error: unknown): void {
   console.warn("[open lobby] could not mark the host present", error);
@@ -36,11 +36,11 @@ export function OpenLobbyToggle({
   }, [listed, code, uid]);
 
   return (
-    <Section title="Who can join">
-      <label className="flex items-start gap-3 font-hud-body text-hud-base text-hud-bone">
+    <div>
+      <label className="mn-list-lobby">
         <input
           type="checkbox"
-          className="hud-check mt-0.5"
+          className="hud-check"
           checked={listed}
           onChange={(event) => {
             setError(null);
@@ -51,20 +51,13 @@ export function OpenLobbyToggle({
             );
           }}
         />
-        <span>
-          Open game
-          <span className="block text-hud-sm text-hud-dim">
-            List this lobby under Join Game so any signed-in coach can take the
-            empty seat. Leave it unticked to play only someone you give the
-            code or invite.
-          </span>
-        </span>
+        List in open games
       </label>
       {error && (
         <Notice tone="bad" role="alert" className="mt-3">
           {error}
         </Notice>
       )}
-    </Section>
+    </div>
   );
 }
