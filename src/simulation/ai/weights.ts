@@ -11,93 +11,93 @@ export const DEFAULT_WEIGHTS = {
   sureBlock: 0.8,
 
   pickupMin: 0.33,
-  pickup: 45,
+  pickup: 49.61,
 
-  advance: 8,
+  advance: 8.402,
 
-  carrierMarked: 30,
+  carrierMarked: 32.05,
 
   cageWalk: 1,
 
-  carrierThreat: 4,
+  carrierThreat: 4.037,
 
-  sideline: 30,
+  sideline: 29.88,
 
-  wallSide: 10,
+  wallSide: 9.941,
 
-  cageCorner: 4,
-  cageKeep: 20,
+  cageCorner: 3.856,
+  cageKeep: 17.77,
 
-  carrierPace: 4,
+  carrierPace: 4.133,
 
-  receiver: 6,
+  receiver: 6.169,
 
-  deep: 20,
+  deep: 21.14,
 
-  deepCrowd: 2,
+  deepCrowd: 2.018,
 
-  launch: 10,
+  launch: 10.01,
 
-  park: 8,
+  park: 8.967,
 
   setPiece: 10,
 
   flank: 0,
 
-  sideways: 3,
+  sideways: 3.002,
 
-  markCarrier: 16,
+  markCarrier: 18.69,
 
-  assist: 8,
+  assist: 8.086,
 
-  screen: 9,
+  screen: 9.224,
 
-  chase: 11,
-  knockdown: 12,
-  carrierKnockdown: 75,
+  chase: 10.94,
+  knockdown: 17.63,
+  carrierKnockdown: 78.87,
 
-  stopScore: 0.5,
+  stopScore: 0.5733,
 
-  casualtyHit: 40,
+  casualtyHit: 52.52,
 
-  cageBreak: 20,
+  cageBreak: 21.78,
 
-  targetStrength: 1,
+  targetStrength: 1.101,
 
-  scorerDown: 40,
-  scorerOut: 50,
-  scorerNearBall: 0.5,
+  scorerDown: 40.26,
+  scorerOut: 50.1,
+  scorerNearBall: 0.4771,
 
-  stopperDown: 12,
+  stopperDown: 12.01,
 
-  freeCarrier: 12,
+  freeCarrier: 12.36,
 
   lane: 0,
 
-  turnoverBase: 12,
+  turnoverBase: 13.31,
   turnoverPerPlayer: 6,
 
   turnoverRerolls: 0,
 
   turnoverCarrier: 0,
 
-  turnoverMarker: 16,
+  turnoverMarker: 15.99,
 
   turnoverBehind: 0,
 
-  keptBack: 2,
+  keptBack: 2.245,
 
-  ballLoss: 60,
+  ballLoss: 60.93,
 
-  sentOff: 40,
+  sentOff: 39.77,
 
-  foulKnockOut: 12,
+  foulKnockOut: 12.04,
 
-  ownDown: 12,
+  ownDown: 14.11,
 
-  lossClock: 1,
+  lossClock: 1.057,
 
-  spareLoss: 0.15,
+  spareLoss: 0.147,
 
   hitClock: 0,
 
@@ -115,9 +115,9 @@ export const DEFAULT_WEIGHTS = {
 
   carrierThreatRate: 0.05,
 
-  endInContact: 3,
+  endInContact: 3.118,
 
-  standUp: 4,
+  standUp: 3.984,
 
   kickDepth: 6,
 
@@ -125,7 +125,7 @@ export const DEFAULT_WEIGHTS = {
 
   lastTurnover: 0.25,
 
-  lastSetup: 0.5,
+  lastSetup: 0.5002,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };
@@ -140,48 +140,48 @@ export const GAME_TYPE_WEIGHTS: GameTypeWeights = {
     safeMove: 0.904,
     sureBlock: 0.83,
     pickupMin: 0.376,
-    pickup: 54.9,
-    advance: 9.77,
-    carrierMarked: 36.6,
+    pickup: 60.52,
+    advance: 10.26,
+    carrierMarked: 39.1,
     cageWalk: 0.819,
-    carrierThreat: 4.88,
-    sideline: 24.6,
-    wallSide: 8.19,
-    cageCorner: 3.28,
-    cageKeep: 24.4,
-    carrierPace: 4.88,
-    receiver: 7.32,
-    deep: 16.4,
-    deepCrowd: 2.44,
-    launch: 8.19,
-    park: 6.55,
-    setPiece: 12.2,
-    sideways: 3.66,
-    markCarrier: 13.1,
-    assist: 6.55,
-    screen: 7.37,
-    chase: 13.4,
-    knockdown: 14.6,
-    carrierKnockdown: 91.6,
-    stopScore: 0.61,
-    casualtyHit: 48.8,
-    cageBreak: 24.4,
-    targetStrength: 1.22,
-    scorerDown: 32.8,
-    scorerOut: 61,
-    scorerNearBall: 0.61,
-    stopperDown: 14.6,
-    freeCarrier: 9.83,
-    turnoverBase: 9.83,
+    carrierThreat: 4.925,
+    sideline: 24.5,
+    wallSide: 8.142,
+    cageCorner: 3.162,
+    cageKeep: 21.68,
+    carrierPace: 5.042,
+    receiver: 7.526,
+    deep: 17.34,
+    deepCrowd: 2.462,
+    launch: 8.2,
+    park: 7.342,
+    setPiece: 12.21,
+    sideways: 3.663,
+    markCarrier: 15.3,
+    assist: 6.621,
+    screen: 7.554,
+    chase: 13.33,
+    knockdown: 21.44,
+    carrierKnockdown: 96.33,
+    stopScore: 0.6994,
+    casualtyHit: 64.07,
+    cageBreak: 26.57,
+    targetStrength: 1.343,
+    scorerDown: 33.01,
+    scorerOut: 61.12,
+    scorerNearBall: 0.5821,
+    stopperDown: 14.61,
+    freeCarrier: 10.13,
+    turnoverBase: 10.9,
     turnoverPerPlayer: 4.91,
-    turnoverMarker: 19.5,
-    keptBack: 1.64,
-    ballLoss: 73.2,
-    sentOff: 32.8,
-    foulKnockOut: 9.83,
-    ownDown: 9.83,
-    lossClock: 0.819,
-    spareLoss: 0.123,
+    turnoverMarker: 19.48,
+    keptBack: 1.841,
+    ballLoss: 74.33,
+    sentOff: 32.61,
+    foulKnockOut: 9.865,
+    ownDown: 11.56,
+    lossClock: 0.8658,
+    spareLoss: 0.1205,
     lateProgress: 0.041,
     seasonInjury: 3.66,
     hurtRate: 0.0328,
@@ -189,11 +189,11 @@ export const GAME_TYPE_WEIGHTS: GameTypeWeights = {
     potionBoost: 0.205,
     turnoverRate: 0.229,
     carrierThreatRate: 0.061,
-    endInContact: 2.46,
-    standUp: 3.28,
+    endInContact: 2.557,
+    standUp: 3.267,
     kickDepth: 4.91,
     lastTurnover: 0.305,
-    lastSetup: 0.41,
+    lastSetup: 0.4102,
   },
 };
 
