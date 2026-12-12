@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Title } from "../componentWarehouse/HudTitle";
 import { useNavigate } from "react-router-dom";
 import { listOpenCompetitions } from "../../../competition/repository";
 import {
@@ -7,7 +6,13 @@ import {
   competitionPath,
   type CompetitionType,
 } from "../../../competition/types";
-import { Chip, cx, hudChoiceClass, Section } from "../componentWarehouse/HudKit";
+import { hudButtonClass, Notice } from "../componentWarehouse/HudKit";
+
+function roundPace(days: number) {
+  if (days === 7) return "One round per week";
+  if (days === 1) return "One round per day";
+  return `One round every ${String(days)} days`;
+}
 
 function OpenCompetitionCard({
   competition,
@@ -16,23 +21,15 @@ function OpenCompetitionCard({
   competition: CompetitionDoc;
   onOpen: () => void;
 }) {
+  const { online } = competition;
+  if (!online) return null;
+  const pace = roundPace(online.roundDays);
   return (
-    <button
-      type="button"
-      data-testid="open-competition"
-      onClick={onOpen}
-      className={cx(hudChoiceClass(false), "flex flex-col gap-2 p-4")}
-    >
-      <Title level="row" as="span">
-        {competition.name}
-      </Title>
-      <span className="flex flex-wrap gap-2">
-        <Chip tone="gold">
-          {competition.entrants.length} of {competition.online?.places} places
-          taken
-        </Chip>
-        <Chip>one round every {competition.online?.roundDays} days</Chip>
+    <button type="button" className="mn-join-competition" data-testid="open-competition" onClick={onOpen}>
+      <span>
+        <strong>{competition.name}</strong> · {competition.entrants.length} of {online.places} places taken · {pace}
       </span>
+      <span className={hudButtonClass("secondary", "sm")}>Enter a team</span>
     </button>
   );
 }
@@ -45,6 +42,7 @@ export function OpenSignups({
   uid: string;
 }) {
   const navigate = useNavigate();
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<CompetitionDoc[]>([]);
 
   useEffect(() => {
@@ -54,6 +52,7 @@ export function OpenSignups({
         if (!cancelled) setOpen(found);
       })
       .catch((error: unknown) => {
+        if (!cancelled) setFailed(true);
         console.warn("[competition] could not list open sign-ups", error);
       });
     return () => {
@@ -61,6 +60,7 @@ export function OpenSignups({
     };
   }, [type]);
 
+  if (failed) return <Notice tone="warn">Could not load open {type} sign-ups.</Notice>;
   const joinable = open.filter(
     (competition) =>
       competition.organizerUid !== uid &&
@@ -68,23 +68,21 @@ export function OpenSignups({
   );
   if (joinable.length === 0) return null;
   return (
-    <Section title="Open for sign-up">
-      <div className="grid gap-3 md:grid-cols-2">
-        {joinable.map((competition) => (
-          <OpenCompetitionCard
-            key={competition.id}
-            competition={competition}
-            onOpen={() =>
-              void navigate(
-                competitionPath({
-                  competitionType: competition.type,
-                  competitionId: competition.id,
-                })
-              )
-            }
-          />
-        ))}
-      </div>
-    </Section>
+    <section aria-label={`Open ${type} sign-ups`} className="mb-3 grid gap-2">
+      {joinable.map((competition) => (
+        <OpenCompetitionCard
+          key={competition.id}
+          competition={competition}
+          onOpen={() =>
+            void navigate(
+              competitionPath({
+                competitionType: competition.type,
+                competitionId: competition.id,
+              })
+            )
+          }
+        />
+      ))}
+    </section>
   );
 }
