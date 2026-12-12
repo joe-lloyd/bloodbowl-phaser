@@ -17,6 +17,7 @@ import {
   stepFrom,
   canCarry,
   carrierOf,
+  carriesFor,
   firstBall,
   distance,
   key,
@@ -278,7 +279,7 @@ function theirCarrierSquares(c: Context, carrier: Player, add: AddSquare): void 
   const heading = frameOf(board, carrier.teamId);
   const preserve =
     c.goal === "protect" &&
-    board.persistentInjuries &&
+    carriesFor(board, board.us) &&
     !opponentCanScore(board);
 
   const markers = board.ours.filter(

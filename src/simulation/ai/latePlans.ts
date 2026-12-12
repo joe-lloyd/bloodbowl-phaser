@@ -10,6 +10,7 @@ import {
   type Board,
   type Square,
   carrierOf,
+  carriesFor,
   firstBall,
   distance,
   toGoal,
@@ -66,7 +67,7 @@ export function canStillScore(board: Board, available: Available): boolean {
 
 export const playerWorth = (c: Context, player: Player): number =>
   Math.max(1, playerValue(player) / 50_000) *
-  (c.board.persistentInjuries ? c.w.seasonInjury : 1);
+  (carriesFor(c.board, player.teamId) ? c.w.seasonInjury : 1);
 
 export const injuryRiskValue = (c: Context, player: Player): number =>
   priceScale(c.w, player) * lossScale(c, player.teamId) +
@@ -255,7 +256,7 @@ export function scoringValue({
   const at = carrierOf(board)?.gridPosition ?? player.gridPosition;
   const replyCost = finalBallLoss(c, at, ballLoss);
   const fallCasualty = fallCasualtyChance(player);
-  const personalCost = board.persistentInjuries
+  const personalCost = carriesFor(board, player.teamId)
     ? fallChance * injuryRiskValue(c, player) * fallCasualty
     : 0;
   return chance * c.w.touchdown - lost * replyCost - personalCost;

@@ -2,7 +2,7 @@ import { GameConfig } from "../../config/GameConfig";
 import { type Player, PlayerStatus } from "../../types/Player";
 import { playerValue } from "../../types/Team";
 import { activeRules } from "../../game/variants/activeMatch";
-import { type Board } from "./board";
+import { type Board, carriesFor } from "./board";
 import { memoOn } from "./boardMemo";
 import { teamShare } from "./threatTargets";
 import { type Weights } from "./weights";
@@ -81,7 +81,7 @@ export const turnsWorth = (v: Valuer, p: Player, turns: number): number =>
   (halfWorth(v, p) * turns) / GameConfig.TURNS_PER_HALF;
 
 export const lastingWorth = ({ board, w }: Valuer, p: Player): number =>
-  board.persistentInjuries ? priceScale(w, p) * (w.seasonInjury - 1) : 0;
+  carriesFor(board, p.teamId) ? priceScale(w, p) * (w.seasonInjury - 1) : 0;
 
 interface Use {
   worth: number;

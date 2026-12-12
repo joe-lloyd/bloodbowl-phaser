@@ -64,6 +64,7 @@
     "studio/app/main.tsx",
     "training/app/main.tsx",
     "scripts/coach/advanced-study/probes.ts",
+    "scripts/coach/policy-lab/carried.ts",
     "scripts/coach/policy-lab/defence.ts",
     "scripts/coach/policy-lab/drives.ts",
     "scripts/coach/policy-lab/gate.ts",
