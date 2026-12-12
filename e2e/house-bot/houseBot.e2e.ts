@@ -48,10 +48,7 @@ test("the house bot joins games until stopped", async () => {
   });
 
   await page.goto("/");
-  const signedIn = page
-    .getByRole("navigation", { name: "Main menu" })
-    .getByRole("link", { name: "Coach profile" })
-    .filter({ hasNotText: "Not signed in" });
+  const signedIn = page.getByRole("link", { name: "Coach profile" });
   await signedIn.waitFor({ timeout: 60_000 }).catch(() => {
     throw new Error(
       "The bot could not sign in. Is Email/Password sign-in enabled in the Firebase console? See bot.log."

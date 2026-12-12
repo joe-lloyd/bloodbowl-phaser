@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { isOnline } from "../../../social/friends";
 import { useFriends, useInvites, useNow } from "../../hooks/useSocial";
-import { MenuIcon, type MenuIconName } from "./MenuIcon";
 import { type MenuSection, sectionHome, sectionLabel } from "./menuSections";
 
 interface NavProps {
@@ -10,12 +9,10 @@ interface NavProps {
 
 function NavItem({
   section,
-  icon,
   extra,
   ...nav
 }: NavProps & {
   section: MenuSection;
-  icon: MenuIconName;
   extra?: React.ReactNode;
 }) {
   return (
@@ -24,7 +21,6 @@ function NavItem({
       to={sectionHome(section)}
       aria-current={nav.current === section ? "page" : undefined}
     >
-      <MenuIcon name={icon} />
       <span>{sectionLabel(section)}</span>
       {extra}
     </Link>
@@ -63,40 +59,24 @@ function FriendsExtra({ uid }: { uid: string | null }) {
 
 export function MenuNav({
   uid,
-  coachName,
   ...nav
-}: NavProps & { uid: string | null; coachName: string | null }) {
+}: NavProps & { uid: string | null }) {
   const invites = useInvites(uid).length;
   return (
-    <nav className="mn-side" aria-label="Main menu">
+    <nav className="mn-links" aria-label="Main menu">
       <NavItem
         {...nav}
         section="play"
-        icon="play"
         extra={<Badge count={invites} label="invites" />}
       />
-      <NavItem {...nav} section="clubs" icon="clubs" />
-      <NavItem {...nav} section="competitions" icon="competitions" />
-      <div className="mn-side-foot">
-        <Link
-          className="mn-coach"
-          to="/coach"
-          aria-current={nav.current === "coach" ? "page" : undefined}
-          aria-label="Coach profile"
-        >
-          <CoachAvatar name={coachName ?? ""} />
-          <span className="mn-coach-name">
-            <small>{coachName ? "Coach" : "Not signed in"}</small>
-            <span>{coachName ?? "Sign in"}</span>
-          </span>
-        </Link>
-        <NavItem
-          {...nav}
-          section="friends"
-          icon="friends"
-          extra={<FriendsExtra uid={uid} />}
-        />
-      </div>
+      <NavItem {...nav} section="teams" />
+      <NavItem {...nav} section="clubs" />
+      <NavItem {...nav} section="competitions" />
+      <NavItem
+        {...nav}
+        section="friends"
+        extra={<FriendsExtra uid={uid} />}
+      />
     </nav>
   );
 }

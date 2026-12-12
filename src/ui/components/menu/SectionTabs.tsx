@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import "./menu.css";
 
-import { CLUB_TABS, type SectionTab } from "./menuSections";
+import type { SectionTab } from "./menuSections";
 
 export function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
   const { pathname } = useLocation();
@@ -18,8 +18,4 @@ export function SectionTabs({ tabs }: { tabs: readonly SectionTab[] }) {
       ))}
     </nav>
   );
-}
-
-export function ClubTabs() {
-  return <SectionTabs tabs={CLUB_TABS} />;
 }

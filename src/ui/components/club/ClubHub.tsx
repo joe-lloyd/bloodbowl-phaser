@@ -1,5 +1,3 @@
-import { CLUB_TABS } from "../menu/menuSections";
-import { SectionTabs } from "../menu/SectionTabs";
 import type { Team } from "../../../types/Team";
 import { clubEntries } from "../../../game/rules/clubEntries";
 import { inTournament } from "../../../game/rules/club";
@@ -53,7 +51,6 @@ export function ClubHub() {
   const clubs = library.filter((team) => team.club && !team.computerCoached);
   return (
     <PageShell>
-      <SectionTabs tabs={CLUB_TABS} />
       <PageHeader
         title="Clubs"
         subtitle="A club keeps one career across every game type. Gutter Bowl opens once team value plus treasury reaches 750k."
