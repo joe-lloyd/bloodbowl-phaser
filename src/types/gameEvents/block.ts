@@ -1,3 +1,4 @@
+import type { AfterPush } from "../../game/managers/pushChain";
 import { GameEventNames } from "./names";
 import { type BlockResult } from "../../services/BlockResolutionService";
 
@@ -110,6 +111,7 @@ export interface BlockUIEvents {
     validDirections: { x: number; y: number }[];
     canFollowUp: boolean;
     resultType?: string;
+    afterPush?: AfterPush;
 
     chooserTeamId?: string;
 

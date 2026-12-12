@@ -1,4 +1,4 @@
-import { blockPools, expectedBlock } from "./blockStrength";
+import { projectedBlock } from "./blockStrength";
 import {
   type FieldPlayer as Player,
   type Square,
@@ -14,7 +14,7 @@ import { type Context } from "./activationContext";
 import { type PendingOf } from "./decisionPicks";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { BLOCK_REPLACEMENTS } from "../../types/BlockReplacement";
-import { BlockValidator } from "../../game/validators/BlockValidator";
+import { hasTackleZone } from "../../types/Player";
 import { dumpOffTarget } from "../../game/managers/BlockManager";
 import { hitAndRunSquares } from "../../game/managers/BlockActivation";
 import { kickoffOnTheBallPath } from "../../game/managers/ballPaths";
@@ -32,7 +32,6 @@ import {
   d6,
   passRoll,
   rollChance,
-  teamRerollWorks,
   withReroll,
 } from "./chance";
 import { passOdds } from "./throwSpots";
@@ -46,8 +45,6 @@ import { continuation } from "./activations";
 import { rerollsScatter } from "./bullseyeChoice";
 
 type Reaction = PendingOf<"reaction">;
-
-const validator = new BlockValidator();
 
 const ours = (c: Context, id: string | undefined) =>
   c.board.ours.find((p) => p.id === id);
@@ -133,20 +130,8 @@ function losesBallOrFalls(
     BLOCK_REPLACEMENTS.find((r) => r === active?.action);
   if (replacement) return replacementDown(replacement, attacker, defender);
   if (active?.action !== "block" && active?.action !== "blitz") return 0;
-  const analysis = validator.analyzeBlock({
-    attacker,
-    defender,
-    allPlayers: board.everyone,
-    activeTeamId: attacker.teamId,
-  });
   const matchup = { attacker, defender, blitz: active.action === "blitz" };
-  const odds = expectedBlock({
-    pools: blockPools(matchup, analysis, stage),
-    reroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId)
-      ? teamRerollWorks(attacker)
-      : 0,
-    faces: blockFaces(board, matchup),
-  });
+  const odds = projectedBlock(board, matchup, stage);
   return odds.knockdown + odds.strip;
 }
 
@@ -265,8 +250,73 @@ function slips(c: Context, pending: Reaction): boolean | null {
   );
 }
 
+const near = (at: Square, ball: Square) => Number(distance(at, ball) === 1);
+
+function drawCarrier(
+  { board, w }: Context,
+  { attacker, defender: self }: ThreatenedPlayer,
+  pending: Reaction
+) {
+  const from = attacker.gridPosition;
+  const to = self.gridPosition;
+  const left = toGoal(board, to, attacker.teamId);
+  if (!left) return false;
+  const markers = board.ours.filter(
+    (p) => p.id !== self.id && hasTackleZone(p)
+  );
+  const marks = (at: Square) =>
+    markers.reduce((count, p) => count + near(at, p.gridPosition), 0);
+  const retreat = left - toGoal(board, from, attacker.teamId);
+  const stillMarking =
+    pending.afterPush === "standing" && hasTackleZone(self)
+      ? 1 - blockFaces(board, {
+          attacker,
+          defender: self,
+          blitz: board.gs.getState().activePlayer?.action === "blitz",
+        }).push.knockdown
+      : 0;
+  const added = marks(to) + stillMarking - marks(from);
+  return added * w.markCarrier + retreat * w.advance > 0;
+}
+
+function taunts(c: Context, pending: Reaction): boolean | null {
+  const self = ours(c, pending.playerId);
+  const attacker = theirs(c, pending.opponentId ?? activeId(c));
+  if (!self || !attacker) return null;
+  if (carriedBy(c.board, attacker))
+    return drawCarrier(c, { attacker, defender: self }, pending);
+  return drawBlocker(c, self, attacker);
+}
+
+function drawBlocker({ board, w }: Context, self: Player, attacker: Player) {
+  const from = attacker.gridPosition;
+  const to = self.gridPosition;
+  let gain = 0;
+  for (const ball of board.balls) {
+    if (
+      ball.kind === "none" ||
+      (ball.kind === "carried" && ball.carrier.id === self.id)
+    )
+      continue;
+    const weight =
+      ball.kind === "carried" && ball.carrier.teamId === attacker.teamId
+        ? w.cageBreak
+        : w.carrierMarked;
+    gain += (near(from, ball.at) - near(to, ball.at)) * weight;
+  }
+  return gain > 0;
+}
+
+function onTheBall(c: Context, pending: Reaction) {
+  return pending.square
+    ? passRun(c, pending, pending.square)
+    : kickoffRun(c, pending);
+}
+
 export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
   switch (pending.skill) {
+    case SkillType.TAUNT:
+      return taunts(c, pending);
     case SkillType.SHADOWING:
       return shadows(c, pending);
     case SkillType.PILE_DRIVER:
@@ -278,9 +328,7 @@ export function reactionAnswer(c: Context, pending: Reaction): boolean | null {
     case SkillType.TRICKSTER:
       return slips(c, pending);
     case SkillType.ON_THE_BALL:
-      return pending.square
-        ? passRun(c, pending, pending.square)
-        : kickoffRun(c, pending);
+      return onTheBall(c, pending);
     case SkillType.BULLSEYE:
       return pending.scatter ? rerollsScatter(pending.scatter) : null;
     default:

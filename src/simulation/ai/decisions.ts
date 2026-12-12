@@ -5,6 +5,7 @@ import { type Candidate } from "../candidates";
 import {
   type Board,
   type FieldPlayer,
+  carriedBy,
   carrierOf,
   distance,
   focusBall,
@@ -49,6 +50,7 @@ import { foulAssistChoice, interceptionChoice } from "./actionChoices";
 import { oneOffReaction } from "./measureChoices";
 import { type Valuer } from "./playerWorth";
 import { proPick } from "./proReroll";
+import { frenzyPrice } from "./frenzy";
 
 const USE_REROLL = "use-reroll";
 
@@ -195,21 +197,33 @@ function pushChoice({
   candidates,
   price,
 }: PushArgs): number | null {
-  const defender = board.gs.getPlayerById(pending.defenderId);
-  const from = defender?.gridPosition;
-  const pushingThem = defender?.teamId !== board.us;
+  const defender = board.everyone.find((p) => p.id === pending.defenderId);
+  if (!defender) return null;
+  const from = defender.gridPosition;
+  const pushingThem = defender.teamId !== board.us;
+  const scoring =
+    standing(defender) &&
+    carriedBy(board, defender) &&
+    staysUp(board, pending, defender);
+  const frenzy =
+    price && pending.afterPush === "frenzy"
+      ? frenzyPrice(price(), pending.attackerId, defender)
+      : () => 0;
   const marking = markingPrice(board, pending, price);
   const pinned = pinPrice(board, pending, price);
   return best(candidates, (c) => {
     const command = c.commands[0];
-    if (command.type !== "choose-push-direction" || !from) return;
+    if (command.type !== "choose-push-direction") return;
     const square = { x: command.x, y: command.y };
     const landing = pushLandingAt(from, square);
     if (landing !== "pitch") return pushingThem ? OFF_PITCH_PUSH[landing] : NaN;
+    if (scoring && toGoal(board, square, defender.teamId) === 0)
+      return pushingThem ? -Number.MAX_VALUE : Number.MAX_VALUE;
     const wide = wideness(board, square) * 2;
-    return pushingThem
+    const value = pushingThem
       ? wide - marking(square) + pinned(square)
       : -wide - board.marks.getUint8(key(square));
+    return value + frenzy(square);
   });
 }
 
@@ -232,6 +246,7 @@ function staysUp(
   pending: PendingOf<"push-direction">,
   defender: FieldPlayer
 ) {
+  if (pending.afterPush) return pending.afterPush !== "down";
   if (pending.resultType === "push") return true;
   const attacker = board.everyone.find((p) => p.id === pending.attackerId);
   return (
@@ -290,21 +305,30 @@ function keepsFood(board: Board, attacker: FieldPlayer | undefined): boolean {
   );
 }
 
+function carrierFollows(board: Board, attacker: FieldPlayer, to: Square): boolean {
+  if (toGoal(board, to, attacker.teamId) !== 0) return false;
+  const active = board.gs.getState().activePlayer;
+  if (active?.id !== attacker.id || !active.bloodlustUnsated) return true;
+  return hasBiteSupport(board, attacker, to);
+}
+
 function followUpChoice(
   board: Board,
+  pending: PendingOf<"follow-up">,
   candidates: readonly Candidate[]
 ): number | null {
   const carrier = carrierOf(board);
-  const active = board.gs.getState().activePlayer;
-  const attacker = board.everyone.find((player) => player.id === active?.id);
-  const holding = carrier && carrier.id === attacker?.id;
+  const attacker = board.everyone.find((p) => p.id === pending.attackerId);
   const corner =
     carrier &&
     attacker &&
     carrier.teamId === board.us &&
     carrier.id !== attacker.id &&
     distance(carrier.gridPosition, attacker.gridPosition) === 1;
-  const follow = !holding && !corner && !keepsFood(board, attacker);
+  const follow =
+    attacker && carriedBy(board, attacker)
+      ? carrierFollows(board, attacker, pending.targetSquare)
+      : !corner && !keepsFood(board, attacker);
   return first(
     candidates,
     (c) =>
@@ -554,7 +578,7 @@ export function decide(args: DecideArgs): number | null {
     case "push-direction":
       return pushChoice({ board, pending, candidates, price });
     case "follow-up":
-      return followUpChoice(board, candidates);
+      return followUpChoice(board, pending, candidates);
     case "touchback":
       return touchbackChoice(board, candidates);
     case "bite-target":

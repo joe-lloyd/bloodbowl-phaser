@@ -54,6 +54,7 @@ export interface ReactionDecisionRequest {
 
   prompt: string;
   opponentId?: string;
+  afterPush?: "down" | "standing";
   square?: { x: number; y: number };
   scatter?: ScatterChoice;
 }

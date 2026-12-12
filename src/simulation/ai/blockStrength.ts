@@ -1,10 +1,22 @@
 import { D6_CAP } from "../../game/skills/rules/DauntlessRule";
 import { hasSkillInEffect } from "../../game/skills/skillInEffect";
-import { blockDiceForStrength } from "../../game/validators/BlockValidator";
+import {
+  BlockValidator,
+  blockDiceForStrength,
+} from "../../game/validators/BlockValidator";
 import type { BlockAnalysis } from "../../types/Actions";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { type BlockOdds, type Chance, blockOdds, d6 } from "./chance";
-import type { BlockFaces, Matchup } from "./wrestle";
+import {
+  type BlockOdds,
+  type Chance,
+  blockOdds,
+  d6,
+  teamRerollWorks,
+} from "./chance";
+import { blockFaces, type BlockFaces, type Matchup } from "./wrestle";
+import type { Board } from "./board";
+
+const validator = new BlockValidator();
 
 type Strength = Pick<BlockAnalysis, "attackerST" | "defenderST">;
 
@@ -71,4 +83,25 @@ export function expectedBlock(
     attackerDown += chance * result.attackerDown;
   }
   return { knockdown, strip, attackerDown };
+}
+
+export function projectedBlock(
+  board: Board,
+  matchup: Matchup,
+  stage: "declared" | "relocated" = "declared"
+): BlockOdds {
+  const { attacker, defender } = matchup;
+  const analysis = validator.analyzeBlock({
+    attacker,
+    defender,
+    allPlayers: board.everyone,
+    activeTeamId: attacker.teamId,
+  });
+  return expectedBlock({
+    pools: blockPools(matchup, analysis, stage),
+    reroll: board.gs.getRerollArbiter().teamRerollAvailable(attacker.teamId)
+      ? teamRerollWorks(attacker)
+      : 0,
+    faces: blockFaces(board, matchup),
+  });
 }
