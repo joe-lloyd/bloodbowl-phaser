@@ -3398,12 +3398,6 @@
     "max-params": {
       "count": 1
     },
-    "no-empty-function": {
-      "count": 1
-    },
-    "no-restricted-properties": {
-      "count": 1
-    },
     "sonarjs/no-duplicate-string": {
       "count": 1
     },

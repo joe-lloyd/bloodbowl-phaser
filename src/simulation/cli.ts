@@ -3,7 +3,9 @@ import * as os from "node:os";
 import path from "node:path";
 import { RosterName } from "../types/Team";
 import { type CoachName, fail } from "./commands/shared";
-import { type RunOptions, batchWorker, runBatch } from "./commands/run";
+import { runBatch } from "./commands/run";
+import type { RunOptions } from "./commands/matchRunner";
+import { quietEngine } from "../boundary/simulationLog";
 import { replay } from "./commands/replay";
 import { type BenchOptions, benchWorker, runBench } from "./commands/bench";
 import { type TuneOptions, runTune, tuneWorker } from "./commands/tune";
@@ -313,28 +315,10 @@ function parseFourSeatOptions(argv: string[]): FourSeatOptions {
   return options;
 }
 
-const engineLog = { errors: 0 };
-const quiet = () => {};
-console.log = quiet;
-console.info = quiet;
-console.debug = quiet;
-console.warn = quiet;
-const stderrError = console.error.bind(console);
-console.error = (...args: unknown[]) => {
-  engineLog.errors++;
-  if (process.env["SIM_VERBOSE"]) stderrError(...args);
-};
-process.on("exit", () => {
-  if (engineLog.errors > 0) {
-    process.stderr.write(
-      `The engine logged ${String(engineLog.errors)} console errors (set SIM_VERBOSE=1 to see them).\n`
-    );
-  }
-});
+quietEngine();
 
 const [mode, ...rest] = process.argv.slice(2);
 const MODES = new Map<string, () => Promise<number>>([
-  ["batch-worker", batchWorker],
   ["replay", () => replay(rest)],
   ["bench", () => runBench(parseBenchOptions(rest))],
   ["bench-worker", () => benchWorker(rest)],

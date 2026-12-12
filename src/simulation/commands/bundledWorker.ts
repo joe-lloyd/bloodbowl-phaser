@@ -14,16 +14,15 @@ export async function batchProcesses(
   try {
     await build({
       ...NODE_BUILD,
-      entryPoints: [fileURLToPath(new URL("../cli.ts", import.meta.url))],
+      entryPoints: [fileURLToPath(new URL("batchWorker.ts", import.meta.url))],
       outfile: entry,
-      external: ["esbuild"],
     });
     copyFileSync(
       new URL("../viewer.html", import.meta.url),
       path.join(directory, "viewer.html")
     );
     await forkWorkers(
-      { entry, args: ["batch-worker"], execArgv: ["--single-threaded-gc"], count },
+      { entry, args: [], execArgv: ["--single-threaded-gc"], count },
       attach
     );
   } finally {
