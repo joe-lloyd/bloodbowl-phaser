@@ -1,4 +1,5 @@
 import React, { forwardRef } from "react";
+import { InsideMenuShell } from "./pageFrame";
 import { Title } from "./HudTitle";
 import { cx, toneText, type HudTone } from "./hudTone";
 
@@ -103,6 +104,7 @@ export function HudTabs<Id extends string>({
   value: Id;
   onChange: (id: Id) => void;
 }) {
+  const menu = React.useContext(InsideMenuShell);
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const index = tabs.findIndex((tab) => tab.id === value);
     const last = tabs.length - 1;
@@ -129,7 +131,10 @@ export function HudTabs<Id extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className="inline-flex shrink-0 overflow-hidden rounded-hud border border-white/15 bg-black/35"
+      className={menu
+        ? "mn-tabs"
+        : "inline-flex shrink-0 overflow-hidden rounded-hud border border-white/15 bg-black/35"
+      }
     >
       {tabs.map((tab) => {
         const selected = tab.id === value;
@@ -145,7 +150,7 @@ export function HudTabs<Id extends string>({
             onClick={() => {
               onChange(tab.id);
             }}
-            className={cx(
+            className={menu ? undefined : cx(
               "inline-flex min-h-[24px] items-center gap-1.5 px-2.5 font-hud-label text-hud-sm font-bold uppercase leading-none tracking-[0.08em] transition-colors duration-150 ease-bb",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-hud-gold",
               selected

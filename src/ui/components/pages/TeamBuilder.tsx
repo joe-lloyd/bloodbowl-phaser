@@ -18,7 +18,8 @@ import {
 import { chooseVeteran } from "../../../game/rules/veteran";
 import { teamDraftRules } from "../../../game/rules/draftRules";
 import { withDraftGameType } from "../../../game/rules/gameTypeChange";
-import { GameTypeSelector } from "../common/GameTypeSelector";
+import { type GameType } from "../../../game/variants/gameTypes";
+import { type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import {
   captainVacancyCandidates,
   chooseTeamCaptain,
@@ -37,7 +38,6 @@ import {
   Notice,
   PageHeader,
   PageShell,
-  Section,
 } from "../componentWarehouse/HudKit";
 import { AvailableHires } from "../TeamBuilder/AvailableHires";
 import { AdvancementModePanel } from "../TeamBuilder/AdvancementModePanel";
@@ -63,7 +63,7 @@ import {
   stepsBeforeExpensiveMistakes,
 } from "../../../game/rules/expensiveMistakes";
 import { RNGService } from "../../../services/rng/RNGService";
-import { RosterPicker } from "../TeamBuilder/RosterPicker";
+import { NewTeamPicker } from "../TeamBuilder/RosterPicker";
 import { PlayedGames } from "../TeamManagement/PlayedGames";
 import {
   isTeamSaving,
@@ -327,10 +327,16 @@ export function TeamBuilder() {
     setTeam(freshTeam(race, selectedColor, team));
   };
 
-  const handleFirstRoster = (race: RosterName) => {
+  const handleFirstRoster = (
+    race: RosterName,
+    gameType: GameType,
+    ruleset: SevensRuleset
+  ) => {
     if (!team) return;
+    const draft = freshTeam(race, selectedColor, withDraftGameType(team, gameType));
+    if (gameType === "sevens") draft.draftRuleset = ruleset;
     setSelectedRace(race);
-    setTeam(freshTeam(race, selectedColor, team));
+    setTeam(draft);
     setRosterChosen(true);
   };
 
@@ -556,30 +562,7 @@ export function TeamBuilder() {
   }
 
   if (!rosterChosen) {
-    return (
-      <PageShell
-        actionBar={
-          <HudButton variant="ghost" onClick={handleBack}>
-            Cancel
-          </HudButton>
-        }
-      >
-        <PageHeader
-          title="CHOOSE YOUR TEAM"
-        />
-        <Section title="Game type">
-          <GameTypeSelector
-            {...(team.gameType === undefined ? {} : { value: team.gameType })}
-            onChange={(gameType) => {
-              setTeam(withDraftGameType(team, gameType));
-            }}
-          />
-        </Section>
-        <Section title="Rosters">
-          <RosterPicker onChoose={handleFirstRoster} />
-        </Section>
-      </PageShell>
-    );
+    return <NewTeamPicker onChoose={handleFirstRoster} onCancel={handleBack} />;
   }
 
   const roster = getRosterByRosterName(selectedRace);
