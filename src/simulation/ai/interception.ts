@@ -1,30 +1,40 @@
 import { interceptTarget } from "../../game/rules/rollPreview";
+import { SkillType, hasSkill } from "../../types/Skills";
 import type { Context } from "./activationContext";
-import { type Square, distance, standing } from "./board";
+import type { FieldPlayer, Square } from "./board";
 import { d6 } from "./chance";
 
-function offLine(p: Square, a: Square, b: Square): number {
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  const length = dx * dx + dy * dy;
-  const t = length
-    ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length))
-    : 0;
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
-
-export function notIntercepted(c: Context, from: Square, to: Square): number {
-  const { board } = c;
-
-  return board.theirs
-    .filter(
-      (o) =>
-        standing(o) &&
-        offLine(o.gridPosition, from, to) <= 1 &&
-        distance(o.gridPosition, from) > 0
+export function notIntercepted(
+  { board }: Context,
+  thrower: FieldPlayer,
+  target: Square
+): number {
+  const { gs, theirs } = board;
+  const eligible = gs.getPassController().checkInterceptions({
+    from: thrower.gridPosition,
+    target,
+    opponents: theirs,
+    isAccurate: true,
+  });
+  if (eligible.length === 0) return 1;
+  const clouds = hasSkill(thrower.skills, SkillType.CLOUD_BURSTER);
+  const best = new Map<string, number>();
+  for (const { playerId, modifier } of eligible) {
+    const player = theirs.find((p) => p.id === playerId);
+    if (
+      !player ||
+      (clouds && !hasSkill(player.skills, SkillType.VERY_LONG_LEGS))
     )
-    .reduce(
-      (p, o) =>
-        p * (1 - d6(interceptTarget(o, -3, board.ours, board.gs.getState()))),
-      1
+      continue;
+    const markers = board.everyone
+      .filter((p) => p.teamId !== player.teamId)
+      .map((p) => (p.id === thrower.id ? thrower : p));
+    const chance = d6(
+      interceptTarget(player, modifier, markers, gs.getState())
     );
+    best.set(player.teamId, Math.max(best.get(player.teamId) ?? 0, chance));
+  }
+  let through = 1;
+  for (const risk of best.values()) through *= 1 - risk;
+  return through;
 }

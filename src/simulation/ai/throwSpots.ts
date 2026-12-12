@@ -93,7 +93,7 @@ function spotFor(args: SpotArgs, route: Route | null): ThrowSpot | null {
     route,
     throwRoll: setPiece ? SET_PIECE_ROLL : odds.target,
     strays: setPiece ? IMPOSSIBLE : odds.strays,
-    intercepted: notIntercepted(c, from, aim),
+    intercepted: notIntercepted(c, thrower, aim),
   };
 }
 

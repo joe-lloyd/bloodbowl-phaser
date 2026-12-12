@@ -126,6 +126,7 @@ function ballAndChainSteps({ player, at, action, step }: StepContext): void {
 
 const STANDS_TO_ACT = new Set<StepContext["action"]>([
   "move",
+  "block",
   "blitz",
   "gaze",
 ]);

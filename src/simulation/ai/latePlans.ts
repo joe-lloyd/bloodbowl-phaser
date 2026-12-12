@@ -1,11 +1,13 @@
+import { hasSkillInEffect } from "../../game/skills/skillInEffect";
+import { blockPools, expectedBlock } from "./blockStrength";
 import { type FieldPlayer as Player } from "./board";
-import { blockFaces } from "./wrestle";
+import { type Matchup, blockFaces, hates, stripsOnPush } from "./wrestle";
 import { hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { playerValue } from "../../types/Team";
 import { rushAllowance } from "../../game/skills/movement";
 import { BlockValidator } from "../../game/validators/BlockValidator";
-import { blockOdds, casualtyChance, d6, fallCasualtyChance } from "./chance";
+import { casualtyChance, d6, fallCasualtyChance } from "./chance";
 import {
   type Board,
   type Square,
@@ -125,21 +127,46 @@ function rushChance(board: Board, player: Player): number {
   return d6(rushTarget(board, player));
 }
 
+function loosePerDie(matchup: Matchup): number {
+  const { attacker, defender, blitz } = matchup;
+  const strips = stripsOnPush(matchup);
+  const stumble =
+    strips ||
+    !hasSkillInEffect(defender, SkillType.DODGE) ||
+    hasSkill(attacker.skills, SkillType.TACKLE);
+  const both =
+    blitz && hasSkill(attacker.skills, SkillType.JUGGERNAUT)
+      ? strips
+      : !hasSkillInEffect(defender, SkillType.BLOCK) ||
+        hasSkill(attacker.skills, SkillType.WRESTLE);
+  return (1 + Number(stumble) + Number(both) + 2 * Number(strips)) / 6;
+}
+
+function lossRisk(
+  matchup: Matchup,
+  pools: ReturnType<typeof blockPools>
+): number {
+  const perDie = loosePerDie(matchup);
+  const hatred = hates(matchup);
+  let risk = 0;
+  for (const { dice, attackerPicks, chance } of pools) {
+    const miss = 1 - perDie;
+    const loose = attackerPicks ? 1 - miss ** dice : perDie ** dice;
+    const rescued = attackerPicks
+      ? (miss ** dice - (miss - 1 / 6) ** dice) * perDie
+      : (dice * perDie ** dice) / 6;
+    risk += chance * (loose + (hatred ? rescued : 0));
+  }
+  return risk;
+}
+
 export function markRisk(c: Context, carrier: Player, at: Square): number {
   const { board } = c;
   if (board.marks.getUint8(key(at)) === 0) return 0;
-  const has = (s: SkillType) => hasSkill(carrier.skills, s);
   let marks = 0;
-  for (const { opponent, hit } of adjacentBlocks(board, carrier, at)) {
-    const theirs = (s: SkillType) => hasSkill(opponent.skills, s);
-
-    const dodges = has(SkillType.DODGE) && !theirs(SkillType.TACKLE);
-    const blocks = has(SkillType.BLOCK) && !theirs(SkillType.WRESTLE);
-    const perDie = (1 + (dodges ? 0 : 1) + (blocks ? 0 : 1)) / 6;
-    const down = hit.isUphill
-      ? perDie ** hit.diceCount
-      : 1 - (1 - perDie) ** hit.diceCount;
-    marks += down / 0.5;
+  for (const { opponent, hit, moved } of adjacentBlocks(board, carrier, at)) {
+    const matchup = { attacker: opponent, defender: moved };
+    marks += lossRisk(matchup, blockPools(matchup, hit)) / 0.5;
   }
   return marks;
 }
@@ -152,14 +179,20 @@ const blitzersOn = (board: Board, at: Square) =>
       distance(o.gridPosition, at) <= nextTurnReach(o) + 1
   );
 
-function blitzDown(holder: Player): number {
-  const has = (skill: SkillType) => Number(hasSkill(holder.skills, skill));
-  return (3 - has(SkillType.DODGE) - has(SkillType.BLOCK)) / 6;
+function blitzLoss(holder: Player, blitzer: Player): number {
+  const matchup = { attacker: blitzer, defender: holder, blitz: true };
+  const pools = blockPools(matchup, {
+    attackerST: blitzer.stats.ST,
+    defenderST: holder.stats.ST,
+  });
+  return lossRisk(matchup, pools);
 }
 
 export function stripChance(c: Context, holder: Player, at: Square): number {
   const marked = Math.min(1, markRisk(c, holder, at) / 2);
-  const blitz = blitzersOn(c.board, at).length > 0 ? blitzDown(holder) : 0;
+  let blitz = 0;
+  for (const blitzer of blitzersOn(c.board, at))
+    blitz = Math.max(blitz, blitzLoss(holder, blitzer));
   return 1 - (1 - marked) * (1 - blitz);
 }
 
@@ -171,7 +204,9 @@ export function loneBlitzerStrip(
   const at = holder.gridPosition;
   const [only, ...more] = blitzersOn(c.board, at);
   if (only?.id !== blitzer.id || more.length > 0) return 0;
-  return (1 - Math.min(1, markRisk(c, holder, at) / 2)) * blitzDown(holder);
+  return (
+    (1 - Math.min(1, markRisk(c, holder, at) / 2)) * blitzLoss(holder, blitzer)
+  );
 }
 
 const worstHits = memoOn<number>();
@@ -191,15 +226,11 @@ export function exposureCost(c: Context, player: Player, at: Square): number {
 function worstHit(board: Board, player: Player, at: Square): number {
   let worst = 0;
   for (const { opponent, hit, moved } of adjacentBlocks(board, player, at)) {
-    const odds = blockOdds({
-      dice: hit.diceCount,
-      attackerPicks: !hit.isUphill,
+    const matchup = { attacker: opponent, defender: moved, blitz: true };
+    const odds = expectedBlock({
+      pools: blockPools(matchup, hit),
       reroll: 0,
-      faces: blockFaces(board, {
-        attacker: opponent,
-        defender: moved,
-        blitz: true,
-      }),
+      faces: blockFaces(board, matchup),
     });
     worst = Math.max(worst, odds.knockdown * casualtyChance(opponent, moved));
   }

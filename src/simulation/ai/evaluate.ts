@@ -26,6 +26,7 @@ import {
   HAND_OVER_WEIGHTS,
 } from "./evaluationWeights";
 import { type Clock, goneWorth } from "./squads";
+import { nextTurnReach } from "./latePlans";
 import { pinHold } from "./chompPin";
 
 export const FEATURES = [
@@ -113,7 +114,7 @@ const meanOverRivals = (board: Board, count: (team: Team) => number) =>
   board.rivals.length;
 
 const inReach = (board: Board, carrier: FieldPlayer, dist: number) =>
-  Number(dist <= carrier.stats.MA + 2) * (1 - pinHold(board, carrier));
+  Number(dist <= nextTurnReach(carrier)) * (1 - pinHold(board, carrier));
 
 function ourCarrierFeatures(
   board: Board,

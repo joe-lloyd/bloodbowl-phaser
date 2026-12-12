@@ -267,6 +267,7 @@ function chainFrom(rolls: readonly RollTarget[], { has, works, team }: Rerolls):
 }
 
 export interface BlockOdds {
+  strip: Chance;
   knockdown: Chance;
 
   attackerDown: Chance;
@@ -289,6 +290,7 @@ export function blockOdds({
   const picked = pickedFaceOdds(faces, dice, attackerPicks);
   const { knockdown, attackerDown } = picked;
   return {
+    strip: picked.strip * (1 + reroll * attackerDown),
     knockdown: knockdown + reroll * (attackerDown * knockdown - picked.both),
     attackerDown: attackerDown * (1 - reroll * (1 - attackerDown)),
   };

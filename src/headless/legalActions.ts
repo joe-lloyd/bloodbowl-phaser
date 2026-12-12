@@ -225,6 +225,7 @@ function declarableActions({
   if (player.status === PlayerStatus.PRONE) {
     return allowed([
       ["move", availability.move || availability.standUp],
+      ["block", availability.block],
       ["blitz", canBlitz],
       ["foul", canFoul],
 

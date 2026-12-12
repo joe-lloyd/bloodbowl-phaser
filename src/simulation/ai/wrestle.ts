@@ -1,3 +1,5 @@
+import { hasSkillInEffect } from "../../game/skills/skillInEffect";
+import { matchesKeyword } from "../../game/skills/rules/keywords";
 import { type Player, PlayerCondition, hasCondition } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import {
@@ -41,7 +43,7 @@ export function takesWrestle(
   defender: Player
 ): boolean {
   const aBlock = has(attacker, SkillType.BLOCK);
-  const dBlock = has(defender, SkillType.BLOCK);
+  const dBlock = hasSkillInEffect(defender, SkillType.BLOCK);
   return (
     has(attacker, SkillType.WRESTLE) &&
     (!aBlock || dBlock) &&
@@ -55,7 +57,7 @@ export function defenderWrestles(attacker: Player, defender: Player): boolean {
     has(defender, SkillType.WRESTLE) &&
     !hasCondition(defender, PlayerCondition.DISTRACTED) &&
     has(attacker, SkillType.BLOCK) &&
-    !has(defender, SkillType.BLOCK)
+    !hasSkillInEffect(defender, SkillType.BLOCK)
   );
 }
 
@@ -63,6 +65,8 @@ interface BlockFace {
   rank: number;
   knockdown: number;
   attackerDown: boolean;
+  strip?: number;
+  rerollSkull?: boolean;
 }
 
 export type BlockFaces = Record<BlockResultType, BlockFace>;
@@ -73,11 +77,29 @@ export interface Matchup {
   blitz?: boolean;
 }
 
+export function stripsOnPush(matchup: Matchup): boolean {
+  const { attacker, defender } = matchup;
+  return (
+    has(attacker, SkillType.STRIP_BALL) &&
+    !hasSkillInEffect(defender, SkillType.SURE_HANDS) &&
+    !hasSkillInEffect(defender, SkillType.MONSTROUS_MOUTH) &&
+    !immovable(matchup)
+  );
+}
+
+export function hates({ attacker, defender }: Matchup): boolean {
+  const skill = attacker.skills.find((s) => s.type === SkillType.HATRED);
+  return skill !== undefined && matchesKeyword(defender, skill.parameter);
+}
+
 export function blockFaces(board: Board, matchup: Matchup): BlockFaces {
   const { attacker, defender } = matchup;
   const dodges =
-    has(defender, SkillType.DODGE) && !has(attacker, SkillType.TACKLE);
+    hasSkillInEffect(defender, SkillType.DODGE) &&
+    !has(attacker, SkillType.TACKLE);
   const pushed = pushFace(pinnedLanding(board, matchup));
+  if (stripsOnPush(matchup) && carrierOf(board)?.id === defender.id)
+    pushed.strip = 1 - pushed.knockdown;
   return {
     pow: { rank: 5, knockdown: 1, attackerDown: false },
     "pow-dodge": dodges
@@ -85,7 +107,12 @@ export function blockFaces(board: Board, matchup: Matchup): BlockFaces {
       : { rank: 4.5, knockdown: 1, attackerDown: false },
     push: pushed,
     "both-down": bothDownFace(board, matchup, pushed),
-    skull: { rank: 0, knockdown: 0, attackerDown: true },
+    skull: {
+      rank: 0,
+      knockdown: 0,
+      attackerDown: true,
+      rerollSkull: hates(matchup),
+    },
   };
 }
 
@@ -132,7 +159,7 @@ function bothDownFace(
   }
   if (juggernaut) return pushed;
   const aBlock = has(attacker, SkillType.BLOCK);
-  const dBlock = has(defender, SkillType.BLOCK);
+  const dBlock = hasSkillInEffect(defender, SkillType.BLOCK);
   return {
     rank: bothDownRank(aBlock, dBlock),
     knockdown: Number(!dBlock),
@@ -207,31 +234,68 @@ export const DIE_FACES = [1, 2, 3, 4, 5, 6].map(
   (roll) => BlockResolutionService.mapRollToResult(roll).type
 );
 
+interface Roll {
+  types: BlockResultType[];
+  weight: number;
+}
+
+const rolls = new Map<number, Roll[]>();
+
+export function diceOutcomes(dice: number, faces: BlockFaces): readonly Roll[] {
+  const hatred = faces.skull.rerollSkull;
+  const count = Math.max(1, dice);
+  const id = hatred ? -count : count;
+  const known = rolls.get(id);
+  if (known) return known;
+  let outcomes: BlockResultType[][] = [[]];
+  for (let i = 0; i < count; i++)
+    outcomes = outcomes.flatMap((rolled) =>
+      DIE_FACES.map((face) => [...rolled, face])
+    );
+  const weight = 1 / outcomes.length;
+  const result = outcomes.flatMap((types) => {
+    const index = hatred ? types.indexOf("skull") : -1;
+    if (index < 0) return { types, weight };
+    return DIE_FACES.map((face) => ({
+      types: types.map((type, i) => (i === index ? face : type)),
+      weight: weight / DIE_FACES.length,
+    }));
+  });
+  rolls.set(id, result);
+  return result;
+}
+
+export function keptType(
+  types: readonly BlockResultType[],
+  rank: (type: BlockResultType) => number,
+  attackerPicks: boolean
+): BlockResultType | null {
+  let kept: BlockResultType | null = null;
+  for (const type of types) {
+    const better = attackerPicks
+      ? kept === null || rank(type) > rank(kept)
+      : kept === null || rank(type) < rank(kept);
+    if (better) kept = type;
+  }
+  return kept;
+}
+
 export function pickedFaceOdds(
   faces: BlockFaces,
   dice: number,
   attackerPicks: boolean
-): { knockdown: number; attackerDown: number; both: number } {
-  const rolled = DIE_FACES.map((type) => faces[type]);
-  const odds = { knockdown: 0, attackerDown: 0, both: 0 };
-  const tally = (face: BlockFace, weight: number) => {
-    odds.knockdown += weight * face.knockdown;
-    if (!face.attackerDown) return;
+) {
+  const rank = (type: BlockResultType) => faces[type].rank;
+  const odds = { knockdown: 0, strip: 0, attackerDown: 0, both: 0 };
+  for (const { types, weight } of diceOutcomes(dice, faces)) {
+    const kept = keptType(types, rank, attackerPicks);
+    if (!kept) continue;
+    const chosen = faces[kept];
+    odds.knockdown += weight * chosen.knockdown;
+    odds.strip += weight * (chosen.strip ?? 0);
+    if (!chosen.attackerDown) continue;
     odds.attackerDown += weight;
-    odds.both += weight * face.knockdown;
-  };
-  const visit = (left: number, chosen: BlockFace | null, weight: number) => {
-    if (left === 0) {
-      if (chosen) tally(chosen, weight);
-      return;
-    }
-    for (const face of rolled) {
-      const better =
-        !chosen ||
-        (attackerPicks ? face.rank > chosen.rank : face.rank < chosen.rank);
-      visit(left - 1, better ? face : chosen, weight / rolled.length);
-    }
-  };
-  visit(Math.max(1, dice), null, 1);
+    odds.both += weight * chosen.knockdown;
+  }
   return odds;
 }

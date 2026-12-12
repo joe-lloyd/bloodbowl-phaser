@@ -1,10 +1,8 @@
 import { type FieldPlayer as Player } from "./board";
 
-import {
-  BlockValidator,
-  blockDiceForStrength,
-} from "../../game/validators/BlockValidator";
-import { D6_CAP } from "../../game/skills/rules/DauntlessRule";
+import { PlayerStatus } from "../../types/Player";
+import { BlockValidator } from "../../game/validators/BlockValidator";
+import { type BlockRoll, blockPools, expectedBlock } from "./blockStrength";
 import {
   type Board,
   type Square,
@@ -19,7 +17,6 @@ import {
 } from "./board";
 import {
   type BlockOdds,
-  type Chance,
   blockOdds,
   casualtyChance,
   d6,
@@ -32,7 +29,7 @@ import { blockFaces } from "./wrestle";
 import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
-import { injuryRiskValue, scoresNextTurn } from "./latePlans";
+import { injuryRiskValue, nextTurnReach, scoresNextTurn } from "./latePlans";
 import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 import { pinBroken } from "./chompPin";
@@ -59,7 +56,7 @@ function ourCarrierBonus({
   const ahead = toGoal(board, from) - toGoal(board, at);
   const lane =
     ahead > 0 &&
-    ahead <= carrier.stats.MA + 2 &&
+    ahead <= nextTurnReach(carrier) &&
     acrossGap(board, at, from) <= 2;
   return (near <= 2 ? w.knockdown : 0) + (lane ? w.lane : 0);
 }
@@ -78,6 +75,9 @@ export const targetValue = (
   attacker: Player,
   target: Player
 ): number => downValue(c, target, casualtyChance(attacker, target));
+
+export const hitValue = (c: Context, odds: BlockOdds, down: number): number =>
+  odds.knockdown * down + odds.strip * c.w.ballLoss;
 
 export function struckValue(c: Context, victim: Player, hurt: number): number {
   if (victim.teamId === c.board.us) {
@@ -124,23 +124,10 @@ interface BlockFromArgs {
 
 type BlockDice = Parameters<typeof blockOdds>[0];
 
-interface Weighted<T> {
-  value: T;
-  chance: Chance;
-}
-
-const diceMemo = memoOn<readonly Weighted<BlockDice>[]>();
+const diceMemo = memoOn<BlockRoll>();
 
 const helperKey = (helper: BlockFromArgs["helper"]) =>
   helper ? `${String(serialOf(helper.player))}@${String(key(helper.at))}` : "-";
-
-const mixed = (parts: readonly Weighted<BlockOdds>[]): BlockOdds => ({
-  knockdown: parts.reduce((sum, p) => sum + p.chance * p.value.knockdown, 0),
-  attackerDown: parts.reduce(
-    (sum, p) => sum + p.chance * p.value.attackerDown,
-    0
-  ),
-});
 
 const brawlerOdds =
   (c: Context, attacker: Player, target: Player) =>
@@ -150,6 +137,7 @@ const brawlerOdds =
       worth: {
         ...dice,
         gain: targetValue(c, attacker, target),
+        stripGain: c.w.ballLoss,
         loss: c.turnover + c.w.ownDown,
       },
     });
@@ -165,41 +153,7 @@ export function blockFrom(args: BlockFromArgs): BlockOdds {
     blitz || !brawls(c, attacker)
       ? blockOdds
       : brawlerOdds(c, attacker, target);
-  return mixed(
-    rolls.map(({ value, chance }) => ({ value: odds(value), chance }))
-  );
-}
-
-function dauntlessChance(attacker: Player, target: Player): Chance {
-  const gap = target.stats.ST - attacker.stats.ST;
-  if (!hasSkill(attacker.skills, SkillType.DAUNTLESS) || gap <= 0) return 0;
-  return target.stats.ST >= D6_CAP ? 0 : d6(gap + 1);
-}
-
-interface StrengthArgs {
-  attacker: Player;
-  target: Player;
-  blitz: boolean;
-  assisted: number;
-}
-
-function strengthRolls({
-  attacker,
-  target,
-  blitz,
-  assisted,
-}: StrengthArgs): Weighted<number>[] {
-  const horns = blitz && hasSkill(attacker.skills, SkillType.HORNS);
-  const strength = assisted + (horns ? 1 : 0);
-  const matched = dauntlessChance(attacker, target);
-  if (matched === 0) return [{ value: strength, chance: 1 }];
-  return [
-    { value: strength, chance: 1 - matched },
-    {
-      value: strength + target.stats.ST - attacker.stats.ST,
-      chance: matched,
-    },
-  ];
+  return expectedBlock(rolls, odds);
 }
 
 function blockDice({
@@ -209,7 +163,7 @@ function blockDice({
   from,
   helper,
   blitz = false,
-}: BlockFromArgs): Weighted<BlockDice>[] {
+}: BlockFromArgs): BlockRoll {
   const moved = { ...attacker, gridPosition: from };
   const players = c.board.everyone.map((p) => {
     if (p.id === attacker.id) return moved;
@@ -223,26 +177,12 @@ function blockDice({
   });
   const rerolls = c.teamReroll && carrierOf(c.board)?.id === target.id;
   const projected = helper ? projectBoard(c.board, [helper]) : c.board;
-  const shared = {
+  const matchup = { attacker: moved, defender: target, blitz };
+  return {
+    pools: blockPools(matchup, analysis),
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
-    faces: blockFaces(projected, { attacker: moved, defender: target, blitz }),
+    faces: blockFaces(projected, matchup),
   };
-  return strengthRolls({
-    attacker,
-    target,
-    blitz,
-    assisted: analysis.attackerST,
-  }).map(({ value, chance }) => {
-    const rolled = blockDiceForStrength(value, analysis.defenderST);
-    return {
-      value: {
-        dice: rolled.diceCount,
-        attackerPicks: !rolled.isUphill,
-        ...shared,
-      },
-      chance,
-    };
-  });
 }
 
 interface HitBack {
@@ -263,9 +203,17 @@ const brawls = (c: Context, attacker: Player) =>
   hasSkill(attacker.skills, SkillType.BRAWLER) &&
   c.board.gs.getRerollArbiter().onceAvailable(attacker, SkillType.BRAWLER);
 
+function readyToBlock(player: Player): number {
+  if (standing(player)) return 1;
+  if (player.status !== PlayerStatus.PRONE || !hasSkill(player.skills, SkillType.JUMP_UP))
+    return 0;
+  return d6(player.stats.AG - 1);
+}
+
 export function blockActivations(c: Context, player: Player): Activation[] {
   const { board, w } = c;
-  if (!standing(player)) return [];
+  const ready = readyToBlock(player);
+  if (!ready) return [];
   const out: Activation[] = [];
   for (const target of board.theirs) {
     if (
@@ -280,7 +228,7 @@ export function blockActivations(c: Context, player: Player): Activation[] {
       from: player.gridPosition,
     });
     const value =
-      odds.knockdown * targetValue(c, player, target) -
+      hitValue(c, odds, targetValue(c, player, target)) -
       odds.attackerDown * (c.turnover + w.ownDown) -
       (1 - odds.attackerDown) * pinBroken(c, player.gridPosition, target) -
       hurtHitting(c, {
@@ -294,8 +242,8 @@ export function blockActivations(c: Context, player: Player): Activation[] {
       player,
       action: "block",
       intent: { kind: "block", target },
-      tier: 1 - odds.attackerDown >= w.sureBlock ? "sure-block" : "risky",
-      value,
+      tier: 1 - ready * odds.attackerDown >= w.sureBlock ? "sure-block" : "risky",
+      value: ready * value,
       rolls: [],
     });
   }
@@ -415,7 +363,7 @@ function bestBlitz({
     const reach = blitzReach({ board: c.board, player, route });
     const chance = reach * (1 - odds.attackerDown);
     const value =
-      reach * odds.knockdown * targetValue(c, player, target) -
+      reach * hitValue(c, odds, targetValue(c, player, target)) -
       (1 - chance) * (c.turnover + w.ownDown) -
       chance * pinBroken(c, from, target) -
       hurtHitting(c, {
@@ -528,7 +476,8 @@ function assistRoute({
       blitz: hit.blitz,
     });
     const gain =
-      (odds.knockdown - before.knockdown) * w.carrierKnockdown +
+      hitValue(c, odds, w.carrierKnockdown) -
+      hitValue(c, before, w.carrierKnockdown) +
       (before.attackerDown - odds.attackerDown) * c.turnover;
     const price = gamble(c, route.chance, gain);
     if (price <= bestPrice) continue;
