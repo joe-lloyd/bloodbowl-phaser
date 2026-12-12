@@ -54,6 +54,8 @@ const sounds = (name: string, ...more: string[]): SampleUrls => [
   ...more.map((n) => `/assets/sounds/${n}.mp3`),
 ];
 
+export const ironDrive = (name: string) => `/assets/sounds/iron-drive/${name}.mp3`;
+
 const entry = (
   partial: Omit<SoundCatalogEntry, "durationMs"> &
     Partial<Pick<SoundCatalogEntry, "durationMs">>
@@ -65,7 +67,7 @@ const entry = (
 function roll(name: "diceRoll" | "twoDice" | "threeDice", count: number) {
   return entry({
     name,
-    samples: sounds(`dice-roll-${String(count)}`),
+    samples: [ironDrive(`dice-roll-${String(count)}`)],
     label: count === 1 ? "One die" : `${String(count)} dice`,
     priority: 10,
     minRetriggerMs: 150,
@@ -97,7 +99,7 @@ function cue(name: SoundName, label: string, gap: number) {
     name,
     label,
     samples:
-      name === "step" ? sounds("step-1", "step-2", "step-3") : sounds(name),
+      name === "step" ? sounds("step-1", "step-2", "step-3") : [ironDrive(name)],
     priority: 5,
     minRetriggerMs: gap,
     build: (ctx, dest) =>
@@ -246,7 +248,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   catch: entry({
     name: "catch",
-    samples: sounds("catch-1", "catch-2"),
+    samples: [ironDrive("catch-1"), ironDrive("catch-2")],
     label: "Catch",
     priority: 25,
     minRetriggerMs: 150,
@@ -272,7 +274,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   fumble: entry({
     name: "fumble",
-    samples: sounds("fumble"),
+    samples: [ironDrive("fumble")],
     label: "Fumble",
     priority: 40,
     minRetriggerMs: 300,
@@ -306,7 +308,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   turnoverWhistle: entry({
     name: "turnoverWhistle",
-    samples: sounds("whistle-short"),
+    samples: [ironDrive("whistle-short")],
     label: "Turnover",
     priority: 80,
     minRetriggerMs: 800,
@@ -332,7 +334,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   touchdown: entry({
     name: "touchdown",
-    samples: sounds("touchdown"),
+    samples: [ironDrive("touchdown")],
     label: "Touchdown",
     priority: 100,
     minRetriggerMs: 1500,
@@ -365,7 +367,7 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   }),
   koInjury: entry({
     name: "koInjury",
-    samples: sounds("ko-injury"),
+    samples: [ironDrive("ko-injury")],
     label: "KO / Injury",
     priority: 60,
     minRetriggerMs: 500,
@@ -458,9 +460,14 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
 
 export const CATALOG_ENTRIES: SoundCatalogEntry[] = Object.values(CATALOG);
 
-export const clacks = sounds("dice-clack-1", "dice-clack-2", "dice-clack-3");
+export const clacks: SampleUrls = [
+  ironDrive("dice-clack-1"),
+  ironDrive("dice-clack-2"),
+  ironDrive("dice-clack-3"),
+];
 export const SAMPLE_URLS = [
   ...CATALOG_ENTRIES.flatMap((item) => item.samples),
   ...clacks,
-  ...sounds("tap", "coin"),
+  ironDrive("tap"),
+  ironDrive("coin"),
 ];

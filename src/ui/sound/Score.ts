@@ -1,4 +1,5 @@
 import { loadAudio } from "../../boundary/audio";
+import { ironDrive } from "./catalog";
 import type { SoundSettings } from "./settings";
 
 const mixes = {
@@ -69,9 +70,7 @@ export class Score {
 
   private async layer(name: string, index: number) {
     const ctx = this.ctx;
-    const buffer = await loadAudio(ctx, `/assets/sounds/${name}.mp3`).catch(
-      () => null
-    );
+    const buffer = await loadAudio(ctx, ironDrive(name)).catch(() => null);
     if (!buffer || ctx.state === "closed") return;
     const track = ctx.createGain();
     track.gain.value = index === 0 ? mixes[this.scene][0] : 0;

@@ -1,6 +1,6 @@
 import { Score, type Scene } from "./Score";
 import { type PlaybackUnit, sample } from "./synth";
-import { SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
+import { ironDrive, SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
 import { outputGain, soundSettings } from "./settings";
 import { loadAudio } from "../../boundary/audio";
 
@@ -192,7 +192,7 @@ function button(event: MouseEvent) {
   )
     return;
   if (soundSettings.get().muted || location.pathname === "/music") return;
-  appSound.playSample("/assets/sounds/tap.mp3");
+  appSound.playSample(ironDrive("tap"));
 }
 
 export function mountAudio() {
