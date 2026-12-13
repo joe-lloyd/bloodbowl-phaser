@@ -81,6 +81,11 @@ do
   blender -b --factory-startup --python-exit-code 1 \
     --python scripts/sprites/grounds/ground.py -- "$venue" full "$out" || exit 1
   python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
+  if [ "$venue" = deathbowl ]; then
+    blender -b --factory-startup --python-exit-code 1 \
+      --python scripts/sprites/grounds/ground.py -- "$venue" distance "$out" || exit 1
+    python3 scripts/sprites/grounds/pack_distance.py "$out" "$venue" || exit 1
+  fi
   cp "$out/$venue/"*.webp "public/venues/$venue/"
 done
 ```
@@ -101,6 +106,45 @@ of the cross and a 26 by 3 strip behind its end line. The four strips turn
 around the pitch in a 29 by 29 square. The game defines their positions in
 `arenaDugoutStrips` in `src/game/presentation/venueSidelines.ts`.
 
+## Sevens and the view beyond the stands
+
+The six seeded Sevens grounds use the original Blender scene scripts archived
+on old-mac in `~/htmlify/bloodbowl/pitch-life-2026-12-12/source/`. Copy
+`pitch.py`, `grounds.py`, `crowd.py` and the six ground scripts from there
+to a trusted directory on the render machine. Pass its absolute path as
+`SEVENS_SOURCE`. The classic sandbox and offline stadium uses the repository's
+`stadium.py` geometry instead. All seven share the same grid and dugouts.
+
+The full render includes the streets, gardens or caverns around each ground.
+Sevens and Death Bowl also use a second camera framing for tall screens and
+zooming out. The distance pass keeps the centre of the original camera and
+covers four world pixels per texel, matching `DISTANCE_SCALE` in `Stadium.ts`.
+The packer blanks the covered middle to reduce download size and fades the
+outer edges to the canvas colour. Rebuild both passes together.
+
+```sh
+out="$PWD/bowl-renders"
+mkdir -p "$out"
+for venue in fair forge keep crypt bloom spire bloodbowl
+do
+  cp public/stadium/bloodbowl/meta.json "$out/$venue.json"
+  for pass in full distance
+  do
+    blender -b --factory-startup --python-exit-code 1 \
+      --python scripts/sprites/grounds/ground.py -- "$venue" "$pass" "$out" "$SEVENS_SOURCE" || exit 1
+  done
+  python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
+  python3 scripts/sprites/grounds/pack_distance.py "$out" "$venue" || exit 1
+  dest="public/stadium/grounds/$venue"
+  if [ "$venue" = bloodbowl ]; then dest=public/stadium/bloodbowl; fi
+  for layer in base home away distance
+  do
+    cp "$out/$venue/$layer.webp" "$dest/"
+  done
+done
+python3 scripts/sprites/sevens_card.py
+```
+
 ## Into the game
 
 ```sh
@@ -119,7 +163,7 @@ or a new ground render, rebuild both with
 `python3 scripts/sprites/sevens_card.py`. It uses the Fair ground; pass
 another ground's name, such as `keep`, to use that one.
 
-Pass `-` for the stadium folder to rebuild the players alone. A change that
+Pass `-` for the stadium folder to rebuild the players alone and preserve the Cycles ground and card. A change that
 moves frames, such as a pose that reaches higher, also changes the manifest:
 delete `spriteManifest.json` before building, so the new frames are not
 checked against the old ones.

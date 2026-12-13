@@ -18,7 +18,7 @@ it("can draw every installed Sevens ground with both team colours", () => {
   const installed = readdirSync("public/stadium/grounds").map((name) => `/stadium/grounds/${name}`);
   expect(new Set(paths)).toEqual(new Set(installed));
   for (const path of installed) {
-    expect(readdirSync(`public${path}`).sort()).toEqual(["away.webp", "base.webp", "home.webp"]);
+    expect(readdirSync(`public${path}`).sort()).toEqual(["away.webp", "base.webp", "distance.webp", "home.webp"]);
   }
 });
 

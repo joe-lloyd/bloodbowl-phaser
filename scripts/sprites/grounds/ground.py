@@ -4,16 +4,18 @@ from mathutils import Vector as V, Matrix
 from pathlib import Path
 import bpy
 root=Path(__file__).parent
-kind,quality,directory=sys.argv[sys.argv.index('--')+1:][:3]
-night=kind in ('deathbowl','gutter-sewer','street')
+kind,quality,directory,*inputs=sys.argv[sys.argv.index('--')+1:]
+sevens=kind in ('fair','keep','bloom','forge','crypt','spire','bloodbowl')
+night=kind in ('deathbowl','gutter-sewer','street','forge','crypt','spire')
 proof=quality=='proof'
 out=Path(directory)/kind
 out.mkdir(exist_ok=True)
-if quality not in ('proof','full'):raise ValueError(quality)
+distance=quality=='distance'
+if quality not in ('proof','full','distance'):raise ValueError(quality)
 arena=runpy.run_path(str(root.parent/'deathbowl.py'))
 vn=arena['vn']
 st=vn['st']
-layout=vn['load_layout'](out.parent/'layouts.json',kind)
+if not sevens:layout=vn['load_layout'](out.parent/'layouts.json',kind)
 meta=json.loads((out.parent/(kind+'.json')).read_text())
 size=meta['sizes']['lo']
 width,height=size['width'],size['height']
@@ -71,7 +73,9 @@ def light(p,power,c,r=1,kind='POINT'):
         l.angle=r
         ob.rotation_euler=(-V(p)).to_track_quat('-Z','Y').to_euler()
     else:l.shadow_soft_size=r
-light((-4,-5,9),2.36 if night else 5.2,(.65,.83,1) if night else (1,.83,.57),.10,'SUN')
+sun=2.36 if night else 5.2
+if sevens:sun=1.85 if night else 7
+light((-4,-5,9),sun,(.65,.83,1) if night else (1,.83,.57),.10,'SUN')
 light((6,5,4),.85 if night else 1.15,(.46,.65,1),.3,'SUN')
 def rgb(h):
     return tuple((v/255)**2.2 for v in bytes.fromhex(h))+(1,)
@@ -170,9 +174,17 @@ def bake():
             mod.harden_normals=True
 def run(file):
     exec((root/file).read_text(),globals())
-run('terraces.py')
-run('field.py')
-run('works.py' if kind.startswith('gutter') else kind+'.py')
+if sevens:
+    run('sevens.py')
+else:
+    run('terraces.py')
+    run('field.py')
+    run('works.py' if kind.startswith('gutter') else kind+'.py')
+if sevens or kind=='deathbowl':
+    bake()
+    data.clear()
+    frame()
+    run('surrounds.py')
 bake()
 print('geometry',sum(len(v) for v,f in data.values()),flush=True)
 def render(name):
@@ -193,9 +205,16 @@ if night:
     o=gr.nodes.new('NodeGroupOutput')
     gr.links.new(r.outputs[0],y.inputs[0])
     gr.links.new(y.outputs[0],o.inputs[0])
-if not proof:bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+'.blend')),compress=True)
+if distance:
+    cam.location+=cam.rotation_euler.to_matrix()@V((0,0,320))
+    cam.data.clip_end=1200
+    sc.cycles.samples=7
+    sc.render.resolution_x=1792
+    sc.render.resolution_y=2048
+    cam.data.ortho_scale=sc.render.resolution_y*4/25
+if quality=='full':bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+'.blend')),compress=True)
 render(quality)
-if not proof:
+if quality=='full':
     sc.render.use_compositing=False
     sc.render.dither_intensity=0
     sc.view_settings.look='None'
