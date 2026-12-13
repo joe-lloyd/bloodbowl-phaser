@@ -151,3 +151,13 @@
   font: 600 15px/1.1 "Barlow Condensed", sans-serif;
 }
 .mn-roster-attributes b { color: var(--paper); }
+.mn-roster-who { display: flex; align-items: center; gap: 12px; }
+.mn-roster-who button { font-size: 17px; }
+.mn-editor .mn-roster-table td { padding-block: 10px; }
+.mn-editor :is(.mn-roster-table, .mn-hires-wide) .mn-stat { font-size: 17px; font-weight: 600; }
+.mn-stat[data-shift="better"] { color: var(--mint); }
+.mn-stat[data-shift="worse"] { color: #ff8a8a; }
+.mn-editor [data-learned] { color: var(--mint); font-weight: 600; }
+.mn-editor .mn-roster-table :is(.mn-spp, [data-testid="player-value"]) { font-size: 16px; }
+.mn-editor .mn-hires-wide td { font-size: 16px; }
+.mn-hires-wide .mn-hire-cost { color: var(--amber); font-weight: 700; }

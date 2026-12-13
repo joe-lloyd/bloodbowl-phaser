@@ -1,22 +1,6 @@
 import type { ReactNode } from "react";
-import type { PlayerStats } from "../../../types/Player";
 import { type Skill, SKILL_DEFINITIONS } from "../../../types/Skills";
 import { Tooltip } from "../componentWarehouse/Tooltip";
-import { STAT_LABELS, statValues } from "./statHeaders";
-
-export function StatBoxes({ stats }: { stats: PlayerStats }) {
-  const values = statValues(stats);
-  return (
-    <div className="grid grid-cols-5 gap-1.5">
-      {STAT_LABELS.map((label, index) => (
-        <span key={label} className="grid justify-items-center rounded-[2px] border border-hud-edge bg-black/25 pb-1 pt-0.5 font-hud-label text-hud-base font-bold leading-[18px] text-hud-bone">
-          <span className="text-hud-2xs tracking-[0.12em] text-hud-dim">{label}</span>
-          {values[index]}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export function CareerLine({ numbers }: { numbers: [string, number][] }) {
   return (
@@ -61,7 +45,7 @@ export function CardHead({ lead, portrait, title, sub, end }: CardHeadProps) {
   );
 }
 
-export function SkillList({ skills }: { skills: Skill[] }) {
+export function SkillList({ skills, learned = [] }: { skills: Skill[]; learned?: Skill[] }) {
   if (skills.length === 0) {
     return <span className="text-hud-mute">None</span>;
   }
@@ -70,7 +54,10 @@ export function SkillList({ skills }: { skills: Skill[] }) {
       {skills.map((skill, index) => (
         <span key={`${skill.type}-${String(index)}`}>
           <Tooltip content={SKILL_DEFINITIONS[skill.type].description}>
-            <span className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2">
+            <span
+              data-learned={learned.includes(skill) || undefined}
+              className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2"
+            >
               {skill.type}
               {skill.parameter == null ? "" : ` (${String(skill.parameter)})`}
             </span>
