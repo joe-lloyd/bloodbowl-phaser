@@ -1,26 +1,24 @@
 .mn-hires table { table-layout: fixed; }
-.mn-hires th:first-child { width: 43%; }
-.mn-hires th:last-child { width: 28%; }
 .mn-hires :is(td, th):not(:first-child) { text-align: center; }
 .mn-hire-name {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  width: 100%;
-  text-align: left;
-  font-weight: 700;
   font-size: 16px;
   overflow-wrap: anywhere;
 }
-.mn-hire-name:hover { color: var(--amber); }
-.mn-hire-name span:last-child { color: var(--mist); margin-left: auto; }
+.mn-hire-name strong { font-weight: 700; }
+.mn-hires-wide .mn-hire-name { gap: 12px; }
+.mn-hires-wide .mn-hire-name strong { font-size: 18px; line-height: 1.15; }
+.mn-editor .mn-hires-wide td { padding-block: 10px; }
+.mn-hires .mn-hire-head td { border-bottom: 0; }
 .mn-hire-info {
-  background: #071722;
-  padding: 12px;
   display: grid;
-  gap: 10px;
+  gap: 6px;
+  padding: 0 0 6px 4px;
 }
+.mn-hire-info .mn-roster-attributes { padding-inline: 0 8px; }
 .mn-hires .mn-button { min-width: 76px; min-height: 38px; }
 .mn-shell .mn-hires .mn-button:disabled {
   background: transparent;
@@ -39,6 +37,8 @@
   .mn-hires th:first-child { width: 44%; }
   .mn-hires th:last-child { width: 25%; }
   .mn-hire-name { font: 600 16px/1.1 "Barlow Condensed", sans-serif; gap: 3px; }
+  .mn-hire-name strong { font-weight: inherit; }
   .mn-hires .mn-button { min-width: 58px; min-height: 44px; }
   .mn-hires .mn-button:disabled { font-size: 14px; }
 }
+.mn-hires [data-testid="hire-allowance"] { white-space: nowrap; }

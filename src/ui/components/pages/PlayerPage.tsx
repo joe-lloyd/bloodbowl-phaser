@@ -18,6 +18,7 @@ import { PlayerDevelopment } from "../hud/PlayerDevelopment";
 import { LibraryHeader } from "../menu/TeamCard";
 import { TeamSaveFieldset } from "../shared/TeamSaveFieldset";
 import { rosterLabel } from "../TeamBuilder/rosterLabel";
+import { skillOrigins } from "../TeamBuilder/rosterValues";
 import { statValues } from "../TeamBuilder/statHeaders";
 import { PlayerLookControls, PlayerNameEditor } from "./PlayerIdentity";
 import "./player.css";
@@ -170,9 +171,7 @@ function profileProgress(player: Player) {
 }
 
 function Profile({ player }: { player: Player }) {
-  const learned = (player.advancements ?? []).filter((entry) => entry.type !== "characteristic");
-  const starting = player.skills.filter((skill) => learned.every((entry) => entry.name !== skill.type));
-  const gained = player.skills.filter((skill) => !starting.includes(skill));
+  const { learned, starting, gained } = skillOrigins(player);
   return (
     <div className="grid gap-3">
       <Panel className="mn-player-profile">

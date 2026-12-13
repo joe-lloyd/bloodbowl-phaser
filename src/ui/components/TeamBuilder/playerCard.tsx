@@ -61,7 +61,7 @@ export function CardHead({ lead, portrait, title, sub, end }: CardHeadProps) {
   );
 }
 
-export function SkillList({ skills }: { skills: Skill[] }) {
+export function SkillList({ skills, learned = [] }: { skills: Skill[]; learned?: Skill[] }) {
   if (skills.length === 0) {
     return <span className="text-hud-mute">None</span>;
   }
@@ -70,7 +70,10 @@ export function SkillList({ skills }: { skills: Skill[] }) {
       {skills.map((skill, index) => (
         <span key={`${skill.type}-${String(index)}`}>
           <Tooltip content={SKILL_DEFINITIONS[skill.type].description}>
-            <span className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2">
+            <span
+              data-learned={learned.includes(skill) || undefined}
+              className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2"
+            >
               {skill.type}
               {skill.parameter == null ? "" : ` (${String(skill.parameter)})`}
             </span>

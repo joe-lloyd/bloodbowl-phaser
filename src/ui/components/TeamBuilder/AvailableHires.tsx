@@ -1,4 +1,3 @@
-import { useId, useState } from "react";
 import { hireRefusal, positionAllowance } from "../../../game/rules/teamPricing";
 import type { Team, TeamRoster } from "../../../types/Team";
 import type { PlayerTemplate } from "../../../types/Player";
@@ -6,7 +5,9 @@ import { PlayerPortrait } from "../common/PlayerPortrait";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
-import { SkillList, StatBoxes } from "./playerCard";
+import { SkillList } from "./playerCard";
+import { STAT_HEADERS, STAT_LABELS, statValues } from "./statHeaders";
+import { usePhoneCards } from "./usePhoneCards";
 import "./hires.css";
 
 interface Props {
@@ -15,53 +16,90 @@ interface Props {
   onHirePlayer: (positionName: string) => void;
 }
 
-function HireRow({ team, template, onHirePlayer }: Omit<Props, "roster"> & { template: PlayerTemplate }) {
-  const [expanded, setExpanded] = useState(false);
-  const infoId = useId();
-  const { max, hired } = positionAllowance(team, template);
+type HireProps = Omit<Props, "roster"> & { template: PlayerTemplate };
+
+const WIDE_HEADERS = [
+  { label: "Position", width: "34%" },
+  ...STAT_HEADERS,
+  { label: "Signed", className: "num" },
+  { label: "Cost", className: "num" },
+  { label: "", width: "100px" },
+];
+
+const PHONE_HEADERS = ["Position", "Signed", "Cost", ""];
+
+function HireButton({ team, template, onHirePlayer }: HireProps) {
   const limit = hireRefusal(team, template);
   const gap = template.cost - team.treasury;
   const shortfall = gap > 0 ? `${formatGold(gap)} short` : undefined;
   const refusal = limit ? "At limit" : shortfall;
+  return (
+    <HudButton
+      size="sm"
+      variant="primary"
+      disabled={refusal !== undefined}
+      aria-label="HIRE"
+      aria-description={limit ?? shortfall}
+      title={limit}
+      onClick={() => { onHirePlayer(template.positionName); }}
+    >
+      {refusal ?? "HIRE"}
+    </HudButton>
+  );
+}
 
+function Allowance({ team, template }: Omit<HireProps, "onHirePlayer">) {
+  const { max, hired } = positionAllowance(team, template);
+  return <td className="num" data-testid="hire-allowance">{hired} / {max}</td>;
+}
+
+function WideRow(props: HireProps) {
+  const { team, template } = props;
+  return (
+    <tr data-testid="hire-card">
+      <td>
+        <div className="mn-hire-name">
+          <PlayerPortrait rosterName={team.rosterName} positionName={template.positionName} colors={team.colors} size={64} />
+          <div className="grid min-w-0 gap-1">
+            <strong>{template.positionName}</strong>
+            {template.skills.length > 0 && <SkillList skills={template.skills} />}
+          </div>
+        </div>
+      </td>
+      {statValues(template.stats).map((value, index) => (
+        <td key={STAT_LABELS[index]} className="num mn-stat">{value}</td>
+      ))}
+      <Allowance team={team} template={template} />
+      <td className="num mn-hire-cost">{formatGold(template.cost)}</td>
+      <td><HireButton {...props} /></td>
+    </tr>
+  );
+}
+
+function PhoneRows(props: HireProps) {
+  const { team, template } = props;
   return (
     <>
-      <tr data-testid="hire-card">
+      <tr data-testid="hire-card" className="mn-hire-head">
         <td>
-          <button
-            type="button"
-            className="mn-hire-name"
-            aria-expanded={expanded}
-            aria-controls={infoId}
-            onClick={() => { setExpanded(!expanded); }}
-          >
+          <div className="mn-hire-name">
             <PlayerPortrait rosterName={team.rosterName} positionName={template.positionName} colors={team.colors} size={38} />
-            <span>{template.positionName}</span>
-            <span aria-hidden>{expanded ? "▴" : "▾"}</span>
-          </button>
+            <strong>{template.positionName}</strong>
+          </div>
         </td>
-        <td data-testid="hire-allowance">{hired} / {max}</td>
-        <td>{formatGold(template.cost)}</td>
-        <td>
-          <HudButton
-            size="sm"
-            variant="primary"
-            disabled={refusal !== undefined}
-            aria-label="HIRE"
-            aria-description={limit ?? shortfall}
-            title={limit}
-            onClick={() => { onHirePlayer(template.positionName); }}
-          >
-            {refusal ?? "HIRE"}
-          </HudButton>
-        </td>
+        <Allowance team={team} template={template} />
+        <td className="num">{formatGold(template.cost)}</td>
+        <td><HireButton {...props} /></td>
       </tr>
-      <tr hidden={!expanded} id={infoId}>
-        <td colSpan={4}>
+      <tr>
+        <td colSpan={PHONE_HEADERS.length}>
           <div className="mn-hire-info">
-            {limit && <p>{limit}</p>}
-            <StatBoxes stats={template.stats} />
-            <SkillList skills={template.skills} />
+            <div className="mn-roster-attributes">
+              {statValues(template.stats).map((value, index) => (
+                <span key={STAT_LABELS[index]}>{STAT_LABELS[index]} <b>{value}</b></span>
+              ))}
+            </div>
+            {template.skills.length > 0 && <SkillList skills={template.skills} />}
           </div>
         </td>
       </tr>
@@ -70,14 +108,16 @@ function HireRow({ team, template, onHirePlayer }: Omit<Props, "roster"> & { tem
 }
 
 export function AvailableHires({ team, roster, onHirePlayer }: Props) {
+  const phone = usePhoneCards();
+  const Row = phone ? PhoneRows : WideRow;
   return (
     <BloodBowlTable
       title="Available hires"
-      className="mn-hires"
-      headers={["Position", "Signed", "Cost", ""]}
+      className={phone ? "mn-hires" : "mn-hires mn-hires-wide"}
+      headers={phone ? PHONE_HEADERS : WIDE_HEADERS}
     >
       {roster.playerTemplates.map((template) => (
-        <HireRow key={template.positionName} team={team} template={template} onHirePlayer={onHirePlayer} />
+        <Row key={template.positionName} team={team} template={template} onHirePlayer={onHirePlayer} />
       ))}
     </BloodBowlTable>
   );
