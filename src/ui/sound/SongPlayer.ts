@@ -1,4 +1,6 @@
 import { loadAudio } from "../../boundary/audio";
+import { PlayCues } from "./PlayCues";
+import type { Layer } from "./playMix";
 import { layers, type Song } from "./playlist";
 
 const mixes = {
@@ -10,12 +12,6 @@ const mixes = {
 
 export type Scene = keyof typeof mixes;
 
-interface Layer {
-  source: AudioBufferSourceNode;
-  gain: AudioParam;
-  index: number;
-}
-
 export class SongPlayer {
   private readonly ctx: AudioContext;
   private readonly output: GainNode;
@@ -25,6 +21,7 @@ export class SongPlayer {
   private readonly loop: boolean;
   private start = 0;
   private stopped = false;
+  cues: PlayCues | undefined;
 
   constructor(
     ctx: AudioContext,
@@ -46,6 +43,19 @@ export class SongPlayer {
     const base = buffers[0];
     if (!base || this.stopped || this.ctx.state === "closed") return false;
     this.start = this.ctx.currentTime + 0.04;
+    this.cues = new PlayCues(this.ctx, this.output, {
+      start: this.start,
+      beat: this.bar / 4,
+      loop: this.loop,
+      layers: this.parts,
+      folder: this.song.folder,
+    });
+    this.startLayers(buffers, ended);
+    if (!this.loop) this.fadeOut(this.start + base.duration - 0.16, 0.16);
+    return true;
+  }
+
+  private startLayers(buffers: (AudioBuffer | null)[], ended: () => void) {
     for (const [index, buffer] of buffers.entries()) {
       if (!buffer) continue;
       const source = this.ctx.createBufferSource();
@@ -55,12 +65,10 @@ export class SongPlayer {
       source.loop = this.loop;
       if (index === 0 && !this.loop)
         source.addEventListener("ended", ended, { once: true });
-      source.connect(level).connect(this.output);
+      source.connect(level).connect(this.cues?.backing ?? this.output);
       this.parts.push({ source, gain: level.gain, index });
       source.start(this.start);
     }
-    if (!this.loop) this.fadeOut(this.start + base.duration - 0.16, 0.16);
-    return true;
   }
 
   mix(scene: Scene) {
@@ -93,6 +101,7 @@ export class SongPlayer {
 
   stop() {
     this.stopped = true;
+    this.cues?.stop();
     const now = this.ctx.currentTime;
     this.fadeOut(now, 0.05);
     for (const { source } of this.parts) source.stop(now + 0.05);

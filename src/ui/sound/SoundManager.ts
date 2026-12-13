@@ -94,6 +94,12 @@ export class SoundManager {
     this.score?.next();
   }
 
+  public playCue(entry: SoundCatalogEntry) {
+    const settings = soundSettings.get();
+    if (!settings.musicalPlays || !settings.effects || !this.effects || document.hidden) return false;
+    return this.score?.playCue(entry, this.effects) ?? false;
+  }
+
   public accent(seconds: number) {
     if (soundSettings.get().effects) this.score?.accent(seconds);
   }

@@ -93,3 +93,16 @@ login. Kenney files come from the free asset packs.
 | `send-off-whistle.mp3` | Send-off | "Trillerpfeife/ Whistle" |
 | `final-whistle.mp3` | End of half or game | Two short blasts of "Referee whistle sound.wav", then "Trillerpfeife/ Whistle" |
 | `stadium-lead.mp3` | Touchdown | The goal reaction starting at 3.88 seconds, layered with "goalloop" and the low guitar riff |
+
+## Musical plays
+
+Each song has its own `plays.mp3` sample bank and `plays.json` arrangement.
+The banks contain synthesized contact, whistles, throws and crowd sounds
+alongside the song's instruments. Dice rolls keep their original sounds.
+
+Each play specifies its length in quarter notes, the offset and duration
+of the immediate effect and one note sequence per possible starting beat.
+A sequence indexes the song's note table. Each note stores a sample offset,
+delay within the phrase, duration and left and right gains. Offsets and
+durations use frames at 44,100 Hz. Playback converts them to the device rate.
+The music stays on its original clock underneath the replacement phrase.

@@ -9,6 +9,7 @@ const STORAGE_KEY = "bb-sound-settings";
 
 const DEFAULT_SETTINGS: SoundSettings = {
   muted: false,
+  musicalPlays: true,
   volume: 0.7,
   effects: 1,
   music: 0.35,
@@ -48,23 +49,22 @@ class SoundSettingsStore {
     return this.settings;
   }
 
-  setMuted(muted: boolean): void {
-    this.settings = { ...this.settings, muted };
+  private save(changes: Partial<SoundSettings>): void {
+    this.settings = { ...this.settings, ...changes };
     writeSettings(this.settings);
-    this.listeners.forEach((listener) => {
-      listener(this.settings);
-    });
+    for (const listener of this.listeners) listener(this.settings);
+  }
+
+  setMuted(muted: boolean): void {
+    this.save({ muted });
+  }
+
+  setMusicalPlays(musicalPlays: boolean): void {
+    this.save({ musicalPlays });
   }
 
   setVolume(channel: "volume" | "effects" | "music", volume: number): void {
-    this.settings = {
-      ...this.settings,
-      [channel]: Math.min(1, Math.max(0, volume)),
-    };
-    writeSettings(this.settings);
-    this.listeners.forEach((listener) => {
-      listener(this.settings);
-    });
+    this.save({ [channel]: Math.min(1, Math.max(0, volume)) });
   }
 
   subscribe(listener: Listener): () => void {
