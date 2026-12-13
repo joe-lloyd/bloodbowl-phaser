@@ -77,6 +77,7 @@ export function MenuNav({
         section="friends"
         extra={<FriendsExtra uid={uid} />}
       />
+      <NavItem {...nav} section="music" />
     </nav>
   );
 }

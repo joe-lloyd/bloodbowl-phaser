@@ -29,7 +29,7 @@ export class PlayCues {
   private readonly output: GainNode;
   private readonly transport: Transport;
   private effect: Voice | undefined;
-  private score: PlayScore | undefined;
+  private score: PlayScore | null | undefined;
   private active: Playing | undefined;
   readonly backing: GainNode;
 
@@ -43,7 +43,7 @@ export class PlayCues {
       .then((score) => {
         this.score = score;
       })
-      .catch(() => undefined);
+      .catch(() => { this.score = null; });
   }
 
   play(entry: SoundCatalogEntry, effects: GainNode): boolean {
@@ -51,7 +51,8 @@ export class PlayCues {
     const phrase =
       score?.plays[entry.name === "casualty" ? "koInjury" : entry.name];
     if (!score || !phrase) return false;
-    this.hit(effects, score.bank, phrase);
+    const hasHit = phrase.effect[1] > 0;
+    if (hasHit) this.hit(effects, score.bank, phrase);
     const { start, beat } = this.transport;
     const index = Math.max(
       0,
@@ -59,13 +60,29 @@ export class PlayCues {
     );
     const at = start + index * beat;
     const end = at + phrase.beats * beat;
-    if (this.available(entry.priority, at)) {
-      const part = this.compose(score, phrase, index);
-      if (part && at > this.ctx.currentTime + 0.015) {
-        this.schedule({ ...part, start: at, end, priority: entry.priority });
-      }
-    }
+    if (!this.available(entry.priority, at)) return hasHit;
+    const part = this.compose(score, phrase, index);
+    if (!part || at <= this.ctx.currentTime + 0.015) return hasHit;
+    this.schedule({ ...part, start: at, end, priority: entry.priority });
     return true;
+  }
+
+  get status() {
+    if (this.score === null) return "error";
+    return this.score ? "ready" : "loading";
+  }
+
+  get playing() {
+    return (this.active?.end ?? 0) > this.ctx.currentTime;
+  }
+
+  get nextStart() {
+    return this.active?.start ?? 0;
+  }
+
+  reset(start: number) {
+    this.stop();
+    this.transport.start = start;
   }
 
   private hit(effects: GainNode, bank: AudioBuffer, phrase: Phrase) {

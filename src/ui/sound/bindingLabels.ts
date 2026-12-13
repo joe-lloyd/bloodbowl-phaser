@@ -15,7 +15,8 @@ export const BINDING_LABELS: Record<SoundName, string[]> = {
   knockdown: ["PlayerKnockedDown", "BombExploded"],
   kickoff: ["BallKicked"],
   ballBounce: ["BallScattered", "BallHitWall"],
-  catch: ["CatchSucceeded", "BallPickup", "PassIntercepted"],
+  catch: ["CatchSucceeded", "BallPickup"],
+  interception: ["PassIntercepted"],
   fumble: ["CatchFailed", "BallPickup (failed)", "PassFumbled"],
   pass: ["PassAttempted", "Jump", "Throw teammate"],
   turnoverWhistle: ["Turnover"],
@@ -27,5 +28,6 @@ export const BINDING_LABELS: Record<SoundName, string[]> = {
   casualty: ["PlayerCasualtyInflicted"],
   foul: ["PlayerCasualtyInflicted (special or foul)"],
   sendOff: ["PlayerStatusChanged (Removed)"],
-  endOfHalf: ["DriveEnded (halftime)", "PhaseChanged (Game Over)"],
+  endOfHalf: ["PhaseChanged (Halftime)"],
+  fullTime: ["PhaseChanged (Game Over)"],
 };

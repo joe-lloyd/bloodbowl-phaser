@@ -30,7 +30,9 @@ export type SoundName =
   | "casualty"
   | "foul"
   | "sendOff"
-  | "endOfHalf";
+  | "endOfHalf"
+  | "fullTime"
+  | "interception";
 
 export interface SoundCatalogEntry {
   name: SoundName;
@@ -114,6 +116,56 @@ function cue(name: SoundName, label: string, gap: number) {
   });
 }
 
+function whistle(name: "endOfHalf" | "fullTime", label: string) {
+  return entry({
+    name,
+    samples: sounds("final-whistle"),
+    label,
+    priority: 110,
+    minRetriggerMs: 2000,
+    durationMs: 700,
+    build: (ctx, dest) =>
+      tone(ctx, dest, {
+        type: "triangle",
+        freq: 1580,
+        attack: 0.03,
+        decay: 0.55,
+        gain: 0.24,
+        vibratoRate: 22,
+        vibratoDepth: 32,
+      }),
+  });
+}
+
+function catchSound(name: "catch" | "interception", label: string, priority: number) {
+  return entry({
+    name,
+    samples: [classicSound("catch-1"), classicSound("catch-2")],
+    label,
+    priority,
+    minRetriggerMs: 150,
+    durationMs: 200,
+    build: (ctx, dest) =>
+      combine([
+        tone(ctx, dest, {
+          type: "triangle",
+          freq: 1000,
+          attack: 0.002,
+          decay: 0.09,
+          gain: 0.9,
+        }),
+        noiseBurst(ctx, dest, {
+          filterType: "highpass",
+          freq: 4000,
+          Q: 0.7,
+          attack: 0.001,
+          decay: 0.03,
+          gain: 0.5,
+        }),
+      ]),
+  });
+}
+
 export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   select: cue("select", "Select player", 120),
   step: cue("step", "Footwork", 85),
@@ -165,8 +217,8 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
   pushback: entry({
     name: "pushback",
     samples: sounds("pushback-1", "pushback-2"),
-    label: "Pushback",
-    priority: 35,
+    label: "Crowd surf",
+    priority: 78,
     minRetriggerMs: 250,
     durationMs: 300,
     build: (ctx, dest) =>
@@ -253,32 +305,8 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
         gain: 0.9,
       }),
   }),
-  catch: entry({
-    name: "catch",
-    samples: [classicSound("catch-1"), classicSound("catch-2")],
-    label: "Catch",
-    priority: 25,
-    minRetriggerMs: 150,
-    durationMs: 200,
-    build: (ctx, dest) =>
-      combine([
-        tone(ctx, dest, {
-          type: "triangle",
-          freq: 1000,
-          attack: 0.002,
-          decay: 0.09,
-          gain: 0.9,
-        }),
-        noiseBurst(ctx, dest, {
-          filterType: "highpass",
-          freq: 4000,
-          Q: 0.7,
-          attack: 0.001,
-          decay: 0.03,
-          gain: 0.5,
-        }),
-      ]),
-  }),
+  catch: catchSound("catch", "Catch", 25),
+  interception: catchSound("interception", "Interception", 85),
   fumble: entry({
     name: "fumble",
     samples: [classicSound("fumble")],
@@ -463,24 +491,8 @@ export const CATALOG: Record<SoundName, SoundCatalogEntry> = {
         vibratoDepth: 34,
       }),
   }),
-  endOfHalf: entry({
-    name: "endOfHalf",
-    samples: sounds("final-whistle"),
-    label: "End of Half/Game",
-    priority: 90,
-    minRetriggerMs: 2000,
-    durationMs: 700,
-    build: (ctx, dest) =>
-      tone(ctx, dest, {
-        type: "triangle",
-        freq: 1580,
-        attack: 0.03,
-        decay: 0.55,
-        gain: 0.24,
-        vibratoRate: 22,
-        vibratoDepth: 32,
-      }),
-  }),
+  endOfHalf: whistle("endOfHalf", "Halftime"),
+  fullTime: whistle("fullTime", "Full time"),
 };
 
 export const CATALOG_ENTRIES: SoundCatalogEntry[] = Object.values(CATALOG);

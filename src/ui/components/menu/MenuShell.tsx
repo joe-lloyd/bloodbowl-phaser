@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { SoundMenu } from "../hud/SoundToggle";
-import { appSound } from "../../sound/SoundManager";
+import { appSound, isListeningPage } from "../../sound/SoundManager";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
@@ -42,7 +42,7 @@ function TopBar({
       </Link>
       <MenuNav current={section} uid={uid} />
       <div className="mn-top-right">
-        <SoundMenu />
+        {section !== "music" && <SoundMenu />}
         {live && <LivePill match={live} />}
         <Link
           className="mn-top-coach"
@@ -74,7 +74,7 @@ export function MenuShell() {
   const coachName = user ? coach.effectiveName : null;
   const main = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    appSound.setScene(pathname === "/music" ? "silent" : "menu");
+    appSound.setScene(isListeningPage(pathname) ? "silent" : "menu");
     if (main.current) main.current.scrollTop = 0;
   }, [pathname]);
   return (

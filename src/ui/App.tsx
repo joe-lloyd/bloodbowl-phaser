@@ -6,6 +6,7 @@ import { TeamManagement } from "./components/pages/TeamManagement";
 import { TeamBuilder } from "./components/pages/TeamBuilder";
 import { PlayerPage } from "./components/pages/PlayerPage";
 import { TeamSelect } from "./components/pages/TeamSelect";
+import { Soundtrack } from "./components/pages/Soundtrack";
 import { SoundTest } from "./components/pages/SoundTest";
 import { OnlineLobby } from "./components/pages/OnlineLobby";
 import { SharedTeamBrowser } from "./components/pages/SharedTeamBrowser";
@@ -143,8 +144,9 @@ export function App({ eventBus }: AppProps) {
             path="/online/lobby/:code"
             element={withTeamLibrary(<LobbyAtCode />)}
           />
+          <Route path="/music" element={<Soundtrack />} />
           <Route
-            path="/music"
+            path="/sound-test"
             element={<AdminRoute><SoundTest eventBus={eventBus} /></AdminRoute>}
           />
           {deathbowlLobbyRoute()}

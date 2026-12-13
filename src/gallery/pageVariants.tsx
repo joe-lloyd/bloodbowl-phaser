@@ -387,7 +387,7 @@ const SOUND = teamPages("Sound test", [
     id: "page-sound",
     title: "Every sound",
     prepare: withFriends,
-    view: routed("/music"),
+    view: routed("/sound-test"),
   },
 ]);
 

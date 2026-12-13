@@ -55,16 +55,13 @@ export class SoundSuite {
       data.cause === "special" || data.cause === "foul" ? "foul" : "koInjury"
     );
     this.bind(GameEventNames.PlayerCasualtyInflicted, () => "casualty");
-    this.bind(GameEventNames.DriveEnded, (data) =>
-      data.reason === "halftime" ? "endOfHalf" : null
-    );
   }
 
   private bindBall() {
     this.bind(GameEventNames.BallKicked, () => "kickoff");
     this.bind(GameEventNames.BallScattered, () => "ballBounce");
     this.bind(GameEventNames.BallHitWall, () => "ballBounce");
-    this.bind(GameEventNames.PassIntercepted, () => "catch");
+    this.bind(GameEventNames.PassIntercepted, () => "interception");
     this.bind(GameEventNames.CatchSucceeded, () => "catch");
     this.bind(GameEventNames.CatchFailed, () => "fumble");
     this.bind(GameEventNames.BallPickup, (data) =>
@@ -97,6 +94,7 @@ export class SoundSuite {
   }
 
   private bindScore() {
+    let previous: GamePhase = GamePhase.SETUP;
     let turn = 0;
     let scores = new Map<string, number>();
     const close = () => {
@@ -105,8 +103,9 @@ export class SoundSuite {
       return Math.max(...values) - Math.min(...values) <= 1;
     };
     const score = (phase: GamePhase) => {
-      if (phase === GamePhase.HALFTIME) {
-        this.manager.setScene("halftime");
+      previous = phase;
+      if (phase === GamePhase.HALFTIME || phase === GamePhase.GAME_OVER) {
+        this.manager.setScene("break");
       } else if (phase === GamePhase.PLAY && turn >= activeRules().turnsPerHalf - 1 && close()) {
         this.manager.setScene("pressure");
       } else if (phase === GamePhase.PLAY || phase === GamePhase.KICKOFF) {
@@ -132,8 +131,12 @@ export class SoundSuite {
       return "turn";
     });
     this.bind(GameEventNames.PhaseChanged, ({ phase }) => {
+      if (phase !== previous) {
+        if (phase === GamePhase.HALFTIME) this.trigger("endOfHalf");
+        if (phase === GamePhase.GAME_OVER) this.trigger("fullTime");
+      }
       score(phase);
-      return phase === GamePhase.GAME_OVER ? "endOfHalf" : null;
+      return null;
     });
   }
 

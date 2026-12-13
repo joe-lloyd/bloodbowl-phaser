@@ -116,7 +116,7 @@ export function SoundMenu() {
         popover="auto"
         className="fixed inset-auto right-3 top-14 m-0 w-60 rounded-hud border border-hud-edge bg-[#14171d] p-4 shadow-xl"
       >
-        <SoundToggle showTrack={pathname !== "/music"} />
+        <SoundToggle showTrack={pathname !== "/sound-test"} />
       </div>
     </>
   );
