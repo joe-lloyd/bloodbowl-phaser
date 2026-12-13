@@ -5,10 +5,10 @@ def hills(x,y):
     elif kind=='bloom':
         island(x,y,rand(3,8))
         if R.random()<.33:pavilion(x,y)
-    elif kind in ('fair','bloodbowl'):
+    elif kind=='fair':
         for i in range(3):house(x+i*8,y,rand(5,11))
     elif kind=='crypt':
-        for i in range(7):cypress(x+rand(-6,6),y+rand(-6,6),rand(5,14))
+        for i in range(3):haunted(x+rand(-6,6),y+rand(-6,6),rand(5,14))
         if R.random()<.34:chapel(x,y)
     else:
         h=rand(-6,13)

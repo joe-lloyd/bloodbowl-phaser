@@ -24,7 +24,7 @@ def lantern(x,y,z,color):
     light(F@V((x,y,z+4.13)),165,rgb('4dffda' if color=='soul' else 'ffac49')[:3],.65)
 
 material('road','433942',noise=('706354',1.8,.06))
-if kind in ('fair','bloodbowl'):run('town.py')
+if kind=='fair':run('town.py')
 elif kind in ('keep','bloom','crypt'):run(kind+'.py')
 else:run('caverns.py')
 if distance:run('distance.py')

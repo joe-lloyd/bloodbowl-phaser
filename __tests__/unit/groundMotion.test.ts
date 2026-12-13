@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import stadium from "../../public/stadium/bloodbowl/meta.json";
+import stadium from "../../public/stadium/grounds/fair/meta.json";
 import beach from "../../public/venues/beach/meta.json";
 import deathbowl from "../../public/venues/deathbowl/meta.json";
 import sewer from "../../public/venues/gutter-sewer/meta.json";

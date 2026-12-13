@@ -5,7 +5,7 @@ from pathlib import Path
 import bpy
 root=Path(__file__).parent
 kind,quality,directory,*inputs=sys.argv[sys.argv.index('--')+1:]
-sevens=kind in ('fair','keep','bloom','forge','crypt','spire','bloodbowl')
+sevens=kind in ('fair','keep','bloom','forge','crypt','spire')
 night=kind in ('deathbowl','gutter-sewer','street','forge','crypt','spire')
 proof=quality=='proof'
 out=Path(directory)/kind

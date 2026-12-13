@@ -5,7 +5,7 @@ from PIL import Image, ImageChops
 
 REPO = Path(__file__).resolve().parents[2]
 GROUNDS = REPO / "public" / "stadium" / "grounds"
-STADIUM = REPO / "public" / "stadium" / "bloodbowl"
+STADIUM = GROUNDS / "fair"
 KITS = {"home": "#2877dc", "away": "#d52c43"}
 SHOTS = {"card.webp": ((1280, 720), 82), "preview.webp": ((480, 270), 88)}
 

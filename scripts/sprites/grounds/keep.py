@@ -10,12 +10,13 @@ def mesa(x,y,h,r):
         post('bluff',x+r*cos(a),y+r*sin(a),-3,rand(1,h*.58),r*.3,r*.25,6)
 
 def yurt(x,y,r):
+    leather=pick(['hide','hide','timber','clay','moss'])
     post('timber',x,y,-3,r,r,r*.96,12)
     for j in range(12):
         def p(i,d,z):
             a=tau*i/12
             return (x+cos(a)*d*r,y+sin(a)*d*r,z*r-3)
-        m='hide' if j%3 else 'brick'
+        m=leather if j%3 else 'brick'
         mesh(m,[p(j,1.17,.88),p(j+1,1.17,.88),p(j+1,.24,1.75),p(j,.24,1.75)],[(0,1,2,3)])
         rod('beam',p(j,1.21,.86),p(j,.06,1.93),.13)
         post('bone',*p(j,1,.42),r*.81,.24,.02)
@@ -36,11 +37,51 @@ def campfire(x,y):
     for i in [-1,1]:
         rod('timber',(x+i*4,y-2,-1.86),(x+i*4,y+2,-1.86),.56)
 
+def lookout(x,y,h):
+    for i in [-1,1]:
+        for j in [-1,1]:
+            u,v=x+i*2.7,y+j*2.7
+            post('timber',u,v,-3,h+7,.48,.29)
+            rod('oak',(u,v,-2),(x-i*2.7,v,h),.31)
+            rod('oak',(u,v,-2),(u,y-j*2.7,h),.31)
+            tusk(u,v,h+2,.63,i)
+        box('hide',(x,y+i*3,h+1.31),(7,.34,2.4))
+        for k in range(7):box('bone' if k%2 else 'coal',(x+k-3,y+i*3,h+2.42),(1,.57,.99))
+    for j in range(9):box('timber',(x+j-4,y,h),(.93,8,.61))
+    post('beam',x,y,h,8,.24)
+    post(pick(['hide','hide','moss','clay']),x,y,h+4.3,3.8,6,.12,4)
+    post('beam',x,y,h+7,4,.21)
+    panel('hide',[(x,h+11),(x+3.75,h+10),(x,h+9)],y)
+    for i in [-1,1]:fan(x+i*1.41,y-1.6,h+1.45,'home')
+
+def hall(x,y,h):
+    box('timber',(x,y,h/2-2),(12,9,h+4))
+    panel('timber',[(x-6,h),(x+6,h),(x,h+5)],y+4.5,9)
+    disc('hide',x,y-4.67,h+1.4,1.63)
+    for i in [-1,1]:tusk(x+i*.9,y-4.92,h+.4,.49,i)
+    box('shade',(x,y-4.6,.38),(3.86,.46,5.74))
+    for d in [-1,1]:
+        tusk(x+d*2.48,y-5,-2,1.3,d)
+        for i in range(10):
+            u,v=x+d*i*.72,h+5-i*.53
+            rod(pick(['brick','hide','oak']),(u,y-6,v),(u,y+6,v),.74,k=6)
+        rod('bone',(x,y-6.2,h+5),(x+d*7,y-6.2,h-.07),.33)
+        box('glass',(x+d*4.54,y-4.59,h-2),(1.6,.34,1.84))
+    for j in range(6):post('bone',x,y+2*j-5,h+5,rand(1.3,3.5),.66,.02)
+
 for start in behind():
     for j in range(7):
-        yurt(start+j*13,10,rand(3.9,5.1))
-        mesa(start+j*15,31,rand(9,24),rand(6,12))
-        if j%2:tower(start+j*13,21,rand(7,13))
+        x=start+j*14
+        if j%3==0:lookout(x,14,rand(8,13))
+        elif j%2:yurt(x,12,5.64)
+        else:hall(x,14,rand(5,9))
+        if j%2:campfire(x,24)
+        if j%3==1:hall(x+2,37,rand(5,11))
+        elif j%3==2:yurt(x,35,6.65)
+        else:mesa(x,39,rand(5,13),7)
+        yurt(x,52,rand(4,6))
+        mesa(x,69,rand(11,26),rand(7,12))
+        for i in range(10):fan(x+rand(-6,6),rand(19,22),-2.36,'away')
 for start in sides():
     for i in range(100):
         u=start+i*.82
@@ -51,15 +92,15 @@ for start in sides():
         if i%2:campfire(x,-7)
         else:
             for j in range(3):drum(x+j*2.35,-7,-2.4,1.07)
-        yurt(x-3,-22,rand(3.9,5.06))
+        if i==2 and start==-52:lookout(x,-29,6)
+        elif i==4 and start==-12:hall(x,-26,4)
+        else:yurt(x-3,-22,rand(3.9,5.06))
+        for j in range(4):fan(x+rand(-6,6),rand(-11,-9),-2.36,'home')
         if i%2==0:mesa(x,-42,rand(6,14),10)
     for i in range(93):
         post(pick(['ash','bluff','clay']),rand(start-15,start+66),rand(-12,-2),-2.53,rand(.19,.62),rand(.18,.57),.11,5)
-for x,y in [(-23,32),(-42,26),(-54,14),(-21,51),(-34,4),(-20,-57),(75,21),(88,14)]:
-    mesa(x,y,rand(10,22),9)
-for start in behind():
-    for i in range(12):
-        yurt(start+i*9,rand(45,50),rand(3.4,4.35))
-        mesa(start+i*10,rand(61,74),rand(8,19),rand(4,9))
-for x,y in [(-52,46),(-32,68),(-66,21),(-11,87),(-72,7)]:
-    mesa(x,y,rand(10,21),9)
+for x,y in [(-55,4),(-23,32),(-42,26),(-54,14),(-21,51),(-34,4),(-20,-57),(75,21),(88,14)]:
+    if x in (-42,-21,75):hall(x,y,9)
+    else:yurt(x,y,5.55)
+for x,y in [(-34,42),(-66,21),(-11,67)]:lookout(x,y,rand(8,14))
+for x,y in [(-82,13),(-62,38),(-38,63),(-23,79),(2,89)]:mesa(x,y,rand(11,17),9)

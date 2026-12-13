@@ -1,14 +1,49 @@
 material('moor','16212a',noise=('376158',.42,.22))
 box('moor',(25,-16,-2.9),(820,820,1))
-def cypress(x,y,h):
-    post('beam',x,y,-3,h,.4,.1)
-    for i in range(5):
-        z=h*(i*.13+.11)-2
-        post('pine' if i%2 else 'green',x,y,z,h*.42,h*(.18-i*.018),.02)
+material('bark','1d1928',noise=('57404b',1.8,.19))
+material('garnet','a9122f',glow=3.6)
+def haunted(x,y,h):
+    def at(a,r,z):
+        return V((x+h*r*cos(a),y+h*r*sin(a),h*z-2.4))
+    a=rand(0,tau)
+    p,q=at(a,.09,.3),at(a,-.08,.54)
+    chain('bark',[at(a,0,0),p,q,at(a,.08,.77),at(a,.04,1)],[h*f for f in [.17,.108,.078,.049,.004]],6)
+    for i in range(7):
+        a+=2.4
+        rod('bark',p,at(a,.29,0),.65,.14)
+        z=rand(.54,.91)
+        elbow=at(a,.34,z-.18)
+        joint=at(a,.29,z)
+        chain('bark',[q if i%2 else p,elbow,joint,at(a,.49,z+.15)],[.61,.39,.22,.012])
+        rod('bark',elbow,at(a+.46,.48,z+.06),.26,.012)
+        rod('bark',joint,at(a-.31,.29,z+.24),.19,.01)
+    light(F@V((x-2,y+2,1.3)),560,(.12,.62,.94),1.6)
+    for i in [-1,1]:disc('soul',p.x+i*.37,p.y-h*.111,p.z+.41,.135)
+
+def castle(x,y,h):
+    frame(x,y,pi/4)
+    for u,z,w in [(-10,h-6,9),(0,h,12),(10,h-4,9)]:
+        box('rock',(u,1,z/2-2),(w,9,z+4))
+        for j in range(6):
+            post('slate',u,1,z+j*1.25,1.31,w*(.77-j*.1),w*(.67-j*.1),4)
+        for a in range(4):
+            rod('edge',(u+w*.81*cos(a*pi/2+pi/4),1+w*.81*sin(a*pi/2+pi/4),z),(u,1,z+9),.18)
+        post('iron',u,1,z+6.6,4,.65,.02)
+        for t in range(0,z-2,5):
+            box('stone',(u,1,t),(w+.54,9.42,.39))
+            for d in [-1,0,1]:
+                v=u+d*w*.26
+                box('garnet',(v,-3.59,t+2.35),(.77,.21,2.52))
+                arc('edge',v,-3.78,t+3,.76,1.05,.14)
+    for u in [-15,-6,6,15]:steeple(u,-3,h+rand(-4,3),2.13)
+    for u in [-8,8]:
+        panel('brick',[(u-1,h-1),(u+1,h-1),(u+1,h-8),(u,h-10),(u-1,h-8)],-4)
+    light(F@V((0,-7,h-4)),2700,(1,.032,.05),3)
+    frame()
 
 def graves(x,y):
-    for j in range(4):
-        for i in range(4):
+    for j in range(2):
+        for i in range(3):
             u,v=x+i*2.9,y+j*4.4
             box('ash',(u,v,-2.33),(1.72,3.53,.42))
             box('rock',(u,v,-2.11),(1.44,3.24,.15))
@@ -44,28 +79,29 @@ def fence(x,y):
 for start in behind():
     for j in range(6):
         x=start+16*j
-        chapel(x,10)
-        graves(x-5,21)
-        for i in range(4):cypress(x+6,5+i*4,rand(7,16))
-        steeple(x+5,44,rand(7,14),2.7)
+        if j%2:chapel(x,10)
+        else:graves(x-3,13)
+        haunted(x+6,10,rand(9,16))
+        lantern(x,22,-2.36,'soul')
+    paving_strip(start,7,23,-2.32)
+    for i in range(8):
+        x=start+11*i
+        if i%3:chapel(x,35)
+        else:steeple(x,35,12,2.62)
+        haunted(x+4,30,rand(8,13))
 for start in sides():
     paving_strip(start-14,6,-6,-2.36)
     for j in range(6):
         x=start-12+16*j
         lantern(x,-6,-2.33,'soul')
         fence(x,-8)
-        graves(x,-24)
-        chapel(x+4,-34)
-        for i in range(4):cypress(x+11,-27+i*5,rand(4.5,9))
-for x,y in [(-18,32),(-28,17),(-42,16),(-49,31),(-35,34),(-25,49),(69,21),(-16,-51)]:
+        if j%2:graves(x,-18)
+        else:chapel(x+3,-21)
+        haunted(x+11,-14,rand(7,11))
+        if j%3:haunted(x,-26,rand(7,14))
+        else:steeple(x+7,-32,7,2.46)
+castle(-52,3,15)
+castle(4,58,16)
+for x,y in [(-24,33),(-38,49),(-17,68),(-83,12),(-46,24),(-65,-25),(-26,61),(27,81),(54,73),(75,25),(-19,-56)]:
     chapel(x,y)
-    for i in range(8):cypress(x+rand(-6,6),y+rand(4,9),rand(8,19))
-for start in behind():
-    for j in range(6):
-        x=start+16*j
-        box('rock',(x,45,.54),(16,2,6))
-        for i in range(8):
-            box('stone',(x-7+2*i,45,3.83),(1.32,2.1,.94))
-            cypress(x+rand(-8,8),rand(48,66),rand(7,17))
-for j in range(115):
-    cypress(rand(-78,-22),rand(42,92),rand(6,15))
+    for i in range(7):haunted(x+rand(-12,12),y+rand(4,17),rand(7,16))

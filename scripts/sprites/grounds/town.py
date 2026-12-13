@@ -55,8 +55,8 @@ for start in sides():
         for j in range(11):
             if (j-row)%5!=1:house(start-25+j*8+row*3,-26-13*row,rand(4,6.8))
 for row in range(3):
-    for j in range(8):
-        house(-68+8*j,39+row*14,rand(6,11))
+    for j in range(13):
+        house(-108+8*j,39+row*14,rand(6,11))
 for x,y,n in [(-14,28,21),(-26,12,16),(-20,-48,5),(72,17,5)]:
     for j in range(n):
         u,v,h=x+rand(-7,7),y+rand(-6,6),rand(5,13)
@@ -72,3 +72,23 @@ for i in range(7):
         rod('beam',tip(j),tip(j+1),.044)
         mesh(['red','blue','yellow'][j%3],[tip(j),tip(j+1),V(tip(j+.5))-V((0,0,1.14))],[(0,1,2)])
 post('oak',-10,27,-2.6,8,.13)
+
+paving_strip(-110,21,13,-2.36)
+paving_strip(-27,21,13,-2.36)
+for y in (16,26):
+    for x in range(-109,-14,2):
+        box('stone',(x,y,-2.27),(1.96,.34,.16))
+        if x%12==1:lantern(x,y,-2.32,'glass')
+for x in range(-109,-78,9):
+    shop(x,30)
+    tree(x+4,33,9,-2.4)
+for x,y in [(-94,20),(-61,23),(-44,18),(-27,22)]:
+    box('oak',(x,y,-.92),(4.5,2.52,1.04))
+    for j in [-1,1]:
+        disc('beam',x,y+j*1.36,-1.34,1.08,.24)
+        disc('bronze',x,y+j*1.36-.26,-1.34,.4)
+        rod('oak',(x,y+j,-1.17),(x+5,y+j,-2),.12)
+    for i in range(28):
+        post(pick(['red','yellow','leaf']),x+rand(-2,2),y+rand(-1,1),-.42,rand(.3,.67),.36,.27)
+for i in range(62):
+    fan(rand(-108,-30),pick([rand(13,16),rand(26,28)]),-2.27,pick(['home','away']))

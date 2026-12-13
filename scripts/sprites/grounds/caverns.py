@@ -65,41 +65,131 @@ def chains(x,y,length,z):
         rod('iron',at(j),at(j+1),.23)
         disc('bronze',*at(j),.35,.27,8)
 
-def citadel(start):
-    for j in range(6):
-        x=start+j*19
-        h=rand(7,18)
-        outcrop(x,16,2,6)
-        pylon(x,16,h)
-        for k in range(3):
-            box('rock',(x+6+k*4,17,-2),(3.9,6,16))
-            box('bronze',(x+6+k*4,17,6),(3.9,6,.41))
-            box('porphyry',(x+6+k*4,17,7),(2.4,6,2))
-        if j<5:chains(x,14,19,7)
+def manse(x,y,h):
+    outcrop(x,y,0,6)
+    box('onyx',(x,y,h/2),(9.5,8,h))
+    for z in range(0,h,5):
+        box('violet',(x,y,z),(11,9,.71))
+        box('silver',(x,y,z+.43),(11,9,.12))
+        for d in [-3,0,3]:
+            u=x+d
+            panel(pick(['glint','soul','violet']),[(u-1,z+1),(u+1,z+1),(u+1,z+3),(u,z+4.4),(u-1,z+3)],y-4.1)
+            arc('silver',u,y-4.31,z+2,1.22,2.77,.093)
+            box('onyx',(u,y-4.39,z+2.71),(.19,.13,3.55))
+    if h==10:
+        post('violet',x,y,h,4.4,6.8,2.4)
+        for j in range(8):
+            a=j*pi/4
+            rod('silver',(x+6.6*cos(a),y+6.6*sin(a),h),(x,y,h+7),.22,.04)
+        gem(x,y,h+4.4,5,'glint')
+    else:
+        panel('violet',[(x-5.8,h),(x+5.8,h),(x,h+7)],y+4,8.1)
+        gem(x,y-4.41,h+.45,4,'glint')
+    for i in [-1,1]:
+        fang(x+i*4.29,y-4,h-3,1.27,i)
+        if h==5:fang(x+i*3.1,y-4,h,1.5,-i)
+    halo(x,y-6,h,1300)
 
-def foundry(start):
+def shrine(x,y,h):
+    post('porphyry',x,y,-9,h+9,6.33,4.81)
+    for z in range(2,h,4):
+        post('bronze',x,y,z,.51,5.63)
+        for j in range(8):
+            a=j*pi/4
+            box('fire',(x+5*cos(a),y+5*sin(a),z-1.6),(1.04,.63,2.09),a)
+    for i in [-1,1]:
+        u=x+i*6.46
+        rod('iron',(x+i*3,y,h-4),(u,y,h+3),1.66,1.07)
+        rod('ivory',(u,y,h+3),(x+i*4,y,h+8),1.09,.02)
+    disc('shade',x,y-4.7,h-1,4.29,.94)
+    disc('blaze',x,y-5.72,h-1,2.1)
+    disc('shade',x,y-5.93,h-1,1.68)
+    for j in range(8):
+        a=j*pi/4
+        rod('blaze',(x,y-6.2,h-1),(x+3.49*cos(a),y-6.2,h-1+3.49*sin(a)),.26,.11)
+    brazier(x,y,h,2.17)
+
+def ruin(x,y,h):
+    outcrop(x,y,-1,7)
+    box('basalt',(x,y,h/2-1),(11,9,h+2))
     for j in range(5):
-        x=start+20*j
-        outcrop(x,14,-1,7)
-        stack(x,14,rand(9,17),2.7)
-        furnace(x,10,5,2)
-        cog(x+4,10,4,3.1)
-    conduit(start,5,1,93)
+        u=x+j*2.15-4.3
+        box('porphyry',(u,y-4.64,h/2-1),(2.09,.64,h+rand(1,3)))
+        box(pick(['blaze','glass','shade']),(u,y-5,h-2.12),(.66,.32,2.92))
+        if j%2==0:
+            rod('iron',(u,y-5,-1),(u+rand(-2,2),y-6,h+rand(2,7)),.82,.05,5)
+    box('bronze',(x,y-5,h-4.1),(11,.43,.32))
+    for i in [-1,1]:
+        for j in range(8):
+            if R.random()<.23:continue
+            u,z=x+i*j*.81,h+4.9-j*.64
+            rod(pick(['brick','porphyry','iron']),(u,y-5,z),(u,y+5,z),.71,k=5)
+        panel('red',[(x+i*2,h),(x+i*4,h+1),(x+i*3,h-rand(3,7))],y-5.45)
+    if R.random()<.48:brazier(x,y,h+3,1.53)
+    else:box('lava',(x,y,h),(7,6,.35))
+    dotlight(x,y-6,h-2,510)
+
+def district(start):
+    paving_strip(start,8,7,.21)
+    box('basin',(start+41,10,-4),(88,10,8))
+    for i in range(8):
+        x=start+i*12
+        if magic:
+            if i%3:manse(x,25,[10,15,5,10,15,10,5,15][i])
+            else:crystal(x,21,rand(14,24),3.29)
+            if i%2:shards(x,5,0,1.75)
+            else:causeway(x,-2,11,.16)
+            lantern(x+4,13,.22,'soul')
+        else:
+            if i%3==1:shrine(x,19,pick([8,11,14]))
+            elif i%3==2:ruin(x,22,rand(3,6))
+            else:ruin(x,26,rand(7,15))
+            if i%3==0:pylon(x,5,rand(5,11))
+            else:chains(x-12,5,12,4)
+            if i%2:causeway(x,-3,12,.2)
+        for j in range(5):fan(x+rand(-5,5),rand(8,12),.22,pick(seats))
+        if magic and i in (0,3,6):
+            for j in range(13):
+                u=x+j
+                z=10-2.8*sin(pi*j/12)
+                box('onyx',(u,19,z),(1.05,2.4,.74))
+                post('silver',u,17.92,z,1.76,.11)
+                gem(u,17.92,z+1.76,.75)
+        if i%2:basalt(x,38,12,6)
+        elif magic:shards(x,36,0,2.35)
+        else:ruin(x,36,rand(10,18))
+
+def tenement(x,y,h):
+    basalt(x,y+8,h+2,5)
+    box('rock',(x,y,h/2-3),(10,7,h+6))
+    for z in range(0,h,4):
+        box('bronze',(x,y,z),(11,9,.71))
+        for j in [-3,0,3]:
+            box('iron',(x+j,y-3.63,z+2),(2.64,.52,3.5))
+            box(pick(['glass','glass','fire','coal']),(x+j,y-3.92,z+2),(1.71,.19,2.32))
+            box('bronze',(x+j,y-4.1,z+2),(.27,.31,2.6))
+    box('copper',(x,y,h),(11.5,9,.81))
+    for d in [-1,1]:post('iron',x+4*d,y-3.63,-3,h+4,.41)
+    if R.random()<.48:stack(x,y,h+4,1.25)
+    else:cog(x,y-4,h,1.86)
 
 def highlands(start):
-    for i in range(110):
-        x,y=rand(start-10,start+108),rand(24,79)
+    for i in range(70):
+        x,y=rand(start-10,start+108),rand(45,85)
         h=rand(-6,15)
         basalt(x,y,h,rand(2,7))
         if magic and i%6==0:shards(x,y,h,rand(.6,2.1))
-    if abyss:citadel(start)
-    elif magic:
+    if abyss or magic:district(start)
+    else:
+        conduit(start,5,1,93)
+        if start==0:
+            for i in range(-1,5):tenement(i*12,43,20)
         for i in range(9):
-            x=start+i*12
-            outcrop(x,11,-1,5)
-            if i%3:shards(x,11,-1,rand(1,2.7))
-            else:crystal(x,11,rand(10,21),2.47)
-    else:foundry(start)
+            x=start+11*i
+            if start<0 and x>-21:continue
+            tenement(x,26,pick([8,12,16,20]))
+            if i%3:tenement(x,12,pick([4,8,12]))
+            else:stack(x,12,15,2.7)
 
 def rim(start):
     for i in range(37):
@@ -114,12 +204,13 @@ def rim(start):
         outcrop(x,-19,-2,6)
         if abyss:
             causeway(x,-19,20,-2)
-            pylon(x,-19,rand(3,6))
+            if i==1:ruin(x,-27,6.34)
+            else:pylon(x,-19,rand(3,6))
             if i<3:chains(x,-19,22,2)
         elif magic:
-            shards(x,-19,-2,1.83)
-            for k in range(5):
-                basalt(x+2*sin(k),-4-2.7*k,-2.61-k*.14,1.47)
+            causeway(x,-19,20,-1.42)
+            if i%3:shards(x,-19,-2,1.83)
+            else:manse(x,-26,5)
         else:
             stack(x,-19,rand(3,6),2.28)
             cog(x,-22,.4,2.22)
@@ -143,17 +234,19 @@ else:
     for start in behind():highlands(start)
     for start in sides():rim(start)
 frame()
-for i in range(86):
-    x,y=rand(-76,-17),rand(21,83)
-    h=rand(-7,16)
+for i in range(90):
+    x,y=rand(-87,-17),rand(24,93)
+    h=rand(-7,12)
     basalt(x,y,h,rand(2,6))
     if magic and i%4==0:shards(x,y,h,1.4)
-
-for i in range(55):
-    x,y=rand(-60,-8),rand(30,85)
-    basalt(x,y,rand(-4,7),rand(2.2,5))
 if kind=='forge':
-    for x,y,a in [(-50,25,0),(-12,46,pi/2)]:
-        frame(x,y,a)
-        foundry(-26)
+    for x in range(-82,-10,11):tenement(x,34,pick([8,12,16,20]))
+    run('rail.py')
+
+elif magic or abyss:
+    frame(-34,34,pi/4)
+    for x in range(-24,25,12):
+        if magic and x%24==0:shards(x,3,5,2.71)
+        elif magic:manse(x,3,pick([5,10,15]))
+        else:ruin(x,3,rand(7,11))
     frame()
