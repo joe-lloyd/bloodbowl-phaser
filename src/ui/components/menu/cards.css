@@ -212,3 +212,21 @@
   .mn-library .mn-computer-actions .mn-button { padding-inline: 3px; font-size: 14px; }
   .mn-computer-card summary { font-size: 14px; padding-block: 5px; }
 }
+.mn-library-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mn-shell .mn-sync { flex-direction: column; align-items: center; gap: 2px; line-height: 1; }
+.mn-sync-note {
+  font: 600 12px/1 Barlow, system-ui, sans-serif;
+  letter-spacing: .02em;
+  text-transform: none;
+  color: var(--mist);
+}
+.mn-tab-short { display: none; }
+@media (max-width: 639px) {
+  .mn-tab-long { display: none; }
+  .mn-tab-short { display: inline; }
+}
