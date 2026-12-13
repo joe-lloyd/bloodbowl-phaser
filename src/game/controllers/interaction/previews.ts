@@ -15,7 +15,6 @@ import {
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "../GameplayInteractionController";
 import { drawCurrentPath, drawPath, routeRerolls, skillRerollFor } from "./routes";
-import type { SquareFocus } from "../../elements/pitchFocus";
 import type { JumpLanding } from "../../elements/Pitch";
 import { LEAVE_BALL_STEP, plannedJumpTargets } from "./movement";
 import { boardWith, currentFinish, hailMaryThrow, plannedActor } from "./plan";
@@ -210,24 +209,14 @@ function drawActionAim(input: Parameters<typeof drawThrowStep>[0]): boolean {
   return step === LEAVE_BALL_STEP.id;
 }
 
-function previewFocus(c: GameplayInteractionController, x: number, y: number): SquareFocus | undefined {
-  if (c.isBusy || !c.selectedPlayerId) return undefined;
-  if (!c.getPlayerAt(x, y)) return { kind: "empty" };
-  if (!c.targetRollPreview) return undefined;
-  const mode = c.currentActionMode;
-  if (mode === "block" || mode === "blitz") return { kind: "target", label: "Block target" };
-  if (mode === "foul") return { kind: "target", label: "Foul target" };
-  if (mode === "pass" || mode === "handoff") return { kind: "target", label: "Receiver" };
-  return undefined;
-}
-
 export function previewSquare(
   c: GameplayInteractionController,
   x: number,
   y: number
 ): void {
   updateTargetPreview(c, x, y);
-  c.pitch.highlightHoverSquare(x, y, previewFocus(c, x, y));
+  const target = !c.isBusy && c.targetRollPreview !== null;
+  c.pitch.highlightHoverSquare(x, y, target ? "target" : "square");
   if (c.isBusy || c.routeHeld) return;
 
   const selectedId = c.selectedPlayerId;
