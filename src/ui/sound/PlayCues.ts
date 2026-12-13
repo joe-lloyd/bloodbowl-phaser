@@ -9,7 +9,6 @@ import { matchLevel, recordedRate, renderPhrase, type Layer } from "./playMix";
 interface Transport {
   start: number;
   beat: number;
-  loop: boolean;
   layers: Layer[];
   folder: string;
 }
@@ -60,7 +59,7 @@ export class PlayCues {
     );
     const at = start + index * beat;
     const end = at + phrase.beats * beat;
-    if (this.available(entry.priority, at, end)) {
+    if (this.available(entry.priority, at)) {
       const part = this.compose(score, phrase, index);
       if (part && at > this.ctx.currentTime + 0.015) {
         this.schedule({ ...part, start: at, end, priority: entry.priority });
@@ -92,27 +91,24 @@ export class PlayCues {
     this.effect = { source, level };
   }
 
-  private available(priority: number, at: number, end: number) {
-    const { start, layers, loop, beat } = this.transport;
-    const duration = layers[0]?.source.buffer?.duration ?? 0;
-    if (!loop && end > start + duration + 0.001) return false;
+  private available(priority: number, at: number) {
     if (!this.active || priority > this.active.priority) return true;
-    return at >= this.active.end + beat;
+    return at >= this.active.end + this.transport.beat;
   }
 
   private compose(score: PlayScore, phrase: Phrase, index: number) {
-    const { beat, layers, loop } = this.transport;
+    const { beat, layers } = this.transport;
     const notes = phrase.byBeat[index % phrase.byBeat.length];
     if (!notes) return null;
     const rate = this.ctx.sampleRate;
     const frames = Math.round(beat * phrase.beats * rate);
     const buffer = this.ctx.createBuffer(2, frames, rate);
     renderPhrase(buffer, score, notes);
-    const lead = index || loop ? Math.round(rate * beat) : 0;
+    const lead = Math.round(rate * beat);
     const gain = matchLevel(buffer, layers, {
       first: Math.round(index * beat * rate) - lead,
       frames: frames + lead,
-      beat: Math.round(rate * beat),
+      beat: lead,
     });
     if (gain <= 0.005) return null;
     const source = this.ctx.createBufferSource();

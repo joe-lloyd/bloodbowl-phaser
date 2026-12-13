@@ -4,10 +4,10 @@ import type { EventBus } from "../../../services/EventBus";
 import { SoundSuite } from "../../sound/SoundSuite";
 import { CATALOG_ENTRIES, clacks, classicSound, type SoundName } from "../../sound/catalog";
 import { BINDING_LABELS } from "../../sound/bindingLabels";
-import { songs, type Song } from "../../sound/playlist";
+import { songs, type Song } from "../../../data/songs";
 import { appSound } from "../../sound/SoundManager";
 import { useSoundSettings } from "../../sound/useSoundSettings";
-import { SoundLevels } from "../hud/SoundToggle";
+import { SongPicker, SoundLevels } from "../hud/SoundToggle";
 import { LibraryHeader } from "../menu/TeamCard";
 import { HudButton, hudButtonClass, hudTabId, HudTabs, PageShell, Panel } from "../componentWarehouse/HudKit";
 import "./soundTest.css";
@@ -102,14 +102,12 @@ export function SoundTest({ eventBus }: { eventBus: EventBus }) {
       <HudTabs<Tab> label="Sounds" idBase={id} tabs={TABS.map((label) => ({ id: label, label }))}
         value={tab} onChange={setTab} />
       {tab === "Music" && (
-        <select className="hud-field mb-3" aria-label="Song" value={song.title} onChange={(event) => {
-          const selected = songs.find((item) => item.title === event.target.value);
-          if (!selected) return;
-          setSong(selected);
-          if (track) appSound.setScene(track, selected);
-        }}>
-          {songs.map(({ title }) => <option key={title}>{title}</option>)}
-        </select>
+        <div className="mb-3">
+          <SongPicker value={song.folder} onChange={(selected) => {
+            setSong(selected);
+            if (track) appSound.setScene(track, selected);
+          }} />
+        </div>
       )}
       <div className="mn-sounds" id={id + "-panel"} role="tabpanel" aria-labelledby={hudTabId(id, tab)}>
         {tab === "Music" ? TRACKS.map(([name, label]) => (

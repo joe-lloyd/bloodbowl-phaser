@@ -1,7 +1,8 @@
 # Sound credits
 
-The soundtrack opens with Iron Drive and rotates through five songs. Each
-song has three synchronized layers for menus, drives and final turns.
+Iron Drive is the default song. Choose a song in Sound settings or Match
+Options. It loops until you choose another, with three synchronized layers
+for menus, drives and final turns.
 
 | Song | BPM | Featured instrument |
 | --- | --- | --- |

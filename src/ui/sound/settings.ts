@@ -2,12 +2,14 @@ import {
   parseSoundSettings,
   type SoundSettings,
 } from "../../boundary/soundSettings";
+import { songs } from "../../data/songs";
 
 export type { SoundSettings } from "../../boundary/soundSettings";
 
 const STORAGE_KEY = "bb-sound-settings";
 
 const DEFAULT_SETTINGS: SoundSettings = {
+  song: songs[0].folder,
   muted: false,
   musicalPlays: true,
   volume: 0.7,
@@ -61,6 +63,10 @@ class SoundSettingsStore {
 
   setMusicalPlays(musicalPlays: boolean): void {
     this.save({ musicalPlays });
+  }
+
+  setSong(song: SoundSettings["song"]): void {
+    this.save({ song });
   }
 
   setVolume(channel: "volume" | "effects" | "music", volume: number): void {
