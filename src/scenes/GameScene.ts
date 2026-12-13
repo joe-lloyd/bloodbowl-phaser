@@ -266,7 +266,9 @@ export class GameScene extends Phaser.Scene {
         scene: this,pitch: this.pitch,world: { width: this.venue.width,height: this.venue.height },dugoutPoints: [
           ...[...this.dugouts.values()].flatMap((d) => d.getBounds()),
           ...this.staffTerraces.flatMap((terrace) => terrace.bounds),
-        ],eventBus: this.eventBus,hudRects: () => {
+        ],
+        worldMidpoint: this.cameras.main.midPoint,
+        eventBus: this.eventBus,hudRects: () => {
           panels.watch();
           return measureHudRects(
             this.game.canvas,

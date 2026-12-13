@@ -149,6 +149,7 @@ const LINE_PIXELS = 16;
 
 export class CameraController {
   private camera: CameraLens;
+  private readonly worldMidpoint: Readonly<Point>;
   private scene: CameraScene;
   private pitch: CameraPitch;
   private dugoutPoints: Point[];
@@ -166,12 +167,13 @@ export class CameraController {
   private readonly hudRects: (() => ScreenRect[] | undefined) | undefined;
   private readonly phone: () => boolean;
   constructor(
-{ scene,pitch,world,dugoutPoints,eventBus,hudRects,phone }: { scene: CameraScene; pitch: CameraPitch; world: { width: number; height: number; }; dugoutPoints: Point[]; eventBus?: CameraBus; hudRects?: () => ScreenRect[]|undefined; phone?: () => boolean; }  ) {
+{ scene,worldMidpoint,pitch,world,dugoutPoints,eventBus,hudRects,phone }: { scene: CameraScene; worldMidpoint: Readonly<Point>; pitch: CameraPitch; world: { width: number; height: number; }; dugoutPoints: Point[]; eventBus?: CameraBus; hudRects?: () => ScreenRect[]|undefined; phone?: () => boolean; }  ) {
     this.hudRects = hudRects;
     this.phone = phone ?? (() => matchesMedia(PHONE_QUERY));
     this.size = { width: scene.scale.width, height: scene.scale.height };
     this.scene = scene;
     this.camera = scene.cameras.main;
+    this.worldMidpoint = worldMidpoint;
     this.pitch = pitch;
     this.dugoutPoints = dugoutPoints;
     this.eventBus = eventBus;
@@ -403,10 +405,7 @@ export class CameraController {
 
       const held = this.camera.panEffect.isRunning
         ? previous.centre
-        : {
-            x: this.camera.scrollX + this.camera.width / 2,
-            y: this.camera.scrollY + this.camera.height / 2,
-          };
+        : { x: this.worldMidpoint.x, y: this.worldMidpoint.y };
       const visible = required.every((p) => {
         const x = width / 2 + (p.x - held.x) * zoom;
         const y = height / 2 + (p.y - held.y) * zoom;
@@ -524,7 +523,7 @@ export class CameraController {
   private slideOverview(): void {
     if (!this.phone() || this.camera.zoomEffect.isRunning) return;
     const { centre, zoom } = this.overviewFraming();
-    const shown = this.camera.scrollY + this.camera.height / 2;
+    const shown = this.worldMidpoint.y;
     if (Math.abs(centre.y - shown) * zoom <= PAN_DEADBAND_PX / 2) return;
     this.glide(centre, this.camera.zoom, REFRAME_MS);
     this.view = { kind: "overview" };
