@@ -8,7 +8,6 @@ import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
 import { getCurrentUser } from "../../../firebase/auth";
 import { clearActiveMatchCode } from "../../../firebase/lobby";
 import { getTeamById, saveTeam } from "../../../game/managers/TeamManager";
-import { isHouseBotBrowser } from "../../../firebase/houseBot";
 import { recordPendingDevelopment } from "../../../game/progression/postMatch";
 import { foldMatchSummaryIntoCareers } from "../../../game/progression/careerStats";
 import {
@@ -103,7 +102,7 @@ function recordTeamDevelopment(
 }
 
 function savedTeams(teams: Team[]): Team[] {
-  return getActiveOnlineMatch()?.kind === "computer" || isHouseBotBrowser()
+  return getActiveOnlineMatch()?.kind === "computer"
     ? teams.filter((team) => !!getTeamById(team.id))
     : ownedTeams(teams);
 }

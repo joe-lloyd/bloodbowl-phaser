@@ -66,7 +66,6 @@ import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import type { TeamValueRange } from "../../../social/teamValueRange";
 import { TeamChoice } from "./TeamChoice";
 import { TeamValueSetting } from "./TeamValueSetting";
-import { useHouseBotTeam } from "../social/useHouseBotTeam";
 import { SignInPrompt } from "../menu/SignInGate";
 
 import "./lobby.css";
@@ -171,7 +170,6 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
   }, [code]);
 
   const myUid = user?.uid;
-  useHouseBotTeam(lobby, myUid);
   const { committed, revealed, bothCommitted } = seedProgress(lobby, myUid);
   useEffect(() => {
     if (!lobby || !myUid || lobby.status !== "lobby" || !lobby.guestUid) return;

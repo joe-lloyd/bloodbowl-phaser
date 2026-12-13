@@ -741,14 +741,6 @@
       "count": 1
     }
   },
-  "e2e/house-bot/houseBot.e2e.ts": {
-    "no-restricted-properties": {
-      "count": 6
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "e2e/kickoff-table/kickoff-table.e2e.ts": {
     "no-implicit-coercion": {
       "count": 2
@@ -3003,11 +2995,6 @@
       "count": 3
     },
     "unicorn-js/no-for-each": {
-      "count": 1
-    }
-  },
-  "src/main.ts": {
-    "typescript/use-unknown-in-catch-callback-variable": {
       "count": 1
     }
   },

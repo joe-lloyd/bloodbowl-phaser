@@ -6,7 +6,6 @@ import {
   subscribeCoachProfile,
   touchPresence,
 } from "../../firebase/coaches";
-import { isHouseBotBrowser } from "../../firebase/houseBot";
 import { subscribeFriendships } from "../../firebase/friends";
 import { subscribeInvites } from "../../firebase/invites";
 import {
@@ -146,7 +145,7 @@ function watchActivity() {
   return {
     mark,
     take: () => {
-      const was = active || isHouseBotBrowser();
+      const was = active;
       active = false;
       return was;
     },
