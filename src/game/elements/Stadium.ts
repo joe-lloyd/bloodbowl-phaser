@@ -10,6 +10,8 @@ export type {
 } from "../../boundary/stadium";
 
 const BASE = { name: "base", tint: 0xffffff } as const;
+const DISTANCE = "distance";
+const DISTANCE_SCALE = 4;
 
 function key(path: string, part: string): string {
   return `stadium:${path}:${part}`;
@@ -28,9 +30,11 @@ export function preloadStadium(
   const { metaPath, artPath } = source;
   preloadAtmosphere(scene);
   scene.load.json(key(metaPath, "meta"), `${metaPath}/meta.json`);
+  const { venue } = activeLayout();
   const layers = [BASE.name, ...seatLayers];
+  const files = venue === "stadium" || venue === "deathbowl" ? [...layers, DISTANCE] : layers;
   const queue = (path: string) => {
-    for (const layer of layers) {
+    for (const layer of files) {
       if (!scene.textures.exists(key(path, layer)))
         scene.load.image(key(path, layer), `${path}/${layer}.webp`);
     }
@@ -61,6 +65,7 @@ export class Stadium {
   public readonly meta: StadiumMeta;
   private readonly stopMotion: (() => void) | undefined;
   private image: Phaser.GameObjects.Image | null = null;
+  private readonly distance?: Phaser.GameObjects.Image;
 
   constructor(scene: Phaser.Scene, source: StadiumSource, seats: readonly SeatLayer[]) {
     const { metaPath, artPath: path } = source;
@@ -81,6 +86,11 @@ export class Stadium {
     );
     if (!texture) return;
     texture.add("__BASE", 0, 0, 0, canvas.width, canvas.height);
+    const distance = key(path, DISTANCE);
+    if (scene.textures.exists(distance)) {
+      this.distance = scene.add.image(this.width / 2, this.height / 2, distance)
+        .setScale(DISTANCE_SCALE).setDepth(-1);
+    }
     this.image = scene.add.image(0, 0, texture).setOrigin(0).setDepth(0);
     this.stopMotion = animateGround(scene, path, this.meta);
   }
@@ -104,6 +114,7 @@ export class Stadium {
 
   public destroy(): void {
     this.stopMotion?.();
+    this.distance?.destroy();
     const texture = this.image?.texture;
     this.image?.destroy();
     this.image = null;

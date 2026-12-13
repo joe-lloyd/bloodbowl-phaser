@@ -133,5 +133,4 @@ def build_pair():
     assert layout['dugouts']==meta['dugouts']
     b.finish()
     bystanders()
-if death:box('void',(25,-20,-4),(450,450,.4))
 if not beach and not death:build_pair()

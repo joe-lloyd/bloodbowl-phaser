@@ -166,7 +166,7 @@ function populate(place: Place, name: string, meta: StadiumMeta) {
 
 export function groundSprites(path: string, meta: StadiumMeta): GroundSprite[] {
   const name = path.split("/").at(-1);
-  if (!name || name === "bloodbowl") return [];
+  if (!name) return [];
   const sprites: GroundSprite[] = [];
   const { origin, px_per_unit: unit } = meta.sizes.lo;
   const project = unit / Math.SQRT2;

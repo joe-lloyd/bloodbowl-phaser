@@ -1,8 +1,8 @@
-import { seededRandom } from "./layered/looks";
+import { seededRandom } from "./layered/looks.ts";
 import type { Venue } from "../variants/pitchLayouts";
 
 export const MATCH_STYLE = {
-  stadiumPath: "/stadium/bloodbowl",
+  stadiumPath: "/stadium/grounds/fair",
 
   venuePath: "/venues",
 

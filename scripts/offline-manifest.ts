@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
+import { MATCH_STYLE } from "../src/game/presentation/matchStyle.ts";
 
 const MANIFEST_FILE = "offline-manifest.json";
 const SKIPPED = new Set(["sw.js", MANIFEST_FILE]);
@@ -25,7 +26,8 @@ async function filesUnder(root: string): Promise<string[]> {
   return entries
     .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
     .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
-    .filter((file) => !SKIPPED.has(file) && !file.startsWith("stadium/grounds/"))
+    .filter((file) => !SKIPPED.has(file))
+    .filter((file) => !file.startsWith("stadium/grounds/") || `/${file}`.startsWith(`${MATCH_STYLE.stadiumPath}/`))
     .sort((a, b) => a.localeCompare(b));
 }
 

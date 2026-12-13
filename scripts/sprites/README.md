@@ -81,6 +81,11 @@ do
   blender -b --factory-startup --python-exit-code 1 \
     --python scripts/sprites/grounds/ground.py -- "$venue" full "$out" || exit 1
   python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
+  if [ "$venue" = deathbowl ]; then
+    blender -b --factory-startup --python-exit-code 1 \
+      --python scripts/sprites/grounds/ground.py -- "$venue" distance "$out" || exit 1
+    python3 scripts/sprites/grounds/pack_distance.py "$out" "$venue" || exit 1
+  fi
   cp "$out/$venue/"*.webp "public/venues/$venue/"
 done
 ```
@@ -101,26 +106,47 @@ of the cross and a 26 by 3 strip behind its end line. The four strips turn
 around the pitch in a 29 by 29 square. The game defines their positions in
 `arenaDugoutStrips` in `src/game/presentation/venueSidelines.ts`.
 
+## Sevens and the view beyond the stands
+
+Copy the original Blender scripts from `~/htmlify/bloodbowl/pitch-life-2026-12-12/source/`
+on old-mac to a trusted directory on the render machine. Set `SEVENS_SOURCE` to
+its absolute path. Crown Market supplies the shared grid, dugouts and fallback art.
+Render both passes together. The distance pass covers four world pixels per texel
+for tall screens and wider views, matching `DISTANCE_SCALE` in `Stadium.ts`.
+
+```sh
+out="$PWD/bowl-renders"
+mkdir -p "$out"
+for venue in fair forge keep crypt bloom spire; do
+  cp public/stadium/grounds/fair/meta.json "$out/$venue.json"
+  for pass in full distance; do
+    blender -b --factory-startup --python-exit-code 1 \
+      --python scripts/sprites/grounds/ground.py -- "$venue" "$pass" "$out" "$SEVENS_SOURCE" || exit 1
+  done
+  python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
+  python3 scripts/sprites/grounds/pack_distance.py "$out" "$venue" || exit 1
+  for layer in base home away distance; do
+    cp "$out/$venue/$layer.webp" "public/stadium/grounds/$venue/"
+  done
+done
+python3 scripts/sprites/sevens_card.py
+```
+
 ## Into the game
 
 ```sh
-python3 scripts/sprites/build_game_assets.py bloodbowl RENDERS_DIR STADIUM_DIR/corners
+python3 scripts/sprites/build_game_assets.py bloodbowl RENDERS_DIR -
 ```
 
 This writes `public/sprites/bloodbowl/<model>/` atlases (quantised to 256
-colours), `public/stadium/bloodbowl/` layers, meta and the thumbnail behind
-the loading screen, and `src/game/presentation/spriteManifest.json`, which
+colours) and `src/game/presentation/spriteManifest.json`, which
 maps every roster position to its model. The script refuses to write a
 manifest whose frames disagree with the existing one.
 
-The Sevens menu card and the loading screen backdrop show one of the six
-grounds in `public/stadium/grounds/`, not this stadium. After a new stadium
-or a new ground render, rebuild both with
-`python3 scripts/sprites/sevens_card.py`. It uses the Fair ground; pass
-another ground's name, such as `keep`, to use that one.
+Rebuild the Sevens menu card and loading backdrop from Crown Market with
+`python3 scripts/sprites/sevens_card.py`.
 
-Pass `-` for the stadium folder to rebuild the players alone. A change that
-moves frames, such as a pose that reaches higher, also changes the manifest:
+A change that moves frames, such as a pose that reaches higher, also changes the manifest:
 delete `spriteManifest.json` before building, so the new frames are not
 checked against the old ones.
 

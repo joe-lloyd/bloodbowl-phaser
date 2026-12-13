@@ -4,6 +4,7 @@ import { GameEventNames } from "../../types/events";
 import { prefersReducedMotion as reducedMotion } from "../presentation/motion";
 import { MATCH_STYLE } from "../presentation/matchStyle";
 import { ISO } from "../elements/GridUtils";
+import { activeLayout } from "../variants/activeMatch";
 import { GameConfig } from "../../config/GameConfig";
 import { isTyping } from "../presentation/keyboardFocus";
 import { PHONE_QUERY, matchesMedia } from "../presentation/phoneLayout";
@@ -591,7 +592,12 @@ export class CameraController {
     this.takeOver();
     this.coachZoomed = true;
     const camera = this.camera;
-    const min = this.minZoom;
+    const { venue } = activeLayout();
+    const { x: left, y: top, right, bottom } = camera.getBounds();
+    const fill = Math.max(camera.width / (right - left), camera.height / (bottom - top));
+    const min = venue === "stadium" || venue === "deathbowl"
+      ? Math.min(this.minZoom, fill)
+      : this.minZoom;
     const zoom = Math.min(
       Math.max(camera.zoom * factor, min),
       Math.max(min * 1.2, 4)

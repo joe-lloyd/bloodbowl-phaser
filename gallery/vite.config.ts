@@ -19,8 +19,8 @@ const venueImages = readdirSync(`${PUBLIC}/venues`).map(
 
 const PUBLISHED = [
   "assets",
-  "stadium/bloodbowl/card.webp",
-  "stadium/bloodbowl/preview.webp",
+  "stadium/grounds/fair/card.webp",
+  "stadium/grounds/fair/preview.webp",
   ...venueImages,
   ...GALLERY_ROSTER_MODELS.map((model) => `sprites/bloodbowl/${model}`),
 ];
