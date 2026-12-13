@@ -1,6 +1,20 @@
 # Sound credits
 
-The original score runs at 150 BPM. Each stereo part lasts 48 bars.
+The soundtrack opens with Iron Drive and rotates through five songs. Each
+song has three synchronized layers for menus, drives and final turns.
+
+| Song | BPM | Featured instrument |
+| --- | --- | --- |
+| Iron Drive | 150 | Lead guitar |
+| Red Card Requiem | 168 | Violin |
+| Mirage Engine | 156 | Sitar |
+| Pinball Wizardry | 168 | Marimba |
+| Cathedral End | 132 | Lead guitar |
+
+The four new songs each run for 64 bars. They use the guitar sources below
+and instruments and drums from [FluidR3 GM](fluid-r3.txt) by Frank Wen.
+
+Iron Drive runs at 150 BPM. Each stereo part lasts 48 bars.
 `lanterns-layered.mp3` opens with the low riff, kick and synth bass.
 `rush-layered.mp3` adds the full kit. `overtime-layered.mp3` brings in double
 kicks and tremolo picking.

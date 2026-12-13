@@ -1,49 +1,49 @@
-import { loadAudio } from "../../boundary/audio";
-import { ironDrive } from "./catalog";
+import { Playlist, songs, type Song } from "./playlist";
+import { SongPlayer, type Scene } from "./SongPlayer";
 import type { SoundSettings } from "./settings";
 
-const mixes = {
-  silent: [0, 0, 0],
-  menu: [1, 0, 0],
-  drive: [0.83, 0.72, 0],
-  pressure: [0.76, 0.82, 0.92],
-} as const;
-
-export type Scene = keyof typeof mixes;
-
 export class Score {
-  private readonly tracks = new Map<number, GainNode>();
   private readonly volume: GainNode;
   private readonly duck: GainNode;
   private readonly ctx: AudioContext;
-  private startTime = 0;
+  private readonly playlist = new Playlist();
+  private readonly announce: (title: string) => void;
   private scene: Scene = "silent";
-  private loading = false;
+  private preview: Song | undefined;
+  private player: SongPlayer | null = null;
+  private rest: ReturnType<typeof setTimeout> | undefined;
+  private played = 0;
+  private enabled = false;
 
-  constructor(ctx: AudioContext, master: GainNode) {
+  constructor(
+    ctx: AudioContext,
+    master: GainNode,
+    announce: (title: string) => void
+  ) {
     this.ctx = ctx;
+    this.announce = announce;
     this.volume = ctx.createGain();
     this.duck = ctx.createGain();
     this.duck.connect(this.volume).connect(master);
   }
 
-  update(scene: Scene, settings: SoundSettings) {
+  update(scene: Scene, settings: SoundSettings, preview?: Song) {
     this.volume.gain.setTargetAtTime(
       settings.music,
       this.ctx.currentTime,
       0.02
     );
-    this.scene = scene;
-    for (const [index, track] of this.tracks) this.fade(track, index);
-    if (
-      this.loading ||
-      scene === "silent" ||
-      settings.muted ||
-      !settings.music ||
-      !settings.volume
-    )
-      return;
-    this.loading = true;
+    this.enabled = scene !== "silent" && audible(settings);
+    if (preview !== this.preview || scene === "silent") this.clear();
+    this.preview = preview;
+    if (this.scene !== scene) this.changeScene(scene);
+    if (!this.player && !this.rest && this.enabled) void this.start();
+  }
+
+  next() {
+    if (!this.enabled || this.preview) return;
+    this.clear();
+    this.played = 0;
     void this.start();
   }
 
@@ -54,37 +54,64 @@ export class Score {
     this.duck.gain.setTargetAtTime(1, now + seconds, 0.24);
   }
 
-  private fade(track: GainNode, index: number) {
-    track.gain.setTargetAtTime(
-      mixes[this.scene][index] ?? 0,
-      this.ctx.currentTime,
-      this.scene === "silent" ? 0.01 : 0.32
+  private changeScene(scene: Scene) {
+    this.scene = scene;
+    this.player?.mix(scene);
+    if (scene === "drive" || scene === "pressure") this.cancelRest();
+  }
+
+  private cancelRest() {
+    clearTimeout(this.rest);
+    this.rest = undefined;
+  }
+
+  private clear() {
+    this.cancelRest();
+    this.player?.stop();
+    this.player = null;
+    this.announce("");
+  }
+
+  private async start(remaining: number = songs.length) {
+    const song = this.preview ?? this.playlist.take();
+    const player = new SongPlayer(this.ctx, this.duck, {
+      song,
+      loop: Boolean(this.preview),
+    });
+    this.player = player;
+    const ready = await player.play(() => {
+      this.finish(player);
+    });
+    if (this.player !== player) return;
+    if (ready) {
+      player.mix(this.scene);
+      this.announce(song.title);
+      return;
+    }
+    this.player = null;
+    if (!this.preview && this.enabled && remaining > 1)
+      void this.start(remaining - 1);
+  }
+
+  private finish(player: SongPlayer) {
+    if (this.player !== player) return;
+    this.player = null;
+    this.announce("");
+    this.played++;
+    if (!this.enabled) return;
+    const pause =
+      this.scene === "menu" || (this.scene === "drive" && this.played >= 2);
+    if (pause) this.played = 0;
+    this.rest = setTimeout(
+      () => {
+        this.rest = undefined;
+        if (this.enabled) void this.start();
+      },
+      pause ? 24_000 : 450
     );
   }
+}
 
-  private async start() {
-    await this.layer("lanterns-layered", 0);
-    if (this.ctx.state === "closed") return;
-    await Promise.all([
-      this.layer("rush-layered", 1),
-      this.layer("overtime-layered", 2),
-    ]);
-  }
-
-  private async layer(name: string, index: number) {
-    const ctx = this.ctx;
-    const buffer = await loadAudio(ctx, ironDrive(name)).catch(() => null);
-    if (!buffer || ctx.state === "closed") return;
-    const track = ctx.createGain();
-    track.gain.value = index === 0 ? mixes[this.scene][0] : 0;
-    this.tracks.set(index, track);
-    this.fade(track, index);
-    const loop = ctx.createBufferSource();
-    loop.buffer = buffer;
-    loop.loop = true;
-    loop.connect(track).connect(this.duck);
-    const at = ctx.currentTime + 0.04;
-    if (this.tracks.size === 1) this.startTime = at;
-    loop.start(at, (at - this.startTime) % buffer.duration);
-  }
+function audible(settings: SoundSettings) {
+  return !settings.muted && settings.music > 0 && settings.volume > 0;
 }

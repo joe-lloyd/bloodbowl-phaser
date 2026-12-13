@@ -4,6 +4,7 @@ import type { EventBus } from "../../../services/EventBus";
 import { SoundSuite } from "../../sound/SoundSuite";
 import { CATALOG_ENTRIES, clacks, classicSound, type SoundName } from "../../sound/catalog";
 import { BINDING_LABELS } from "../../sound/bindingLabels";
+import { songs, type Song } from "../../sound/playlist";
 import { appSound } from "../../sound/SoundManager";
 import { useSoundSettings } from "../../sound/useSoundSettings";
 import { SoundLevels } from "../hud/SoundToggle";
@@ -81,6 +82,7 @@ export function SoundTest({ eventBus }: { eventBus: EventBus }) {
   const settings = useSoundSettings();
   const id = useId();
   const [tab, setTab] = useState<Tab>("Match");
+  const [song, setSong] = useState<Song>(songs[0]);
   const [track, setTrack] = useState<Track | null>(null);
   useEffect(() => () => { appSound.stop(); }, []);
   return (
@@ -99,10 +101,20 @@ export function SoundTest({ eventBus }: { eventBus: EventBus }) {
       <div className="mn-sound-levels"><SoundLevels settings={settings} /></div>
       <HudTabs<Tab> label="Sounds" idBase={id} tabs={TABS.map((label) => ({ id: label, label }))}
         value={tab} onChange={setTab} />
+      {tab === "Music" && (
+        <select className="hud-field mb-3" aria-label="Song" value={song.title} onChange={(event) => {
+          const selected = songs.find((item) => item.title === event.target.value);
+          if (!selected) return;
+          setSong(selected);
+          if (track) appSound.setScene(track, selected);
+        }}>
+          {songs.map(({ title }) => <option key={title}>{title}</option>)}
+        </select>
+      )}
       <div className="mn-sounds" id={id + "-panel"} role="tabpanel" aria-labelledby={hudTabId(id, tab)}>
         {tab === "Music" ? TRACKS.map(([name, label]) => (
           <SoundRow key={name} label={label} active={name === track} play={() => {
-            appSound.setScene(name);
+            appSound.setScene(name, song);
             setTrack(name);
           }} />
         )) : <Effects tab={tab} suite={suite} />}
