@@ -145,10 +145,13 @@ export function finishFrame(frame: FrameBuffers, palette: LayeredPalette): Finis
   }
   const window = figureWindow(frame);
   if (!window) return { x: 0, y: 0, width: 0, height: 0, pixels: new Int16Array(0) };
-  const raw = cut({ values: frame.idx, empty: -1 }, frame, window);
+  const idx = cut({ values: frame.idx, empty: -1 }, frame, window);
   const code = cut({ values: frame.code, empty: 0 }, frame, window);
-  const solid = Uint8Array.from(raw, (value) => (value >= 0 ? 1 : 0));
-  const idx = Int16Array.from(raw, (value) => (value >= 0 ? value : palette.void));
+  const solid = new Uint8Array(idx.length);
+  for (let i = 0; i < idx.length; i += 1) {
+    if ((idx[i] ?? -1) >= 0) solid[i] = 1;
+    else idx[i] = palette.void;
+  }
   const start: Grid = { width: window.width, height: window.height, solid, idx };
   const cleaned: Grid = { ...start, idx: despeckle(start, palette) };
   const lined: Grid = { ...cleaned, idx: innerLines(cleaned, code, palette) };

@@ -2,11 +2,12 @@ import { readFileSync, statSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LAYER_FILE, parseLayeredModels, type LayeredModel } from "../../../src/boundary/layeredArt";
+import { classicPalette, LAYER_FILE, parseLayeredModels, type LayeredModel } from "../../../src/boundary/layeredArt";
 import manifest from "../../../src/game/presentation/spriteManifest.json";
 import { PlayerPortrait } from "../../../src/ui/components/common/PlayerPortrait";
 
 const PORTRAIT_BUDGET = 150_000;
+const HOVER_BUDGETS = { motion: 3_000_000, "hero-motion": 8_500_000 } as const;
 const LAYERED = parseLayeredModels(manifest);
 const positions: Record<string, Record<string, string>> = manifest.positions;
 
@@ -28,6 +29,15 @@ function heaviestLook(model: string, art: LayeredModel, body: string): number {
   return optionBytes.reduce((sum, bytes) => sum + bytes, portraitBytes(model, body, "base"));
 }
 
+function overBudget(models: [string, LayeredModel][], budget: number, measure: typeof heaviestLook): string[] {
+  return models.flatMap(([model, art]) =>
+    Object.keys(art.layered.bodies)
+      .map((body) => ({ body, bytes: measure(model, art, body) }))
+      .filter(({ bytes }) => bytes > budget)
+      .map(({ body, bytes }) => `${model}/${body}: ${String(Math.round(bytes / 1000))} KB`)
+  );
+}
+
 function layeredPosition(): { roster: string; position: string } {
   for (const [roster, byPosition] of Object.entries(positions)) {
     for (const [position, model] of Object.entries(byPosition)) {
@@ -43,13 +53,12 @@ afterEach(() => {
 
 describe("portrait download size", () => {
   it("keeps every model's heaviest portrait look under the budget", () => {
-    const over = [...LAYERED].flatMap(([model, art]) =>
-      Object.keys(art.layered.bodies)
-        .map((body) => ({ look: `${model}/${body}`, bytes: heaviestLook(model, art, body) }))
-        .filter(({ bytes }) => bytes > PORTRAIT_BUDGET)
-        .map(({ look, bytes }) => `${look}: ${String(Math.round(bytes / 1000))} KB`)
-    );
-    expect(over).toEqual([]);
+    expect(overBudget([...LAYERED], PORTRAIT_BUDGET, heaviestLook)).toEqual([]);
+  });
+
+  it.each(Object.entries(HOVER_BUDGETS))("keeps every smooth player's %s download under its budget", (file, budget) => {
+    const smooth = [...LAYERED].filter(([, art]) => classicPalette(art) === null);
+    expect(overBudget(smooth, budget, (model, _art, body) => portraitBytes(model, body, file))).toEqual([]);
   });
 
   it("draws a team page portrait from the idle-only portrait files", async () => {

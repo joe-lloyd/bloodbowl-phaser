@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { rollKickoffsAtOnce } from "./computerPregame";
+import { acknowledgeKickoffsAndBounces } from "./computerPregame";
 
 import { afterEach, expect } from "vitest";
 import { createComputerMatch } from "../../src/network/ComputerMatch";
@@ -89,7 +89,7 @@ export function startNew(
 export function resume(save: MatchSave) {
   const restored = restoreMatchSave(save);
   const eventBus = new EventBus();
-  rollKickoffsAtOnce(eventBus);
+  acknowledgeKickoffsAndBounces(eventBus);
   match = createComputerMatch({
     eventBus,
     teams: restored.teams,

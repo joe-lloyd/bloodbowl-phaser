@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 // oxlint-disable-next-line n-js/no-unsupported-features/node-builtins -- zstd is experimental before Node 23.8; installs and CI run Node 22.15+, which has it
-import { crc32, deflateSync, zstdCompressSync } from "node:zlib";
+import { crc32, deflateSync, zstdCompress, zstdCompressSync } from "node:zlib";
 import { Decompress, decompress } from "fzstd";
 import {
   LAYER_FILE,
@@ -17,8 +17,20 @@ const INDEX_CHUNK = 16_384;
 const PACK_LEVEL = 19;
 const COMPRESSION_LEVEL_PARAM = 100;
 
+const PACK_OPTIONS = { params: { [COMPRESSION_LEVEL_PARAM]: PACK_LEVEL } };
+
 export function packLayer(layer: LayerData): Buffer {
-  return zstdCompressSync(writeLayerBlob(layer), { params: { [COMPRESSION_LEVEL_PARAM]: PACK_LEVEL } });
+  return zstdCompressSync(writeLayerBlob(layer), PACK_OPTIONS);
+}
+
+export function packLayerOffThread(layer: LayerData): Promise<Buffer> {
+  const blob = writeLayerBlob(layer);
+  return new Promise((resolve, reject) => {
+    zstdCompress(blob, { ...PACK_OPTIONS, pledgedSrcSize: blob.length }, (error, packed) => {
+      if (error) reject(error);
+      else resolve(packed);
+    });
+  });
 }
 
 function sortedFrames(layer: LayerData): string {

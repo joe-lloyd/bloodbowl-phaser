@@ -23,33 +23,6 @@ const TEXTURE_BUDGET = { phone: 384_000_000, other: 768_000_000 } as const;
 const CELL_SHARE = 1.3;
 const RGBA = 4;
 
-interface BudgetLimits {
-  readonly looks: number;
-  readonly ceiling: number;
-  readonly budget: number;
-}
-
-class TextureBudget {
-  private readonly pixels: number[] = [];
-  private readonly limits: BudgetLimits;
-  private settle: (scale: number) => void = () => undefined;
-  readonly scale = new Promise<number>((resolve) => {
-    this.settle = resolve;
-  });
-
-  constructor(limits: BudgetLimits) {
-    this.limits = limits;
-    if (limits.looks === 0) this.settle(limits.ceiling);
-  }
-
-  report(pixels: number): void {
-    this.pixels.push(pixels);
-    if (this.pixels.length < this.limits.looks) return;
-    const bytes = this.pixels.reduce((sum, count) => sum + count, 0) * RGBA * CELL_SHARE;
-    this.settle(budgetTextureScale({ ceiling: this.limits.ceiling, bytes, budget: this.limits.budget }));
-  }
-}
-
 const built = new Map<string, ScaledLook>();
 const building: { last: Promise<unknown> } = { last: Promise.resolve() };
 
@@ -113,18 +86,18 @@ function addAtlasTexture(
 function lookFileClass() {
   return class LookFile extends Phaser.Loader.File {
     private readonly wanted: PlayerLookRequest;
-    private readonly budget: TextureBudget;
+    private readonly scale: Promise<number>;
     private look: ScaledLook | null = null;
     private atlas: LookAtlas<AtlasSheet> | null = null;
 
     constructor(
       loader: Phaser.Loader.LoaderPlugin,
       key: string,
-      plan: { request: PlayerLookRequest; budget: TextureBudget }
+      plan: { request: PlayerLookRequest; scale: Promise<number> }
     ) {
       super(loader, { type: "playerLook", key, url: `look:${key}` });
       this.wanted = plan.request;
-      this.budget = plan.budget;
+      this.scale = plan.scale;
     }
 
     override load(): void {
@@ -141,9 +114,7 @@ function lookFileClass() {
     }
 
     private async build(): Promise<LookAtlas<AtlasSheet>> {
-      const smooth = isSmoothArt(this.wanted.model);
-      this.budget.report(smooth ? await smoothMatchPixels(this.wanted).catch(() => 0) : 0);
-      const scale = smooth ? await this.budget.scale : 1;
+      const scale = isSmoothArt(this.wanted.model) ? await this.scale : 1;
       const look = { request: { ...this.wanted, view: { kind: "match", scale } }, scale } as const;
       this.look = look;
       return oneAtATime(() => loadLookAtlas(look.request));
@@ -169,18 +140,20 @@ const lookFileClassCache: { current: ReturnType<typeof lookFileClass> | null } =
 function lookFile(
   loader: Phaser.Loader.LoaderPlugin,
   key: string,
-  plan: { request: PlayerLookRequest; budget: TextureBudget }
+  plan: { request: PlayerLookRequest; scale: Promise<number> }
 ): Phaser.Loader.File {
   lookFileClassCache.current ??= lookFileClass();
   return new lookFileClassCache.current(loader, key, plan);
 }
 
-function budgetFor(scene: Phaser.Scene, looks: readonly PlayerLookRequest[]): TextureBudget {
+async function scaleFor(scene: Phaser.Scene, looks: readonly PlayerLookRequest[]): Promise<number> {
   const phone = matchesMedia(PHONE_QUERY);
   const ratio = canvasPixelsPerScreenPixel(scene.scale);
   const density = Math.max(1, ...looks.map((request) => layeredArt(request.model)?.layered.density ?? 1));
   const ceiling = lookTextureScale({ ratio, phone, density });
-  return new TextureBudget({ looks: looks.length, ceiling, budget: phone ? TEXTURE_BUDGET.phone : TEXTURE_BUDGET.other });
+  const pixels = await Promise.all(looks.map((look) => smoothMatchPixels(look).catch(() => 0)));
+  const bytes = pixels.reduce((sum, count) => sum + count, 0) * RGBA * CELL_SHARE;
+  return budgetTextureScale({ ceiling, bytes, budget: phone ? TEXTURE_BUDGET.phone : TEXTURE_BUDGET.other });
 }
 
 export function preloadLooks(
@@ -194,7 +167,7 @@ export function preloadLooks(
     if (key !== null && !needed.has(key)) needed.set(key, request);
   }
   const missing = [...needed].filter(([key]) => !scene.textures.exists(key));
-  const budget = budgetFor(scene, missing.map(([, request]) => request));
-  for (const [key, request] of missing) scene.load.addFile(lookFile(scene.load, key, { request, budget }));
+  const scale = scaleFor(scene, missing.map(([, request]) => request));
+  for (const [key, request] of missing) scene.load.addFile(lookFile(scene.load, key, { request, scale }));
   return new Set(needed.keys());
 }
