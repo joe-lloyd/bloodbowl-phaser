@@ -2,6 +2,7 @@ import { gameTypeSchema } from "./GameType";
 import { z } from "zod";
 import { rosterNameSchema } from "./RosterName";
 import { teamColorsSchema } from "./TeamColors";
+import { teamEmblemSchema } from "./TeamEmblem";
 import { playerSchema } from "./Player";
 import { formationSchema } from "./Formation";
 import { seedMetadataSchema } from "./SeedMetadata";
@@ -24,6 +25,7 @@ export const teamSchema: z.ZodType<Team> = z.looseObject({
   coachName: z.string().exactOptional(),
   rosterName: rosterNameSchema,
   colors: teamColorsSchema,
+  emblem: teamEmblemSchema.exactOptional(),
   players: playerSchema.array(),
   maxRosterSize: z.number(),
   formations: formationSchema.array(),

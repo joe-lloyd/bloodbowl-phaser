@@ -81,7 +81,7 @@
   .mn-swatch { height: 34px; }
   .mn-color-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
   .mn-color-preview { grid-row: 1 / span 2; grid-column: 1; width: 72px; height: 88px; margin: 0; }
-  .mn-color-slots, .mn-color-swap { grid-column: 2; }
+  .mn-color-head :is(.mn-color-slots, .mn-color-swap) { grid-column: 2; }
   .mn-color-swap { justify-self: start; }
   .mn-color-slot, .mn-color-swap { min-height: 40px; padding-inline: 8px 10px; font-size: 14px; }
 }

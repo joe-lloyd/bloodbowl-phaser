@@ -140,7 +140,7 @@ export function LeagueTeamProgress({
               key={team.id}
               className="flex flex-wrap items-center gap-3 rounded-hud border border-white/15 bg-black/30 px-3 py-3"
             >
-              <TeamCrest name={team.name} colors={team.colors} size="lg" />
+              <TeamCrest name={team.name} colors={team.colors} emblem={team.emblem} size="lg" />
               <div className="min-w-0 flex-[1_1_10rem] wrap-anywhere">
                 <Title level="card" as="h3">
                   {team.name}

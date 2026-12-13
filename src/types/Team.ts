@@ -6,6 +6,7 @@ import {
   type PlayerTemplate,
 } from "./Player";
 import { type SeedMetadata } from "./seedMetadata";
+import type { TeamEmblem } from "./Emblem";
 import type { SevensRuleset } from "../game/rules/sevensRuleset";
 import type { InducementSelectionLine } from "./Inducements";
 import type { PlayedGame } from "../game/progression/matchHistory";
@@ -276,6 +277,7 @@ export interface Team {
   coachName?: string;
   rosterName: RosterName;
   colors: TeamColors;
+  emblem?: TeamEmblem;
 
   players: Player[];
   maxRosterSize: number;
