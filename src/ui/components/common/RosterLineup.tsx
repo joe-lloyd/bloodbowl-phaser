@@ -1,4 +1,3 @@
-import { SECRET_CATALOGUE_NAMES } from "../../../data/secretLeague/secretRosters";
 import { isSmoothArt } from "../../../game/presentation/layered/layeredModels";
 import { rosterLineupArt, type RosterLineupArt } from "../../../game/presentation/rosterLineup";
 import { type RosterName } from "../../../types/Team";
@@ -9,7 +8,6 @@ import { rosterArtSrc } from "./rosterArt";
 import "../menu/play.css";
 
 function smoothLineup(roster: RosterName): RosterLineupArt | null {
-  if (SECRET_CATALOGUE_NAMES.has(roster)) return null;
   const art = rosterLineupArt(roster);
   return !art || art.models.some((model) => !isSmoothArt(model)) ? null : art;
 }

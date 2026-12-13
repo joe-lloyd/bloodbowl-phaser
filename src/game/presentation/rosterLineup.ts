@@ -1,10 +1,12 @@
 import { COMPUTER_TEAM_CATALOGUE } from "../../data/computerTeamCatalogue";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
+import { SECRET_POSITION_MODELS } from "../../data/secretLeague/secretRosters";
 import { PositionKeyWord, type PlayerTemplate } from "../../types/Player";
 import type { RosterName, TeamColors } from "../../types/Team";
 import manifest from "./spriteManifest.json";
 
 const LINEUP_SIZE = 7;
+export const SECRET_COLORS: TeamColors = { primary: 0x5a2a7a, secondary: 0xc8a04a };
 const UNLISTED_COLORS: TeamColors = { primary: 0x8e1b1b, secondary: 0xffffff };
 const POSITIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = manifest.positions;
 
@@ -22,12 +24,16 @@ function representatives(players: readonly PlayerTemplate[]): PlayerTemplate[] {
 }
 
 export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
+  const secret = name === "Giant";
+  const positions = secret ? SECRET_POSITION_MODELS[name] : POSITIONS[name];
+  if (!positions) return null;
   const examples = representatives(getRosterByRosterName(name).playerTemplates);
   const models = examples.flatMap(({ positionName }) => {
-    const model = POSITIONS[name]?.[positionName];
+    const model = positions[positionName];
     return model ? [model] : [];
   });
   if (models.length !== examples.length) return null;
+  if (secret) return { models, colors: SECRET_COLORS };
   return {
     models,
     colors: COMPUTER_TEAM_CATALOGUE.find((entry) => entry.rosterName === name)?.colors ?? UNLISTED_COLORS,
