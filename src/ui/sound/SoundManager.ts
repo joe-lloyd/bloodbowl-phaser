@@ -177,7 +177,7 @@ async function loadSample(
   }
 }
 
-function defaultCreateContext(): AudioContext {
+export function defaultCreateContext(): AudioContext {
   const browser: {
     AudioContext?: typeof AudioContext;
     webkitAudioContext?: typeof AudioContext;
@@ -195,13 +195,17 @@ function unlock() {
   appSound.unlock();
 }
 
+export function isListeningPage(path: string) {
+  return /^\/(music|sound-test)\/*$/i.test(path);
+}
+
 function button(event: MouseEvent) {
   if (
     !(event.target instanceof Element) ||
     !event.target.closest("button:enabled, a[href]")
   )
     return;
-  if (soundSettings.get().muted || location.pathname === "/music") return;
+  if (soundSettings.get().muted || isListeningPage(location.pathname)) return;
   appSound.playSample(classicSound("tap"));
 }
 

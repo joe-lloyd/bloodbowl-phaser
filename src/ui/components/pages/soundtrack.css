@@ -1,0 +1,116 @@
+.ost {
+  color-scheme: dark;
+  font: 500 17px/1.3 "Barlow Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ost [data-song="iron-drive"] { --ink: #ffbf47; }
+.ost [data-song="red-card-requiem"] { --ink: #ff8178; }
+.ost [data-song="mirage-engine"] { --ink: #65e8c1; }
+.ost [data-song="pinball-wizardry"] { --ink: #79ccff; }
+.ost [data-song="cathedral-end"] { --ink: #c6a5ff; }
+.ost-deck { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 20px; }
+.ost-player {
+  background: radial-gradient(ellipse at 2% -25%, color-mix(in srgb, var(--ink) 24%, transparent), transparent 70%), #0b1c28;
+  border: 1px solid var(--edge);
+  padding: clamp(18px, 2.2vw, 32px);
+  display: grid;
+  align-content: space-between;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 8px;
+}
+.ost-title, .ost-clock, .ost-controls, .ost-controls label, .ost-mix { display: flex; align-items: center; }
+.ost-title { gap: clamp(12px, 2vw, 28px); }
+.ost-title h2, .ost-cues h2 {
+  font: 400 clamp(29px, 3.7vw, 50px)/1.12 Anton, Impact, sans-serif;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.ost-title small { color: var(--ink); font-size: 17px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+.ost-art {
+  color: var(--ink);
+  width: clamp(90px, 10vw, 132px);
+  border-radius: 4px;
+  overflow: hidden;
+  flex: none;
+  background:
+    repeating-radial-gradient(circle, #050e1700 0 2%, #00121c60 2% 3%),
+    linear-gradient(138deg, transparent 4%, #07131c 41% 58%, transparent 98%), var(--ink);
+}
+.ost-art svg { width: 100%; transform: skew(-5deg); }
+.ost-notes { color: var(--mist); margin-top: 12px; text-wrap: pretty; }
+.ost-wave { position: relative; margin-top: 12px; color: var(--ink); height: 56px; }
+.ost-wave svg, .ost-wave input { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ost-wave input { appearance: none; background: transparent; cursor: pointer; }
+.ost-wave input::-webkit-slider-thumb { appearance: none; height: 56px; width: 3px; background: var(--paper); }
+.ost-wave input::-moz-range-thumb { height: 56px; width: 3px; background: var(--paper); border: none; }
+.ost-clock { justify-content: space-between; color: var(--mist); margin: 4px 0 14px; }
+.ost-clock select { color: var(--paper); cursor: pointer; background: #0b1c28; padding: 5px 8px; }
+.ost-controls { gap: 4px; }
+.ost-controls svg { width: 21px; height: 21px; }
+.ost-controls svg:not(.mn-icon) { fill: currentColor; }
+.ost-controls button:not(.mn-button) { width: 42px; height: 44px; display: grid; place-items: center; }
+.ost-controls button:is(:hover, [aria-pressed=true]) { color: var(--ink); }
+.ost-controls .mn-button { min-width: 100px; }
+.ost-controls label { margin-left: auto; gap: 10px; color: var(--mist); }
+.ost-controls input { width: clamp(80px, 10vw, 140px); accent-color: var(--ink); cursor: pointer; }
+.ost-mix { margin-top: 18px; border-radius: 4px; background: var(--navy); padding: 4px; gap: 4px; }
+.ost-mix button { flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: .04em; color: var(--mist); min-height: 36px; border-radius: 3px; }
+.ost-mix button:hover { color: var(--paper); }
+.ost-mix button[aria-pressed=true] { color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, var(--navy)); }
+.ost-list { display: grid; gap: 7px; grid-template-rows: repeat(5, 1fr); }
+.ost-list button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  border-radius: 6px;
+  background: #0c202d;
+  padding: 10px 16px;
+  border: 1px solid var(--edge);
+}
+.ost-list .ost-art { width: 54px; }
+.ost-list strong { font-size: 21px; }
+.ost-list time { margin-left: auto; }
+.ost-list time, .ost-list small { display: block; color: var(--mist); font-size: 16px; }
+.ost-list button:hover { background: #163140; }
+.ost-list button[aria-current] { border-color: var(--amber); background: #282521; color: var(--amber); }
+.ost-list button > span:last-child { font-size: 14px; width: 14px; }
+.ost-cues { margin-top: 26px; }
+.ost-cues h2 { display: inline; font-size: 26px; }
+.ost-cues p { display: inline; margin-left: 14px; color: var(--mist); }
+.ost-cues > div { margin-top: 12px; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; }
+.ost-cues .mn-button { padding-inline: 5px; }
+.mn-shell .ost-cues .mn-button[aria-pressed=true]:enabled { background: #123733; color: var(--mint); border-color: currentColor; }
+@media (max-width: 950px) {
+  .ost-deck { gap: 12px; }
+  .ost-list button { gap: 10px; padding: 8px 10px; }
+  .ost-list .ost-art { width: 44px; }
+  .ost-cues > div { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .ost-deck { grid-template-columns: minmax(0,1fr); }
+  .ost-player { padding: 14px; }
+  .ost-title .ost-art { width: 76px; }
+  .ost-list button { padding: 6px 12px; }
+  .ost-list strong { font-size: 18px; }
+  .ost-list small { font-size: 15px; }
+  .ost-cues h2 { font-size: 22px; }
+  .ost-cues p { display: block; margin: 3px 0; font-size: 16px; }
+  .ost-notes { font-size: 15px; margin-top: 8px; }
+  .ost-wave { height: 40px; margin-top: 12px; }
+  .ost-wave input::-webkit-slider-thumb { height: 40px; }
+  .ost-controls { gap: 0; }
+  .ost-controls .mn-button { min-width: 74px; }
+  .ost-clock { margin: 2px 0 6px; }
+  .ost-mix { margin-top: 10px; }
+  .ost-mix button { font-size: 15px; }
+  .ost-controls label { gap: 5px; }
+  .ost-controls input { width: 20vw; }
+  .ost-cues > div { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+  .mn-main .ost-cues .mn-button { font-size: 14px; padding-inline: 2px; }
+}
+@media (max-width: 380px) {
+  .ost-controls label svg { display: none; }
+  .ost-controls button:not(.mn-button) { width: 36px; }
+  .ost-title h2 { font-size: 25px; }
+}

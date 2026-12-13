@@ -25,7 +25,7 @@ export class Score {
       0.02
     );
     this.enabled =
-      scene !== "silent" && scene !== "halftime" && audible(settings);
+      scene !== "silent" && scene !== "break" && audible(settings);
     const song = preview ?? songFor(settings.song);
     this.select(song, scene);
     this.syncCues(settings);
@@ -43,7 +43,7 @@ export class Score {
   }
 
   private syncCues(settings: SoundSettings) {
-    if (!settings.musicalPlays || !this.enabled || !settings.effects)
+    if (!settings.musicalPlays || !audible(settings) || !settings.effects)
       this.player?.cues?.stop();
   }
 
