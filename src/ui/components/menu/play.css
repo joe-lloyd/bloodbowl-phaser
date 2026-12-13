@@ -17,6 +17,7 @@
   inset: 0;
 }
 
+.mn-lineup img:has(+ .mn-lineup-live:not(.mn-lineup-idle)),
 .mn-lineup-idle {
   visibility: hidden;
 }
