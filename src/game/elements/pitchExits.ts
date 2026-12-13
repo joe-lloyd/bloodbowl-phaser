@@ -8,7 +8,7 @@ import {
   carrierProjection,
   walkingSteps,
 } from "../presentation/sidelineRoutes";
-import { facingForStep } from "../presentation/playerArt";
+import { MEDIC, facingForStep, type Facing, type MedicClip } from "../presentation/playerArt";
 import { SidelineStaffSprite } from "./SidelineStaffSprite";
 
 export type PitchExit = "walk" | "knockedOut" | "injured" | "dead";
@@ -30,9 +30,10 @@ export function pitchExitFor(player: Player): PitchExit {
   }
 }
 
-const CARRY_SPEED = 280;
-const PATIENT_LIFT = 11;
-const LIFT_MS = 250;
+const CARRY = MEDIC.carry;
+const PICKUP_MS = 1000 * MEDIC.animations.pickup / MEDIC.fps.pickup;
+const MAX_LEG_MS = (4800 - PICKUP_MS) / 2;
+const PATIENT_LIFT = CARRY.track.at(-1)?.up ?? CARRY.bed;
 
 function carrierDepth(y: number, coffinOnly: boolean): number {
   return PLAYER_DEPTH + y - (coffinOnly ? 0 : PATIENT_LIFT + 1);
@@ -40,6 +41,7 @@ function carrierDepth(y: number, coffinOnly: boolean): number {
 
 interface Carrier {
   prop: Phaser.GameObjects.Container;
+  deck: Phaser.GameObjects.Graphics;
   draw: (project: BoardProjection) => void;
 }
 
@@ -110,10 +112,9 @@ export function playPitchExit(options: PitchExitOptions): Promise<void> {
 }
 
 interface CarrierTransport {
-  scene: Phaser.Scene;
   carrier: Carrier;
-  medics: SidelineStaffSprite[];
-  patient: PlayerSprite | null;
+  medics: readonly [SidelineStaffSprite, SidelineStaffSprite];
+  patient: PlayerSprite;
   stars: Phaser.GameObjects.Text | null;
   coffinOnly: boolean;
 }
@@ -132,18 +133,10 @@ async function runPitchExit(journey: PatientJourney): Promise<void> {
     await sprite.animateMovement(walkingSteps(route));
     return;
   }
+  const path = carrierPath(route);
+  if (path.length === 0) return;
   const transport = prepareCarrier(journey);
-  await moveCarrier(transport, [...route].reverse());
-  if (lifetime.isStopped()) return;
-  for (const medic of transport.medics) {
-    medic.stand();
-  }
-  if (exit === "dead") sprite.setVisible(false);
-  else liftOntoBed(options.scene, [sprite, transport.stars]);
-  await moveCarrier(
-    { ...transport, patient: sprite, coffinOnly: exit === "dead" },
-    route
-  );
+  await carryPlayer(journey, transport, path);
   if (lifetime.isStopped()) return;
   sprite.setPosition(to.x, to.y).setVisible(true);
 }
@@ -157,25 +150,22 @@ function prepareCarrier(journey: PatientJourney): CarrierTransport {
   const { prop } = carrier;
   prop.setPosition(to.x, to.y).setDepth(carrierDepth(to.y, false));
   const stars = exit === "knockedOut" ? seeingStars(scene, sprite) : null;
-  const medics = [-1, 1].map(
-    (side, index) =>
-      new SidelineStaffSprite({
-        scene: scene,
-        x: to.x + side * 34,
-        y: to.y + side * 9,
-        role: "medic",
-        kit: kit,
-        facing: "s",
-        index: index,
-      })
-  );
-  const transport = {
-    scene,
+  const medic = (index: number) =>
+    new SidelineStaffSprite({
+      scene,
+      x: to.x,
+      y: to.y,
+      role: "medic",
+      kit,
+      facing: "s",
+      index,
+    });
+  const transport: CarrierTransport = {
     carrier,
-    medics,
-    patient: null,
+    medics: [medic(0), medic(1)],
+    patient: sprite,
     stars,
-    coffinOnly: false,
+    coffinOnly: exit === "dead",
   };
   lifetime.cleanups.push(() => {
     destroyCarrier(transport);
@@ -184,140 +174,148 @@ function prepareCarrier(journey: PatientJourney): CarrierTransport {
 }
 
 function destroyCarrier({
-  scene,
   carrier,
   medics,
   stars,
 }: CarrierTransport): void {
-  scene.tweens.killTweensOf(carrier.prop);
   carrier.prop.destroy();
   for (const medic of medics) {
     medic.destroy();
   }
-  if (!stars) {
-    return;
-  }
-
-  scene.tweens.killTweensOf(stars);
+  if (!stars?.scene) return;
+  stars.scene.tweens.killTweensOf(stars);
   stars.destroy();
 }
 
-function placeMedics(
-  transport: CarrierTransport,
-  project: BoardProjection
-): void {
-  const {
-    carrier: { prop },
-    medics,
-  } = transport;
-  for (const [index, medic] of medics.entries()) {
-    const offset = project(index === 0 ? -48 : 48, 0);
-    medic.setPosition(prop.x + offset.x, prop.y + offset.y);
-  }
+interface CarrierLeg {
+  from: BoardPoint;
+  to: BoardPoint;
+  start: number;
+  end: number;
+  project: BoardProjection;
+  home: Facing;
+  outbound: Facing;
 }
 
-function updateCarrier(
-  transport: CarrierTransport,
-  project: BoardProjection
-): void {
-  const {
-    carrier: { prop },
-    patient,
-    stars,
-    coffinOnly,
-  } = transport;
-  prop.setDepth(carrierDepth(prop.y, coffinOnly));
-  placeMedics(transport, project);
-  if (!patient || coffinOnly) return;
-  patient.setPosition(prop.x, prop.y - PATIENT_LIFT);
+function carrierPath(route: readonly BoardPoint[]): CarrierLeg[] {
+  const legs: CarrierLeg[] = [];
+  let distance = 0;
+  for (const [i, to] of route.slice(1).entries()) {
+    const point = route[i];
+    if (!point) continue;
+    const dx = to.x - point.x;
+    const dy = to.y - point.y;
+    const home = facingForStep(dx, dy);
+    const outbound = facingForStep(-dx, -dy);
+    if (!home || !outbound) continue;
+    const project = carrierProjection(point, to);
+    const offset = project(0, legs.length === 0 ? -(CARRY.track[0]?.across ?? 0) : 0);
+    const from = { x: point.x + offset.x, y: point.y + offset.y };
+    const start = distance;
+    distance += Math.hypot(to.x - from.x, (to.y - from.y) * 2);
+    legs.push({ from, to, start, end: distance, project, home, outbound });
+  }
+  return legs;
+}
+
+interface CarryPose {
+  leg: CarrierLeg;
+  clip: MedicClip;
+  frame: number;
+  fraction: number;
+}
+
+function carryPose(path: readonly CarrierLeg[], legMs: number, time: number): CarryPose {
+  const first = path[0];
+  const last = path.at(-1);
+  if (!first || !last) throw new Error("Missing carrier route");
+  const elapsed = time - legMs;
+  if (elapsed >= 0 && elapsed < PICKUP_MS) {
+    const frame = Math.floor(elapsed * MEDIC.fps.pickup / 1000);
+    return { leg: first, clip: "pickup", frame, fraction: 0 };
+  }
+  const clip = elapsed < 0 ? "dash" : "run";
+  const distance = last.end * (elapsed < 0 ? -elapsed : elapsed - PICKUP_MS) / legMs;
+  const leg = path.find((part) => part.end >= distance) ?? last;
+  const fraction = (distance - leg.start) / (leg.end - leg.start);
+  const travelled = clip === "dash" ? last.end - distance : distance;
+  const frame = Math.floor(travelled * MEDIC.animations[clip] / CARRY.stride) % MEDIC.animations[clip];
+  return { leg, clip, frame, fraction };
+}
+
+function placeMedics(transport: CarrierTransport, pose: CarryPose): void {
+  const { carrier, medics } = transport;
+  const { leg, clip, frame } = pose;
+  const place = (medic: SidelineStaffSprite, slot: number) => {
+    const offset = leg.project(slot, 0);
+    medic.setPosition(carrier.prop.x + offset.x, carrier.prop.y + offset.y);
+    medic.carry(clip, clip === "dash" ? leg.outbound : leg.home, frame);
+  };
+  place(medics[0], CARRY.slot);
+  place(medics[1], -CARRY.slot);
+}
+
+function placePatient(transport: CarrierTransport, pose: CarryPose): void {
+  const { carrier, patient, coffinOnly, stars } = transport;
+  const { clip, frame, leg } = pose;
+  if (coffinOnly && (clip === "run" || frame >= CARRY.onBed)) {
+    patient.setVisible(false);
+    return;
+  }
+  const track = clip === "pickup" ? CARRY.track[frame] : undefined;
+  const offset = leg.project(0, track?.across ?? 0);
+  patient.setFacing(leg.home);
+  patient.setPosition(carrier.prop.x + offset.x, carrier.prop.y + offset.y - (track?.up ?? PATIENT_LIFT));
   if (!stars) return;
   stars.setPosition(patient.x, patient.y + patient.getHeadOffset() - 4);
   stars.setDepth(PLAYER_DEPTH + patient.y + 1);
 }
 
-function carrierStep(
-  transport: CarrierTransport,
-  segment: { from: BoardPoint; to: BoardPoint; index: number }
-) {
-  const { from, to, index } = segment;
-  const { carrier, medics, patient } = transport;
-  const project = carrierProjection(from, to);
-  return {
-    x: to.x,
-    y: to.y,
-    duration: (Math.hypot(to.x - from.x, to.y - from.y) / CARRY_SPEED) * 1000,
-    delay: patient && index === 0 ? 350 : 0,
-    ease: "Linear",
-    onStart: () => {
-      carrier.draw(project);
-      placeMedics(transport, project);
-      const facing = facingForStep(to.x - from.x, to.y - from.y);
-      if (!facing) {
-        return;
-      }
-
-      for (const medic of medics) {
-        medic.walk(facing);
-      }
-      patient?.setFacing(facing);
-    },
-    onUpdate: () => {
-      updateCarrier(transport, project);
-    },
+function carryPlayer(journey: PatientJourney, transport: CarrierTransport, path: CarrierLeg[]): Promise<void> {
+  const { carrier, coffinOnly } = transport;
+  const { prop, deck } = carrier;
+  const legMs = Math.min(MAX_LEG_MS, 1000 * (path.at(-1)?.end ?? 0) / CARRY.speed);
+  let current: CarrierLeg | undefined;
+  const draw = (time: number) => {
+    const pose = carryPose(path, legMs, time);
+    const { leg, fraction } = pose;
+    if (current !== leg) {
+      carrier.draw(leg.project);
+      current = leg;
+    }
+    const x = Phaser.Math.Linear(leg.from.x, leg.to.x, fraction);
+    const y = Phaser.Math.Linear(leg.from.y, leg.to.y, fraction);
+    prop.setPosition(x, y).setDepth(carrierDepth(y, coffinOnly));
+    const drop = pose.clip === "pickup" ? CARRY.track[pose.frame]?.bed : 0;
+    deck.setY(-CARRY.bed - (drop ?? 0));
+    placeMedics(transport, pose);
+    if (pose.clip !== "dash") placePatient(transport, pose);
   };
-}
-
-function moveCarrier(
-  transport: CarrierTransport,
-  route: readonly BoardPoint[]
-): Promise<void> {
-  const {
-    scene,
-    carrier: { prop },
-  } = transport;
-  const first = route[0];
-  if (!first) return Promise.resolve();
-  let from = first;
-  const tweens = route.slice(1).map((to, index) => {
-    const step = carrierStep(transport, { from, to, index });
-    from = to;
-    return step;
-  });
+  draw(0);
   return new Promise((resolve) => {
-    scene.tweens.chain({
-      targets: [prop],
-      tweens,
-      onComplete: () => {
-        resolve();
-      },
+    const duration = 2 * legMs + PICKUP_MS;
+    const tween = journey.options.scene.tweens.addCounter({
+      from: 0, to: duration, duration,
+      onUpdate: (counter) => { draw(counter.getValue() ?? 0); },
+      onComplete: () => { resolve(); },
     });
-  });
-}
-
-function liftOntoBed(
-  scene: Phaser.Scene,
-  riders: (Phaser.GameObjects.GameObject | null)[]
-): void {
-  scene.tweens.add({
-    targets: riders.filter((rider) => rider !== null),
-    y: `-=${String(PATIENT_LIFT)}`,
-    duration: LIFT_MS,
-    ease: "Quad.easeOut",
+    journey.lifetime.cleanups.push(() => { tween.remove(); });
   });
 }
 
 function stretcher(scene: Phaser.Scene, medical: boolean): Carrier {
-  const bed = scene.add.graphics().setPosition(0, -14);
+  const bed = scene.add.graphics();
   const shadow = scene.add.ellipse(0, 4, 66, 20, 0x000000, 0.35);
   return {
     prop: scene.add.container(0, 0, [shadow, bed]),
+    deck: bed,
     draw: (project) => {
       bed.clear();
 
       bed.lineStyle(4, 0x5b3a1e, 1);
-      for (const side of [-10, 10]) {
-        const from = project(-44, side);
-        const to = project(44, side);
+      for (const side of [-8, 8]) {
+        const from = project(-40, side);
+        const to = project(40, side);
         bed.lineBetween(from.x, from.y, to.x, to.y);
       }
       bed.fillStyle(medical ? 0xf3efe6 : 0x9a9488, 1);
@@ -343,10 +341,11 @@ function stretcher(scene: Phaser.Scene, medical: boolean): Carrier {
 }
 
 function coffin(scene: Phaser.Scene): Carrier {
-  const box = scene.add.graphics().setPosition(0, -14);
+  const box = scene.add.graphics();
   const shadow = scene.add.ellipse(0, 6, 70, 22, 0x000000, 0.4);
   return {
     prop: scene.add.container(0, 0, [shadow, box]),
+    deck: box,
     draw: (project) => {
       box.clear();
       const lid = (

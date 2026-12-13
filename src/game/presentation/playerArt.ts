@@ -12,11 +12,15 @@ export type Animation = "idle" | "run" | "fall" | "cheer" | "block" | "pass";
 export const LAYERS = ["base", "kit1", "kit2"] as const;
 export type Layer = (typeof LAYERS)[number];
 
+export type MedicClip = "dash" | "pickup" | "run";
+export const MEDIC = manifest.models.sideline_medic;
+
 export interface ModelArt {
   frame: number;
-
+  density?: number;
   anchor: [number, number];
   animations: Record<Animation, number>;
+  fps?: Partial<Record<Animation, number>>;
 }
 
 const MODELS = manifest.models as unknown as Record<string, ModelArt>;
@@ -54,7 +58,7 @@ export function textureKey(model: string, layer: Layer): string {
   return `player:${model}:${layer}`;
 }
 
-export function frameName(anim: Animation, facing: Facing, index: number) {
+export function frameName(anim: Animation | MedicClip, facing: Facing, index: number) {
   return `${anim}/${facing}/${String(index)}`;
 }
 

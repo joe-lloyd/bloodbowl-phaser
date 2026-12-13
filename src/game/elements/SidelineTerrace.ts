@@ -45,6 +45,7 @@ export class SidelineTerrace {
         x: at.x,
         y: at.y,
         role: member.type,
+        roster: team.rosterName,
         kit: kit,
         facing: facing,
         index: member.index,

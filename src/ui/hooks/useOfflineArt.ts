@@ -32,6 +32,12 @@ export function rosterReady(art: OfflineArt, rosterName: string): boolean {
   return rosterModels(rosterName).every((model) => art.ready.has(model));
 }
 
+export function useArtMissing(): (team: Team) => boolean {
+  const art = useOfflineArt();
+  const online = useOnline();
+  return (team) => art.worker && !online && !rosterReady(art, team.rosterName);
+}
+
 export function missingBytes(art: OfflineArt, rosterNames: readonly string[]): number {
   const models = new Set(rosterNames.flatMap((roster) => rosterModels(roster)));
   return [...models]

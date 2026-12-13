@@ -80,7 +80,17 @@ function frameUnion(layers: readonly LayerData[], name: string): { x: number; y:
   return x1 > 0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : { x: 0, y: 0, width: 0, height: 0 };
 }
 
+function singleLayer(base: LayerData, name: string): FrameBuffers {
+  const [x, y, width, height, start] = base.frames[name] ?? [0, 0, 0, 0, 0];
+  const idx = new Int16Array(width * height);
+  for (let i = 0; i < idx.length; i++) idx[i] = (base.planes[start + i] ?? 0) - 1;
+  const code = base.planes.subarray(base.pixels + start, base.pixels + start + idx.length);
+  return { x, y, width, height, idx, code };
+}
+
 export function composeFrame(look: LookLayers, name: string): FrameBuffers {
+  const [base] = look.layers;
+  if (base && look.layers.length === 1 && look.shades.length === 0) return singleLayer(base, name);
   const area = frameUnion(look.layers, name);
   const count = area.width * area.height;
   const target: Target = {

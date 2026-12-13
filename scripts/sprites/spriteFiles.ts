@@ -31,9 +31,10 @@ export function sameLayer(a: LayerData, b: LayerData): boolean {
 
 const PORTRAIT_FRAMES = ["idle/se/", "idle/e/"] as const;
 
-export function portraitOf(layer: LayerData): LayerData {
+export function portraitOf(layer: LayerData, samples?: readonly number[]): LayerData {
   const names = Object.keys(layer.frames)
     .filter((name) => PORTRAIT_FRAMES.some((prefix) => name.startsWith(prefix)))
+    .filter((name) => !samples || samples.includes(Number(name.split("/", 3)[2])))
     .sort(byCodeUnit);
   const frames: Record<string, FrameRect> = {};
   const planes: Uint8Array[][] = [[], [], []];

@@ -1,8 +1,8 @@
 import Phaser from "phaser";
-import { type TeamColors } from "../../types/Team";
+import type { Team, TeamColors } from "../../types/Team";
 import {
-  type Animation,
   type Facing,
+  type MedicClip,
   frameName,
   hasModelArt,
   LAYERS,
@@ -11,26 +11,25 @@ import {
   textureKey,
 } from "../presentation/playerArt";
 import { prefersReducedMotion } from "../presentation/motion";
-import type { SidelineStaffType } from "../presentation/sidelineStaff";
+import { getVisibleSidelineStaff, staffModel, type CrewRole } from "../presentation/sidelineStaff";
 import { PLAYER_DEPTH } from "./PlayerSprite";
 
-type CrewRole = SidelineStaffType | "medic";
-const MODELS: Record<CrewRole, string> = {
-  coach: "sideline_coach",
-  cheerleader: "sideline_cheerleader",
-  apothecary: "sideline_apothecary",
-  fan: "sideline_fan",
-  medic: "sideline_medic",
-};
-
-export function preloadSidelineArt(scene: Phaser.Scene): void {
-  preloadModels(scene, Object.values(MODELS).filter(hasModelArt));
+export function preloadSidelineArt(scene: Phaser.Scene, teams: readonly Team[]): string[] {
+  const models = new Set([staffModel("medic", 0), staffModel("medic", 1)]);
+  for (const team of teams) {
+    for (const member of getVisibleSidelineStaff(team)) {
+      models.add(staffModel(member.type, member.index, team.rosterName));
+    }
+  }
+  const available = [...models].filter(hasModelArt);
+  preloadModels(scene, available);
+  return available.flatMap((model) => LAYERS.map((layer) => textureKey(model, layer)));
 }
 
 export class SidelineStaffSprite extends Phaser.GameObjects.Container {
   private layers: Phaser.GameObjects.Sprite[] = [];
   private model: string;
-  private animation: Animation;
+  private readonly role: CrewRole;
   private facing: Facing;
   private phase: number;
   private shown = "";
@@ -41,22 +40,24 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
     x: number;
     y: number;
     role: CrewRole;
+    roster?: string;
     kit: TeamColors;
     facing: Facing;
     index?: number;
   }) {
     const { scene, x, y, role, kit, facing, index = 0 } = options;
     super(scene, x, y);
-    this.model = MODELS[role];
-    this.animation = role === "cheerleader" ? "cheer" : "idle";
+    this.role = role;
+    this.model = staffModel(role, index, options.roster);
     this.facing = facing;
-    this.phase = index * 137;
+    this.phase = index * (role === "cheerleader" ? 0.137 : 1.5);
     if (hasModelArt(this.model))
       this.add(scene.add.ellipse(0, 1, 32, 13, 0x000000, 0.25));
     this.buildFigure(kit, facing);
     this.setName(`sideline:${role}:${String(index)}`);
     this.setSize(38, 60);
     scene.add.existing(this);
+    if (role === "medic") return;
     scene.events.on(Phaser.Scenes.Events.UPDATE, this.tick, this);
     this.once(Phaser.GameObjects.Events.DESTROY, () => {
       scene.events.off(Phaser.Scenes.Events.UPDATE, this.tick, this);
@@ -77,6 +78,7 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
         frameName("idle", facing, 0)
       );
       sprite.setOrigin(art.anchor[0] / art.frame, art.anchor[1] / art.frame);
+      sprite.setScale(1 / (art.density ?? 1));
       const tint = tints[i];
       if (tint !== null && tint !== undefined) sprite.setTint(tint);
       this.layers.push(sprite);
@@ -84,26 +86,35 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
     }
   }
 
-  public walk(facing: Facing): void {
-    this.facing = facing;
-    this.animation = "run";
+  public carry(clip: MedicClip, facing: Facing, frame: number): void {
+    this.setDepth(PLAYER_DEPTH + this.y);
+    this.show(frameName(clip, facing, frame));
   }
 
-  public stand(): void {
-    this.animation = "idle";
+  private pose(time: number): string {
+    if (this.still) return frameName("idle", this.facing, 0);
+    const seconds = time / 1000 + this.phase;
+    if (this.role === "cheerleader") return this.loop("cheer", seconds);
+    const art = modelArt(this.model);
+    const rest = art.animations.idle / (art.fps?.idle ?? 12);
+    const cycle = seconds % (rest + art.animations.cheer / (art.fps?.cheer ?? 12));
+    return cycle < rest ? this.loop("idle", cycle) : this.loop("cheer", cycle - rest);
+  }
+
+  private loop(anim: "idle" | "cheer", seconds: number): string {
+    const art = modelArt(this.model);
+    const step = Math.floor(seconds * (art.fps?.[anim] ?? 12));
+    return frameName(anim, this.facing, step % art.animations[anim]);
   }
 
   private tick = (time: number): void => {
     this.setDepth(PLAYER_DEPTH + this.y);
-    const count = modelArt(this.model).animations[this.animation];
-    const fps = this.animation === "run" ? 12 : 8;
-    const step =
-      this.still && this.animation !== "run"
-        ? 0
-        : Math.floor(((time + this.phase) / 1000) * fps);
-    const name = frameName(this.animation, this.facing, step % count);
+    this.show(this.pose(time));
+  };
+
+  private show(name: string): void {
     if (name === this.shown) return;
     this.shown = name;
     for (const layer of this.layers) layer.setFrame(name);
-  };
+  }
 }

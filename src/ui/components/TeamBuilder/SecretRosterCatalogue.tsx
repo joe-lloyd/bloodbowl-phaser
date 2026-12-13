@@ -81,7 +81,7 @@ function NotReadyYet({
           <RosterCatalogueCard
             key={roster.name}
             roster={roster}
-            lineup={`/assets/roster-picker/secret/${encodeURIComponent(roster.name)}.png`}
+            lineup={`/sprites/roster-picker/secret/${encodeURIComponent(roster.name)}.png`}
             blockers={blockersOf(roster.name)}
           />
         ))}

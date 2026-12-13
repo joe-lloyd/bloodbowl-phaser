@@ -2,6 +2,7 @@ import manifest from "../spriteManifest.json";
 import {
   fetchLayer,
   parseLayeredModels,
+  portraitFrames,
   type LayerData,
   type LayeredModel,
   type LookOption,
@@ -29,6 +30,16 @@ export function lookOptions(model: string): readonly LookOption[] {
   return LAYERED.get(model)?.layered.options ?? [];
 }
 
+export function idleFps(model: string): number {
+  return LAYERED.get(model)?.layered.palette.prefinished ? 10 : 6;
+}
+
+export function portraitFps(model: string): number {
+  const art = LAYERED.get(model);
+  const count = art?.layered.portraitSamples;
+  return count ? Math.max(5, idleFps(model) * count / (art.animations["idle"] ?? count)) : idleFps(model);
+}
+
 export interface PlayerLookRequest {
   readonly model: string;
   readonly appearance: PlayerAppearance | undefined;
@@ -50,10 +61,9 @@ export interface LookRequest {
 }
 
 function frameNames(art: LayeredModel, scope: LookScope): string[] {
-  const anims = scope === "portrait" ? ["idle"] : Object.keys(art.animations);
-  const facings = scope === "portrait" ? ["se"] : FACINGS;
-  return anims.flatMap((anim) =>
-    facings.flatMap((facing) =>
+  if (scope === "portrait") return portraitFrames(art).map((i) => `idle/se/${String(i)}`);
+  return Object.keys(art.animations).flatMap((anim) =>
+    FACINGS.flatMap((facing) =>
       Array.from({ length: art.animations[anim] ?? 0 }, (_, i) => `${anim}/${facing}/${String(i)}`)
     )
   );
@@ -65,7 +75,8 @@ function loadLayer(request: LookRequest, body: string, layer: string): Promise<L
   let pending = layers.get(url);
   if (!pending) {
     pending = fetchLayer(url);
-    pending.catch(() => layers.delete(url));
+    const release = () => layers.delete(url);
+    pending.then(request.scope === "portrait" ? undefined : release, release);
     layers.set(url, pending);
   }
   return pending;
@@ -103,7 +114,8 @@ export function loadLookAtlas(request: LookRequest): Promise<LookAtlas> {
   let pending = atlases.get(key);
   if (!pending) {
     pending = build(art, request, look);
-    pending.catch(() => atlases.delete(key));
+    const release = () => atlases.delete(key);
+    pending.then(request.scope === "portrait" ? release : undefined, release);
     atlases.set(key, pending);
   }
   return pending;
@@ -112,6 +124,7 @@ export function loadLookAtlas(request: LookRequest): Promise<LookAtlas> {
 export interface PortraitFrames {
   readonly frames: readonly FinishedFrame[];
   readonly table: Uint8ClampedArray;
+  readonly fps: number;
 }
 
 export async function loadPortraitFrames(request: PlayerLookRequest): Promise<PortraitFrames> {
@@ -120,10 +133,11 @@ export async function loadPortraitFrames(request: PlayerLookRequest): Promise<Po
   const portrait: LookRequest = { ...request, scope: "portrait" };
   const look = await loadLook(portrait, resolveLook(art, request.appearance));
   return {
-    frames: Array.from({ length: art.animations["idle"] ?? 0 }, (_, i) =>
+    frames: portraitFrames(art).map((i) =>
       finishFrame(composeFrame(look, `idle/e/${String(i)}`), art.layered.palette)
     ),
     table: colourTable(art.layered.palette, request.colors),
+    fps: portraitFps(request.model),
   };
 }
 

@@ -11,10 +11,8 @@ export function carrierProjection(
   from: BoardPoint,
   to: BoardPoint
 ): BoardProjection {
-  const direction =
-    to.x < from.x || (to.x === from.x && to.y < from.y) ? -1 : 1;
-  const dx = (to.x - from.x) * direction;
-  const dy = (to.y - from.y) * direction;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
   const squash = ISO.gx.y / ISO.gx.x;
   const length = Math.hypot(dx, dy / squash);
   return (along, across) => ({
