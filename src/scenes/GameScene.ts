@@ -207,7 +207,6 @@ export class GameScene extends Phaser.Scene {
       ? ServiceContainer.getInstance().rngService.getInitialSeed()
       : undefined;
     this.stadiumSource = preloadVenue(this, seed);
-    preloadSidelineArt(this);
     this.queueTeamArt();
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
       this.eventBus?.emit(GameEventNames.UI_LoadProgress, { progress });
@@ -224,7 +223,8 @@ export class GameScene extends Phaser.Scene {
       }))
     );
     preloadPlayerArt(this, players);
-    return preloadLooks(
+    const crew = preloadSidelineArt(this, this.teams);
+    const looks = preloadLooks(
       this,
       players.map(({ rosterName, positionName, player, colors }) => ({
         model: modelFor(rosterName, positionName),
@@ -232,6 +232,7 @@ export class GameScene extends Phaser.Scene {
         colors,
       }))
     );
+    return new Set([...looks, ...crew]);
   }
 
   create(): void {

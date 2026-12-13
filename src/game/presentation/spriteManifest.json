@@ -139619,62 +139619,503 @@
   },
   "sideline_apothecary": {
    "anchor": [
-    48.0,
-    61.42
+    49,
+    81
    ],
    "animations": {
-    "cheer": 8,
-    "idle": 8
+    "cheer": 75,
+    "idle": 63
    },
-   "frame": 96,
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 98,
    "ppu": 25
   },
   "sideline_cheerleader": {
    "anchor": [
-    64.0,
-    77.42
+    63,
+    116
    ],
    "animations": {
-    "cheer": 8,
-    "idle": 8
+    "cheer": 90,
+    "idle": 54
    },
-   "frame": 128,
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 126,
    "ppu": 25
   },
   "sideline_coach": {
    "anchor": [
-    48.0,
-    61.42
+    47,
+    78
    ],
    "animations": {
-    "cheer": 8,
-    "idle": 8
+    "cheer": 72,
+    "idle": 60
    },
-   "frame": 96,
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 94,
    "ppu": 25
   },
   "sideline_fan": {
    "anchor": [
-    64.0,
-    77.42
+    55,
+    99
    ],
    "animations": {
-    "cheer": 8,
-    "idle": 8
+    "cheer": 75,
+    "idle": 63
    },
-   "frame": 128,
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 110,
+   "ppu": 25
+  },
+  "sideline_fan_1": {
+   "anchor": [
+    50,
+    92
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 100,
+   "ppu": 25
+  },
+  "sideline_fan_2": {
+   "anchor": [
+    55,
+    100
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 110,
+   "ppu": 25
+  },
+  "sideline_fan_elves_0": {
+   "anchor": [
+    53,
+    97
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 106,
+   "ppu": 25
+  },
+  "sideline_fan_elves_1": {
+   "anchor": [
+    58,
+    107
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 116,
+   "ppu": 25
+  },
+  "sideline_fan_elves_2": {
+   "anchor": [
+    47,
+    84
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 94,
+   "ppu": 25
+  },
+  "sideline_fan_goblins_0": {
+   "anchor": [
+    37,
+    66
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 74,
+   "ppu": 25
+  },
+  "sideline_fan_goblins_1": {
+   "anchor": [
+    37,
+    67
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 74,
+   "ppu": 25
+  },
+  "sideline_fan_goblins_2": {
+   "anchor": [
+    37,
+    67
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 74,
+   "ppu": 25
+  },
+  "sideline_fan_orcs_0": {
+   "anchor": [
+    56,
+    102
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 112,
+   "ppu": 25
+  },
+  "sideline_fan_orcs_1": {
+   "anchor": [
+    53,
+    94
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 106,
+   "ppu": 25
+  },
+  "sideline_fan_orcs_2": {
+   "anchor": [
+    55,
+    99
+   ],
+   "animations": {
+    "cheer": 75,
+    "idle": 63
+   },
+   "density": 2,
+   "fps": {
+    "cheer": 15,
+    "idle": 15
+   },
+   "frame": 110,
    "ppu": 25
   },
   "sideline_medic": {
    "anchor": [
-    48.0,
-    61.42
+    89,
+    116
    ],
    "animations": {
-    "idle": 8,
-    "run": 8
+    "dash": 10,
+    "idle": 1,
+    "pickup": 39,
+    "run": 10
    },
-   "frame": 96,
+   "carry": {
+    "bed": 9.7,
+    "onBed": 24,
+    "slot": 38.7,
+    "speed": 218.4,
+    "stride": 30.33,
+    "track": [
+     {
+      "across": 32.61,
+      "bed": -0.84,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -3.1,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -5.37,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 0.53
+     },
+     {
+      "across": 32.61,
+      "bed": -6.4,
+      "up": 2.54
+     },
+     {
+      "across": 31.63,
+      "bed": -6.4,
+      "up": 5.45
+     },
+     {
+      "across": 27.13,
+      "bed": -6.4,
+      "up": 7.99
+     },
+     {
+      "across": 20.29,
+      "bed": -6.4,
+      "up": 8.92
+     },
+     {
+      "across": 12.64,
+      "bed": -6.4,
+      "up": 8.79
+     },
+     {
+      "across": 5.72,
+      "bed": -6.4,
+      "up": 7.58
+     },
+     {
+      "across": 1.07,
+      "bed": -6.4,
+      "up": 5.3
+     },
+     {
+      "across": -0.01,
+      "bed": -6.4,
+      "up": 3.39
+     },
+     {
+      "across": -0.05,
+      "bed": -6.4,
+      "up": 3.86
+     },
+     {
+      "across": -0.01,
+      "bed": -6.4,
+      "up": 3.27
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -6.4,
+      "up": 3.2
+     },
+     {
+      "across": 0,
+      "bed": -5.2,
+      "up": 4.39
+     },
+     {
+      "across": 0,
+      "bed": -2.75,
+      "up": 6.84
+     },
+     {
+      "across": 0,
+      "bed": -0.63,
+      "up": 8.97
+     },
+     {
+      "across": 0,
+      "bed": -0.17,
+      "up": 9.43
+     }
+    ]
+   },
+   "density": 2,
+   "fps": {
+    "dash": 72,
+    "idle": 1,
+    "pickup": 24,
+    "run": 72
+   },
+   "frame": 178,
+   "ppu": 25
+  },
+  "sideline_medic_1": {
+   "anchor": [
+    87,
+    112
+   ],
+   "animations": {
+    "dash": 10,
+    "idle": 1,
+    "pickup": 39,
+    "run": 10
+   },
+   "density": 2,
+   "fps": {
+    "dash": 72,
+    "idle": 1,
+    "pickup": 24,
+    "run": 72
+   },
+   "frame": 174,
    "ppu": 25
   },
   "sigmars_anvil": {

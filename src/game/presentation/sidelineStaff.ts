@@ -2,6 +2,29 @@ import { type Team } from "../../types/Team";
 
 export type SidelineStaffType = "coach" | "cheerleader" | "apothecary" | "fan";
 
+export type CrewRole = SidelineStaffType | "medic";
+
+const SUPPORTERS: Readonly<Record<string, string>> = {
+  "Dark Elf": "elves",
+  "Elven Union": "elves",
+  "High Elf": "elves",
+  "Witch Elf": "elves",
+  "Wood Elf": "elves",
+  Orc: "orcs",
+  "Black Orc": "orcs",
+  Goblin: "goblins",
+  "Night Goblin": "goblins",
+  Snotling: "goblins",
+  "Underworld Denizens": "goblins",
+};
+
+export function staffModel(role: CrewRole, index: number, roster = ""): string {
+  const race = SUPPORTERS[roster];
+  if (role === "fan" && race) return `sideline_fan_${race}_${String(index)}`;
+  if ((role === "fan" || role === "medic") && index > 0) return `sideline_${role}_${String(index)}`;
+  return `sideline_${role}`;
+}
+
 export interface SidelineStaffMember {
   type: SidelineStaffType;
   index: number;
