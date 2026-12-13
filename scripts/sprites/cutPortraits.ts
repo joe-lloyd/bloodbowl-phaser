@@ -2,7 +2,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decompress } from "fzstd";
-import { LAYER_FILE, parseLayeredModels, portraitFrames, readLayerBlob } from "../../src/boundary/layeredArt";
+import { LAYER_FILE, SMOOTH, parseLayeredModels, portraitFrames, readLayerBlob } from "../../src/boundary/layeredArt";
 import manifest from "../../src/game/presentation/spriteManifest.json";
 import { packLayer, portraitOf, readLayerFiles, sameLayer } from "./spriteFiles";
 
@@ -34,6 +34,7 @@ for (const model of models) {
   const layered = path.join(SPRITES, model, "layered");
   if (!existsSync(layered)) continue;
   const entry = art.get(model);
+  if (entry?.layered.palette === SMOOTH) continue;
   const samples = entry && portraitFrames(entry);
   for (const body of readdirSync(layered)) {
     if (existsSync(path.join(layered, body, PORTRAIT))) layers += cutBody(path.join(layered, body), samples);
