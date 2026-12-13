@@ -1,22 +1,6 @@
 import type { ReactNode } from "react";
-import type { PlayerStats } from "../../../types/Player";
 import { type Skill, SKILL_DEFINITIONS } from "../../../types/Skills";
 import { Tooltip } from "../componentWarehouse/Tooltip";
-import { STAT_LABELS, statValues } from "./statHeaders";
-
-export function StatBoxes({ stats }: { stats: PlayerStats }) {
-  const values = statValues(stats);
-  return (
-    <div className="grid grid-cols-5 gap-1.5">
-      {STAT_LABELS.map((label, index) => (
-        <span key={label} className="grid justify-items-center rounded-[2px] border border-hud-edge bg-black/25 pb-1 pt-0.5 font-hud-label text-hud-base font-bold leading-[18px] text-hud-bone">
-          <span className="text-hud-2xs tracking-[0.12em] text-hud-dim">{label}</span>
-          {values[index]}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export function CareerLine({ numbers }: { numbers: [string, number][] }) {
   return (
