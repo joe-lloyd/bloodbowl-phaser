@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { type Team, RosterName, createTeam } from "../../../types/Team";
+import { type Team, type TeamColors, RosterName, createTeam } from "../../../types/Team";
 import { validateInsignificant } from "../../../game/rules/insignificant";
 import { validateRosterLegality } from "../../../game/rules/rosterLegality";
 import { isActiveTeam } from "../../../game/rules/teamLifecycle";
@@ -41,6 +41,7 @@ import { TeamBuilderActionBar } from "../TeamBuilder/TeamBuilderActionBar";
 import { PostMatchSection } from "../TeamBuilder/PostMatchSection";
 import { MainChoicesSection } from "../TeamBuilder/MainChoicesSection";
 import { TeamDetailsSection } from "../TeamBuilder/TeamDetailsSection";
+import { STARTING_COLORS } from "../TeamBuilder/teamPalette";
 import {
   DraftInducementsSection,
   SidelineStaffSection,
@@ -74,11 +75,11 @@ import { homeLeagueOf } from "../../../competition/homeLeague";
 import { TeamRoster } from "../TeamBuilder/TeamRoster";
 import { TeamLibraryUnavailable } from "../TeamManagement/TeamLibraryUnavailable";
 
-function freshTeam(race: RosterName, color: number, previous?: Team): Team {
+function freshTeam(race: RosterName, colors: TeamColors, previous?: Team): Team {
   const team = createTeam(
     previous?.name ?? "New Team",
     race,
-    { primary: color, secondary: 0xffffff },
+    colors,
     getRosterByRosterName(race).rerollCost,
     teamDraftRules(previous ?? {}).budget
   );
@@ -225,7 +226,7 @@ export function TeamBuilder() {
   const [selectedRace, setSelectedRace] = useState<RosterName>(
     RosterName.AMAZON
   );
-  const [selectedColor, setSelectedColor] = useState<number>(0x8e1b1b);
+  const [selectedColors, setSelectedColors] = useState<TeamColors>(STARTING_COLORS);
 
   const compact = useMediaQuery("(max-width: 999px)");
   const [rosterChosen, setRosterChosen] = useState(true);
@@ -272,7 +273,7 @@ export function TeamBuilder() {
         savedSnapshot.current = snapshotOf(existingTeam);
         setTeam(existingTeam);
         setSelectedRace(existingTeam.rosterName);
-        setSelectedColor(existingTeam.colors.primary);
+        setSelectedColors(existingTeam.colors);
         setRosterChosen(true);
         return true;
       };
@@ -295,7 +296,7 @@ export function TeamBuilder() {
 
     savedSnapshot.current = null;
     setRosterChosen(false);
-    setTeam(freshTeam(selectedRace, selectedColor));
+    setTeam(freshTeam(selectedRace, selectedColors));
     return;
   }, [teamId]);
 
@@ -311,7 +312,7 @@ export function TeamBuilder() {
     if (team.players.length > 0 && !confirm("Changing race will clear your roster. Continue?")) return;
 
     setSelectedRace(race);
-    setTeam(freshTeam(race, selectedColor, team));
+    setTeam(freshTeam(race, selectedColors, team));
   };
 
   const handleFirstRoster = (
@@ -320,21 +321,16 @@ export function TeamBuilder() {
     ruleset: SevensRuleset
   ) => {
     if (!team) return;
-    const draft = freshTeam(race, selectedColor, withDraftGameType(team, gameType));
+    const draft = freshTeam(race, selectedColors, withDraftGameType(team, gameType));
     if (gameType === "sevens") draft.draftRuleset = ruleset;
     setSelectedRace(race);
     setTeam(draft);
     setRosterChosen(true);
   };
 
-  const handleColorChange = (color: number) => {
-    setSelectedColor(color);
-    if (team) {
-      setTeam({
-        ...team,
-        colors: { ...team.colors, primary: color },
-      });
-    }
+  const handleColorsChange = (colors: TeamColors) => {
+    setSelectedColors(colors);
+    if (team) setTeam({ ...team, colors });
   };
 
   const handleHirePlayer = (positionName: string) => {
@@ -671,9 +667,8 @@ export function TeamBuilder() {
             <TeamDetailsSection
               team={team}
               active={active}
-              selectedColor={selectedColor}
               onChange={setTeam}
-              onColorChange={handleColorChange}
+              onColorsChange={handleColorsChange}
               onChooseLeague={handleChooseLeague}
               onChooseFavouredOf={handleChooseFavouredOf}
             />

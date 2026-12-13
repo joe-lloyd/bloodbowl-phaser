@@ -1,4 +1,4 @@
-import { type FavouredOfRule, League, type Team } from "../../../types/Team";
+import { type FavouredOfRule, League, type Team, type TeamColors } from "../../../types/Team";
 import {
   favouredOfChoices,
   leagueChoices,
@@ -6,20 +6,15 @@ import {
   teamLeague,
   teamSpecialRules,
 } from "../../../game/rules/teamAllegiance";
-import { cx, Field, Section } from "../componentWarehouse/HudKit";
+import { Field, Section } from "../componentWarehouse/HudKit";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
-
-const TEAM_COLORS = [
-  0x8e1b1b, 0x1e3a5f, 0x556b2f, 0xd6b25e, 0x2a1f1a, 0xb32020, 0xe8ddc4,
-  0x6b5e54, 0xffffff, 0x000000,
-];
+import { TeamColorPicker } from "./TeamColorPicker";
 
 interface Props {
   team: Team;
   active: boolean;
-  selectedColor: number;
   onChange: (team: Team) => void;
-  onColorChange: (color: number) => void;
+  onColorsChange: (colors: TeamColors) => void;
   onChooseLeague: (league: League) => void;
   onChooseFavouredOf: (alignment: FavouredOfRule) => void;
 }
@@ -27,9 +22,8 @@ interface Props {
 export function TeamDetailsSection({
   team,
   active,
-  selectedColor,
   onChange,
-  onColorChange,
+  onColorsChange,
   onChooseLeague,
   onChooseFavouredOf,
 }: Props) {
@@ -139,25 +133,7 @@ export function TeamDetailsSection({
         </Field>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <span className="hud-label">Team Colors</span>
-          <div className="flex flex-wrap gap-2">
-            {TEAM_COLORS.map((color) => (
-              <button
-                key={color}
-                aria-pressed={selectedColor === color}
-                className={cx(
-                  "h-7 w-7 -skew-x-12 rounded-[2px] border transition-[transform,box-shadow] duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold focus-visible:ring-offset-2 focus-visible:ring-offset-hud-ink",
-                  selectedColor === color
-                    ? "scale-110 border-hud-gold shadow-hud-glow"
-                    : "border-white/30"
-                )}
-                style={{ backgroundColor: numToHex(color) }}
-                onClick={() => {
-                  onColorChange(color);
-                }}
-                title={numToHex(color)}
-              />
-            ))}
-          </div>
+          <TeamColorPicker team={team} onChange={onColorsChange} />
         </div>
       </div>
     </Section>
