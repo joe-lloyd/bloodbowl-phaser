@@ -59,7 +59,7 @@
     "e2e:fullgame": "playwright test -c e2e/fullgame/playwright.config.ts",
     "e2e:kickoff-video": "playwright test -c e2e/kickoff-table/playwright.config.ts",
     "e2e:online-match": "playwright test -c e2e/online-match/playwright.config.ts",
-    "house-bot": "playwright test -c e2e/house-bot/playwright.config.ts",
+    "house-bot": "tsx --env-file-if-exists=.env --experimental-webstorage --localstorage-file=node_modules/.house-bot-storage scripts/house-bot/main.ts",
     "e2e:merge": "playwright merge-reports --reporter=html,json e2e-results/blob",
     "e2e:update-snapshots": "playwright test --project=visual-regression --update-snapshots",
     "e2e:replay": "tsx scripts/e2e-replay.ts",

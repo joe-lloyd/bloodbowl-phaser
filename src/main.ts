@@ -6,7 +6,7 @@ import { connectTeamPersistenceToAuth } from "./firebase/cloudTeamRepository";
 import { connectMatchSavePersistenceToAuth } from "./firebase/cloudMatchSaveRepository";
 import { connectDiceLogsToAuth } from "./firebase/cloudDiceLog";
 import { startPwa } from "./boundary/pwa";
-import { signInHouseBot } from "./firebase/houseBot";
+import { signInHouseBotBrowser } from "./firebase/houseBot";
 
 const eventBus = new EventBus();
 
@@ -15,7 +15,7 @@ connectTeamPersistenceToAuth();
 connectMatchSavePersistenceToAuth();
 connectDiceLogsToAuth();
 
-void signInHouseBot().catch((error) => {
+void signInHouseBotBrowser().catch((error) => {
   console.error("[HouseBot] sign-in failed:", error);
 });
 

@@ -3,25 +3,21 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "firebase/auth";
+import type { HouseBotLogin } from "../boundary/houseBotSettings";
+import { type AuthUser } from "./auth";
 import { getFirebaseAuth, isFirebaseConfigured } from "./config";
 import { setCoachName } from "./coaches";
-
-interface HouseBotLogin {
-  email: string;
-  password: string;
-}
+import { closeHostedLobby, fetchLobby, getActiveMatchCode } from "./lobby";
 
 declare global {
   var __houseBotLogin: HouseBotLogin | undefined;
 }
 
-export async function signInHouseBot(): Promise<void> {
-  const login = globalThis.__houseBotLogin;
-  if (!login || !isFirebaseConfigured()) return;
+export async function signInHouseBot(login: HouseBotLogin): Promise<AuthUser> {
   const auth = getFirebaseAuth();
-  if (auth.currentUser?.email === login.email) return;
   try {
-    await signInWithEmailAndPassword(auth, login.email, login.password);
+    const credential = await signInWithEmailAndPassword(auth, login.email, login.password);
+    return credential.user;
   } catch (error) {
     const code = error instanceof FirebaseError ? error.code : "";
     if (code !== "auth/invalid-credential" && code !== "auth/user-not-found")
@@ -32,7 +28,23 @@ export async function signInHouseBot(): Promise<void> {
       login.password
     );
     await setCoachName(created.user.uid, "House Bot");
+    return created.user;
   }
+}
+
+export async function signInHouseBotBrowser(): Promise<void> {
+  const login = globalThis.__houseBotLogin;
+  if (!login || !isFirebaseConfigured()) return;
+  if (getFirebaseAuth().currentUser?.email === login.email) return;
+  await signInHouseBot(login);
+}
+
+export async function closeLeftoverLobby(uid: string, say: (line: string) => void): Promise<void> {
+  const code = await getActiveMatchCode(uid);
+  const lobby = code ? await fetchLobby(code) : null;
+  if (lobby?.status !== "lobby" || lobby.hostUid !== uid) return;
+  say(`closing lobby ${lobby.code}, left over from when the bot hosted`);
+  await closeHostedLobby(lobby.code, uid);
 }
 
 const HOUSE_BOT_FLAG = "bb-house-bot";
