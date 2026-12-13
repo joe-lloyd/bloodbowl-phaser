@@ -1,14 +1,42 @@
 # Match art pipeline
 
-Players and the stadium are pre-rendered in Blender, from the same camera the
-game draws the board with, then packed into Phaser atlases. Blender runs on a
-Windows machine with a GPU (Jellybingus). The sideline crew were also rendered
-in Blender 5.1 on Daily Driver, which gives the same frames. The packing runs
-anywhere with Python 3 and Pillow.
+The game draws players from pre-rendered frames that match the pitch camera.
+Phaser builds the match atlases from those frames when a game loads.
+The standard teams use smooth layers. The classic player and stadium tools
+below still support older assets and review pages.
 
-The player atlases shipped today are a separate pixel-art pass (#164, from
-Conveyor), not this pipeline's output, so the sideline crew still have the
-Blender toon look.
+## Smooth player layers
+
+The 32 standard teams use smooth layers exported from the 3D models in their
+galleries. The export scripts live outside this repository. Their
+`HANDOFF.md` explains how to run them. The manifest marks these models
+with `"palette": "smooth"`.
+
+Each smooth body has five files in `public/sprites/bloodbowl/<model>/layered/<body>/`.
+
+| File | Frames | Used by |
+| --- | --- | --- |
+| `base.layer` | 78 idle, 20 run, 16 block, 18 pass, 16 fall and 21 cheer frames per facing | The match |
+| `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
+| `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
+| `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |
+| `portrait/hero-motion.layer` | Every `idle/se` frame at density 6 | Player page on hover |
+
+A smooth layer uses the same container as a classic one. The header adds the
+player's own `palette` (up to 223 colours, then 16 tones for each kit
+colour). Plane 0 is the palette index plus 1, plane 1 is 8-bit alpha and
+plane 2 is empty. In every portrait file, frame 0 of each facing is padded to
+the box of that facing's whole idle, so a menu frames the idle from the
+still.
+
+`pnpm sprites:art-check` checks the files a smooth model must have, that
+every coloured pixel has alpha and every empty pixel has none, and that each
+portrait file holds exactly the frames of the layer it was cut from.
+
+`pnpm sprites:roster-cards` draws 440 × 252 stills for the roster picker.
+Standard teams use the same seven players and kit colours for the still and
+the animated preview. The still remains visible until the canvas is ready.
+Secret League cards use stills.
 
 ## The camera
 
@@ -18,7 +46,7 @@ square is 2.8 m (`SQUARE_M` in `team_models.py`), so it is a 99 x 49.5 px
 diamond. `src/game/elements/GridUtils.ts` uses the same numbers; change one
 and you must change the other.
 
-## Players
+## Classic player tools
 
 | File | What it does |
 | --- | --- |

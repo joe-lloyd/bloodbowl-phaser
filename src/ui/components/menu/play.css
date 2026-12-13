@@ -1,4 +1,5 @@
 .mn-lineup {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 220 / 126;
@@ -7,33 +8,22 @@
 
 .mn-lineup img {
   display: block;
-  width: 800%;
-  max-width: none;
+  width: 100%;
   height: auto;
-  image-rendering: pixelated;
+}
+
+.mn-lineup-live {
+  position: absolute;
+  inset: 0;
+}
+
+.mn-lineup img:has(+ .mn-lineup-live:not(.mn-lineup-idle)),
+.mn-lineup-idle {
+  visibility: hidden;
 }
 
 .mn-lineup.mn-flip {
   transform: scaleX(-1);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mn-live-art .mn-lineup img,
-  .mn-anim:focus-visible .mn-lineup img {
-    animation: mn-idle 1.33s steps(8, jump-none) infinite;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .mn-anim:hover .mn-lineup img {
-    animation: mn-idle 1.33s steps(8, jump-none) infinite;
-  }
-}
-
-@keyframes mn-idle {
-  to {
-    transform: translateX(-87.5%);
-  }
 }
 
 .mn-venue {

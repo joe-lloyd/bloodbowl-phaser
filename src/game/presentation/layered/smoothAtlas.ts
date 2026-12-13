@@ -100,7 +100,7 @@ function hexRgb(hex: string): readonly [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function smoothColourTable(palette: SmoothPalette, colors: TeamColors): Uint8ClampedArray {
+export function smoothColourTable(palette: SmoothPalette, colors: TeamColors): Uint8ClampedArray {
   const table = new Uint8ClampedArray((palette.colors.length + 1) * 3);
   for (const [i, hex] of palette.colors.entries()) table.set(hexRgb(hex), (i + 1) * 3);
   const kits = [
