@@ -129,11 +129,12 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     });
     if (!art || key === null || !this.scene.textures.exists(key)) return false;
     const sprite = this.scene.add.sprite(0, 0, key, frameName("idle", this.facing, 0));
+    const texels = (sprite.frame.realWidth / art.frame) * art.layered.density;
     sprite.setOrigin(art.anchor[0] / art.frame, art.anchor[1] / art.frame);
-    sprite.setScale(1 / art.layered.density);
+    sprite.setScale(1 / texels);
     this.layers = [sprite];
     this.figure.add(sprite);
-    this.headY = (sprite.frame.y - art.anchor[1]) / art.layered.density;
+    this.headY = sprite.frame.y / texels - art.anchor[1] / art.layered.density;
     return true;
   }
 

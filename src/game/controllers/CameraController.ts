@@ -632,13 +632,15 @@ export class CameraController {
       const pixels =
         dy * this.wheelScale(mode);
       const turn = Math.max(-WHEEL_STEP_MAX, Math.min(WHEEL_STEP_MAX, pixels));
-      this.zoomAt(pointer.x, pointer.y, Math.exp(-turn * ZOOM_PER_PIXEL));
+      const ratio = this.scene.pixelRatio();
+      this.zoomAt(pointer.x / ratio, pointer.y / ratio, Math.exp(-turn * ZOOM_PER_PIXEL));
     };
     const onMove = (pointer: Phaser.Input.Pointer) => {
       if (!pointer.rightButtonDown() && !pointer.middleButtonDown()) return;
+      const ratio = this.scene.pixelRatio();
       this.panBy(
-        pointer.x - pointer.prevPosition.x,
-        pointer.y - pointer.prevPosition.y
+        (pointer.x - pointer.prevPosition.x) / ratio,
+        (pointer.y - pointer.prevPosition.y) / ratio
       );
     };
     input.on("wheel", onWheel);
@@ -699,8 +701,9 @@ export class CameraController {
       this.snap(this.overviewFraming());
       return;
     }
-    this.camera.scrollX += (before.width - this.size.width) / 2;
-    this.camera.scrollY += (before.height - this.size.height) / 2;
+    const ratio = this.scene.pixelRatio();
+    this.camera.scrollX += (before.width - this.size.width) * ratio / 2;
+    this.camera.scrollY += (before.height - this.size.height) * ratio / 2;
     this.camera.zoomEffect.reset();
     this.refreshFraming("resize");
   }

@@ -4,6 +4,7 @@ import { type GameSnapshot } from "../headless/serialization";
 import { type EmittedEvent, type PendingDecision } from "../headless/protocol";
 import { GameConfig } from "../config/GameConfig";
 import { type Team } from "../types/Team";
+import { canvasPixelsPerScreenPixel } from "../game/presentation/screenPixels";
 
 const TEST_BRIDGE_KEY = "__bbTestBridge" as const;
 const TEST_BRIDGE_VERSION = 1;
@@ -87,8 +88,13 @@ interface BridgeCamera {
   zoomEffect: { isRunning: boolean };
 }
 
+function ratioOf(scene: BridgeScene | undefined): number {
+  return scene?.scale ? canvasPixelsPerScreenPixel(scene.scale) : 1;
+}
+
 interface BridgeScene {
   scene: { key: string };
+  scale?: { zoom: number };
   cameras?: { main?: BridgeCamera };
   dugouts?: Map<string, { getBounds(): { x: number; y: number }[] }>;
   getPitch?: () =>
@@ -145,8 +151,8 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         const cam = scene.cameras?.main;
         if (!cam) return { ...world };
         return {
-          x: (world.x - cam.worldView.x) * cam.zoom,
-          y: (world.y - cam.worldView.y) * cam.zoom,
+          x: ((world.x - cam.worldView.x) * cam.zoom) / ratioOf(scene),
+          y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
         };
       }
       return null;
@@ -157,8 +163,8 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
       const points = scene?.dugouts?.get(teamId)?.getBounds() ?? [];
       if (!cam) return points;
       return points.map((world) => ({
-        x: (world.x - cam.worldView.x) * cam.zoom,
-        y: (world.y - cam.worldView.y) * cam.zoom,
+        x: ((world.x - cam.worldView.x) * cam.zoom) / ratioOf(scene),
+        y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
       }));
     },
     cameraMoving: () =>
@@ -167,11 +173,11 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         return !!cam && (cam.panEffect.isRunning || cam.zoomEffect.isRunning);
       }),
     cameraState: () => {
-      const cam = activeScenes().find((scene) => scene.getPitch?.())?.cameras
-        ?.main;
+      const scene = activeScenes().find((candidate) => candidate.getPitch?.());
+      const cam = scene?.cameras?.main;
       return cam
         ? {
-            zoom: cam.zoom,
+            zoom: cam.zoom / ratioOf(scene),
             centre: {
               x: cam.scrollX + cam.width / 2,
               y: cam.scrollY + cam.height / 2,

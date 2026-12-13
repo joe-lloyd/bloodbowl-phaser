@@ -356,7 +356,6 @@
 
 #game-container canvas {
   display: block;
-  image-rendering: pixelated;
 }
 
 .phone-player {

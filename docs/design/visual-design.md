@@ -102,8 +102,12 @@ whether the panel still makes sense.
 
 - **Renderer**: WebGL. Team kits are tinted onto sprites and the stadium at
   runtime, which the canvas renderer cannot do.
-- **Size**: the canvas fills the window (`Phaser.Scale.RESIZE`), with
-  `pixelArt` on so the pre-rendered art scales by whole pixels.
+- **Size**: the canvas fills the window at the screen's pixel density, up to
+  2x (`fitCanvas.ts`). Phaser's scale zoom is `1 / ratio`, and camera
+  framing, touch gestures and the test bridge convert back to screen pixels
+  (`screenCamera.ts`), so layouts measured in CSS pixels keep their sizes.
+  `pixelArt` stays on; textures that should look smooth set a linear filter
+  themselves.
 - **Camera**: `CameraController` frames the board. The overview fits the
   pitch and both dugouts; selecting a player, a move, a pass or a kick-off
   closes in on the action. The mouse wheel zooms around the cursor and a
