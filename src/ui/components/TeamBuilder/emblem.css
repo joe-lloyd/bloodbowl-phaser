@@ -1,0 +1,57 @@
+.mn-emblem-maker {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.mn-emblem-stage {
+  display: grid;
+  place-items: center;
+  height: 220px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 45%, #1d3b4a, #08151c 72%);
+}
+.mn-emblem-stage .mn-emblem { filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.55)); }
+.mn-emblem-panel { padding-top: 14px; }
+.mn-emblem-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
+}
+.mn-emblem-option {
+  display: grid;
+  place-items: center;
+  height: 66px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #0d202b;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.mn-emblem-option:hover { border-color: var(--amber); }
+.mn-emblem-option[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: #1a3242;
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.mn-emblem-extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+.mn-emblem-letters { display: grid; gap: 6px; width: 120px; }
+.mn-emblem-maker .mn-color-slots { flex-wrap: wrap; }
+.mn-color-slot[aria-pressed="true"] {
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
+  color: var(--amber);
+}
+@media (max-width: 639px) {
+  .mn-emblem-maker { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mn-emblem-stage { height: 160px; }
+  .mn-emblem-stage .mn-emblem { height: 128px; width: 107px; }
+  .mn-emblem-options { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+  .mn-emblem-option { height: 60px; }
+}

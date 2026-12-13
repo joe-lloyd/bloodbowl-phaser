@@ -7,6 +7,7 @@ import { getTeamMode } from "../../../game/rules/teamLifecycle";
 import { errorText } from "../../errorText";
 import { HudButton, hudButtonClass, Notice } from "../componentWarehouse/HudKit";
 import { TeamLineup } from "../common/TeamLineup";
+import { EmblemSvg } from "../common/EmblemSvg";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import { LibraryDialog } from "./LibraryDialog";
 import { VenueArt } from "./SavedMatch";
@@ -74,6 +75,11 @@ export function TeamArt({ team, tag }: { team: Team; tag?: string | null }) {
       style={{ borderBottomColor: numToHex(team.colors.primary) }}
     >
       {ready ? <TeamLineup team={team} /> : <span className="mn-lineup" />}
+      {team.emblem && (
+        <span className="mn-turf-emblem">
+          <EmblemSvg emblem={team.emblem} colors={team.colors} height={52} />
+        </span>
+      )}
       {tag && <span className="mn-tcard-tag">{tag}</span>}
     </span>
   );

@@ -50,6 +50,8 @@ import {
 import { parseAllegiance } from "../../game/rules/teamAllegiance";
 import { clubStateSchema } from "../../boundary/schemas/ClubState";
 import { pendingRedraftSchema } from "../../boundary/schemas/PendingRedraft";
+import { teamEmblemSchema } from "../../boundary/schemas/TeamEmblem";
+import type { TeamEmblem } from "../../types/Emblem";
 import {
   appointTeamCaptain,
   hasTeamCaptainRule,
@@ -89,6 +91,7 @@ export interface StoredTeam {
   coachName?: string;
   rosterName: RosterName;
   colors: TeamColors;
+  emblem?: TeamEmblem;
   players: StoredPlayer[];
   maxRosterSize: number;
   formations: Formation[];
@@ -445,6 +448,7 @@ export function hydrateStoredTeam(
     ...((typeof raw["coachName"] === "string") && { coachName: raw["coachName"] }),
     rosterName: rosterName!,
     colors: raw["colors"] as TeamColors,
+    ...readEmblem(raw["emblem"]),
     players,
     maxRosterSize: Number(raw["maxRosterSize"] ?? 11),
     formations: Array.isArray(raw["formations"])
@@ -517,6 +521,7 @@ export function dehydrateTeam(team: Team): StoredTeam {
     ...(team.coachName !== undefined && { coachName: team.coachName }),
     rosterName: team.rosterName,
     colors: team.colors,
+    ...(team.emblem && { emblem: team.emblem }),
     players: team.players.map((element) => dehydratePlayer(element)),
     maxRosterSize: team.maxRosterSize,
     formations: team.formations,
@@ -560,6 +565,11 @@ export function dehydrateTeam(team: Team): StoredTeam {
 function readPendingRedraft(raw: unknown): { pendingRedraft?: PendingRedraft } {
   const parsed = pendingRedraftSchema.safeParse(raw);
   return parsed.success ? { pendingRedraft: parsed.data } : {};
+}
+
+function readEmblem(raw: unknown): { emblem?: TeamEmblem } {
+  const parsed = teamEmblemSchema.safeParse(raw);
+  return parsed.success ? { emblem: parsed.data } : {};
 }
 
 function readClubState(raw: unknown): { club?: ClubState } {

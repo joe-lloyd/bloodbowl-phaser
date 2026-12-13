@@ -116,6 +116,15 @@ describe("dehydrate/hydrate round trip", () => {
 });
 
 describe("team hydration and the tolerant reader", () => {
+  it("keeps a saved emblem and drops one this version cannot draw", () => {
+    const team = buildTeam(RosterName.HUMAN);
+    team.emblem = { shape: "kite", pattern: "chequy", charge: "skull", size: "large", letters: "", field: "primary", division: 0x000000, ink: "secondary", trim: 0xffffff };
+    const stored = structuredClone(dehydrateTeam(team));
+    expect(readStoredTeam(stored).team.emblem).toEqual(team.emblem);
+    const unknown = readStoredTeam({ ...stored, emblem: { ...team.emblem, charge: "griffin" } }).team;
+    expect([unknown.name, unknown.emblem]).toEqual([team.name, undefined]);
+  });
+
   it("recomputes team value on load rather than trusting the stored value", () => {
     const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
     const stored = dehydrateTeam(team);

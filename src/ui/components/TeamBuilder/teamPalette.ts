@@ -55,3 +55,7 @@ export function paintSlot(colors: TeamColors, slot: ColorSlot, color: number): T
   }
   return color === colors.primary ? { primary: colors.secondary, secondary: color } : { ...colors, secondary: color };
 }
+
+export function offPalette(color: number): boolean {
+  return TEAM_PALETTE.every(([entry]) => entry !== color);
+}

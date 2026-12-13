@@ -3,7 +3,7 @@ import type { Team, TeamColors } from "../../../types/Team";
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { PlayerPortrait } from "../common/PlayerPortrait";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
-import { type ColorSlot, paintSlot, TEAM_PALETTE } from "./teamPalette";
+import { type ColorSlot, offPalette, paintSlot, TEAM_PALETTE } from "./teamPalette";
 import "./colors.css";
 
 const SLOTS: readonly (readonly [ColorSlot, string])[] = [
@@ -39,8 +39,7 @@ function SlotButtons({ colors, slot, onSlot }: { colors: TeamColors; slot: Color
   );
 }
 
-function CustomSwatch({ color, onPick }: { color: number; onPick: (color: number) => void }) {
-  const custom = TEAM_PALETTE.every(([entry]) => entry !== color);
+export function CustomSwatch({ color, custom, onPick }: { color: number; custom: boolean; onPick: (color: number) => void }) {
   return (
     <label className="mn-swatch mn-swatch-custom" data-custom={custom || undefined} style={custom ? { backgroundColor: numToHex(color) } : undefined} title="Custom colour">
       <input
@@ -96,7 +95,7 @@ export function TeamColorPicker({ team, onChange }: Props) {
             }}
           />
         ))}
-        <CustomSwatch color={colors[slot]} onPick={pick} />
+        <CustomSwatch color={colors[slot]} custom={offPalette(colors[slot])} onPick={pick} />
       </div>
     </div>
   );
