@@ -17,12 +17,7 @@ import {
 import type { Venue } from "../../../game/variants/pitchLayouts";
 import type { Difficulty } from "../../../simulation/ai/difficulty";
 import type { Team } from "../../../types/Team";
-import {
-  keepOpponentArt,
-  rosterReady,
-  useOfflineArt,
-  useOnline,
-} from "../../hooks/useOfflineArt";
+import { keepOpponentArt, useArtMissing } from "../../hooks/useOfflineArt";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { useSignedInThen } from "../menu/signIn";
 import { issueChip, teamIssues } from "./teamIssues";
@@ -90,12 +85,6 @@ function useLinkedSetup() {
   const gameTypeParam = searchParams.get("gameType");
   const gameType = isGameType(gameTypeParam) ? gameTypeParam : DEFAULT_GAME_TYPE;
   return { gameType, computer: searchParams.get("computer") };
-}
-
-function useArtMissing(): (team: Team) => boolean {
-  const art = useOfflineArt();
-  const online = useOnline();
-  return (team) => art.worker && !online && !rosterReady(art, team.rosterName);
 }
 
 function useChoices(computerTeams: Team[], linkedComputer: string | null) {

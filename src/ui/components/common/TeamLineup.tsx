@@ -5,6 +5,7 @@ import {
 } from "../../../game/presentation/layered/layeredModels";
 import type { Team } from "../../../types/Team";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useArtMissing } from "../../hooks/useOfflineArt";
 import { cx } from "../componentWarehouse/HudKit";
 import { RosterLineup } from "./RosterLineup";
 import {
@@ -19,7 +20,8 @@ import "../menu/play.css";
 type Figures = readonly PortraitFrames[] | "failed" | null;
 
 function useFigures(team: Team): Figures {
-  const picks = lineupPicks(team);
+  const artMissing = useArtMissing();
+  const picks = artMissing(team) ? [] : lineupPicks(team);
   const key = JSON.stringify([picks, team.colors.primary, team.colors.secondary]);
   const [loaded, setLoaded] = useState<{ key: string; figures: Figures }>({
     key: "",
