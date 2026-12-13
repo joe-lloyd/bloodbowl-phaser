@@ -1,7 +1,7 @@
 import type { LayeredPalette } from "../../../boundary/layeredArt";
 import type { TeamColors } from "../../../types/Team";
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 
 const KIT_TONES = [0.42 / 0.96, 0.68 / 0.96, 1] as const;
 const SHADE: Rgb = [20, 12, 26];
@@ -21,7 +21,7 @@ function numberRgb(n: number): Rgb {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function rampTint(colour: number, tone: number): Rgb {
+export function rampTint(colour: number, tone: number): Rgb {
   const c = numberRgb(colour);
   const stops: readonly (readonly [number, Rgb])[] = [
     [0, mix(c, SHADE, 0.8)],

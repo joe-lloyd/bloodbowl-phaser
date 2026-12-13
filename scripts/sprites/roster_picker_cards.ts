@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import {
+  classicPalette,
   parseLayeredModels,
   type LayerData,
 } from "../../src/boundary/layeredArt";
@@ -62,7 +63,8 @@ function readLayer(base: string): LayerData {
 
 function character(model: string, colors: TeamColors): Character {
   const art = layered.get(model);
-  if (!art) throw new Error(`No layered art for ${model}`);
+  const palette = art ? classicPalette(art) : null;
+  if (!art || !palette) throw new Error(`No classic layered art for ${model}`);
   const look = resolveLook(art, undefined);
   const base = `public/sprites/bloodbowl/${model}/layered/${look.body}`;
   const layers = {
@@ -74,7 +76,7 @@ function character(model: string, colors: TeamColors): Character {
     { length: IDLE_FRAMES },
     (_, frame) => {
       const sample = Math.floor(frame * count / IDLE_FRAMES);
-      return finishFrame(composeFrame(layers, `idle/s/${String(sample)}`), art.layered.palette);
+      return finishFrame(composeFrame(layers, `idle/s/${String(sample)}`), palette);
     }
   );
   if (
@@ -85,7 +87,7 @@ function character(model: string, colors: TeamColors): Character {
   }
   return {
     frames,
-    palette: colourTable(art.layered.palette, colors),
+    palette: colourTable(palette, colors),
     height: Math.max(...frames.map((frame) => frame.height)),
   };
 }

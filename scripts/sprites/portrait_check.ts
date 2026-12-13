@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { parseLayeredModels, portraitFrames, type LayerData, type LayeredModel } from "../../src/boundary/layeredArt";
+import { classicPalette, parseLayeredModels, portraitFrames, type LayerData, type LayeredModel, type LayeredPalette } from "../../src/boundary/layeredArt";
 import { buildLookAtlas, type LookAtlas } from "../../src/game/presentation/layered/lookAtlas";
 import { randomAppearance, resolveLook, seededRandom } from "../../src/game/presentation/layered/looks";
 import manifest from "../../src/game/presentation/spriteManifest.json";
@@ -42,14 +42,14 @@ function idleNames(art: LayeredModel): string[] {
   return portraitFrames(art).map((i) => `idle/se/${String(i)}`);
 }
 
-function draw(art: LayeredModel, look: Look, read: (body: string, name: string) => LayerData): LookAtlas {
+function draw(art: LayeredModel, look: Look, source: { palette: LayeredPalette; read: (body: string, name: string) => LayerData }): LookAtlas {
   const resolved = resolveLook(art, look.appearance);
-  const layer = (name: string) => read(resolved.body, name);
+  const layer = (name: string) => source.read(resolved.body, name);
   return buildLookAtlas({
     look: { layers: resolved.layers.map((element) => layer(element)), shades: resolved.shades.map((element) => layer(element)) },
     names: idleNames(art),
     size: art.frame,
-    palette: art.layered.palette,
+    palette: source.palette,
     colors: COLORS,
   });
 }
@@ -93,6 +93,8 @@ function portrait(atlas: LookAtlas, name: string): RgbaImage {
 }
 
 function checkModel(model: string, art: LayeredModel, out: string): Checked[] {
+  const palette = classicPalette(art);
+  if (!palette) return [];
   const cache = new Map<string, LayerData>();
   const reader = (folder: (body: string) => string) => (body: string, name: string) => {
     const layerBase = `${SPRITES}/${model}/layered/${folder(body)}/${name}`;
@@ -103,8 +105,8 @@ function checkModel(model: string, art: LayeredModel, out: string): Checked[] {
   const full = reader((body) => body);
   const small = reader((body) => `${body}/portrait`);
   return looksFor(model, art).map((look, index) => {
-    const before = draw(art, look, full);
-    const after = draw(art, look, small);
+    const before = draw(art, look, { palette, read: full });
+    const after = draw(art, look, { palette, read: small });
     const first = idleNames(art)[0] ?? "";
     const file = (side: string) => `${model}-${String(index)}-${side}.png`;
     writeFileSync(path.join(out, file("before")), encodePng(portrait(before, first)));
