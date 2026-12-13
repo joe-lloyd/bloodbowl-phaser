@@ -25,6 +25,7 @@ const bodyLinesSchema = z.array(z.string()).nonempty();
 
 const layered = z.object({
   density: z.number().int().positive(),
+  portraitSamples: z.number().int().positive().optional(),
   options,
   bodies: z.record(z.string(), bodyLinesSchema),
   palette: layeredPalette,
@@ -45,6 +46,12 @@ const manifestModels = z.looseObject({
 export type LayeredPalette = z.infer<typeof layeredPalette>;
 export type LayeredModel = z.infer<typeof layeredModel>;
 export type LookOption = z.infer<typeof option>;
+
+export function portraitFrames(art: LayeredModel): number[] {
+  const idle = art.animations["idle"] ?? 0;
+  const length = art.layered.portraitSamples ?? idle;
+  return Array.from({ length }, (_, i) => Math.floor(i * idle / length));
+}
 
 function isLayered(value: unknown): boolean {
   return typeof value === "object" && value !== null && "layered" in value;

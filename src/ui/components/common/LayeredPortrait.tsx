@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { pageCanvas } from "../../../game/presentation/layered/atlasCanvas";
-import { idleFps, loadLookAtlas } from "../../../game/presentation/layered/layeredModels";
+import { loadLookAtlas, portraitFps } from "../../../game/presentation/layered/layeredModels";
 import type { LookAtlas } from "../../../game/presentation/layered/lookAtlas";
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
@@ -87,7 +87,7 @@ export function LayeredPortrait(props: LayeredPortraitProps) {
     const timer = setInterval(() => {
       frame = (frame + 1) % Math.max(sheet.names.length, 1);
       drawFrame(el, sheet, frame);
-    }, 1000 / idleFps(model));
+    }, 1000 / portraitFps(model));
     return () => {
       clearInterval(timer);
     };

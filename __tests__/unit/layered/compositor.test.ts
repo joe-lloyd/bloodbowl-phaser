@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { z } from "zod";
-import { LAYER_FILE, parseLayeredModels, type LayerData } from "../../../src/boundary/layeredArt";
+import { LAYER_FILE, parseLayeredModels, portraitFrames, type LayerData } from "../../../src/boundary/layeredArt";
 import { readLayerFiles, readLayerIndex } from "../../../scripts/sprites/spriteFiles";
 import { parseJson } from "../../../src/boundary/json";
 import { composeFrame } from "../../../src/game/presentation/layered/compose";
@@ -146,7 +146,9 @@ function portraitMismatches(model: string): string[] {
       const small = `${base}/portrait/${name}`;
       if (!existsSync(`${small}${LAYER_FILE}`)) return `${small} is missing`;
       const full = readLayerIndex(`${base}/${name}`).frames;
-      const wanted = Object.keys(full).filter((frame) => frame.startsWith("idle/se/") || frame.startsWith("idle/e/")).sort((a, b) => a.localeCompare(b));
+      const wanted = portraitFrames(art)
+        .flatMap((i) => [`idle/se/${String(i)}`, `idle/e/${String(i)}`])
+        .filter((frame) => name === "base" || full[frame] !== undefined);
       const got = readLayerIndex(small).frames;
       const same = wanted.every((frame) => got[frame]?.slice(0, 4).join(',') === full[frame]?.slice(0, 4).join(','));
       return same && Object.keys(got).length === wanted.length ? [] : `${small} does not hold the idle/se and idle/e frames`;
@@ -166,7 +168,7 @@ describe("portrait layers", () => {
       const read = (name: string) => readLayer("thrall", folder, name);
       return buildLookAtlas({
         look: { layers: look.layers.map((element) => read(element)), shades: look.shades.map((element) => read(element)) },
-        names: Array.from({ length: fixtureValue(art.animations["idle"]) }, (_, i) => `idle/se/${String(i)}`),
+        names: portraitFrames(art).map((i) => `idle/se/${String(i)}`),
         size: art.frame,
         palette: art.layered.palette,
         colors: { primary: 0x8b0000, secondary: 0xffffff },

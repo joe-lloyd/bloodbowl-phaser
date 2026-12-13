@@ -7,6 +7,7 @@ import { decompress } from "fzstd";
 import {
   LAYER_FILE,
   parseLayeredModels,
+  portraitFrames,
   readLayerBlob,
   type FrameRect,
   type LayerData,
@@ -105,7 +106,7 @@ function overpacked({ file, bytes, layer }: Packed): string[] {
   return [`${file}: ${String(bytes.length)} bytes, packs to ${String(best)}. ${REINSTALL}`];
 }
 
-function checkBody(dir: string, layers: readonly string[]): string[] {
+function checkBody(dir: string, layers: readonly string[], samples: readonly number[]): string[] {
   const full = layers.map((name) => load(path.join(dir, `${name}${LAYER_FILE}`)));
   const portraits = layers.map((name) => load(path.join(dir, PORTRAIT, `${name}${LAYER_FILE}`)));
   const drawn = full.filter(({ file }) => !file.includes(SHADE));
@@ -116,7 +117,7 @@ function checkBody(dir: string, layers: readonly string[]): string[] {
     .map(({ file, needless }) => `${file}: ${String(needless)} pixels keep depth no other layer overlaps. ${REINSTALL}`);
   for (const [at, portrait] of portraits.entries()) {
     const source = full[at];
-    if (source && !sameLayer(portraitOf(source.layer), portrait.layer)) {
+    if (source && !sameLayer(portraitOf(source.layer, samples), portrait.layer)) {
       problems.push(`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`);
     }
   }
@@ -151,7 +152,8 @@ function checkModel(model: string, art: LayeredModel | undefined): string[] {
   const fileProblems = checkFiles(dir, art);
   if (fileProblems.length > 0 || !art) return fileProblems;
   try {
-    return Object.entries(art.layered.bodies).flatMap(([body, layers]) => checkBody(path.join(dir, body), layers));
+    const samples = portraitFrames(art);
+    return Object.entries(art.layered.bodies).flatMap(([body, layers]) => checkBody(path.join(dir, body), layers, samples));
   } catch (error) {
     return [`${model}: ${error instanceof Error ? error.message : String(error)}`];
   }

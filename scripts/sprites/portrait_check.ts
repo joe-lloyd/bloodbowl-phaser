@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { parseLayeredModels, type LayerData, type LayeredModel } from "../../src/boundary/layeredArt";
+import { parseLayeredModels, portraitFrames, type LayerData, type LayeredModel } from "../../src/boundary/layeredArt";
 import { buildLookAtlas, type LookAtlas } from "../../src/game/presentation/layered/lookAtlas";
 import { randomAppearance, resolveLook, seededRandom } from "../../src/game/presentation/layered/looks";
 import manifest from "../../src/game/presentation/spriteManifest.json";
@@ -39,7 +39,7 @@ function looksFor(model: string, art: LayeredModel): Look[] {
 }
 
 function idleNames(art: LayeredModel): string[] {
-  return Array.from({ length: art.animations["idle"] ?? 0 }, (_, i) => `idle/se/${String(i)}`);
+  return portraitFrames(art).map((i) => `idle/se/${String(i)}`);
 }
 
 function draw(art: LayeredModel, look: Look, read: (body: string, name: string) => LayerData): LookAtlas {
