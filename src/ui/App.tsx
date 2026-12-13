@@ -26,8 +26,6 @@ import { EventBus } from "../services/EventBus";
 import { useAuth } from "./hooks/useAuth";
 import { useCoachPresence } from "./hooks/useSocial";
 import { OfflineArtKeeper } from "./components/common/OfflineArtKeeper";
-import { isHouseBotBrowser } from "../firebase/houseBot";
-import { HouseBotSocial } from "./components/social/HouseBotSocial";
 import { TeamLibraryGate } from "./components/TeamManagement/TeamLibraryGate";
 import { AdminRoute } from "./AdminRoute";
 import { deathbowlLobbyRoute, deathbowlPlayRoute } from "./deathbowlRoutes";
@@ -59,7 +57,6 @@ export function App({ eventBus }: AppProps) {
     <BrowserRouter>
       <CoachPresence />
       <OfflineArtKeeper />
-      {isHouseBotBrowser() && <HouseBotSocial />}
       <Routes>
         <Route element={<MenuShell />}>
           <Route path="/" element={<PlayHome />} />
