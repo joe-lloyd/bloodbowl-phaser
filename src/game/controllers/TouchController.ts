@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { CameraController } from "./CameraController";
 import { type ScreenPoint, TouchGestures } from "./TouchGestures";
+import { canvasPixelsPerScreenPixel } from "../presentation/screenPixels";
 
 export interface WorldPoint {
   worldX: number;
@@ -68,11 +69,11 @@ export class TouchController {
       if (!pointer.wasTouch || pointer.event.target !== canvas) return;
 
       if (input.hitTestPointer(pointer).some((o) => o.input?.draggable)) return;
-      this.gestures.down(pointer.id, { x: pointer.x, y: pointer.y });
+      this.gestures.down(pointer.id, this.screen(pointer));
     };
     const onMove = (pointer: Phaser.Input.Pointer) => {
       if (pointer.wasTouch)
-        this.gestures.move(pointer.id, { x: pointer.x, y: pointer.y });
+        this.gestures.move(pointer.id, this.screen(pointer));
     };
     const onUp = (pointer: Phaser.Input.Pointer) => {
       if (pointer.wasTouch) this.gestures.up(pointer.id);
@@ -89,8 +90,18 @@ export class TouchController {
     };
   }
 
+  private ratio(): number {
+    return canvasPixelsPerScreenPixel(this.scene.scale);
+  }
+
+  private screen(pointer: Phaser.Input.Pointer): ScreenPoint {
+    const ratio = this.ratio();
+    return { x: pointer.x / ratio, y: pointer.y / ratio };
+  }
+
   private world(at: ScreenPoint): WorldPoint {
-    const p = this.scene.cameras.main.getWorldPoint(at.x, at.y);
+    const ratio = this.ratio();
+    const p = this.scene.cameras.main.getWorldPoint(at.x * ratio, at.y * ratio);
     return { worldX: p.x, worldY: p.y };
   }
 
@@ -98,8 +109,8 @@ export class TouchController {
       this.loupe = this.scene.cameras.add(
         0,
         0,
-        LOUPE_PX,
-        LOUPE_PX,
+        LOUPE_PX * this.ratio(),
+        LOUPE_PX * this.ratio(),
         false,
         "loupe"
       );
@@ -115,7 +126,8 @@ export class TouchController {
   }
 
   private showLoupe(finger: ScreenPoint, world: WorldPoint): void {
-    const { width } = this.scene.scale;
+    const ratio = this.ratio();
+    const width = this.scene.scale.width / ratio;
     const left = Phaser.Math.Clamp(
       finger.x - LOUPE_PX / 2,
       0,
@@ -126,8 +138,9 @@ export class TouchController {
     const loupe = this.loupe ?? this.createLoupe();
     const main = this.scene.cameras.main;
     loupe.setVisible(true);
-    loupe.setPosition(left, top);
-    loupe.setZoom(Math.max(main.zoom * LOUPE_ZOOM, LOUPE_MIN_ZOOM));
+    loupe.setPosition(left * ratio, top * ratio);
+    loupe.setSize(LOUPE_PX * ratio, LOUPE_PX * ratio);
+    loupe.setZoom(Math.max(main.zoom * LOUPE_ZOOM, LOUPE_MIN_ZOOM * ratio));
     loupe.centerOn(world.worldX, world.worldY);
     if (!this.loupeRing) {
       return;

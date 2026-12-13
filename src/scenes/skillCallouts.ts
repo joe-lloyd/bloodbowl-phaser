@@ -3,6 +3,7 @@ import { GameEventNames } from "../types/events";
 import type { SkillOutcome } from "../types/gameEvents/match";
 import { DiceWatch } from "../game/presentation/diceWatch";
 import { floatSkillCallout, type CalloutMotion } from "../game/elements/skillCallout";
+import { canvasPixelsPerScreenPixel, screenZoom } from "../game/presentation/screenPixels";
 
 const MOTION: Record<SkillOutcome, CalloutMotion> = { passed: "punch", used: "punch", failed: "drop" };
 
@@ -18,8 +19,8 @@ export function subscribeSkillCallouts(scene: GameScene): void {
       const spot = {
         head: { x: sprite.x, y: sprite.y + sprite.getHeadOffset() },
         feet: { x: sprite.x, y: sprite.y },
-        zoom: camera.zoom,
-        topEdge: camera.getWorldPoint(0, scene.cameraController.clearAreaNow().top).y,
+        zoom: screenZoom(scene),
+        topEdge: camera.getWorldPoint(0, scene.cameraController.clearAreaNow().top * canvasPixelsPerScreenPixel(scene.scale)).y,
         stacked,
       };
       await floatSkillCallout(scene, spot, { skill, motion });

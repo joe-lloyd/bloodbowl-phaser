@@ -29,6 +29,7 @@ import { MovementValidator } from "../game/validators/MovementValidator";
 import { GameplayInteractionController } from "../game/controllers/GameplayInteractionController";
 import { SceneOrchestrator } from "../game/controllers/SceneOrchestrator";
 import { CameraController } from "../game/controllers/CameraController";
+import { screenCameraScene } from "../game/controllers/screenCamera";
 import { TouchController } from "../game/controllers/TouchController";
 import { measureHudRects, watchHudPanels } from "../game/presentation/hudRects";
 import { type CompetitionContext } from "../competition/types";
@@ -261,16 +262,17 @@ export class GameScene extends Phaser.Scene {
     this.busSubscriptions.push(() => {
       panels.stop();
     });
+    const screen = screenCameraScene(this);
     this.cameraController = new CameraController(
       {
-        scene: this,pitch: this.pitch,world: { width: this.venue.width,height: this.venue.height },dugoutPoints: [
+        scene: screen,pitch: this.pitch,world: { width: this.venue.width,height: this.venue.height },dugoutPoints: [
           ...[...this.dugouts.values()].flatMap((d) => d.getBounds()),
           ...this.staffTerraces.flatMap((terrace) => terrace.bounds),
         ],eventBus: this.eventBus,hudRects: () => {
           panels.watch();
           return measureHudRects(
             this.game.canvas,
-            { width: this.scale.width, height: this.scale.height },
+            { width: screen.scale.width, height: screen.scale.height },
             this.gameService.getKickoffEventStep() !== null
           );
         }
