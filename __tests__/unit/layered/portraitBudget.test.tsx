@@ -31,7 +31,7 @@ function heaviestLook(model: string, art: LayeredModel, body: string): number {
 function layeredPosition(): { roster: string; position: string } {
   for (const [roster, byPosition] of Object.entries(positions)) {
     for (const [position, model] of Object.entries(byPosition)) {
-      if ((LAYERED.get(model)?.layered.options.length ?? 0) > 1) return { roster, position };
+      if ((LAYERED.get(model)?.layered.options[0]?.[2].length ?? 0) > 1) return { roster, position };
     }
   }
   throw new Error("no layered position with look options");

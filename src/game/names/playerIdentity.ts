@@ -35,9 +35,12 @@ function rollIdentity(position: PositionRef, random: Random = Math.random): Play
 }
 
 export function appearanceOf(player: Pick<Player, "id" | "appearance" | "positionName">, rosterName: string): PlayerAppearance | undefined {
-  if (player.appearance) return player.appearance;
   const options = lookOptions(modelFor(rosterName, player.positionName));
-  return options.length > 0 ? randomAppearance(options, seededRandom(player.id)) : undefined;
+  const saved = player.appearance;
+  const body = options[0];
+  if (!body || (saved && body[2].some(([value]) => value === saved["body"]))) return saved;
+  const rolled = randomAppearance(options, seededRandom(player.id));
+  return saved ? { ...saved, body: rolled["body"] ?? "" } : rolled;
 }
 
 function giveIdentity(team: Pick<Team, "rosterName">, player: Player): void {

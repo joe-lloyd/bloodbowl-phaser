@@ -26,7 +26,7 @@ import type { RosterName, TeamColors } from "../../src/types/Team";
 const WIDTH = 220;
 const HEIGHT = 126;
 const IDLE_FRAMES = 8;
-const OUTPUT = "public/assets/roster-picker";
+const OUTPUT = "public/sprites/roster-picker";
 
 const layered = parseLayeredModels(manifest);
 const rosterModels: Record<string, Record<string, string>> = manifest.positions;
@@ -69,16 +69,16 @@ function character(model: string, colors: TeamColors): Character {
     layers: look.layers.map((part) => readLayer(`${base}/${part}`)),
     shades: look.shades.map((part) => readLayer(`${base}/${part}`)),
   };
+  const count = art.animations["idle"] ?? 0;
   const frames = Array.from(
-    { length: art.animations["idle"] ?? 0 },
-    (_, frame) =>
-      finishFrame(
-        composeFrame(layers, `idle/s/${String(frame)}`),
-        art.layered.palette
-      )
+    { length: IDLE_FRAMES },
+    (_, frame) => {
+      const sample = Math.floor(frame * count / IDLE_FRAMES);
+      return finishFrame(composeFrame(layers, `idle/s/${String(sample)}`), art.layered.palette);
+    }
   );
   if (
-    frames.length !== IDLE_FRAMES ||
+    count < IDLE_FRAMES ||
     frames.some((frame) => frame.height === 0)
   ) {
     throw new Error(`Expected ${String(IDLE_FRAMES)} idle frames for ${model}`);

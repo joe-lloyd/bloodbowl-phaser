@@ -14,7 +14,7 @@ import {
 } from "../presentation/playerArt";
 import { prefersReducedMotion } from "../presentation/motion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
-import { layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
+import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
 import { appearanceOf } from "../names/playerIdentity";
 import { playerBoxOf } from "../rules/playerLocation";
 import {
@@ -28,8 +28,7 @@ export interface PlayerLook {
   facing: Facing;
 }
 
-const FPS: Record<Animation, number> = {
-  idle: 6,
+const FPS: Record<Exclude<Animation, "idle">, number> = {
   run: 12,
   fall: 14,
   cheer: 10,
@@ -139,6 +138,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   private fps(anim: Animation): number {
+    if (anim === "idle") return idleFps(this.model);
     return (FPS[anim] * modelArt(this.model).animations[anim]) / 8;
   }
 

@@ -7,6 +7,7 @@ const optionValue = z.tuple([z.string(), z.string()]);
 const option = z.tuple([z.string(), z.string(), z.array(optionValue).nonempty()]);
 
 const layeredPalette = z.object({
+  prefinished: z.boolean().optional(),
   colors: z.array(z.string().regex(/^#[0-9a-f]{6}$/i)).nonempty(),
   keep: z.array(index),
   darker: z.array(index),
@@ -36,7 +37,10 @@ const layeredModel = z.looseObject({
   layered,
 });
 
-const manifestModels = z.looseObject({ models: z.record(z.string(), z.unknown()) });
+const manifestModels = z.looseObject({
+  models: z.record(z.string(), z.unknown()),
+  matchPalette: layeredPalette.optional(),
+});
 
 export type LayeredPalette = z.infer<typeof layeredPalette>;
 export type LayeredModel = z.infer<typeof layeredModel>;
@@ -47,11 +51,13 @@ function isLayered(value: unknown): boolean {
 }
 
 export function parseLayeredModels(manifest: unknown): ReadonlyMap<string, LayeredModel> {
-  const { models } = manifestModels.parse(manifest);
+  const { models, matchPalette } = manifestModels.parse(manifest);
+  const palette = matchPalette ? z.union([z.literal("match").transform(() => matchPalette), layeredPalette]) : layeredPalette;
+  const schema = layeredModel.extend({ layered: layered.extend({ palette }) });
   const found = new Map<string, LayeredModel>();
   for (const [key, value] of Object.entries(models)) {
     if (!isLayered(value)) continue;
-    const parsed = layeredModel.safeParse(value);
+    const parsed = schema.safeParse(value);
     if (!parsed.success) throw new Error(`Sprite model ${key} has a malformed layered block: ${z.prettifyError(parsed.error)}`);
     found.set(key, parsed.data);
   }

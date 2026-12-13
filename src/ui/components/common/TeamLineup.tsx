@@ -16,8 +16,6 @@ import {
 } from "./lineupArt";
 import "../menu/play.css";
 
-const IDLE_FPS = 6;
-
 type Figures = readonly PortraitFrames[] | "failed" | null;
 
 function useFigures(team: Team): Figures {
@@ -88,12 +86,13 @@ export function TeamLineup({
     const element = canvas.current;
     if (!element || figures === null || figures === "failed") return;
     drawLineup(element, figures, 0);
-    if (!moving) return;
+    const first = figures[0];
+    if (!moving || !first) return;
     let tick = 0;
     const timer = setInterval(() => {
       tick += 1;
       drawLineup(element, figures, tick);
-    }, 1000 / IDLE_FPS);
+    }, 1000 / first.fps);
     return () => {
       clearInterval(timer);
     };

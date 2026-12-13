@@ -103,6 +103,26 @@ const fitsOneTexture = (page: { width: number; height: number }) =>
   page.width === 4096 && page.height <= 4096;
 
 describe("buildLookAtlas", () => {
+  it("preserves the rendered outline, holes and ground offset when the coach changes both colours", () => {
+    const palette = {
+      colors: ["#161020", "#ffffff", "#ffffff", "#bb7755"],
+      keep: [], darker: [], rampDark: [], outline: 0, void: 0,
+      kit: { kit1: [1], kit2: [2] }, prefinished: true,
+    };
+    const base: LayerData = {
+      frames: { "idle/e/0": [12, 19, 3, 2, 1] }, pixels: 7,
+      planes: new Uint8Array([0, 1, 2, 1, 0, 4, 3, ...new Uint8Array(14)]),
+    };
+    const atlas = buildLookAtlas({
+      look: { layers: [base], shades: [] }, names: ["idle/e/0"], size: 32, palette,
+      colors: { primary: 0x8b0000, secondary: 0x00ff00 },
+    });
+    expect(atlas.frames["idle/e/0"]).toMatchObject({ sx: 12, sy: 19, w: 3, h: 2 });
+    const { pixels, width } = fixtureValue(atlas.pages[0]);
+    expect([...pixels.subarray(0, 12)]).toEqual([22, 16, 32, 255, 86, 8, 22, 255, 22, 16, 32, 255]);
+    expect([...pixels.subarray(width * 4, width * 4 + 12)]).toEqual([0, 0, 0, 0, 187, 119, 85, 255, 15, 137, 22, 255]);
+  });
+
   it.each([
     { model: "thrall", pages: 1 },
     { model: "treeman", pages: 2 },

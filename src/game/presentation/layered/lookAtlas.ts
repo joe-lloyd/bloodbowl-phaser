@@ -60,18 +60,22 @@ function place(painted: readonly Painted[]): { rects: Map<string, AtlasRect>; he
   return { rects, heights: heights.length > 0 ? heights : [1] };
 }
 
-function copyFrame(target: { pages: readonly AtlasPage[]; table: Uint8ClampedArray }, item: Painted, rect: AtlasRect): void {
+function copyFrame(target: { pages: readonly Uint32Array[]; table: Uint32Array }, item: Painted, rect: AtlasRect): void {
   const { frame } = item;
-  const pixels = target.pages[rect.page]?.pixels;
+  const pixels = target.pages[rect.page];
   if (!pixels) return;
   for (let row = 0; row < frame.height; row += 1) {
     for (let col = 0; col < frame.width; col += 1) {
       const value = frame.pixels[row * frame.width + col] ?? -1;
       if (value < 0) continue;
-      const dest = ((rect.y + row) * PAGE_SIDE + rect.x + col) * 4;
-      pixels.set(target.table.subarray(value * 4, value * 4 + 4), dest);
+      const dest = (rect.y + row) * PAGE_SIDE + rect.x + col;
+      pixels[dest] = target.table[value] ?? 0;
     }
   }
+}
+
+function rgbaWords(bytes: Uint8ClampedArray): Uint32Array {
+  return new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / Uint32Array.BYTES_PER_ELEMENT);
 }
 
 export function buildLookAtlas(input: LookAtlasInput): LookAtlas {
@@ -81,10 +85,13 @@ export function buildLookAtlas(input: LookAtlasInput): LookAtlas {
   }));
   const { rects, heights } = place(painted);
   const pages = heights.map((height) => ({ width: PAGE_SIDE, height, pixels: new Uint8ClampedArray(PAGE_SIDE * height * 4) }));
-  const table = colourTable(input.palette, input.colors);
+  const target = {
+    pages: pages.map((page) => rgbaWords(page.pixels)),
+    table: rgbaWords(colourTable(input.palette, input.colors)),
+  };
   for (const item of painted) {
     const rect = rects.get(item.name);
-    if (rect) copyFrame({ pages, table }, item, rect);
+    if (rect) copyFrame(target, item, rect);
   }
   return { size: input.size, pages, frames: Object.fromEntries(rects) };
 }

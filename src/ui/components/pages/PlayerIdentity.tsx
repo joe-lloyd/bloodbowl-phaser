@@ -100,7 +100,7 @@ function NameEditor(props: PlayerIdentityProps) {
 export function PlayerLookControls(props: PlayerIdentityProps) {
   const { player, team } = props;
   const { save, error } = useSave(props);
-  const options = lookOptions(modelFor(team.rosterName, player.positionName));
+  const options = lookOptions(modelFor(team.rosterName, player.positionName)).filter((option) => option[2].length > 1);
   if (options.length === 0) return <p>This player has a fixed kit.</p>;
   const current = appearanceOf(player, team.rosterName) ?? {};
   return (

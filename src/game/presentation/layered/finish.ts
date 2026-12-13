@@ -139,6 +139,10 @@ export interface FinishedFrame extends Window {
 }
 
 export function finishFrame(frame: FrameBuffers, palette: LayeredPalette): FinishedFrame {
+  if (palette.prefinished) {
+    const { x, y, width, height, idx } = frame;
+    return { x, y, width, height, pixels: idx };
+  }
   const window = figureWindow(frame);
   if (!window) return { x: 0, y: 0, width: 0, height: 0, pixels: new Int16Array(0) };
   const raw = cut({ values: frame.idx, empty: -1 }, frame, window);
