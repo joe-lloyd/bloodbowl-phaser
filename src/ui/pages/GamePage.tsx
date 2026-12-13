@@ -16,6 +16,7 @@ import {
 } from "../../competition/types";
 import { GamePhase } from "../../types/GameState";
 import { keepCanvasFitted } from "../../game/presentation/fitCanvas";
+import { deviceRenderScale } from "../../game/presentation/screenPixels";
 import { renderOnlyOnChange } from "../../game/presentation/renderOnChange";
 import { type MatchSave } from "../../headless/serialization";
 import {
@@ -139,10 +140,13 @@ export function GamePage({
       ServiceContainer.reset();
     }
 
+    const container = document.querySelector<HTMLElement>("#game-container");
+    const box = container?.getBoundingClientRect() ?? { width: window.innerWidth, height: window.innerHeight };
+    const ratio = deviceRenderScale();
     const config: Phaser.Types.Core.GameConfig = {
       type: Phaser.WEBGL,
-      width: window.innerWidth,
-      height: window.innerHeight,
+      width: Math.max(1, Math.round(box.width * ratio)),
+      height: Math.max(1, Math.round(box.height * ratio)),
       parent: "game-container",
       backgroundColor: "#000000",
       pixelArt: true,
@@ -158,7 +162,8 @@ export function GamePage({
         },
       },
       scale: {
-        mode: Phaser.Scale.RESIZE,
+        mode: Phaser.Scale.NONE,
+        zoom: 1 / ratio,
         autoCenter: Phaser.Scale.NO_CENTER,
       },
 
@@ -191,13 +196,7 @@ export function GamePage({
       }
     });
 
-    const container = document.querySelector<HTMLElement>("#game-container");
-    const releaseCanvas = container
-      ? keepCanvasFitted(
-          () => (game.isBooted ? game.scale : null),
-          container
-        )
-      : undefined;
+    const releaseCanvas = container ? keepCanvasFitted(game, container) : undefined;
 
     return () => {
       releaseCanvas?.();

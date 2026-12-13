@@ -30,6 +30,7 @@ export interface CameraScene {
   time: {
     delayedCall(delay: number, callback: () => void): { remove(dispatchCallback?: boolean): unknown };
   };
+  pixelRatio(): number;
 }
 
 export type CameraPitch = Pick<Pitch, "getPixelPosition" | "getPointPosition">;
