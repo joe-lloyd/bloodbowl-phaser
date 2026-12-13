@@ -2998,11 +2998,6 @@
       "count": 1
     }
   },
-  "src/main.ts": {
-    "typescript/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    }
-  },
   "src/network/ComputerMatch.ts": {
     "no-implicit-coercion": {
       "count": 1
