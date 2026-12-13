@@ -1,11 +1,9 @@
 import {
   finishMatch,
   type LobbyDoc,
-  nextTurnDeadline,
   playHold,
   setCoinFlipChoice,
   setCoinFlipReady,
-  setTurnDeadline,
 } from "../../src/firebase/lobby";
 import { type OnlineMatch } from "../../src/network/OnlineMatch";
 import { weatherRolled } from "../../src/services/gameService/matchStart";
@@ -21,7 +19,10 @@ export interface Table {
   send: Send;
   match: OnlineMatch;
   lastBeat: number | null;
+  clock: { stopped: { at: number; remaining: number | null; away: boolean } | null; endedFor: number | null; staleDeadline: number | null };
 }
+
+export type Away = ReturnType<typeof playHold>;
 
 const engine = () => ServiceContainer.getInstance().gameService;
 
@@ -29,10 +30,14 @@ function opponentOf(table: Table, lobby: LobbyDoc): string | null {
   return lobby.hostUid === table.uid ? lobby.guestUid : lobby.hostUid;
 }
 
-export function holdPlay(table: Table, lobby: LobbyDoc): void {
+export function opponentAway(table: Table, lobby: LobbyDoc): Away {
   const opponentUid = opponentOf(table, lobby);
   const link = { state: "online" as const, confirmedSeen: table.lastBeat };
-  if (opponentUid && playHold({ lobby, opponentUid, link })) {
+  return opponentUid ? playHold({ lobby, opponentUid, link }) : null;
+}
+
+export function holdPlay(table: Table, lobby: LobbyDoc, away: Away): void {
+  if (away) {
     table.match.setClockPaused("opponent-away");
     return;
   }
@@ -78,16 +83,6 @@ function tossCoin(table: Table, lobby: LobbyDoc): void {
 export function playPregame(table: Table, lobby: LobbyDoc): void {
   readyForWeather(table);
   tossCoin(table, lobby);
-}
-
-function turnKey(): string {
-  const { turn } = engine().getState();
-  return `${turn.teamId}:${String(turn.isHalf2 ? 2 : 1)}:${String(turn.turnNumber)}`;
-}
-
-export function startTurnClock(table: Table, turnSeconds: number): void {
-  if (turnSeconds <= 0 || engine().getActiveTeamId() !== table.match.myTeamId) return;
-  setTurnDeadline(table.code, nextTurnDeadline(turnSeconds, Date.now()), turnKey()).catch(() => undefined);
 }
 
 export async function rollMvp(table: Table, lobby: LobbyDoc | null): Promise<void> {

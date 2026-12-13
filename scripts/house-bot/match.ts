@@ -17,7 +17,8 @@ import { type Coach } from "../../src/simulation/coach";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { reason, type Say } from "./log";
-import { agreeToEnd, holdPlay, playPregame, rollMvp, startTurnClock, type Table } from "./matchDuties";
+import { agreeToEnd, holdPlay, opponentAway, playPregame, rollMvp, type Table } from "./matchDuties";
+import { keepTurnClock, startTurnClock } from "./turnClock";
 import { sender } from "./sender";
 
 const CHECK_MS = 500;
@@ -63,7 +64,9 @@ function tendTable(table: Table, live: Live): void {
     return;
   }
   if (!lobby || lobby === "closed") return;
-  holdPlay(table, lobby);
+  const away = opponentAway(table, lobby);
+  holdPlay(table, lobby, away);
+  keepTurnClock(table, lobby, away);
   agreeToEnd(table, lobby);
   playPregame(table, lobby);
 }
@@ -145,7 +148,7 @@ async function openTable(seating: Seating, lobby: LobbyDoc): Promise<Table> {
   });
   match.setClockPaused("opponent-away");
   const send = sender({ say: seating.say, label: `match ${seating.code}` });
-  return { code: seating.code, uid: seating.user.uid, say: seating.say, send, match, lastBeat: null };
+  return { code: seating.code, uid: seating.user.uid, say: seating.say, send, match, lastBeat: null, clock: { stopped: null, endedFor: null, staleDeadline: null } };
 }
 
 export async function playMatch(seating: Seating): Promise<void> {
