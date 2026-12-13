@@ -135,9 +135,9 @@ def district(start):
     for i in range(8):
         x=start+i*12
         if magic:
-            if i%3:manse(x,25,[10,15,5,10,15,10,5,15][i])
+            if start==0 or i%3:manse(x,25,[10,15,5,10,15,10,5,15][i])
             else:crystal(x,21,rand(14,24),3.29)
-            if i%2:shards(x,5,0,1.75)
+            if i%2 and start<0:shards(x,5,0,1.75)
             else:causeway(x,-2,11,.16)
             lantern(x+4,13,.22,'soul')
         else:
@@ -155,7 +155,9 @@ def district(start):
                 box('onyx',(u,19,z),(1.05,2.4,.74))
                 post('silver',u,17.92,z,1.76,.11)
                 gem(u,17.92,z+1.76,.75)
-        if i%2:basalt(x,38,12,6)
+        if magic and start==0:
+            for y in (38,51,64):manse(x+rand(-1,1),y,pick([10,15,20]))
+        elif i%2:basalt(x,38,12,6)
         elif magic:shards(x,36,0,2.35)
         else:ruin(x,36,rand(10,18))
 
@@ -174,8 +176,10 @@ def tenement(x,y,h):
     else:cog(x,y-4,h,1.86)
 
 def highlands(start):
+    if magic and start==0:return district(start)
     for i in range(70):
         x,y=rand(start-10,start+108),rand(45,85)
+        if kind=='forge' and start<0 and x>-3:continue
         h=rand(-6,15)
         basalt(x,y,h,rand(2,7))
         if magic and i%6==0:shards(x,y,h,rand(.6,2.1))
@@ -192,6 +196,18 @@ def highlands(start):
             else:stack(x,12,15,2.7)
 
 def rim(start):
+    if magic and start==-52:
+        box('basin',(-12,-10,-4),(90,12,8))
+        paving_strip(-55,11,-15,.21)
+        for i in range(8):
+            x=30-i*12
+            causeway(x,-9,10,.17)
+            lantern(x,-15,.22,'soul')
+            frame(87,x,pi/4)
+            manse(0,0,5 if x<5 else 10)
+            manse(10,-10,pick([10,15]))
+            frame(65,0,pi/2)
+        return
     for i in range(37):
         basalt(start+i*2,-.25,rand(-6,-2.62),rand(1.2,2.24))
     for i in range(88):
@@ -250,3 +266,4 @@ elif magic or abyss:
         elif magic:manse(x,3,pick([5,10,15]))
         else:ruin(x,3,rand(7,11))
     frame()
+    if magic:manse(-9,42,10)

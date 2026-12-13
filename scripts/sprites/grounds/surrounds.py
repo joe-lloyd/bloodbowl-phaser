@@ -11,6 +11,13 @@ def behind():
         yield start
     frame()
 
+def outskirts():
+    for depth in (90,109,128,147,166,-139,-158,-177):
+        for offset in range(-88,117,18):
+            u=offset+rand(-4,4)+9*(depth%2)
+            v=depth+rand(-4,4)
+            yield (u-v)/2,(u+v)/2
+
 def paving_strip(start,width,y,z):
     for j in range(width):
         for i in range(0,84,2):

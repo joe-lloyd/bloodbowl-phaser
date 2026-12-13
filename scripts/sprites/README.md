@@ -108,38 +108,25 @@ around the pitch in a 29 by 29 square. The game defines their positions in
 
 ## Sevens and the view beyond the stands
 
-The six Sevens grounds use the original Blender scene scripts archived
-on old-mac in `~/htmlify/bloodbowl/pitch-life-2026-12-12/source/`. Copy
-`pitch.py`, `grounds.py`, `crowd.py` and the six ground scripts from there
-to a trusted directory on the render machine. Pass its absolute path as
-`SEVENS_SOURCE`. All six use the grid and dugouts in Crown Market's
-`meta.json`. Crown Market also hosts unseeded games and the sandbox, and
-stands in when a match cannot load its selected ground.
-
-The full render includes the streets, gardens or caverns around each ground.
-Sevens and Death Bowl also use a second camera framing for tall screens and
-zooming out. The distance pass keeps the centre of the original camera and
-covers four world pixels per texel, matching `DISTANCE_SCALE` in `Stadium.ts`.
-The packer blanks the covered middle to reduce download size and fades the
-outer edges to the canvas colour. Rebuild both passes together.
+Copy the original Blender scripts from `~/htmlify/bloodbowl/pitch-life-2026-12-12/source/`
+on old-mac to a trusted directory on the render machine. Set `SEVENS_SOURCE` to
+its absolute path. Crown Market supplies the shared grid, dugouts and fallback art.
+Render both passes together. The distance pass covers four world pixels per texel
+for tall screens and wider views, matching `DISTANCE_SCALE` in `Stadium.ts`.
 
 ```sh
 out="$PWD/bowl-renders"
 mkdir -p "$out"
-for venue in fair forge keep crypt bloom spire
-do
+for venue in fair forge keep crypt bloom spire; do
   cp public/stadium/grounds/fair/meta.json "$out/$venue.json"
-  for pass in full distance
-  do
+  for pass in full distance; do
     blender -b --factory-startup --python-exit-code 1 \
       --python scripts/sprites/grounds/ground.py -- "$venue" "$pass" "$out" "$SEVENS_SOURCE" || exit 1
   done
   python3 scripts/sprites/grounds/pack.py "$out" "$venue" || exit 1
   python3 scripts/sprites/grounds/pack_distance.py "$out" "$venue" || exit 1
-  dest="public/stadium/grounds/$venue"
-  for layer in base home away distance
-  do
-    cp "$out/$venue/$layer.webp" "$dest/"
+  for layer in base home away distance; do
+    cp "$out/$venue/$layer.webp" "public/stadium/grounds/$venue/"
   done
 done
 python3 scripts/sprites/sevens_card.py
@@ -159,8 +146,7 @@ manifest whose frames disagree with the existing one.
 Rebuild the Sevens menu card and loading backdrop from Crown Market with
 `python3 scripts/sprites/sevens_card.py`.
 
-A change that
-moves frames, such as a pose that reaches higher, also changes the manifest:
+A change that moves frames, such as a pose that reaches higher, also changes the manifest:
 delete `spriteManifest.json` before building, so the new frames are not
 checked against the old ones.
 

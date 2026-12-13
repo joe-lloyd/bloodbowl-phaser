@@ -103,4 +103,11 @@ for x,y in [(-55,4),(-23,32),(-42,26),(-54,14),(-21,51),(-34,4),(-20,-57),(75,21
     if x in (-42,-21,75):hall(x,y,9)
     else:yurt(x,y,5.55)
 for x,y in [(-34,42),(-66,21),(-11,67)]:lookout(x,y,rand(8,14))
-for x,y in [(-82,13),(-62,38),(-38,63),(-23,79),(2,89)]:mesa(x,y,rand(11,17),9)
+for x,y in outskirts():
+    frame(x,y,rand(-.25,1.43))
+    if R.random()<.35:yurt(0,0,rand(4,6))
+    elif R.random()<.45:hall(0,0,rand(4,9))
+    elif R.random()<.5:shanty(0,0,rand(7,10))
+    else:mesa(0,0,rand(7,15),6)
+    if R.random()<.36:campfire(-6,-6)
+frame()

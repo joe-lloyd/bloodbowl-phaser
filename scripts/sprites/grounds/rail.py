@@ -1,30 +1,31 @@
 frame(-61,9,.14)
-box('rock',(-16,0,5),(100,7,2))
-for x in range(-65,35,2):
-    box('timber',(x,0,6.1),(.89,6,.45))
-    if x%8==1:
-        post('ash',x,0,-10,15,3.8,2.4)
-        lantern(x,-3,6,'glass')
+box('rock',(-16,0,5),(100,4,2))
+for x in range(-65,35):
+    box('timber',(x,0,6.1),(.43,3,.25))
+    if x%8==4:
+        post('ash',x,0,-10,15,3.8,1.9)
+        lantern(x,-1.84,6,'glass')
 for i in [-1,1]:
-    box('edge',(-16,1.8*i,6.43),(100,.34,.31))
-    rod('bronze',(-66,3.4*i,5.6),(34,3.4*i,5.6),.42)
-box('rock',(36,1,5),(9,17,29))
-box('shade',(31.35,0,9),(.6,8,7))
-rod('shade',(31,0,12),(32,0,12),4,k=16)
-box('ash',(6,9,-1),(44,12,16))
-for x in range(-15,29,6):
-    for y in [4,13]:
-        post('bronze',x,y,7,7,.28)
-        disc('glass',x,y,12,.54)
-        for i in [-1,1]:rod('iron',(x,y,10),(x+i*3,y,14),.2)
+    box('edge',(-16,.78*i,6.27),(100,.18,.18))
+    rod('bronze',(-66,1.92*i,5.6),(34,1.92*i,5.6),.34)
+box('rock',(36,1,5),(9,14,23))
+box('shade',(31.35,0,8),(.6,4,4))
+rod('shade',(31,0,10),(32,0,10),2,k=16)
+box('ash',(3,6,-.84),(54,9,16))
+for x in range(-24,30,6):
+    for y in [4,10]:
+        post('bronze',x,y,7,4.7,.18)
+        disc('glass',x,y,10,.39)
+        for i in [-1,1]:rod('iron',(x,y,9),(x+i*3,y,11.7),.12)
     for i in range(10):
         a,b=pi*i/10,pi*(i+1)/10
-        def rib(t):return (x,9+6*cos(t),14+3*sin(t))
+        def rib(t):return (x,7+3.5*cos(t),11.7+1.9*sin(t))
         u,v=rib(a),rib(b)
-        rod('gold',u,v,.18)
+        rod('gold',u,v,.11)
         mesh('green' if i%4 else 'bronze',[u,v,V(v)+V((6,0,0)),V(u)+V((6,0,0))],[(0,1,2,3)])
-    for i in range(4):fan(x+rand(-2,2),rand(5,9),7,'home')
-for x in [-35,-22,-9,4,17]:
+    for i in range(5):fan(x+i+rand(.1,.8),rand(2,5),7.16,pick(seats))
+F=F@Matrix.Translation((13,0,3.82))@Matrix.Scale(.4,4)
+for x in range(-100,18,13):
     box('brick',(x,0,9.23),(12,5.2,.96))
     for j in [-4,0,4]:
         disc('iron',x+j,-1.84,8,1.65,.87)

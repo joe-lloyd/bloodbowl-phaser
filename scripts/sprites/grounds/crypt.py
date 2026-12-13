@@ -20,9 +20,10 @@ def haunted(x,y,h):
     light(F@V((x-2,y+2,1.3)),560,(.12,.62,.94),1.6)
     for i in [-1,1]:disc('soul',p.x+i*.37,p.y-h*.111,p.z+.41,.135)
 
-def castle(x,y,h):
-    frame(x,y,pi/4)
+def castle(x,y,h,angle):
+    frame(x,y,angle)
     for u,z,w in [(-10,h-6,9),(0,h,12),(10,h-4,9)]:
+        if u>0 and h<15:continue
         box('rock',(u,1,z/2-2),(w,9,z+4))
         for j in range(6):
             post('slate',u,1,z+j*1.25,1.31,w*(.77-j*.1),w*(.67-j*.1),4)
@@ -35,26 +36,18 @@ def castle(x,y,h):
                 v=u+d*w*.26
                 box('garnet',(v,-3.59,t+2.35),(.77,.21,2.52))
                 arc('edge',v,-3.78,t+3,.76,1.05,.14)
-    for u in [-15,-6,6,15]:steeple(u,-3,h+rand(-4,3),2.13)
-    for u in [-8,8]:
+    for u in ([-14,6] if h<15 else [-15,-6,6,15]):steeple(u,-3,h+rand(-4,3),2.13)
+    for u in ([-8] if h<15 else [-8,8]):
         panel('brick',[(u-1,h-1),(u+1,h-1),(u+1,h-8),(u,h-10),(u-1,h-8)],-4)
     light(F@V((0,-7,h-4)),2700,(1,.032,.05),3)
     frame()
 
 def graves(x,y):
-    for j in range(2):
-        for i in range(3):
-            u,v=x+i*2.9,y+j*4.4
-            box('ash',(u,v,-2.33),(1.72,3.53,.42))
-            box('rock',(u,v,-2.11),(1.44,3.24,.15))
-            h=rand(1.21,2.03)
-            box('stone',(u,v+1,h*.5-2.27),(1.44,.37,h))
-            disc('stone',u,v+1.19,h-2.29,.72,.38,12)
-            box('shade',(u,v+.78,h-2.45),(.16,.12,1.03))
-            box('shade',(u,v+.77,h-2.27),(.76,.11,.14))
-            if i==j:
-                gem(u-.5,v,-2.03,.76)
-                halo(u-.5,v,-1.56,78)
+    global F
+    ground=F
+    F=F@Matrix.Translation((x+3,y+2,-2.14))
+    tombs(0,0,9,6)
+    F=ground
 
 def chapel(x,y):
     box('rock',(x,y,.3),(7.81,7,5.63))
@@ -100,8 +93,18 @@ for start in sides():
         haunted(x+11,-14,rand(7,11))
         if j%3:haunted(x,-26,rand(7,14))
         else:steeple(x+7,-32,7,2.46)
-castle(-52,3,15)
-castle(4,58,16)
-for x,y in [(-24,33),(-38,49),(-17,68),(-83,12),(-46,24),(-65,-25),(-26,61),(27,81),(54,73),(75,25),(-19,-56)]:
+for x,y in [(-23,33),(-30,19),(-14,50),(-39,2),(-17,-54),(72,22),(-56,33),(-21,62)]:
     chapel(x,y)
-    for i in range(7):haunted(x+rand(-12,12),y+rand(4,17),rand(7,16))
+    for i in range(5):haunted(x+rand(-9,9),y+rand(4,13),rand(7,15))
+castle(-56,10,12,.14)
+castle(1,69,18,1.05)
+for x,y in outskirts():
+    frame(x,y,rand(-.16,1.52))
+    if R.random()<.54:chapel(0,0)
+    elif R.random()<.44:steeple(0,0,rand(6,14) if x<y else 6,2.39)
+    else:fence(-6,0)
+    haunted(5,2,rand(7,15))
+    haunted(-4,-4,rand(6,11))
+frame()
+for x,y in [(-14,-72),(-3,-74),(85,12),(92,2),(80,-7),(79,19),(92,-16),(89,-11),(17,-78),(6,-83)]:haunted(x,y,rand(9,14))
+for x,y in [(17,-86),(104,-9),(99,1),(24,-91)]:chapel(x,y)
