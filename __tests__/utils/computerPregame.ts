@@ -10,17 +10,19 @@ import { GameEventNames } from "../../src/types/events";
 
 const rolling = new WeakSet<IEventBus>();
 
-export function rollKickoffsAtOnce(eventBus: IEventBus): void {
+export function acknowledgeKickoffsAndBounces(eventBus: IEventBus): void {
   const root = rootEventBus(eventBus);
   if (rolling.has(root)) return;
   rolling.add(root);
-  const ack = ({ presentationId }: { presentationId: string }) => {
+  const ack = ({ presentationId }: { presentationId?: string }) => {
+    if (!presentationId) return;
     root.emit(GameEventNames.UI_PresentationAcknowledged, {
       id: presentationId,
     });
   };
   root.on(GameEventNames.KickoffTableReady, ack);
   root.on(GameEventNames.KickoffTableRolled, ack);
+  root.on(GameEventNames.PassFumbled, ack);
 }
 
 export async function confirmComputerPregame(
@@ -29,7 +31,7 @@ export async function confirmComputerPregame(
   const service = () => ServiceContainer.getInstance().gameService;
   const pregame = () => fixtureValue(service().getState().pregameInducements);
   const [team1, team2] = pairTeams(pairSeating(service().getSeating()));
-  rollKickoffsAtOnce(ServiceContainer.getInstance().eventBus);
+  acknowledgeKickoffsAndBounces(ServiceContainer.getInstance().eventBus);
 
   for (const team of [team1, team2]) service().readyForWeather(team.id);
   await vi.waitFor(() => {
