@@ -2,11 +2,12 @@ import { readFileSync, statSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LAYER_FILE, parseLayeredModels, type LayeredModel } from "../../../src/boundary/layeredArt";
+import { classicPalette, LAYER_FILE, parseLayeredModels, type LayeredModel } from "../../../src/boundary/layeredArt";
 import manifest from "../../../src/game/presentation/spriteManifest.json";
 import { PlayerPortrait } from "../../../src/ui/components/common/PlayerPortrait";
 
 const PORTRAIT_BUDGET = 150_000;
+const HOVER_BUDGETS = { motion: 3_000_000, "hero-motion": 8_500_000 } as const;
 const LAYERED = parseLayeredModels(manifest);
 const positions: Record<string, Record<string, string>> = manifest.positions;
 
@@ -49,6 +50,18 @@ describe("portrait download size", () => {
         .filter(({ bytes }) => bytes > PORTRAIT_BUDGET)
         .map(({ look, bytes }) => `${look}: ${String(Math.round(bytes / 1000))} KB`)
     );
+    expect(over).toEqual([]);
+  });
+
+  it.each(Object.entries(HOVER_BUDGETS))("keeps every smooth player's %s download under its budget", (file, budget) => {
+    const over = [...LAYERED]
+      .filter(([, art]) => classicPalette(art) === null)
+      .flatMap(([model, art]) =>
+        Object.keys(art.layered.bodies)
+          .map((body) => ({ look: `${model}/${body}`, bytes: portraitBytes(model, body, file) }))
+          .filter(({ bytes }) => bytes > budget)
+          .map(({ look, bytes }) => `${look}: ${String(Math.round(bytes / 1000))} KB`)
+      );
     expect(over).toEqual([]);
   });
 

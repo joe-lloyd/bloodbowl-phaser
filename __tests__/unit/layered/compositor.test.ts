@@ -131,8 +131,8 @@ describe("buildLookAtlas", () => {
   });
 
   it.each([
-    { model: "thrall", pages: 1 },
-    { model: "treeman", pages: 2 },
+    { model: "banshee", pages: 1 },
+    { model: "bloodthirster", pages: 2 },
   ])("packs $model into $pages page(s) that each fit a 4096 texture, with a rect for every frame", ({ model, pages }) => {
     const { atlas, names } = fullAtlas(model);
     expect(atlas.pages).toHaveLength(pages);
@@ -190,16 +190,16 @@ describe("portrait layers", () => {
     expect(portraitMismatches(model)).toEqual([]);
   });
 
-  it("draw thrall's portrait exactly as the full layers do", () => {
-    const art = fixtureValue(layeredArt("thrall"));
+  it("draw banshee's portrait exactly as the full layers do", () => {
+    const art = fixtureValue(layeredArt("banshee"));
     const look = resolveLook(art, undefined);
     const draw = (folder: string) => {
-      const read = (name: string) => readLayer("thrall", folder, name);
+      const read = (name: string) => readLayer("banshee", folder, name);
       return buildLookAtlas({
         look: { layers: look.layers.map((element) => read(element)), shades: look.shades.map((element) => read(element)) },
         names: portraitFrames(art).map((i) => `idle/se/${String(i)}`),
         size: art.frame,
-        palette: paletteOf("thrall"),
+        palette: paletteOf("banshee"),
         colors: { primary: 0x8b0000, secondary: 0xffffff },
       });
     };
