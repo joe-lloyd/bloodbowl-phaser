@@ -11,9 +11,13 @@ const environmentSchema = z.object({
   VITE_ADMIN_EMAILS: z.string().exactOptional(),
 });
 
+function nodeEnvironment(): unknown {
+  return typeof process === "undefined" ? {} : process.env;
+}
+
 export function firebaseEnvironment() {
   const value: unknown = import.meta.env;
-  return environmentSchema.parse(value ?? {});
+  return environmentSchema.parse(value ?? nodeEnvironment());
 }
 
 export function firebaseAppConfig() {

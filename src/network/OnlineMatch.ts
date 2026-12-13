@@ -26,6 +26,7 @@ import { type Team } from "../types/Team";
 import { type SeatedTeams } from "../game/seating";
 import { type Player } from "../types/Player";
 import { LockstepSession } from "./LockstepSession";
+import { type DelayProvider } from "../game/core/GameFlowManager";
 import { FirestoreTransport } from "./FirestoreTransport";
 import { type Transport } from "./transport";
 import { NetworkedGameService } from "./NetworkedGameService";
@@ -170,6 +171,8 @@ interface CreateMatchOptions {
   transport?: Transport;
 
   computer?: Pick<ComputerCoachOptions, "coach" | "pace">;
+
+  delay?: DelayProvider;
 }
 
 const DECISION_ACTIVITIES: Record<Exclude<PendingDecision["type"], "block-dice" | "reaction">, string> = {
@@ -384,6 +387,7 @@ class OnlineSession {
       ...(resume.rng !== undefined && { rngState: resume.rng }),
       ...(resume.matchStats !== undefined && { matchStatsState: resume.matchStats }),
       ...(resume.turnManager !== undefined && { turnManagerState: resume.turnManager }),
+      ...(this.options.delay && { delay: this.options.delay }),
     });
   }
 

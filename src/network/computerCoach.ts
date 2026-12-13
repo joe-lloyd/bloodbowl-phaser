@@ -1,4 +1,5 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
+import { isViteDev } from "../boundary/viteMode";
 import { isCommandOf } from "./commandKinds";
 import { otherCoachTarget } from "./otherCoachTarget";
 import { nextComputerPregameCommand } from "../game/inducements/computerPurchases";
@@ -83,7 +84,7 @@ function logChoice(
   label: string,
   note: string | undefined
 ): void {
-  if (!import.meta.env.DEV) return;
+  if (!isViteDev()) return;
   const log = (globalThis.__computerLog ??= []);
   log.push(
     `${String(snapshot.turn.turnNumber)} ${label}${note ? ` | ${note}` : ""}`

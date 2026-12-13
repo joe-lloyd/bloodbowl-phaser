@@ -15,6 +15,7 @@ import {
   type MatchStatsSnapshot,
 } from "../game/progression/MatchStats.js";
 import { type TurnManagerState } from "../game/managers/TurnManager.js";
+import { type DelayProvider } from "../game/core/GameFlowManager.js";
 import {
   installBrowserTestBridge,
   uninstallBrowserTestBridge,
@@ -30,6 +31,7 @@ interface ServiceContainerOptions {
   rngState?: RNGState;
   matchStatsState?: MatchStatsSnapshot;
   turnManagerState?: TurnManagerState;
+  delay?: DelayProvider;
 }
 
 function createRng(options: ServiceContainerOptions): IRNGService {
@@ -68,6 +70,7 @@ export class ServiceContainer {
       eventBus: this.eventBus, teams, rngService: this.rngService,
       blockResolutionService: this.blockResolutionService,
       ...(initialState !== undefined && { initialState }),
+      ...(options.delay && { delay: options.delay }),
     });
     this.engineGameService = gameService;
     if (turnManagerState) {
