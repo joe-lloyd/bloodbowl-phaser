@@ -23,7 +23,7 @@ export function Champion({ tournament }: { tournament: TournamentDoc }) {
     <div className="mn-up-next mn-champion mn-live-art">
       <VenueArt venue={gameTypeRules(pitch).venues[0]} />
       <div className="mn-up-next-copy"><strong>Champion · {winner.name}</strong></div>
-      {roster && <RosterLineup roster={roster} flip />}
+      {roster && <RosterLineup roster={roster} flip animate />}
     </div>
   );
 }

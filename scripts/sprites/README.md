@@ -10,6 +10,37 @@ The player atlases shipped today are a separate pixel-art pass (#164, from
 Conveyor), not this pipeline's output, so the sideline crew still have the
 Blender toon look.
 
+## Smooth player layers
+
+Every roster position now ships smooth layers exported from the gallery
+rigs (the 3D models in each team's gallery). The export and its scripts live
+outside this repository; `HANDOFF.md` next to them explains how to run them
+again. The manifest marks these models with `"palette": "smooth"`.
+
+Each body folder in `public/sprites/bloodbowl/<model>/layered/<body>/` holds:
+
+| File | Frames | Used by |
+| --- | --- | --- |
+| `base.layer` | Every match frame: idle 78, run 20, block 16, pass 18, fall 16 and cheer 21 per facing | The match |
+| `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
+| `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
+| `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |
+| `portrait/hero-motion.layer` | Every `idle/se` frame at density 6 | Player page on hover |
+
+A smooth layer uses the same container as a classic one. The header adds the
+player's own `palette` (up to 223 colours, then 16 tones for each kit
+colour). Plane 0 is the palette index plus 1, plane 1 is 8-bit alpha and
+plane 2 is empty. In every portrait file, frame 0 of each facing is padded to
+the box of that facing's whole idle, so a menu frames the idle from the
+still.
+
+`pnpm sprites:art-check` checks the files a smooth model must have, that
+every coloured pixel has alpha and every empty pixel has none, and that each
+portrait file holds exactly the frames of the layer it was cut from.
+
+`pnpm sprites:roster-cards` draws each roster card's still from the
+`portrait/base` files, at twice the card's size.
+
 ## The camera
 
 Orthographic, 30 degrees above the ground, turned 45 degrees, at 25 pixels

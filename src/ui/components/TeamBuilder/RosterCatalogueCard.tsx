@@ -41,8 +41,8 @@ function CatalogueSummary({
           <img
             src={lineup}
             alt=""
-            width={1760}
-            height={126}
+            width={440}
+            height={252}
             loading="lazy"
             decoding="async"
           />
