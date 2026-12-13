@@ -106,7 +106,7 @@ export class SoundSuite {
     };
     const score = (phase: GamePhase) => {
       if (phase === GamePhase.HALFTIME) {
-        this.manager.setScene("silent");
+        this.manager.setScene("halftime");
       } else if (phase === GamePhase.PLAY && turn >= activeRules().turnsPerHalf - 1 && close()) {
         this.manager.setScene("pressure");
       } else if (phase === GamePhase.PLAY || phase === GamePhase.KICKOFF) {

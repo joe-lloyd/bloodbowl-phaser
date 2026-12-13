@@ -3,6 +3,7 @@ import { soundSettings, type SoundSettings } from "./settings";
 
 export function useSoundSettings(): SoundSettings & {
   setMusicalPlays: typeof soundSettings.setMusicalPlays;
+  setSong: typeof soundSettings.setSong;
   setMuted: (muted: boolean) => void;
   setVolume: typeof soundSettings.setVolume;
 } {
@@ -16,6 +17,7 @@ export function useSoundSettings(): SoundSettings & {
       soundSettings.setMuted(muted);
     },
     setMusicalPlays: soundSettings.setMusicalPlays.bind(soundSettings),
+    setSong: soundSettings.setSong.bind(soundSettings),
     setVolume: soundSettings.setVolume.bind(soundSettings),
   };
 }

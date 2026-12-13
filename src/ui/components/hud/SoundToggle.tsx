@@ -1,13 +1,29 @@
-import React, { useSyncExternalStore } from "react";
+import React from "react";
 import { useLocation } from "react-router-dom";
-import { appSound } from "../../sound/SoundManager";
+import { songFor, songs, type Song } from "../../../data/songs";
 import { useSoundSettings } from "../../sound/useSoundSettings";
-import { Field, HudButton } from "../componentWarehouse/HudKit";
+import { Field } from "../componentWarehouse/HudKit";
+
+export function SongPicker({ value, onChange }: {
+  value: Song["folder"];
+  onChange: (song: Song) => void;
+}) {
+  return (
+    <select
+      className="hud-field"
+      aria-label="Song"
+      value={value}
+      onChange={(event) => { onChange(songFor(event.target.value)); }}
+    >
+      {songs.map(({ folder, title }) => (
+        <option key={folder} value={folder}>{title}</option>
+      ))}
+    </select>
+  );
+}
 
 export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = true }) => {
   const settings = useSoundSettings();
-  const nowPlaying = appSound.nowPlaying;
-  const title = useSyncExternalStore(nowPlaying.subscribe, nowPlaying.current);
 
   return (
     <div className="flex flex-col gap-2 pointer-events-auto">
@@ -33,13 +49,12 @@ export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = tru
         Musical plays
       </label>
       {showTrack && (
-        <>
-          {title && <span className="font-hud-body text-hud-sm text-hud-bone">{title}</span>}
-          <HudButton size="sm" disabled={settings.muted || !settings.music || !settings.volume}
-            onClick={() => { appSound.nextTrack(); }}>
-            Next track
-          </HudButton>
-        </>
+        <Field label="Song">
+          <SongPicker
+            value={settings.song}
+            onChange={(song) => { settings.setSong(song.folder); }}
+          />
+        </Field>
       )}
     </div>
   );

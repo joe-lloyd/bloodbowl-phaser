@@ -1,5 +1,5 @@
 import { Score } from "./Score";
-import type { Song } from "./playlist";
+import type { Song } from "../../data/songs";
 import type { Scene } from "./SongPlayer";
 import { type PlaybackUnit, sample } from "./synth";
 import { classicSound, SAMPLE_URLS, type SoundCatalogEntry } from "./catalog";
@@ -13,17 +13,6 @@ export class SoundManager {
   private masterGain: GainNode | null = null;
   private effects: GainNode | null = null;
   private score: Score | null = null;
-  private title = "";
-  private readonly listeners = new Set<() => void>();
-
-  readonly nowPlaying = {
-    current: () => this.title,
-    subscribe: (listener: () => void) => {
-      this.listeners.add(listener);
-      return () => this.listeners.delete(listener);
-    },
-  };
-
   private preview: Song | undefined;
   private scene: Scene = "silent";
   private activeUnits = new Set<PlaybackUnit>();
@@ -55,10 +44,7 @@ export class SoundManager {
     this.effects = ctx.createGain();
     this.effects.gain.value = soundSettings.get().effects;
     this.effects.connect(this.masterGain);
-    this.score = new Score(ctx, this.masterGain, (title) => {
-      this.title = title;
-      for (const listener of this.listeners) listener();
-    });
+    this.score = new Score(ctx, this.masterGain);
     this.mix();
     this.unsubscribeSettings = soundSettings.subscribe(() => {
       this.mix();
@@ -88,10 +74,6 @@ export class SoundManager {
     this.preview = preview;
     this.scene = scene;
     this.score?.update(scene, soundSettings.get(), preview);
-  }
-
-  public nextTrack() {
-    this.score?.next();
   }
 
   public playCue(entry: SoundCatalogEntry) {
