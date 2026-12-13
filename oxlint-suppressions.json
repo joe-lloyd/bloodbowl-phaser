@@ -4737,11 +4737,6 @@
       "count": 1
     }
   },
-  "src/ui/sound/settings.ts": {
-    "unicorn-js/no-for-each": {
-      "count": 2
-    }
-  },
   "src/vite-env.d.ts": {
     "typescript/consistent-type-imports": {
       "count": 2

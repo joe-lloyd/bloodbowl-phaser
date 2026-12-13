@@ -1,3 +1,4 @@
+import type { SoundCatalogEntry } from "./catalog";
 import { Playlist, songs, type Song } from "./playlist";
 import { SongPlayer, type Scene } from "./SongPlayer";
 import type { SoundSettings } from "./settings";
@@ -34,10 +35,20 @@ export class Score {
       0.02
     );
     this.enabled = scene !== "silent" && audible(settings);
+    this.syncCues(settings);
     if (preview !== this.preview || scene === "silent") this.clear();
     this.preview = preview;
     if (this.scene !== scene) this.changeScene(scene);
     if (!this.player && !this.rest && this.enabled) void this.start();
+  }
+
+  private syncCues(settings: SoundSettings) {
+    if (!settings.musicalPlays || !this.enabled || !settings.effects)
+      this.player?.cues?.stop();
+  }
+
+  playCue(entry: SoundCatalogEntry, effects: GainNode) {
+    return this.enabled && (this.player?.cues?.play(entry, effects) ?? false);
   }
 
   next() {

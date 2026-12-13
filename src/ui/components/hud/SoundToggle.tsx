@@ -23,6 +23,15 @@ export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = tru
         Mute sound
       </label>
       <SoundLevels settings={settings} />
+      <label className="flex items-center gap-2 font-hud-body text-hud-sm text-hud-bone">
+        <input
+          className="hud-check"
+          type="checkbox"
+          checked={settings.musicalPlays}
+          onChange={(e) => { settings.setMusicalPlays(e.target.checked); }}
+        />
+        Musical plays
+      </label>
       {showTrack && (
         <>
           {title && <span className="font-hud-body text-hud-sm text-hud-bone">{title}</span>}

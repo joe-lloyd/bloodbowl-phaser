@@ -8,6 +8,7 @@ const level = (fallback: number) =>
     .catch(fallback);
 
 const soundSettingsSchema = z.object({
+  musicalPlays: z.boolean().catch(true),
   muted: z.boolean().catch(false),
   volume: level(0.7),
   effects: level(1),

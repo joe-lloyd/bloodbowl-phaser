@@ -71,7 +71,11 @@ export class SoundSuite {
       data.success ? "catch" : "fumble"
     );
     this.bind(GameEventNames.PassFumbled, () => "fumble");
-    this.bind(GameEventNames.PassAttempted, () => "pass");
+    this.bind(GameEventNames.PassAttempted, ({passType}) => {
+      if (passType === "Long Pass" || passType === "Long Bomb") return "pass";
+      this.trigger("pass", "plain");
+      return null;
+    });
   }
 
   private bindMovement() {
@@ -80,9 +84,11 @@ export class SoundSuite {
     );
     this.bind(GameEventNames.PlayerPlaced, () => "step");
     this.bind(GameEventNames.PlayerStoodUp, () => "step");
-    this.bind(GameEventNames.PlayerMoved, ({ thrown, jumped }) =>
-      thrown || jumped ? "pass" : "step"
-    );
+    this.bind(GameEventNames.PlayerMoved, ({ thrown, jumped }) => {
+      if (!thrown && !jumped) return "step";
+      this.trigger("pass", "plain");
+      return null;
+    });
     this.bind(GameEventNames.PlacementInvalid, () => "invalid");
     this.bind(GameEventNames.RerollUsed, () => "reroll");
     this.bind(GameEventNames.SkillTriggered, ({ outcome }) =>
@@ -152,7 +158,7 @@ export class SoundSuite {
     });
   }
 
-  private trigger(name: SoundName): void {
+  private trigger(name: SoundName, mode: "plain" | "musical" = "musical"): void {
     const settings = soundSettings.get();
     if (settings.muted) return;
 
@@ -174,11 +180,12 @@ export class SoundSuite {
       now + (entry.priority >= 45 ? PRIORITY_LOCK_MS : 80);
     this.priorityLockLevel = entry.priority;
 
-    this.play(name);
+    this.play(name, mode);
   }
 
-  play(name: SoundName) {
+  play(name: SoundName, mode: "plain" | "musical" = "musical") {
     const entry = CATALOG[name];
+    if (mode === "musical" && this.manager.playCue(entry)) return;
     if (name === "touchdown") this.manager.accent(3.4);
     else if (entry.priority >= 45 || name === "kickoff")
       this.manager.accent(0.35);
