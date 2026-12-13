@@ -1,0 +1,16 @@
+[Unit]
+Description=Blood Bowl house bot (scripts/house-bot/README.md)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/house-bot
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=HOUSE_BOT_MATCHES=1
+ExecStart=/bin/bash -c 'git fetch -q origin main && git checkout -q --detach origin/main && CI=true pnpm install --frozen-lockfile --ignore-scripts --silent && exec pnpm house-bot'
+Restart=always
+RestartSec=30
+MemoryMax=3G
+
+[Install]
+WantedBy=default.target

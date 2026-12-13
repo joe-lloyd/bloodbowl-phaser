@@ -8,12 +8,12 @@ the simulator as `planner`:
 pnpm sim bench --coach planner --vs heuristic --games 200
 ```
 
-The online house bot plays the Hard coach (`coachFor("hard")`), with at
-most 3 search workers (`e2e/house-bot/README.md`). Local and online computer turns
+The online house bot plays the Hard coach on 3 Node worker threads
+(`scripts/house-bot/README.md`). Local and online computer turns
 share `src/network/computerCoach.ts`, including animation pacing and pending
 choices such as block dice, pushes, follow-ups and re-rolls. The online bot
 sends the chosen commands through its lockstep session, so the other peer
-executes the same actions. Its Playwright runner handles the lobby and opening
+executes the same actions. Its runner handles the lobby and opening
 toss; it does not choose gameplay actions or rewrite movement destinations.
 
 ## How it decides
