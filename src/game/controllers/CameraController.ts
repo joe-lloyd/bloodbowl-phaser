@@ -701,8 +701,9 @@ export class CameraController {
       this.snap(this.overviewFraming());
       return;
     }
-    this.camera.scrollX += (before.width - this.size.width) / 2;
-    this.camera.scrollY += (before.height - this.size.height) / 2;
+    const ratio = this.scene.pixelRatio();
+    this.camera.scrollX += (before.width - this.size.width) * ratio / 2;
+    this.camera.scrollY += (before.height - this.size.height) * ratio / 2;
     this.camera.zoomEffect.reset();
     this.refreshFraming("resize");
   }
