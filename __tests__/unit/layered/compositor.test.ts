@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { z } from "zod";
-import { LAYER_FILE, parseLayeredModels, portraitFrames, type LayerData } from "../../../src/boundary/layeredArt";
+import { classicPalette, LAYER_FILE, parseLayeredModels, portraitFrames, type LayerData } from "../../../src/boundary/layeredArt";
 import { readLayerFiles, readLayerIndex } from "../../../scripts/sprites/spriteFiles";
 import { parseJson } from "../../../src/boundary/json";
 import { composeFrame } from "../../../src/game/presentation/layered/compose";
@@ -11,6 +11,7 @@ import { layeredArt } from "../../../src/game/presentation/layered/layeredModels
 import { buildLookAtlas } from "../../../src/game/presentation/layered/lookAtlas";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { colourTable } from "../../../src/game/presentation/layered/paint";
+import { atlasFrames, buildSmoothAtlas, planSmoothAtlas } from "../../../src/game/presentation/layered/smoothAtlas";
 import manifest from "../../../src/game/presentation/spriteManifest.json";
 
 const golden = z.object({ frame: z.string(), layers: z.array(z.string()), rle: z.array(z.tuple([z.number(), z.number()])) });
@@ -24,7 +25,13 @@ function expand(rle: readonly (readonly [number, number])[]): number[] {
   return rle.flatMap(([value, count]) => Array.from({ length: count }, () => value));
 }
 
-const MODELS = [...parseLayeredModels(manifest).keys()];
+const ALL_MODELS = [...parseLayeredModels(manifest)];
+const MODELS = ALL_MODELS.filter(([, art]) => classicPalette(art) !== null).map(([model]) => model);
+const SMOOTH_MODELS = ALL_MODELS.filter(([, art]) => classicPalette(art) === null).map(([model]) => model);
+
+function paletteOf(model: string) {
+  return fixtureValue(classicPalette(fixtureValue(layeredArt(model))));
+}
 
 describe("the game's compositor matches the sprite factory", () => {
   for (const model of MODELS) {
@@ -37,7 +44,7 @@ describe("the game's compositor matches the sprite factory", () => {
         const layers = expected.layers.map((name) => readLayer(model, body, name));
         const shades = expected.layers.slice(1).filter((name) => art.layered.bodies[body]?.includes(`${name}~shade`))
           .map((name) => readLayer(model, body, `${name}~shade`));
-        const done = finishFrame(composeFrame({ layers, shades }, expected.frame), art.layered.palette);
+        const done = finishFrame(composeFrame({ layers, shades }, expected.frame), paletteOf(model));
         const full = new Int16Array(art.frame * art.frame).fill(-1);
         for (let row = 0; row < done.height; row += 1) {
           full.set(done.pixels.subarray(row * done.width, (row + 1) * done.width), (done.y + row) * art.frame + done.x);
@@ -86,7 +93,7 @@ function fullAtlas(model: string) {
     look: { layers: look.layers.map((element) => read(element)), shades: look.shades.map((element) => read(element)) },
     names,
     size: art.frame,
-    palette: art.layered.palette,
+    palette: paletteOf(model),
     colors: { primary: 0x8b0000, secondary: 0xffffff },
   });
   return { atlas, names };
@@ -137,9 +144,29 @@ describe("buildLookAtlas", () => {
   });
 });
 
+function sameRects(small: string, full: Readonly<Record<string, readonly number[]>>, wanted: readonly string[]): boolean {
+  const got = readLayerIndex(small).frames;
+  const same = wanted.every((frame) => got[frame]?.slice(0, 4).join(",") === full[frame]?.slice(0, 4).join(","));
+  return same && Object.keys(got).length === wanted.length;
+}
+
+function smoothPortraitMismatches(model: string, bodies: readonly string[]): string[] {
+  const idle = fixtureValue(layeredArt(model)).animations["idle"] ?? 0;
+  const motion = Array.from({ length: idle }, (_, i) => [`idle/se/${String(i)}`, `idle/e/${String(i)}`]).flat();
+  return bodies.flatMap((body) => {
+    const base = `public/sprites/bloodbowl/${model}/layered/${body}`;
+    const full = readLayerIndex(`${base}/base`).frames;
+    return [
+      sameRects(`${base}/portrait/base`, full, ["idle/se/0", "idle/e/0"]) ? [] : `${base}/portrait/base is not the first idle/se and idle/e frame`,
+      sameRects(`${base}/portrait/motion`, full, motion) ? [] : `${base}/portrait/motion does not hold every idle/se and idle/e frame`,
+    ].flat();
+  });
+}
+
 function portraitMismatches(model: string): string[] {
   const art = layeredArt(model);
   if (!art) return [`${model} has no layered art`];
+  if (!classicPalette(art)) return smoothPortraitMismatches(model, Object.keys(art.layered.bodies));
   return Object.entries(art.layered.bodies).flatMap(([body, names]) =>
     names.flatMap((name) => {
       const base = `public/sprites/bloodbowl/${model}/layered/${body}`;
@@ -149,15 +176,13 @@ function portraitMismatches(model: string): string[] {
       const wanted = portraitFrames(art)
         .flatMap((i) => [`idle/se/${String(i)}`, `idle/e/${String(i)}`])
         .filter((frame) => name === "base" || full[frame] !== undefined);
-      const got = readLayerIndex(small).frames;
-      const same = wanted.every((frame) => got[frame]?.slice(0, 4).join(',') === full[frame]?.slice(0, 4).join(','));
-      return same && Object.keys(got).length === wanted.length ? [] : `${small} does not hold the idle/se and idle/e frames`;
+      return sameRects(small, full, wanted) ? [] : `${small} does not hold the idle/se and idle/e frames`;
     })
   );
 }
 
 describe("portrait layers", () => {
-  it.each(MODELS)("give every layer of %s a portrait copy with its idle/se and idle/e frames", (model) => {
+  it.each([...MODELS, ...SMOOTH_MODELS])("give every layer of %s a portrait copy with its idle/se and idle/e frames", (model) => {
     expect(portraitMismatches(model)).toEqual([]);
   });
 
@@ -170,7 +195,7 @@ describe("portrait layers", () => {
         look: { layers: look.layers.map((element) => read(element)), shades: look.shades.map((element) => read(element)) },
         names: portraitFrames(art).map((i) => `idle/se/${String(i)}`),
         size: art.frame,
-        palette: art.layered.palette,
+        palette: paletteOf("thrall"),
         colors: { primary: 0x8b0000, secondary: 0xffffff },
       });
     };
@@ -178,5 +203,39 @@ describe("portrait layers", () => {
     const small = draw(`${look.body}/portrait`);
     expect(small.frames).toEqual(full.frames);
     expect(small.pages.map((page) => Buffer.from(page.pixels).equals(Buffer.from(fixtureValue(full.pages[0]).pixels)))).toEqual([true]);
+  });
+});
+
+describe("buildSmoothAtlas", () => {
+  const palette = { colors: ["#102030", "#ffffff", "#ffffff"], kit1: [1], kit2: [2], tones: [0.78] };
+  const colors = { primary: 0x8b0000, secondary: 0x00ff00 };
+
+  it("paints each pixel from the player's palette with its soft alpha and tints the kit", () => {
+    const layer: LayerData = {
+      frames: { "idle/e/0": [5, 9, 3, 1, 0] },
+      pixels: 3,
+      planes: new Uint8Array([1, 2, 3, 255, 128, 64, 0, 0, 0]),
+      palette,
+    };
+    const atlas = buildSmoothAtlas({ layer, palette, names: ["idle/e/0"], size: 16, colors, scale: 1 });
+    expect(atlas.frames["idle/e/0"]).toEqual({ page: 0, x: 0, y: 0, w: 5, h: 3, sx: 4, sy: 8 });
+    const { pixels, width } = fixtureValue(atlas.pages[0]);
+    expect([...pixels.subarray(width * 4, width * 4 + 20)]).toEqual([
+      0, 0, 0, 0, 16, 32, 48, 255, 139, 0, 0, 128, 0, 255, 0, 64, 0, 0, 0, 0,
+    ]);
+  });
+
+  it("cuts aligned, padded cells for a scaled atlas so each frame lands on whole pixels", () => {
+    const layer: LayerData = {
+      frames: { "idle/e/0": [8, 9, 3, 2, 0], "idle/e/1": [21, 3, 5, 6, 6] },
+      pixels: 36,
+      planes: new Uint8Array(108),
+      palette,
+    };
+    const plan = planSmoothAtlas({ layer, palette, names: ["idle/e/0", "idle/e/1"], size: 32, colors, scale: 0.625 });
+    expect(atlasFrames(plan)).toEqual({
+      "idle/e/0": { page: 0, x: 0, y: 0, w: 10, h: 10, sx: 0, sy: 0 },
+      "idle/e/1": { page: 0, x: 0, y: 10, w: 10, h: 10, sx: 10, sy: 0 },
+    });
   });
 });

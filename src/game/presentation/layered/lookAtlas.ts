@@ -22,9 +22,11 @@ export interface AtlasPage {
   readonly pixels: Uint8ClampedArray<ArrayBuffer>;
 }
 
-export interface LookAtlas {
+export type AtlasSheet = AtlasPage | HTMLCanvasElement;
+
+export interface LookAtlas<Page extends AtlasSheet = AtlasPage> {
   readonly size: number;
-  readonly pages: readonly AtlasPage[];
+  readonly pages: readonly Page[];
   readonly frames: Readonly<Record<string, AtlasRect>>;
 }
 

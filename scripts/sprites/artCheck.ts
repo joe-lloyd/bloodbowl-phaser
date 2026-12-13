@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { decompress } from "fzstd";
 import {
+  classicPalette,
   LAYER_FILE,
   parseLayeredModels,
   portraitFrames,
@@ -22,6 +23,8 @@ const SPRITES = path.join(ROOT, "public/sprites/bloodbowl");
 const LAYERED_DIR = "layered";
 const SHADE = "~shade";
 const PORTRAIT = "portrait";
+const MOTION = "motion";
+const STILL = [0];
 const PACK_SLACK = 1.01;
 const REINSTALL = "Re-install the model with scripts/sprites/factory/install_layered.py.";
 
@@ -106,6 +109,35 @@ function overpacked({ file, bytes, layer }: Packed): string[] {
   return [`${file}: ${String(bytes.length)} bytes, packs to ${String(best)}. ${REINSTALL}`];
 }
 
+function smoothPixels({ file, layer }: Packed): string[] {
+  const colours = layer.palette?.colors.length;
+  if (colours === undefined) return [`${file}: smooth art without a palette. ${REINSTALL}`];
+  let bad = 0;
+  for (let i = 0; i < layer.pixels; i++) {
+    const value = layer.planes[i] ?? 0;
+    if ((value === 0) !== (layer.planes[layer.pixels + i] === 0) || value > colours) bad++;
+  }
+  return bad > 0 ? [`${file}: ${String(bad)} pixels with a colour and no alpha, alpha and no colour, or no palette entry`] : [];
+}
+
+function samePortrait(portrait: Packed, source: Packed, samples: readonly number[]): string[] {
+  const same = sameLayer(portraitOf(source.layer, samples), portrait.layer) && JSON.stringify(portrait.layer.palette) === JSON.stringify(source.layer.palette);
+  return same ? [] : [`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`];
+}
+
+function checkSmoothBody(dir: string, idle: number): string[] {
+  const base = load(path.join(dir, `base${LAYER_FILE}`));
+  const still = load(path.join(dir, PORTRAIT, `base${LAYER_FILE}`));
+  const motion = load(path.join(dir, PORTRAIT, `${MOTION}${LAYER_FILE}`));
+  const depth = needlessDepth(base.layer, coverage([base.layer]));
+  return [
+    ...smoothPixels(base),
+    ...(depth > 0 ? [`${base.file}: ${String(depth)} pixels keep depth no other layer overlaps. ${REINSTALL}`] : []),
+    ...samePortrait(still, base, STILL),
+    ...samePortrait(motion, base, Array.from({ length: idle }, (_, i) => i)),
+  ];
+}
+
 function checkBody(dir: string, layers: readonly string[], samples: readonly number[]): string[] {
   const full = layers.map((name) => load(path.join(dir, `${name}${LAYER_FILE}`)));
   const portraits = layers.map((name) => load(path.join(dir, PORTRAIT, `${name}${LAYER_FILE}`)));
@@ -125,10 +157,12 @@ function checkBody(dir: string, layers: readonly string[], samples: readonly num
 }
 
 function expectedFiles(art: LayeredModel): Set<string> {
+  const smooth = classicPalette(art) === null;
   return new Set(
-    Object.entries(art.layered.bodies).flatMap(([body, layers]) =>
-      layers.flatMap((layer) => [`${body}/${layer}${LAYER_FILE}`, `${body}/${PORTRAIT}/${layer}${LAYER_FILE}`])
-    )
+    Object.entries(art.layered.bodies).flatMap(([body, layers]) => [
+      ...layers.flatMap((layer) => [`${body}/${layer}${LAYER_FILE}`, `${body}/${PORTRAIT}/${layer}${LAYER_FILE}`]),
+      ...(smooth ? [`${body}/${PORTRAIT}/${MOTION}${LAYER_FILE}`] : []),
+    ])
   );
 }
 
@@ -152,6 +186,9 @@ function checkModel(model: string, art: LayeredModel | undefined): string[] {
   const fileProblems = checkFiles(dir, art);
   if (fileProblems.length > 0 || !art) return fileProblems;
   try {
+    if (classicPalette(art) === null) {
+      return Object.keys(art.layered.bodies).flatMap((body) => checkSmoothBody(path.join(dir, body), art.animations["idle"] ?? 0));
+    }
     const samples = portraitFrames(art);
     return Object.entries(art.layered.bodies).flatMap(([body, layers]) => checkBody(path.join(dir, body), layers, samples));
   } catch (error) {

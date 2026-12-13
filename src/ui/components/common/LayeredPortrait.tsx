@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pageCanvas } from "../../../game/presentation/layered/atlasCanvas";
 import { loadLookAtlas, portraitFps } from "../../../game/presentation/layered/layeredModels";
-import type { LookAtlas } from "../../../game/presentation/layered/lookAtlas";
+import type { AtlasSheet, LookAtlas } from "../../../game/presentation/layered/lookAtlas";
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
 import { PortraitCanvas } from "./portraitCanvas";
@@ -18,7 +18,7 @@ interface LayeredPortraitProps {
 }
 
 interface Sheet {
-  readonly atlas: LookAtlas;
+  readonly atlas: LookAtlas<AtlasSheet>;
   readonly images: readonly HTMLCanvasElement[];
   readonly names: readonly string[];
   readonly side: number;
@@ -26,7 +26,7 @@ interface Sheet {
   readonly oy: number;
 }
 
-function toSheet(atlas: LookAtlas): Sheet {
+function toSheet(atlas: LookAtlas<AtlasSheet>): Sheet {
   const images = atlas.pages.map((element) => pageCanvas(element));
   const names = Object.keys(atlas.frames).sort((a, b) => Number(a.split("/", 3)[2]) - Number(b.split("/", 3)[2]));
   const frames = Object.values(atlas.frames);
@@ -60,7 +60,7 @@ export function LayeredPortrait(props: LayeredPortraitProps) {
 
   useEffect(() => {
     let live = true;
-    loadLookAtlas({ model, appearance, colors, scope: "portrait" })
+    loadLookAtlas({ model, appearance, colors, view: { kind: "portrait", facing: "se", motion: false } })
       .then((atlas) => {
         if (live) setSheet(toSheet(atlas));
       })
