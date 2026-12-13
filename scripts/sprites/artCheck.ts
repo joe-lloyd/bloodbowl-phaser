@@ -16,7 +16,7 @@ import {
 } from "../../src/boundary/layeredArt";
 import { byCodeUnit } from "../../src/game/core/order";
 import manifest from "../../src/game/presentation/spriteManifest.json";
-import { packLayer, portraitOf, sameLayer } from "./spriteFiles";
+import { packLayerOffThread, portraitOf, sameLayer } from "./spriteFiles";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SPRITES = path.join(ROOT, "public/sprites/bloodbowl");
@@ -28,6 +28,7 @@ const HERO = "hero";
 const HERO_MOTION = "hero-motion";
 const STILL = [0];
 const PACK_SLACK = 1.01;
+const REPACK_LANES = 4;
 const REINSTALL = "Re-install the model with scripts/sprites/factory/install_layered.py.";
 
 interface Box {
@@ -105,10 +106,23 @@ function needlessDepth(layer: LayerData, boxes: ReadonlyMap<string, Box>): numbe
   return found;
 }
 
-function overpacked({ file, bytes, layer }: Packed): string[] {
-  const best = packLayer(layer).length;
+async function overpacked({ file, bytes, layer }: Packed): Promise<string[]> {
+  const packed = await packLayerOffThread(layer);
+  const best = packed.length;
   if (bytes.length <= best * PACK_SLACK) return [];
   return [`${file}: ${String(bytes.length)} bytes, packs to ${String(best)}. ${REINSTALL}`];
+}
+
+function repackLane(queue: string[], found: readonly string[]): Promise<readonly string[]> {
+  const file = queue.shift();
+  if (file === undefined) return Promise.resolve(found);
+  return overpacked(load(file)).then((problems) => repackLane(queue, [...found, ...problems]));
+}
+
+async function repackAll(files: readonly string[]): Promise<string[]> {
+  const queue = [...files];
+  const lanes = await Promise.all(Array.from({ length: REPACK_LANES }, () => repackLane(queue, [])));
+  return lanes.flat().sort(byCodeUnit);
 }
 
 function smoothPixels({ file, layer }: Packed): string[] {
@@ -223,7 +237,7 @@ const models = positionals.length > 0 ? positionals : [...new Set([...layered.ke
 const repack = values["repack-since"] ? changedLayers(values["repack-since"]) : [];
 const problems = [
   ...models.flatMap((model) => checkModel(model, layered.get(model))),
-  ...repack.flatMap((file) => overpacked(load(file))),
+  ...(await repackAll(repack)),
 ];
 for (const problem of problems) console.error(problem);
 console.log(
