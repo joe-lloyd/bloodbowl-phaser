@@ -9,6 +9,8 @@
     "**/*.html"
   ],
   "entry": [
+    "src/simulation/ai/searchWorker.ts",
+    "src/simulation/ai/searchThread.ts",
     "src/gallery/cloud/firebaseApp.ts",
     "src/gallery/cloud/firebaseAuth.ts",
     "src/gallery/cloud/firebaseFirestore.ts",

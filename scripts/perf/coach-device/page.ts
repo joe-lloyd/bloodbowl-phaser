@@ -1,6 +1,6 @@
 import { coachFor } from "../../../src/simulation/ai/difficulty";
 import { BUDGETS } from "../../../src/simulation/ai/search";
-import type { SearchReply, SearchRequest } from "../../../src/simulation/ai/searchWorker";
+import type { SearchReply, SearchRequest } from "../../../src/simulation/ai/searchJobs";
 import type { Coach, CoachContext } from "../../../src/simulation/coach";
 import { runMatch } from "../../../src/simulation/runMatch";
 import { GamePhase } from "../../../src/types/GameState";

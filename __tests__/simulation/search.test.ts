@@ -17,7 +17,7 @@ import {
 import type {
   SearchReply,
   SearchRequest,
-} from "../../src/simulation/ai/searchWorker";
+} from "../../src/simulation/ai/searchJobs";
 import { createWorkerSearchCoach } from "../../src/simulation/ai/workerSearchCoach";
 import { plannerCoach } from "../../src/simulation/ai/planner";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
