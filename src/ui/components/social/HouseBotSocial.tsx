@@ -3,11 +3,8 @@ import { type NavigateFunction, useLocation, useNavigate } from "react-router-do
 import type { LobbyInvite } from "../../../boundary/social";
 import { acceptFriend } from "../../../firebase/friends";
 import { acceptLobbyInvite, dismissInvite } from "../../../firebase/invites";
-import {
-  closeHostedLobby,
-  fetchLobby,
-  getActiveMatchCode,
-} from "../../../firebase/lobby";
+import { fetchLobby, getActiveMatchCode } from "../../../firebase/lobby";
+import { closeLeftoverLobby } from "../../../firebase/houseBot";
 import { inviteId } from "../../../social/friends";
 import { errorText } from "../../errorText";
 import { useAuth } from "../../hooks/useAuth";
@@ -91,18 +88,10 @@ function useJoinMatchInvites(uid: string | null, invites: readonly InviteRow[]):
   }, [uid, next, playing, navigate, tried, minute]);
 }
 
-async function closeLeftoverLobby(uid: string): Promise<void> {
-  const code = await getActiveMatchCode(uid);
-  const lobby = code ? await fetchLobby(code) : null;
-  if (lobby?.status !== "lobby" || lobby.hostUid !== uid) return;
-  say(`closing lobby ${lobby.code}, left over from when the bot hosted`);
-  await closeHostedLobby(lobby.code, uid);
-}
-
 function useCloseLeftoverLobby(uid: string | null): void {
   useEffect(() => {
     if (!uid) return;
-    closeLeftoverLobby(uid).catch((error: unknown) => {
+    closeLeftoverLobby(uid, say).catch((error: unknown) => {
       say(`could not close a leftover lobby: ${errorText(error)}`);
     });
   }, [uid]);

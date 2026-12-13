@@ -6,7 +6,7 @@ import {
   type SearchBudget,
   createSearchCoach,
 } from "./search";
-import type { SearchReply, SearchRequest } from "./searchWorker";
+import type { SearchReply, SearchRequest } from "./searchJobs";
 import { type Weights } from "./weights";
 import { plainActivation } from "./activations";
 
