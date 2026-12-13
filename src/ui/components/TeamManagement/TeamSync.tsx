@@ -80,7 +80,7 @@ export function TeamSyncButton() {
         className="mn-sync"
         data-testid="team-sync"
         title={summary(status)}
-        disabled={status.syncing || status.offline}
+        disabled={status.syncing}
         onClick={() => {
           void syncTeamsNow();
         }}
