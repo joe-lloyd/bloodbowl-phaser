@@ -79,6 +79,7 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
       );
       sprite.setOrigin(art.anchor[0] / art.frame, art.anchor[1] / art.frame);
       sprite.setScale(1 / (art.density ?? 1));
+      if ((art.density ?? 1) > 1) sprite.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
       const tint = tints[i];
       if (tint !== null && tint !== undefined) sprite.setTint(tint);
       this.layers.push(sprite);
