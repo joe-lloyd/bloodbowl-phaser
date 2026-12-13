@@ -1,9 +1,13 @@
-import React from "react";
+import React, { useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
+import { appSound } from "../../sound/SoundManager";
 import { useSoundSettings } from "../../sound/useSoundSettings";
-import { Field } from "../componentWarehouse/HudKit";
+import { Field, HudButton } from "../componentWarehouse/HudKit";
 
-export const SoundToggle: React.FC = () => {
+export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = true }) => {
   const settings = useSoundSettings();
+  const nowPlaying = appSound.nowPlaying;
+  const title = useSyncExternalStore(nowPlaying.subscribe, nowPlaying.current);
 
   return (
     <div className="flex flex-col gap-2 pointer-events-auto">
@@ -19,6 +23,15 @@ export const SoundToggle: React.FC = () => {
         Mute sound
       </label>
       <SoundLevels settings={settings} />
+      {showTrack && (
+        <>
+          {title && <span className="font-hud-body text-hud-sm text-hud-bone">{title}</span>}
+          <HudButton size="sm" disabled={settings.muted || !settings.music || !settings.volume}
+            onClick={() => { appSound.nextTrack(); }}>
+            Next track
+          </HudButton>
+        </>
+      )}
     </div>
   );
 };
@@ -56,6 +69,7 @@ export function SoundLevels({ settings }: { settings: ReturnType<typeof useSound
 
 export function SoundMenu() {
   const { muted, volume } = useSoundSettings();
+  const { pathname } = useLocation();
   return (
     <>
       <button
@@ -78,7 +92,7 @@ export function SoundMenu() {
         popover="auto"
         className="fixed inset-auto right-3 top-14 m-0 w-60 rounded-hud border border-hud-edge bg-[#14171d] p-4 shadow-xl"
       >
-        <SoundToggle />
+        <SoundToggle showTrack={pathname !== "/music"} />
       </div>
     </>
   );

@@ -92,8 +92,16 @@ export class SoundSuite {
 
   private bindScore() {
     let turn = 0;
+    let scores = new Map<string, number>();
+    const close = () => {
+      const values = [...scores.values()];
+      if (values.length < 2) values.push(0);
+      return Math.max(...values) - Math.min(...values) <= 1;
+    };
     const score = (phase: GamePhase) => {
-      if (phase === GamePhase.PLAY && turn >= activeRules().turnsPerHalf - 1) {
+      if (phase === GamePhase.HALFTIME) {
+        this.manager.setScene("silent");
+      } else if (phase === GamePhase.PLAY && turn >= activeRules().turnsPerHalf - 1 && close()) {
         this.manager.setScene("pressure");
       } else if (phase === GamePhase.PLAY || phase === GamePhase.KICKOFF) {
         this.manager.setScene("drive");
@@ -102,7 +110,12 @@ export class SoundSuite {
       }
     };
     score(GamePhase.SETUP);
+    this.bind(GameEventNames.Touchdown, ({ teamId, score: total }) => {
+      scores.set(teamId, total);
+      return null;
+    });
     this.bind(GameEventNames.GameStateRestored, (state) => {
+      scores = new Map(Object.entries(state.score));
       turn = state.turn.turnNumber;
       score(state.phase);
       return null;
