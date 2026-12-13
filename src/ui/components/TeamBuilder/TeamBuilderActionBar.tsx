@@ -15,7 +15,6 @@ interface Props {
   hasNextTeam: boolean;
 
   returnLabel: string | undefined;
-  onBack: () => void;
   onSave: () => void;
 }
 
@@ -42,35 +41,14 @@ function saveButtonLabel({
 }
 
 export function TeamBuilderActionBar(props: Props) {
-  const {
-    postMatch,
-    completion,
-    saving,
-    waitingForDevelopment,
-    returnLabel = "Cancel",
-    onBack,
-    onSave,
-  } = props;
   return (
-    <>
-      {!postMatch && !completion && (
-        <HudButton
-          variant="ghost"
-          onClick={onBack}
-          disabled={saving}
-          className="phone:whitespace-nowrap"
-        >
-          {returnLabel}
-        </HudButton>
-      )}
-      <HudButton
-        variant="primary"
-        onClick={onSave}
-        disabled={waitingForDevelopment || saving}
-        className="phone:flex-1 phone:whitespace-nowrap"
-      >
-        {saveButtonLabel(props)}
-      </HudButton>
-    </>
+    <HudButton
+      variant="primary"
+      onClick={props.onSave}
+      disabled={props.waitingForDevelopment || props.saving}
+      className="phone:whitespace-nowrap"
+    >
+      {saveButtonLabel(props)}
+    </HudButton>
   );
 }

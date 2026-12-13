@@ -101,7 +101,7 @@ export type BackTarget =
   | { label: string; to: string; onClick?: never }
   | { label: string; onClick: () => void; to?: never };
 
-function BackLink({
+export function BackLink({
   label,
   className,
   ...target

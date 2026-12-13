@@ -30,6 +30,7 @@ import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import * as TeamManager from "../../../game/managers/TeamManager";
 import { dehydrateTeam } from "../../../data/persistence/teamPersistence";
 import {
+  BackLink,
   EmptyState,
   HudButton,
   Notice,
@@ -562,15 +563,23 @@ export function TeamBuilder() {
   const stats = <TeamStatsOverview team={team} />;
   return (
     <PageShell className="mn-editor" actionBar={compact && stats}>
+      {!postMatch && !completion && (
+        <BackLink
+          label={returnLabel ?? "Back to Teams"}
+          className="mb-1"
+          onClick={() => {
+            if (!saving) handleBack();
+          }}
+        />
+      )}
       <LibraryHeader title={team.name.trim() || team.rosterName}>
         <div className="mn-editor-actions">
           {team.club && (
             <HudButton
-              size="sm"
               onClick={() => void leaveSaved(`/clubs/${team.id}/season`, "the club league")}
               disabled={saving}
             >
-              Season {homeLeagueOf(team).season} →
+              Season {homeLeagueOf(team).season}
             </HudButton>
           )}
           <TeamBuilderActionBar
@@ -584,7 +593,6 @@ export function TeamBuilder() {
             incomplete={violations.length > 0}
             hasNextTeam={searchParams.has("nextTeam")}
             returnLabel={returnLabel}
-            onBack={handleBack}
             onSave={handleSave}
           />
         </div>
