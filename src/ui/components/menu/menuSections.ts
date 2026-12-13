@@ -3,11 +3,11 @@ const CLUBS_PATH = "/clubs";
 const LEAGUES_PATH = "/leagues";
 const COMPETITIONS_PATH = "/competitions";
 
-export type MenuSection = "play" | "teams" | "clubs" | "competitions" | "friends" | "music" | "coach";
+export type MenuSection = "play" | "teams" | "competitions" | "friends" | "music" | "coach";
 
 const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
   [TEAMS_PATH, "teams"],
-  [CLUBS_PATH, "clubs"],
+  [CLUBS_PATH, "teams"],
   ["/shared-teams", "teams"],
   [COMPETITIONS_PATH, "competitions"],
   [LEAGUES_PATH, "competitions"],
@@ -31,8 +31,6 @@ export function sectionLabel(section: MenuSection): string {
       return "Play";
     case "teams":
       return "Teams";
-    case "clubs":
-      return "Clubs";
     case "competitions":
       return "Competitions";
     case "friends":
@@ -50,8 +48,6 @@ export function sectionHome(section: MenuSection): string {
       return "/";
     case "teams":
       return TEAMS_PATH;
-    case "clubs":
-      return CLUBS_PATH;
     case "competitions":
       return COMPETITIONS_PATH;
     case "friends":

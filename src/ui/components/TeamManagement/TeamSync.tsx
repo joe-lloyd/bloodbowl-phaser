@@ -12,23 +12,31 @@ import {
 } from "../../../firebase/cloudTeamRepository";
 import { HudButton, Notice } from "../componentWarehouse/HudKit";
 
-type Noun = "teams" | "clubs";
-
 function changes(count: number): string {
   return count === 1 ? "1 change" : `${String(count)} changes`;
 }
 
-function summary(status: TeamSyncStatus, noun: Noun): string {
+function syncedTime(syncedAt: number): string {
+  return new Date(syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function summary(status: TeamSyncStatus): string {
   if (status.waiting > 0) {
     return status.offline
       ? `${changes(status.waiting)} saved on this device. They upload when you are back online.`
       : `${changes(status.waiting)} saved on this device, waiting to upload.`;
   }
-  if (status.syncing) return `Syncing your ${noun}…`;
-  if (status.offline) return `Offline. Your ${noun} are saved on this device.`;
-  if (status.syncedAt === null) return `Your ${noun} are saved to your account.`;
-  const time = new Date(status.syncedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return `${noun === "teams" ? "Teams" : "Clubs"} synced with your account at ${time}.`;
+  if (status.syncing) return "Syncing your teams…";
+  if (status.offline) return "Offline. Your teams are saved on this device.";
+  if (status.syncedAt === null) return "Your teams are saved to your account.";
+  return `Teams synced with your account at ${syncedTime(status.syncedAt)}.`;
+}
+
+function detail(status: TeamSyncStatus): string | null {
+  if (status.waiting > 0) return `${changes(status.waiting)} waiting`;
+  if (status.offline) return "Offline";
+  if (status.syncedAt === null || status.syncing) return null;
+  return syncedTime(status.syncedAt);
 }
 
 function ConflictNotice({ conflict }: { conflict: TeamConflict }) {
@@ -61,23 +69,35 @@ function ConflictNotice({ conflict }: { conflict: TeamConflict }) {
   );
 }
 
-export function TeamSyncPanel({ noun = "teams" }: { noun?: Noun }) {
+export function TeamSyncButton() {
   const status = useSyncExternalStore(subscribeTeamSyncStatus, getTeamSyncStatus);
   if (!status) return null;
+  const note = detail(status);
   return (
-    <section aria-label="Team sync" className="mb-6 flex max-w-3xl flex-col gap-3" data-testid="team-sync">
-      <div className="flex flex-wrap items-center gap-3 text-hud-sm text-hud-dim">
-        <span role="status">{summary(status, noun)}</span>
-        <HudButton
-          variant="ghost"
-          disabled={status.syncing}
-          onClick={() => {
-            void syncTeamsNow();
-          }}
-        >
-          Sync now
-        </HudButton>
-      </div>
+    <>
+      <HudButton
+        variant="ghost"
+        className="mn-sync"
+        data-testid="team-sync"
+        title={summary(status)}
+        disabled={status.syncing || status.offline}
+        onClick={() => {
+          void syncTeamsNow();
+        }}
+      >
+        <span>{status.syncing ? "Syncing…" : "Sync now"}</span>
+        {note && <span className="mn-sync-note">{note}</span>}
+      </HudButton>
+      <span role="status" className="sr-only">{summary(status)}</span>
+    </>
+  );
+}
+
+export function TeamSyncConflicts() {
+  const status = useSyncExternalStore(subscribeTeamSyncStatus, getTeamSyncStatus);
+  if (!status || status.conflicts.length === 0) return null;
+  return (
+    <section aria-label="Team sync conflicts" className="mb-6 flex max-w-3xl flex-col gap-3">
       {status.conflicts.map((conflict) => (
         <ConflictNotice key={conflict.id} conflict={conflict} />
       ))}

@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type Team } from "../../../types/Team";
@@ -22,8 +21,8 @@ import {
 } from "../componentWarehouse/HudKit";
 import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { TeamSyncPanel } from "../TeamManagement/TeamSyncPanel";
-import { EmptyLibrary, LibraryHeader, NewTeamLink, TeamCard } from "../menu/TeamCard";
+import { EmptyLibrary, NewTeamLink, TeamCard } from "../menu/TeamCard";
+import { TeamsHeader } from "../menu/TeamsHeader";
 
 interface TeamStatus {
   mode: "draft" | "active";
@@ -61,13 +60,8 @@ function teamSummary(team: Team) {
 
 export function TeamManagement() {
   const [teams, reloadTeams] = useTeamLibrary();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const tab = params.get("tab") === "computer" ? "computer" : "mine";
-  function setTab(next: "mine" | "computer") {
-    setParams(next === "computer" ? { tab: next } : {}, { replace: true });
-  }
-  const mineTab = useRef<HTMLButtonElement>(null);
-  const computerTab = useRef<HTMLButtonElement>(null);
   const visibleTeams = teams.filter((team) =>
     tab === "computer" ? team.computerCoached : !team.computerCoached && !team.club
   );
@@ -101,56 +95,8 @@ export function TeamManagement() {
 
   return (
     <PageShell className="mn-library">
-      <LibraryHeader title="Teams">
-        {!empty && <NewTeamLink />}
-      </LibraryHeader>
-      <TeamSyncPanel />
-      <div className="mn-tabs mn-library-tabs">
-        <div role="tablist" aria-label="Team library">
-          {(
-            [
-              { id: "mine", label: "My teams", ref: mineTab },
-              { id: "computer", label: "Computer teams", ref: computerTab },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              ref={item.ref}
-              id={`${item.id}-tab`}
-              role="tab"
-              type="button"
-              aria-selected={tab === item.id}
-              aria-controls={`${item.id}-panel`}
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => {
-                setTab(item.id);
-              }}
-              onKeyDown={(event) => {
-                if (
-                  !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
-                )
-                  return;
-                event.preventDefault();
-                const next =
-                  event.key !== "Home" &&
-                  (tab === "mine" || event.key === "End")
-                    ? "computer"
-                    : "mine";
-                setTab(next);
-                (next === "mine" ? mineTab : computerTab).current?.focus();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <Link to="/shared-teams">Shared teams</Link>
-      </div>
-      <section
-        role="tabpanel"
-        id={`${tab}-panel`}
-        aria-labelledby={`${tab}-tab`}
-      >
+      <TeamsHeader current={tab} action={!empty && <NewTeamLink />} />
+      <section>
         {tab === "computer" && <ComputerTeamBrowser />}
         {tab === "computer" && visibleTeams.length > 0 && (
           <div className="mb-5 mt-10">

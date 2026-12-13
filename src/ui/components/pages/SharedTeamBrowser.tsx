@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   fetchAllCoachTeams,
   type OwnedTeam,
@@ -9,11 +8,11 @@ import { useAuth } from "../../hooks/useAuth";
 import {
   EmptyState,
   HudButton,
-  hudButtonClass,
   Notice,
   PageShell,
 } from "../componentWarehouse/HudKit";
-import { EmptyLibrary, LibraryHeader, TeamArt } from "../menu/TeamCard";
+import { EmptyLibrary, TeamArt } from "../menu/TeamCard";
+import { TeamsHeader } from "../menu/TeamsHeader";
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { useSignIn } from "../menu/signIn";
 
@@ -96,25 +95,16 @@ function OtherTeams({ uid }: { uid: string }) {
 export function SharedTeamBrowser() {
   const { user } = useAuth();
   const signIn = useSignIn();
-  const mine = <Link className={hudButtonClass()} to="/build-team">My teams</Link>;
   return (
     <PageShell className="mn-library">
+      <TeamsHeader current="shared" />
       {user ? (
-        <>
-          <LibraryHeader title="Shared teams">{mine}</LibraryHeader>
-          <nav className="mn-tabs mn-library-tabs" aria-label="Team library">
-            <Link to="/build-team">My teams</Link>
-            <Link to="/build-team?tab=computer">Computer teams</Link>
-            <Link to="/shared-teams" aria-current="page">Shared teams</Link>
-          </nav>
-          <OtherTeams key={user.uid} uid={user.uid} />
-        </>
+        <OtherTeams key={user.uid} uid={user.uid} />
       ) : (
         <EmptyLibrary title="Shared teams" description="Sign in to browse other coaches’ teams.">
           <HudButton variant="primary" onClick={() => void signIn().catch(() => undefined)}>
             Sign in
           </HudButton>
-          {mine}
         </EmptyLibrary>
       )}
     </PageShell>

@@ -6,7 +6,7 @@ import { pickTeam } from "../support/teamSelect";
 
 async function openCatalogue(page: Page, query = "") {
   await page.goto("/build-team");
-  await page.getByRole("tab", { name: "Computer teams", exact: true }).click();
+  await page.getByRole("link", { name: "Computer teams", exact: true }).click();
   if (query)
     await page
       .getByRole("textbox", { name: "Find a computer team" })
