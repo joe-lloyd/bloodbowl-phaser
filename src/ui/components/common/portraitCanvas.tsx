@@ -4,6 +4,7 @@ interface PortraitCanvasProps {
   readonly label: string;
   readonly model: string;
   readonly shown: number;
+  readonly smooth: boolean;
   readonly onHover: (hover: boolean) => void;
 }
 
@@ -20,7 +21,7 @@ export const PortraitCanvas = forwardRef<HTMLCanvasElement, PortraitCanvasProps>
       onMouseLeave={() => {
         props.onHover(false);
       }}
-      style={{ width: props.shown, height: props.shown, imageRendering: "pixelated" }}
+      style={{ width: props.shown, height: props.shown, imageRendering: props.smooth ? "auto" : "pixelated" }}
       className="shrink-0"
     />
   );

@@ -6,7 +6,7 @@ import { colourTable } from "./paint";
 
 const PAGE_SIDE = 4096;
 
-interface AtlasRect {
+export interface AtlasRect {
   readonly page: number;
   readonly x: number;
   readonly y: number;

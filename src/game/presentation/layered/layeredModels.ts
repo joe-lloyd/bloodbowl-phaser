@@ -1,6 +1,5 @@
 import manifest from "../spriteManifest.json";
 import {
-  classicPalette,
   fetchLayer,
   fetchPackedLayer,
   packedLayerPixels,
@@ -15,9 +14,7 @@ import {
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
 import { MATCH_STYLE } from "../matchStyle";
-import { composeFrame, type LookLayers } from "./compose";
-import { finishFrame, type FinishedFrame } from "./finish";
-import { colourTable } from "./paint";
+import type { LookLayers } from "./compose";
 import { buildLookAtlas, type AtlasSheet, type LookAtlas } from "./lookAtlas";
 import { lookKey, resolveLook, type ResolvedLook } from "./looks";
 import { buildSmoothAtlas } from "./smoothAtlas";
@@ -26,6 +23,7 @@ import { buildScaledSmoothAtlas } from "./smoothCanvas";
 const LAYERED = parseLayeredModels(manifest);
 const FACINGS = ["s", "se", "e", "ne", "n", "nw", "w", "sw"] as const;
 const SMOOTH_FPS = 30;
+const HERO_GROWTH = 3;
 const PREFINISHED_FPS = 10;
 const CLASSIC_FPS = 6;
 
@@ -67,7 +65,7 @@ export type PortraitFacing = "se" | "e";
 
 export type LookView =
   | { readonly kind: "match"; readonly scale: number }
-  | { readonly kind: "portrait"; readonly facing: PortraitFacing; readonly motion: boolean };
+  | { readonly kind: "portrait"; readonly facing: PortraitFacing; readonly motion: boolean; readonly hero: boolean };
 
 const MATCH_VIEW: LookView = { kind: "match", scale: 1 };
 
@@ -76,7 +74,7 @@ export interface LookRequest extends PlayerLookRequest {
 }
 
 function viewKey(view: LookView): string {
-  return view.kind === "match" ? `match@${String(view.scale)}` : `portrait-${view.facing}${view.motion ? "-motion" : ""}`;
+  return view.kind === "match" ? `match@${String(view.scale)}` : `portrait-${view.facing}${view.motion ? "-motion" : ""}${view.hero ? "-hero" : ""}`;
 }
 
 function colourKey(colors: TeamColors): string {
@@ -106,11 +104,16 @@ function frameNames(art: LayeredModel, view: LookView): string[] {
   );
 }
 
+function portraitFile(view: Extract<LookView, { kind: "portrait" }>, layer: string): string {
+  if (view.hero) return view.motion ? "hero-motion" : "hero";
+  return view.motion ? "motion" : layer;
+}
+
 function layerUrl(request: LookRequest, body: string, layer: string): string {
   const view = request.view ?? MATCH_VIEW;
-  const folder = view.kind === "portrait" ? `${body}/portrait` : body;
-  const file = view.kind === "portrait" && view.motion && isSmoothArt(request.model) ? "motion" : layer;
-  return `${MATCH_STYLE.spritePath}/${request.model}/layered/${folder}/${file}`;
+  if (view.kind === "match") return `${MATCH_STYLE.spritePath}/${request.model}/layered/${body}/${layer}`;
+  const file = isSmoothArt(request.model) ? portraitFile(view, layer) : layer;
+  return `${MATCH_STYLE.spritePath}/${request.model}/layered/${body}/portrait/${file}`;
 }
 
 function keepsLayer(request: LookRequest): boolean {
@@ -143,7 +146,8 @@ async function buildSmooth(art: LayeredModel, request: LookRequest, look: Resolv
   const layer = await loadLayer(request, look.body, "base");
   if (!layer.palette) throw new Error(`${request.model} smooth art has no palette`);
   const scale = view.kind === "match" ? view.scale : 1;
-  const input = { layer, palette: layer.palette, names: frameNames(art, view), size: art.frame, colors: request.colors, scale };
+  const size = view.kind === "portrait" && view.hero ? art.frame * HERO_GROWTH : art.frame;
+  const input = { layer, palette: layer.palette, names: frameNames(art, view), size, colors: request.colors, scale };
   return scale < 1 ? buildScaledSmoothAtlas(input) : buildSmoothAtlas(input);
 }
 
@@ -197,24 +201,4 @@ export function releaseLookAtlas(request: LookRequest): void {
     layers.delete(layerUrl(request, look.body, layer));
     packedLayers.delete(layerUrl(request, look.body, layer));
   }
-}
-
-
-export interface PortraitFrames {
-  readonly frames: readonly FinishedFrame[];
-  readonly table: Uint8ClampedArray;
-  readonly fps: number;
-}
-
-export async function loadPortraitFrames(request: PlayerLookRequest): Promise<PortraitFrames> {
-  const art = LAYERED.get(request.model);
-  const palette = art ? classicPalette(art) : null;
-  if (!art || !palette) throw new Error(`${request.model} has no classic portrait frames`);
-  const portrait: LookRequest = { ...request, view: { kind: "portrait", facing: "e", motion: false } };
-  const look = await loadLook(portrait, resolveLook(art, request.appearance));
-  return {
-    frames: portraitFrames(art).map((i) => finishFrame(composeFrame(look, `idle/e/${String(i)}`), palette)),
-    table: colourTable(palette, request.colors),
-    fps: portraitFps(request.model),
-  };
 }
