@@ -156,7 +156,11 @@ function smoothPortraitMismatches(model: string, bodies: readonly string[]): str
   return bodies.flatMap((body) => {
     const base = `public/sprites/bloodbowl/${model}/layered/${body}`;
     const full = readLayerIndex(`${base}/base`).frames;
+    const hero = readLayerIndex(`${base}/portrait/hero-motion`).frames;
+    const heroFrames = motion.filter((frame) => frame.startsWith("idle/se/"));
     return [
+      sameRects(`${base}/portrait/hero-motion`, hero, heroFrames) ? [] : `${base}/portrait/hero-motion does not hold every idle/se frame`,
+      sameRects(`${base}/portrait/hero`, hero, ["idle/se/0"]) ? [] : `${base}/portrait/hero is not the first hero frame`,
       sameRects(`${base}/portrait/base`, full, ["idle/se/0", "idle/e/0"]) ? [] : `${base}/portrait/base is not the first idle/se and idle/e frame`,
       sameRects(`${base}/portrait/motion`, full, motion) ? [] : `${base}/portrait/motion does not hold every idle/se and idle/e frame`,
     ].flat();

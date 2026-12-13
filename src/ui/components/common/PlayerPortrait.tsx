@@ -174,5 +174,5 @@ function AtlasPortrait({
 
   const shown = wholePixels ? wholePixelSize(figureSide, size) : size;
 
-  return <PortraitCanvas ref={canvas} label={positionName} model={model} shown={shown} onHover={setHover} />;
+  return <PortraitCanvas ref={canvas} label={positionName} model={model} shown={shown} smooth={false} onHover={setHover} />;
 }

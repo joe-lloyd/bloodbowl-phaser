@@ -24,6 +24,8 @@ const LAYERED_DIR = "layered";
 const SHADE = "~shade";
 const PORTRAIT = "portrait";
 const MOTION = "motion";
+const HERO = "hero";
+const HERO_MOTION = "hero-motion";
 const STILL = [0];
 const PACK_SLACK = 1.01;
 const REINSTALL = "Re-install the model with scripts/sprites/factory/install_layered.py.";
@@ -130,8 +132,15 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   const still = load(path.join(dir, PORTRAIT, `base${LAYER_FILE}`));
   const motion = load(path.join(dir, PORTRAIT, `${MOTION}${LAYER_FILE}`));
   const depth = needlessDepth(base.layer, coverage([base.layer]));
+  const hero = load(path.join(dir, PORTRAIT, `${HERO}${LAYER_FILE}`));
+  const heroMotion = load(path.join(dir, PORTRAIT, `${HERO_MOTION}${LAYER_FILE}`));
+  const heroFrames = Array.from({ length: idle }, (_, i) => `idle/se/${String(i)}`).sort(byCodeUnit);
+  const heroNames = Object.keys(heroMotion.layer.frames).sort(byCodeUnit);
   return [
     ...smoothPixels(base),
+    ...smoothPixels(heroMotion),
+    ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
+    ...samePortrait(hero, heroMotion, STILL),
     ...(depth > 0 ? [`${base.file}: ${String(depth)} pixels keep depth no other layer overlaps. ${REINSTALL}`] : []),
     ...samePortrait(still, base, STILL),
     ...samePortrait(motion, base, Array.from({ length: idle }, (_, i) => i)),
@@ -161,7 +170,7 @@ function expectedFiles(art: LayeredModel): Set<string> {
   return new Set(
     Object.entries(art.layered.bodies).flatMap(([body, layers]) => [
       ...layers.flatMap((layer) => [`${body}/${layer}${LAYER_FILE}`, `${body}/${PORTRAIT}/${layer}${LAYER_FILE}`]),
-      ...(smooth ? [`${body}/${PORTRAIT}/${MOTION}${LAYER_FILE}`] : []),
+      ...(smooth ? [MOTION, HERO, HERO_MOTION].map((file) => `${body}/${PORTRAIT}/${file}${LAYER_FILE}`) : []),
     ])
   );
 }
