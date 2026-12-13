@@ -6,7 +6,7 @@ import { finishFrame } from "../../src/game/presentation/layered/finish";
 import { resolveLook } from "../../src/game/presentation/layered/looks";
 import { colourTable } from "../../src/game/presentation/layered/paint";
 import { smoothColourTable } from "../../src/game/presentation/layered/smoothAtlas";
-import { rosterLineupArt, type RosterLineupArt } from "../../src/game/presentation/rosterLineup";
+import { rosterLineupArt, SECRET_COLORS, type RosterLineupArt } from "../../src/game/presentation/rosterLineup";
 import secretLeagueModels from "../../src/data/community/secretLeagueModels.json";
 import secretLeagueRosters from "../../src/data/community/secretLeague2025.json";
 import manifest from "../../src/game/presentation/spriteManifest.json";
@@ -136,7 +136,6 @@ function still(art: RosterLineupArt): Buffer {
   return encodePng({ pixels, width: WIDTH, height: HEIGHT });
 }
 
-const SECRET_COLORS: TeamColors = { primary: 0x5a2a7a, secondary: 0xc8a04a };
 const secretModels: Record<string, Record<string, string>> = secretLeagueModels;
 
 function secretLineup(roster: (typeof secretLeagueRosters)[number]): RosterLineupArt {
