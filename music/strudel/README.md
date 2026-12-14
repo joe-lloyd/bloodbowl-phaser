@@ -39,20 +39,31 @@ shipped mix came from older renders that no longer exist.
   the way the composer did. A hit stops a moment before the next pick and
   never rings longer than 1.67 sixteenths. Raise the number to let palm mutes
   ring longer. The ring lane uses 7.
-- `edge`, `chug` and `chugHold` write each hit at its played length and stop it
-  with `.clip(1)`.
+- `edge`, `chug` and `chugHold` write each hit at its played length.
 - `.layer(...)` doubles the part as two guitars panned left and right. Each
-  hit picks one of three recorded takes for each side, so repeated notes
-  don't sound like the same sample.
+  hit picks a recorded take for each side, so repeated notes don't sound like
+  the same sample.
 
 ## Sounds
 
-`audio/` holds the composer's own recordings: the Bass VI guitar takes
-(`bassvi_palm`, `bassvi_ring`), the breakdown chugs, the lead guitar, the
-clean guitar, the synth bass, the FluidR3 drum kit and the swell and drop
-effects. Featured instruments such as `gm_violin:3` and `gm_sitar:1` load
-the same FluidR3 soundfont from Strudel's soundfont library, which needs a
-network connection. The chip, lead synth and pad sounds are Strudel synths
-that approximate the composer's synthesized voices.
+The four Overtime songs play the Overtime instrument pack from Strudel Desk's
+`t3/overtime-pack` branch. Its `ot_` sounds are the composer's own
+instruments: the chip and lead synths, the guitar takes, the soloists, the
+FluidR3 instruments and kit. Each renders the same samples the composer did.
+A note's length and the lead's `glide` and `accent` shape the sound as they
+did in Python.
+
+Until Desk ships the pack, build it in the Desk repository with
+`node scripts/overtime/bundle.mjs` and copy `dist/packs/overtime` into this
+folder as `overtime/`. The first lines of each song load it.
+
+`audio/` holds the composer's swell, drop and chirp effects, and the stand-in
+sounds Iron Drive still uses. Iron Drive's own synthesized guitar is not in
+the pack yet.
+
+The composer's mix stage is not ported yet: the saturation and EQ for each
+part, the echoes, the reverb, the glue and the limiter. The songs use a light
+room reverb and simple echoes in its place, so they sound drier than the
+game.
 
 `scripts/music-strudel/README.md` explains how these files were generated.

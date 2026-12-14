@@ -1,5 +1,7 @@
 from collections import defaultdict
 
+from pack import DRUMS as PACK_DRUMS
+
 SAME_NOTE = .07
 GRID = 3
 DRUM_NAMES = {"k": "powerkick", "s": "powersnare", "g": "snare", "h": "hat", "o": "halfhat", "r": "ride", "b": "ridebell", "c": "crash", "a": "crash2", "z": "china", "1": "tomhi", "2": "tommid", "3": "tomlow"}
@@ -56,7 +58,8 @@ def assign(specs, events):
 
 def token_of(spec, sound, event):
     if sound["kind"] == "token":
-        return spec.get("tokens", {}).get(event["site"]) or DRUM_NAMES[event["src"]["kind"]]
+        names = PACK_DRUMS if sound.get("pack") else DRUM_NAMES
+        return spec.get("tokens", {}).get(event["site"]) or names[event["src"]["kind"]]
     return midi_of(event)
 
 

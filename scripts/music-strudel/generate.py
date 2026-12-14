@@ -105,9 +105,20 @@ def table(entries):
     return ",\n".join(f"  {label}: {content}" for label, content in entries)
 
 
-def glide_entries(notes, labels, flats):
-    glides = [{**n, "token": f"{n['event']['src'].get('delta', 0):g}"} for n in notes]
-    return lane_body(lane_sections(bars_of(glides, {"kind": "value", "hold": True}, flats)), labels)
+CONTROLS = {
+    "glide": lambda src: f"{src.get('delta', 0):g}",
+    "accent": lambda src: "1" if src.get("accent") else "0",
+}
+
+
+def control(name, notes, labels, flats):
+    read = CONTROLS[name]
+    values = {read(n["event"]["src"]) for n in notes}
+    if len(values) == 1:
+        return f".{name}({values.pop()})"
+    tokens = [{**n, "token": read(n["event"]["src"])} for n in notes]
+    entries = lane_body(lane_sections(bars_of(tokens, {"kind": "value", "hold": True}, flats)), labels)
+    return f".{name}(part({{\n{table(entries)},\n}}))"
 
 
 def gain_expression(levels, factors):
@@ -121,8 +132,6 @@ def gain_expression(levels, factors):
 def build_lane(song, spec, events):
     prism = any(e["src"]["tone"] == "prism" for e in events)
     sound = sound_for(spec["sound"], song.number, prism)
-    if sound.get("sample") == "leadgtr":
-        sound = {**sound, "variants": True}
     main_bus = main_bus_of(spec, events)
     notes = collapse(spec, sound, events, main_bus)
     return {"spec": spec, "sound": sound, "notes": notes, "main_bus": main_bus, "sections": lane_sections(bars_of(notes, sound, song.flats))}
@@ -131,7 +140,7 @@ def build_lane(song, spec, events):
 def loudness(song, lane):
     sound, notes, main_bus = lane["sound"], lane["notes"], lane["main_bus"]
     if sound["kind"] == "token":
-        medians, reference, relative = token_levels(notes, main_bus, song.sample_levels)
+        medians, reference, relative = token_levels(notes, main_bus, defaultdict(lambda: 1.0) if sound.get("pack") else song.sample_levels)
         return unit_gains(notes, main_bus, medians), reference, relative
     base = common(main_gain(n, main_bus) for n in notes)
     scale = 1 / song.sample_levels[sound["sample"]] if "sample" in sound else sound["level"]
@@ -140,7 +149,8 @@ def loudness(song, lane):
 
 def placement(lane):
     if lane["sound"].get("doubled"):
-        return ".layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003))"
+        takes = lane["sound"]["takes"]
+        return f".layer((x) => x.n(irand({takes})).pan(.05), (x) => x.n(irand({takes}).add({takes // 3}).mod({takes})).pan(.95).nudge(.003))"
     pan = statistics.mean(p for n in lane["notes"] for p in n["pans"])
     return f".pan({(pan + 1) / 2:.2f})" if abs(pan) > .08 else ""
 
@@ -151,8 +161,9 @@ def finish_lane(song, lane, labels):
     factors, all_factors = section_factors(notes, gains, labels)
     layers = {k: round(v * amplitude * MASTER, 3) for k, v in song.scene_levels(notes, lane["main_bus"]).items()}
     chain = sound["chain"]
-    if sound.get("glide"):
-        chain += f".penv(part({{\n{table(glide_entries(notes, labels, song.flats))},\n}}))"
+    for name in ("glide", "accent"):
+        if sound.get(name):
+            chain += control(name, notes, labels, song.flats)
     chain += gain_expression(layers, factors)
     if relative:
         chain += ".fmap(byDrum({" + ", ".join(f"{t}: {v:g}" for t, v in relative.items()) + "}))"
@@ -166,7 +177,7 @@ def finish_lane(song, lane, labels):
 
 HEADER = """setcpm({bpm} / 4)
 samples('./audio/strudel.json')
-
+{pack}
 const BPM = {bpm}
 const DOTTED_EIGHTH = 45 / BPM
 const PLAY_LAYER = 'song'
@@ -188,13 +199,12 @@ all((x) => x.room(.12).roomsize(1.1))
 
 
 MUTE = """
-const STEP = 15 / BPM
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
-const mute = (longest, fade = .021) => (hap) => {
-  const seconds = Math.min(steps(hap) - .08, longest) * STEP
-  const release = Math.min(seconds * .34, fade)
-  return hap.withValue((value) => ({...value, clip: (seconds - release) / (steps(hap) * STEP), release}))
-}
+const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
+"""
+PACK = """const PACK = 'project://folder/overtime/'
+const overtime = await fetch(PACK + 'overtime.mjs').then((res) => res.text()).then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
+await overtime.register(globalThis, PACK)
 """
 
 
@@ -202,7 +212,8 @@ def header(song, labels, body):
     form = ", ".join(f"'{l}'" for l in labels)
     letters = sorted(set(song.chain["form"]))
     layers = ", ".join(f"{l}: '{song.scene_of(l)}'" for l in letters)
-    return HEADER.format(bpm=song.chain["bpm"], form=form, layers=layers, mute=MUTE if "mute(" in body else "")
+    pack = PACK if '"ot_' in body else ""
+    return HEADER.format(bpm=song.chain["bpm"], form=form, layers=layers, mute=MUTE if "mute(" in body else "", pack=pack)
 
 
 def main():

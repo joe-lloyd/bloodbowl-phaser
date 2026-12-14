@@ -1,4 +1,7 @@
-"""Export the Overtime composer's own sounds as a Strudel sample folder.
+"""Export the sounds Iron Drive and the effect lanes use as a Strudel sample folder.
+
+The four Overtime songs play the Overtime instrument pack in Strudel Desk; this
+folder keeps Iron Drive's stand-ins and the composer's swell, drop and chirp.
 
     python samples.py ~/Music/IronDrive/Overtime ../../music/strudel/audio
 
@@ -64,8 +67,6 @@ class Folder:
 GATES = {
     "bassvi_palm": (.28, .0013, .021, 5.3),
     "bassvi_ring": (1.065, .0013, .021, .67),
-    "chug": (.194, .0014, .024, 4.25),
-    "chughold": (1.05, .0014, .034, 2.35),
     "leadgtr": (None, .0018, .027, .94),
 }
 TAIL_FADE = .005
@@ -90,28 +91,15 @@ def gated(audio, sound):
 
 
 def export_guitars(folder, tones):
-    banks = {"third/short.npz": "chug", "fourth/notes.npz": "chughold"}
     for midi in GUITAR_RANGE:
         for art in ("palm", "ring"):
             folder.pitched(f"bassvi_{art}", midi, [gated(tones.cabinet[f"{midi}-{art}-{j}"], f"bassvi_{art}") for j in range(3)])
-    for path, sound in banks.items():
-        bank = np.load(path)
-        notes = sorted({int(k.split("-")[0]) for k in bank.keys()} & set(GUITAR_RANGE))
-        for midi in notes:
-            takes = sorted((int(k.split("-")[1]) for k in bank.keys() if k.startswith(f"{midi}-")))
-            folder.pitched(sound, midi, [gated(bank[f"{midi}-{rr}"], sound) for rr in takes if rr in (0, 2, 4)] or [gated(bank[f"{midi}-{takes[0]}"], sound)])
 
 
 def export_lead(folder):
     bank = np.load("fourth/notes.npz")
     for midi in sorted({int(k.split("-")[0]) for k in bank.keys()} - set(GUITAR_RANGE)):
         folder.pitched("leadgtr", midi, [gated(bank[f"{midi}-{accent}"], "leadgtr") for accent in (0, 1)])
-
-
-def export_clean(folder, tones):
-    sources = {45: "A2_s2", 48: "C3_s2", 50: "D3_s3", 52: "E3_s3", 55: "G3_s4", 59: "B3_s5", 61: "C#4_s5", 64: "E4_s6", 67: "G4_s6", 71: "B4_s6", 72: "C5_s6", 74: "D5_s6", 77: "F5_s6"}
-    for midi in sources:
-        folder.pitched("cleangtr", midi, [trim(tones.clean(midi, rr)) for rr in range(3)])
 
 
 def export_bass(folder, tones):
@@ -143,7 +131,7 @@ def main():
     sys.path.insert(0, str(root))
     tones = importlib.import_module("tones")
     folder = Folder(out)
-    for export in (export_guitars, export_clean, export_bass, export_drums, export_effects):
+    for export in (export_guitars, export_bass, export_drums, export_effects):
         export(folder, tones)
     export_lead(folder)
     folder.save()

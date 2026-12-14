@@ -1,5 +1,8 @@
 setcpm(168 / 4)
 samples('./audio/strudel.json')
+const PACK = 'project://folder/overtime/'
+const overtime = await fetch(PACK + 'overtime.mjs').then((res) => res.text()).then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
+await overtime.register(globalThis, PACK)
 
 const BPM = 168
 const DOTTED_EIGHTH = 45 / BPM
@@ -17,13 +20,8 @@ const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY
 const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[value.s] ?? 1)})
 
-const STEP = 15 / BPM
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
-const mute = (longest, fade = .021) => (hap) => {
-  const seconds = Math.min(steps(hap) - .08, longest) * STEP
-  const release = Math.min(seconds * .34, fade)
-  return hap.withValue((value) => ({...value, clip: (seconds - release) / (steps(hap) * STEP), release}))
-}
+const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
 
 all((x) => x.room(.12).roomsize(1.1))
 
@@ -57,7 +55,7 @@ chip: note(part({
   F: 'C',
   N: 'C',
   X: 'C',
-})).s("pulse").pw(0.13).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.142, drive: 0.138, final: 0.154, blend: 0.156}, {G: 0.55, H: 0.75, K: 0.7, M: 0.7, N: 0.6, P: 0.7, U: 0.4, Y: 0.7})).postgain(1)
+})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.071, drive: 0.069, final: 0.077, blend: 0.078}, {G: 0.55, H: 0.75, K: 0.7, M: 0.7, N: 0.6, P: 0.7, U: 0.4, Y: 0.7})).postgain(1)
 
 chipEcho: note(part({
   A: `<
@@ -76,13 +74,13 @@ chipEcho: note(part({
   H: "<[~ b6 ~@7 e6 ~@6] [~@9 d6 ~@6] ~ [~ d6 ~@11 f#5 ~@2]>",
   F: 'H',
   X: 'H',
-})).s("pulse").pw(0.13).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.046, drive: 0.044, final: 0.049, blend: 0.05}, {H: 0.75})).pan(0.74).postgain(1)
+})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.023, drive: 0.022, final: 0.025, blend: 0.025}, {H: 0.75})).pan(0.74).postgain(1)
 
 chipLow: note(part({
   C: "<[b4 g4 e4 d4] [a4 d4 d4 e4] [e4 a3 a4 e4] [d4 c#4 a3 f#3]>",
   F: 'C',
   X: 'C',
-})).s("pulse").pw(0.13).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.065, drive: 0.064, final: 0.071, blend: 0.072})).pan(0.66).postgain(1)
+})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.033, drive: 0.032, final: 0.035, blend: 0.036})).pan(0.66).postgain(1)
 
 chipArp: note(part({
   F: `<
@@ -91,7 +89,7 @@ chipArp: note(part({
     [~ a5 ~ e5 ~ a4 ~ a5 ~ e5 ~ a4 ~ a4 ~ e5]
     [~ f#5 ~ b4 ~ b5 ~ f#5 ~ b4 ~ b4 ~ f#5 ~ b5]
   >`,
-})).s("pulse").pw(0.13).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.034, drive: 0.033, final: 0.037, blend: 0.037})).postgain(1)
+})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.017, drive: 0.017, final: 0.019, blend: 0.019})).postgain(1)
 
 lead: note(part({
   A: `<
@@ -121,7 +119,7 @@ lead: note(part({
     [d6@2 c#6 b5 a5 g5 f#5@2]
   >`,
   X: 'N',
-})).s("square").fm(.8).fmh(2).crush(6).vib(9.3).vibmod(.16).attack(.004).release(.03).hpf(185).lpf(6800).pdecay(.03).delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).penv(part({
+})).s("ot_voice").n(3).delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).glide(part({
   A: "<[~ ~ ~ ~ -8 7 4 -4] [~ ~ ~ ~ -2@2 2 -3] [~ ~ ~ ~ -2 3 4 -4] [-5@2 2 3 2 2 2 1]>",
   C: "<[-8@2 4 1 2@2 2 3] [~ ~ -3 3 -3@2 -2 -2] [2 3 4 -4 -8 3 2 3] [~ ~ 0 2 2 2 1@2]>",
   K: "<[2 -2] [-1 6] [0 -3] [-2 7]>",
@@ -134,13 +132,26 @@ lead: note(part({
   F: 'H',
   N: "<[-8@2 4 1 2@2 2 3] [-8 3 4 3 -3@2 -2 -2] [2 3 4 -4 -8 3 2 3] [-1@2 1 2 2 2 1@2]>",
   X: 'N',
-})).gain(level({menu: 0.08, drive: 0.158, final: 0.189, blend: 0.176}, {A: 0.8, K: 0.5, N: 0.6})).postgain(1)
+})).accent(part({
+  A: "<[~ ~ ~ ~ 0 0 1 0] [~ ~ ~ ~ 1@2 1 0] [~ ~ ~ ~ 0 0 1 0] [1@2 0 0 0 0 1 0]>",
+  C: "<[1@2 0 0 1@2 1 0] [~ ~ 0 0 1@2 1 0] [0 0 0 0 0 0 1 0] [~ ~ 0 0 0 0 1@2]>",
+  K: "0*2",
+  H: `<
+    [1@6 0 0@2 0@3 1@6 0 0@2 0@3]
+    [0 0@2 0@3 0 0@2 0@3 1@6 0 0@2 0@3]
+    [0 0@2 0@3 0 0@2 0@3 0 0@2 0@3 0 0@2 0@3]
+    [1@6 0 0@2 0@3 0 0@2 0@3 1@6]
+  >`,
+  F: 'H',
+  N: "<[0@2 0 0 0@2 0 0] [0 0 0 0 0@2 0 0] 0*8 [0@2 0 0 0 0 0@2]>",
+  X: "<[1@2 0 0 1@2 1 0] [0 0 0 0 1@2 1 0] [0 0 0 0 0 0 1 0] [1@2 0 0 0 0 1@2]>",
+})).gain(level({menu: 0.057, drive: 0.113, final: 0.135, blend: 0.125}, {A: 0.8, K: 0.5, N: 0.6})).postgain(1)
 
 scream: note(part({
   C: "<[b7 ~ ~ f#7 ~ ~ d7 ~] [~ ~ ~ b6 ~ ~ e7 ~] [e7 ~ ~ c#7 ~ f#7 e7 ~] [~ ~ ~ b6 ~ g6 f#6 ~]>",
   H: "<[b7 ~ ~ f#7 ~ ~ ~ ~] [~ ~ ~ b6 ~ ~ ~ ~] [~ ~ ~ c#7 ~ f#7 ~ ~] [d7 ~ ~ b6 ~ g6 f#6 ~]>",
   F: 'H',
-})).s("square").fm(.8).fmh(2).crush(6).vib(9.3).vibmod(.16).attack(.004).release(.03).hpf(185).lpf(6800).penv(-7).pdecay(.03).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0, drive: 0, final: 0.096, blend: 0.032})).pan(0.71).postgain(1)
+})).s("ot_voice").n(3).glide(-7).accent(1).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0, drive: 0, final: 0.068, blend: 0.023})).pan(0.71).postgain(1)
 
 clean: note(part({
   A: `<
@@ -176,7 +187,7 @@ clean: note(part({
   F: 'C',
   N: "<[~ e3 ~ e3 ~ e3 ~ e3] [~ d3 ~ d3 ~ d3 ~ d3] [~ a3 ~ a3 ~ a3 ~ a3] [~ b3 ~ b3 ~ b3 ~ b3]>",
   X: 'C',
-})).s("cleangtr").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.067, drive: 0.064, final: 0.06, blend: 0.068}, {G: 2.75, I: 2.75, K: 1.2, M: 1.2, P: 1.2, U: 2.1, Y: 1.2})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.56).postgain(1)
+})).s("ot_clean").n(irand(3)).delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.024, drive: 0.023, final: 0.022, blend: 0.024}, {G: 2.75, I: 2.75, K: 1.2, M: 1.2, P: 1.2, U: 2.1, Y: 1.2})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.56).postgain(1)
 
 pad: note(part({
   A: "<[[b3,g4,e4]] [[f#4,d5,b4]] [[g#4,e5,c#5]] [[e4,c#5,a4]]>",
@@ -186,28 +197,33 @@ pad: note(part({
   H: 'C',
   F: 'C',
   X: 'C',
-})).s("triangle").lpf(1800).attack(.13).release(.31).gain(level({menu: 0.011, drive: 0.01, final: 0.01, blend: 0.011})).pan(0.61).postgain(1)
+})).s("ot_pad").gain(level({menu: 0.005, drive: 0.005, final: 0.005, blend: 0.006})).pan(0.61).postgain(1)
 
 marimba: note(part({
-  A: "<[e5 g4 f#5 g4] [g5 e5 c#5 b4] [c#5 f#4 e5 a4] [f#5 e5 b4 g4]>",
+  A: "<[e5 g4 f#5 g4] [g5 e5 c#5 ~, ~ ~ ~ b4] [c#5 f#4 e5 a4] [f#5 ~ b4 g4, ~ e5 ~ ~]>",
   C: `<
-    [[b4,b5] ~ [g4,g5] [f#4,f#5] [e4,e5] ~ [d4,d5] [b3,b4]]
-    [[a4,a5] [f#4,f#5] [d4,d5] [b3,b4] [d4,d5] ~ [e4,e5] [f#4,f#5]]
-    [[e4,e5] [c#4,c#5] [a3,a4] [c#4,c#5] [a4,a5] [f#4,f#5] [e4,e5] [c#4,c#5]]
-    [[d4,d5] ~ [c#4,c#5] [b3,b4] [a3,a4] [g3,g4] [f#3,f#4] ~]
+    [b5@3 f#5@2 ~ d5@2, b4@2 ~ f#4 ~ ~ d4 ~, ~ ~ g5@2 e5@3 b4, ~ ~ g4 ~ e4@2 ~ b3]
+    [a5@2 d5@2 d5@3 f#5, a4 ~ d4 ~ d4@2 ~ f#4, ~ f#5@2 b4@2 ~ e5@2, ~ f#4 ~ b3 ~ ~ e4 ~]
+    [e5 a4 a5 e5, e4 a3 a4 e4, ~ c#5@2 c#5@2 f#5@2 c#5, ~ c#4 ~ c#4 ~ f#4 ~ c#4]
+    [d5@3 b4@2 g4@2 ~, d4@2 ~ b3 ~ g3 ~ ~, ~ c#5 a4 f#4, ~ c#4 a3 f#3]
   >`,
-  P: "<[e4 f#4] [g4 e4 c#4 b3] [c#4 a3 f#3 a3 e4 c#4 a3 ~] [f#4 ~ e4 c#4 b3 a3 g3 f#3]>",
+  P: `<
+    [e4 f#4]
+    [g4 e4 c#4 b3]
+    [c#4 f#3 e4 a3, ~ a3@2 a3@2 c#4@2 ~]
+    [f#4 e4 b3 g3, ~ ~ ~ c#4@2 a3@2 f#3]
+  >`,
   M: `<
-    [[e4,e5] b3 [g3,g4] b3 [f#4,f#5] b3 [g3,g4] b3]
-    [[g4,g5] f#4 [e4,e5] d4 [c#4,c#5] ~ [b3,b4] d4]
-    [[c#4,c#5] a3 [f#3,f#4] a3 [e4,e5] c#4 [a3,a4] c#4]
-    [[f#4,f#5] ~ [e4,e5] c#4 [b3,b4] a3 [g3,g4] f#3]
+    [e4 g3 f#4 g3, e5 g4 f#5 g4, ~ b3@2 b3@2 b3@2 b3]
+    [g4 e4 c#4 b3, g5 e5 c#5 b4, ~ f#4@2 d4@2 ~ ~ d4]
+    [c#4 f#3 e4 a3, c#5 f#4 e5 a4, ~ a3@2 a3@2 c#4@2 c#4]
+    [f#4 e4 b3 g3, f#5 e5 b4 g4, ~ ~ ~ c#4@2 a3@2 f#3]
   >`,
   M2: `<
-    [[e4,e5] [b3,b4] [g3,g4] [b3,b4] [f#4,f#5] [b3,b4] [g3,g4] [b3,b4]]
-    [[g4,g5] [f#4,f#5] [e4,e5] [d4,d5] [c#4,c#5] ~ [b3,b4] [d4,d5]]
-    [[c#4,c#5] [a3,a4] [f#3,f#4] [a3,a4] [e4,e5] [c#4,c#5] [a3,a4] [c#4,c#5]]
-    [[f#4,f#5] ~ [e4,e5] [c#4,c#5] [b3,b4] [a3,a4] [g3,g4] [f#3,f#4]]
+    [e4 g3 f#4 g3, e5 g4 f#5 g4, ~ b3@2 b3@2 b3@2 b3, ~ b4 ~ b4 ~ b4 ~ b4]
+    [g4 e4 c#4 b3, g5 e5 c#5 b4, ~ f#4@2 d4@2 ~ ~ d4, ~ f#5 ~ d5 ~ ~ ~ d5]
+    [c#4 f#3 e4 a3, c#5 f#4 e5 a4, ~ a3@2 a3@2 c#4@2 c#4, ~ a4 ~ a4 ~ c#5 ~ c#5]
+    [f#4 e4 b3 g3, f#5 e5 b4 g4, ~ ~ ~ c#4@2 a3@2 f#3, ~ ~ ~ c#5 ~ a4 ~ f#4]
   >`,
   K: 'M',
   U: "<[e4 g3 f#4 g3] [g4 e4 c#4 b3] [c#4 f#3 e4 a3] [f#4 e4 b3 g3]>",
@@ -215,93 +231,93 @@ marimba: note(part({
   Y: 'U',
   H: 'C',
   F: `<
-    [b5 ~ g5 f#5 e5 ~ d5 b4]
-    [a5 f#5 d5 b4 d5 ~ e5 f#5]
-    [e5 c#5 a4 c#5 a5 f#5 e5 c#5]
-    [d5 ~ c#5 b4 a4 g4 f#4 ~]
+    [b5@3 f#5@2 ~ d5@2, ~ ~ g5@2 e5@3 b4]
+    [a5@2 d5@2 d5@3 f#5, ~ f#5@2 b4@2 ~ e5@2]
+    [e5 a4 a5 e5, ~ c#5@2 c#5@2 f#5@2 c#5]
+    [d5@3 b4@2 g4@2 ~, ~ c#5 a4 f#4]
   >`,
   N: `<
-    [[b4,b5] ~ [g4,g5] f#4 [e4,e5] ~ [d4,d5] b3]
-    [[a4,a5] f#4 [d4,d5] b3 [d4,d5] ~ [e4,e5] f#4]
-    [[e4,e5] c#4 [a3,a4] c#4 [a4,a5] f#4 [e4,e5] c#4]
-    [[d4,d5] ~ [c#4,c#5] b3 [a3,a4] g3 [f#3,f#4] ~]
+    [b5@3 f#4@2 ~ [d4,d5]@2, b4@2 [g4,g5]@2 e5@3 b3, ~ e4]
+    [[a4,a5]@2 [d4,d5]@2 d5@3 f#4, ~ f#4@2 b3@2 ~ [e4,e5]@2, ~ d4]
+    [[e4,e5] [a3,a4] [a4,a5] [e4,e5], ~ c#4@2 c#4@2 f#4@2 c#4]
+    [d5@3 b3@2 g3@2 ~, d4 [c#4,c#5] [a3,a4] f#4, ~ ~ ~ f#3]
   >`,
   X: 'F',
-})).s("gm_marimba:3").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.146, drive: 0.153, final: 0.169, blend: 0.171}, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).postgain(1)
+})).s("ot_marimba").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.059, drive: 0.061, final: 0.068, blend: 0.068}, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).postgain(1)
 
 rhodes: note(part({
-  M2: "<[e4 g3 f#4 g3] [g4 e4 c#4 b3] [c#4 f#3 e4 a3] [f#4 e4 b3 g3]>",
+  M2: "<[e4 g3 f#4 g3] [g4 e4 c#4@2, ~ ~ ~ b3] [c#4 f#3 e4 a3] [f#4@2 b3 g3, ~ e4 ~ ~]>",
   Y: `<
-    [[e3,b3] ~ ~ [e3,b3] ~ [e3,b3] ~ ~]
-    [[b3,f#4] ~ ~ [b3,f#4] ~ [b3,f#4] ~ ~]
-    [[c#3,g#3] ~ ~ [c#3,g#3] ~ [c#3,g#3] ~ ~]
-    [[a3,e4] ~ ~ [a3,e4] ~ [a3,e4] ~ ~]
+    [[e3,b3]@2 ~ [e3,b3]@2 [e3,b3]@2 ~]
+    [[b3,f#4]@2 ~ [b3,f#4]@2 [b3,f#4]@2 ~]
+    [[c#3,g#3]@2 ~ [c#3,g#3]@2 [c#3,g#3]@2 ~]
+    [[a3,e4]@2 ~ [a3,e4]@2 [a3,e4]@2 ~]
   >`,
   H: `<
-    [b5 ~ g5 f#5 e5 ~ d5 b4]
-    [a5 f#5 d5 b4 d5 ~ e5 f#5]
-    [e5 c#5 a4 c#5 a5 f#5 e5 c#5]
-    [d5 ~ c#5 b4 a4 g4 f#4 ~]
+    [b5@2 ~ f#5 ~ ~ d5 ~, ~ ~ g5 ~ e5@2 ~ b4]
+    [a5 ~ d5 ~ d5@2 ~ f#5, ~ f#5 ~ b4 ~ ~ e5 ~]
+    [e5 a4 a5 e5, ~ c#5 ~ c#5 ~ f#5 ~ c#5]
+    [d5@2 ~ b4 ~ g4 ~ ~, ~ c#5 a4 f#4]
   >`,
   C2: 'H',
   N: `<
-    [b4 ~ g4 f#4 e4 ~ d4 b3]
-    [a4 f#4 d4 b3 d4 ~ e4 f#4]
-    [e4 c#4 a3 c#4 a4 f#4 e4 c#4]
-    [d4 ~ c#4 b3 a3 g3 f#3 ~]
+    [b4@2 ~ f#4@2 ~ d4@2, ~ ~ g4@2 e4@2 ~ b3]
+    [a4@2 d4@2 d4@2 ~ f#4, ~ f#4@2 b3@2 ~ e4@2]
+    [e4 a3 a4 e4, ~ c#4@2 c#4@2 f#4@2 c#4]
+    [d4@2 ~ b3@2 g3@2 ~, ~ c#4 a3 f#3]
   >`,
-})).s("gm_epiano1:1").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.086, drive: 0.082, final: 0.078, blend: 0.088}, {C2: 0.6, H: 0.65, Y: 0.9})).postgain(1)
+})).s("ot_rhodes").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.034, drive: 0.033, final: 0.031, blend: 0.035}, {C2: 0.6, H: 0.65, Y: 0.9})).postgain(1)
 
 pizzicato: note(part({
   P2: "<[e4 g3 f#4 g3] [g4 e4 c#4 b3] [c#4 f#3 e4 a3] [f#4 e4 b3 g3]>",
   C2: `<
-    [b4 ~ g4 f#4 e4 ~ d4 b3]
-    [a4 f#4 d4 b3 d4 ~ e4 f#4]
-    [e4 c#4 a3 c#4 a4 f#4 e4 c#4]
-    [d4 ~ c#4 b3 a3 g3 f#3 ~]
+    [b4@2 ~ f#4 ~ ~ d4 ~, ~ ~ g4 ~ e4@2 ~ b3]
+    [a4 ~ d4 ~ d4@2 ~ f#4, ~ f#4 ~ b3 ~ ~ e4 ~]
+    [e4 a3 a4 e4, ~ c#4 ~ c#4 ~ f#4 ~ c#4]
+    [d4@2 ~ b3 ~ g3 ~ ~, ~ c#4 a3 f#3]
   >`,
   N: "<[~ e3 ~ e3 ~ e3 ~ e3] [~ d3 ~ d3 ~ d3 ~ d3] [~ a3 ~ a3 ~ a3 ~ a3] [~ b3 ~ b3 ~ b3 ~ b3]>",
-})).s("gm_pizzicato_strings:2").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.045, drive: 0.043, final: 0.041, blend: 0.046}, {N: 1.8, P2: 1.85})).postgain(1)
+})).s("ot_pizzicato").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.018, drive: 0.017, final: 0.016, blend: 0.018}, {N: 1.8, P2: 1.85})).postgain(1)
 
 slap: note(part({
   A: `<
     [e1 e1 ~ e1 ~ ~ ~ e1]
-    [b1 ~@3 f#2 ~@3 b1 b1 ~@6]
-    [c#1 ~@5 c#1 ~@4 c#1 c#1 ~@3]
+    [b1@3 ~ f#2 ~@3 b1 b1 ~@6]
+    [c#1@2 ~@4 c#1 ~@4 c#1 c#1@2 ~@2]
     [a1 ~ ~ a1 ~ ~ ~ e2]
   >`,
   I: "<[e1 ~ ~ e1 b1 e1 ~ ~] [b1 ~ ~ b1 f#2 b1 ~ ~] [c#1 ~ ~ c#1 g#1 c#1 ~ ~] [a1 ~ ~ a1 ~ ~ ~ e2]>",
   C: `<
-    [e1 ~@3 e1 ~@3 e1 ~@2 b1 ~@2 e1 ~]
-    [d1 ~@3 a1 ~@3 d1 d1 ~@6]
-    [a1 ~@3 a1 ~@3 a1 ~@2 e2 ~@2 a1 ~]
+    [e1@3 ~ e1 ~@3 e1@2 ~ b1 ~@2 e1 ~]
+    [d1@3 ~ a1 ~@3 d1 d1 ~@6]
+    [a1@3 ~ a1 ~@3 a1@2 ~ e2 ~@2 a1 ~]
     [b1 ~ ~ b1 ~ ~ ~ f#2]
   >`,
-  P: "<[e1 ~ ~ e1 ~ ~ ~ e1] [b1 ~@3 f#2 ~@3 b1 b1 ~@6] [c#1 ~ ~ c#1 ~ ~ ~ c#1] [a1 ~ ~ a1 ~ ~ ~ e2]>",
+  P: "<[e1 ~ ~ e1 ~ ~ ~ e1] [b1@3 ~ f#2 ~@3 b1 b1 ~@6] [c#1 ~ ~ c#1 ~ ~ ~ c#1] [a1 ~ ~ a1 ~ ~ ~ e2]>",
   M: 'P',
   K: 'P',
-  U: "<[e1 ~ ~ ~ ~ ~ ~ e1] [b1 ~ ~ ~ ~ b1 ~ ~] [c#1 ~ ~ ~ ~ ~ ~ c#1] [a1 ~ ~ ~ ~ a1 ~ ~]>",
-  G: "<[f#1 ~ ~ ~ ~ ~ ~ f#1] [a1 ~ ~ ~ ~ a1 ~ ~] [c#1 ~ ~ ~ ~ ~ ~ c#1] [b1 ~ ~ ~ ~ b1 ~ ~]>",
+  U: "<[e1@2 ~ ~ ~ ~ ~ e1] [b1@2 ~ ~ ~ b1@2 ~] [c#1@2 ~ ~ ~ ~ ~ c#1] [a1@2 ~ ~ ~ a1@2 ~]>",
+  G: "<[f#1@2 ~ ~ ~ ~ ~ f#1] [a1@2 ~ ~ ~ a1@2 ~] [c#1@2 ~ ~ ~ ~ ~ c#1] [b1@2 ~ ~ ~ b1@2 ~]>",
   Y: `<
-    [e1 ~@2 e1 ~@6 e1 ~@5]
-    [b1 ~@3 f#2 ~@4 b1 b1 ~@5]
-    [c#1 ~@2 c#1 ~@6 c#1 ~@5]
-    [a1 ~@3 e2 ~@4 a1 a1 ~@5]
+    [e1@2 ~ e1 ~@6 e1 ~@5]
+    [b1@3 ~ f#2@2 ~@3 b1 b1 ~@5]
+    [c#1@2 ~ c#1 ~@6 c#1 ~@5]
+    [a1@3 ~ e2@2 ~@3 a1 a1 ~@5]
   >`,
   H: `<
     [e1 e1 ~ e1 ~ ~ ~ e1]
-    [d1 ~@3 a1 ~@3 d1 d1 ~@6]
-    [a1 ~@5 a1 ~@4 a1 a1 ~@3]
+    [d1@3 ~ a1 ~@3 d1 d1 ~@6]
+    [a1@2 ~@4 a1 ~@4 a1 a1@2 ~@2]
     [b1 ~ ~ b1 ~ ~ ~ f#2]
   >`,
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("gm_slap_bass_1:2").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.06, drive: 0.082, final: 0.101, blend: 0.094}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_slap").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.024, drive: 0.033, final: 0.04, blend: 0.037}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
 
 pop: note(part({
-  A: "<[~@3 e2 ~@7 e2 ~@4] [~@5 b2 ~@4 b2 ~@5] [~@3 c#2 ~@4 c#2 ~@5 c#2 ~] [~@3 a2 ~@7 a2 ~@3 a2]>",
-  I: "<[~@3 e2 ~@9 e2 ~@2] [~@3 b2 ~@9 b2 ~@2] [~@3 c#2 ~@9 c#2 ~@2] [~@3 a2 ~@7 a2 ~@3 a2]>",
+  A: "<[~@3 e2 ~@7 e2 ~@4] [~@5 b2 ~@4 b2 ~@5] [~@3 c#2 ~@4 c#2@2 ~@4 c#2 ~] [~@3 a2 ~@7 a2 ~@3 a2]>",
+  I: "<[~@3 e2@2 ~@8 e2@2 ~] [~@3 b2@2 ~@8 b2@2 ~] [~@3 c#2@2 ~@8 c#2@2 ~] [~@3 a2 ~@7 a2 ~@3 a2]>",
   C: "<[~ ~ ~ e2 ~ ~ e2 ~] [~@5 d2 ~@4 d2 ~@5] [~ ~ ~ a2 ~ ~ a2 ~] [~@3 b2 ~@7 b2 ~@3 b2]>",
   P: "<[~@3 e2 ~@7 e2 ~@4] [~@5 b2 ~@4 b2 ~@5] [~@3 c#2 ~@7 c#2 ~@4] [~@3 a2 ~@7 a2 ~@3 a2]>",
   M: 'P',
@@ -309,11 +325,11 @@ pop: note(part({
   U: "<[~ ~ ~ e2 ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ b2] [~ ~ ~ c#2 ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ a2]>",
   G: "<[~ ~ ~ f#2 ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ a2] [~ ~ ~ c#2 ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ b2]>",
   Y: "<[~ e2 ~ e2] [~ ~ ~ b2 ~ ~ ~ ~] [~ c#2 ~ c#2] [~ ~ ~ a2 ~ ~ ~ ~]>",
-  H: "<[~@3 e2 ~@7 e2 ~@4] [~@5 d2 ~@4 d2 ~@5] [~@3 a2 ~@4 a2 ~@5 a2 ~] [~@3 b2 ~@7 b2 ~@3 b2]>",
+  H: "<[~@3 e2 ~@7 e2 ~@4] [~@5 d2 ~@4 d2 ~@5] [~@3 a2 ~@4 a2@2 ~@4 a2 ~] [~@3 b2 ~@7 b2 ~@3 b2]>",
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("gm_slap_bass_2:1").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.041, drive: 0.056, final: 0.069, blend: 0.064}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_pop").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.016, drive: 0.022, final: 0.027, blend: 0.026}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
 
 fretless: note(part({
   A: "<[~ b1] [~@13 f#2@2 ~] [~@7 g#1 ~@8] [~ e2]>",
@@ -329,7 +345,7 @@ fretless: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("gm_fretless_bass:0").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.057, drive: 0.078, final: 0.096, blend: 0.089}, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").postgain(1)
+})).s("ot_fretless").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.023, drive: 0.031, final: 0.038, blend: 0.036}, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").postgain(1)
 
 riff: note(part({
   A: `<
@@ -364,7 +380,7 @@ riff: note(part({
   F: 'C',
   N: "<e1*8 d1*8 a1*8 b1*8>",
   X: 'C',
-})).s("bassvi_palm").withHap(mute(1.67)).gain(level({menu: 0.226, drive: 0.755, final: 0.899, blend: 0.828}, {G: 0.3, N: 0.9, P: 0.6, Y: 0.55})).velocity("[1.15 1 0.9 1 1.15 1 1 1 1.15 1 1 1 1.15 1 1 1]").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").withHap(mute(1.67)).gain(level({menu: 0.093, drive: 0.309, final: 0.368, blend: 0.338}, {G: 0.3, N: 0.9, P: 0.6, Y: 0.55})).velocity("[1.15 1 0.9 1 1.15 1 1 1 1.15 1 1 1 1.15 1 1 1]").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 ring: note(part({
   C: "<e1 [~ d2] a1 [~ b1]>",
@@ -372,7 +388,7 @@ ring: note(part({
   F: 'C',
   N: "<e1 ~!3>",
   X: 'C',
-})).s("bassvi_ring").withHap(mute(7)).gain(level({menu: 0.282, drive: 0.94, final: 1.12, blend: 1.03}, {G: 0.25, N: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_ring").withHap(mute(7)).gain(level({menu: 0.09, drive: 0.302, final: 0.359, blend: 0.331}, {G: 0.25, N: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 edge: note(part({
   A: "<~!2 [~ ~ ~ ~ ~ ~ ~ c#2] [~ ~ a1 ~ ~ ~ ~ a1]>",
@@ -405,7 +421,7 @@ edge: note(part({
   >`,
   N: "<[e2 b1 ~ b1 ~ b1 ~ b1] [~ a1 ~ a1 ~ a1 ~ a1] [~ e2 ~ e2 ~ e2 ~ e2] [~ f#2 ~ f#2 ~ f#2 ~ f#2]>",
   X: 'F',
-})).s("bassvi_palm").clip(1).release(.021).gain(level({menu: 0, drive: 0.05, final: 0.837, blend: 0.316}, {A: 1.3, C: 1.3, I: 1.3, N: 0.9, P: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").gain(level({menu: 0, drive: 0.021, final: 0.342, blend: 0.129}, {A: 1.3, C: 1.3, I: 1.3, N: 0.9, P: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 bass: note(part({
   A: `<
@@ -446,85 +462,85 @@ bass: note(part({
     [b1@2 ~ f#2@2 ~ b2@2 b1@2 ~ b2@2 ~ f#2@2]
   >`,
   X: 'C',
-})).s("synthbass").clip(1).release(.025).lpf(1300).gain(level({menu: 0.066, drive: 0.105, final: 0.107, blend: 0.111}, {G: 0.3, K: 0.7, M: 0.7, N: 1.1, P: 0.7, Y: 0.7})).velocity("[1 1 1 1 1.2 1 1 1]*2").postgain(1)
+})).s("ot_bass").lpf(1300).gain(level({menu: 0.046, drive: 0.074, final: 0.076, blend: 0.079}, {G: 0.3, K: 0.7, M: 0.7, N: 1.1, P: 0.7, Y: 0.7})).velocity("[1 1 1 1 1.2 1 1 1]*2").postgain(1)
 
 drums: s(part({
   A: `<
-    [powerkick ~@2 powerkick powersnare ~ powerkick snare powerkick ~@2 powerkick powersnare ~@3]
-    [powerkick ~ powerkick ~ powersnare ~ powerkick snare ~ powerkick powerkick ~ powersnare ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick snare powerkick ~ powerkick ~ powersnare powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare ~@2 [powerkick,snare] powerkick ~@2 powerkick powersnare ~ powerkick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~@2 ot_kick ot_snare ~@3]
+    [ot_kick ~ ot_kick ~ ot_snare ~ ot_kick ot_rimsnare ~ ot_kick ot_kick ~ ot_snare ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~ ot_kick ~ ot_snare ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ~@2 [ot_kick,ot_rimsnare] ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~]
   >`,
   I: `<
-    [powerkick ~@2 powerkick ~@2 powerkick snare powersnare ~ powerkick ~@3 powerkick ~]!3
-    [powerkick ~ ~ powerkick powersnare powerkick ~ ~]
+    [ot_kick ~@2 ot_kick ~@2 ot_kick ot_rimsnare ot_snare ~ ot_kick ~@3 ot_kick ~]!3
+    [ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ~]
   >`,
   C: `<
-    [powerkick ~@3 [powerkick,powersnare] ~@2 snare powerkick ~@3 [powerkick,powersnare] ~@3]
-    [powerkick ~@3 [powerkick,powersnare] ~ powerkick snare powerkick ~@3 [powerkick,powersnare] ~ powerkick ~]
+    [ot_kick ~@3 [ot_kick,ot_snare] ~@2 ot_rimsnare ot_kick ~@3 [ot_kick,ot_snare] ~@3]
+    [ot_kick ~@3 [ot_kick,ot_snare] ~ ot_kick ot_rimsnare ot_kick ~@3 [ot_kick,ot_snare] ~ ot_kick ~]
   >`,
   P: 'A',
   M: `<
-    [powerkick ~@2 powerkick powersnare ~ powerkick snare powerkick ~@2 powerkick powersnare ~@3]
-    [powerkick ~ powerkick ~ powersnare ~ powerkick snare ~ powerkick powerkick ~ powersnare ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick snare powerkick ~ powerkick ~ powersnare powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare ~@2 [snare,powerkick] powerkick ~@2 powerkick powersnare ~ powerkick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~@2 ot_kick ot_snare ~@3]
+    [ot_kick ~ ot_kick ~ ot_snare ~ ot_kick ot_rimsnare ~ ot_kick ot_kick ~ ot_snare ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~ ot_kick ~ ot_snare ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ~@2 [ot_rimsnare,ot_kick] ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~]
   >`,
   K: 'M',
-  U: "powerkick ~ ~ powerkick powersnare powerkick ~ ~",
+  U: "ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ~",
   G: 'U',
   P2: 'M',
   Y: 'M',
   H: `<
-    [~@3 powerkick powersnare ~ powerkick snare powerkick ~@2 powerkick powersnare ~@3]
-    [powerkick ~ powerkick ~ powersnare ~ powerkick snare ~ powerkick powerkick ~ powersnare ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick snare powerkick ~ powerkick ~ powersnare powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare ~@2 [snare,powerkick] powerkick ~@2 powerkick powersnare ~ powerkick ~]
+    [~@3 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~@2 ot_kick ot_snare ~@3]
+    [ot_kick ~ ot_kick ~ ot_snare ~ ot_kick ot_rimsnare ~ ot_kick ot_kick ~ ot_snare ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_rimsnare ot_kick ~ ot_kick ~ ot_snare ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ~@2 [ot_rimsnare,ot_kick] ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~]
   >`,
   F: 'C',
   N: 'C',
   X: 'C',
-})).gain(level({menu: 0.104, drive: 0.682, final: 0.758, blend: 0.722}, {C: 1.15, F: 1.15, N: 1.15, X: 1.15})).fmap(byDrum({powerkick: 1, powersnare: 1.19, snare: 0.25})).velocity("[1.3 1 1 1 1 1 1 1 1.15 1 1 1 1 1 1 1]").postgain(1)
+})).gain(level({menu: 0.02, drive: 0.134, final: 0.148, blend: 0.141}, {C: 1.15, F: 1.15, N: 1.15, X: 1.15})).fmap(byDrum({ot_kick: 1, ot_rimsnare: 0.25, ot_snare: 1.19})).velocity("[1.3 1 1 1 1 1 1 1 1.15 1 1 1 1 1 1 1]").postgain(1)
 
 cymbals: s(part({
   A: `<
-    [[crash2,hat] halfhat hat halfhat hat halfhat hat halfhat]
-    [hat halfhat hat halfhat hat halfhat hat halfhat]!3
+    [[ot_crash2,ot_hat] ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]
+    [ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]!3
   >`,
   I: `<
-    [[hat,crash2] hat hat hat hat hat [hat,halfhat] hat]
-    [hat hat hat hat hat hat [halfhat,hat] hat]!2
-    hat*8
+    [[ot_hat,ot_crash2] ot_hat ot_hat ot_hat ot_hat ot_hat [ot_hat,ot_halfhat] ot_hat]
+    [ot_hat ot_hat ot_hat ot_hat ot_hat ot_hat [ot_halfhat,ot_hat] ot_hat]!2
+    ot_hat*8
   >`,
   C: 'A',
   P: 'A',
   M: `<
-    [[hat,crash2] halfhat hat halfhat hat halfhat hat halfhat]
-    [hat halfhat hat halfhat hat halfhat hat halfhat]!3
+    [[ot_hat,ot_crash2] ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]
+    [ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]!3
   >`,
   M2: 'A',
   K: 'A',
-  U: "<[[hat,crash2] hat hat hat hat hat hat hat] hat*8!3>",
-  G: "hat*8",
+  U: "<[[ot_hat,ot_crash2] ot_hat ot_hat ot_hat ot_hat ot_hat ot_hat ot_hat] ot_hat*8!3>",
+  G: "ot_hat*8",
   Y: 'M',
   H: `<
-    [crash2 halfhat hat halfhat hat halfhat hat halfhat]
-    [hat halfhat hat halfhat hat halfhat hat halfhat]!3
+    [ot_crash2 ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]
+    [ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat ot_hat ot_halfhat]!3
   >`,
   C2: 'M',
   F: 'M',
   N: 'A',
   X: 'A',
-})).gain(level({menu: 0, drive: 0.062, final: 0.071, blend: 0.065}, {G: 1.25})).fmap(byDrum({crash2: 1.52, halfhat: 1.5, hat: 1})).pan(0.33).postgain(1)
+})).gain(level({menu: 0, drive: 0.012, final: 0.014, blend: 0.013}, {G: 1.25})).fmap(byDrum({ot_crash2: 1.52, ot_halfhat: 1.5, ot_hat: 1})).pan(0.33).postgain(1)
 
 blast: s(part({
   A: `<
-    [~@2 ridebell ~ snare ~ ridebell ~@3 ridebell ~ snare ~ ridebell snare]!3
-    [~@2 ridebell ~ snare ~ ridebell ~@3 ridebell ~ snare tomhi [tommid,ridebell] [tomlow,snare]]
+    [~@2 ot_bell ~ ot_rimsnare ~ ot_bell ~@3 ot_bell ~ ot_rimsnare ~ ot_bell ot_rimsnare]!3
+    [~@2 ot_bell ~ ot_rimsnare ~ ot_bell ~@3 ot_bell ~ ot_rimsnare ot_tomhi [ot_tommid,ot_bell] [ot_tomlow,ot_rimsnare]]
   >`,
   I: `<
-    [~ ridebell ~ ridebell snare ridebell ~ ridebell]!3
-    [~@2 ridebell ~@3 ridebell ~ snare ~ ridebell ~@2 tomhi [tommid,ridebell] tomlow]
+    [~ ot_bell ~ ot_bell ot_rimsnare ot_bell ~ ot_bell]!3
+    [~@2 ot_bell ~@3 ot_bell ~ ot_rimsnare ~ ot_bell ~@2 ot_tomhi [ot_tommid,ot_bell] ot_tomlow]
   >`,
   C: 'A',
   P: 'A',
@@ -537,7 +553,7 @@ blast: s(part({
   F: 'A',
   N: 'A',
   X: 'A',
-})).gain(level({menu: 0, drive: 0, final: 0.196, blend: 0.066})).fmap(byDrum({ridebell: 1, snare: 1.57, tomhi: 2.71, tomlow: 3.43, tommid: 3.06})).velocity("[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.85]").pan(0.63).postgain(1)
+})).gain(level({menu: 0, drive: 0, final: 0.038, blend: 0.013})).fmap(byDrum({ot_bell: 1, ot_rimsnare: 1.57, ot_tomhi: 2.71, ot_tomlow: 3.43, ot_tommid: 3.06})).velocity("[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.85]").pan(0.63).postgain(1)
 
 air: s(part({
   A: "<subdrop ~!2 [~ ~ ~ ~ ~ swell168 ~ ~]>",

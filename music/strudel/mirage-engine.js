@@ -1,5 +1,8 @@
 setcpm(156 / 4)
 samples('./audio/strudel.json')
+const PACK = 'project://folder/overtime/'
+const overtime = await fetch(PACK + 'overtime.mjs').then((res) => res.text()).then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
+await overtime.register(globalThis, PACK)
 
 const BPM = 156
 const DOTTED_EIGHTH = 45 / BPM
@@ -17,13 +20,8 @@ const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY
 const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[value.s] ?? 1)})
 
-const STEP = 15 / BPM
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
-const mute = (longest, fade = .021) => (hap) => {
-  const seconds = Math.min(steps(hap) - .08, longest) * STEP
-  const release = Math.min(seconds * .34, fade)
-  return hap.withValue((value) => ({...value, clip: (seconds - release) / (steps(hap) * STEP), release}))
-}
+const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
 
 all((x) => x.room(.12).roomsize(1.1))
 
@@ -55,7 +53,7 @@ chip: note(part({
   >`,
   F: 'H',
   X: 'H',
-})).s("pulse").pw(0.36).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.15, drive: 0.146, final: 0.163}, {G: 0.4, H: 0.45, S: 0.4, V: 0.55, W: 0.5})).pan(0.43).postgain(1)
+})).s("ot_chip").n(2).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.075, drive: 0.073, final: 0.081}, {G: 0.4, H: 0.45, S: 0.4, V: 0.55, W: 0.5})).pan(0.43).postgain(1)
 
 chipEcho: note(part({
   I: "<[~@7 g#5 ~@8] [~ a5 ~@9 d5 ~@4] [~ g#5 ~@14] [~@9 d5 ~@3 c#5 ~@2]>",
@@ -77,7 +75,7 @@ chipEcho: note(part({
   C: 'L',
   F: 'H',
   X: 'H',
-})).s("pulse").pw(0.36).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.048, drive: 0.047, final: 0.052}, {H: 0.45, V: 0.55})).pan(0.74).postgain(1)
+})).s("ot_chip").n(2).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.024, drive: 0.023, final: 0.026}, {H: 0.45, V: 0.55})).pan(0.74).postgain(1)
 
 chipLow: note(part({
   L: "<[f4 f#4 d4 ~] [f#4 d4 c#4 g#3] [a3 d4 a3 g#3] [f3 d3 g#3 f3]>",
@@ -85,7 +83,7 @@ chipLow: note(part({
   C: 'L',
   F: 'L',
   X: 'L',
-})).s("pulse").pw(0.36).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.069, drive: 0.067, final: 0.075})).pan(0.66).postgain(1)
+})).s("ot_chip").n(2).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.035, drive: 0.034, final: 0.037})).pan(0.66).postgain(1)
 
 chipArp: note(part({
   F: `<
@@ -94,7 +92,7 @@ chipArp: note(part({
     [~ d5 ~ a4 ~ d4 ~ d5 ~ a4 ~ d4 ~ d4 ~ a4]
     [~ g#4 ~ c#4 ~ c#5 ~ g#4 ~ c#4 ~ c#4 ~ g#4 ~ c#5]
   >`,
-})).s("pulse").pw(0.36).clip(.9).attack(.002).decay(.6).sustain(.3).release(.02).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.036, drive: 0.035, final: 0.039})).postgain(1)
+})).s("ot_chip").n(2).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.018, drive: 0.017, final: 0.02})).postgain(1)
 
 lead: note(part({
   A: "<[~ ~ ~ ~ ~ f#5 f5 f#5] [~ ~ ~ ~ f5 d5@2 f5] [~ ~ ~ ~ a5 g#5 f#5 f5] [d5 f5 f#5 f5 d5@2 c#5@2]>",
@@ -119,7 +117,7 @@ lead: note(part({
     [a5 b5 d6 c#6 a5@2 g#5 f#5]
     [f5@2 d5 f5 g#5 f#5 f5 d5]
   >`,
-})).s("sine").fm(1.2).fmh(2).fmdecay(.06).fmsustain(.15).decay(.25).sustain(.55).attack(.004).release(.03).hpf(185).lpf(6800).pdecay(.007).delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).penv(part({
+})).s("ot_prism").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).glide(part({
   A: "<[~ ~ ~ ~ ~ 0 1 -1] [~ ~ ~ ~ 1 3@2 -3] [~ ~ ~ ~ -4 1 2 1] [3 -3 -1 1 3@2 1@2]>",
   H: "<[1@3 -1 1@2 3@2] [1@4 4@2 1 2] [-3@2 -2 -3 1@4] [8@3 -3 2@2 1 3]>",
   L: "<[-8@2 -1 1 3 1@2 -1] [~ ~ 0@2 1 4 1 2] [-3 -2 -3 1 4@2 1 2] [~ ~ 4 -3 -3 2 1 3]>",
@@ -133,56 +131,79 @@ lead: note(part({
     [1@6 -8 8@2 -3@3 -8 8@2 2@3 -8 8@2 3@3]
   >`,
   X: "<[-8@2 -1 1 3 1@2 -1] [-4 1 3@2 1 4 1 2] [-3 -2 -3 1 4@2 1 2] [1@2 3 -3 -3 2 1 3]>",
-})).gain(level({menu: 0.084, drive: 0.164, final: 0.197}, {A: 0.8, H: 0.9, L: 0.1, R: 0.45})).postgain(1)
+})).accent(part({
+  A: "<[~ ~ ~ ~ ~ 0 1 0] [~ ~ ~ ~ 0 1@2 0] [~ ~ ~ ~ 0 0 1 0] [0 0 0 0 1@2 1@2]>",
+  H: "<[0@3 0 0@2 0@2] [0@4 0@2 0 0] [0@2 0 0 0@4] [0@3 0 0@2 0 0]>",
+  L: "<[1@2 0 0 0 1@2 0] [~ ~ 1@2 0 0 1 0] [0 0 0 0 1@2 1 0] [~ ~ 0 0 0 0 1 0]>",
+  R: 'L',
+  C: 'L',
+  F: `<
+    [1@6 0 0@2 0@3 0 0@2 1@6 0@3]
+    [0 0@2 0@3 1@6 0 0@2 0@3 0 0@2 0@3]
+    [0 0@2 0@3 0 0@2 0@3 1@6 0 0@2 0@3]
+    [1@6 0 0@2 0@3 0 0@2 0@3 0 0@2 0@3]
+  >`,
+  X: "<[1@2 0 0 0 1@2 0] [0 0 1@2 0 0 1 0] [0 0 0 0 1@2 1 0] [1@2 0 0 0 0 1 0]>",
+})).gain(level({menu: 0.06, drive: 0.117, final: 0.14}, {A: 0.8, H: 0.9, L: 0.1, R: 0.45})).postgain(1)
 
 scream: note(part({
   L: "<[f7 ~ ~ f7 ~ c#7 ~ ~] [~ ~ ~ ~ ~ a6 g#6 ~] [a6 ~ ~ c#7 ~ ~ g#6 ~] [~ ~ ~ f6 ~ f#6 f6 ~]>",
   R: 'L',
   C: 'L',
   F: "<[f7 ~ ~ f7 ~ c#7 ~ ~] [~ ~ ~ ~ ~ a6 ~ ~] [~ ~ ~ c#7 ~ ~ ~ ~] [f6 ~ ~ f6 ~ f#6 ~ ~]>",
-})).s("sine").fm(1.6).fmh(1.5).fmdecay(.2).fmsustain(.4).vib(6.8).vibmod(.36).attack(.004).release(.03).hpf(185).lpf(6800).penv(-7).pdecay(.03).delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0, drive: 0, final: 0.136}, {L: 0.1, R: 0.45})).pan(0.71).postgain(1)
+})).s("ot_prism").glide(-7).accent(1).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0, drive: 0, final: 0.097}, {L: 0.1, R: 0.45})).pan(0.71).postgain(1)
 
 sitar: note(part({
-  I: "<~ [~ ~ ~ f#4 f4 d4 ~ f4] ~ [~ ~ ~ f4 d4 ~ c#4 ~]>",
+  I: "<~ [~ ~ ~ f#4@2 ~ ~ f4, ~ f4, ~ ~ ~ ~ ~ d4@3] ~ [~ ~ ~ f4@2 ~ c#4@2, ~ d4]>",
   G: `<
-    [c#5 ~ ~ d5 c#5 ~ g#4 ~]
-    [a4 ~ g#4 f#4 ~ ~ d4 ~]
-    [f4 ~ ~ f#4 g#4 ~ c#5 ~]
-    [b4 ~ a4 g#4 f#4 ~ f4 d4]
+    [c#5*2, ~ ~ ~ d5@2 ~ g#4@2]
+    [a4@3 f#4@4 ~, ~ g#4 ~ d4]
+    [f4 g#4, ~ ~ ~ f#4@2 ~ c#5@2]
+    [b4@3 g#4@2 ~ f4@2, ~ ~ a4@2 f#4@3 d4]
   >`,
-  V: "<[c#5 ~ ~ d5 ~ ~ ~ ~] [a4 ~ g#4 f#4 ~ ~ ~ ~] [f4 ~ ~ f#4 ~ ~ ~ ~] [b4 ~ a4 g#4 ~ ~ ~ ~]>",
+  V: `<
+    [c#5, ~ ~ ~ d5@2 ~ ~ ~]
+    [a4@3 f#4@4 ~, ~ g#4 ~ ~]
+    [f4, ~ ~ ~ f#4@2 ~ ~ ~]
+    [b4@3 g#4@2 ~ ~ ~, ~ a4 ~ ~]
+  >`,
   A: 'I',
-  H: "<[f4 ~ f4 d4] [c#4 a3] [a3 c#4] [f3 f#3]>",
+  H: "<[f4*2, ~ ~ ~ d4] [c#4, ~ a3] [a3 c#4] [f3 f#3]>",
   L: `<
-    [[f5,c#3] ~ f#5 [f5,c#3] d5 c#5 c#3 d5]
-    [[f#5,c#3] f5 d5 c#3 c#5 a4 [g#4,c#3] f#4]
-    [[a4,c#3] b4 d5 [c#5,c#3] a4 ~ [g#4,c#3] f#4]
-    [[f4,c#3] ~ d4 [f4,c#3] g#4 f#4 [f4,c#3] d4]
+    [f5@3 ~ d5@2 ~ d5, c#3@2 ~ c#3@2 ~ c#3@2, ~ ~ f#5@2 ~ c#5@3, ~ ~ ~ f5@2 ~ ~ ~]
+    [c#3@2 ~ c#3@2 ~ c#3@2, f#5@2 ~ ~ c#5@2 ~ f#4, ~ f5@2 ~ ~ a4@2 ~, ~ d5@2 g#4]
+    [c#3@2 ~ c#3@2 ~ c#3@2, a4@2 ~ c#5@2 ~ g#4@2, ~ b4@2 ~ a4@3 ~, ~ ~ d5@2 ~ ~ ~ f#4]
+    [f4@3 ~ g#4@2 ~ d4, c#3@2 ~ c#3@2 ~ c#3@2, ~ ~ d4@2 ~ f#4@2 ~, ~ ~ ~ f4@2 ~ f4@2]
   >`,
   R: `<
-    [[f5,f4,c#3] ~ [f#5,f#4] [f5,c#3] [d5,d4] c#5 c#3 d5]
-    [[f#5,f#4,c#3] f5 [d5,d4] c#3 [c#5,c#4] a4 [g#4,g#3,c#3] f#4]
-    [[a4,a3,c#3] b4 [d5,d4] [c#5,c#3] [a4,a3] ~ [g#4,g#3,c#3] f#4]
-    [[f4,f3,c#3] ~ [d4,d3] [f4,c#3] [g#4,g#3] f#4 [f4,f3,c#3] d4]
+    [f4@4 d4@2 ~ d5, f5 d5, c#3@2 ~ c#3@2 ~ c#3@2, ~ ~ f#4@2 ~ c#5@3, ~ f#5 ~ ~, ~ ~ ~ f5@2 ~ ~ ~]
+    [[f#4,c#3]@2 ~ c#3@2 ~ [g#3,c#3]@2, f#5@2 ~ ~ c#4@2 ~ f#4, ~ f5@2 ~ c#5@2 ~ ~, ~ d4@2 g#4, ~ d5@2 ~, ~ ~ ~ ~ ~ a4@2 ~]
+    [[a3,c#3]@2 ~ c#3@2 ~ [g#3,c#3]@2, a4@2 ~ c#5@2 ~ g#4@2, ~ b4@2 ~ a3@4, ~ ~ d4@2 ~ ~ ~ f#4, ~ d5 ~ ~, ~ a4]
+    [f3@4 g#3@2 ~ d4, f4 g#4, c#3@2 ~ c#3@2 ~ [f3,c#3]@2, ~ ~ d3@2 ~ f#4@2 ~, ~ d4 ~ f4, ~ ~ ~ f4@2 ~ ~ ~]
   >`,
-  C: 'R',
+  C: `<
+    [f4@4 d4@2 ~ d5, f5 d5, c#3@2 ~ c#3@2 ~ c#3@2, ~ ~ f#4@2 ~ c#5@3, ~ f#5 ~ ~, ~ ~ ~ f5@2 ~ ~ ~]
+    [[f#4,c#3]@2 ~ c#3@2 ~ [g#3,c#3]@2, f#5@2 ~ ~ c#4@2 ~ f#4, ~ f5@2 ~ c#5@2 ~ ~, ~ d4@2 g#4, ~ d5@2 ~, ~ ~ ~ ~ ~ a4@2 ~]
+    [[a3,c#3]@2 ~ c#3@2 ~ [g#3,c#3]@2, a4@2 ~ c#5@2 ~ g#4@2, ~ b4@2 ~ a3@4, ~ ~ d4@2 ~ ~ ~ f#4, ~ d5 ~ ~, ~ a4]
+    [f3@4 g#3@2 ~ d4, f4 g#4, c#3@2 ~ c#3@2 ~ [f4,f3,c#3]@2, ~ ~ d3@2 ~ f#4@2 ~, ~ d4 ~ ~, ~ ~ ~ f4@2 ~ ~ ~]
+  >`,
   S: `<
-    [g#4 ~ c#5 ~ d5 c#5 ~ ~]
-    [d5 ~ ~ a4 g#4 f#4 ~ ~]
-    [g#4 ~ f#4 f4 ~ d4 f4 ~]
-    [f#4 ~ f4 d4 c#4 ~ ~ ~]
+    [g#4 d5, ~ ~ c#5@3 c#5@3]
+    [d5 g#4, ~ ~ ~ a4@2 f#4@3]
+    [g#4@3 f4@3 f4@2, ~ ~ f#4@2 ~ d4@2 ~]
+    [f#4@3 d4@2 ~ ~ ~, ~ f4 c#4@2]
   >`,
   W: "<c#5 d5 c#5 [~ ~ ~ g#4]>",
-  W2: "<[c#5 ~ ~ g#4] [d5 a4] [c#5 g#4] [~ ~ ~ ~ ~ ~ f4 g#4]>",
-  W3: "<[c#5 ~ g#4 c#5] [d5 ~ a4 d5] [c#5 ~ f5 d5] [c#5 ~ ~ ~ ~ ~ g#4 d4]>",
+  W2: "<[c#5@2 ~ g#4] [d5 a4] [c#5 g#4] [~ ~ ~ ~ ~ ~ f4 g#4]>",
+  W3: "<[c#5@2 g#4 c#5] [d5@2 a4 d5] [c#5@2 f5 d5] [c#5@4 ~ ~ g#4 d4]>",
   F: `<
-    [f5 ~ f#5 f5 d5 c#5 ~ d5]
-    [f#5 f5 d5 ~ c#5 a4 g#4 f#4]
-    [a4 b4 d5 c#5 a4 ~ g#4 f#4]
-    [f4 ~ d4 f4 g#4 f#4 f4 d4]
+    [f5@3 ~ d5@2 ~ d5, ~ ~ f#5@2 ~ c#5@3, ~ ~ ~ f5@2 ~ ~ ~]
+    [f#5@2 ~ ~ c#5@2 ~ f#4, ~ f5@2 ~ ~ a4@2 ~, ~ d5@2 g#4]
+    [a4@2 ~ c#5@2 ~ g#4@2, ~ b4@2 ~ a4@3 ~, ~ ~ d5@2 ~ ~ ~ f#4]
+    [f4@3 ~ g#4@2 ~ d4, ~ ~ d4@2 ~ f#4@2 ~, ~ ~ ~ f4@2 ~ f4@2]
   >`,
   X: 'F',
-})).s("gm_sitar:1").delay(0.15).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.139, drive: 0.144, final: 0.156}, {G: 1.55, H: 0.7, S: 1.55, V: 1.25, W: 1.4})).pan(0.45).postgain(1)
+})).s("ot_guest2").delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.056, drive: 0.058, final: 0.062}, {G: 1.55, H: 0.7, S: 1.55, V: 1.25, W: 1.4})).pan(0.45).postgain(1)
 
 clean: note(part({
   I: `<
@@ -211,7 +232,7 @@ clean: note(part({
   S: 'G',
   F: 'H',
   X: 'H',
-})).s("cleangtr").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.086, drive: 0.082, final: 0.078}, {G: 1.9, I: 2.75, S: 1.9})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").postgain(1)
+})).s("ot_clean").n(irand(3)).delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.031, drive: 0.029, final: 0.028}, {G: 1.9, I: 2.75, S: 1.9})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").postgain(1)
 
 pad: note(part({
   I: "<[[g#3,f4,c#4]] [[a3,f#4,d4]] [[g#3,f4,c#4]] [[f#4,d#5,b4]]>",
@@ -223,18 +244,18 @@ pad: note(part({
   C: 'H',
   F: 'H',
   X: 'H',
-})).s("triangle").lpf(1800).attack(.13).release(.31).gain(level({menu: 0.014, drive: 0.014, final: 0.013})).pan(0.61).postgain(1)
+})).s("ot_pad").gain(level({menu: 0.007, drive: 0.007, final: 0.006})).pan(0.61).postgain(1)
 
 rhodes: note(part({
   R: `<
-    [f4 ~ f#4 f4 d4 c#4 ~ d4]
-    [f#4 f4 d4 ~ c#4 a3 g#3 f#3]
-    [a3 b3 d4 c#4 a3 ~ g#3 f#3]
-    [f3 ~ d3 f3 g#3 f#3 f3 d3]
+    [f4@2 ~ f4 ~ c#4@2 ~, ~ ~ f#4 ~ d4 ~ ~ d4]
+    [f#4 ~ d4@2 ~ a3 ~ f#3, ~ f4 ~ ~ c#4 ~ g#3 ~]
+    [a3 ~ d4 ~ a3@2 ~ f#3, ~ b3 ~ c#4 ~ ~ g#3 ~]
+    [f3@2 ~ f3 ~ f#3 ~ d3, ~ d3 g#3 f3]
   >`,
   C: 'R',
   H2: 'R',
-})).s("gm_epiano1:1").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.102, drive: 0.098, final: 0.093}, {C: 0.8, H2: 0.7})).pan(0.69).postgain(1)
+})).s("ot_rhodes").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.041, drive: 0.039, final: 0.037}, {C: 0.8, H2: 0.7})).pan(0.69).postgain(1)
 
 flute: note(part({
   C: `<
@@ -244,16 +265,16 @@ flute: note(part({
     [f4@2 ~ f4 ~ f#4 ~ d4, ~ d4 g#4 f4]
   >`,
   H2: 'C',
-})).s("gm_flute:2").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.073, drive: 0.07, final: 0.066}, {H2: 0.9})).pan(0.32).postgain(1)
+})).s("ot_flute").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.029, drive: 0.028, final: 0.026}, {H2: 0.9})).pan(0.32).postgain(1)
 
 pizzicato: note(part({
   C: `<
-    [f4 ~ f#4 f4 d4 c#4 ~ d4]
-    [f#4 f4 d4 ~ c#4 a3 g#3 f#3]
-    [a3 b3 d4 c#4 a3 ~ g#3 f#3]
-    [f3 ~ d3 f3 g#3 f#3 f3 d3]
+    [f4@2 ~ f4 ~ c#4@2 ~, ~ ~ f#4 ~ d4 ~ ~ d4]
+    [f#4 ~ d4@2 ~ a3 ~ f#3, ~ f4 ~ ~ c#4 ~ g#3 ~]
+    [a3 ~ d4 ~ a3@2 ~ f#3, ~ b3 ~ c#4 ~ ~ g#3 ~]
+    [f3@2 ~ f3 ~ f#3 ~ d3, ~ d3 g#3 f3]
   >`,
-})).s("gm_pizzicato_strings:2").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.062, drive: 0.06, final: 0.056})).pan(0.69).postgain(1)
+})).s("ot_pizzicato").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.025, drive: 0.024, final: 0.023})).pan(0.69).postgain(1)
 
 fretless: note(part({
   G: `<
@@ -265,21 +286,21 @@ fretless: note(part({
   V: 'G',
   S: 'G',
   W: "<[~ ~ ~ c#1 ~ ~ ~ ~] [~ ~ ~ d1 ~ ~ ~ ~] [~ ~ ~ c#1 ~ ~ ~ ~]!2>",
-})).s("gm_fretless_bass:0").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.044, drive: 0.06, final: 0.073}, {W: 0.85})).velocity("[1 1 1 1 1 1 1.1 1 0.9 1 0.9 1 1 1 1 1]").postgain(1)
+})).s("ot_fretless").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.017, drive: 0.024, final: 0.029}, {W: 0.85})).velocity("[1 1 1 1 1 1 1.1 1 0.9 1 0.9 1 1 1 1 1]").postgain(1)
 
 slap: note(part({
-  G: "<[~ ~ ~ g#1 ~ ~ ~ ~] [d1 ~ ~ ~ ~ ~ ~ d1] [~ ~ ~ g#1 ~ ~ ~ ~] [~ ~ ~ b1 ~ ~ ~ ~]>",
+  G: "<[~ ~ ~ g#1 ~ ~ ~ ~] [d1@2 ~ ~ ~ ~ ~ d1] [~ ~ ~ g#1 ~ ~ ~ ~] [~ ~ ~ b1 ~ ~ ~ ~]>",
   V: 'G',
   S: 'G',
-  W: "<[c#1 ~@8 g#1 ~@6] [d1 ~@8 a1 ~@6] [c#1 ~@8 g#1 ~@6]!2>",
-})).s("gm_slap_bass_1:2").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.033, drive: 0.046, final: 0.056}, {G: 1.15, S: 1.15, V: 1.15})).postgain(1)
+  W: "<[c#1@3 ~@6 g#1@2 ~@5] [d1@3 ~@6 a1@2 ~@5] [c#1@3 ~@6 g#1@2 ~@5]!2>",
+})).s("ot_slap").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.013, drive: 0.018, final: 0.022}, {G: 1.15, S: 1.15, V: 1.15})).postgain(1)
 
 pop: note(part({
   G: "<~ [~ d2 ~ ~] [~ c#2] [~ f#2]>",
   V: 'G',
   S: 'G',
-  W: "<[~@4 c#2 ~@6 c#2 ~@4] [~@4 d2 ~@6 d2 ~@4] [~@4 c#2 ~@6 c#2 ~@4]!2>",
-})).s("gm_slap_bass_2:1").delay(0.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.023, drive: 0.031, final: 0.038}, {G: 1.15, S: 1.15, V: 1.15})).postgain(1)
+  W: "<[~@4 c#2 ~@6 c#2@2 ~@3] [~@4 d2 ~@6 d2@2 ~@3] [~@4 c#2 ~@6 c#2@2 ~@3]!2>",
+})).s("ot_pop").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.009, drive: 0.013, final: 0.015}, {G: 1.15, S: 1.15, V: 1.15})).postgain(1)
 
 riff: note(part({
   I: `<
@@ -317,7 +338,7 @@ riff: note(part({
   S: "<c#1 ~!3>",
   F: 'R',
   X: 'R',
-})).s("bassvi_palm").withHap(mute(1.67)).gain(level({menu: 0.44, drive: 0.885, final: 1}, {L: 0.65, S: 0.55, V: 0.75})).velocity("[1.15 1 1 1]*4").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").withHap(mute(1.67)).gain(level({menu: 0.18, drive: 0.362, final: 0.409}, {L: 0.65, S: 0.55, V: 0.75})).velocity("[1.15 1 1 1]*4").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 ring: note(part({
   G: "<[[f#1,c#1]] d1 c#1 b1>",
@@ -327,7 +348,7 @@ ring: note(part({
   S: "<[[c#1,f#1]] d1 c#1 b1>",
   F: 'L',
   X: 'L',
-})).s("bassvi_ring").withHap(mute(7)).gain(level({menu: 0.258, drive: 0.861, final: 1.02}, {G: 0.3, L: 0.65, S: 0.3})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_ring").withHap(mute(7)).gain(level({menu: 0.083, drive: 0.277, final: 0.329}, {G: 0.3, L: 0.65, S: 0.3})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 edge: note(part({
   I: `<
@@ -359,7 +380,7 @@ edge: note(part({
     [c#2 c#2 c#2 c#2 c#2 ~ c#1 c#2]
   >`,
   X: 'F',
-})).s("bassvi_palm").clip(1).release(.021).gain(level({menu: 0, drive: 0.054, final: 0.9}, {F: 0.75, H: 0.5, L: 0.65, V: 0.75, X: 0.75})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").gain(level({menu: 0, drive: 0.022, final: 0.368}, {F: 0.75, H: 0.5, L: 0.65, V: 0.75, X: 0.75})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 chug: note(part({
   S: "<c#1 ~!3>",
@@ -369,7 +390,7 @@ chug: note(part({
     [c#1 ~@2 c#1 c#1 ~ c#1 ~@2 c#1 c#1 ~ c#1 ~ c#1 ~]
     [c#1 c#1 ~ c#1 c#1 ~ c#1 c#1 ~ c#1 c#1 c#1 ~@4]
   >`,
-})).s("chug").clip(1).release(.024).gain(level({menu: 0.722, drive: 1.33, final: 2.01}, {S: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_dead").gain(level({menu: 0.287, drive: 0.53, final: 0.798}, {S: 0.5})).layer((x) => x.n(irand(6)).pan(.05), (x) => x.n(irand(6).add(2).mod(6)).pan(.95).nudge(.003)).postgain(1)
 
 bass: note(part({
   I: `<
@@ -412,204 +433,215 @@ bass: note(part({
   >`,
   F: 'L',
   X: 'L',
-})).s("synthbass").clip(1).release(.025).lpf(1300).gain(level({menu: 0.149, drive: 0.207, final: 0.208}, {W: 1.35})).velocity("[1.15 1 1 1 1 1 1 1 1.15 1 1 1 1.15 1 1 1]").postgain(1)
+})).s("ot_bass").lpf(1300).gain(level({menu: 0.106, drive: 0.146, final: 0.147}, {W: 1.35})).velocity("[1.15 1 1 1 1 1 1 1 1.15 1 1 1 1.15 1 1 1]").postgain(1)
 
 drums: s(part({
   I: `<
-    [powerkick ~ ~ powerkick [powerkick,powersnare] ~ ~ ~]
-    [powerkick ~ ~ powerkick [powersnare,powerkick] ~ ~ ~]
-    [powerkick ~@5 powerkick ~ [powerkick,powersnare] ~@4 powerkick ~@2]
-    [powerkick ~@2 powerkick ~ powerkick powerkick ~ [powersnare,powerkick] ~@2 powerkick powersnare tomhi [tommid,powerkick] tomlow]
+    [ot_kick ~ ~ ot_kick [ot_kick,ot_snare] ~ ~ ~]
+    [ot_kick ~ ~ ot_kick [ot_snare,ot_kick] ~ ~ ~]
+    [ot_kick ~@5 ot_kick ~ [ot_kick,ot_snare] ~@4 ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ~ ot_kick ot_kick ~ [ot_snare,ot_kick] ~@2 ot_kick ot_snare ot_tomhi [ot_tommid,ot_kick] ot_tomlow]
   >`,
   G: `<
-    [powerkick ~ ~ [hat,powerkick] [snare,powersnare] powerkick ~ [halfhat,powerkick]]
-    [powerkick ~ ~ [hat,powerkick] [powersnare,snare] powerkick ~ [halfhat,powerkick]]
-    [powerkick ~ ~ [hat,powerkick] [powersnare,snare] powerkick ~ [powerkick,halfhat]]
-    [powerkick ~ ~ [powerkick,hat] [powersnare,snare] powerkick ~ [powerkick,halfhat]]
+    [ot_kick ~ ~ [ot_hat,ot_kick] [ot_rimsnare,ot_snare] ot_kick ~ [ot_halfhat,ot_kick]]
+    [ot_kick ~ ~ [ot_hat,ot_kick] [ot_snare,ot_rimsnare] ot_kick ~ [ot_halfhat,ot_kick]]
+    [ot_kick ~ ~ [ot_hat,ot_kick] [ot_snare,ot_rimsnare] ot_kick ~ [ot_kick,ot_halfhat]]
+    [ot_kick ~ ~ [ot_kick,ot_hat] [ot_snare,ot_rimsnare] ot_kick ~ [ot_kick,ot_halfhat]]
   >`,
   V: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick powerkick ~@2 [powerkick,powersnare] ~@2 powerkick]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powersnare,powerkick] powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare powerkick powerkick ~ powerkick ~@2 powerkick powersnare tomhi [powerkick,tommid] tomlow]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ~@2 [ot_kick,ot_snare] ~@2 ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_snare,ot_kick] ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ot_kick ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_kick,ot_tommid] ot_tomlow]
   >`,
   A: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick powerkick ~@2 [powersnare,powerkick] ~@2 powerkick]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare powerkick powerkick ~ powerkick ~@2 powerkick powersnare tomhi [powerkick,tommid] tomlow]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ~@2 [ot_snare,ot_kick] ~@2 ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ot_kick ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_kick,ot_tommid] ot_tomlow]
   >`,
   H: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powersnare,powerkick] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick powerkick ~@2 [powersnare,powerkick] ~@2 powerkick]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare powerkick powerkick ~ powerkick ~@2 powerkick powersnare tomhi [tommid,powerkick] tomlow]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_snare,ot_kick] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ~@2 [ot_snare,ot_kick] ~@2 ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ot_kick ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_tommid,ot_kick] ot_tomlow]
   >`,
   L: `<
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick ~ powerkick ~ [powerkick,powersnare] ~ powerkick ~]!2
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick ~ powerkick ~ powersnare ~ powerkick ~]
-    [powerkick ~@2 powerkick [powersnare,powerkick] ~ powerkick ~ powerkick ~ powerkick ~ powersnare ~ powerkick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ [ot_kick,ot_snare] ~ ot_kick ~]!2
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick [ot_snare,ot_kick] ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ~ ot_kick ~]
   >`,
   R: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick powerkick powerkick snare powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~ powerkick powerkick [powerkick,powersnare] powerkick snare powerkick powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick powerkick]
-    [powerkick powerkick [powerkick,snare] ~ powersnare powerkick powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick]
-    [powerkick powerkick ~ powerkick [powerkick,powersnare] ~ powerkick powerkick powerkick powerkick powerkick snare [powerkick,powersnare] tomhi tommid [tomlow,powerkick]]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ot_kick ot_kick ot_rimsnare ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~ ot_kick ot_kick [ot_kick,ot_snare] ot_kick ot_rimsnare ot_kick ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ot_kick]
+    [ot_kick ot_kick [ot_kick,ot_rimsnare] ~ ot_snare ot_kick ot_kick ot_kick ot_kick ~ ot_kick ~ [ot_kick,ot_snare] ot_kick ot_kick ot_kick]
+    [ot_kick ot_kick ~ ot_kick [ot_kick,ot_snare] ~ ot_kick ot_kick ot_kick ot_kick ot_kick ot_rimsnare [ot_kick,ot_snare] ot_tomhi ot_tommid [ot_tomlow,ot_kick]]
   >`,
   C: 'R',
   S: `<
-    [powerkick ~ ~ [powerkick,hat] [powersnare,snare] powerkick ~ [powerkick,halfhat]]
-    [powerkick ~ ~ [hat,powerkick] [snare,powersnare] powerkick ~ [halfhat,powerkick]]
-    [powerkick ~ ~ [powerkick,hat] [powersnare,snare] powerkick ~ [halfhat,powerkick]]
-    [powerkick ~ ~ [powerkick,hat] [snare,powersnare] powerkick ~ [halfhat,powerkick]]
+    [ot_kick ~ ~ [ot_kick,ot_hat] [ot_snare,ot_rimsnare] ot_kick ~ [ot_kick,ot_halfhat]]
+    [ot_kick ~ ~ [ot_hat,ot_kick] [ot_rimsnare,ot_snare] ot_kick ~ [ot_halfhat,ot_kick]]
+    [ot_kick ~ ~ [ot_kick,ot_hat] [ot_snare,ot_rimsnare] ot_kick ~ [ot_halfhat,ot_kick]]
+    [ot_kick ~ ~ [ot_kick,ot_hat] [ot_rimsnare,ot_snare] ot_kick ~ [ot_halfhat,ot_kick]]
   >`,
   W: `<
-    [powerkick ~ ~ powerkick powersnare powerkick ~ ~]
-    [powerkick ~@2 powerkick ~@2 powerkick ~ powersnare ~ powerkick ~ powerkick ~ powerkick ~]
-    [powerkick ~@2 powerkick powerkick ~ powerkick ~ powersnare powerkick powerkick ~ powerkick ~ powerkick ~]
-    [powerkick powerkick ~ powerkick powerkick ~ powerkick powerkick powersnare [powerkick,tomhi] [powerkick,tommid] [powerkick,tomlow] ~@4]
+    [ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ~]
+    [ot_kick ~@2 ot_kick ~@2 ot_kick ~ ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_kick ~ ot_kick ~ ot_snare ot_kick ot_kick ~ ot_kick ~ ot_kick ~]
+    [ot_kick ot_kick ~ ot_kick ot_kick ~ ot_kick ot_kick ot_snare [ot_kick,ot_tomhi] [ot_kick,ot_tommid] [ot_kick,ot_tomlow] ~@4]
   >`,
   W3: `<
-    [powerkick ~ powerkick powerkick ~@2 powerkick powerkick powersnare ~ powerkick powerkick ~@2 powerkick ~]
-    [powerkick powerkick ~ powerkick powerkick ~ powerkick powerkick powersnare ~ powerkick powerkick powerkick ~ powerkick powerkick]
-    [powerkick powerkick ~ powerkick powerkick powerkick powerkick powerkick powersnare powerkick powerkick powerkick powerkick powerkick powerkick powerkick]
-    [powerkick powerkick powerkick powerkick powerkick powerkick powerkick powerkick [powersnare,powerkick] [tomhi,powerkick] [tommid,powerkick] [powerkick,tomlow] [powersnare,powerkick] snare [tomhi,powerkick] [tomlow,powerkick]]
+    [ot_kick ~ ot_kick ot_kick ~@2 ot_kick ot_kick ot_snare ~ ot_kick ot_kick ~@2 ot_kick ~]
+    [ot_kick ot_kick ~ ot_kick ot_kick ~ ot_kick ot_kick ot_snare ~ ot_kick ot_kick ot_kick ~ ot_kick ot_kick]
+    [ot_kick ot_kick ~ ot_kick ot_kick ot_kick ot_kick ot_kick ot_snare ot_kick ot_kick ot_kick ot_kick ot_kick ot_kick ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_kick ot_kick ot_kick ot_kick [ot_snare,ot_kick] [ot_tomhi,ot_kick] [ot_tommid,ot_kick] [ot_kick,ot_tomlow] [ot_snare,ot_kick] ot_rimsnare [ot_tomhi,ot_kick] [ot_tomlow,ot_kick]]
   >`,
   A2: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powersnare,powerkick] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick powerkick ~@2 [powerkick,powersnare] ~@2 powerkick]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare powerkick powerkick ~ powerkick ~@2 powerkick powersnare tomhi [tommid,powerkick] tomlow]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_snare,ot_kick] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ~@2 [ot_kick,ot_snare] ~@2 ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ot_kick ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_tommid,ot_kick] ot_tomlow]
   >`,
   H2: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick ~ powerkick powerkick ~@2 [powerkick,powersnare] ~@2 powerkick]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick ~@2]
-    [powerkick ~@2 powerkick powersnare powerkick powerkick ~ powerkick ~@2 powerkick powersnare tomhi [tommid,powerkick] tomlow]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ~@2 [ot_kick,ot_snare] ~@2 ot_kick]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ot_kick ~@2]
+    [ot_kick ~@2 ot_kick ot_snare ot_kick ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_tommid,ot_kick] ot_tomlow]
   >`,
   F: `<
-    [powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick powerkick powerkick snare powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~ powerkick powerkick [powerkick,powersnare] powerkick snare powerkick powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick powerkick]
-    [powerkick powerkick [powerkick,snare] ~ [powerkick,powersnare] powerkick powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick]
-    [powerkick powerkick ~ powerkick [powerkick,powersnare] ~ powerkick powerkick powerkick powerkick powerkick snare [powerkick,powersnare] tomhi tommid [tomlow,powerkick]]
+    [ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ot_kick ot_kick ot_rimsnare ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~ ot_kick ot_kick [ot_kick,ot_snare] ot_kick ot_rimsnare ot_kick ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ot_kick]
+    [ot_kick ot_kick [ot_kick,ot_rimsnare] ~ [ot_kick,ot_snare] ot_kick ot_kick ot_kick ot_kick ~ ot_kick ~ [ot_kick,ot_snare] ot_kick ot_kick ot_kick]
+    [ot_kick ot_kick ~ ot_kick [ot_kick,ot_snare] ~ ot_kick ot_kick ot_kick ot_kick ot_kick ot_rimsnare [ot_kick,ot_snare] ot_tomhi ot_tommid [ot_tomlow,ot_kick]]
   >`,
   X: `<
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick [powerkick,powersnare] ~ powerkick ~]
-    [powerkick ~@2 powerkick powersnare ~ powerkick powerkick powerkick ~@3 [powerkick,powersnare] ~ powerkick ~]
-    [powerkick powerkick powerkick powerkick powersnare ~ powerkick ~ powerkick powerkick powerkick powerkick powersnare ~ powerkick ~]
-    [powerkick ~ powerkick powerkick [powerkick,powersnare] ~ powerkick ~ powerkick ~@2 powerkick powersnare tomhi [powerkick,tommid] [tomlow,powerkick]]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ~@2 ot_kick ot_snare ~ ot_kick ot_kick ot_kick ~@3 [ot_kick,ot_snare] ~ ot_kick ~]
+    [ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ot_kick ot_kick ot_kick ot_snare ~ ot_kick ~]
+    [ot_kick ~ ot_kick ot_kick [ot_kick,ot_snare] ~ ot_kick ~ ot_kick ~@2 ot_kick ot_snare ot_tomhi [ot_kick,ot_tommid] [ot_tomlow,ot_kick]]
   >`,
-})).gain(level({menu: 0.175, drive: 0.705, final: 0.77}, {G: 0.8, S: 0.8, W2: 0.9, W3: 0.85})).fmap(byDrum({halfhat: 0.16, hat: 0.19, powerkick: 1, powersnare: 1.18, snare: 0.34, tomhi: 0.65, tomlow: 0.9, tommid: 0.8})).velocity("[1.25 1 1 1 1 0.9 1 0.8 1.25 1 1 1 1 1 1 1]").postgain(1)
+})).gain(level({menu: 0.034, drive: 0.138, final: 0.151}, {G: 0.8, S: 0.8, W2: 0.9, W3: 0.85})).fmap(byDrum({ot_halfhat: 0.16, ot_hat: 0.19, ot_kick: 1, ot_rimsnare: 0.34, ot_snare: 1.18, ot_tomhi: 0.65, ot_tomlow: 0.9, ot_tommid: 0.8})).velocity("[1.25 1 1 1 1 0.9 1 0.8 1.25 1 1 1 1 1 1 1]").postgain(1)
 
 cymbals: s(part({
-  I: "<[hat hat hat halfhat hat hat hat halfhat]!3 [hat hat hat halfhat hat hat hat [halfhat,crash2]]>",
-  G: "<[ridebell ride ~ ~] [~ ride ~ ~]!3>",
+  I: `<
+    [ot_hat ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat ot_halfhat]!3
+    [ot_hat ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat [ot_halfhat,ot_crash2]]
+  >`,
+  G: "<[ot_bell ot_ride ~ ~] [~ ot_ride ~ ~]!3>",
   V: `<
-    [~ hat hat halfhat hat hat hat halfhat]
-    [hat hat hat halfhat hat hat hat halfhat]!2
-    [hat hat hat halfhat hat hat hat [crash2,halfhat]]
+    [~ ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat ot_halfhat]
+    [ot_hat ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat ot_halfhat]!2
+    [ot_hat ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat [ot_crash2,ot_halfhat]]
   >`,
   A: `<
-    [[crash,ride] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!2
-    [ride ride ride halfhat ride ride ride [halfhat,crash2]]
+    [[ot_crash,ot_ride] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!2
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride [ot_halfhat,ot_crash2]]
   >`,
   H: `<
-    [[ride,crash] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!2
-    [ride ride ride halfhat ride ride ride [halfhat,crash2]]
+    [[ot_ride,ot_crash] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!2
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride [ot_halfhat,ot_crash2]]
   >`,
-  L: "<[[crash,hat,ride] hat hat hat hat hat hat hat] hat*8!3>",
+  L: "<[[ot_crash,ot_hat,ot_ride] ot_hat ot_hat ot_hat ot_hat ot_hat ot_hat ot_hat] ot_hat*8!3>",
   R: `<
-    [[crash,ride] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!3
+    [[ot_crash,ot_ride] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!3
   >`,
   C: 'R',
-  S: "<[china ride ~ ~] [~ ride ~ ~]!3>",
-  W: "<ride*4!2 ride*8 [ride ride ride ride ride ride ~ ~]>",
-  W2: "<[[ride,china] ride ride ride ride ride ride ride] ride*8!2 [ride ride ride ride ride ride ~ ~]>",
-  W3: "<[[crash,ride] ride ride ride ride ride ride ride] ride*8!2 [ride ride ride ride ride ride ~ ~]>",
+  S: "<[ot_china ot_ride ~ ~] [~ ot_ride ~ ~]!3>",
+  W: "<ot_ride*4!2 ot_ride*8 [ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride ~ ~]>",
+  W2: `<
+    [[ot_ride,ot_china] ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride]
+    ot_ride*8!2
+    [ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride ~ ~]
+  >`,
+  W3: `<
+    [[ot_crash,ot_ride] ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride]
+    ot_ride*8!2
+    [ot_ride ot_ride ot_ride ot_ride ot_ride ot_ride ~ ~]
+  >`,
   A2: `<
-    [crash ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!2
-    [ride ride ride halfhat ride ride ride [crash2,halfhat]]
+    [ot_crash ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!2
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride [ot_crash2,ot_halfhat]]
   >`,
   H2: `<
-    [[ride,crash] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!2
-    [ride ride ride halfhat ride ride ride [crash2,halfhat]]
+    [[ot_ride,ot_crash] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!2
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride [ot_crash2,ot_halfhat]]
   >`,
   F: `<
-    [[ride,crash] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!3
+    [[ot_ride,ot_crash] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!3
   >`,
   X: `<
-    [[crash,ride] ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]!2
-    [ride ride ride halfhat ride ride ride [crash2,halfhat]]
+    [[ot_crash,ot_ride] ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride ot_halfhat]!2
+    [ot_ride ot_ride ot_ride ot_halfhat ot_ride ot_ride ot_ride [ot_crash2,ot_halfhat]]
   >`,
-})).gain(level({menu: 0, drive: 0.082, final: 0.093}, {G: 0.85, I: 1.1, S: 0.85})).fmap(byDrum({china: 1.84, crash: 1.37, crash2: 0.98, halfhat: 0.64, hat: 0.81, ride: 1, ridebell: 1.51})).velocity("[1.1 1 0.7 1 1.1 1 1 1]*2").pan(0.33).postgain(1)
+})).gain(level({menu: 0, drive: 0.016, final: 0.018}, {G: 0.85, I: 1.1, S: 0.85})).fmap(byDrum({ot_bell: 1.51, ot_china: 1.84, ot_crash: 1.37, ot_crash2: 0.98, ot_halfhat: 0.64, ot_hat: 0.81, ot_ride: 1})).velocity("[1.1 1 0.7 1 1.1 1 1 1]*2").pan(0.33).postgain(1)
 
 blast: s(part({
   I: `<
-    [~ halfhat halfhat halfhat]
-    [crash2 halfhat halfhat halfhat]
-    [crash2 powerkick powerkick powerkick [halfhat,powerkick] powerkick ~ powerkick halfhat powerkick powerkick powerkick [powerkick,halfhat] ~ powerkick powerkick]
-    [crash2 powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick halfhat powerkick powerkick ~ [halfhat,powerkick] powerkick ~ powerkick]
+    [~ ot_halfhat ot_halfhat ot_halfhat]
+    [ot_crash2 ot_halfhat ot_halfhat ot_halfhat]
+    [ot_crash2 ot_kick ot_kick ot_kick [ot_halfhat,ot_kick] ot_kick ~ ot_kick ot_halfhat ot_kick ot_kick ot_kick [ot_kick,ot_halfhat] ~ ot_kick ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_halfhat,ot_kick] ~@2 ot_kick ot_halfhat ot_kick ot_kick ~ [ot_halfhat,ot_kick] ot_kick ~ ot_kick]
   >`,
-  G: "~ ridebell ~ ridebell ~ ridebell ~ ridebell",
+  G: "~ ot_bell ~ ot_bell ~ ot_bell ~ ot_bell",
   V: `<
-    [~@4 [powerkick,halfhat] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
-    [crash2 powerkick powerkick ~ [powerkick,halfhat] powerkick ~ powerkick halfhat ~ powerkick powerkick halfhat powerkick powerkick ~]
-    [crash2 ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powerkick,powersnare] powerkick]
-    [crash2 powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick halfhat powerkick powerkick ~ [powerkick,halfhat] powerkick ~ powerkick]
+    [~@4 [ot_kick,ot_halfhat] ot_kick ~ ot_kick ot_halfhat ~@3 ot_halfhat ot_kick ~ ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_kick,ot_halfhat] ot_kick ~ ot_kick ot_halfhat ~ ot_kick ot_kick ot_halfhat ot_kick ot_kick ~]
+    [ot_crash2 ~ ot_snare ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ~ [ot_kick,ot_snare] ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_halfhat,ot_kick] ~@2 ot_kick ot_halfhat ot_kick ot_kick ~ [ot_kick,ot_halfhat] ot_kick ~ ot_kick]
   >`,
   A: `<
-    [crash2 ~@3 [halfhat,powerkick] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
-    [crash2 powerkick powerkick ~ [powerkick,halfhat] powerkick ~ powerkick halfhat ~ powerkick powerkick halfhat powerkick powerkick ~]
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powerkick,powersnare] powerkick]
-    [crash2 powerkick powerkick ~ [powerkick,halfhat] ~@2 powerkick halfhat powerkick powerkick ~ [powerkick,halfhat] powerkick ~ powerkick]
+    [ot_crash2 ~@3 [ot_halfhat,ot_kick] ot_kick ~ ot_kick ot_halfhat ~@3 ot_halfhat ot_kick ~ ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_kick,ot_halfhat] ot_kick ~ ot_kick ot_halfhat ~ ot_kick ot_kick ot_halfhat ot_kick ot_kick ~]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ~ [ot_kick,ot_snare] ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_kick,ot_halfhat] ~@2 ot_kick ot_halfhat ot_kick ot_kick ~ [ot_kick,ot_halfhat] ot_kick ~ ot_kick]
   >`,
   H: `<
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat powerkick powersnare powerkick]
-    [crash2 powerkick [powersnare,powerkick] ~ [halfhat,powerkick] powerkick powersnare powerkick halfhat ~ [powerkick,powersnare] powerkick halfhat powerkick [powersnare,powerkick] ~]
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powerkick,powersnare] powerkick]
-    [crash2 powerkick [powersnare,powerkick] ~ [halfhat,powerkick] ~ powersnare powerkick halfhat powerkick [powerkick,powersnare] ~ [powerkick,halfhat] powerkick powersnare powerkick]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ot_kick ot_snare ot_kick]
+    [ot_crash2 ot_kick [ot_snare,ot_kick] ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick ot_halfhat ~ [ot_kick,ot_snare] ot_kick ot_halfhat ot_kick [ot_snare,ot_kick] ~]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ~ [ot_kick,ot_snare] ot_kick]
+    [ot_crash2 ot_kick [ot_snare,ot_kick] ~ [ot_halfhat,ot_kick] ~ ot_snare ot_kick ot_halfhat ot_kick [ot_kick,ot_snare] ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick]
   >`,
-  L: "<crash2 ~!3>",
+  L: "<ot_crash2 ~!3>",
   R: `<
-    [ridebell powerkick powerkick powerkick ridebell ~ powerkick powerkick ridebell ~ powerkick powerkick ridebell ~ powerkick ~]
-    [ridebell ~ powerkick powerkick ridebell powerkick ~ powerkick ridebell powerkick powerkick powerkick ridebell ~ powerkick powerkick]
-    [ridebell powerkick powerkick ~ ridebell powerkick powerkick powerkick ridebell ~ powerkick ~ ridebell powerkick powerkick powerkick]
-    [ridebell powerkick ~ powerkick ridebell ~ powerkick powerkick ridebell powerkick powerkick ~ ridebell ~@2 powerkick]
+    [ot_bell ot_kick ot_kick ot_kick ot_bell ~ ot_kick ot_kick ot_bell ~ ot_kick ot_kick ot_bell ~ ot_kick ~]
+    [ot_bell ~ ot_kick ot_kick ot_bell ot_kick ~ ot_kick ot_bell ot_kick ot_kick ot_kick ot_bell ~ ot_kick ot_kick]
+    [ot_bell ot_kick ot_kick ~ ot_bell ot_kick ot_kick ot_kick ot_bell ~ ot_kick ~ ot_bell ot_kick ot_kick ot_kick]
+    [ot_bell ot_kick ~ ot_kick ot_bell ~ ot_kick ot_kick ot_bell ot_kick ot_kick ~ ot_bell ~@2 ot_kick]
   >`,
   C: 'R',
   S: 'G',
   W: `<
-    tomlow*4!2
-    [tomlow tommid tomlow tommid tomlow tommid tomlow tommid]
-    [tomlow tommid tomlow tommid tomlow tommid ~ ~]
+    ot_tomlow*4!2
+    [ot_tomlow ot_tommid ot_tomlow ot_tommid ot_tomlow ot_tommid ot_tomlow ot_tommid]
+    [ot_tomlow ot_tommid ot_tomlow ot_tommid ot_tomlow ot_tommid ~ ~]
   >`,
   A2: `<
-    [~@4 [powerkick,halfhat] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
-    [crash2 powerkick powerkick ~ [halfhat,powerkick] powerkick ~ powerkick halfhat ~ powerkick powerkick halfhat powerkick powerkick ~]
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powersnare,powerkick] powerkick]
-    [crash2 powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick halfhat powerkick powerkick ~ [powerkick,halfhat] powerkick ~ powerkick]
+    [~@4 [ot_kick,ot_halfhat] ot_kick ~ ot_kick ot_halfhat ~@3 ot_halfhat ot_kick ~ ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_halfhat,ot_kick] ot_kick ~ ot_kick ot_halfhat ~ ot_kick ot_kick ot_halfhat ot_kick ot_kick ~]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ~ [ot_snare,ot_kick] ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_halfhat,ot_kick] ~@2 ot_kick ot_halfhat ot_kick ot_kick ~ [ot_kick,ot_halfhat] ot_kick ~ ot_kick]
   >`,
   H2: `<
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat powerkick powersnare powerkick]
-    [crash2 powerkick [powerkick,powersnare] ~ [halfhat,powerkick] powerkick powersnare powerkick halfhat ~ [powersnare,powerkick] powerkick halfhat powerkick [powerkick,powersnare] ~]
-    [crash2 ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powersnare,powerkick] powerkick]
-    [crash2 powerkick [powersnare,powerkick] ~ [halfhat,powerkick] ~ powersnare powerkick halfhat powerkick [powerkick,powersnare] ~ [halfhat,powerkick] powerkick powersnare powerkick]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ot_kick ot_snare ot_kick]
+    [ot_crash2 ot_kick [ot_kick,ot_snare] ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick ot_halfhat ~ [ot_snare,ot_kick] ot_kick ot_halfhat ot_kick [ot_kick,ot_snare] ~]
+    [ot_crash2 ~ ot_snare ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ ot_halfhat ~ [ot_snare,ot_kick] ot_kick]
+    [ot_crash2 ot_kick [ot_snare,ot_kick] ~ [ot_halfhat,ot_kick] ~ ot_snare ot_kick ot_halfhat ot_kick [ot_kick,ot_snare] ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick]
   >`,
   F: 'R',
   X: `<
-    [~@4 [powerkick,halfhat] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
-    [crash2 powerkick powerkick ~ [halfhat,powerkick] powerkick ~@2 halfhat powerkick powerkick powerkick halfhat powerkick ~ powerkick]
-    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
-    [crash2 powerkick ~@2 halfhat powerkick ~ powerkick halfhat powerkick powerkick ~ [halfhat,powerkick] powerkick ~@2]
+    [~@4 [ot_kick,ot_halfhat] ot_kick ~ ot_kick ot_halfhat ~@3 ot_halfhat ot_kick ~ ot_kick]
+    [ot_crash2 ot_kick ot_kick ~ [ot_halfhat,ot_kick] ot_kick ~@2 ot_halfhat ot_kick ot_kick ot_kick ot_halfhat ot_kick ~ ot_kick]
+    [ot_crash2 ~ ot_snare ~ [ot_kick,ot_halfhat] ot_kick ot_snare ot_kick ot_halfhat ~ ot_snare ~ [ot_halfhat,ot_kick] ot_kick ot_snare ot_kick]
+    [ot_crash2 ot_kick ~@2 ot_halfhat ot_kick ~ ot_kick ot_halfhat ot_kick ot_kick ~ [ot_halfhat,ot_kick] ot_kick ~@2]
   >`,
-})).gain(level({menu: 0, drive: 0, final: 0.841}, {C: 0.4, F: 0.45, G: 0.8, R: 0.45, S: 0.85})).fmap(byDrum({crash2: 0.16, halfhat: 0.16, powerkick: 1, powersnare: 0.87, ridebell: 0.19, tomlow: 0.54, tommid: 0.53})).velocity("[1 1 1 0.75 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.58).postgain(1)
+})).gain(level({menu: 0, drive: 0, final: 0.165}, {C: 0.4, F: 0.45, G: 0.8, R: 0.45, S: 0.85})).fmap(byDrum({ot_bell: 0.19, ot_crash2: 0.16, ot_halfhat: 0.16, ot_kick: 1, ot_snare: 0.87, ot_tomlow: 0.54, ot_tommid: 0.53})).velocity("[1 1 1 0.75 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.58).postgain(1)
 
 air: s(part({
   I: "<~!3 [~ ~ ~ ~ ~ swell156 ~ ~]>",

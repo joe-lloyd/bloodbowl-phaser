@@ -29,5 +29,5 @@ python3 generate.py /tmp/0.json ../../music/strudel
 - `iron.py` writes Iron Drive's notes from its score.
 - `samples.py` exports the composer's recordings as the Strudel sample folder.
 - `generate.py` writes the songs. `layout.py` groups notes into lanes by the
-  composer line that played them, and `sounds.py` holds each lane's Strudel
-  sound.
+  composer line that played them. `pack.py` gives the Overtime songs' lanes
+  their Overtime pack sounds, and `sounds.py` holds Iron Drive's.
