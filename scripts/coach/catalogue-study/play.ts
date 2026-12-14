@@ -47,6 +47,7 @@ export interface StudySides {
   teams?: [Team, Team];
   coaches?: [Coach, Coach];
   shops?: [Shopper, Shopper];
+  trace?: boolean;
 }
 
 export function withInducementFlag<Job extends StudyJob>(
@@ -191,19 +192,21 @@ export async function playStudyGame(
   const recording = withLeadingSteps(played, bought);
   const observed = { ...telemetry.snapshot(), ...choices(played) };
 
-  mkdirSync(path.join(out, "traces"), { recursive: true });
-  writeFileSync(
-    path.join(out, "traces", `${job.id}.json.gz`),
-    gzipSync(
-      JSON.stringify({
-        job,
-        initial,
-        recording,
-        observations: observed,
-        observationVersion: 2,
-      })
-    )
-  );
+  if (sides.trace !== false) {
+    mkdirSync(path.join(out, "traces"), { recursive: true });
+    writeFileSync(
+      path.join(out, "traces", `${job.id}.json.gz`),
+      gzipSync(
+        JSON.stringify({
+          job,
+          initial,
+          recording,
+          observations: observed,
+          observationVersion: 2,
+        })
+      )
+    );
+  }
   return {
     ...job,
     ...observed,

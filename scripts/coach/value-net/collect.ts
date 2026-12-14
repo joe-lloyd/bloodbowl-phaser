@@ -184,9 +184,16 @@ const newShard = ({ out, gameType, rootsEvery }: Settings, seed: number): Shard 
   rootsEvery,
 });
 
+const inventories = new Map<GameType, ReturnType<typeof labInventory>>();
+function inventoryFor(gameType: GameType): ReturnType<typeof labInventory> {
+  let found = inventories.get(gameType);
+  if (!found) inventories.set(gameType, (found = labInventory(gameType)));
+  return found;
+}
+
 async function playPair(settings: Settings, gameType: GameType, seed: number): Promise<void> {
   const pick = createCoachRng(seed);
-  const variants = labInventory(gameType);
+  const variants = inventoryFor(gameType);
   const teams = [pick.pick(variants), pick.pick(variants)].map((v, i) =>
     stabilizeIds(structuredClone(v.team), `team${String(i + 1)}`)
   );

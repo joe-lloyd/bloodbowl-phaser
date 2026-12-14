@@ -383,6 +383,14 @@ function forcedKickoff(
   };
 }
 
+function withoutRefused(
+  candidates: Candidate[],
+  refused: ReadonlySet<string>
+): Candidate[] {
+  if (refused.size === 0) return candidates;
+  return candidates.filter((c) => !refused.has(JSON.stringify(c.commands)));
+}
+
 function ranOutOfBudget(final: GameSnapshot, findings: Finding[]): boolean {
   return (
     final.phase !== GamePhase.GAME_OVER &&
@@ -444,9 +452,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     const forced = forcedKickoff(point, spec.kickingTeamId);
     const candidates = forced
       ? [forced]
-      : point.candidates.filter(
-          (c) => !refused.has(JSON.stringify(c.commands))
-        );
+      : withoutRefused(point.candidates, refused);
     if (candidates.length === 0) {
       report(
         "no-candidates",
