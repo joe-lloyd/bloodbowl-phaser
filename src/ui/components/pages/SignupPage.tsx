@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useId } from "react";
+import { useHashTab } from "../../hooks/useHashTab";
 import { Link } from "react-router-dom";
 import type { CompetitionDoc } from "../../../competition/types";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
@@ -41,8 +42,8 @@ function SignupRules({ competition }: { competition: CompetitionDoc }) {
 
 export function SignupPage({ competition, uid, error, setCompetition, setError, back }: SignupPageProps) {
   const id = useId();
-  const [tab, setTab] = useState<Tab>("Sign-ups");
   const tabs = TABS.filter((label) => label !== TEAMS || competition.type === "league");
+  const [tab, setTab] = useHashTab<Tab>(tabs, "Sign-ups");
   return (
     <PageShell className="mn-library mn-signup">
       <LibraryHeader title={competition.name}>

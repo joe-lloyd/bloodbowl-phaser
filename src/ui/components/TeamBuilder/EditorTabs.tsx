@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId } from "react";
 import type { Team } from "../../../types/Team";
 import { captainVacancyCandidates } from "../../../game/rules/teamCaptain";
 import { isDraftTeam } from "../../../game/rules/teamLifecycle";
@@ -9,10 +9,10 @@ import { SquadGrid } from "../club/SquadGrid";
 import { TeamCompetitionBanner } from "../competition/TeamCompetitionBanner";
 import { TeamArt } from "../menu/TeamCard";
 import { TeamCareer } from "./TeamCareer";
+import { useHashTab } from "../../hooks/useHashTab";
+import { EDITOR_TABS, type EditorTab } from "./editorTabIds";
 import "./editor.css";
 
-const TABS = ["Players", "Hire", "Staff", "Details", "Squads", "Career"] as const;
-type Tab = (typeof TABS)[number];
 
 interface Props {
   initial: "Hire" | "Players";
@@ -32,8 +32,8 @@ interface Props {
 export function EditorTabs(props: Props) {
   const { team, stats, violations } = props;
   const tabId = useId();
-  const [tab, setTab] = useState<Tab>(props.initial);
-  const tabs = TABS.filter((id) => id !== "Squads" || team.club);
+  const tabs = EDITOR_TABS.filter((id) => id !== "Squads" || team.club);
+  const [tab, setTab] = useHashTab<EditorTab>(tabs, props.initial);
   const panels = {
     Hire: props.hire,
     Staff: props.staff,
@@ -43,7 +43,7 @@ export function EditorTabs(props: Props) {
   };
   return (
     <>
-      <HudTabs<Tab>
+      <HudTabs<EditorTab>
         label="Team editor"
         idBase={tabId}
         tabs={tabs.map((id) => ({ id, label: id }))}

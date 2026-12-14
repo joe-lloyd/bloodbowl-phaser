@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useHashTab } from "../../hooks/useHashTab";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { loadTeams } from "../../../game/managers/TeamManager";
 import { appearanceOf } from "../../../game/names/playerIdentity";
@@ -71,7 +72,7 @@ export function PlayerPage() {
 function PlayerSheet(props: PlayerProps) {
   const { player } = props;
   const id = useId();
-  const [tab, setTab] = useState<Tab>(player.pendingAdvancementRoll || mustAdvance(player) ? "Development" : "Profile");
+  const [tab, setTab] = useHashTab<Tab>(TABS, player.pendingAdvancementRoll || mustAdvance(player) ? "Development" : "Profile");
   return (
     <>
       <HudTabs<Tab>
