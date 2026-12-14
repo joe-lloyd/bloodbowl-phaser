@@ -1,0 +1,970 @@
+{
+ "0": {
+  "name": "Red Card Requiem",
+  "slug": "red-card-requiem",
+  "bpm": 168,
+  "flats": true,
+  "form": "IAVBCHTGAWDDCBFX",
+  "parts": "fourth/parts",
+  "editions": [
+   {
+    "name": "revision",
+    "module": "revision.recut",
+    "player": "Take",
+    "method": "requiem",
+    "regions": [
+     [
+      40,
+      48
+     ]
+    ]
+   },
+   {
+    "name": "third",
+    "module": "third.score",
+    "player": "Session",
+    "method": "requiem",
+    "regions": [
+     [
+      40,
+      52
+     ],
+     [
+      56,
+      60
+     ]
+    ]
+   },
+   {
+    "name": "fourth",
+    "module": "fourth.session",
+    "player": "Recording",
+    "method": "requiem",
+    "regions": [
+     [
+      40,
+      48
+     ]
+    ]
+   }
+  ],
+  "weights": {}
+ },
+ "2": {
+  "name": "Mirage Engine",
+  "slug": "mirage-engine",
+  "bpm": 156,
+  "flats": false,
+  "form": "IGVAHLRCSWWWAHFX",
+  "parts": "eighth/parts",
+  "weights": {
+   "guest": {
+    "scale": 1.045
+   }
+  },
+  "feature": [
+   0.144,
+   0.109,
+   0.045
+  ],
+  "editions": [
+   {
+    "name": "revision",
+    "module": "revision.recut",
+    "player": "Take",
+    "method": "mirage",
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     9,
+     10,
+     8,
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   {
+    "name": "third",
+    "module": "third.score",
+    "player": "Session",
+    "method": "mirage",
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 0,
+      "to": 64,
+      "factor": 0
+     },
+     {
+      "op": "copy",
+      "from": 28,
+      "to": 32,
+      "dest": 20,
+      "factor": 1
+     },
+     {
+      "op": "copy",
+      "from": 28,
+      "to": 32,
+      "dest": 24,
+      "factor": 1
+     }
+    ]
+   },
+   {
+    "name": "fourth",
+    "module": "fourth.session",
+    "player": "Recording",
+    "method": "mirage",
+    "regions": [
+     [
+      4,
+      12
+     ],
+     [
+      16,
+      20
+     ],
+     [
+      32,
+      48
+     ],
+     [
+      52,
+      56
+     ]
+    ]
+   },
+   {
+    "name": "fifth",
+    "module": "fifth.session",
+    "player": "Fifth",
+    "method": "mirage",
+    "regions": [
+     [
+      40,
+      48
+     ]
+    ]
+   },
+   {
+    "name": "sixth",
+    "module": "sixth.session",
+    "player": "Sixth",
+    "method": "mirage",
+    "regions": [
+     [
+      40,
+      48
+     ]
+    ],
+    "before": [
+     {
+      "op": "restore",
+      "edition": "fourth",
+      "from": 40,
+      "to": 48,
+      "buses": [
+       "chip",
+       "clean",
+       "guest",
+       "pulse",
+       "guitar",
+       "bass",
+       "kit",
+       "cym",
+       "lead",
+       "blast",
+       "edge",
+       "scream",
+       "air"
+      ]
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 40,
+      "to": 48,
+      "factor": 0
+     }
+    ]
+   },
+   {
+    "name": "seventh",
+    "module": "seventh.session",
+    "player": "Mirage",
+    "method": "perform",
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "lead",
+       "scream"
+      ],
+      "from": 0,
+      "to": 64,
+      "factor": 0
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 40,
+      "to": 48,
+      "factor": 0
+     }
+    ],
+    "after": [
+     {
+      "op": "copy",
+      "buses": [
+       "lead",
+       "scream"
+      ],
+      "from": 28,
+      "to": 32,
+      "dest": 20,
+      "factor": 0.12
+     },
+     {
+      "op": "copy",
+      "buses": [
+       "lead",
+       "scream"
+      ],
+      "from": 28,
+      "to": 32,
+      "dest": 24,
+      "factor": 0.46
+     }
+    ],
+    "master": [
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 36,
+      "to": 40,
+      "factor": 1.1
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 40,
+      "to": 48.75,
+      "factor": 1.47
+     }
+    ]
+   },
+   {
+    "name": "eighth",
+    "module": "eighth.session",
+    "player": "Build",
+    "args": [],
+    "method": "extend",
+    "regions": [
+     [
+      36,
+      50
+     ]
+    ],
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "chip",
+       "clean",
+       "pulse",
+       "guitar",
+       "bass",
+       "kit",
+       "cym",
+       "blast",
+       "edge",
+       "air",
+       "feature"
+      ],
+      "from": 40,
+      "to": 48,
+      "factor": 0
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 40,
+      "to": 49,
+      "factor": 0
+     }
+    ],
+    "master": [
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 36,
+      "to": 48,
+      "factor": 1.21
+     }
+    ]
+   }
+  ]
+ },
+ "3": {
+  "name": "Pinball Wizardry",
+  "slug": "pinball-wizardry",
+  "bpm": 168,
+  "flats": false,
+  "form": "AICPMMKUGPYHCFNX",
+  "parts": "sixth/parts",
+  "preload": [
+   "sixth.session"
+  ],
+  "weights": {
+   "blast": [
+    0,
+    0,
+    0.39
+   ],
+   "cym": [
+    0,
+    0.166,
+    0
+   ],
+   "bass": [
+    0,
+    0.285,
+    0
+   ],
+   "pulse": [
+    0.68,
+    0,
+    0
+   ],
+   "guest": [
+    0.398,
+    0.128,
+    0.071
+   ]
+  },
+  "feature": [
+   0.224,
+   0.17,
+   0.074
+  ],
+  "blend": [
+   0.89,
+   0.76,
+   0.31
+  ],
+  "editions": [
+   {
+    "name": "revision",
+    "module": "revision.recut",
+    "player": "Take",
+    "method": "pinball",
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     10,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     12,
+     13,
+     14,
+     11,
+     15
+    ]
+   },
+   {
+    "name": "third",
+    "module": "third.score",
+    "player": "Session",
+    "method": "pinball",
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "kit",
+       "blast",
+       "cym",
+       "pulse"
+      ],
+      "from": 0,
+      "to": 64,
+      "factor": 0
+     }
+    ]
+   },
+   {
+    "name": "fourth",
+    "module": "fourth.session",
+    "player": "Recording",
+    "method": "pinball",
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "guest"
+      ],
+      "from": 0,
+      "to": 64,
+      "factor": 0
+     }
+    ]
+   },
+   {
+    "name": "fifth",
+    "module": "fifth.session",
+    "player": "Fifth",
+    "method": "pinball",
+    "before": [
+     {
+      "op": "scale",
+      "buses": [
+       "guitar",
+       "bass"
+      ],
+      "from": 4,
+      "to": 6,
+      "factor": 2.174
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 0,
+      "to": 64,
+      "factor": 0
+     }
+    ]
+   }
+  ]
+ },
+ "4": {
+  "name": "Cathedral End",
+  "slug": "cathedral-end",
+  "bpm": 132,
+  "flats": false,
+  "form": "IGABHVTCEWDDZBCX",
+  "parts": "sixth/parts",
+  "weights": {
+   "guest": {
+    "scale": 0.398
+   },
+   "lead": {
+    "scale": 0.83
+   }
+  },
+  "feature": [
+   0.12,
+   0.185,
+   0.092
+  ],
+  "editions": [
+   {
+    "name": "revision",
+    "module": "revision.recut",
+    "player": "Take",
+    "method": "cathedral"
+   },
+   {
+    "name": "third",
+    "module": "third.score",
+    "player": "Session",
+    "method": "cathedral",
+    "regions": [
+     [
+      30,
+      32
+     ],
+     [
+      40,
+      52
+     ],
+     [
+      56,
+      60
+     ]
+    ],
+    "before": [
+     {
+      "op": "fade",
+      "buses": [
+       "chip",
+       "lead",
+       "scream",
+       "guest",
+       "cym",
+       "bass",
+       "guitar",
+       "edge",
+       "kit",
+       "air",
+       "pulse"
+      ],
+      "from": 30,
+      "to": 32,
+      "curve": [
+       [
+        0,
+        1
+       ],
+       [
+        0.33,
+        0.93
+       ],
+       [
+        0.72,
+        0.36
+       ],
+       [
+        0.95,
+        0.065
+       ],
+       [
+        1,
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "name": "fourth",
+    "module": "fourth.session",
+    "player": "Recording",
+    "method": "cathedral",
+    "regions": [
+     [
+      30,
+      36
+     ],
+     [
+      46,
+      52
+     ]
+    ],
+    "before": [
+     {
+      "op": "fade",
+      "buses": [
+       "chip",
+       "lead",
+       "guest",
+       "guitar",
+       "kit",
+       "cym",
+       "bass",
+       "scream",
+       "edge",
+       "air"
+      ],
+      "from": 30,
+      "to": 32,
+      "curve": [
+       [
+        0,
+        1
+       ],
+       [
+        1,
+        0.17
+       ]
+      ]
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "clean",
+       "pulse"
+      ],
+      "from": 30,
+      "to": 32,
+      "factor": 0
+     }
+    ]
+   },
+   {
+    "name": "fifth",
+    "module": "fifth.session",
+    "player": "Fifth",
+    "method": "cathedral",
+    "regions": [
+     [
+      2,
+      4
+     ],
+     [
+      7,
+      8
+     ],
+     [
+      10,
+      12
+     ],
+     [
+      14,
+      16
+     ],
+     [
+      18,
+      20
+     ],
+     [
+      23,
+      24
+     ],
+     [
+      27,
+      28
+     ],
+     [
+      30,
+      36
+     ],
+     [
+      40,
+      46
+     ],
+     [
+      54,
+      56
+     ],
+     [
+      58,
+      60
+     ],
+     [
+      62,
+      64
+     ]
+    ],
+    "before": [
+     {
+      "op": "restore",
+      "edition": "first",
+      "from": 30,
+      "to": 32,
+      "buses": [
+       "chip",
+       "clean",
+       "guest",
+       "pulse",
+       "guitar",
+       "bass",
+       "kit",
+       "cym",
+       "lead",
+       "blast",
+       "edge",
+       "scream",
+       "air"
+      ]
+     }
+    ],
+    "after": [
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 2,
+      "to": 3,
+      "factor": 0.64
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 7,
+      "to": 8,
+      "factor": 0.64
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 10,
+      "to": 11,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 11,
+      "to": 12,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 14,
+      "to": 15,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 18,
+      "to": 19,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 23,
+      "to": 24,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 27,
+      "to": 28,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 30,
+      "to": 31,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 31,
+      "to": 32,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 32,
+      "to": 33,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 34,
+      "to": 35,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 40,
+      "to": 41,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 41,
+      "to": 42,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 42,
+      "to": 43,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 43,
+      "to": 44,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 44,
+      "to": 45,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 45,
+      "to": 46,
+      "factor": 0.89
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 54,
+      "to": 55,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 58,
+      "to": 59,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 59,
+      "to": 60,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 62,
+      "to": 63,
+      "factor": 0.76
+     },
+     {
+      "op": "scale",
+      "buses": [
+       "feature"
+      ],
+      "from": 63,
+      "to": 64,
+      "factor": 0.76
+     }
+    ]
+   },
+   {
+    "name": "sixth",
+    "module": "sixth.session",
+    "player": "Sixth",
+    "method": "cathedral",
+    "regions": [
+     [
+      24,
+      28
+     ],
+     [
+      36,
+      40
+     ]
+    ]
+   }
+  ]
+ },
+ "iron": {
+  "name": "Iron Drive",
+  "slug": "iron-drive",
+  "bpm": 150,
+  "flats": false,
+  "form": "IIVVCCHHBBFF",
+  "weights": {
+   "gtr": [
+    1,
+    0.38,
+    0
+   ],
+   "sub": [
+    0.64,
+    0,
+    0.25
+   ],
+   "pulse": [
+    0.51,
+    0,
+    0
+   ],
+   "lead": [
+    0.265,
+    0.49,
+    0.87
+   ],
+   "kit": [
+    0,
+    1,
+    0
+   ],
+   "blast": [
+    0,
+    0,
+    1
+   ],
+   "industrial": [
+    0.265,
+    0.49,
+    0.87
+   ],
+   "electric": [
+    0.265,
+    0.49,
+    0.87
+   ]
+  }
+ }
+}
