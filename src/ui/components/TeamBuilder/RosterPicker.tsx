@@ -15,6 +15,7 @@ import { formatGold } from "../TeamManagement/TeamStatsOverview";
 import { AdditionalRosters } from "./AdditionalRosters";
 import { RosterCard } from "./RosterCard";
 import { DraftGameType } from "./DraftGameType";
+import { useHashTab } from "../../hooks/useHashTab";
 import "./rosterPicker.css";
 
 const SecretRosterCatalogue = lazy(() => import("./SecretRosterCatalogue"));
@@ -25,6 +26,7 @@ const TABS = [
   { id: "secret", label: "Secret teams" },
 ] as const;
 type RosterTab = (typeof TABS)[number]["id"];
+const TAB_IDS = TABS.map(({ id }) => id);
 
 type Choose = (roster: RosterName) => void;
 
@@ -71,7 +73,7 @@ export function RosterPicker({
   hint: string;
 }) {
   const id = useId();
-  const [tab, setTab] = useState<RosterTab>("standard");
+  const [tab, setTab] = useHashTab<RosterTab>(TAB_IDS, "standard");
   return (
     <>
       <div className="mn-roster-tabs">

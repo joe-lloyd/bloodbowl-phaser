@@ -63,6 +63,7 @@ import {
 import { RNGService } from "../../../services/rng/RNGService";
 import { NewTeamPicker } from "../TeamBuilder/RosterPicker";
 import { EditorTabs } from "../TeamBuilder/EditorTabs";
+import { useRosterStep } from "../TeamBuilder/useRosterStep";
 import { TeamStatsOverview } from "../TeamManagement/TeamStatsOverview";
 import { LibraryHeader } from "../menu/TeamCard";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -230,10 +231,10 @@ export function TeamBuilder() {
   const [selectedColors, setSelectedColors] = useState<TeamColors>(STARTING_COLORS);
 
   const compact = useMediaQuery("(max-width: 999px)");
-  const [rosterChosen, setRosterChosen] = useState(true);
   const navigate = useNavigate();
   const { teamId } = useParams<{ teamId: string }>();
   const { search } = useLocation();
+  const rosterStep = useRosterStep(teamId);
   const { searchParams, postMatch, requested, matchWinnings } = readSearch(
     search,
     teamId
@@ -275,7 +276,7 @@ export function TeamBuilder() {
         setTeam(existingTeam);
         setSelectedRace(existingTeam.rosterName);
         setSelectedColors(existingTeam.colors);
-        setRosterChosen(true);
+        rosterStep.setChosen(true);
         return true;
       };
       if (loadRequestedTeam()) return;
@@ -296,7 +297,7 @@ export function TeamBuilder() {
     }
 
     savedSnapshot.current = null;
-    setRosterChosen(false);
+    rosterStep.setChosen(false);
     setTeam(freshTeam(selectedRace, selectedColors));
     return;
   }, [teamId]);
@@ -326,7 +327,7 @@ export function TeamBuilder() {
     if (gameType === "sevens") draft.draftRuleset = ruleset;
     setSelectedRace(race);
     setTeam(draft);
-    setRosterChosen(true);
+    rosterStep.choose();
   };
 
   const handleColorsChange = (colors: TeamColors) => {
@@ -545,7 +546,7 @@ export function TeamBuilder() {
     );
   }
 
-  if (!rosterChosen) {
+  if (rosterStep.picking) {
     return <NewTeamPicker onChoose={handleFirstRoster} onCancel={handleBack} />;
   }
 
@@ -572,7 +573,10 @@ export function TeamBuilder() {
           }}
         />
       )}
-      <LibraryHeader title={team.name.trim() || team.rosterName}>
+      <LibraryHeader
+        title={team.name.trim() || team.rosterName}
+        detail={team.rosterName}
+      >
         <div className="mn-editor-actions">
           {team.club && (
             <HudButton

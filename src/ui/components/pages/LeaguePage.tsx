@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from "react";
+import { useHashTab } from "../../hooks/useHashTab";
 import { Link } from "react-router-dom";
 import type { LeagueDoc } from "../../../competition/types";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
@@ -48,7 +49,7 @@ interface LeaguePageProps {
 
 export function LeaguePage({ league, handlers, error, entrants, status, results, tools, children }: LeaguePageProps) {
   const id = useId();
-  const [tab, setTab] = useState<Tab>("Overview");
+  const [tab, setTab] = useHashTab<Tab>(TABS, "Overview");
   return (
     <PageShell className="mn-library mn-league">
       <LeagueHeading league={league} />

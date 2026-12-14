@@ -15,14 +15,23 @@ import "./cards.css";
 
 export function LibraryHeader({
   title,
+  detail,
   children,
 }: {
   title: string;
+  detail?: string;
   children: ReactNode;
 }) {
   return (
     <header className="mn-library-head">
-      <h1>{title}</h1>
+      {detail && detail !== title ? (
+        <div className="mn-library-title">
+          <h1>{title}</h1>
+          <p data-testid="library-detail">{detail}</p>
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {children}
     </header>
   );
@@ -52,6 +61,27 @@ export function NewTeamLink() {
     <Link className={hudButtonClass("primary")} to="/build-team/new-team">
       <span aria-hidden>+</span> Build a team
     </Link>
+  );
+}
+
+export function AddCard({ to, label, meta }: { to: string; label: string; meta: string }) {
+  return (
+    <article className="mn-tcard mn-tcard-add mn-anim">
+      <Link to={to} className="mn-tcard-link">
+        <span className="mn-turf">
+          <span className="mn-lineup" />
+          <span className="mn-add-ring" aria-hidden="true">
+            <svg className="mn-icon" viewBox="0 0 24 24">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+        </span>
+        <span className="mn-tcard-body">
+          <span className="mn-tcard-name">{label}</span>
+          <span className="mn-tcard-meta">{meta}</span>
+        </span>
+      </Link>
+    </article>
   );
 }
 
