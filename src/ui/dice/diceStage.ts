@@ -54,6 +54,22 @@ export function createStage(host: HTMLElement) {
   return { host, gl, scene, camera, lookAt };
 }
 
+function isMesh(object: THREE.Object3D): object is THREE.Mesh {
+  return object instanceof THREE.Mesh;
+}
+
+function releaseMesh(mesh: THREE.Mesh): void {
+  mesh.geometry.dispose();
+  for (const material of [mesh.material].flat()) material.dispose();
+}
+
+export function releaseStage({ scene }: Stage): void {
+  scene.traverse((object) => {
+    if (object instanceof THREE.DirectionalLight) object.dispose();
+    if (isMesh(object)) releaseMesh(object);
+  });
+}
+
 export function drawStage({ host, gl, scene, camera }: Stage): void {
   const { clientWidth: width, clientHeight: height } = host;
   const aspect = width / height;

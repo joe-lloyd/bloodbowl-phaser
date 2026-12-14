@@ -10,6 +10,7 @@ import {
   drawStage,
   faceForward,
   liftEase,
+  releaseStage,
   resultSpot,
 } from "./diceStage";
 import { indexed } from "./diceValues";
@@ -176,7 +177,7 @@ class DiceAnimation implements Control {
     element.removeEventListener("pointerdown", this.onPointerDown);
     element.removeEventListener("pointermove", this.onPointerMove);
     element.style.cursor = "";
-    for (const geometry of this.geometries.values()) geometry.dispose();
+    releaseStage(this.stage);
     this.input.resolve(this.thrown.map(({ value }) => value));
   }
 

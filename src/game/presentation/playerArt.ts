@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import manifest from "./spriteManifest.json";
 import { ISO } from "../elements/GridUtils";
 import { MATCH_STYLE } from "./matchStyle";

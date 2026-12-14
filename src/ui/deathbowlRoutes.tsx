@@ -2,7 +2,7 @@ import { Route } from "react-router-dom";
 import { type EventBus } from "../services/EventBus";
 import { TeamLibraryGate } from "./components/TeamManagement/TeamLibraryGate";
 import { DeathbowlLobby } from "./components/pages/DeathbowlLobby";
-import { DeathbowlPlayPage } from "./pages/DeathbowlPlayPage";
+import { LazyDeathbowlPlayPage, MatchPage } from "./matchPages";
 
 export function deathbowlLobbyRoute() {
   return (
@@ -22,7 +22,9 @@ export function deathbowlPlayRoute(eventBus: EventBus) {
     <Route
       path="/deathbowl/play"
       element={
-        <DeathbowlPlayPage eventBus={eventBus} />
+        <MatchPage>
+          <LazyDeathbowlPlayPage eventBus={eventBus} />
+        </MatchPage>
       }
     />
   );

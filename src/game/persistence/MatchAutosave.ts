@@ -17,6 +17,8 @@ export interface MatchAutosaveOptions {
   choiceOpen?: () => boolean;
 }
 
+const MID_CHOICE_RETRY_MS = 1000;
+
 export class MatchAutosave {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
@@ -62,13 +64,13 @@ export class MatchAutosave {
     this.schedule();
   }
 
-  schedule(): void {
+  schedule(delayMs = this.options.debounceMs ?? 75): void {
     if (this.options.enabled === false || this.disposed) return;
     this.revision++;
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(
       () => void this.flushRevision(this.revision),
-      this.options.debounceMs ?? 75
+      delayMs
     );
   }
 
@@ -88,7 +90,7 @@ export class MatchAutosave {
     if (this.disposed || revision !== this.revision || this.cleared())
       return false;
     if (this.midChoice()) {
-      this.schedule();
+      this.schedule(Math.max(MID_CHOICE_RETRY_MS, this.options.debounceMs ?? 0));
       return false;
     }
     const save = this.buildSave();

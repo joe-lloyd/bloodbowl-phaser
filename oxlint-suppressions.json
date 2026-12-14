@@ -2418,9 +2418,6 @@
   "src/game/presentation/playerArt.ts": {
     "typescript/consistent-type-assertions": {
       "count": 2
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
     }
   },
   "src/game/presentation/presentationGate.ts": {

@@ -154,13 +154,6 @@ export function GamePage({
       audio: { noAudio: true },
       maxTextures: 1,
       scene: SCENES[mode],
-      physics: {
-        default: "arcade",
-        arcade: {
-          gravity: { x: 0, y: 0 },
-          debug: false,
-        },
-      },
       scale: {
         mode: Phaser.Scale.NONE,
         zoom: 1 / ratio,
