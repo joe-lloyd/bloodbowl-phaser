@@ -25,3 +25,6 @@ export const resumeMatchWithTurns = (game: HeadlessGame) =>
       turnManager: game.ctx.gameService.captureTurnManagerState(),
     }),
   });
+
+export const saveAt = (game: HeadlessGame, savedAt: number) =>
+  createMatchSave({ ...saveFields(game), savedAt });

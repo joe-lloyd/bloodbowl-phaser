@@ -150,7 +150,6 @@ export function startMatchDiceLog(input: {
     }
   );
   const boundaries = [
-    GameEventNames.TurnEnded,
     GameEventNames.DriveEnded,
     GameEventNames.PhaseChanged,
   ] as const;

@@ -2,6 +2,7 @@ import { firebaseDocument } from "../boundary/firebaseJson";
 import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { subscribeToAuth } from "./auth";
 import { getDb, getFirebaseAuth } from "./config";
+import { uploadThrottle } from "./uploadThrottle";
 import {
   chooseNewestMatchSave,
   describeMatchSave,
@@ -95,10 +96,17 @@ async function clearCloudMatchSave(uid: string): Promise<void> {
   await deleteDoc(savedMatchDoc(uid));
 }
 
+const CLOUD_SAVE_INTERVAL_MS = 20_000;
+
 class CloudMatchSaveRepository implements MatchSaveRepository {
   private readonly uid: string;
   private cache: MatchSave | null;
   private readonly local: MatchSaveRepository;
+  private readonly cloud = uploadThrottle<MatchSave>((save) => {
+    void writeCloudMatchSave(this.uid, save).catch((error: unknown) => {
+      console.error("Failed to sync local match save to cloud:", error);
+    });
+  }, CLOUD_SAVE_INTERVAL_MS);
   constructor(
     uid: string,
     cache: MatchSave | null,
@@ -116,12 +124,19 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
   write(save: MatchSave): void {
     this.cache = save;
     this.local.write(save);
-    void writeCloudMatchSave(this.uid, save).catch((error: unknown) => {
-      console.error("Failed to sync local match save to cloud:", error);
-    });
+    this.cloud.push(save);
+  }
+
+  flushCloud(): void {
+    this.cloud.flush();
+  }
+
+  dropPendingCloud(): void {
+    this.cloud.cancel();
   }
 
   clear(): void {
+    this.cloud.cancel();
     this.cache = null;
     this.local.clear();
     void clearCloudMatchSave(this.uid).catch((error: unknown) => {
@@ -148,10 +163,37 @@ function retainConflict(uid: string, conflict: MatchSave): void {
   }
 }
 
+function onPageHide(flush: () => void): void {
+  if (typeof window === "undefined") return;
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+}
+
+function writeNewestWhereMissing(input: {
+  winner: MatchSave | null;
+  localSave: MatchSave | null;
+  cloudSave: MatchSave | null;
+  repository: MatchSaveRepository;
+  local: MatchSaveRepository;
+}): void {
+  const { winner, localSave, cloudSave, repository, local } = input;
+  if (!winner) return;
+  if (winner.savedAt !== cloudSave?.savedAt) repository.write(winner);
+  else if (winner !== localSave) local.write(winner);
+}
+
 export function connectMatchSavePersistenceToAuth(): void {
   let authRevision = 0;
+  let active: CloudMatchSaveRepository | null = null;
+  onPageHide(() => {
+    active?.flushCloud();
+  });
   subscribeToAuth((user) => {
     authRevision += 1;
+    active?.dropPendingCloud();
+    active = null;
     if (!user) {
       setMatchSaveRepository(null);
       return;
@@ -181,8 +223,15 @@ export function connectMatchSavePersistenceToAuth(): void {
           winner,
           local
         );
+        active = repository;
         setMatchSaveRepository(repository);
-        if (winner) repository.write(winner);
+        writeNewestWhereMissing({
+          winner,
+          localSave,
+          cloudSave,
+          repository,
+          local,
+        });
       } catch (error) {
         console.error("Failed to load cloud match save:", error);
         if (revision === authRevision) setMatchSaveRepository(null);
