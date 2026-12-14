@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { TeamSyncButton, TeamSyncConflicts } from "../TeamManagement/TeamSync";
 import { LibraryHeader } from "./TeamCard";
@@ -12,13 +11,12 @@ const TABS = [
 
 export type LibraryTab = (typeof TABS)[number]["id"];
 
-export function TeamsHeader({ current, action }: { current: LibraryTab; action?: ReactNode }) {
+export function TeamsHeader({ current }: { current: LibraryTab }) {
   return (
     <>
       <LibraryHeader title="Teams">
         <div className="mn-library-actions">
           <TeamSyncButton />
-          {action}
         </div>
       </LibraryHeader>
       <TeamSyncConflicts />

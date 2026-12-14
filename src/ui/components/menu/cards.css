@@ -94,6 +94,23 @@
   color: var(--mist);
 }
 .mn-tcard-meta { font: 600 16px/1.25 Barlow, sans-serif; color: var(--mist); }
+.mn-tcard-add { border-style: dashed; }
+.mn-tcard-add .mn-turf { border-bottom-color: var(--edge); }
+.mn-tcard-add:has(.mn-tcard-link:hover) .mn-turf { border-bottom-color: var(--amber); }
+.mn-tcard-add .mn-tcard-name { color: var(--amber); }
+.mn-add-ring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border: 2px dashed var(--amber);
+  border-radius: 50%;
+  color: var(--amber);
+}
+.mn-add-ring .mn-icon { width: 55%; height: 55%; stroke-width: 2.5; }
 .mn-tcard-delete {
   position: absolute;
   right: 2px;
@@ -124,6 +141,7 @@
   .mn-tcard-meta { font-size: 13px; }
   .mn-tcard-link .mn-tcard-meta { padding-right: 32px; min-height: 32px; }
   .mn-tcard-delete { width: 36px; height: 36px; }
+  .mn-add-ring { width: 52px; height: 52px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .mn-main .mn-library { padding-top: 6px; }
@@ -140,6 +158,7 @@
   .mn-tcard-name { font-size: 16px; }
   .mn-tcard-meta { font-size: 13px; }
   .mn-tcard-delete { width: 36px; height: 36px; }
+  .mn-add-ring { width: 44px; height: 44px; }
 }
 
 .mn-library-dialog {

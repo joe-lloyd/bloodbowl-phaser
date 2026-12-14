@@ -21,8 +21,10 @@ import {
 } from "../componentWarehouse/HudKit";
 import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
-import { EmptyLibrary, NewTeamLink, TeamCard } from "../menu/TeamCard";
+import { AddCard, EmptyLibrary, NewTeamLink, TeamCard } from "../menu/TeamCard";
 import { TeamsHeader } from "../menu/TeamsHeader";
+
+const NEW_TEAM_HINT = "Pick a roster and hire players";
 
 interface TeamStatus {
   mode: "draft" | "active";
@@ -95,7 +97,7 @@ export function TeamManagement() {
 
   return (
     <PageShell className="mn-library">
-      <TeamsHeader current={tab} action={!empty && <NewTeamLink />} />
+      <TeamsHeader current={tab} />
       <section>
         {tab === "computer" && <ComputerTeamBrowser />}
         {tab === "computer" && visibleTeams.length > 0 && (
@@ -110,7 +112,7 @@ export function TeamManagement() {
           </div>
         )}
         {empty ? (
-          <EmptyLibrary title="Your first team" description="Pick a roster and hire players, or browse shared teams.">
+          <EmptyLibrary title="Your first team" description={`${NEW_TEAM_HINT}, or browse shared teams.`}>
             <NewTeamLink />
             <Link className={hudButtonClass()} to="/shared-teams">Shared teams</Link>
           </EmptyLibrary>
@@ -125,6 +127,9 @@ export function TeamManagement() {
                 meta={teamSummary(team)}
               />
             ))}
+            {tab === "mine" && (
+              <AddCard to="/build-team/new-team" label="Build a team" meta={NEW_TEAM_HINT} />
+            )}
           </div>
         )}
       </section>
