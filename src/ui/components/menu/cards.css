@@ -10,6 +10,8 @@
   font: 400 clamp(30px, 3.6vw, 52px)/1.15 Anton, sans-serif;
   text-transform: uppercase;
 }
+.mn-library-title { display: grid; gap: 2px; min-width: 0; }
+.mn-library-title p { font: 600 clamp(16px, 1.5vw, 20px)/1.2 Barlow, sans-serif; color: var(--mist); }
 .mn-library-tabs { gap: clamp(8px, 1.8vw, 24px); }
 .mn-library-tabs [role="tablist"] { display: flex; gap: inherit; }
 .mn-empty-library {
@@ -142,6 +144,7 @@
   .mn-tcard-link .mn-tcard-meta { padding-right: 32px; min-height: 32px; }
   .mn-tcard-delete { width: 36px; height: 36px; }
   .mn-add-ring { width: 52px; height: 52px; }
+  .mn-library-title p { font-size: 15px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .mn-main .mn-library { padding-top: 6px; }
@@ -159,6 +162,8 @@
   .mn-tcard-meta { font-size: 13px; }
   .mn-tcard-delete { width: 36px; height: 36px; }
   .mn-add-ring { width: 44px; height: 44px; }
+  .mn-library-title { gap: 0; }
+  .mn-library-title p { font-size: 14px; }
 }
 
 .mn-library-dialog {

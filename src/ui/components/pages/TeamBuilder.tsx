@@ -572,7 +572,10 @@ export function TeamBuilder() {
           }}
         />
       )}
-      <LibraryHeader title={team.name.trim() || team.rosterName}>
+      <LibraryHeader
+        title={team.name.trim() || team.rosterName}
+        detail={team.rosterName}
+      >
         <div className="mn-editor-actions">
           {team.club && (
             <HudButton

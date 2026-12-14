@@ -15,14 +15,23 @@ import "./cards.css";
 
 export function LibraryHeader({
   title,
+  detail,
   children,
 }: {
   title: string;
+  detail?: string;
   children: ReactNode;
 }) {
   return (
     <header className="mn-library-head">
-      <h1>{title}</h1>
+      {detail && detail !== title ? (
+        <div className="mn-library-title">
+          <h1>{title}</h1>
+          <p data-testid="library-detail">{detail}</p>
+        </div>
+      ) : (
+        <h1>{title}</h1>
+      )}
       {children}
     </header>
   );
