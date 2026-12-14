@@ -1,6 +1,5 @@
 import { Buffer } from "node:buffer";
-import { readFileSync, rmSync } from "node:fs";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
@@ -72,9 +71,9 @@ async function playLeg(job: PolicyJob, side: Side, unit: number) {
     {
       teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])],
       coaches,
+      trace: false,
     }
   );
-  rmSync(path.join(parts, "traces", `${job.id}.json.gz`), { force: true });
   const [own, other] =
     job.candidateSide === 0 ? played.score : [played.score[1], played.score[0]];
   const points = own > other ? 1 : Number(own === other) / 2;
