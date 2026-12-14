@@ -63,8 +63,8 @@ def clipped(items):
     return out
 
 
-def grid_for(items):
-    edges = [i["pos"] for i in items]
+def grid_for(items, exact=False):
+    edges = [i["pos"] for i in items] + ([i["pos"] + i["len"] for i in items] if exact else [])
     for grid in GRIDS:
         unit = UNITS // grid
         if all(e % unit == 0 for e in edges):
@@ -80,9 +80,9 @@ def weighted(text, units):
     return text if units == 1 else f"{text}@{units}"
 
 
-def voice_string(items, hold):
+def voice_string(items, hold, exact=False):
     items = clipped(items)
-    grid = grid_for(items)
+    grid = grid_for(items, exact)
     unit = UNITS // grid
     words, cursor = [], 0
     for item in items:
@@ -112,7 +112,7 @@ def bar_string(notes, bar_start, sound, flats):
         return "~"
     hold = bool(sound.get("hold"))
     voices = voices_of(placed(notes, bar_start, sound, flats), hold)
-    return ", ".join(voice_string(v, hold) for v in voices)
+    return ", ".join(voice_string(v, hold, bool(sound.get("exact"))) for v in voices)
 
 
 def runs(bars):

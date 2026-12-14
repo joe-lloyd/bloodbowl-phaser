@@ -9,12 +9,12 @@ The five game songs as Strudel code. Open this folder in Strudel Desk, or run
 | `mirage-engine.js` | 156 | 64 | Take 8 |
 | `pinball-wizardry.js` | 168 | 64 | Take 6 |
 | `cathedral-end.js` | 132 | 64 | Take 6 |
-| `iron-drive.js` | 150 | 48 | The original Iron Drive score |
+| `iron-drive.js` | 150 | 48 | Iron Drive's scripts, captured note by note |
 
 The notes come from the Python composer that rendered the game's MP3s. Each
 note in the four Overtime songs was checked against the stems that take
-rendered. Iron Drive follows its score and saved note lists. Part of its
-shipped mix came from older renders that no longer exist.
+rendered. Iron Drive's notes were recorded from the scripts that made it, and
+rebuild the game's three stems from them.
 
 ## How a song reads
 
@@ -59,13 +59,33 @@ Until Desk ships the pack, build it in the Desk repository with
 `node scripts/overtime/bundle.mjs` and copy `dist/packs/overtime` into this
 folder as `overtime/`. The first lines of each song load it.
 
-`audio/` holds the composer's swell, drop and chirp effects, and the stand-in
-sounds Iron Drive still uses. Iron Drive's own synthesized guitar is not in
-the pack yet.
+`audio/` holds the composer's swell, drop and chirp effects.
 
 `overtime.mix({...})` in each song's header runs the composer's mix stage
 live: saturation, EQ and echoes for each bus, the layers' reverb and glue, the
 EQ curve, levels and limiters. Its numbers come from
 `scripts/music-strudel/mixes.json`.
+
+## Iron Drive
+
+Iron Drive plays the pack's `iron_` sounds: its keys and pad, the old drum,
+bass and guitar bed, the sub, pulse and blast parts, the chip melody and the
+industrial synth. The riff and the lead guitar play the composer's amp
+recordings, one take per note. Those lanes use `.withHap(place)` so each note
+picks the take recorded at its place in the song. A changed note picks the
+nearest take with the same pitch and length.
+
+- `hold(n)` holds each note for n sixteenths, whatever its written length.
+- `.tune(.097)` detunes the second pad layer, as the composer did.
+- `side` picks the left or right of a doubled guitar part, `duty` the chip's
+  pulse width, and `sweep` the industrial synth's filter, which follows a
+  4-bar cosine.
+
+`overtime.stage({...})` in the header rebuilds Iron Drive's mix. The keys and
+the old bed each have their own room and saturation. The chip, industrial and
+lead guitar sum into the lead, whose `RIDES` follow the composer's level
+automation. Three layers, one per game scene, each get a room and saturation.
+`all((x) => overtime.warm(x, ...))` renders every synth note ahead of
+playback, so the first pass through the song doesn't stutter.
 
 `scripts/music-strudel/README.md` explains how these files were generated.
