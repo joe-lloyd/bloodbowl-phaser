@@ -6,6 +6,7 @@ Writes one folder per sound, a strudel.json sample map, and levels.json with the
 factor each sound was scaled by to fit under full scale.
 """
 
+import hashlib
 import importlib
 import json
 import os
@@ -34,11 +35,13 @@ class Folder:
         self.pending = {}
 
     def queue(self, family, sound, name, audio):
-        self.pending.setdefault(family, []).append((sound, name, np.asarray(audio, "f")))
+        audio = np.asarray(audio, "f")
+        name = f"{name}.{hashlib.sha1(audio.tobytes()).hexdigest()[:6]}"
+        self.pending.setdefault(family, []).append((sound, name, audio))
         return f"{sound}/{name}.flac"
 
     def pitched(self, sound, midi, takes):
-        files = [self.queue(sound, sound, f"{note_name(midi)}-{i}", take) for i, take in enumerate(takes)]
+        files = [self.queue(sound, sound, f"{midi}-{i}", take) for i, take in enumerate(takes)]
         self.map.setdefault(sound, {})[note_name(midi)] = files
 
     def single(self, sound, audio, family=None):
@@ -58,29 +61,51 @@ class Folder:
         (Path(__file__).resolve().parent / "levels.json").write_text(json.dumps(self.levels, indent=1, sort_keys=True) + "\n")
 
 
+GATES = {
+    "bassvi_palm": (.28, .0013, .021, 5.3),
+    "bassvi_ring": (1.065, .0013, .021, .67),
+    "chug": (.194, .0014, .024, 4.25),
+    "chughold": (1.05, .0014, .034, 2.35),
+    "leadgtr": (None, .0018, .027, .94),
+}
+TAIL_FADE = .005
+
+
+def faded(audio, release=TAIL_FADE, attack=0.0):
+    t = np.arange(len(audio)) / R
+    rise = np.clip(t / attack, 0, 1) if attack else 1
+    return audio * rise * np.clip((t[-1] - t) / release, 0, 1)
+
+
 def trim(audio, threshold=.01):
     audio = np.asarray(audio, "f")
     loud = np.nonzero(np.abs(audio) > threshold * np.max(np.abs(audio)))[0]
-    return audio[: loud[-1] + 1] if len(loud) else audio
+    return faded(audio[: loud[-1] + 1] if len(loud) else audio)
+
+
+def gated(audio, sound):
+    length, attack, release, rate = GATES[sound]
+    audio = np.asarray(audio, "f")[: round(length * R) if length else None]
+    return faded(audio, release, attack) * np.exp(-rate * np.arange(len(audio)) / R)
 
 
 def export_guitars(folder, tones):
     banks = {"third/short.npz": "chug", "fourth/notes.npz": "chughold"}
     for midi in GUITAR_RANGE:
         for art in ("palm", "ring"):
-            folder.pitched(f"bassvi_{art}", midi, [trim(tones.cabinet[f"{midi}-{art}-{j}"]) for j in range(3)])
+            folder.pitched(f"bassvi_{art}", midi, [gated(tones.cabinet[f"{midi}-{art}-{j}"], f"bassvi_{art}") for j in range(3)])
     for path, sound in banks.items():
         bank = np.load(path)
         notes = sorted({int(k.split("-")[0]) for k in bank.keys()} & set(GUITAR_RANGE))
         for midi in notes:
             takes = sorted((int(k.split("-")[1]) for k in bank.keys() if k.startswith(f"{midi}-")))
-            folder.pitched(sound, midi, [trim(bank[f"{midi}-{rr}"]) for rr in takes if rr in (0, 2, 4)] or [trim(bank[f"{midi}-{takes[0]}"])])
+            folder.pitched(sound, midi, [gated(bank[f"{midi}-{rr}"], sound) for rr in takes if rr in (0, 2, 4)] or [gated(bank[f"{midi}-{takes[0]}"], sound)])
 
 
 def export_lead(folder):
     bank = np.load("fourth/notes.npz")
     for midi in sorted({int(k.split("-")[0]) for k in bank.keys()} - set(GUITAR_RANGE)):
-        folder.pitched("leadgtr", midi, [trim(bank[f"{midi}-{accent}"]) for accent in (0, 1)])
+        folder.pitched("leadgtr", midi, [gated(bank[f"{midi}-{accent}"], "leadgtr") for accent in (0, 1)])
 
 
 def export_clean(folder, tones):

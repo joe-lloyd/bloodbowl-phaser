@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 SAME_NOTE = .07
+GRID = 3
 DRUM_NAMES = {"k": "powerkick", "s": "powersnare", "g": "snare", "h": "hat", "o": "halfhat", "r": "ride", "b": "ridebell", "c": "crash", "a": "crash2", "z": "china", "1": "tomhi", "2": "tommid", "3": "tomlow"}
 
 
@@ -62,6 +63,7 @@ def token_of(spec, sound, event):
 def collapse(spec, sound, events, main_bus):
     notes = []
     for event in sorted(events, key=lambda e: e["t"]):
+        event = {**event, "t": round(event["t"] * GRID) / GRID}
         token = token_of(spec, sound, event)
         twin = next((n for n in reversed(notes[-12:]) if n["token"] == token and abs(n["t"] - event["t"]) <= SAME_NOTE), None)
         if twin is None:

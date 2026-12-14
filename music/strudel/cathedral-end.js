@@ -17,6 +17,8 @@ const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY
 const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[value.s] ?? 1)})
 
+all((x) => x.room(.12).roomsize(1.1))
+
 chip: note(part({
   I: "<[b4@3 a#4 b4@2 f#4@2] [g4@3 f#4 e4 d4@3] [e4 f#4 g4@2 b4@2 g4 f#4] [a#4@2 g4 f#4@3 e4 c#4]>",
   G: `<
@@ -347,89 +349,64 @@ leadGuitar: note(part({
   B2: "<~!2 [~ ~ ~ ~ g5 f#5 d5:1 ~] ~>",
   C2: 'A',
   X: "<~!2 [~ ~ ~ ~ f#5 e5 d5:1@2] [~ ~ ~ c#5 a#4 b4:1@3]>",
-})).s("leadgtr").clip(1).decay(1).sustain(.4).room(.3).delay(0.22).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.033, drive: 0.063, final: 0.089}, {A: 0.75, B: 0.75, C: 0.75, D: 0.9, E: 0.9, G: 0.65, H: 0.75, I: 0.7, T: 0.75, V: 0.85, X: 0.75})).velocity("[1.15 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").postgain(1)
+})).s("leadgtr").clip(1).release(.03).delay(0.22).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.032, drive: 0.063, final: 0.089}, {A: 0.75, B: 0.75, C: 0.75, D: 0.9, E: 0.9, G: 0.65, H: 0.75, I: 0.7, T: 0.75, V: 0.85, X: 0.75})).velocity("[1.15 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").postgain(1)
 
 riff: note(part({
   I: `<
-    [~@18 b0@5 ~ b0@5 ~@10 b0@5 ~@3 g1]
-    [~@18 g1@5 ~ g1@5 ~@10 g1@5 ~@3 e1]
-    [~@18 e1@5 ~ e1@5 ~@10 e1@5 ~@3 f#1]
-    [~@4 f#1@2 ~ f#1 f#1@2 ~ f#1@2 f#1 f#1@2]
+    [b0 ~@5 b0 ~ b0 ~@4 b0 ~@2]
+    [g1 ~@5 g1 ~ g1 ~@4 g1 ~@2]
+    [e1 ~@5 e1 ~ e1 ~@4 e1 ~@2]
+    [f#1 ~@3 f#1 ~@2 f#1 f#1 ~@2 f#1 ~ f#1 f#1 ~]
   >`,
-  G: "<d1*2 a1*2 g1*2 [f#1@6 ~@18 f#1@5 ~@18 b0]>",
+  G: "<d1*2 a1*2 g1*2 f#1*2>",
   A: `<
-    [~@12 b0@5 ~ b0@5 ~ b0@5 ~@7 b0@3 b0@5 ~@3 g1]
-    [~@12 g1@3 g1@5 ~@7 g1@5 ~@4 g1@5 ~ g1@5 e1]
-    [~@6 e1@5 ~@7 e1@5 ~ e1@5 ~ e1@5 ~@7 e1@5 f#1]
-    [~@12 f#1@5 ~@4 f#1@3 f#1@5 ~@4 f#1@5 ~ f#1@3 f#1@5 d1]
+    [b0 ~@3 b0 ~ b0 ~ b0 ~@3 b0 b0 ~@2]
+    [g1 ~@3 g1 g1 ~@3 g1 ~@2 g1 ~ g1 ~]
+    [e1 e1 ~ e1 e1 e1 ~ e1]
+    [f#1 ~@3 f#1 ~@2 f#1 f#1 ~@2 f#1 ~ f#1 f#1 ~]
   >`,
   B: `<
-    [~@12 d1@3 d1@5 ~@7 d1@5 ~@4 d1@5 ~ d1@5 a1]
-    [~@6 a1@5 ~@7 a1@5 ~ a1@5 ~ a1@5 ~@7 a1@5 g1]
-    [~@12 g1@5 ~@4 g1@3 g1@5 ~@4 g1@5 ~ g1@3 g1@5 f#1]
-    [~@12 f#1@5 ~ f#1@5 ~ f#1@5 ~@7 f#1@3 f#1@5 ~@3 g1]
+    [d1 ~@3 d1 d1 ~@3 d1 ~@2 d1 ~ d1 ~]
+    [a1 a1 ~ a1 a1 a1 ~ a1]
+    [g1 ~@3 g1 ~@2 g1 g1 ~@2 g1 ~ g1 g1 ~]
+    [f#1 ~@3 f#1 ~ f#1 ~ f#1 ~@3 f#1 f#1 ~@2]
   >`,
   H: `<
-    [~@12 g1@5 ~ g1@5 ~ g1@5 ~@7 g1@3 g1@5 ~@3 e1]
-    [~@12 e1@3 e1@5 ~@7 e1@5 ~@4 e1@5 ~ e1@5 b0]
-    [~@6 b0@5 ~@7 b0@5 ~ b0@5 ~ b0@5 ~@7 b0@5 f#1]
-    [~@12 f#1@5 ~@4 f#1@3 f#1@5 ~@4 f#1@5 ~ f#1@3 f#1@5 b0]
+    [g1 ~@3 g1 ~ g1 ~ g1 ~@3 g1 g1 ~@2]
+    [e1 ~@3 e1 e1 ~@3 e1 ~@2 e1 ~ e1 ~]
+    [b0 b0 ~ b0 b0 b0 ~ b0]
+    [f#1 ~@3 f#1 ~@2 f#1 f#1 ~@2 f#1 ~ f#1 f#1 ~]
   >`,
-  V: `<
-    [~@12 b0@5 ~ b0@5 ~ b0@5 ~@7 b0@3 b0@5 ~@3 g1]
-    [~@12 g1@3 g1@5 ~@7 g1@5 ~@4 g1@5 ~ g1@5 e1]
-    [~@6 e1@5 ~@7 e1@5 ~ e1@5 ~ e1@5 ~@7 e1@5 f#1]
-    [~@12 f#1@5 ~@4 f#1@3 f#1@5 ~@4 f#1@5 ~ f#1@3 f#1@5 b0]
-  >`,
+  V: 'A',
   T: `<
-    [~@6 b0@5 ~ b0@5 ~ f#1@5 ~ b0@5 ~ b0@5 ~ b0@5 ~ f#1@5 g1]
-    [~@6 g1@5 ~ g1@5 ~ d2@5 ~ g1@5 ~ g1@5 ~ g1@5 ~ d2@5 e1]
-    [~@6 e1@5 ~ e1@5 ~ b1@5 ~ e1@5 ~ e1@5 ~ e1@5 ~ b1@5 f#1]
-    [~ f#1 f#1 c#2 f#1 f#1 f#1 c#2]
+    [b0 b0 b0 f#1 b0 b0 b0 f#1]
+    [g1 g1 g1 d2 g1 g1 g1 d2]
+    [e1 e1 e1 b1 e1 e1 e1 b1]
+    [f#1 f#1 f#1 c#2 f#1 f#1 f#1 c#2]
   >`,
   C: `<
-    [g1@6 ~@12 g1@5 ~ g1@5 ~@4 g1@3 g1@5 ~ g1@5 e1]
-    [~@3 e1@2 ~ e1 e1 e1@2 ~@2 e1@2 e1@2]
-    [b0@6 ~@3 b0@5 ~@4 b0@5 ~ b0@5 ~@4 b0@5 ~@4 b0@5 f#1]
-    [~@2 f#1 f#1 f#1@2 f#1@2 ~@3 f#1 ~@4]
+    [g1 ~@5 g1 ~ g1 ~@2 g1 g1 ~ g1 ~]
+    [e1 ~@2 e1 ~@2 e1 e1 e1 ~@3 e1 ~ e1 ~]
+    [b0 ~@2 b0 ~@2 b0 ~ b0 ~@2 b0 ~@2 b0 ~]
+    [f#1 ~ f#1 f#1 f#1 ~ f#1 ~@4 f#1 ~@4]
   >`,
-  Z: `<
-    [g1@5 ~@7 g1@5 ~ g1@5 ~ g1@5 ~@7 g1@3 g1@5 ~@3 e1]
-    [~@12 e1@3 e1@5 ~@7 e1@5 ~@4 e1@5 ~ e1@5 b0]
-    [~@6 b0@5 ~@7 b0@5 ~ b0@5 ~ b0@5 ~@7 b0@5 f#1]
-    [~@12 f#1@5 ~@4 f#1@3 f#1@5 ~@4 f#1@5 ~ f#1@3 f#1@5 d1]
-  >`,
-  B2: `<
-    [~@12 d1@3 d1@5 ~@7 d1@5 ~@4 d1@5 ~ d1@5 a1]
-    [~@6 a1@5 ~@7 a1@5 ~ a1@5 ~ a1@5 ~@7 a1@5 g1]
-    [~@12 g1@5 ~@4 g1@3 g1@5 ~@4 g1@5 ~ g1@3 g1@5 f#1]
-    [~@4 f#1@2 f#1@2 f#1@2 ~@2 f#1 f#1@2 ~]
-  >`,
+  Z: 'H',
   C2: `<
-    [g1@6 ~@12 g1@5 ~ g1@5 ~@4 g1@3 g1@5 ~ g1@5 e1]
-    [~@3 e1@2 ~ e1 e1 e1@2 ~@2 e1@2 e1@2]
-    [b0@6 ~@3 b0@5 ~@4 b0@5 ~ b0@5 ~@4 b0@5 ~@4 b0@5 f#1]
-    [~@2 f#1 f#1 f#1@2 f#1@2 f#1@2 ~ f#1@2 ~ f#1 f#1]
+    [g1 ~@5 g1 ~ g1 ~@2 g1 g1 ~ g1 ~]
+    [e1 ~@2 e1 ~@2 e1 e1 e1 ~@3 e1 ~ e1 ~]
+    [b0 ~@2 b0 ~@2 b0 ~ b0 ~@2 b0 ~@2 b0 ~]
+    [f#1 ~ f#1 f#1 f#1 ~ f#1 ~ f#1 ~@2 f#1 ~@2 f#1 f#1]
   >`,
-  X: `<
-    [g1@6 ~@12 g1@5 ~ g1@5 ~@4 g1@3 g1@5 ~ g1@5 e1]
-    [~@3 e1@2 ~ e1 e1 e1@2 ~@2 e1@2 e1@2]
-    [b0@6 ~@3 b0@5 ~@4 b0@5 ~ b0@5 ~@4 b0@5 ~@4 b0@5 f#1]
-    [b0@2 f#1 f#1 f#1@2 f#1@2 f#1@2 ~ f#1@2 ~ f#1 f#1]
-  >`,
-})).s("bassvi_palm").clip(1).decay(0.4).sustain(0).gain(level({menu: 0.569, drive: 1.11, final: 1.25}, {G: 0.3})).velocity("[1.15 1 1 1]*4").layer(x => x.n(0).pan(.05), x => x.n(1).pan(.95)).postgain(1)
+  X: 'C2',
+})).s("bassvi_palm").gain(level({menu: 0.408, drive: 0.797, final: 0.897}, {G: 0.2, T: 1.1})).velocity("[1.15 1 1 1]*4").layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
 
 ring: note(part({
-  I: "<~!3 [~@47 d1]>",
-  G: "<[~@47 a1] [~@47 g1] [~@47 f#1] ~>",
-  T: "<~!3 [~@47 g1]>",
-  C: "<~ [~@24 e1@12 ~@11 b0] ~ [~@24 f#1@8 ~@15 g1]>",
-  E: "<[~@47 d1] [~@30 d1@12 ~@5 e1] [~@24 e1@15 ~@8 f#1] [~ f#1]>",
-  W: "<[g1@2 ~ g1@2 g1@2 ~] ~!3>",
-  B2: 'T',
-  C2: "<~ [~@24 e1@12 ~@11 b0] ~ [~@24 f#1@9 ~@14 g1]>",
-  X: "<~ [~@24 e1@12 ~@11 b0] ~ [~ f#1]>",
-})).s("bassvi_ring").clip(1).decay(3).sustain(0).gain(level({menu: 0.284, drive: 0.838, final: 0.987}, {E: 0.65, G: 0.25, I: 0.25, W: 1.15})).layer(x => x.n(0).pan(.05), x => x.n(1).pan(.95)).postgain(1)
+  G: "<d1 a1 g1 f#1>",
+  C: "<g1 [~ e1] b0 [~ f#1]>",
+  E: "<g1 [d1 ~ ~ ~ ~ d1 ~ ~] e1*2 f#1*2>",
+  W: "<[g1 ~ ~ g1 ~ g1 ~ ~] ~!3>",
+  X: 'C',
+})).s("bassvi_ring").gain(level({menu: 0.269, drive: 0.794, final: 0.936}, {E: 0.65, G: 0.25, W: 1.15})).layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
 
 edge: note(part({
   I: `<
@@ -442,75 +419,54 @@ edge: note(part({
     [~ b0 ~@7 b0 ~@4 b0 ~]
     [~ g1 ~@4 g1 ~@3 g1 ~@5]
     [~@3 e1 ~@7 e1 ~@4]
-    [~@3 f#1@3 ~@9 f#1@3 ~@9 f#1@3 ~@17 d2]
+    [~ f#1 ~@3 f#1 ~@3 f#1 ~@6]
   >`,
   B: `<
-    [~@3 d1@3 ~@6 d2@4 ~@2 d1@3 ~@9 d1@3 ~@3 d2@4 ~@2 d2@4 ~ f#2]
-    [~@6 f#2@4 ~@8 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~ f#2, ~@3 a1 ~@7 a1 ~@4]
-    [~@3 g1@3 ~@6 f#2@4 ~@8 f#2@4 ~@14 f#2@4 ~ f#2, ~@5 g1 ~@3 g1 ~@6]
-    [~@3 f#1@3 ~@6 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~@2 f#1@3 ~@2 f#2, ~@9 f#1 ~@6]
+    [d2 d1 ~@2 d2 ~ d1 ~@3 d1 ~ d2 ~ d2 ~]
+    [f#2 ~ f#2 a1 ~@2 f#2 ~ f#2 ~ f#2 a1 ~@2 f#2 ~]
+    [f#2 g1 ~@2 f#2 g1 ~@2 f#2 g1 ~@4 f#2 ~]
+    [f#2 f#1 ~@2 f#2 ~ f#2 ~ f#2 f#1 ~@2 f#2 ~ f#1 ~]
   >`,
   H: `<
-    [~@3 g1@3 ~@6 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~@2 g1@3 ~@2 e2, ~@9 g1 ~@6]
-    [~@3 e1@3 ~@6 e2@4 ~@2 e1@3 ~@9 e1@3 ~@3 e2@4 ~@2 e2@4 ~ b1]
-    [~@6 b1@4 ~@8 b1@4 ~@2 b1@4 ~@2 b1@4 ~@8 b1@4 ~ f#2, ~@3 b0 ~@7 b0 ~@4]
-    [~ f#1 ~@2 f#2 ~@3 f#2 ~@5 f#2 ~, ~@5 f#1 ~@3 f#1 ~@6]
+    [f#2 g1 ~@2 f#2 ~ f#2 ~ f#2 g1 ~@2 f#2 ~ g1 ~]
+    [e2 e1 ~@2 e2 ~ e1 ~@3 e1 ~ e2 ~ e2 ~]
+    [b1 ~ b1 b0 ~@2 b1 ~ b1 ~ b1 b0 ~@2 b1 ~]
+    [f#2 f#1 ~@2 f#2 f#1 ~@2 f#2 f#1 ~@4 f#2 ~]
   >`,
-  V: `<
-    [~ b0 ~@7 b0 ~@4 b0 ~]
-    [~ g1 ~@4 g1 ~@3 g1 ~@5]
-    [~@3 e1 ~@7 e1 ~@4]
-    [~@3 f#1@3 ~@9 f#1@3 ~@9 f#1@3 ~@17 b1]
-  >`,
-  T: `<
-    [~@6 b1@4 ~@2 b1@4 ~@2 f#2@4 ~@2 b1@4 ~@2 b1@4 ~@2 b1@4 ~@2 f#2@4 ~ f#2]
-    [~@6 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~ e2]
-    [~@6 e2@4 ~@2 e2@4 ~@2 f#2@4 ~@2 e2@4 ~@2 e2@4 ~@2 e2@4 ~@2 f#2@4 ~ f#2]
-    [~ f#2 f#2 f#2 f#2 f#2 f#2 f#2]
-  >`,
+  V: 'A',
+  T: "<[b1 b1 b1 f#2 b1 b1 b1 f#2] f#2*8 [e2 e2 e2 f#2 e2 e2 e2 f#2] f#2*8>",
   C: "<[~@9 g1 ~@6] [~ e1 ~@2 e1 ~@11] [~@4 b0 ~@4 b0 ~@2 b0 ~@3] ~>",
-  W: "<[g1@2 ~ g1@2 g1@2 ~] ~!3>",
-  Z: `<
-    [f#2@4 ~@8 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~@2 g1@3 ~@2 e2, ~ g1 ~@7 g1 ~@6]
-    [~@3 e1@3 ~@6 e2@4 ~@2 e1@3 ~@9 e1@3 ~@3 e2@4 ~@2 e2@4 ~ b1]
-    [~@6 b1@4 ~@8 b1@4 ~@2 b1@4 ~@2 b1@4 ~@8 b1@4 ~ f#2, ~@3 b0 ~@7 b0 ~@4]
-    [~@3 f#1@3 ~@6 f#2@4 ~@8 f#2@4 ~@14 f#2@4 ~ d2, ~@5 f#1 ~@3 f#1 ~@6]
-  >`,
-  B2: `<
-    [~@3 d1@3 ~@6 d2@4 ~@2 d1@3 ~@9 d1@3 ~@3 d2@4 ~@2 d2@4 ~ f#2]
-    [~@6 f#2@4 ~@8 f#2@4 ~@2 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~ f#2, ~@3 a1 ~@7 a1 ~@4]
-    [~@3 g1@3 ~@6 f#2@4 ~@8 f#2@4 ~@14 f#2@4 ~ f#2, ~@5 g1 ~@3 g1 ~@6]
-    [~ f#1 ~@2 f#2 ~ f#2 ~ f#2 ~@3 f#2 ~ f#1 ~, ~@9 f#1 ~@6]
-  >`,
-  C2: "<[~@9 g1 ~@6] [~ e1 ~@2 e1 ~@11] [~@4 b0 ~@4 b0 ~@2 b0 ~@3] [~@36 f#1@3 ~@8 f#2]>",
+  W: "<[g1 ~ ~ g1 ~ g1 ~ ~] ~!3>",
+  Z: 'H',
+  C2: "<[~@9 g1 ~@6] [~ e1 ~@2 e1 ~@11] [~@4 b0 ~@4 b0 ~@2 b0 ~@3] [~ ~ ~ f#1]>",
   X: `<
-    [~@18 f#2@4 ~@2 f#2@4 ~@8 f#2@4 ~@2 f#2@4 ~ e2, ~@9 g1 ~@6]
-    [~@3 e1@3 ~@6 e1@3 ~@3 e2@4 ~@2 e2@4 ~@8 e2@4 ~@2 e2@4 ~ b1]
-    [~@12 b0@3 ~@3 b1@4 ~@2 b1@4 ~@8 b0@3 ~@3 b1@4 ~ f#2, ~@9 b0 ~@6]
-    [~ f#2 f#2 f#2 f#2 ~ f#1 f#2]
+    [f#2 ~@5 f#2 ~ f#2 g1 ~@2 f#2 ~ f#2 ~]
+    [e2 e1 ~@2 e1 ~ e2 ~ e2 ~@3 e2 ~ e2 ~]
+    [b1 ~@3 b0 ~ b1 ~ b1 b0 ~@2 b0 ~ b1 ~]
+    [f#2 f#2 f#2 f#2 f#2 ~ f#1 f#2]
   >`,
-})).s("bassvi_palm").clip(1).decay(0.4).sustain(0).gain(level({menu: 0, drive: 0.043, final: 0.718}, {A: 1.3, C: 1.3, I: 1.3, V: 1.3, W: 0.7})).velocity("[0.9 1.2 0.9 1.2 0.9 1.2 0.9 1 0.9 0.9 0.9 1.2 0.9 1 0.9 1]").layer(x => x.n(0).pan(.05), x => x.n(1).pan(.95)).postgain(1)
+})).s("bassvi_palm").gain(level({menu: 0, drive: 0.031, final: 0.514}, {A: 1.3, C: 1.3, I: 1.3, V: 1.3, W: 0.7})).velocity("[0.9 1.2 0.9 1.2 0.9 1.2 0.9 1 0.9 0.9 0.9 1.2 0.9 1 0.9 1]").layer((x) => x.n(0).pan(.05).cut(3), (x) => x.n(1).pan(.95).cut(4).nudge(.002)).postgain(1)
 
 chug: note(part({
   W: `<
-    [~@47 e1]
-    [~@9 e1@4 ~@5 e1@5 ~@7 e1@4 ~@5 e1@4 ~@4 d1]
-    [~@9 d1@4 ~@5 d1@5 ~@7 d1@3 d1@4 ~@5 d1@4 ~ f#1]
-    [~@3 f#1 ~@2 f#1@2 ~@2 f#1 f#1 ~@4]
+    ~
+    [e1 ~@8 e1 e1 ~@7 e1 ~@11 e1 ~@8 e1 e1 ~@7]
+    [d1 ~@8 d1 d1 ~@7 d1 ~@11 d1 ~@2 d1 d1 ~@7 d1 ~@5]
+    [f#1 ~@8 f#1 f#1 ~@7 f#1 ~@11 f#1 ~@2 f#1 f#1 ~@13]
   >`,
   D: `<
-    [b0@5 ~@4 b0@4 ~@5 b0@5 ~@7 b0@4 ~@8 b0@4 ~ b0, ~@11 b0 ~@4]
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@5 d1@4 ~@4 b0]
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@8 b0@4 ~ b0, ~@11 b0 ~@4]
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@8 c1@4 ~ b0, ~@11 b0 ~@4]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@2 b0 b0 ~@7 b0 ~@5]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@8 d1 d1 ~@7]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@2 b0 b0 ~@7 b0 ~@5]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@2 b0 b0 ~@7 c1 ~@5]
   >`,
   D2: `<
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@8 b0@4 ~ b0, ~@11 b0 ~@4]
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@5 d1@4 ~@4 b0]
-    [~@9 b0@4 ~@5 b0@5 ~@7 b0@4 ~@8 b0@4 ~ b0, ~@11 b0 ~@4]
-    [~@3 b0 ~@2 b0@2 ~@8]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@2 b0 b0 ~@7 b0 ~@5]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@8 d1 d1 ~@7]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@11 b0 ~@2 b0 b0 ~@7 b0 ~@5]
+    [b0 ~@8 b0 b0 ~@7 b0 ~@29]
   >`,
-})).s("chug").clip(1).decay(0.45).sustain(0).gain(level({menu: 0.818, drive: 1.51, final: 2.2})).layer(x => x.n(0).pan(.05), x => x.n(1).pan(.95)).postgain(1)
+})).s("chug").gain(level({menu: 0.317, drive: 0.586, final: 0.853})).velocity("[1.25 1 1 0.65 1 1 1.25 1 1 1 1.25 0.65 1 0.65 1.25 1]").layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
 
 bass: note(part({
   I: `<
@@ -578,149 +534,135 @@ bass: note(part({
     [f#1@2 f#1 f#1 f#1@2 f#1@2 f#1@3 f#1@3 f#1 f#1]
   >`,
   X: 'C2',
-})).s("synthbass").clip(1).lpf(1300).gain(level({menu: 0.142, drive: 0.195, final: 0.195}, {D: 1.35, E: 0.9, G: 0.3, T: 1.1, W: 1.35})).velocity("[1.15 1 1 1]*4").postgain(1)
+})).s("synthbass").clip(1).release(.025).lpf(1300).gain(level({menu: 0.142, drive: 0.195, final: 0.195}, {D: 1.35, E: 0.9, G: 0.3, T: 1.1, W: 1.35})).velocity("[1.15 1 1 1]*4").postgain(1)
 
 drums: s(part({
   I: `<
-    [powerkick ~ ~ powerkick [powersnare,powerkick] ~ ~ ~]
-    [powerkick ~@17 powerkick ~@5 [powersnare,powerkick] ~@22 powerkick]
-    [~@6 powerkick ~ [powerkick,powersnare] ~@4 powerkick ~@2]
+    [powerkick ~ ~ powerkick [powersnare,powerkick] ~ ~ ~]!2
+    [powerkick ~@5 powerkick ~ [powerkick,powersnare] ~@4 powerkick ~@2]
     [powerkick ~@3 powerkick ~@2 powerkick [powerkick,powersnare] ~@2 powerkick powersnare [tomhi,powerkick] [tommid,powerkick] tomlow]
   >`,
-  G: `<
-    ~!3
-    [powerkick ~@23 [powerkick,powersnare] ~@11 powersnare ~@2 tomhi ~@2 tommid ~@2 tomlow ~ powerkick]
-  >`,
+  G: "<~!3 [powerkick ~@7 [powerkick,powersnare] ~@3 powersnare tomhi tommid tomlow]>",
   A: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@7 powerkick]
-    [~@12 powerkick ~@2 powerkick ~@8 powersnare ~@2 powerkick ~@8 powerkick ~@5 powerkick ~@4 powerkick]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@12 powerkick ~@8 powerkick ~@2 [powerkick,powersnare] ~@8 powerkick ~@2 powersnare ~@2 [tomhi,powerkick] ~@2 [tommid,powerkick] ~@2 tomlow ~ powerkick]
+    [powerkick powerkick powerkick powerkick powerkick ~ powerkick ~ [powersnare,powerkick] powerkick powerkick powerkick powerkick powerkick ~@2]
+    [powerkick ~@3 powerkick powerkick ~@2 powersnare powerkick ~@2 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@3 powerkick ~@2 powerkick [powerkick,powersnare] ~@2 powerkick powersnare [tomhi,powerkick] [tommid,powerkick] tomlow]
   >`,
   B: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~ powerkick]
-    [~@3 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~ powerkick]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~ powerkick]
-    [~@3 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 [powerkick,powersnare] ~@2 [powersnare,tomhi,powerkick] ~@2 [tommid,powerkick] ~@2 [powerkick,tomlow,powersnare] ~ powerkick]
+    [powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick powerkick powerkick powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick powerkick powerkick]
+    [powerkick [powerkick,powersnare] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] powerkick [powersnare,powerkick]]
+    [powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick powerkick powerkick powerkick powerkick powerkick powerkick [powersnare,powerkick] powerkick powerkick powerkick]
+    [powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] [powerkick,powersnare] [powersnare,tomhi,powerkick] [tommid,powerkick] [powerkick,tomlow,powersnare]]
   >`,
   H: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@7 powerkick]
-    [~@12 powerkick ~@2 powerkick ~@8 powersnare ~@2 powerkick ~@8 powerkick ~@5 powerkick ~@4 powerkick]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@4 powerkick ~@2 powerkick [powersnare,powerkick] ~@2 powerkick powersnare [powerkick,tomhi] [powerkick,tommid] tomlow]
+    [powerkick powerkick powerkick powerkick powerkick ~ powerkick ~ [powersnare,powerkick] powerkick powerkick powerkick powerkick powerkick ~@2]
+    [powerkick ~@3 powerkick powerkick ~@2 powersnare powerkick ~@2 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powersnare,powerkick] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@3 powerkick ~@2 powerkick [powersnare,powerkick] ~@2 powerkick powersnare [powerkick,tomhi] [powerkick,tommid] tomlow]
   >`,
   V: `<
-    [powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@7 powerkick]
-    [~@4 powerkick powerkick ~@2 powersnare powerkick ~@2 powerkick ~ powerkick ~]
-    [powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@4 powerkick ~@2 powerkick [powersnare,powerkick] ~@2 powerkick powersnare [tomhi,powerkick] [tommid,powerkick] tomlow]
+    [powerkick powerkick powerkick powerkick powerkick ~ powerkick ~ [powersnare,powerkick] powerkick powerkick powerkick powerkick powerkick ~@2]
+    [powerkick ~@3 powerkick powerkick ~@2 powersnare powerkick ~@2 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@3 powerkick ~@2 powerkick [powersnare,powerkick] ~@2 powerkick powersnare [tomhi,powerkick] [tommid,powerkick] tomlow]
   >`,
   T: `<
     [powerkick powerkick powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] ~ powerkick powerkick powerkick ~ powerkick powerkick]
     [powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@5 powerkick snare ~@4 [powerkick,powersnare] ~@5 powerkick ~@5]
-    [powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 [powerkick,powersnare] ~@5 powerkick ~@2 powerkick ~ powerkick]
-    [~@10 powerkick ~ powerkick ~@5 powerkick ~@5 [powerkick,powersnare] ~@5 powerkick ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 tomhi ~@2 [powerkick,tommid] ~@2 tomlow ~@2]
+    [powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] [powerkick,powersnare] ~ powerkick powerkick]
+    [powerkick ~@9 powerkick ~ powerkick ~@5 powerkick ~@5 [powerkick,powersnare] ~@5 powerkick ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 tomhi ~@2 [powerkick,tommid] ~@2 tomlow ~@2]
   >`,
   C: `<
     [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick powerkick ~ powerkick ~]
-    [powerkick ~@8 powerkick ~@8 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@11 powerkick ~@5 powerkick ~@4 powerkick]
-    [~ powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@2 powerkick ~@2 powerkick powerkick [powerkick,powersnare] ~@3 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
     [powerkick ~@5 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powerkick,powersnare] ~@8 powerkick ~@2 powersnare ~ snare tomhi ~@2 tommid ~ tommid tomlow ~@2]
   >`,
   E: `<
     [china ~ ~ powerkick [powersnare,tomlow] powerkick ~ ~]
     [powerkick ~ ~ powerkick [powersnare,tomlow] powerkick ~ ~]
-    [powerkick ~@17 powerkick ~@5 powersnare ~@5 powerkick ~@16 powerkick]
-    [~@6 powerkick ~ powersnare ~ powerkick ~ powersnare tomhi tommid tomlow]
+    [powerkick ~ ~ powerkick powersnare powerkick ~ ~]
+    [powerkick ~@5 powerkick ~ powersnare ~ powerkick ~ powersnare tomhi tommid tomlow]
   >`,
   W: `<
-    [powerkick ~@8 tommid ~@8 [powerkick,tomlow] ~@5 [tomlow,snare,powersnare] ~@5 powerkick ~@8 tomhi ~@2 tommid ~@4 [powerkick,tomlow]]
-    [~@9 [powerkick,tommid] ~@8 [powerkick,tomlow] ~@5 [snare,powersnare] ~@5 powerkick ~@2 tomhi ~@5 powerkick ~@2 tommid ~@2 tomlow ~ powerkick]
-    [tomlow ~@8 [tommid,powerkick] ~@8 [powerkick,tomlow] ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@2 powersnare ~@2 tomhi ~@2 [powerkick,tommid] ~@2 tomlow ~ tomlow]
-    [powerkick powerkick powerkick [tommid,powerkick] powerkick powerkick [powerkick,tomlow] powerkick [snare,powersnare] [tomhi,powerkick] [powerkick,tommid] [tomlow,powerkick] ~@4]
+    [powerkick ~@2 tommid ~@2 [powerkick,tomlow] ~ [tomlow,snare,powersnare] ~ powerkick ~@2 tomhi tommid ~]
+    [[powerkick,tomlow] ~@2 [powerkick,tommid] ~@2 [powerkick,tomlow] ~ [snare,powersnare] ~ powerkick tomhi ~ powerkick tommid tomlow]
+    [[powerkick,tomlow] ~@2 [tommid,powerkick] ~@2 [powerkick,tomlow] ~ [snare,powersnare] ~ powerkick powerkick powersnare tomhi [powerkick,tommid] tomlow]
+    [[tomlow,powerkick] ~@2 powerkick ~@2 powerkick ~@2 [tommid,powerkick] powerkick ~ powerkick ~@2 powerkick ~@2 [powerkick,tomlow] ~@2 powerkick ~@2 [snare,powersnare] ~@2 [tomhi,powerkick] ~@2 [powerkick,tommid] ~@2 [tomlow,powerkick] powerkick ~@13]
   >`,
   D: `<
     [powerkick ~@2 powerkick ~@2 powerkick ~ [snare,powersnare] ~ powerkick powerkick ~@2 powerkick ~]
     [powerkick ~@2 powerkick ~@2 [powerkick,snare] ~ [snare,powersnare] ~ powerkick ~@2 powerkick ~@2]
-    [powerkick ~@8 powerkick ~@8 powerkick ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@9 powerkick ~@8 powerkick ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@8 powerkick ~@2 snare ~ powerkick]
+    [powerkick ~@8 powerkick powerkick ~@7 powerkick ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@8 powerkick ~@5]
+    [powerkick ~@2 powerkick ~@2 powerkick ~ [snare,powersnare] ~ powerkick powerkick ~@2 powerkick snare]
   >`,
   D2: `<
-    [~@9 powerkick ~@8 powerkick ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@9 powerkick ~@8 [powerkick,snare] ~@5 [snare,powersnare] ~@5 powerkick ~@8 powerkick ~@7 powerkick]
-    [~@9 powerkick ~@8 powerkick ~@5 [snare,powersnare] ~@5 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@9 powerkick ~@8 powerkick ~@5 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [tomlow,powersnare] ~@4 tomlow]
+    [powerkick ~@2 powerkick ~@2 powerkick ~ [snare,powersnare] ~ powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@2 powerkick ~@2 [powerkick,snare] ~ [snare,powersnare] ~ powerkick ~@2 powerkick ~@2]
+    [powerkick ~@2 powerkick ~@2 powerkick ~ [snare,powersnare] ~ powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@2 powerkick ~@2 powerkick ~ powerkick powerkick powerkick powerkick powerkick powerkick [tomlow,powersnare] ~]
   >`,
   Z: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@7 powerkick]
-    [~@12 powerkick ~@2 powerkick ~@8 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~ powerkick]
-    [~@3 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@5 powersnare ~@2 powerkick ~@2 powersnare ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@12 powerkick ~@8 powerkick ~@2 [powersnare,powerkick] ~@8 powerkick ~@2 powersnare ~@2 [tomhi,powerkick] ~@2 [powerkick,tommid] ~@2 tomlow ~ powerkick]
+    [tomlow powerkick powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick powerkick powerkick ~@2]
+    [powerkick ~@3 powerkick powerkick ~@2 [powerkick,powersnare] powerkick powerkick powerkick powerkick powerkick powerkick powerkick]
+    [powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] ~ powersnare powerkick powersnare [powersnare,powerkick] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~@3 powerkick ~@2 powerkick [powersnare,powerkick] ~@2 powerkick powersnare [tomhi,powerkick] [powerkick,tommid] tomlow]
   >`,
   B2: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~ powerkick]
-    [~@3 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powerkick,powersnare] ~ powerkick]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~ powerkick]
-    [~@3 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,powersnare] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 [powerkick,powersnare] ~@2 [powerkick,tomhi,powersnare] ~@2 [tommid,powerkick] ~@2 [powerkick,tomlow,powersnare] ~ powerkick]
+    [powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick powerkick powerkick powerkick powerkick powerkick powerkick [powersnare,powerkick] powerkick powerkick powerkick]
+    [powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] powerkick [powerkick,powersnare]]
+    [powerkick powerkick powerkick powerkick [powersnare,powerkick] powerkick powerkick powerkick powerkick powerkick powerkick powerkick [powerkick,powersnare] powerkick powerkick powerkick]
+    [powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] powerkick [powerkick,powersnare] powerkick [powersnare,powerkick] powerkick [powersnare,powerkick] [powerkick,powersnare] [powerkick,tomhi,powersnare] [tommid,powerkick] [powerkick,tomlow,powersnare]]
   >`,
   C2: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@4 powerkick]
-    [~@9 powerkick ~@8 powerkick ~@2 powerkick ~@2 [powerkick,powersnare] ~@11 powerkick ~@5 powerkick ~@4 powerkick]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@6 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@5 [powersnare,powerkick] ~@8 powerkick ~@2 powersnare ~@2 tomhi ~@2 [powerkick,tommid] ~@2 [tomlow,powerkick] ~ powerkick]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick powerkick ~ powerkick ~]
+    [powerkick ~@2 powerkick ~@2 powerkick powerkick [powerkick,powersnare] ~@3 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~ powerkick powerkick powerkick ~ powerkick ~ [powersnare,powerkick] ~@2 powerkick powersnare tomhi [powerkick,tommid] [tomlow,powerkick]]
   >`,
   X: `<
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@5 powerkick ~@4 powerkick]
-    [~@3 powerkick ~@2 powerkick powerkick [powerkick,powersnare] ~@3 powerkick ~ powerkick ~]
-    [powerkick ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@8 powerkick ~@4 powerkick]
-    [~@2 powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] ~@2 powerkick powersnare tomhi [powerkick,tommid] [tomlow,powerkick]]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick powerkick ~ powerkick ~]
+    [powerkick ~@2 powerkick ~@2 powerkick powerkick [powerkick,powersnare] ~@3 powerkick ~ powerkick ~]
+    [powerkick powerkick powerkick powerkick ~@2 powerkick ~ [powerkick,powersnare] powerkick powerkick powerkick ~@2 powerkick ~]
+    [powerkick ~ powerkick powerkick powerkick ~ powerkick ~ [powerkick,powersnare] ~@2 powerkick powersnare tomhi [powerkick,tommid] [tomlow,powerkick]]
   >`,
-})).gain(level({menu: 0.15, drive: 0.714, final: 0.786}, {E: 0.9, G: 1.2, I: 1.2})).fmap(byDrum({china: 0.28, powerkick: 1, powersnare: 0.92, snare: 0.38, tomhi: 0.63, tomlow: 0.8, tommid: 0.75})).velocity("[1.2 0.9 1 1 1.2 0.9 1 0.9 1.2 1 1 0.9 1.2 1 1 1]").postgain(1)
+})).gain(level({menu: 0.15, drive: 0.714, final: 0.785}, {E: 0.9, G: 1.15, I: 1.2})).fmap(byDrum({china: 0.28, powerkick: 1, powersnare: 0.92, snare: 0.38, tomhi: 0.63, tomlow: 0.8, tommid: 0.75})).velocity("[1.2 0.9 1 1 1.2 0.9 1 0.9 1.2 1 1 0.9 1.2 1 1 1]").postgain(1)
 
 cymbals: s(part({
   I: `<
-    [~@6 hat ~@5 hat ~@5 halfhat ~@5 hat ~@5 hat ~@5 hat ~@5 halfhat ~@4 hat]
-    [~ hat hat halfhat hat hat hat halfhat]
-    [hat hat hat halfhat hat hat hat halfhat]
-    [hat ~@5 hat ~@5 hat ~@5 halfhat ~@5 hat ~@5 hat ~@5 hat ~@5 [crash2,halfhat] ~@4 ridebell]
+    [[crash,hat] hat hat halfhat hat hat hat halfhat]
+    [hat hat hat halfhat hat hat hat halfhat]!2
+    [hat hat hat halfhat hat hat hat [crash2,halfhat]]
   >`,
-  G: `<
-    ~
-    ridebell
-    [ridebell ~@46 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [crash2,halfhat] ~@4 crash]
-  >`,
+  G: "<ridebell!3 [ride ride ride halfhat ride ride ride [crash2,halfhat]]>",
   A: `<
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]!2
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [halfhat,crash2] ~@4 [ride,crash]]
+    [[crash,ride] ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!2
+    [ride ride ride halfhat ride ride ride [halfhat,crash2]]
   >`,
   B: `<
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [halfhat,crash2] ~@4 crash]
+    [[ride,crash] ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!2
+    [ride ride ride halfhat ride ride ride [halfhat,crash2]]
   >`,
   H: `<
-    [ride ride ride halfhat ride ride ride halfhat]!3
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [crash2,halfhat] ~@4 [hat,crash]]
+    [[crash,ride] ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!2
+    [ride ride ride halfhat ride ride ride [crash2,halfhat]]
   >`,
   V: `<
-    [~ hat hat halfhat hat hat hat halfhat]
-    [hat hat hat halfhat hat hat hat halfhat]
-    [hat ~@5 hat ~@5 hat ~@5 halfhat ~@5 hat ~@5 hat ~@5 hat ~@5 halfhat ~@4 hat]
-    [~@6 hat ~@5 hat ~@5 halfhat ~@5 hat ~@5 hat ~@5 hat ~@5 [halfhat,crash2] ~@4 crash]
+    [[hat,crash] hat hat halfhat hat hat hat halfhat]
+    [hat hat hat halfhat hat hat hat halfhat]!2
+    [hat hat hat halfhat hat hat hat [halfhat,crash2]]
   >`,
   T: `<
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~ ride ride halfhat ride ride ride halfhat]
+    [crash ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!3
   >`,
   C: `<
-    [[crash,ride] ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ride ride halfhat ride ride ride halfhat]
+    [[crash,ride] ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!2
     [ride ride ride halfhat ~ ~ ~ ~]
   >`,
   E: `<
@@ -729,71 +671,46 @@ cymbals: s(part({
     [~ ~ ~ halfhat ~ ~ ride ~]!2
   >`,
   W: `<
-    [[ride,crash] ~@11 ride ~@11 halfhat ~@11 ride ~@10 ride]
-    [~@12 ride ~@11 halfhat ~@11 ride ~@10 ride]
-    [~ ride ride ride halfhat ride ride ride]
+    [[ride,crash] ride halfhat ride]
+    [ride ride halfhat ride]
+    [ride ride ride ride halfhat ride ride ride]
     [ride ride ride ride halfhat ride ~ ~]
   >`,
-  D: `<
-    [[china,ride] ride halfhat ride]
-    [ride ride halfhat ride]!2
-    [ride ~@11 ride ~@11 halfhat ~@11 ride ~@10 china]
-  >`,
-  D2: "<[ride ride halfhat ride]!3 [ride ~@11 ride ~@34 [china,crash]]>",
+  D: "<[[china,ride] ride halfhat ride] [ride ride halfhat ride]!3>",
+  D2: "<[[china,ride] ride halfhat ride] [ride ride halfhat ride]!2 [ride ride ~ ~]>",
   Z: `<
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 [ride,china] ~@5 ride ~@5 ride ~@5 [crash2,halfhat] ~@4 ride]
+    [[china,crash] ride ride halfhat ride ride ride halfhat]
+    [ride ride ride halfhat ride ride ride halfhat]!2
+    [ride ride ride halfhat [ride,china] ride ride [crash2,halfhat]]
   >`,
-  B2: `<
-    [crash ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [halfhat,crash2] ~@4 [crash,ride]]
-  >`,
-  C2: `<
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]
-    [~ ride ride halfhat ride ride ride halfhat]
-    [ride ~@5 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 [crash2,halfhat] ~@4 [ride,crash]]
-  >`,
-  X: `<
-    [~@6 ride ~@5 ride ~@5 halfhat ~@5 ride ~@5 ride ~@5 ride ~@5 halfhat ~@4 ride]!3
-    [[crash,hat] ride ride halfhat ride ride ride [halfhat,crash2]]
-  >`,
-})).gain(level({menu: 0, drive: 0.076, final: 0.086}, {D2: 1.15, E: 1.35, W: 1.1})).fmap(byDrum({china: 1.82, crash: 1.4, crash2: 0.97, halfhat: 0.65, hat: 0.99, ride: 1, ridebell: 1.58})).velocity("[1.1 1 0.7 1 1.1 1 1 1]*2").pan(0.32).postgain(1)
+  C2: 'H',
+  X: 'B',
+})).gain(level({menu: 0, drive: 0.076, final: 0.086}, {E: 1.35, W: 1.1})).fmap(byDrum({china: 1.82, crash: 1.4, crash2: 0.97, halfhat: 0.65, hat: 0.99, ride: 1, ridebell: 1.58})).velocity("[1.1 1 0.7 1 1.1 1 1 1]*2").pan(0.32).postgain(1)
 
 blast: s(part({
   I: `<
-    [~@12 halfhat ~@11 halfhat ~@11 halfhat ~@10 crash2]!2
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 [halfhat,powerkick] ~@2 powerkick ~@5 powerkick ~@2 halfhat ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 [halfhat,powerkick] ~@5 powerkick ~@2 powerkick ~ crash2]
-    [~ powerkick powerkick powerkick halfhat powerkick powerkick ~ halfhat powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick]
+    [crash2 halfhat halfhat halfhat]!2
+    [crash2 powerkick powerkick powerkick [halfhat,powerkick] powerkick ~ powerkick halfhat powerkick powerkick powerkick [halfhat,powerkick] ~ powerkick powerkick]
+    [crash2 powerkick powerkick powerkick halfhat powerkick powerkick ~ halfhat powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick]
   >`,
-  G: "<~!3 [~@47 crash2]>",
   A: `<
-    [~@4 halfhat powerkick ~ powerkick halfhat ~@3 halfhat ~ powerkick powerkick]
-    [crash2 ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 halfhat ~@5 powerkick ~@2 powerkick ~@2 [halfhat,powerkick] ~@5 powerkick ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@5 powerkick ~ crash2]
-    [~@6 powersnare ~@5 [powerkick,halfhat] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 [powerkick,halfhat] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@2 powerkick ~@5 halfhat ~@2 powerkick ~@2 powerkick ~@5 [halfhat,powerkick] ~@8 powerkick ~ crash2]
+    [crash2 ~@3 halfhat powerkick ~ powerkick halfhat ~@3 halfhat ~ powerkick powerkick]
+    [crash2 powerkick powerkick powerkick halfhat ~ powerkick powerkick [halfhat,powerkick] ~ powerkick powerkick halfhat powerkick ~ powerkick]
+    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick]
+    [crash2 powerkick powerkick powerkick halfhat powerkick powerkick ~ halfhat powerkick powerkick ~ [halfhat,powerkick] ~@2 powerkick]
   >`,
-  B: `<
-    [~ halfhat halfhat halfhat]
-    [crash2 halfhat halfhat halfhat]
-    [crash2 ~@11 halfhat ~@11 halfhat ~@11 halfhat ~@10 crash2]
-    [~@12 halfhat ~@11 halfhat ~@11 halfhat ~@10 crash2]
-  >`,
+  B: "crash2 halfhat halfhat halfhat",
   H: `<
-    [~@6 powersnare ~@5 halfhat ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 halfhat ~@5 [powersnare,powerkick] ~@2 powerkick ~ crash2]
-    [~@3 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 halfhat ~@5 [powersnare,powerkick] ~@2 powerkick ~@2 [halfhat,powerkick] ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~@6 powersnare ~@5 [halfhat,powerkick] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 [halfhat,powerkick] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~ powerkick [powersnare,powerkick] powerkick halfhat powerkick [powersnare,powerkick] ~ halfhat powerkick [powerkick,powersnare] ~ [halfhat,powerkick] ~ powersnare powerkick]
+    [crash2 ~ powersnare ~ halfhat powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powersnare,powerkick] powerkick]
+    [crash2 powerkick [powersnare,powerkick] powerkick halfhat ~ [powersnare,powerkick] powerkick [halfhat,powerkick] ~ [powerkick,powersnare] powerkick halfhat powerkick powersnare powerkick]
+    [crash2 ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
+    [crash2 powerkick [powersnare,powerkick] powerkick halfhat powerkick [powersnare,powerkick] ~ halfhat powerkick [powerkick,powersnare] ~ [halfhat,powerkick] ~ powersnare powerkick]
   >`,
   V: `<
-    [crash2 ~@11 halfhat ~@2 powerkick ~@5 powerkick ~@2 halfhat ~@11 halfhat ~@5 powerkick ~@2 powerkick ~ crash2]
-    [~@3 powerkick ~@2 powerkick ~@2 powerkick ~@2 halfhat ~@5 powerkick ~@2 powerkick ~@2 [halfhat,powerkick] ~@5 powerkick ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@5 powerkick ~ crash2]
-    [~@6 powersnare ~@5 [powerkick,halfhat] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 [powerkick,halfhat] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~ powerkick powerkick powerkick halfhat powerkick powerkick ~ halfhat powerkick powerkick ~ [powerkick,halfhat] ~@2 powerkick]
+    [crash2 ~@3 halfhat powerkick ~ powerkick halfhat ~@3 halfhat ~ powerkick powerkick]
+    [crash2 powerkick powerkick powerkick halfhat ~ powerkick powerkick [halfhat,powerkick] ~ powerkick powerkick halfhat powerkick ~ powerkick]
+    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick]
+    [crash2 powerkick powerkick powerkick halfhat powerkick powerkick ~ halfhat powerkick powerkick ~ [powerkick,halfhat] ~@2 powerkick]
   >`,
   T: `<
     [~ ~ ~ ridebell tomlow ridebell ~ ~]
@@ -803,15 +720,15 @@ blast: s(part({
   >`,
   C: `<
     [~@4 [halfhat,powerkick] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
-    [crash2 ~@2 powerkick ~@2 powerkick ~@5 [powerkick,halfhat] ~@2 powerkick ~@8 halfhat ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@5 powerkick ~ crash2]
-    [~@6 powersnare ~@5 [powerkick,halfhat] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 [halfhat,powerkick] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~ powerkick ~@2 halfhat powerkick ~ powerkick halfhat ~@7]
+    [crash2 powerkick powerkick ~ [powerkick,halfhat] powerkick ~@2 halfhat powerkick powerkick powerkick halfhat powerkick ~ powerkick]
+    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
+    [crash2 powerkick ~@2 halfhat powerkick ~ powerkick halfhat ~@7]
   >`,
   W: `<
-    [~@9 tommid ~@8 tomlow ~@5 tomlow ~@14 tomhi ~@2 tommid ~@4 tomlow]
-    [~@3 tommid ~@2 tomlow ~@4 tomhi ~@2 tommid tomlow]
-    [tomlow ~@8 tommid ~@8 tomlow ~@17 powersnare ~@2 tomhi ~@2 tommid ~@2 tomlow ~ tomlow]
-    [~@3 tommid ~@2 tomlow ~@2 tomhi tommid tomlow ~@4]
+    [~@3 tommid ~@2 tomlow ~ tomlow ~@4 tomhi tommid ~]
+    [tomlow ~@2 tommid ~@2 tomlow ~@4 tomhi ~@2 tommid tomlow]
+    [tomlow ~@2 tommid ~@2 tomlow ~@5 powersnare tomhi tommid tomlow]
+    [tomlow ~@2 tommid ~@2 tomlow ~@2 tomhi tommid tomlow ~@4]
   >`,
   D: "~ hat ~ hat tomlow hat ~ hat",
   D2: `<
@@ -819,22 +736,21 @@ blast: s(part({
     [~@2 hat ~@3 hat ~@2 powersnare ~ powersnare ~ powersnare ~@2]
   >`,
   Z: `<
-    [~@6 powersnare ~@5 halfhat ~@2 powerkick ~@2 powersnare ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 halfhat ~@5 [powersnare,powerkick] ~@2 powerkick ~ crash2]
-    [~@3 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 halfhat ~@5 [powerkick,powersnare] ~@2 powerkick ~@2 [halfhat,powerkick] ~@2 powersnare ~@2 [powerkick,powersnare] ~@2 [powersnare,powerkick] ~@2 halfhat ~@2 [powerkick,powersnare] ~@2 powersnare ~@2 [powersnare,powerkick] ~ powerkick]
-    [crash2 ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 [powerkick,halfhat] ~@2 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 halfhat ~@5 powersnare ~@5 [halfhat,powerkick] ~@2 powerkick ~@2 powersnare ~@2 powerkick ~ crash2]
-    [~@3 powerkick ~@2 [powersnare,powerkick] ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@2 [powerkick,powersnare] ~@5 halfhat ~@2 powerkick ~@2 [powerkick,powersnare] ~@5 [halfhat,powerkick] ~@5 powersnare ~@2 powerkick ~ crash2]
+    [~@2 powersnare ~ halfhat powerkick powersnare powerkick halfhat ~ powersnare ~ halfhat ~ [powersnare,powerkick] powerkick]
+    [crash2 powerkick [powersnare,powerkick] powerkick halfhat ~ [powerkick,powersnare] powerkick [halfhat,powerkick] powersnare [powerkick,powersnare] [powersnare,powerkick] halfhat [powerkick,powersnare] powersnare [powersnare,powerkick]]
+    [[powerkick,crash2] powerkick [powersnare,powerkick] powerkick [powerkick,halfhat] powerkick [powersnare,powerkick] powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
+    [crash2 powerkick [powersnare,powerkick] powerkick halfhat powerkick [powerkick,powersnare] ~ halfhat powerkick [powerkick,powersnare] ~ [halfhat,powerkick] ~ powersnare powerkick]
   >`,
-  B2: "<[~ halfhat halfhat halfhat] [crash2 halfhat halfhat halfhat]!3>",
   C2: `<
     [crash2 ~@3 [halfhat,powerkick] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
     [crash2 powerkick powerkick ~ [powerkick,halfhat] powerkick ~@2 halfhat powerkick powerkick powerkick halfhat powerkick ~ powerkick]
     [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
-    [crash2 ~@2 powerkick ~@8 halfhat ~@2 powerkick ~@5 powerkick ~@2 halfhat ~@2 powerkick ~@2 powerkick ~@5 [halfhat,powerkick] ~@2 powerkick ~@7 crash2]
+    [crash2 powerkick ~@2 halfhat powerkick ~ powerkick halfhat powerkick powerkick ~ [halfhat,powerkick] powerkick ~@2]
   >`,
   X: `<
-    [~@12 [powerkick,halfhat] ~@2 powerkick ~@5 powerkick ~@2 halfhat ~@11 halfhat ~@2 powerkick ~@5 powerkick ~ crash2]
-    [~@3 powerkick ~@2 powerkick ~@5 [powerkick,halfhat] ~@2 powerkick ~@8 halfhat ~@2 powerkick ~@2 powerkick ~@2 powerkick ~@2 halfhat ~@2 powerkick ~@5 powerkick ~ crash2]
-    [~@2 powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
+    [crash2 ~@3 [powerkick,halfhat] powerkick ~ powerkick halfhat ~@3 halfhat powerkick ~ powerkick]
+    [crash2 powerkick powerkick ~ [powerkick,halfhat] powerkick ~@2 halfhat powerkick powerkick powerkick halfhat powerkick ~ powerkick]
+    [crash2 ~ powersnare ~ [powerkick,halfhat] powerkick powersnare powerkick halfhat ~ powersnare ~ [halfhat,powerkick] powerkick powersnare powerkick]
     [crash2 powerkick ~@2 halfhat powerkick ~ powerkick halfhat powerkick powerkick ~ [powerkick,halfhat] powerkick ~@2]
   >`,
 })).gain(level({menu: 0, drive: 0, final: 0.928}, {W: 0.9})).fmap(byDrum({crash2: 0.15, halfhat: 0.16, hat: 0.12, powerkick: 1, powersnare: 0.83, ridebell: 0.3, tomhi: 0.37, tomlow: 0.45, tommid: 0.38})).pan(0.60).postgain(1)

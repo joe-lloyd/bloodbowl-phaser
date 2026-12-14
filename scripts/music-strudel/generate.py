@@ -140,7 +140,8 @@ def loudness(song, lane):
 
 def placement(lane):
     if lane["sound"].get("doubled"):
-        return ".layer(x => x.n(0).pan(.05), x => x.n(1).pan(.95))"
+        left = lane["sound"]["strings"]
+        return f".layer((x) => x.n(0).pan(.05).cut({left}), (x) => x.n(1).pan(.95).cut({left + 1}).nudge(.002))"
     pan = statistics.mean(p for n in lane["notes"] for p in n["pans"])
     return f".pan({(pan + 1) / 2:.2f})" if abs(pan) > .08 else ""
 
@@ -182,6 +183,8 @@ const part = (sections) => arrange(...FORM.map((name) => [4, lookup(sections, na
 const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY_LAYER)
 const level = (layers, sections = {{}}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({{...value, gain: value.gain * (levels[value.s] ?? 1)}})
+
+all((x) => x.room(.12).roomsize(1.1))
 """
 
 
