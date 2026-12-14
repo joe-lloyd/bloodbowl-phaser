@@ -8,6 +8,7 @@ import {
   drawStage,
   faceCamera,
   liftEase,
+  releaseStage,
   resultSpot,
 } from "./diceStage";
 
@@ -87,7 +88,7 @@ class CoinAnimation implements Control {
   stop(): void {
     if (!this.running) return;
     this.running = false;
-    this.coin.geometry.dispose();
+    releaseStage(this.stage);
     this.input.resolve([this.input.toss.side]);
   }
 

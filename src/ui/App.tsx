@@ -17,10 +17,6 @@ import { CompetitionsHome } from "./components/pages/CompetitionsHome";
 import { CompetitionBuilder } from "./components/pages/CompetitionBuilder";
 import { CompetitionView } from "./components/pages/CompetitionView";
 import { FriendsPage } from "./components/pages/FriendsPage";
-import { GamePage } from "./pages/GamePage";
-import { KickoffPlaygroundPage } from "./pages/KickoffPlaygroundPage";
-import { ComputerPlayPage } from "./pages/ComputerPlayPage";
-import { OnlinePlayPage } from "./pages/OnlinePlayPage";
 import { mountAudio } from "./sound/SoundManager";
 import { type ReactElement, useEffect } from "react";
 import { EventBus } from "../services/EventBus";
@@ -30,6 +26,14 @@ import { OfflineArtKeeper } from "./components/common/OfflineArtKeeper";
 import { TeamLibraryGate } from "./components/TeamManagement/TeamLibraryGate";
 import { AdminRoute } from "./AdminRoute";
 import { deathbowlLobbyRoute, deathbowlPlayRoute } from "./deathbowlRoutes";
+import {
+  LazyComputerPlayPage,
+  LazyGamePage,
+  LazyKickoffPlaygroundPage,
+  LazyOnlinePlayPage,
+  MatchPage,
+} from "./matchPages";
+import { prefetchMatchPages } from "./matchPageModules";
 import "./styles/fonts.css";
 import "./styles/global.css";
 
@@ -54,6 +58,7 @@ function withTeamLibrary(page: ReactElement): ReactElement {
 
 export function App({ eventBus }: AppProps) {
   useEffect(mountAudio, []);
+  useEffect(prefetchMatchPages, []);
   return (
     <BrowserRouter>
       <CoachPresence />
@@ -153,21 +158,35 @@ export function App({ eventBus }: AppProps) {
         </Route>
         <Route
           path="/online/play/:code"
-          element={<OnlinePlayPage eventBus={eventBus} />}
+          element={
+            <MatchPage>
+              <LazyOnlinePlayPage eventBus={eventBus} />
+            </MatchPage>
+          }
         />
         <Route
           path="/play"
-          element={<GamePage eventBus={eventBus} mode="normal" />}
+          element={
+            <MatchPage>
+              <LazyGamePage eventBus={eventBus} mode="normal" />
+            </MatchPage>
+          }
         />
         <Route
           path="/play/computer"
-          element={<ComputerPlayPage eventBus={eventBus} />}
+          element={
+            <MatchPage>
+              <LazyComputerPlayPage eventBus={eventBus} />
+            </MatchPage>
+          }
         />
         <Route
           path="/sand-box"
           element={
             <AdminRoute>
-              <GamePage eventBus={eventBus} mode="sandbox" />
+              <MatchPage>
+                <LazyGamePage eventBus={eventBus} mode="sandbox" />
+              </MatchPage>
             </AdminRoute>
           }
         />
@@ -175,7 +194,9 @@ export function App({ eventBus }: AppProps) {
           path="/kickoff-playground"
           element={
             <AdminRoute>
-              <KickoffPlaygroundPage eventBus={eventBus} />
+              <MatchPage>
+                <LazyKickoffPlaygroundPage eventBus={eventBus} />
+              </MatchPage>
             </AdminRoute>
           }
         />

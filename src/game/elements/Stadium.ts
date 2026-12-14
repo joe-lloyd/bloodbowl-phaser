@@ -86,6 +86,9 @@ export class Stadium {
     );
     if (!texture) return;
     texture.add("__BASE", 0, 0, 0, canvas.width, canvas.height);
+    for (const { name } of [BASE, ...seats])
+      if (scene.textures.exists(key(path, name)))
+        scene.textures.remove(key(path, name));
     const distance = key(path, DISTANCE);
     if (scene.textures.exists(distance)) {
       this.distance = scene.add.image(this.width / 2, this.height / 2, distance)
@@ -205,20 +208,17 @@ function blendPixels(
   source: Uint8ClampedArray,
   tint: number
 ): void {
-  const channels = [
-    ((tint >> 16) & 0xff) / 255,
-    ((tint >> 8) & 0xff) / 255,
-    (tint & 0xff) / 255,
-  ];
+  const red = ((tint >> 16) & 0xff) / 255;
+  const green = ((tint >> 8) & 0xff) / 255;
+  const blue = (tint & 0xff) / 255;
+  const blend = (index: number, channel: number, alpha: number) =>
+    (source[index] ?? 0) * channel * alpha + (target[index] ?? 0) * (1 - alpha);
   for (let i = 0; i < target.length; i += 4) {
     const alpha = (source[i + 3] ?? 0) / 255;
     if (alpha === 0) continue;
-    for (const [offset, channel] of channels.entries()) {
-      const index = i + offset;
-      target[index] =
-        (source[index] ?? 0) * channel * alpha +
-        (target[index] ?? 0) * (1 - alpha);
-    }
+    target[i] = blend(i, red, alpha);
+    target[i + 1] = blend(i + 1, green, alpha);
+    target[i + 2] = blend(i + 2, blue, alpha);
     target[i + 3] = 255 * alpha + (target[i + 3] ?? 0) * (1 - alpha);
   }
 }
