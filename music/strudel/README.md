@@ -32,6 +32,19 @@ shipped mix came from older renders that no longer exist.
   layer throughout.
 - `.postgain(1)` is the volume the timeline's lane slider edits.
 
+## Guitar lanes
+
+- In `riff` and `ring`, each note lasts until the next one, like a tab, so
+  `d1@3 d1 d1@2` is the rhythm `x..xx.`. `.withHap(mute(1.67))` gates each hit
+  the way the composer did. A hit stops a moment before the next pick and
+  never rings longer than 1.67 sixteenths. Raise the number to let palm mutes
+  ring longer. The ring lane uses 7.
+- `edge`, `chug` and `chugHold` write each hit at its played length and stop it
+  with `.clip(1)`.
+- `.layer(...)` doubles the part as two guitars panned left and right. Each
+  hit picks one of three recorded takes for each side, so repeated notes
+  don't sound like the same sample.
+
 ## Sounds
 
 `audio/` holds the composer's own recordings: the Bass VI guitar takes

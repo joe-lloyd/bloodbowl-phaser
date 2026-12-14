@@ -16,19 +16,31 @@ def token_text(token, sound, flats):
     return str(token)
 
 
+def note_length(n, sound):
+    if sound.get("legato"):
+        return UNITS
+    return max(1, round(n["len"] * 3)) if sound.get("hold") else 1
+
+
 def placed(notes, bar_start, sound, flats):
+    mono = sound.get("mono")
     groups = {}
     for n in notes:
         pos = min(UNITS - 1, max(0, round((n["t"] - bar_start) * 3)))
-        length = max(1, round(n["len"] * 3)) if sound.get("hold") else 1
+        length = note_length(n, sound)
         text = token_text(n["token"], sound, flats)
         if sound.get("variants") and n.get("variant"):
             text = f"{text}:{n['variant']}"
-        key = (pos, length) if sound.get("hold") else pos
+        key = (pos, length) if sound.get("hold") and not mono else pos
         group = groups.setdefault(key, {"pos": pos, "len": length, "texts": []})
+        group["len"] = max(group["len"], length)
         if text not in group["texts"]:
             group["texts"].append(text)
-    return sorted(groups.values(), key=lambda g: (g["pos"], -g["len"]))
+    ordered = sorted(groups.values(), key=lambda g: (g["pos"], -g["len"]))
+    if mono:
+        for group, after in zip(ordered, [*ordered[1:], {"pos": UNITS}]):
+            group["len"] = min(group["len"], after["pos"] - group["pos"])
+    return ordered
 
 
 def voices_of(groups, hold):

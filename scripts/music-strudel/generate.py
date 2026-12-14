@@ -140,8 +140,7 @@ def loudness(song, lane):
 
 def placement(lane):
     if lane["sound"].get("doubled"):
-        left = lane["sound"]["strings"]
-        return f".layer((x) => x.n(0).pan(.05).cut({left}), (x) => x.n(1).pan(.95).cut({left + 1}).nudge(.002))"
+        return ".layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003))"
     pan = statistics.mean(p for n in lane["notes"] for p in n["pans"])
     return f".pan({(pan + 1) / 2:.2f})" if abs(pan) > .08 else ""
 
@@ -183,16 +182,27 @@ const part = (sections) => arrange(...FORM.map((name) => [4, lookup(sections, na
 const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY_LAYER)
 const level = (layers, sections = {{}}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({{...value, gain: value.gain * (levels[value.s] ?? 1)}})
-
+{mute}
 all((x) => x.room(.12).roomsize(1.1))
 """
 
 
-def header(song, labels):
+MUTE = """
+const STEP = 15 / BPM
+const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
+const mute = (longest, fade = .021) => (hap) => {
+  const seconds = Math.min(steps(hap) - .08, longest) * STEP
+  const release = Math.min(seconds * .34, fade)
+  return hap.withValue((value) => ({...value, clip: (seconds - release) / (steps(hap) * STEP), release}))
+}
+"""
+
+
+def header(song, labels, body):
     form = ", ".join(f"'{l}'" for l in labels)
     letters = sorted(set(song.chain["form"]))
     layers = ", ".join(f"{l}: '{song.scene_of(l)}'" for l in letters)
-    return HEADER.format(bpm=song.chain["bpm"], form=form, layers=layers)
+    return HEADER.format(bpm=song.chain["bpm"], form=form, layers=layers, mute=MUTE if "mute(" in body else "")
 
 
 def main():
@@ -208,7 +218,7 @@ def main():
     labels = section_labels(chain["form"], [lane["sections"] for lane in lanes])
     body = "\n\n".join(finish_lane(song, lane, labels) for lane in lanes)
     out = out_dir / f"{chain['slug']}.js"
-    out.write_text(header(song, labels) + "\n" + body + "\n")
+    out.write_text(header(song, labels, body) + "\n" + body + "\n")
     print(f"{chain['name']}: {len(lanes)} lanes, {len(claimed.get(None, []))} unclaimed -> {out}")
     for e in claimed.get(None, [])[:8]:
         print("  unclaimed", e["bus"], e["site"], e["src"]["tone"], e["src"].get("part"))

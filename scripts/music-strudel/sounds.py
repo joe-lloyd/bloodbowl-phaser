@@ -34,18 +34,20 @@ def soundfont(part, wet=.15):
     return {"kind": "note", "hold": hold, "level": 2.5, "chain": f'.s("{SOUNDFONTS[part]}")' + ECHO.format(wet=wet)}
 
 
-def guitar(sample, strings):
-    return {"kind": "note", "hold": False, "doubled": True, "strings": strings, "sample": sample, "chain": f'.s("{sample}")'}
+def guitar(sample, gate, legato=False):
+    return {"kind": "note", "hold": True, "mono": True, "legato": legato, "doubled": True, "sample": sample, "chain": f'.s("{sample}"){gate}'}
 
 
 FIXED = {
     "clean": {"kind": "note", "hold": False, "sample": "cleangtr", "chain": '.s("cleangtr")' + ECHO.format(wet=.25)},
     "pad": {"kind": "note", "hold": True, "level": 2.0, "chain": '.s("triangle").lpf(1800).attack(.13).release(.31)'},
-    "riff": guitar("bassvi_palm", 1),
-    "ring": guitar("bassvi_ring", 1),
-    "edge": guitar("bassvi_palm", 3),
-    "chug": guitar("chug", 1),
-    "chugHold": guitar("chughold", 1),
+    "riff": guitar("bassvi_palm", ".withHap(mute(1.67))", legato=True),
+    "ring": guitar("bassvi_ring", ".withHap(mute(7))", legato=True),
+    "edge": guitar("bassvi_palm", ".clip(1).release(.021)"),
+    "chug": guitar("chug", ".clip(1).release(.024)"),
+    "chugHold": guitar("chughold", ".clip(1).release(.034)"),
+    "ironRiff": guitar("bassvi_palm", ".clip(1).release(.014)"),
+    "ironRing": guitar("bassvi_ring", ".clip(1).release(.014)"),
     "leadGuitar": {"kind": "note", "hold": True, "sample": "leadgtr", "chain": '.s("leadgtr").clip(1).release(.03)' + ECHO.format(wet=.22)},
     "bass": {"kind": "note", "hold": True, "sample": "synthbass", "chain": '.s("synthbass").clip(1).release(.025).lpf(1300)'},
     "kit": {"kind": "token", "hold": False, "chain": ""},
@@ -53,7 +55,7 @@ FIXED = {
     "chip48": {"kind": "note", "hold": True, "level": 2.0, "chain": '.s("pulse").pw(.48).clip(.9).attack(.002).decay(.3).sustain(.2).release(.02)' + ECHO.format(wet=.2)},
     "chip50": {"kind": "note", "hold": True, "level": 2.0, "chain": '.s("square").clip(.9).attack(.002).decay(.2).sustain(.2).release(.02)'},
     "industrial": {"kind": "note", "hold": True, "level": 1.4, "chain": '.s("sawtooth").lpf(2600).lpq(6).shape(.35).attack(.001).decay(.3).sustain(.5).release(.03)' + ECHO.format(wet=.15)},
-    "tremolo": guitar("bassvi_palm", 5),
+    "tremolo": guitar("bassvi_palm", ".clip(1).release(.014)"),
     "sub": {"kind": "note", "hold": True, "level": 2.0, "chain": '.s("sine").penv(12).pdecay(.04).attack(.001).decay(.35).sustain(.2).release(.05)'},
     "air": {"kind": "token", "hold": False, "chain": ""},
 }

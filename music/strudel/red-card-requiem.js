@@ -17,6 +17,14 @@ const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY
 const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[value.s] ?? 1)})
 
+const STEP = 15 / BPM
+const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
+const mute = (longest, fade = .021) => (hap) => {
+  const seconds = Math.min(steps(hap) - .08, longest) * STEP
+  const release = Math.min(seconds * .34, fade)
+  return hap.withValue((value) => ({...value, clip: (seconds - release) / (steps(hap) * STEP), release}))
+}
+
 all((x) => x.room(.12).roomsize(1.1))
 
 chip: note(part({
@@ -249,35 +257,35 @@ flute: note(part({
 
 riff: note(part({
   I: `<
-    [d1 ~@5 d1 ~ d1 ~@4 d1 ~@2]
-    [bb1 ~@5 bb1 ~ bb1 ~@4 bb1 ~@2]
-    [f1 ~@5 f1 ~ f1 ~@4 f1 ~@2]
-    [c2 ~@2 c2 ~@2 c2 c2 ~ c2 ~ c2 ~@2 c2 c2]
+    [d1@6 d1@2 d1@5 d1@3]
+    [bb1@6 bb1@2 bb1@5 bb1@3]
+    [f1@6 f1@2 f1@5 f1@3]
+    [c2@3 c2@3 c2 c2@2 c2@2 c2@3 c2 c2]
   >`,
   A: `<
-    [d1 ~@2 d1 d1 ~ d1 ~ d1 ~@2 d1 ~@2 d1 ~]
-    [bb1 bb1 ~@2 bb1 ~@2 bb1 bb1 ~ bb1 ~@2 bb1 ~ bb1]
-    [f1 ~ f1 ~ f1 ~@2 f1 f1 ~@2 f1 ~ f1 ~@2]
-    [c2 ~@2 c2 ~@2 c2 c2 ~ c2 ~ c2 ~@2 c2 c2]
+    [d1@3 d1 d1@2 d1@2 d1@3 d1@3 d1@2]
+    [bb1 bb1@3 bb1@3 bb1 bb1@2 bb1@3 bb1@2 bb1]
+    [f1@2 f1@2 f1@3 f1 f1@3 f1@2 f1@3]
+    [c2@3 c2@3 c2 c2@2 c2@2 c2@3 c2 c2]
   >`,
   V: 'A',
   B: `<
-    [g1 g1 ~@2 g1 ~@2 g1 g1 ~ g1 ~@2 g1 ~ g1]
-    [bb1 ~ bb1 ~ bb1 ~@2 bb1 bb1 ~@2 bb1 ~ bb1 ~@2]
-    [d1 ~@2 d1 ~@2 d1 d1 ~ d1 ~ d1 ~@2 d1 d1]
-    [a1 ~@2 a1 a1 ~ a1 ~ a1 ~@2 a1 ~@2 a1 ~]
+    [g1 g1@3 g1@3 g1 g1@2 g1@3 g1@2 g1]
+    [bb1@2 bb1@2 bb1@3 bb1 bb1@3 bb1@2 bb1@3]
+    [d1@3 d1@3 d1 d1@2 d1@2 d1@3 d1 d1]
+    [a1@3 a1 a1@2 a1@2 a1@3 a1@3 a1@2]
   >`,
   C: `<
-    [bb1 ~@5 bb1 ~ bb1 ~@2 bb1 bb1 ~ bb1 ~]
-    [c2 ~@2 c2 ~@2 c2 c2 c2 ~@3 c2 ~ c2 ~]
-    [d1 ~@2 d1 ~@2 d1 ~ d1 ~@2 d1 ~@2 d1 ~]
-    [f1 ~ f1 f1 f1 ~ f1 ~ f1 ~@2 f1 ~@2 f1 f1]
+    [bb1@6 bb1@2 bb1@3 bb1 bb1@2 bb1@2]
+    [c2@3 c2@3 c2 c2 c2@4 c2@2 c2@2]
+    [d1@3 d1@3 d1@2 d1@3 d1@3 d1@2]
+    [f1@2 f1 f1 f1@2 f1@2 f1@3 f1@3 f1 f1]
   >`,
   H: `<
-    [bb1 ~@2 bb1 bb1 ~ bb1 ~ bb1 ~@2 bb1 ~@2 bb1 ~]
-    [c2 c2 ~@2 c2 ~@2 c2 c2 ~ c2 ~@2 c2 ~ c2]
-    [d1 ~ d1 ~ d1 ~@2 d1 d1 ~@2 d1 ~ d1 ~@2]
-    [f1 ~@2 f1 ~@2 f1 f1 ~ f1 ~ f1 ~@2 f1 f1]
+    [bb1@3 bb1 bb1@2 bb1@2 bb1@3 bb1@3 bb1@2]
+    [c2 c2@3 c2@3 c2 c2@2 c2@3 c2@2 c2]
+    [d1@2 d1@2 d1@3 d1 d1@3 d1@2 d1@3]
+    [f1@3 f1@3 f1 f1@2 f1@2 f1@3 f1 f1]
   >`,
   T: `<
     [d1 d1 d1 a1 d1 d1 d1 a1]
@@ -287,14 +295,14 @@ riff: note(part({
   >`,
   G: "<g1*2 bb1*2 d1*2 a1*2>",
   W: `<
-    [g1 ~ ~ g1 ~ g1 ~ ~]
-    [bb1 ~@2 bb1 ~@2 bb1 ~ bb1 ~@2 bb1 ~@2 bb1 ~]
-    [d1 d1 ~@2 d1 d1 ~@2 d1 d1 ~ d1 d1 ~ d1 d1]
+    [g1@3 g1@2 g1@3]
+    [bb1@3 bb1@3 bb1@2 bb1@3 bb1@3 bb1@2]
+    [d1 d1@3 d1 d1@3 d1 d1@2 d1 d1@2 d1 d1]
     a1
   >`,
   F: 'C',
   X: 'C',
-})).s("bassvi_palm").gain(level({menu: 0.348, drive: 0.711, final: 0.805}, {G: 0.2, T: 1.1})).velocity("[1.15 1 1 1]*4").layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
+})).s("bassvi_palm").withHap(mute(1.67)).gain(level({menu: 0.348, drive: 0.711, final: 0.805}, {G: 0.2, T: 1.1})).velocity("[1.15 1 1 1]*4").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 ring: note(part({
   C: "<bb1 [~ c2] d1 [~ f1]>",
@@ -304,7 +312,7 @@ ring: note(part({
   D2: "~",
   F: 'C',
   X: 'C',
-})).s("bassvi_ring").gain(level({menu: 0.209, drive: 0.699, final: 0.832}, {D: 0.6, G: 0.25})).layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
+})).s("bassvi_ring").withHap(mute(7)).gain(level({menu: 0.209, drive: 0.699, final: 0.832}, {D: 0.6, G: 0.25})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 edge: note(part({
   I: `<
@@ -343,17 +351,17 @@ edge: note(part({
     [f2 f2 f2 f2 f2 ~ f1 f2]
   >`,
   X: 'F',
-})).s("bassvi_palm").gain(level({menu: 0, drive: 0.029, final: 0.487}, {A: 1.3, C: 1.3, D: 0.8, I: 1.3, V: 1.3})).velocity("[1 1 1 1 1 1.15 1 1 1 1 1 1.15 1 1 1 1]").layer((x) => x.n(0).pan(.05).cut(3), (x) => x.n(1).pan(.95).cut(4).nudge(.002)).postgain(1)
+})).s("bassvi_palm").clip(1).release(.021).gain(level({menu: 0, drive: 0.029, final: 0.487}, {A: 1.3, C: 1.3, D: 0.8, I: 1.3, V: 1.3})).velocity("[1 1 1 1 1 1.15 1 1 1 1 1 1.15 1 1 1 1]").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 chug: note(part({
-  D: "<[d1 ~@2 d1 ~@6 d1 ~@5]!3 [d1 ~@2 d1 ~@6 d1 ~ d1 ~@3]>",
-  D2: "d1 ~@2 d1 ~@6 d1 ~@5",
-})).s("chug").gain(level({menu: 0.59, drive: 1.08, final: 1.59})).layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
+  D: "<[d1@2 ~ d1 ~@6 d1@2 ~@4]!3 [d1@2 ~ d1 ~@6 d1@2 d1 ~@3]>",
+  D2: "<[d1@2 ~ d1 ~@6 d1@2 ~@4]!3 [d1@2 ~ d1 ~@6 d1 ~@5]>",
+})).s("chug").clip(1).release(.024).gain(level({menu: 0.59, drive: 1.08, final: 1.59})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 chugHold: note(part({
-  D: "<[~ ~ d1 ~ ~ ~ ~ d1] [~@4 d1 ~@8 eb1 ~@2] [~ ~ d1 ~ ~ ~ ~ d1] [~ ~ d1 ~ ~ ~ ~ eb1]>",
-  D2: "<[~ ~ d1 ~ ~ ~ ~ d1] [~@4 d1 ~@8 eb1 ~@2] [~ ~ d1 ~ ~ ~ ~ d1] [~ d1 ~ d1]>",
-})).s("chughold").gain(level({menu: 0.606, drive: 1.13, final: 1.68})).layer((x) => x.n(0).pan(.05).cut(1), (x) => x.n(1).pan(.95).cut(2).nudge(.002)).postgain(1)
+  D: "<[~ ~ d1@2 ~ ~ ~ d1] [~@4 d1@3 ~@6 eb1@3] [~ ~ d1@2 ~ ~ ~ d1] [~ ~ d1@2 ~ ~ ~ eb1]>",
+  D2: "<[~ ~ d1@2 ~ ~ ~ d1] [~@4 d1@3 ~@6 eb1@3] [~ ~ d1@2 ~ ~ ~ d1] [~ d1 ~ d1]>",
+})).s("chughold").clip(1).release(.034).gain(level({menu: 0.606, drive: 1.13, final: 1.68})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
 
 bass: note(part({
   I: `<
