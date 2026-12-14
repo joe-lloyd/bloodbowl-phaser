@@ -129,6 +129,8 @@ declare global {
 class ComputerCoach {
   private thinking = false;
   private closed = false;
+  private started = false;
+  private woken = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly coach: Coach & { close?(): void };
   private readonly pace: number;
@@ -145,10 +147,25 @@ class ComputerCoach {
 
   readonly start = (): void => {
     if (this.closed) return;
+    this.started = true;
+    clearTimeout(this.timer);
+    this.woken = false;
     void this.think().then((acted) => {
-      if (!this.closed) this.timer = setTimeout(this.start, acted ? 0 : Math.max(5, 200 * this.pace));
+      this.arm(acted || this.woken ? 0 : Math.max(5, 200 * this.pace));
     });
   };
+
+  wake(): void {
+    if (this.closed || !this.started) return;
+    this.woken = true;
+    if (!this.thinking) this.arm(0);
+  }
+
+  private arm(ms: number): void {
+    if (this.closed) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(this.start, ms);
+  }
 
   isThinking(): boolean {
     return this.thinking;

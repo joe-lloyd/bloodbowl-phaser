@@ -149,7 +149,7 @@ const STANDS_STILL = new Set<StepContext["action"]>([
 
 function moveSteps({ gs, player, at, action, step }: StepContext): void {
   if (STANDS_STILL.has(action) || isDirectReplacement(action)) return;
-  for (const target of gs.getAvailableMovements(player.id)) {
+  for (const target of gs.getAvailableMovements(player.id, "step")) {
     if (chebyshev(target, at) !== 1) continue;
     const to = { x: target.x, y: target.y };
     if (barricadeBetween(at, to))

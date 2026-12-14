@@ -26,20 +26,28 @@ import { GamePhase } from "../types/GameState";
 import { type Player } from "../types/Player";
 import { seatedTeams, teamsOf } from "../game/seating";
 
+function sharedChannelTick(): () => Promise<void> {
+  let channel: MessageChannel | null = null;
+  const waiting: (() => void)[] = [];
+  return () =>
+    new Promise((resolve) => {
+      if (!channel) {
+        channel = new MessageChannel();
+        channel.port1.addEventListener("message", () => {
+          waiting.shift()?.();
+        });
+        channel.port1.start();
+      }
+      waiting.push(resolve);
+      channel.port2.postMessage(null);
+    });
+}
+
 export const tick: () => Promise<void> =
   typeof setImmediate === "function"
     ? () => new Promise((resolve) => setImmediate(resolve))
     : typeof MessageChannel === "function"
-      ? () =>
-          new Promise((resolve) => {
-            const { port1, port2 } = new MessageChannel();
-            port1.addEventListener("message", () => {
-              port1.close();
-              resolve();
-            });
-            port1.start();
-            port2.postMessage(null);
-          })
+      ? sharedChannelTick()
       : () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const RESTORABLE_PENDING: ReadonlySet<PendingDecision["type"]> = new Set([

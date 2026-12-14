@@ -5,7 +5,7 @@ import { activeLayout } from "../variants/activeMatch";
 import { type PitchLayout } from "../variants/pitchLayouts";
 import { movementNeighbors, type MovementSquare } from "./movementSquares";
 
-export type MoveReach = "walk" | "jump";
+export type MoveReach = "walk" | "jump" | "step";
 
 export type ReachableSquare = MovementSquare & { cost: number };
 

@@ -93,6 +93,12 @@ export class MovementManager {
     );
     const teammates = teammatesOf(this.deps.seating, player.id);
     const proxyPlayer = this.withMovementLeft(player, used);
+    if (reach === "step")
+      return this.movementValidator.findAdjacentSquares(
+        proxyPlayer,
+        opponents,
+        teammates
+      );
     return reach === "walk"
       ? this.movementValidator.findReachableSquares(
           proxyPlayer,
