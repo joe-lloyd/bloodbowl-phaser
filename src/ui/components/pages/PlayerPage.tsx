@@ -72,7 +72,8 @@ export function PlayerPage() {
 function PlayerSheet(props: PlayerProps) {
   const { player } = props;
   const id = useId();
-  const [tab, setTab] = useHashTab<Tab>(TABS, player.pendingAdvancementRoll || mustAdvance(player) ? "Development" : "Profile");
+  const [opening] = useState<Tab>(() => player.pendingAdvancementRoll || mustAdvance(player) ? "Development" : "Profile");
+  const [tab, setTab] = useHashTab<Tab>(TABS, opening);
   return (
     <>
       <HudTabs<Tab>
