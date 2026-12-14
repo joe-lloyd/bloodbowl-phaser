@@ -58,6 +58,18 @@ function pitchSquare(square: MovementSquare): boolean {
   );
 }
 
+function blockedSquares(
+  start: MovementSquare,
+  occupants: readonly Player[]
+): Uint8Array {
+  const width = GameConfig.PITCH_WIDTH;
+  const blocked = new Uint8Array(width * GameConfig.PITCH_HEIGHT);
+  for (const { gridPosition: at } of occupants)
+    if (at && isOnPitch(at)) blocked[at.y * width + at.x] = 1;
+  blocked[start.y * width + start.x] = 1;
+  return blocked;
+}
+
 function validStep(
   from: MovementSquare,
   to: MovementSquare,
@@ -152,19 +164,26 @@ export class MovementValidator {
     if (!start || !pitchSquare(start)) return [];
     const reachable: ReachableSquare[] = [];
     const maxMovement = moveAllowance(player);
-    const width = GameConfig.PITCH_WIDTH;
-    const blocked = new Uint8Array(width * GameConfig.PITCH_HEIGHT);
-    for (const occupant of [...opponents, ...teammates]) {
-      const at = occupant.gridPosition;
-      if (at && isOnPitch(at)) blocked[at.y * width + at.x] = 1;
-    }
-    blocked[start.y * width + start.x] = 1;
+    const blocked = blockedSquares(start, [...opponents, ...teammates]);
     const queue: ReachableSquare[] = [{ x: start.x, y: start.y, cost: 0 }];
     for (const current of queue) {
       if (current.cost > 0) reachable.push({ ...current });
       if (current.cost < maxMovement) this.flood(current, blocked, queue);
     }
     return reachable;
+  }
+
+  findAdjacentSquares(
+    player: Player,
+    opponents: Player[],
+    teammates: Player[]
+  ): ReachableSquare[] {
+    const start = player.gridPosition;
+    if (!start || !pitchSquare(start) || moveAllowance(player) <= 0) return [];
+    const adjacent: ReachableSquare[] = [];
+    const blocked = blockedSquares(start, [...opponents, ...teammates]);
+    this.flood({ x: start.x, y: start.y, cost: 0 }, blocked, adjacent);
+    return adjacent;
   }
 
   private flood(

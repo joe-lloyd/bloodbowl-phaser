@@ -431,14 +431,15 @@ export function deserializeMatchSave(value: unknown): MatchSave {
 }
 
 export interface RestoredMatchSave {
-  save: MatchSave;
+  save: Omit<MatchSave, "teams">;
   state: GameState;
   teams: SeatedTeams;
 }
 
 export function restoreMatchSave(value: MatchSave): RestoredMatchSave {
-  const save = structuredClone(value);
-  const teams = seatedTeams(save.teams.map((team) => structuredClone(team)));
+  const { teams: savedTeams, ...rest } = value;
+  const save = structuredClone(rest);
+  const teams = seatedTeams(savedTeams.map((team) => structuredClone(team)));
   applySnapshotToTeams(save.snapshot, teams);
   return {
     save,

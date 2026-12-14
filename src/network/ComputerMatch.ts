@@ -220,6 +220,7 @@ class ComputerSession {
       const refusal = await refusalOnceQuiet({ game: this.game, command, senderTeamId, hostTeamId: this.myTeamId });
       if (refusal) return refusal;
       const response = await this.game.execute(command);
+      if (response.ok) for (const coach of this.computerCoaches.values()) coach.wake();
       if (["ready-weather", "select-inducement", "remove-inducement", "confirm-inducements", "start-setup", "coin-flip"].includes(command.type) && response.ok) this.autosave?.start();
       return response;
     });
