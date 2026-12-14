@@ -43,7 +43,13 @@ def scream(v, prism):
     return note(sound + ".glide(-7).accent(1)" + SOLO_ECHO)
 
 
-def pack_sound(name, v, prism=False):
+def part(number, fret):
+    if fret:
+        return note(f'.s("ot_{INSTRUMENT_NAMES[number]}_fret")', glide=True)
+    return note(f'.s("ot_{INSTRUMENT_NAMES[number]}")' + LONG_ECHO)
+
+
+def pack_sound(name, v, prism=False, fret=False):
     if name == "chip":
         return note(f'.s("ot_chip").n({v})' + SOLO_ECHO)
     if name == "lead":
@@ -53,5 +59,5 @@ def pack_sound(name, v, prism=False):
     if name == "guest":
         return note(f'.s("ot_guest{v}")' + SOLO_ECHO)
     if name.startswith("part"):
-        return note(f'.s("ot_{INSTRUMENT_NAMES[int(name[4:])]}")' + LONG_ECHO)
+        return part(int(name[4:]), fret)
     return FIXED[name]

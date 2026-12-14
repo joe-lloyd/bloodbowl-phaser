@@ -313,7 +313,7 @@ slap: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("ot_slap").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.024, drive: 0.033, final: 0.04, blend: 0.037}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_slap_fret").gain(level({menu: 0.024, drive: 0.033, final: 0.04, blend: 0.037}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
 
 pop: note(part({
   A: "<[~@3 e2 ~@7 e2 ~@4] [~@5 b2 ~@4 b2 ~@5] [~@3 c#2 ~@4 c#2@2 ~@4 c#2 ~] [~@3 a2 ~@7 a2 ~@3 a2]>",
@@ -329,7 +329,7 @@ pop: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("ot_pop").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.016, drive: 0.022, final: 0.027, blend: 0.026}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_pop_fret").gain(level({menu: 0.016, drive: 0.022, final: 0.027, blend: 0.026}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
 
 fretless: note(part({
   A: "<[~ b1] [~@13 f#2@2 ~] [~@7 g#1 ~@8] [~ e2]>",
@@ -345,7 +345,21 @@ fretless: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("ot_fretless").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.023, drive: 0.031, final: 0.038, blend: 0.036}, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").postgain(1)
+})).s("ot_fretless_fret").glide(part({
+  A: "<[~ 0] [~@13 -2.25@2 ~] [~@7 0 ~@8] [~ -2.25]>",
+  I: "<~!3 [~ -2.25]>",
+  C: "<~ [~@13 -2.25@2 ~] ~ [~ -2.25]>",
+  P: "<[~ 0] [~@13 -2.25@2 ~] [~ 0] [~ -2.25]>",
+  M: 'P',
+  K: 'P',
+  U: "<[~ ~ ~ ~ ~ -2.25@2 ~] [~ ~ ~ 0 ~ ~ ~ ~]>",
+  G: 'U',
+  Y: "<[~@6 -2.25@3 ~@6 0] [~ ~ ~ -2.25]>",
+  H: 'A',
+  F: 'C',
+  N: 'A',
+  X: 'C',
+})).gain(level({menu: 0.023, drive: 0.031, final: 0.038, blend: 0.036}, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").postgain(1)
 
 riff: note(part({
   A: `<

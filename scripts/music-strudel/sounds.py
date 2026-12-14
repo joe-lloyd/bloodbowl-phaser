@@ -22,5 +22,5 @@ IRON = {
 }
 
 
-def sound_for(name, song, prism=False):
-    return IRON[name] if song == "iron" else pack_sound(name, song, prism)
+def sound_for(name, song, prism=False, fret=False):
+    return IRON[name] if song == "iron" else pack_sound(name, song, prism, fret)

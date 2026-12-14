@@ -106,7 +106,7 @@ def table(entries):
 
 
 CONTROLS = {
-    "glide": lambda src: f"{src.get('delta', 0):g}",
+    "glide": lambda src: f"{src.get('delta', src.get('approach', 0)):g}",
     "accent": lambda src: "1" if src.get("accent") else "0",
 }
 
@@ -115,7 +115,8 @@ def control(name, notes, labels, flats):
     read = CONTROLS[name]
     values = {read(n["event"]["src"]) for n in notes}
     if len(values) == 1:
-        return f".{name}({values.pop()})"
+        value = values.pop()
+        return "" if value == "0" else f".{name}({value})"
     tokens = [{**n, "token": read(n["event"]["src"])} for n in notes]
     entries = lane_body(lane_sections(bars_of(tokens, {"kind": "value", "hold": True}, flats)), labels)
     return f".{name}(part({{\n{table(entries)},\n}}))"
@@ -131,7 +132,8 @@ def gain_expression(levels, factors):
 
 def build_lane(song, spec, events):
     prism = any(e["src"]["tone"] == "prism" for e in events)
-    sound = sound_for(spec["sound"], song.number, prism)
+    fret = any("approach" in e["src"] for e in events)
+    sound = sound_for(spec["sound"], song.number, prism, fret)
     main_bus = main_bus_of(spec, events)
     notes = collapse(spec, sound, events, main_bus)
     return {"spec": spec, "sound": sound, "notes": notes, "main_bus": main_bus, "sections": lane_sections(bars_of(notes, sound, song.flats))}

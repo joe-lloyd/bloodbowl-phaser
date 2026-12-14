@@ -197,7 +197,7 @@ def stub_edition_tones(module):
     if hasattr(module, "instrument"):
         module.instrument = lambda part, m, d: silence(d, {"tone": "instrument", "part": part, "midi": m, "dur": d})
     if hasattr(module, "fret"):
-        module.fret = lambda part, m, d, approach: silence(d, {"tone": "instrument", "part": part, "midi": m, "dur": d})
+        module.fret = lambda part, m, d, approach: silence(d, {"tone": "instrument", "part": part, "midi": m, "dur": d, "approach": float(approach)})
     if hasattr(module, "prism"):
         module.prism = lambda v, m, p: silence(p[0], {"tone": "prism", "midi": m, "dur": p[0], "delta": float(p[1]), "accent": bool(p[2]), "voice": v})
     if hasattr(module, "bend"):
