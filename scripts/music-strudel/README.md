@@ -14,6 +14,7 @@ python extract.py $OT 0 /tmp/0.json            # 0, 2, 3 or 4
 python validate.py $OT 0 /tmp/0.json fourth=fourth/parts
 python3 iron.py $OT/session /tmp/iron.json
 python samples.py $OT ../../music/strudel/audio
+python mixing.py $OT mixes.json
 python3 generate.py /tmp/0.json ../../music/strudel
 ```
 
@@ -28,6 +29,10 @@ python3 generate.py /tmp/0.json ../../music/strudel
   silent. Swells start silent, so the `air` stem always shows a few.
 - `iron.py` writes Iron Drive's notes from its score.
 - `samples.py` exports the composer's recordings as the Strudel sample folder.
+- `mixing.py` runs each song's final mix on its multitracks and records the
+  numbers a live mix cannot measure ahead of time: each bus's loudness before
+  and after colour, each layer's level and the final level.
 - `generate.py` writes the songs. `layout.py` groups notes into lanes by the
   composer line that played them. `pack.py` gives the Overtime songs' lanes
   their Overtime pack sounds, and `sounds.py` holds Iron Drive's.
+  `mixstage.py` routes lanes to buses and writes each song's mix settings.

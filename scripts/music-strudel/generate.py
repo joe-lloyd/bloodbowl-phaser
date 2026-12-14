@@ -14,6 +14,8 @@ from pathlib import Path
 
 from dynamics import common, main_gain, section_factors, token_levels, unit_gains, velocity_pattern
 from lanes import assign, collapse, main_bus_of
+from mixstage import SCENE_LANE, pan_position, route
+from mixstage import header as mix_header
 from layout import lanes_for
 from notation import bar_string, section_string
 from sounds import sound_for
@@ -149,30 +151,52 @@ def loudness(song, lane):
     return unit_gains(notes, main_bus), base * scale, None
 
 
-def placement(lane):
+def side_pans(lane):
+    pans = [p for n in lane["notes"] for p in n["main_pans"] or n["pans"]]
+    spread = statistics.mean(abs(p) for p in pans) if pans else .91
+    return pan_position(-spread), pan_position(spread)
+
+
+def placement(lane, mixed):
     if lane["sound"].get("doubled"):
         takes = lane["sound"]["takes"]
-        return f".layer((x) => x.n(irand({takes})).pan(.05), (x) => x.n(irand({takes}).add({takes // 3}).mod({takes})).pan(.95).nudge(.003))"
+        left, right = (f"{p:.3f}" for p in side_pans(lane)) if mixed else (".05", ".95")
+        return f".layer((x) => x.n(irand({takes})).pan({left}), (x) => x.n(irand({takes}).add({takes // 3}).mod({takes})).pan({right}).nudge(.003))"
     pan = statistics.mean(p for n in lane["notes"] for p in n["pans"])
-    return f".pan({(pan + 1) / 2:.2f})" if abs(pan) > .08 else ""
+    if abs(pan) <= .08:
+        return ""
+    return f".pan({pan_position(pan):.3f})" if mixed else f".pan({(pan + 1) / 2:.2f})"
+
+
+def mixed_gain(lane, amplitude, factors):
+    panned = lane["sound"].get("doubled") or abs(statistics.mean(p for n in lane["notes"] for p in n["pans"])) > .08
+    base = amplitude * (2 ** .5 if panned else 1)
+    if not factors:
+        return f".gain(level({base:.4g}))"
+    sections = ", ".join(f"{k}: {v:g}" for k, v in sorted(factors.items()))
+    return f".gain(level({base:.4g}, {{{sections}}}))"
 
 
 def finish_lane(song, lane, labels):
     spec, sound, notes = lane["spec"], lane["sound"], lane["notes"]
     gains, amplitude, relative = loudness(song, lane)
     factors, all_factors = section_factors(notes, gains, labels)
-    layers = {k: round(v * amplitude * MASTER, 3) for k, v in song.scene_levels(notes, lane["main_bus"]).items()}
+    mixed = song.number != "iron"
     chain = sound["chain"]
     for name in ("glide", "accent"):
         if sound.get(name):
             chain += control(name, notes, labels, song.flats)
-    chain += gain_expression(layers, factors)
+    if mixed:
+        chain += mixed_gain(lane, amplitude, factors)
+    else:
+        layers = {k: round(v * amplitude * MASTER, 3) for k, v in song.scene_levels(notes, lane["main_bus"]).items()}
+        chain += gain_expression(layers, factors)
     if relative:
         chain += ".fmap(byDrum({" + ", ".join(f"{t}: {v:g}" for t, v in relative.items()) + "}))"
     velocity = velocity_pattern(notes, gains, labels, all_factors)
     if velocity:
         chain += f'.velocity("{velocity}")'
-    chain += placement(lane) + ".postgain(1)"
+    chain += placement(lane, mixed) + (route(lane) if mixed else "") + ".postgain(1)"
     head = "s" if sound["kind"] == "token" else "note"
     return f"{spec['name']}: {head}(part({{\n{table(lane_body(lane['sections'], labels))},\n}})){chain}"
 
@@ -193,11 +217,12 @@ const lookup = (table, name) => {{
 }}
 const part = (sections) => arrange(...FORM.map((name) => [4, lookup(sections, name) ?? silence]))
 const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY_LAYER)
-const level = (layers, sections = {{}}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
+{level}
 const byDrum = (levels) => (value) => ({{...value, gain: value.gain * (levels[value.s] ?? 1)}})
-{mute}
-all((x) => x.room(.12).roomsize(1.1))
-"""
+{mute}{mix}"""
+LAYER_LEVEL = "const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))"
+MIX_LEVEL = "const level = (base, sections = {}) => arrange(...FORM.map((name) => [4, pure(base * (lookup(sections, name) ?? 1))]))"
+ROOM = "\nall((x) => x.room(.12).roomsize(1.1))\n"
 
 
 MUTE = """
@@ -205,8 +230,10 @@ const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
 const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
 """
 PACK = """const PACK = 'project://folder/overtime/'
-const overtime = await fetch(PACK + 'overtime.mjs').then((res) => res.text()).then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
-await overtime.register(globalThis, PACK)
+const overtime = await fetch(PACK + 'overtime.mjs')
+  .then((res) => res.text())
+  .then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
+  .then((pack) => pack.register(globalThis, PACK))
 """
 
 
@@ -214,8 +241,16 @@ def header(song, labels, body):
     form = ", ".join(f"'{l}'" for l in labels)
     letters = sorted(set(song.chain["form"]))
     layers = ", ".join(f"{l}: '{song.scene_of(l)}'" for l in letters)
-    pack = PACK if '"ot_' in body else ""
-    return HEADER.format(bpm=song.chain["bpm"], form=form, layers=layers, mute=MUTE if "mute(" in body else "", pack=pack)
+    mixed = song.number != "iron"
+    return HEADER.format(
+        bpm=song.chain["bpm"],
+        form=form,
+        layers=layers,
+        level=MIX_LEVEL if mixed else LAYER_LEVEL,
+        mute=MUTE if "mute(" in body else "",
+        pack=PACK if mixed else "",
+        mix=mix_header(song.number, song.chain, song.weights, labels) if mixed else ROOM,
+    )
 
 
 def main():
@@ -229,7 +264,7 @@ def main():
     claimed = assign(specs, data["events"])
     lanes = [build_lane(song, spec, claimed[spec["name"]]) for spec in specs if claimed.get(spec["name"])]
     labels = section_labels(chain["form"], [lane["sections"] for lane in lanes])
-    body = "\n\n".join(finish_lane(song, lane, labels) for lane in lanes)
+    body = "\n\n".join([*(finish_lane(song, lane, labels) for lane in lanes), *([SCENE_LANE] if number != "iron" else [])])
     out = out_dir / f"{chain['slug']}.js"
     out.write_text(header(song, labels, body) + "\n" + body + "\n")
     print(f"{chain['name']}: {len(lanes)} lanes, {len(claimed.get(None, []))} unclaimed -> {out}")

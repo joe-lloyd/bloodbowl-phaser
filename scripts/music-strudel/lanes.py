@@ -70,13 +70,19 @@ def collapse(spec, sound, events, main_bus):
         token = token_of(spec, sound, event)
         twin = next((n for n in reversed(notes[-12:]) if n["token"] == token and abs(n["t"] - event["t"]) <= SAME_NOTE), None)
         if twin is None:
-            notes.append({"t": event["t"], "len": event["len"], "token": token, "variant": variant_of(event), "gains": defaultdict(float), "pans": [], "event": event})
+            notes.append({"t": event["t"], "len": event["len"], "token": token, "variant": variant_of(event), "gains": defaultdict(float), "counts": defaultdict(int), "pans": [], "main_pans": [], "event": event})
             twin = notes[-1]
         twin["gains"][event["bus"]] += event["gain"]
+        twin["counts"][event["bus"]] += 1
         twin["pans"].append(event["pan"])
         if event["bus"] == main_bus:
             twin["len"] = max(twin["len"], event["len"])
-    return notes
+            twin["main_pans"].append(event["pan"])
+    return [per_take(n) for n in notes] if sound.get("doubled") and sound.get("pack") else notes
+
+
+def per_take(note):
+    return {**note, "gains": defaultdict(float, {bus: gain / note["counts"][bus] for bus, gain in note["gains"].items()})}
 
 
 def main_bus_of(spec, events):

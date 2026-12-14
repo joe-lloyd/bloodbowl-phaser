@@ -25,11 +25,13 @@ shipped mix came from older renders that no longer exist.
   `A: 'I'`, plays the same notes as that section. A missing section is silent.
 - Inside a section, `<[bar 1] [bar 2] ...>` is one bar per cycle. `@2`
   holds a note or rest for two steps.
-- `level({menu, drive, final}, {sections})` sets the lane's volume in each of
-  the game's three match layers, and the extra factor for some sections.
-  `LAYER_OF` says which layer each section plays in, like the game's song
-  mode. Set `PLAY_LAYER` to `'menu'`, `'drive'` or `'final'` to hear one
-  layer throughout.
+- `level(gain, {sections})` sets the lane's volume, with the extra factor for
+  some sections. `.orbit(BUS.guitar)` sends the lane to the composer's bus.
+  Some lanes also feed another bus, through `.layer(...)`.
+- The `scene` lane switches the game's three match layers (menu, drive,
+  final) at each section. `LAYER_OF` says which layer each section plays in,
+  like the game's song mode. Set `PLAY_LAYER` to `'menu'`, `'drive'` or
+  `'final'` to hear one layer throughout.
 - `.postgain(1)` is the volume the timeline's lane slider edits.
 
 ## Guitar lanes
@@ -61,9 +63,9 @@ folder as `overtime/`. The first lines of each song load it.
 sounds Iron Drive still uses. Iron Drive's own synthesized guitar is not in
 the pack yet.
 
-The composer's mix stage is not ported yet: the saturation and EQ for each
-part, the echoes, the reverb, the glue and the limiter. The songs use a light
-room reverb and simple echoes in its place, so they sound drier than the
-game.
+`overtime.mix({...})` in each song's header runs the composer's mix stage
+live: saturation, EQ and echoes for each bus, the layers' reverb and glue, the
+EQ curve, levels and limiters. Its numbers come from
+`scripts/music-strudel/mixes.json`.
 
 `scripts/music-strudel/README.md` explains how these files were generated.

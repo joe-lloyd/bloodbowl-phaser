@@ -1,8 +1,10 @@
 setcpm(168 / 4)
 samples('./audio/strudel.json')
 const PACK = 'project://folder/overtime/'
-const overtime = await fetch(PACK + 'overtime.mjs').then((res) => res.text()).then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
-await overtime.register(globalThis, PACK)
+const overtime = await fetch(PACK + 'overtime.mjs')
+  .then((res) => res.text())
+  .then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
+  .then((pack) => pack.register(globalThis, PACK))
 
 const BPM = 168
 const DOTTED_EIGHTH = 45 / BPM
@@ -17,13 +19,37 @@ const lookup = (table, name) => {
 }
 const part = (sections) => arrange(...FORM.map((name) => [4, lookup(sections, name) ?? silence]))
 const layerOf = (name) => (PLAY_LAYER === 'song' ? LAYER_OF[letter(name)] : PLAY_LAYER)
-const level = (layers, sections = {}) => arrange(...FORM.map((name) => [4, pure(layers[layerOf(name)] * (lookup(sections, name) ?? 1))]))
+const level = (base, sections = {}) => arrange(...FORM.map((name) => [4, pure(base * (lookup(sections, name) ?? 1))]))
 const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[value.s] ?? 1)})
 
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
 const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
 
-all((x) => x.room(.12).roomsize(1.1))
+const BUS = {chip: 101, clean: 102, guest: 103, pulse: 104, guitar: 105, bass: 106, kit: 107, cym: 108, lead: 109, blast: 110, edge: 111, scream: 112, air: 113, feature: 114}
+const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92], blend: [0.89, 0.76, 0.31]}
+const BOOST = {}
+await overtime.mix({
+  bpm: BPM,
+  buses: [
+    {orbit: BUS.chip, kind: 'solo', scale: [0.695368, 0.281911], echo: 0.15, width: 1, weights: [0.45, 0.088, 0.08]},
+    {orbit: BUS.scream, kind: 'solo', scale: [0.177533, 0.178201], echo: 0.15, width: 1, weights: [0, 0, 0.143]},
+    {orbit: BUS.lead, kind: 'solo', scale: [0.44001, 0.294098], echo: 0.25, width: 1, weights: [0.23, 0.36, 0.076]},
+    {orbit: BUS.guest, kind: 'solo', scale: [0.73169, 0.292344], echo: 0.15, width: 1, weights: [0.398, 0.128, 0.071]},
+    {orbit: BUS.clean, kind: 'solo', scale: [0.800108, 0.294504], echo: 0.25, width: 1, weights: [0.32, 0.058, 0]},
+    {orbit: BUS.kit, kind: 'drums', scale: [0.435049, 0.254818], echo: 0, width: 1, weights: [0, 0.89, 0]},
+    {orbit: BUS.blast, kind: 'drums', scale: [0.184037, 0.249622], echo: 0, width: 1, weights: [0, 0, 0.39]},
+    {orbit: BUS.cym, kind: 'drums', scale: [0.121666, 0.233735], echo: 0, width: 1, weights: [0, 0.166, 0]},
+    {orbit: BUS.guitar, kind: 'guitar', scale: [0.663352, 0.289384], echo: 0, width: 1, weights: [0.31, 1.08, 0.12]},
+    {orbit: BUS.edge, kind: 'guitar', scale: [0.249601, 0.241254], echo: 0, width: 1, weights: [0, 0.057, 0.69]},
+    {orbit: BUS.bass, kind: 'bass', scale: [0.574954, 0.288656], echo: 0, width: 1, weights: [0, 0.285, 0]},
+    {orbit: BUS.pulse, kind: 'plain', scale: [0.511617, 0.296273], echo: 0, width: 1, weights: [0.68, 0, 0]},
+    {orbit: BUS.air, kind: 'plain', scale: [0.109302, 0.144606], echo: 0, width: 1, weights: [0.062, 0.14, 0.037]},
+  ],
+  feature: {orbit: BUS.feature, weights: [0.224, 0.17, 0.074], space: false},
+  layers: [0.41676, 0.472191, 0.577571],
+  final: 0.745138,
+  sections: FORM.map((name) => SCENES[layerOf(name)].map((gain, j) => gain * (BOOST[name]?.[j] ?? 1))),
+})
 
 chip: note(part({
   A: `<
@@ -55,7 +81,7 @@ chip: note(part({
   F: 'C',
   N: 'C',
   X: 'C',
-})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.071, drive: 0.069, final: 0.077, blend: 0.078}, {G: 0.55, H: 0.75, K: 0.7, M: 0.7, N: 0.6, P: 0.7, U: 0.4, Y: 0.7})).postgain(1)
+})).s("ot_chip").n(3).gain(level(1, {G: 0.55, H: 0.75, K: 0.7, M: 0.7, N: 0.6, P: 0.7, U: 0.4, Y: 0.7})).orbit(BUS.chip).postgain(1)
 
 chipEcho: note(part({
   A: `<
@@ -74,13 +100,13 @@ chipEcho: note(part({
   H: "<[~ b6 ~@7 e6 ~@6] [~@9 d6 ~@6] ~ [~ d6 ~@11 f#5 ~@2]>",
   F: 'H',
   X: 'H',
-})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.023, drive: 0.022, final: 0.025, blend: 0.025}, {H: 0.75})).pan(0.74).postgain(1)
+})).s("ot_chip").n(3).gain(level(0.4525, {H: 0.75})).pan(0.659).orbit(BUS.chip).postgain(1)
 
 chipLow: note(part({
   C: "<[b4 g4 e4 d4] [a4 d4 d4 e4] [e4 a3 a4 e4] [d4 c#4 a3 f#3]>",
   F: 'C',
   X: 'C',
-})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.033, drive: 0.032, final: 0.035, blend: 0.036})).pan(0.66).postgain(1)
+})).s("ot_chip").n(3).gain(level(0.6505)).pan(0.604).orbit(BUS.chip).postgain(1)
 
 chipArp: note(part({
   F: `<
@@ -89,7 +115,7 @@ chipArp: note(part({
     [~ a5 ~ e5 ~ a4 ~ a5 ~ e5 ~ a4 ~ a4 ~ e5]
     [~ f#5 ~ b4 ~ b5 ~ f#5 ~ b4 ~ b4 ~ f#5 ~ b5]
   >`,
-})).s("ot_chip").n(3).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0.017, drive: 0.017, final: 0.019, blend: 0.019})).postgain(1)
+})).s("ot_chip").n(3).gain(level(0.24)).orbit(BUS.chip).postgain(1)
 
 lead: note(part({
   A: `<
@@ -119,7 +145,7 @@ lead: note(part({
     [d6@2 c#6 b5 a5 g5 f#5@2]
   >`,
   X: 'N',
-})).s("ot_voice").n(3).delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).glide(part({
+})).s("ot_voice").n(3).glide(part({
   A: "<[~ ~ ~ ~ -8 7 4 -4] [~ ~ ~ ~ -2@2 2 -3] [~ ~ ~ ~ -2 3 4 -4] [-5@2 2 3 2 2 2 1]>",
   C: "<[-8@2 4 1 2@2 2 3] [~ ~ -3 3 -3@2 -2 -2] [2 3 4 -4 -8 3 2 3] [~ ~ 0 2 2 2 1@2]>",
   K: "<[2 -2] [-1 6] [0 -3] [-2 7]>",
@@ -145,13 +171,13 @@ lead: note(part({
   F: 'H',
   N: "<[0@2 0 0 0@2 0 0] [0 0 0 0 0@2 0 0] 0*8 [0@2 0 0 0 0 0@2]>",
   X: "<[1@2 0 0 1@2 1 0] [0 0 0 0 1@2 1 0] [0 0 0 0 0 0 1 0] [1@2 0 0 0 0 1@2]>",
-})).gain(level({menu: 0.057, drive: 0.113, final: 0.135, blend: 0.125}, {A: 0.8, K: 0.5, N: 0.6})).postgain(1)
+})).gain(level(1, {A: 0.8, K: 0.5, N: 0.6})).orbit(BUS.lead).postgain(1)
 
 scream: note(part({
   C: "<[b7 ~ ~ f#7 ~ ~ d7 ~] [~ ~ ~ b6 ~ ~ e7 ~] [e7 ~ ~ c#7 ~ f#7 e7 ~] [~ ~ ~ b6 ~ g6 f#6 ~]>",
   H: "<[b7 ~ ~ f#7 ~ ~ ~ ~] [~ ~ ~ b6 ~ ~ ~ ~] [~ ~ ~ c#7 ~ f#7 ~ ~] [d7 ~ ~ b6 ~ g6 f#6 ~]>",
   F: 'H',
-})).s("ot_voice").n(3).glide(-7).accent(1).delay(.15).delaytime(DOTTED_EIGHTH).delayfeedback(.55).gain(level({menu: 0, drive: 0, final: 0.068, blend: 0.023})).pan(0.71).postgain(1)
+})).s("ot_voice").n(3).glide(-7).accent(1).gain(level(1.188)).pan(0.638).orbit(BUS.scream).postgain(1)
 
 clean: note(part({
   A: `<
@@ -187,7 +213,7 @@ clean: note(part({
   F: 'C',
   N: "<[~ e3 ~ e3 ~ e3 ~ e3] [~ d3 ~ d3 ~ d3 ~ d3] [~ a3 ~ a3 ~ a3 ~ a3] [~ b3 ~ b3 ~ b3 ~ b3]>",
   X: 'C',
-})).s("ot_clean").n(irand(3)).delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.024, drive: 0.023, final: 0.022, blend: 0.024}, {G: 2.75, I: 2.75, K: 1.2, M: 1.2, P: 1.2, U: 2.1, Y: 1.2})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.56).postgain(1)
+})).s("ot_clean").n(irand(3)).gain(level(0.7637, {G: 2.75, I: 2.75, K: 1.2, M: 1.2, P: 1.2, U: 2.1, Y: 1.2})).velocity("[1.25 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1]").pan(0.538).orbit(BUS.clean).postgain(1)
 
 pad: note(part({
   A: "<[[b3,g4,e4]] [[f#4,d5,b4]] [[g#4,e5,c#5]] [[e4,c#5,a4]]>",
@@ -197,7 +223,7 @@ pad: note(part({
   H: 'C',
   F: 'C',
   X: 'C',
-})).s("ot_pad").gain(level({menu: 0.005, drive: 0.005, final: 0.005, blend: 0.006})).pan(0.61).postgain(1)
+})).s("ot_pad").gain(level(0.1754)).pan(0.573).orbit(BUS.clean).postgain(1)
 
 marimba: note(part({
   A: "<[e5 g4 f#5 g4] [g5 e5 c#5 ~, ~ ~ ~ b4] [c#5 f#4 e5 a4] [f#5 ~ b4 g4, ~ e5 ~ ~]>",
@@ -243,7 +269,7 @@ marimba: note(part({
     [d5@3 b3@2 g3@2 ~, d4 [c#4,c#5] [a3,a4] f#4, ~ ~ ~ f#3]
   >`,
   X: 'F',
-})).s("ot_marimba").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.059, drive: 0.061, final: 0.068, blend: 0.068}, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).postgain(1)
+})).s("ot_marimba").gain(level(0.86, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).layer((x) => x.orbit(BUS.guest), (x) => x.orbit(BUS.clean).mul(gain(0.186))).postgain(1)
 
 rhodes: note(part({
   M2: "<[e4 g3 f#4 g3] [g4 e4 c#4@2, ~ ~ ~ b3] [c#4 f#3 e4 a3] [f#4@2 b3 g3, ~ e4 ~ ~]>",
@@ -266,7 +292,7 @@ rhodes: note(part({
     [e4 a3 a4 e4, ~ c#4@2 c#4@2 f#4@2 c#4]
     [d4@2 ~ b3@2 g3@2 ~, ~ c#4 a3 f#3]
   >`,
-})).s("ot_rhodes").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.034, drive: 0.033, final: 0.031, blend: 0.035}, {C2: 0.6, H: 0.65, Y: 0.9})).postgain(1)
+})).s("ot_rhodes").gain(level(0.78, {C2: 0.6, H: 0.65, Y: 0.9})).orbit(BUS.clean).postgain(1)
 
 pizzicato: note(part({
   P2: "<[e4 g3 f#4 g3] [g4 e4 c#4 b3] [c#4 f#3 e4 a3] [f#4 e4 b3 g3]>",
@@ -277,7 +303,7 @@ pizzicato: note(part({
     [d4@2 ~ b3 ~ g3 ~ ~, ~ c#4 a3 f#3]
   >`,
   N: "<[~ e3 ~ e3 ~ e3 ~ e3] [~ d3 ~ d3 ~ d3 ~ d3] [~ a3 ~ a3 ~ a3 ~ a3] [~ b3 ~ b3 ~ b3 ~ b3]>",
-})).s("ot_pizzicato").delay(.25).delaytime(DOTTED_EIGHTH).delayfeedback(.33).gain(level({menu: 0.018, drive: 0.017, final: 0.016, blend: 0.018}, {N: 1.8, P2: 1.85})).postgain(1)
+})).s("ot_pizzicato").gain(level(0.407, {N: 1.8, P2: 1.85})).orbit(BUS.clean).postgain(1)
 
 slap: note(part({
   A: `<
@@ -313,7 +339,7 @@ slap: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("ot_slap_fret").gain(level({menu: 0.024, drive: 0.033, final: 0.04, blend: 0.037}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_slap_fret").gain(level(0.968, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).orbit(BUS.feature).postgain(1)
 
 pop: note(part({
   A: "<[~@3 e2 ~@7 e2 ~@4] [~@5 b2 ~@4 b2 ~@5] [~@3 c#2 ~@4 c#2@2 ~@4 c#2 ~] [~@3 a2 ~@7 a2 ~@3 a2]>",
@@ -329,7 +355,7 @@ pop: note(part({
   F: 'C',
   N: 'H',
   X: 'C',
-})).s("ot_pop_fret").gain(level({menu: 0.016, drive: 0.022, final: 0.027, blend: 0.026}, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).postgain(1)
+})).s("ot_pop_fret").gain(level(0.66, {G: 0.75, I: 1.1, U: 0.75, Y: 1.2})).orbit(BUS.feature).postgain(1)
 
 fretless: note(part({
   A: "<[~ b1] [~@13 f#2@2 ~] [~@7 g#1 ~@8] [~ e2]>",
@@ -359,7 +385,7 @@ fretless: note(part({
   F: 'C',
   N: 'A',
   X: 'C',
-})).gain(level({menu: 0.023, drive: 0.031, final: 0.038, blend: 0.036}, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").postgain(1)
+})).gain(level(0.924, {A: 1.1, G: 0.8, H: 1.1, I: 1.1, K: 1.1, M: 1.1, N: 1.1, P: 1.1, U: 0.8, Y: 1.2})).velocity("[1 1 1 1 1 1 1.1 1 1 1 0.9 1 1 0.9 1 1]").orbit(BUS.feature).postgain(1)
 
 riff: note(part({
   A: `<
@@ -394,7 +420,7 @@ riff: note(part({
   F: 'C',
   N: "<e1*8 d1*8 a1*8 b1*8>",
   X: 'C',
-})).s("ot_palm").withHap(mute(1.67)).gain(level({menu: 0.093, drive: 0.309, final: 0.368, blend: 0.338}, {G: 0.3, N: 0.9, P: 0.6, Y: 0.55})).velocity("[1.15 1 0.9 1 1.15 1 1 1 1.15 1 1 1 1.15 1 1 1]").layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").withHap(mute(1.67)).gain(level(1.273, {G: 0.3, N: 0.9, P: 0.6, Y: 0.55})).velocity("[1.15 1 0.9 1 1.15 1 1 1 1.15 1 1 1 1.15 1 1 1]").layer((x) => x.n(irand(3)).pan(0.136), (x) => x.n(irand(3).add(1).mod(3)).pan(0.864).nudge(.003)).orbit(BUS.guitar).postgain(1)
 
 ring: note(part({
   C: "<e1 [~ d2] a1 [~ b1]>",
@@ -402,7 +428,7 @@ ring: note(part({
   F: 'C',
   N: "<e1 ~!3>",
   X: 'C',
-})).s("ot_ring").withHap(mute(7)).gain(level({menu: 0.09, drive: 0.302, final: 0.359, blend: 0.331}, {G: 0.25, N: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_ring").withHap(mute(7)).gain(level(1.245, {G: 0.25})).layer((x) => x.n(irand(3)).pan(0.136), (x) => x.n(irand(3).add(1).mod(3)).pan(0.864).nudge(.003)).orbit(BUS.guitar).postgain(1)
 
 edge: note(part({
   A: "<~!2 [~ ~ ~ ~ ~ ~ ~ c#2] [~ ~ a1 ~ ~ ~ ~ a1]>",
@@ -435,7 +461,7 @@ edge: note(part({
   >`,
   N: "<[e2 b1 ~ b1 ~ b1 ~ b1] [~ a1 ~ a1 ~ a1 ~ a1] [~ e2 ~ e2 ~ e2 ~ e2] [~ f#2 ~ f#2 ~ f#2 ~ f#2]>",
   X: 'F',
-})).s("ot_palm").gain(level({menu: 0, drive: 0.021, final: 0.342, blend: 0.129}, {A: 1.3, C: 1.3, I: 1.3, N: 0.9, P: 0.5})).layer((x) => x.n(irand(3)).pan(.05), (x) => x.n(irand(3).add(1).mod(3)).pan(.95).nudge(.003)).postgain(1)
+})).s("ot_palm").gain(level(0.8061, {A: 1.3, C: 1.3, I: 1.3, N: 0.9})).layer((x) => x.n(irand(3)).pan(0.136), (x) => x.n(irand(3).add(1).mod(3)).pan(0.864).nudge(.003)).orbit(BUS.edge).postgain(1)
 
 bass: note(part({
   A: `<
@@ -476,7 +502,7 @@ bass: note(part({
     [b1@2 ~ f#2@2 ~ b2@2 b1@2 ~ b2@2 ~ f#2@2]
   >`,
   X: 'C',
-})).s("ot_bass").lpf(1300).gain(level({menu: 0.046, drive: 0.074, final: 0.076, blend: 0.079}, {G: 0.3, K: 0.7, M: 0.7, N: 1.1, P: 0.7, Y: 0.7})).velocity("[1 1 1 1 1.2 1 1 1]*2").postgain(1)
+})).s("ot_bass").gain(level(0.9, {G: 0.3, K: 0.7, M: 0.7, N: 1.1, P: 0.7, Y: 0.7})).velocity("[1 1 1 1 1.2 1 1 1]*2").layer((x) => x.orbit(BUS.bass), (x) => x.orbit(BUS.pulse).mul(gain(0.353))).postgain(1)
 
 drums: s(part({
   A: `<
@@ -514,7 +540,7 @@ drums: s(part({
   F: 'C',
   N: 'C',
   X: 'C',
-})).gain(level({menu: 0.02, drive: 0.134, final: 0.148, blend: 0.141}, {C: 1.15, F: 1.15, N: 1.15, X: 1.15})).fmap(byDrum({ot_kick: 1, ot_rimsnare: 0.25, ot_snare: 1.19})).velocity("[1.3 1 1 1 1 1 1 1 1.15 1 1 1 1 1 1 1]").postgain(1)
+})).gain(level(0.7205, {C: 1.15, F: 1.15, N: 1.15, X: 1.15})).fmap(byDrum({ot_kick: 1, ot_rimsnare: 0.25, ot_snare: 1.19})).velocity("[1.3 1 1 1 1 1 1 1 1.15 1 1 1 1 1 1 1]").layer((x) => x.orbit(BUS.kit), (x) => x.orbit(BUS.pulse).mul(gain(0.194))).postgain(1)
 
 cymbals: s(part({
   A: `<
@@ -545,7 +571,7 @@ cymbals: s(part({
   F: 'M',
   N: 'A',
   X: 'A',
-})).gain(level({menu: 0, drive: 0.012, final: 0.014, blend: 0.013}, {G: 1.25})).fmap(byDrum({ot_crash2: 1.52, ot_halfhat: 1.5, ot_hat: 1})).pan(0.33).postgain(1)
+})).gain(level(0.1589, {G: 1.25})).fmap(byDrum({ot_crash2: 1.52, ot_halfhat: 1.5, ot_hat: 1})).pan(0.393).orbit(BUS.cym).postgain(1)
 
 blast: s(part({
   A: `<
@@ -567,7 +593,7 @@ blast: s(part({
   F: 'A',
   N: 'A',
   X: 'A',
-})).gain(level({menu: 0, drive: 0, final: 0.038, blend: 0.013})).fmap(byDrum({ot_bell: 1, ot_rimsnare: 1.57, ot_tomhi: 2.71, ot_tomlow: 3.43, ot_tommid: 3.06})).velocity("[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.85]").pan(0.63).postgain(1)
+})).gain(level(0.253)).fmap(byDrum({ot_bell: 1, ot_rimsnare: 1.57, ot_tomhi: 2.71, ot_tomlow: 3.43, ot_tommid: 3.06})).velocity("[1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0.85]").pan(0.586).orbit(BUS.blast).postgain(1)
 
 air: s(part({
   A: "<subdrop ~!2 [~ ~ ~ ~ ~ swell168 ~ ~]>",
@@ -577,4 +603,6 @@ air: s(part({
   H: 'A',
   F: 'A',
   X: 'I',
-})).gain(level({menu: 0.063, drive: 0.156, final: 0.2, blend: 0.177})).fmap(byDrum({subdrop: 1.98, swell168: 1})).pan(0.44).postgain(1)
+})).gain(level(1.438)).fmap(byDrum({subdrop: 1.98, swell168: 1})).pan(0.463).orbit(BUS.air).postgain(1)
+
+scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))
