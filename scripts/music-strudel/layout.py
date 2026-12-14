@@ -69,23 +69,5 @@ def merged(lanes):
 MATCH_KEYS = ("sites", "buses", "art", "part", "tone")
 
 
-IRON = [
-    {"name": "chip", "sites": ["iron:chip"], "sound": "chip25"},
-    {"name": "chipEcho", "sites": ["iron:echo"], "sound": "chip48"},
-    {"name": "chipRun", "sites": ["iron:run"], "sound": "chip50"},
-    {"name": "industrial", "sites": ["iron:industrial"], "sound": "industrial"},
-    {"name": "leadGuitar", "sites": ["iron:electric"], "sound": "leadGuitar"},
-    {"name": "riff", "sites": ["iron:riff"], "art": "palm", "sound": "ironRiff"},
-    {"name": "ring", "sites": ["iron:riff"], "art": "ring", "sound": "ironRing"},
-    {"name": "tremolo", "sites": ["iron:tremolo"], "sound": "tremolo"},
-    {"name": "bass", "sites": ["iron:bass"], "sound": "bass"},
-    {"name": "sub", "sites": ["iron:sub", "iron:pulse"], "sound": "sub"},
-    {"name": "drums", "sites": ["iron:drums"], "buses": ["kit"], "sound": "kit"},
-    {"name": "blast", "sites": ["iron:drums"], "buses": ["blast"], "sound": "kit"},
-]
-
-
 def lanes_for(song, bpm):
-    if song == "iron":
-        return IRON
     return merged(melodic(song) + EXTRAS[song] + guitars() + rhythm(bpm))

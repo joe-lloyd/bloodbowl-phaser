@@ -917,54 +917,5 @@
     ]
    }
   ]
- },
- "iron": {
-  "name": "Iron Drive",
-  "slug": "iron-drive",
-  "bpm": 150,
-  "flats": false,
-  "form": "IIVVCCHHBBFF",
-  "weights": {
-   "gtr": [
-    1,
-    0.38,
-    0
-   ],
-   "sub": [
-    0.64,
-    0,
-    0.25
-   ],
-   "pulse": [
-    0.51,
-    0,
-    0
-   ],
-   "lead": [
-    0.265,
-    0.49,
-    0.87
-   ],
-   "kit": [
-    0,
-    1,
-    0
-   ],
-   "blast": [
-    0,
-    0,
-    1
-   ],
-   "industrial": [
-    0.265,
-    0.49,
-    0.87
-   ],
-   "electric": [
-    0.265,
-    0.49,
-    0.87
-   ]
-  }
  }
 }
