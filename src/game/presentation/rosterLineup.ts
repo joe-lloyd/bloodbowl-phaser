@@ -39,6 +39,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Centigor",
     "Chaos Imp",
     "Clan Eshin",
+    "Clan Mordkin",
     "Giant",
     "Hobgoblin",
   ].includes(name);

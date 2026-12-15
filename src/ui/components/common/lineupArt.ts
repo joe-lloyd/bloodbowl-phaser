@@ -4,7 +4,7 @@ import { modelFor } from "../../../game/presentation/playerArt";
 import type { PlayerAppearance } from "../../../types/Player";
 import { PlayerStatus } from "../../../types/Player";
 import { playerValue, type Team } from "../../../types/Team";
-import { LINEUP_SPOTS } from "../../../game/presentation/lineupSpots";
+import { lineupSpots } from "../../../game/presentation/lineupSpots";
 import { drawSheetFrame, type PortraitSheet } from "./portraitSheet";
 
 const LINEUP_SIZE = 7;
@@ -41,17 +41,18 @@ export function backToFront(figures: readonly PortraitSheet[]): PortraitSheet[] 
   return [...figures].sort((a, b) => figureHeight(b) - figureHeight(a));
 }
 
-export function drawLineup(canvas: HTMLCanvasElement, figures: readonly PortraitSheet[], tick: number): void {
+export function drawLineup(canvas: HTMLCanvasElement, figures: readonly PortraitSheet[], frame: { model: string | undefined; tick: number }): void {
   const context = canvas.getContext("2d");
   if (!context) return;
+  const spots = lineupSpots(frame.model);
   const ratio = canvas.width / LINEUP_WIDTH;
   context.clearRect(0, 0, canvas.width, canvas.height);
   for (const [index, figure] of figures.entries()) {
-    const spot = LINEUP_SPOTS[index];
+    const spot = spots[index];
     if (!spot) continue;
     const scale = Math.min(MAX_SCALE, spot.height / figureHeight(figure)) * ratio;
     const { box } = figure;
     const at = { x: spot.x * ratio - ((box.left + box.right) / 2) * scale, y: spot.foot * ratio - box.bottom * scale, scale };
-    drawSheetFrame(context, figure, { index: tick + index * 3, at });
+    drawSheetFrame(context, figure, { index: frame.tick + index * 3, at });
   }
 }

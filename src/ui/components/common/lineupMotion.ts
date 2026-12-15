@@ -107,18 +107,18 @@ export function useLineup(show: LineupShow): Lineup {
   const figures = useFigures(show, moving);
   const ratio = deviceRenderScale();
   const resized = useResizeCount();
+  const model = show.picks[0]?.model;
   useEffect(() => {
     const element = canvas.current;
     if (!element || !isLoaded(figures)) return;
     const width = Math.round((element.clientWidth || LINEUP_WIDTH) * ratio);
     element.width = width;
     element.height = Math.round((width * LINEUP_HEIGHT) / LINEUP_WIDTH);
-    drawLineup(element, figures, 0);
-  }, [figures, ratio, moving, resized]);
+    drawLineup(element, figures, { model, tick: 0 });
+  }, [figures, ratio, moving, resized, model]);
   const animated = moving && isLoaded(figures) && figures.some((figure) => figure.frames.length > 1);
-  const first = show.picks[0];
-  useFrameClock(animated, first ? portraitFps(first.model) : 1, (tick) => {
-    if (canvas.current && isLoaded(figures)) drawLineup(canvas.current, figures, tick);
+  useFrameClock(animated, model ? portraitFps(model) : 1, (tick) => {
+    if (canvas.current && isLoaded(figures)) drawLineup(canvas.current, figures, { model, tick });
   });
   return { canvas, state: stateOf(figures) };
 }
