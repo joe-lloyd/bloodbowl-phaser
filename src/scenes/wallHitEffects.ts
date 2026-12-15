@@ -4,6 +4,7 @@ import { activeLayout } from "../game/variants/activeMatch";
 import { ISO } from "../game/elements/GridUtils";
 import { PLAYER_DEPTH } from "../game/elements/PlayerSprite";
 import { prefersReducedMotion } from "../game/presentation/motion";
+import { FollowUpAnswer } from "../game/presentation/followUpAnswer";
 import {
   type WallHit,
   wallHitFromSquare,
@@ -57,7 +58,14 @@ export function subscribeWallHits(scene: GameScene): void {
   scene.subscribe(GameEventNames.BallThrownIn, ({ from }) => {
     show(wallHitFromThrowIn(layout, from));
   });
-  scene.subscribe(GameEventNames.PlayerPushedIntoCrowd, ({ exitSquare }) => {
-    show(wallHitFromSquare(layout, exitSquare));
+  const followUp = new FollowUpAnswer({
+    on: (event, handler) => {
+      scene.subscribe(event, handler);
+    },
+  });
+  scene.subscribe(GameEventNames.PlayerPushedIntoCrowd, (push) => {
+    void followUp.playsAfter(push).then(() => {
+      show(wallHitFromSquare(layout, push.exitSquare));
+    });
   });
 }

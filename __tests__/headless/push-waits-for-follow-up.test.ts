@@ -1,0 +1,166 @@
+import { describe, it, expect } from "vitest";
+import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { ActionPresentation } from "../../src/game/controllers/handlers/actionPresentation";
+import { SCENARIOS } from "../../src/data/scenarios";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+import { GameEventNames } from "../../src/types/events";
+import type { Player } from "../../src/types/Player";
+import { blockAndPush, blockScenario } from "../utils/pitchGame";
+
+const POW_SEED = 150;
+const SURF_SEED = 1;
+
+const powScenario = blockScenario("push-waits-for-follow-up", "Push waits for the follow-up", [
+  { playerIndex: 0, x: 10, y: 5 },
+  { playerIndex: 1, x: 2, y: 12 },
+]);
+const surfScenario = fixtureValue(SCENARIOS.find((s) => s.id === "crowd-surf"));
+
+const moveDone = () => undefined;
+
+class StageSprite {
+  x = 0;
+  y = 0;
+  motion: Promise<void> = Promise.resolve();
+  readonly seen: string[] = [];
+  private readonly player: Player;
+
+  constructor(player: Player) {
+    this.player = player;
+  }
+
+  getPlayer(): Player {
+    return this.player;
+  }
+
+  getHeadOffset(): number {
+    return 0;
+  }
+
+  queueMove(): () => void {
+    return moveDone;
+  }
+
+  animateMovement(path: { x: number; y: number }[]): Promise<void> {
+    const to = fixtureValue(path.at(-1));
+    this.seen.push(`moved to ${String(to.x)},${String(to.y)}`);
+    return Promise.resolve();
+  }
+
+  updateStatus(): void {
+    this.seen.push(`shown ${this.player.status}`);
+  }
+
+  animateThrow(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  animateJump(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  animateKickGesture(): void {
+    this.seen.push("kicked");
+  }
+
+  animateThrowGesture(): void {
+    this.seen.push("threw");
+  }
+
+  playAction(): void {
+    this.seen.push("swung");
+  }
+
+  setAlpha(): void {
+    this.seen.push("alpha");
+  }
+
+  setVisible(): void {
+    this.seen.push("visibility");
+  }
+}
+
+function stage(game: HeadlessGame) {
+  const sprites = new Map(
+    game.ctx.teams.flatMap((team) => team.players).map((player) => [player.id, new StageSprite(player)])
+  );
+  const lit: string[] = [];
+  const fading: string[] = [];
+  const prompts: unknown[] = [];
+  game.ctx.eventBus.on(GameEventNames.UI_FollowUpPrompt, (prompt) => {
+    prompts.push(prompt);
+  });
+  const presentation = new ActionPresentation(
+    {
+      playerSprites: sprites,
+      tweens: {
+        add: () => {
+          fading.push("fade");
+        },
+        addCounter: () => undefined,
+      },
+      refreshDugouts: () => undefined,
+      animateBallAlong: () => undefined,
+      animateBallJump: () => undefined,
+      pitch: {
+        getPixelPosition: (x: number, y: number) => ({ x, y }),
+        markBallLanding: () => undefined,
+        clearBallLanding: () => undefined,
+        setPathBehindPlayers: () => undefined,
+        highlightSquare: (square: { x: number; y: number }) => {
+          const key = `${String(square.x)},${String(square.y)}`;
+          lit.push(key);
+          return {
+            destroy: () => {
+              lit.splice(lit.indexOf(key), 1);
+            },
+          };
+        },
+      },
+    },
+    game.ctx.eventBus
+  );
+  const seen = (player: { id: string }) => fixtureValue(sprites.get(player.id)).seen;
+  return { presentation, lit, fading, prompts, seen };
+}
+
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
+describe("a push that asks about the follow-up", () => {
+  it("asks at once, moves nobody until the answer, then plays the push, the follow-up and the fall", async () => {
+    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
+    const { presentation, lit, prompts, seen } = stage(game);
+    const { attacker, defender } = await blockAndPush(game, { x: 12, y: 5 });
+    await settled();
+
+    expect(prompts).toEqual([
+      { attackerId: attacker.id, targetSquare: { x: 11, y: 5 }, repeat: true },
+    ]);
+    expect(lit).toEqual(["12,5"]);
+    expect(seen(defender)).toEqual([]);
+
+    await game.execute({ type: "choose-follow-up", followUp: true });
+    await settled();
+
+    expect(lit).toEqual([]);
+    expect(seen(attacker)).toEqual(["moved to 11,5"]);
+    expect(seen(defender)).toEqual(["moved to 12,5", `shown ${defender.status}`]);
+    presentation.dispose();
+  });
+
+  it("keeps a player pushed into the crowd on the pitch until the answer", async () => {
+    const game = new HeadlessGame({ scenario: surfScenario, seed: SURF_SEED });
+    const { presentation, fading } = stage(game);
+    await blockAndPush(game, { x: 11, y: -1 });
+    await settled();
+    expect(fading).toEqual([]);
+
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    await settled();
+    expect(fading).toEqual(["fade"]);
+    presentation.dispose();
+  });
+});

@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 
-test("Play a turn: a blocker who follows up walks into the square once when the board refreshes first", async ({
+test("Play a turn: a pushed player waits for the follow-up answer, then the blocker walks into the square once when the board refreshes first", async ({
   page,
 }) => {
   const app = new GameApp(page);
@@ -17,12 +17,15 @@ test("Play a turn: a blocker who follows up walks into the square once when the 
     const victim = scene.gameService.getPlayerById("${victim}");
     victim.skills = victim.skills.filter((skill) => !JSON.stringify(skill).includes("Fend"));
     const sprite = scene.playerSprites.get("${blocker}");
+    const pushed = scene.playerSprites.get("${victim}");
     window.__blockerX = [];
+    window.__victimX = [];
     window.eventBus.on("playerMoved", (moved) => {
       if (moved.playerId === "${blocker}") scene.refreshDugouts();
     });
     const watch = () => {
       if (window.__blockerX.at(-1) !== sprite.x) window.__blockerX.push(sprite.x);
+      if (window.__victimX.at(-1) !== pushed.x) window.__victimX.push(pushed.x);
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
@@ -32,12 +35,21 @@ test("Play a turn: a blocker who follows up walks into the square once when the 
   await app.pitch.clickPlayer("team1:3");
   await app.hud.rollBlockDice();
   await app.hud.chooseBlockResult("pow");
-  await app.pitch.clickSquare({ x: 9, y: 7 });
-  await app.hud.answerFollowUp(true);
+  const columnX = (x: number) =>
+    page.evaluate<number>(`
+      window.game.scene.getScenes(true).find((c) => c.playerSprites).pitch.getPixelPosition(${String(x)}, 7).x
+    `);
+  const victimXs = () =>
+    page.evaluate<number[]>("window.__victimX.map((x) => Math.round(x))");
+  const target = await columnX(10);
+  const pushedTo = Math.round(await columnX(9));
 
-  const target = await page.evaluate<number>(`
-    window.game.scene.getScenes(true).find((c) => c.playerSprites).pitch.getPixelPosition(10, 7).x
-  `);
+  await app.pitch.clickSquare({ x: 9, y: 7 });
+  await expect(app.hud.followUpDialog()).toBeVisible();
+  expect(await victimXs()).toEqual([Math.round(target)]);
+  await app.hud.answerFollowUp(true);
+  await expect.poll(victimXs).toContain(pushedTo);
+
   await expect
     .poll(() => page.evaluate<number | undefined>("window.__blockerX.at(-1)"))
     .toBeCloseTo(target, 0);

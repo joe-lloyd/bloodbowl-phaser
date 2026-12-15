@@ -5,6 +5,7 @@ import { GameEventNames } from "../../../types/events";
 import { dodgeDuration, type DodgeMotion } from "../../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../../presentation/motion";
 import { DiceWatch } from "../../presentation/diceWatch";
+import { FollowUpAnswer } from "../../presentation/followUpAnswer";
 import { jumpStyleOf, type JumpStyle } from "../../presentation/jumpMotion";
 
 export function facingDirection(dx: number): number {
@@ -15,7 +16,13 @@ export function facingDirection(dx: number): number {
 type ActionScene = Pick<
   KickoffScene,
   "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"
-> & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers"> };
+> & {
+  pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers"> & {
+    highlightSquare(square: { x: number; y: number }, color: number): { destroy(): void };
+  };
+};
+
+const HELD_PUSH_COLOR = 0xffff00;
 
 type MovedEvent = GameEventMap[typeof GameEventNames.PlayerMoved];
 type MovingSprite = KickoffScene["playerSprites"] extends ReadonlyMap<string, infer S> ? S : never;
@@ -24,6 +31,7 @@ export class ActionPresentation {
   private readonly scene: ActionScene;
   private readonly eventBus: IEventBus;
   private readonly dice: DiceWatch;
+  private readonly followUp: FollowUpAnswer;
   private readonly disposeHandlers: () => void;
 
   constructor(scene: ActionScene, eventBus: IEventBus) {
@@ -31,6 +39,7 @@ export class ActionPresentation {
     this.eventBus = eventBus;
     this.dice = new DiceWatch(eventBus);
     const subscriptions = scopeEventBus(eventBus);
+    this.followUp = new FollowUpAnswer(subscriptions);
     this.disposeHandlers = () => {
       subscriptions.dispose();
     };
@@ -101,6 +110,7 @@ export class ActionPresentation {
     const acknowledge = () => {
       this.acknowledge(data.presentationId);
     };
+    const played = this.holdPush(data);
     const sprite = this.scene.playerSprites.get(data.playerId);
     if (!sprite) {
       this.scene.refreshDugouts();
@@ -120,6 +130,7 @@ export class ActionPresentation {
     const moved = sprite.queueMove();
     sprite.motion = sprite.motion
       .then(() => this.dice.landed())
+      .then(() => played)
       .then(async () => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         const dodge = this.startDodge(data, sprite);
@@ -129,17 +140,27 @@ export class ActionPresentation {
         if (dodge) this.scene.pitch.setPathBehindPlayers(false);
         if (data.thrown) this.scene.pitch.clearBallLanding(true);
         this.scene.refreshDugouts();
-        if (data.followUpData) {
-          this.eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
-            ...data.followUpData,
-            repeat: true,
-          });
-        }
       })
       .finally(() => {
         moved();
         acknowledge();
       });
+  }
+
+  private holdPush(data: MovedEvent): Promise<void> {
+    const played = this.followUp.playsAfter(data);
+    if (data.awaitsFollowUp) {
+      const chosen = this.scene.pitch.highlightSquare(data.to, HELD_PUSH_COLOR);
+      void played.then(() => {
+        chosen.destroy();
+      });
+    }
+    if (data.followUpData)
+      this.eventBus.emit(GameEventNames.UI_FollowUpPrompt, {
+        ...data.followUpData,
+        repeat: true,
+      });
+    return played;
   }
 
   private readonly onThrowGesture = (data: GameEventMap[typeof GameEventNames.PlayerThrowGesture]) => {
@@ -166,15 +187,17 @@ export class ActionPresentation {
   private readonly onPushedIntoCrowd = (data: GameEventMap[typeof GameEventNames.PlayerPushedIntoCrowd]) => {
       const sprite = this.scene.playerSprites.get(data.playerId);
       if (!sprite) return;
-      this.scene.tweens.add({
-        targets: sprite,
-        alpha: 0,
-        duration: 350,
-        onComplete: () => {
-          sprite.setVisible(false);
-          sprite.setAlpha(1);
-          this.scene.refreshDugouts();
-        },
+      void this.followUp.playsAfter(data).then(() => {
+        this.scene.tweens.add({
+          targets: sprite,
+          alpha: 0,
+          duration: 350,
+          onComplete: () => {
+            sprite.setVisible(false);
+            sprite.setAlpha(1);
+            this.scene.refreshDugouts();
+          },
+        });
       });
     };
 }

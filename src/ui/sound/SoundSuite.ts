@@ -8,6 +8,7 @@ import { CATALOG, type SoundName } from "./catalog";
 import { SoundManager } from "./SoundManager";
 import { soundSettings } from "./settings";
 import { isThrownIn3D } from "../dice/thrownDice";
+import { FollowUpAnswer } from "../../game/presentation/followUpAnswer";
 
 type Unsubscribe = () => void;
 
@@ -18,6 +19,7 @@ export class SoundSuite {
   private lastPlayedAt = new Map<SoundName, number>();
   private priorityLockUntil = 0;
   private priorityLockLevel = -Infinity;
+  private followUp: FollowUpAnswer | undefined;
 
   private readonly eventBus: IEventBus;
   private readonly manager: SoundManager;
@@ -27,6 +29,11 @@ export class SoundSuite {
   }
 
   mount(): void {
+    this.followUp = new FollowUpAnswer({
+      on: (event, handler) => {
+        this.listen(event, handler);
+      },
+    });
     this.bind(GameEventNames.DiceRoll, ({ diceType, value }) => {
       if (isThrownIn3D(diceType)) return null;
       if (!Array.isArray(value) || value.length < 2) return "diceRoll";
@@ -39,7 +46,9 @@ export class SoundSuite {
       return null;
     });
     this.bind(GameEventNames.BlockResultChosen, () => "blockImpact");
-    this.bind(GameEventNames.PlayerPushedIntoCrowd, () => "pushback");
+    this.bind(GameEventNames.PlayerPushedIntoCrowd, (push) =>
+      this.withThePush(push, "pushback")
+    );
     this.bind(GameEventNames.PlayerPushedIntoWall, () => "blockImpact");
     this.bind(GameEventNames.BombExploded, () => "knockdown");
     this.bind(GameEventNames.PlayerKnockedDown, () => "knockdown");
@@ -86,8 +95,8 @@ export class SoundSuite {
     );
     this.bind(GameEventNames.PlayerPlaced, () => "step");
     this.bind(GameEventNames.PlayerStoodUp, () => "step");
-    this.bind(GameEventNames.PlayerMoved, ({ thrown, jumped }) => {
-      if (!thrown && !jumped) return "step";
+    this.bind(GameEventNames.PlayerMoved, (moved) => {
+      if (!moved.thrown && !moved.jumped) return this.withThePush(moved, "step");
       this.trigger("pass", "plain");
       return null;
     });
@@ -150,17 +159,35 @@ export class SoundSuite {
       unsub();
     }
     this.unsubs = [];
+    this.followUp = undefined;
     this.manager.setPitchSong(undefined);
+  }
+
+  private withThePush(
+    push: { awaitsFollowUp?: true },
+    name: SoundName
+  ): SoundName | null {
+    if (!push.awaitsFollowUp || !this.followUp) return name;
+    void this.followUp.playsAfter(push).then(() => {
+      this.trigger(name);
+    });
+    return null;
   }
 
   private bind<K extends keyof AllEvents>(
     event: K,
     resolve: (data: AllEvents[K]) => SoundName | null
   ): void {
-    const handler = (data: AllEvents[K]) => {
+    this.listen(event, (data) => {
       const name = resolve(data);
       if (name) this.trigger(name);
-    };
+    });
+  }
+
+  private listen<K extends keyof AllEvents>(
+    event: K,
+    handler: (data: AllEvents[K]) => void
+  ): void {
     this.eventBus.on(event, handler);
     this.unsubs.push(() => {
       this.eventBus.off(event, handler);
