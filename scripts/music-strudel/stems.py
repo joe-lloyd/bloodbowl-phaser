@@ -17,7 +17,10 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-SONGS = ["cathedral-end", "pinball-wizardry", "mirage-engine", "red-card-requiem", "iron-drive"]
+SONGS = [
+    "cathedral-end", "pinball-wizardry", "mirage-engine", "red-card-requiem", "iron-drive",
+    "petal-slipstream", "slag-and-thunder", "hollow-moon", "tuskhold-march", "last-orders", "low-tide-larceny",
+]
 NAMES = {"menu": "menu", "drive": "drive", "final": "pressure"}
 IRON = {"menu": "lanterns-layered", "drive": "rush-layered", "final": "overtime-layered"}
 FFMPEG = 'f=$(mktemp) && ffmpeg -hide_banner -loglevel error -y -f wav -i pipe:0 -codec:a libmp3lame -q:a 4 -f mp3 "$f" && cat "$f"; status=$?; rm -f "$f"; exit $status'

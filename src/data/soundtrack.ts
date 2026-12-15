@@ -21,6 +21,30 @@ const tracks = {
     bars: 48,
     waveform: "zxvxvuzxvxxryxvvxsyxurxtvtnsumsvqstjvulutmssnsrltupuuouuputpvtpvuqqrnsrrywsxvuxvvwypxvsuwtxyrsxqqqjqpqvuoosnuqjonntspprowwswvstvsvupwvsxzvxyssut",
   },
+  "petal-slipstream": {
+    bars: 48,
+    waveform: "qjcskbqkcqj9nqnoqprtpnopupoyqpwrrtoowqqwpqzsrwqqnqnoqprsonopgcdcaegabd9drrltststowyrppgophtskqqjuqoxqpxsqupnxqqxqrzsqxppywsyxtxvszxridecaefabc9d",
+  },
+  "slag-and-thunder": {
+    bars: 48,
+    waveform: "pc8oc7pc9pballmlmmllnnmkllmkmlllomlkxunvtowtozuoyonyppzpqyonhfafe9jgajg7klnlmmmlonlkki9soivutxrbjoihojioimqhjoihoijpimqhwooyopzppxnmxqvwqsypuyrt",
+  },
+  "hollow-moon": {
+    bars: 48,
+    waveform: "edbheajfbie8ooqppoqrqpqourrurrvpourqwqovsoyqpwrqicadeafdafeanohnunqspsnjvrrurrvppurskrjjshkqiltipopqrmqsrppowpowspzqmwrqxtsvtrvvrwvrfdaidbjf9hd7",
+  },
+  "tuskhold-march": {
+    bars: 48,
+    waveform: "rgjpgktgkqginmropppouoqrqnnqmmsnlrllxqqzqqxsoxqoomsoqqposnrrqnnrnmrmlsmltsrssoustusqgcfddejehhdepo8travqlwraxupxtrxroysqzqqzqrxsnxqouppwrrtnqupp",
+  },
+  "last-orders": {
+    bars: 48,
+    waveform: "ghiikifhikliqprpnqqnqrmrxmpwjowkpxlpqoqpnrrprsmrzorzppxoqworghkfdhhikgilvmpwkmxjowlpvkpskovlotmqqninrotttvoixorypqwoqworxurvsrxvsxwqggghjihhikki",
+  },
+  "low-tide-larceny": {
+    bars: 48,
+    waveform: "ggiiihiikjijlnmpoooqnqopuppwpsvssvooxtsxopxqpwpruoqwpryrrvpnhhhohkjhkkgilioqusvwwzzhlnvonsopyposlonponoqnqopxstwppxqqypqwrqyuqvtqwrpgfhihijjjjii",
+  },
 };
 
 export function trackFor(song: Song) {

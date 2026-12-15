@@ -1,6 +1,6 @@
 # Blood Bowl Sevens soundtrack in Strudel
 
-The five game songs as Strudel code. Open this folder in Strudel Desk, or run
+The eleven game songs as Strudel code. Open this folder in Strudel Desk, or run
 `strudel folder <path to this folder>`.
 
 | Song | BPM | Bars | Source |
@@ -20,7 +20,7 @@ instrument that marks the pitch:
 | --- | --- | --- | --- |
 | `cathedral-end.js` | Graves, the stadium's crypt ground | Theremin | `theremin` |
 | `pinball-wizardry.js` | Beach | Steel pan, plus ocean-drum waves | `steelpan`, `waves` |
-| `mirage-engine.js` | Market: Crown Market and Gutter Bowl's street | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
+| `mirage-engine.js` | Crown Market | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
 | `iron-drive.js` | Sewer, Gutter Bowl's sewer | Didgeridoo | `didge`, `didgeBeat` |
 | `red-card-requiem.js` | Deathbowl | Carnyx, an Iron Age war horn | `carnyx`, `call` |
 
@@ -38,14 +38,32 @@ instrument that marks the pitch:
   Community Sample Library, which is CC0. `scripts/music-strudel/vcsl.py`
   fetches and trims them into `audio/`.
 
-## Where the notes come from
+## Six original scores
+
+Each is 48 bars. The `FORM` entries last four bars each. The `dynamics`
+array selects a match mix for each entry when playing in Desk.
+
+| Song | Ground | BPM | Featured instruments |
+| --- | --- | --- | --- |
+| `petal-slipstream.js` | Petal Court | 156 | Flute and plucked strings |
+| `slag-and-thunder.js` | The Crucible | 132 | Hammered dulcimer and anvil |
+| `hollow-moon.js` | Black Crescent | 150 | Glass bell, organ and violin |
+| `tuskhold-march.js` | Tuskhold | 150 | Horns and war drums |
+| `last-orders.js` | Lantern Row | 132 | Saxophone and electric piano |
+| `low-tide-larceny.js` | Low Water Market | 168 | Concertina and slap bass |
+
+The anvil, glass bell and concertina are original synthesized samples in
+`audio/`. The other instruments use the Overtime pack. Each song's
+`plays.json` indexes its companion `plays.mp3` by starting beat.
+
+## Where the first five songs come from
 
 The notes come from the Python composer that rendered the game's MP3s. Each
 note in the four Overtime songs was checked against the stems that take
 rendered. Iron Drive's notes were recorded from the scripts that made it, and
 rebuild the game's three stems from them.
 
-## How a song reads
+## Reading the first five scores
 
 - `FORM` lists the sections in order, four bars each. A number marks a
   repeat that changed, so `D2` is the second, different `D`.
@@ -77,7 +95,7 @@ rebuild the game's three stems from them.
 
 ## Sounds
 
-The four Overtime songs play the Overtime instrument pack from Strudel Desk's
+All eleven songs use the Overtime instrument pack from Strudel Desk's
 `t3/overtime-pack` branch. Its `ot_` sounds are the composer's own
 instruments: the chip and lead synths, the guitar takes, the soloists, the
 FluidR3 instruments and kit. Each renders the same samples the composer did.
@@ -92,8 +110,9 @@ folder as `overtime/`. The first lines of each song load it.
 
 `overtime.mix({...})` in each song's header runs the composer's mix stage
 live: saturation, EQ and echoes for each bus, the layers' reverb and glue, the
-EQ curve, levels and limiters. Its numbers come from
-`scripts/music-strudel/mixes.json`.
+EQ curve, levels and limiters. The four converted Overtime scores take their
+settings from `scripts/music-strudel/mixes.json`. The six new scores set their
+own mix levels directly in the song files.
 
 ## Iron Drive
 

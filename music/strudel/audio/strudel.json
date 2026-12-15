@@ -45,5 +45,13 @@
  ],
  "ocean": [
   "ocean/ocean.13aae2.flac"
- ]
+ ],
+ "anvil": ["anvil/anvil.flac"],
+ "crystal": {"e5": ["crystal/crystal.flac"]},
+ "concertina": {
+  "d4": ["concertina/d4.flac"],
+  "g4": ["concertina/g4.flac"],
+  "c5": ["concertina/c5.flac"],
+  "f5": ["concertina/f5.flac"]
+ }
 }
