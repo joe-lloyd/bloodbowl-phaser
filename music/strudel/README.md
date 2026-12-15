@@ -1,6 +1,6 @@
 # Blood Bowl Sevens soundtrack in Strudel
 
-The eleven game songs as Strudel code. Open this folder in Strudel Desk, or run
+The twelve game songs as Strudel code. Open this folder in Strudel Desk, or run
 `strudel folder <path to this folder>`.
 
 | Song | BPM | Bars | Source |
@@ -13,15 +13,14 @@ The eleven game songs as Strudel code. Open this folder in Strudel Desk, or run
 
 ## Pitches
 
-Each song belongs to a pitch, and plays when a match is on it. Each has one
-instrument that marks the pitch:
+Each of the eleven pitches plays its own theme during a match.
 
 | Song | Pitch | Instrument | Lanes |
 | --- | --- | --- | --- |
 | `cathedral-end.js` | Graves, the stadium's crypt ground | Theremin | `theremin` |
 | `pinball-wizardry.js` | Beach | Steel pan, plus ocean-drum waves | `steelpan`, `waves` |
 | `mirage-engine.js` | Crown Market | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
-| `iron-drive.js` | Sewer, Gutter Bowl's sewer | Didgeridoo | `didge`, `didgeBeat` |
+| `iron-drive.js` | Sewer, Gutter Bowl's sewer | Chip melody and lead guitar | `chip`, `leadGuitar` |
 | `red-card-requiem.js` | Deathbowl | Carnyx, an Iron Age war horn | `carnyx`, `call` |
 
 - The theremin, steel pan, hurdy-gurdy and carnyx are synthesizers in the
@@ -34,9 +33,9 @@ instrument that marks the pitch:
   howl downward at the end.
 - `ot_steelpan` rolls any note longer than 0.45 s, the way pan players hold a
   note.
-- The didgeridoo and the ocean drum are recordings from the Versilian
+- The ocean drum is a recording from the Versilian
   Community Sample Library, which is CC0. `scripts/music-strudel/vcsl.py`
-  fetches and trims them into `audio/`.
+  fetches and trims it into `audio/`.
 
 ## Six original scores
 
@@ -55,6 +54,15 @@ array selects a match mix for each entry when playing in Desk.
 The anvil, glass bell and concertina are original synthesized samples in
 `audio/`. The other instruments use the Overtime pack. Each song's
 `plays.json` indexes its companion `plays.mp3` by starting beat.
+
+## Copper Serpent
+
+`copper-serpent.js` is a 64-bar bonus track at 150 BPM. Pick it in Music
+or the menu sound settings. Matches still use their pitch themes.
+
+The `sitar` lane uses the bent notes of `ot_guest2` from the original
+Mirage Engine. The higher `chikari` and lower `lowSitar` parts use
+`ot_sitar`. The heavy guitars drop out for the solo at bar 33.
 
 ## Where the first five songs come from
 
@@ -95,7 +103,7 @@ rebuild the game's three stems from them.
 
 ## Sounds
 
-All eleven songs use the Overtime instrument pack from Strudel Desk's
+All twelve songs use the Overtime instrument pack from Strudel Desk's
 `t3/overtime-pack` branch. Its `ot_` sounds are the composer's own
 instruments: the chip and lead synths, the guitar takes, the soloists, the
 FluidR3 instruments and kit. Each renders the same samples the composer did.
@@ -111,8 +119,8 @@ folder as `overtime/`. The first lines of each song load it.
 `overtime.mix({...})` in each song's header runs the composer's mix stage
 live: saturation, EQ and echoes for each bus, the layers' reverb and glue, the
 EQ curve, levels and limiters. The four converted Overtime scores take their
-settings from `scripts/music-strudel/mixes.json`. The six new scores set their
-own mix levels directly in the song files.
+settings from `scripts/music-strudel/mixes.json`. The other scores set their own
+mix levels directly in the song files.
 
 ## Iron Drive
 

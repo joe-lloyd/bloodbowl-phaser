@@ -19,7 +19,7 @@ const tracks = {
   },
   "iron-drive": {
     bars: 48,
-    waveform: "zxvxvuzxvxxryxvvxsyxurxtvtnsumsvqstjvulutmssnsrltupuuouuputpvtpvuqqrnsrrywsxvuxvvwypxvsuwtxyrsxqqqjqpqvuoosnuqjonntspprowwswvstvsvupwvsxzvxyssut",
+    waveform: "uustsqststtmststvqturrzrsqmqqktspqqhsplrqlpqmqrmrrprsnrqopqnsqosspponprrvtrurrvssuvlstqstrsvpszpmlenkjpnnmojomgnijrplmolturuvrsuqttnssquustwspuq",
   },
   "petal-slipstream": {
     bars: 48,
@@ -44,6 +44,10 @@ const tracks = {
   "low-tide-larceny": {
     bars: 48,
     waveform: "ggiiihiikjijlnmpoooqnqopuppwpsvssvooxtsxopxqpwpruoqwpryrrvpnhhhohkjhkkgilioqusvwwzzhlnvonsopyposlonponoqnqopxstwppxqqypqwrqyuqvtqwrpgfhihijjjjii",
+  },
+  "copper-serpent": {
+    bars: 64,
+    waveform: "fddegeg7fnpoppoqlpvrtqusuwqvuvswsvsruoxqspswoyvvvuuuxsopopqoplpljimmjnjheafchdge9oopmmpnoonjpnssszfnqjqnorimxoupttrvrtoxrspryousuuvttttmbgdh932d",
   },
 };
 
