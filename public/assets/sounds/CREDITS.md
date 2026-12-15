@@ -18,8 +18,12 @@ for menus, drives and final turns.
 | Last Orders | 132 | Saxophone and electric piano |
 | Low Tide Larceny | 120 | Trombone and fretless bass |
 | Copper Serpent | 150 | Sitar |
+| Negative Voltage | 128 | Synthesized bass, lead and percussion |
 
-The songs use the guitar sources below and instruments and drums from
+Negative Voltage uses only sounds synthesized for this track from oscillators
+and noise. Its match cues use the same sounds.
+
+The other songs use the guitar sources below and instruments and drums from
 [FluidR3 GM](fluid-r3.txt) by Frank Wen, including the source samples
 for Petal Slipstream’s harp and Low Tide Larceny’s trombone.
 

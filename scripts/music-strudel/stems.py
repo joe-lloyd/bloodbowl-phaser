@@ -20,7 +20,7 @@ import soundfile as sf
 SONGS = [
     "cathedral-end", "pinball-wizardry", "mirage-engine", "red-card-requiem", "iron-drive",
     "petal-slipstream", "slag-and-thunder", "hollow-moon", "tuskhold-march", "last-orders", "low-tide-larceny",
-    "copper-serpent",
+    "copper-serpent", "negative-voltage",
 ]
 NAMES = {"menu": "menu", "drive": "drive", "final": "pressure"}
 IRON = {"menu": "lanterns-layered", "drive": "rush-layered", "final": "overtime-layered"}

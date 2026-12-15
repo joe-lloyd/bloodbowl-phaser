@@ -54,6 +54,22 @@ generations of scripts, so it has its own three:
 - `ironsong.py` writes `iron-drive.js`: one lane per part, on the Overtime
   pack's `iron_` sounds, and the `overtime.stage(...)` mix.
 
+## Negative Voltage
+
+The score in `music/strudel/negative-voltage.js` plays the sounds in
+`music/strudel/audio/voltage/`. To change the synthesis, edit
+`scripts/music-strudel/voltage.py`. From the repository root, with NumPy,
+SciPy and SoundFile installed, rebuild the bank and its match cues with
+
+```sh
+python scripts/music-strudel/voltage.py
+python scripts/music-strudel/voltage_cues.py
+```
+
+The cue script follows the bass roots in four-bar groups. If you change
+the form or transpose a section, update `ROOTS` to match. To render just
+the standalone mix, use `--song negative-voltage --stems song` below.
+
 ## From Strudel to the game
 
 The Strudel songs are the source of the game's music. These scripts render
@@ -61,7 +77,7 @@ them and encode the MP3s in `public/assets/sounds/`:
 
 ```sh
 heavy browser node scripts/music-strudel/bounce.mjs --desk <strudel-desk checkout> \
-  --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive,petal-slipstream,slag-and-thunder,hollow-moon,tuskhold-march,last-orders,low-tide-larceny,copper-serpent \
+  --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive,petal-slipstream,slag-and-thunder,hollow-moon,tuskhold-march,last-orders,low-tide-larceny,copper-serpent,negative-voltage \
   --out /tmp/stems
 python stems.py /tmp/stems ../../public/assets/sounds "ssh hasaki"
 python vcsl.py ../../music/strudel/audio

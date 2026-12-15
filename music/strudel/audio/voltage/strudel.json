@@ -1,0 +1,101 @@
+{
+ "_base": "./",
+ "nvpiston": [
+  "piston.flac"
+ ],
+ "nvfracture": [
+  "fracture.flac"
+ ],
+ "nvfoil": [
+  "foil.flac"
+ ],
+ "nvvent": [
+  "vent.flac"
+ ],
+ "nvrivet": [
+  "rivet.flac"
+ ],
+ "nvratchet": [
+  "ratchet.flac"
+ ],
+ "nvcorona": [
+  "corona.flac"
+ ],
+ "nvrunaway": [
+  "runaway.flac"
+ ],
+ "nvshear": [
+  "shear.flac"
+ ],
+ "nvrewind": [
+  "rewind.flac"
+ ],
+ "nvcrush": {
+  "f1": [
+   "crush-29.flac"
+  ],
+  "g#1": [
+   "crush-32.flac"
+  ],
+  "b1": [
+   "crush-35.flac"
+  ],
+  "d2": [
+   "crush-38.flac"
+  ],
+  "f2": [
+   "crush-41.flac"
+  ]
+ },
+ "nvjaw": {
+  "f1": [
+   "jaw-29.flac"
+  ],
+  "g#1": [
+   "jaw-32.flac"
+  ],
+  "b1": [
+   "jaw-35.flac"
+  ],
+  "d2": [
+   "jaw-38.flac"
+  ],
+  "f2": [
+   "jaw-41.flac"
+  ]
+ },
+ "nvhowl": {
+  "f3": [
+   "howl-53.flac"
+  ],
+  "g#3": [
+   "howl-56.flac"
+  ],
+  "b3": [
+   "howl-59.flac"
+  ],
+  "d4": [
+   "howl-62.flac"
+  ],
+  "f4": [
+   "howl-65.flac"
+  ]
+ },
+ "nvrelay": {
+  "f4": [
+   "relay-65.flac"
+  ],
+  "g#4": [
+   "relay-68.flac"
+  ],
+  "b4": [
+   "relay-71.flac"
+  ],
+  "d5": [
+   "relay-74.flac"
+  ],
+  "f5": [
+   "relay-77.flac"
+  ]
+ }
+}
