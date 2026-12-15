@@ -221,7 +221,7 @@ export class GameScene extends Phaser.Scene {
   protected queueTeamArt(): ReadonlySet<string> {
     const players = this.teams.flatMap((team) =>
       team.players.map((player) => ({
-        rosterName: team.rosterName,
+        rosterName: player.artRoster ?? team.rosterName,
         positionName: player.positionName,
         player,
         colors: this.kitOf(team.id),

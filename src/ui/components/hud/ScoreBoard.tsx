@@ -1,3 +1,4 @@
+import type { Team } from "../../../types/Team";
 import { useEffect, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
@@ -21,6 +22,10 @@ function playOrder(rotation: Rotation, activeTeamId: string | null): string[] {
   return [activeTeamId, ...after.slice(0, -1).map(({ id }) => id)];
 }
 
+function rosterLabel(team: Team) {
+  return team.players.some(p => p.artRoster && p.artRoster !== team.rosterName) ? "Mixed" : team.rosterName;
+}
+
 function readScoreView(): ScoreView | null {
   if (!ServiceContainer.isInitialized()) return null;
   const gs = ServiceContainer.getInstance().gameService;
@@ -38,7 +43,7 @@ function readScoreView(): ScoreView | null {
       id: team.id,
       name: team.name,
       seat: seatName(team.id),
-      roster: team.rosterName,
+      roster: rosterLabel(team),
       color: hexColor(kitOf(seated, team.id).primary),
       score: state.score[team.id] ?? 0,
       points: state.points?.[team.id] ?? 0,

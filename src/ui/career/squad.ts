@@ -1,0 +1,81 @@
+import type { Career } from "../../boundary/career";
+import { getRosterByRosterName } from "../../data/RosterTemplates";
+import { createPlayer, PositionKeyWord } from "../../types/Player";
+import { createTeam, type Team, RosterName as R } from "../../types/Team";
+
+export function entry<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error("Missing career entry " + String(index));
+  return item;
+}
+
+type Signing = readonly [string, R, (string | undefined)?, "journeyman"?];
+
+const heroes: Record<Career["origin"], R> = {
+  Human: R.HUMAN, Orc: R.ORC, Elf: R.ELVEN_UNION,
+  "Chaos cultist": R.CHAOS_CHOSEN, Necromancer: R.NECROMANTIC_HORROR,
+};
+const ogre = "Ogre Blocker";
+const kit: Signing = ["Kit Venn", R.HUMAN];
+const pip: Signing = ["Pip", R.GOBLIN];
+const nell: Signing = ["Nell", R.OGRE, ogre];
+const wick: Signing = ["Wick", R.SKAVEN];
+const rookie: Signing = ["Minn", R.SKAVEN];
+const journeyman: Signing = ["Ash", R.ORC];
+
+export function recruit(roster: R, position?: string) {
+  const { playerTemplates } = getRosterByRosterName(roster);
+  return playerTemplates.find((p) => position
+    ? p.positionName === position
+    : p.keywords.includes(PositionKeyWord.LINEMAN)) ?? entry(playerTemplates, 0);
+}
+
+function sign(team: Team, pick: Signing, number: number) {
+  const [name, roster, position] = pick;
+  const player = createPlayer(structuredClone(recruit(roster, position)), team.id, number, name);
+  player.artRoster = roster;
+  if (pick[3]) player.playerKind = pick[3];
+  team.players.push(player);
+}
+
+function starters(run: Career, choice: number): Signing[] {
+  const { results, crew } = run;
+  const hero: Signing = [run.name, heroes[run.origin]];
+  if (results.length === 0) return [hero, kit, ["Brass", R.HUMAN]];
+  const big = (results[1]?.choice ?? choice) === 1;
+  const retired = results.length === 6 || (results.length === 5 && choice === 1);
+  return [retired ? journeyman : hero, ["Bell", crew], ["Rook", crew],
+    big ? nell : pip, wick, rookie, big ? pip : nell];
+}
+
+function replace(run: Career, pick: Signing, number: number): Signing {
+  if (pick === journeyman) return pick;
+  const history = number === 1 ? run.results : run.results.slice(1);
+  const regular = history.filter(r => !r.standIns?.includes(number));
+  const deaths = regular.flatMap((r) => r.dead).filter((d) => d.number === number);
+  const last = history.at(-1);
+  if (last?.hurt.includes(number) && !last.standIns?.includes(number))
+    return [`Stand-in ${String(number)}`, run.crew, undefined, "journeyman"];
+  if (deaths.length > 0) return [`Local ${String(number)}.${String(deaths.length)}`, run.crew];
+  return pick;
+}
+
+const visitors = [R.HUMAN, R.GOBLIN, R.DWARF, R.ORC, R.ORC, R.HUMAN, R.HUMAN] as const;
+const names = ["Crown Reserves", "Taproom XI", "Drain Inspectors", "Fishmongers", "Fishmongers", "Crown Academy", "Crown Academy"];
+
+function opponent(index: number, number: number): Signing {
+  if (index === 3 && number === 1) return ["Big Walter", R.OGRE, ogre];
+  if (index >= 5 && number === 2) return kit;
+  return [entry(["Brick", "Bolt", "Gravy", "Chalk", "Grit", "Latch", "Flint"], number - 1), entry(visitors, index)];
+}
+
+export function squads(run: Career, choice: number) {
+  const index = run.results.length;
+  const home = createTeam(index ? run.club : "Triallists", run.crew, { primary: 0x008986, secondary: 0xffc15c }, 0);
+  const away = createTeam(entry(names, index), entry(visitors, index), { primary: 0xb32042, secondary: 0xffe6be }, 0);
+  const size = entry([3, 4, 5, 6, 6, 7, 7], index);
+  const picks = starters(run, choice);
+  for (let i = 1; i <= size; i++) sign(home, replace(run, entry(picks, i - 1), i), i);
+  for (let i = 1; i <= size + Number(index === 2); i++) sign(away, opponent(index, i), i);
+  return [home, away] as const;
+}

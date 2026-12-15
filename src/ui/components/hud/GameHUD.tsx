@@ -113,7 +113,16 @@ interface GameHUDProps {
   leaveTo?: string;
   fixtureContext?: CompetitionContext;
 
+  driveTask?: string | undefined;
   saveSlot?: MatchSaveRepository | undefined;
+}
+
+function driveMenu(context: MatchOptionsMenuContext, task?: string): MatchOptionsMenuEntry[] {
+  if (!task) return computeMatchOptionsMenu(context);
+  return [
+    { type: "panel", id: "objective", render: () => <p className="p-3 text-sm text-white">{task}</p> },
+    { id: "return-to-menu", label: "Leave career", description: "Restart this drive from Career on the Play page." },
+  ];
 }
 
 interface TurnData {
@@ -138,6 +147,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   onlineMenu,
   leaveTo,
   fixtureContext,
+  driveTask,
   saveSlot,
 }) => {
   const navigate = useNavigate();
@@ -260,7 +270,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           };
 
   const menuEntries: MatchOptionsMenuEntry[] = [
-    ...computeMatchOptionsMenu(menuContext),
+    ...driveMenu(menuContext, driveTask),
     { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
           phone ? {

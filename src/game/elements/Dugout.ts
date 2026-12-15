@@ -252,7 +252,7 @@ export class Dugout {
       y: y,
       player: player,
       look: {
-        rosterName: this.team.rosterName,
+        rosterName: player.artRoster ?? this.team.rosterName,
         colors: this.kit,
         facing: this.facing,
       },

@@ -239,3 +239,17 @@
   width: 100%;
   height: 100%;
 }
+
+.mn-career {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 18px;
+  color:#ffe6ad;
+  border:1px solid #987746;
+  border-radius:8px;
+  font:700 19px var(--font-hud-label, sans-serif);
+  background:linear-gradient(90deg,#090f1d 0%,#090f1d44 52%,#090f1d 100%),url(/career/port.jpg) left 75% / 200% auto;
+}
+.mn-career:hover { border-color:#ffdc88 }
+.mn-career span { font-size:15px; color:white }

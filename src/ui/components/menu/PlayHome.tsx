@@ -105,6 +105,7 @@ export function PlayHome() {
   return (
     <PageShell className="mn-home">
       <h1 className="sr-only">Play Blood Bowl Sevens</h1>
+      <Link to="/career" className="mn-career">Career <span>The Eighth Shirt →</span></Link>
       {active && (
         <ResumeStrip
           label={`Online ${active.label.toLowerCase()} ${active.code}`}

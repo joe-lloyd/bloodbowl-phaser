@@ -74,6 +74,8 @@ export interface ComputerMatchOptions {
 
   pace?: number;
 
+  opening?: { state: GameState; kicking: string };
+
   resume?: Pick<RestoredMatchSave, "save" | "state">;
 
   autosave?: { difficulty: string; slot?: MatchSaveRepository };
@@ -102,7 +104,7 @@ function computerMatchState(options: ComputerMatchOptions): GameState {
   const { teams } = options;
   const fourSeats = teams.length === 4;
   const initialState =
-    options.resume?.state ??
+    options.resume?.state ?? options.opening?.state ??
     GameService.createMatchState({ teams, startingPhase: GamePhase.SETUP, startingSubPhase: SubPhase.INTRO, fixture: {
         paysWinnings: fixturePaysWinnings(options.competitionContext),
         competition: !!options.competitionContext,
@@ -133,6 +135,10 @@ const seatPlanOf = (
   return { computerTeamId: computer.id, difficulty };
 };
 
+function kickingSide(options: ComputerMatchOptions) {
+  return options.resume?.save.drive.kickingTeamId ?? options.opening?.kicking ?? null;
+}
+
 class ComputerSession {
   readonly match: OnlineMatch;
   private readonly options: ComputerMatchOptions;
@@ -156,7 +162,7 @@ class ComputerSession {
     this.game = new HeadlessGame({
       ctx: { eventBus: this.eventBus, gameService: this.engine, rng: this.container.rngService,
         teams: options.teams, seed: 0, matchStats: this.container.matchStats },
-      kickingTeamId: options.resume?.save.drive.kickingTeamId ?? null,
+      kickingTeamId: kickingSide(options),
     });
     const fourSeats = options.teams.length === 4;
     if (fourSeats && !options.resume) this.engine.beginMatch();
@@ -170,7 +176,7 @@ class ComputerSession {
 
   private startCoaches(): void {
     for (const coach of this.computerCoaches.values()) {
-      if (this.options.resume) this.eventBus.once(GameEventNames.GameStateRestored, coach.start);
+      if (this.options.resume || this.options.opening) this.eventBus.once(GameEventNames.GameStateRestored, coach.start);
       else coach.start();
     }
   }
@@ -194,7 +200,16 @@ class ComputerSession {
     const { teams } = this.options;
     const rngState = this.options.resume?.save.rng;
     const matchStatsState = this.options.resume?.save.matchStats;
-    const turnManagerState = this.options.resume?.save.turnManager;
+    const opening = this.options.opening;
+    const turnManagerState = this.options.resume?.save.turnManager ?? (opening && {
+      turnCounts: {
+        [opening.state.turn.teamId]: opening.state.turn.turnNumber,
+        [opening.kicking]: opening.state.turn.turnNumber - 1,
+      },
+      driveKickingTeamId: opening.kicking,
+      firstHalfKickingTeamId: opening.kicking,
+      turnoverInProgress: false,
+    });
     return ServiceContainer.initialize({
       eventBus: this.eventBus, teams, initialState: computerMatchState(this.options),
       seed: this.matchSeed, progressionEnabled: progressionOf(this.options),

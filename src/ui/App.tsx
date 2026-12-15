@@ -18,7 +18,7 @@ import { CompetitionBuilder } from "./components/pages/CompetitionBuilder";
 import { CompetitionView } from "./components/pages/CompetitionView";
 import { FriendsPage } from "./components/pages/FriendsPage";
 import { mountAudio } from "./sound/SoundManager";
-import { type ReactElement, useEffect } from "react";
+import { lazy, type ReactElement, useEffect } from "react";
 import { EventBus } from "../services/EventBus";
 import { useAuth } from "./hooks/useAuth";
 import { useCoachPresence } from "./hooks/useSocial";
@@ -36,6 +36,8 @@ import {
 import { prefetchMatchPages } from "./matchPageModules";
 import "./styles/fonts.css";
 import "./styles/global.css";
+
+const CareerPage = lazy(() => import("./career/CareerPage"));
 
 interface AppProps {
   eventBus: EventBus;
@@ -64,6 +66,7 @@ export function App({ eventBus }: AppProps) {
       <CoachPresence />
       <OfflineArtKeeper />
       <Routes>
+        <Route path="/career" element={<MatchPage><CareerPage /></MatchPage>} />
         <Route element={<MenuShell />}>
           <Route path="/" element={<PlayHome />} />
           <Route path="/coach" element={<CoachPage />} />

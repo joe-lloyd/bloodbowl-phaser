@@ -53,6 +53,7 @@ export interface PlayerStats {
 export type PlayerAppearance = Readonly<Record<string, string>>;
 
 export interface Player {
+  artRoster?: string;
   id: string;
   playerName: string;
   positionName: string;

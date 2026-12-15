@@ -48,7 +48,7 @@ function placePlayerSprite(scene: GameScene, player: Player): void {
     );
 
     const sprite = new PlayerSprite({ scene: scene, x: pos.x, y: pos.y, player: player, look: {
-      rosterName: team.rosterName,
+      rosterName: player.artRoster ?? team.rosterName,
       colors: scene.kitOf(team.id),
       facing: HEADING_FACINGS[frame.heading],
     } });
