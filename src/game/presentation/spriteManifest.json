@@ -6903,6 +6903,121 @@
    },
    "ppu": 25
   },
+  "bhagar_bone_giant": {
+   "anchor": [
+    192,
+    232
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "bhagar_bone_giant_catcher": {
+   "anchor": [
+    192,
+    232
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "bhagar_skeleton_lineman": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "bhagar_throw_ra": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "x": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
   "big_un": {
    "anchor": [
     192,
