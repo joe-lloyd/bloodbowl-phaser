@@ -6,16 +6,17 @@ const overtime = await fetch(PACK + 'overtime.mjs')
   .then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
   .then((pack) => pack.register(globalThis, PACK))
 
-const FORM = ['Lantern', 'Strut', 'Bar', 'Strut', 'Race', 'Hush', 'Bar', 'Chase', 'Rise', 'Race', 'Last', 'Coda']
+const FORM = ['Lantern', 'Strut', 'Bar', 'Double', 'Race', 'Hush', 'Piano', 'Chase', 'Rise', 'Encore', 'Last', 'Coda']
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
 const dynamics = ['menu', 'drive', 'drive', 'drive', 'final', 'menu', 'drive', 'drive', 'drive', 'final', 'final', 'menu']
-const part = (sections) => arrange(...FORM.map((name) => [4, sections[name] ?? (name === 'Coda' ? sections['Lantern'] : silence) ?? silence]))
+const variation = {Coda: 'Lantern', Double: 'Strut', Piano: 'Bar', Encore: 'Race'}
+const part = (sections) => arrange(...FORM.map((name) => [4, sections[name] ?? sections[variation[name]] ?? silence]))
 const BUS = {theme: 101, strings: 102, reply: 103, low: 104, guitar: 105, kit: 106, highs: 107, rush: 108, air: 109}
 const bus = (orbit, kind, scale, weights, echo = 0) => ({orbit, kind, scale: [scale, .28], weights, echo, width: 1})
 await overtime.mix({
   bpm: 132,
   buses: [
-    bus(BUS.theme, 'solo', .64, [.57, .22, .11], 0.12),
+    bus(BUS.theme, 'solo', .64, [.57, .32, .17], 0.12),
     bus(BUS.strings, 'solo', .73, [.42, .07, 0], .22),
     bus(BUS.reply, 'solo', .54, [.19, .23, .29], .19),
     bus(BUS.low, 'bass', .63, [.42, .48, .09]),
@@ -33,6 +34,9 @@ await overtime.mix({
 const pair = (x) => x.layer((y) => y.n(irand(3)).pan(.14), (y) => y.n(irand(3).add(1).mod(3)).pan(.86).nudge(.003))
 
 sax: note(part({
+  Double: "<[d4@2 f4 ~@2 g4 ab4 a4@4 ~] [~@6 g4@2 bb4 d5@2 c5] [a4@3 ~@2 f4 d4@2 f4 g4@2 ab4] [a4@5 ~@7]>",
+  Piano: "<~ [~@8 d4 g4@3] ~ [~@6 a3@2 c4 c#4@3]>",
+  Encore: "<[a4@3 d5@2 c5 a4@2 f4 g4@2 a4] [c5@3 a4@2 f4 c4@3 ~@2 f4] [g4@2 bb4 d5@2 f5 e5@2 d5 bb4@2 g4] [a4@2 c#5 e5@3 ~@6]>",
   Coda: "<[a4@3 f4@2 d4 ~@6] [~@2 bb3 d4@2 g4 ~@6] [d4@3 f4@2 a4 c5@2 a4 f4@2 d4] [e4@3 c#4@2 a3 ~@6]>",
   Lantern: "<[~@2 a3 d4@2 f4 g4@2 ab4 a4@3] [bb4@3 a4@2 g4 d4@3 ~@3] [~@2 f4 a4@2 c5 a4@2 g4 f4@3] [e4@3 c#4@2 e4 a3@3 ~@3]>",
   Strut: "<[d4@2 f4 ~@2 g4 ab4 a4@4 ~] [g4@2 d4 bb3@3 ~@2 d4 g4@2 a4] [c5@2 a4 ~@2 f4 g4@2 f4 d4@3] [c#4@2 e4 a4@3 ~@3 a3 c4 c#4]>",
@@ -44,6 +48,8 @@ sax: note(part({
 })).s("ot_guest1").velocity("[1.09 0.88 1 0.95 1.04 0.9 1 0.94]").pan(.47).gain(0.87).orbit(BUS.theme).postgain(1)
 
 answer: note(part({
+  Double: "<~ ~ ~ [~@6 e5@2 c#5 a4@2 g4]>",
+  Encore: "<[~@6 a4@2 f4 d4@3] [~@6 c5@2 a4 f4@3] ~ [~@6 e4@2 a4 c#5@3]>",
   Strut: "<[~ ~ ~ ~ f5 d5] [~ ~ d5 bb4 ~ ~] [~ ~ ~ ~ a4 f4] [e4 ~ ~ c#5 a4 ~]>",
   Race: "<[d4 ~ a4 f4 ~ a4] [c5 ~ a4 c5 ~ f4] [d5 ~ g4 bb4 ~ g4] [c#5 ~ a4 e4 ~ ~]>",
   Chase: "<[f5 e5 c5 a4 g4 f4 ~@6] [g4 c5 e5 g5 e5 c5 ~@6] [d5 bb4 g4 d4 g4 bb4 ~@6] [e4 g4 a4 c#5 e5 c#5 ~@6]>",
@@ -74,12 +80,16 @@ air: s(part({
 })).gain(1.45).orbit(BUS.air).postgain(1)
 
 piano: note(part({
+  Double: "<[~@6 [d4,f4]@2 ~ [f4,a4]@2 ~] [bb3@2 d4 f4@2 g4 ~@6] [~@9 [d4,f4]@2 ~] [~@6 e4@2 c#4 a3@2 g3]>",
+  Piano: "<[bb3@2 d4 f4@3 a4@2 g4 f4@2 d4] [g3@2 bb3 d4@2 g4 f4@2 ~@4] [f4@2 a4 c5@2 a4 ab4@2 g4 f4@2 d4] [[g3,c#4]@2 e4 a4@3 ~@6]>",
+  Encore: "<[[f4,a4]@2 ~ ~@3 [a3,d4]@2 ~ ~@3] [[a3,c4]@2 ~ ~@3 [c4,f4]@2 ~ ~@3] [[bb3,d4]@2 ~ ~@3 [d4,g4]@2 ~ ~@3] [[c#4,g4]@3 ~@9]>",
   Lantern: "<[~ [f4,a4] ~ ~ [d4,f4] ~] [~ [bb3,d4] ~ ~ [d4,g4] ~] [~ [a3,d4] ~ ~ [f4,a4] ~] [~ [g3,c#4] ~ ~ [c#4,e4] ~]>",
   Bar: "<[[bb3,d4] ~ f4 ~ d4 ~] [[g3,bb3] ~ d4 ~ g4 ~] [[d4,f4] ~ a4 ~ d4 ~] [[a3,c#4] ~ e4 ~ g4 ~]>",
   Hush: "<[g3 bb3 d4 f4 g4 ~] [f3 a3 d4 f4 a4 ~] [bb3 d4 f4 a4 bb4 ~] [a3 c#4 e4 g4 a4 ~]>",
-})).s("ot_rhodes").pan(.39).gain(0.76).orbit(BUS.strings).postgain(1)
+})).s("ot_rhodes").pan(.39).gain(1.02).orbit(BUS.strings).postgain(1)
 
 riff: pair(note(part({
+  Piano: "<~ ~ ~ [a1 ~ ~ ~ ~ a1 a1 ~ ~ ~ ~ ~]>",
   Strut: "<[d1 ~ d1 ~ ~ d1 d1 ~ ~ a1 ~ d1] [g1 ~ ~ g1 ~ g1 ~ ~ g1 d2 ~ ~] [d1 ~ d1 ~ ~ d1 d1 ~ ~ a1 ~ d1] [a1 ~ ~ a1 ~ a1 ~ ~ a1 e2 ~ ~]>",
   Bar: "<[~ ~ bb1 bb1 ~ bb1 ~ ~ bb1 bb1 ~ ~] [~ ~ g1 g1 ~ g1 ~ ~ g1 g1 ~ ~] [~ ~ d1 d1 ~ d1 ~ ~ d1 d1 ~ ~] [~ ~ a1 a1 ~ a1 ~ ~ a1 a1 ~ ~]>",
   Race: "<[d1 ~ d1 d1 ~ d1 d1 ~ d1 a1 ~ d1] [f1 ~ f1 f1 ~ f1 f1 ~ f1 c2 ~ f1] [g1 ~ g1 g1 ~ g1 g1 ~ g1 d2 ~ g1] [a1 ~ a1 a1 ~ a1 a1 ~ a1 e2 ~ a1]>",
@@ -89,6 +99,7 @@ riff: pair(note(part({
 })).s("ot_palm").clip(.84).velocity("[1.13 0.91 0.98 0.86]*4")).gain(1.22).orbit(BUS.guitar).postgain(1)
 
 ring: pair(note(part({
+  Piano: "~",
   Bar: "<[bb1 ~ ~ ~] [g1 ~ ~ ~] [d1 ~ ~ ~] [a1 ~ ~ ~]>",
   Race: "<[d1 ~ ~ ~] [f1 ~ ~ ~] [g1 ~ ~ ~] [a1 ~ ~ ~]>",
   Chase: "<[f1@3 ~@9] [c1@3 ~@9] [g1@3 ~@9] [a1@3 ~@9]>",
@@ -96,6 +107,7 @@ ring: pair(note(part({
 })).s("ot_ring")).gain(1.05).orbit(BUS.guitar).postgain(1)
 
 bass: note(part({
+  Piano: "<[bb1@3 d2@3 f2@3 f#2@3] [g2@3 f2@3 d2@3 c#2@3] [d2@3 f2@3 g2@3 ab2@3] [a2@3 e2@3 a1@3 ~@3]>",
   Lantern: "<[d1@3 a1@2 d1 d1@3 a1@3] [g1@3 d2@2 g1 g1@3 d2@3] [d1@3 a1@2 d1 d1@3 a1@3] [a1@3 e2@2 a1 a1@3 e2@3]>",
   Strut: "<[d1@2 a1 d1@2 a1 d1@2 d2 a1@2 d1] [g1@2 d2 g1@2 d2 g1@2 g2 d2@2 g1] [d1@2 a1 d1@2 a1 d1@2 d2 a1@2 d1] [a1@2 e2 a1@2 e2 a1@2 a2 e2@2 a1]>",
   Bar: "<[bb1@2 f2 bb1@2 f2 bb1@2 bb2 f2@2 bb1] [g1@2 d2 g1@2 d2 g1@2 g2 d2@2 g1] [d1@2 a1 d1@2 a1 d1@2 d2 a1@2 d1] [a1@2 e2 a1@2 e2 a1@2 a2 e2@2 a1]>",
@@ -107,6 +119,7 @@ bass: note(part({
 })).s("ot_bass").clip(.95).gain(0.94).orbit(BUS.low).postgain(1)
 
 drums: s(part({
+  Piano: "<[ot_kick ~ ~ ot_rimsnare ~ ~ ~ ~ ot_kick ot_rimsnare ~ ~] [ot_kick ~ ~ ot_rimsnare ~ ot_kick ~ ~ ~ ot_rimsnare ~ ~] [ot_kick ~ ~ ot_rimsnare ~ ~ ot_kick ~ ~ ot_rimsnare ~ ot_kick] [ot_kick ~ ~ ot_snare ~ ot_kick ot_tomhi ot_tommid ot_tomlow ~ ~ ~]>",
   Lantern: "ot_kick ~ ~ ot_rimsnare ~ ~ ot_kick ~ ~ ot_rimsnare ~ ~",
   Strut: "<[ot_kick ~ ot_kick ot_snare ~ ~ ot_kick ~ ~ ot_snare ~ ot_kick] [ot_kick ~ ~ ot_snare ~ ot_kick ~ ~ ot_kick ot_snare ~ ~]>",
   Bar: "ot_kick ~ ~ ot_snare ~ ot_kick ~ ~ ot_kick ot_snare ~ ot_kick",
@@ -128,6 +141,7 @@ cymbals: s(part({
 })).velocity("[1 0.78 0.92 0.8]*4").pan(.61).gain(0.17).orbit(BUS.highs).postgain(1)
 
 pressure: s(part({
+  Piano: "~",
   Lantern: "~ ~ ot_tomhi ~ ~ ot_tommid",
   Strut: "~ ~ ot_kick ~ ~ ot_tommid ~ ~ ot_kick ~ ~ ot_tomhi",
   Bar: "ot_tomlow ~ ~ ot_kick ~ ot_kick",

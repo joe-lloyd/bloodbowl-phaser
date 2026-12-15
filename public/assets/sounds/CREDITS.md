@@ -6,14 +6,22 @@ for menus, drives and final turns.
 
 | Song | BPM | Featured instrument |
 | --- | --- | --- |
-| Iron Drive | 150 | Lead guitar |
-| Red Card Requiem | 168 | Violin |
-| Mirage Engine | 156 | Sitar |
-| Pinball Wizardry | 168 | Marimba |
-| Cathedral End | 132 | Lead guitar |
+| Iron Drive | 150 | Chip melody and lead guitar |
+| Red Card Requiem | 168 | Carnyx |
+| Mirage Engine | 156 | Hurdy-gurdy |
+| Pinball Wizardry | 168 | Steel pan and ocean drum |
+| Cathedral End | 132 | Theremin |
+| Petal Slipstream | 144 | Harp and bowed strings |
+| Slag and Thunder | 132 | Hammered dulcimer and anvil |
+| Hollow Moon | 150 | Glass bell, organ and violin |
+| Tuskhold March | 150 | Horns and war drums |
+| Last Orders | 132 | Saxophone and electric piano |
+| Low Tide Larceny | 120 | Trombone and fretless bass |
+| Copper Serpent | 150 | Sitar |
 
-The four new songs each run for 64 bars. They use the guitar sources below
-and instruments and drums from [FluidR3 GM](fluid-r3.txt) by Frank Wen.
+The songs use the guitar sources below and instruments and drums from
+[FluidR3 GM](fluid-r3.txt) by Frank Wen, including the source samples
+for Petal Slipstream’s harp and Low Tide Larceny’s trombone.
 
 Iron Drive runs at 150 BPM. Each stereo part lasts 48 bars.
 `lanterns-layered.mp3` opens with the low riff, kick and synth bass.

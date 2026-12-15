@@ -6,12 +6,12 @@ export const songs = [
   { title: "Mirage Engine", folder: "mirage-engine", bpm: 156, pitch: "fair", place: "Crown Market" },
   { title: "Pinball Wizardry", folder: "pinball-wizardry", bpm: 168, pitch: "beach", place: "Beach" },
   { title: "Cathedral End", folder: "cathedral-end", bpm: 132, pitch: "crypt", place: "Graves" },
-  { title: "Petal Slipstream", folder: "petal-slipstream", bpm: 156, pitch: "bloom", place: "Petal Court" },
+  { title: "Petal Slipstream", folder: "petal-slipstream", bpm: 144, pitch: "bloom", place: "Petal Court" },
   { title: "Slag and Thunder", folder: "slag-and-thunder", bpm: 132, pitch: "forge", place: "The Crucible" },
   { title: "Hollow Moon", folder: "hollow-moon", bpm: 150, pitch: "spire", place: "Black Crescent" },
   { title: "Tuskhold March", folder: "tuskhold-march", bpm: 150, pitch: "keep", place: "Tuskhold" },
   { title: "Last Orders", folder: "last-orders", bpm: 132, pitch: "street", place: "Lantern Row" },
-  { title: "Low Tide Larceny", folder: "low-tide-larceny", bpm: 168, pitch: "gutter-street", place: "Low Water Market" },
+  { title: "Low Tide Larceny", folder: "low-tide-larceny", bpm: 120, pitch: "gutter-street", place: "Low Water Market" },
   { title: "Copper Serpent", folder: "copper-serpent", bpm: 150, pitch: null, place: "Bonus track" },
 ] as const satisfies readonly { title: string; folder: string; bpm: number; pitch: Pitch | null; place: string }[];
 

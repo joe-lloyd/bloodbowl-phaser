@@ -39,21 +39,25 @@ Each of the eleven pitches plays its own theme during a match.
 
 ## Six original scores
 
-Each is 48 bars. The `FORM` entries last four bars each. The `dynamics`
-array selects a match mix for each entry when playing in Desk.
+Each entry in `FORM` lasts four bars. The `dynamics` array selects a match
+mix for each entry when playing in Desk.
 
-| Song | Ground | BPM | Featured instruments |
-| --- | --- | --- | --- |
-| `petal-slipstream.js` | Petal Court | 156 | Flute and plucked strings |
-| `slag-and-thunder.js` | The Crucible | 132 | Hammered dulcimer and anvil |
-| `hollow-moon.js` | Black Crescent | 150 | Glass bell, organ and violin |
-| `tuskhold-march.js` | Tuskhold | 150 | Horns and war drums |
-| `last-orders.js` | Lantern Row | 132 | Saxophone and electric piano |
-| `low-tide-larceny.js` | Low Water Market | 168 | Concertina and slap bass |
+| Song | Ground | BPM | Bars | Featured instruments |
+| --- | --- | --- | --- | --- |
+| `petal-slipstream.js` | Petal Court | 144 | 64 | Harp and bowed strings |
+| `slag-and-thunder.js` | The Crucible | 132 | 48 | Hammered dulcimer and anvil |
+| `hollow-moon.js` | Black Crescent | 150 | 48 | Glass bell, organ and violin |
+| `tuskhold-march.js` | Tuskhold | 150 | 48 | Horns and war drums |
+| `last-orders.js` | Lantern Row | 132 | 48 | Saxophone and electric piano |
+| `low-tide-larceny.js` | Low Water Market | 120 | 56 | Trombone and fretless bass |
 
-The anvil, glass bell and concertina are original synthesized samples in
-`audio/`. The other instruments use the Overtime pack. Each song's
-`plays.json` indexes its companion `plays.mp3` by starting beat.
+The anvil and glass bell are original synthesized samples in `audio/`.
+The harp (`petalharp`) adds synthesized strings to a sampled pluck. The
+trombone has separate straight attacks (`wharfbrass`) and slides into
+the note (`wharfscoop`). Both instruments use samples from Frank Wen's
+[FluidR3 GM](../../public/assets/sounds/fluid-r3.txt). The other instruments
+use the Overtime pack. Each song's `plays.json` indexes its companion
+`plays.mp3` by starting beat.
 
 ## Copper Serpent
 
