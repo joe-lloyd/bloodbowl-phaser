@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
@@ -45,37 +45,70 @@ interface Props {
   report: string;
 }
 
-export function Stage({ scene, run, page, turn, report }: Props) {
-  const { speaker, text, place, cast, alias } = entry(scene.words, page);
-  const hero = heroLook(run).face;
+type Beat = Scene["words"][number];
+
+function slotFor(person: number, line: Beat) {
+  const cast = line.onStage.includes(person) ? line.onStage : line.cast;
+  if (cast[0] === person) return "left";
+  return cast.at(-1) === person ? "right" : "middle";
+}
+
+function Portraits({ line, hero }: { line: Beat; hero: number }) {
+  const heroLeft = line.cast[0] === me;
+  return line.cast.map(person => {
+    const actor = person === me ? hero : person;
+    const slot = slotFor(person, line);
+    const lookLeft = slot === "right" || (slot === "middle" && heroLeft);
+    return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
+      data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === line.speaker}
+      data-pose={line.poses[person]} data-facing={lookLeft ? "left" : "right"}>
+      <img alt="" draggable="false" src={"/career/actor" + String(actor) + ".webp"} />
+    </div>;
+  });
+}
+
+function useSceneTurn({ scene, page, turn }: Props) {
+  const stage = useRef<HTMLDivElement>(null);
+  function go(target: number) {
+    const node = stage.current;
+    if (node && node.getAnimations().length > 0) return;
+    const moving = scene.words[target]?.place !== scene.words[page]?.place;
+    if (!node || !moving || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      turn(target);
+      return;
+    }
+    const exit = node.animate([{ opacity: 0, transform: "translateY(4%)" }],
+      { duration: 180, easing: "ease-in", fill: "forwards" });
+    exit.onfinish = () => { if (node === stage.current) turn(target); };
+  }
+  return { stage, go };
+}
+
+export function Stage(props: Props) {
+  const { scene, run, page, report } = props;
+  const { stage, go } = useSceneTurn(props);
+  const line = entry(scene.words, page);
+  const { speaker, text, place, alias } = line;
   const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
-  const heroLeft = cast[0] === me;
-  const slots = cast.length === 2 ? ["left", "right"] : ["left", "middle", "right"];
+  const slot = slotFor(speaker, line);
   const next = scene.words[page + 1];
   let label = "Next";
   if (!next) label = scene.answers.length > 0 ? "Game plan" : "Results";
   else if (next.place !== place) label = "To " + entry(destinations, next.place);
   return <>
     {report && <div className="cw-report">{report}</div>}
-    <div className="cw-stage" key={place} aria-hidden="true" data-count={cast.length} data-hero-left={heroLeft}>
-      {cast.map((person, index) => {
-        const actor = person === me ? hero : person;
-        const slot = slots[index];
-        const lookLeft = slot === "right" || (slot === "middle" && heroLeft);
-        return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
-          data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === speaker}>
-          <img key={person === speaker ? page : "rest"} alt="" draggable="false" src={"/career/actor" + String(actor) + ".webp"} />
-        </div>;
-      })}
+    <div ref={stage} className="cw-stage" key={place} aria-hidden="true"
+      data-count={line.onStage.length} data-hero-left={line.cast[0] === me}>
+      <Portraits line={line} hero={heroLook(run).face} />
     </div>
     <div className="cw-dialog">
-      <div className="cw-name" data-slot={slots[cast.indexOf(speaker)]}>
+      <div className="cw-name" key={slot} data-slot={slot}>
         <h2>{name}</h2>
       </div>
       <p aria-live="polite">{text}</p>
       <div className="cw-controls">
-        <button disabled={page === 0} onClick={() => { turn(page - 1); }}>← Back</button>
-        <button className="cw-primary" onClick={() => { turn(page + 1); }}>{label} →</button>
+        <button disabled={page === 0} onClick={() => { go(page - 1); }}>← Back</button>
+        <button className="cw-primary" onClick={() => { go(page + 1); }}>{label} →</button>
       </div>
     </div>
   </>;
