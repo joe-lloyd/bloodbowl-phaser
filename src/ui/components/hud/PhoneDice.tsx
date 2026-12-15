@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { BlockDieMark, FlatDice } from "./BlockTray";
+import { FlatDice } from "./BlockTray";
 import { type Queued } from "./diceTrayController";
 import { diceTrayStage, showingBlock } from "./diceTrayStage";
 import { RollBanner } from "./RollBanner";
@@ -32,7 +32,6 @@ export function PhoneDice({
       >
         <div className="relative h-[84px] w-full bg-[radial-gradient(ellipse_at_50%_80%,rgba(44,48,57,0.7),transparent_70%)]">
           <div ref={host} data-testid="dice-tray-dice" className={`h-full w-full ${showingBlock(current) ? "pointer-events-auto" : ""}`} />
-          <BlockDieMark roll={current} />
           {current?.settled && current.failed !== undefined && (
             <FlatDice roll={current} eventBus={eventBus} {...(color ? { color } : {})} />
           )}

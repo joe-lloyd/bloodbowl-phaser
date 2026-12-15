@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { BlockDieMark, FlatDice } from "./BlockTray";
+import { FlatDice } from "./BlockTray";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { diceTrayStage, showingBlock } from "./diceTrayStage";
@@ -115,7 +115,6 @@ function DiceTrayBody({
         data-testid="dice-tray-dice"
         className={`h-[220px] w-full bg-[radial-gradient(ellipse_at_50%_85%,rgba(44,48,57,0.6),transparent_70%)] ${pickable ? "pointer-events-auto" : ""}`}
       />
-      <BlockDieMark roll={current} />
       {current?.settled && current.failed !== undefined && (
         <FlatDice
           roll={current}
