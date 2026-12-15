@@ -10,7 +10,7 @@ import { rosterLineupArt, SECRET_COLORS, type RosterLineupArt } from "../../src/
 import secretLeagueModels from "../../src/data/community/secretLeagueModels.json";
 import secretLeagueRosters from "../../src/data/community/secretLeague2025.json";
 import manifest from "../../src/game/presentation/spriteManifest.json";
-import { LINEUP_SPOTS } from "../../src/game/presentation/lineupSpots";
+import { lineupSpots } from "../../src/game/presentation/lineupSpots";
 import { encodePng, readLayerFiles } from "./spriteFiles";
 import type { TeamColors } from "../../src/types/Team";
 
@@ -99,7 +99,7 @@ function sample(figure: Figure, at: { x: number; y: number }, channel: number): 
   return offsets.reduce((sum, dy) => sum + offsets.reduce((row, dx) => row + texel(figure, { x: at.x + dx - 0.5, y: at.y + dy - 0.5 }, channel), 0), 0) / 4;
 }
 
-function stamp(canvas: Float32Array, figure: Figure, spot: (typeof LINEUP_SPOTS)[number]): void {
+function stamp(canvas: Float32Array, figure: Figure, spot: ReturnType<typeof lineupSpots>[number]): void {
   const { box } = figure;
   const scale = Math.min(MAX_SCALE, spot.height / Math.max(1, box.bottom - box.top)) * RATIO;
   const left = spot.x * RATIO - ((box.left + box.right) / 2) * scale + figure.x * scale;
@@ -121,8 +121,9 @@ function still(art: RosterLineupArt): Buffer {
     .map((model) => figureOf(model, art.colors))
     .sort((a, b) => (b.box.bottom - b.box.top) - (a.box.bottom - a.box.top));
   const canvas = new Float32Array(WIDTH * HEIGHT * 4);
+  const spots = lineupSpots(art.models[0]);
   for (const [i, figure] of figures.entries()) {
-    const spot = LINEUP_SPOTS[i];
+    const spot = spots[i];
     if (!spot) throw new Error("Lineup has too many players");
     stamp(canvas, figure, spot);
   }
