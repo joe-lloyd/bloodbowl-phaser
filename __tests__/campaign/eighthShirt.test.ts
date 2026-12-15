@@ -15,7 +15,7 @@ import { heroLook } from "../../src/ui/career/hero";
 import { appearanceOf } from "../../src/game/names/playerIdentity";
 import { artPositionOf, modelFor } from "../../src/game/presentation/playerArt";
 import { pitchLines } from "../../src/ui/career/pitchLines";
-import { chapter, castAt, people } from "../../src/ui/career/story";
+import { chapter, me, people } from "../../src/ui/career/story";
 
 const blank: Result = {
   side: "draw", number: 0, choice: 0, scorer: "", turns: 2, dead: [], hurt: [],
@@ -90,13 +90,40 @@ it("returns the regulars after one drive even when both stand-ins go down", () =
   expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Renn", "Bell", "Rook", "Pip", "Wick", "Minn"]);
 });
 
-it("keeps the conversation on stage and the referee inside the parcel until the reveal", () => {
-  const opening = chapter(start(0));
-  expect(castAt(opening, 0, 1)).toEqual([1, 12]);
-  expect(castAt(opening, 1, 1)).toEqual([1, 12]);
-  expect(castAt(opening, 5, 1)).toEqual([1, 6, 9]);
-  expect(castAt(chapter(start(2)), 5, 1)).toEqual([1, 8]);
-  expect(castAt(chapter(start(3)), 0, 1)).toEqual([1, 11]);
+it("records Kit’s winning touchdown and pays back the favour on the market return drive", () => {
+  const run = start(0);
+  const drive = prepareDrive(run, 0);
+  const home = drive.teams[0];
+  const kit = fixtureValue(home.players[1]);
+  const result = finish(drive, drive.opening.state, { teamId: home.id, scorerId: kit.id });
+  expect(result).toMatchObject({ side: "us", number: 2, scorer: "Kit Venn" });
+  run.results.push(result);
+  const lines = chapter(run).words.map(line => line.text).join(" ");
+  expect(lines).toContain("winner");
+  expect(lines).toContain("signed my son yesterday");
+  expect(lines).toContain("I owe you");
+  run.results.push(blank, blank);
+  expect(prepareDrive(run, 0).teams[0].rerolls).toBe(0);
+  run.results.push(blank);
+  expect(prepareDrive(run, 0).teams[0].rerolls).toBe(1);
+  expect(chapter(run).words.some(line => line.speaker === 9)).toBe(true);
+});
+
+it.each([[0, 0], [1, 1]] as const)("gives no Kit reward for team %i player %i", (team, player) => {
+  const run = start(0);
+  const drive = prepareDrive(run, 0);
+  const squad = drive.teams[team];
+  run.results.push(finish(drive, drive.opening.state, {
+    teamId: squad.id, scorerId: fixtureValue(squad.players[player]).id,
+  }), blank, blank, blank);
+  expect(prepareDrive(run, 0).teams[0].rerolls).toBe(0);
+  expect(chapter(run).words.some(line => line.speaker === 9)).toBe(false);
+});
+
+it("keeps the referee inside the parcel until the reveal", () => {
+  const parcel = chapter(start(2)).words.find(line => line.alias === "The parcel");
+  expect(parcel).toMatchObject({ speaker: 8, cast: [me, 8] });
+  expect(chapter(start(3)).words[0]?.cast).toContain(11);
 });
 
 const win: Result = { ...blank, side: "us", number: 5, choice: 1 };
@@ -107,12 +134,15 @@ const outcomes: Result[][] = [
 
 function checkSpeakers(run: Career, face: number, seen: Set<number>) {
   const scene = chapter(run);
-  for (const [page, [speaker]] of scene.words.entries()) {
-    const cast = castAt(scene, page, face);
-    const actor = speaker === -1 ? face : speaker;
+  const groups = scene.words.filter(({ place }, i) => place !== scene.words[i - 1]?.place);
+  expect(groups.length).toBeLessThanOrEqual(2);
+  for (const { speaker, place, cast } of scene.words) {
+    expect(cast).toEqual(groups.find(group => group.place === place)?.cast);
     expect(cast.length).toBeLessThanOrEqual(3);
-    expect(cast).toContain(scene.place === 2 && actor === 11 ? 8 : actor);
-    seen.add(actor);
+    expect(new Set(cast).size).toBe(cast.length);
+    expect([cast[0], cast.at(-1)]).toContain(me);
+    expect(cast).toContain(speaker);
+    seen.add(speaker === me ? face : speaker);
   }
 }
 

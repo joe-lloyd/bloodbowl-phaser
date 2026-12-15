@@ -86,18 +86,20 @@
 }
 .cw-actor {
   --enter:18%; --step:-3%; position:absolute; bottom:0; height:95%; width:50%;
-  left:77%; translate:-50% 0; transform-origin:50% 100%;
-  transform:translateY(4%) scale(.94); filter:brightness(.7) saturate(.83);
+  left:75%; translate:-50% 0; transform-origin:50% 100%;
+  transform:translateY(2%) scale(.97); filter:brightness(.7) saturate(.83);
 }
 .cw-actor img {
   position:absolute; left:50%; translate:-50% 0; max-width:none;
   width:auto; height:205%; filter:drop-shadow(0 1vh 1.6vh #100d18a1);
 }
-.cw-actor[data-slot="0"] { left:23%; --enter:-18%; --step:3% }
-.cw-stage[data-count="3"] .cw-actor { left:50%; width:33.33%; height:91% }
-.cw-stage[data-count="3"] [data-slot="0"] { left:16% }
-.cw-stage[data-count="3"] [data-slot="2"] { left:84% }
-.cw-actor:is([data-actor="1"],[data-actor="5"],[data-actor="6"],[data-actor="7"],[data-actor="9"]) img { transform:scaleX(-1) }
+.cw-actor[data-slot="left"] { left:25%; --enter:-18%; --step:3% }
+.cw-stage[data-count="3"] .cw-actor { width:33.33%; height:91% }
+.cw-stage[data-count="3"] [data-slot="left"] { left:18% }
+.cw-stage[data-count="3"] [data-slot="right"] { left:82% }
+.cw-actor[data-slot="middle"] { left:46%; --step:0%; --enter:0%; z-index:-1; bottom:4% }
+.cw-stage[data-hero-left="true"] [data-slot="middle"] { left:54% }
+.cw-actor[data-flip="true"] img { transform:scaleX(-1) }
 .cw-stage .cw-actor:is([data-actor="5"],[data-actor="8"],[data-actor="11"],[data-actor="13"]) { height:83% }
 .cw-stage .cw-actor:is([data-actor="7"],[data-actor="10"]) { height:100% }
 .cw-actor[data-speaking="true"] { transform:translateX(var(--step)); filter:none; z-index:1 }
@@ -116,6 +118,8 @@
   padding:.15em .85em .15em 1em; gap:.6em; background:linear-gradient(105deg,#184343,#0c2836);
   border:1px solid #e3b46b; border-radius:.18em; box-shadow:0 .18em .35em #040a1480;
 }
+.cw-name[data-slot="right"] { left:auto; right:1.45em }
+.cw-name[data-slot="middle"] { left:50%; translate:-50% -55%; width:max-content }
 .cw-name::before { content:""; background:var(--gold); width:.32em; height:.32em; rotate:45deg }
 .cw-name h2 { font-size:.96em; overflow-wrap:anywhere }
 .cw-dialog p { margin:0; font:1em/1.36 Georgia,serif; min-height:2.72em; overflow-wrap:anywhere }
@@ -124,7 +128,7 @@
 .cw-controls button:first-child { border-color:transparent; background:transparent }
 @media (prefers-reduced-motion:no-preference) {
   .cw-actor {
-    transition:transform .32s cubic-bezier(.2,.8,.25,1.18),filter .26s,left .38s,width .38s,height .38s;
+    transition:transform .32s cubic-bezier(.2,.8,.25,1.18),filter .26s;
     animation:cw-arrive .42s ease-out;
   }
   .cw-view img { animation:cw-fade .32s ease-out }
@@ -143,12 +147,13 @@
   .cw-reading .cw-place { min-height:0; padding:60px 4% 5px; max-width:100% }
   .cw-dialog { width:95%; padding:1.25em 1.15em .65em; margin-top:1.4em }
   .cw-name { left:.8em }
+  .cw-name[data-slot="right"] { right:.8em }
 }
 @media (max-aspect-ratio:1/1) {
-  .cw-actor { max-height:83vw; left:76% }
-  .cw-actor[data-slot="0"] { left:22% }
-  .cw-stage[data-count="3"] .cw-actor { max-height:72vw }
-  .cw-stage[data-count="3"] [data-slot="1"] { bottom:8% }
+  .cw-actor { max-height:83vw }
+  .cw-stage[data-count="3"] .cw-actor { max-height:69vw }
+  .cw-stage[data-count="3"] [data-slot="middle"] { left:50%; bottom:16%; max-height:64vw; z-index:-1 }
+  .cw-dialog p { min-height:4.08em }
   .cw-controls { justify-content:space-between; margin-top:.65em }
   .cw-controls button { padding:.45em 1em }
 }
@@ -156,8 +161,8 @@
   .cw nav { padding:5px 1%; gap:4px; font-size:13px }
   .cw nav button,.cw nav a { padding:5px 7px }
   .cw-reading .cw-place { min-height:10dvh; padding:6px 0; max-width:50%; font-size:15px }
-  .cw-dialog { width:96%; padding:1.1em 10em .65em 1.1em; margin-top:1em; font-size:16px }
-  .cw-controls { position:absolute; right:.8em; bottom:.75em; gap:0 }
+  .cw-dialog { width:96%; padding:1.1em 16em .65em 1.1em; margin-top:1em; font-size:16px }
+  .cw-controls { position:absolute; right:.8em; bottom:.75em; gap:0; max-width:15em }
   .cw-controls button { padding:.32em .6em }
 }
 .cw-call {
