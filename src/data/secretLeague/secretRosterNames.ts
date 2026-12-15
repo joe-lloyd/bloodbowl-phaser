@@ -11,6 +11,7 @@ export const SECRET_ROSTER_NAMES = [
   "Border Princes",
   "Centigor",
   "Cathay",
+  "Chaos Imp",
   "Clan Eshin",
   "Clan Moulder",
   "Clan Mors",
