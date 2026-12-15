@@ -82,7 +82,7 @@ def paving():
         'gutter-sewer':('404c4d','535e5a','485956'),
     }
     for i,c in enumerate(tones[kind]):
-        material('pave'+str(i),c,noise=('22242c' if night else '524332',2,.052))
+        material('pave'+str(i),c,noise=('22242c' if dark_materials else '524332',2,.052))
     skip=vn['obstacle_set'](layout,'sewer-pit')
     box('shade',(W/2,-H/2,-2.61),(W+30,H+34,.35))
     for x in range(-12,layout['cols']+16):

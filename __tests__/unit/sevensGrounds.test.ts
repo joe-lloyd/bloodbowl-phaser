@@ -1,34 +1,47 @@
 import { readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import { songForPitch } from "../../src/data/songs";
-import { matchArtPath, matchPitch } from "../../src/game/presentation/matchStyle";
+import { isNightArt, matchArtPath, matchPitch } from "../../src/game/presentation/matchStyle";
 import type { Venue } from "../../src/game/variants/pitchLayouts";
 
 const stadium = "stadium";
 
 it("reopens a seeded match on the same ground after other games", () => {
-  const games = [1, 16, 1].map((seed) => matchArtPath(stadium, seed));
+  const games = [2, 1, 2].map((seed) => matchArtPath(stadium, seed));
   expect(games).toEqual([
+    "/stadium/grounds/crypt/day",
     "/stadium/grounds/crypt",
-    "/stadium/grounds/forge",
-    "/stadium/grounds/crypt",
+    "/stadium/grounds/crypt/day",
   ]);
 });
 
-it("can draw every installed Sevens ground with both team colours", () => {
-  const paths = Array.from({ length: 100 }, (_, seed) => matchArtPath(stadium, seed));
-  const installed = readdirSync("public/stadium/grounds").map((name) => `/stadium/grounds/${name}`);
-  expect(new Set(paths)).toEqual(new Set(installed));
-  for (const path of installed) {
-    expect(readdirSync(`public${path}`)).toEqual(
-      expect.arrayContaining(["away.webp", "base.webp", "distance.webp", "home.webp"])
-    );
+const stadiums = readdirSync("public/stadium/grounds").map((name) => `/stadium/grounds/${name}`);
+const pair = ["base.webp", "home.webp", "away.webp"];
+const arena = ["base.webp", "north.webp", "south.webp", "east.webp", "west.webp", "distance.webp"];
+
+it.each([
+  [stadium, stadiums, [...pair, "distance.webp"]],
+  ["street", ["/venues/street"], pair],
+  ["beach", ["/venues/beach"], pair],
+  ["gutter-street", ["/venues/gutter-street"], pair],
+  ["gutter-sewer", ["/venues/gutter-sewer"], pair],
+  ["deathbowl", ["/venues/deathbowl"], arena],
+] as const)("loads both lighting variants with all team layers for %s", (venue, grounds, layers) => {
+  const paths = new Set(Array.from({ length: 100 }, (_, seed) => matchArtPath(venue, seed)));
+  expect(paths.size).toBe(grounds.length * 2);
+  for (const ground of grounds) {
+    const variants = [...paths].filter((path) => path.startsWith(ground));
+    expect(variants.map((path) => isNightArt(path))).toEqual(expect.arrayContaining([false, true]));
+  }
+  for (const path of paths) {
+    expect(readdirSync(`public${path}`)).toEqual(expect.arrayContaining([...layers]));
   }
 });
 
 it("defaults to Crown Market for Sevens only", () => {
   expect(matchArtPath(stadium)).toBe("/stadium/grounds/fair");
-  expect(matchArtPath("beach", 16)).toBe("/venues/beach");
+  expect(matchArtPath("beach")).toBe("/venues/beach");
+  expect(matchArtPath("beach", 16)).toBe("/venues/beach/night");
   expect(matchArtPath("deathbowl", 16)).toBe("/venues/deathbowl");
 });
 

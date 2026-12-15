@@ -6,7 +6,10 @@ import bpy
 root=Path(__file__).parent
 kind,quality,directory,*inputs=sys.argv[sys.argv.index('--')+1:]
 sevens=kind in ('fair','keep','bloom','forge','crypt','spire')
-night=kind in ('deathbowl','gutter-sewer','street','forge','crypt','spire')
+dark_materials=kind in ('deathbowl','gutter-sewer','street','forge','crypt','spire')
+alternate='--alternate' in inputs
+if alternate:inputs.remove('--alternate')
+night=dark_materials != alternate
 proof=quality=='proof'
 out=Path(directory)/kind
 out.mkdir(exist_ok=True)
@@ -73,10 +76,15 @@ def light(p,power,c,r=1,kind='POINT'):
         l.angle=r
         ob.rotation_euler=(-V(p)).to_track_quat('-Z','Y').to_euler()
     else:l.shadow_soft_size=r
-sun=2.36 if night else 5.2
-if sevens:sun=1.85 if night else 7
-light((-4,-5,9),sun,(.65,.83,1) if night else (1,.83,.57),.10,'SUN')
-light((6,5,4),.85 if night else 1.15,(.46,.65,1),.3,'SUN')
+if night and kind=='beach':
+    sc.world.color=(.025,.06,.17)
+    light((-4,-5,9),1.1,(.21,.46,1),.10,'SUN')
+    light((6,5,4),.4,(.21,.46,1),.3,'SUN')
+else:
+    sun=2.36 if night else 5.2
+    if sevens:sun=1.85 if night else 7
+    light((-4,-5,9),sun,(.65,.83,1) if night else (1,.83,.57),.10,'SUN')
+    light((6,5,4),.85 if night else 1.15,(.46,.65,1),.3,'SUN')
 def rgb(h):
     return tuple((v/255)**2.2 for v in bytes.fromhex(h))+(1,)
 def material(n,c,metal=0,glow=0,noise=None):
@@ -114,8 +122,8 @@ def material(n,c,metal=0,glow=0,noise=None):
 for n,c in dict(shade='151825',ebony='251e24',beam='50312a',oak='95532b',cream='ffe1a3',white='fff0c8',
     slate='314058',green='36635b',tile='ae4224',copper='bf6330',brick='773323',pine='1b463b',leaf='35704c',sprig='669046',
     red='bb213a',blue='175391',yellow='f5ae25',plum='672c54',mint='14817b',coal='242439',clay='7d5234',
-    dug_floor='29202a',dug_tile='495064' if night else '996440',wall='333044',trim_ko='ffba32',trim_injured='d72924',trim_off='9f61dc',
-    label='ffe1a7',line='fff4ce',paint='928970' if night else 'a7ac68',dark='10111b').items():
+    dug_floor='29202a',dug_tile='495064' if dark_materials else '996440',wall='333044',trim_ko='ffba32',trim_injured='d72924',trim_off='9f61dc',
+    label='ffe1a7',line='fff4ce',paint='928970' if dark_materials else 'a7ac68',dark='10111b').items():
     material(n,c,glow=1.1 if n in ['line','label','trim_ko','trim_injured','trim_off'] else 0)
 for n,c in [('iron','434554'),('edge','828598'),('gold','efa437'),('bronze','b26636'),('silver','d3c7ac')]:
     material(n,c,.58,noise=('3f2423' if n=='bronze' else c,2,.018))
