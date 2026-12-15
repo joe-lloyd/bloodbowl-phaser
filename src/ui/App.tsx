@@ -66,7 +66,7 @@ export function App({ eventBus }: AppProps) {
       <CoachPresence />
       <OfflineArtKeeper />
       <Routes>
-        <Route path="/career" element={<MatchPage><CareerPage eventBus={eventBus} /></MatchPage>} />
+        <Route path="/career" element={<MatchPage><CareerPage /></MatchPage>} />
         <Route element={<MenuShell />}>
           <Route path="/" element={<PlayHome />} />
           <Route path="/coach" element={<CoachPage />} />

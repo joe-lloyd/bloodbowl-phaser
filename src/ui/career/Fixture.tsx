@@ -3,7 +3,7 @@ import type { Result } from "../../boundary/career";
 import { LocalStorageMatchSaveRepository } from "../../game/persistence/MatchSaveRepository";
 import { createComputerMatch } from "../../network/ComputerMatch";
 import { setActiveOnlineMatch } from "../../network/OnlineMatch";
-import type { EventBus } from "../../services/EventBus";
+import { EventBus } from "../../services/EventBus";
 import { scopeEventBus } from "../../services/scopedEventBus";
 import { coachFor } from "../../simulation/ai/difficulty";
 import { GameEventNames } from "../../types/events";
@@ -13,13 +13,13 @@ import { type Drive, finish } from "./drives";
 const isolated = new LocalStorageMatchSaveRepository(null);
 
 interface Props {
-  eventBus: EventBus;
   drive: Drive;
   task: string;
   complete: (result: Result) => void;
 }
 
-export function Fixture({ eventBus, drive, complete, task }: Props) {
+export function Fixture({ drive, complete, task }: Props) {
+  const [eventBus] = useState(() => new EventBus());
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const { teams, opening } = drive;

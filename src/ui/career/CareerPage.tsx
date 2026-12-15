@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { loadCareer, storeCareer, origins, talents, type Career, type Result } from "../../boundary/career";
 import { RosterName } from "../../types/Team";
 import { findRosterName, getRosterByRosterName, getSecretRosterNames, getStandardRosterNames } from "../../data/RosterTemplates";
-import type { EventBus } from "../../services/EventBus";
 import { type Drive, prepareDrive } from "./drives";
 import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
@@ -154,7 +153,7 @@ function Brief({ run, play, back }: StoryProps & { back: () => void }) {
   </div>;
 }
 
-export default function CareerPage({ eventBus }: { eventBus: EventBus }) {
+export default function CareerPage() {
   const [run, setRun] = useState(loadCareer);
   const [drive, setDrive] = useState<Drive | null>(null);
   const [failed, setFailed] = useState(false);
@@ -166,7 +165,7 @@ export default function CareerPage({ eventBus }: { eventBus: EventBus }) {
   const complete = useCallback((result: Result) => {
     if (run) checkpoint({ ...run, results: [...run.results, result] });
   }, [run, checkpoint]);
-  if (drive && run) return <Fixture task={chapter(run).task} {...{ eventBus, drive, complete }} />;
+  if (drive && run) return <Fixture task={chapter(run).task} {...{ drive, complete }} />;
   return <main className="cw">
     <nav><Link to="/">← Play</Link>
       {failed && <span role="alert">Storage unavailable. Progress only lasts here.</span>}
