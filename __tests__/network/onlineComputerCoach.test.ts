@@ -161,6 +161,23 @@ function recordCommands(transport: Transport): HeadlessCommand[] {
 
 const opposite = (side: Side): Side => (side === "host" ? "guest" : "host");
 
+function blockingBot(side: Side) {
+  const lobby = matchPosition(side);
+  const { ownEnd, peerEnd } = sidedEnds(side);
+  const sent = recordCommands(ownEnd);
+  const peer = connect(lobby, opposite(side), peerEnd);
+  const bot = connect(lobby, side, ownEnd, true);
+  return { sent, peer, bot };
+}
+
+const untilFollowUpSent = (sent: HeadlessCommand[]) =>
+  vi.waitFor(
+    () => {
+      expect(sent.map((command) => command.type)).toContain("choose-follow-up");
+    },
+    { timeout: 3000 }
+  );
+
 function heldAfterPush(sent: HeadlessCommand[]): () => Promise<void> {
   const held = new Promise<void>(() => undefined);
   return () =>
@@ -305,21 +322,10 @@ describe("the online computer coach", () => {
   it.each(["host", "guest"] as const)(
     "the %s blocks and resolves its dice over the wire",
     async (side) => {
-      const lobby = matchPosition(side);
-      const { ownEnd, peerEnd } = sidedEnds(side);
-      const sent = recordCommands(ownEnd);
-      const peer = connect(lobby, opposite(side), peerEnd);
-      const bot = connect(lobby, side, ownEnd, true);
+      const { sent, peer, bot } = blockingBot(side);
       bot.restore();
 
-      await vi.waitFor(
-        () => {
-          expect(sent.map((command) => command.type)).toContain(
-            "choose-follow-up"
-          );
-        },
-        { timeout: 3000 }
-      );
+      await untilFollowUpSent(sent);
       bot.match.setClockPaused("timeout");
       await vi.waitFor(() => {
         expect(bot.snapshot()).toEqual(peer.snapshot());
@@ -339,24 +345,12 @@ describe("the online computer coach", () => {
   );
 
   it("answers its follow-up while the pushed players wait on that answer", async () => {
-    const lobby = matchPosition();
-    const { ownEnd, peerEnd } = sidedEnds("host");
-    const sent = recordCommands(ownEnd);
-    connect(lobby, "guest", peerEnd);
-    const bot = connect(lobby, "host", ownEnd, true);
+    const { sent, bot } = blockingBot("host");
     const unbind = drawsFor(bot.bus, heldAfterPush(sent));
     bot.restore();
 
-    await vi
-      .waitFor(
-        () => {
-          expect(sent.map((command) => command.type)).toContain(
-            "choose-follow-up"
-          );
-        },
-        { timeout: 3000 }
-      )
-      .finally(unbind);
+    await untilFollowUpSent(sent).finally(unbind);
+    expect(sent.map((command) => command.type)).toContain("choose-follow-up");
   });
 
   it.each(STOPS)(
