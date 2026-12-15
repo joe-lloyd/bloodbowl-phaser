@@ -169,6 +169,20 @@ done
 python3 scripts/sprites/sevens_card.py
 ```
 
+## Day and night
+
+The commands above render each ground's original lighting. For its other
+time of day, use a separate output directory with the same layouts and
+metadata. Append `--alternate` to the arguments of `ground.py` for every
+pass, including `distance` where used. For example, render Crown Market
+at night with `-- fair full "$out" "$SEVENS_SOURCE" --alternate`.
+
+Run the same packers. Copy the base, team layers and any distance layer
+into a subdirectory of the original ground. Use `day/` for forge, crypt,
+spire, street, gutter-sewer and deathbowl. Use `night/` for fair, keep,
+bloom, beach and gutter-street. Both versions share the original menu
+card and metadata. The match seed selects one set of layers at load time.
+
 ## Into the game
 
 ```sh

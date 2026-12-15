@@ -41,17 +41,17 @@ def fan(x,y,z,side):
         for i in [-1,1]:box('white',(x+i*.49,y-.24,h+.53),(.093,.1,.24))
 def stand(x0,x1,y,n,base,team,step=.56):
     w=x1-x0
-    m='iron' if night else 'beam'
+    m='iron' if dark_materials else 'beam'
     for j in range(n):
         z=base+j*step
         box(m,((x0+x1)/2,y+j+.5,z/2-1),(w,1,z+2))
-        box('edge' if night else 'timber',((x0+x1)/2,y+j+.5,z+.02),(w,.96,.095))
+        box('edge' if dark_materials else 'timber',((x0+x1)/2,y+j+.5,z+.02),(w,.96,.095))
         for i in range(int(w)):
             x=x0+i+.49+(j%2)*.13
             if (i%10==0 and w>=14) or R.random()<.058:continue
             fan(x+rand(-.085,.085),y+j+rand(.4,.62),z,team)
     box(m,((x0+x1)/2,y-.12,base*.5),(w,.33,base+1))
-    box('gold' if night else 'oak',((x0+x1)/2,y-.12,base+.56),(w,.39,.115))
+    box('gold' if dark_materials else 'oak',((x0+x1)/2,y-.12,base+.56),(w,.39,.115))
     for i in range(round(w/2)):
         x=x0+1+i*2
         post(m,x,y-.16,0,base+.92,.133)

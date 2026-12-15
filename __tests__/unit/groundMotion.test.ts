@@ -23,6 +23,8 @@ it.each([
   const meta = parseStadiumMeta(raw);
   const { origin, width, height } = meta.sizes.lo;
   const sprites = groundSprites(ground, meta);
+  expect(groundSprites(`${ground}/night`, meta)).toEqual(sprites);
+  expect(groundSprites(`${ground}/day`, meta)).toEqual(sprites);
   expect(sprites.length).toBeGreaterThan(0);
   for (const sprite of sprites) {
     expect(sprite.x).toBeGreaterThanOrEqual(0);

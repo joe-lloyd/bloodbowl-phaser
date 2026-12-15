@@ -50,9 +50,11 @@ const FLAP = "flex min-w-0 -skew-x-12 items-center gap-2 px-3 py-1 phone:px-1.5"
 
 export function MatchStrip({
   eventBus,
+  night,
   children,
 }: {
   eventBus: IEventBus;
+  night: boolean;
 
   children?: ReactNode;
 }) {
@@ -105,7 +107,7 @@ export function MatchStrip({
               <span className="flex h-[1.25em] skew-x-12 flex-wrap justify-end overflow-hidden whitespace-nowrap leading-[1.25em]">
                 <span>
                   <span aria-hidden="true" className="mr-1 text-hud-gold">
-                    {strip.weather.icon}
+                    {night && strip.weather.icon === "☀" ? "☾" : strip.weather.icon}
                   </span>
                   <span className="[@media(pointer:coarse)_and_(orientation:landscape)_and_(max-width:700px)]:hidden">
                     {strip.weather.word}

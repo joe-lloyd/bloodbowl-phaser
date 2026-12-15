@@ -171,7 +171,7 @@ export interface MatchGameEvents {
   [GameEventNames.RefreshBoard]: void;
 
   [GameEventNames.UI_LoadProgress]: { progress: number };
-  [GameEventNames.UI_PitchReady]: { pitch: Pitch };
+  [GameEventNames.UI_PitchReady]: { pitch: Pitch; night: boolean };
   [GameEventNames.ScenarioLoaded]: {
     name: string;
     seed?: number;

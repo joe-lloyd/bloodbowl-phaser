@@ -41,6 +41,7 @@ def palm(x,y,h):
     for i in range(3):post('clay',p(10)[0]+.43*cos(i*2),y-.88+.38*sin(i*2),h-.54,.56,.34,.28)
 def parasol(x,y,c,z=0):
     post('beam',x,y,z,3.43,.09)
+    if night:lamp(x,y-.25,z+1.69,.29)
     for i in range(14):
         a=i*tau/14
         tip=lambda t:(x+2.42*cos(t),y+2.42*sin(t),z+2.24)
@@ -76,8 +77,13 @@ build_pair()
 for i in range(29):
     box('deck' if i%4 else 'timber',(-9,i+10,-.04),(4.5,.95,.25))
     if i%4==0:
-        for x in [-11.23,-6.77]:post('beam',x,i+10,-1.7,2.88,.27)
+        for x in [-11.23,-6.77]:
+            post('beam',x,i+10,-1.7,2.88,.27)
+            if night and i%8==0:lamp(x,i+10,1.18,.34)
 lighthouse(49,16)
+if night:
+    dotlight(49,13.8,13.1,2200,(1,.55,.18))
+    for x in (11,45):light((x,-H/2,15),2600,(.54,.72,1),6)
 sailboat(24,33,-.52)
 sailboat(4,31,1.69)
 sailboat(61,33,.19)
@@ -97,7 +103,9 @@ for j in range(7):
     box('deck',(x,15.4,.78),(1.59,2.73,1.71))
     mesh('canvas' if j%2 else 'cream',[(x-.805,13,4.4),(x+.805,13,4.4),(x+.805,17,5.77),(x-.805,17,5.77)],[(0,1,2,3)])
     cask(x,14.61,1.69,.48)
-for x in [.2,11.44]:post('beam',x,14.1,-.4,5.51,.18)
+for x in [.2,11.44]:
+    post('beam',x,14.1,-.4,5.51,.18)
+    if night:lamp(x,13.6,3,.42)
 rope(.2,13.63,4.42,11.24)
 for x,y,a in [(-7,-12,pi/2),(60,-7,-pi/2),(27,-26,0),(6,1,0),(66,4,-pi/2),(-2,-29,-pi/2),(52,-49,0)]:
     frame(x,y,a)

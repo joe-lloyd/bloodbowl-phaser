@@ -232,9 +232,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     }));
   });
 
-  const [pitchHasSong, setPitchHasSong] = useState(false);
-  useEventBus(eventBus, GameEventNames.UI_PitchReady, ({ pitch }) => {
-    setPitchHasSong(songForPitch(pitch) !== undefined);
+  const [ground, setGround] = useState({ pitchHasSong: false, night: false });
+  useEventBus(eventBus, GameEventNames.UI_PitchReady, ({ pitch, night }) => {
+    setGround({ pitchHasSong: songForPitch(pitch) !== undefined, night });
   });
   useEventBus(eventBus, GameEventNames.KickoffStarted, () => {
     setTurnData((prev) => ({
@@ -261,7 +261,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
   const menuEntries: MatchOptionsMenuEntry[] = [
     ...computeMatchOptionsMenu(menuContext),
-    { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!pitchHasSong} /> },
+    { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
           phone ? {
             type: "panel" as const,
@@ -436,7 +436,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               >
                 <ScoreBoard eventBus={eventBus} compact />
                 <div className="phone-strip">
-                  <MatchStrip eventBus={eventBus}>
+                  <MatchStrip eventBus={eventBus} night={ground.night}>
                     <TurnIndicator
                       turnNumber={turnData.turnNumber}
                       phase={turnData.phase}
@@ -523,7 +523,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             data-hud-frame="top"
           >
             <ScoreBoard eventBus={eventBus} />
-            <MatchStrip eventBus={eventBus}>
+            <MatchStrip eventBus={eventBus} night={ground.night}>
               <TurnIndicator
                 turnNumber={turnData.turnNumber}
                 phase={turnData.phase}

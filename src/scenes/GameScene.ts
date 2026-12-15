@@ -35,7 +35,7 @@ import { measureHudRects, watchHudPanels } from "../game/presentation/hudRects";
 import { type CompetitionContext } from "../competition/types";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
 import { kitOf } from "../game/presentation/kits";
-import { matchPitch } from "../game/presentation/matchStyle";
+import { isNightArt, matchPitch } from "../game/presentation/matchStyle";
 import { activeLayout } from "../game/variants/activeMatch";
 import { type SeatedTeams } from "../game/seating";
 import type { Frame } from "../game/rules/frames";
@@ -310,7 +310,10 @@ export class GameScene extends Phaser.Scene {
     subscribeBallFlights(this);
     followMatchWithCamera(this);
     this.eventBus.emit(GameEventNames.UI_LoadProgress, { progress: 1 });
-    this.eventBus.emit(GameEventNames.UI_PitchReady, { pitch: this.ground });
+    this.eventBus.emit(GameEventNames.UI_PitchReady, {
+      pitch: this.ground,
+      night: isNightArt(this.stadiumSource.artPath),
+    });
     if (!this.resumedMatch) this.cameraController.intro();
 
     this.busSubscriptions.push(
