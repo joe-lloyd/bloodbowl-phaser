@@ -4,6 +4,7 @@ import { loadCareer, storeCareer, origins, talents, type Career, type Result } f
 import { RosterName } from "../../types/Team";
 import { findRosterName, getRosterByRosterName, getSecretRosterNames, getStandardRosterNames } from "../../data/RosterTemplates";
 import { type Drive, prepareDrive } from "./drives";
+import { heroLook } from "./hero";
 import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
 import { chapter, tally } from "./story";
@@ -18,14 +19,8 @@ for (const name of getStandardRosterNames()) {
 groups.set("Secret League", getSecretRosterNames());
 const places = ["Crown training ground", "The Bent Penny", "Sluice gates", "Crown Stadium", "Fish market", "Changing room", "Low Ward", "The docks"];
 
-function Portrait({ face }: { face: number }) {
-  return <span aria-hidden="true" className="cw-face" style={{
-    backgroundPosition: String(face % 3 * 50) + "% " + String(Math.floor(face / 3) * 50) + "%",
-  }} />;
-}
-
 const initial: Career = {
-  origin: "Human", talent: "Dodge", crew: RosterName.HUMAN,
+  origin: "Human", gender: "Male", talent: "Dodge", crew: RosterName.HUMAN,
   name: "Renn", club: "Low Ward Rags", results: [],
 };
 
@@ -33,18 +28,31 @@ function Builder({ start }: { start: (run: Career) => void }) {
   const [hero, setHero] = useState(initial);
   const { crew, origin, talent, name, club } = hero;
   const hires = recruit(crew);
+  const { face } = heroLook(hero);
   return <div className="cw-builder">
     <Backdrop place={6} />
+    <div className="cw-preview" aria-hidden="true">
+      <img key={face} data-actor={face} alt="" src={"/career/actor" + String(face) + ".webp"} />
+    </div>
     <form className="cw-box" onSubmit={event => {
       event.preventDefault();
       start({ ...hero, name: name.trim(), club: club.trim() });
     }}>
       <h1>The Eighth Shirt</h1>
       <p>Six years on the bench. One last trial.</p>
-      <div className="cw-picks">{origins.map((role, i) =>
-        <button type="button" key={role} aria-pressed={origin === role} onClick={() => { setHero({ ...hero, origin: role }); }}>
-          <Portrait face={i} />{role}
-        </button>)}</div>
+      <div className="cw-picks" role="group" aria-label="Choose your player">
+        {origins.map(role => <div key={role} className="cw-origin">
+          <span>{role === "Necromancer" ? <>Necro&shy;mancer</> : role}</span>
+          {(["Male", "Female"] as const).map(gender => {
+            const actor = heroLook({ origin: role, gender }).face;
+            return <button type="button" key={gender} aria-label={gender + " " + role}
+              aria-pressed={face === actor} onClick={() => { setHero({ ...hero, origin: role, gender }); }}>
+              <img alt="" data-actor={actor} src={"/career/actor" + String(actor) + ".webp"} />
+            </button>;
+          })}
+        </div>)}
+      </div>
+      <div className="cw-choice" aria-live="polite">{hero.gender} {origin}</div>
       <div className="cw-fields">
         <label>Player name<input maxLength={20} value={name} onChange={e => { setHero({ ...hero, name: e.target.value }); }} /></label>
         <label>Club name<input maxLength={26} value={club} onChange={e => { setHero({ ...hero, club: e.target.value }); }} /></label>

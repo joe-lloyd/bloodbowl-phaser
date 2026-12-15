@@ -3,7 +3,7 @@ import type { Team } from "../../types/Team";
 import { hirePlayer } from "../rules/teamPricing";
 import { lookOptions } from "../presentation/layered/layeredModels";
 import { randomAppearance, seededRandom, type Random } from "../presentation/layered/looks";
-import { modelFor } from "../presentation/playerArt";
+import { artPositionOf, modelFor } from "../presentation/playerArt";
 import { formatPlayerName, generatePlayerName, nameBookFor, type Gender } from "./playerNames";
 
 interface PlayerIdentity {
@@ -34,8 +34,8 @@ function rollIdentity(position: PositionRef, random: Random = Math.random): Play
   return { name: rollName(position, appearance, random), appearance };
 }
 
-export function appearanceOf(player: Pick<Player, "id" | "appearance" | "positionName">, rosterName: string): PlayerAppearance | undefined {
-  const options = lookOptions(modelFor(rosterName, player.positionName));
+export function appearanceOf(player: Pick<Player, "id" | "appearance" | "positionName" | "artPosition">, rosterName: string): PlayerAppearance | undefined {
+  const options = lookOptions(modelFor(rosterName, artPositionOf(player)));
   const saved = player.appearance;
   const body = options[0];
   if (!body || (saved && body[2].some(([value]) => value === saved["body"]))) return saved;
