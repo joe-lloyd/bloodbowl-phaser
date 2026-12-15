@@ -38,9 +38,25 @@ const SKRYRE_SPOTS = [
   { x: 179, foot: 122, height: 58 },
 ] as const;
 
+const KHORNED_SPOTS = [
+  { x: 110, foot: 108, height: 104 },
+  { x: 46, foot: 84, height: 70 },
+  { x: 174, foot: 84, height: 70 },
+  { x: 30, foot: 114, height: 68 },
+  { x: 74, foot: 123, height: 74 },
+  { x: 146, foot: 123, height: 74 },
+  { x: 190, foot: 114, height: 68 },
+] as const;
+
+const SPOTS_BY_PREFIX = [
+  ["clan_moulder_", MOULDER_SPOTS],
+  ["clan_skryre_", SKRYRE_SPOTS],
+  ["khorned_", KHORNED_SPOTS],
+  ["ulric_", MORDKIN_SPOTS],
+  ["clan_mordkin_", MORDKIN_SPOTS],
+] as const;
+
 export function lineupSpots(model: string | undefined) {
-  if (model?.startsWith("clan_moulder_")) return MOULDER_SPOTS;
-  if (model?.startsWith("clan_skryre_")) return SKRYRE_SPOTS;
-  if (model?.startsWith("ulric_") && model !== "ulric_priest") return MORDKIN_SPOTS;
-  return model?.startsWith("clan_mordkin_") ? MORDKIN_SPOTS : LINEUP_SPOTS;
+  if (!model || model === "ulric_priest") return LINEUP_SPOTS;
+  return SPOTS_BY_PREFIX.find(([prefix]) => model.startsWith(prefix))?.[1] ?? LINEUP_SPOTS;
 }
