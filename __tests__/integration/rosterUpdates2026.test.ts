@@ -45,6 +45,13 @@ describe("Third Season starter team rules", () => {
   });
 });
 
+describe("Secret team recruits", () => {
+  it("recruits a Chaos Seesaw with 4+ passing for Chaos Imp", () => {
+    const player = recruit("Chaos Imp", "Chaos Seesaw");
+    expect(player.stats.PA).toBe(4);
+  });
+});
+
 describe("High Elf recruits from saved teams", () => {
   it.each([
     ["High Elf Thrower", "Phoenix Warrior"],
