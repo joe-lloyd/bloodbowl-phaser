@@ -2,6 +2,8 @@ import type { IGameService } from "@/services/interfaces/IGameService";
 import type { IEventBus } from "@/services/EventBus";
 import { GameEventNames } from "@/types/events";
 import type { HighlightManager } from "../../managers/HighlightManager";
+import { FORCED_CHOICE_MS } from "../../presentation/forcedChoice";
+import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 
 interface Square {
   x: number;
@@ -14,6 +16,7 @@ export class PushPicker {
   private defenderId = "";
   private attackerId = "";
   private resultType = "";
+  private onlySquare: ReturnType<typeof setTimeout> | undefined;
 
   private readonly gameService: IGameService;
   private readonly eventBus: IEventBus;
@@ -61,9 +64,20 @@ export class PushPicker {
     for (const dir of this.validDirections) {
       this.highlightManager.addPushHighlight(dir.x, dir.y, color);
     }
+    this.takeOnlySquare();
+  }
+
+  private takeOnlySquare(): void {
+    const [only, ...others] = this.validDirections;
+    if (!only || others.length > 0) return;
+    if (getActiveOnlineMatch()?.mayAct() === false) return;
+    this.onlySquare = setTimeout(() => {
+      this.click(only.x, only.y);
+    }, FORCED_CHOICE_MS);
   }
 
   reset(): void {
+    clearTimeout(this.onlySquare);
     this.open = false;
     this.validDirections = [];
     this.defenderId = "";

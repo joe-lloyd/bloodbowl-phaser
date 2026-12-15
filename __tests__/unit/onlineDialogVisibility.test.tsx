@@ -48,6 +48,12 @@ const followUpAt55: PendingDecision = {
   targetSquare: { x: 5, y: 5 },
 };
 
+const during = (run: () => void) =>
+  act(async () => {
+    run();
+    await Promise.resolve();
+  });
+
 async function untilTextShows(container: HTMLElement, text: string) {
   for (
     let attempt = 0;
@@ -278,7 +284,7 @@ describe("online dialogs", () => {
       numDice: 1,
       isAttackerChoice: true,
       results: [{ type: "push", label: "Push", icon: "" }],
-      teamRerollAvailable: false,
+      teamRerollAvailable: true,
       proAvailable: false,
       brawlerAvailable: false,
     } satisfies BlockRollData;
@@ -306,6 +312,41 @@ describe("online dialogs", () => {
     ).not.toBeNull();
     expect(container.textContent).not.toContain("✓ Push");
   });
+
+  it.each([
+    { coach: "its own coach", mine: true, picks: [0] },
+    { coach: "the other coach", mine: false, picks: [] },
+  ])(
+    "a lone block die with no re-roll: after a second, $coach's client picks $picks",
+    async ({ mine, picks }) => {
+      vi.useFakeTimers();
+      mayAct = mine;
+      const picked: number[] = [];
+      eventBus.on(GameEventNames.UI_BlockResultSelected, ({ index }) => {
+        picked.push(index);
+      });
+      await during(() => {
+        root.render(<BlockDiceDialog eventBus={eventBus} />);
+      });
+      await during(() => {
+        eventBus.emit(GameEventNames.BlockDiceRolled, {
+          attackerId: fixtureValue(team1Ids[0]),
+          defenderId: fixtureValue(team2Ids[0]),
+          numDice: 1,
+          isAttackerChoice: true,
+          results: [{ type: "push", label: "Push", icon: "" }],
+        });
+      });
+      await during(() => {
+        vi.advanceTimersByTime(900);
+      });
+      expect(picked).toEqual([]);
+      await during(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(picked).toEqual(picks);
+    }
+  );
 
   it("shows the other coach's block dice and then the face they picked", async () => {
     mayAct = false;
