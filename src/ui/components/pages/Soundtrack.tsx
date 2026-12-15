@@ -46,7 +46,7 @@ function TrackList({ album }: Props) {
             aria-label={(playing ? "Pause " : "Play ") + song.title}
             onClick={() => { if (selected) album.toggle(); else album.select(song); }}>
             <Cover song={song} />
-            <strong>{song.title}</strong>
+            <span><strong>{song.title}</strong><small>{song.place}</small></span>
             <time>{clock(trackFor(song).duration)}</time>
             <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>
           </button>
@@ -121,7 +121,10 @@ function Player({ album }: Props) {
     <section className="ost-player" data-song={song.folder} aria-label="Player">
       <div className="ost-title">
         <Cover song={song} />
-        <h2>{song.title}</h2>
+        <div>
+          <h2>{song.title}</h2>
+          <p className="ost-place">{song.place}</p>
+        </div>
       </div>
       <Timeline album={album} />
       <Transport album={album} />

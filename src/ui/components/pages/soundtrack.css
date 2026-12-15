@@ -68,7 +68,8 @@
 .ost-list .ost-art { width: 54px; }
 .ost-list strong { font-size: 21px; }
 .ost-list time { margin-left: auto; }
-.ost-list time { color: var(--mist); font-size: 16px; }
+.ost-list time, .ost-list small { display: block; color: var(--mist); font-size: 16px; }
+.ost-place { color: var(--ink); font-size: 19px; font-weight: 700; }
 .ost-list button:hover { background: #163140; }
 .ost-list button[aria-current] { border-color: var(--amber); background: #282521; color: var(--amber); }
 .ost-list button > span:last-child { font-size: 14px; width: 14px; }
