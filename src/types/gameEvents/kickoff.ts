@@ -28,7 +28,7 @@ export interface KickoffGameEvents {
     distance: number;
   };
 
-  [GameEventNames.BallPlaced]: { x: number; y: number };
+  [GameEventNames.BallPlaced]: { x: number; y: number; awaitsFollowUp?: true };
   [GameEventNames.BallKicked]: {
     playerId: string;
     targetX: number;

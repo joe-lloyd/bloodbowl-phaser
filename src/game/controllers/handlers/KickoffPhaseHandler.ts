@@ -138,8 +138,8 @@ export class KickoffPhaseHandler implements PhaseHandler {
 
     this.register(
       GameEventNames.BallPlaced,
-      (data: { x: number; y: number }) => {
-        if (this.ballIsAirborne) return;
+      (data) => {
+        if (this.ballIsAirborne || data.awaitsFollowUp) return;
         this.scene.placeBallVisual(data.x, data.y);
       }
     );

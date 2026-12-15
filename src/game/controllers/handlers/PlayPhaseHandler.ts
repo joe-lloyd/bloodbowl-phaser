@@ -97,7 +97,8 @@ export class PlayPhaseHandler implements PhaseHandler {
 
     this.register(GameEventNames.PlayerStatusChanged, this.handlePlayerStatusChanged3);
 
-    this.register(GameEventNames.BallPlaced, () => {
+    this.register(GameEventNames.BallPlaced, ({ awaitsFollowUp }) => {
+      if (awaitsFollowUp) return;
       this.ballMoves++;
       this.scene.reconcileBallVisual();
     });

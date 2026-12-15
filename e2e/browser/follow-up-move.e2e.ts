@@ -16,16 +16,21 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
       .find((candidate) => candidate.playerSprites);
     const victim = scene.gameService.getPlayerById("${victim}");
     victim.skills = victim.skills.filter((skill) => !JSON.stringify(skill).includes("Fend"));
+    scene.gameService.placeBall(0, { x: 10, y: 7 });
+    scene.reconcileBallVisual();
     const sprite = scene.playerSprites.get("${blocker}");
     const pushed = scene.playerSprites.get("${victim}");
     window.__blockerX = [];
     window.__victimX = [];
+    window.__ballX = [];
     window.eventBus.on("playerMoved", (moved) => {
       if (moved.playerId === "${blocker}") scene.refreshDugouts();
     });
     const watch = () => {
       if (window.__blockerX.at(-1) !== sprite.x) window.__blockerX.push(sprite.x);
       if (window.__victimX.at(-1) !== pushed.x) window.__victimX.push(pushed.x);
+      const ballX = scene.ballSprite?.x;
+      if (window.__ballX.at(-1) !== ballX) window.__ballX.push(ballX);
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
@@ -47,8 +52,12 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
   await app.pitch.clickSquare({ x: 9, y: 7 });
   await expect(app.hud.followUpDialog()).toBeVisible();
   expect(await victimXs()).toEqual([Math.round(target)]);
+  const ballXs = () =>
+    page.evaluate<number[]>("window.__ballX.map((x) => Math.round(x))");
+  expect(await ballXs()).toHaveLength(1);
   await app.hud.answerFollowUp(true);
   await expect.poll(victimXs).toContain(pushedTo);
+  await expect.poll(ballXs).toContain(pushedTo);
 
   await expect
     .poll(() => page.evaluate<number | undefined>("window.__blockerX.at(-1)"))

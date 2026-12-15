@@ -679,7 +679,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const resting = ballAt(this.state, to);
     if (resting !== undefined) markStray(this.state, resting);
     placeBall(this.state, ball, to);
-    this.eventBus.emit(GameEventNames.BallPlaced, { ...to });
+    this.eventBus.emit(GameEventNames.BallPlaced, { ...to, ...this.awaitingFollowUp() });
     return true;
   }
 
