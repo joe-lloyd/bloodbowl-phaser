@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import { songForPitch } from "../../src/data/songs";
-import { isNightArt, matchArtPath, matchPitch } from "../../src/game/presentation/matchStyle";
+import { matchArtPath, matchPitch, pitchLighting } from "../../src/game/presentation/matchStyle";
 import type { Venue } from "../../src/game/variants/pitchLayouts";
 
 const stadium = "stadium";
@@ -15,23 +15,26 @@ it("reopens a seeded match on the same ground after other games", () => {
   ]);
 });
 
-const stadiums = readdirSync("public/stadium/grounds").map((name) => `/stadium/grounds/${name}`);
 const pair = ["base.webp", "home.webp", "away.webp"];
 const arena = ["base.webp", "north.webp", "south.webp", "east.webp", "west.webp", "distance.webp"];
+const outdoors = ["day", "night"];
+const indoors = ["indoor"];
+const grounds = {
+  fair: outdoors, keep: outdoors, bloom: outdoors, crypt: outdoors, forge: indoors, spire: indoors,
+};
 
 it.each([
-  [stadium, stadiums, [...pair, "distance.webp"]],
-  ["street", ["/venues/street"], pair],
-  ["beach", ["/venues/beach"], pair],
-  ["gutter-street", ["/venues/gutter-street"], pair],
-  ["gutter-sewer", ["/venues/gutter-sewer"], pair],
-  ["deathbowl", ["/venues/deathbowl"], arena],
-] as const)("loads both lighting variants with all team layers for %s", (venue, grounds, layers) => {
+  [stadium, grounds, [...pair, "distance.webp"]],
+  ["street", { street: outdoors }, pair],
+  ["beach", { beach: outdoors }, pair],
+  ["gutter-street", { "gutter-street": outdoors }, pair],
+  ["gutter-sewer", { "gutter-sewer": indoors }, pair],
+  ["deathbowl", { deathbowl: indoors }, arena],
+] as const)("loads the right lighting and team layers for %s", (venue, expected, layers) => {
   const paths = new Set(Array.from({ length: 100 }, (_, seed) => matchArtPath(venue, seed)));
-  expect(paths.size).toBe(grounds.length * 2);
-  for (const ground of grounds) {
-    const variants = [...paths].filter((path) => path.startsWith(ground));
-    expect(variants.map((path) => isNightArt(path))).toEqual(expect.arrayContaining([false, true]));
+  for (const [ground, lighting] of Object.entries(expected)) {
+    const variants = [...paths].filter((path) => path.split("/").includes(ground));
+    expect(variants.map((path) => pitchLighting(path)).sort()).toEqual(lighting);
   }
   for (const path of paths) {
     expect(readdirSync(`public${path}`)).toEqual(expect.arrayContaining([...layers]));

@@ -3,6 +3,7 @@ import { type IEventBus } from "../../../services/EventBus";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import { type AllEvents, GameEventNames } from "../../../types/events";
 import { isTurnRunning } from "../../../game/kickoff/kickoffTurn";
+import type { PitchLighting } from "../../../game/presentation/matchStyle";
 import { activeRules } from "../../../game/variants/activeMatch";
 import { Chip } from "../componentWarehouse/HudKit";
 import {
@@ -47,14 +48,15 @@ export function WeatherNote() {
 }
 
 const FLAP = "flex min-w-0 -skew-x-12 items-center gap-2 px-3 py-1 phone:px-1.5";
+const CLEAR_ICON = { day: "☀", night: "☾", indoor: "◆" };
 
 export function MatchStrip({
   eventBus,
-  night,
+  lighting,
   children,
 }: {
   eventBus: IEventBus;
-  night: boolean;
+  lighting: PitchLighting;
 
   children?: ReactNode;
 }) {
@@ -107,7 +109,7 @@ export function MatchStrip({
               <span className="flex h-[1.25em] skew-x-12 flex-wrap justify-end overflow-hidden whitespace-nowrap leading-[1.25em]">
                 <span>
                   <span aria-hidden="true" className="mr-1 text-hud-gold">
-                    {night && strip.weather.icon === "☀" ? "☾" : strip.weather.icon}
+                    {strip.weather.icon === "☀" ? CLEAR_ICON[lighting] : strip.weather.icon}
                   </span>
                   <span className="[@media(pointer:coarse)_and_(orientation:landscape)_and_(max-width:700px)]:hidden">
                     {strip.weather.word}

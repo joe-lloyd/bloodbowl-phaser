@@ -171,17 +171,22 @@ python3 scripts/sprites/sevens_card.py
 
 ## Day and night
 
-The commands above render each ground's original lighting. For its other
-time of day, use a separate output directory with the same layouts and
-metadata. Append `--alternate` to the arguments of `ground.py` for every
-pass, including `distance` where used. For example, render Crown Market
-at night with `-- fair full "$out" "$SEVENS_SOURCE" --alternate`.
+The commands above render the default lighting. The four indoor grounds
+(`gutter-sewer`, `forge`, `spire` and `deathbowl`) always use this lighting.
+For the other seven grounds, render a second version in a separate output
+directory with the same layouts and metadata. Append `--alternate` to the
+arguments of `ground.py` for each pass, including `distance` where used.
+For example, render Crown Market at night with
+`-- fair full "$out" "$SEVENS_SOURCE" --alternate`.
 
 Run the same packers. Copy the base, team layers and any distance layer
-into a subdirectory of the original ground. Use `day/` for forge, crypt,
-spire, street, gutter-sewer and deathbowl. Use `night/` for fair, keep,
-bloom, beach and gutter-street. Both versions share the original menu
-card and metadata. The match seed selects one set of layers at load time.
+into a subdirectory of the original ground. Use `day/` for crypt and
+street. Use `night/` for fair, keep, bloom, beach and gutter-street.
+Both versions share the same menu card and metadata. The match seed
+selects one set of layers at load time.
+
+Night and indoor renders bake local light and fog glow into the WebPs.
+Keep the mask pass free of glow so team colours stay within their outlines.
 
 ## Into the game
 
