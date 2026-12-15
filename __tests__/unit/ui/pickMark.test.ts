@@ -25,7 +25,7 @@ describe("the picked block die", () => {
     settle([passed, chosen], 1);
 
     expect(chosen.outline.visible).toBe(true);
-    expect(chosen.mesh.scale.x).toBeCloseTo(1.2, 3);
+    expect(chosen.mesh.scale.x).toBeCloseTo(1.08, 3);
     expect(chosen.face.color.r).toBe(1);
     expect(passed.outline.visible).toBe(false);
     expect(passed.mesh.scale.x).toBeCloseTo(0.75, 3);

@@ -8,7 +8,7 @@ type Pick = "open" | "chosen" | "passed";
 
 const LOOK: Record<Pick, { scale: number; shade: number; outline: number }> = {
   open: { scale: 1, shade: 1, outline: 1 },
-  chosen: { scale: 1.2, shade: 1, outline: 1.12 },
+  chosen: { scale: 1.08, shade: 1, outline: 1.09 },
   passed: { scale: 0.75, shade: 0.35, outline: 1 },
 };
 
