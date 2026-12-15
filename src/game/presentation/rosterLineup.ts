@@ -49,6 +49,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Cult of Myrmidia",
     "Cult of Ranald",
     "Cult of Taal and Rhya",
+    "Cult of Ulric",
     "Giant",
     "Hobgoblin",
   ].includes(name);
