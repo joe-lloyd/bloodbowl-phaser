@@ -2,27 +2,6 @@ import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import { trayValues, type Queued } from "./diceTrayController";
 
-export function BlockDieMark({ roll }: { roll: Queued | null }) {
-  if (!roll?.settled || !roll.block || roll.failed !== undefined) return null;
-  const { chosen, block } = roll;
-  if (chosen === undefined || chosen < 0) return null;
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 grid"
-      style={{
-        gridTemplateColumns: `repeat(${String(block.length)}, minmax(0, 1fr))`,
-      }}
-      aria-hidden="true"
-    >
-      {block.map((_, index) => (
-        <div key={index} className="block-die-cell">
-          {index === chosen && <span className="block-die-mark">✓</span>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function FlatDice({
   roll,
   color,

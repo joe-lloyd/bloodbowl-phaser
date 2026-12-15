@@ -14,6 +14,7 @@ import {
   resultSpot,
 } from "./diceStage";
 import { indexed } from "./diceValues";
+import { addPickOutline, easePick, pickOf } from "./pickMark";
 import type { Stage } from "./diceStage";
 
 type Control = Pick<DiceThrow, "mark" | "stop" | "hurry" | "still">;
@@ -66,17 +67,13 @@ function createDice(input: {
     const position = new THREE.Vector3();
     return {
       mesh,
+      outline: addPickOutline(mesh),
       kind: roll.kind,
       labels,
       lifted: { position, quaternion: new THREE.Quaternion() },
       settled: snapshot(mesh),
     };
   });
-}
-
-function scaleTarget(marked: number | null, index: number): number {
-  if (marked === null) return 1;
-  return marked === index ? 1.2 : 0.75;
 }
 
 class DiceAnimation implements Control {
@@ -257,15 +254,15 @@ class DiceAnimation implements Control {
   private lift(liftedAt: number): void {
     this.placeResults();
     const ease = liftEase(performance.now() - liftedAt);
-    for (const [index, { mesh, settled, lifted }] of this.dice.entries()) {
+    for (const [index, die] of this.dice.entries()) {
+      const { mesh, settled, lifted } = die;
       mesh.position.lerpVectors(settled.position, lifted.position, ease);
       mesh.quaternion.slerpQuaternions(
         settled.quaternion,
         lifted.quaternion,
         ease
       );
-      const target = scaleTarget(this.markedIndex, index);
-      mesh.scale.setScalar(mesh.scale.x + (target - mesh.scale.x) * 0.2);
+      easePick(die, pickOf(this.markedIndex, index));
     }
   }
 

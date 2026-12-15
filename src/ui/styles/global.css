@@ -435,12 +435,3 @@
 .block-skill[data-active="false"] { @apply border-hud-edge bg-transparent text-hud-dim; }
 .block-pick { @apply border-hud-edge bg-black/30 py-1.5 text-hud-lg text-hud-bone; }
 .block-pick.resolved { @apply border-hud-gold/60 bg-hud-gold/10 text-hud-gold; }
-.block-die-cell { @apply relative; }
-.block-die-mark {
-  @apply absolute inset-2 rounded-md border-2 border-hud-gold text-right;
-  color: transparent;
-}
-.block-die-mark::after {
-  content: "✓";
-  @apply absolute right-0 top-0 rounded-bl bg-hud-gold px-1 font-bold leading-tight text-hud-ink;
-}
