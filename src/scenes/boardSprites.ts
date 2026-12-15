@@ -11,6 +11,7 @@ import {
 } from "../game/presentation/boardState";
 import { applyPitchRepositioning } from "./setupPlacement";
 import { ISO } from "../game/elements/GridUtils";
+import { dodgeEase, type DodgeMotion } from "../game/presentation/dodgeMotion";
 import { prefersReducedMotion } from "../game/presentation/motion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../game/presentation/jumpMotion";
 import { pitchExitFor } from "../game/elements/pitchExits";
@@ -76,11 +77,16 @@ export function placePlayersOnPitch(scene: GameScene): void {
   scene.checkSetupCompleteness();
 }
 
+export interface BallWalk {
+  delay: number;
+  dodge: DodgeMotion | undefined;
+}
+
 export function animateBallAlong(
   scene: GameScene,
   from: { x: number; y: number },
   path: { x: number; y: number }[],
-  delayMs: number
+  walk: BallWalk
 ): void {
   const startPx = scene.pitch.getPixelPosition(from.x, from.y);
   bringNearestBallForward(scene, startPx);
@@ -89,14 +95,15 @@ export function animateBallAlong(
 
   ball.setPosition(startPx.x, startPx.y);
 
-  const tweenConfigs = path.map((step) => {
+  const tweenConfigs = path.map((step, i) => {
     const px = scene.pitch.getPixelPosition(step.x, step.y);
+    if (i === 0 && walk.dodge) return { x: px.x, y: px.y, duration: walk.dodge.duration, ease: dodgeEase(walk.dodge) };
     return { x: px.x, y: px.y, duration: 200, ease: "Linear" };
   });
 
   scene.tweens.chain({
     targets: ball,
-    delay: delayMs,
+    delay: walk.delay,
     tweens: tweenConfigs.map((t) => ({
       ...t,
 
@@ -115,7 +122,7 @@ export function animateBallJump(
   jump: { from: Point; to: Point; style: JumpStyle }
 ): void {
   if (prefersReducedMotion()) {
-    animateBallAlong(scene, jump.from, [jump.from, jump.to], 0);
+    animateBallAlong(scene, jump.from, [jump.from, jump.to], { delay: 0, dodge: undefined });
     return;
   }
   const a = scene.pitch.getPixelPosition(jump.from.x, jump.from.y);

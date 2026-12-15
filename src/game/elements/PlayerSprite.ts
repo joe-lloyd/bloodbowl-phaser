@@ -1,3 +1,4 @@
+import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
 import Phaser from "phaser";
 import { type Player, PlayerCondition, hasCondition } from "../../types/Player";
@@ -12,6 +13,9 @@ import {
   modelFor,
   textureKey,
 } from "../presentation/playerArt";
+import {
+  CONTACT_MS, SWING_MS, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, type DodgeMotion,
+} from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
@@ -68,6 +72,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   private shownFrame = "";
   private heldFrame: string | null = null;
 
+  private proneFrame: string | null = null;
   private headY = -60;
 
   private dugoutPose: "standing" | "lying" | null = null;
@@ -177,6 +182,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     if (baseLayer) this.headY = baseLayer.frame.y - art.anchor[1];
   }
 
+  private poseName(index: number): string {
+    return this.heldFrame ?? this.proneFrame ?? frameName(this.anim, this.facing, index);
+  }
+
   private tick = (time: number): void => {
     if (this.layers.length === 0 || !this.visible) return;
     const count = modelArt(this.model).animations[this.anim];
@@ -188,7 +197,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     let index = step % count;
     if (once) index = Math.min(step, count - 1);
     else if (this.anim === "idle" && this.stillIdle) index = 0;
-    const name = this.heldFrame ?? frameName(this.anim, this.facing, index);
+    const name = this.poseName(index);
     if (name !== this.shownFrame) {
       this.shownFrame = name;
       for (const layer of this.layers) layer.setFrame(name);
@@ -216,6 +225,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   private play(anim: Animation, fromStart = true): void {
     if (this.anim === anim && !fromStart) return;
+    this.proneFrame = null;
     this.anim = anim;
     this.animStart = this.scene.time.now;
     if (anim === "fall" && !fromStart) {
@@ -255,8 +265,38 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     return !!layer && layer.texture.has(frameName(anim, this.facing, 0));
   }
 
+  private dodgeBody() {
+    const smooth = this.layers[0]?.texture.has(frameName("dodge", this.facing, 0)) ?? false;
+    return { art: modelArt(this.model), facing: this.facing, smooth };
+  }
+
+  private swing(target: { x: number; y: number }): void {
+    this.play("block");
+    const body = this.dodgeBody();
+    const dx = target.x - this.x;
+    const dy = target.y - this.y;
+    const reach = Math.min(0.72, Math.max(0.2, 1 + this.headY * 0.72 / Math.hypot(dx, 2 * dy)));
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: SWING_MS,
+      duration: SWING_MS,
+      onUpdate: (tween) => {
+        if (this.anim !== "block") return;
+        const elapsed = tween.getValue() ?? 0;
+        const lunge = swingReach(elapsed) * reach;
+        this.figure.setPosition(dx * lunge, dy * lunge);
+        this.heldFrame = swingFrame(body, elapsed);
+      },
+      onComplete: () => {
+        this.figure.setPosition(0, 0);
+        this.heldFrame = null;
+        if (this.anim === "block") this.play("idle");
+      },
+    });
+  }
+
   public playAction(
-    anim: "block" | "pass",
+    anim: "block" | "pass" | "swing",
     target?: { x: number; y: number },
     fallback?: () => void
   ): void {
@@ -264,6 +304,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     if (target) {
       const facing = facingForStep(target.x - this.x, target.y - this.y);
       if (facing) this.facing = facing;
+    }
+    if (anim === "swing") {
+      if (target && this.hasAnimation("block")) this.swing(target);
+      return;
     }
     if (!this.hasAnimation(anim)) {
       fallback?.();
@@ -382,9 +426,53 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     return this.headY;
   }
 
+  private async dodge(to: { x: number; y: number }, motion: DodgeMotion): Promise<void> {
+    const from = { x: this.x, y: this.y };
+    this.facing = facingForStep(to.x - from.x, to.y - from.y) ?? this.facing;
+    this.play("run");
+    const body = this.dodgeBody();
+    const landing = { ...body, facing: spillFacing(motion.marker ?? from, to, body) };
+    const progress = dodgeEase(motion);
+    dodgeImpact(this, this.headY, motion);
+    this.heldFrame = dodgeFrame(body, motion, 0);
+    const scale = this.figure.scaleX;
+    const lean = to.x >= from.x ? 1 : -1;
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: motion.duration,
+        duration: motion.duration,
+        onUpdate: (tween) => {
+          const elapsed = tween.getValue() ?? 0;
+          const t = progress(elapsed / motion.duration);
+          this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
+          const falling = motion.failed && elapsed > CONTACT_MS + 20;
+          this.heldFrame = dodgeFrame(falling ? landing : body, motion, elapsed);
+          const dip = body.smooth || falling ? 0 : swingReach(Math.min(elapsed, SWING_MS));
+          this.figure.setAngle(lean * 22 * dip).setScale(scale, scale * (1 - 0.27 * dip));
+        },
+        onComplete: () => {
+          this.heldFrame = null;
+          this.figure.setAngle(0).setScale(scale);
+          if (motion.failed) {
+            this.play("fall", false);
+            this.proneFrame = dodgeFrame(landing, motion, motion.duration);
+          } else this.play("idle");
+          resolve();
+        },
+      });
+    });
+  }
+
   public async animateMovement(
-    path: { x: number; y: number }[]
+    path: { x: number; y: number }[],
+    dodge?: DodgeMotion
   ): Promise<void> {
+    const first = path[0];
+    if (dodge && first) {
+      await this.dodge(first, dodge);
+      return this.animateMovement(path.slice(1));
+    }
     if (path.length === 0) return;
     this.play("run");
     return new Promise((resolve) => {

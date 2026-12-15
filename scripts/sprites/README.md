@@ -12,17 +12,26 @@ galleries. The export scripts live outside this repository. Their
 `HANDOFF.md` explains how to run them. The manifest marks these models
 with `"palette": "smooth"`.
 
-Each smooth body has five files in `public/sprites/bloodbowl/<model>/layered/<body>/`.
+Each smooth body has six files in `public/sprites/bloodbowl/<model>/layered/<body>/`.
 
 | File | Frames | Used by |
 | --- | --- | --- |
 | `base.layer` | 78 idle, 20 run, 16 block, 18 pass, 16 fall and 21 cheer frames per facing | The match |
+| `dodge.layer` | 6 dodge, 5 swing and 8 forward fall (`spill`) frames per facing | Matches with motion enabled |
 | `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
 | `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
 | `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |
 | `portrait/hero-motion.layer` | Every `idle/se` frame at density 6 | Player page on hover |
 
-A smooth layer uses the same container as a classic one. The header adds the
+The smooth installer runs `smooth/dodgePoses.js` on each gallery rig before
+copying the layers. The extra frames share the base palette, anchor and
+frame size. To rebuild one body, set `D` to the external smooth export folder
+and run `node "$D/dodge/export.cjs" human_lineman/m="$D/out/human-fit/0m"`
+from the game worktree. The exporter writes `dodge.layer` next to `base.layer`
+in that output folder. See the exporter's `HANDOFF.md` for new gallery rigs.
+Classic players use their existing run, block and fall frames for these moves.
+
+A smooth layer uses the same container as a classic one. The base header adds the
 player's own `palette` (up to 223 colours, then 16 tones for each kit
 colour). Plane 0 is the palette index plus 1, plane 1 is 8-bit alpha and
 plane 2 is empty. In every portrait file, frame 0 of each facing is padded to

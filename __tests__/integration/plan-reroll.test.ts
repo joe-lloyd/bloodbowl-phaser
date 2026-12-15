@@ -14,6 +14,10 @@ async function planHandoff(dice: number[]) {
   );
   const { act, controller, game } = match;
   forceDice(game.ctx.rng, dice);
+  const dodges: { markerId: string; failed: boolean }[] = [];
+  game.ctx.eventBus.on(GameEventNames.PlayerMoved, ({ dodge }) => {
+    if (dodge) dodges.push(dodge);
+  });
   const carrier = act(0, "handoff");
   await controller.onSquareClicked(9, 5);
   await controller.onSquareClicked(11, 5);
@@ -22,20 +26,21 @@ async function planHandoff(dice: number[]) {
     game.ctx.eventBus.emit(GameEventNames.UI_GoMovePlan, undefined);
   };
   go();
-  return { ...match, carrier, go };
+  return { ...match, carrier, go, dodges, markerId: game.ctx.teams[1].players[0]?.id };
 }
 
 describe("planned movement across command decisions", () => {
   it("plays through a clean Dodge and hands off without another Go", async () => {
-    const { game, carrier } = await planHandoff([6, 6]);
+    const { game, carrier, dodges, markerId } = await planHandoff([6, 6]);
     await vi.waitFor(() => {
       expect(game.ctx.gameService.getState().balls[0].at).toEqual({ x: 12, y: 5 });
     });
     expect(carrier.gridPosition).toEqual({ x: 11, y: 5 });
+    expect(dodges).toEqual([{ markerId, failed: false }]);
   });
 
   it("keeps the unwalked squares and hand-off after a successful Dodge re-roll", async () => {
-    const { game, controller, seen, carrier, go } = await planHandoff([1, 6, 6]);
+    const { game, controller, seen, carrier, go, dodges, markerId } = await planHandoff([1, 6, 6]);
     await vi.waitFor(() => {
       expect(game.pendingDecision()).toMatchObject({ type: "reroll", rollKind: "dodge" });
     });
@@ -52,10 +57,11 @@ describe("planned movement across command decisions", () => {
       expect(game.ctx.gameService.getState().balls[0].at).toEqual({ x: 12, y: 5 });
     });
     expect(game.ctx.gameService.getMovementUsed(carrier.id)).toBe(3);
+    expect(dodges).toEqual([{ markerId, failed: false }]);
   });
 
   it("drops the plan on a failed re-roll and turnover", async () => {
-    const { game, controller, seen, carrier } = await planHandoff([1, 1, 2, 2, 2]);
+    const { game, controller, seen, carrier, dodges, markerId } = await planHandoff([1, 1, 2, 2, 2]);
     await vi.waitFor(() => {
       expect(game.pendingDecision()).toMatchObject({ type: "reroll" });
     });
@@ -65,5 +71,6 @@ describe("planned movement across command decisions", () => {
     });
     expect(carrier.gridPosition).toEqual({ x: 9, y: 5 });
     expect(seen.plan).toBeNull();
+    expect(dodges).toEqual([{ markerId, failed: true }]);
   });
 });

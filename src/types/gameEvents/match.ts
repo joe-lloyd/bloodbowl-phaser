@@ -15,6 +15,11 @@ export interface SkillTrigger {
   outcome?: SkillOutcome;
 }
 
+export interface DodgeStep {
+  markerId: string;
+  failed: boolean;
+}
+
 export interface MatchGameEvents {
   [GameEventNames.PhaseChanged]: {
     phase: GamePhase;
@@ -75,6 +80,7 @@ export interface MatchGameEvents {
     thrown?: boolean;
 
     jumped?: boolean;
+    dodge?: DodgeStep;
 
     presentationId?: string;
   };

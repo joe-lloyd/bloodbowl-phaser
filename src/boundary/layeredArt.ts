@@ -26,6 +26,7 @@ const smoothPalette = z.object({
 });
 
 export const SMOOTH = "smooth";
+export const DODGE_CLIPS = { dodge: 6, swing: 5, spill: 8 } as const;
 
 const options = z
   .array(option)

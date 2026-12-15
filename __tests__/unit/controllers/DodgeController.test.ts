@@ -1,7 +1,7 @@
 import { playerWith } from "./controllerFixtures";
 import { fixedRandom } from "../../utils/fixedRandom";
 import { describe, it, expect } from "vitest";
-import { DodgeController } from "../../../src/game/controllers/DodgeController";
+import { DodgeController, leavingMarker } from "../../../src/game/controllers/DodgeController";
 import { DiceController } from "../../../src/game/controllers/DiceController";
 import { EventBus } from "../../../src/services/EventBus";
 import {
@@ -35,7 +35,13 @@ describe("DodgeController", () => {
       required: false,
     },
   ])("requires a dodge to leave a tackle zone only for $label", ({ opponent, required }) => {
-    expect(dodgeController(4).isDodgeRequired({ x: 5, y: 5 }, [opponent])).toBe(required);
+    const marker = leavingMarker({ x: 5, y: 5 }, { x: 4, y: 5 }, [opponent]);
+    expect(marker !== undefined).toBe(required);
+  });
+
+  it("chooses a marker being left behind over one who still marks the landing square", () => {
+    const opponents = [activeAt("still there", 6, 6), activeAt("leaving", 4, 5)];
+    expect(leavingMarker({ x: 5, y: 5 }, { x: 6, y: 5 }, opponents)?.id).toBe("leaving");
   });
 
   it.each([

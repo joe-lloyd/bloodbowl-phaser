@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { decompress } from "fzstd";
 import {
   classicPalette,
+  DODGE_CLIPS,
   LAYER_FILE,
   parseLayeredModels,
   portraitFrames,
@@ -125,8 +126,7 @@ async function repackAll(files: readonly string[]): Promise<string[]> {
   return lanes.flat().sort(byCodeUnit);
 }
 
-function smoothPixels({ file, layer }: Packed): string[] {
-  const colours = layer.palette?.colors.length;
+function smoothPixels({ file, layer }: Packed, colours = layer.palette?.colors.length): string[] {
   if (colours === undefined) return [`${file}: smooth art without a palette. ${REINSTALL}`];
   let bad = 0;
   for (let i = 0; i < layer.pixels; i++) {
@@ -141,6 +141,18 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
   return same ? [] : [`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`];
 }
 
+function checkDodge(dir: string, base: LayerData): string[] {
+  const packed = load(path.join(dir, `dodge${LAYER_FILE}`));
+  const names = Object.entries(DODGE_CLIPS).flatMap(([clip, count]) =>
+    manifest.directions.flatMap((facing) => Array.from({ length: count }, (_, i) => `${clip}/${facing}/${String(i)}`))
+  );
+  const frames = packed.layer.frames;
+  if (Object.keys(frames).length !== names.length || names.some((name) => !frames[name])) {
+    return [`${packed.file}: expected all dodge, swing and spill frames in each facing`];
+  }
+  return smoothPixels(packed, base.palette?.colors.length);
+}
+
 function checkSmoothBody(dir: string, idle: number): string[] {
   const base = load(path.join(dir, `base${LAYER_FILE}`));
   const still = load(path.join(dir, PORTRAIT, `base${LAYER_FILE}`));
@@ -152,6 +164,7 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   const heroNames = Object.keys(heroMotion.layer.frames).sort(byCodeUnit);
   return [
     ...smoothPixels(base),
+    ...checkDodge(dir, base.layer),
     ...smoothPixels(heroMotion),
     ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
     ...samePortrait(hero, heroMotion, STILL),
@@ -184,7 +197,7 @@ function expectedFiles(art: LayeredModel): Set<string> {
   return new Set(
     Object.entries(art.layered.bodies).flatMap(([body, layers]) => [
       ...layers.flatMap((layer) => [`${body}/${layer}${LAYER_FILE}`, `${body}/${PORTRAIT}/${layer}${LAYER_FILE}`]),
-      ...(smooth ? [MOTION, HERO, HERO_MOTION].map((file) => `${body}/${PORTRAIT}/${file}${LAYER_FILE}`) : []),
+      ...(smooth ? [`${body}/dodge${LAYER_FILE}`, ...[MOTION, HERO, HERO_MOTION].map((file) => `${body}/${PORTRAIT}/${file}${LAYER_FILE}`)] : []),
     ])
   );
 }

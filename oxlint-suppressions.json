@@ -2278,13 +2278,13 @@
       "count": 2
     },
     "max-params": {
-      "count": 6
+      "count": 4
     },
     "max-statements": {
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 3
+      "count": 2
     },
     "typescript/consistent-type-assertions": {
       "count": 1
@@ -2293,7 +2293,7 @@
       "count": 3
     },
     "typescript/no-non-null-assertion": {
-      "count": 10
+      "count": 8
     },
     "typescript/no-unnecessary-condition": {
       "count": 1

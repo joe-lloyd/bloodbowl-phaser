@@ -2,6 +2,8 @@ import type { KickoffScene } from "./scenePorts";
 import { type GameEventMap, type IEventBus } from "../../../services/EventBus";
 import { scopeEventBus } from "../../../services/scopedEventBus";
 import { GameEventNames } from "../../../types/events";
+import { dodgeDuration, type DodgeMotion } from "../../presentation/dodgeMotion";
+import { prefersReducedMotion } from "../../presentation/motion";
 import { DiceWatch } from "../../presentation/diceWatch";
 import { jumpStyleOf, type JumpStyle } from "../../presentation/jumpMotion";
 
@@ -13,7 +15,7 @@ export function facingDirection(dx: number): number {
 type ActionScene = Pick<
   KickoffScene,
   "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"
-> & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding"> };
+> & { pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers"> };
 
 type MovedEvent = GameEventMap[typeof GameEventNames.PlayerMoved];
 type MovingSprite = KickoffScene["playerSprites"] extends ReadonlyMap<string, infer S> ? S : never;
@@ -71,12 +73,26 @@ export class ActionPresentation {
       });
   }
 
-  private moveBall(data: MovedEvent, style: JumpStyle | null): void {
+  private startDodge(data: MovedEvent, sprite: MovingSprite): DodgeMotion | undefined {
+    if (!data.dodge || prefersReducedMotion()) return undefined;
+    const { markerId, failed } = data.dodge;
+    const marker = this.scene.playerSprites.get(markerId);
+    const from = this.scene.pitch.getPixelPosition(data.from.x, data.from.y);
+    this.scene.pitch.setPathBehindPlayers(true);
+    marker?.playAction("swing", from);
+    return {
+      marker: marker && { x: marker.x, y: marker.y },
+      duration: dodgeDuration(failed, -sprite.getHeadOffset()),
+      failed,
+    };
+  }
+
+  private moveBall(data: MovedEvent, style: JumpStyle | null, dodge: DodgeMotion | undefined): void {
     const { ballFrom, ballPath } = data;
     const to = ballPath?.at(-1);
     if (!ballFrom || !ballPath || !to) return;
     if (style) this.scene.animateBallJump({ from: ballFrom, to, style });
-    else this.scene.animateBallAlong(ballFrom, ballPath, (data.ballJoinStep ?? 0) * 180);
+    else this.scene.animateBallAlong(ballFrom, ballPath, { delay: (data.ballJoinStep ?? 0) * 180, dodge });
   }
 
   private handlePlayerMove(
@@ -106,9 +122,11 @@ export class ActionPresentation {
       .then(() => this.dice.landed())
       .then(async () => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
-        this.moveBall(data, style);
+        const dodge = this.startDodge(data, sprite);
+        this.moveBall(data, style, dodge);
         if (data.thrown) this.scene.pitch.markBallLanding(data.to);
-        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style }).finally(moved);
+        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style, dodge }).finally(moved);
+        if (dodge) this.scene.pitch.setPathBehindPlayers(false);
         if (data.thrown) this.scene.pitch.clearBallLanding(true);
         this.scene.refreshDugouts();
         if (data.followUpData) {
@@ -164,9 +182,9 @@ export class ActionPresentation {
 function moveSprite(
   sprite: MovingSprite,
   path: { x: number; y: number }[],
-  kind: { thrown: boolean; style: JumpStyle | null }
+  kind: { thrown: boolean; style: JumpStyle | null; dodge: DodgeMotion | undefined }
 ): Promise<void> {
   if (kind.thrown) return sprite.animateThrow(path);
   if (kind.style) return sprite.animateJump(path, kind.style);
-  return sprite.animateMovement(path);
+  return sprite.animateMovement(path, kind.dodge);
 }

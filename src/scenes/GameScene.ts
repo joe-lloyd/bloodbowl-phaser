@@ -603,9 +603,9 @@ export class GameScene extends Phaser.Scene {
   public animateBallAlong(
     from: { x: number; y: number },
     path: { x: number; y: number }[],
-    delayMs = 0
+    walk: board.BallWalk
   ): void {
-    board.animateBallAlong(this, from, path, delayMs);
+    board.animateBallAlong(this, from, path, walk);
   }
 
   public animateBallJump(
