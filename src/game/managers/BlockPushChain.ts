@@ -56,6 +56,10 @@ export abstract class BlockPushChain extends BlockActivation {
     return this.heldKnockDown !== null;
   }
 
+  private awaitingFollowUp(): { awaitsFollowUp?: true } {
+    return this.heldSteps ? { awaitsFollowUp: true } : {};
+  }
+
   public releaseHeldKnockDown(attackerId: string, finish: () => void): boolean {
     const held = this.heldKnockDown;
     if (held?.attackerId !== attackerId) return false;
@@ -510,6 +514,7 @@ export abstract class BlockPushChain extends BlockActivation {
       ...(carriedBall && { ballFrom: link.from, ballPath: [link.from, to] }),
       ballJoinStep: 0,
       ...(followUpData && { followUpData }),
+      ...this.awaitingFollowUp(),
     });
     this.later(() => {
       this.afterLanding(player, landing, { to, carriedBall, onLooseBall, falls, resting });
@@ -550,6 +555,7 @@ export abstract class BlockPushChain extends BlockActivation {
     this.eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
       playerId: player.id,
       exitSquare,
+      ...this.awaitingFollowUp(),
     });
     this.queueCrowdInjury(player, exitSquare, { pushedBy, carriedBall: ball !== undefined, ...(ball !== undefined && { ball }) });
   }
@@ -673,7 +679,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const resting = ballAt(this.state, to);
     if (resting !== undefined) markStray(this.state, resting);
     placeBall(this.state, ball, to);
-    this.eventBus.emit(GameEventNames.BallPlaced, { ...to });
+    this.eventBus.emit(GameEventNames.BallPlaced, { ...to, ...this.awaitingFollowUp() });
     return true;
   }
 

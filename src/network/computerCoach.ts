@@ -183,8 +183,12 @@ class ComputerCoach {
 
   private stillSince(): Promise<number> {
     return whenWatched()
-      .then(() => whenScreenSettled(this.options.eventBus))
+      .then(() => whenScreenSettled(this.options.eventBus, this.sprites()))
       .then(() => Date.now());
+  }
+
+  private sprites(): "moving" | "held" {
+    return this.options.game.pendingDecision()?.type === "follow-up" ? "held" : "moving";
   }
 
   private mayAct(): boolean {

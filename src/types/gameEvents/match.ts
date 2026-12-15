@@ -70,6 +70,7 @@ export interface MatchGameEvents {
       attackerId: string;
       targetSquare: { x: number; y: number };
     };
+    awaitsFollowUp?: true;
 
     ballFrom?: { x: number; y: number };
 

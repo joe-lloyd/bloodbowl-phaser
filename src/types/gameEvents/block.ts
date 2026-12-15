@@ -61,6 +61,7 @@ export interface BlockGameEvents {
   [GameEventNames.PlayerPushedIntoCrowd]: {
     playerId: string;
     exitSquare: { x: number; y: number };
+    awaitsFollowUp?: true;
   };
   [GameEventNames.PlayerPushedIntoWall]: {
     playerId: string;

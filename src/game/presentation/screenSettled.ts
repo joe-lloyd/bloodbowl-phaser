@@ -20,12 +20,16 @@ const MAX_WAIT_MS = 10_000;
 
 const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-export async function whenScreenSettled(eventBus: IEventBus): Promise<void> {
+export async function whenScreenSettled(
+  eventBus: IEventBus,
+  sprites: "moving" | "held" = "moving"
+): Promise<void> {
   const root = rootEventBus(eventBus);
   const dice = DiceWatch.shared(root);
   const deadline = Date.now() + MAX_WAIT_MS;
+  const drawing = sprites === "held" ? undefined : boards.get(root);
   while (Date.now() < deadline) {
-    const board = boards.get(root)?.() ?? Promise.resolve();
+    const board = drawing?.() ?? Promise.resolve();
     const drawn = await Promise.race([
       board.then(() => true),
       macrotask().then(() => false),
