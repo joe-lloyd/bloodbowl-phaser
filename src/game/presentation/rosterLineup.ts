@@ -24,7 +24,17 @@ function representatives(players: readonly PlayerTemplate[]): PlayerTemplate[] {
 }
 
 export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
-  const secret = ["Albion", "Araby", "Avelorn", "Barrow King", "Beastmen", "Bhagar", "Giant", "Hobgoblin"].includes(name);
+  const secret = [
+    "Albion",
+    "Araby",
+    "Avelorn",
+    "Barrow King",
+    "Beastmen",
+    "Bhagar",
+    "Black Ark",
+    "Giant",
+    "Hobgoblin",
+  ].includes(name);
   const positions = secret ? SECRET_POSITION_MODELS[name] : POSITIONS[name];
   if (!positions) return null;
   const examples = representatives(getRosterByRosterName(name).playerTemplates);
