@@ -5040,6 +5040,206 @@
    },
    "ppu": 25
   },
+  "barrow_cairn_wraith": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "barrow_gloom": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "barrow_guardian": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "barrow_simulacra": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "barrow_skeleton_lineman": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "barrow_wicker_man": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
   "basilisk": {
    "anchor": [
     128.0,
