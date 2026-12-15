@@ -1,3 +1,4 @@
+import { crowdWeather } from "./crowdWeather";
 import type Phaser from "phaser";
 import { activeLayout } from "../../variants/activeMatch";
 import type { PitchLayout } from "../../variants/pitchLayouts";
@@ -25,6 +26,7 @@ export interface Bench {
 }
 
 export interface VenueBackdrop {
+  readonly shelter: ReturnType<typeof crowdWeather>;
   readonly benches: readonly Bench[];
   readonly origin: { x: number; y: number };
   readonly width: number;
@@ -89,6 +91,7 @@ export function createVenueBackdrop(
     }))
   );
   return {
+    shelter: crowdWeather(scene, source.artPath, art.meta),
     benches: benchesOf(layout, art.dugouts),
     origin: art.origin,
     width: art.width,

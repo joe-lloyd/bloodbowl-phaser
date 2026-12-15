@@ -1,3 +1,4 @@
+import type { Shelter } from "../../game/presentation/crowdShelter";
 import type { FormationEntry } from "../../game/managers/FormationManager";
 import { GameEventNames } from "./names";
 import { SubPhase } from "../GameState";
@@ -58,6 +59,8 @@ export interface CommonUIEvents {
   [GameEventNames.UI_StartGame]: { team1: Team; team2: Team };
 
   [GameEventNames.UI_StartWeather]: { team1: Team; team2: Team };
+  [GameEventNames.UI_WeatherRevealed]: undefined;
+  [GameEventNames.UI_PitchWeather]: { shelter: Shelter | null };
   [GameEventNames.UI_WeatherComplete]: void;
   [GameEventNames.UI_RequestWeatherState]: void;
 

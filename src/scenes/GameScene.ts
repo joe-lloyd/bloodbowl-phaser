@@ -246,6 +246,9 @@ export class GameScene extends Phaser.Scene {
       this.stadiumSource,
       this.teams.map((team) => this.kitOf(team.id).primary)
     );
+    this.subscribe(GameEventNames.UI_PitchWeather, ({ shelter }) => {
+      this.venue.shelter(shelter);
+    });
     wirePointerInput(this);
 
     const origin = this.venue.origin;

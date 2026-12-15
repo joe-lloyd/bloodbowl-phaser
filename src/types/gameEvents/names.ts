@@ -119,6 +119,8 @@ export const GameEventNames = {
   UI_LoadScenario: "ui:loadScenario",
   UI_StartGame: "ui:startGame",
   UI_StartWeather: "ui:startWeather",
+  UI_WeatherRevealed: "ui:weatherRevealed",
+  UI_PitchWeather: "ui:pitchWeather",
   UI_WeatherComplete: "ui:weatherComplete",
   UI_RequestWeatherState: "ui:requestWeatherState",
   UI_StartCoinFlip: "ui:startCoinFlip",
