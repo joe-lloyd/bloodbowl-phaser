@@ -6689,6 +6689,150 @@
    },
    "ppu": 25
   },
+  "beastmen_bestigor": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "f": [
+      "base"
+     ],
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ],
+       [
+        "f",
+        "Female"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "beastmen_bullgor": {
+   "anchor": [
+    224,
+    280
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 448,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "beastmen_gor": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "beastmen_ungor": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
   "beer_boar": {
    "anchor": [
     192,
