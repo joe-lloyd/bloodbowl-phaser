@@ -35,6 +35,8 @@ import { measureHudRects, watchHudPanels } from "../game/presentation/hudRects";
 import { type CompetitionContext } from "../competition/types";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
 import { kitOf } from "../game/presentation/kits";
+import { matchPitch } from "../game/presentation/matchStyle";
+import { activeLayout } from "../game/variants/activeMatch";
 import { type SeatedTeams } from "../game/seating";
 import type { Frame } from "../game/rules/frames";
 import {
@@ -62,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   public pitch!: Pitch;
   public venue!: VenueBackdrop;
   private stadiumSource!: ReturnType<typeof preloadVenue>;
+  private ground: ReturnType<typeof matchPitch> = "fair";
 
   public getPitch(): Pitch | undefined {
     return this.pitch;
@@ -208,6 +211,7 @@ export class GameScene extends Phaser.Scene {
       ? ServiceContainer.getInstance().rngService.getInitialSeed()
       : undefined;
     this.stadiumSource = preloadVenue(this, seed);
+    this.ground = matchPitch(activeLayout().venue, seed);
     this.queueTeamArt();
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
       this.eventBus?.emit(GameEventNames.UI_LoadProgress, { progress });
@@ -306,6 +310,7 @@ export class GameScene extends Phaser.Scene {
     subscribeBallFlights(this);
     followMatchWithCamera(this);
     this.eventBus.emit(GameEventNames.UI_LoadProgress, { progress: 1 });
+    this.eventBus.emit(GameEventNames.UI_PitchReady, { pitch: this.ground });
     if (!this.resumedMatch) this.cameraController.intro();
 
     this.busSubscriptions.push(
