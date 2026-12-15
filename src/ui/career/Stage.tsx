@@ -90,6 +90,7 @@ export function Stage(props: Props) {
   const line = entry(scene.words, page);
   const { speaker, text, place, alias } = line;
   const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
+  const slot = slotFor(speaker, line);
   const next = scene.words[page + 1];
   let label = "Next";
   if (!next) label = scene.answers.length > 0 ? "Game plan" : "Results";
@@ -101,7 +102,7 @@ export function Stage(props: Props) {
       <Portraits line={line} hero={heroLook(run).face} />
     </div>
     <div className="cw-dialog">
-      <div className="cw-name" data-slot={slotFor(speaker, line)}>
+      <div className="cw-name" key={slot} data-slot={slot}>
         <h2>{name}</h2>
       </div>
       <p aria-live="polite">{text}</p>

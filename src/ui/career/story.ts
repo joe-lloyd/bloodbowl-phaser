@@ -171,7 +171,7 @@ function reply(run: Career): Scene {
       favour
         ? [kit, "Remember that touchdown at Crown? We’re square. Take a re-roll. They’re slow on the outside.", { [kit]: "nod" }]
         : [minn, "There’s a gap down the side. Give me the ball and I’ll show you.", { [minn]: "lean" }],
-      [me, "Why does everybody keep asking me?", aside],
+      [me, "Why does everybody keep asking me?"],
       [wick, "You count us after every hit. Who taught you that?", { ...aside, [wick]: "lean" }],
       [me, "Nobody ever counted me.", { ...aside, [me]: "sink" }],
     ),

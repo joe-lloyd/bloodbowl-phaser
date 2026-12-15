@@ -131,15 +131,21 @@
 .cw-controls button:first-child { border-color:transparent; background:transparent }
 @media (prefers-reduced-motion:no-preference) {
   .cw-actor {
-    transition:left .26s ease-out, bottom .26s ease-out, max-height .26s ease-out,
-      opacity .2s ease-out, transform .25s ease-out, filter .22s, visibility .2s;
+    --move-delay:0s;
+    transition:left .24s ease-out var(--move-delay), bottom .24s ease-out var(--move-delay),
+      max-height .24s ease-out var(--move-delay), opacity .16s ease-out .15s,
+      transform var(--pose-time,.25s) ease-out, filter .22s, visibility 0s .15s;
+    animation:cw-arrive .25s ease-out; --drop:4%;
   }
-  @starting-style {
-    .cw-actor:not([data-pose="off"]) { opacity:0; transform:translate(var(--enter),4%) scale(.94) }
+  .cw-stage[data-count="2"] .cw-actor { --move-delay:.11s }
+  .cw-actor[data-pose="off"] {
+    transition:opacity .11s ease-in, visibility .11s, transform .15s ease-in,
+      left .2s .12s, bottom .2s .12s, max-height .2s .12s;
   }
+  .cw-name { animation:cw-fade .12s .08s backwards }
   .cw-actor img { transition:rotate .25s ease-out }
-  .cw-actor[data-pose="sink"] { transition-duration:.46s }
-  .cw-actor[data-pose="hop"] img { animation:cw-hop .24s .18s ease-in-out }
+  .cw-actor[data-pose="sink"] { --pose-time:.46s }
+  .cw-actor[data-pose="hop"] img { animation:cw-hop .24s .23s ease-in-out }
   .cw-actor[data-pose="nod"] img { animation:cw-nod .4s .12s ease-in-out }
   .cw-actor[data-pose="startle"] img { animation:cw-startle .36s .08s ease-out }
   .cw-view img { animation:cw-fade .32s ease-out }
@@ -155,6 +161,7 @@
     48% { rotate:.95deg; translate:-50% 0 }
     72% { rotate:-.45deg; translate:-50% -.3% }
   }
+  @keyframes cw-arrive { from { opacity:0; translate:calc(-50% + var(--enter)) var(--drop,9%) } }
   @keyframes cw-fade { from { opacity:0 } }
 }
 @media (max-width:1000px) {
@@ -279,7 +286,6 @@
 .cw-builder .cw-fields + p { font-size:.88em; color:#b0d7dc; margin:.85em 0 }
 .cw-builder .cw-primary { width:100%; padding:.66em; font-size:1.06em }
 @media (prefers-reduced-motion:no-preference) {
-  @keyframes cw-arrive { from { opacity:0; translate:calc(-50% + var(--enter)) 9% } }
   .cw-preview img { animation:cw-arrive .32s ease-out; --enter:-4% }
 }
 @media (max-width:900px), (max-aspect-ratio:1/1) {

@@ -112,7 +112,7 @@ it("records Kit’s winning touchdown and pays back the favour on the market ret
   expect(prepareDrive(run, 0).teams[0].rerolls).toBe(0);
   run.results.push(blank);
   expect(prepareDrive(run, 0).teams[0].rerolls).toBe(1);
-  expect(chapter(run).words.filter(line => line.onStage.includes(9)).map(line => line.speaker)).toEqual([9]);
+  expect(chapter(run).words.filter(line => line.onStage.includes(9)).map(line => line.speaker)).toEqual([9, me]);
 });
 
 it.each([[0, 0], [1, 1]] as const)("gives no Kit reward for team %i player %i", (team, player) => {
