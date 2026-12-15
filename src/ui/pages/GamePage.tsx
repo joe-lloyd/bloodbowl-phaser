@@ -7,6 +7,7 @@ import { GameScene } from "../../scenes/GameScene";
 import { SandboxScene } from "../../scenes/SandboxScene";
 import { KickoffPlaygroundScene } from "../../scenes/KickoffPlaygroundScene";
 import { GameHUD, type OnlineMatchMenuProps } from "../components/hud/GameHUD";
+import { PitchWeather } from "../components/hud/PitchWeather";
 import { LoadingScreen } from "../components/hud/LoadingScreen";
 import { ServiceContainer } from "../../services/ServiceContainer";
 import { type Team } from "../../types/Team";
@@ -229,6 +230,7 @@ export function GamePage({
         {...(matchTeams === undefined ? {} : { teams: matchTeams })}
       />
 
+      <PitchWeather eventBus={eventBus} />
       <GameHUD
         eventBus={eventBus}
         mode={mode === "normal" ? "normal" : "sandbox"}
