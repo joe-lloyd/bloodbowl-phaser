@@ -51,6 +51,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Cult of Taal and Rhya",
     "Cult of Ulric",
     "Daemons of Khorne",
+    "Daemons of Malal",
     "Giant",
     "Hobgoblin",
   ].includes(name);
