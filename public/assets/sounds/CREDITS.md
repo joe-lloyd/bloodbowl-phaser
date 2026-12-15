@@ -18,10 +18,14 @@ for menus, drives and final turns.
 | Last Orders | 132 | Saxophone and electric piano |
 | Low Tide Larceny | 120 | Trombone and fretless bass |
 | Copper Serpent | 150 | Sitar |
-| Negative Voltage | 128 | Synthesized bass, lead and percussion |
+| Negative Voltage · Metal mix | 128 | Eight-string guitar, picked bass, double kick and bells |
+| Negative Voltage · Drone mix | 128 | Turbine and vowel drones, stereo stutters |
+| Negative Voltage · Electronic original | 128 | Synthesized bass, lead and percussion |
 
-Negative Voltage uses only sounds synthesized for this track from oscillators
-and noise. Its match cues use the same sounds.
+The three recordings of Negative Voltage share synthesized match cues.
+The electronic original and drone mix use oscillators and noise throughout.
+The metal mix adds the Overtime guitar sounds, including the sampled
+guitars credited below.
 
 The other songs use the guitar sources below and instruments and drums from
 [FluidR3 GM](fluid-r3.txt) by Frank Wen, including the source samples

@@ -1,10 +1,10 @@
 import React from "react";
 import { useLocation } from "react-router-dom";
-import { songFor, songs, type Song } from "../../../data/songs";
+import { songFor, songLabel, songs, type Song } from "../../../data/songs";
 import { useSoundSettings } from "../../sound/useSoundSettings";
 import { Field } from "../componentWarehouse/HudKit";
 
-export function SongPicker({ value, onChange }: {
+function SongPicker({ value, onChange }: {
   value: Song["folder"];
   onChange: (song: Song) => void;
 }) {
@@ -15,8 +15,8 @@ export function SongPicker({ value, onChange }: {
       value={value}
       onChange={(event) => { onChange(songFor(event.target.value)); }}
     >
-      {songs.map(({ folder, title }) => (
-        <option key={folder} value={folder}>{title}</option>
+      {songs.map((song) => (
+        <option key={song.folder} value={song.folder}>{songLabel(song)}</option>
       ))}
     </select>
   );
