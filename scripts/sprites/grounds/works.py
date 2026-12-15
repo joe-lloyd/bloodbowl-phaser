@@ -105,10 +105,13 @@ for x,y in [(6,-46),(6,16),(55,12),(78,-39),(-7,-8),(-9,-32),(19,-57),(45,-57),(
 for x,y in [(9,-52),(59,4),(-7,-25),(77,1)]:
     onlookers(x,y,0,5,'home' if x<35 else 'away')
 if sewer:
-    material('waste','042e2f',glow=.69,noise=('39ae43',.66,.25))
+    material('waste','042e2f',glow=1.35,noise=('39ae43',.66,.25))
     for obstacle,x0,y0,x1,y1 in vn['obstacle_blocks'](layout):
         if obstacle!='sewer-pit':continue
         box('waste',((x0+x1)*S/2,-(y0+y1)*S/2,-1.82),((x1-x0)*S,(y1-y0)*S,.52))
+        for edge in (y0+.25,y1-.25):
+            for u in (x0+1.5,x1-1.5):
+                light((u*S,-edge*S,1.38),330,(.045,1,.32),2.1)
         for i in range(36):
             u,v=rand(x0+.12,x1-.12)*S,-rand(y0+.12,y1-.12)*S
             post('grate',u,v,-1.57,.087,rand(.026,.147),.028)

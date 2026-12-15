@@ -1,5 +1,6 @@
 import { kickoffTurnOf } from "../../../game/kickoff/kickRecord";
 import { songForPitch } from "../../../data/songs";
+import type { PitchLighting } from "../../../game/presentation/matchStyle";
 import { PushChoicePrompt } from "./PushChoicePrompt";
 import { BiteTargetPrompt } from "./BiteTargetPrompt";
 import React, { type ReactNode, useState, useEffect } from "react";
@@ -242,9 +243,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     }));
   });
 
-  const [ground, setGround] = useState({ pitchHasSong: false, night: false });
-  useEventBus(eventBus, GameEventNames.UI_PitchReady, ({ pitch, night }) => {
-    setGround({ pitchHasSong: songForPitch(pitch) !== undefined, night });
+  const [ground, setGround] = useState<{ pitchHasSong: boolean; lighting: PitchLighting }>({
+    pitchHasSong: false,
+    lighting: "day",
+  });
+  useEventBus(eventBus, GameEventNames.UI_PitchReady, ({ pitch, lighting }) => {
+    setGround({ pitchHasSong: songForPitch(pitch) !== undefined, lighting });
   });
   useEventBus(eventBus, GameEventNames.KickoffStarted, () => {
     setTurnData((prev) => ({
@@ -446,7 +450,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               >
                 <ScoreBoard eventBus={eventBus} compact />
                 <div className="phone-strip">
-                  <MatchStrip eventBus={eventBus} night={ground.night}>
+                  <MatchStrip eventBus={eventBus} lighting={ground.lighting}>
                     <TurnIndicator
                       turnNumber={turnData.turnNumber}
                       phase={turnData.phase}
@@ -533,7 +537,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             data-hud-frame="top"
           >
             <ScoreBoard eventBus={eventBus} />
-            <MatchStrip eventBus={eventBus} night={ground.night}>
+            <MatchStrip eventBus={eventBus} lighting={ground.lighting}>
               <TurnIndicator
                 turnNumber={turnData.turnNumber}
                 phase={turnData.phase}

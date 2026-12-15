@@ -6,8 +6,10 @@ import bpy
 root=Path(__file__).parent
 kind,quality,directory,*inputs=sys.argv[sys.argv.index('--')+1:]
 sevens=kind in ('fair','keep','bloom','forge','crypt','spire')
-dark_materials=kind in ('deathbowl','gutter-sewer','street','forge','crypt','spire')
+indoors=kind in ('deathbowl','gutter-sewer','forge','spire')
+dark_materials=indoors or kind in ('street','crypt')
 alternate='--alternate' in inputs
+if alternate and indoors:raise ValueError(f'{kind} has no daylight pass')
 if alternate:inputs.remove('--alternate')
 night=dark_materials != alternate
 proof=quality=='proof'
@@ -65,10 +67,10 @@ cam.location=cam.rotation_euler.to_matrix()@V(((width/2-ox)/25,(oy-height/2)/25,
 cam.data.clip_end=500
 sc.camera=cam
 sc.world=bpy.data.worlds.new('sky')
-sc.world.color=(.09,.135,.235) if night else (.39,.51,.73)
+sc.world.color=(.055,.087,.19) if night else (.39,.51,.73)
 def light(p,power,c,r=1,kind='POINT'):
     l=bpy.data.lights.new('Light',kind)
-    l.energy=power
+    l.energy=power*1.7 if night and kind=='POINT' and r<5 else power
     l.color=c
     ob=obj('Light',l)
     ob.location=p
@@ -81,10 +83,11 @@ if night and kind=='beach':
     light((-4,-5,9),1.1,(.21,.46,1),.10,'SUN')
     light((6,5,4),.4,(.21,.46,1),.3,'SUN')
 else:
-    sun=2.36 if night else 5.2
-    if sevens:sun=1.85 if night else 7
+    sun=1.55 if night else 5.2
+    if sevens:sun=1.5 if night else 7
+    if indoors:sun=1.12
     light((-4,-5,9),sun,(.65,.83,1) if night else (1,.83,.57),.10,'SUN')
-    light((6,5,4),.85 if night else 1.15,(.46,.65,1),.3,'SUN')
+    light((6,5,4),.58 if night else 1.15,(.46,.65,1),.3,'SUN')
 def rgb(h):
     return tuple((v/255)**2.2 for v in bytes.fromhex(h))+(1,)
 def material(n,c,metal=0,glow=0,noise=None):
@@ -135,7 +138,7 @@ for side in seats:
         material(part+'_'+side,'eeeeee' if part!='zone' else 'aaaaaa',glow=.22)
 material('fire','ff7414',glow=6)
 material('hot','ffce48',glow=7)
-material('glass','ffb741',glow=2.3)
+material('glass','ffb741',glow=4.4 if night else 2.3)
 material('lava','9a1201',glow=3.6,noise=('ff8c09',.65,.12))
 material('void','070916' if night else '090e14')
 data={}
@@ -207,9 +210,10 @@ if night:
     y=gr.nodes.new('CompositorNodeGlare')
     y.inputs['Type'].default_value='Fog Glow'
     y.inputs['Quality'].default_value='High'
-    y.inputs['Threshold'].default_value=1.5
-    y.inputs['Strength'].default_value=.49
-    y.inputs['Size'].default_value=.27
+    y.inputs['Threshold'].default_value=1.6
+    y.inputs['Strength'].default_value=3.8 if kind in ('gutter-sewer','fair','beach','keep') else 2.4
+    y.inputs['Saturation'].default_value=1.28
+    y.inputs['Size'].default_value=.49
     o=gr.nodes.new('NodeGroupOutput')
     gr.links.new(r.outputs[0],y.inputs[0])
     gr.links.new(y.outputs[0],o.inputs[0])
