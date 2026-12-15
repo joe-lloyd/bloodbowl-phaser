@@ -1,6 +1,6 @@
 # Blood Bowl Sevens soundtrack in Strudel
 
-The twelve game songs as Strudel code. Open this folder in Strudel Desk, or run
+The thirteen game songs as Strudel code. Open this folder in Strudel Desk, or run
 `strudel folder <path to this folder>`.
 
 | Song | BPM | Bars | Source |
@@ -68,6 +68,21 @@ The `sitar` lane uses the bent notes of `ot_guest2` from the original
 Mirage Engine. The higher `chikari` and lower `lowSitar` parts use
 `ot_sitar`. The heavy guitars drop out for the solo at bar 33.
 
+## Negative Voltage
+
+`negative-voltage.js` is an 80-bar electronic bonus track at 128 BPM.
+The entire sound bank comes from oscillators and noise, including the
+drums. `overtime.stage` handles distortion, stereo delay and layer levels.
+The only Overtime event in the score is `ot_scene`, which switches mixes.
+
+- Edit `hook`, `answer` and `teeth` to change the bass and lead riffs.
+- `bars(...)` cycles through one, two or four bars in a section.
+- The `splinters` lane chops and repitches percussion. The `rupture`
+  lane plays fragments of the bass and lead in reverse and forward at
+  changing speeds.
+- `audio/voltage/strudel.json` maps each sound to its own FLAC files.
+  The Python source for the sounds and cues lives in `scripts/music-strudel/`.
+
 ## Where the first five songs come from
 
 The notes come from the Python composer that rendered the game's MP3s. Each
@@ -107,7 +122,7 @@ rebuild the game's three stems from them.
 
 ## Sounds
 
-All twelve songs use the Overtime instrument pack from Strudel Desk's
+All thirteen songs load the Overtime pack from Strudel Desk's
 `t3/overtime-pack` branch. Its `ot_` sounds are the composer's own
 instruments: the chip and lead synths, the guitar takes, the soloists, the
 FluidR3 instruments and kit. Each renders the same samples the composer did.
@@ -120,7 +135,7 @@ folder as `overtime/`. The first lines of each song load it.
 
 `audio/` holds the composer's swell, drop and chirp effects.
 
-`overtime.mix({...})` in each song's header runs the composer's mix stage
+Most songs use `overtime.mix({...})` to run the composer's mix stage
 live: saturation, EQ and echoes for each bus, the layers' reverb and glue, the
 EQ curve, levels and limiters. The four converted Overtime scores take their
 settings from `scripts/music-strudel/mixes.json`. The other scores set their own

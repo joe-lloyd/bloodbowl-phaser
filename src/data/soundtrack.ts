@@ -49,6 +49,10 @@ const tracks = {
     bars: 64,
     waveform: "fddegeg7fnpoppoqlpvrtqusuwqvuvswsvsruoxqspswoyvvvuuuxsopopqoplpljimmjnjheafchdge9oopmmpnoonjpnssszfnqjqnorimxoupttrvrtoxrspryousuuvttttmbgdh932d",
   },
+  "negative-voltage": {
+    bars: 80,
+    waveform: "pigmmnntptrpqxwturvttystrswultuvwuvuwvutvwstqrwrrqvrrqsxgh77ck8gngneomrduqrqttwurwtwyhquvtwuwutvtuuwqusprtnouurvrzftuwwvvvtuvuwuwvvwwwvspsoll6h5",
+  },
 };
 
 export function trackFor(song: Song) {
