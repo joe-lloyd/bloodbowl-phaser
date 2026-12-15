@@ -121,5 +121,45 @@
  ],
  "nvlaser": [
   "laser.flac"
+ ],
+ "nvbell": {
+  "f5": [
+   "bell-77.flac"
+  ],
+  "g#5": [
+   "bell-80.flac"
+  ],
+  "b5": [
+   "bell-83.flac"
+  ],
+  "d6": [
+   "bell-86.flac"
+  ],
+  "f6": [
+   "bell-89.flac"
+  ]
+ },
+ "nvpick": {
+  "f1": [
+   "pick-29.flac"
+  ],
+  "g#1": [
+   "pick-32.flac"
+  ],
+  "b1": [
+   "pick-35.flac"
+  ],
+  "d2": [
+   "pick-38.flac"
+  ],
+  "f2": [
+   "pick-41.flac"
+  ]
+ },
+ "nvright": [
+  "right.flac"
+ ],
+ "nvleft": [
+  "left.flac"
  ]
 }

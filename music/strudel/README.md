@@ -70,13 +70,20 @@ Mirage Engine. The higher `chikari` and lower `lowSitar` parts use
 
 ## Negative Voltage
 
-`negative-voltage.js` is an 80-bar electronic bonus track at 128 BPM.
-The entire sound bank comes from oscillators and noise, including the
-drums. `overtime.stage` handles distortion, stereo delay and layer levels.
+`negative-voltage.js` is an 80-bar industrial metal bonus track at 128 BPM.
+It combines synthesized electronics, drums, bass and bells with the
+Overtime guitar banks. `overtime.stage` handles distortion, stereo delay and layer levels.
 The `ot_scene` event switches mixes and schedules gain changes. It runs once
 every four bars so the stutters and fades can span the whole section.
 
-- Edit `hook`, `answer` and `teeth` to change the bass and lead riffs.
+- Edit `hook`, `answer` and `teeth` to change the electronic riffs.
+- `hits` locks the picked bass to the eight-string part. `eight` uses
+  `iron_eight_mute`, `chug` doubles it with different `ot_clamp` takes
+  on the left and right, and `openStrings` lets the accents ring.
+- In `pedals`, `r` and `l` trigger separate right and left kick samples.
+  `backing` pulls the electronic kick and synth parts down in heavy sections.
+- `bells` answers the riff above the guitars. The `bronze` bus gives the
+  strikes a room and stereo repeats that carry across the stops.
 - `bars(...)` cycles through one, two or four bars in a section.
 - `horizon` and `vertigo` sustain the turbine, vowel drone and rising
   octave layers for up to four bars. The `swell` points control their level
@@ -89,7 +96,7 @@ every four bars so the stutters and fades can span the whole section.
 - The `splinters` lane chops and repitches percussion. The `rupture`
   lane plays fragments of the bass and lead in reverse and forward at
   changing speeds.
-- `audio/voltage/strudel.json` maps each sound to its own FLAC files.
+- `audio/voltage/strudel.json` maps the synthesized samples to FLAC files.
   The Python source for the sounds and cues lives in `scripts/music-strudel/`.
 
 ## Where the first five songs come from
