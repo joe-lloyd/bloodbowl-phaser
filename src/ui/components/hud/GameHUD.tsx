@@ -1,4 +1,5 @@
 import { kickoffTurnOf } from "../../../game/kickoff/kickRecord";
+import { songForPitch } from "../../../data/songs";
 import { PushChoicePrompt } from "./PushChoicePrompt";
 import { BiteTargetPrompt } from "./BiteTargetPrompt";
 import React, { type ReactNode, useState, useEffect } from "react";
@@ -231,6 +232,10 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     }));
   });
 
+  const [pitchHasSong, setPitchHasSong] = useState(false);
+  useEventBus(eventBus, GameEventNames.UI_PitchReady, ({ pitch }) => {
+    setPitchHasSong(songForPitch(pitch) !== undefined);
+  });
   useEventBus(eventBus, GameEventNames.KickoffStarted, () => {
     setTurnData((prev) => ({
       ...prev,
@@ -256,7 +261,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
   const menuEntries: MatchOptionsMenuEntry[] = [
     ...computeMatchOptionsMenu(menuContext),
-    { type: "panel", id: "sound-settings", render: () => <SoundToggle /> },
+    { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!pitchHasSong} /> },
 
           phone ? {
             type: "panel" as const,

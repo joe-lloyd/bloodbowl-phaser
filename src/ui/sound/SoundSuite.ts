@@ -1,3 +1,4 @@
+import { songForPitch } from "../../data/songs";
 import { activeRules } from "../../game/variants/activeMatch";
 import { type IEventBus } from "../../services/EventBus";
 import { type AllEvents, GameEventNames } from "../../types/events";
@@ -33,6 +34,10 @@ export class SoundSuite {
     });
     this.bindMovement();
     this.bindScore();
+    this.bind(GameEventNames.UI_PitchReady, ({ pitch }) => {
+      this.manager.setPitchSong(songForPitch(pitch));
+      return null;
+    });
     this.bind(GameEventNames.BlockResultChosen, () => "blockImpact");
     this.bind(GameEventNames.PlayerPushedIntoCrowd, () => "pushback");
     this.bind(GameEventNames.PlayerPushedIntoWall, () => "blockImpact");
@@ -145,6 +150,7 @@ export class SoundSuite {
       unsub();
     }
     this.unsubs = [];
+    this.manager.setPitchSong(undefined);
   }
 
   private bind<K extends keyof AllEvents>(

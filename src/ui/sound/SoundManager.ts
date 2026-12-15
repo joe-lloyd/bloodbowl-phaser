@@ -14,6 +14,7 @@ export class SoundManager {
   private effects: GainNode | null = null;
   private score: Score | null = null;
   private preview: Song | undefined;
+  private pitch: Song | undefined;
   private scene: Scene = "silent";
   private activeUnits = new Set<PlaybackUnit>();
 
@@ -67,13 +68,18 @@ export class SoundManager {
     const now = this.ctx.currentTime;
     this.masterGain.gain.setTargetAtTime(outputGain(settings), now, 0.01);
     this.effects.gain.setTargetAtTime(settings.effects, now, 0.01);
-    this.score?.update(this.scene, settings, this.preview);
+    this.score?.update(this.scene, settings, { preview: this.preview, pitch: this.pitch });
   }
 
   public setScene(scene: Scene, preview?: Song) {
     this.preview = preview;
     this.scene = scene;
-    this.score?.update(scene, soundSettings.get(), preview);
+    this.score?.update(scene, soundSettings.get(), { preview, pitch: this.pitch });
+  }
+
+  public setPitchSong(song: Song | undefined) {
+    this.pitch = song;
+    this.score?.update(this.scene, soundSettings.get(), { preview: this.preview, pitch: song });
   }
 
   public playCue(entry: SoundCatalogEntry) {

@@ -4,6 +4,7 @@ import { GamePhase, type GameState, SubPhase } from "../GameState";
 import { type Player } from "../Player";
 import type { TurnSpend } from "../../game/rules/turnSpend";
 import type { PointsReason } from "../../game/deathbowl/points";
+import type { Pitch } from "../../game/presentation/matchStyle";
 
 export type SkillOutcome = "passed" | "failed" | "used";
 
@@ -164,6 +165,7 @@ export interface MatchGameEvents {
   [GameEventNames.RefreshBoard]: void;
 
   [GameEventNames.UI_LoadProgress]: { progress: number };
+  [GameEventNames.UI_PitchReady]: { pitch: Pitch };
   [GameEventNames.ScenarioLoaded]: {
     name: string;
     seed?: number;

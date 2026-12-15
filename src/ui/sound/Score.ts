@@ -18,7 +18,7 @@ export class Score {
     this.duck.connect(this.volume).connect(master);
   }
 
-  update(scene: Scene, settings: SoundSettings, preview?: Song) {
+  update(scene: Scene, settings: SoundSettings, choice: { preview?: Song | undefined; pitch?: Song | undefined }) {
     this.volume.gain.setTargetAtTime(
       settings.music,
       this.ctx.currentTime,
@@ -26,11 +26,11 @@ export class Score {
     );
     this.enabled =
       scene !== "silent" && scene !== "break" && audible(settings);
-    const song = preview ?? songFor(settings.song);
+    const song = choice.preview ?? choice.pitch ?? songFor(settings.song);
     this.select(song, scene);
     this.syncCues(settings);
     if (!this.player && this.enabled)
-      void this.start(song, preview ? "preview" : "game");
+      void this.start(song, choice.preview ? "preview" : "game");
   }
 
   private select(song: Song, scene: Scene) {
