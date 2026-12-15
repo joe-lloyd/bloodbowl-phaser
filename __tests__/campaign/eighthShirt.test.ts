@@ -98,7 +98,13 @@ it("records Kit’s winning touchdown and pays back the favour on the market ret
   const result = finish(drive, drive.opening.state, { teamId: home.id, scorerId: kit.id });
   expect(result).toMatchObject({ side: "us", number: 2, scorer: "Kit Venn" });
   run.results.push(result);
-  const lines = chapter(run).words.map(line => line.text).join(" ");
+  const verdict = chapter(run).words;
+  expect(verdict[0]?.onStage).toEqual([me, 6]);
+  expect(verdict[1]?.onStage).toEqual([me, 9, 6]);
+  expect(verdict[1]?.poses[9]).toBe("hop");
+  expect(verdict[3]?.poses).toEqual({ [me]: "sink", 9: "sink" });
+  expect(verdict[4]?.onStage).toEqual([me, 9]);
+  const lines = verdict.map(line => line.text).join(" ");
   expect(lines).toContain("winner");
   expect(lines).toContain("signed my son yesterday");
   expect(lines).toContain("I owe you");
@@ -106,7 +112,7 @@ it("records Kit’s winning touchdown and pays back the favour on the market ret
   expect(prepareDrive(run, 0).teams[0].rerolls).toBe(0);
   run.results.push(blank);
   expect(prepareDrive(run, 0).teams[0].rerolls).toBe(1);
-  expect(chapter(run).words.some(line => line.speaker === 9)).toBe(true);
+  expect(chapter(run).words.filter(line => line.onStage.includes(9)).map(line => line.speaker)).toEqual([9]);
 });
 
 it.each([[0, 0], [1, 1]] as const)("gives no Kit reward for team %i player %i", (team, player) => {
@@ -136,12 +142,13 @@ function checkSpeakers(run: Career, face: number, seen: Set<number>) {
   const scene = chapter(run);
   const groups = scene.words.filter(({ place }, i) => place !== scene.words[i - 1]?.place);
   expect(groups.length).toBeLessThanOrEqual(2);
-  for (const { speaker, place, cast } of scene.words) {
+  for (const { speaker, place, cast, onStage } of scene.words) {
     expect(cast).toEqual(groups.find(group => group.place === place)?.cast);
     expect(cast.length).toBeLessThanOrEqual(3);
     expect(new Set(cast).size).toBe(cast.length);
     expect([cast[0], cast.at(-1)]).toContain(me);
-    expect(cast).toContain(speaker);
+    expect(onStage).toContain(speaker);
+    expect([onStage[0], onStage.at(-1)]).toContain(me);
     seen.add(speaker === me ? face : speaker);
   }
 }
