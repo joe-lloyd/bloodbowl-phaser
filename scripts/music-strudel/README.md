@@ -53,3 +53,29 @@ generations of scripts, so it has its own three:
   rides.
 - `ironsong.py` writes `iron-drive.js`: one lane per part, on the Overtime
   pack's `iron_` sounds, and the `overtime.stage(...)` mix.
+
+## From Strudel to the game
+
+The Strudel songs are the source of the game's music. These scripts render
+them and encode the MP3s in `public/assets/sounds/`:
+
+```sh
+heavy browser node scripts/music-strudel/bounce.mjs --desk <strudel-desk checkout> \
+  --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive \
+  --out /tmp/stems
+python stems.py /tmp/stems ../../public/assets/sounds "ssh hasaki"
+python vcsl.py ../../music/strudel/audio
+```
+
+- `bounce.mjs` builds the Overtime pack and a bounce page from the Strudel Desk
+  checkout, then serves them with this folder's songs. It opens the page in
+  Chromium and renders each song once per layer: menu, drive and final. It
+  replaces the song's `SCENES` table so only that layer sounds. It plays the
+  last 8 bars first, so reverb and echo tails wrap into the start and the stem
+  loops cleanly. It trims the mix's limiter and EQ delay, so beats land on the
+  grid as the composer's stems did. `--stems song` renders the full mix.
+- `stems.py` scales each render to the loudness of the MP3 it replaces and
+  encodes it with LAME through ffmpeg, on hasaki in the command above.
+- `vcsl.py` fetches the didgeridoo and ocean drum recordings from the
+  Versilian Community Sample Library (CC0), trims them and adds them to the
+  sample map.

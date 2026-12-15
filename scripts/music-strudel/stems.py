@@ -1,0 +1,57 @@
+"""Turn bounced Strudel stems into the game's MP3s at the loudness that ships now.
+
+    python stems.py <bounce folder> <game sounds folder> "ssh hasaki"
+
+Reads <song>-<stem>.wav from bounce.mjs, scales each stem to the RMS of the
+MP3 it replaces, and encodes it with LAME VBR quality 4 through ffmpeg, run
+behind the given command prefix. ffmpeg writes to a file, not a pipe, so the
+MP3 keeps the Xing and LAME header that holds its length and gapless padding. Iron Drive keeps its own file names.
+"""
+
+import io
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+SONGS = ["cathedral-end", "pinball-wizardry", "mirage-engine", "red-card-requiem", "iron-drive"]
+NAMES = {"menu": "menu", "drive": "drive", "final": "pressure"}
+IRON = {"menu": "lanterns-layered", "drive": "rush-layered", "final": "overtime-layered"}
+FFMPEG = 'f=$(mktemp --suffix .mp3) && ffmpeg -hide_banner -loglevel error -y -f wav -i pipe:0 -codec:a libmp3lame -q:a 4 "$f" && cat "$f"; rm -f "$f"'
+
+
+def rms(audio):
+    return float(np.sqrt(np.mean(audio ** 2)))
+
+
+def encode(audio, prefix):
+    wav = io.BytesIO()
+    sf.write(wav, audio.astype("float32"), 44100, format="WAV", subtype="FLOAT")
+    run = subprocess.run([*shlex.split(prefix), FFMPEG] if prefix else ["sh", "-c", FFMPEG], input=wav.getvalue(), capture_output=True, check=True)
+    return run.stdout
+
+
+def main():
+    bounces, game = Path(sys.argv[1]), Path(sys.argv[2])
+    prefix = sys.argv[3] if len(sys.argv) > 3 else ""
+    for song in SONGS:
+        for stem, name in (IRON if song == "iron-drive" else NAMES).items():
+            target = game / song / f"{name}.mp3"
+            audio, rate = sf.read(bounces / f"{song}-{stem}.wav")
+            if rate != 44100:
+                raise SystemExit(f"{song}-{stem} is {rate} Hz")
+            reference, _ = sf.read(target)
+            gain = rms(reference) / rms(audio)
+            scaled = audio * gain
+            peak = float(np.max(np.abs(scaled)))
+            if peak > 0.98:
+                raise SystemExit(f"{song}-{stem} would peak at {peak:.2f} after a {20 * np.log10(gain):+.1f} dB match")
+            target.write_bytes(encode(scaled, prefix))
+            print(f"{target.relative_to(game)} {20 * np.log10(gain):+.1f} dB peak {peak:.2f}")
+
+
+if __name__ == "__main__":
+    main()
