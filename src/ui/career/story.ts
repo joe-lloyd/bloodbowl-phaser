@@ -209,11 +209,6 @@ export function chapter(run: Career) {
   return entry([trial, shirts, delivery, market, reply, lights, breakTime, credits], run.results.length)(run);
 }
 
-export function voiceFile(face: number, words: string) {
-  const cue = words.toLowerCase().replaceAll(/[’‘]/g, "").split(/[^a-z0-9]+/).filter(Boolean).slice(0, 5).join("-");
-  return "/career/voice/" + String(face) + "-" + cue + ".mp3";
-}
-
 export function castAt(scene: Scene, page: number, hero: number) {
   const location = (i: number) => entry(scene.words, i)[2] ?? scene.place;
   const place = location(page);
