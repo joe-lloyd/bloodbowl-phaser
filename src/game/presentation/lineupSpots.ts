@@ -41,5 +41,6 @@ const SKRYRE_SPOTS = [
 export function lineupSpots(model: string | undefined) {
   if (model?.startsWith("clan_moulder_")) return MOULDER_SPOTS;
   if (model?.startsWith("clan_skryre_")) return SKRYRE_SPOTS;
+  if (model?.startsWith("ulric_") && model !== "ulric_priest") return MORDKIN_SPOTS;
   return model?.startsWith("clan_mordkin_") ? MORDKIN_SPOTS : LINEUP_SPOTS;
 }
