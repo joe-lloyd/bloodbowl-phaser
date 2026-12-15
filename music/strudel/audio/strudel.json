@@ -26,5 +26,24 @@
  ],
  "chirp168": [
   "chirp168/chirp168.c8405e.flac"
+ ],
+ "didge": {
+  "c#2": [
+   "didge/didge.b14401.flac",
+   "didge/didge.cc4328.flac"
+  ]
+ },
+ "didge_toot": [
+  "didge_toot/didge_toot.2ce467.flac"
+ ],
+ "didge_bark": [
+  "didge_bark/didge_bark.35af33.flac",
+  "didge_bark/didge_bark.0367f5.flac"
+ ],
+ "didge_tap": [
+  "didge_tap/didge_tap.d6f4f2.flac"
+ ],
+ "ocean": [
+  "ocean/ocean.13aae2.flac"
  ]
 }

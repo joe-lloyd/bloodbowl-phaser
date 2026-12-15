@@ -225,7 +225,7 @@ pad: note(part({
   X: 'C',
 })).s("ot_pad").gain(level(0.1754)).pan(0.573).orbit(BUS.clean).postgain(1)
 
-marimba: note(part({
+steelpan: note(part({
   A: "<[e5 g4 f#5 g4] [g5 e5 c#5 ~, ~ ~ ~ b4] [c#5 f#4 e5 a4] [f#5 ~ b4 g4, ~ e5 ~ ~]>",
   C: `<
     [b5@3 f#5@2 ~ d5@2, b4@2 ~ f#4 ~ ~ d4 ~, ~ ~ g5@2 e5@3 b4, ~ ~ g4 ~ e4@2 ~ b3]
@@ -269,7 +269,7 @@ marimba: note(part({
     [d5@3 b3@2 g3@2 ~, d4 [c#4,c#5] [a3,a4] f#4, ~ ~ ~ f#3]
   >`,
   X: 'F',
-})).s("ot_marimba").gain(level(0.86, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).layer((x) => x.orbit(BUS.guest), (x) => x.orbit(BUS.clean).mul(gain(0.186))).postgain(1)
+})).s("ot_steelpan").gain(level(1.9, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).layer((x) => x.orbit(BUS.guest), (x) => x.orbit(BUS.clean).mul(gain(0.186))).postgain(1)
 
 rhodes: note(part({
   M2: "<[e4 g3 f#4 g3] [g4 e4 c#4@2, ~ ~ ~ b3] [c#4 f#3 e4 a3] [f#4@2 b3 g3, ~ e4 ~ ~]>",
@@ -604,5 +604,10 @@ air: s(part({
   F: 'A',
   X: 'I',
 })).gain(level(1.438)).fmap(byDrum({subdrop: 1.98, swell168: 1})).pan(0.463).orbit(BUS.air).postgain(1)
+
+waves: s(part({
+  A: "<ocean ~ ~ ~>",
+  G: "<ocean ~ ~ ~>",
+})).gain(1.6).orbit(BUS.air).postgain(1)
 
 scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))

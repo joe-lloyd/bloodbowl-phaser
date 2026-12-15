@@ -11,6 +11,35 @@ The five game songs as Strudel code. Open this folder in Strudel Desk, or run
 | `cathedral-end.js` | 132 | 64 | Take 6 |
 | `iron-drive.js` | 150 | 48 | Iron Drive's scripts, captured note by note |
 
+## Pitches
+
+Each song belongs to a pitch, and plays when a match is on it. Each has one
+instrument that marks the pitch:
+
+| Song | Pitch | Instrument | Lanes |
+| --- | --- | --- | --- |
+| `cathedral-end.js` | Graves, the stadium's crypt ground | Theremin | `theremin` |
+| `pinball-wizardry.js` | Beach | Steel pan, plus ocean-drum waves | `steelpan`, `waves` |
+| `mirage-engine.js` | Market, Gutter Bowl's street | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
+| `iron-drive.js` | Sewer, Gutter Bowl's sewer | Didgeridoo | `didge`, `didgeBeat` |
+| `red-card-requiem.js` | Deathbowl | Carnyx, an Iron Age war horn | `carnyx`, `call` |
+
+- The theremin, steel pan, hurdy-gurdy and carnyx are synthesizers in the
+  Overtime pack: `ot_theremin`, `ot_steelpan`, `ot_gurdy` and `ot_carnyx`.
+- `legato(...)` in `cathedral-end.js` slides each theremin note in from the
+  note before it, when the two touch.
+- `ot_gurdy` plays the melody strings with `n(0)`, the drone strings with
+  `n(1)` and the buzzing trompette with `n(2)`.
+- `ot_carnyx` with `n(1)` plays an octave down. With `accent`, held notes
+  howl downward at the end.
+- `ot_steelpan` rolls any note longer than 0.45 s, the way pan players hold a
+  note.
+- The didgeridoo and the ocean drum are recordings from the Versilian
+  Community Sample Library, which is CC0. `scripts/music-strudel/vcsl.py`
+  fetches and trims them into `audio/`.
+
+## Where the notes come from
+
 The notes come from the Python composer that rendered the game's MP3s. Each
 note in the four Overtime songs was checked against the stems that take
 rendered. Iron Drive's notes were recorded from the scripts that made it, and
@@ -89,3 +118,9 @@ automation. Three layers, one per game scene, each get a room and saturation.
 playback, so the first pass through the song doesn't stutter.
 
 `scripts/music-strudel/README.md` explains how these files were generated.
+
+## Game stems
+
+`scripts/music-strudel/bounce.mjs` renders a song offline with Strudel and the
+Overtime pack, one game layer at a time, and `stems.py` turns those renders
+into the game's MP3s. `scripts/music-strudel/README.md` has the commands.

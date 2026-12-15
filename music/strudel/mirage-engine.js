@@ -24,6 +24,8 @@ const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[val
 
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
 const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
+const midiOf = (value) => (typeof value === 'number' ? value : noteToMidi(value))
+const bowing = (value) => ({...value, n: midiOf(value.note) <= 49 ? 2 : 0})
 
 const BUS = {chip: 101, clean: 102, guest: 103, pulse: 104, guitar: 105, bass: 106, kit: 107, cym: 108, lead: 109, blast: 110, edge: 111, scream: 112, air: 113, feature: 114}
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
@@ -179,7 +181,7 @@ scream: note(part({
   F: "<[f7 ~ ~ f7 ~ c#7 ~ ~] [~ ~ ~ ~ ~ a6 ~ ~] [~ ~ ~ c#7 ~ ~ ~ ~] [f6 ~ ~ f6 ~ f#6 ~ ~]>",
 })).s("ot_prism").glide(-7).accent(1).gain(level(1.188, {L: 0.1, R: 0.45})).pan(0.638).orbit(BUS.scream).postgain(1)
 
-sitar: note(part({
+gurdy: note(part({
   I: "<~ [~ ~ ~ f#4@2 ~ ~ f4, ~ f4, ~ ~ ~ ~ ~ d4@3] ~ [~ ~ ~ f4@2 ~ c#4@2, ~ d4]>",
   G: `<
     [c#5*2, ~ ~ ~ d5@2 ~ g#4@2]
@@ -229,7 +231,22 @@ sitar: note(part({
     [f4@3 ~ g#4@2 ~ d4, ~ ~ d4@2 ~ f#4@2 ~, ~ ~ ~ f4@2 ~ f4@2]
   >`,
   X: 'F',
-})).s("ot_guest2").gain(level(1.117, {G: 1.55, H: 0.7, S: 1.55, V: 1.25, W: 1.4})).pan(0.467).orbit(BUS.guest).postgain(1)
+})).withValue(bowing).s("ot_gurdy").gain(level(0.8, {G: 1.55, H: 0.7, S: 1.55, V: 1.25, W: 1.4})).pan(0.467).orbit(BUS.guest).postgain(1)
+
+drone: note(part({
+  I: "c#3/4",
+  G: "c#3/4",
+  S: "c#3/4",
+  W: "c#3/4",
+  W2: "c#3/4",
+  W3: "c#3/4",
+})).s("ot_gurdy").n(1).gain(level(0.42, {W: 0.8, W2: 1, W3: 1.25})).pan(0.5).orbit(BUS.guest).postgain(1)
+
+chien: note(part({
+  W: "<[c#3 ~ c#3 ~] [c#3 ~ c#3 ~] [c#3 ~ c#3 ~] [c#3 c#3 c#3 c#3]>",
+  W2: "<[c#3 c#3 c#3 c#3] [c#3 c#3 c#3 c#3] [c#3 c#3 c#3 c#3] [c#3*8]>",
+  W3: "<[c#3*8] [c#3*8] [c#3*8] [c#3*16]>",
+})).s("ot_gurdy").n(2).accent("<[1 0 0 0 1 0 0 0]>").gain(level(0.5, {W2: 0.65, W3: 0.8})).pan(0.52).orbit(BUS.guest).postgain(1)
 
 clean: note(part({
   I: `<

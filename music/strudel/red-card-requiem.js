@@ -24,6 +24,7 @@ const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[val
 
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
 const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
+const only = (names) => arrange(...FORM.map((name) => [4, pure(names.includes(name) ? 1 : 0)]))
 
 const BUS = {chip: 101, clean: 102, guest: 103, pulse: 104, guitar: 105, bass: 106, kit: 107, cym: 108, lead: 109, blast: 110, edge: 111, scream: 112, air: 113, feature: 114}
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
@@ -207,7 +208,7 @@ scream: note(part({
   F: 'H',
 })).s("ot_voice").n(0).glide(-7).accent(1).gain(level(1.188)).pan(0.638).orbit(BUS.scream).postgain(1)
 
-violin: note(part({
+carnyx: note(part({
   I: "<~ [c5@2 bb4@2 a4 g4 f4@2] ~ [e5@3 c5 a4@2 g4 a4]>",
   A: "<~ [~ ~ ~ ~ a4 g4 f4@2] ~ [~ ~ ~ ~ a4@2 g4 a4]>",
   V: "<[a4@2 d5 e5 f5@2 e5 d5] [c5@2 bb4@2 a4 g4 f4@2] [f4 a4@2 c5 d5@2 f5 g5] [e5@3 c5 a4@2 g4 a4]>",
@@ -220,7 +221,14 @@ violin: note(part({
   D: "<[a4 f5] [c5 ~ ~ f4, ~ bb4 ~ ~] [~ a4@2 ~ d5@2 ~ ~] [e5 a4]>",
   F: "<[~ ~ ~ ~ a5@3 g5] [~ ~ c5 e5] [~ ~ ~ ~ d5 c5 a4 c5] [~ ~ e5 db5]>",
   X: 'F',
-})).s("ot_guest0").gain(level(1.754, {A: 0.6, C: 0.6, D: 0.25, F: 0.6, H: 0.45, I: 0.6, W: 0.6, X: 0.6})).pan(0.561).orbit(BUS.guest).postgain(1)
+})).s("ot_carnyx").n(1).accent(only(['B', 'B2', 'T', 'H', 'D', 'D2', 'F', 'X'])).gain(level(2.48, {A: 0.6, C: 0.6, D: 0.25, F: 0.6, H: 0.45, I: 0.6, W: 0.6, X: 0.6})).pan(0.561).orbit(BUS.guest).postgain(1)
+
+call: note(part({
+  I: "<d3 ~ a2 ~>",
+  G: "<d3 ~ ~ ~>",
+  D: "<d2 ~ ~ ~>",
+  D2: "<d2 ~ bb1 ~>",
+})).s("ot_carnyx").accent(1).gain(level(1.25, {D: 1.15, D2: 1.15})).pan(0.5).orbit(BUS.guest).postgain(1)
 
 clean: note(part({
   I: `<
