@@ -11,6 +11,9 @@ import { listenForCalls } from "../../src/ui/career/pitchCalls";
 import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
+import { heroLook } from "../../src/ui/career/hero";
+import { appearanceOf } from "../../src/game/names/playerIdentity";
+import { artPositionOf, modelFor } from "../../src/game/presentation/playerArt";
 import { pitchLines } from "../../src/ui/career/pitchLines";
 import { chapter, castAt, people } from "../../src/ui/career/story";
 
@@ -116,9 +119,10 @@ function checkSpeakers(run: Career, face: number, seen: Set<number>) {
 it("shows the speaker for each story branch and has art for every call", () => {
   const portraits = new Set(readdirSync("public/career"));
   const seen = new Set<number>();
-  for (const [face, origin] of origins.entries()) {
+  for (const origin of origins) {
     for (const pair of outcomes) {
       const run = { ...start(0), origin };
+      const { face } = heroLook(run);
       for (const result of [...pair, ...pair, ...pair, ...pair]) {
         checkSpeakers(run, face, seen);
         run.results.push(result);
@@ -128,6 +132,41 @@ it("shows the speaker for each story branch and has art for every call", () => {
   expect(seen.size).toBe(origins.length + people.length);
   for (const [actor] of Object.values(pitchLines)) expect(seen.has(actor)).toBe(true);
   for (const actor of seen) expect(portraits.has("actor" + String(actor) + ".webp")).toBe(true);
+});
+
+it("keeps all five original portraits for saves without a gender", () => {
+  for (const [face, origin] of origins.entries()) {
+    expect(heroLook({ origin }).face).toBe(face);
+  }
+});
+
+it("gives each starting player a distinct portrait and matching match art without changing the rules", () => {
+  const portraits = new Set<number>();
+  for (const origin of origins) {
+    const run = { ...start(0), origin };
+    const original = fixtureValue(prepareDrive(run, 0).teams[0].players[0]);
+    for (const [gender, body] of [["Male", "m"], ["Female", "f"]] as const) {
+      const hero = { ...run, gender };
+      const { face } = heroLook(hero);
+      portraits.add(face);
+      expect(readdirSync("public/career")).toContain("actor" + String(face) + ".webp");
+      const player = fixtureValue(prepareDrive(hero, 0).teams[0].players[0]);
+      const roster = fixtureValue(player.artRoster);
+      const model = modelFor(roster, artPositionOf(player));
+      expect(appearanceOf(player, roster)?.["body"]).toBe(body);
+      expect(readdirSync("public/sprites/bloodbowl/" + model + "/layered")).toContain(body);
+      expect(player).toMatchObject({ stats: original.stats, skills: original.skills, positionName: original.positionName });
+    }
+  }
+  expect(portraits.size).toBe(10);
+});
+
+it("keeps a male orc’s choice off Ash and temporary replacements", () => {
+  const hero = { ...start(5), gender: "Male" as const };
+  expect(prepareDrive(hero, 0).teams[0].players[0]?.appearance?.["body"]).toBe("m");
+  expect(prepareDrive(hero, 1).teams[0].players[0]?.appearance?.["body"]).toBe("f");
+  hero.results[4] = { ...blank, hurt: [1] };
+  expect(prepareDrive(hero, 0).teams[0].players[0]?.appearance).toBeUndefined();
 });
 
 it("uses the female orc lineman for the Orc origin and Ash on a mixed team", () => {

@@ -1,6 +1,6 @@
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { layeredArt } from "../../../game/presentation/layered/layeredModels";
-import { modelFor } from "../../../game/presentation/playerArt";
+import { artPositionOf, modelFor } from "../../../game/presentation/playerArt";
 import type { PlayerAppearance } from "../../../types/Player";
 import { PlayerStatus } from "../../../types/Player";
 import { playerValue, type Team } from "../../../types/Team";
@@ -26,7 +26,7 @@ export function lineupPicks(team: Team): LineupPick[] {
   return [...fit]
     .sort((a, b) => playerValue(b) - playerValue(a))
     .map((player) => ({
-      model: modelFor(player.artRoster ?? team.rosterName, player.positionName),
+      model: modelFor(player.artRoster ?? team.rosterName, artPositionOf(player)),
       appearance: appearanceOf(player, player.artRoster ?? team.rosterName),
     }))
     .filter((pick) => layeredArt(pick.model) !== undefined)

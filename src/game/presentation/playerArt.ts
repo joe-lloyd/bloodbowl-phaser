@@ -1,3 +1,4 @@
+import type { Player } from "../../types/Player";
 import type { DODGE_CLIPS } from "../../boundary/layeredArt";
 import type Phaser from "phaser";
 import manifest from "./spriteManifest.json";
@@ -31,6 +32,10 @@ const POSITIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 
 const FALLBACK_MODEL = "human_lineman";
+
+export function artPositionOf(player: Pick<Player, "artPosition" | "positionName">) {
+  return player.artPosition ?? player.positionName;
+}
 
 export function modelFor(rosterName: string, positionName: string): string {
   const model = POSITIONS[rosterName]?.[positionName];

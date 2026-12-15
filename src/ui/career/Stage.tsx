@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { origins, type Career } from "../../boundary/career";
+import { heroLook } from "./hero";
+import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
@@ -43,7 +44,7 @@ interface Props {
 
 export function Stage({ scene, run, page, turn, report }: Props) {
   const [who, text, place = scene.place] = entry(scene.words, page);
-  const hero = origins.indexOf(run.origin);
+  const hero = heroLook(run).face;
   const face = who === -1 ? hero : who;
   const cast = castAt(scene, page, hero);
   const name = who === -1 ? run.name : entry(people, who - 5);

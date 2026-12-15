@@ -12,7 +12,7 @@ import {
   preloadVenue,
   type VenueBackdrop,
 } from "../game/elements/venue/backdrop";
-import { modelFor, preloadPlayerArt } from "../game/presentation/playerArt";
+import { artPositionOf, modelFor, preloadPlayerArt } from "../game/presentation/playerArt";
 import { preloadLooks } from "../game/presentation/layered/lookTextures";
 import { appearanceOf } from "../game/names/playerIdentity";
 import { type Team, type TeamColors } from "../types/Team";
@@ -222,7 +222,7 @@ export class GameScene extends Phaser.Scene {
     const players = this.teams.flatMap((team) =>
       team.players.map((player) => ({
         rosterName: player.artRoster ?? team.rosterName,
-        positionName: player.positionName,
+        positionName: artPositionOf(player),
         player,
         colors: this.kitOf(team.id),
       }))

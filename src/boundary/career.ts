@@ -22,6 +22,7 @@ const schema = z.object({
   name: z.string().min(1),
   club: z.string().min(1),
   origin: z.enum(origins),
+  gender: z.enum(["Male", "Female"]).optional(),
   talent: z.enum(talents),
   crew: z.enum([...Object.values(RosterName), ...SECRET_ROSTER_NAMES]),
   results: z.array(result).max(7),

@@ -10,6 +10,7 @@ import {
   facingForStep,
   frameName,
   modelArt,
+  artPositionOf,
   modelFor,
   textureKey,
 } from "../presentation/playerArt";
@@ -91,7 +92,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.player = player;
     this.look = look;
     this.facing = look.facing;
-    this.model = modelFor(look.rosterName, player.positionName);
+    this.model = modelFor(look.rosterName, artPositionOf(player));
     this.rings = playerRings(scene);
     const {
       shadow,

@@ -1,6 +1,7 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
-import { createPlayer, PositionKeyWord } from "../../types/Player";
+import { heroLook } from "./hero";
+import { createPlayer, type Player, PositionKeyWord } from "../../types/Player";
 import { createTeam, type Team, RosterName as R } from "../../types/Team";
 
 export function entry<T>(items: readonly T[], index: number): T {
@@ -9,7 +10,8 @@ export function entry<T>(items: readonly T[], index: number): T {
   return item;
 }
 
-type Signing = readonly [string, R, (string | undefined)?, "journeyman"?];
+type Look = Pick<Player, "appearance" | "artPosition" | "playerKind">;
+type Signing = readonly [string, R, (string | undefined)?, Look?];
 
 const heroes: Record<Career["origin"], R> = {
   Human: R.HUMAN, Orc: R.ORC, Elf: R.ELVEN_UNION,
@@ -35,13 +37,16 @@ function sign(team: Team, pick: Signing, number: number) {
   const player = createPlayer(structuredClone(recruit(roster, position)), team.id, number, name);
   player.artRoster = roster;
   if (roster === R.ORC && number % 2 === 1) player.appearance = { body: "f" };
-  if (pick[3]) player.playerKind = pick[3];
+  Object.assign(player, pick[3]);
   team.players.push(player);
 }
 
 function starters(run: Career, choice: number): Signing[] {
   const { results, crew } = run;
-  const hero: Signing = [run.name, heroes[run.origin]];
+  const hero: Signing = [run.name, heroes[run.origin], undefined, {
+    appearance: { body: heroLook(run).body },
+    ...(run.origin === "Chaos cultist" && { artPosition: "Chaos Chosen" }),
+  }];
   if (results.length === 0) return [hero, kit, ["Brass", R.HUMAN]];
   const big = (results[1]?.choice ?? choice) === 1;
   const retired = results.length === 6 || (results.length === 5 && choice === 1);
@@ -56,7 +61,7 @@ function replace(run: Career, pick: Signing, number: number): Signing {
   const deaths = regular.flatMap((r) => r.dead).filter((d) => d.number === number);
   const last = history.at(-1);
   if (last?.hurt.includes(number) && !last.standIns?.includes(number))
-    return [`Stand-in ${String(number)}`, run.crew, undefined, "journeyman"];
+    return [`Stand-in ${String(number)}`, run.crew, undefined, { playerKind: "journeyman" }];
   if (deaths.length > 0) return [`Local ${String(number)}.${String(deaths.length)}`, run.crew];
   return pick;
 }
