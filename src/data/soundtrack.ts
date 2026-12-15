@@ -51,7 +51,7 @@ const tracks = {
   },
   "negative-voltage": {
     bars: 80,
-    waveform: "pigmmnntptrpqxwturvttystrswultuvwuvuwvutvwstqrwrrqvrrqsxgh77ck8gngneomrduqrqttwurwtwyhquvtwuwutvtuuwqusprtnouurvrzftuwwvvvtuvuwuwvvwwwvspsoll6h5",
+    waveform: "slkonoquqsqprwuttqwttxrssswvmvuvwtwtvuttvwmtpqtqrqvtstsylopmqsqsrntottwlwrsrtsvtqutvznuuutvtvututwuvrtsrrqsoturssyjtuvwvwutuutwuvvvvwxxurtpmoenf",
   },
 };
 

@@ -73,10 +73,19 @@ Mirage Engine. The higher `chikari` and lower `lowSitar` parts use
 `negative-voltage.js` is an 80-bar electronic bonus track at 128 BPM.
 The entire sound bank comes from oscillators and noise, including the
 drums. `overtime.stage` handles distortion, stereo delay and layer levels.
-The only Overtime event in the score is `ot_scene`, which switches mixes.
+The `ot_scene` event switches mixes and schedules gain changes. It runs once
+every four bars so the stutters and fades can span the whole section.
 
 - Edit `hook`, `answer` and `teeth` to change the bass and lead riffs.
 - `bars(...)` cycles through one, two or four bars in a section.
+- `horizon` and `vertigo` sustain the turbine, vowel drone and rising
+  octave layers for up to four bars. The `swell` points control their level
+  in beats. Both drones come forward in the break at 1:00.
+- `holes` lists the beats within each section where the original parts cut
+  out. The new effects keep playing through these gaps. `stutters` sends
+  short pieces of the riff and drums through twelve accelerating echoes.
+- `steel`, `mutter`, `moths` and `bends` trigger the metallic impacts,
+  growls, digital chirps, pitch sweeps and tape stops.
 - The `splinters` lane chops and repitches percussion. The `rupture`
   lane plays fragments of the bass and lead in reverse and forward at
   changing speeds.

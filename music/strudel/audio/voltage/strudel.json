@@ -97,5 +97,29 @@
   "f5": [
    "relay-77.flac"
   ]
- }
+ },
+ "nvturbine": [
+  "turbine.flac"
+ ],
+ "nvthroat": [
+  "throat.flac"
+ ],
+ "nvspiral": [
+  "spiral.flac"
+ ],
+ "nvkeel": [
+  "keel.flac"
+ ],
+ "nvgulp": [
+  "gulp.flac"
+ ],
+ "nvswarm": [
+  "swarm.flac"
+ ],
+ "nvbrake": [
+  "brake.flac"
+ ],
+ "nvlaser": [
+  "laser.flac"
+ ]
 }
