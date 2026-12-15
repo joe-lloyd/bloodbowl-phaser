@@ -1,3 +1,4 @@
+import { whenEngineQuiet } from "../../core/GameFlowManager";
 import { kickoffTurnOf } from "../../kickoff/kickRecord";
 import { opponentsOf, teammatesOf } from "../../seating";
 import { isOwnActor } from "./players";
@@ -415,7 +416,7 @@ function isStillActing(
   );
 }
 
-export function stoppedShort(
+function stoppedShort(
   c: GameplayInteractionController,
   playerId: string,
   end: Square
@@ -429,14 +430,14 @@ export function stoppedShort(
   );
 }
 
-export function afterMove(c: GameplayInteractionController, playerId: string): void {
+export function afterMove(c: GameplayInteractionController, playerId: string, remaining: RouteStep[] = []): void {
   if (!isStillActing(c, playerId)) {
     if (c.selectedPlayerId === playerId) c.deselectPlayer();
     return;
   }
   c.hasMovedInAction = true;
   c.eventBus.emit(GameEventNames.PlayerMovedInAction, { playerId });
-  c.clearWaypoints();
+  c.waypoints = remaining;
   if (!c.routeHeld) c.pitch.clearPath();
 
   refreshPlayerVisualization(c, playerId);
@@ -468,22 +469,38 @@ async function takeLeg(c: GameplayInteractionController, player: Player, leg: Pl
   return path !== null;
 }
 
-export async function walkRoute(c: GameplayInteractionController, playerId: string, route: RouteStep[]): Promise<boolean> {
+async function settleLeg(c: GameplayInteractionController, playerId: string, leg: PlannedLeg) {
+  const decisions = c.gameService.getDecisionService();
+  const paused = decisions.pending() !== null;
+  while (decisions.pending()) {
+    if (!(await decisions.whenClosed())) return "stopped";
+    await whenEngineQuiet();
+  }
+  await c.scene.playerSettled?.(playerId);
+  const end = leg.path.at(-1);
+  if (!end || stoppedShort(c, playerId, end)) return "stopped";
+  if (!paused) return "complete";
+  const state = c.gameService.getState();
+  if (state.activePlayer?.id !== playerId || c.gameService.isTurnoverInProgress()) return "stopped";
+  return "paused";
+}
+
+type WalkResult = "cancelled" | "stopped" | "complete" | { remaining: RouteStep[] };
+
+export async function walkRoute(c: GameplayInteractionController, playerId: string, route: RouteStep[]): Promise<WalkResult> {
   let rest = route;
-  let walked = false;
   while (rest.length > 0) {
     const player = c.gameService.getPlayerById(playerId);
-    if (!player?.gridPosition) break;
+    if (!player?.gridPosition) return "stopped";
     const [leg] = planLegs(c, player, rest);
-    if (!leg) break;
-    if (!(await takeLeg(c, player, leg))) break;
-    walked = true;
-    await c.scene.playerSettled?.(playerId);
-    const end = leg.path.at(-1);
-    if (end === undefined || stoppedShort(c, playerId, end)) break;
+    if (!leg) return "stopped";
+    if (!(await takeLeg(c, player, leg))) return rest === route ? "cancelled" : "stopped";
+    const result = await settleLeg(c, playerId, leg);
+    if (result === "stopped") return result;
     rest = rest.slice(leg.path.length);
+    if (result === "paused") return { remaining: rest };
   }
-  return walked;
+  return "complete";
 }
 
 export function refreshPlayerVisualization(

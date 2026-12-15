@@ -22,8 +22,8 @@ import { handoffTargetRefusalReason } from "../../rules/handoff";
 import { isThrowTeammateInRange } from "../../rules/throwTeammate";
 import { planProblem, publishPlan } from "./planSummary";
 import { cancelAction } from "./actionModes";
-import { previewSquare } from "./previews";
-import { afterMove, paintPlannedRoute, refreshPlayerVisualization, stoppedShort, walkRoute } from "./routes";
+import { previewAim, previewSquare } from "./previews";
+import { afterMove, paintPlannedRoute, refreshPlayerVisualization, walkRoute } from "./routes";
 import { adjacentTo } from "./squares";
 import { FINISHERS, type SquareClick } from "./stepClicks";
 
@@ -134,12 +134,18 @@ function risesFirst(c: GameplayInteractionController, playerId: string): boolean
   return c.gameService.getPlayerById(playerId)?.status === PlayerStatus.PRONE;
 }
 
-async function walkPlanned(c: GameplayInteractionController, playerId: string, route: RouteStep[]): Promise<boolean> {
+interface RunningPlan {
+  playerId: string;
+  route: RouteStep[];
+  finish: PlanFinish | null;
+}
+
+async function walkPlanned(c: GameplayInteractionController, { playerId, route, finish }: RunningPlan): Promise<boolean> {
   c.isBusy = true;
   paintPlannedRoute(c, playerId, route);
   c.clearWaypoints();
   c.clearRollPreviews();
-  let walked: boolean;
+  let walked: Awaited<ReturnType<typeof walkRoute>>;
   try {
     walked = await walkRoute(c, playerId, route);
   } catch (error) {
@@ -150,15 +156,29 @@ async function walkPlanned(c: GameplayInteractionController, playerId: string, r
     c.isBusy = false;
     if (!c.routeHeld) c.pitch.clearPath();
   }
-  if (!walked) {
+  if (c.selectedPlayerId !== playerId) return false;
+  return finishWalk(c, { playerId, finish }, walked);
+}
+
+function finishWalk(
+  c: GameplayInteractionController,
+  { playerId, finish }: Pick<RunningPlan, "playerId" | "finish">,
+  walked: Awaited<ReturnType<typeof walkRoute>>
+): boolean {
+  if (walked === "cancelled") {
     refreshPlayerVisualization(c, playerId);
     publishPlan(c);
     return false;
   }
-  const end = route.at(-1);
-  const reached = end !== undefined && !stoppedShort(c, playerId, end);
+  if (typeof walked === "object") {
+    c.routeHeld = false;
+    c.finish = finish;
+    afterMove(c, playerId, walked.remaining);
+    previewAim(c);
+    return false;
+  }
   afterMove(c, playerId);
-  return reached;
+  return walked === "complete";
 }
 
 function finishTarget(c: GameplayInteractionController, finish: PlanFinish): SquareClick | null {
@@ -191,11 +211,11 @@ const THROWS = new Set<FinishKind>(["pass", "handoff", "bomb", "throwTeamMate"])
 
 async function runPlan(
   c: GameplayInteractionController,
-  plan: { playerId: string; route: RouteStep[]; finish: PlanFinish | null }
+  plan: RunningPlan
 ): Promise<void> {
   const { playerId, route, finish } = plan;
   if (c.undeclared && !(await declarePlanned(c, playerId))) return;
-  if (route.length > 0 && !(await walkPlanned(c, playerId, route))) return;
+  if (route.length > 0 && !(await walkPlanned(c, plan))) return;
   if (!finish) return;
   if (risesFirst(c, playerId) && !(await standPlanned(c, playerId))) return;
   await finishPlanned(c, playerId, finish);

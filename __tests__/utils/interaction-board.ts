@@ -1,5 +1,7 @@
 import { afterEach, vi } from "vitest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import type { IGameService } from "../../src/services/interfaces/IGameService";
+import { NetworkedGameService } from "../../src/network/NetworkedGameService";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GameplayInteractionController } from "../../src/game/controllers/GameplayInteractionController";
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
@@ -42,12 +44,12 @@ function quietPitch(): InteractionPitch {
   };
 }
 
-export function board(
+function scenario(
   team1Placements: PlayerPlacement[],
   team2Placements: PlayerPlacement[],
   ballPosition?: { x: number; y: number }
 ) {
-  const game = new HeadlessGame({
+  return new HeadlessGame({
     seed: 1,
     scenario: {
       id: "action-plan-review",
@@ -65,6 +67,24 @@ export function board(
       },
     },
   });
+}
+
+export function board(...args: Parameters<typeof scenario>) {
+  const game = scenario(...args);
+  return interactionBoard(game, game.ctx.gameService);
+}
+
+export function commandBoard(...args: Parameters<typeof scenario>) {
+  const game = scenario(...args);
+  return interactionBoard(game, new NetworkedGameService({
+    inner: game.ctx.gameService,
+    dispatch: (command) => game.execute(command),
+    pendingDecision: () => game.pendingDecision(),
+    eventBus: game.ctx.eventBus,
+  }));
+}
+
+function interactionBoard(game: HeadlessGame, gameService: IGameService) {
   const controller = new GameplayInteractionController({
     scene: {
       teams: game.ctx.teams,
@@ -77,7 +97,7 @@ export function board(
       cameras: { main: { worldView: { x: 0, y: 0 }, zoom: 1 } },
       scale: { width: 800, height: 600 },
     },
-    gameService: game.ctx.gameService,
+    gameService,
     eventBus: game.ctx.eventBus,
     pitch: quietPitch(),
     movementValidator: new MovementValidator(),
