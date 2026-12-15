@@ -15,6 +15,7 @@
     "gallery": "vite -c gallery/vite.config.ts",
     "gallery:build": "vite build -c gallery/vite.config.ts",
     "studio": "pnpm --filter studio dev",
+    "career:voices": "node --import tsx scripts/career-voices/start.mjs",
     "training:build": "vite build -c training/vite.config.ts",
     "training:serve": "tsx training/server/main.ts",
     "xray:precompute": "tsx scripts/coach/xray/precompute.ts",
