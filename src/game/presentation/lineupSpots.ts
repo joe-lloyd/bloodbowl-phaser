@@ -48,11 +48,22 @@ const KHORNED_SPOTS = [
   { x: 190, foot: 114, height: 68 },
 ] as const;
 
+const NURGLED_SPOTS = [
+  { x: 110, foot: 108, height: 104 },
+  { x: 46, foot: 84, height: 70 },
+  { x: 174, foot: 84, height: 70 },
+  { x: 34, foot: 114, height: 68 },
+  { x: 76, foot: 123, height: 74 },
+  { x: 144, foot: 123, height: 74 },
+  { x: 186, foot: 114, height: 68 },
+] as const;
+
 const SPOTS_BY_PREFIX = [
   ["clan_moulder_", MOULDER_SPOTS],
   ["clan_skryre_", SKRYRE_SPOTS],
   ["khorned_", KHORNED_SPOTS],
   ["malaldae_", KHORNED_SPOTS],
+  ["nurgled_", NURGLED_SPOTS],
   ["ulric_", MORDKIN_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
 ] as const;
