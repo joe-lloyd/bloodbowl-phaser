@@ -3,23 +3,23 @@ import type { Song } from "./songs";
 const tracks = {
   "red-card-requiem": {
     bars: 64,
-    waveform: "hghjlnpqqtrssqqrqstrstqrqrrqrupqorsrwutuurrrsvqttrrrpqvtvuttvtuecebccdefqpssrqqqrumrsoote5wmzuxvvttymztxuvrwurtutrsqrpruooprsstrsuuqrsrwttuvruus",
+    waveform: "ffdefgfijjiihihhhiihiiihhhgfgjhghhihiikjkjiiklhjjihihikjllllkmm868777788jhiiihhhhjejihhhc5xoxstxuprzlurpvrtukiijljiijffjhggihhkjjikiilkjjjiliilj",
   },
   "mirage-engine": {
     bars: 64,
-    waveform: "ljkkqtuvwigggifjefrrqrsqtrrvtvsvuuwwwuvuututuponqrnnpoxwuxxvuxvyxvyxvwyxjeeihfheeoopuvuturrlqswtsvropquvvuusvvvvutvxwvvvuutuuuzwvzyvvxxywvyzvwyx",
+    waveform: "higjjiloqfbbcbbcbbhiikiilkmmjlllmmoqmmkklkmmkjhgiiiihjpmmnpoolmrnmopoonoobbcbbcbcpsutyrqwrssvyuvssototzzuttsklmkllmpqlklknkklnnlmpoomorolloonnnm",
   },
   "pinball-wizardry": {
     bars: 64,
-    waveform: "vttsvusturtprtsrttzssuutuuvkllklnklmoopnonopprqsrrqrrrpppnppoophffhdefggjdegddfffpprrqpqrrmjmllmjmovuuvvuuttxtuuwsutvwsuvvusvvrrrrrsqsszuuuutuvw",
+    waveform: "mommmilopmmomnmjmoonmmmqoowjihgfghgkkkkkihjjnnnpomkonqllkkkilkndccdabcccdbbdabbccolmmkkkkmkghihihhjpsrlporrsqnmmpoooxqponqootzwqpoonoruqpnmqqpux",
   },
   "cathedral-end": {
     bars: 64,
-    waveform: "kijknqrrseaeadbcdgssrrursrsqpuvrstsrvtssvrsrtsrqrvrtrsutvtwwvvtzvtvvtsuqthnjnnnolxusrrsvsoxqvqswvvsvrvsvtwqhttstwsssssptvqrtsqyuuwvttuwyuvywttvv",
+    waveform: "iihilmlkma7889789cljkkplplnnjlnkklmjomnnnjkknjlkkonnlmnmoorrqqqonnoonlmkheeffggfhrrtqwsztoxqtrvqwotyossqptweomnpummmmmknnlkmkkqoopqnnoppopppmlqq",
   },
   "iron-drive": {
     bars: 48,
-    waveform: "uustsqststtmststvqturrzrsqmqqktspqqhsplrqlpqmqrmrrprsnrqopqnsqosspponprrvtrurrvssuvlstqstrsvpszpmlenkjpnnmojomgnijrplmolturuvrsuqttnssquustwspuq",
+    waveform: "zxvxvuzxvxxryxvvxsyxurxtvtnsumsvqstjvulutmssnsrltupuuouuputpvtpvuqqrnsrrywsxvuxvvwypxvsuwtxyrsxqqqjqpqvuoosnuqjonntspprowwswvstvsvupwvsxzvxyssut",
   },
 };
 
