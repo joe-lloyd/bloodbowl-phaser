@@ -33,6 +33,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Bhagar",
     "Black Ark",
     "Black Dwarf",
+    "Blood Dragon",
     "Giant",
     "Hobgoblin",
   ].includes(name);
