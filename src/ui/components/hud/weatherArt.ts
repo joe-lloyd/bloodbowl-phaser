@@ -14,7 +14,7 @@ type Paint = (
   seconds: number
 ) => void;
 
-interface Atmosphere {
+export interface Atmosphere {
   light: string;
   color: string;
   count: number;
