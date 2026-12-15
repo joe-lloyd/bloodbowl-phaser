@@ -28,7 +28,18 @@ const MOULDER_SPOTS = [
   { x: 185, foot: 116, height: 46 },
 ] as const;
 
+const SKRYRE_SPOTS = [
+  { x: 45, foot: 71, height: 64 },
+  { x: 109, foot: 69, height: 64 },
+  { x: 173, foot: 71, height: 64 },
+  { x: 41, foot: 116, height: 58 },
+  { x: 87, foot: 118, height: 58 },
+  { x: 133, foot: 120, height: 58 },
+  { x: 179, foot: 122, height: 58 },
+] as const;
+
 export function lineupSpots(model: string | undefined) {
   if (model?.startsWith("clan_moulder_")) return MOULDER_SPOTS;
+  if (model?.startsWith("clan_skryre_")) return SKRYRE_SPOTS;
   return model?.startsWith("clan_mordkin_") ? MORDKIN_SPOTS : LINEUP_SPOTS;
 }

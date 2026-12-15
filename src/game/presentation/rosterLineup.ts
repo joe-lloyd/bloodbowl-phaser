@@ -43,6 +43,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Clan Mors",
     "Clan Moulder",
     "Clan Pestilens",
+    "Clan Skryre",
     "Giant",
     "Hobgoblin",
   ].includes(name);
