@@ -1,6 +1,8 @@
 import { type BallId, ballAt, mayTakeBall, placeBall } from "../rules/balls";
 import { souvenirModifier } from "../inducements/souvenirModifiers";
 import { type Player, PlayerStatus } from "@/types/Player";
+import { leavingMarker } from "../controllers/DodgeController";
+import type { DodgeStep } from "../../types/gameEvents/match";
 import { GameEventNames } from "../../types/events";
 import { PickupOperation } from "../operations/PickupOperation";
 import { BounceOperation } from "../operations/BounceOperation";
@@ -88,6 +90,7 @@ interface MoveRun {
   ballFrom: Square | null;
   ballJoinStep: number;
 
+  dodge: DodgeStep | undefined;
   shownSteps: number;
   shownFrom: Square;
 }
@@ -138,7 +141,8 @@ export async function movePlayer(
       }
     }
 
-    if (deps.dodgeController.isDodgeRequired(run.currentPos, run.opponents)) {
+    const marker = leavingMarker(run.currentPos, step, run.opponents);
+    if (marker) {
       showWalk(run);
       const dodgeCtx = dodgeDeclaredContext(run, step);
       await foldTrigger(
@@ -184,6 +188,7 @@ export async function movePlayer(
         eventBus.emit(GameEventNames.SkillTriggered, t);
       }
 
+      run.dodge = { markerId: marker.id, failed: false };
       diveIntoVacated(eventBus, {
         diverId: resolvedCtx.proneInVacated,
         opponents: run.opponents,
@@ -201,6 +206,7 @@ export async function movePlayer(
           gameService
         ))
       ) {
+        run.dodge.failed = true;
         end = fallOnDodge(run, step);
         break;
       }
@@ -312,6 +318,7 @@ function beginRoute(
     ball,
     ballFrom: ball === undefined ? null : { ...currentPos },
     ballJoinStep: 0,
+    dodge: undefined,
     shownSteps: 0,
     shownFrom: { ...currentPos },
   };
@@ -326,10 +333,12 @@ function walk(run: MoveRun, presentationId?: string) {
     from: run.shownFrom,
     to: { ...run.currentPos },
     path: steps,
+    ...(run.dodge && { dodge: run.dodge }),
     ...(carried && { ballFrom: run.shownFrom, ballPath: steps }),
     ballJoinStep: 0,
     ...(presentationId !== undefined && { presentationId }),
   };
+  run.dodge = undefined;
   run.shownSteps = run.completedPath.length;
   run.shownFrom = { ...run.currentPos };
   return piece;

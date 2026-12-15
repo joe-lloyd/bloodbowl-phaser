@@ -13,6 +13,7 @@ import {
 } from "../../../boundary/layeredArt";
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
+import { prefersReducedMotion } from "../motion";
 import { MATCH_STYLE } from "../matchStyle";
 import type { LookLayers } from "./compose";
 import { buildLookAtlas, type AtlasSheet, type LookAtlas } from "./lookAtlas";
@@ -143,11 +144,16 @@ async function loadLook(request: LookRequest, look: ResolvedLook): Promise<LookL
 
 async function buildSmooth(art: LayeredModel, request: LookRequest, look: ResolvedLook): Promise<LookAtlas<AtlasSheet>> {
   const view = request.view ?? MATCH_VIEW;
-  const layer = await loadLayer(request, look.body, "base");
+  const [layer, dodge] = await Promise.all([
+    loadLayer(request, look.body, "base"),
+    view.kind === "match" && !prefersReducedMotion()
+      ? loadLayer(request, look.body, "dodge").catch(() => undefined)
+      : undefined,
+  ]);
   if (!layer.palette) throw new Error(`${request.model} smooth art has no palette`);
   const scale = view.kind === "match" ? view.scale : 1;
   const size = view.kind === "portrait" && view.hero ? art.frame * HERO_GROWTH : art.frame;
-  const input = { layer, palette: layer.palette, names: frameNames(art, view), size, colors: request.colors, scale };
+  const input = { layer, ...(dodge && { dodge }), palette: layer.palette, names: frameNames(art, view), size, colors: request.colors, scale };
   return scale < 1 ? buildScaledSmoothAtlas(input) : buildSmoothAtlas(input);
 }
 
@@ -181,7 +187,16 @@ export function loadLookAtlas(request: LookRequest): Promise<LookAtlas<AtlasShee
 export async function smoothMatchPixels(request: PlayerLookRequest): Promise<number> {
   const art = LAYERED.get(request.model);
   if (art?.layered.palette !== SMOOTH) return 0;
-  const url = layerUrl({ ...request, view: MATCH_VIEW }, resolveLook(art, request.appearance).body, "base");
+  const body = resolveLook(art, request.appearance).body;
+  const match = { ...request, view: MATCH_VIEW };
+  const [base, dodge] = await Promise.all([
+    layerPixels(layerUrl(match, body, "base")),
+    prefersReducedMotion() ? 0 : layerPixels(layerUrl(match, body, "dodge")).catch(() => 0),
+  ]);
+  return base + dodge;
+}
+
+async function layerPixels(url: string): Promise<number> {
   let packed = packedLayers.get(url);
   if (!packed) {
     packed = fetchPackedLayer(url);
@@ -197,7 +212,7 @@ export function releaseLookAtlas(request: LookRequest): void {
   const look = resolveLook(art, request.appearance);
   atlases.delete(lookAtlasKey(request, look));
   if (request.view?.kind === "portrait") return;
-  for (const layer of [...look.layers, ...look.shades]) {
+  for (const layer of [...look.layers, ...look.shades, "dodge"]) {
     layers.delete(layerUrl(request, look.body, layer));
     packedLayers.delete(layerUrl(request, look.body, layer));
   }

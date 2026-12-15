@@ -1,4 +1,5 @@
-import { type Player, hasTackleZone } from "@/types/Player";
+import type { Player } from "@/types/Player";
+import { adjacentStanding } from "../skills";
 import type { DiceController } from "./DiceController";
 
 export interface DodgeResult {
@@ -8,37 +9,30 @@ export interface DodgeResult {
   modifiers: number;
 }
 
+export function leavingMarker(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  opponents: Player[]
+): Player | undefined {
+  const markers = adjacentStanding(from, opponents);
+  const leaving = markers.find(({ gridPosition: at }) =>
+    at && (Math.abs(to.x - at.x) > 1 || Math.abs(to.y - at.y) > 1)
+  );
+  return leaving ?? markers[0];
+}
+
 export class DodgeController {
   private diceController: DiceController;
   constructor(diceController: DiceController) {
     this.diceController = diceController;
   }
 
-  public isDodgeRequired(
-    from: { x: number; y: number },
-    opponents: Player[]
-  ): boolean {
-    for (const opponent of opponents) {
-      if (!opponent.gridPosition || !hasTackleZone(opponent)) continue;
-      const dx = Math.abs(from.x - opponent.gridPosition.x);
-      const dy = Math.abs(from.y - opponent.gridPosition.y);
-      if (dx <= 1 && dy <= 1 && !(dx === 0 && dy === 0)) return true;
-    }
-    return false;
-  }
-
   public calculateDodgeModifiers(
     to: { x: number; y: number },
     opponents: Player[]
   ): number {
-    let modifier = 0;
-    for (const opponent of opponents) {
-      if (!opponent.gridPosition || !hasTackleZone(opponent)) continue;
-      const dx = Math.abs(to.x - opponent.gridPosition.x);
-      const dy = Math.abs(to.y - opponent.gridPosition.y);
-      if (dx <= 1 && dy <= 1 && !(dx === 0 && dy === 0)) modifier -= 1;
-    }
-    return modifier;
+    const count = adjacentStanding(to, opponents).length;
+    return count === 0 ? 0 : -count;
   }
 
   public attemptDodge(

@@ -15,6 +15,7 @@ const FULL_SIZE_CELLS: CellGrid = { margin: 1, align: 1 };
 const SCALED_CELLS: CellGrid = { margin: 2, align: SCALE_STEP };
 
 export interface SmoothAtlasInput {
+  readonly dodge?: LayerData;
   readonly layer: LayerData;
   readonly palette: SmoothPalette;
   readonly names: readonly string[];
@@ -24,6 +25,7 @@ export interface SmoothAtlasInput {
 }
 
 interface Cell {
+  readonly layer: LayerData;
   readonly name: string;
   readonly rect: FrameRect;
   readonly x0: number;
@@ -50,7 +52,6 @@ export interface SmoothPlan {
   readonly heights: readonly number[];
   readonly width: number;
   readonly table: Uint8ClampedArray;
-  readonly layer: LayerData;
   readonly scale: number;
 }
 
@@ -62,14 +63,14 @@ function up(value: number, step: number): number {
   return Math.ceil(value / step) * step;
 }
 
-function cellOf(name: string, rect: FrameRect, frame: { size: number; grid: CellGrid; scale: number }): Cell {
+function cellOf(name: string, rect: FrameRect, frame: { size: number; grid: CellGrid; scale: number; layer: LayerData }): Cell {
   const [x, y, w, h] = rect;
   const { size, grid, scale } = frame;
   const x0 = Math.max(0, down(x - grid.margin, grid.align));
   const y0 = Math.max(0, down(y - grid.margin, grid.align));
   const x1 = Math.min(size, up(x + w + grid.margin, grid.align));
   const y1 = Math.min(size, up(y + h + grid.margin, grid.align));
-  return { name, rect, x0: x0 * scale, y0: y0 * scale, w: (x1 - x0) * scale, h: (y1 - y0) * scale };
+  return { name, rect, layer: frame.layer, x0: x0 * scale, y0: y0 * scale, w: (x1 - x0) * scale, h: (y1 - y0) * scale };
 }
 
 function pageWidth(cells: readonly Cell[]): number {
@@ -115,8 +116,8 @@ export function smoothColourTable(palette: SmoothPalette, colors: TeamColors): U
 
 export function paintSmoothCell(target: CellTarget, cell: Placed, plan: SmoothPlan): void {
   const [x, y, w, h, start] = cell.rect;
-  const { table, layer, scale } = plan;
-  const { planes, pixels } = layer;
+  const { table, scale } = plan;
+  const { planes, pixels } = cell.layer;
   const left = target.x + x - cell.x0 / scale;
   const top = target.y + y - cell.y0 / scale;
   for (let row = 0; row < h; row += 1) {
@@ -139,10 +140,15 @@ export function planSmoothAtlas(input: SmoothAtlasInput): SmoothPlan {
   const cells: Cell[] = [];
   for (const name of input.names) {
     const rect = input.layer.frames[name];
-    if (rect) cells.push(cellOf(name, rect, { size: input.size, grid, scale }));
+    if (rect) cells.push(cellOf(name, rect, { size: input.size, grid, scale, layer: input.layer }));
+  }
+  if (input.dodge) {
+    for (const [name, rect] of Object.entries(input.dodge.frames)) {
+      cells.push(cellOf(name, rect, { size: input.size, grid, scale, layer: input.dodge }));
+    }
   }
   const { placed, heights, width } = placeCells([...cells].sort((a, b) => b.h - a.h || b.w - a.w));
-  return { placed, heights, width, table: smoothColourTable(input.palette, input.colors), layer: input.layer, scale };
+  return { placed, heights, width, table: smoothColourTable(input.palette, input.colors), scale };
 }
 
 export function atlasFrames(plan: SmoothPlan): LookAtlas["frames"] {

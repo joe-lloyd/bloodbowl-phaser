@@ -519,7 +519,12 @@ export class Pitch {
     }
   }
 
+  public setPathBehindPlayers(behind: boolean): void {
+    this.readout.setDepth(behind ? this.container.depth + 1 : READOUT_DEPTH);
+  }
+
   public clearPath(): void {
+    this.setPathBehindPlayers(false);
     this.clearLayer("path_dot");
     this.clearLayer("path_line");
     this.clearLayer("path_roll_label");

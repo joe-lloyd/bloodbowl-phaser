@@ -1,4 +1,5 @@
 import { souvenirModifier } from "../inducements/souvenirModifiers";
+import { leavingMarker } from "../controllers/DodgeController";
 import { GameOperation } from "../core/GameOperation";
 import type { FlowContext } from "../core/GameFlowManager";
 import { GameEventNames } from "../../types/events";
@@ -216,6 +217,7 @@ export interface OnTheBallStep {
   from: Square;
   to: Square;
   markers: number | null;
+  markerId?: string;
 }
 
 export function onTheBallSteps(
@@ -228,27 +230,13 @@ export function onTheBallSteps(
   for (let step = 0; from && step < 3; step++) {
     const to = onTheBallStep(gameService, passer, reactor, from, target);
     if (!to) break;
-    steps.push({ from, to, markers: dodgeMarkers(gameService, reactor, from, to) });
+    const opposition = gameService.getOpponents(reactor.teamId);
+    const marker = leavingMarker(from, to, opposition);
+    const markers = marker ? adjacentStanding(to, opposition).length : null;
+    steps.push({ from, to, markers, ...(marker && { markerId: marker.id }) });
     from = to;
   }
   return steps;
-}
-
-function dodgeMarkers(
-  gameService: IGameService,
-  reactor: Player,
-  from: Square,
-  to: Square
-): number | null {
-  const opposition = gameService
-    .getOpponents(reactor.teamId)
-    .filter((player) => !!player.gridPosition && hasTackleZone(player));
-  const leavesTackleZone = opposition.some(
-    (marker) => distance(marker.gridPosition!, from) === 1
-  );
-  if (!leavesTackleZone) return null;
-  return opposition.filter((marker) => distance(marker.gridPosition!, to) === 1)
-    .length;
 }
 
 function onTheBallDodge(
@@ -265,27 +253,26 @@ function onTheBallDodge(
   );
 }
 
-function fallOnTheBall(
-  context: FlowContext,
-  reactor: Player,
-  from: Square,
-  to: Square
-): void {
+async function moveOnTheBall(context: FlowContext, reactor: Player, step: OnTheBallStep): Promise<boolean> {
   const { eventBus } = context;
+  const { from, to, markers, markerId } = step;
+  const roll = markers === null ? null : await onTheBallDodge(context, reactor, markers);
+  const failed = roll?.success === false;
   reactor.gridPosition = { ...to };
-  reactor.status = PlayerStatus.PRONE;
+  if (failed) reactor.status = PlayerStatus.PRONE;
   eventBus.emit(GameEventNames.PlayerMoved, {
     playerId: reactor.id,
     from,
     to: { ...to },
-    path: [from, { ...to }],
+    path: markerId ? [{ ...to }] : [from, { ...to }],
+    ...(markerId && { dodge: { markerId, failed } }),
     ballJoinStep: 0,
   });
-  eventBus.emit(GameEventNames.PlayerKnockedDown, {
-    playerId: reactor.id,
-  });
+  if (!failed) return true;
+  eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: reactor.id });
   eventBus.emit(GameEventNames.PlayerStatusChanged, reactor);
   context.flowManager.add(new ArmourOperation(reactor.id), true);
+  return false;
 }
 
 const passBy = (passer: Player, accurate: boolean) => ({
@@ -661,31 +648,9 @@ export class PassOperation extends GameOperation {
       });
 
       const steps = onTheBallSteps(gameService, { passer, reactor, target });
-      for (const { from, to, markers } of steps) {
-        if (await dodgeFails(context, reactor, markers)) {
-          fallOnTheBall(context, reactor, from, to);
-          return;
-        }
-
-        reactor.gridPosition = { ...to };
-        eventBus.emit(GameEventNames.PlayerMoved, {
-          playerId: reactor.id,
-          from,
-          to: { ...to },
-          path: [from, { ...to }],
-          ballJoinStep: 0,
-        });
+      for (const step of steps) {
+        if (!(await moveOnTheBall(context, reactor, step))) return;
       }
     }
   }
-}
-
-async function dodgeFails(
-  context: Parameters<typeof onTheBallDodge>[0],
-  reactor: Parameters<typeof onTheBallDodge>[1],
-  markers: Parameters<typeof onTheBallDodge>[2] | null
-): Promise<boolean> {
-  if (markers === null) return false;
-  const dodge = await onTheBallDodge(context, reactor, markers);
-  return !dodge.success;
 }

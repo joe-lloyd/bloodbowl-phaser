@@ -8,7 +8,7 @@ import type { FormationManager } from "../../managers/FormationManager";
 import type { PlayerPlacementController } from "../PlayerPlacementController";
 
 type PlayerVisual = Pick<PlayerSprite, "x" | "y" | "motion" | "updateStatus" | "animateMovement" |
-  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "queueMove"> &
+  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "getHeadOffset" | "queueMove"> &
   Commands<Pick<PlayerSprite, "setAlpha" | "setVisible">>;
 
 type BallVisual = Pick<BallSprite, "flyTo" | "bounce">;
@@ -20,7 +20,7 @@ type SceneTweens = Commands<Pick<Phaser.Tweens.TweenManager, "add" | "addCounter
 export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
-  pitch: PhasePitch & Pick<Pitch, "markBallLanding" | "clearBallLanding">;
+  pitch: PhasePitch & Pick<Pitch, "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers">;
   tweens: SceneTweens;
 };
 
@@ -28,7 +28,7 @@ export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "
   "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
-  pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget" | "markBallLanding" | "clearBallLanding">;
+  pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers">;
   tweens: SceneTweens;
   add: { graphics(options?: Phaser.Types.GameObjects.Graphics.Options): Graphics };
   cameras: { main: Commands<Pick<Phaser.Cameras.Scene2D.Camera, "shake">> };
