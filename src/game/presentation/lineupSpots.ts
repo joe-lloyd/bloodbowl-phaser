@@ -18,6 +18,17 @@ const MORDKIN_SPOTS = [
   { x: 174, foot: 112, height: 68 },
 ] as const;
 
+const MOULDER_SPOTS = [
+  { x: 62, foot: 84, height: 79 },
+  { x: 133, foot: 84, height: 79 },
+  { x: 183, foot: 78, height: 57 },
+  { x: 41, foot: 114, height: 60 },
+  { x: 90, foot: 123, height: 60 },
+  { x: 139, foot: 123, height: 60 },
+  { x: 185, foot: 116, height: 46 },
+] as const;
+
 export function lineupSpots(model: string | undefined) {
+  if (model?.startsWith("clan_moulder_")) return MOULDER_SPOTS;
   return model?.startsWith("clan_mordkin_") ? MORDKIN_SPOTS : LINEUP_SPOTS;
 }
