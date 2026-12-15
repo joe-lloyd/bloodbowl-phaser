@@ -22,7 +22,7 @@ function SongPicker({ value, onChange }: {
   );
 }
 
-export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = true }) => {
+export const SoundToggle: React.FC<{ showTrack?: boolean; voices?: boolean }> = ({ showTrack = true, voices = false }) => {
   const settings = useSoundSettings();
 
   return (
@@ -38,7 +38,7 @@ export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = tru
         />
         Mute sound
       </label>
-      <SoundLevels settings={settings} />
+      <SoundLevels settings={settings} voices={voices} />
       <label className="flex items-center gap-2 font-hud-body text-hud-sm text-hud-bone">
         <input
           className="hud-check"

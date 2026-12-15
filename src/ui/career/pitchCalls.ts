@@ -1,0 +1,102 @@
+import { adjacentTo } from "../../game/controllers/interaction/squares";
+import { ballOf } from "../../game/rules/balls";
+import type { IEventBus } from "../../services/EventBus";
+import { scopeEventBus } from "../../services/scopedEventBus";
+import { GameEventNames as E } from "../../types/events";
+import { hasTackleZone, PlayerStatus, type Player } from "../../types/Player";
+import type { Drive } from "./drives";
+import { pitchLines as lines, type PitchLine } from "./pitchLines";
+import { entry } from "./squad";
+
+type Say = (line: PitchLine) => void;
+
+function standing(player: Player) {
+  return player.status === PlayerStatus.ACTIVE && player.gridPosition !== undefined;
+}
+
+function requestBall(drive: Drive) {
+  const [home, away] = drive.teams;
+  const { state } = drive.opening;
+  const kit = entry(home.players, 1);
+  const carrier = home.players.find(p => ballOf(state, p) !== undefined);
+  if (state.activeTeamId !== home.id || !carrier || carrier === kit) return;
+  if (!standing(kit) || !standing(carrier) || state.turn.activatedPlayerIds.has(carrier.id)) return;
+  const covered = away.players.some(p => hasTackleZone(p) && adjacentTo(p.gridPosition, kit.gridPosition));
+  return covered ? lines.marked : lines.open;
+}
+
+function trial(events: IEventBus, drive: Drive, say: Say) {
+  const kit = entry(drive.teams[0].players, 1);
+  const checkWing = () => {
+    if (requestBall(drive) === lines.open) say(lines.open);
+  };
+  events.on(E.ActionResolved, checkWing);
+  events.on(E.PlayerSelected, checkWing);
+  events.on(E.TurnStarted, checkWing);
+  events.on(E.CatchSucceeded, ({ playerId }) => {
+    if (playerId === kit.id) say(lines.caught);
+  });
+  events.on(E.PassAttempted, ({ finalPosition }) => {
+    const at = kit.gridPosition;
+    if (at?.x === finalPosition.x && at.y === finalPosition.y) say(lines.incoming);
+  });
+}
+
+function opening(drive: Drive) {
+  const home = drive.teams[0].players;
+  switch (drive.index) {
+    case 0: return requestBall(drive);
+    case 1: return drive.choice ? lines.nell : lines.pip;
+    case 2: return entry(home, 4).playerName === "Wick" ? lines.parcel : undefined;
+    case 3: return lines.star;
+    case 4: return lines.reply;
+    case 5: return lines.mirror;
+    case 6: return lines.coach;
+    default: return;
+  }
+}
+
+function reactions(events: IEventBus, drive: Drive, say: Say) {
+  const [home, away] = drive.teams;
+  events.on(E.BallPickup, ({ playerId, success }) => {
+    if (drive.index !== 1 || !success) return;
+    if (home.players.some(p => p.id === playerId)) say(lines.possession);
+    else say(lines.pubLoss);
+  });
+  events.on(E.PlayerKnockedDown, ({ playerId }) => {
+    if (drive.index === 2 && home.players[4]?.id === playerId) say(lines.parcelHit);
+    if (drive.index === 3 && away.players[0]?.id === playerId) say(lines.starDown);
+  });
+  events.on(E.CatchSucceeded, ({ playerId }) => {
+    if (drive.index === 5 && away.players[1]?.id === playerId) say(lines.rival);
+  });
+  events.on(E.Turnover, ({ teamId }) => {
+    if (drive.index >= 4 && teamId === home.id) say(lines.turnover);
+  });
+  events.on(E.TurnStarted, ({ teamId, turnNumber }) => {
+    if (drive.index === 6 && teamId === home.id && turnNumber === 6) say(lines.last);
+  });
+}
+
+export function listenForCalls(bus: IEventBus, drive: Drive, show: Say) {
+  const events = scopeEventBus(bus);
+  const heard = new Set<PitchLine>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const say = (line: PitchLine) => {
+    if (heard.has(line)) return;
+    heard.add(line);
+    show(line);
+  };
+  events.once(E.UI_PitchReady, () => {
+    timer = setTimeout(() => {
+      const line = opening(drive);
+      if (line && heard.size === 0) say(line);
+    }, 750);
+  });
+  if (drive.index === 0) trial(events, drive, say);
+  else reactions(events, drive, say);
+  return () => {
+    clearTimeout(timer);
+    events.dispose();
+  };
+}

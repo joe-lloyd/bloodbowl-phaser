@@ -5,9 +5,8 @@ import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
 import { entry } from "./squad";
-import { castAt, type Scene, voiceFile } from "./story";
+import { castAt, people, type Scene, voiceFile } from "./story";
 
-const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man"];
 const themes = ["cathedral-end", "last-orders", "iron-drive", "low-tide-larceny", "low-tide-larceny", "hollow-moon", "tuskhold-march", "petal-slipstream"];
 
 export function CareerSound({ chapter }: { chapter: number }) {

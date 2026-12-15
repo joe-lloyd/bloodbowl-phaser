@@ -10,6 +10,8 @@ export interface Scene {
   answers: string[];
 }
 
+export const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man"] as const;
+
 const me = -1;
 const pip = 5;
 const venn = 6;

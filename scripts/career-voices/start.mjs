@@ -3,6 +3,7 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { origins } from "../../src/boundary/career.ts";
+import { pitchLines } from "../../src/ui/career/pitchLines.ts";
 import { chapter, voiceFile } from "../../src/ui/career/story.ts";
 
 const directory = process.env.CAREER_BOOTH || join(homedir(), "Eighth Shirt");
@@ -35,6 +36,11 @@ for (const [hero, origin] of origins.entries()) {
       run.results.push(result);
     }
   }
+}
+
+for (const [page, [actor, words]] of Object.values(pitchLines).entries()) {
+  const file = voiceFile(actor, words).split("/").at(-1);
+  cues.set(file, { file, actor, words, scene: "On the pitch", page, order: 8, lead: "" });
 }
 
 const assets = readdirSync("public/career/voice").filter(file => file.endsWith(".mp3"));
