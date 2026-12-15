@@ -161,6 +161,14 @@ function recordCommands(transport: Transport): HeadlessCommand[] {
 
 const opposite = (side: Side): Side => (side === "host" ? "guest" : "host");
 
+function heldAfterPush(sent: HeadlessCommand[]): () => Promise<void> {
+  const held = new Promise<void>(() => undefined);
+  return () =>
+    sent.some((command) => command.type === "choose-push-direction")
+      ? held
+      : Promise.resolve();
+}
+
 function sidedEnds(side: Side) {
   const [hostEnd, guestEnd] = createInMemoryTransportPair();
   return side === "host"
@@ -329,6 +337,27 @@ describe("the online computer coach", () => {
       );
     }
   );
+
+  it("answers its follow-up while the pushed players wait on that answer", async () => {
+    const lobby = matchPosition();
+    const { ownEnd, peerEnd } = sidedEnds("host");
+    const sent = recordCommands(ownEnd);
+    connect(lobby, "guest", peerEnd);
+    const bot = connect(lobby, "host", ownEnd, true);
+    const unbind = drawsFor(bot.bus, heldAfterPush(sent));
+    bot.restore();
+
+    await vi
+      .waitFor(
+        () => {
+          expect(sent.map((command) => command.type)).toContain(
+            "choose-follow-up"
+          );
+        },
+        { timeout: 3000 }
+      )
+      .finally(unbind);
+  });
 
   it.each(STOPS)(
     "does not send a delayed action after $stop",
