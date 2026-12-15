@@ -72,7 +72,7 @@ export function MatchStrip({
       GameEventNames.KickoffTurnEnded,
       GameEventNames.TurnDataUpdated,
       GameEventNames.GameStateRestored,
-      GameEventNames.WeatherChanged,
+      GameEventNames.UI_PitchWeather,
       GameEventNames.DriveEffectGranted,
       GameEventNames.DriveEffectExpired,
       GameEventNames.RerollUsed,

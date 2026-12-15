@@ -1,3 +1,4 @@
+import type { Shelter } from "../../../game/presentation/crowdShelter";
 import type { Weather } from "../../../game/rules/weather";
 import { seededRandom } from "../../../game/presentation/layered/looks";
 
@@ -6,6 +7,8 @@ interface Particle {
   y: number;
   depth: number;
   phase: number;
+  opacity: number;
+  onset: number;
 }
 
 type Paint = (
@@ -15,6 +18,7 @@ type Paint = (
 ) => void;
 
 export interface Atmosphere {
+  shelter?: Shelter;
   light: string;
   color: string;
   count: number;
@@ -32,7 +36,7 @@ function rain(slant: number): Paint {
     const distance = Math.max(0, 0.84 - age) * 260;
     const x = wrap(p.x * width + cycle * 173 + distance * slant, width);
     const y = wrap(p.y * height + cycle * 97 - distance, height);
-    ctx.globalAlpha = 0.21 + p.depth * 0.48;
+    ctx.globalAlpha = p.opacity * (0.21 + p.depth * 0.48);
     if (age >= 0.84) {
       const splash = (age - 0.84) / 0.16;
       const lift = Math.sin(splash * Math.PI) * 3;
@@ -56,7 +60,7 @@ function snow(wind: number): Paint {
     const x = wrap(p.x * width - travel * wind + drift * 12, width);
     const y = wrap(p.y * height + travel, height);
     const size = 1 + p.depth * 2;
-    ctx.globalAlpha = 0.38 + p.depth * 0.48 + drift * 0.12;
+    ctx.globalAlpha = p.opacity * (0.38 + p.depth * 0.48 + drift * 0.12);
     ctx.fillRect(x, y, size, size);
     if (p.depth <= 0.85) return;
     ctx.fillRect(x - 1, y + 1, size + 2, 1);
@@ -71,7 +75,7 @@ const gust: Paint = (ctx, p, seconds) => {
   const curl = Math.sin(seconds * 3 + p.phase * 2 * Math.PI) * 9;
   const y = p.y * height + curl;
   const end = x + 36 + 42 * p.depth;
-  ctx.globalAlpha = 0.2 + p.depth * 0.42;
+  ctx.globalAlpha = p.opacity * (0.2 + p.depth * 0.42);
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.bezierCurveTo(x + 26, y + curl, end - 14, y - curl, end, y);
@@ -88,12 +92,13 @@ function motes(across: number, rise: number): Paint {
     const x = wrap(p.x * width + travel * across + Math.sin(phase) * 6, width);
     const y = wrap(p.y * height - travel * rise, height);
     const size = 1 + p.depth * 2;
-    ctx.globalAlpha = (0.25 + 0.23 * Math.cos(phase)) * p.depth;
+    ctx.globalAlpha = p.opacity * (0.25 + 0.23 * Math.cos(phase)) * p.depth;
     ctx.fillRect(x, y, size, size);
   };
 }
 
-const shower = {
+const shower: Atmosphere = {
+  shelter: "rain",
   light: "linear-gradient(#102b5159, #2152751a 65%, #13284438)",
   color: "#bdeaff",
   count: 160,
@@ -105,7 +110,8 @@ const storm = {
   count: 200,
   paint: rain(0.78),
 };
-const flakes = {
+const flakes: Atmosphere = {
+  shelter: "snow",
   light: "radial-gradient(ellipse, #c0e8ff09 30%, #b4e1ff52)",
   color: "#f5fdff",
   count: 112,
@@ -161,8 +167,9 @@ export const atmosphere: Record<Weather, Atmosphere | null> = {
   "Unbearable Stench": fumes,
   "It's Getting Warm": { ...heat, count: 32 },
   "Underground Heatwave": heat,
-  "Sweltering Heat": heat,
+  "Sweltering Heat": { ...heat, shelter: "sun" },
   "Very Sunny": {
+    shelter: "sun",
     light:
       "linear-gradient(118deg, #ffdb7080, #ffed9222 22%, transparent 23% 26%, #ffed9222 27%, transparent 48%), radial-gradient(ellipse at 10% 0%, #fff8ac66, transparent 65%)",
     color: "#fff6ac",
@@ -171,25 +178,29 @@ export const atmosphere: Record<Weather, Atmosphere | null> = {
   },
 };
 
-export function weatherPainter(canvas: HTMLCanvasElement, art: Atmosphere) {
-  const ctx = canvas.getContext("2d");
+const capacity = Math.max(...Object.values(atmosphere).map((art) => art?.count ?? 0));
+
+export function particlePainter(ctx: CanvasRenderingContext2D) {
   const random = seededRandom("pitch-weather");
-  const particles = Array.from({ length: art.count }, () => ({
+  const particles = Array.from({ length: capacity }, (_, i) => ({
     x: random(),
     y: random(),
     depth: random(),
     phase: random(),
+    opacity: 1,
+    onset: ((i * 0.618) % 1) * 0.8,
   }));
-  return (seconds: number) => {
-    if (!ctx || document.hidden) return;
-    const { width, height } = canvas;
-    ctx.clearRect(0, 0, width, height);
+  return (art: Atmosphere | null, seconds: number, strength: number) => {
+    if (!art || strength <= 0) return;
+    const { width, height } = ctx.canvas;
     ctx.fillStyle = art.color;
     ctx.strokeStyle = art.color;
     const count = art.count * Math.min(1, (width * height) / (900 * 500));
     for (let i = 0; i < count; i++) {
       const p = particles[i];
-      if (p) art.paint(ctx, p, seconds);
+      if (!p) continue;
+      p.opacity = Math.min(1, (strength - p.onset) * 5);
+      if (p.opacity > 0) art.paint(ctx, p, seconds);
     }
   };
 }

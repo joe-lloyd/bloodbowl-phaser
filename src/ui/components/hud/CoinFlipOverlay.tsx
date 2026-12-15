@@ -13,8 +13,7 @@ import { CoinTossPanel, KickOrReceive, TossWinner } from "./CoinTossPanel";
 import { RollBusy } from "./RollShell";
 import { teamLook } from "./diceTrayData";
 import type { EventBus } from "../../../services/EventBus";
-
-export const RESULT_BEAT_MS = 700;
+import { RESULT_BEAT_MS } from "./weatherThrow";
 
 interface CoinFlipProps {
   eventBus: EventBus;

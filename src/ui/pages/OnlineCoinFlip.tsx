@@ -22,12 +22,10 @@ import {
 } from "../components/hud/CoinTossPanel";
 import { RollBusy, RollWait } from "../components/hud/RollShell";
 import { teamLook } from "../components/hud/diceTrayData";
-import { RESULT_BEAT_MS } from "../components/hud/CoinFlipOverlay";
-import { DIE_LANDING_TIMEOUT_MS } from "../../game/presentation/diceWatch";
 import { weatherRolled } from "../../services/gameService/matchStart";
 import { useEventBus } from "../hooks/useEventBus";
 import { WeatherPanel } from "../components/hud/WeatherReveal";
-import { useWeatherThrow } from "../components/hud/weatherThrow";
+import { revealAfterLanding, useWeatherThrow } from "../components/hud/weatherThrow";
 import type { Weather } from "../../game/rules/weather";
 
 interface Props {
@@ -246,19 +244,7 @@ function OnlineToss({ code, lobby, match, eventBus }: Props) {
         );
         throwing.current = handle;
 
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([
-          handle.landed,
-          new Promise<void>((resolve) => {
-            timer = setTimeout(() => {
-              handle.stop();
-              resolve();
-            }, DIE_LANDING_TIMEOUT_MS);
-          }),
-        ]).finally(() => {
-          clearTimeout(timer);
-        });
-        await new Promise((resolve) => setTimeout(resolve, RESULT_BEAT_MS));
+        await revealAfterLanding(handle);
       } catch (error) {
         console.warn("[OnlineCoinFlip] could not show the coin", error);
         if (live) setCoinFailed(true);

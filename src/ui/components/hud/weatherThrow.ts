@@ -9,7 +9,7 @@ import { asList, teamLook } from "./diceTrayData";
 
 export const WEATHER_ROLL = "Weather";
 
-const RESULT_BEAT_MS = 700;
+export const RESULT_BEAT_MS = 700;
 
 export type WeatherStep = "waiting" | "rolling" | "shown";
 
@@ -52,19 +52,7 @@ export function useWeatherThrow({
         );
         throwing.current = handle;
 
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([
-          handle.landed,
-          new Promise<void>((resolve) => {
-            timer = setTimeout(() => {
-              handle.stop();
-              resolve();
-            }, DIE_LANDING_TIMEOUT_MS);
-          }),
-        ]).finally(() => {
-          clearTimeout(timer);
-        });
-        await new Promise((resolve) => setTimeout(resolve, RESULT_BEAT_MS));
+        await revealAfterLanding(handle);
       } catch (error) {
         console.warn("[WeatherReveal] could not show the dice", error);
       }
@@ -73,7 +61,28 @@ export function useWeatherThrow({
     })();
   });
 
+  useEffect(() => {
+    if (rollType === WEATHER_ROLL && step === "shown")
+      eventBus.emit(GameEventNames.UI_WeatherRevealed, undefined);
+  }, [eventBus, rollType, step]);
+
   useEffect(() => () => throwing.current?.stop(), []);
 
   return { stage, step, total };
+}
+
+export async function revealAfterLanding(handle: DiceThrow) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    handle.landed,
+    new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        handle.stop();
+        resolve();
+      }, DIE_LANDING_TIMEOUT_MS);
+    }),
+  ]).finally(() => {
+    clearTimeout(timer);
+  });
+  await new Promise((resolve) => setTimeout(resolve, RESULT_BEAT_MS));
 }
