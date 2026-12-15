@@ -1,5 +1,6 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Career, Result } from "../../src/boundary/career";
+import { origins, type Career, type Result } from "../../src/boundary/career";
 import { placeBall } from "../../src/game/rules/balls";
 import { carrierMayPass } from "../../src/game/kickoff/ballConditions";
 import { isPlayableSquare, PITCH_LAYOUTS } from "../../src/game/variants/pitchLayouts";
@@ -7,7 +8,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
-import { chapter } from "../../src/ui/career/story";
+import { chapter, castAt, voiceFile } from "../../src/ui/career/story";
 
 const blank: Result = {
   side: "draw", number: 0, choice: 0, scorer: "", turns: 2, dead: [], hurt: [],
@@ -81,3 +82,42 @@ it("returns the regulars after one drive even when both stand-ins go down", () =
   run.results.push(result);
   expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Renn", "Bell", "Rook", "Pip", "Wick", "Minn"]);
 });
+
+it("keeps the conversation on stage and the referee inside the parcel until the reveal", () => {
+  const opening = chapter(start(0));
+  expect(castAt(opening, 0, 1)).toEqual([1, 12]);
+  expect(castAt(opening, 1, 1)).toEqual([1, 12]);
+  expect(castAt(opening, 5, 1)).toEqual([1, 6, 9]);
+  expect(castAt(chapter(start(2)), 5, 1)).toEqual([1, 8]);
+  expect(castAt(chapter(start(3)), 0, 1)).toEqual([1, 11]);
+});
+
+const win: Result = { ...blank, side: "us", number: 5, choice: 1 };
+const loss: Result = { ...blank, side: "them", dead: [{ name: "Ash", number: 1 }] };
+const outcomes: Result[][] = [
+  [blank, blank], [win, blank], [loss, blank], [win, win], [loss, loss], [{ ...win, number: 2 }, loss],
+];
+
+it("has a distinct voice clip for every speaker and line across origins, decisions and scores", () => {
+  const clips = new Map<string, string>();
+  for (const [face, origin] of origins.entries()) {
+    for (const pair of outcomes) {
+      const run = { ...start(0), origin };
+      const path = [...pair, ...pair, ...pair, ...pair];
+      for (const result of path) {
+        collectLines(run, face, clips);
+        run.results.push(result);
+      }
+    }
+  }
+  const recordings = readdirSync("public/career/voice").map(file => "/career/voice/" + file);
+  expect([...clips.keys()].sort()).toEqual(recordings.sort());
+});
+
+function collectLines(run: Career, face: number, clips: Map<string, string>) {
+  for (const [speaker, text, , spoken = text] of chapter(run).words) {
+    const file = voiceFile(speaker === -1 ? face : speaker, spoken);
+    expect(clips.get(file) ?? spoken).toBe(spoken);
+    clips.set(file, spoken);
+  }
+}
