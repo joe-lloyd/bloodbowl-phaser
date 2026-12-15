@@ -5,9 +5,13 @@ import { placeBall } from "../../src/game/rules/balls";
 import { carrierMayPass } from "../../src/game/kickoff/ballConditions";
 import { isPlayableSquare, PITCH_LAYOUTS } from "../../src/game/variants/pitchLayouts";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { EventBus } from "../../src/services/EventBus";
+import { GameEventNames } from "../../src/types/events";
+import { listenForCalls } from "../../src/ui/career/pitchCalls";
 import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
+import { pitchLines } from "../../src/ui/career/pitchLines";
 import { chapter, castAt, voiceFile } from "../../src/ui/career/story";
 
 const blank: Result = {
@@ -110,6 +114,11 @@ it("has a distinct voice clip for every speaker and line across origins, decisio
       }
     }
   }
+  for (const [actor, text] of Object.values(pitchLines)) {
+    const file = voiceFile(actor, text);
+    expect(clips.has(file)).toBe(false);
+    clips.set(file, text);
+  }
   const recordings = readdirSync("public/career/voice").map(file => "/career/voice/" + file);
   expect([...clips.keys()].sort()).toEqual(recordings.sort());
 });
@@ -121,3 +130,38 @@ function collectLines(run: Career, face: number, clips: Map<string, string>) {
     clips.set(file, spoken);
   }
 }
+
+it("has Kit call once when the marker is gone and react to the catch", () => {
+  const drive = prepareDrive(start(0), 0);
+  const bus = new EventBus();
+  const heard: string[] = [];
+  const stop = listenForCalls(bus, drive, ([, words]) => { heard.push(words); });
+  const kit = fixtureValue(drive.teams[0].players[1]);
+  const marker = fixtureValue(drive.teams[1].players[0]);
+  const select = () => { bus.emit(GameEventNames.PlayerSelected, { player: kit }); };
+  select();
+  expect(heard).toEqual([]);
+  marker.status = PlayerStatus.PRONE;
+  select();
+  select();
+  expect(heard).toEqual(["I’m open! Over here!"]);
+  bus.emit(GameEventNames.CatchSucceeded, { playerId: kit.id, position: fixtureValue(kit.gridPosition) });
+  expect(heard.at(-1)).toBe("Got it! Dad, did you see?");
+  stop();
+});
+
+it("keeps the parcel anonymous and stops reacting after leaving the drive", () => {
+  const drive = prepareDrive(start(2), 0);
+  const bus = new EventBus();
+  const heard: string[] = [];
+  const stop = listenForCalls(bus, drive, ([, words]) => { heard.push(words); });
+  const knockDown = (index: number) => {
+    bus.emit(GameEventNames.PlayerKnockedDown, { playerId: fixtureValue(drive.teams[0].players[index]).id });
+  };
+  knockDown(0);
+  expect(heard).toEqual([]);
+  knockDown(4);
+  expect(heard).toEqual(["That’s a foul! I think."]);
+  stop();
+  expect(bus.listenerCount(GameEventNames.PlayerKnockedDown)).toBe(0);
+});

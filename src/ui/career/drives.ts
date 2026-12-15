@@ -98,7 +98,7 @@ export function prepareDrive(run: Career, choice: number) {
     state.score[teams[1].id] = Number(earlier?.side === "them");
     state.turn.isHalf2 = true;
   }
-  return { teams, opening: { state, kicking }, choice, play };
+  return { index: run.results.length, teams, opening: { state, kicking }, choice, play };
 }
 
 export type Drive = ReturnType<typeof prepareDrive>;

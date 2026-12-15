@@ -10,6 +10,7 @@ import { GamePhase } from "../../types/GameState";
 import { GameEventNames } from "../../types/events";
 import { GamePage } from "../pages/GamePage";
 import { type Drive, finish } from "./drives";
+import { PitchCall } from "./PitchCall";
 
 const isolated = new LocalStorageMatchSaveRepository(null);
 
@@ -46,5 +47,8 @@ export function Fixture({ drive, complete, task }: Props) {
     };
   }, [eventBus, drive, complete]);
   if (!ready) return null;
-  return <GamePage eventBus={eventBus} teams={drive.teams} driveTask={task} resumed saveSlot={isolated} />;
+  return <>
+    <PitchCall bus={eventBus} drive={drive} />
+    <GamePage eventBus={eventBus} teams={drive.teams} driveTask={task} resumed saveSlot={isolated} />
+  </>;
 }
