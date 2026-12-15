@@ -17,6 +17,7 @@ import { ServiceContainer } from "../../../services/ServiceContainer";
 import { DialogShell, HudButton } from "../componentWarehouse/HudKit";
 import { useHotkey } from "../../hotkeys";
 import { BlockSide } from "./BlockSide";
+import { useForcedBlockPick } from "./forcedBlockPick";
 
 interface BlockDiceDialogProps {
   eventBus: EventBus;
@@ -154,6 +155,10 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
   }, [eventBus]);
 
   const shownRoll = useAfterDice(eventBus, rollData);
+  const forced = useForcedBlockPick(
+    isOpen && data && !chosen && !proMode ? shownRoll : null,
+    pickRef
+  );
 
   useLayoutEffect(() => {
     if (!isOpen || !data || chosen) {
@@ -304,6 +309,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
           rerollFirst={rerollFirst}
           proMode={proMode}
           chosen={chosen}
+          only={forced === null ? undefined : shownRoll.results[forced]?.label}
           attackingTeamName={attackingTeamName}
           onKeep={() => {
             eventBus.emit(GameEventNames.UI_KeepBlockDice, {
@@ -443,6 +449,7 @@ function BlockChoices({
   rerollFirst,
   proMode,
   chosen,
+  only,
   attackingTeamName,
   onKeep,
   onPick,
@@ -453,12 +460,13 @@ function BlockChoices({
   rerollFirst: boolean;
   proMode: boolean;
   chosen: string | null;
+  only: string | undefined;
   attackingTeamName: string | undefined;
   onKeep: () => void;
   onPick: (index: number) => void;
   children: React.ReactNode;
 }) {
-  const prompt = choiceStatus({ chosen, proMode, rerollFirst, attackingTeamName });
+  const prompt = only ?? choiceStatus({ chosen, proMode, rerollFirst, attackingTeamName });
   return (
     <div className="mt-2">
       {canAct && rerollFirst && (

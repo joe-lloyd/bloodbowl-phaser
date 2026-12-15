@@ -31,6 +31,7 @@ export function PushChoicePrompt({ eventBus }: { eventBus: EventBus }) {
     setPush(null);
   });
   if (!push || getActiveOnlineMatch()?.mayAct() === false) return null;
+  const onlySquare = push.validDirections.length === 1;
   return (
     <DialogShell
       className="match-choice"
@@ -44,9 +45,9 @@ export function PushChoicePrompt({ eventBus }: { eventBus: EventBus }) {
           playerId={push.attackerId}
         />
       }
-      title="Choose a push square"
+      title={onlySquare ? "Only one push square" : "Choose a push square"}
     >
-      <p>Pick a highlighted square on the pitch.</p>
+      {!onlySquare && <p>Pick a highlighted square on the pitch.</p>}
     </DialogShell>
   );
 }
