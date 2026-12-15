@@ -20,7 +20,7 @@ import soundfile as sf
 SONGS = ["cathedral-end", "pinball-wizardry", "mirage-engine", "red-card-requiem", "iron-drive"]
 NAMES = {"menu": "menu", "drive": "drive", "final": "pressure"}
 IRON = {"menu": "lanterns-layered", "drive": "rush-layered", "final": "overtime-layered"}
-FFMPEG = 'f=$(mktemp --suffix .mp3) && ffmpeg -hide_banner -loglevel error -y -f wav -i pipe:0 -codec:a libmp3lame -q:a 4 "$f" && cat "$f"; rm -f "$f"'
+FFMPEG = 'f=$(mktemp) && ffmpeg -hide_banner -loglevel error -y -f wav -i pipe:0 -codec:a libmp3lame -q:a 4 -f mp3 "$f" && cat "$f"; status=$?; rm -f "$f"; exit $status'
 
 
 def rms(audio):
@@ -30,7 +30,9 @@ def rms(audio):
 def encode(audio, prefix):
     wav = io.BytesIO()
     sf.write(wav, audio.astype("float32"), 44100, format="WAV", subtype="FLOAT")
-    run = subprocess.run([*shlex.split(prefix), FFMPEG] if prefix else ["sh", "-c", FFMPEG], input=wav.getvalue(), capture_output=True, check=True)
+    run = subprocess.run([*shlex.split(prefix), FFMPEG] if prefix else ["sh", "-c", FFMPEG], input=wav.getvalue(), capture_output=True)
+    if run.returncode != 0 or not run.stdout.startswith((b"ID3", b"\xff")):
+        raise SystemExit(f"encoding failed, nothing written: {run.stderr.decode(errors='replace').strip()}")
     return run.stdout
 
 

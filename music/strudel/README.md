@@ -20,7 +20,7 @@ instrument that marks the pitch:
 | --- | --- | --- | --- |
 | `cathedral-end.js` | Graves, the stadium's crypt ground | Theremin | `theremin` |
 | `pinball-wizardry.js` | Beach | Steel pan, plus ocean-drum waves | `steelpan`, `waves` |
-| `mirage-engine.js` | Market, Gutter Bowl's street | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
+| `mirage-engine.js` | Market: Crown Market and Gutter Bowl's street | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
 | `iron-drive.js` | Sewer, Gutter Bowl's sewer | Didgeridoo | `didge`, `didgeBeat` |
 | `red-card-requiem.js` | Deathbowl | Carnyx, an Iron Age war horn | `carnyx`, `call` |
 
