@@ -15,6 +15,7 @@ const soundSettingsSchema = z.object({
   volume: level(0.7),
   effects: level(1),
   music: level(0.35),
+  voices: level(1),
 });
 
 export type SoundSettings = z.infer<typeof soundSettingsSchema>;

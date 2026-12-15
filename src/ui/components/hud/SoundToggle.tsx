@@ -60,11 +60,12 @@ export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = tru
   );
 };
 
-export function SoundLevels({ settings }: { settings: ReturnType<typeof useSoundSettings> }) {
+export function SoundLevels({ settings, voices }: { settings: ReturnType<typeof useSoundSettings>; voices?: boolean }) {
+  const channels = ["volume", "music", "effects"] as const;
   return (
     <>
-      {(["volume", "music", "effects"] as const).map((channel) => {
-        const name = { volume: "Master", music: "Music", effects: "Effects" }[
+      {(voices ? [...channels, "voices"] as const : channels).map((channel) => {
+        const name = { volume: "Master", music: "Music", effects: "Effects", voices: "Voices" }[
           channel
         ];
         return (

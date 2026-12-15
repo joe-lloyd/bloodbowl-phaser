@@ -7,9 +7,9 @@ import { type Drive, prepareDrive } from "./drives";
 import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
 import { chapter, tally } from "./story";
+import { Backdrop, CareerSound, Stage } from "./Stage";
 import "./career.css";
 
-const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man"];
 const groups = new Map<string, readonly Career["crew"][]>();
 for (const name of getStandardRosterNames()) {
   const league = getRosterByRosterName(name).leagues[0] ?? "Independent";
@@ -19,21 +19,9 @@ groups.set("Secret League", getSecretRosterNames());
 const places = ["Crown training ground", "The Bent Penny", "Sluice gates", "Crown Stadium", "Fish market", "Changing room", "Low Ward", "The docks"];
 
 function Portrait({ face }: { face: number }) {
-  const size = face < 9 ? 3 : 2;
-  const cell = face < 9 ? face : face - 9;
-  const file = face < 9 ? "cast" : "visitors";
   return <span aria-hidden="true" className="cw-face" style={{
-    backgroundImage: "url(/career/" + file + ".jpg)",
-    backgroundSize: String(size * 100) + "%",
-    backgroundPosition: String(cell % size * 100 / (size - 1)) + "% " + String(Math.floor(cell / size) * 100 / (size - 1)) + "%",
+    backgroundPosition: String(face % 3 * 50) + "% " + String(Math.floor(face / 3) * 50) + "%",
   }} />;
-}
-
-function Backdrop({ place }: { place: number }) {
-  return <div className="cw-view" aria-hidden="true">
-    <img alt="" src={place < 4 ? "/career/ward.jpg" : "/career/port.jpg"}
-      style={{ left: place % 2 ? "-100%" : 0, top: place % 4 >= 2 ? "-100%" : 0 }} />
-  </div>;
 }
 
 const initial: Career = {
@@ -102,32 +90,16 @@ interface StoryProps {
   play: (drive: Drive) => void;
 }
 
-function voice(run: Career, who: number) {
-  if (who === -1) return [origins.indexOf(run.origin), run.name] as const;
-  return [who, people[who - 5]] as const;
-}
-
 function Story({ run, play }: StoryProps) {
   const scene = chapter(run);
   const [page, turn] = useState(0);
   const previous = page === 0 ? run.results.at(-1) : undefined;
   const line = scene.words[page];
-  const [who, text, place = scene.place] = line ?? [-1, ""];
-  const [face, speaker] = voice(run, who);
-  return <div className="cw-scene">
+  const place = line?.[2] ?? scene.place;
+  return <div className={line ? "cw-scene cw-reading" : "cw-scene"}>
     <Backdrop place={place} />
     <div className="cw-place">{scene.title}　/　{places[place]}</div>
-    {line && <div className="cw-dialog" key={page}>
-      <Portrait face={face} />
-      <div className="cw-speech" aria-live="polite">
-        {previous && <small>{report(previous)}</small>}
-        <h2>{speaker}</h2><p>{text}</p>
-        <div className="cw-row">
-          <button disabled={page === 0} onClick={() => { turn(page - 1); }}>← Back</button>
-          <button className="cw-primary" onClick={() => { turn(page + 1); }}>Next →</button>
-        </div>
-      </div>
-    </div>}
+    {line && <Stage {...{ scene, run, page, turn }} report={previous ? report(previous) : ""} />}
     {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief run={run} play={play} back={() => { turn(page - 1); }} />)}
   </div>;
 }
@@ -169,6 +141,7 @@ export default function CareerPage() {
   return <main className="cw">
     <nav><Link to="/">← Play</Link>
       {failed && <span role="alert">Storage unavailable. Progress only lasts here.</span>}
+      <CareerSound chapter={run?.results.length ?? 0} />
       {run && <button onClick={() => {
         if (confirm("Erase this career and start over?")) checkpoint(null);
       }}>New career</button>}

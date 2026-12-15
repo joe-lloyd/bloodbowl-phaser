@@ -12,6 +12,7 @@ export class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private effects: GainNode | null = null;
+  private voices: GainNode | null = null;
   private score: Score | null = null;
   private preview: Song | undefined;
   private pitch: Song | undefined;
@@ -45,6 +46,9 @@ export class SoundManager {
     this.effects = ctx.createGain();
     this.effects.gain.value = soundSettings.get().effects;
     this.effects.connect(this.masterGain);
+    this.voices = ctx.createGain();
+    this.voices.gain.value = soundSettings.get().voices;
+    this.voices.connect(this.masterGain);
     this.score = new Score(ctx, this.masterGain);
     this.mix();
     this.unsubscribeSettings = soundSettings.subscribe(() => {
@@ -68,6 +72,7 @@ export class SoundManager {
     const now = this.ctx.currentTime;
     this.masterGain.gain.setTargetAtTime(outputGain(settings), now, 0.01);
     this.effects.gain.setTargetAtTime(settings.effects, now, 0.01);
+    this.voices?.gain.setTargetAtTime(settings.voices, now, 0.01);
     this.score?.update(this.scene, settings, { preview: this.preview, pitch: this.pitch });
   }
 
@@ -107,6 +112,29 @@ export class SoundManager {
     } catch (error) {
       console.error("SoundManager: Error playing sound", error);
     }
+  }
+
+  public speak(url: string) {
+    this.unlock();
+    const ctx = this.ctx;
+    const output = this.voices;
+    if (!ctx || !output) return;
+    const source = ctx.createBufferSource();
+    let active = true;
+    void loadAudio(ctx, url).then(buffer => {
+      if (!active || ctx.state === "closed") return;
+      source.buffer = buffer;
+      source.connect(output);
+      this.score?.accent(buffer.duration);
+      source.start();
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+      if (!source.buffer) return;
+      source.stop();
+      source.disconnect();
+      this.score?.accent(0);
+    };
   }
 
   public playSample(
@@ -165,6 +193,7 @@ export class SoundManager {
     }
     this.score = null;
     this.effects = null;
+    this.voices = null;
     this.ctx = null;
     this.masterGain = null;
     this.samples.clear();

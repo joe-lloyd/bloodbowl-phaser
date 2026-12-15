@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS: SoundSettings = {
   volume: 0.7,
   effects: 1,
   music: 0.35,
+  voices: 1,
 };
 
 const MASTER_LEVEL = 0.4;
@@ -69,7 +70,7 @@ class SoundSettingsStore {
     this.save({ song });
   }
 
-  setVolume(channel: "volume" | "effects" | "music", volume: number): void {
+  setVolume(channel: "volume" | "effects" | "music" | "voices", volume: number): void {
     this.save({ [channel]: Math.min(1, Math.max(0, volume)) });
   }
 

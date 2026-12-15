@@ -1,8 +1,8 @@
 import type { Career, Result } from "../../boundary/career";
 import { entry } from "./squad";
 
-type Line = [speaker: number, text: string, setting?: number];
-interface Scene {
+type Line = [speaker: number, text: string, setting?: number, recording?: string];
+export interface Scene {
   title: string;
   place: number;
   words: Line[];
@@ -54,7 +54,7 @@ function trial(run: Career): Scene {
       [alf, "Hold still. I can’t unpick your name while you’re breathing like that.", 5],
       [me, "I’ve still got two turns left.", 5],
       [alf, "I know. Takes me three to get the stitching out.", 5],
-      [venn, run.name + "! Six years on the bench and you still come out last."],
+      [venn, run.name + "! Six years on the bench and you still come out last.", 0, "Six years on the bench and you still come out last!"],
       [me, past[run.origin]],
       [kit, "Dad says if I score today I get a place. Mum’s had a cake made."],
       [me, "Funny. I was going to buy one of those."],
@@ -77,8 +77,8 @@ function shirts(run: Career): Scene {
       [pip, "Pip. Bookmaker, scout, very occasionally sober. Fancy a game where they pick the team AFTER you turn up?", 6],
       [nell, "Four a side. I stitched a little flower on every collar. Helps the mothers identify them."],
       [me, "Where do the reserves sit?"],
-      [nell, "What reserves? Two " + run.crew + " hires outside, plus you. You’ll need one more."],
-      [pip, "I’m quick. Nell’s the size of a carriage. Either way, put us down as " + run.club + "."],
+      [nell, "What reserves? Two " + run.crew + " hires outside, plus you. You’ll need one more.", 1, "What reserves? Two hires outside, plus you. You’ll need one more."],
+      [pip, "I’m quick. Nell’s the size of a carriage. Either way, put us down as " + run.club + ".", 1, "I’m quick. Nell’s the size of a carriage. Either way, put us down."],
     ],
     task: "Street Bowl. First touchdown takes the shirts and a sewer re-roll. After four turns each, possession wins. Loose ball? Nell keeps the lot.",
     answers: ["Pip · Goblin dodger", "Nell · Ogre blocker"],
@@ -182,13 +182,13 @@ function credits(run: Career): Scene {
   return {
     title: "Act I · Full time", place: 7,
     words: [
-      [ref, run.club + " against Crown Academy. " + score + ". And yes, I have counted twice.", 3],
+      [ref, run.club + " against Crown Academy. " + score + ". And yes, I have counted twice.", 3, "Full time. " + score + ". And yes, I have counted twice."],
       [kit, "You should come round Sunday. Mum kept a slice for you.", 3],
       [pip, destination, 6],
       [alf, run.results.some(r => r.dead.length > 0) ? "Here’s your coat. Stitched the names of the ones we lost on the inside." : "Here’s your coat. Seven little flowers in the lining. Nell’s idea.", 5],
       [alf, "Want me to put your name on the back?", 5],
       [me, "Leave it. Just put ‘Coach’."],
-      [nell, "Coach " + run.name + ". Fancy a game?"],
+      [nell, "Coach " + run.name + ". Fancy a game?", 7, "Coach. Fancy a game?"],
     ],
     task: destination, answers: [],
   };
@@ -196,4 +196,25 @@ function credits(run: Career): Scene {
 
 export function chapter(run: Career) {
   return entry([trial, shirts, delivery, market, reply, lights, breakTime, credits], run.results.length)(run);
+}
+
+export function voiceFile(face: number, words: string) {
+  const cue = words.toLowerCase().replaceAll(/[’‘]/g, "").split(/[^a-z0-9]+/).filter(Boolean).slice(0, 5).join("-");
+  return "/career/voice/" + String(face) + "-" + cue + ".mp3";
+}
+
+export function castAt(scene: Scene, page: number, hero: number) {
+  const location = (i: number) => entry(scene.words, i)[2] ?? scene.place;
+  const place = location(page);
+  let start = page;
+  while (start > 0 && location(start - 1) === place) start--;
+  const first = entry(scene.words, start)[0];
+  const end = page + (first === me && start === page ? 2 : 1);
+  const guests = new Set<number>();
+  const exchange = scene.words.slice(start, end);
+  for (const [speaker] of exchange) {
+    if (speaker === me || (speaker === ref && scene.place === 2)) continue;
+    guests.add(speaker);
+  }
+  return [hero, ...[...guests].slice(-2)];
 }

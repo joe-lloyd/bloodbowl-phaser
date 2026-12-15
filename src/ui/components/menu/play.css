@@ -249,7 +249,7 @@
   border:1px solid #987746;
   border-radius:8px;
   font:700 19px var(--font-hud-label, sans-serif);
-  background:linear-gradient(90deg,#090f1d 0%,#090f1d44 52%,#090f1d 100%),url(/career/port.jpg) left 75% / 200% auto;
+  background:linear-gradient(90deg,#090f1d 0%,#090f1d44 52%,#090f1d 100%),url(/career/scene6.webp) center / cover;
 }
 .mn-career:hover { border-color:#ffdc88 }
 .mn-career span { font-size:15px; color:white }
