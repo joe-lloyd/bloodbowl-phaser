@@ -275,7 +275,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 
   const menuEntries: MatchOptionsMenuEntry[] = [
     ...driveMenu(menuContext, driveTask),
-    { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} voices={Boolean(driveTask)} /> },
+    { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
           phone ? {
             type: "panel" as const,

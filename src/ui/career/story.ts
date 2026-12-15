@@ -10,7 +10,7 @@ export interface Scene {
   answers: string[];
 }
 
-export const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man"] as const;
+export const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man", "Minn", "Ash"] as const;
 
 const me = -1;
 const pip = 5;
@@ -21,6 +21,8 @@ const kit = 9;
 const walter = 10;
 const ref = 11;
 const alf = 12;
+const minn = 13;
+const ash = 14;
 
 export function tally(results: Result[], start: number) {
   const match = results.slice(start, start + 2);
@@ -115,6 +117,7 @@ function market(run: Career): Scene {
       [wick, "They locked him up for calling a fair game. He’s due at the fish market.", 2],
       [wick, sewer.side === "us" && sewer.number === 5 ? "Here’s your fee. One re-roll, good for the next drive." : "The parcel came in late. You owe me a trip back.", 2],
       [wick, "There’s prize money at the market. My sister Minn and I will play for you."],
+      [minn, "I’m Minn. I’ll take number six. Who’s the big lad in the dressing gown?"],
       [pip, "Win this and we can afford Crown. Trouble is, the fishmongers hired a star."],
       [walter, "Big Walter. Pleasure. Would you mind taking a step back? You’re standing on my dressing gown."],
       [pip, "Good news. The fishmongers can only afford him for one drive."],
@@ -153,6 +156,7 @@ function lights(run: Career): Scene {
       [pip, "We’re in! Seven of us against Crown Academy. Beat them and we go straight to the city qualifiers.", 6],
       [alf, "Ash is here to take your spot when you come off. Who do I put down as coach?", 5],
       [me, "We haven’t got one.", 5],
+      [ash, "Then who’s been drawing all those little arrows on the back of my hand?", 5],
       [pip, "When I got flattened, you were the one who counted us back in. We voted. It’s you.", 5],
       [alf, "You can play the first drive if you want. After that, they need you on the sideline.", 5],
       [kit, "Dad still runs the same play. Me on the wing. He thinks I don’t know any others."],
@@ -169,7 +173,9 @@ function breakTime(run: Career): Scene {
     words: [
       [alf, run.results[5]?.choice ? "Your shirt fits Ash. How about we find you a coat?" : "That’s time. Ash is taking your place. Give us your shirt."],
       [me, "Just a minute. I want to remember what this feels like."],
-      [wick, "It’s our ball, Coach. Who do you trust to carry it?"],
+      run.results[5]?.choice
+        ? [ash, "Other hand this time, Coach. I sweated the arrows off."]
+        : [wick, "It’s our ball, Coach. Who do you trust to carry it?"],
       [me, "I know where Venn leaves a gap. Spent six years watching it from the bench."],
       [venn, "Get it to the wing! That’s an order!", 3],
       [me, "Actually, that’s my call now.", 3],
@@ -215,11 +221,11 @@ export function castAt(scene: Scene, page: number, hero: number) {
   while (start > 0 && location(start - 1) === place) start--;
   const first = entry(scene.words, start)[0];
   const end = page + (first === me && start === page ? 2 : 1);
-  const guests = new Set<number>();
+  const guests: number[] = [];
   const exchange = scene.words.slice(start, end);
   for (const [speaker] of exchange) {
     if (speaker === me || (speaker === ref && scene.place === 2)) continue;
-    guests.add(speaker);
+    if (!guests.slice(-2).includes(speaker)) guests.push(speaker);
   }
-  return [hero, ...[...guests].slice(-2)];
+  return [hero, ...guests.slice(-2)];
 }

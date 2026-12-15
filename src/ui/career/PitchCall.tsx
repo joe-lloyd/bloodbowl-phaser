@@ -1,25 +1,18 @@
 import { useEffect, useState } from "react";
 import type { IEventBus } from "../../services/EventBus";
-import { soundSettings } from "../sound/settings";
-import { appSound } from "../sound/SoundManager";
 import type { Drive } from "./drives";
 import { listenForCalls } from "./pitchCalls";
 import { pitchLines, type PitchLine } from "./pitchLines";
 import { entry } from "./squad";
-import { people, voiceFile } from "./story";
+import { people } from "./story";
 
 export function PitchCall({ bus, drive }: { bus: IEventBus; drive: Drive }) {
   const [call, show] = useState<PitchLine>();
   useEffect(() => listenForCalls(bus, drive, show), [bus, drive]);
   useEffect(() => {
     if (!call) return;
-    const { muted, volume, voices } = soundSettings.get();
-    const stop = !muted && volume && voices ? appSound.speak(voiceFile(call[0], call[1])) : undefined;
     const timer = setTimeout(() => { show(undefined); }, 3700);
-    return () => {
-      clearTimeout(timer);
-      stop?.();
-    };
+    return () => { clearTimeout(timer); };
   }, [call]);
   if (!call) return null;
   const [actor, text] = call;

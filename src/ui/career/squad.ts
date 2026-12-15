@@ -34,6 +34,7 @@ function sign(team: Team, pick: Signing, number: number) {
   const [name, roster, position] = pick;
   const player = createPlayer(structuredClone(recruit(roster, position)), team.id, number, name);
   player.artRoster = roster;
+  if (roster === R.ORC && number % 2 === 1) player.appearance = { body: "f" };
   if (pick[3]) player.playerKind = pick[3];
   team.players.push(player);
 }

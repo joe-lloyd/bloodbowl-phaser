@@ -106,8 +106,8 @@
 .cw-stage[data-count="3"] .cw-actor { left:50%; width:33.33%; height:91% }
 .cw-stage[data-count="3"] [data-slot="0"] { left:16% }
 .cw-stage[data-count="3"] [data-slot="2"] { left:84% }
-.cw-actor:is([data-actor="5"],[data-actor="6"],[data-actor="7"],[data-actor="9"]) img { transform:scaleX(-1) }
-.cw-stage .cw-actor:is([data-actor="5"],[data-actor="8"],[data-actor="11"]) { height:83% }
+.cw-actor:is([data-actor="1"],[data-actor="5"],[data-actor="6"],[data-actor="7"],[data-actor="9"]) img { transform:scaleX(-1) }
+.cw-stage .cw-actor:is([data-actor="5"],[data-actor="8"],[data-actor="11"],[data-actor="13"]) { height:83% }
 .cw-stage .cw-actor:is([data-actor="7"],[data-actor="10"]) { height:100% }
 .cw-actor[data-speaking="true"] { transform:translateX(var(--step)); filter:none; z-index:1 }
 .cw-dialog {
@@ -127,8 +127,6 @@
 }
 .cw-name::before { content:""; background:var(--gold); width:.32em; height:.32em; rotate:45deg }
 .cw-name h2 { font-size:.96em; overflow-wrap:anywhere }
-.cw-name button { background:none; padding:.15em; border:0; color:var(--gold) }
-.cw-name svg { width:1em; height:1em }
 .cw-dialog p { margin:0; font:1em/1.36 Georgia,serif; min-height:2.72em; overflow-wrap:anywhere }
 .cw-controls { display:flex; justify-content:flex-end; align-items:center; gap:1em; margin-top:.3em }
 .cw-controls button { font-size:max(15px,.72em); padding:.26em 1em }
@@ -139,6 +137,14 @@
     animation:cw-arrive .42s ease-out;
   }
   .cw-view img { animation:cw-fade .32s ease-out }
+  .cw-actor[data-speaking="true"] img, .cw-cameo img {
+    animation:cw-talk .52s ease-in-out;
+  }
+  @keyframes cw-talk {
+    22% { rotate:-1.35deg; translate:-50% -.8% }
+    48% { rotate:.95deg; translate:-50% 0 }
+    72% { rotate:-.45deg; translate:-50% -.3% }
+  }
   @keyframes cw-arrive { from { opacity:0; translate:calc(-50% + var(--enter)) 9% } }
   @keyframes cw-fade { from { opacity:0 } }
 }

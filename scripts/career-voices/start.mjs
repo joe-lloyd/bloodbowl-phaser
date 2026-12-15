@@ -19,6 +19,7 @@ function collect(run, hero) {
   const scene = chapter(run);
   for (const [page, [speaker, caption, , words = caption]] of scene.words.entries()) {
     const actor = speaker === -1 ? hero : speaker;
+    if (!actors[actor]) continue;
     const file = voiceFile(actor, words).split("/").at(-1);
     const previous = scene.words[page - 1];
     if (!cues.has(file)) cues.set(file, {
@@ -39,6 +40,7 @@ for (const [hero, origin] of origins.entries()) {
 }
 
 for (const [page, [actor, words]] of Object.values(pitchLines).entries()) {
+  if (!actors[actor]) continue;
   const file = voiceFile(actor, words).split("/").at(-1);
   cues.set(file, { file, actor, words, scene: "On the pitch", page, order: 8, lead: "" });
 }
