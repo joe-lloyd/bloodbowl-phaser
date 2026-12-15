@@ -1,4 +1,4 @@
-setcpm(156 / 4)
+setcpm(144 / 4)
 samples('./audio/strudel.json')
 const PACK = 'project://folder/overtime/'
 const overtime = await fetch(PACK + 'overtime.mjs')
@@ -6,21 +6,21 @@ const overtime = await fetch(PACK + 'overtime.mjs')
   .then((code) => import(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))))
   .then((pack) => pack.register(globalThis, PACK))
 
-const FORM = ['Dawn', 'Run', 'Turn', 'Flight', 'Run', 'Mist', 'Lift', 'Fall', 'Turn', 'Flight', 'Crown', 'Mist']
+const FORM = ['Silver', 'Run', 'Cross', 'Arch', 'Sky', 'Echo', 'Run', 'Shade', 'Dew', 'Thread', 'Pull', 'Drop', 'Arch', 'Sky', 'Gold', 'Home']
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
-const dynamics = ['menu', 'drive', 'drive', 'final', 'drive', 'menu', 'drive', 'final', 'drive', 'final', 'final', 'menu']
+const dynamics = ['menu', 'drive', 'drive', 'drive', 'final', 'final', 'drive', 'drive', 'menu', 'drive', 'drive', 'final', 'drive', 'final', 'final', 'menu']
 const part = (sections) => arrange(...FORM.map((name) => [4, sections[name] ?? silence]))
 const BUS = {theme: 101, strings: 102, reply: 103, low: 104, guitar: 105, kit: 106, highs: 107, rush: 108, air: 109}
 const bus = (orbit, kind, scale, weights, echo = 0) => ({orbit, kind, scale: [scale, .28], weights, echo, width: 1})
 await overtime.mix({
-  bpm: 156,
+  bpm: 144,
   buses: [
-    bus(BUS.theme, 'solo', .64, [.57, .22, .11], 0.24),
-    bus(BUS.strings, 'solo', .73, [.42, .07, 0], .22),
-    bus(BUS.reply, 'solo', .54, [.19, .23, .29], .19),
+    bus(BUS.theme, 'solo', .64, [.63, .37, .24], .17),
+    bus(BUS.strings, 'solo', .73, [.35, .08, .03], .22),
+    bus(BUS.reply, 'solo', .54, [.22, .18, .16], .19),
     bus(BUS.low, 'bass', .63, [.42, .48, .09]),
-    bus(BUS.guitar, 'guitar', .72, [.23, 1.07, .16]),
-    bus(BUS.kit, 'drums', .49, [.09, .96, .08]),
+    bus(BUS.guitar, 'guitar', .72, [.15, 1.03, .15]),
+    bus(BUS.kit, 'drums', .49, [.12, .95, .09]),
     bus(BUS.highs, 'drums', .17, [.035, .21, .08]),
     bus(BUS.rush, 'drums', .32, [0, 0, .64]),
     bus(BUS.air, 'plain', .11, [.08, .13, .06]),
@@ -32,113 +32,135 @@ await overtime.mix({
 })
 const pair = (x) => x.layer((y) => y.n(irand(3)).pan(.14), (y) => y.n(irand(3).add(1).mod(3)).pan(.86).nudge(.003))
 
-flute: note(part({
-  Dawn: "<[~ c#5 f#5@2 g#5 a5@2 c#6] [b5@3 g#5 e5@2 ~@2] [d#5 f#5 b5@3 a5 g#5 f#5] [[e5 f#5] c#5@3 ~@4]>",
-  Run: "<[c#5 f#5 a5@2 ~ g#5 f#5 e5] [b4 e5 g#5@2 b5@2 ~@2] [f#5@3 d#5 b4@2 c#5 d#5] [[e5 f#5] a5@2 g#5 f#5@3 ~]>",
-  Turn: "<[a5@3 f#5 e5 d5@2 ~] [c#5@2 e5 f#5 a5@2 c#6@2] [b5 a5 g#5 e5 b4@2 e5@2] [g#5@2 f5@2 c#5@2 ~@2]>",
-  Flight: "<[e5 a5@3 b5 c#6@2 a5] [g#5 e5@2 b4 e5 g#5 b5@2] [d#6@2 c#6 b5 f#5@2 [g#5 a5] b5] [a5@3 g#5 f#5@3 ~]>",
-  Mist: "<[~@2 b4 d#5 f#5@3 ~] [~@4 a5 g#5 f#5@2] [e5@3 b4 ~@4] [~@6 c#5 e5]>",
-  Lift: "<[d5 f#5 a5 d6] [e5 g#5 b5 e6] [a5 f#5 c#6 a5 b5 a5 g#5 f#5] [g#5@3 f5 c#5 ~@3]>",
-  Fall: "<[~@2 f#5 c#5 ~@4] [~@2 a5 g#5 ~@4] [b4@3 ~ f#5@2 d#5@2] [e5@3 ~ b5 g#5 f#5 e5]>",
-  Crown: "<[e5 a5 b5 c#6@3 b5 a5] [d#6@2 c#6 b5 f#5@2 a5 b5] [c#6@3 a5 f#5@2 [g#5 a5] c#6] [b5@2 g#5 e5@3 ~@2]>",
-})).s("ot_flute").velocity("[1.09 0.88 1 0.95 1.04 0.9 1 0.94]").pan(.47).gain(0.96).orbit(BUS.theme).postgain(1)
+harp: note(part({
+  Silver: "<[a4 d5 f5@3 e5 [d5 a4] ~] [g4 c5 e5@3 d5 c5 ~] [[g4 b4] d5 g5@3 e5 d5 b4] [a4@2 [f4 a4] d5@3 ~@2]>",
+  Run: "<[~@3 d5@2 a4 ~@2] [~ d5 f5@2 ~ e5 d5 ~] [~@3 c5@2 g4 ~@2] [b4 d5 ~ g5@2 [e5 d5] b4 ~]>",
+  Cross: "<[a4 d5 f5@3 e5 [d5 a4] ~] [g4 c5 e5@3 ~@3] [b4 d5 g5@3 a5 b5 ~] [a5@3 g5 ~ [e5 d5] b4 a4]>",
+  Arch: "<[f4 bb4 d5@2 [c5 d5] f5@2 ~] [g4 c5 e5@2 [d5 e5] g5@2 ~] [a4 d5 f5 a5 ~@2 c6 a5] [e5@2 c#5 a4 ~@4]>",
+  Sky: "<[a4 c5 f5@3 [e5 d5] c5 ~] [g4 c5 e5@3 d5 [c5 g4] ~] [b4 d5 g5@3 [a5 g5] e5 d5] [[d4 a4] d5 [f5 a5] d6@3 ~@2]>",
+  Echo: "<[a4 c5 f5@3 [e5 d5] c5 ~] [g4 c5 e5@3 d5 c5 e5] [g5@2 b5@2 a5 g5 e5 d5] [c#5@3 e5 a4@2 ~@2]>",
+  Shade: "<[~@4 a4 d5 f5 ~] [~@4 g4 c5 e5 ~] [~@3 b4 d5 g5@2 ~] [f5@2 e5 d5 ~@4]>",
+  Dew: "<[[bb3 d4] f4 a4@3 ~ f4 d4] [c4 [f4 a4] c5@3 ~@3] [[c4 g4] c5 e5@3 [d5 c5] g4 e4] [f4 a4 d5@2 ~@2 a3 c4]>",
+  Thread: "<[[d4 f4 a4 bb4] d5@2 ~ f4 a4 bb4 d5] [[c4 f4 a4 c5] f5@2 ~ a4 c5 f5 a5] [[d4 g4 b4 d5] g5@3 [b4 d5 g5 b5] d6@2 ~] [a5@2 [e5 c#5] a4 [e4 a4 c#5 e5] a5@2 ~]>",
+  Pull: "<[a4 d5 f5 ~ a4 d5 f5 ~] [g4 c5 e5 ~ g4 c5 e5 ~] [f4 bb4 d5 f5 bb5 f5 d5 bb4] [a4 [c#5 e5] a5 ~@5]>",
+  Drop: "<[~@5 [d5 a4] f4 ~] [~@5 [d5 a4] d4 ~] [~@5 [c5 g4] e4 ~] [~@4 b4 d5 g5 b5]>",
+  Gold: "<[a4 c5 f5 a5 c6@2 a5 f5] [g4 c5 e5 g5 c6@2 g5 e5] [b4 d5 g5 b5 d6@2 b5 g5] [[d4 a4] d5 [f5 a5] d6@3 ~@2]>",
+  Home: "<[f5@2 d5 bb4 ~ a4 f4 d4] [e4 g4 c5 e5 ~ g4 c5 e5] [a4 d5 f5@3 e5 [d5 a4] ~] [d5@2 a4 f4 ~@3 a3]>",
+})).s("petalharp").release(.38).velocity("[1.03 0.83 1.12 0.91 0.97 1 0.89 0.95]").pan(.45).gain(1.94).orbit(BUS.theme).postgain(1)
 
-answer: note(part({
-  Dawn: "<~ [~ ~ b4 g#4] ~ [~ ~ c#5 e5]>",
-  Run: "<[~ f#4 ~ c#5 ~ a4 ~ c#5] [~ e4 ~ b4 ~ g#4 b4 ~] [~ b4 ~ d#5 ~ f#5 ~ d#5] [~ c#5 ~ a4 ~ g#4 f#4 ~]>",
-  Flight: "<[a4 ~ e5 c#5 ~ e5 ~ c#5] [b4 ~ e5 b4 ~ g#4 ~ b4] [b4 ~ d#5 ~ f#5 d#5 b4 ~] [c#5 a4 ~ e5 f#5@2 ~@2]>",
-  Fall: "<[f#4 ~ f#4 ~ ~ c#5 ~ ~] [f#4 ~ a4 ~ ~ e5 ~ ~] [b4 f#5 ~ d#5] [g#4 b4 e5 b4]>",
-  Crown: "<[a4 c#5 e5 a5] [b4 d#5 f#5 b5] [c#5 a4 f#4 c#5] [e5 b4 g#4 e4]>",
-})).s("ot_chip").n(3).pan(.58).gain(0.58).orbit(BUS.reply).postgain(1)
+leftHand: note(part({
+  Silver: "<[d3 ~ a3 ~ ~ f4 ~ a3] [c3 ~ g3 ~ ~ e4 ~ g3] [g3 ~ d4 ~ ~ b3 ~ d4] [d3 ~ a3 [d4 f4] ~ a3 ~ ~]>",
+  Run: "<[d3 a3 d4 ~ ~ a3 f4 ~] [d3 ~ d4 a3 ~ ~ a3 d4] [c3 g3 c4 ~ ~ g3 e4 ~] [g3 ~ d4 b3 ~ ~ d4 g4]>",
+  Arch: "<[bb3 f4 d4 f4] [c4 g4 e4 g4] [d4 a4 f4 a4] [a3 e4 ~ ~]>",
+  Dew: "<[bb3 d4 f4 d4 a4 f4 d4 f4] [f3 a3 c4 a3 f4 c4 a3 c4] [c3 e3 g3 c4 e4 c4 g3 e3] [d3 a3 f4 d4 ~ a3 ~ ~]>",
+  Thread: "<[bb3 ~ f4 ~ ~ d4 ~ f4] [f3 ~ c4 ~ ~ a3 ~ c4] [g3 ~ d4 ~ ~ b3 ~ d4] [a3 ~ e4 ~ ~ ~ ~ ~]>",
+  Home: "<[bb3 ~ f4 d4] [c4 ~ g4 e4] [d3 ~ a3 ~] [f3 d3 ~ ~]>",
+})).s("petalharp").pan(.64).release(.31).gain(1.07).orbit(BUS.strings).postgain(1)
 
-picking: note(part({
-  Dawn: "<[f#2 c#3 a3 c#3 f#3 c#3 a3 c#4] [e3 b2 e3 ab3 b3 ab3 e3 b2] [b2 f#3 eb4 f#3 b3 f#3 eb4 f#4] [f#2 c#3 f#3 a3 c#4 a3 f#3 c#3]>",
-  Run: "<[f#2 ~ c#3 ~ a3 c#3 ~ f#3] [e3 ~ b2 ~ ab3 b2 ~ e3] [b2 ~ f#3 ~ eb4 f#3 ~ b3] [f#2 ~ c#3 ~ a3 c#3 ~ f#3]>",
-  Turn: "<[d3 a2 f#3 a2 d3 a2 f#3 a3] [a2 e3 a3 c#4 e4 c#4 a3 e3] [e3 b2 ab3 b2 e3 b2 ab3 b3] [c#3 ab2 c#3 f3 ab3 f3 c#3 ab2]>",
-  Flight: "<[a2 e3 c#4 e4] [e3 b2 ab3 b3] [b2 f#3 eb4 f#4] [f#2 c#3 a3 c#4]>",
-  Mist: "<[b2 ~ f#3 b3 ~ f#4 eb4 f#3] [f#2 ~ c#3 f#3 ~ c#4 a3 c#3] [e3 ~ b2 e3 ~ b3 ab3 b2] [f#2 ~ c#3 f#3 ~ c#4 a3 c#3]>",
-  Lift: "<[d3 f#2 a2 d3 f#3 d3 a2 f#2] [e3 ab2 b2 e3 ab3 e3 b2 ab2] [f#2 a2 c#3 f#3 a3 f#3 c#3 a2] [c#3 f3 ab2 c#3 f3 c#3 ab2 f3]>",
-  Crown: "<[a2 e3 c#4 e3 a3 e3 c#4 e4] [b2 f#3 b3 eb4 f#4 eb4 b3 f#3] [f#2 c#3 a3 c#3 f#3 c#3 a3 c#4] [e3 b2 e3 ab3 b3 ab3 e3 b2]>",
-})).s("ot_clean").n(irand(3)).pan(.6).gain(0.72).orbit(BUS.strings).postgain(1)
+bow: note(part({
+  Silver: "<~ ~ [b3@3 d4] [f4@2 ~@2]>",
+  Cross: "<[a3@3 f4] [g4@3 e4] [d4@3 b3] [b4@3 a4]>",
+  Arch: "<[bb3@3 f4] [c4@3 g4] [d4@3 a4] [a3@2 ~@2]>",
+  Sky: "<[f4@2 a4@2] [g4@2 e4@2] [d4@2 b3@2] [f4@3 ~]>",
+  Echo: "<[f4@3 a4] [g4@3 c5] [b4@2 g4@2] [a4@3 ~]>",
+  Dew: "<[d4@3 ~] [c4@3 ~] [g3@3 ~] [a3@3 ~]>",
+  Gold: "<[a4@2 c5@2] [g4@2 c5@2] [b4@2 d5@2] [a4@3 ~]>",
+})).s("ot_guest0").pan(.38).gain(0.58).orbit(BUS.strings).postgain(1)
 
-chords: note(part({
-  Dawn: "<[f#3,a2,c#3] [e3,ab3,b2] [b2,eb3,f#3] [f#3,a2,c#3]>",
-  Run: "<[f#3,a2,c#3] [e3,ab3,b2] [b2,eb3,f#3] [f#3,a2,c#3]>",
-  Turn: "<[d3,f#3,a2] [a2,c#3,e3] [e3,ab3,b2] [c#3,f3,ab3]>",
-  Flight: "<[a2,c#3,e3] [e3,ab3,b2] [b2,eb3,f#3] [f#3,a2,c#3]>",
-  Mist: "<[b2,eb3,f#3] [f#3,a2,c#3] [e3,ab3,b2] [f#3,a2,c#3]>",
-  Lift: "<[d3,f#3,a2] [e3,ab3,b2] [f#3,a2,c#3] [c#3,f3,ab3]>",
-  Fall: "<[f#3,a2,c#3] [f#3,a2,c#3] [b2,eb3,f#3] [e3,ab3,b2]>",
-  Crown: "<[a2,c#3,e3] [b2,eb3,f#3] [f#3,a2,c#3] [e3,ab3,b2]>",
-})).s("ot_pad").pan(.42).gain(0.18).orbit(BUS.strings).postgain(1)
+leadGuitar: note(part({
+  Run: "<[d4@2 a4 ~@5] [a3 ~@3 d4 ~@3] [c4@2 g4 ~@5] [~@4 b3 d4 ~@2]>",
+  Cross: "<~ [~@4 g4 e4 c4 g4] ~ ~>",
+  Sky: "<[~@3 c5 a4@2 ~@2] [~@3 c5 g4@2 ~@2] [~@3 d5 b4@2 ~@2] [a4@2 f4@2 d4@2 ~@2]>",
+  Shade: "<[a4 d5 f5@2 ~@4] [g4 c5 e5@2 ~@4] [g4 b4 d5 ~@5] [~@4 a4 f4 d4 ~]>",
+  Drop: "<[d4 d4 ~@6] [d4 d4 ~@6] [c4 c4 ~@6] [b3@2 ~@6]>",
+  Gold: "<[a4 c5 f5@3 e5 d5 c5] [g4 c5 e5@3 d5 c5 g4] [b4 d5 g5@3 e5 d5 b4] [a4@3 d5@3 ~@2]>",
+})).s("ot_lead").n(irand(2)).pan(.56).gain(0.76).orbit(BUS.reply).postgain(1)
 
 air: s(part({
-  Flight: "<subdrop ~ ~ ~>", Fall: "<subdrop ~ ~ ~>",
-  Turn: "<~ ~ ~ [~ ~ ~ ~ ~ swell156 ~ ~]>", Lift: "<~ ~ ~ [~ ~ ~ ~ ~ swell156 ~ ~]>",
-})).gain(1.45).orbit(BUS.air).postgain(1)
+  Sky: "<subdrop ~ ~ ~>",
+  Drop: "<subdrop ~ ~ ~>",
+  Arch: "<~ ~ ~ [~ ~ ~ ~ ~ swell150 ~ ~]>",
+  Pull: "<~ ~ ~ [~ ~ ~ ~ ~ swell150 ~ ~]>",
+})).gain(1.32).orbit(BUS.air).postgain(1)
 
-sparrows: note(part({
-  Dawn: "<[~ ~ f#4 ~ ~ a4 ~ c#5] [~ b4 ~ e4 ~ b4 ~ ~] [~ ~ b4 ~ ~ f#4 ~ d#4] [~ ~ c#5 a4 ~ f#4 ~ ~]>",
-  Mist: "<[b4 ~ d#5 ~ ~ b4 ~ f#4] [a4 ~ c#5 ~ ~ a4 ~ f#4] [g#4 ~ b4 ~ ~ e5 ~ b4] [a4 ~ c#5 ~ ~ f#5 ~ ~]>",
-})).s("ot_pizzicato").pan(.39).gain(0.49).orbit(BUS.reply).postgain(1)
+chugs: pair(note(part({
+  Run: "<[d1 d1 ~ ~ ~ a1 ~ d1 ~ ~ d1 ~ ~ d2 ~ ~] [d1 d1 ~ ~ ~ d1 ~ a1 ~ d1 d1 ~ ~ ~ ~ ~] [c1 c1 ~ ~ ~ g1 ~ c1 ~ ~ c1 ~ ~ c2 ~ ~] [g1 g1 ~ ~ ~ g1 ~ d2 ~ g1 g1 ~ ~ ~ ~ ~]>",
+  Cross: "<[d1 ~ ~ a1 d1 ~ ~ d1] [c1 ~ ~ g1 c1 ~ ~ c1] [g1 ~ ~ d2 g1 ~ ~ g1] [g1 ~ ~ d2 g1 ~ ~ g1]>",
+  Arch: "<[bb1 bb1 ~ ~ bb1 ~ ~ ~] [c1 c1 ~ ~ c1 c1 ~ ~] [d1 d1 ~ d1 d1 ~ d1 ~] [a1 a1 a1 ~ ~ ~ ~ ~]>",
+  Sky: "<[f1 ~ ~ f1 ~ ~ c2 ~ ~ f1 ~ f1 ~ ~ c2 ~] [c1 ~ ~ c1 ~ c1 c1 ~ ~ g1 ~ ~ c1 ~ ~ ~] [g1 ~ ~ g1 ~ ~ d2 ~ ~ g1 ~ g1 ~ ~ d2 ~] [d1 ~ ~ d1 ~ d1 d1 ~ ~ a1 ~ ~ d1 ~ ~ ~]>",
+  Echo: "<[f1 ~ f1 f1 ~ ~ c2 ~] [c1 ~ c1 c1 ~ ~ g1 ~] [g1 ~ g1 g1 ~ ~ d2 ~] [a1 ~ a1 a1 ~ ~ e2 ~]>",
+  Thread: "<~ ~ [g1 ~ g1 ~] [a1 ~ ~ ~]>",
+  Pull: "<[d1 ~ ~ ~ d1 ~ ~ ~] [c1 ~ c1 ~ c1 ~ c1 ~] [bb1 bb1 ~ bb1 bb1 ~ bb1 ~] [a1 a1 a1 ~ ~ ~ ~ ~]>",
+  Drop: "<[d1 d1 ~ ~ ~ d1 ~ ~ ~ d1 ~ ~ a1 ~ ~ ~] [d1 d1 ~ ~ ~ d1 ~ ~ d1 ~ d1 d1 ~ ~ ~ ~] [c1 c1 ~ ~ ~ c1 ~ ~ ~ c1 ~ ~ g1 ~ ~ ~] [g1 g1 ~ ~ ~ g1 ~ ~ g1 ~ g1 g1 ~ ~ ~ ~]>",
+  Gold: "<[f1 ~ ~ f1 ~ ~ c2 ~ ~ f1 ~ f1 ~ ~ c2 ~] [c1 ~ ~ c1 ~ c1 c1 ~ ~ g1 ~ ~ c1 ~ ~ ~] [g1 ~ ~ g1 ~ ~ d2 ~ ~ g1 ~ g1 ~ ~ d2 ~] [d1 ~ ~ d1 ~ d1 d1 ~ ~ a1 ~ ~ d1 ~ ~ ~]>",
+})).s("ot_palm").clip(.78).velocity("[1.09 0.87 0.96 0.85]*4")).gain(1.25).orbit(BUS.guitar).postgain(1)
 
-riff: pair(note(part({
-  Run: "<[f#1 ~ ~ f#1 ~ ~ c#2 ~ f#1 ~ f#1 ~ ~ f#1 ~ ~] [e1 ~ ~ e1 ~ ~ e1 ~ ~ ~ e1 ~ b1 ~ e1 ~] [b1 ~ ~ b1 ~ ~ f#2 ~ b1 ~ b1 ~ ~ b1 ~ ~] [f#1 ~ ~ f#1 ~ ~ f#1 ~ ~ ~ f#1 ~ c#2 ~ f#1 ~]>",
-  Turn: "<[d1 ~ ~ d1 ~ d1 ~ ~] [a1 ~ ~ a1 ~ a1 ~ ~] [e1 ~ ~ e1 ~ e1 ~ ~] [c#1 ~ ~ c#1 ~ c#1 ~ ~]>",
-  Flight: "<[a1 ~ a1 a1 ~ ~ a1 ~ e2 ~ a1 ~ ~ a1 a1 ~] [e1 ~ ~ e1 ~ e1 ~ e1 ~ ~ e1 e1 ~ b1 ~ ~] [b1 ~ b1 b1 ~ ~ b1 ~ f#2 ~ b1 ~ ~ b1 b1 ~] [f#1 ~ ~ f#1 ~ f#1 ~ f#1 ~ ~ f#1 f#1 ~ c#2 ~ ~]>",
-  Lift: "<[d1 d1 ~ d1 d1 ~ d1 ~] [e1 e1 ~ e1 e1 ~ e1 e1] [f#1 f#1 ~ f#1 f#1 ~ f#1 ~] [c#1 c#1 ~ c#1 c#1 ~ c#1 c#1]>",
-  Fall: "<[f#1 ~ f#1 ~ ~ c#2 ~ ~ f#1 ~ ~ f#1 ~ ~ ~ ~] [f#1 ~ f#1 ~ ~ c#2 ~ ~ f#1 ~ ~ f#1 ~ ~ ~ ~] [b1 ~ b1 ~ ~ f#2 ~ ~ b1 ~ ~ b1 ~ ~ ~ ~] [e1 ~ e1 ~ ~ b1 ~ ~ e1 ~ ~ e1 ~ ~ ~ ~]>",
-  Crown: "<[a1 ~ a1 a1 ~ ~ a1 ~ e2 ~ a1 ~ ~ a1 a1 ~] [b1 ~ ~ b1 ~ b1 ~ b1 ~ ~ b1 b1 ~ f#2 ~ ~] [f#1 ~ f#1 f#1 ~ ~ f#1 ~ c#2 ~ f#1 ~ ~ f#1 f#1 ~] [e1 ~ ~ e1 ~ e1 ~ e1 ~ ~ e1 e1 ~ b1 ~ ~]>",
-})).s("ot_palm").clip(.84).velocity("[1.13 0.91 0.98 0.86]*4")).gain(1.22).orbit(BUS.guitar).postgain(1)
-
-ring: pair(note(part({
-  Dawn: "<[f#1@2 ~@6] [e1@2 ~@6] [b1@2 ~@6] [f#1@2 ~@6]>",
-  Turn: "<[d1@2 ~@6] [a1@2 ~@6] [e1@2 ~@6] [c#1@2 ~@6]>",
-  Flight: "<[a1@2 ~@6] [e1@2 ~@6] [b1@2 ~@6] [f#1@2 ~@6]>",
-  Fall: "<[~ ~ ~ f#1 ~ ~ ~ ~] [~ ~ ~ f#1 ~ ~ ~ ~] [~ ~ ~ b1 ~ ~ ~ ~] [~ ~ ~ e1 ~ ~ ~ ~]>",
-  Crown: "<[a1 ~ e2 ~] [b1 ~ f#2 ~] [f#1 ~ c#2 ~] [e1 ~ b1 ~]>",
-})).s("ot_ring")).gain(1.05).orbit(BUS.guitar).postgain(1)
+openStrings: pair(note(part({
+  Cross: "<[d1@2 ~@6] [c1@2 ~@6] [g1@2 ~@6] [g1@2 ~@6]>",
+  Arch: "<[bb1@3 ~@5] [c1@3 ~@5] [d1 ~ a1 ~] [a1 ~ ~ ~]>",
+  Sky: "<[f1@3 ~@5] [c1@3 ~@5] [g1@3 ~@5] [d1@3 ~@5]>",
+  Echo: "<[f1@2 ~@2 c2@2 ~@2] [c1@2 ~@2 g1@2 ~@2] [g1@2 ~@2 d2@2 ~@2] [a1@2 ~@2 e2@2 ~@2]>",
+  Shade: "<[d1@2 ~@6] [c1@2 ~@6] [g1@2 ~@6] [d1@2 ~@6]>",
+  Drop: "<[~ ~ ~ ~ d1 ~ ~ ~] [~ ~ ~ ~ d1 ~ ~ ~] [~ ~ ~ ~ c1 ~ ~ ~] [~ ~ ~ ~ g1 ~ ~ ~]>",
+  Gold: "<[f1 ~ c2 ~] [c1 ~ g1 ~] [g1 ~ d2 ~] [d1 ~ a1 ~]>",
+  Home: "<[bb1 ~ ~ ~] [c1 ~ ~ ~] [d1 ~ ~ ~] ~>",
+})).s("ot_ring")).gain(0.93).orbit(BUS.guitar).postgain(1)
 
 bass: note(part({
-  Dawn: "<[f#1@3 ~ c#2@2 ~@2] [e1@3 ~ b1@2 ~@2] [b1@3 ~ f#2@2 ~@2] [f#1@3 ~ c#2@2 ~@2]>",
-  Run: "<[f#1@3 f#1@3 c#2@2 f#1@2 f#1@3 f#1@3] [e1@3 e1@3 b1@2 e1@2 e1@3 e1@3] [b1@3 b1@3 f#2@2 b1@2 b1@3 b1@3] [f#1@3 f#1@3 c#2@2 f#1@2 f#1@3 f#1@3]>",
-  Turn: "<[d1@3 d1@2 a1@3] [a1@3 a1@2 e2@3] [e1@3 e1@2 b1@3] [c#1@3 c#1@2 ab1@3]>",
-  Flight: "<[a1@2 e2 a1 a1@2 e2@2 a1@2 a1@3 e2@3] [e1@2 b1 e1 e1@2 b1@2 e1@2 e1@3 b1@3] [b1@2 f#2 b1 b1@2 f#2@2 b1@2 b1@3 f#2@3] [f#1@2 c#2 f#1 f#1@2 c#2@2 f#1@2 f#1@3 c#2@3]>",
-  Mist: "<[b1@4 ~@4] [f#1@4 ~@4] [e1@4 ~@4] [f#1@4 ~@4]>",
-  Lift: "<[d1 d1 d1 a1] [e1 e1 e1 b1] [f#1 f#1 f#1 c#2] [c#1 c#1 c#1 ab1]>",
-  Fall: "<[f#1 f#1 ~ c#2 f#1@2 f#1 ~] [f#1 f#1 ~ c#2 f#1@2 f#1 ~] [b1 b1 ~ f#2 b1@2 b1 ~] [e1 e1 ~ b1 e1@2 e1 ~]>",
-  Crown: "<[a1@3 e2 a1@2 e2@2] [b1@3 f#2 b1@2 f#2@2] [f#1@3 c#2 f#1@2 c#2@2] [e1@3 b1 e1@2 b1@2]>",
-})).s("ot_bass").clip(.95).gain(0.94).orbit(BUS.low).postgain(1)
+  Silver: "<[d1@4 ~@4] [c1@4 ~@4] [g1@4 ~@4] [d1 ~ ~ ~]>",
+  Run: "<[d1@5 a1@2 d1@3 d1@3 d2@3] [d1@5 a1@2 d1@3 d1@3 d2@3] [c1@5 g1@2 c1@3 c1@3 c2@3] [g1@5 d2@2 g1@3 g1@3 g2@3]>",
+  Cross: "<[d1@3 a1 d1@3 d1] [c1@3 g1 c1@3 c1] [g1@3 d2 g1@3 g1] [g1@3 d2 g1@3 g1]>",
+  Arch: "<[bb1@3 f2 bb1@2 f2@2] [c1@3 g1 c1@2 g1@2] [d1 a1 d1 a1] [a1 ~ ~ ~]>",
+  Sky: "<[f1@3 c2@3 f1@2] [c1@3 g1@3 c1@2] [g1@3 d2@3 g1@2] [d1@3 a1@3 d1@2]>",
+  Echo: "<[f1@2 c2 f1@3 c2@2] [c1@2 g1 c1@3 g1@2] [g1@2 d2 g1@3 d2@2] [a1@2 e2 a1@3 e2@2]>",
+  Shade: "<[d1@3 ~@5] [c1@3 ~@5] [g1@3 ~@5] [d1@3 ~@5]>",
+  Dew: "<[bb1@6 ~@2] [f1@6 ~@2] [c1@6 ~@2] [d1@6 ~@2]>",
+  Thread: "<[bb1@3 ~@5] [f1@3 ~@5] [g1 d2 g1 d2] [a1@3 ~]>",
+  Pull: "<[d1@3 a1 d1@3 a1] [c1 g1 c1 g1] [bb1 bb1 bb1 bb1] [a1 ~ ~ ~]>",
+  Drop: "<[d1 d1@4 d1@3 d1@4 a1@2 ~@2] [d1 d1@4 d1@3 d1@4 a1@2 ~@2] [c1 c1@4 c1@3 c1@4 g1@2 ~@2] [g1 g1@4 g1@3 g1@4 d2@2 ~@2]>",
+  Gold: "<[f1@3 c2 f1@2 f1 c2] [c1@3 g1 c1@2 c1 g1] [g1@3 d2 g1@2 g1 d2] [d1@3 a1 d1@2 d1 a1]>",
+  Home: "<[bb1 ~ f2 ~] [c1 ~ g1 ~] [d1@2 ~ ~] ~>",
+})).s("ot_bass").clip(.92).gain(0.94).orbit(BUS.low).postgain(1)
 
-drums: s(part({
-  Dawn: "ot_kick ~ ~ ~ ot_rimsnare ~ ~ ~",
-  Run: "<[ot_kick ~ ~ ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ot_kick ~ ~] [ot_kick ~ ~ ot_kick ot_snare ~ ot_kick ~ ~ ~ ot_kick ~ ot_snare ~ ot_kick ~]>",
-  Turn: "ot_kick ~ ~ ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ot_kick",
-  Flight: "<[ot_kick ~ ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ot_kick ot_kick ~] [ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ot_kick ~ ~ ot_kick ot_kick ot_snare ot_kick ~ ~]>",
-  Mist: "~ ~ ot_rimsnare ~",
-  Lift: "<[ot_kick ~ ot_snare ~] [ot_kick ot_snare ot_kick ot_snare] [ot_kick ot_snare ot_kick ot_snare ot_kick ot_snare ot_kick ot_snare] [ot_snare*4 ot_snare*4 ot_tomhi ot_tommid ot_tomlow ~ ~ ~]>",
-  Fall: "ot_kick ~ ot_kick ~ ~ ot_kick ~ ~ ot_snare ~ ~ ot_kick ~ ~ ~ ~",
-  Crown: "<[ot_kick ~ ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ot_kick ot_kick ~] [ot_kick ~ ~ ot_kick ot_snare ot_kick ~ ot_kick ~ ~ ot_kick ot_kick ot_snare ot_kick ~ ~]>",
-})).velocity("[1 0.78 0.92 0.8]*4").gain(0.84).orbit(BUS.kit).postgain(1)
+kit: s(part({
+  Silver: "<~ ~ [~ ~ ~ ot_rimsnare] [~ ~ ot_tomlow ot_tommid]>",
+  Run: "<[ot_kick ot_kick ~ ~ ~ ot_kick ~ ot_kick ot_snare ~ ot_kick ~ ~ ot_kick ~ ~] [ot_kick ot_kick ~ ~ ~ ot_kick ~ ot_kick ot_snare ot_kick ot_kick ~ ~ ~ ~ ~]>",
+  Cross: "ot_kick ~ ~ ot_kick ot_snare ~ ~ ot_kick",
+  Arch: "<[ot_kick ot_kick ~ ~ ot_snare ~ ~ ~] [ot_kick ot_kick ~ ~ ot_snare ot_kick ~ ~] [ot_kick ot_kick ~ ot_snare ot_kick ~ ot_snare ~] [ot_snare*3 ot_tomlow ~ ~]>",
+  Sky: "<[ot_kick ~ ~ ot_kick ot_snare ~ ot_kick ~ ~ ot_kick ~ ot_kick ot_snare ~ ot_kick ~] [ot_kick ~ ~ ot_kick ot_snare ot_kick ot_kick ~ ~ ot_kick ~ ~ ot_snare ~ ~ ~]>",
+  Echo: "ot_kick ~ ot_kick ot_kick ot_snare ~ ot_kick ~ ot_kick ~ ot_kick ~ ot_snare ot_kick ~ ~",
+  Shade: "<[ot_kick ~ ~ ot_rimsnare] [ot_kick ~ ~ ot_rimsnare] [ot_kick ~ ~ ot_rimsnare] [~ ot_tommid ot_tomlow ~]>",
+  Dew: "<~ [~ ~ ~ ot_rimsnare] ~ [~ ~ ot_tomlow ~]>",
+  Thread: "<~ [~ ~ ot_rimsnare ~] [ot_kick ~ ot_snare ~] [ot_kick ot_snare ot_tomhi ot_tomlow]>",
+  Pull: "<[ot_kick ~ ~ ~ ot_kick ~ ~ ~] [ot_kick ~ ot_snare ~ ot_kick ~ ot_snare ~] [ot_kick ot_kick ~ ot_snare ot_kick ~ ot_snare ~] [ot_snare*3 ~ ~ ~]>",
+  Drop: "<[ot_kick ot_kick ~ ~ ~ ot_kick ~ ~ ot_snare ot_kick ~ ~ ot_kick ~ ~ ~] [ot_kick ot_kick ~ ~ ~ ot_kick ~ ~ ot_snare ~ ot_kick ot_kick ~ ~ ~ ~]>",
+  Gold: "<[ot_kick ~ ~ ot_kick ot_snare ~ ot_kick ~ ~ ot_kick ~ ot_kick ot_snare ~ ot_kick ~] [ot_kick ~ ~ ot_kick ot_snare ot_kick ot_kick ~ ~ ot_kick ~ ~ ot_snare ~ ~ ~]>",
+  Home: "<[ot_kick ~ ot_snare ~] [ot_kick ~ ot_rimsnare ~] [ot_kick ~ ~ ~] ~>",
+})).velocity("[1 0.78 0.92 0.82]*4").gain(0.84).orbit(BUS.kit).postgain(1)
 
-cymbals: s(part({
-  Dawn: "~ ot_hat ~ ot_hat",
-  Run: "ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat ot_halfhat ot_hat",
-  Turn: "ot_halfhat ot_hat ot_hat ot_hat",
-  Flight: "ot_crash ot_hat ot_halfhat ot_hat ot_bell ot_hat ot_halfhat ot_hat",
-  Mist: "ot_hat ~ ~ ot_hat ~ ~ ot_hat ~", Lift: "ot_hat*8",
-  Fall: "ot_china ~ ot_hat ~", Crown: "ot_crash ot_halfhat ot_bell ot_halfhat",
-})).velocity("[1 0.78 0.92 0.8]*4").pan(.61).gain(0.17).orbit(BUS.highs).postgain(1)
+metal: s(part({
+  Run: "ot_halfhat ~ ot_hat ~ ot_hat ot_hat ot_halfhat ~",
+  Cross: "ot_halfhat ot_hat ot_hat ot_hat ot_halfhat ot_hat ot_hat ot_hat",
+  Arch: "<ot_hat*8 ot_halfhat*8 ot_hat*8 [ot_crash ~ ~ ~]>",
+  Sky: "ot_crash ot_hat ot_ride ot_hat ot_halfhat ot_hat ot_ride ot_hat",
+  Echo: "ot_crash ot_hat ot_bell ot_hat ot_halfhat ot_hat ot_halfhat ot_hat",
+  Shade: "~ ot_hat ~ ot_hat",
+  Thread: "<~ ~ ot_hat*8 ot_halfhat*4>",
+  Pull: "<ot_hat*4 ot_hat*8 ot_halfhat*8 [ot_crash ~ ~ ~]>",
+  Drop: "ot_china ~ ~ ~ ot_china ~ ~ ~",
+  Gold: "ot_crash ot_hat ot_ride ot_hat ot_halfhat ot_hat ot_ride ot_hat",
+  Home: "<[ot_crash ~ ~ ~] ~ ~ ~>",
+})).velocity("[1 0.78 0.92 0.82]*4").pan(.62).gain(0.17).orbit(BUS.highs).postgain(1)
 
 pressure: s(part({
-  Dawn: "~ ~ ot_tomhi ~",
-  Run: "~ ot_kick ~ ot_kick ~ ot_tomhi ~ ot_tommid",
-  Turn: "ot_kick ~ ~ ot_kick ~ ot_kick ot_tomhi ot_tommid",
-  Flight: "~ ot_kick ~ ~ ot_kick ~ ~ ot_kick ~ ot_kick ~ ot_kick ~ ~ ot_tomhi ot_tommid",
-  Mist: "~ ~ ~ ot_tomlow",
-  Lift: "<~ [~ ot_tomhi ~ ot_tommid] [ot_tomlow ot_tomhi ot_tommid ot_tomhi] [ot_tomlow*4 ot_tommid*4 ot_tomhi*4 ~]>",
-  Fall: "ot_kick ~ ot_tomlow ~ ~ ot_kick ~ ot_tomhi",
-  Crown: "ot_kick ~ ~ ot_kick ~ ot_kick ~ ot_kick ot_kick ~ ot_kick ~ ot_snare ~ ot_tomhi ot_tommid",
-})).velocity("[1 0.78 0.92 0.8]*4").gain(0.69).orbit(BUS.rush).postgain(1)
+  Run: "~ ~ ~ ~ ~ ot_kick ot_tommid ~",
+  Cross: "~ ot_kick ~ ot_tomhi ~ ot_kick ~ ot_tommid",
+  Arch: "<~ ~ [~ ot_tomhi ~ ot_tomlow] ~>",
+  Sky: "~ ot_kick ~ ot_tomhi ~ ot_kick ~ ot_tommid",
+  Echo: "~ ot_kick ~ ~ ot_kick ~ ot_tomhi ot_tommid",
+  Pull: "<~ ~ [~ ot_tommid ~ ot_tomhi] [ot_tomlow ~ ~ ~]>",
+  Drop: "~ ~ ~ ~ ~ ~ ot_tomhi ~ ~ ~ ~ ot_tomlow ~ ~ ~ ~",
+  Gold: "<[~ ot_kick ~ ot_kick ~ ot_kick ~ ot_kick] [~ ot_kick ~ ot_kick ~ ot_tomhi ot_tommid ot_tomlow]>",
+})).velocity("[1 0.78 0.92 0.82]*4").pan(.44).gain(0.62).orbit(BUS.rush).postgain(1)
 
 scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))

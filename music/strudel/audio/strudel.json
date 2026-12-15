@@ -32,10 +32,38 @@
  ],
  "anvil": ["anvil/anvil.flac"],
  "crystal": {"e5": ["crystal/crystal.flac"]},
- "concertina": {
-  "d4": ["concertina/d4.flac"],
-  "g4": ["concertina/g4.flac"],
-  "c5": ["concertina/c5.flac"],
-  "f5": ["concertina/f5.flac"]
+ "petalharp": {
+  "c3": ["petalharp/48.flac"],
+  "f3": ["petalharp/53.flac"],
+  "a3": ["petalharp/57.flac"],
+  "c4": ["petalharp/60.flac"],
+  "e4": ["petalharp/64.flac"],
+  "g4": ["petalharp/67.flac"],
+  "a#4": ["petalharp/70.flac"],
+  "d5": ["petalharp/74.flac"],
+  "f#5": ["petalharp/78.flac"],
+  "a#5": ["petalharp/82.flac"],
+  "d6": ["petalharp/86.flac"],
+  "f6": ["petalharp/89.flac"]
+ },
+ "wharfbrass": {
+  "e2": ["wharfbrass/40.flac"],
+  "g2": ["wharfbrass/43.flac"],
+  "a#2": ["wharfbrass/46.flac"],
+  "c3": ["wharfbrass/48.flac"],
+  "d#3": ["wharfbrass/51.flac"],
+  "f3": ["wharfbrass/53.flac"],
+  "a3": ["wharfbrass/57.flac"],
+  "c4": ["wharfbrass/60.flac"],
+  "d#4": ["wharfbrass/63.flac"],
+  "g4": ["wharfbrass/67.flac"]
+ },
+ "wharfscoop": {
+  "g2": ["wharfscoop/43.flac"],
+  "c3": ["wharfscoop/48.flac"],
+  "f3": ["wharfscoop/53.flac"],
+  "a3": ["wharfscoop/57.flac"],
+  "c4": ["wharfscoop/60.flac"],
+  "e4": ["wharfscoop/64.flac"]
  }
 }

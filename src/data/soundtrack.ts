@@ -22,28 +22,28 @@ const tracks = {
     waveform: "uustsqststtmststvqturrzrsqmqqktspqqhsplrqlpqmqrmrrprsnrqopqnsqosspponprrvtrurrvssuvlstqstrsvpszpmlenkjpnnmojomgnijrplmolturuvrsuqttnssquustwspuq",
   },
   "petal-slipstream": {
-    bars: 48,
-    waveform: "qjcskbqkcqj9nqnoqprtpnopupoyqpwrrtoowqqwpqzsrwqqnqnoqprsonopgcdcaegabd9drrltststowyrppgophtskqqjuqoxqpxsqupnxqqxqrzsqxppywsyxtxvszxridecaefabc9d",
+    bars: 64,
+    waveform: "hehdhcjkcmompllolpuotoupqqpxptqsstr4yptospuwjzxwuwtvwrmpmpllolqmgjelfgn8ocpaifkjgnhmfqomnhnmpnttum3ksislkpmoypuqtsus3xpsptqtujwquuuqtuqpkriodgg9",
   },
   "slag-and-thunder": {
     bars: 48,
-    waveform: "pc8oc7pc9pballmlmmllnnmkllmkmlllomlkxunvtowtozuoyonyppzpqyonhfafe9jgajg7klnlmmmlonlkki9soivutxrbjoihojioimqhjoihoijpimqhwooyopzppxnmxqvwqsypuyrt",
+    waveform: "qc9oc8pdapbblmmlmmmlnnlkkllkmlmlnmnjxuovtowtoyunyonzppzppyomhgafe9hgbjh7llmkklmlmllkki9snivutxqdjohhnijohlqgn92n92ninsb3wooyppzppxnmypvxqsxqvyrt",
   },
   "hollow-moon": {
     bars: 48,
-    waveform: "edbheajfbie8ooqppoqrqpqourrurrvpourqwqovsoyqpwrqicadeafdafeanohnunqspsnjvrrurrvppurskrjjshkqiltipopqrmqsrppowpowspzqmwrqxtsvtrvvrwvrfdaidbjf9hd7",
+    waveform: "fcahc8idaic7ooqppoqrqpqourqtrrwppwrswqpvtnzrovrrhdbee9febge9nnhnsnqspuojpnlpmmstpvpnkrjjsikqjkuigfgkijprowshxpowrmypmwsqwtsutrvvuwwsecaicbjd8hd6",
   },
   "tuskhold-march": {
     bars: 48,
-    waveform: "rgjpgktgkqginmropppouoqrqnnqmmsnlrllxqqzqqxsoxqoomsoqqposnrrqnnrnmrmlsmltsrssoustusqgcfddejehhdepo8travqlwraxupxtrxroysqzqqzqrxsnxqouppwrrtnqupp",
+    waveform: "rgjogjtgjqhiomppporosoqqpmnplmrlmrmlxqpyqrxsoxqnplmmknokmlkkpklrkksjksomssprsosstusphdedeekfihdeoo9trauqlvrawuowtqwroyrqzqqyqrxslwpntqpwrrsmpupp",
   },
   "last-orders": {
     bars: 48,
-    waveform: "ghiikifhikliqprpnqqnqrmrxmpwjowkpxlpqoqpnrrprsmrzorzppxoqworghkfdhhikgilvmpwkmxjowlpvkpskovlotmqqninrotttvoixorypqwoqworxurvsrxvsxwqggghjihhikki",
+    waveform: "ghijjighilliqoqpnqpoqqnqwmpvjnwkpwlpqopnlqqpqrmqynrzppwoqwoqghlfdhhjkhikifhighhghlpftkprjouloslqonioqoststnhxnrzprwnpvnqvtqvrrwuswvphgghihihiljh",
   },
   "low-tide-larceny": {
-    bars: 48,
-    waveform: "ggiiihiikjijlnmpoooqnqopuppwpsvssvooxtsxopxqpwpruoqwpryrrvpnhhhohkjhkkgilioqusvwwzzhlnvonsopyposlonponoqnqopxstwppxqqypqwrqyuqvtqwrpgfhihijjjjii",
+    bars: 56,
+    waveform: "c9ddeffjednnvmsssvqstnjxkpqnulkurusqvqwpevwwuxzvttuutrvvtsqwrpprpqtpwssrfggggegheiikhnqqttxgjmclploepoltrvsqvqwpevwwvwywtstutvxxzuwwuzicpfffaj77",
   },
   "copper-serpent": {
     bars: 64,
