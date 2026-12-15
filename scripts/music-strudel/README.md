@@ -56,6 +56,11 @@ generations of scripts, so it has its own three:
 
 ## Negative Voltage
 
+The current score renders the metal mix. The Music and Sound Test pages
+also play the original electronic recording from `d320c86b6` and the drone mix
+from `6be2083cc`. Each has its own three layers and waveform. All three
+recordings use the same 80 bars, 128 BPM and cue bank in `negative-voltage/`.
+
 The score in `music/strudel/negative-voltage.js` uses the Overtime pack
 for the guitars and `music/strudel/audio/voltage/` for the other parts,
 including the picked bass, both kick pedals and bells. To change the synthesis, edit

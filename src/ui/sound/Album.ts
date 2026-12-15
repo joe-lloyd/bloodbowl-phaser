@@ -1,10 +1,11 @@
-import { songs, type Song } from "../../data/songs";
+import { bonusTracks, pitchThemes, type Song } from "../../data/songs";
 import { trackFor } from "../../data/soundtrack";
 import { CATALOG, type SoundName } from "./catalog";
 import { defaultCreateContext } from "./SoundManager";
 import { SongPlayer } from "./SongPlayer";
 
 export type Mix = "menu" | "drive" | "pressure";
+const songs = [...bonusTracks, ...pitchThemes] as const;
 
 function audio(volume: number) {
   const ctx = defaultCreateContext();

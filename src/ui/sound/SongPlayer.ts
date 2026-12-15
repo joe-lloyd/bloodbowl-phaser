@@ -51,7 +51,7 @@ export class SongPlayer {
       start: this.start,
       beat: this.bar / 4,
       layers: this.parts,
-      folder: this.song.folder,
+      folder: "cueFolder" in this.song ? this.song.cueFolder : this.song.folder,
     });
     this.startLayers(buffers, offset);
     return true;

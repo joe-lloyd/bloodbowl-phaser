@@ -49,6 +49,14 @@ const tracks = {
     bars: 64,
     waveform: "fddegeg7fnpoppoqlpvrtqusuwqvuvswsvsruoxqspswoyvvvuuuxsopopqoplpljimmjnjheafchdge9oopmmpnoonjpnssszfnqjqnorimxoupttrvrtoxrspryousuuvttttmbgdh932d",
   },
+  "negative-voltage-original": {
+    bars: 80,
+    waveform: "pigmmnntptrpqxwturvttystrswultuvwuvuwvutvwstqrwrrqvrrqsxgh77ck8gngneomrduqrqttwurwtwyhquvtwuwutvtuuwqusprtnouurvrzftuwwvvvtuvuwuwvvwwwvspsoll6h5",
+  },
+  "negative-voltage-drone": {
+    bars: 80,
+    waveform: "slkonoquqsqprwuttqwttxrssswvmvuvwtwtvuttvwmtpqtqrqvtstsylopmqsqsrntottwlwrsrtsvtqutvznuuutvtvututwuvrtsrrqsoturssyjtuvwvwutuutwuvvvvwxxurtpmoenf",
+  },
   "negative-voltage": {
     bars: 80,
     waveform: "sjinlmptorppouwrsouutyqvrwwtmwuvzwvutuvyvtmqpoqorrtrsrswpmnkoqnqplrmrqtkumsprtvurvuxxkuvxuzwwxvwuzvsuqsqpoqpsspqqxhwsuwwwvxxyvyvuyxvxxxrqvnknfle",
@@ -58,4 +66,8 @@ const tracks = {
 export function trackFor(song: Song) {
   const { bars, waveform } = tracks[song.folder];
   return { waveform, duration: (bars * 240) / song.bpm };
+}
+
+export function clock(seconds: number) {
+  return String(Math.floor(seconds / 60)) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 }

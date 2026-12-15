@@ -1,30 +1,25 @@
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import { Link } from "react-router-dom";
-import { songs, type Song } from "../../../data/songs";
-import { trackFor } from "../../../data/soundtrack";
+import type { Song } from "../../../data/songs";
+import { clock, trackFor } from "../../../data/soundtrack";
 import { isAdminUser } from "../../../firebase/admin";
 import { useAuth } from "../../hooks/useAuth";
-import { Album, type Mix } from "../../sound/Album";
+import { Album } from "../../sound/Album";
 import { CATALOG, type SoundName } from "../../sound/catalog";
 import { HudButton, hudButtonClass, PageShell } from "../componentWarehouse/HudKit";
 import { LibraryHeader } from "../menu/TeamCard";
-import "./soundtrack.css";
+import { ActionIcon, MixControls, TrackList } from "./TrackList";
 
 const cues: SoundName[] = [
   "kickoff", "blockImpact", "knockdown", "pushback", "koInjury", "sendOff",
   "pass", "interception", "turnoverWhistle", "touchdown", "endOfHalf", "fullTime",
 ];
-const mixes: [Mix, string][] = [["menu", "Menu"], ["drive", "Drive"], ["pressure", "Final turns"]];
-const labels = { paused: "Play", playing: "Pause", loading: "Cancel", error: "Retry" };
+const labels = { paused: "Play", playing: "Pause", loading: "Cancel", error: "Retry" } as const;
 interface Props { album: Album }
 
-function clock(t: number) {
-  return String(Math.floor(t / 60)) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-}
-
-function Cover({ song }: { song: Song }) {
+function Cover() {
   return (
-    <div className="ost-art" data-song={song.folder} aria-hidden="true">
+    <div className="ost-art" aria-hidden="true">
       <svg viewBox="0 0 160 160" fill="currentColor">
         <circle cx="80" cy="80" r="61" fill="none" stroke="currentColor" strokeDasharray="1 3" strokeWidth="8" />
         <path d="M3 47l57 11v43L21 80l28 3-37-19 33 4zM157 47l-57 11v43l39-21-28 3 37-19-33 4z" />
@@ -35,36 +30,15 @@ function Cover({ song }: { song: Song }) {
   );
 }
 
-function TrackList({ album }: Props) {
-  return (
-    <div className="ost-list" role="group" aria-label="Tracks">
-      {songs.map((song) => {
-        const selected = song === album.song;
-        const playing = selected && album.state === "playing";
-        return (
-          <button key={song.folder} aria-current={selected ? "true" : undefined}
-            aria-label={(playing ? "Pause " : "Play ") + song.title}
-            onClick={() => { if (selected) album.toggle(); else album.select(song); }}>
-            <Cover song={song} />
-            <span><strong>{song.title}</strong><small>{song.place}</small></span>
-            <time>{clock(trackFor(song).duration)}</time>
-            <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function Timeline({ album }: Props) {
   const { waveform, duration } = trackFor(album.song);
   const position = album.position;
-  const bars = Array.from(waveform, (char, i) => {
+  const bars = useMemo(() => Array.from(waveform, (char, i) => {
     const height = Number.parseInt(char, 36);
     return "M" + String(4 * i + 2) + " " + String(36 - height) + "v" + String(height * 2);
-  }).join("");
+  }).join(""), [waveform]);
   return (
-    <>
+    <div className="ost-timeline">
       <div className="ost-wave">
         <svg viewBox="0 0 576 72" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -83,7 +57,7 @@ function Timeline({ album }: Props) {
         <time>{clock(position)}</time>
         <time>{clock(duration)}</time>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -93,8 +67,8 @@ function Transport({ album }: Props) {
       <button aria-label="Previous track" onClick={() => { album.skip(-1); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h3v16H4zm16 0L8 12l12 8z" /></svg>
       </button>
-      <HudButton variant="primary" onClick={() => { album.toggle(); }}>
-        {labels[album.state]}
+      <HudButton variant="primary" aria-label={labels[album.state]} onClick={() => { album.toggle(); }}>
+        <ActionIcon action={labels[album.state]} />
       </HudButton>
       <button aria-label="Next track" onClick={() => { album.skip(1); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4h3v16h-3zM4 4l12 8-12 8z" /></svg>
@@ -120,7 +94,7 @@ function Player({ album }: Props) {
   return (
     <section className="ost-player" data-song={song.folder} aria-label="Player">
       <div className="ost-title">
-        <Cover song={song} />
+        <Cover />
         <div>
           <h2>{song.title}</h2>
           <p className="ost-place">{song.place}</p>
@@ -129,13 +103,7 @@ function Player({ album }: Props) {
       <Timeline album={album} />
       <Transport album={album} />
       {album.state === "error" && <p role="alert">This track couldn’t load. Retry or choose another song.</p>}
-      <div className="ost-mix" role="group" aria-label="Match mix">
-        {mixes.map(([key, title]) => (
-          <button key={key} aria-pressed={album.mix === key} onClick={() => { album.setMix(key); }}>
-            {title}
-          </button>
-        ))}
-      </div>
+      <MixControls mix={album.mix} choose={(mix) => { album.setMix(mix); }} />
     </section>
   );
 }
@@ -162,6 +130,10 @@ export function Soundtrack() {
   const [, refresh] = useReducer((tick: number) => tick + 1, 0);
   const [album] = useState(() => new Album(refresh));
   useEffect(() => () => { album.dispose(); }, [album]);
+  const pick = useCallback((song: Song) => {
+    if (song === album.song) album.toggle();
+    else album.select(song);
+  }, [album]);
   const playing = album.state === "playing";
   useEffect(() => {
     if (!playing) return;
@@ -175,9 +147,9 @@ export function Soundtrack() {
       </LibraryHeader>
       <div className="ost-deck">
         <Player album={album} />
-        <TrackList album={album} />
+        <TrackList song={album.song} action={labels[album.state]} onPick={pick} />
+        <MusicalPlays album={album} />
       </div>
-      <MusicalPlays album={album} />
     </PageShell>
   );
 }
