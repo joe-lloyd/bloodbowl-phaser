@@ -15,12 +15,6 @@ const cues: SoundName[] = [
   "pass", "interception", "turnoverWhistle", "touchdown", "endOfHalf", "fullTime",
 ];
 const mixes: [Mix, string][] = [["menu", "Menu"], ["drive", "Drive"], ["pressure", "Final turns"]];
-const cueText = {
-  idle: "Play a track to try its match cues.",
-  ready: "Pick a play to hear it take over on the next beat.",
-  loading: "Loading match cues…",
-  error: "Match cues couldn’t load. Switch tracks and come back to retry.",
-};
 const labels = { paused: "Play", playing: "Pause", loading: "Cancel", error: "Retry" };
 interface Props { album: Album }
 
@@ -47,14 +41,13 @@ function TrackList({ album }: Props) {
       {songs.map((song) => {
         const selected = song === album.song;
         const playing = selected && album.state === "playing";
-        const track = trackFor(song);
         return (
           <button key={song.folder} aria-current={selected ? "true" : undefined}
             aria-label={(playing ? "Pause " : "Play ") + song.title}
             onClick={() => { if (selected) album.toggle(); else album.select(song); }}>
             <Cover song={song} />
-            <span><strong>{song.title}</strong><small>{track.lead} · {song.bpm} BPM</small></span>
-            <time>{clock(track.duration)}</time>
+            <strong>{song.title}</strong>
+            <time>{clock(trackFor(song).duration)}</time>
             <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span>
           </button>
         );
@@ -64,9 +57,8 @@ function TrackList({ album }: Props) {
 }
 
 function Timeline({ album }: Props) {
-  const { waveform, duration, sections, sectionTime } = trackFor(album.song);
+  const { waveform, duration } = trackFor(album.song);
   const position = album.position;
-  const section = Math.min(Math.floor(position / sectionTime), sections.length - 1);
   const bars = Array.from(waveform, (char, i) => {
     const height = Number.parseInt(char, 36);
     return "M" + String(4 * i + 2) + " " + String(36 - height) + "v" + String(height * 2);
@@ -89,12 +81,6 @@ function Timeline({ album }: Props) {
       </div>
       <div className="ost-clock">
         <time>{clock(position)}</time>
-        <select value={section} aria-label="Jump to section" disabled={album.state === "loading"}
-          onChange={(e) => { album.seek(Number(e.target.value) * sectionTime); }}>
-          {sections.map((name, i) => (
-            <option key={i} value={i}>{clock(i * sectionTime)} · {name}</option>
-          ))}
-        </select>
         <time>{clock(duration)}</time>
       </div>
     </>
@@ -135,12 +121,8 @@ function Player({ album }: Props) {
     <section className="ost-player" data-song={song.folder} aria-label="Player">
       <div className="ost-title">
         <Cover song={song} />
-        <div>
-          <small>{album.state === "loading" ? "Loading…" : trackFor(song).lead + " · " + String(song.bpm) + " BPM"}</small>
-          <h2>{song.title}</h2>
-        </div>
+        <h2>{song.title}</h2>
       </div>
-      <p className="ost-notes">{trackFor(song).note}</p>
       <Timeline album={album} />
       <Transport album={album} />
       {album.state === "error" && <p role="alert">This track couldn’t load. Retry or choose another song.</p>}
@@ -159,7 +141,7 @@ function MusicalPlays({ album }: Props) {
   return (
     <section className="ost-cues">
       <h2>Musical plays</h2>
-      <p>{cueText[album.cueStatus]}</p>
+      {album.cueStatus === "error" && <p role="alert">Match cues couldn’t load. Switch tracks and come back to retry.</p>}
       <div>
         {cues.map((name) => (
           <HudButton key={name} disabled={album.cueStatus !== "ready"} aria-pressed={album.activeCue === name}
