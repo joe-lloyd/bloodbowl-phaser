@@ -1,0 +1,30 @@
+{
+ "_base": "./",
+ "subdrop": [
+  "subdrop/subdrop.b89c9e.flac"
+ ],
+ "swell132": [
+  "swell132/swell132.f647bc.flac"
+ ],
+ "chirp132": [
+  "chirp132/chirp132.b9b48e.flac"
+ ],
+ "swell150": [
+  "swell150/swell150.473c49.flac"
+ ],
+ "chirp150": [
+  "chirp150/chirp150.b87618.flac"
+ ],
+ "swell156": [
+  "swell156/swell156.217bb4.flac"
+ ],
+ "chirp156": [
+  "chirp156/chirp156.51717b.flac"
+ ],
+ "swell168": [
+  "swell168/swell168.70e906.flac"
+ ],
+ "chirp168": [
+  "chirp168/chirp168.c8405e.flac"
+ ]
+}
