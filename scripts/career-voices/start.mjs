@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { origins } from "../../src/boundary/career.ts";
 import { pitchLines } from "../../src/ui/career/pitchLines.ts";
-import { chapter, voiceFile } from "../../src/ui/career/story.ts";
+import { chapter } from "../../src/ui/career/story.ts";
 
 const directory = process.env.CAREER_BOOTH || join(homedir(), "Eighth Shirt");
 const actors = ["Human", "Orc woman", "Elf", "Chaos cultist", "Necromancer", "Pip · Goblin",
@@ -15,11 +15,17 @@ const win = { ...draw, side: "us", number: 5, choice: 1 };
 const loss = { ...draw, side: "them", dead: [{ name: "Ash", number: 1 }] };
 const outcomes = [[draw, draw], [win, draw], [loss, draw], [win, win], [loss, loss], [{ ...win, number: 2 }, loss]];
 
+function voiceFile(face, words) {
+  const cue = words.toLowerCase().replaceAll(/[’‘]/g, "").split(/[^a-z0-9]+/).filter(Boolean).slice(0, 5).join("-");
+  return String(face) + "-" + cue + ".mp3";
+}
+
 function collect(run, hero) {
   const scene = chapter(run);
   for (const [page, [speaker, caption, , words = caption]] of scene.words.entries()) {
     const actor = speaker === -1 ? hero : speaker;
-    const file = voiceFile(actor, words).split("/").at(-1);
+    if (!actors[actor]) continue;
+    const file = voiceFile(actor, words);
     const previous = scene.words[page - 1];
     if (!cues.has(file)) cues.set(file, {
       file, actor, words, scene: scene.title, page, order: run.results.length,
@@ -39,7 +45,8 @@ for (const [hero, origin] of origins.entries()) {
 }
 
 for (const [page, [actor, words]] of Object.values(pitchLines).entries()) {
-  const file = voiceFile(actor, words).split("/").at(-1);
+  if (!actors[actor]) continue;
+  const file = voiceFile(actor, words);
   cues.set(file, { file, actor, words, scene: "On the pitch", page, order: 8, lead: "" });
 }
 

@@ -12,7 +12,7 @@ import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
 import { pitchLines } from "../../src/ui/career/pitchLines";
-import { chapter, castAt, voiceFile } from "../../src/ui/career/story";
+import { chapter, castAt, people } from "../../src/ui/career/story";
 
 const blank: Result = {
   side: "draw", number: 0, choice: 0, scorer: "", turns: 2, dead: [], hurt: [],
@@ -102,34 +102,42 @@ const outcomes: Result[][] = [
   [blank, blank], [win, blank], [loss, blank], [win, win], [loss, loss], [{ ...win, number: 2 }, loss],
 ];
 
-it("has a distinct voice clip for every speaker and line across origins, decisions and scores", () => {
-  const clips = new Map<string, string>();
+function checkSpeakers(run: Career, face: number, seen: Set<number>) {
+  const scene = chapter(run);
+  for (const [page, [speaker]] of scene.words.entries()) {
+    const cast = castAt(scene, page, face);
+    const actor = speaker === -1 ? face : speaker;
+    expect(cast.length).toBeLessThanOrEqual(3);
+    expect(cast).toContain(scene.place === 2 && actor === 11 ? 8 : actor);
+    seen.add(actor);
+  }
+}
+
+it("shows the speaker for each story branch and has art for every call", () => {
+  const portraits = new Set(readdirSync("public/career"));
+  const seen = new Set<number>();
   for (const [face, origin] of origins.entries()) {
     for (const pair of outcomes) {
       const run = { ...start(0), origin };
-      const path = [...pair, ...pair, ...pair, ...pair];
-      for (const result of path) {
-        collectLines(run, face, clips);
+      for (const result of [...pair, ...pair, ...pair, ...pair]) {
+        checkSpeakers(run, face, seen);
         run.results.push(result);
       }
     }
   }
-  for (const [actor, text] of Object.values(pitchLines)) {
-    const file = voiceFile(actor, text);
-    expect(clips.has(file)).toBe(false);
-    clips.set(file, text);
-  }
-  const recordings = readdirSync("public/career/voice").map(file => "/career/voice/" + file);
-  expect([...clips.keys()].sort()).toEqual(recordings.sort());
+  expect(seen.size).toBe(origins.length + people.length);
+  for (const [actor] of Object.values(pitchLines)) expect(seen.has(actor)).toBe(true);
+  for (const actor of seen) expect(portraits.has("actor" + String(actor) + ".webp")).toBe(true);
 });
 
-function collectLines(run: Career, face: number, clips: Map<string, string>) {
-  for (const [speaker, text, , spoken = text] of chapter(run).words) {
-    const file = voiceFile(speaker === -1 ? face : speaker, spoken);
-    expect(clips.get(file) ?? spoken).toBe(spoken);
-    clips.set(file, spoken);
+it("uses the female orc lineman for the Orc origin and Ash on a mixed team", () => {
+  for (const [count, choice, name] of [[0, 0, "Renn"], [5, 1, "Ash"], [6, 0, "Ash"]] as const) {
+    const player = fixtureValue(prepareDrive(start(count), choice).teams[0].players[0]);
+    expect(player.playerName).toBe(name);
+    expect(player.artRoster).toBe(RosterName.ORC);
+    expect(player.appearance?.["body"]).toBe("f");
   }
-}
+});
 
 it("has Kit call once when the marker is gone and react to the catch", () => {
   const drive = prepareDrive(start(0), 0);

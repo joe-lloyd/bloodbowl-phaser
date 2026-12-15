@@ -42,16 +42,25 @@ function trial(events: IEventBus, drive: Drive, say: Say) {
   });
 }
 
+function onField(drive: Drive, number: number, name: string) {
+  const player = entry(drive.teams[0].players, number - 1);
+  return player.playerName === name && standing(player);
+}
+
+function returnDrive(drive: Drive) {
+  if (drive.index === 4) return drive.choice && onField(drive, 6, "Minn") ? lines.minn : lines.reply;
+  return drive.choice && onField(drive, 1, "Ash") ? lines.ash : lines.coach;
+}
+
 function opening(drive: Drive) {
-  const home = drive.teams[0].players;
   switch (drive.index) {
     case 0: return requestBall(drive);
     case 1: return drive.choice ? lines.nell : lines.pip;
-    case 2: return entry(home, 4).playerName === "Wick" ? lines.parcel : undefined;
+    case 2: return onField(drive, 5, "Wick") ? lines.parcel : undefined;
     case 3: return lines.star;
-    case 4: return lines.reply;
     case 5: return lines.mirror;
-    case 6: return lines.coach;
+    case 4:
+    case 6: return returnDrive(drive);
     default: return;
   }
 }

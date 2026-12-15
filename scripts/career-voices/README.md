@@ -17,6 +17,5 @@ Audio processing stays local. Each conversion keeps the original recording, sett
 WAV and MP3 in its own folder under `~/Eighth Shirt/takes`. Set `CAREER_BOOTH` to
 choose another working directory. Reopening the booth resumes at the first unapproved line.
 
-Approving a take leaves the game untouched. To audition a recording in the game,
-copy its approved MP3 into `public/career/voice/` with the same filename. Review
-those replacements before publishing them through a pull request.
+Career currently uses text only. The booth keeps the original cast and their
+recordings for local experiments. Approving a take leaves the game untouched.

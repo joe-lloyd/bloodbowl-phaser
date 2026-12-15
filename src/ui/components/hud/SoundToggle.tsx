@@ -22,7 +22,7 @@ function SongPicker({ value, onChange }: {
   );
 }
 
-export const SoundToggle: React.FC<{ showTrack?: boolean; voices?: boolean }> = ({ showTrack = true, voices = false }) => {
+export const SoundToggle: React.FC<{ showTrack?: boolean }> = ({ showTrack = true }) => {
   const settings = useSoundSettings();
 
   return (
@@ -38,7 +38,7 @@ export const SoundToggle: React.FC<{ showTrack?: boolean; voices?: boolean }> = 
         />
         Mute sound
       </label>
-      <SoundLevels settings={settings} voices={voices} />
+      <SoundLevels settings={settings} />
       <label className="flex items-center gap-2 font-hud-body text-hud-sm text-hud-bone">
         <input
           className="hud-check"
@@ -60,12 +60,12 @@ export const SoundToggle: React.FC<{ showTrack?: boolean; voices?: boolean }> = 
   );
 };
 
-export function SoundLevels({ settings, voices }: { settings: ReturnType<typeof useSoundSettings>; voices?: boolean }) {
+export function SoundLevels({ settings }: { settings: ReturnType<typeof useSoundSettings> }) {
   const channels = ["volume", "music", "effects"] as const;
   return (
     <>
-      {(voices ? [...channels, "voices"] as const : channels).map((channel) => {
-        const name = { volume: "Master", music: "Music", effects: "Effects", voices: "Voices" }[
+      {channels.map((channel) => {
+        const name = { volume: "Master", music: "Music", effects: "Effects" }[
           channel
         ];
         return (
