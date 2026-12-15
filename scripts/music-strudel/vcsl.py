@@ -1,7 +1,7 @@
 """Add recordings from the Versilian Community Sample Library to the song samples.
 
-VCSL is CC0 (https://github.com/sgossner/VCSL). Sewer's didgeridoo and Beach's
-ocean drum come from it.
+VCSL is CC0 (https://github.com/sgossner/VCSL). The beach's ocean drum comes
+from it.
 
     python vcsl.py ../../music/strudel/audio
 
@@ -22,17 +22,8 @@ import numpy as np
 import soundfile as sf
 
 VCSL = "https://raw.githubusercontent.com/sgossner/VCSL/master/"
-DIDGE = "Aerophones/Lip Aerophones/Didgeridoo/"
 OCEAN = "Membranophones/Other Membranophones/Ocean Drum/"
 PEAK = 10 ** (-1 / 20)
-
-SOUNDS = {
-    "didge": {"key": "c#2", "takes": [(DIDGE + "Didgeridoo1_Sus2_Main.wav", 0.2, 12.0), (DIDGE + "Didgeridoo1_Sus3_Main.wav", 0.2, 9.6)]},
-    "didge_toot": {"takes": [(DIDGE + "Didgeridoo1_Short1_Main_rr2.wav", 0, None)]},
-    "didge_bark": {"takes": [(DIDGE + "Didgeridoo1_Bark1_Main_rr3.wav", 0, None), (DIDGE + "Didgeridoo1_BarkDown2_Main.wav", 0, None)]},
-    "didge_tap": {"takes": [(DIDGE + "Didgeridoo1_Tap1_Main_rr16.wav", 0, None)]},
-    "ocean": {"takes": [(OCEAN + "OceanDrum_Sus_1_Mid.wav", 0.4, 12.4)]},
-}
 
 
 def fetch(path):
@@ -62,12 +53,8 @@ def write(root, sound, audio):
 def main():
     root = Path(sys.argv[1]).resolve()
     sample_map = json.loads((root / "strudel.json").read_text())
-    for sound, spec in SOUNDS.items():
-        for old in (root / sound).glob("*.flac") if (root / sound).exists() else []:
-            old.unlink()
-        files = [write(root, sound, trimmed(*take)) for take in spec["takes"]]
-        sample_map[sound] = {spec["key"]: files} if "key" in spec else files
-        print(sound, len(files))
+    drum = trimmed(OCEAN + "OceanDrum_Sus_1_Mid.wav", 0.4, 12.4)
+    sample_map["ocean"] = [write(root, "ocean", drum)]
     (root / "strudel.json").write_text(json.dumps(sample_map, indent=1) + "\n")
 
 

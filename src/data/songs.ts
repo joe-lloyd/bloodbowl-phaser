@@ -12,7 +12,8 @@ export const songs = [
   { title: "Tuskhold March", folder: "tuskhold-march", bpm: 150, pitch: "keep", place: "Tuskhold" },
   { title: "Last Orders", folder: "last-orders", bpm: 132, pitch: "street", place: "Lantern Row" },
   { title: "Low Tide Larceny", folder: "low-tide-larceny", bpm: 168, pitch: "gutter-street", place: "Low Water Market" },
-] as const satisfies readonly { title: string; folder: string; bpm: number; pitch: Pitch; place: string }[];
+  { title: "Copper Serpent", folder: "copper-serpent", bpm: 150, pitch: null, place: "Bonus track" },
+] as const satisfies readonly { title: string; folder: string; bpm: number; pitch: Pitch | null; place: string }[];
 
 export type Song = (typeof songs)[number];
 

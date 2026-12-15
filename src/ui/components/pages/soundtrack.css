@@ -14,6 +14,7 @@
 .ost [data-song="tuskhold-march"] { --ink: #e2c47d; }
 .ost [data-song="last-orders"] { --ink: #ff95bc; }
 .ost [data-song="low-tide-larceny"] { --ink: #6ad3da; }
+.ost [data-song="copper-serpent"] { --ink: #feb47b; }
 .ost-deck { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(348px, 1fr); gap: 20px; }
 .ost-player {
   background: radial-gradient(ellipse at 2% -25%, color-mix(in srgb, var(--ink) 24%, transparent), transparent 70%), #0b1c28;
