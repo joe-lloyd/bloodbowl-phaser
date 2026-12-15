@@ -253,8 +253,9 @@ steelpan: note(part({
   >`,
   K: 'M',
   U: "<[e4 g3 f#4 g3] [g4 e4 c#4 b3] [c#4 f#3 e4 a3] [f#4 e4 b3 g3]>",
+  G: "<[~@3 a4 ~ c#5@2 ~] [~ e4 ~ c#5@3 ~@2] [~@3 g#4 ~ e5@2 ~] [~ f#4 ~ d5@2 c#5 b4 ~]>",
   P2: 'M2',
-  Y: 'U',
+  Y: "<[e4 ~ g4 b4 ~ f#4 ~ g4] [~ g4 e4@2 ~ c#4 b3 ~] [c#4 ~ e4 ~ g#4 e4 ~ c#4] [~ e4 f#4@2 e4 ~ b4 c#5]>",
   H: 'C',
   F: `<
     [b5@3 f#5@2 ~ d5@2, ~ ~ g5@2 e5@3 b4]
@@ -269,7 +270,7 @@ steelpan: note(part({
     [d5@3 b3@2 g3@2 ~, d4 [c#4,c#5] [a3,a4] f#4, ~ ~ ~ f#3]
   >`,
   X: 'F',
-})).s("ot_steelpan").gain(level(1.9, {A: 0.55, C2: 0.8, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.55})).layer((x) => x.orbit(BUS.guest), (x) => x.orbit(BUS.clean).mul(gain(0.186))).postgain(1)
+})).s("ot_steelpan").gain(level(1.9, {A: 0.62, C2: 0.8, G: 1.35, H: 0.85, K: 1.55, M: 1.35, M2: 1.15, P: 1.15, U: 1.55, Y: 1.45})).velocity("[1.08 0.85 0.94 1.12 0.88 0.98 1.06 0.86]").layer((x) => x.orbit(BUS.guest), (x) => x.orbit(BUS.clean).mul(gain(0.186))).postgain(1)
 
 rhodes: note(part({
   M2: "<[e4 g3 f#4 g3] [g4 e4 c#4@2, ~ ~ ~ b3] [c#4 f#3 e4 a3] [f#4@2 b3 g3, ~ e4 ~ ~]>",

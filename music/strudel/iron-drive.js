@@ -801,11 +801,11 @@ didge: note(part({
 
 didgeBeat: s(part({
   V: "<[didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~]!3 [didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_bark ~ ~ ~ ~ ~ ~ ~]>",
-  V2: 'V',
+  V2: "<[~@2 didge_tap ~@3 didge_tap ~ didge_toot ~@7] [didge_toot ~ didge_tap ~@5 didge_tap ~@2 didge_tap ~@4] [~@4 didge_tap ~ didge_tap ~ didge_toot ~@7] [didge_bark ~@15]>",
   C: "<[didge_toot ~ ~ ~ didge_tap ~ ~ ~ didge_toot ~ ~ ~ didge_tap ~ ~ ~]!3 [didge_toot ~ ~ ~ didge_bark ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>",
-  C2: 'C',
-  H: 'V',
-  H2: 'V',
+  C2: "<[didge_toot ~@5 didge_tap didge_tap ~@6 didge_tap didge_tap] [didge_toot ~@3 didge_tap ~@5 didge_tap didge_tap ~@4] [didge_toot ~@5 didge_tap didge_tap ~@8] [~@8 didge_bark ~@7]>",
+  H: "<~ [~@8 didge_toot ~@3 didge_tap ~ didge_tap ~] ~ [didge_toot ~@2 didge_tap ~@2 didge_tap ~ didge_bark ~@7]>",
+  H2: "<[didge_toot ~@3 didge_tap ~ didge_tap ~ didge_toot ~@7] [didge_toot ~@2 didge_tap ~@2 didge_tap ~ didge_toot ~@7] [didge_toot ~ didge_tap ~ didge_tap ~@5 didge_tap ~ didge_tap ~@3] [didge_bark ~@15]>",
   F2: "<[didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~]!3 [didge_bark ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>",
 })).n(irand(2)).gain(2.4).fmap((value) => ({...value, gain: value.gain * ({didge_toot: .9, didge_tap: .55, didge_bark: 1}[value.s] ?? 1)})).orbit(BUS.didge).postgain(1)
 

@@ -74,8 +74,9 @@ python vcsl.py ../../music/strudel/audio
   last 8 bars first, so reverb and echo tails wrap into the start and the stem
   loops cleanly. It trims the mix's limiter and EQ delay, so beats land on the
   grid as the composer's stems did. `--stems song` renders the full mix.
-- `stems.py` scales each render to the loudness of the MP3 it replaces and
-  encodes it with LAME through ffmpeg, on hasaki in the command above.
+- `stems.py` fades the first and last millisecond to zero so different sample
+  takes at the loop boundary don't click. It matches the previous MP3's RMS
+  level and encodes with LAME through ffmpeg, on hasaki in the command above.
 - `vcsl.py` fetches the didgeridoo and ocean drum recordings from the
   Versilian Community Sample Library (CC0), trims them and adds them to the
   sample map.
