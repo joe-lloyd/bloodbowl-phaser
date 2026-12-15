@@ -27,6 +27,13 @@ def rms(audio):
     return float(np.sqrt(np.mean(audio ** 2)))
 
 
+def smooth_loop(audio, rate):
+    frames = round(rate * 0.001)
+    ramp = np.sin(np.linspace(0, np.pi / 2, frames))[:, None] ** 2
+    audio[:frames] *= ramp
+    audio[-frames:] *= ramp[::-1]
+
+
 def encode(audio, prefix):
     wav = io.BytesIO()
     sf.write(wav, audio.astype("float32"), 44100, format="WAV", subtype="FLOAT")
@@ -42,10 +49,11 @@ def main():
     for song in SONGS:
         for stem, name in (IRON if song == "iron-drive" else NAMES).items():
             target = game / song / f"{name}.mp3"
-            audio, rate = sf.read(bounces / f"{song}-{stem}.wav")
+            audio, rate = sf.read(bounces / f"{song}-{stem}.wav", always_2d=True)
             if rate != 44100:
                 raise SystemExit(f"{song}-{stem} is {rate} Hz")
             reference, _ = sf.read(target)
+            smooth_loop(audio, rate)
             gain = rms(reference) / rms(audio)
             scaled = audio * gain
             peak = float(np.max(np.abs(scaled)))

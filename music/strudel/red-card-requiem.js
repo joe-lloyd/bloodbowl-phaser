@@ -28,7 +28,7 @@ const only = (names) => arrange(...FORM.map((name) => [4, pure(names.includes(na
 
 const BUS = {chip: 101, clean: 102, guest: 103, pulse: 104, guitar: 105, bass: 106, kit: 107, cym: 108, lead: 109, blast: 110, edge: 111, scream: 112, air: 113, feature: 114}
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
-const BOOST = {D: [1.028, 1.077, 1.086], D2: [1.028, 1.077, 1.086]}
+const BOOST = {D: [1, 0.96, 0.72], D2: [1, 0.98, 0.8]}
 await overtime.mix({
   bpm: BPM,
   buses: [
@@ -211,23 +211,23 @@ scream: note(part({
 carnyx: note(part({
   I: "<~ [c5@2 bb4@2 a4 g4 f4@2] ~ [e5@3 c5 a4@2 g4 a4]>",
   A: "<~ [~ ~ ~ ~ a4 g4 f4@2] ~ [~ ~ ~ ~ a4@2 g4 a4]>",
-  V: "<[a4@2 d5 e5 f5@2 e5 d5] [c5@2 bb4@2 a4 g4 f4@2] [f4 a4@2 c5 d5@2 f5 g5] [e5@3 c5 a4@2 g4 a4]>",
+  V: "<[a4@2 d5@3 ~ f5@2] [c5@2 bb4@2 ~@4] [f4 a4@2 c5 d5@3 ~] [e5@3 ~ a4@3 ~]>",
   B: "<[d5@3 c5 bb4@2 a4 g4] [bb4 c5 db5 f5 bb5@4] [d5@2 c5 a4 g4@2 f4@2] [b4@2 c5 b4 a4@4]>",
   C: "<~ [f5 e5 d5@2 c5@2 e5@2] ~ [d5@2 e5 f5 e5@2 db5@2]>",
   H: "<[d5@2 f5 g5 a5@3 g5] [f5 e5 d5@2 c5@2 e5@2] [f5@3 e5 d5 c5 a4 c5] [d5@2 e5 f5 e5@2 db5@2]>",
   T: "<[a4@3 g4 f4@2 e4 d4] [bb4 c5 db5 f5 bb5@4] [f5@2 eb5 c5 bb4@2 ab4@2] [d5@2 eb5 d5 c5@4]>",
-  G: 'B',
+  G: "<[g4@3 d5@2 ~@3] [bb4@2 f5@4 ~@2] [a4 d5@4 ~@3] [e5@2 c#5 a4@3 ~@2]>",
   W: "<[d5@3 c5 bb4@2 a4 g4] [bb4 c5 db5 f5 bb5@4] [d5@2 c5 a4 g4@2 f4@2] ~>",
-  D: "<[a4 f5] [c5 ~ ~ f4, ~ bb4 ~ ~] [~ a4@2 ~ d5@2 ~ ~] [e5 a4]>",
+  D: "<~ [~ c5 bb4 ~] [~ a4@2 ~ d5@2 ~ ~] [e5 a4]>",
+  D2: "<~ [f4@3 ~ a4@2 ~@2] ~ [~ e5@2 d5@3 ~@2]>",
   F: "<[~ ~ ~ ~ a5@3 g5] [~ ~ c5 e5] [~ ~ ~ ~ d5 c5 a4 c5] [~ ~ e5 db5]>",
-  X: 'F',
+  X: "<[d5@4 ~@4] [~ ~ c5 e5] [f5@3 ~ d5@2 ~@2] [~ ~ e5 db5]>",
 })).s("ot_carnyx").n(1).accent(only(['B', 'B2', 'T', 'H', 'D', 'D2', 'F', 'X'])).gain(level(2.48, {A: 0.6, C: 0.6, D: 0.25, F: 0.6, H: 0.45, I: 0.6, W: 0.6, X: 0.6})).pan(0.561).orbit(BUS.guest).postgain(1)
 
 call: note(part({
   I: "<d3 ~ a2 ~>",
-  G: "<d3 ~ ~ ~>",
-  D: "<d2 ~ ~ ~>",
-  D2: "<d2 ~ bb1 ~>",
+  D: "<[d3@3 ~] ~ ~ ~>",
+  D2: "<[d3@3 ~ d3@2 ~@2] ~ [a2 d3] ~>",
 })).s("ot_carnyx").accent(1).gain(level(1.25, {D: 1.15, D2: 1.15})).pan(0.5).orbit(BUS.guest).postgain(1)
 
 clean: note(part({
