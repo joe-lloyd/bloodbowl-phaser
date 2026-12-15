@@ -164,6 +164,115 @@ def shear():
     return np.tanh(2 * x) * fade(t, .0004, .11) * np.exp(-3.8 * t)
 
 
+def turbine():
+    t = clock(16 * BEAT)
+    u = t / t[-1]
+    pressure = .5 - .5 * tone(1.7 * u + .18)
+    spread = .23 + 1.73 * pressure + 4.7 * u ** 7
+    p = phase(87.307 + .19 * tone(.48 * t) + 2.4 * np.exp(-t * 6))
+    drift = phase(spread)
+    core = tone(p) + .61 * tone(p + drift) + .42 * tone(1.5 * p - drift * .55)
+    rasp = tone(3 * p + .26 * tone(2 * p - drift) + .14 * tone(p * 5.012))
+    edge = tone(7 * p + .47 * tone(1.5 * p) + .16 * rasp)
+    teeth = np.tanh(2.1 * (core + .58 * rasp + .31 * edge * pressure))
+    motion = np.interp(t + .0013 * tone(.29 * t), t, teeth)
+    x = band(teeth - .53 * motion, 79, 3100) + .24 * core
+    pump = 1 - .41 * np.exp(-((t / BEAT % 1) / .205) ** 2)
+    return np.tanh(1.47 * x) * pump * fade(t, .11, .38)
+
+
+def throat():
+    t = clock(16 * BEAT)
+    beat = t / BEAT
+    times = [0, 2, 3.8, 4.3, 6, 8, 10.1, 11, 12, 14.8, 16]
+    mouth = np.interp(beat, times, [.1, .2, .95, .47, .28, .04, 1, .86, .08, .68, 0])
+    bend = np.interp(beat, times, [-1.6, 0, 0, .1, 0, -.09, .12, 0, -.1, .07, -1.7])
+    p = phase(87.307 * 2 ** (bend / 12) + .43 * tone(5.16 * t))
+    x = np.zeros_like(t)
+    for n in range(2, 32):
+        low = np.exp(-((n - 3.4 - 5.7 * mouth) / 1.35) ** 2)
+        high = np.exp(-((n - 8.2 - 7.3 * mouth) / 2.2) ** 2)
+        air = np.exp(-((n - 29 + 4.1 * mouth) / 3.4) ** 2)
+        weight = low + .55 * high + .17 * air
+        x += weight * (tone(n * p) + .58 * tone(n * p * 1.003 + .14 * tone(t * .6)))
+    hiss = band(grit(t, 251), 850, 3900) * (.2 + .28 * mouth)
+    return band(np.tanh(.68 * x + hiss), 142, 5300) * fade(t, .43, .36)
+
+
+def spiral():
+    t = clock(16 * BEAT)
+    u = t / t[-1]
+    sweep = 3.5 * u + 2.7 * u ** 4
+    x = np.zeros_like(t)
+    for octave in range(-8, 4):
+        height = octave + sweep
+        level = np.exp(-((height - .48) / 1.49) ** 2)
+        p = phase(261.92 * 2 ** np.clip(height, -5, 4))
+        x += level * (tone(p) + .45 * tone(1.008 * p + .26 * tone(2 * p)))
+    flutter = tone(phase((1 + 13 * u ** 3) / BEAT))
+    return np.tanh(1.35 * x) * (.34 + .46 * u + .19 * flutter) * fade(t, .37, .1)
+
+
+def keel():
+    t = clock(8 * BEAT)
+    p = phase(87.307 + 23 * np.exp(-t * 14) + 5.4 * np.exp(-t * 2.4))
+    x = np.zeros_like(t)
+    for n, ratio in enumerate([1, 1.494, 2.12, 2.81, 4.16, 5.86, 7.21, 11.8, 17.73, 28.41]):
+        vibration = .074 * tone(t * (2.1 + .26 * n))
+        x += tone(p * ratio + vibration) * np.exp(-t * (.57 + .046 * n ** 2))
+    buckle = band(grit(t, 404), 410, 10600) * 2.7 * np.exp(-t * 21)
+    return np.tanh(.55 * x + buckle) * fade(t, .003, .63)
+
+
+def gulp():
+    t = clock(BEAT * 1.5)
+    u = t / t[-1]
+    bend = np.interp(u, [0, .04, .23, .62, .77, 1], [215, 54, 43, 76, 49, 31])
+    p = phase(bend + 4.12 * tone(13 * t))
+    tongue = tone((p % 1) * (4 + 19 * np.exp(-u * 6.7)))
+    hiss = band(grit(t, 303), 1300, 6700)
+    rasp = tone(p * 3.98 + .41 * tongue + .05 * hiss)
+    x = np.tanh(2.7 * (rasp + .56 * tongue + tone(p * 2)))
+    return band(x, 109, 4180) * (.74 + .26 * tone(p / 3)) * fade(t, .007, .14)
+
+
+def swarm():
+    t = clock(1.25 * BEAT)
+    u = t / t[-1]
+    sweep = np.interp(u, [0, .16, .5, .76, 1], [390, 2900, 719, 4060, 383])
+    p = phase(sweep + 67 * tone(37 * t))
+    clocked = np.floor(48 * u ** 2) % 7
+    carrier = tone(p + .26 * tone(.47 * p + .08 * clocked))
+    dropouts = (.5 + .5 * tone(phase(19 + 103 * u ** 2))) ** 2
+    bits = np.sign(carrier * tone(t * 173 + .19 * clocked))
+    return band((carrier + .45 * bits) * dropouts, 630, 6400) * fade(t, .012, .074)
+
+
+def brake():
+    t = clock(2 * BEAT)
+    u = t / t[-1]
+    speed = .015 + (1 - u ** 1.4) ** 2.5
+    source = jaw(43.654)
+    drum = fracture()
+    source[:len(drum)] += .86 * drum
+    head = np.cumsum(speed)
+    slip = np.sin(t * TAU * 8.6) * u ** 3 * 208
+    x = np.interp(head + slip, np.arange(len(source)), source)
+    return band(np.tanh(2.4 * x), 49, 7900) * fade(t, .001, .14)
+
+
+def laser():
+    t = clock(2 * BEAT)
+    u = t / t[-1]
+    sweep = 174.614 * 2 ** (3.4 * np.exp(-u * 7) + .43 * tone(3 * u ** 1.24))
+    p = phase(sweep)
+    shard = tone(p + .29 * tone(1.493 * p + .19 * tone(p * 2.01)))
+    chirp = tone(2 * p + .23 * shard)
+    folds = np.sin(4 * shard + chirp)
+    gate = .24 + .76 * (.5 + .5 * tone(phase(8 + 66 * u ** 3))) ** .42
+    return band(folds, 216, 5500) * gate * fade(t, .004, .29)
+
+
 def save(name, signal):
     audio = resample_poly(band(signal, 27, 15900), 1, 2)
     audio *= fade(np.arange(len(audio)) / RATE, .0003, .004)
@@ -193,6 +302,8 @@ def main():
         bank["nv" + name] = save(name, audio)
     for name, voice, octave in [("crush", crush, 0), ("jaw", jaw, 0), ("howl", howl, 2), ("relay", relay, 3)]:
         bank["nv" + name] = pitched(name, voice, octave)
+    for effect in [turbine, throat, spiral, keel, gulp, swarm, brake, laser]:
+        bank["nv" + effect.__name__] = save(effect.__name__, effect())
     (DEST / "strudel.json").write_text(json.dumps(bank, indent=1) + "\n")
 
 

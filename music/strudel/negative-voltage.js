@@ -9,18 +9,52 @@ const overtime = await fetch(PACK + 'overtime.mjs')
 const FORM = ['Latch', 'Circuit', 'Step', 'Climb', 'Clamp', 'Bite', 'Shred', 'Skid', 'Vacuum', 'Wake', 'Motor', 'Crank', 'Surge', 'Arc', 'Cut', 'Scatter', 'Lock', 'Over', 'Burn', 'Drain']
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
 const dynamics = ['drive', 'drive', 'drive', 'drive', 'final', 'final', 'final', 'drive', 'menu', 'menu', 'drive', 'drive', 'final', 'final', 'drive', 'final', 'final', 'final', 'final', 'drive']
-const part = (sections) => arrange(...FORM.map((name) => [4, sections[name] ? mini(sections[name]) : silence]))
+const phrase = (sections, length) => arrange(...FORM.map((name) => [4, sections[name] ? mini(sections[name]).slow(length) : silence]))
+const part = (sections) => phrase(sections, 1)
+const longPart = (sections) => phrase(sections, 4)
 const bars = (...patterns) => '<' + patterns.map((p) => '[' + p + ']').join(' ') + '>'
-const BUS = {floor: 131, sub: 132, bite: 133, signal: 134, cut: 135, metal: 136, dust: 137}
+const BUS = {floor: 131, sub: 132, bite: 133, signal: 134, cut: 135, metal: 136, dust: 137, hum: 138, warp: 139, spark: 140}
+const beat = 60 / 128
+const holes = {
+  Climb: [[13.25, 13.5], [13.75, 14], [14.25, 14.5], [15, 16]],
+  Bite: [[14, 16]],
+  Shred: [[5.5, 5.75], [6, 6.25], [6.5, 6.75], [7, 7.5]],
+  Skid: [[14, 16]],
+  Crank: [[14, 16]],
+  Cut: [[1.25, 1.5], [1.75, 2], [9, 9.25], [9.5, 10], [10.25, 10.5]],
+  Scatter: [[6.5, 6.75], [7, 7.25], [14, 16]],
+  Burn: [[14, 16]],
+}
+const breaks = FORM.flatMap((name, i) => (holes[name] ?? []).flatMap(([start, end]) => {
+  const a = (16 * i + start) * beat
+  const b = (16 * i + end) * beat
+  return [[a - .006, 1], [a, .03], [b - .008, .03], [b, 1]]
+}))
+const swell = [[0, 1.18], [16, 1], [116, 1], [125, .86], [128, 1.95], [144, 2.12], [158, 1.7], [160, 1], [304, 1], [315, 1.55], [320, 1.18]]
+const stutters = [61, 94.5, 101, 124, 188, 225, 230.5, 237, 302.5].flatMap((step) => [
+  [step * beat - .003, 0], [step * beat, 1], [(step + .32) * beat, 1], [(step + .35) * beat, 0],
+])
+const repeats = Array.from({length: 12}, (_, i) => [
+  beat * (1 - .76 ** (i + 1)), .74 * .89 ** i, i % 2 ? 'LR' : 'RL',
+])
 await overtime.stage({
   bpm: 128,
   nodes: [
+    {name: 'stuck', inputs: [[BUS.bite, .72], [BUS.floor, .67], [BUS.signal, .62]], effects: [
+      {ride: [[0, 0], ...stutters]}, {echo: repeats, band: [333, 4560]}, {drive: 3.6, out: .28},
+    ]},
+    {name: 'drone', inputs: [[BUS.hum, 1]], effects: [{ride: swell.map(([b, g]) => [b * beat, g])}, {echo: [[.032, .57, 'LR'], [.071, .37, 'RL'], [beat * .75, .19, 'swap']], band: [185, 4150]}]},
+    {name: 'echoes', inputs: [[BUS.warp, 1]], effects: [{echo: [[beat * .375, .41, 'swap'], [beat * .75, .27, 'same'], [beat * 1.125, .15, 'swap']], band: [265, 5300]}]},
+    {name: 'static', inputs: [[BUS.spark, 1]], effects: [{echo: [[.018, .53, 'LR'], [.047, .32, 'RL'], [beat * .25, .21, 'swap']], band: [530, 5800]}]},
     {name: 'tear', inputs: [[BUS.bite, 1]], effects: [{echo: [[.019, .56, 'LR'], [.1171875, .15, 'swap']], band: [340, 6200]}]},
     {name: 'wire', inputs: [[BUS.signal, 1]], effects: [{echo: [[.3515625, .21, 'swap'], [.703125, .105, 'same'], [.012, .47, 'LR']], band: [405, 5800]}]},
     {name: 'space', inputs: [[BUS.dust, 1], [BUS.metal, .25]], effects: [{echo: [[.029, .33, 'RL'], [.058, .29, 'LR'], [.234375, .14, 'swap']], band: [290, 7600]}]},
-    {name: 'menu', layer: 0, inputs: [[BUS.floor, .76], [BUS.sub, .91], ['tear', .68], ['wire', .58], ['space', .88], [BUS.cut, .28], [BUS.metal, .27]], effects: [{drive: 1.65, out: .34}]},
-    {name: 'drive', layer: 1, inputs: [[BUS.floor, 1.18], [BUS.sub, .71], ['tear', .97], ['wire', .36], [BUS.cut, .82], [BUS.metal, .79], ['space', .31]], effects: [{drive: 1.56, out: .39}]},
-    {name: 'final', layer: 2, inputs: [[BUS.floor, .44], [BUS.sub, .27], ['tear', .68], ['wire', 1], [BUS.cut, 1.23], [BUS.metal, .91], ['space', .37]], effects: [{drive: 1.8, out: .28}]},
+    {name: 'menuDry', inputs: [[BUS.floor, .76], [BUS.sub, .91], ['tear', .68], ['wire', .58], ['space', .88], [BUS.cut, .28], [BUS.metal, .27]], effects: [{ride: breaks}]},
+    {name: 'menu', layer: 0, inputs: [['menuDry', 1], ['drone', 0.76], ['echoes', 0.71], ['static', .64], ['stuck', .57]], effects: [{drive: 1.65, out: .34}]},
+    {name: 'driveDry', inputs: [[BUS.floor, 1.18], [BUS.sub, .71], ['tear', .97], ['wire', .36], [BUS.cut, .82], [BUS.metal, .79], ['space', .31]], effects: [{ride: breaks}]},
+    {name: 'drive', layer: 1, inputs: [['driveDry', 1], ['drone', 0.47], ['echoes', 0.69], ['static', .79], ['stuck', .76]], effects: [{drive: 1.56, out: .39}]},
+    {name: 'finalDry', inputs: [[BUS.floor, .44], [BUS.sub, .27], ['tear', .68], ['wire', 1], [BUS.cut, 1.23], [BUS.metal, .91], ['space', .37]], effects: [{ride: breaks}]},
+    {name: 'final', layer: 2, inputs: [['finalDry', 1], ['drone', 0.41], ['echoes', 0.63], ['static', .95], ['stuck', .94]], effects: [{drive: 1.8, out: .28}]},
   ],
   sections: dynamics.map((scene) => SCENES[scene]),
 })
@@ -285,4 +319,100 @@ rupture: s(part({
   Burn: bars('~', '~', '~', '~@6 nvrewind ~'),
 })).pan("[.21 .75 .4 .8]").gain(.53).orbit(BUS.cut).postgain(1)
 
-scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))
+horizon: s(longPart({
+  Latch: 'nvturbine',
+  Circuit: 'nvturbine',
+  Step: 'nvthroat',
+  Clamp: 'nvturbine',
+  Bite: 'nvthroat',
+  Skid: 'nvturbine@3 ~',
+  Vacuum: 'nvturbine',
+  Wake: 'nvthroat',
+  Motor: 'nvturbine',
+  Surge: 'nvthroat',
+  Arc: 'nvturbine',
+  Cut: 'nvthroat',
+  Lock: 'nvturbine',
+  Over: 'nvthroat',
+  Burn: 'nvturbine',
+  Drain: 'nvthroat',
+})).gain(.52).pan(.42).orbit(BUS.hum).postgain(1)
+
+vertigo: s(longPart({
+  Climb: 'nvspiral@15 ~',
+  Shred: '~ nvspiral',
+  Vacuum: 'nvthroat',
+  Wake: 'nvspiral@15 ~',
+  Crank: 'nvspiral@15 ~',
+  Scatter: 'nvspiral@15 ~',
+  Burn: 'nvspiral@14 ~@2',
+})).gain(.51).pan(.64).orbit(BUS.hum).postgain(1)
+
+steel: s(longPart({
+  Latch: 'nvkeel ~',
+  Step: '~ nvkeel',
+  Clamp: 'nvkeel ~',
+  Shred: 'nvkeel ~',
+  Vacuum: 'nvkeel ~',
+  Motor: 'nvkeel ~',
+  Surge: 'nvkeel ~',
+  Arc: '~ nvkeel',
+  Lock: 'nvkeel ~',
+  Over: '~ nvkeel',
+  Drain: 'nvkeel ~ nvkeel ~',
+})).gain(.57).pan(.47).orbit(BUS.warp).postgain(1)
+
+mutter: s(part({
+  Latch: bars('~', '~@2 nvgulp ~', '~', '~@6 [nvgulp nvgulp] ~'),
+  Circuit: bars('~@6 nvgulp@2', '~', '~@4 nvgulp@2 ~@2', '~'),
+  Step: bars('~@3 nvgulp ~@4', '~', '~@3 nvgulp ~@4', '~@5 nvgulp@2 ~'),
+  Clamp: bars('~', '~@4 nvgulp@2 ~@2', '~', '~ nvgulp ~ ~'),
+  Bite: bars('~@6 nvgulp@2', '~', '~ ~ [nvgulp nvgulp] ~', '~'),
+  Skid: bars('~', '~ ~ nvgulp ~', '~', 'nvgulp ~ ~ ~'),
+  Vacuum: bars('~', '~@3 nvgulp@3 ~@2', '~', '~ nvgulp ~ nvgulp'),
+  Wake: bars('~@5 nvgulp@2 ~', '~', '~@5 nvgulp@2 ~', '~'),
+  Motor: bars('~', '~@4 nvgulp@2 ~@2', '~', '~@6 nvgulp@2'),
+  Surge: bars('~', '~@2 nvgulp ~', '~', '~@4 nvgulp@2 ~@2'),
+  Cut: bars('~ nvgulp ~ ~', '~ ~ ~ [nvgulp nvgulp]', '~ nvgulp ~ ~', 'nvgulp ~ ~ ~'),
+  Scatter: bars('~', '~ [nvgulp nvgulp] ~ ~', '~', '~'),
+  Lock: bars('~', '~@4 nvgulp@2 ~@2', '~', '~ ~ ~ nvgulp'),
+  Burn: bars('~', '~ ~ nvgulp ~', '~@3 nvgulp ~@2 nvgulp@2', '~'),
+  Drain: bars('~', '~@5 nvgulp@2 ~', '~', '~'),
+})).speed("[.91 1 .75 1.08]").gain(.82).pan(.57).orbit(BUS.warp).postgain(1)
+
+moths: s(part({
+  Latch: bars('~', '~', '~@5 nvswarm@2 ~', '~@7 nvswarm'),
+  Step: bars('~', '~ ~ ~ nvswarm', '~', '~ [nvswarm nvswarm] ~ ~'),
+  Climb: bars('~', '~', '~@5 nvswarm ~ nvswarm', '~@3 [nvswarm nvswarm nvswarm] ~@4'),
+  Clamp: bars('~@7 nvswarm', '~', '~@7 [nvswarm nvswarm]', '~'),
+  Shred: bars('~ ~ ~ nvswarm', '~ [nvswarm nvswarm] ~ ~', '~ ~ ~ nvswarm', '~@5 nvswarm ~ [nvswarm nvswarm]'),
+  Skid: bars('~', '~ ~ ~ nvswarm', '~@4 [nvswarm nvswarm] ~ nvswarm ~', '~'),
+  Vacuum: bars('~', '~', '~@5 nvswarm@2 ~', '~'),
+  Crank: bars('~', '~ ~ ~ nvswarm', '~', '~@3 [nvswarm nvswarm] ~@4'),
+  Arc: bars('~', '~ ~ ~ nvswarm', '~', '~@6 nvswarm@2'),
+  Cut: bars('~@3 nvswarm ~@4', '~ ~ [nvswarm nvswarm] ~', '~@3 nvswarm ~@4', '~ nvswarm ~ [nvswarm nvswarm]'),
+  Scatter: bars('nvswarm ~ ~ ~', '~@5 [nvswarm nvswarm] ~ ~', '~ ~ [nvswarm nvswarm nvswarm] ~', '~'),
+  Over: bars('~', '~', '~ nvswarm ~ ~', '~ ~ ~ nvswarm'),
+  Burn: bars('~', '~@6 [nvswarm nvswarm] ~', '~ ~ [nvswarm nvswarm] ~', '~'),
+})).pan("[.16 .77 .62 .19 .84 .32 .73 .25]").speed("[1 .77 1.25 .63]*2").gain(.5).orbit(BUS.spark).postgain(1)
+
+const bendSpeed = {Bite: 1.74, Vacuum: .54, Wake: 1.27, Cut: .74, Scatter: 1.33, Burn: .64, Drain: .5}
+bends: s(part({
+  Latch: bars('~', '~', '~', '~@3 nvlaser ~@4'),
+  Climb: bars('~', '~ nvlaser', '~', '~'),
+  Bite: bars('~', '~@6 nvlaser@2', '~', '~ ~ [nvbrake nvbrake] nvbrake'),
+  Shred: bars('~', '~@2 nvlaser ~', '~', 'nvlaser ~ ~ ~'),
+  Skid: bars('~', '~', '~', '~ nvbrake'),
+  Vacuum: bars('~', '~', '~ nvlaser', '~'),
+  Wake: bars('~', '~@5 nvlaser@2 ~', '~', '~'),
+  Crank: bars('~', '~', '~', '~ ~ [nvlaser nvlaser nvlaser] ~'),
+  Arc: bars('~', '~ ~ ~ nvlaser', '~', '~@6 nvlaser@2'),
+  Cut: bars('~ nvlaser ~ ~', '~', '~@4 nvlaser@3 ~', '~'),
+  Scatter: bars('~ ~ ~ nvlaser', '~', '~', '~@4 nvbrake@3 ~'),
+  Lock: bars('~', '~', '~ ~ ~ nvlaser', '~'),
+  Over: bars('~ nvlaser ~ ~', '~', '~', '~@6 nvlaser@2'),
+  Burn: bars('~', '~', '~', '~@2 nvbrake@2'),
+  Drain: bars('~', '~', '~', 'nvbrake ~'),
+})).speed(arrange(...FORM.map((name) => [4, pure(bendSpeed[name] ?? 1)]))).gain(.74).pan(.4).orbit(BUS.spark).postgain(1)
+
+scene: s('ot_scene').slow(4).n(arrange(...FORM.map((name, i) => [4, pure(i)])))
