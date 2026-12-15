@@ -487,13 +487,19 @@ async function settleLeg(c: GameplayInteractionController, playerId: string, leg
 
 type WalkResult = "cancelled" | "stopped" | "complete" | { remaining: RouteStep[] };
 
+function nextLeg(c: GameplayInteractionController, playerId: string, route: RouteStep[]) {
+  const player = c.gameService.getPlayerById(playerId);
+  if (!player?.gridPosition) return null;
+  const [leg] = planLegs(c, player, route);
+  return leg ? { player, leg } : null;
+}
+
 export async function walkRoute(c: GameplayInteractionController, playerId: string, route: RouteStep[]): Promise<WalkResult> {
   let rest = route;
   while (rest.length > 0) {
-    const player = c.gameService.getPlayerById(playerId);
-    if (!player?.gridPosition) return "stopped";
-    const [leg] = planLegs(c, player, rest);
-    if (!leg) return "stopped";
+    const next = nextLeg(c, playerId, rest);
+    if (!next) return "stopped";
+    const { player, leg } = next;
     if (!(await takeLeg(c, player, leg))) return rest === route ? "cancelled" : "stopped";
     const result = await settleLeg(c, playerId, leg);
     if (result === "stopped") return result;
