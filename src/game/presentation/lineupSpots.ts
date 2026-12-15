@@ -64,6 +64,7 @@ const SPOTS_BY_PREFIX = [
   ["khorned_", KHORNED_SPOTS],
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
+  ["slaaneshd_", KHORNED_SPOTS],
   ["ulric_", MORDKIN_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
 ] as const;
