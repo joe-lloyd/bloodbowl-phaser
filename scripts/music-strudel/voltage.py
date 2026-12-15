@@ -273,6 +273,50 @@ def laser():
     return band(folds, 216, 5500) * gate * fade(t, .004, .29)
 
 
+def carillon(f):
+    t = clock(3.2)
+    modes = [
+        (.5, .28, 1.07), (1, 1, 1.61), (1.192, .19, 3.2), (1.502, .14, 3.86),
+        (2.001, .56, 2.45), (2.67, .11, 6), (3.013, .21, 4.13), (4.17, .14, 7.8),
+        (5.44, .093, 9.2), (6.79, .085, 14), (8.35, .038, 18),
+    ]
+    x = np.zeros_like(t)
+    for i, (ratio, gain, decay) in enumerate(modes):
+        pitch = f * ratio
+        p = pitch * t + .027 * ratio * (1 - np.exp(-75 * t)) + i * .17
+        pair = tone(p) + .43 * tone(p + (.43 + pitch * .00043) * t)
+        x += gain * pair * np.exp(-t * decay)
+    mallet = band(grit(t, 311), 2130, 9600) * np.exp(-t * 244)
+    return (x * (1 - np.exp(-t * 480)) + 1.32 * mallet) * fade(t, .00042, .24)
+
+
+def pick_bass(f):
+    t = clock(.86)
+    p = phase(f * (1 + .085 * np.exp(-t * 44) + .007 * np.exp(-t * 7)))
+    wire = np.zeros_like(t)
+    for i in range(1, 49):
+        pickup = tone(.077 * i) * tone(.128 * i) / i
+        stretched = i * np.sqrt(1 + .000091 * i * i)
+        wire += pickup * tone(p * stretched) * np.exp(-t * (1.75 + .023 * i * i))
+    scrape = band(grit(t, 618), 920, 6800) * np.exp(-t * 110)
+    buzz = np.maximum(0, wire - .28) * np.exp(-t * 20)
+    amp = np.tanh(6.4 * (wire + 2.7 * buzz + .74 * scrape))
+    growl = band(amp, 270, 3820) + .54 * band(amp, 980, 2200)
+    bottom = (tone(p) + .52 * tone(2 * p)) * np.exp(-t * 1.6)
+    return np.tanh(1.35 * bottom + 1.24 * growl) * fade(t, .0011, .092)
+
+
+def pedal(foot):
+    t = clock(.198)
+    skin = phase(62 + foot + 90 * np.exp(-49 * t) + 375 * np.exp(-420 * t))
+    head = tone(skin) + .44 * tone(skin * 1.63) * np.exp(-t * 19)
+    shell = tone(192 * t + .05 * tone(86 * t)) * np.exp(-38 * t)
+    click = band(grit(t, 422 + foot), 2460 + foot * 170, 7200) * np.exp(-205 * t)
+    beater = tone(phase(2340 + 1810 * np.exp(-740 * t))) * np.exp(-264 * t)
+    hit = head * np.exp(-17 * t) + .42 * shell + 2.48 * click + .68 * beater
+    return np.tanh(1.88 * hit) * fade(t, .00019, .056)
+
+
 def save(name, signal):
     audio = resample_poly(band(signal, 27, 15900), 1, 2)
     audio *= fade(np.arange(len(audio)) / RATE, .0003, .004)
@@ -304,6 +348,10 @@ def main():
         bank["nv" + name] = pitched(name, voice, octave)
     for effect in [turbine, throat, spiral, keel, gulp, swarm, brake, laser]:
         bank["nv" + effect.__name__] = save(effect.__name__, effect())
+    bank["nvbell"] = pitched("bell", carillon, 4)
+    bank["nvpick"] = pitched("pick", pick_bass, 0)
+    bank["nvright"] = save("right", pedal(1))
+    bank["nvleft"] = save("left", pedal(-1))
     (DEST / "strudel.json").write_text(json.dumps(bank, indent=1) + "\n")
 
 

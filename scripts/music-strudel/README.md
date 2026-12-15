@@ -56,8 +56,9 @@ generations of scripts, so it has its own three:
 
 ## Negative Voltage
 
-The score in `music/strudel/negative-voltage.js` plays the sounds in
-`music/strudel/audio/voltage/`. To change the synthesis, edit
+The score in `music/strudel/negative-voltage.js` uses the Overtime pack
+for the guitars and `music/strudel/audio/voltage/` for the other parts,
+including the picked bass, both kick pedals and bells. To change the synthesis, edit
 `scripts/music-strudel/voltage.py`. From the repository root, with NumPy,
 SciPy and SoundFile installed, rebuild the bank and its match cues with
 

@@ -13,8 +13,11 @@ const phrase = (sections, length) => arrange(...FORM.map((name) => [4, sections[
 const part = (sections) => phrase(sections, 1)
 const longPart = (sections) => phrase(sections, 4)
 const bars = (...patterns) => '<' + patterns.map((p) => '[' + p + ']').join(' ') + '>'
-const BUS = {floor: 131, sub: 132, bite: 133, signal: 134, cut: 135, metal: 136, dust: 137, hum: 138, warp: 139, spark: 140}
+const BUS = {floor: 131, sub: 132, bite: 133, signal: 134, cut: 135, metal: 136, dust: 137, hum: 138, warp: 139, spark: 140, amp: 141, pick: 142, feet: 143, bell: 144}
 const beat = 60 / 128
+const backing = (level) => arrange(...FORM.map((name) => [4, pure(
+  ['Latch', 'Circuit', 'Vacuum', 'Wake', 'Cut', 'Drain'].includes(name) ? 1 : level
+)]))
 const holes = {
   Climb: [[13.25, 13.5], [13.75, 14], [14.25, 14.5], [15, 16]],
   Bite: [[14, 16]],
@@ -49,12 +52,20 @@ await overtime.stage({
     {name: 'tear', inputs: [[BUS.bite, 1]], effects: [{echo: [[.019, .56, 'LR'], [.1171875, .15, 'swap']], band: [340, 6200]}]},
     {name: 'wire', inputs: [[BUS.signal, 1]], effects: [{echo: [[.3515625, .21, 'swap'], [.703125, .105, 'same'], [.012, .47, 'LR']], band: [405, 5800]}]},
     {name: 'space', inputs: [[BUS.dust, 1], [BUS.metal, .25]], effects: [{echo: [[.029, .33, 'RL'], [.058, .29, 'LR'], [.234375, .14, 'swap']], band: [290, 7600]}]},
-    {name: 'menuDry', inputs: [[BUS.floor, .76], [BUS.sub, .91], ['tear', .68], ['wire', .58], ['space', .88], [BUS.cut, .28], [BUS.metal, .27]], effects: [{ride: breaks}]},
-    {name: 'menu', layer: 0, inputs: [['menuDry', 1], ['drone', 0.76], ['echoes', 0.71], ['static', .64], ['stuck', .57]], effects: [{drive: 1.65, out: .34}]},
-    {name: 'driveDry', inputs: [[BUS.floor, 1.18], [BUS.sub, .71], ['tear', .97], ['wire', .36], [BUS.cut, .82], [BUS.metal, .79], ['space', .31]], effects: [{ride: breaks}]},
-    {name: 'drive', layer: 1, inputs: [['driveDry', 1], ['drone', 0.47], ['echoes', 0.69], ['static', .79], ['stuck', .76]], effects: [{drive: 1.56, out: .39}]},
-    {name: 'finalDry', inputs: [[BUS.floor, .44], [BUS.sub, .27], ['tear', .68], ['wire', 1], [BUS.cut, 1.23], [BUS.metal, .91], ['space', .37]], effects: [{ride: breaks}]},
-    {name: 'final', layer: 2, inputs: [['finalDry', 1], ['drone', 0.41], ['echoes', 0.63], ['static', .95], ['stuck', .94]], effects: [{drive: 1.8, out: .28}]},
+    {name: 'cabs', inputs: [[BUS.amp, 1]], effects: [{drive: .86, out: .84}]},
+    {name: 'bronze', inputs: [[BUS.bell, 1]], effects: [
+      {echo: [[.023, .34, 'RL'], [.049, .23, 'LR'], [beat * .75, .21, 'swap'], [beat * 1.5, .11, 'same']], band: [540, 5400]},
+      {room: 'iron-electric', wet: .19}, {drive: 2.45, out: .462},
+    ]},
+    {name: 'menuDry', inputs: [['cabs', 0.25], [BUS.pick, 0.31], [BUS.feet, 0.36], [BUS.floor, .76], [BUS.sub, .91], ['tear', .68], ['wire', .58], ['space', .88], [BUS.cut, .28], [BUS.metal, .27]], effects: [{ride: breaks}]},
+    {name: 'menuMix', inputs: [['menuDry', 1], ['drone', 0.76], ['echoes', 0.71], ['static', .64], ['stuck', .57]], effects: [{drive: 1.65, out: .34}]},
+    {name: 'menu', layer: 0, inputs: [['menuMix', .85], ['bronze', 0.245]]},
+    {name: 'driveDry', inputs: [['cabs', 0.68], [BUS.pick, 0.64], [BUS.feet, 0.71], [BUS.floor, 1.18], [BUS.sub, .71], ['tear', .97], ['wire', .36], [BUS.cut, .82], [BUS.metal, .79], ['space', .31]], effects: [{ride: breaks}]},
+    {name: 'driveMix', inputs: [['driveDry', 1], ['drone', 0.47], ['echoes', 0.69], ['static', .79], ['stuck', .76]], effects: [{drive: 1.56, out: .39}]},
+    {name: 'drive', layer: 1, inputs: [['driveMix', .85], ['bronze', 0.13]]},
+    {name: 'finalDry', inputs: [['cabs', 0.46], [BUS.pick, 0.39], [BUS.feet, 0.61], [BUS.floor, .44], [BUS.sub, .27], ['tear', .68], ['wire', 1], [BUS.cut, 1.23], [BUS.metal, .91], ['space', .37]], effects: [{ride: breaks}]},
+    {name: 'finalMix', inputs: [['finalDry', 1], ['drone', 0.41], ['echoes', 0.63], ['static', .95], ['stuck', .94]], effects: [{drive: 1.8, out: .28}]},
+    {name: 'final', layer: 2, inputs: [['finalMix', .85], ['bronze', 0.255]]},
   ],
   sections: dynamics.map((scene) => SCENES[scene]),
 })
@@ -90,7 +101,7 @@ current: note(part({
   Over: bars('~ db1@2 db1 ~ db1 eb1@2 ~ db1@2 ab1 ~ db1 eb1 ~', '~ eb1@2 eb1 ~ eb1 e1@2 ~ eb1@2 bb1 ~ eb1 e1 ~', hook, answer),
   Burn: bars(hook, '~ f1@2 f1 ~ f1 gb1@2 ~ b1@2 f1 ~ eb1@2 e1', '~ f1 ~ f1 ~ f1 gb1 ~ ~ f1 ~ f1 ~ b1 f1 ~', 'f1 f1 ~ gb1 ~ ~ f1 ~ ~ ~ f1@2 ~@4'),
   Drain: bars(motor, '~ f1@2 ~ ~ f1 ~ ~', '~ f1@2 ~ ~ ~ ~ ~', 'f1@2 ~@6'),
-})).s("nvcrush").clip(.9).release(.013).gain(0.99).orbit(BUS.sub).postgain(1)
+})).s("nvcrush").velocity(backing(0.54)).clip(.9).release(.013).gain(0.99).orbit(BUS.sub).postgain(1)
 
 jaw: note(part({
   Latch: bars('f1@5 ~@11', '~@6 gb1@2 ~@8', '~ f1 ~ ~ ~ f1 ~ ~', '~@3 f1 ~@4'),
@@ -113,7 +124,7 @@ jaw: note(part({
   Over: bars('db1@2 ~ db1 ~@2 eb1@2 ~@3 ab1 ~ db1 eb1 ~', 'eb1@2 ~ eb1 ~@2 e1@2 ~@3 bb1 ~ eb1 e1 ~', teeth, '~@3 f1 ~@2 gb1@2 ~ f1@2 ~ ~ eb1@2 e1'),
   Burn: bars(teeth, 'f1@2 ~ f1 ~@2 gb1@2 ~ b1@2 f1 ~ eb1@2 e1', 'f1 ~ ~ f1 ~ f1 gb1 ~ ~ f1 ~ f1 ~ b1 f1 ~', 'f1 f1 ~ gb1 ~ ~ f1 ~ ~ ~ f1@2 ~@4'),
   Drain: bars('~@3 f1 ~@4', '~@6 f1 ~', '~', '~'),
-})).s("nvjaw").clip(.79).release(.009).pan(.38).gain(0.76).orbit(BUS.bite).postgain(1)
+})).s("nvjaw").velocity(backing(0.73)).clip(.79).release(.009).pan(.38).gain(0.76).orbit(BUS.bite).postgain(1)
 
 signal: note(part({
   Latch: bars('~@7 b3', '~', '~', '~@6 c4 b3'),
@@ -159,7 +170,7 @@ relay: note(part({
   Over: bars('~ c5 ~ ~ f4 ~ ~ c5', '~ db5 ~ ~ gb4 ~ ~ bb4', '~ f4 ~ ~ c5 ~ ~ ~', '~ gb4 ~ ~ b4 ~ [gb4 f4] ~'),
   Burn: bars('~ f4 ~ ~ c5 ~ ~ ~', '~ gb4 ~ ~ b4 ~ [gb4 f4] ~', 'f4 f5 ~ f4 f5 ~ gb4 gb5', '~'),
   Drain: bars('~ f4 ~ ~ ~ ~ c5 ~', '~ gb4 ~ ~ ~ ~ b4 ~', '~@4 f4 ~ ~ ~', '~'),
-})).s("nvrelay").clip(.65).pan("[.31 .66 .32 .69 .63 .35 .6 .29]").gain(0.56).orbit(BUS.signal).postgain(1)
+})).s("nvrelay").velocity(backing(0.62)).clip(.65).pan("[.31 .66 .32 .69 .63 .35 .6 .29]").gain(0.56).orbit(BUS.signal).postgain(1)
 
 piston: s(part({
   Latch: bars('nvpiston ~ ~ ~', 'nvpiston ~ ~ ~', 'nvpiston ~ nvpiston ~', 'nvpiston ~ nvpiston ~ ~ nvpiston ~ ~'),
@@ -182,7 +193,7 @@ piston: s(part({
   Over: bars(floor, floor, floor, 'nvpiston ~ nvpiston nvpiston nvpiston ~ nvpiston ~'),
   Burn: bars(floor, floor, 'nvpiston ~ nvpiston nvpiston nvpiston ~ nvpiston nvpiston', 'nvpiston nvpiston ~ nvpiston ~ ~ nvpiston ~ ~ ~ nvpiston@2 ~@4'),
   Drain: bars(floor, 'nvpiston ~ nvpiston ~', 'nvpiston ~ ~ ~', 'nvpiston ~ ~ ~'),
-})).clip(1.02).release(.024).gain(0.99).orbit(BUS.floor).postgain(1)
+})).velocity(backing(.61)).clip(1.02).release(.024).gain(0.99).orbit(BUS.floor).postgain(1)
 
 fracture: s(part({
   Latch: bars('~', '~', '~ ~ nvfracture ~', '~ ~ nvfracture ~ ~ ~ nvfracture ~'),
@@ -414,5 +425,113 @@ bends: s(part({
   Burn: bars('~', '~', '~', '~@2 nvbrake@2'),
   Drain: bars('~', '~', '~', 'nvbrake ~'),
 })).speed(arrange(...FORM.map((name) => [4, pure(bendSpeed[name] ?? 1)]))).gain(.74).pan(.4).orbit(BUS.spark).postgain(1)
+
+const hammer = 'f1 f1 ~ f1 ~ f1 gb1@2 ~ f1 f1 c2 ~ ~ b1 gb1'
+const rebound = 'f1@2 ~ f1 ~ f1 gb1@2 ~ f1 ~ f1 ~ eb1@2 e1'
+const half = 'f1@2 ~ f1 ~ ~ gb1@2 ~ ~ ~ c2@2 ~ b1 gb1'
+const trip = 'f1 ~ ~ f1 ~ ~ gb1 ~ ~ f1 ~ ~ c2 b1 gb1 ~'
+const climbD = 'db1 db1 ~ db1 ~ db1 eb1@2 ~ db1 db1 ab1 ~ c2 b1 ~'
+const climbE = 'eb1 eb1 ~ eb1 ~ eb1 e1@2 ~ eb1 eb1 bb1 ~ e1@2 ~'
+const hits = part({
+  Latch: bars('~', '~', '~', '~@12 f1 f1 ~ ~'),
+  Circuit: bars('f1 ~ ~ f1 ~@12', '~@6 gb1@2 ~@8', 'gb1 ~ ~ gb1 ~@12', '~@9 f1 f1 ~ ~ eb1@2 e1'),
+  Step: bars(half, 'f1 ~ ~ f1 ~ f1 gb1@2 ~ f1@2 ~@5', hammer, rebound),
+  Climb: bars('db1 ~ ~ db1 ~ ~ ab1 ~', 'eb1 ~ ~ eb1 ~ ~ bb1 ~', 'f1 f1 ~ f1 f1 ~ f1 ~ f1 f1 ~ f1 ~ f1 f1 gb1', 'f1 f1 f1 ~ ~@4'),
+  Clamp: bars(hammer, rebound, hammer, 'f1 f1 ~ f1 ~ ~ ab1@2 ~ gb1 ~ c2 ~ f1 f1 ~'),
+  Bite: bars(half, rebound, 'b1 ~ ~ b1 ~ f1 gb1@2 ~ gb1 ~ f1 ~ b1 f1 ~', 'f1 f1 ~ f1 ~ ~ f1 ~ ~ c2 b1 gb1 ~@4'),
+  Shred: bars('f1 ~ ~ f1 ~ ~ f1 b1 ~ ~ f1 ~ ~ f1 gb1 ~', 'f1 f1 ~ f1 ~ ~ ~ ~ f1 ~ gb1 ~ ~ ~ c2 ~', trip, 'f1 ~ f1 ~ ~ gb1@2 ~'),
+  Skid: bars(trip, 'f1 ~ f1 ~ ~ gb1 ~ ~ ~ f1 ~ ~ ~ f1 ~ ~', 'f1 ~ ~ f1 ~ ~ f2 ~ ~ f1 gb1 ~ f1 ~ f1 ~', '~'),
+  Motor: bars('~@6 ab1 eb2 ~@8', '~@6 bb1 f2 ~@8', half, rebound),
+  Crank: bars('db1 ~ db1 db1 ~ db1 ab1 ~', 'eb1 ~ eb1 eb1 ~ eb1 bb1 ~', 'f1 f1 f1 c2 f1 f1 f1 c2', 'f1 f1 ~ f1 ~@12'),
+  Surge: bars(climbD, climbE, hammer, rebound),
+  Arc: bars('~@3 db1 ~ ab1 db1 ~ ~ db1 db1 eb1 ~ db1 ab1 ~', '~@3 eb1 ~ bb1 eb1 ~ ~ eb1 eb1 e1 ~ eb1 bb1 ~', half, 'f1 ~ ~ f1 ~ ~ gb1@2 ~ f1 ~ ~ c2 ~ ~ ~'),
+  Cut: bars('f1 ~ ~ ~ ~ ~ ~ ~', 'f1 ~ ~ ~ ~ c2 ~ ~', '~', '~@12 f1 f1 ~ f1'),
+  Scatter: bars('f1 f1 ~ f1 ~ f1 ~ gb1 ~ ~ b1 ~ ~ gb1 f1 ~', 'f1 ~ f1 f1 ~ ~ ~ ~ ~ ~ b1 ~ ~ ~ gb1 ~', trip, 'f1 f1 f1 ~ ~@4'),
+  Lock: bars(half, hammer, rebound, 'f1 f1 ~ f1 ~ f1 gb1@2 ~ f1 f1 ~ b1 ~ ~ ~'),
+  Over: bars(climbD, climbE, hammer, rebound),
+  Burn: bars(hammer, 'f1@2 ~ f1 ~ f1 gb1@2 ~ b1@2 f1 ~ eb1 eb1 e1', 'f1 ~ f1 f1 ~ f1 gb1 ~ ~ f1 f1 f1 ~ b1 f1 ~', 'f1 f1 ~ gb1 ~ ~ f1 ~ ~ ~ f1@2 ~@4'),
+  Drain: bars('f1 ~ ~ f1 ~ ~ ~ ~', '~', '~', '~'),
+})
+const stereoAmp = (p) => p.layer(
+  (x) => x.n("[0 2 1 0 1 0 2 1]*2").pan(.075),
+  (x) => x.n("[1 0 2 1 0 2 1 2]*2").pan(.925).nudge(.003),
+)
+const downpick = note(hits).velocity("[1 .86 .94 .91]*4")
+chug: stereoAmp(downpick.s('ot_clamp').clip(.8)).gain(1.34).orbit(BUS.amp).postgain(1)
+eight: downpick.s('iron_eight_mute').clip(.84).layer(
+  (x) => x.side(-1).pan(.25),
+  (x) => x.side(1).pan(.75).nudge(.0015),
+).gain(.39).orbit(BUS.amp).postgain(1)
+
+openStrings: stereoAmp(note(part({
+  Latch: bars('f1@2 ~@6', '~', '~', '~'),
+  Step: bars('~', '~', '~', '~@6 eb1 e1'),
+  Climb: bars('db1@3 ~@5', 'eb1@3 ~@5', 'f1@3 ~@5', '~'),
+  Clamp: bars('f1@3 ~@5', '~', 'f1@3 ~@5', '~@3 ab1 ~@4'),
+  Bite: bars('~', '~@6 eb1 e1', 'b1@3 ~@5', '~'),
+  Skid: bars('~', '~', '~', 'f1@4 ~@4'),
+  Motor: bars('db1@3 ~@5', 'eb1@3 ~@5', '~', '~'),
+  Surge: bars('db1@3 ~@5', 'eb1@3 ~@5', 'f1@3 ~@5', '~'),
+  Arc: bars('db1@3 ~@5', 'eb1@3 ~@5', 'f1@3 ~@5', '~@6 c2@2'),
+  Lock: bars('f1@3 ~@5', '~', '~', '~@6 b1@2'),
+  Over: bars('db1@3 ~@5', 'eb1@3 ~@5', 'f1@3 ~@5', '~@6 eb1 e1'),
+  Burn: bars('~', '~', '~', '~@5 f1 ~ ~'),
+  Drain: bars('f1@4 ~@4', '~', '~', '~'),
+})).s('ot_open')).gain(1.08).orbit(BUS.amp).postgain(1)
+
+pickBass: downpick.s('nvpick').clip(.96).release(.021).gain(.94).orbit(BUS.pick).postgain(1)
+
+const heels = (bar) => bar.replaceAll('r', 'nvright').replaceAll('l', 'nvleft')
+const gallop = 'r l ~ r ~ l r l ~ r l r ~ ~ r l'
+const push = 'r l r l ~ l r l r l ~ r ~ l r l'
+const roll = 'r l r l r l r l r l r l r l r l'
+const stagger = 'r l ~ r l ~ r l ~ r ~ ~ r l r l'
+const cutoff = 'r l r l ~ l r l r l r l ~@4'
+const feet = (...steps) => bars(...steps.map(heels))
+pedals: s(part({
+  Latch: feet('~', '~', '~', '~@12 r l ~ ~'),
+  Circuit: feet('r l ~ r ~@12', '~', 'r l ~ r ~@12', '~@12 r l r l'),
+  Step: feet(stagger, 'r l ~ r ~ l r l r l ~ ~ r ~ ~ ~', gallop, push),
+  Climb: feet('r l ~ ~ r l ~ ~ r l ~ ~ r l r l', stagger, roll, 'r l r l r ~ ~ ~ ~@8'),
+  Clamp: feet(gallop, push, roll, 'r l ~ r ~ ~ r l r l ~ r ~ l r l'),
+  Bite: feet(stagger, roll, 'r l ~ r ~ l r l r l ~ r ~ l r l', cutoff),
+  Shred: feet(stagger, 'r l r l ~ ~ ~ ~ r l r l r l r l', stagger, 'r l ~ ~ r ~ ~ ~ r l r l r ~ r l'),
+  Skid: feet(stagger, push, roll, 'r ~ ~ ~'),
+  Motor: feet('~@6 r l ~@8', '~@6 r l ~@8', stagger, push),
+  Crank: feet(stagger, push, roll, 'r l ~ r ~@12'),
+  Surge: feet(gallop, push, roll, roll),
+  Arc: feet(push, gallop, roll, 'r l ~ r ~ ~ r l ~ l r l r ~ ~ ~'),
+  Cut: feet('r ~ ~ ~', 'r l ~ ~ ~ ~ ~ ~', '~', '~@12 r l r l'),
+  Scatter: feet(gallop, 'r l r l ~ r ~ ~ r l ~ ~ ~ ~ r l', stagger, 'r l r l r ~ ~ ~ ~@8'),
+  Lock: feet(stagger, gallop, roll, 'r l r l ~ l r l r l r l r ~ ~ ~'),
+  Over: feet(roll, roll, gallop, push),
+  Burn: feet(roll, push, roll, 'r l ~ r ~ ~ r l ~ ~ r l ~@4'),
+  Drain: feet('r l ~ ~ ~ ~ r l ~@8', '~', '~', '~'),
+})).velocity("[1 .82 .94 .88]*4").gain(.94).orbit(BUS.feet).postgain(1)
+
+const toll = 'f5@3 gb5@2 ~ c6@2'
+const tollBack = 'b5@2 ~ gb5@2 f5@3'
+const crown = 'f6@3 c6@2 ~ ab5@2'
+const answerHigh = 'bb5@3 db6@2 ~ eb6 e6'
+bells: note(part({
+  Latch: bars('~', '~@6 c6@2', 'b5@4 ~@4', '~'),
+  Circuit: bars('~', '~', '~', '~@6 gb5 f5'),
+  Step: bars('~', '~@6 c6@2', '~', 'b5@2 ~@6'),
+  Climb: bars('ab5@4 ~@4', 'bb5@4 ~@4', 'c6@3 ~ f6@3 ~', '~'),
+  Clamp: bars(toll, tollBack, 'f5@3 gb5@2 ~ f6@2', 'c6@2 ~ ab5 ~ gb5 f5@2'),
+  Bite: bars(toll, '~@6 eb6 e6', 'b5@4 ~@4', '~'),
+  Skid: bars('~', '~', '~', '~@4 c6@4'),
+  Vacuum: bars('f5@6 ~@2', '~@4 c6@3 ~', 'b5@6 ~@2', '~@4 gb5@3 f5'),
+  Wake: bars(toll, tollBack, 'ab5@3 c6@2 ~ db6@2', 'c6@4 ~@2 gb5 f5'),
+  Motor: bars(crown, answerHigh, 'f6@4 ~@4', '~'),
+  Crank: bars('~', '~', '~', 'gb5@4 ~@4'),
+  Surge: bars(crown, answerHigh, toll, tollBack),
+  Arc: bars('f6@3 c6@2 ~ ab5 f5', 'gb5@2 bb5@2 db6@3 ~', 'c6@2 ~ b5@2 ~ f5@2', 'gb5@3 ~ f5@4'),
+  Cut: bars('~', '~@5 c6@3', '~', 'f5@4 ~@4'),
+  Lock: bars(toll, tollBack, 'f5@3 gb5@2 ~ f6@2', 'c6@3 gb5@2 ~ b5@2'),
+  Over: bars(crown, answerHigh, 'f6@3 c6@2 ~ b5@2', 'gb5@2 ~ f5@2 ~ eb5 e5'),
+  Burn: bars('f5@3 gb5@2 ~ c6 f6', 'b5@2 ~ gb5 ~ f5 eb5 e5', 'f6@3 c6@2 ~ b5@2', '~'),
+  Drain: bars('f5@4 ~@4', '~@6 c6@2', 'b5@2 ~ gb5 f5@4', '~'),
+})).s('nvbell').release(1.34).velocity("[1 .78 .89 .81 .93 .75 .86 .73]").pan("[.36 .59 .64 .44 .57 .34 .66 .48]").gain(.84).orbit(BUS.bell).postgain(1)
 
 scene: s('ot_scene').slow(4).n(arrange(...FORM.map((name, i) => [4, pure(i)])))
