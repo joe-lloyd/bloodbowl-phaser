@@ -1,4 +1,5 @@
 setcpm(150 / 4)
+samples('./audio/strudel.json')
 const PACK = 'project://folder/overtime/'
 const overtime = await fetch(PACK + 'overtime.mjs')
   .then((res) => res.text())
@@ -9,7 +10,7 @@ const BPM = 150
 const PLAY_LAYER = 'song'
 const FORM = ['I', 'I2', 'V', 'V2', 'C', 'C2', 'H', 'H2', 'B', 'B2', 'F', 'F2']
 const LAYER_OF = {I: 'menu', V: 'drive', C: 'drive', H: 'final', B: 'final', F: 'final'}
-const BUS = {keys: 121, oldKit: 122, oldGuitar: 123, sub: 124, pulse: 125, kit: 126, blast: 127, chug: 128, chip: 129, industrial: 130, electric: 131}
+const BUS = {keys: 121, oldKit: 122, oldGuitar: 123, sub: 124, pulse: 125, kit: 126, blast: 127, chug: 128, chip: 129, industrial: 130, electric: 131, didge: 132}
 
 const letter = (name) => name.replace(/[0-9]+$/, '')
 const lookup = (table, name) => {
@@ -39,9 +40,10 @@ await overtime.stage({
     {name: 'industrial', inputs: [[BUS.industrial, 1]], effects: [{ride: RIDES.industrialWindows}, {echo: [[.2, .154, 'swap'], [.4, .078, 'same'], [.011, .16, 'LL'], [.016, .16, 'RR']], band: [510, 3650]}, {channels: [1.109, .8775]}, {ride: RIDES.industrial}]},
     {name: 'electric', inputs: [[BUS.electric, 1]], effects: [{ride: RIDES.electricWindows}, {echo: [[.3, .214, 'swap'], [.6, .086, 'same'], [.015, .115, 'RL'], [.022, .122, 'LR']], band: [420, 3900]}, {room: 'iron-electric', wet: 0.074}, {channels: [.8832, 1.105]}, {ride: RIDES.electric}]},
     {name: 'lead', inputs: [['chip', 1], ['industrial', 1], ['electric', 1]]},
-    {name: 'menu', layer: 0, inputs: [[BUS.sub, 2.42], [BUS.pulse, 3.099], ['keys', 5.151], ['old', 3.447], [BUS.chug, 9.15], ['lead', .265]], effects: [{room: 'iron-lanterns', wet: 0.109}, {drive: .1384, out: 0.88}]},
-    {name: 'drive', layer: 1, inputs: [[BUS.kit, 3.472], ['old', 3.94], [BUS.chug, 3.477], ['lead', .49]], effects: [{room: 'iron-rush', wet: 0.109}, {drive: .1171, out: 0.88}]},
-    {name: 'final', layer: 2, inputs: [[BUS.blast, 6.796], [BUS.sub, .9452], ['lead', .87]], effects: [{room: 'iron-overtime', wet: 0.109}, {drive: .1118, out: 0.88}]},
+    {name: 'didge', inputs: [[BUS.didge, 1]], effects: [{room: 'iron-keys', wet: 0.26}]},
+    {name: 'menu', layer: 0, inputs: [[BUS.sub, 2.42], [BUS.pulse, 3.099], ['keys', 5.151], ['old', 3.447], [BUS.chug, 9.15], ['lead', .265], ['didge', 1.4]], effects: [{room: 'iron-lanterns', wet: 0.109}, {drive: .1384, out: 0.88}]},
+    {name: 'drive', layer: 1, inputs: [[BUS.kit, 3.472], ['old', 3.94], [BUS.chug, 3.477], ['lead', .49], ['didge', 1.2]], effects: [{room: 'iron-rush', wet: 0.109}, {drive: .1171, out: 0.88}]},
+    {name: 'final', layer: 2, inputs: [[BUS.blast, 6.796], [BUS.sub, .9452], ['lead', .87], ['didge', 1]], effects: [{room: 'iron-overtime', wet: 0.109}, {drive: .1118, out: 0.88}]},
   ],
   sections: FORM.map((name) => SCENES[layerOf(name)]),
 })
@@ -789,5 +791,22 @@ leadGuitarOctave: note(part({
   H2: "~",
   F2: "<~!2 [~ a5 ~ g#5 ~ f#5 ~ ~] ~>",
 })).s('iron_electric_octave').withHap(place).gain(1.414).pan(.6104).orbit(BUS.electric).postgain(1)
+
+didge: note(part({
+  I: "c#2/4",
+  I2: "c#2/4",
+  B: "c#2/4",
+  B2: "c#2/4",
+})).s('didge').n("<0 1>/4").clip(1).release(.4).gain(2.2).orbit(BUS.didge).postgain(1)
+
+didgeBeat: s(part({
+  V: "<[didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~]!3 [didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_bark ~ ~ ~ ~ ~ ~ ~]>",
+  V2: 'V',
+  C: "<[didge_toot ~ ~ ~ didge_tap ~ ~ ~ didge_toot ~ ~ ~ didge_tap ~ ~ ~]!3 [didge_toot ~ ~ ~ didge_bark ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>",
+  C2: 'C',
+  H: 'V',
+  H2: 'V',
+  F2: "<[didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~ didge_toot ~ ~ didge_tap didge_tap ~ didge_tap ~]!3 [didge_bark ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>",
+})).n(irand(2)).gain(2.4).fmap((value) => ({...value, gain: value.gain * ({didge_toot: .9, didge_tap: .55, didge_bark: 1}[value.s] ?? 1)})).orbit(BUS.didge).postgain(1)
 
 scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))

@@ -24,6 +24,19 @@ const byDrum = (levels) => (value) => ({...value, gain: value.gain * (levels[val
 
 const steps = (hap) => hap.whole.end.sub(hap.whole.begin).valueOf() * 16
 const mute = (longest) => (hap) => hap.withValue((value) => ({...value, clip: Math.min(steps(hap) - .08, longest) / steps(hap)}))
+const CYCLES = FORM.length * 4
+const midiOf = (value) => (typeof value === 'number' ? value : noteToMidi(value))
+const spot = (cycle) => ((cycle % CYCLES) + CYCLES) % CYCLES
+const legato = (pattern) => {
+  const haps = pattern.queryArc(0, CYCLES).filter((hap) => hap.hasOnset()).sort((a, b) => a.whole.begin - b.whole.begin)
+  const glides = new Map(haps.map((hap, i) => {
+    const before = haps[i - 1]
+    const joined = before && hap.whole.begin - before.whole.end < 1 / 64
+    return [spot(hap.whole.begin.valueOf()), joined ? midiOf(before.value.note) - midiOf(hap.value.note) : 0]
+  }))
+  return pattern.withHap((hap) => hap.withValue((value) => ({...value, glide: glides.get(spot(hap.whole.begin.valueOf())) ?? 0})))
+}
+const only = (names) => arrange(...FORM.map((name) => [4, pure(names.includes(name) ? 1 : 0)]))
 
 const BUS = {chip: 101, clean: 102, guest: 103, pulse: 104, guitar: 105, bass: 106, kit: 107, cym: 108, lead: 109, blast: 110, edge: 111, scream: 112, air: 113, feature: 114}
 const SCENES = {menu: [1, 0, 0], drive: [0.83, 0.72, 0], final: [0.76, 0.82, 0.92]}
@@ -97,7 +110,7 @@ chip: note(part({
   Z: 'H',
   C2: 'H',
   X: 'H',
-})).s("ot_chip").n(4).gain(level(0.7637, {A: 1.85, C: 1.85, D: 0.45, D2: 0.65, E: 1.15, H: 1.4, I: 1.85, V: 1.4, X: 1.85})).pan(0.458).orbit(BUS.chip).postgain(1)
+})).s("ot_chip").n(4).gain(level(0.7637, {A: 1.85, C: 1.85, D: 0.45, D2: 0.4, E: 0.6, H: 1.4, I: 0.8, V: 0.7, X: 1.85})).pan(0.458).orbit(BUS.chip).postgain(1)
 
 chipEcho: note(part({
   I: "<[~ b5 ~@7 b5 ~@3 f#5 ~@2] [~ g5 ~@9 d5 ~@4] [~@5 g5 ~@3 b5 ~@6] [~ a#5 ~@5 f#5 ~@8]>",
@@ -151,6 +164,16 @@ chipArp: note(part({
     [~ c#5 ~ f#4 ~ f#5 ~ c#5 ~ f#4 ~ f#4 ~ c#5 ~ f#5]
   >`,
 })).s("ot_chip").n(4).gain(level(0.24)).orbit(BUS.chip).postgain(1)
+
+theremin: legato(note(part({
+  I: "<[b4@3 a#4 b4@2 f#4@2] [g4@3 f#4 e4 d4@3] [e4 f#4 g4@2 b4@2 g4 f#4] [a#4@2 g4 f#4@3 e4 c#4]>",
+  V: 'I',
+  E: "<[b4@3 a#4 b4@2 f#4@2] [d5@2 c#5 b4 f#4@2 d4@2] [e4 f#4 g4@2 b4@2 g4 f#4] [a#4@2 g4 f#4@3 e4 c#4]>",
+  C: "<[d5@2 c#5 b4 a#4 b4@3] [~ ~ d5 b4 g4@3 e4] [f#4 g4 a#4 b4 f#5@2 e5 d5] [~ ~ b4 a#4 ~ ~ ~ ~]>",
+  D2: "<[b4@2 ~ a#4 b4@2 f#4@2] [g4@2 ~ f#4 e4 d4@2 ~] [e4 f#4 g4@2 b4@2 g4 f#4] [a#4@2 g4 f#4@4 ~]>",
+  C2: "<[d5@2 c#5 b4 a#4 b4@3] [~ ~ d5 b4 g4@3 e4] [f#4 g4 a#4 b4 f#5@2 e5 d5] [~ ~ b4 a#4 g4 f#4 e4 c#4]>",
+  X: "<[d5@2 c#5 b4 a#4 b4@3] [e5@2 d5 b4 g4@3 e4] [f#4 g4 a#4 b4 f#5@2 e5 d5] [c#5@2 b4 a#4 g4 f#4 e4 c#4]>",
+}))).s("ot_theremin").accent(only(['D2', 'X'])).gain(level(0.62, {I: 1.15, D2: 1.2, V: 1.05})).pan(0.5).orbit(BUS.lead).postgain(1)
 
 lead: note(part({
   A: "<[~ ~ b5 f#5] [~ ~ ~ ~ e5 d5@3] [~ ~ ~ ~ b5@2 g5 f#5] [a#5@2 g5 f#5@3 e5 c#5]>",
@@ -217,7 +240,7 @@ lead: note(part({
   Z: 'H',
   C2: "<[1@2 0 0 0 1@3] [~ ~ 0 0 1@3 0] [0 0 0 0 1@2 1 0] [~ ~ 0 0 0 0 1 0]>",
   X: "<[1@2 0 0 0 1@3] [1@2 0 0 1@3 0] [0 0 0 0 1@2 1 0] [1@2 0 0 0 0 1 0]>",
-})).gain(level(1, {A: 0.8, B: 0.8, V: 0.8, Z: 0.15})).velocity("[1 1 1 1 0.8 1 1 1 1 1 1 1 0.7 1 1 1]").orbit(BUS.lead).postgain(1)
+})).gain(level(1, {A: 0.8, B: 0.8, C: 0.55, C2: 0.55, V: 0.8, X: 0.6, Z: 0.15})).velocity("[1 1 1 1 0.8 1 1 1 1 1 1 1 0.7 1 1 1]").orbit(BUS.lead).postgain(1)
 
 scream: note(part({
   B: "<~ [~ ~ ~ ~ ~ d6 ~ ~] ~ [a#6 ~ ~ f#6 ~ ~ e6 ~]>",
