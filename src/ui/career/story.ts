@@ -28,15 +28,15 @@ export function tally(results: Result[], start: number) {
 }
 
 function rejection(result: Result): string {
-  if (result.side !== "us") return "Leave the shirt, will you? There’s a good lad coming in tomorrow.";
-  if (result.number === 2) return "Perfect. Kit’s got his place. Sorry, that was the last one.";
-  return "I gave you one instruction. Think you’re too good to listen? Find another club.";
+  if (result.side !== "us") return "Time’s up. Kit gets the last spot. Leave your shirt with Alf.";
+  if (result.number === 2) return "Lovely pass. Kit gets the last spot. We won’t need you back tomorrow.";
+  return "I told you to set up my boy. He gets the spot. You’re out.";
 }
 
 function paper(result: Result): Line {
-  if (result.side !== "us") return [alf, "Here. Last re-roll token in the tin. Slip it in your boot for the pub game."];
-  if (result.number === 2) return [kit, "I owe you. If we meet again, I’ll tell you which way they’re going."];
-  return [pip, "Look at that. Your lot made the evening paper. The scouts read that, you know."];
+  if (result.side !== "us") return [alf, "Here. Last re-roll token in the tin. Take it down to the Bent Penny.", 5];
+  if (result.number === 2) return [kit, "I owe you. If we meet again, I’ll tell you which way they’re going.", 5];
+  return [pip, "Saw that touchdown. Crown’s loss, if you ask me.", 6];
 }
 
 const past: Record<Career["origin"], string> = {
@@ -51,8 +51,8 @@ function trial(run: Career): Scene {
   return {
     title: "1 · The trial", place: 0,
     words: [
-      [alf, "Hold still. I can’t unpick your name while you’re breathing like that.", 5],
-      [me, "I’ve still got two turns left.", 5],
+      [alf, "One place left at Crown, and Venn’s got me picking your name off the shirt.", 5],
+      [me, "Alf, it’s my last trial. I’ve still got two turns.", 5],
       [alf, "I know. Takes me three to get the stitching out.", 5],
       [venn, run.name + "! Six years on the bench and you still come out last.", 0, "Six years on the bench and you still come out last!"],
       [me, past[run.origin]],
@@ -60,7 +60,7 @@ function trial(run: Career): Scene {
       [me, "Funny. I was going to buy one of those."],
       [venn, "Number one! Ball’s yours. Get it to my boy on your wing. That’s an order."],
     ],
-    task: "Two turns in pouring rain. Control all three triallists. You’re #1. Set up Kit (#2) or dodge through for your own touchdown.",
+    task: "Two turns. You’re #1. Set up Kit (#2) or score yourself.",
     answers: ["Take the field"],
   };
 }
@@ -71,16 +71,17 @@ function shirts(run: Career): Scene {
     title: "2 · Winner keeps the shirts", place: 1,
     words: [
       [venn, rejection(result), 0],
-      [alf, "Before you kick that locker, have a look at yesterday’s team photo.", 5],
-      [me, "That’s Kit. In my shirt.", 5],
+      [alf, "Here’s yesterday’s team photo. Look who’s wearing number one.", 5],
+      [me, "That’s Kit. In my shirt. They’d already picked him.", 5],
       paper(result),
-      [pip, "Pip. Bookmaker, scout, very occasionally sober. Fancy a game where they pick the team AFTER you turn up?", 6],
-      [nell, "Four a side. I stitched a little flower on every collar. Helps the mothers identify them."],
+      [pip, "Pip. Bookmaker. You want another crack at Crown? Enter your own team.", 6],
+      [me, "I’ve got two mates who’d play. We haven’t even got shirts.", 6],
+      [nell, "Then play my pub team. Four a side. Beat us and I’ll kit you out."],
       [me, "Where do the reserves sit?"],
-      [nell, "What reserves? Two " + run.crew + " hires outside, plus you. You’ll need one more.", 1, "What reserves? Two hires outside, plus you. You’ll need one more."],
-      [pip, "I’m quick. Nell’s the size of a carriage. Either way, put us down as " + run.club + ".", 1, "I’m quick. Nell’s the size of a carriage. Either way, put us down."],
+      [nell, "What reserves? You and two " + run.crew + " hires make three. Pick a fourth.", 1, "What reserves? You and your two mates make three. Pick a fourth."],
+      [pip, "I can run. Nell can stop a carriage. Who gets the last shirt for " + run.club + "?", 1, "I can run. Nell can stop a carriage. Who gets the last shirt?"],
     ],
-    task: "Street Bowl. First touchdown takes the shirts and a sewer re-roll. After four turns each, possession wins. Loose ball? Nell keeps the lot.",
+    task: "Score first or hold the ball after four turns to win the shirts.",
     answers: ["Pip · Goblin dodger", "Nell · Ogre blocker"],
   };
 }
@@ -90,15 +91,15 @@ function delivery(run: Career): Scene {
     title: "3 · Signed for on delivery", place: 2,
     words: [
       [nell, run.results[1]?.side === "us" ? "They fit! Look at you. Almost a real team." : "Flour sacks it is. Paint your numbers nice and big.", 1],
-      [pip, "Found us a paying job. How does everyone feel about getting a little bit wet?", 1],
-      [wick, "Name’s Wick. Walk me and this leather parcel past the inspectors. Both of us, together."],
-      [me, "Did the ball just sneeze?"],
+      [pip, "Still need the entry fee for Crown. There’s a courier paying cash down at the sluice.", 1],
+      [wick, "Wick. I’m your fifth player. Get me across their line with this parcel and I’ll pay you."],
+      [me, "Did your parcel just sneeze?"],
       [wick, "Nobody opens it. Especially if it asks nicely."],
       [ref, "Please."],
       [wick, "The outside ledge is quicker. Middle’s safer if you keep me between you."],
     ],
-    task: "Five against six. Five turns. Sticky Sludge helps pickups but stops passes. Score with #5 for a paid re-roll at the market. Watch the pits.",
-    answers: ["Escort down the middle", "Send #5 ahead by the wall"],
+    task: "Get #5 across in five turns. The sludge stops passes.",
+    answers: ["Escort down the middle", "Race along the wall"],
   };
 }
 
@@ -109,14 +110,15 @@ function market(run: Career): Scene {
     words: [
       [ref, "Finally. Air. Good evening. You’re all in violation of the league’s transport regulations.", 2],
       [me, "We smuggled a referee?", 2],
-      [wick, "Banned for insisting on fair play. My sister Minn and I are coming with you.", 2],
+      [wick, "They locked him up for calling a fair game. He’s due at the fish market.", 2],
       [wick, sewer.side === "us" && sewer.number === 5 ? "Here’s your fee. One re-roll, good for the next drive." : "The parcel came in late. You owe me a trip back.", 2],
-      [pip, "Our faces are on a poster! Underneath a much bigger face."],
+      [wick, "There’s prize money at the market. My sister Minn and I will play for you."],
+      [pip, "Win this and we can afford Crown. Trouble is, the fishmongers hired a star."],
       [walter, "Big Walter. Pleasure. Would you mind taking a step back? You’re standing on my dressing gown."],
       [pip, "Good news. The fishmongers can only afford him for one drive."],
       [walter, "Two, if you count the carriage home."],
     ],
-    task: "Defend for three turns. Walter (#1) has Block and Guard. Choose who learns Guard to counter him. You get a return drive once he’s gone.",
+    task: "Stop Walter’s team for three turns. Who gets Guard?",
     answers: ["Guard the middle · #1", "Guard the flank · #3"],
   };
 }
@@ -127,7 +129,7 @@ function reply(run: Career): Scene {
     title: "4 · The return drive", place: 4,
     words: [
       [walter, "That’s my hour. I’m opening a bakery at four. Signed buns, if you’re interested."],
-      [pip, "Somebody just bought a ticket to see US. Just the one, mind. Still. Never happened before."],
+      [pip, "Our ball now. Everyone’s looking at you. What’s the play?"],
       trialResult.number === 2 && trialResult.side === "us"
         ? [kit, "That favour I owe you. They’re slow on the outside. Take a re-roll."]
         : [wick, "Minn’s spotted a gap down the side. She’d like you to trust her."],
@@ -135,8 +137,8 @@ function reply(run: Career): Scene {
       [wick, "You count us after every hit. Who taught you that?"],
       [me, "Nobody ever counted me."],
     ],
-    task: "Three turns to answer. Walter has left. Attack the centre with #1 or run around the stalls with #6. Both drives count.",
-    answers: ["Through the middle · #1", "Take the outside · #6"],
+    task: "Three turns to score. Who takes the ball?",
+    answers: ["Middle · #1", "Outside · #6"],
   };
 }
 
@@ -146,15 +148,16 @@ function lights(run: Career): Scene {
     title: "5 · The team sheet", place: 3,
     words: [
       [nell, "Market result, " + money.score + ". " + (money.margin > 0 ? "Keep the purse. Buy a re-roll for your last drive." : "We passed a hat round. You’ve got your entry fee."), 1],
-      [pip, "Crown need somebody cheap for a curtain-raiser. Congratulations, we’re the cheapest team in town.", 6],
-      [alf, "Seven players, eight names. You’ve left the box for coach empty.", 5],
+      [pip, "We’re in! Seven of us against Crown Academy. Beat them and we go straight to the city qualifiers.", 6],
+      [alf, "Ash is here to take your spot when you come off. Who do I put down as coach?", 5],
       [me, "We haven’t got one.", 5],
-      [pip, "Yes we have. We just haven’t discussed the salary.", 5],
+      [pip, "When I got flattened, you were the one who counted us back in. We voted. It’s you.", 5],
+      [alf, "You can play the first drive if you want. After that, they need you on the sideline.", 5],
       [kit, "Dad still runs the same play. Me on the wing. He thinks I don’t know any others."],
       [me, "You know, I really did want that cake."],
     ],
-    task: "Three turns to stop Crown. They start in your trial formation, mirrored. Play your last drive or send in Ash and earn a re-roll from the sideline.",
-    answers: ["One last shift", "Give Ash my shirt"],
+    task: "Hold off Crown for three turns. Who plays #1?",
+    answers: ["One last shift", "Ash · +1 re-roll"],
   };
 }
 
@@ -164,13 +167,13 @@ function breakTime(run: Career): Scene {
     words: [
       [alf, run.results[5]?.choice ? "Your shirt fits Ash. How about we find you a coat?" : "That’s time. Ash is taking your place. Give us your shirt."],
       [me, "Just a minute. I want to remember what this feels like."],
-      [wick, "They’re all out there with pencils. They think you’ve got a plan."],
-      [me, "I know this formation. I spent six years watching it from the bench."],
+      [wick, "It’s our ball, Coach. Who do you trust to carry it?"],
+      [me, "I know where Venn leaves a gap. Spent six years watching it from the bench."],
       [venn, "Get it to the wing! That’s an order!", 3],
       [me, "Actually, that’s my call now.", 3],
     ],
-    task: "Three turns under the lights. Choose who starts with the ball and inherits " + run.talent + ". Win on aggregate for a city berth, draw for a play-in, lose for the coastal qualifiers.",
-    answers: ["Teach #2 on the wing", "Teach #6 in the backfield"],
+    task: "Three turns. Who gets the ball and " + run.talent + "?",
+    answers: ["Wing · #2", "Backfield · #6"],
   };
 }
 
@@ -187,7 +190,7 @@ function credits(run: Career): Scene {
       [pip, destination, 6],
       [alf, run.results.some(r => r.dead.length > 0) ? "Here’s your coat. Stitched the names of the ones we lost on the inside." : "Here’s your coat. Seven little flowers in the lining. Nell’s idea.", 5],
       [alf, "Want me to put your name on the back?", 5],
-      [me, "Leave it. Just put ‘Coach’."],
+      [me, "Leave it. Just put ‘Coach’.", 5],
       [nell, "Coach " + run.name + ". Fancy a game?", 7, "Coach. Fancy a game?"],
     ],
     task: destination, answers: [],

@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Eighth Shirt · Voice booth</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--line:#364047;--gold:#ffcf80;--teal:#7bdfc7}
+body{margin:0;background:#0a1018;color:#f5eee1;font:16px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0}h1{font:700 26px Georgia,serif}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:74px;padding:0 3vw;background:#101823;border-bottom:1px solid var(--line);justify-content:space-between}
+main{display:grid;grid-template-columns:clamp(290px,28vw,460px) 1fr;height:calc(100dvh - 74px)}
+aside{display:flex;flex-direction:column;min-height:0;background:#101823;border-right:1px solid var(--line)}
+#list{overflow:auto;flex:1}#filter{margin:18px}
+select,button,a{font:inherit;color:inherit;padding:9px 16px;border:1px solid #48545d;
+  border-radius:6px;background:#1a2532;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:var(--gold);color:var(--gold)}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+#list button{width:100%;text-align:left;border:none;border-top:1px solid #2a333f;border-radius:0;padding:14px 20px;background:none}
+#list button[aria-current=true]{background:#203c42;box-shadow:inset 4px 0 var(--teal)}
+#list small{display:block;color:var(--teal);font-weight:600}
+#list span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+article{overflow:auto}
+section{margin:auto;max-width:1060px;padding:clamp(18px,3vw,54px)}
+#card{position:relative;isolation:isolate;overflow:hidden;border:1px solid #725f43;border-radius:12px;
+  min-height:260px;display:flex;flex-direction:column;justify-content:center;gap:14px;
+  background:linear-gradient(115deg,#182637,#14222c 62%,#443226);padding:28px 30% 28px 30px}
+#art{position:absolute;top:3%;height:220%;left:85%;translate:-50% 0;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 33%)}
+#cue{color:var(--gold);font-weight:600}#words{font:clamp(23px,2.1vw,36px)/1.28 Georgia,serif;text-shadow:0 1px 5px #000}
+#lead,footer{font-size:14px;color:#becbd5}footer{overflow-wrap:anywhere}
+#nav{margin-bottom:20px;justify-content:space-between}
+#progress,#status{color:var(--teal)}#status{min-height:24px;margin:12px 0;font-size:15px}
+#record{background:#a22d36;border-color:#de6f6f;color:white;font-weight:650}
+#keep{background:var(--gold);color:#18202a;font-weight:650}
+#settings{margin:24px 0 16px}label{display:flex;gap:10px;align-items:center}input{accent-color:var(--teal)}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-block:16px}
+.players label{display:block;font-weight:600;color:#d4dfeb}
+audio{display:block;width:100%;height:42px;margin-top:8px}#approved{margin-bottom:18px}
+#save{margin-bottom:24px}#status[data-error=true]{color:#ffaf95}
+@media(max-width:850px){main{grid-template-columns:1fr;height:auto}header{height:auto;padding:16px;gap:4px}aside{max-height:215px}
+#filter{margin:8px}article{overflow:visible}.players{grid-template-columns:1fr}#card{padding-left:16px}#art{opacity:.6}
+#settings label{flex-wrap:wrap}}
+</style>
+<header><h1>The Eighth Shirt · Voice booth</h1><span id="progress"></span></header>
+<main>
+<aside><select id="filter" aria-label="Filter by actor"><option value="-1">Full cast</option></select><div id="list"></div></aside>
+<article><section>
+<div class="row" id="nav"><button id="prev">← Previous</button><span id="position"></span><button id="next">Next →</button></div>
+<div id="card">
+<img id="art" alt="">
+<p id="cue"></p>
+<p id="lead"></p>
+<h2 id="words"></h2>
+</div>
+<div class="row" id="settings">
+<label>Voice <select id="voice"></select></label>
+<label>Strength <input id="amount" type="range" min="0" max="100" step="5" value="100"><output id="level">100%</output></label>
+</div>
+<div class="row">
+<button id="record">● Record</button><button id="import">Import audio</button>
+<input hidden id="file" type="file" accept="audio/*">
+<button id="guide">Play game line</button>
+<button id="render" disabled>Convert again</button>
+</div>
+<p role="status" id="status"></p>
+<div class="players">
+<label>Your take<audio id="raw" controls></audio></label>
+<label>Converted<audio id="result" controls></audio></label>
+</div>
+<div class="row" id="save">
+<button id="keep" disabled>Approve take</button>
+<a id="download" hidden>Save WAV</a>
+</div>
+<div id="approved" hidden>Approved take<audio id="current" controls></audio></div>
+<footer>Audio stays on this computer. Approved MP3s go to <span id="folder"></span>.</footer>
+</section></article></main>
+<script>
+const $ = id => document.getElementById(id);
+let script, rows, line, recording, take, recorder, timer, busy = false;
+const guide = new Audio();
+const players = [guide, $("current"), $("raw"), $("result")];
+const stop = () => players.forEach(p => p.pause());
+players.forEach(player => player.onplay = () => players.forEach(p => { if(p !== player) p.pause() }));
+function status(text, error=false) {
+  $("status").textContent=text;
+  $("status").dataset.error=String(error);
+}
+function controls() {
+  const pos=rows.indexOf(line);
+  document.querySelectorAll("button,select,input").forEach(el=>el.disabled=busy);
+  $("prev").disabled=busy || pos===0;
+  $("next").disabled=busy || pos===rows.length-1;
+  $("render").disabled=busy || !recording;
+  $("keep").disabled=busy || !take;
+  $("position").textContent=(pos+1)+" / "+rows.length;
+  $("progress").textContent=script.done.length+" of "+script.lines.length+" approved";
+}
+function menu() {
+  rows=script.lines.filter(l=>$("filter").value==="-1" || l.actor===Number($("filter").value));
+  $("list").replaceChildren(...rows.map(item=>{
+    const button=document.createElement("button"), name=document.createElement("small"), text=document.createElement("span");
+    name.textContent=(script.done.includes(item.file)?"✓ ":"")+script.actors[item.actor]+" · "+item.scene;
+    text.textContent=item.words;
+    button.append(name,text);
+    button.onclick=()=>select(item);
+    button.setAttribute("aria-current",String(item===line));
+    return button;
+  }));
+}
+function approved() {
+  $("approved").hidden=!script.done.includes(line.file);
+  if(!$("approved").hidden) $("current").src="/approved/"+line.file;
+}
+function resetOutput() {
+  take=null;
+  $("download").hidden=true;
+  $("result").removeAttribute("src");
+  $("result").load();
+}
+function select(item) {
+  if(busy || !item || item===line) return;
+  stop();
+  line=item;
+  recording=null;
+  resetOutput();
+  URL.revokeObjectURL($("raw").src);
+  $("raw").removeAttribute("src");
+  $("raw").load();
+  $("cue").textContent=script.actors[line.actor]+" · "+line.scene;
+  $("lead").textContent=line.lead ? "After “"+line.lead+"”" : "";
+  $("words").textContent=line.words;
+  $("art").src="/actor"+line.actor+".webp";
+  $("voice").value=String(line.actor);
+  guide.src="/guide/"+line.file;
+  menu();
+  controls();
+  approved();
+  status("Read the line, or import a take up to 30 seconds long.");
+  $("list").querySelector('[aria-current=true]').scrollIntoView({block:"nearest"});
+}
+async function post(path, body) {
+  const response=await fetch(path,{method:"POST",body});
+  const data=await response.json();
+  if(!response.ok) throw Error(data.error);
+  return data;
+}
+async function locked(action) {
+  if(busy)return;
+  stop();
+  busy=true;
+  controls();
+  try { await action() }
+  catch(e) { status(e.message,true) }
+  finally { busy=false; controls() }
+}
+async function convert(source) {
+  if(source) {
+    URL.revokeObjectURL($("raw").src);
+    recording=source;
+    $("raw").src=URL.createObjectURL(source);
+  }
+  resetOutput();
+  status("Converting on this computer…");
+  const voice=$("voice").value;
+  const reply=await post("/convert/"+line.file+"/"+voice+"/"+$("amount").value,recording);
+  take=reply.take;
+  $("result").src="/take/"+take;
+  $("download").href=$("result").src;
+  $("download").download=line.file.replace(".mp3",".wav");
+  $("download").hidden=false;
+  status("Converted as "+script.actors[voice]+". Compare the two takes before approving.");
+}
+function capture(stream) {
+  return new Promise((resolve,reject)=>{
+    const chunks=[];
+    recorder=new MediaRecorder(stream,{audioBitsPerSecond:192000});
+    recorder.ondataavailable=event=>chunks.push(event.data);
+    recorder.onerror=()=>reject(Error("Recording failed. Check your microphone."));
+    recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType}));
+    recorder.start();
+    $("record").textContent="■ Stop";
+    $("record").disabled=false;
+    const start=Date.now();
+    timer=setInterval(()=>{
+      const seconds=(Date.now()-start)/1000;
+      status("Recording · "+seconds.toFixed(1)+" s");
+      if(seconds>=29 && recorder.state==="recording")recorder.stop();
+    },100);
+  });
+}
+async function record() {
+  if(!navigator.mediaDevices || !window.MediaRecorder)throw Error("Use a desktop browser with microphone support, or import audio.");
+  status("Waiting for microphone…");
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}});
+  let blob;
+  try { blob=await capture(stream) }
+  finally {
+    clearInterval(timer);
+    stream.getTracks().forEach(track=>track.stop());
+    $("record").textContent="● Record";
+    $("record").disabled=true;
+    recorder=null;
+  }
+  await convert(blob);
+}
+$("record").onclick=()=>recorder?.state==="recording" ? recorder.stop() : locked(record);
+$("import").onclick=()=>$("file").click();
+$("file").onchange=()=>{
+  const file=$("file").files[0];
+  if(file)locked(()=>convert(file));
+  $("file").value="";
+};
+$("guide").onclick=()=>{guide.currentTime=0; guide.play()};
+$("voice").onchange=$("amount").oninput=()=>{
+  $("level").textContent=$("amount").value+"%";
+  if(!recording)return;
+  resetOutput();
+  controls();
+  status("Convert again to hear these settings.");
+};
+$("render").onclick=()=>locked(()=>convert());
+$("keep").onclick=()=>locked(async()=>{
+  const {file}=await post("/approve/"+take);
+  if(!script.done.includes(file))script.done.push(file);
+  approved();
+  menu();
+  status("Saved "+file+". Earlier takes are still in the takes folder.");
+});
+$("next").onclick=()=>select(rows[rows.indexOf(line)+1]);
+$("prev").onclick=()=>select(rows[rows.indexOf(line)-1]);
+$("filter").onchange=()=>{menu(); select(rows[0]); controls()};
+fetch("/script").then(r=>r.json()).then(data=>{
+  script=data;
+  $("folder").textContent=data.folder;
+  data.actors.forEach((name,i)=>{
+    $("voice").add(new Option(name,i));
+    $("filter").add(new Option(name,i));
+  });
+  menu();
+  select(rows.find(l=>!script.done.includes(l.file))??rows[0]);
+}).catch(e=>status(e.message,true));
+</script>
+</html>

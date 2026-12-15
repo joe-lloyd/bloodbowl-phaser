@@ -79,7 +79,8 @@ function RecordBook({ run }: { run: Career }) {
 
 function report(result: Result) {
   const side = { us: "Won", them: "Lost", draw: "Draw" };
-  const notes = [side[result.side] + " · " + (result.scorer || "No touchdown") + " · Turns played " + String(result.turns)];
+  const notes: string[] = [side[result.side]];
+  if (result.scorer) notes.push(result.scorer + " scored");
   for (const d of result.dead) notes.push(d.name + " died");
   for (const n of result.hurt) notes.push("#" + String(n) + " injured");
   return notes.join(" · ");
@@ -104,20 +105,34 @@ function Story({ run, play }: StoryProps) {
   </div>;
 }
 
+const rules = [
+  "You control all three triallists in the rain. Kit is the coach’s son.",
+  "A win earns a sewer re-roll. If the ball is loose at time, Nell keeps the shirts.",
+  "Sticky sludge helps pickups. Avoid the pits. Score with #5 to earn a market re-roll.",
+  "Walter (#1) has Block and Guard. He leaves before your return drive.",
+  "Both drives count. Win the market purse for a re-roll in the final drive.",
+  "Crown run your trial play in reverse. Ash takes over at half-time if you start.",
+  "Both drives count. A win sends you to the city, a draw to a play-in and a loss to the coast.",
+];
+
 function Brief({ run, play, back }: StoryProps & { back: () => void }) {
   const { task, answers } = chapter(run);
   const [choice, choose] = useState(0);
   const [team, away] = squads(run, choice);
   const returning = [4,6].includes(run.results.length);
-  return <div className="cw-box">
+  return <div className="cw-box cw-brief">
     <h2>{team.name} vs {away.name}</h2>
     {returning && <strong>First drive · {tally(run.results, run.results.length - 1).score}</strong>}
     <p>{task}</p>
     {answers.length > 1 && <div className="cw-row">{answers.map((answer, i) =>
       <button aria-pressed={choice === i} key={answer} onClick={() => { choose(i); }}>{answer}</button>)}</div>}
-    <div className="cw-lineup">{team.players.map(p =>
-      <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
-    <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive and dead hires are replaced. This device saves at each whistle.</p>
+    <details>
+      <summary>Lineup &amp; rules</summary>
+      <div className="cw-lineup">{team.players.map(p =>
+        <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
+      <p>{entry(rules, run.results.length)}</p>
+      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves here at each whistle.</p>
+    </details>
     <div className="cw-row">
       <button onClick={back}>← Back</button>
       <button className="cw-primary" onClick={() => { play(prepareDrive(run, choice)); }}>Play drive →</button>
