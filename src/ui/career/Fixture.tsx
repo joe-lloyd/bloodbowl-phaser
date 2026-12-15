@@ -1,0 +1,49 @@
+import { useEffect, useState } from "react";
+import type { Result } from "../../boundary/career";
+import { LocalStorageMatchSaveRepository } from "../../game/persistence/MatchSaveRepository";
+import { createComputerMatch } from "../../network/ComputerMatch";
+import { setActiveOnlineMatch } from "../../network/OnlineMatch";
+import type { EventBus } from "../../services/EventBus";
+import { scopeEventBus } from "../../services/scopedEventBus";
+import { coachFor } from "../../simulation/ai/difficulty";
+import { GameEventNames } from "../../types/events";
+import { GamePage } from "../pages/GamePage";
+import { type Drive, finish } from "./drives";
+
+const isolated = new LocalStorageMatchSaveRepository(null);
+
+interface Props {
+  eventBus: EventBus;
+  drive: Drive;
+  task: string;
+  complete: (result: Result) => void;
+}
+
+export function Fixture({ eventBus, drive, complete, task }: Props) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const { teams, opening } = drive;
+    const match = createComputerMatch({
+      eventBus, teams, opening, humanTeamId: teams[0].id, coach: coachFor("standard"),
+    });
+    setActiveOnlineMatch(match);
+    const events = scopeEventBus(eventBus);
+    events.on(GameEventNames.Touchdown, goal => {
+      events.dispose();
+      complete(finish(drive, opening.state, goal));
+    });
+    events.on(GameEventNames.TurnEnded, ({ teamId }) => {
+      if (teamId !== opening.kicking || opening.state.turn.turnNumber < 6) return;
+      events.dispose();
+      complete(finish(drive, opening.state));
+    });
+    queueMicrotask(() => { setReady(true); });
+    return () => {
+      events.dispose();
+      match.close();
+      setActiveOnlineMatch(null);
+    };
+  }, [eventBus, drive, complete]);
+  if (!ready) return null;
+  return <GamePage eventBus={eventBus} teams={drive.teams} driveTask={task} resumed saveSlot={isolated} />;
+}

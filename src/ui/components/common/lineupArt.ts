@@ -26,8 +26,8 @@ export function lineupPicks(team: Team): LineupPick[] {
   return [...fit]
     .sort((a, b) => playerValue(b) - playerValue(a))
     .map((player) => ({
-      model: modelFor(team.rosterName, player.positionName),
-      appearance: appearanceOf(player, team.rosterName),
+      model: modelFor(player.artRoster ?? team.rosterName, player.positionName),
+      appearance: appearanceOf(player, player.artRoster ?? team.rosterName),
     }))
     .filter((pick) => layeredArt(pick.model) !== undefined)
     .slice(0, LINEUP_SIZE);

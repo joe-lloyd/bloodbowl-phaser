@@ -3,6 +3,26 @@
 Two coaches field up to seven players each. Carry the ball into the opposing
 end zone to score. Each half gives each coach six turns.
 
+## Play The Eighth Shirt
+
+Open **Career** on the Play page. Choose a player, a signature skill and
+a roster for your first two hires. The roster is independent of your
+character. You control the entire teal side against the computer.
+
+Act I has five matches. Each drive starts partway through a half and ends
+at the first touchdown or after both sides finish turn six. Open **Match
+Options** to reread the objective. The market and stadium each give you
+a second drive after a team talk. A loss still moves the story forward.
+
+There are no reserves. Injured players sit out a drive. A fatal roll for
+your hero or a story guest counts as an injury, but hired players can
+die. Locals fill the empty places.
+
+This browser saves your career after character creation and each drive.
+Leaving during play restarts that drive from the preceding conversation.
+**New career** erases this story after confirmation. Your clubs, saved
+matches and online teams are separate.
+
 ## Start a local match
 
 1. Open **Clubs** from the main menu, then the **Teams** tab.

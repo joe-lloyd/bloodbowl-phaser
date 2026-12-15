@@ -46,6 +46,7 @@ interface GamePageProps {
   resumed?: boolean;
 
   panel?: ReactNode;
+  driveTask?: string;
 
   saveSlot?: MatchSaveRepository | undefined;
 }
@@ -103,6 +104,7 @@ export function GamePage({
   onlineMenu,
   resumed,
   panel,
+  driveTask,
   saveSlot,
 }: GamePageProps) {
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -236,6 +238,7 @@ export function GamePage({
         mode={mode === "normal" ? "normal" : "sandbox"}
         {...(panel === undefined ? {} : { sandboxPanel: panel })}
         {...(onlineMenu === undefined ? {} : { onlineMenu })}
+        driveTask={driveTask}
         saveSlot={saveSlot}
         {...(fixtureContext
           ? { leaveTo: competitionPath(fixtureContext), fixtureContext }
