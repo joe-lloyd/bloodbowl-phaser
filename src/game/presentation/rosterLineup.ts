@@ -46,6 +46,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Clan Skryre",
     "Cult of Manann (mathann)",
     "Cult of Morr",
+    "Cult of Myrmidia",
     "Giant",
     "Hobgoblin",
   ].includes(name);
