@@ -7,7 +7,7 @@ import { type Drive, prepareDrive } from "./drives";
 import { heroLook } from "./hero";
 import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
-import { chapter, tally } from "./story";
+import { chapter, kitFavour, tally } from "./story";
 import { Backdrop, CareerSound, Stage } from "./Stage";
 import "./career.css";
 
@@ -85,10 +85,12 @@ function RecordBook({ run }: { run: Career }) {
   </div>;
 }
 
-function report(result: Result) {
+function report(result: Result, trial: boolean) {
   const side = { us: "Won", them: "Lost", draw: "Draw" };
-  const notes: string[] = [side[result.side]];
+  const notes: string[] = [trial ? "Trial · " + side[result.side] : side[result.side]];
   if (result.scorer) notes.push(result.scorer + " scored");
+  if (trial && kitFavour(result)) notes.push("+1 re-roll on the fish market return drive");
+  if (trial && result.side !== "us") notes.push("+1 re-roll at the pub");
   for (const d of result.dead) notes.push(d.name + " died");
   for (const n of result.hurt) notes.push("#" + String(n) + " injured");
   return notes.join(" · ");
@@ -102,19 +104,19 @@ interface StoryProps {
 function Story({ run, play }: StoryProps) {
   const scene = chapter(run);
   const [page, turn] = useState(0);
-  const previous = page === 0 ? run.results.at(-1) : undefined;
   const line = scene.words[page];
-  const place = line?.[2] ?? scene.place;
+  const place = (line ?? entry(scene.words, scene.words.length - 1)).place;
+  const previous = place === scene.words[0]?.place ? run.results.at(-1) : undefined;
   return <div className={line ? "cw-scene cw-reading" : "cw-scene"}>
     <Backdrop place={place} />
     <div className="cw-place">{scene.title}　/　{places[place]}</div>
-    {line && <Stage {...{ scene, run, page, turn }} report={previous ? report(previous) : ""} />}
+    {line && <Stage {...{ scene, run, page, turn }} report={previous ? report(previous, run.results.length === 1) : ""} />}
     {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief run={run} play={play} back={() => { turn(page - 1); }} />)}
   </div>;
 }
 
 const rules = [
-  "You control all three triallists in the rain. Kit is the coach’s son.",
+  "You control all three triallists. A Kit touchdown earns a re-roll on the fish market return drive.",
   "A win earns a sewer re-roll. If the ball is loose at time, Nell keeps the shirts.",
   "Sticky sludge helps pickups. Avoid the pits. Score with #5 to earn a market re-roll.",
   "Walter (#1) has Block and Guard. He leaves before your return drive.",

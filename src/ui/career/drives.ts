@@ -8,7 +8,7 @@ import { GamePhase, SubPhase, type GameState } from "../../types/GameState";
 import { PlayerStatus } from "../../types/Player";
 import type { PlayerPlacement } from "../../types/Scenario";
 import { SkillType } from "../../types/Skills";
-import { tally } from "./story";
+import { kitFavour, tally } from "./story";
 import { entry, squads } from "./squad";
 
 type Line = [number, number][];
@@ -65,7 +65,7 @@ function deploy(run: Career, choice: number, play: Play) {
 function rerolls(run: Career, choice: number): number {
   const [trial, pub, sewer] = run.results;
   const delivered = sewer?.side === "us" && sewer.number === 5;
-  const favour = trial?.side === "us" && trial.number === 2;
+  const favour = kitFavour(trial);
   const purse = tally(run.results, 3).margin > 0;
   return rerollFor(run.results.length, [trial?.side !== "us", pub?.side === "us", delivered, favour, choice === 1, purse]);
 }
