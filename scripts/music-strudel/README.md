@@ -61,7 +61,7 @@ them and encode the MP3s in `public/assets/sounds/`:
 
 ```sh
 heavy browser node scripts/music-strudel/bounce.mjs --desk <strudel-desk checkout> \
-  --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive \
+  --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive,petal-slipstream,slag-and-thunder,hollow-moon,tuskhold-march,last-orders,low-tide-larceny \
   --out /tmp/stems
 python stems.py /tmp/stems ../../public/assets/sounds "ssh hasaki"
 python vcsl.py ../../music/strudel/audio

@@ -23,7 +23,8 @@ R = 44100
 class Folder:
     def __init__(self, root):
         self.root = root
-        self.map = {"_base": "./"}
+        sample_map = root / "strudel.json"
+        self.map = json.loads(sample_map.read_text()) if sample_map.exists() else {"_base": "./"}
         self.levels = {}
         self.pending = {}
 

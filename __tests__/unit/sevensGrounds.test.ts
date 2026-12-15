@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { expect, it } from "vitest";
-import { songFor, songForPitch } from "../../src/data/songs";
+import { songForPitch } from "../../src/data/songs";
 import { matchArtPath, matchPitch } from "../../src/game/presentation/matchStyle";
 import type { Venue } from "../../src/game/variants/pitchLayouts";
 
@@ -32,14 +32,17 @@ it("defaults to Crown Market for Sevens only", () => {
   expect(matchArtPath("deathbowl", 16)).toBe("/venues/deathbowl");
 });
 
-const songOn = (venue: Venue, seed?: number) => songForPitch(matchPitch(venue, seed));
+const songOn = (venue: Venue, seed?: number) => songForPitch(matchPitch(venue, seed))?.folder;
 
-it("plays each pitch's own song and leaves the other grounds to the player's pick", () => {
+it("plays a distinct song for each of the eleven pitches", () => {
   expect(matchArtPath(stadium, 1)).toBe("/stadium/grounds/crypt");
   expect(matchArtPath(stadium, 16)).toBe("/stadium/grounds/forge");
   expect({
     graves: songOn(stadium, 1),
     forge: songOn(stadium, 16),
+    bloom: songOn(stadium, 5),
+    keep: songOn(stadium, 0),
+    spire: songOn(stadium, 8),
     crownMarket: songOn(stadium),
     beach: songOn("beach", 16),
     market: songOn("gutter-street", 16),
@@ -47,13 +50,16 @@ it("plays each pitch's own song and leaves the other grounds to the player's pic
     deathbowl: songOn("deathbowl", 16),
     street: songOn("street", 16),
   }).toEqual({
-    graves: songFor("cathedral-end"),
-    forge: undefined,
-    crownMarket: songFor("mirage-engine"),
-    beach: songFor("pinball-wizardry"),
-    market: songFor("mirage-engine"),
-    sewer: songFor("iron-drive"),
-    deathbowl: songFor("red-card-requiem"),
-    street: undefined,
+    graves: "cathedral-end",
+    forge: "slag-and-thunder",
+    bloom: "petal-slipstream",
+    keep: "tuskhold-march",
+    spire: "hollow-moon",
+    crownMarket: "mirage-engine",
+    beach: "pinball-wizardry",
+    market: "low-tide-larceny",
+    sewer: "iron-drive",
+    deathbowl: "red-card-requiem",
+    street: "last-orders",
   });
 });
