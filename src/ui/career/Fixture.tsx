@@ -6,6 +6,7 @@ import { setActiveOnlineMatch } from "../../network/OnlineMatch";
 import { EventBus } from "../../services/EventBus";
 import { scopeEventBus } from "../../services/scopedEventBus";
 import { coachFor } from "../../simulation/ai/difficulty";
+import { GamePhase } from "../../types/GameState";
 import { GameEventNames } from "../../types/events";
 import { GamePage } from "../pages/GamePage";
 import { type Drive, finish } from "./drives";
@@ -32,8 +33,8 @@ export function Fixture({ drive, complete, task }: Props) {
       events.dispose();
       complete(finish(drive, opening.state, goal));
     });
-    events.on(GameEventNames.TurnEnded, ({ teamId }) => {
-      if (teamId !== opening.kicking || opening.state.turn.turnNumber < 6) return;
+    events.on(GameEventNames.PhaseChanged, ({ phase }) => {
+      if (phase !== GamePhase.HALFTIME && phase !== GamePhase.GAME_OVER) return;
       events.dispose();
       complete(finish(drive, opening.state));
     });

@@ -14,6 +14,7 @@ const result = z.object({
   turns: z.number(),
   dead: z.array(loss),
   hurt: z.array(z.number()),
+  standIns: z.array(z.number()).optional(),
   choice: z.number(),
 });
 

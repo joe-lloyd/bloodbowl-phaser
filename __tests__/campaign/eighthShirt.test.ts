@@ -4,6 +4,7 @@ import { placeBall } from "../../src/game/rules/balls";
 import { carrierMayPass } from "../../src/game/kickoff/ballConditions";
 import { isPlayableSquare, PITCH_LAYOUTS } from "../../src/game/variants/pitchLayouts";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { PlayerStatus } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
 import { chapter } from "../../src/ui/career/story";
@@ -65,4 +66,18 @@ it("keeps a trial injury off the next recruit and carries the market score into 
   const reply = prepareDrive(run, 0);
   expect(reply.opening.state.score[reply.teams[1].id]).toBe(1);
   expect(reply.teams[1].players.map(p => p.playerName)).not.toContain("Big Walter");
+});
+
+it("returns the regulars after one drive even when both stand-ins go down", () => {
+  const run = start(1);
+  run.results.push({ ...blank, hurt: [2, 4] });
+  const sewer = prepareDrive(run, 0);
+  const players = sewer.teams[0].players;
+  fixtureValue(players[1]).status = PlayerStatus.INJURED;
+  fixtureValue(players[3]).status = PlayerStatus.DEAD;
+  const result = finish(sewer, sewer.opening.state);
+  expect(result.dead).toEqual([{ name: "Stand-in 4", number: 4 }]);
+  expect(result.hurt).toEqual([2]);
+  run.results.push(result);
+  expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Renn", "Bell", "Rook", "Pip", "Wick", "Minn"]);
 });

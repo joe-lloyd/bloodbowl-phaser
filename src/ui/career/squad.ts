@@ -9,7 +9,7 @@ export function entry<T>(items: readonly T[], index: number): T {
   return item;
 }
 
-type Signing = readonly [string, R, string?];
+type Signing = readonly [string, R, (string | undefined)?, "journeyman"?];
 
 const heroes: Record<Career["origin"], R> = {
   Human: R.HUMAN, Orc: R.ORC, Elf: R.ELVEN_UNION,
@@ -34,6 +34,7 @@ function sign(team: Team, pick: Signing, number: number) {
   const [name, roster, position] = pick;
   const player = createPlayer(structuredClone(recruit(roster, position)), team.id, number, name);
   player.artRoster = roster;
+  if (pick[3]) player.playerKind = pick[3];
   team.players.push(player);
 }
 
@@ -50,8 +51,11 @@ function starters(run: Career, choice: number): Signing[] {
 function replace(run: Career, pick: Signing, number: number): Signing {
   if (pick === journeyman) return pick;
   const history = number === 1 ? run.results : run.results.slice(1);
-  const deaths = history.flatMap((r) => r.dead).filter((d) => d.number === number);
-  if (history.at(-1)?.hurt.includes(number)) return [`Stand-in ${String(number)}`, run.crew];
+  const regular = history.filter(r => !r.standIns?.includes(number));
+  const deaths = regular.flatMap((r) => r.dead).filter((d) => d.number === number);
+  const last = history.at(-1);
+  if (last?.hurt.includes(number) && !last.standIns?.includes(number))
+    return [`Stand-in ${String(number)}`, run.crew, undefined, "journeyman"];
   if (deaths.length > 0) return [`Local ${String(number)}.${String(deaths.length)}`, run.crew];
   return pick;
 }

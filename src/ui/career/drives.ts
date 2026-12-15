@@ -116,12 +116,14 @@ export function finish(drive: Drive, state: GameState, goal?: { teamId: string; 
   const losses = home.players.filter(p => p.status === PlayerStatus.DEAD);
   const protectedNumbers = drive.play.turns === 2 ? [1,2,3] : [1,4,5,6,7];
   const injured = home.players.filter(p => p.status === PlayerStatus.INJURED);
-  const saved = losses.filter(p => protectedNumbers.includes(p.number));
+  const standIns = home.players.filter(p => p.playerKind === "journeyman").map(p => p.number);
+  const saved = losses.filter(p => protectedNumbers.includes(p.number) && !standIns.includes(p.number));
   const scorer = [...home.players, ...away.players].find(p => p.id === goal?.scorerId);
   return {
     side: winner(drive, state, goal?.teamId),
     scorer: scorer?.playerName ?? "", number: scorer?.number ?? 0,
     choice: drive.choice, turns: state.turn.turnNumber + drive.play.turns - 6,
+    standIns,
     hurt: [...injured, ...saved].map(p => p.number),
     dead: losses.filter(p => !saved.includes(p)).map(p => ({ number: p.number, name: p.playerName })),
   };
