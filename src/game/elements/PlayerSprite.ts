@@ -18,6 +18,7 @@ import {
   CONTACT_MS, SWING_MS, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, type DodgeMotion,
 } from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
+import { BARGE_CONTACT_MS, BARGE_MS, STAGGER_MS, bargeFrame, bargeReach, staggerFrame, staggerProgress } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
 import { appearanceOf } from "../names/playerIdentity";
@@ -496,6 +497,71 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         targets: this,
         tweens,
         onComplete: () => {
+          if (!this.isDown()) this.play("idle");
+          resolve();
+        },
+      });
+    });
+  }
+
+  public canStagger(): boolean {
+    return this.layers[0]?.texture.has(frameName("stagger", this.facing, 0)) ?? false;
+  }
+
+  public barge(target: { x: number; y: number }): Promise<void> {
+    const home = { x: this.x, y: this.y };
+    const reach = { x: target.x - home.x, y: target.y - home.y };
+    this.facing = facingForStep(reach.x, reach.y) ?? this.facing;
+    const facing = this.facing;
+    const length = reach.x * reach.x + reach.y * reach.y;
+    if (this.isDown() || this.dugoutPose || length === 0 || !this.layers[0]?.texture.has(frameName("barge", facing, 0))) {
+      return Promise.resolve();
+    }
+    this.play("idle");
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: BARGE_MS,
+        duration: BARGE_MS,
+        onUpdate: (tween) => {
+          const elapsed = tween.getValue() ?? 0;
+          const carried = ((this.x - home.x) * reach.x + (this.y - home.y) * reach.y) / length;
+          const lunge = bargeReach(elapsed) - carried;
+          const following = carried > 0;
+          const offset = following ? Math.max(0, lunge) : lunge;
+          this.figure.setPosition(reach.x * offset, reach.y * offset);
+          this.heldFrame = following && offset === 0 ? null : bargeFrame(facing, elapsed);
+          if (elapsed < BARGE_CONTACT_MS) return;
+          resolve();
+        },
+        onComplete: () => {
+          this.figure.setPosition(0, 0);
+          this.heldFrame = null;
+          resolve();
+        },
+      });
+    });
+  }
+
+  public animateStagger(to: { x: number; y: number }): Promise<void> {
+    const from = { x: this.x, y: this.y };
+    this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
+    const facing = this.facing;
+    this.play("idle");
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: STAGGER_MS,
+        duration: STAGGER_MS,
+        onUpdate: (tween) => {
+          const elapsed = tween.getValue() ?? 0;
+          const t = staggerProgress(elapsed / STAGGER_MS);
+          this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
+          this.heldFrame = staggerFrame(facing, elapsed);
+        },
+        onComplete: () => {
+          this.heldFrame = null;
+          this.setPosition(to.x, to.y);
           if (!this.isDown()) this.play("idle");
           resolve();
         },

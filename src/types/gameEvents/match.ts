@@ -71,6 +71,7 @@ export interface MatchGameEvents {
       targetSquare: { x: number; y: number };
     };
     awaitsFollowUp?: true;
+    pushed?: { by: string; blocked: boolean };
 
     ballFrom?: { x: number; y: number };
 

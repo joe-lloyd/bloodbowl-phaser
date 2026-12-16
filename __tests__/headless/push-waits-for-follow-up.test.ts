@@ -24,9 +24,25 @@ class StageSprite {
   motion: Promise<void> = Promise.resolve();
   readonly seen: string[] = [];
   private readonly player: Player;
+  private readonly staggers: boolean;
 
-  constructor(player: Player) {
+  constructor(player: Player, staggers: boolean) {
     this.player = player;
+    this.staggers = staggers;
+  }
+
+  canStagger(): boolean {
+    return this.staggers;
+  }
+
+  barge(target: { x: number; y: number }): Promise<void> {
+    this.seen.push(`barged into ${String(target.x)},${String(target.y)}`);
+    return Promise.resolve();
+  }
+
+  animateStagger(to: { x: number; y: number }): Promise<void> {
+    this.seen.push(`staggered to ${String(to.x)},${String(to.y)}`);
+    return Promise.resolve();
   }
 
   getPlayer(): Player {
@@ -80,9 +96,9 @@ class StageSprite {
   }
 }
 
-function stage(game: HeadlessGame) {
+function stage(game: HeadlessGame, staggers = false) {
   const sprites = new Map(
-    game.ctx.teams.flatMap((team) => team.players).map((player) => [player.id, new StageSprite(player)])
+    game.ctx.teams.flatMap((team) => team.players).map((player) => [player.id, new StageSprite(player, staggers)])
   );
   const lit: string[] = [];
   const fading: string[] = [];
@@ -148,6 +164,21 @@ describe("a push that asks about the follow-up", () => {
     expect(lit).toEqual([]);
     expect(seen(attacker)).toEqual(["moved to 11,5"]);
     expect(seen(defender)).toEqual(["moved to 12,5", `shown ${defender.status}`]);
+    presentation.dispose();
+  });
+
+  it("has the blocker barge in before the pushed player staggers back, then follow up", async () => {
+    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
+    const { presentation, seen } = stage(game, true);
+    const { attacker, defender } = await blockAndPush(game, { x: 12, y: 5 });
+    await settled();
+    expect(seen(attacker)).toEqual([]);
+
+    await game.execute({ type: "choose-follow-up", followUp: true });
+    await settled();
+
+    expect(seen(attacker)).toEqual(["barged into 11,5", "moved to 11,5"]);
+    expect(seen(defender)).toEqual(["staggered to 12,5", `shown ${defender.status}`]);
     presentation.dispose();
   });
 
