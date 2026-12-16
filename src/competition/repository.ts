@@ -12,6 +12,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   query,
@@ -20,6 +21,22 @@ import {
   where,
 } from "firebase/firestore";
 import { isFirebaseConfigured, getDb } from "../firebase/config";
+import {
+  collectionName,
+  deviceCopies,
+  deviceCopy,
+  deviceKey,
+  forgetDeviceCopy,
+  holdOnDevice,
+  keptOnDevice,
+  refreshFromAccount,
+  rememberAccountCopy,
+  rememberAccountList,
+  signedInUid,
+  uploadSoon,
+  waitsForUpload,
+  withinReadWait,
+} from "./deviceCopies";
 import { readSevensRuleset } from "../game/rules/sevensRuleset";
 import { type CompetitionDoc, type CompetitionType } from "./types";
 import { repairBracketLinkage, withResultsFromFixtures } from "./logic";
@@ -28,9 +45,10 @@ const LOCAL_STORAGE_KEY = "bloodbowl_competitions";
 
 type LocalStore = Record<string, CompetitionDoc>;
 
-function storageKey(type: CompetitionType, id: string): string {
-  return `${type}:${id}`;
-}
+const storageKey = deviceKey;
+const NOT_FOUND = "Competition not found.";
+const OFFLINE_DELETE =
+  "Deleting a competition needs a connection. Try again once you are online.";
 
 function readLocal(): LocalStore {
   try {
@@ -55,10 +73,6 @@ function unreadableLocal(): Record<string, unknown> {
   } catch {
     return {};
   }
-}
-
-function collectionName(type: CompetitionType): "leagues" | "tournaments" {
-  return type === "league" ? "leagues" : "tournaments";
 }
 
 function assertRulesetKept(
@@ -87,6 +101,12 @@ export async function saveCompetition(
   competition: CompetitionDoc
 ): Promise<void> {
   if (competition.organizerUid && isFirebaseConfigured()) {
+    const uid = keptOnDevice(competition);
+    if (uid) {
+      holdOnDevice(uid, competition);
+      await uploadSoon(uid);
+      return;
+    }
     await setDoc(
       doc(getDb(), collectionName(competition.type), competition.id),
       firebaseDocument(competition)
@@ -106,9 +126,12 @@ export async function deleteCompetitionDoc(
   competition: CompetitionDoc
 ): Promise<void> {
   if (competition.organizerUid && isFirebaseConfigured()) {
+    const uid = keptOnDevice(competition);
+    if (uid && !navigator.onLine) throw new Error(OFFLINE_DELETE);
     await deleteDoc(
       doc(getDb(), collectionName(competition.type), competition.id)
     );
+    if (uid) forgetDeviceCopy(uid, storageKey(competition.type, competition.id));
   }
   removeLocalCompetitions([competition.id]);
 }
@@ -134,19 +157,43 @@ function normalizeOnRead(
   return competition ? normalizeCompetition(competition) : null;
 }
 
+async function readFromAccount(
+  type: CompetitionType,
+  id: string,
+  held: CompetitionDoc | null
+): Promise<CompetitionDoc | null> {
+  const read = getDoc(doc(getDb(), collectionName(type), id));
+  const snapshot = await (held ? withinReadWait(read) : read);
+  const uid = signedInUid();
+  if (!snapshot.exists()) {
+    if (uid) forgetDeviceCopy(uid, storageKey(type, id));
+    return null;
+  }
+  if (uid) rememberAccountCopy(uid, snapshot.data());
+  return readCompetition(snapshot.data());
+}
+
+async function accountCompetition(
+  type: CompetitionType,
+  id: string
+): Promise<CompetitionDoc | null> {
+  const uid = signedInUid();
+  const key = storageKey(type, id);
+  const held = uid ? deviceCopy(uid, key) : null;
+  if (uid && held && waitsForUpload(uid, key)) {
+    void uploadSoon(uid);
+    return held;
+  }
+  return readFromAccount(type, id, held).catch(() => held ?? readLocal()[key] ?? null);
+}
+
 export async function getCompetition(
   type: CompetitionType,
   id: string
 ): Promise<CompetitionDoc | null> {
   if (isFirebaseConfigured()) {
-    try {
-      const snapshot = await getDoc(doc(getDb(), collectionName(type), id));
-      if (snapshot.exists()) {
-        return normalizeOnRead(readCompetition(snapshot.data()));
-      }
-    } catch {
-      return normalizeOnRead(readLocal()[storageKey(type, id)] ?? null);
-    }
+    const found = await accountCompetition(type, id);
+    if (found) return normalizeOnRead(found);
   }
   return normalizeOnRead(readLocal()[storageKey(type, id)] ?? null);
 }
@@ -156,41 +203,78 @@ function localOnly(type: CompetitionType, id: string): boolean {
   return !!local && !local.organizerUid;
 }
 
+type CompetitionChange = (latest: CompetitionDoc) => CompetitionDoc | null;
+
+function checkedChange(latest: CompetitionDoc, change: CompetitionChange): CompetitionDoc | null {
+  const { ruleset, gameType } = latest;
+  const next = change(latest);
+  if (!next) return null;
+  assertRulesetKept(ruleset, next);
+  assertGameTypeKept(gameType, next);
+  return next;
+}
+
+async function changeOnDevice(
+  uid: string,
+  key: string,
+  change: CompetitionChange
+): Promise<CompetitionDoc> {
+  await refreshFromAccount(uid, key);
+  const latest = normalizeOnRead(deviceCopy(uid, key));
+  if (!latest) throw new Error(NOT_FOUND);
+  const next = checkedChange(latest, change);
+  if (!next) return latest;
+  holdOnDevice(uid, next);
+  await uploadSoon(uid);
+  return next;
+}
+
+async function changeInAccount(
+  type: CompetitionType,
+  id: string,
+  change: CompetitionChange
+): Promise<CompetitionDoc | null> {
+  const ref = doc(getDb(), collectionName(type), id);
+  let foundRemote = false;
+  let stored: unknown = null;
+  const remote = await runTransaction(getDb(), async (tx) => {
+    const snapshot = await tx.get(ref);
+    if (!snapshot.exists()) return null;
+    foundRemote = true;
+    stored = snapshot.data();
+    const latest = normalizeCompetition(readCompetition(stored));
+    const next = checkedChange(latest, change);
+    if (!next) return latest;
+    stored = firebaseDocument(next);
+    tx.set(ref, stored);
+    return next;
+  }).catch((reason: unknown) => {
+    if (!foundRemote && localOnly(type, id)) return null;
+    throw reason;
+  });
+  const uid = signedInUid();
+  if (remote && uid) rememberAccountCopy(uid, stored);
+  return remote;
+}
+
 export async function updateCompetition(
   type: CompetitionType,
   id: string,
-  change: (latest: CompetitionDoc) => CompetitionDoc | null
+  change: CompetitionChange
 ): Promise<CompetitionDoc> {
   if (isFirebaseConfigured()) {
-    const ref = doc(getDb(), collectionName(type), id);
-    let foundRemote = false;
-    const remote = await runTransaction(getDb(), async (tx) => {
-      const snapshot = await tx.get(ref);
-      if (!snapshot.exists()) return null;
-      foundRemote = true;
-      const latest = normalizeCompetition(readCompetition(snapshot.data()));
-      const { ruleset, gameType } = latest;
-      const next = change(latest);
-      if (!next) return latest;
-      assertRulesetKept(ruleset, next);
-      assertGameTypeKept(gameType, next);
-      tx.set(ref, firebaseDocument(next));
-      return next;
-    }).catch((reason: unknown) => {
-      if (!foundRemote && localOnly(type, id)) return null;
-      throw reason;
-    });
+    const uid = signedInUid();
+    const key = storageKey(type, id);
+    if (uid && deviceCopy(uid, key)) return changeOnDevice(uid, key, change);
+    const remote = await changeInAccount(type, id, change);
     if (remote) return remote;
 
-    if (!localOnly(type, id)) throw new Error("Competition not found.");
+    if (!localOnly(type, id)) throw new Error(NOT_FOUND);
   }
   const latest = normalizeOnRead(readLocal()[storageKey(type, id)] ?? null);
-  if (!latest) throw new Error("Competition not found.");
-  const { ruleset, gameType } = latest;
-  const next = change(latest);
+  if (!latest) throw new Error(NOT_FOUND);
+  const next = checkedChange(latest, change);
   if (!next) return latest;
-  assertRulesetKept(ruleset, next);
-  assertGameTypeKept(gameType, next);
   const store = readLocal();
   store[storageKey(type, id)] = structuredClone(next);
   writeLocal(store);
@@ -212,28 +296,48 @@ export async function listCompetitions(
   const local = Object.values(readLocal()).filter(
     (competition) => competition.type === type
   );
-  let remote: CompetitionDoc[] = [];
-  if (uid && isFirebaseConfigured()) {
-    const competitions = collection(getDb(), collectionName(type));
-    const organizedQuery = query(competitions, where("organizerUid", "==", uid));
-    const joinedQuery = query(
-      competitions,
-      where("participantUids", "array-contains", uid)
-    );
-    const [organized, joined] = await Promise.all([
-      getDocs(organizedQuery),
-      getDocs(joinedQuery),
-    ]);
-    remote = readCompetitions(
-      [...organized.docs, ...joined.docs].map((item) => item.data())
-    );
-  }
+  const remote =
+    uid && isFirebaseConfigured() ? await accountCompetitions(type, uid) : [];
   const combined = new Map<string, CompetitionDoc>();
   for (const competition of [...local, ...remote]) combined.set(storageKey(competition.type, competition.id), competition)
   ;
   return [...combined.values()]
     .map((element) => normalizeCompetition(element))
     .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+async function readAccountLists(type: CompetitionType, uid: string) {
+  const competitions = collection(getDb(), collectionName(type));
+  const organizedQuery = query(competitions, where("organizerUid", "==", uid));
+  const joinedQuery = query(competitions, where("participantUids", "array-contains", uid));
+  const [organized, joined] = await Promise.all([
+    getDocsFromServer(organizedQuery),
+    getDocsFromServer(joinedQuery),
+  ]);
+  return {
+    organized: organized.docs.map((item) => item.data()),
+    joined: joined.docs.map((item) => item.data()),
+  };
+}
+
+async function accountCompetitions(
+  type: CompetitionType,
+  uid: string
+): Promise<CompetitionDoc[]> {
+  const held = deviceCopies(uid, type);
+  try {
+    const read = readAccountLists(type, uid);
+    const { organized, joined } = await (held.length > 0 ? withinReadWait(read) : read);
+    rememberAccountList(uid, type, organized);
+    const waiting = deviceCopies(uid, type).filter((competition) =>
+      waitsForUpload(uid, storageKey(competition.type, competition.id))
+    );
+    return [...readCompetitions([...organized, ...joined]), ...waiting];
+  } catch (error) {
+    if (held.length === 0) throw error;
+    console.warn("[competition] showing the competitions kept on this device", error);
+    return held;
+  }
 }
 
 function normalizeCompetition(competition: CompetitionDoc): CompetitionDoc {
@@ -275,6 +379,7 @@ export function subscribeCompetition({
   id: string;
   onChange: (competition: CompetitionDoc | null) => void;
 }): () => void {
+  const key = storageKey(type, id);
   return onSnapshot(
     doc(getDb(), collectionName(type), id),
     (snapshot) => {
@@ -282,6 +387,13 @@ export function subscribeCompetition({
         onChange(null);
         return;
       }
+      const uid = signedInUid();
+      const held = uid && waitsForUpload(uid, key) ? deviceCopy(uid, key) : null;
+      if (held) {
+        onChange(normalizeCompetition(held));
+        return;
+      }
+      if (uid && !snapshot.metadata.fromCache) rememberAccountCopy(uid, snapshot.data());
       const competition = readCompetition(snapshot.data());
       onChange(normalizeCompetition(competition));
     },
