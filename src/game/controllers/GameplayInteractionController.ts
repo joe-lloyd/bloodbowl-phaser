@@ -20,6 +20,7 @@ import { type TargetRollPreview } from "../rules/rollPreview";
 import { BiteAndSpellTargets } from "./interaction/BiteAndSpellTargets";
 import { Confirmations } from "./interaction/Confirmations";
 import { PushPicker } from "./interaction/PushPicker";
+import { takeOnlyTouchback } from "./interaction/onlyTouchback";
 import {
   askGates,
   cancelAction,
@@ -216,6 +217,7 @@ export class GameplayInteractionController {
 
   private bindGameEvents(): void {
     this.eventBus.on(GameEventNames.DecisionResolved, this.onDecisionResolved);
+    this.eventBus.on(GameEventNames.TouchbackAwarded, ({ teamId }) => { takeOnlyTouchback(this.gameService, teamId); });
     this.eventBus.on( GameEventNames.DecisionRequested, this.onDecisionRequested );
     this.eventBus.on( GameEventNames.RazzleDazzleSecondAction, this.onAwaitingDeclaration );
     this.eventBus.on( GameEventNames.ActionMustBeRedeclared, this.onAwaitingDeclaration );

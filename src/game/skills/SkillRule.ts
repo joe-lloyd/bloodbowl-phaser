@@ -119,6 +119,8 @@ export interface PushContext extends TriggerContextBase {
 
   sideStepPush: boolean;
 
+  sideStepChoice: boolean;
+
   forceFollowUp: boolean;
 }
 

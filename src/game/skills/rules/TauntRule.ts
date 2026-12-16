@@ -1,13 +1,17 @@
-import { SkillType } from "../../../types/Skills";
-import { type SkillRule } from "../SkillRule";
+import { SkillType, hasSkill } from "../../../types/Skills";
+import { type PushContext, type SkillRule } from "../SkillRule";
 import { type ReactionDecisionAnswer } from "../../../types/decisions";
+
+const followUpSettled = (ctx: PushContext): boolean =>
+  ctx.refused ||
+  ctx.forceFollowUp ||
+  ctx.preventFollowUp ||
+  hasSkill(ctx.attacker.skills, SkillType.FRENZY);
 
 export const TauntRule: SkillRule = {
   async onPush(ctx, self) {
     if (self.id !== ctx.pushed.id || ctx.chainPush) return;
-    if (ctx.refused || ctx.forceFollowUp) return;
-    if (ctx.preventFollowUp) return;
-    if (!ctx.decisions) return;
+    if (followUpSettled(ctx) || !ctx.decisions) return;
 
     const answer = (await ctx.decisions.request({
       type: "reaction",

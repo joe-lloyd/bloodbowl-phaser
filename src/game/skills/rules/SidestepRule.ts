@@ -5,7 +5,7 @@ import { type ReactionDecisionAnswer } from "../../../types/decisions";
 export const SidestepRule: SkillRule = {
   async onPush(ctx, self) {
     if (self.id !== ctx.pushed.id) return;
-    if (ctx.refused || ctx.sideStepPush) return;
+    if (ctx.refused || ctx.sideStepPush || !ctx.sideStepChoice) return;
     if (hasSkill(ctx.attacker.skills, SkillType.GRAB) && !ctx.chainPush)
       return;
     if (!ctx.decisions) return;

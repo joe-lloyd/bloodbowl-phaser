@@ -282,6 +282,13 @@ export class KickoffEventManager {
       );
       return null;
     }
+    if (this.eligiblePlayerIds(KickoffEvent.HIGH_KICK, receivingTeam.id).length === 0) {
+      this.eventBus.emit(
+        GameEventNames.UI_GameLog,
+        "High Kick: no player is open to be placed under the ball."
+      );
+      return null;
+    }
     return { stage: "choose", event: KickoffEvent.HIGH_KICK, teamId: receivingTeam.id, selectionLimit: 1, selectedPlayerIds: [], landingSquare: { x, y } };
   }
 

@@ -197,6 +197,49 @@ describe("Fend", () => {
   });
 });
 
+describe("Sidestep", () => {
+  const onTheSideline = (filled: [number, number][]) =>
+    scenario(
+      [{ playerIndex: 0, x: 9, y: 0 }],
+      [
+        { playerIndex: 0, x: 10, y: 0, skills: [SkillType.SIDESTEP] },
+        ...filled.map(([x, y], index) => ({ playerIndex: index + 1, x, y })),
+      ]
+    );
+
+  it.each<{ name: string; filled: [number, number][]; next: object }>([
+    {
+      name: "is not asked when no adjacent square is open",
+      filled: [[11, 0], [9, 1], [10, 1], [11, 1]],
+      next: { type: "push-direction", options: [{ x: 11, y: -1 }] },
+    },
+    {
+      name: "is not asked when the one open square is where the blocker must push",
+      filled: [[9, 1], [10, 1], [11, 1]],
+      next: { type: "push-direction", options: [{ x: 11, y: 0 }] },
+    },
+    {
+      name: "is asked when the one open square is out of the blocker's reach",
+      filled: [[11, 0], [9, 1], [11, 1]],
+      next: { type: "reaction", skill: SkillType.SIDESTEP },
+    },
+  ])("$name", async ({ filled, next }) => {
+    const s = session(onTheSideline(filled), [PUSH, PUSH, PUSH]);
+    const blocked = await blockTarget(s, "block");
+
+    expect(blocked.pendingDecision).toMatchObject(next);
+  });
+});
+
+describe("Taunt", () => {
+  it("is not asked against a Frenzy blocker, who follows up anyway", async () => {
+    const s = session(scenario([attackerAt([SkillType.FRENZY])], [targetAt([SkillType.TAUNT])]), [PUSH, PUSH]);
+    const blocked = await blockTarget(s, "block");
+
+    expect(blocked.pendingDecision?.type).toBe("push-direction");
+  });
+});
+
 describe("Take Root", () => {
   it("leaves a Rooted player where they are without asking about Stand Firm or Fend", async () => {
     const rooted = targetAt([SkillType.STAND_FIRM, SkillType.FEND], { conditions: [PlayerCondition.ROOTED] });

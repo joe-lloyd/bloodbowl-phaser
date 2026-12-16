@@ -212,6 +212,16 @@ export class BlockResolutionService {
     return squares;
   }
 
+  public sideStepChangesPush(
+    pusherPos: { x: number; y: number },
+    pushedPos: { x: number; y: number },
+    isOccupied: (x: number, y: number) => boolean
+  ): boolean {
+    const open = this.getGrabPushOptions(pushedPos, isOccupied);
+    if (open.length !== 1) return open.length > 1;
+    return this.getPushOptions(pusherPos, pushedPos, isOccupied).tier !== "open";
+  }
+
   public rollArmor(player: Player): ArmorResult {
     const d1 = this.rng.rollDie(6);
     const d2 = this.rng.rollDie(6);

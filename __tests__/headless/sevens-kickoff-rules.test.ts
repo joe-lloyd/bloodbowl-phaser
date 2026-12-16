@@ -3,7 +3,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { type Scenario } from "../../src/types/Scenario";
-import { type Player } from "../../src/types/Player";
+import { type Player, PlayerStatus } from "../../src/types/Player";
 import { GameEventNames } from "../../src/types/events";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { forceDice } from "../utils/test-helpers";
@@ -19,15 +19,24 @@ const scenario: Scenario = {
   setup: kickoffSetup(6, 14, 2),
 };
 
+const gameLog = (events: { name: string; data?: unknown }[]) =>
+  events.filter((event) => event.name === GameEventNames.UI_GameLog).map((event) => event.data);
+
 const isOnSquare = (x: number, y: number) => (player: Player) =>
   player.gridPosition?.x === x && player.gridPosition.y === y;
 
-async function kick(
+function kick(
   dice: number[],
   target: { x: number; y: number },
   turn = 2
 ) {
-  const game = new HeadlessGame({ scenario, seed: 1 });
+  return kickIn(new HeadlessGame({ scenario, seed: 1 }), { dice, target, turn });
+}
+
+async function kickIn(
+  game: HeadlessGame,
+  { dice, target, turn }: { dice: number[]; target: { x: number; y: number }; turn: number }
+) {
   game.ctx.gameService.seedTurnCounts(turn);
   forceDice(game.ctx.rng, dice);
   const response = await game.execute({
@@ -175,6 +184,16 @@ describe("K5: High Kick", () => {
     expect(fixtureValue(under).id).toBe(
       fixtureValue(game.ctx.teams[1].players[0]).id
     );
+  });
+
+  it("offers nothing when no receiving player is open", async () => {
+    const game = new HeadlessGame({ scenario, seed: 1 });
+    const receivers = game.ctx.teams[1].players;
+    for (const player of receivers) player.status = PlayerStatus.PRONE;
+    const { response } = await kickIn(game, { dice: [5, 2, 2, 2, 3], target: { x: 15, y: 5 }, turn: 2 });
+
+    expect(response.pendingDecision?.type).not.toBe("kickoff-event");
+    expect(gameLog(response.events)).toContain("High Kick: no player is open to be placed under the ball.");
   });
 
   it("offers nothing when the ball will land in No Man's Land", async () => {

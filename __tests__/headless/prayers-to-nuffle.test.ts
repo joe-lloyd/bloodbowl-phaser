@@ -249,6 +249,19 @@ describe("prayers that ask the coach", () => {
     expect(fixtureValue(chosen).stats.AV).toBe(av + 1);
   });
 
+  it("Iron Man goes to the only player it can help, without asking", async () => {
+    const game = new HeadlessGame({ scenario: scrimmage, seed: 1 });
+    const team1 = game.ctx.teams[0];
+    const [only, ...armoured] = team1.players;
+    for (const player of armoured) player.stats.AV = 11;
+    const av = fixtureValue(only).stats.AV;
+    forceDice(game.ctx.rng, [3]);
+    await commit(game, [bought(team1.id, Inducement.PRAYERS_TO_NUFFLE, 1)]);
+
+    expect(game.pendingDecision()).toBeNull();
+    expect(fixtureValue(only).stats.AV).toBe(av + 1);
+  });
+
   it("Knuckle Dusters gives the chosen player Mighty Blow", async () => {
     const game = new HeadlessGame({ scenario: scrimmage, seed: 1 });
     const team2 = game.ctx.teams[1];
