@@ -22,8 +22,8 @@ export function PitchCall({ bus, drive }: { bus: IEventBus; drive: Drive }) {
   const side = facesLeft.has(portrait) ? "right" : "left";
   return <aside key={text} className="cw-call" data-side={side} role="status">
     <div className="cw-cameo"><img alt="" src={"/career/actor" + String(portrait) + ".webp"} /></div>
-    <div className="cw-shout">
-      <strong>{parcel ? "The parcel" : entry(people, actor - 5)}</strong>
+    <div className="cw-dialog cw-shout">
+      <strong className="cw-name" data-slot={side}>{parcel ? "The parcel" : entry(people, actor - 5)}</strong>
       <p>{text}</p>
     </div>
   </aside>;
