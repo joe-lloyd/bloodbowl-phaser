@@ -366,10 +366,22 @@ function countBought(
     .reduce((sum, e) => sum + e.quantity, 0);
 }
 
+function onlyAnswer(
+  request: Omit<InducementChoiceDecisionRequest, "type">
+): InducementChoiceDecisionAnswer | null {
+  const [playerId, ...players] = request.playerIds;
+  if (request.optional || !playerId || players.length > 0) return null;
+  const [skill, ...skills] = request.skills ?? [];
+  if (skills.length > 0 || request.stats || request.spells) return null;
+  return { playerId, ...(skill !== undefined && { skill }) };
+}
+
 async function choose(
   context: FlowContext,
   request: Omit<InducementChoiceDecisionRequest, "type">
 ): Promise<InducementChoiceDecisionAnswer> {
+  const only = onlyAnswer(request);
+  if (only) return only;
   return (await context.gameService.getDecisionService().request({
     type: "inducement-choice",
     ...request,

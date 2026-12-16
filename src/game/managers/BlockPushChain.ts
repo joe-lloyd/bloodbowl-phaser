@@ -95,6 +95,7 @@ export abstract class BlockPushChain extends BlockActivation {
       eyeGouge: false,
       grabPush: false,
       sideStepPush: false,
+      sideStepChoice: this.sideStepChoice(attacker.gridPosition, defender),
       forceFollowUp: false,
       ...this.triggerServices(),
       triggers: [],
@@ -303,7 +304,7 @@ export abstract class BlockPushChain extends BlockActivation {
 
     const occupant = this.getPlayerAt(direction.x, direction.y);
     if (occupant && occupant.id !== defenderId) {
-      const reaction = await this.foldChainPush(occupant);
+      const reaction = await this.foldChainPush(occupant, from);
       if (!this.chain) return;
       if (reaction.refused) {
         this.refuseChain();
@@ -317,8 +318,18 @@ export abstract class BlockPushChain extends BlockActivation {
     await this.applyChain(followUp);
   }
 
+  private sideStepChoice(pusherPos: Square | undefined, pushed: Player): boolean {
+    if (!pusherPos || !pushed.gridPosition) return false;
+    return this.blockResolutionService.sideStepChangesPush(
+      pusherPos,
+      pushed.gridPosition,
+      (x, y) => this.getPlayerAt(x, y) !== undefined
+    );
+  }
+
   private async foldChainPush(
-    pushed: Player
+    pushed: Player,
+    pusherPos: Square
   ): Promise<Pick<PushContext, "refused" | "sideStepPush">> {
     const chain = this.chain!;
     const attacker = this.getPlayerById(chain.attackerId)!;
@@ -336,6 +347,7 @@ export abstract class BlockPushChain extends BlockActivation {
       eyeGouge: false,
       grabPush: false,
       sideStepPush: false,
+      sideStepChoice: this.sideStepChoice(pusherPos, pushed),
       forceFollowUp: false,
       ...this.triggerServices(),
       triggers: [],
