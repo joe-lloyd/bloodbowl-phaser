@@ -32,8 +32,6 @@ export interface Queued {
   teamId?: string;
   total?: number;
 
-  closed?: boolean;
-
   block?: string[];
 
   labels?: string[];
@@ -46,14 +44,11 @@ export interface Queued {
 }
 export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
 
-const allD6 = (item: Queued): boolean => item.rolls.every((roll) => roll.kind === "d6");
-
 function joinsThrow(waiting: Queued, next: Queued): boolean {
   if (waiting.block || next.block) return false;
   if (waiting.rolls[0].team.key !== next.rolls[0].team.key) return false;
   if (trayValues(waiting).length + trayValues(next).length > MAX_DICE_PER_THROW) return false;
-  if (rolledTogether(waiting.rollType, next.rollType)) return true;
-  return !waiting.closed && !next.closed && allD6(waiting) && allD6(next);
+  return rolledTogether(waiting.rollType, next.rollType);
 }
 function isOpeningWeather({ rollType }: RollEvent): boolean {
   return (
@@ -212,7 +207,6 @@ export class DiceTrayController {
       total: event.total,
       teamName: teamName(team.key),
       settled: false,
-      closed: dice.values.length > 1,
     });
   };
 
@@ -388,8 +382,6 @@ export class DiceTrayController {
     waiting.rolls = [...waiting.rolls, ...item.rolls];
     waiting.title = `${waiting.title} · ${item.title}`;
     waiting.result = `${waiting.result} · ${item.result}`;
-    if (item.closed === undefined) delete waiting.closed;
-    else waiting.closed = item.closed;
   }
   private paceQueue(): void {
     if (!this.playing) this.startSoon();
