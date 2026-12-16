@@ -171,7 +171,7 @@ describe("a push that asks about the follow-up", () => {
     presentation.dispose();
   });
 
-  it("has the blocker barge in before the pushed player staggers back, then follow up", async () => {
+  it("has the blocker barge in, the pushed player stagger back and the follow-up carry on while the armour dice roll", async () => {
     const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
     const { presentation, seen } = stage(game, true);
     const { attacker, defender } = await blockAndPush(game, { x: 12, y: 5 });
@@ -179,10 +179,15 @@ describe("a push that asks about the follow-up", () => {
     expect(seen(attacker)).toEqual([]);
     expect(seen(defender)).toEqual(["braced"]);
 
+    game.ctx.eventBus.emit(GameEventNames.UI_DiceInAir, { thrown: 1, landedThrough: 0 });
     await game.execute({ type: "choose-follow-up", followUp: true });
     await settled();
 
     expect(seen(attacker)).toEqual(["barged into 11,5", "moved to 11,5"]);
+    expect(seen(defender)).toEqual(["braced", "staggered to 12,5"]);
+
+    game.ctx.eventBus.emit(GameEventNames.UI_DiceInAir, { thrown: 1, landedThrough: 1 });
+    await settled();
     expect(seen(defender)).toEqual(["braced", "staggered to 12,5", `shown ${defender.status}`]);
     presentation.dispose();
   });

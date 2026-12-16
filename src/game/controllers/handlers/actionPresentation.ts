@@ -115,14 +115,17 @@ export class ActionPresentation {
     const contact = blocker.motion.then(cue).then(() => blocker.barge(target));
     blocker.motion = contact;
     this.barged.add(pushed.by);
-    return contact.then(() => true);
+    return contact.then(() => {
+      this.barged.delete(pushed.by);
+      return true;
+    });
   }
 
-  private pixelPath(data: MovedEvent): { x: number; y: number }[] {
+  private pixelPath(data: MovedEvent, barged: boolean): { x: number; y: number }[] {
     const path = data.path ?? [];
     const first = path[0];
     const standing = first && first.x === data.from.x && first.y === data.from.y;
-    const steps = this.barged.delete(data.playerId) && standing && path.length > 1 ? path.slice(1) : path;
+    const steps = barged && standing && path.length > 1 ? path.slice(1) : path;
     return steps.map((step) => this.scene.pitch.getPixelPosition(step.x, step.y));
   }
 
@@ -154,11 +157,12 @@ export class ActionPresentation {
       });
       return;
     }
-    const pixelPath = this.pixelPath(data);
+    const barged = this.barged.delete(data.playerId);
+    const pixelPath = this.pixelPath(data, barged);
     const shoved = this.shove(data, sprite, played);
     const moved = sprite.queueMove();
     sprite.motion = sprite.motion
-      .then(() => this.dice.landed())
+      .then(() => (barged ? undefined : this.dice.landed()))
       .then(() => played)
       .then(() => shoved)
       .then(async (stagger) => {
