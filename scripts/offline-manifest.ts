@@ -52,7 +52,13 @@ async function writeOfflineManifest(root: string): Promise<void> {
   const manifest: OfflineManifest = { core: {}, models: {}, bytes: {} };
   const files = await filesUnder(root);
   for (const file of files) place(manifest, file, await factsOf(path.join(root, file)));
-  await writeFile(path.join(root, MANIFEST_FILE), JSON.stringify(manifest));
+  const build = createHash("sha256").update(JSON.stringify(manifest.core)).digest("hex").slice(0, 8);
+  const page = path.join(root, "index.html");
+  const html = await readFile(page, "utf8");
+  await writeFile(page, html.replace("<html ", () => `<html data-build="${build}" `));
+  const { hash } = await factsOf(page);
+  manifest.core["/index.html"] = hash;
+  await writeFile(path.join(root, MANIFEST_FILE), JSON.stringify({ ...manifest, build }));
 }
 
 export function offlineManifest(): Plugin {

@@ -100,9 +100,10 @@ async function sweep(manifest, failed) {
 
 async function switchDeploy(latest, failed) {
   const cache = await caches.open(FILES);
-  if (failed.has("") || !(await storeFile(cache, PAGE, latest.manifest.core[PAGE]))) return;
+  if (failed.has("") || !(await storeFile(cache, PAGE, latest.manifest.core[PAGE]))) return null;
   await latest.keepManifest();
   await sweep(latest.manifest, failed);
+  return latest.manifest.build;
 }
 
 async function refresh(models, report) {
@@ -113,9 +114,9 @@ async function refresh(models, report) {
     ...models.flatMap((model) => modelFiles(manifest, model).map((file) => [...file, model])),
   ];
   const failed = await storeFiles(files, report);
-  await switchDeploy(latest, failed);
+  const savedBuild = await switchDeploy(latest, failed);
   const ready = models.filter((model) => model in manifest.models && !failed.has(model));
-  return { ready, bytes: manifest.bytes ?? {}, online };
+  return { ready, bytes: manifest.bytes ?? {}, online, savedBuild };
 }
 
 async function keep(id, models, client) {
