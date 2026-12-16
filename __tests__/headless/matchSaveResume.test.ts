@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { stateChecksum } from "../../src/headless/checksum";
 import {
+  type MatchSave,
   deserializeMatchSave,
   serializeMatchSave,
 } from "../../src/headless/serialization";
+import { MatchAutosave } from "../../src/game/persistence/MatchAutosave";
+import { type MatchSaveRepository } from "../../src/game/persistence/MatchSaveRepository";
 import { randomCoach } from "../../src/simulation/coaches/random";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import { RosterName } from "../../src/types/Team";
@@ -42,20 +45,41 @@ const powScenario = blockScenario("save-mid-block", "Save in the middle of a blo
 ]);
 const POW_SEED = 150;
 
-describe("a match save", () => {
-  it("is not taken while a block waits for its dice, its push square or its follow-up", async () => {
-    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
-    const savePoints = [atSavePoint(game)];
-    await declareFirstBlock(game);
-    savePoints.push(atSavePoint(game));
-    await game.execute({ type: "choose-block-result", index: 0 });
-    savePoints.push(atSavePoint(game));
-    await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
-    savePoints.push(atSavePoint(game));
-    await game.execute({ type: "choose-follow-up", followUp: false });
-    savePoints.push(atSavePoint(game));
+function savesInMemory() {
+  const writes: MatchSave[] = [];
+  const repository: MatchSaveRepository = {
+    read: () => writes.at(-1) ?? null,
+    write: (save) => {
+      writes.push(save);
+    },
+    clear: () => undefined,
+    describe: () => null,
+  };
+  return { writes, repository };
+}
 
-    expect(savePoints).toEqual([true, false, false, false, true]);
+describe("a match save", () => {
+  it("is not written while a block waits for its dice, its push square or its follow-up", async () => {
+    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
+    const { writes, repository } = savesInMemory();
+    const autosave = new MatchAutosave(game.ctx.eventBus, game.ctx.gameService, () => game.matchSave(), {
+      repository,
+      debounceMs: 60_000,
+    });
+
+    const wrote = [await autosave.flushNow()];
+    await declareFirstBlock(game);
+    wrote.push(await autosave.flushNow());
+    await game.execute({ type: "choose-block-result", index: 0 });
+    wrote.push(await autosave.flushNow());
+    await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
+    wrote.push(await autosave.flushNow());
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    wrote.push(await autosave.flushNow());
+    autosave.dispose();
+
+    expect(wrote).toEqual([true, false, false, false, true]);
+    expect(writes).toHaveLength(2);
   });
 
   it("resumes into the same match from any point the app saves at", async () => {
