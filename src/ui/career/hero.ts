@@ -14,3 +14,5 @@ export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) 
   const face = pair[selected];
   return { face, body: selected === "Female" ? "f" : "m" };
 }
+
+export const facesLeft: ReadonlySet<number> = new Set([0, 1, 10, 11, 12, 13, 14]);

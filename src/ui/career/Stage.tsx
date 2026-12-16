@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { heroLook } from "./hero";
+import { facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { CareerMotion } from "../components/common/GameUpdates";
@@ -36,7 +36,6 @@ export function Backdrop({ place }: { place: number }) {
   </div>;
 }
 
-const facesLeft = new Set([0, 1, 10, 11, 12, 13, 14]);
 const destinations = ["the trial", "the pub", "the sluice", "the pitch", "the market", "the changing room", "Low Ward", "the docks"];
 
 interface Props {
