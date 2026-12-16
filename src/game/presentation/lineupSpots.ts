@@ -48,6 +48,16 @@ const DAEMONSMITH_SPOTS = [
   { x: 183, foot: 112, height: 91 },
 ] as const;
 
+const DUSTGOBLIN_SPOTS = [
+  { x: 54, foot: 86, height: 80 },
+  { x: 110, foot: 82, height: 76 },
+  { x: 166, foot: 86, height: 80 },
+  { x: 44, foot: 112, height: 64 },
+  { x: 83, foot: 121, height: 100 },
+  { x: 138, foot: 121, height: 100 },
+  { x: 176, foot: 112, height: 64 },
+] as const;
+
 const KHORNED_SPOTS = [
   { x: 110, foot: 108, height: 104 },
   { x: 46, foot: 84, height: 70 },
@@ -83,6 +93,7 @@ const SPOTS_BY_PREFIX = [
   ["clan_skryre_", SKRYRE_SPOTS],
   ["daemonsmith_", DAEMONSMITH_SPOTS],
   ["dryad_", DAEMONSMITH_SPOTS],
+  ["dustgoblin_", DUSTGOBLIN_SPOTS],
   ["khorned_", KHORNED_SPOTS],
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
