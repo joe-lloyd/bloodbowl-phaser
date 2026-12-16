@@ -469,6 +469,10 @@ async function runInjuryChain(id: string): Promise<{
     index: powIndex,
   });
   let events = [...rolled.events, ...response.events];
+  if (response.pendingDecision?.type === "reaction") {
+    response = await game.execute({ type: "use-reaction", accept: true });
+    events = [...events, ...response.events];
+  }
   if (response.pendingDecision?.type === "push-direction") {
     const dir = response.pendingDecision.options[0];
     response = await game.execute({

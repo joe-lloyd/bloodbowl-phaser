@@ -100,7 +100,7 @@ export const GENERAL_RULE_SCENARIOS: RuleScenarioEntry[] = [
       blockConfig({
         id: "fend-denies-follow-up",
         name: "Fend denies the follow-up",
-        description: "A pushed Fend player stops the blocker following up",
+        description: "A pushed Fend player's coach stops the blocker following up",
         setup: faceOff([], [SkillType.FEND]),
         attacker: "team1:0",
         defender: "team2:0",
@@ -122,6 +122,31 @@ export const GENERAL_RULE_SCENARIOS: RuleScenarioEntry[] = [
               assert(
                 r.decisions.every((d) => d.type !== "follow-up"),
                 "no follow-up decision may be offered"
+              );
+            },
+          },
+        ],
+      }),
+      blockConfig({
+        id: "fend-declined",
+        name: "Fend declined",
+        description: "Its coach may let the blocker follow up",
+        setup: faceOff([], [SkillType.FEND]),
+        attacker: "team1:0",
+        defender: "team2:0",
+        preferBlockResult: "push",
+        decisionPolicy: { acceptReactions: false },
+        outcomes: [
+          {
+            id: "follow-up-offered",
+            name: "The blocker follows up",
+            matches: (r) =>
+              reactionOffered(r, { skill: SkillType.FEND }) &&
+              !skillTriggered(r, SkillType.FEND),
+            verify: (r) => {
+              assert(
+                playerAt(r, "team1:0", { x: 11, y: 5 }),
+                "the blocker follows into the vacated square"
               );
             },
           },
