@@ -58,6 +58,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Daemonsmith",
     "Danse Macabre",
     "Dryad",
+    "Dust Goblin",
     "Giant",
     "Hobgoblin",
   ].includes(name);
