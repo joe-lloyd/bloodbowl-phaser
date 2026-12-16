@@ -83,6 +83,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   private stillIdle = prefersReducedMotion();
   private shoved = false;
+  private fadeAfterBarge: boolean | null = null;
 
   constructor(options: {
     scene: Phaser.Scene;
@@ -261,6 +262,14 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.facing = facing;
   }
 
+  public lyingFacing(): Facing | undefined {
+    return this.anim === "fall" ? this.facing : undefined;
+  }
+
+  public override setVisible(visible: boolean): this {
+    return super.setVisible(visible || this.shoved);
+  }
+
   public getFacing(): Facing {
     return this.facing;
   }
@@ -400,11 +409,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   public setActivated(activated: boolean): void {
-    if (activated) {
-      this.figure.setAlpha(0.55);
-    } else {
-      this.updateStatus();
-    }
+    if (!activated) this.updateStatus();
+    if (this.fadeAfterBarge === null) {
+      if (activated) this.figure.setAlpha(0.55);
+    } else this.fadeAfterBarge = activated;
   }
 
   public setCarryingBall(carrying: boolean): void {
@@ -534,6 +542,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       return Promise.resolve();
     }
     this.play("idle");
+    this.fadeAfterBarge = this.figure.alpha < 1;
+    this.figure.setAlpha(1);
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
         from: 0,
@@ -553,6 +563,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         onComplete: () => {
           this.figure.setPosition(0, 0);
           this.heldFrame = null;
+          if (this.fadeAfterBarge) this.figure.setAlpha(0.55);
+          this.fadeAfterBarge = null;
           resolve();
         },
       });
