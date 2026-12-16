@@ -44,7 +44,7 @@ function fakeGameService({
     getDecisionService: () => ({ pending: () => pending }),
     captureTurnManagerState: () => ({ turnoverInProgress }),
     isKickoffTableResolving: () => false,
-    isFollowUpHeld: () => false,
+    isBlockAwaitingChoice: () => false,
     getKickoffEventStep: () => null,
     kickInTheAir: () => null,
   } as unknown as IGameService;
