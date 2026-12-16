@@ -87,25 +87,39 @@ function reactions(events: IEventBus, drive: Drive, say: Say) {
   });
 }
 
+function afterPitchFade(ready: () => void) {
+  let remaining = 750;
+  let previous: number | undefined;
+  let frame = requestAnimationFrame(step);
+  function step(now: number) {
+    if (previous !== undefined) remaining -= Math.min(50, now - previous);
+    previous = now;
+    if (remaining > 0) frame = requestAnimationFrame(step);
+    else ready();
+  }
+  return () => { cancelAnimationFrame(frame); };
+}
+
 export function listenForCalls(bus: IEventBus, drive: Drive, show: Say) {
   const events = scopeEventBus(bus);
   const heard = new Set<PitchLine>();
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancelOpening: (() => void) | undefined;
   const say = (line: PitchLine) => {
     if (heard.has(line)) return;
     heard.add(line);
     show(line);
   };
+  const greet = () => {
+    const line = opening(drive);
+    if (line && heard.size === 0) say(line);
+  };
   events.once(E.UI_PitchReady, () => {
-    timer = setTimeout(() => {
-      const line = opening(drive);
-      if (line && heard.size === 0) say(line);
-    }, 750);
+    cancelOpening = afterPitchFade(greet);
   });
   if (drive.index === 0) trial(events, drive, say);
   else reactions(events, drive, say);
   return () => {
-    clearTimeout(timer);
+    cancelOpening?.();
     events.dispose();
   };
 }
