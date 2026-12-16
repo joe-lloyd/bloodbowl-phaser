@@ -160,7 +160,7 @@ export function holdOnDevice(uid: string, competition: CompetitionDoc): void {
   }));
 }
 
-function isNetworkFailure(cause: unknown): boolean {
+export function isNetworkFailure(cause: unknown): boolean {
   return cause instanceof FirebaseError && NETWORK_CODES.has(cause.code);
 }
 

@@ -142,8 +142,10 @@ describe("signed-in competitions on a device without a connection", () => {
     expect(played.name).toBe("Played offline");
     const reopened = await repository.getCompetition("league", "club-season");
     const listed = await repository.listCompetitions("league", UID);
+    const noTournaments = await repository.listCompetitions("tournament", UID);
     expect(reopened?.name).toBe("Played offline");
     expect(listed.map((league) => league.name)).toEqual(["Played offline"]);
+    expect(noTournaments).toEqual([]);
     expect(cloudName()).toBe("Club League, season 3");
 
     goOnline();

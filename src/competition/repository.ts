@@ -28,6 +28,7 @@ import {
   deviceKey,
   forgetDeviceCopy,
   holdOnDevice,
+  isNetworkFailure,
   keptOnDevice,
   refreshFromAccount,
   rememberAccountCopy,
@@ -334,7 +335,7 @@ async function accountCompetitions(
     );
     return [...readCompetitions([...organized, ...joined]), ...waiting];
   } catch (error) {
-    if (held.length === 0) throw error;
+    if (held.length === 0 && !isNetworkFailure(error)) throw error;
     console.warn("[competition] showing the competitions kept on this device", error);
     return held;
   }
