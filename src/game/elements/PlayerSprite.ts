@@ -18,7 +18,9 @@ import {
   CONTACT_MS, SWING_MS, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, type DodgeMotion,
 } from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
-import { BARGE_CONTACT_MS, BARGE_MS, STAGGER_MS, bargeFrame, bargeReach, staggerFrame, staggerProgress } from "../presentation/pushMotion";
+import {
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress,
+} from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
 import { appearanceOf } from "../names/playerIdentity";
@@ -519,7 +521,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.shoved = false;
     this.heldFrame = null;
     if (playerBoxOf(this.player) === "pitch") this.updateStatus();
-    else this.play("fall");
+    else this.play("fall", false);
   }
 
   public barge(target: { x: number; y: number }): Promise<void> {
@@ -559,22 +561,30 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   public animateStagger(to: { x: number; y: number }): Promise<void> {
     const from = { x: this.x, y: this.y };
-    this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
+    const lying = this.anim === "fall";
+    const felled = !lying && (this.isDown() || playerBoxOf(this.player) !== "pitch");
+    if (!lying) {
+      this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
+      this.play("idle");
+    }
     const facing = this.facing;
-    this.play("idle");
+    const frames = modelArt(this.model).animations.fall;
+    const duration = felled ? KNOCK_MS : STAGGER_MS;
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
         from: 0,
-        to: STAGGER_MS,
-        duration: STAGGER_MS,
+        to: duration,
+        duration,
         onUpdate: (tween) => {
           const elapsed = tween.getValue() ?? 0;
           const t = staggerProgress(elapsed / STAGGER_MS);
           this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
-          this.heldFrame = staggerFrame(facing, elapsed);
+          if (felled) this.heldFrame = knockFrame(facing, elapsed, frames);
+          else if (!lying) this.heldFrame = staggerFrame(facing, elapsed);
         },
         onComplete: () => {
           this.setPosition(to.x, to.y);
+          if (felled) this.play("fall", false);
           this.landShove();
           resolve();
         },
