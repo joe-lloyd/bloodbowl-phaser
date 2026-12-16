@@ -56,6 +56,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Daemons of Slaanesh",
     "Daemons of Tzeentch",
     "Daemonsmith",
+    "Danse Macabre",
     "Giant",
     "Hobgoblin",
   ].includes(name);
