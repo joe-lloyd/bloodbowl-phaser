@@ -160,6 +160,7 @@ class DiceAnimation implements Control {
     this.placeResults();
     this.applyFrame(indexed(this.sim.frames, this.sim.frames.length - 1));
     for (const die of this.dice) {
+      die.mesh.castShadow = false;
       die.mesh.quaternion.copy(this.forward(die));
       die.mesh.position.copy(die.lifted.position);
     }
@@ -230,6 +231,7 @@ class DiceAnimation implements Control {
   private settle(): void {
     this.placeResults();
     for (const die of this.dice) {
+      die.mesh.castShadow = false;
       die.settled = snapshot(die.mesh);
       die.lifted.quaternion = this.forward(die);
     }
