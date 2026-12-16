@@ -2,6 +2,7 @@ import React from "react";
 import { useLocation } from "react-router-dom";
 import { songFor, songLabel, songs, type Song } from "../../../data/songs";
 import { useSoundSettings } from "../../sound/useSoundSettings";
+import { GameUpdates } from "../common/GameUpdates";
 import { Field } from "../componentWarehouse/HudKit";
 
 function SongPicker({ value, onChange }: {
@@ -92,31 +93,28 @@ export function SoundLevels({ settings }: { settings: ReturnType<typeof useSound
   );
 }
 
-export function SoundMenu() {
-  const { muted, volume } = useSoundSettings();
+export function SettingsMenu() {
   const { pathname } = useLocation();
   return (
     <>
       <button
         type="button"
-        aria-label="Sound settings"
+        aria-label="Settings" title="Settings"
         popoverTarget="menu-mixer"
         className="grid size-10 place-items-center text-hud-bone hover:text-hud-gold"
       >
         <svg className="mn-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 9h4l5-4v14l-5-4H3z" />
-          {muted || !volume ? (
-            <path d="m16 10 5 5m0-5-5 5" />
-          ) : (
-            <path d="M16 9q3 3 0 6m3-9q6 6 0 12" />
-          )}
+          <circle cx="12" cy="12" r="3" />
+          <path d="M10 2h4l.6 2.6 2.4 1.4 2.6-.7 2 3.4-2 2v2.6l2 2-2 3.4L17 18l-2.4 1.4L14 22h-4l-.6-2.6L7 18l-2.6.7-2-3.4 2-2v-2.6l-2-2 2-3.4L7 6l2.4-1.4Z" />
         </svg>
       </button>
       <div
         id="menu-mixer"
         popover="auto"
-        className="fixed inset-auto right-3 top-14 m-0 w-60 rounded-hud border border-hud-edge bg-[#14171d] p-4 shadow-xl"
+        className="fixed inset-auto right-3 top-14 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[94vw] overflow-y-auto rounded-hud border border-hud-edge bg-[#14171d] p-4 shadow-xl"
       >
+        <GameUpdates />
+        <h2 className="mt-4 mb-2 font-bold text-hud-gold">Sound</h2>
         <SoundToggle showTrack={pathname !== "/sound-test"} />
       </div>
     </>

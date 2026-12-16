@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
+import { CareerMotion } from "../components/common/GameUpdates";
 import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
@@ -17,10 +18,11 @@ export function CareerSound({ chapter }: { chapter: number }) {
     return () => { appSound.setScene("silent"); };
   }, [chapter]);
   return <>
-    <button popoverTarget="cw-mixer" aria-label="Sound settings">
-      {settings.muted || !settings.volume ? "Muted" : "Sound"}
+    <button popoverTarget="cw-mixer" aria-label="Settings">
+      Settings
     </button>
     <div id="cw-mixer" popover="auto">
+      <CareerMotion />
       <label><input type="checkbox" checked={settings.muted}
         onChange={event => { settings.setMuted(event.target.checked); }} /> Mute sound</label>
       <SoundLevels settings={settings} />

@@ -16,6 +16,7 @@ const keptMessage = z.object({
   ready: z.array(z.string()),
   bytes: z.record(z.string(), z.number()),
   online: z.boolean(),
+  savedBuild: z.string().nullish(),
 });
 const workerMessage = z.discriminatedUnion("type", [progressMessage, keptMessage]);
 
@@ -33,6 +34,8 @@ export interface OfflineArt {
   readonly progress: Progress | null;
   readonly rosters: readonly string[];
   readonly reachable: boolean;
+  readonly savedBuild: string | null;
+  readonly checking: boolean;
 }
 
 const store: {
@@ -49,6 +52,8 @@ const store: {
     progress: null,
     rosters: readRosters(),
     reachable: true,
+    savedBuild: null,
+    checking: false,
   },
   wanted: "",
   sent: "",
@@ -100,12 +105,21 @@ export function wantModels(models: readonly string[]): void {
   if (store.wanted !== store.sent) send();
 }
 
+export function checkForUpdates(): void {
+  send();
+  void navigator.serviceWorker.ready.then((registration) =>
+    registration.update().catch(() => undefined)
+  );
+}
+
 function send(): void {
   if (!store.state.worker) return;
   store.sent = store.wanted;
   store.latestId += 1;
   const models = store.wanted ? store.wanted.split(",") : [];
-  const message = { type: "keep", id: store.latestId, models };
+  const runningBuild = document.documentElement.dataset["build"];
+  const message = { type: "keep", id: store.latestId, models, runningBuild };
+  update({ checking: true, progress: null });
   watchForStall();
   void navigator.serviceWorker.ready.then((registration) => {
     registration.active?.postMessage(message);
@@ -132,11 +146,15 @@ function onWorkerMessage(event: MessageEvent): void {
     bytes: message.bytes,
     progress: null,
     reachable: message.online,
+    savedBuild: message.savedBuild ?? null,
+    checking: false,
   });
 }
 
 export function startOfflineArt(): void {
   navigator.serviceWorker.addEventListener("message", onWorkerMessage);
+  if (navigator.serviceWorker.controller)
+    navigator.serviceWorker.addEventListener("controllerchange", send);
   addEventListener("online", send);
   addEventListener("offline", send);
   update({ worker: true });

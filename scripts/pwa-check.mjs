@@ -19,7 +19,7 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
 };
-const BUNDLES = { one: await entryOf(), two: "index-Deploy02.js", three: "index-Deploy03.js" };
+const BUNDLES = { one: "index-Deploy01.js", two: await entryOf(), three: "index-Deploy03.js" };
 const NEVER_SERVED = "/assets/never-served-Deploy03.js";
 let deploy = "one";
 
@@ -30,6 +30,7 @@ async function entryOf() {
 
 function deployedManifest(text) {
   const manifest = JSON.parse(text);
+  if (deploy !== "two") manifest.build = deploy;
   manifest.core["/index.html"] = `${manifest.core["/index.html"]}-${deploy}`;
   if (deploy === "three") manifest.core[NEVER_SERVED] = "never";
   return JSON.stringify(manifest);
@@ -37,12 +38,13 @@ function deployedManifest(text) {
 
 async function deployedFile(file) {
   if (file === "index.html" || file === "offline-manifest.json") {
-    const page = (await readFile(join(DIST, file), "utf8")).replaceAll(BUNDLES.one, BUNDLES[deploy]);
-    return file === "index.html" ? page : deployedManifest(page);
+    const page = (await readFile(join(DIST, file), "utf8")).replaceAll(BUNDLES.two, BUNDLES[deploy]);
+    if (file !== "index.html") return deployedManifest(page);
+    return deploy === "two" ? page : page.replace(/data-build="[^"]+"/, `data-build="${deploy}"`);
   }
   if (file.startsWith("assets/index-") && file.endsWith(".js")) {
     if (file !== `assets/${BUNDLES[deploy]}`) throw new Error("not in this deploy");
-    const code = await readFile(join(DIST, "assets", BUNDLES.one), "utf8");
+    const code = await readFile(join(DIST, "assets", BUNDLES.two), "utf8");
     return `document.documentElement.dataset.bundle="${deploy}";${code}`;
   }
   const full = resolve(ROOT, file);
@@ -74,8 +76,15 @@ const check = (name, passed, detail = "") => {
 };
 
 const browser = await chromium.launch();
-const context = await browser.newContext();
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await context.newPage();
+const settings = page.getByRole("button", { name: "Settings", exact: true });
+const status = page.locator("#menu-mixer [role=status]");
+async function checkStatus(name, text) {
+  const found = await status.filter({ hasText: text }).waitFor({ timeout: 30_000 })
+    .then(() => true, () => false);
+  check(name, found, await status.textContent());
+}
 const mounted = () =>
   page
     .getByRole("navigation", { name: "Main menu" })
@@ -116,9 +125,16 @@ check("no installability errors", installabilityErrors.length === 0, JSON.string
 
 await page.reload();
 await checkRuns("the first deploy runs", "one");
-await page.waitForTimeout(1500);
+await settings.click();
+await checkStatus("the running build is saved", "up to date and saved offline");
 deploy = "two";
-await page.reload();
+await page.getByRole("button", { name: "Check for updates" }).click();
+await checkStatus("Settings finds a new deploy", "Update saved");
+check("an update waits for the player", (await running()) === "one");
+check("the running build stays cached until reload",
+  Object.values(await cached()).flat().includes(`${ORIGIN}/assets/${BUNDLES.one}`));
+await page.getByRole("button", { name: "Reload game" }).click();
+await page.waitForSelector('html[data-bundle="two"]');
 await checkRuns("a new deploy's bundle runs on the next load", "two");
 await page.goto(`${ORIGIN}/leagues`);
 check("a deep link runs the new bundle", (await running()) === "two");
@@ -165,6 +181,8 @@ const savedPage = () =>
 deploy = "three";
 await page.reload();
 await checkRuns("a deploy with a file that never downloads runs online", "three");
+await settings.click();
+await checkStatus("a partial download is not reported as saved", "Couldn’t verify");
 let stored = await cachedUrls();
 for (let tries = 0; !stored.has(`${ORIGIN}/assets/${BUNDLES.three}`) && tries < 120; tries += 1) {
   await page.waitForTimeout(500);
@@ -178,6 +196,8 @@ server.closeAllConnections();
 await new Promise((resolve) => server.close(resolve));
 await page.reload();
 await checkRuns("the last full deploy starts offline", "two");
+await settings.click();
+await checkStatus("the offline copy is not reported as current", "Connect to check");
 const offlineFiles = await page.evaluate(async () => {
   const art = await fetch("/venues/street/base.webp").then((response) => response.ok, () => false);
   const faces = await document.fonts.load("700 16px 'Barlow Condensed'").catch(() => []);
@@ -185,6 +205,21 @@ const offlineFiles = await page.evaluate(async () => {
 });
 check("venue art loads offline", offlineFiles.art);
 check("the UI font loads offline", offlineFiles.font);
+
+await page.addInitScript(() => {
+  document.addEventListener("animationstart", (event) => {
+    if (event.animationName === "cw-arrive" && event.target.closest(".cw-stage"))
+      document.body.dataset.arrival = event.animationName;
+  });
+});
+await page.goto(`${ORIGIN}/career`);
+await page.getByRole("button", { name: /Begin Act/ }).click();
+await page.locator('body[data-arrival="cw-arrive"]').waitFor();
+check("the opening cast animates offline", await page.locator(".cw-dialog").isVisible());
+await settings.click();
+await page.emulateMedia({ reducedMotion: "reduce" });
+await page.getByText("Career animations are off", { exact: false }).waitFor();
+check("Career explains the device preference", (await page.locator("#cw-mixer").innerText()).includes("reduced motion"));
 
 await context.close();
 await browser.close();

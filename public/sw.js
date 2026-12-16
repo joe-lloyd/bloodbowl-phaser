@@ -24,7 +24,7 @@ self.addEventListener("message", (event) => {
   const models = Array.isArray(event.data.models)
     ? event.data.models.filter((model) => typeof model === "string")
     : [];
-  event.waitUntil(keep(event.data.id, models, event.source));
+  event.waitUntil(keep(event.data, models, event.source));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -98,14 +98,15 @@ async function sweep(manifest, failed) {
   }
 }
 
-async function switchDeploy(latest, failed) {
+async function switchDeploy(latest, failed, runningBuild) {
   const cache = await caches.open(FILES);
-  if (failed.has("") || !(await storeFile(cache, PAGE, latest.manifest.core[PAGE]))) return;
+  if (failed.has("") || !(await storeFile(cache, PAGE, latest.manifest.core[PAGE]))) return null;
   await latest.keepManifest();
-  await sweep(latest.manifest, failed);
+  if (runningBuild && runningBuild === latest.manifest.build) await sweep(latest.manifest, failed);
+  return latest.manifest.build;
 }
 
-async function refresh(models, report) {
+async function refresh(models, report, runningBuild) {
   const latest = await latestManifest();
   const { manifest, online } = latest;
   const files = [
@@ -113,17 +114,17 @@ async function refresh(models, report) {
     ...models.flatMap((model) => modelFiles(manifest, model).map((file) => [...file, model])),
   ];
   const failed = await storeFiles(files, report);
-  await switchDeploy(latest, failed);
+  const savedBuild = await switchDeploy(latest, failed, runningBuild);
   const ready = models.filter((model) => model in manifest.models && !failed.has(model));
-  return { ready, bytes: manifest.bytes ?? {}, online };
+  return { ready, bytes: manifest.bytes ?? {}, online, savedBuild };
 }
 
-async function keep(id, models, client) {
+async function keep({ id, runningBuild }, models, client) {
   const report = (done, total) => {
     if (done % PROGRESS_STEP === 0 || done === total)
       client?.postMessage({ type: "progress", id, done, total });
   };
-  const kept = await refresh(models, report).catch((error) => {
+  const kept = await refresh(models, report, runningBuild).catch((error) => {
     console.warn("[sw] offline files not kept", error);
     return { ready: [], bytes: {}, online: false };
   });

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { SoundMenu } from "../hud/SoundToggle";
+import { SettingsMenu } from "../hud/SoundToggle";
 import { appSound, isListeningPage } from "../../sound/SoundManager";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -43,7 +43,7 @@ function TopBar({
       </Link>
       <MenuNav current={section} uid={uid} />
       <div className="mn-top-right">
-        {section !== "music" && <SoundMenu />}
+        {section !== "music" && <SettingsMenu />}
         {live && <LivePill match={live} />}
         <Link
           className="mn-top-coach"
