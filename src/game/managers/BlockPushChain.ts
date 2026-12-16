@@ -52,8 +52,12 @@ export abstract class BlockPushChain extends BlockActivation {
     this.later(() => this.flow()?.add(operation, next));
   }
 
-  public holdsKnockDown(): boolean {
-    return this.heldKnockDown !== null;
+  public awaitsChoice(): boolean {
+    return (
+      this.pendingBlockRoll !== null ||
+      this.chain !== null ||
+      this.heldKnockDown !== null
+    );
   }
 
   private awaitingFollowUp(): { awaitsFollowUp?: true } {

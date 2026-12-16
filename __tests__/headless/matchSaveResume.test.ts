@@ -9,6 +9,7 @@ import {
 import { randomCoach } from "../../src/simulation/coaches/random";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import { RosterName } from "../../src/types/Team";
+import { blockScenario, declareFirstBlock } from "../utils/pitchGame";
 
 const ROSTERS: [RosterName, RosterName] = [RosterName.HUMAN, RosterName.ORC];
 
@@ -30,12 +31,33 @@ const atSavePoint = (game: HeadlessGame) => {
     service.getDecisionService().pending() !== null ||
     service.captureTurnManagerState().turnoverInProgress ||
     service.isKickoffTableResolving() ||
-    service.isFollowUpHeld() ||
+    service.isBlockAwaitingChoice() ||
     kickBetweenTurns
   );
 };
 
+const powScenario = blockScenario("save-mid-block", "Save in the middle of a block", [
+  { playerIndex: 0, x: 10, y: 5 },
+  { playerIndex: 1, x: 2, y: 12 },
+]);
+const POW_SEED = 150;
+
 describe("a match save", () => {
+  it("is not taken while a block waits for its dice, its push square or its follow-up", async () => {
+    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
+    const savePoints = [atSavePoint(game)];
+    await declareFirstBlock(game);
+    savePoints.push(atSavePoint(game));
+    await game.execute({ type: "choose-block-result", index: 0 });
+    savePoints.push(atSavePoint(game));
+    await game.execute({ type: "choose-push-direction", x: 12, y: 5 });
+    savePoints.push(atSavePoint(game));
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    savePoints.push(atSavePoint(game));
+
+    expect(savePoints).toEqual([true, false, false, false, true]);
+  });
+
   it("resumes into the same match from any point the app saves at", async () => {
     await fc.assert(
       fc.asyncProperty(
