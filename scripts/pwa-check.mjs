@@ -19,7 +19,8 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
 };
-const BUNDLES = { one: await entryOf(), two: "index-Deploy02.js" };
+const BUNDLES = { one: await entryOf(), two: "index-Deploy02.js", three: "index-Deploy03.js" };
+const NEVER_SERVED = "/assets/never-served-Deploy03.js";
 let deploy = "one";
 
 async function entryOf() {
@@ -27,10 +28,17 @@ async function entryOf() {
   return /assets\/(index-[\w-]{8}\.js)/.exec(page)[1];
 }
 
+function deployedManifest(text) {
+  const manifest = JSON.parse(text);
+  manifest.core["/index.html"] = `${manifest.core["/index.html"]}-${deploy}`;
+  if (deploy === "three") manifest.core[NEVER_SERVED] = "never";
+  return JSON.stringify(manifest);
+}
+
 async function deployedFile(file) {
   if (file === "index.html" || file === "offline-manifest.json") {
-    const page = await readFile(join(DIST, file), "utf8");
-    return page.replaceAll(BUNDLES.one, BUNDLES[deploy]);
+    const page = (await readFile(join(DIST, file), "utf8")).replaceAll(BUNDLES.one, BUNDLES[deploy]);
+    return file === "index.html" ? page : deployedManifest(page);
   }
   if (file.startsWith("assets/index-") && file.endsWith(".js")) {
     if (file !== `assets/${BUNDLES[deploy]}`) throw new Error("not in this deploy");
@@ -152,10 +160,24 @@ await page.goto(ORIGIN);
 await checkControlled("a fresh worker takes control");
 check("an old cache is removed on activate", !("bb-assets-v0" in (await cached())));
 
+const savedPage = () =>
+  page.evaluate(async () => (await caches.match("/index.html"))?.text() ?? "");
+deploy = "three";
+await page.reload();
+await checkRuns("a deploy with a file that never downloads runs online", "three");
+let stored = await cachedUrls();
+for (let tries = 0; !stored.has(`${ORIGIN}/assets/${BUNDLES.three}`) && tries < 120; tries += 1) {
+  await page.waitForTimeout(500);
+  stored = await cachedUrls();
+}
+await page.waitForTimeout(1500);
+check("the half-saved deploy does not replace the saved page", (await savedPage()).includes(BUNDLES.two));
+check("the last full deploy is not swept", (await cachedUrls()).has(`${ORIGIN}/assets/${BUNDLES.two}`));
+
 server.closeAllConnections();
 await new Promise((resolve) => server.close(resolve));
 await page.reload();
-await checkRuns("the game starts offline", "two");
+await checkRuns("the last full deploy starts offline", "two");
 const offlineFiles = await page.evaluate(async () => {
   const art = await fetch("/venues/street/base.webp").then((response) => response.ok, () => false);
   const faces = await document.fonts.load("700 16px 'Barlow Condensed'").catch(() => []);
