@@ -214,8 +214,28 @@ function frenzyPush(skills: S[]) {
     },
     script: blockBy(0),
     face: "push",
+    reactions: true,
   });
 }
+
+describe("Fend", () => {
+  it("is used by the computer coach when its player is pushed", async () => {
+    const game = await reach(
+      {
+        setup: {
+          activeTeam: "team2",
+          team1Placements: [at(0, [10, 5], { skills: [S.FEND] })],
+          team2Placements: [at(0, [11, 5], { skills: [S.FRENZY] })],
+        },
+        script: blockBy(1),
+        face: "push",
+      },
+      reaction(S.FEND)
+    );
+    const { command } = await choose(game);
+    expect(command).toEqual({ type: "use-reaction", accept: true });
+  });
+});
 
 describe("Frenzy", () => {
   it("uses the assist when Juggernaut cancels Fend on a Blitz", async () => {

@@ -77,6 +77,7 @@ export interface Plan {
   script: (subject: HeadlessGame) => HeadlessCommand[];
   face?: BlockResultType;
   followUp?: boolean;
+  reactions?: boolean;
 }
 
 function blockDice(
@@ -97,6 +98,8 @@ function scripted(
   if (pending.type === "follow-up")
     return { type: "choose-follow-up", followUp: plan.followUp ?? false };
   if (pending.type === "reroll") return { type: "use-reroll", accept: false };
+  if (pending.type === "reaction" && plan.reactions !== undefined)
+    return { type: "use-reaction", accept: plan.reactions };
   if (pending.type !== "push-direction") return null;
   const [square] = pending.options;
   return square ? { type: "choose-push-direction", ...square } : null;

@@ -95,13 +95,13 @@ export abstract class BlockPushChain extends BlockActivation {
       ...this.triggerServices(),
       triggers: [],
     };
+    this.constrainPush(pushCtx);
     await foldTrigger(
       "onPush",
       this.blockParticipants(attacker, defender),
       pushCtx
     );
     this.announce(pushCtx.triggers);
-    this.constrainPush(pushCtx);
 
     const frenzyFollowUp =
       hasSkill(attacker.skills, SkillType.FRENZY) &&

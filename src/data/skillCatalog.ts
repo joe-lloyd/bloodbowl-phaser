@@ -305,7 +305,7 @@ export const SKILL_CATALOG = {
     compulsory: false,
     parameterForm: null,
     description:
-      "A blocker who pushes this player back cannot follow up, except with Juggernaut in a Blitz or Ball & Chain.",
+      "When this player is pushed back, their coach may stop the blocker following up. Not when chain-pushed, against Juggernaut in a Blitz, or against Ball & Chain.",
   },
   "Foul Appearance": {
     kind: "skill",

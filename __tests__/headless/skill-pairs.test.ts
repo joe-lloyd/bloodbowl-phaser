@@ -7,6 +7,7 @@ import { GameEventNames } from "../../src/types/events";
 import { PlayerCondition, PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { startSession } from "../utils/headless-session";
+import { defaultAnswer } from "../../src/network/decisionTimeouts";
 
 const PUSH = 3;
 const BOTH_DOWN = 2;
@@ -134,17 +135,44 @@ describe("Strip Ball", () => {
   });
 });
 
-describe("Fend", () => {
-  it("stops a Frenzy follow-up, so there is no second Block", async () => {
-    const s = session(scenario([attackerAt([SkillType.FRENZY])], [targetAt([SkillType.FEND])]), [PUSH, PUSH]);
-    const pushed = await blockAndPush(s, "block");
+async function pushFendPlayer(s: Session, useFend: boolean) {
+  const asked = await blockTarget(s, "block");
+  await s.run({ type: "use-reaction", accept: useFend });
+  const pushed = await s.run({ type: "choose-push-direction", x: 11, y: 5 });
+  return { asked: asked.pendingDecision, pushed: pushed.pendingDecision };
+}
 
-    expect(pushed.pendingDecision).toBeNull();
+describe("Fend", () => {
+  it("asks its coach, and when used stops a Frenzy follow-up and the second Block", async () => {
+    const s = session(scenario([attackerAt([SkillType.FRENZY])], [targetAt([SkillType.FEND])]), [PUSH, PUSH]);
+    const { asked, pushed } = await pushFendPlayer(s, true);
+
+    expect(asked).toMatchObject({ type: "reaction", skill: SkillType.FEND, chooserTeamId: s.target.teamId });
+    expect(defaultAnswer(fixtureValue(asked))).toEqual({ type: "use-reaction", accept: true });
+    expect(pushed).toBeNull();
     expect(s.attacker.gridPosition).toEqual({ x: 9, y: 5 });
     expect(s.rolled()).toEqual(["Rolled 1 block dice: push"]);
+    expect(s.triggered()).toContain("Fend: the blocker may not follow up");
   });
 
-  it("does not stop a Juggernaut on a Blitz from following up", async () => {
+  it("when declined lets a Frenzy blocker follow up and block again", async () => {
+    const s = session(scenario([attackerAt([SkillType.FRENZY])], [targetAt([SkillType.FEND])]), [PUSH, PUSH]);
+    const { pushed } = await pushFendPlayer(s, false);
+
+    expect(pushed?.type).toBe("block-dice");
+    expect(s.attacker.gridPosition).toEqual({ x: 10, y: 5 });
+    expect(s.rolled()).toEqual(["Rolled 1 block dice: push", "Rolled 1 block dice: push"]);
+    expect(s.triggered()).not.toContain("Fend: the blocker may not follow up");
+  });
+
+  it("when declined offers a plain blocker the follow-up", async () => {
+    const s = session(scenario([attackerAt([])], [targetAt([SkillType.FEND])]), [PUSH]);
+    const { pushed } = await pushFendPlayer(s, false);
+
+    expect(pushed?.type).toBe("follow-up");
+  });
+
+  it("is not asked against a Juggernaut on a Blitz, who may follow up", async () => {
     const s = session(scenario([attackerAt([SkillType.JUGGERNAUT])], [targetAt([SkillType.FEND])]), [PUSH]);
     const pushed = await blockAndPush(s, "blitz");
 
@@ -153,9 +181,40 @@ describe("Fend", () => {
 
   it("stops a Juggernaut following up on a plain Block", async () => {
     const s = session(scenario([attackerAt([SkillType.JUGGERNAUT])], [targetAt([SkillType.FEND])]), [PUSH]);
+    const { pushed } = await pushFendPlayer(s, true);
+
+    expect(pushed).toBeNull();
+    expect(s.attacker.gridPosition).toEqual({ x: 9, y: 5 });
+  });
+
+  it("is not asked for a player pushed along a chain", async () => {
+    const behind = [4, 5, 6].map((y, index) => ({ playerIndex: index + 1, x: 11, y, skills: [SkillType.FEND] }));
+    const s = session(scenario([attackerAt([])], [targetAt([]), ...behind]), [PUSH]);
+    const chained = await blockAndPush(s, "block");
+
+    expect(chained.pendingDecision).toMatchObject({ type: "push-direction", defenderId: s.game.ctx.teams[1].players[2]?.id });
+    expect(s.triggered()).toEqual([]);
+  });
+});
+
+describe("Take Root", () => {
+  it("leaves a Rooted player where they are without asking about Stand Firm or Fend", async () => {
+    const rooted = targetAt([SkillType.STAND_FIRM, SkillType.FEND], { conditions: [PlayerCondition.ROOTED] });
+    const s = session(scenario([attackerAt([])], [rooted]), [PUSH]);
+    const blocked = await blockTarget(s, "block");
+
+    expect(blocked.pendingDecision).toBeNull();
+    expect(s.target.gridPosition).toEqual({ x: 10, y: 5 });
+    expect(s.triggered()).toEqual(["Rooted: cannot be pushed back"]);
+  });
+
+  it("does not ask about Fend when the blocker is Rooted and cannot follow up", async () => {
+    const blocker = { ...attackerAt([]), conditions: [PlayerCondition.ROOTED] };
+    const s = session(scenario([blocker], [targetAt([SkillType.FEND])]), [PUSH]);
     const pushed = await blockAndPush(s, "block");
 
     expect(pushed.pendingDecision).toBeNull();
+    expect(s.target.gridPosition).toEqual({ x: 11, y: 5 });
     expect(s.attacker.gridPosition).toEqual({ x: 9, y: 5 });
   });
 });
