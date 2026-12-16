@@ -38,6 +38,7 @@ const PAGE_TESTS = [
   "__tests__/unit/persistence/cloudMatchSave.test.ts",
   "__tests__/unit/persistence/cloudTeamSaves.test.ts",
   "__tests__/unit/persistence/teamLibraryGuards.test.ts",
+  "__tests__/unit/persistence/competitionDeviceCopies.test.ts",
   "__tests__/unit/persistence/teamLibraryPending.test.ts",
   "__tests__/unit/persistence/teamPersistence.test.ts",
   "__tests__/unit/rules/club.test.ts",

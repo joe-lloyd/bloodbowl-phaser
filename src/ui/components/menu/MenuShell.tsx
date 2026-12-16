@@ -11,6 +11,7 @@ import { ShellContext } from "./shellContext";
 import { SignInGate } from "./SignInGate";
 import { type ActiveMatch, useActiveMatch } from "./useActiveMatch";
 import "./menu.css";
+import { CompetitionConflicts } from "../competition/CompetitionConflicts";
 
 
 function LivePill({ match }: { match: ActiveMatch }) {
@@ -93,6 +94,7 @@ export function MenuShell() {
             data-testid="menu-main"
           >
             <InsideMenuShell.Provider value>
+              <CompetitionConflicts />
               <Outlet />
             </InsideMenuShell.Provider>
           </div>

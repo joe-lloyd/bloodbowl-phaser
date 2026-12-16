@@ -5,6 +5,7 @@ import { EventBus } from "./services/EventBus";
 import { connectTeamPersistenceToAuth } from "./firebase/cloudTeamRepository";
 import { connectMatchSavePersistenceToAuth } from "./firebase/cloudMatchSaveRepository";
 import { connectDiceLogsToAuth } from "./firebase/cloudDiceLog";
+import { connectCompetitionsToAuth } from "./competition/deviceCopies";
 import { startPwa } from "./boundary/pwa";
 
 const eventBus = new EventBus();
@@ -13,6 +14,7 @@ startPwa();
 connectTeamPersistenceToAuth();
 connectMatchSavePersistenceToAuth();
 connectDiceLogsToAuth();
+connectCompetitionsToAuth();
 
 const reactRoot = document.querySelector("#react-root");
 if (reactRoot) {
