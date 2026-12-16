@@ -107,6 +107,7 @@ export class ActionPresentation {
   private shove(data: MovedEvent, sprite: MovingSprite, played: Promise<void>): Promise<boolean> {
     const { pushed } = data;
     if (!pushed || prefersReducedMotion() || !sprite.canStagger()) return Promise.resolve(false);
+    sprite.awaitShove();
     const cue = () => this.dice.landed().then(() => played);
     const blocker = pushed.blocked ? this.scene.playerSprites.get(pushed.by) : undefined;
     if (!blocker) return cue().then(() => this.pause(CHAIN_PUSH_DELAY_MS)).then(() => true);

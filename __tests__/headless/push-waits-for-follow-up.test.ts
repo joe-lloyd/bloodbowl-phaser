@@ -35,6 +35,10 @@ class StageSprite {
     return this.staggers;
   }
 
+  awaitShove(): void {
+    this.seen.push("braced");
+  }
+
   barge(target: { x: number; y: number }): Promise<void> {
     this.seen.push(`barged into ${String(target.x)},${String(target.y)}`);
     return Promise.resolve();
@@ -173,12 +177,13 @@ describe("a push that asks about the follow-up", () => {
     const { attacker, defender } = await blockAndPush(game, { x: 12, y: 5 });
     await settled();
     expect(seen(attacker)).toEqual([]);
+    expect(seen(defender)).toEqual(["braced"]);
 
     await game.execute({ type: "choose-follow-up", followUp: true });
     await settled();
 
     expect(seen(attacker)).toEqual(["barged into 11,5", "moved to 11,5"]);
-    expect(seen(defender)).toEqual(["staggered to 12,5", `shown ${defender.status}`]);
+    expect(seen(defender)).toEqual(["braced", "staggered to 12,5", `shown ${defender.status}`]);
     presentation.dispose();
   });
 

@@ -80,6 +80,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   private dugoutPose: "standing" | "lying" | null = null;
 
   private stillIdle = prefersReducedMotion();
+  private shoved = false;
 
   constructor(options: {
     scene: Phaser.Scene;
@@ -331,6 +332,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       this.showDugoutPose(this.dugoutPose, animate);
       return;
     }
+    if (this.shoved) return;
 
     this.setVisible(playerBoxOf(this.player) === "pitch");
     if (this.isDown()) {
@@ -381,6 +383,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   private refreshTeamTurnBorder(): void {
+    if (this.shoved) return;
     if (this.player.status === "Stunned") {
       this.rings.teamTurnBorder.setStrokeStyle(3, 0xffa500, 0.9);
     } else if (this.player.status === "Prone") {
@@ -508,6 +511,17 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     return this.layers[0]?.texture.has(frameName("stagger", this.facing, 0)) ?? false;
   }
 
+  public awaitShove(): void {
+    this.shoved = true;
+  }
+
+  private landShove(): void {
+    this.shoved = false;
+    this.heldFrame = null;
+    if (playerBoxOf(this.player) === "pitch") this.updateStatus();
+    else this.play("fall");
+  }
+
   public barge(target: { x: number; y: number }): Promise<void> {
     const home = { x: this.x, y: this.y };
     const reach = { x: target.x - home.x, y: target.y - home.y };
@@ -560,9 +574,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
           this.heldFrame = staggerFrame(facing, elapsed);
         },
         onComplete: () => {
-          this.heldFrame = null;
           this.setPosition(to.x, to.y);
-          if (!this.isDown()) this.play("idle");
+          this.landShove();
           resolve();
         },
       });
