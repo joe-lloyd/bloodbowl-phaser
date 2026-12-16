@@ -131,6 +131,8 @@ deploy = "two";
 await page.getByRole("button", { name: "Check for updates" }).click();
 await checkStatus("Settings finds a new deploy", "Update saved");
 check("an update waits for the player", (await running()) === "one");
+check("the running build stays cached until reload",
+  Object.values(await cached()).flat().includes(`${ORIGIN}/assets/${BUNDLES.one}`));
 await page.getByRole("button", { name: "Reload game" }).click();
 await page.waitForSelector('html[data-bundle="two"]');
 await checkRuns("a new deploy's bundle runs on the next load", "two");

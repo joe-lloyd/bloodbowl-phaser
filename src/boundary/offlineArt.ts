@@ -117,7 +117,8 @@ function send(): void {
   store.sent = store.wanted;
   store.latestId += 1;
   const models = store.wanted ? store.wanted.split(",") : [];
-  const message = { type: "keep", id: store.latestId, models };
+  const runningBuild = document.documentElement.dataset["build"];
+  const message = { type: "keep", id: store.latestId, models, runningBuild };
   update({ checking: true, progress: null });
   watchForStall();
   void navigator.serviceWorker.ready.then((registration) => {
