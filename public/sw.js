@@ -52,23 +52,23 @@ function isHtml(response) {
 async function freshManifest() {
   const response = await fetch(MANIFEST, { cache: "no-cache" });
   if (!response.ok || isHtml(response)) throw new Error(`no ${MANIFEST}: ${response.status}`);
-  const cache = await caches.open(FILES);
-  await cache.put(MANIFEST, response.clone());
-  return response.json();
+  const manifest = await response.clone().json();
+  const keepManifest = async () => (await caches.open(FILES)).put(MANIFEST, response);
+  return { manifest, online: true, keepManifest };
 }
 
 async function latestManifest() {
   try {
-    return { manifest: await freshManifest(), online: true };
+    return await freshManifest();
   } catch (error) {
     const saved = await caches.match(MANIFEST, { cacheName: FILES });
-    if (saved) return { manifest: await saved.json(), online: false };
+    if (saved) return { manifest: await saved.json(), online: false, keepManifest: async () => undefined };
     throw error;
   }
 }
 
 function coreFiles(manifest) {
-  return Object.entries(manifest.core);
+  return Object.entries(manifest.core).filter(([path]) => path !== PAGE);
 }
 
 function modelFiles(manifest, model) {
@@ -83,25 +83,37 @@ function expectedHash(manifest, path) {
   return model === undefined ? manifest.core[path] : manifest.models[model]?.[rest];
 }
 
-async function sweep(manifest) {
+function modelOf(path) {
+  return MODEL_FILE.exec(path)?.[1];
+}
+
+async function sweep(manifest, failed) {
   const cache = await caches.open(FILES);
   for (const request of await cache.keys()) {
     const path = decodeURI(new URL(request.url).pathname);
-    if (path === PAGE || path === MANIFEST) continue;
+    if (path === PAGE || path === MANIFEST || failed.has(modelOf(path))) continue;
     const saved = await cache.match(request);
     if (saved?.headers.get(HASH_HEADER) !== expectedHash(manifest, path))
       await cache.delete(request);
   }
 }
 
+async function switchDeploy(latest, failed) {
+  const cache = await caches.open(FILES);
+  if (failed.has("") || !(await storeFile(cache, PAGE, latest.manifest.core[PAGE]))) return;
+  await latest.keepManifest();
+  await sweep(latest.manifest, failed);
+}
+
 async function refresh(models, report) {
-  const { manifest, online } = await latestManifest();
-  await sweep(manifest);
+  const latest = await latestManifest();
+  const { manifest, online } = latest;
   const files = [
     ...coreFiles(manifest).map((file) => [...file, ""]),
     ...models.flatMap((model) => modelFiles(manifest, model).map((file) => [...file, model])),
   ];
   const failed = await storeFiles(files, report);
+  await switchDeploy(latest, failed);
   const ready = models.filter((model) => model in manifest.models && !failed.has(model));
   return { ready, bytes: manifest.bytes ?? {}, online };
 }
@@ -156,22 +168,10 @@ async function savedFirst(request) {
 
 async function freshPage(event) {
   try {
-    const response = await fetch(event.request);
-    if (response.ok && isHtml(response))
-      event.waitUntil(storePage(response.clone()));
-    return response;
+    return await fetch(event.request);
   } catch (error) {
     const saved = await caches.match(PAGE, { cacheName: FILES });
     if (saved) return saved;
     throw error;
-  }
-}
-
-async function storePage(response) {
-  try {
-    const cache = await caches.open(FILES);
-    await cache.put(PAGE, response);
-  } catch {
-    return;
   }
 }
