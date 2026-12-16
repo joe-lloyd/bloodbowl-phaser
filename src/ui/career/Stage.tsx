@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
@@ -85,10 +85,21 @@ function useSceneTurn({ scene, page, turn }: Props) {
   return { stage, go };
 }
 
+const bob = [{ translate: "-50% 0" }, { translate: "-50% -1.6%" }, { translate: "-50% 0" }];
+
+function useTalkBob(stage: RefObject<HTMLDivElement | null>, line: Beat) {
+  useEffect(() => {
+    if (line.poses[line.speaker] || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const body = stage.current?.querySelector(':scope [data-speaking="true"] img');
+    body?.animate(bob, { duration: 340, delay: 90, easing: "ease-in-out" });
+  }, [stage, line]);
+}
+
 export function Stage(props: Props) {
   const { scene, run, page, report } = props;
   const { stage, go } = useSceneTurn(props);
   const line = entry(scene.words, page);
+  useTalkBob(stage, line);
   const { speaker, text, place, alias } = line;
   const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
   const slot = slotFor(speaker, line);
