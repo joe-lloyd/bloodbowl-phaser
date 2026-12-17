@@ -42,6 +42,12 @@ export const careerSchema = z.object({
 export type Career = z.infer<typeof careerSchema>;
 export type Result = z.infer<typeof result>;
 
+export const storedCareer = z.union([careerSchema, z.object({ lowWard: careerSchema }).transform(data => data.lowWard)]);
+
+export function encodeCareer(run: Career) {
+  return run.week ? { lowWard: run } : run;
+}
+
 export function activeKey(uid: string | null) {
   return uid ? "low-ward-active-" + uid : "low-ward-act-1";
 }
@@ -49,7 +55,7 @@ export function activeKey(uid: string | null) {
 export function loadCareer(uid: string | null): Career | null {
   try {
     const raw = browserStorage()?.getItem(activeKey(uid));
-    return raw ? careerSchema.parse(JSON.parse(raw)) : null;
+    return raw ? storedCareer.parse(JSON.parse(raw)) : null;
   } catch {
     return null;
   }

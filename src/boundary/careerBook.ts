@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { browserStorage } from "../game/persistence/browserStorage";
-import { activeKey, careerSchema, loadCareer, type Career } from "./career";
+import { activeKey, encodeCareer, loadCareer, storedCareer, type Career } from "./career";
 
 const save = z.object({
   id: z.string().regex(/^[0-9-]+$/),
   time: z.number().int().nonnegative(),
   title: z.string().max(48),
-  run: careerSchema,
+  run: storedCareer,
 });
 const cached = save.extend({ pending: z.boolean() });
 export type CareerSave = z.infer<typeof save>;
@@ -66,10 +66,10 @@ export function cacheSaves(uid: string | null, entries: CareerSave[], mode: "loc
     if (uid === null && mode === "local") rememberLegacy();
     const pending = uid !== null && mode === "local";
     for (const entry of entries) {
-      storage.setItem(prefix(uid) + entry.id, JSON.stringify({ ...entry, pending }));
+      storage.setItem(prefix(uid) + entry.id, JSON.stringify({ ...entry, run: encodeCareer(entry.run), pending }));
     }
     const current = entries[0];
-    if (mode === "local" && current) storage.setItem(activeKey(uid), JSON.stringify(current.run));
+    if (mode === "local" && current) storage.setItem(activeKey(uid), JSON.stringify(encodeCareer(current.run)));
     prune(uid);
     return true;
   } catch {

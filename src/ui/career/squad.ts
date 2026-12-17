@@ -68,9 +68,9 @@ function originalStarters(run: Career, choice: number): Signing[] {
 
 function captain(run: Career): Signing {
   const last = run.results.at(-1);
-  if (run.week && run.results.length === 7) return journeyman;
+  const shirt = run.week && run.results.length === 7 ? 3 : 1;
   const played = run.results.length >= 7 || last?.choice === 1;
-  return played && last?.hurt.includes(1) && !last.standIns?.includes(1)
+  return played && last?.hurt.includes(shirt) && !last.standIns?.includes(shirt)
     ? ["Stand-in 1", run.crew, undefined, { playerKind: "journeyman" }] : journeyman;
 }
 

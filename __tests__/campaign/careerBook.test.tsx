@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
-import { cacheSaves, openBook, snapshot } from "../../src/boundary/careerBook";
-import type { Career } from "../../src/boundary/career";
+import { cacheSaves, openBook, readSave, snapshot } from "../../src/boundary/careerBook";
+import { careerSchema, encodeCareer, type Career } from "../../src/boundary/career";
 import { RosterName } from "../../src/types/Team";
 
 const run: Career = {
@@ -8,6 +8,19 @@ const run: Career = {
 };
 
 beforeEach(() => { localStorage.clear(); });
+
+it("keeps the calendar in active, pending and account saves while legacy readers skip them", () => {
+  const slot = snapshot({ ...run, week: { days: ["Training"], honest: true } });
+  cacheSaves("coach", [slot], "local");
+  const book = openBook("coach");
+  expect(book.active).toEqual(slot.run);
+  expect(book.pending[0]?.run).toEqual(slot.run);
+  const payload = encodeCareer(slot.run);
+  const legacy = careerSchema.omit({ week: true });
+  expect(legacy.safeParse(payload).success).toBe(false);
+  expect(legacy.parse(encodeCareer(run))).toEqual(run);
+  expect(readSave({ ...slot, run: payload })).toEqual(slot);
+});
 
 it("keeps a second tab’s named save queued when the first upload finishes", () => {
   const first = snapshot(run);

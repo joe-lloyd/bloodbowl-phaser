@@ -96,6 +96,10 @@ describe("Seven by Sunday", () => {
     expect([last.teams[0].rerolls, carrier(last), state.score[last.teams[1].id], state.turn.isHalf2]).toEqual([3, "Ash", 1, true]);
     expect([run.results.length, fatal(run)]).toEqual([7, undefined]);
     expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Ash", "Brass", "Rook", "Pip", "Wick", "Minn", "Nell"]);
+    run.results[6] = { ...trial, hurt: [3] };
+    expect(prepareDrive(run, 0).teams[0].players.slice(0, 3).map(p => p.playerName)).toEqual(["Stand-in 1", "Brass", "Rook"]);
+    run.results[6] = { ...trial, hurt: [1] };
+    expect(prepareDrive(run, 0).teams[0].players[0]?.playerName).toBe("Ash");
   });
 
   it("keeps old saves on the original route and refuses an eight-day week", () => {
