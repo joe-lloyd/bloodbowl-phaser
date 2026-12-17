@@ -36,6 +36,34 @@ const draws: Line[] = [
   [ash, "I thought we’d done it. One more bell, Coach.", "quiet"],
 ];
 
+const wins = [
+  "I’m keeping the ticket. I’ve never been out of Low Ward with my own seat before.",
+  "That toll man owes us change. I want to be there when Pip asks for it.",
+  "We got the book across! Ink didn’t run a bit.",
+  "Stole a goal off the Snowcaps! I’ll take the bed nearest the fire.",
+  "We got our boots back! Two of them still have feet in.",
+  "I saw the flag move. That’s how I knew we’d crossed the line.",
+  "Their scouts wrote down our whole team. I made them spell Minn right.",
+  "The ref got out while they were fishing the ball out of the net.",
+  "Did you see the kids copying our run? They’ll be using it against us next spring.",
+  "We were supposed to be defending! Look at Venn’s face!",
+  "Hear that? The people right up in the roof are stamping their feet.",
+];
+
+const defeats = [
+  "How much of the fare are we short? I’ve still got my trial money.",
+  "They charged us for the ball as well. We brought that ball.",
+  "The copies got through. I’d have liked a goal to go with them.",
+  "We’re sleeping outside. I’ll take first watch.",
+  "Let them keep the boots. I think one of mine bit me.",
+  "I followed the wrong set of footprints. They were mine from the warm-up.",
+  "I hate the way those scouts clap when they’ve proved a point.",
+  "They scored, but the ref’s safe. We did get him there, Coach.",
+  "That kid who scored? Venn turned them down three times.",
+  "First bell to Crown. Two left. I’m counting.",
+  "Don’t let anybody look up at the clock. We’ve still got one drive.",
+];
+
 function debrief(run: Career): Line {
   const result = entry(run.results, run.results.length - 1);
   const loss = result.dead[0];
@@ -43,16 +71,15 @@ function debrief(run: Career): Line {
   if (result.hurt.includes(1) && !result.standIns?.includes(1))
     return [ash, "Doc says I’m out for a drive. Can I still call the plays from here?", "quiet"];
   if (result.hurt.length > 0) return [ash, "I’ll take the kit to the infirmary. They hate waking up with nothing of theirs in the room.", "quiet"];
-  if (result.side === "us" && result.turns === lastFixture(run)?.turns)
-    return [ash, "They were walking off when we scored. They thought the whistle had gone!", "fired"];
-  return afterWhistle(result, run.results.length);
+  return afterWhistle(result, run.results.length - 8, result.turns === lastFixture(run)?.turns);
 }
 
-function afterWhistle(result: Result, index: number): Line {
-  if (result.side === "them") return [ash, result.choice ? "I saw the gap, Coach. Next time I’ll shout louder." : "That was my call. I’ll tell them.", "quiet"];
-  if (result.side === "draw") return entry(draws, index - 8);
-  if (result.scorer === "Ash") return [ash, "Did you see me look up before I ran? I knew where every single one of them was.", "fired"];
-  return [ash, (result.scorer || "We") + " got across! You can stop squeezing my shoulder now.", "hop"];
+function afterWhistle(result: Result, index: number, lastTurn: boolean): Line {
+  if (result.side === "draw") return entry(draws, index);
+  if (result.side === "them") return [ash, entry(defeats, index), "quiet"];
+  const scorer = result.scorer === "Ash" ? "I scored!" : (result.scorer || "We") + " got across!";
+  const shout = lastTurn ? "On the last turn!" : scorer;
+  return [ash, shout + " " + entry(wins, index), lastTurn || result.scorer === "Ash" ? "fired" : "hop"];
 }
 
 function conversation(place: number, visitor: number, ...lines: Line[]): Beat[] {
