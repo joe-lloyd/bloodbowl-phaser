@@ -29,9 +29,7 @@
 .ce-screen .cw-view { position:absolute }
 .ce-screen>strong { text-align:center; text-shadow:0 1px 5px black; color:#f7d8a4 }
 .ce-screen .cw-dialog { padding:1.2em 1.25em .75em; margin:0 auto; width:94%; font-size:1.1em }
-.ce-screen .cw-dialog p { min-height:2.7em; max-height:4.08em; overflow:auto }
-.ce-screen .cw-controls { position:static; max-width:none; gap:.5em; margin-top:.3em }
-.ce-screen .cw-controls button { font-size:.88em; padding:.3em .65em }
+.ce-screen .cw-copy p { --lines:3 }
 .ce-inspector { grid-row:2/4; grid-column:2; padding:0 1em 1em; display:flex; flex-direction:column; gap:1em }
 .ce-inspector>* { flex:none }
 .ce-tabs { position:sticky; top:0; padding:1em 0; z-index:2; background:#0c1827; border-bottom:var(--rim) }
@@ -59,16 +57,7 @@
 .ce-stop { position:fixed; z-index:65; top:18%; right:12px; padding:6px 12px; border:1px solid #e6bb7c; border-radius:5px; background:#0b1528; color:white }
 .cw nav a:has(+ a) { margin-right:0 }
 .cw-reading .cw-place { overflow-wrap:anywhere }
-.cw-reading .cw-dialog p { max-height:30dvh; overflow:auto }
-.cw-controls:has(button:nth-child(3)) { flex-wrap:wrap }
-.cw-controls button { overflow-wrap:anywhere }
 .cw-name { max-width:86% }
-@media(max-height:540px) and (min-aspect-ratio:1/1) {
-  .cw-reading .cw-dialog:has(button:nth-child(3)) { padding-right:1.1em }
-  .cw-reading .cw-controls:has(button:nth-child(3)) { position:static; max-width:none; gap:.3em }
-  .cw-reading .cw-dialog p { max-height:20dvh }
-  .cw-reading .cw-stage { min-height:60px }
-}
 @media(max-width:940px) {
   .cw.ce { display:flex; flex-direction:column; padding:8px; gap:8px }
   .ce-header { gap:.4em }
@@ -86,7 +75,7 @@
   .ce-rows select:nth-child(3) { width:5.25em }
   .ce-portraits { grid-template-columns:repeat(auto-fit,minmax(72px,1fr)) }
 }
-@media(max-width:620px) {
+@media(max-width:620px) and (max-aspect-ratio:1/1) {
   .cw nav:has(a[href*="director"]) { gap:3px; justify-content:space-between }
   .cw nav:has(a[href*="director"]) :is(a,button) { margin:0; padding:.5em }
 }

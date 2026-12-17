@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+
+test("phone dialogue keeps its bounds through paging, choices and reactions", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/career?director=1");
+  const speech = "I’ve counted the boots and mended the shirts. Now you tell me who’s starting. ";
+  await page.getByLabel(/’s line/).fill(speech.repeat(3));
+  await page.getByRole("button", { name: /Add two replies/ }).click();
+  await page.getByRole("button", { name: /Playtest/ }).click();
+  const panel = page.locator(".cw-reading .cw-dialog");
+  const more = panel.getByRole("button", { name: /More/ });
+  await expect(more).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const bounds = await panel.boundingBox();
+  const answer = panel.getByRole("button", { name: "Tell me more" });
+  await expect(answer).toHaveCount(0);
+  await more.click();
+  await expect(answer).toBeVisible();
+  expect(await panel.boundingBox()).toEqual(bounds);
+  await answer.click();
+  await expect(panel).toContainText("Keep your voice down");
+  expect(await panel.boundingBox()).toEqual(bounds);
+  const back = panel.getByRole("button", { name: /Back/ });
+  await back.click();
+  await expect(answer).toBeVisible();
+  await back.click();
+  await expect(more).toBeVisible();
+  expect(await panel.boundingBox()).toEqual(bounds);
+});
