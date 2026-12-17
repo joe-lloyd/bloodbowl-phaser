@@ -19,7 +19,7 @@ import {
 } from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
 import {
-  BARGE_CONTACT_MS, BARGE_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress,
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
 } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
@@ -517,8 +517,13 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     });
   }
 
+  private pushBody(clip: "barge" | "stagger"): PushBody {
+    const posed = this.layers[0]?.texture.has(frameName(clip, this.facing, 0)) ?? false;
+    return { art: modelArt(this.model), facing: this.facing, posed };
+  }
+
   public canStagger(): boolean {
-    return this.layers[0]?.texture.has(frameName("stagger", this.facing, 0)) ?? false;
+    return this.pushBody("stagger").posed || this.hasAnimation("fall");
   }
 
   public awaitShove(): void {
@@ -536,11 +541,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     const home = { x: this.x, y: this.y };
     const reach = { x: target.x - home.x, y: target.y - home.y };
     this.facing = facingForStep(reach.x, reach.y) ?? this.facing;
-    const facing = this.facing;
+    const body = this.pushBody("barge");
     const length = reach.x * reach.x + reach.y * reach.y;
-    if (this.isDown() || this.dugoutPose || length === 0 || !this.layers[0]?.texture.has(frameName("barge", facing, 0))) {
-      return Promise.resolve();
-    }
+    const able = body.posed || this.hasAnimation("block");
+    if (this.isDown() || this.dugoutPose || length === 0 || !able) return Promise.resolve();
     this.play("idle");
     this.fadeAfterBarge = this.figure.alpha < 1;
     this.figure.setAlpha(1);
@@ -556,7 +560,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
           const following = carried > 0;
           const offset = following ? Math.max(0, lunge) : lunge;
           this.figure.setPosition(reach.x * offset, reach.y * offset);
-          this.heldFrame = following && offset === 0 ? null : bargeFrame(facing, elapsed);
+          this.heldFrame = following && offset === 0 ? null : bargeFrame(body, elapsed);
           if (elapsed < BARGE_CONTACT_MS) return;
           resolve();
         },
@@ -579,8 +583,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
       this.play("idle");
     }
-    const facing = this.facing;
-    const frames = modelArt(this.model).animations.fall;
+    const body = this.pushBody("stagger");
+    const frames = body.art.animations.fall;
     const duration = felled ? KNOCK_MS : STAGGER_MS;
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
@@ -591,8 +595,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
           const elapsed = tween.getValue() ?? 0;
           const t = staggerProgress(elapsed / STAGGER_MS);
           this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
-          if (felled) this.heldFrame = knockFrame(facing, elapsed, frames);
-          else if (!lying) this.heldFrame = staggerFrame(facing, elapsed);
+          if (felled) this.heldFrame = knockFrame(body.facing, elapsed, frames);
+          else if (!lying) this.heldFrame = staggerFrame(body, elapsed);
         },
         onComplete: () => {
           this.setPosition(to.x, to.y);

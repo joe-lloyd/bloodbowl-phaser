@@ -1,4 +1,10 @@
-import { frameName, type Facing } from "./playerArt";
+import { frameName, type Facing, type ModelArt } from "./playerArt";
+
+export interface PushBody {
+  art: ModelArt;
+  facing: Facing;
+  posed: boolean;
+}
 
 export const BARGE_MS = 520;
 export const BARGE_CONTACT_MS = 290;
@@ -8,6 +14,7 @@ export const CHAIN_PUSH_DELAY_MS = BARGE_CONTACT_MS + 130;
 
 const KNOCK_LAND_MS = 340;
 const KNOCK_LANDED = 0.4;
+const RECOIL = 0.2;
 
 const BARGE_REACH = 0.42;
 const WIND_UP_MS = 150;
@@ -19,8 +26,10 @@ function frameAt(starts: readonly number[], elapsed: number): number {
   return Math.max(0, starts.filter((at) => elapsed >= at).length - 1);
 }
 
-export function bargeFrame(facing: Facing, elapsed: number): string {
-  return frameName("barge", facing, frameAt(BARGE_FRAMES, elapsed));
+export function bargeFrame(body: PushBody, elapsed: number): string {
+  if (body.posed) return frameName("barge", body.facing, frameAt(BARGE_FRAMES, elapsed));
+  const last = body.art.animations.block - 1;
+  return frameName("block", body.facing, Math.round((last * Math.min(elapsed, BARGE_MS)) / BARGE_MS));
 }
 
 export function bargeReach(elapsed: number): number {
@@ -34,8 +43,10 @@ export function bargeReach(elapsed: number): number {
   return BARGE_REACH * (1 - back * back * (3 - 2 * back));
 }
 
-export function staggerFrame(facing: Facing, elapsed: number): string {
-  return frameName("stagger", facing, frameAt(STAGGER_FRAMES, elapsed));
+export function staggerFrame(body: PushBody, elapsed: number): string {
+  if (body.posed) return frameName("stagger", body.facing, frameAt(STAGGER_FRAMES, elapsed));
+  const reel = Math.sin(Math.PI * Math.min(1, elapsed / STAGGER_MS));
+  return frameName("fall", body.facing, Math.round(RECOIL * (body.art.animations.fall - 1) * reel));
 }
 
 export function knockFrame(facing: Facing, elapsed: number, frames: number): string {
