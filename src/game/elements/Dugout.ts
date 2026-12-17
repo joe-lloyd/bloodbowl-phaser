@@ -18,6 +18,8 @@ import {
 
 const DUGOUT_SLOT_MOVE_MS = 320;
 
+type Departure = BoardPoint & { lying?: Facing };
+
 const BOX_SQUARES: Record<Exclude<PlayerBox, "pitch">, DugoutBox> = {
   reserves: "reserves",
   ko: "ko",
@@ -45,7 +47,7 @@ export class Dugout {
 
   private arrivals = new Map<
     string,
-    { from: Promise<BoardPoint>; exit: PitchExit }
+    { from: Promise<Departure>; exit: PitchExit }
   >();
 
   private inTransit = new Map<string, Transit>();
@@ -112,7 +114,7 @@ export class Dugout {
 
   public arriveFrom(
     playerId: string,
-    from: Promise<BoardPoint>,
+    from: Promise<Departure>,
     exit: PitchExit
   ): void {
     this.arrivals.set(playerId, { from, exit });
@@ -165,7 +167,7 @@ export class Dugout {
     placement: {
       at: { x: number; y: number };
       box: keyof typeof BOX_SQUARES;
-      arrival: { from: Promise<BoardPoint>; exit: PitchExit };
+      arrival: { from: Promise<Departure>; exit: PitchExit };
     }
   ): void {
     const { at, box, arrival } = placement;
@@ -179,7 +181,8 @@ export class Dugout {
     void arrival.from.then((from) => {
       if (this.destroyed || transit.abort.signal.aborted) return;
       patient.setPosition(from.x, from.y);
-      patient.setDugoutPose(arrival.exit === "walk" ? "standing" : "lying", true);
+      if (from.lying) patient.setFacing(from.lying);
+      patient.setDugoutPose(arrival.exit === "walk" ? "standing" : "lying", !from.lying);
       patient.setVisible(true);
       this.leavePitch({ player, patient, transit }, { from, at, exit: arrival.exit });
     });
@@ -204,6 +207,7 @@ export class Dugout {
       }).then(() => {
         if (this.destroyed || this.inTransit.get(player.id) !== transit) return;
         this.inTransit.delete(player.id);
+        patient.setFacing(this.facing);
         this.refresh();
       });
     };

@@ -18,6 +18,9 @@ import {
   CONTACT_MS, SWING_MS, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, type DodgeMotion,
 } from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
+import {
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
+} from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
 import { appearanceOf } from "../names/playerIdentity";
@@ -79,6 +82,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   private dugoutPose: "standing" | "lying" | null = null;
 
   private stillIdle = prefersReducedMotion();
+  private shoved = false;
+  private felled = false;
+  private fadeAfterBarge: boolean | null = null;
 
   constructor(options: {
     scene: Phaser.Scene;
@@ -257,6 +263,22 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.facing = facing;
   }
 
+  public takeOff(): Facing | undefined {
+    const lying = this.anim === "fall" ? this.facing : undefined;
+    this.shoved = false;
+    this.felled = false;
+    this.setVisible(false);
+    return lying;
+  }
+
+  private awaitsStretcher(): boolean {
+    return this.felled && playerBoxOf(this.player) !== "pitch";
+  }
+
+  public override setVisible(visible: boolean): this {
+    return super.setVisible(visible || this.shoved || this.awaitsStretcher());
+  }
+
   public getFacing(): Facing {
     return this.facing;
   }
@@ -330,7 +352,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       this.showDugoutPose(this.dugoutPose, animate);
       return;
     }
+    if (this.shoved || this.awaitsStretcher()) return;
 
+    this.felled = false;
     this.setVisible(playerBoxOf(this.player) === "pitch");
     if (this.isDown()) {
       if (this.anim !== "fall") this.play("fall", animate);
@@ -380,6 +404,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   private refreshTeamTurnBorder(): void {
+    if (this.shoved) return;
     if (this.player.status === "Stunned") {
       this.rings.teamTurnBorder.setStrokeStyle(3, 0xffa500, 0.9);
     } else if (this.player.status === "Prone") {
@@ -394,11 +419,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   }
 
   public setActivated(activated: boolean): void {
-    if (activated) {
-      this.figure.setAlpha(0.55);
-    } else {
-      this.updateStatus();
-    }
+    if (!activated) this.updateStatus();
+    if (this.fadeAfterBarge === null) {
+      if (activated) this.figure.setAlpha(0.55);
+    } else this.fadeAfterBarge = activated;
   }
 
   public setCarryingBall(carrying: boolean): void {
@@ -497,6 +521,98 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
         tweens,
         onComplete: () => {
           if (!this.isDown()) this.play("idle");
+          resolve();
+        },
+      });
+    });
+  }
+
+  private pushBody(clip: "barge" | "stagger"): PushBody {
+    const posed = this.layers[0]?.texture.has(frameName(clip, this.facing, 0)) ?? false;
+    return { art: modelArt(this.model), facing: this.facing, posed };
+  }
+
+  public canStagger(): boolean {
+    return this.pushBody("stagger").posed || this.hasAnimation("fall");
+  }
+
+  public awaitShove(): void {
+    this.shoved = true;
+  }
+
+  private landShove(): void {
+    this.shoved = false;
+    this.heldFrame = null;
+    this.felled = this.visible && playerBoxOf(this.player) !== "pitch";
+    if (this.felled) this.play("fall", false);
+    else this.updateStatus();
+  }
+
+  public barge(target: { x: number; y: number }): Promise<void> {
+    const home = { x: this.x, y: this.y };
+    const reach = { x: target.x - home.x, y: target.y - home.y };
+    this.facing = facingForStep(reach.x, reach.y) ?? this.facing;
+    const body = this.pushBody("barge");
+    const length = reach.x * reach.x + reach.y * reach.y;
+    const able = body.posed || this.hasAnimation("block");
+    if (this.isDown() || this.dugoutPose || length === 0 || !able) return Promise.resolve();
+    this.play("idle");
+    this.fadeAfterBarge = this.figure.alpha < 1;
+    this.figure.setAlpha(1);
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: BARGE_MS,
+        duration: BARGE_MS,
+        onUpdate: (tween) => {
+          const elapsed = tween.getValue() ?? 0;
+          const carried = ((this.x - home.x) * reach.x + (this.y - home.y) * reach.y) / length;
+          const lunge = bargeReach(elapsed) - carried;
+          const following = carried > 0;
+          const offset = following ? Math.max(0, lunge) : lunge;
+          this.figure.setPosition(reach.x * offset, reach.y * offset);
+          this.heldFrame = following && offset === 0 ? null : bargeFrame(body, elapsed);
+          if (elapsed < BARGE_CONTACT_MS) return;
+          resolve();
+        },
+        onComplete: () => {
+          this.figure.setPosition(0, 0);
+          this.heldFrame = null;
+          if (this.fadeAfterBarge) this.figure.setAlpha(0.55);
+          this.fadeAfterBarge = null;
+          resolve();
+        },
+      });
+    });
+  }
+
+  public animateStagger(to: { x: number; y: number }): Promise<void> {
+    const from = { x: this.x, y: this.y };
+    const lying = this.anim === "fall";
+    const felled = !lying && (this.isDown() || playerBoxOf(this.player) !== "pitch");
+    if (!lying) {
+      this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
+      this.play("idle");
+    }
+    const body = this.pushBody("stagger");
+    const frames = body.art.animations.fall;
+    const duration = felled ? KNOCK_MS : STAGGER_MS;
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: duration,
+        duration,
+        onUpdate: (tween) => {
+          const elapsed = tween.getValue() ?? 0;
+          const t = staggerProgress(elapsed / STAGGER_MS);
+          this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
+          if (felled) this.heldFrame = knockFrame(body.facing, elapsed, frames);
+          else if (!lying) this.heldFrame = staggerFrame(body, elapsed);
+        },
+        onComplete: () => {
+          this.setPosition(to.x, to.y);
+          if (felled) this.play("fall", false);
+          this.landShove();
           resolve();
         },
       });

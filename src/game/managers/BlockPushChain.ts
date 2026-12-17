@@ -487,6 +487,7 @@ export abstract class BlockPushChain extends BlockActivation {
       const isOriginalDefender = i === 0;
       this.landLink(link, player, landing, {
         falls: isOriginalDefender && knockDownDefender,
+        blocked: isOriginalDefender,
         ...(isOriginalDefender && offered && {
               followUpData: {
                 attackerId: chain.attackerId,
@@ -504,9 +505,11 @@ export abstract class BlockPushChain extends BlockActivation {
     landing: ChainLanding,
     {
       falls,
+      blocked,
       followUpData,
     }: {
       falls: boolean;
+      blocked: boolean;
       followUpData?: { attackerId: string; targetSquare: Square };
     }
   ): void {
@@ -529,6 +532,7 @@ export abstract class BlockPushChain extends BlockActivation {
       path: [link.from, to],
       ...(carriedBall && { ballFrom: link.from, ballPath: [link.from, to] }),
       ballJoinStep: 0,
+      pushed: { by: landing.pushedBy, blocked },
       ...(followUpData && { followUpData }),
       ...this.awaitingFollowUp(),
     });

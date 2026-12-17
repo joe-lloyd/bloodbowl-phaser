@@ -1,5 +1,5 @@
 import type { Player } from "../../types/Player";
-import type { DODGE_CLIPS } from "../../boundary/layeredArt";
+import type { DODGE_CLIPS, PUSH_CLIPS } from "../../boundary/layeredArt";
 import type Phaser from "phaser";
 import manifest from "./spriteManifest.json";
 import { ISO } from "../elements/GridUtils";
@@ -64,7 +64,9 @@ export function textureKey(model: string, layer: Layer): string {
   return `player:${model}:${layer}`;
 }
 
-export function frameName(anim: Animation | MedicClip | keyof typeof DODGE_CLIPS, facing: Facing, index: number) {
+type ExtraClip = keyof typeof DODGE_CLIPS | keyof typeof PUSH_CLIPS;
+
+export function frameName(anim: Animation | MedicClip | ExtraClip, facing: Facing, index: number) {
   return `${anim}/${facing}/${String(index)}`;
 }
 

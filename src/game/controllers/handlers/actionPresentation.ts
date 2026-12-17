@@ -7,6 +7,7 @@ import { prefersReducedMotion } from "../../presentation/motion";
 import { DiceWatch } from "../../presentation/diceWatch";
 import { FollowUpAnswer } from "../../presentation/followUpAnswer";
 import { jumpStyleOf, type JumpStyle } from "../../presentation/jumpMotion";
+import { CHAIN_PUSH_DELAY_MS } from "../../presentation/pushMotion";
 
 export function facingDirection(dx: number): number {
   const direction = Math.sign(dx);
@@ -33,6 +34,7 @@ export class ActionPresentation {
   private readonly dice: DiceWatch;
   private readonly followUp: FollowUpAnswer;
   private readonly disposeHandlers: () => void;
+  private readonly barged = new Set<string>();
 
   constructor(scene: ActionScene, eventBus: IEventBus) {
     this.scene = scene;
@@ -96,6 +98,37 @@ export class ActionPresentation {
     };
   }
 
+  private pause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.scene.tweens.addCounter({ from: 0, to: 1, duration: ms, onComplete: () => { resolve(); } });
+    });
+  }
+
+  private shove(data: MovedEvent, sprite: MovingSprite, played: Promise<void>): Promise<boolean> {
+    const { pushed } = data;
+    if (!pushed || prefersReducedMotion() || !sprite.canStagger()) return Promise.resolve(false);
+    sprite.awaitShove();
+    const cue = () => this.dice.landed().then(() => played);
+    const blocker = pushed.blocked ? this.scene.playerSprites.get(pushed.by) : undefined;
+    if (!blocker) return cue().then(() => this.pause(CHAIN_PUSH_DELAY_MS)).then(() => true);
+    const target = this.scene.pitch.getPixelPosition(data.from.x, data.from.y);
+    const contact = blocker.motion.then(cue).then(() => blocker.barge(target));
+    blocker.motion = contact;
+    this.barged.add(pushed.by);
+    return contact.then(() => {
+      this.barged.delete(pushed.by);
+      return true;
+    });
+  }
+
+  private pixelPath(data: MovedEvent, barged: boolean): { x: number; y: number }[] {
+    const path = data.path ?? [];
+    const first = path[0];
+    const standing = first && first.x === data.from.x && first.y === data.from.y;
+    const steps = barged && standing && path.length > 1 ? path.slice(1) : path;
+    return steps.map((step) => this.scene.pitch.getPixelPosition(step.x, step.y));
+  }
+
   private moveBall(data: MovedEvent, style: JumpStyle | null, dodge: DodgeMotion | undefined): void {
     const { ballFrom, ballPath } = data;
     const to = ballPath?.at(-1);
@@ -124,19 +157,20 @@ export class ActionPresentation {
       });
       return;
     }
-    const pixelPath = data.path.map((step) =>
-      this.scene.pitch.getPixelPosition(step.x, step.y)
-    );
+    const barged = this.barged.delete(data.playerId);
+    const pixelPath = this.pixelPath(data, barged);
+    const shoved = this.shove(data, sprite, played);
     const moved = sprite.queueMove();
     sprite.motion = sprite.motion
-      .then(() => this.dice.landed())
+      .then(() => (barged ? undefined : this.dice.landed()))
       .then(() => played)
-      .then(async () => {
+      .then(() => shoved)
+      .then(async (stagger) => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         const dodge = this.startDodge(data, sprite);
         this.moveBall(data, style, dodge);
         if (data.thrown) this.scene.pitch.markBallLanding(data.to);
-        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style, dodge }).finally(moved);
+        await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style, dodge, stagger }).finally(moved);
         if (dodge) this.scene.pitch.setPathBehindPlayers(false);
         if (data.thrown) this.scene.pitch.clearBallLanding(true);
         this.scene.refreshDugouts();
@@ -205,8 +239,10 @@ export class ActionPresentation {
 function moveSprite(
   sprite: MovingSprite,
   path: { x: number; y: number }[],
-  kind: { thrown: boolean; style: JumpStyle | null; dodge: DodgeMotion | undefined }
+  kind: { thrown: boolean; style: JumpStyle | null; dodge: DodgeMotion | undefined; stagger: boolean }
 ): Promise<void> {
+  const to = path.at(-1);
+  if (kind.stagger && to) return sprite.animateStagger(to);
   if (kind.thrown) return sprite.animateThrow(path);
   if (kind.style) return sprite.animateJump(path, kind.style);
   return sprite.animateMovement(path, kind.dodge);

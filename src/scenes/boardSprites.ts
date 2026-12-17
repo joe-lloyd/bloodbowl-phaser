@@ -277,9 +277,9 @@ function leavePitch(
   change: LocationChange
 ): void {
   const takeOff = () => {
+    const lying = sprite.takeOff();
     sprite.setCarryingBall(false);
-    sprite.setVisible(false);
-    return { x: sprite.x, y: sprite.y };
+    return { x: sprite.x, y: sprite.y, ...(lying && { lying }) };
   };
   const dugout = scene.dugouts.get(player.teamId);
   if (change.kind === "status" && sprite.visible && dugout) {
