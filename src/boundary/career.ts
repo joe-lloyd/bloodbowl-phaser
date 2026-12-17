@@ -21,6 +21,13 @@ const result = z.object({
   objective: z.object({ task: z.string(), met: z.boolean() }).optional(),
 });
 
+export const outings = ["Pip", "Wick", "Nell", "Brass", "Training", "Treatment", "Recruit"] as const;
+export type Outing = typeof outings[number];
+const week = z.object({
+  days: z.array(z.enum(outings)).max(6),
+  honest: z.boolean().optional(),
+});
+
 export const careerSchema = z.object({
   name: z.string().min(1),
   club: z.string().min(1),
@@ -28,11 +35,18 @@ export const careerSchema = z.object({
   gender: z.enum(["Male", "Female"]).optional(),
   talent: z.enum(talents),
   crew: z.enum([...Object.values(RosterName), ...SECRET_ROSTER_NAMES]),
+  week: week.optional(),
   results: z.array(result).max(finalWhistle),
 });
 
 export type Career = z.infer<typeof careerSchema>;
 export type Result = z.infer<typeof result>;
+
+export const storedCareer = z.union([careerSchema, z.object({ lowWard: careerSchema }).transform(data => data.lowWard)]);
+
+export function encodeCareer(run: Career) {
+  return run.week ? { lowWard: run } : run;
+}
 
 export function activeKey(uid: string | null) {
   return uid ? "low-ward-active-" + uid : "low-ward-act-1";
@@ -41,7 +55,7 @@ export function activeKey(uid: string | null) {
 export function loadCareer(uid: string | null): Career | null {
   try {
     const raw = browserStorage()?.getItem(activeKey(uid));
-    return raw ? careerSchema.parse(JSON.parse(raw)) : null;
+    return raw ? storedCareer.parse(JSON.parse(raw)) : null;
   } catch {
     return null;
   }

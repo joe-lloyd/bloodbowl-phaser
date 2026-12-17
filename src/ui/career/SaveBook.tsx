@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Career } from "../../boundary/career";
 import { fallen, openBook, type CareerSave } from "../../boundary/careerBook";
+import { days, fatal } from "./week";
 import { chapter } from "./story";
 import { heroLook } from "./hero";
 import { Backdrop } from "./Stage";
@@ -13,7 +14,9 @@ interface Menu {
 }
 
 function description(run: Career) {
-  return fallen(run) ? "Game over" : chapter(run).title;
+  if (fallen(run) || fatal(run)) return "Game over";
+  if (run.week && run.results.length > 0 && run.results.length < 7) return "Low Ward · " + (days[run.week.days.length] ?? "");
+  return chapter(run).title;
 }
 
 export function Memorial({ run, load, create, browse }: Menu & { run: Career; browse: () => void }) {

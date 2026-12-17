@@ -3,11 +3,12 @@ import { directions } from "./performance";
 import type { Cue, Pose } from "../../boundary/direction";
 import { ending, options, road } from "./roadStory";
 import { fixtureFor, tourPlan, type TourFixture } from "./tour";
+import { lostRecruit } from "./week";
 import { entry } from "./squad";
 
 type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string | undefined, replies?: Cue["answers"]];
 
-function exchange(place: number, cast: number[], ...lines: Line[]) {
+export function exchange(place: number, cast: number[], ...lines: Line[]) {
   return lines.map(([speaker, text, poses = {}, alias, replies]) => ({
     place, cast, speaker, text, ...directions(poses), alias, replies,
     onStage: cast.filter(person => poses[person] !== "off"),
@@ -74,20 +75,22 @@ function trial(run: Career): Scene {
     title: "1 · The trial",
     words: [
       ...exchange(5, [me, alf],
-        [alf, "One place left at Crown, and Venn’s got me picking your name off the shirt."],
-        [me, "Alf, it’s my last trial. I’ve still got two turns.", { [me]: "lean" }],
-        [alf, "I know. Takes me three to get the stitching out.", { [alf]: "nod" }],
+        [alf, run.week ? "Twelve crowns for a trial? That’s the rent tin, that is. Do Ash and Minn know?" : "One place left at Crown, and Venn’s got me picking your name off the shirt."],
+        [me, run.week ? "I told them it’s a sure thing. Two turns. I only need two turns." : "Alf, it’s my last trial. I’ve still got two turns.", { [me]: "lean" }],
+        [alf, run.week ? "Venn’s already counting your coins. Go on. I’ll leave your name on for now." : "I know. Takes me three to get the stitching out.", { [alf]: "nod" }],
       ),
       ...exchange(0, [me, kit, venn],
-        [venn, run.name + "! Six years on the bench and you still come out last.", { [kit]: "off", [venn]: "lean" }],
+        [venn, run.name + (run.week ? "! Twelve crowns, exact. Six years on the bench and you still pay full price." : "! Six years on the bench and you still come out last."), { [kit]: "off", [venn]: "lean" }],
         [me, past[run.origin], { [kit]: "off" }],
-        [kit, "Dad says if I score today I get a place. Mum’s had a cake made.", { [kit]: "hop" }, undefined,
+        run.week ? [kit, "Set me up today? Just one touchdown Dad didn’t buy. Mum’s had a cake made.", { [kit]: "hop" }, undefined,
+          options(["What flavour?", "Lemon. Mum iced my name on it yesterday. Dad said to keep that bit quiet."], ["There’s only one place.", "I know. It’s been mine since yesterday. Sorry."])]
+          : [kit, "Dad says if I score today I get a place. Mum’s had a cake made.", { [kit]: "hop" }, undefined,
           options(["What flavour?", "Lemon. She puts a whole one in. Skin and everything."], ["There’s only one place.", "Oh. I thought they’d told you."])],
-        [me, "I’ve waited six years for a slice of that cake.", { [me]: "sink" }],
+        [me, run.week ? "So my rent bought your cake." : "I’ve waited six years for a slice of that cake.", { [me]: "sink" }],
         [venn, "Number one! Ball’s yours. Get it to my boy on the wing. That’s an order.", { [venn]: "lean", [kit]: "nod" }],
       ),
     ],
-    task: "Two turns to score. You’re #1. If Kit (#2) scores, he owes you a favour.",
+    task: run.week ? "Two turns. You’re #1. Get Kit (#2) across for a Sunday re-roll." : "Two turns to score. You’re #1. If Kit (#2) scores, he owes you a favour.",
     answers: ["Take the field"],
   };
 }
@@ -230,6 +233,7 @@ function breakTime(run: Career): Scene {
 }
 
 function qualifier(run: Career, game: TourFixture): Scene {
+  const guide = lostRecruit(run, 7) ? minn : nell;
   const { margin, score } = tally(run.results, 5);
   const { task, answers } = tourPlan(run, game);
   let destination = "A play-in at the docks. Could’ve gone worse.";
@@ -241,14 +245,21 @@ function qualifier(run: Career, game: TourFixture): Scene {
       ...exchange(3, [ref, kit, me],
         [ref, run.club + " against Crown Academy. " + score + ". And yes, I have counted twice.", { [kit]: "off" }],
         [me, "You know, I really did want that cake.", { [me]: "sink" }],
-        [kit, "You should come round Sunday. Mum kept a slice for you.", { [ref]: "off", [kit]: "nod" }],
+        [kit, run.week ? "Dad said to cut you a slice. Thin, mind. He’s had an expensive week." : "You should come round Sunday. Mum kept a slice for you.", { [ref]: "off", [kit]: "nod" }],
       ),
-      ...exchange(7, [me, alf, nell],
-        [nell, destination, { [alf]: "off" }],
+      ...(run.week ? exchange(1, [me, ash, minn],
+        [minn, "Seven at kick-off. The clerk paid us. They made Venn count out his losing bet in front of the whole pub."],
+        [ash, "We took a vote. Every time someone hit the dirt you stopped and counted us back in. We want you coaching.", { [ash]: "quiet" }],
+        [me, "Six votes. Who put the seventh one in?"],
+        [minn, "That’s your handwriting. You wrote it on the rent tin."],
+        [ash, "I’ll take your shirt. Rook can have mine. You get the whistle.", { [ash]: "fired" }],
+      ) : []),
+      ...exchange(7, [me, alf, guide],
+        [guide, destination, { [alf]: "off" }],
         [alf, run.results.some(r => r.dead.length > 0) ? "Here’s your coat. Stitched the names of the ones we lost on the inside." : "Here’s your coat. Seven little flowers in the lining. Nell’s idea."],
         [alf, "Want me to put your name on the back?", { [alf]: "lean" }],
         [me, "Leave it. Just put ‘Coach’.", { [me]: "nod" }],
-        [nell, "Coach " + run.name + ". Fancy a game?", { [nell]: "lean" }],
+        [guide, "Coach " + run.name + ". Fancy a game?", { [guide]: "lean" }],
         [alf, "First qualifier against the " + game.opponent + ". Every club gets a place on the winter tour. A win buys us a re-roll."],
         [me, "Tell Ash to draw up a play of her own. We’ll take both to the line."],
       ),

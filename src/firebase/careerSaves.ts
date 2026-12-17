@@ -1,5 +1,6 @@
 import { collection, doc, getDocsFromServer, limit, orderBy, query, setDoc } from "firebase/firestore";
 import { readSave, type CareerSave } from "../boundary/careerBook";
+import { encodeCareer } from "../boundary/career";
 import { firebaseDocument } from "../boundary/firebaseJson";
 import { getDb } from "./config";
 
@@ -17,5 +18,5 @@ export async function fetchCareers(uid: string) {
 
 export function uploadCareer(uid: string, entry: CareerSave) {
   const field = entry.title ? "careerManual" : "careerAuto";
-  return setDoc(doc(library(uid), "career-" + entry.id), firebaseDocument({ id: entry.id, title: entry.title, time: entry.time, run: entry.run, [field]: entry.time }));
+  return setDoc(doc(library(uid), "career-" + entry.id), firebaseDocument({ id: entry.id, title: entry.title, time: entry.time, run: encodeCareer(entry.run), [field]: entry.time }));
 }

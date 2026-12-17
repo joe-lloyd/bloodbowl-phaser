@@ -1,6 +1,7 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { fixtureFor } from "./tour";
+import { matchShirts, weekOf, type Stop } from "./week";
 import { heroLook } from "./hero";
 import { createPlayer, type Player, PositionKeyWord } from "../../types/Player";
 import { createTeam, type Team, RosterName as R } from "../../types/Team";
@@ -42,13 +43,23 @@ function sign(team: Team, pick: Signing, number: number) {
   team.players.push(player);
 }
 
-function starters(run: Career, choice: number): Signing[] {
-  const { results, crew } = run;
-  const hero: Signing = [run.name, heroes[run.origin], undefined, {
+function triallist(run: Career): Signing {
+  return [run.name, heroes[run.origin], undefined, {
     appearance: { body: heroLook(run).body },
     ...(run.origin === "Chaos cultist" && { artPosition: "Chaos Chosen" }),
   }];
-  if (results.length === 0) return [hero, kit, ["Brass", R.HUMAN]];
+}
+
+const brass: Signing = ["Brass", R.HUMAN];
+function starters(run: Career, choice: number): Signing[] {
+  if (run.week && run.results.length >= 7) return [journeyman, brass, ["Rook", run.crew], pip, wick, rookie, nell];
+  return originalStarters(run, choice);
+}
+
+function originalStarters(run: Career, choice: number): Signing[] {
+  const { results, crew } = run;
+  const hero = triallist(run);
+  if (results.length === 0) return [hero, kit, brass];
   const big = (results[1]?.choice ?? choice) === 1;
   const retired = results.length >= 6 || (results.length === 5 && choice === 1);
   return [retired ? journeyman : hero, ["Bell", crew], ["Rook", crew],
@@ -57,14 +68,15 @@ function starters(run: Career, choice: number): Signing[] {
 
 function captain(run: Career): Signing {
   const last = run.results.at(-1);
+  const shirt = run.week && run.results.length === 7 ? 3 : 1;
   const played = run.results.length >= 7 || last?.choice === 1;
-  return played && last?.hurt.includes(1) && !last.standIns?.includes(1)
+  return played && last?.hurt.includes(shirt) && !last.standIns?.includes(shirt)
     ? ["Stand-in 1", run.crew, undefined, { playerKind: "journeyman" }] : journeyman;
 }
 
 function replace(run: Career, pick: Signing, number: number): Signing {
   if (pick === journeyman) return captain(run);
-  const history = number === 1 ? run.results : run.results.slice(1);
+  const history = run.results.slice(run.week && number === 3 ? 7 : Number(number !== 1));
   const regular = history.filter(r => !r.standIns?.includes(number));
   const deaths = regular.flatMap((r) => r.dead).filter((d) => d.number === number);
   const last = history.at(-1);
@@ -93,5 +105,20 @@ export function squads(run: Career, choice: number) {
   const picks = starters(run, choice);
   for (let i = 1; i <= size; i++) sign(home, replace(run, entry(picks, i - 1), i), i);
   for (let i = 1; i <= size + Number(index === 2); i++) sign(away, opponent(index, i, roster), i);
+  return [home, away] as const;
+}
+
+export function outingSquads(run: Career, stop: Stop, index: number) {
+  const week = weekOf(run);
+  const picks = [triallist(run), brass, journeyman, pip, wick, rookie, nell];
+  const home = createTeam(run.club, run.crew, { primary: 0x008986, secondary: 0xffc15c }, 0);
+  for (const n of matchShirts(week, stop)) {
+    const pick: Signing = week.locals.has(n) ? ["Local " + String(n), run.crew] : entry(picks, n - 1);
+    sign(home, pick, n);
+  }
+  const roster = entry(visitors, index);
+  const away = createTeam(entry(names, index), roster, { primary: 0xb32042, secondary: 0xffe6be }, 0);
+  const size = stop === "Crown" ? 7 : week.signed.length + 1;
+  for (let n = 1; n <= size; n++) sign(away, opponent(index, n, roster), n);
   return [home, away] as const;
 }
