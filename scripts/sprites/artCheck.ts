@@ -7,6 +7,7 @@ import { decompress } from "fzstd";
 import {
   classicPalette,
   DODGE_CLIPS,
+  PUSH_CLIPS,
   LAYER_FILE,
   parseLayeredModels,
   portraitFrames,
@@ -143,12 +144,12 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
 
 function checkDodge(dir: string, base: LayerData): string[] {
   const packed = load(path.join(dir, `dodge${LAYER_FILE}`));
-  const names = Object.entries(DODGE_CLIPS).flatMap(([clip, count]) =>
+  const names = Object.entries({ ...DODGE_CLIPS, ...PUSH_CLIPS }).flatMap(([clip, count]) =>
     manifest.directions.flatMap((facing) => Array.from({ length: count }, (_, i) => `${clip}/${facing}/${String(i)}`))
   );
   const frames = packed.layer.frames;
   if (Object.keys(frames).length !== names.length || names.some((name) => !frames[name])) {
-    return [`${packed.file}: expected all dodge, swing and spill frames in each facing`];
+    return [`${packed.file}: expected all dodge, swing, spill, barge and stagger frames in each facing`];
   }
   return smoothPixels(packed, base.palette?.colors.length);
 }

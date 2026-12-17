@@ -17,7 +17,7 @@ Each smooth body has six files in `public/sprites/bloodbowl/<model>/layered/<bod
 | File | Frames | Used by |
 | --- | --- | --- |
 | `base.layer` | 78 idle, 20 run, 16 block, 18 pass, 16 fall and 21 cheer frames per facing | The match |
-| `dodge.layer` | 6 dodge, 5 swing and 8 forward fall (`spill`) frames per facing | Matches with motion enabled |
+| `dodge.layer` | 6 dodge, 5 swing, 8 forward fall (`spill`), 6 barge and 6 stagger frames per facing | Matches with motion enabled |
 | `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
 | `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
 | `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |
@@ -30,6 +30,7 @@ and run `node "$D/dodge/export.cjs" human_lineman/m="$D/out/human-fit/0m"`
 from the game worktree. The exporter writes `dodge.layer` next to `base.layer`
 in that output folder. See the exporter's `HANDOFF.md` for new gallery rigs.
 Classic players use their existing run, block and fall frames for these moves.
+A push plays the barge on the blocker and the stagger on the pushed player.
 
 A smooth layer uses the same container as a classic one. The base header adds the
 player's own `palette` (up to 223 colours, then 16 tones for each kit

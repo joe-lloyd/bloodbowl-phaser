@@ -410,6 +410,126 @@ function ground(rig, pose, prone) {
   for (let k = 14; k < pose.length; k += 16) pose[k] += lift;
 }
 
+function aimBone(pose, base, { bone, parent, p }, [pitch, yaw], amount = 1) {
+  const frame = blendAxes(
+    basis.map((j) => col(base, bone, j)),
+    axes(pitch, 0, yaw),
+    amount
+  );
+  fit(pose, [bone], point(pose, parent, p), p, frame);
+}
+
+function poseArm(pose, base, arm, a) {
+  const { upper, forearm, hand, shoulder, elbow, wrist } = arm;
+  aimBone(pose, base, { bone: upper, parent: 1, p: shoulder }, a.upper);
+  aimBone(pose, base, { bone: forearm, parent: upper, p: elbow }, a.fore);
+  aimBone(pose, base, { bone: hand, parent: forearm, p: wrist }, a.fore);
+}
+
+function poseLeg({ pose, base, bodyRig }, side, [thigh, shin, foot = 0]) {
+  const i = bodyRig.legs[side],
+    hip = bodyRig.hips[side],
+    ankle = bodyRig.ankles[side];
+  const knee = mul(add(hip, ankle), 0.5);
+  const splay = Math.sign(hip[0]) * 8;
+  aimBone(pose, base, { bone: i, parent: 0, p: hip }, [thigh, splay]);
+  aimBone(pose, base, { bone: i + 1, parent: i, p: knee }, [shin, splay]);
+  aimBone(pose, base, { bone: i + 2, parent: i + 1, p: ankle }, [foot, splay]);
+}
+
+const MAX_LEAN = 56;
+
+function leanOf(pose, bodyRig) {
+  const [, y, z] = sub(point(pose, 1, bodyRig.neck), col(pose, 0, 3));
+  return (Math.atan2(-y, z) * 180) / Math.PI;
+}
+
+function spread(rig, pose, row) {
+  const {
+    mesh,
+    meta: { stride },
+  } = rig;
+  const out = [];
+  for (let k = 0; k < mesh.length; k += stride) {
+    let v = 0;
+    for (let n = 6; n < (stride === 14 ? 10 : 14); n += 2) {
+      const b = mesh[k + n] * 16 + row;
+      v += mesh[k + n + 1] * (pose[b + 12] + pose[b] * mesh[k] + pose[b + 4] * mesh[k + 1] + pose[b + 8] * mesh[k + 2]);
+    }
+    out.push(v);
+  }
+  return out.sort((a, b) => a - b);
+}
+
+function onOwnFeet(rig, bodyRig) {
+  if (!bodyRig.standard || leanOf(poseAt(rig, 98), bodyRig) > 60) return false;
+  const pose = poseAt(rig, 0);
+  const floor = spread(rig, pose, 2)[0];
+  const depth = spread(rig, pose, 1);
+  const reach = (share) => (depth[Math.floor(share * depth.length)] - pose[13]) / bodyRig.legLength;
+  const planted = bodyRig.legs.every((leg, side) => point(pose, leg + 1, bodyRig.ankles[side])[2] - floor < 0.5 * bodyRig.legLength);
+  return planted && reach(0.9) < 0.64 && reach(0.1) > -2;
+}
+
+function shove({ rig, bodyRig, posed }, s) {
+  const pose = poseAt(rig, s.from);
+  const { pitch, lean = 0, twist = 0, head = 0, arms = [], legs } = s;
+  if (!posed) {
+    rotate(pose, bodyRig.all, point(pose, 0, bodyRig.pivot), X, 0.6 * (pitch + lean));
+    return pose;
+  }
+  const base = pose.slice();
+  const room = Math.max(0, MAX_LEAN - leanOf(pose, bodyRig));
+  const held = pitch + lean > room ? room / (pitch + lean) : 1;
+  for (const [side, a] of arms.entries()) poseArm(pose, base, bodyRig.arms[side], a);
+  rotate(pose, [2], point(pose, 1, bodyRig.neck), X, head);
+  const p = col(pose, 0, 3);
+  rotate(pose, bodyRig.body, p, X, lean * held);
+  rotate(pose, bodyRig.body, p, unit(col(pose, 1, 2)), twist);
+  rotate(pose, [0, ...bodyRig.body], p, X, pitch * held);
+  const left = bodyRig.hips[0][0] < 0 ? 0 : 1;
+  poseLeg({ pose, base, bodyRig }, left, legs[0]);
+  poseLeg({ pose, base, bodyRig }, 1 - left, legs[1]);
+  retarget(pose, base, bodyRig.parents);
+  return pose;
+}
+
+const TUCK = { upper: [-50, -35], fore: [-120, -80] };
+const TRAIL = { upper: [40, -10], fore: [10, 0] };
+const REACH = [
+  { upper: [-60, -10], fore: [-75, 0] },
+  { upper: [-60, 10], fore: [-75, 0] },
+];
+const FLAIL = [
+  { upper: [-105, -65], fore: [-125, -45] },
+  { upper: [-95, 70], fore: [-140, 50] },
+];
+const BALANCE = [
+  { upper: [-55, -75], fore: [-40, -60] },
+  { upper: [-55, 75], fore: [-40, 60] },
+];
+const DRIVE = [TRAIL, TUCK];
+const STAND = [-15, 10];
+
+const shoves = {
+  barge: [
+    { from: 98, face: 104, pitch: 8, lean: 4, twist: -30, legs: [[-38, 30], [-10, 45]] },
+    { from: 98, face: 104, pitch: 14, lean: 6, twist: -5, head: -6, arms: DRIVE, legs: [[-55, 15], [20, 40, 25]] },
+    { from: 98, face: 110, pitch: 16, lean: 8, twist: 24, head: -10, arms: DRIVE, legs: [[5, 25], [-35, 70, 30]] },
+    { from: 98, face: 110, pitch: 18, lean: 8, twist: 44, head: -14, arms: DRIVE, legs: [[38, 52, 40], [-50, 10]] },
+    { from: 98, face: 110, pitch: 21, lean: 10, twist: 50, head: -14, arms: DRIVE, legs: [[42, 48, 40], [-58, 18]] },
+    { from: 98, face: 104, pitch: 10, lean: 4, twist: 18, head: -4, arms: DRIVE, legs: [[12, 35, 15], [-30, 12]] },
+  ],
+  stagger: [
+    { from: 206, face: 210, pitch: -10, lean: -8, head: 20, arms: REACH, legs: [STAND, STAND] },
+    { from: 206, face: 210, pitch: -18, lean: -10, head: 5, arms: FLAIL, legs: [[-30, -15], [25, 35, 15]] },
+    { from: 206, face: 212, pitch: -22, lean: -12, arms: FLAIL, legs: [[10, 60, 30], [5, 10]] },
+    { from: 206, face: 212, pitch: -14, lean: -6, arms: BALANCE, legs: [[28, 32, 10], [-28, -8]] },
+    { from: 206, face: 210, pitch: 6, lean: 6, arms: BALANCE, legs: [[-30, 25], [-30, 25]] },
+    { from: 206, face: 206, pitch: 0, legs: [STAND, STAND] },
+  ],
+};
+
 function dodgePoses(rig) {
   const bodyRig = mapSkeleton(rig),
     poses = [];
@@ -430,5 +550,7 @@ function dodgePoses(rig) {
     save("swing", pose, 98 + i);
   }
   for (let i = 0; i < 8; i++) save("spill", fall(rig, bodyRig, i), 226, -16 * ease(drops[i][0], 0, 220), i >= 5);
+  const body = { rig, bodyRig, posed: onOwnFeet(rig, bodyRig) };
+  for (const [clip, steps] of Object.entries(shoves)) for (const s of steps) save(clip, shove(body, s), s.face, 0, true);
   return poses;
 }
