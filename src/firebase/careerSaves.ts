@@ -8,12 +8,14 @@ function library(uid: string) {
 }
 
 export async function fetchCareers(uid: string) {
-  const results = await Promise.all(["careerManual", "careerAuto"].map(field =>
-    getDocsFromServer(query(library(uid), orderBy(field, "desc"), limit(20)))));
+  const saves = library(uid);
+  const manual = query(saves, orderBy("careerManual", "desc"));
+  const auto = query(saves, orderBy("careerAuto", "desc"), limit(20));
+  const results = await Promise.all([getDocsFromServer(manual), getDocsFromServer(auto)]);
   return results.flatMap(result => result.docs.flatMap(d => readSave(d.data()) ?? []));
 }
 
 export function uploadCareer(uid: string, entry: CareerSave) {
   const field = entry.title ? "careerManual" : "careerAuto";
-  return setDoc(doc(library(uid), "career-" + entry.id), firebaseDocument({ ...entry, [field]: entry.time }));
+  return setDoc(doc(library(uid), "career-" + entry.id), firebaseDocument({ id: entry.id, title: entry.title, time: entry.time, run: entry.run, [field]: entry.time }));
 }

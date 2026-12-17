@@ -31,11 +31,13 @@ export const careerSchema = z.object({
 export type Career = z.infer<typeof careerSchema>;
 export type Result = z.infer<typeof result>;
 
-const key = "low-ward-act-1";
+export function activeKey(uid: string | null) {
+  return uid ? "low-ward-active-" + uid : "low-ward-act-1";
+}
 
-export function loadCareer(): Career | null {
+export function loadCareer(uid: string | null): Career | null {
   try {
-    const raw = browserStorage()?.getItem(key);
+    const raw = browserStorage()?.getItem(activeKey(uid));
     return raw ? careerSchema.parse(JSON.parse(raw)) : null;
   } catch {
     return null;

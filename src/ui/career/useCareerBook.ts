@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Career } from "../../boundary/career";
-import { openBook, recent, snapshot, storeBook, type CareerBook } from "../../boundary/careerBook";
+import { openBook, recent, snapshot, cacheSaves, type CareerBook } from "../../boundary/careerBook";
 import { fetchCareers, uploadCareer } from "../../firebase/careerSaves";
+
+function refreshBook(book: CareerBook, disk: CareerBook) {
+  const ids = new Set(book.pending.map(s => s.id));
+  const pending = [...book.pending, ...disk.pending.filter(s => !ids.has(s.id))];
+  return { ...book, pending, history: recent([...book.history, ...disk.history]) };
+}
+
+function acknowledged(book: CareerBook, id: string) {
+  return { ...book, pending: book.pending.filter(slot => slot.id !== id) };
+}
 
 function useUploads(uid: string | null, update: (change: (b: CareerBook) => CareerBook) => void, pending: CareerBook["pending"]) {
   const first = pending[0];
@@ -18,7 +28,8 @@ function useUploads(uid: string | null, update: (change: (b: CareerBook) => Care
     void uploadCareer(uid, first).then(() => {
       if (!live) return;
       setFailed(false);
-      update(b => ({ ...b, pending: b.pending.slice(1) }));
+      cacheSaves(uid, [first], "confirmed");
+      update(b => acknowledged(b, first.id));
     }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
   }, [uid, first, update, retry]);
@@ -32,15 +43,12 @@ export function useCareerBook(uid: string | null) {
   const [request, refresh] = useState(0);
   const { failed, retryUpload } = useUploads(uid, update, book.pending);
   useEffect(() => {
-    const stored = storeBook(uid, book);
-    queueMicrotask(() => { warn(!stored); });
-  }, [uid, book]);
-  useEffect(() => {
     if (!uid) return;
     let live = true;
 
     void fetchCareers(uid).then(entries => {
       if (!live) return;
+      if (!cacheSaves(uid, entries, "confirmed")) warn(true);
       update(b => ({ ...b, history: recent([...b.history, ...entries]) }));
       setStatus("Account saves");
     }).catch(() => { if (live) setStatus("Account unavailable · showing device copies"); });
@@ -48,12 +56,15 @@ export function useCareerBook(uid: string | null) {
   }, [uid, request]);
   const save = useCallback((run: Career, title = "") => {
     const slot = snapshot(run, title);
+    warn(!cacheSaves(uid, [slot], "local"));
     update(b => ({
       active: run, history: recent([slot, ...b.history]),
       pending: uid ? [...b.pending, slot] : [],
     }));
   }, [uid]);
   const sync = () => {
+    const disk = openBook(uid);
+    update(b => refreshBook(b, disk));
     if (!uid) return;
     setStatus("Checking account…");
     if (failed) retryUpload();

@@ -82,7 +82,7 @@ export function SaveBook({ library, load, account, create, close }: Props) {
       </div>
       {guest && <button onClick={() => { load(guest); }}>Copy guest career to account · {guest.name} · {description(guest)}</button>}
       <ul>{slots.map(slot => <Slot key={slot.id} slot={slot} load={load} />)}</ul>
-      <small>{slots.length > 0 ? "Up to 20 recent saves per list." : "No saves in this list yet."}</small>
+      <small>{slots.length > 0 ? "All named saves and the 20 most recent autosaves." : "No saves in this list yet."}</small>
     </div>
   </section>;
 }
