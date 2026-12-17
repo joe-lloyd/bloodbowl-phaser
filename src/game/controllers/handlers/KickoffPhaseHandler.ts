@@ -116,8 +116,10 @@ export class KickoffPhaseHandler implements PhaseHandler {
     });
 
     this.register(GameEventNames.PlayerStatusChanged, (player) => {
-      this.scene.playerSprites.get(player.id)?.updateStatus();
-      if (!player.gridPosition) this.scene.refreshDugouts();
+      void (this.actions?.diceLanded() ?? Promise.resolve()).then(() => {
+        this.scene.playerSprites.get(player.id)?.updateStatus();
+        if (!player.gridPosition) this.scene.refreshDugouts();
+      });
     });
 
     this.register(

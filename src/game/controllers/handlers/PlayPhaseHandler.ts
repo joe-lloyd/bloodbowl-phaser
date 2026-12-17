@@ -283,8 +283,8 @@ export class PlayPhaseHandler implements PhaseHandler {
         this.scene.reconcilePlayerLocation(player.id, { kind: "status", settled });
         this.scene.reconcileBallVisual();
       };
-      if (sprite && player.gridPosition)
-        void this.actions?.afterStep(sprite).then(reconcile);
+      if (sprite && this.actions)
+        void this.actions.afterStep(sprite).then(reconcile);
       else reconcile();
     };
 

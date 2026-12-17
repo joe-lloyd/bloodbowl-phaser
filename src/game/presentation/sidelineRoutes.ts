@@ -1,4 +1,5 @@
 import { ISO } from "../elements/GridUtils";
+import { detour, segmentClear, type Terrain } from "./pitchDetour";
 
 export interface BoardPoint {
   x: number;
@@ -35,26 +36,46 @@ export interface SidelineExit {
   rows: number;
   project: BoardProjection;
   gateX?: number;
+  terrain?: Terrain;
 }
 
 const WALL_SIDE_LANE = 0.2;
+
+function straightCorners(
+  player: BoardPoint,
+  box: BoardPoint,
+  exit: SidelineExit
+): BoardPoint[] {
+  const home = box.y < 0;
+  const lane = home ? -0.5 : exit.rows + 0.5;
+  const outside = { x: box.x, y: lane };
+  if (exit.gateX === undefined) return [{ x: player.x, y: lane }, outside];
+  const inside = home ? WALL_SIDE_LANE : exit.rows - WALL_SIDE_LANE;
+  return [
+    { x: player.x, y: inside },
+    { x: exit.gateX, y: inside },
+    { x: exit.gateX, y: lane },
+    outside,
+  ];
+}
 
 function exitCorners(
   player: BoardPoint,
   box: BoardPoint,
   exit: SidelineExit
-): [number, number][] {
-  const home = box.y < 0;
-  const lane = home ? -0.5 : exit.rows + 0.5;
-  const outside: [number, number][] = [[box.x, lane]];
-  if (exit.gateX === undefined) return [[player.x, lane], ...outside];
-  const inside = home ? WALL_SIDE_LANE : exit.rows - WALL_SIDE_LANE;
-  return [
-    [player.x, inside],
-    [exit.gateX, inside],
-    [exit.gateX, lane],
-    ...outside,
-  ];
+): BoardPoint[] {
+  const corners = straightCorners(player, box, exit);
+  const { terrain } = exit;
+  const onPitch = corners.slice(0, -2);
+  const gate = onPitch.at(-1);
+  if (!terrain || !gate) return corners;
+  const clear = [player, ...onPitch].every((from, i, points) => {
+    const to = points[i + 1];
+    return !to || segmentClear(terrain, from, to);
+  });
+  if (clear) return corners;
+  const around = detour(terrain, player, gate);
+  return around ? [...around, ...corners.slice(-2)] : corners;
 }
 
 export function pitchExitRoute(
@@ -64,7 +85,7 @@ export function pitchExitRoute(
 ): BoardPoint[] {
   const player = worldToBoard(from, exit.project);
   const box = worldToBoard(to, exit.project);
-  const corners = exitCorners(player, box, exit).map(([x, y]) =>
+  const corners = exitCorners(player, box, exit).map(({ x, y }) =>
     exit.project(x, y)
   );
   return [from, ...corners, to].filter((point, i, points) => {
