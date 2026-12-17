@@ -32,7 +32,8 @@ export function pitchExitFor(player: Player): PitchExit {
 
 const CARRY = MEDIC.carry;
 const PICKUP_MS = 1000 * MEDIC.animations.pickup / MEDIC.fps.pickup;
-const MAX_LEG_MS = (4800 - PICKUP_MS) / 2;
+const MAX_LEG_MS = (7200 - PICKUP_MS) / 2;
+const CARRY_SPEED = CARRY.speed * 0.65;
 const PATIENT_LIFT = CARRY.track.at(-1)?.up ?? CARRY.bed;
 
 function carrierDepth(y: number, coffinOnly: boolean): number {
@@ -274,7 +275,7 @@ function placePatient(transport: CarrierTransport, pose: CarryPose): void {
 function carryPlayer(journey: PatientJourney, transport: CarrierTransport, path: CarrierLeg[]): Promise<void> {
   const { carrier, coffinOnly } = transport;
   const { prop, deck } = carrier;
-  const legMs = Math.min(MAX_LEG_MS, 1000 * (path.at(-1)?.end ?? 0) / CARRY.speed);
+  const legMs = Math.min(MAX_LEG_MS, 1000 * (path.at(-1)?.end ?? 0) / CARRY_SPEED);
   let current: CarrierLeg | undefined;
   const draw = (time: number) => {
     const pose = carryPose(path, legMs, time);

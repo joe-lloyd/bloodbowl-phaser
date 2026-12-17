@@ -409,7 +409,7 @@ export class GameScene extends Phaser.Scene {
       const bench = this.venue.benches[index];
       if (!bench) continue;
       const { squares, facing, gateX } = bench;
-      const dugout = new Dugout({ scene: this, team: team, kit: this.kitOf(team.id), squares: squares, toWorld: toWorld, facing: facing, exit: { rows: GameConfig.PITCH_HEIGHT, ...(gateX !== undefined && { gateX }) } }
+      const dugout = new Dugout({ scene: this, team: team, kit: this.kitOf(team.id), squares: squares, toWorld: toWorld, facing: facing, exit: { rows: GameConfig.PITCH_HEIGHT, terrain: activeLayout(), ...(gateX !== undefined && { gateX }) } }
       );
       dugout.setDragCallbacks(
         (id) => {
