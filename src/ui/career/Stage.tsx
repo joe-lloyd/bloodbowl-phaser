@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { facesLeft, heroLook } from "./hero";
+import { expression, facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { CareerMotion } from "../components/common/GameUpdates";
@@ -14,7 +14,7 @@ const themes = ["cathedral-end", "last-orders", "iron-drive", "low-tide-larceny"
 export function CareerSound({ chapter }: { chapter: number }) {
   const settings = useSoundSettings();
   useEffect(() => {
-    appSound.setScene("menu", songFor(entry(themes, chapter)));
+    appSound.setScene("menu", songFor(entry(themes, chapter % themes.length)));
     return () => { appSound.setScene("silent"); };
   }, [chapter]);
   return <>
@@ -36,7 +36,7 @@ export function Backdrop({ place }: { place: number }) {
   </div>;
 }
 
-const destinations = ["the trial", "the pub", "the sluice", "the pitch", "the market", "the changing room", "Low Ward", "the docks"];
+const destinations = ["the trial", "the pub", "the sluice", "the pitch", "the market", "the changing room", "Low Ward", "the docks", "Frostgate", "the Cup"];
 
 interface Props {
   scene: Scene;
@@ -60,11 +60,12 @@ function Portraits({ line, hero }: { line: Beat; hero: number }) {
   return line.cast.map(person => {
     const actor = person === me ? hero : person;
     const slot = slotFor(person, line);
+    const art = expression(actor, line.poses[person]);
     const lookLeft = slot === "right" || (slot === "middle" && heroLeft);
     return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
       data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === line.speaker}
-      data-pose={line.poses[person]} data-facing={lookLeft ? "left" : "right"}>
-      <img alt="" draggable="false" src={"/career/actor" + String(actor) + ".webp"} />
+      data-alternate={art.alternate} data-pose={line.poses[person]} data-facing={lookLeft ? "left" : "right"}>
+      <img key={art.src} alt="" draggable="false" src={art.src} />
     </div>;
   });
 }
@@ -96,10 +97,20 @@ function useTalkBob(stage: RefObject<HTMLDivElement | null>, line: Beat) {
   }, [stage, line]);
 }
 
+function useReaction(line: Beat, page: number) {
+  const [picked, pick] = useState<{ page: number; index: number }>();
+  const answer = picked?.page === page ? line.replies?.[picked.index] : undefined;
+  const poses = answer?.tone ? { ...line.poses, [line.speaker]: answer.tone } : line.poses;
+  function respond(index?: number) {
+    pick(index === undefined ? undefined : { page, index });
+  }
+  return { line: answer ? { ...line, text: answer.reaction, poses } : line, respond, answered: Boolean(answer) };
+}
+
 export function Stage(props: Props) {
   const { scene, run, page, report } = props;
   const { stage, go } = useSceneTurn(props);
-  const line = entry(scene.words, page);
+  const { line, respond, answered } = useReaction(entry(scene.words, page), page);
   useTalkBob(stage, line);
   const { speaker, text, place, alias } = line;
   const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
@@ -118,13 +129,15 @@ export function Stage(props: Props) {
       <div className="cw-name" key={slot} data-slot={slot}>
         <h2>{name}</h2>
       </div>
-      <Dialogue disabled={!next && props.canFinish === false} key={page} {...{ text, page, label, go }} replies={line.replies} />
+      <Dialogue disabled={!next && props.canFinish === false} {...{ text, page, label, go, respond, answered }} replies={line.replies} />
     </div>
   </>;
 }
 
 interface DialogueProps {
   disabled: boolean;
+  respond: (index?: number) => void;
+  answered: boolean;
   replies: Beat["replies"];
   text: string;
   page: number;
@@ -132,18 +145,17 @@ interface DialogueProps {
   go: (target: number) => void;
 }
 
-function Dialogue({ disabled, replies, text, page, label, go }: DialogueProps) {
-  const [reaction, respond] = useState("");
+function Dialogue({ disabled, replies, text, page, label, go, respond, answered }: DialogueProps) {
   return <>
-    <p aria-live="polite">{reaction || text}</p>
+    <p aria-live="polite">{text}</p>
     <div className="cw-controls">
-      <button disabled={page === 0 && !reaction} onClick={() => {
-        if (reaction) respond("");
+      <button disabled={page === 0 && !answered} onClick={() => {
+        if (answered) respond();
         else go(page - 1);
       }}>← Back</button>
-      {replies && !reaction ? replies.map(({ label: option, reaction: answer }, i) =>
-        <button key={i} onClick={() => { respond(answer); }}>{option}</button>)
-        : <button disabled={disabled} className="cw-primary" onClick={() => { go(page + 1); }}>{label} →</button>}
+      {replies && !answered ? replies.map(({ label: option }, i) =>
+        <button key={i} onClick={() => { respond(i); }}>{option}</button>)
+        : <button disabled={disabled} className="cw-primary" onClick={() => { respond(); go(page + 1); }}>{label} →</button>}
     </div>
   </>;
 }

@@ -6,6 +6,8 @@ import { browserStorage } from "../game/persistence/browserStorage";
 export const origins = ["Human", "Orc", "Elf", "Chaos cultist", "Necromancer"] as const;
 export const talents = ["Dodge", "Block", "Sure Hands"] as const;
 
+export const finalWhistle = 19;
+
 const loss = z.object({ number: z.number(), name: z.string() });
 const result = z.object({
   side: z.enum(["us", "them", "draw"]),
@@ -26,7 +28,7 @@ export const careerSchema = z.object({
   gender: z.enum(["Male", "Female"]).optional(),
   talent: z.enum(talents),
   crew: z.enum([...Object.values(RosterName), ...SECRET_ROSTER_NAMES]),
-  results: z.array(result).max(7),
+  results: z.array(result).max(finalWhistle),
 });
 
 export type Career = z.infer<typeof careerSchema>;

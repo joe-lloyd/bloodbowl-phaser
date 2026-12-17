@@ -73,7 +73,12 @@ function returnDrive(drive: Drive) {
   return drive.choice && onField(drive, 1, "Ash") ? lines.ash : lines.coach;
 }
 
-function opening(drive: Drive) {
+function opening(drive: Drive): PitchLine | undefined {
+  if (drive.call) return onField(drive, 1, "Ash") ? [14, drive.call] : lines.coach;
+  return familiarCall(drive);
+}
+
+function familiarCall(drive: Drive) {
   switch (drive.index) {
     case 0: return requestBall(drive);
     case 1: return drive.choice ? lines.nell : lines.pip;
@@ -98,13 +103,13 @@ function reactions(events: IEventBus, drive: Drive, say: Say) {
     if (drive.index === 3 && away.players[0]?.id === playerId) say(lines.starDown);
   });
   events.on(E.CatchSucceeded, ({ playerId }) => {
-    if (drive.index === 5 && away.players[1]?.id === playerId) say(lines.rival);
+    if ((drive.index === 5 || drive.index >= 16) && away.players[1]?.id === playerId) say(lines.rival);
   });
   events.on(E.Turnover, ({ teamId }) => {
     if (drive.index >= 4 && teamId === home.id) say(lines.turnover);
   });
   events.on(E.TurnStarted, ({ teamId, turnNumber }) => {
-    if (drive.index === 6 && teamId === home.id && turnNumber === 6) say(lines.last);
+    if ((drive.index === 6 || drive.index === 18) && teamId === home.id && turnNumber === 6) say(lines.last);
   });
 }
 

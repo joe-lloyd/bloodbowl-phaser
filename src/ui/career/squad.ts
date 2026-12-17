@@ -1,5 +1,6 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
+import { fixtureFor } from "./tour";
 import { heroLook } from "./hero";
 import { createPlayer, type Player, PositionKeyWord } from "../../types/Player";
 import { createTeam, type Team, RosterName as R } from "../../types/Team";
@@ -49,13 +50,20 @@ function starters(run: Career, choice: number): Signing[] {
   }];
   if (results.length === 0) return [hero, kit, ["Brass", R.HUMAN]];
   const big = (results[1]?.choice ?? choice) === 1;
-  const retired = results.length === 6 || (results.length === 5 && choice === 1);
+  const retired = results.length >= 6 || (results.length === 5 && choice === 1);
   return [retired ? journeyman : hero, ["Bell", crew], ["Rook", crew],
     big ? nell : pip, wick, rookie, big ? pip : nell];
 }
 
+function captain(run: Career): Signing {
+  const last = run.results.at(-1);
+  const played = run.results.length >= 7 || last?.choice === 1;
+  return played && last?.hurt.includes(1) && !last.standIns?.includes(1)
+    ? ["Stand-in 1", run.crew, undefined, { playerKind: "journeyman" }] : journeyman;
+}
+
 function replace(run: Career, pick: Signing, number: number): Signing {
-  if (pick === journeyman) return pick;
+  if (pick === journeyman) return captain(run);
   const history = number === 1 ? run.results : run.results.slice(1);
   const regular = history.filter(r => !r.standIns?.includes(number));
   const deaths = regular.flatMap((r) => r.dead).filter((d) => d.number === number);
@@ -69,19 +77,21 @@ function replace(run: Career, pick: Signing, number: number): Signing {
 const visitors = [R.HUMAN, R.GOBLIN, R.DWARF, R.ORC, R.ORC, R.HUMAN, R.HUMAN] as const;
 const names = ["Crown Reserves", "Taproom XI", "Drain Inspectors", "Fishmongers", "Fishmongers", "Crown Academy", "Crown Academy"];
 
-function opponent(index: number, number: number): Signing {
+function opponent(index: number, number: number, roster: R): Signing {
   if (index === 3 && number === 1) return ["Big Walter", R.OGRE, ogre];
-  if (index >= 5 && number === 2) return kit;
-  return [entry(["Brick", "Bolt", "Gravy", "Chalk", "Grit", "Latch", "Flint"], number - 1), entry(visitors, index)];
+  if ((index === 5 || index === 6 || index >= 16) && number === 2) return kit;
+  return [entry(["Brick", "Bolt", "Gravy", "Chalk", "Grit", "Latch", "Flint"], number - 1), roster];
 }
 
 export function squads(run: Career, choice: number) {
   const index = run.results.length;
   const home = createTeam(index ? run.club : "Triallists", run.crew, { primary: 0x008986, secondary: 0xffc15c }, 0);
-  const away = createTeam(entry(names, index), entry(visitors, index), { primary: 0xb32042, secondary: 0xffe6be }, 0);
-  const size = entry([3, 4, 5, 6, 6, 7, 7], index);
+  const game = fixtureFor(run);
+  const roster = game?.roster ?? entry(visitors, index);
+  const away = createTeam(game?.opponent ?? entry(names, index), roster, { primary: 0xb32042, secondary: 0xffe6be }, 0);
+  const size = [3, 4, 5, 6, 6][index] ?? 7;
   const picks = starters(run, choice);
   for (let i = 1; i <= size; i++) sign(home, replace(run, entry(picks, i - 1), i), i);
-  for (let i = 1; i <= size + Number(index === 2); i++) sign(away, opponent(index, i), i);
+  for (let i = 1; i <= size + Number(index === 2); i++) sign(away, opponent(index, i, roster), i);
   return [home, away] as const;
 }

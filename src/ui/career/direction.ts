@@ -16,7 +16,7 @@ export function actorName(id: number, run: Career) {
 
 function toCue(line: Scene["words"][number], source: number): Cue {
   return {
-    place: line.place, speaker: line.speaker, text: line.text, source, alias: line.alias ?? "", answers: null,
+    place: line.place, speaker: line.speaker, text: line.text, source, alias: line.alias ?? "", answers: line.replies ?? null,
     cast: line.cast.map(id => ({ id, gesture: line.poses[id] ?? "talk" })),
   };
 }

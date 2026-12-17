@@ -1,20 +1,22 @@
 import type { Career, Result } from "../../boundary/career";
 import type { Cue } from "../../boundary/direction";
+import { ending, options, road } from "./roadStory";
+import { fixtureFor, tourPlan, type TourFixture } from "./tour";
 import { entry } from "./squad";
 
-type Pose = "off" | "hop" | "nod" | "sink" | "lean" | "startle";
-type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string];
+type Pose = Exclude<Cue["cast"][number]["gesture"], "talk">;
+type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string | undefined, replies?: Cue["answers"]];
 
 function exchange(place: number, cast: number[], ...lines: Line[]) {
-  return lines.map(([speaker, text, poses = {}, alias]) => ({
-    place, cast, speaker, text, poses, alias,
+  return lines.map(([speaker, text, poses = {}, alias, replies]) => ({
+    place, cast, speaker, text, poses, alias, replies,
     onStage: cast.filter(person => poses[person] !== "off"),
   }));
 }
 
 export interface Scene {
   title: string;
-  words: (ReturnType<typeof exchange>[number] & { replies?: Cue["answers"] })[];
+  words: ReturnType<typeof exchange>;
   task: string;
   answers: string[];
 }
@@ -46,7 +48,7 @@ export function kitFavour(result: Result | undefined) {
 
 function verdict(result: Result): Line[] {
   if (kitFavour(result)) return [
-    [venn, "That’s the winner! Just how I drew it up. Kit, you’re in.", { [kit]: "hop" }],
+    [venn, "That’s the winner! Just how I drew it up. Kit, you’re in.", { [kit]: "fired" }],
     [me, "I did exactly what you asked. What else did I have to do?", { [me]: "lean" }],
   ];
   if (result.side === "us") return [
@@ -79,8 +81,9 @@ function trial(run: Career): Scene {
       ...exchange(0, [me, kit, venn],
         [venn, run.name + "! Six years on the bench and you still come out last.", { [kit]: "off", [venn]: "lean" }],
         [me, past[run.origin], { [kit]: "off" }],
-        [kit, "Dad says if I score today I get a place. Mum’s had a cake made.", { [kit]: "hop" }],
-        [me, "Funny. I was going to buy one of those.", { [me]: "sink" }],
+        [kit, "Dad says if I score today I get a place. Mum’s had a cake made.", { [kit]: "hop" }, undefined,
+          options(["What flavour?", "Lemon. She puts a whole one in. Skin and everything."], ["There’s only one place.", "Oh. I thought they’d told you."])],
+        [me, "I’ve waited six years for a slice of that cake.", { [me]: "sink" }],
         [venn, "Number one! Ball’s yours. Get it to my boy on the wing. That’s an order.", { [venn]: "lean", [kit]: "nod" }],
       ),
     ],
@@ -97,7 +100,7 @@ function shirts(run: Career): Scene {
       ...exchange(0, [me, kit, venn],
         [venn, "Kit! Get over here, son.", { [kit]: "off" }],
         ...verdict(result),
-        [venn, "I signed my son yesterday. Leave your shirt with Alf.", { [kit]: "sink", [me]: "sink" }],
+        [venn, "I signed my son yesterday. Leave your shirt with Alf.", { [kit]: "quiet", [me]: "sink" }],
         [kit, kitFavour(result) ? "I thought you knew. I owe you one for that touchdown." : "I thought you knew. I’m sorry.", { [venn]: "off", [kit]: "nod" }],
         [me, "Keep the shirt. Next time I play Crown, I’ll have my own team.", { [venn]: "off", [me]: "lean" }],
       ),
@@ -211,7 +214,8 @@ function breakTime(run: Career): Scene {
       ...exchange(5, [me, ash, alf],
         [alf, run.results[5]?.choice ? "Your shirt fits Ash. How about we find you a coat?" : "That’s time. Ash is taking your place. Give us your shirt."],
         [me, "Just a minute. I want to remember what this feels like.", { [me]: "sink" }],
-        [ash, "Other hand this time, Coach. I sweated the arrows off.", { [ash]: "hop" }],
+        [ash, "Other hand this time, Coach. I sweated the arrows off.", { [ash]: "quiet" }, undefined,
+          options(["Draw your own.", "Really? Right. This one’s mine."], ["Give me your hand.", "I was hoping you’d let me try."])],
         [me, "I know where Venn leaves a gap. Spent six years watching it from the bench.", { [me]: "lean" }],
       ),
       ...exchange(3, [venn, kit, me],
@@ -225,13 +229,14 @@ function breakTime(run: Career): Scene {
   };
 }
 
-function credits(run: Career): Scene {
+function qualifier(run: Career, game: TourFixture): Scene {
   const { margin, score } = tally(run.results, 5);
+  const { task, answers } = tourPlan(run, game);
   let destination = "A play-in at the docks. Could’ve gone worse.";
   if (margin > 0) destination = "We’re through! City qualifiers, first thing Monday.";
   else if (margin < 0) destination = "Coastal qualifiers. I got us a ferry. Don’t lean on the railings.";
   return {
-    title: "Act I · Full time",
+    title: game.title,
     words: [
       ...exchange(3, [ref, kit, me],
         [ref, run.club + " against Crown Academy. " + score + ". And yes, I have counted twice.", { [kit]: "off" }],
@@ -244,12 +249,17 @@ function credits(run: Career): Scene {
         [alf, "Want me to put your name on the back?", { [alf]: "lean" }],
         [me, "Leave it. Just put ‘Coach’.", { [me]: "nod" }],
         [nell, "Coach " + run.name + ". Fancy a game?", { [nell]: "lean" }],
+        [alf, "First qualifier against the " + game.opponent + ". Every club gets a place on the winter tour. A win buys us a re-roll."],
+        [me, "Tell Ash to draw up a play of her own. We’ll take both to the line."],
       ),
     ],
-    task: destination, answers: [],
+    task: destination + " " + task, answers,
   };
 }
 
 export function chapter(run: Career) {
-  return entry([trial, shirts, delivery, market, reply, lights, breakTime, credits], run.results.length)(run);
+  const game = fixtureFor(run);
+  if (game) return run.results.length === 7 ? qualifier(run, game) : road(run, game);
+  if (run.results.length > 7) return ending(run);
+  return entry([trial, shirts, delivery, market, reply, lights, breakTime], run.results.length)(run);
 }

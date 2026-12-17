@@ -15,6 +15,7 @@ import { fallen } from "../../boundary/careerBook";
 import { Memorial, SaveBook } from "./SaveBook";
 import { Director } from "./Director";
 import { places } from "./atlas";
+import { cup, fixtureFor, hazard, type TourFixture } from "./tour";
 import { directed, driveTask } from "./direction";
 import { readDirection, type Direction } from "../../boundary/direction";
 import "./career.css";
@@ -82,12 +83,12 @@ function RecordBook({ run }: { run: Career }) {
   return <div className="cw-box">
     <h1>Coach {run.name}</h1>
     <p>{run.club} · {chapter(run).task}</p>
-    {[0,1,2,3,5].map(i => <p key={i} className="cw-row">
+    {run.results.map((_, i) => i !== 4 && i !== 6 && <p key={i} className="cw-row">
       {chapter({ ...run, results: run.results.slice(0,i) }).title}
-      <strong>{tally(run.results.slice(0, i + (i < 3 ? 1 : 2)), i).score}</strong>
+      <strong>{tally(run.results.slice(0, i + (i === 3 || i === 5 ? 2 : 1)), i).score}</strong>
     </p>)}
     <p>Inside the coat · {run.results.flatMap(r => r.dead.map(d => d.name)).join(", ") || "No names stitched yet"}</p>
-    <Link className="cw-primary" to="/">Finish Act I</Link>
+    <Link className="cw-primary" to="/">Finish career</Link>
   </div>;
 }
 
@@ -137,23 +138,34 @@ const rules = [
   "Both drives count. A win sends you to the city, a draw to a play-in and a loss to the coast.",
 ];
 
+function Tactics({ game, talent }: { game: TourFixture; talent: Career["talent"] }) {
+  const extra = hazard(game);
+  return <>
+    <p>{game.carrier < 0 ? "They start with the ball. Pick a guard." : "Your carrier gets " + talent + "."}</p>
+    {extra && <strong>{extra.rule}</strong>}
+  </>;
+}
+
 function Brief({ run, play, back, cut }: StoryProps & { back: () => void }) {
   const { task, answers } = directed(run, cut);
   const [choice, choose] = useState(0);
   const [team, away] = squads(run, choice);
+  const game = fixtureFor(run);
   const returning = [4,6].includes(run.results.length);
   return <div className="cw-box cw-brief">
     <h2>{team.name} vs {away.name}</h2>
     {returning && <strong>First drive · {tally(run.results, run.results.length - 1).score}</strong>}
+    {run.results.length >= 16 && <strong>Cup · {cup(run.results).score} · Three drives</strong>}
     <p>{task}</p>
+    {game && <Tactics game={game} talent={run.talent} />}
     {answers.length > 1 && <div className="cw-row">{answers.map((answer, i) =>
       <button aria-pressed={choice === i} key={answer} onClick={() => { choose(i); }}>{answer}</button>)}</div>}
     <details>
       <summary>Lineup &amp; rules</summary>
       <div className="cw-lineup">{team.players.map(p =>
         <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
-      <p>{entry(rules, run.results.length)}</p>
-      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. If your player dies, your career ends.</p>
+      <p>{game ? "Score on attack or hold them out on defence to earn a re-roll next drive. Ash remembers whose calls you take." : entry(rules, run.results.length)}</p>
+      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. {game ? "You coach from the sideline." : "If your player dies, your career ends."}</p>
     </details>
     <div className="cw-row">
       <button onClick={back}>← Back</button>
