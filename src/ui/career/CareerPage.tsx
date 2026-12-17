@@ -201,7 +201,7 @@ interface SceneProps {
 function CareerScene({ uid, run, checkpoint, create, browse, play }: SceneProps) {
   if (!run) return <Builder uid={uid} start={checkpoint} />;
   if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
-    return <Ward {...{ run, checkpoint, play, browse }} />;
+    return <Ward {...{ uid, run, checkpoint, play, browse }} />;
   }
   if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
   return <Story cut={readDirection(uid, run.results.length, "live")} run={run} play={play} />;

@@ -4,6 +4,8 @@ import { aftermath, encounter } from "./encounters";
 import { heroLook } from "./hero";
 import { errands, hosts, landmarks, tags } from "./landmarks";
 import { useWardCamera } from "./useWardCamera";
+import { useWardTour } from "./useWardTour";
+import { ChalkArrow, WardTour } from "./WardTour";
 import { WardIcon } from "./WardIcon";
 import { days, faces, playerLabel, recruitment, stops, unavailable, venues, weekOf, type Stop, type Week } from "./week";
 import "./ward.css";
@@ -102,6 +104,7 @@ interface Pin extends District {
   stop: Stop;
   pick: (stop: Stop) => void;
   chosen: boolean;
+  lit: boolean | undefined;
 }
 
 function serviceIcon(stop: Stop) {
@@ -109,16 +112,17 @@ function serviceIcon(stop: Stop) {
   return stop === "Brass" ? "flag" : "heal";
 }
 
-function Marker({ run, w, stop, pick, chosen }: Pin) {
+function Marker({ run, w, stop, pick, chosen, lit }: Pin) {
   const locked = unavailable(w, stop);
   const host = stop === "Brass" ? undefined : hosts[stop];
   const symbol = serviceIcon(stop);
   const signed = w.calendar.some(day => day === stop && recruitment(day));
-  return <button className="ward-pin" data-stop={stop} aria-label={venues[stop]} data-open={!locked} aria-expanded={chosen}
+  return <button className="ward-pin" data-lit={lit} data-stop={stop} aria-label={venues[stop]} data-open={!locked} aria-expanded={chosen}
     onClick={() => { pick(stop); }}>
     {locked ? <WardIcon name={signed ? "tick" : "lock"} /> :
       <span className="ward-face">{host ? <Portrait n={host} {...{ run, w }} /> : <WardIcon name={symbol} />}</span>}
     {venues[stop]}
+    {lit && <ChalkArrow />}
   </button>;
 }
 
@@ -145,7 +149,14 @@ function Decision({ run, w, stop, visit, close }: District & { stop: Stop; visit
 
 type Camera = ReturnType<typeof useWardCamera>;
 
-function MapTools({ camera, w, pick }: { camera: Camera; w: Week; pick: (stop: Stop) => void }) {
+interface Tools {
+  camera: Camera;
+  w: Week;
+  pick: (stop: Stop) => void;
+  replay: () => void;
+}
+
+function MapTools({ camera, w, pick, replay }: Tools) {
   const list = useRef<HTMLElement>(null);
   return <div className="ward-tools">
     <button aria-label="Zoom out" disabled={camera.zoom <= 1} onClick={() => { camera.setZoom(camera.zoom - .5); }}><WardIcon name="minus" /></button>
@@ -153,37 +164,59 @@ function MapTools({ camera, w, pick }: { camera: Camera; w: Week; pick: (stop: S
     <button popoverTarget="ward-places" aria-label="Places"><WardIcon name="map" /><span>Places</span></button>
     <section className="ward-sheet" ref={list} id="ward-places" popover="auto">
       <SheetTitle name="Low Ward" target="ward-places" />
+      <button className="ward-replay" onClick={() => { list.current?.hidePopover(); replay(); }}>
+        <WardIcon name="map" /> Show Ash’s map tour
+      </button>
       {stops.map(s => <button key={s} onClick={() => { list.current?.hidePopover(); pick(s); }}>
-        <b>{venues[s]}</b>{unavailable(w, s) ? <WardIcon name="lock" /> : <span>{errands[s]}</span>}
+        <b>{venues[s]}</b><span>{errands[s]} {unavailable(w, s) && <WardIcon name="lock" />}</span>
       </button>)}
     </section>
   </div>;
 }
 
-export function WardMap({ run, visit }: { run: Career; visit: (stop: Stop) => void }) {
+export function WardMap({ uid, run, visit }: { uid: string | null; run: Career; visit: (stop: Stop) => void }) {
   const w = weekOf(run);
   const [chosen, choose] = useState<Stop>();
-  const camera = useWardCamera(preferred(w));
+  const tour = useWardTour(uid, w.day);
+  const home = preferred(w);
+  const camera = useWardCamera(home, tour.step?.focus);
+  function finish() {
+    tour.dismiss();
+    camera.aim(home);
+  }
+  function replay() {
+    choose(undefined);
+    camera.release();
+    camera.setZoom(1);
+    tour.setIndex(0);
+  }
   function pick(stop: Stop) {
+    tour.dismiss();
     camera.aim(stop);
     choose(stop);
   }
-  function close() { camera.release(); choose(undefined); }
+  function close() {
+    if (tour.step) finish();
+    else camera.release();
+    choose(undefined);
+  }
   const log = aftermath(run);
-  return <div className="ward" onKeyDown={event => { if (event.key === "Escape") close(); }}>
+  return <div className="ward" data-tour={tour.step?.focus} onKeyDown={event => { if (event.key === "Escape") close(); }}>
     <div ref={camera.view} className="ward-scroll" {...camera.drag}>
       <div className="ward-map" data-base={camera.zoom === 1} style={{ width: "calc(var(--world) * " + String(camera.zoom) + ")" }}>
         <svg viewBox="0 0 1672 941" aria-hidden="true" onClick={close}>
-          {stops.map(stop => <path key={stop} d={landmarks[stop]} data-open={!unavailable(w, stop)} data-selected={chosen === stop}
+          {stops.map(stop => <path key={stop} d={landmarks[stop]} data-lit={tour.highlights(stop)} data-open={!unavailable(w, stop)} data-selected={chosen === stop}
             onClick={e => { e.stopPropagation(); pick(stop); }} />)}
         </svg>
-        {stops.map(stop => <Marker key={stop} {...{ stop, run, w, pick }} chosen={chosen === stop} />)}
+        {stops.map(stop => <Marker key={stop} {...{ stop, run, w, pick }} chosen={chosen === stop} lit={tour.highlights(stop)} />)}
       </div>
     </div>
     <div className="ward-title"><h1>Low Ward</h1><span>{pressure(w)}</span></div>
     <Calendar w={w} log={log} />
-    {chosen ? <Decision key={chosen} {...{ run, w, visit, close }} stop={chosen} /> : <Squad {...{ run, w }} />}
-    {!chosen && log && <div className="ward-log" role="status">{log}</div>}
-    <MapTools {...{ camera, w, pick }} />
+    <WardTour {...{ tour, finish }} />
+    {chosen && <Decision key={chosen} {...{ run, w, visit, close }} stop={chosen} />}
+    {!chosen && !tour.step && <Squad {...{ run, w }} />}
+    {!chosen && !tour.step && log && <div className="ward-log" role="status">{log}</div>}
+    <MapTools {...{ camera, w, pick, replay }} />
   </div>;
 }

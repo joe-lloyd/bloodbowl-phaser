@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { loadCareer } from "../../../boundary/career";
 import {
   deathbowlSaveSlot,
   readMatchSave,
 } from "../../../game/persistence/MatchSaveRepository";
-import { useAuth } from "../../hooks/useAuth";
+import { useAuth, type UseAuth } from "../../hooks/useAuth";
 import {
   HudButton,
   hudButtonClass,
@@ -86,9 +87,20 @@ function ResumeStrip({ label, to }: { label: string; to: string }) {
   );
 }
 
+function CareerShortcut({ user, ready }: Pick<UseAuth, "user" | "ready">) {
+  const uid = user?.uid ?? null;
+  const career = useMemo(() => ready ? loadCareer(uid) : null, [ready, uid]);
+  if (!career) return null;
+  return (
+    <Link to="/career" className="mn-career">
+      Continue career <span>{career.club} →</span>
+    </Link>
+  );
+}
+
 export function PlayHome() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const { active } = useShell();
   const save = useLocalSave();
   const [deathbowlSaved] = useState(() => deathbowlSaveSlot.read() !== null);
@@ -105,7 +117,7 @@ export function PlayHome() {
   return (
     <PageShell className="mn-home">
       <h1 className="sr-only">Play Blood Bowl Sevens</h1>
-      <Link to="/career" className="mn-career">Career <span>The Eighth Shirt →</span></Link>
+      <CareerShortcut user={user} ready={ready} />
       {active && (
         <ResumeStrip
           label={`Online ${active.label.toLowerCase()} ${active.code}`}

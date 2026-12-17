@@ -69,6 +69,7 @@ export function MenuNav({
         section="play"
         extra={<Badge count={invites} label="invites" />}
       />
+      <NavItem {...nav} section="career" />
       <NavItem {...nav} section="teams" />
       <NavItem {...nav} section="competitions" />
       <NavItem

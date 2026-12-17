@@ -11,14 +11,14 @@ function panLeft(view: HTMLElement, x: number, fits: boolean) {
   return (west ? scrollWidth * .155 : x) - clientWidth / 2;
 }
 
-function center(view: HTMLElement, focus: Stop, overview: boolean) {
+function center(view: HTMLElement, focus: Stop, mode: "tour" | "visit" | "overview") {
   const marker = view.querySelector<HTMLElement>('[data-stop="' + focus + '"]');
   if (!marker) return;
   const fits = view.scrollWidth < view.clientWidth * 1.14 && view.clientWidth >= 800;
   const left = panLeft(view, marker.offsetLeft, fits);
-  const keepTop = (fits && view.scrollHeight <= view.clientHeight * 1.2) || (overview && marker.offsetTop < view.scrollHeight * .42);
+  const keepTop = (fits && view.scrollHeight <= view.clientHeight * 1.2) || (mode !== "visit" && marker.offsetTop < view.scrollHeight * .42);
   const y = keepTop ? 0 : marker.offsetTop;
-  const instant = overview || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const instant = mode === "overview" || matchMedia("(prefers-reduced-motion: reduce)").matches;
   view.scrollTo({ left, top: y - view.clientHeight * .43, behavior: instant ? "instant" : "smooth" });
 }
 
@@ -47,26 +47,33 @@ function useDrag() {
   return { onPointerDown: down, onPointerMove: move, onPointerUp: release, onPointerCancel: release, onClickCapture: click };
 }
 
-function useFocus(home: Stop) {
+function useFocus(home: Stop, guide?: Stop) {
   const view = useRef<HTMLDivElement>(null);
   const target = useRef<Stop | undefined>(undefined);
   function aim(stop: Stop) {
     target.current = stop;
-    if (view.current) center(view.current, stop, false);
+    if (view.current) center(view.current, stop, "visit");
   }
   function release() { target.current = undefined; }
   useLayoutEffect(() => {
     const el = view.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => { center(el, target.current ?? home, !target.current); });
+    const observer = new ResizeObserver(() => {
+      if (guide) {
+        const showBoth = guide === "Treatment" && el.clientWidth >= el.scrollWidth / 2 + 90;
+        center(el, showBoth ? "Training" : guide, "tour");
+      } else {
+        center(el, target.current ?? home, target.current ? "visit" : "overview");
+      }
+    });
     observer.observe(el);
     return () => { observer.disconnect(); };
-  }, [home]);
+  }, [home, guide]);
   return { view, aim, release };
 }
 
-export function useWardCamera(home: Stop) {
-  const { view, aim, release } = useFocus(home);
+export function useWardCamera(home: Stop, guide?: Stop) {
+  const { view, aim, release } = useFocus(home, guide);
   const [zoom, resize] = useState(1);
   const drag = useDrag();
   const pivot = useRef<{ x: number; y: number } | null>(null);
