@@ -52,3 +52,15 @@ it("round-trips an interactive scene and refuses an invisible speaker", () => {
   line.cast = [{ id: line.speaker, gesture: "off" }];
   expect(parseDirection(JSON.stringify(cut), 0)).toBeNull();
 });
+
+it("opens older scenes with separate movements and portraits for actors and replies", () => {
+  const cut = vignette(0);
+  const old = {
+    ...fixtureValue(cut.lines[0]), speaker: 14, cast: [{ id: 14, gesture: "quiet" }],
+    answers: [{ label: "Go", reaction: "Yes!", tone: "fired" }, { label: "Wait", reaction: "Fine.", tone: "nod" }],
+  };
+  const draft = parseDirection(JSON.stringify({ ...cut, lines: [old] }), 0);
+  expect(draft?.lines[0]?.cast).toEqual([{ id: 14, gesture: "sink", mood: "quiet" }]);
+  expect(draft?.lines[0]?.answers?.[0]).toMatchObject({ tone: "hop", mood: "fired" });
+  expect(draft?.lines[0]?.answers?.[1]?.tone).toBe("nod");
+});

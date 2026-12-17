@@ -28,3 +28,29 @@ test("phone dialogue keeps its bounds through paging, choices and reactions", as
   await expect(more).toBeVisible();
   expect(await panel.boundingBox()).toEqual(bounds);
 });
+
+test("Kit keeps the chosen expression through the coach’s order and changes it on a different reply", async ({ page }) => {
+  await page.goto("/career");
+  await page.getByRole("button", { name: /Begin Act/ }).click();
+  const panel = page.locator(".cw-dialog");
+  const kit = page.locator('.cw-actor[data-actor="9"] img');
+  const next = panel.getByRole("button", { name: /Next|To the trial/ });
+  const back = panel.getByRole("button", { name: /Back/ });
+  for (let i = 0; i < 5; i++) await next.click();
+  await panel.getByRole("button", { name: "What flavour?" }).click();
+  await expect(kit).toHaveAttribute("src", "/career/actor9-fired.webp");
+  await next.click();
+  await next.click();
+  await expect(panel).toContainText("That’s an order");
+  await expect(kit).toHaveAttribute("src", "/career/actor9-fired.webp");
+  await panel.getByRole("button", { name: /Game plan/ }).click();
+  await page.getByRole("button", { name: /Back/ }).click();
+  await expect(kit).toHaveAttribute("src", "/career/actor9-fired.webp");
+  await back.click();
+  await back.click();
+  await back.click();
+  await expect(kit).toHaveAttribute("src", "/career/actor9.webp");
+  await panel.getByRole("button", { name: "There’s only one place." }).click();
+  await next.click();
+  await expect(kit).toHaveAttribute("src", "/career/actor9-quiet.webp");
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { expression, facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
@@ -6,6 +6,7 @@ import { CareerMotion } from "../components/common/GameUpdates";
 import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
+import { perform } from "./performance";
 import { Dialogue } from "./Dialogue";
 import { entry } from "./squad";
 import { me, people, type Scene } from "./story";
@@ -56,17 +57,17 @@ function slotFor(person: number, line: Beat) {
   return cast.at(-1) === person ? "right" : "middle";
 }
 
-function Portraits({ line, hero }: { line: Beat; hero: number }) {
+function Portraits({ line, hero, page, answered }: { line: Beat; hero: number; page: number; answered: boolean }) {
   const heroLeft = line.cast[0] === me;
   return line.cast.map(person => {
     const actor = person === me ? hero : person;
     const slot = slotFor(person, line);
-    const art = expression(actor, line.poses[person]);
+    const art = expression(actor, line.moods[person]);
     const lookLeft = slot === "right" || (slot === "middle" && heroLeft);
     return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
       data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === line.speaker}
       data-alternate={art.alternate} data-pose={line.poses[person]} data-facing={lookLeft ? "left" : "right"}>
-      <img key={art.src} alt="" draggable="false" src={art.src} />
+      <Body src={art.src} beat={answered && person === line.speaker ? "reply" : page} pose={line.poses[person]} speaking={person === line.speaker} />
     </div>;
   });
 }
@@ -88,34 +89,44 @@ function useSceneTurn({ scene, page, turn }: Props) {
   return { stage, go };
 }
 
-const bob = [
-  { translate: "-50% 0" }, { translate: "-50% -2.4%", offset: .36 },
-  { translate: "-50% .3%", offset: .78 }, { translate: "-50% 0" },
-];
+const reactions = {
+  talk: [{ translate: "-50% -2.4%", offset: .36 }, { translate: "-50% .3%", offset: .78 }],
+  hop: [{ translate: "-50% -4%", offset: .35 }, { translate: "-50% .6%", offset: .7 }],
+  nod: [{ translate: "-50% 1.8%", rotate: "var(--tilt)", offset: .45 }],
+  startle: [{ translate: "-50% -1.6%", rotate: "calc(-1 * var(--tilt))", offset: .28 }, { rotate: "calc(.4 * var(--tilt))", offset: .66 }],
+  lean: [{ rotate: "var(--tilt)", offset: .45 }],
+  sink: [{ translate: "-50% 3%", offset: .52 }],
+};
 
-function useTalkBob(stage: RefObject<HTMLDivElement | null>, line: Beat) {
+function Body({ src, beat, pose, speaking }: { src: string; beat: number | "reply"; pose: Beat["poses"][number]; speaking: boolean }) {
+  const ref = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (line.poses[line.speaker] || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const body = stage.current?.querySelector(':scope [data-speaking="true"] img');
-    body?.animate(bob, { duration: 300, delay: 40, easing: "ease-in-out" });
-  }, [stage, line]);
+    const action = pose ?? (speaking ? "talk" : undefined);
+    if (!action || action === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = ref.current?.animate([{}, ...reactions[action], {}], {
+      duration: action === "talk" ? 300 : 460, delay: 50, easing: "ease-in-out",
+    });
+    return () => { animation?.cancel(); };
+  }, [beat, pose, speaking]);
+  return <img ref={ref} alt="" draggable="false" src={src} />;
 }
 
-function useReaction(line: Beat, page: number) {
-  const [picked, pick] = useState<{ page: number; index: number }>();
-  const answer = picked?.page === page ? line.replies?.[picked.index] : undefined;
-  const poses = answer?.tone ? { ...line.poses, [line.speaker]: answer.tone } : line.poses;
+function useReplies(page: number) {
+  const [choices, pick] = useState<number[]>([]);
   function respond(index?: number) {
-    pick(index === undefined ? undefined : { page, index });
+    const next = choices.slice(0, page);
+    if (index !== undefined) next[page] = index;
+    pick(next);
   }
-  return { line: answer ? { ...line, text: answer.reaction, poses } : line, respond, answered: Boolean(answer) };
+  return { choices, respond };
 }
 
 export function Stage(props: Props) {
   const { scene, run, page, report } = props;
   const { stage, go } = useSceneTurn(props);
-  const { line, respond, answered } = useReaction(entry(scene.words, page), page);
-  useTalkBob(stage, line);
+  const { choices, respond } = useReplies(page);
+  if (!scene.words[page]) return null;
+  const { line, answered } = perform(scene.words, page, choices);
   const { speaker, text, place, alias } = line;
   const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
   const slot = slotFor(speaker, line);
@@ -127,7 +138,7 @@ export function Stage(props: Props) {
     {report && <div className="cw-report">{report}</div>}
     <div ref={stage} className="cw-stage" key={place} aria-hidden="true"
       data-count={line.onStage.length} data-hero-left={line.cast[0] === me}>
-      <Portraits line={line} hero={heroLook(run).face} />
+      <Portraits line={line} hero={heroLook(run).face} page={page} answered={answered} />
     </div>
     <div className="cw-dialog">
       <div className="cw-name" key={slot} data-slot={slot}>

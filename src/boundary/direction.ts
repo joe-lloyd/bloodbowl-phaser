@@ -2,12 +2,34 @@ import { finalWhistle } from "./career";
 import { z } from "zod";
 import { browserStorage } from "../game/persistence/browserStorage";
 
-export const gestures = ["talk", "nod", "lean", "hop", "startle", "sink", "quiet", "fired", "off"] as const;
+export const reactions = ["nod", "lean", "hop", "startle", "sink"] as const;
+export const gestures = ["talk", ...reactions, "off"] as const;
+export const moods = ["neutral", "quiet", "fired"] as const;
+export type Mood = typeof moods[number];
+export type Pose = typeof gestures[number] | "quiet" | "fired";
+
+interface Action<T> { gesture: T; mood?: Mood | undefined }
+type Reaction = typeof reactions[number];
+export function splitPose(pose: Reaction | "quiet" | "fired", mood?: Mood): Action<Reaction>;
+export function splitPose(pose: Pose, mood?: Mood): Action<typeof gestures[number]>;
+export function splitPose(pose: Pose, mood?: Mood): Action<typeof gestures[number]> {
+  if (pose === "fired") return { gesture: "hop", mood: mood ?? pose };
+  if (pose === "quiet") return { gesture: "sink", mood: mood ?? pose };
+  return { gesture: pose, mood };
+}
+
 export const goals = ["Score a touchdown", "Score with a specific player", "Keep them out", "Win the drive", "Win without casualties"] as const;
 const person = z.union([z.literal(-1), z.number().int().min(5).max(14)]);
-const actor = z.object({ id: person, gesture: z.enum(gestures) });
-export const tones = ["quiet", "fired", "nod", "hop", "startle", "lean", "sink"] as const;
-const answer = z.object({ tone: z.enum(tones).optional(), label: z.string().max(36), reaction: z.string().max(180) });
+const mood = z.enum(moods).optional();
+const actor = z.object({ id: person, gesture: z.enum([...gestures, "quiet", "fired"]), mood })
+  .transform(a => ({ id: a.id, ...splitPose(a.gesture, a.mood) }));
+const reply = z.object({ label: z.string().max(36), reaction: z.string().max(180), tone: z.enum(reactions).optional(), mood });
+const answer = reply.extend({
+  tone: z.enum([...reactions, "quiet", "fired"]).optional(),
+}).transform((a): z.infer<typeof reply> => {
+  const action = a.tone && splitPose(a.tone, a.mood);
+  return { ...a, tone: action?.gesture, mood: action?.mood ?? a.mood };
+});
 const line = z.object({
   place: z.number().int().min(0).max(9),
   cast: z.array(actor).min(1).max(3),

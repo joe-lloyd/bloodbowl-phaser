@@ -1,6 +1,7 @@
 import type { Career, Result } from "../../boundary/career";
-import type { Cue } from "../../boundary/direction";
+import type { Cue, Pose } from "../../boundary/direction";
 import type { Scene } from "./story";
+import { directions } from "./performance";
 import { entry } from "./squad";
 import { cup, lastFixture, tourPlan, type TourFixture } from "./tour";
 
@@ -16,10 +17,10 @@ const pip = 5;
 const nell = 7;
 
 type Beat = Scene["words"][number];
-type Line = [speaker: number, text: string, pose?: Beat["poses"][number], replies?: Cue["answers"]];
+type Line = [speaker: number, text: string, pose?: Pose, replies?: Cue["answers"]];
 
 export function options([first, yes]: [string, string], [second, no]: [string, string]): Cue["answers"] {
-  return [{ label: first, reaction: yes, tone: "fired" }, { label: second, reaction: no, tone: "quiet" }];
+  return [{ label: first, reaction: yes, tone: "hop", mood: "fired" }, { label: second, reaction: no, tone: "sink", mood: "quiet" }];
 }
 
 const draws: Line[] = [
@@ -86,7 +87,7 @@ function conversation(place: number, visitor: number, ...lines: Line[]): Beat[] 
   const cast = [coach, visitor, ash];
   return lines.map(([speaker, text, pose, replies]) => ({
     place, cast, onStage: cast, speaker, text, replies, alias: undefined,
-    poses: pose ? { [speaker]: pose } : {},
+    ...directions(pose ? { [speaker]: pose } : {}),
   }));
 }
 
@@ -168,7 +169,7 @@ export function road(run: Career, game: TourFixture): Scene {
   const words = entry(scenes, run.results.length - 8)(run);
   const [speaker, text, pose] = debrief(run);
   const opening = entry(words, 0);
-  words.unshift({ ...opening, speaker, text, poses: pose ? { [speaker]: pose } : {} });
+  words.unshift({ ...opening, speaker, text, ...directions(pose ? { [speaker]: pose } : {}) });
   const { task, answers } = tourPlan(run, game);
   return { title: game.title, words, task, answers };
 }

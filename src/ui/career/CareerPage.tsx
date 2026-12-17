@@ -123,7 +123,7 @@ function Story({ run, play, cut }: StoryProps) {
   return <div className={line ? "cw-scene cw-reading" : "cw-scene"}>
     <Backdrop place={place} />
     <div className="cw-place">{scene.title}　/　{places[place]?.[0]}</div>
-    {line && <Stage {...{ scene, run, page, turn }} report={previous ? report(previous, run.results.length === 1) : ""} />}
+    <Stage {...{ scene, run, page, turn }} report={previous ? report(previous, run.results.length === 1) : ""} />
     {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief cut={cut} run={run} play={play} back={() => { turn(page - 1); }} />)}
   </div>;
 }

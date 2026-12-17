@@ -34,9 +34,11 @@
 .ce-inspector>* { flex:none }
 .ce-tabs { position:sticky; top:0; padding:1em 0; z-index:2; background:#0c1827; border-bottom:var(--rim) }
 .ce-tabs button { flex:1; padding-inline:.2em }
-.ce-rows>div { margin:.3em 0; gap:.3em }
+.ce-rows>div { margin:.3em 0 1em; gap:.3em; flex-wrap:wrap }
+.ce-rows>div>select { flex:1 }
+.ce-acting { display:flex; flex-basis:100%; gap:.6em }
+.ce-acting label { flex:1; min-width:0 }
 .ce-rows :is(button,select) { padding:.35em }
-.ce-rows select:nth-child(3) { width:6em; flex:none }
 .ce-rows button:first-child { padding:0; overflow:hidden; flex:0 0 2.7em }
 .ce-rows img { width:100%; height:2.7em; object-fit:cover; object-position:top }
 .ce-portraits { display:grid; grid-template-columns:repeat(4,1fr); gap:.45em }
@@ -72,7 +74,6 @@
   .ce-lines button { font-size:.91em }
   .ce-lines b { min-width:6em }
   .ce-screen .cw-dialog { font-size:15px }
-  .ce-rows select:nth-child(3) { width:5.25em }
   .ce-portraits { grid-template-columns:repeat(auto-fit,minmax(72px,1fr)) }
 }
 @media(max-width:620px) and (max-aspect-ratio:1/1) {

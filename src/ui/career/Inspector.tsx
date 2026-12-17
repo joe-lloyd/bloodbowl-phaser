@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { finalWhistle, type Career } from "../../boundary/career";
 import { fixtureFor, bonus } from "./tour";
-import { gestures, goals, tones, type Challenge, type Cue, type Direction } from "../../boundary/direction";
+import { gestures, goals, reactions, moods, type Mood, type Challenge, type Cue, type Direction } from "../../boundary/direction";
 import { places, profiles } from "./atlas";
 import { actorName, objective, vignette } from "./direction";
-import { heroLook } from "./hero";
+import { hasMoods, heroLook } from "./hero";
 import { entry, squads } from "./squad";
 import { chapter, me, people } from "./story";
 
@@ -20,6 +20,16 @@ function portrait(id: number, run: Career) {
   return "/career/actor" + String(id === me ? heroLook(run).face : id) + ".webp";
 }
 
+function MoodPicker({ actor, mood, set }: { actor: number; mood: Mood | undefined; set: (value: Mood | undefined) => void }) {
+  if (!hasMoods(actor)) return null;
+  return <label>Mood<select value={mood ?? ""} onChange={e => { set(moods.find(value => value === e.target.value)); }}>
+    <option value="">Keep mood</option>
+    <option value="neutral">Reset to neutral</option>
+    <option value="quiet">Quiet</option>
+    <option value="fired">Fired up</option>
+  </select></label>;
+}
+
 function CastRows({ run, cue, change }: Edit) {
   function replace(index: number, id: number) {
     const before = entry(cue.cast, index);
@@ -27,13 +37,16 @@ function CastRows({ run, cue, change }: Edit) {
     if (before.id === cue.speaker) change({ cast, speaker: id, alias: "" });
     else change({ cast });
   }
+  function edit(id: number, patch: Partial<Cue["cast"][number]>) {
+    change({ cast: cue.cast.map(a => a.id === id ? { ...a, ...patch } : a) });
+  }
   function shift(i: number) {
     const cast = [...cue.cast];
     cast.splice(i - 1, 0, ...cast.splice(i, 1));
     change({ cast });
   }
   return <div className="ce-rows">
-    {cue.cast.map(({ id, gesture }, i) => <div key={id}>
+    {cue.cast.map(({ id, gesture, mood }, i) => <div key={id}>
       <button title="Make speaker" aria-label={"Speak as " + actorName(id, run)} aria-pressed={id === cue.speaker}
         disabled={gesture === "off"} onClick={() => { change({ speaker: id, alias: "" }); }}>
         <img alt="" src={portrait(id, run)} />
@@ -42,14 +55,16 @@ function CastRows({ run, cue, change }: Edit) {
         {actors.filter(n => n === id || cue.cast.every(a => a.id !== n)).map(n =>
           <option value={n} key={n}>{actorName(n, run)}</option>)}
       </select>
-      <select aria-label={actorName(id, run) + " gesture"} value={gesture} onChange={e => {
-        const pose = entry(gestures, e.target.selectedIndex);
-        change({ cast: cue.cast.map(a => a.id === id ? { id, gesture: pose } : a) });
-      }}>{gestures.map(g => <option disabled={g === "off" && id === cue.speaker} key={g}>{g}</option>)}</select>
       <button aria-label="Move left" disabled={i === 0} onClick={() => { shift(i); }}>←</button>
       <button aria-label="Remove actor" disabled={id === cue.speaker} onClick={() => {
         change({ cast: cue.cast.filter(a => a.id !== id) });
       }}>×</button>
+      <div className="ce-acting">
+        <label>Reaction<select value={gesture} onChange={e => { edit(id, { gesture: entry(gestures, e.target.selectedIndex) }); }}>
+          {gestures.map(g => <option disabled={g === "off" && id === cue.speaker} key={g}>{g}</option>)}
+        </select></label>
+        <MoodPicker actor={id} mood={mood} set={value => { edit(id, { mood: value }); }} />
+      </div>
     </div>)}
   </div>;
 }
@@ -66,10 +81,13 @@ function Replies({ cue, change }: Edit) {
   return <>
     {answers.map((a, i) => <div key={i}>
       <label>Reply {i + 1}<input maxLength={36} value={a.label} onChange={e => { edit(i, { label: e.target.value }); }} /></label>
-      <label>Speaker’s reaction<textarea maxLength={180} value={a.reaction} onChange={e => { edit(i, { reaction: e.target.value }); }} /></label>
-      <label>Reaction pose<select value={a.tone ?? ""} onChange={e => { edit(i, { tone: tones[e.target.selectedIndex - 1] }); }}>
-        <option value="">Keep pose</option>{tones.map(t => <option key={t}>{t}</option>)}
-      </select></label>
+      <label>Spoken reply<textarea maxLength={180} value={a.reaction} onChange={e => { edit(i, { reaction: e.target.value }); }} /></label>
+      <div className="ce-acting">
+        <label>Reaction<select value={a.tone ?? ""} onChange={e => { edit(i, { tone: reactions[e.target.selectedIndex - 1] }); }}>
+          <option value="">talk</option>{reactions.map(t => <option key={t}>{t}</option>)}
+        </select></label>
+        <MoodPicker actor={cue.speaker} mood={a.mood} set={value => { edit(i, { mood: value }); }} />
+      </div>
     </div>)}
     <button onClick={() => { change({ answers: null }); }}>Remove replies</button>
   </>;

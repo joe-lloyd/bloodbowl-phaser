@@ -62,7 +62,6 @@ export function Dialogue(props: DialogueProps) {
       seek(part + 1);
       return;
     }
-    respond();
     go(page + 1);
   }
   return <>

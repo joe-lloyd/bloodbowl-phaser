@@ -57,7 +57,7 @@ it("lets an injured Ash call plays from the bench without killing the coach", ()
   ash.status = PlayerStatus.DEAD;
   run.results.push(finish(drive, drive.opening.state));
   expect(fallen(run)).toBe(false);
-  expect(chapter(run).words[0]).toMatchObject({ speaker: 14, poses: { 14: "quiet" } });
+  expect(chapter(run).words[0]).toMatchObject({ speaker: 14, poses: { 14: "sink" }, moods: { 14: "quiet" } });
   expect(prepareDrive(run, 0).teams[0].players[0]?.playerName).toBe("Stand-in 1");
 });
 

@@ -1,15 +1,15 @@
 import type { Career, Result } from "../../boundary/career";
-import type { Cue } from "../../boundary/direction";
+import { directions } from "./performance";
+import type { Cue, Pose } from "../../boundary/direction";
 import { ending, options, road } from "./roadStory";
 import { fixtureFor, tourPlan, type TourFixture } from "./tour";
 import { entry } from "./squad";
 
-type Pose = Exclude<Cue["cast"][number]["gesture"], "talk">;
 type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string | undefined, replies?: Cue["answers"]];
 
 function exchange(place: number, cast: number[], ...lines: Line[]) {
   return lines.map(([speaker, text, poses = {}, alias, replies]) => ({
-    place, cast, speaker, text, poses, alias, replies,
+    place, cast, speaker, text, ...directions(poses), alias, replies,
     onStage: cast.filter(person => poses[person] !== "off"),
   }));
 }

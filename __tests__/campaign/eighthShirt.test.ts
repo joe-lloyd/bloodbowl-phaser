@@ -102,8 +102,9 @@ it("records Kit’s winning touchdown and pays back the favour on the market ret
   const verdict = chapter(run).words;
   expect(verdict[0]?.onStage).toEqual([me, 6]);
   expect(verdict[1]?.onStage).toEqual([me, 9, 6]);
-  expect(verdict[1]?.poses[9]).toBe("fired");
-  expect(verdict[3]?.poses).toEqual({ [me]: "sink", 9: "quiet" });
+  expect(verdict[1]?.moods[9]).toBe("fired");
+  expect(verdict[3]?.poses[me]).toBe("sink");
+  expect(verdict[3]?.moods[9]).toBe("quiet");
   expect(verdict[4]?.onStage).toEqual([me, 9]);
   const lines = verdict.map(line => line.text).join(" ");
   expect(lines).toContain("winner");
