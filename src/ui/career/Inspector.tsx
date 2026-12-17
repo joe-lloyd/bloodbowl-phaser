@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { Career } from "../../boundary/career";
-import { gestures, goals, type Challenge, type Cue, type Direction } from "../../boundary/direction";
+import { finalWhistle, type Career } from "../../boundary/career";
+import { fixtureFor, bonus } from "./tour";
+import { gestures, goals, tones, type Challenge, type Cue, type Direction } from "../../boundary/direction";
 import { places, profiles } from "./atlas";
 import { actorName, objective, vignette } from "./direction";
 import { heroLook } from "./hero";
@@ -55,7 +56,7 @@ function CastRows({ run, cue, change }: Edit) {
 
 function Replies({ cue, change }: Edit) {
   const { answers } = cue;
-  function edit(i: number, patch: { label?: string; reaction?: string }) {
+  function edit(i: number, patch: Partial<NonNullable<Cue["answers"]>[number]>) {
     change({ answers: answers?.map((a, j) => i === j ? { ...a, ...patch } : a) ?? null });
   }
   if (!answers) return <button onClick={() => { change({ answers: [
@@ -66,6 +67,9 @@ function Replies({ cue, change }: Edit) {
     {answers.map((a, i) => <div key={i}>
       <label>Reply {i + 1}<input maxLength={36} value={a.label} onChange={e => { edit(i, { label: e.target.value }); }} /></label>
       <label>Speaker’s reaction<textarea maxLength={180} value={a.reaction} onChange={e => { edit(i, { reaction: e.target.value }); }} /></label>
+      <label>Reaction pose<select value={a.tone ?? ""} onChange={e => { edit(i, { tone: tones[e.target.selectedIndex - 1] }); }}>
+        <option value="">Keep pose</option>{tones.map(t => <option key={t}>{t}</option>)}
+      </select></label>
     </div>)}
     <button onClick={() => { change({ answers: null }); }}>Remove replies</button>
   </>;
@@ -101,9 +105,16 @@ function Profiles({ run, cue, change }: Edit) {
 }
 
 function MatchTools({ run, cut, set }: { run: Career; cut: Direction; set: (c: Challenge | null) => void }) {
-  if (cut.index === 7) return <p>Full time ends the act. There’s no drive here.</p>;
+  if (cut.index === finalWhistle) return <p>Full time ends the career. There’s no drive here.</p>;
   const c = cut.challenge;
-  if (!c) return <><blockquote>{chapter(run).task}</blockquote><button onClick={() => { set(vignette(cut.index).challenge); }}>Set a custom goal</button></>;
+  if (!c) return <>
+    <blockquote>{chapter(run).task}</blockquote>
+    <button onClick={() => {
+      const game = fixtureFor(run);
+      set(game ? { goal: game.carrier < 0 ? goals[2] : goals[0], number: 1, turns: game.turns, rerolls: bonus(run), call: "" }
+        : vignette(cut.index).challenge);
+    }}>Set a custom goal</button>
+  </>;
   const [team] = squads(run, 0);
   return <>
     <label>Goal<select value={c.goal} onChange={e => { set({ ...c, goal: entry(goals, e.target.selectedIndex) }); }}>

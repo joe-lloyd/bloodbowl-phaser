@@ -110,6 +110,12 @@
 .cw-actor[data-facing="left"] { --tilt:-1.75deg }
 .cw-actor[data-pose="off"] { opacity:0; visibility:hidden; transform:translate(var(--enter),4%) scale(.94) }
 .cw-actor[data-pose="sink"] { transform:translateY(6%) scale(.98) }
+.cw-actor[data-pose="quiet"] { transform:translateY(4%) scale(.98); filter:saturate(.75) brightness(.91) }
+.cw-actor[data-pose="fired"] { transform:scale(1.075) }
+.cw-actor[data-pose="fired"] img { rotate:var(--tilt) }
+.cw-actor[data-alternate="true"] img {
+  height:calc(.61 * var(--full)); top:max(4cqh, 100cqh - .55 * var(--full));
+}
 .cw-actor[data-pose="lean"] img { rotate:var(--tilt) }
 .cw-dialog {
   position:relative; margin:1.6dvh auto 0; width:min(88%,165dvh); padding:1.1em 2em .85em;
@@ -149,7 +155,7 @@
   .cw-name { animation:cw-fade .12s .08s backwards }
   .cw-actor img { transition:rotate .25s ease-out, top .3s ease-in-out, height .3s ease-in-out }
   .cw-actor[data-pose="sink"] { --pose-time:.46s }
-  .cw-actor[data-pose="hop"] img { animation:cw-hop .36s .2s ease-out }
+  .cw-actor[data-pose="fired"] img,.cw-actor[data-pose="hop"] img { animation:cw-hop .36s .2s ease-out }
   .cw-actor[data-pose="nod"] img { animation:cw-nod .4s .12s ease-in-out }
   .cw-actor[data-pose="startle"] img { animation:cw-startle .36s .08s ease-out }
   .cw-view img { animation:cw-fade .32s ease-out }
@@ -204,6 +210,7 @@
   flex:none; height:205%; width:auto; max-width:none; transform-origin:50% 46%;
   filter:drop-shadow(0 1vh 1.6vh #100d18a1);
 }
+.cw-cameo img[data-alternate="true"] { height:128% }
 .cw-dialog.cw-shout { margin:0; width:100%; padding:1.15em 1.2em .85em; font-size:inherit }
 .cw-shout .cw-name { font:bold .96em Georgia,serif; color:var(--gold) }
 .cw-shout p { min-height:0; text-wrap:balance }

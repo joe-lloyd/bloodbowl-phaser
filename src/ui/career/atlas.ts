@@ -21,6 +21,8 @@ export const places = [
   ["Changing room", "An empty hook between two lockers. Someone’s taken the eighth shirt."],
   ["Low Ward", "The whole neighbourhood knows the score before the whistle goes."],
   ["The docks", "Three boats leave at dawn. The result decides which one will take you."],
+  ["Frostgate", "The winter road ends at a frozen pitch. The home team rents out studs by the turn."],
+  ["The Cup grounds", "Three bells and a silver cup. The cheap seats know every word of the Low Ward song."],
 ] as const;
 
 export const hooks = [

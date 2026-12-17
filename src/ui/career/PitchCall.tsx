@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { IEventBus } from "../../services/EventBus";
 import { GameEventNames } from "../../types/events";
 import type { Drive } from "./drives";
-import { facesLeft } from "./hero";
+import { expression, facesLeft } from "./hero";
 import { listenForCalls, pitchSpeaker } from "./pitchCalls";
 import { pitchLines, type PitchLine } from "./pitchLines";
 import { entry } from "./squad";
@@ -27,9 +27,10 @@ export function PitchCall({ bus, drive }: { bus: IEventBus; drive: Drive }) {
   const [actor] = call;
   const parcel = call === pitchLines.parcelHit;
   const portrait = parcel ? 8 : actor;
+  const art = expression(portrait, "fired");
   const side = facesLeft.has(portrait) ? "right" : "left";
   return <aside key={text} className="cw-call" data-side={side} role="status">
-    <div className="cw-cameo"><img alt="" src={"/career/actor" + String(portrait) + ".webp"} /></div>
+    <div className="cw-cameo"><img alt="" data-alternate={art.alternate} src={art.src} /></div>
     <div className="cw-dialog cw-shout">
       <strong className="cw-name" data-slot={side}>{parcel ? "The parcel" : entry(people, actor - 5)}</strong>
       <p>{text}</p>

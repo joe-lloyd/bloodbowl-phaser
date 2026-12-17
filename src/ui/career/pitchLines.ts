@@ -21,4 +21,4 @@ export const pitchLines = {
   last: [12, "Last turn, Coach. Make it count."],
 } as const;
 
-export type PitchLine = typeof pitchLines[keyof typeof pitchLines];
+export type PitchLine = readonly [number, string];

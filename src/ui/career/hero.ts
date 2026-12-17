@@ -15,4 +15,10 @@ export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) 
   return { face, body: selected === "Female" ? "f" : "m" };
 }
 
+export function expression(actor: number, pose?: string) {
+  const alternate = (actor === 9 || actor === 14) && (pose === "fired" || pose === "quiet");
+  const suffix = alternate ? "-" + pose : "";
+  return { alternate, src: "/career/actor" + String(actor) + suffix + ".webp" };
+}
+
 export const facesLeft: ReadonlySet<number> = new Set([0, 1, 10, 11, 12, 13, 14]);

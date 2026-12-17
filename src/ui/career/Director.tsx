@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Career, Result } from "../../boundary/career";
+import { finalWhistle, type Career, type Result } from "../../boundary/career";
 import { readDirection, saveDirection, parseDirection, type Cue, type Direction } from "../../boundary/direction";
 import { hooks, places } from "./atlas";
 import { actorName, directed, original, ready, rehearsal, resolveCue, vignette } from "./direction";
@@ -105,7 +105,7 @@ function Toolbar({ draft, preview }: { draft: Draft; preview: () => void }) {
   return <header className="ce-header">
     <Link to="/career">← Career</Link>
     <select aria-label="Chapter" value={cut.index} onChange={e => { select(e.target.selectedIndex); }}>
-      {Array.from({ length: 8 }, (_, i) => <option key={i} value={i}>{chapter(rehearsal(run, i)).title}</option>)}
+      {Array.from({ length: finalWhistle + 1 }, (_, i) => <option key={i} value={i}>{chapter(rehearsal(run, i)).title}</option>)}
     </select>
     <input aria-label="Scene title" maxLength={64} value={cut.title} onChange={e => { edit({ title: e.target.value }); }} />
     <Files {...draft} />
