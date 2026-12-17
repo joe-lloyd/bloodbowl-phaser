@@ -614,6 +614,21 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     });
   }
 
+  public signalSpeech() {
+    const cue = this.scene.add.graphics().setPosition(0, this.headY - 52);
+    cue.fillStyle(0x102236).fillRoundedRect(-25, -16, 50, 30, 11);
+    cue.lineStyle(3, 0xffd081).strokeRoundedRect(-25, -16, 50, 30, 11);
+    cue.fillStyle(0xffd081).fillTriangle(-8, 13, 8, 13, 0, 23);
+    for (const x of [-12, 0, 12]) cue.fillCircle(x, -1, 3.5);
+    this.add(cue);
+    if (!prefersReducedMotion() && this.anim === "idle" && this.layers.length > 0) {
+      this.scene.tweens.add({
+        targets: this.layers, y: -13, duration: 155, ease: SINE_IN_OUT, yoyo: true, repeat: 1,
+      });
+    }
+    return () => { cue.destroy(); };
+  }
+
   public async playCelebrateAnimation(): Promise<void> {
     const standing = () => !this.isDown() && this.dugoutPose !== "lying";
     if (!standing()) return;

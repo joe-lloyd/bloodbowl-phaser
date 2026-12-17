@@ -1,3 +1,4 @@
+import type { PlayerSprite } from "../game/elements/PlayerSprite";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import type { GameScene } from "./GameScene";
 import { GamePhase, SubPhase } from "../types/GameState";
@@ -114,6 +115,13 @@ export function subscribeBoardEvents(scene: GameScene): void {
 export function subscribeTurnMarkers(scene: GameScene): void {
   const subscribe = scene.subscribe.bind(scene);
   const sprites = () => scene.playerSprites;
+
+  let stopCue: (() => void) | undefined;
+  subscribe(GameEventNames.UI_PitchSpeaker, id => {
+    stopCue?.();
+    const speaker: PlayerSprite | undefined = id ? sprites().get(id) : undefined;
+    stopCue = speaker ? speaker.signalSpeech() : undefined;
+  });
 
   subscribe(GameEventNames.PlayerActivated, (playerId: string) => {
     const sprite = sprites().get(playerId);

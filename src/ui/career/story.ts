@@ -1,4 +1,5 @@
 import type { Career, Result } from "../../boundary/career";
+import type { Cue } from "../../boundary/direction";
 import { entry } from "./squad";
 
 type Pose = "off" | "hop" | "nod" | "sink" | "lean" | "startle";
@@ -13,7 +14,7 @@ function exchange(place: number, cast: number[], ...lines: Line[]) {
 
 export interface Scene {
   title: string;
-  words: ReturnType<typeof exchange>;
+  words: (ReturnType<typeof exchange>[number] & { replies?: Cue["answers"] })[];
   task: string;
   answers: string[];
 }

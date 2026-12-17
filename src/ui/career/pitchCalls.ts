@@ -6,9 +6,30 @@ import { GameEventNames as E } from "../../types/events";
 import { hasTackleZone, PlayerStatus, type Player } from "../../types/Player";
 import type { Drive } from "./drives";
 import { pitchLines as lines, type PitchLine } from "./pitchLines";
+import { people } from "./story";
 import { entry } from "./squad";
 
-type Say = (line: PitchLine) => void;
+type Say = (line: PitchLine, custom?: string) => void;
+
+function shirt(drive: Drive, actor: number) {
+  switch (actor) {
+    case 5:
+    case 7: return drive.teams[0].players[3];
+    case 8: return drive.teams[0].players[4];
+    case 9: return drive.teams[drive.index === 0 ? 0 : 1].players[1];
+    case 10: return drive.teams[1].players[0];
+    case 13: return drive.teams[0].players[5];
+    case 14: return drive.teams[0].players[0];
+    default: return;
+  }
+}
+
+export function pitchSpeaker(drive: Drive, line: PitchLine) {
+  const actor = line[0];
+  const player = shirt(drive, actor);
+  if (!player || !standing(player) || player.playerName !== people[actor - 5]) return null;
+  return player.id;
+}
 
 function standing(player: Player) {
   return player.status === PlayerStatus.ACTIVE && player.gridPosition !== undefined;
@@ -104,14 +125,15 @@ export function listenForCalls(bus: IEventBus, drive: Drive, show: Say) {
   const events = scopeEventBus(bus);
   const heard = new Set<PitchLine>();
   let cancelOpening: (() => void) | undefined;
-  const say = (line: PitchLine) => {
+  const say: Say = (line, custom) => {
     if (heard.has(line)) return;
     heard.add(line);
-    show(line);
+    show(line, custom);
   };
   const greet = () => {
     const line = opening(drive);
-    if (line && heard.size === 0) say(line);
+    const custom = drive.challenge?.call.trim();
+    if (line && heard.size === 0) say(line, custom === "" ? undefined : custom);
   };
   events.once(E.UI_PitchReady, () => {
     cancelOpening = afterPitchFade(greet);

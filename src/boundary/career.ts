@@ -16,6 +16,7 @@ const result = z.object({
   hurt: z.array(z.number()),
   standIns: z.array(z.number()).optional(),
   choice: z.number(),
+  objective: z.object({ task: z.string(), met: z.boolean() }).optional(),
 });
 
 export const careerSchema = z.object({
