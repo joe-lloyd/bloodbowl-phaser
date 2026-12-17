@@ -17,7 +17,7 @@ export function actorName(id: number, run: Career) {
 function toCue(line: Scene["words"][number], source: number): Cue {
   return {
     place: line.place, speaker: line.speaker, text: line.text, source, alias: line.alias ?? "", answers: line.replies ?? null,
-    cast: line.cast.map(id => ({ id, gesture: line.poses[id] ?? "talk" })),
+    cast: line.cast.map(id => ({ id, gesture: line.poses[id] ?? "talk", mood: line.moods[id] })),
   };
 }
 
@@ -34,12 +34,14 @@ export function resolveCue(cue: Cue, scene: Scene) {
 
 function stageLine(cue: Cue): Scene["words"][number] {
   const poses: Scene["words"][number]["poses"] = {};
-  for (const { id, gesture } of cue.cast) {
+  const moods: Scene["words"][number]["moods"] = {};
+  for (const { id, gesture, mood } of cue.cast) {
+    if (mood) moods[id] = mood;
     if (gesture !== "talk") poses[id] = gesture;
   }
   const cast = cue.cast.map(a => a.id);
   return {
-    cast, poses, speaker: cue.speaker, place: cue.place, alias: cue.alias || undefined,
+    cast, poses, moods, speaker: cue.speaker, place: cue.place, alias: cue.alias || undefined,
     text: cue.text, onStage: cast.filter(id => poses[id] !== "off"), replies: cue.answers,
   };
 }

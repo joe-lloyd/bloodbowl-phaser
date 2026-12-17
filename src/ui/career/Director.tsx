@@ -59,7 +59,8 @@ function Timeline({ cut, page, run, turn, edit, cue }: Draft) {
   }
   function insert() {
     const lines = [...cut.lines];
-    lines.splice(page + 1, 0, { ...cue, text: "", answers: null, source: null });
+    const cast: Cue["cast"] = cue.cast.map(({ id, gesture }) => ({ id, gesture: gesture === "off" ? "off" : "talk" }));
+    lines.splice(page + 1, 0, { ...cue, cast, text: "", answers: null, source: null });
     edit({ lines }, page + 1);
   }
   return <section className="ce-timeline">

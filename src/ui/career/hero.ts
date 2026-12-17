@@ -15,9 +15,13 @@ export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) 
   return { face, body: selected === "Female" ? "f" : "m" };
 }
 
-export function expression(actor: number, pose?: string) {
-  const alternate = (actor === 9 || actor === 14) && (pose === "fired" || pose === "quiet");
-  const suffix = alternate ? "-" + pose : "";
+export function hasMoods(actor: number) {
+  return actor === 9 || actor === 14;
+}
+
+export function expression(actor: number, mood?: string) {
+  const alternate = hasMoods(actor) && (mood === "fired" || mood === "quiet");
+  const suffix = alternate ? "-" + mood : "";
   return { alternate, src: "/career/actor" + String(actor) + suffix + ".webp" };
 }
 
