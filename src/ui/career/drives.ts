@@ -114,7 +114,9 @@ function winner(drive: Drive, state: GameState, scoring?: string): Result["side"
 export function finish(drive: Drive, state: GameState, goal?: { teamId: string; scorerId?: string }): Result {
   const [home, away] = drive.teams;
   const losses = home.players.filter(p => p.status === PlayerStatus.DEAD);
-  const protectedNumbers = drive.play.turns === 2 ? [1,2,3] : [1,4,5,6,7];
+  const retired = drive.index === 6 || (drive.index === 5 && drive.choice === 1);
+  const protectedNumbers = drive.index === 0 ? [2,3] : [4,5,6,7];
+  if (retired) protectedNumbers.push(1);
   const injured = home.players.filter(p => p.status === PlayerStatus.INJURED);
   const standIns = home.players.filter(p => p.playerKind === "journeyman").map(p => p.number);
   const saved = losses.filter(p => protectedNumbers.includes(p.number) && !standIns.includes(p.number));

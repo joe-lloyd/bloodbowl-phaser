@@ -18,7 +18,7 @@ const result = z.object({
   choice: z.number(),
 });
 
-const schema = z.object({
+export const careerSchema = z.object({
   name: z.string().min(1),
   club: z.string().min(1),
   origin: z.enum(origins),
@@ -28,7 +28,7 @@ const schema = z.object({
   results: z.array(result).max(7),
 });
 
-export type Career = z.infer<typeof schema>;
+export type Career = z.infer<typeof careerSchema>;
 export type Result = z.infer<typeof result>;
 
 const key = "low-ward-act-1";
@@ -36,20 +36,8 @@ const key = "low-ward-act-1";
 export function loadCareer(): Career | null {
   try {
     const raw = browserStorage()?.getItem(key);
-    return raw ? schema.parse(JSON.parse(raw)) : null;
+    return raw ? careerSchema.parse(JSON.parse(raw)) : null;
   } catch {
     return null;
-  }
-}
-
-export function storeCareer(run: Career | null): boolean {
-  try {
-    const storage = browserStorage();
-    if (!storage) return false;
-    if (run) storage.setItem(key, JSON.stringify(run));
-    else storage.removeItem(key);
-    return true;
-  } catch {
-    return false;
   }
 }

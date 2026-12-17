@@ -1,3 +1,4 @@
+import { fallen } from "../../src/boundary/careerBook";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { origins, type Career, type Result } from "../../src/boundary/career";
@@ -248,4 +249,24 @@ it("keeps the parcel anonymous and stops reacting after leaving the drive", () =
   expect(heard).toEqual(["That’s a foul! I think."]);
   stop();
   expect(bus.listenerCount(GameEventNames.PlayerKnockedDown)).toBe(0);
+});
+
+it.each([[0, 0, true], [5, 0, true], [5, 1, false], [6, 0, false]] as const)(
+  "ends the career on a fatal hit to the hero in drive %i, choice %i", (index, choice, over) => {
+    const run = start(index);
+    const drive = prepareDrive(run, choice);
+    fixtureValue(drive.teams[0].players[0]).status = PlayerStatus.DEAD;
+    run.results.push(finish(drive, drive.opening.state));
+    expect(fallen(run)).toBe(over);
+  }
+);
+
+it("continues after a fatal hit to the hero’s stand-in", () => {
+  const run = start(0);
+  run.results.push({ ...blank, hurt: [1] });
+  const drive = prepareDrive(run, 0);
+  fixtureValue(drive.teams[0].players[0]).status = PlayerStatus.DEAD;
+  run.results.push(finish(drive, drive.opening.state));
+  expect(fallen(run)).toBe(false);
+  expect(prepareDrive(run, 0).teams[0].players[0]?.playerName).toBe("Renn");
 });

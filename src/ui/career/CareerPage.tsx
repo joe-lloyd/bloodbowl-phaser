@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
-import { loadCareer, storeCareer, origins, talents, type Career, type Result } from "../../boundary/career";
+import { origins, talents, type Career, type Result } from "../../boundary/career";
 import { RosterName } from "../../types/Team";
 import { findRosterName, getRosterByRosterName, getSecretRosterNames, getStandardRosterNames } from "../../data/RosterTemplates";
 import { type Drive, prepareDrive } from "./drives";
@@ -9,6 +9,10 @@ import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
 import { chapter, kitFavour, tally } from "./story";
 import { Backdrop, CareerSound, Stage } from "./Stage";
+import { useAuth } from "../hooks/useAuth";
+import { useCareerBook } from "./useCareerBook";
+import { fallen } from "../../boundary/careerBook";
+import { Memorial, SaveBook } from "./SaveBook";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -141,7 +145,7 @@ function Brief({ run, play, back }: StoryProps & { back: () => void }) {
       <div className="cw-lineup">{team.players.map(p =>
         <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
       <p>{entry(rules, run.results.length)}</p>
-      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves here at each whistle.</p>
+      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. If your player dies, your career ends.</p>
     </details>
     <div className="cw-row">
       <button onClick={back}>← Back</button>
@@ -150,27 +154,53 @@ function Brief({ run, play, back }: StoryProps & { back: () => void }) {
   </div>;
 }
 
-export default function CareerPage() {
-  const [run, setRun] = useState(loadCareer);
+function Campaign({ uid }: { uid: string | null }) {
+  const library = useCareerBook(uid);
+  const { book, save, sync } = library;
+  const [building, build] = useState(false);
+  const [open, show] = useState(false);
+  const [revision, reset] = useState(0);
   const [drive, setDrive] = useState<Drive | null>(null);
-  const [failed, setFailed] = useState(false);
-  const checkpoint = useCallback((next: Career | null) => {
-    setFailed(!storeCareer(next));
-    setRun(next);
+  const run = building ? null : book.active;
+  const chapterIndex = (run ?? initial).results.length;
+  const checkpoint = useCallback((next: Career) => {
+    save(next);
+    reset(n => n + 1);
     setDrive(null);
-  }, []);
+    show(false);
+    build(false);
+  }, [save]);
   const complete = useCallback((result: Result) => {
     if (run) checkpoint({ ...run, results: [...run.results, result] });
   }, [run, checkpoint]);
+  function browse() {
+    show(true);
+    sync();
+  }
+  function create() {
+    show(false);
+    build(true);
+  }
   if (drive && run) return <Fixture task={chapter(run).task} {...{ drive, complete }} />;
+  let content = <Builder start={checkpoint} />;
+  if (run) content = fallen(run)
+    ? <Memorial run={run} load={checkpoint} create={create} browse={browse} />
+    : <Story key={revision} run={run} play={setDrive} />;
   return <main className="cw">
-    <nav><Link to="/">← Play</Link>
-      {failed && <span role="alert">Storage unavailable. Progress only lasts here.</span>}
-      <CareerSound chapter={run?.results.length ?? 0} />
-      {run && <button onClick={() => {
-        if (confirm("Erase this career and start over?")) checkpoint(null);
-      }}>New career</button>}
-    </nav>
-    {run ? <Story key={run.results.length} run={run} play={setDrive} /> : <Builder start={checkpoint} />}
+    <div className="h-full" inert={open}>
+      <nav><Link to="/">← Play</Link>
+        <CareerSound chapter={chapterIndex} />
+        <button onClick={browse}>Saves{book.pending.length > 0 ? " ↑" : ""}</button>
+      </nav>
+      {content}
+    </div>
+    {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
+    {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}
   </main>;
+}
+
+export default function CareerPage() {
+  const { ready, user } = useAuth();
+  if (!ready) return <main className="cw">Opening career…</main>;
+  return <Campaign key={user?.uid ?? "guest"} uid={user?.uid ?? null} />;
 }
