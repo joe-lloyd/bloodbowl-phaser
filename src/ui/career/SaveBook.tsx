@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Career } from "../../boundary/career";
 import { fallen, openBook, type CareerSave } from "../../boundary/careerBook";
 import { days, fatal } from "./week";
@@ -43,7 +43,15 @@ interface Props extends Menu {
   close: () => void;
 }
 
-function Slot({ slot, load }: { slot: CareerSave; load: Menu["load"] }) {
+interface SlotProps {
+  slot: CareerSave;
+  load: Menu["load"];
+  remove: (id: string) => void;
+  account: boolean;
+}
+
+function Slot({ slot, load, remove, account }: SlotProps) {
+  const confirmation = useRef<HTMLDialogElement>(null);
   const { run, title, time } = slot;
   return <li>
     <img alt="" src={"/career/actor" + String(heroLook(run).face) + ".webp"} />
@@ -51,7 +59,22 @@ function Slot({ slot, load }: { slot: CareerSave; load: Menu["load"] }) {
       <div>{run.name} · {description(run)}</div>
       <small>{new Date(time).toLocaleString()}</small>
     </div>
-    <button onClick={() => { load(run); }}>Load</button>
+    <footer>
+      <button onClick={() => { load(run); }}>Load</button>
+      <button className="cw-discard" onClick={() => { confirmation.current?.showModal(); }}>Delete</button>
+    </footer>
+    <dialog ref={confirmation} className="cw-delete" aria-label="Confirm deletion">
+      <strong>Delete “{title || run.club}”{account ? " from your account" : " from this device"}?</strong>
+      <small>{run.name} · {description(run)} · {new Date(time).toLocaleString()}</small>
+      <span>Your current career will continue. This can’t be undone.</span>
+      <footer>
+        <button onClick={() => { confirmation.current?.close(); }}>Cancel</button>
+        <button className="cw-danger" onClick={() => {
+          confirmation.current?.close();
+          remove(slot.id);
+        }}>Confirm delete</button>
+      </footer>
+    </dialog>
   </li>;
 }
 
@@ -84,7 +107,7 @@ export function SaveBook({ library, load, account, create, close }: Props) {
         <button onClick={create}>New career</button>
       </div>
       {guest && <button onClick={() => { load(guest); }}>Copy guest career to account · {guest.name} · {description(guest)}</button>}
-      <ul>{slots.map(slot => <Slot key={slot.id} slot={slot} load={load} />)}</ul>
+      <ul>{slots.map(slot => <Slot key={slot.id} slot={slot} load={load} remove={library.remove} account={account} />)}</ul>
       <small>{slots.length > 0 ? "All named saves and the 20 most recent autosaves." : "No saves in this list yet."}</small>
     </div>
   </section>;

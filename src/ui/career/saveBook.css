@@ -1,7 +1,7 @@
 .cw-library { position:fixed; z-index:8; inset:0; overflow:auto; background:#060b17da; padding:4dvh 3vw }
 .cw-library .cw-box { margin:0 auto; display:grid; gap:1em; overflow-wrap:anywhere }
 .cw-library form,.cw-library li { display:flex; gap:1em; align-items:end }
-.cw-library li { align-items:center; padding:.75em 0; border-top:1px solid #93794d66 }
+.cw-library li { flex-wrap:wrap; align-items:center; padding:.75em 0; border-top:1px solid #93794d66 }
 .cw-library b { color:var(--gold) }
 .cw-library li div,.cw-library label { flex:1; min-width:0 }
 .cw-library li img,.cw-memorial .cw-box img { width:4em; height:5em; object-fit:cover; object-position:top }
@@ -11,3 +11,18 @@
 .cw-memorial .cw-box img { margin:auto; width:10em; height:12em; filter:grayscale(.85); mask-image:linear-gradient(black 65%,transparent) }
 .cw-memorial .cw-row { justify-content:center }
 .cw .cw-warning { position:fixed; z-index:10; bottom:0; background:#53241c; color:white; padding:.4em 1em }
+.cw-library footer { display:flex; gap:.5em }
+.cw-library .cw-discard { color:#ffb6a2; border-color:#91584a }
+.cw-delete[open] {
+  margin:auto; width:min(92vw,26em); display:grid; gap:.8em; padding:1.2em; overflow-wrap:anywhere;
+  background:#101a29; color:inherit; border:1px solid #c78663; border-radius:.6em;
+}
+.cw-delete::backdrop { background:#060b17da }
+.cw-delete strong { color:#ffd2bc; font-size:1.2em }
+.cw-delete footer { justify-content:end; margin-top:.3em }
+.cw-delete .cw-danger { background:#983725; border-color:#ed937b; color:white }
+.cw-delete .cw-danger:hover { background:#bb452e }
+@media (max-width:560px) {
+  .cw-library li>footer { flex-basis:100% }
+  .cw-library footer button { flex:1; min-height:42px }
+}

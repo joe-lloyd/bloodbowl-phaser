@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Career } from "../../boundary/career";
-import { openBook, recent, snapshot, cacheSaves, type CareerBook } from "../../boundary/careerBook";
+import {
+  openBook, recent, snapshot, cacheSaves, removeSave, removed, reconcileAccount,
+  type CareerBook, type CareerSave,
+} from "../../boundary/careerBook";
 import { fetchCareers, uploadCareer } from "../../firebase/careerSaves";
 
-function refreshBook(book: CareerBook, disk: CareerBook) {
-  const ids = new Set(book.pending.map(s => s.id));
-  const pending = [...book.pending, ...disk.pending.filter(s => !ids.has(s.id))];
-  return { ...book, pending, history: recent([...book.history, ...disk.history]) };
+function visibleHistory(uid: string | null, entries: CareerSave[]) {
+  return recent(entries.filter(s => !removed(uid, s.id)));
+}
+
+function refreshBook(uid: string | null, book: CareerBook, disk: CareerBook) {
+  const local = book.pending.filter(s => "deleted" in s || !removed(uid, s.id));
+  const ids = new Set(local.map(s => s.id));
+  const pending = [...local, ...disk.pending.filter(s => !ids.has(s.id))];
+  return { ...book, pending, history: visibleHistory(uid, [...book.history, ...disk.history]) };
 }
 
 function acknowledged(book: CareerBook, id: string) {
@@ -28,7 +36,8 @@ function useUploads(uid: string | null, update: (change: (b: CareerBook) => Care
     void uploadCareer(uid, first).then(() => {
       if (!live) return;
       setFailed(false);
-      cacheSaves(uid, [first], "confirmed");
+      if ("deleted" in first) removeSave(uid, first.id, true);
+      else cacheSaves(uid, [first], "confirmed");
       update(b => acknowledged(b, first.id));
     }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
@@ -46,10 +55,11 @@ export function useCareerBook(uid: string | null) {
     if (!uid) return;
     let live = true;
 
+    const before = openBook(uid);
     void fetchCareers(uid).then(entries => {
       if (!live) return;
-      if (!cacheSaves(uid, entries, "confirmed")) warn(true);
-      update(b => ({ ...b, history: recent([...b.history, ...entries]) }));
+      if (!reconcileAccount(uid, before, entries)) warn(true);
+      update(b => ({ ...b, history: visibleHistory(uid, [...b.history, ...entries]) }));
       setStatus("Account saves");
     }).catch(() => { if (live) setStatus("Account unavailable · showing device copies"); });
     return () => { live = false; };
@@ -62,14 +72,22 @@ export function useCareerBook(uid: string | null) {
       pending: uid ? [...b.pending, slot] : [],
     }));
   }, [uid]);
+  const remove = (id: string) => {
+    if (!removeSave(uid, id)) {
+      warn(true);
+      return;
+    }
+    const disk = openBook(uid);
+    update(b => refreshBook(uid, b, disk));
+  };
   const sync = () => {
     const disk = openBook(uid);
-    update(b => refreshBook(b, disk));
+    update(b => refreshBook(uid, b, disk));
     if (!uid) return;
     setStatus("Checking account…");
     if (failed) retryUpload();
     refresh(n => n + 1);
   };
-  const upload = failed ? "Upload failed" : "Waiting to sync";
-  return { book, save, sync, localError, status: book.pending.length > 0 ? upload : status };
+  const upload = failed ? "Sync failed" : "Waiting to sync";
+  return { book, save, remove, sync, localError, status: book.pending.length > 0 ? upload : status };
 }
