@@ -278,13 +278,13 @@ export class PlayPhaseHandler implements PhaseHandler {
 
   private readonly handlePlayerStatusChanged3 = (player: GameEventMap[typeof GameEventNames.PlayerStatusChanged]) => {
       const sprite = this.scene.playerSprites.get(player.id);
-      const settled = sprite?.motion ?? Promise.resolve();
+      const settled = sprite ? (this.actions?.afterStep(sprite) ?? sprite.motion) : Promise.resolve();
       const reconcile = () => {
         this.scene.reconcilePlayerLocation(player.id, { kind: "status", settled });
         this.scene.reconcileBallVisual();
       };
-      if (sprite && this.actions)
-        void this.actions.afterStep(sprite).then(reconcile);
+      if (sprite && this.actions && player.gridPosition)
+        void settled.then(reconcile);
       else reconcile();
     };
 
