@@ -7,6 +7,7 @@ import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
 import { perform } from "./performance";
+import { WardIcon } from "./WardIcon";
 import { Dialogue } from "./Dialogue";
 import { entry } from "./squad";
 import { me, people, type Scene } from "./story";
@@ -20,8 +21,8 @@ export function CareerSound({ chapter }: { chapter: number }) {
     return () => { appSound.setScene("silent"); };
   }, [chapter]);
   return <>
-    <button popoverTarget="cw-mixer" aria-label="Settings">
-      Settings
+    <button popoverTarget="cw-mixer" aria-label="Settings" title="Settings">
+      <WardIcon name="settings" /><span>Settings</span>
     </button>
     <div id="cw-mixer" popover="auto">
       <CareerMotion />

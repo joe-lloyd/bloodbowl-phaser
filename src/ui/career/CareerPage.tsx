@@ -18,6 +18,7 @@ import { places } from "./atlas";
 import { cup, fixtureFor, hazard, type TourFixture } from "./tour";
 import { directed, driveTask } from "./direction";
 import { readDirection, type Direction } from "../../boundary/direction";
+import { WardIcon } from "./WardIcon";
 import { Ward } from "./Ward";
 import { fatal, spend, venues, recruitment } from "./week";
 import "./career.css";
@@ -208,10 +209,10 @@ function CareerScene({ uid, run, checkpoint, create, browse, play }: SceneProps)
 
 function CareerHeader({ run, library, browse }: Pick<SceneProps, "run" | "browse"> & { library: ReturnType<typeof useCareerBook> }) {
   return <nav>
-    <Link to="/">← Play</Link>
-    <Link to="?director=1">Editor</Link>
+    <Link to="/" title="Back to play"><WardIcon name="back" /><span>← Play</span></Link>
+    <Link to="?director=1" title="Editor"><WardIcon name="edit" /><span>Editor</span></Link>
     <CareerSound chapter={run?.results.length ?? 0} />
-    <button onClick={browse}>Saves{library.book.pending.length > 0 ? " ↑" : ""}</button>
+    <button onClick={browse} title="Saves"><WardIcon name="save" /><span>Saves</span>{library.book.pending.length > 0 ? " ↑" : ""}</button>
   </nav>;
 }
 
