@@ -6,6 +6,7 @@ import { CareerMotion } from "../components/common/GameUpdates";
 import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
+import { Dialogue } from "./Dialogue";
 import { entry } from "./squad";
 import { me, people, type Scene } from "./story";
 
@@ -87,13 +88,16 @@ function useSceneTurn({ scene, page, turn }: Props) {
   return { stage, go };
 }
 
-const bob = [{ translate: "-50% 0" }, { translate: "-50% -1.6%" }, { translate: "-50% 0" }];
+const bob = [
+  { translate: "-50% 0" }, { translate: "-50% -2.4%", offset: .36 },
+  { translate: "-50% .3%", offset: .78 }, { translate: "-50% 0" },
+];
 
 function useTalkBob(stage: RefObject<HTMLDivElement | null>, line: Beat) {
   useEffect(() => {
     if (line.poses[line.speaker] || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const body = stage.current?.querySelector(':scope [data-speaking="true"] img');
-    body?.animate(bob, { duration: 340, delay: 90, easing: "ease-in-out" });
+    body?.animate(bob, { duration: 300, delay: 40, easing: "ease-in-out" });
   }, [stage, line]);
 }
 
@@ -130,32 +134,6 @@ export function Stage(props: Props) {
         <h2>{name}</h2>
       </div>
       <Dialogue disabled={!next && props.canFinish === false} {...{ text, page, label, go, respond, answered }} replies={line.replies} />
-    </div>
-  </>;
-}
-
-interface DialogueProps {
-  disabled: boolean;
-  respond: (index?: number) => void;
-  answered: boolean;
-  replies: Beat["replies"];
-  text: string;
-  page: number;
-  label: string;
-  go: (target: number) => void;
-}
-
-function Dialogue({ disabled, replies, text, page, label, go, respond, answered }: DialogueProps) {
-  return <>
-    <p aria-live="polite">{text}</p>
-    <div className="cw-controls">
-      <button disabled={page === 0 && !answered} onClick={() => {
-        if (answered) respond();
-        else go(page - 1);
-      }}>← Back</button>
-      {replies && !answered ? replies.map(({ label: option }, i) =>
-        <button key={i} onClick={() => { respond(i); }}>{option}</button>)
-        : <button disabled={disabled} className="cw-primary" onClick={() => { respond(); go(page + 1); }}>{label} →</button>}
     </div>
   </>;
 }
