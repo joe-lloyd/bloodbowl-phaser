@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { origins, talents, type Career, type Result } from "../../boundary/career";
 import { RosterName } from "../../types/Team";
 import { findRosterName, getRosterByRosterName, getSecretRosterNames, getStandardRosterNames } from "../../data/RosterTemplates";
@@ -13,6 +13,10 @@ import { useAuth } from "../hooks/useAuth";
 import { useCareerBook } from "./useCareerBook";
 import { fallen } from "../../boundary/careerBook";
 import { Memorial, SaveBook } from "./SaveBook";
+import { Director } from "./Director";
+import { places } from "./atlas";
+import { directed, driveTask } from "./direction";
+import { readDirection, type Direction } from "../../boundary/direction";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -21,8 +25,6 @@ for (const name of getStandardRosterNames()) {
   groups.set(league, [...(groups.get(league) ?? []), name]);
 }
 groups.set("Secret League", getSecretRosterNames());
-const places = ["Crown training ground", "The Bent Penny", "Sluice gates", "Crown Stadium", "Fish market", "Changing room", "Low Ward", "The docks"];
-
 const initial: Career = {
   origin: "Human", gender: "Male", talent: "Dodge", crew: RosterName.HUMAN,
   name: "Renn", club: "Low Ward Rags", results: [],
@@ -89,9 +91,14 @@ function RecordBook({ run }: { run: Career }) {
   </div>;
 }
 
+function goalLabel(met: boolean) {
+  return met ? "Goal met" : "Goal missed";
+}
+
 function report(result: Result, trial: boolean) {
   const side = { us: "Won", them: "Lost", draw: "Draw" };
   const notes: string[] = [trial ? "Trial · " + side[result.side] : side[result.side]];
+  if (result.objective) notes.push(goalLabel(result.objective.met));
   if (result.scorer) notes.push(result.scorer + " scored");
   if (trial && kitFavour(result)) notes.push("+1 re-roll on the fish market return drive");
   if (trial && result.side !== "us") notes.push("+1 re-roll at the pub");
@@ -101,21 +108,22 @@ function report(result: Result, trial: boolean) {
 }
 
 interface StoryProps {
+  cut: Direction | null;
   run: Career;
   play: (drive: Drive) => void;
 }
 
-function Story({ run, play }: StoryProps) {
-  const scene = chapter(run);
+function Story({ run, play, cut }: StoryProps) {
+  const scene = directed(run, cut);
   const [page, turn] = useState(0);
   const line = scene.words[page];
   const place = (line ?? entry(scene.words, scene.words.length - 1)).place;
   const previous = place === scene.words[0]?.place ? run.results.at(-1) : undefined;
   return <div className={line ? "cw-scene cw-reading" : "cw-scene"}>
     <Backdrop place={place} />
-    <div className="cw-place">{scene.title}　/　{places[place]}</div>
+    <div className="cw-place">{scene.title}　/　{places[place]?.[0]}</div>
     {line && <Stage {...{ scene, run, page, turn }} report={previous ? report(previous, run.results.length === 1) : ""} />}
-    {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief run={run} play={play} back={() => { turn(page - 1); }} />)}
+    {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief cut={cut} run={run} play={play} back={() => { turn(page - 1); }} />)}
   </div>;
 }
 
@@ -129,8 +137,8 @@ const rules = [
   "Both drives count. A win sends you to the city, a draw to a play-in and a loss to the coast.",
 ];
 
-function Brief({ run, play, back }: StoryProps & { back: () => void }) {
-  const { task, answers } = chapter(run);
+function Brief({ run, play, back, cut }: StoryProps & { back: () => void }) {
+  const { task, answers } = directed(run, cut);
   const [choice, choose] = useState(0);
   const [team, away] = squads(run, choice);
   const returning = [4,6].includes(run.results.length);
@@ -149,12 +157,13 @@ function Brief({ run, play, back }: StoryProps & { back: () => void }) {
     </details>
     <div className="cw-row">
       <button onClick={back}>← Back</button>
-      <button className="cw-primary" onClick={() => { play(prepareDrive(run, choice)); }}>Play drive →</button>
+      <button className="cw-primary" onClick={() => { play(prepareDrive(run, choice, cut?.challenge)); }}>Play drive →</button>
     </div>
   </div>;
 }
 
 interface SceneProps {
+  uid: string | null;
   run: Career | null;
   checkpoint: (next: Career) => void;
   create: () => void;
@@ -162,22 +171,29 @@ interface SceneProps {
   play: StoryProps["play"];
 }
 
-function CareerScene({ run, checkpoint, create, browse, play }: SceneProps) {
+function CareerScene({ uid, run, checkpoint, create, browse, play }: SceneProps) {
   if (!run) return <Builder start={checkpoint} />;
   if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
-  return <Story run={run} play={play} />;
+  return <Story cut={readDirection(uid, run.results.length, "live")} run={run} play={play} />;
 }
 
 function CareerHeader({ run, library, browse }: Pick<SceneProps, "run" | "browse"> & { library: ReturnType<typeof useCareerBook> }) {
   return <nav>
     <Link to="/">← Play</Link>
+    <Link to="?director=1">Editor</Link>
     <CareerSound chapter={run?.results.length ?? 0} />
     <button onClick={browse}>Saves{library.book.pending.length > 0 ? " ↑" : ""}</button>
   </nav>;
 }
 
 function Campaign({ uid }: { uid: string | null }) {
+  const [params] = useSearchParams();
   const library = useCareerBook(uid);
+  if (params.has("director")) return <Director uid={uid} hero={library.book.active ?? initial} />;
+  return <PlayCareer uid={uid} library={library} />;
+}
+
+function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<typeof useCareerBook> }) {
   const { book, save, sync } = library;
   const [building, build] = useState(false);
   const [open, show] = useState(false);
@@ -202,11 +218,11 @@ function Campaign({ uid }: { uid: string | null }) {
     show(false);
     build(true);
   }
-  if (drive && run) return <Fixture task={chapter(run).task} {...{ drive, complete }} />;
+  if (drive && run) return <Fixture task={driveTask(run, drive.challenge)} {...{ drive, complete }} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />
-      <CareerScene key={revision} {...{ run, checkpoint, create, browse }} play={setDrive} />
+      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse }} play={setDrive} />
     </div>
     {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
     {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}

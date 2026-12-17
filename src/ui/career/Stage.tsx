@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
@@ -44,6 +44,7 @@ interface Props {
   page: number;
   turn: (page: number) => void;
   report: string;
+  canFinish?: boolean;
 }
 
 type Beat = Scene["words"][number];
@@ -117,11 +118,32 @@ export function Stage(props: Props) {
       <div className="cw-name" key={slot} data-slot={slot}>
         <h2>{name}</h2>
       </div>
-      <p aria-live="polite">{text}</p>
-      <div className="cw-controls">
-        <button disabled={page === 0} onClick={() => { go(page - 1); }}>← Back</button>
-        <button className="cw-primary" onClick={() => { go(page + 1); }}>{label} →</button>
-      </div>
+      <Dialogue disabled={!next && props.canFinish === false} key={page} {...{ text, page, label, go }} replies={line.replies} />
+    </div>
+  </>;
+}
+
+interface DialogueProps {
+  disabled: boolean;
+  replies: Beat["replies"];
+  text: string;
+  page: number;
+  label: string;
+  go: (target: number) => void;
+}
+
+function Dialogue({ disabled, replies, text, page, label, go }: DialogueProps) {
+  const [reaction, respond] = useState("");
+  return <>
+    <p aria-live="polite">{reaction || text}</p>
+    <div className="cw-controls">
+      <button disabled={page === 0 && !reaction} onClick={() => {
+        if (reaction) respond("");
+        else go(page - 1);
+      }}>← Back</button>
+      {replies && !reaction ? replies.map(({ label: option, reaction: answer }, i) =>
+        <button key={i} onClick={() => { respond(answer); }}>{option}</button>)
+        : <button disabled={disabled} className="cw-primary" onClick={() => { go(page + 1); }}>{label} →</button>}
     </div>
   </>;
 }

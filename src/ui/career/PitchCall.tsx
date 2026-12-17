@@ -1,22 +1,30 @@
 import { useEffect, useState } from "react";
 import type { IEventBus } from "../../services/EventBus";
+import { GameEventNames } from "../../types/events";
 import type { Drive } from "./drives";
 import { facesLeft } from "./hero";
-import { listenForCalls } from "./pitchCalls";
+import { listenForCalls, pitchSpeaker } from "./pitchCalls";
 import { pitchLines, type PitchLine } from "./pitchLines";
 import { entry } from "./squad";
 import { people } from "./story";
 
 export function PitchCall({ bus, drive }: { bus: IEventBus; drive: Drive }) {
-  const [call, show] = useState<PitchLine>();
-  useEffect(() => listenForCalls(bus, drive, show), [bus, drive]);
+  const [speech, show] = useState<{ call: PitchLine; text: string }>();
+  useEffect(() => listenForCalls(bus, drive, (call, custom) => {
+    show({ call, text: custom ?? call[1] });
+  }), [bus, drive]);
   useEffect(() => {
-    if (!call) return;
+    if (!speech) return;
+    bus.emit(GameEventNames.UI_PitchSpeaker, pitchSpeaker(drive, speech.call));
     const timer = setTimeout(() => { show(undefined); }, 3700);
-    return () => { clearTimeout(timer); };
-  }, [call]);
-  if (!call) return null;
-  const [actor, text] = call;
+    return () => {
+      clearTimeout(timer);
+      bus.emit(GameEventNames.UI_PitchSpeaker, null);
+    };
+  }, [bus, drive, speech]);
+  if (!speech) return null;
+  const { call, text } = speech;
+  const [actor] = call;
   const parcel = call === pitchLines.parcelHit;
   const portrait = parcel ? 8 : actor;
   const side = facesLeft.has(portrait) ? "right" : "left";
