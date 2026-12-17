@@ -154,6 +154,28 @@ function Brief({ run, play, back }: StoryProps & { back: () => void }) {
   </div>;
 }
 
+interface SceneProps {
+  run: Career | null;
+  checkpoint: (next: Career) => void;
+  create: () => void;
+  browse: () => void;
+  play: StoryProps["play"];
+}
+
+function CareerScene({ run, checkpoint, create, browse, play }: SceneProps) {
+  if (!run) return <Builder start={checkpoint} />;
+  if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
+  return <Story run={run} play={play} />;
+}
+
+function CareerHeader({ run, library, browse }: Pick<SceneProps, "run" | "browse"> & { library: ReturnType<typeof useCareerBook> }) {
+  return <nav>
+    <Link to="/">← Play</Link>
+    <CareerSound chapter={run?.results.length ?? 0} />
+    <button onClick={browse}>Saves{library.book.pending.length > 0 ? " ↑" : ""}</button>
+  </nav>;
+}
+
 function Campaign({ uid }: { uid: string | null }) {
   const library = useCareerBook(uid);
   const { book, save, sync } = library;
@@ -162,7 +184,6 @@ function Campaign({ uid }: { uid: string | null }) {
   const [revision, reset] = useState(0);
   const [drive, setDrive] = useState<Drive | null>(null);
   const run = building ? null : book.active;
-  const chapterIndex = (run ?? initial).results.length;
   const checkpoint = useCallback((next: Career) => {
     save(next);
     reset(n => n + 1);
@@ -182,17 +203,10 @@ function Campaign({ uid }: { uid: string | null }) {
     build(true);
   }
   if (drive && run) return <Fixture task={chapter(run).task} {...{ drive, complete }} />;
-  let content = <Builder start={checkpoint} />;
-  if (run) content = fallen(run)
-    ? <Memorial run={run} load={checkpoint} create={create} browse={browse} />
-    : <Story key={revision} run={run} play={setDrive} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
-      <nav><Link to="/">← Play</Link>
-        <CareerSound chapter={chapterIndex} />
-        <button onClick={browse}>Saves{book.pending.length > 0 ? " ↑" : ""}</button>
-      </nav>
-      {content}
+      <CareerHeader {...{ run, library, browse }} />
+      <CareerScene key={revision} {...{ run, checkpoint, create, browse }} play={setDrive} />
     </div>
     {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
     {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}
