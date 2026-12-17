@@ -606,9 +606,4 @@ air: s(part({
   X: 'I',
 })).gain(level(1.438)).fmap(byDrum({subdrop: 1.98, swell168: 1})).pan(0.463).orbit(BUS.air).postgain(1)
 
-waves: s(part({
-  A: "<ocean ~ ~ ~>",
-  G: "<ocean ~ ~ ~>",
-})).gain(1.6).orbit(BUS.air).postgain(1)
-
 scene: s('ot_scene').n(arrange(...FORM.map((name, i) => [4, pure(i)])))

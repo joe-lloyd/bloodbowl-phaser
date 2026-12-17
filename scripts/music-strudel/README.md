@@ -86,7 +86,6 @@ heavy browser node scripts/music-strudel/bounce.mjs --desk <strudel-desk checkou
   --song cathedral-end,pinball-wizardry,mirage-engine,red-card-requiem,iron-drive,petal-slipstream,slag-and-thunder,hollow-moon,tuskhold-march,last-orders,low-tide-larceny,copper-serpent,negative-voltage \
   --out /tmp/stems
 python stems.py /tmp/stems ../../public/assets/sounds "ssh hasaki"
-python vcsl.py ../../music/strudel/audio
 ```
 
 - `bounce.mjs` builds the Overtime pack and a bounce page from the Strudel Desk
@@ -99,5 +98,3 @@ python vcsl.py ../../music/strudel/audio
 - `stems.py` fades the first and last millisecond to zero so different sample
   takes at the loop boundary don't click. It matches the previous MP3's RMS
   level and encodes with LAME through ffmpeg, on hasaki in the command above.
-- `vcsl.py` fetches the ocean drum recording from the Versilian Community
-  Sample Library (CC0), trims it and adds it to the sample map.

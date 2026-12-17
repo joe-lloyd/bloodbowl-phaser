@@ -9,7 +9,7 @@ for menus, drives and final turns.
 | Iron Drive | 150 | Chip melody and lead guitar |
 | Red Card Requiem | 168 | Carnyx |
 | Mirage Engine | 156 | Hurdy-gurdy |
-| Pinball Wizardry | 168 | Steel pan and ocean drum |
+| Pinball Wizardry | 168 | Steel pan |
 | Cathedral End | 132 | Theremin |
 | Petal Slipstream | 144 | Harp and bowed strings |
 | Slag and Thunder | 132 | Hammered dulcimer and anvil |

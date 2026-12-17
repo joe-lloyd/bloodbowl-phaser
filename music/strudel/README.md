@@ -18,7 +18,7 @@ Each of the eleven pitches plays its own theme during a match.
 | Song | Pitch | Instrument | Lanes |
 | --- | --- | --- | --- |
 | `cathedral-end.js` | Graves, the stadium's crypt ground | Theremin | `theremin` |
-| `pinball-wizardry.js` | Beach | Steel pan, plus ocean-drum waves | `steelpan`, `waves` |
+| `pinball-wizardry.js` | Beach | Steel pan | `steelpan` |
 | `mirage-engine.js` | Crown Market | Hurdy-gurdy | `gurdy`, `drone`, `chien` |
 | `iron-drive.js` | Sewer, Gutter Bowl's sewer | Chip melody and lead guitar | `chip`, `leadGuitar` |
 | `red-card-requiem.js` | Deathbowl | Carnyx, an Iron Age war horn | `carnyx`, `call` |
@@ -33,9 +33,6 @@ Each of the eleven pitches plays its own theme during a match.
   howl downward at the end.
 - `ot_steelpan` rolls any note longer than 0.45 s, the way pan players hold a
   note.
-- The ocean drum is a recording from the Versilian
-  Community Sample Library, which is CC0. `scripts/music-strudel/vcsl.py`
-  fetches and trims it into `audio/`.
 
 ## Six original scores
 
