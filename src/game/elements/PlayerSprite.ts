@@ -83,6 +83,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   private stillIdle = prefersReducedMotion();
   private shoved = false;
+  private felled = false;
   private fadeAfterBarge: boolean | null = null;
 
   constructor(options: {
@@ -262,12 +263,20 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     this.facing = facing;
   }
 
-  public lyingFacing(): Facing | undefined {
-    return this.anim === "fall" ? this.facing : undefined;
+  public takeOff(): Facing | undefined {
+    const lying = this.anim === "fall" ? this.facing : undefined;
+    this.shoved = false;
+    this.felled = false;
+    this.setVisible(false);
+    return lying;
+  }
+
+  private awaitsStretcher(): boolean {
+    return this.felled && playerBoxOf(this.player) !== "pitch";
   }
 
   public override setVisible(visible: boolean): this {
-    return super.setVisible(visible || this.shoved);
+    return super.setVisible(visible || this.shoved || this.awaitsStretcher());
   }
 
   public getFacing(): Facing {
@@ -343,8 +352,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
       this.showDugoutPose(this.dugoutPose, animate);
       return;
     }
-    if (this.shoved) return;
+    if (this.shoved || this.awaitsStretcher()) return;
 
+    this.felled = false;
     this.setVisible(playerBoxOf(this.player) === "pitch");
     if (this.isDown()) {
       if (this.anim !== "fall") this.play("fall", animate);
@@ -533,8 +543,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
   private landShove(): void {
     this.shoved = false;
     this.heldFrame = null;
-    if (playerBoxOf(this.player) === "pitch") this.updateStatus();
-    else this.play("fall", false);
+    this.felled = this.visible && playerBoxOf(this.player) !== "pitch";
+    if (this.felled) this.play("fall", false);
+    else this.updateStatus();
   }
 
   public barge(target: { x: number; y: number }): Promise<void> {
