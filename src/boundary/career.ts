@@ -21,6 +21,13 @@ const result = z.object({
   objective: z.object({ task: z.string(), met: z.boolean() }).optional(),
 });
 
+export const outings = ["Pip", "Wick", "Nell", "Brass", "Training", "Treatment", "Recruit"] as const;
+export type Outing = typeof outings[number];
+const week = z.object({
+  days: z.array(z.enum(outings)).max(6),
+  honest: z.boolean().optional(),
+});
+
 export const careerSchema = z.object({
   name: z.string().min(1),
   club: z.string().min(1),
@@ -28,6 +35,7 @@ export const careerSchema = z.object({
   gender: z.enum(["Male", "Female"]).optional(),
   talent: z.enum(talents),
   crew: z.enum([...Object.values(RosterName), ...SECRET_ROSTER_NAMES]),
+  week: week.optional(),
   results: z.array(result).max(finalWhistle),
 });
 

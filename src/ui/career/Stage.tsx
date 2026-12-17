@@ -47,6 +47,8 @@ interface Props {
   turn: (page: number) => void;
   report: string;
   canFinish?: boolean;
+  finishLabel?: string;
+  onReply?: (reply?: number) => void;
 }
 
 type Beat = Scene["words"][number];
@@ -132,7 +134,7 @@ export function Stage(props: Props) {
   const slot = slotFor(speaker, line);
   const next = scene.words[page + 1];
   let label = "Next";
-  if (!next) label = scene.answers.length > 0 ? "Game plan" : "Results";
+  if (!next) label = props.finishLabel ?? (scene.answers.length > 0 ? "Game plan" : "Results");
   else if (next.place !== place) label = "To " + entry(destinations, next.place);
   return <>
     {report && <div className="cw-report">{report}</div>}
@@ -144,7 +146,8 @@ export function Stage(props: Props) {
       <div className="cw-name" key={slot} data-slot={slot}>
         <h2>{name}</h2>
       </div>
-      <Dialogue disabled={!next && props.canFinish === false} {...{ text, page, label, go, respond, answered }} replies={line.replies} />
+      <Dialogue disabled={!next && props.canFinish === false} {...{ text, page, label, go, answered }}
+        respond={index => { respond(index); props.onReply?.(index); }} replies={line.replies} />
     </div>
   </>;
 }

@@ -2,6 +2,7 @@ import type { Career, Result } from "../../boundary/career";
 import type { Cue, Pose } from "../../boundary/direction";
 import type { Scene } from "./story";
 import { directions } from "./performance";
+import { lostRecruit } from "./week";
 import { entry } from "./squad";
 import { cup, lastFixture, tourPlan, type TourFixture } from "./tour";
 
@@ -39,7 +40,7 @@ const draws: Line[] = [
 
 const wins = [
   "I’m keeping the ticket. I’ve never been out of Low Ward with my own seat before.",
-  "That toll man owes us change. I want to be there when Pip asks for it.",
+  "That toll man owes us change. I want to be there when we ask for it.",
   "We got the book across! Ink didn’t run a bit.",
   "Stole a goal off the Snowcaps! I’ll take the bed nearest the fire.",
   "We got our boots back! Two of them still have feet in.",
@@ -96,24 +97,33 @@ function trust(results: Result[]) {
 }
 
 const scenes = [
-  () => conversation(4, pip,
-    [pip, "Eight clubs qualified for the winter road. The league’s printed seven tickets."],
-    [coach, "Let me guess which one’s missing."],
-    [ash, "Ours. They’ve got a toll booth where the goal line was.", "quiet"],
-    [pip, "Stop the collectors and they waive the fee. Lovely little local custom."],
-    [coach, "How long have they had it?"],
-    [pip, "Since I told them we were skint.", "hop"]),
-  () => conversation(2, wick,
-    [wick, "I pinched the toll book. Look who’s been buying the spare places.", "lean"],
-    [coach, "Venn. He bought my trial, too."],
-    [ash, "My brother spent his whole summer saving up for one of those.", "quiet",
-      options(["Let’s show him the book.", "Good. He’s got a list of names longer than my arm."], ["Keep him out of this.", "That’s what I told him last summer."])],
-    [wick, "Get me past the Ink Eaters. I’ll make a copy for every club on the winter road."]),
-  () => conversation(8, nell,
-    [nell, "Missing ticket sorted. We came up in the luggage van. Lovely views through the keyhole."],
-    [ash, "The Snowcaps say we can sleep indoors if we stop them scoring.", "startle"],
-    [coach, "Where do we sleep if they score?"],
-    [nell, "See that big white hill? That’s the other team’s blankets.", "sink"]),
+  (run: Career) => {
+    const guest = lostRecruit(run, 4) ? minn : pip;
+    return conversation(4, guest,
+      [guest, "Eight clubs qualified for the winter road. The league’s printed seven tickets."],
+      [coach, "Let me guess which one’s missing."],
+      [ash, "Ours. They’ve got a toll booth where the goal line was.", "quiet"],
+      [guest, "Stop the collectors and they waive the fee. Lovely little local custom."],
+      [coach, "How long have they had it?"],
+      [guest, "Since I told them we were skint.", "hop"]);
+  },
+  (run: Career) => {
+    const guest = lostRecruit(run, 5) ? minn : wick;
+    return conversation(2, guest,
+      [guest, "I pinched the toll book. Look who’s been buying the spare places.", "lean"],
+      [coach, "Venn. He bought my trial, too."],
+      [ash, "My brother spent his whole summer saving up for one of those.", "quiet",
+        options(["Let’s show him the book.", "Good. He’s got a list of names longer than my arm."], ["Keep him out of this.", "That’s what I told him last summer."])],
+      [guest, "Get me past the Ink Eaters. I’ll make a copy for every club on the winter road."]);
+  },
+  (run: Career) => {
+    const guest = lostRecruit(run, 7) ? minn : nell;
+    return conversation(8, guest,
+      [guest, "Missing ticket sorted. We came up in the luggage van. Lovely views through the keyhole."],
+      [ash, "The Snowcaps say we can sleep indoors if we stop them scoring.", "startle"],
+      [coach, "Where do we sleep if they score?"],
+      [guest, "See that big white hill? That’s the other team’s blankets.", "sink"]);
+  },
   () => conversation(8, minn,
     [minn, "The Wake have challenged us in the high street. They’re wearing our boots."],
     [coach, "How did seven dead men get into our room?"],

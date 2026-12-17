@@ -1,0 +1,60 @@
+.ward { padding:clamp(60px,9vh,84px) 3% 4vh; max-width:1500px; margin:0 auto; --shut:#a8b1bd; --tile:#15232f }
+.ward h1 { margin:0 0 .4em; color:#fff3d4 }
+.ward ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px }
+.ward-days li { position:relative; background:var(--tile); border-radius:6px; padding:8px 3px; text-align:center; color:#c3d6e0 }
+.ward-days li.now { background:var(--gold); color:#201d14 }
+.ward-days b,.ward-days span { display:block; font-size:15px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.ward-days span { font-size:13px; margin-top:3px }
+.ward-days li[data-back]::after { content:""; position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:#8ee6c8 }
+.ward-grid { display:grid; grid-template-columns:1.75fr 1fr; gap:22px; align-items:start; margin-top:14px }
+.ward-map { aspect-ratio:1672/941; border-radius:10px; overflow:hidden; background:#0b1520 url(/career/ward.webp) center/cover; box-shadow:0 10px 40px #02060fb0 }
+.ward-map svg { display:block; width:100%; height:100% }
+.ward-map path { stroke:var(--shut); fill:#1b222f; fill-opacity:.38; stroke-width:1.7; stroke-linejoin:round; vector-effect:non-scaling-stroke; cursor:pointer; transition:fill-opacity .15s }
+.ward-map path.open { stroke:var(--gold); fill:var(--gold); fill-opacity:.1; filter:drop-shadow(0 1px 3px #ffd28466) }
+.ward-map path:is(.chosen,:hover,:focus-visible) { stroke-width:3; fill-opacity:.35; outline:none }
+.ward-map path.open.chosen { filter:drop-shadow(0 0 7px #ffa72b) }
+.ward-places { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+.cw .ward-places button { font-size:14px; padding:7px 10px; color:#b4c3cd; border-color:#4f5f6b }
+.cw .ward-places button.open { color:var(--gold); border-color:#99744a }
+.cw .ward-places button[data-chosen] { background:#324654; box-shadow:inset 0 -2px currentColor }
+.ward .ward-log { margin:12px 0 0; padding:12px 16px; background:#10202d; border-left:3px solid #8ee6c8; border-radius:4px; font-size:16px }
+.ward-side { display:grid; gap:16px; min-width:0 }
+.ward-squad h2,.ward-host h2 { margin:0 }
+.ward-squad small.tight { color:#ffb6a2 }
+.ward-squad ol { margin-top:10px; gap:4px }
+.ward-squad li { background:var(--tile); border-radius:6px; overflow:hidden; text-align:center; border-bottom:2px solid #4d656c; min-width:0 }
+.ward-squad li img,.ward-squad li i,.ward-host img,.ward-host i { display:grid; place-items:center; width:100%; aspect-ratio:1; object-fit:cover; object-position:top; background:radial-gradient(#39515a,#182837); font:normal 24px Georgia,serif; color:#b1bfcc }
+.ward-squad li b { display:block; font-size:13px; line-height:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px }
+.ward-squad li.hurt { border-color:#fe8b73; color:#ffa98e }
+.ward-squad li.hurt img { filter:grayscale(.6) brightness(.8) }
+.ward-squad li.gone { border-color:#7a2f2f; color:#ff8f8f }
+.ward-squad li.gone :is(img,i) { filter:grayscale(1) brightness(.45) }
+.ward-squad p { margin:10px 0 0; color:#8ee6c8; font-size:16px }
+.ward .ward-decision { width:auto; margin:0; padding:18px }
+.ward-host { display:flex; align-items:center; gap:14px }
+.ward-host img,.ward-host i { width:70px; border-radius:50%; flex:none }
+.ward .ward-decision p { margin:12px 0 }
+.ward .ward-warn { color:#ffd7a3; font-size:15px }
+.ward-decision .cw-primary { width:100%; margin-top:4px; padding:12px }
+@media (max-width:860px) {
+  .ward-grid { grid-template-columns:1fr; gap:14px }
+  .ward-side { grid-template-columns:1fr 1fr }
+}
+@media (max-width:620px) {
+  .ward { padding:64px 14px 24px }
+  .ward>.cw-row h1 { font-size:clamp(16px,5vw,24px) }
+  .ward>.cw-row small { font-size:12px; white-space:nowrap }
+  .ward-side,.ward-grid>div:first-child { display:contents }
+  .ward-grid { gap:10px }
+  .ward-log { order:1 }
+  .ward-squad { order:2 }
+  .ward .ward-decision { padding:13px }
+  .ward .ward-decision p { margin:6px 0 }
+  .ward-places { margin-top:0 }
+  .ward ol { gap:3px }
+  .ward-days b { font-size:13px }
+  .ward-days span { font-size:11px }
+  .ward-squad li b { font-size:11px }
+  .ward-map path { stroke-width:1.1 }
+  .ward-host img,.ward-host i { width:56px }
+}

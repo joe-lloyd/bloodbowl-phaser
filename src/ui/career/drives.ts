@@ -12,7 +12,8 @@ import type { PlayerPlacement } from "../../types/Scenario";
 import { SkillType } from "../../types/Skills";
 import { kitFavour, tally } from "./story";
 import { bonus, cup, fixtureFor, hazard, playNumbers, type TourFixture } from "./tour";
-import { entry, squads } from "./squad";
+import { weekOf, type Stop } from "./week";
+import { entry, outingSquads, squads } from "./squad";
 
 type Line = [number, number][];
 interface Play extends MatchFormat {
@@ -111,6 +112,7 @@ function rerollFor(index: number, earned: boolean[]) {
 }
 
 function carryScore(run: Career, teams: ReturnType<typeof squads>, state: GameState) {
+  if (run.week && run.results.length === 4) return;
   if (run.results.length >= 17) {
     const { home, away } = cup(run.results);
     state.score[teams[0].id] = home;
@@ -135,14 +137,31 @@ export function prepareDrive(run: Career, choice: number, challenge: Challenge |
   const game = fixtureFor(run);
   const base = game ? roadPlay(choice, game) : entry(plays, run.results.length);
   const play = challenge ? { ...base, turns: challenge.turns } : base;
+  const setup = deploy(run, choice, play);
+  const rolls = challenge?.rerolls ?? rerolls(run, choice);
+  return begin({ teams, play, run, choice, challenge, setup, rolls });
+}
+
+interface Kickoff {
+  teams: ReturnType<typeof squads>;
+  play: Play;
+  run: Career;
+  choice: number;
+  challenge: Challenge | null;
+  setup: ReturnType<typeof deploy>;
+  rolls: number;
+}
+
+function begin({ teams, play, run, choice, challenge, setup, rolls }: Kickoff) {
+  const game = fixtureFor(run);
   const { carrier, weather, gameType, venue } = play;
   const state = applyScenario({
     id: venue, name: run.club, description: venue,
     setup: {
-      ...deploy(run, choice, play),
+      ...setup,
       activeTeam: carrier < 0 ? "team2" : "team1",
       turn: 7 - play.turns, phase: GamePhase.PLAY, subPhase: SubPhase.TURN_RECEIVING,
-      weather, teamRerolls: { team1: challenge?.rerolls ?? rerolls(run, choice), team2: 0 },
+      weather, teamRerolls: { team1: rolls, team2: 0 },
       ...(carrier === 0 && { ballPosition: { x: 12, y: 0 } }),
     },
   }, ...teams);
@@ -154,7 +173,39 @@ export function prepareDrive(run: Career, choice: number, challenge: Challenge |
   return { index: run.results.length, call: game?.call, challenge, teams, opening: { state, kicking }, choice, play };
 }
 
-export type Drive = ReturnType<typeof prepareDrive>;
+export type Drive = ReturnType<typeof prepareDrive> & { stop?: Stop; task?: string };
+
+function ground(stop: Stop, index: number) {
+  if (stop === "Crown") return index;
+  if (stop === "Pip") return 1;
+  if (stop === "Wick") return 2;
+  if (stop === "Nell") return 3;
+  return 0;
+}
+
+function streetPlay(stop: Stop, index: number, carrier: number) {
+  if (stop === "Brass") return { ...stadium, home: wing, away: cover, carrier, turns: 4 };
+  const play = { ...entry(plays, index) };
+  if (stop === "Pip") return { ...play, home: avenues.street[1], away: avenues.street[2] };
+  if (stop === "Wick" || index === 6) play.carrier = carrier;
+  return play;
+}
+
+export function prepareOuting(run: Career, stop: Stop, choice: number): Drive {
+  const index = ground(stop, run.results.length);
+  const teams = outingSquads(run, stop, index);
+  const [home, away] = teams;
+  const play = streetPlay(stop, index, index === 6 ? choice + 1 : home.players.length);
+  const team1Placements = place(play.home.slice(0, home.players.length), play.carrier);
+  const team2Placements = place(play.away.slice(0, away.players.length), -play.carrier);
+  const hero = home.players.findIndex(p => p.number === 1);
+  if (hero !== -1) entry(team1Placements, hero).skills = [run.talent];
+  if (stop === "Nell") entry(team2Placements, 0).skills = [SkillType.BLOCK, SkillType.GUARD];
+  const rolls = stop === "Crown" ? weekOf(run).drills + Number(kitFavour(run.results[0]) && index === 6) : Number(run.results.length === 1);
+  const setup = { team1Placements, team2Placements };
+  const drive = begin({ teams, play, run, choice, setup, rolls, challenge: null });
+  return { ...drive, index, stop };
+}
 
 function winner(drive: Drive, state: GameState, scoring?: string): Result["side"] {
   const [home, away] = drive.teams;
@@ -164,12 +215,17 @@ function winner(drive: Drive, state: GameState, scoring?: string): Result["side"
   return away.players.some(p => ballOf(state, p) !== undefined) ? "them" : "draw";
 }
 
+function protectedShirts(drive: Drive) {
+  if (drive.stop) return [];
+  if (drive.index === 0) return [2, 3];
+  const retired = drive.index >= 6 || (drive.index === 5 && drive.choice === 1);
+  return retired ? [1, 4, 5, 6, 7] : [4, 5, 6, 7];
+}
+
 function record(drive: Drive, state: GameState, goal?: { teamId: string; scorerId?: string }): Result {
   const [home, away] = drive.teams;
   const losses = home.players.filter(p => p.status === PlayerStatus.DEAD);
-  const retired = drive.index >= 6 || (drive.index === 5 && drive.choice === 1);
-  const protectedNumbers = drive.index === 0 ? [2,3] : [4,5,6,7];
-  if (retired) protectedNumbers.push(1);
+  const protectedNumbers = protectedShirts(drive);
   const injured = home.players.filter(p => p.status === PlayerStatus.INJURED);
   const standIns = home.players.filter(p => p.playerKind === "journeyman").map(p => p.number);
   const saved = losses.filter(p => protectedNumbers.includes(p.number) && !standIns.includes(p.number));

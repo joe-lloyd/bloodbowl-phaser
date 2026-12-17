@@ -18,6 +18,8 @@ import { places } from "./atlas";
 import { cup, fixtureFor, hazard, type TourFixture } from "./tour";
 import { directed, driveTask } from "./direction";
 import { readDirection, type Direction } from "../../boundary/direction";
+import { Ward } from "./Ward";
+import { fatal, spend, venues, recruitment } from "./week";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -31,7 +33,9 @@ const initial: Career = {
   name: "Renn", club: "Low Ward Rags", results: [],
 };
 
-function Builder({ start }: { start: (run: Career) => void }) {
+function Builder({ start, uid }: { start: (run: Career) => void; uid: string | null }) {
+  const [custom] = useState(() => [1,2,3,4,5,6].some(i => readDirection(uid, i, "live")));
+  const [linear, select] = useState(false);
   const [hero, setHero] = useState(initial);
   const { crew, origin, talent, name, club } = hero;
   const hires = recruit(crew);
@@ -43,10 +47,10 @@ function Builder({ start }: { start: (run: Career) => void }) {
     </div>
     <form className="cw-box" onSubmit={event => {
       event.preventDefault();
-      start({ ...hero, name: name.trim(), club: club.trim() });
+      start({ ...hero, ...(!linear && { week: { days: [] } }), name: name.trim(), club: club.trim() });
     }}>
       <h1>The Eighth Shirt</h1>
-      <p>Six years on the bench. One last trial.</p>
+      <p>Seven by Sunday · One last trial with the rent money.</p>
       <div className="cw-picks" role="group" aria-label="Choose your player">
         {origins.map(role => <div key={role} className="cw-origin">
           <span>{role === "Necromancer" ? <>Necro&shy;mancer</> : role}</span>
@@ -73,20 +77,26 @@ function Builder({ start }: { start: (run: Career) => void }) {
           {list.map(r => <option key={r}>{r}</option>)}
         </optgroup>)}</select></label>
       </div>
-      <p>First hires · 2 × {hires.positionName} · Movement {hires.stats.MA} · Strength {hires.stats.ST}</p>
+      <p>Reserve pool · {hires.positionName} · Movement {hires.stats.MA} · Strength {hires.stats.ST}</p>
+      {custom && <p><label><input type="checkbox" checked={linear} onChange={e => { select(e.target.checked); }} /> Use my edited Act I scenes on the original route</label></p>}
       <button className="cw-primary" disabled={!name.trim() || !club.trim()}>Begin Act I →</button>
     </form>
   </div>;
+}
+
+function matchRecord(run: Career, i: number) {
+  const guest = run.week?.days.filter(recruitment)[i - 1];
+  const title = guest ? venues[guest] : chapter({ ...run, results: run.results.slice(0, i) }).title;
+  const pair = (!run.week && i === 3) || i === 5;
+  const score = tally(run.results.slice(0, i + (pair ? 2 : 1)), i).score;
+  return <p key={i} className="cw-row">{title}<strong>{score}</strong></p>;
 }
 
 function RecordBook({ run }: { run: Career }) {
   return <div className="cw-box">
     <h1>Coach {run.name}</h1>
     <p>{run.club} · {chapter(run).task}</p>
-    {run.results.map((_, i) => i !== 4 && i !== 6 && <p key={i} className="cw-row">
-      {chapter({ ...run, results: run.results.slice(0,i) }).title}
-      <strong>{tally(run.results.slice(0, i + (i === 3 || i === 5 ? 2 : 1)), i).score}</strong>
-    </p>)}
+    {run.results.map((_, i) => (run.week !== undefined || i !== 4) && i !== 6 && matchRecord(run, i))}
     <p>Inside the coat · {run.results.flatMap(r => r.dead.map(d => d.name)).join(", ") || "No names stitched yet"}</p>
     <Link className="cw-primary" to="/">Finish career</Link>
   </div>;
@@ -146,6 +156,10 @@ function Tactics({ game, talent }: { game: TourFixture; talent: Career["talent"]
   </>;
 }
 
+function trialRule(run: Career) {
+  return run.week ? "Control all three triallists. Kit’s touchdown earns a re-roll on Sunday’s final drive." : entry(rules, run.results.length);
+}
+
 function Brief({ run, play, back, cut }: StoryProps & { back: () => void }) {
   const { task, answers } = directed(run, cut);
   const [choice, choose] = useState(0);
@@ -164,7 +178,7 @@ function Brief({ run, play, back, cut }: StoryProps & { back: () => void }) {
       <summary>Lineup &amp; rules</summary>
       <div className="cw-lineup">{team.players.map(p =>
         <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
-      <p>{game ? "Score on attack or hold them out on defence to earn a re-roll next drive. Ash remembers whose calls you take." : entry(rules, run.results.length)}</p>
+      <p>{game ? "Score on attack or hold them out on defence to earn a re-roll next drive. Ash remembers whose calls you take." : trialRule(run)}</p>
       <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. {game ? "You coach from the sideline." : "If your player dies, your career ends."}</p>
     </details>
     <div className="cw-row">
@@ -184,7 +198,10 @@ interface SceneProps {
 }
 
 function CareerScene({ uid, run, checkpoint, create, browse, play }: SceneProps) {
-  if (!run) return <Builder start={checkpoint} />;
+  if (!run) return <Builder uid={uid} start={checkpoint} />;
+  if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
+    return <Ward {...{ run, checkpoint, play, browse }} />;
+  }
   if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
   return <Story cut={readDirection(uid, run.results.length, "live")} run={run} play={play} />;
 }
@@ -220,8 +237,10 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
     build(false);
   }, [save]);
   const complete = useCallback((result: Result) => {
-    if (run) checkpoint({ ...run, results: [...run.results, result] });
-  }, [run, checkpoint]);
+    if (!run) return;
+    const current = drive?.stop ? spend(run, drive.stop) : run;
+    checkpoint({ ...current, results: [...run.results, result] });
+  }, [run, drive, checkpoint]);
   function browse() {
     show(true);
     sync();
@@ -230,7 +249,7 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
     show(false);
     build(true);
   }
-  if (drive && run) return <Fixture task={driveTask(run, drive.challenge)} {...{ drive, complete }} />;
+  if (drive && run) return <Fixture task={drive.task ?? driveTask(run, drive.challenge)} {...{ drive, complete }} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />

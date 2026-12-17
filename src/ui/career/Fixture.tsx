@@ -30,14 +30,22 @@ export function Fixture({ drive, complete, task }: Props) {
     });
     setActiveOnlineMatch(match);
     const events = scopeEventBus(eventBus);
-    events.on(GameEventNames.Touchdown, goal => {
+    let passed = false;
+    function done(goal?: { teamId: string; scorerId?: string }) {
       events.dispose();
-      complete(finish(drive, opening.state, goal));
+      const result = finish(drive, opening.state, goal);
+      if (drive.stop === "Brass") result.objective = { task, met: passed };
+      complete(result);
+    }
+    events.on(GameEventNames.PassCompleted, ({ playerId, catcherId }) => {
+      if (teams[0].players.find(p => p.number === 2)?.id === playerId && teams[0].players.some(p => p.id === catcherId)) passed = true;
+    });
+    events.on(GameEventNames.Touchdown, goal => {
+      done(goal);
     });
     events.on(GameEventNames.PhaseChanged, ({ phase }) => {
       if (phase !== GamePhase.HALFTIME && phase !== GamePhase.GAME_OVER) return;
-      events.dispose();
-      complete(finish(drive, opening.state));
+      done();
     });
     queueMicrotask(() => { setReady(true); });
     return () => {
@@ -45,7 +53,7 @@ export function Fixture({ drive, complete, task }: Props) {
       match.close();
       setActiveOnlineMatch(null);
     };
-  }, [eventBus, drive, complete]);
+  }, [eventBus, drive, complete, task]);
   if (!ready) return null;
   return <>
     <PitchCall bus={eventBus} drive={drive} />

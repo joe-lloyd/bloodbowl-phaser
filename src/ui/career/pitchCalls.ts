@@ -12,6 +12,14 @@ import { entry } from "./squad";
 type Say = (line: PitchLine, custom?: string) => void;
 
 function shirt(drive: Drive, actor: number) {
+  if (drive.stop && actor !== 9 && actor !== 10) {
+    const shirts: Partial<Record<number, number>> = { 5: 4, 7: 7, 8: 5, 13: 6, 14: 3 };
+    return drive.teams[0].players.find(p => p.number === shirts[actor]);
+  }
+  return familiarShirt(drive, actor);
+}
+
+function familiarShirt(drive: Drive, actor: number) {
   switch (actor) {
     case 5:
     case 7: return drive.teams[0].players[3];
@@ -74,6 +82,9 @@ function returnDrive(drive: Drive) {
 }
 
 function opening(drive: Drive): PitchLine | undefined {
+  if (drive.stop === "Brass") return [12, "Brass! Pass it to a teammate for once!"];
+  if (drive.stop === "Wick") return lines.parcel;
+  if (drive.stop === "Crown" && drive.index === 6) return [14, "No arrows. I know where to go."];
   if (drive.call) return onField(drive, 1, "Ash") ? [14, drive.call] : lines.coach;
   return familiarCall(drive);
 }
@@ -99,7 +110,7 @@ function reactions(events: IEventBus, drive: Drive, say: Say) {
     else say(lines.pubLoss);
   });
   events.on(E.PlayerKnockedDown, ({ playerId }) => {
-    if (drive.index === 2 && home.players[4]?.id === playerId) say(lines.parcelHit);
+    if (drive.index === 2 && home.players.find(p => p.number === 5)?.id === playerId) say(lines.parcelHit);
     if (drive.index === 3 && away.players[0]?.id === playerId) say(lines.starDown);
   });
   events.on(E.CatchSucceeded, ({ playerId }) => {
@@ -143,7 +154,7 @@ export function listenForCalls(bus: IEventBus, drive: Drive, show: Say) {
   events.once(E.UI_PitchReady, () => {
     cancelOpening = afterPitchFade(greet);
   });
-  if (drive.index === 0) trial(events, drive, say);
+  if (drive.index === 0 && !drive.stop) trial(events, drive, say);
   else reactions(events, drive, say);
   return () => {
     cancelOpening?.();
