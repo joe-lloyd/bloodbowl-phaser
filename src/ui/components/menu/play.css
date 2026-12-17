@@ -252,4 +252,4 @@
   background:linear-gradient(90deg,#090f1d 0%,#090f1d44 52%,#090f1d 100%),url(/career/scene6.webp) center / cover;
 }
 .mn-career:hover { border-color:#ffdc88 }
-.mn-career span { font-size:15px; color:white }
+.mn-career span { font-size:15px; color:white; margin-left:1em; max-width:52%; overflow-wrap:anywhere; text-align:right }

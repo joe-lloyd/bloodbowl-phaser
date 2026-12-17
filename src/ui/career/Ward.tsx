@@ -102,12 +102,12 @@ function Supper({ run, checkpoint }: Props) {
   </section>;
 }
 
-export function Ward(props: Props) {
+export function Ward(props: Props & { uid: string | null }) {
   const [stop, visit] = useState<Stop>();
   const { run } = props;
   const reason = endReason(run);
   if (reason) return <GameOver {...props} reason={reason} />;
   if (run.week?.honest === undefined) return <Supper {...props} />;
   if (stop) return <Visit {...props} stop={stop} back={() => { visit(undefined); }} />;
-  return <WardMap run={run} visit={visit} />;
+  return <WardMap uid={props.uid} run={run} visit={visit} />;
 }

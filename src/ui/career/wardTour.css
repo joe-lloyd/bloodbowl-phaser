@@ -1,0 +1,67 @@
+.ward-tour {
+  position:absolute; z-index:3; bottom:var(--edge); left:50%; translate:-50%;
+  display:grid; grid-template-columns:6em minmax(0,1fr) auto; align-items:center; gap:1em;
+  width:min(42em,100% - 2 * var(--edge)); padding:1em 1em 1em 0; color:#fff1d0;
+  background:linear-gradient(112deg,#30273a,#101523 70%); border:1px solid var(--brass);
+  border-radius:.55em; box-shadow:inset 0 0 0 4px #13111b,0 8px 26px #070914aa;
+}
+.ward-tour-actor { position:relative; margin:-3.2em 0 -1em; overflow:hidden; align-self:stretch }
+.ward-tour-actor img {
+  position:absolute; left:50%; translate:-50%; top:0; width:160%; max-width:none;
+  object-fit:contain; object-position:top; height:245%; scale:-1 1; transform-origin:50% 33%;
+}
+.ward-tour header { display:flex; align-items:center; gap:.8em; color:#ffda8b; font:bold 1.24em Georgia,serif }
+.ward-tour header span { display:flex; gap:.35em }
+.ward-tour i { width:.34em; height:.34em; border:1px solid #c09f72; rotate:45deg }
+.ward-tour i[data-now=true] { background:#ffdf8d; box-shadow:0 0 6px #ffbd46 }
+.ward-tour-line>div { display:grid }
+.ward-tour-line [aria-hidden=true] { visibility:hidden }
+.ward .ward-tour p { grid-area:1/1; line-height:1.28; font-size:1.05em; margin:.23em 0 0; text-wrap:pretty }
+.ward-tour footer { min-width:10.4em; justify-content:end; display:flex; gap:.45em; align-items:center }
+.ward-tour .ward-skip { color:#e7d5b9; border:none; background:none; padding:.7em }
+.ward-tour .ward-next {
+  display:flex; align-items:center; justify-content:center; gap:.6em; min-width:6em; padding:.67em;
+  color:#291d0b; background:linear-gradient(#ffe69e,#e9a43c); border:1px solid #ffeaab; box-shadow:0 2px #84501c;
+}
+.ward-tour .ward-next:hover { background:#ffebba; color:#20130b }
+.ward .ward-sheet .ward-replay { justify-content:center; color:#ffda8b; gap:.6em }
+.ward-pin[data-lit=false] { opacity:.67 }
+.ward-map>svg path[data-lit=false] { fill:#0d101b; fill-opacity:.35; filter:none }
+.ward-map>svg path[data-lit=true] { stroke-width:3; stroke-opacity:1; fill-opacity:.12; filter:drop-shadow(0 1px 5px #ffdd95) }
+.ward .ward-pin[data-lit=true] { outline:2px solid #ffedb9; outline-offset:3px; box-shadow:0 0 1.1em .45em #ffb6389c }
+.ward[data-tour=Crown] .ward-clock { filter:brightness(1.35) }
+.ward-arrow {
+  position:absolute; width:3.4em; left:40%; top:calc(100% + .8em); scale:1 -1;
+  stroke:#fff1b1; fill:none; stroke-width:5; stroke-linecap:round; stroke-linejoin:round;
+  filter:drop-shadow(0 2px 2px #160613) drop-shadow(0 -2px 3px #160613); pointer-events:none;
+}
+.ward-pin[data-stop=Wick] .ward-arrow { top:auto; bottom:calc(100% + .8em); scale:1 }
+@media (prefers-reduced-motion:no-preference) {
+  .ward-tour { animation:ward-unfold .3s ease-out }
+  .ward-tour-actor img { animation:ward-nod .34s ease-out }
+  .ward-arrow path { stroke-dasharray:110; animation:ward-draw .48s .18s ease-out backwards }
+  .ward .ward-pin[data-lit=true] { animation:ward-flash .5s ease-out }
+  .ward-pin { transition:opacity .2s ease-out }
+}
+@keyframes ward-draw { from { stroke-dashoffset:110 } }
+@keyframes ward-unfold { from { transform:translateY(22px); opacity:0 } }
+@keyframes ward-nod { 45% { transform:rotate(4deg) translateY(-.35em) } }
+@keyframes ward-flash { from { outline-offset:14px; outline-color:transparent } }
+@media (max-width:1200px), (max-aspect-ratio:6/5) {
+  .ward[data-tour] .ward-tools { flex-direction:column; bottom:auto; top:50%; translate:0 -50% }
+  .ward-tour { width:min(40em,100% - 2 * var(--edge)) }
+}
+@media (max-width:660px) {
+  .ward-tour { grid-template-columns:4.7em 1fr; gap:.55em; padding:.75em .75em .75em 0 }
+  .ward-tour-actor { grid-row:1/3; margin-top:-1.6em; margin-bottom:-.75em }
+  .ward-tour-actor img { width:208%; mask-image:linear-gradient(black 25%,transparent 40%) }
+  .ward-tour footer { grid-column:2 }
+  .ward .ward-tour p { font-size:1em }
+}
+@media (orientation:landscape) and (max-height:530px) {
+  .ward-tour { width:min(43em,100% - 8em); grid-template-columns:4em 1fr auto; font-size:13px; gap:.7em; padding:.6em .7em .6em 0 }
+  .ward-tour footer,.ward-tour-actor { grid-area:auto }
+  .ward-tour-actor { margin:-2.2em 0 -.6em }
+  .ward-tour-actor img { width:190% }
+  .ward .ward-arrow { width:2.5em }
+}
