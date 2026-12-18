@@ -90,7 +90,7 @@
 .kick-aim {
   position: absolute;
   left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(12px, var(--safe-bottom));
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 45;
