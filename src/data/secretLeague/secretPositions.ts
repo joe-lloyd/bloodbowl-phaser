@@ -42,8 +42,14 @@ const STAT = /^(\d{1,2})\+?$/;
 const NO_PASSING = "-";
 const QUANTITY = /^0-(\d+)$/;
 
-function keywords(raw: readonly string[]): KeyWord[] {
+function keywords(raw: readonly string[], limit: number): KeyWord[] {
+  const role = limit === 16 ? PositionKeyWord.LINEMAN : PositionKeyWord.SPECIAL;
   return raw
+    .map((keyword) =>
+      keyword === "Lineman or Special" || keyword === "Linemen or Special"
+        ? role
+        : keyword
+    )
     .flatMap((keyword) => KEYWORD_SPELLINGS[keyword] ?? [keyword])
     .flatMap((keyword) => KNOWN_KEYWORDS.filter((known) => known === keyword));
 }
@@ -114,7 +120,7 @@ export function secretPosition(
     return labelled(blueprint.name, problemsOf(skills));
   return found({
     positionName: blueprint.name,
-    keywords: keywords(blueprint.keywords),
+    keywords: keywords(blueprint.keywords, parts.maxAllowed.value),
     cost: price.value,
     stats: stats.value,
     skills: known,

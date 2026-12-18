@@ -72,10 +72,13 @@ def main():
     teams = load("secretLeague/secretLeagueTeamBlueprints.json")["teamBlueprints"]
     players = load("secretLeague/secretLeaguePlayerBlueprints.json")["playerBlueprints"]
     models = load("community/secretLeagueModels.json")
-    by_page = {r["source"].lower(): r for r in load("community/secretLeague2025.json")}
+    catalogue = load("community/secretLeague2025.json")
+    by_page = {r["source"].lower(): r for r in catalogue}
+    by_variant = {(r["source"].lower(), r["name"]): r for r in catalogue}
     result = {}
     for team_id, team in teams.items():
-        listed = by_page.get(team["sourceUrl"].lower())
+        page = team["sourceUrl"].lower()
+        listed = by_variant.get((page, team["name"]), by_page.get(page))
         if listed is None or listed["name"] not in models:
             print(f"team not joined: {team['name']}")
             continue
