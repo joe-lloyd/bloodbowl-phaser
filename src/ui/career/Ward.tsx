@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { Career } from "../../boundary/career";
 import { prepareOuting, type Drive } from "./drives";
+import { debrief, report } from "./debriefs";
 import { encounter, supper } from "./encounters";
 import { Backdrop, Stage } from "./Stage";
-import { kitFavour, tally } from "./story";
+import { kitFavour, tally, type Scene } from "./story";
 import { fatal, matchShirts, playerLabel, rewind, spend, weekOf, type Stop } from "./week";
 import { WardMap } from "./WardMap";
 
@@ -87,27 +88,43 @@ function Visit({ run, stop, back, checkpoint, play }: VisitProps) {
   </section>;
 }
 
-function Supper({ run, checkpoint }: Props) {
-  const scene = supper(run);
+interface TalkProps {
+  run: Career;
+  scene: Scene;
+  report: string;
+  finish: () => void;
+  onReply?: (reply?: number) => void;
+}
+
+function Talk({ run, scene, report, finish, onReply }: TalkProps) {
   const [page, setPage] = useState(0);
-  const [honest, admit] = useState(false);
   function turn(next: number) {
     if (scene.words[next]) setPage(next);
-    else checkpoint({ ...run, week: { days: [], honest } });
+    else finish();
   }
   return <section className="cw-scene cw-reading">
     <Backdrop place={scene.words[page]?.place ?? 1} />
     <div className="cw-place">{scene.title}</div>
-    <Stage {...{ scene, run, page, turn }} report="" finishLabel="Open map" onReply={i => { admit(i === 1); }} />
+    <Stage {...{ scene, run, page, turn, report }} finishLabel="Open map" {...(onReply && { onReply })} />
   </section>;
 }
 
-export function Ward(props: Props & { uid: string | null }) {
+function Supper({ run, checkpoint }: Props) {
+  const [honest, admit] = useState(false);
+  return <Talk run={run} scene={supper(run)} report="" finish={() => { checkpoint({ ...run, week: { days: [], honest } }); }}
+    onReply={i => { admit(i === 1); }} />;
+}
+
+export function Ward(props: Props & { uid: string | null; whistle: boolean }) {
   const [stop, visit] = useState<Stop>();
+  const [heard, hear] = useState(!props.whistle);
   const { run } = props;
   const reason = endReason(run);
   if (reason) return <GameOver {...props} reason={reason} />;
   if (run.week?.honest === undefined) return <Supper {...props} />;
+  const scene = heard ? undefined : debrief(run);
+  const result = run.results.at(-1);
+  if (scene && result) return <Talk run={run} scene={scene} report={report(result, false)} finish={() => { hear(true); }} />;
   if (stop) return <Visit {...props} stop={stop} back={() => { visit(undefined); }} />;
-  return <WardMap uid={props.uid} run={run} visit={visit} />;
+  return <WardMap uid={props.uid} run={run} visit={visit} recap={!props.whistle} />;
 }

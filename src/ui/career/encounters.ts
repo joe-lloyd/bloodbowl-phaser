@@ -130,6 +130,11 @@ function judge([won, win, loss]: Rule, r: Result) {
   return won(r) ? win : loss;
 }
 
+export function triumph(stop: Stop, r: Result) {
+  const rule = outcomes[stop];
+  return rule ? rule[0](r) : r.side !== "them";
+}
+
 function service(w: Week, stop: Stop) {
   if (stop === "Training") return "Ash knows " + (w.drills > 1 ? "both plays" : "one play") + ". +" + String(w.drills) + " re-roll on each Sunday drive.";
   if (stop === "Treatment") return "Everyone walks out of the infirmary. Venn’s name is on the bandages.";
