@@ -1,5 +1,10 @@
+import { readdirSync } from "node:fs";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
+import { appearanceOf } from "../../../src/game/names/playerIdentity";
+import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
+import { resolveLook } from "../../../src/game/presentation/layered/looks";
+import { modelFor } from "../../../src/game/presentation/playerArt";
 import { rosterTeam } from "../../utils/rosterTeams";
 import {
   dehydratePlayer,
@@ -123,6 +128,24 @@ describe("team hydration and the tolerant reader", () => {
     expect(readStoredTeam(stored).team.emblem).toEqual(team.emblem);
     const unknown = readStoredTeam({ ...stored, emblem: { ...team.emblem, charge: "griffin" } }).team;
     expect([unknown.name, unknown.emblem]).toEqual([team.name, undefined]);
+  });
+
+  it("reads an old female Birch Form save and a new one, keeps the choice and draws both as the one male Birch", () => {
+    const team = rosterTeam("Grove", "Dryad" as RosterName);
+    const old = fixtureValue(team.players.find((player) => player.positionName === "Dryad Birch Form"));
+    old.appearance = { body: "f" };
+    const hired = { ...structuredClone(old), id: `${old.id}-new` };
+    delete hired.appearance;
+    team.players.push(hired);
+    const { team: reloaded, warnings } = readStoredTeam(JSON.parse(JSON.stringify(dehydrateTeam(team))));
+    const art = fixtureValue(layeredArt(modelFor("Dryad", "Dryad Birch Form")));
+    const birches = reloaded.players.filter((player) => player.positionName === "Dryad Birch Form");
+    expect(warnings).toEqual([]);
+    expect(birches.map((player) => [player.appearance, resolveLook(art, appearanceOf(player, "Dryad")).body])).toEqual([
+      [{ body: "f" }, "m"],
+      [undefined, "m"],
+    ]);
+    expect(readdirSync("public/sprites/bloodbowl/dryad_birch/layered")).toEqual(["m"]);
   });
 
   it("recomputes team value on load rather than trusting the stored value", () => {
