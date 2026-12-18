@@ -14,7 +14,6 @@ import {
   openGamesList,
   organizedByMe,
   organizedByRival,
-  otherCoaches,
   RANDOM_ROLL,
   rolledPlayer,
   seed,
@@ -357,7 +356,6 @@ const LOBBIES = pages("Online", "Lobby", [
 ]);
 
 const friends = routed("/friends");
-const shared = routed("/shared-teams");
 
 const SOCIAL = pages("Online", "Friends and other coaches", [
   {
@@ -373,13 +371,6 @@ const SOCIAL = pages("Online", "Friends and other coaches", [
     view: friends,
   },
   { id: "page-friends-signed-out", title: SIGNED_OUT, view: friends },
-  {
-    id: "page-shared",
-    title: "Other coaches",
-    prepare: otherCoaches,
-    view: shared,
-  },
-  { id: "page-shared-signed-out", title: SIGNED_OUT, view: shared },
 ]);
 
 const SOUND = teamPages("Sound test", [

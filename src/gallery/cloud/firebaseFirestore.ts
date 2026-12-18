@@ -82,12 +82,6 @@ export const doc = (from: Source, ...parts: string[]) =>
     pathOf(from) + (parts.length > 0 ? parts.join("/") : crypto.randomUUID())
   );
 
-export const collectionGroup = (_db: unknown, id: string): CloudQuery => ({
-  matches: (path) => path.split("/").at(-2) === id,
-  keeps: [],
-  most: Infinity,
-});
-
 function asQuery(source: CollectionRef | CloudQuery): CloudQuery {
   if ("matches" in source) return source;
   const depth = source.path.split("/").length + 1;

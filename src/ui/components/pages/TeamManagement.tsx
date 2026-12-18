@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Title } from "../componentWarehouse/HudTitle";
 import { type Team } from "../../../types/Team";
 import {
@@ -14,11 +14,7 @@ import {
 } from "../../../game/rules/draftRules";
 import { validateInsignificant } from "../../../game/rules/insignificant";
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
-import {
-  hudButtonClass,
-  HudButton,
-  PageShell,
-} from "../componentWarehouse/HudKit";
+import { HudButton, PageShell } from "../componentWarehouse/HudKit";
 import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { AddCard, EmptyLibrary, NewTeamLink, TeamCard } from "../menu/TeamCard";
@@ -112,9 +108,8 @@ export function TeamManagement() {
           </div>
         )}
         {empty ? (
-          <EmptyLibrary title="Your first team" description={`${NEW_TEAM_HINT}, or browse shared teams.`}>
+          <EmptyLibrary title="Your first team" description={`${NEW_TEAM_HINT}.`}>
             <NewTeamLink />
-            <Link className={hudButtonClass()} to="/shared-teams">Shared teams</Link>
           </EmptyLibrary>
         ) : (
           <div className="mn-grid">

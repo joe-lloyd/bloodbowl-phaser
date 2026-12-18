@@ -49,7 +49,6 @@ export const firestoreFake = {
   collection: vi.fn<(...args: [db: unknown, ...path: string[]]) => { path: string }>((_db, ...path) => ({
     path: path.join("/"),
   })),
-  collectionGroup: vi.fn<(...args: unknown[]) => undefined>(),
   doc: vi.fn<(...args: [parent: Reference, id: string]) => { path: string }>((parent, id) => ({
     path: `${parent.path}/${id}`,
   })),

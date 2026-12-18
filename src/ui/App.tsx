@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { MenuShell } from "./components/menu/MenuShell";
 import { PlayHome } from "./components/menu/PlayHome";
 import { CoachPage } from "./components/menu/CoachPage";
@@ -9,7 +9,6 @@ import { TeamSelect } from "./components/pages/TeamSelect";
 import { Soundtrack } from "./components/pages/Soundtrack";
 import { SoundTest } from "./components/pages/SoundTest";
 import { OnlineLobby } from "./components/pages/OnlineLobby";
-import { SharedTeamBrowser } from "./components/pages/SharedTeamBrowser";
 import { ClubHub } from "./components/club/ClubHub";
 import { ClubFounding } from "./components/club/ClubFounding";
 import { SeasonPage } from "./components/club/SeasonPage";
@@ -102,7 +101,7 @@ export function App({ eventBus }: AppProps) {
             path="/clubs/:teamId/season"
             element={withTeamLibrary(<SeasonPage />)}
           />
-          <Route path="/shared-teams" element={<SharedTeamBrowser />} />
+          <Route path="/shared-teams" element={<Navigate to="/build-team" replace />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route
             path="/competitions"

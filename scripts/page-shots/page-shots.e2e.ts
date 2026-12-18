@@ -96,8 +96,6 @@ test("empty profile", async ({ page }) => {
   await fullShot(page, "team-builder-new");
   await visit(page, "/build-team/missing/player/missing");
   await shot(page, "player-not-found");
-  await visit(page, "/shared-teams");
-  await shot(page, "shared-teams-signed-out");
   await visit(page, "/online/host");
   await shot(page, "online-host-signed-out");
   await visit(page, "/music");

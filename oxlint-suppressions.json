@@ -1313,7 +1313,7 @@
   },
   "scripts/page-shots/page-shots.e2e.ts": {
     "max-statements": {
-      "count": 2
+      "count": 1
     },
     "no-restricted-properties": {
       "count": 2

@@ -23,7 +23,6 @@ import { CompetitionView } from "../ui/components/pages/CompetitionView";
 import { FriendsPage } from "../ui/components/pages/FriendsPage";
 import { OnlineLobby } from "../ui/components/pages/OnlineLobby";
 import { PlayerPage } from "../ui/components/pages/PlayerPage";
-import { SharedTeamBrowser } from "../ui/components/pages/SharedTeamBrowser";
 import { SoundTest } from "../ui/components/pages/SoundTest";
 import { TeamBuilder } from "../ui/components/pages/TeamBuilder";
 import { TeamManagement } from "../ui/components/pages/TeamManagement";
@@ -65,7 +64,6 @@ const PAGES: readonly [string, ReactNode][] = [
   ["/clubs", <ClubHub key="clubs" />],
   ["/clubs/new", <ClubFounding key="new-club" />],
   ["/clubs/:teamId", <TeamBuilder key="club" />],
-  ["/shared-teams", <SharedTeamBrowser key="shared" />],
   ["/sound-test", <SoundTest key="music" eventBus={galleryBus} />],
   ["/friends", <FriendsPage key="friends" />],
   ["/competitions", <CompetitionsHome key="competitions" filter="all" />],

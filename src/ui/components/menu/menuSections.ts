@@ -9,7 +9,6 @@ const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
   ["/career", "career"],
   [TEAMS_PATH, "teams"],
   [CLUBS_PATH, "teams"],
-  ["/shared-teams", "teams"],
   [COMPETITIONS_PATH, "competitions"],
   [LEAGUES_PATH, "competitions"],
   ["/tournaments", "competitions"],
