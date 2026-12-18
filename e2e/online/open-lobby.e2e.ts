@@ -63,7 +63,7 @@ test("a host who leaves takes the lobby off Open games @online", async ({
     await new OnlinePage(guestPage).signIn();
     const listed = await listedInOpenGames(guestPage, code);
 
-    await hostPage.getByRole("button", { name: "Leave" }).click();
+    await hostPage.getByRole("button", { name: "Leave", exact: true }).click();
     await hostPage.getByRole("button", { name: "Keep open" }).click();
     await expect(listed).toBeHidden({ timeout: 15_000 });
   });
@@ -80,7 +80,7 @@ test("a host who abandons the lobby closes it for the guest @online", async ({
     await guest.joinGame(code);
     await guest.expectInLobby(code);
 
-    await hostPage.getByRole("button", { name: "Leave" }).click();
+    await hostPage.getByRole("button", { name: "Leave", exact: true }).click();
     await expect(hostPage.getByTestId("leave-lobby-dialog")).toBeVisible();
     await shot(hostPage, "host-abandon-dialog");
     await hostPage.getByRole("button", { name: "Close lobby" }).click();
