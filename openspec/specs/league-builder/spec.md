@@ -8,7 +8,7 @@ Provide organizers a way to create leagues from member teams, generate a season 
 
 ### Requirement: Create a league
 
-The system SHALL provide a page to create a league with a name and member teams (from shared teams or ad-hoc for local play), and SHALL generate a season schedule (round-robin at minimum).
+The system SHALL provide a page to create a league with a name and member teams (the organizer's own teams, computer teams, or teams other coaches sign up online), and SHALL generate a season schedule (round-robin at minimum).
 
 #### Scenario: Build a league season
 

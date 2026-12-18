@@ -1,5 +1,4 @@
 import { loadTeams, saveTeams } from "../game/managers/TeamManager";
-import { dehydrateTeam } from "../data/persistence/teamPersistence";
 import { readLocalCompetitions } from "../competition/repository";
 import type { CompetitionDoc } from "../competition/types";
 import { DEFAULT_SETTINGS, type LobbyDoc } from "../firebase/lobby";
@@ -183,14 +182,6 @@ export function openGamesList(): void {
       },
     })
   );
-}
-
-export function otherCoaches(): void {
-  signedIn();
-  for (const index of [1, 2, 3]) {
-    const team = teamAt(index);
-    putDocument(`users/${RIVAL}/teams/${team.id}`, dehydrateTeam(team));
-  }
 }
 
 export const CLOUD_LEAGUE = "/leagues/gallery-online";

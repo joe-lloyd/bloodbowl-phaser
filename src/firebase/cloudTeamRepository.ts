@@ -3,10 +3,8 @@ import { readEach } from "../boundary/readEach";
 import { readTeamMirror, writeTeamMirror } from "../boundary/teamMirror";
 import {
   collection,
-  collectionGroup,
   doc,
   getDoc,
-  getDocs,
   getDocsFromServer,
   runTransaction,
 } from "firebase/firestore";
@@ -65,19 +63,6 @@ function readTeams(documents: readonly { data: () => unknown }[]): Team[] {
 async function fetchCloudTeams(uid: string): Promise<Team[]> {
   const snapshot = await getDocsFromServer(teamsCollection(uid));
   return readTeams(snapshot.docs);
-}
-
-export interface OwnedTeam {
-  ownerUid: string;
-  team: Team;
-}
-
-export async function fetchAllCoachTeams(): Promise<OwnedTeam[]> {
-  const snapshot = await getDocs(collectionGroup(getDb(), "teams"));
-  return readEach(snapshot.docs, (document) => ({
-    ownerUid: document.ref.parent.parent?.id ?? "",
-    team: readCloudTeam(document.data()).team,
-  }));
 }
 
 export async function fetchCoachTeam({

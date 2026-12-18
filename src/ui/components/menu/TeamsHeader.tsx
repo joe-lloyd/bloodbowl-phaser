@@ -6,7 +6,6 @@ const TABS = [
   { id: "mine", to: "/build-team", label: "My teams", short: "Mine" },
   { id: "clubs", to: "/clubs", label: "Clubs", short: "Clubs" },
   { id: "computer", to: "/build-team?tab=computer", label: "Computer teams", short: "Computer" },
-  { id: "shared", to: "/shared-teams", label: "Shared teams", short: "Shared" },
 ] as const;
 
 export type LibraryTab = (typeof TABS)[number]["id"];

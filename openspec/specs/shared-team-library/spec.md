@@ -10,7 +10,7 @@ Let any authenticated coach read another coach's live team directly — with no 
 A team stored under its owner's account SHALL be readable by any authenticated coach without any publish step. No copy of the team SHALL be created for sharing.
 
 #### Scenario: Another coach reads a team without it being published
-- **WHEN** a coach browses another coach's teams
+- **WHEN** a coach opens another coach's team, such as an opponent's in a competition
 - **THEN** they can view the full roster, and no shared copy exists anywhere
 
 #### Scenario: What a reader sees is current
@@ -36,8 +36,12 @@ A team SHALL be readable by any authenticated coach and writable only by its own
 Leagues and tournaments SHALL add entrants by referencing a coach's team by owner and team id. There SHALL be no distinction between a "shared" and a "local" entrant source.
 
 #### Scenario: Adding an entrant from another coach
-- **WHEN** an organizer browses coaches and selects one of their teams while building a competition
+- **WHEN** another coach signs one of their teams up to an online competition
 - **THEN** the entrant is added as a reference to that owner's team
+
+#### Scenario: No browsing every coach's teams
+- **WHEN** a coach looks for other coaches' teams
+- **THEN** there is no page that lists every coach's teams; a team is read only by owner and team id
 
 #### Scenario: A single entrant path
 - **WHEN** entrants are added from the organizer's own teams and from other coaches' teams

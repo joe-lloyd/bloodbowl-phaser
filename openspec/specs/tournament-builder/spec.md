@@ -7,7 +7,7 @@ Provide organizers a way to create tournaments with a chosen format, seed entran
 ## Requirements
 
 ### Requirement: Create a tournament
-The system SHALL provide a page to create a tournament with a name, a format (single-elimination or round-robin at minimum), and a set of entrant teams drawn from shared teams or added ad-hoc for local-only play.
+The system SHALL provide a page to create a tournament with a name, a format (single-elimination or round-robin at minimum), and a set of entrant teams: the organizer's own teams, computer teams, or teams other coaches sign up online.
 
 #### Scenario: Build a single-elimination tournament
 - **WHEN** an organizer names a tournament, picks single-elimination, and adds entrants
