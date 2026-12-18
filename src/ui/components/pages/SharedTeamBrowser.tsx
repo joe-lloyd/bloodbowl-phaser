@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   fetchAllCoachTeams,
   type OwnedTeam,
 } from "../../../firebase/cloudTeamRepository";
 import { getTeamMode } from "../../../game/rules/teamLifecycle";
 import { useAuth } from "../../hooks/useAuth";
+import { KeptLoads, useKeptLoad } from "../../hooks/keptData";
+import { errorText } from "../../errorText";
 import {
   EmptyState,
   HudButton,
@@ -67,20 +69,16 @@ function SharedCard({ team }: Pick<OwnedTeam, "team">) {
   );
 }
 
-function OtherTeams({ uid }: { uid: string }) {
-  const [teams, setTeams] = useState<OwnedTeam[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void fetchAllCoachTeams()
-      .then((all) => {
-        setTeams(all.filter((owned) => owned.ownerUid !== uid));
-      })
-      .catch((reason: unknown) => {
-        setError(reason instanceof Error ? reason.message : String(reason));
-      });
-  }, [uid]);
+async function otherCoachTeams(uid: string): Promise<OwnedTeam[]> {
+  const all = await fetchAllCoachTeams();
+  return all.filter((owned) => owned.ownerUid !== uid);
+}
 
-  if (error) return <Notice tone="bad" role="alert">{error}</Notice>;
+const SHARED_TEAMS = new KeptLoads(otherCoachTeams);
+
+function OtherTeams({ uid }: { uid: string }) {
+  const { value: teams, failure } = useKeptLoad(SHARED_TEAMS, uid);
+  if (failure) return <Notice tone="bad" role="alert">{errorText(failure.reason)}</Notice>;
   if (!teams) return <p role="status">Loading shared teams…</p>;
   if (teams.length === 0) return <EmptyState title="No other coach has saved a team yet." />;
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   canDeleteCompetition,
@@ -12,6 +12,7 @@ import type {
   CompetitionType,
 } from "../../../competition/types";
 import { useAuth } from "../../hooks/useAuth";
+import { KeptLoads, useKeptLoad } from "../../hooks/keptData";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import {
   CompetitionPoster,
@@ -96,6 +97,8 @@ async function loadAll(uid: string | null): Promise<CompetitionDoc[]> {
   });
 }
 
+const COMPETITIONS = new KeptLoads(loadAll);
+
 function CreateButtons({ only }: { only?: CompetitionType | "all" }) {
   const navigate = useNavigate();
   return (
@@ -141,21 +144,7 @@ export function CompetitionsHome({ filter }: { filter: Filter }) {
 }
 
 function CompetitionList({ filter, uid }: { filter: Filter; uid: string | null }) {
-  const [competitions, setCompetitions] = useState<CompetitionDoc[] | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    void loadAll(uid).then((found) => {
-      if (!cancelled) setCompetitions(found);
-    }).catch((reason: unknown) => {
-      if (!cancelled) setError(errorText(reason));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [uid]);
-
+  const { value: competitions, failure } = useKeptLoad(COMPETITIONS, uid);
   const shown = competitions?.filter((item) => inFilter(item, filter));
   return (
     <PageShell className="mn-library mn-competitions">
@@ -163,15 +152,19 @@ function CompetitionList({ filter, uid }: { filter: Filter; uid: string | null }
         {(shown?.length !== 0 || filter === "finished") && <CreateButtons />}
       </LibraryHeader>
       <SectionTabs tabs={COMPETITION_TABS} />
-      {error && <Notice tone="bad" role="alert">Could not load competitions. {error}</Notice>}
-      {!error && !shown && <p role="status">Loading competitions…</p>}
+      {failure && (
+        <Notice tone="bad" role="alert">
+          Could not {shown ? "refresh" : "load"} competitions. {errorText(failure.reason)}
+        </Notice>
+      )}
+      {!failure && !shown && <p role="status">Loading competitions…</p>}
       {shown && (
         <CompetitionRows
           uid={uid}
           filter={filter}
           shown={shown}
           onDeleted={(id) => {
-            setCompetitions((all) => all?.filter((item) => item.id !== id) ?? null);
+            COMPETITIONS.change(uid, (all) => all.filter((item) => item.id !== id));
           }}
         />
       )}

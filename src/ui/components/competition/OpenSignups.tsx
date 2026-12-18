@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { listOpenCompetitions } from "../../../competition/repository";
 import {
@@ -6,7 +5,19 @@ import {
   competitionPath,
   type CompetitionType,
 } from "../../../competition/types";
+import { KeptLoads, useKeptLoad } from "../../hooks/keptData";
 import { hudButtonClass, Notice } from "../componentWarehouse/HudKit";
+
+async function openSignups(type: CompetitionType): Promise<CompetitionDoc[]> {
+  try {
+    return await listOpenCompetitions(type);
+  } catch (error) {
+    console.warn("[competition] could not list open sign-ups", error);
+    throw error;
+  }
+}
+
+const OPEN_SIGNUPS = new KeptLoads(openSignups);
 
 function roundPace(days: number) {
   if (days === 7) return "One round per week";
@@ -42,25 +53,8 @@ export function OpenSignups({
   uid: string;
 }) {
   const navigate = useNavigate();
-  const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState<CompetitionDoc[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    listOpenCompetitions(type)
-      .then((found) => {
-        if (!cancelled) setOpen(found);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setFailed(true);
-        console.warn("[competition] could not list open sign-ups", error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [type]);
-
-  if (failed) return <Notice tone="warn">Could not load open {type} sign-ups.</Notice>;
+  const { value: open = [], failure } = useKeptLoad(OPEN_SIGNUPS, type);
+  if (failure) return <Notice tone="warn">Could not load open {type} sign-ups.</Notice>;
   const joinable = open.filter(
     (competition) =>
       competition.organizerUid !== uid &&
