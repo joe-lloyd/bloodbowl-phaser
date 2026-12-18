@@ -31,9 +31,9 @@ function ico(png, size) {
 
 await mkdir("public/icons", { recursive: true });
 for (const size of [192, 512]) {
-  await writeFile(`public/icons/icon-${size}.png`, await render(art, size));
+  await writeFile(`public/icons/shield-${size}.png`, await render(art, size));
   await writeFile(
-    `public/icons/maskable-${size}.png`,
+    `public/icons/shield-maskable-${size}.png`,
     await render(badge, size)
   );
 }
