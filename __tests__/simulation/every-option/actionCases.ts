@@ -247,6 +247,21 @@ const CASES: OptionCase[] = [
     wants: (subject) => declared(ourId(subject, 0), "secureBall"),
   },
   {
+    name: "leaves the ball to the team-mate beside it who can pick it up and score on the last turn",
+    board: () =>
+      board({
+        turn: 6,
+        team1Placements: [
+          at(0, [16, 5], { stats: { MA: 7, AG: 3 } }),
+          at(1, [10, 5], { stats: { MA: 7, AG: 3 } }),
+        ],
+        team2Placements: [at(0, [15, 8])],
+        ballPosition: { x: 17, y: 5 },
+      }),
+    wants: () => ({ type: "declare-action", action: "secureBall" }),
+    refuses: true,
+  },
+  {
     name: "uses Multiple Block on two weak opponents",
     board: () =>
       board({

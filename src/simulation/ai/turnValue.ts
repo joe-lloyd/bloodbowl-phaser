@@ -14,7 +14,7 @@ import type { Context } from "./activationContext";
 interface Planned {
   action: ActionType;
   mates: readonly string[];
-  partners: readonly string[];
+  claims: readonly string[];
   value: number;
 }
 
@@ -39,6 +39,13 @@ const MOVES_BALL: ReadonlySet<Activation["intent"]["kind"]> = new Set([
 ]);
 
 const NEAR_BALL = 2;
+
+const CLAIMS_LOOSE_BALL: ReadonlySet<Activation["intent"]["kind"]> = new Set([
+  "pickup",
+  "secure-ball",
+]);
+
+const LOOSE_BALL = "loose-ball";
 
 function changesBoard(turn: Turn, { intent }: Activation): boolean {
   if (MOVES_BALL.has(intent.kind)) return true;
@@ -87,6 +94,13 @@ function partnersOf({ intent }: Activation): string[] {
   return [];
 }
 
+const claimsBall = ({ intent }: Activation) => CLAIMS_LOOSE_BALL.has(intent.kind);
+
+function claimsOf(plan: Activation): string[] {
+  const partners = partnersOf(plan);
+  return claimsBall(plan) ? [...partners, LOOSE_BALL] : partners;
+}
+
 function matesOf(plan: Activation): string[] {
   const { intent } = plan;
   const launcher = intent.kind === "handoff" ? intent.launcher : null;
@@ -119,7 +133,7 @@ export function turnOf(
       list.map((plan) => ({
         action: plan.action,
         mates: matesOf(plan),
-        partners: partnersOf(plan),
+        claims: claimsOf(plan),
         value: plan.value,
       })),
     ])
@@ -147,16 +161,16 @@ function resourceBits(
   { planned, once }: Pick<Turn, "planned" | "once">,
   without: ReadonlySet<string>
 ): Bits {
-  const partners = [...planned]
+  const claims = [...planned]
     .filter(([id]) => !without.has(id))
-    .flatMap(([, list]) => list.flatMap((plan) => plan.partners))
-    .filter((partner) => !without.has(partner));
-  const names = new Set([...once, ...partners]);
+    .flatMap(([, list]) => list.flatMap((plan) => plan.claims))
+    .filter((claim) => !without.has(claim));
+  const names = new Set([...once, ...claims]);
   return new Map([...names].map((name, index) => [name, 1 << index]));
 }
 
 const spends = (id: string, plan: Planned, bits: Bits): number =>
-  [id, plan.action, ...plan.partners].reduce(
+  [id, plan.action, ...plan.claims].reduce(
     (used, name) => used | (bits.get(name) ?? 0),
     0
   );
@@ -204,10 +218,13 @@ export const turnLeft = (turn: Turn, player: Player): number =>
 function keptAfter(turn: Turn, plan: Activation): number {
   const used = turn.once.has(plan.action) ? plan.action : null;
   const named = new Set([plan.player.id, ...matesOf(plan)]);
+  const ballTaken = claimsBall(plan);
   return kept(turn, {
     without: new Set([plan.player.id, ...partnersOf(plan)]),
     keeps: (p) =>
-      p.action !== used && p.mates.every((mate) => !named.has(mate)),
+      p.action !== used &&
+      p.mates.every((mate) => !named.has(mate)) &&
+      !(ballTaken && p.claims.includes(LOOSE_BALL)),
   });
 }
 

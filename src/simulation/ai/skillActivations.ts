@@ -1,12 +1,10 @@
 import { type FieldPlayer as Player } from "./board";
-import { PlayerStatus } from "../../types/Player";
 import { hasSkill, SkillType } from "../../types/Skills";
 import { canSecureBall } from "../../game/rules/secureBall";
 import { type Context, gamble, tierFor } from "./activationContext";
 import type { Activation } from "./activations";
 import { blockFrom, hitValue, targetValue } from "./blockActivations";
 import {
-  type Board,
   canCarry,
   distance,
   firstBall,
@@ -15,18 +13,14 @@ import {
   toGoal,
 } from "./board";
 import { feedingCost, unfedChance } from "./feeding";
-import { movesLeft, routesFor, withTeamReroll } from "./routes";
+import { routesFor, withTeamReroll } from "./routes";
 import { gazeActivations } from "./gazeActivations";
 import { REPLACEMENT_PLANS } from "./replacementActivations";
 import { ballAndChainActivations } from "./ballAndChainActivations";
 import { bombActivations } from "./bombActivations";
 import { throwTeammateActivations } from "./teammateActivations";
-import { pickupPace } from "./pickupActivations";
+import { pickupPace, pickupScoreValue } from "./pickupActivations";
 import type { ActionType } from "../../types/events";
-import { standUpCost } from "../../game/skills/movement";
-import { withDriveModifiers } from "../../game/kickoff/driveEffects";
-import { sequenceOutcome } from "./chance";
-import type { Route } from "./routes";
 
 export const SKILL_PLANS: Partial<
   Record<ActionType, (c: Context, player: Player) => Activation[]>
@@ -39,61 +33,6 @@ export const SKILL_PLANS: Partial<
   throwBomb: bombActivations,
   ...REPLACEMENT_PLANS,
 };
-
-function pickupScoreValue(c: Context, player: Player): number {
-  const { board, w } = c;
-  const ball = firstBall(board);
-  if (ball.kind !== "loose") return -Infinity;
-  const pickup = c.routes(player).get(key(ball.at));
-  if (!pickup) return -Infinity;
-  const extraUsed =
-    pickup.squares +
-    (player.status === PlayerStatus.PRONE
-      ? standUpCost(withDriveModifiers(player, board.gs.getState()))
-      : 0);
-  const [normal, rushes] = movesLeft(board, player);
-  if (toGoal(board, pickup.to) > normal + rushes - pickup.squares)
-    return -Infinity;
-  const { after, moved } = afterPickup(board, player, pickup);
-  const endings: Route[] = [
-    ...routesFor({
-      board: after,
-      player: moved,
-      securing: false,
-      extraUsed: extraUsed,
-    }).values(),
-  ];
-  if (toGoal(board, pickup.to) === 0)
-    endings.push({ to: pickup.to, path: [], squares: 0, rolls: [], chance: pickup.chance });
-  let value = -Infinity;
-  for (const end of endings) {
-    if (toGoal(board, end.to) !== 0) continue;
-    const result = sequenceOutcome(
-      [{ player, rolls: [...pickup.rolls, ...end.rolls] }],
-      c.teamReroll,
-      (_, skill) =>
-        board.gs.getRerollArbiter().skillRerollAvailable(player, skill)
-    );
-    value = Math.max(
-      value,
-      gamble(
-        c,
-        { chance: result.success, stopped: result.held },
-        (1 -
-          unfedChance({ c: c, player: player, action: "move", at: end.to })) *
-          w.touchdown
-      ) -
-        feedingCost({
-          c: c,
-          player: player,
-          action: "move",
-          at: end.to,
-          carrying: true,
-        })
-    );
-  }
-  return value;
-}
 
 export function secureBallActivations(
   c: Context,
@@ -208,23 +147,4 @@ function multipleBlockActivations(c: Context, player: Player): Activation[] {
     }
   }
   return out;
-}
-
-function afterPickup(board: Board, player: Player, pickup: Route) {
-  const moved = {
-    ...player,
-    status: PlayerStatus.ACTIVE,
-    gridPosition: pickup.to,
-  };
-  const occupant = [...board.occupant];
-  occupant[key(player.gridPosition)] = undefined;
-  occupant[key(pickup.to)] = moved;
-  const after = {
-    ...board,
-    occupant,
-    ours: board.ours.map((p) => (p.id === player.id ? moved : p)),
-    everyone: board.everyone.map((p) => (p.id === player.id ? moved : p)),
-    ball: { kind: "carried" as const, at: pickup.to, carrier: moved },
-  };
-  return { after, moved };
 }
