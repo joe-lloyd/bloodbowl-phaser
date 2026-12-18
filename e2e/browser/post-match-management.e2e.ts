@@ -85,7 +85,7 @@ for (const viewport of [
     await expect(page).toHaveURL(
       new RegExp(`/build-team/${id}/player/${id}-player-1`)
     );
-    await page.getByRole("button", { name: "Back to Manage Team" }).click();
+    await page.getByRole("button", { name: /^Back to / }).click();
     await expect(
       page.getByRole("heading", { name: "Post-match team management" })
     ).toBeVisible();

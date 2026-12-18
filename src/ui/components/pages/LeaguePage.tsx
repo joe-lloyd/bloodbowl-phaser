@@ -1,9 +1,8 @@
 import { type ReactNode, useId, useState } from "react";
 import { useHashTab } from "../../hooks/useHashTab";
-import { Link } from "react-router-dom";
 import type { LeagueDoc } from "../../../competition/types";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
-import { HudButton, hudButtonClass, HudTabs, Notice, PageShell, Section } from "../componentWarehouse/HudKit";
+import { HudButton, HudTabs, Notice, PageShell, Section } from "../componentWarehouse/HudKit";
 import { hudTabId } from "../componentWarehouse/HudPanel";
 import type { FixtureHandlers } from "../competition/FixtureButtons";
 import { LibraryDialog } from "../menu/LibraryDialog";
@@ -19,10 +18,9 @@ function LeagueHeading({ league }: { league: LeagueDoc }) {
   const [rules, setRules] = useState(false);
   const close = () => { setRules(false); };
   return (
-    <LibraryHeader title={league.name}>
+    <LibraryHeader title={league.name} back={{ label: "Back to leagues", to: "/leagues" }}>
       <div className="flex items-center gap-2">
         <HudButton aria-haspopup="dialog" onClick={() => { setRules(true); }}>Rules</HudButton>
-        <Link to="/leagues" className={hudButtonClass()} aria-label="All leagues" title="All leagues">←</Link>
       </div>
       {rules && (
         <LibraryDialog label="League rules" onDismiss={close}>

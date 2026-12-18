@@ -101,8 +101,7 @@ for (const device of [
       );
       await page.getByRole("button", { name: "Finish post-match" }).click();
 
-      const back = page.getByRole("button", { name: "Back to the league" });
-      await back.click();
+      await page.getByRole("button", { name: "Done", exact: true }).click();
       await expect(page).toHaveURL(/\/leagues\/progress$/);
 
       const next = page.getByTestId("league-next");
@@ -144,8 +143,7 @@ for (const device of [
       );
       await shot(page, `${device.label}-3-player-page.png`);
       await page
-        .getByRole("button", { name: "Back to Manage Team" })
-        .first()
+        .getByRole("button", { name: "Back to Karak Hammers" })
         .click();
       await page.getByRole("button", { name: "Back to the league" }).click();
       await expect(page).toHaveURL(/\/leagues\/progress$/);

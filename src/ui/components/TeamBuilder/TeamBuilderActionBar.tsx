@@ -13,8 +13,6 @@ interface Props {
 
   incomplete: boolean;
   hasNextTeam: boolean;
-
-  returnLabel: string | undefined;
   onSave: () => void;
 }
 
@@ -27,13 +25,11 @@ function saveButtonLabel({
   pendingMistakes,
   incomplete,
   hasNextTeam,
-  returnLabel = "Back to Teams",
 }: Props): string {
   if (saving) return "Saving team...";
   if (saveError) return "Retry saving team";
   if (completion) {
-    if (hasNextTeam) return "Manage next team";
-    return returnLabel;
+    return hasNextTeam ? "Manage next team" : "Done";
   }
   if (postMatch || pendingMistakes) return "Finish post-match";
   if (team.club) return "Save club";

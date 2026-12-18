@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { EventBus } from "../../../services/EventBus";
 import { SoundSuite } from "../../sound/SoundSuite";
 import { CATALOG_ENTRIES, clacks, classicSound, type SoundName } from "../../sound/catalog";
@@ -9,7 +8,7 @@ import { appSound } from "../../sound/SoundManager";
 import { useSoundSettings } from "../../sound/useSoundSettings";
 import { SoundLevels } from "../hud/SoundToggle";
 import { LibraryHeader } from "../menu/TeamCard";
-import { HudButton, hudButtonClass, hudTabId, HudTabs, PageShell, Panel } from "../componentWarehouse/HudKit";
+import { HudButton, hudTabId, HudTabs, PageShell, Panel } from "../componentWarehouse/HudKit";
 import type { Mix } from "../../sound/Album";
 import { MixControls, TrackList } from "./TrackList";
 import "./soundTest.css";
@@ -85,7 +84,7 @@ export function SoundTest({ eventBus }: { eventBus: EventBus }) {
   useEffect(() => () => { appSound.stop(); }, []);
   return (
     <PageShell className="mn-library mn-sound">
-      <LibraryHeader title="Sound test">
+      <LibraryHeader title="Sound test" back={{ label: "Back to Coach", to: "/coach" }}>
         <div className="flex gap-2">
           <HudButton onClick={() => { settings.setMuted(!settings.muted); }}>
             {settings.muted ? "Unmute" : "Mute"}
@@ -109,7 +108,6 @@ export function SoundTest({ eventBus }: { eventBus: EventBus }) {
           </div>
         ) : <div className="mn-sounds"><Effects tab={tab} suite={suite} /></div>}
       </div>
-      <Link to="/" className={hudButtonClass("ghost")}>Back to play</Link>
     </PageShell>
   );
 }

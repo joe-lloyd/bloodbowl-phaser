@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { GAME_TYPE_LABELS } from "../../../game/variants/gameTypes";
 import { VenuePicker } from "../common/VenuePicker";
 import type { Team } from "../../../types/Team";
@@ -8,6 +8,7 @@ import {
   hudButtonClass,
   Notice,
   PageShell,
+  WithBack,
 } from "../componentWarehouse/HudKit";
 import {
   DifficultyChoice,
@@ -151,30 +152,27 @@ function OfflineArt({ setup }: { setup: MatchSetup }) {
 }
 
 export function TeamSelect() {
-  const navigate = useNavigate();
   const setup = useMatchSetup();
   const [picking, setPicking] = useState<Slot | null>(null);
   return (
     <PageShell
       className="mn-setup"
       actionBar={
-        <>
-          <HudButton variant="ghost" onClick={() => void navigate("/")}>
-            ← Pitches
-          </HudButton>
-          <HudButton
-            variant="primary"
-            size="lg"
-            onClick={setup.start}
-            disabled={!setup.canStart}
-          >
-            {setup.hosting ? "Host game →" : "Start Game →"}
-          </HudButton>
-        </>
+        <HudButton
+          variant="primary"
+          size="lg"
+          className="ml-auto"
+          onClick={setup.start}
+          disabled={!setup.canStart}
+        >
+          {setup.hosting ? "Host game →" : "Start Game →"}
+        </HudButton>
       }
     >
       <header className="mn-setup-head">
-        <h1>{GAME_TYPE_LABELS[setup.gameType]}</h1>
+        <WithBack back={{ label: "Back to pitches", to: "/" }}>
+          <h1>{GAME_TYPE_LABELS[setup.gameType]}</h1>
+        </WithBack>
         <OpponentChoice value={setup.opponent} onChange={setup.setOpponent} />
       </header>
       <VenuePicker

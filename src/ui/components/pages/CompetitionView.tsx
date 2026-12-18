@@ -27,7 +27,7 @@ interface CompetitionProps {
 
 function allCompetitionsLink(type: CompetitionType) {
   return {
-    label: type === "league" ? "All leagues" : "All tournaments",
+    label: type === "league" ? "Back to leagues" : "Back to tournaments",
     to: type === "league" ? "/leagues" : "/tournaments",
   };
 }

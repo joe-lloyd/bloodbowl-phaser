@@ -102,9 +102,7 @@ function FriendsHeader({ uid, requestsOnly, count }: {
 }) {
   if (requestsOnly) {
     return (
-      <LibraryHeader title="Requests">
-        <Link className={hudButtonClass()} to="/friends">← Friends</Link>
-      </LibraryHeader>
+      <LibraryHeader title="Requests" back={{ label: "Back to Friends", to: "/friends" }} />
     );
   }
   return (

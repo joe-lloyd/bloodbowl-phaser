@@ -7,7 +7,7 @@ import {
   DEFAULT_GAME_TYPE,
   type GameType,
 } from "../../../game/variants/gameTypes";
-import { HudButton, HudTabs, PageShell } from "../componentWarehouse/HudKit";
+import { type BackTarget, HudTabs, PageShell } from "../componentWarehouse/HudKit";
 import { hudTabId } from "../componentWarehouse/HudPanel";
 import { SevensRulesetSelect } from "../common/SevensRulesetSelector";
 import { LibraryHeader } from "../menu/TeamCard";
@@ -32,10 +32,10 @@ type Choose = (roster: RosterName) => void;
 
 export function NewTeamPicker({
   onChoose,
-  onCancel,
+  back,
 }: {
   onChoose: (roster: RosterName, gameType: GameType, ruleset: SevensRuleset) => void;
-  onCancel: () => void;
+  back: BackTarget;
 }) {
   const [gameType, setGameType] = useState<GameType>(DEFAULT_GAME_TYPE);
   const [ruleset, setRuleset] = useState<SevensRuleset>(DEFAULT_SEVENS_RULESET);
@@ -43,7 +43,7 @@ export function NewTeamPicker({
   const options = useRef<HTMLDivElement>(null);
   return (
     <PageShell className="mn-library mn-roster-picker">
-      <LibraryHeader title="Build a team">
+      <LibraryHeader title="Build a team" back={back}>
         <div ref={options} className="mn-draft-options">
           <DraftGameType value={gameType} onChange={setGameType} />
           {gameType === "sevens" && (
@@ -53,7 +53,6 @@ export function NewTeamPicker({
       </LibraryHeader>
       <RosterPicker
         hint={`${formatGold(draft.budget)} budget · ${String(draft.minPlayers)} to ${String(draft.maxPlayers)} players`}
-        onCancel={onCancel}
         onChoose={(name) => {
           options.current?.closest("main")?.scrollIntoView();
           onChoose(name, gameType, ruleset);
@@ -65,11 +64,9 @@ export function NewTeamPicker({
 
 export function RosterPicker({
   onChoose,
-  onCancel,
   hint,
 }: {
   onChoose: Choose;
-  onCancel: () => void;
   hint: string;
 }) {
   const id = useId();
@@ -84,7 +81,6 @@ export function RosterPicker({
           value={tab}
           onChange={setTab}
         />
-        <HudButton variant="ghost" size="sm" onClick={onCancel}>Cancel</HudButton>
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={hudTabId(id, tab)}>
         {tab === "standard" && <StandardRosters hint={hint} onChoose={onChoose} />}

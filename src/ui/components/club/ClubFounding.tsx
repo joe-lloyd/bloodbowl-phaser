@@ -72,12 +72,11 @@ function ConfirmClub({
 }
 
 export function ClubFounding() {
-  const navigate = useNavigate();
   const [name, setName] = useState("New Club");
   const [roster, setRoster] = useState<RosterName | null>(null);
   return (
     <PageShell className="mn-library mn-roster-picker">
-      <LibraryHeader title="Found a club">
+      <LibraryHeader title="Found a club" back={{ label: "Back to Clubs", to: "/clubs" }}>
         <input
           aria-label="Club name"
           className="hud-field mn-club-name"
@@ -91,7 +90,6 @@ export function ClubFounding() {
       </LibraryHeader>
       <RosterPicker
         hint={`${budget} budget · One career across formats`}
-        onCancel={() => void navigate("/clubs")}
         onChoose={setRoster}
       />
       {roster && (
