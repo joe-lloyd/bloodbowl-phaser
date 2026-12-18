@@ -7,7 +7,8 @@ import { type Drive, prepareDrive } from "./drives";
 import { heroLook } from "./hero";
 import { Fixture } from "./Fixture";
 import { entry, recruit, squads } from "./squad";
-import { chapter, kitFavour, tally } from "./story";
+import { chapter, tally } from "./story";
+import { report } from "./debriefs";
 import { Backdrop, CareerSound, Stage } from "./Stage";
 import { useAuth } from "../hooks/useAuth";
 import { useCareerBook } from "./useCareerBook";
@@ -103,22 +104,6 @@ function RecordBook({ run }: { run: Career }) {
   </div>;
 }
 
-function goalLabel(met: boolean) {
-  return met ? "Goal met" : "Goal missed";
-}
-
-function report(result: Result, trial: boolean) {
-  const side = { us: "Won", them: "Lost", draw: "Draw" };
-  const notes: string[] = [trial ? "Trial · " + side[result.side] : side[result.side]];
-  if (result.objective) notes.push(goalLabel(result.objective.met));
-  if (result.scorer) notes.push(result.scorer + " scored");
-  if (trial && kitFavour(result)) notes.push("+1 re-roll on the fish market return drive");
-  if (trial && result.side !== "us") notes.push("+1 re-roll at the pub");
-  for (const d of result.dead) notes.push(d.name + " died");
-  for (const n of result.hurt) notes.push("#" + String(n) + " injured");
-  return notes.join(" · ");
-}
-
 interface StoryProps {
   cut: Direction | null;
   run: Career;
@@ -196,12 +181,13 @@ interface SceneProps {
   create: () => void;
   browse: () => void;
   play: StoryProps["play"];
+  whistle: boolean;
 }
 
-function CareerScene({ uid, run, checkpoint, create, browse, play }: SceneProps) {
+function CareerScene({ uid, run, checkpoint, create, browse, play, whistle }: SceneProps) {
   if (!run) return <Builder uid={uid} start={checkpoint} />;
   if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
-    return <Ward {...{ uid, run, checkpoint, play, browse }} />;
+    return <Ward {...{ uid, run, checkpoint, play, browse, whistle }} />;
   }
   if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
   return <Story cut={readDirection(uid, run.results.length, "live")} run={run} play={play} />;
@@ -223,25 +209,33 @@ function Campaign({ uid }: { uid: string | null }) {
   return <PlayCareer uid={uid} library={library} />;
 }
 
-function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<typeof useCareerBook> }) {
-  const { book, save, sync } = library;
+function useCareerRun(save: ReturnType<typeof useCareerBook>["save"], active: Career | null) {
   const [building, build] = useState(false);
   const [open, show] = useState(false);
   const [revision, reset] = useState(0);
   const [drive, setDrive] = useState<Drive | null>(null);
-  const run = building ? null : book.active;
+  const [whistle, blow] = useState(false);
+  const run = building ? null : active;
   const checkpoint = useCallback((next: Career) => {
     save(next);
     reset(n => n + 1);
     setDrive(null);
     show(false);
     build(false);
+    blow(false);
   }, [save]);
   const complete = useCallback((result: Result) => {
     if (!run) return;
     const current = drive?.stop ? spend(run, drive.stop) : run;
     checkpoint({ ...current, results: [...run.results, result] });
+    blow(true);
   }, [run, drive, checkpoint]);
+  return { run, open, show, build, revision, drive, setDrive, whistle, checkpoint, complete };
+}
+
+function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<typeof useCareerBook> }) {
+  const { book, save, sync } = library;
+  const { run, open, show, build, revision, drive, setDrive, whistle, checkpoint, complete } = useCareerRun(save, book.active);
   function browse() {
     show(true);
     sync();
@@ -254,7 +248,7 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />
-      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse }} play={setDrive} />
+      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse, whistle }} play={setDrive} />
     </div>
     {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
     {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}

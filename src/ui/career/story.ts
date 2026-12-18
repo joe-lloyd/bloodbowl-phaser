@@ -6,7 +6,7 @@ import { fixtureFor, tourPlan, type TourFixture } from "./tour";
 import { lostRecruit } from "./week";
 import { entry } from "./squad";
 
-type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string | undefined, replies?: Cue["answers"]];
+export type Line = [speaker: number, text: string, poses?: Partial<Record<number, Pose>>, alias?: string | undefined, replies?: Cue["answers"]];
 
 export function exchange(place: number, cast: number[], ...lines: Line[]) {
   return lines.map(([speaker, text, poses = {}, alias, replies]) => ({

@@ -174,7 +174,7 @@ function MapTools({ camera, w, pick, replay }: Tools) {
   </div>;
 }
 
-export function WardMap({ uid, run, visit }: { uid: string | null; run: Career; visit: (stop: Stop) => void }) {
+export function WardMap({ uid, run, visit, recap }: { uid: string | null; run: Career; visit: (stop: Stop) => void; recap: boolean }) {
   const w = weekOf(run);
   const [chosen, choose] = useState<Stop>();
   const tour = useWardTour(uid, w.day);
@@ -216,7 +216,7 @@ export function WardMap({ uid, run, visit }: { uid: string | null; run: Career; 
     <WardTour {...{ tour, finish }} />
     {chosen && <Decision key={chosen} {...{ run, w, visit, close }} stop={chosen} />}
     {!chosen && !tour.step && <Squad {...{ run, w }} />}
-    {!chosen && !tour.step && log && <div className="ward-log" role="status">{log}</div>}
+    {recap && !chosen && !tour.step && log && <div className="ward-log" role="status">{log}</div>}
     <MapTools {...{ camera, w, pick, replay }} />
   </div>;
 }
