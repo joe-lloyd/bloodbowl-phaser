@@ -33,6 +33,7 @@ export function ClubHub() {
         </EmptyLibrary>
       ) : (
         <div className="mn-grid mn-clubs">
+          <AddCard to="/clubs/new" label="Found a club" meta={CLUB_HINT} />
           {clubs.map((team) => (
             <TeamCard
               key={team.id}
@@ -46,7 +47,6 @@ export function ClubHub() {
                 .join(" · ")}
             />
           ))}
-          <AddCard to="/clubs/new" label="Found a club" meta={CLUB_HINT} />
         </div>
       )}
     </PageShell>

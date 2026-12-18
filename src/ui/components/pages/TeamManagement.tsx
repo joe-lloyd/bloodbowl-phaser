@@ -113,6 +113,9 @@ export function TeamManagement() {
           </EmptyLibrary>
         ) : (
           <div className="mn-grid">
+            {tab === "mine" && (
+              <AddCard to="/build-team/new-team" label="Build a team" meta={NEW_TEAM_HINT} />
+            )}
             {visibleTeams.map((team) => (
               <TeamCard
                 key={team.id}
@@ -122,9 +125,6 @@ export function TeamManagement() {
                 meta={teamSummary(team)}
               />
             ))}
-            {tab === "mine" && (
-              <AddCard to="/build-team/new-team" label="Build a team" meta={NEW_TEAM_HINT} />
-            )}
           </div>
         )}
       </section>

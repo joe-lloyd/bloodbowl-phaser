@@ -4,11 +4,13 @@ import { competitionProgress, pairingLabel, stageLabel } from "./competitionProg
 import {
   type CompetitionDoc,
   competitionPath,
+  type CompetitionType,
 } from "../../../competition/types";
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import type { GameType } from "../../../game/variants/gameTypes";
 import { hudButtonClass } from "../componentWarehouse/HudKit";
 import { VenueArt } from "../menu/SavedMatch";
+import { PlusRing } from "../menu/TeamCard";
 import "./competitions.css";
 
 const pathOf = (competition: CompetitionDoc) =>
@@ -46,6 +48,23 @@ export function CompetitionPoster({
           </svg>
         </button>
       )}
+    </article>
+  );
+}
+
+const NEW_COMPETITION = {
+  league: { to: "/leagues/new", label: "New league" },
+  tournament: { to: "/tournaments/new", label: "New tournament" },
+} as const;
+
+export function NewCompetitionCard({ type }: { type: CompetitionType }) {
+  const { to, label } = NEW_COMPETITION[type];
+  return (
+    <article className="mn-competition-row mn-competition-add">
+      <Link to={to}>
+        <PlusRing />
+        <strong>{label}</strong>
+      </Link>
     </article>
   );
 }
