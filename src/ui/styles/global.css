@@ -7,6 +7,16 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (display-mode: fullscreen), (display-mode: standalone) {
+  :root {
+    --safe-bottom: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Root container for React UI */
 #react-root {
   box-sizing: border-box;
@@ -247,7 +257,7 @@
 .phone-hud {
   --edge-top: calc(env(safe-area-inset-top) + 8px);
   --edge-right: calc(env(safe-area-inset-right) + 8px);
-  --edge-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  --edge-bottom: calc(var(--safe-bottom) + 8px);
   --edge-left: calc(env(safe-area-inset-left) + 8px);
   --column: min(300px, 44vw);
 }

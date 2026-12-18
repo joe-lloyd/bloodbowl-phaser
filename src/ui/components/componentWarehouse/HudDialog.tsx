@@ -59,7 +59,7 @@ export function DialogShell({
           "max-w-full animate-hud-pop",
           docked
             ? "w-full"
-            : "hud-scroll max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-[440px] overflow-y-auto",
+            : "hud-scroll max-h-[calc(100dvh-1rem-env(safe-area-inset-top)-var(--safe-bottom))] w-[440px] overflow-y-auto",
           className
         )}
       >

@@ -13,7 +13,7 @@
   display: grid;
   pointer-events: auto;
   grid-template-rows: 74px minmax(0, 1fr);
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left);
 }
 .mn-icon {
   width: 22px;

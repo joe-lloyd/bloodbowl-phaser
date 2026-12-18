@@ -90,7 +90,7 @@
 .mr-screen .mn-button:disabled { background: #192e3c; border-color: var(--line); color: #94aab6; }
 .mr-awarded { background: #0b3534; border-left: 3px solid var(--mint); padding: 12px; margin-top: 2px; }
 .mr-screen > footer {
-  background: #0a1a26; border-top: 1px solid var(--line); padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  background: #0a1a26; border-top: 1px solid var(--line); padding-block: 12px max(12px, var(--safe-bottom));
   font-weight: 600; max-height: 48%; overflow: auto;
 }
 .mr-actions .mn-button { margin-left: auto; }
@@ -114,7 +114,7 @@
   .mr-nominees { gap: 6px; padding-bottom: 10px; }
   .mr-nominees button { font-size: 14px; min-height: 44px; padding: 4px; }
   .mr-stats :is(th,td) { padding: 6px 2px; font-size: 13px; }
-  .mr-screen > footer { padding-block: 7px max(7px, env(safe-area-inset-bottom)); }
+  .mr-screen > footer { padding-block: 7px max(7px, var(--safe-bottom)); }
 }
 @media (max-width: 599px) {
   .mr-pair { grid-template-columns: minmax(0, 1fr); }
