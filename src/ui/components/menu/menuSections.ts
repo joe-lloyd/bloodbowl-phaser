@@ -86,5 +86,9 @@ export const COMPETITION_TABS = [
   { to: COMPETITIONS_PATH, label: "All" },
   { to: LEAGUES_PATH, label: "Leagues" },
   { to: "/tournaments", label: "Tournaments" },
-  { to: `${COMPETITIONS_PATH}/finished`, label: "Finished" },
 ] as const;
+
+export const FINISHED_COMPETITIONS_TAB = {
+  to: `${COMPETITIONS_PATH}/finished`,
+  label: "Finished",
+} as const;

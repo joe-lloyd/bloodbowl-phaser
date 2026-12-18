@@ -63,6 +63,10 @@
 .mn-up-next-copy strong { font: 400 clamp(22px, 2.2vw, 32px)/1.2 Anton, sans-serif; text-transform: uppercase; }
 .mn-match-stage { color: var(--mint); font-weight: 700; font-size: clamp(16px, 1.45vw, 20px); }
 .mn-competition-row:has(a:hover), .mn-join-competition:hover { border-color: var(--amber); }
+.mn-competition-add { border-style: dashed; }
+.mn-competition-add > a { justify-content: flex-start; }
+.mn-competition-add strong { margin-bottom: 0; color: var(--amber); }
+.mn-competition-add .mn-add-ring { position: static; flex: none; width: 40px; height: 40px; margin: 0; }
 a.mn-up-next:is(:hover, :focus-visible) .mn-button { transform: translateX(3px); }
 .mn-competition-row > a:focus-visible, .mn-up-next:focus-visible, .mn-join-competition:focus-visible {
   outline: 2px solid var(--amber);

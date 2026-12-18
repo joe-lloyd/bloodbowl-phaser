@@ -75,7 +75,7 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     const rival = await coach(coachContext, bravoTeam.stored);
 
     await organizer.getByRole("link", { name: "Competitions" }).click();
-    await organizer.getByRole("button", { name: "Create league" }).first().click();
+    await organizer.getByRole("link", { name: "New league" }).click();
     await organizer.getByRole("textbox", { name: "Name", exact: true }).fill(league);
     await organizer.getByRole("radio", { name: /Online sign-ups/ }).click();
     await organizer.getByRole("combobox", { name: "Places", exact: true }).selectOption("4");

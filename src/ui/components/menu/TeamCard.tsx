@@ -20,7 +20,7 @@ export function LibraryHeader({
 }: {
   title: string;
   detail?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <header className="mn-library-head">
@@ -64,17 +64,23 @@ export function NewTeamLink() {
   );
 }
 
+export function PlusRing() {
+  return (
+    <span className="mn-add-ring" aria-hidden="true">
+      <svg className="mn-icon" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </span>
+  );
+}
+
 export function AddCard({ to, label, meta }: { to: string; label: string; meta: string }) {
   return (
     <article className="mn-tcard mn-tcard-add mn-anim">
       <Link to={to} className="mn-tcard-link">
         <span className="mn-turf">
           <span className="mn-lineup" />
-          <span className="mn-add-ring" aria-hidden="true">
-            <svg className="mn-icon" viewBox="0 0 24 24">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
+          <PlusRing />
         </span>
         <span className="mn-tcard-body">
           <span className="mn-tcard-name">{label}</span>

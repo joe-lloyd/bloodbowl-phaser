@@ -10,7 +10,7 @@ test("Build a second team from the grid card and step back through the editor ta
 
   const grid = page.locator(".mn-grid");
   await expect(grid.locator(":scope > *")).toHaveCount(2);
-  const addCard = grid.locator(":scope > *").last();
+  const addCard = grid.locator(":scope > *").first();
   await expect(addCard).toContainText("Build a team");
   await expect(page.locator(".mn-library-head").getByRole("link", { name: /Build a team/ })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("library-grid.png") });
