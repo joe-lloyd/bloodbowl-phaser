@@ -94,6 +94,7 @@ const SPOTS_BY_PREFIX = [
   ["daemonsmith_", DAEMONSMITH_SPOTS],
   ["dryad_", DAEMONSMITH_SPOTS],
   ["dustgoblin_", DUSTGOBLIN_SPOTS],
+  ["elementalair_", TZEENTCHD_SPOTS],
   ["khorned_", KHORNED_SPOTS],
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],

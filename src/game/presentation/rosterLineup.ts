@@ -60,6 +60,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Dryad",
     "Dust Goblin",
     "Dwarf Runner (karak Eight Peaks)",
+    "Elemental - Air",
     "Giant",
     "Hobgoblin",
   ].includes(name);

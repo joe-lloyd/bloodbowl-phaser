@@ -4,7 +4,7 @@ import {
   dehydratePlayer,
   hydratePlayer,
 } from "../../src/data/persistence/teamPersistence";
-import { createPlayer, InjuryType } from "../../src/types/Player";
+import { createPlayer, InjuryType, PositionKeyWord } from "../../src/types/Player";
 import { createTeam, RosterName } from "../../src/types/Team";
 import { SkillCategory, SkillType } from "../../src/types/Skills";
 import { validateRosterLegality } from "../../src/game/rules/rosterLegality";
@@ -46,6 +46,27 @@ describe("Third Season starter team rules", () => {
 });
 
 describe("Secret team recruits", () => {
+  it("uses Air as the linemen and reserves the big guy slot for the Air passer", () => {
+    const roster = getRosterByRosterName("Elemental - Air");
+    expect(
+      roster.playerTemplates.map(({ positionName, maxAllowed, keywords }) => [
+        positionName,
+        maxAllowed,
+        keywords.includes(PositionKeyWord.LINEMAN),
+      ])
+    ).toEqual([
+      ["Air Elemental", 16, true],
+      ["Earth Elemental", 2, false],
+      ["Water Elemental", 2, false],
+      ["Fire Elemental", 2, false],
+      ["Incarnate Elemental of Air", 1, false],
+    ]);
+    const passer = recruit("Elemental - Air", "Incarnate Elemental of Air");
+    expect(passer.skills.map((skill) => skill.type)).toContain(
+      SkillType.HAIL_MARY_PASS
+    );
+  });
+
   it("recruits a Chaos Seesaw with 4+ passing for Chaos Imp", () => {
     const player = recruit("Chaos Imp", "Chaos Seesaw");
     expect(player.stats.PA).toBe(4);
