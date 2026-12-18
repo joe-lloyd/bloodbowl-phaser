@@ -209,7 +209,7 @@ describe("post-match team management", () => {
       treasury: 140_000,
       pendingDevelopment: [],
     });
-    await click(/Back to the league/);
+    await click(/^Done$/);
     expect(container.textContent).toBe("The league page");
     expect(getTeamById(team.id)?.treasury).toBe(140_000);
   });
@@ -225,7 +225,7 @@ describe("post-match team management", () => {
     expect(container.textContent).toContain("Starting skills");
     clickMatching('[role="tab"]', "Career");
     expect(container.textContent).toContain("SPP & career statistics");
-    await click(/Back to Manage Team/);
+    await click(/^Back to /);
     expect(container.textContent).toContain("Post-match team management");
     await click(/Finish post-match/);
     expect(container.textContent).toBe("The league page");

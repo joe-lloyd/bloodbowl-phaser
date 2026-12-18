@@ -30,7 +30,6 @@ import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import * as TeamManager from "../../../game/managers/TeamManager";
 import { dehydrateTeam } from "../../../data/persistence/teamPersistence";
 import {
-  BackLink,
   EmptyState,
   HudButton,
   Notice,
@@ -164,11 +163,11 @@ function readSearch(search: string, teamId = "") {
   };
 }
 
-function returnLabelFor(destination: string): string | undefined {
+function returnLabelFor(destination: string): string {
   if (destination === "/clubs") return "Back to Clubs";
   if (destination.startsWith("/clubs/")) return "Back to the club";
   if (destination.startsWith("/leagues/")) return "Back to the league";
-  return undefined;
+  return "Back to Teams";
 }
 
 type TeamPendingView = "loading" | "missing" | "failed";
@@ -541,13 +540,18 @@ export function TeamBuilder() {
       <TeamPending
         view={pendingView}
         onBack={handleBack}
-        backLabel={returnLabel ?? "Back to Teams"}
+        backLabel={returnLabel}
       />
     );
   }
 
   if (rosterStep.picking) {
-    return <NewTeamPicker onChoose={handleFirstRoster} onCancel={handleBack} />;
+    return (
+      <NewTeamPicker
+        onChoose={handleFirstRoster}
+        back={{ label: returnLabel, onClick: handleBack }}
+      />
+    );
   }
 
   const roster = getRosterByRosterName(selectedRace);
@@ -564,18 +568,19 @@ export function TeamBuilder() {
   const stats = <TeamStatsOverview team={team} />;
   return (
     <PageShell className="mn-editor" actionBar={compact && stats}>
-      {!postMatch && !completion && (
-        <BackLink
-          label={returnLabel ?? "Back to Teams"}
-          className="mb-1"
-          onClick={() => {
-            if (!saving) handleBack();
-          }}
-        />
-      )}
       <LibraryHeader
         title={team.name.trim() || team.rosterName}
         detail={team.rosterName}
+        back={
+          postMatch || completion
+            ? undefined
+            : {
+                label: returnLabel,
+                onClick: () => {
+                  if (!saving) handleBack();
+                },
+              }
+        }
       >
         <div className="mn-editor-actions">
           {team.club && (
@@ -596,7 +601,6 @@ export function TeamBuilder() {
             pendingMistakes={pendingMistakes}
             incomplete={violations.length > 0}
             hasNextTeam={searchParams.has("nextTeam")}
-            returnLabel={returnLabel}
             onSave={handleSave}
           />
         </div>

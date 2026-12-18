@@ -1,12 +1,11 @@
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router-dom";
 import { posterGameType } from "../../../competition/summary";
 import type { TournamentDoc } from "../../../competition/types";
 import { findRosterName } from "../../../data/RosterTemplates";
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
 import { RosterLineup } from "../common/RosterLineup";
-import { HudButton, hudButtonClass, Notice, PageShell } from "../componentWarehouse/HudKit";
+import { HudButton, Notice, PageShell } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { VenueArt } from "../menu/SavedMatch";
 import { LibraryHeader } from "../menu/TeamCard";
@@ -41,11 +40,10 @@ export function TournamentPage({ tournament, error, entrants, children }: Tourna
   const notice = error && <Notice tone="bad" role="alert" className="mb-3">{error}</Notice>;
   return (
     <PageShell className="mn-library mn-tournament">
-      <LibraryHeader title={tournament.name}>
+      <LibraryHeader title={tournament.name} back={{ label: "Back to tournaments", to: "/tournaments" }}>
         <div className="flex items-center gap-2">
           <HudButton aria-haspopup="dialog" onClick={() => { setDialog("Entrants"); }}>Entrants</HudButton>
           <HudButton aria-haspopup="dialog" onClick={() => { setDialog("Rules"); }}>Rules</HudButton>
-          <Link to="/tournaments" className={hudButtonClass()} aria-label="All tournaments" title="All tournaments">←</Link>
         </div>
       </LibraryHeader>
       {dialog ? (

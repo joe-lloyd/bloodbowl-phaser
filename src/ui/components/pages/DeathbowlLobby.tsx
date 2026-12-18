@@ -147,17 +147,14 @@ export function DeathbowlLobby() {
     <PageShell
       className="mn-library mn-death"
       actionBar={
-        <>
-          <HudButton variant="ghost" onClick={() => void navigate("/")}>
-            ← Pitches
-          </HudButton>
-          <HudButton variant="primary" onClick={start} disabled={!canStart}>
-            Start Match →
-          </HudButton>
-        </>
+        <HudButton variant="primary" className="ml-auto" onClick={start} disabled={!canStart}>
+          Start Match →
+        </HudButton>
       }
     >
-      <LibraryHeader title="Deathbowl"><ArenaRules /></LibraryHeader>
+      <LibraryHeader title="Deathbowl" back={{ label: "Back to pitches", to: "/" }}>
+        <ArenaRules />
+      </LibraryHeader>
       <div className="mn-death-columns">
         <Panel as="section">
           <h2>Pick your team · North</h2>

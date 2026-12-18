@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router-dom";
 import { homeLeagueOf, startSeason } from "../../../competition/homeLeague";
 import { PLAY_OFF_CLUBS, PLAY_OFF_PRIZES } from "../../../competition/seasonEnd";
 import { getTeamById } from "../../../game/managers/TeamManager";
@@ -12,7 +11,7 @@ import { errorText } from "../../errorText";
 import { useAuth } from "../../hooks/useAuth";
 import { TeamLineup } from "../common/TeamLineup";
 import { DifficultyPicker } from "../competition/DifficultyPicker";
-import { HudButton, hudButtonClass, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
+import { HudButton, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { VenueArt } from "../menu/SavedMatch";
 import { LibraryHeader } from "../menu/TeamCard";
@@ -95,9 +94,7 @@ export function SeasonSetup({ club, onStarted, children }: Props) {
   );
   return (
     <PageShell className="mn-season" actionBar={actions}>
-      <LibraryHeader title={club.name}>
-        <Link className={hudButtonClass()} to={`/clubs/${club.id}`}>← Club</Link>
-      </LibraryHeader>
+      <LibraryHeader title={club.name} back={{ label: "Back to the club", to: `/clubs/${club.id}` }} />
       <div className="mn-season-pitch mn-anim">
         <VenueArt venue="stadium" />
         <div>

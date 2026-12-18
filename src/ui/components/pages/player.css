@@ -1,5 +1,4 @@
 .mn-player .mn-library-head { overflow-wrap: anywhere; }
-.mn-player .mn-library-head button { max-width: 100%; margin-left: auto; white-space: normal; }
 .mn-player-grid {
   display: grid;
   grid-template-columns: 37% minmax(0, 1fr);

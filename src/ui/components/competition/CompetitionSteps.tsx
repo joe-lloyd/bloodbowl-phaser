@@ -21,10 +21,9 @@ interface StepsProps {
   create: () => Promise<CompetitionDoc>;
 }
 
-function StepButtons({ step, change, cancel, submit, confirm, busy }: {
+function StepButtons({ step, change, submit, confirm, busy }: {
   step: Step;
   change: (step: Step) => void;
-  cancel: () => void;
   submit: () => void;
   confirm: string;
   busy: boolean;
@@ -34,7 +33,7 @@ function StepButtons({ step, change, cancel, submit, confirm, busy }: {
   const next = STEPS[index + 1];
   return (
     <>
-      <HudButton disabled={busy} onClick={() => { if (previous) change(previous); else cancel(); }}>Back</HudButton>
+      <HudButton disabled={busy || !previous} onClick={() => { if (previous) change(previous); }}>Previous</HudButton>
       {next ? (
         <HudButton variant="primary" onClick={() => { change(next); }}>Next · {next} →</HudButton>
       ) : (
@@ -96,15 +95,13 @@ export function CompetitionSteps({ type, format, rules, children, review, confir
         <div className="mn-step-actions">
           {error && <Notice tone="bad" role="alert">{error}</Notice>}
           <div className="flex items-center justify-between gap-2">
-            <StepButtons step={step} change={change} cancel={cancel} confirm={confirm} submit={submit} busy={busy} />
+            <StepButtons step={step} change={change} confirm={confirm} submit={submit} busy={busy} />
           </div>
         </div>
       }
     >
       <div inert={busy}>
-        <LibraryHeader title={`Create ${type}`}>
-          <HudButton onClick={cancel}>Cancel</HudButton>
-        </LibraryHeader>
+        <LibraryHeader title={`Create ${type}`} back={{ label: "Cancel and go back", onClick: cancel }} />
         <HudTabs<Step> idBase={id} label="Competition setup" tabs={TABS} value={step} onChange={change} />
         <div role="tabpanel" id={id + "-panel"} aria-labelledby={hudTabId(id, step)}>
           <div hidden={step !== "Format"}>{format}</div>

@@ -1,10 +1,9 @@
 import { useId } from "react";
 import { useHashTab } from "../../hooks/useHashTab";
-import { Link } from "react-router-dom";
 import type { CompetitionDoc } from "../../../competition/types";
 import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
 import { SignupPanel } from "../competition/SignupPanel";
-import { hudButtonClass, HudTabs, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
+import { HudTabs, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { hudTabId } from "../componentWarehouse/HudPanel";
 import { LibraryHeader } from "../menu/TeamCard";
 import { LeagueTeamProgress } from "./LeagueTeamProgress";
@@ -46,9 +45,7 @@ export function SignupPage({ competition, uid, error, setCompetition, setError, 
   const [tab, setTab] = useHashTab<Tab>(tabs, "Sign-ups");
   return (
     <PageShell className="mn-library mn-signup">
-      <LibraryHeader title={competition.name}>
-        <Link to={back.to} className={hudButtonClass()} aria-label={back.label} title={back.label}>←</Link>
-      </LibraryHeader>
+      <LibraryHeader title={competition.name} back={back} />
       <HudTabs<Tab>
         idBase={id}
         label="Competition"

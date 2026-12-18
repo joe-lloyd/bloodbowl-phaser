@@ -58,12 +58,10 @@ export function PlayerPage() {
   }
   return (
     <PageShell className="mn-player">
-      <LibraryHeader title={rosterLabel(player).numbered}>
-        <HudButton onClick={back}>
-          <span className="sr-only">Back to Manage Team </span>
-          <span aria-hidden>←</span> {team.name}
-        </HudButton>
-      </LibraryHeader>
+      <LibraryHeader
+        title={rosterLabel(player).numbered}
+        back={{ label: `Back to ${team.name}`, onClick: back }}
+      />
       <PlayerSheet key={player.id} team={team} player={player} onSaved={() => { refresh((n) => n + 1); }} />
     </PageShell>
   );

@@ -1,6 +1,7 @@
 import React, { useContext } from "react";
 import { Link } from "react-router-dom";
 import { InsideMenuShell } from "./pageFrame";
+import { hudButtonClass } from "./HudButton";
 import { cx, toneText, type HudTone } from "./hudTone";
 import { Panel, PanelHeader } from "./HudPanel";
 import { Title } from "./HudTitle";
@@ -73,18 +74,19 @@ export function PageHeader({
 }) {
   return (
     <header className="mb-8 phone:mb-4">
-      {back && <BackLink {...back} />}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <Title level="page" as="h1">
-            {title}
-          </Title>
-          {subtitle && (
-            <p className="mt-2 max-w-2xl font-hud-body text-hud-base text-hud-dim">
-              {subtitle}
-            </p>
-          )}
-        </div>
+        <WithBack back={back}>
+          <div className="min-w-0">
+            <Title level="page" as="h1">
+              {title}
+            </Title>
+            {subtitle && (
+              <p className="mt-2 max-w-2xl font-hud-body text-hud-base text-hud-dim">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </WithBack>
         {actions && (
           <div className="flex flex-wrap items-center gap-3">{actions}</div>
         )}
@@ -101,32 +103,57 @@ export type BackTarget =
   | { label: string; to: string; onClick?: never }
   | { label: string; onClick: () => void; to?: never };
 
-export function BackLink({
-  label,
-  className,
-  ...target
-}: BackTarget & { className?: string }) {
-  const classes = cx(
-    "mb-4 inline-flex min-h-[32px] items-center gap-1.5 rounded-hud font-hud-label text-hud-sm font-bold uppercase tracking-[0.08em] text-hud-dim transition-colors hover:text-hud-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hud-gold",
-    className
+const BACK_CLASS = cx(hudButtonClass("ghost", "xs"), "h-11 w-11 shrink-0");
+
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="h-6 w-6 fill-none stroke-current"
+      strokeWidth={2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M15 5 8 12l7 7" />
+    </svg>
   );
+}
+
+function BackLink({ label, ...target }: BackTarget) {
   const content = (
     <>
-      <span aria-hidden>←</span>
-      {label.replace(/^←\s*/, "")}
+      <Chevron />
+      <span className="sr-only">{label}</span>
     </>
   );
   if (target.to !== undefined) {
     return (
-      <Link to={target.to} className={classes}>
+      <Link to={target.to} className={BACK_CLASS} title={label}>
         {content}
       </Link>
     );
   }
   return (
-    <button type="button" onClick={target.onClick} className={classes}>
+    <button type="button" onClick={target.onClick} className={BACK_CLASS} title={label}>
       {content}
     </button>
+  );
+}
+
+export function WithBack({
+  back,
+  children,
+}: {
+  back: BackTarget | undefined;
+  children: React.ReactNode;
+}) {
+  if (!back) return children;
+  return (
+    <div className="flex min-w-0 items-center gap-3 phone:gap-2">
+      <BackLink {...back} />
+      {children}
+    </div>
   );
 }
 

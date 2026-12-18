@@ -5,7 +5,13 @@ import { calculateTeamValue, type Team } from "../../../types/Team";
 import { mustAdvance } from "../../../game/progression/progression";
 import { getTeamMode } from "../../../game/rules/teamLifecycle";
 import { errorText } from "../../errorText";
-import { HudButton, hudButtonClass, Notice } from "../componentWarehouse/HudKit";
+import {
+  type BackTarget,
+  HudButton,
+  hudButtonClass,
+  Notice,
+  WithBack,
+} from "../componentWarehouse/HudKit";
 import { TeamLineup } from "../common/TeamLineup";
 import { EmblemSvg } from "../common/EmblemSvg";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
@@ -16,22 +22,26 @@ import "./cards.css";
 export function LibraryHeader({
   title,
   detail,
+  back,
   children,
 }: {
   title: string;
   detail?: string;
+  back?: BackTarget | undefined;
   children?: ReactNode;
 }) {
   return (
     <header className="mn-library-head">
-      {detail && detail !== title ? (
-        <div className="mn-library-title">
+      <WithBack back={back}>
+        {detail && detail !== title ? (
+          <div className="mn-library-title">
+            <h1>{title}</h1>
+            <p data-testid="library-detail">{detail}</p>
+          </div>
+        ) : (
           <h1>{title}</h1>
-          <p data-testid="library-detail">{detail}</p>
-        </div>
-      ) : (
-        <h1>{title}</h1>
-      )}
+        )}
+      </WithBack>
       {children}
     </header>
   );

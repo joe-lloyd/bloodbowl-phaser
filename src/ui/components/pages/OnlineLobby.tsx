@@ -253,6 +253,20 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
   const me = lobby.players[user.uid];
   const opponentUid = isHost ? lobby.guestUid : lobby.hostUid;
 
+  const leave = () => {
+    if (isHost) {
+      setConfirmingLeave(true);
+      return;
+    }
+    setError(null);
+    vacateWhenGuestLeaves(lobby, user.uid)
+      .then(() => navigate("/"))
+      .catch((reason: unknown) => {
+        setError(
+          `Could not give up your seat: ${reason instanceof Error ? reason.message : String(reason)}`
+        );
+      });
+  };
   return (
     <PageShell
       className="mn-library mn-lobby"
@@ -261,20 +275,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           lobby={lobby}
           isHost={isHost}
           me={me}
-          onLeave={() => {
-            if (isHost) {
-              setConfirmingLeave(true);
-              return;
-            }
-            setError(null);
-            vacateWhenGuestLeaves(lobby, user.uid)
-              .then(() => navigate("/"))
-              .catch((reason: unknown) => {
-                setError(
-                  `Could not give up your seat: ${reason instanceof Error ? reason.message : String(reason)}`
-                );
-              });
-          }}
+          onLeave={leave}
           onReady={() => void setReady(lobby.code, user.uid, !me?.ready)}
           onStart={() => {
             startLobbyMatch(lobby.code).catch((reason: unknown) => {
@@ -286,7 +287,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
         />
       }
     >
-      <LibraryHeader title="Match lobby">
+      <LibraryHeader title="Match lobby" back={{ label: "Leave the lobby", onClick: leave }}>
         <ShareCode key={lobby.code} kind="lobby" value={lobby.code} />
       </LibraryHeader>
       {lobby.competitionContext && (
@@ -434,7 +435,7 @@ function JoinByCode({
 }) {
   return (
     <PageShell className="mn-library mn-lobby">
-      <LibraryHeader title="Join a game">
+      <LibraryHeader title="Join a game" back={{ label: "Back to play", to: "/" }}>
         <form className="mn-lobby-join" onSubmit={(event) => {
           event.preventDefault();
           onJoin();
@@ -455,7 +456,6 @@ function JoinByCode({
       </LibraryHeader>
       {error && <ErrorText text={error} />}
       <div className="mn-lobby-columns">{openGames}{inbox}</div>
-      <Link to="/" className={hudButtonClass("ghost")}>Back to play</Link>
     </PageShell>
   );
 }
