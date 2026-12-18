@@ -14,6 +14,7 @@ import {
   inviteIsFresh,
   PRESENCE_INTERVAL_MS,
 } from "../../social/friends";
+import { KeptSnapshots } from "./keptData";
 
 export interface FriendRow extends FriendLink {
   name: string;
@@ -30,18 +31,37 @@ interface Owned<Value> {
   value: Value;
 }
 
+interface Feed<Value> {
+  subscribe: (uid: string, onChange: (value: Value) => void) => () => void;
+  kept: KeptSnapshots<string, Value>;
+}
+
+const FRIENDSHIPS: Feed<Friendship[]> = {
+  subscribe: subscribeFriendships,
+  kept: new KeptSnapshots(),
+};
+
+const INVITES: Feed<Invite[]> = {
+  subscribe: subscribeInvites,
+  kept: new KeptSnapshots(),
+};
+
+const PROFILES = new KeptSnapshots<string, CoachProfile | null>();
+
 function useOwnedSubscription<Value>(
   uid: string | null,
-  subscribe: (uid: string, onChange: (value: Value) => void) => () => void
+  feed: Feed<Value>
 ): Value | null {
   const [state, setState] = useState<Owned<Value> | null>(null);
   useEffect(() => {
     if (!uid) return;
-    return subscribe(uid, (value) => {
+    return feed.subscribe(uid, (value) => {
+      feed.kept.keep(uid, value);
       setState({ owner: uid, value });
     });
-  }, [uid, subscribe]);
-  return state?.owner === uid ? state.value : null;
+  }, [uid, feed]);
+  if (!uid) return null;
+  return state?.owner === uid ? state.value : feed.kept.read(uid) ?? null;
 }
 
 export function useNow(intervalMs: number): number {
@@ -77,7 +97,21 @@ export function useCoachProfiles(
       }
     };
   }, [watched]);
-  return profiles;
+  return useMemo(() => withKeptProfiles(profiles, watched), [profiles, watched]);
+}
+
+function withKeptProfiles(
+  live: ReadonlyMap<string, CoachProfile>,
+  watched: string
+): ReadonlyMap<string, CoachProfile> {
+  const kept = watched
+    .split(",")
+    .filter((uid) => uid && !live.has(uid))
+    .flatMap((uid) => {
+      const profile = PROFILES.read(uid);
+      return profile ? [[uid, profile] as const] : [];
+    });
+  return kept.length === 0 ? live : new Map([...live, ...kept]);
 }
 
 function followProfile(
@@ -89,6 +123,7 @@ function followProfile(
   ) => void
 ): () => void {
   return subscribeCoachProfile(uid, (profile) => {
+    PROFILES.keep(uid, profile);
     setProfiles((current) => {
       const next = new Map(current);
       if (profile) next.set(uid, profile);
@@ -102,8 +137,7 @@ const NO_FRIENDSHIPS: Friendship[] = [];
 const NO_INVITES: Invite[] = [];
 
 export function useFriends(uid: string | null): FriendRow[] {
-  const friendships =
-    useOwnedSubscription(uid, subscribeFriendships) ?? NO_FRIENDSHIPS;
+  const friendships = useOwnedSubscription(uid, FRIENDSHIPS) ?? NO_FRIENDSHIPS;
   const links = useMemo(
     () =>
       uid ? friendships.map((friendship) => friendLink(friendship, uid)) : [],
@@ -118,7 +152,7 @@ export function useFriends(uid: string | null): FriendRow[] {
 }
 
 export function useInvites(uid: string | null): InviteRow[] {
-  const invites = useOwnedSubscription(uid, subscribeInvites) ?? NO_INVITES;
+  const invites = useOwnedSubscription(uid, INVITES) ?? NO_INVITES;
   const now = useNow(60_000);
   const fresh = invites.filter((invite) => inviteIsFresh(invite, now));
   const profiles = useCoachProfiles(fresh.map((invite) => invite.fromUid));
