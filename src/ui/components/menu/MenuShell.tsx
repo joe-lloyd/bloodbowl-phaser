@@ -1,12 +1,14 @@
 import { useEffect, useRef } from "react";
 import { SettingsMenu } from "../hud/SoundToggle";
 import { appSound, isListeningPage } from "../../sound/SoundManager";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { runsInstalled } from "../../../boundary/pwa";
+import { previousEntryPath } from "../../../boundary/sessionHistory";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
 import { CoachAvatar, MenuNav } from "./MenuNav";
-import { type MenuSection, sectionOf } from "./menuSections";
+import { type MenuSection, opensMatch, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
 import { SignInGate } from "./SignInGate";
 import { type ActiveMatch, useActiveMatch } from "./useActiveMatch";
@@ -24,6 +26,25 @@ function LivePill({ match }: { match: ActiveMatch }) {
   );
 }
 
+function BackButton() {
+  const navigate = useNavigate();
+  useLocation();
+  const previous = previousEntryPath();
+  if (!runsInstalled || previous === null || opensMatch(previous)) return null;
+  return (
+    <button
+      type="button"
+      className="mn-back"
+      aria-label="Back"
+      onClick={() => void navigate(-1)}
+    >
+      <svg className="mn-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 5 8 12l7 7" />
+      </svg>
+    </button>
+  );
+}
+
 function TopBar({
   section,
   uid,
@@ -37,10 +58,13 @@ function TopBar({
 }) {
   return (
     <header className="mn-top">
-      <Link className="mn-brand" to="/" aria-label="Blood Bowl Sevens home">
-        <span className="mn-shield" aria-hidden="true">7</span>
-        <span className="mn-brand-name">Blood Bowl</span>
-      </Link>
+      <div className="mn-lead">
+        <BackButton />
+        <Link className="mn-brand" to="/" aria-label="Blood Bowl Sevens home">
+          <span className="mn-shield" aria-hidden="true">7</span>
+          <span className="mn-brand-name">Blood Bowl</span>
+        </Link>
+      </div>
       <MenuNav current={section} uid={uid} />
       <div className="mn-top-right">
         {section !== "music" && <SettingsMenu />}

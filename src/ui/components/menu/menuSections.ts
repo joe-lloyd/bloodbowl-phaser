@@ -19,11 +19,25 @@ const SECTION_PREFIXES: readonly (readonly [string, MenuSection])[] = [
   ["/sound-test", "coach"],
 ];
 
+const MATCH_PATHS = [
+  "/play",
+  "/online/play",
+  "/deathbowl/play",
+  "/sand-box",
+  "/kickoff-playground",
+];
+
+function under(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 export function sectionOf(pathname: string): MenuSection {
-  const match = SECTION_PREFIXES.find(
-    ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  const match = SECTION_PREFIXES.find(([prefix]) => under(pathname, prefix));
   return match ? match[1] : "play";
+}
+
+export function opensMatch(pathname: string): boolean {
+  return MATCH_PATHS.some((prefix) => under(pathname, prefix));
 }
 
 export function sectionLabel(section: MenuSection): string {
