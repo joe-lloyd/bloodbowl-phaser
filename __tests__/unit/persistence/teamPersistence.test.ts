@@ -131,13 +131,13 @@ describe("team hydration and the tolerant reader", () => {
   });
 
   it("reads an old female Birch Form save and a new one, keeps the choice and draws both as the one male Birch", () => {
-    const team = rosterTeam("Grove", "Dryad" as RosterName);
+    const team = rosterTeam("Grove", "Dryad");
     const old = fixtureValue(team.players.find((player) => player.positionName === "Dryad Birch Form"));
     old.appearance = { body: "f" };
     const hired = { ...structuredClone(old), id: `${old.id}-new` };
     delete hired.appearance;
     team.players.push(hired);
-    const { team: reloaded, warnings } = readStoredTeam(JSON.parse(JSON.stringify(dehydrateTeam(team))));
+    const { team: reloaded, warnings } = readStoredTeam(structuredClone(dehydrateTeam(team)));
     const art = fixtureValue(layeredArt(modelFor("Dryad", "Dryad Birch Form")));
     const birches = reloaded.players.filter((player) => player.positionName === "Dryad Birch Form");
     expect(warnings).toEqual([]);
