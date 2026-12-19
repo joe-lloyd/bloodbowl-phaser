@@ -86,6 +86,8 @@ export interface MatchGameEvents {
     jumped?: boolean;
     dodge?: DodgeStep;
 
+    spill?: true;
+
     presentationId?: string;
   };
   [GameEventNames.PlayerActivated]: string;

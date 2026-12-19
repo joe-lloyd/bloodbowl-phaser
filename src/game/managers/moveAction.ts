@@ -91,6 +91,7 @@ interface MoveRun {
   ballJoinStep: number;
 
   dodge: DodgeStep | undefined;
+  spill: boolean;
   shownSteps: number;
   shownFrom: Square;
 }
@@ -321,6 +322,7 @@ function beginRoute(
     ballFrom: ball === undefined ? null : { ...currentPos },
     ballJoinStep: 0,
     dodge: undefined,
+    spill: false,
     shownSteps: 0,
     shownFrom: { ...currentPos },
   };
@@ -336,10 +338,12 @@ function walk(run: MoveRun, presentationId?: string) {
     to: { ...run.currentPos },
     path: steps,
     ...(run.dodge && { dodge: run.dodge }),
+    ...(run.spill && { spill: true as const }),
     ...(carried && { ballFrom: run.shownFrom, ballPath: steps }),
     ...(presentationId !== undefined && { presentationId }),
   };
   run.dodge = undefined;
+  run.spill = false;
   run.shownSteps = run.completedPath.length;
   run.shownFrom = { ...run.currentPos };
   return piece;
@@ -374,6 +378,7 @@ function fallInto(
 
 function fallOnRush(run: MoveRun, step: Square): MoveEnd {
   fallInto(run, step, { reason: "Failed Rush", slip: { cause: "rush" } });
+  run.spill = true;
   run.stepsTaken++;
   run.completedPath.push(step);
   return "failed";

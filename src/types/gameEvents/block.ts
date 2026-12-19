@@ -34,6 +34,7 @@ export interface BlockGameEvents {
 
   [GameEventNames.PlayerKnockedDown]: {
     playerId: string;
+    spill?: true;
   };
   [GameEventNames.PlayerCasualtyInflicted]: {
     causerId?: string;

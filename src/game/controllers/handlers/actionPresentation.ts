@@ -35,6 +35,7 @@ export class ActionPresentation {
   private readonly followUp: FollowUpAnswer;
   private readonly disposeHandlers: () => void;
   private readonly barged = new Set<string>();
+  private readonly spilled = new Set<string>();
 
   constructor(scene: ActionScene, eventBus: IEventBus) {
     this.scene = scene;
@@ -54,8 +55,10 @@ export class ActionPresentation {
     subscriptions.on(GameEventNames.PlayerPushedIntoCrowd, this.onPushedIntoCrowd);
     subscriptions.on(GameEventNames.PlayerKnockedDown, (data) => {
       const sprite = this.scene.playerSprites.get(data.playerId);
-      if (sprite)
-        void this.afterStep(sprite).then(() => {
+      if (!sprite) return;
+      void this.afterStep(sprite)
+        .then(() => (data.spill ? this.spillInPlace(data.playerId, sprite) : undefined))
+        .then(() => {
           sprite.updateStatus();
         });
     });
@@ -85,8 +88,19 @@ export class ActionPresentation {
       });
   }
 
+  private spillInPlace(playerId: string, sprite: MovingSprite): Promise<void> | undefined {
+    if (this.spilled.delete(playerId) || prefersReducedMotion()) return undefined;
+    return sprite.animateMovement([{ x: sprite.x, y: sprite.y }], spillMotion(sprite));
+  }
+
   private startDodge(data: MovedEvent, sprite: MovingSprite): DodgeMotion | undefined {
-    if (!data.dodge || prefersReducedMotion()) return undefined;
+    if (prefersReducedMotion()) return undefined;
+    if (data.spill) {
+      this.spilled.add(data.playerId);
+      return spillMotion(sprite);
+    }
+    if (!data.dodge) return undefined;
+    if (data.dodge.failed) this.spilled.add(data.playerId);
     const { markerId, failed } = data.dodge;
     const marker = this.scene.playerSprites.get(markerId);
     const from = this.scene.pitch.getPixelPosition(data.from.x, data.from.y);
@@ -239,6 +253,10 @@ export class ActionPresentation {
         });
       });
     };
+}
+
+function spillMotion(sprite: MovingSprite): DodgeMotion {
+  return { marker: undefined, duration: dodgeDuration(true, -sprite.getHeadOffset()), failed: true };
 }
 
 function moveSprite(
