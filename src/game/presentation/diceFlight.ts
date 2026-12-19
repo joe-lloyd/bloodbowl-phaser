@@ -3,10 +3,10 @@ import { DIE_LANDING_TIMEOUT_MS } from "./diceWatch";
 type Listener = (flying: boolean) => void;
 
 const listeners = new Set<Listener>();
-let flying = 0;
+const flight = { up: 0 };
 
 function tell(): void {
-  for (const listener of listeners) listener(flying > 0);
+  for (const listener of listeners) listener(flight.up > 0);
 }
 
 export function diceTakeOff(): () => void {
@@ -15,12 +15,12 @@ export function diceTakeOff(): () => void {
     if (down) return;
     down = true;
     clearTimeout(timer);
-    flying--;
-    if (flying === 0) tell();
+    flight.up--;
+    if (flight.up === 0) tell();
   };
   const timer = setTimeout(land, DIE_LANDING_TIMEOUT_MS);
-  flying++;
-  if (flying === 1) tell();
+  flight.up++;
+  if (flight.up === 1) tell();
   return land;
 }
 

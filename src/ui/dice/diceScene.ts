@@ -63,6 +63,23 @@ export function playRoll(
   thrown: DiceRoll | readonly DiceRoll[] | CoinToss,
   opts: { sound: boolean }
 ): DiceThrow {
+  const land = diceTakeOff();
+  const handle = throwRoll(host, thrown, opts);
+  void handle.landed.then(land, land);
+  return {
+    ...handle,
+    stop: () => {
+      land();
+      handle.stop();
+    },
+  };
+}
+
+function throwRoll(
+  host: HTMLElement,
+  thrown: DiceRoll | readonly DiceRoll[] | CoinToss,
+  opts: { sound: boolean }
+): DiceThrow {
   const toss = "kind" in thrown && thrown.kind === "coin" ? thrown : null;
   const rolls = diceOf(thrown);
   const pickers: ((index: number) => void)[] = [];
@@ -70,7 +87,6 @@ export function playRoll(
   let control: Control | null = null;
   let stopped = false;
   let hurried = false;
-  const land = diceTakeOff();
   const landed = shared.lane.then(() => {
     if (stopped) return toss ? [toss.side] : rolls.flatMap((roll) => roll.values);
     const hooks = {
@@ -97,7 +113,6 @@ export function playRoll(
         });
   });
   shared.lane = landed.catch(() => undefined);
-  void landed.then(land, land);
   return {
     landed,
     onPick: (listener) => {
@@ -108,7 +123,6 @@ export function playRoll(
       control?.mark(index);
     },
     stop: () => {
-      land();
       stopped = true;
       control?.stop();
       if (shared.showing === control) shared.showing = null;

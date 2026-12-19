@@ -41,11 +41,7 @@ export class GameBridge {
   }
 
   boardSettled(): Promise<void> {
-    return this.page.evaluate(() =>
-      ((globalThis as unknown as Record<string, BrowserTestBridge>)[
-        "__bbTestBridge"
-      ])!.boardSettled()
-    );
+    return this.page.evaluate<void>(`globalThis.${BRIDGE_KEY}.boardSettled()`);
   }
 
   phase(): Promise<{
