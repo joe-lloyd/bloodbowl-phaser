@@ -65,6 +65,9 @@ export interface MatchGameEvents {
     playerId: string;
     to: { x: number; y: number };
   };
+  [GameEventNames.PlayerStepHeld]: {
+    playerId: string;
+  };
   [GameEventNames.PlayerMoved]: {
     playerId: string;
     from: { x: number; y: number };

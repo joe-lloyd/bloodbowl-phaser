@@ -146,7 +146,6 @@ export async function movePlayer(
     const marker = leavingMarker(run.currentPos, step, run.opponents);
     if (marker) {
       showWalk(run);
-      startStep(run, step);
       const dodgeCtx = dodgeDeclaredContext(run, step);
       await foldTrigger(
         "onDodgeDeclared",
@@ -164,6 +163,7 @@ export async function movePlayer(
         end = "heldFast";
         break;
       }
+      startStep(run, step);
 
       const rollDodge = () =>
         deps.dodgeController.attemptDodge(
@@ -668,6 +668,8 @@ function finishMove(run: MoveRun, end: MoveEnd): void {
     return;
   }
 
+  if (end === "heldFast")
+    deps.eventBus.emit(GameEventNames.PlayerStepHeld, { playerId: player.id });
   if (end === "heldFast" || end === "securedBall") {
     deps.callbacks.onActivationFinished(player.id);
     return;

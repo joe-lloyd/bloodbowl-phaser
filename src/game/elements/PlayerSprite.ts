@@ -1,7 +1,7 @@
 import { skullbackGrip } from "./skullbackGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
-import { LEAN, STEP_MS, leanStep } from "./stride";
+import { LEAN, STEP_MS, leanStep, returnStep } from "./stride";
 import { kickGesture, throwGesture, tumbleTo } from "./figureMotion";
 import type { Carrier, HandOffset } from "./carrier";
 import Phaser from "phaser";
@@ -197,7 +197,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   private clock = 0;
-  private leaned = 0;
+  private leanedFrom: { x: number; y: number } | null = null;
 
   private tick = (_time: number, delta: number): void => {
     this.clock += delta;
@@ -238,8 +238,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   private play(anim: Animation, fromStart = true): void {
-    if (this.leaned > 0) this.heldFrame = null;
-    this.leaned = 0;
+    if (this.leanedFrom) this.heldFrame = null;
+    this.leanedFrom = null;
     if (this.anim === anim && !fromStart) return;
     this.proneFrame = null;
     this.anim = anim;
@@ -529,7 +529,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
         return {
           x: step.x,
           y: step.y,
-          duration: STEP_MS * (index === 0 ? 1 - this.leaned : 1),
+          duration: STEP_MS * (index === 0 && this.leanedFrom ? 1 - LEAN : 1),
           ease: "Linear",
           onStart: () => {
             const facing = facingForStep(step.x - start.x, step.y - start.y);
@@ -550,12 +550,20 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public async leanToward(to: { x: number; y: number }): Promise<void> {
-    if (this.leaned > 0) return;
-    this.facing = facingForStep(to.x - this.x, to.y - this.y) ?? this.facing;
+    if (this.leanedFrom) return;
+    const from = { x: this.x, y: this.y };
+    this.facing = facingForStep(to.x - from.x, to.y - from.y) ?? this.facing;
     this.play("run", false);
     await leanStep(this.scene, this, to);
-    this.leaned = LEAN;
+    this.leanedFrom = from;
     this.heldFrame = this.shownFrame;
+  }
+
+  public async stepBack(): Promise<void> {
+    const home = this.leanedFrom;
+    if (!home) return;
+    this.play("idle");
+    await returnStep(this.scene, this, home);
   }
 
   private pushBody(clip: "barge" | "stagger"): PushBody {

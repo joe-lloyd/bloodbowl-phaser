@@ -8,7 +8,7 @@ import type { FormationManager } from "../../managers/FormationManager";
 import type { PlayerPlacementController } from "../PlayerPlacementController";
 
 type PlayerVisual = Pick<PlayerSprite, "x" | "y" | "motion" | "updateStatus" | "animateMovement" |
-  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "getHeadOffset" | "queueMove" | "barge" | "animateStagger" | "canStagger" | "awaitShove" | "passRelease" | "leanToward"> &
+  "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "getHeadOffset" | "queueMove" | "barge" | "animateStagger" | "canStagger" | "awaitShove" | "passRelease" | "leanToward" | "stepBack"> &
   Commands<Pick<PlayerSprite, "setAlpha" | "setVisible">>;
 
 type BallVisual = Pick<BallSprite, "flyTo" | "bounce" | "arrived">;

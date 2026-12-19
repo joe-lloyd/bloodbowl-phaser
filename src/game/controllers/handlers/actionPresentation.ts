@@ -50,6 +50,7 @@ export class ActionPresentation {
       this.handlePlayerMove(data);
     });
     subscriptions.on(GameEventNames.PlayerStepStarted, this.onStepStarted);
+    subscriptions.on(GameEventNames.PlayerStepHeld, this.onStepHeld);
     subscriptions.on(GameEventNames.PlayerThrowGesture, this.onThrowGesture);
     subscriptions.on(GameEventNames.BlockDiceKept, this.onBlockDiceKept);
     subscriptions.on(GameEventNames.PlayerPushedIntoCrowd, this.onPushedIntoCrowd);
@@ -214,6 +215,13 @@ export class ActionPresentation {
       .then(() => rolledBefore)
       .then(() => sprite.leanToward(toward))
       .finally(moved);
+  };
+
+  private readonly onStepHeld = ({ playerId }: GameEventMap[typeof GameEventNames.PlayerStepHeld]) => {
+    const sprite = this.scene.playerSprites.get(playerId);
+    if (!sprite) return;
+    const rolledBefore = this.dice.landed();
+    sprite.motion = sprite.motion.then(() => rolledBefore).then(() => sprite.stepBack());
   };
 
   private readonly onThrowGesture = (data: GameEventMap[typeof GameEventNames.PlayerThrowGesture]) => {

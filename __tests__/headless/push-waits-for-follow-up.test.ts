@@ -65,6 +65,10 @@ class StageSprite {
     return Promise.resolve();
   }
 
+  stepBack(): Promise<void> {
+    return Promise.resolve();
+  }
+
   queueMove(): () => void {
     return moveDone;
   }
