@@ -27,7 +27,7 @@ export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallV
 export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "refreshDugouts" |
   "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
-  playerSprites: ReadonlyMap<string, PlayerVisual>;
+  playerSprites: ReadonlyMap<string, PlayerVisual & Pick<PlayerSprite, "passRelease">>;
   pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers" | "highlightSquare">;
   tweens: SceneTweens;
   add: { graphics(options?: Phaser.Types.GameObjects.Graphics.Options): Graphics };

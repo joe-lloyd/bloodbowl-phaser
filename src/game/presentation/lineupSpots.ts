@@ -88,7 +88,21 @@ const TZEENTCHD_SPOTS = [
   { x: 182, foot: 114, height: 68 },
 ] as const;
 
+const SPIDER_SPOTS = [
+  { x: 110, foot: 87, height: 82 },
+  { x: 46, foot: 79, height: 60 },
+  { x: 174, foot: 79, height: 60 },
+  { x: 35, foot: 114, height: 46 },
+  { x: 85, foot: 122, height: 52 },
+  { x: 135, foot: 122, height: 52 },
+  { x: 185, foot: 114, height: 46 },
+] as const;
+
 const SPOTS_BY_PREFIX = [
+  ["skullback_spider", SPIDER_SPOTS],
+  ["spider_hatchling", SPIDER_SPOTS],
+  ["giant_spider", SPIDER_SPOTS],
+  ["gigantic_spider", SPIDER_SPOTS],
   ["clan_moulder_", MOULDER_SPOTS],
   ["clan_skryre_", SKRYRE_SPOTS],
   ["daemonsmith_", DAEMONSMITH_SPOTS],

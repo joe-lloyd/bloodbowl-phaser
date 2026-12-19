@@ -1,3 +1,4 @@
+import { skullbackGrip } from "./skullbackGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
 import Phaser from "phaser";
@@ -423,6 +424,20 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     if (this.fadeAfterBarge === null) {
       if (activated) this.figure.setAlpha(0.55);
     } else this.fadeAfterBarge = activated;
+  }
+
+  public ballGrip() {
+    if (this.model !== "skullback_spider") return;
+    return () => skullbackGrip(this.shownFrame);
+  }
+
+  public passRelease() {
+    const grip = this.ballGrip();
+    if (!grip) return;
+    const frame = 8;
+    const at = skullbackGrip(frameName("pass", this.facing, frame));
+    if (!at) return;
+    return { grip, at, delay: (1000 * frame) / this.fps("pass") };
   }
 
   public setCarryingBall(carrying: boolean): void {
