@@ -1,9 +1,9 @@
-import React from "react";
-import { useLocation } from "react-router-dom";
+import React, { useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { songFor, songLabel, songs, type Song } from "../../../data/songs";
 import { useSoundSettings } from "../../sound/useSoundSettings";
 import { GameUpdates } from "../common/GameUpdates";
-import { Field } from "../componentWarehouse/HudKit";
+import { Field, hudButtonClass } from "../componentWarehouse/HudKit";
 
 function SongPicker({ value, onChange }: {
   value: Song["folder"];
@@ -93,8 +93,13 @@ export function SoundLevels({ settings }: { settings: ReturnType<typeof useSound
   );
 }
 
+function hide(panel: HTMLElement | null): void {
+  if (panel && "hidePopover" in panel) panel.hidePopover();
+}
+
 export function SettingsMenu() {
   const { pathname } = useLocation();
+  const panel = useRef<HTMLDivElement>(null);
   return (
     <>
       <button
@@ -109,6 +114,7 @@ export function SettingsMenu() {
         </svg>
       </button>
       <div
+        ref={panel}
         id="menu-mixer"
         popover="auto"
         className="fixed inset-auto right-3 top-14 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[94vw] overflow-y-auto rounded-hud border border-hud-edge bg-[#14171d] p-4 shadow-xl"
@@ -116,6 +122,15 @@ export function SettingsMenu() {
         <GameUpdates />
         <h2 className="mt-4 mb-2 font-bold text-hud-gold">Sound</h2>
         <SoundToggle showTrack={pathname !== "/sound-test"} />
+        <Link
+          to="/music"
+          className={`${hudButtonClass("ghost", "sm")} mt-4 w-full`}
+          onClick={() => {
+            hide(panel.current);
+          }}
+        >
+          Soundtrack
+        </Link>
       </div>
     </>
   );

@@ -123,10 +123,14 @@ const press = (name) => (page) =>
   page.getByRole("button", { name }).first().click();
 const follow = (name) => (page) =>
   page.getByRole("link", { name }).first().click();
+const coachProfile = async (page) => {
+  await press(/^Coach menu/)(page);
+  await follow("Coach profile")(page);
+};
 const USES = [
   ["page-menu", follow("Teams"), "text=Build a team"],
   ["page-menu", follow("Competitions"), "text=Founders League"],
-  ["page-menu-signed-in", follow("Coach profile"), "text=Sign out"],
+  ["page-menu-signed-in", coachProfile, "text=Sign out"],
   ["page-menu-signed-in", press("Join"), "text=Match Lobby"],
   ["page-lobby-ready", press("Start Match"), "text=Not in the gallery"],
   ["page-league-signup", press("Enter team"), "text=Leave"],

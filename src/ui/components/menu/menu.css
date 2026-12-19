@@ -86,8 +86,38 @@
 .mn-badge { min-width:19px; height:19px; background:var(--amber); color:var(--navy); font-size:14px; }
 .mn-note { color:var(--mint); font-weight:600; font-size:14px; text-transform:none; letter-spacing:0; }
 .mn-avatar { flex: none; width:36px; height:36px; background:#204458; color:var(--mint); }
-.mn-top-coach { gap:8px; min-height:40px; white-space:nowrap; }
-.mn-top-coach[aria-current="page"] { color:var(--amber); }
+.mn-top-coach { position:relative; gap:8px; min-height:40px; white-space:nowrap; }
+.mn-top-coach:is([aria-current="page"], [data-current]) { color:var(--amber); }
+.mn-top-coach .mn-badge { position:absolute; top:-4px; left:24px; }
+.mn-coach { display:flex; }
+.mn-coach-menu {
+  position:fixed;
+  z-index:900;
+  top:calc(env(safe-area-inset-top, 0px) + 56px);
+  right:12px;
+  min-width:220px;
+  padding:6px;
+  border:1px solid var(--edge);
+  border-radius:8px;
+  background:#0d202d;
+  color:var(--paper);
+  box-shadow:0 12px 32px #0009;
+}
+.mn-coach-menu a {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 14px;
+  border-radius:5px;
+  font:700 18px/1.1 "Barlow Condensed", sans-serif;
+  letter-spacing:.045em;
+  text-transform:uppercase;
+  color:var(--mist);
+}
+.mn-coach-menu a:hover { color:var(--paper); background:#ffffff0d; }
+.mn-coach-menu a[aria-current="page"] { color:var(--amber); }
+.mn-coach-menu .mn-badge { position:static; }
+.mn-coach-menu .mn-note { display:inline; }
 .mn-signin { padding:9px 14px; background:#193441; border:1px solid #416077; border-radius:5px; }
 .mn-coach-name { max-width:9em; overflow:hidden; text-overflow:ellipsis; }
 .mn-main { min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; }
