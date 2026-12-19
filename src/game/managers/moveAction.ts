@@ -249,6 +249,7 @@ export async function movePlayer(
     let picked: "failed" | "secured" | undefined;
     const pickupContext = await pickupDue(run);
     if (pickupContext) {
+      showWalk(run);
       const pickupOp = new PickupOperation(playerId);
       await pickupOp.execute(pickupContext);
       picked = takeBall(run, pickupOp.success);

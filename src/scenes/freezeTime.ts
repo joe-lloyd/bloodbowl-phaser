@@ -1,6 +1,6 @@
 import type { GameScene } from "./GameScene";
 import { GameEventNames } from "../types/events";
-import { isWalkRoll } from "../game/presentation/walkRolls";
+import { freezesTime } from "../game/presentation/walkRolls";
 
 const THAW_AFTER_LANDING_MS = 250;
 const LONGEST_FREEZE_MS = 5000;
@@ -15,7 +15,7 @@ export function subscribeFreezeTime(scene: GameScene): void {
     if (scene.sys.isPaused()) scene.sys.resume();
   };
   scene.subscribe(GameEventNames.UI_DiceThrow, ({ seq, rollType, stage }) => {
-    if (!isWalkRoll(rollType)) return;
+    if (!freezesTime(rollType)) return;
     if (stage === "thrown") {
       frozenSeq = seq;
       if (scene.sys.isActive()) scene.sys.pause();

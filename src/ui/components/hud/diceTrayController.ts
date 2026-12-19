@@ -8,7 +8,7 @@ import type { DiceRoll, DiceThrow } from "../../dice/diceScene";
 import type { BlockRollData } from "../../../services/BlockResolutionService";
 import { DIE_LANDING_TIMEOUT_MS } from "../../../game/presentation/diceWatch";
 import { boardDrawn } from "../../../game/presentation/screenSettled";
-import { isWalkRoll } from "../../../game/presentation/walkRolls";
+import { BLOCK_ROLL, isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
 import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
@@ -248,6 +248,7 @@ export class DiceTrayController {
       {
         rolls: [{ kind: "block", values, team }],
         title: `Block: ${String(faces.length)} ${faces.length === 1 ? "die" : "dice"}`,
+        rollType: BLOCK_ROLL,
         result: payload.results.map((r) => r.label).join(" · "),
         teamName: teamName(team.key),
         settled: false,
