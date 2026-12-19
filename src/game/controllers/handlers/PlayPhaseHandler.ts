@@ -146,6 +146,7 @@ export class PlayPhaseHandler implements PhaseHandler {
         data.finalPosition.y
       ),
       {
+        release: thrower?.passRelease(),
         duration: 500 + squares * 70,
         apex: 1 + squares * 0.6,
         endHeight: 0,

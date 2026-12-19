@@ -160,6 +160,7 @@ function placedBall(scene: GameScene, ball: BallSprite | null, pos: Point): Ball
   if (!ball?.active) return new BallSprite(scene, pos.x, pos.y);
   scene.tweens.killTweensOf(ball);
   ball.stopFlight();
+  ball.hold(undefined);
   ball.setPosition(pos.x, pos.y);
   ball.setAlpha(1);
   ball.setVisible(true);
@@ -206,6 +207,12 @@ function shownBalls(scene: GameScene): ShownBall[] {
     .filter((ball): ball is ShownBall => ball.kind !== "none");
 }
 
+function gripForCarrier(scene: GameScene, ball: ShownBall | undefined, sprite: BallSprite | null): void {
+  if (ball?.kind === "carried") {
+    sprite?.hold(scene.playerSprites.get(ball.playerId)?.ballGrip());
+  }
+}
+
 export function reconcileBallVisual(scene: GameScene): void {
   const balls = shownBalls(scene);
   const [first, second] = balls;
@@ -224,6 +231,9 @@ export function reconcileBallVisual(scene: GameScene): void {
     scene.ballSprite = null;
   }
   showSpareBall(scene, second);
+
+  gripForCarrier(scene, first, scene.ballSprite);
+  gripForCarrier(scene, second, scene.spareBallSprite);
 
   const carrierIds = new Set(
     balls.flatMap((ball) => (ball.kind === "carried" ? [ball.playerId] : []))
