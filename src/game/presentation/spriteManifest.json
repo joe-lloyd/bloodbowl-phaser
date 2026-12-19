@@ -28269,30 +28269,12 @@
    "frame": 384,
    "layered": {
     "bodies": {
-     "f": [
-      "base"
-     ],
      "m": [
       "base"
      ]
     },
     "density": 2,
-    "options": [
-     [
-      "body",
-      "Body",
-      [
-       [
-        "m",
-        "Male"
-       ],
-       [
-        "f",
-        "Female"
-       ]
-      ]
-     ]
-    ],
+    "options": [],
     "palette": "smooth"
    },
    "ppu": 25
