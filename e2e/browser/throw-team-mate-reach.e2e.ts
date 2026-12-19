@@ -35,6 +35,7 @@ test("Play a turn: declare Throw Team-mate with nobody adjacent, walk up and thr
   await expect
     .poll(() => app.pitch.squareOf(THROWER), { timeout: 20_000 })
     .toEqual(NEXT_TO_MATE);
+  await app.bridge.boardSettled();
   await page.screenshot({ path: test.info().outputPath("moved.png") });
 
   await app.pitch.clickPlayer(MATE);

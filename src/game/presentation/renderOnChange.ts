@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { isDrawn } from "./drawnScenes";
 
 export function renderOnlyOnChange(game: Phaser.Game): void {
   const { renderer, scene: scenes } = game;
@@ -36,8 +37,7 @@ function sameValues(a: unknown[], b: unknown[]): boolean {
 
 function frameState(game: Phaser.Game, out: unknown[]): void {
   out.push(game.scale.width, game.scale.height);
-  for (const scene of game.scene.getScenes(false)) {
-    if (!scene.sys.isActive() && !scene.sys.isPaused()) continue;
+  for (const scene of game.scene.getScenes(false).filter(isDrawn)) {
     out.push(scene.sys.settings.key, scene.sys.settings.visible);
     for (const camera of scene.cameras.cameras) {
       out.push(

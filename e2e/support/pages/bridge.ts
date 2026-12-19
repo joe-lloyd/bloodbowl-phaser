@@ -40,6 +40,14 @@ export class GameBridge {
     );
   }
 
+  boardSettled(): Promise<void> {
+    return this.page.evaluate(() =>
+      ((globalThis as unknown as Record<string, BrowserTestBridge>)[
+        "__bbTestBridge"
+      ])!.boardSettled()
+    );
+  }
+
   phase(): Promise<{
     phase: string;
     subPhase: string | null;
