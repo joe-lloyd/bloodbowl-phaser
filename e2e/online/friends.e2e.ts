@@ -6,6 +6,7 @@ test.describe.configure({ mode: "serial", timeout: 180_000 });
 
 async function openFriends(page: Page): Promise<void> {
   await page.goto("/");
+  await page.getByRole("button", { name: /^Coach menu/ }).click();
   await page.getByRole("link", { name: /^Friends/ }).click();
   await expect(page).toHaveURL(/\/friends$/);
 }

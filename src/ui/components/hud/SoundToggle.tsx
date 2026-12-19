@@ -93,6 +93,10 @@ export function SoundLevels({ settings }: { settings: ReturnType<typeof useSound
   );
 }
 
+function hide(panel: HTMLElement | null): void {
+  if (panel && "hidePopover" in panel) panel.hidePopover();
+}
+
 export function SettingsMenu() {
   const { pathname } = useLocation();
   const panel = useRef<HTMLDivElement>(null);
@@ -122,7 +126,7 @@ export function SettingsMenu() {
           to="/music"
           className={`${hudButtonClass("ghost", "sm")} mt-4 w-full`}
           onClick={() => {
-            panel.current?.hidePopover();
+            hide(panel.current);
           }}
         >
           Soundtrack
