@@ -160,7 +160,7 @@ function SignupList({ competition, uid, organizer, onChange, onError }: SignupPr
                 <span>{[entrant.rosterName, coachLabel(entrant)].filter(Boolean).join(" · ")}</span>
               </div>
               {uid && entrant.ownerUid === uid ? (
-                <HudButton size="sm" variant="ghost" disabled={busy} onClick={() => { run(() => leaveCompetition({ competition, uid })); }}>
+                <HudButton size="sm" variant="ghost" disabled={busy} onClick={() => { run(() => leaveCompetition({ competition, uid, entrantId: entrant.id })); }}>
                   Leave
                 </HudButton>
               ) : (
@@ -191,12 +191,12 @@ function EntryControls(props: SignupProps & { full: boolean }) {
 function SignupActions(props: SignupProps & { organizer: boolean; full: boolean }) {
   const { competition, uid, organizer, full } = props;
   const entered = uid !== null && competition.participantUids.includes(uid);
-  const showEntry = !entered && !(organizer && full);
+  const showEntry = !full || !(entered || organizer);
   return (
     <div className="mn-signup-actions">
       {showEntry && (
         <Panel as="section" className="mn-signup-pane">
-          <h2>Your entry</h2>
+          <h2>{entered ? "Another team" : "Your entry"}</h2>
           <EntryControls {...props} />
         </Panel>
       )}

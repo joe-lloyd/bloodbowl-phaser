@@ -109,17 +109,18 @@ export function withSignup(
   { team, uid, coachName }: { team: Team; uid: string; coachName: string }
 ): CompetitionDoc {
   const online = signupsOpen(latest);
-  if (latest.participantUids.includes(uid))
-    throw new Error("You already have a team in this competition.");
+  if (latest.entrants.some((entrant) => entrant.teamId === team.id))
+    throw new Error("That team is already in this competition.");
   if (latest.entrants.length >= online.places)
     throw new Error("Every place in this competition is taken.");
+  const joining = latest.participantUids.includes(uid) ? [] : [uid];
   return {
     ...latest,
     entrants: [
       ...latest.entrants,
       signedUpEntrant({ team, uid, coachName, competition: latest }),
     ],
-    participantUids: [...latest.participantUids, uid],
+    participantUids: [...latest.participantUids, ...joining],
     updatedAt: Date.now(),
   };
 }
@@ -185,11 +186,16 @@ async function release(
 export function leaveCompetition({
   competition,
   uid,
+  entrantId,
 }: {
   competition: CompetitionDoc;
   uid: string;
+  entrantId: string;
 }): Promise<CompetitionDoc> {
-  return release(competition, (entrant) => entrant.ownerUid === uid);
+  return release(
+    competition,
+    (entrant) => entrant.ownerUid === uid && entrant.id === entrantId
+  );
 }
 
 export function removeEntrant({
