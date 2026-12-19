@@ -428,7 +428,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
 
   public ballGrip() {
     if (this.model !== "skullback_spider") return;
-    return () => skullbackGrip(this.shownFrame);
+    return () => {
+      const at = skullbackGrip(this.shownFrame);
+      return at && { x: at.x + this.figure.x, y: at.y + this.figure.y };
+    };
   }
 
   public passRelease() {
