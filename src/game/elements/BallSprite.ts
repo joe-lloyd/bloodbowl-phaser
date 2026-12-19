@@ -57,7 +57,7 @@ export class BallSprite extends Phaser.GameObjects.Container {
 
   private followGrip = (): void => {
     const at = this.grip?.();
-    if (at) this.ball.setPosition(at.x, at.y);
+    if (at) this.ball.setPosition(at.x, at.y + (this.heightM - CARRIED_HEIGHT) * ISO.upPerMetre);
   };
 
   public hold(grip: Grip | undefined): void {
