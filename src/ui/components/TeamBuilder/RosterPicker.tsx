@@ -1,7 +1,6 @@
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import type { RosterName } from "../../../types/Team";
 import { getRosterByRosterName, getStandardRosterNames } from "../../../data/RosterTemplates";
-import { draftRulesFor } from "../../../game/rules/draftRules";
 import { DEFAULT_SEVENS_RULESET, type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import {
   DEFAULT_GAME_TYPE,
@@ -9,12 +8,10 @@ import {
 } from "../../../game/variants/gameTypes";
 import { type BackTarget, HudTabs, PageShell } from "../componentWarehouse/HudKit";
 import { hudTabId } from "../componentWarehouse/HudPanel";
-import { SevensRulesetSelect } from "../common/SevensRulesetSelector";
 import { LibraryHeader } from "../menu/TeamCard";
-import { formatGold } from "../TeamManagement/TeamStatsOverview";
 import { AdditionalRosters } from "./AdditionalRosters";
 import { RosterCard } from "./RosterCard";
-import { DraftGameType } from "./DraftGameType";
+import { DraftFormat } from "./DraftFormat";
 import { useHashTab } from "../../hooks/useHashTab";
 import "./rosterPicker.css";
 
@@ -39,22 +36,21 @@ export function NewTeamPicker({
 }) {
   const [gameType, setGameType] = useState<GameType>(DEFAULT_GAME_TYPE);
   const [ruleset, setRuleset] = useState<SevensRuleset>(DEFAULT_SEVENS_RULESET);
-  const draft = draftRulesFor(gameType);
-  const options = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   return (
     <PageShell className="mn-library mn-roster-picker">
-      <LibraryHeader title="Build a team" back={back}>
-        <div ref={options} className="mn-draft-options">
-          <DraftGameType value={gameType} onChange={setGameType} />
-          {gameType === "sevens" && (
-            <SevensRulesetSelect compact value={ruleset} onChange={setRuleset} />
-          )}
-        </div>
-      </LibraryHeader>
+      <div ref={page}>
+        <LibraryHeader title="Build a team" back={back} />
+        <DraftFormat
+          gameType={gameType}
+          ruleset={ruleset}
+          onGameType={setGameType}
+          onRuleset={setRuleset}
+        />
+      </div>
       <RosterPicker
-        hint={`${formatGold(draft.budget)} budget · ${String(draft.minPlayers)} to ${String(draft.maxPlayers)} players`}
         onChoose={(name) => {
-          options.current?.closest("main")?.scrollIntoView();
+          page.current?.closest("main")?.scrollIntoView();
           onChoose(name, gameType, ruleset);
         }}
       />
@@ -67,7 +63,7 @@ export function RosterPicker({
   hint,
 }: {
   onChoose: Choose;
-  hint: string;
+  hint?: string;
 }) {
   const id = useId();
   const [tab, setTab] = useHashTab<RosterTab>(TAB_IDS, "standard");
@@ -101,7 +97,7 @@ const standard = getStandardRosterNames().map((name) => ({
 }));
 const tiers = [...new Set(standard.map(({ tier }) => tier))].sort((a, b) => a - b);
 
-function StandardRosters({ onChoose, hint }: { onChoose: Choose; hint: string }) {
+function StandardRosters({ onChoose, hint }: { onChoose: Choose; hint?: string | undefined }) {
   const [query, setQuery] = useState("");
   const [tier, setTier] = useState("");
   const search = query.trim().toLowerCase();
@@ -132,7 +128,7 @@ function StandardRosters({ onChoose, hint }: { onChoose: Choose; hint: string })
           <option value="">All tiers</option>
           {tiers.map((value) => <option key={value} value={value}>Tier {value}</option>)}
         </select>
-        <span>{hint}</span>
+        {hint && <span>{hint}</span>}
       </div>
       {matches.length === 0 && <p role="status">No rosters match your filters.</p>}
       <div role="list" aria-label="Standard rosters" className="mn-rosters">
