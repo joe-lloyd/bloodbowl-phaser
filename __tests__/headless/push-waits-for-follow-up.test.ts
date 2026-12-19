@@ -58,7 +58,7 @@ class StageSprite {
   }
 
   passRelease(): undefined {
-    return undefined;
+    return;
   }
 
   queueMove(): () => void {
