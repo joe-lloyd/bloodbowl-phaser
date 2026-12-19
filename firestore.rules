@@ -397,8 +397,9 @@ service cloud.firestore {
           == resource.data.get('gameType', 'sevens');
     }
 
-    // While sign-ups are open any coach may add one team of their own, or take
-    // their own team back out. Standings are a cache that follows the entrants.
+    // While sign-ups are open a coach may add one team of their own at a time,
+    // or take one of their own teams back out. They join the participants with
+    // their first team. Standings are a cache that follows the entrants.
     function signupChangeAllowed() {
       let before = resource.data;
       let after = request.resource.data;
@@ -417,13 +418,16 @@ service cloud.firestore {
             && added[0].ownerUid == request.auth.uid
             && added[0].id == 'coach:' + request.auth.uid + ':' + added[0].teamId
             && added[0].get('computerCoached', false) == false
-            && joined == [request.auth.uid] && left.size() == 0
-            && grew == 1 && coaches == 1
+            && left.size() == 0 && grew == 1
+            && ((joined == [request.auth.uid] && coaches == 1)
+              || (joined.size() == 0 && coaches == 0
+                && request.auth.uid in before.participantUids))
             && after.entrants.size() <= before.online.places)
           || (added.size() == 0 && removed.size() == 1
             && removed[0].ownerUid == request.auth.uid
-            && left == [request.auth.uid] && joined.size() == 0
-            && grew == -1 && coaches == -1));
+            && joined.size() == 0 && grew == -1
+            && ((left == [request.auth.uid] && coaches == -1)
+              || (left.size() == 0 && coaches == 0))));
     }
 
     // During a league's off-season a coach marks their own team as

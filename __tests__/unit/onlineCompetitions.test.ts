@@ -84,15 +84,18 @@ function season(): LeagueDoc {
 }
 
 describe("sign-ups", () => {
-  it("add one team per coach until the places run out", () => {
-    const one = withSignup(league(), { team: createOrcTeam(), uid: "amy", coachName: "Amy" });
+  it("add each coach's teams, once each, until the places run out", () => {
+    const orcs = createOrcTeam();
+    const one = withSignup(league(), { team: orcs, uid: "amy", coachName: "Amy" });
+    const two = withSignup(one, { team: createHumanTeam(), uid: "amy", coachName: "Amy" });
 
-    expect(one.participantUids).toEqual(["amy"]);
-    expect(one.entrants).toEqual([
+    expect(two.participantUids).toEqual(["amy"]);
+    expect(two.entrants).toEqual([
       expect.objectContaining({ ownerUid: "amy", coachName: "Amy", name: "Da Boyz", seed: 1 }),
+      expect.objectContaining({ ownerUid: "amy", coachName: "Amy", seed: 2 }),
     ]);
-    expect(() => withSignup(one, { team: createHumanTeam(), uid: "amy", coachName: "Amy" })).toThrow(
-      "You already have a team in this competition."
+    expect(() => withSignup(two, { team: orcs, uid: "amy", coachName: "Amy" })).toThrow(
+      "That team is already in this competition."
     );
     const full = withSignup(league({ online: { places: 1, listed: true, roundDays: 7, computerGames: "simulate" } }), {
       team: createOrcTeam(),

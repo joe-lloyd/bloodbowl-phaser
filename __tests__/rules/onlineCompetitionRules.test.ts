@@ -112,7 +112,7 @@ beforeEach(() => {
   setTeamRepository(null);
 });
 
-it("take one team from each coach who signs up, and let them leave again", async () => {
+it("take a coach's teams one at a time, and let them take each one back out", async () => {
   const organizer = uniqueUid("organizer");
   const amy = uniqueUid("amy");
   const league = await openLeague(organizer);
@@ -120,22 +120,33 @@ it("take one team from each coach who signs up, and let them leave again", async
   expect(amyOpen.map((found) => found.id)).toContain(league.id);
 
   await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
+  await as(amy, () => enterCompetition({ competition: league, team: coachTeam(), uid: amy }));
   const entered = await stored(league, amy);
   expect(entered.participantUids).toEqual([amy]);
-  expect(entered.entrants).toEqual([expect.objectContaining({ ownerUid: amy })]);
+  expect(entered.entrants).toEqual([
+    expect.objectContaining({ ownerUid: amy }),
+    expect.objectContaining({ ownerUid: amy }),
+  ]);
 
   await expect(
     as(amy, () =>
       updateCompetition("league", league.id, (latest) => ({
         ...latest,
-        entrants: [...latest.entrants, extraEntrant("second", amy)],
+        entrants: [...latest.entrants, extraEntrant("third", amy)],
       }))
     )
   ).rejects.toMatchObject(PERMISSION_DENIED);
 
-  await as(amy, () => leaveCompetition({ competition: entered, uid: amy }));
+  const [first, second] = entered.entrants.map((entrant) => entrant.id);
+  await as(amy, () => leaveCompetition({ competition: entered, uid: amy, entrantId: String(first) }));
+  const oneLeft = await stored(league, amy);
+  expect(oneLeft.participantUids).toEqual([amy]);
+  expect(oneLeft.entrants.map((entrant) => entrant.id)).toEqual([second]);
+
+  await as(amy, () => leaveCompetition({ competition: oneLeft, uid: amy, entrantId: String(second) }));
   const amyAfterLeave = await stored(league, amy);
   expect(amyAfterLeave.entrants).toEqual([]);
+  expect(amyAfterLeave.participantUids).toEqual([]);
 });
 
 it("refuse a team entered in another coach's name, past the last place, or after the start", async () => {
@@ -153,6 +164,10 @@ it("refuse a team entered in another coach's name, past the last place, or after
       }))
     )
   ).rejects.toMatchObject(PERMISSION_DENIED);
+  await expectRefusedUpdate(mallory, league.id, (latest) => ({
+    ...latest,
+    entrants: [...latest.entrants, { ...extraEntrant(`coach:${mallory}:quiet`, mallory), teamId: "quiet" }],
+  }));
   await as(bob, () => enterCompetition({ competition: league, team: coachTeam(), uid: bob }));
   const mallorySees = await as(mallory, () => listOpenCompetitions("league"));
   expect(mallorySees.map((found) => found.id)).not.toContain(league.id);
@@ -168,19 +183,22 @@ it("refuse a team entered in another coach's name, past the last place, or after
   ).rejects.toMatchObject(PERMISSION_DENIED);
 });
 
-it("release the team that actually left, even when the page was out of date", async () => {
+it("release only the team that left, even when the page was out of date", async () => {
   const organizer = uniqueUid("organizer");
   const amy = uniqueUid("amy");
   const league = await openLeague(organizer);
   const [first, second] = [coachTeam(), coachTeam()];
   await as(amy, () => enterCompetition({ competition: league, team: first, uid: amy }));
-  const stale = await stored(league, amy);
-  await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
   await as(amy, () => enterCompetition({ competition: league, team: second, uid: amy }));
+  const stale = await stored(league, amy);
+  const leaving = entrantIdOf(stale.entrants.filter((entrant) => entrant.teamId === second.id), amy);
 
-  await as(amy, () => leaveCompetition({ competition: stale, uid: amy }));
+  await as(amy, () => leaveCompetition({ competition: stale, uid: amy, entrantId: leaving }));
+  await as(amy, () => leaveCompetition({ competition: stale, uid: amy, entrantId: leaving }));
   const locks = new Map(loadTeams().map((team) => [team.id, team.activeCompetitionId]));
-  expect([locks.get(first.id), locks.get(second.id)]).toEqual([undefined, undefined]);
+  expect([locks.get(first.id), locks.get(second.id)]).toEqual([league.id, undefined]);
+  const kept = await stored(league, amy);
+  expect(kept.entrants.map((entrant) => entrant.teamId)).toEqual([first.id]);
 });
 
 it("refuse a sign-up or withdrawal that copies another coach's entrant", async () => {
