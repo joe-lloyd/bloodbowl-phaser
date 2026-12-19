@@ -122,6 +122,15 @@ interface GameHUDProps {
 
 const FULL_SCREEN: MatchOptionsMenuActionEntry = { id: "full-screen", label: "Full screen" };
 
+function OptionsMenu({ entries, ...menu }: React.ComponentProps<typeof MatchOptionsMenu>) {
+  const offered = useFullscreenOffer();
+  return <MatchOptionsMenu {...menu} entries={offered ? [FULL_SCREEN, ...entries] : entries} />;
+}
+
+function enterFullScreen(): void {
+  void goFullscreen();
+}
+
 function driveMenu(context: MatchOptionsMenuContext, task?: string): MatchOptionsMenuEntry[] {
   if (!task) return computeMatchOptionsMenu(context);
   return [
@@ -277,9 +286,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             matchOver: turnData.phase === GamePhase.GAME_OVER,
           };
 
-  const offerFullscreen = useFullscreenOffer();
   const menuEntries: MatchOptionsMenuEntry[] = [
-    ...(offerFullscreen ? [FULL_SCREEN] : []),
     ...driveMenu(menuContext, driveTask),
     { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
@@ -314,9 +321,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     reconnect: () => onlineMenu?.onReconnect(),
     "respond-end-match": () => {},
     "connection-status": () => {},
-    "full-screen": () => {
-      void goFullscreen();
-    },
+    "full-screen": enterFullScreen,
   };
 
   const handleMenuSelect = (id: MatchOptionsMenuActionId) => {
@@ -436,7 +441,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               data-hud-panels=""
             >
               <div className="pointer-events-auto flex gap-2">
-                <MatchOptionsMenu
+                <OptionsMenu
                   compact
                   entries={menuEntries}
                   onSelect={handleMenuSelect}
@@ -505,7 +510,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       topRight={
         <>
           <div className="pointer-events-auto">
-            <MatchOptionsMenu
+            <OptionsMenu
               entries={menuEntries}
               onSelect={handleMenuSelect}
             />
