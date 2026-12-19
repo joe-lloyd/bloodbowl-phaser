@@ -334,7 +334,6 @@ export class BallManager {
       from: start,
       to: { ...reactor.gridPosition },
       path,
-      ballJoinStep: 0,
     });
   }
 

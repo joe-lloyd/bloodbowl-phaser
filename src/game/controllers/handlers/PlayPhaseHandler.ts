@@ -34,6 +34,7 @@ export class PlayPhaseHandler implements PhaseHandler {
     this.actions = new ActionPresentation(this.scene, this.eventBus);
     this.setupListeners();
     this.scene.startPlayPhase();
+    this.scene.reconcileBallVisual();
   }
 
   exit(): void {
@@ -128,9 +129,8 @@ export class PlayPhaseHandler implements PhaseHandler {
         thrower.animateThrowGesture(facingDirection(target.x - thrower.x));
       });
     }
-    if (!this.scene.ballSprite) return;
-    this.scene.placeBallVisual(data.from.x, data.from.y, CARRIED_HEIGHT);
-    const ball = this.scene.ballSprite;
+    const ball = this.scene.ballLeaving(data.from, CARRIED_HEIGHT);
+    if (!ball) return;
     const squares = Math.hypot(
       data.finalPosition.x - data.from.x,
       data.finalPosition.y - data.from.y
@@ -280,9 +280,9 @@ export class PlayPhaseHandler implements PhaseHandler {
   private readonly handlePlayerStatusChanged3 = (player: GameEventMap[typeof GameEventNames.PlayerStatusChanged]) => {
       const sprite = this.scene.playerSprites.get(player.id);
       const settled = sprite ? (this.actions?.afterStep(sprite) ?? sprite.motion) : Promise.resolve();
+      this.scene.reconcileBallVisual();
       const reconcile = () => {
         this.scene.reconcilePlayerLocation(player.id, { kind: "status", settled });
-        this.scene.reconcileBallVisual();
       };
       if (sprite && this.actions && player.gridPosition)
         void settled.then(reconcile);
@@ -304,11 +304,11 @@ export class PlayPhaseHandler implements PhaseHandler {
 
       const moves = this.ballMoves;
       void (this.actions?.diceLanded() ?? Promise.resolve())
+        .then(() => Promise.all([this.scene.squareSettled(data.position), this.scene.ballSprite?.arrived()]))
         .then(() => {
           if (this.ballMoves !== moves) return;
-          this.scene.placeBallVisual(data.position.x, data.position.y, 1);
+          const ball = this.scene.ballLeaving(data.position, 1);
           this.scene.pitch.markBallLanding(data.bouncePosition);
-          const ball = this.scene.ballSprite;
           return ball?.flyTo(target, { duration: 380, apex: 0.9 });
         })
         .then(() => {

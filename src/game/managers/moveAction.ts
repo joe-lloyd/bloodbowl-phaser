@@ -335,7 +335,6 @@ function walk(run: MoveRun, presentationId?: string) {
     path: steps,
     ...(run.dodge && { dodge: run.dodge }),
     ...(carried && { ballFrom: run.shownFrom, ballPath: steps }),
-    ballJoinStep: 0,
     ...(presentationId !== undefined && { presentationId }),
   };
   run.dodge = undefined;
@@ -506,7 +505,6 @@ function shadowFollow(run: MoveRun, resolvedCtx: DodgeResolvedContext): void {
     from: shadowerFrom,
     to: { ...into },
     path: [shadowerFrom, { ...into }],
-    ballJoinStep: 0,
   });
 }
 

@@ -207,7 +207,6 @@ export async function followUpPush(
     to: { ...targetSquare },
     path: [from, { ...targetSquare }],
     ...(carriedBall && { ballFrom: from, ballPath: [from, { ...targetSquare }] }),
-    ballJoinStep: 0,
   });
 
   if (fallThroughFollowUp(parts, { attacker, targetSquare, carriedBall }))

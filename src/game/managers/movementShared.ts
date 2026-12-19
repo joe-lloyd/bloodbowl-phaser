@@ -231,7 +231,6 @@ export function diveIntoVacated(
     from: diverFrom,
     to: { ...dive.vacated },
     path: [diverFrom, { ...dive.vacated }],
-    ballJoinStep: 0,
   });
   eventBus.emit(GameEventNames.PlayerStatusChanged, diver);
 }

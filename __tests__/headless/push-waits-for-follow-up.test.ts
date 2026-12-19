@@ -124,8 +124,6 @@ function stage(game: HeadlessGame, staggers = false) {
         addCounter: () => undefined,
       },
       refreshDugouts: () => undefined,
-      animateBallAlong: () => undefined,
-      animateBallJump: () => undefined,
       pitch: {
         getPixelPosition: (x: number, y: number) => ({ x, y }),
         markBallLanding: () => undefined,

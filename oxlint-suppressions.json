@@ -3096,7 +3096,7 @@
   },
   "src/scenes/boardSprites.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-non-null-assertion": {
       "count": 4

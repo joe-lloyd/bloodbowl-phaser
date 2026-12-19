@@ -449,7 +449,6 @@ export abstract class BlockActivation extends BlockRerolls {
       to: { ...to },
       path: [from, { ...to }],
       ...(carriedBall && { ballFrom: from, ballPath: [from, { ...to }] }),
-      ballJoinStep: 0,
     });
     this.callbacks
       .getFlowManager?.()

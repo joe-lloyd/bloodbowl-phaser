@@ -606,18 +606,12 @@ export class GameScene extends Phaser.Scene {
     return this.playerSprites.get(playerId)?.motion ?? Promise.resolve();
   }
 
-  public animateBallAlong(
-    from: { x: number; y: number },
-    path: { x: number; y: number }[],
-    walk: board.BallWalk
-  ): void {
-    board.animateBallAlong(this, from, path, walk);
+  public ballLeaving(square: { x: number; y: number }, height: number): BallSprite | null {
+    return board.ballLeaving(this, square, height);
   }
 
-  public animateBallJump(
-    jump: Parameters<typeof board.animateBallJump>[1]
-  ): void {
-    board.animateBallJump(this, jump);
+  public squareSettled(square: { x: number; y: number }): Promise<unknown> {
+    return board.settledOn(this, square);
   }
 
   public placeBallVisual(x: number, y: number, height = 0): void {

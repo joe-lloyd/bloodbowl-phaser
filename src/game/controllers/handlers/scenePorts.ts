@@ -11,21 +11,21 @@ type PlayerVisual = Pick<PlayerSprite, "x" | "y" | "motion" | "updateStatus" | "
   "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "getHeadOffset" | "queueMove" | "barge" | "animateStagger" | "canStagger" | "awaitShove" | "passRelease"> &
   Commands<Pick<PlayerSprite, "setAlpha" | "setVisible">>;
 
-type BallVisual = Pick<BallSprite, "flyTo" | "bounce">;
+type BallVisual = Pick<BallSprite, "flyTo" | "bounce" | "arrived">;
 type PhasePitch = Pick<Pitch, "getPixelPosition" | "getPointPosition">;
 type Graphics = Commands<Pick<Phaser.GameObjects.Graphics, "destroy" | "setDepth" | "fillStyle" |
   "fillPoints" | "fillCircle" | "setPosition" | "setScale">>;
 type SceneTweens = Commands<Pick<Phaser.Tweens.TweenManager, "add" | "addCounter">>;
 
-export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"> & {
+export type KickoffScene = Pick<GameScene, "teams" | "kickingTeam" | "placeBallVisual" | "refreshDugouts"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
   pitch: PhasePitch & Pick<Pitch, "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers" | "highlightSquare">;
   tweens: SceneTweens;
 };
 
-export type PlayScene = Pick<GameScene, "startPlayPhase" | "placeBallVisual" | "refreshDugouts" |
-  "animateBallAlong" | "animateBallJump" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
+export type PlayScene = Pick<GameScene, "startPlayPhase" | "refreshDugouts" |
+  "ballLeaving" | "squareSettled" | "reconcileBallVisual" | "reconcilePlayerLocation"> & {
   ballSprite: BallVisual | null;
   playerSprites: ReadonlyMap<string, PlayerVisual>;
   pitch: PhasePitch & Pick<Pitch, "clearOtherCoachTarget" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers" | "highlightSquare">;

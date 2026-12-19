@@ -77,8 +77,6 @@ export interface MatchGameEvents {
 
     ballPath?: { x: number; y: number }[];
 
-    ballJoinStep?: number;
-
     thrown?: boolean;
 
     jumped?: boolean;
