@@ -1,4 +1,4 @@
-import { skullbackGrip } from "./skullbackGrip";
+import { ballGrip } from "./ballGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
 import { LEAN, STEP_MS, leanStep, returnStep } from "./stride";
@@ -435,15 +435,13 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public hand(rest: HandOffset): HandOffset {
-    const grip = this.model === "skullback_spider" ? skullbackGrip(this.shownFrame) : undefined;
-    const at = grip ?? rest;
+    const at = ballGrip(this.model, this.shownFrame) ?? rest;
     return { x: at.x + this.figure.x, y: at.y + this.figure.y };
   }
 
   public passRelease(): number | undefined {
-    if (this.model !== "skullback_spider") return;
     const frame = 8;
-    if (!skullbackGrip(frameName("pass", this.facing, frame))) return;
+    if (!ballGrip(this.model, frameName("pass", this.facing, frame))) return;
     return (1000 * frame) / this.fps("pass");
   }
 
