@@ -89,7 +89,7 @@ describe("match full screen on an installed Android app", () => {
     act(() => {
       root.render(<CareerSound chapter={0} />);
     });
-    const offer = () => host.querySelector<HTMLButtonElement>("#cw-mixer button");
+    const offer = () => host.querySelector<HTMLButtonElement>(":scope #cw-mixer button");
     expect(offer()).toBeNull();
 
     act(() => {
