@@ -12,13 +12,13 @@ export function subscribeFreezeTime(scene: GameScene): void {
     clearTimeout(thawTimer);
     if (frozenSeq === null) return;
     frozenSeq = null;
-    if (scene.scene.isPaused()) scene.scene.resume();
+    if (scene.sys.isPaused()) scene.sys.resume();
   };
   scene.subscribe(GameEventNames.UI_DiceThrow, ({ seq, rollType, stage }) => {
     if (!isWalkRoll(rollType)) return;
     if (stage === "thrown") {
       frozenSeq = seq;
-      if (!scene.scene.isPaused()) scene.scene.pause();
+      if (scene.sys.isActive()) scene.sys.pause();
       clearTimeout(thawTimer);
       thawTimer = setTimeout(thaw, LONGEST_FREEZE_MS);
       return;
