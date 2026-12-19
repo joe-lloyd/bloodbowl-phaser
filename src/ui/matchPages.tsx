@@ -1,4 +1,5 @@
 import { lazy, type ReactNode, Suspense } from "react";
+import { useMatchFullscreen } from "./components/hud/fullscreen";
 import { matchPageModules as load } from "./matchPageModules";
 
 export const LazyGamePage = lazy(() =>
@@ -18,6 +19,7 @@ export const LazyKickoffPlaygroundPage = lazy(() =>
 );
 
 export function MatchPage({ children }: { children: ReactNode }) {
+  useMatchFullscreen();
   return (
     <Suspense fallback={<div className="fixed inset-0 bg-black" />}>
       {children}

@@ -15,6 +15,10 @@ function startedInstalled(): boolean {
 
 export const runsInstalled = startedInstalled();
 
+export function hidesBarsInMatches(): boolean {
+  return runsInstalled && document.fullscreenEnabled && navigator.userAgent.includes("Android");
+}
+
 export function installsByHand(): boolean {
   return !runsInstalled && "standalone" in navigator;
 }
