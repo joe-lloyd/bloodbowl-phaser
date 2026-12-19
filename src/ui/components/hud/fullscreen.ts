@@ -17,17 +17,26 @@ async function leaveFullscreen(): Promise<void> {
   }
 }
 
-function enterOnce(): void {
-  if (!document.fullscreenElement) void goFullscreen();
+function enterUntilEntered(listening: AbortController): void {
+  if (document.fullscreenElement) {
+    listening.abort();
+    return;
+  }
+  void goFullscreen();
 }
 
 export function useMatchFullscreen(): void {
   useEffect(() => {
     if (!hidesBarsInMatches()) return;
-    enterOnce();
-    document.addEventListener("pointerup", enterOnce, { capture: true });
+    const listening = new AbortController();
+    const enter = () => {
+      enterUntilEntered(listening);
+    };
+    document.addEventListener("pointerup", enter, { capture: true, signal: listening.signal });
+    document.addEventListener("fullscreenchange", enter, { signal: listening.signal });
+    enter();
     return () => {
-      document.removeEventListener("pointerup", enterOnce, { capture: true });
+      listening.abort();
       if (document.fullscreenElement) void leaveFullscreen();
     };
   }, []);
