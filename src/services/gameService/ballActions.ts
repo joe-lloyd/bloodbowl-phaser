@@ -19,7 +19,7 @@ import { carrierMayPass } from "@/game/kickoff/ballConditions";
 import { pitchSquare } from "./squares";
 import type { GameParts } from "./parts";
 import {
-  awaitingSecondAction,
+  cannotActNow,
   biteBeforeBallAction,
   takeUnsatedBloodlust,
 } from "./activation";
@@ -57,8 +57,8 @@ export function throwBall({
   target: Square;
   hailMary: boolean;
 }): ActionStart {
-  if (awaitingSecondAction(parts, passerId))
-    return { success: false, result: "second-action-not-declared" };
+  if (cannotActNow(parts, passerId))
+    return { success: false, result: "player-cannot-act-now" };
 
   if (parts.state.phase !== GamePhase.PLAY) {
     return { success: false, result: "Not in play phase" };
@@ -151,8 +151,8 @@ export function handOffBall(
   passerId: string,
   targetPlayerId: string
 ): ActionStart {
-  if (awaitingSecondAction(parts, passerId))
-    return { success: false, result: "second-action-not-declared" };
+  if (cannotActNow(parts, passerId))
+    return { success: false, result: "player-cannot-act-now" };
   if (parts.state.phase !== GamePhase.PLAY) {
     return { success: false, result: "Not in play phase" };
   }
@@ -185,7 +185,7 @@ export function puntBall({
   facingX: number;
   facingY: number;
 }): void {
-  if (awaitingSecondAction(parts, playerId)) return;
+  if (cannotActNow(parts, playerId)) return;
   const player = parts.game.getPlayerById(playerId);
   if (
     !player?.gridPosition ||

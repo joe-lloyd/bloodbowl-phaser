@@ -20,7 +20,7 @@ import { withDriveModifiers } from "@/game/kickoff/driveEffects";
 import { type BlockResult } from "../BlockResolutionService";
 import type { GameParts } from "./parts";
 import { everyone } from "@/game/seating";
-import { awaitingSecondAction } from "./activation";
+import { cannotActNow } from "./activation";
 import { rushSucceeds } from "./rush";
 
 function isStandingOpponent(
@@ -69,7 +69,7 @@ export async function multipleBlock({
   defender1Id: string;
   defender2Id: string;
 }): Promise<void> {
-  if (awaitingSecondAction(parts, attackerId)) return;
+  if (cannotActNow(parts, attackerId)) return;
   if (kickoffTurnOf(parts.state))
     throw new Error("player-not-in-kickoff-turn");
   await parts.blockManager.startMultipleBlock(
@@ -241,7 +241,7 @@ function blockDeclarationRefuses(
   const declaration = parts.state.activePlayer;
   return (
     declaration?.id !== attackerId ||
-    awaitingSecondAction(parts, attackerId) ||
+    cannotActNow(parts, attackerId) ||
     (declaration.action !== "block" && declaration.action !== "blitz") ||
     declaration.blockReplacement !== undefined ||
     declaration.forcedBlock === true ||

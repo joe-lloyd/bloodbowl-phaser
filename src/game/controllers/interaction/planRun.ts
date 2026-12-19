@@ -199,9 +199,18 @@ function finishPlanned(c: GameplayInteractionController, playerId: string, finis
   return FINISHERS[finish.kind](c, click, finish.pick);
 }
 
+function activationOver(c: GameplayInteractionController, playerId: string): boolean {
+  return c.gameService.getState().activePlayer?.id !== playerId && c.gameService.hasPlayerActed(playerId);
+}
+
 function readyToGo(c: GameplayInteractionController): string | null {
   const playerId = c.selectedPlayerId;
   if (c.isBusy || !playerId || getActiveOnlineMatch()?.mayAct() === false) return null;
+  if (activationOver(c, playerId)) {
+    c.dropFinish();
+    stopPlan(c, playerId, "This player has already acted this turn.");
+    return null;
+  }
   const problem = planProblem(c);
   if (problem) c.eventBus.emit(GameEventNames.UI_Notification, problem);
   return problem ? null : playerId;

@@ -129,13 +129,18 @@ function finishRemainingActivation(parts: GameParts, playerId: string): void {
   }
 }
 
-export function awaitingSecondAction(
-  parts: GameParts,
-  playerId: string
-): boolean {
+export function activationOver(parts: GameParts, playerId: string): boolean {
+  return (
+    parts.state.activePlayer?.id !== playerId &&
+    hasPlayerActed(parts, playerId)
+  );
+}
+
+export function cannotActNow(parts: GameParts, playerId: string): boolean {
   return (
     awaitingDeclaration(parts.state, playerId) ||
-    activationRolling(parts.state, playerId)
+    activationRolling(parts.state, playerId) ||
+    activationOver(parts, playerId)
   );
 }
 

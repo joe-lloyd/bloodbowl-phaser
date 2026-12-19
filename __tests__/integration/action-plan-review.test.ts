@@ -7,7 +7,7 @@ import { GameEventNames, type AllEvents } from "../../src/types/events";
 import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { forceDice } from "../utils/test-helpers";
-import { board } from "../utils/interaction-board";
+import { board, commandBoard } from "../utils/interaction-board";
 
 function blitzingBoard() {
   const { game, seen, act, controller } = board(
@@ -348,5 +348,43 @@ describe("action plan review fixes", () => {
 
     const foul = fixtureValue(seen.plan).stages.find((stage) => stage.label.startsWith("Foul"));
     expect(foul?.rolls.map((roll) => roll.name)).toEqual(["Armour, all assists"]);
+  });
+
+  it("refuses Go once a failed Bone Head roll has ended the activation", async () => {
+    const { game, controller, seen } = commandBoard(
+      [
+        { playerIndex: 0, x: 10, y: 5, skills: [SkillType.BONE_HEAD] },
+        { playerIndex: 1, x: 3, y: 3 },
+      ],
+      [{ playerIndex: 0, x: 20, y: 9 }]
+    );
+    fixtureValue(game.ctx.teams[0]).rerolls = 0;
+    forceDice(game.ctx.rng, [1]);
+    game.ctx.eventBus.on(GameEventNames.UI_RequestConfirmation, (request) => {
+      game.ctx.eventBus.emit(GameEventNames.UI_ConfirmationResult, { actionId: request.actionId, confirmed: true });
+    });
+    const execute = game.execute.bind(game);
+    let release = () => undefined;
+    const queued = new Promise<undefined>((resolve) => {
+      release = () => resolve(undefined);
+    });
+    game.execute = async (command) => {
+      if (command.type === "declare-action") await queued;
+      return execute(command);
+    };
+    const ogre = fixtureValue(game.ctx.teams[0].players[0]);
+    controller.handlePlayerClick(ogre.id);
+    await controller.onSquareClicked(11, 5);
+    await controller.onSquareClicked(12, 5);
+    release();
+    await vi.waitFor(() => {
+      expect(game.ctx.gameService.hasPlayerActed(ogre.id)).toBe(true);
+    });
+
+    game.ctx.eventBus.emit(GameEventNames.UI_GoMovePlan, undefined);
+
+    expect(seen.notes).toContain("This player has already acted this turn.");
+    expect(controller.selectedPlayerId).toBeNull();
+    expect(ogre.gridPosition).toEqual({ x: 10, y: 5 });
   });
 });
