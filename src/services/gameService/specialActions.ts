@@ -32,7 +32,7 @@ import {
 } from "@/types/BlockReplacement";
 import { isLegalBlockReplacementTarget } from "@/game/rules/blockReplacements";
 import type { GameParts } from "./parts";
-import { awaitingSecondAction, whenSettled } from "./activation";
+import { cannotActNow, whenSettled } from "./activation";
 import { rushSucceeds } from "./rush";
 
 type SpecialAction = BlockReplacement | "gaze";
@@ -74,7 +74,7 @@ export async function foulPlayer({
   targetX: number;
   targetY: number;
 }): Promise<void> {
-  if (awaitingSecondAction(parts, foulerId)) return;
+  if (cannotActNow(parts, foulerId)) return;
   if (parts.state.phase !== GamePhase.PLAY) {
     return;
   }
@@ -107,7 +107,7 @@ export async function stabPlayer(
   attackerId: string,
   targetId: string
 ): Promise<boolean> {
-  if (awaitingSecondAction(parts, attackerId)) return false;
+  if (cannotActNow(parts, attackerId)) return false;
   const gate = await commitBlockReplacement({
     parts,
     attackerId,
@@ -153,7 +153,7 @@ export function throwTeammate(
   }
 ): void {
   const { throwerId, teammateId, x, y, mode, swoopFacing } = request;
-  if (awaitingSecondAction(parts, throwerId)) return;
+  if (cannotActNow(parts, throwerId)) return;
   const abilities = teammateThrowAbilities(parts, throwerId);
   if (!abilities) return;
   if (!throwsFresh(parts, throwerId, teammateId)) return;
@@ -200,7 +200,7 @@ export function throwBomb({
   x: number;
   y: number;
 }): void {
-  if (awaitingSecondAction(parts, throwerId)) return;
+  if (cannotActNow(parts, throwerId)) return;
   if (parts.state.phase !== GamePhase.PLAY) return;
 
   const thrower = parts.game.getPlayerById(throwerId);
@@ -227,7 +227,7 @@ export function ballAndChain({
   facingX: number;
   facingY: number;
 }): void {
-  if (awaitingSecondAction(parts, fanaticId)) return;
+  if (cannotActNow(parts, fanaticId)) return;
   if (parts.state.phase !== GamePhase.PLAY) return;
 
   const fanatic = parts.game.getPlayerById(fanaticId);
@@ -267,7 +267,7 @@ export async function performSpecialAction({
   attackerId: string;
   targetId: string;
 }): Promise<boolean> {
-  if (awaitingSecondAction(parts, attackerId)) return false;
+  if (cannotActNow(parts, attackerId)) return false;
   if (!isTurnRunning(parts.state)) return false;
   const attacker = parts.game.getPlayerById(attackerId);
   if (attacker?.status !== PlayerStatus.ACTIVE) return false;

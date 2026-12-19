@@ -5,7 +5,7 @@ import { type RNGState } from "../services/rng/RNGService";
 import { type MatchStatsSnapshot } from "../game/progression/MatchStats";
 import { type StepPrompt } from "../types/events";
 
-export const PROTOCOL_VERSION = 47;
+export const PROTOCOL_VERSION = 48;
 
 export interface HelloPayload {
   protocolVersion: number;

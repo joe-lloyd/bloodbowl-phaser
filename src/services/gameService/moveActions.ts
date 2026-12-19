@@ -6,7 +6,7 @@ import type { Player } from "@/types/Player";
 import { type ActionType, GameEventNames } from "@/types/events";
 import { SkillType, hasSkill } from "@/types/Skills";
 import type { GameParts } from "./parts";
-import { awaitingSecondAction, whenSettled } from "./activation";
+import { activationOver, cannotActNow, whenSettled } from "./activation";
 import { mustRedeclare } from "@/game/rules/awaitingDeclaration";
 import { ballDropSquares, mayLeaveBall } from "@/game/rules/fumblerooski";
 import type { MoveStep } from "../../headless/protocol";
@@ -45,7 +45,9 @@ function mayUseBaseMove(
   playerId: string,
   kind: "move" | "stand"
 ): boolean {
-  if (awaitingSecondAction(parts, playerId)) return false;
+  if (activationOver(parts, playerId))
+    throw new Error("This player cannot be activated");
+  if (cannotActNow(parts, playerId)) return false;
   const action = declaredAction(parts, playerId);
   refuseOutsideKickoffTurn(parts, playerId, action);
   const standsToBlock =
@@ -74,7 +76,7 @@ export function dropBallWithFumblerooski(
   playerId: string,
   square: Square
 ): boolean {
-  if (awaitingSecondAction(parts, playerId)) return false;
+  if (cannotActNow(parts, playerId)) return false;
   const player = parts.game.getPlayerById(playerId);
   if (!player?.gridPosition || !mayLeaveBall(parts.state, player)) return false;
   const legal = ballDropSquares(parts.state, player.gridPosition, ({ x, y }) => parts.game.getPlayerAt(x, y) !== undefined);

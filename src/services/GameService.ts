@@ -436,7 +436,7 @@ export class GameService implements IGameService {
   }
 
   previewBlock(attackerId: string, defenderId: string): void {
-    if (activation.awaitingSecondAction(this.parts, attackerId)) return;
+    if (activation.cannotActNow(this.parts, attackerId)) return;
     this.parts.blockManager.previewBlock(attackerId, defenderId);
   }
 
