@@ -45,11 +45,11 @@ function outcomeLabel(
   return result?.penalties ? penaltiesLabel(a, b, result.penalties) : "Draw";
 }
 
-export function ResultHeader({ teams, state, awards, competitionRecorded }: {
+export function ResultHeader({ teams, state, awards, note }: {
   teams: Team[];
   state: GameState;
   awards: boolean;
-  competitionRecorded: boolean;
+  note: string | null;
 }) {
   const [a, b] = teams;
   const venue = venueArtPath(state.venue ?? "stadium");
@@ -67,7 +67,7 @@ export function ResultHeader({ teams, state, awards, competitionRecorded }: {
           <span>{b.name}</span>
         </div>
       )}
-      {competitionRecorded && <p className="mr-mint">Competition fixture result recorded.</p>}
+      {note && <p className="mr-mint">{note}</p>}
     </header>
   );
 }
