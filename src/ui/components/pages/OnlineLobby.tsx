@@ -45,7 +45,6 @@ import { InviteInbox } from "../social/InviteInbox";
 import { FriendButton, InviteFriendsPanel } from "../social/LobbyFriends";
 import { OpenGames } from "../social/OpenGames";
 import { OpenLobbyToggle } from "../social/OpenLobbyToggle";
-import { type Team } from "../../../types/Team";
 import type { HostedFixture } from "../competition/useFixtureLaunch";
 import {
   currentLobby,
@@ -58,13 +57,13 @@ import {
   acceptLobbyInvite,
   sendFixtureInvite,
 } from "../../../firebase/invites";
-import { type GameType, GAME_TYPE_LABELS, isGameType } from "../../../game/variants/gameTypes";
+import { GAME_TYPE_LABELS, isGameType } from "../../../game/variants/gameTypes";
 import { teamPlaysGameType } from "../../../game/rules/rosterLegality";
 import { GameTypeSelector } from "../common/GameTypeSelector";
 import { isVenue, type Venue } from "../../../game/variants/pitchLayouts";
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
-import type { TeamValueRange } from "../../../social/teamValueRange";
-import { TeamChoice } from "./TeamChoice";
+import { SeatChoice } from "./SeatChoice";
+import { useFixtureSideFollow } from "./useFixtureSideFollow";
 import { TeamValueSetting } from "./TeamValueSetting";
 import { SignInPrompt } from "../menu/SignInGate";
 
@@ -190,6 +189,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
       navigate(`/online/play/${code}`);
     }
   }, [lobby?.status, code, navigate]);
+  useFixtureSideFollow(lobby, myUid);
 
   if (!user) return <PageShell><SignInPrompt purpose="match" /></PageShell>;
 
@@ -302,12 +302,10 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           )
         }
       >
-        <TeamPicker
+        <SeatChoice
+          lobby={lobby}
           me={me}
-          fixture={!!lobby.fixtureTeams}
           myTeams={myTeams}
-          gameType={lobbyGameType(lobby)}
-          teamValue={lobby.settings.teamValue}
           onPick={(team) => void selectTeam(lobby.code, user.uid, team)}
         />
       </LobbyPlayers>
@@ -316,11 +314,8 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
         isHost={isHost}
         onChange={(settings) => void updateSettings(lobby.code, settings)}
       />
-      {isHost && !lobby.guestUid && !lobby.competitionContext ? (
-        <EmptyLibrary title="Invite a coach" description="Share the code or list the game so anyone can join.">
-          <OpenLobbyToggle lobby={lobby} uid={user.uid} />
-          <InviteFriendsPanel me={user.uid} code={lobby.code} friends={friends} />
-        </EmptyLibrary>
+      {isHost && !lobby.guestUid && !lobby.reservedFor ? (
+        <InviteCoach lobby={lobby} uid={user.uid} friends={friends} />
       ) : (
         <ReadyCheck lobby={lobby} me={me} isHost={isHost} />
       )}
@@ -579,41 +574,20 @@ function LobbyPlayers({
   );
 }
 
-function TeamPicker({
-  me,
-  fixture,
-  myTeams,
-  gameType,
-  teamValue,
-  onPick,
-}: {
-  me: LobbyPlayer | undefined;
-  fixture: boolean;
-  myTeams: Team[];
-  gameType: GameType;
-  teamValue: TeamValueRange | undefined;
-  onPick: (team: Team) => void;
+function InviteCoach({ lobby, uid, friends }: {
+  lobby: LobbyDoc;
+  uid: string;
+  friends: Parameters<typeof InviteFriendsPanel>[0]["friends"];
 }) {
-  if (fixture && me?.team)
-    return (
-      <p className="font-hud-body text-hud-base text-hud-bone">
-        Locked for this fixture
-      </p>
-    );
-  if (myTeams.length === 0)
-    return (
-      <p className="font-hud-body text-hud-base text-hud-dim">
-        <Link to="/build-team/new-team" className="text-hud-gold underline">Build a team</Link>
-      </p>
-    );
+  const fixture = Boolean(lobby.competitionContext);
+  const description = fixture
+    ? "Share the code or invite a friend."
+    : "Share the code or list the game so anyone can join.";
   return (
-    <TeamChoice
-      chosen={me?.team ?? null}
-      myTeams={myTeams}
-      gameType={gameType}
-      teamValue={teamValue}
-      onPick={onPick}
-    />
+    <EmptyLibrary title="Invite a coach" description={description}>
+      {!fixture && <OpenLobbyToggle lobby={lobby} uid={uid} />}
+      <InviteFriendsPanel me={uid} code={lobby.code} friends={friends} />
+    </EmptyLibrary>
   );
 }
 

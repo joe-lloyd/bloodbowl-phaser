@@ -194,6 +194,17 @@ Their remaining games become walkovers for their opponents. Computer teams live
 in the organizer's library, so the organizer's browser plays out their games
 and keeps their injuries and SPP.
 
+### Your own tournament against a friend
+
+To play a tournament of your own teams against a friend online, build it with
+**Online sign-ups** off, for example four of your teams in a knockout: two
+semi-finals and a final. On each fixture, **Host online** opens a lobby with
+both teams set. Invite a friend from the lobby or share the code. Until you
+ready up, **Swap sides** lets you take the other team, and your friend's side
+follows. Your browser records the result and keeps both teams' SPP, injuries
+and winnings. Your friend's browser keeps no copy of your teams. It returns
+them to the competition page.
+
 For a relaxed friendly, the host can set **Match settings → Turn timer →
 No time limit** in the lobby before starting. This applies to both coaches:
 there is no countdown, automatic end of turn or time limit on decisions.

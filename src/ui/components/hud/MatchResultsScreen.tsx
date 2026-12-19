@@ -101,10 +101,55 @@ function recordTeamDevelopment(
   if (match.friendly) keepPreMatchSquad(team, before);
 }
 
-function savedTeams(teams: Team[]): Team[] {
-  return getActiveOnlineMatch()?.kind === "computer"
-    ? teams.filter((team) => !!getTeamById(team.id))
-    : ownedTeams(teams);
+function inLibrary(teams: Team[]): Team[] {
+  return teams.filter((team) => getTeamById(team.id) !== undefined);
+}
+
+function keptTeams(
+  teams: Team[],
+  fixtureContext: CompetitionContext | undefined
+): Team[] {
+  const online = getActiveOnlineMatch();
+  if (!online) return teams;
+  if (online.kind === "computer") return inLibrary(teams);
+  if (!fixtureContext) return ownedTeams(teams);
+  return teams.filter(
+    (team) =>
+      (online.role === "host" && team.id === online.myTeamId) ||
+      getTeamById(team.id) !== undefined
+  );
+}
+
+function postMatchTeams(own: Team[], kept: Team[]): Team[] {
+  return getActiveOnlineMatch()?.kind === "online" ? kept : own;
+}
+
+type FixtureRecording =
+  | { kind: "none" }
+  | { kind: "here" }
+  | { kind: "elsewhere"; by: string };
+
+function fixtureRecording(
+  fixtureContext: CompetitionContext | undefined,
+  kept: Team[]
+): FixtureRecording {
+  if (!fixtureContext) return { kind: "none" };
+  if (kept.length > 0) return { kind: "here" };
+  return {
+    kind: "elsewhere",
+    by: getActiveOnlineMatch()?.opponentName ?? "The other coach",
+  };
+}
+
+function recordingNote(
+  recording: FixtureRecording,
+  recorded: boolean
+): string | null {
+  if (recording.kind === "elsewhere")
+    return `${recording.by} records this result in the competition.`;
+  return recording.kind === "here" && recorded
+    ? "Competition fixture result recorded."
+    : null;
 }
 
 function fixtureSides(
@@ -185,6 +230,7 @@ export function MatchResultsScreen({
     const home = game.getTeam(homeId);
     const away = game.getTeam(awayId);
     if (!home || !away) return;
+    if (keptTeams([home, away], fixtureContext).length === 0) return;
     let cancelled = false;
     void recordCompetitionFixture({
       context: fixtureContext,
@@ -346,7 +392,9 @@ export function MatchResultsScreen({
         (stats) => !(stats.teamId === team.id && stats.mvps > 0)
       )
   );
-  const recordingPending = !!fixtureContext && !competitionRecorded;
+  const kept = keptTeams(teams, fixtureContext);
+  const recording = fixtureRecording(fixtureContext, kept);
+  const recordingPending = recording.kind === "here" && !competitionRecorded;
   const busy = recordingPending || savingTeams;
   const canExit = (!progressionEnabled || confirmed) && !busy;
 
@@ -424,7 +472,7 @@ export function MatchResultsScreen({
   const recordDevelopment = async () => {
     const gameState = container?.gameService.getState();
     const friendly = !state.competition;
-    const managed = savedTeams(teams).filter((team) =>
+    const managed = keptTeams(teams, fixtureContext).filter((team) =>
       careerCounts(team, !friendly || progressionEnabled)
     );
     if (!developmentRecorded.current) {
@@ -453,7 +501,7 @@ export function MatchResultsScreen({
       const stats = tracker.summary().players;
       const id = matchKey(container, teamIds, fixtureContext);
       const kind = getActiveOnlineMatch()?.kind ?? "local";
-      for (const team of savedTeams(teams)) {
+      for (const team of keptTeams(teams, fixtureContext)) {
         const opponent = teams.find((other) => other.id !== team.id);
         if (!opponent) continue;
         entries.set(
@@ -481,7 +529,7 @@ export function MatchResultsScreen({
   };
 
   const notePlayedGames = () => {
-    for (const team of savedTeams(teams)) {
+    for (const team of keptTeams(teams, fixtureContext)) {
       const game = playedGameEntries().get(team.id);
       if (!game) continue;
       const played = withPlayedGame(team, game).playedGames;
@@ -492,7 +540,7 @@ export function MatchResultsScreen({
 
   const recordPlayedGames = () => {
     notePlayedGames();
-    for (const team of savedTeams(teams)) {
+    for (const team of keptTeams(teams, fixtureContext)) {
       const stored = getTeamById(team.id);
       const game = playedGameEntries().get(team.id);
       if (!stored || !game) continue;
@@ -506,7 +554,7 @@ export function MatchResultsScreen({
 
   const managePostMatchTeam = (): boolean => {
     if (!state.paysWinnings) return false;
-    const managed = own.filter(
+    const managed = postMatchTeams(own, keptTeams(teams, fixtureContext)).filter(
       (team) =>
         !team.computerCoached && earnsWinnings(team) && !!getTeamById(team.id)
     );
@@ -583,7 +631,7 @@ export function MatchResultsScreen({
 
   return (
     <div className="mr-screen font-hud-body" data-testid="match-results">
-      <ResultHeader teams={teams} state={state} awards={awards} competitionRecorded={competitionRecorded} />
+      <ResultHeader teams={teams} state={state} awards={awards} note={recordingNote(recording, competitionRecorded)} />
       {awards ? (
         <MatchAwards
           score={scorecard}
@@ -624,7 +672,7 @@ export function MatchResultsScreen({
         savingTeams={savingTeams}
         error={error}
         confirmed={confirmed}
-        paysWinnings={Boolean(state.paysWinnings)}
+        paysWinnings={Boolean(state.paysWinnings) && kept.length > 0}
         leaveTo={leaveTo}
         recordingPending={recordingPending}
         recordingError={recordingError}
