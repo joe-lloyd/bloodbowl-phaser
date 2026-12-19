@@ -16,7 +16,7 @@ export function facingDirection(dx: number): number {
 
 type ActionScene = Pick<
   KickoffScene,
-  "playerSprites" | "tweens" | "refreshDugouts" | "animateBallAlong" | "animateBallJump"
+  "playerSprites" | "tweens" | "refreshDugouts"
 > & {
   pitch: Pick<KickoffScene["pitch"], "getPixelPosition" | "markBallLanding" | "clearBallLanding" | "setPathBehindPlayers"> & {
     highlightSquare(square: { x: number; y: number }, color: number): { destroy(): void };
@@ -129,14 +129,6 @@ export class ActionPresentation {
     return steps.map((step) => this.scene.pitch.getPixelPosition(step.x, step.y));
   }
 
-  private moveBall(data: MovedEvent, style: JumpStyle | null, dodge: DodgeMotion | undefined): void {
-    const { ballFrom, ballPath } = data;
-    const to = ballPath?.at(-1);
-    if (!ballFrom || !ballPath || !to) return;
-    if (style) this.scene.animateBallJump({ from: ballFrom, to, style });
-    else this.scene.animateBallAlong(ballFrom, ballPath, { delay: (data.ballJoinStep ?? 0) * 180, dodge });
-  }
-
   private handlePlayerMove(
     data: GameEventMap[typeof GameEventNames.PlayerMoved]
   ): void {
@@ -168,7 +160,6 @@ export class ActionPresentation {
       .then(async (stagger) => {
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         const dodge = this.startDodge(data, sprite);
-        this.moveBall(data, style, dodge);
         if (data.thrown) this.scene.pitch.markBallLanding(data.to);
         await moveSprite(sprite, pixelPath, { thrown: data.thrown === true, style, dodge, stagger }).finally(moved);
         if (dodge) this.scene.pitch.setPathBehindPlayers(false);

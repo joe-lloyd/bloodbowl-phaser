@@ -266,7 +266,6 @@ async function moveOnTheBall(context: FlowContext, reactor: Player, step: OnTheB
     to: { ...to },
     path: markerId ? [{ ...to }] : [from, { ...to }],
     ...(markerId && { dodge: { markerId, failed } }),
-    ballJoinStep: 0,
   });
   if (!failed) return true;
   eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: reactor.id });

@@ -1,5 +1,5 @@
 import type { GameScene } from "./GameScene";
-import type { Player } from "../types/Player";
+import { type Player, PlayerStatus } from "../types/Player";
 import { PlayerSprite } from "../game/elements/PlayerSprite";
 import { BallSprite, CARRIED_HEIGHT } from "../game/elements/BallSprite";
 import {
@@ -10,10 +10,7 @@ import {
   resolvePlayerLocation,
 } from "../game/presentation/boardState";
 import { applyPitchRepositioning } from "./setupPlacement";
-import { ISO } from "../game/elements/GridUtils";
-import { dodgeEase, type DodgeMotion } from "../game/presentation/dodgeMotion";
-import { prefersReducedMotion } from "../game/presentation/motion";
-import { jumpDuration, jumpPose, type JumpStyle } from "../game/presentation/jumpMotion";
+import { DiceWatch } from "../game/presentation/diceWatch";
 import { pitchExitFor } from "../game/elements/pitchExits";
 import type { Facing } from "../game/presentation/playerArt";
 import type { Frame } from "../game/rules/frames";
@@ -77,73 +74,9 @@ export function placePlayersOnPitch(scene: GameScene): void {
   scene.checkSetupCompleteness();
 }
 
-export interface BallWalk {
-  delay: number;
-  dodge: DodgeMotion | undefined;
-}
-
-export function animateBallAlong(
-  scene: GameScene,
-  from: { x: number; y: number },
-  path: { x: number; y: number }[],
-  walk: BallWalk
-): void {
-  const startPx = scene.pitch.getPixelPosition(from.x, from.y);
-  bringNearestBallForward(scene, startPx);
-  const ball = scene.ballSprite;
-  if (!ball || path.length === 0) return;
-
-  ball.setPosition(startPx.x, startPx.y);
-
-  const tweenConfigs = path.map((step, i) => {
-    const px = scene.pitch.getPixelPosition(step.x, step.y);
-    if (i === 0 && walk.dodge) return { x: px.x, y: px.y, duration: walk.dodge.duration, ease: dodgeEase(walk.dodge) };
-    return { x: px.x, y: px.y, duration: 200, ease: "Linear" };
-  });
-
-  scene.tweens.chain({
-    targets: ball,
-    delay: walk.delay,
-    tweens: tweenConfigs.map((t) => ({
-      ...t,
-
-      onUpdate: () => ball.setHeight(ball.altitude),
-    })),
-  });
-}
-
 interface Point {
   x: number;
   y: number;
-}
-
-export function animateBallJump(
-  scene: GameScene,
-  jump: { from: Point; to: Point; style: JumpStyle }
-): void {
-  if (prefersReducedMotion()) {
-    animateBallAlong(scene, jump.from, [jump.from, jump.to], { delay: 0, dodge: undefined });
-    return;
-  }
-  const a = scene.pitch.getPixelPosition(jump.from.x, jump.from.y);
-  const b = scene.pitch.getPixelPosition(jump.to.x, jump.to.y);
-  bringNearestBallForward(scene, a);
-  const ball = scene.ballSprite;
-  if (!ball) return;
-  const base = ball.altitude;
-  const duration = jumpDuration(jump.style);
-  ball.setPosition(a.x, a.y);
-  scene.tweens.add({
-    targets: ball,
-    x: b.x,
-    y: b.y,
-    duration,
-    ease: (v: number) => jumpPose(jump.style, v * duration).progress,
-    onUpdate: (tween) => {
-      ball.setHeight(base + jumpPose(jump.style, tween.progress * duration).lift / -ISO.upPerMetre);
-    },
-    onComplete: () => ball.setHeight(base),
-  });
 }
 
 const distanceTo = (ball: BallSprite | null, at: Point) =>
@@ -160,7 +93,7 @@ function placedBall(scene: GameScene, ball: BallSprite | null, pos: Point): Ball
   if (!ball?.active) return new BallSprite(scene, pos.x, pos.y);
   scene.tweens.killTweensOf(ball);
   ball.stopFlight();
-  ball.hold(undefined);
+  ball.carry(null);
   ball.setPosition(pos.x, pos.y);
   ball.setAlpha(1);
   ball.setVisible(true);
@@ -187,18 +120,32 @@ export function dropBallSprites(scene: GameScene): void {
   scene.spareBallSprite = null;
 }
 
-type ShownBall = Exclude<BallRepresentation, { kind: "none" }>;
+const onSquare = (player: Player, square: Point) =>
+  player.gridPosition?.x === square.x && player.gridPosition.y === square.y;
 
-function showSpareBall(scene: GameScene, ball: ShownBall | undefined): void {
-  if (!ball) {
-    scene.spareBallSprite?.destroy();
-    scene.spareBallSprite = null;
-    return;
-  }
-  const pos = scene.pitch.getPixelPosition(ball.square.x, ball.square.y);
-  const height = ball.kind === "carried" ? CARRIED_HEIGHT : 0;
-  scene.spareBallSprite = placedBall(scene, scene.spareBallSprite, pos).setHeight(height);
+function spritesOn(scene: GameScene, square: Point): PlayerSprite[] {
+  return [...scene.playerSprites.values()].filter((sprite) => onSquare(sprite.getPlayer(), square));
 }
+
+export function settledOn(scene: GameScene, square: Point): Promise<unknown> {
+  return Promise.all(spritesOn(scene, square).map((sprite) => sprite.motion));
+}
+
+export function ballLeaving(scene: GameScene, square: Point, height: number): BallSprite | null {
+  if (!scene.ballSprite) return null;
+  const holders = spritesOn(scene, square);
+  const spare = scene.spareBallSprite;
+  if (spare?.active && holders.some((sprite) => spare.carrier === sprite)) {
+    scene.spareBallSprite = scene.ballSprite;
+    scene.ballSprite = spare;
+  }
+  const ball = scene.ballSprite;
+  if (ball.active && holders.some((sprite) => ball.carrier === sprite)) return ball;
+  scene.placeBallVisual(square.x, square.y, height);
+  return scene.ballSprite;
+}
+
+type ShownBall = Exclude<BallRepresentation, { kind: "none" }>;
 
 function shownBalls(scene: GameScene): ShownBall[] {
   const state = scene.gameService.getState();
@@ -207,40 +154,95 @@ function shownBalls(scene: GameScene): ShownBall[] {
     .filter((ball): ball is ShownBall => ball.kind !== "none");
 }
 
-function gripForCarrier(scene: GameScene, ball: ShownBall | undefined, sprite: BallSprite | null): void {
-  if (ball?.kind === "carried") {
-    sprite?.hold(scene.playerSprites.get(ball.playerId)?.ballGrip());
+const carrierOf = (scene: GameScene, ball: ShownBall | undefined) =>
+  ball?.kind === "carried" ? scene.playerSprites.get(ball.playerId) : undefined;
+
+function pairBallSprites(scene: GameScene, first: ShownBall): void {
+  const carrier = carrierOf(scene, first);
+  if (carrier && scene.ballSprite?.boundTo === carrier) return;
+  const spare = scene.spareBallSprite;
+  if (carrier && spare?.boundTo === carrier) {
+    scene.spareBallSprite = scene.ballSprite;
+    scene.ballSprite = spare;
+    return;
   }
+  bringNearestBallForward(scene, scene.pitch.getPixelPosition(first.square.x, first.square.y));
+}
+
+function markCarriers(scene: GameScene): void {
+  const balls = [scene.ballSprite, scene.spareBallSprite];
+  scene.playerSprites.forEach((sprite) => {
+    sprite.setCarryingBall(balls.some((ball) => ball?.active && ball.carrier === sprite));
+  });
+}
+
+function marksAfter(scene: GameScene, step: Promise<boolean>): void {
+  void step.then((ran) => {
+    if (ran) markCarriers(scene);
+  });
+}
+
+function handTo(scene: GameScene, ball: BallSprite, carrier: PlayerSprite): void {
+  if (ball.boundTo === carrier) return;
+  if (ball.carrier === carrier || ball.restsAt(carrier)) {
+    ball.carry(carrier);
+    return;
+  }
+  const dice = DiceWatch.shared(scene.eventBus);
+  const ready = Promise.all([ball.settled(), carrier.motion.then(() => dice.landed())]);
+  marksAfter(scene, ball.carryAfter(carrier, ready));
+}
+
+function forget(scene: GameScene, ball: BallSprite): void {
+  if (scene.ballSprite === ball) scene.ballSprite = null;
+  if (scene.spareBallSprite === ball) scene.spareBallSprite = null;
+  ball.destroy();
+}
+
+function lay(scene: GameScene, ball: BallSprite | null, spot: { square: Point; height: number }): BallSprite {
+  const { square, height } = spot;
+  const pos = scene.pitch.getPixelPosition(square.x, square.y);
+  if (!ball?.active || !ball.busy()) return placedBall(scene, ball, pos).setHeight(height);
+  marksAfter(scene, ball.dropAfter(ball.settled(), () => {
+    placedBall(scene, ball, pos).setHeight(height);
+  }));
+  return ball;
+}
+
+function clear(scene: GameScene, ball: BallSprite | null): BallSprite | null {
+  if (!ball?.active) return null;
+  if (!ball.busy()) {
+    ball.destroy();
+    return null;
+  }
+  marksAfter(scene, ball.dropAfter(ball.settled(), () => {
+    forget(scene, ball);
+  }));
+  return ball;
+}
+
+const mayHold = (ball: BallSprite | null, carrier: PlayerSprite) =>
+  carrier.getPlayer().status === PlayerStatus.ACTIVE || ball?.boundTo === carrier || ball?.carrier === carrier;
+
+function showBall(scene: GameScene, ball: BallSprite | null, shown: ShownBall | undefined): BallSprite | null {
+  if (!shown) return clear(scene, ball);
+  const carrier = carrierOf(scene, shown);
+  if (!carrier || !mayHold(ball, carrier)) {
+    const height = shown.kind === "carried" && !carrier ? CARRIED_HEIGHT : 0;
+    return lay(scene, ball, { square: shown.square, height });
+  }
+  const held = ball?.active ? ball : new BallSprite(scene, carrier.x, carrier.y);
+  handTo(scene, held, carrier);
+  return held;
 }
 
 export function reconcileBallVisual(scene: GameScene): void {
-  const balls = shownBalls(scene);
-  const [first, second] = balls;
-  if (first && second) {
-    const at = scene.pitch.getPixelPosition(first.square.x, first.square.y);
-    bringNearestBallForward(scene, at);
-  }
-  if (first) {
-    scene.placeBallVisual(
-      first.square.x,
-      first.square.y,
-      first.kind === "carried" ? CARRIED_HEIGHT : 0
-    );
-  } else {
-    scene.ballSprite?.destroy();
-    scene.ballSprite = null;
-  }
-  showSpareBall(scene, second);
-
-  gripForCarrier(scene, first, scene.ballSprite);
-  gripForCarrier(scene, second, scene.spareBallSprite);
-
-  const carrierIds = new Set(
-    balls.flatMap((ball) => (ball.kind === "carried" ? [ball.playerId] : []))
-  );
-  scene.playerSprites.forEach((sprite, playerId) => {
-    sprite.setCarryingBall(carrierIds.has(playerId));
-  });
+  if (!scene.isSceneLive("reconcileBallVisual")) return;
+  const [first, second] = shownBalls(scene);
+  if (first && second) pairBallSprites(scene, first);
+  scene.ballSprite = showBall(scene, scene.ballSprite, first);
+  scene.spareBallSprite = showBall(scene, scene.spareBallSprite, second);
+  markCarriers(scene);
 }
 
 function reconcilePlayerLocations(scene: GameScene): void {

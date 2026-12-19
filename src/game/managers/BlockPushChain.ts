@@ -531,7 +531,6 @@ export abstract class BlockPushChain extends BlockActivation {
       to,
       path: [link.from, to],
       ...(carriedBall && { ballFrom: link.from, ballPath: [link.from, to] }),
-      ballJoinStep: 0,
       pushed: { by: landing.pushedBy, blocked },
       ...(followUpData && { followUpData }),
       ...this.awaitingFollowUp(),

@@ -1,6 +1,7 @@
 import { skullbackGrip } from "./skullbackGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
+import type { Carrier, HandOffset } from "./carrier";
 import Phaser from "phaser";
 import { type Player, PlayerCondition, hasCondition } from "../../types/Player";
 import { type TeamColors } from "../../types/Team";
@@ -56,7 +57,7 @@ export const PLAYER_DEPTH = 100;
 
 const RAISED_DEPTH = 10_000;
 
-export class PlayerSprite extends Phaser.GameObjects.Container {
+export class PlayerSprite extends Phaser.GameObjects.Container implements Carrier {
   private player: Player;
   private look: PlayerLook;
   private model: string;
@@ -426,21 +427,17 @@ export class PlayerSprite extends Phaser.GameObjects.Container {
     } else this.fadeAfterBarge = activated;
   }
 
-  public ballGrip() {
-    if (this.model !== "skullback_spider") return;
-    return () => {
-      const at = skullbackGrip(this.shownFrame);
-      return at && { x: at.x + this.figure.x, y: at.y + this.figure.y };
-    };
+  public hand(rest: HandOffset): HandOffset {
+    const grip = this.model === "skullback_spider" ? skullbackGrip(this.shownFrame) : undefined;
+    const at = grip ?? rest;
+    return { x: at.x + this.figure.x, y: at.y + this.figure.y };
   }
 
-  public passRelease() {
-    const grip = this.ballGrip();
-    if (!grip) return;
+  public passRelease(): number | undefined {
+    if (this.model !== "skullback_spider") return;
     const frame = 8;
-    const at = skullbackGrip(frameName("pass", this.facing, frame));
-    if (!at) return;
-    return { grip, at, delay: (1000 * frame) / this.fps("pass") };
+    if (!skullbackGrip(frameName("pass", this.facing, frame))) return;
+    return (1000 * frame) / this.fps("pass");
   }
 
   public setCarryingBall(carrying: boolean): void {

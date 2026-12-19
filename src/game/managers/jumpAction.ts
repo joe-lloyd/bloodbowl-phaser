@@ -268,7 +268,6 @@ function landJump(
     to: { ...destination },
     path: [from, { ...destination }],
     ...(ball !== undefined && { ballFrom: from, ballPath: [from, { ...destination }] }),
-    ballJoinStep: 0,
     jumped: destination !== from,
   });
   if (
@@ -342,7 +341,6 @@ function fallFromJump(jump: JumpRun, roll: number): void {
       to: { ...fallSquare },
       path: [from, { ...fallSquare }],
       ...(jump.ball !== undefined && { ballFrom: from, ballPath: [from, { ...fallSquare }] }),
-      ballJoinStep: 0,
       jumped: true,
     });
   }

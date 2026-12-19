@@ -3,21 +3,9 @@ import { looseBallTile } from "./targetTile";
 import { ISO } from "./GridUtils";
 import { PLAYER_DEPTH } from "./PlayerSprite";
 import { BallTrail } from "./BallTrail";
+import type { Carrier, HandOffset } from "./carrier";
 
 export const CARRIED_HEIGHT = 1;
-
-interface Offset {
-  x: number;
-  y: number;
-}
-
-type Grip = () => Offset | undefined;
-
-interface Release {
-  grip: Grip;
-  at: Offset;
-  delay: number;
-}
 
 export class BallSprite extends Phaser.GameObjects.Container {
   private ball: Phaser.GameObjects.Container;
@@ -31,6 +19,10 @@ export class BallSprite extends Phaser.GameObjects.Container {
   private landing: Promise<void> = Promise.resolve();
 
   private trail: BallTrail;
+
+  private holder: Carrier | null = null;
+  private bound: Carrier | null = null;
+  private plan = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
@@ -53,27 +45,92 @@ export class BallSprite extends Phaser.GameObjects.Container {
     this.trail = new BallTrail(scene);
   }
 
-  private grip: Grip | undefined;
+  public get carrier(): Carrier | null {
+    return this.holder;
+  }
 
-  private followGrip = (): void => {
-    const at = this.grip?.();
-    if (at) this.ball.setPosition(at.x, at.y);
+  public get boundTo(): Carrier | null {
+    return this.bound;
+  }
+
+  public busy(): boolean {
+    return this.holder !== null || this.bound !== null || this.flight !== null;
+  }
+
+  public restsAt(at: HandOffset): boolean {
+    return !this.flight && !this.holder && Math.hypot(this.x - at.x, this.y - at.y) < 1;
+  }
+
+  public settled(): Promise<unknown> {
+    return Promise.all([this.holder?.motion, this.bound?.motion, this.landing]);
+  }
+
+  public carry(carrier: Carrier | null): void {
+    this.plan++;
+    this.attach(carrier);
+  }
+
+  public carryAfter(carrier: Carrier, ready: Promise<unknown>): Promise<boolean> {
+    this.bound = carrier;
+    return this.when(ready, () => {
+      this.attach(carrier);
+    });
+  }
+
+  public dropAfter(ready: Promise<unknown>, land: () => void): Promise<boolean> {
+    this.bound = null;
+    return this.when(ready, land);
+  }
+
+  private when(ready: Promise<unknown>, step: () => void): Promise<boolean> {
+    const plan = ++this.plan;
+    return ready.then(() => {
+      const due = plan === this.plan && this.active;
+      if (due) step();
+      return due;
+    });
+  }
+
+  private restY(): number {
+    return this.heightM * ISO.upPerMetre - 4;
+  }
+
+  private follow = (): void => {
+    const carrier = this.holder;
+    if (!carrier) return;
+    if (!carrier.active) {
+      this.attach(null);
+      return;
+    }
+    const at = carrier.hand({ x: 0, y: this.restY() });
+    this.setPosition(carrier.x, carrier.y);
+    this.ball.setPosition(at.x, at.y);
+    this.setDepth(carrier.depth + 1);
   };
 
-  public hold(grip: Grip | undefined): void {
-    if (grip === this.grip) return;
-    if (this.grip) this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.followGrip);
-    this.grip = grip;
-    if (grip) {
-      this.scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.followGrip);
-      this.followGrip();
-    } else {
-      this.ball.setPosition(0, this.heightM * ISO.upPerMetre - 4);
-    }
+  private attach(carrier: Carrier | null): void {
+    this.bound = carrier;
+    if (carrier === this.holder) return;
+    if (this.holder) this.release();
+    this.holder = carrier;
+    if (!carrier) return;
+    this.stopFlight();
+    this.setHeight(CARRIED_HEIGHT);
+    this.scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.follow);
+    this.follow();
+  }
+
+  private release(): void {
+    this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.follow);
+    this.holder = null;
+    const rest = this.restY();
+    this.setPosition(this.x + this.ball.x, this.y + this.ball.y - rest);
+    this.ball.setPosition(0, rest);
   }
 
   public override destroy(fromScene?: boolean): void {
-    if (this.grip) this.hold(undefined);
+    this.plan++;
+    if (this.holder) this.release();
     this.trail.destroy();
     super.destroy(fromScene);
   }
@@ -85,7 +142,7 @@ export class BallSprite extends Phaser.GameObjects.Container {
   public setHeight(metres: number): this {
     this.heightM = Math.max(0, metres);
     this.groundTile.setVisible(this.heightM === 0 && !this.flight);
-    this.ball.y = this.heightM * ISO.upPerMetre - 4;
+    this.ball.y = this.restY();
     const spread = 1 / (1 + this.heightM * 0.08);
     this.shadow.setScale(spread);
     this.shadow.setAlpha(0.45 * spread);
@@ -96,31 +153,29 @@ export class BallSprite extends Phaser.GameObjects.Container {
 
   public flyTo(
     to: { x: number; y: number },
-    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: Release | undefined }
+    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined }
   ): Promise<void> {
     this.stopFlight();
+    this.plan++;
+    this.bound = this.holder;
+    const delay = this.holder ? (opts.release ?? 0) : 0;
     const from = { x: this.x, y: this.y, h: this.heightM };
     const end = opts.endHeight ?? 0;
     this.groundTile.setVisible(false);
-    const release = opts.release;
-    this.hold(release?.grip);
     const launch = () => {
-      if (release) {
-        this.hold(undefined);
-        from.x += release.at.x;
-        from.y += release.at.y - this.ball.y;
-        this.setPosition(from.x, from.y);
-      }
+      this.attach(null);
+      from.x = this.x;
+      from.y = this.y;
       this.trail.startFlight(from.x, from.y + this.ball.y);
     };
-    if (!release) launch();
+    if (delay === 0) launch();
     return (this.landing = new Promise((resolve) => {
       const tween = this.scene.tweens.addCounter({
         from: 0,
         to: 1,
-        delay: release?.delay ?? 0,
-        duration: opts.duration - (release?.delay ?? 0),
-        onStart: () => { if (release) launch(); },
+        delay,
+        duration: opts.duration - delay,
+        onStart: () => { if (delay > 0) launch(); },
         ease: opts.ease ?? "Linear",
         onUpdate: (tween) => {
           const t = tween.getValue() ?? 0;
@@ -156,7 +211,6 @@ export class BallSprite extends Phaser.GameObjects.Container {
     if (!flight) return;
     this.flight = null;
     flight.tween.stop();
-    if (this.grip) this.hold(undefined);
     this.trail.endFlight();
     flight.settle();
   }
