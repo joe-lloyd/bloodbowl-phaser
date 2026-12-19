@@ -35,7 +35,7 @@ function kickUpTurf(runner: Phaser.GameObjects.Container, spread: number): void 
 
 export function dodgeImpact(runner: Phaser.GameObjects.Container, headY: number, motion: DodgeMotion): void {
   const { scene } = runner;
-  if (motion.failed) {
+  if (motion.failed && motion.marker) {
     scene.time.delayedCall(CONTACT_MS, () => {
       if (runner.active && runner.visible) glint(runner, headY);
     });

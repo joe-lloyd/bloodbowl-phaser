@@ -7,6 +7,8 @@ import { soundSettings } from "../../sound/settings";
 import type { DiceRoll, DiceThrow } from "../../dice/diceScene";
 import type { BlockRollData } from "../../../services/BlockResolutionService";
 import { DIE_LANDING_TIMEOUT_MS } from "../../../game/presentation/diceWatch";
+import { boardDrawn } from "../../../game/presentation/screenSettled";
+import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
 import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
@@ -41,11 +43,13 @@ export interface Queued {
   endAfterMs?: number;
 
   chosen?: number;
+
+  after?: Promise<unknown>;
 }
 export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
 
 function joinsThrow(waiting: Queued, next: Queued): boolean {
-  if (waiting.block || next.block) return false;
+  if (waiting.block || next.block || next.after) return false;
   if (waiting.rolls[0].team.key !== next.rolls[0].team.key) return false;
   if (trayValues(waiting).length + trayValues(next).length > MAX_DICE_PER_THROW) return false;
   return rolledTogether(waiting.rollType, next.rollType);
@@ -138,14 +142,10 @@ export class DiceTrayController {
 
   private playNext = async () => {
     const round = this.generation;
+    if (this.waitForWalk(round)) return;
     const next = this.queue.shift();
     if (!next || !this.host.current) {
-      this.playing = false;
-      this.shown = null;
-      this.throwing?.stop();
-      this.throwing = null;
-      this.setCurrent(null);
-      this.reportInAir();
+      this.goIdle();
       return;
     }
     this.beginRoll(next);
@@ -159,6 +159,26 @@ export class DiceTrayController {
     this.throwStage(next, "done");
     void this.playNext();
   };
+
+  private goIdle(): void {
+    this.playing = false;
+    this.shown = null;
+    this.throwing?.stop();
+    this.throwing = null;
+    this.setCurrent(null);
+    this.reportInAir();
+  }
+
+  private waitForWalk(round: number): boolean {
+    const head = this.queue[0];
+    const reached = head?.after;
+    if (!head || !reached) return false;
+    delete head.after;
+    void reached.then(() => {
+      if (round === this.generation) void this.playNext();
+    });
+    return true;
+  }
 
   private onPhase = ({ phase }: { phase: GamePhase }) => {
     if (phase !== GamePhase.SETUP) return;
@@ -207,6 +227,7 @@ export class DiceTrayController {
       total: event.total,
       teamName: teamName(team.key),
       settled: false,
+      ...(isWalkRoll(event.rollType) && { after: boardDrawn(this.eventBus) }),
     });
   };
 

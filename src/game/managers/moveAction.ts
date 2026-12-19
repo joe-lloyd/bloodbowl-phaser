@@ -91,6 +91,7 @@ interface MoveRun {
   ballJoinStep: number;
 
   dodge: DodgeStep | undefined;
+  spill: boolean;
   shownSteps: number;
   shownFrom: Square;
 }
@@ -126,6 +127,7 @@ export async function movePlayer(
     const rush = run.preUsed + run.stepsTaken + 1 - maView.stats.MA;
     if (rush > 0) {
       showWalk(run);
+      startStep(run, step);
       const check = await rollRush(deps, { player, rush }, gameService);
       if (
         !check.success &&
@@ -158,9 +160,11 @@ export async function movePlayer(
       }
 
       if (dodgeCtx.escapeCancelled) {
+        eventBus.emit(GameEventNames.PlayerStepHeld, { playerId: player.id });
         end = "heldFast";
         break;
       }
+      startStep(run, step);
 
       const rollDodge = () =>
         deps.dodgeController.attemptDodge(
@@ -319,6 +323,7 @@ function beginRoute(
     ballFrom: ball === undefined ? null : { ...currentPos },
     ballJoinStep: 0,
     dodge: undefined,
+    spill: false,
     shownSteps: 0,
     shownFrom: { ...currentPos },
   };
@@ -334,13 +339,19 @@ function walk(run: MoveRun, presentationId?: string) {
     to: { ...run.currentPos },
     path: steps,
     ...(run.dodge && { dodge: run.dodge }),
+    ...(run.spill && { spill: true as const }),
     ...(carried && { ballFrom: run.shownFrom, ballPath: steps }),
     ...(presentationId !== undefined && { presentationId }),
   };
   run.dodge = undefined;
+  run.spill = false;
   run.shownSteps = run.completedPath.length;
   run.shownFrom = { ...run.currentPos };
   return piece;
+}
+
+function startStep(run: MoveRun, step: Square): void {
+  run.deps.eventBus.emit(GameEventNames.PlayerStepStarted, { playerId: run.player.id, to: { ...step } });
 }
 
 function showWalk(run: MoveRun): void {
@@ -368,6 +379,7 @@ function fallInto(
 
 function fallOnRush(run: MoveRun, step: Square): MoveEnd {
   fallInto(run, step, { reason: "Failed Rush", slip: { cause: "rush" } });
+  run.spill = true;
   run.stepsTaken++;
   run.completedPath.push(step);
   return "failed";

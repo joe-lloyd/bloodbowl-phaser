@@ -35,6 +35,7 @@ export class ActionPresentation {
   private readonly followUp: FollowUpAnswer;
   private readonly disposeHandlers: () => void;
   private readonly barged = new Set<string>();
+  private readonly spilled = new Set<string>();
 
   constructor(scene: ActionScene, eventBus: IEventBus) {
     this.scene = scene;
@@ -48,13 +49,17 @@ export class ActionPresentation {
     subscriptions.on(GameEventNames.PlayerMoved, (data) => {
       this.handlePlayerMove(data);
     });
+    subscriptions.on(GameEventNames.PlayerStepStarted, this.onStepStarted);
+    subscriptions.on(GameEventNames.PlayerStepHeld, this.onStepHeld);
     subscriptions.on(GameEventNames.PlayerThrowGesture, this.onThrowGesture);
     subscriptions.on(GameEventNames.BlockDiceKept, this.onBlockDiceKept);
     subscriptions.on(GameEventNames.PlayerPushedIntoCrowd, this.onPushedIntoCrowd);
     subscriptions.on(GameEventNames.PlayerKnockedDown, (data) => {
       const sprite = this.scene.playerSprites.get(data.playerId);
-      if (sprite)
-        void this.afterStep(sprite).then(() => {
+      if (!sprite) return;
+      void this.afterStep(sprite)
+        .then(() => (data.spill ? this.spillInPlace(data.playerId, sprite) : undefined))
+        .then(() => {
           sprite.updateStatus();
         });
     });
@@ -84,8 +89,19 @@ export class ActionPresentation {
       });
   }
 
+  private spillInPlace(playerId: string, sprite: MovingSprite): Promise<void> | undefined {
+    if (this.spilled.delete(playerId) || prefersReducedMotion()) return undefined;
+    return sprite.animateMovement([{ x: sprite.x, y: sprite.y }], spillMotion(sprite));
+  }
+
   private startDodge(data: MovedEvent, sprite: MovingSprite): DodgeMotion | undefined {
-    if (!data.dodge || prefersReducedMotion()) return undefined;
+    if (prefersReducedMotion()) return undefined;
+    if (data.spill) {
+      this.spilled.add(data.playerId);
+      return spillMotion(sprite);
+    }
+    if (!data.dodge) return undefined;
+    if (data.dodge.failed) this.spilled.add(data.playerId);
     const { markerId, failed } = data.dodge;
     const marker = this.scene.playerSprites.get(markerId);
     const from = this.scene.pitch.getPixelPosition(data.from.x, data.from.y);
@@ -153,8 +169,9 @@ export class ActionPresentation {
     const pixelPath = this.pixelPath(data, barged);
     const shoved = this.shove(data, sprite, played);
     const moved = sprite.queueMove();
+    const rolledBefore = data.pushed ? null : this.dice.landed();
     sprite.motion = sprite.motion
-      .then(() => (barged ? undefined : this.dice.landed()))
+      .then(() => (barged ? undefined : (rolledBefore ?? this.dice.landed())))
       .then(() => played)
       .then(() => shoved)
       .then(async (stagger) => {
@@ -187,6 +204,25 @@ export class ActionPresentation {
       });
     return played;
   }
+
+  private readonly onStepStarted = (data: GameEventMap[typeof GameEventNames.PlayerStepStarted]) => {
+    const sprite = this.scene.playerSprites.get(data.playerId);
+    if (!sprite || prefersReducedMotion()) return;
+    const rolledBefore = this.dice.landed();
+    const moved = sprite.queueMove();
+    const toward = this.scene.pitch.getPixelPosition(data.to.x, data.to.y);
+    sprite.motion = sprite.motion
+      .then(() => rolledBefore)
+      .then(() => sprite.leanToward(toward))
+      .finally(moved);
+  };
+
+  private readonly onStepHeld = ({ playerId }: GameEventMap[typeof GameEventNames.PlayerStepHeld]) => {
+    const sprite = this.scene.playerSprites.get(playerId);
+    if (!sprite) return;
+    const rolledBefore = this.dice.landed();
+    sprite.motion = sprite.motion.then(() => rolledBefore).then(() => sprite.stepBack());
+  };
 
   private readonly onThrowGesture = (data: GameEventMap[typeof GameEventNames.PlayerThrowGesture]) => {
       const sprite = this.scene.playerSprites.get(data.playerId);
@@ -225,6 +261,10 @@ export class ActionPresentation {
         });
       });
     };
+}
+
+function spillMotion(sprite: MovingSprite): DodgeMotion {
+  return { marker: undefined, duration: dodgeDuration(true, -sprite.getHeadOffset()), failed: true };
 }
 
 function moveSprite(

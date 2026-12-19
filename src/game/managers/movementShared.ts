@@ -191,7 +191,7 @@ export function fallOver(
   }
 ): void {
   const { player, square, context, carried } = fall;
-  eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: player.id });
+  eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: player.id, spill: true });
   eventBus.emit(GameEventNames.PlayerStatusChanged, player);
   const lying = ballAt(state, square);
   const ball = carried ?? lying;

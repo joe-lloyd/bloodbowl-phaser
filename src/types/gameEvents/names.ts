@@ -13,6 +13,8 @@ export const GameEventNames = {
   PlayerRemoved: "playerRemoved",
   PlayersSwapped: "playersSwapped",
   PlayerMoved: "playerMoved",
+  PlayerStepStarted: "playerStepStarted",
+  PlayerStepHeld: "playerStepHeld",
   PlayerActivated: "playerActivated",
   PlayerSelected: "playerSelected",
   PlayerDeselected: "playerDeselected",

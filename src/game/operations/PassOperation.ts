@@ -268,7 +268,7 @@ async function moveOnTheBall(context: FlowContext, reactor: Player, step: OnTheB
     ...(markerId && { dodge: { markerId, failed } }),
   });
   if (!failed) return true;
-  eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: reactor.id });
+  eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: reactor.id, spill: true });
   eventBus.emit(GameEventNames.PlayerStatusChanged, reactor);
   context.flowManager.add(new ArmourOperation(reactor.id), true);
   return false;

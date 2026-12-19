@@ -1,6 +1,8 @@
 import { skullbackGrip } from "./skullbackGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
+import { LEAN, STEP_MS, leanStep, returnStep } from "./stride";
+import { kickGesture, throwGesture, tumbleTo } from "./figureMotion";
 import type { Carrier, HandOffset } from "./carrier";
 import Phaser from "phaser";
 import { type Player, PlayerCondition, hasCondition } from "../../types/Player";
@@ -50,7 +52,6 @@ const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
 const CHEER_JUMPS = 3;
 
-const SINE_OUT = "Sine.easeOut";
 const SINE_IN_OUT = "Sine.easeInOut";
 
 export const PLAYER_DEPTH = 100;
@@ -195,12 +196,16 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     return this.heldFrame ?? this.proneFrame ?? frameName(this.anim, this.facing, index);
   }
 
-  private tick = (time: number): void => {
+  private clock = 0;
+  private leanedFrom: { x: number; y: number } | null = null;
+
+  private tick = (_time: number, delta: number): void => {
+    this.clock += delta;
     if (this.layers.length === 0 || !this.visible) return;
     const count = modelArt(this.model).animations[this.anim];
     const once = ONE_SHOT.has(this.anim);
     const step = Math.floor(
-      ((time - this.animStart + (once ? 0 : this.phase)) / 1000) *
+      ((this.clock - this.animStart + (once ? 0 : this.phase)) / 1000) *
         this.fps(this.anim)
     );
     let index = step % count;
@@ -233,10 +238,12 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   private play(anim: Animation, fromStart = true): void {
+    if (this.leanedFrom) this.heldFrame = null;
+    this.leanedFrom = null;
     if (this.anim === anim && !fromStart) return;
     this.proneFrame = null;
     this.anim = anim;
-    this.animStart = this.scene.time.now;
+    this.animStart = this.clock;
     if (anim === "fall" && !fromStart) {
       this.animStart -= 10_000;
     }
@@ -514,16 +521,15 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
       return this.animateMovement(path.slice(1));
     }
     if (path.length === 0) return;
-    this.play("run");
     return new Promise((resolve) => {
       let from = { x: this.x, y: this.y };
-      const tweens = path.map((step) => {
+      const tweens = path.map((step, index) => {
         const start = from;
         from = step;
         return {
           x: step.x,
           y: step.y,
-          duration: 200,
+          duration: STEP_MS * (index === 0 && this.leanedFrom ? 1 - LEAN : 1),
           ease: "Linear",
           onStart: () => {
             const facing = facingForStep(step.x - start.x, step.y - start.y);
@@ -531,15 +537,33 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
           },
         };
       });
+      this.play("run", false);
       this.scene.tweens.chain({
         targets: this,
         tweens,
         onComplete: () => {
-          if (!this.isDown()) this.play("idle");
+          if (!this.isDown() && this.queuedMoves <= 1) this.play("idle");
           resolve();
         },
       });
     });
+  }
+
+  public async leanToward(to: { x: number; y: number }): Promise<void> {
+    if (this.leanedFrom) return;
+    const from = { x: this.x, y: this.y };
+    this.facing = facingForStep(to.x - from.x, to.y - from.y) ?? this.facing;
+    this.play("run", false);
+    await leanStep(this.scene, this, to);
+    this.leanedFrom = from;
+    this.heldFrame = this.shownFrame;
+  }
+
+  public async stepBack(): Promise<void> {
+    const home = this.leanedFrom;
+    if (!home) return;
+    this.play("idle");
+    await returnStep(this.scene, this, home);
   }
 
   private pushBody(clip: "barge" | "stagger"): PushBody {
@@ -680,43 +704,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   public async animateThrow(path: { x: number; y: number }[]): Promise<void> {
     const dest = path.at(-1);
     if (!dest) return;
-    const from = { x: this.x, y: this.y };
-    const centre = this.headY / 2;
-    const apex = Phaser.Math.Clamp(
-      Math.hypot(dest.x - from.x, dest.y - from.y) * 0.4,
-      30,
-      70
-    );
     const trail = (this.throwTrail ??= new BallTrail(this.scene));
     this.setFlying(true);
-    trail.startFlight(from.x, from.y + centre);
-    return new Promise((resolve) => {
-      this.scene.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration: 650,
-        onUpdate: (tween) => {
-          const t = tween.getValue() ?? 0;
-          const rotation = 2 * Math.PI * t;
-          const lift = -4 * apex * t * (1 - t);
-          this.setPosition(
-            Phaser.Math.Linear(from.x, dest.x, t),
-            Phaser.Math.Linear(from.y, dest.y, t)
-          );
-          this.figure.setRotation(rotation).setPosition(
-            centre * Math.sin(rotation),
-            lift + centre * (1 - Math.cos(rotation))
-          );
-          trail.addPoint(this.x, this.y + lift + centre);
-        },
-        onComplete: () => {
-          trail.endFlight();
-          this.figure.setRotation(0).setPosition(0, 0);
-          this.setFlying(false);
-          resolve();
-        },
-      });
-    });
+    await tumbleTo({ mover: this, figure: this.figure, trail, centre: this.headY / 2 }, dest);
+    this.setFlying(false);
   }
 
   public override destroy(fromScene?: boolean): void {
@@ -725,24 +716,11 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public animateThrowGesture(dir = 1): void {
-    this.scene.tweens.chain({
-      targets: this.figure,
-      tweens: [
-        { angle: dir * 16, duration: 130, ease: SINE_OUT },
-        { angle: 0, duration: 220, ease: SINE_IN_OUT },
-      ],
-    });
+    throwGesture(this.figure, dir);
   }
 
   public animateKickGesture(dir = 1): void {
-    this.scene.tweens.chain({
-      targets: this.figure,
-      tweens: [
-        { angle: -dir * 8, duration: 90, ease: SINE_OUT },
-        { angle: dir * 20, duration: 110, ease: "Back.easeOut" },
-        { angle: 0, duration: 200, ease: SINE_IN_OUT },
-      ],
-    });
+    kickGesture(this.figure, dir);
   }
 
   public signalSpeech() {
