@@ -160,6 +160,7 @@ export async function movePlayer(
       }
 
       if (dodgeCtx.escapeCancelled) {
+        eventBus.emit(GameEventNames.PlayerStepHeld, { playerId: player.id });
         end = "heldFast";
         break;
       }
@@ -668,8 +669,6 @@ function finishMove(run: MoveRun, end: MoveEnd): void {
     return;
   }
 
-  if (end === "heldFast")
-    deps.eventBus.emit(GameEventNames.PlayerStepHeld, { playerId: player.id });
   if (end === "heldFast" || end === "securedBall") {
     deps.callbacks.onActivationFinished(player.id);
     return;

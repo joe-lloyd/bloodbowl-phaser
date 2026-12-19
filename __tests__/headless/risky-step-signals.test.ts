@@ -22,7 +22,7 @@ const told: Partial<Record<string, (data: unknown) => string | null>> = {
   },
   [GameEventNames.PlayerKnockedDown]: (data) => (spill.parse(data).spill ? "spills forward" : "falls back"),
   [GameEventNames.DiceRoll]: (data) => {
-    const roll = z.object({ rollType: z.string() }).parse(data).rollType.match(WATCHED_ROLL);
+    const roll = WATCHED_ROLL.exec(z.object({ rollType: z.string() }).parse(data).rollType);
     return roll ? `rolls ${roll[0]}` : null;
   },
 };
