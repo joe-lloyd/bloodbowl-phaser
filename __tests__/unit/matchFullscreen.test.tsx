@@ -1,6 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+import { CareerSound } from "../../src/ui/career/Stage";
 import { useMatchFullscreen } from "../../src/ui/components/hud/fullscreen";
 
 const screen = vi.hoisted(() => {
@@ -10,7 +12,12 @@ const screen = vi.hoisted(() => {
     requests: 0,
   };
   const changed = () => document.dispatchEvent(new Event("fullscreenchange"));
-  vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: true }));
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => "Mozilla/5.0 (Linux; Android 14)" });
   Object.defineProperties(document, {
     fullscreenEnabled: { configurable: true, get: () => true },
@@ -33,6 +40,11 @@ const screen = vi.hoisted(() => {
     tap: () => {
       state.tapping = true;
       document.body.dispatchEvent(new Event("pointerup", { bubbles: true }));
+      state.tapping = false;
+    },
+    press: (button: HTMLElement) => {
+      state.tapping = true;
+      button.click();
       state.tapping = false;
     },
     swipeBarsBack: () => {
@@ -64,6 +76,32 @@ describe("match full screen on an installed Android app", () => {
 
     expect(screen.state.element).toBeNull();
     expect(screen.state.requests).toBe(2);
+    act(() => {
+      root.unmount();
+    });
+  });
+
+  it("offers full screen in the career settings once the bars are back, and drops the offer once pressed", () => {
+    screen.state.element = document.documentElement;
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => {
+      root.render(<CareerSound chapter={0} />);
+    });
+    const offer = () => host.querySelector<HTMLButtonElement>("#cw-mixer button");
+    expect(offer()).toBeNull();
+
+    act(() => {
+      screen.swipeBarsBack();
+    });
+    expect(offer()?.textContent).toBe("Full screen");
+
+    act(() => {
+      screen.press(fixtureValue(offer()));
+    });
+    expect(screen.state.element).toBe(document.documentElement);
+    expect(offer()).toBeNull();
     act(() => {
       root.unmount();
     });

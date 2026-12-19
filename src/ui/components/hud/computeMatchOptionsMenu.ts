@@ -12,7 +12,8 @@ export type MatchOptionsMenuActionId =
   | "respond-end-match"
   | "connection-status"
   | "reconnect"
-  | "force-abandon";
+  | "force-abandon"
+  | "full-screen";
 
 interface MatchOptionsMenuConfirm {
   title: string;

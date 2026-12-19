@@ -48,6 +48,7 @@ import { HUDLayout } from "./HUDLayout";
 import { KickAimHint, MovePlanBar, PhoneNotice } from "./MovePlanBar";
 import { ActionPlanCard } from "./ActionPlanCard";
 import { FullscreenButton } from "./FullscreenButton";
+import { goFullscreen, useFullscreenOffer } from "./fullscreen";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { DiceTray } from "./DiceTray";
@@ -67,6 +68,7 @@ import { KickoffEventOverlay } from "./KickoffEventOverlay";
 import { MatchOptionsMenu } from "./MatchOptionsMenu";
 import {
   computeMatchOptionsMenu,
+  type MatchOptionsMenuActionEntry,
   type MatchOptionsMenuActionId,
   type MatchOptionsMenuContext,
   type MatchOptionsMenuEntry,
@@ -117,6 +119,8 @@ interface GameHUDProps {
   driveTask?: string | undefined;
   saveSlot?: MatchSaveRepository | undefined;
 }
+
+const FULL_SCREEN: MatchOptionsMenuActionEntry = { id: "full-screen", label: "Full screen" };
 
 function driveMenu(context: MatchOptionsMenuContext, task?: string): MatchOptionsMenuEntry[] {
   if (!task) return computeMatchOptionsMenu(context);
@@ -273,7 +277,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             matchOver: turnData.phase === GamePhase.GAME_OVER,
           };
 
+  const offerFullscreen = useFullscreenOffer();
   const menuEntries: MatchOptionsMenuEntry[] = [
+    ...(offerFullscreen ? [FULL_SCREEN] : []),
     ...driveMenu(menuContext, driveTask),
     { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
@@ -308,6 +314,9 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     reconnect: () => onlineMenu?.onReconnect(),
     "respond-end-match": () => {},
     "connection-status": () => {},
+    "full-screen": () => {
+      void goFullscreen();
+    },
   };
 
   const handleMenuSelect = (id: MatchOptionsMenuActionId) => {

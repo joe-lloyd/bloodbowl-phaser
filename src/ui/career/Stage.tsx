@@ -3,6 +3,7 @@ import { expression, facesLeft, heroLook } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { CareerMotion } from "../components/common/GameUpdates";
+import { goFullscreen, useFullscreenOffer } from "../components/hud/fullscreen";
 import { SoundLevels } from "../components/hud/SoundToggle";
 import { appSound } from "../sound/SoundManager";
 import { useSoundSettings } from "../sound/useSoundSettings";
@@ -16,6 +17,7 @@ const themes = ["cathedral-end", "last-orders", "iron-drive", "low-tide-larceny"
 
 export function CareerSound({ chapter }: { chapter: number }) {
   const settings = useSoundSettings();
+  const offerFullscreen = useFullscreenOffer();
   useEffect(() => {
     appSound.setScene("menu", songFor(entry(themes, chapter % themes.length)));
     return () => { appSound.setScene("silent"); };
@@ -25,6 +27,11 @@ export function CareerSound({ chapter }: { chapter: number }) {
       <WardIcon name="settings" /><span>Settings</span>
     </button>
     <div id="cw-mixer" popover="auto">
+      {offerFullscreen && (
+        <button type="button" popoverTarget="cw-mixer" popoverTargetAction="hide" onClick={() => { void goFullscreen(); }}>
+          Full screen
+        </button>
+      )}
       <CareerMotion />
       <label><input type="checkbox" checked={settings.muted}
         onChange={event => { settings.setMuted(event.target.checked); }} /> Mute sound</label>
