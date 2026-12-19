@@ -364,12 +364,12 @@ describe("action plan review fixes", () => {
       game.ctx.eventBus.emit(GameEventNames.UI_ConfirmationResult, { actionId: request.actionId, confirmed: true });
     });
     const execute = game.execute.bind(game);
-    let release = () => undefined;
-    const queued = new Promise<undefined>((resolve) => {
-      release = () => resolve(undefined);
+    let release: () => void = () => undefined;
+    const queued = new Promise<void>((resolve) => {
+      release = resolve;
     });
     game.execute = async (command) => {
-      if (command.type === "declare-action") await queued;
+      await queued;
       return execute(command);
     };
     const ogre = fixtureValue(game.ctx.teams[0].players[0]);
