@@ -1,6 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
+import { PITCH_SCENE } from "../support/pitchScene";
 
 test("Play a turn: a pushed player waits for the follow-up answer, then the blocker walks into the square once when the board refreshes first", async ({
   page,
@@ -12,8 +13,7 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
   const victim = fixtureValue(defenders.players[3]).id;
   await app.pitch.waitForCameraToSettle();
   await page.evaluate(`(() => {
-    const scene = window.game.scene.getScenes(true)
-      .find((candidate) => candidate.playerSprites);
+    const scene = ${PITCH_SCENE};
     const victim = scene.gameService.getPlayerById("${victim}");
     victim.skills = victim.skills.filter((skill) => !JSON.stringify(skill).includes("Fend"));
     scene.gameService.placeBall(0, { x: 10, y: 7 });
@@ -42,7 +42,7 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
   await app.hud.chooseBlockResult("pow");
   const columnX = (x: number) =>
     page.evaluate<number>(`
-      window.game.scene.getScenes(true).find((c) => c.playerSprites).pitch.getPixelPosition(${String(x)}, 7).x
+      ${PITCH_SCENE}.pitch.getPixelPosition(${String(x)}, 7).x
     `);
   const victimXs = () =>
     page.evaluate<number[]>("window.__victimX.map((x) => Math.round(x))");

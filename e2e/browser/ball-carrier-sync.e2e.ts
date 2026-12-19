@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
+import { PITCH_SCENE } from "../support/pitchScene";
 
 const END_ZONE = { x: 19, y: 5 };
 const SCORING_SEED = 2;
@@ -24,7 +25,7 @@ test("Play a turn: the carrier dodges, runs and rushes into the End Zone with th
   await app.pitch.waitForCameraToSettle();
   const carrierId = await app.bridge.resolveRef("team1:0");
   await page.evaluate(`(() => {
-    const scene = window.game.scene.getScenes(true).find((candidate) => candidate.playerSprites);
+    const scene = ${PITCH_SCENE};
     const carrier = scene.playerSprites.get("${carrierId}");
     window.__frames = [];
     const watch = () => {
@@ -38,7 +39,7 @@ test("Play a turn: the carrier dodges, runs and rushes into the End Zone with th
     requestAnimationFrame(watch);
   })()`);
   const goal = await page.evaluate<Point>(`
-    window.game.scene.getScenes(true).find((c) => c.playerSprites).pitch.getPixelPosition(${String(END_ZONE.x)}, ${String(END_ZONE.y)})
+    ${PITCH_SCENE}.pitch.getPixelPosition(${String(END_ZONE.x)}, ${String(END_ZONE.y)})
   `);
 
   await app.hud.declareAction("team1:0", "move");

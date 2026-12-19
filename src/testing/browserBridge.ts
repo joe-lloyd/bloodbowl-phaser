@@ -5,6 +5,8 @@ import { type EmittedEvent, type PendingDecision } from "../headless/protocol";
 import { GameConfig } from "../config/GameConfig";
 import { type Team } from "../types/Team";
 import { canvasPixelsPerScreenPixel } from "../game/presentation/screenPixels";
+import { isDrawn, type SceneState } from "../game/presentation/drawnScenes";
+import { whenScreenSettled } from "../game/presentation/screenSettled";
 
 const TEST_BRIDGE_KEY = "__bbTestBridge" as const;
 const TEST_BRIDGE_VERSION = 1;
@@ -41,6 +43,8 @@ export interface BrowserTestBridge {
   dugoutToCanvas(teamId: string): { x: number; y: number }[];
 
   cameraMoving(): boolean;
+
+  boardSettled(): Promise<void>;
 
   cameraState(): {
     zoom: number;
@@ -92,7 +96,7 @@ function ratioOf(scene: BridgeScene | undefined): number {
   return scene?.scale ? canvasPixelsPerScreenPixel(scene.scale) : 1;
 }
 
-interface BridgeScene {
+interface BridgeScene extends SceneState {
   scene: { key: string };
   scale?: { zoom: number };
   cameras?: { main?: BridgeCamera };
@@ -115,8 +119,8 @@ function phaserGame(): BridgePhaserGame | undefined {
   return (globalThis as unknown as { game?: BridgePhaserGame }).game;
 }
 
-function activeScenes(): BridgeScene[] {
-  return phaserGame()?.scene?.getScenes?.(true) ?? [];
+function drawnScenes(): BridgeScene[] {
+  return (phaserGame()?.scene?.getScenes?.(false) ?? []).filter(isDrawn);
 }
 
 let observer: HeadlessGame | null = null;
@@ -141,10 +145,10 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         activeTeamId: snapshot.activeTeamId,
       };
     },
-    scenes: () => activeScenes().map((scene) => scene.scene.key),
+    scenes: () => drawnScenes().map((scene) => scene.scene.key),
     teams: () => [cloneTeam(ctx.teams[0]), cloneTeam(ctx.teams[1])],
     squareToCanvas: (gridX, gridY) => {
-      for (const scene of activeScenes()) {
+      for (const scene of drawnScenes()) {
         const pitch = scene.getPitch?.();
         if (!pitch) continue;
         const world = pitch.getPixelPosition(gridX, gridY);
@@ -158,7 +162,7 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
       return null;
     },
     dugoutToCanvas: (teamId) => {
-      const scene = activeScenes().find((candidate) => candidate.dugouts);
+      const scene = drawnScenes().find((candidate) => candidate.dugouts);
       const cam = scene?.cameras?.main;
       const points = scene?.dugouts?.get(teamId)?.getBounds() ?? [];
       if (!cam) return points;
@@ -167,13 +171,14 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
       }));
     },
+    boardSettled: () => whenScreenSettled(ctx.eventBus),
     cameraMoving: () =>
-      activeScenes().some((scene) => {
+      drawnScenes().some((scene) => {
         const cam = scene.cameras?.main;
         return !!cam && (cam.panEffect.isRunning || cam.zoomEffect.isRunning);
       }),
     cameraState: () => {
-      const scene = activeScenes().find((candidate) => candidate.getPitch?.());
+      const scene = drawnScenes().find((candidate) => candidate.getPitch?.());
       const cam = scene?.cameras?.main;
       return cam
         ? {
@@ -188,9 +193,9 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         : null;
     },
     pitchLayers: () =>
-      activeScenes().flatMap((scene) => scene.getPitch?.()?.layerNames() ?? []),
+      drawnScenes().flatMap((scene) => scene.getPitch?.()?.layerNames() ?? []),
     pitchHighlights: () =>
-      activeScenes().flatMap(
+      drawnScenes().flatMap(
         (scene) => scene.getPitch?.()?.visibleHighlights() ?? []
       ),
     canvasSize: () => {

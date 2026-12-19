@@ -1,5 +1,6 @@
 import { throwCoin } from "./coinAnimation";
 import { throwDice } from "./diceAnimation";
+import { diceTakeOff } from "../../game/presentation/diceFlight";
 
 export type DiceKind = "d6" | "d8" | "d16" | "block";
 
@@ -58,6 +59,23 @@ function diceOf(thrown: DiceRoll | readonly DiceRoll[] | CoinToss): readonly Dic
 }
 
 export function playRoll(
+  host: HTMLElement,
+  thrown: DiceRoll | readonly DiceRoll[] | CoinToss,
+  opts: { sound: boolean }
+): DiceThrow {
+  const land = diceTakeOff();
+  const handle = throwRoll(host, thrown, opts);
+  void handle.landed.then(land, land);
+  return {
+    ...handle,
+    stop: () => {
+      land();
+      handle.stop();
+    },
+  };
+}
+
+function throwRoll(
   host: HTMLElement,
   thrown: DiceRoll | readonly DiceRoll[] | CoinToss,
   opts: { sound: boolean }
