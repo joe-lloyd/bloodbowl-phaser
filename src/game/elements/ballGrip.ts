@@ -1,6 +1,7 @@
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
+import zoatJuven from "./zoatJuvenGrip.json";
 
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
@@ -8,6 +9,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
+  zoat_juven: zoatJuven,
 };
 
 export function ballGrip(model: string, frame: string) {
