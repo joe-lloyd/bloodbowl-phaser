@@ -126,6 +126,7 @@ export async function movePlayer(
     const rush = run.preUsed + run.stepsTaken + 1 - maView.stats.MA;
     if (rush > 0) {
       showWalk(run);
+      startStep(run, step);
       const check = await rollRush(deps, { player, rush }, gameService);
       if (
         !check.success &&
@@ -144,6 +145,7 @@ export async function movePlayer(
     const marker = leavingMarker(run.currentPos, step, run.opponents);
     if (marker) {
       showWalk(run);
+      startStep(run, step);
       const dodgeCtx = dodgeDeclaredContext(run, step);
       await foldTrigger(
         "onDodgeDeclared",
@@ -341,6 +343,10 @@ function walk(run: MoveRun, presentationId?: string) {
   run.shownSteps = run.completedPath.length;
   run.shownFrom = { ...run.currentPos };
   return piece;
+}
+
+function startStep(run: MoveRun, step: Square): void {
+  run.deps.eventBus.emit(GameEventNames.PlayerStepStarted, { playerId: run.player.id, to: { ...step } });
 }
 
 function showWalk(run: MoveRun): void {

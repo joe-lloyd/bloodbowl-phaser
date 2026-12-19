@@ -61,6 +61,10 @@ export interface MatchGameEvents {
     conceded: boolean;
     penaltyFree: true;
   };
+  [GameEventNames.PlayerStepStarted]: {
+    playerId: string;
+    to: { x: number; y: number };
+  };
   [GameEventNames.PlayerMoved]: {
     playerId: string;
     from: { x: number; y: number };

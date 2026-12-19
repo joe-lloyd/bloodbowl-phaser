@@ -61,6 +61,10 @@ class StageSprite {
     return;
   }
 
+  leanToward(): Promise<void> {
+    return Promise.resolve();
+  }
+
   queueMove(): () => void {
     return moveDone;
   }

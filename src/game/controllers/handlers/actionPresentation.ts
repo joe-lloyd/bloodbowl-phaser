@@ -48,6 +48,7 @@ export class ActionPresentation {
     subscriptions.on(GameEventNames.PlayerMoved, (data) => {
       this.handlePlayerMove(data);
     });
+    subscriptions.on(GameEventNames.PlayerStepStarted, this.onStepStarted);
     subscriptions.on(GameEventNames.PlayerThrowGesture, this.onThrowGesture);
     subscriptions.on(GameEventNames.BlockDiceKept, this.onBlockDiceKept);
     subscriptions.on(GameEventNames.PlayerPushedIntoCrowd, this.onPushedIntoCrowd);
@@ -188,6 +189,18 @@ export class ActionPresentation {
       });
     return played;
   }
+
+  private readonly onStepStarted = (data: GameEventMap[typeof GameEventNames.PlayerStepStarted]) => {
+    const sprite = this.scene.playerSprites.get(data.playerId);
+    if (!sprite || prefersReducedMotion()) return;
+    const rolledBefore = this.dice.landed();
+    const moved = sprite.queueMove();
+    const toward = this.scene.pitch.getPixelPosition(data.to.x, data.to.y);
+    sprite.motion = sprite.motion
+      .then(() => rolledBefore)
+      .then(() => sprite.leanToward(toward))
+      .finally(moved);
+  };
 
   private readonly onThrowGesture = (data: GameEventMap[typeof GameEventNames.PlayerThrowGesture]) => {
       const sprite = this.scene.playerSprites.get(data.playerId);
