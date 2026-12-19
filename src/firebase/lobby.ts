@@ -25,6 +25,7 @@ import { getDb } from "./config";
 import { teamPlaysGameType } from "../game/rules/rosterLegality";
 import { friendlyRefusal } from "../game/rules/club";
 import { tournamentLock } from "./lobbyTournamentLock";
+import { fixtureSidesSplit, guestFixtureTeam } from "./lobbyFixture";
 import { type Team } from "../types/Team";
 import { type GameSnapshot } from "../headless/serialization";
 import { type RNGState } from "../services/rng/RNGService";
@@ -247,13 +248,6 @@ function fixtureFields(fixture: LobbyFixture) {
     fixtureTeams: { home: fixture.homeTeam, away: fixture.awayTeam },
     ...(fixture.reservedFor !== undefined && { reservedFor: fixture.reservedFor }),
   };
-}
-
-function guestFixtureTeam(lobby: LobbyDoc): Team | null {
-  const teams = lobby.fixtureTeams;
-  if (!teams) return null;
-  const hostTeamId = lobby.players[lobby.hostUid]?.team?.id;
-  return hostTeamId === teams.home.id ? teams.away : teams.home;
 }
 
 export async function createLobby(
@@ -534,6 +528,7 @@ export function canStart(lobby: LobbyDoc): boolean {
   );
   return (
     everyone.every((p) => p?.team && p.ready && teamFitsLobby(p.team, lobby)) &&
+    fixtureSidesSplit(lobby) &&
     seedReady(lobby)
   );
 }

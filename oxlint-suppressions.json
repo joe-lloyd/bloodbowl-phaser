@@ -4234,7 +4234,7 @@
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 6
+      "count": 4
     },
     "no-nested-ternary": {
       "count": 1
@@ -4482,7 +4482,7 @@
       "count": 1
     },
     "no-implicit-coercion": {
-      "count": 7
+      "count": 6
     },
     "react-hooks/exhaustive-deps": {
       "count": 1

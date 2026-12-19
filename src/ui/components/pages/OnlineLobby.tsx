@@ -65,6 +65,8 @@ import { isVenue, type Venue } from "../../../game/variants/pitchLayouts";
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import type { TeamValueRange } from "../../../social/teamValueRange";
 import { TeamChoice } from "./TeamChoice";
+import { FixtureSide } from "./FixtureSide";
+import { useFixtureSideFollow } from "./useFixtureSideFollow";
 import { TeamValueSetting } from "./TeamValueSetting";
 import { SignInPrompt } from "../menu/SignInGate";
 
@@ -190,6 +192,7 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
       navigate(`/online/play/${code}`);
     }
   }, [lobby?.status, code, navigate]);
+  useFixtureSideFollow(lobby, myUid);
 
   if (!user) return <PageShell><SignInPrompt purpose="match" /></PageShell>;
 
@@ -302,23 +305,31 @@ export function OnlineLobby({ mode }: { mode: Mode }) {
           )
         }
       >
-        <TeamPicker
-          me={me}
-          fixture={!!lobby.fixtureTeams}
-          myTeams={myTeams}
-          gameType={lobbyGameType(lobby)}
-          teamValue={lobby.settings.teamValue}
-          onPick={(team) => void selectTeam(lobby.code, user.uid, team)}
-        />
+        {lobby.fixtureTeams && me?.team ? (
+          <FixtureSide
+            lobby={lobby}
+            me={me}
+            myTeams={myTeams}
+            onPick={(team) => void selectTeam(lobby.code, user.uid, team)}
+          />
+        ) : (
+          <TeamPicker
+            me={me}
+            myTeams={myTeams}
+            gameType={lobbyGameType(lobby)}
+            teamValue={lobby.settings.teamValue}
+            onPick={(team) => void selectTeam(lobby.code, user.uid, team)}
+          />
+        )}
       </LobbyPlayers>
       <LobbyRules
         lobby={lobby}
         isHost={isHost}
         onChange={(settings) => void updateSettings(lobby.code, settings)}
       />
-      {isHost && !lobby.guestUid && !lobby.competitionContext ? (
-        <EmptyLibrary title="Invite a coach" description="Share the code or list the game so anyone can join.">
-          <OpenLobbyToggle lobby={lobby} uid={user.uid} />
+      {isHost && !lobby.guestUid && !lobby.reservedFor ? (
+        <EmptyLibrary title="Invite a coach" description={lobby.competitionContext ? "Share the code or invite a friend." : "Share the code or list the game so anyone can join."}>
+          {!lobby.competitionContext && <OpenLobbyToggle lobby={lobby} uid={user.uid} />}
           <InviteFriendsPanel me={user.uid} code={lobby.code} friends={friends} />
         </EmptyLibrary>
       ) : (
@@ -581,25 +592,17 @@ function LobbyPlayers({
 
 function TeamPicker({
   me,
-  fixture,
   myTeams,
   gameType,
   teamValue,
   onPick,
 }: {
   me: LobbyPlayer | undefined;
-  fixture: boolean;
   myTeams: Team[];
   gameType: GameType;
   teamValue: TeamValueRange | undefined;
   onPick: (team: Team) => void;
 }) {
-  if (fixture && me?.team)
-    return (
-      <p className="font-hud-body text-hud-base text-hud-bone">
-        Locked for this fixture
-      </p>
-    );
   if (myTeams.length === 0)
     return (
       <p className="font-hud-body text-hud-base text-hud-dim">

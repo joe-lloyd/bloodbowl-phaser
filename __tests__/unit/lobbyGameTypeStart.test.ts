@@ -42,6 +42,7 @@ import {
   canStart,
   startLobbyMatch,
 } from "../../src/firebase/lobby";
+import { fixtureTeamToTake } from "../../src/firebase/lobbyFixture";
 import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const amazon = getRosterByRosterName(RosterName.AMAZON);
@@ -106,6 +107,31 @@ describe("starting a lobby match on a game type", () => {
       expect(canStart(lobby)).toBe(starts);
     }
   );
+});
+
+describe("a competition fixture lobby", () => {
+  const home = sevensTeam("home", false);
+  const away = sevensTeam("away", false);
+  const fixtureLobby = (host: Team, guest: Team): LobbyDoc => ({
+    ...readyLobby("sevens", host, guest),
+    competitionContext: { competitionType: "tournament", competitionId: "cup", fixtureId: "semi-1" },
+    fixtureTeams: { home, away },
+  });
+
+  it.each([
+    { host: home, guest: away, starts: true },
+    { host: away, guest: home, starts: true },
+    { host: away, guest: away, starts: false },
+  ])("starts with the host on $host.name and the guest on $guest.name: $starts", ({ host, guest, starts }) => {
+    expect(canStart(fixtureLobby(host, guest))).toBe(starts);
+  });
+
+  it("hands the guest the team the host left after the host swaps sides", () => {
+    const swapped = fixtureLobby(away, away);
+
+    expect(fixtureTeamToTake(swapped, "guest")?.id).toBe(home.id);
+    expect(fixtureTeamToTake(swapped, "host")).toBeNull();
+  });
 });
 
 describe("the Start Match button", () => {
