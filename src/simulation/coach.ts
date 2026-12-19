@@ -1,5 +1,6 @@
 import { HeadlessGame } from "../headless/HeadlessGame";
 import { type GameSnapshot } from "../headless/serialization";
+import type { MoveStep } from "../headless/protocol";
 import { type DecisionPoint } from "./candidates";
 import { type CoachRng } from "./rng";
 
@@ -14,6 +15,8 @@ export interface CoachChoice {
   index: number;
 
   note?: string;
+
+  path?: MoveStep[];
 }
 
 export interface Coach {

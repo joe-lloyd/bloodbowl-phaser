@@ -11,6 +11,7 @@ import { type ActionType } from "../../types/events";
 
 import { rollLabel } from "../../game/rules/rollTargets";
 import { type Candidate } from "../candidates";
+import { routeAhead } from "./routeAhead";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { heuristicCoach } from "../coaches/heuristic";
 import {
@@ -126,6 +127,13 @@ function commandIndex(
   match: (command: HeadlessCommand) => boolean
 ): number {
   return candidates.findIndex((candidate) => match(candidate.commands[0]));
+}
+
+function stepChoice(a: Activation, candidates: readonly Candidate[]): CoachChoice | null {
+  const index = nextStep(a, candidates);
+  if (index < 0) return null;
+  const path = routeAhead(a, candidates[index]);
+  return { index, note: noteFor(a), ...(path && { path }) };
 }
 
 function nextStep(a: Activation, candidates: readonly Candidate[]): number {
@@ -386,8 +394,7 @@ function retainedStep(args: RetainedStepArgs): CoachChoice | null {
     intent: { ...intent, route },
     rolls: route.rolls,
   };
-  const index = nextStep(resumed, candidates);
-  return index < 0 ? null : { index, note: noteFor(resumed) };
+  return stepChoice(resumed, candidates);
 }
 
 interface Choosing {
@@ -605,8 +612,8 @@ function continueChoice(
   plans: readonly Activation[]
 ): CoachChoice | null {
   const plan = plans[0];
-  const index = plan ? nextStep(plan, candidates) : -1;
-  if (plan && index >= 0) return { index, note: noteFor(plan) };
+  const step = plan ? stepChoice(plan, candidates) : null;
+  if (step) return step;
   const end = candidates.findIndex((c) => c.kind === END_ACTIVATION);
   return end === -1 ? null : { index: end };
 }
@@ -670,8 +677,7 @@ function resumeAction({
   const resumed = continuations().find(
     (option) => planIdentity(option) === planIdentity(plan)
   );
-  const index = resumed ? nextStep(resumed, candidates) : -1;
-  return index < 0 || !resumed ? null : { index, note: noteFor(resumed) };
+  return resumed ? stepChoice(resumed, candidates) : null;
 }
 
 interface ActiveChoiceArgs extends PlanChoiceArgs {
