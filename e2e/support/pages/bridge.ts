@@ -40,8 +40,8 @@ export class GameBridge {
     );
   }
 
-  boardSettled(): Promise<void> {
-    return this.page.evaluate<void>(`globalThis.${BRIDGE_KEY}.boardSettled()`);
+  async boardSettled(): Promise<void> {
+    await this.page.evaluate(`globalThis.${BRIDGE_KEY}.boardSettled()`);
   }
 
   phase(): Promise<{
