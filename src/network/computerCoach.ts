@@ -9,6 +9,7 @@ import { HeadlessGame } from "../headless/HeadlessGame";
 import {
   type CommandResponse,
   type HeadlessCommand,
+  type MoveStep,
 } from "../headless/protocol";
 import { type GameSnapshot } from "../headless/serialization";
 import { type IEventBus } from "../services/EventBus";
@@ -23,6 +24,14 @@ import { decisionOwner, gateContextOf } from "./OwnershipGate";
 import { pairIds } from "../game/seating";
 
 const DECLARE_ACTION = "declare-action";
+
+interface Chosen {
+  candidate: Candidate;
+  route: MoveStep[] | undefined;
+}
+
+const alongRoute = (command: HeadlessCommand, route: MoveStep[] | undefined): HeadlessCommand =>
+  command.type === "move" && route ? { ...command, path: route } : command;
 
 const candidateKey = ({ commands }: Candidate) => JSON.stringify(commands);
 const END_ACTIVATION = "end-activation";
@@ -205,7 +214,7 @@ class ComputerCoach {
     return result.ok;
   }
 
-  private async choose(): Promise<Candidate | null> {
+  private async choose(): Promise<Chosen | null> {
     const { game, computerTeamId } = this.options;
     const snapshot = game.snapshot();
     const seating = game.ctx.gameService.getSeating();
@@ -215,10 +224,10 @@ class ComputerCoach {
     const candidates = point.candidates.filter((option) => !this.refused.has(candidateKey(option)));
     const [first] = candidates;
     if (!first) return null;
-    const { index, note } = await this.coach.choose({ game, snapshot, point: { ...point, candidates }, rng: this.rng });
+    const { index, note, path } = await this.coach.choose({ game, snapshot, point: { ...point, candidates }, rng: this.rng });
     const candidate = candidates[index] ?? first;
     logChoice(snapshot, candidate.label, note);
-    return candidate;
+    return { candidate, route: candidates[index] ? path : undefined };
   }
 
   private async think(): Promise<boolean> {
@@ -230,8 +239,8 @@ class ComputerCoach {
       const pregameActed = await this.thinkPregame();
       if (pregameActed !== null) return pregameActed;
       const still = this.stillSince();
-      const candidate = await this.choose();
-      return candidate ? await this.execute(candidate, still) : false;
+      const chosen = await this.choose();
+      return chosen ? await this.execute(chosen, still) : false;
     } catch (error) {
       console.error("[Computer] coach failed:", error);
       return false;
@@ -240,14 +249,15 @@ class ComputerCoach {
     }
   }
 
-  private async execute(candidate: Candidate, stillSince: Promise<number>): Promise<boolean> {
+  private async execute({ candidate, route }: Chosen, stillSince: Promise<number>): Promise<boolean> {
     let still = stillSince;
     for (const command of candidate.commands) {
       await whenWatched();
       await this.beat(pause(command), await still);
       if (!this.mayAct()) return false;
-      this.showIntent(command);
-      const response = await this.options.run(command);
+      const routed = alongRoute(command, route);
+      this.showIntent(routed);
+      const response = await this.runRouted(routed, command);
       if (!response.ok) {
         console.warn(`[Computer] ${command.type} refused: ${String(response.reason)}`);
         this.refused.add(candidateKey(candidate));
@@ -258,6 +268,11 @@ class ComputerCoach {
       still = this.stillSince();
     }
     return true;
+  }
+
+  private async runRouted(routed: HeadlessCommand, command: HeadlessCommand): Promise<CommandResponse> {
+    const response = await this.options.run(routed);
+    return response.ok || routed === command ? response : this.options.run(command);
   }
 
   private moveResolved(command: HeadlessCommand): void {
