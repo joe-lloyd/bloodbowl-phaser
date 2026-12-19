@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { hidesBarsInMatches } from "../../../boundary/pwa";
 
 export async function goFullscreen(): Promise<void> {
@@ -40,4 +40,19 @@ export function useMatchFullscreen(): void {
       if (document.fullscreenElement) void leaveFullscreen();
     };
   }, []);
+}
+
+function watchFullscreen(onChange: () => void): () => void {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => {
+    document.removeEventListener("fullscreenchange", onChange);
+  };
+}
+
+function barsShowingInMatch(): boolean {
+  return hidesBarsInMatches() && !document.fullscreenElement;
+}
+
+export function useFullscreenOffer(): boolean {
+  return useSyncExternalStore(watchFullscreen, barsShowingInMatch, () => false);
 }

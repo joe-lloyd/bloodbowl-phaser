@@ -48,6 +48,7 @@ import { HUDLayout } from "./HUDLayout";
 import { KickAimHint, MovePlanBar, PhoneNotice } from "./MovePlanBar";
 import { ActionPlanCard } from "./ActionPlanCard";
 import { FullscreenButton } from "./FullscreenButton";
+import { goFullscreen, useFullscreenOffer } from "./fullscreen";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { DiceTray } from "./DiceTray";
@@ -67,6 +68,7 @@ import { KickoffEventOverlay } from "./KickoffEventOverlay";
 import { MatchOptionsMenu } from "./MatchOptionsMenu";
 import {
   computeMatchOptionsMenu,
+  type MatchOptionsMenuActionEntry,
   type MatchOptionsMenuActionId,
   type MatchOptionsMenuContext,
   type MatchOptionsMenuEntry,
@@ -116,6 +118,17 @@ interface GameHUDProps {
 
   driveTask?: string | undefined;
   saveSlot?: MatchSaveRepository | undefined;
+}
+
+const FULL_SCREEN: MatchOptionsMenuActionEntry = { id: "full-screen", label: "Full screen" };
+
+function OptionsMenu({ entries, ...menu }: React.ComponentProps<typeof MatchOptionsMenu>) {
+  const offered = useFullscreenOffer();
+  return <MatchOptionsMenu {...menu} entries={offered ? [FULL_SCREEN, ...entries] : entries} />;
+}
+
+function enterFullScreen(): void {
+  void goFullscreen();
 }
 
 function driveMenu(context: MatchOptionsMenuContext, task?: string): MatchOptionsMenuEntry[] {
@@ -308,6 +321,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     reconnect: () => onlineMenu?.onReconnect(),
     "respond-end-match": () => {},
     "connection-status": () => {},
+    "full-screen": enterFullScreen,
   };
 
   const handleMenuSelect = (id: MatchOptionsMenuActionId) => {
@@ -427,7 +441,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
               data-hud-panels=""
             >
               <div className="pointer-events-auto flex gap-2">
-                <MatchOptionsMenu
+                <OptionsMenu
                   compact
                   entries={menuEntries}
                   onSelect={handleMenuSelect}
@@ -496,7 +510,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
       topRight={
         <>
           <div className="pointer-events-auto">
-            <MatchOptionsMenu
+            <OptionsMenu
               entries={menuEntries}
               onSelect={handleMenuSelect}
             />
