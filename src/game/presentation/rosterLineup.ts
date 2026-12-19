@@ -65,6 +65,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Giant Spider",
     "Hobgoblin",
     "Treemen",
+    "Zoat",
   ].includes(name);
   const positions = secret ? SECRET_POSITION_MODELS[name] : POSITIONS[name];
   if (!positions) return null;
