@@ -205,6 +205,12 @@ follows. Your browser records the result and keeps both teams' SPP, injuries
 and winnings. Your friend's browser keeps no copy of your teams. It returns
 them to the competition page.
 
+After a game, the competition page on your friend's browser shows **Waiting
+for** your name **to open the next game**. When you press **Host online** on
+another fixture in that competition, your friend is invited and their browser
+joins the lobby without a click. This needs you to be friends in the app.
+**Stop waiting** turns it off.
+
 For a relaxed friendly, the host can set **Match settings → Turn timer →
 No time limit** in the lobby before starting. This applies to both coaches:
 there is no countdown, automatic end of turn or time limit on decisions.

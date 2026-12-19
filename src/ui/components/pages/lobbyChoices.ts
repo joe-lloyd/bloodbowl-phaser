@@ -10,6 +10,8 @@ import {
 } from "../../../firebase/lobby";
 import type { GameType } from "../../../game/variants/gameTypes";
 import type { Venue } from "../../../game/variants/pitchLayouts";
+import { sendMatchInvite } from "../../../firebase/invites";
+import { fixturePartner } from "../../../social/fixturePartner";
 import type { HostedFixture } from "../competition/useFixtureLaunch";
 
 export interface LobbyPitch {
@@ -74,5 +76,13 @@ export function unlistWhenHostLeaves(lobby: LobbyDoc, uid: string): void {
   if (lobby.hostUid !== uid || lobby.listed !== true) return;
   setLobbyListed(lobby, false).catch((error: unknown) => {
     console.warn("[open lobby] could not unlist the lobby on leave", error);
+  });
+}
+
+export async function invitePartner(code: string, uid: string, fixture: HostedFixture): Promise<void> {
+  const partner = fixturePartner(uid, fixture.context.competitionId);
+  if (!partner || fixture.reservedFor) return;
+  await sendMatchInvite({ fromUid: uid, toUid: partner.uid, code }).catch((error: unknown) => {
+    console.warn("[lobby] could not invite the coach from the last game", error);
   });
 }
