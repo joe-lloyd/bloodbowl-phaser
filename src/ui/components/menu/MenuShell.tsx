@@ -5,7 +5,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
-import { CoachAvatar, MenuNav } from "./MenuNav";
+import { CoachMenu, MenuNav } from "./MenuNav";
 import { type MenuSection, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
 import { SignInGate } from "./SignInGate";
@@ -45,21 +45,17 @@ function TopBar({
       <div className="mn-top-right">
         {section !== "music" && <SettingsMenu />}
         {live && <LivePill match={live} />}
-        <Link
-          className="mn-top-coach"
-          to="/coach"
-          aria-label={coachName ? "Coach profile" : "Sign in"}
-          aria-current={section === "coach" ? "page" : undefined}
-        >
-          {coachName ? (
-            <>
-              <CoachAvatar name={coachName} />
-              <span className="mn-coach-name">{coachName}</span>
-            </>
-          ) : (
+        {uid && coachName ? (
+          <CoachMenu uid={uid} name={coachName} current={section === "coach"} />
+        ) : (
+          <Link
+            className="mn-top-coach"
+            to="/coach"
+            aria-current={section === "coach" ? "page" : undefined}
+          >
             <span className="mn-signin">Sign in</span>
-          )}
-        </Link>
+          </Link>
+        )}
       </div>
     </header>
   );
