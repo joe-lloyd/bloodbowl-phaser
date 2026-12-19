@@ -62,6 +62,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Dwarf Runner (karak Eight Peaks)",
     "Elemental - Air",
     "Giant",
+    "Giant Spider",
     "Hobgoblin",
   ].includes(name);
   const positions = secret ? SECRET_POSITION_MODELS[name] : POSITIONS[name];
