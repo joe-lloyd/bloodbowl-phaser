@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { describe, expect, it, vi } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { HeadlessCommand } from "../../src/headless/protocol";
@@ -34,7 +35,7 @@ describe("the computer coach moves a whole planned route at once", () => {
       game,
       eventBus: game.ctx.eventBus,
       computerTeamId: team.id,
-      mayAct: () => !scored && game.ctx.gameService.getActiveTeamId() === team.id,
+      mayAct: () => !scored,
       run: (command) => {
         sent.push(command);
         return game.execute(command);
@@ -51,9 +52,10 @@ describe("the computer coach moves a whole planned route at once", () => {
 
     const moves = sent.filter((command) => command.type === "move");
     expect(moves).toHaveLength(1);
-    expect(moves[0]).toMatchObject({ playerId: carrier.id, path: expect.any(Array) as unknown });
-    const path = moves[0]?.type === "move" ? moves[0].path : [];
-    expect(path).toHaveLength(5);
-    expect(path.at(-1)?.x).toBe(19);
+    const move = z
+      .object({ playerId: z.string(), path: z.array(z.object({ x: z.number() })) })
+      .parse(moves[0]);
+    expect(move.playerId).toBe(carrier.id);
+    expect(move.path.map(({ x }) => x)).toEqual([15, 16, 17, 18, 19]);
   });
 });

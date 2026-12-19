@@ -5,13 +5,19 @@ import type { Activation } from "./activations";
 
 const nextTo = (a: MoveStep, b: MoveStep) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
 
-export function routeAhead({ intent }: Activation, step: Candidate | undefined): MoveStep[] | undefined {
+function oneSquareMove(step: Candidate | undefined): MoveStep | undefined {
   const command = step?.commands[0];
+  if (command?.type !== "move" || command.path.length !== 1) return undefined;
+  return command.path[0];
+}
+
+export function routeAhead({ intent }: Activation, step: Candidate | undefined): MoveStep[] | undefined {
+  const first = oneSquareMove(step);
   const route = "route" in intent ? intent.route : null;
-  if (command?.type !== "move" || !route || command.path.length !== 1) return undefined;
-  const path = [...command.path];
+  if (!first || !route) return undefined;
+  const path = [first];
   for (const square of route.path.slice(1)) {
-    const from = path[path.length - 1];
+    const from = path.at(-1);
     if (!from || !nextTo(from, square) || barricadeBetween(from, square)) break;
     path.push({ x: square.x, y: square.y });
   }
