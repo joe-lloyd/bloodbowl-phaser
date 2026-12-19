@@ -195,12 +195,15 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     return this.heldFrame ?? this.proneFrame ?? frameName(this.anim, this.facing, index);
   }
 
-  private tick = (time: number): void => {
+  private clock = 0;
+
+  private tick = (_time: number, delta: number): void => {
+    this.clock += delta;
     if (this.layers.length === 0 || !this.visible) return;
     const count = modelArt(this.model).animations[this.anim];
     const once = ONE_SHOT.has(this.anim);
     const step = Math.floor(
-      ((time - this.animStart + (once ? 0 : this.phase)) / 1000) *
+      ((this.clock - this.animStart + (once ? 0 : this.phase)) / 1000) *
         this.fps(this.anim)
     );
     let index = step % count;
@@ -236,7 +239,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     if (this.anim === anim && !fromStart) return;
     this.proneFrame = null;
     this.anim = anim;
-    this.animStart = this.scene.time.now;
+    this.animStart = this.clock;
     if (anim === "fall" && !fromStart) {
       this.animStart -= 10_000;
     }
@@ -514,7 +517,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
       return this.animateMovement(path.slice(1));
     }
     if (path.length === 0) return;
-    this.play("run");
+    this.play("run", false);
     return new Promise((resolve) => {
       let from = { x: this.x, y: this.y };
       const tweens = path.map((step) => {
@@ -535,7 +538,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
         targets: this,
         tweens,
         onComplete: () => {
-          if (!this.isDown()) this.play("idle");
+          if (!this.isDown() && this.queuedMoves <= 1) this.play("idle");
           resolve();
         },
       });

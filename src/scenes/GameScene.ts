@@ -53,6 +53,7 @@ import * as board from "./boardSprites";
 import { subscribeBoardEvents, subscribeTurnMarkers } from "./boardEvents";
 import { subscribeSkillCallouts } from "./skillCallouts";
 import { subscribeBallFlights } from "./ballFlights";
+import { subscribeFreezeTime } from "./freezeTime";
 import { wirePointerInput, wireTouchInput } from "./boardInput";
 import {
   applyPitchRepositioning,
@@ -311,6 +312,7 @@ export class GameScene extends Phaser.Scene {
     subscribeWallHits(this);
     subscribeSkillCallouts(this);
     subscribeBallFlights(this);
+    subscribeFreezeTime(this);
     followMatchWithCamera(this);
     this.eventBus.emit(GameEventNames.UI_LoadProgress, { progress: 1 });
     this.eventBus.emit(GameEventNames.UI_PitchReady, {

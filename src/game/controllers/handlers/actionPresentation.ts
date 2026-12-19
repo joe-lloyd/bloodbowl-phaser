@@ -153,8 +153,9 @@ export class ActionPresentation {
     const pixelPath = this.pixelPath(data, barged);
     const shoved = this.shove(data, sprite, played);
     const moved = sprite.queueMove();
+    const rolledBefore = data.pushed ? null : this.dice.landed();
     sprite.motion = sprite.motion
-      .then(() => (barged ? undefined : this.dice.landed()))
+      .then(() => (barged ? undefined : (rolledBefore ?? this.dice.landed())))
       .then(() => played)
       .then(() => shoved)
       .then(async (stagger) => {

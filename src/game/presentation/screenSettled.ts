@@ -16,6 +16,10 @@ export function drawsFor(
   };
 }
 
+export function boardDrawn(eventBus: IEventBus): Promise<unknown> {
+  return boards.get(rootEventBus(eventBus))?.() ?? Promise.resolve();
+}
+
 const MAX_WAIT_MS = 10_000;
 
 const macrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
