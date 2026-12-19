@@ -12,8 +12,10 @@ const screen = vi.hoisted(() => {
   const changed = () => document.dispatchEvent(new Event("fullscreenchange"));
   vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: true }));
   Object.defineProperty(navigator, "userAgent", { configurable: true, get: () => "Mozilla/5.0 (Linux; Android 14)" });
-  Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => true });
-  Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => state.element });
+  Object.defineProperties(document, {
+    fullscreenEnabled: { configurable: true, get: () => true },
+    fullscreenElement: { configurable: true, get: () => state.element },
+  });
   document.documentElement.requestFullscreen = () => {
     state.requests++;
     if (!state.tapping) return Promise.reject(new TypeError("Permissions check failed"));
@@ -46,9 +48,9 @@ function Match() {
 }
 
 describe("match full screen on an installed Android app", () => {
-  it("enters on the first tap after a reload and leaves the bars alone once the player swipes them back", async () => {
+  it("enters on the first tap after a reload and leaves the bars alone once the player swipes them back", () => {
     const root = createRoot(document.createElement("div"));
-    await act(async () => {
+    act(() => {
       root.render(<Match />);
     });
     expect(screen.state.element).toBeNull();
