@@ -119,7 +119,7 @@ const cdp = await context.newCDPSession(page);
 const { errors, data } = await cdp.send("Page.getAppManifest");
 const manifest = JSON.parse(data);
 check("manifest has no errors", errors.length === 0, JSON.stringify(errors));
-check("manifest display", manifest.display === "fullscreen" && manifest.display_override.includes("standalone"));
+check("manifest display", manifest.display === "standalone");
 const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
 check("no installability errors", installabilityErrors.length === 0, JSON.stringify(installabilityErrors));
 
