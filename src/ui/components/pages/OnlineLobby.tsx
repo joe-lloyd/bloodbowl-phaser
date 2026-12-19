@@ -48,6 +48,7 @@ import { OpenLobbyToggle } from "../social/OpenLobbyToggle";
 import type { HostedFixture } from "../competition/useFixtureLaunch";
 import {
   currentLobby,
+  invitePartner,
   type LobbyPitch,
   setLobbyPitch,
   vacateWhenGuestLeaves,
@@ -96,7 +97,10 @@ async function openLobby(
 ): Promise<string> {
   const coachName = await resolveCoachName(uid);
   const created = await createLobby(uid, coachName, fixture);
-  if (fixture) await inviteOpponent(created.code, uid, fixture);
+  if (fixture) {
+    await inviteOpponent(created.code, uid, fixture);
+    await invitePartner(created.code, uid, fixture);
+  }
   return created.code;
 }
 

@@ -23,6 +23,7 @@ import {
   type OnlineMatch,
 } from "../../network/OnlineMatch";
 import { type OnlineMatchMenuProps } from "../components/hud/GameHUD";
+import { rememberFixturePartner } from "../../social/fixturePartner";
 import { GameEventNames } from "../../types/events";
 import {
   DialogActions,
@@ -71,6 +72,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
           throw new Error("This match has not started (or is over).");
         if (cancelled) return;
         setLobby(loaded);
+        rememberFixturePartner(loaded, user.uid);
 
         const seed = await seedFor(loaded);
         if (cancelled) return;

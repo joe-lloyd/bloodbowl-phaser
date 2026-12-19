@@ -12,6 +12,7 @@ import { useFixtureHandlers } from "../competition/useFixtureHandlers";
 import { EntrantsList } from "../competition/EntrantsList";
 import { TournamentPage } from "./TournamentPage";
 import { RoundStatus } from "../competition/RoundStatus";
+import { NextGameWait } from "../competition/NextGameWait";
 import {
   SimulatedResults,
   SimulateRoundTools,
@@ -52,7 +53,12 @@ function Season({ competition, setCompetition, setError, uid, error }: Competiti
       onError={setError}
     />
   );
-  const status = <RoundStatus competition={competition} now={now} />;
+  const status = (
+    <>
+      <NextGameWait competition={competition} uid={uid} now={now} onError={setError} />
+      <RoundStatus competition={competition} now={now} />
+    </>
+  );
   const results = <SimulatedResults results={fixtures.simulation.simulated} />;
   const rounds = (
     <CompetitionRounds competition={competition} handlers={fixtures.handlers} nextRoundTools={simulateTools} />
