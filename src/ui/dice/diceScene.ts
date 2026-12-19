@@ -1,5 +1,6 @@
 import { throwCoin } from "./coinAnimation";
 import { throwDice } from "./diceAnimation";
+import { diceTakeOff } from "../../game/presentation/diceFlight";
 
 export type DiceKind = "d6" | "d8" | "d16" | "block";
 
@@ -69,6 +70,7 @@ export function playRoll(
   let control: Control | null = null;
   let stopped = false;
   let hurried = false;
+  const land = diceTakeOff();
   const landed = shared.lane.then(() => {
     if (stopped) return toss ? [toss.side] : rolls.flatMap((roll) => roll.values);
     const hooks = {
@@ -95,6 +97,7 @@ export function playRoll(
         });
   });
   shared.lane = landed.catch(() => undefined);
+  void landed.then(land, land);
   return {
     landed,
     onPick: (listener) => {
@@ -105,6 +108,7 @@ export function playRoll(
       control?.mark(index);
     },
     stop: () => {
+      land();
       stopped = true;
       control?.stop();
       if (shared.showing === control) shared.showing = null;
