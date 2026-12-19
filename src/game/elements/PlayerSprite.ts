@@ -435,8 +435,14 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public hand(rest: HandOffset): HandOffset {
-    const at = ballGrip(this.model, this.shownFrame) ?? rest;
-    return { x: at.x + this.figure.x, y: at.y + this.figure.y };
+    const grip = ballGrip(this.model, this.shownFrame);
+    const { x, y, rotation, scaleX, scaleY } = this.figure;
+    if (!grip) return { x: rest.x + x, y: rest.y + y };
+    const gx = grip.x * scaleX;
+    const gy = grip.y * scaleY;
+    const cos = Math.cos(rotation);
+    const sin = Math.sin(rotation);
+    return { x: gx * cos - gy * sin + x, y: gx * sin + gy * cos + y };
   }
 
   public passRelease(): number | undefined {
