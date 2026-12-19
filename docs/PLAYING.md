@@ -177,9 +177,10 @@ You can enter one of your own teams or only organize it.
 
 Other coaches find it under **Open for sign-up** on the Leagues or Tournaments
 page, through a link from **Copy link**, or from an invite you send a friend.
-Each coach enters one team that is legal for the competition's rules, and can
-leave again until it starts. When you press **Start**, computer teams fill any
-empty places and the fixtures are drawn.
+Each coach enters one or more teams that are legal for the competition's
+rules, one at a time, and can take each one out again with **Leave** until it
+starts. When you press **Start**, computer teams fill any empty places and the
+fixtures are drawn.
 
 Rounds open one at a time. Each round has a deadline set by the pace, and the
 next round opens as soon as every game in the current one is played. **Host
@@ -210,6 +211,11 @@ for** your name **to open the next game**. When you press **Host online** on
 another fixture in that competition, your friend is invited and their browser
 joins the lobby without a click. This needs you to be friends in the app.
 **Stop waiting** turns it off.
+
+For your friend to bring their own teams, use **Online sign-ups** instead. For
+example, open four places and each enter two teams. When both teams in a
+fixture belong to one coach, that coach hosts it and the other coach takes the
+other team, as above.
 
 For a relaxed friendly, the host can set **Match settings → Turn timer →
 No time limit** in the lobby before starting. This applies to both coaches:
