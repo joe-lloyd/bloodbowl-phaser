@@ -1,31 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { startPlay } from "../../../game/presentation/labTurns";
 import { GameEventNames } from "../../../types/events";
 import { diceTakeOff, pitchStopped } from "../../../game/presentation/diceFlight";
 import { SandboxOverlay } from "./SandboxOverlay";
 import { SoundToggle } from "./SoundToggle";
-import { labSettings, pauseChoices, pausePlays } from "../../../game/presentation/pauseLab";
+import { labSettings, pauseChoices, pausePlays, playKey } from "../../../game/presentation/pauseLab";
 import { pitchSpeed, watchPitchSpeed } from "../../../game/presentation/pitchSpeed";
 import { useEventBus } from "../../hooks/useEventBus";
 import { HudButton, Panel, PanelHeader } from "../componentWarehouse/HudKit";
 
 type Lab = NonNullable<ReturnType<typeof labSettings>>;
-
-function startPlay(block: boolean): boolean {
-  const game = ServiceContainer.getInstance().gameService;
-  if (block) {
-    const attacker = game.getPlayerAt(11, 7);
-    const defender = game.getPlayerAt(10, 7);
-    if (!attacker || !defender || !game.declareAction({ playerId: attacker.id, action: "block" })) return false;
-    game.previewBlock(attacker.id, defender.id);
-    return true;
-  }
-  const passer = game.getPlayerAt(4, 5);
-  if (!passer || !game.declareAction({ playerId: passer.id, action: "pass" })) return false;
-  void game.throwBall({ passerId: passer.id, targetX: 10, targetY: 5, hailMary: false });
-  return true;
-}
 
 function SpeedTrack() {
   const ball = useRef<HTMLDivElement>(null);
@@ -87,14 +72,17 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
     await pitchStopped();
     setTimeout(release, 1000);
   };
-  const block = lab.play.scenarioId === "block-injury-casualty";
+  const begin = () => {
+    setStarted(true);
+    void startPlay(eventBus, lab.play).then(setStarted);
+  };
   useEventBus(eventBus, GameEventNames.ScenarioLoaded, () => { setReady(true); });
-  const switchPlay = (seed: string) => {
-    const play = pausePlays.find((option) => String(option.seed) === seed);
+  const switchPlay = (key: string) => {
+    const play = pausePlays.find((option) => playKey(option) === key);
     if (!play) return;
     const url = new URL(location.href);
     url.searchParams.set("scenario", play.scenarioId);
-    url.searchParams.set("seed", seed);
+    url.searchParams.set("seed", String(play.seed));
     history.replaceState(history.state, "", url);
     eventBus.emit(GameEventNames.UI_LoadScenario, play);
   };
@@ -106,18 +94,15 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
         <Slowdown initial={lab.duration} />
         <HudButton size="sm" disabled={!ready || speed !== 1}
           onClick={() => { void testStop(); }}>Test stop</HudButton>
-        <select disabled={!ready} aria-label="Play" className="hud-field hud-field-sm" value={lab.play.seed}
+        <select disabled={!ready} aria-label="Play" className="hud-field hud-field-sm" value={playKey(lab.play)}
           onChange={(e) => { switchPlay(e.target.value); }}>
-          {pausePlays.map((play) => <option key={play.seed} value={play.seed}>{play.title}</option>)}
+          {pausePlays.map((play) => <option key={playKey(play)} value={playKey(play)}>{play.title}</option>)}
         </select>
-        <p className="text-hud-sm text-hud-bone">
-          {block ? "Roll the dice, choose POW, push left and follow up. League rules add the casualty die."
-            : "Choose the defender for the interception. Decline any re-rolls."}
-        </p>
+        <p className="text-hud-sm text-hud-bone">{lab.play.hint}</p>
         <div className="flex gap-2">
           <HudButton size="sm" className="flex-1" variant="primary" disabled={!ready || started || speed !== 1}
-            onClick={() => { setStarted(startPlay(block)); }}>{block ? "Start block" : "Throw pass"}</HudButton>
-          <HudButton size="sm" disabled={!ready} onClick={() => { switchPlay(String(lab.play.seed)); }}>Reset</HudButton>
+            onClick={begin}>{lab.play.button}</HudButton>
+          <HudButton size="sm" disabled={!ready} onClick={() => { switchPlay(playKey(lab.play)); }}>Reset</HudButton>
         </div>
         <details className="text-hud-sm text-hud-bone">
           <summary className="cursor-pointer text-hud-gold">Sound</summary>

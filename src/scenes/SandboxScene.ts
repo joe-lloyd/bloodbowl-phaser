@@ -1,3 +1,4 @@
+import { labTurn } from "../game/presentation/labTurns";
 import { labSettings } from "../game/presentation/pauseLab";
 import { SkillType } from "../types/Skills";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
@@ -43,12 +44,14 @@ function findSandboxScenario(
   scenarioId: string,
   outcomeId: string | undefined
 ): SandboxScenario | undefined {
+  const lab = labSettings();
+  const turn = lab && labTurn(lab.play);
+  if (turn?.id === scenarioId) return { scenario: turn };
   const scenario = SCENARIOS.find((s) => s.id === scenarioId);
   if (scenario) return { scenario };
   const scenarioCase = findScenarioCase(SCENARIO_CASES, scenarioId);
   if (scenarioCase) return scenarioFromCase(scenarioCase, outcomeId);
   const found = scenarioFromConfig(scenarioId, outcomeId);
-  const lab = labSettings();
   if (found && lab) found.scenario.name = lab.play.title;
   return found;
 }
@@ -381,14 +384,16 @@ export class SandboxScene extends GameScene {
 
   private preparePauseLab(scenarioId: string): void {
     if (!labSettings()) return;
-    if (scenarioId === "block-injury-casualty") {
+    if (scenarioId === "block-injury-casualty" || scenarioId === "lab-blitz") {
       this.gameService.getState().competition = true;
       this.team1.advancementMode = "advanced-league";
       const defender = this.gameService.getPlayerAt(10, 7);
       if (defender) defender.skills = defender.skills.filter((skill) => skill.type !== SkillType.FEND);
-      this.cameraController.fitSquares([{ x: 8, y: 7 }, { x: 12, y: 7 }], 1);
+      const start = scenarioId === "lab-blitz" ? { x: 14, y: 4 } : { x: 12, y: 7 };
+      this.cameraController.fitSquares([{ x: 8, y: 7 }, start], 1);
     } else {
-      this.cameraController.fitSquares([{ x: 4, y: 5 }, { x: 10, y: 5 }], 1);
+      const start = scenarioId === "lab-pass" ? { x: 2, y: 2 } : { x: 4, y: 5 };
+      this.cameraController.fitSquares([start, { x: 10, y: 5 }], 1);
     }
   }
 
