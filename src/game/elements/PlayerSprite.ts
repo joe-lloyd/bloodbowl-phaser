@@ -53,6 +53,7 @@ const PASS_GRIP_MODELS = new Set([
   "lahmian_guard",
   "lahmian_retainer",
   "lahmian_vampire",
+  "von_carstein_thrall", "von_carstein_vampire",
   "werewolf_lineman",
   "werewolf_raker",
 ]);
