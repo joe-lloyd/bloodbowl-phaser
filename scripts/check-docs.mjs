@@ -81,6 +81,62 @@ for (const file of tracked.filter((entry) =>
     failures.push(`${file}: runtime import depends on private references`);
   }
 }
+/** Rule IDs whose checklist status starts with missing, differs or check. */
+function checklistGaps() {
+  const gaps = new Set();
+  const tokens = marked.lexer(
+    readFileSync(path.join(root, "docs/SEVENS_RULES.md"), "utf8")
+  );
+  for (const table of tokens.filter((token) => token.type === "table")) {
+    const columns = table.header.map((cell) => cell.text);
+    const id = columns.indexOf("ID");
+    const status = columns.indexOf("Status");
+    if (id === -1 || status === -1) continue;
+    for (const row of table.rows) {
+      if (/^(missing|differs|check)\b/i.test(row[status].text))
+        gaps.add(row[id].text);
+    }
+  }
+  return gaps;
+}
+
+/** Rule IDs that open the bullets of STATUS.md's gap list. */
+function statusGaps() {
+  const tokens = marked.lexer(
+    readFileSync(path.join(root, "docs/STATUS.md"), "utf8")
+  );
+  const start = tokens.findIndex(
+    (token) =>
+      token.type === "heading" && token.text === "Rules and progression gaps"
+  );
+  const end = tokens.findIndex(
+    (token, index) => index > start && token.type === "heading"
+  );
+  const items = tokens
+    .slice(start, end)
+    .filter((token) => token.type === "list")
+    .flatMap((list) => list.items);
+  return new Set(
+    items.map(
+      (item) => /^\*\*([A-Z]+\d+)\*\*/.exec(item.text)?.[1] ?? item.text
+    )
+  );
+}
+
+const checklist = checklistGaps();
+const listed = statusGaps();
+for (const id of checklist) {
+  if (!listed.has(id))
+    failures.push(
+      `docs/STATUS.md: gap list is missing ${id} from SEVENS_RULES.md`
+    );
+}
+for (const id of listed) {
+  if (!checklist.has(id))
+    failures.push(
+      `docs/STATUS.md: gap "${id}" is not missing, differs or check in SEVENS_RULES.md`
+    );
+}
 if (failures.length) {
   console.error(failures.join("\n"));
   process.exitCode = 1;
