@@ -171,7 +171,7 @@ export class InjuryOperation extends InjuryPartiesOperation {
     );
 
     ctx.result = this.overridden(ctx.result);
-    this.report(gameService, eventBus, player, ctx.result);
+    this.report(context, player, ctx);
     switch (ctx.result) {
       case InjuryResult.STUNNED:
         eventBus.emit(GameEventNames.UI_Notification, "STUNNED!");
@@ -223,14 +223,14 @@ export class InjuryOperation extends InjuryPartiesOperation {
   }
 
   private report(
-    gameService: IGameService,
-    eventBus: FlowContext["eventBus"],
+    { gameService, eventBus }: FlowContext,
     player: Player,
-    result: InjuryResult
+    { result, casualty }: ResolvedInjury
   ): void {
     eventBus.emit(GameEventNames.InjuryRolled, {
       playerId: player.id,
       result: reportedInjury(gameService, player.id, result),
+      ...(casualty && { casualtyRoll: true }),
       rollType: `Injury Roll (${player.playerName})`,
       diceTeamId: player.teamId,
       ...(this.opts.causedById !== undefined && { causerId: this.opts.causedById }),

@@ -85,6 +85,7 @@ function armourText(
 }
 
 function injuryText(name: string, injury: InjuryOutcome): RollBannerText {
+  if (injury.casualtyRoll) return { headline: "Casualty", subtitle: name, result: true };
   const headline =
     injury.stunnedToReserves && injury.result === InjuryResult.STUNNED
       ? "Into the Reserves"

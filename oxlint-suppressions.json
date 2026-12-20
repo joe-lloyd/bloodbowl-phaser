@@ -2217,9 +2217,6 @@
     },
     "no-implicit-coercion": {
       "count": 2
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/game/operations/EndDriveOperations.ts": {
@@ -2261,7 +2258,7 @@
   },
   "src/game/operations/InjuryOperation.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "no-implicit-coercion": {
       "count": 1

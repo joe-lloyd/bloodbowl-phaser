@@ -27,6 +27,7 @@ export interface BlockGameEvents {
 
     diceTeamId?: string;
 
+    casualtyRoll?: true;
     stunnedToReserves?: true;
 
     causerId?: string;

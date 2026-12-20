@@ -13,6 +13,7 @@ interface Flight {
   readonly target: { x: number; y: number };
   readonly accurate: boolean;
   readonly cloudBurster: boolean;
+  readonly approach: (square: { x: number; y: number }) => Promise<void>;
 }
 
 interface Group {
@@ -125,16 +126,17 @@ function candidatesOf(
 async function attempt(
   context: FlowContext,
   passer: Player,
-  entries: readonly { player: Player; modifier: number }[]
+  group: { entries: readonly { player: Player; modifier: number }[]; approach: Flight["approach"] }
 ): Promise<Player | undefined> {
   const { gameService, eventBus } = context;
   const chosen = await chooseInterceptor(
     gameService,
     passer.id,
-    candidatesOf(context, entries)
+    candidatesOf(context, group.entries)
   );
   const interceptor = chosen && gameService.getPlayerById(chosen.playerId);
-  if (!chosen || !interceptor) return undefined;
+  if (!chosen || !interceptor?.gridPosition) return undefined;
+  await group.approach(interceptor.gridPosition);
   eventBus.emit(GameEventNames.InterceptionAttempted, {
     passerId: passer.id,
     interceptorId: interceptor.id,
@@ -167,7 +169,7 @@ export async function resolveInterception(
     dice.rollD6("Interception roll-off", teamId)
   );
   for (const { entries } of order) {
-    const interceptor = await attempt(context, passer, entries);
+    const interceptor = await attempt(context, passer, { entries, approach: flight.approach });
     if (interceptor) return interceptor;
   }
   return undefined;

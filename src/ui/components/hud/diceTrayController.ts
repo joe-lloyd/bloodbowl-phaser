@@ -7,6 +7,7 @@ import { soundSettings } from "../../sound/settings";
 import type { DiceRoll, DiceThrow } from "../../dice/diceScene";
 import type { BlockRollData } from "../../../services/BlockResolutionService";
 import { DIE_LANDING_TIMEOUT_MS } from "../../../game/presentation/diceWatch";
+import { diceTakeOff } from "../../../game/presentation/diceFlight";
 import { boardDrawn } from "../../../game/presentation/screenSettled";
 import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
@@ -152,7 +153,11 @@ export class DiceTrayController {
     await this.animateRoll(next);
     if (round !== this.generation) return;
     this.settleRoll(next);
-    await this.holdRoll(next);
+    const following = this.queue[0];
+    const releasePause = following && !following.after && !next.block
+      ? diceTakeOff()
+      : undefined;
+    await this.holdRoll(next).finally(releasePause);
     this.release = null;
     this.cutHold = null;
     if (round !== this.generation) return;
@@ -266,6 +271,7 @@ export class DiceTrayController {
     type: string;
     result?: string;
   }) => {
+    if (type === "reroll" && !this.shown?.block) this.release?.();
     if (type !== "block-dice") return;
 
     const waiting = this.queue.find((q) => q.block);
@@ -357,10 +363,11 @@ export class DiceTrayController {
         return;
       }
 
+      const earliest = performance.now() + QUEUED_HOLD_MS;
       setTimeout(resolve, this.inBurst ? QUEUED_HOLD_MS : HOLD_MS);
       this.cutHold = () => {
         this.inBurst = true;
-        setTimeout(resolve, QUEUED_HOLD_MS);
+        setTimeout(resolve, Math.max(0, earliest - performance.now()));
       };
     });
   };
