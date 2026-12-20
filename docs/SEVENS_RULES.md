@@ -69,12 +69,6 @@ with SPP instead of the official Sevens advancement in section 6.
 | M6 | Argue the Call: on a D6, 1 to 4 means the player is still Sent-off; 5 or 6 means the player returns to their square. Either way the Turnover stands, and the coach is never ejected. | ok: Bribery and Corruption re-rolls a 1 once per game (T3) |
 | M7 | After both normal setups, a team with Swarming may add D3 reserve Linemen before the kick. Only available Linemen may join. The confirmed formation stays in place, and the usual setup-area and Wide Zone limits apply. The coach may decline some or all extras. | ok: the allowance and placements survive save/resume and online snapshots. Each new drive rolls again. Computer coaches place eligible extras through the same setup commands. |
 
-Swarming does not apply in Sevens. The 2025 rulebook's Snotling special
-rule (p.155) adds D3 Linemen after both set-ups, beyond "the usual maximum
-of 11 players". Sevens caps a set-up at seven (M1), so the engine treats
-Swarming as a dead rule: the Snotling roster still lists it, and nothing
-reads it.
-
 A knockout tie cannot end level. The 2025 rulebook (p. 87) plays Extra
 Time and then Penalties, and the Sevens rules add nothing. The game plays
 Extra Time as one more Sevens half of 6 turns per team, where the rulebook

@@ -1,6 +1,6 @@
 # Project status
 
-Last checked: 14 November 2026. This page describes implemented behaviour and
+Last checked: 20 December 2026. This page describes implemented behaviour and
 known gaps, rather than a release promise or a claim of complete rules coverage.
 
 ## Playable now
@@ -16,22 +16,25 @@ and their sources. Team Captain, Bribery and Corruption, Favoured of and
 League choice follow the [team special rules](SEVENS_RULES.md#8-team-special-rules)
 section of the Sevens checklist.
 
-The public catalog contains 108 skill and trait families, and 106 of them are
+The public catalog contains 111 skill and trait families, and 108 of them are
 registered as in-match rules. Insignificant is enforced during roster
 construction instead, unless the competition selects the dated NAF Sevens
 rulings. Swarming is a team special rule implemented in setup, and applies
 under both rule choices. See the [rules policy](SEVENS_RULES.md).
 Decay also stays unregistered: Sevens does not use the Casualty Roll that it modifies.
+Breathe Fire (Ice) is a Secret League trait that is named on players but has no
+effect yet.
 A registered rule and a passing scenario do not prove every interaction is correct.
 
 ## Rules and progression gaps
 
 The [Sevens checklist](SEVENS_RULES.md) is the detailed implementation audit.
-Its outstanding items include:
+These are its rules whose status is missing, differs or check.
+`pnpm docs:check` fails when this list disagrees with the checklist.
 
-- Razzle-Dazzle and Magic Scroll can be awarded but have no gameplay effect.
-- The computer coaches do not weigh Stalling's crowd roll, so the simulator's
-  stall puzzle now risks a Turnover.
+- **MP1** Matched Play's draft budget, lost unspent gold, and Sideline Staff
+  and Inducements paid from that budget have not been checked against the
+  engine.
 
 [The October rules review](RULES_REVIEW.md) records reproduced fixes and the
 remaining audit findings. It is a dated review, not a guarantee about every
@@ -45,8 +48,8 @@ rules restrict access, but there is no authoritative game server validating
 all gameplay. Play with coaches you trust.
 
 The [active lockstep tasks](../openspec/changes/online-lockstep-play/tasks.md)
-still include timing and determinism checks, commit/reveal write restrictions,
-stale-driver clock takeover and agreement on decision timeouts. A page that
+still include a determinism test with real delays, the waiting coach taking
+over the clock from a stale driver, and agreeing the per-decision time limits. A page that
 comes back to a match replays the commands it missed, so a decision it owed
 is still open and can be answered. Treat online play as experimental.
 
