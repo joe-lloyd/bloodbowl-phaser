@@ -50,6 +50,7 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 
 const PASS_RELEASE_FRAME = 8;
 const PASS_GRIP_MODELS = new Set([
+  "eonir_kithband", "eonir_strider", "eonir_treekin",
   "lahmian_guard",
   "lahmian_retainer",
   "lahmian_vampire",
