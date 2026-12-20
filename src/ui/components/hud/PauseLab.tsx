@@ -68,12 +68,6 @@ function Slowdown({ initial }: { initial: number }) {
   );
 }
 
-async function testStop() {
-  const release = diceTakeOff();
-  await pitchStopped();
-  setTimeout(release, 1000);
-}
-
 export function SandboxTools({ eventBus }: { eventBus: EventBus }) {
   const lab = labSettings();
   return lab
@@ -85,6 +79,14 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
   const speed = useSyncExternalStore(watchPitchSpeed, pitchSpeed);
   const [ready, setReady] = useState(false);
   const [started, setStarted] = useState(false);
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => { stop.current?.(); }, []);
+  const testStop = async () => {
+    const release = diceTakeOff();
+    stop.current = release;
+    await pitchStopped();
+    setTimeout(release, 1000);
+  };
   const block = lab.play.scenarioId === "block-injury-casualty";
   useEventBus(eventBus, GameEventNames.ScenarioLoaded, () => { setReady(true); });
   const switchPlay = (seed: string) => {
@@ -93,7 +95,8 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
     const url = new URL(location.href);
     url.searchParams.set("scenario", play.scenarioId);
     url.searchParams.set("seed", seed);
-    location.assign(url.href);
+    history.replaceState(history.state, "", url);
+    eventBus.emit(GameEventNames.UI_LoadScenario, play);
   };
   return (
     <Panel accent="gold" className="w-full pointer-events-auto">
@@ -103,7 +106,7 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
         <Slowdown initial={lab.duration} />
         <HudButton size="sm" disabled={!ready || speed !== 1}
           onClick={() => { void testStop(); }}>Test stop</HudButton>
-        <select aria-label="Play" className="hud-field hud-field-sm" value={lab.play.seed}
+        <select disabled={!ready} aria-label="Play" className="hud-field hud-field-sm" value={lab.play.seed}
           onChange={(e) => { switchPlay(e.target.value); }}>
           {pausePlays.map((play) => <option key={play.seed} value={play.seed}>{play.title}</option>)}
         </select>
@@ -114,7 +117,7 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
         <div className="flex gap-2">
           <HudButton size="sm" className="flex-1" variant="primary" disabled={!ready || started || speed !== 1}
             onClick={() => { setStarted(startPlay(block)); }}>{block ? "Start block" : "Throw pass"}</HudButton>
-          <HudButton size="sm" onClick={() => { location.reload(); }}>Reset</HudButton>
+          <HudButton size="sm" disabled={!ready} onClick={() => { switchPlay(String(lab.play.seed)); }}>Reset</HudButton>
         </div>
         <details className="text-hud-sm text-hud-bone">
           <summary className="cursor-pointer text-hud-gold">Sound</summary>

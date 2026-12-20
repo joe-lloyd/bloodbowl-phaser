@@ -1,3 +1,4 @@
+import { redrawPausedPitch } from "../presentation/renderOnChange";
 import type Phaser from "phaser";
 import type { CameraLens, CameraScene } from "./cameraPorts";
 import { canvasPixelsPerScreenPixel } from "../presentation/screenPixels";
@@ -8,9 +9,9 @@ function screenLens(camera: Camera, ratio: () => number): CameraLens {
   return {
     get zoom() { return camera.zoom / ratio(); },
     get scrollX() { return camera.scrollX; },
-    set scrollX(value: number) { camera.scrollX = value; },
+    set scrollX(value: number) { camera.scrollX = value; redrawPausedPitch(camera.scene.game); },
     get scrollY() { return camera.scrollY; },
-    set scrollY(value: number) { camera.scrollY = value; },
+    set scrollY(value: number) { camera.scrollY = value; redrawPausedPitch(camera.scene.game); },
     get x() { return camera.x / ratio(); },
     get y() { return camera.y / ratio(); },
     get width() { return camera.width / ratio(); },

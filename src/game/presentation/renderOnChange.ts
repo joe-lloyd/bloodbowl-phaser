@@ -2,6 +2,12 @@ import { pitchSpeed } from "./pitchSpeed";
 import Phaser from "phaser";
 import { isDrawn } from "./drawnScenes";
 
+const redraw = new WeakSet<Phaser.Game>();
+
+export function redrawPausedPitch(game: Phaser.Game): void {
+  redraw.add(game);
+}
+
 export function renderOnlyOnChange(game: Phaser.Game): void {
   const { renderer, scene: scenes } = game;
 
@@ -10,13 +16,14 @@ export function renderOnlyOnChange(game: Phaser.Game): void {
   let skip = false;
 
   game.events.on(Phaser.Core.Events.POST_STEP, () => {
-    if (pitchSpeed() === 0 && drawn[0] === game.scale.width && drawn[1] === game.scale.height) {
+    const requested = redraw.delete(game);
+    if (!requested && pitchSpeed() === 0 && drawn[0] === game.scale.width && drawn[1] === game.scale.height) {
       skip = true;
       return;
     }
     next.length = 0;
     frameState(game, next);
-    skip = sameValues(next, drawn);
+    skip = !requested && sameValues(next, drawn);
     if (!skip) [drawn, next] = [next, drawn];
   });
 
