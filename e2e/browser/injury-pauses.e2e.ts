@@ -8,8 +8,19 @@ test("Pause lab holds one pitch frame through the last casualty count before rem
   await app.pitch.waitForCanvas();
   await page.getByRole("button", { name: "Start block" }).click();
   await app.hud.rollBlockDice();
+  const heldForChoice = await page.evaluate<boolean>(`new Promise(resolve => {
+    const scene = ${PITCH_SCENE};
+    const resumed = () => resolve(false);
+    scene.events.once("resume", resumed);
+    setTimeout(() => {
+      scene.events.off("resume", resumed);
+      resolve(scene.sys.isPaused());
+    }, 1000);
+  })`);
+  expect(heldForChoice).toBe(true);
   await app.hud.chooseBlockResult("pow");
   await expect(page.getByRole("heading", { name: "Choose a push square" })).toBeVisible();
+  await expect(page.getByLabel("Pitch speed")).toHaveText("1.00×");
   await app.pitch.clickSquare({ x: 9, y: 7 });
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};

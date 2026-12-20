@@ -87,7 +87,7 @@ interface BridgeCamera {
   height: number;
   scrollX: number;
   scrollY: number;
-  worldView: { x: number; y: number };
+  worldView: { x: number; y: number; width: number; height: number };
   panEffect: { isRunning: boolean };
   zoomEffect: { isRunning: boolean };
 }
@@ -154,9 +154,12 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         const world = pitch.getPixelPosition(gridX, gridY);
         const cam = scene.cameras?.main;
         if (!cam) return { ...world };
+        const view = cam.worldView;
+        const zoomX = view.width ? cam.width / view.width : cam.zoom;
+        const zoomY = view.height ? cam.height / view.height : cam.zoom;
         return {
-          x: ((world.x - cam.worldView.x) * cam.zoom) / ratioOf(scene),
-          y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
+          x: ((world.x - view.x) * zoomX) / ratioOf(scene),
+          y: ((world.y - view.y) * zoomY) / ratioOf(scene),
         };
       }
       return null;
