@@ -1,4 +1,5 @@
 import { type IEventBus } from "../../services/EventBus";
+import { waitAtMost, type FlowContext } from "../core/GameFlowManager";
 import { rootEventBus } from "../../services/scopedEventBus";
 import { GameEventNames } from "../../types/events";
 
@@ -85,4 +86,9 @@ export class DiceWatch {
     }
     if (this.waiters.length === 0) clearTimeout(this.backstop);
   }
+}
+
+export async function waitForDice({ eventBus, delay }: FlowContext): Promise<void> {
+  const dice = DiceWatch.shared(eventBus);
+  if (dice.inAir()) await waitAtMost(delay, dice.landed(), MAX_WAIT_MS);
 }

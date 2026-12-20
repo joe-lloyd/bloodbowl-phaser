@@ -1,3 +1,4 @@
+import { waitForDice } from "../presentation/diceWatch";
 import { souvenirModifier } from "../inducements/souvenirModifiers";
 import { GameOperation } from "../core/GameOperation";
 import { GameEventNames } from "../../types/events";
@@ -173,9 +174,6 @@ export class CatchOperation extends GameOperation {
       return;
     }
 
-    console.log(
-      `[CatchOperation] Player ${player.playerName} attempting catch...`
-    );
     const isSetPiece =
       !!this.pass?.setPiece && player.teamId === this.pass.passerTeamId;
     const success = await catchRoll(context, player, {
@@ -184,7 +182,8 @@ export class CatchOperation extends GameOperation {
     });
 
     if (success) {
-      if (this.options.divingCatch && player.gridPosition) {
+      if (this.pass?.action === "pass") await waitForDice(context);
+      if (this.options.divingCatch || this.pass?.action === "pass") {
         gameService.placeBall(
           this.looseBall(context, player).ball,
           player.gridPosition

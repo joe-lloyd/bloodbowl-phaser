@@ -20,7 +20,12 @@ export interface PassGameEvents {
     targetX: number;
     targetY: number;
   };
+  [GameEventNames.PassApproach]: PassGameEvents[typeof GameEventNames.PassAttempted] & {
+    until: number;
+  };
   [GameEventNames.PassAttempted]: {
+    presentationId?: string;
+    progress?: number;
     playerId: string;
     from: { x: number; y: number };
     to: { x: number; y: number };

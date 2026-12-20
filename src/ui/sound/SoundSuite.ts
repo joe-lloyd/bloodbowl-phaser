@@ -82,11 +82,14 @@ export class SoundSuite {
       data.success ? "catch" : "fumble"
     );
     this.bind(GameEventNames.PassFumbled, () => "fumble");
-    this.bind(GameEventNames.PassAttempted, ({passType}) => {
+    const passSound = ({ passType, progress }: AllEvents[typeof GameEventNames.PassAttempted]) => {
+      if (progress) return null;
       if (passType === "Long Pass" || passType === "Long Bomb") return "pass";
       this.trigger("pass", "plain");
       return null;
-    });
+    };
+    this.bind(GameEventNames.PassApproach, passSound);
+    this.bind(GameEventNames.PassAttempted, passSound);
   }
 
   private bindMovement() {

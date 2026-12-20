@@ -141,6 +141,7 @@ export function ballLeaving(scene: GameScene, square: Point, height: number): Ba
   }
   const ball = scene.ballSprite;
   if (ball.active && holders.some((sprite) => ball.carrier === sprite)) return ball;
+  if (ball.active && ball.restsAt(scene.pitch.getPixelPosition(square.x, square.y))) return ball;
   scene.placeBallVisual(square.x, square.y, height);
   return scene.ballSprite;
 }

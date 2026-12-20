@@ -77,6 +77,9 @@ export class PlayPhaseHandler implements PhaseHandler {
       });
     });
 
+    this.register(GameEventNames.PassApproach, (data) => {
+      this.handlePassAnimation(data, data.until);
+    });
     this.register(GameEventNames.PassAttempted, (data) => {
       this.handlePassAnimation(data);
     });
@@ -120,8 +123,37 @@ export class PlayPhaseHandler implements PhaseHandler {
   }
 
   private handlePassAnimation(
-    data: GameEventMap[typeof GameEventNames.PassAttempted]
+    data: GameEventMap[typeof GameEventNames.PassAttempted],
+    until = 1
   ): void {
+    const { from, finalPosition, progress = 0 } = data;
+    const ball = progress === 0
+      ? this.scene.ballLeaving(from, CARRIED_HEIGHT)
+      : this.scene.ballSprite;
+    if (!ball) {
+      this.acknowledge(data.presentationId);
+      return;
+    }
+    const release = progress === 0 ? this.throwPass(data) : 0;
+    this.eventBus.emit(GameEventNames.Camera_TrackBall, { animationDuration: 1000 });
+    const dx = finalPosition.x - from.x;
+    const dy = finalPosition.y - from.y;
+    const squares = Math.hypot(dx, dy);
+    const span = until - progress;
+    const apex = 1 + squares * 0.6;
+    const target = this.scene.pitch.getPixelPosition(from.x + dx * until, from.y + dy * until);
+    void ball.flyTo(target, {
+      release,
+      duration: release + Math.max(180, (500 + squares * 70) * span),
+      apex: apex * span * span,
+      endHeight: (1 - until) * (CARRIED_HEIGHT + 4 * apex * until),
+    }).then(() => {
+      if (until === 1) this.scene.pitch.clearBallLanding(true);
+      this.acknowledge(data.presentationId);
+    });
+  }
+
+  private throwPass(data: GameEventMap[typeof GameEventNames.PassAttempted]): number {
     const thrower = this.scene.playerSprites.get(data.playerId);
     if (thrower) {
       const target = this.scene.pitch.getPixelPosition(data.to.x, data.to.y);
@@ -129,32 +161,9 @@ export class PlayPhaseHandler implements PhaseHandler {
         thrower.animateThrowGesture(facingDirection(target.x - thrower.x));
       });
     }
-    const ball = this.scene.ballLeaving(data.from, CARRIED_HEIGHT);
-    if (!ball) return;
-    const squares = Math.hypot(
-      data.finalPosition.x - data.from.x,
-      data.finalPosition.y - data.from.y
-    );
-    this.eventBus.emit(GameEventNames.Camera_TrackBall, {
-      animationDuration: 1000,
-    });
     this.scene.pitch.clearOtherCoachTarget();
     this.scene.pitch.markBallLanding(data.finalPosition);
-    void ball.flyTo(
-      this.scene.pitch.getPixelPosition(
-        data.finalPosition.x,
-        data.finalPosition.y
-      ),
-      {
-        release: thrower?.passRelease(),
-        duration: 500 + squares * 70,
-        apex: 1 + squares * 0.6,
-        endHeight: 0,
-        ease: "Linear",
-      }
-    ).then(() => {
-      this.scene.pitch.clearBallLanding(true);
-    });
+    return thrower?.passRelease() ?? 0;
   }
 
   private handlePuntDeclaration(

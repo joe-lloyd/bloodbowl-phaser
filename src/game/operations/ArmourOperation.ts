@@ -1,4 +1,5 @@
-import { type FlowContext } from "../core/GameFlowManager";
+import { boardDrawn } from "../presentation/screenSettled";
+import { waitAtMost, type FlowContext } from "../core/GameFlowManager";
 import { GameEventNames } from "../../types/events";
 import type { GameEventMap } from "../../services/EventBus";
 import { type IGameService } from "../../services/interfaces/IGameService.js";
@@ -146,6 +147,7 @@ export class ArmourOperation extends InjuryPartiesOperation {
   ): Promise<void> {
     const { gameService, eventBus } = context;
 
+    await waitAtMost(context.delay, boardDrawn(eventBus).then(() => undefined), 6000);
     const armourSkipped = hasSkill(player.skills, SkillType.BALL_AND_CHAIN);
     if (!armourSkipped) {
       eventBus.emit(

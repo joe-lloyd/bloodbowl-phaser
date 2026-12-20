@@ -5,11 +5,12 @@ import type { FlowContext } from "../core/GameFlowManager";
 import { GameEventNames } from "../../types/events";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type IGameService } from "../../services/interfaces/IGameService";
+import { passFlight } from "../presentation/passFlight";
 import { resolveInterception } from "./interference";
 import { type Player, PlayerStatus, hasTackleZone } from "../../types/Player";
 import { GamePhase } from "../../types/GameState";
 import { BounceOperation } from "./BounceOperation";
-import { type BallId, ballSquare, restingBall } from "../rules/balls";
+import { type BallId, ballSquare, placeBall, restingBall } from "../rules/balls";
 import { CatchOperation } from "./CatchOperation";
 import { passModifier } from "../kickoff/ballConditions";
 import { ArmourOperation } from "./ArmourOperation";
@@ -408,21 +409,13 @@ export class PassOperation extends GameOperation {
     const from = { ...passer.gridPosition };
     const target = { x: this.targetX, y: this.targetY };
 
-    const fly = async (
-      finalPosition: { x: number; y: number },
-      scatterPath?: { x: number; y: number }[]
-    ) => {
-      eventBus.emit(GameEventNames.PassAttempted, {
-        playerId: this.passerId,
-        from,
-        to: target,
-        passType: result.passType,
-        accurate: result.accurate,
-        finalPosition,
-        ...(scatterPath && { scatterPath }),
-      });
-      await context.delay(1500);
-    };
+    const { approach, fly } = passFlight(context, {
+      playerId: this.passerId,
+      from,
+      to: target,
+      passType: result.passType,
+      accurate: result.accurate,
+    });
 
     if (result.fumbled) await fly(from);
     if (result.fumbled && resultCtx.keepBall) {
@@ -435,6 +428,7 @@ export class PassOperation extends GameOperation {
       const interceptor = passCtx.suppressInterception
         ? undefined
         : await resolveInterception(context, passer, {
+            approach,
             target,
             accurate: result.accurate,
             cloudBurster: passCtx.cloudBurster ?? false,
@@ -527,7 +521,7 @@ export class PassOperation extends GameOperation {
       .map((square) => gameService.getPlayerAt(square.x, square.y))
       .find((player) => !!player && hasTackleZone(player));
     if (!catcher?.gridPosition) return false;
-    gameService.placeBall(this.ball, catcher.gridPosition);
+    placeBall(gameService.getState(), this.ball, catcher.gridPosition);
     await context.flowManager.runToRest(
       new CatchOperation(
         catcher.id,
@@ -551,21 +545,19 @@ export class PassOperation extends GameOperation {
   ): Promise<void> {
     const { gameService, eventBus } = context;
     const { scatterPath, accurate, setPiece, opponents } = flight;
-    if (accurate) {
-      eventBus.emit(GameEventNames.UI_Notification, "Accurate Pass!");
-    } else {
-      eventBus.emit(GameEventNames.UI_Notification, "Inaccurate Pass!");
-    }
+    eventBus.emit(
+      GameEventNames.UI_Notification,
+      accurate ? "Accurate Pass!" : "Inaccurate Pass!"
+    );
 
     if (isOnPitch(landingPos)) {
-      gameService.placeBall(this.ball, landingPos);
-
       const playerAtLanding = gameService.getPlayerAt(
         landingPos.x,
         landingPos.y
       );
 
       if (playerAtLanding) {
+        placeBall(gameService.getState(), this.ball, landingPos);
         context.flowManager.add(
           new CatchOperation(
             playerAtLanding.id,
@@ -580,6 +572,7 @@ export class PassOperation extends GameOperation {
           true
         );
       } else {
+        gameService.placeBall(this.ball, landingPos);
         const divingCatcher = divingCatcherAt(
           [
             ...(gameService.getTeam(passer.teamId)?.players ?? []),

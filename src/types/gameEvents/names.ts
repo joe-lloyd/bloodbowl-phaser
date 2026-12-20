@@ -81,6 +81,7 @@ export const GameEventNames = {
   PuntDeclared: "puntDeclared",
   UI_PresentationAcknowledged: "ui:presentationAcknowledged",
   PassDeclared: "passDeclared",
+  PassApproach: "passApproach",
   PassAttempted: "passAttempted",
   PassCompleted: "passCompleted",
   PassFumbled: "passFumbled",
