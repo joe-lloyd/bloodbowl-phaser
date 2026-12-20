@@ -2,10 +2,16 @@ import { test, expect } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 import { PITCH_SCENE } from "../support/pitchScene";
 
-test("Pause lab holds one pitch frame through the last casualty count before removing the player", async ({ page }) => {
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+test("Pause lab waits for the block choice, plays the impacts and holds the pitch through the casualty count", async ({ page }) => {
   const app = new GameApp(page);
   await page.goto("/sand-box?pauseLab=200");
   await app.pitch.waitForCanvas();
+  await page.evaluate(`(() => {
+    window.__injurySteps = [];
+    window.eventBus.on("ui:pitchCue", cue => window.__injurySteps.push(cue));
+  })()`);
   await page.getByRole("button", { name: "Start block" }).click();
   await app.hud.rollBlockDice();
   const heldForChoice = await page.evaluate<boolean>(`new Promise(resolve => {
@@ -21,10 +27,11 @@ test("Pause lab holds one pitch frame through the last casualty count before rem
   await app.hud.chooseBlockResult("pow");
   await expect(page.getByRole("heading", { name: "Choose a push square" })).toBeVisible();
   await expect(page.getByLabel("Pitch speed")).toHaveText("1.00×");
+  expect(await page.evaluate("window.__injurySteps")).toEqual([]);
   await app.pitch.clickSquare({ x: 9, y: 7 });
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
-    const log = window.__injurySteps = [];
+    const log = window.__injurySteps;
     let counting = false;
     scene.events.on("prerender", () => {
       if (counting && log.at(-1) !== "pitch changed") log.push("pitch changed");
@@ -44,6 +51,7 @@ test("Pause lab holds one pitch frame through the last casualty count before rem
   })()`);
   await app.hud.answerFollowUp(true);
   await expect.poll(() => page.evaluate("window.__injurySteps"), { timeout: 30_000 }).toEqual([
+    "contact", "land",
     "Armour Roll", true, "Injury Roll", true, "Casualty Roll", true,
     "count finished", "casualty applied", "play resumed",
   ]);

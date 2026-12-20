@@ -144,6 +144,11 @@ export class PlayPhaseHandler implements PhaseHandler {
     const target = this.scene.pitch.getPixelPosition(from.x + dx * until, from.y + dy * until);
     void ball.flyTo(target, {
       release,
+      onLaunch: () => {
+        if (progress !== 0) return;
+        const long = data.passType === "Long Pass" || data.passType === "Long Bomb";
+        this.eventBus.emit(GameEventNames.UI_PitchCue, long ? "longThrow" : "throw");
+      },
       beforeRoll: until < 1 || (finalPosition.x === data.to.x && finalPosition.y === data.to.y),
       duration: release + Math.max(180, (500 + squares * 70) * span),
       apex: apex * span * span,
@@ -319,7 +324,10 @@ export class PlayPhaseHandler implements PhaseHandler {
           if (this.ballMoves !== moves) return;
           const ball = this.scene.ballLeaving(data.position, 1);
           this.scene.pitch.markBallLanding(data.bouncePosition);
-          return ball?.flyTo(target, { duration: 380, apex: 0.9 });
+          return ball?.flyTo(target, {
+            duration: 380, apex: 0.9,
+            onLaunch: () => { this.eventBus.emit(GameEventNames.UI_PitchCue, "bounce"); },
+          });
         })
         .then(() => {
           if (this.ballMoves === moves) this.scene.pitch.clearBallLanding(true);

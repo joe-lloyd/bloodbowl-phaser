@@ -23,7 +23,7 @@ import {
 } from "../presentation/dodgeMotion";
 import { prefersReducedMotion } from "../presentation/motion";
 import {
-  BARGE_CONTACT_MS, BARGE_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
 } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
@@ -74,6 +74,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   public motion: Promise<void> = Promise.resolve();
   private queuedMoves = 0;
   private animStart = 0;
+  private landAt = Infinity;
+  public onLand?: () => void;
 
   private phase = Math.random() * 1000;
   private shownFrame = "";
@@ -199,8 +201,15 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   private clock = 0;
   private leanedFrom: { x: number; y: number } | null = null;
 
+  private checkLanding(): void {
+    if (this.clock < this.landAt) return;
+    this.landAt = Infinity;
+    if (this.visible && !this.dugoutPose) this.onLand?.();
+  }
+
   private tick = (_time: number, delta: number): void => {
     this.clock += delta;
+    this.checkLanding();
     if (this.layers.length === 0 || !this.visible) return;
     const count = modelArt(this.model).animations[this.anim];
     const once = ONE_SHOT.has(this.anim);
@@ -244,6 +253,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     this.proneFrame = null;
     this.anim = anim;
     this.animStart = this.clock;
+    this.landAt = anim === "fall" && fromStart ? this.clock + KNOCK_LAND_MS : Infinity;
     if (anim === "fall" && !fromStart) {
       this.animStart -= 10_000;
     }
@@ -508,6 +518,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
           if (motion.failed) {
             this.play("fall", false);
             this.proneFrame = dodgeFrame(landing, motion, motion.duration);
+            this.onLand?.();
           } else this.play("idle");
           resolve();
         },
@@ -640,6 +651,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     const body = this.pushBody("stagger");
     const frames = body.art.animations.fall;
     const duration = felled ? KNOCK_MS : STAGGER_MS;
+    let landed = false;
     return new Promise((resolve) => {
       this.scene.tweens.addCounter({
         from: 0,
@@ -647,6 +659,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
         duration,
         onUpdate: (tween) => {
           const elapsed = tween.getValue() ?? 0;
+          if (felled && !landed && elapsed >= KNOCK_LAND_MS) {
+            landed = true;
+            this.onLand?.();
+          }
           const t = staggerProgress(elapsed / STAGGER_MS);
           this.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t));
           if (felled) this.heldFrame = knockFrame(body.facing, elapsed, frames);

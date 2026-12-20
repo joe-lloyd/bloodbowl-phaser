@@ -76,6 +76,7 @@ export const GameEventNames = {
   GameStateRestored: "gameStateRestored",
   RefreshBoard: "refreshBoard",
   UI_LoadProgress: "ui:loadProgress",
+  UI_PitchCue: "ui:pitchCue",
   UI_PitchSpeaker: "ui:pitchSpeaker",
   UI_PitchReady: "ui:pitchReady",
   PuntDeclared: "puntDeclared",

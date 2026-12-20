@@ -160,7 +160,7 @@ export class BallSprite extends Phaser.GameObjects.Container {
 
   public flyTo(
     to: { x: number; y: number },
-    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined; beforeRoll?: boolean }
+    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined; beforeRoll?: boolean; onLaunch?: () => void }
   ): Promise<void> {
     this.stopFlight();
     this.plan++;
@@ -185,7 +185,10 @@ export class BallSprite extends Phaser.GameObjects.Container {
         to: 1,
         delay,
         duration,
-        onStart: () => { if (delay > 0) launch(); },
+        onStart: () => {
+          if (delay > 0) launch();
+          opts.onLaunch?.();
+        },
         ease: opts.ease ?? "Linear",
         onUpdate: (tween) => {
           const t = tween.getValue() ?? 0;

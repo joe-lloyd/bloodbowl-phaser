@@ -1,3 +1,5 @@
+import { pitchSpeed, watchPitchSpeed } from "../../game/presentation/pitchSpeed";
+import { DiceWatch } from "../../game/presentation/diceWatch";
 import { songForPitch } from "../../data/songs";
 import { activeRules } from "../../game/variants/activeMatch";
 import { type IEventBus } from "../../services/EventBus";
@@ -12,6 +14,14 @@ import { FollowUpAnswer } from "../../game/presentation/followUpAnswer";
 
 type Unsubscribe = () => void;
 
+const PITCH_RESULTS = new Set<SoundName>([
+  "koInjury", "casualty", "foul", "sendOff", "turnoverWhistle", "catch", "interception", "fumble",
+]);
+
+const PITCH_SOUNDS = {
+  contact: "blockImpact", land: "knockdown", longThrow: "pass", bounce: "fumble",
+} as const;
+
 const PRIORITY_LOCK_MS = 600;
 
 export class SoundSuite {
@@ -21,6 +31,7 @@ export class SoundSuite {
   private priorityLockLevel = -Infinity;
   private followUp: FollowUpAnswer | undefined;
 
+  private readonly pending = new Set<SoundName>();
   private readonly eventBus: IEventBus;
   private readonly manager: SoundManager;
   constructor(eventBus: IEventBus, manager: SoundManager) {
@@ -39,19 +50,30 @@ export class SoundSuite {
       if (!Array.isArray(value) || value.length < 2) return "diceRoll";
       return value.length === 2 ? "twoDice" : "threeDice";
     });
+    const dice = DiceWatch.shared(this.eventBus);
+    const playPending = () => {
+      if (dice.inAir() || pitchSpeed() !== 1) return;
+      for (const name of this.pending) this.trigger(name);
+      this.pending.clear();
+    };
+    this.unsubs.push(watchPitchSpeed(playPending));
+    this.listen(GameEventNames.UI_DiceInAir, playPending);
     this.bindMovement();
     this.bindScore();
     this.bind(GameEventNames.UI_PitchReady, ({ pitch }) => {
       this.manager.setPitchSong(songForPitch(pitch));
       return null;
     });
-    this.bind(GameEventNames.BlockResultChosen, () => "blockImpact");
+    this.listen(GameEventNames.UI_PitchCue, (cue) => {
+      if (soundSettings.get().muted) return;
+      if (cue === "throw") this.play("pass", "plain");
+      else this.play(PITCH_SOUNDS[cue]);
+    });
     this.bind(GameEventNames.PlayerPushedIntoCrowd, (push) =>
       this.withThePush(push, "pushback")
     );
     this.bind(GameEventNames.PlayerPushedIntoWall, () => "blockImpact");
     this.bind(GameEventNames.BombExploded, () => "knockdown");
-    this.bind(GameEventNames.PlayerKnockedDown, () => "knockdown");
     this.bindBall();
     this.bind(GameEventNames.Turnover, () => "turnoverWhistle");
     this.bind(GameEventNames.Touchdown, () => "touchdown");
@@ -81,15 +103,6 @@ export class SoundSuite {
     this.bind(GameEventNames.BallPickup, (data) =>
       data.success ? "catch" : "fumble"
     );
-    this.bind(GameEventNames.PassFumbled, () => "fumble");
-    const passSound = ({ passType, progress }: AllEvents[typeof GameEventNames.PassAttempted]) => {
-      if (progress) return null;
-      if (passType === "Long Pass" || passType === "Long Bomb") return "pass";
-      this.trigger("pass", "plain");
-      return null;
-    };
-    this.bind(GameEventNames.PassApproach, passSound);
-    this.bind(GameEventNames.PassAttempted, passSound);
   }
 
   private bindMovement() {
@@ -99,6 +112,7 @@ export class SoundSuite {
     this.bind(GameEventNames.PlayerPlaced, () => "step");
     this.bind(GameEventNames.PlayerStoodUp, () => "step");
     this.bind(GameEventNames.PlayerMoved, (moved) => {
+      if (moved.pushed) return null;
       if (!moved.thrown && !moved.jumped) return this.withThePush(moved, "step");
       this.trigger("pass", "plain");
       return null;
@@ -162,6 +176,7 @@ export class SoundSuite {
       unsub();
     }
     this.unsubs = [];
+    this.pending.clear();
     this.followUp = undefined;
     this.manager.setPitchSong(undefined);
   }
@@ -201,6 +216,10 @@ export class SoundSuite {
     const settings = soundSettings.get();
     if (settings.muted) return;
 
+    if (PITCH_RESULTS.has(name) && (pitchSpeed() !== 1 || DiceWatch.shared(this.eventBus).inAir())) {
+      this.pending.add(name);
+      return;
+    }
     const entry = CATALOG[name];
     const now = Date.now();
 

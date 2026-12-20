@@ -1,3 +1,4 @@
+import { GameEventNames } from "../types/events";
 import type { GameScene } from "./GameScene";
 import { type Player, PlayerStatus } from "../types/Player";
 import { PlayerSprite } from "../game/elements/PlayerSprite";
@@ -49,6 +50,7 @@ function placePlayerSprite(scene: GameScene, player: Player): void {
       colors: scene.kitOf(team.id),
       facing: HEADING_FACINGS[frame.heading],
     } });
+    sprite.onLand = () => { scene.eventBus.emit(GameEventNames.UI_PitchCue, "land"); };
     sprites.set(player.id, sprite);
   }
 }

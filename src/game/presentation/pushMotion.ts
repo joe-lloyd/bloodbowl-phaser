@@ -12,7 +12,7 @@ export const STAGGER_MS = 460;
 export const KNOCK_MS = 640;
 export const CHAIN_PUSH_DELAY_MS = BARGE_CONTACT_MS + 130;
 
-const KNOCK_LAND_MS = 340;
+export const KNOCK_LAND_MS = 340;
 const KNOCK_LANDED = 0.4;
 const RECOIL = 0.2;
 

@@ -4,6 +4,7 @@ import { ServiceContainer } from "../../../services/ServiceContainer";
 import { GameEventNames } from "../../../types/events";
 import { diceTakeOff, pitchStopped } from "../../../game/presentation/diceFlight";
 import { SandboxOverlay } from "./SandboxOverlay";
+import { SoundToggle } from "./SoundToggle";
 import { labSettings, pauseChoices, pausePlays } from "../../../game/presentation/pauseLab";
 import { pitchSpeed, watchPitchSpeed } from "../../../game/presentation/pitchSpeed";
 import { useEventBus } from "../../hooks/useEventBus";
@@ -115,6 +116,10 @@ function PauseLab({ eventBus, lab }: { eventBus: EventBus; lab: Lab }) {
             onClick={() => { setStarted(startPlay(block)); }}>{block ? "Start block" : "Throw pass"}</HudButton>
           <HudButton size="sm" onClick={() => { location.reload(); }}>Reset</HudButton>
         </div>
+        <details className="text-hud-sm text-hud-bone">
+          <summary className="cursor-pointer text-hud-gold">Sound</summary>
+          <SoundToggle showTrack={false} />
+        </details>
         <a className="text-center text-hud-sm text-hud-gold underline" href="/sand-box">Back to sandbox</a>
       </div>
     </Panel>

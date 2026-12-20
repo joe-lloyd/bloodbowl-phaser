@@ -180,6 +180,7 @@ export interface MatchGameEvents {
   [GameEventNames.RefreshBoard]: void;
 
   [GameEventNames.UI_LoadProgress]: { progress: number };
+  [GameEventNames.UI_PitchCue]: "contact" | "land" | "throw" | "longThrow" | "bounce";
   [GameEventNames.UI_PitchSpeaker]: string | null;
   [GameEventNames.UI_PitchReady]: { pitch: Pitch; lighting: PitchLighting };
   [GameEventNames.ScenarioLoaded]: {

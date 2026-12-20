@@ -14,6 +14,7 @@ test("Play a turn: pause a pass over the interceptor, then hold the dropped catc
       return Math.hypot(ball.x - spot.x, ball.y - spot.y) < 1;
     };
     window.__passStops = [];
+    window.eventBus.on("ui:pitchCue", cue => window.__passStops.push(cue));
     scene.events.on("pause", () => {
       window.__passStops.push({
         square: [4, 7, 10].find(x => at(x, 5)),
@@ -32,7 +33,9 @@ test("Play a turn: pause a pass over the interceptor, then hold the dropped catc
   await expect.poll(() => page.evaluate<boolean>("window.__bounceFinished()"), { timeout: 30_000 }).toBe(true);
   expect(await page.evaluate("window.__passStops")).toEqual([
     { square: 4, aboveHead: false },
+    "throw",
     { square: 7, aboveHead: true },
     { square: 10, aboveHead: false },
+    "bounce",
   ]);
 });
