@@ -49,6 +49,13 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 };
 
 const PASS_RELEASE_FRAME = 8;
+const PASS_GRIP_MODELS = new Set([
+  "lahmian_guard",
+  "lahmian_retainer",
+  "lahmian_vampire",
+  "werewolf_lineman",
+  "werewolf_raker",
+]);
 const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
 const CHEER_JUMPS = 3;
@@ -450,7 +457,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public passGrip(): HandOffset | undefined {
-    if (this.model !== "werewolf_lineman" && this.model !== "werewolf_raker") return;
+    if (!PASS_GRIP_MODELS.has(this.model)) return;
     return this.gripAt(frameName("pass", this.facing, PASS_RELEASE_FRAME));
   }
 
