@@ -1,3 +1,6 @@
+import kithband from "./eonirKithbandGrip.json";
+import strider from "./eonirStriderGrip.json";
+import treekin from "./eonirTreekinGrip.json";
 import fiannaFimm from "./fiannaFimmGrip.json";
 import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
@@ -15,6 +18,9 @@ import zoatJuven from "./zoatJuvenGrip.json";
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
+  eonir_kithband: kithband,
+  eonir_strider: strider,
+  eonir_treekin: treekin,
   fianna_fimm: fiannaFimm,
   fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,

@@ -16,6 +16,10 @@ export interface RosterLineupArt {
 }
 
 export function catalogueLineup(name: string): RosterLineupArt | null {
+  if (name === "Eonir") {
+    const warrior = "eonir_kithband";
+    return { models: [warrior, "eonir_treekin", "eonir_strider", warrior, warrior, warrior, warrior], colors: SECRET_COLORS };
+  }
   if (name !== "Werewolf") return null;
   const line = "werewolf_lineman";
   return { models: [line, "werewolf_raker", line, line, line, line, line], colors: SECRET_COLORS };
