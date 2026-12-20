@@ -1,3 +1,5 @@
+import { catalogueLineup } from "../../../game/presentation/rosterLineup";
+import { LiveLineup } from "../common/RosterLineup";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
 import "./rosterPicker.css";
 
@@ -25,6 +27,7 @@ function CatalogueSummary({
   readonly lineup: string | undefined;
   readonly blockers: readonly string[] | undefined;
 }) {
+  const preview = catalogueLineup(roster.name);
   return (
     <summary className="cursor-pointer font-hud-label text-hud-lg font-bold text-hud-bone">
       {roster.name}
@@ -46,6 +49,7 @@ function CatalogueSummary({
             loading="lazy"
             decoding="async"
           />
+          {preview && <LiveLineup art={preview} animate={false} />}
         </span>
       )}
       {blockers !== undefined && blockers.length > 0 && (
