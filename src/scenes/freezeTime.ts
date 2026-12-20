@@ -1,10 +1,11 @@
 import { redrawPausedPitch } from "../game/presentation/renderOnChange";
 import Phaser from "phaser";
-import { GameEventNames } from "../types/events";
+import { type AllEvents, GameEventNames } from "../types/events";
 import type { GameScene } from "./GameScene";
 import { watchDiceFlight } from "../game/presentation/diceFlight";
 import { pitchSpeed, setPitchSpeed } from "../game/presentation/pitchSpeed";
-import { labSettings } from "../game/presentation/pauseLab";
+import { DiceWatch } from "../game/presentation/diceWatch";
+import { stopDuration } from "../game/presentation/pauseLab";
 
 const THAW_AFTER_LANDING_MS = 450;
 
@@ -44,29 +45,28 @@ function pitchClock({ sys, tweens, events }: GameScene): void {
   });
 }
 
-function slowToStop(scene: GameScene, duration: number): Promise<void> {
+function slowToStop(scene: GameScene, signal: AbortSignal): Promise<void> {
+  const duration = stopDuration(scene.sys.settings.key);
   return new Promise((resolve) => {
     const start = performance.now();
     let frame = 0;
     const finish = () => {
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
-      if (scene.sys.isActive()) {
+      signal.removeEventListener("abort", finish);
+      if (!signal.aborted && scene.sys.isActive()) {
         setPitchSpeed(0);
         scene.sys.pause();
       }
       resolve();
     };
+    const timer = setTimeout(finish, duration);
     if (!duration || pitchSpeed() < 1) {
       finish();
       return;
     }
-    const timer = setTimeout(finish, duration);
+    signal.addEventListener("abort", finish);
     const tick = () => {
-      if (!scene.sys.isActive()) {
-        clearTimeout(timer);
-        resolve();
-        return;
-      }
       const elapsed = performance.now() - start;
       setPitchSpeed(Math.max(0.001, 1 - elapsed / duration));
       frame = requestAnimationFrame(tick);
@@ -75,74 +75,86 @@ function slowToStop(scene: GameScene, duration: number): Promise<void> {
   });
 }
 
-function bindBlockChoices(scene: GameScene, hold: (choice: "die" | "square") => void, finish: () => void): void {
-  scene.subscribe(GameEventNames.BlockDiceRolled, () => { hold("die"); });
-  scene.subscribe(GameEventNames.UI_SelectPushDirection, () => {
-    hold("square");
-    redrawPausedPitch(scene.game);
+function pitchPause(scene: GameScene) {
+  let stopping: { controller: AbortController; ready: Promise<void> } | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const resume = () => {
+    if (!stopping) return;
+    stopping.controller.abort();
+    stopping = undefined;
+    setPitchSpeed(1);
+    scene.tweens.getDelta(true);
+    if (scene.sys.isPaused()) scene.sys.resume();
+  };
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    clearTimeout(timer);
+    stopping?.controller.abort();
   });
-  scene.subscribe(GameEventNames.UI_BlockRollCancelled, finish);
-  scene.subscribe(GameEventNames.TurnEnded, finish);
+  return {
+    stop() {
+      clearTimeout(timer);
+      if (!stopping && scene.sys.isActive()) {
+        const controller = new AbortController();
+        stopping = { controller, ready: slowToStop(scene, controller.signal) };
+      }
+      return stopping?.ready;
+    },
+    release(delay: number) {
+      clearTimeout(timer);
+      timer = setTimeout(resume, delay);
+    },
+  };
+}
+
+type Choice = AllEvents[typeof GameEventNames.DecisionResolved]["type"] | "preview" | "confirm";
+
+function bindChoices(scene: GameScene, hold: (choice: Choice) => void, answered: (choice: Choice) => void) {
+  const clearBlock = () => {
+    answered("preview");
+    answered("block-dice");
+    answered("push-direction");
+    answered("follow-up");
+  };
+  scene.subscribe(GameEventNames.DecisionRequested, ({ type }) => { hold(type); });
+  scene.subscribe(GameEventNames.DecisionResolved, ({ type }) => { answered(type); });
+  scene.subscribe(GameEventNames.UI_RequestConfirmation, () => { hold("confirm"); });
+  scene.subscribe(GameEventNames.UI_ConfirmationResult, () => { answered("confirm"); });
+  scene.subscribe(GameEventNames.UI_BlockDialog, () => { hold("preview"); });
+  scene.subscribe(GameEventNames.UI_RollBlockDice, () => { answered("preview"); });
+  scene.subscribe(GameEventNames.BlockDiceRolled, () => {
+    hold("block-dice");
+    answered("preview");
+  });
+  scene.subscribe(GameEventNames.UI_SelectPushDirection, () => { hold("push-direction"); });
+  scene.subscribe(GameEventNames.UI_FollowUpPrompt, () => { hold("follow-up"); });
+  scene.subscribe(GameEventNames.UI_BlockRollCancelled, clearBlock);
+  scene.subscribe(GameEventNames.TurnEnded, clearBlock);
   scene.subscribe(GameEventNames.NetworkCommandRejected, ({ commandType }) => {
-    if (commandType === "block" || commandType === "multiple-block") finish();
+    if (commandType === "block" || commandType === "multiple-block") clearBlock();
   });
 }
 
 export function subscribeFreezeTime(scene: GameScene): void {
   mapPausedInput(scene);
   pitchClock(scene);
-  let frozen = false;
-  let reroll = false;
-  let choosingBlock = false;
+  const pause = pitchPause(scene);
+  const choices = new Set<Choice>();
+  const dice = DiceWatch.shared(scene.eventBus);
   let inFlight = false;
-  let thawTimer: ReturnType<typeof setTimeout> | undefined;
-  const thaw = () => {
-    clearTimeout(thawTimer);
-    if (!frozen) return;
-    frozen = false;
-    setPitchSpeed(1);
-    scene.tweens.getDelta(true);
-    if (scene.sys.isPaused()) scene.sys.resume();
+  const hold = (choice: Choice) => {
+    choices.add(choice);
+    if (!dice.inAir() || inFlight) void pause.stop();
+    redrawPausedPitch(scene.game);
   };
-  const finishBlockChoice = () => {
-    if (!choosingBlock) return;
-    choosingBlock = false;
-    if (!inFlight && !reroll) thawTimer = setTimeout(thaw, 0);
+  const answered = (choice: Choice) => {
+    if (!choices.delete(choice) || choices.size > 0 || inFlight) return;
+    pause.release(choice === "reroll" ? THAW_AFTER_LANDING_MS : 0);
   };
-  bindBlockChoices(scene, (choice) => {
-    if (choice === "square" && !frozen && scene.sys.isActive()) {
-      frozen = true;
-      setPitchSpeed(0);
-      scene.sys.pause();
-    }
-    choosingBlock = true;
-    clearTimeout(thawTimer);
-  }, finishBlockChoice);
-  scene.subscribe(GameEventNames.DecisionRequested, ({ type }) => {
-    if (type !== "reroll") return;
-    reroll = true;
-    if (!inFlight) clearTimeout(thawTimer);
-  });
-  scene.subscribe(GameEventNames.DecisionResolved, ({ type }) => {
-    if (type === "block-dice" || type === "push-direction") finishBlockChoice();
-    if (type !== "reroll") return;
-    reroll = false;
-    if (frozen && !inFlight && !choosingBlock) thawTimer = setTimeout(thaw, THAW_AFTER_LANDING_MS);
-  });
+  bindChoices(scene, hold, answered);
   const stop = watchDiceFlight((flying) => {
     inFlight = flying;
-    clearTimeout(thawTimer);
-    if (!flying) {
-      if (!reroll && !choosingBlock) thawTimer = setTimeout(thaw, THAW_AFTER_LANDING_MS);
-      return;
-    }
-    if (frozen || !scene.sys.isActive()) return;
-    frozen = true;
-    const lab = scene.sys.settings.key === "SandboxScene" && labSettings();
-    return slowToStop(scene, lab ? lab.duration : 0);
+    if (!flying && choices.size === 0) pause.release(THAW_AFTER_LANDING_MS);
+    return flying ? pause.stop() : undefined;
   });
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-    stop();
-    clearTimeout(thawTimer);
-  });
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
 }

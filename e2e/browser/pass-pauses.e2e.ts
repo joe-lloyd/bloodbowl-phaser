@@ -27,6 +27,7 @@ test("Play a turn: pause a pass over the interceptor, then hold the dropped catc
   await app.pitch.clickPlayer("team1:0");
   await app.hud.actionButton("pass").click();
   await app.pitch.clickPlayer("team1:1");
+  expect(await page.evaluate("window.__passStops")).toEqual([]);
   await page.getByTestId("action-plan-go").click();
   await page.getByTestId("interception-dialog").getByRole("button").first().click();
 

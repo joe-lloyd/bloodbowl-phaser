@@ -244,7 +244,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
   };
 
   const handleCancel = () => {
-    setIsOpen(false);
+    eventBus.emit(GameEventNames.UI_BlockRollCancelled, undefined);
   };
 
   const defenderPicks = isUphill && !!rollData && !rerollFirst;

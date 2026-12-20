@@ -25,7 +25,7 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
   })`);
   expect(heldForChoice).toBe(true);
   await page.evaluate(`(() => {
-    (${PITCH_SCENE}).events.once("resume", () => window.__injurySteps.push("play resumed"));
+    (${PITCH_SCENE}).events.on("resume", () => window.__injurySteps.push("play resumed"));
   })()`);
   await app.hud.chooseBlockResult("pow");
   await expect(page.getByRole("heading", { name: "Choose a push square" })).toBeVisible();
@@ -33,7 +33,9 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
   expect(await page.evaluate("window.__injurySteps")).toEqual([]);
   expect(await app.bridge.pitchHighlights()).toContainEqual({ x: 9, y: 7 });
   await app.pitch.clickSquare({ x: 9, y: 7 });
-  await expect(page.getByLabel("Pitch speed")).toHaveText("1.00×");
+  await expect(page.getByTestId("follow-up-yes")).toBeVisible();
+  await expect(page.getByLabel("Pitch speed")).toHaveText("0.00×");
+  expect(await page.evaluate("window.__injurySteps")).toEqual([]);
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
     const log = window.__injurySteps;
@@ -52,7 +54,6 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
       }
     });
     window.eventBus.on("playerCasualtyInflicted", () => log.push("casualty applied"));
-    scene.events.on("resume", () => log.push("play resumed"));
   })()`);
   await app.hud.answerFollowUp(true);
   await expect.poll(() => page.evaluate("window.__injurySteps"), { timeout: 30_000 }).toEqual([
@@ -80,4 +81,32 @@ test("Reset a paused play and roll again on the same pitch", async ({ page }) =>
   await app.hud.rollBlockDice();
   await app.hud.chooseBlockResult("pow");
   await expect(page.getByLabel("Pitch speed")).toHaveText("0.00×");
+});
+
+test("Run the planned pass and hold the throw until the coach picks an interceptor", async ({ page }) => {
+  await page.goto("/sand-box?pauseLab&scenario=lab-pass&seed=44");
+  await expect(page.getByRole("button", { name: "400", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const speed = page.getByLabel("Pitch speed");
+  await expect(speed).toHaveText("1.00×");
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  const options = page.getByTestId("interception-dialog").getByRole("button");
+  await expect(options).toHaveCount(3);
+  await expect(speed).toHaveText("0.00×");
+  const stayedPaused = await page.evaluate<boolean>(`new Promise(resolve => {
+    const scene = ${PITCH_SCENE};
+    scene.events.once("resume", () => resolve(false));
+    setTimeout(() => resolve(scene.sys.isPaused()), 1000);
+  })`);
+  expect(stayedPaused).toBe(true);
+  await page.evaluate(`(() => {
+    const scene = ${PITCH_SCENE};
+    window.__interceptionSteps = [];
+    scene.events.once("resume", () => window.__interceptionSteps.push("resume"));
+    window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
+      if (stage === "thrown" && rollType.startsWith("Interception"))
+        window.__interceptionSteps.push(scene.sys.isPaused());
+    });
+  })()`);
+  await options.nth(1).click();
+  await expect.poll(() => page.evaluate("window.__interceptionSteps")).toEqual(["resume", true]);
 });

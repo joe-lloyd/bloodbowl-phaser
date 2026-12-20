@@ -1,4 +1,4 @@
-import { labSettings } from "../presentation/pauseLab";
+import { stopDuration } from "../presentation/pauseLab";
 import { pitchSpeed, setPitchSpeed } from "../presentation/pitchSpeed";
 import Phaser from "phaser";
 import { looseBallTile } from "./targetTile";
@@ -169,8 +169,7 @@ export class BallSprite extends Phaser.GameObjects.Container {
     const from = { x: this.x, y: this.y, h: this.heightM };
     const end = opts.endHeight ?? 0;
     const duration = opts.duration - delay;
-    const braking = opts.beforeRoll && this.scene.sys.settings.key === "SandboxScene"
-      ? labSettings()?.duration ?? 0 : 0;
+    const braking = opts.beforeRoll ? stopDuration(this.scene.sys.settings.key) : 0;
     this.groundTile.setVisible(false);
     const launch = () => {
       this.attach(null);

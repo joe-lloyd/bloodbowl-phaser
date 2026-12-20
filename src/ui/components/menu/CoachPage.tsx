@@ -94,7 +94,7 @@ function CoachNameEditor({ coach }: { coach: UseCoachProfile }) {
 
 const WORKSHOP = [
   ["/sand-box", "Sandbox"],
-  ["/sand-box?pauseLab=200", "Pause lab"],
+  ["/sand-box?pauseLab=400", "Pause lab"],
   ["/kickoff-playground", "Kick-off playground"],
   ["/sound-test", "Sound test"],
 ] as const;
