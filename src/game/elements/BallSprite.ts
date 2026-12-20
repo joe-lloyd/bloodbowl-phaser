@@ -173,6 +173,8 @@ export class BallSprite extends Phaser.GameObjects.Container {
       ? labSettings()?.duration ?? 0 : 0;
     this.groundTile.setVisible(false);
     const launch = () => {
+      const grip = delay > 0 ? this.holder?.passGrip() : undefined;
+      if (grip) this.ball.setPosition(grip.x, grip.y);
       this.attach(null);
       from.x = this.x;
       from.y = this.y;
