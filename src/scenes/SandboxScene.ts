@@ -20,7 +20,7 @@ import { findKickoffConfig, KICKOFF_TOPIC } from "../data/kickoffScenarios";
 import { SCENARIO_CASES } from "../testing/cases";
 import { findScenarioCase } from "../testing/scenarioCase";
 import { GameEventNames, type UIEvents } from "@/types/events";
-import { type Scenario } from "../types/Scenario";
+import { type PlayerPlacement, type Scenario } from "../types/Scenario";
 import {
   ARENA_SCENARIO_ID,
   ARENA_TEAMS,
@@ -177,7 +177,36 @@ function openingTeams(): readonly [Team, Team] {
   const request = scenarioFromUrl();
   const found =
     request && findSandboxScenario(request.scenarioId, request.outcomeId);
-  return rostersFor(found?.scenario.setup, [team1, team2]);
+  const setup = found?.scenario.setup;
+  const teams = rostersFor(setup, [team1, team2]);
+  if (setup && labSettings()) {
+    keepParticipants(teams[0], setup.team1Placements);
+    keepParticipants(teams[1], setup.team2Placements);
+  }
+  return teams;
+}
+
+function keepParticipants(team: Team, placements: PlayerPlacement[]): void {
+  team.players = placements.map(({ playerIndex }) => {
+    const player = team.players[playerIndex];
+    if (!player) throw new Error("Missing pause lab player");
+    return player;
+  });
+  team.coaches = 0;
+  team.cheerleaders = 0;
+  team.dedicatedFans = 0;
+}
+
+function labScenario(scenario: Scenario): Scenario {
+  const { setup } = scenario;
+  return {
+    ...scenario,
+    setup: {
+      ...setup,
+      team1Placements: setup.team1Placements.map((placement, playerIndex) => ({ ...placement, playerIndex })),
+      team2Placements: setup.team2Placements.map((placement, playerIndex) => ({ ...placement, playerIndex })),
+    },
+  };
 }
 
 export class SandboxScene extends GameScene {
@@ -214,7 +243,7 @@ export class SandboxScene extends GameScene {
     return (globalThis as unknown as { eventBus: IEventBus }).eventBus;
   }
 
-  override init(data: Partial<GameSceneData>): void {
+  override init(data: Partial<GameSceneData> & { labBus?: IEventBus }): void {
     this.arena = null;
     if (scenarioFromUrl()?.scenarioId === ARENA_SCENARIO_ID) {
       this.initArena();
@@ -227,12 +256,12 @@ export class SandboxScene extends GameScene {
       const teams = openingTeams();
       const initialState = GameService.createInitialState({ teams, startingPhase: GamePhase.SANDBOX_IDLE }
       );
-      ServiceContainer.initialize({ eventBus: this.getBrowserEventBus(), teams, initialState: initialState });
+      ServiceContainer.initialize({ eventBus: data.labBus ?? this.getBrowserEventBus(), teams, initialState: initialState });
 
       super.init({ teams });
     }
 
-    this.listenForScenarios();
+    if (!labSettings()) this.listenForScenarios();
     this.events.on(Phaser.Scenes.Events.SHUTDOWN, this.cleanupSandbox, this);
     this.events.on(Phaser.Scenes.Events.DESTROY, this.cleanupSandbox, this);
   }
@@ -273,6 +302,10 @@ export class SandboxScene extends GameScene {
     const request = this.pendingScenario ?? scenarioFromUrl();
     this.pendingScenario = null;
     if (!request) return;
+    if (labSettings()) {
+      this.loadRequested(request);
+      return;
+    }
     this.time.delayedCall(100, () => {
       this.loadRequested(request);
     });
@@ -309,9 +342,10 @@ export class SandboxScene extends GameScene {
       seedOverride === undefined
         ? found.scenario
         : { ...found.scenario, seed: seedOverride };
-    this.swapRosters(scenario);
+    const selected = labSettings() ? labScenario(scenario) : scenario;
+    this.swapRosters(selected);
     this.afterTeamArt(() => {
-      this.showScenario({ scenario, scenarioId, promisedSeed, expectedOutcome, outcomeId });
+      this.showScenario({ scenario: selected, scenarioId, promisedSeed, expectedOutcome, outcomeId });
     });
   }
 
@@ -352,9 +386,9 @@ export class SandboxScene extends GameScene {
       this.team1.advancementMode = "advanced-league";
       const defender = this.gameService.getPlayerAt(10, 7);
       if (defender) defender.skills = defender.skills.filter((skill) => skill.type !== SkillType.FEND);
-      this.cameraController.fitSquares([{ x: 8, y: 7 }, { x: 12, y: 7 }]);
+      this.cameraController.fitSquares([{ x: 8, y: 7 }, { x: 12, y: 7 }], 1);
     } else {
-      this.cameraController.fitSquares([{ x: 4, y: 5 }, { x: 10, y: 5 }]);
+      this.cameraController.fitSquares([{ x: 4, y: 5 }, { x: 10, y: 5 }], 1);
     }
   }
 

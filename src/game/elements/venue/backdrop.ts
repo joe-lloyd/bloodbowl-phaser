@@ -1,3 +1,4 @@
+import { labSettings } from "../../presentation/pauseLab";
 import { crowdWeather } from "./crowdWeather";
 import type Phaser from "phaser";
 import { activeLayout } from "../../variants/activeMatch";
@@ -48,9 +49,11 @@ const seatLayers = (layout: PitchLayout): readonly string[] =>
 
 export function preloadVenue(scene: Phaser.Scene, seed?: number): StadiumSource {
   const layout = activeLayout();
+  const artPath = matchArtPath(layout.venue, seed);
+  const lab = scene.sys.settings.key === "SandboxScene" && labSettings();
   return preloadStadium(
     scene,
-    { metaPath: venueArtPath(layout.venue), artPath: matchArtPath(layout.venue, seed) },
+    { metaPath: venueArtPath(layout.venue), artPath, ...(lab && { sharedTexture: `lab:${artPath}` }) },
     seatLayers(layout)
   );
 }

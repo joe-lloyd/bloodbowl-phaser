@@ -1,3 +1,4 @@
+import { redrawPausedPitch } from "../game/presentation/renderOnChange";
 import Phaser from "phaser";
 import { GameEventNames } from "../types/events";
 import type { GameScene } from "./GameScene";
@@ -74,6 +75,19 @@ function slowToStop(scene: GameScene, duration: number): Promise<void> {
   });
 }
 
+function bindBlockChoices(scene: GameScene, hold: (choice: "die" | "square") => void, finish: () => void): void {
+  scene.subscribe(GameEventNames.BlockDiceRolled, () => { hold("die"); });
+  scene.subscribe(GameEventNames.UI_SelectPushDirection, () => {
+    hold("square");
+    redrawPausedPitch(scene.game);
+  });
+  scene.subscribe(GameEventNames.UI_BlockRollCancelled, finish);
+  scene.subscribe(GameEventNames.TurnEnded, finish);
+  scene.subscribe(GameEventNames.NetworkCommandRejected, ({ commandType }) => {
+    if (commandType === "block" || commandType === "multiple-block") finish();
+  });
+}
+
 export function subscribeFreezeTime(scene: GameScene): void {
   mapPausedInput(scene);
   pitchClock(scene);
@@ -93,24 +107,24 @@ export function subscribeFreezeTime(scene: GameScene): void {
   const finishBlockChoice = () => {
     if (!choosingBlock) return;
     choosingBlock = false;
-    if (!inFlight && !reroll) thaw();
+    if (!inFlight && !reroll) thawTimer = setTimeout(thaw, 0);
   };
-  scene.subscribe(GameEventNames.BlockDiceRolled, () => {
+  bindBlockChoices(scene, (choice) => {
+    if (choice === "square" && !frozen && scene.sys.isActive()) {
+      frozen = true;
+      setPitchSpeed(0);
+      scene.sys.pause();
+    }
     choosingBlock = true;
     clearTimeout(thawTimer);
-  });
-  scene.subscribe(GameEventNames.UI_BlockRollCancelled, finishBlockChoice);
-  scene.subscribe(GameEventNames.TurnEnded, finishBlockChoice);
-  scene.subscribe(GameEventNames.NetworkCommandRejected, ({ commandType }) => {
-    if (commandType === "block" || commandType === "multiple-block") finishBlockChoice();
-  });
+  }, finishBlockChoice);
   scene.subscribe(GameEventNames.DecisionRequested, ({ type }) => {
     if (type !== "reroll") return;
     reroll = true;
     if (!inFlight) clearTimeout(thawTimer);
   });
   scene.subscribe(GameEventNames.DecisionResolved, ({ type }) => {
-    if (type === "block-dice") finishBlockChoice();
+    if (type === "block-dice" || type === "push-direction") finishBlockChoice();
     if (type !== "reroll") return;
     reroll = false;
     if (frozen && !inFlight && !choosingBlock) thawTimer = setTimeout(thaw, THAW_AFTER_LANDING_MS);

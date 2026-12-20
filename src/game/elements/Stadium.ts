@@ -20,6 +20,7 @@ function key(path: string, part: string): string {
 export interface StadiumSource {
   readonly metaPath: string;
   readonly artPath: string;
+  readonly sharedTexture?: string;
 }
 
 export function preloadStadium(
@@ -28,6 +29,7 @@ export function preloadStadium(
   seatLayers: readonly string[]
 ): StadiumSource {
   const { metaPath, artPath } = source;
+  if (source.sharedTexture && scene.textures.exists(source.sharedTexture)) return source;
   preloadAtmosphere(scene);
   scene.load.json(key(metaPath, "meta"), `${metaPath}/meta.json`);
   const { venue } = activeLayout();
@@ -66,10 +68,27 @@ export class Stadium {
   private readonly stopMotion: (() => void) | undefined;
   private image: Phaser.GameObjects.Image | null = null;
   private readonly distance?: Phaser.GameObjects.Image;
+  private readonly shared: boolean;
 
   constructor(scene: Phaser.Scene, source: StadiumSource, seats: readonly SeatLayer[]) {
     const { metaPath, artPath: path } = source;
     this.meta = parseStadiumMeta(scene.cache.json.get(key(metaPath, "meta")));
+    this.shared = source.sharedTexture !== undefined;
+    const texture = source.sharedTexture && scene.textures.exists(source.sharedTexture)
+      ? scene.textures.get(source.sharedTexture)
+      : this.compose(scene, source, seats);
+    if (!texture) return;
+    const distance = key(path, DISTANCE);
+    if (scene.textures.exists(distance)) {
+      this.distance = scene.add.image(this.width / 2, this.height / 2, distance)
+        .setScale(DISTANCE_SCALE).setDepth(-1);
+    }
+    this.image = scene.add.image(0, 0, texture).setOrigin(0).setDepth(0);
+    this.stopMotion = animateGround(scene, path, this.meta);
+  }
+
+  private compose(scene: Phaser.Scene, source: StadiumSource, seats: readonly SeatLayer[]) {
+    const path = source.artPath;
     const layers = [BASE, ...seats]
       .filter(({ name }) => scene.textures.exists(key(path, name)))
       .flatMap(({ name, tint }) => {
@@ -81,7 +100,7 @@ export class Stadium {
 
     const canvas = flatten([first, ...rest], this.meta);
     const texture = scene.textures.create(
-      key(path, `match-${Phaser.Math.RND.uuid()}`),
+      source.sharedTexture ?? key(path, `match-${Phaser.Math.RND.uuid()}`),
       canvas
     );
     if (!texture) return;
@@ -89,13 +108,7 @@ export class Stadium {
     for (const { name } of [BASE, ...seats])
       if (scene.textures.exists(key(path, name)))
         scene.textures.remove(key(path, name));
-    const distance = key(path, DISTANCE);
-    if (scene.textures.exists(distance)) {
-      this.distance = scene.add.image(this.width / 2, this.height / 2, distance)
-        .setScale(DISTANCE_SCALE).setDepth(-1);
-    }
-    this.image = scene.add.image(0, 0, texture).setOrigin(0).setDepth(0);
-    this.stopMotion = animateGround(scene, path, this.meta);
+    return texture;
   }
 
   public get dugouts(): StadiumMeta["dugouts"] {
@@ -121,7 +134,7 @@ export class Stadium {
     const texture = this.image?.texture;
     this.image?.destroy();
     this.image = null;
-    texture?.destroy();
+    if (!this.shared) texture?.destroy();
   }
 }
 

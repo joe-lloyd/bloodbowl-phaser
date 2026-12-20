@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useLabReplay } from "./useLabReplay";
 import { EventBus } from "../../services/EventBus";
 import { BootScene } from "../../scenes/BootScene";
 import { GameScene } from "../../scenes/GameScene";
@@ -96,7 +97,7 @@ function savedOrRoutedTeams(
 }
 
 export function GamePage({
-  eventBus,
+  eventBus: appBus,
   mode = "normal",
   teams,
   progressionEnabled,
@@ -108,6 +109,7 @@ export function GamePage({
   saveSlot,
 }: GamePageProps) {
   const gameRef = useRef<Phaser.Game | null>(null);
+  const { eventBus, round } = useLabReplay(gameRef, appBus, mode);
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = (location.state as RouteState | null) ?? {};
@@ -130,10 +132,15 @@ export function GamePage({
     suite.mount();
     return () => {
       suite.dispose();
+    };
+  }, [eventBus]);
+
+  useEffect(() => {
+    return () => {
       appSound.stop();
       appSound.setScene("menu");
     };
-  }, [eventBus]);
+  }, []);
 
   useEffect(() => {
     const enableProgression =
@@ -234,6 +241,7 @@ export function GamePage({
 
       <PitchWeather eventBus={eventBus} />
       <GameHUD
+        key={round}
         eventBus={eventBus}
         mode={mode === "normal" ? "normal" : "sandbox"}
         {...(panel === undefined ? {} : { sandboxPanel: panel })}
