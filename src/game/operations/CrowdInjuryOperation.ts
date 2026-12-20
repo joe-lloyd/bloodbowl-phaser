@@ -1,3 +1,4 @@
+import { waitForDice } from "../presentation/diceWatch";
 import { type BallId, ballOnSquare, restingBall } from "@/game/rules/balls";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
@@ -73,8 +74,10 @@ export class CrowdInjuryOperation extends GameOperation {
       result: reportedInjury(gameService, player.id, injury.result),
       rollType,
       stunnedToReserves: true,
+      ...(injury.casualty && { casualtyRoll: true }),
       ...(this.pushedBy !== undefined && { causerId: this.pushedBy }),
     });
+    await waitForDice(context);
     await this.settle(context, player, injury);
     eventBus.emit(GameEventNames.PlayerStatusChanged, player);
     await context.delay(600);

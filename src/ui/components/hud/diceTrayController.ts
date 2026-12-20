@@ -7,7 +7,7 @@ import { soundSettings } from "../../sound/settings";
 import type { DiceRoll, DiceThrow } from "../../dice/diceScene";
 import type { BlockRollData } from "../../../services/BlockResolutionService";
 import { DIE_LANDING_TIMEOUT_MS } from "../../../game/presentation/diceWatch";
-import { diceTakeOff } from "../../../game/presentation/diceFlight";
+import { diceTakeOff, pitchStopped } from "../../../game/presentation/diceFlight";
 import { boardDrawn } from "../../../game/presentation/screenSettled";
 import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
@@ -48,6 +48,10 @@ export interface Queued {
   after?: Promise<unknown>;
 }
 export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
+
+function countResult(item: Queued): boolean {
+  return /^(?:(?:Foul )?Armour Roll|Armor Check|Injury Roll|Injury by the Crowd|Casualty Roll|Casualty D6|Lasting Injury)\b/.test(item.rollType ?? "");
+}
 
 function joinsThrow(waiting: Queued, next: Queued): boolean {
   if (waiting.block || next.block || next.after) return false;
@@ -132,7 +136,7 @@ export class DiceTrayController {
   private reportInAir = () => {
     const pending = [
       ...this.queue,
-      ...(this.shown && !this.shown.settled ? [this.shown] : []),
+      ...(this.shown && (!this.shown.settled || countResult(this.shown)) ? [this.shown] : []),
     ];
     this.eventBus.emit(GameEventNames.UI_DiceInAir, {
       count: pending.length,
@@ -149,21 +153,39 @@ export class DiceTrayController {
       this.goIdle();
       return;
     }
-    this.beginRoll(next);
-    await this.animateRoll(next);
+    await this.throwWhenStill(next, round);
     if (round !== this.generation) return;
     this.settleRoll(next);
-    const following = this.queue[0];
-    const releasePause = following && !following.after && !next.block
-      ? diceTakeOff()
-      : undefined;
-    await this.holdRoll(next).finally(releasePause);
+    await this.showResult(next);
     this.release = null;
     this.cutHold = null;
     if (round !== this.generation) return;
     this.throwStage(next, "done");
+    this.shown = null;
+    this.reportInAir();
     void this.playNext();
   };
+
+  private async throwWhenStill(next: Queued, round: number): Promise<void> {
+    this.shown = next;
+    const release = diceTakeOff();
+    try {
+      await pitchStopped();
+      if (round !== this.generation) return;
+      this.beginRoll(next);
+      await this.animateRoll(next);
+    } finally {
+      release();
+    }
+  }
+
+  private async showResult(next: Queued): Promise<void> {
+    const following = this.queue[0];
+    const releasePause = countResult(next) || (following && !following.after && !next.block)
+      ? diceTakeOff()
+      : undefined;
+    await this.holdRoll(next).finally(releasePause);
+  }
 
   private goIdle(): void {
     this.playing = false;
@@ -381,7 +403,6 @@ export class DiceTrayController {
 
   private beginRoll(next: Queued): void {
     this.playing = true;
-    this.shown = next;
     this.setCurrent(next);
     this.throwStage(next, "thrown");
   }

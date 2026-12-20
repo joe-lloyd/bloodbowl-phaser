@@ -1,3 +1,4 @@
+import { pitchSpeed } from "../../../game/presentation/pitchSpeed";
 import { useEffect, useRef, useState } from "react";
 import type { IEventBus } from "../../../services/EventBus";
 import { ServiceContainer } from "../../../services/ServiceContainer";
@@ -80,9 +81,11 @@ function WeatherCanvas({ art, onClear }: { art: Atmosphere | null; onClear: () =
       paint.current = null;
     };
   }, []);
-  useFrameClock(true, FPS, (tick) => {
-    if (document.hidden) return;
-    const settled = paint.current?.(tick / FPS, art);
+  const elapsed = useRef(0);
+  useFrameClock(true, FPS, () => {
+    if (document.hidden || pitchSpeed() === 0) return;
+    elapsed.current += pitchSpeed() / FPS;
+    const settled = paint.current?.(elapsed.current, art);
     if (settled && !art) onClear();
   });
 

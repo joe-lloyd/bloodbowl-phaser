@@ -1,3 +1,5 @@
+import { labSettings } from "../game/presentation/pauseLab";
+import { SkillType } from "../types/Skills";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import Phaser from "phaser";
 import { GameScene } from "./GameScene";
@@ -45,7 +47,10 @@ function findSandboxScenario(
   if (scenario) return { scenario };
   const scenarioCase = findScenarioCase(SCENARIO_CASES, scenarioId);
   if (scenarioCase) return scenarioFromCase(scenarioCase, outcomeId);
-  return scenarioFromConfig(scenarioId, outcomeId);
+  const found = scenarioFromConfig(scenarioId, outcomeId);
+  const lab = labSettings();
+  if (found && lab) found.scenario.name = lab.play.title;
+  return found;
 }
 
 function scenarioFromCase(
@@ -99,6 +104,8 @@ function scenarioFromConfig(
 type ScenarioRequest = UIEvents[typeof GameEventNames.UI_LoadScenario];
 
 function scenarioFromUrl(): ScenarioRequest | null {
+  const lab = labSettings();
+  if (lab) return lab.play;
   const urlParams = new URLSearchParams(location.search);
   const scenarioId = urlParams.get("scenario");
   if (!scenarioId) return null;
@@ -338,6 +345,19 @@ export class SandboxScene extends GameScene {
     this.load.start();
   }
 
+  private preparePauseLab(scenarioId: string): void {
+    if (!labSettings()) return;
+    if (scenarioId === "block-injury-casualty") {
+      this.gameService.getState().competition = true;
+      this.team1.advancementMode = "advanced-league";
+      const defender = this.gameService.getPlayerAt(10, 7);
+      if (defender) defender.skills = defender.skills.filter((skill) => skill.type !== SkillType.FEND);
+      this.cameraController.fitSquares([{ x: 8, y: 7 }, { x: 12, y: 7 }]);
+    } else {
+      this.cameraController.fitSquares([{ x: 4, y: 5 }, { x: 10, y: 5 }]);
+    }
+  }
+
   private showScenario({
     scenario,
     scenarioId,
@@ -353,10 +373,10 @@ export class SandboxScene extends GameScene {
   }): void {
     dropBallSprites(this);
 
-    const loader = new ScenarioLoader(this.eventBus, this.team1, this.team2);
-    loader.load(scenario);
+    new ScenarioLoader(this.eventBus, this.team1, this.team2).load(scenario);
 
     this.reloadState(false);
+    this.preparePauseLab(scenarioId);
     this.placePlayersOnPitch();
 
     if (scenario.setup.phase === GamePhase.KICKOFF) {

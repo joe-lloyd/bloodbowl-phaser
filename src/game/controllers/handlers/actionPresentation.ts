@@ -175,6 +175,7 @@ export class ActionPresentation {
       .then(() => played)
       .then(() => shoved)
       .then(async (stagger) => {
+        if (data.pushed?.blocked) this.eventBus.emit(GameEventNames.UI_PitchCue, "contact");
         const style = data.jumped ? jumpStyleOf(sprite.getPlayer().skills) : null;
         const dodge = this.startDodge(data, sprite);
         if (data.thrown) this.scene.pitch.markBallLanding(data.to);
