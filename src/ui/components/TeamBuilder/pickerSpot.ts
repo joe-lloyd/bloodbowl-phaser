@@ -1,8 +1,11 @@
 import { type RefObject, useLayoutEffect } from "react";
 
-type PickerSpot = { hash: string; scrollTop: number };
+interface PickerSpot {
+  hash: string;
+  scrollTop: number;
+}
 
-let saved: PickerSpot | null = null;
+const memory: { spot: PickerSpot | null } = { spot: null };
 
 const tabOf = (hash: string): string => hash || "#standard";
 
@@ -10,11 +13,11 @@ const scrollerOf = (node: Element | null): Element | null =>
   node?.closest(".hud-scroll") ?? document.scrollingElement;
 
 export function rememberPickerSpot(node: Element | null, hash: string): void {
-  saved = { hash: tabOf(hash), scrollTop: scrollerOf(node)?.scrollTop ?? 0 };
+  memory.spot = { hash: tabOf(hash), scrollTop: scrollerOf(node)?.scrollTop ?? 0 };
 }
 
 export function pickerSpot(): PickerSpot | null {
-  return saved;
+  return memory.spot;
 }
 
 const RESTORE_WINDOW_MS = 3000;
@@ -24,7 +27,7 @@ export function useRestorePickerScroll(
   hash: string
 ): void {
   useLayoutEffect(() => {
-    const spot = saved;
+    const spot = memory.spot;
     const scroller = scrollerOf(page.current);
     if (!spot || !scroller || spot.scrollTop === 0 || spot.hash !== tabOf(hash)) return;
     const until = performance.now() + RESTORE_WINDOW_MS;
@@ -35,7 +38,9 @@ export function useRestorePickerScroll(
       if (!reached && performance.now() < until) frame = requestAnimationFrame(settle);
     };
     settle();
-    const stop = () => cancelAnimationFrame(frame);
+    const stop = () => {
+      cancelAnimationFrame(frame);
+    };
     scroller.addEventListener("wheel", stop, { once: true });
     scroller.addEventListener("touchstart", stop, { once: true });
     return () => {
