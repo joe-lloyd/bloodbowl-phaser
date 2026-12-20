@@ -51,12 +51,9 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 const PASS_RELEASE_FRAME = 8;
 const PASS_GRIP_MODELS = new Set([
   "eonir_kithband", "eonir_strider", "eonir_treekin",
-  "lahmian_guard",
-  "lahmian_retainer",
-  "lahmian_vampire",
+  "lahmian_guard", "lahmian_retainer", "lahmian_vampire",
   "von_carstein_thrall", "von_carstein_vampire",
-  "werewolf_lineman",
-  "werewolf_raker",
+  "werewolf_lineman", "werewolf_raker",
 ]);
 const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
