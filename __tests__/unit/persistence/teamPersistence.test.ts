@@ -130,6 +130,25 @@ describe("team hydration and the tolerant reader", () => {
     expect([unknown.name, unknown.emblem]).toEqual([team.name, undefined]);
   });
 
+  it.each([{ body: "m" }, { body: "f" }, { body: "x" }, undefined])("keeps Lahmian appearance %j and draws the approved court", (appearance) => {
+    const stored = dehydrateTeam(rosterTeam("Court", "Lahmian"));
+    const { team: saved, warnings } = readStoredTeam({
+      ...stored,
+      players: stored.players.map((player) => ({ ...player, appearance })),
+    });
+    expect(warnings).toEqual([]);
+    const court = saved.players.map((player) => {
+      const model = modelFor("Lahmian", player.positionName);
+      const art = fixtureValue(layeredArt(model));
+      return [model, player.appearance, resolveLook(art, appearanceOf(player, "Lahmian")).body];
+    });
+    expect(court).toEqual([
+      ["lahmian_retainer", appearance, "x"],
+      ["lahmian_guard", appearance, "x"],
+      ["lahmian_vampire", appearance, "x"],
+    ]);
+  });
+
   it("reads an old female Birch Form save and a new one, keeps the choice and draws both as the one male Birch", () => {
     const team = rosterTeam("Grove", "Dryad");
     const old = fixtureValue(team.players.find((player) => player.positionName === "Dryad Birch Form"));

@@ -73,6 +73,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Giant",
     "Giant Spider",
     "Hobgoblin",
+    "Lahmian",
     "Treemen",
     "Zoat",
   ].includes(name);

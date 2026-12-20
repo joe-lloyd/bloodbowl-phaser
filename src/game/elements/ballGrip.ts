@@ -1,6 +1,9 @@
 import fiannaFimm from "./fiannaFimmGrip.json";
 import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
+import lahmianGuard from "./lahmianGuardGrip.json";
+import lahmianRetainer from "./lahmianRetainerGrip.json";
+import lahmianVampire from "./lahmianVampireGrip.json";
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
@@ -15,6 +18,9 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   fianna_fimm: fiannaFimm,
   fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,
+  lahmian_guard: lahmianGuard,
+  lahmian_retainer: lahmianRetainer,
+  lahmian_vampire: lahmianVampire,
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
