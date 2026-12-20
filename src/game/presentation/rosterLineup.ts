@@ -69,6 +69,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Dust Goblin",
     "Dwarf Runner (karak Eight Peaks)",
     "Elemental - Air",
+    "Fimir",
     "Giant",
     "Giant Spider",
     "Hobgoblin",
@@ -78,11 +79,8 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
   const positions = secret ? SECRET_POSITION_MODELS[name] : POSITIONS[name];
   if (!positions) return null;
   const examples = representatives(getRosterByRosterName(name).playerTemplates);
-  const models = examples.flatMap(({ positionName }) => {
-    const model = positions[positionName];
-    return model ? [model] : [];
-  });
-  if (models.length !== examples.length) return null;
+  const models = examples.map(({ positionName }) => positions[positionName]);
+  if (!models.every((model): model is string => Boolean(model))) return null;
   if (secret) return { models, colors: SECRET_COLORS };
   return {
     models,
