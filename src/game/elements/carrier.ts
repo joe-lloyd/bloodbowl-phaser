@@ -9,5 +9,6 @@ export interface Carrier {
   readonly depth: number;
   readonly active: boolean;
   readonly motion: Promise<void>;
+  passGrip(): HandOffset | undefined;
   hand(rest: HandOffset): HandOffset;
 }

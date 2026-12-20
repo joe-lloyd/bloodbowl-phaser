@@ -1,6 +1,8 @@
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
+import werewolfLineman from "./werewolfLinemanGrip.json";
+import werewolfRaker from "./werewolfRakerGrip.json";
 import zoat from "./zoatGrip.json";
 import zoatJuven from "./zoatJuvenGrip.json";
 
@@ -10,6 +12,8 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
+  werewolf_lineman: werewolfLineman,
+  werewolf_raker: werewolfRaker,
   zoat,
   zoat_juven: zoatJuven,
 };

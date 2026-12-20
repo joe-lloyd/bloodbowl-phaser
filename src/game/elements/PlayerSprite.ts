@@ -48,6 +48,7 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
   pass: 14,
 };
 
+const PASS_RELEASE_FRAME = 8;
 const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
 const CHEER_JUMPS = 3;
@@ -445,9 +446,18 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public hand(rest: HandOffset): HandOffset {
-    const grip = ballGrip(this.model, this.shownFrame);
+    return this.gripAt(this.shownFrame) ?? { x: rest.x + this.figure.x, y: rest.y + this.figure.y };
+  }
+
+  public passGrip(): HandOffset | undefined {
+    if (this.model !== "werewolf_lineman" && this.model !== "werewolf_raker") return;
+    return this.gripAt(frameName("pass", this.facing, PASS_RELEASE_FRAME));
+  }
+
+  private gripAt(frame: string): HandOffset | undefined {
+    const grip = ballGrip(this.model, frame);
     const { x, y, rotation, scaleX, scaleY } = this.figure;
-    if (!grip) return { x: rest.x + x, y: rest.y + y };
+    if (!grip) return;
     const gx = grip.x * scaleX;
     const gy = grip.y * scaleY;
     const cos = Math.cos(rotation);
@@ -456,7 +466,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   public passRelease(): number | undefined {
-    const frame = 8;
+    const frame = PASS_RELEASE_FRAME;
     if (!ballGrip(this.model, frameName("pass", this.facing, frame))) return;
     return (1000 * frame) / this.fps("pass");
   }

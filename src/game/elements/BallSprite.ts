@@ -158,6 +158,12 @@ export class BallSprite extends Phaser.GameObjects.Container {
     setPitchSpeed(Math.max(0.01, Math.sqrt(2 * remaining / duration)));
   }
 
+  private detachForFlight(delay: number): void {
+    const grip = delay > 0 ? this.holder?.passGrip() : undefined;
+    if (grip) this.ball.setPosition(grip.x, grip.y);
+    this.attach(null);
+  }
+
   public flyTo(
     to: { x: number; y: number },
     opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined; beforeRoll?: boolean; onLaunch?: () => void }
@@ -172,7 +178,7 @@ export class BallSprite extends Phaser.GameObjects.Container {
     const braking = opts.beforeRoll ? stopDuration(this.scene.sys.settings.key) : 0;
     this.groundTile.setVisible(false);
     const launch = () => {
-      this.attach(null);
+      this.detachForFlight(delay);
       from.x = this.x;
       from.y = this.y;
       this.trail.startFlight(from.x, from.y + this.ball.y);

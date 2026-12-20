@@ -15,6 +15,12 @@ export interface RosterLineupArt {
   readonly colors: TeamColors;
 }
 
+export function catalogueLineup(name: string): RosterLineupArt | null {
+  if (name !== "Werewolf") return null;
+  const line = "werewolf_lineman";
+  return { models: [line, "werewolf_raker", line, line, line, line, line], colors: SECRET_COLORS };
+}
+
 function representatives(players: readonly PlayerTemplate[]): PlayerTemplate[] {
   const lineman = players.find((player) => player.keywords.includes(PositionKeyWord.LINEMAN)) ?? players[0];
   const biggest = [...players].sort((a, b) => b.stats.ST - a.stats.ST)[0];
@@ -24,6 +30,8 @@ function representatives(players: readonly PlayerTemplate[]): PlayerTemplate[] {
 }
 
 export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
+  const preview = catalogueLineup(name);
+  if (preview) return preview;
   const secret = [
     "Albion",
     "Araby",

@@ -12,7 +12,7 @@ function smoothLineup(roster: RosterName): RosterLineupArt | null {
   return !art || art.models.some((model) => !isSmoothArt(model)) ? null : art;
 }
 
-function LiveLineup({ art, animate }: { art: RosterLineupArt; animate: boolean }) {
+export function LiveLineup({ art, animate }: { art: RosterLineupArt; animate: boolean }) {
   const picks = art.models.map((model) => ({ model, appearance: undefined }));
   const lineup = useLineup({ picks, colors: art.colors, animate, waitForMotion: true });
   return (
