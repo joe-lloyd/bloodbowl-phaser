@@ -177,6 +177,7 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
     boardSettled: () => whenScreenSettled(ctx.eventBus),
     cameraMoving: () =>
       drawnScenes().some((scene) => {
+        if (scene.sys.isPaused()) return false;
         const cam = scene.cameras?.main;
         return !!cam && (cam.panEffect.isRunning || cam.zoomEffect.isRunning);
       }),

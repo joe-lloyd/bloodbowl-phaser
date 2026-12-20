@@ -31,6 +31,7 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
   await expect(page.getByRole("heading", { name: "Choose a push square" })).toBeVisible();
   await expect(page.getByLabel("Pitch speed")).toHaveText("0.00×");
   expect(await page.evaluate("window.__injurySteps")).toEqual([]);
+  expect(await app.bridge.pitchHighlights()).toContainEqual({ x: 9, y: 7 });
   await app.pitch.clickSquare({ x: 9, y: 7 });
   await expect(page.getByLabel("Pitch speed")).toHaveText("1.00×");
   await page.evaluate(`(() => {
