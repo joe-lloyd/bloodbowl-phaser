@@ -160,6 +160,13 @@ export class CatchOperation extends GameOperation {
     );
   }
 
+  private rollCatch(context: FlowContext, player: Player): Promise<boolean> {
+    return catchRoll(context, player, {
+      ...this.options,
+      setPiece: !!this.pass?.setPiece && player.teamId === this.pass.passerTeamId,
+    });
+  }
+
   async execute(context: FlowContext): Promise<void> {
     const { gameService, eventBus, flowManager } = context;
 
@@ -174,16 +181,10 @@ export class CatchOperation extends GameOperation {
       return;
     }
 
-    const isSetPiece =
-      !!this.pass?.setPiece && player.teamId === this.pass.passerTeamId;
-    const success = await catchRoll(context, player, {
-      ...this.options,
-      setPiece: isSetPiece,
-    });
-
-    if (success) {
-      if (this.pass?.action === "pass") await waitForDice(context);
-      if (this.options.divingCatch || this.pass?.action === "pass") {
+    if (await this.rollCatch(context, player)) {
+      const isPass = this.pass?.action === "pass";
+      if (isPass) await waitForDice(context);
+      if (this.options.divingCatch || isPass) {
         gameService.placeBall(
           this.looseBall(context, player).ball,
           player.gridPosition
