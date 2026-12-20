@@ -47,7 +47,10 @@ function findSandboxScenario(
   if (scenario) return { scenario };
   const scenarioCase = findScenarioCase(SCENARIO_CASES, scenarioId);
   if (scenarioCase) return scenarioFromCase(scenarioCase, outcomeId);
-  return scenarioFromConfig(scenarioId, outcomeId);
+  const found = scenarioFromConfig(scenarioId, outcomeId);
+  const lab = labSettings();
+  if (found && lab) found.scenario.name = lab.play.title;
+  return found;
 }
 
 function scenarioFromCase(
