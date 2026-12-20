@@ -98,7 +98,7 @@ const SPIDER_SPOTS = [
   { x: 185, foot: 114, height: 46 },
 ] as const;
 
-const ZOAT_SPOTS = [
+const WIDE_SPOTS = [
   { x: 110, foot: 84, height: 76 },
   { x: 52, foot: 80, height: 66 },
   { x: 168, foot: 80, height: 66 },
@@ -126,8 +126,11 @@ const SPOTS_BY_PREFIX = [
   ["tzeentchd_", TZEENTCHD_SPOTS],
   ["ulric_", MORDKIN_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
-  ["werewolf_", ZOAT_SPOTS],
-  ["zoat", ZOAT_SPOTS],
+  ["fianna_fimm", WIDE_SPOTS],
+  ["fimir_lesser_daemon", WIDE_SPOTS],
+  ["fimm_warrior", WIDE_SPOTS],
+  ["werewolf_", WIDE_SPOTS],
+  ["zoat", WIDE_SPOTS],
 ] as const;
 
 export function lineupSpots(model: string | undefined) {

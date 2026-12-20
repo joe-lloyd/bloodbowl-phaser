@@ -1,3 +1,5 @@
+import fiannaFimm from "./fiannaFimmGrip.json";
+import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
@@ -10,6 +12,8 @@ import zoatJuven from "./zoatJuvenGrip.json";
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
+  fianna_fimm: fiannaFimm,
+  fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
