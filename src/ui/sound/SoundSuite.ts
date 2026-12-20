@@ -50,9 +50,11 @@ export class SoundSuite {
       if (!Array.isArray(value) || value.length < 2) return "diceRoll";
       return value.length === 2 ? "twoDice" : "threeDice";
     });
-    const dice = DiceWatch.shared(this.eventBus);
     const playPending = () => {
-      if (dice.inAir() || pitchSpeed() !== 1) return;
+      if (this.waitingForPlay()) return;
+      if (this.pending.has("casualty") && soundSettings.get().musicalPlays) {
+        this.pending.delete("koInjury");
+      }
       for (const name of this.pending) this.trigger(name);
       this.pending.clear();
     };
@@ -212,11 +214,15 @@ export class SoundSuite {
     });
   }
 
+  private waitingForPlay(): boolean {
+    return pitchSpeed() !== 1 || DiceWatch.shared(this.eventBus).inAir();
+  }
+
   private trigger(name: SoundName, mode: "plain" | "musical" = "musical"): void {
     const settings = soundSettings.get();
     if (settings.muted) return;
 
-    if (PITCH_RESULTS.has(name) && (pitchSpeed() !== 1 || DiceWatch.shared(this.eventBus).inAir())) {
+    if (PITCH_RESULTS.has(name) && this.waitingForPlay()) {
       this.pending.add(name);
       return;
     }
