@@ -149,6 +149,30 @@ describe("team hydration and the tolerant reader", () => {
     ]);
   });
 
+  it.each(["m", "f"])("keeps a Von Carstein save with body %s and draws both current players", (body) => {
+    const team = rosterTeam("Night Watch", "Von Carstein");
+    const hired = structuredClone(team.players);
+    for (const player of team.players) player.appearance = { body };
+    for (const player of hired) {
+      player.id += "-new";
+      delete player.appearance;
+    }
+    team.players.push(...hired);
+    const { team: reloaded, warnings } = readStoredTeam(structuredClone(dehydrateTeam(team)));
+    expect(warnings).toEqual([]);
+    expect(reloaded.players.map((player) => player.id)).toEqual(team.players.map((player) => player.id));
+    expect(reloaded.players.map((player) => {
+      const model = modelFor("Von Carstein", player.positionName);
+      const art = fixtureValue(layeredArt(model));
+      return [model, player.appearance?.["body"], resolveLook(art, appearanceOf(player, "Von Carstein")).body, art.layered.options];
+    })).toEqual([
+      ["von_carstein_thrall", body, "x", []],
+      ["von_carstein_vampire", body, "x", []],
+      ["von_carstein_thrall", undefined, "x", []],
+      ["von_carstein_vampire", undefined, "x", []],
+    ]);
+  });
+
   it("reads an old female Birch Form save and a new one, keeps the choice and draws both as the one male Birch", () => {
     const team = rosterTeam("Grove", "Dryad");
     const old = fixtureValue(team.players.find((player) => player.positionName === "Dryad Birch Form"));

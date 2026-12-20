@@ -10,6 +10,8 @@ import lahmianVampire from "./lahmianVampireGrip.json";
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
+import vonCarsteinThrall from "./vonCarsteinThrallGrip.json";
+import vonCarsteinVampire from "./vonCarsteinVampireGrip.json";
 import werewolfLineman from "./werewolfLinemanGrip.json";
 import werewolfRaker from "./werewolfRakerGrip.json";
 import zoat from "./zoatGrip.json";
@@ -30,6 +32,8 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
+  von_carstein_thrall: vonCarsteinThrall,
+  von_carstein_vampire: vonCarsteinVampire,
   werewolf_lineman: werewolfLineman,
   werewolf_raker: werewolfRaker,
   zoat,
