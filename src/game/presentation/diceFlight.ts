@@ -1,12 +1,17 @@
 import { DIE_LANDING_TIMEOUT_MS } from "./diceWatch";
 
-type Listener = (flying: boolean) => void;
+type Listener = (flying: boolean) => void | Promise<void>;
 
 const listeners = new Set<Listener>();
-const flight = { up: 0 };
+const flight = { up: 0, ready: Promise.resolve() };
+
+export function pitchStopped(): Promise<void> {
+  return flight.ready;
+}
 
 function tell(): void {
-  for (const listener of listeners) listener(flight.up > 0);
+  const pauses = Array.from(listeners, (listener) => Promise.resolve(listener(flight.up > 0)));
+  flight.ready = Promise.all(pauses).then(() => undefined);
 }
 
 export function diceTakeOff(): () => void {

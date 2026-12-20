@@ -1,3 +1,4 @@
+import { waitForDice } from "../presentation/diceWatch";
 import { knockedOutBox } from "../kickoff/driveHazards";
 import { GameEventNames } from "../../types/events";
 import { type IGameService } from "../../services/interfaces/IGameService.js";
@@ -172,6 +173,7 @@ export class InjuryOperation extends InjuryPartiesOperation {
 
     ctx.result = this.overridden(ctx.result);
     this.report(context, player, ctx);
+    await waitForDice(context);
     switch (ctx.result) {
       case InjuryResult.STUNNED:
         eventBus.emit(GameEventNames.UI_Notification, "STUNNED!");

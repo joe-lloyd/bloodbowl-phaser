@@ -1,3 +1,5 @@
+import { labSettings } from "../presentation/pauseLab";
+import { pitchSpeed, setPitchSpeed } from "../presentation/pitchSpeed";
 import Phaser from "phaser";
 import { looseBallTile } from "./targetTile";
 import { ISO } from "./GridUtils";
@@ -151,9 +153,14 @@ export class BallSprite extends Phaser.GameObjects.Container {
     return this;
   }
 
+  private approachRoll(remaining: number, duration: number): void {
+    if (!duration || remaining * 2 >= duration) return;
+    setPitchSpeed(Math.max(0.01, Math.sqrt(2 * remaining / duration)));
+  }
+
   public flyTo(
     to: { x: number; y: number },
-    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined }
+    opts: { duration: number; apex: number; endHeight?: number; ease?: string; release?: number | undefined; beforeRoll?: boolean }
   ): Promise<void> {
     this.stopFlight();
     this.plan++;
@@ -161,6 +168,9 @@ export class BallSprite extends Phaser.GameObjects.Container {
     const delay = this.holder ? (opts.release ?? 0) : 0;
     const from = { x: this.x, y: this.y, h: this.heightM };
     const end = opts.endHeight ?? 0;
+    const duration = opts.duration - delay;
+    const braking = opts.beforeRoll && this.scene.sys.settings.key === "SandboxScene"
+      ? labSettings()?.duration ?? 0 : 0;
     this.groundTile.setVisible(false);
     const launch = () => {
       this.attach(null);
@@ -174,14 +184,15 @@ export class BallSprite extends Phaser.GameObjects.Container {
         from: 0,
         to: 1,
         delay,
-        duration: opts.duration - delay,
+        duration,
         onStart: () => { if (delay > 0) launch(); },
         ease: opts.ease ?? "Linear",
         onUpdate: (tween) => {
           const t = tween.getValue() ?? 0;
           this.x = from.x + (to.x - from.x) * t;
           this.y = from.y + (to.y - from.y) * t;
-          this.ball.rotation += 0.25;
+          this.approachRoll((1 - t) * duration, braking);
+          this.ball.rotation += 0.25 * pitchSpeed();
           this.setHeight(
             from.h + (end - from.h) * t + 4 * opts.apex * t * (1 - t)
           );
@@ -196,6 +207,9 @@ export class BallSprite extends Phaser.GameObjects.Container {
         if (this.flight?.tween === tween) this.flight = null;
         this.groundTile.setVisible(this.heightM === 0);
         this.ball.rotation = 0;
+        if (braking) requestAnimationFrame(() => {
+          if (pitchSpeed() > 0) setPitchSpeed(1);
+        });
         resolve();
       };
       this.flight = { tween, settle };

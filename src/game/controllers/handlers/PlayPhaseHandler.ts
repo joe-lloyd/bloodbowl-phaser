@@ -144,6 +144,7 @@ export class PlayPhaseHandler implements PhaseHandler {
     const target = this.scene.pitch.getPixelPosition(from.x + dx * until, from.y + dy * until);
     void ball.flyTo(target, {
       release,
+      beforeRoll: until < 1 || (finalPosition.x === data.to.x && finalPosition.y === data.to.y),
       duration: release + Math.max(180, (500 + squares * 70) * span),
       apex: apex * span * span,
       endHeight: (1 - until) * (CARRIED_HEIGHT + 4 * apex * until),
