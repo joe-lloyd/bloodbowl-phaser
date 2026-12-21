@@ -1,15 +1,7 @@
-import { useSearchParams } from "react-router-dom";
 import type { Career } from "../../../boundary/career";
-import { isAdminUser } from "../../../firebase/admin";
 import { shuffled } from "../../../game/rules/homeLeague";
-import { useAuth } from "../../hooks/useAuth";
 import { actOneOver, beginActTwo } from "./carryOver";
-
-export function useActTwoGate() {
-  const [params] = useSearchParams();
-  const { user } = useAuth();
-  return params.get("act2") === "1" || isAdminUser(user);
-}
+import { useActTwoGate } from "./useActTwoGate";
 
 interface Props {
   run: Career;

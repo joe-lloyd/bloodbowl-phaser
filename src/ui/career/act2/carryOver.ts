@@ -51,7 +51,7 @@ export function beginActTwo(run: Career, shuffle: (ids: string[]) => string[]): 
   const reward = cupResult(run);
   return {
     step: 0,
-    club: cast.filter(f => !dead.has(f.name)).map(signed),
+    club: cast.filter(f => !dead.has(f.name)).map(f => signed(f)),
     lost: cast.filter(f => dead.has(f.name)).map(({ name, number }) => ({ name, number, cause: "dead", fixture: 0 })),
     deck: { order: shuffle([]), board: [], gone: [], kin: {} },
     crowns: opening.crowns + reward.crowns,

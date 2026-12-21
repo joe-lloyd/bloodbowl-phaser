@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
-import { encodeCareer, storedCareer, type Career, type Result } from "../../src/boundary/career";
+import { beforeEach, expect, it } from "vitest";
+import { storedCareer, type Career, type Result } from "../../src/boundary/career";
+import { cacheSaves, openBook, snapshot } from "../../src/boundary/careerBook";
 import type { ClubPlayer } from "../../src/boundary/careerActTwo";
 import { RosterName } from "../../src/types/Team";
 import { beginActTwo } from "../../src/ui/career/act2";
@@ -24,6 +25,8 @@ const signing: ClubPlayer = {
 
 const keep = (ids: string[]) => ids;
 
+beforeEach(() => { localStorage.clear(); });
+
 it.each([
   ["plain", { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: "Human", results: [drive("draw")] }],
   ["wrapped", { lowWard: { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: "Human",
@@ -46,7 +49,8 @@ it.each(["calendar", "original"] as const)(
       days: ["Train", "Work"],
       flags: { tam: "signed", brass: "stayed", pip: "paid", kit: "sent", walter: "us" },
     } };
-    expect(storedCareer.parse(JSON.parse(JSON.stringify(encodeCareer(full))))).toEqual(full);
+    cacheSaves(null, [snapshot(full)], "local");
+    expect(openBook(null).active).toEqual(full);
   },
 );
 

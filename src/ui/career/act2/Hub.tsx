@@ -6,7 +6,7 @@ import { Backdrop } from "../Stage";
 import { Talk } from "../Ward";
 import { WardIcon } from "../WardIcon";
 import { emptyShirts } from "./carryOver";
-import { useActTwoGate } from "./gate";
+import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { advance, nextStep } from "./script";
 import "../ward.css";
