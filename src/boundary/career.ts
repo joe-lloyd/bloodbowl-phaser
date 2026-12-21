@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SECRET_ROSTER_NAMES } from "../data/secretLeague/secretRosterNames";
 import { RosterName } from "../types/Team";
 import { browserStorage } from "../game/persistence/browserStorage";
+import { actTwoSchema } from "./careerActTwo";
 
 export const origins = ["Human", "Orc", "Elf", "Chaos cultist", "Necromancer"] as const;
 export const talents = ["Dodge", "Block", "Sure Hands"] as const;
@@ -37,6 +38,7 @@ export const careerSchema = z.object({
   crew: z.enum([...Object.values(RosterName), ...SECRET_ROSTER_NAMES]),
   week: week.optional(),
   results: z.array(result).max(finalWhistle),
+  actTwo: actTwoSchema.optional(),
 });
 
 export type Career = z.infer<typeof careerSchema>;
