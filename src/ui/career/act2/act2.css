@@ -20,3 +20,24 @@
 .a2-table th:first-child { text-align:left; color:#fff7e2 }
 .a2-table thead th { color:#ffe1a3; border-top:0 }
 .a2-table tr[data-ours=true] th, .a2-table tr[data-ours=true] td { color:var(--gold); font-weight:700 }
+.a2-hub .cw-row { flex-wrap:wrap; justify-content:flex-start }
+.cw .a2-open { padding:0; background:none; border:0; text-align:left; text-decoration:underline dotted #ffe1a388; text-underline-offset:3px }
+.a2-board { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,19em),1fr)); gap:.9em }
+.a2-card {
+  display:grid; grid-template-columns:4.4em minmax(0,1fr); column-gap:.9em; align-content:start;
+  padding:.9em 1em; background:#0b1528; border:1px solid #93794d88; border-radius:8px; font-size:15px; color:#b0d7dc;
+}
+.a2-model {
+  grid-row:span 2; width:4.4em; height:4.4em; border-radius:50%; overflow:hidden; display:grid; place-items:center;
+  background:radial-gradient(circle at 50% 30%,#685037,#251913); border:2px solid #f5c46a;
+}
+.cw .a2-card h2 { margin:0; align-self:end; font-size:21px }
+.cw .a2-card p { margin:0; font-size:15px }
+.a2-card dl, .a2-card q, .a2-card .cw-row { grid-column:1 / -1 }
+.a2-card dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.2em .8em; margin:.8em 0 .5em }
+.a2-card dt { color:#ffe1a3; font-weight:700 }
+.a2-card dd { margin:0; color:#fff7e2 }
+.a2-card [data-good=true] { color:#9fe0a8 }
+.a2-card [data-good=false] { color:#ff9f8f }
+.a2-card q { font-style:italic; color:#fff7e2; margin-bottom:.7em }
+.a2-card .cw-row { justify-content:flex-end }
