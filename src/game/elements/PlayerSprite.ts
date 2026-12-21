@@ -52,6 +52,7 @@ const PASS_RELEASE_FRAME = 8;
 const PASS_GRIP_MODELS = new Set([
   "eonir_kithband", "eonir_strider", "eonir_treekin",
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire",
+  "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk",
   "von_carstein_thrall", "von_carstein_vampire",
   "werewolf_lineman", "werewolf_raker",
 ]);
@@ -85,6 +86,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   public onLand?: () => void;
 
   private phase = Math.random() * 1000;
+  private gripBody: string | undefined;
   private shownFrame = "";
   private heldFrame: string | null = null;
 
@@ -146,11 +148,9 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
 
   private buildLayeredFigure(): boolean {
     const art = layeredArt(this.model);
-    const key = lookTextureKey({
-      model: this.model,
-      appearance: appearanceOf(this.player, this.look.rosterName),
-      colors: this.look.colors,
-    });
+    const appearance = appearanceOf(this.player, this.look.rosterName);
+    this.gripBody = appearance?.["body"];
+    const key = lookTextureKey({ model: this.model, appearance, colors: this.look.colors });
     if (!art || key === null || !this.scene.textures.exists(key)) return false;
     const sprite = this.scene.add.sprite(0, 0, key, frameName("idle", this.facing, 0));
     const texels = (sprite.frame.realWidth / art.frame) * art.layered.density;
@@ -461,7 +461,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   }
 
   private gripAt(frame: string): HandOffset | undefined {
-    const grip = ballGrip(this.model, frame);
+    const grip = ballGrip(this.model, frame, this.gripBody);
     const { x, y, rotation, scaleX, scaleY } = this.figure;
     if (!grip) return;
     const gx = grip.x * scaleX;
@@ -473,7 +473,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
 
   public passRelease(): number | undefined {
     const frame = PASS_RELEASE_FRAME;
-    if (!ballGrip(this.model, frameName("pass", this.facing, frame))) return;
+    if (!this.gripAt(frameName("pass", this.facing, frame))) return;
     return (1000 * frame) / this.fps("pass");
   }
 

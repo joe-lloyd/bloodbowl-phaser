@@ -7,6 +7,7 @@ import fimmWarrior from "./fimmWarriorGrip.json";
 import lahmianGuard from "./lahmianGuardGrip.json";
 import lahmianRetainer from "./lahmianRetainerGrip.json";
 import lahmianVampire from "./lahmianVampireGrip.json";
+import nippon from "./nipponGrips.json";
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
@@ -29,6 +30,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   lahmian_guard: lahmianGuard,
   lahmian_retainer: lahmianRetainer,
   lahmian_vampire: lahmianVampire,
+  ...nippon,
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
@@ -40,9 +42,10 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   zoat_juven: zoatJuven,
 };
 
-export function ballGrip(model: string, frame: string) {
+export function ballGrip(model: string, frame: string, body?: string) {
   const split = frame.lastIndexOf("/");
-  const samples = GRIPS[model]?.[frame.slice(0, split)];
+  const sockets = body === "f" ? GRIPS[model + "/f"] ?? GRIPS[model] : GRIPS[model];
+  const samples = sockets?.[frame.slice(0, split)];
   const index = Number(frame.slice(split + 1)) * 2;
   const x = samples?.[index];
   const y = samples?.[index + 1];
