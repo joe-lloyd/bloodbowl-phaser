@@ -1,0 +1,57 @@
+import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import { recruit } from "../squad";
+import { promotionBar } from "./ledger";
+import { nextStep } from "./script";
+
+export type CastKey = NonNullable<ClubPlayer["cast"]>;
+type Flags = ActTwo["flags"];
+type Needs = { [Flag in keyof Flags]?: readonly NonNullable<Flags[Flag]>[] };
+
+interface Rule {
+  act: 2 | 3;
+  becomes: readonly string[];
+  needs?: Needs;
+  after?: CastKey;
+}
+
+export const promotions: Partial<Record<CastKey, Rule>> = {
+  ash: { act: 2, becomes: ["Orc Thrower", "Orc Blitzer"] },
+  brass: { act: 2, becomes: ["Human Thrower"] },
+  wick: { act: 2, becomes: ["Gutter Runner"] },
+  pip: { act: 2, becomes: ["Pogoer"], needs: { pip: ["paid", "thrown"] } },
+  kit: { act: 2, becomes: ["Human Catcher"], needs: { kit: ["signed"] } },
+  minn: { act: 3, becomes: ["Skaven Blitzer"], after: "wick" },
+};
+
+export interface Promotion {
+  cast: CastKey;
+  position: string;
+}
+
+function flagged(flags: Flags, needs: Needs = {}) {
+  const set = new Map<string, string | undefined>(Object.entries(flags));
+  return Object.entries(needs).every(([flag, values]) => values.some(value => set.get(flag) === value));
+}
+
+function waitingOn(two: ActTwo, rule: Rule) {
+  if (!flagged(two.flags, rule.needs)) return true;
+  return rule.after !== undefined && two.club.every(player => player.cast !== rule.after || !player.promoted);
+}
+
+function ready(two: ActTwo, player: ClubPlayer) {
+  const rule = player.cast && promotions[player.cast];
+  if (!rule || player.promoted || player.out > 0 || player.spp < promotionBar) return false;
+  return rule.act === 2 && !waitingOn(two, rule);
+}
+
+export function duePromotion(two: ActTwo): CastKey | undefined {
+  if (nextStep(two)?.kind !== "fixture") return;
+  return two.club.find(player => ready(two, player))?.cast;
+}
+
+export function promote(two: ActTwo, { cast, position }: Promotion): ActTwo {
+  const player = two.club.find(member => member.cast === cast);
+  if (!player || !ready(two, player) || !promotions[cast]?.becomes.includes(position)) return two;
+  const moved = { ...player, position: recruit(player.roster, position).positionName, promoted: true, spp: player.spp - promotionBar };
+  return { ...two, club: two.club.map(member => member === player ? moved : member) };
+}

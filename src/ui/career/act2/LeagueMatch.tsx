@@ -15,12 +15,15 @@ import { applyFixture, outcomeOf } from "./result";
 import { advance, nextStep } from "./script";
 import { clubTeam, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
+import { PromotionDrive } from "./Promotion";
+import type { Promotion } from "./promotions";
 
 const isolated = new LocalStorageMatchSaveRepository(null);
 const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
 
 export interface ActTwoOuting {
   tryout?: string;
+  promotion?: Promotion;
 }
 
 interface Props {
@@ -61,8 +64,9 @@ function LeagueMatch({ run, two, fixture, finish }: Props) {
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch({ tryout, ...props }: Omit<Props, "fixture"> & ActTwoOuting) {
+export function ActTwoMatch({ tryout, promotion, ...props }: Omit<Props, "fixture"> & ActTwoOuting) {
   if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
+  if (promotion) return <PromotionDrive {...props} promotion={promotion} />;
   const step = nextStep(props.two);
   return step?.kind === "fixture" ? <LeagueMatch {...props} fixture={step.fixture} /> : null;
 }

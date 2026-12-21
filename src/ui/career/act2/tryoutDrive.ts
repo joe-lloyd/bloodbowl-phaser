@@ -24,10 +24,14 @@ function byCaptain(a: ClubPlayer, b: ClubPlayer) {
   return Number(b.cast === "ash") - Number(a.cast === "ash") || a.number - b.number;
 }
 
+export function practice(run: Career, two: ActTwo, { lead, turns }: { lead: ClubPlayer; turns: number }) {
+  const mates = two.club.filter(p => p.out === 0 && p.id !== lead.id).sort(byCaptain).slice(0, 2);
+  const teams = [clubTeam(run, { club: [lead, ...mates] }), regularsTeam()] as const;
+  return scrimmage(run.club, teams, turns);
+}
+
 export function prepareTryout(run: Career, two: ActTwo, id: string) {
   const trialist = candidate(two, id, run.origin);
   if (!trialist) return;
-  const mates = two.club.filter(p => p.out === 0).sort(byCaptain).slice(0, 2);
-  const teams = [clubTeam(run, { club: [trialist, ...mates] }), regularsTeam()] as const;
-  return { drive: scrimmage(run.club, teams, tryoutTurns), task: "Tryout · " + trialist.name + " has the ball. Two turns to score." };
+  return { drive: practice(run, two, { lead: trialist, turns: tryoutTurns }), task: "Tryout · " + trialist.name + " has the ball. Two turns to score." };
 }
