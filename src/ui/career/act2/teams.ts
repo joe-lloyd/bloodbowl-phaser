@@ -15,8 +15,9 @@ export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "
 export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
 
 function advancements(player: ClubPlayer): NonNullable<Player["advancements"]> {
+  const earned = player.skills.slice(Math.max(0, player.skills.length - player.advancements));
   return Array.from({ length: player.advancements }, (_, i) => ({
-    id: "adv-" + String(i + 1), type: "primary-skill", name: player.skills[i] ?? "Advancement", sppCost: 0, valueIncrease: 0,
+    id: "adv-" + String(i + 1), type: "primary-skill", name: earned[i] ?? "Advancement", sppCost: 0, valueIncrease: 0,
   }));
 }
 
@@ -30,6 +31,10 @@ function suitUp(team: Team, member: ClubPlayer): Player {
   const look = member.cast === "ash" ? { body: "f" } : recruitLook(member);
   if (look) player.appearance = look;
   return player;
+}
+
+export function fielded(member: ClubPlayer): Player {
+  return suitUp(createTeam(member.name, member.roster, lowWardKit, 0), member);
 }
 
 export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">): Team {
