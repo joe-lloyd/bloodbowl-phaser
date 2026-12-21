@@ -1,0 +1,17 @@
+.cw .a2-begin { margin-left:10px }
+.a2-hub { display:grid; gap:1em }
+.cw .a2-ledger { display:flex; gap:1.5em; margin:0; color:#ffe1a3; font-weight:700 }
+.a2-squad { display:grid; gap:.1em; margin:0; padding:0; list-style:none }
+.a2-squad li {
+  display:grid; grid-template-columns:2.85em minmax(0,1fr) auto; grid-template-rows:auto auto;
+  column-gap:.9em; align-items:center; padding:.45em 0; border-top:1px solid #93794d55;
+}
+.a2-squad .ward-face { grid-row:span 2 }
+.a2-squad .ward-face i { font:bold 1.3em Georgia,serif; font-style:normal }
+.a2-squad .ward-face .ward-icon { width:1.3em; height:1.3em }
+.a2-squad b { color:#fff7e2 }
+.a2-squad li>span:not(.ward-face) { color:#b0d7dc; font-size:15px; grid-column:2 }
+.a2-squad li>span:last-child:not(.ward-face) { grid-column:3; grid-row:1 / span 2; color:#ffe1a3; font-weight:700 }
+.a2-bar { display:flex; gap:3px }
+.a2-bar i { width:.8em; height:.8em; border:1px solid #f5c46a; border-radius:2px; background:#0b1528 }
+.a2-bar i[data-on=true] { background:var(--gold) }

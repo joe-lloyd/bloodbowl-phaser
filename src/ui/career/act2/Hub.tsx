@@ -1,0 +1,83 @@
+import { useState } from "react";
+import type { Career } from "../../../boundary/career";
+import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import { expression } from "../hero";
+import { Backdrop } from "../Stage";
+import { Talk } from "../Ward";
+import { WardIcon } from "../WardIcon";
+import { emptyShirts } from "./carryOver";
+import { useActTwoGate } from "./gate";
+import { promotionBar } from "./ledger";
+import { advance, nextStep } from "./script";
+import "../ward.css";
+import "./act2.css";
+
+const faces: Partial<Record<NonNullable<ClubPlayer["cast"]>, number>> = { ash: 14, pip: 5, wick: 8, minn: 13, nell: 7 };
+
+function Face({ player }: { player: ClubPlayer }) {
+  const actor = player.cast ? faces[player.cast] : undefined;
+  return <span className="ward-face">
+    {actor === undefined ? <i>{player.name.slice(0, 1)}</i> : <img alt="" draggable={false} src={expression(actor).src} />}
+  </span>;
+}
+
+function Progress({ player }: { player: ClubPlayer }) {
+  if (!player.cast || player.promoted) return <span>{player.spp} SPP</span>;
+  const filled = Math.min(player.spp, promotionBar);
+  return <span className="a2-bar" role="img" aria-label={"Promotion " + String(filled) + " of " + String(promotionBar) + " SPP"}>
+    {Array.from({ length: promotionBar }, (_, i) => <i key={i} data-on={i < filled} />)}
+  </span>;
+}
+
+interface Shirt {
+  number: number;
+  player?: ClubPlayer;
+}
+
+function ShirtRow({ number, player }: Shirt) {
+  if (!player) return <li><span className="ward-face"><WardIcon name="plus" /></span><b>#{number} Vacant</b></li>;
+  return <li>
+    <Face player={player} />
+    <b>#{number} {player.name}</b>
+    <span>{player.position}</span>
+    <Progress player={player} />
+  </li>;
+}
+
+function Squad({ two }: { two: ActTwo }) {
+  const shirts: Shirt[] = [...two.club.map(player => ({ number: player.number, player })), ...emptyShirts(two).map(number => ({ number }))];
+  shirts.sort((a, b) => a.number - b.number);
+  return <ol className="a2-squad" aria-label="Squad">{shirts.map(shirt => <ShirtRow key={shirt.number} {...shirt} />)}</ol>;
+}
+
+interface Props {
+  run: Career;
+  two: ActTwo;
+  checkpoint: (next: Career) => void;
+}
+
+function Hub({ run, two, play }: Omit<Props, "checkpoint"> & { play: () => void }) {
+  const open = useActTwoGate();
+  const step = nextStep(two);
+  const ready = step?.kind === "scene";
+  return <section className="cw-scene">
+    <Backdrop place={1} />
+    <div className="cw-box a2-hub">
+      <h1>{run.club}</h1>
+      <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
+      <Squad two={two} />
+      {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
+      <button className="cw-primary" disabled={!ready} onClick={play}>Next{step ? " · " + step.title : ""} →</button>
+    </div>
+  </section>;
+}
+
+export function ActTwoHub({ run, two, checkpoint }: Props) {
+  const [playing, play] = useState(two.step === 0);
+  const step = nextStep(two);
+  if (playing && step?.kind === "scene") {
+    return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
+      finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
+  }
+  return <Hub {...{ run, two }} play={() => { play(true); }} />;
+}

@@ -5,6 +5,7 @@ import { days, fatal } from "./week";
 import { chapter } from "./story";
 import { heroLook } from "./hero";
 import { Backdrop } from "./Stage";
+import { stepTitle } from "./act2";
 import type { useCareerBook } from "./useCareerBook";
 import "./saveBook.css";
 
@@ -14,6 +15,7 @@ interface Menu {
 }
 
 function description(run: Career) {
+  if (run.actTwo) return stepTitle(run.actTwo);
   if (fallen(run) || fatal(run)) return "Game over";
   if (run.week && run.results.length > 0 && run.results.length < 7) return "Low Ward · " + (days[run.week.days.length] ?? "");
   return chapter(run).title;
