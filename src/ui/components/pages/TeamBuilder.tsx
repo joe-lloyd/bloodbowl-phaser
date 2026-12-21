@@ -63,7 +63,6 @@ import { RNGService } from "../../../services/rng/RNGService";
 import { NewTeamPicker } from "../TeamBuilder/RosterPicker";
 import { EditorTabs } from "../TeamBuilder/EditorTabs";
 import { useRosterStep } from "../TeamBuilder/useRosterStep";
-import { pickerSpot } from "../TeamBuilder/pickerSpot";
 import { TeamStatsOverview } from "../TeamManagement/TeamStatsOverview";
 import { LibraryHeader } from "../menu/TeamCard";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -233,7 +232,7 @@ export function TeamBuilder() {
   const compact = useMediaQuery("(max-width: 999px)");
   const navigate = useNavigate();
   const { teamId } = useParams<{ teamId: string }>();
-  const { pathname, search } = useLocation();
+  const { search } = useLocation();
   const rosterStep = useRosterStep(teamId);
   const { searchParams, postMatch, requested, matchWinnings } = readSearch(
     search,
@@ -532,14 +531,10 @@ export function TeamBuilder() {
       "the player"
     );
 
-  const spot = teamId === undefined && !rosterStep.picking ? pickerSpot() : null;
+  const leave = rosterStep.leave(destination, returnLabel);
 
   const handleBack = () => {
-    if (spot) {
-      void navigate({ pathname, search, hash: spot.hash });
-      return;
-    }
-    navigate(destination);
+    void navigate(leave.to);
   };
 
   if (!team) {
@@ -582,7 +577,7 @@ export function TeamBuilder() {
           postMatch || completion
             ? undefined
             : {
-                label: spot ? "Back to rosters" : returnLabel,
+                label: leave.label,
                 onClick: () => {
                   if (!saving) handleBack();
                 },

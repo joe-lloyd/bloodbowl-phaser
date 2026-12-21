@@ -1,19 +1,26 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { type To, useLocation, useNavigate } from "react-router-dom";
 import { tabFromHash, tabHash } from "../../hooks/useHashTab";
 import { EDITOR_TABS } from "./editorTabIds";
+import { pickerSpot } from "./pickerSpot";
 
 export function useRosterStep(teamId: string | undefined) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const [chosen, setChosen] = useState(true);
   const editing = teamId !== undefined || tabFromHash(hash, EDITOR_TABS) !== undefined;
+  const picking = !chosen || !editing;
+  const spot = teamId === undefined && !picking ? pickerSpot() : null;
   return {
-    picking: !chosen || !editing,
+    picking,
     setChosen,
     choose: () => {
       setChosen(true);
       void navigate({ pathname, search, hash: tabHash("Hire") });
     },
+    leave: (to: To, label: string): { to: To; label: string } =>
+      spot
+        ? { to: { pathname, search, hash: spot.hash }, label: "Back to rosters" }
+        : { to, label },
   };
 }
