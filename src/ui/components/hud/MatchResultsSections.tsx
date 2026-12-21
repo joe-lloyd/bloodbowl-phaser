@@ -271,6 +271,7 @@ interface LeaveProps {
   confirmed: boolean;
   paysWinnings: boolean;
   leaveTo: string;
+  exitLabel?: string | undefined;
   recordingPending: boolean;
   recordingError: string;
   onLeave: () => void;
@@ -283,10 +284,12 @@ function leaveLabel({
   confirmed,
   paysWinnings,
   leaveTo,
+  exitLabel,
 }: LeaveProps): string {
   if (savingTeams) return "Saving team...";
   if (error && confirmed) return "Retry saving team";
   if (paysWinnings) return "Manage team";
+  if (exitLabel) return exitLabel;
   return leaveTo === "/" ? "Continue to Main Menu" : "Back to the competition";
 }
 

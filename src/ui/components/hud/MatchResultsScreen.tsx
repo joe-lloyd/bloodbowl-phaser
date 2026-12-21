@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import { type Team } from "../../../types/Team";
@@ -36,6 +36,7 @@ import {
 import { AwardedTouchdowns, MvpAwardCard } from "./MvpAwardCard";
 import { MatchAwards } from "./MatchAwards";
 import "./matchResults.css";
+import { MatchExitContext } from "./matchExit";
 import {
   type CompetitionContext,
   type CompetitionDoc,
@@ -179,6 +180,7 @@ export function MatchResultsScreen({
   fixtureContext,
 }: Props) {
   const navigate = useNavigate();
+  const exit = useContext(MatchExitContext);
   const container = ServiceContainer.isInitialized()
     ? ServiceContainer.getInstance()
     : null;
@@ -607,6 +609,10 @@ export function MatchResultsScreen({
     if (managePostMatchTeam()) {
       return;
     }
+    if (exit) {
+      exit.leave({ teams, score: state.score });
+      return;
+    }
 
     finishWithMatch();
     navigate(leaveTo);
@@ -674,6 +680,7 @@ export function MatchResultsScreen({
         confirmed={confirmed}
         paysWinnings={Boolean(state.paysWinnings) && kept.length > 0}
         leaveTo={leaveTo}
+        exitLabel={exit?.label}
         recordingPending={recordingPending}
         recordingError={recordingError}
         onLeave={leave}
