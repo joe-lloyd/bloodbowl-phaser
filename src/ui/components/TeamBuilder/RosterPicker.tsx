@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useRef, useState } from "react";
+import { lazy, startTransition, Suspense, useId, useRef, useState } from "react";
 import type { RosterName } from "../../../types/Team";
 import { getRosterByRosterName, getStandardRosterNames } from "../../../data/RosterTemplates";
 import { DEFAULT_SEVENS_RULESET, type SevensRuleset } from "../../../game/rules/sevensRuleset";
@@ -55,8 +55,9 @@ export function NewTeamPicker({
       <RosterPicker
         onChoose={(name) => {
           rememberPickerSpot(page.current, hash);
-          page.current?.closest("main")?.scrollIntoView();
-          onChoose(name, gameType, ruleset);
+          startTransition(() => {
+            onChoose(name, gameType, ruleset);
+          });
         }}
       />
     </PageShell>
