@@ -669,7 +669,7 @@ export function MatchResultsScreen({
         />
       ) : (
         <div className="mr-content hud-scroll">
-          {confirmed && <p className="mr-mint mb-2">MVP and SPP confirmed. Finish any pending development in Manage Team.</p>}
+          {confirmed && <p className="mr-mint mb-2">MVP and SPP confirmed. {exit ? "Choose new skills at the club." : "Finish any pending development in Manage Team."}</p>}
           {scorecard}
         </div>
       )}
