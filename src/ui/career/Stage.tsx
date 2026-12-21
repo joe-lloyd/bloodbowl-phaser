@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { expression, facesLeft, heroLook } from "./hero";
+import { expression, facesLeft, heroLook, inKit } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { CareerMotion } from "../components/common/GameUpdates";
@@ -67,12 +67,13 @@ function slotFor(person: number, line: Beat) {
   return cast.at(-1) === person ? "right" : "middle";
 }
 
-function Portraits({ line, hero, page, answered }: { line: Beat; hero: number; page: number; answered: boolean }) {
+function Portraits({ line, run, page, answered }: { line: Beat; run: Career; page: number; answered: boolean }) {
+  const hero = heroLook(run).face;
   const heroLeft = line.cast[0] === me;
   return line.cast.map(person => {
     const actor = person === me ? hero : person;
     const slot = slotFor(person, line);
-    const art = expression(actor, line.moods[person]);
+    const art = expression(actor, line.moods[person], inKit(run, actor));
     const lookLeft = slot === "right" || (slot === "middle" && heroLeft);
     return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
       data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === line.speaker}
@@ -148,7 +149,7 @@ export function Stage(props: Props) {
     {report && <div className="cw-report">{report}</div>}
     <div ref={stage} className="cw-stage" key={place} aria-hidden="true"
       data-count={line.onStage.length} data-hero-left={line.cast[0] === me}>
-      <Portraits line={line} hero={heroLook(run).face} page={page} answered={answered} />
+      <Portraits line={line} run={run} page={page} answered={answered} />
     </div>
     <div className="cw-dialog">
       <div className="cw-name" key={slot} data-slot={slot}>

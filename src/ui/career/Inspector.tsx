@@ -4,7 +4,7 @@ import { fixtureFor, bonus } from "./tour";
 import { gestures, goals, reactions, moods, type Mood, type Challenge, type Cue, type Direction } from "../../boundary/direction";
 import { places, profiles } from "./atlas";
 import { actorName, objective, vignette } from "./direction";
-import { hasMoods, heroLook } from "./hero";
+import { expression, hasMoods, heroLook, inKit } from "./hero";
 import { entry, squads } from "./squad";
 import { chapter, me, people } from "./story";
 
@@ -17,7 +17,7 @@ interface Edit {
 const actors = [me, ...people.map((_, i) => i + 5)];
 
 function portrait(id: number, run: Career) {
-  return "/career/actor" + String(id === me ? heroLook(run).face : id) + ".webp";
+  return id === me ? "/career/actor" + String(heroLook(run).face) + ".webp" : expression(id, undefined, inKit(run, id)).src;
 }
 
 function MoodPicker({ actor, mood, set }: { actor: number; mood: Mood | undefined; set: (value: Mood | undefined) => void }) {

@@ -1,4 +1,5 @@
-import type { Career } from "../../boundary/career";
+import type { Career, Outing } from "../../boundary/career";
+import { recruitment } from "./week";
 
 const portraits = {
   Human: { original: "Male", Male: 0, Female: 15 },
@@ -19,10 +20,28 @@ export function hasMoods(actor: number) {
   return actor === 9 || actor === 14;
 }
 
-export function expression(actor: number, mood?: string) {
+const linearSigning: Partial<Record<number, number>> = { 5: 2, 7: 2, 8: 3, 13: 4, 14: 6 };
+const weekSigning: Partial<Record<number, Outing>> = { 5: "Pip", 7: "Nell", 8: "Wick" };
+
+function signingPlayed(run: Pick<Career, "results" | "week">, stop: Outing) {
+  const signings = run.week?.days.filter(recruitment) ?? [];
+  const index = signings.indexOf(stop);
+  return index !== -1 && run.results.length > index + 1;
+}
+
+export function inKit(run: Pick<Career, "results" | "week">, actor: number) {
+  const signing = linearSigning[actor];
+  if (signing === undefined || run.results.length >= 7) return true;
+  if (!run.week) return run.results.length >= signing;
+  const stop = weekSigning[actor];
+  return stop ? signingPlayed(run, stop) : run.results.length >= 2;
+}
+
+export function expression(actor: number, mood?: string, kit = true) {
   const alternate = hasMoods(actor) && (mood === "fired" || mood === "quiet");
+  const clothes = kit || linearSigning[actor] === undefined ? "" : "-street";
   const suffix = alternate ? "-" + mood : "";
-  return { alternate, src: "/career/actor" + String(actor) + suffix + ".webp" };
+  return { alternate, src: "/career/actor" + String(actor) + clothes + suffix + ".webp" };
 }
 
 export const facesLeft: ReadonlySet<number> = new Set([0, 1, 10, 11, 12, 13, 14]);

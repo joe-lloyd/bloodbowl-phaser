@@ -6,14 +6,15 @@ import "./wardTour.css";
 interface Props {
   tour: ReturnType<typeof useWardTour>;
   finish: () => void;
+  kit: boolean;
 }
 
-export function WardTour({ tour, finish }: Props) {
+export function WardTour({ tour, finish, kit }: Props) {
   const { step, index } = tour;
   if (!step) return null;
   const last = index === directions.length - 1;
   return <section className="ward-tour" aria-label="Ash’s map tour">
-    <div className="ward-tour-actor"><img key={index} alt="" src={expression(14, step.mood).src} /></div>
+    <div className="ward-tour-actor"><img key={index} alt="" src={expression(14, step.mood, kit).src} /></div>
     <div className="ward-tour-line">
       <header>Ash <span aria-label={String(index + 1) + " of " + String(directions.length)}>
         {directions.map((d, i) => <i key={d.focus} data-now={index === i} />)}
