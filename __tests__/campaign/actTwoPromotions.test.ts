@@ -11,7 +11,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { RosterName } from "../../src/types/Team";
 
 const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.HUMAN, results: [] };
-const beforeFixture = 2;
+const beforeFixture = 3;
 const beforeScene = 1;
 
 const rosters = {

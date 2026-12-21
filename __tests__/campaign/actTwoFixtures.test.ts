@@ -31,9 +31,9 @@ const played = { opponent: "Ink Eaters", us: 1, them: 0, home: true };
 
 it("pays a home win with a touchdown and keeps the SPP and injuries", () => {
   const after = applyFixture(club([ash, pip, nell]), inkEaters, { us: 1, them: 0, players: [
-    { number: 3, spp: 4, casualty: "none" },
-    { number: 7, spp: 6, casualty: "miss-next-game" },
-    { number: 4, spp: 2, casualty: "serious" },
+    { number: 3, spp: 4, casualty: "none", touchdowns: 0 },
+    { number: 7, spp: 6, casualty: "miss-next-game", touchdowns: 0 },
+    { number: 4, spp: 2, casualty: "serious", touchdowns: 0 },
   ] });
   expect(after.club.map(p => [p.name, p.spp, p.out])).toEqual([["Ash", 4, 0], ["Pip", 0, 0], ["Nell", 6, 1]]);
   expect([after.crowns, after.supporters]).toEqual([47, 33]);
@@ -43,8 +43,8 @@ it("pays a home win with a touchdown and keeps the SPP and injuries", () => {
 
 it("buries a recruit after an away loss and sidelines a seriously hurt player", () => {
   const after = applyFixture(club([ash, cobb], [played]), saltWitches, { us: 0, them: 2, players: [
-    { number: 3, spp: 1, casualty: "serious" },
-    { number: 11, spp: 0, casualty: "dead" },
+    { number: 3, spp: 1, casualty: "serious", touchdowns: 0 },
+    { number: 11, spp: 0, casualty: "dead", touchdowns: 0 },
   ] });
   expect(after.club.map(p => [p.name, p.spp, p.out])).toEqual([["Ash", 1, 2]]);
   expect(after.lost).toEqual([{ name: "Cobb", number: 11, cause: "dead", fixture: 2 }]);
@@ -54,8 +54,8 @@ it("buries a recruit after an away loss and sidelines a seriously hurt player", 
 
 it("turns a cast death into two fixtures out", () => {
   const after = applyFixture(club([ash, nell]), wake, { us: 1, them: 1, players: [
-    { number: 3, spp: 2, casualty: "dead" },
-    { number: 7, spp: 5, casualty: "none" },
+    { number: 3, spp: 2, casualty: "dead", touchdowns: 0 },
+    { number: 7, spp: 5, casualty: "none", touchdowns: 0 },
   ] });
   expect(after.club.map(p => [p.name, p.spp, p.out])).toEqual([["Ash", 2, 2], ["Nell", 5, 0]]);
   expect(after.lost).toEqual([]);
@@ -72,7 +72,7 @@ it("fields the fit squad with its SPP and skills and reads casualties back", () 
   fixtureValue(team.players[0]).injuries.push(InjuryType.NIGGLING_INJURY, InjuryType.MISS_NEXT_GAME);
   fixtureValue(team.players[2]).status = PlayerStatus.DEAD;
   expect(outcomeOf(team, { [team.id]: 2, rivals: 1 })).toEqual({ us: 2, them: 1, players: [
-    { number: 3, spp: 0, casualty: "serious" }, { number: 7, spp: 5, casualty: "none" }, { number: 11, spp: 0, casualty: "dead" },
+    { number: 3, spp: 0, casualty: "serious", touchdowns: 0 }, { number: 7, spp: 5, casualty: "none", touchdowns: 0 }, { number: 11, spp: 0, casualty: "dead", touchdowns: 0 },
   ] });
   const conceded = [outcomeOf(team, { [team.id]: 1, rivals: 0 }, team.id), outcomeOf(team, { [team.id]: 0, rivals: 0 }, "rivals")];
   expect(conceded.map(o => [o.us, o.them])).toEqual([[1, 2], [1, 0]]);

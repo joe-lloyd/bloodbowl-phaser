@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { Fixture } from "../Fixture";
-import { reveal } from "./signing";
+import { triedOut } from "./errands";
 import { prepareTryout } from "./tryoutDrive";
 
 interface Props {
@@ -14,6 +14,6 @@ interface Props {
 
 export function Tryout({ run, two, card, finish }: Props) {
   const [tryout] = useState(() => prepareTryout(run, two, card));
-  const complete = useCallback(() => { finish({ ...run, actTwo: reveal(two, card) }); }, [run, two, card, finish]);
+  const complete = useCallback(() => { finish({ ...run, actTwo: triedOut(two, card) }); }, [run, two, card, finish]);
   return tryout ? <Fixture drive={tryout.drive} task={tryout.task} complete={complete} /> : null;
 }

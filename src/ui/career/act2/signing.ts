@@ -50,7 +50,18 @@ function generationName({ name, kin }: Card, generation: number) {
   return entry(kin, (generation - 1) % kin.length)[0] + " " + name[1];
 }
 
+const vouchedBy = { ash: "Ash", minn: "Minn", nell: "Nell" } as const;
+
+function vouched(card: Card, deck: Deck, signed: Signee): Signee {
+  const by = deck.vouch?.card === card.id ? deck.vouch.by : undefined;
+  return by === undefined || signed.tie !== undefined ? signed : { ...signed, tie: "Vouched for by " + vouchedBy[by] + "." };
+}
+
 function signee(card: Card, deck: Deck, origin: Origin): Signee {
+  return vouched(card, deck, lineage(card, deck, origin));
+}
+
+function lineage(card: Card, deck: Deck, origin: Origin): Signee {
   const generation = deck.kin[card.id] ?? 0;
   if (generation === 0) return { card, generation, name: generationName(card, 0) };
   if (origin === "Necromancer") return { card, generation, name: generationName(card, 0), tie: raised };
@@ -103,7 +114,24 @@ export function sign(two: ActTwo, id: string, origin: Origin): ActTwo {
     ...two,
     crowns: two.crowns - card.fee,
     club: [...two.club, recruited],
-    deck: { ...two.deck, board: two.deck.board.filter(c => c !== id), seen: seen(two.deck).filter(c => c !== id) },
+    deck: withoutVouch({ ...two.deck, board: two.deck.board.filter(c => c !== id), seen: seen(two.deck).filter(c => c !== id) }, id),
+  };
+}
+
+function withoutVouch(deck: Deck, id: string): Deck {
+  if (deck.vouch?.card !== id) return deck;
+  const { vouch: _spent, ...rest } = deck;
+  return rest;
+}
+
+export function release(two: ActTwo, id: string): ActTwo {
+  const player = two.club.find(member => member.id === id);
+  if (!player?.recruit || player.cast) return two;
+  return {
+    ...two,
+    club: two.club.filter(member => member !== player),
+    lost: [...two.lost, { name: player.name, number: player.number, cause: "left", fixture: two.fixtures?.length ?? 0 }],
+    deck: { ...two.deck, gone: [...two.deck.gone, player.recruit] },
   };
 }
 

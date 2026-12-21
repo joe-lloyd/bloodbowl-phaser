@@ -15,3 +15,14 @@ export const following = { homeWin: 3, draw: 1, death: -2 };
 export const absence = { missNextGame: 1, serious: 2 };
 export const leaguePoints = { won: 3, drawn: 1, lost: 0 };
 export const clubRerolls = 1;
+
+export const weekDays = 3;
+export const rent = 10;
+export const seizure = { supporters: -3 };
+export const treatFee = 3;
+export const workPay = 4;
+export const trainSpp = 1;
+export const quirkEffects = {
+  hero: 1, crowd: 2, glass: 1, stitcher: 1, study: 1, job: 2,
+  homesick: { every: 4, days: 2 }, gambler: { every: 3, crowns: -2 }, lips: { every: 4, rent: 1 },
+};

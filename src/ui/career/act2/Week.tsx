@@ -1,0 +1,120 @@
+import { useState } from "react";
+import type { Career } from "../../../boundary/career";
+import { errands, type ActTwo, type ClubPlayer, type Errand, type Voucher } from "../../../boundary/careerActTwo";
+import { closed, dayLimit, injured, openBoard, scout, train, trainees, treat, visitors, work } from "./errands";
+import { trainSpp, treatFee, workPay } from "./ledger";
+import { holders, known } from "./quirks";
+import { rentDue } from "./rentDay";
+import { Scouting } from "./Scouting";
+import { boardCards } from "./signing";
+
+const dayNames = ["Monday", "Tuesday", "Wednesday"];
+const visitorNames: Record<Voucher, string> = { ash: "Ash", minn: "Minn", nell: "Nell" };
+
+interface Option {
+  id: string;
+  label: string;
+}
+
+function Chips({ label, options, value, pick }: { label: string; options: readonly Option[]; value: string | undefined; pick: (id: string) => void }) {
+  return <div className="a2-chips" role="group" aria-label={label}>
+    {options.map(option => <button key={option.id} aria-pressed={option.id === value} onClick={() => { pick(option.id); }}>{option.label}</button>)}
+  </div>;
+}
+
+function shirtLabel(player: ClubPlayer) {
+  return "#" + String(player.number) + " " + player.name + (player.out > 0 ? " · Out " + String(player.out) : "");
+}
+
+interface PlayerErrandProps {
+  options: readonly ClubPlayer[];
+  verb: (player: ClubPlayer) => string;
+  act: (id: string) => void;
+}
+
+function PlayerErrand({ options, verb, act }: PlayerErrandProps) {
+  const [id, pick] = useState<string>();
+  const chosen = options.find(player => player.id === id);
+  return <>
+    <Chips label="Players" options={options.map(player => ({ id: player.id, label: shirtLabel(player) }))} value={id} pick={pick} />
+    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) act(chosen.id); }}>{chosen ? verb(chosen) : "Choose a player"}</button>
+  </>;
+}
+
+function VisitErrand({ run, two, visit }: Pick<Props, "run" | "two" | "visit">) {
+  const people = visitors(two);
+  const [by, ask] = useState<Voucher | undefined>(people[0]);
+  const [card, choose] = useState<string>();
+  const cards = boardCards(two, run.origin).map(view => ({ id: view.card.id, label: view.name }));
+  const person = people.find(p => p === by);
+  return <>
+    <Chips label="Visit" options={people.map(id => ({ id, label: visitorNames[id] }))} value={by} pick={id => { ask(people.find(p => p === id)); }} />
+    <Chips label="Ask about" options={cards} value={card} pick={choose} />
+    <button className="cw-primary" disabled={!person || !card} onClick={() => { if (person && card) visit(person, card); }}>
+      {person ? "Visit " + visitorNames[person] + " · 1 day" : "Choose who to visit"}
+    </button>
+  </>;
+}
+
+const plain = {
+  Work: { act: work, label: "Work · +" + String(workPay) + " crowns · 1 day" },
+  Board: { act: openBoard, label: "Open the board · 1 day" },
+  Scout: { act: scout, label: "Scout the next opponent · 1 day" },
+} as const;
+
+interface FormProps extends Props {
+  errand: Errand;
+  save: (next: ActTwo) => void;
+}
+
+function ErrandForm({ errand, save, ...props }: FormProps) {
+  const { two } = props;
+  if (errand === "Train") return <PlayerErrand options={trainees(two)} act={id => { save(train(two, id)); }}
+    verb={player => "Train " + player.name + " · +" + String(trainSpp) + " SPP · 1 day"} />;
+  if (errand === "Treat") return <PlayerErrand options={injured(two)} act={id => { save(treat(two, id)); }}
+    verb={player => "Treat " + player.name + " · " + String(treatFee) + " crowns · 1 day"} />;
+  if (errand === "Visit") return <VisitErrand {...props} />;
+  const { act, label } = plain[errand];
+  return <button className="cw-primary" onClick={() => {
+    save(act(two));
+    if (errand === "Board") props.toBoard();
+  }}>{label}</button>;
+}
+
+function Homesick({ two }: { two: ActTwo }) {
+  if (dayLimit(two) === dayNames.length) return null;
+  const named = holders(two, "homesick").find(player => known(player, "homesick"));
+  return <p>Two days this week. {named ? named.name + " has gone home for one." : "Somebody has gone home for one."}</p>;
+}
+
+interface Props {
+  run: Career;
+  two: ActTwo;
+  checkpoint: (next: Career) => void;
+  visit: (by: Voucher, card: string) => void;
+  toBoard: () => void;
+}
+
+export function WeekPlan(props: Props) {
+  const { run, two, checkpoint } = props;
+  const [errand, pick] = useState<Errand>();
+  const days = two.days ?? [];
+  const limit = dayLimit(two);
+  const save = (next: ActTwo) => {
+    pick(undefined);
+    checkpoint({ ...run, actTwo: next });
+  };
+  return <section className="a2-week" aria-label="The week">
+    <ol className="a2-days">
+      {dayNames.slice(0, limit).map((day, i) => <li key={day} data-spent={i < days.length}>
+        <b>{day}</b><span>{days[i] ?? (i === days.length ? "Today" : "Free")}</span>
+      </li>)}
+      <li><b>Rent day</b><span>{rentDue(two)} crowns</span></li>
+    </ol>
+    <Homesick two={two} />
+    {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}
+      options={errands.filter(e => !closed(two, e)).map(e => ({ id: e, label: e }))} />}
+    {errand && !closed(two, errand) && <ErrandForm {...props} errand={errand} save={save} />}
+    {days.includes("Scout") && <Scouting two={two} />}
+  </section>;
+}

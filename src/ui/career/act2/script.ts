@@ -37,6 +37,7 @@ function interlude(index: number): Step {
 
 const season = leagueFixtures.flatMap((fixture, i): Step[] => [
   interlude(i),
+  { kind: "week", title: "Week " + String(fixture.round) },
   { kind: "fixture", title: fixtureTitle(fixture), fixture },
 ]);
 
@@ -48,6 +49,11 @@ const script: readonly Step[] = [
 
 export function nextStep(two: ActTwo) {
   return script[two.step];
+}
+
+export function comingFixture(two: ActTwo) {
+  const step = script.slice(two.step).find(next => next.kind === "fixture");
+  return step?.kind === "fixture" ? step.fixture : undefined;
 }
 
 export function stepTitle(two: ActTwo) {

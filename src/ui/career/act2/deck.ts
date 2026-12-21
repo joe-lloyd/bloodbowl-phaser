@@ -1,3 +1,4 @@
+import type { ClubPlayer } from "../../../boundary/careerActTwo";
 import { SkillType as S } from "../../../types/Skills";
 import { RosterName as R } from "../../../types/Team";
 
@@ -22,7 +23,7 @@ export const quirks = {
   grudge: { name: "Grudge", good: false },
 } as const;
 
-type Quirk = keyof typeof quirks;
+export type Quirk = keyof typeof quirks;
 
 export const trades = {
   docker: ["docker", S.STAND_FIRM],
@@ -60,6 +61,7 @@ export interface Card {
   want: string;
   fee: number;
   line: string;
+  grudge?: NonNullable<ClubPlayer["cast"]>;
 }
 
 export const deck: readonly Card[] = [
@@ -94,13 +96,13 @@ export const deck: readonly Card[] = [
     temper: "Gloomy", shown: "stitcher", hidden: "omens", fee: 6,
     want: "A season off from digging.", line: "I’ve climbed out of worse holes than a tackle." },
   { id: "grell", name: ["Grell", "Fennick"], kin: [["Lusk", "brother"], ["Morra", "sister"]], roster: R.ORC, trade: "lamplighter",
-    temper: "Proud", shown: "grudge", hidden: "book", fee: 9,
+    temper: "Proud", shown: "grudge", hidden: "book", fee: 9, grudge: "wick",
     want: "His old lamp round back. Venn gave it to a Crown lad.", line: "Ten years with a pole. People keep their distance." },
   { id: "quill", name: ["Quill", "Vesk"], kin: [["Skit", "brother"], ["Vetch", "cousin"]], roster: R.SKAVEN, trade: "runner",
     temper: "Brash", shown: "glory", hidden: "study", fee: 8,
     want: "To beat the Crown post-boy in a fair race. Once.", line: "Fastest in the ward. Ask anyone. Ask quickly." },
   { id: "borri", name: ["Borri", "Coalbank"], kin: [["Hulda", "sister"], ["Grim", "cousin"]], roster: R.DWARF, trade: "coal",
-    temper: "Gloomy", shown: "loyal", hidden: "grudge", fee: 11,
+    temper: "Gloomy", shown: "loyal", hidden: "grudge", fee: 11, grudge: "pip",
     want: "A pipe that draws properly.", line: "Eight sacks to a cart, twelve carts a day. Your lot are lighter." },
   { id: "pim", name: ["Pim", "Larder"], kin: [["Posy", "sister"], ["Dumpling", "cousin"]], roster: R.HALFLING, trade: "mudlark",
     temper: "Chatty", shown: "ward", hidden: "job", fee: 4,
@@ -112,7 +114,7 @@ export const deck: readonly Card[] = [
     temper: "Gentle", shown: "crowd", hidden: "lips", fee: 5,
     want: "A hot bath that somebody else pays for.", line: "Nobody stands near me in a ruck. You’ll see why." },
   { id: "corran", name: ["Corran", "Vale"], kin: [["Esme", "sister"], ["Hal", "brother"]], roster: R.HUMAN, trade: "blocker",
-    temper: "Proud", shown: "price", hidden: "grudge", fee: 13,
+    temper: "Proud", shown: "price", hidden: "grudge", fee: 13, grudge: "brass",
     want: "To flatten a Lamplighter in front of Venn.", line: "Venn said I hit too hard for gentlemen. You’re not gentlemen." },
   { id: "wort", name: ["Wort", "Galley"], kin: [["Burdock", "brother"], ["Sorrel", "sister"]], roster: R.GOBLIN, trade: "kennel",
     temper: "Brash", shown: "gambler", hidden: "ward", fee: 4,

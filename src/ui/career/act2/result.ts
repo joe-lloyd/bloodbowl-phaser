@@ -1,7 +1,8 @@
-import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerActTwo";
 import { InjuryType, PlayerStatus, type Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
-import { absence, following, gate, purse, touchdownBonus } from "./ledger";
+import { absence, following, gate, purse, quirkEffects, touchdownBonus } from "./ledger";
+import { entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
 
 type Casualty = "none" | "miss-next-game" | "serious" | "dead";
@@ -10,6 +11,7 @@ interface PlayerOutcome {
   number: number;
   spp: number;
   casualty: Casualty;
+  touchdowns: number;
 }
 
 interface FixtureOutcome {
@@ -41,7 +43,9 @@ export function outcomeOf(team: Team, score: Record<string, number>, conceding?:
   return {
     us,
     them,
-    players: team.players.map(player => ({ number: player.number, spp: player.spp, casualty: casualtyOf(player) })),
+    players: team.players.map(player => ({
+      number: player.number, spp: player.spp, casualty: casualtyOf(player), touchdowns: player.careerStats?.touchdowns ?? 0,
+    })),
   };
 }
 
@@ -52,18 +56,36 @@ function verdict({ us, them }: FixtureOutcome): keyof typeof purse {
   return us > them ? "won" : "lost";
 }
 
-function earnings(outcome: FixtureOutcome, home: boolean, supporters: number) {
-  const takings = home ? gate.base + Math.floor(supporters / gate.supportersPerCrown) : 0;
-  return purse[verdict(outcome)] + outcome.us * touchdownBonus + takings;
-}
+const cheers = { won: "Home win", drawn: "Draw", lost: "" };
 
-function crowd(outcome: FixtureOutcome, home: boolean, deaths: number) {
+function results(outcome: FixtureOutcome, { home, supporters, deaths }: { home: boolean; supporters: number; deaths: number }): LedgerLine[] {
+  const result = verdict(outcome);
   const cheer = { won: home ? following.homeWin : 0, drawn: following.draw, lost: 0 };
-  return cheer[verdict(outcome)] + deaths * following.death;
+  return [
+    line("Winnings", { crowns: purse[result] + outcome.us * touchdownBonus }),
+    line("Gate", { crowns: home ? gate.base + Math.floor(supporters / gate.supportersPerCrown) : 0 }),
+    line(cheers[result], { supporters: cheer[result] }),
+    line("Deaths", { supporters: deaths * following.death }),
+  ];
 }
 
 function rested(player: ClubPlayer): ClubPlayer {
   return { ...player, out: Math.max(0, player.out - 1) };
+}
+
+function laidUp(player: ClubPlayer, casualty: Casualty, mended: boolean) {
+  if (casualty === "none") return 0;
+  const glass = has(player, "glass") ? quirkEffects.glass : 0;
+  return Math.max(0, missed[casualty] + glass - (mended ? quirkEffects.stitcher : 0));
+}
+
+function crowdLines(two: ActTwo, home: boolean, report: (player: ClubPlayer) => PlayerOutcome | undefined) {
+  const heroes = home ? two.club.filter(player => player.out === 0 && has(player, "hero")) : [];
+  const pleasers = two.club.filter(player => has(player, "crowd") && (report(player)?.touchdowns ?? 0) > 0);
+  return [
+    ...heroes.map(player => quirkLine(player, "hero", { supporters: quirkEffects.hero })),
+    ...pleasers.map(player => quirkLine(player, "crowd", { supporters: quirkEffects.crowd * (report(player)?.touchdowns ?? 0) })),
+  ];
 }
 
 export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: FixtureOutcome): ActTwo {
@@ -71,17 +93,20 @@ export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: Fixtu
   const report = (player: ClubPlayer) => player.out === 0 ? played.get(player.number) : undefined;
   const killed = (player: ClubPlayer) => !player.cast && report(player)?.casualty === "dead";
   const dead = two.club.filter(player => killed(player));
-  const club = two.club.filter(player => !killed(player)).map(player => {
+  const survivors = two.club.filter(player => !killed(player));
+  const stitched = (player: ClubPlayer) => survivors.some(other => other !== player && has(other, "stitcher"));
+  const club = survivors.map(player => {
     const after = report(player);
-    return after ? { ...player, spp: after.spp, out: missed[after.casualty] } : rested(player);
+    return after ? { ...player, spp: after.spp, out: laidUp(player, after.casualty, stitched(player)) } : rested(player);
   });
-  return {
-    ...two,
+  const { seized: _returned, ...rest } = two;
+  const lines = [...results(outcome, { home: fixture.home, supporters: two.supporters, deaths: dead.length }), ...crowdLines(two, fixture.home, report)];
+  return entered({
+    ...rest,
     club,
     lost: [...two.lost, ...dead.map(({ name, number }) => ({ name, number, cause: "dead" as const, fixture: fixture.round }))],
     deck: { ...two.deck, gone: [...two.deck.gone, ...dead.flatMap(player => player.recruit ?? [])] },
-    crowns: two.crowns + earnings(outcome, fixture.home, two.supporters),
-    supporters: Math.max(0, two.supporters + crowd(outcome, fixture.home, dead.length)),
     fixtures: [...(two.fixtures ?? []), { opponent: fixture.club.name, us: outcome.us, them: outcome.them, home: fixture.home }],
-  };
+    lines: [],
+  }, lines);
 }

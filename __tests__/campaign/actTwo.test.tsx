@@ -45,9 +45,11 @@ it.each(["calendar", "original"] as const)(
     const two = beginActTwo(run, keep);
     const full: Career = { ...run, actTwo: {
       ...two, step: 3, rentPaid: 10, club: [...two.club, signing],
-      deck: { order: ["a", "b"], board: ["c"], gone: ["d"], kin: { d: 1 }, seen: ["c"] },
+      deck: { order: ["a", "b"], board: ["c"], gone: ["d"], kin: { d: 1 }, seen: ["c"], vouch: { card: "c", by: "minn" } },
       fixtures: [{ opponent: "Gatekeepers", us: 2, them: 1, home: true }],
       days: ["Train", "Work"],
+      seized: true,
+      lines: [{ text: "Rent unpaid · Tallow took the re-roll", crowns: 0, supporters: -3 }],
       flags: { tam: "signed", brass: "stayed", pip: "paid", kit: "sent", walter: "us" },
     } };
     cacheSaves(null, [snapshot(full)], "local");
@@ -55,7 +57,7 @@ it.each(["calendar", "original"] as const)(
   },
 );
 
-it("reads an Act II save written before recruits had ties or tryouts", () => {
+it("reads an Act II save written before recruits had ties, tryouts or a week", () => {
   const run = finished(["us", "us", "us"]);
   const parsed = storedCareer.parse({ ...run, actTwo: { ...beginActTwo(run, keep), deck: { order: ["a"], board: [], gone: [], kin: {} } } });
   expect(parsed.actTwo?.deck).toEqual({ order: ["a"], board: [], gone: [], kin: {} });
