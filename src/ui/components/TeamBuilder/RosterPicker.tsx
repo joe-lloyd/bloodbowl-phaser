@@ -13,6 +13,8 @@ import { AdditionalRosters } from "./AdditionalRosters";
 import { RosterCard } from "./RosterCard";
 import { DraftFormat } from "./DraftFormat";
 import { useHashTab } from "../../hooks/useHashTab";
+import { useLocation } from "react-router-dom";
+import { rememberPickerSpot, useRestorePickerScroll } from "./pickerSpot";
 import "./rosterPicker.css";
 
 const SecretRosterCatalogue = lazy(() => import("./SecretRosterCatalogue"));
@@ -37,6 +39,8 @@ export function NewTeamPicker({
   const [gameType, setGameType] = useState<GameType>(DEFAULT_GAME_TYPE);
   const [ruleset, setRuleset] = useState<SevensRuleset>(DEFAULT_SEVENS_RULESET);
   const page = useRef<HTMLDivElement>(null);
+  const { hash } = useLocation();
+  useRestorePickerScroll(page, hash);
   return (
     <PageShell className="mn-library mn-roster-picker">
       <div ref={page}>
@@ -50,6 +54,7 @@ export function NewTeamPicker({
       </div>
       <RosterPicker
         onChoose={(name) => {
+          rememberPickerSpot(page.current, hash);
           page.current?.closest("main")?.scrollIntoView();
           onChoose(name, gameType, ruleset);
         }}

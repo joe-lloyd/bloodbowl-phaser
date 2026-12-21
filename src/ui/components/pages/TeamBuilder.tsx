@@ -531,8 +531,10 @@ export function TeamBuilder() {
       "the player"
     );
 
+  const leave = rosterStep.leave(destination, returnLabel);
+
   const handleBack = () => {
-    navigate(destination);
+    void navigate(leave.to);
   };
 
   if (!team) {
@@ -575,7 +577,7 @@ export function TeamBuilder() {
           postMatch || completion
             ? undefined
             : {
-                label: returnLabel,
+                label: leave.label,
                 onClick: () => {
                   if (!saving) handleBack();
                 },

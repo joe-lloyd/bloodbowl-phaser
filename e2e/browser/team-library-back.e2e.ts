@@ -39,3 +39,23 @@ test("Build a second team from the grid card and step back through the editor ta
   await expect(tab("Hire")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("library-detail")).toHaveText("Orc");
 });
+
+test("The editor's back control returns to the Secret teams tab where the roster was picked", async ({ page }) => {
+  await page.goto("/build-team/new-team");
+  await page.getByRole("tab", { name: "Secret teams", exact: true }).click();
+  await expect(page).toHaveURL(/\/build-team\/new-team#secret$/);
+  const cards = page.getByRole("list", { name: "Playable secret rosters" }).getByRole("listitem");
+  const last = cards.last().locator("[data-testid^='roster-choice-']");
+  await last.scrollIntoViewIfNeeded();
+  const scroller = page.getByTestId("menu-main");
+  const before = await scroller.evaluate((node) => node.scrollTop);
+  expect(before).toBeGreaterThan(200);
+
+  await last.click();
+  await expect(page).toHaveURL(/\/build-team\/new-team#hire$/);
+  await page.getByRole("button", { name: "Back to rosters" }).click();
+
+  await expect(page).toHaveURL(/\/build-team\/new-team#secret$/);
+  await expect(page.getByRole("tab", { name: "Secret teams", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => scroller.evaluate((node) => node.scrollTop)).toBeCloseTo(before, -1);
+});
