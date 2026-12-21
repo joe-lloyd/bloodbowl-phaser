@@ -33,6 +33,7 @@ it("pays a home win with a touchdown and keeps the SPP and injuries", () => {
   const after = applyFixture(club([ash, pip, nell]), inkEaters, { us: 1, them: 0, players: [
     { number: 3, spp: 4, casualty: "none" },
     { number: 7, spp: 6, casualty: "miss-next-game" },
+    { number: 4, spp: 2, casualty: "serious" },
   ] });
   expect(after.club.map(p => [p.name, p.spp, p.out])).toEqual([["Ash", 4, 0], ["Pip", 0, 0], ["Nell", 6, 1]]);
   expect([after.crowns, after.supporters]).toEqual([47, 33]);
@@ -73,6 +74,8 @@ it("fields the fit squad with its SPP and skills and reads casualties back", () 
   expect(outcomeOf(team, { [team.id]: 2, rivals: 1 })).toEqual({ us: 2, them: 1, players: [
     { number: 3, spp: 0, casualty: "serious" }, { number: 7, spp: 5, casualty: "none" }, { number: 11, spp: 0, casualty: "dead" },
   ] });
+  const conceded = [outcomeOf(team, { [team.id]: 1, rivals: 0 }, team.id), outcomeOf(team, { [team.id]: 0, rivals: 0 }, "rivals")];
+  expect(conceded.map(o => [o.us, o.them])).toEqual([[1, 2], [1, 0]]);
 });
 
 it("builds each opponent from its roster template under the club's name", () => {

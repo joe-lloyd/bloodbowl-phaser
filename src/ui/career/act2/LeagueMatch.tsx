@@ -41,9 +41,9 @@ function LeagueMatch({ run, two, fixture, finish }: Props) {
   if (!match) return null;
   const exit: MatchExit = {
     label: "Back to the club",
-    leave: ({ teams: played, score }) => {
+    leave: ({ teams: played, score, conceding }) => {
       const ours = played.find(team => team.id === teams[0].id) ?? teams[0];
-      const outcome = outcomeOf(ours, score);
+      const outcome = outcomeOf(ours, score, conceding);
       finish({ ...run, actTwo: advance(applyFixture(two, fixture, outcome)) });
     },
   };

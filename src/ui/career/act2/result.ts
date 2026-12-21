@@ -29,10 +29,17 @@ function casualtyOf({ status, injuries }: Player): Casualty {
   return injuries.includes(InjuryType.MISS_NEXT_GAME) ? "miss-next-game" : "none";
 }
 
-export function outcomeOf(team: Team, score: Record<string, number>): FixtureOutcome {
-  const them = Object.entries(score).filter(([id]) => id !== team.id).reduce((sum, [, goals]) => sum + goals, 0);
+function awarded([us, them]: readonly [number, number], conceding: string | undefined, ours: string) {
+  if (conceding === undefined) return [us, them] as const;
+  if (conceding === ours) return [us, Math.max(them, us + 1)] as const;
+  return [Math.max(us, them + 1), them] as const;
+}
+
+export function outcomeOf(team: Team, score: Record<string, number>, conceding?: string): FixtureOutcome {
+  const scored = Object.entries(score).filter(([id]) => id !== team.id).reduce((sum, [, goals]) => sum + goals, 0);
+  const [us, them] = awarded([score[team.id] ?? 0, scored], conceding, team.id);
   return {
-    us: score[team.id] ?? 0,
+    us,
     them,
     players: team.players.map(player => ({ number: player.number, spp: player.spp, casualty: casualtyOf(player) })),
   };
@@ -61,10 +68,11 @@ function rested(player: ClubPlayer): ClubPlayer {
 
 export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: FixtureOutcome): ActTwo {
   const played = new Map(outcome.players.map(p => [p.number, p]));
-  const killed = (player: ClubPlayer) => !player.cast && played.get(player.number)?.casualty === "dead";
+  const report = (player: ClubPlayer) => player.out === 0 ? played.get(player.number) : undefined;
+  const killed = (player: ClubPlayer) => !player.cast && report(player)?.casualty === "dead";
   const dead = two.club.filter(player => killed(player));
   const club = two.club.filter(player => !killed(player)).map(player => {
-    const after = played.get(player.number);
+    const after = report(player);
     return after ? { ...player, spp: after.spp, out: missed[after.casualty] } : rested(player);
   });
   return {

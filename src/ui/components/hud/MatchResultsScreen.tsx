@@ -610,7 +610,7 @@ export function MatchResultsScreen({
       return;
     }
     if (exit) {
-      exit.leave({ teams, score: state.score });
+      exit.leave({ teams, score: state.score, conceding: result?.reason === "concession" ? result.concedingTeamId : undefined });
       return;
     }
 
