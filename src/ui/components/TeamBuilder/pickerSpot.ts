@@ -17,6 +17,11 @@ export function rememberPickerSpot(node: Element | null, hash: string): void {
   memory.pending = true;
 }
 
+export function scrollMenuToTop(): void {
+  const scroller = document.querySelector(".mn-main") ?? document.scrollingElement;
+  if (scroller) scroller.scrollTop = 0;
+}
+
 export function pickerSpot(): PickerSpot | null {
   return memory.spot;
 }
