@@ -1,0 +1,110 @@
+import type { Career } from "../../../boundary/career";
+import type { ActTwo } from "../../../boundary/careerActTwo";
+import { RosterName as R } from "../../../types/Team";
+import { entry } from "../squad";
+import { leaguePoints } from "./ledger";
+
+export type Ground = "stadium" | "beach" | "street";
+
+interface LeagueClub {
+  name: string;
+  roster: R;
+  template: string;
+  edge: number;
+}
+
+export interface LeagueFixture {
+  round: number;
+  club: LeagueClub;
+  home: boolean;
+  ground: Ground;
+}
+
+export const lamplighters: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 1 };
+const inkEaters: LeagueClub = { name: "Ink Eaters", roster: R.SKAVEN, template: "skaven-the-reroll-mix", edge: 0 };
+const saltWitches: LeagueClub = { name: "Salt Witches", roster: R.AMAZON, template: "amazon-amazons-reroll", edge: 0 };
+const wake: LeagueClub = { name: "The Wake", roster: R.SHAMBLING_UNDEAD, template: "undead-reroll-roster", edge: 0 };
+const gatekeepers: LeagueClub = { name: "Gatekeepers", roster: R.DWARF, template: "dwarf-1-reroll", edge: 0 };
+const riveters: LeagueClub = { name: "Riveters", roster: R.ORC, template: "orc-reroll-roster", edge: 0 };
+const snowcaps: LeagueClub = { name: "Snowcaps", roster: R.NORSE, template: "norse-norse-reroll", edge: 0 };
+
+export const leagueFixtures: readonly LeagueFixture[] = [
+  { round: 1, club: inkEaters, home: true, ground: "stadium" },
+  { round: 2, club: saltWitches, home: false, ground: "beach" },
+  { round: 3, club: wake, home: true, ground: "stadium" },
+  { round: 4, club: lamplighters, home: false, ground: "stadium" },
+  { round: 5, club: gatekeepers, home: true, ground: "stadium" },
+  { round: 6, club: riveters, home: false, ground: "street" },
+  { round: 7, club: snowcaps, home: true, ground: "stadium" },
+];
+
+const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street" };
+
+export function fixtureTitle({ round, club, home, ground }: LeagueFixture) {
+  return "Fixture " + String(round) + " · " + club.name + (home ? " at home" : " away" + grounds[ground]);
+}
+
+interface Standing {
+  club: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  points: number;
+  scored: number;
+  conceded: number;
+}
+
+function hash(text: string) {
+  let h = 0x81_1c_9d_c5;
+  for (const char of text) h = Math.imul(h ^ (char.codePointAt(0) ?? 0), 0x01_00_01_93) >>> 0;
+  return h;
+}
+
+const goals = [0, 1, 1, 2, 2, 3];
+const seats = [[1, 6], [2, 5], [3, 4]] as const;
+
+function otherPairs(round: number) {
+  const clubs = leagueFixtures.map(f => f.club);
+  const turn = [...clubs.slice(round), ...clubs.slice(0, round)];
+  return seats.map(([home, away]) => [entry(turn, home), entry(turn, away)] as const);
+}
+
+function otherScore(seed: string, home: LeagueClub, away: LeagueClub) {
+  const h = hash([seed, home.name, away.name].join("|"));
+  return [entry(goals, h % goals.length) + home.edge, entry(goals, (h >>> 8) % goals.length) + away.edge] as const;
+}
+
+function blank(club: string): Standing {
+  return { club, played: 0, won: 0, drawn: 0, lost: 0, points: 0, scored: 0, conceded: 0 };
+}
+
+function record(row: Standing, scored: number, conceded: number) {
+  row.played += 1;
+  row.scored += scored;
+  row.conceded += conceded;
+  if (scored > conceded) row.won += 1;
+  else if (scored === conceded) row.drawn += 1;
+  else row.lost += 1;
+  row.points = row.won * leaguePoints.won + row.drawn * leaguePoints.drawn + row.lost * leaguePoints.lost;
+}
+
+function byTable(a: Standing, b: Standing) {
+  return b.points - a.points || (b.scored - b.conceded) - (a.scored - a.conceded) || b.scored - a.scored || a.club.localeCompare(b.club);
+}
+
+export function standings(run: Pick<Career, "name" | "club">, two: Pick<ActTwo, "fixtures">): Standing[] {
+  const rows = new Map([run.club, ...leagueFixtures.map(f => f.club.name)].map(name => [name, blank(name)]));
+  const row = (name: string) => rows.get(name) ?? blank(name);
+  const played = two.fixtures ?? [];
+  for (const [round, result] of played.entries()) {
+    record(row(run.club), result.us, result.them);
+    record(row(result.opponent), result.them, result.us);
+    for (const [home, away] of otherPairs(round)) {
+      const [scored, conceded] = otherScore([run.name, run.club, round].join("|"), home, away);
+      record(row(home.name), scored, conceded);
+      record(row(away.name), conceded, scored);
+    }
+  }
+  return [...rows.values()].sort(byTable);
+}
