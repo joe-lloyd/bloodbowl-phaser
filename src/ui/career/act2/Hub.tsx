@@ -9,6 +9,7 @@ import { emptyShirts } from "./carryOver";
 import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { advance, nextStep } from "./script";
+import { LeagueTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
@@ -39,7 +40,7 @@ function ShirtRow({ number, player }: Shirt) {
   return <li>
     <Face player={player} />
     <b>#{number} {player.name}</b>
-    <span>{player.position}</span>
+    <span>{player.position}{player.out > 0 && " · Out " + String(player.out)}</span>
     <Progress player={player} />
   </li>;
 }
@@ -54,30 +55,46 @@ interface Props {
   run: Career;
   two: ActTwo;
   checkpoint: (next: Career) => void;
+  kickOff: () => void;
 }
 
-function Hub({ run, two, play }: Omit<Props, "checkpoint"> & { play: () => void }) {
+function LastResult({ two }: { two: ActTwo }) {
+  const last = two.fixtures?.at(-1);
+  if (!last) return null;
+  return <p>Last fixture · {last.opponent} {last.home ? "at home" : "away"} · {last.us} – {last.them}</p>;
+}
+
+function Next({ two, play }: { two: ActTwo; play: () => void }) {
   const open = useActTwoGate();
   const step = nextStep(two);
-  const ready = step?.kind === "scene";
+  const ready = step?.kind === "scene" || step?.kind === "fixture";
+  return <>
+    {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
+    <button className="cw-primary" disabled={!ready} onClick={play}>Next{step ? " · " + step.title : ""} →</button>
+  </>;
+}
+
+function Hub({ run, two, play }: Pick<Props, "run" | "two"> & { play: () => void }) {
+  const [table, showTable] = useState(false);
   return <section className="cw-scene">
     <Backdrop place={1} />
     <div className="cw-box a2-hub">
       <h1>{run.club}</h1>
       <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
-      <Squad two={two} />
-      {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
-      <button className="cw-primary" disabled={!ready} onClick={play}>Next{step ? " · " + step.title : ""} →</button>
+      <LastResult two={two} />
+      {table ? <LeagueTable run={run} two={two} /> : <Squad two={two} />}
+      <button onClick={() => { showTable(!table); }}>{table ? "Squad sheet" : "League table"}</button>
+      <Next two={two} play={play} />
     </div>
   </section>;
 }
 
-export function ActTwoHub({ run, two, checkpoint }: Props) {
+export function ActTwoHub({ run, two, checkpoint, kickOff }: Props) {
   const [playing, play] = useState(two.step === 0);
   const step = nextStep(two);
   if (playing && step?.kind === "scene") {
     return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
       finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
   }
-  return <Hub {...{ run, two }} play={() => { play(true); }} />;
+  return <Hub {...{ run, two }} play={step?.kind === "fixture" ? kickOff : () => { play(true); }} />;
 }

@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { GameEventNames } from "../../src/types/events";
 import { MatchResultsScreen } from "../../src/ui/components/hud/MatchResultsScreen";
+import { MatchExitContext } from "../../src/ui/components/hud/matchExit";
 import {
   type OnlineMatch,
   setActiveOnlineMatch,
@@ -82,6 +83,32 @@ describe("MatchResultsScreen", () => {
       expect(clear).toHaveBeenCalledTimes(1);
     } finally {
       setActiveOnlineMatch(null);
+      setMatchSaveRepository(null);
+    }
+  });
+
+  it("hands a career match back to the career and keeps the coach's own match save", async () => {
+    const { state } = setup(false);
+    state.score = { "team-1": 2, "team-2": 1 };
+    const clear = vi.fn<(...args: []) => undefined>();
+    setMatchSaveRepository({ read: () => null, write: () => undefined, clear, describe: () => null });
+    const leave = vi.fn<(match: { teams: { name: string }[]; score: Record<string, number> }) => void>();
+    try {
+      act(() => {
+        h.root.render(
+          <MemoryRouter initialEntries={["/career"]}>
+            <MatchExitContext.Provider value={{ label: "Back to the club", leave }}>
+              <Routes><Route path="/career" element={<MatchResultsScreen visible />} /></Routes>
+            </MatchExitContext.Provider>
+          </MemoryRouter>
+        );
+      });
+      await pressLabeled(h.container, "Back to the club");
+      expect(leave.mock.calls.map(([match]) => [match.teams.map(t => t.name), match.score])).toEqual([
+        [["Reikland Reavers", "Bad Badgers"], { "team-1": 2, "team-2": 1 }],
+      ]);
+      expect(clear).not.toHaveBeenCalled();
+    } finally {
       setMatchSaveRepository(null);
     }
   });

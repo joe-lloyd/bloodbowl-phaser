@@ -1,0 +1,53 @@
+import type { Career } from "../../../boundary/career";
+import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import { createComputerTeamFromTemplate } from "../../../competition/computerTeamTemplates";
+import { getRosterByRosterName } from "../../../data/RosterTemplates";
+import type { GameType } from "../../../game/variants/gameTypes";
+import { createPlayer, type Player } from "../../../types/Player";
+import { getSkill, SkillType } from "../../../types/Skills";
+import { createTeam, RosterName as R, type Team } from "../../../types/Team";
+import { recruit } from "../squad";
+import { clubRerolls } from "./ledger";
+import { lamplighters, type Ground, type LeagueFixture } from "./league";
+
+export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl" };
+const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
+
+function advancements(player: ClubPlayer): NonNullable<Player["advancements"]> {
+  return Array.from({ length: player.advancements }, (_, i) => ({
+    id: "adv-" + String(i + 1), type: "primary-skill", name: player.skills[i] ?? "Advancement", sppCost: 0, valueIncrease: 0,
+  }));
+}
+
+function suitUp(team: Team, member: ClubPlayer): Player {
+  const player = createPlayer(structuredClone(recruit(member.roster, member.position)), team.id, member.number, member.name);
+  player.artRoster = member.roster;
+  player.spp = member.spp;
+  player.skills.push(...member.skills.map(skill => getSkill(skill)));
+  player.advancements = advancements(member);
+  player.level = Math.min(6, member.advancements);
+  if (member.cast === "ash") player.appearance = { body: "f" };
+  return player;
+}
+
+export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">): Team {
+  const team = createTeam(run.club, run.crew, lowWardKit, getRosterByRosterName(run.crew).rerollCost, 0, "advanced-league");
+  team.rerolls = clubRerolls;
+  team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
+  return team;
+}
+
+function signWalter(team: Team) {
+  const walter = createPlayer(structuredClone(recruit(R.OGRE, "Ogre Blocker")), team.id, team.players.length + 1, "Big Walter");
+  walter.artRoster = R.OGRE;
+  walter.playerKind = "star";
+  walter.skills.push(getSkill(SkillType.BLOCK), getSkill(SkillType.GUARD));
+  team.players.push(walter);
+}
+
+export function opponentTeam({ club, ground }: LeagueFixture): Team {
+  const team = createComputerTeamFromTemplate(club.template, { advancementMode: "advanced-league", gameType: gameTypes[ground] });
+  team.name = club.name;
+  if (club === lamplighters) signWalter(team);
+  return team;
+}

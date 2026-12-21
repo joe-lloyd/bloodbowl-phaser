@@ -22,7 +22,7 @@ import { readDirection, type Direction } from "../../boundary/direction";
 import { WardIcon } from "./WardIcon";
 import { Ward } from "./Ward";
 import { fatal, spend, venues, recruitment } from "./week";
-import { ActTwoHub, BeginActTwo } from "./act2";
+import { ActTwoHub, ActTwoMatch, BeginActTwo } from "./act2";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -183,12 +183,13 @@ interface SceneProps {
   create: () => void;
   browse: () => void;
   play: StoryProps["play"];
+  kickOff: () => void;
   whistle: boolean;
 }
 
-function CareerScene({ uid, run, checkpoint, create, browse, play, whistle }: SceneProps) {
+function CareerScene({ uid, run, checkpoint, create, browse, play, kickOff, whistle }: SceneProps) {
   if (!run) return <Builder uid={uid} start={checkpoint} />;
-  if (run.actTwo) return <ActTwoHub run={run} two={run.actTwo} checkpoint={checkpoint} />;
+  if (run.actTwo) return <ActTwoHub run={run} two={run.actTwo} checkpoint={checkpoint} kickOff={kickOff} />;
   if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
     return <Ward {...{ uid, run, checkpoint, play, browse, whistle }} />;
   }
@@ -217,12 +218,14 @@ function useCareerRun(save: ReturnType<typeof useCareerBook>["save"], active: Ca
   const [open, show] = useState(false);
   const [revision, reset] = useState(0);
   const [drive, setDrive] = useState<Drive | null>(null);
+  const [league, kickOff] = useState(false);
   const [whistle, blow] = useState(false);
   const run = building ? null : active;
   const checkpoint = useCallback((next: Career) => {
     save(next);
     reset(n => n + 1);
     setDrive(null);
+    kickOff(false);
     show(false);
     build(false);
     blow(false);
@@ -233,12 +236,12 @@ function useCareerRun(save: ReturnType<typeof useCareerBook>["save"], active: Ca
     checkpoint({ ...current, results: [...run.results, result] });
     blow(true);
   }, [run, drive, checkpoint]);
-  return { run, open, show, build, revision, drive, setDrive, whistle, checkpoint, complete };
+  return { run, open, show, build, revision, drive, setDrive, league, kickOff, whistle, checkpoint, complete };
 }
 
 function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<typeof useCareerBook> }) {
   const { book, save, sync } = library;
-  const { run, open, show, build, revision, drive, setDrive, whistle, checkpoint, complete } = useCareerRun(save, book.active);
+  const { run, open, show, build, revision, drive, setDrive, league, kickOff, whistle, checkpoint, complete } = useCareerRun(save, book.active);
   function browse() {
     show(true);
     sync();
@@ -248,10 +251,11 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
     build(true);
   }
   if (drive && run) return <Fixture task={drive.task ?? driveTask(run, drive.challenge)} {...{ drive, complete }} />;
+  if (league && run?.actTwo) return <ActTwoMatch run={run} two={run.actTwo} finish={checkpoint} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />
-      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse, whistle }} play={setDrive} />
+      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse, whistle }} play={setDrive} kickOff={() => { kickOff(true); }} />
     </div>
     {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
     {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}

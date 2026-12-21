@@ -1,13 +1,17 @@
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { exchange, me, type Scene } from "../story";
+import { entry } from "../squad";
+import { interludes } from "./interludes";
+import { fixtureTitle, leagueFixtures, type LeagueFixture } from "./league";
 
 const alf = 12;
 const ash = 14;
 
-type Pending = "drive" | "week" | "fixture" | "choice" | "auction" | "ending";
+type Pending = "drive" | "week" | "choice" | "auction" | "ending";
 
 type Step =
   | { kind: "scene"; title: string; scene: () => Scene }
+  | { kind: "fixture"; title: string; fixture: LeagueFixture }
   | { kind: Pending; title: string };
 
 const morning = "The morning after";
@@ -26,9 +30,20 @@ function morningAfter(): Scene {
   };
 }
 
+function interlude(index: number): Step {
+  const scene = entry(interludes, index);
+  return { kind: "scene", title: scene.title, scene: () => scene };
+}
+
+const season = leagueFixtures.flatMap((fixture, i): Step[] => [
+  interlude(i),
+  { kind: "fixture", title: fixtureTitle(fixture), fixture },
+]);
+
 const script: readonly Step[] = [
   { kind: "scene", title: morning, scene: morningAfter },
-  { kind: "drive", title: "The spring trial" },
+  ...season,
+  { kind: "auction", title: "Lock Day" },
 ];
 
 export function nextStep(two: ActTwo) {

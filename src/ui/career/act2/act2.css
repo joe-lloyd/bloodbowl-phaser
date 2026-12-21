@@ -15,3 +15,8 @@
 .a2-bar { display:flex; gap:3px }
 .a2-bar i { width:.8em; height:.8em; border:1px solid #f5c46a; border-radius:2px; background:#0b1528 }
 .a2-bar i[data-on=true] { background:var(--gold) }
+.a2-table { width:100%; border-collapse:collapse; font-size:15px }
+.a2-table th, .a2-table td { padding:.35em .5em; border-top:1px solid #93794d55; text-align:right; color:#b0d7dc }
+.a2-table th:first-child { text-align:left; color:#fff7e2 }
+.a2-table thead th { color:#ffe1a3; border-top:0 }
+.a2-table tr[data-ours=true] th, .a2-table tr[data-ours=true] td { color:var(--gold); font-weight:700 }
