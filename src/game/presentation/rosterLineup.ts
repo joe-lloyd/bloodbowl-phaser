@@ -78,6 +78,7 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
     "Giant Spider",
     "Hobgoblin",
     "Lahmian",
+    "Nippon",
     "Treemen",
     "Von Carstein",
     "Zoat",
@@ -87,9 +88,8 @@ export function rosterLineupArt(name: RosterName): RosterLineupArt | null {
   const examples = representatives(getRosterByRosterName(name).playerTemplates);
   const models = examples.map(({ positionName }) => positions[positionName]);
   if (!models.every((model): model is string => Boolean(model))) return null;
-  if (secret) return { models, colors: SECRET_COLORS };
   return {
     models,
-    colors: COMPUTER_TEAM_CATALOGUE.find((entry) => entry.rosterName === name)?.colors ?? UNLISTED_COLORS,
+    colors: secret ? SECRET_COLORS : COMPUTER_TEAM_CATALOGUE.find((entry) => entry.rosterName === name)?.colors ?? UNLISTED_COLORS,
   };
 }
