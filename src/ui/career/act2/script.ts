@@ -18,7 +18,7 @@ function morningAfter(): Scene {
     words: exchange(1, [me, ash, alf],
       [alf, "Number one goes up over the bar. Nobody wears it again.", { [ash]: "off", [alf]: "nod" }],
       [me, "Six years to get that shirt. One morning to lose it to a nail.", { [ash]: "off", [me]: "sink" }],
-      [ash, "You left your coat on the Cup last night. Nell nearly raffled it.", { [ash]: "lean" }],
+      [ash, "You left your coat on the bar last night. Nell nearly raffled it.", { [ash]: "lean" }],
       [me, "Are the names still in the lining?"],
       [ash, "Every one. Spring trials start tomorrow. Half the ward wants a shirt.", { [ash]: "fired" }],
       [alf, "Then I’ll want more nails.", { [alf]: "nod" }],
