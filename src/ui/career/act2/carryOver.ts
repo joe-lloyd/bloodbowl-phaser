@@ -3,6 +3,8 @@ import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
 import { RosterName as R } from "../../../types/Team";
 import { recruit } from "../squad";
 import { cup } from "../tour";
+import { fillShirts, type Shuffle } from "./signing";
+import { deckIds } from "./deck";
 import { cupReward, opening } from "./ledger";
 
 type CastKey = NonNullable<ClubPlayer["cast"]>;
@@ -45,20 +47,20 @@ export function actOneOver(run: Career) {
   return run.results.length === finalWhistle;
 }
 
-export function beginActTwo(run: Career, shuffle: (ids: string[]) => string[]): ActTwo {
+export function beginActTwo(run: Career, shuffle: Shuffle): ActTwo {
   const dead = new Set(run.results.flatMap(r => r.dead.map(d => d.name)));
   const cast = founders(run);
   const reward = cupResult(run);
-  return {
+  return fillShirts({
     step: 0,
     club: cast.filter(f => !dead.has(f.name)).map(f => signed(f)),
     lost: cast.filter(f => dead.has(f.name)).map(({ name, number }) => ({ name, number, cause: "dead", fixture: 0 })),
-    deck: { order: shuffle([]), board: [], gone: [], kin: {} },
+    deck: { order: shuffle(deckIds), board: [], gone: [], kin: {} },
     crowns: opening.crowns + reward.crowns,
     rentPaid: 0,
     supporters: opening.supporters + reward.supporters,
     flags: {},
-  };
+  }, run.origin);
 }
 
 export function emptyShirts(two: ActTwo) {

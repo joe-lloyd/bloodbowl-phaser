@@ -79,6 +79,7 @@ export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: Fixtu
     ...two,
     club,
     lost: [...two.lost, ...dead.map(({ name, number }) => ({ name, number, cause: "dead" as const, fixture: fixture.round }))],
+    deck: { ...two.deck, gone: [...two.deck.gone, ...dead.flatMap(player => player.recruit ?? [])] },
     crowns: two.crowns + earnings(outcome, fixture.home, two.supporters),
     supporters: Math.max(0, two.supporters + crowd(outcome, fixture.home, dead.length)),
     fixtures: [...(two.fixtures ?? []), { opponent: fixture.club.name, us: outcome.us, them: outcome.them, home: fixture.home }],
