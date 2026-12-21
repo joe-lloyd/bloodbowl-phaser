@@ -41,3 +41,9 @@
 .a2-card [data-good=false] { color:#ff9f8f }
 .a2-card q { font-style:italic; color:#fff7e2; margin-bottom:.7em }
 .a2-card .cw-row { justify-content:flex-end }
+.cw .a2-ready { margin-left:.4em; padding:.1em .5em; border-radius:999px; background:var(--gold); color:#0b1528; font-style:normal; font-size:13px }
+.a2-skills { display:grid; gap:.7em }
+.cw .a2-skills h2 { margin:0; font-size:21px }
+.cw .a2-skills p { margin:0; color:#b0d7dc; font-size:15px }
+.a2-skill-list { display:flex; flex-wrap:wrap; gap:.4em }
+.a2-skills .cw-primary { justify-self:start }

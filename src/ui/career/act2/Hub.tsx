@@ -12,7 +12,12 @@ import { emptyShirts } from "./carryOver";
 import type { ActTwoOuting } from "./LeagueMatch";
 import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
+import { learn, skillOffer } from "./development";
+import { PromotionCall } from "./Promotion";
+import { promotionEvent } from "./promotionScenes";
+import { duePromotion, type CastKey } from "./promotions";
 import { advance, nextStep } from "./script";
+import { SkillChoice } from "./SkillChoice";
 import { LeagueTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
@@ -27,6 +32,7 @@ function Face({ player }: { player: ClubPlayer }) {
 }
 
 function Progress({ player }: { player: ClubPlayer }) {
+  if (skillOffer(player)) return <span>{player.spp} SPP <i className="a2-ready">New skill</i></span>;
   if (!player.cast || player.promoted) return <span>{player.spp} SPP</span>;
   const filled = Math.min(player.spp, promotionBar);
   return <span className="a2-bar" role="img" aria-label={"Promotion " + String(filled) + " of " + String(promotionBar) + " SPP"}>
@@ -42,10 +48,11 @@ interface Shirt {
 function ShirtRow({ number, player, open }: Shirt & { open: (player: ClubPlayer) => void }) {
   if (!player) return <li><span className="ward-face"><WardIcon name="plus" /></span><b>#{number} Vacant</b></li>;
   const name = <b>#{number} {player.name}</b>;
+  const opens = player.recruit !== undefined || skillOffer(player) !== undefined;
   return <li>
     <Face player={player} />
-    {player.recruit === undefined ? name : <button className="a2-open" onClick={() => { open(player); }}>{name}</button>}
-    <span>{player.position}{player.out > 0 && " · Out " + String(player.out)}</span>
+    {opens ? <button className="a2-open" onClick={() => { open(player); }}>{name}</button> : name}
+    <span>{[player.position, ...player.skills].join(" · ")}{player.out > 0 && " · Out " + String(player.out)}</span>
     <Progress player={player} />
   </li>;
 }
@@ -73,42 +80,57 @@ function LastResult({ two }: { two: ActTwo }) {
   return <p>Last fixture · {last.opponent} {last.home ? "at home" : "away"} · {last.us} – {last.them}</p>;
 }
 
-function Next({ two, play }: { two: ActTwo; play: () => void }) {
+function upNext(two: ActTwo, due: CastKey | undefined) {
+  const title = due === undefined ? undefined : promotionEvent(due)?.title;
+  return title ?? nextStep(two)?.title;
+}
+
+function Next({ two, play, due }: { two: ActTwo; play: () => void; due: CastKey | undefined }) {
   const open = useActTwoGate();
   const step = nextStep(two);
   const ready = step?.kind === "scene" || step?.kind === "fixture";
+  const title = upNext(two, due);
   return <>
     {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
-    <button className="cw-primary" disabled={!ready} onClick={play}>Next{step ? " · " + step.title : ""} →</button>
+    <button className="cw-primary" disabled={!ready} onClick={play}>Next{title ? " · " + title : ""} →</button>
   </>;
 }
 
 interface HubProps extends Omit<Props, "kickOff"> {
   play: () => void;
   tryOut: (card: string) => void;
+  due: CastKey | undefined;
 }
 
-function Page({ view, open, ...props }: Omit<HubProps, "play"> & { view: View; open: (player: ClubPlayer) => void }) {
+function Member({ run, two, checkpoint, player }: Pick<Props, "run" | "two" | "checkpoint"> & { player: ClubPlayer }) {
+  const card = memberCard(player);
+  const offer = skillOffer(player);
+  return <>
+    {card && <RecruitCard view={card} />}
+    {offer && <SkillChoice player={player} offer={offer} learn={skill => { checkpoint({ ...run, actTwo: learn(two, player.id, skill) }); }} />}
+  </>;
+}
+
+function Page({ view, open, ...props }: Omit<HubProps, "play" | "due"> & { view: View; open: (player: ClubPlayer) => void }) {
   if (view === "table") return <LeagueTable {...props} />;
   if (view === "board") return <Board {...props} />;
   return <Squad two={props.two} open={open} />;
 }
 
-function Hub({ play, ...props }: HubProps) {
+function Hub({ play, due, ...props }: HubProps) {
   const { run, two } = props;
   const [view, show] = useHashTab(tabs, "squad");
   const [player, open] = useState<ClubPlayer>();
-  const card = player && memberCard(player);
-  const choices = card ? ["squad" as const] : tabs.filter(tab => tab !== view);
+  const choices = player ? ["squad" as const] : tabs.filter(tab => tab !== view);
   return <section className="cw-scene">
     <Backdrop place={1} />
     <div className="cw-box a2-hub">
       <h1>{run.club}</h1>
       <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
       <LastResult two={two} />
-      {card ? <RecruitCard view={card} /> : <Page {...props} view={view} open={open} />}
+      {player ? <Member {...props} player={player} /> : <Page {...props} view={view} open={open} />}
       <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{views[tab]}</button>)}</div>
-      <Next two={two} play={play} />
+      <Next two={two} play={play} due={due} />
     </div>
   </section>;
 }
@@ -116,10 +138,12 @@ function Hub({ play, ...props }: HubProps) {
 export function ActTwoHub({ run, two, checkpoint, kickOff }: Props) {
   const [playing, play] = useState(two.step === 0);
   const step = nextStep(two);
+  const due = duePromotion(two);
+  if (playing && due) return <PromotionCall run={run} cast={due} start={promotion => { kickOff({ promotion }); }} />;
   if (playing && step?.kind === "scene") {
     return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
       finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
   }
-  return <Hub {...{ run, two, checkpoint }} tryOut={tryout => { kickOff({ tryout }); }}
-    play={step?.kind === "fixture" ? () => { kickOff({}); } : () => { play(true); }} />;
+  return <Hub {...{ run, two, checkpoint, due }} tryOut={tryout => { kickOff({ tryout }); }}
+    play={step?.kind === "fixture" && !due ? () => { kickOff({}); } : () => { play(true); }} />;
 }
