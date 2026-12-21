@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Career } from "../../boundary/career";
 import { aftermath, encounter } from "./encounters";
-import { heroLook } from "./hero";
+import { expression, heroLook, inKit } from "./hero";
 import { errands, hosts, landmarks, tags } from "./landmarks";
 import { useWardCamera } from "./useWardCamera";
 import { useWardTour } from "./useWardTour";
@@ -55,7 +55,7 @@ const label = (w: Week, n: number) => playerLabel(w, n) ?? "";
 function Portrait({ run, w, n }: { run: Career; w: Week; n: number }) {
   const actor = n === 1 ? heroLook(run).face : faces[n];
   if (n === 2 || w.locals.has(n) || actor === undefined) return <i>{label(w, n).slice(0, 1)}</i>;
-  return <img alt="" draggable={false} src={"/career/actor" + String(actor) + ".webp"} />;
+  return <img alt="" draggable={false} src={n === 1 ? "/career/actor" + String(actor) + ".webp" : expression(actor, undefined, inKit(run, actor)).src} />;
 }
 
 function shirtState(w: Week, n: number) {
@@ -213,7 +213,7 @@ export function WardMap({ uid, run, visit, recap }: { uid: string | null; run: C
     </div>
     <div className="ward-title"><h1>Low Ward</h1><span>{pressure(w)}</span></div>
     <Calendar w={w} log={log} />
-    <WardTour {...{ tour, finish }} />
+    <WardTour {...{ tour, finish }} kit={inKit(run, 14)} />
     {chosen && <Decision key={chosen} {...{ run, w, visit, close }} stop={chosen} />}
     {!chosen && !tour.step && <Squad {...{ run, w }} />}
     {recap && !chosen && !tour.step && log && <div className="ward-log" role="status">{log}</div>}
