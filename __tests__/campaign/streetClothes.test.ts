@@ -12,25 +12,24 @@ function run(matches: number, days?: Outing[]): Pick<Career, "results" | "week">
 const [pip, nell, wick, kit, minn, ash] = [5, 7, 8, 9, 13, 14];
 
 it.each([
-  ["Pip at the pub before the shirts match", run(1), pip, false],
-  ["Pip once the shirts are won", run(2), pip, true],
-  ["Wick at the sluice", run(2), wick, false],
-  ["Wick at the fish market", run(3), wick, true],
-  ["Minn at the fish market", run(3), minn, false],
-  ["Minn on the return drive", run(4), minn, true],
-  ["Ash at the team sheet", run(5), ash, false],
-  ["Ash taking the eighth shirt", run(6), ash, true],
-  ["Kit, who already plays for Crown", run(0), kit, true],
-  ["Ash at supper in the week", run(1, []), ash, false],
-  ["Ash after the first match of the week", run(2, ["Training", "Pip"]), ash, true],
-  ["Pip before his match", run(1, ["Pip"]), pip, false],
-  ["Pip after his match", run(2, ["Pip"]), pip, true],
-  ["Nell while Wick signs first", run(2, ["Wick", "Nell"]), nell, false],
-  ["Nell after her own match", run(3, ["Wick", "Training", "Nell"]), nell, true],
-  ["Nell on the winter road", run(8, []), nell, true],
-])("%s", (_, career, actor, dressed) => {
-  expect(inKit(career, actor)).toBe(dressed);
-  const art = expression(actor, "quiet", dressed).src;
-  expect(art.includes("-street")).toBe(!dressed && actor !== kit);
-  expect(existsSync("public" + art.replace("-quiet", ""))).toBe(true);
+  { name: "Pip at the pub before the shirts match", career: run(1), actor: pip, art: "actor5-street" },
+  { name: "Pip once the shirts are won", career: run(2), actor: pip, art: "actor5" },
+  { name: "Wick at the sluice", career: run(2), actor: wick, art: "actor8-street" },
+  { name: "Wick at the fish market", career: run(3), actor: wick, art: "actor8" },
+  { name: "Minn at the fish market", career: run(3), actor: minn, art: "actor13-street" },
+  { name: "Minn on the return drive", career: run(4), actor: minn, art: "actor13" },
+  { name: "Ash at the team sheet", career: run(5), actor: ash, art: "actor14-street-quiet" },
+  { name: "Ash taking the eighth shirt", career: run(6), actor: ash, art: "actor14-quiet" },
+  { name: "Kit, who already plays for Crown", career: run(0), actor: kit, art: "actor9-quiet" },
+  { name: "Ash at supper in the week", career: run(1, []), actor: ash, art: "actor14-street-quiet" },
+  { name: "Ash after the first match of the week", career: run(2, ["Training", "Pip"]), actor: ash, art: "actor14-quiet" },
+  { name: "Pip before his match", career: run(1, ["Pip"]), actor: pip, art: "actor5-street" },
+  { name: "Pip after his match", career: run(2, ["Pip"]), actor: pip, art: "actor5" },
+  { name: "Nell while Wick signs first", career: run(2, ["Wick", "Nell"]), actor: nell, art: "actor7-street" },
+  { name: "Nell after her own match", career: run(3, ["Wick", "Training", "Nell"]), actor: nell, art: "actor7" },
+  { name: "Nell on the winter road", career: run(8, []), actor: nell, art: "actor7" },
+])("$name", ({ career, actor, art }) => {
+  const src = expression(actor, "quiet", inKit(career, actor)).src;
+  expect(src).toBe("/career/" + art + ".webp");
+  expect(existsSync("public" + src)).toBe(true);
 });
