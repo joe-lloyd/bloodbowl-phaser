@@ -4520,7 +4520,7 @@
       "count": 1
     },
     "typescript/no-floating-promises": {
-      "count": 4
+      "count": 3
     },
     "typescript/no-misused-promises": {
       "count": 3
