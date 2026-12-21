@@ -86,7 +86,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   public onLand?: () => void;
 
   private phase = Math.random() * 1000;
-  private gripBody?: string;
+  private gripBody: string | undefined;
   private shownFrame = "";
   private heldFrame: string | null = null;
 
