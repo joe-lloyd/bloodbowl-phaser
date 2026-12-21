@@ -94,9 +94,10 @@ interface TalkProps {
   report: string;
   finish: () => void;
   onReply?: (reply?: number) => void;
+  finishLabel?: string;
 }
 
-function Talk({ run, scene, report, finish, onReply }: TalkProps) {
+export function Talk({ run, scene, report, finish, onReply, finishLabel = "Open map" }: TalkProps) {
   const [page, setPage] = useState(0);
   function turn(next: number) {
     if (scene.words[next]) setPage(next);
@@ -105,7 +106,7 @@ function Talk({ run, scene, report, finish, onReply }: TalkProps) {
   return <section className="cw-scene cw-reading">
     <Backdrop place={scene.words[page]?.place ?? 1} />
     <div className="cw-place">{scene.title}</div>
-    <Stage {...{ scene, run, page, turn, report }} finishLabel="Open map" {...(onReply && { onReply })} />
+    <Stage {...{ scene, run, page, turn, report, finishLabel }} {...(onReply && { onReply })} />
   </section>;
 }
 

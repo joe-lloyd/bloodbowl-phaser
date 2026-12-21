@@ -1,0 +1,58 @@
+import { z } from "zod";
+import { rosterNameSchema } from "./schemas/RosterName";
+import { skillTypeSchema } from "./schemas/SkillType";
+
+const castKeys = ["ash", "brass", "pip", "wick", "minn", "nell", "rook", "tam", "kit"] as const;
+const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout"] as const;
+
+const count = z.number().int().nonnegative();
+const label = z.string().min(1).max(40);
+const shirt = z.number().int().min(2).max(16);
+const cards = z.array(label).max(64);
+
+const clubPlayer = z.object({
+  id: label,
+  name: label,
+  number: shirt,
+  roster: rosterNameSchema,
+  position: label,
+  cast: z.enum(castKeys).optional(),
+  recruit: label.optional(),
+  spp: count,
+  advancements: count,
+  skills: z.array(skillTypeSchema).max(12),
+  promoted: z.boolean(),
+  out: count,
+  revealed: z.boolean().optional(),
+});
+
+const departure = z.object({
+  name: label,
+  number: shirt,
+  cause: z.enum(["dead", "poached", "left"]),
+  fixture: count.max(8),
+});
+
+const fixture = z.object({ opponent: label, us: count, them: count, home: z.boolean() });
+
+export const actTwoSchema = z.object({
+  step: count,
+  club: z.array(clubPlayer).max(16),
+  lost: z.array(departure).max(48),
+  deck: z.object({ order: cards, board: cards.max(4), gone: cards, kin: z.record(label, count) }),
+  crowns: count,
+  rentPaid: count,
+  supporters: count,
+  fixtures: z.array(fixture).max(8).optional(),
+  days: z.array(z.enum(errands)).max(3).optional(),
+  flags: z.object({
+    tam: z.literal("signed").optional(),
+    brass: z.enum(["stayed", "left"]).optional(),
+    pip: z.enum(["paid", "thrown"]).optional(),
+    kit: z.enum(["signed", "sent"]).optional(),
+    walter: z.enum(["us", "them"]).optional(),
+  }),
+});
+
+export type ActTwo = z.infer<typeof actTwoSchema>;
+export type ClubPlayer = ActTwo["club"][number];

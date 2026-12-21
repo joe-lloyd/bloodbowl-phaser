@@ -19,7 +19,7 @@ export function newHomeLeague(): HomeLeague {
   return { season: 1, rivalIds: [], benchIds: [], history: [] };
 }
 
-function shuffled(ids: readonly string[], random: Random): string[] {
+export function shuffled(ids: readonly string[], random: Random): string[] {
   return ids
     .map((id) => ({ id, key: random() }))
     .sort((a, b) => a.key - b.key)

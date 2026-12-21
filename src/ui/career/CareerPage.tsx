@@ -22,6 +22,7 @@ import { readDirection, type Direction } from "../../boundary/direction";
 import { WardIcon } from "./WardIcon";
 import { Ward } from "./Ward";
 import { fatal, spend, venues, recruitment } from "./week";
+import { ActTwoHub, BeginActTwo } from "./act2";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -94,13 +95,14 @@ function matchRecord(run: Career, i: number) {
   return <p key={i} className="cw-row">{title}<strong>{score}</strong></p>;
 }
 
-function RecordBook({ run }: { run: Career }) {
+function RecordBook({ run, checkpoint }: { run: Career; checkpoint: (next: Career) => void }) {
   return <div className="cw-box">
     <h1>Coach {run.name}</h1>
     <p>{run.club} · {chapter(run).task}</p>
     {run.results.map((_, i) => (run.week !== undefined || i !== 4) && i !== 6 && matchRecord(run, i))}
     <p>Inside the coat · {run.results.flatMap(r => r.dead.map(d => d.name)).join(", ") || "No names stitched yet"}</p>
     <Link className="cw-primary" to="/">Finish career</Link>
+    <BeginActTwo run={run} checkpoint={checkpoint} />
   </div>;
 }
 
@@ -110,7 +112,7 @@ interface StoryProps {
   play: (drive: Drive) => void;
 }
 
-function Story({ run, play, cut }: StoryProps) {
+function Story({ run, play, cut, checkpoint }: StoryProps & { checkpoint: (next: Career) => void }) {
   const scene = directed(run, cut);
   const [page, turn] = useState(0);
   const line = scene.words[page];
@@ -120,7 +122,7 @@ function Story({ run, play, cut }: StoryProps) {
     <Backdrop place={place} />
     <div className="cw-place">{scene.title}　/　{places[place]?.[0]}</div>
     <Stage {...{ scene, run, page, turn }} report={previous ? report(previous, run.results.length === 1) : ""} />
-    {!line && (scene.answers.length === 0 ? <RecordBook run={run} /> : <Brief cut={cut} run={run} play={play} back={() => { turn(page - 1); }} />)}
+    {!line && (scene.answers.length === 0 ? <RecordBook run={run} checkpoint={checkpoint} /> : <Brief cut={cut} run={run} play={play} back={() => { turn(page - 1); }} />)}
   </div>;
 }
 
@@ -186,11 +188,12 @@ interface SceneProps {
 
 function CareerScene({ uid, run, checkpoint, create, browse, play, whistle }: SceneProps) {
   if (!run) return <Builder uid={uid} start={checkpoint} />;
+  if (run.actTwo) return <ActTwoHub run={run} two={run.actTwo} checkpoint={checkpoint} />;
   if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
     return <Ward {...{ uid, run, checkpoint, play, browse, whistle }} />;
   }
   if (fallen(run)) return <Memorial run={run} load={checkpoint} create={create} browse={browse} />;
-  return <Story cut={readDirection(uid, run.results.length, "live")} run={run} play={play} />;
+  return <Story cut={readDirection(uid, run.results.length, "live")} {...{ run, play, checkpoint }} />;
 }
 
 function CareerHeader({ run, library, browse }: Pick<SceneProps, "run" | "browse"> & { library: ReturnType<typeof useCareerBook> }) {
