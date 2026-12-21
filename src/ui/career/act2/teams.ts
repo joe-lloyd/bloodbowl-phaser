@@ -7,11 +7,12 @@ import { createPlayer, type Player } from "../../../types/Player";
 import { getSkill, SkillType } from "../../../types/Skills";
 import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { recruit } from "../squad";
+import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
 import { lamplighters, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl" };
-const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
+export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
 
 function advancements(player: ClubPlayer): NonNullable<Player["advancements"]> {
   return Array.from({ length: player.advancements }, (_, i) => ({
@@ -26,7 +27,8 @@ function suitUp(team: Team, member: ClubPlayer): Player {
   player.skills.push(...member.skills.map(skill => getSkill(skill)));
   player.advancements = advancements(member);
   player.level = Math.min(6, member.advancements);
-  if (member.cast === "ash") player.appearance = { body: "f" };
+  const look = member.cast === "ash" ? { body: "f" } : recruitLook(member);
+  if (look) player.appearance = look;
   return player;
 }
 

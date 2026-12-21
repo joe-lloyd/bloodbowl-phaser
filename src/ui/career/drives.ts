@@ -152,11 +152,12 @@ interface Kickoff {
   rolls: number;
 }
 
-function begin({ teams, play, run, choice, challenge, setup, rolls }: Kickoff) {
-  const game = fixtureFor(run);
+type Opening = Pick<Kickoff, "teams" | "play" | "setup" | "rolls">;
+
+function kickoff(club: string, { teams, play, setup, rolls }: Opening) {
   const { carrier, weather, gameType, venue } = play;
   const state = applyScenario({
-    id: venue, name: run.club, description: venue,
+    id: venue, name: club, description: venue,
     setup: {
       ...setup,
       activeTeam: carrier < 0 ? "team2" : "team1",
@@ -167,13 +168,27 @@ function begin({ teams, play, run, choice, challenge, setup, rolls }: Kickoff) {
   }, ...teams);
   state.gameType = gameType;
   state.venue = venue;
-  driveRules(state, game);
-  const kicking = teams[carrier < 0 ? 0 : 1].id;
-  carryScore(run, teams, state);
-  return { index: run.results.length, call: game?.call, challenge, teams, opening: { state, kicking }, choice, play };
+  return { state, kicking: teams[carrier < 0 ? 0 : 1].id };
+}
+
+function begin({ teams, play, run, choice, challenge, setup, rolls }: Kickoff) {
+  const game = fixtureFor(run);
+  const opening = kickoff(run.club, { teams, play, setup, rolls });
+  driveRules(opening.state, game);
+  carryScore(run, teams, opening.state);
+  return { index: run.results.length, call: game?.call, challenge, teams, opening, choice, play };
 }
 
 export type Drive = ReturnType<typeof prepareDrive> & { stop?: Stop; task?: string };
+
+const offTheRecord = -1;
+
+export function scrimmage(club: string, teams: Kickoff["teams"], turns: number): Drive {
+  const play: Play = { ...stadium, turns, carrier: 1, home: wing.slice(0, teams[0].players.length), away: cover.slice(0, teams[1].players.length) };
+  const setup = { team1Placements: place(play.home, play.carrier), team2Placements: place(play.away, -play.carrier) };
+  const opening = kickoff(club, { teams, play, setup, rolls: 0 });
+  return { index: offTheRecord, call: undefined, challenge: null, teams, opening, choice: 0, play };
+}
 
 function ground(stop: Stop, index: number) {
   if (stop === "Crown") return index;

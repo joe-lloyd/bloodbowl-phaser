@@ -5,15 +5,23 @@ import { LocalStorageMatchSaveRepository } from "../../../game/persistence/Match
 import { createComputerMatch } from "../../../network/ComputerMatch";
 import { type OnlineMatch, setActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { EventBus } from "../../../services/EventBus";
+import { shuffled } from "../../../game/rules/homeLeague";
 import { coachFor } from "../../../simulation/ai/difficulty";
 import { type MatchExit, MatchExitContext } from "../../components/hud/matchExit";
 import { GamePage } from "../../pages/GamePage";
+import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
 import { applyFixture, outcomeOf } from "./result";
 import { advance, nextStep } from "./script";
 import { clubTeam, gameTypes, opponentTeam } from "./teams";
+import { Tryout } from "./Tryout";
 
 const isolated = new LocalStorageMatchSaveRepository(null);
+const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
+
+export interface ActTwoOuting {
+  tryout?: string;
+}
 
 interface Props {
   run: Career;
@@ -44,7 +52,8 @@ function LeagueMatch({ run, two, fixture, finish }: Props) {
     leave: ({ teams: played, score, conceding }) => {
       const ours = played.find(team => team.id === teams[0].id) ?? teams[0];
       const outcome = outcomeOf(ours, score, conceding);
-      finish({ ...run, actTwo: advance(applyFixture(two, fixture, outcome)) });
+      const after = applyFixture(two, fixture, outcome);
+      finish({ ...run, actTwo: advance(redeal(after, reshuffle)) });
     },
   };
   return <MatchExitContext.Provider value={exit}>
@@ -52,7 +61,8 @@ function LeagueMatch({ run, two, fixture, finish }: Props) {
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch(props: Omit<Props, "fixture">) {
+export function ActTwoMatch({ tryout, ...props }: Omit<Props, "fixture"> & ActTwoOuting) {
+  if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
   const step = nextStep(props.two);
   return step?.kind === "fixture" ? <LeagueMatch {...props} fixture={step.fixture} /> : null;
 }

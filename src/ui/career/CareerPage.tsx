@@ -22,7 +22,7 @@ import { readDirection, type Direction } from "../../boundary/direction";
 import { WardIcon } from "./WardIcon";
 import { Ward } from "./Ward";
 import { fatal, spend, venues, recruitment } from "./week";
-import { ActTwoHub, ActTwoMatch, BeginActTwo } from "./act2";
+import { ActTwoHub, ActTwoMatch, BeginActTwo, type ActTwoOuting } from "./act2";
 import "./career.css";
 
 const groups = new Map<string, readonly Career["crew"][]>();
@@ -183,7 +183,7 @@ interface SceneProps {
   create: () => void;
   browse: () => void;
   play: StoryProps["play"];
-  kickOff: () => void;
+  kickOff: (outing: ActTwoOuting) => void;
   whistle: boolean;
 }
 
@@ -218,14 +218,14 @@ function useCareerRun(save: ReturnType<typeof useCareerBook>["save"], active: Ca
   const [open, show] = useState(false);
   const [revision, reset] = useState(0);
   const [drive, setDrive] = useState<Drive | null>(null);
-  const [league, kickOff] = useState(false);
+  const [league, kickOff] = useState<ActTwoOuting | null>(null);
   const [whistle, blow] = useState(false);
   const run = building ? null : active;
   const checkpoint = useCallback((next: Career) => {
     save(next);
     reset(n => n + 1);
     setDrive(null);
-    kickOff(false);
+    kickOff(null);
     show(false);
     build(false);
     blow(false);
@@ -251,11 +251,11 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
     build(true);
   }
   if (drive && run) return <Fixture task={drive.task ?? driveTask(run, drive.challenge)} {...{ drive, complete }} />;
-  if (league && run?.actTwo) return <ActTwoMatch run={run} two={run.actTwo} finish={checkpoint} />;
+  if (league && run?.actTwo) return <ActTwoMatch run={run} two={run.actTwo} finish={checkpoint} {...league} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />
-      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse, whistle }} play={setDrive} kickOff={() => { kickOff(true); }} />
+      <CareerScene uid={uid} key={revision} {...{ run, checkpoint, create, browse, whistle }} play={setDrive} kickOff={kickOff} />
     </div>
     {open && <SaveBook library={library} account={Boolean(uid)} load={checkpoint} create={create} close={() => { show(false); }} />}
     {library.localError && <span className="cw-warning" role="alert">Device storage unavailable. Check your saves before leaving.</span>}

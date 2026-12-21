@@ -4,6 +4,7 @@ import { cacheSaves, openBook, snapshot } from "../../src/boundary/careerBook";
 import type { ClubPlayer } from "../../src/boundary/careerActTwo";
 import { RosterName } from "../../src/types/Team";
 import { beginActTwo } from "../../src/ui/career/act2";
+import { deckIds } from "../../src/ui/career/act2/deck";
 
 const drive = (side: Result["side"], dead: Result["dead"] = []): Result =>
   ({ side, scorer: "", number: 0, turns: 3, choice: 0, dead, hurt: [] });
@@ -19,8 +20,8 @@ function finished(cup: Result["side"][], dead: Result["dead"] = [], route: "cale
 }
 
 const signing: ClubPlayer = {
-  id: "recruit:docker", name: "Cobb", number: 11, roster: RosterName.HUMAN, position: "Human Lineman", recruit: "docker",
-  spp: 4, advancements: 1, skills: ["Block"], promoted: false, out: 2, revealed: true,
+  id: "kin:gravy:1", name: "Mags Hask", number: 11, roster: RosterName.HUMAN, position: "Human Lineman", recruit: "gravy",
+  spp: 4, advancements: 1, skills: ["Stand Firm", "Block"], promoted: false, out: 2, revealed: true, tie: "Gravy Hask’s sister.",
 };
 
 const keep = (ids: string[]) => ids;
@@ -44,7 +45,7 @@ it.each(["calendar", "original"] as const)(
     const two = beginActTwo(run, keep);
     const full: Career = { ...run, actTwo: {
       ...two, step: 3, rentPaid: 10, club: [...two.club, signing],
-      deck: { order: ["a", "b"], board: ["c"], gone: ["d"], kin: { d: 1 } },
+      deck: { order: ["a", "b"], board: ["c"], gone: ["d"], kin: { d: 1 }, seen: ["c"] },
       fixtures: [{ opponent: "Gatekeepers", us: 2, them: 1, home: true }],
       days: ["Train", "Work"],
       flags: { tam: "signed", brass: "stayed", pip: "paid", kit: "sent", walter: "us" },
@@ -53,6 +54,12 @@ it.each(["calendar", "original"] as const)(
     expect(openBook(null).active).toEqual(full);
   },
 );
+
+it("reads an Act II save written before recruits had ties or tryouts", () => {
+  const run = finished(["us", "us", "us"]);
+  const parsed = storedCareer.parse({ ...run, actTwo: { ...beginActTwo(run, keep), deck: { order: ["a"], board: [], gone: [], kin: {} } } });
+  expect(parsed.actTwo?.deck).toEqual({ order: ["a"], board: [], gone: [], kin: {} });
+});
 
 it("carries the whole cast into Act II after a Cup win", () => {
   const two = beginActTwo(finished(["us", "us", "them"]), keep);
@@ -66,12 +73,14 @@ it("carries the whole cast into Act II after a Cup win", () => {
     [8, "Rook", "Dwarf Lineman", "Dwarf", false, 0],
   ]);
   expect(two).toMatchObject({ step: 0, lost: [], crowns: 30, supporters: 30, rentPaid: 0, flags: {},
-    deck: { order: [], board: [], gone: [], kin: {} } });
+    deck: { order: deckIds.slice(4), board: deckIds.slice(0, 4), gone: [], kin: {} } });
 });
 
-it("leaves a dead player’s shirt empty and pays less for a lost Cup", () => {
+it("fills a dead player’s shirt free from the top of the deck and pays less for a lost Cup", () => {
   const two = beginActTwo(finished(["them", "us", "them"], [{ number: 4, name: "Pip" }, { number: 3, name: "Local 3.1" }]), keep);
-  expect(two.club.map(p => p.name)).toEqual(["Brass", "Ash", "Wick", "Minn", "Nell", "Rook"]);
+  expect(two.club.map(p => p.name)).toEqual(["Brass", "Ash", "Wick", "Minn", "Nell", "Rook", "Gravy Hask"]);
+  expect(two.club.at(-1)).toMatchObject({ number: 4, recruit: "gravy", skills: ["Stand Firm"], tie: "Took Pip’s shirt." });
   expect(two.lost).toEqual([{ name: "Pip", number: 4, cause: "dead", fixture: 0 }]);
+  expect(two.deck.board).toEqual(deckIds.slice(1, 5));
   expect([two.crowns, two.supporters]).toEqual([20, 20]);
 });
