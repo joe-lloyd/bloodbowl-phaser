@@ -1,5 +1,6 @@
 .cw .a2-begin { margin-left:10px }
 .a2-hub { display:grid; gap:1em }
+.cw .a2-hub>p { margin:0 }
 .cw .a2-ledger { display:flex; gap:1.5em; margin:0; color:#ffe1a3; font-weight:700 }
 .a2-squad { display:grid; gap:.1em; margin:0; padding:0; list-style:none }
 .a2-squad li {

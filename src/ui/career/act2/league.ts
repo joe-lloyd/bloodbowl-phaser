@@ -38,9 +38,12 @@ export const leagueFixtures: readonly LeagueFixture[] = [
   { round: 7, club: snowcaps, home: true, ground: "stadium" },
 ];
 
+export const basinFinal: LeagueFixture = { round: 8, club: lamplighters, home: true, ground: "stadium" };
+
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street" };
 
 export function fixtureTitle({ round, club, home, ground }: LeagueFixture) {
+  if (round === basinFinal.round) return "The Basin final · " + club.name;
   return "Fixture " + String(round) + " · " + club.name + (home ? " at home" : " away" + grounds[ground]);
 }
 
@@ -98,7 +101,7 @@ export function standings(run: Pick<Career, "name" | "club">, two: Pick<ActTwo, 
   const own = blank(run.club, true);
   const rows = new Map(leagueFixtures.map(({ club }) => [club.name, blank(club.name)]));
   const row = (name: string) => rows.get(name) ?? blank(name);
-  const played = two.fixtures ?? [];
+  const played = (two.fixtures ?? []).slice(0, leagueFixtures.length);
   for (const [round, result] of played.entries()) {
     record(own, result.us, result.them);
     record(row(result.opponent), result.them, result.us);

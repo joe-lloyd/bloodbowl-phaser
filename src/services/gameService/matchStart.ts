@@ -123,9 +123,7 @@ export function beginCoinFlip(parts: GameParts): void {
 
 export function canCoinFlip(parts: GameParts): boolean {
   if (parts.turnManager.hasGameStarted()) return false;
-  if (parts.state.turn.turnNumber > 0) return false;
-  if (Object.values(parts.state.score).some((s) => s > 0)) return false;
-  return true;
+  return parts.state.turn.turnNumber === 0;
 }
 
 export function rollMasterChefs(parts: GameParts): void {

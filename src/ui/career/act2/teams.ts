@@ -67,11 +67,14 @@ export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: Ac
     player.skills = [...player.skills.filter(skill => skill.type !== SkillType.LONER), getSkill(SkillType.LONER, "4+")];
     team.players.push(player);
   }
+  if (two.flags.walter === "us") signWalter(team, walterOurs);
   return team;
 }
 
-function signWalter(team: Team) {
-  const walter = createPlayer(structuredClone(recruit(R.OGRE, "Ogre Blocker")), team.id, team.players.length + 1, "Big Walter");
+const [walterOurs, walterTheirs] = [26, 25];
+
+function signWalter(team: Team, number: number) {
+  const walter = createPlayer(structuredClone(recruit(R.OGRE, "Ogre Blocker")), team.id, number, "Big Walter");
   walter.artRoster = R.OGRE;
   walter.playerKind = "star";
   walter.skills.push(getSkill(SkillType.BLOCK), getSkill(SkillType.GUARD));
@@ -84,11 +87,11 @@ function signPoached(team: Team, { lost }: Pick<ActTwo, "lost">) {
   }
 }
 
-export function opponentTeam({ club, ground }: LeagueFixture, two: Pick<ActTwo, "lost">): Team {
+export function opponentTeam({ club, ground }: LeagueFixture, two: Pick<ActTwo, "lost" | "flags">): Team {
   const team = createComputerTeamFromTemplate(club.template, { advancementMode: "advanced-league", gameType: gameTypes[ground] });
   team.name = club.name;
   if (club === lamplighters) {
-    signWalter(team);
+    if (two.flags.walter !== "us") signWalter(team, walterTheirs);
     signPoached(team, two);
   }
   return team;

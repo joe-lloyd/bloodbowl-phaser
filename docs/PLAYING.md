@@ -23,6 +23,26 @@ Leaving during play restarts that drive from the preceding conversation.
 **New career** erases this story after confirmation. Your clubs, saved
 matches and online teams are separate.
 
+### Act II: The landlord
+
+Finish Act I and choose **Begin Act II** on the record book. Coach Venn has
+bought the ground your team plays on. Your club has one season to buy it back.
+
+- **Fixtures.** You play seven league matches, each a full game of two halves.
+  A match saves as you play. Leave it, and the squad sheet offers **Resume**.
+- **The week.** You have three days before each match to train, treat an injury,
+  work for crowns, sign a player, visit a friend or scout the other side. Then
+  you pay rent.
+- **The squad.** Recruits can die. Your main characters can't, but a serious
+  injury costs them two matches. With fewer than seven fit, Alf finds
+  stand-ins.
+- **Promotions.** Main characters start as linemen. When a promotion bar fills,
+  a scene and a short drive move them to a new position.
+- **Lock Day.** After the last match, the ground is auctioned. You bid your
+  crowns plus one for each supporter. Venn bids 10 crowns plus the rent you
+  paid him, or 5 crowns less if you signed Kit. The squad sheet shows both
+  bids. If Venn wins, you can go back to the start of week 4 or week 7.
+
 ## Start a local match
 
 1. Open **Clubs** from the main menu, then the **Teams** tab.

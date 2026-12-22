@@ -1,8 +1,9 @@
-import { fixtureTitle, leagueFixtures, type LeagueFixture } from "./league";
+import { basinFinal, fixtureTitle, leagueFixtures, type LeagueFixture } from "./league";
 import type { Scene } from "../story";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { entered, line } from "./quirks";
 import { idaDeal } from "./ledger";
+import { atTheGate, walterDecides, walterSigns } from "./partFour";
 import { landlord, letter, morningAfter } from "./partOne";
 import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
@@ -21,7 +22,7 @@ type Step = { id: string; title: string } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" }
+  | { kind: "week" | "auction" | "ending" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -65,6 +66,10 @@ export const calendar: readonly Step[] = [
   told("landlord", landlord),
   ...leagueFixtures.flatMap(fixture => round(fixture)),
   { id: "lock-day", kind: "auction", title: "Lock Day" },
+  { id: "walter", kind: "scene", title: "Walter’s table", scene: walterDecides, then: walterSigns },
+  { id: "final", kind: "fixture", title: fixtureTitle(basinFinal), fixture: basinFinal },
+  { id: "gate", kind: "scene", title: "The gate", scene: atTheGate },
+  { id: "act-two-over", kind: "ending", title: "Season record" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];
