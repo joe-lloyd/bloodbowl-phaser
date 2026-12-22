@@ -98,6 +98,10 @@ const tabs = ["squad", "table", "board"] as const;
 const midMatchTabs = ["squad", "table"] as const;
 type View = (typeof tabs)[number];
 
+function tabLabel(two: ActTwo, tab: View) {
+  return tab === "table" && two.act === 3 ? "Promotion round" : views[tab];
+}
+
 function LastResult({ two }: { two: ActTwo }) {
   const last = two.fixtures?.at(-1);
   if (!last) return null;
@@ -167,7 +171,7 @@ function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
       {inWeek(two) && <WeekPlan {...props} visit={call} toBoard={() => { open(undefined); show("board"); }} />}
       {bookReader(two) && !two.days?.includes("Scout") && <Scouting two={two} />}
       {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
-      <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{views[tab]}</button>)}</div>
+      <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{tabLabel(two, tab)}</button>)}</div>
       <Next {...{ two, play, due, midMatch }} />
     </div>
   </section>;

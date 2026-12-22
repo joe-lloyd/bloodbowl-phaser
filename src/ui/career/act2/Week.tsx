@@ -110,7 +110,7 @@ export function WeekPlan(props: Props) {
       {dayNames.slice(0, limit).map((day, i) => <li key={day} data-spent={i < days.length}>
         <b>{day}</b><span>{days[i] ?? (i === days.length ? "Today" : "Free")}</span>
       </li>)}
-      {!rentFree(two) && <li><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
+      {!rentFree(two) && <li data-rent><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
     </ol>
     <Homesick two={two} />
     {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}
