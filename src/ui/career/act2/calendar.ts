@@ -8,9 +8,10 @@ import { atTheGate, walterDecides, walterSigns } from "./partFour";
 import { landlord, letter, morningAfter } from "./partOne";
 import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
+import { count, gateHung, hangTheGate, qualified, winger } from "./secondGate";
 import { landing } from "./visitors";
 
-export type StoryKey = "trial" | "basin" | "foundry";
+export type StoryKey = "trial" | "basin" | "foundry" | "towpath";
 export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry";
 
 interface Told {
@@ -19,7 +20,7 @@ interface Told {
   then?: (two: ActTwo) => ActTwo;
 }
 
-type Step = { id: string; title: string } & (
+type Step = { id: string; title: string; skip?: (two: ActTwo) => boolean } & (
   | Told
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
@@ -61,7 +62,7 @@ function round(fixture: LeagueFixture): Step[] {
   ];
 }
 
-const { steps, foundry: lane, flats } = promotionRound;
+const { steps, foundry: lane, flats, inkWorks, eliminator } = promotionRound;
 
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
@@ -86,7 +87,15 @@ export const calendar: readonly Step[] = [
   { id: "3:week:3", kind: "week", title: "Week 3" },
   { id: "3:fixture:3", kind: "fixture", title: fixtureTitle(flats), fixture: flats },
   told("3:landing", landing),
-  { id: "3:soon", kind: "soon", title: "The second gate" },
+  { id: "3:towpath", kind: "drive", title: "The towpath", story: "towpath" },
+  { id: "3:week:4", kind: "week", title: "Week 4" },
+  { id: "3:winger", kind: "scene", title: "A shirt over", scene: winger },
+  { id: "3:fixture:4", kind: "fixture", title: fixtureTitle(inkWorks), fixture: inkWorks },
+  { id: "3:hung", kind: "scene", title: "After the shift", scene: hangTheGate, then: gateHung },
+  { id: "3:count", kind: "scene", title: "The count", scene: count },
+  { id: "3:week:5", kind: "week", title: "Week 5" },
+  { id: "3:eliminator", kind: "fixture", title: fixtureTitle(eliminator), fixture: eliminator, skip: qualified },
+  { id: "3:soon-final", kind: "soon", title: "The promotion final" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

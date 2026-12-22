@@ -46,7 +46,7 @@ const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
 const finished = z.object({ place: count.max(8), fixtures: z.array(fixture).max(8) });
 
-const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]).optional(), treatment: z.literal(true).optional() });
+const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]).optional(), treatment: z.literal(true).optional(), owed: count.max(2).optional() });
 
 const season = z.object({
   step: count,

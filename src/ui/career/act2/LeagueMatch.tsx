@@ -13,7 +13,7 @@ import { GamePage } from "../../pages/GamePage";
 import { matchInProgress, matchSlot } from "./matchSlot";
 import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
-import { applyFixture, outcomeOf } from "./result";
+import { applyFixture, outcomeOf, replayed } from "./result";
 import { advance, nextStep, placed } from "./script";
 import { goalsGiven } from "./partThree";
 import { fixtureTeam, gameTypes, opponentTeam } from "./teams";
@@ -79,8 +79,10 @@ function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
     leave: ({ teams: played, score, conceding }) => {
       const ours = played.find(team => team.id === ourId) ?? opening.teams[0];
       const outcome = outcomeOf(ours, score, conceding);
+      const again = fixture.mustWin && outcome.us <= outcome.them;
       const after = applyFixture(two, fixture, outcome);
-      finish({ ...run, actTwo: advance(redeal(after, reshuffle)) });
+      const next = again ? replayed(two, outcome) : advance(redeal(after, reshuffle));
+      finish({ ...run, actTwo: next });
       clearMatchSave(slot);
     },
   };

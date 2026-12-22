@@ -1,9 +1,8 @@
 import type { Career } from "../../../boundary/career";
-import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
-import { RosterName as R } from "../../../types/Team";
-import { recruit } from "../squad";
+import type { ActTwo } from "../../../boundary/careerActTwo";
 import { exchange, kitFavour, me, type Line, type Scene } from "../story";
 import type { Choice } from "./choices";
+import { kitPlayer } from "./kit";
 import { kitWelcome, pipsDebt, postage, throwFound } from "./ledger";
 import { alf, portraits, tallow, venn, walter } from "./portraits";
 import { entered, line } from "./quirks";
@@ -106,11 +105,6 @@ export const debt: Choice = {
     const next: ActTwo = { ...two, flags: { ...two.flags, pip: paid ? "paid" : "thrown" } };
     return paid ? entered(next, [line("Pip’s debt", { crowns: -pipsDebt })]) : next;
   },
-};
-
-const kitPlayer: ClubPlayer = {
-  id: "cast:kit", name: "Kit", number: 10, roster: R.HUMAN, cast: "kit", position: recruit(R.HUMAN).positionName,
-  spp: 0, advancements: 0, skills: [], promoted: false, out: 0,
 };
 
 const welcomed: Line[] = [

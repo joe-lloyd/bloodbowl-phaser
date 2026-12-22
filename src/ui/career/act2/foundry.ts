@@ -1,21 +1,15 @@
-import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import type { ActTwo } from "../../../boundary/careerActTwo";
 import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
 import { lug, portraits } from "./portraits";
-import { practice, side } from "./practice";
+import { pair, practice, side } from "./practice";
 import type { StoryDrive } from "./stories";
 
 const lane = 6;
 const { ash, tam } = portraits;
-const wall: readonly ClubPlayer["cast"][] = ["wick", "minn", "pip", "tam"];
-
 function carriers({ club }: ActTwo) {
-  const fit = club.filter(player => player.out === 0);
-  const inside = fit.find(player => player.cast === "rook") ?? fit[0] ?? entry(club, 0);
-  const others = fit.filter(player => player !== inside);
-  const quick = wall.map(cast => others.find(player => player.cast === cast)).find(player => player !== undefined);
-  return [inside, quick ?? others[0] ?? inside] as const;
+  return pair(club, ["rook"], ["wick", "minn", "pip", "tam"]);
 }
 
 function scene(words: Scene["words"]): Scene {

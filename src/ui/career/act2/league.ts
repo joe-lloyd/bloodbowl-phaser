@@ -5,7 +5,7 @@ import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { leaguePoints } from "./ledger";
 
-export type Ground = "stadium" | "beach" | "street";
+export type Ground = "stadium" | "beach" | "street" | "gutter-sewer";
 
 interface LeagueClub {
   name: string;
@@ -20,10 +20,11 @@ export interface LeagueFixture {
   home: boolean;
   ground: Ground;
   weather?: Weather;
+  mustWin?: true;
 }
 
 export const lamplighters: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 1 };
-const inkEaters: LeagueClub = { name: "Ink Eaters", roster: R.SKAVEN, template: "skaven-the-reroll-mix", edge: 0 };
+export const inkEaters: LeagueClub = { name: "Ink Eaters", roster: R.SKAVEN, template: "skaven-the-reroll-mix", edge: 0 };
 const saltWitches: LeagueClub = { name: "Salt Witches", roster: R.AMAZON, template: "amazon-amazons-reroll", edge: 0 };
 const wake: LeagueClub = { name: "The Wake", roster: R.SHAMBLING_UNDEAD, template: "undead-reroll-roster", edge: 0 };
 const gatekeepers: LeagueClub = { name: "Gatekeepers", roster: R.DWARF, template: "dwarf-1-reroll", edge: 0 };
@@ -46,12 +47,15 @@ export const promotionRound = {
   steps: { round: 1, club: gatekeepers, home: true, ground: "stadium", weather: "Nice" },
   foundry: { round: 2, club: riveters, home: false, ground: "street", weather: "Rain" },
   flats: { round: 3, club: saltWitches, home: false, ground: "beach", weather: "Very Sunny" },
+  inkWorks: { round: 4, club: inkEaters, home: false, ground: "gutter-sewer", weather: "Spilt Sewage" },
+  eliminator: { round: 5, club: gatekeepers, home: false, ground: "stadium", weather: "Nice", mustWin: true },
 } as const satisfies Record<string, LeagueFixture>;
 
-const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street" };
+const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street", "gutter-sewer": " in the sewer" };
 
-export function fixtureTitle({ round, club, home, ground }: LeagueFixture) {
+export function fixtureTitle({ round, club, home, ground, mustWin }: LeagueFixture) {
   if (round === basinFinal.round) return "The Basin final · " + club.name;
+  if (mustWin) return "Eliminator · " + club.name + " away";
   return "Fixture " + String(round) + " · " + club.name + (home ? " at home" : " away" + grounds[ground]);
 }
 

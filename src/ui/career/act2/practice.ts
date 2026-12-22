@@ -3,7 +3,7 @@ import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
 import { createPlayer } from "../../../types/Player";
 import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { scrimmage } from "../drives";
-import { recruit } from "../squad";
+import { entry, recruit } from "../squad";
 import { clubTeam } from "./teams";
 
 interface Side {
@@ -31,12 +31,21 @@ function byCaptain(a: ClubPlayer, b: ClubPlayer) {
   return Number(b.cast === "ash") - Number(a.cast === "ash") || a.number - b.number;
 }
 
+type Cast = ClubPlayer["cast"];
+
+export function pair(club: ActTwo["club"], firsts: readonly Cast[], seconds: readonly Cast[]) {
+  const fit = club.filter(player => player.out === 0);
+  const pick = (keys: readonly Cast[], from: ClubPlayer[]) => keys.map(cast => from.find(player => player.cast === cast)).find(player => player !== undefined) ?? from[0];
+  const first = pick(firsts, fit) ?? entry(club, 0);
+  return [first, pick(seconds, fit.filter(player => player !== first)) ?? first] as const;
+}
+
 interface Session {
   lead: ClubPlayer;
   turns: number;
   mates?: number;
   rivals?: Team;
-  ground?: "stadium" | "street";
+  ground?: "stadium" | "street" | "gutter-sewer";
 }
 
 export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium" }: Session) {

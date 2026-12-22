@@ -183,7 +183,7 @@ export type Drive = ReturnType<typeof prepareDrive> & { stop?: Stop; task?: stri
 
 const offTheRecord = -1;
 
-const practiceWeather = { stadium: "Nice", street: "Normal" } as const;
+const practiceWeather = { stadium: "Nice", street: "Normal", [sewerVenue]: "No More Disgusting Than Usual" } as const;
 
 interface Scrimmage {
   turns: number;

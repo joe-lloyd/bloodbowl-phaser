@@ -37,7 +37,7 @@ export function nextStep(two: ActTwo) {
 }
 
 export function comingFixture(two: ActTwo) {
-  const step = calendar.slice(position(two)).find(next => next.kind === "fixture");
+  const step = calendar.slice(position(two)).find(next => next.kind === "fixture" && !next.skip?.(two));
   return step?.kind === "fixture" ? step.fixture : undefined;
 }
 
@@ -48,7 +48,9 @@ export function stepTitle(two: ActTwo) {
 const kept = new Set(["week:4", "week:7"]);
 
 export function advance(two: ActTwo): ActTwo {
-  const next = moved(two, position(two) + 1);
+  let step = position(two) + 1;
+  while (calendar[step]?.skip?.(two)) step++;
+  const next = moved(two, step);
   if (next.at === undefined || !kept.has(next.at)) return next;
   const { eves, ...eve } = next;
   return { ...next, eves: { ...eves, [next.at]: eve } };
