@@ -15,6 +15,7 @@ import { stepTitle } from "../../src/ui/career/act2/script";
 import { stories } from "../../src/ui/career/act2/stories";
 import { expression } from "../../src/ui/career/hero";
 import { me, personName } from "../../src/ui/career/story";
+import { clubPlayer } from "../utils/clubPlayer";
 import { drawn, lines, score, spell, winter } from "../utils/actFiveClub";
 import { stepTitles } from "../utils/stepTitles";
 
@@ -41,10 +42,16 @@ it("brings the night shift back over the first three fixtures", () => {
   expect([nights(afterSand), nights(afterLane)]).toEqual([[6], []]);
 });
 
-it("lets the worker who scores on Monday off the shift", () => {
+it("lets the worker called on Monday off the shift after a score", () => {
   const two = spell("5:monday");
   expect((["won", "lost"] as const).map(outcome => nights(stories.monday.settle(two, outcome, 1)))).toEqual([[4, 6, 7, 8], [4, 5, 6, 7, 8]]);
   expect(stories.monday.drive(run, two, 1).teams[0].players.map(player => player.number)).toEqual([5, 3, 2]);
+});
+
+it("calls only the night workers who are fit to play on Monday", () => {
+  const club = [clubPlayer(3, { name: "Ash", cast: "ash" }), clubPlayer(4, { nights: true, out: 1 }), clubPlayer(5, { nights: true }), clubPlayer(6, { nights: true })];
+  const two = spell("5:monday", { club });
+  expect([0, 1].map(call => stories.monday.drive(run, two, call).teams[0].players[0]?.number)).toEqual([5, 6]);
 });
 
 it("gets a thing back for a day, for crowns, or for a win where it went", () => {

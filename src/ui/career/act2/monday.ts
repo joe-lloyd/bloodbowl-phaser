@@ -16,7 +16,7 @@ function scene(title: string, words: Scene["words"]): Scene {
 }
 
 function called(two: ActTwo) {
-  const [first, second] = nightShift(two);
+  const [first, second] = nightShift(two).filter(player => player.out === 0);
   const [fit, other] = pair(turnout(two).club, ["ash"], ["tam", "wick", "minn", "pip"]);
   return [first ?? fit, second ?? other] as const;
 }
@@ -35,7 +35,7 @@ export const monday: StoryDrive = {
       [turvey, "Wet sheets. He never cancelled the laundry.", { [ash]: "off", [turvey]: "sink" }],
       [ash, "Get them up. There’s a line under there. I painted it.", { [ash]: "nod" }],
       [me, "Who’s that asleep on the steps?"],
-      [ash, "Ours. Straight off the shift. Call one of them over, Coach. Three turns, and Len says he’ll let the scorer off.", { [ash]: "lean" }, undefined, [
+      [ash, "Ours. Straight off the shift. Call one of them over, Coach. If we score in three turns, Len says he’ll let them off.", { [ash]: "lean" }, undefined, [
         { label: first.name + "!", reaction: "Mind the harp.", tone: "nod" },
         { label: second.name + "!", reaction: "One boot’s enough. Go on.", tone: "hop" },
       ]],
