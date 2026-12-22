@@ -95,7 +95,7 @@ export const calendar: readonly Step[] = [
   { id: "3:count", kind: "scene", title: "The count", scene: count },
   { id: "3:week:5", kind: "week", title: "Week 5" },
   { id: "3:eliminator", kind: "fixture", title: fixtureTitle(eliminator), fixture: eliminator, skip: qualified },
-  { id: "3:soon", kind: "soon", title: "The promotion final" },
+  { id: "3:soon-final", kind: "soon", title: "The promotion final" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

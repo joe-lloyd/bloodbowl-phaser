@@ -4,7 +4,7 @@ import { actTwoSchema, type ActTwo } from "../../src/boundary/careerActTwo";
 import { RosterName } from "../../src/types/Team";
 import { promotionRound } from "../../src/ui/career/act2/league";
 import { outcomeOf, replayed } from "../../src/ui/career/act2/result";
-import { advance, comingFixture, nextStep } from "../../src/ui/career/act2/script";
+import { advance, comingFixture, nextStep, placed } from "../../src/ui/career/act2/script";
 import { count, gateHung, points, qualified, towpath } from "../../src/ui/career/act2/secondGate";
 import { fixtureTeam, opponentTeam } from "../../src/ui/career/act2/teams";
 import { clubPlayer } from "../utils/clubPlayer";
@@ -60,4 +60,8 @@ it("lets Kit play for the Ink Eaters once, only in Act III and only if he was se
   const sent = club({ flags: { tam: "signed", kit: "sent" } });
   const { act: _three, ...actTwo } = sent;
   expect([sent, club(), actTwo].map(two => wingers(two))).toEqual([[1, 0], [0, 0], [0, 0]]);
+});
+
+it("opens the towpath for a save that stopped where the chapter used to end", () => {
+  expect(nextStep(placed(club({ at: "3:soon", step: 44 })))?.title).toBe("The towpath");
 });
