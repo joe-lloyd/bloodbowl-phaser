@@ -2,6 +2,7 @@ import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Scene } from "../story";
 import type { ChoiceKey } from "./calendar";
+import { inspector } from "./actThreeOpening";
 import { debt, kitArrives, post } from "./partThree";
 import { offered, settleOffer, stays } from "./offers";
 import { answerScene, nobodyToAsk, offerScene } from "./offerScenes";
@@ -30,5 +31,5 @@ function offer(to: "brass" | "recruit"): Choice {
 }
 
 export const choices: Record<ChoiceKey, Choice> = {
-  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives,
+  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives, inspector,
 };

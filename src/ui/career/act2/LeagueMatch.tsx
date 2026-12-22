@@ -40,7 +40,7 @@ interface Props {
 }
 
 function kickOff({ run, two, fixture }: Pick<Props, "run" | "two" | "fixture">) {
-  const teams = [fixtureTeam(run, two), opponentTeam(fixture, two)] as const;
+  const teams = [fixtureTeam(run, two, fixture.club), opponentTeam(fixture, two)] as const;
   return {
     teams, gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
     startingScore: { [teams[1].id]: goalsGiven(two, fixture) },

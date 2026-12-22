@@ -44,9 +44,13 @@ const ledgerLine = z.object({ text: z.string().min(1).max(60), crowns: change, s
 export const vouchers = ["ash", "minn", "nell"] as const;
 const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
+const finished = z.object({ place: count.max(8), fixtures: z.array(fixture).max(8) });
+
 const season = z.object({
   step: count,
   at: label.optional(),
+  act: z.literal(3).optional(),
+  annals: z.object({ two: finished }).optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
   deck: z.object({ order: cards, board: cards.max(11), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
@@ -64,6 +68,7 @@ const season = z.object({
     post: z.enum(["paid", "returned"]).optional(),
     kit: z.enum(["signed", "sent"]).optional(),
     walter: z.enum(["us", "them"]).optional(),
+    crew: z.enum(["towpath", "stand"]).optional(),
   }),
 });
 

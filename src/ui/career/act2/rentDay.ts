@@ -22,6 +22,10 @@ export function rentDue(two: ActTwo) {
   return -total(bill(two), "crowns");
 }
 
+export function weekEnds(two: ActTwo) {
+  return advance({ ...entered(two, takings(two)), days: [] });
+}
+
 export function rentDay(two: ActTwo) {
   const earned = entered(two, takings(two));
   const due = bill(two);

@@ -22,6 +22,7 @@ export const gloryLost = { supporters: -1 };
 export const startsKept = 3;
 export const absence = { badlyHurt: 0, missNextGame: 1, serious: 2 };
 export const leaguePoints = { won: 3, drawn: 1, lost: 0 };
+export const promotionPoints = 8;
 export const clubRerolls = 1;
 export const minimumSide = 7;
 export const fullSquad = 11;

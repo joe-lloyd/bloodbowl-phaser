@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { Backdrop } from "../Stage";
-import { standings } from "./league";
+import { beginActThree, finishedIn } from "./acts";
 import { LeagueTable } from "./Table";
+import { useActThreeGate } from "./useActThreeGate";
 
 const ordinal = new Intl.PluralRules("en-GB", { type: "ordinal" });
 const endings: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "st", two: "nd", few: "rd" };
@@ -24,8 +25,9 @@ function whoStayed({ brass, kit, walter }: ActTwo["flags"]) {
   ].filter((row): row is [string, string] => row[1] !== undefined);
 }
 
-export function SeasonRecord({ run, two }: { run: Career; two: ActTwo }) {
-  const finished = standings(run, two).findIndex(row => row.ours) + 1;
+export function SeasonRecord({ run, two, checkpoint }: { run: Career; two: ActTwo; checkpoint: (next: Career) => void }) {
+  const open = useActThreeGate();
+  const finished = finishedIn(run, two);
   const final = two.fixtures?.at(-1);
   const buried = two.lost.filter(player => player.cause === "dead").map(player => player.name);
   return <section className="cw-scene">
@@ -37,7 +39,9 @@ export function SeasonRecord({ run, two }: { run: Career; two: ActTwo }) {
       <LeagueTable run={run} two={two} />
       {whoStayed(two.flags).map(([name, fate]) => <p key={name} className="cw-row">{name}<strong>{fate}</strong></p>)}
       <p>Inside the coat · {buried.join(", ") || "No names stitched yet"}</p>
-      <p>Coming soon · Act III</p>
+      {open
+        ? <button className="cw-primary" onClick={() => { checkpoint({ ...run, actTwo: beginActThree(run, two) }); }}>Begin Act III →</button>
+        : <p>Coming soon · Act III</p>}
       <Link className="cw-primary" to="/">Finish career</Link>
     </div>
   </section>;

@@ -58,7 +58,7 @@ export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "
 
 const firstStandInShirt = 17;
 
-export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: ActTwo): Team {
+export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: ActTwo, rivals?: LeagueFixture["club"]): Team {
   const team = clubTeam(run, { ...two, club: available(two) }, clubTeamId(run, two));
   for (const [i, name] of standIns(two).entries()) {
     const player = createPlayer(structuredClone(recruit(run.crew)), team.id, firstStandInShirt + i, name);
@@ -67,7 +67,7 @@ export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: Ac
     player.skills = [...player.skills.filter(skill => skill.type !== SkillType.LONER), getSkill(SkillType.LONER, "4+")];
     team.players.push(player);
   }
-  if (two.flags.walter === "us") signWalter(team, walterOurs);
+  if (two.flags.walter === "us" && rivals === lamplighters) signWalter(team, walterOurs);
   return team;
 }
 

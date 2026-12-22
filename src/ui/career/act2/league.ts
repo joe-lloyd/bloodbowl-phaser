@@ -40,6 +40,10 @@ export const leagueFixtures: readonly LeagueFixture[] = [
 
 export const basinFinal: LeagueFixture = { round: 8, club: lamplighters, home: true, ground: "stadium" };
 
+export const promotionRound = {
+  steps: { round: 1, club: gatekeepers, home: true, ground: "stadium" },
+} as const satisfies Record<string, LeagueFixture>;
+
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street" };
 
 export function fixtureTitle({ round, club, home, ground }: LeagueFixture) {
@@ -83,6 +87,11 @@ function blank(club: string, ours = false): Standing {
   return { club, ours, played: 0, won: 0, drawn: 0, lost: 0, points: 0, scored: 0, conceded: 0 };
 }
 
+export function pointsFor(scored: number, conceded: number) {
+  if (scored === conceded) return leaguePoints.drawn;
+  return scored > conceded ? leaguePoints.won : leaguePoints.lost;
+}
+
 function record(row: Standing, scored: number, conceded: number) {
   row.played += 1;
   row.scored += scored;
@@ -90,7 +99,7 @@ function record(row: Standing, scored: number, conceded: number) {
   if (scored > conceded) row.won += 1;
   else if (scored === conceded) row.drawn += 1;
   else row.lost += 1;
-  row.points = row.won * leaguePoints.won + row.drawn * leaguePoints.drawn + row.lost * leaguePoints.lost;
+  row.points += pointsFor(scored, conceded);
 }
 
 function byTable(a: Standing, b: Standing) {

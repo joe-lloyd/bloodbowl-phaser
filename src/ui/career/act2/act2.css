@@ -1,6 +1,7 @@
 .cw .a2-begin { margin-left:10px }
 .a2-hub { display:grid; gap:1em }
 .cw .a2-hub>p { margin:0 }
+.a2-hub>a { text-align:center }
 .cw .a2-ledger { display:flex; gap:1.5em; margin:0; color:#ffe1a3; font-weight:700 }
 .a2-squad { display:grid; gap:.1em; margin:0; padding:0; list-style:none }
 .a2-squad li {
@@ -55,7 +56,7 @@
 .a2-days b { color:#ffe1a3 }
 .a2-days span { color:#b0d7dc }
 .a2-days li[data-spent=true] span { color:#fff7e2 }
-.a2-days li:last-child { border-color:#f5c46a }
+.a2-days li[data-rent] { border-color:#f5c46a }
 .a2-chips { display:flex; flex-wrap:wrap; gap:.4em }
 .a2-week .cw-primary { justify-self:start }
 .a2-lines { display:grid; gap:.15em; margin:0; padding:0; list-style:none; font-size:15px }
