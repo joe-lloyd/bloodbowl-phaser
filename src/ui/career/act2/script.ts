@@ -55,7 +55,7 @@ export function stepTitle(two: ActTwo) {
   return "Act " + numerals[two.act ?? 2] + " · " + (nextStep(placed(two))?.title ?? "To be continued");
 }
 
-const kept = new Set(["week:4", "week:7"]);
+const kept = new Set(["week:1", "week:4", "week:7"]);
 
 export function advance(two: ActTwo): ActTwo {
   let step = position(two) + 1;

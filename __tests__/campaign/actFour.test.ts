@@ -26,7 +26,7 @@ const squad = [ash, ...[2, 4, 5, 6, 7, 8].map(number => clubPlayer(number)), had
 
 function promoted(): ActTwo {
   return { step: 0, at: "act-three-over", act: 3, club: squad, lost: [], fixtures: [{ opponent: "Lamplighters", us: 2, them: 1, home: false }], annals: { two: { place: 2, fixtures: [] } },
-    deck: { order: ["gill"], board: [], gone: [], kin: {} }, crowns: 20, rentPaid: 70, supporters: 40, flags: { tam: "signed" }, ground: { towpath: 2, roof: "done" } };
+    deck: { order: ["gill"], board: [], gone: [], kin: {} }, crowns: 44, rentPaid: 70, supporters: 40, flags: { tam: "signed" }, ground: { towpath: 2, roof: "done" } };
 }
 
 function friday(extra: Partial<ActTwo> = {}): ActTwo {
@@ -38,7 +38,7 @@ const nights = (two: ActTwo) => two.club.filter(player => player.nights).map(pla
 
 it("carries the promoted club into Act IV with Act III on record", () => {
   const four = beginActFour(promoted());
-  expect(four).toMatchObject({ act: 4, fixtures: [], crowns: 20, ground: { roof: "done" }, annals: { two: { place: 2 }, three: { place: 1, fixtures: [{ opponent: "Lamplighters" }] } } });
+  expect(four).toMatchObject({ act: 4, fixtures: [], crowns: 44, ground: { roof: "done" }, annals: { two: { place: 2 }, three: { place: 1, fixtures: [{ opponent: "Lamplighters" }] } } });
   expect([four.club, stepTitle(four)]).toEqual([squad, "Act IV · The spare key"]);
   expect(storedCareer.parse({ ...run, actTwo: payWages(four, paid) }).actTwo).toEqual(payWages(four, paid));
 });

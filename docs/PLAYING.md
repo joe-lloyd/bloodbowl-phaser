@@ -41,7 +41,7 @@ bought the ground your team plays on. Your club has one season to buy it back.
 - **Lock Day.** After the last match, the ground is auctioned. You bid your
   crowns plus one for each supporter. Venn bids 10 crowns plus the rent you
   paid him, or 5 crowns less if you signed Kit. The squad sheet shows both
-  bids. If Venn wins, you can go back to the start of week 4 or week 7.
+  bids. If Venn wins, you can go back to the start of week 1, 4 or 7.
 
 ### Act III: The away end
 
@@ -67,7 +67,8 @@ and every home game is at Crown.
 
 - **No gate.** The squad sheet shows what the gate took, crossed out. It goes to
   the laundry. You keep your winnings.
-- **Wages.** After the first match you pay each player or let them work nights.
+- **Wages.** After the first match you pay each player 12 crowns or let them work
+  nights. Most clubs can't pay everybody.
   A player on nights misses matches and training. Missing a match this way never
   counts as sitting on the bench.
 - **Swapping back.** Visit the foreman to bring one player back to days. Win in
@@ -94,7 +95,8 @@ ready, and beat Coach Venn with his boots on.
 - **The final.** Venn has six players and himself. Win to lift the shield. After
   a draw or a defeat, you play it again with the same squad.
 - **Next season.** The last page of the record book starts a season of eight
-  fixtures. You can play as many as you like.
+  fixtures. You can play as many as you like. Wages are 3 crowns a player every
+  week. If you can't pay everyone, you pick who works nights and misses the match.
 
 ## Start a local match
 
