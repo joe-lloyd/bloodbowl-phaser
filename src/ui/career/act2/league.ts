@@ -20,6 +20,7 @@ export interface LeagueFixture {
   home: boolean;
   ground: Ground;
   weather?: Weather;
+  title?: string;
   mustWin?: true;
   atCrown?: true;
   tin?: true;
@@ -72,7 +73,27 @@ export const returnGames = {
 
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street", "gutter-sewer": " in the sewer" };
 
-export function fixtureTitle({ round, club, home, ground, mustWin, atCrown }: LeagueFixture) {
+export const vennsSeven: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 0 };
+const sidsSix: LeagueClub = { ...vennsSeven };
+
+export const shieldFinal: LeagueFixture = {
+  round: 4, club: vennsSeven, home: true, ground: "stadium", weather: "Nice", mustWin: true, title: "The final · Lamplighters at the Basin",
+};
+
+const openGames = [
+  { club: saltWitches, home: true, ground: "stadium" }, { club: riveters, home: false, ground: "street" },
+  { club: kilnMen, home: true, ground: "stadium" }, { club: sidsSix, home: false, ground: "stadium" },
+  { club: saltWitches, home: false, ground: "beach" }, { club: riveters, home: true, ground: "stadium" },
+  { club: kilnMen, home: false, ground: "stadium" }, { club: sidsSix, home: true, ground: "stadium" },
+] as const;
+
+export const openSeason: readonly LeagueFixture[] = openGames.map((game, i) => ({
+  ...game, round: i + 1, title: "Fixture " + String(i + 1) + " · " + game.club.name + (game.home ? " at home" : " away" + grounds[game.ground]),
+}));
+
+
+export function fixtureTitle({ round, club, home, ground, mustWin, atCrown, title }: LeagueFixture) {
+  if (title !== undefined) return title;
   if (atCrown) return "Fixture " + String(round) + " · " + club.name + (club === crown ? "" : " at Crown");
   if (round === basinFinal.round) return "The Basin final · " + club.name;
   if (mustWin) return (club === lamplighters ? "Promotion final · " : "Eliminator · ") + club.name + " away";

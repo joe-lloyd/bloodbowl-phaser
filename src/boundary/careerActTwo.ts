@@ -56,8 +56,8 @@ const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]
 const season = z.object({
   step: count,
   at: label.optional(),
-  act: z.literal([3, 4, 5]).optional(),
-  annals: z.object({ two: finished, three: finished.optional(), four: finished.optional() }).optional(),
+  act: z.literal([3, 4, 5, 6]).optional(),
+  annals: z.object({ two: finished, three: finished.optional(), four: finished.optional(), five: finished.optional() }).optional(),
   ground: stadium.optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
@@ -70,6 +70,7 @@ const season = z.object({
   seized: z.literal(true).optional(),
   freeSwap: z.literal(true).optional(),
   cup: cup.optional(),
+  seasons: count.min(1).optional(),
   taken: z.array(z.enum(goods)).max(3).optional(),
   lines: z.array(ledgerLine).max(16).optional(),
   flags: z.object({

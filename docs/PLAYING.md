@@ -77,6 +77,25 @@ and every home game is at Crown.
 - **The van.** First place keeps two things from the van and second keeps one.
   Two league games without a defeat keep one more.
 
+### Act V: One place left
+
+Finish Act IV, then choose **Begin Act V**. Get the players back, get the ground
+ready, and beat Coach Venn with his boots on.
+
+- **The night shift.** Players come back over the first three fixtures. You pick
+  who is first, and a visit to the foreman brings one back sooner.
+- **Receipts.** Each thing the van took costs a day to fetch or crowns to have
+  sent round. Beat the club that has it and it comes home free. Whatever is still
+  out before the final takes a day each from that week.
+- **Visitors.** Before an away game, spend a day fetching the other side's
+  supporters. They count at your next home gate.
+- **The free gate.** Nobody pays to get in when the Kiln Men come. The tin on the
+  way out takes a crown for every five supporters.
+- **The final.** Venn has six players and himself. Win to lift the shield. After
+  a draw or a defeat, you play it again with the same squad.
+- **Next season.** The last page of the record book starts a season of eight
+  fixtures. You can play as many as you like.
+
 ## Start a local match
 
 1. Open **Clubs** from the main menu, then the **Teams** tab.

@@ -33,9 +33,10 @@ import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
 import { PromotionRecord } from "./PromotionRecord";
 import { SeasonRecord } from "./SeasonRecord";
+import { LastPage, SeasonOver } from "./LastPage";
 import { StruckOffRecord } from "./StruckOffRecord";
 import { SkillChoice } from "./SkillChoice";
-import { LeagueTable, PromotionTable, ReturnTable, SeasonTable } from "./Table";
+import { LeagueTable, PromotionTable, ReturnTable, SeasonResults, SeasonTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
@@ -103,7 +104,7 @@ const tabs = ["squad", "table", "board"] as const;
 const midMatchTabs = ["squad", "table"] as const;
 type View = (typeof tabs)[number];
 
-const tableNames = { 2: views.table, 3: "Promotion round", 4: "First Division", 5: "Next season" };
+const tableNames = { 2: views.table, 3: "Promotion round", 4: "First Division", 5: "Next season", 6: "Season" };
 
 function tabLabel({ act }: ActTwo, tab: View) {
   return tab === "table" ? tableNames[act ?? 2] : views[tab];
@@ -139,7 +140,6 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
-  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -173,7 +173,7 @@ function Member({ run, two, checkpoint, player, close }: Pick<Props, "run" | "tw
   </>;
 }
 
-const tables = { 2: LeagueTable, 3: PromotionTable, 4: SeasonTable, 5: ReturnTable };
+const tables = { 2: LeagueTable, 3: PromotionTable, 4: SeasonTable, 5: ReturnTable, 6: SeasonResults };
 
 function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit" | "swap"> & { view: View; open: Open }) {
   const Table = tables[props.two.act ?? 2];
@@ -239,7 +239,7 @@ function kicksOff(two: ActTwo, midMatch: boolean) {
   return onMatchday(two) && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
 }
 
-const records = { 2: SeasonRecord, 3: PromotionRecord, 4: StruckOffRecord, 5: StruckOffRecord };
+const records = { 2: SeasonRecord, 3: PromotionRecord, 4: StruckOffRecord, 5: LastPage, 6: SeasonOver };
 
 function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
   const Record = records[two.act ?? 2];

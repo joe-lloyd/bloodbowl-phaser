@@ -1,7 +1,7 @@
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { standings } from "./league";
-import { advance } from "./script";
+import { advance, placed } from "./script";
 
 export function rentFree({ act }: Pick<ActTwo, "act">) {
   return act !== undefined;
@@ -23,6 +23,12 @@ export function beginActThree(run: Career, two: ActTwo): ActTwo {
 export function beginActFive(two: ActTwo): ActTwo {
   const { annals = { two: { place: 1, fixtures: [] } }, fixtures = [] } = two;
   return { ...newSeason(two), act: 5, annals: { ...annals, four: { place: two.cup?.place ?? 4, fixtures } } };
+}
+
+export function beginSeason(two: ActTwo): ActTwo {
+  const { annals = { two: { place: 1, fixtures: [] } }, fixtures = [], seasons = 0 } = two;
+  const record = annals.five ? annals : { ...annals, five: { place: 1, fixtures } };
+  return placed({ ...newSeason(two), act: 6, at: "6:week:1", annals: record, seasons: seasons + 1 });
 }
 
 export function beginActFour(two: ActTwo): ActTwo {

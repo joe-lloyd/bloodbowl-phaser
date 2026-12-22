@@ -12,7 +12,7 @@ import { clubRerolls } from "./ledger";
 import { kitPlayer } from "./kit";
 import { available, onDays } from "./quirks";
 import { standIns } from "./standIns";
-import { crown, hash, inkEaters, lamplighters, type Ground, type LeagueFixture } from "./league";
+import { crown, hash, inkEaters, lamplighters, vennsSeven, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl", "gutter-sewer": "gutter-bowl" };
 export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
@@ -94,9 +94,19 @@ function kitsClub({ act, flags }: Pick<ActTwo, "act" | "flags">) {
   return act === 4 ? crown : undefined;
 }
 
+const shieldSide = [
+  { id: "cast:sid", name: "Sid Noon", number: 23 }, { id: "cast:venn", name: "Coach Venn", number: 12 },
+].map((signed): ClubPlayer => ({ ...signed, roster: R.HUMAN, position: recruit(R.HUMAN).positionName, spp: 0, advancements: 0, skills: [], promoted: false, out: 0 }));
+
+function walkedOut(team: Team) {
+  const linemen = new Set(team.players.filter(player => player.positionName === recruit(R.HUMAN).positionName).slice(0, shieldSide.length));
+  team.players = [...team.players.filter(player => !linemen.has(player)), ...shieldSide.map(player => suitUp(team, player))];
+}
+
 export function opponentTeam({ club, ground }: LeagueFixture, two: Pick<ActTwo, "act" | "lost" | "flags">): Team {
   const team = createComputerTeamFromTemplate(club.template, { advancementMode: "advanced-league", gameType: gameTypes[ground] });
   team.name = club.name;
+  if (club === vennsSeven) walkedOut(team);
   if (club === kitsClub(two)) team.players.push(suitUp(team, { ...kitPlayer, number: visitingWinger }));
   if (club === lamplighters) {
     if (two.flags.walter !== "us") signWalter(team, walterTheirs);
