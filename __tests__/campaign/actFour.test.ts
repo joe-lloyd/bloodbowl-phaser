@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { storedCareer, type Career } from "../../src/boundary/career";
 import type { ActTwo } from "../../src/boundary/careerActTwo";
 import { RosterName } from "../../src/types/Team";
+import { otherSide, spareKey } from "../../src/ui/career/act2/actFourOpening";
 import { beginActFour } from "../../src/ui/career/act2/acts";
 import { swapShift, trainees } from "../../src/ui/career/act2/errands";
 import { firstDivision } from "../../src/ui/career/act2/league";
@@ -11,6 +13,10 @@ import { advance, nextStep, stepTitle } from "../../src/ui/career/act2/script";
 import { standIns } from "../../src/ui/career/act2/standIns";
 import { stories } from "../../src/ui/career/act2/stories";
 import { fixtureTeam, opponentTeam } from "../../src/ui/career/act2/teams";
+import { sameSeat } from "../../src/ui/career/act2/washHouse";
+import { swapScene } from "../../src/ui/career/act2/weekScenes";
+import { expression } from "../../src/ui/career/hero";
+import { me, personName } from "../../src/ui/career/story";
 import { clubPlayer } from "../utils/clubPlayer";
 
 const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.HUMAN, results: [] };
@@ -80,4 +86,12 @@ it("brings one player back for a day, or for nothing after the yard", () => {
 it("lines Kit up for Crown when he was sent home", () => {
   const kits = (["sent", "signed"] as const).map(kit => opponentTeam(firstDivision.crown, friday({ flags: { kit } })).players.filter(player => player.playerName === "Kit").length);
   expect(kits).toEqual([1, 0]);
+});
+
+it("has a name and a portrait for everybody who speaks", () => {
+  const club = friday({ flags: { kit: "sent" } });
+  const said = [spareKey, otherSide, sameSeat(club), stories.yard.before(club), swapScene("Pip", 1)].flatMap(scene => scene.words);
+  const actors = [...new Set(said.map(({ speaker }) => speaker))].filter(actor => actor !== me).sort((a, b) => a - b);
+  expect(actors.map(actor => personName(actor))).toEqual(["Coach Venn", "Kit Venn", "The referee", "Alf · Kit man", "Ash", "Tallow", "Turvey", "Ida Venn", "Lug Bell", "Dot Farthing", "Mercy Scrip", "Len Suds", "Moss Pike"]);
+  expect(actors.filter(actor => !existsSync("public" + expression(actor).src))).toEqual([]);
 });
