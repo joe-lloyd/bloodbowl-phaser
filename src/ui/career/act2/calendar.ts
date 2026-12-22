@@ -1,5 +1,7 @@
 import { booking, passed, up } from "./actThreeFinal";
 import { otherSide, spareKey } from "./actFourOpening";
+import { cupTitle } from "./cup";
+import { headcount, homeSides, placingSlip } from "./lastSunday";
 import { sameSeat } from "./washHouse";
 import { crush, firstHome } from "./actThreeOpening";
 import { basinFinal, firstDivision, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
@@ -14,8 +16,8 @@ import { bakery } from "./partTwo";
 import { count, gateHung, hangTheGate, qualified, winger } from "./secondGate";
 import { landing } from "./visitors";
 
-export type StoryKey = "trial" | "basin" | "foundry" | "towpath" | "yard";
-export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry";
+export type StoryKey = "trial" | "basin" | "foundry" | "towpath" | "yard" | "pavement";
+export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry" | "name";
 
 interface Told {
   kind: "scene";
@@ -28,7 +30,7 @@ type Step = { id: string; title: string; skip?: (two: ActTwo) => boolean } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" | "wages" | "ending" | "soon" }
+  | { kind: "week" | "auction" | "wages" | "cup" | "van" | "shift" | "ending" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -117,7 +119,16 @@ export const calendar: readonly Step[] = [
   { id: "4:seat", kind: "scene", title: "The same seat", scene: sameSeat },
   { id: "4:week:3", kind: "week", title: "Week 3" },
   { id: "4:fixture:3", kind: "fixture", title: fixtureTitle(rain), fixture: rain },
-  { id: "4:soon", kind: "soon", title: "Four home sides" },
+  told("4:draw", homeSides),
+  { id: "4:week:4", kind: "week", title: "Week 4" },
+  { id: "4:cup", kind: "cup", title: cupTitle },
+  { id: "4:slip", kind: "scene", title: "The placing slip", scene: placingSlip },
+  { id: "4:van", kind: "van", title: "The van" },
+  { id: "4:shift", kind: "shift", title: "The closing shift" },
+  asked("4:name", "The name", "name"),
+  { id: "4:pavement", kind: "drive", title: "The pavement", story: "pavement" },
+  told("4:count", headcount),
+  { id: "act-four-over", kind: "ending", title: "Struck off" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

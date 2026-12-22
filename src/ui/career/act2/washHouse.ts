@@ -48,7 +48,7 @@ export const yard: StoryDrive = {
   drive: (run, two, call) => {
     const lead = entry(carriers(two), call);
     const rivals = side({ name: "The old hands", roster: R.SHAMBLING_UNDEAD, players: ["Tuesday", "March", "Cuffs", "Starch"], colours: { primary: 0xd9_d4_c8, secondary: 0xa3_2b_2b } });
-    return { ...practice(run, turnout(two), { lead, turns: 3, mates: 3, rivals, ground: "gutter-street", weather: "Sudden Downpour" }), task: "The wash-house yard · " + lead.name + " has the bundle. Three turns to score." };
+    return { ...practice(run, turnout(two), { lead, turns: 3, mates: 3, rivals, ground: "gutter-street", rules: { weather: "Sudden Downpour" } }), task: "The wash-house yard · " + lead.name + " has the bundle. Three turns to score." };
   },
   settle: (two, outcome) => outcome === "won" ? { ...two, freeSwap: true } : two,
 };

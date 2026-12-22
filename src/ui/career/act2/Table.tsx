@@ -1,7 +1,8 @@
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { pointsFor, standings } from "./league";
-import { promotionPoints } from "./ledger";
+import { chits } from "./cup";
+import { chitsForSave, promotionPoints } from "./ledger";
 import { points } from "./secondGate";
 
 const columns = [["played", "P", "Played"], ["won", "W", "Won"], ["drawn", "D", "Drawn"], ["lost", "L", "Lost"], ["points", "Pts", "Points"]] as const;
@@ -19,7 +20,11 @@ export function LeagueTable({ run, two }: { run: Career; two: ActTwo }) {
 export function SeasonTable({ two }: { two: ActTwo }) {
   return <table className="a2-table" aria-label="First Division">
     <thead><tr><th scope="col">First Division</th><th scope="col">Score</th></tr></thead>
-    <tbody>{(two.fixtures ?? []).map(({ opponent, us, them }) => <tr key={opponent}><th scope="row">{opponent}</th><td>{us} – {them}</td></tr>)}</tbody>
+    <tbody>
+      {(two.fixtures ?? []).map(({ opponent, us, them }) => <tr key={opponent}><th scope="row">{opponent}</th><td>{us} – {them}</td></tr>)}
+      <tr data-ours="true"><th scope="row">Wage chits · {chitsForSave} buy one thing back</th><td>{chits(two)}</td></tr>
+      {two.cup?.rows.map(({ club, points: scored }) => <tr key={"cup " + club}><th scope="row">Closing cup · {club}</th><td>{scored}</td></tr>)}
+    </tbody>
   </table>;
 }
 

@@ -1,7 +1,9 @@
+import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Placing, placings } from "../../../game/deathbowl/placings";
 import { ServiceContainer } from "../../../services/ServiceContainer";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
+import { MatchExitContext } from "./matchExit";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { Title } from "../componentWarehouse/HudTitle";
 
@@ -26,10 +28,21 @@ function readPlacings(): { rows: Placing[]; name: (id: string) => string } {
   return { rows, name: (id) => gs.getTeam(id)?.name ?? id };
 }
 
+function finalState() {
+  const gs = ServiceContainer.getInstance().gameService;
+  const { points = {}, score } = gs.getState();
+  return { teams: [...gs.getTeams()], score, points, conceding: undefined };
+}
+
 export function PlacingsScreen({ visible }: { visible: boolean }) {
   const navigate = useNavigate();
+  const exit = useContext(MatchExitContext);
   if (!visible || !ServiceContainer.isInitialized()) return null;
   const { rows, name } = readPlacings();
+  const leave = () => {
+    if (exit) exit.leave(finalState());
+    else void navigate("/");
+  };
   return (
     <div className="hud-scroll absolute inset-0 z-[250] overflow-auto bg-hud-ink/95 p-6 font-hud-body text-hud-bone pointer-events-auto backdrop-blur-sm phone:p-3">
       <div
@@ -54,15 +67,15 @@ export function PlacingsScreen({ visible }: { visible: boolean }) {
           ))}
         </BloodBowlTable>
         <p className="text-hud-sm italic text-hud-dim">
-          An exhibition: no SPP, injuries or results are kept.
+          {exit ? "No SPP or injuries are kept." : "An exhibition: no SPP, injuries or results are kept."}
         </p>
         <HudButton
           variant="primary"
           size="lg"
           data-testid="placings-leave"
-          onClick={() => void navigate("/")}
+          onClick={leave}
         >
-          Back to Menu
+          {exit?.label ?? "Back to Menu"}
         </HudButton>
       </div>
     </div>

@@ -60,6 +60,23 @@ needs a second way in before the First Division will have it.
 - **The final.** You have to win it. After a draw or a defeat, you play it again
   with the same squad.
 
+### Act IV: The early turn
+
+Win promotion, then choose **Begin Act IV**. Coach Venn has bought the league,
+and every home game is at Crown.
+
+- **No gate.** The squad sheet shows what the gate took, crossed out. It goes to
+  the laundry. You keep your winnings.
+- **Wages.** After the first match you pay each player or let them work nights.
+  A player on nights misses matches and training. Missing a match this way never
+  counts as sitting on the bench.
+- **Swapping back.** Visit the foreman to bring one player back to days. Win in
+  his yard and the first swap costs no day.
+- **The closing cup.** One Deathbowl with four sides, won on points. Nobody earns
+  SPP or gets hurt for good in it.
+- **The van.** First place keeps two things from the van and second keeps one.
+  Two league games without a defeat keep one more.
+
 ## Start a local match
 
 1. Open **Clubs** from the main menu, then the **Teams** tab.

@@ -5,7 +5,7 @@ import { quirkEffects, trainSpp, treatFee, weekDays, workPay } from "./ledger";
 import { built, invoice, works, type Job } from "./ground";
 import { entered, everyNth, has, holders, line, onDays, weekNumber } from "./quirks";
 import { canSign, reveal, sign } from "./signing";
-import { nextStep } from "./script";
+import { comingFixture, nextStep } from "./script";
 import { backToDays, nightShift } from "./rota";
 
 export function inWeek(two: ActTwo) {
@@ -64,7 +64,10 @@ const refusals: Record<Errand, (two: ActTwo) => string> = {
     if (visitors(two).length === 0) return "Nobody to visit.";
     return two.deck.board.length > 0 ? "" : "Nothing on the board.";
   },
-  Scout: two => (two.days ?? []).includes("Scout") ? "Already scouted." : "",
+  Scout: two => {
+    if (!comingFixture(two)) return "Three of them. You’ve played them all.";
+    return (two.days ?? []).includes("Scout") ? "Already scouted." : "";
+  },
   Build: two => affordable(two).length > 0 ? "" : "Nothing to build.",
 };
 

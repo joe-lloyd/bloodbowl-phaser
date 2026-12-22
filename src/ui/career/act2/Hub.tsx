@@ -17,7 +17,7 @@ import { learn, skillOffer } from "./development";
 import { portraits } from "./portraits";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
-import { comingFixture, nextStep, placed } from "./script";
+import { comingFixture, nextStep, onMatchday, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, swapShift, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentFree } from "./acts";
@@ -32,6 +32,7 @@ import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
 import { PromotionRecord } from "./PromotionRecord";
 import { SeasonRecord } from "./SeasonRecord";
+import { StruckOffRecord } from "./StruckOffRecord";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable, PromotionTable, SeasonTable } from "./Table";
 import "../ward.css";
@@ -132,7 +133,6 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
-  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -228,11 +228,14 @@ function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "ch
 }
 
 function kicksOff(two: ActTwo, midMatch: boolean) {
-  return nextStep(two)?.kind === "fixture" && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
+  return onMatchday(two) && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
 }
 
+const records = { 2: SeasonRecord, 3: PromotionRecord, 4: StruckOffRecord };
+
 function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
-  return two.act === 3 ? <PromotionRecord run={run} two={two} checkpoint={checkpoint} /> : <SeasonRecord run={run} two={two} checkpoint={checkpoint} />;
+  const Record = records[two.act ?? 2];
+  return <Record run={run} two={two} checkpoint={checkpoint} />;
 }
 
 export function ActTwoHub({ uid, two: saved, ...rest }: Props) {

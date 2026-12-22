@@ -36,8 +36,15 @@ export function nextStep(two: ActTwo) {
   return calendar[position(two)];
 }
 
+export function onMatchday(two: ActTwo) {
+  const kind = nextStep(two)?.kind;
+  return kind === "fixture" || kind === "cup";
+}
+
+const sightline = new Set(["fixture", "cup", "ending"]);
+
 export function comingFixture(two: ActTwo) {
-  const step = calendar.slice(position(two)).find(next => next.kind === "fixture" && !next.skip?.(two));
+  const step = calendar.slice(position(two)).find(next => sightline.has(next.kind) && !next.skip?.(two));
   return step?.kind === "fixture" ? step.fixture : undefined;
 }
 
