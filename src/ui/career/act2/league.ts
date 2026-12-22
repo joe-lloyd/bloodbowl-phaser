@@ -21,6 +21,7 @@ export interface LeagueFixture {
   ground: Ground;
   weather?: Weather;
   mustWin?: true;
+  atCrown?: true;
 }
 
 export const lamplighters: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 1 };
@@ -30,6 +31,9 @@ const wake: LeagueClub = { name: "The Wake", roster: R.SHAMBLING_UNDEAD, templat
 const gatekeepers: LeagueClub = { name: "Gatekeepers", roster: R.DWARF, template: "dwarf-1-reroll", edge: 0 };
 const riveters: LeagueClub = { name: "Riveters", roster: R.ORC, template: "orc-reroll-roster", edge: 0 };
 const snowcaps: LeagueClub = { name: "Snowcaps", roster: R.NORSE, template: "norse-norse-reroll", edge: 0 };
+
+const kilnMen: LeagueClub = { name: "Kiln Men", roster: R.DWARF, template: "dwarf-1-reroll", edge: 1 };
+export const crown: LeagueClub = { name: "Crown", roster: R.IMPERIAL_NOBILITY, template: "imperial-nobility-mix-1-reroll", edge: 1 };
 
 export const leagueFixtures: readonly LeagueFixture[] = [
   { round: 1, club: inkEaters, home: true, ground: "stadium" },
@@ -52,9 +56,16 @@ export const promotionRound = {
   final: { round: 6, club: lamplighters, home: false, ground: "stadium", weather: "Pouring Rain", mustWin: true },
 } as const satisfies Record<string, LeagueFixture>;
 
+export const firstDivision = {
+  kilnMen: { round: 1, club: kilnMen, home: false, atCrown: true, ground: "stadium", weather: "Nice" },
+  crown: { round: 2, club: crown, home: false, atCrown: true, ground: "stadium", weather: "Very Sunny" },
+  riveters: { round: 3, club: riveters, home: false, atCrown: true, ground: "stadium", weather: "Pouring Rain" },
+} as const satisfies Record<string, LeagueFixture>;
+
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street", "gutter-sewer": " in the sewer" };
 
-export function fixtureTitle({ round, club, home, ground, mustWin }: LeagueFixture) {
+export function fixtureTitle({ round, club, home, ground, mustWin, atCrown }: LeagueFixture) {
+  if (atCrown) return "Fixture " + String(round) + " · " + club.name + (club === crown ? "" : " at Crown");
   if (round === basinFinal.round) return "The Basin final · " + club.name;
   if (mustWin) return (club === lamplighters ? "Promotion final · " : "Eliminator · ") + club.name + " away";
   return "Fixture " + String(round) + " · " + club.name + (home ? " at home" : " away" + grounds[ground]);

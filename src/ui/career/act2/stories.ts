@@ -7,6 +7,7 @@ import { foundry } from "./foundry";
 import type { StoryKey } from "./calendar";
 import { towpath } from "./secondGate";
 import { trial } from "./trialDrive";
+import { yard } from "./washHouse";
 
 export interface StoryDrive {
   before: (two: ActTwo) => Scene;
@@ -15,4 +16,4 @@ export interface StoryDrive {
   settle: (two: ActTwo, outcome: "won" | "lost") => ActTwo;
 }
 
-export const stories: Record<StoryKey, StoryDrive> = { trial, basin, foundry, towpath };
+export const stories: Record<StoryKey, StoryDrive> = { trial, basin, foundry, towpath, yard };

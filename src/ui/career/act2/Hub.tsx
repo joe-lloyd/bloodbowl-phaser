@@ -17,12 +17,12 @@ import { portraits } from "./portraits";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
 import { comingFixture, nextStep, placed } from "./script";
-import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
+import { daysLeft, grudgeAgainst, inWeek, swapShift, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentFree } from "./acts";
 import { rentDay, weekEnds } from "./rentDay";
 import { WeekPlan } from "./Week";
-import { rentScene, visitScene } from "./weekScenes";
+import { rentScene, swapScene, visitScene } from "./weekScenes";
 import { sulking } from "./offers";
 import { spooked, weekNumber } from "./quirks";
 import { bookReader } from "./informant";
@@ -32,7 +32,7 @@ import { stepTalk } from "./StepTalk";
 import { PromotionRecord } from "./PromotionRecord";
 import { SeasonRecord } from "./SeasonRecord";
 import { SkillChoice } from "./SkillChoice";
-import { LeagueTable, PromotionTable } from "./Table";
+import { LeagueTable, PromotionTable, SeasonTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
@@ -76,6 +76,7 @@ function ShirtRow({ number, player, mood, open }: Shirt & { open: Open }) {
 
 function moodOf(two: ActTwo, player: ClubPlayer) {
   if (player.out > 0) return "";
+  if (player.nights) return "On nights";
   if (spooked(two, player)) return "Saw a bad omen. Won’t play this week";
   return sulking(player) ? "Wants a start" : "";
 }
@@ -99,19 +100,22 @@ const tabs = ["squad", "table", "board"] as const;
 const midMatchTabs = ["squad", "table"] as const;
 type View = (typeof tabs)[number];
 
-function tabLabel(two: ActTwo, tab: View) {
-  return tab === "table" && two.act === 3 ? "Promotion round" : views[tab];
+const tableNames = { 2: views.table, 3: "Promotion round", 4: "First Division" };
+
+function tabLabel({ act }: ActTwo, tab: View) {
+  return tab === "table" ? tableNames[act ?? 2] : views[tab];
 }
 
 function LastResult({ two }: { two: ActTwo }) {
   const last = two.fixtures?.at(-1);
   if (!last) return null;
-  return <p>Last fixture · {last.opponent} {last.home ? "at home" : "away"} · {last.us} – {last.them}</p>;
+  const away = two.act === 4 ? "at Crown" : "away";
+  return <p>Last fixture · {last.opponent} {last.home ? "at home" : away} · {last.us} – {last.them}</p>;
 }
 
 function Forecast({ two }: { two: ActTwo }) {
   const next = comingFixture(two);
-  return two.act === 3 && next?.weather ? <p>Saturday · {next.weather}</p> : null;
+  return next?.weather ? <p>{two.act === 4 ? "Sunday" : "Saturday"} · {next.weather}</p> : null;
 }
 
 function upNext(two: ActTwo, due: CastKey | undefined) {
@@ -123,6 +127,7 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
+  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -131,6 +136,7 @@ interface HubProps extends Omit<Props, "kickOff" | "uid"> {
   play: () => void;
   tryOut: (card: string) => void;
   visit: (by: Voucher, card: string) => void;
+  swap: (id: string) => void;
   due: CastKey | undefined;
 }
 
@@ -155,13 +161,16 @@ function Member({ run, two, checkpoint, player, close }: Pick<Props, "run" | "tw
   </>;
 }
 
-function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit"> & { view: View; open: Open }) {
-  if (view === "table") return props.two.act === 3 ? <PromotionTable two={props.two} /> : <LeagueTable {...props} />;
+const tables = { 2: LeagueTable, 3: PromotionTable, 4: SeasonTable };
+
+function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit" | "swap"> & { view: View; open: Open }) {
+  const Table = tables[props.two.act ?? 2];
+  if (view === "table") return <Table {...props} />;
   if (view === "board") return <Board {...props} />;
   return <Squad two={props.two} open={open} />;
 }
 
-function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
+function Hub({ play, due, midMatch, visit: call, swap, ...props }: HubProps) {
   const { run, two } = props;
   const offered: readonly View[] = midMatch ? midMatchTabs : tabs;
   const [view, show] = useHashTab(offered, "squad");
@@ -174,7 +183,7 @@ function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
       <Ledger two={two} />
       <LastResult two={two} />
       <Forecast two={two} />
-      {inWeek(two) && <WeekPlan {...props} visit={call} toBoard={() => { open(undefined); show("board"); }} />}
+      {inWeek(two) && <WeekPlan {...props} visit={call} swap={swap} toBoard={() => { open(undefined); show("board"); }} />}
       {bookReader(two) && !two.days?.includes("Scout") && <Scouting two={two} />}
       {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
       <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{tabLabel(two, tab)}</button>)}</div>
@@ -188,11 +197,23 @@ interface Visit {
   card: string;
 }
 
+type Call = Visit | { swapped: string };
+
 function VisitTalk({ run, two, checkpoint, by, card, done }: Pick<Props, "run" | "two" | "checkpoint"> & Visit & { done: () => void }) {
   const view = boardCards(two, run.origin).find(c => c.card.id === card);
   const rival = view && grudgeAgainst(two, view.card);
   return <ClubTalk run={run} two={two} scene={visitScene(by, view?.name ?? "", rival?.name)}
     finish={() => { done(); checkpoint({ ...run, actTwo: visit(two, by, card) }); }} />;
+}
+
+function SwapTalk({ run, two, checkpoint, id, done }: Pick<Props, "run" | "two" | "checkpoint"> & { id: string; done: () => void }) {
+  const name = two.club.find(player => player.id === id)?.name ?? "";
+  return <ClubTalk run={run} two={two} scene={swapScene(name.split(" ", 1)[0] ?? name, weekNumber(two) + (two.days ?? []).length)}
+    finish={() => { done(); checkpoint({ ...run, actTwo: swapShift(two, id) }); }} />;
+}
+
+function CallTalk({ visiting, ...props }: Pick<Props, "run" | "two" | "checkpoint"> & { visiting: Call; done: () => void }) {
+  return "swapped" in visiting ? <SwapTalk {...props} id={visiting.swapped} /> : <VisitTalk {...props} {...visiting} />;
 }
 
 function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "checkpoint"> & { done: () => void }) {
@@ -206,7 +227,7 @@ function kicksOff(two: ActTwo, midMatch: boolean) {
 }
 
 function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
-  return two.act === 3 ? <PromotionRecord run={run} two={two} /> : <SeasonRecord run={run} two={two} checkpoint={checkpoint} />;
+  return two.act === 3 ? <PromotionRecord run={run} two={two} checkpoint={checkpoint} /> : <SeasonRecord run={run} two={two} checkpoint={checkpoint} />;
 }
 
 export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
@@ -216,8 +237,8 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);
   const [playing, play] = useState(two.step === 0);
   const [paying, pay] = useState(false);
-  const [visiting, call] = useState<Visit>();
-  if (visiting) return <VisitTalk {...props} {...visiting} done={() => { call(undefined); }} />;
+  const [visiting, call] = useState<Call>();
+  if (visiting) return <CallTalk {...props} visiting={visiting} done={() => { call(undefined); }} />;
   if (paying) return <RentDay {...props} done={() => { pay(false); }} />;
   const scene = playing && stepTalk(props);
   if (scene) return scene;
@@ -226,6 +247,6 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const due = duePromotion(two, midMatch);
   const endWeek = () => { if (rentFree(two)) props.checkpoint({ ...run, actTwo: weekEnds(two) }); else pay(true); };
   const next = step?.kind === "week" ? endWeek : () => { play(true); };
-  return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}
+  return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }} swap={swapped => { call({ swapped }); }}
     play={kicksOff(two, midMatch) ? () => { kickOff({}); } : next} />;
 }

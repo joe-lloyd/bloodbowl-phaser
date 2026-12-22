@@ -16,6 +16,13 @@ export function LeagueTable({ run, two }: { run: Career; two: ActTwo }) {
   </table>;
 }
 
+export function SeasonTable({ two }: { two: ActTwo }) {
+  return <table className="a2-table" aria-label="First Division">
+    <thead><tr><th scope="col">First Division</th><th scope="col">Score</th></tr></thead>
+    <tbody>{(two.fixtures ?? []).map(({ opponent, us, them }) => <tr key={opponent}><th scope="row">{opponent}</th><td>{us} – {them}</td></tr>)}</tbody>
+  </table>;
+}
+
 export function PromotionTable({ two }: { two: ActTwo }) {
   const results = (two.fixtures ?? []).slice(0, 4);
   return <table className="a2-table" aria-label="Promotion round">

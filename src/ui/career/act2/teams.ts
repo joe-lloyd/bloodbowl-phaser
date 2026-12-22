@@ -10,9 +10,9 @@ import { recruit } from "../squad";
 import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
 import { kitPlayer } from "./kit";
-import { available } from "./quirks";
+import { available, onDays } from "./quirks";
 import { standIns } from "./standIns";
-import { hash, inkEaters, lamplighters, type Ground, type LeagueFixture } from "./league";
+import { crown, hash, inkEaters, lamplighters, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl", "gutter-sewer": "gutter-bowl" };
 export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
@@ -53,7 +53,7 @@ export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "
   team.id = id ?? team.id;
   team.rerolls = two.seized ? 0 : clubRerolls;
   if (two.seized) team.rerollsBarred = true;
-  team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
+  team.players = two.club.filter(member => onDays(member)).map(member => suitUp(team, member));
   return team;
 }
 
@@ -88,10 +88,16 @@ function signPoached(team: Team, { lost }: Pick<ActTwo, "lost">) {
   }
 }
 
+function kitsClub({ act, flags }: Pick<ActTwo, "act" | "flags">) {
+  if (flags.kit !== "sent") return;
+  if (act === 3) return inkEaters;
+  return act === 4 ? crown : undefined;
+}
+
 export function opponentTeam({ club, ground }: LeagueFixture, two: Pick<ActTwo, "act" | "lost" | "flags">): Team {
   const team = createComputerTeamFromTemplate(club.template, { advancementMode: "advanced-league", gameType: gameTypes[ground] });
   team.name = club.name;
-  if (club === inkEaters && two.act === 3 && two.flags.kit === "sent") team.players.push(suitUp(team, { ...kitPlayer, number: visitingWinger }));
+  if (club === kitsClub(two)) team.players.push(suitUp(team, { ...kitPlayer, number: visitingWinger }));
   if (club === lamplighters) {
     if (two.flags.walter !== "us") signWalter(team, walterTheirs);
     signPoached(team, two);

@@ -11,7 +11,16 @@ export function finishedIn(run: Career, two: ActTwo) {
   return standings(run, two).findIndex(row => row.ours) + 1;
 }
 
+function newSeason(two: ActTwo): ActTwo {
+  const { eves: _past, seized: _returned, freeSwap: _swap, ...club } = advance(two);
+  return { ...club, fixtures: [], days: [], lines: [] };
+}
+
 export function beginActThree(run: Career, two: ActTwo): ActTwo {
-  const { eves: _past, seized: _returned, ...club } = advance(two);
-  return { ...club, act: 3, annals: { two: { place: finishedIn(run, two), fixtures: two.fixtures ?? [] } }, fixtures: [], days: [], lines: [] };
+  return { ...newSeason(two), act: 3, annals: { two: { place: finishedIn(run, two), fixtures: two.fixtures ?? [] } } };
+}
+
+export function beginActFour(two: ActTwo): ActTwo {
+  const { annals = { two: { place: 1, fixtures: [] } }, fixtures = [] } = two;
+  return { ...newSeason(two), act: 4, annals: { ...annals, three: { place: 1, fixtures } } };
 }

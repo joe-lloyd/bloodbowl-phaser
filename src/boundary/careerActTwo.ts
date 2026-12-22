@@ -23,6 +23,7 @@ const clubPlayer = z.object({
   skills: z.array(skillTypeSchema).max(12),
   promoted: z.boolean(),
   out: count,
+  nights: z.literal(true).optional(),
   revealed: z.boolean().optional(),
   tie: z.string().min(1).max(80).optional(),
   starts: z.array(z.boolean()).max(3).optional(),
@@ -51,8 +52,8 @@ const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]
 const season = z.object({
   step: count,
   at: label.optional(),
-  act: z.literal(3).optional(),
-  annals: z.object({ two: finished }).optional(),
+  act: z.literal([3, 4]).optional(),
+  annals: z.object({ two: finished, three: finished.optional() }).optional(),
   ground: stadium.optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
@@ -63,6 +64,7 @@ const season = z.object({
   fixtures: z.array(fixture).max(8).optional(),
   days: z.array(z.enum(errands)).max(3).optional(),
   seized: z.literal(true).optional(),
+  freeSwap: z.literal(true).optional(),
   lines: z.array(ledgerLine).max(16).optional(),
   flags: z.object({
     tam: z.literal("signed").optional(),

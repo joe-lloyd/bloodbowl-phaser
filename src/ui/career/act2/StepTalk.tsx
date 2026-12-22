@@ -8,6 +8,7 @@ import { PromotionCall } from "./Promotion";
 import { duePromotion } from "./promotions";
 import { advance, nextStep } from "./script";
 import { alfsList } from "./standIns";
+import { Wages } from "./Wages";
 import { StoryTalk } from "./Story";
 
 interface Props {
@@ -31,6 +32,7 @@ export function stepTalk(props: Props) {
   const step = nextStep(two);
   if (step?.kind === "drive") return <StoryTalk run={run} two={two} story={step.story} start={story => { kickOff({ story }); }} />;
   if (step?.kind === "auction") return <LockDay run={run} two={two} checkpoint={checkpoint} />;
+  if (step?.kind === "wages") return <Wages run={run} two={two} checkpoint={checkpoint} />;
   if (step?.kind === "choice") return <ChoiceTalk run={run} two={two} choice={step.choice} checkpoint={checkpoint} />;
   return clubTalk(props);
 }

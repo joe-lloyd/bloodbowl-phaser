@@ -3,9 +3,10 @@ import { vouchers, type ActTwo, type ClubPlayer, type Errand, type LedgerLine, t
 import type { Card } from "./deck";
 import { quirkEffects, trainSpp, treatFee, weekDays, workPay } from "./ledger";
 import { built, invoice, works, type Job } from "./ground";
-import { entered, everyNth, has, holders, line, weekNumber } from "./quirks";
+import { entered, everyNth, has, holders, line, onDays, weekNumber } from "./quirks";
 import { canSign, reveal, sign } from "./signing";
 import { nextStep } from "./script";
+import { backToDays, nightShift } from "./rota";
 
 export function inWeek(two: ActTwo) {
   return nextStep(two)?.kind === "week";
@@ -35,7 +36,7 @@ export function boardOpen(two: ActTwo) {
 }
 
 export function trainees(two: ActTwo) {
-  return two.club.filter(player => player.out === 0 && !has(player, "job"));
+  return two.club.filter(player => onDays(player) && !has(player, "job"));
 }
 
 export function injured(two: ActTwo) {
@@ -59,6 +60,7 @@ const refusals: Record<Errand, (two: ActTwo) => string> = {
   Work: () => "",
   Board: two => boardOpen(two) ? "The board is open." : "",
   Visit: two => {
+    if (nightShift(two).length > 0) return "";
     if (visitors(two).length === 0) return "Nobody to visit.";
     return two.deck.board.length > 0 ? "" : "Nothing on the board.";
   },
@@ -126,6 +128,12 @@ export function visit(two: ActTwo, by: Voucher, card: string): ActTwo {
   if (closed(two, "Visit") || !visitors(two).includes(by) || !two.deck.board.includes(card)) return two;
   const told = reveal(two, card);
   return spend({ ...told, deck: { ...told.deck, vouch: { card, by } } }, "Visit");
+}
+
+export function swapShift(two: ActTwo, id: string): ActTwo {
+  if (closed(two, "Visit") || nightShift(two).every(player => player.id !== id)) return two;
+  const { freeSwap, ...rest } = backToDays(two, id);
+  return freeSwap ? rest : spend(rest, "Visit");
 }
 
 export function grudgeAgainst(two: ActTwo, card: Card) {

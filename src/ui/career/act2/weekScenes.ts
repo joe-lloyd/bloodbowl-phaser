@@ -1,10 +1,10 @@
 import type { Voucher } from "../../../boundary/careerActTwo";
 import { exchange, me, type Line, type Scene } from "../story";
 import { entry } from "../squad";
-import { alf, portraits, tallow } from "./portraits";
+import { alf, len, portraits, tallow } from "./portraits";
 
 const { nell, minn, ash } = portraits;
-const [penny, sluice, ward] = [1, 2, 6];
+const [penny, sluice, market, ward] = [1, 2, 4, 6];
 
 interface Visit {
   actor: number;
@@ -41,6 +41,28 @@ export function visitScene(by: Voucher, name: string, rival: string | undefined)
   const lines: Line[] = [[me, ask(first)], [actor, answer(first), { [actor]: "lean" }]];
   if (rival !== undefined) lines.push([actor, settle(first, rival), { [actor]: "nod" }]);
   return { title: "A friend’s word", task: "", answers: [], words: exchange(place, [me, actor], ...lines) };
+}
+
+const shiftTalk: readonly ((name: string) => Line[])[] = [
+  name => [
+    [me, "Can you do without " + name + " on Sunday?"],
+    [len, "Everybody wants a night off. My wife’s on nights. She’s asked me to say she asked first.", { [len]: "sink" }],
+    [len, "I’ll swap them with a lad who wants the extra. Nell gave me my first job. I dropped it. She kept me on.", { [len]: "lean" }],
+  ],
+  name => [
+    [me, name + ", this time. If you can."],
+    [len, "It’s only a pencil line. I’ve got two pencils.", { [len]: "nod" }],
+    [len, "Baby stood up on Tuesday. I’m told it was very good.", { [len]: "sink" }],
+  ],
+  name => [
+    [me, "I’ve come about " + name + "."],
+    [len, "You’ve come about somebody every week. I’d hate to work for the other fellow.", { [len]: "lean" }],
+    [len, "Done. Tell them to go home and lie down.", { [len]: "nod" }],
+  ],
+];
+
+export function swapScene(name: string, visit: number): Scene {
+  return { title: "The foreman", task: "", answers: [], words: exchange(market, [me, len], ...entry(shiftTalk, visit % shiftTalk.length)(name)) };
 }
 
 const receipts: readonly (readonly [string, string])[] = [

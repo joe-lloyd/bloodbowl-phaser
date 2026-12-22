@@ -41,8 +41,10 @@ export function comingFixture(two: ActTwo) {
   return step?.kind === "fixture" ? step.fixture : undefined;
 }
 
+const numerals = { 2: "II", 3: "III", 4: "IV" };
+
 export function stepTitle(two: ActTwo) {
-  return (two.act === 3 ? "Act III · " : "Act II · ") + (nextStep(placed(two))?.title ?? "To be continued");
+  return "Act " + numerals[two.act ?? 2] + " · " + (nextStep(placed(two))?.title ?? "To be continued");
 }
 
 const kept = new Set(["week:4", "week:7"]);

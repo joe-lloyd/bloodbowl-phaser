@@ -18,7 +18,7 @@ function firstChoice({ annals, ground }: ActTwo) {
 
 export function works(two: ActTwo): Work[] {
   const { ground } = two;
-  if (!ground) return [];
+  if (!ground || two.act === 4) return [];
   const price = (crowns: number) => firstChoice(two) ? crowns / 2 : crowns;
   const left = building.towpathDays - ground.towpath;
   return [
