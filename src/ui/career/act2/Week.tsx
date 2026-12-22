@@ -1,10 +1,9 @@
 import { useState } from "react";
 import type { Career } from "../../../boundary/career";
 import { errands, type ActTwo, type ClubPlayer, type Errand, type Voucher } from "../../../boundary/careerActTwo";
-import { affordable, build, closed, dayLimit, injured, openBoard, owedDays, scout, train, trainees, travelDay, treat, visitors, work } from "./errands";
+import { affordable, build, closed, dayLimit, host, injured, lostDays, openBoard, scout, train, trainees, treat, visitors, work } from "./errands";
 import type { Job } from "./ground";
-import { trainSpp, treatFee, workPay } from "./ledger";
-import { holders, known } from "./quirks";
+import { hosting, trainSpp, treatFee, workPay } from "./ledger";
 import { rentDue } from "./rentDay";
 import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
@@ -83,15 +82,21 @@ function BuildErrand({ two, build: start }: { two: ActTwo; build: (job: Job) => 
   const time = chosen && (chosen.days > 0 ? "1 day" : "no day");
   return <>
     <Chips label="The Basin" options={jobs.map(({ id: job, label, crowns }) => ({ id: job, label: label + (crowns > 0 ? " · " + String(crowns) + " crowns" : "") }))} value={id} pick={pick} />
-    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) start(chosen.id); }}>{time ? "Build · " + time : "Choose what to build"}</button>
+    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) start(chosen.id); }}>{time ? (jobs.some(job => job.id.startsWith("fetch")) ? "Sort it · " : "Build · ") + time : "Choose a job"}</button>
   </>;
 }
 
 const plain = {
   Work: { act: work, label: "Work · +" + String(workPay) + " crowns · 1 day" },
   Board: { act: openBoard, label: "Open the board · 1 day" },
+  Host: { act: host, label: "Fetch their supporters · +" + String(hosting.supporters) + " supporters · 1 day" },
   Scout: { act: scout, label: "Scout the next opponent · 1 day" },
 } as const;
+
+function errandLabel({ act, taken = [] }: ActTwo, errand: Errand) {
+  if (errand === "Host") return "Visitors";
+  return errand === "Build" && act === 5 && taken.length > 0 ? "Receipts" : errand;
+}
 
 interface FormProps extends Props {
   errand: Errand;
@@ -116,13 +121,7 @@ function ErrandForm({ errand, save, ...props }: FormProps) {
 function ShortWeek({ two }: { two: ActTwo }) {
   const limit = dayLimit(two);
   if (limit === dayNames.length) return null;
-  const named = holders(two, "homesick").find(player => known(player, "homesick"));
-  const homesick = named ? named.name + " has gone home for one." : "Somebody has gone home for one.";
-  const travel = two.flags.ferry === "fish" ? "Dot’s fish took one." : "The road back took one.";
-  const owed = owedDays(two);
-  const lost = Number(travelDay(two)) + owed + limit;
-  const reasons = [travelDay(two) && travel, owed > 0 && "Lug’s shift is owed " + (owed === 1 ? "one." : "two."), lost < dayNames.length && homesick];
-  return <p>{counted[limit]} this week. {reasons.filter(Boolean).join(" ")}</p>;
+  return <p>{counted[limit]} this week. {lostDays(two).map(({ because }) => because).join(" ")}</p>;
 }
 
 interface Props {
@@ -146,13 +145,13 @@ export function WeekPlan(props: Props) {
   return <section className="a2-week" aria-label="The week">
     <ol className="a2-days">
       {dayNames.slice(0, limit).map((day, i) => <li key={day} data-spent={i < days.length}>
-        <b>{day}</b><span>{days[i] ?? (i === days.length ? "Today" : "Free")}</span>
+        <b>{day}</b><span>{(days[i] && errandLabel(two, days[i])) ?? (i === days.length ? "Today" : "Free")}</span>
       </li>)}
       {!rentFree(two) && <li data-rent><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
     </ol>
     <ShortWeek two={two} />
     {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}
-      options={errands.filter(e => !closed(two, e)).map(e => ({ id: e, label: e }))} />}
+      options={errands.filter(e => !closed(two, e)).map(e => ({ id: e, label: errandLabel(two, e) }))} />}
     {errand && !closed(two, errand) && <ErrandForm {...props} errand={errand} save={save} />}
     {days.includes("Scout") && <Scouting two={two} />}
   </section>;

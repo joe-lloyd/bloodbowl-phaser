@@ -4,7 +4,7 @@ import { cupTitle } from "./cup";
 import { headcount, homeSides, placingSlip } from "./lastSunday";
 import { sameSeat } from "./washHouse";
 import { crush, firstHome } from "./actThreeOpening";
-import { basinFinal, firstDivision, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
+import { basinFinal, firstDivision, fixtureTitle, leagueFixtures, promotionRound, returnGames, type LeagueFixture } from "./league";
 import type { Scene } from "../story";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { entered, line } from "./quirks";
@@ -13,10 +13,13 @@ import { atTheGate, walterDecides, walterSigns } from "./partFour";
 import { landlord, letter, morningAfter } from "./partOne";
 import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
+import { idasBook } from "./monday";
+import { firstName, secondName, theTin } from "./returnGames";
+import { nightShift } from "./rota";
 import { count, gateHung, hangTheGate, qualified, winger } from "./secondGate";
 import { landing } from "./visitors";
 
-export type StoryKey = "trial" | "basin" | "foundry" | "towpath" | "yard" | "pavement";
+export type StoryKey = "trial" | "basin" | "foundry" | "towpath" | "yard" | "pavement" | "monday" | "gulls";
 export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry" | "name";
 
 interface Told {
@@ -30,7 +33,7 @@ type Step = { id: string; title: string; skip?: (two: ActTwo) => boolean } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" | "wages" | "cup" | "van" | "shift" | "ending" }
+  | { kind: "week" | "auction" | "wages" | "cup" | "van" | "shift" | "homecoming" | "ending" | "soon" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -70,6 +73,7 @@ function round(fixture: LeagueFixture): Step[] {
 const { steps, foundry: lane, flats, inkWorks, eliminator, final: promotion } = promotionRound;
 
 const { kilnMen, crown: crownGame, riveters: rain } = firstDivision;
+const { sand, lane: byHooter, basin: atBasin } = returnGames;
 
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
@@ -129,6 +133,20 @@ export const calendar: readonly Step[] = [
   { id: "4:pavement", kind: "drive", title: "The pavement", story: "pavement" },
   told("4:count", headcount),
   { id: "act-four-over", kind: "ending", title: "Struck off" },
+  { id: "5:monday", kind: "drive", title: "Monday morning", story: "monday" },
+  { id: "5:book", kind: "scene", title: "Ida’s book", scene: idasBook },
+  { id: "5:first", kind: "homecoming", title: "Who comes back first?", skip: two => nightShift(two).length === 0 },
+  { id: "5:week:1", kind: "week", title: "Week 1" },
+  { id: "5:gulls", kind: "drive", title: "Breakfast on the sand", story: "gulls" },
+  { id: "5:fixture:1", kind: "fixture", title: fixtureTitle(sand), fixture: sand },
+  told("5:orra", firstName),
+  { id: "5:week:2", kind: "week", title: "Week 2" },
+  { id: "5:fixture:2", kind: "fixture", title: fixtureTitle(byHooter), fixture: byHooter },
+  told("5:lug", secondName),
+  { id: "5:week:3", kind: "week", title: "Week 3" },
+  { id: "5:fixture:3", kind: "fixture", title: fixtureTitle(atBasin), fixture: atBasin },
+  told("5:tin", theTin),
+  { id: "5:soon", kind: "soon", title: "The seventh name" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

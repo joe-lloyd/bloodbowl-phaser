@@ -20,6 +20,11 @@ export function beginActThree(run: Career, two: ActTwo): ActTwo {
   return { ...newSeason(two), act: 3, annals: { two: { place: finishedIn(run, two), fixtures: two.fixtures ?? [] } } };
 }
 
+export function beginActFive(two: ActTwo): ActTwo {
+  const { annals = { two: { place: 1, fixtures: [] } }, fixtures = [] } = two;
+  return { ...newSeason(two), act: 5, annals: { ...annals, four: { place: two.cup?.place ?? 4, fixtures } } };
+}
+
 export function beginActFour(two: ActTwo): ActTwo {
   const { annals = { two: { place: 1, fixtures: [] } }, fixtures = [] } = two;
   return { ...newSeason(two), act: 4, annals: { ...annals, three: { place: 1, fixtures } } };

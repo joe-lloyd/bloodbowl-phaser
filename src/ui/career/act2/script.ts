@@ -48,7 +48,7 @@ export function comingFixture(two: ActTwo) {
   return step?.kind === "fixture" ? step.fixture : undefined;
 }
 
-const numerals = { 2: "II", 3: "III", 4: "IV" };
+const numerals = { 2: "II", 3: "III", 4: "IV", 5: "V" };
 
 export function stepTitle(two: ActTwo) {
   return "Act " + numerals[two.act ?? 2] + " · " + (nextStep(placed(two))?.title ?? "To be continued");

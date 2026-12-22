@@ -9,6 +9,7 @@ import { duePromotion } from "./promotions";
 import { advance, nextStep, onMatchday } from "./script";
 import { alfsList } from "./standIns";
 import { ClosingShift } from "./ClosingShift";
+import { FirstBack } from "./FirstBack";
 import { Van } from "./Van";
 import { Wages } from "./Wages";
 import { StoryTalk } from "./Story";
@@ -27,7 +28,7 @@ function clubTalk({ run, two, checkpoint, kickOff }: Props) {
   return null;
 }
 
-const pages = { auction: LockDay, wages: Wages, van: Van, shift: ClosingShift };
+const pages = { auction: LockDay, wages: Wages, van: Van, shift: ClosingShift, homecoming: FirstBack };
 
 function isPage(kind: string | undefined): kind is keyof typeof pages {
   return kind !== undefined && kind in pages;

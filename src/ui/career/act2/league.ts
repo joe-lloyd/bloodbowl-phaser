@@ -1,5 +1,5 @@
 import type { Career } from "../../../boundary/career";
-import type { ActTwo } from "../../../boundary/careerActTwo";
+import type { ActTwo, Goods } from "../../../boundary/careerActTwo";
 import type { Weather } from "../../../game/rules/weather";
 import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
@@ -22,6 +22,8 @@ export interface LeagueFixture {
   weather?: Weather;
   mustWin?: true;
   atCrown?: true;
+  tin?: true;
+  brings?: Goods;
 }
 
 export const lamplighters: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 1 };
@@ -60,6 +62,12 @@ export const firstDivision = {
   kilnMen: { round: 1, club: kilnMen, home: false, atCrown: true, ground: "stadium", weather: "Nice" },
   crown: { round: 2, club: crown, home: false, atCrown: true, ground: "stadium", weather: "Very Sunny" },
   riveters: { round: 3, club: riveters, home: false, atCrown: true, ground: "stadium", weather: "Pouring Rain" },
+} as const satisfies Record<string, LeagueFixture>;
+
+export const returnGames = {
+  sand: { round: 1, club: saltWitches, home: false, ground: "beach", weather: "Nice", brings: "roof" },
+  lane: { round: 2, club: riveters, home: false, ground: "street", weather: "Normal", brings: "boots" },
+  basin: { round: 3, club: kilnMen, home: true, ground: "stadium", weather: "Nice", brings: "treatment", tin: true },
 } as const satisfies Record<string, LeagueFixture>;
 
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street", "gutter-sewer": " in the sewer" };

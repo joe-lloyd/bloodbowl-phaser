@@ -47,4 +47,4 @@ export function expression(actor: number, mood?: string, kit = true) {
   return { alternate, src: "/career/actor" + String(actor) + clothes + suffix + ".webp" };
 }
 
-export const facesLeft: ReadonlySet<number> = new Set([0, 1, 10, 11, 12, 13, 14, 21, 23, 26, 27, 28, 30]);
+export const facesLeft: ReadonlySet<number> = new Set([0, 1, 10, 11, 12, 13, 14, 21, 23, 26, 27, 28, 30, 32, 34]);

@@ -40,6 +40,6 @@ export function StoryPlay({ run, two, story, call, finish }: Props) {
   const ending = outcome(result);
   return <main className="cw">
     <ClubTalk run={run} two={two} scene={after(two, ending)}
-      finish={() => { finish({ ...run, actTwo: advance(settle(two, ending)) }); }} />
+      finish={() => { finish({ ...run, actTwo: advance(settle(two, ending, call)) }); }} />
   </main>;
 }

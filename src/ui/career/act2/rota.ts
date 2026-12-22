@@ -1,5 +1,5 @@
 import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
-import { wage } from "./ledger";
+import { returnWeeks, wage } from "./ledger";
 import { entered, line } from "./quirks";
 
 export function nightShift({ club }: Pick<ActTwo, "club">) {
@@ -10,7 +10,7 @@ export function payroll({ club }: Pick<ActTwo, "club">) {
   return club.filter(player => player.cast !== "ash");
 }
 
-function onShift({ nights: _shift, ...player }: ClubPlayer, nights: boolean): ClubPlayer {
+function onShift({ nights: _shift, back: _back, ...player }: ClubPlayer, nights: boolean): ClubPlayer {
   return nights ? { ...player, nights } : player;
 }
 
@@ -19,7 +19,7 @@ export function rostered(two: ActTwo, works: (player: ClubPlayer) => boolean): A
 }
 
 export function backToDays(two: ActTwo, id: string) {
-  return rostered(two, player => player.nights === true && player.id !== id);
+  return { ...two, club: two.club.map(player => player.id === id ? onShift(player, false) : player) };
 }
 
 export function payWages(two: ActTwo, ids: readonly string[]): ActTwo {
@@ -28,4 +28,23 @@ export function payWages(two: ActTwo, ids: readonly string[]): ActTwo {
   if (bill > two.crowns) return two;
   const unpaid = new Set(payroll(two).filter(player => !paid.includes(player)));
   return entered(rostered(two, player => unpaid.has(player)), [line("Wages · " + String(paid.length) + (paid.length === 1 ? " player" : " players"), { crowns: -bill })]);
+}
+
+export function firstBack(two: ActTwo) {
+  return Math.ceil(nightShift(two).length / returnWeeks);
+}
+
+export function comeBack(two: ActTwo, ids: readonly string[]): ActTwo {
+  const first = new Set(nightShift(two).filter(player => ids.includes(player.id)).slice(0, firstBack(two)));
+  const rest = nightShift(two).filter(player => !first.has(player));
+  const half = Math.ceil(rest.length / 2);
+  const dates = new Map(rest.map((player, i) => [player.id, i < half ? 2 : returnWeeks]));
+  return { ...two, club: rostered(two, player => !first.has(player) && player.nights === true).club.map(player => {
+    const back = dates.get(player.id);
+    return back === undefined ? player : { ...player, back };
+  }) };
+}
+
+export function shiftEnds(two: ActTwo, week: number): ActTwo {
+  return { ...two, club: two.club.map(player => player.back !== undefined && player.back <= week ? onShift(player, false) : player) };
 }

@@ -10,7 +10,7 @@ export const promotionBar = 6;
 
 export const purse = { won: 6, drawn: 3, lost: 1 };
 export const touchdownBonus = 1;
-const gate = { base: 4, supportersPerCrown: 5 };
+export const gate = { base: 4, supportersPerCrown: 5 };
 export function gateTaken(supporters: number) {
   return gate.base + Math.floor(supporters / gate.supportersPerCrown);
 }
@@ -31,6 +31,9 @@ export const crossing = { crowns: 4, supporters: 2 };
 export const cupSaves = [2, 1, 0, 0];
 export const chitsForSave = 2;
 export const lastDayShift = 2;
+export const collection = { crowns: 4, cartage: 2 };
+export const hosting = { supporters: 4 };
+export const returnWeeks = 3;
 export const wage = 4;
 export const promotionPoints = 8;
 export const clubRerolls = 1;
