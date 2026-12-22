@@ -6,6 +6,7 @@ import { Backdrop } from "../Stage";
 import { ClubTalk } from "./ClubTalk";
 import { WardIcon } from "../WardIcon";
 import { useHashTab } from "../../hooks/useHashTab";
+import { stillOut } from "./goods";
 import { boardCards, memberCard, release } from "./signing";
 import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
@@ -34,7 +35,7 @@ import { PromotionRecord } from "./PromotionRecord";
 import { SeasonRecord } from "./SeasonRecord";
 import { StruckOffRecord } from "./StruckOffRecord";
 import { SkillChoice } from "./SkillChoice";
-import { LeagueTable, PromotionTable, SeasonTable } from "./Table";
+import { LeagueTable, PromotionTable, ReturnTable, SeasonTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
@@ -77,7 +78,7 @@ function ShirtRow({ number, player, mood, open }: Shirt & { open: Open }) {
 }
 
 function moodOf(two: ActTwo, player: ClubPlayer) {
-  if (player.nights) return "On nights";
+  if (player.nights) return player.back === undefined ? "On nights" : "On nights until week " + String(player.back);
   if (player.out > 0) return "";
   if (spooked(two, player)) return "Saw a bad omen. Won’t play this week";
   return sulking(player) ? "Wants a start" : "";
@@ -102,7 +103,7 @@ const tabs = ["squad", "table", "board"] as const;
 const midMatchTabs = ["squad", "table"] as const;
 type View = (typeof tabs)[number];
 
-const tableNames = { 2: views.table, 3: "Promotion round", 4: "First Division" };
+const tableNames = { 2: views.table, 3: "Promotion round", 4: "First Division", 5: "Next season" };
 
 function tabLabel({ act }: ActTwo, tab: View) {
   return tab === "table" ? tableNames[act ?? 2] : views[tab];
@@ -124,6 +125,11 @@ function Forecast({ two }: { two: ActTwo }) {
   return next?.weather ? <p>{two.act === 4 ? "Sunday" : "Saturday"} · {next.weather}</p> : null;
 }
 
+function StillOut({ two }: { two: ActTwo }) {
+  const { act, taken = [] } = two;
+  return act === 5 && taken.length > 0 ? <p>{stillOut(two)}</p> : null;
+}
+
 function upNext(two: ActTwo, due: CastKey | undefined) {
   const title = due === undefined ? undefined : promotionEvent(due)?.title;
   if (title !== undefined) return title;
@@ -133,6 +139,7 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
+  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -166,7 +173,7 @@ function Member({ run, two, checkpoint, player, close }: Pick<Props, "run" | "tw
   </>;
 }
 
-const tables = { 2: LeagueTable, 3: PromotionTable, 4: SeasonTable };
+const tables = { 2: LeagueTable, 3: PromotionTable, 4: SeasonTable, 5: ReturnTable };
 
 function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit" | "swap"> & { view: View; open: Open }) {
   const Table = tables[props.two.act ?? 2];
@@ -188,6 +195,7 @@ function Hub({ play, due, midMatch, visit: call, swap, ...props }: HubProps) {
       <Ledger two={two} />
       <LastResult two={two} />
       <Forecast two={two} />
+      <StillOut two={two} />
       {inWeek(two) && <WeekPlan {...props} visit={call} swap={swap} toBoard={() => { open(undefined); show("board"); }} />}
       {bookReader(two) && !two.days?.includes("Scout") && <Scouting two={two} />}
       {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
@@ -231,7 +239,7 @@ function kicksOff(two: ActTwo, midMatch: boolean) {
   return onMatchday(two) && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
 }
 
-const records = { 2: SeasonRecord, 3: PromotionRecord, 4: StruckOffRecord };
+const records = { 2: SeasonRecord, 3: PromotionRecord, 4: StruckOffRecord, 5: StruckOffRecord };
 
 function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
   const Record = records[two.act ?? 2];

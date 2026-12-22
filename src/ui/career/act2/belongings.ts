@@ -1,17 +1,8 @@
 import type { ActTwo, Goods } from "../../../boundary/careerActTwo";
 import { rescues } from "./cup";
+import { belongings } from "./goods";
 import { lastDayShift } from "./ledger";
 import { payroll, rostered } from "./rota";
-
-export const goodsNames: Record<Goods, string> = { roof: "The stand roof", treatment: "The treatment table", boots: "The boot chest" };
-
-export function belongings({ ground }: Pick<ActTwo, "ground">): Goods[] {
-  return [...(ground?.roof === "done" ? ["roof" as const] : []), ...(ground?.treatment ? ["treatment" as const] : []), "boots"];
-}
-
-export function vanLoad({ taken = [] }: Pick<ActTwo, "taken">) {
-  return ["The shirts", ...taken.map(item => goodsNames[item].toLowerCase())].join(", ");
-}
 
 export function loadVan(two: ActTwo, kept: readonly Goods[]): ActTwo {
   const saved = new Set(belongings(two).filter(item => kept.includes(item)).slice(0, rescues(two)));

@@ -28,6 +28,13 @@ export function SeasonTable({ two }: { two: ActTwo }) {
   </table>;
 }
 
+export function ReturnTable({ two }: { two: ActTwo }) {
+  return <table className="a2-table" aria-label="Next season">
+    <thead><tr><th scope="col">Next season</th><th scope="col">Score</th><th scope="col">Home and away</th></tr></thead>
+    <tbody>{(two.fixtures ?? []).map(({ opponent, us, them }) => <tr key={opponent}><th scope="row">{opponent}</th><td>{us} – {them}</td><td>Signed</td></tr>)}</tbody>
+  </table>;
+}
+
 export function PromotionTable({ two }: { two: ActTwo }) {
   const results = (two.fixtures ?? []).slice(0, 4);
   return <table className="a2-table" aria-label="Promotion round">

@@ -59,7 +59,7 @@ interface Session {
   mates?: number;
   rivals?: Team;
   ground?: Practice["ground"];
-  rules?: Pick<Practice, "weather" | "possession">;
+  rules?: Pick<Practice, "weather" | "possession" | "hazard">;
 }
 
 export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium", rules }: Session) {

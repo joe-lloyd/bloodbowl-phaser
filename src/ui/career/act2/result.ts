@@ -1,9 +1,11 @@
 import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerActTwo";
 import { InjuryType, PlayerStatus, type Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
-import { absence, building, following, gateTaken, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
+import { absence, building, following, gate, gateTaken, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
 import { available, entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
+import { roofed } from "./ground";
+import { broughtHome } from "./homecoming";
 import { walksOut } from "./offers";
 
 type Casualty = "none" | "badly-hurt" | "miss-next-game" | "serious" | "dead";
@@ -61,12 +63,12 @@ function verdict({ us, them }: FixtureOutcome): keyof typeof purse {
 
 const cheers = { won: "Home win", drawn: "Draw", lost: "" };
 
-function results(outcome: FixtureOutcome, { home, supporters, deaths, roof }: { home: boolean; supporters: number; deaths: number; roof: number }): LedgerLine[] {
+function results(outcome: FixtureOutcome, { home, supporters, deaths, roof, tin }: { home: boolean; supporters: number; deaths: number; roof: number; tin: boolean }): LedgerLine[] {
   const result = verdict(outcome);
   const cheer = { won: home ? following.homeWin : 0, drawn: following.draw, lost: 0 };
   return [
     line("Winnings", { crowns: purse[result] + outcome.us * touchdownBonus }),
-    line("Gate", { crowns: home ? roof + gateTaken(supporters) : 0 }),
+    tin ? line("The tin, on the way out", { crowns: Math.floor(supporters / gate.supportersPerCrown) }) : line("Gate", { crowns: home ? roof + gateTaken(supporters) : 0 }),
     line(cheers[result], { supporters: cheer[result] }),
     line("Deaths", { supporters: deaths * following.death }),
   ];
@@ -128,13 +130,13 @@ export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: Fixtu
   });
   const walkers = squad.filter(player => player.out === 0 && walksOut(player));
   const { seized: _returned, ...rest } = two;
-  const lines = [...results(outcome, { home: fixture.home, supporters: two.supporters, deaths: dead.length, roof: two.ground?.roof === "done" ? building.roofGate : 0 }), ...crowdLines(two, fixture.home, report),
+  const lines = [...results(outcome, { home: fixture.home, supporters: two.supporters, deaths: dead.length, roof: roofed(two) ? building.roofGate : 0, tin: fixture.tin ?? false }), ...crowdLines(two, fixture.home, report),
     ...walkers.map(player => line(player.name + " left · Wanted to play", gloryLost))];
-  return entered({
+  return entered(broughtHome({
     ...rest,
     ...departures(two, { dead, walkers, fixture: fixture.round }),
     club: squad.filter(player => !walkers.includes(player)),
     fixtures: [...(two.fixtures ?? []), { opponent: fixture.club.name, us: outcome.us, them: outcome.them, home: fixture.home }],
     lines: [],
-  }, lines);
+  }, fixture, outcome.us > outcome.them), lines);
 }

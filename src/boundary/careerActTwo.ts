@@ -3,7 +3,7 @@ import { rosterNameSchema } from "./schemas/RosterName";
 import { skillTypeSchema } from "./schemas/SkillType";
 
 const castKeys = ["ash", "brass", "pip", "wick", "minn", "nell", "rook", "tam", "kit"] as const;
-export const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout", "Build"] as const;
+export const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout", "Build", "Host"] as const;
 
 const count = z.number().int().nonnegative();
 const label = z.string().min(1).max(40);
@@ -24,6 +24,7 @@ const clubPlayer = z.object({
   promoted: z.boolean(),
   out: count,
   nights: z.literal(true).optional(),
+  back: count.max(3).optional(),
   revealed: z.boolean().optional(),
   tie: z.string().min(1).max(80).optional(),
   starts: z.array(z.boolean()).max(3).optional(),
@@ -55,8 +56,8 @@ const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]
 const season = z.object({
   step: count,
   at: label.optional(),
-  act: z.literal([3, 4]).optional(),
-  annals: z.object({ two: finished, three: finished.optional() }).optional(),
+  act: z.literal([3, 4, 5]).optional(),
+  annals: z.object({ two: finished, three: finished.optional(), four: finished.optional() }).optional(),
   ground: stadium.optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),

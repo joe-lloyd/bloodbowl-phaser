@@ -184,16 +184,19 @@ export type Drive = ReturnType<typeof prepareDrive> & { stop?: Stop; task?: stri
 
 const offTheRecord = -1;
 
-const practiceWeather = { stadium: "Nice", street: "Normal", [sewerVenue]: "No More Disgusting Than Usual", [streetVenue]: "A Normal Day" } as const;
+const practiceWeather = { stadium: "Nice", street: "Normal", [sewerVenue]: "No More Disgusting Than Usual", [streetVenue]: "A Normal Day", beach: "Nice" } as const;
+
+type Hazard = NonNullable<ReturnType<typeof hazard>>["effect"];
 
 interface Scrimmage {
   turns: number;
   ground: keyof typeof practiceWeather;
   weather?: Weather;
   possession?: true;
+  hazard?: Hazard;
 }
 
-export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue, weather = practiceWeather[venue], possession }: Scrimmage): Drive {
+export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue, weather = practiceWeather[venue], possession, hazard: effect }: Scrimmage): Drive {
   const [gameType, attack, defence] = avenues[venue];
   const play: Play = {
     gameType, venue, weather, turns, carrier: 1, ...(possession && { possession }),
@@ -201,6 +204,7 @@ export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground
   };
   const setup = { team1Placements: place(play.home, play.carrier), team2Placements: place(play.away, -play.carrier) };
   const opening = kickoff(club, { teams, play, setup, rolls: 0 });
+  if (effect) addDriveCondition(opening.state, effect);
   return { index: offTheRecord, call: undefined, challenge: null, teams, opening, choice: 0, play };
 }
 
