@@ -28,7 +28,7 @@ function suitUp(team: Team, member: ClubPlayer): Player {
   player.skills.push(...member.skills.map(skill => getSkill(skill)));
   player.advancements = advancements(member);
   player.level = Math.min(6, member.advancements);
-  const look = member.cast === "ash" ? { body: "f" } : recruitLook(member);
+  const look = member.cast === "ash" || member.cast === "tam" ? { body: "f" } : recruitLook(member);
   if (look) player.appearance = look;
   return player;
 }

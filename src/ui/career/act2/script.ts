@@ -3,54 +3,57 @@ import { exchange, me, type Scene } from "../story";
 import { entry } from "../squad";
 import { interludes } from "./interludes";
 import { fixtureTitle, leagueFixtures, type LeagueFixture } from "./league";
+import { landlord, letter } from "./partOne";
+import { alf, portraits } from "./portraits";
+import { signTam, trialTitle } from "./trial";
 
-const alf = 12;
-const ash = 14;
+const { ash } = portraits;
 
-type Pending = "drive" | "week" | "choice" | "auction" | "ending";
+type Pending = "trial" | "week" | "choice" | "auction" | "ending";
 
 type Step =
-  | { kind: "scene"; title: string; scene: () => Scene }
+  | { kind: "scene"; title: string; scene: Scene }
   | { kind: "fixture"; title: string; fixture: LeagueFixture }
   | { kind: Pending; title: string };
 
-const morning = "The morning after";
+const morningAfter: Scene = {
+  title: "The morning after", task: "", answers: [],
+  words: exchange(1, [me, ash, alf],
+    [alf, "Number one goes up over the bar. Nobody wears it again.", { [ash]: "off", [alf]: "nod" }],
+    [me, "Six years to get that shirt. One morning to lose it to a nail.", { [ash]: "off", [me]: "sink" }],
+    [ash, "You left your coat on the bar last night. The Penny nearly raffled it.", { [ash]: "lean" }],
+    [me, "Are the names still in the lining?"],
+    [ash, "Every one. Spring trials start tomorrow. Half the ward wants a shirt.", { [ash]: "fired" }],
+    [alf, "Then I’ll want more nails.", { [alf]: "nod" }],
+  ),
+};
 
-function morningAfter(): Scene {
-  return {
-    title: morning, task: "", answers: [],
-    words: exchange(1, [me, ash, alf],
-      [alf, "Number one goes up over the bar. Nobody wears it again.", { [ash]: "off", [alf]: "nod" }],
-      [me, "Six years to get that shirt. One morning to lose it to a nail.", { [ash]: "off", [me]: "sink" }],
-      [ash, "You left your coat on the bar last night. Nell nearly raffled it.", { [ash]: "lean" }],
-      [me, "Are the names still in the lining?"],
-      [ash, "Every one. Spring trials start tomorrow. Half the ward wants a shirt.", { [ash]: "fired" }],
-      [alf, "Then I’ll want more nails.", { [alf]: "nod" }],
-    ),
-  };
-}
-
-function interlude(index: number): Step {
-  const scene = entry(interludes, index);
-  return { kind: "scene", title: scene.title, scene: () => scene };
+function told(scene: Scene): Step {
+  return { kind: "scene", title: scene.title, scene };
 }
 
 const season = leagueFixtures.flatMap((fixture, i): Step[] => [
-  interlude(i),
+  ...(i > 0 ? [told(entry(interludes, i - 1))] : []),
   { kind: "week", title: "Week " + String(fixture.round) },
   { kind: "fixture", title: fixtureTitle(fixture), fixture },
 ]);
 
 const script: readonly Step[] = [
-  { kind: "scene", title: morning, scene: morningAfter },
+  told(morningAfter),
+  { kind: "trial", title: trialTitle },
+  told(letter),
+  told(landlord),
   ...season,
   { kind: "auction", title: "Lock Day" },
 ];
 
+const trialStep = script.findIndex(step => step.kind === "trial");
+
 export function placed(two: ActTwo): ActTwo {
   const played = two.fixtures?.length ?? 0;
   const earliest = script.findIndex(step => step.kind === "fixture" && step.fixture.round === played) + 1;
-  return two.step < earliest ? { ...two, step: earliest } : two;
+  const caught = two.step < earliest ? { ...two, step: earliest } : two;
+  return caught.step > trialStep ? signTam(caught) : caught;
 }
 
 export function nextStep(two: ActTwo) {

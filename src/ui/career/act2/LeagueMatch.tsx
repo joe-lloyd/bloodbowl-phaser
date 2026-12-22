@@ -19,6 +19,8 @@ import { clubTeam, clubTeamId, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
 import { PromotionDrive } from "./Promotion";
 import type { Promotion } from "./promotions";
+import { TrialDrive } from "./SpringTrial";
+import type { TrialCall } from "./trial";
 
 const difficulty = "standard";
 const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
@@ -26,6 +28,7 @@ const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
 export interface ActTwoOuting {
   tryout?: string;
   promotion?: Promotion;
+  trial?: TrialCall;
 }
 
 interface Props {
@@ -84,10 +87,11 @@ function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch({ tryout, promotion, two, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
+export function ActTwoMatch({ tryout, promotion, trial, two, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
   const props = { ...rest, two: placed(two) };
   if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
   if (promotion) return <PromotionDrive {...props} promotion={promotion} />;
+  if (trial) return <TrialDrive {...props} call={trial} />;
   const step = nextStep(props.two);
   return step?.kind === "fixture" ? <LeagueMatch {...props} fixture={step.fixture} /> : null;
 }

@@ -1,9 +1,11 @@
+import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Cue } from "../../../boundary/direction";
 import { exchange, me, type Line, type Scene } from "../story";
 import type { Stop } from "../week";
+import { alf, portraits } from "./portraits";
 import type { CastKey } from "./promotions";
 
-const [pip, nell, wick, kit, alf, minn, ash] = [5, 7, 8, 9, 12, 13, 14];
+const { pip, nell, wick, kit, minn, ash } = portraits;
 const [yard, penny, sluice, changingRoom] = [0, 1, 2, 5];
 
 export interface PromotionEvent {
@@ -13,6 +15,7 @@ export interface PromotionEvent {
   before: Line[];
   won: Line[];
   lost: Line[];
+  aside?: { with: CastKey; lines: Line[] };
   task: string;
   turns: number;
   call?: string;
@@ -81,21 +84,21 @@ const events: Partial<Record<CastKey, PromotionEvent>> = {
     ],
     won: [
       [wick, "Two turns. Nobody signed for it, because it was mine.", { [wick]: "hop" }],
-      [minn, "And when do I get a word on my shirt?", { [minn]: "lean" }],
-      [wick, "After me. Nobody’s spare.", { [wick]: "nod" }],
     ],
     lost: [
       [wick, "Didn’t get there. Didn’t get paid by anyone, either. Feels better than it sounds.", { [wick]: "sink" }],
+    ],
+    aside: { with: "minn", lines: [
       [minn, "And when do I get a word on my shirt?", { [minn]: "lean" }],
       [wick, "After me. Nobody’s spare.", { [wick]: "nod" }],
-    ],
+    ] },
   },
   pip: {
     title: "Off the tables", place: penny, cast: [me, pip, nell], turns: 2,
     task: "Pip has the ball. Two turns to score.",
     before: [
       [pip, "Book’s shut. Debt’s settled. All I’ve got left to bet on is my own legs.", { [nell]: "off", [pip]: "lean" }],
-      [nell, "He’s hopped on my tables since winter. Give him a stick with a spring in it and get him off them.", { [nell]: "lean" }],
+      [nell, "He’s hopped on the tables since winter. Give him a stick with a spring in it and get him off them.", { [nell]: "lean" }],
       [me, "Can you land on the right side of the line?"],
       [pip, "I can land anywhere. Choosing is extra.", { [pip]: "hop" }],
     ],
@@ -107,7 +110,7 @@ const events: Partial<Record<CastKey, PromotionEvent>> = {
     lost: [
       [pip, "Went up fine. Came down in the wrong street.", { [pip]: "sink" }],
       [me, "You went up. That’s the job now."],
-      [nell, "Off my tables, though.", { [nell]: "nod" }],
+      [nell, "Off the tables, though.", { [nell]: "nod" }],
     ],
   },
   kit: {
@@ -144,6 +147,8 @@ export function beforeScene({ title, place, cast, before }: PromotionEvent): Sce
   return scene(title, exchange(place, cast, ...before));
 }
 
-export function afterScene(event: PromotionEvent, outcome: "won" | "lost"): Scene {
-  return scene(event.title, exchange(event.place, event.cast, ...event[outcome]));
+export function afterScene(event: PromotionEvent, outcome: "won" | "lost", { club }: Pick<ActTwo, "club">): Scene {
+  const { title, place, cast, aside } = event;
+  const extra = aside && club.some(player => player.cast === aside.with) ? aside.lines : [];
+  return scene(title, exchange(place, cast, ...event[outcome], ...extra));
 }

@@ -24,6 +24,12 @@ export interface Scene {
 
 export const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man", "Minn", "Ash"] as const;
 
+const newcomers = ["Brass", "Tallow", "Turvey", "Tam", "Ida Venn"] as const;
+
+export function personName(actor: number) {
+  return people[actor - 5] ?? entry(newcomers, actor - 20);
+}
+
 export const me = -1;
 const pip = 5;
 const venn = 6;

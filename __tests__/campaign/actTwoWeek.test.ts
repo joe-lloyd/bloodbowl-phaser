@@ -33,7 +33,7 @@ function signed(id: string, number: number, extra: Partial<ClubPlayer> = {}): Cl
 
 function week(round: number, club: ClubPlayer[], extra: Partial<ActTwo> = {}): ActTwo {
   const played = leagueFixtures.slice(0, round - 1).map(f => ({ opponent: f.club.name, us: 1, them: 1, home: f.home }));
-  return { step: round * 3 - 1, club, lost: [], deck: { order: [], board: ["corran", "gravy"], gone: [], kin: {} },
+  return { step: round * 3 + 1, club, lost: [], deck: { order: [], board: ["corran", "gravy"], gone: [], kin: {} },
     crowns: 30, rentPaid: 0, supporters: 30, fixtures: played, flags: {}, ...extra };
 }
 
@@ -76,7 +76,7 @@ it("seizes the re-roll for exactly one fixture, with none for sale, and takes th
 it("puts a club saved before the weeks existed at the fixture its results have reached", () => {
   const beforeSeventh = { ...week(7, [ash]), step: 14 };
   expect(nextStep({ ...placed(beforeSeventh), step: placed(beforeSeventh).step + 2 })?.title).toContain("Fixture 7");
-  const current = week(7, [ash]);
+  const current = week(7, [ash], { flags: { tam: "signed" } });
   expect(placed(current)).toBe(current);
 });
 

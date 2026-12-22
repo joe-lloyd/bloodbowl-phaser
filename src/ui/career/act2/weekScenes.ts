@@ -1,8 +1,9 @@
 import type { Voucher } from "../../../boundary/careerActTwo";
 import { exchange, me, type Line, type Scene } from "../story";
 import { entry } from "../squad";
+import { alf, portraits, tallow } from "./portraits";
 
-const [nell, alf, minn, ash] = [7, 12, 13, 14];
+const { nell, minn, ash } = portraits;
 const [penny, sluice, ward] = [1, 2, 6];
 
 interface Visit {
@@ -49,18 +50,41 @@ const receipts: readonly (readonly [string, string])[] = [
   ["‘Paid. The assessors wanted to come in. I told them you’d been good. T.’", "We have been good."],
 ];
 
-const seizures: readonly (readonly [string, string])[] = [
-  ["‘Short. I’ve taken the spare ball. A team re-roll, I believe you call it. T.’", "Then nobody drop the ball on Saturday."],
-  ["‘Short this week. The assessors took the ball bag. You’ll have it back after Saturday. T.’", "He’s left us the ball, at least."],
+const seizures: readonly (readonly Line[])[] = [
+  [
+    [tallow, "You’re short. I don’t mind. I’m paid by the seizure.", { [alf]: "off", [tallow]: "nod" }],
+    [me, "What are you taking?", { [alf]: "off" }],
+    [tallow, "The spare ball. A team re-roll, I believe you call it. You’ll have it back after the match.", { [tallow]: "lean" }],
+    [alf, "Then nobody drop the other one on Saturday.", { [alf]: "sink" }],
+  ],
+  [
+    [tallow, "Not all of it, then. The assessors are outside with a sack. They’re very gentle.", { [alf]: "off", [tallow]: "lean" }],
+    [me, "Gentle with what?", { [alf]: "off", [me]: "startle" }],
+    [tallow, "Your team re-roll. Mr Venn likes things returned, so you’ll see it again after Saturday.", { [tallow]: "nod" }],
+    [alf, "He’s left us the ball, at least.", { [tallow]: "off", [alf]: "sink" }],
+  ],
 ];
 
+const firstRent: readonly Line[] = [
+  [tallow, "It’s all here. You’d counted it already. I can tell by the string.", { [alf]: "off", [tallow]: "nod" }],
+  [me, "Count it again if you like.", { [alf]: "off" }],
+  [tallow, "I have. While you were saying that.", { [tallow]: "lean" }],
+  [alf, "He’ll leave a note next time, he says. I’d sooner have the note.", { [tallow]: "off", [alf]: "nod" }],
+];
+
+function noted(week: number): Line[] {
+  const [note, reply] = entry(receipts, week % receipts.length);
+  return [
+    [alf, "Tallow’s been. He left a note under the tin. " + note, { [tallow]: "off", [alf]: "nod" }],
+    [me, reply, { [tallow]: "off" }],
+  ];
+}
+
+function rentLines(week: number, paid: boolean): readonly Line[] {
+  if (!paid) return entry(seizures, week % seizures.length);
+  return week === 1 ? firstRent : noted(week);
+}
+
 export function rentScene(week: number, paid: boolean): Scene {
-  const [note, reply] = entry(paid ? receipts : seizures, week % (paid ? receipts.length : seizures.length));
-  return {
-    title: "Rent day", task: "", answers: [],
-    words: exchange(penny, [me, alf],
-      [alf, "Tallow’s been. He left a note under the tin. " + note, { [alf]: paid ? "nod" : "sink" }],
-      [me, reply],
-    ),
-  };
+  return { title: "Rent day", task: "", answers: [], words: exchange(penny, [me, tallow, alf], ...rentLines(week, paid)) };
 }
