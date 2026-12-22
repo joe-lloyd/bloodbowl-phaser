@@ -44,6 +44,28 @@ Findings (blocking first):
 
 The exit code is 1 when any blocking finding appears, so a batch can gate CI.
 
+## Play whole careers
+
+`pnpm sim:career` plays the Career from the first trial to open seasons with no
+browser. It uses the game's own story, squad, match and save code. After every
+step it saves the career and reads the save back.
+
+```bash
+pnpm sim:career                                   # four careers, one open season each
+pnpm sim:career --careers 64 --seasons 3          # a full check
+pnpm sim:career --seed 19 --careers 1             # play one career again
+```
+
+A career takes about two minutes. Each one plays a different hero and reserve
+team. The batch prints how many reached the end, the crowns at the end of each
+act, and where any career stopped and why. The exit code is 1 when a career
+stops early. Each career's story is written to `sim-results/careers/`.
+
+Use it after you change Career rules, money, squads or saves. It finds dead ends,
+broken scenes, unreadable saves and money that piles up or runs out. It does not
+check the screens. A computer coach plays both sides and picks the errands, so
+read its results as a guide to balance, not as how a person plays.
+
 ## The coaches
 
 A coach only ever picks from candidates that the engine's own legality

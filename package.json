@@ -29,6 +29,7 @@
     "pwa:offline-library": "tsx scripts/offline-team-library-check.ts",
     "headless": "tsx src/headless/cli.ts",
     "sim": "tsx src/simulation/cli.ts",
+    "sim:career": "tsx scripts/career-walk/main.ts",
     "sim:replay": "tsx src/simulation/cli.ts replay",
     "parity": "tsx scripts/parity.ts",
     "perf": "tsx scripts/perf/bench.ts",
