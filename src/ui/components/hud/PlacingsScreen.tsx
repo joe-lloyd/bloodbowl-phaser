@@ -67,7 +67,7 @@ export function PlacingsScreen({ visible }: { visible: boolean }) {
           ))}
         </BloodBowlTable>
         <p className="text-hud-sm italic text-hud-dim">
-          An exhibition: no SPP, injuries or results are kept.
+          {exit ? "No SPP or injuries are kept." : "An exhibition: no SPP, injuries or results are kept."}
         </p>
         <HudButton
           variant="primary"
