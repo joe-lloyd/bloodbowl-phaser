@@ -49,13 +49,14 @@ export const promotionRound = {
   flats: { round: 3, club: saltWitches, home: false, ground: "beach", weather: "Very Sunny" },
   inkWorks: { round: 4, club: inkEaters, home: false, ground: "gutter-sewer", weather: "Spilt Sewage" },
   eliminator: { round: 5, club: gatekeepers, home: false, ground: "stadium", weather: "Nice", mustWin: true },
+  final: { round: 6, club: lamplighters, home: false, ground: "stadium", weather: "Pouring Rain", mustWin: true },
 } as const satisfies Record<string, LeagueFixture>;
 
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street", "gutter-sewer": " in the sewer" };
 
 export function fixtureTitle({ round, club, home, ground, mustWin }: LeagueFixture) {
   if (round === basinFinal.round) return "The Basin final · " + club.name;
-  if (mustWin) return "Eliminator · " + club.name + " away";
+  if (mustWin) return (club === lamplighters ? "Promotion final · " : "Eliminator · ") + club.name + " away";
   return "Fixture " + String(round) + " · " + club.name + (home ? " at home" : " away" + grounds[ground]);
 }
 

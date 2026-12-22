@@ -6,7 +6,7 @@ import { entry } from "../squad";
 import { ClubTalk } from "./ClubTalk";
 import { promotionDrive, outcome } from "./promotionDrive";
 import { afterScene, beforeScene, promotionEvent } from "./promotionScenes";
-import { promote, promotions, type CastKey, type Promotion } from "./promotions";
+import { becomes, promote, type CastKey, type Promotion } from "./promotions";
 
 interface CallProps {
   run: Career;
@@ -18,9 +18,10 @@ interface CallProps {
 export function PromotionCall({ run, two, cast, start }: CallProps) {
   const [pick, choose] = useState(0);
   const event = promotionEvent(cast);
-  const positions = promotions[cast]?.becomes ?? [];
+  const player = two.club.find(member => member.cast === cast);
+  const positions = player ? becomes(player) : [];
   if (!event || positions.length === 0) return null;
-  return <ClubTalk run={run} two={two} scene={beforeScene(event)} finishLabel="To the pitch"
+  return <ClubTalk run={run} two={two} scene={beforeScene(event, positions)} finishLabel="To the pitch"
     onReply={reply => { choose(reply ?? 0); }}
     finish={() => { start({ cast, position: entry(positions, Math.min(pick, positions.length - 1)) }); }} />;
 }

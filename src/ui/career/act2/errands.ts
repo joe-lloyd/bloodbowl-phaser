@@ -14,7 +14,11 @@ export function inWeek(two: ActTwo) {
 export function dayLimit(two: ActTwo) {
   const { homesick } = quirkEffects;
   const away = everyNth(two, homesick.every) && holders(two, "homesick").length > 0;
-  return weekDays - Number(away) - Number(travelDay(two));
+  return Math.max(0, weekDays - Number(away) - Number(travelDay(two)) - owedDays(two));
+}
+
+export function owedDays(two: ActTwo) {
+  return two.at === "3:week:6" ? two.ground?.owed ?? 0 : 0;
 }
 
 export function travelDay(two: ActTwo) {

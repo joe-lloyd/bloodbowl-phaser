@@ -5,7 +5,7 @@ import type { Stop } from "../week";
 import { alf, portraits } from "./portraits";
 import type { CastKey } from "./promotions";
 
-const { pip, nell, wick, kit, minn, ash } = portraits;
+const { pip, nell, wick, kit, minn, ash, tam } = portraits;
 const [yard, penny, sluice, changingRoom] = [0, 1, 2, 5];
 
 export interface PromotionEvent {
@@ -19,6 +19,7 @@ export interface PromotionEvent {
   task: string;
   turns: number;
   call?: string;
+  asks?: (position: string) => { label: string; reaction: string };
   stop?: Stop;
 }
 
@@ -135,16 +136,93 @@ const events: Partial<Record<CastKey, PromotionEvent>> = {
   },
 };
 
+const { rook, tam: called, minn: worded }: Record<"rook" | "tam" | "minn", PromotionEvent> = {
+  rook: {
+    title: "The groove in the wall", place: yard, cast: [me, alf, ash], turns: 3,
+    task: "Rook has the ball. Three turns to score.",
+    asks: position => ({ label: "Make him a " + shortName(position) + ".", reaction: "I’ll tell him. He’ll say he doesn’t mind." }),
+    before: [
+      [alf, "Rook’s been at it every night since the foundry. He’s worn a groove in the wall.", { [ash]: "off", [alf]: "nod" }],
+      [me, "What’s he after?", { [ash]: "off" }],
+      [ash, "He says it’s up to you. He always says that.", { [ash]: "lean" }],
+      [ash, "He’d do for either, Coach. Which is it?", { [ash]: "nod" }],
+    ],
+    won: [
+      [ash, "He scored, and walked back like he’d posted a letter.", { [ash]: "hop" }],
+      [alf, "I’ve done the shirt. I did two, to be safe.", { [alf]: "nod" }],
+    ],
+    lost: [
+      [ash, "He missed it, and walked back like he’d posted a letter.", { [ash]: "nod" }],
+      [alf, "I’ve done the shirt. I did two, to be safe.", { [alf]: "nod" }],
+    ],
+  },
+  tam: {
+    title: "From the bench", place: yard, cast: [me, ash, tam], turns: 3,
+    task: "Tam has the ball. Three turns to score.",
+    before: [
+      [ash, "Every time I put her on the bench, she tells me what’s about to happen.", { [tam]: "off", [ash]: "lean" }],
+      [tam, "It’s only looking.", { [tam]: "nod" }],
+      [ash, "Catch it or throw it, kid? You’ve seen both from there.", { [ash]: "nod" }],
+      [tam, "Ask Coach.", { [tam]: "hop" }],
+      [ash, "Go on, then, Coach. Which end of it is she?", { [ash]: "lean" }, undefined, [
+        { label: "She’s on the end of it.", reaction: "Catcher. Good. I can stop shouting ‘mind out’.", tone: "nod" },
+        { label: "She starts it.", reaction: "Thrower. Good. She’s been giving me directions all year.", tone: "hop" },
+      ]],
+    ],
+    won: [
+      [tam, "That’s what it looked like from the bench!", { [tam]: "hop" }],
+      [ash, "What did the bench look like from there?", { [ash]: "lean" }],
+      [tam, "Small.", { [tam]: "nod" }],
+    ],
+    lost: [
+      [tam, "It looked easier from the bench.", { [tam]: "sink" }],
+      [ash, "Everything does. You’re still not going back on it.", { [ash]: "nod" }],
+    ],
+  },
+  minn: {
+    title: "A word on the shirt", place: changingRoom, cast: [me, alf, minn], turns: 3,
+    task: "Minn has the ball. Three turns to score.",
+    before: [
+      [minn, "I’d like a word on my shirt.", { [alf]: "off", [minn]: "lean" }],
+      [me, "Which word?", { [alf]: "off" }],
+      [minn, "Blitzer. I’ve been practising on the doorstep. The milkman’s stopped calling.", { [alf]: "off", [minn]: "nod" }],
+      [alf, "It’s sewn. I did it in the winter. I was waiting for her to ask.", { [alf]: "nod" }],
+      [minn, "I was waiting to be asked.", { [minn]: "startle" }],
+    ],
+    won: [
+      [minn, "Straight through the middle. I didn’t say excuse me.", { [minn]: "hop" }],
+      [me, "Did you want to?"],
+      [minn, "A bit.", { [minn]: "nod" }],
+    ],
+    lost: [
+      [minn, "I said excuse me. That’s where it went wrong.", { [minn]: "sink" }],
+      [alf, "The word stays on. It’s double stitched.", { [alf]: "nod" }],
+    ],
+  },
+};
+
+function shortName(position: string) {
+  return position.split(" ").at(-1) ?? position;
+}
+
+const allEvents: Partial<Record<CastKey, PromotionEvent>> = { ...events, rook, tam: called, minn: worded };
+
 export function promotionEvent(cast: CastKey) {
-  return events[cast];
+  return allEvents[cast];
 }
 
 function scene(title: string, words: Scene["words"]): Scene {
   return { title, words, task: "", answers: [] };
 }
 
-export function beforeScene({ title, place, cast, before }: PromotionEvent): Scene {
-  return scene(title, exchange(place, cast, ...before));
+function asking([speaker, text, poses = {}]: Line, replies: Cue["answers"]): Line {
+  return [speaker, text, poses, undefined, replies];
+}
+
+export function beforeScene({ title, place, cast, before, asks }: PromotionEvent, positions: readonly string[] = []): Scene {
+  const last = before.at(-1);
+  const lines = asks && last ? [...before.slice(0, -1), asking(last, positions.map(position => asks(position)))] : before;
+  return scene(title, exchange(place, cast, ...lines));
 }
 
 export function afterScene(event: PromotionEvent, outcome: "won" | "lost", { club }: Pick<ActTwo, "club">): Scene {

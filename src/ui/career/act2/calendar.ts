@@ -1,3 +1,4 @@
+import { booking, passed, up } from "./actThreeFinal";
 import { crush, firstHome } from "./actThreeOpening";
 import { basinFinal, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
 import type { Scene } from "../story";
@@ -25,7 +26,7 @@ type Step = { id: string; title: string; skip?: (two: ActTwo) => boolean } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" | "ending" | "soon" }
+  | { kind: "week" | "auction" | "ending" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -62,7 +63,7 @@ function round(fixture: LeagueFixture): Step[] {
   ];
 }
 
-const { steps, foundry: lane, flats, inkWorks, eliminator } = promotionRound;
+const { steps, foundry: lane, flats, inkWorks, eliminator, final: promotion } = promotionRound;
 
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
@@ -95,7 +96,12 @@ export const calendar: readonly Step[] = [
   { id: "3:count", kind: "scene", title: "The count", scene: count },
   { id: "3:week:5", kind: "week", title: "Week 5" },
   { id: "3:eliminator", kind: "fixture", title: fixtureTitle(eliminator), fixture: eliminator, skip: qualified },
-  { id: "3:soon-final", kind: "soon", title: "The promotion final" },
+  { id: "3:passed", kind: "scene", title: "The wall", scene: passed },
+  { id: "3:week:6", kind: "week", title: "Week 6" },
+  { id: "3:booking", kind: "scene", title: "One more booking", scene: booking },
+  { id: "3:final", kind: "fixture", title: fixtureTitle(promotion), fixture: promotion },
+  told("3:up", up),
+  { id: "act-three-over", kind: "ending", title: "Promoted" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];
