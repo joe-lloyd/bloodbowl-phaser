@@ -3,6 +3,8 @@ import { quirkEffects, rent, seizure } from "./ledger";
 import { entered, everyNth, holders, line, quirkLine, total } from "./quirks";
 import { advance } from "./script";
 
+const lastWeek = "5:week:4";
+
 function takings(two: ActTwo): LedgerLine[] {
   const { job, gambler } = quirkEffects;
   const bets = everyNth(two, gambler.every) ? holders(two, "gambler") : [];
@@ -23,7 +25,9 @@ export function rentDue(two: ActTwo) {
 }
 
 export function weekEnds(two: ActTwo) {
-  return advance({ ...entered(two, takings(two)), days: [] });
+  const { taken, ...rest } = two;
+  const settled = two.at === lastWeek || taken === undefined ? rest : { ...rest, taken };
+  return advance({ ...entered(settled, takings(two)), days: [] });
 }
 
 export function rentDay(two: ActTwo) {

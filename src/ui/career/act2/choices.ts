@@ -6,6 +6,7 @@ import { inspector } from "./actThreeOpening";
 import { debt, kitArrives, post } from "./partThree";
 import { offered, settleOffer, stays } from "./offers";
 import { theName } from "./lastSunday";
+import { teamSheet } from "./seventhName";
 import { ferry } from "./visitors";
 import { answerScene, nobodyToAsk, offerScene } from "./offerScenes";
 
@@ -33,5 +34,5 @@ function offer(to: "brass" | "recruit"): Choice {
 }
 
 export const choices: Record<ChoiceKey, Choice> = {
-  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives, inspector, ferry, name: theName,
+  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives, inspector, ferry, name: theName, sheet: teamSheet,
 };

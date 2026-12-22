@@ -3,6 +3,7 @@ import type { ActTwo } from "../../../boundary/careerActTwo";
 import { pointsFor, standings } from "./league";
 import { chits } from "./cup";
 import { chitsForSave, promotionPoints } from "./ledger";
+import { seasonPoints } from "./seasonPoints";
 import { points } from "./secondGate";
 
 const columns = [["played", "P", "Played"], ["won", "W", "Won"], ["drawn", "D", "Drawn"], ["lost", "L", "Lost"], ["points", "Pts", "Points"]] as const;
@@ -32,6 +33,16 @@ export function ReturnTable({ two }: { two: ActTwo }) {
   return <table className="a2-table" aria-label="Next season">
     <thead><tr><th scope="col">Next season</th><th scope="col">Score</th><th scope="col">Home and away</th></tr></thead>
     <tbody>{(two.fixtures ?? []).map(({ opponent, us, them }) => <tr key={opponent}><th scope="row">{opponent}</th><td>{us} – {them}</td><td>Signed</td></tr>)}</tbody>
+  </table>;
+}
+
+export function SeasonResults({ two }: { two: ActTwo }) {
+  return <table className="a2-table" aria-label="Season">
+    <thead><tr><th scope="col">Season {two.seasons ?? 1}</th><th scope="col">Score</th><th scope="col">Pts</th></tr></thead>
+    <tbody>
+      {(two.fixtures ?? []).map(({ opponent, us, them, home }) => <tr key={opponent + String(home)}><th scope="row">{opponent} {home ? "at home" : "away"}</th><td>{us} – {them}</td><td>{pointsFor(us, them)}</td></tr>)}
+      <tr data-ours="true"><th scope="row">Points</th><td /><td>{seasonPoints(two)}</td></tr>
+    </tbody>
   </table>;
 }
 

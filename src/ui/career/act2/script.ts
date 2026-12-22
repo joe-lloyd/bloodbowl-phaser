@@ -51,6 +51,7 @@ export function comingFixture(two: ActTwo) {
 const numerals = { 2: "II", 3: "III", 4: "IV", 5: "V" };
 
 export function stepTitle(two: ActTwo) {
+  if (two.act === 6) return "Season " + String(two.seasons ?? 1) + " · " + (nextStep(placed(two))?.title ?? "Over");
   return "Act " + numerals[two.act ?? 2] + " · " + (nextStep(placed(two))?.title ?? "To be continued");
 }
 

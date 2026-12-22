@@ -1,0 +1,54 @@
+import { existsSync } from "node:fs";
+import { expect, it } from "vitest";
+import { storedCareer, type Career } from "../../src/boundary/career";
+import { RosterName } from "../../src/types/Team";
+import { beginSeason } from "../../src/ui/career/act2/acts";
+import { dayLimit } from "../../src/ui/career/act2/errands";
+import { shieldFinal } from "../../src/ui/career/act2/league";
+import { weekEnds } from "../../src/ui/career/act2/rentDay";
+import { applyFixture } from "../../src/ui/career/act2/result";
+import { nextStep, stepTitle } from "../../src/ui/career/act2/script";
+import { fullTime, seventhName, spring, teamSheet } from "../../src/ui/career/act2/seventhName";
+import { opponentTeam } from "../../src/ui/career/act2/teams";
+import { expression } from "../../src/ui/career/hero";
+import { me, personName } from "../../src/ui/career/story";
+import { drawn, lines, score, spell } from "../utils/actFiveClub";
+import { stepTitles } from "../utils/stepTitles";
+
+const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.HUMAN, results: [] };
+
+it("runs from the seventh name to the last page", () => {
+  expect(stepTitles(spell("5:seventh"), 7)).toEqual(["The seventh name", "Week 4", "The last team sheet", "The final · Lamplighters at the Basin", "Full time", "The spring trial", "The last page"]);
+});
+
+it("charges the last week for what is still out, and has it all back by the final", () => {
+  const last = spell("5:week:4", { fixtures: [drawn, drawn, drawn] });
+  expect([dayLimit(last), dayLimit({ ...last, taken: [] }), weekEnds(last).taken]).toEqual([1, 3, undefined]);
+});
+
+it("takes a full gate at the final", () => {
+  expect(lines(applyFixture(spell("5:final", { taken: [] }), shieldFinal, score(1, 0)))).toEqual([["Winnings", 7], ["Gate", 14], ["Home win", 0]]);
+});
+
+it("makes Venn play in a side of seven with no stars", () => {
+  const side = opponentTeam(shieldFinal, spell("5:final"));
+  expect(side.players.map(player => player.playerName).filter(name => ["Sid Noon", "Coach Venn"].includes(name))).toEqual(["Sid Noon", "Coach Venn"]);
+  expect([side.players.length, side.players.filter(player => player.playerKind === "star").length, side.players.at(-1)?.positionName, side.players.at(-1)?.skills]).toEqual([7, 0, "Human Lineman", []]);
+});
+
+it("plays season after season once the story is over", () => {
+  const first = beginSeason(spell("act-five-over", { fixtures: [{ opponent: "Lamplighters", us: 2, them: 1, home: true }] }));
+  const second = beginSeason({ ...first, at: "6:over", fixtures: [{ opponent: "Riveters", us: 3, them: 0, home: true }] });
+  expect([first, second].map(two => [stepTitle(two), two.fixtures, two.annals?.five?.fixtures[0]?.opponent])).toEqual([["Season 1 · Week 1", [], "Lamplighters"], ["Season 2 · Week 1", [], "Lamplighters"]]);
+  expect(nextStep({ ...second, at: "6:fixture:8" })?.title).toBe("Fixture 8 · Lamplighters at home");
+  expect(storedCareer.parse({ ...run, actTwo: second }).actTwo).toEqual(second);
+});
+
+it("has a name and a portrait for everybody at the end", () => {
+  const club = spell("5:seventh", { flags: { brass: "left" } });
+  const words = [seventhName(club), teamSheet.ask(club, run), fullTime, spring].flatMap(scene => scene.words);
+  const actors = [...new Set(words.map(({ speaker }) => speaker))].filter(actor => actor !== me).sort((a, b) => a - b);
+  expect(actors.map(actor => personName(actor))).toEqual(["Coach Venn", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man", "Minn", "Ash",
+    "Tallow", "Tam", "Ida Venn", "Mercy Scrip", "Bess Nail", "Sid Noon", "Coach Venn"]);
+  expect(actors.filter(actor => !existsSync("public" + expression(actor).src))).toEqual([]);
+});
