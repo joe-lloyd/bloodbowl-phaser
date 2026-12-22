@@ -22,7 +22,8 @@ import { comingFixture, nextStep, onMatchday, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, swapShift, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentFree } from "./acts";
-import { rentDay, weekEnds } from "./rentDay";
+import { rentDay, wagesShort, weekEnds } from "./rentDay";
+import { ShortWages } from "./Wages";
 import { WeekPlan } from "./Week";
 import { rentScene, swapScene, visitScene } from "./weekScenes";
 import { sulking } from "./offers";
@@ -235,6 +236,14 @@ function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "ch
     finish={() => { done(); checkpoint({ ...run, actTwo: settled.next }); }} />;
 }
 
+function billDue(two: ActTwo) {
+  return !rentFree(two) || wagesShort(two);
+}
+
+function WeekBill(props: Pick<Props, "run" | "two" | "checkpoint"> & { done: () => void }) {
+  return rentFree(props.two) ? <ShortWages {...props} /> : <RentDay {...props} />;
+}
+
 function kicksOff(two: ActTwo, midMatch: boolean) {
   return onMatchday(two) && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
 }
@@ -255,13 +264,13 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const [paying, pay] = useState(false);
   const [visiting, call] = useState<Call>();
   if (visiting) return <CallTalk {...props} visiting={visiting} done={() => { call(undefined); }} />;
-  if (paying) return <RentDay {...props} done={() => { pay(false); }} />;
+  if (paying) return <WeekBill {...props} done={() => { pay(false); }} />;
   const scene = playing && stepTalk(props);
   if (scene) return scene;
   const step = nextStep(two);
   if (step?.kind === "ending") return <ActRecord {...props} />;
   const due = duePromotion(two, midMatch);
-  const endWeek = () => { if (rentFree(two)) props.checkpoint({ ...run, actTwo: weekEnds(two) }); else pay(true); };
+  const endWeek = () => { if (billDue(two)) pay(true); else props.checkpoint({ ...run, actTwo: weekEnds(two) }); };
   const next = step?.kind === "week" ? endWeek : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }} swap={swapped => { call({ swapped }); }}
     play={kicksOff(two, midMatch) ? () => { kickOff({}); } : next} />;

@@ -6,6 +6,10 @@ export function nightShift({ club }: Pick<ActTwo, "club">) {
   return club.filter(player => player.nights);
 }
 
+export function swappable(two: Pick<ActTwo, "act" | "club">) {
+  return two.act === 6 ? [] : nightShift(two);
+}
+
 export function payroll({ club }: Pick<ActTwo, "club">) {
   return club.filter(player => player.cast !== "ash");
 }
@@ -22,9 +26,17 @@ export function backToDays(two: ActTwo, id: string) {
   return { ...two, club: two.club.map(player => player.id === id ? onShift(player, false) : player) };
 }
 
+export function wageOf({ act }: Pick<ActTwo, "act">) {
+  return act === 6 ? wage.season : wage.crown;
+}
+
+export function wageBill(two: ActTwo) {
+  return payroll(two).length * wageOf(two);
+}
+
 export function payWages(two: ActTwo, ids: readonly string[]): ActTwo {
   const paid = payroll(two).filter(player => ids.includes(player.id));
-  const bill = paid.length * wage;
+  const bill = paid.length * wageOf(two);
   if (bill > two.crowns) return two;
   const unpaid = new Set(payroll(two).filter(player => !paid.includes(player)));
   return entered(rostered(two, player => unpaid.has(player)), [line("Wages · " + String(paid.length) + (paid.length === 1 ? " player" : " players"), { crowns: -bill })]);

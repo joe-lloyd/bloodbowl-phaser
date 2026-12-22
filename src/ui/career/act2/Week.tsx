@@ -7,7 +7,7 @@ import { hosting, trainSpp, treatFee, workPay } from "./ledger";
 import { rentDue } from "./rentDay";
 import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
-import { nightShift } from "./rota";
+import { swappable, wageBill } from "./rota";
 import { shirtLabel } from "./shirtLabel";
 import { boardCards } from "./signing";
 
@@ -42,7 +42,7 @@ function PlayerErrand({ options, verb, act }: PlayerErrandProps) {
 }
 
 function shiftOptions(two: ActTwo) {
-  return nightShift(two).map(player => ({ id: player.id, label: shirtLabel(player) }));
+  return swappable(two).map(player => ({ id: player.id, label: shirtLabel(player) }));
 }
 
 function VisitErrand({ swap, ...props }: Pick<Props, "run" | "two" | "visit" | "swap">) {
@@ -148,6 +148,7 @@ export function WeekPlan(props: Props) {
         <b>{day}</b><span>{(days[i] && errandLabel(two, days[i])) ?? (i === days.length ? "Today" : "Free")}</span>
       </li>)}
       {!rentFree(two) && <li data-rent><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
+      {two.act === 6 && <li data-rent><b>Wages</b><span>{wageBill(two)} crowns</span></li>}
     </ol>
     <ShortWeek two={two} />
     {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}

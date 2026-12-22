@@ -37,14 +37,16 @@ it("shows the bids from the Basin until Lock Day", () => {
   expect(["basin", "week:2", "one-more", "lock-day", "walter"].map(at => auctionAhead(club({ at })))).toEqual([false, true, true, true, false]);
 });
 
-it("keeps the club as it was at the start of weeks four and seven, and goes back to either", () => {
-  const fourth = advance(club({ at: "halfway", crowns: 11 }));
+it("keeps the club as it was at the start of weeks one, four and seven, and goes back to any of them", () => {
+  const first = advance(club({ at: "landlord", crowns: 20 }));
+  const fourth = advance({ ...first, at: "halfway", crowns: 11 });
   const seventh = advance({ ...fourth, at: "one-more", crowns: 22 });
   const beaten = actTwoSchema.parse({ ...seventh, at: "lock-day", crowns: 3, days: [] });
-  expect(waysBack(beaten).map(step => step.title)).toEqual(["Week 7", "Week 4"]);
+  expect(waysBack(beaten).map(step => step.title)).toEqual(["Week 7", "Week 4", "Week 1"]);
   const again = goBack(beaten, "week:4");
-  expect([nextStep(again)?.title, again.crowns, waysBack(again).length]).toEqual(["Week 4", 11, 2]);
+  expect([nextStep(again)?.title, again.crowns, waysBack(again).length]).toEqual(["Week 4", 11, 3]);
   expect([nextStep(goBack(beaten, "week:7"))?.title, goBack(beaten, "week:7").crowns]).toEqual(["Week 7", 22]);
+  expect([nextStep(goBack(beaten, "week:1"))?.title, goBack(beaten, "week:1").crowns]).toEqual(["Week 1", 20]);
   expect(waysBack(club())).toEqual([]);
 });
 
