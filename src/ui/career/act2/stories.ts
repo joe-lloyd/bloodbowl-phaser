@@ -1,0 +1,16 @@
+import type { Career } from "../../../boundary/career";
+import type { ActTwo } from "../../../boundary/careerActTwo";
+import type { Drive } from "../drives";
+import type { Scene } from "../story";
+import { basin } from "./basin";
+import type { StoryKey } from "./calendar";
+import { trial } from "./trialDrive";
+
+export interface StoryDrive {
+  before: (two: ActTwo) => Scene;
+  after: (two: ActTwo, outcome: "won" | "lost") => Scene;
+  drive: (run: Career, two: ActTwo, call: number) => Drive & { task: string };
+  settle: (two: ActTwo) => ActTwo;
+}
+
+export const stories: Record<StoryKey, StoryDrive> = { trial, basin };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
@@ -19,8 +19,7 @@ import { fixtureTeam, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
 import { PromotionDrive } from "./Promotion";
 import type { Promotion } from "./promotions";
-import { TrialDrive } from "./SpringTrial";
-import type { TrialCall } from "./trial";
+import { StoryPlay, type StoryCall } from "./Story";
 
 const difficulty = "standard";
 const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
@@ -28,7 +27,7 @@ const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
 export interface ActTwoOuting {
   tryout?: string;
   promotion?: Promotion;
-  trial?: TrialCall;
+  story?: StoryCall;
 }
 
 interface Props {
@@ -87,11 +86,12 @@ function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch({ tryout, promotion, trial, two, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
-  const props = { ...rest, two: placed(two) };
+export function ActTwoMatch({ tryout, promotion, story, two: saved, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
+  const two = useMemo(() => placed(saved), [saved]);
+  const props = { ...rest, two };
   if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
   if (promotion) return <PromotionDrive {...props} promotion={promotion} />;
-  if (trial) return <TrialDrive {...props} call={trial} />;
-  const step = nextStep(props.two);
+  if (story) return <StoryPlay {...props} {...story} />;
+  const step = nextStep(two);
   return step?.kind === "fixture" ? <LeagueMatch {...props} fixture={step.fixture} /> : null;
 }

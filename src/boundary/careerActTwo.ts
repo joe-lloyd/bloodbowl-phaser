@@ -25,6 +25,7 @@ const clubPlayer = z.object({
   out: count,
   revealed: z.boolean().optional(),
   tie: z.string().min(1).max(80).optional(),
+  starts: z.array(z.boolean()).max(3).optional(),
 });
 
 const departure = z.object({
@@ -44,6 +45,7 @@ const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
 export const actTwoSchema = z.object({
   step: count,
+  at: label.optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
   deck: z.object({ order: cards, board: cards.max(11), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),

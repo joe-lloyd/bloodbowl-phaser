@@ -1,9 +1,10 @@
 import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerActTwo";
 import { InjuryType, PlayerStatus, type Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
-import { absence, following, gate, purse, quirkEffects, touchdownBonus } from "./ledger";
+import { absence, following, gate, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
 import { entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
+import { walksOut } from "./offers";
 
 type Casualty = "none" | "badly-hurt" | "miss-next-game" | "serious" | "dead";
 
@@ -12,6 +13,7 @@ interface PlayerOutcome {
   spp: number;
   casualty: Casualty;
   touchdowns: number;
+  played?: boolean;
 }
 
 interface FixtureOutcome {
@@ -45,7 +47,7 @@ export function outcomeOf(team: Team, score: Record<string, number>, conceding?:
     us,
     them,
     players: team.players.map(player => ({
-      number: player.number, spp: player.spp, casualty: casualtyOf(player), touchdowns: player.careerStats?.touchdowns ?? 0,
+      number: player.number, spp: player.spp, casualty: casualtyOf(player), touchdowns: player.careerStats?.touchdowns ?? 0, played: (player.careerStats?.matches ?? 0) > 0,
     })),
   };
 }
@@ -89,6 +91,25 @@ function crowdLines(two: ActTwo, home: boolean, report: (player: ClubPlayer) => 
   ];
 }
 
+function remembered({ starts = [] }: ClubPlayer, { players }: FixtureOutcome, played = false): Pick<ClubPlayer, "starts"> {
+  if (players.every(player => !player.played)) return {};
+  return { starts: [...starts, played].slice(-startsKept) };
+}
+
+interface Losses {
+  dead: ClubPlayer[];
+  walkers: ClubPlayer[];
+  fixture: number;
+}
+
+function departures(two: ActTwo, { dead, walkers, fixture }: Losses): Pick<ActTwo, "lost" | "deck"> {
+  const gone = (cause: "dead" | "left") => ({ name, number }: ClubPlayer) => ({ name, number, cause, fixture });
+  return {
+    lost: [...two.lost, ...dead.map(gone("dead")), ...walkers.map(gone("left"))],
+    deck: { ...two.deck, gone: [...two.deck.gone, ...[...dead, ...walkers].flatMap(player => player.recruit ?? [])] },
+  };
+}
+
 export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: FixtureOutcome): ActTwo {
   const played = new Map(outcome.players.map(p => [p.number, p]));
   const report = (player: ClubPlayer) => player.out === 0 ? played.get(player.number) : undefined;
@@ -96,17 +117,18 @@ export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: Fixtu
   const dead = two.club.filter(player => killed(player));
   const survivors = two.club.filter(player => !killed(player));
   const stitched = (player: ClubPlayer) => survivors.some(other => other !== player && has(other, "stitcher"));
-  const club = survivors.map(player => {
+  const squad = survivors.map(player => {
     const after = report(player);
-    return after ? { ...player, spp: after.spp, out: laidUp(player, after.casualty, stitched(player)) } : rested(player);
+    return after ? { ...player, spp: after.spp, out: laidUp(player, after.casualty, stitched(player)), ...remembered(player, outcome, after.played) } : rested(player);
   });
+  const walkers = squad.filter(player => player.out === 0 && walksOut(player));
   const { seized: _returned, ...rest } = two;
-  const lines = [...results(outcome, { home: fixture.home, supporters: two.supporters, deaths: dead.length }), ...crowdLines(two, fixture.home, report)];
+  const lines = [...results(outcome, { home: fixture.home, supporters: two.supporters, deaths: dead.length }), ...crowdLines(two, fixture.home, report),
+    ...walkers.map(player => line(player.name + " left · Wanted to play", gloryLost))];
   return entered({
     ...rest,
-    club,
-    lost: [...two.lost, ...dead.map(({ name, number }) => ({ name, number, cause: "dead" as const, fixture: fixture.round }))],
-    deck: { ...two.deck, gone: [...two.deck.gone, ...dead.flatMap(player => player.recruit ?? [])] },
+    ...departures(two, { dead, walkers, fixture: fixture.round }),
+    club: squad.filter(player => !walkers.includes(player)),
     fixtures: [...(two.fixtures ?? []), { opponent: fixture.club.name, us: outcome.us, them: outcome.them, home: fixture.home }],
     lines: [],
   }, lines);

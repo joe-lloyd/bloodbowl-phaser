@@ -2,11 +2,12 @@ import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { ClubTalk } from "./ClubTalk";
 import type { ActTwoOuting } from "./LeagueMatch";
+import { OfferTalk } from "./Offer";
 import { PromotionCall } from "./Promotion";
 import { duePromotion } from "./promotions";
 import { advance, nextStep } from "./script";
-import { TrialTalk } from "./SpringTrial";
 import { alfsList } from "./standIns";
+import { StoryTalk } from "./Story";
 
 interface Props {
   run: Career;
@@ -19,8 +20,9 @@ export function stepTalk({ run, two, checkpoint, kickOff }: Props) {
   const due = duePromotion(two);
   if (due) return <PromotionCall run={run} two={two} cast={due} start={promotion => { kickOff({ promotion }); }} />;
   const step = nextStep(two);
-  if (step?.kind === "trial") return <TrialTalk run={run} two={two} start={trial => { kickOff({ trial }); }} />;
-  if (step?.kind === "scene") return <ClubTalk run={run} two={two} scene={step.scene} finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
+  if (step?.kind === "drive") return <StoryTalk run={run} two={two} story={step.story} start={story => { kickOff({ story }); }} />;
+  if (step?.kind === "offer") return <OfferTalk run={run} two={two} to={step.to} checkpoint={checkpoint} />;
+  if (step?.kind === "scene") return <ClubTalk run={run} two={two} scene={step.scene} finish={() => { checkpoint({ ...run, actTwo: advance(step.then?.(two) ?? two) }); }} />;
   if (step?.kind === "fixture") return <ClubTalk run={run} two={two} scene={alfsList(two)} finishLabel="To the pitch" finish={() => { kickOff({}); }} />;
   return null;
 }

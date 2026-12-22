@@ -4,12 +4,15 @@ import type { ActTwo } from "../../src/boundary/careerActTwo";
 import { ballOf } from "../../src/game/rules/balls";
 import { RosterName } from "../../src/types/Team";
 import { beginActTwo } from "../../src/ui/career/act2";
+import { basin } from "../../src/ui/career/act2/basin";
+import { offered } from "../../src/ui/career/act2/offers";
+import { answerScene, nobodyToAsk, offerScene } from "../../src/ui/career/act2/offerScenes";
 import { visitors } from "../../src/ui/career/act2/errands";
 import { portraits } from "../../src/ui/career/act2/portraits";
 import { afterScene, beforeScene, promotionEvent } from "../../src/ui/career/act2/promotionScenes";
-import { advance, nextStep, placed } from "../../src/ui/career/act2/script";
+import { advance, nextStep, placed, stepTitle } from "../../src/ui/career/act2/script";
 import { afterTrial, beforeTrial, signTam } from "../../src/ui/career/act2/trial";
-import { trialDrive } from "../../src/ui/career/act2/trialDrive";
+import { trial } from "../../src/ui/career/act2/trialDrive";
 import { understudied } from "../../src/ui/career/act2/understudy";
 import { rentScene, visitScene } from "../../src/ui/career/act2/weekScenes";
 import { personName, type Scene } from "../../src/ui/career/story";
@@ -35,39 +38,49 @@ function script(two: ActTwo) {
   return Array.from({ length: 40 }, (_, step) => nextStep({ ...two, step })).filter(step => step !== undefined);
 }
 
+function offers(two: ActTwo): Scene[] {
+  const asked = (["brass", "recruit"] as const).flatMap(to => offered(two, to) ?? []);
+  return [nobodyToAsk, ...asked.flatMap(player => [offerScene(player), answerScene(player, true), answerScene(player, false)])];
+}
+
 function scenes(two: ActTwo): Scene[] {
   const promoted = two.club.flatMap(player => player.cast ? promotionEvent(player.cast) ?? [] : []);
   return [
     ...script(two).flatMap(step => step.kind === "scene" ? step.scene : []),
     beforeTrial(two), ...outcomes.map(outcome => afterTrial(two, outcome)),
     ...promoted.flatMap(event => [beforeScene(event), ...outcomes.map(outcome => afterScene(event, outcome, two))]),
+    basin.before(two), ...outcomes.map(outcome => basin.after(two, outcome)), ...offers(two),
     ...visitors(two).map(by => visitScene(by, "Sable Orrin", "Cobb Tarn")),
     ...[1, 2, 3, 4, 5, 6, 7].flatMap(week => [rentScene(week, true), rentScene(week, false)]),
   ].map(scene => understudied(scene, two));
 }
 
 it("opens Act II with the trial, the letter and Tallow before the first week and fixture", () => {
-  expect(script(begun().two).slice(0, 7).map(step => [step.kind, step.title])).toEqual([
-    ["scene", "The morning after"], ["trial", "The spring trial"], ["scene", "The letter"], ["scene", "The rent book"],
-    ["week", "Week 1"], ["fixture", "Fixture 1 · Ink Eaters at home"], ["scene", "Wash day"],
+  expect(script(begun().two).slice(0, 10).map(step => [step.kind, step.title])).toEqual([
+    ["scene", "The morning after"], ["drive", "The spring trial"], ["scene", "The letter"], ["scene", "The rent book"],
+    ["week", "Week 1"], ["scene", "Ida’s shirts"], ["fixture", "Fixture 1 · Ink Eaters at home"],
+    ["drive", "The Basin"], ["week", "Week 2"], ["fixture", "Fixture 2 · Salt Witches away on the beach"],
   ]);
 });
 
 it("puts Tam on the ball or beside Ash, then signs her in shirt nine whoever scores", () => {
   const { run, two } = begun();
-  const shirts = (["tam", "captain"] as const).map(call => trialDrive(run, two, call)).map(drive =>
+  const shirts = [0, 1].map(call => trial.drive(run, two, call)).map(drive =>
     [drive.teams[0].players.map(p => p.playerName), drive.teams[0].players.findIndex(p => ballOf(drive.opening.state, p) !== undefined)]);
   expect(shirts).toEqual([[["Tam", "Ash", "Brass"], 0], [["Ash", "Brass", "Tam"], 0]]);
   expect(outcomes.map(outcome => afterTrial(two, outcome).words.at(-2)?.text)).toEqual(["Nine!", "Nine!"]);
   const after = advance(signTam({ ...two, step: 1 }));
   expect(after.club.at(-1)).toMatchObject({ name: "Tam", number: 9, position: "Human Lineman", cast: "tam", promoted: false });
-  expect([after.flags.tam, nextStep(after)?.title, placed(after)]).toEqual(["signed", "The letter", after]);
+  expect([after.flags.tam, nextStep(after)?.title, placed(after) === after]).toEqual(["signed", "The letter", true]);
 });
 
 it("keeps a club saved before there was a trial at its own week or fixture, and gives it Tam", () => {
   const { two } = begun();
   const fixtures = [{ opponent: "Ink Eaters", us: 1, them: 0, home: true }];
   expect(placed({ ...two, step: 1 }).club).toHaveLength(7);
+  const steps = ["Fixture 1 · Ink Eaters at home", "The Basin", "Week 2", "Fixture 2 · Salt Witches away on the beach", "A sure thing"];
+  const unnamed = [{ ...signTam(two), step: 5 }, ...[6, 7, 8, 9].map(step => ({ ...signTam(two), step, fixtures }))];
+  expect(unnamed.map(save => stepTitle(save))).toEqual(steps.map(title => "Act II · " + title));
   const saves = [{ ...two, step: 2 }, { ...two, step: 3, rentPaid: 10 }, { ...two, step: 5, fixtures }, { ...two, step: 6, rentPaid: 20, fixtures }];
   expect(saves.map(save => placed(save)).map(club => [nextStep(club)?.title, club.club.at(-1)?.name, placed(club) === club])).toEqual([
     ["Week 1", "Tam", true], ["Fixture 1 · Ink Eaters at home", "Tam", true],
@@ -87,7 +100,7 @@ it.each<Founder[][]>([[["Nell", "Minn"]], [["Ash"]], [["Pip", "Brass", "Wick"]]]
     expect(new Set(beat.cast).size).toBe(beat.cast.length);
     for (const name of dead) expect(beat.text).not.toContain(name);
   }
-  expect(trialDrive(run, two, "captain").teams[0].players).toHaveLength(3);
+  expect(trial.drive(run, two, 1).teams[0].players).toHaveLength(3);
 });
 
 function speakers(two: ActTwo) {

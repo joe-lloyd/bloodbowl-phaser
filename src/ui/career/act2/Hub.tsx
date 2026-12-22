@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo, ClubPlayer, Voucher } from "../../../boundary/careerActTwo";
 import { expression } from "../hero";
@@ -23,6 +23,7 @@ import { Ledger } from "./LedgerLines";
 import { rentDay } from "./rentDay";
 import { WeekPlan } from "./Week";
 import { rentScene, visitScene } from "./weekScenes";
+import { sulking } from "./offers";
 import { weekNumber } from "./quirks";
 import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
@@ -63,7 +64,7 @@ function ShirtRow({ number, player, open }: Shirt & { open: Open }) {
   return <li>
     <Face player={player} />
     {opens ? <button className="a2-open" onClick={() => { open(player); }}>{name}</button> : name}
-    <span>{[player.position, ...player.skills].join(" · ")}{player.out > 0 && " · Out " + String(player.out)}</span>
+    <span>{[player.position, ...player.skills].join(" · ")}{player.out > 0 && " · Out " + String(player.out)}{sulking(player) && " · Wants a start"}</span>
     <Progress player={player} />
   </li>;
 }
@@ -98,7 +99,7 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
   return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
 }
 
-const built = new Set(["scene", "trial", "fixture", "week"]);
+const built = new Set(["scene", "drive", "offer", "fixture", "week"]);
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const open = useActTwoGate();
@@ -190,7 +191,7 @@ function kicksOff(two: ActTwo, midMatch: boolean) {
 }
 
 export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
-  const two = placed(saved);
+  const two = useMemo(() => placed(saved), [saved]);
   const props = { ...rest, two };
   const { run, kickOff } = props;
   const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);

@@ -1,12 +1,25 @@
 import { exchange, me, type Scene } from "../story";
 import { rent } from "./ledger";
-import { alf, ref, tallow } from "./portraits";
+import { alf, portraits, ref, tallow } from "./portraits";
 
 const [penny, changingRoom] = [1, 5];
+const { ash } = portraits;
 
 function scene(title: string, words: Scene["words"]): Scene {
   return { title, words, task: "", answers: [] };
 }
+
+export const morningAfter: Scene = {
+  title: "The morning after", task: "", answers: [],
+  words: exchange(penny, [me, ash, alf],
+    [alf, "Number one goes up over the bar. Nobody wears it again.", { [ash]: "off", [alf]: "nod" }],
+    [me, "Six years to get that shirt. One morning to lose it to a nail.", { [ash]: "off", [me]: "sink" }],
+    [ash, "You left your coat on the bar last night. The Penny nearly raffled it.", { [ash]: "lean" }],
+    [me, "Are the names still in the lining?"],
+    [ash, "Every one. Spring trials start tomorrow. Half the ward wants a shirt.", { [ash]: "fired" }],
+    [alf, "Then I’ll want more nails.", { [alf]: "nod" }],
+  ),
+};
 
 export const letter = scene("The letter", exchange(changingRoom, [me, ref, alf],
   [ref, "Good morning. I’m the league’s clerk now. They’ve given me a desk. I check it for sacks.", { [alf]: "off", [ref]: "nod" }],

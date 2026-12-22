@@ -11,8 +11,8 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { RosterName } from "../../src/types/Team";
 
 const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.HUMAN, results: [] };
-const beforeFixture = 5;
-const beforeScene = 2;
+const beforeFixture = "fixture:1";
+const beforeScene = "letter";
 
 const rosters = {
   ash: RosterName.ORC, brass: RosterName.HUMAN, pip: RosterName.GOBLIN, wick: RosterName.SKAVEN, minn: RosterName.SKAVEN,
@@ -28,8 +28,8 @@ function castMember(cast: keyof typeof rosters, extra: Partial<ClubPlayer> = {})
 const cobb: ClubPlayer = { id: "recruit:docker", name: "Cobb", number: 11, roster: RosterName.HUMAN, position: "Human Lineman",
   recruit: "docker", spp: 14, advancements: 0, skills: ["Stand Firm"], promoted: false, out: 0 };
 
-function club(players: ClubPlayer[], flags: ActTwo["flags"] = {}, step = beforeFixture): ActTwo {
-  return { step, club: players, lost: [], deck: { order: [], board: [], gone: [], kin: {} },
+function club(players: ClubPlayer[], flags: ActTwo["flags"] = {}, at = beforeFixture): ActTwo {
+  return { step: 0, at, club: players, lost: [], deck: { order: [], board: [], gone: [], kin: {} },
     crowns: 30, rentPaid: 0, supporters: 30, flags };
 }
 

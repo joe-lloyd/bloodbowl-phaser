@@ -4,9 +4,7 @@ import { recruit } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
 import { portraits } from "./portraits";
 
-export const trialTitle = "The spring trial";
 export const trialTurns = 3;
-export type TrialCall = "tam" | "captain";
 const trialGround = 0;
 const { ash, tam: rookie } = portraits;
 
@@ -27,7 +25,7 @@ export function signTam(two: ActTwo): ActTwo {
 }
 
 function scene(...lines: Line[]): Scene {
-  return { title: trialTitle, words: exchange(trialGround, [me, ash, rookie], ...lines), task: "", answers: [] };
+  return { title: "The spring trial", words: exchange(trialGround, [me, ash, rookie], ...lines), task: "", answers: [] };
 }
 
 export function beforeTrial(two: ActTwo): Scene {
