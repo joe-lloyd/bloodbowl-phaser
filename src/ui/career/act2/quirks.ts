@@ -20,8 +20,12 @@ export function spooked(two: Pick<ActTwo, "fixtures">, player: Pick<ClubPlayer, 
   return has(player, "omens") && everyNth(two, quirkEffects.omens.every);
 }
 
+export function onDays({ out, nights }: Pick<ClubPlayer, "out" | "nights">) {
+  return out === 0 && !nights;
+}
+
 export function available(two: Pick<ActTwo, "club" | "fixtures">) {
-  return two.club.filter(player => player.out === 0 && !spooked(two, player));
+  return two.club.filter(player => onDays(player) && !spooked(two, player));
 }
 
 export function known(player: Holder, quirk: Quirk) {

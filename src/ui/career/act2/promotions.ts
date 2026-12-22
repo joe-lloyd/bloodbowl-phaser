@@ -3,6 +3,7 @@ import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { PositionKeyWord, TraitKeyWord } from "../../../types/Player";
 import { recruit } from "../squad";
 import { promotionBar } from "./ledger";
+import { onDays } from "./quirks";
 import { nextStep } from "./script";
 
 export type CastKey = NonNullable<ClubPlayer["cast"]>;
@@ -55,7 +56,7 @@ function waitingOn(two: ActTwo, rule: Rule) {
 
 function ready(two: ActTwo, player: ClubPlayer) {
   const rule = player.cast && promotions[player.cast];
-  if (!rule || player.promoted || player.out > 0 || player.spp < promotionBar) return false;
+  if (!rule || player.promoted || !onDays(player) || player.spp < promotionBar) return false;
   return rule.act <= (two.act ?? 2) && becomes(player).length > 0 && !waitingOn(two, rule);
 }
 

@@ -183,17 +183,18 @@ export type Drive = ReturnType<typeof prepareDrive> & { stop?: Stop; task?: stri
 
 const offTheRecord = -1;
 
-const practiceWeather = { stadium: "Nice", street: "Normal", [sewerVenue]: "No More Disgusting Than Usual" } as const;
+const practiceWeather = { stadium: "Nice", street: "Normal", [sewerVenue]: "No More Disgusting Than Usual", [streetVenue]: "A Normal Day" } as const;
 
 interface Scrimmage {
   turns: number;
   ground: keyof typeof practiceWeather;
+  weather?: Weather;
 }
 
-export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue }: Scrimmage): Drive {
+export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue, weather = practiceWeather[venue] }: Scrimmage): Drive {
   const [gameType, attack, defence] = avenues[venue];
   const play: Play = {
-    gameType, venue, weather: practiceWeather[venue], turns, carrier: 1,
+    gameType, venue, weather, turns, carrier: 1,
     home: attack.slice(0, teams[0].players.length), away: defence.slice(0, teams[1].players.length),
   };
   const setup = { team1Placements: place(play.home, play.carrier), team2Placements: place(play.away, -play.carrier) };

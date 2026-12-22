@@ -1,6 +1,8 @@
 import { booking, passed, up } from "./actThreeFinal";
+import { otherSide, spareKey } from "./actFourOpening";
+import { sameSeat } from "./washHouse";
 import { crush, firstHome } from "./actThreeOpening";
-import { basinFinal, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
+import { basinFinal, firstDivision, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
 import type { Scene } from "../story";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { entered, line } from "./quirks";
@@ -12,7 +14,7 @@ import { bakery } from "./partTwo";
 import { count, gateHung, hangTheGate, qualified, winger } from "./secondGate";
 import { landing } from "./visitors";
 
-export type StoryKey = "trial" | "basin" | "foundry" | "towpath";
+export type StoryKey = "trial" | "basin" | "foundry" | "towpath" | "yard";
 export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry";
 
 interface Told {
@@ -26,7 +28,7 @@ type Step = { id: string; title: string; skip?: (two: ActTwo) => boolean } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" | "ending" }
+  | { kind: "week" | "auction" | "wages" | "ending" | "soon" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -65,6 +67,8 @@ function round(fixture: LeagueFixture): Step[] {
 
 const { steps, foundry: lane, flats, inkWorks, eliminator, final: promotion } = promotionRound;
 
+const { kilnMen, crown: crownGame, riveters: rain } = firstDivision;
+
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
   { id: "trial", kind: "drive", title: "The spring trial", story: "trial" },
@@ -102,6 +106,18 @@ export const calendar: readonly Step[] = [
   { id: "3:final", kind: "fixture", title: fixtureTitle(promotion), fixture: promotion },
   told("3:up", up),
   { id: "act-three-over", kind: "ending", title: "Promoted" },
+  told("4:key", spareKey),
+  { id: "4:week:1", kind: "week", title: "Week 1" },
+  { id: "4:fixture:1", kind: "fixture", title: fixtureTitle(kilnMen), fixture: kilnMen },
+  told("4:book", otherSide),
+  { id: "4:wages", kind: "wages", title: "Friday" },
+  { id: "4:yard", kind: "drive", title: "The wash-house yard", story: "yard" },
+  { id: "4:week:2", kind: "week", title: "Week 2" },
+  { id: "4:fixture:2", kind: "fixture", title: fixtureTitle(crownGame), fixture: crownGame },
+  { id: "4:seat", kind: "scene", title: "The same seat", scene: sameSeat },
+  { id: "4:week:3", kind: "week", title: "Week 3" },
+  { id: "4:fixture:3", kind: "fixture", title: fixtureTitle(rain), fixture: rain },
+  { id: "4:soon", kind: "soon", title: "Four home sides" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

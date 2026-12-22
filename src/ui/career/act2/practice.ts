@@ -4,6 +4,7 @@ import { createPlayer } from "../../../types/Player";
 import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { scrimmage } from "../drives";
 import { entry, recruit } from "../squad";
+import { onDays } from "./quirks";
 import { clubTeam } from "./teams";
 
 interface Side {
@@ -34,21 +35,34 @@ function byCaptain(a: ClubPlayer, b: ClubPlayer) {
 type Cast = ClubPlayer["cast"];
 
 export function pair(club: ActTwo["club"], firsts: readonly Cast[], seconds: readonly Cast[]) {
-  const fit = club.filter(player => player.out === 0);
+  const fit = club.filter(player => onDays(player));
   const pick = (keys: readonly Cast[], from: ClubPlayer[]) => keys.map(cast => from.find(player => player.cast === cast)).find(player => player !== undefined) ?? from[0];
   const first = pick(firsts, fit) ?? entry(club, 0);
   return [first, pick(seconds, fit.filter(player => player !== first)) ?? first] as const;
 }
+
+const locals = ["Mrs Dray", "Dray", "Young Dray", "Mrs Oakum"].map((name, i): ClubPlayer => ({
+  id: "local:" + String(i), name, number: 13 + i, roster: R.HUMAN, position: recruit(R.HUMAN).positionName, spp: 0, advancements: 0, skills: [], promoted: false, out: 0,
+}));
+
+export function turnout(two: ActTwo): ActTwo {
+  const here = two.club.filter(player => onDays(player));
+  const spare = locals.filter(({ number }) => here.every(player => player.number !== number));
+  return { ...two, club: [...here, ...spare.slice(0, Math.max(0, locals.length - here.length))] };
+}
+
+type Practice = Parameters<typeof scrimmage>[2];
 
 interface Session {
   lead: ClubPlayer;
   turns: number;
   mates?: number;
   rivals?: Team;
-  ground?: "stadium" | "street" | "gutter-sewer";
+  ground?: Practice["ground"];
+  weather?: Practice["weather"];
 }
 
-export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium" }: Session) {
-  const others = two.club.filter(p => p.out === 0 && p.id !== lead.id).sort(byCaptain).slice(0, mates);
-  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], { turns, ground });
+export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium", weather }: Session) {
+  const others = two.club.filter(p => onDays(p) && p.id !== lead.id).sort(byCaptain).slice(0, mates);
+  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], { turns, ground, ...(weather && { weather }) });
 }

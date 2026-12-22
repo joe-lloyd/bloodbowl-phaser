@@ -1,5 +1,6 @@
 import type { ActTwo, LedgerLine } from "../../../boundary/careerActTwo";
 import { bids } from "./bids";
+import { gateTaken } from "./ledger";
 import { auctionAhead } from "./script";
 
 function signed(amount: number, unit: string) {
@@ -18,7 +19,7 @@ function LockDayBids({ two }: { two: ActTwo }) {
 export function Ledger({ two }: { two: ActTwo }) {
   const lines = two.lines ?? [];
   return <>
-    <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
+    <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span>{two.act === 4 && <s>Gate {gateTaken(two.supporters)}</s>}</p>
     {auctionAhead(two) && <LockDayBids two={two} />}
     {lines.length > 0 && <ul className="a2-lines" aria-label="Ledger">
       {lines.map((entry, i) => <li key={String(i) + entry.text}><span>{entry.text}</span><b>{change(entry)}</b></li>)}

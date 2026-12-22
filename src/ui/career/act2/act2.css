@@ -3,6 +3,7 @@
 .cw .a2-hub>p { margin:0 }
 .a2-hub>a { text-align:center }
 .cw .a2-ledger { display:flex; gap:1.5em; margin:0; color:#ffe1a3; font-weight:700 }
+.a2-ledger s { color:#ff9f8f; font-weight:400 }
 .a2-squad { display:grid; gap:.1em; margin:0; padding:0; list-style:none }
 .a2-squad li {
   display:grid; grid-template-columns:2.85em minmax(0,1fr) auto; grid-template-rows:auto auto;

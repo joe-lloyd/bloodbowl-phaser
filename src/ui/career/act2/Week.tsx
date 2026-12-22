@@ -8,6 +8,8 @@ import { holders, known } from "./quirks";
 import { rentDue } from "./rentDay";
 import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
+import { nightShift } from "./rota";
+import { shirtLabel } from "./shirtLabel";
 import { boardCards } from "./signing";
 
 const counted = ["No days", "One day", "Two days"];
@@ -25,10 +27,6 @@ function Chips({ label, options, value, pick }: { label: string; options: readon
   </div>;
 }
 
-function shirtLabel(player: ClubPlayer) {
-  return "#" + String(player.number) + " " + player.name + (player.out > 0 ? " · Out " + String(player.out) : "");
-}
-
 interface PlayerErrandProps {
   options: readonly ClubPlayer[];
   verb: (player: ClubPlayer) => string;
@@ -44,7 +42,26 @@ function PlayerErrand({ options, verb, act }: PlayerErrandProps) {
   </>;
 }
 
-function VisitErrand({ run, two, visit }: Pick<Props, "run" | "two" | "visit">) {
+function shiftOptions(two: ActTwo) {
+  return nightShift(two).map(player => ({ id: player.id, label: shirtLabel(player) }));
+}
+
+function VisitErrand({ swap, ...props }: Pick<Props, "run" | "two" | "visit" | "swap">) {
+  const shift = shiftOptions(props.two);
+  const [place, go] = useState<string | undefined>(shift.length > 0 ? "len" : "ward");
+  const [id, pick] = useState<string>();
+  const friends = visitors(props.two).length > 0 && props.two.deck.board.length > 0;
+  if (shift.length === 0) return <AskAround {...props} />;
+  return <>
+    {friends && <Chips label="Visit" options={[{ id: "len", label: "The foreman" }, { id: "ward", label: "A friend" }]} value={place} pick={go} />}
+    {place === "ward" ? <AskAround {...props} /> : <>
+      <Chips label="On nights" options={shift} value={id} pick={pick} />
+      <button className="cw-primary" disabled={id === undefined} onClick={() => { if (id !== undefined) swap(id); }}>{id === undefined ? "Choose who to swap back" : "Swap back to days · " + (props.two.freeSwap ? "free" : "1 day")}</button>
+    </>}
+  </>;
+}
+
+function AskAround({ run, two, visit }: Pick<Props, "run" | "two" | "visit">) {
   const people = visitors(two);
   const [by, ask] = useState<Voucher | undefined>(people[0]);
   const [card, choose] = useState<string>();
@@ -113,6 +130,7 @@ interface Props {
   two: ActTwo;
   checkpoint: (next: Career) => void;
   visit: (by: Voucher, card: string) => void;
+  swap: (id: string) => void;
   toBoard: () => void;
 }
 

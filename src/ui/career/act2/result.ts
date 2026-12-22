@@ -1,7 +1,7 @@
 import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerActTwo";
 import { InjuryType, PlayerStatus, type Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
-import { absence, building, following, gate, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
+import { absence, building, following, gateTaken, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
 import { available, entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
 import { walksOut } from "./offers";
@@ -66,7 +66,7 @@ function results(outcome: FixtureOutcome, { home, supporters, deaths, roof }: { 
   const cheer = { won: home ? following.homeWin : 0, drawn: following.draw, lost: 0 };
   return [
     line("Winnings", { crowns: purse[result] + outcome.us * touchdownBonus }),
-    line("Gate", { crowns: home ? gate.base + roof + Math.floor(supporters / gate.supportersPerCrown) : 0 }),
+    line("Gate", { crowns: home ? roof + gateTaken(supporters) : 0 }),
     line(cheers[result], { supporters: cheer[result] }),
     line("Deaths", { supporters: deaths * following.death }),
   ];
