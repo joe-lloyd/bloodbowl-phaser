@@ -137,7 +137,7 @@ export const kitArrives: Choice = {
     [kit, "He said I could come home when I stop embarrassing him. I brought the cake so it wasn’t wasted.", { [alf]: "off", [kit]: "quiet" }],
     [alf, "The ward won’t like it, Coach. It’s the name.", { [alf]: "lean" }],
     [kit, "I can’t do much about the name. " + (owed(run) ? "But I still owe you for that touchdown." : "I know you don’t owe me anything."), { [kit]: "nod" }, undefined, [
-      { label: "Shirt ten’s clean. Come in.", reaction: "Ten! I’ve only ever been two.", tone: "hop", mood: "fired" },
+      { label: "Shirt ten’s clean. Come in.", reaction: "Ten! Dad bought me the last one. Nobody’s ever just given me one.", tone: "hop", mood: "fired" },
       { label: "Go home, Kit.", reaction: "Right. Yes. Would you like the cake anyway?", tone: "sink", mood: "quiet" },
     ]],
   )),
