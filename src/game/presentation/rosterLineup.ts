@@ -1,7 +1,7 @@
 import { COMPUTER_TEAM_CATALOGUE } from "../../data/computerTeamCatalogue";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { SECRET_POSITION_MODELS } from "../../data/secretLeague/secretRosters";
-import { PositionKeyWord, type PlayerTemplate } from "../../types/Player";
+import { PositionKeyWord, type PlayerAppearance, type PlayerTemplate } from "../../types/Player";
 import type { RosterName, TeamColors } from "../../types/Team";
 import manifest from "./spriteManifest.json";
 
@@ -60,6 +60,7 @@ const POSITIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = ma
 
 export interface RosterLineupArt {
   readonly models: readonly string[];
+  readonly appearances?: readonly (PlayerAppearance | undefined)[];
   readonly colors: TeamColors;
 }
 
