@@ -49,5 +49,7 @@ export const inspector: Choice = {
       { label: "On the stand.", reaction: "Then they’ll be dry while they wait for the stretcher. I’ll be back about the path.", tone: "lean" },
     ]],
   )),
-  settle: (two: ActTwo, pick) => ({ ...two, flags: { ...two.flags, crew: pick === 0 ? "towpath" : "stand" } }),
+  settle: (two: ActTwo, pick) => pick === 0
+    ? { ...two, flags: { ...two.flags, crew: "towpath" }, ground: { towpath: 1 } }
+    : { ...two, flags: { ...two.flags, crew: "stand" }, ground: { towpath: 0, roof: "begun" } },
 };

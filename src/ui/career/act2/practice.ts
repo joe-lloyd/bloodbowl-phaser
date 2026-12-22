@@ -36,9 +36,10 @@ interface Session {
   turns: number;
   mates?: number;
   rivals?: Team;
+  ground?: "stadium" | "street";
 }
 
-export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars() }: Session) {
+export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium" }: Session) {
   const others = two.club.filter(p => p.out === 0 && p.id !== lead.id).sort(byCaptain).slice(0, mates);
-  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], turns);
+  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], { turns, ground });
 }

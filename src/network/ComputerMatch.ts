@@ -29,6 +29,7 @@ import { createComputerCoach, computerOwnsDecision } from "./computerCoach";
 import { type OnlineMatch } from "./OnlineMatch";
 import { possessive } from "../game/managers/TurnManager";
 import { fixturePaysWinnings } from "../game/rules/winnings";
+import type { Weather } from "../game/rules/weather";
 import type { GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
 import { startingFormat } from "../game/variants/startingFormat";
@@ -78,6 +79,8 @@ export interface ComputerMatchOptions {
 
   startingScore?: Readonly<Record<string, number>>;
 
+  forecast?: Weather;
+
   resume?: Pick<RestoredMatchSave, "save" | "state">;
 
   autosave?: { difficulty: string; slot?: MatchSaveRepository; keepsFullTime?: boolean };
@@ -121,7 +124,9 @@ function computerMatchState(options: ComputerMatchOptions): GameState {
 
 function openingState(options: ComputerMatchOptions): GameState {
   const state = computerMatchState(options);
-  if (!options.resume) Object.assign(state.score, options.startingScore);
+  if (options.resume) return state;
+  Object.assign(state.score, options.startingScore);
+  if (options.forecast) state.forecast = options.forecast;
   return state;
 }
 

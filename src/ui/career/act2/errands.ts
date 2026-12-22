@@ -2,7 +2,8 @@ import type { Career } from "../../../boundary/career";
 import { vouchers, type ActTwo, type ClubPlayer, type Errand, type LedgerLine, type Voucher } from "../../../boundary/careerActTwo";
 import type { Card } from "./deck";
 import { quirkEffects, trainSpp, treatFee, weekDays, workPay } from "./ledger";
-import { entered, everyNth, has, holders, line } from "./quirks";
+import { built, invoice, works, type Job } from "./ground";
+import { entered, everyNth, has, holders, line, weekNumber } from "./quirks";
 import { canSign, reveal, sign } from "./signing";
 import { nextStep } from "./script";
 
@@ -12,7 +13,13 @@ export function inWeek(two: ActTwo) {
 
 export function dayLimit(two: ActTwo) {
   const { homesick } = quirkEffects;
-  return everyNth(two, homesick.every) && holders(two, "homesick").length > 0 ? homesick.days : weekDays;
+  const away = everyNth(two, homesick.every) && holders(two, "homesick").length > 0;
+  return weekDays - Number(away) - Number(travelDay(two));
+}
+
+export function travelDay(two: ActTwo) {
+  if (two.act !== 3) return false;
+  return (two.flags.ferry === "fish" && weekNumber(two) === 3) || (two.flags.ferry === "walk" && weekNumber(two) === 4);
 }
 
 export function daysLeft(two: ActTwo) {
@@ -35,6 +42,10 @@ export function visitors(two: ActTwo) {
   return vouchers.filter(by => two.club.some(player => player.cast === by));
 }
 
+export function affordable(two: ActTwo) {
+  return works(two).filter(work => work.crowns <= two.crowns);
+}
+
 const refusals: Record<Errand, (two: ActTwo) => string> = {
   Train: two => trainees(two).length > 0 ? "" : "Nobody fit to train.",
   Treat: two => {
@@ -48,6 +59,7 @@ const refusals: Record<Errand, (two: ActTwo) => string> = {
     return two.deck.board.length > 0 ? "" : "Nothing on the board.";
   },
   Scout: two => (two.days ?? []).includes("Scout") ? "Already scouted." : "",
+  Build: two => affordable(two).length > 0 ? "" : "Nothing to build.",
 };
 
 export function closed(two: ActTwo, errand: Errand) {
@@ -74,8 +86,16 @@ export function train(two: ActTwo, id: string): ActTwo {
 export function treat(two: ActTwo, id: string): ActTwo {
   const patient = injured(two).find(player => player.id === id);
   if (closed(two, "Treat") || !patient) return two;
-  const healed = improve(two, player => ({ out: player === patient ? player.out - 1 : player.out }));
+  const [second] = two.ground?.treatment ? injured(two).filter(player => player !== patient).sort((a, b) => b.out - a.out) : [];
+  const healed = improve(two, player => ({ out: player === patient || player === second ? player.out - 1 : player.out }));
   return spend(healed, "Treat", [line("Treated " + patient.name, { crowns: -treatFee })]);
+}
+
+export function build(two: ActTwo, job: Job): ActTwo {
+  const chosen = affordable(two).find(({ id }) => id === job);
+  if (closed(two, "Build") || !chosen || !two.ground) return two;
+  const next = { ...two, ground: built(two.ground, job) };
+  return chosen.days === 0 ? entered(next, [invoice(chosen)]) : spend(next, "Build", [invoice(chosen)]);
 }
 
 export function work(two: ActTwo): ActTwo {

@@ -101,6 +101,19 @@ export class DiceController {
     return total;
   }
 
+  public settle2D6(reason: string, total: number): number {
+    const rolls = [Math.ceil(total / 2), Math.floor(total / 2)];
+    this.emitDiceRoll({
+      rollType: reason,
+      diceType: "2d6",
+      value: rolls,
+      total,
+      description: `${reason}: ${rolls.join(" + ")} = ${String(total)}`,
+      resultState: "none",
+    });
+    return total;
+  }
+
   public rollLowerOf2D6(reason: string, teamId?: string): number {
     const rolls = this.rng.rollMultipleDice(2, 6);
     const lower = Math.min(...rolls);

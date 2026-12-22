@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Career } from "../../../boundary/career";
 import { errands, type ActTwo, type ClubPlayer, type Errand, type Voucher } from "../../../boundary/careerActTwo";
-import { closed, dayLimit, injured, openBoard, scout, train, trainees, treat, visitors, work } from "./errands";
+import { affordable, build, closed, dayLimit, injured, openBoard, scout, train, trainees, travelDay, treat, visitors, work } from "./errands";
+import type { Job } from "./ground";
 import { trainSpp, treatFee, workPay } from "./ledger";
 import { holders, known } from "./quirks";
 import { rentDue } from "./rentDay";
@@ -57,6 +58,17 @@ function VisitErrand({ run, two, visit }: Pick<Props, "run" | "two" | "visit">) 
   </>;
 }
 
+function BuildErrand({ two, build: start }: { two: ActTwo; build: (job: Job) => void }) {
+  const [id, pick] = useState<string>();
+  const jobs = affordable(two);
+  const chosen = jobs.find(job => job.id === id);
+  const time = chosen && (chosen.days > 0 ? "1 day" : "no day");
+  return <>
+    <Chips label="The Basin" options={jobs.map(({ id: job, label, crowns }) => ({ id: job, label: label + (crowns > 0 ? " · " + String(crowns) + " crowns" : "") }))} value={id} pick={pick} />
+    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) start(chosen.id); }}>{time ? "Build · " + time : "Choose what to build"}</button>
+  </>;
+}
+
 const plain = {
   Work: { act: work, label: "Work · +" + String(workPay) + " crowns · 1 day" },
   Board: { act: openBoard, label: "Open the board · 1 day" },
@@ -75,6 +87,7 @@ function ErrandForm({ errand, save, ...props }: FormProps) {
   if (errand === "Treat") return <PlayerErrand options={injured(two)} act={id => { save(treat(two, id)); }}
     verb={player => "Treat " + player.name + " · " + String(treatFee) + " crowns · 1 day"} />;
   if (errand === "Visit") return <VisitErrand {...props} />;
+  if (errand === "Build") return <BuildErrand two={two} build={job => { save(build(two, job)); }} />;
   const { act, label } = plain[errand];
   return <button className="cw-primary" onClick={() => {
     save(act(two));
@@ -82,10 +95,14 @@ function ErrandForm({ errand, save, ...props }: FormProps) {
   }}>{label}</button>;
 }
 
-function Homesick({ two }: { two: ActTwo }) {
-  if (dayLimit(two) === dayNames.length) return null;
+function ShortWeek({ two }: { two: ActTwo }) {
+  const limit = dayLimit(two);
+  if (limit === dayNames.length) return null;
   const named = holders(two, "homesick").find(player => known(player, "homesick"));
-  return <p>Two days this week. {named ? named.name + " has gone home for one." : "Somebody has gone home for one."}</p>;
+  const homesick = named ? named.name + " has gone home for one." : "Somebody has gone home for one.";
+  const travel = two.flags.ferry === "fish" ? "Dot’s fish took one." : "The road back took one.";
+  const lost = Number(travelDay(two)) + limit;
+  return <p>{limit === 1 ? "One day" : "Two days"} this week. {[travelDay(two) && travel, lost < dayNames.length && homesick].filter(Boolean).join(" ")}</p>;
 }
 
 interface Props {
@@ -112,7 +129,7 @@ export function WeekPlan(props: Props) {
       </li>)}
       {!rentFree(two) && <li data-rent><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
     </ol>
-    <Homesick two={two} />
+    <ShortWeek two={two} />
     {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}
       options={errands.filter(e => !closed(two, e)).map(e => ({ id: e, label: e }))} />}
     {errand && !closed(two, errand) && <ErrandForm {...props} errand={errand} save={save} />}

@@ -36,12 +36,13 @@ it("ends a week without rent, and still pays a second job", () => {
 
 it("runs the opening from the queue to the inspector", () => {
   let two = beginActThree(run, champions());
-  const titles = Array.from({ length: 6 }, () => {
+  const titles = Array.from({ length: 13 }, () => {
     const title = nextStep(two)?.title;
     two = advance(two);
     return title;
   });
-  expect(titles).toEqual(["The queue", "Week 1", "Fixture 1 · Gatekeepers at home", "Halfway down", "The inspector", "Visitors"]);
+  expect(titles).toEqual(["The queue", "Week 1", "Fixture 1 · Gatekeepers at home", "Halfway down", "The inspector",
+    "Week 2", "Foundry lane", "Fixture 2 · Riveters away in the street", "The last ferry", "Week 3", "Fixture 3 · Salt Witches away on the beach", "The old landing", "The second gate"]);
   expect([0, 1].map(pick => choices.inspector.settle(two, pick, run).flags.crew)).toEqual(["towpath", "stand"]);
 });
 

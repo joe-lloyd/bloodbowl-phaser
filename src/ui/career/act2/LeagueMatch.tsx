@@ -43,6 +43,7 @@ function kickOff({ run, two, fixture }: Pick<Props, "run" | "two" | "fixture">) 
   const teams = [fixtureTeam(run, two, fixture.club), opponentTeam(fixture, two)] as const;
   return {
     teams, gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
+    ...(fixture.weather && { forecast: fixture.weather }),
     startingScore: { [teams[1].id]: goalsGiven(two, fixture) },
   };
 }

@@ -1,5 +1,6 @@
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
+import type { Weather } from "../../../game/rules/weather";
 import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { leaguePoints } from "./ledger";
@@ -18,6 +19,7 @@ export interface LeagueFixture {
   club: LeagueClub;
   home: boolean;
   ground: Ground;
+  weather?: Weather;
 }
 
 export const lamplighters: LeagueClub = { name: "Lamplighters", roster: R.HUMAN, template: "human-reroll-mix-roster", edge: 1 };
@@ -41,7 +43,9 @@ export const leagueFixtures: readonly LeagueFixture[] = [
 export const basinFinal: LeagueFixture = { round: 8, club: lamplighters, home: true, ground: "stadium" };
 
 export const promotionRound = {
-  steps: { round: 1, club: gatekeepers, home: true, ground: "stadium" },
+  steps: { round: 1, club: gatekeepers, home: true, ground: "stadium", weather: "Nice" },
+  foundry: { round: 2, club: riveters, home: false, ground: "street", weather: "Rain" },
+  flats: { round: 3, club: saltWitches, home: false, ground: "beach", weather: "Very Sunny" },
 } as const satisfies Record<string, LeagueFixture>;
 
 const grounds: Record<Ground, string> = { stadium: "", beach: " on the beach", street: " in the street" };

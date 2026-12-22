@@ -3,6 +3,7 @@ import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Drive } from "../drives";
 import type { Scene } from "../story";
 import { basin } from "./basin";
+import { foundry } from "./foundry";
 import type { StoryKey } from "./calendar";
 import { trial } from "./trialDrive";
 
@@ -13,4 +14,4 @@ export interface StoryDrive {
   settle: (two: ActTwo) => ActTwo;
 }
 
-export const stories: Record<StoryKey, StoryDrive> = { trial, basin };
+export const stories: Record<StoryKey, StoryDrive> = { trial, basin, foundry };

@@ -5,6 +5,7 @@ import { setActiveOnlineMatch } from "../../src/network/OnlineMatch";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
 import { leagueFixtures } from "../../src/ui/career/act2/league";
@@ -58,5 +59,17 @@ it("starts a match at the score it is given, with the coin still to toss", () =>
   const service = ServiceContainer.getInstance().gameService;
   expect(service.getState().score).toEqual({ [teams[0].id]: 0, [teams[1].id]: 1 });
   expect(service.canCoinFlip()).toBe(true);
+  match.close();
+});
+
+it("rolls the weather it forecast at the start, and nothing after that", async () => {
+  const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[1]), two)] as const;
+  const match = createComputerMatch({ eventBus: new EventBus(), teams, humanTeamId: teams[0].id, pace: 0, gameType: "beach-bowl", venue: "beach", forecast: "Very Sunny" });
+  const rolls: { rollType: string; value: unknown }[] = [];
+  ServiceContainer.getInstance().eventBus.on(GameEventNames.DiceRoll, ({ rollType, value }) => { rolls.push({ rollType, value }); });
+  await confirmComputerPregame(match);
+  const state = ServiceContainer.getInstance().gameService.getState();
+  expect([state.weather, state.forecast]).toEqual(["Very Sunny", undefined]);
+  expect(rolls.filter(roll => roll.rollType === "Weather")).toEqual([{ rollType: "Weather", value: [2, 1] }]);
   match.close();
 });
