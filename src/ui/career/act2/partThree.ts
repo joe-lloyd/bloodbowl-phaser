@@ -18,7 +18,7 @@ function scene(title: string, words: Scene["words"]): Scene {
 }
 
 export function underTheLamps({ lost }: ActTwo) {
-  const poached = lost.filter(player => player.cause === "poached").map(player => player.name);
+  const poached = lost.filter(({ cause, player }) => cause === "poached" && player !== undefined).map(({ name }) => name);
   const taken: Line[] = poached.length === 0 ? [] : [[venn, "You’ll know " + together.format(poached) + ". The colours suit.", { [walter]: "off", [venn]: "nod" }]];
   return scene("Under the lamps", exchange(pitch, [venn, walter, me],
     [venn, "The Lamplighters! I’ve bought them. They were going cheap, on account of the gas.", { [walter]: "off", [venn]: "lean" }],

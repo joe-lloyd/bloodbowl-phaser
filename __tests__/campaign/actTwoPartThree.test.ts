@@ -62,6 +62,8 @@ it("puts a poached player in the Lamplighters with their skills, and nowhere els
   expect(lamplighters?.players.at(-1)?.skills.map(skill => skill.type)).toContain("Block");
   expect(riveters?.players.map(p => p.playerName)).not.toContain("Brass");
   expect(underTheLamps(two).words.map(beat => beat.text)).toContain("You’ll know Brass. The colours suit.");
+  const unkept = underTheLamps({ ...two, lost: [{ name: "Brass", number: 2, cause: "poached", fixture: 2 }] });
+  expect(unkept.words.map(beat => beat.text).join(" ")).not.toContain("Brass");
 });
 
 it("keeps a Superstitious player out every third week, with a stand-in, and holds it against nobody", () => {
