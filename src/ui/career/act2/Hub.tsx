@@ -3,7 +3,7 @@ import type { Career } from "../../../boundary/career";
 import type { ActTwo, ClubPlayer, Voucher } from "../../../boundary/careerActTwo";
 import { expression } from "../hero";
 import { Backdrop } from "../Stage";
-import { Talk } from "../Ward";
+import { ClubTalk } from "./ClubTalk";
 import { WardIcon } from "../WardIcon";
 import { useHashTab } from "../../hooks/useHashTab";
 import { boardCards, memberCard, release } from "./signing";
@@ -14,6 +14,7 @@ import { matchInProgress } from "./matchSlot";
 import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { learn, skillOffer } from "./development";
+import { portraits } from "./portraits";
 import { PromotionCall } from "./Promotion";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
@@ -24,12 +25,13 @@ import { rentDay } from "./rentDay";
 import { WeekPlan } from "./Week";
 import { rentScene, visitScene } from "./weekScenes";
 import { weekNumber } from "./quirks";
+import { TrialTalk } from "./SpringTrial";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
-const faces: Partial<Record<NonNullable<ClubPlayer["cast"]>, number>> = { ash: 14, pip: 5, wick: 8, minn: 13, nell: 7 };
+const faces: Partial<Record<CastKey, number>> = portraits;
 
 function Face({ player }: { player: ClubPlayer }) {
   const actor = player.cast ? faces[player.cast] : undefined;
@@ -96,7 +98,7 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
   return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
 }
 
-const built = new Set(["scene", "fixture", "week"]);
+const built = new Set(["scene", "trial", "fixture", "week"]);
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const open = useActTwoGate();
@@ -173,22 +175,23 @@ interface Visit {
 function VisitTalk({ run, two, checkpoint, by, card, done }: Pick<Props, "run" | "two" | "checkpoint"> & Visit & { done: () => void }) {
   const view = boardCards(two, run.origin).find(c => c.card.id === card);
   const rival = view && grudgeAgainst(two, view.card);
-  return <Talk run={run} scene={visitScene(by, view?.name ?? "", rival?.name)} report="" finishLabel="Squad sheet"
+  return <ClubTalk run={run} two={two} scene={visitScene(by, view?.name ?? "", rival?.name)}
     finish={() => { done(); checkpoint({ ...run, actTwo: visit(two, by, card) }); }} />;
 }
 
 function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "checkpoint"> & { done: () => void }) {
   const [settled] = useState(() => rentDay(two));
-  return <Talk run={run} scene={rentScene(weekNumber(two), settled.paid)} report="" finishLabel="Squad sheet"
+  return <ClubTalk run={run} two={two} scene={rentScene(weekNumber(two), settled.paid)}
     finish={() => { done(); checkpoint({ ...run, actTwo: settled.next }); }} />;
 }
 
 function scripted({ run, two, checkpoint, kickOff, playing }: Omit<Props, "uid"> & { playing: boolean }) {
   const step = nextStep(two);
   const due = duePromotion(two);
-  if (playing && due) return <PromotionCall run={run} cast={due} start={promotion => { kickOff({ promotion }); }} />;
+  if (playing && due) return <PromotionCall run={run} two={two} cast={due} start={promotion => { kickOff({ promotion }); }} />;
+  if (playing && step?.kind === "trial") return <TrialTalk run={run} two={two} start={trial => { kickOff({ trial }); }} />;
   if (playing && step?.kind === "scene") {
-    return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
+    return <ClubTalk run={run} two={two} scene={step.scene}
       finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
   }
   return null;

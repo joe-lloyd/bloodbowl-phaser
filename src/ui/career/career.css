@@ -103,7 +103,8 @@
 .cw-stage[data-count="3"] [data-slot="right"] { --x:81% }
 .cw-stage[data-count="1"] .cw-actor:not([data-pose="off"]) { --x:50% }
 .cw-actor[data-flip="true"] img { transform:scaleX(-1) }
-.cw-actor:is([data-actor="5"],[data-actor="8"],[data-actor="11"],[data-actor="13"]) { --size:.88 }
+.cw-actor:is([data-actor="5"],[data-actor="8"],[data-actor="11"],[data-actor="13"],[data-actor="22"],[data-actor="23"]) { --size:.88 }
+.cw-actor[data-actor="21"] { --size:.8 }
 .cw-actor:is([data-actor="7"],[data-actor="10"]) { --size:1.03 }
 .cw-actor[data-speaking="true"] { filter:none }
 .cw-actor[data-facing="left"] { --tilt:-1.75deg }

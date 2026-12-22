@@ -11,7 +11,7 @@ import { perform } from "./performance";
 import { WardIcon } from "./WardIcon";
 import { Dialogue } from "./Dialogue";
 import { entry } from "./squad";
-import { me, people, type Scene } from "./story";
+import { me, personName, type Scene } from "./story";
 
 const themes = ["cathedral-end", "last-orders", "iron-drive", "low-tide-larceny", "low-tide-larceny", "hollow-moon", "tuskhold-march", "petal-slipstream"];
 
@@ -139,7 +139,7 @@ export function Stage(props: Props) {
   if (!scene.words[page]) return null;
   const { line, answered } = perform(scene.words, page, choices);
   const { speaker, text, place, alias } = line;
-  const name = alias ?? (speaker === me ? run.name : entry(people, speaker - 5));
+  const name = alias ?? (speaker === me ? run.name : personName(speaker));
   const slot = slotFor(speaker, line);
   const next = scene.words[page + 1];
   let label = "Next";

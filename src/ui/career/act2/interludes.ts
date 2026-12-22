@@ -1,6 +1,7 @@
 import { exchange, me, type Scene } from "../story";
+import { alf, portraits } from "./portraits";
 
-const [pip, nell, wick, alf, minn, ash] = [5, 7, 8, 12, 13, 14];
+const { pip, nell, wick, minn, ash } = portraits;
 const [penny, changingRoom, ward] = [1, 5, 6];
 
 type Words = Scene["words"];
@@ -10,12 +11,6 @@ function scene(title: string, words: Words): Scene {
 }
 
 export const interludes: readonly Scene[] = [
-  scene("The spring trial", exchange(ward, [me, ash, alf],
-    [ash, "Forty turned up for the trial. Thirty came for the soup.", { [alf]: "off", [ash]: "lean" }],
-    [me, "And the other ten?"],
-    [ash, "Still running laps. Nobody told them to stop.", { [ash]: "nod" }],
-    [alf, "League sheet’s pinned up. First fixture Saturday. The shirts are washed.", { [alf]: "nod" }],
-  )),
   scene("Wash day", exchange(changingRoom, [me, alf],
     [alf, "Seven shirts went out. Six came back with both sleeves."],
     [me, "And the seventh?"],
@@ -31,7 +26,7 @@ export const interludes: readonly Scene[] = [
     [ash, "That one’s for the Lamplighters.", { [ash]: "fired" }],
   )),
   scene("The walk back", exchange(penny, [me, wick, minn],
-    [wick, "Their end has gas lamps. Ours has Minn with a candle.", { [minn]: "off" }],
+    [wick, "Their end has gas lamps. Ours has one candle and whoever’s holding it.", { [minn]: "off" }],
     [minn, "And I’m not blowing it out for you.", { [minn]: "lean" }],
   )),
   scene("Studs", exchange(changingRoom, [me, alf],
