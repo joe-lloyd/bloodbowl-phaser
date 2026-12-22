@@ -96,3 +96,9 @@ it("plays every club once in seven rounds and scores the table 3-1-0", () => {
   expect(table.reduce((n, r) => n + r.won, 0)).toBe(table.reduce((n, r) => n + r.lost, 0));
   expect(table.find(r => r.club === "Low Ward Rags")).toMatchObject({ won: 3, drawn: 4, lost: 0, points: 13 });
 });
+
+it("keeps a career club apart from a league opponent with the same name", () => {
+  const table = standings({ name: "Renn", club: "Ink Eaters" }, { fixtures: [played] });
+  expect(table).toHaveLength(8);
+  expect(table.filter(r => r.club === "Ink Eaters").map(r => [r.ours, r.played, r.points])).toEqual([[true, 1, 3], [false, 1, 0]]);
+});
