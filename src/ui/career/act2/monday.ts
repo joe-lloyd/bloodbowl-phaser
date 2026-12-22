@@ -4,7 +4,7 @@ import { entry } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
 import { goodsNames } from "./goods";
 import { alf, bess, dot, ida, len, portraits, ref, turvey } from "./portraits";
-import { pair, practice, side } from "./practice";
+import { pair, practice, side, turnout } from "./practice";
 import { backToDays, nightShift } from "./rota";
 import type { StoryDrive } from "./stories";
 
@@ -17,7 +17,7 @@ function scene(title: string, words: Scene["words"]): Scene {
 
 function called(two: ActTwo) {
   const [first, second] = nightShift(two);
-  const [fit, other] = pair(two.club, ["ash"], ["tam", "wick", "minn", "pip"]);
+  const [fit, other] = pair(turnout(two).club, ["ash"], ["tam", "wick", "minn", "pip"]);
   return [first ?? fit, second ?? other] as const;
 }
 
@@ -44,7 +44,7 @@ export const monday: StoryDrive = {
   after: (_, outcome) => scene("Monday morning", exchange(basin, [me, len, ash], ...signedOff[outcome])),
   drive: (run, two, call) => {
     const { id } = entry(called(two), call);
-    const awake = backToDays(two, id);
+    const awake = turnout(backToDays(two, id));
     const lead = entry(awake.club.filter(player => player.id === id), 0);
     const rivals = side({ name: "Penny regulars", roster: R.HUMAN, players: ["Chalk", "Grit", "Flint"], colours: { primary: 0x5a_3b_24, secondary: 0xe8_d5_a8 } });
     return { ...practice(run, awake, { lead, turns: 3, rivals, rules: { weather: "Pouring Rain" } }), task: "Monday morning · " + lead.name + " has the ball. Three turns to score." };

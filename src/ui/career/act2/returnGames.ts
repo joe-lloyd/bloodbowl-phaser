@@ -2,7 +2,7 @@ import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
 import { dot, lug, moss, orra, portraits, ref, turvey } from "./portraits";
-import { pair, practice, side } from "./practice";
+import { pair, practice, side, turnout } from "./practice";
 import type { StoryDrive } from "./stories";
 
 const [basin, lane, docks] = [2, 6, 7];
@@ -18,8 +18,8 @@ const learned: Record<"won" | "lost", Line[]> = {
 };
 
 export const gulls: StoryDrive = {
-  before: ({ club }) => {
-    const [first, second] = pair(club, ["ash"], ["tam", "wick", "minn", "pip"]);
+  before: two => {
+    const [first, second] = pair(turnout(two).club, ["ash"], ["tam", "wick", "minn", "pip"]);
     return scene("Breakfast on the sand", exchange(docks, [me, dot, orra],
       [dot, "I’ve sold return tickets. Both ways. Nobody’s ever asked me for one before.", { [orra]: "off", [dot]: "hop" }],
       [orra, "Orra Fen. Salt Witches. We kick off at breakfast, so Mother’s home by tea.", { [orra]: "nod" }],
@@ -33,9 +33,9 @@ export const gulls: StoryDrive = {
   },
   after: (_, outcome) => scene("Breakfast on the sand", exchange(docks, [me, dot, orra], ...learned[outcome])),
   drive: (run, two, call) => {
-    const lead = entry(pair(two.club, ["ash"], ["tam", "wick", "minn", "pip"]), call);
+    const lead = entry(pair(turnout(two).club, ["ash"], ["tam", "wick", "minn", "pip"]), call);
     const rivals = side({ name: "Salt Witches", roster: R.AMAZON, players: ["Brine", "Kelp", "Wrack", "Shingle"], colours: { primary: 0x1f_6f_9c, secondary: 0xf1_ee_e4 } });
-    return { ...practice(run, two, { lead, turns: 3, mates: 3, rivals, ground: "beach", rules: { hazard: "seagulls" } }), task: "Breakfast on the sand · " + lead.name + " has the ball. Three turns to score. The gulls spoil passes." };
+    return { ...practice(run, turnout(two), { lead, turns: 3, mates: 3, rivals, ground: "beach", rules: { hazard: "seagulls" } }), task: "Breakfast on the sand · " + lead.name + " has the ball. Three turns to score. The gulls spoil passes." };
   },
   settle: two => two,
 };
