@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { origins, talents, type Career, type Result } from "../../boundary/career";
-import { RosterName } from "../../types/Team";
-import { findRosterName, getRosterByRosterName, getSecretRosterNames, getStandardRosterNames } from "../../data/RosterTemplates";
+import type { Career, Result } from "../../boundary/career";
+import { renn } from "./archetypes";
+import { Builder } from "./Builder";
 import { type Drive, prepareDrive } from "./drives";
-import { heroLook } from "./hero";
 import { Fixture } from "./Fixture";
-import { entry, recruit, squads } from "./squad";
+import { entry, squads } from "./squad";
 import { chapter, tally } from "./story";
 import { report } from "./debriefs";
 import { Backdrop, CareerSound, Stage } from "./Stage";
@@ -24,68 +23,6 @@ import { Ward } from "./Ward";
 import { fatal, spend, venues, recruitment } from "./week";
 import { ActTwoHub, ActTwoMatch, BeginActTwo, type ActTwoOuting } from "./act2";
 import "./career.css";
-
-const groups = new Map<string, readonly Career["crew"][]>();
-for (const name of getStandardRosterNames()) {
-  const league = getRosterByRosterName(name).leagues[0] ?? "Independent";
-  groups.set(league, [...(groups.get(league) ?? []), name]);
-}
-groups.set("Secret League", getSecretRosterNames());
-const initial: Career = {
-  origin: "Human", gender: "Male", talent: "Dodge", crew: RosterName.HUMAN,
-  name: "Renn", club: "Low Ward Rags", results: [],
-};
-
-function Builder({ start, uid }: { start: (run: Career) => void; uid: string | null }) {
-  const [custom] = useState(() => [1,2,3,4,5,6].some(i => readDirection(uid, i, "live")));
-  const [linear, select] = useState(false);
-  const [hero, setHero] = useState(initial);
-  const { crew, origin, talent, name, club } = hero;
-  const hires = recruit(crew);
-  const { face } = heroLook(hero);
-  return <div className="cw-builder">
-    <Backdrop place={6} />
-    <div className="cw-preview" aria-hidden="true">
-      <img key={face} data-actor={face} alt="" src={"/career/actor" + String(face) + ".webp"} />
-    </div>
-    <form className="cw-box" onSubmit={event => {
-      event.preventDefault();
-      start({ ...hero, ...(!linear && { week: { days: [] } }), name: name.trim(), club: club.trim() });
-    }}>
-      <h1>The Eighth Shirt</h1>
-      <p>Seven by Sunday · One last trial with the rent money.</p>
-      <div className="cw-picks" role="group" aria-label="Choose your player">
-        {origins.map(role => <div key={role} className="cw-origin">
-          <span>{role === "Necromancer" ? <>Necro&shy;mancer</> : role}</span>
-          {(["Male", "Female"] as const).map(gender => {
-            const actor = heroLook({ origin: role, gender }).face;
-            return <button type="button" key={gender} aria-label={gender + " " + role}
-              aria-pressed={face === actor} onClick={() => { setHero({ ...hero, origin: role, gender }); }}>
-              <img alt="" data-actor={actor} src={"/career/actor" + String(actor) + ".webp"} />
-            </button>;
-          })}
-        </div>)}
-      </div>
-      <div className="cw-choice" aria-live="polite">{hero.gender} {origin}</div>
-      <div className="cw-fields">
-        <label>Player name<input maxLength={20} value={name} onChange={e => { setHero({ ...hero, name: e.target.value }); }} /></label>
-        <label>Club name<input maxLength={26} value={club} onChange={e => { setHero({ ...hero, club: e.target.value }); }} /></label>
-        <label>Signature skill<select value={talent} onChange={e => {
-          setHero({ ...hero, talent: entry(talents, e.target.selectedIndex) });
-        }}>{talents.map(t => <option key={t}>{t}</option>)}</select></label>
-        <label>Recruit from<select value={crew} onChange={e => {
-          const selected = findRosterName(e.target.value);
-          if (selected) setHero({ ...hero, crew: selected });
-        }}>{[...groups].map(([group, list]) => <optgroup key={group} label={group}>
-          {list.map(r => <option key={r}>{r}</option>)}
-        </optgroup>)}</select></label>
-      </div>
-      <p>Reserve pool · {hires.positionName} · Movement {hires.stats.MA} · Strength {hires.stats.ST}</p>
-      {custom && <p><label><input type="checkbox" checked={linear} onChange={e => { select(e.target.checked); }} /> Use my edited Act I scenes on the original route</label></p>}
-      <button className="cw-primary" disabled={!name.trim() || !club.trim()}>Begin Act I →</button>
-    </form>
-  </div>;
-}
 
 function matchRecord(run: Career, i: number) {
   const guest = run.week?.days.filter(recruitment)[i - 1];
@@ -209,7 +146,7 @@ function CareerHeader({ run, library, browse }: Pick<SceneProps, "run" | "browse
 function Campaign({ uid }: { uid: string | null }) {
   const [params] = useSearchParams();
   const library = useCareerBook(uid);
-  if (params.has("director")) return <Director uid={uid} hero={library.book.active ?? initial} />;
+  if (params.has("director")) return <Director uid={uid} hero={library.book.active ?? renn} />;
   return <PlayCareer uid={uid} library={library} />;
 }
 
