@@ -62,10 +62,10 @@ function BuildErrand({ two, build: start }: { two: ActTwo; build: (job: Job) => 
   const [id, pick] = useState<string>();
   const jobs = affordable(two);
   const chosen = jobs.find(job => job.id === id);
-  const price = chosen && [...(chosen.crowns > 0 ? [String(chosen.crowns) + " crowns"] : []), chosen.days > 0 ? "1 day" : "no day"].join(" · ");
+  const time = chosen && (chosen.days > 0 ? "1 day" : "no day");
   return <>
-    <Chips label="The Basin" options={jobs} value={id} pick={pick} />
-    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) start(chosen.id); }}>{price ? "Build · " + price : "Choose what to build"}</button>
+    <Chips label="The Basin" options={jobs.map(({ id: job, label, crowns }) => ({ id: job, label: label + (crowns > 0 ? " · " + String(crowns) + " crowns" : "") }))} value={id} pick={pick} />
+    <button className="cw-primary" disabled={!chosen} onClick={() => { if (chosen) start(chosen.id); }}>{time ? "Build · " + time : "Choose what to build"}</button>
   </>;
 }
 

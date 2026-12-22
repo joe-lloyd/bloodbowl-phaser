@@ -13,9 +13,9 @@ function scene(title: string, words: Scene["words"]): Scene {
 }
 
 const crossings = {
-  paid: { label: "Buy it. " + String(fares.crowns) + " crowns.", reaction: "I’ll put the bunting up. It’s one flag. It’s a good flag.", tone: "hop" },
-  fish: { label: "We’ll load the fish.", reaction: "Four in the morning, then. Wear something you don’t like.", tone: "nod" },
-  walk: { label: "We’ll walk round.", reaction: "Mind the tide. It won’t mind you.", tone: "sink" },
+  paid: { label: "Pay " + String(fares.crowns) + " crowns", reaction: "I’ll put the bunting up. It’s one flag. It’s a good flag.", tone: "hop" },
+  fish: { label: "Load fish", reaction: "Four in the morning, then. Wear something you don’t like.", tone: "nod" },
+  walk: { label: "Walk round", reaction: "Mind the tide. It won’t mind you.", tone: "sink" },
 } as const;
 
 function waysAcross({ crowns }: ActTwo) {
