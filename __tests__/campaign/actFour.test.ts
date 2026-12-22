@@ -83,6 +83,11 @@ it("brings one player back for a day, or for nothing after the yard", () => {
   expect(swapShift(week, "p2")).toEqual(week);
 });
 
+it("finds a side for the yard when Ash is hurt and nobody was paid", () => {
+  const empty = payWages(friday({ club: [{ ...ash, out: 1 }, ...squad.slice(1)] }), []);
+  expect(stories.yard.drive(run, empty, 1).teams[0].players.map(player => player.playerName)).toEqual(["Dray", "Mrs Dray", "Young Dray", "Mrs Oakum"]);
+});
+
 it("lines Kit up for Crown when he was sent home", () => {
   const kits = (["sent", "signed"] as const).map(kit => opponentTeam(firstDivision.crown, friday({ flags: { kit } })).players.filter(player => player.playerName === "Kit").length);
   expect(kits).toEqual([1, 0]);

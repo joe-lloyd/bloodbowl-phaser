@@ -3,7 +3,7 @@ import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
 import { dot, ida, len, lug, portraits, ref } from "./portraits";
-import { pair, practice, side } from "./practice";
+import { pair, practice, side, turnout } from "./practice";
 import type { StoryDrive } from "./stories";
 
 const [penny, pitch, market] = [1, 3, 4];
@@ -13,8 +13,8 @@ function scene(title: string, words: Scene["words"]): Scene {
   return { title, words, task: "", answers: [] };
 }
 
-function carriers({ club }: ActTwo) {
-  return pair(club, ["ash"], ["tam", "wick", "minn", "pip"]);
+function carriers(two: ActTwo) {
+  return pair(turnout(two).club, ["ash"], ["tam", "wick", "minn", "pip"]);
 }
 
 const delivered: Record<"won" | "lost", Line[]> = {
@@ -48,7 +48,7 @@ export const yard: StoryDrive = {
   drive: (run, two, call) => {
     const lead = entry(carriers(two), call);
     const rivals = side({ name: "The old hands", roster: R.SHAMBLING_UNDEAD, players: ["Tuesday", "March", "Cuffs", "Starch"], colours: { primary: 0xd9_d4_c8, secondary: 0xa3_2b_2b } });
-    return { ...practice(run, two, { lead, turns: 3, mates: 3, rivals, ground: "gutter-street", weather: "Sudden Downpour" }), task: "The wash-house yard · " + lead.name + " has the bundle. Three turns to score." };
+    return { ...practice(run, turnout(two), { lead, turns: 3, mates: 3, rivals, ground: "gutter-street", weather: "Sudden Downpour" }), task: "The wash-house yard · " + lead.name + " has the bundle. Three turns to score." };
   },
   settle: (two, outcome) => outcome === "won" ? { ...two, freeSwap: true } : two,
 };

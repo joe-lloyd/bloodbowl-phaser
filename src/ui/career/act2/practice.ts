@@ -41,6 +41,16 @@ export function pair(club: ActTwo["club"], firsts: readonly Cast[], seconds: rea
   return [first, pick(seconds, fit.filter(player => player !== first)) ?? first] as const;
 }
 
+const locals = ["Mrs Dray", "Dray", "Young Dray", "Mrs Oakum"].map((name, i): ClubPlayer => ({
+  id: "local:" + String(i), name, number: 13 + i, roster: R.HUMAN, position: recruit(R.HUMAN).positionName, spp: 0, advancements: 0, skills: [], promoted: false, out: 0,
+}));
+
+export function turnout(two: ActTwo): ActTwo {
+  const here = two.club.filter(player => onDays(player));
+  const spare = locals.filter(({ number }) => here.every(player => player.number !== number));
+  return { ...two, club: [...here, ...spare.slice(0, Math.max(0, locals.length - here.length))] };
+}
+
 type Practice = Parameters<typeof scrimmage>[2];
 
 interface Session {
