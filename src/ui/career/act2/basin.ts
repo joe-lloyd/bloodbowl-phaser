@@ -20,13 +20,13 @@ function carriers({ club }: ActTwo) {
 }
 
 function scene(...lines: Line[]): Scene {
-  return { title: "The Basin", words: exchange(lockFloor, [turvey, ash, me], ...lines), task: "", answers: [] };
+  return { title: "The Basin", words: exchange(lockFloor, [me, turvey, ash], ...lines), task: "", answers: [] };
 }
 
 function before(two: ActTwo) {
   const [first, second] = carriers(two);
   return scene(
-    [turvey, "Mind the edge. There’s been no water in it for forty years and people still fall.", { [ash]: "off", [turvey]: "lean" }],
+    [turvey, "Mind the edge. That’s the sluice behind you. Down here’s been dry for forty years, and people still fall in.", { [ash]: "off", [turvey]: "lean" }],
     [me, "What is it?", { [ash]: "off" }],
     [turvey, "The Basin. The canal ended here. When the water went, the ward played on it. I’m Turvey. I keep it.", { [ash]: "off", [turvey]: "nod" }],
     [ash, "There are lines on it, Coach. Fresh ones.", { [ash]: "startle" }],
