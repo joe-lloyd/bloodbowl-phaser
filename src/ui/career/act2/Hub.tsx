@@ -11,6 +11,7 @@ import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
 import type { ActTwoOuting } from "./LeagueMatch";
 import { matchInProgress } from "./matchSlot";
+import { crown } from "./league";
 import { promotionBar } from "./ledger";
 import { learn, skillOffer } from "./development";
 import { portraits } from "./portraits";
@@ -106,11 +107,15 @@ function tabLabel({ act }: ActTwo, tab: View) {
   return tab === "table" ? tableNames[act ?? 2] : views[tab];
 }
 
+function whereabouts({ act }: ActTwo, { home, opponent }: { home: boolean; opponent: string }) {
+  if (act === 4) return opponent === crown.name ? "" : "at Crown ";
+  return home ? "at home " : "away ";
+}
+
 function LastResult({ two }: { two: ActTwo }) {
   const last = two.fixtures?.at(-1);
   if (!last) return null;
-  const away = two.act === 4 ? "at Crown" : "away";
-  return <p>Last fixture · {last.opponent} {last.home ? "at home" : away} · {last.us} – {last.them}</p>;
+  return <p>Last fixture · {last.opponent} {whereabouts(two, last)}· {last.us} – {last.them}</p>;
 }
 
 function Forecast({ two }: { two: ActTwo }) {
@@ -208,7 +213,7 @@ function VisitTalk({ run, two, checkpoint, by, card, done }: Pick<Props, "run" |
 
 function SwapTalk({ run, two, checkpoint, id, done }: Pick<Props, "run" | "two" | "checkpoint"> & { id: string; done: () => void }) {
   const name = two.club.find(player => player.id === id)?.name ?? "";
-  return <ClubTalk run={run} two={two} scene={swapScene(name.split(" ", 1)[0] ?? name, weekNumber(two) + (two.days ?? []).length)}
+  return <ClubTalk run={run} two={two} scene={swapScene(name.split(" ", 1)[0] ?? name, weekNumber(two) + 1 + (two.days ?? []).length)}
     finish={() => { done(); checkpoint({ ...run, actTwo: swapShift(two, id) }); }} />;
 }
 
