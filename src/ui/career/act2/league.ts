@@ -56,7 +56,7 @@ interface Standing {
   conceded: number;
 }
 
-function hash(text: string) {
+export function hash(text: string) {
   let h = 0x81_1c_9d_c5;
   for (const char of text) h = Math.imul(h ^ (char.codePointAt(0) ?? 0), 0x01_00_01_93) >>> 0;
   return h;

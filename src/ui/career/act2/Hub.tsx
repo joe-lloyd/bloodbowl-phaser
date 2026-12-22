@@ -10,6 +10,7 @@ import { memberCard } from "./signing";
 import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
 import type { ActTwoOuting } from "./LeagueMatch";
+import { matchInProgress } from "./matchSlot";
 import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { learn, skillOffer } from "./development";
@@ -45,10 +46,12 @@ interface Shirt {
   player?: ClubPlayer;
 }
 
-function ShirtRow({ number, player, open }: Shirt & { open: (player: ClubPlayer) => void }) {
+type Open = ((player: ClubPlayer) => void) | undefined;
+
+function ShirtRow({ number, player, open }: Shirt & { open: Open }) {
   if (!player) return <li><span className="ward-face"><WardIcon name="plus" /></span><b>#{number} Vacant</b></li>;
   const name = <b>#{number} {player.name}</b>;
-  const opens = player.recruit !== undefined || skillOffer(player) !== undefined;
+  const opens = open && (player.recruit !== undefined || skillOffer(player) !== undefined);
   return <li>
     <Face player={player} />
     {opens ? <button className="a2-open" onClick={() => { open(player); }}>{name}</button> : name}
@@ -57,13 +60,14 @@ function ShirtRow({ number, player, open }: Shirt & { open: (player: ClubPlayer)
   </li>;
 }
 
-function Squad({ two, open }: { two: ActTwo; open: (player: ClubPlayer) => void }) {
+function Squad({ two, open }: { two: ActTwo; open: Open }) {
   const shirts: Shirt[] = [...two.club.map(player => ({ number: player.number, player })), ...emptyShirts(two).map(number => ({ number }))];
   shirts.sort((a, b) => a.number - b.number);
   return <ol className="a2-squad" aria-label="Squad">{shirts.map(shirt => <ShirtRow key={shirt.number} {...shirt} open={open} />)}</ol>;
 }
 
 interface Props {
+  uid: string | null;
   run: Career;
   two: ActTwo;
   checkpoint: (next: Career) => void;
@@ -72,6 +76,7 @@ interface Props {
 
 const views = { squad: "Squad sheet", table: "League table", board: "Board · Bent Penny" } as const;
 const tabs = ["squad", "table", "board"] as const;
+const midMatchTabs = ["squad", "table"] as const;
 type View = (typeof tabs)[number];
 
 function LastResult({ two }: { two: ActTwo }) {
@@ -85,18 +90,19 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
   return title ?? nextStep(two)?.title;
 }
 
-function Next({ two, play, due }: { two: ActTwo; play: () => void; due: CastKey | undefined }) {
+function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const open = useActTwoGate();
   const step = nextStep(two);
   const ready = step?.kind === "scene" || step?.kind === "fixture";
   const title = upNext(two, due);
   return <>
     {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
-    <button className="cw-primary" disabled={!ready} onClick={play}>Next{title ? " · " + title : ""} →</button>
+    <button className="cw-primary" disabled={!ready} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>
   </>;
 }
 
-interface HubProps extends Omit<Props, "kickOff"> {
+interface HubProps extends Omit<Props, "kickOff" | "uid"> {
+  midMatch: boolean;
   play: () => void;
   tryOut: (card: string) => void;
   due: CastKey | undefined;
@@ -111,32 +117,34 @@ function Member({ run, two, checkpoint, player }: Pick<Props, "run" | "two" | "c
   </>;
 }
 
-function Page({ view, open, ...props }: Omit<HubProps, "play" | "due"> & { view: View; open: (player: ClubPlayer) => void }) {
+function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch"> & { view: View; open: Open }) {
   if (view === "table") return <LeagueTable {...props} />;
   if (view === "board") return <Board {...props} />;
   return <Squad two={props.two} open={open} />;
 }
 
-function Hub({ play, due, ...props }: HubProps) {
+function Hub({ play, due, midMatch, ...props }: HubProps) {
   const { run, two } = props;
-  const [view, show] = useHashTab(tabs, "squad");
+  const offered: readonly View[] = midMatch ? midMatchTabs : tabs;
+  const [view, show] = useHashTab(offered, "squad");
   const [player, open] = useState<ClubPlayer>();
-  const choices = player ? ["squad" as const] : tabs.filter(tab => tab !== view);
+  const choices = player ? ["squad" as const] : offered.filter(tab => tab !== view);
   return <section className="cw-scene">
     <Backdrop place={1} />
     <div className="cw-box a2-hub">
       <h1>{run.club}</h1>
       <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
       <LastResult two={two} />
-      {player ? <Member {...props} player={player} /> : <Page {...props} view={view} open={open} />}
+      {player ? <Member {...props} player={player} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
       <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{views[tab]}</button>)}</div>
-      <Next two={two} play={play} due={due} />
+      <Next {...{ two, play, due, midMatch }} />
     </div>
   </section>;
 }
 
-export function ActTwoHub({ run, two, checkpoint, kickOff }: Props) {
+export function ActTwoHub({ uid, run, two, checkpoint, kickOff }: Props) {
   const [playing, play] = useState(two.step === 0);
+  const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);
   const step = nextStep(two);
   const due = duePromotion(two);
   if (playing && due) return <PromotionCall run={run} cast={due} start={promotion => { kickOff({ promotion }); }} />;
@@ -144,6 +152,6 @@ export function ActTwoHub({ run, two, checkpoint, kickOff }: Props) {
     return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
       finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
   }
-  return <Hub {...{ run, two, checkpoint, due }} tryOut={tryout => { kickOff({ tryout }); }}
+  return <Hub {...{ run, two, checkpoint, due, midMatch }} tryOut={tryout => { kickOff({ tryout }); }}
     play={step?.kind === "fixture" && !due ? () => { kickOff({}); } : () => { play(true); }} />;
 }

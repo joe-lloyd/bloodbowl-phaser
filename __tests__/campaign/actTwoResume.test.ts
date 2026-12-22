@@ -1,0 +1,50 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { actTwoSchema, type ActTwo } from "../../src/boundary/careerActTwo";
+import { createComputerMatch } from "../../src/network/ComputerMatch";
+import { setActiveOnlineMatch } from "../../src/network/OnlineMatch";
+import { EventBus } from "../../src/services/EventBus";
+import { ServiceContainer } from "../../src/services/ServiceContainer";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+import { GamePhase } from "../../src/types/GameState";
+import { RosterName } from "../../src/types/Team";
+import { leagueFixtures } from "../../src/ui/career/act2/league";
+import { matchInProgress, matchSlot } from "../../src/ui/career/act2/matchSlot";
+import { clubTeam, clubTeamId, opponentTeam } from "../../src/ui/career/act2/teams";
+import { confirmComputerPregame } from "../utils/computerPregame";
+
+const run = { name: "Renn", club: "Low Ward Rags", crew: RosterName.HUMAN };
+const names = ["Brass", "Ash", "Pip", "Wick", "Minn", "Cobb", "Rook"];
+const two: ActTwo = {
+  step: 2, crowns: 30, supporters: 30, rentPaid: 0, lost: [], flags: {},
+  deck: { order: [], board: [], gone: [], kin: {} },
+  club: names.map((name, i) => ({
+    out: 0, promoted: false, skills: [], advancements: 0, spp: i,
+    position: "Human Lineman", roster: RosterName.HUMAN, number: i + 2, name, id: name,
+  })),
+};
+
+afterEach(() => {
+  setActiveOnlineMatch(null);
+  ServiceContainer.reset();
+  localStorage.clear();
+});
+
+it("offers a fixture again until it is settled, only to the club that kicked off", async () => {
+  const slot = matchSlot(null);
+  const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[0]))] as const;
+  const match = createComputerMatch({
+    eventBus: new EventBus(), teams, humanTeamId: teams[0].id, progressionEnabled: true, pace: 0,
+    autosave: { difficulty: "standard", slot, keepsFullTime: true },
+  });
+  expect(matchInProgress(null, run, two)).toBeUndefined();
+  await confirmComputerPregame(match);
+  await vi.waitFor(() => { expect(slot.read()).not.toBeNull(); }, { timeout: 5000 });
+  ServiceContainer.getInstance().gameService.getState().phase = GamePhase.GAME_OVER;
+  match.close();
+
+  const reloaded = actTwoSchema.parse(two);
+  expect(matchInProgress(null, run, reloaded)?.teams[1].name).toBe("Ink Eaters");
+  expect(matchInProgress(null, run, { ...two, crowns: 12 })).toBeUndefined();
+  expect(matchInProgress(null, run, { ...two, deck: { ...two.deck, order: ["docker"] } })).toBeUndefined();
+  expect(matchInProgress("another-coach", run, two)).toBeUndefined();
+});

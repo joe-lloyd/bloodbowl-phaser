@@ -78,7 +78,7 @@ export interface ComputerMatchOptions {
 
   resume?: Pick<RestoredMatchSave, "save" | "state">;
 
-  autosave?: { difficulty: string; slot?: MatchSaveRepository };
+  autosave?: { difficulty: string; slot?: MatchSaveRepository; keepsFullTime?: boolean };
 
   competitionContext?: CompetitionContext;
 
@@ -286,8 +286,8 @@ class ComputerSession {
   private close(): void {
     for (const coach of this.computerCoaches.values()) coach.close();
     this.autosave?.dispose();
-    const slot = this.options.autosave?.slot;
-    if (this.autosave && this.engine.getPhase() === GamePhase.GAME_OVER) clearMatchSave(slot);
+    const { slot, keepsFullTime } = this.options.autosave ?? {};
+    if (this.autosave && !keepsFullTime && this.engine.getPhase() === GamePhase.GAME_OVER) clearMatchSave(slot);
     this.eventBus.dispose();
   }
 

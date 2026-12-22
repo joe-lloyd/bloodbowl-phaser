@@ -4133,9 +4133,6 @@
     "no-empty-function": {
       "count": 2
     },
-    "no-nested-ternary": {
-      "count": 1
-    },
     "typescript/no-floating-promises": {
       "count": 1
     },

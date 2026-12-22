@@ -9,7 +9,7 @@ import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { recruit } from "../squad";
 import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
-import { lamplighters, type Ground, type LeagueFixture } from "./league";
+import { hash, lamplighters, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl" };
 export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
@@ -37,8 +37,17 @@ export function fielded(member: ClubPlayer): Player {
   return suitUp(createTeam(member.name, member.roster, lowWardKit, 0), member);
 }
 
-export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">): Team {
+type ClubState = Pick<ActTwo, "step" | "club" | "crowns" | "supporters" | "fixtures" | "deck">;
+
+export function clubTeamId({ name, club }: Pick<Career, "name" | "club">, two: ClubState) {
+  const squad = two.club.map(p => [p.id, p.number, p.spp, p.out, p.advancements, p.skills]);
+  const results = two.fixtures?.map(f => [f.us, f.them]) ?? [];
+  return "career-" + hash(JSON.stringify([name, club, two.step, two.crowns, two.supporters, results, squad, two.deck.order])).toString(36);
+}
+
+export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">, id?: string): Team {
   const team = createTeam(run.club, run.crew, lowWardKit, getRosterByRosterName(run.crew).rerollCost, 0, "advanced-league");
+  team.id = id ?? team.id;
   team.rerolls = clubRerolls;
   team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
   return team;
