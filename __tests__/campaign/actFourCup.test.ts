@@ -8,7 +8,7 @@ import { RosterName } from "../../src/types/Team";
 import { closeShift, dayPlaces, loadVan } from "../../src/ui/career/act2/belongings";
 import { applyCup, cupTeams, rescues } from "../../src/ui/career/act2/cup";
 import { pavement } from "../../src/ui/career/act2/pavement";
-import { advance, nextStep } from "../../src/ui/career/act2/script";
+import { advance, comingFixture, nextStep } from "../../src/ui/career/act2/script";
 import { finish } from "../../src/ui/career/drives";
 import { clubPlayer } from "../utils/clubPlayer";
 
@@ -69,6 +69,11 @@ it("fills the pavement from the crowd, and counts holding the ball as a win", ()
   expect([drive.teams[0].players.map(player => player.playerName), state.weather]).toEqual([["Ash", "Player 2", "Mrs Dray", "Dray"], "Snow"]);
   expect(finish(drive, state).side).toBe("us");
   expect(pavement.settle(closed, "won").flags.boat).toBe("free");
+});
+
+it("looks no further than the cup or the end of the act for the next opponent", () => {
+  const ahead = ["4:week:3", "4:week:4", "4:slip", "3:up"].map(at => comingFixture(season([], { at }))?.club.name);
+  expect(ahead).toEqual(["Riveters", undefined, undefined, undefined]);
 });
 
 it("runs from the cup to the end of the act", () => {
