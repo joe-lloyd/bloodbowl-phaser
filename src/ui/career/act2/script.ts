@@ -73,7 +73,7 @@ export function comingFixture(two: ActTwo) {
 }
 
 export function stepTitle(two: ActTwo) {
-  return "Act II · " + (nextStep(two)?.title ?? "To be continued");
+  return "Act II · " + (nextStep(placed(two))?.title ?? "To be continued");
 }
 
 export function advance(two: ActTwo): ActTwo {

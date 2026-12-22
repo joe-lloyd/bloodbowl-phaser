@@ -15,17 +15,17 @@ import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { learn, skillOffer } from "./development";
 import { portraits } from "./portraits";
-import { PromotionCall } from "./Promotion";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
-import { advance, nextStep, placed } from "./script";
+import { nextStep, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentDay } from "./rentDay";
 import { WeekPlan } from "./Week";
 import { rentScene, visitScene } from "./weekScenes";
 import { weekNumber } from "./quirks";
-import { TrialTalk } from "./SpringTrial";
+import { standIns } from "./standIns";
+import { stepTalk } from "./StepTalk";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable } from "./Table";
 import "../ward.css";
@@ -185,16 +185,8 @@ function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "ch
     finish={() => { done(); checkpoint({ ...run, actTwo: settled.next }); }} />;
 }
 
-function scripted({ run, two, checkpoint, kickOff, playing }: Omit<Props, "uid"> & { playing: boolean }) {
-  const step = nextStep(two);
-  const due = duePromotion(two);
-  if (playing && due) return <PromotionCall run={run} two={two} cast={due} start={promotion => { kickOff({ promotion }); }} />;
-  if (playing && step?.kind === "trial") return <TrialTalk run={run} two={two} start={trial => { kickOff({ trial }); }} />;
-  if (playing && step?.kind === "scene") {
-    return <ClubTalk run={run} two={two} scene={step.scene}
-      finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
-  }
-  return null;
+function kicksOff(two: ActTwo, midMatch: boolean) {
+  return nextStep(two)?.kind === "fixture" && !duePromotion(two) && (midMatch || standIns(two).length === 0);
 }
 
 export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
@@ -207,11 +199,11 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const [visiting, call] = useState<Visit>();
   if (visiting) return <VisitTalk {...props} {...visiting} done={() => { call(undefined); }} />;
   if (paying) return <RentDay {...props} done={() => { pay(false); }} />;
-  const scene = scripted({ ...props, playing });
+  const scene = playing && stepTalk(props);
   if (scene) return scene;
   const step = nextStep(two);
   const due = duePromotion(two);
   const next = step?.kind === "week" ? () => { pay(true); } : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}
-    play={step?.kind === "fixture" && !due ? () => { kickOff({}); } : next} />;
+    play={kicksOff(two, midMatch) ? () => { kickOff({}); } : next} />;
 }

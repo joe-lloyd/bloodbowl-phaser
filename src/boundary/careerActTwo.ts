@@ -46,7 +46,7 @@ export const actTwoSchema = z.object({
   step: count,
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
-  deck: z.object({ order: cards, board: cards.max(4), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
+  deck: z.object({ order: cards, board: cards.max(11), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
   crowns: count,
   rentPaid: count,
   supporters: count,

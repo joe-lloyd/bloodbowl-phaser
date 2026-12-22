@@ -9,6 +9,7 @@ import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { recruit } from "../squad";
 import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
+import { standIns } from "./standIns";
 import { hash, lamplighters, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl" };
@@ -51,6 +52,20 @@ export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "
   team.rerolls = two.seized ? 0 : clubRerolls;
   if (two.seized) team.rerollsBarred = true;
   team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
+  return team;
+}
+
+const firstStandInShirt = 17;
+
+export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: ActTwo): Team {
+  const team = clubTeam(run, two, clubTeamId(run, two));
+  for (const [i, name] of standIns(two).entries()) {
+    const player = createPlayer(structuredClone(recruit(run.crew)), team.id, firstStandInShirt + i, name);
+    player.artRoster = run.crew;
+    player.playerKind = "journeyman";
+    player.skills = [...player.skills.filter(skill => skill.type !== SkillType.LONER), getSkill(SkillType.LONER, "4+")];
+    team.players.push(player);
+  }
   return team;
 }
 

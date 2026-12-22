@@ -15,10 +15,15 @@ const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodg
 const necromancer: Career = { ...run, origin: "Necromancer" };
 const backwards = (ids: string[]) => [...ids].reverse();
 
-function fresh(crowns = 30): ActTwo {
-  const ash = { id: "cast:ash", name: "Ash", number: 3, roster: RosterName.ORC, position: "Orc Lineman", cast: "ash" as const,
+function mate(number: number) {
+  return { id: "cast:" + String(number), name: "Mate " + String(number), number, roster: RosterName.ORC, position: "Orc Lineman",
     spp: 0, advancements: 0, skills: [], promoted: false, out: 0 };
-  return { step: 1, club: [ash], lost: [], deck: { order: [...deckIds], board: [], gone: [], kin: {} },
+}
+
+function fresh(crowns = 30): ActTwo {
+  const ash = { ...mate(3), id: "cast:ash", name: "Ash", cast: "ash" as const };
+  const mates = [2, 4, 5, 6, 7, 8].map(number => mate(number));
+  return { step: 1, club: [ash, ...mates], lost: [], deck: { order: [...deckIds], board: [], gone: [], kin: {} },
     crowns, rentPaid: 0, supporters: 20, flags: {} };
 }
 
@@ -40,7 +45,7 @@ it("deals every card once before any card comes round again", () => {
 it("signs from the board for the fee into the lowest free shirt with the trade skill", () => {
   const two = redeal(fresh(), backwards);
   const signed = sign(sign(two, "gravy", run.origin), "tuck", run.origin);
-  expect(signed.club.slice(1).map(p => [p.id, p.name, p.number, p.position, p.skills, p.revealed])).toEqual([
+  expect(signed.club.slice(7).map(p => [p.id, p.name, p.number, p.position, p.skills, p.revealed])).toEqual([
     ["recruit:gravy", "Gravy Hask", 11, "Human Lineman", ["Stand Firm"], false],
     ["recruit:tuck", "Little Tuck", 12, "Goblin Lineman", ["Sure Feet"], false],
   ]);
@@ -72,7 +77,7 @@ it("keeps a tryout's reveal on the unsigned card and hands it to the signed recr
   const tryout = fixtureValue(prepareTryout(run, two, "sable"));
   const [home] = tryout.drive.teams;
   const carrier = fixtureValue(home.players.find(p => ballOf(tryout.drive.opening.state, p) !== undefined));
-  expect([carrier.playerName, carrier.number, home.players.map(p => p.playerName)]).toEqual(["Sable Orrin", 11, ["Sable Orrin", "Ash"]]);
+  expect([carrier.playerName, carrier.number, home.players.map(p => p.playerName)]).toEqual(["Sable Orrin", 11, ["Sable Orrin", "Ash", "Mate 2"]]);
   expect([tryout.drive.opening.state.turn.turnNumber, tryout.drive.teams[1].players.length]).toEqual([5, 3]);
   const tried = reveal(two, "sable");
   expect(boardCards(tried, run.origin).map(view => view.revealed)).toEqual([false, true, false, false]);
@@ -84,7 +89,7 @@ it.each(deck.map(card => [card.id, card] as const))("fields %s once with the tra
   const signed = sign({ ...fresh(20), deck: { order: [], board: [id], gone: [], kin: {} } }, id, run.origin);
   const [first, again] = [clubTeam(run, signed), clubTeam(run, signed)].map(team => fixtureValue(team.players.find(p => p.number === 11)));
   const skills = fixtureValue(first).skills.map(s => s.type);
-  expect(skills.filter(s => s === signed.club[1]?.skills[0])).toHaveLength(1);
+  expect(skills.filter(s => s === signed.club.at(-1)?.skills[0])).toHaveLength(1);
   expect(first?.artRoster).toBe(card.roster);
   expect(first?.appearance).toEqual(again?.appearance);
 });
