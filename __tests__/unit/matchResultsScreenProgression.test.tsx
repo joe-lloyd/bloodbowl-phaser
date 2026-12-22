@@ -11,6 +11,7 @@ import { setMatchSaveRepository } from "../../src/game/persistence/MatchSaveRepo
 import { loadTeams, saveTeams } from "../../src/game/managers/TeamManager";
 import { resultsHarness, setup } from "./matchResultsScreenHarness";
 import { InjuryType } from "../../src/types/Player";
+import { GameEventNames } from "../../src/types/events";
 import {
   activateBothTeams,
   buttonLabeled,
@@ -81,6 +82,18 @@ describe("MatchResultsScreen", () => {
     await rollEveryMvp(h.container);
 
     expect(buttonLabeled(h.container, "Confirm and assign SPP").disabled).toBe(false);
+    await pressLabeled(h.container, "Confirm and assign SPP");
+    expect(buttonLabeled(h.container, "Continue to Main Menu").disabled).toBe(false);
+  });
+
+  it("confirms SPP after a concession by a team that never took the field", async () => {
+    const { services, state, team2 } = setup(true);
+    state.result = { reason: "concession", concedingTeamId: "team-1" };
+    services.eventBus.emit(GameEventNames.PlayerActivated, fixtureValue(team2.players[0]).id);
+
+    await h.render();
+    expect(buttonsLabeled(h.container, "Roll MVP D6")).toHaveLength(1);
+    await rollEveryMvp(h.container);
     await pressLabeled(h.container, "Confirm and assign SPP");
     expect(buttonLabeled(h.container, "Continue to Main Menu").disabled).toBe(false);
   });
