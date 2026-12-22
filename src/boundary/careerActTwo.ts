@@ -40,7 +40,7 @@ const departure = z.object({
 
 const fixture = z.object({ opponent: label, us: count, them: count, home: z.boolean() });
 
-const change = z.number().int().min(-99).max(99);
+const change = z.number().int();
 const ledgerLine = z.object({ text: z.string().min(1).max(60), crowns: change, supporters: change });
 
 export const vouchers = ["ash", "minn", "nell"] as const;
@@ -60,7 +60,7 @@ const season = z.object({
   annals: z.object({ two: finished, three: finished.optional(), four: finished.optional(), five: finished.optional() }).optional(),
   ground: stadium.optional(),
   club: z.array(clubPlayer).max(16),
-  lost: z.array(departure).max(48),
+  lost: z.array(departure),
   deck: z.object({ order: cards, board: cards.max(11), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
   crowns: count,
   rentPaid: count,

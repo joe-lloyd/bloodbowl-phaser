@@ -44,6 +44,13 @@ it("plays season after season once the story is over", () => {
   expect(storedCareer.parse({ ...run, actTwo: second }).actTwo).toEqual(second);
 });
 
+it("still opens the save of a club that has played for years", () => {
+  const lost = Array.from({ length: 49 }, (_, i) => ({ name: "Recruit " + String(i), number: 12, cause: "left" as const, fixture: 1 }));
+  const after = applyFixture(spell("6:fixture:1", { act: 6, supporters: 600, lost, taken: [] }), { ...shieldFinal, round: 1 }, score(1, 0));
+  expect(lines(after)).toContainEqual(["Gate", 126]);
+  expect(storedCareer.parse({ ...run, actTwo: after }).actTwo).toEqual(after);
+});
+
 it("has a name and a portrait for everybody at the end", () => {
   const club = spell("5:seventh", { flags: { brass: "left" } });
   const words = [seventhName(club), teamSheet.ask(club, run), fullTime, spring].flatMap(scene => scene.words);
