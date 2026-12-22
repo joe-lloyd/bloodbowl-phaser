@@ -46,25 +46,26 @@ describe("Third Season starter team rules", () => {
 });
 
 describe("Secret team recruits", () => {
-  it("uses Air as the linemen and reserves the big guy slot for the Air passer", () => {
-    const roster = getRosterByRosterName("Elemental - Air");
+  it.each([
+    ["Air", ["Earth", "Water", "Fire"], SkillType.HAIL_MARY_PASS],
+    ["Earth", ["Water", "Fire", "Air"], SkillType.STAND_FIRM],
+  ] as const)("fields %s as the linemen, two of each other element and one Incarnate", (own, others, skill) => {
+    const name = `Elemental - ${own}` as const;
+    const roster = getRosterByRosterName(name);
     expect(
-      roster.playerTemplates.map(({ positionName, maxAllowed, keywords }) => [
+      roster.playerTemplates.map(({ positionName, maxAllowed, keywords, cost }) => [
         positionName,
         maxAllowed,
         keywords.includes(PositionKeyWord.LINEMAN),
+        cost,
       ])
     ).toEqual([
-      ["Air Elemental", 16, true],
-      ["Earth Elemental", 2, false],
-      ["Water Elemental", 2, false],
-      ["Fire Elemental", 2, false],
-      ["Incarnate Elemental of Air", 1, false],
+      [`${own} Elemental`, 16, true, 60_000],
+      ...others.map((other) => [`${other} Elemental`, 2, false, 60_000]),
+      [`Incarnate Elemental of ${own}`, 1, false, 170_000],
     ]);
-    const passer = recruit("Elemental - Air", "Incarnate Elemental of Air");
-    expect(passer.skills.map((skill) => skill.type)).toContain(
-      SkillType.HAIL_MARY_PASS
-    );
+    const incarnate = recruit(name, `Incarnate Elemental of ${own}`);
+    expect(incarnate.skills.map(({ type }) => type)).toContain(skill);
   });
 
   it("recruits a Chaos Seesaw with 4+ passing for Chaos Imp", () => {
