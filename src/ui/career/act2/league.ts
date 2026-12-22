@@ -46,6 +46,7 @@ export function fixtureTitle({ round, club, home, ground }: LeagueFixture) {
 
 interface Standing {
   club: string;
+  ours: boolean;
   played: number;
   won: number;
   drawn: number;
@@ -75,8 +76,8 @@ function otherScore(seed: string, home: LeagueClub, away: LeagueClub) {
   return [entry(goals, h % goals.length) + home.edge, entry(goals, (h >>> 8) % goals.length) + away.edge] as const;
 }
 
-function blank(club: string): Standing {
-  return { club, played: 0, won: 0, drawn: 0, lost: 0, points: 0, scored: 0, conceded: 0 };
+function blank(club: string, ours = false): Standing {
+  return { club, ours, played: 0, won: 0, drawn: 0, lost: 0, points: 0, scored: 0, conceded: 0 };
 }
 
 function record(row: Standing, scored: number, conceded: number) {
@@ -94,11 +95,12 @@ function byTable(a: Standing, b: Standing) {
 }
 
 export function standings(run: Pick<Career, "name" | "club">, two: Pick<ActTwo, "fixtures">): Standing[] {
-  const rows = new Map([run.club, ...leagueFixtures.map(f => f.club.name)].map(name => [name, blank(name)]));
+  const own = blank(run.club, true);
+  const rows = new Map(leagueFixtures.map(({ club }) => [club.name, blank(club.name)]));
   const row = (name: string) => rows.get(name) ?? blank(name);
   const played = two.fixtures ?? [];
   for (const [round, result] of played.entries()) {
-    record(row(run.club), result.us, result.them);
+    record(own, result.us, result.them);
     record(row(result.opponent), result.them, result.us);
     for (const [home, away] of otherPairs(round)) {
       const [scored, conceded] = otherScore([run.name, run.club, round].join("|"), home, away);
@@ -106,5 +108,5 @@ export function standings(run: Pick<Career, "name" | "club">, two: Pick<ActTwo, 
       record(row(away.name), conceded, scored);
     }
   }
-  return [...rows.values()].sort(byTable);
+  return [own, ...rows.values()].sort(byTable);
 }

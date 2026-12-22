@@ -357,6 +357,7 @@ export function MatchResultsScreen({
     );
     for (const teamId of teamIds) {
       if (teamId === online.myTeamId || awarded.has(teamId)) continue;
+      if (tracker.getEligibleMvpPlayers(teamId).length === 0) continue;
       if (computerMvpRolled.current.has(teamId)) continue;
       computerMvpRolled.current.add(teamId);
       void online
@@ -381,15 +382,18 @@ export function MatchResultsScreen({
   const state = container.gameService.getState();
   const result = state.result;
   const own = ownedTeams(teams);
-  const mvpTeams = [
+  const awardTeams = [
     ...own,
     ...teams.filter(
       (team) => computerMvpFailed.includes(team.id) && !own.includes(team)
     ),
   ];
+  const tookPart = (team: Team) => tracker.getEligibleMvpPlayers(team.id).length > 0;
+  const mvpTeams = awardTeams.filter((team) => tookPart(team));
   const statsSummary = tracker.summary(teams.flatMap((team) => team.players));
   const pendingMvpTeams = teams.filter(
     (team) =>
+      tookPart(team) &&
       statsSummary.players.every(
         (stats) => !(stats.teamId === team.id && stats.mvps > 0)
       )
@@ -627,7 +631,7 @@ export function MatchResultsScreen({
     const next = pendingMvpTeams.find((team) => mvpTeams.includes(team));
     if (!next) {
       const other = pendingMvpTeams[0];
-      return other ? `Waiting for ${other.name} to roll.` : "Both rolls are final.";
+      return other ? `Waiting for ${other.name} to roll.` : "No MVP rolls left.";
     }
     const required = Math.min(6, tracker.getEligibleMvpPlayers(next.id).length);
     if (nomineesFor(next).length < required)
@@ -652,7 +656,7 @@ export function MatchResultsScreen({
               onRollMvp={() => void rollMvp(team)}
             />
           ))}
-          touchdowns={mvpTeams.map((team) => (
+          touchdowns={awardTeams.map((team) => (
             <AwardedTouchdowns
               key={team.id}
               team={team}
