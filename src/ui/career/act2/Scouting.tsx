@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Team } from "../../../types/Team";
-import { holders } from "./quirks";
+import { informant } from "./informant";
 import { comingFixture } from "./script";
 import { opponentTeam } from "./teams";
 
@@ -11,9 +11,10 @@ function roster(team: Team) {
   return [...counts].map(([position, count]) => String(count) + " × " + position).join(" · ");
 }
 
-function LineUp({ team }: { team: Team }) {
+function LineUp({ team, lost }: { team: Team; lost: ActTwo["lost"] }) {
+  const known = new Set(["Big Walter", ...lost.map(player => player.name)]);
   return <ol className="a2-lineup">{team.players.map(player => <li key={player.id}>
-    <b>#{player.number} {player.positionName}</b>
+    <b>#{player.number} {known.has(player.playerName) && player.playerName + " · "}{player.positionName}</b>
     <span>{player.skills.map(skill => skill.type).join(", ")}</span>
   </li>)}</ol>;
 }
@@ -21,12 +22,12 @@ function LineUp({ team }: { team: Team }) {
 export function Scouting({ two }: { two: ActTwo }) {
   const [team] = useState(() => {
     const fixture = comingFixture(two);
-    return fixture && opponentTeam(fixture);
+    return fixture && opponentTeam(fixture, two);
   });
   if (!team) return null;
-  const guide = holders(two, "ward")[0];
+  const guide = informant(two);
   return <section className="a2-scout" aria-label="Scouting report">
     <h2>{team.name} · {team.rerolls} {team.rerolls === 1 ? "re-roll" : "re-rolls"}</h2>
-    {guide ? <><p>{guide.name} knows the ward. This is their line-up.</p><LineUp team={team} /></> : <p>{roster(team)}</p>}
+    {guide ? <><p>{guide} This is their line-up.</p><LineUp team={team} lost={two.lost} /></> : <p>{roster(team)}</p>}
   </section>;
 }

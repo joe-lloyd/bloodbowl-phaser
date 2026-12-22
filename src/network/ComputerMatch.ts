@@ -76,6 +76,8 @@ export interface ComputerMatchOptions {
 
   opening?: { state: GameState; kicking: string };
 
+  startingScore?: Readonly<Record<string, number>>;
+
   resume?: Pick<RestoredMatchSave, "save" | "state">;
 
   autosave?: { difficulty: string; slot?: MatchSaveRepository; keepsFullTime?: boolean };
@@ -115,6 +117,12 @@ function computerMatchState(options: ComputerMatchOptions): GameState {
   if (!options.resume && options.competitionContext?.knockout)
     initialState.knockout = true;
   return initialState;
+}
+
+function openingState(options: ComputerMatchOptions): GameState {
+  const state = computerMatchState(options);
+  if (!options.resume) Object.assign(state.score, options.startingScore);
+  return state;
 }
 
 const progressionOf = (options: ComputerMatchOptions): boolean =>
@@ -211,7 +219,7 @@ class ComputerSession {
       turnoverInProgress: false,
     });
     return ServiceContainer.initialize({
-      eventBus: this.eventBus, teams, initialState: computerMatchState(this.options),
+      eventBus: this.eventBus, teams, initialState: openingState(this.options),
       seed: this.matchSeed, progressionEnabled: progressionOf(this.options),
       gameServiceFactory: (engine) => new ComputerGameService({ engine,
         forward: (command) => this.runAs(this.myTeamId, command), pendingDecision: () => this.game.pendingDecision(), eventBus: this.eventBus }),

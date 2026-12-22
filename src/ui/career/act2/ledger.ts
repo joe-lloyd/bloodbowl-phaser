@@ -13,6 +13,10 @@ export const touchdownBonus = 1;
 export const gate = { base: 4, supportersPerCrown: 5 };
 export const following = { homeWin: 3, draw: 1, death: -2 };
 export const idaDeal = { crowns: 5, supporters: 3 };
+export const postage = 3;
+export const pipsDebt = 12;
+export const throwFound = { supporters: -6 };
+export const kitWelcome = { owed: -1, cold: -3 };
 export const gloryLost = { supporters: -1 };
 export const startsKept = 3;
 export const absence = { badlyHurt: 0, missNextGame: 1, serious: 2 };
@@ -29,5 +33,5 @@ export const workPay = 4;
 export const trainSpp = 1;
 export const quirkEffects = {
   hero: 1, crowd: 2, glass: 1, stitcher: 1, study: 1, job: 2,
-  homesick: { every: 4, days: 2 }, gambler: { every: 3, crowns: -2 }, lips: { every: 4, rent: 1 },
+  homesick: { every: 4, days: 2 }, gambler: { every: 3, crowns: -2 }, lips: { every: 4, rent: 1 }, omens: { every: 3 },
 };

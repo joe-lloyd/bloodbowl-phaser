@@ -31,7 +31,7 @@ afterEach(() => {
 
 it("offers a fixture again until it is settled, only to the club that kicked off", async () => {
   const slot = matchSlot(null);
-  const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[0]))] as const;
+  const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[0]), two)] as const;
   const match = createComputerMatch({
     eventBus: new EventBus(), teams, humanTeamId: teams[0].id, progressionEnabled: true, pace: 0,
     autosave: { difficulty: "standard", slot, keepsFullTime: true },
@@ -50,4 +50,11 @@ it("offers a fixture again until it is settled, only to the club that kicked off
   slot.write({ ...fixtureValue(slot.read()), teams: [clubTeam(run, two, clubTeamId(run, { ...two, at: "week:1" })), teams[1]] });
   expect(slot.read()?.teams[0].id).toBe(clubTeamId(run, { ...two, at: "week:1" }));
   expect(matchInProgress(null, run, { ...two, at: "week:1" })).toBeUndefined();
+});
+
+it("starts a match at the score it is given", () => {
+  const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[4]), two)] as const;
+  const match = createComputerMatch({ eventBus: new EventBus(), teams, humanTeamId: teams[0].id, startingScore: { [teams[1].id]: 1 } });
+  expect(ServiceContainer.getInstance().gameService.getState().score).toEqual({ [teams[0].id]: 0, [teams[1].id]: 1 });
+  match.close();
 });

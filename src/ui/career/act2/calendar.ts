@@ -3,44 +3,48 @@ import type { Scene } from "../story";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { entered, line } from "./quirks";
 import { idaDeal } from "./ledger";
-import { interludes } from "./interludes";
 import { landlord, letter, morningAfter } from "./partOne";
+import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
 
 export type StoryKey = "trial" | "basin";
-export type OfferTo = "brass" | "recruit";
+export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit";
 
 interface Told {
   kind: "scene";
-  scene: Scene;
+  scene: (two: ActTwo) => Scene;
   then?: (two: ActTwo) => ActTwo;
 }
 
 type Step = { id: string; title: string } & (
   | Told
   | { kind: "drive"; story: StoryKey }
-  | { kind: "offer"; to: OfferTo }
+  | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
   | { kind: "week" | "auction" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
-  return { id, kind: "scene", title: scene.title, scene, ...(then && { then }) };
+  return { id, kind: "scene", title: scene.title, scene: () => scene, ...(then && { then }) };
+}
+
+function asked(id: string, title: string, choice: ChoiceKey): Step {
+  return { id, title, kind: "choice", choice };
 }
 
 export function sponsored(two: ActTwo) {
   return entered(two, [line("Ida’s name on the shirts", idaDeal)]);
 }
 
-const eves: Partial<Record<number, Step>> = { 1: told("ida", bakery, sponsored) };
+const eves: Partial<Record<number, Step>> = { 1: told("ida", bakery, sponsored), 5: asked("pip-debt", "Pip’s book", "debt") };
 
 const openings: Partial<Record<number, Step[]>> = {
   2: [{ id: "basin", kind: "drive", title: "The Basin", story: "basin" }],
-  3: [{ id: "brass-offer", kind: "offer", title: "A sure thing", to: "brass" }],
-  4: [{ id: "recruit-offer", kind: "offer", title: "Folded once", to: "recruit" }, told("halfway", interludes.halfway)],
-  5: [told("walk-back", interludes.walkBack)],
-  6: [told("studs", interludes.studs)],
-  7: [told("one-more", interludes.oneMore)],
+  3: [asked("brass-offer", "A sure thing", "brass")],
+  4: [asked("recruit-offer", "Folded once", "recruit"), { id: "halfway", kind: "scene", title: "Under the lamps", scene: underTheLamps }],
+  5: [asked("walk-back", "Postage due", "post")],
+  6: [asked("studs", "At the door", "kit")],
+  7: [{ id: "one-more", kind: "scene", title: "One more", scene: oneMore, then: foundOut }],
 };
 
 function round(fixture: LeagueFixture): Step[] {

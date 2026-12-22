@@ -1,5 +1,6 @@
 import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerActTwo";
 import { cardOf, quirks, type Quirk } from "./deck";
+import { quirkEffects } from "./ledger";
 
 type Holder = Pick<ClubPlayer, "name" | "recruit" | "revealed">;
 
@@ -13,6 +14,14 @@ export function has(player: Pick<ClubPlayer, "recruit">, quirk: Quirk) {
 
 export function holders(two: Pick<ActTwo, "club">, quirk: Quirk) {
   return two.club.filter(player => has(player, quirk));
+}
+
+export function spooked(two: Pick<ActTwo, "fixtures">, player: Pick<ClubPlayer, "recruit">) {
+  return has(player, "omens") && everyNth(two, quirkEffects.omens.every);
+}
+
+export function available(two: Pick<ActTwo, "club" | "fixtures">) {
+  return two.club.filter(player => player.out === 0 && !spooked(two, player));
 }
 
 export function known(player: Holder, quirk: Quirk) {

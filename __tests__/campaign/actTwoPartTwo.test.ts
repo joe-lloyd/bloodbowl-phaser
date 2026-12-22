@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Career } from "../../src/boundary/career";
 import { actTwoSchema, type ActTwo, type ClubPlayer } from "../../src/boundary/careerActTwo";
 import { ballOf } from "../../src/game/rules/balls";
+import { clubPlayer } from "../utils/clubPlayer";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { RosterName } from "../../src/types/Team";
 import { sponsored } from "../../src/ui/career/act2/calendar";
@@ -14,15 +15,10 @@ import { nextStep } from "../../src/ui/career/act2/script";
 
 const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.HUMAN, results: [] };
 
-function player(number: number, extra: Partial<ClubPlayer> = {}): ClubPlayer {
-  return { id: "p" + String(number), name: "Player " + String(number), number, roster: RosterName.HUMAN, position: "Human Lineman",
-    spp: 0, advancements: 0, skills: [], promoted: false, out: 0, ...extra };
-}
-
-const brass = player(2, { name: "Brass", cast: "brass" });
-const ash = player(3, { name: "Ash", cast: "ash", roster: RosterName.ORC, position: "Orc Lineman" });
-const wick = player(5, { name: "Wick", cast: "wick", roster: RosterName.SKAVEN, position: "Skaven Lineman" });
-const card = (number: number, recruit: string, extra: Partial<ClubPlayer> = {}) => player(number, { recruit, ...extra });
+const brass = clubPlayer(2, { name: "Brass", cast: "brass" });
+const ash = clubPlayer(3, { name: "Ash", cast: "ash", roster: RosterName.ORC, position: "Orc Lineman" });
+const wick = clubPlayer(5, { name: "Wick", cast: "wick", roster: RosterName.SKAVEN, position: "Skaven Lineman" });
+const card = (number: number, recruit: string, extra: Partial<ClubPlayer> = {}) => clubPlayer(number, { recruit, ...extra });
 
 function club(players: ClubPlayer[]): ActTwo {
   return { step: 0, at: "brass-offer", club: players, lost: [], deck: { order: [], board: [], gone: [], kin: {} }, crowns: 30, rentPaid: 10, supporters: 30, flags: { tam: "signed" } };
@@ -31,9 +27,9 @@ function club(players: ClubPlayer[]): ActTwo {
 const benched = { starts: [false, false, true] };
 
 it.each([
-  ["a starter who is asked", player(2, { starts: [true, true] }), [true, false]],
-  ["one benched as often as played", player(2, { starts: [false, true] }), [true, false]],
-  ["a player mostly on the bench", player(2, benched), [false, false]],
+  ["a starter who is asked", clubPlayer(2, { starts: [true, true] }), [true, false]],
+  ["one benched as often as played", clubPlayer(2, { starts: [false, true] }), [true, false]],
+  ["a player mostly on the bench", clubPlayer(2, benched), [false, false]],
   ["a player who has not been fit yet", brass, [true, false]],
   ["a price met in the last two", card(11, "sable", { starts: [false, true, true] }), [true, false]],
   ["a price with only one match played", card(11, "sable", { starts: [true] }), [false, false]],
@@ -47,7 +43,7 @@ it("loses a poached player for good and remembers what Brass did", () => {
   const two = club([brass, ash, card(11, "gravy")]);
   const gone = settleOffer(two, brass, false);
   expect([gone.club.map(p => p.name), gone.lost, gone.flags.brass]).toEqual([
-    ["Ash", "Player 11"], [{ name: "Brass", number: 2, cause: "poached", fixture: 0 }], "left"]);
+    ["Ash", "Player 11"], [{ name: "Brass", number: 2, cause: "poached", fixture: 0, player: brass }], "left"]);
   expect(settleOffer(gone, card(11, "gravy"), false).deck.gone).toEqual([]);
   expect(settleOffer(two, brass, true)).toEqual({ ...two, flags: { tam: "signed", brass: "stayed" } });
 });
@@ -83,7 +79,7 @@ it("loses a Glory hound after two fixtures in a row on the bench", () => {
 });
 
 it("sends Ash or the quickest player at the Wake with three others", () => {
-  const two = club([brass, ash, wick, player(11), player(12)]);
+  const two = club([brass, ash, wick, clubPlayer(11), clubPlayer(12)]);
   expect(basin.before(two).words.at(-1)?.replies?.map(reply => reply.label)).toEqual(["Ash has it.", "Wick has it."]);
   const { teams, opening } = basin.drive(run, two, 1);
   expect([teams[0].players.map(p => p.playerName), teams[1].players.map(p => p.artRoster)]).toEqual([

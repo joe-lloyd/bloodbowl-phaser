@@ -2,7 +2,7 @@ import type { ActTwo, ClubPlayer, LedgerLine } from "../../../boundary/careerAct
 import { InjuryType, PlayerStatus, type Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
 import { absence, following, gate, gloryLost, purse, quirkEffects, startsKept, touchdownBonus } from "./ledger";
-import { entered, has, line, quirkLine } from "./quirks";
+import { available, entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
 import { walksOut } from "./offers";
 
@@ -83,7 +83,7 @@ function laidUp(player: ClubPlayer, casualty: Casualty, mended: boolean) {
 }
 
 function crowdLines(two: ActTwo, home: boolean, report: (player: ClubPlayer) => PlayerOutcome | undefined) {
-  const heroes = home ? two.club.filter(player => player.out === 0 && has(player, "hero")) : [];
+  const heroes = home ? available(two).filter(player => has(player, "hero")) : [];
   const pleasers = two.club.filter(player => has(player, "crowd") && (report(player)?.touchdowns ?? 0) > 0);
   return [
     ...heroes.map(player => quirkLine(player, "hero", { supporters: quirkEffects.hero })),

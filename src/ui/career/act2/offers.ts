@@ -1,5 +1,4 @@
 import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
-import type { OfferTo } from "./calendar";
 import { has } from "./quirks";
 
 function regular({ starts = [] }: ClubPlayer) {
@@ -23,7 +22,7 @@ export function stays(player: ClubPlayer, asked: boolean) {
   return has(player, "loyal") || (asked && wantsToStay(player));
 }
 
-export function offered({ club }: Pick<ActTwo, "club">, to: OfferTo) {
+export function offered({ club }: Pick<ActTwo, "club">, to: "brass" | "recruit") {
   const brass = club.find(player => player.cast === "brass");
   if (to === "brass" && brass) return brass;
   const recruits = club.filter(player => player.recruit !== undefined && player.cast === undefined);
@@ -37,6 +36,6 @@ export function settleOffer(two: ActTwo, player: ClubPlayer, staying: boolean): 
   return {
     ...two, flags,
     club: two.club.filter(member => member.id !== player.id),
-    lost: [...two.lost, { name, number, cause: "poached", fixture: two.fixtures?.length ?? 0 }],
+    lost: [...two.lost, { name, number, cause: "poached", fixture: two.fixtures?.length ?? 0, player }],
   };
 }
