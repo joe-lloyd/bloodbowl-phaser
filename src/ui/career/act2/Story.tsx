@@ -37,8 +37,9 @@ export function StoryPlay({ run, two, story, call, finish }: Props) {
   const [drive] = useState(() => prepare(run, two, call));
   const [result, whistle] = useState<Result>();
   if (!result) return <Fixture drive={drive} task={drive.task} complete={whistle} />;
+  const ending = outcome(result);
   return <main className="cw">
-    <ClubTalk run={run} two={two} scene={after(two, outcome(result))}
-      finish={() => { finish({ ...run, actTwo: advance(settle(two)) }); }} />
+    <ClubTalk run={run} two={two} scene={after(two, ending)}
+      finish={() => { finish({ ...run, actTwo: advance(settle(two, ending)) }); }} />
   </main>;
 }

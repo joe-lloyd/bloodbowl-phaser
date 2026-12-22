@@ -5,13 +5,14 @@ import type { Scene } from "../story";
 import { basin } from "./basin";
 import { foundry } from "./foundry";
 import type { StoryKey } from "./calendar";
+import { towpath } from "./secondGate";
 import { trial } from "./trialDrive";
 
 export interface StoryDrive {
   before: (two: ActTwo) => Scene;
   after: (two: ActTwo, outcome: "won" | "lost") => Scene;
   drive: (run: Career, two: ActTwo, call: number) => Drive & { task: string };
-  settle: (two: ActTwo) => ActTwo;
+  settle: (two: ActTwo, outcome: "won" | "lost") => ActTwo;
 }
 
-export const stories: Record<StoryKey, StoryDrive> = { trial, basin, foundry };
+export const stories: Record<StoryKey, StoryDrive> = { trial, basin, foundry, towpath };

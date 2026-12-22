@@ -42,7 +42,7 @@ it("runs the opening from the queue to the inspector", () => {
     return title;
   });
   expect(titles).toEqual(["The queue", "Week 1", "Fixture 1 · Gatekeepers at home", "Halfway down", "The inspector",
-    "Week 2", "Foundry lane", "Fixture 2 · Riveters away in the street", "The last ferry", "Week 3", "Fixture 3 · Salt Witches away on the beach", "The old landing", "The second gate"]);
+    "Week 2", "Foundry lane", "Fixture 2 · Riveters away in the street", "The last ferry", "Week 3", "Fixture 3 · Salt Witches away on the beach", "The old landing", "The towpath"]);
   expect([0, 1].map(pick => choices.inspector.settle(two, pick, run).flags.crew)).toEqual(["towpath", "stand"]);
 });
 

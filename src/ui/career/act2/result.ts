@@ -110,6 +110,11 @@ function departures(two: ActTwo, { dead, walkers, fixture }: Losses): Pick<ActTw
   };
 }
 
+export function replayed(two: ActTwo, { us, them }: FixtureOutcome): ActTwo {
+  const score = String(us) + " – " + String(them);
+  return { ...two, lines: [line((us === them ? "Drew " : "Lost ") + score + " · Play it again", {})] };
+}
+
 export function applyFixture(two: ActTwo, fixture: LeagueFixture, outcome: FixtureOutcome): ActTwo {
   const played = new Map(outcome.players.map(p => [p.number, p]));
   const report = (player: ClubPlayer) => player.out === 0 ? played.get(player.number) : undefined;
