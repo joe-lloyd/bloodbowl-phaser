@@ -15,7 +15,7 @@ import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
 import { applyFixture, outcomeOf } from "./result";
 import { advance, nextStep, placed } from "./script";
-import { clubTeam, clubTeamId, gameTypes, opponentTeam } from "./teams";
+import { fixtureTeam, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
 import { PromotionDrive } from "./Promotion";
 import type { Promotion } from "./promotions";
@@ -41,7 +41,7 @@ interface Props {
 
 function kickOff({ run, two, fixture }: Pick<Props, "run" | "two" | "fixture">) {
   return {
-    teams: [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixture)] as const,
+    teams: [fixtureTeam(run, two), opponentTeam(fixture)] as const,
     gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
   };
 }

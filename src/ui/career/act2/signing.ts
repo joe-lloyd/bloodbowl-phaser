@@ -3,12 +3,13 @@ import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
 import { appearanceOf } from "../../../game/names/playerIdentity";
 import { entry, recruit } from "../squad";
 import { cardOf, trades, type Card } from "./deck";
+import { fullSquad } from "./ledger";
 
 type Deck = ActTwo["deck"];
 export type Shuffle = (ids: string[]) => string[];
 type Origin = Career["origin"];
 
-const boardSize = 4;
+const smallestBoard = 4;
 const shirts = [11, 12, 13, 14, 15, 16, 2, 3, 4, 5, 6, 7, 8];
 const raised = "Came back. Doesn’t talk about it.";
 
@@ -28,9 +29,10 @@ function draw(deck: Deck) {
   return { top, deck: { ...deck, order } };
 }
 
-function deal(deck: Deck): Deck {
+function deal(deck: Deck, squad: number): Deck {
+  const size = Math.max(smallestBoard, fullSquad - squad);
   let next = deck;
-  while (next.board.length < boardSize) {
+  while (next.board.length < size) {
     const { top, deck: rest } = draw(next);
     if (top === undefined) break;
     next = { ...rest, board: [...rest.board, top] };
@@ -42,7 +44,7 @@ export function redeal(two: ActTwo, shuffle: Shuffle): ActTwo {
   const { order, board, gone } = two.deck;
   const kin = { ...two.deck.kin };
   for (const id of gone) kin[id] = (kin[id] ?? 0) + 1;
-  return { ...two, deck: deal({ ...two.deck, order: [...order, ...board, ...shuffle(gone)], board: [], gone: [], kin }) };
+  return { ...two, deck: deal({ ...two.deck, order: [...order, ...board, ...shuffle(gone)], board: [], gone: [], kin }, two.club.length) };
 }
 
 function generationName({ name, kin }: Card, generation: number) {
@@ -155,7 +157,7 @@ export function fillShirts(two: ActTwo, origin: Origin): ActTwo {
     const heir = { ...signee(card, deck, origin), tie: "Took " + name + "’s shirt." };
     next = { ...next, deck, club: [...next.club, enlist(heir, { number })] };
   }
-  return { ...next, deck: deal(next.deck) };
+  return { ...next, deck: deal(next.deck, next.club.length) };
 }
 
 export function recruitLook(player: Pick<ClubPlayer, "roster" | "position" | "recruit">) {

@@ -15,6 +15,8 @@ export const following = { homeWin: 3, draw: 1, death: -2 };
 export const absence = { badlyHurt: 0, missNextGame: 1, serious: 2 };
 export const leaguePoints = { won: 3, drawn: 1, lost: 0 };
 export const clubRerolls = 1;
+export const minimumSide = 7;
+export const fullSquad = 11;
 
 export const weekDays = 3;
 export const rent = 10;
