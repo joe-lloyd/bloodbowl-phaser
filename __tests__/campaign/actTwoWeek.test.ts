@@ -10,7 +10,7 @@ import {
 import { leagueFixtures } from "../../src/ui/career/act2/league";
 import { rentDay, rentDue } from "../../src/ui/career/act2/rentDay";
 import { applyFixture } from "../../src/ui/career/act2/result";
-import { nextStep, placed } from "../../src/ui/career/act2/script";
+import { advance, nextStep, placed } from "../../src/ui/career/act2/script";
 import { release } from "../../src/ui/career/act2/signing";
 import { clubTeam } from "../../src/ui/career/act2/teams";
 import { recruit } from "../../src/ui/career/squad";
@@ -33,7 +33,7 @@ function signed(id: string, number: number, extra: Partial<ClubPlayer> = {}): Cl
 
 function week(round: number, club: ClubPlayer[], extra: Partial<ActTwo> = {}): ActTwo {
   const played = leagueFixtures.slice(0, round - 1).map(f => ({ opponent: f.club.name, us: 1, them: 1, home: f.home }));
-  return { step: round * 3 + 1, club, lost: [], deck: { order: [], board: ["corran", "gravy"], gone: [], kin: {} },
+  return { step: 0, at: "week:" + String(round), club, lost: [], deck: { order: [], board: ["corran", "gravy"], gone: [], kin: {} },
     crowns: 30, rentPaid: 0, supporters: 30, fixtures: played, flags: {}, ...extra };
 }
 
@@ -53,7 +53,7 @@ it("spends three days on the right players, then pays Tallow on rent day and mov
   expect(paid).toBe(true);
   expect(next).toMatchObject({ days: [], crowns: 21, rentPaid: 10, supporters: 30 });
   expect(next.lines?.map(l => [l.text, l.crowns])).toEqual([["Work", 4], ["Treated Gravy Hask", -3], ["Rent to Tallow", -10]]);
-  expect(nextStep(next)?.kind).toBe("fixture");
+  expect([nextStep(next)?.kind, nextStep(advance(next))?.kind]).toEqual(["scene", "fixture"]);
 });
 
 const shopped = (two: ActTwo) => (["sevens", "beach-bowl", "street-bowl"] as const).flatMap(ground =>
@@ -74,10 +74,10 @@ it("seizes the re-roll for exactly one fixture, with none for sale, and takes th
 });
 
 it("puts a club saved before the weeks existed at the fixture its results have reached", () => {
-  const beforeSeventh = { ...week(7, [ash]), step: 14 };
-  expect(nextStep({ ...placed(beforeSeventh), step: placed(beforeSeventh).step + 2 })?.title).toContain("Fixture 7");
-  const current = week(7, [ash], { flags: { tam: "signed" } });
-  expect(placed(current)).toBe(current);
+  const { at: _unnamed, ...beforeSeventh } = week(7, [ash]);
+  expect(nextStep(advance(advance(placed({ ...beforeSeventh, step: 14 }))))?.title).toContain("Fixture 7");
+  const current = placed(week(7, [ash]));
+  expect([nextStep(current)?.title, placed(current) === current]).toEqual(["Week 7", true]);
 });
 
 it("opens the board only on a Board day, charges a tryout a day and lets a friend’s word settle a grudge", () => {

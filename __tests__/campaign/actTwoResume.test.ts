@@ -15,7 +15,7 @@ import { confirmComputerPregame } from "../utils/computerPregame";
 const run = { name: "Renn", club: "Low Ward Rags", crew: RosterName.HUMAN };
 const names = ["Brass", "Ash", "Pip", "Wick", "Minn", "Cobb", "Rook"];
 const two: ActTwo = {
-  step: 5, crowns: 30, supporters: 30, rentPaid: 0, lost: [], flags: {},
+  step: 6, at: "fixture:1", crowns: 30, supporters: 30, rentPaid: 0, lost: [], flags: {},
   deck: { order: [], board: [], gone: [], kin: {} },
   club: names.map((name, i) => ({
     out: 0, promoted: false, skills: [], advancements: 0, spp: i,
@@ -47,7 +47,7 @@ it("offers a fixture again until it is settled, only to the club that kicked off
   expect(matchInProgress(null, run, { ...two, crowns: 12 })).toBeUndefined();
   expect(matchInProgress(null, run, { ...two, deck: { ...two.deck, order: ["docker"] } })).toBeUndefined();
   expect(matchInProgress("another-coach", run, two)).toBeUndefined();
-  slot.write({ ...fixtureValue(slot.read()), teams: [clubTeam(run, two, clubTeamId(run, { ...two, step: 4 })), teams[1]] });
-  expect(slot.read()?.teams[0].id).toBe(clubTeamId(run, { ...two, step: 4 }));
-  expect(matchInProgress(null, run, { ...two, step: 4 })).toBeUndefined();
+  slot.write({ ...fixtureValue(slot.read()), teams: [clubTeam(run, two, clubTeamId(run, { ...two, at: "week:1" })), teams[1]] });
+  expect(slot.read()?.teams[0].id).toBe(clubTeamId(run, { ...two, at: "week:1" }));
+  expect(matchInProgress(null, run, { ...two, at: "week:1" })).toBeUndefined();
 });

@@ -73,7 +73,7 @@ it("fields the fit squad with its SPP and skills and reads casualties back", () 
   fixtureValue(team.players[1]).injuries.push(InjuryType.BADLY_HURT);
   fixtureValue(team.players[2]).status = PlayerStatus.DEAD;
   expect(outcomeOf(team, { [team.id]: 2, rivals: 1 })).toEqual({ us: 2, them: 1, players: [
-    { number: 3, spp: 0, casualty: "serious", touchdowns: 0 }, { number: 7, spp: 5, casualty: "badly-hurt", touchdowns: 0 }, { number: 11, spp: 0, casualty: "dead", touchdowns: 0 },
+    { number: 3, spp: 0, casualty: "serious", touchdowns: 0, played: false }, { number: 7, spp: 5, casualty: "badly-hurt", touchdowns: 0, played: false }, { number: 11, spp: 0, casualty: "dead", touchdowns: 0, played: false },
   ] });
   const conceded = [outcomeOf(team, { [team.id]: 1, rivals: 0 }, team.id), outcomeOf(team, { [team.id]: 0, rivals: 0 }, "rivals")];
   expect(conceded.map(o => [o.us, o.them])).toEqual([[1, 2], [1, 0]]);

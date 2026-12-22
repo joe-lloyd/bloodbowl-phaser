@@ -3,7 +3,7 @@ import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Drive } from "../drives";
 import { promotionEvent } from "./promotionScenes";
 import type { Promotion } from "./promotions";
-import { practice } from "./tryoutDrive";
+import { practice } from "./practice";
 
 export function promotionDrive(run: Career, two: ActTwo, { cast, position }: Promotion): Drive | undefined {
   const player = two.club.find(member => member.cast === cast);
