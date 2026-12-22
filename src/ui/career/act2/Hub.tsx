@@ -19,7 +19,8 @@ import { duePromotion, type CastKey } from "./promotions";
 import { nextStep, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
-import { rentDay } from "./rentDay";
+import { rentFree } from "./acts";
+import { rentDay, weekEnds } from "./rentDay";
 import { WeekPlan } from "./Week";
 import { rentScene, visitScene } from "./weekScenes";
 import { sulking } from "./offers";
@@ -30,7 +31,7 @@ import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
 import { SeasonRecord } from "./SeasonRecord";
 import { SkillChoice } from "./SkillChoice";
-import { LeagueTable } from "./Table";
+import { LeagueTable, PromotionTable } from "./Table";
 import "../ward.css";
 import "./act2.css";
 
@@ -105,11 +106,14 @@ function LastResult({ two }: { two: ActTwo }) {
 
 function upNext(two: ActTwo, due: CastKey | undefined) {
   const title = due === undefined ? undefined : promotionEvent(due)?.title;
-  return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
+  if (title !== undefined) return title;
+  if (!inWeek(two)) return nextStep(two)?.title;
+  return rentFree(two) ? "Matchday" : "Rent day";
 }
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
+  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -143,7 +147,7 @@ function Member({ run, two, checkpoint, player, close }: Pick<Props, "run" | "tw
 }
 
 function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit"> & { view: View; open: Open }) {
-  if (view === "table") return <LeagueTable {...props} />;
+  if (view === "table") return props.two.act === 3 ? <PromotionTable two={props.two} /> : <LeagueTable {...props} />;
   if (view === "board") return <Board {...props} />;
   return <Squad two={props.two} open={open} />;
 }
@@ -204,9 +208,10 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const scene = playing && stepTalk(props);
   if (scene) return scene;
   const step = nextStep(two);
-  if (step?.kind === "ending") return <SeasonRecord run={run} two={two} />;
+  if (step?.kind === "ending") return <SeasonRecord run={run} two={two} checkpoint={props.checkpoint} />;
   const due = duePromotion(two);
-  const next = step?.kind === "week" ? () => { pay(true); } : () => { play(true); };
+  const endWeek = () => { if (rentFree(two)) props.checkpoint({ ...run, actTwo: weekEnds(two) }); else pay(true); };
+  const next = step?.kind === "week" ? endWeek : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}
     play={kicksOff(two, midMatch) ? () => { kickOff({}); } : next} />;
 }

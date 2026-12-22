@@ -56,7 +56,7 @@ it("runs from the auction to the record page", () => {
 it.each([["paid", "us", [1, 0]], ["returned", "them", [0, 1]]] as const)("puts Walter on one side only when his post was %s", (post, side, walters) => {
   const two = walterSigns(club({ flags: { post } }));
   expect(two.flags.walter).toBe(side);
-  const teams = [fixtureTeam(run, two), opponentTeam(basinFinal, two)];
+  const teams = [fixtureTeam(run, two, basinFinal.club), opponentTeam(basinFinal, two)];
   expect(teams.map(team => team.players.filter(p => p.playerName === "Big Walter").length)).toEqual(walters);
   expect(teams.map(team => new Set(team.players.map(p => p.number)).size)).toEqual(teams.map(team => team.players.length));
 });

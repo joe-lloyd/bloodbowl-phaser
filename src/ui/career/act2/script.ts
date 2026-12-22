@@ -42,7 +42,7 @@ export function comingFixture(two: ActTwo) {
 }
 
 export function stepTitle(two: ActTwo) {
-  return "Act II · " + (nextStep(placed(two))?.title ?? "To be continued");
+  return (two.act === 3 ? "Act III · " : "Act II · ") + (nextStep(placed(two))?.title ?? "To be continued");
 }
 
 const kept = new Set(["week:4", "week:7"]);

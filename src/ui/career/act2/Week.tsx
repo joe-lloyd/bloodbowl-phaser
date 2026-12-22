@@ -5,6 +5,7 @@ import { closed, dayLimit, injured, openBoard, scout, train, trainees, treat, vi
 import { trainSpp, treatFee, workPay } from "./ledger";
 import { holders, known } from "./quirks";
 import { rentDue } from "./rentDay";
+import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
 import { boardCards } from "./signing";
 
@@ -109,7 +110,7 @@ export function WeekPlan(props: Props) {
       {dayNames.slice(0, limit).map((day, i) => <li key={day} data-spent={i < days.length}>
         <b>{day}</b><span>{days[i] ?? (i === days.length ? "Today" : "Free")}</span>
       </li>)}
-      <li><b>Rent day</b><span>{rentDue(two)} crowns</span></li>
+      {!rentFree(two) && <li><b>Rent day</b><span>{rentDue(two)} crowns</span></li>}
     </ol>
     <Homesick two={two} />
     {days.length < limit && <Chips label="Errands" value={errand} pick={id => { pick(errands.find(e => e === id)); }}

@@ -1,4 +1,5 @@
-import { basinFinal, fixtureTitle, leagueFixtures, type LeagueFixture } from "./league";
+import { crush, firstHome } from "./actThreeOpening";
+import { basinFinal, fixtureTitle, leagueFixtures, promotionRound, type LeagueFixture } from "./league";
 import type { Scene } from "../story";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { entered, line } from "./quirks";
@@ -9,7 +10,7 @@ import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
 
 export type StoryKey = "trial" | "basin";
-export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit";
+export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector";
 
 interface Told {
   kind: "scene";
@@ -22,7 +23,7 @@ type Step = { id: string; title: string } & (
   | { kind: "drive"; story: StoryKey }
   | { kind: "choice"; choice: ChoiceKey }
   | { kind: "fixture"; fixture: LeagueFixture }
-  | { kind: "week" | "auction" | "ending" }
+  | { kind: "week" | "auction" | "ending" | "soon" }
 );
 
 function told(id: string, scene: Scene, then?: Told["then"]): Step {
@@ -59,6 +60,8 @@ function round(fixture: LeagueFixture): Step[] {
   ];
 }
 
+const { steps } = promotionRound;
+
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
   { id: "trial", kind: "drive", title: "The spring trial", story: "trial" },
@@ -70,6 +73,12 @@ export const calendar: readonly Step[] = [
   { id: "final", kind: "fixture", title: fixtureTitle(basinFinal), fixture: basinFinal },
   { id: "gate", kind: "scene", title: "The gate", scene: atTheGate },
   { id: "act-two-over", kind: "ending", title: "Season record" },
+  told("3:home", firstHome),
+  { id: "3:week:1", kind: "week", title: "Week 1" },
+  { id: "3:fixture:1", kind: "fixture", title: fixtureTitle(steps), fixture: steps },
+  told("3:crush", crush),
+  asked("3:inspector", "The inspector", "inspector"),
+  { id: "3:soon", kind: "soon", title: "Visitors" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

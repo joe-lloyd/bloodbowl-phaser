@@ -171,6 +171,6 @@ export function foundOut(two: ActTwo) {
 
 const thrownRound = 5;
 
-export function goalsGiven({ flags }: ActTwo, { round }: { round: number }) {
-  return flags.pip === "thrown" && round === thrownRound ? 1 : 0;
+export function goalsGiven({ act, flags }: ActTwo, { round }: { round: number }) {
+  return act === undefined && flags.pip === "thrown" && round === thrownRound ? 1 : 0;
 }
