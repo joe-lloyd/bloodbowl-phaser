@@ -49,11 +49,18 @@ const script: readonly Step[] = [
 
 const trialStep = script.findIndex(step => step.kind === "trial");
 
-export function placed(two: ActTwo): ActTwo {
+const stepsAddedWithTrial = 2;
+
+function sinceTrial(saved: ActTwo): ActTwo {
+  if (saved.flags.tam || saved.step <= trialStep) return saved;
+  return signTam({ ...saved, step: saved.step + stepsAddedWithTrial });
+}
+
+export function placed(saved: ActTwo): ActTwo {
+  const two = sinceTrial(saved);
   const played = two.fixtures?.length ?? 0;
   const earliest = script.findIndex(step => step.kind === "fixture" && step.fixture.round === played) + 1;
-  const caught = two.step < earliest ? { ...two, step: earliest } : two;
-  return caught.step > trialStep ? signTam(caught) : caught;
+  return two.step < earliest ? { ...two, step: earliest } : two;
 }
 
 export function nextStep(two: ActTwo) {

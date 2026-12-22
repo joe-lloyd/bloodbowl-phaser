@@ -64,10 +64,15 @@ it("puts Tam on the ball or beside Ash, then signs her in shirt nine whoever sco
   expect([after.flags.tam, nextStep(after)?.title, placed(after)]).toEqual(["signed", "The letter", after]);
 });
 
-it("signs Tam for a club saved past the trial before there was one", () => {
+it("keeps a club saved before there was a trial at its own week or fixture, and gives it Tam", () => {
   const { two } = begun();
+  const fixtures = [{ opponent: "Ink Eaters", us: 1, them: 0, home: true }];
   expect(placed({ ...two, step: 1 }).club).toHaveLength(7);
-  expect(placed({ ...two, step: 3 }).club.at(-1)?.name).toBe("Tam");
+  const saves = [{ ...two, step: 2 }, { ...two, step: 3, rentPaid: 10 }, { ...two, step: 5, fixtures }, { ...two, step: 6, rentPaid: 20, fixtures }];
+  expect(saves.map(save => placed(save)).map(club => [nextStep(club)?.title, club.club.at(-1)?.name, placed(club) === club])).toEqual([
+    ["Week 1", "Tam", true], ["Fixture 1 · Ink Eaters at home", "Tam", true],
+    ["Week 2", "Tam", true], ["Fixture 2 · Salt Witches away on the beach", "Tam", true],
+  ]);
 });
 
 it.each<Founder[][]>([[["Nell", "Minn"]], [["Ash"]], [["Pip", "Brass", "Wick"]]])("never lets %s speak or be spoken of after dying in Act I", dead => {
