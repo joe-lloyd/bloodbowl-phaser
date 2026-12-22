@@ -11,7 +11,6 @@ import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
 import type { ActTwoOuting } from "./LeagueMatch";
 import { matchInProgress } from "./matchSlot";
-import { useActTwoGate } from "./useActTwoGate";
 import { promotionBar } from "./ledger";
 import { learn, skillOffer } from "./development";
 import { portraits } from "./portraits";
@@ -29,6 +28,7 @@ import { bookReader } from "./informant";
 import { Scouting } from "./Scouting";
 import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
+import { SeasonRecord } from "./SeasonRecord";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable } from "./Table";
 import "../ward.css";
@@ -108,18 +108,9 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
   return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
 }
 
-const built = new Set(["scene", "drive", "choice", "fixture", "week"]);
-
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
-  const open = useActTwoGate();
-  const step = nextStep(two);
-  const known = step !== undefined && built.has(step.kind);
-  const ready = known && daysLeft(two) === 0;
   const title = upNext(two, due);
-  return <>
-    {open && !known && <p>Coming soon · {step?.title ?? "Act III"}</p>}
-    <button className="cw-primary" disabled={!ready} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>
-  </>;
+  return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
 interface HubProps extends Omit<Props, "kickOff" | "uid"> {
@@ -213,6 +204,7 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const scene = playing && stepTalk(props);
   if (scene) return scene;
   const step = nextStep(two);
+  if (step?.kind === "ending") return <SeasonRecord run={run} two={two} />;
   const due = duePromotion(two);
   const next = step?.kind === "week" ? () => { pay(true); } : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}

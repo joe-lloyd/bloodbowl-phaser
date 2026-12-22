@@ -6,6 +6,7 @@ import { RosterName } from "../../src/types/Team";
 import { beginActTwo } from "../../src/ui/career/act2";
 import { basin } from "../../src/ui/career/act2/basin";
 import { choices } from "../../src/ui/career/act2/choices";
+import { auction } from "../../src/ui/career/act2/partFour";
 import { visitors } from "../../src/ui/career/act2/errands";
 import { portraits } from "../../src/ui/career/act2/portraits";
 import { afterScene, beforeScene, promotionEvent } from "../../src/ui/career/act2/promotionScenes";
@@ -45,7 +46,7 @@ function scenes(run: Career, two: ActTwo): Scene[] {
   const promoted = two.club.flatMap(player => player.cast ? promotionEvent(player.cast) ?? [] : []);
   return [
     ...script(two).flatMap(step => step.kind === "scene" ? step.scene(two) : []),
-    beforeTrial(two), ...outcomes.map(outcome => afterTrial(two, outcome)),
+    ...[two, { ...two, crowns: 200 }].map(club => auction(club)), beforeTrial(two), ...outcomes.map(outcome => afterTrial(two, outcome)),
     ...promoted.flatMap(event => [beforeScene(event), ...outcomes.map(outcome => afterScene(event, outcome, two))]),
     basin.before(two), ...outcomes.map(outcome => basin.after(two, outcome)), ...asked(run, two),
     ...visitors(two).map(by => visitScene(by, "Sable Orrin", "Cobb Tarn")),

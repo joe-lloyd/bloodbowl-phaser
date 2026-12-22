@@ -45,6 +45,29 @@ export function stepTitle(two: ActTwo) {
   return "Act II · " + (nextStep(placed(two))?.title ?? "To be continued");
 }
 
+const kept = new Set(["week:4", "week:7"]);
+
 export function advance(two: ActTwo): ActTwo {
-  return moved(two, position(two) + 1);
+  const next = moved(two, position(two) + 1);
+  if (next.at === undefined || !kept.has(next.at)) return next;
+  const { eves, ...eve } = next;
+  return { ...next, eves: { ...eves, [next.at]: eve } };
+}
+
+export function waysBack({ eves = {} }: ActTwo) {
+  return calendar.filter(({ id }) => id in eves).reverse();
+}
+
+export function goBack(two: ActTwo, id: string): ActTwo {
+  const eve = two.eves?.[id];
+  return eve && two.eves ? { ...eve, eves: two.eves } : two;
+}
+
+function stepAt(id: string) {
+  return calendar.findIndex(step => step.id === id);
+}
+
+export function auctionAhead(two: ActTwo) {
+  const here = position(two);
+  return here > stepAt("basin") && here <= stepAt("lock-day");
 }

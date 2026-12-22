@@ -44,7 +44,7 @@ const ledgerLine = z.object({ text: z.string().min(1).max(60), crowns: change, s
 export const vouchers = ["ash", "minn", "nell"] as const;
 const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
-export const actTwoSchema = z.object({
+const season = z.object({
   step: count,
   at: label.optional(),
   club: z.array(clubPlayer).max(16),
@@ -66,6 +66,8 @@ export const actTwoSchema = z.object({
     walter: z.enum(["us", "them"]).optional(),
   }),
 });
+
+export const actTwoSchema = season.extend({ eves: z.record(label, season).optional() });
 
 export type ActTwo = z.infer<typeof actTwoSchema>;
 export type ClubPlayer = ActTwo["club"][number];

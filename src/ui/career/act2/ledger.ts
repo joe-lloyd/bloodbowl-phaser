@@ -13,6 +13,7 @@ export const touchdownBonus = 1;
 export const gate = { base: 4, supportersPerCrown: 5 };
 export const following = { homeWin: 3, draw: 1, death: -2 };
 export const idaDeal = { crowns: 5, supporters: 3 };
+export const venns = { stake: 10, reckless: 5 };
 export const postage = 3;
 export const pipsDebt = 12;
 export const throwFound = { supporters: -6 };
