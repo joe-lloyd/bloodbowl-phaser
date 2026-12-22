@@ -52,9 +52,11 @@ it("offers a fixture again until it is settled, only to the club that kicked off
   expect(matchInProgress(null, run, { ...two, at: "week:1" })).toBeUndefined();
 });
 
-it("starts a match at the score it is given", () => {
+it("starts a match at the score it is given, with the coin still to toss", () => {
   const teams = [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixtureValue(leagueFixtures[4]), two)] as const;
   const match = createComputerMatch({ eventBus: new EventBus(), teams, humanTeamId: teams[0].id, startingScore: { [teams[1].id]: 1 } });
-  expect(ServiceContainer.getInstance().gameService.getState().score).toEqual({ [teams[0].id]: 0, [teams[1].id]: 1 });
+  const service = ServiceContainer.getInstance().gameService;
+  expect(service.getState().score).toEqual({ [teams[0].id]: 0, [teams[1].id]: 1 });
+  expect(service.canCoinFlip()).toBe(true);
   match.close();
 });
