@@ -1,3 +1,4 @@
+import dustGoblin from "./dustGoblinGrips.json";
 import elementalEarth from "./elementalEarthGrips.json";
 import elementalFire from "./elementalFireGrips.json";
 import kithband from "./eonirKithbandGrip.json";
@@ -25,6 +26,7 @@ import zoatJuven from "./zoatJuvenGrip.json";
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
+  ...dustGoblin,
   ...elementalEarth,
   ...elementalFire,
   eonir_kithband: kithband,
