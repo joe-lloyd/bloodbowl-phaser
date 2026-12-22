@@ -267,7 +267,7 @@
 .cw-builder .cw-box { position:relative; width:min(50vw,41em); padding:1.55em 1.8em; margin:0 }
 .cw-builder h1 { font-size:2.3em; line-height:1 }
 .cw-builder p { margin:.5em 0 1em; font-size:1.05em; color:#f6e5cb }
-.cw-picks { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.45em }
+.cw-picks { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:.45em }
 .cw-origin { display:grid; grid-template-rows:1.7em auto auto; gap:.45em; min-width:0 }
 .cw-origin span {
   align-self:center; font:bold .89em/1.05 Georgia,serif; color:#f2d5a5;
@@ -282,6 +282,9 @@
 .cw-origin:nth-child(3) button { background:radial-gradient(ellipse at bottom,#745c8b,#292b48) }
 .cw-origin:nth-child(4) button { background:radial-gradient(ellipse at bottom,#9e4439,#2f192e) }
 .cw-origin:nth-child(5) button { background:radial-gradient(ellipse at bottom,#3b786f,#102432) }
+.cw-origin:nth-child(6) button { background:radial-gradient(ellipse at bottom,#6d4a7a,#251c33) }
+.cw-origin:nth-child(7) button { background:radial-gradient(ellipse at bottom,#a0602c,#2c2230) }
+.cw-origin:nth-child(8) button { background:radial-gradient(ellipse at bottom,#4c7148,#182a2c) }
 .cw-origin img {
   width:131%; max-width:none; position:absolute; top:2%; left:50%; translate:-50% 0;
   filter:drop-shadow(0 0 .4em #080a14aa);
@@ -320,7 +323,7 @@
 }
 @media (max-width:580px) {
   .cw-picks,.cw-origin { gap:.36em }
-  .cw-picks { grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.22fr) }
+  .cw-picks { grid-template-columns:repeat(4,minmax(0,1fr)) }
   .cw-origin { grid-template-rows:2em auto auto }
   .cw-origin span { font-size:clamp(10px,2.7vw,14px); letter-spacing:-.02em; overflow-wrap:anywhere }
   .cw .cw-origin button { aspect-ratio:auto; height:18vw }

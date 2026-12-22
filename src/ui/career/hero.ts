@@ -7,6 +7,9 @@ const portraits = {
   Elf: { original: "Male", Male: 2, Female: 17 },
   "Chaos cultist": { original: "Female", Male: 18, Female: 3 },
   Necromancer: { original: "Male", Male: 4, Female: 19 },
+  Skaven: { original: "Male", Male: 40, Female: 41 },
+  Goblin: { original: "Male", Male: 42, Female: 43 },
+  "Wood Elf": { original: "Female", Male: 44, Female: 45 },
 } as const;
 
 export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) {

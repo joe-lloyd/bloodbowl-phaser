@@ -4,7 +4,7 @@ import { RosterName } from "../types/Team";
 import { browserStorage } from "../game/persistence/browserStorage";
 import { actTwoSchema } from "./careerActTwo";
 
-export const origins = ["Human", "Orc", "Elf", "Chaos cultist", "Necromancer"] as const;
+export const origins = ["Human", "Orc", "Elf", "Chaos cultist", "Necromancer", "Skaven", "Goblin", "Wood Elf"] as const;
 export const talents = ["Dodge", "Block", "Sure Hands"] as const;
 
 export const finalWhistle = 19;
