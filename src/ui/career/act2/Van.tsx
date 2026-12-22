@@ -3,7 +3,8 @@ import { goods } from "../../../boundary/careerActTwo";
 import { rescues } from "./cup";
 import { PickList } from "./PickList";
 import { advance } from "./script";
-import { belongings, goodsNames, loadVan, vanLoad } from "./belongings";
+import { loadVan } from "./belongings";
+import { belongings, goodsNames, vanLoad } from "./goods";
 import type { Wages } from "./Wages";
 
 const counted = ["nothing", "one thing", "two things", "three things"];

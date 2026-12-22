@@ -5,7 +5,7 @@ import { useActFiveGate } from "./useActFiveGate";
 import { placeName } from "./league";
 import { RecordPage } from "./RecordPage";
 import { SeasonTable } from "./Table";
-import { vanLoad } from "./belongings";
+import { vanLoad } from "./goods";
 
 export function StruckOffRecord({ run, two, checkpoint }: { run: Career; two: ActTwo; checkpoint: (next: Career) => void }) {
   const next = useActFiveGate()

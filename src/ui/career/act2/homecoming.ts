@@ -1,5 +1,5 @@
 import type { ActTwo } from "../../../boundary/careerActTwo";
-import { returned } from "./belongings";
+import { returned } from "./goods";
 import type { LeagueFixture } from "./league";
 import { collection } from "./ledger";
 import { entered, line, weekNumber } from "./quirks";

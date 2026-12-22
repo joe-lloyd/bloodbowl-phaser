@@ -1,5 +1,5 @@
 import type { ActTwo, Goods } from "../../../boundary/careerActTwo";
-import { belongings, goodsNames, returned, standing } from "./belongings";
+import { belongings, goodsNames, returned, standing } from "./goods";
 import { building, collection } from "./ledger";
 import { line } from "./quirks";
 

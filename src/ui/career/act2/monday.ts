@@ -2,7 +2,7 @@ import type { ActTwo } from "../../../boundary/careerActTwo";
 import { RosterName as R } from "../../../types/Team";
 import { entry } from "../squad";
 import { exchange, me, type Line, type Scene } from "../story";
-import { goodsNames } from "./belongings";
+import { goodsNames } from "./goods";
 import { alf, bess, dot, ida, len, portraits, ref, turvey } from "./portraits";
 import { pair, practice, side } from "./practice";
 import { backToDays, nightShift } from "./rota";

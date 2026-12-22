@@ -1,7 +1,7 @@
 import type { Career } from "../../../boundary/career";
 import { vouchers, type ActTwo, type ClubPlayer, type Errand, type LedgerLine, type Voucher } from "../../../boundary/careerActTwo";
 import type { Card } from "./deck";
-import { standing } from "./belongings";
+import { standing } from "./goods";
 import { hosting, quirkEffects, trainSpp, treatFee, weekDays, workPay } from "./ledger";
 import { invoice, works, type Job } from "./ground";
 import { entered, everyNth, has, holders, known, line, onDays, weekNumber } from "./quirks";

@@ -6,7 +6,7 @@ import { Backdrop } from "../Stage";
 import { ClubTalk } from "./ClubTalk";
 import { WardIcon } from "../WardIcon";
 import { useHashTab } from "../../hooks/useHashTab";
-import { goodsNames } from "./belongings";
+import { goodsNames } from "./goods";
 import { boardCards, memberCard, release } from "./signing";
 import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
