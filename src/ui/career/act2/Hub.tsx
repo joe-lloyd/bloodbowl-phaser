@@ -6,7 +6,7 @@ import { Backdrop } from "../Stage";
 import { ClubTalk } from "./ClubTalk";
 import { WardIcon } from "../WardIcon";
 import { useHashTab } from "../../hooks/useHashTab";
-import { goodsNames } from "./goods";
+import { stillOut } from "./goods";
 import { boardCards, memberCard, release } from "./signing";
 import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
@@ -127,7 +127,7 @@ function Forecast({ two }: { two: ActTwo }) {
 
 function StillOut({ two }: { two: ActTwo }) {
   const { act, taken = [] } = two;
-  return act === 5 && taken.length > 0 ? <p>Still out · {taken.map(item => goodsNames[item]).join(", ")}</p> : null;
+  return act === 5 && taken.length > 0 ? <p>{stillOut(two)}</p> : null;
 }
 
 function upNext(two: ActTwo, due: CastKey | undefined) {

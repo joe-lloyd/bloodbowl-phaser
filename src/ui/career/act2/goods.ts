@@ -17,3 +17,8 @@ export function returned(two: ActTwo, item: Goods): ActTwo {
 export function vanLoad({ taken = [] }: Pick<ActTwo, "taken">) {
   return ["The shirts", ...taken.map(item => goodsNames[item].toLowerCase())].join(", ");
 }
+
+export function stillOut({ taken = [] }: Pick<ActTwo, "taken">) {
+  const list = taken.map((item, i) => i === 0 ? goodsNames[item] : goodsNames[item].toLowerCase()).join(", ");
+  return "Still out · " + list + (taken.includes("boots") ? ". No training without boots." : "");
+}
