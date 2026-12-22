@@ -27,6 +27,7 @@ import {
 } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
+import { showFrame, turfBody } from "../presentation/groundContact";
 import { appearanceOf } from "../names/playerIdentity";
 import { playerBoxOf } from "../rules/playerLocation";
 import {
@@ -87,6 +88,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
 
   private phase = Math.random() * 1000;
   private gripBody: string | undefined;
+  private turf = "";
   private shownFrame = "";
   private heldFrame: string | null = null;
 
@@ -150,6 +152,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     const art = layeredArt(this.model);
     const appearance = appearanceOf(this.player, this.look.rosterName);
     this.gripBody = appearance?.["body"];
+    this.turf = turfBody(this.model, art, appearance);
     const key = lookTextureKey({ model: this.model, appearance, colors: this.look.colors });
     if (!art || key === null || !this.scene.textures.exists(key)) return false;
     const sprite = this.scene.add.sprite(0, 0, key, frameName("idle", this.facing, 0));
@@ -178,11 +181,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
       this.headY = -36;
       return;
     }
-    const tints = [
-      null,
-      this.look.colors.primary,
-      this.look.colors.secondary,
-    ] as const;
+    const tints = [null, this.look.colors.primary, this.look.colors.secondary] as const;
     this.layers = LAYERS.map((layer, i) => {
       const sprite = this.scene.add.sprite(
         0,
@@ -230,7 +229,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     const name = this.poseName(index);
     if (name !== this.shownFrame) {
       this.shownFrame = name;
-      for (const layer of this.layers) layer.setFrame(name);
+      showFrame(this.layers, this.turf, name);
     }
     this.setDepth(this.depthNow());
   };
