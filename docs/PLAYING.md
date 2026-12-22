@@ -43,6 +43,23 @@ bought the ground your team plays on. Your club has one season to buy it back.
   paid him, or 5 crowns less if you signed Kit. The squad sheet shows both
   bids. If Venn wins, you can go back to the start of week 4 or week 7.
 
+### Act III: The away end
+
+Win the ground, then choose **Begin Act III** on the season record. The ground
+needs a second way in before the First Division will have it.
+
+- **No rent.** The ground is yours. Your three days before a match are your own.
+- **Building.** Spend days and crowns on the towpath, a stand roof or a treatment
+  room. The roof earns more at home, and the treatment room heals a second
+  player for the same fee.
+- **The promotion round.** Four matches count, three points for a win and one for
+  a draw. Eight points go straight to the final. Below eight, you must win an
+  eliminator first.
+- **The weather.** The squad sheet shows Saturday's opening weather before you
+  pick a side. A kick-off can still change it.
+- **The final.** You have to win it. After a draw or a defeat, you play it again
+  with the same squad.
+
 ## Start a local match
 
 1. Open **Clubs** from the main menu, then the **Teams** tab.

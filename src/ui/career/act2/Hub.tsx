@@ -29,6 +29,7 @@ import { bookReader } from "./informant";
 import { Scouting } from "./Scouting";
 import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
+import { PromotionRecord } from "./PromotionRecord";
 import { SeasonRecord } from "./SeasonRecord";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable, PromotionTable } from "./Table";
@@ -122,7 +123,6 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const title = upNext(two, due);
-  if (nextStep(two)?.kind === "soon") return <p>Coming soon · {title}</p>;
   return <button className="cw-primary" disabled={daysLeft(two) > 0} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>;
 }
 
@@ -202,7 +202,11 @@ function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "ch
 }
 
 function kicksOff(two: ActTwo, midMatch: boolean) {
-  return nextStep(two)?.kind === "fixture" && !duePromotion(two) && (midMatch || standIns(two).length === 0);
+  return nextStep(two)?.kind === "fixture" && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
+}
+
+function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
+  return two.act === 3 ? <PromotionRecord run={run} two={two} /> : <SeasonRecord run={run} two={two} checkpoint={checkpoint} />;
 }
 
 export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
@@ -218,8 +222,8 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   const scene = playing && stepTalk(props);
   if (scene) return scene;
   const step = nextStep(two);
-  if (step?.kind === "ending") return <SeasonRecord run={run} two={two} checkpoint={props.checkpoint} />;
-  const due = duePromotion(two);
+  if (step?.kind === "ending") return <ActRecord {...props} />;
+  const due = duePromotion(two, midMatch);
   const endWeek = () => { if (rentFree(two)) props.checkpoint({ ...run, actTwo: weekEnds(two) }); else pay(true); };
   const next = step?.kind === "week" ? endWeek : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}

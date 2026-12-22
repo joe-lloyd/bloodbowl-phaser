@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Career } from "../../../boundary/career";
 import { errands, type ActTwo, type ClubPlayer, type Errand, type Voucher } from "../../../boundary/careerActTwo";
-import { affordable, build, closed, dayLimit, injured, openBoard, scout, train, trainees, travelDay, treat, visitors, work } from "./errands";
+import { affordable, build, closed, dayLimit, injured, openBoard, owedDays, scout, train, trainees, travelDay, treat, visitors, work } from "./errands";
 import type { Job } from "./ground";
 import { trainSpp, treatFee, workPay } from "./ledger";
 import { holders, known } from "./quirks";
@@ -10,6 +10,7 @@ import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
 import { boardCards } from "./signing";
 
+const counted = ["No days", "One day", "Two days"];
 const dayNames = ["Monday", "Tuesday", "Wednesday"];
 const visitorNames: Record<Voucher, string> = { ash: "Ash", minn: "Minn", nell: "Nell" };
 
@@ -101,8 +102,10 @@ function ShortWeek({ two }: { two: ActTwo }) {
   const named = holders(two, "homesick").find(player => known(player, "homesick"));
   const homesick = named ? named.name + " has gone home for one." : "Somebody has gone home for one.";
   const travel = two.flags.ferry === "fish" ? "Dot’s fish took one." : "The road back took one.";
-  const lost = Number(travelDay(two)) + limit;
-  return <p>{limit === 1 ? "One day" : "Two days"} this week. {[travelDay(two) && travel, lost < dayNames.length && homesick].filter(Boolean).join(" ")}</p>;
+  const owed = owedDays(two);
+  const lost = Number(travelDay(two)) + owed + limit;
+  const reasons = [travelDay(two) && travel, owed > 0 && "Lug’s shift is owed " + (owed === 1 ? "one." : "two."), lost < dayNames.length && homesick];
+  return <p>{counted[limit]} this week. {reasons.filter(Boolean).join(" ")}</p>;
 }
 
 interface Props {

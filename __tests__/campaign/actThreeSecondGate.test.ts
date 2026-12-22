@@ -29,7 +29,7 @@ it("counts eight points from the first four matches as going straight through", 
 it("gives a club with eight points a week off, and anybody else the eliminator", () => {
   const clubs = [club({ at: "3:week:5" }), club({ at: "3:week:5", fixtures: scored(0, 0, 0, 2) })];
   expect(clubs.map(two => [comingFixture(two)?.club.name, nextStep(advance(two))?.title])).toEqual([
-    [undefined, "The promotion final"], ["Gatekeepers", "Eliminator · Gatekeepers away"]]);
+    ["Lamplighters", "The wall"], ["Gatekeepers", "Eliminator · Gatekeepers away"]]);
 });
 
 it("changes nothing after an eliminator that was not won, except to say so", () => {
