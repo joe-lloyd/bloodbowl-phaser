@@ -3,6 +3,7 @@ import { exchange, me, type Scene } from "../story";
 import { entry } from "../squad";
 import { minimumSide } from "./ledger";
 import { alf } from "./portraits";
+import { available } from "./quirks";
 
 type Shortage = Pick<ActTwo, "club" | "fixtures">;
 
@@ -11,8 +12,8 @@ const counted = ["nobody", "one", "two", "three", "four", "five", "six"];
 const together = new Intl.ListFormat("en-GB", { type: "conjunction" });
 const changingRoom = 5;
 
-function fit({ club }: Shortage) {
-  return club.filter(player => player.out === 0).length;
+function fit(two: Shortage) {
+  return available(two).length;
 }
 
 export function standIns(two: Shortage) {

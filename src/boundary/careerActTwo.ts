@@ -33,6 +33,7 @@ const departure = z.object({
   number: shirt,
   cause: z.enum(["dead", "poached", "left"]),
   fixture: count.max(8),
+  player: clubPlayer.optional(),
 });
 
 const fixture = z.object({ opponent: label, us: count, them: count, home: z.boolean() });
@@ -60,6 +61,7 @@ export const actTwoSchema = z.object({
     tam: z.literal("signed").optional(),
     brass: z.enum(["stayed", "left"]).optional(),
     pip: z.enum(["paid", "thrown"]).optional(),
+    post: z.enum(["paid", "returned"]).optional(),
     kit: z.enum(["signed", "sent"]).optional(),
     walter: z.enum(["us", "them"]).optional(),
   }),

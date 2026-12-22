@@ -80,7 +80,7 @@ it("fields the fit squad with its SPP and skills and reads casualties back", () 
 });
 
 it("builds each opponent from its roster template under the club's name", () => {
-  const teams = leagueFixtures.map(fixture => opponentTeam(fixture));
+  const teams = leagueFixtures.map(fixture => opponentTeam(fixture, { lost: [] }));
   expect(teams.map(t => [t.name, t.rosterName])).toEqual([
     ["Ink Eaters", "Skaven"], ["Salt Witches", "Amazon"], ["The Wake", RosterName.SHAMBLING_UNDEAD], ["Lamplighters", "Human"],
     ["Gatekeepers", "Dwarf"], ["Riveters", "Orc"], ["Snowcaps", "Norse"],

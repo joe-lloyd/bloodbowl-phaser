@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import type { Team } from "../../../types/Team";
-import { holders } from "./quirks";
+import { informant } from "./informant";
 import { comingFixture } from "./script";
 import { opponentTeam } from "./teams";
 
@@ -21,12 +21,12 @@ function LineUp({ team }: { team: Team }) {
 export function Scouting({ two }: { two: ActTwo }) {
   const [team] = useState(() => {
     const fixture = comingFixture(two);
-    return fixture && opponentTeam(fixture);
+    return fixture && opponentTeam(fixture, two);
   });
   if (!team) return null;
-  const guide = holders(two, "ward")[0];
+  const guide = informant(two);
   return <section className="a2-scout" aria-label="Scouting report">
     <h2>{team.name} · {team.rerolls} {team.rerolls === 1 ? "re-roll" : "re-rolls"}</h2>
-    {guide ? <><p>{guide.name} knows the ward. This is their line-up.</p><LineUp team={team} /></> : <p>{roster(team)}</p>}
+    {guide ? <><p>{guide} This is their line-up.</p><LineUp team={team} /></> : <p>{roster(team)}</p>}
   </section>;
 }

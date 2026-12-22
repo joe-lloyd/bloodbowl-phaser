@@ -5,8 +5,7 @@ import { ballOf } from "../../src/game/rules/balls";
 import { RosterName } from "../../src/types/Team";
 import { beginActTwo } from "../../src/ui/career/act2";
 import { basin } from "../../src/ui/career/act2/basin";
-import { offered } from "../../src/ui/career/act2/offers";
-import { answerScene, nobodyToAsk, offerScene } from "../../src/ui/career/act2/offerScenes";
+import { choices } from "../../src/ui/career/act2/choices";
 import { visitors } from "../../src/ui/career/act2/errands";
 import { portraits } from "../../src/ui/career/act2/portraits";
 import { afterScene, beforeScene, promotionEvent } from "../../src/ui/career/act2/promotionScenes";
@@ -38,18 +37,17 @@ function script(two: ActTwo) {
   return Array.from({ length: 40 }, (_, step) => nextStep({ ...two, step })).filter(step => step !== undefined);
 }
 
-function offers(two: ActTwo): Scene[] {
-  const asked = (["brass", "recruit"] as const).flatMap(to => offered(two, to) ?? []);
-  return [nobodyToAsk, ...asked.flatMap(player => [offerScene(player), answerScene(player, true), answerScene(player, false)])];
+function asked(run: Career, two: ActTwo): Scene[] {
+  return Object.values(choices).flatMap(({ ask, answer }) => [ask(two, run), ...[0, 1].flatMap(pick => answer?.(two, pick) ?? [])]);
 }
 
-function scenes(two: ActTwo): Scene[] {
+function scenes(run: Career, two: ActTwo): Scene[] {
   const promoted = two.club.flatMap(player => player.cast ? promotionEvent(player.cast) ?? [] : []);
   return [
-    ...script(two).flatMap(step => step.kind === "scene" ? step.scene : []),
+    ...script(two).flatMap(step => step.kind === "scene" ? step.scene(two) : []),
     beforeTrial(two), ...outcomes.map(outcome => afterTrial(two, outcome)),
     ...promoted.flatMap(event => [beforeScene(event), ...outcomes.map(outcome => afterScene(event, outcome, two))]),
-    basin.before(two), ...outcomes.map(outcome => basin.after(two, outcome)), ...offers(two),
+    basin.before(two), ...outcomes.map(outcome => basin.after(two, outcome)), ...asked(run, two),
     ...visitors(two).map(by => visitScene(by, "Sable Orrin", "Cobb Tarn")),
     ...[1, 2, 3, 4, 5, 6, 7].flatMap(week => [rentScene(week, true), rentScene(week, false)]),
   ].map(scene => understudied(scene, two));
@@ -92,13 +90,13 @@ it.each<Founder[][]>([[["Nell", "Minn"]], [["Ash"]], [["Pip", "Brass", "Wick"]]]
   const { run, two } = begun(...dead);
   const lost = new Set<number>(dead.map(name => founders[name][1]));
   expect(new Set(two.lost.map(l => l.name))).toEqual(new Set(dead));
-  const played = scenes(two);
+  const played = scenes(run, two);
   expect(played.length).toBeGreaterThan(25);
   for (const { words } of played) for (const beat of words) {
     expect(beat.cast.filter(actor => lost.has(actor))).toEqual([]);
     expect(beat.onStage).toContain(beat.speaker);
     expect(new Set(beat.cast).size).toBe(beat.cast.length);
-    for (const name of dead) expect(beat.text).not.toContain(name);
+    for (const name of dead) expect(beat.text.replace("Pip owed 12 crowns when he died", "")).not.toContain(name);
   }
   expect(trial.drive(run, two, 1).teams[0].players).toHaveLength(3);
 });

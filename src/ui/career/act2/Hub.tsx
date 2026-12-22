@@ -24,7 +24,9 @@ import { rentDay } from "./rentDay";
 import { WeekPlan } from "./Week";
 import { rentScene, visitScene } from "./weekScenes";
 import { sulking } from "./offers";
-import { weekNumber } from "./quirks";
+import { spooked, weekNumber } from "./quirks";
+import { bookReader } from "./informant";
+import { Scouting } from "./Scouting";
 import { standIns } from "./standIns";
 import { stepTalk } from "./StepTalk";
 import { SkillChoice } from "./SkillChoice";
@@ -53,24 +55,31 @@ function Progress({ player }: { player: ClubPlayer }) {
 interface Shirt {
   number: number;
   player?: ClubPlayer;
+  mood?: string;
 }
 
 type Open = ((player: ClubPlayer) => void) | undefined;
 
-function ShirtRow({ number, player, open }: Shirt & { open: Open }) {
+function ShirtRow({ number, player, mood, open }: Shirt & { open: Open }) {
   if (!player) return <li><span className="ward-face"><WardIcon name="plus" /></span><b>#{number} Vacant</b></li>;
   const name = <b>#{number} {player.name}</b>;
   const opens = open && (player.recruit !== undefined || skillOffer(player) !== undefined);
   return <li>
     <Face player={player} />
     {opens ? <button className="a2-open" onClick={() => { open(player); }}>{name}</button> : name}
-    <span>{[player.position, ...player.skills].join(" · ")}{player.out > 0 && " · Out " + String(player.out)}{sulking(player) && " · Wants a start"}</span>
+    <span>{[player.position, ...player.skills].join(" · ")}{player.out > 0 && " · Out " + String(player.out)}{mood && " · " + mood}</span>
     <Progress player={player} />
   </li>;
 }
 
+function moodOf(two: ActTwo, player: ClubPlayer) {
+  if (player.out > 0) return "";
+  if (spooked(two, player)) return "Saw a bad omen. Won’t play this week";
+  return sulking(player) ? "Wants a start" : "";
+}
+
 function Squad({ two, open }: { two: ActTwo; open: Open }) {
-  const shirts: Shirt[] = [...two.club.map(player => ({ number: player.number, player })), ...emptyShirts(two).map(number => ({ number }))];
+  const shirts: Shirt[] = [...two.club.map(player => ({ number: player.number, player, mood: moodOf(two, player) })), ...emptyShirts(two).map(number => ({ number }))];
   shirts.sort((a, b) => a.number - b.number);
   return <ol className="a2-squad" aria-label="Squad">{shirts.map(shirt => <ShirtRow key={shirt.number} {...shirt} open={open} />)}</ol>;
 }
@@ -99,7 +108,7 @@ function upNext(two: ActTwo, due: CastKey | undefined) {
   return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
 }
 
-const built = new Set(["scene", "drive", "offer", "fixture", "week"]);
+const built = new Set(["scene", "drive", "choice", "fixture", "week"]);
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const open = useActTwoGate();
@@ -161,6 +170,7 @@ function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
       <Ledger two={two} />
       <LastResult two={two} />
       {inWeek(two) && <WeekPlan {...props} visit={call} toBoard={() => { open(undefined); show("board"); }} />}
+      {bookReader(two) && !two.days?.includes("Scout") && <Scouting two={two} />}
       {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
       <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{views[tab]}</button>)}</div>
       <Next {...{ two, play, due, midMatch }} />

@@ -9,6 +9,7 @@ import { createTeam, RosterName as R, type Team } from "../../../types/Team";
 import { recruit } from "../squad";
 import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
+import { available } from "./quirks";
 import { standIns } from "./standIns";
 import { hash, lamplighters, type Ground, type LeagueFixture } from "./league";
 
@@ -58,7 +59,7 @@ export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "
 const firstStandInShirt = 17;
 
 export function fixtureTeam(run: Pick<Career, "name" | "club" | "crew">, two: ActTwo): Team {
-  const team = clubTeam(run, two, clubTeamId(run, two));
+  const team = clubTeam(run, { ...two, club: available(two) }, clubTeamId(run, two));
   for (const [i, name] of standIns(two).entries()) {
     const player = createPlayer(structuredClone(recruit(run.crew)), team.id, firstStandInShirt + i, name);
     player.artRoster = run.crew;
@@ -77,9 +78,18 @@ function signWalter(team: Team) {
   team.players.push(walter);
 }
 
-export function opponentTeam({ club, ground }: LeagueFixture): Team {
+function signPoached(team: Team, { lost }: Pick<ActTwo, "lost">) {
+  for (const { cause, player } of lost) {
+    if (cause === "poached" && player) team.players.push(suitUp(team, { ...player, number: team.players.length + 1 }));
+  }
+}
+
+export function opponentTeam({ club, ground }: LeagueFixture, two: Pick<ActTwo, "lost">): Team {
   const team = createComputerTeamFromTemplate(club.template, { advancementMode: "advanced-league", gameType: gameTypes[ground] });
   team.name = club.name;
-  if (club === lamplighters) signWalter(team);
+  if (club === lamplighters) {
+    signWalter(team);
+    signPoached(team, two);
+  }
   return team;
 }
