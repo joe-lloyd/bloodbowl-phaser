@@ -10,7 +10,7 @@ export function belongings({ ground }: Pick<ActTwo, "ground">): Goods[] {
 }
 
 export function vanLoad({ taken = [] }: Pick<ActTwo, "taken">) {
-  return ["The shirts", ...taken.map(item => goodsNames[item])].join(", ");
+  return ["The shirts", ...taken.map(item => goodsNames[item].toLowerCase())].join(", ");
 }
 
 export function loadVan(two: ActTwo, kept: readonly Goods[]): ActTwo {
