@@ -45,5 +45,6 @@ it("offers a fixture again until it is settled, only to the club that kicked off
   const reloaded = actTwoSchema.parse(two);
   expect(matchInProgress(null, run, reloaded)?.teams[1].name).toBe("Ink Eaters");
   expect(matchInProgress(null, run, { ...two, crowns: 12 })).toBeUndefined();
+  expect(matchInProgress(null, run, { ...two, deck: { ...two.deck, order: ["docker"] } })).toBeUndefined();
   expect(matchInProgress("another-coach", run, two)).toBeUndefined();
 });

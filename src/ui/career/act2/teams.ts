@@ -37,12 +37,12 @@ export function fielded(member: ClubPlayer): Player {
   return suitUp(createTeam(member.name, member.roster, lowWardKit, 0), member);
 }
 
-type ClubState = Pick<ActTwo, "step" | "club" | "crowns" | "supporters" | "fixtures">;
+type ClubState = Pick<ActTwo, "step" | "club" | "crowns" | "supporters" | "fixtures" | "deck">;
 
 export function clubTeamId({ name, club }: Pick<Career, "name" | "club">, two: ClubState) {
   const squad = two.club.map(p => [p.id, p.number, p.spp, p.out, p.advancements, p.skills]);
   const results = two.fixtures?.map(f => [f.us, f.them]) ?? [];
-  return "career-" + hash(JSON.stringify([name, club, two.step, two.crowns, two.supporters, results, squad])).toString(36);
+  return "career-" + hash(JSON.stringify([name, club, two.step, two.crowns, two.supporters, results, squad, two.deck.order])).toString(36);
 }
 
 export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">, id?: string): Team {
