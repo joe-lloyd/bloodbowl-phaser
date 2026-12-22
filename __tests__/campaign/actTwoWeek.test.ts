@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Career } from "../../src/boundary/career";
 import type { ActTwo, ClubPlayer } from "../../src/boundary/careerActTwo";
+import { emptyShirts } from "../../src/ui/career/act2/carryOver";
 import { cardOf } from "../../src/ui/career/act2/deck";
 import {
   closed, dayLimit, daysLeft, openBoard, signable, signAtBoard, train, trainees, treat, triedOut, visit, work,
@@ -82,18 +83,20 @@ it("releases a recruit to the gone pile and keeps the cast", () => {
   const left = release(two, "recruit:gravy");
   expect([left.club.map(p => p.name), left.lost, left.deck.gone]).toEqual([["Ash"], [{ name: "Gravy Hask", number: 11, cause: "left", fixture: 2 }], ["gravy"]]);
   expect(release(two, "cast:ash")).toBe(two);
+  const heir = week(1, [ash, signed("gravy", 4)], { lost: [{ name: "Pip", number: 4, cause: "dead", fixture: 0 }] });
+  expect(emptyShirts(release(heir, "recruit:gravy"))).toEqual([4]);
 });
 
 it.each([
-  ["Local hero, fit at home", home, [signed("ketch", 11)], draw([{ number: 11 }]), ["Ketch Moller · Local hero", 0, 1]],
-  ["Local hero, away", away, [signed("ketch", 11)], draw([{ number: 11 }]), undefined],
-  ["Local hero, injured", home, [signed("ketch", 11, { out: 1 })], draw([]), undefined],
-  ["Crowd-pleaser, two touchdowns", away, [signed("mull", 11)], draw([{ number: 11, touchdowns: 2 }]), ["Mull Graddock · Crowd-pleaser", 0, 4]],
-  ["Crowd-pleaser, no touchdown", away, [signed("mull", 11)], draw([{ number: 11 }]), undefined],
-] as const)("%s", (_, fixture, club, outcome, quirk) => {
-  const after = applyFixture(week(1, club), fixture, outcome);
-  const quirks = after.lines?.filter(l => !fixtureLines.has(l.text)).map(l => [l.text, l.crowns, l.supporters]);
-  expect(quirks).toEqual(quirk ? [quirk] : []);
+  { name: "Local hero, fit at home", fixture: home, club: [signed("ketch", 11)], players: [{ number: 11 }], expected: [["Ketch Moller · Local hero", 0, 1]] },
+  { name: "Local hero, away", fixture: away, club: [signed("ketch", 11)], players: [{ number: 11 }], expected: [] },
+  { name: "Local hero, injured", fixture: home, club: [signed("ketch", 11, { out: 1 })], players: [], expected: [] },
+  { name: "Crowd-pleaser, two touchdowns", fixture: away, club: [signed("mull", 11)], players: [{ number: 11, touchdowns: 2 }],
+    expected: [["Mull Graddock · Crowd-pleaser", 0, 4]] },
+  { name: "Crowd-pleaser, no touchdown", fixture: away, club: [signed("mull", 11)], players: [{ number: 11 }], expected: [] },
+])("$name", ({ fixture, club, players, expected }) => {
+  const after = applyFixture(week(1, club), fixture, draw(players));
+  expect(after.lines?.filter(l => !fixtureLines.has(l.text)).map(l => [l.text, l.crowns, l.supporters])).toEqual(expected);
 });
 
 it.each([
@@ -115,15 +118,14 @@ it("gives Quick study a point on every Train day while fit, and never trains a s
 });
 
 it.each([
-  ["Second job", 1, "bess", 3, ["Bess Harrow · Second job", 2], 10],
-  ["Gambler in the third week", 3, "wort", 3, ["Wort Galley · Gambler", -2], 10],
-  ["Gambler in the second week", 2, "wort", 3, undefined, 10],
-  ["Homesick in the fourth week", 4, "gill", 2, undefined, 10],
-  ["Loose lips in the fourth week", 4, "tuck", 3, ["Nobody’s sure why", -1], 11],
-  ["Loose lips in the third week", 3, "tuck", 3, undefined, 10],
-] as const)("%s", (_, round, id, days, quirk, rent) => {
+  { name: "Second job", round: 1, id: "bess", days: 3, expected: [["Bess Harrow · Second job", 2]], rent: 10 },
+  { name: "Gambler in the third week", round: 3, id: "wort", days: 3, expected: [["Wort Galley · Gambler", -2]], rent: 10 },
+  { name: "Gambler in the second week", round: 2, id: "wort", days: 3, expected: [], rent: 10 },
+  { name: "Homesick in the fourth week", round: 4, id: "gill", days: 2, expected: [], rent: 10 },
+  { name: "Loose lips in the fourth week", round: 4, id: "tuck", days: 3, expected: [["Nobody’s sure why", -1]], rent: 11 },
+  { name: "Loose lips in the third week", round: 3, id: "tuck", days: 3, expected: [], rent: 10 },
+])("$name", ({ round, id, days, expected, rent }) => {
   const two = week(round, [ash, signed(id, 11)]);
-  const { next } = rentDay(two);
-  const lines = (next.lines ?? []).filter(l => l.text !== "Rent to Tallow").map(l => [l.text, l.crowns]);
-  expect([dayLimit(two), rentDue(two), lines]).toEqual([days, rent, quirk ? [quirk] : []]);
+  const lines = rentDay(two).next.lines?.filter(l => l.text !== "Rent to Tallow").map(l => [l.text, l.crowns]);
+  expect([dayLimit(two), rentDue(two), lines]).toEqual([days, rent, expected]);
 });

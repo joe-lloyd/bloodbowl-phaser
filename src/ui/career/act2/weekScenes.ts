@@ -51,7 +51,7 @@ const receipts: readonly (readonly [string, string])[] = [
 
 const seizures: readonly (readonly [string, string])[] = [
   ["‘Short. I’ve taken the spare ball. A team re-roll, I believe you call it. T.’", "Then nobody drop the ball on Saturday."],
-  ["‘Short again. The assessors took the ball bag. You’ll have it back after Saturday. T.’", "He’s left us the ball, at least."],
+  ["‘Short this week. The assessors took the ball bag. You’ll have it back after Saturday. T.’", "He’s left us the ball, at least."],
 ];
 
 export function rentScene(week: number, paid: boolean): Scene {

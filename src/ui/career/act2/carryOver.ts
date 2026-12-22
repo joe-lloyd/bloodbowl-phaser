@@ -65,5 +65,5 @@ export function beginActTwo(run: Career, shuffle: Shuffle): ActTwo {
 
 export function emptyShirts(two: ActTwo) {
   const worn = new Set(two.club.map(p => p.number));
-  return two.lost.filter(l => l.fixture === 0 && !worn.has(l.number)).map(l => l.number);
+  return two.lost.filter(l => l.cause === "dead" && l.fixture === 0 && !worn.has(l.number)).map(l => l.number);
 }
