@@ -120,6 +120,7 @@ const SPOTS_BY_PREFIX = [
   ["dustgoblin_", DUSTGOBLIN_SPOTS],
   ["eonir_", TZEENTCHD_SPOTS],
   ["elementalair_", TZEENTCHD_SPOTS],
+  ["elementalearth_", TZEENTCHD_SPOTS],
   ["khorned_", KHORNED_SPOTS],
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
