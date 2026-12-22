@@ -76,8 +76,8 @@ function ShirtRow({ number, player, mood, open }: Shirt & { open: Open }) {
 }
 
 function moodOf(two: ActTwo, player: ClubPlayer) {
-  if (player.out > 0) return "";
   if (player.nights) return "On nights";
+  if (player.out > 0) return "";
   if (spooked(two, player)) return "Saw a bad omen. Won’t play this week";
   return sulking(player) ? "Wants a start" : "";
 }
