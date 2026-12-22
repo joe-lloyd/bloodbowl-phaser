@@ -46,6 +46,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Dwarf Runner (karak Eight Peaks)",
   "Elemental - Air",
   "Elemental - Earth",
+  "Elemental - Fire",
   "Fimir",
   "Giant",
   "Giant Spider",

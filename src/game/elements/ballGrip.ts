@@ -1,4 +1,5 @@
 import elementalEarth from "./elementalEarthGrips.json";
+import elementalFire from "./elementalFireGrips.json";
 import kithband from "./eonirKithbandGrip.json";
 import strider from "./eonirStriderGrip.json";
 import treekin from "./eonirTreekinGrip.json";
@@ -24,6 +25,7 @@ type Sockets = Readonly<Record<string, readonly number[]>>;
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
   ...elementalEarth,
+  ...elementalFire,
   eonir_kithband: kithband,
   eonir_strider: strider,
   eonir_treekin: treekin,

@@ -26,6 +26,7 @@ export const SECRET_ROSTER_NAMES = [
   "Dwarf Runner (karak Eight Peaks)",
   "Elemental - Air",
   "Elemental - Earth",
+  "Elemental - Fire",
   "Estalia",
   "Ethereal",
   "Dwarf Everpeak (karaz-a-karak)",
