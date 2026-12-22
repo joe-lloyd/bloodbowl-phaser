@@ -16,7 +16,7 @@ export function walksOut(player: ClubPlayer) {
 }
 
 export function wantsToStay(player: ClubPlayer) {
-  return has(player, "price") ? (player.starts ?? []).slice(-2).every(Boolean) : regular(player);
+  return has(player, "price") ? (player.starts ?? []).slice(-2).filter(Boolean).length === 2 : regular(player);
 }
 
 export function stays(player: ClubPlayer, asked: boolean) {

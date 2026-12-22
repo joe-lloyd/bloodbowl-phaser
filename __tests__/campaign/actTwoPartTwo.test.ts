@@ -36,6 +36,7 @@ it.each([
   ["a player mostly on the bench", player(2, benched), [false, false]],
   ["a player who has not been fit yet", brass, [true, false]],
   ["a price met in the last two", card(11, "sable", { starts: [false, true, true] }), [true, false]],
+  ["a price with only one match played", card(11, "sable", { starts: [true] }), [false, false]],
   ["a price missed once", card(11, "sable", { starts: [true, true, false] }), [false, false]],
   ["a loyal player on the bench", card(11, "oxa", benched), [true, true]],
 ])("decides whether %s stays when asked to, and when told to go", (_, member, staying) => {
