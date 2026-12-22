@@ -74,6 +74,9 @@ const past: Record<Career["origin"], string> = {
   Elf: "Six years is nothing to an elf. Try telling that to my knees.",
   "Chaos cultist": "Four gods. Four separate promises of glory. Still waiting.",
   Necromancer: "I can raise the dead. Apparently I can’t raise my asking price.",
+  Skaven: "Fastest thing in the tunnels, me. Nobody keeps times in the tunnels.",
+  Goblin: "You said I’d start when I got taller. That was six years ago.",
+  "Wood Elf": "I left a four-hundred-year-old tree for this. The tree had better benches.",
 };
 
 function trial(run: Career): Scene {

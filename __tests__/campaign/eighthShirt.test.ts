@@ -174,7 +174,7 @@ it("shows the speaker for each story branch and has art for every call", () => {
 });
 
 it("keeps all five original portraits for saves without a gender", () => {
-  for (const [face, origin] of origins.entries()) {
+  for (const [face, origin] of origins.slice(0, 5).entries()) {
     expect(heroLook({ origin }).face).toBe(face);
   }
 });
@@ -197,7 +197,7 @@ it("gives each starting player a distinct portrait and matching match art withou
       expect(player).toMatchObject({ stats: original.stats, skills: original.skills, positionName: original.positionName });
     }
   }
-  expect(portraits.size).toBe(10);
+  expect(portraits.size).toBe(16);
 });
 
 it("keeps a male orc’s choice off Ash and temporary replacements", () => {

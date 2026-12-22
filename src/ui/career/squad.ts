@@ -18,6 +18,7 @@ type Signing = readonly [string, R, (string | undefined)?, Look?];
 const heroes: Record<Career["origin"], R> = {
   Human: R.HUMAN, Orc: R.ORC, Elf: R.ELVEN_UNION,
   "Chaos cultist": R.CHAOS_CHOSEN, Necromancer: R.NECROMANTIC_HORROR,
+  Skaven: R.SKAVEN, Goblin: R.GOBLIN, "Wood Elf": R.WOOD_ELF,
 };
 const ogre = "Ogre Blocker";
 const kit: Signing = ["Kit Venn", R.HUMAN];
