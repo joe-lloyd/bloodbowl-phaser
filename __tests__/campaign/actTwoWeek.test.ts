@@ -10,7 +10,7 @@ import {
 import { leagueFixtures } from "../../src/ui/career/act2/league";
 import { rentDay, rentDue } from "../../src/ui/career/act2/rentDay";
 import { applyFixture } from "../../src/ui/career/act2/result";
-import { nextStep } from "../../src/ui/career/act2/script";
+import { nextStep, placed } from "../../src/ui/career/act2/script";
 import { release } from "../../src/ui/career/act2/signing";
 import { clubTeam } from "../../src/ui/career/act2/teams";
 import { recruit } from "../../src/ui/career/squad";
@@ -71,6 +71,13 @@ it("seizes the re-roll for exactly one fixture, with none for sale, and takes th
   expect(shopped(after).filter(item => !shopped(next).includes(item))).toEqual([
     "Extra Team Training", "Halfling Master Chef", "Halfling Master Chef", "Halfling Master Chef",
   ]);
+});
+
+it("puts a club saved before the weeks existed at the fixture its results have reached", () => {
+  const beforeSeventh = { ...week(7, [ash]), step: 14 };
+  expect(nextStep({ ...placed(beforeSeventh), step: placed(beforeSeventh).step + 2 })?.title).toContain("Fixture 7");
+  const current = week(7, [ash]);
+  expect(placed(current)).toBe(current);
 });
 
 it("opens the board only on a Board day, charges a tryout a day and lets a friend’s word settle a grudge", () => {

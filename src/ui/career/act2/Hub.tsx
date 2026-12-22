@@ -17,7 +17,7 @@ import { learn, skillOffer } from "./development";
 import { PromotionCall } from "./Promotion";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
-import { advance, nextStep } from "./script";
+import { advance, nextStep, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentDay } from "./rentDay";
@@ -194,8 +194,10 @@ function scripted({ run, two, checkpoint, kickOff, playing }: Omit<Props, "uid">
   return null;
 }
 
-export function ActTwoHub({ uid, ...props }: Props) {
-  const { run, two, kickOff } = props;
+export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
+  const two = placed(saved);
+  const props = { ...rest, two };
+  const { run, kickOff } = props;
   const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);
   const [playing, play] = useState(two.step === 0);
   const [paying, pay] = useState(false);

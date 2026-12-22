@@ -47,6 +47,12 @@ const script: readonly Step[] = [
   { kind: "auction", title: "Lock Day" },
 ];
 
+export function placed(two: ActTwo): ActTwo {
+  const played = two.fixtures?.length ?? 0;
+  const earliest = script.findIndex(step => step.kind === "fixture" && step.fixture.round === played) + 1;
+  return two.step < earliest ? { ...two, step: earliest } : two;
+}
+
 export function nextStep(two: ActTwo) {
   return script[two.step];
 }
