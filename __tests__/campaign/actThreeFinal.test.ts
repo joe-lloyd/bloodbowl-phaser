@@ -25,6 +25,7 @@ function club(extra: Partial<ActTwo> = {}): ActTwo {
 
 it.each<[string, ClubPlayer[], string | undefined]>([
   ["Rook", [rook], "rook"],
+  ["Rook beside a player off the board", [clubPlayer(11, { recruit: "haddie" }), rook], "rook"],
   ["Tam", [tam], "tam"],
   ["Minn while Wick waits", [minn, wick], undefined],
   ["Minn after Wick", [minn, { ...wick, promoted: true }], "minn"],
@@ -34,11 +35,15 @@ it.each<[string, ClubPlayer[], string | undefined]>([
   expect([duePromotion(club({ club: players })), duePromotion(actTwo)]).toEqual([due, undefined]);
 });
 
+it("holds a promotion back until the match under way is over", () => {
+  expect([duePromotion(club({ club: [tam] })), duePromotion(club({ club: [tam] }), true)]).toEqual(["tam", undefined]);
+});
+
 it("offers Rook two positions from the coach’s own crew and moves him to the one picked", () => {
   const event = fixtureValue(promotionEvent("rook"));
   const positions = becomes(rook);
   expect(positions).toEqual(["Dwarf Runner", "Dwarf Blitzer"]);
-  expect(beforeScene(event, positions).words.at(-1)?.replies?.map(reply => reply.label)).toEqual(["Make him a Runner.", "Make him a Blitzer."]);
+  expect(beforeScene(event, positions).words.at(-1)?.replies?.map(reply => reply.label)).toEqual(["Make him our Dwarf Runner.", "Make him our Dwarf Blitzer."]);
   expect(promote(club({ club: [rook] }), { cast: "rook", position: "Dwarf Blitzer" }).club[0]).toMatchObject({ position: "Dwarf Blitzer", promoted: true, spp: 1 });
 });
 

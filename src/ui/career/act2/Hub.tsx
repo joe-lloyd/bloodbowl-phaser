@@ -202,7 +202,7 @@ function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "ch
 }
 
 function kicksOff(two: ActTwo, midMatch: boolean) {
-  return nextStep(two)?.kind === "fixture" && !duePromotion(two) && (midMatch || standIns(two).length === 0);
+  return nextStep(two)?.kind === "fixture" && !duePromotion(two, midMatch) && (midMatch || standIns(two).length === 0);
 }
 
 function ActRecord({ run, two, checkpoint }: Pick<Props, "run" | "two" | "checkpoint">) {
@@ -223,7 +223,7 @@ export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
   if (scene) return scene;
   const step = nextStep(two);
   if (step?.kind === "ending") return <ActRecord {...props} />;
-  const due = duePromotion(two);
+  const due = duePromotion(two, midMatch);
   const endWeek = () => { if (rentFree(two)) props.checkpoint({ ...run, actTwo: weekEnds(two) }); else pay(true); };
   const next = step?.kind === "week" ? endWeek : () => { play(true); };
   return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}

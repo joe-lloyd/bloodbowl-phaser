@@ -50,7 +50,7 @@ function flagged(flags: Flags, needs: Needs = {}) {
 
 function waitingOn(two: ActTwo, rule: Rule) {
   if (!flagged(two.flags, rule.needs)) return true;
-  return two.club.some(player => player.cast === rule.after && !player.promoted);
+  return rule.after !== undefined && two.club.some(player => player.cast === rule.after && !player.promoted);
 }
 
 function ready(two: ActTwo, player: ClubPlayer) {
@@ -59,8 +59,8 @@ function ready(two: ActTwo, player: ClubPlayer) {
   return rule.act <= (two.act ?? 2) && becomes(player).length > 0 && !waitingOn(two, rule);
 }
 
-export function duePromotion(two: ActTwo): CastKey | undefined {
-  if (nextStep(two)?.kind !== "fixture") return;
+export function duePromotion(two: ActTwo, midMatch = false): CastKey | undefined {
+  if (midMatch || nextStep(two)?.kind !== "fixture") return;
   return two.club.find(player => ready(two, player))?.cast;
 }
 

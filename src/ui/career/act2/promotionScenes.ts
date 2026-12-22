@@ -140,7 +140,7 @@ const { rook, tam: called, minn: worded }: Record<"rook" | "tam" | "minn", Promo
   rook: {
     title: "The groove in the wall", place: yard, cast: [me, alf, ash], turns: 3,
     task: "Rook has the ball. Three turns to score.",
-    asks: position => ({ label: "Make him a " + shortName(position) + ".", reaction: "I’ll tell him. He’ll say he doesn’t mind." }),
+    asks: position => ({ label: "Make him our " + position + ".", reaction: "I’ll tell him. He’ll say he doesn’t mind." }),
     before: [
       [alf, "Rook’s been at it every night since the foundry. He’s worn a groove in the wall.", { [ash]: "off", [alf]: "nod" }],
       [me, "What’s he after?", { [ash]: "off" }],
@@ -200,10 +200,6 @@ const { rook, tam: called, minn: worded }: Record<"rook" | "tam" | "minn", Promo
     ],
   },
 };
-
-function shortName(position: string) {
-  return position.split(" ").at(-1) ?? position;
-}
 
 const allEvents: Partial<Record<CastKey, PromotionEvent>> = { ...events, rook, tam: called, minn: worded };
 
