@@ -207,7 +207,7 @@ describe("MatchResultsScreen", () => {
   it("keeps a player who died in the game in the team's played games", async () => {
     const { services, team1, team2 } = setup(false);
     const fallen = fixtureValue(team1.players[0]);
-    services.eventBus.emit(GameEventNames.PlayerPlaced, { playerId: fallen.id, x: 0, y: 0 });
+    services.eventBus.emit(GameEventNames.PlayerActivated, fallen.id);
     services.eventBus.emit(GameEventNames.Touchdown, {
       teamId: "team-1",
       score: 1,

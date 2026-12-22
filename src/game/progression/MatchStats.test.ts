@@ -172,3 +172,16 @@ describe("MatchStats — Brawlin' Brutes", () => {
     expect(human.spp).toBe(7);
   });
 });
+
+describe("MatchStats — who took part", () => {
+  it("counts the players on the pitch at kick-off, not one taken off again during setup", () => {
+    const eventBus = new EventBus();
+    const [starter, swapped] = [player("p1", "team-1"), player("p2", "team-1")];
+    const stats = new MatchStats(eventBus, [team("team-1", [starter, swapped])], true);
+    eventBus.emit(GameEventNames.PlayerPlaced, { playerId: "p2", x: 4, y: 4 });
+    eventBus.emit(GameEventNames.PlayerRemoved, "p2");
+    starter.gridPosition = { x: 4, y: 4 };
+    eventBus.emit(GameEventNames.KickoffStarted, undefined);
+    expect(stats.getEligibleMvpPlayers("team-1")).toEqual(["p1"]);
+  });
+});

@@ -196,11 +196,8 @@ describe("Masters of Undeath in Sevens", () => {
     const { game, size } = await injureFirstOpponent();
     expect(game.ctx.teams[0].players).toHaveLength(size + 1);
     const raised = fixtureValue(game.ctx.teams[0].players.at(-1));
-    game.ctx.eventBus.emit(GameEventNames.PlayerPlaced, {
-      playerId: raised.id,
-      x: 3,
-      y: 3,
-    });
+    raised.gridPosition = { x: 3, y: 3 };
+    game.ctx.eventBus.emit(GameEventNames.KickoffStarted, undefined);
     game.ctx.eventBus.emit(GameEventNames.Touchdown, {
       teamId: raised.teamId,
       scorerId: raised.id,

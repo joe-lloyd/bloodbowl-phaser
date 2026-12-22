@@ -160,8 +160,9 @@ export class MatchStats {
   }
 
   private subscribe(): void {
-    this.eventBus.on(GameEventNames.PlayerPlaced, ({ playerId }) => {
-      this.participate(playerId);
+    this.eventBus.on(GameEventNames.KickoffStarted, () => {
+      const players = this.teams.flatMap((team) => team.players);
+      for (const { id, gridPosition } of players) if (gridPosition) this.participate(id);
     });
     this.eventBus.on(GameEventNames.PlayerActivated, (playerId) => {
       this.participate(playerId);
