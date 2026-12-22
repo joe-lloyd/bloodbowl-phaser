@@ -5,7 +5,7 @@ import { absence, following, gate, purse, quirkEffects, touchdownBonus } from ".
 import { entered, has, line, quirkLine } from "./quirks";
 import type { LeagueFixture } from "./league";
 
-type Casualty = "none" | "miss-next-game" | "serious" | "dead";
+type Casualty = "none" | "badly-hurt" | "miss-next-game" | "serious" | "dead";
 
 interface PlayerOutcome {
   number: number;
@@ -28,7 +28,8 @@ const lasting: ReadonlySet<InjuryType> = new Set([
 function casualtyOf({ status, injuries }: Player): Casualty {
   if (status === PlayerStatus.DEAD || injuries.includes(InjuryType.DEAD)) return "dead";
   if (injuries.some(injury => lasting.has(injury))) return "serious";
-  return injuries.includes(InjuryType.MISS_NEXT_GAME) ? "miss-next-game" : "none";
+  if (injuries.includes(InjuryType.MISS_NEXT_GAME)) return "miss-next-game";
+  return injuries.includes(InjuryType.BADLY_HURT) ? "badly-hurt" : "none";
 }
 
 function awarded([us, them]: readonly [number, number], conceding: string | undefined, ours: string) {
@@ -49,7 +50,7 @@ export function outcomeOf(team: Team, score: Record<string, number>, conceding?:
   };
 }
 
-const missed: Record<Casualty, number> = { none: 0, "miss-next-game": absence.missNextGame, serious: absence.serious, dead: absence.serious };
+const missed: Record<Casualty, number> = { none: 0, "badly-hurt": absence.badlyHurt, "miss-next-game": absence.missNextGame, serious: absence.serious, dead: absence.serious };
 
 function verdict({ us, them }: FixtureOutcome): keyof typeof purse {
   if (us === them) return "drawn";

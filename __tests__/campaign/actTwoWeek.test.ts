@@ -38,7 +38,7 @@ function week(round: number, club: ClubPlayer[], extra: Partial<ActTwo> = {}): A
 
 const fixtureLines = new Set(["Winnings", "Gate", "Draw"]);
 
-const draw = (players: { number: number; casualty?: "none" | "miss-next-game" | "serious"; touchdowns?: number }[]) => ({
+const draw = (players: { number: number; casualty?: "none" | "badly-hurt" | "miss-next-game" | "serious"; touchdowns?: number }[]) => ({
   us: 1, them: 1, players: players.map(p => ({ spp: 0, casualty: "none" as const, touchdowns: 0, ...p })),
 });
 
@@ -100,11 +100,11 @@ it.each([
 });
 
 it.each([
-  ["Glass bones lasts one fixture longer", [signed("oxa", 11), signed("mull", 12)], [2, 2]],
-  ["Stitcher sends the others back a fixture sooner", [signed("ebb", 11), signed("ketch", 12)], [1, 1]],
-  ["Neither", [signed("ketch", 11), signed("mull", 12)], [1, 2]],
+  ["Glass bones lasts one fixture longer", [signed("oxa", 11), signed("mull", 12), signed("gravy", 13)], [2, 2, 1]],
+  ["Stitcher sends the others back a fixture sooner", [signed("ebb", 11), signed("ketch", 12), signed("mull", 13)], [1, 1, 0]],
+  ["Neither", [signed("ketch", 11), signed("mull", 12), signed("rattle", 13)], [1, 2, 0]],
 ] as const)("%s", (_, club, out) => {
-  const hurt = draw([{ number: 11, casualty: "miss-next-game" }, { number: 12, casualty: "serious" }]);
+  const hurt = draw([{ number: 11, casualty: "miss-next-game" }, { number: 12, casualty: "serious" }, { number: 13, casualty: "badly-hurt" }]);
   expect(applyFixture(week(1, [...club]), away, hurt).club.map(p => p.out)).toEqual(out);
 });
 
