@@ -47,3 +47,21 @@
 .cw .a2-skills p { margin:0; color:#b0d7dc; font-size:15px }
 .a2-skill-list { display:flex; flex-wrap:wrap; gap:.4em }
 .a2-skills .cw-primary { justify-self:start }
+.a2-week, .a2-scout { display:grid; gap:.7em }
+.cw .a2-week p, .cw .a2-scout p { margin:0; color:#b0d7dc; font-size:15px }
+.a2-days { display:grid; grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr)); gap:.4em; margin:0; padding:0; list-style:none }
+.a2-days li { display:grid; padding:.45em .6em; border:1px solid #93794d88; border-radius:6px; background:#0b1528; font-size:15px }
+.a2-days b { color:#ffe1a3 }
+.a2-days span { color:#b0d7dc }
+.a2-days li[data-spent=true] span { color:#fff7e2 }
+.a2-days li:last-child { border-color:#f5c46a }
+.a2-chips { display:flex; flex-wrap:wrap; gap:.4em }
+.a2-week .cw-primary { justify-self:start }
+.a2-lines { display:grid; gap:.15em; margin:0; padding:0; list-style:none; font-size:15px }
+.a2-lines li { display:flex; justify-content:space-between; gap:1em; color:#b0d7dc }
+.a2-lines b { color:#fff7e2 }
+.cw .a2-scout h2 { margin:0; font-size:19px }
+.a2-lineup { display:grid; gap:.15em; margin:0; padding:0; list-style:none; font-size:15px }
+.a2-lineup li { display:flex; flex-wrap:wrap; gap:0 .8em; color:#b0d7dc }
+.a2-lineup b { color:#fff7e2 }
+.cw .a2-card .a2-grudge { grid-column:1 / -1; color:#ff9f8f; margin-bottom:.5em }

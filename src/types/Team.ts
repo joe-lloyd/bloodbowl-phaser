@@ -342,6 +342,8 @@ export interface Team {
   pendingRedraft?: PendingRedraft;
 
   trophy?: true;
+
+  rerollsBarred?: true;
 }
 
 export interface TeamRoster {

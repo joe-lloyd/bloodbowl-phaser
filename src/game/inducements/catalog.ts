@@ -3,7 +3,7 @@ import {
   Inducement,
   type InducementCatalogEntry,
 } from "../../types/Inducements";
-import { RosterName, TeamSpecialRule } from "../../types/Team";
+import { RosterName, type Team, TeamSpecialRule } from "../../types/Team";
 import {
   type TeamAllegiance,
   hasTeamSpecialRule,
@@ -58,7 +58,22 @@ export function sevensInducementCatalog(
   ];
 }
 
+const REROLL_SOURCES: ReadonlySet<Inducement> = new Set([
+  Inducement.EXTRA_TEAM_TRAINING,
+  Inducement.HALFLING_MASTER_CHEF,
+]);
+
 export function inducementCatalog(
+  team: TeamAllegiance & Pick<Team, "rerollsBarred">,
+  gameType: MatchType
+): InducementCatalogEntry[] {
+  const catalog = formatCatalog(team, gameType);
+  return team.rerollsBarred
+    ? catalog.filter((entry) => !REROLL_SOURCES.has(entry.inducement))
+    : catalog;
+}
+
+function formatCatalog(
   team: TeamAllegiance,
   gameType: MatchType
 ): InducementCatalogEntry[] {

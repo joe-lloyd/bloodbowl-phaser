@@ -14,7 +14,7 @@ import { matchInProgress, matchSlot } from "./matchSlot";
 import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
 import { applyFixture, outcomeOf } from "./result";
-import { advance, nextStep } from "./script";
+import { advance, nextStep, placed } from "./script";
 import { clubTeam, clubTeamId, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
 import { PromotionDrive } from "./Promotion";
@@ -84,7 +84,8 @@ function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch({ tryout, promotion, ...props }: Omit<Props, "fixture"> & ActTwoOuting) {
+export function ActTwoMatch({ tryout, promotion, two, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
+  const props = { ...rest, two: placed(two) };
   if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
   if (promotion) return <PromotionDrive {...props} promotion={promotion} />;
   const step = nextStep(props.two);

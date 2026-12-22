@@ -3,7 +3,7 @@ import { rosterNameSchema } from "./schemas/RosterName";
 import { skillTypeSchema } from "./schemas/SkillType";
 
 const castKeys = ["ash", "brass", "pip", "wick", "minn", "nell", "rook", "tam", "kit"] as const;
-const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout"] as const;
+export const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout"] as const;
 
 const count = z.number().int().nonnegative();
 const label = z.string().min(1).max(40);
@@ -36,16 +36,24 @@ const departure = z.object({
 
 const fixture = z.object({ opponent: label, us: count, them: count, home: z.boolean() });
 
+const change = z.number().int().min(-99).max(99);
+const ledgerLine = z.object({ text: z.string().min(1).max(60), crowns: change, supporters: change });
+
+export const vouchers = ["ash", "minn", "nell"] as const;
+const vouch = z.object({ card: label, by: z.enum(vouchers) });
+
 export const actTwoSchema = z.object({
   step: count,
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
-  deck: z.object({ order: cards, board: cards.max(4), gone: cards, kin: z.record(label, count), seen: cards.optional() }),
+  deck: z.object({ order: cards, board: cards.max(4), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
   crowns: count,
   rentPaid: count,
   supporters: count,
   fixtures: z.array(fixture).max(8).optional(),
   days: z.array(z.enum(errands)).max(3).optional(),
+  seized: z.literal(true).optional(),
+  lines: z.array(ledgerLine).max(16).optional(),
   flags: z.object({
     tam: z.literal("signed").optional(),
     brass: z.enum(["stayed", "left"]).optional(),
@@ -57,3 +65,6 @@ export const actTwoSchema = z.object({
 
 export type ActTwo = z.infer<typeof actTwoSchema>;
 export type ClubPlayer = ActTwo["club"][number];
+export type Errand = (typeof errands)[number];
+export type LedgerLine = NonNullable<ActTwo["lines"]>[number];
+export type Voucher = (typeof vouchers)[number];

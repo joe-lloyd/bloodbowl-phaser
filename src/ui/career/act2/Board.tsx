@@ -3,7 +3,8 @@ import type { Career } from "../../../boundary/career";
 import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
 import { PlayerPortrait } from "../../components/common/PlayerPortrait";
 import { recruit } from "../squad";
-import { boardCards, canSign, recruitLook, sign, type CardView } from "./signing";
+import { boardCards, recruitLook, type CardView } from "./signing";
+import { boardOpen, canTryOut, grudgeAgainst, signable, signAtBoard } from "./errands";
 import { quirks, races, trades } from "./deck";
 import { lowWardKit } from "./teams";
 
@@ -45,16 +46,29 @@ interface BoardProps {
   tryOut: (card: string) => void;
 }
 
-export function Board({ run, two, checkpoint, tryOut }: BoardProps) {
-  const views = boardCards(two, run.origin);
-  if (views.length === 0) return <p>Nothing on the board this week.</p>;
-  return <div className="a2-board" aria-label="Board at the Bent Penny">{views.map(view => <RecruitCard key={view.card.id} view={view}>
+function Offer({ run, two, checkpoint, tryOut, view }: BoardProps & { view: CardView }) {
+  const rival = grudgeAgainst(two, view.card);
+  return <>
+    {rival && <p className="a2-grudge">Won’t sign while {rival.name} is in the club.</p>}
     <div className="cw-row">
-      {!view.revealed && <button onClick={() => { tryOut(view.card.id); }}>Try out</button>}
-      <button className="cw-primary" disabled={!canSign(two, view.card)}
-        onClick={() => { checkpoint({ ...run, actTwo: sign(two, view.card.id, run.origin) }); }}>
+      {!view.revealed && canTryOut(two) && <button onClick={() => { tryOut(view.card.id); }}>Try out · 1 day</button>}
+      <button className="cw-primary" disabled={!signable(two, view.card)}
+        onClick={() => { checkpoint({ ...run, actTwo: signAtBoard(two, view.card, run.origin) }); }}>
         Sign · {view.card.fee} crowns
       </button>
     </div>
-  </RecruitCard>)}</div>;
+  </>;
+}
+
+export function Board(props: BoardProps) {
+  const { run, two } = props;
+  const views = boardCards(two, run.origin);
+  if (views.length === 0) return <p>Nothing on the board this week.</p>;
+  const open = boardOpen(two);
+  return <>
+    {!open && <p>The Penny opens its board on a Board day.</p>}
+    <div className="a2-board" aria-label="Board at the Bent Penny">{views.map(view => <RecruitCard key={view.card.id} view={view}>
+      {open && <Offer {...props} view={view} />}
+    </RecruitCard>)}</div>
+  </>;
 }

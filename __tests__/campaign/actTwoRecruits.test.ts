@@ -23,7 +23,7 @@ function fresh(crowns = 30): ActTwo {
 }
 
 function bury(two: ActTwo, number: number): ActTwo {
-  return applyFixture(two, fixtureValue(leagueFixtures[0]), { us: 0, them: 1, players: [{ number, spp: 0, casualty: "dead" }] });
+  return applyFixture(two, fixtureValue(leagueFixtures[0]), { us: 0, them: 1, players: [{ number, spp: 0, casualty: "dead", touchdowns: 0 }] });
 }
 
 it("deals every card once before any card comes round again", () => {

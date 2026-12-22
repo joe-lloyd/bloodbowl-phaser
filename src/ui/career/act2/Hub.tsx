@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { Career } from "../../../boundary/career";
-import type { ActTwo, ClubPlayer } from "../../../boundary/careerActTwo";
+import type { ActTwo, ClubPlayer, Voucher } from "../../../boundary/careerActTwo";
 import { expression } from "../hero";
 import { Backdrop } from "../Stage";
 import { Talk } from "../Ward";
 import { WardIcon } from "../WardIcon";
 import { useHashTab } from "../../hooks/useHashTab";
-import { memberCard } from "./signing";
+import { boardCards, memberCard, release } from "./signing";
 import { Board, Model, RecruitCard } from "./Board";
 import { emptyShirts } from "./carryOver";
 import type { ActTwoOuting } from "./LeagueMatch";
@@ -17,7 +17,13 @@ import { learn, skillOffer } from "./development";
 import { PromotionCall } from "./Promotion";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
-import { advance, nextStep } from "./script";
+import { advance, nextStep, placed } from "./script";
+import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
+import { Ledger } from "./LedgerLines";
+import { rentDay } from "./rentDay";
+import { WeekPlan } from "./Week";
+import { rentScene, visitScene } from "./weekScenes";
+import { weekNumber } from "./quirks";
 import { SkillChoice } from "./SkillChoice";
 import { LeagueTable } from "./Table";
 import "../ward.css";
@@ -87,16 +93,19 @@ function LastResult({ two }: { two: ActTwo }) {
 
 function upNext(two: ActTwo, due: CastKey | undefined) {
   const title = due === undefined ? undefined : promotionEvent(due)?.title;
-  return title ?? nextStep(two)?.title;
+  return title ?? (inWeek(two) ? "Rent day" : nextStep(two)?.title);
 }
+
+const built = new Set(["scene", "fixture", "week"]);
 
 function Next({ two, play, due, midMatch }: Pick<HubProps, "two" | "play" | "due" | "midMatch">) {
   const open = useActTwoGate();
   const step = nextStep(two);
-  const ready = step?.kind === "scene" || step?.kind === "fixture";
+  const known = step !== undefined && built.has(step.kind);
+  const ready = known && daysLeft(two) === 0;
   const title = upNext(two, due);
   return <>
-    {open && !ready && <p>Coming soon · {step?.title ?? "Act III"}</p>}
+    {open && !known && <p>Coming soon · {step?.title ?? "Act III"}</p>}
     <button className="cw-primary" disabled={!ready} onClick={play}>{midMatch ? "Resume" : "Next"}{title ? " · " + title : ""} →</button>
   </>;
 }
@@ -105,25 +114,38 @@ interface HubProps extends Omit<Props, "kickOff" | "uid"> {
   midMatch: boolean;
   play: () => void;
   tryOut: (card: string) => void;
+  visit: (by: Voucher, card: string) => void;
   due: CastKey | undefined;
 }
 
-function Member({ run, two, checkpoint, player }: Pick<Props, "run" | "two" | "checkpoint"> & { player: ClubPlayer }) {
+function Release({ player, let: go }: { player: ClubPlayer; let: () => void }) {
+  const [sure, confirm] = useState(false);
+  if (player.recruit === undefined || player.cast !== undefined) return null;
+  return <div className="cw-row">
+    <button className={sure ? "cw-primary" : ""} onClick={sure ? go : () => { confirm(true); }}>
+      {sure ? "Release " + player.name + " for good" : "Release"}
+    </button>
+  </div>;
+}
+
+function Member({ run, two, checkpoint, player, close }: Pick<Props, "run" | "two" | "checkpoint"> & { player: ClubPlayer; close: () => void }) {
   const card = memberCard(player);
   const offer = skillOffer(player);
   return <>
-    {card && <RecruitCard view={card} />}
+    {card && <RecruitCard view={card}>
+      <Release player={player} let={() => { close(); checkpoint({ ...run, actTwo: release(two, player.id) }); }} />
+    </RecruitCard>}
     {offer && <SkillChoice player={player} offer={offer} learn={skill => { checkpoint({ ...run, actTwo: learn(two, player.id, skill) }); }} />}
   </>;
 }
 
-function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch"> & { view: View; open: Open }) {
+function Page({ view, open, ...props }: Omit<HubProps, "play" | "due" | "midMatch" | "visit"> & { view: View; open: Open }) {
   if (view === "table") return <LeagueTable {...props} />;
   if (view === "board") return <Board {...props} />;
   return <Squad two={props.two} open={open} />;
 }
 
-function Hub({ play, due, midMatch, ...props }: HubProps) {
+function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
   const { run, two } = props;
   const offered: readonly View[] = midMatch ? midMatchTabs : tabs;
   const [view, show] = useHashTab(offered, "squad");
@@ -133,18 +155,35 @@ function Hub({ play, due, midMatch, ...props }: HubProps) {
     <Backdrop place={1} />
     <div className="cw-box a2-hub">
       <h1>{run.club}</h1>
-      <p className="a2-ledger"><span>{two.crowns} crowns</span><span>{two.supporters} supporters</span></p>
+      <Ledger two={two} />
       <LastResult two={two} />
-      {player ? <Member {...props} player={player} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
+      {inWeek(two) && <WeekPlan {...props} visit={call} toBoard={() => { open(undefined); show("board"); }} />}
+      {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}
       <div className="cw-row">{choices.map(tab => <button key={tab} onClick={() => { open(undefined); show(tab); }}>{views[tab]}</button>)}</div>
       <Next {...{ two, play, due, midMatch }} />
     </div>
   </section>;
 }
 
-export function ActTwoHub({ uid, run, two, checkpoint, kickOff }: Props) {
-  const [playing, play] = useState(two.step === 0);
-  const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);
+interface Visit {
+  by: Voucher;
+  card: string;
+}
+
+function VisitTalk({ run, two, checkpoint, by, card, done }: Pick<Props, "run" | "two" | "checkpoint"> & Visit & { done: () => void }) {
+  const view = boardCards(two, run.origin).find(c => c.card.id === card);
+  const rival = view && grudgeAgainst(two, view.card);
+  return <Talk run={run} scene={visitScene(by, view?.name ?? "", rival?.name)} report="" finishLabel="Squad sheet"
+    finish={() => { done(); checkpoint({ ...run, actTwo: visit(two, by, card) }); }} />;
+}
+
+function RentDay({ run, two, checkpoint, done }: Pick<Props, "run" | "two" | "checkpoint"> & { done: () => void }) {
+  const [settled] = useState(() => rentDay(two));
+  return <Talk run={run} scene={rentScene(weekNumber(two), settled.paid)} report="" finishLabel="Squad sheet"
+    finish={() => { done(); checkpoint({ ...run, actTwo: settled.next }); }} />;
+}
+
+function scripted({ run, two, checkpoint, kickOff, playing }: Omit<Props, "uid"> & { playing: boolean }) {
   const step = nextStep(two);
   const due = duePromotion(two);
   if (playing && due) return <PromotionCall run={run} cast={due} start={promotion => { kickOff({ promotion }); }} />;
@@ -152,6 +191,24 @@ export function ActTwoHub({ uid, run, two, checkpoint, kickOff }: Props) {
     return <Talk run={run} scene={step.scene()} report="" finishLabel="Squad sheet"
       finish={() => { checkpoint({ ...run, actTwo: advance(two) }); }} />;
   }
-  return <Hub {...{ run, two, checkpoint, due, midMatch }} tryOut={tryout => { kickOff({ tryout }); }}
-    play={step?.kind === "fixture" && !due ? () => { kickOff({}); } : () => { play(true); }} />;
+  return null;
+}
+
+export function ActTwoHub({ uid, two: saved, ...rest }: Props) {
+  const two = placed(saved);
+  const props = { ...rest, two };
+  const { run, kickOff } = props;
+  const [midMatch] = useState(() => matchInProgress(uid, run, two) !== undefined);
+  const [playing, play] = useState(two.step === 0);
+  const [paying, pay] = useState(false);
+  const [visiting, call] = useState<Visit>();
+  if (visiting) return <VisitTalk {...props} {...visiting} done={() => { call(undefined); }} />;
+  if (paying) return <RentDay {...props} done={() => { pay(false); }} />;
+  const scene = scripted({ ...props, playing });
+  if (scene) return scene;
+  const step = nextStep(two);
+  const due = duePromotion(two);
+  const next = step?.kind === "week" ? () => { pay(true); } : () => { play(true); };
+  return <Hub {...props} due={due} midMatch={midMatch} tryOut={tryout => { kickOff({ tryout }); }} visit={(by, card) => { call({ by, card }); }}
+    play={step?.kind === "fixture" && !due ? () => { kickOff({}); } : next} />;
 }

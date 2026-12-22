@@ -45,10 +45,11 @@ export function clubTeamId({ name, club }: Pick<Career, "name" | "club">, two: C
   return "career-" + hash(JSON.stringify([name, club, two.step, two.crowns, two.supporters, results, squad, two.deck.order])).toString(36);
 }
 
-export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club">, id?: string): Team {
+export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "club" | "seized">, id?: string): Team {
   const team = createTeam(run.club, run.crew, lowWardKit, getRosterByRosterName(run.crew).rerollCost, 0, "advanced-league");
   team.id = id ?? team.id;
-  team.rerolls = clubRerolls;
+  team.rerolls = two.seized ? 0 : clubRerolls;
+  if (two.seized) team.rerollsBarred = true;
   team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
   return team;
 }
