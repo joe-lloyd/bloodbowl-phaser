@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
-import { LocalStorageMatchSaveRepository } from "../../../game/persistence/MatchSaveRepository";
+import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
+import { type MatchSave, restoreMatchSave } from "../../../headless/serialization";
 import { createComputerMatch } from "../../../network/ComputerMatch";
 import { type OnlineMatch, setActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { EventBus } from "../../../services/EventBus";
@@ -9,16 +10,17 @@ import { shuffled } from "../../../game/rules/homeLeague";
 import { coachFor } from "../../../simulation/ai/difficulty";
 import { type MatchExit, MatchExitContext } from "../../components/hud/matchExit";
 import { GamePage } from "../../pages/GamePage";
+import { matchInProgress, matchSlot } from "./matchSlot";
 import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
 import { applyFixture, outcomeOf } from "./result";
 import { advance, nextStep } from "./script";
-import { clubTeam, gameTypes, opponentTeam } from "./teams";
+import { clubTeam, clubTeamId, gameTypes, opponentTeam } from "./teams";
 import { Tryout } from "./Tryout";
 import { PromotionDrive } from "./Promotion";
 import type { Promotion } from "./promotions";
 
-const isolated = new LocalStorageMatchSaveRepository(null);
+const difficulty = "standard";
 const reshuffle = (ids: string[]) => shuffled(ids, Math.random);
 
 export interface ActTwoOuting {
@@ -27,20 +29,37 @@ export interface ActTwoOuting {
 }
 
 interface Props {
+  uid: string | null;
   run: Career;
   two: ActTwo;
   fixture: LeagueFixture;
   finish: (next: Career) => void;
 }
 
-function LeagueMatch({ run, two, fixture, finish }: Props) {
+function kickOff({ run, two, fixture }: Pick<Props, "run" | "two" | "fixture">) {
+  return {
+    teams: [clubTeam(run, two, clubTeamId(run, two)), opponentTeam(fixture)] as const,
+    gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
+  };
+}
+
+function resume(save: MatchSave) {
+  const restored = restoreMatchSave(save);
+  return { teams: restored.teams, resume: restored };
+}
+
+function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
   const [eventBus] = useState(() => new EventBus());
-  const [teams] = useState(() => [clubTeam(run, two), opponentTeam(fixture)] as const);
+  const [slot] = useState(() => matchSlot(uid));
+  const [save] = useState(() => matchInProgress(uid, run, two));
+  const [opening] = useState(() => kickOff({ run, two, fixture }));
+  const ourId = opening.teams[0].id;
   const [match, setMatch] = useState<OnlineMatch | null>(null);
   useEffect(() => {
     const created = createComputerMatch({
-      eventBus, teams, humanTeamId: teams[0].id, coach: coachFor("standard"), progressionEnabled: true,
-      gameType: gameTypes[fixture.ground], venue: fixture.ground,
+      eventBus, humanTeamId: ourId, coach: coachFor(difficulty),
+      autosave: { difficulty, slot, keepsFullTime: true },
+      ...(save ? resume(save) : opening),
     });
     setActiveOnlineMatch(created);
     queueMicrotask(() => { setMatch(created); });
@@ -48,19 +67,20 @@ function LeagueMatch({ run, two, fixture, finish }: Props) {
       created.close();
       setActiveOnlineMatch(null);
     };
-  }, [eventBus, teams, fixture]);
+  }, [eventBus, opening, ourId, save, slot]);
   if (!match) return null;
   const exit: MatchExit = {
     label: "Back to the club",
     leave: ({ teams: played, score, conceding }) => {
-      const ours = played.find(team => team.id === teams[0].id) ?? teams[0];
+      const ours = played.find(team => team.id === ourId) ?? opening.teams[0];
       const outcome = outcomeOf(ours, score, conceding);
       const after = applyFixture(two, fixture, outcome);
       finish({ ...run, actTwo: advance(redeal(after, reshuffle)) });
+      clearMatchSave(slot);
     },
   };
   return <MatchExitContext.Provider value={exit}>
-    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled driveTask={fixtureTitle(fixture)} saveSlot={isolated} />
+    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled driveTask={fixtureTitle(fixture)} saveSlot={slot} resumed={save !== undefined} />
   </MatchExitContext.Provider>;
 }
 

@@ -189,7 +189,7 @@ interface SceneProps {
 
 function CareerScene({ uid, run, checkpoint, create, browse, play, kickOff, whistle }: SceneProps) {
   if (!run) return <Builder uid={uid} start={checkpoint} />;
-  if (run.actTwo) return <ActTwoHub run={run} two={run.actTwo} checkpoint={checkpoint} kickOff={kickOff} />;
+  if (run.actTwo) return <ActTwoHub uid={uid} run={run} two={run.actTwo} checkpoint={checkpoint} kickOff={kickOff} />;
   if (run.week && run.results.length > 0 && (run.results.length < 7 || fatal(run))) {
     return <Ward {...{ uid, run, checkpoint, play, browse, whistle }} />;
   }
@@ -251,7 +251,7 @@ function PlayCareer({ uid, library }: { uid: string | null; library: ReturnType<
     build(true);
   }
   if (drive && run) return <Fixture task={drive.task ?? driveTask(run, drive.challenge)} {...{ drive, complete }} />;
-  if (league && run?.actTwo) return <ActTwoMatch run={run} two={run.actTwo} finish={checkpoint} {...league} />;
+  if (league && run?.actTwo) return <ActTwoMatch uid={uid} run={run} two={run.actTwo} finish={checkpoint} {...league} />;
   return <main className="cw">
     <div className="h-full" inert={open}>
       <CareerHeader {...{ run, library, browse }} />

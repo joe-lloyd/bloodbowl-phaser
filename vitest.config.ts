@@ -7,6 +7,7 @@ import {
 
 const PAGE_TESTS = [
   "**/*.test.tsx",
+  "__tests__/campaign/actTwoResume.test.ts",
   "__tests__/campaign/campaign.test.ts",
   "__tests__/campaign/club.test.ts",
   "__tests__/campaign/clubSeasons.test.ts",

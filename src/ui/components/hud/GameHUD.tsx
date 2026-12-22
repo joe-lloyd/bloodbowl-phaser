@@ -3,7 +3,8 @@ import { songForPitch } from "../../../data/songs";
 import type { PitchLighting } from "../../../game/presentation/matchStyle";
 import { PushChoicePrompt } from "./PushChoicePrompt";
 import { BiteTargetPrompt } from "./BiteTargetPrompt";
-import React, { type ReactNode, useState, useEffect } from "react";
+import React, { type ReactNode, useContext, useState, useEffect } from "react";
+import { MatchExitContext } from "./matchExit";
 import type { EventBus } from "../../../services/EventBus";
 import { useEventBus } from "../../hooks/useEventBus";
 import { ServiceContainer } from "../../../services/ServiceContainer";
@@ -131,12 +132,42 @@ function enterFullScreen(): void {
   void goFullscreen();
 }
 
-function driveMenu(context: MatchOptionsMenuContext, task?: string): MatchOptionsMenuEntry[] {
+const FIXTURE_MENU: MatchOptionsMenuEntry[] = [
+  { id: "return-to-menu", label: "Leave career", description: "Resume this fixture from Career on the Play page." },
+  {
+    id: "abandon-match", label: "Abandon fixture", description: "Delete this match and play the fixture again.", destructive: true,
+    confirm: {
+      title: "Abandon this fixture?",
+      message: "This deletes the match so far. The fixture starts again from kick-off.",
+      confirmLabel: "Abandon fixture",
+      cancelLabel: "Keep playing",
+    },
+  },
+];
+
+function matchOver(context: MatchOptionsMenuContext) {
+  return context.kind === "local" && context.matchOver;
+}
+
+function driveMenu(context: MatchOptionsMenuContext, task: string | undefined, fixture: boolean): MatchOptionsMenuEntry[] {
   if (!task) return computeMatchOptionsMenu(context);
-  return [
-    { type: "panel", id: "objective", render: () => <p className="p-3 text-sm text-white">{task}</p> },
+  const objective = { type: "panel" as const, id: "objective", render: () => <p className="p-3 text-sm text-white">{task}</p> };
+  const choices = matchOver(context) ? FIXTURE_MENU.slice(0, 1) : FIXTURE_MENU;
+  return fixture ? [objective, ...choices] : [
+    objective,
     { id: "return-to-menu", label: "Leave career", description: "Restart this drive from Career on the Play page." },
   ];
+}
+
+function useDriveMenu(context: MatchOptionsMenuContext, task: string | undefined) {
+  return driveMenu(context, task, useContext(MatchExitContext) !== null);
+}
+
+function menuContextOf(mode: GameHUDProps["mode"], online: OnlineMatchMenuProps | undefined, phase: GamePhase): MatchOptionsMenuContext {
+  if (mode === "sandbox") return { kind: "sandbox" };
+  if (!online) return { kind: "local", matchOver: phase === GamePhase.GAME_OVER };
+  const { role, opponentName, connection, endRequest } = online;
+  return { kind: "online", role, opponentName, connection, endRequest };
 }
 
 interface TurnData {
@@ -270,24 +301,8 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     }));
   });
 
-  const menuContext: MatchOptionsMenuContext =
-    mode === "sandbox"
-      ? { kind: "sandbox" }
-      : onlineMenu
-        ? {
-            kind: "online",
-            role: onlineMenu.role,
-            opponentName: onlineMenu.opponentName,
-            connection: onlineMenu.connection,
-            endRequest: onlineMenu.endRequest,
-          }
-        : {
-            kind: "local",
-            matchOver: turnData.phase === GamePhase.GAME_OVER,
-          };
-
   const menuEntries: MatchOptionsMenuEntry[] = [
-    ...driveMenu(menuContext, driveTask),
+    ...useDriveMenu(menuContextOf(mode, onlineMenu, turnData.phase), driveTask),
     { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
           phone ? {
