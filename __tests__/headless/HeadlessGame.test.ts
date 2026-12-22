@@ -74,13 +74,7 @@ describe("HeadlessGame action protocol", () => {
       seed: 24,
     });
     const nominees = game.ctx.teams[0].players.slice(0, 6);
-    for (const [index, player] of nominees.entries()) {
-      game.ctx.eventBus.emit(GameEventNames.PlayerPlaced, {
-        playerId: player.id,
-        x: index,
-        y: 1,
-      });
-    }
+    for (const player of nominees) game.ctx.eventBus.emit(GameEventNames.PlayerActivated, player.id);
 
     const mvp = await game.execute({
       type: "award-mvp",
