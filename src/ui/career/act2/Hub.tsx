@@ -16,7 +16,7 @@ import { learn, skillOffer } from "./development";
 import { portraits } from "./portraits";
 import { promotionEvent } from "./promotionScenes";
 import { duePromotion, type CastKey } from "./promotions";
-import { nextStep, placed } from "./script";
+import { comingFixture, nextStep, placed } from "./script";
 import { daysLeft, grudgeAgainst, inWeek, visit } from "./errands";
 import { Ledger } from "./LedgerLines";
 import { rentFree } from "./acts";
@@ -108,6 +108,11 @@ function LastResult({ two }: { two: ActTwo }) {
   return <p>Last fixture · {last.opponent} {last.home ? "at home" : "away"} · {last.us} – {last.them}</p>;
 }
 
+function Forecast({ two }: { two: ActTwo }) {
+  const next = comingFixture(two);
+  return two.act === 3 && next?.weather ? <p>Saturday · {next.weather}</p> : null;
+}
+
 function upNext(two: ActTwo, due: CastKey | undefined) {
   const title = due === undefined ? undefined : promotionEvent(due)?.title;
   if (title !== undefined) return title;
@@ -168,6 +173,7 @@ function Hub({ play, due, midMatch, visit: call, ...props }: HubProps) {
       <h1>{run.club}</h1>
       <Ledger two={two} />
       <LastResult two={two} />
+      <Forecast two={two} />
       {inWeek(two) && <WeekPlan {...props} visit={call} toBoard={() => { open(undefined); show("board"); }} />}
       {bookReader(two) && !two.days?.includes("Scout") && <Scouting two={two} />}
       {player ? <Member {...props} player={player} close={() => { open(undefined); }} /> : <Page {...props} view={view} open={midMatch ? undefined : open} />}

@@ -8,9 +8,10 @@ import { atTheGate, walterDecides, walterSigns } from "./partFour";
 import { landlord, letter, morningAfter } from "./partOne";
 import { foundOut, oneMore, underTheLamps } from "./partThree";
 import { bakery } from "./partTwo";
+import { landing } from "./visitors";
 
-export type StoryKey = "trial" | "basin";
-export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector";
+export type StoryKey = "trial" | "basin" | "foundry";
+export type ChoiceKey = "brass" | "recruit" | "post" | "debt" | "kit" | "inspector" | "ferry";
 
 interface Told {
   kind: "scene";
@@ -60,7 +61,7 @@ function round(fixture: LeagueFixture): Step[] {
   ];
 }
 
-const { steps } = promotionRound;
+const { steps, foundry: lane, flats } = promotionRound;
 
 export const calendar: readonly Step[] = [
   told("morning", morningAfter),
@@ -78,7 +79,14 @@ export const calendar: readonly Step[] = [
   { id: "3:fixture:1", kind: "fixture", title: fixtureTitle(steps), fixture: steps },
   told("3:crush", crush),
   asked("3:inspector", "The inspector", "inspector"),
-  { id: "3:soon", kind: "soon", title: "Visitors" },
+  { id: "3:week:2", kind: "week", title: "Week 2" },
+  { id: "3:foundry", kind: "drive", title: "Foundry lane", story: "foundry" },
+  { id: "3:fixture:2", kind: "fixture", title: fixtureTitle(lane), fixture: lane },
+  asked("3:ferry", "The last ferry", "ferry"),
+  { id: "3:week:3", kind: "week", title: "Week 3" },
+  { id: "3:fixture:3", kind: "fixture", title: fixtureTitle(flats), fixture: flats },
+  told("3:landing", landing),
+  { id: "3:soon", kind: "soon", title: "The second gate" },
 ];
 
 const betweenRounds = ["basin", "brass-offer", "halfway", "walk-back", "studs", "one-more"];

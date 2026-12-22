@@ -22,6 +22,8 @@ export const gloryLost = { supporters: -1 };
 export const startsKept = 3;
 export const absence = { badlyHurt: 0, missNextGame: 1, serious: 2 };
 export const leaguePoints = { won: 3, drawn: 1, lost: 0 };
+export const building = { towpathDays: 2, roof: 6, treatment: 4, roofGate: 2 };
+export const crossing = { crowns: 4, supporters: 2 };
 export const promotionPoints = 8;
 export const clubRerolls = 1;
 export const minimumSide = 7;
@@ -35,5 +37,5 @@ export const workPay = 4;
 export const trainSpp = 1;
 export const quirkEffects = {
   hero: 1, crowd: 2, glass: 1, stitcher: 1, study: 1, job: 2,
-  homesick: { every: 4, days: 2 }, gambler: { every: 3, crowns: -2 }, lips: { every: 4, rent: 1 }, omens: { every: 3 },
+  homesick: { every: 4 }, gambler: { every: 3, crowns: -2 }, lips: { every: 4, rent: 1 }, omens: { every: 3 },
 };

@@ -4,6 +4,7 @@ import { GameEventNames } from "../../types/events";
 import { DiceController } from "../controllers/DiceController";
 import {
   type Weather,
+  rollForWeather,
   weatherDescription,
   weatherForRoll,
 } from "../rules/weather";
@@ -34,7 +35,11 @@ export class WeatherManager {
   }
 
   public rollWeather(): Weather {
-    const roll = this.diceController.roll2D6("Weather");
+    const { forecast } = this.state;
+    delete this.state.forecast;
+    const roll = forecast
+      ? this.diceController.settle2D6("Weather", rollForWeather(forecast))
+      : this.diceController.roll2D6("Weather");
     const weather = weatherForRoll(roll);
 
     this.state.weather = weather;

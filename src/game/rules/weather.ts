@@ -99,6 +99,11 @@ export function weatherForRoll(
   );
 }
 
+export function rollForWeather(weather: Weather): number {
+  const row = weatherTableRows().find((line) => line.weather === weather);
+  return row ? Math.floor((row.from + row.to) / 2) : 7;
+}
+
 export interface WeatherEffects {
   passingAbility: number;
 

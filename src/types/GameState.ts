@@ -143,6 +143,8 @@ export interface GameState {
 
   weatherReady?: string[];
 
+  forecast?: Weather;
+
   teamRerollsUsed?: Record<string, number>;
 
   leaderRerolls?: { half: "h1" | "h2"; teamIds: string[] };

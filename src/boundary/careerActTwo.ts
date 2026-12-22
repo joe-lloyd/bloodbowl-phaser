@@ -3,7 +3,7 @@ import { rosterNameSchema } from "./schemas/RosterName";
 import { skillTypeSchema } from "./schemas/SkillType";
 
 const castKeys = ["ash", "brass", "pip", "wick", "minn", "nell", "rook", "tam", "kit"] as const;
-export const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout"] as const;
+export const errands = ["Train", "Treat", "Work", "Board", "Visit", "Scout", "Build"] as const;
 
 const count = z.number().int().nonnegative();
 const label = z.string().min(1).max(40);
@@ -46,11 +46,14 @@ const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
 const finished = z.object({ place: count.max(8), fixtures: z.array(fixture).max(8) });
 
+const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]).optional(), treatment: z.literal(true).optional() });
+
 const season = z.object({
   step: count,
   at: label.optional(),
   act: z.literal(3).optional(),
   annals: z.object({ two: finished }).optional(),
+  ground: stadium.optional(),
   club: z.array(clubPlayer).max(16),
   lost: z.array(departure).max(48),
   deck: z.object({ order: cards, board: cards.max(11), gone: cards, kin: z.record(label, count), seen: cards.optional(), vouch: vouch.optional() }),
@@ -69,6 +72,7 @@ const season = z.object({
     kit: z.enum(["signed", "sent"]).optional(),
     walter: z.enum(["us", "them"]).optional(),
     crew: z.enum(["towpath", "stand"]).optional(),
+    ferry: z.enum(["paid", "fish", "walk"]).optional(),
   }),
 });
 
