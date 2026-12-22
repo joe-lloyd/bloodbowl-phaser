@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { storedCareer, type Career } from "../../src/boundary/career";
 import { RosterName } from "../../src/types/Team";
 import { beginSeason } from "../../src/ui/career/act2/acts";
-import { dayLimit } from "../../src/ui/career/act2/errands";
+import { closed, dayLimit } from "../../src/ui/career/act2/errands";
 import { shieldFinal } from "../../src/ui/career/act2/league";
 import { closeWeek, wagesShort, weekEnds } from "../../src/ui/career/act2/rentDay";
 import { applyFixture } from "../../src/ui/career/act2/result";
@@ -59,6 +59,7 @@ it("sends the unpaid to the night shift until the next pay day", () => {
   const short = closeWeek(payWages(club, ["p2", "p4"]));
   const nights = [short, weekEnds({ ...short, at: "6:week:2", crowns: 30 })].map(two => two.club.filter(player => player.nights).map(player => player.number));
   expect([short.crowns, nights]).toEqual([1, [[5], []]]);
+  expect(closed({ ...short, at: "6:week:2" }, "Visit")).toBe("Nobody to visit.");
 });
 
 it("still opens the save of a club that has played for years", () => {

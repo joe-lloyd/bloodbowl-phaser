@@ -7,7 +7,7 @@ import { invoice, works, type Job } from "./ground";
 import { entered, everyNth, has, holders, known, line, onDays, weekNumber } from "./quirks";
 import { canSign, reveal, sign } from "./signing";
 import { comingFixture, nextStep } from "./script";
-import { backToDays, nightShift } from "./rota";
+import { backToDays, swappable } from "./rota";
 
 export function inWeek(two: ActTwo) {
   return nextStep(two)?.kind === "week";
@@ -86,7 +86,7 @@ const refusals: Record<Errand, (two: ActTwo) => string> = {
   Work: () => "",
   Board: two => boardOpen(two) ? "The board is open." : "",
   Visit: two => {
-    if (nightShift(two).length > 0) return "";
+    if (swappable(two).length > 0) return "";
     if (visitors(two).length === 0) return "Nobody to visit.";
     return two.deck.board.length > 0 ? "" : "Nothing on the board.";
   },
@@ -169,7 +169,7 @@ export function visit(two: ActTwo, by: Voucher, card: string): ActTwo {
 }
 
 export function swapShift(two: ActTwo, id: string): ActTwo {
-  if (closed(two, "Visit") || nightShift(two).every(player => player.id !== id)) return two;
+  if (closed(two, "Visit") || swappable(two).every(player => player.id !== id)) return two;
   const { freeSwap, ...rest } = backToDays(two, id);
   return freeSwap ? rest : spend(rest, "Visit");
 }

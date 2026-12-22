@@ -7,7 +7,7 @@ import { hosting, trainSpp, treatFee, workPay } from "./ledger";
 import { rentDue } from "./rentDay";
 import { rentFree } from "./acts";
 import { Scouting } from "./Scouting";
-import { nightShift, wageBill } from "./rota";
+import { swappable, wageBill } from "./rota";
 import { shirtLabel } from "./shirtLabel";
 import { boardCards } from "./signing";
 
@@ -42,7 +42,7 @@ function PlayerErrand({ options, verb, act }: PlayerErrandProps) {
 }
 
 function shiftOptions(two: ActTwo) {
-  return nightShift(two).map(player => ({ id: player.id, label: shirtLabel(player) }));
+  return swappable(two).map(player => ({ id: player.id, label: shirtLabel(player) }));
 }
 
 function VisitErrand({ swap, ...props }: Pick<Props, "run" | "two" | "visit" | "swap">) {

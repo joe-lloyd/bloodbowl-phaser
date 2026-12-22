@@ -6,6 +6,10 @@ export function nightShift({ club }: Pick<ActTwo, "club">) {
   return club.filter(player => player.nights);
 }
 
+export function swappable(two: Pick<ActTwo, "act" | "club">) {
+  return two.act === 6 ? [] : nightShift(two);
+}
+
 export function payroll({ club }: Pick<ActTwo, "club">) {
   return club.filter(player => player.cast !== "ash");
 }
