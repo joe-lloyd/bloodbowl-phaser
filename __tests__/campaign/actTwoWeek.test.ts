@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { Career } from "../../src/boundary/career";
 import type { ActTwo, ClubPlayer } from "../../src/boundary/careerActTwo";
+import { inducementCatalog } from "../../src/game/inducements/catalog";
 import { emptyShirts } from "../../src/ui/career/act2/carryOver";
 import { cardOf } from "../../src/ui/career/act2/deck";
 import {
@@ -55,7 +56,10 @@ it("spends three days on the right players, then pays Tallow on rent day and mov
   expect(nextStep(next)?.kind).toBe("fixture");
 });
 
-it("seizes the re-roll for exactly one fixture and takes three supporters when the club cannot pay", () => {
+const shopped = (two: ActTwo) => (["sevens", "beach-bowl", "street-bowl"] as const).flatMap(ground =>
+  inducementCatalog(clubTeam(run, two), ground).map(entry => entry.inducement));
+
+it("seizes the re-roll for exactly one fixture, with none for sale, and takes three supporters when the club cannot pay", () => {
   const broke = train(train(train(week(1, [ash], { crowns: 9 }), "cast:ash"), "cast:ash"), "cast:ash");
   const { paid, next } = rentDay(broke);
   expect(paid).toBe(false);
@@ -63,6 +67,10 @@ it("seizes the re-roll for exactly one fixture and takes three supporters when t
   expect(clubTeam(run, next).rerolls).toBe(0);
   const after = applyFixture(next, home, draw([{ number: 3 }]));
   expect([after.seized, clubTeam(run, after).rerolls]).toEqual([undefined, 1]);
+  expect(shopped(next)).toContain("Blitzer's Best Kegs");
+  expect(shopped(after).filter(item => !shopped(next).includes(item))).toEqual([
+    "Extra Team Training", "Halfling Master Chef", "Halfling Master Chef", "Halfling Master Chef",
+  ]);
 });
 
 it("opens the board only on a Board day, charges a tryout a day and lets a friend’s word settle a grudge", () => {

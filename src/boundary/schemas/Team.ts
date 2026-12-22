@@ -65,4 +65,5 @@ export const teamSchema: z.ZodType<Team> = z.looseObject({
   club: clubStateSchema.exactOptional(),
   pendingRedraft: pendingRedraftSchema.exactOptional(),
   trophy: z.literal(true).exactOptional(),
+  rerollsBarred: z.literal(true).exactOptional(),
 });

@@ -49,6 +49,7 @@ export function clubTeam(run: Pick<Career, "club" | "crew">, two: Pick<ActTwo, "
   const team = createTeam(run.club, run.crew, lowWardKit, getRosterByRosterName(run.crew).rerollCost, 0, "advanced-league");
   team.id = id ?? team.id;
   team.rerolls = two.seized ? 0 : clubRerolls;
+  if (two.seized) team.rerollsBarred = true;
   team.players = two.club.filter(member => member.out === 0).map(member => suitUp(team, member));
   return team;
 }
