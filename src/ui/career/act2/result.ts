@@ -72,7 +72,7 @@ function results(outcome: FixtureOutcome, { home, supporters, deaths, roof }: { 
   ];
 }
 
-function rested(player: ClubPlayer): ClubPlayer {
+export function rested(player: ClubPlayer): ClubPlayer {
   return { ...player, out: Math.max(0, player.out - 1) };
 }
 

@@ -5,6 +5,7 @@ import type { ChoiceKey } from "./calendar";
 import { inspector } from "./actThreeOpening";
 import { debt, kitArrives, post } from "./partThree";
 import { offered, settleOffer, stays } from "./offers";
+import { theName } from "./lastSunday";
 import { ferry } from "./visitors";
 import { answerScene, nobodyToAsk, offerScene } from "./offerScenes";
 
@@ -32,5 +33,5 @@ function offer(to: "brass" | "recruit"): Choice {
 }
 
 export const choices: Record<ChoiceKey, Choice> = {
-  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives, inspector, ferry,
+  brass: offer("brass"), recruit: offer("recruit"), post, debt, kit: kitArrives, inspector, ferry, name: theName,
 };

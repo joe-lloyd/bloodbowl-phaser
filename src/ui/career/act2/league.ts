@@ -89,8 +89,14 @@ export function hash(text: string) {
   return h;
 }
 
+const ordinal = new Intl.PluralRules("en-GB", { type: "ordinal" });
+const endings: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "st", two: "nd", few: "rd" };
 const goals = [0, 1, 1, 2, 2, 3];
 const seats = [[1, 6], [2, 5], [3, 4]] as const;
+
+export function placeName(n: number) {
+  return String(n) + (endings[ordinal.select(n)] ?? "th");
+}
 
 function otherPairs(round: number) {
   const clubs = leagueFixtures.map(f => f.club);

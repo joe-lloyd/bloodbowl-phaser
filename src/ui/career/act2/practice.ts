@@ -59,10 +59,10 @@ interface Session {
   mates?: number;
   rivals?: Team;
   ground?: Practice["ground"];
-  weather?: Practice["weather"];
+  rules?: Pick<Practice, "weather" | "possession">;
 }
 
-export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium", weather }: Session) {
+export function practice(run: Career, two: ActTwo, { lead, turns, mates = 2, rivals = regulars(), ground = "stadium", rules }: Session) {
   const others = two.club.filter(p => onDays(p) && p.id !== lead.id).sort(byCaptain).slice(0, mates);
-  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], { turns, ground, ...(weather && { weather }) });
+  return scrimmage(run.club, [clubTeam(run, { club: [lead, ...others] }), rivals], { turns, ground, ...rules });
 }

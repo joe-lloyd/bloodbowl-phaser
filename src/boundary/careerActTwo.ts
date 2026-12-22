@@ -47,6 +47,9 @@ const vouch = z.object({ card: label, by: z.enum(vouchers) });
 
 const finished = z.object({ place: count.max(8), fixtures: z.array(fixture).max(8) });
 
+export const goods = ["roof", "treatment", "boots"] as const;
+const cup = z.object({ place: count.min(1).max(4), rows: z.array(z.object({ club: label, points: count, touchdowns: count })).max(4) });
+
 const stadium = z.object({ towpath: count.max(2), roof: z.enum(["begun", "done"]).optional(), treatment: z.literal(true).optional(), owed: count.max(2).optional() });
 
 const season = z.object({
@@ -65,6 +68,8 @@ const season = z.object({
   days: z.array(z.enum(errands)).max(3).optional(),
   seized: z.literal(true).optional(),
   freeSwap: z.literal(true).optional(),
+  cup: cup.optional(),
+  taken: z.array(z.enum(goods)).max(3).optional(),
   lines: z.array(ledgerLine).max(16).optional(),
   flags: z.object({
     tam: z.literal("signed").optional(),
@@ -75,6 +80,7 @@ const season = z.object({
     walter: z.enum(["us", "them"]).optional(),
     crew: z.enum(["towpath", "stand"]).optional(),
     ferry: z.enum(["paid", "fish", "walk"]).optional(),
+    boat: z.literal("free").optional(),
   }),
 });
 
@@ -82,6 +88,7 @@ export const actTwoSchema = season.extend({ eves: z.record(label, season).option
 
 export type ActTwo = z.infer<typeof actTwoSchema>;
 export type ClubPlayer = ActTwo["club"][number];
+export type Goods = (typeof goods)[number];
 export type Errand = (typeof errands)[number];
 export type LedgerLine = NonNullable<ActTwo["lines"]>[number];
 export type Voucher = (typeof vouchers)[number];

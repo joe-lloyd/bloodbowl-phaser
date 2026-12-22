@@ -1,16 +1,10 @@
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { beginActThree, finishedIn } from "./acts";
+import { placeName } from "./league";
 import { buried } from "./lost";
 import { RecordPage } from "./RecordPage";
 import { LeagueTable } from "./Table";
-
-const ordinal = new Intl.PluralRules("en-GB", { type: "ordinal" });
-const endings: Partial<Record<Intl.LDMLPluralRule, string>> = { one: "st", two: "nd", few: "rd" };
-
-function place(n: number) {
-  return String(n) + (endings[ordinal.select(n)] ?? "th");
-}
 
 const fates = {
   Brass: { stayed: "Stayed", left: "Went to Venn" },
@@ -25,7 +19,7 @@ function whoStayed({ brass, kit, walter }: ActTwo["flags"]) {
 }
 
 export function SeasonRecord({ run, two, checkpoint }: { run: Career; two: ActTwo; checkpoint: (next: Career) => void }) {
-  const headline = "Owners of the Basin · " + place(finishedIn(run, two)) + " in the City League, Second Division";
+  const headline = "Owners of the Basin · " + placeName(finishedIn(run, two)) + " in the City League, Second Division";
   const begin = <button className="cw-primary" onClick={() => { checkpoint({ ...run, actTwo: beginActThree(run, two) }); }}>Begin Act III →</button>;
   return <RecordPage club={run.club} two={two} headline={headline} final="The Basin final" next={begin}>
     <LeagueTable run={run} two={two} />

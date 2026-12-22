@@ -3,13 +3,14 @@ import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
 import { type MatchSave, restoreMatchSave } from "../../../headless/serialization";
-import { createComputerMatch } from "../../../network/ComputerMatch";
+import { type ComputerMatchOptions, createComputerMatch } from "../../../network/ComputerMatch";
 import { type OnlineMatch, setActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { EventBus } from "../../../services/EventBus";
 import { shuffled } from "../../../game/rules/homeLeague";
 import { coachFor } from "../../../simulation/ai/difficulty";
 import { type MatchExit, MatchExitContext } from "../../components/hud/matchExit";
 import { GamePage } from "../../pages/GamePage";
+import { applyCup, cupTeams, cupTitle } from "./cup";
 import { matchInProgress, matchSlot } from "./matchSlot";
 import { redeal } from "./signing";
 import { fixtureTitle, type LeagueFixture } from "./league";
@@ -35,16 +36,44 @@ interface Props {
   uid: string | null;
   run: Career;
   two: ActTwo;
-  fixture: LeagueFixture;
+  booking: Booking;
   finish: (next: Career) => void;
 }
 
-function kickOff({ run, two, fixture }: Pick<Props, "run" | "two" | "fixture">) {
-  const teams = [fixtureTeam(run, two, fixture.club), opponentTeam(fixture, two)] as const;
+type Opening = Pick<ComputerMatchOptions, "teams" | "gameType" | "venue" | "progressionEnabled" | "forecast" | "startingScore">;
+type Ended = Parameters<MatchExit["leave"]>[0];
+
+interface Booking {
+  task: string;
+  opening: () => Opening;
+  settle: (ended: Ended, ourId: string) => ActTwo;
+}
+
+function leagueGame({ run, two }: Pick<Props, "run" | "two">, fixture: LeagueFixture): Booking {
   return {
-    teams, gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
-    ...(fixture.weather && { forecast: fixture.weather }),
-    startingScore: { [teams[1].id]: goalsGiven(two, fixture) },
+    task: fixtureTitle(fixture),
+    opening: () => {
+      const teams = [fixtureTeam(run, two, fixture.club), opponentTeam(fixture, two)] as const;
+      return {
+        teams, gameType: gameTypes[fixture.ground], venue: fixture.ground, progressionEnabled: true,
+        ...(fixture.weather && { forecast: fixture.weather }),
+        startingScore: { [teams[1].id]: goalsGiven(two, fixture) },
+      };
+    },
+    settle: ({ teams: played, score, conceding }, ourId) => {
+      const ours = played.find(team => team.id === ourId) ?? fixtureTeam(run, two, fixture.club);
+      const outcome = outcomeOf(ours, score, conceding);
+      const after = applyFixture(two, fixture, outcome);
+      return fixture.mustWin && outcome.us <= outcome.them ? replayed(two, outcome) : advance(redeal(after, reshuffle));
+    },
+  };
+}
+
+function cupGame({ run, two }: Pick<Props, "run" | "two">): Booking {
+  return {
+    task: cupTitle + " · The most points wins",
+    opening: () => ({ teams: cupTeams(run, two), forecast: "Nice" }),
+    settle: (ended, ourId) => advance(applyCup(two, ended, ourId)),
   };
 }
 
@@ -53,11 +82,11 @@ function resume(save: MatchSave) {
   return { teams: restored.teams, resume: restored };
 }
 
-function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
+function BookedMatch({ uid, run, two, booking, finish }: Props) {
   const [eventBus] = useState(() => new EventBus());
   const [slot] = useState(() => matchSlot(uid));
   const [save] = useState(() => matchInProgress(uid, run, two));
-  const [opening] = useState(() => kickOff({ run, two, fixture }));
+  const [opening] = useState(booking.opening);
   const ourId = opening.teams[0].id;
   const [match, setMatch] = useState<OnlineMatch | null>(null);
   useEffect(() => {
@@ -76,27 +105,23 @@ function LeagueMatch({ uid, run, two, fixture, finish }: Props) {
   if (!match) return null;
   const exit: MatchExit = {
     label: "Back to the club",
-    leave: ({ teams: played, score, conceding }) => {
-      const ours = played.find(team => team.id === ourId) ?? opening.teams[0];
-      const outcome = outcomeOf(ours, score, conceding);
-      const again = fixture.mustWin && outcome.us <= outcome.them;
-      const after = applyFixture(two, fixture, outcome);
-      const next = again ? replayed(two, outcome) : advance(redeal(after, reshuffle));
-      finish({ ...run, actTwo: next });
+    leave: ended => {
+      finish({ ...run, actTwo: booking.settle(ended, ourId) });
       clearMatchSave(slot);
     },
   };
   return <MatchExitContext.Provider value={exit}>
-    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled driveTask={fixtureTitle(fixture)} saveSlot={slot} resumed={save !== undefined} />
+    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled={opening.progressionEnabled ?? false} driveTask={booking.task} saveSlot={slot} resumed={save !== undefined} />
   </MatchExitContext.Provider>;
 }
 
-export function ActTwoMatch({ tryout, promotion, story, two: saved, ...rest }: Omit<Props, "fixture"> & ActTwoOuting) {
+export function ActTwoMatch({ tryout, promotion, story, two: saved, ...rest }: Omit<Props, "booking"> & ActTwoOuting) {
   const two = useMemo(() => placed(saved), [saved]);
   const props = { ...rest, two };
   if (tryout !== undefined) return <Tryout {...props} card={tryout} />;
   if (promotion) return <PromotionDrive {...props} promotion={promotion} />;
   if (story) return <StoryPlay {...props} {...story} />;
   const step = nextStep(two);
-  return step?.kind === "fixture" ? <LeagueMatch {...props} fixture={step.fixture} /> : null;
+  if (step?.kind === "cup") return <BookedMatch {...props} booking={cupGame(props)} />;
+  return step?.kind === "fixture" ? <BookedMatch {...props} booking={leagueGame(props, step.fixture)} /> : null;
 }

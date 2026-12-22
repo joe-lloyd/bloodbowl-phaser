@@ -22,6 +22,7 @@ interface Play extends MatchFormat {
   weather: Weather;
   turns: number;
   carrier: number;
+  possession?: true;
 }
 
 const stadium = { gameType: "sevens", venue: "stadium", weather: "Nice" } as const;
@@ -189,12 +190,13 @@ interface Scrimmage {
   turns: number;
   ground: keyof typeof practiceWeather;
   weather?: Weather;
+  possession?: true;
 }
 
-export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue, weather = practiceWeather[venue] }: Scrimmage): Drive {
+export function scrimmage(club: string, teams: Kickoff["teams"], { turns, ground: venue, weather = practiceWeather[venue], possession }: Scrimmage): Drive {
   const [gameType, attack, defence] = avenues[venue];
   const play: Play = {
-    gameType, venue, weather, turns, carrier: 1,
+    gameType, venue, weather, turns, carrier: 1, ...(possession && { possession }),
     home: attack.slice(0, teams[0].players.length), away: defence.slice(0, teams[1].players.length),
   };
   const setup = { team1Placements: place(play.home, play.carrier), team2Placements: place(play.away, -play.carrier) };
@@ -237,7 +239,7 @@ export function prepareOuting(run: Career, stop: Stop, choice: number): Drive {
 function winner(drive: Drive, state: GameState, scoring?: string): Result["side"] {
   const [home, away] = drive.teams;
   if (scoring) return scoring === home.id ? "us" : "them";
-  if (drive.play.carrier !== 0) return "draw";
+  if (drive.play.carrier !== 0 && !drive.play.possession) return "draw";
   if (home.players.some(p => ballOf(state, p) !== undefined)) return "us";
   return away.players.some(p => ballOf(state, p) !== undefined) ? "them" : "draw";
 }

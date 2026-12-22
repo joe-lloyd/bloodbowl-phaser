@@ -14,7 +14,7 @@ function onShift({ nights: _shift, ...player }: ClubPlayer, nights: boolean): Cl
   return nights ? { ...player, nights } : player;
 }
 
-function rostered(two: ActTwo, works: (player: ClubPlayer) => boolean): ActTwo {
+export function rostered(two: ActTwo, works: (player: ClubPlayer) => boolean): ActTwo {
   return { ...two, club: two.club.map(player => onShift(player, works(player))) };
 }
 
