@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Career, Result } from "../../src/boundary/career";
-import { actTwoSchema, type ActTwo, type ClubPlayer } from "../../src/boundary/careerActTwo";
+import { actTwoSchema, type ActTwo } from "../../src/boundary/careerActTwo";
 import { clubPlayer } from "../utils/clubPlayer";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { RosterName } from "../../src/types/Team";
