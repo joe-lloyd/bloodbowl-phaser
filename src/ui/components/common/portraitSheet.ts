@@ -5,7 +5,7 @@ import {
   loadLookAtlas,
   type PortraitFacing,
 } from "../../../game/presentation/layered/layeredModels";
-import type { AtlasRect, AtlasSheet, LookAtlas } from "../../../game/presentation/layered/lookAtlas";
+import type { AtlasRect, LookAtlas } from "../../../game/presentation/layered/lookAtlas";
 import type { PlayerAppearance } from "../../../types/Player";
 import type { TeamColors } from "../../../types/Team";
 
@@ -47,7 +47,7 @@ function firstFrameBox(frames: readonly AtlasRect[]): Box {
   return { left: first.sx, top: first.sy, right: first.sx + first.w, bottom: first.sy + first.h };
 }
 
-function toSheet(atlas: LookAtlas<AtlasSheet>, request: SheetRequest): PortraitSheet {
+function toSheet(atlas: LookAtlas, request: SheetRequest): PortraitSheet {
   const frames = Object.entries(atlas.frames)
     .sort(([a], [b]) => frameIndex(a) - frameIndex(b))
     .map(([, rect]) => rect);

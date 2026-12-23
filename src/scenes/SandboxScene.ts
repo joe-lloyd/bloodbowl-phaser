@@ -215,6 +215,8 @@ function labScenario(scenario: Scenario): Scenario {
 export class SandboxScene extends GameScene {
   private arena: SeatedTeams | null = null;
 
+  protected override readonly artArrival = "wait";
+
   constructor() {
     super("SandboxScene");
   }

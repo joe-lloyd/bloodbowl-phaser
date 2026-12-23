@@ -1,4 +1,3 @@
-import { Decompress } from "fzstd";
 import { z } from "zod";
 import { parseJson } from "./json";
 import { unpackLayer } from "./layerUnpack";
@@ -90,7 +89,12 @@ export function parseLayeredModels(manifest: unknown): ReadonlyMap<string, Layer
 }
 
 const frameRect = z.tuple([index, index, index, index, index]);
-const layerIndex = z.object({ frames: z.record(z.string(), frameRect), pixels: index, palette: smoothPalette.optional() });
+const layerIndex = z.object({
+  frames: z.record(z.string(), frameRect),
+  pixels: index,
+  palette: smoothPalette.optional(),
+  matchPixels: index.optional(),
+});
 
 export type FrameRect = z.infer<typeof frameRect>;
 
@@ -99,6 +103,7 @@ export interface LayerData {
   readonly pixels: number;
   readonly planes: Uint8Array;
   readonly palette?: SmoothPalette;
+  readonly matchPixels?: number;
 }
 
 export const LAYER_FILE = ".layer";
@@ -115,7 +120,13 @@ export function readLayerParts(index: string, planes: Uint8Array, label: string)
   if (planes.length !== meta.pixels * 3) {
     throw new Error(`Layer ${label} holds ${String(planes.length)} bytes, expected ${String(meta.pixels * 3)}`);
   }
-  return meta.palette ? { frames: meta.frames, pixels: meta.pixels, planes, palette: meta.palette } : { frames: meta.frames, pixels: meta.pixels, planes };
+  return {
+    frames: meta.frames,
+    pixels: meta.pixels,
+    planes,
+    ...(meta.palette && { palette: meta.palette }),
+    ...(meta.matchPixels !== undefined && { matchPixels: meta.matchPixels }),
+  };
 }
 
 export type LayerIndex = z.infer<typeof layerIndex>;
@@ -139,8 +150,8 @@ export function readLayerBlob(blob: Uint8Array, label: string): LayerData {
 }
 
 export function writeLayerBlob(layer: LayerData): Uint8Array {
-  const head = layer.palette ? { frames: layer.frames, pixels: layer.pixels, palette: layer.palette } : { frames: layer.frames, pixels: layer.pixels };
-  const index = new TextEncoder().encode(JSON.stringify(head));
+  const { frames, pixels, palette, matchPixels } = layer;
+  const index = new TextEncoder().encode(JSON.stringify({ frames, pixels, palette, matchPixels }));
   const blob = new Uint8Array(HEADER_BYTES + index.length + layer.planes.length);
   new DataView(blob.buffer).setUint32(0, index.length, true);
   blob.set(index, HEADER_BYTES);
@@ -148,39 +159,6 @@ export function writeLayerBlob(layer: LayerData): Uint8Array {
   return blob;
 }
 
-export function fetchPackedLayer(url: string): Promise<Uint8Array<ArrayBuffer>> {
-  return fetchBytes(`${url}${LAYER_FILE}`);
-}
-
-export async function unpackPackedLayer(packed: Uint8Array<ArrayBuffer>, url: string): Promise<LayerData> {
-  return readLayerBlob(await unpackLayer(packed), url);
-}
-
-const HEADER_CHUNK = 16_384;
-
-function joined(parts: readonly Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
-export function packedLayerPixels(packed: Uint8Array, url: string): number {
-  const head: Uint8Array[] = [];
-  const stream = new Decompress((chunk) => {
-    head.push(chunk);
-  });
-  for (let at = 0; at < packed.length; at += HEADER_CHUNK) {
-    stream.push(packed.subarray(at, at + HEADER_CHUNK), at + HEADER_CHUNK >= packed.length);
-    const index = readLayerHeader(joined(head));
-    if (index) return index.pixels;
-  }
-  throw new Error(`Layer ${url} has no index`);
-}
-
-export async function fetchLayer(url: string): Promise<LayerData> {
-  return unpackPackedLayer(await fetchPackedLayer(url), url);
+export async function fetchLayer(url: string, unpack = unpackLayer): Promise<LayerData> {
+  return readLayerBlob(await unpack(await fetchBytes(`${url}${LAYER_FILE}`)), url);
 }

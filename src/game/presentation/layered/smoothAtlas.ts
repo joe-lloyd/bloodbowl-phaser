@@ -40,7 +40,7 @@ export interface Placed extends Cell {
   readonly py: number;
 }
 
-export interface CellTarget {
+interface CellTarget {
   readonly pixels: Uint8ClampedArray;
   readonly width: number;
   readonly x: number;
@@ -114,7 +114,7 @@ export function smoothColourTable(palette: SmoothPalette, colors: TeamColors): U
   return table;
 }
 
-export function paintSmoothCell(target: CellTarget, cell: Placed, plan: SmoothPlan): void {
+function paintSmoothCell(target: CellTarget, cell: Placed, plan: SmoothPlan): void {
   const [x, y, w, h, start] = cell.rect;
   const { table, scale } = plan;
   const { planes, pixels } = cell.layer;
