@@ -43,6 +43,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Danse Macabre",
   "Dryad",
   "Dust Goblin",
+  "Dwarf Engineer (zhufbar)",
   "Dwarf Runner (karak Eight Peaks)",
   "Elemental - Air",
   "Elemental - Earth",
