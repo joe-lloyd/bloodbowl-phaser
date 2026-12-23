@@ -48,7 +48,7 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 
 const PASS_RELEASE_FRAME = 8;
 const PASS_GRIP_MODELS = new Set([
-  "bhagar_bone_giant", "bhagar_bone_giant_catcher", "clan_mordkin_warp_runners", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
+  "bhagar_bone_giant", "bhagar_bone_giant_catcher", "career_ash", "career_nell", "clan_mordkin_warp_runners", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
   "elementalair_earth", "elementalair_water", "elementalair_fire", "elementalair_incarnate",
   "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
   "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
