@@ -9,6 +9,7 @@ const SKIPPED = new Set(["sw.js", MANIFEST_FILE]);
 const SHELL_FILE = /^(assets\/[^/]+\.(js|css)|(fonts|icons)\/.+|[^/]+)$/;
 const CORE = "core";
 const MODEL_FILE = /^sprites\/bloodbowl\/(?!sideline_)([^/]+)\/(.+)$/;
+const STILL_FILE = /\/(stand|portrait\/(base|hero))\.layer$/;
 
 type FileHashes = Record<string, string>;
 
@@ -56,10 +57,23 @@ function place(manifest: OfflineManifest, file: string, { hash, size }: FileFact
   manifest.bytes[model] = (manifest.bytes[model] ?? 0) + size;
 }
 
+function stillBytes(facts: ReadonlyMap<string, FileFacts>): number {
+  const smooth = new Set([...facts.keys()].filter((file) => file.endsWith("/stand.layer")).map((file) => MODEL_FILE.exec(file)?.[1]));
+  let bytes = 0;
+  for (const [file, { size }] of facts) {
+    const model = MODEL_FILE.exec(file)?.[1];
+    if (model !== undefined && (!smooth.has(model) || STILL_FILE.test(file))) bytes += size;
+  }
+  return bytes;
+}
+
 async function writeOfflineManifest(root: string): Promise<void> {
   const manifest: OfflineManifest = { shell: {}, core: {}, models: {}, bytes: {} };
+  const facts = new Map<string, FileFacts>();
   const files = await filesUnder(root);
-  for (const file of files) place(manifest, file, await factsOf(path.join(root, file)));
+  for (const file of files) facts.set(file, await factsOf(path.join(root, file)));
+  for (const [file, fact] of facts) place(manifest, file, fact);
+  manifest.bytes[CORE] = (manifest.bytes[CORE] ?? 0) + stillBytes(facts);
   const build = createHash("sha256").update(JSON.stringify([manifest.shell, manifest.core])).digest("hex").slice(0, 8);
   const page = path.join(root, "index.html");
   const html = await readFile(page, "utf8");

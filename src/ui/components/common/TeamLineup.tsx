@@ -14,7 +14,7 @@ export function TeamLineup({
   flip?: boolean;
 }) {
   const artMissing = useArtMissing();
-  const picks = artMissing(team) ? [] : lineupPicks(team);
+  const picks = artMissing ? [] : lineupPicks(team);
   const lineup = useLineup({ picks, colors: team.colors, animate: false, waitForMotion: false });
   if (lineup.state === "failed")
     return <RosterLineup roster={team.rosterName} flip={flip} />;

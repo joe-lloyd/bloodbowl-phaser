@@ -1,6 +1,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium, type Locator, type Page } from "@playwright/test";
+import { z } from "zod";
 import spriteManifest from "../src/game/presentation/spriteManifest.json" with { type: "json" };
 import {
   createComputerTeamFromTemplate,
@@ -13,8 +14,8 @@ const DIST = process.argv[2] ?? "dist";
 const PORT = Number(process.argv[3] ?? 5398);
 const SHOTS = process.argv[4] ?? ".";
 const OWN_ROSTER = "Orc";
-const OPPONENT_ROSTER = "Human";
-const UNSAVED_ROSTER = "Skaven";
+const SAVED_ROSTER = "Human";
+const OPPONENT_ROSTER = "Skaven";
 const dist = serveDist(DIST, PORT);
 const ORIGIN = dist.origin;
 
@@ -45,10 +46,11 @@ async function modelUrls(model: string): Promise<string[]> {
     .map((rest) => new URL(`/sprites/bloodbowl/${model}/${rest}`, ORIGIN).href);
 }
 
+const positions: Record<string, Record<string, string>> = spriteManifest.positions;
+
 async function artUrls(): Promise<string[]> {
-  const positions: Record<string, Record<string, string>> = spriteManifest.positions;
   const models = new Set(
-    [OWN_ROSTER, OPPONENT_ROSTER].flatMap((roster) => Object.values(positions[roster] ?? {}))
+    [OWN_ROSTER, SAVED_ROSTER].flatMap((roster) => Object.values(positions[roster] ?? {}))
   );
   const lists = await Promise.all([...models].map((model) => modelUrls(model)));
   return lists.flat();
@@ -75,11 +77,7 @@ async function waitForArt(page: Page, urls: string[]): Promise<number> {
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
-const lookWarnings: string[] = [];
 const art: { url: string; ok: boolean; worker: boolean }[] = [];
-page.on("console", (message) => {
-  if (message.text().includes("Could not build the player look")) lookWarnings.push(message.text());
-});
 page.on("response", (answer) => {
   if (!answer.url().includes("/sprites/bloodbowl/")) return;
   art.push({ url: answer.url(), ok: answer.ok(), worker: answer.fromServiceWorker() });
@@ -98,7 +96,7 @@ await page.evaluate(
     localStorage.setItem("bloodbowl_teams", teams);
     localStorage.setItem("bloodbowl_offline_rosters", rosters);
   },
-  [JSON.stringify([ownTeam()]), JSON.stringify([OWN_ROSTER, OPPONENT_ROSTER])] as const
+  [JSON.stringify([ownTeam()]), JSON.stringify([OWN_ROSTER, SAVED_ROSTER])] as const
 );
 await page.reload();
 const urls = await artUrls();
@@ -122,16 +120,11 @@ check("team select says the device is offline", await appears(page.getByTestId("
 
 await page.getByRole("button", { name: /^Computer:/ }).click();
 const computerColumn = page.getByTestId("team-column-2");
-const unsaved = computerColumn.getByRole("button", { name: new RegExp(templateFor(UNSAVED_ROSTER).name) });
-await appears(unsaved.and(page.locator(":disabled")), 15_000);
-const unsavedText = await unsaved.textContent();
-check("a computer team without saved art is disabled", await unsaved.isDisabled());
-check("it says why", unsavedText?.includes("Not saved offline") ?? false);
-
-await computerColumn
-  .getByRole("button", { name: new RegExp(templateFor(OPPONENT_ROSTER).name) })
-  .first()
-  .click();
+const opponentName = new RegExp(templateFor(OPPONENT_ROSTER).name);
+const opponent = computerColumn.getByRole("button", { name: opponentName }).first();
+const pickable = opponent.and(page.locator(":enabled"));
+check("a computer team without saved animations can be picked", await appears(pickable, 15_000));
+await opponent.click();
 await page.getByRole("button", { name: /^Home:/ }).click();
 await page.getByTestId("team-column-1").getByRole("button", { name: /Offline Orcs/ }).click();
 await page.getByRole("button", { name: /Start Game/ }).click();
@@ -153,14 +146,21 @@ if (await appears(receive, 10_000)) await receive.click();
 await page.waitForTimeout(8000);
 await page.screenshot({ path: path.join(SHOTS, "offline-match.png") });
 
-const served = art.filter((entry) => !entry.url.includes("/sideline_"));
-check("player art was requested during the match", served.length > 0, `${String(served.length)} requests`);
-check(
-  "every player art request was answered by the worker",
-  served.every((entry) => entry.ok && entry.worker),
-  JSON.stringify(served.filter((entry) => !entry.ok || !entry.worker).slice(0, 3))
+const drawn = z.array(z.string()).parse(
+  await page.evaluate(`Object.entries(globalThis.game?.textures?.list ?? {}).filter(([key, texture]) => key.startsWith("look:") && texture.has("idle/s/0")).map(([key]) => key.split(":")[1])`)
 );
-check("every player look was built", lookWarnings.length === 0, JSON.stringify(lookWarnings.slice(0, 2)));
+const models = (roster: string) => new Set(Object.values(positions[roster] ?? {}));
+for (const roster of [OWN_ROSTER, OPPONENT_ROSTER]) {
+  const own = models(roster);
+  const found = drawn.filter((model) => own.has(model));
+  check(`${roster} players are drawn, not plain discs`, found.length > 0, `${String(found.length)} looks`);
+}
+const kept = art.filter(({ url }) => url.includes("/stand.layer") || [...models(OWN_ROSTER)].some((model) => url.includes(`/${model}/`)));
+check(
+  "the saved art was answered by the worker",
+  kept.length > 0 && kept.every((entry) => entry.ok && entry.worker),
+  JSON.stringify(kept.filter((entry) => !entry.ok || !entry.worker).slice(0, 3))
+);
 
 await context.close();
 await browser.close();

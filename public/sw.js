@@ -8,6 +8,7 @@ const HASH_HEADER = "x-bb-hash";
 const MODEL_FILE = /^\/sprites\/bloodbowl\/(?!sideline_)([^/]+)\/(.+)$/;
 const HASHED_FILE = /^\/assets\/[^/]+\.(js|css)$/;
 const FIRST_PAINT = /^\/(fonts|icons)\//;
+const STILL_FILE = /\/(stand|portrait\/(base|hero))\.layer$/;
 const CORE = "core";
 const COPY_MARK = "/offline-copy";
 const PARALLEL = 6;
@@ -94,6 +95,14 @@ function modelFiles(manifest, model) {
   ]);
 }
 
+function stillFiles(manifest) {
+  return Object.keys(manifest.models).flatMap((model) => {
+    const files = modelFiles(manifest, model);
+    const smooth = files.some(([path]) => path.endsWith("/stand.layer"));
+    return smooth ? files.filter(([path]) => STILL_FILE.test(path)) : files;
+  });
+}
+
 function expectedHash(manifest, path) {
   const [, model, rest] = MODEL_FILE.exec(path) ?? [];
   return model === undefined ? (manifest.shell[path] ?? manifest.core[path]) : manifest.models[model]?.[rest];
@@ -137,15 +146,19 @@ async function refresh({ models, everything: copyAsked }, report, runningBuild) 
   const latest = await latestManifest();
   const { manifest, online } = latest;
   state.manifest = Promise.resolve(manifest);
+  const core = everything ? [...Object.entries(manifest.core), ...stillFiles(manifest)] : [];
+  const inCore = new Set(core.map(([path]) => path));
   const files = [
     ...shellFiles(manifest).map((file) => [...file, ""]),
-    ...(everything ? Object.entries(manifest.core).map((file) => [...file, CORE]) : []),
-    ...models.flatMap((model) => modelFiles(manifest, model).map((file) => [...file, model])),
+    ...core.map((file) => [...file, CORE]),
+    ...models.flatMap((model) => modelFiles(manifest, model).filter(([path]) => !inCore.has(path)).map((file) => [...file, model])),
   ];
   const failed = await storeFiles(files, report);
   const savedBuild = await switchDeploy(latest, failed, runningBuild);
-  const asked = [...models.filter((model) => model in manifest.models), ...(everything ? [CORE] : [])];
-  return { ready: asked.filter((group) => !failed.has(group)), bytes: manifest.bytes ?? {}, online, savedBuild };
+  const asked = models.filter((model) => model in manifest.models);
+  const wholeInCore = Object.keys(manifest.models).filter((model) => modelFiles(manifest, model).every(([path]) => inCore.has(path)));
+  const withCore = everything && !failed.has(CORE) ? [CORE, ...wholeInCore] : [];
+  return { ready: [...withCore, ...asked.filter((model) => !failed.has(model))], bytes: manifest.bytes ?? {}, online, savedBuild };
 }
 
 async function keep({ id, runningBuild, everything = false }, models, client) {
