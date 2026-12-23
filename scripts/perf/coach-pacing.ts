@@ -6,7 +6,7 @@ import { confirmPregame } from "../../e2e/support/pregame";
 import { seedAllRosters } from "../../e2e/support/seedTeams";
 import { pickTeam } from "../../e2e/support/teamSelect";
 import { type PacingEvent, pacingEvents, probeScript } from "./coach-pacing/protocol";
-import { decisions, summaryLines } from "./coach-pacing/summary";
+import { decisionCount, summaryLines } from "./coach-pacing/summary";
 
 const { values: flags } = parseArgs({
   options: {
@@ -76,7 +76,7 @@ async function collect(page: Page): Promise<PacingEvent[]> {
     all.push(...taken);
     if (taken.length === 0 && Date.now() - quietSince > 30_000) await noteStall(page);
     if (taken.length > 0 || Date.now() - quietSince > 30_000) quietSince = Date.now();
-    process.stdout.write(`\r${String(decisions(all).length)} computer decisions`);
+    process.stdout.write(`\r${String(decisionCount(all))} computer decisions`);
   }
   return all;
 }
@@ -96,8 +96,8 @@ async function main(): Promise<void> {
     });
     await startMatch(page);
     await page.evaluate(`import("/scripts/perf/coach-pacing/page.ts")`);
-    const rows = decisions(await collect(page));
-    const lines = summaryLines(`${flags.difficulty}, ${flags.cores} cores, seed ${flags.seed}`, rows);
+    const events = await collect(page);
+    const lines = summaryLines(`${flags.difficulty}, ${flags.cores} cores, seed ${flags.seed}`, events);
     writeFileSync(path.join(outDir, "summary.md"), `${lines.join("\n")}\n`);
     console.log(`\n${lines.join("\n")}\nWrote ${outDir}`);
   } finally {

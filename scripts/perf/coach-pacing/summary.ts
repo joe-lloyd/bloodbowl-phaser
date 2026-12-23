@@ -12,6 +12,7 @@ interface Command {
 }
 
 interface Post {
+  search: number;
   deadlineAt: number | null;
   reply?: number;
   scored: number;
@@ -21,18 +22,16 @@ interface Post {
 interface Open {
   request: number;
   prev: Command | undefined;
-  posts: Post[];
+  searched: boolean;
   choice?: number;
   ready?: number;
 }
 
 type CommandEvent = Extract<PacingEvent, { kind: "command" }>;
 
-export interface Decision {
+interface Decision {
   turn: string;
   searched: boolean;
-  cut: boolean;
-  playouts: number;
   engine: number;
   afterOwn: number | null;
   afterOther: number | null;
@@ -46,14 +45,11 @@ export interface Decision {
 
 const BUSY_MS = 30;
 
-function cutOf(posts: Post[]): boolean {
-  return posts.some(
-    (post) => post.skipped > 0 || (post.deadlineAt !== null && (post.reply ?? Infinity) >= post.deadlineAt)
-  );
-}
+const wasCut = ({ deadlineAt, reply, skipped }: Post): boolean =>
+  skipped > 0 || (deadlineAt !== null && reply !== undefined && reply >= deadlineAt);
 
 function decide(open: Open, next: CommandEvent): Decision | null {
-  const { prev, request, choice, posts } = open;
+  const { prev, request, choice, searched } = open;
   if (choice === undefined || prev?.resolved === undefined || prev.settled === undefined) return null;
   const ready = open.ready ?? choice;
   const busy = ready - choice > BUSY_MS;
@@ -62,9 +58,7 @@ function decide(open: Open, next: CommandEvent): Decision | null {
   const afterResolve = request - prev.resolved;
   return {
     turn: next.turn,
-    searched: posts.length > 0,
-    cut: cutOf(posts),
-    playouts: posts.reduce((sum, post) => sum + post.scored, 0),
+    searched,
     engine: prev.resolved - prev.start,
     afterOwn: prev.computer ? afterResolve : null,
     afterOther: prev.computer ? null : afterResolve,
@@ -80,17 +74,17 @@ function decide(open: Open, next: CommandEvent): Decision | null {
 class Timeline {
   readonly found: Decision[] = [];
   private readonly commands = new Map<number, Command>();
-  private readonly posts = new Map<number, Post>();
+  readonly posts = new Map<number, Post>();
   private last: Command | undefined;
   private open: Open | null = null;
 
   add(event: PacingEvent): void {
     switch (event.kind) {
       case "request":
-        this.open = { request: event.t, prev: this.last, posts: [] };
+        this.open = { request: event.t, prev: this.last, searched: false };
         return;
       case "post":
-        this.post(event.id, event.deadlineAt);
+        this.post(event);
         return;
       case "reply":
         this.reply(event);
@@ -113,7 +107,7 @@ class Timeline {
 
   private choice({ t, computer }: Extract<PacingEvent, { kind: "choice" }>): void {
     if (!computer) return;
-    this.open ??= { request: t, prev: this.last, posts: [] };
+    this.open ??= { request: t, prev: this.last, searched: false };
     this.open.choice = t;
   }
 
@@ -121,10 +115,9 @@ class Timeline {
     if (this.open?.choice !== undefined) this.open.ready ??= t;
   }
 
-  private post(id: number, deadlineAt: number | null): void {
-    const post: Post = { deadlineAt, scored: 0, skipped: 0 };
-    this.posts.set(id, post);
-    this.open?.posts.push(post);
+  private post({ id, search, deadlineAt }: Extract<PacingEvent, { kind: "post" }>): void {
+    this.posts.set(id, { search, deadlineAt, scored: 0, skipped: 0 });
+    if (this.open) this.open.searched = true;
   }
 
   private reply({ id, t, scored, skipped }: Extract<PacingEvent, { kind: "reply" }>): void {
@@ -147,10 +140,19 @@ class Timeline {
   }
 }
 
-export function decisions(events: readonly PacingEvent[]): Decision[] {
+function timelineOf(events: readonly PacingEvent[]): Timeline {
   const timeline = new Timeline();
   for (const event of events) timeline.add(event);
-  return timeline.found;
+  return timeline;
+}
+
+export const decisionCount = (events: readonly PacingEvent[]): number => timelineOf(events).found.length;
+
+function searchLine(posts: readonly Post[]): string {
+  const searches = new Set(posts.map(({ search }) => search)).size;
+  const cut = new Set(posts.filter(wasCut).map(({ search }) => search)).size;
+  const playouts = posts.reduce((sum, { scored }) => sum + scored, 0) / Math.max(1, searches);
+  return `${String(searches)} searches, ${share(cut, searches)} cut by the deadline. Playouts per search: ${playouts.toFixed(1)}.`;
 }
 
 const quantile = (values: number[], q: number) => {
@@ -168,14 +170,15 @@ function perTurn(rows: Decision[], pick: (row: Decision) => number): number[] {
   return [...turns.values()];
 }
 
-export function summaryLines(name: string, rows: Decision[]): string[] {
+export function summaryLines(name: string, events: readonly PacingEvent[]): string[] {
+  const { found: rows, posts } = timelineOf(events);
   const searched = rows.filter((row) => row.searched);
   const line = (label: string, values: number[]) => `| ${label} | ${spread(values)} | ${ms(mean(values))} |`;
   const turns = perTurn(rows, () => 1).length;
   return [
-    `### ${name}: ${String(rows.length)} decisions, ${String(searched.length)} searched, ${String(turns)} turns`,
+    `### ${name}: ${String(rows.length)} decisions, ${String(turns)} turns`,
     "",
-    `Cut by the deadline: ${share(searched.filter((row) => row.cut).length, searched.length)} of searches. Playouts per search: ${mean(searched.map((row) => row.playouts)).toFixed(1)}.`,
+    searchLine([...posts.values()]),
     "",
     "| ms | median / p90 | mean |",
     "| --- | --- | --- |",
@@ -200,10 +203,7 @@ function readEvents(dir: string): PacingEvent[] {
 }
 
 function printSummaries(dirs: string[]): void {
-  for (const dir of dirs) {
-    const rows = decisions(readEvents(dir));
-    console.log(summaryLines(path.basename(dir), rows).join("\n"));
-  }
+  for (const dir of dirs) console.log(summaryLines(path.basename(dir), readEvents(dir)).join("\n"));
 }
 
 const [script, ...dirs] = process.argv.slice(1);
