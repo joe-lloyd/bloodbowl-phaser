@@ -77,6 +77,14 @@ const necromantic = fixtureValue(
   )
 ).id;
 
+async function blitzLineOf(templateId: string) {
+  const team = teamOf(templateId, "sevens", "team1");
+  const rival = teamOf(twoTrolls, "sevens", "team2");
+  const { kicking } = await offered(team, rival, "sevens");
+  const kick = kicking.find(({ label }) => label.includes("Blitz line"));
+  return { players: team.players, places: placesOf(fixtureValue(kick)) };
+}
+
 describe("the computer's setups", () => {
   it("stands both Goblin Trolls on the Line of Scrimmage in every setup, kicking or receiving", async () => {
     const team = teamOf(twoTrolls, "sevens", "team1");
@@ -105,18 +113,12 @@ describe("the computer's setups", () => {
   });
 
   it("kicks with a Necromantic team's Werewolves and Ghouls two squares behind a wall of Zombies", async () => {
-    const team = teamOf(necromantic, "sevens", "team1");
-    const { kicking } = await offered(
-      team,
-      teamOf(twoTrolls, "sevens", "team2"),
-      "sevens"
-    );
-    const blitzLine = kicking.find(({ label }) => label.includes("Blitz line"));
-    const places = placesOf(fixtureValue(blitzLine)).map(({ playerId, x }) => {
-      const player = team.players.find(({ id }) => id === playerId);
+    const { players, places } = await blitzLineOf(necromantic);
+    const standing = places.map(({ playerId, x }) => {
+      const player = players.find(({ id }) => id === playerId);
       return `${fixtureValue(player).positionName} ${String(x)}`;
     });
-    expect(places.sort((a, b) => a.localeCompare(b))).toEqual([
+    expect(standing.sort((a, b) => a.localeCompare(b))).toEqual([
       "Ghoul Runner 4",
       "Ghoul Runner 4",
       "Werewolf 4",
@@ -130,22 +132,15 @@ describe("the computer's setups", () => {
   it("never leaves a pricier player on the bench when it kicks from the Blitz line", async () => {
     const benched: string[] = [];
     for (const { id } of getComputerTeamTemplates()) {
-      const team = teamOf(id, "sevens", "team1");
-      const { kicking } = await offered(
-        team,
-        teamOf(twoTrolls, "sevens", "team2"),
-        "sevens"
-      );
-      const blitzLine = kicking.find(({ label }) => label.includes("Blitz line"));
-      const playing = new Set(
-        placesOf(fixtureValue(blitzLine)).map(({ playerId }) => playerId)
-      );
+      const { players, places } = await blitzLineOf(id);
+      const playing = new Set(places.map(({ playerId }) => playerId));
       const cheapest = Math.min(
-        ...team.players.filter((p) => playing.has(p.id)).map((p) => playerValue(p))
+        ...players.filter((p) => playing.has(p.id)).map((p) => playerValue(p))
       );
       benched.push(
-        ...team.players
-          .filter((p) => !playing.has(p.id) && playerValue(p) > cheapest + 15_000)
+        ...players
+          .filter((p) => !playing.has(p.id))
+          .filter((p) => playerValue(p) > cheapest + 15_000)
           .map((p) => `${id}: ${p.positionName}`)
       );
     }
