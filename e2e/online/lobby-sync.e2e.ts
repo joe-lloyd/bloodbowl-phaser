@@ -39,7 +39,7 @@ test.describe("online lobby @online", () => {
       const { host, code } = await hostLobby(hostPage);
 
       await hostPage.goto("/");
-      const resume = hostPage.getByRole("button", { name: new RegExp(code) });
+      const resume = hostPage.getByRole("link", { name: new RegExp(code) });
       await expect(resume).toBeVisible({ timeout: 30_000 });
 
       await resume.click();

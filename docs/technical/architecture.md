@@ -88,14 +88,21 @@ Teams, match saves and dice logs are stored packed: JSON, compressed, with a
 checksum ([`packed.ts`](../../src/boundary/packed.ts)). Readers also accept the
 older unpacked form.
 
-Two scripted coaches played a match through a proxy that counted the bytes, on
-23 December 2026. A match lasts about 45 minutes between people, so the
-six-second stamps weigh more than in this six-minute one.
+Two scripted coaches played the same teams before and after this split, on
+23 December 2026, with a proxy counting the bytes. These are for one coach over
+the first three and a half minutes, about nine turns:
 
-| Per coach, first six minutes | Before | After |
+| | Before | After |
 | --- | ---: | ---: |
-| Received | 14.7 MB | 1.6 MB |
-| Sent | 1.7 MB | 0.38 MB |
+| Received | 10.3 MB | 0.46 MB |
+| Sent | 1.5 MB | 0.29 MB |
+
+Scripted coaches play fast. Before the split every six-second stamp sent the
+whole lobby to both coaches, 1 MB a minute each, so a 45-minute match between
+people came to about 56 MB received. It is now under 1 MB.
+
+Away from online matches, the cloud copy of a saved match went from 42 KB to
+3 KB each time it is sent, and a match's dice logs from 1.7 MB to 0.13 MB.
 
 ## Where to put a change
 
