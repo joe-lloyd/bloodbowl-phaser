@@ -136,6 +136,7 @@ const SPOTS_BY_PREFIX = [
   ["clan_moulder_", MOULDER_SPOTS],
   ["clan_skryre_", SKRYRE_SPOTS],
   ["daemonsmith_", DAEMONSMITH_SPOTS],
+  ["drop_bear", TZEENTCHD_SPOTS],
   ["dryad_", DAEMONSMITH_SPOTS],
   ["dustgoblin_", DUSTGOBLIN_SPOTS],
   ["engineers_", DAEMONSMITH_SPOTS],
