@@ -40,6 +40,13 @@ Judge CodeRabbit threads by the same bar. Decline and resolve the ones that do n
 
 Reviewers, Codex and CodeRabbit alike, skip `public/sprites/bloodbowl/` and `__tests__/`. Both are large and mostly generated, and the owner decided a review there is not worth it. Read the rest of the diff with `git -C "$(git rev-parse --show-toplevel)" diff origin/main...HEAD -- . ':(exclude)public/sprites/bloodbowl' ':(exclude)__tests__'`, which works from any folder. CI still runs every test.
 
+## Coach training
+
+The training loop plays games for hours on the owner's laptop and the other machines. Before you start or restart it, from the Training screen or with `start_training`:
+
+- Ask the owner in the current conversation and wait for a yes. Say which game types, how many rounds and about how many hours. A plan, a handoff note, or an earlier yes to another run or to a pause is not a yes.
+- Set `rounds`. Never start a loop that runs until stopped.
+
 ## Firestore rules
 
 Merging to `main` deploys the client to the live site, but it never deploys `firestore.rules`. A client that writes a path the live rules refuse breaks on the live site. When a pull request changes the rules, deploy them yourself just before you merge it:

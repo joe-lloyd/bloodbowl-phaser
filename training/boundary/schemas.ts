@@ -647,7 +647,7 @@ export const TOOLS = {
     judgement
   ),
   start_training: tool(
-    "Start the training loop. Each round perturbs every tunable weight of one game type at once, plays the plus and minus versions against the current weights on fresh paired seeds across the fleet, steps towards the better one and confirms the step with a fresh lab study. A step that passes the ship rule and the coverage guard is saved as a candidate. It runs for the rounds given or until stopped, one game type or all of them in turn, and never changes the game's code.",
+    "Start the training loop. Agents: ask the owner first, every time, and always set rounds. Each round perturbs every tunable weight of one game type at once, plays the plus and minus versions against the current weights on fresh paired seeds across the fleet, steps towards the better one and confirms the step with a fresh lab study. A step that passes the ship rule and the coverage guard is saved as a candidate. It runs for the rounds given or until stopped, one game type or all of them in turn, and never changes the game's code.",
     trainingRequestSchema,
     trainingView
   ),

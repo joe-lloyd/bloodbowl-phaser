@@ -161,7 +161,7 @@ each step it keeps is saved as a candidate, and a person or an agent opens
 the pull request.
 
 ```sh
-curl -s -X POST localhost:3960/api/tools/start_training -d '{"gameType":"all"}'
+curl -s -X POST localhost:3960/api/tools/start_training -d '{"gameType":"all","rounds":4}'
 curl -s -X POST localhost:3960/api/tools/stop_training
 ```
 
@@ -169,6 +169,9 @@ curl -s -X POST localhost:3960/api/tools/stop_training
 `rounds` (leave it out to run until stopped), `games` (the fleet games each
 round plays, 16,000 by default) and `from` (a saved candidate to start
 from instead of the current weights).
+
+Agents ask the owner before every start or restart, and always set `rounds`.
+[AGENTS.md](../AGENTS.md#coach-training) has the rule.
 
 A round has three steps, each a job like a run's:
 
