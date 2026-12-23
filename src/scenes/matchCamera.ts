@@ -1,4 +1,6 @@
 import type { GameScene } from "./GameScene";
+import type { CameraController } from "../game/controllers/CameraController";
+import type { CameraPitch } from "../game/controllers/cameraPorts";
 import { GamePhase } from "../types/GameState";
 import { isTurnRunning } from "../game/kickoff/kickoffTurn";
 import { GameEventNames, type GameEvents } from "../types/events";
@@ -18,11 +20,22 @@ interface Square {
   y: number;
 }
 
+type SceneParts = Pick<
+  GameScene,
+  "subscribe" | "gameService" | "playerSprites" | "ballSprite" | "isSetupActive" | "dugouts" | "teams"
+>;
+
+interface WatchedScene extends SceneParts {
+  cameraController: CameraController;
+  pitch: CameraPitch;
+  gameplayController: Pick<GameScene["gameplayController"], "currentActionMode" | "selectedPlayerId" | "waypoints">;
+}
+
 const OPENING_MOVE_MS = 900;
 
 const onPhone = () => matchesMedia(PHONE_QUERY);
 
-export function followMatchWithCamera(scene: GameScene): void {
+export function followMatchWithCamera(scene: WatchedScene): void {
   const subscribe = scene.subscribe.bind(scene);
   const camera = () => scene.cameraController;
   const gameService = () => scene.gameService;
@@ -192,7 +205,7 @@ export function followMatchWithCamera(scene: GameScene): void {
   });
 }
 
-function throwAim(scene: GameScene, stepId: string): Square[] | null {
+function throwAim(scene: WatchedScene, stepId: string): Square[] | null {
   const plan = scene.gameplayController;
   const teamMate = stepId === "throw" && plan.currentActionMode === "throwTeamMate";
   const id = plan.selectedPlayerId;
@@ -211,7 +224,7 @@ function throwAim(scene: GameScene, stepId: string): Square[] | null {
   return [from, ...receivers];
 }
 
-function teamSquares(scene: GameScene, teamId?: string, eligibleOnly = false) {
+function teamSquares(scene: WatchedScene, teamId?: string, eligibleOnly = false) {
   const state = scene.gameService.getState();
   return scene.teams.flatMap((team) => team.players).flatMap((p) => {
     const square = p.gridPosition;
@@ -227,7 +240,7 @@ function teamSquares(scene: GameScene, teamId?: string, eligibleOnly = false) {
   });
 }
 
-function setupPoints(scene: GameScene, teamId: string) {
+function setupPoints(scene: WatchedScene, teamId: string) {
   const { frame } = seatOf(sceneSeating(scene), teamId);
   const zone = blockOf(
     frame,
@@ -244,7 +257,7 @@ function setupPoints(scene: GameScene, teamId: string) {
 }
 
 function frameReach(
-  scene: GameScene,
+  scene: WatchedScene,
   playerId: string,
   from: { x: number; y: number },
   duration?: number

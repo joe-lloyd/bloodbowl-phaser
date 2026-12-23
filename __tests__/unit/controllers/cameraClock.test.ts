@@ -106,7 +106,7 @@ it.each([
     const { scene, step } = runningScene();
     const lens = new Lens();
     const held = new Set(keys.map((key) => KEYS[key]));
-    const bound = new Set<number>();
+    const bound = new Map<number, boolean>();
     const camera = new CameraController({
       scene: {
         cameras: { main: lens },
@@ -115,8 +115,8 @@ it.each([
           on: nothing,
           off: nothing,
           keyboard: {
-            addKey: (code) => {
-              bound.add(code);
+            addKey: (code, takenFromTextBoxes) => {
+              bound.set(code, takenFromTextBoxes);
               return { isDown: held.has(code) };
             },
             removeKey: (code) => bound.delete(code),
@@ -138,9 +138,10 @@ it.each([
     step(1000);
     const panned = () => ({ x: Math.round(lens.centre.x - 500), y: Math.round(lens.centre.y - 400) });
     expect(panned()).toEqual(moved);
+    expect(new Set(bound.values())).toEqual(new Set([false]));
     camera.destroy();
     step(1000);
-    expect({ moved: panned(), bound: [...bound] }).toEqual({ moved, bound: [] });
+    expect({ moved: panned(), bound: [...bound.keys()] }).toEqual({ moved, bound: [] });
   }
 );
 
