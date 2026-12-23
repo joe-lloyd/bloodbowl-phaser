@@ -49,13 +49,13 @@ const DAEMONSMITH_SPOTS = [
 ] as const;
 
 const DUSTGOBLIN_SPOTS = [
-  { x: 54, foot: 86, height: 80 },
-  { x: 110, foot: 82, height: 76 },
-  { x: 166, foot: 86, height: 80 },
-  { x: 44, foot: 112, height: 64 },
-  { x: 83, foot: 121, height: 100 },
-  { x: 138, foot: 121, height: 100 },
-  { x: 176, foot: 112, height: 64 },
+  { x: 56, foot: 76, height: 70 },
+  { x: 110, foot: 73, height: 67 },
+  { x: 166, foot: 76, height: 70 },
+  { x: 33, foot: 122, height: 52 },
+  { x: 84, foot: 123, height: 47 },
+  { x: 138, foot: 123, height: 47 },
+  { x: 190, foot: 122, height: 47 },
 ] as const;
 
 const KHORNED_SPOTS = [
