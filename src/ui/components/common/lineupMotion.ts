@@ -46,17 +46,20 @@ function useHovered(element: React.RefObject<HTMLElement | null>): boolean {
     const enter = (event: Event) => {
       if (!(event instanceof PointerEvent) || event.pointerType !== "touch") start();
     };
+    const focus = (event: Event) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) start();
+    };
     const stop = () => {
       setHovered(false);
     };
     card.addEventListener("pointerenter", enter);
     card.addEventListener("pointerleave", stop);
-    card.addEventListener("focusin", start);
+    card.addEventListener("focusin", focus);
     card.addEventListener("focusout", stop);
     return () => {
       card.removeEventListener("pointerenter", enter);
       card.removeEventListener("pointerleave", stop);
-      card.removeEventListener("focusin", start);
+      card.removeEventListener("focusin", focus);
       card.removeEventListener("focusout", stop);
     };
   }, [element]);
