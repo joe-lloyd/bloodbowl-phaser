@@ -6,6 +6,7 @@ import {
 } from "../../scripts/coach/policy-lab/fixtures";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
 import { SkillType } from "../../src/types/Skills";
+import { forceDice } from "../utils/test-helpers";
 
 type Game = Parameters<typeof coachStep>[0];
 type Coach = Parameters<typeof coachStep>[1];
@@ -124,6 +125,7 @@ describe("late-half scoring and preservation", () => {
         { playerIndex: 0, x: 3, y: 5, hasBall: true, stats: { MA: 6 } },
       ],
     });
+    forceDice(game.ctx.rng, [6, 6]);
     await playOutActivations(game);
     expect(fixtureValue(game.ctx.teams[0].players[0]).gridPosition?.x).toBe(11);
   });

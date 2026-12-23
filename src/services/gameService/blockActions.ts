@@ -4,8 +4,6 @@ import { kickoffTurnOf } from "@/game/kickoff/kickRecord";
 import { ballAt, placeBall } from "@/game/rules/balls";
 import { GameEventNames } from "@/types/events";
 import { type Player, PlayerStatus } from "@/types/Player";
-import { BounceOperation } from "@/game/operations/BounceOperation";
-import { ArmourOperation } from "@/game/operations/ArmourOperation";
 import { CrowdInjuryOperation } from "@/game/operations/CrowdInjuryOperation";
 import {
   foldTrigger,
@@ -20,7 +18,7 @@ import { type BlockResult } from "../BlockResolutionService";
 import type { GameParts } from "./parts";
 import { everyone } from "@/game/seating";
 import { cannotActNow } from "./activation";
-import { rushSucceeds } from "./rush";
+import { rushSucceeds, tripOnTheRush } from "./rush";
 
 function isStandingOpponent(
   player: Player,
@@ -246,17 +244,7 @@ function blockRefusal(
 }
 
 function fallAfterBlitzRush(parts: GameParts, attacker: Player): void {
-  attacker.status = PlayerStatus.PRONE;
-  parts.eventBus.emit(GameEventNames.PlayerKnockedDown, {
-    playerId: attacker.id,
-    spill: true,
-  });
-  parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
-  if (parts.ballManager.hasBall(attacker.id) && attacker.gridPosition) {
-    parts.flowManager.add(new BounceOperation(attacker.gridPosition, { afterFall: true }), true);
-  }
-  parts.flowManager.add(new ArmourOperation(attacker.id), true);
-
+  tripOnTheRush(parts, attacker);
   parts.eventBus.emit(GameEventNames.UI_BlockRollCancelled, undefined);
   parts.game.triggerTurnover("Failed Rush on Blitz block");
 }

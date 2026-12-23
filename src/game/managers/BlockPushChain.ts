@@ -20,8 +20,8 @@ import {
   FallIntoPitOperation,
   FinishBlockOperation,
   FrenzyOperation,
-  InOrderOperation,
 } from "./BlockOperations";
+import { InOrderOperation } from "../operations/InOrderOperation";
 import { BlockActivation } from "./BlockActivation";
 import { type GameOperation } from "../core/GameOperation";
 import {
@@ -178,7 +178,7 @@ export abstract class BlockPushChain extends BlockActivation {
     const flowManager = this.callbacks.getFlowManager?.();
 
     if (knockDownDefender) {
-      this.knockDownOnSquare(attacker.id, defender, { square: defender.gridPosition });
+      this.knockDownOnSquare(attacker.id, defender, { after: this.dropOn(defender.gridPosition) });
     }
 
     if (frenzy && !knockDownDefender && flowManager) {
@@ -433,8 +433,7 @@ export abstract class BlockPushChain extends BlockActivation {
     fall: { from: Square; pit: Square }
   ): void {
     this.knockDownOnSquare(chain.attackerId, player, {
-      square: fall.from,
-      then: [new FallIntoPitOperation(player.id, fall)],
+      after: [...this.dropOn(fall.from), new FallIntoPitOperation(player.id, fall)],
     });
     this.followUpCrowdSurf(chain, fall.from, () => undefined);
   }
@@ -656,9 +655,6 @@ export abstract class BlockPushChain extends BlockActivation {
     knockedDown: boolean
   ): void {
     this.knockDownTarget(player);
-    const square = player.gridPosition;
-    const bounce =
-      square && this.ballAt(square) ? [new BounceOperation(square)] : [];
     const modifier = knockedDown ? activeRules().armour.wallPush : 0;
     this.flow()?.add(
       new InOrderOperation([
@@ -669,7 +665,7 @@ export abstract class BlockPushChain extends BlockActivation {
           "block",
           modifier
         ),
-        ...bounce,
+        ...this.dropOn(player.gridPosition),
       ]),
       true
     );
@@ -735,29 +731,38 @@ export abstract class BlockPushChain extends BlockActivation {
     to: Square,
     landing: ChainLanding
   ): void {
-    this.bounceStrayBall(to, landing.strayBall === undefined ? undefined : SECOND_BALL);
-    this.knockDownOnSquare(chain.attackerId, defender, { square: to });
+    const onLooseBall = landing.landedOnLooseBall.has(defender.id);
+    const onStrayBall = landing.strayBall !== undefined;
+    this.knockDownOnSquare(chain.attackerId, defender, {
+      underfoot: [
+        ...(onLooseBall ? [new BounceOperation(to)] : []),
+        ...(onStrayBall ? [new BounceOperation(to, { ball: SECOND_BALL })] : []),
+      ],
+      after: onLooseBall ? [] : this.dropOn(to),
+    });
+  }
+
+  private dropOn(square: Square | undefined): GameOperation[] {
+    return square && this.ballAt(square) ? [new BounceOperation(square)] : [];
   }
 
   private knockDownOnSquare(
     attackerId: string,
     defender: Player,
-    { square, then = [] }: { square: Square | undefined; then?: GameOperation[] }
+    { underfoot = [], after }: { underfoot?: GameOperation[]; after: GameOperation[] }
   ): void {
     this.knockDownTarget(defender);
     const attacker = this.getPlayerById(attackerId);
     if (attacker && hasSkill(attacker.skills, SkillType.PILE_DRIVER)) {
       this.pileDriverTargets.set(attackerId, defender.id);
     }
-    const bounce =
-      square && this.ballAt(square) ? [new BounceOperation(square)] : [];
     this.callbacks
       .getFlowManager?.()
       ?.add(
         new InOrderOperation([
+          ...underfoot,
           new ArmourOperation(defender.id, attackerId),
-          ...bounce,
-          ...then,
+          ...after,
         ]),
         true
       );

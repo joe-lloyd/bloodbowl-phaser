@@ -36,7 +36,7 @@ import { type ThrowInFlight, restingBall } from "../rules/balls";
 import { type Square } from "../variants/pitchLayouts";
 import { PassController, type PassResult } from "../controllers/PassController";
 import { type FlowContext, GameFlowManager } from "../core/GameFlowManager";
-import { InOrderOperation, driveOver } from "./BlockOperations";
+import { InOrderOperation, driveOver } from "../operations/InOrderOperation";
 import { isOnPitch } from "../rules/pitchSquares";
 import { snapshotRoll } from "./BlockRerolls";
 import {
@@ -540,13 +540,9 @@ export class BlockManager extends BlockPushChain {
     const flowManager = this.callbacks.getFlowManager?.();
     this.knockDownPlayer(attacker);
     this.eventBus.emit(GameEventNames.PlayerStatusChanged, defender);
-    if (flowManager) {
-      flowManager.add(new ArmourOperation(attacker.id), true);
-      if (this.isOnBall(attacker) && attacker.gridPosition) {
-        flowManager.add(new BounceOperation(attacker.gridPosition), true);
-        this.callbacks.onTurnover("Ball carrier hit by Saboteur");
-      }
-    }
+    const attackerHadBall = this.isOnBall(attacker);
+    if (flowManager) this.queueAttackerFall(attacker, attackerHadBall, flowManager);
+    if (attackerHadBall) this.callbacks.onTurnover("Ball carrier hit by Saboteur");
     this.endBlockActivation(attacker.id);
   }
 
@@ -567,20 +563,20 @@ export class BlockManager extends BlockPushChain {
     this.knockDownPlayer(attacker);
 
     const flowManager = this.callbacks.getFlowManager?.();
-    if (flowManager) {
-      const drop = attackerHadBall
-        ? this.dropCarrierBall(attacker, flowManager)
-        : null;
-      flowManager.add(
-        new InOrderOperation([
-          new ArmourOperation(attacker.id),
-          ...(drop ? [drop] : []),
-        ]),
-        true
-      );
-    }
+    if (flowManager) this.queueAttackerFall(attacker, attackerHadBall, flowManager);
 
     this.callbacks.onTurnover("Attacker Down (Skull)");
+  }
+
+  private queueAttackerFall(attacker: Player, hadBall: boolean, flowManager: GameFlowManager): void {
+    const drop = hadBall ? this.dropCarrierBall(attacker, flowManager) : null;
+    flowManager.add(
+      new InOrderOperation([
+        new ArmourOperation(attacker.id),
+        ...(drop ? [drop] : []),
+      ]),
+      true
+    );
   }
 
   private async handleBothDown(

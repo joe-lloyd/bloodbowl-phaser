@@ -8,8 +8,6 @@ import { GameEventNames } from "@/types/events";
 import { type Player, PlayerStatus } from "@/types/Player";
 import { SkillType, hasSkill } from "@/types/Skills";
 import { GameOperation } from "@/game/core/GameOperation";
-import { BounceOperation } from "@/game/operations/BounceOperation";
-import { ArmourOperation } from "@/game/operations/ArmourOperation";
 import { BreatheFireOperation } from "@/game/operations/BreatheFireOperation";
 import { ProjectileVomitOperation } from "@/game/operations/ProjectileVomitOperation";
 import { HypnoticGazeOperation } from "@/game/operations/HypnoticGazeOperation";
@@ -33,7 +31,7 @@ import {
 import { isLegalBlockReplacementTarget } from "@/game/rules/blockReplacements";
 import type { GameParts } from "./parts";
 import { cannotActNow, whenSettled } from "./activation";
-import { rushSucceeds } from "./rush";
+import { rushSucceeds, tripOnTheRush } from "./rush";
 
 type SpecialAction = BlockReplacement | "gaze";
 
@@ -463,21 +461,8 @@ function replacementCommand({
 }
 
 function fallBeforeTheAttack(parts: GameParts, attacker: Player): void {
-  const attackerId = attacker.id;
-  attacker.status = PlayerStatus.PRONE;
-  parts.eventBus.emit(GameEventNames.PlayerKnockedDown, {
-    playerId: attackerId,
-    spill: true,
-  });
-  parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
-  if (parts.ballManager.hasBall(attackerId) && attacker.gridPosition) {
-    parts.flowManager.add(
-      new BounceOperation({ ...attacker.gridPosition }, { afterFall: true }),
-      true
-    );
-  }
-  parts.flowManager.add(new ArmourOperation(attackerId), true);
-  parts.game.finishActivation(attackerId);
+  tripOnTheRush(parts, attacker);
+  parts.game.finishActivation(attacker.id);
   parts.game.triggerTurnover("Failed Rush on Blitz special attack");
 }
 

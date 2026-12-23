@@ -18,7 +18,6 @@ interface BounceOptions {
   kickoff?: boolean;
   bounces?: number;
   ball?: BallId;
-  afterFall?: boolean;
 }
 
 function onOtherBall(state: Parameters<typeof ballSquare>[0], ball: BallId): boolean {
@@ -34,17 +33,15 @@ export class BounceOperation extends GameOperation {
   private kickoff: boolean;
   private bounces: number | undefined;
   private ball: BallId | undefined;
-  private afterFall: boolean;
   constructor(
     startPosition: { x: number; y: number },
-    { kickoff = false, bounces, ball, afterFall = false }: BounceOptions = {}
+    { kickoff = false, bounces, ball }: BounceOptions = {}
   ) {
     super();
     this.startPosition = startPosition;
     this.kickoff = kickoff;
     this.bounces = bounces;
     this.ball = ball;
-    this.afterFall = afterFall;
   }
 
   private bouncesLeft(context: FlowContext): number {
@@ -55,7 +52,7 @@ export class BounceOperation extends GameOperation {
   }
 
   async execute(context: FlowContext): Promise<void> {
-    if (this.afterFall) await waitForBoard(context);
+    await waitForBoard(context);
     await this.bounce(context);
   }
 
