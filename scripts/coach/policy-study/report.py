@@ -19,6 +19,7 @@ def load_games(root):
     if len(jobs) != len(manifest["jobs"]):
         raise ValueError("Duplicate scheduled IDs")
     games = {}
+    every = manifest.get("replayEvery", 1)
     for path in sorted((root / "games").glob("*.json")):
         g = json.loads(path.read_text())
         if g["id"] not in jobs or g["id"] in games:
@@ -28,13 +29,15 @@ def load_games(root):
             raise ValueError("Schedule differs: " + g["id"])
         if path.stem != g["id"] or g.get("observationVersion") != 2:
             raise ValueError("Invalid result identity or observation version")
-        if not g.get("verifiedHash"):
+        if every == 1 and not g.get("verifiedHash"):
             raise ValueError("Missing replay verification: " + g["id"])
         if sum(s["count"] for s in g["skills"]) != g["counters"].get("skillTriggered", 0):
             raise ValueError("Skill telemetry does not reconcile: " + g["id"])
         if sum(s["attempts"] for s in g["rolls"]) != g["counters"].get("diceRoll", 0):
             raise ValueError("Roll telemetry does not reconcile: " + g["id"])
         games[g["id"]] = g
+    if len(games) > 10 * every and not any(g.get("verifiedHash") for g in games.values()):
+        raise ValueError("No game was checked by replay")
     blocks = collections.defaultdict(list)
     for job in jobs.values():
         blocks[job["pair"]].append(job)

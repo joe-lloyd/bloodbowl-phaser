@@ -16,6 +16,8 @@ The frozen incumbent is `main` before the current branch, set in the script; `BB
 
 To try a weight file instead of a code change, set `BB7_WEIGHTS=<file>` and `BB7_BASELINE` to the committed `HEAD`: the candidate plays the same source with those weights. `BB7_GAME_TYPE=street-bowl|gutter-bowl|beach-bowl` plays the pilot in that game type; the full lab stays Sevens. `study` mode skips the pilot and plays one fresh-seed stage, `study`, of the game type, kept to the games of `BB7_ROSTERS="Dwarf,Nurgle"` when it is set. Take its seeds from `BB7_CONFIRMATION_SEED_BASE`. `BB7_LAB_TAG=<name>` gives the run its own folder on Daily Driver, so runs of one revision never share one. The training ground starts every run this way.
 
+Daily Driver keeps each revision's source, its installed packages and its passed contract tests in `~/tmp/bb7-sources/<revision>` for two days after its last use, so the next run of that revision skips the setup. A study also reads `BB7_REPLAY_EVERY=<n>`, which replays one game in `n` instead of all of them, and `BB7_STOP_SURE=0.99`, which [stops it once its sign is clear](../policy-study/README.md#stop-one-study-early).
+
 ```sh
 BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS=candidate.json BB7_GAME_TYPE=gutter-bowl \
   BB7_ROSTERS="Goblin,Night Goblin" BB7_CONFIRMATION_SEED_BASE=2000000000 BB7_LAB_TAG=try-1 \

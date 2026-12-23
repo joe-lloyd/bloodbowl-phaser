@@ -190,6 +190,22 @@ A round has three steps, each a job like a run's:
    change is not below zero and no team-feature bucket stays wholly below
    zero. A flagged bucket gets one study of its rosters on fresh seeds, and
    its flag stands only if the bucket is wholly below zero there too.
+
+   The confirmation stops once its answer is clear. It looks after 40 blocks
+   and then every 20, and stops when the chance that all 672 would end at or
+   above zero is under 1% or over 99%. A step that looks good still plays at
+   least half its blocks, so the buckets and the coverage guard have enough
+   games to judge. Replayed on 56 studies of the December loops, that plays
+   3,807 of 5,376 games on average and gives the same answer on 55 of them.
+   Over 12,000 simulated steps a study gains 0.172 points on average, against
+   0.174 from playing everything, and a fifth of the kept steps are truly
+   worse either way. The gain a kept step reports runs higher, 0.69 against
+   0.54 points when it truly gains 0.3, because a lucky run stops sooner. The
+   replication of a flagged bucket always plays in full.
+
+   The loop's studies also replay one game in 20 instead of every game to
+   prove that a saved match plays back the same. The game results do not
+   depend on it.
 3. **Guard coverage.** Each study writes `variety.json`: per roster and
    block, how many team-matches under each policy declared each action and
    triggered each skill. The guard counts the distinct actions and the

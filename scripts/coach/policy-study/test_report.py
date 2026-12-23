@@ -225,6 +225,16 @@ dom.window.close();
                     load_games(root)
                 path.write_text(json.dumps(games[0]))
 
+    def test_a_sampled_run_may_leave_games_unchecked_and_a_full_one_may_not(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            manifest, games = self.fixture(root)
+            (root / "games/a-1.json").write_text(json.dumps({**games[1], "verifiedHash": None}))
+            with self.assertRaisesRegex(ValueError, "Missing replay verification: a-1"):
+                load_games(root)
+            (root / "manifest.json").write_text(json.dumps({**manifest, "replayEvery": 20}))
+            self.assertEqual(len(load_games(root)[1]), 8)
+
     def test_rebuild_excludes_stale_archives_and_unrelated_files(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
