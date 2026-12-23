@@ -1,6 +1,6 @@
-import { type Career, origins, talents } from "../../src/boundary/career";
-import { getStandardRosterNames } from "../../src/data/RosterTemplates";
+import { type Career, origins } from "../../src/boundary/career";
 import { createCoachRng } from "../../src/simulation/rng";
+import { freshCareer } from "../../src/ui/career/archetypes";
 import { entry } from "../../src/ui/career/squad";
 import { playActOne } from "./actOne";
 import { plugInDevice } from "./device";
@@ -9,11 +9,8 @@ import { playStory } from "./story";
 import { Walk } from "./walk";
 
 function hero(seed: number): Career {
-  const crews = getStandardRosterNames();
-  return {
-    name: "Renn", club: "Low Ward Rags", origin: entry(origins, seed % origins.length), gender: seed % 2 === 0 ? "Female" : "Male",
-    talent: entry(talents, seed % talents.length), crew: entry(crews, seed % crews.length), results: [], week: { days: [] },
-  };
+  const gender = Math.floor(seed / origins.length) % 2 === 0 ? "Female" : "Male";
+  return { ...freshCareer({ origin: entry(origins, seed % origins.length), gender, name: "Renn", club: "Low Ward Rags" }), week: { days: [] } };
 }
 
 function whereabouts({ results, actTwo }: Career) {
