@@ -14,23 +14,13 @@ import { GamePhase, type GameState, SubPhase } from "../types/GameState";
 import { type Player, PlayerStatus } from "../types/Player";
 import { type ActionType } from "../types/events";
 import type { DopeStat } from "../types/decisions";
-import { FormationManager } from "../game/managers/FormationManager";
-import {
-  assignPlayers,
-  seatFormation,
-  setupLabel,
-} from "../game/setup/deployment";
-import { type Seat, seatOf } from "../game/seating";
-import type { FormationPosition } from "../types/SetupTypes";
-import { activeLayout, pairFrame } from "../game/variants/activeMatch";
 import { GameConfig } from "../config/GameConfig";
-import { SetupValidator } from "../game/validators/SetupValidator";
-import { isConfinedToReserves } from "../game/kickoff/driveEffects";
 import { decisionOwner } from "../network/OwnershipGate";
 import {
   kickoffChoiceCandidates,
   kickoffTurnCandidates,
 } from "./kickoffCandidates";
+import { setupCandidates } from "./setupCandidates";
 import { describePlayer, square, stepCandidates } from "./stepCandidates";
 import { isStandableSquare } from "../game/rules/pitchSquares";
 
@@ -396,165 +386,6 @@ function inducementCandidates(
     );
   }
   return out;
-}
-
-function firstLegalSquare(
-  playerId: string,
-  zone: { minX: number; maxX: number },
-  legal: (placement: { playerId: string; x: number; y: number }) => boolean
-): { playerId: string; x: number; y: number } | null {
-  for (let x = zone.minX; x <= zone.maxX; x++) {
-    for (let y = 0; y < GameConfig.PITCH_HEIGHT; y++) {
-      const candidate = { playerId, x, y };
-      if (legal(candidate)) return candidate;
-    }
-  }
-  return null;
-}
-
-async function setupCandidates(
-  game: HeadlessGame,
-  teamId: string
-): Promise<Candidate[]> {
-  const response = await game.execute({ type: "legal-actions" });
-  const legal = response.legalActions;
-  const setup = legal?.setup;
-  if (setup?.canChooseConcession) {
-    return [
-      {
-        kind: "setup",
-        commands: [{ type: "setup-concession", teamId, concede: false }],
-        label: "Play on with fewer than three players",
-      },
-    ];
-  }
-
-  const gs = game.ctx.gameService;
-  const seating = gs.getSeating();
-  if (seating.kind === "four")
-    return seatSetupCandidates(game, seatOf(seating, teamId), setup?.placements ?? []);
-  const team = gs.getTeam(teamId)!;
-  const isTeam1 = teamId === game.ctx.teams[0].id;
-  if (setup?.status.swarming) {
-    const swarm = setup.status.swarming;
-    const positions = [...setup.placements];
-    const commands: HeadlessCommand[] = [];
-    const validator = new SetupValidator();
-    const zone = validator.getSetupZone(isTeam1);
-    const limits = {
-      minimum: setup.status.requiredPlayerCount,
-      maximum:
-        setup.status.requiredPlayerCount + swarm.maximumAdditionalPlayers,
-    };
-    const reserves = team.players.filter(
-      (player) => !player.gridPosition && gs.isSetupEligible(player.id)
-    );
-    const toPlace = reserves.slice(
-      0,
-      swarm.maximumAdditionalPlayers - swarm.additionalPlayerCount
-    );
-    for (const player of toPlace) {
-      const placement = firstLegalSquare(
-        player.id,
-        zone,
-        (candidate) =>
-          validator.validatePlacement({
-            candidate: candidate,
-            currentPositions: positions,
-            frame: pairFrame(isTeam1),
-            availablePlayerCount: setup.status.availablePlayerCount,
-            limits: limits,
-          }).valid
-      );
-      if (!placement) continue;
-      positions.push(placement);
-      commands.push({ type: "place-player", ...placement });
-    }
-    return [
-      {
-        kind: "setup",
-        commands: setupCommands(commands, teamId),
-        label: "Add reserve Linemen with Swarming",
-      },
-    ];
-  }
-  const clear: HeadlessCommand[] = (setup?.placements ?? []).map((p) => ({
-    type: "remove-player",
-    playerId: p.playerId,
-  }));
-
-  const eligible = team.players
-    .filter(
-      (p) =>
-        p.status === PlayerStatus.ACTIVE ||
-        p.status === PlayerStatus.RESERVE ||
-        p.status === PlayerStatus.PRONE ||
-        p.status === PlayerStatus.STUNNED
-    )
-
-    .filter((p) => !isConfinedToReserves(p, gs.getState()));
-  const kicking = gs.getState().setup?.kickingTeamId === teamId;
-  const mustField = eligible.find((p) => p.teamCaptain)?.id;
-
-  return new FormationManager()
-    .getBuiltInFormations(isTeam1)
-    .filter((formation) => formation.use !== (kicking ? "receive" : "kick"))
-    .map((formation) => ({
-      kind: "setup" as const,
-      label: setupLabel(formation.name),
-      commands: setupCommands(
-        [
-          ...clear,
-          ...assignPlayers({
-            squares: formation.positions,
-            players: eligible,
-            kicking,
-            mustField,
-          }).map((pos) => placeCommand(pos)),
-        ],
-        teamId
-      ),
-    }));
-}
-
-const placeCommand = ({ playerId, x, y }: FormationPosition): HeadlessCommand => ({
-  type: "place-player",
-  playerId,
-  x,
-  y,
-});
-
-function seatSetupCandidates(
-  game: HeadlessGame,
-  seat: Seat,
-  placed: readonly { playerId: string }[]
-): Candidate[] {
-  const gs = game.ctx.gameService;
-  const eligible = seat.team.players.filter((player) =>
-    gs.isSetupEligible(player.id)
-  );
-  const placements = seatFormation(seat, activeLayout(), eligible).map((pos) =>
-    placeCommand(pos)
-  );
-  const clear = placed.map(
-    ({ playerId }): HeadlessCommand => ({ type: "remove-player", playerId })
-  );
-  return [
-    {
-      kind: "setup",
-      label: setupLabel("Arena"),
-      commands: setupCommands([...clear, ...placements], seat.team.id),
-    },
-  ];
-}
-
-function setupCommands(
-  placements: HeadlessCommand[],
-  teamId: string
-): Candidate["commands"] {
-  const confirmation: HeadlessCommand = { type: "confirm-setup", teamId };
-  const [first, ...rest] = placements;
-  return first ? [first, ...rest, confirmation] : [confirmation];
 }
 
 function wizardCandidates(

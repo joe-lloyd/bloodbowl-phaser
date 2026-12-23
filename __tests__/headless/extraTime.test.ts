@@ -93,9 +93,9 @@ async function playKnockout(seed: number) {
   return game;
 }
 
-const PENALTIES_SEED = 1;
-const EXTRA_TIME_WIN_SEED = 2;
-const FULL_TIME_WIN_SEED = 3;
+const PENALTIES_SEED = 3;
+const EXTRA_TIME_WIN_SEED = 7;
+const FULL_TIME_WIN_SEED = 13;
 
 describe("a knockout tie", () => {
   it("goes to Penalties when still level after Extra Time", async () => {
@@ -109,8 +109,8 @@ describe("a knockout tie", () => {
       penalties: { [home]: 3, [away]: 2 },
     });
     expect(game.extraTimeTurns).toEqual({
-      [home]: [2, GameConfig.TURNS_PER_HALF],
-      [away]: [2, GameConfig.TURNS_PER_HALF],
+      [home]: [1, GameConfig.TURNS_PER_HALF],
+      [away]: [1, GameConfig.TURNS_PER_HALF],
     });
     expect(game.fullTime).toBe(
       "FULL TIME — Home 0 : 0 Away (Home win on Penalties, 3–2)"

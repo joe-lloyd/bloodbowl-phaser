@@ -271,10 +271,13 @@ describe("2025 Swarming through the match protocol", () => {
     expect(resumed.snapshot().phase).toBe(GamePhase.KICKOFF);
   });
 
-  it("offers both coaches their own allowance and lets the computer place extras", async () => {
+  it("offers both coaches their own allowance and lets the computer add extras to its line", async () => {
     const game = gameWith(snotlings(), [6, 6], snotlings());
     await setUp(game);
-    for (const team of [game.ctx.teams[0], game.ctx.teams[1]]) {
+    for (const [team, line] of [
+      [game.ctx.teams[0], 6],
+      [game.ctx.teams[1], 13],
+    ] as const) {
       expect(game.snapshot().activeTeamId).toBe(team.id);
       const choice = await enumerateDecision(game, game.ctx.teams[0].id);
       expect(fixtureValue(choice.candidates[0]).label).toContain("Swarming");
@@ -286,6 +289,9 @@ describe("2025 Swarming through the match protocol", () => {
       expect(team.players.filter((player) => player.gridPosition)).toHaveLength(
         10
       );
+      expect(
+        team.players.filter((player) => player.gridPosition?.x === line)
+      ).toHaveLength(6);
     }
     expect(game.snapshot().phase).toBe(GamePhase.KICKOFF);
   });

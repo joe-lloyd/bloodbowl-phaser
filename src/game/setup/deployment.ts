@@ -7,10 +7,8 @@ import {
   type Arm,
   type Frame,
   inSetupSection,
-  noMansLand,
   squareAt,
 } from "../rules/frames";
-import { activeLayout } from "../variants/activeMatch";
 import {
   type DeploymentRole,
   type FormationPosition,
@@ -18,8 +16,8 @@ import {
 import { type Player, PlayerStatus } from "../../types/Player";
 import type { Seat, Seating } from "../seating";
 import { playerBoxOf } from "../rules/playerLocation";
-import { SkillType, hasSkill } from "../../types/Skills";
 import { teamCaptain } from "../rules/teamCaptain";
+import { slotFit } from "./slotFit";
 
 export type DeploymentUse = "kick" | "receive" | "any";
 
@@ -250,123 +248,10 @@ export function deploymentSquares(
   );
 }
 
-const UNRELIABLE = [
-  SkillType.REALLY_STUPID,
-  SkillType.BONE_HEAD,
-  SkillType.TAKE_ROOT,
-  SkillType.ANIMAL_SAVAGERY,
-  SkillType.UNCHANNELLED_FURY,
-] as const;
-
-function count(player: Player, skills: readonly SkillType[]): number {
-  return skills.filter((skill) => hasSkill(player.skills, skill)).length;
-}
-
-const agility = (player: Player) => 7 - player.stats.AG;
-
-function receivingFit(player: Player, role: DeploymentRole): number {
-  const { MA, ST, AV } = player.stats;
-  const unreliable = count(player, UNRELIABLE);
-  switch (role) {
-    case "line":
-      return (
-        3 * ST +
-        AV +
-        2 * count(player, [SkillType.BLOCK, SkillType.GUARD]) +
-        count(player, [SkillType.STAND_FIRM, SkillType.MIGHTY_BLOW]) -
-        3 * count(player, [SkillType.SURE_HANDS, SkillType.CATCH])
-      );
-    case "support":
-      return (
-        2 * ST +
-        MA +
-        2 * count(player, [SkillType.BLOCK]) +
-        count(player, [SkillType.GUARD, SkillType.DODGE])
-      );
-    case "flank":
-      return (
-        2 * MA +
-        2 * agility(player) +
-        3 * count(player, [SkillType.CATCH]) +
-        count(player, [
-          SkillType.SPRINT,
-          SkillType.SURE_FEET,
-          SkillType.DODGE,
-        ]) -
-        10 * count(player, [SkillType.NO_BALL]) -
-        4 * unreliable
-      );
-    case "deep":
-      return (
-        5 * count(player, [SkillType.SURE_HANDS]) +
-        3 * count(player, [SkillType.BIG_HAND]) +
-        2 * count(player, [SkillType.EXTRA_ARMS, SkillType.CATCH]) +
-        MA +
-        2 * agility(player) +
-        count(player, [SkillType.DODGE]) -
-        20 * count(player, [SkillType.NO_BALL]) -
-        8 * unreliable -
-        3 * count(player, [SkillType.LONER])
-      );
-  }
-}
-
-function kickingFit(player: Player, role: DeploymentRole): number {
-  const { MA, ST } = player.stats;
-  switch (role) {
-    case "line":
-      return (
-        2 * MA +
-        2 * ST +
-        3 * count(player, [SkillType.TACKLE, SkillType.STRIP_BALL]) +
-        2 *
-          count(player, [
-            SkillType.JUGGERNAUT,
-            SkillType.LEAP,
-            SkillType.POGO,
-          ]) +
-        count(player, [SkillType.FRENZY, SkillType.DAUNTLESS, SkillType.BLOCK])
-      );
-    case "support":
-      return (
-        MA +
-        2 * ST +
-        2 * count(player, [SkillType.BLOCK, SkillType.TACKLE]) +
-        count(player, [SkillType.GUARD])
-      );
-    case "flank":
-      return (
-        2 * MA +
-        agility(player) +
-        2 * count(player, [SkillType.TACKLE, SkillType.DIVING_TACKLE]) +
-        count(player, [SkillType.BLOCK])
-      );
-    case "deep":
-      return (
-        2 * MA +
-        agility(player) +
-        3 * count(player, [SkillType.TACKLE, SkillType.DIVING_TACKLE]) +
-        count(player, [SkillType.DIVING_CATCH, SkillType.BLOCK]) -
-        5 * count(player, [SkillType.LONER]) -
-        5 * count(player, UNRELIABLE)
-      );
-  }
-}
-
-function roleFit(
-  player: Player,
-  role: DeploymentRole,
-  kicking: boolean
-): number {
-  const contact = role === "line" && noMansLand(activeLayout().frames[0]) === null;
-  return kicking && !contact
-    ? kickingFit(player, role)
-    : receivingFit(player, role);
-}
-
 export interface Assignment {
   readonly squares: readonly FormationPosition[];
   readonly players: readonly Player[];
+  readonly frame: Frame;
   readonly kicking: boolean;
   readonly mustField?: string | undefined;
 }
@@ -395,6 +280,7 @@ function extend({ best, fit, required }: Step) {
 export function assignPlayers({
   squares,
   players,
+  frame,
   kicking,
   mustField,
 }: Assignment): FormationPosition[] {
@@ -407,7 +293,7 @@ export function assignPlayers({
     const step = extend({
       best,
       fit: slots.map((slot) =>
-        roleFit(player, slot.role ?? "support", kicking)
+        slotFit({ player, slot, frame, kicking })
       ),
       required: player.id === mustField,
     });
@@ -451,6 +337,7 @@ export function seatFormation(
   return assignPlayers({
     squares: deploymentSquares({ layout, frame: seat.frame }, ARENA),
     players,
+    frame: seat.frame,
     kicking: false,
     mustField: teamCaptain(seat.team)?.id,
   });
