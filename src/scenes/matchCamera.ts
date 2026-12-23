@@ -20,14 +20,16 @@ interface Square {
   y: number;
 }
 
-type WatchedScene = Pick<
+type SceneParts = Pick<
   GameScene,
   "subscribe" | "gameService" | "playerSprites" | "ballSprite" | "isSetupActive" | "dugouts" | "teams"
-> & {
+>;
+
+interface WatchedScene extends SceneParts {
   cameraController: CameraController;
   pitch: CameraPitch;
   gameplayController: Pick<GameScene["gameplayController"], "currentActionMode" | "selectedPlayerId" | "waypoints">;
-};
+}
 
 const OPENING_MOVE_MS = 900;
 
