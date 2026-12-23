@@ -110,3 +110,40 @@ test("Run the planned pass and hold the throw until the coach picks an intercept
   await options.nth(1).click();
   await expect.poll(() => page.evaluate("window.__interceptionSteps")).toEqual(["resume", true]);
 });
+
+for (const { runner, scenario, to, rerolls, bounce } of [
+  { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", to: { x: 15, y: 3 }, rerolls: true, bounce: [] },
+  {
+    runner: "the ball carrier", scenario: "score-run-dodge-rush", to: { x: 13, y: 5 }, rerolls: false,
+    bounce: ["Bounce Direction", "bounce"],
+  },
+]) {
+  test(`Play a turn: ${runner} is seen hit and falling before any dice decide how badly he is hurt`, async ({ page }) => {
+    const app = new GameApp(page);
+    await app.sandbox.open({ scenario, seed: 94 });
+    await app.pitch.waitForCameraToSettle();
+    const markerId = await app.bridge.resolveRef("team2:0");
+    await app.hud.declareAction("team1:0", "move");
+    await page.evaluate(`(() => {
+      const marker = (${PITCH_SCENE}).playerSprites.get("${markerId}");
+      const steps = window.__fallSteps = [];
+      const play = marker.playAction.bind(marker);
+      marker.playAction = (action, ...rest) => {
+        steps.push(action);
+        return play(action, ...rest);
+      };
+      window.eventBus.on("ui:pitchCue", cue => steps.push(cue));
+      window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
+        if (stage === "thrown" && !rollType.startsWith("Dodge")) steps.push(rollType.split(" (")[0]);
+      });
+      window.eventBus.on("playerCasualtyInflicted", () => steps.push("casualty"));
+    })()`);
+    await app.pitch.clickSquare(to);
+    await app.pitch.clickSquare(to);
+    if (rerolls) await app.hud.answerReroll(true);
+
+    await expect.poll(() => page.evaluate("window.__fallSteps"), { timeout: 30_000 }).toEqual([
+      "swing", "land", ...bounce, "Armour Roll", "Injury Roll", "casualty",
+    ]);
+  });
+}

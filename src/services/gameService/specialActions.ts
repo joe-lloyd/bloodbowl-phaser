@@ -467,11 +467,12 @@ function fallBeforeTheAttack(parts: GameParts, attacker: Player): void {
   attacker.status = PlayerStatus.PRONE;
   parts.eventBus.emit(GameEventNames.PlayerKnockedDown, {
     playerId: attackerId,
+    spill: true,
   });
   parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
   if (parts.ballManager.hasBall(attackerId) && attacker.gridPosition) {
     parts.flowManager.add(
-      new BounceOperation({ ...attacker.gridPosition }),
+      new BounceOperation({ ...attacker.gridPosition }, { afterFall: true }),
       true
     );
   }

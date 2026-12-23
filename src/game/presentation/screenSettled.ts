@@ -1,5 +1,6 @@
 import { type IEventBus } from "../../services/EventBus";
 import { rootEventBus } from "../../services/scopedEventBus";
+import { waitAtMost, type FlowContext } from "../core/GameFlowManager";
 import { DiceWatch } from "./diceWatch";
 import { hasMomentsToShow, whenMomentsShown } from "./momentQueue";
 
@@ -18,6 +19,12 @@ export function drawsFor(
 
 export function boardDrawn(eventBus: IEventBus): Promise<unknown> {
   return boards.get(rootEventBus(eventBus))?.() ?? Promise.resolve();
+}
+
+const BOARD_WAIT_MS = 6000;
+
+export function waitForBoard({ eventBus, delay }: Pick<FlowContext, "eventBus" | "delay">): Promise<void> {
+  return waitAtMost(delay, boardDrawn(eventBus).then(() => undefined), BOARD_WAIT_MS);
 }
 
 const MAX_WAIT_MS = 10_000;

@@ -5,6 +5,7 @@ import type { PlayerPlacement, Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { SkillType } from "../../src/types/Skills";
+import { drawsFor } from "../../src/game/presentation/screenSettled";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { startSession } from "../utils/headless-session";
 
@@ -47,23 +48,36 @@ function scenario(opponents: PlayerPlacement[]): Scenario {
   };
 }
 
-const TENTACLES_MARKER: PlayerPlacement = { playerIndex: 0, x: 6, y: 5, skills: [SkillType.TENTACLES] };
+const MARKER: PlayerPlacement = { playerIndex: 0, x: 6, y: 5 };
+const TENTACLES_MARKER: PlayerPlacement = { ...MARKER, skills: [SkillType.TENTACLES] };
 
 async function stepWest({ opponents, rushing, dice }: { opponents: PlayerPlacement[]; rushing: boolean; dice: number[] }) {
   const s = startSession(scenario(opponents), 1, dice);
   const runner = fixtureValue(s.game.ctx.teams[0].players[0]);
   await s.run({ type: "declare-action", playerId: runner.id, action: "move" });
   if (rushing) s.game.ctx.gameService.getState().turn.movementUsed.set(runner.id, runner.stats.MA);
+  const { eventBus } = s.game.ctx;
+  let shown = "5,5";
+  const drawnBeforeArmour: string[] = [];
+  eventBus.on(GameEventNames.PlayerMoved, ({ to }) => { shown = at(to); });
+  drawsFor(eventBus, () => {
+    drawnBeforeArmour.push(shown);
+    return Promise.resolve();
+  });
   const moved = await s.run({ type: "move", playerId: runner.id, path: [{ x: 4, y: 5 }] });
   if (moved.pendingDecision) await s.run({ type: "use-reaction", accept: true });
-  return { story: story(s.events), at: runner.gridPosition };
+  return { story: story(s.events), at: runner.gridPosition, drawnBeforeArmour };
 }
 
 describe("a risky step tells the screen when it starts and how it ends", () => {
-  it("starts a Rush before the die and spills forward into the square when it fails", async () => {
-    const run = await stepWest({ opponents: [], rushing: true, dice: [1] });
+  it.each([
+    { risk: "Rush", opponents: [], rushing: true, moves: "moves to 4,5, spilling" },
+    { risk: "Dodge", opponents: [MARKER], rushing: false, moves: "moves to 4,5" },
+  ])("shows a failed $risk reach the square before the Armour Roll", async ({ risk, opponents, rushing, moves }) => {
+    const run = await stepWest({ opponents, rushing, dice: [1] });
 
-    expect(run.story).toEqual(["starts the step to 4,5", "rolls Rush", "spills forward", "moves to 4,5, spilling"]);
+    expect(run.story).toEqual(["starts the step to 4,5", `rolls ${risk}`, moves, "spills forward"]);
+    expect(run.drawnBeforeArmour).toEqual(["4,5"]);
     expect(run.at).toEqual({ x: 4, y: 5 });
   });
 
