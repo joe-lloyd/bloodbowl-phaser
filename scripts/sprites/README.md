@@ -22,6 +22,7 @@ Each smooth body has six files in `public/sprites/bloodbowl/<model>/layered/<bod
 | `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
 | `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |
 | `portrait/hero-motion.layer` | Every `idle/se` frame at density 6 | Player page on hover |
+| `stand.layer` | `idle/<facing>/0` and the last `fall` frame of each facing, cut from `base.layer` by `scripts/stand-layers.ts` when the site is built. Never commit one. | The first seconds of a match, until the full art arrives |
 
 The smooth installer runs `smooth/dodgePoses.js` on each gallery rig before
 copying the layers. The extra frames share the base palette, anchor and

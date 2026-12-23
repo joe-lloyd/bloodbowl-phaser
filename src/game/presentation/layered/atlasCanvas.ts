@@ -1,7 +1,6 @@
-import type { AtlasSheet } from "./lookAtlas";
+import type { AtlasPage } from "./lookAtlas";
 
-export function pageCanvas(page: AtlasSheet): HTMLCanvasElement {
-  if (!("pixels" in page)) return page;
+export function pageCanvas(page: AtlasPage): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = page.width;
   canvas.height = page.height;

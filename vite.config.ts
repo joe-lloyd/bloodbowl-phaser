@@ -2,11 +2,12 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { offlineManifest } from "./scripts/offline-manifest.ts";
+import { standLayers } from "./scripts/stand-layers.ts";
 
 export const BROWSER_TARGETS = ["es2020", "edge88", "firefox78", "chrome87", "safari14"];
 
 export default defineConfig({
-  plugins: [react(), offlineManifest()],
+  plugins: [react(), standLayers(), offlineManifest()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("src", import.meta.url)),

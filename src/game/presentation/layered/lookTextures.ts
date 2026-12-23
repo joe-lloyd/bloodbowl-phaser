@@ -1,173 +1,207 @@
 import Phaser from "phaser";
-import { pageCanvas } from "./atlasCanvas";
-import type { AtlasSheet, LookAtlas } from "./lookAtlas";
+import { fetchLayer, SMOOTH, type LayerData, type LayeredModel } from "../../../boundary/layeredArt";
+import { paintInWorker } from "../../../boundary/matchPainterPool";
+import { prefersReducedMotion } from "../motion";
+import { matchesMedia, PHONE_QUERY } from "../phoneLayout";
+import { redrawPausedPitch } from "../renderOnChange";
+import { budgetTextureScale, canvasPixelsPerScreenPixel, lookTextureScale } from "../screenPixels";
 import {
-  isSmoothArt,
   layeredArt,
   loadLookAtlas,
   lookTextureKey,
+  matchBodyUrl,
+  matchFrameNames,
   releaseLookAtlas,
-  smoothMatchPixels,
-  type LookRequest,
   type PlayerLookRequest,
 } from "./layeredModels";
-import { budgetTextureScale, canvasPixelsPerScreenPixel, lookTextureScale } from "../screenPixels";
-import { PHONE_QUERY, matchesMedia } from "../phoneLayout";
+import type { AtlasRect } from "./lookAtlas";
+import { buildMatchAtlas } from "./matchAtlas";
+import { standFrameFor, STAND_LAYER } from "./standFrames";
+import { showPages, uploadPages, type ShownFrame } from "./texturePages";
+import { loadWork } from "../workFile";
 
-interface ScaledLook {
-  readonly request: LookRequest;
+export type Arrival = "stream" | "wait";
+
+interface WantedLook {
+  readonly key: string;
+  readonly request: PlayerLookRequest;
+  readonly art: LayeredModel;
+  readonly stand: Promise<LayerData | null>;
+}
+
+interface Filling {
+  readonly game: Phaser.Game;
+  readonly look: WantedLook;
   readonly scale: number;
+  readonly turn: () => Promise<void>;
 }
 
 const TEXTURE_BUDGET = { phone: 384_000_000, other: 768_000_000 } as const;
 const CELL_SHARE = 1.3;
 const RGBA = 4;
+const TRIES = 3;
+const RETRY_MS = 4000;
 
-const built = new Map<string, ScaledLook>();
-const building: { last: Promise<unknown> } = { last: Promise.resolve() };
+const filled = new WeakMap<Phaser.Game, Map<string, Omit<Filling, "turn">>>();
+const gone = new WeakMap<Phaser.Game, AbortController>();
+const uploads: { last: Promise<unknown> } = { last: Promise.resolve() };
 
-function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
-  const next = building.last.then(work, work);
-  building.last = next.catch(() => undefined);
-  return next;
-}
-const watched = new WeakSet<Phaser.Renderer.WebGL.WebGLRenderer>();
-
-function releaseCopies(texture: Phaser.Textures.Texture): void {
-  for (const source of texture.source) {
-    if (source.glTexture) source.glTexture.pixels = null;
-    if (!(source.image instanceof HTMLCanvasElement)) continue;
-    source.image.width = 1;
-    source.image.height = 1;
-  }
+function leavingSignal(game: Phaser.Game): AbortSignal {
+  const known = gone.get(game);
+  if (known) return known.signal;
+  const leaving = new AbortController();
+  gone.set(game, leaving);
+  game.events.once(Phaser.Core.Events.DESTROY, () => {
+    leaving.abort();
+  });
+  return leaving.signal;
 }
 
-async function rebuild(textures: Phaser.Textures.TextureManager, key: string, look: ScaledLook): Promise<void> {
-  const atlas = await loadLookAtlas(look.request);
-  const texture = textures.get(key);
-  for (const [i, page] of atlas.pages.entries()) {
-    const wrapper = texture.source[i]?.glTexture;
-    const canvas = pageCanvas(page);
-    wrapper?.update(canvas, wrapper.width, wrapper.height, wrapper.flipY, wrapper.wrapS, wrapper.wrapT, wrapper.minFilter, wrapper.magFilter, wrapper.format);
-  }
-  releaseLookAtlas(look.request);
-  releaseCopies(texture);
+function webgl(game: Phaser.Game): Phaser.Renderer.WebGL.WebGLRenderer {
+  if (game.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) return game.renderer;
+  throw new Error("Player art needs WebGL");
 }
 
-function rebuildOnRestore(scene: Phaser.Scene): void {
-  const { renderer, textures } = scene.sys.game;
-  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) || watched.has(renderer)) return;
-  watched.add(renderer);
-  renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, () => {
-    for (const [key, look] of built) {
-      if (!textures.exists(key)) continue;
-      rebuild(textures, key, look).catch((error: unknown) => {
-        console.warn(`Could not rebuild the player look ${key}`, error);
-      });
-    }
+function rebuildOnRestore(game: Phaser.Game): void {
+  if (filled.has(game)) return;
+  const shown = new Map<string, Omit<Filling, "turn">>();
+  filled.set(game, shown);
+  webgl(game).on(Phaser.Renderer.Events.RESTORE_WEBGL, () => {
+    for (const look of shown.values()) if (game.textures.exists(look.look.key)) fillWithRetries({ ...look, turn: frameTurn(game) });
   });
 }
 
-function addAtlasTexture(
-  textures: Phaser.Textures.TextureManager,
-  key: string,
-  atlas: LookAtlas<AtlasSheet>
-): void {
-  const texture = textures.create(key, atlas.pages.map((page) => pageCanvas(page)));
-  if (!texture) return;
-  texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
-  for (const [name, rect] of Object.entries(atlas.frames)) {
-    texture
-      .add(name, rect.page, rect.x, rect.y, rect.w, rect.h)
-      ?.setTrim(atlas.size, atlas.size, rect.sx, rect.sy, rect.w, rect.h);
-  }
+function frameTurn(game: Phaser.Game): () => Promise<void> {
+  const signal = leavingSignal(game);
+  return () =>
+    new Promise((resolve, reject) => {
+      requestAnimationFrame(() => {
+        if (signal.aborted) reject(new Error("The match ended before its art arrived"));
+        else resolve();
+      });
+    });
 }
 
-function lookFileClass() {
-  return class LookFile extends Phaser.Loader.File {
-    private readonly wanted: PlayerLookRequest;
-    private readonly scale: Promise<number>;
-    private look: ScaledLook | null = null;
-    private atlas: LookAtlas<AtlasSheet> | null = null;
+const atOnce = () => Promise.resolve();
 
-    constructor(
-      loader: Phaser.Loader.LoaderPlugin,
-      key: string,
-      plan: { request: PlayerLookRequest; scale: Promise<number> }
-    ) {
-      super(loader, { type: "playerLook", key, url: `look:${key}` });
-      this.wanted = plan.request;
-      this.scale = plan.scale;
-    }
+interface Painted {
+  readonly size: number;
+  readonly pages: readonly { width: number; height: number; pixels: Uint8Array }[];
+  readonly frames: readonly ShownFrame[];
+}
 
-    override load(): void {
-      this.state = Phaser.Loader.FILE_LOADING;
-      this.build()
-        .then((atlas) => {
-          this.atlas = atlas;
-          this.loader.nextFile(this, true);
-        })
-        .catch((error: unknown) => {
-          console.warn(`Could not build the player look ${this.key}`, error);
-          this.loader.nextFile(this, false);
-        });
-    }
+async function paintSmooth({ game, look, scale }: Filling): Promise<Painted> {
+  const { request, art } = look;
+  const { size, pages, names, rects } = await paintInWorker(
+    { body: matchBodyUrl(request), moves: !prefersReducedMotion(), size: art.frame, scale, colors: { ...request.colors } },
+    leavingSignal(game)
+  );
+  const frames = names.map((name, i) => {
+    const [page = 0, x = 0, y = 0, w = 0, h = 0, sx = 0, sy = 0] = rects.subarray(i * 7, i * 7 + 7);
+    return { name, rect: { page, x, y, w, h, sx, sy } };
+  });
+  return { size, pages, frames };
+}
 
-    private async build(): Promise<LookAtlas<AtlasSheet>> {
-      const scale = isSmoothArt(this.wanted.model) ? await this.scale : 1;
-      const look = { request: { ...this.wanted, view: { kind: "match", scale } }, scale } as const;
-      this.look = look;
-      return oneAtATime(() => loadLookAtlas(look.request));
-    }
-
-    override onProcess(): void {
-      this.state = Phaser.Loader.FILE_PROCESSING;
-      const { look } = this;
-      if (look && this.atlas && !this.loader.textureManager.exists(this.key)) {
-        addAtlasTexture(this.loader.textureManager, this.key, this.atlas);
-        built.set(this.key, look);
-        releaseCopies(this.loader.textureManager.get(this.key));
-      }
-      if (look) releaseLookAtlas(look.request);
-      this.atlas = null;
-      this.onProcessComplete();
-    }
+async function paintClassic({ look }: Filling): Promise<Painted> {
+  const { size, pages, frames } = await loadLookAtlas(look.request);
+  releaseLookAtlas(look.request);
+  return {
+    size,
+    pages: pages.map(({ width, height, pixels }) => ({ width, height, pixels: new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength) })),
+    frames: Object.entries(frames).map(([name, rect]) => ({ name, rect })),
   };
 }
 
-const lookFileClassCache: { current: ReturnType<typeof lookFileClass> | null } = { current: null };
-
-function lookFile(
-  loader: Phaser.Loader.LoaderPlugin,
-  key: string,
-  plan: { request: PlayerLookRequest; scale: Promise<number> }
-): Phaser.Loader.File {
-  lookFileClassCache.current ??= lookFileClass();
-  return new lookFileClassCache.current(loader, key, plan);
+function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const next = uploads.last.then(work, work);
+  uploads.last = next.catch(() => undefined);
+  return next;
 }
 
-async function scaleFor(scene: Phaser.Scene, looks: readonly PlayerLookRequest[]): Promise<number> {
+async function fill(filling: Filling): Promise<void> {
+  const { game, look, scale, turn } = filling;
+  const painted = await (look.art.layered.palette === SMOOTH ? paintSmooth(filling) : paintClassic(filling));
+  await oneAtATime(async () => {
+    const pages = await uploadPages(webgl(game), painted.pages, turn);
+    showPages(game.textures, look.key, { size: painted.size, pages, frames: painted.frames });
+  });
+  filled.get(game)?.set(look.key, { game, look, scale });
+  redrawPausedPitch(game);
+}
+
+function fillWithRetries(filling: Filling, triesLeft = TRIES): void {
+  const signal = leavingSignal(filling.game);
+  fill(filling).catch((error: unknown) => {
+    if (signal.aborted) return;
+    console.warn(`Could not build the player look ${filling.look.key}`, error);
+    if (triesLeft > 1) setTimeout(() => {
+      if (!signal.aborted) fillWithRetries(filling, triesLeft - 1);
+    }, RETRY_MS);
+  });
+}
+
+async function showStand(game: Phaser.Game, look: WantedLook, scale: number): Promise<boolean> {
+  const stand = await look.stand;
+  const fallFrames = look.art.animations["fall"] ?? 0;
+  if (!stand?.palette || fallFrames === 0) return false;
+  const { size, pages, frames } = buildMatchAtlas({
+    layer: stand, palette: stand.palette, size: look.art.frame, colors: look.request.colors, scale,
+  });
+  const rects = new Map<string, AtlasRect>(Object.entries(frames));
+  const shown = matchFrameNames(look.art).flatMap((name) => {
+    const rect = rects.get(standFrameFor(name, fallFrames));
+    return rect ? { name, rect } : [];
+  });
+  showPages(game.textures, look.key, { size, pages: await uploadPages(webgl(game), pages, atOnce), frames: shown });
+  return true;
+}
+
+async function scaleFor(scene: Phaser.Scene, looks: readonly WantedLook[]): Promise<number> {
   const phone = matchesMedia(PHONE_QUERY);
   const ratio = canvasPixelsPerScreenPixel(scene.scale);
-  const density = Math.max(1, ...looks.map((request) => layeredArt(request.model)?.layered.density ?? 1));
+  const density = Math.max(1, ...looks.map(({ art }) => art.layered.density));
   const ceiling = lookTextureScale({ ratio, phone, density });
-  const pixels = await Promise.all(looks.map((look) => smoothMatchPixels(look).catch(() => 0)));
-  const bytes = pixels.reduce((sum, count) => sum + count, 0) * RGBA * CELL_SHARE;
+  const stands = await Promise.all(looks.map(({ stand }) => stand));
+  const bytes = stands.reduce((sum, stand) => sum + (stand?.matchPixels ?? 0), 0) * RGBA * CELL_SHARE;
   return budgetTextureScale({ ceiling, bytes, budget: phone ? TEXTURE_BUDGET.phone : TEXTURE_BUDGET.other });
+}
+
+function wantedLook(request: PlayerLookRequest): WantedLook | null {
+  const art = layeredArt(request.model);
+  const key = lookTextureKey(request);
+  if (!art || key === null) return null;
+  const smooth = art.layered.palette === SMOOTH;
+  const stand = smooth ? fetchLayer(`${matchBodyUrl(request)}/${STAND_LAYER}`).catch(() => null) : Promise.resolve(null);
+  return { key, request, art, stand };
 }
 
 export function preloadLooks(
   scene: Phaser.Scene,
-  requests: readonly PlayerLookRequest[]
+  requests: readonly PlayerLookRequest[],
+  arrival: Arrival
 ): ReadonlySet<string> {
-  const needed = new Map<string, PlayerLookRequest>();
-  rebuildOnRestore(scene);
-  for (const request of requests) {
-    const key = lookTextureKey(request);
-    if (key !== null && !needed.has(key)) needed.set(key, request);
+  const { game } = scene;
+  rebuildOnRestore(game);
+  const needed = new Map(requests.map((request) => [lookTextureKey(request), request] as const));
+  needed.delete(null);
+  const missing = [...needed]
+    .filter(([key]) => key !== null && !scene.textures.exists(key))
+    .map(([, request]) => wantedLook(request))
+    .filter((look) => look !== null);
+  const scale = scaleFor(scene, missing);
+  const streaming: Filling[] = [];
+  for (const look of missing) {
+    loadWork(scene.load, look.key, async () => {
+      const smooth = look.art.layered.palette === SMOOTH;
+      const later: Filling = { game, look, scale: smooth ? await scale : 1, turn: frameTurn(game) };
+      const standing = await showStand(game, look, later.scale);
+      if (standing && arrival === "stream") streaming.push(later);
+      else await fill({ ...later, turn: atOnce });
+    });
   }
-  const missing = [...needed].filter(([key]) => !scene.textures.exists(key));
-  const scale = scaleFor(scene, missing.map(([, request]) => request));
-  for (const [key, request] of missing) scene.load.addFile(lookFile(scene.load, key, { request, scale }));
-  return new Set(needed.keys());
+  scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
+    for (const filling of streaming) fillWithRetries(filling);
+  });
+  return new Set([...needed.keys()].filter((key) => key !== null));
 }

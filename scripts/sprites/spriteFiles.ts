@@ -17,16 +17,16 @@ const INDEX_CHUNK = 16_384;
 const PACK_LEVEL = 19;
 const COMPRESSION_LEVEL_PARAM = 100;
 
-const PACK_OPTIONS = { params: { [COMPRESSION_LEVEL_PARAM]: PACK_LEVEL } };
+const packOptions = (level: number) => ({ params: { [COMPRESSION_LEVEL_PARAM]: level } });
 
 export function packLayer(layer: LayerData): Buffer {
-  return zstdCompressSync(writeLayerBlob(layer), PACK_OPTIONS);
+  return zstdCompressSync(writeLayerBlob(layer), packOptions(PACK_LEVEL));
 }
 
-export function packLayerOffThread(layer: LayerData): Promise<Buffer> {
+export function packLayerOffThread(layer: LayerData, level = PACK_LEVEL): Promise<Buffer> {
   const blob = writeLayerBlob(layer);
   return new Promise((resolve, reject) => {
-    zstdCompress(blob, { ...PACK_OPTIONS, pledgedSrcSize: blob.length }, (error, packed) => {
+    zstdCompress(blob, { ...packOptions(level), pledgedSrcSize: blob.length }, (error, packed) => {
       if (error) reject(error);
       else resolve(packed);
     });
@@ -43,11 +43,7 @@ export function sameLayer(a: LayerData, b: LayerData): boolean {
 
 const PORTRAIT_FRAMES = ["idle/se/", "idle/e/"] as const;
 
-export function portraitOf(layer: LayerData, samples?: readonly number[]): LayerData {
-  const names = Object.keys(layer.frames)
-    .filter((name) => PORTRAIT_FRAMES.some((prefix) => name.startsWith(prefix)))
-    .filter((name) => !samples || samples.includes(Number(name.split("/", 3)[2])))
-    .sort(byCodeUnit);
+export function cutLayer(layer: LayerData, names: readonly string[]): LayerData {
   const frames: Record<string, FrameRect> = {};
   const planes: Uint8Array[][] = [[], [], []];
   let offset = 0;
@@ -61,6 +57,14 @@ export function portraitOf(layer: LayerData, samples?: readonly number[]): Layer
     offset += w * h;
   }
   return { frames, pixels: offset, planes: Buffer.concat(planes.flat()) };
+}
+
+export function portraitOf(layer: LayerData, samples?: readonly number[]): LayerData {
+  const names = Object.keys(layer.frames)
+    .filter((name) => PORTRAIT_FRAMES.some((prefix) => name.startsWith(prefix)))
+    .filter((name) => !samples || samples.includes(Number(name.split("/", 3)[2])))
+    .sort(byCodeUnit);
+  return cutLayer(layer, names);
 }
 
 export function readLayerFiles(base: string): LayerData {

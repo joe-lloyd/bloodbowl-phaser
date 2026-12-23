@@ -69,8 +69,10 @@ export function offlineManifest(): Plugin {
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
-    async closeBundle() {
-      await writeOfflineManifest(outDir);
+    closeBundle: {
+      sequential: true,
+      order: "post",
+      handler: () => writeOfflineManifest(outDir),
     },
   };
 }

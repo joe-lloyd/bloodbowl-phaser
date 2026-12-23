@@ -13,7 +13,7 @@ import {
   type VenueBackdrop,
 } from "../game/elements/venue/backdrop";
 import { artPositionOf, modelFor, preloadPlayerArt } from "../game/presentation/playerArt";
-import { preloadLooks } from "../game/presentation/layered/lookTextures";
+import { type Arrival, preloadLooks } from "../game/presentation/layered/lookTextures";
 import { appearanceOf } from "../game/names/playerIdentity";
 import { type Team, type TeamColors } from "../types/Team";
 import { GameConfig } from "../config/GameConfig";
@@ -219,6 +219,8 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  protected readonly artArrival: Arrival = "stream";
+
   protected queueTeamArt(): ReadonlySet<string> {
     const players = this.teams.flatMap((team) =>
       team.players.map((player) => ({
@@ -236,7 +238,8 @@ export class GameScene extends Phaser.Scene {
         model: modelFor(rosterName, positionName),
         appearance: appearanceOf(player, rosterName),
         colors,
-      }))
+      })),
+      this.artArrival
     );
     return new Set([...looks, ...crew]);
   }

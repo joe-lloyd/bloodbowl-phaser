@@ -11,6 +11,8 @@ import { layeredArt } from "../../../src/game/presentation/layered/layeredModels
 import { buildLookAtlas } from "../../../src/game/presentation/layered/lookAtlas";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { colourTable } from "../../../src/game/presentation/layered/paint";
+import { buildMatchAtlas } from "../../../src/game/presentation/layered/matchAtlas";
+import { standFrameFor, standFrames } from "../../../src/game/presentation/layered/standFrames";
 import { atlasFrames, buildSmoothAtlas, planSmoothAtlas } from "../../../src/game/presentation/layered/smoothAtlas";
 import manifest from "../../../src/game/presentation/spriteManifest.json";
 
@@ -241,5 +243,61 @@ describe("buildSmoothAtlas", () => {
       "idle/e/0": { page: 0, x: 0, y: 0, w: 10, h: 10, sx: 0, sy: 0 },
       "idle/e/1": { page: 0, x: 0, y: 10, w: 10, h: 10, sx: 10, sy: 0 },
     });
+  });
+});
+
+describe("buildMatchAtlas", () => {
+  const palette = { colors: ["#c86432", "#ffffff", "#ffffff"], kit1: [1], kit2: [2], tones: [0.78] };
+  const colors = { primary: 0x8b0000, secondary: 0x00ff00 };
+  const square = (rect: readonly [number, number], alpha: readonly number[]): LayerData => ({
+    frames: { "idle/e/0": [rect[0], rect[1], 2, 2, 0] },
+    pixels: 4,
+    planes: new Uint8Array([1, 1, 1, 2, ...alpha, 0, 0, 0, 0]),
+    palette,
+  });
+
+  it("stores each pixel ready for the graphics card, with its colour already faded by its alpha", () => {
+    const atlas = buildMatchAtlas({ layer: square([5, 9], [255, 128, 0, 255]), palette, size: 16, colors, scale: 1 });
+    expect(atlas.size).toBe(16);
+    expect(atlas.frames["idle/e/0"]).toEqual({ page: 0, x: 0, y: 0, w: 4, h: 4, sx: 4, sy: 8 });
+    const { pixels, width } = fixtureValue(atlas.pages[0]);
+    const row = (y: number) => [...pixels.subarray((y * width + 1) * 4, (y * width + 3) * 4)];
+    expect(row(1)).toEqual([200, 100, 50, 255, 100, 50, 25, 128]);
+    expect(row(2)).toEqual([0, 0, 0, 0, 139, 0, 0, 255]);
+  });
+
+  it("averages four source pixels into one at half size", () => {
+    const atlas = buildMatchAtlas({ layer: square([8, 8], [255, 255, 255, 255]), palette, size: 16, colors, scale: 0.5 });
+    const frame = fixtureValue(atlas.frames["idle/e/0"]);
+    const { pixels, width } = fixtureValue(atlas.pages[0]);
+    const at = ((4 - frame.sy + frame.y) * width + 4 - frame.sx + frame.x) * 4;
+    expect([...pixels.subarray(at, at + 4)]).toEqual([185, 75, 38, 255]);
+    expect(pixels.reduce((sum, value) => sum + value, 0)).toBe(185 + 75 + 38 + 255);
+  });
+
+  it("spreads an edge pixel over both screen pixels it covers at five eighths size", () => {
+    const layer: LayerData = { frames: { "idle/e/0": [9, 8, 1, 1, 0] }, pixels: 1, planes: new Uint8Array([1, 255, 0]), palette };
+    const atlas = buildMatchAtlas({ layer, palette, size: 16, colors, scale: 0.625 });
+    const frame = fixtureValue(atlas.frames["idle/e/0"]);
+    const { pixels, width } = fixtureValue(atlas.pages[0]);
+    const at = ((5 - frame.sy + frame.y) * width + 5 - frame.sx + frame.x) * 4;
+    expect([...pixels.subarray(at, at + 8)]).toEqual([47, 23, 12, 60, 31, 16, 8, 40]);
+  });
+});
+
+describe("standing frames shown before a player's art arrives", () => {
+  it("cuts one standing and one lying frame for each facing", () => {
+    expect(standFrames(16).slice(0, 4)).toEqual(["idle/s/0", "fall/s/15", "idle/se/0", "fall/se/15"]);
+    expect(standFrames(16)).toHaveLength(16);
+  });
+
+  it.each([
+    ["run/nw/7", "idle/nw/0"],
+    ["idle/e/40", "idle/e/0"],
+    ["fall/e/7", "idle/e/0"],
+    ["fall/e/8", "fall/e/15"],
+    ["fall/e/15", "fall/e/15"],
+  ])("shows %s as %s", (wanted, shown) => {
+    expect(standFrameFor(wanted, 16)).toBe(shown);
   });
 });
