@@ -95,7 +95,7 @@ Every eighth pair of a lab schedule plays depleted: in all eight of its games bo
 
 The depleted leg changed the job list, so a run directory made before it cannot resume: start a fresh one.
 
-Rerunning an unchanged command resumes missing games. Source, opponent, context or schedule changes reject an existing directory. Candidate engine and legal actions are shared with the frozen decision policy. Behaviour changes require fresh confirmation. The driver derives fresh confirmation seeds from the committed revision, while the diagnostic pilot keeps fixed seeds. Report-only changes can rebuild from saved games without replaying acquisition. Source archives live beside the run; the report records source and results digests.
+Rerunning an unchanged command resumes missing games. Source, opponent, context or schedule changes reject an existing directory. Candidate engine and legal actions are shared with the frozen decision policy. Behaviour changes require fresh confirmation. The driver derives fresh confirmation seeds from the committed revision, while the diagnostic pilot keeps fixed seeds. Report-only changes can rebuild from saved games without replaying acquisition. Source archives, without `public/`, live beside the run; the report records source and results digests. A run that finishes deletes its two unpacked copies and their dependencies. A run that stops early keeps them.
 
 ```sh
 pnpm exec tsrs -p scripts/coach/policy-lab/tsconfig.json
@@ -117,4 +117,4 @@ BB7_HEURISTIC_SEED_BASE=341000000 \
 scripts/coach/policy-lab/daily-driver.sh full
 ```
 
-Recovery validates the archived acquisition digest, identical engine and AI sources, locked dependencies, team builders, schedule and frozen opponent. It replays every imported command recording and verifies its final hash. It regenerates gameplay observations while retaining original decision measurements and source lineage. Missing games are played normally. Changed AI or match inputs reject reuse. Original artifacts remain intact; `recovery.json` and per-game parent digests describe the new acquisition.
+The driver restores the old run's source from git when that run has deleted it, using the commit in the folder name. Recovery validates the acquisition source digest, identical engine and AI sources, locked dependencies, team builders, schedule and frozen opponent. It replays every imported command recording and verifies its final hash. It regenerates gameplay observations while retaining original decision measurements and source lineage. Missing games are played normally. Changed AI or match inputs reject reuse. Original artifacts remain intact; `recovery.json` and per-game parent digests describe the new acquisition.

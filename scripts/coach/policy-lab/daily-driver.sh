@@ -35,8 +35,16 @@ baseline="${BB7_BASELINE:-35d50ad36b8745ffe0732f09cb7cb93e07b293b3}"
 case "$baseline" in *[!0-9a-f]*) echo 'BB7_BASELINE must be a full commit hash' >&2; exit 2;; esac
 remote_root="/Users/joelloyd/tmp/bb7-policy-lab-${revision:0:12}-vs-${baseline:0:12}${tag:+-$tag}"
 ssh -o BatchMode=yes daily-driver mkdir -p "$remote_root/candidate" "$remote_root/frozen"
-git archive --format=tar.gz HEAD | ssh daily-driver "tee '$remote_root/candidate-source.tar.gz' | tar -xz -C '$remote_root/candidate'"
-git archive --format=tar.gz "$baseline" | ssh daily-driver "tee '$remote_root/frozen-source.tar.gz' | tar -xz -C '$remote_root/frozen'"
+# The games never load public/, and its art is over 4 GB.
+export_source() { git archive --format=tar.gz "$1" -- . ':(exclude)public'; }
+export_source HEAD | ssh daily-driver "tee '$remote_root/candidate-source.tar.gz' | tar -xz -C '$remote_root/candidate'"
+export_source "$baseline" | ssh daily-driver "tee '$remote_root/frozen-source.tar.gz' | tar -xz -C '$remote_root/frozen'"
+# A finished run drops its code copies, so recovery takes the source from git again.
+if test -n "$reuse_root" && ! ssh -n daily-driver test -d "$reuse_root/candidate"; then
+  reuse_revision="${reuse_root##*bb7-policy-lab-}"
+  ssh -n daily-driver mkdir "$reuse_root/candidate"
+  export_source "${reuse_revision%%-*}" | ssh daily-driver "tee '$reuse_root/candidate-source.tar.gz' | tar -xz -C '$reuse_root/candidate'"
+fi
 if test "$with_weights" = yes; then ssh daily-driver "cat > '$remote_root/candidate-weights.json'" < "$weights"; fi
 ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" <<'REMOTE'
 set -euo pipefail
@@ -54,6 +62,12 @@ confirmation_seed="$6"
 if test "$confirmation_seed" = auto; then confirmation_seed=$((31000000 + 16#${revision:0:6} * 100)); fi
 heuristic_seed="$7"
 if test "$heuristic_seed" = auto; then heuristic_seed=$((confirmation_seed + 2000000)); fi
+# The source archives stay beside the run, so a finished run needs no unpacked copies.
+finish() {
+  cd "$lab_root"
+  rm -rf candidate frozen
+  printf 'Saved lab evidence: %s\n' "$lab_root"
+}
 run_stage() {
   local stage="$1"
   shift
@@ -86,7 +100,7 @@ if test "$mode" = study; then
   python3 scripts/coach/policy-lab/check.py "$lab_root/reports/study"
   pnpm exec tsx scripts/coach/training-loop/variety.ts "$lab_root/study" > "$lab_root/reports/study/variety.json"
   python3 scripts/coach/policy-lab/report.py "$lab_root"
-  printf 'Saved lab evidence: %s\n' "$lab_root"
+  finish
   exit 0
 fi
 run_stage pilot --smoke --blocks 24 --out "$lab_root/pilot"
@@ -122,5 +136,5 @@ if test "$mode" = full; then
   python3 scripts/coach/policy-lab/check.py "$lab_root/reports/hard-sentinel"
 fi
 python3 scripts/coach/policy-lab/report.py "$lab_root"
-printf 'Saved lab evidence: %s\n' "$lab_root"
+finish
 REMOTE
