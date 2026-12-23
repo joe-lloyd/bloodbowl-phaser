@@ -4,7 +4,7 @@ import { layeredArt } from "../../../src/game/presentation/layered/layeredModels
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
-it.each(["snakeman", "snake_runner"])("keeps the %s body a saved player holds and throws from the hand", (model) => {
+it.each(["snakeman", "snake_runner", "mesmer"])("keeps the %s body a saved player holds and throws from the hand", (model) => {
   const art = fixtureValue(layeredArt(model));
   expect(art.layered.options).toEqual([]);
   expect(resolveLook(art, undefined).body).toBe("m");
