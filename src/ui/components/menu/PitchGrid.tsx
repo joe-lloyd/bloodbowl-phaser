@@ -6,7 +6,7 @@ import {
   type MatchType,
 } from "../../../game/variants/gameTypes";
 import { cx } from "../componentWarehouse/HudKit";
-import { VenueArt } from "./SavedMatch";
+import { VenueArt } from "./VenueArt";
 
 const PITCH_LINES: Record<MatchType, string> = {
   sevens: "Stadium pitch",
@@ -28,7 +28,7 @@ function PitchCard({ type, big = false }: { type: MatchType; big?: boolean }) {
       data-testid={`pitch-${type}`}
     >
       {matchTypeRules(type).venues.map((venue) => (
-        <VenueArt key={venue} venue={venue} />
+        <VenueArt key={venue} venue={venue} first={big} />
       ))}
       <span className="mn-pitch-name">{MATCH_TYPE_LABELS[type]}</span>
       {big ? (

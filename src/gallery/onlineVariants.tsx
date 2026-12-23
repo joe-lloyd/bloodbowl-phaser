@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { AuthUser } from "../firebase/auth";
+import type { AuthUser } from "../firebase/session";
 import type { TimerState } from "../firebase/lobby";
 import type { Weather } from "../game/rules/weather";
 import { type OnlineMatch, setActiveOnlineMatch } from "../network/OnlineMatch";

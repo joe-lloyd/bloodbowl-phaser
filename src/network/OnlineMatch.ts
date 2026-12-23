@@ -42,7 +42,7 @@ import {
   seededRandom,
   startingFormat,
 } from "../game/variants/startingFormat";
-import { type AuthUser } from "../firebase/auth";
+import type { AuthUser } from "../firebase/session";
 import { otherCoachTarget } from "./otherCoachTarget";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import {

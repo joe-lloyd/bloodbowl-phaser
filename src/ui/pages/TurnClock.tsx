@@ -24,7 +24,7 @@ import {
   DEFENDER_DECISION_SECONDS,
   defaultAnswer,
 } from "../../network/decisionTimeouts";
-import { type AuthUser } from "../../firebase/auth";
+import type { AuthUser } from "../../firebase/session";
 import { type PendingDecision } from "../../headless/protocol";
 import { possessive } from "../../game/managers/TurnManager";
 

@@ -9,7 +9,7 @@ import {
 import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import type { GameType } from "../../../game/variants/gameTypes";
 import { hudButtonClass } from "../componentWarehouse/HudKit";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { PlusRing } from "../menu/TeamCard";
 import "./competitions.css";
 

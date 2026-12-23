@@ -1,18 +1,19 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { SettingsMenu } from "../hud/SoundToggle";
 import { appSound, isListeningPage } from "../../sound/SoundManager";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
-import { CoachMenu, MenuNav } from "./MenuNav";
+import { MenuNav } from "./MenuNav";
 import { type MenuSection, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
 import { SignInGate } from "./SignInGate";
 import { type ActiveMatch, useActiveMatch } from "./useActiveMatch";
 import "./menu.css";
-import { CompetitionConflicts } from "../competition/CompetitionConflicts";
 
+const CoachMenu = lazy(() => import("./CoachMenu").then((menu) => ({ default: menu.CoachMenu })));
+const CompetitionConflicts = lazy(() => import("../competition/CompetitionConflicts"));
 
 function LivePill({ match }: { match: ActiveMatch }) {
   return (
@@ -46,7 +47,9 @@ function TopBar({
         {section !== "music" && <SettingsMenu />}
         {live && <LivePill match={live} />}
         {uid && coachName ? (
-          <CoachMenu uid={uid} name={coachName} current={section === "coach"} />
+          <Suspense fallback={null}>
+            <CoachMenu uid={uid} name={coachName} current={section === "coach"} />
+          </Suspense>
         ) : (
           <Link
             className="mn-top-coach"
@@ -90,7 +93,7 @@ export function MenuShell() {
             data-testid="menu-main"
           >
             <InsideMenuShell.Provider value>
-              <CompetitionConflicts />
+              {uid && <Suspense fallback={null}><CompetitionConflicts /></Suspense>}
               <Outlet />
             </InsideMenuShell.Provider>
           </div>

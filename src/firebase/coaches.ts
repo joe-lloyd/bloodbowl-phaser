@@ -16,6 +16,7 @@ import {
   readCoachProfile,
   readFriendCodeOwner,
 } from "../boundary/social";
+import { defaultCoachName } from "../social/friends";
 import { getDb } from "./config";
 
 const COACH_NAME_LIMIT = 40;
@@ -46,10 +47,6 @@ function coachRef(uid: string) {
 
 function friendCodeRef(code: FriendCode) {
   return doc(getDb(), "friendCodes", code);
-}
-
-export function defaultCoachName(uid: string): string {
-  return `Coach-${uid.slice(0, 4).toUpperCase()}`;
 }
 
 function randomFriendCode(): FriendCode {

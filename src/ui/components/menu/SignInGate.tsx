@@ -1,11 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { type AuthUser } from "../../../firebase/auth";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { type AuthUser } from "../../../firebase/session";
 import { useAuth } from "../../hooks/useAuth";
-import { SignInDialog } from "../common/SignInDialog";
-import { HudButton, hudButtonClass } from "../componentWarehouse/HudKit";
-import { EmptyLibrary } from "./TeamCard";
-import { SignInCancelled, SignInContext, useSignIn } from "./signIn";
+import { SignInCancelled, SignInContext } from "./signIn";
+
+const SignInDialog = lazy(() => import("../common/SignInDialog"));
 
 interface PendingSignIn {
   id: number;
@@ -53,39 +51,16 @@ export function SignInGate({ children }: { children: ReactNode }) {
     <SignInContext.Provider value={signIn}>
       {children}
       {dialog !== null && !user && (
-        <SignInDialog
-          key={dialog}
-          onSignedIn={settle}
-          onClose={() => {
-            settle(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <SignInDialog
+            key={dialog}
+            onSignedIn={settle}
+            onClose={() => {
+              settle(null);
+            }}
+          />
+        </Suspense>
       )}
     </SignInContext.Provider>
-  );
-}
-
-const PROMPTS = {
-  friends: { title: "Find coaches", description: "Sign in to add friends and invite them to a match." },
-  match: { title: "Join a match", description: "Sign in to play online." },
-  coach: { title: "Play online", description: "Sign in to add friends or join a match." },
-};
-
-export function SignInPrompt({ purpose }: { purpose: keyof typeof PROMPTS }) {
-  const { onlineAvailable } = useAuth();
-  const signIn = useSignIn();
-  const { title, description } = PROMPTS[purpose];
-  return (
-    <EmptyLibrary title={purpose === "coach" && !onlineAvailable ? "Coach" : title}
-      description={onlineAvailable ? description : "Online play is off in this build."}>
-      {onlineAvailable && (
-        <HudButton variant="primary" onClick={() => void signIn().catch(() => undefined)}>
-          Sign in
-        </HudButton>
-      )}
-      <Link to="/" className={hudButtonClass()}>
-        {purpose === "friends" ? "Back to play" : "Local play"}
-      </Link>
-    </EmptyLibrary>
   );
 }

@@ -6,13 +6,13 @@ import {
   serializeMatchSave,
 } from "../../headless/serialization";
 import { type StorageLike, browserStorage } from "./browserStorage";
+import { DEATHBOWL_SAVE_STORAGE_KEY, MATCH_SAVE_STORAGE_KEY } from "./saveKeys";
 import { type RosterName } from "../../types/Team";
 import { type Venue } from "../variants/pitchLayouts";
 
-const MATCH_SAVE_STORAGE_KEY = "bloodbowl_local_match_save";
 const fallbackKeyOf = (key: string) => `${key}_snapshot_fallback`;
 export const MATCH_SAVE_FALLBACK_KEY = fallbackKeyOf(MATCH_SAVE_STORAGE_KEY);
-export const DEATHBOWL_SAVE_STORAGE_KEY = "bloodbowl_deathbowl_match_save";
+export { DEATHBOWL_SAVE_STORAGE_KEY } from "./saveKeys";
 
 export interface MatchSaveDescription {
   savedAt: number;

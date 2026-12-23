@@ -8,7 +8,7 @@ function LibraryArt() {
   return null;
 }
 
-export function OfflineArtKeeper() {
+export default function OfflineArtKeeper() {
   const { pathname } = useLocation();
   return <LibraryArt key={pathname} />;
 }

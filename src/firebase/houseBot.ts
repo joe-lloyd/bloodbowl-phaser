@@ -4,7 +4,7 @@ import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import type { HouseBotLogin } from "../boundary/houseBotSettings";
-import { type AuthUser } from "./auth";
+import type { AuthUser } from "./session";
 import { getFirebaseAuth } from "./config";
 import { setCoachName } from "./coaches";
 import { closeHostedLobby, fetchLobby, getActiveMatchCode } from "./lobby";

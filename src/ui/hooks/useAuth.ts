@@ -1,14 +1,6 @@
-import { useEffect, useState } from "react";
-import {
-  type AuthUser,
-  type ConfirmLink,
-  getConfirmLink,
-  getCurrentUser,
-  isAuthResolved,
-  signOutUser,
-  subscribeToAuth,
-} from "../../firebase/auth";
-import { isFirebaseConfigured } from "../../firebase/config";
+import { useEffect, useSyncExternalStore } from "react";
+import { isFirebaseConfigured } from "../../firebase/configured";
+import { type AuthUser, type ConfirmLink, currentSession, onSessionChange } from "../../firebase/session";
 
 export interface UseAuth {
   user: AuthUser | null;
@@ -21,26 +13,18 @@ export interface UseAuth {
   signOut: () => Promise<void>;
 }
 
+const loadAuth = () => import("../../firebase/auth");
+
+async function signOut(): Promise<void> {
+  const { signOutUser } = await loadAuth();
+  await signOutUser();
+}
+
 export function useAuth(): UseAuth {
-  const [user, setUser] = useState<AuthUser | null>(getCurrentUser);
-  const [ready, setReady] = useState(isAuthResolved);
-  const [confirmLink, setConfirmLink] = useState(getConfirmLink);
-
-  useEffect(
-    () =>
-      subscribeToAuth((next) => {
-        setUser(next);
-        setReady(isAuthResolved());
-        setConfirmLink(getConfirmLink());
-      }),
-    []
-  );
-
-  return {
-    user,
-    ready,
-    onlineAvailable: isFirebaseConfigured(),
-    confirmLink,
-    signOut: signOutUser,
-  };
+  const { user, confirmLink, resolved } = useSyncExternalStore(onSessionChange, currentSession);
+  const onlineAvailable = isFirebaseConfigured();
+  useEffect(() => {
+    if (onlineAvailable) void loadAuth().then(({ ensureWatching }) => { ensureWatching(); });
+  }, [onlineAvailable]);
+  return { user, ready: !onlineAvailable || resolved, onlineAvailable, confirmLink, signOut };
 }

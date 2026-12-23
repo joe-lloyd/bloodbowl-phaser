@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
+import type { AuthUser } from "../../../firebase/session";
 import {
-  type AuthUser,
   authErrorMessage,
   createAccountWithEmail,
   sendPasswordReset,
@@ -123,7 +123,7 @@ function AccountFields({ form }: { form: ReturnType<typeof useAccountForm> }) {
   );
 }
 
-export function SignInDialog({ onSignedIn, onClose }: {
+export default function SignInDialog({ onSignedIn, onClose }: {
   onSignedIn: (user: AuthUser) => void;
   onClose: () => void;
 }) {

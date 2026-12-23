@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { type AuthUser } from "../../src/firebase/auth";
+import type { AuthUser } from "../../src/firebase/session";
 import {
   clearActiveMatchCode,
   fetchLobby,

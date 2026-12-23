@@ -11,7 +11,7 @@ import { matchTypeRules } from "../../../game/variants/gameTypeRules";
 import { Chip, HudButton, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { LibraryHeader, NewTeamLink } from "../menu/TeamCard";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { PickCard } from "../setup/TeamPicker";
 import { DifficultyChoice } from "../setup/SetupParts";
 import {

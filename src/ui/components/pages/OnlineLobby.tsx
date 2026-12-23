@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { LibraryHeader, EmptyLibrary } from "../menu/TeamCard";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { ShareCode } from "../social/ShareCode";
 import { TeamLineup } from "../common/TeamLineup";
 import { turnTimerLabel } from "../../../social/openGames";
@@ -67,7 +67,7 @@ import { gameTypeRules } from "../../../game/variants/gameTypeRules";
 import { SeatChoice } from "./SeatChoice";
 import { useFixtureSideFollow } from "./useFixtureSideFollow";
 import { TeamValueSetting } from "./TeamValueSetting";
-import { SignInPrompt } from "../menu/SignInGate";
+import { SignInPrompt } from "../menu/SignInPrompt";
 
 import "./lobby.css";
 

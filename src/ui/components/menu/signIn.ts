@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { type AuthUser } from "../../../firebase/auth";
+import { type AuthUser } from "../../../firebase/session";
 import { useAuth } from "../../hooks/useAuth";
 
 export class SignInCancelled extends Error {}

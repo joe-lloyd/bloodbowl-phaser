@@ -2,9 +2,9 @@ import { keepRosters } from "../../../boundary/offlineArt";
 import {
   missingBytes,
   rosterReady,
-  useOfflineArt,
   useOnline,
 } from "../../hooks/useOfflineArt";
+import { useOfflineArt } from "../../hooks/offlineArtState";
 import { HudButton, Notice } from "../componentWarehouse/HudKit";
 
 const MEGABYTE = 1_000_000;

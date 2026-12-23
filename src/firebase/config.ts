@@ -40,11 +40,6 @@ function init(): void {
   connectFirestoreEmulator(db, "127.0.0.1", firestorePort);
 }
 
-export function isFirebaseConfigured(): boolean {
-  init();
-  return firebaseState.app !== null;
-}
-
 export function getFirebaseAuth(): Auth {
   init();
   if (!firebaseState.app) throw new Error("firebase-not-configured");

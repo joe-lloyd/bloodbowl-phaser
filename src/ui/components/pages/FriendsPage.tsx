@@ -1,4 +1,4 @@
-import { SignInPrompt } from "../menu/SignInGate";
+import { SignInPrompt } from "../menu/SignInPrompt";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { parseFriendCode } from "../../../boundary/social";
@@ -33,7 +33,7 @@ import {
 import { InviteInbox } from "../social/InviteInbox";
 import { errorText } from "../../errorText";
 import { LibraryDialog } from "../menu/LibraryDialog";
-import { CoachAvatar } from "../menu/MenuNav";
+import { CoachAvatar } from "../menu/CoachAvatar";
 import { LibraryHeader } from "../menu/TeamCard";
 import { ShareCode } from "../social/ShareCode";
 

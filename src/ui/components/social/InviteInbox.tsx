@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CoachAvatar } from "../menu/MenuNav";
+import { CoachAvatar } from "../menu/CoachAvatar";
 import { useNavigate } from "react-router-dom";
 import type { Invite, LobbyInvite } from "../../../boundary/social";
 import { competitionPath } from "../../../competition/types";
