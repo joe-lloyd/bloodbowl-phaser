@@ -14,6 +14,8 @@ import { prefersReducedMotion } from "../presentation/motion";
 import { getVisibleSidelineStaff, staffModel, type CrewRole } from "../presentation/sidelineStaff";
 import { PLAYER_DEPTH } from "./PlayerSprite";
 
+const ARRIVE_MS = 250;
+
 export function preloadSidelineArt(scene: Phaser.Scene, teams: readonly Team[]): string[] {
   const models = new Set([staffModel("medic", 0), staffModel("medic", 1)]);
   for (const team of teams) {
@@ -51,9 +53,7 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
     this.model = staffModel(role, index, options.roster);
     this.facing = facing;
     this.phase = index * (role === "cheerleader" ? 0.137 : 1.5);
-    if (hasModelArt(this.model))
-      this.add(scene.add.ellipse(0, 1, 32, 13, 0x000000, 0.25));
-    this.buildFigure(kit, facing);
+    this.showFigure(kit);
     this.setName(`sideline:${role}:${String(index)}`);
     this.setSize(38, 60);
     scene.add.existing(this);
@@ -65,8 +65,26 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
     this.tick(0);
   }
 
-  private buildFigure(kit: TeamColors, facing: Facing): void {
-    const scene = this.scene;
+  private showFigure(kit: TeamColors): void {
+    const { scene } = this;
+    const waiting = hasModelArt(this.model) && LAYERS.some((layer) => !scene.textures.exists(textureKey(this.model, layer)));
+    if (!waiting) {
+      this.buildFigure(kit);
+      return;
+    }
+    const arrive = () => {
+      this.buildFigure(kit);
+      if (!this.still) scene.tweens.add({ targets: this, alpha: { from: 0, to: 1 }, duration: ARRIVE_MS });
+    };
+    scene.load.once(Phaser.Loader.Events.COMPLETE, arrive);
+    this.once(Phaser.GameObjects.Events.DESTROY, () => {
+      scene.load.off(Phaser.Loader.Events.COMPLETE, arrive);
+    });
+  }
+
+  private buildFigure(kit: TeamColors): void {
+    const { scene, facing } = this;
+    if (hasModelArt(this.model)) this.add(scene.add.ellipse(0, 1, 32, 13, 0x000000, 0.25));
     const art = modelArt(this.model);
     const tints = [null, kit.primary, kit.secondary];
     for (const [i, layer] of LAYERS.entries()) {

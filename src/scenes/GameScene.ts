@@ -14,6 +14,7 @@ import {
 } from "../game/elements/venue/backdrop";
 import { artPositionOf, modelFor, preloadPlayerArt } from "../game/presentation/playerArt";
 import { type Arrival, preloadLooks } from "../game/presentation/layered/lookTextures";
+import { stopWarming } from "../boundary/warmFiles";
 import { appearanceOf } from "../game/names/playerIdentity";
 import { type Team, type TeamColors } from "../types/Team";
 import { GameConfig } from "../config/GameConfig";
@@ -208,10 +209,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    stopWarming();
     const seed = this.sys.settings.key === "GameScene"
       ? ServiceContainer.getInstance().rngService.getInitialSeed()
       : undefined;
-    this.stadiumSource = preloadVenue(this, seed);
+    this.stadiumSource = preloadVenue(this, this.teams.map((team) => this.kitOf(team.id).primary), seed);
     this.ground = matchPitch(activeLayout().venue, seed);
     this.queueTeamArt();
     this.load.on(Phaser.Loader.Events.PROGRESS, (progress: number) => {
@@ -231,7 +233,7 @@ export class GameScene extends Phaser.Scene {
       }))
     );
     preloadPlayerArt(this, players);
-    const crew = preloadSidelineArt(this, this.teams);
+    const crew = this.artArrival === "wait" ? preloadSidelineArt(this, this.teams) : [];
     const looks = preloadLooks(
       this,
       players.map(({ rosterName, positionName, player, colors }) => ({
@@ -245,11 +247,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.venue = createVenueBackdrop(
-      this,
-      this.stadiumSource,
-      this.teams.map((team) => this.kitOf(team.id).primary)
-    );
+    this.venue = createVenueBackdrop(this, this.stadiumSource);
     this.subscribe(GameEventNames.UI_PitchWeather, ({ shelter }) => {
       this.venue.shelter(shelter);
     });
@@ -259,6 +257,10 @@ export class GameScene extends Phaser.Scene {
     this.pitch = new Pitch(this, origin.x, origin.y);
 
     this.createDugouts();
+    if (this.artArrival === "stream") {
+      preloadSidelineArt(this, this.teams);
+      this.load.start();
+    }
 
     this.movementValidator = new MovementValidator();
 

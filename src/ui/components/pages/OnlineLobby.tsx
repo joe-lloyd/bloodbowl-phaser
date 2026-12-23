@@ -22,6 +22,7 @@ import {
 } from "../componentWarehouse/HudKit";
 import { useAuth } from "../../hooks/useAuth";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
+import { useWarmMatchArt } from "../../hooks/useWarmMatchArt";
 import {
   type LobbyDoc,
   type LobbyPlayer,
@@ -562,6 +563,7 @@ function LobbyPlayers({
   isHost: boolean;
   opponentAction: ReactNode;
 }) {
+  useWarmMatchArt(Object.values(lobby.players).map((player) => player.team));
   return (
     <div className="mn-lobby-columns">
       <PlayerCard
