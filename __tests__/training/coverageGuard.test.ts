@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PolicyUse, VarietyFile } from "../../scripts/coach/training-loop/varietyFile";
 import { createCoachRng } from "../../src/simulation/rng";
+import type { VarietyCheck } from "../../training/boundary/schemas";
 import { guardRows, narrower } from "../../training/server/coverageGuard";
 
 const ROSTERS = Array.from({ length: 16 }, (_, i) => `Roster ${String(i).padStart(2, "0")}`);
@@ -17,22 +18,22 @@ function varietyFile(losing: string | null): VarietyFile {
     const kept = Object.entries(counts).filter(([name]) => !drops || !DROPPED.has(name));
     return { matches: MATCHES, actions: Object.fromEntries(kept), skills: counts };
   };
-  const rosters = ROSTERS.map((roster, r) => [
-    roster,
+  const blocksOf = (roster: string, r: number) =>
     Array.from({ length: 40 }, (_, b) => ({
       block: `pair-${String(r)}-${String(b)}`,
       candidate: use(roster === losing),
       frozen: use(false),
-    })),
-  ]);
+    }));
+  const rosters = new Map(ROSTERS.map((roster, r) => [roster, blocksOf(roster, r)]));
   return { format: "bb7-variety", rosters: Object.fromEntries(rosters) };
 }
+
+const strays = ({ interval }: VarietyCheck) => interval !== null && interval.high < 0;
 
 describe("the coverage guard", () => {
   it("keeps a step when teams differ only by chance, though some intervals sit wholly below zero", () => {
     const rows = guardRows(varietyFile(null));
-    const strays = rows.flatMap((row) => [row.actions, row.skills]).filter(({ interval }) => interval && interval.high < 0);
-    expect(strays.length).toBeGreaterThan(0);
+    expect(rows.flatMap((row) => [row.actions, row.skills]).some((check) => strays(check))).toBe(true);
     expect(rows.filter((row) => narrower(row) !== null)).toEqual([]);
   });
 

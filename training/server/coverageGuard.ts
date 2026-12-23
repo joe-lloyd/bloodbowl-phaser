@@ -146,7 +146,10 @@ function flagsOf(tracks: readonly Track[]): boolean[] {
     Math.sqrt(mean(shuffles.map((changes) => (changes[i] ?? 0) ** 2)))
   );
   const scored = (changes: readonly number[]) =>
-    changes.map((change, i) => change / (spreads[i] || 1));
+    changes.map((change, i) => {
+      const spread = spreads[i] ?? 0;
+      return spread > 0 ? change / spread : 0;
+    });
   const lowest = shuffles.map((changes) => Math.min(...scored(changes)));
   return scored(found).map((score) => {
     const asLow = lowest.filter((low) => low <= score).length;
@@ -197,7 +200,7 @@ export function guardRows(file: VarietyFile): GuardRow[] {
   };
   const teams = rosters.flatMap(([roster], i) => {
     const [own, learned] = [actions[i], skills[i]];
-    return own && learned ? [{ roster, actions: own, skills: learned }] : [];
+    return own && learned ? { roster, actions: own, skills: learned } : [];
   });
   return [average, ...teams];
 }
