@@ -94,36 +94,32 @@ function expectMovementUsed(
   );
 }
 
-describe("Frenzy after a failed follow-up pickup", () => {
-  it.each([1, 6])(
-    "does not open another block decision after turnover on turn %i",
-    async (turn) => {
-      const base = scenario({}, {});
-      base.setup.team1Placements[1] = { playerIndex: 1, x: 2, y: 9 };
-      base.setup.ballPosition = { x: 12, y: 5 };
-      base.setup.turn = turn;
-      base.setup.teamRerolls = { team1: 0, team2: 0 };
-      const { game, run, attacker, defender } = session(base, 1);
+describe("Frenzy pushing a player onto the loose ball", () => {
+  it("keeps the turn and blocks again when the ball bounces back and the blitzer drops it", async () => {
+    const base = scenario({}, {});
+    base.setup.ballPosition = { x: 12, y: 5 };
+    base.setup.teamRerolls = { team1: 0, team2: 0 };
+    const { game, run, dice, attacker, defender } = session(base, 1);
 
-      forceDice(game.ctx.rng, [3, 4, 1, 7]);
-      await declareBlockAndChoose(run, { attacker, defender }, "block");
-      const after = await run({ type: "choose-push-direction", x: 12, y: 5 });
-      expect(after.ok).toBe(true);
-      expect(
-        after.events.filter((e) => e.name === "ballPickup").map((e) => e.data)
-      ).toEqual([
-        expect.objectContaining({
-          playerId: fixtureValue(attacker).id,
-          success: false,
-        }),
-      ]);
-      expect(after.events.filter((e) => e.name === "turnover")).toHaveLength(1);
-      expect(
-        after.events.filter((e) => e.name === "blockDiceRolled")
-      ).toHaveLength(0);
-      expect(game.pendingDecision()?.type).not.toBe("block-dice");
-    }
-  );
+    forceDice(game.ctx.rng, [3, 4, 1, 7, 3]);
+    await declareBlockAndChoose(run, { attacker, defender }, "blitz");
+    const after = await run({ type: "choose-push-direction", x: 12, y: 5 });
+
+    expect(dice()).toEqual([
+      "Rolled 1 block dice: push",
+      "Bounce Direction: 4",
+      "Catch (Human Lineman #1): 1, needs 5+",
+      "Bounce Direction: 7",
+      "Rolled 1 block dice: push",
+    ]);
+    expect(after.events.filter((e) => e.name === "turnover")).toEqual([]);
+    expect(after.snapshot.activeTeamId).toBe("team1");
+    expect(after.pendingDecision).toMatchObject({
+      type: "block-dice",
+      attackerId: fixtureValue(attacker).id,
+      defenderId: fixtureValue(defender).id,
+    });
+  });
 });
 
 describe("Frenzy against Stand Firm", () => {

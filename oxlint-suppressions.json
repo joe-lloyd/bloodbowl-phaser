@@ -1900,7 +1900,7 @@
       "count": 2
     },
     "max-params": {
-      "count": 6
+      "count": 5
     },
     "no-implicit-coercion": {
       "count": 5
@@ -1912,7 +1912,7 @@
       "count": 6
     },
     "typescript/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1

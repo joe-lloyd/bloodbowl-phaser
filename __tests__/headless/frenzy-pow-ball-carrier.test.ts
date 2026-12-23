@@ -27,7 +27,7 @@ const scenario: Scenario = {
 const SEED = 30;
 
 describe("Frenzy knocking down the ball carrier", () => {
-  it("lets the dropped ball Bounce before the follow-up", async () => {
+  it("follows up first, so a ball that Bounces back is a catch", async () => {
     const game = new HeadlessGame({ scenario, seed: SEED });
     const attacker = game.ctx.teams[0].players[0];
     const defender = game.ctx.teams[1].players[0];
@@ -49,8 +49,7 @@ describe("Frenzy knocking down the ball carrier", () => {
       "Armour Roll (Human Lineman #1): 6 + 3 = 9",
       "Injury Roll (Human Lineman #1): 2 + 1 = 3",
       "Bounce Direction: 4",
-
-      "Pickup (Human Lineman #1): 6, needs 3+",
+      "Catch (Human Lineman #1): 6, needs 4+",
     ]);
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 11, y: 5 });
     expect(game.snapshot().ballPosition).toEqual({ x: 11, y: 5 });

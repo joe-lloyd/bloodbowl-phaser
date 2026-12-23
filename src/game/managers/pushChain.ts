@@ -64,8 +64,17 @@ export function afterPush(chain: PushChain): AfterPush {
   return chain.frenzy ? "frenzy" : "standing";
 }
 
-export function offersFollowUp(chain: PushChain, followUp: boolean): boolean {
-  return !followUp && !chain.preventFollowUp && !chain.forceFollowUp;
+export type FollowUpStep = "asked" | "forced" | "none";
+
+export function followUpStep(chain: PushChain, followUp: boolean): FollowUpStep {
+  if (chain.preventFollowUp) return "none";
+  if (chain.forceFollowUp) return "forced";
+  return followUp ? "none" : "asked";
+}
+
+export interface HeldPush {
+  step: FollowUpStep;
+  steps: (() => void)[];
 }
 
 export interface LandedPush {

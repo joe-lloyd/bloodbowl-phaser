@@ -69,7 +69,22 @@ export class FinishBlockOperation extends GameOperation {
 export class ForcedFollowUpOperation extends FollowUpStepOperation {
   public readonly name = "ForcedFollowUp";
 
+  private readonly settle: () => void;
+  constructor(
+    attackerId: string,
+    targetSquare: { x: number; y: number },
+    settle: () => void
+  ) {
+    super(attackerId, targetSquare);
+    this.settle = settle;
+  }
+
   async execute(context: FlowContext): Promise<void> {
+    await this.followUp(context);
+    this.settle();
+  }
+
+  private async followUp(context: FlowContext): Promise<void> {
     const active = context.gameService.getState().activePlayer;
     const attacker = context.gameService.getPlayerById(this.attackerId);
     if (
@@ -113,34 +128,32 @@ export class FrenzyOperation extends GameOperation {
   private manager: BlockActivation;
   private attackerId: string;
   private defenderId: string;
-  private vacatedSquare: { x: number; y: number } | null;
+  private vacated: { square: { x: number; y: number }; settle: () => void } | null;
   private targetStanding: boolean;
   constructor(
     manager: BlockActivation,
     attackerId: string,
     defenderId: string,
-
-    vacatedSquare: { x: number; y: number } | null,
+    vacated: { square: { x: number; y: number }; settle: () => void } | null,
     targetStanding: boolean
   ) {
     super();
     this.manager = manager;
     this.attackerId = attackerId;
     this.defenderId = defenderId;
-    this.vacatedSquare = vacatedSquare;
+    this.vacated = vacated;
     this.targetStanding = targetStanding;
   }
 
   async execute(context: FlowContext): Promise<void> {
     if (driveOver(context.gameService.getPhase())) return;
-    if (this.vacatedSquare) {
+    if (this.vacated) {
       await context.delay(300);
-
       await context.gameService.followUpPush(
         this.attackerId,
-        this.vacatedSquare
+        this.vacated.square
       );
-
+      this.vacated.settle();
       await context.delay(450);
     }
 
