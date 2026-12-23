@@ -162,7 +162,9 @@ check("a deep link runs the new bundle", (await running()) === "two");
 await page.waitForTimeout(800);
 
 const offlineManifest = JSON.parse(await deployedFile("offline-manifest.json"));
-const coreUrls = Object.keys({ ...offlineManifest.shell, ...offlineManifest.core }).map((path) => new URL(path, ORIGIN).href);
+const stills = Object.entries(offlineManifest.models)
+  .flatMap(([model, files]) => Object.keys(files).filter((file) => file.endsWith("/stand.layer")).map((file) => `/sprites/bloodbowl/${model}/${file}`));
+const coreUrls = [...Object.keys({ ...offlineManifest.shell, ...offlineManifest.core }), ...stills].map((path) => new URL(path, ORIGIN).href);
 const cachedUrls = async () => new Set(Object.values(await cached()).flat());
 const missingCore = async () => {
   const stored = await cachedUrls();
@@ -173,13 +175,18 @@ for (let tries = 0; missing.length > 0 && tries < 120; tries += 1) {
   await page.waitForTimeout(500);
   missing = await missingCore();
 }
+await checkStatus("the new deploy is saved", /Update saved|saved offline/, 60_000);
 const before = await cachedUrls();
 check("every core file of the new deploy is cached", missing.length === 0, JSON.stringify(missing.slice(0, 5)));
 check("the new bundle is cached", before.has(`${ORIGIN}/assets/${BUNDLES.two}`));
 check("the old bundle is swept", !before.has(`${ORIGIN}/assets/${BUNDLES.one}`));
+const animations = Object.entries(offlineManifest.models)
+  .filter(([, files]) => Object.keys(files).some((file) => file.endsWith("/stand.layer")))
+  .flatMap(([model, files]) => Object.keys(files).filter((file) => /^layered\/[^/]+\/base\.layer$/.test(file)).map((file) => `${ORIGIN}/sprites/bloodbowl/${model}/${file}`));
 check(
-  "no player art is cached before a team asks for it",
-  ![...before].some((url) => /\/sprites\/bloodbowl\/(?!sideline_)/.test(url))
+  "no player's animations are cached before a team asks for them",
+  animations.length > 0 && !animations.some((url) => before.has(url)),
+  `${animations.length} animated bodies`
 );
 
 await page.evaluate(() => fetch("/assets/gone-AAAAAAAA.js"));
