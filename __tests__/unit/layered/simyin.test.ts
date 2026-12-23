@@ -5,7 +5,7 @@ import { layeredArt } from "../../../src/game/presentation/layered/layeredModels
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
-const APES = ["ape_bonobo", "ape_orangutan"];
+const APES = ["ape_bonobo", "ape_orangutan", "ape_chimpanzee"];
 
 it.each(APES)("draws %s with one body, holds the ball and lies on its square", (model) => {
   const { body } = resolveLook(fixtureValue(layeredArt(model)), { body: "f" });
