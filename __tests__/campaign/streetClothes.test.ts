@@ -41,6 +41,8 @@ it.each([
   { name: "back at Crown to fetch Brass", career: { ...run(1), week: { days: [], honest: false } }, place: 0, art: "actor42-club" },
   { name: "hearing the verdict on the original route", career: run(1), place: 0, art: "actor42" },
   { name: "at the pub on the original route", career: run(1), place: 1, art: "actor42-club" },
+  { name: "on the save card for the verdict", career: run(1, []), place: undefined, art: "actor42" },
+  { name: "on the save card after supper", career: { ...run(1), week: { days: [], honest: true } }, place: undefined, art: "actor42-club" },
 ])("dresses the player in Crown red only under Venn: $name", ({ career, place, art }) => {
   expect(heroArt({ origin: "Goblin", gender: "Male", ...career }, place)).toBe("/career/" + art + ".webp");
 });

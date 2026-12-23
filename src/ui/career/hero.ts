@@ -21,7 +21,7 @@ export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) 
 
 const trialGround = 0;
 
-export function heroArt(run: Pick<Career, "origin" | "gender" | "results" | "week">, place?: number) {
+export function heroArt(run: Pick<Career, "origin" | "gender" | "results" | "week">, place = trialGround) {
   const hearingVerdict = run.results.length === 1 && run.week?.honest === undefined && place === trialGround;
   const kit = run.results.length === 0 || hearingVerdict ? "" : "-club";
   return "/career/actor" + String(heroLook(run).face) + kit + ".webp";
