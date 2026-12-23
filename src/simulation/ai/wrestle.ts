@@ -75,6 +75,8 @@ export interface Matchup {
   attacker: Player;
   defender: Player;
   blitz?: boolean;
+  attackerAt?: Square;
+  defenderAt?: Square;
 }
 
 export function stripsOnPush(matchup: Matchup): boolean {
@@ -178,18 +180,20 @@ function pushFace(pinned: Pinned | null): BlockFace {
   return { rank: 4.4, knockdown: 1, attackerDown: false };
 }
 
-function taken(board: Board, attacker: Player, square: Square): boolean {
-  const at = attacker.gridPosition;
+function taken(
+  board: Board,
+  { attacker, attackerAt }: Matchup,
+  square: Square
+): boolean {
+  const at = attackerAt ?? attacker.gridPosition;
   if (at?.x === square.x && at.y === square.y) return true;
   const there = board.occupant[key(square)];
   return !!there && there.id !== attacker.id;
 }
 
-function anySquareOpen(
-  board: Board,
-  { attacker, defender, blitz }: Matchup
-): boolean {
-  const from = defender.gridPosition;
+function anySquareOpen(board: Board, matchup: Matchup): boolean {
+  const { attacker, defender, blitz } = matchup;
+  const { from } = squaresOf(matchup);
   if (!from) return false;
   const grabber = has(attacker, SkillType.GRAB);
   const sidesteps =
@@ -202,7 +206,7 @@ function anySquareOpen(
     widened &&
     neighbours(from).some(
       (square) =>
-        isOpenPushSquare(from, square) && !taken(board, attacker, square)
+        isOpenPushSquare(from, square) && !taken(board, matchup, square)
     )
   );
 }
@@ -214,17 +218,22 @@ export function immovable({ attacker, defender, blitz }: Matchup): boolean {
   return has(defender, SkillType.STAND_FIRM) && !juggernaut && !distracted;
 }
 
+const squaresOf = ({
+  attacker,
+  defender,
+  attackerAt: by = attacker.gridPosition,
+  defenderAt: from = defender.gridPosition,
+}: Matchup) => ({ by, from });
+
 function pinnedLanding(board: Board, matchup: Matchup): Pinned | null {
-  const { attacker, defender } = matchup;
-  const from = defender.gridPosition;
-  const by = attacker.gridPosition;
+  const { by, from } = squaresOf(matchup);
   if (!from || !by || immovable(matchup)) return null;
   if (anySquareOpen(board, matchup)) return null;
   let landing: Pinned | null = null;
   for (const square of pushBackSquares(by, from)) {
     const kind = pushLandingAt(from, square);
     if (kind === "pitch") {
-      if (!taken(board, attacker, square)) return null;
+      if (!taken(board, matchup, square)) return null;
     } else if (landing === null || landing === "wall") landing = kind;
   }
   return landing;

@@ -20,6 +20,7 @@ import {
   twoD6,
 } from "./chance";
 import { injuryRiskValue } from "./latePlans";
+import { movedTo } from "./movedTo";
 import { lossScale } from "./playerWorth";
 import { threatValue } from "./blockActivations";
 
@@ -151,7 +152,7 @@ export function spottedPrice(c: Context, fouler: RosterPlayer): number {
 }
 
 function oddsAt({ c, fouler, target, at }: OddsArgs): FoulOdds {
-  const moved = { ...fouler, gridPosition: at };
+  const moved = movedTo(c.board, fouler, at);
   const everyone = c.board.everyone.map((p) =>
     p.id === fouler.id ? moved : p
   );

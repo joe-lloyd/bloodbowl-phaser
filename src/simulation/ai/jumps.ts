@@ -1,6 +1,6 @@
-import { PlayerStatus } from "../../types/Player";
+import { PlayerStatus, hasTackleZone } from "../../types/Player";
 import { mayJumpAnything, pushBackSquares } from "../../game/rules/jump";
-import { jumpTarget } from "../../game/rules/rollPreview";
+import { hasTail, jumpTargetFor, markingPlayers } from "../../game/rules/rollPreview";
 import { d6 } from "./chance";
 import {
   type Board,
@@ -30,23 +30,43 @@ function jumpable(board: Board, player: FieldPlayer): (over: Square) => boolean 
   };
 }
 
+const marked = new WeakMap<readonly FieldPlayer[], ReadonlyMap<number, number>>();
+
+function marksOf(opponents: readonly FieldPlayer[]): ReadonlyMap<number, number> {
+  const known = marked.get(opponents);
+  if (known) return known;
+  const marks = new Map<number, number>();
+  for (const opponent of opponents) {
+    if (!hasTackleZone(opponent)) continue;
+    for (const at of neighbours(opponent.gridPosition))
+      marks.set(key(at), (marks.get(key(at)) ?? 0) + 1);
+  }
+  marked.set(opponents, marks);
+  return marks;
+}
+
+const squaresBeyond = (board: Board, player: FieldPlayer, from: Square): Square[] =>
+  neighbours(from)
+    .filter(jumpable(board, player))
+    .flatMap((over) => pushBackSquares(from, over))
+    .filter((to) => onPitch(to) && board.occupant[key(to)] === undefined);
+
 function edgesFrom(
   board: Board,
   player: FieldPlayer,
   { from, dives }: { from: Square; dives: boolean }
 ): JumpEdge[] {
-  const mayJumpOver = jumpable(board, player);
+  const landings = marksOf(board.theirs);
+  const markers = markingPlayers(from, board.theirs);
+  const leaving = { leaving: markers.length, tail: hasTail(markers) };
   const out = new Map<number, JumpEdge>();
-  for (const over of neighbours(from)) {
-    if (!mayJumpOver(over)) continue;
-    for (const to of pushBackSquares(from, over)) {
-      const cell = key(to);
-      if (out.has(cell) || !onPitch(to) || board.occupant[cell] !== undefined)
-        continue;
-      const jump = { player, from, to, opponents: board.theirs };
-      const target = jumpTarget(jump);
-      out.set(cell, { to, target, clear: d6(dives ? jumpTarget(jump, -2) : target) });
-    }
+  for (const to of squaresBeyond(board, player, from)) {
+    const cell = key(to);
+    if (out.has(cell)) continue;
+    const marks = { ...leaving, landing: landings.get(cell) ?? 0 };
+    const target = jumpTargetFor(player, marks);
+    const clear = d6(dives ? jumpTargetFor(player, marks, -2) : target);
+    out.set(cell, { to, target, clear });
   }
   return [...out.values()];
 }

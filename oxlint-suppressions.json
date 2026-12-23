@@ -2585,9 +2585,6 @@
     },
     "no-nested-ternary": {
       "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 2
     }
   },
   "src/game/rules/plagueRidden.ts": {

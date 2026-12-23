@@ -34,10 +34,15 @@ interface AssistVerdict {
 
 const NO_ASSIST: AssistVerdict = { lends: false, triggers: [] };
 
-function assistVerdict(question: AssistQuestion): AssistVerdict {
+const assistVerdict = (question: AssistQuestion): AssistVerdict =>
+  adjacent(question.assister, question.opponent)
+    ? besideVerdict(question)
+    : NO_ASSIST;
+
+function besideVerdict(question: AssistQuestion): AssistVerdict {
   const { assister, opponent, involved, allPlayers, action, activeTeamId } =
     question;
-  if (!adjacent(assister, opponent) || !tackleZone(assister)) return NO_ASSIST;
+  if (!tackleZone(assister)) return NO_ASSIST;
   if (hasCondition(assister, PlayerCondition.EYE_GOUGED)) return NO_ASSIST;
 
   const markers = allPlayers.filter(
@@ -64,6 +69,9 @@ export function lendsAssist(question: AssistQuestion): boolean {
   return assistVerdict(question).lends;
 }
 
+export const lendsAssistBeside = (question: AssistQuestion): boolean =>
+  besideVerdict(question).lends;
+
 interface AssistSide {
   subject: Player;
   opponent: Player;
@@ -79,7 +87,9 @@ function sideVerdicts(
   return allPlayers
     .filter(
       (teammate) =>
-        teammate.teamId === subject.teamId && teammate.id !== subject.id
+        teammate.teamId === subject.teamId &&
+        teammate.id !== subject.id &&
+        adjacent(teammate, opponent)
     )
     .map((teammate) => ({
       teammate,

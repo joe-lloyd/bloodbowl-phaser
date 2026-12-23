@@ -372,12 +372,10 @@ export function blockOdds({
   };
 }
 
-export function twoD6(target: number): Chance {
-  let hits = 0;
-  for (let a = 1; a <= 6; a++)
-    for (let b = 1; b <= 6; b++) if (a + b >= target) hits++;
-  return hits / 36;
-}
+const TWO_D6_HITS = [36, 36, 36, 35, 33, 30, 26, 21, 15, 10, 6, 3, 1] as const;
+
+export const twoD6 = (target: number): Chance =>
+  (TWO_D6_HITS[Math.max(0, Math.ceil(target))] ?? 0) / 36;
 
 export interface InjuryRules {
   knockdown: number;

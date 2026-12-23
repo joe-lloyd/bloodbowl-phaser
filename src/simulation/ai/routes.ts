@@ -159,40 +159,23 @@ function spread(plan: Plan, grid: RouteGrid): void {
   }
 }
 
-function traceBack(grid: RouteGrid, slot: number, at: number): number {
-  const { trail, parent, cells } = grid;
-  let length = 0;
-  for (let k = Math.floor(slot / cells), c = slot % cells; k > 0; length++) {
-    const from = parent[k * cells + c] ?? 0;
-    const jump = from < 0;
-    trail[at + length] = jump ? -(c + 1) : c;
-    c = jump ? -from - 1 : from;
-    k -= jump ? 2 : 1;
-  }
-  trail.subarray(at, at + length).reverse();
-  return length;
-}
-
 function searchRoutes(board: Board, plan: Plan): Map<number, FoundRoute> {
   const grid = routeGrid();
   blockSquares(board, plan.rules, grid);
   spread(plan, grid);
   const { rules, start, normal } = plan;
-  const walk: Walk = { rules, grid, start, normal, trail: grid.trail };
+  const parents = grid.parent.slice(0, (plan.steps + 1) * grid.cells);
+  const walk: Walk = { rules, grid, start, normal, parents };
   const routes = new Map<number, FoundRoute>();
-  let at = 0;
   for (let cell = 0; cell < grid.cells; cell++) {
     if (cell === plan.start) continue;
     const squares = grid.bestSteps[cell] ?? 0;
     if (squares === 0) continue;
     const slot = squares * grid.cells + cell;
-    const end = at + traceBack(grid, slot, at);
     const to = squareAt(cell, grid.width);
     const certain = grid.best[slot] === 1;
-    routes.set(cell, new FoundRoute({ walk, to, squares, first: at, end, certain }, plan.rules.rerolls));
-    at = end;
+    routes.set(cell, new FoundRoute({ walk, to, squares, slot, certain }, plan.rules.rerolls));
   }
-  walk.trail = grid.trail.slice(0, at);
   return routes;
 }
 
