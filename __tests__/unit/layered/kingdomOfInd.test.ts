@@ -7,6 +7,7 @@ const bodyOf = (model: string, body: string) => resolveLook(fixtureValue(layered
 
 it.each([
   ["ind_lineman", "f"],
+  ["kalite", "f"],
   ["ind_bengal", "m"],
 ])("keeps the woman chosen for %s only where the roster offers one", (model, body) => {
   expect(bodyOf(model, "f")).toBe(body);
