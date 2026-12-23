@@ -249,10 +249,11 @@ function fallAfterBlitzRush(parts: GameParts, attacker: Player): void {
   attacker.status = PlayerStatus.PRONE;
   parts.eventBus.emit(GameEventNames.PlayerKnockedDown, {
     playerId: attacker.id,
+    spill: true,
   });
   parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
   if (parts.ballManager.hasBall(attacker.id) && attacker.gridPosition) {
-    parts.flowManager.add(new BounceOperation(attacker.gridPosition), true);
+    parts.flowManager.add(new BounceOperation(attacker.gridPosition, { afterFall: true }), true);
   }
   parts.flowManager.add(new ArmourOperation(attacker.id), true);
 

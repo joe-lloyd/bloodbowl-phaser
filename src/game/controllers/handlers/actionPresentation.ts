@@ -54,15 +54,7 @@ export class ActionPresentation {
     subscriptions.on(GameEventNames.PlayerThrowGesture, this.onThrowGesture);
     subscriptions.on(GameEventNames.BlockDiceKept, this.onBlockDiceKept);
     subscriptions.on(GameEventNames.PlayerPushedIntoCrowd, this.onPushedIntoCrowd);
-    subscriptions.on(GameEventNames.PlayerKnockedDown, (data) => {
-      const sprite = this.scene.playerSprites.get(data.playerId);
-      if (!sprite) return;
-      void this.afterStep(sprite)
-        .then(() => (data.spill ? this.spillInPlace(data.playerId, sprite) : undefined))
-        .then(() => {
-          sprite.updateStatus();
-        });
-    });
+    subscriptions.on(GameEventNames.PlayerKnockedDown, this.onKnockedDown);
     subscriptions.on(GameEventNames.PlayerStoodUp, (data) => {
       this.scene.playerSprites.get(data.playerId)?.updateStatus();
     });
@@ -88,6 +80,20 @@ export class ActionPresentation {
         id: presentationId,
       });
   }
+
+  private readonly onKnockedDown = ({ playerId, spill }: GameEventMap[typeof GameEventNames.PlayerKnockedDown]) => {
+    const sprite = this.scene.playerSprites.get(playerId);
+    if (!sprite) return;
+    if (!spill) {
+      void this.afterStep(sprite).then(() => { sprite.updateStatus(); });
+      return;
+    }
+    const rolledBefore = this.dice.landed();
+    sprite.motion = sprite.motion
+      .then(() => rolledBefore)
+      .then(() => this.spillInPlace(playerId, sprite))
+      .then(() => { sprite.updateStatus(); });
+  };
 
   private spillInPlace(playerId: string, sprite: MovingSprite): Promise<void> | undefined {
     if (this.spilled.delete(playerId) || prefersReducedMotion()) return undefined;

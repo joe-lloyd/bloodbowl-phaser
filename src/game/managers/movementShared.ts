@@ -197,7 +197,7 @@ export function fallOver(
   const ball = carried ?? lying;
   if (ball !== undefined && context) {
     context.gameService.placeBall(ball, square);
-    context.flowManager.add(new BounceOperation(square, { ball }), true);
+    context.flowManager.add(new BounceOperation(square, { ball, afterFall: true }), true);
   }
   context?.flowManager.add(
     new ArmourOperation(player.id, undefined, fall.slip),

@@ -5,7 +5,7 @@ import { SCENARIOS } from "../../src/data/scenarios";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { GameEventNames } from "../../src/types/events";
 import type { Player } from "../../src/types/Player";
-import { blockAndPush, blockScenario } from "../utils/pitchGame";
+import { blockAndPush, blockScenario, forceDice } from "../utils/pitchGame";
 
 const POW_SEED = 150;
 const SURF_SEED = 1;
@@ -151,7 +151,8 @@ function stage(game: HeadlessGame, staggers = false) {
     game.ctx.eventBus
   );
   const seen = (player: { id: string }) => fixtureValue(sprites.get(player.id)).seen;
-  return { presentation, lit, fading, prompts, seen };
+  const motionOf = (player: { id: string }) => fixtureValue(sprites.get(player.id)).motion;
+  return { presentation, lit, fading, prompts, seen, motionOf };
 }
 
 const settled = () =>
@@ -212,6 +213,26 @@ describe("a push that asks about the follow-up", () => {
     await game.execute({ type: "choose-follow-up", followUp: false });
     await settled();
     expect(fading).toEqual(["fade"]);
+    presentation.dispose();
+  });
+});
+
+describe("a blitzer who trips on the Rush into his block", () => {
+  it("keeps the board moving until he is down, so the armour dice wait for the fall", async () => {
+    const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });
+    const { presentation, seen, motionOf } = stage(game);
+    const attacker = fixtureValue(game.ctx.teams[0].players[0]);
+    const defender = fixtureValue(game.ctx.teams[1].players[0]);
+    const seenOnceStill: Promise<string[]>[] = [];
+    game.ctx.eventBus.on(GameEventNames.PlayerKnockedDown, () => {
+      seenOnceStill.push(motionOf(attacker).then(() => [...seen(attacker)]));
+    });
+    await game.execute({ type: "declare-action", playerId: attacker.id, action: "blitz" });
+    game.ctx.gameService.getState().turn.movementUsed.set(attacker.id, attacker.stats.MA);
+    forceDice(game.ctx.rng, [1]);
+    await game.execute({ type: "block", attackerId: attacker.id, defenderId: defender.id });
+
+    expect(await Promise.all(seenOnceStill)).toEqual([["moved to 0,0", "shown Prone"]]);
     presentation.dispose();
   });
 });

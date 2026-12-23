@@ -368,6 +368,7 @@ function fallInto(
   run.currentPos = step;
   player.gridPosition = run.currentPos;
   player.status = PlayerStatus.PRONE;
+  showWalk(run);
   fallOver(deps, {
     player,
     square: run.currentPos,
@@ -378,10 +379,10 @@ function fallInto(
 }
 
 function fallOnRush(run: MoveRun, step: Square): MoveEnd {
-  fallInto(run, step, { reason: "Failed Rush", slip: { cause: "rush" } });
   run.spill = true;
   run.stepsTaken++;
   run.completedPath.push(step);
+  fallInto(run, step, { reason: "Failed Rush", slip: { cause: "rush" } });
   return "failed";
 }
 
@@ -497,11 +498,11 @@ function vacatedMarkers(run: MoveRun): Player[] {
 
 function fallOnDodge(run: MoveRun, step: Square): MoveEnd {
   const vacatedSquare = { ...run.currentPos };
+  run.completedPath.push(step);
   fallInto(run, step, {
     slip: { cause: "dodge", vacatedSquare },
     reason: "Failed Dodge",
   });
-  run.completedPath.push(step);
   return "failed";
 }
 
