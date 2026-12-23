@@ -1,6 +1,7 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { archetypes } from "./archetypes";
+import { castArt } from "./castArt";
 import { fixtureFor } from "./tour";
 import { matchShirts, weekOf, type Stop } from "./week";
 import { heroLook } from "./hero";
@@ -14,16 +15,16 @@ export function entry<T>(items: readonly T[], index: number): T {
   return item;
 }
 
-type Look = Pick<Player, "appearance" | "artPosition" | "playerKind">;
-type Signing = readonly [string, R, (string | undefined)?, Look?];
+type Look = Pick<Player, "appearance" | "artRoster" | "artPosition" | "playerKind">;
+type Signing = readonly [string, R, (string | undefined)?, (Look | undefined)?];
 
 const ogre = "Ogre Blocker";
 const kit: Signing = ["Kit Venn", R.HUMAN];
 const pip: Signing = ["Pip", R.GOBLIN];
-const nell: Signing = ["Nell", R.OGRE, ogre];
+const nell: Signing = ["Nell", R.OGRE, ogre, castArt.nell];
 const wick: Signing = ["Wick", R.SKAVEN];
 const rookie: Signing = ["Minn", R.SKAVEN];
-const journeyman: Signing = ["Ash", R.ORC];
+const journeyman: Signing = ["Ash", R.ORC, undefined, castArt.ash];
 
 export function recruit(roster: R, position?: string) {
   const { playerTemplates } = getRosterByRosterName(roster);
