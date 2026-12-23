@@ -112,7 +112,9 @@ class Timeline {
   }
 
   private choice({ t, computer }: Extract<PacingEvent, { kind: "choice" }>): void {
-    if (this.open && computer) this.open.choice = t;
+    if (!computer) return;
+    this.open ??= { request: t, prev: this.last, posts: [] };
+    this.open.choice = t;
   }
 
   private ready(t: number): void {

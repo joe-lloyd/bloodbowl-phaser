@@ -22,4 +22,6 @@ export interface CoachChoice {
 export interface Coach {
   readonly name: string;
   choose(context: CoachContext): Promise<CoachChoice>;
+
+  carryPlan?(from: HeadlessGame): (to: HeadlessGame) => void;
 }

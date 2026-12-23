@@ -383,6 +383,7 @@ interface SearchCoachOptions {
   playouts?: Playouts;
   evaluation?: EvaluationWeights;
   cut?: Cut;
+  getReady?: () => void;
 }
 
 interface TimeBank {
@@ -673,11 +674,20 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
   };
   return {
     name: options.name ?? "search",
+    carryPlan(from) {
+      const plan = structuredClone(plainPlan(search.policy.memory.get(from)));
+      return (to) => {
+        restorePlan(search.policy, to, plan);
+      };
+    },
     async choose(context: CoachContext): Promise<CoachChoice> {
       const { game, point } = context;
       game.keepForks();
       openTurn(search.environment, game);
-      if (point.phase !== GamePhase.PLAY) return search.policy.choose(context);
+      if (point.phase !== GamePhase.PLAY) {
+        options.getReady?.();
+        return search.policy.choose(context);
+      }
       if (point.pending) return answerSearch(context, search);
       if (game.ctx.gameService.getState().activePlayer)
         return search.policy.choose(context);

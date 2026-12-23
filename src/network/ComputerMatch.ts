@@ -201,7 +201,7 @@ class ComputerSession {
   private coachFor(teamId: string) {
     const { coach, pace, seed } = this.options;
     return createComputerCoach({
-      game: this.game, eventBus: this.eventBus, computerTeamId: teamId,
+      game: this.game, eventBus: this.eventBus, computerTeamId: teamId, hostTeamId: this.myTeamId,
       mayAct: () => this.owner(teamId), run: (command) => this.runAs(teamId, command),
       ...(coach !== undefined && { coach }),
       ...(pace !== undefined && { pace }),

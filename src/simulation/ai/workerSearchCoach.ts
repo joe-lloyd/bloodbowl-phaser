@@ -31,6 +31,14 @@ interface WorkerSearchOptions {
   workers?: number;
 }
 
+function workerAt(pool: WorkerPool, slot: number): SearchWorker | null {
+  try {
+    return (pool.workers[slot] ??= pool.create());
+  } catch {
+    return null;
+  }
+}
+
 function ask(
   pool: WorkerPool,
   slot: number,
@@ -38,10 +46,8 @@ function ask(
 ): Promise<(number | null)[]> {
   return new Promise((resolve) => {
     const none = () => request.jobs.map(() => null);
-    let live: SearchWorker;
-    try {
-      live = pool.workers[slot] ??= pool.create();
-    } catch {
+    const live = workerAt(pool, slot);
+    if (!live) {
       resolve(none());
       return;
     }
@@ -149,6 +155,9 @@ export function createWorkerSearchCoach(
     ...createSearchCoach({
       budget: options.budget,
       playouts,
+      getReady: () => {
+        for (const slot of pool.workers.keys()) workerAt(pool, slot);
+      },
       ...(options.weights && { weights: options.weights }),
     }),
     close() {

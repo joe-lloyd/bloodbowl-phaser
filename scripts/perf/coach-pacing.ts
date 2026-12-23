@@ -16,6 +16,7 @@ const { values: flags } = parseArgs({
     seed: { type: "string", default: "1" },
     home: { type: "string", default: "Human Founders" },
     computer: { type: "string", default: "Green Bay Smackers" },
+    difficulty: { type: "string", default: "Hard" },
     out: { type: "string", default: `sim-results/coach-pacing/${new Date().toISOString().replaceAll(":", "-")}` },
   },
 });
@@ -29,7 +30,7 @@ async function startMatch(page: Page): Promise<void> {
   await pickTeam(page, "Home", new RegExp(flags.home));
   await page.getByRole("radio", { name: /Versus computer/ }).click();
   await pickTeam(page, "Computer", new RegExp(flags.computer));
-  await page.getByRole("radio", { name: "Hard", exact: true }).click();
+  await page.getByRole("radio", { name: flags.difficulty, exact: true }).click();
   await page.getByRole("button", { name: /Start Game/ }).click();
   await page.getByRole("button", { name: "ROLL WEATHER" }).click({ timeout: 120_000 });
   await page.getByRole("button", { name: "ON TO THE COIN TOSS" }).click({ timeout: 15_000 });
@@ -96,7 +97,7 @@ async function main(): Promise<void> {
     await startMatch(page);
     await page.evaluate(`import("/scripts/perf/coach-pacing/page.ts")`);
     const rows = decisions(await collect(page));
-    const lines = summaryLines(`${flags.cores} cores, seed ${flags.seed}`, rows);
+    const lines = summaryLines(`${flags.difficulty}, ${flags.cores} cores, seed ${flags.seed}`, rows);
     writeFileSync(path.join(outDir, "summary.md"), `${lines.join("\n")}\n`);
     console.log(`\n${lines.join("\n")}\nWrote ${outDir}`);
   } finally {
