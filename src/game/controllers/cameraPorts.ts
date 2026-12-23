@@ -26,7 +26,7 @@ export interface CameraScene {
   cameras: { main: CameraLens };
   scale: Pick<Phaser.Scale.ScaleManager, "width" | "height"> & Commands<Pick<Phaser.Scale.ScaleManager, "on" | "off">>;
   input: CameraInput;
-  events: Commands<Pick<Phaser.Events.EventEmitter, "on" | "off">>;
+  eachFrame(step: (deltaMs: number) => void): () => void;
   time: {
     delayedCall(delay: number, callback: () => void): { remove(dispatchCallback?: boolean): unknown };
   };

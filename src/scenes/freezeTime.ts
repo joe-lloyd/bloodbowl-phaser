@@ -26,6 +26,12 @@ function mapPausedInput({ cameras, sys, events }: GameScene): void {
   });
 }
 
+function pauseWithKeysHeld({ sys, input }: GameScene): void {
+  const held = (input.keyboard?.keys ?? []).filter((key) => key.isDown);
+  sys.pause();
+  for (const key of held) key.isDown = true;
+}
+
 function pitchClock({ sys, tweens, events }: GameScene): void {
   const canInput = sys.canInput.bind(sys);
   const step = sys.step.bind(sys);
@@ -56,7 +62,7 @@ function slowToStop(scene: GameScene, signal: AbortSignal): Promise<void> {
       signal.removeEventListener("abort", finish);
       if (!signal.aborted && scene.sys.isActive()) {
         setPitchSpeed(0);
-        scene.sys.pause();
+        pauseWithKeysHeld(scene);
       }
       resolve();
     };

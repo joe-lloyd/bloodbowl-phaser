@@ -121,9 +121,13 @@ export function followMatchWithCamera(scene: GameScene): void {
     camera().fitPoints(setupPoints(scene, activeTeam.id), OPENING_MOVE_MS);
   });
   const framePair = (pair: BlockPair) => {
-    if (!onPhone()) return;
+    const squares = squaresOf(scene, [pair.attackerId, pair.defenderId]);
+    if (!onPhone()) {
+      scene.cameraController.keepInView(withPushSquare(squares));
+      return;
+    }
     camera().release();
-    camera().focusSquares(squaresOf(scene, [pair.attackerId, pair.defenderId]));
+    camera().focusSquares(squares);
   };
   subscribe(GameEventNames.UI_BlockDialog, framePair);
   subscribe(GameEventNames.BlockDiceRolled, framePair);
@@ -186,6 +190,12 @@ export function followMatchWithCamera(scene: GameScene): void {
   subscribe(GameEventNames.NetworkCommandRejected, () => {
     nextPlayerChoice = null;
   });
+}
+
+function withPushSquare(pair: Square[]): Square[] {
+  const [attacker, defender] = pair;
+  if (!attacker || !defender) return pair;
+  return [...pair, { x: 2 * defender.x - attacker.x, y: 2 * defender.y - attacker.y }];
 }
 
 function throwAim(scene: GameScene, stepId: string): Square[] | null {
