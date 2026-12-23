@@ -17,7 +17,7 @@ import {
 } from "./board";
 import {
   type BlockOdds,
-  blockOdds,
+  type blockOdds,
   casualtyChance,
   d6,
   fallCasualtyChance,

@@ -290,7 +290,7 @@ function fieldMaps(theirs: FieldPlayer[], everyone: FieldPlayer[]) {
     for (const n of neighbours(o.gridPosition))
       marks.setUint8(key(n), marks.getUint8(key(n)) + 1);
   }
-  const occupant = new Array<FieldPlayer | undefined>(marks.byteLength).fill(undefined);
+  const occupant = Array.from<FieldPlayer | undefined>({ length: marks.byteLength });
   for (const p of everyone) occupant[key(p.gridPosition)] = p;
 
   return { marks, occupant };

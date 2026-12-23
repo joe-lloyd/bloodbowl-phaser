@@ -193,7 +193,7 @@ function taken(
 
 function anySquareOpen(board: Board, matchup: Matchup): boolean {
   const { attacker, defender, blitz } = matchup;
-  const from = matchup.defenderAt ?? defender.gridPosition;
+  const { from } = squaresOf(matchup);
   if (!from) return false;
   const grabber = has(attacker, SkillType.GRAB);
   const sidesteps =
@@ -218,10 +218,15 @@ export function immovable({ attacker, defender, blitz }: Matchup): boolean {
   return has(defender, SkillType.STAND_FIRM) && !juggernaut && !distracted;
 }
 
+const squaresOf = ({
+  attacker,
+  defender,
+  attackerAt: by = attacker.gridPosition,
+  defenderAt: from = defender.gridPosition,
+}: Matchup) => ({ by, from });
+
 function pinnedLanding(board: Board, matchup: Matchup): Pinned | null {
-  const { attacker, defender } = matchup;
-  const from = matchup.defenderAt ?? defender.gridPosition;
-  const by = matchup.attackerAt ?? attacker.gridPosition;
+  const { by, from } = squaresOf(matchup);
   if (!from || !by || immovable(matchup)) return null;
   if (anySquareOpen(board, matchup)) return null;
   let landing: Pinned | null = null;
