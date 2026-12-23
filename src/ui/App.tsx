@@ -2,7 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { MenuShell } from "./components/menu/MenuShell";
 import { PlayHome } from "./components/menu/PlayHome";
 import { mountAudio } from "./sound/SoundManager";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { EventBus } from "../services/EventBus";
 import { useAuth } from "./hooks/useAuth";
 import { AdminRoute } from "./AdminRoute";
@@ -14,6 +14,7 @@ import {
   LazyOnlinePlayPage,
   MatchPage,
 } from "./matchPages";
+import { Deferred, PageNotLoaded } from "./components/common/Deferred";
 import { menuPages, prefetchPages } from "./pageModules";
 import "./styles/fonts.css";
 import "./styles/global.css";
@@ -30,10 +31,10 @@ interface AppProps {
 function Background() {
   const { user } = useAuth();
   return (
-    <Suspense fallback={null}>
+    <Deferred>
       <OfflineArtKeeper />
       {user && <CoachPresence uid={user.uid} />}
-    </Suspense>
+    </Deferred>
   );
 }
 
@@ -47,7 +48,7 @@ export function App({ eventBus }: AppProps) {
         <Route path="/career" element={<MatchPage><CareerPage /></MatchPage>} />
         <Route element={<MenuShell />}>
           <Route path="/" element={<PlayHome />} />
-          <Route path="*" element={<Suspense fallback={null}><MenuPages eventBus={eventBus} /></Suspense>} />
+          <Route path="*" element={<Deferred failed={<PageNotLoaded />}><MenuPages eventBus={eventBus} /></Deferred>} />
         </Route>
         <Route
           path="/online/play/:code"

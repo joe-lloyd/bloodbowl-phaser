@@ -24,7 +24,12 @@ export function useAuth(): UseAuth {
   const { user, confirmLink, resolved } = useSyncExternalStore(onSessionChange, currentSession);
   const onlineAvailable = isFirebaseConfigured();
   useEffect(() => {
-    if (onlineAvailable) void loadAuth().then(({ ensureWatching }) => { ensureWatching(); });
+    if (!onlineAvailable) return;
+    loadAuth().then(({ ensureWatching }) => {
+      ensureWatching();
+    }).catch((error: unknown) => {
+      console.warn("Sign-in did not load", error);
+    });
   }, [onlineAvailable]);
   return { user, ready: !onlineAvailable || resolved, onlineAvailable, confirmLink, signOut };
 }

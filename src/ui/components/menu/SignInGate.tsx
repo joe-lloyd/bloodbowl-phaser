@@ -1,6 +1,7 @@
-import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, type ReactNode, useEffect, useRef, useState } from "react";
 import { type AuthUser } from "../../../firebase/session";
 import { useAuth } from "../../hooks/useAuth";
+import { Deferred } from "../common/Deferred";
 import { SignInCancelled, SignInContext } from "./signIn";
 
 const SignInDialog = lazy(() => import("../common/SignInDialog"));
@@ -51,7 +52,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
     <SignInContext.Provider value={signIn}>
       {children}
       {dialog !== null && !user && (
-        <Suspense fallback={null}>
+        <Deferred>
           <SignInDialog
             key={dialog}
             onSignedIn={settle}
@@ -59,7 +60,7 @@ export function SignInGate({ children }: { children: ReactNode }) {
               settle(null);
             }}
           />
-        </Suspense>
+        </Deferred>
       )}
     </SignInContext.Provider>
   );

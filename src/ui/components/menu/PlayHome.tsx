@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loadCareer } from "../../../boundary/career";
 import { useAuth, type UseAuth } from "../../hooks/useAuth";
@@ -8,10 +8,11 @@ import {
   PageShell,
   Panel,
 } from "../componentWarehouse/HudKit";
+import { Deferred } from "../common/Deferred";
 import { useShell } from "./shellContext";
 import { NewMatchGrid, PitchGrid } from "./PitchGrid";
 import { useSignedInThen } from "./signIn";
-import { loadSaves, useSavedGames } from "./useSavedGames";
+import { loadSaves, type SavedGames, useSavedGames } from "./useSavedGames";
 import "./play.css";
 
 const SavedMatchCard = lazy(() => import("./SavedMatch"));
@@ -94,6 +95,10 @@ function CareerShortcut({ user, ready }: Pick<UseAuth, "user" | "ready">) {
   );
 }
 
+function savedMatchPath(save: NonNullable<SavedGames["match"]>): string {
+  return save !== "reading" && save.againstComputer ? "/play/computer" : "/play";
+}
+
 const SAVED_CARD_SPACE = <div className="mn-saved" aria-hidden="true" />;
 
 export function PlayHome() {
@@ -103,9 +108,9 @@ export function PlayHome() {
   const { match: save, deathbowl: deathbowlSaved } = useSavedGames();
 
   const invites = user && (
-    <Suspense fallback={null}>
+    <Deferred>
       <InviteInbox uid={user.uid} className="mn-inbox" />
-    </Suspense>
+    </Deferred>
   );
 
   const resume = async () => {
@@ -127,9 +132,9 @@ export function PlayHome() {
         />
       )}
       {save && (
-        <Suspense fallback={SAVED_CARD_SPACE}>
+        <Deferred loading={SAVED_CARD_SPACE} failed={<ResumeStrip label="Saved match" to={savedMatchPath(save)} />}>
           {save === "reading" ? SAVED_CARD_SPACE : <SavedMatchCard save={save} onResume={() => void resume()} />}
-        </Suspense>
+        </Deferred>
       )}
       {deathbowlSaved && (
         <ResumeStrip label="Saved Deathbowl match" to="/deathbowl/play" />

@@ -1,4 +1,5 @@
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode } from "react";
+import { Deferred, PageNotLoaded } from "./components/common/Deferred";
 import { useMatchFullscreen } from "./components/hud/fullscreen";
 import { matchPageModules as load } from "./pageModules";
 
@@ -21,8 +22,8 @@ export const LazyKickoffPlaygroundPage = lazy(() =>
 export function MatchPage({ children }: { children: ReactNode }) {
   useMatchFullscreen();
   return (
-    <Suspense fallback={<div className="fixed inset-0 bg-black" />}>
+    <Deferred loading={<div className="fixed inset-0 bg-black" />} failed={<PageNotLoaded />}>
       {children}
-    </Suspense>
+    </Deferred>
   );
 }

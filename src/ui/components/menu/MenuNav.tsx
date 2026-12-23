@@ -1,5 +1,6 @@
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { Deferred } from "../common/Deferred";
 import { type MenuSection, sectionHome, sectionLabel } from "./menuSections";
 
 const InviteBadge = lazy(() => import("./CoachMenu").then((menu) => ({ default: menu.InviteBadge })));
@@ -37,7 +38,7 @@ export function MenuNav({
       <NavItem
         {...nav}
         section="play"
-        extra={uid && <Suspense fallback={null}><InviteBadge uid={uid} /></Suspense>}
+        extra={uid && <Deferred><InviteBadge uid={uid} /></Deferred>}
       />
       <NavItem {...nav} section="teams" />
       <NavItem {...nav} section="competitions" />
