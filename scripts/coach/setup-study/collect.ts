@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
@@ -21,6 +21,7 @@ const [out = "", from = "0", count = "1", type = "sevens"] =
   process.argv.slice(2);
 const file = path.resolve(out);
 mkdirSync(path.dirname(file), { recursive: true });
+writeFileSync(file, "");
 const SEEDS = 83_000_000;
 const gameType = readGameType(type);
 const { venues } = gameTypeRules(gameType);

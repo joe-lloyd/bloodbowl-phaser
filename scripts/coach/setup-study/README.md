@@ -5,7 +5,8 @@ players are shuffled between a formation's squares and up to four of them move
 to another legal square. It records who stood where and what each drive scored.
 `fit.py` fits every trait and position at once, `ideas.py` tests each setup idea
 on its own, and `rules.py` fits a short list of rules together. `show.ts` draws
-the setups the computer would use.
+every formation with a team's players assigned and moved. The computer picks only
+from the short lists in `src/simulation/ai/setupChoice.ts`.
 
 ```sh
 foreman run sim --bring sim-results/setups -- scripts/coach/setup-study/collect.sh 4500 0 sevens sevens sevens sevens
