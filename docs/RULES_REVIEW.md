@@ -84,6 +84,12 @@ Ball bugs surfaced.
 | Throw Team-mate | A Prone or Stunned team-mate may be thrown. A player thrown while Prone, Stunned or Distracted fails the landing with no roll (p.82). A crash landing still knocks the occupant down. |
 | Throw Team-mate | A thrown player whose Scatter or Swoop flight leaves the pitch is hurt by the crowd, and that is a Turnover. A held ball is thrown in from the last square on the pitch (p.81). Before, the flight stopped at the edge of the pitch. On a walled sideline the flight hits the wall instead. |
 
+### Fifth pass, 23 December 2026
+
+| Area | Fix |
+| --- | --- |
+| Blocking | A forced follow-up (Frenzy, Taunt, a forced follow-up after a push into the crowd) comes before any other dice, as an optional one does (p.63). A ball that Bounces back into the square the target left is then a Catch by the blocker, and a failed Catch is not a Turnover (p.35, p.62). Before, the ball Bounced first and the blocker was moved onto it, which rolled a pick-up and ended the turn on a failure. |
+
 ## Still open
 
 ### Sevens rules from Spike! 22
@@ -135,8 +141,8 @@ Journeymen and firing now follow it. Still open there:
   errata later moved the line: a pass fumbles below 1 after modifiers, or on
   a natural 1. See [the November errata](ROSTER_UPDATES_2026.md#november-2026-errata-9-december-2026).
 - "Following up onto the ball skipped the +1 pick-up modifier." This was
-  claimed in [pull request #41](https://github.com/joe-lloyd/bloodbowl-phaser/pull/41). There is no +1, so that old path was right. The
-  follow-up now shares the corrected pick-up path with every move.
+  claimed in [pull request #41](https://github.com/joe-lloyd/bloodbowl-phaser/pull/41). There is no +1, so that old path was right. A
+  follow-up no longer rolls a pick-up at all: see the fifth pass above.
 
 ## Sevens numbers that could not be checked
 
