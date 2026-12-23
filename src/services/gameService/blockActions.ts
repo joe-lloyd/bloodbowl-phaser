@@ -1,11 +1,10 @@
 import { type IGameService } from "../interfaces/IGameService";
 import { outsideTarget } from "@/game/rules/turnSpend";
 import { kickoffTurnOf } from "@/game/kickoff/kickRecord";
-import { type BallId, ballAt, placeBall } from "@/game/rules/balls";
+import { ballAt, placeBall } from "@/game/rules/balls";
 import { GameEventNames } from "@/types/events";
 import { type Player, PlayerStatus } from "@/types/Player";
 import { BounceOperation } from "@/game/operations/BounceOperation";
-import { PickupOperation } from "@/game/operations/PickupOperation";
 import { ArmourOperation } from "@/game/operations/ArmourOperation";
 import { CrowdInjuryOperation } from "@/game/operations/CrowdInjuryOperation";
 import {
@@ -195,7 +194,6 @@ export async function followUpPush(
 
   const ball = ballAt(state, from);
   const carriedBall = ball !== undefined;
-  const lying = ballAt(state, targetSquare);
   if (carriedBall) {
     placeBall(state, ball, targetSquare);
     eventBus.emit(GameEventNames.BallPlaced, { ...targetSquare });
@@ -211,26 +209,8 @@ export async function followUpPush(
 
   if (fallThroughFollowUp(parts, { attacker, targetSquare, carriedBall }))
     return;
-  if (!(await meetLooseBall(parts, attackerId, { lying, carriedBall, targetSquare })))
-    return;
 
   parts.game.checkForTouchdown(attackerId);
-}
-
-async function meetLooseBall(
-  parts: GameParts,
-  attackerId: string,
-  { lying, carriedBall, targetSquare }: { lying: BallId | undefined; carriedBall: boolean; targetSquare: { x: number; y: number } }
-): Promise<boolean> {
-  if (lying === undefined) return true;
-  const context = parts.game.getFlowContext();
-  if (carriedBall) {
-    await context.flowManager.runToRest(new BounceOperation(targetSquare, { ball: lying, bounces: 1 }));
-    return true;
-  }
-  const pickup = new PickupOperation(attackerId);
-  await pickup.execute(context);
-  return pickup.success;
 }
 
 function blockDeclarationRefuses(

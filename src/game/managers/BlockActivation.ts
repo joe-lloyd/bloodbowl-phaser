@@ -17,6 +17,7 @@ import {
 } from "./BlockOperations";
 import { BlockRerolls } from "./BlockRerolls";
 import { isStandableSquare } from "../rules/pitchSquares";
+import type { FollowUpStep } from "./pushChain";
 
 interface CrowdSurfer {
   attackerId: string;
@@ -325,31 +326,28 @@ export abstract class BlockActivation extends BlockRerolls {
     await this.startBlock(attackerId, defenderId);
   }
 
-  private crowdSurfStep({ attackerId, forceFollowUp }: CrowdSurfer): "continue" | "forced" | "prompt" {
+  protected crowdSurfStep({ attackerId, forceFollowUp }: CrowdSurfer): FollowUpStep {
     const attacker = this.getPlayerById(attackerId);
-    if (this.multipleBlockState?.attackerId === attackerId) return "continue";
-    return forceFollowUp || (attacker && this.isBallAndChain(attacker)) ? "forced" : "prompt";
-  }
-
-  protected promptsCrowdSurfFollowUp(chain: CrowdSurfer): boolean {
-    return this.crowdSurfStep(chain) === "prompt";
+    if (this.multipleBlockState?.attackerId === attackerId) return "none";
+    return forceFollowUp || (attacker && this.isBallAndChain(attacker)) ? "forced" : "asked";
   }
 
   protected followUpCrowdSurf(
     surfer: CrowdSurfer,
-    vacated: { x: number; y: number }
+    vacated: { x: number; y: number },
+    settle: () => void
   ): void {
     const { attackerId } = surfer;
     const flowManager = this.callbacks.getFlowManager?.();
     switch (this.crowdSurfStep(surfer)) {
-      case "continue":
+      case "none":
         this.queueMultipleBlockContinuation(attackerId);
         return;
       case "forced":
-        flowManager?.add(new ForcedFollowUpOperation(attackerId, vacated));
+        flowManager?.add(new ForcedFollowUpOperation(attackerId, vacated, settle));
         flowManager?.add(new FinishBlockOperation(attackerId));
         return;
-      case "prompt":
+      case "asked":
         flowManager?.add(new CrowdSurfFollowUpOperation(attackerId, vacated));
     }
   }
@@ -362,7 +360,7 @@ export abstract class BlockActivation extends BlockRerolls {
       preventFollowUp?: boolean;
     },
     first: { playerId: string; from: { x: number; y: number } },
-    targetStanding: boolean
+    { targetStanding, settle }: { targetStanding: boolean; settle: () => void }
   ): void {
     const { attackerId } = chain;
     const flowManager = this.callbacks.getFlowManager?.();
@@ -373,14 +371,13 @@ export abstract class BlockActivation extends BlockRerolls {
           this,
           attackerId,
           first.playerId,
-          first.from,
+          { square: first.from, settle },
           targetStanding
         )
       );
     } else if (chain.forceFollowUp) {
       flowManager?.add(
-        new ForcedFollowUpOperation(attackerId, first.from),
-        true
+        new ForcedFollowUpOperation(attackerId, first.from, settle)
       );
       flowManager?.add(new FinishBlockOperation(attackerId));
     } else if (chain.preventFollowUp) {
