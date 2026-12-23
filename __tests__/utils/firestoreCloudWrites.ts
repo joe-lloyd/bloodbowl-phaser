@@ -1,11 +1,6 @@
 import { vi } from "vitest";
 
-export interface CloudWrite {
-  snapshot: unknown;
-  resume: unknown;
-}
-
-export const cloud: { writes: CloudWrite[] } = { writes: [] };
+export const cloud: { writes: unknown[] } = { writes: [] };
 
 export function stubFirebaseEnv(): void {
   vi.stubEnv("VITE_FIREBASE_API_KEY", "test-api-key");
@@ -14,7 +9,7 @@ export function stubFirebaseEnv(): void {
   vi.stubEnv("VITE_FIREBASE_APP_ID", "1:1:web:1");
 }
 
-export function recordingFirestore(writes: CloudWrite[]) {
+export function recordingFirestore(writes: unknown[]) {
   return {
     doc: (_db: unknown, _path: string, id: string) => id,
     serverTimestamp: () => "server-time",
@@ -22,12 +17,12 @@ export function recordingFirestore(writes: CloudWrite[]) {
       _db: unknown,
       work: (transaction: {
         get: (ref: string) => Promise<{ data: () => object }>;
-        update: (ref: string, data: CloudWrite) => void;
+        set: (ref: string, data: unknown) => void;
       }) => Promise<void>
     ) =>
       work({
         get: () => Promise.resolve({ data: () => ({}) }),
-        update: (_ref, data) => {
+        set: (_ref, data) => {
           writes.push(data);
         },
       }),

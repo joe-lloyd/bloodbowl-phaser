@@ -55,6 +55,7 @@ async function pair(seed: number) {
       myTeamId: side === "host" ? game.ctx.teams[0].id : game.ctx.teams[1].id,
       peerTeamId: side === "host" ? game.ctx.teams[1].id : game.ctx.teams[0].id,
       hostTeamId: game.ctx.teams[0].id,
+      confirmAfterMs: 0,
       onResynced: () => resyncs[side]++,
     });
   return {

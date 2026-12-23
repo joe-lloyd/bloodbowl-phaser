@@ -1,4 +1,4 @@
-import { firebaseDocument } from "../boundary/firebaseJson";
+import { isPacked, pack, unpack } from "../boundary/packed";
 import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
 import { subscribeToAuth } from "./auth";
 import { getDb, getFirebaseAuth } from "./config";
@@ -19,23 +19,28 @@ import {
 
 const CONFLICT_KEY_PREFIX = "bloodbowl_local_match_conflict_";
 
-function savedMatchDoc(uid: string) {
-  return doc(getDb(), "users", uid, "saved-matches", "local");
+const PACKED_COPY = "match";
+const COPIES = [PACKED_COPY, "local"] as const;
+
+function savedMatchDoc(uid: string, copy: (typeof COPIES)[number]) {
+  return doc(getDb(), "users", uid, "saved-matches", copy);
 }
 
-function toPlainDoc(save: MatchSave): Record<string, unknown> {
-  return firebaseDocument(save);
-}
-
-async function fetchCloudMatchSave(uid: string): Promise<MatchSave | null> {
-  const snapshot = await getDoc(savedMatchDoc(uid));
-  if (!snapshot.exists()) return null;
+function readCopy(stored: unknown): MatchSave | null {
   try {
-    return deserializeMatchSave(snapshot.data());
+    return deserializeMatchSave(isPacked(stored) ? unpack(stored) : stored);
   } catch (error) {
     console.warn("Ignoring unreadable cloud match save:", error);
     return null;
   }
+}
+
+async function fetchCloudMatchSave(uid: string): Promise<MatchSave | null> {
+  const copies = await Promise.all(
+    COPIES.map((copy) => getDoc(savedMatchDoc(uid, copy)))
+  );
+  const saves = copies.flatMap((copy) => (copy.exists() ? (readCopy(copy.data()) ?? []) : []));
+  return saves.sort((a, b) => b.savedAt - a.savedAt)[0] ?? null;
 }
 
 const RECOVERABLE_PERMISSION_ERROR_CODES = new Set([
@@ -89,11 +94,11 @@ async function writeCloudMatchSave(
   uid: string,
   save: MatchSave
 ): Promise<void> {
-  await setDoc(savedMatchDoc(uid), toPlainDoc(save));
+  await setDoc(savedMatchDoc(uid, PACKED_COPY), { savedAt: save.savedAt, ...pack(save) });
 }
 
 async function clearCloudMatchSave(uid: string): Promise<void> {
-  await deleteDoc(savedMatchDoc(uid));
+  await Promise.all(COPIES.map((copy) => deleteDoc(savedMatchDoc(uid, copy))));
 }
 
 const CLOUD_SAVE_INTERVAL_MS = 20_000;

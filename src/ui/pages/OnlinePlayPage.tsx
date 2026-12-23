@@ -4,19 +4,18 @@ import { EventBus } from "../../services/EventBus";
 import { GamePage } from "./GamePage";
 import { useAuth } from "../hooks/useAuth";
 import {
-  fetchLobby,
   seedFor,
-  subscribeMatchLobby,
   requestEndMatch,
   cancelEndMatch,
   finishMatch,
   clearActiveMatchCode,
-  heartbeat,
   describeConnection,
   playHold,
   type LobbyDoc,
   type OwnLink,
 } from "../../firebase/lobby";
+import { markPresent, watchMatch } from "../../firebase/matchPresence";
+import { fetchMatch } from "../../firebase/matchSaves";
 import {
   createOnlineMatch,
   setActiveOnlineMatch,
@@ -47,6 +46,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
   const matchRef = useRef<OnlineMatch | null>(null);
   const [match, setMatch] = useState<OnlineMatch | null>(null);
   const [lobby, setLobby] = useState<LobbyDoc | null>(null);
+  const [resumed, setResumed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const leftRef = useRef(false);
 
@@ -66,12 +66,12 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
 
     void (async () => {
       try {
-        const loaded = await fetchLobby(code);
+        const loaded = await fetchMatch(code);
         if (!loaded) throw new Error("Match not found.");
         if (loaded.status !== "active")
           throw new Error("This match has not started (or is over).");
         if (cancelled) return;
-        setLobby(loaded);
+        setLobby((current) => current ?? loaded);
         rememberFixturePartner(loaded, user.uid);
 
         const seed = await seedFor(loaded);
@@ -88,6 +88,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         matchRef.current = created;
         setActiveOnlineMatch(created);
         setMatch(created);
+        setResumed(!!loaded.snapshot);
       } catch (error_) {
         if (!cancelled) setError(error_ instanceof Error ? error_.message : String(error_));
       }
@@ -107,23 +108,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
   });
   useEffect(() => {
     if (!code || !user) return;
-    return subscribeMatchLobby({ code,uid: user.uid,onLobby: setLobby,onLink: setLink });
-  }, [code, user]);
-
-  const [ackedSeen, setAckedSeen] = useState(0);
-  useEffect(() => {
-    if (!code || !user) return;
-    const beat = () =>
-      void heartbeat(code, user.uid)
-        .then((at) => {
-          setAckedSeen((seen) => Math.max(seen, at));
-        })
-        .catch(() => {});
-    beat();
-    const id = setInterval(beat, 6000);
-    return () => {
-      clearInterval(id);
-    };
+    return watchMatch({ code, uid: user.uid, onLobby: setLobby, onLink: setLink });
   }, [code, user]);
 
   useEffect(() => {
@@ -170,7 +155,6 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
     lobby,
     user.uid,
     link,
-    ackedSeen,
     now
   );
 
@@ -206,12 +190,9 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
           ),
 
         onReconnect: () => {
-          void heartbeat(code, user.uid).catch(
+          void markPresent(code, user.uid).catch(
             reportMenuActionFailed("reconnecting")
           );
-          void fetchLobby(code)
-            .then((refreshed) => refreshed && setLobby(refreshed))
-            .catch(reportMenuActionFailed("reconnecting"));
         },
       }
     : undefined;
@@ -225,7 +206,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         progressionEnabled={lobby?.settings.progressionEnabled ?? false}
         competitionContext={lobby?.competitionContext}
         onlineMenu={onlineMenu}
-        resumed={!!lobby?.snapshot}
+        resumed={resumed}
       />
       <MatchBanner
         match={match}
@@ -288,7 +269,6 @@ function opponentPresence(
   lobby: LobbyDoc | null,
   uid: string,
   link: OwnLink,
-  ackedSeen: number,
   now: number
 ) {
   const opponentUid = lobby
@@ -299,11 +279,9 @@ function opponentPresence(
   if (!lobby || !opponentUid)
     return { connection: "online" as const, hold: null };
 
-  const ownSeen = Math.max(link.confirmedSeen ?? 0, ackedSeen) || null;
   return {
     connection: describeConnection({ lobby,opponentUid,link: link.state,now }),
-    hold: playHold({ lobby: lobby, opponentUid: opponentUid, link: { ...link, confirmedSeen: ownSeen }, now: now }
-    ),
+    hold: playHold({ lobby, opponentUid, link, now }),
   };
 }
 

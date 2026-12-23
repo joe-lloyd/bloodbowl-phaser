@@ -2,6 +2,7 @@ import { parseEnvelope, parseMessageTimestamp, serializableEnvelope } from "../b
 import {
   addDoc,
   collection,
+  type CollectionReference,
   type DocumentChange,
   getDocs,
   limit,
@@ -12,8 +13,14 @@ import {
   where,
 } from "firebase/firestore";
 import { getDb } from "../firebase/config";
-import { type Envelope } from "./envelope";
+import { type Envelope, PROTOCOL_VERSION } from "./envelope";
 import { type Transport } from "./transport";
+
+const SHARED_LOG = "messages";
+
+const everything = () => true;
+const olderHello = (envelope: Envelope): boolean =>
+  envelope.kind === "hello" && envelope.payload.protocolVersion !== PROTOCOL_VERSION;
 
 function traceNet(direction: "send" | "recv", envelope: Envelope): void {
   try {
@@ -28,46 +35,55 @@ function traceNet(direction: "send" | "recv", envelope: Envelope): void {
 
 export class FirestoreTransport implements Transport {
   private readonly handlers = new Set<(envelope: Envelope) => void>();
-  private stopListening: (() => void) | undefined;
+  private readonly stops: (() => void)[] = [];
   private closed = false;
 
   private readonly live: Promise<void>;
 
-  private readonly matchCode: string;
-  private readonly selfId: string;
-  constructor(
-    matchCode: string,
-
-    selfId: string
-  ) {
-    this.matchCode = matchCode;
-    this.selfId = selfId;
+  private readonly route: { code: string; selfId: string; peerId: string };
+  constructor(route: { code: string; selfId: string; peerId: string }) {
+    this.route = route;
     this.live = this.listen();
   }
 
+  private outboxOf(uid: string) {
+    return collection(getDb(), "games", this.route.code, "outbox", uid, "messages");
+  }
+
+  private sharedLog() {
+    return collection(getDb(), "games", this.route.code, SHARED_LOG);
+  }
+
   private async listen(): Promise<void> {
-    const messages = collection(getDb(), "games", this.matchCode, "messages");
+    await Promise.all([
+      this.follow(this.outboxOf(this.route.peerId), everything),
+      this.follow(this.sharedLog(), olderHello),
+    ]);
+  }
+
+  private async follow(messages: CollectionReference, wanted: (envelope: Envelope) => boolean): Promise<void> {
     const newest = await getDocs(
       query(messages, orderBy("at", "desc"), limit(1))
     );
     if (this.closed) return;
     const at: unknown = newest.docs[0]?.get("at");
     const since = parseMessageTimestamp(at);
-    this.stopListening = onSnapshot(
+    const stop = onSnapshot(
       since
         ? query(messages, where("at", ">", since), orderBy("at", "asc"))
         : query(messages, orderBy("at", "asc")),
       (snapshot) => {
-        this.deliver(snapshot.docChanges());
+        this.deliver(snapshot.docChanges(), wanted);
       }
     );
+    this.stops.push(stop);
   }
 
-  private deliver(changes: DocumentChange[]): void {
+  private deliver(changes: DocumentChange[], wanted: (envelope: Envelope) => boolean): void {
     for (const change of changes) {
       if (change.type !== "added") continue;
       const envelope = parseEnvelope(change.doc.data());
-      if (envelope.from === this.selfId) continue;
+      if (envelope.from !== this.route.peerId || !wanted(envelope)) continue;
       traceNet("recv", envelope);
       this.handlers.forEach((handler) => {
         handler(envelope);
@@ -78,11 +94,9 @@ export class FirestoreTransport implements Transport {
   async send(envelope: Envelope): Promise<void> {
     await this.live;
     traceNet("send", envelope);
-    await addDoc(
-      collection(getDb(), "games", this.matchCode, "messages"),
-
-      { ...serializableEnvelope(envelope), at: serverTimestamp() }
-    );
+    const message = { ...serializableEnvelope(envelope), at: serverTimestamp() };
+    await addDoc(this.outboxOf(this.route.selfId), message);
+    if (envelope.kind === "hello") await addDoc(this.sharedLog(), message);
   }
 
   subscribe(handler: (envelope: Envelope) => void): () => void {
@@ -92,7 +106,7 @@ export class FirestoreTransport implements Transport {
 
   close(): void {
     this.closed = true;
-    this.stopListening?.();
+    for (const stop of this.stops) stop();
     this.handlers.clear();
   }
 }

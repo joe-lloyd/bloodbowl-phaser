@@ -527,14 +527,27 @@ service cloud.firestore {
         : resource.data.hostUid;
     }
 
+    // During a match each coach stamps their own presence document. Older apps
+    // stamped the lobby itself, so both are read here.
+    function lastPresence(code, uid) {
+      let presence = /databases/$(database)/documents/games/$(code)/presence/$(uid);
+      return exists(presence) ? get(presence).data.lastSeen : null;
+    }
+
+    function quietSince(lastSeen) {
+      return lastSeen == null || request.time.toMillis() - lastSeen > 20000;
+    }
+
     // A coach ends a match alone only once the other has gone. The app offers
     // it after 30 s by the coach's own clock; 20 s here allows for that clock
     // differing from the server's. No stamp yet reads as present, as it does
     // in the app.
-    function otherCoachQuiet() {
-      let lastSeen = resource.data.players[otherCoach()].get('lastSeen', null);
-      return lastSeen != null
-        && request.time.toMillis() - lastSeen > 20000;
+    function otherCoachQuiet(code) {
+      let inLobby = resource.data.players[otherCoach()].get('lastSeen', null);
+      let inMatch = lastPresence(code, otherCoach());
+      return (inLobby != null || inMatch != null)
+        && quietSince(inLobby)
+        && quietSince(inMatch);
     }
 
     // A far-future stamp would keep a coach looking present after they left.
@@ -548,7 +561,7 @@ service cloud.firestore {
         .hasAll([resource.data.hostUid, resource.data.guestUid]);
     }
 
-    function statusChangeAllowed() {
+    function statusChangeAllowed(code) {
       let next = request.resource.data.status;
       return next == resource.data.status
         || (next == 'active'
@@ -561,7 +574,7 @@ service cloud.firestore {
           && resource.data.get('endRequestBy', null) == otherCoach())
         || (resource.data.status == 'active'
           && next == 'abandoned'
-          && otherCoachQuiet());
+          && otherCoachQuiet(code));
     }
 
     function bothCoachesCommitted() {
@@ -614,14 +627,14 @@ service cloud.firestore {
     // may write are the ones the running game keeps up to date; both engines
     // check each other's state, so a false snapshot or clock is a nuisance
     // between two coaches, not a way into anyone else's data.
-    function memberUpdateAllowed() {
+    function memberUpdateAllowed(code) {
       return changed().hasOnly(['players', 'settings', 'status', 'timer',
                                 'seedCommits', 'seedReveals', 'snapshot',
                                 'resume', 'snapshotAt', 'coinFlip',
                                 'endRequestBy', 'listed'])
         && ownPlayerEntryOnly()
         && (!changed().hasAny(['listed']) || listingAllowed())
-        && statusChangeAllowed()
+        && statusChangeAllowed(code)
         && seedWriteAllowed()
         && (!changed().hasAny(['coinFlip']) || coinFlipWriteAllowed())
         && (!changed().hasAny(['timer']) || timerWriteAllowed())
@@ -685,6 +698,11 @@ service cloud.firestore {
           - resource.data.players[resource.data.hostUid].get('lastSeen', 0) > 300000;
     }
 
+    function playsIn(code) {
+      let seats = get(/databases/$(database)/documents/games/$(code)).data;
+      return request.auth.uid in [seats.hostUid, seats.guestUid];
+    }
+
     // Game/lobby docs. A code is the way in: fetching one by its code is
     // allowed, and only lobbies their host opened to everyone can be listed.
     // Writes are members-only, apart from claiming the empty guest seat.
@@ -708,7 +726,7 @@ service cloud.firestore {
       allow update: if request.auth != null
         && (((request.auth.uid == resource.data.hostUid
               || request.auth.uid == resource.data.guestUid)
-            && memberUpdateAllowed())
+            && memberUpdateAllowed(code))
           || claimsGuestSeat()
           || vacatesGuestSeat()
           || unlistsAbandonedLobby());
@@ -716,6 +734,36 @@ service cloud.firestore {
         && request.auth.uid == resource.data.hostUid
         && resource.data.status != 'active';
 
+      // When a coach was last at this match. Their own stamp only, and it holds
+      // nothing else, so no membership check is worth the extra read.
+      match /presence/{uid} {
+        allow get: if request.auth != null;
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['lastSeen'])
+          && request.resource.data.lastSeen is int
+          && request.resource.data.lastSeen <= request.time.toMillis() + 300000;
+      }
+
+      // The one resumable save of a match. Either coach may write it, as either
+      // may finish the turn it follows.
+      match /saves/latest {
+        allow get, create, update: if request.auth != null && playsIn(code);
+      }
+
+      // Each coach writes to their own outbox and reads only the other's, so
+      // nobody downloads their own messages again.
+      match /outbox/{uid}/messages/{messageId} {
+        allow read: if request.auth != null && playsIn(code);
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.from == uid
+          && playsIn(code);
+        allow update, delete: if false;
+      }
+
+      // Where apps before 23 December 2026 sent their messages. A newer app
+      // says hello here too, so an older one tells its coach to update.
       match /messages/{messageId} {
         allow read: if request.auth != null
           && (request.auth.uid == get(/databases/$(database)/documents/games/$(code)).data.hostUid

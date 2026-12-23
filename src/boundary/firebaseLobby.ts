@@ -6,6 +6,12 @@ export function readLobby(value: unknown) {
   return lobbyDocSchema.parse(value);
 }
 
+const presenceSchema = z.object({ lastSeen: z.number() });
+
+export function readPresence(value: unknown): number | undefined {
+  return presenceSchema.safeParse(value).data?.lastSeen;
+}
+
 const seatsSchema = z.object({
   status: lobbyStatusSchema,
   hostUid: z.string(),
@@ -14,23 +20,4 @@ const seatsSchema = z.object({
 
 export function readLobbySeats(value: unknown) {
   return seatsSchema.safeParse(value).data;
-}
-
-const replaySchema = z.array(z.unknown());
-
-const appliedCountSchema = z
-  .object({
-    resume: z
-      .object({
-        applied: z.number(),
-        replay: replaySchema.exactOptional(),
-      })
-      .nullable()
-      .exactOptional(),
-  })
-  .optional();
-
-export function readAppliedCommandCount(value: unknown): number | undefined {
-  const resume = appliedCountSchema.parse(value)?.resume;
-  return resume ? resume.applied + (resume.replay?.length ?? 0) : undefined;
 }

@@ -36,6 +36,8 @@ import {
   refusalOnceQuiet,
 } from "./OwnershipGate";
 
+const CONFIRM_AFTER_MS = 2000;
+
 export interface LockstepSessionOptions {
   transport: Transport;
   game: HeadlessGame;
@@ -46,6 +48,7 @@ export interface LockstepSessionOptions {
   hostTeamId: string;
 
   appliedCommands?: number;
+  confirmAfterMs?: number;
   onHello?: (payload: HelloPayload, from: string) => void;
   onChat?: (payload: ChatPayload, from: string) => void;
   onSelection?: (payload: SelectionPayload, from: string) => void;
@@ -92,6 +95,8 @@ export class LockstepSession {
   private awaitingResync = false;
 
   private awaitingCatchUp = false;
+
+  private confirming: ReturnType<typeof setTimeout> | undefined;
 
   private log: { before: string; command: HeadlessCommand }[] = [];
   private logFrom: number;
@@ -144,12 +149,22 @@ export class LockstepSession {
       this.options.onApplied?.(command, true);
 
       await whenEngineQuiet();
-      void this.send({
-        kind: "settled",
-        payload: { applied: this.applied, checksum: stateChecksum(game) },
-      });
+      this.confirmIfQuiet();
       return response;
     });
+  }
+
+  private confirmIfQuiet(): void {
+    clearTimeout(this.confirming);
+    this.confirming = setTimeout(() => {
+      void this.enqueue(async () => {
+        await whenEngineQuiet();
+        await this.send({
+          kind: "settled",
+          payload: { applied: this.applied, checksum: stateChecksum(this.options.game) },
+        });
+      });
+    }, this.options.confirmAfterMs ?? CONFIRM_AFTER_MS);
   }
 
   sendHello(): Promise<void> {
@@ -210,6 +225,7 @@ export class LockstepSession {
   }
 
   close(): void {
+    clearTimeout(this.confirming);
     this.unsubscribe();
   }
 
@@ -459,6 +475,7 @@ export class LockstepSession {
   }
 
   private aboutToRun(): string {
+    clearTimeout(this.confirming);
     const { game } = this.options;
     if (game.isAtRest()) this.atRest = structuredClone(this.captureState());
     return stateChecksum(game);
