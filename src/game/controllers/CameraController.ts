@@ -1,4 +1,4 @@
-import type { CameraScene, CameraLens, CameraPitch, CameraBus } from "./cameraPorts";
+import type { CameraScene, CameraLens, CameraPitch, CameraBus, HeldKey } from "./cameraPorts";
 import Phaser from "phaser";
 import { GameEventNames } from "../../types/events";
 import { prefersReducedMotion as reducedMotion } from "../presentation/motion";
@@ -17,6 +17,8 @@ interface Point {
 }
 
 type FocusPoints = [Point, ...Point[]];
+
+const pressed = (keys: HeldKey[]) => (keys.some((key) => key.isDown) ? 1 : 0);
 
 const along = ({ anchor,low,high,half }: { anchor: number; low: number; high: number; half: number; }) =>
   high - low <= 2 * half
@@ -575,7 +577,6 @@ export class CameraController {
       if (!holds(area, middleOf(view.area))) this.followInClearArea(area);
       return;
     }
-    if (this.camera.zoomEffect.isRunning) return;
     const onlyBottomRose = !narrowed({ ...view.area, bottom: area.bottom }, area);
     this.nudge(view, {
       required: onlyBottomRose ? view.action : view.points,
@@ -736,14 +737,15 @@ export class CameraController {
     if (!keyboard) return;
     const { KeyCodes } = Phaser.Input.Keyboard;
 
-    const held = (...codes: number[]) =>
-      codes.map((code) => keyboard.addKey(code, false));
+    const codes: number[] = [];
+    const held = (...bound: number[]) => {
+      codes.push(...bound);
+      return bound.map((code) => keyboard.addKey(code, false));
+    };
     const left = held(KeyCodes.A, KeyCodes.LEFT);
     const right = held(KeyCodes.D, KeyCodes.RIGHT);
     const up = held(KeyCodes.W, KeyCodes.UP);
     const down = held(KeyCodes.S, KeyCodes.DOWN);
-    const pressed = (keys: Phaser.Input.Keyboard.Key[]) =>
-      keys.some((key) => key.isDown) ? 1 : 0;
     const pan = (delta: number) => {
       const x = pressed(right) - pressed(left);
       const y = pressed(down) - pressed(up);
@@ -755,8 +757,7 @@ export class CameraController {
     const stop = this.scene.eachFrame(pan);
     this.unsubscribers.push(() => {
       stop();
-      for (const key of [...left, ...right, ...up, ...down])
-        keyboard.removeKey(key, true);
+      for (const code of codes) keyboard.removeKey(code, true);
     });
   }
 
