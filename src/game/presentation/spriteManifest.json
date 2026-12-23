@@ -29958,8 +29958,8 @@
   },
   "elementalair_incarnate": {
    "anchor": [
-    192,
-    240
+    256,
+    320
    ],
    "animations": {
     "block": 16,
@@ -29969,7 +29969,7 @@
     "pass": 18,
     "run": 20
    },
-   "frame": 384,
+   "frame": 512,
    "layered": {
     "bodies": {
      "m": [

@@ -20,14 +20,16 @@ it("never shares a player's art between two Elemental rosters", () => {
   expect(new Set(shown).size).toBe(15);
 });
 
-it.each(["elementalearth", "elementalfire"].flatMap((squad) => PLAYERS.map((player) => `${squad}_${player}`)))(
-  "draws %s with his one body, holds the ball and lies on his square",
-  (model) => {
-    const { body } = resolveLook(fixtureValue(layeredArt(model)), { body: "m" });
-    expect(body).toBe("x");
-    expect(fixtureValue(ballGrip(model, "pass/se/8", body)).y).toBeLessThan(0);
-    const down = groundShift(`${model}/${body}`, "fall/se/15");
-    expect(Math.hypot(down.x, down.y)).toBeGreaterThan(5);
-    expect(groundShift(`${model}/${body}`, "idle/se/0")).toEqual({ x: 0, y: 0 });
-  },
-);
+const BUILDS = [
+  ...["elementalearth", "elementalfire"].flatMap((squad) => PLAYERS.map((player) => ({ model: `${squad}_${player}`, build: "x" }))),
+  ...["earth", "water", "fire", "incarnate"].map((player) => ({ model: `elementalair_${player}`, build: "m" })),
+];
+
+it.each(BUILDS)("draws $model with his one body, holds the ball and lies on his square", ({ model, build }) => {
+  const { body } = resolveLook(fixtureValue(layeredArt(model)), { body: "m" });
+  expect(body).toBe(build);
+  expect(fixtureValue(ballGrip(model, "pass/se/8", body)).y).toBeLessThan(0);
+  const down = groundShift(`${model}/${body}`, "fall/se/15");
+  expect(Math.hypot(down.x, down.y)).toBeGreaterThan(5);
+  expect(groundShift(`${model}/${body}`, "idle/se/0")).toEqual({ x: 0, y: 0 });
+});
