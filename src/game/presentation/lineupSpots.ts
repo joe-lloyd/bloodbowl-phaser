@@ -108,6 +108,16 @@ const WIDE_SPOTS = [
   { x: 182, foot: 114, height: 56 },
 ] as const;
 
+const NAUTICAN_SPOTS = [
+  { x: 110, foot: 88, height: 72 },
+  { x: 49, foot: 76, height: 54 },
+  { x: 174, foot: 80, height: 66 },
+  { x: 30, foot: 114, height: 62 },
+  { x: 75, foot: 123, height: 62 },
+  { x: 145, foot: 123, height: 62 },
+  { x: 190, foot: 114, height: 62 },
+] as const;
+
 const SPOTS_BY_PREFIX = [
   ["skullback_spider", SPIDER_SPOTS],
   ["spider_hatchling", SPIDER_SPOTS],
@@ -129,6 +139,9 @@ const SPOTS_BY_PREFIX = [
   ["nurgled_", NURGLED_SPOTS],
   ["slaaneshd_", KHORNED_SPOTS],
   ["tzeentchd_", TZEENTCHD_SPOTS],
+  ["crester", NAUTICAN_SPOTS],
+  ["giant_crab", NAUTICAN_SPOTS],
+  ["ignimbrite", NAUTICAN_SPOTS],
   ["ulric_", MORDKIN_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
   ["fianna_fimm", WIDE_SPOTS],
