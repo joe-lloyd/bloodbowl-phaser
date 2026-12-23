@@ -44,6 +44,9 @@ export function useSavedGames(): SavedGames {
       };
       read();
       leaving.signal.addEventListener("abort", saves.subscribeToMatchSaveChanges(read), { once: true });
+    }).catch((error: unknown) => {
+      console.warn("Saved matches did not load", error);
+      if (!leaving.signal.aborted) setGames((games) => ({ ...games, match: null }));
     });
     return () => {
       leaving.abort();

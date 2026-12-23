@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, useEffect, useRef } from "react";
 import { SettingsMenu } from "../hud/SoundToggle";
 import { appSound, isListeningPage } from "../../sound/SoundManager";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useCoachProfile } from "../../hooks/useCoachProfile";
 import { InsideMenuShell } from "../componentWarehouse/pageFrame";
+import { Deferred } from "../common/Deferred";
 import { MenuNav } from "./MenuNav";
 import { type MenuSection, sectionOf } from "./menuSections";
 import { ShellContext } from "./shellContext";
@@ -47,9 +48,9 @@ function TopBar({
         {section !== "music" && <SettingsMenu />}
         {live && <LivePill match={live} />}
         {uid && coachName ? (
-          <Suspense fallback={null}>
+          <Deferred>
             <CoachMenu uid={uid} name={coachName} current={section === "coach"} />
-          </Suspense>
+          </Deferred>
         ) : (
           <Link
             className="mn-top-coach"
@@ -93,7 +94,7 @@ export function MenuShell() {
             data-testid="menu-main"
           >
             <InsideMenuShell.Provider value>
-              {uid && <Suspense fallback={null}><CompetitionConflicts /></Suspense>}
+              {uid && <Deferred><CompetitionConflicts /></Deferred>}
               <Outlet />
             </InsideMenuShell.Provider>
           </div>

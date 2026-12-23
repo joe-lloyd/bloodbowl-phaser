@@ -18,7 +18,15 @@ if (reactRoot) {
   console.error("React root element not found!");
 }
 
-void accountSync();
+async function syncAccount(): Promise<void> {
+  try {
+    await accountSync();
+  } catch (error: unknown) {
+    console.warn("The account sync did not load", error);
+  }
+}
+
+void syncAccount();
 globalThis.eventBus = eventBus;
 
 console.log("🏈 Blood Bowl Sevens - Ready!");
