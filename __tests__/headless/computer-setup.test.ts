@@ -71,6 +71,12 @@ const twoTrolls = fixtureValue(
   )
 ).id;
 
+const necromantic = fixtureValue(
+  getComputerTeamTemplates().find(
+    ({ rosterName }) => rosterName === RosterName.NECROMANTIC_HORROR
+  )
+).id;
+
 describe("the computer's setups", () => {
   it("stands both Goblin Trolls on the Line of Scrimmage in every setup, kicking or receiving", async () => {
     const team = teamOf(twoTrolls, "sevens", "team1");
@@ -95,6 +101,29 @@ describe("the computer's setups", () => {
     expect(trollRows(chosen, team)).toEqual([
       [5, 6],
       [5, 6],
+    ]);
+  });
+
+  it("kicks with a Necromantic team's Werewolves and Ghoul two squares behind a wall of Zombies", async () => {
+    const team = teamOf(necromantic, "sevens", "team1");
+    const { kicking } = await offered(
+      team,
+      teamOf(twoTrolls, "sevens", "team2"),
+      "sevens"
+    );
+    const [blitzLine] = kicking.filter(({ label }) => /Blitz line/.test(label));
+    const places = placesOf(fixtureValue(blitzLine)).map(({ playerId, x }) => {
+      const player = team.players.find(({ id }) => id === playerId);
+      return `${fixtureValue(player).positionName} ${String(x)}`;
+    });
+    expect(places.sort((a, b) => a.localeCompare(b))).toEqual([
+      "Ghoul Runner 4",
+      "Werewolf 4",
+      "Werewolf 4",
+      "Zombie Lineman 6",
+      "Zombie Lineman 6",
+      "Zombie Lineman 6",
+      "Zombie Lineman 6",
     ]);
   });
 

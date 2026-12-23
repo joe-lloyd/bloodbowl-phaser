@@ -93,8 +93,8 @@ async function playKnockout(seed: number) {
   return game;
 }
 
-const PENALTIES_SEED = 3;
-const EXTRA_TIME_WIN_SEED = 7;
+const PENALTIES_SEED = 1;
+const EXTRA_TIME_WIN_SEED = 6;
 const FULL_TIME_WIN_SEED = 13;
 
 describe("a knockout tie", () => {
