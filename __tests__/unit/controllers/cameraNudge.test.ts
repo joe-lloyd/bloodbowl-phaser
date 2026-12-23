@@ -167,13 +167,15 @@ it.each([
   expect(lens.offset).toEqual(offset);
 });
 
-it("on a phone, slides the overview clear of a panel, but not for a few pixels", () => {
+it("on a phone, slides the overview clear of a panel and back, but not for a few pixels", () => {
   const { camera, lens, show } = matchCamera({ phone: true });
   camera.overview();
   const opened = lens.centre.y;
   const slidOnScreen = () => Math.round((lens.centre.y - opened) * lens.zoom);
   show(tray(760));
   expect(slidOnScreen()).toBe(0);
-  show(tray(500));
-  expect(slidOnScreen()).toBe(150);
+  show(tray(700));
+  expect(slidOnScreen()).toBe(50);
+  show();
+  expect(slidOnScreen()).toBe(0);
 });

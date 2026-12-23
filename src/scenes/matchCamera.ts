@@ -1,4 +1,5 @@
 import type { GameScene } from "./GameScene";
+import type { CameraController } from "../game/controllers/CameraController";
 import type { CameraPitch } from "../game/controllers/cameraPorts";
 import { GamePhase } from "../types/GameState";
 import { isTurnRunning } from "../game/kickoff/kickoffTurn";
@@ -21,8 +22,9 @@ interface Square {
 
 type WatchedScene = Pick<
   GameScene,
-  "subscribe" | "cameraController" | "gameService" | "playerSprites" | "ballSprite" | "isSetupActive" | "dugouts" | "teams"
+  "subscribe" | "gameService" | "playerSprites" | "ballSprite" | "isSetupActive" | "dugouts" | "teams"
 > & {
+  cameraController: CameraController;
   pitch: CameraPitch;
   gameplayController: Pick<GameScene["gameplayController"], "currentActionMode" | "selectedPlayerId" | "waypoints">;
 };
