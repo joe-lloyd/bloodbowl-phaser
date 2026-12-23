@@ -14,6 +14,7 @@ const slid = (body: string) => {
 
 it.each([
   ["hung_lineman", "f"],
+  ["hung_marauder", "m"],
   ["chaos_hound", "x"],
 ])("keeps the woman chosen for %s only where the roster offers one", (model, body) => {
   expect(bodyOf(model, "f")).toBe(body);
