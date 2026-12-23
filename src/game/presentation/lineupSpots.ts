@@ -8,7 +8,7 @@ const LINEUP_SPOTS = [
   { x: 187, foot: 112, height: 91 },
 ] as const;
 
-const MORDKIN_SPOTS = [
+const ULRIC_SPOTS = [
   { x: 58, foot: 77, height: 65 },
   { x: 110, foot: 73, height: 65 },
   { x: 162, foot: 77, height: 65 },
@@ -16,6 +16,16 @@ const MORDKIN_SPOTS = [
   { x: 89, foot: 121, height: 68 },
   { x: 131, foot: 121, height: 68 },
   { x: 174, foot: 112, height: 68 },
+] as const;
+
+const MORDKIN_SPOTS = [
+  { x: 72, foot: 91, height: 88 },
+  { x: 150, foot: 91, height: 88 },
+  { x: 112, foot: 109, height: 64 },
+  { x: 42, foot: 116, height: 64 },
+  { x: 86, foot: 123, height: 64 },
+  { x: 138, foot: 123, height: 64 },
+  { x: 180, foot: 116, height: 64 },
 ] as const;
 
 const MOULDER_SPOTS = [
@@ -181,7 +191,7 @@ const SPOTS_BY_PREFIX = [
   ["mesmer", SNAKEMEN_SPOTS],
   ["snake_runner", SNAKEMEN_SPOTS],
   ["snakeman", SNAKEMEN_SPOTS],
-  ["ulric_", MORDKIN_SPOTS],
+  ["ulric_", ULRIC_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
   ["fianna_fimm", WIDE_SPOTS],
   ["fimir_lesser_daemon", WIDE_SPOTS],
