@@ -6,11 +6,14 @@ import { MATCH_STYLE } from "../src/game/presentation/matchStyle.ts";
 
 const MANIFEST_FILE = "offline-manifest.json";
 const SKIPPED = new Set(["sw.js", MANIFEST_FILE]);
+const SHELL_FILE = /^(assets\/[^/]+\.(js|css)|(fonts|icons)\/.+|[^/]+)$/;
+const CORE = "core";
 const MODEL_FILE = /^sprites\/bloodbowl\/(?!sideline_)([^/]+)\/(.+)$/;
 
 type FileHashes = Record<string, string>;
 
 interface OfflineManifest {
+  shell: FileHashes;
   core: FileHashes;
   models: Record<string, FileHashes>;
   bytes: Record<string, number>;
@@ -38,8 +41,13 @@ async function factsOf(file: string): Promise<FileFacts> {
 
 function place(manifest: OfflineManifest, file: string, { hash, size }: FileFacts): void {
   const [, model, rest] = MODEL_FILE.exec(file) ?? [];
+  if (SHELL_FILE.test(file)) {
+    manifest.shell[`/${file}`] = hash;
+    return;
+  }
   if (model === undefined || rest === undefined) {
     manifest.core[`/${file}`] = hash;
+    manifest.bytes[CORE] = (manifest.bytes[CORE] ?? 0) + size;
     return;
   }
   const files = manifest.models[model] ?? {};
@@ -49,15 +57,15 @@ function place(manifest: OfflineManifest, file: string, { hash, size }: FileFact
 }
 
 async function writeOfflineManifest(root: string): Promise<void> {
-  const manifest: OfflineManifest = { core: {}, models: {}, bytes: {} };
+  const manifest: OfflineManifest = { shell: {}, core: {}, models: {}, bytes: {} };
   const files = await filesUnder(root);
   for (const file of files) place(manifest, file, await factsOf(path.join(root, file)));
-  const build = createHash("sha256").update(JSON.stringify(manifest.core)).digest("hex").slice(0, 8);
+  const build = createHash("sha256").update(JSON.stringify([manifest.shell, manifest.core])).digest("hex").slice(0, 8);
   const page = path.join(root, "index.html");
   const html = await readFile(page, "utf8");
   await writeFile(page, html.replace("<html ", () => `<html data-build="${build}" `));
   const { hash } = await factsOf(page);
-  manifest.core["/index.html"] = hash;
+  manifest.shell["/index.html"] = hash;
   await writeFile(path.join(root, MANIFEST_FILE), JSON.stringify({ ...manifest, build }));
 }
 

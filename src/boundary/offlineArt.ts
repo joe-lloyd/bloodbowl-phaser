@@ -2,6 +2,8 @@ import { z } from "zod";
 import { parseJson } from "./json";
 
 const ROSTERS_KEY = "bloodbowl_offline_rosters";
+const COPY_KEY = "bloodbowl_offline_copy";
+export const CORE_FILES = "core";
 const STALL_MS = 30_000;
 
 const progressMessage = z.object({
@@ -33,14 +35,20 @@ export interface OfflineArt {
   readonly bytes: Readonly<Record<string, number>>;
   readonly progress: Progress | null;
   readonly rosters: readonly string[];
+  readonly copyAsked: boolean;
   readonly reachable: boolean;
   readonly savedBuild: string | null;
   readonly checking: boolean;
 }
 
+export interface Wanted {
+  readonly models: readonly string[];
+  readonly everything: boolean;
+}
+
 const store: {
   state: OfflineArt;
-  wanted: string;
+  wanted: Wanted;
   sent: string;
   latestId: number;
   stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -51,11 +59,12 @@ const store: {
     bytes: {},
     progress: null,
     rosters: readRosters(),
+    copyAsked: readCopyAsked(),
     reachable: true,
     savedBuild: null,
     checking: false,
   },
-  wanted: "",
+  wanted: { models: [], everything: false },
   sent: "",
   latestId: 0,
   stallTimer: undefined,
@@ -69,6 +78,23 @@ function readRosters(): string[] {
   } catch {
     return [];
   }
+}
+
+function readCopyAsked(): boolean {
+  try {
+    return localStorage.getItem(COPY_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function askForOfflineCopy(): void {
+  try {
+    localStorage.setItem(COPY_KEY, "asked");
+  } catch {
+    return;
+  }
+  update({ copyAsked: true });
 }
 
 function update(next: Partial<OfflineArt>): void {
@@ -100,9 +126,9 @@ export function keepRosters(rosters: readonly string[]): void {
   update({ rosters: next });
 }
 
-export function wantModels(models: readonly string[]): void {
-  store.wanted = [...new Set(models)].sort((a, b) => a.localeCompare(b)).join(",");
-  if (store.wanted !== store.sent) send();
+export function wantOffline({ models, everything }: Wanted): void {
+  store.wanted = { models: [...new Set(models)].sort((a, b) => a.localeCompare(b)), everything };
+  if (JSON.stringify(store.wanted) !== store.sent) send();
 }
 
 export function checkForUpdates(): void {
@@ -114,11 +140,10 @@ export function checkForUpdates(): void {
 
 function send(): void {
   if (!store.state.worker) return;
-  store.sent = store.wanted;
+  store.sent = JSON.stringify(store.wanted);
   store.latestId += 1;
-  const models = store.wanted ? store.wanted.split(",") : [];
   const runningBuild = document.documentElement.dataset["build"];
-  const message = { type: "keep", id: store.latestId, models, runningBuild };
+  const message = { type: "keep", id: store.latestId, ...store.wanted, runningBuild };
   update({ checking: true, progress: null });
   watchForStall();
   void navigator.serviceWorker.ready.then((registration) => {

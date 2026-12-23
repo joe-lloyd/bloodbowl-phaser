@@ -1,4 +1,4 @@
-import { checkForUpdates, type OfflineArt } from "../../../boundary/offlineArt";
+import { askForOfflineCopy, checkForUpdates, CORE_FILES, type OfflineArt } from "../../../boundary/offlineArt";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOfflineArt } from "../../hooks/offlineArtState";
 import { HudButton } from "../componentWarehouse/HudKit";
@@ -25,9 +25,21 @@ function updateStatus(art: OfflineArt, build: string): string {
   if (art.savedBuild !== build) return art.reachable
     ? `Update saved. Reload to use build ${art.savedBuild}.`
     : `Build ${art.savedBuild} saved offline. Connect to check for updates.`;
+  if (!art.ready.has(CORE_FILES)) return art.reachable ? "Game is up to date." : "Connect to check for updates.";
   return art.reachable
     ? "Game and Career scenes are up to date and saved offline."
     : "Game and Career scenes saved offline. Connect to check for updates.";
+}
+
+const MEGABYTE = 1_000_000;
+
+function OfflineCopy({ art }: { art: OfflineArt }) {
+  if (!art.savedBuild || art.checking || !art.reachable || art.ready.has(CORE_FILES)) return null;
+  return (
+    <HudButton variant="ghost" onClick={askForOfflineCopy}>
+      Save for offline play ({Math.round((art.bytes[CORE_FILES] ?? 0) / MEGABYTE)} MB)
+    </HudButton>
+  );
 }
 
 export function GameUpdates() {
@@ -42,6 +54,7 @@ export function GameUpdates() {
         {art.worker && (reload
           ? <HudButton variant="selected" onClick={() => { location.reload(); }}>Reload game</HudButton>
           : <HudButton disabled={art.checking} onClick={checkForUpdates}>Check for updates</HudButton>)}
+        <OfflineCopy art={art} />
       </>}
       <CareerMotion />
     </div>

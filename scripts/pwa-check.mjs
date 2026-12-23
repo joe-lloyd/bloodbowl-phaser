@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "@playwright/test";
 
@@ -19,9 +19,21 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
 };
-const BUNDLES = { one: "index-Deploy01.js", two: await entryOf(), three: "index-Deploy03.js" };
+const CHUNKS = (await readdir(join(DIST, "assets"))).filter((name) => name.endsWith(".js"));
+const ENTRY = await entryOf();
+const LAST_LETTER = { one: "1", three: "3" };
+const REDRAWN = "/venues/street/base.webp";
 const NEVER_SERVED = "/assets/never-served-Deploy03.js";
 let deploy = "one";
+const BUNDLES = { one: chunkName(ENTRY, "one"), two: ENTRY, three: chunkName(ENTRY, "three") };
+
+function chunkName(name, at) {
+  return at === "two" ? name : name.replace(/.\.js$/, `${LAST_LETTER[at]}.js`);
+}
+
+function withChunkNames(text) {
+  return CHUNKS.reduce((done, name) => done.replaceAll(name, chunkName(name, deploy)), text);
+}
 
 async function entryOf() {
   const page = await readFile(join(DIST, "index.html"), "utf8");
@@ -31,21 +43,25 @@ async function entryOf() {
 function deployedManifest(text) {
   const manifest = JSON.parse(text);
   if (deploy !== "two") manifest.build = deploy;
-  manifest.core["/index.html"] = `${manifest.core["/index.html"]}-${deploy}`;
-  if (deploy === "three") manifest.core[NEVER_SERVED] = "never";
+  manifest.shell["/index.html"] = `${manifest.shell["/index.html"]}-${deploy}`;
+  if (deploy === "three") {
+    manifest.core[NEVER_SERVED] = "never";
+    manifest.core[REDRAWN] = "redrawn";
+  }
   return JSON.stringify(manifest);
 }
 
 async function deployedFile(file) {
   if (file === "index.html" || file === "offline-manifest.json") {
-    const page = (await readFile(join(DIST, file), "utf8")).replaceAll(BUNDLES.two, BUNDLES[deploy]);
+    const page = withChunkNames(await readFile(join(DIST, file), "utf8"));
     if (file !== "index.html") return deployedManifest(page);
     return deploy === "two" ? page : page.replace(/data-build="[^"]+"/, `data-build="${deploy}"`);
   }
-  if (file.startsWith("assets/index-") && file.endsWith(".js")) {
-    if (file !== `assets/${BUNDLES[deploy]}`) throw new Error("not in this deploy");
-    const code = await readFile(join(DIST, "assets", BUNDLES.two), "utf8");
-    return `document.documentElement.dataset.bundle="${deploy}";${code}`;
+  if (file.startsWith("assets/") && file.endsWith(".js")) {
+    const name = CHUNKS.find((chunk) => `assets/${chunkName(chunk, deploy)}` === file);
+    if (!name) throw new Error("not in this deploy");
+    const code = withChunkNames(await readFile(join(DIST, "assets", name), "utf8"));
+    return name === ENTRY ? `document.documentElement.dataset.bundle="${deploy}";${code}` : code;
   }
   const full = resolve(ROOT, file);
   if (!full.startsWith(ROOT + sep)) throw new Error(`${file} is outside ${DIST}`);
@@ -80,8 +96,8 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 const page = await context.newPage();
 const settings = page.getByRole("button", { name: "Settings", exact: true });
 const status = page.locator("#menu-mixer [role=status]");
-async function checkStatus(name, text) {
-  const found = await status.filter({ hasText: text }).waitFor({ timeout: 30_000 })
+async function checkStatus(name, text, timeout = 30_000) {
+  const found = await status.filter({ hasText: text }).waitFor({ timeout })
     .then(() => true, () => false);
   check(name, found, await status.textContent());
 }
@@ -126,7 +142,12 @@ check("no installability errors", installabilityErrors.length === 0, JSON.string
 await page.reload();
 await checkRuns("the first deploy runs", "one");
 await settings.click();
-await checkStatus("the running build is saved", "up to date and saved offline");
+await checkStatus("the running build is saved", "Game is up to date");
+const { core } = JSON.parse(await deployedFile("offline-manifest.json"));
+const savedCore = Object.values(await cached()).flat().filter((url) => new URL(url).pathname in core).length;
+check("a visit in a browser tab saves only the files it used", savedCore < Object.keys(core).length / 10, `${savedCore} of ${Object.keys(core).length}`);
+await page.getByRole("button", { name: /Save for offline play \(\d+ MB\)/ }).click();
+await checkStatus("the whole game is saved when asked", "up to date and saved offline", 120_000);
 deploy = "two";
 await page.getByRole("button", { name: "Check for updates" }).click();
 await checkStatus("Settings finds a new deploy", "Update saved");
@@ -141,7 +162,7 @@ check("a deep link runs the new bundle", (await running()) === "two");
 await page.waitForTimeout(800);
 
 const offlineManifest = JSON.parse(await deployedFile("offline-manifest.json"));
-const coreUrls = Object.keys(offlineManifest.core).map((path) => new URL(path, ORIGIN).href);
+const coreUrls = Object.keys({ ...offlineManifest.shell, ...offlineManifest.core }).map((path) => new URL(path, ORIGIN).href);
 const cachedUrls = async () => new Set(Object.values(await cached()).flat());
 const missingCore = async () => {
   const stored = await cachedUrls();
@@ -197,13 +218,13 @@ await new Promise((resolve) => server.close(resolve));
 await page.reload();
 await checkRuns("the last full deploy starts offline", "two");
 await settings.click();
-await checkStatus("the offline copy is not reported as current", "Connect to check");
-const offlineFiles = await page.evaluate(async () => {
-  const art = await fetch("/venues/street/base.webp").then((response) => response.ok, () => false);
+await checkStatus("the offline copy is not reported as current", /Connect to check|Couldn’t verify/);
+const offlineFiles = await page.evaluate(async (redrawn) => {
+  const art = await fetch(redrawn).then((response) => response.ok, () => false);
   const faces = await document.fonts.load("700 16px 'Barlow Condensed'").catch(() => []);
   return { art, font: faces.length > 0 && faces.every((face) => face.status === "loaded") };
-});
-check("venue art loads offline", offlineFiles.art);
+}, REDRAWN);
+check("a venue saved by the half-arrived deploy still loads offline", offlineFiles.art);
 check("the UI font loads offline", offlineFiles.font);
 
 await page.addInitScript(() => {
