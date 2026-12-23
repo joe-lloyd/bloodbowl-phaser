@@ -56,6 +56,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Lumbria",
   "Nautican",
   "Nippon",
+  "Snakemen",
   "Treemen",
   "Von Carstein",
   "Zoat",
