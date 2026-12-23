@@ -4659,9 +4659,6 @@
     "typescript/consistent-type-imports": {
       "count": 1
     },
-    "typescript/no-confusing-void-expression": {
-      "count": 1
-    },
     "typescript/no-floating-promises": {
       "count": 2
     },

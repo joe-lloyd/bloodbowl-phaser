@@ -4,7 +4,6 @@ import { EventBus } from "../../services/EventBus";
 import { GamePage } from "./GamePage";
 import { useAuth } from "../hooks/useAuth";
 import {
-  fetchLobby,
   seedFor,
   requestEndMatch,
   cancelEndMatch,
@@ -72,7 +71,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         if (loaded.status !== "active")
           throw new Error("This match has not started (or is over).");
         if (cancelled) return;
-        setLobby(loaded);
+        setLobby((current) => current ?? loaded);
         rememberFixturePartner(loaded, user.uid);
 
         const seed = await seedFor(loaded);
@@ -194,9 +193,6 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
           void markPresent(code, user.uid).catch(
             reportMenuActionFailed("reconnecting")
           );
-          void fetchLobby(code)
-            .then((refreshed) => refreshed && setLobby(refreshed))
-            .catch(reportMenuActionFailed("reconnecting"));
         },
       }
     : undefined;

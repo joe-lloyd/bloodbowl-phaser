@@ -2,6 +2,7 @@ import { parseEnvelope, parseMessageTimestamp, serializableEnvelope } from "../b
 import {
   addDoc,
   collection,
+  type CollectionReference,
   type DocumentChange,
   getDocs,
   limit,
@@ -12,10 +13,14 @@ import {
   where,
 } from "firebase/firestore";
 import { getDb } from "../firebase/config";
-import { type Envelope } from "./envelope";
+import { type Envelope, PROTOCOL_VERSION } from "./envelope";
 import { type Transport } from "./transport";
 
 const SHARED_LOG = "messages";
+
+const everything = () => true;
+const olderHello = (envelope: Envelope): boolean =>
+  envelope.kind === "hello" && envelope.payload.protocolVersion !== PROTOCOL_VERSION;
 
 function traceNet(direction: "send" | "recv", envelope: Envelope): void {
   try {
@@ -30,7 +35,7 @@ function traceNet(direction: "send" | "recv", envelope: Envelope): void {
 
 export class FirestoreTransport implements Transport {
   private readonly handlers = new Set<(envelope: Envelope) => void>();
-  private stopListening: (() => void) | undefined;
+  private readonly stops: (() => void)[] = [];
   private closed = false;
 
   private readonly live: Promise<void>;
@@ -45,29 +50,40 @@ export class FirestoreTransport implements Transport {
     return collection(getDb(), "games", this.route.code, "outbox", uid, "messages");
   }
 
+  private sharedLog() {
+    return collection(getDb(), "games", this.route.code, SHARED_LOG);
+  }
+
   private async listen(): Promise<void> {
-    const messages = this.outboxOf(this.route.peerId);
+    await Promise.all([
+      this.follow(this.outboxOf(this.route.peerId), everything),
+      this.follow(this.sharedLog(), olderHello),
+    ]);
+  }
+
+  private async follow(messages: CollectionReference, wanted: (envelope: Envelope) => boolean): Promise<void> {
     const newest = await getDocs(
       query(messages, orderBy("at", "desc"), limit(1))
     );
     if (this.closed) return;
     const at: unknown = newest.docs[0]?.get("at");
     const since = parseMessageTimestamp(at);
-    this.stopListening = onSnapshot(
+    const stop = onSnapshot(
       since
         ? query(messages, where("at", ">", since), orderBy("at", "asc"))
         : query(messages, orderBy("at", "asc")),
       (snapshot) => {
-        this.deliver(snapshot.docChanges());
+        this.deliver(snapshot.docChanges(), wanted);
       }
     );
+    this.stops.push(stop);
   }
 
-  private deliver(changes: DocumentChange[]): void {
+  private deliver(changes: DocumentChange[], wanted: (envelope: Envelope) => boolean): void {
     for (const change of changes) {
       if (change.type !== "added") continue;
       const envelope = parseEnvelope(change.doc.data());
-      if (envelope.from !== this.route.peerId) continue;
+      if (envelope.from !== this.route.peerId || !wanted(envelope)) continue;
       traceNet("recv", envelope);
       this.handlers.forEach((handler) => {
         handler(envelope);
@@ -80,7 +96,7 @@ export class FirestoreTransport implements Transport {
     traceNet("send", envelope);
     const message = { ...serializableEnvelope(envelope), at: serverTimestamp() };
     await addDoc(this.outboxOf(this.route.selfId), message);
-    if (envelope.kind === "hello") await addDoc(collection(getDb(), "games", this.route.code, SHARED_LOG), message);
+    if (envelope.kind === "hello") await addDoc(this.sharedLog(), message);
   }
 
   subscribe(handler: (envelope: Envelope) => void): () => void {
@@ -90,7 +106,7 @@ export class FirestoreTransport implements Transport {
 
   close(): void {
     this.closed = true;
-    this.stopListening?.();
+    for (const stop of this.stops) stop();
     this.handlers.clear();
   }
 }
