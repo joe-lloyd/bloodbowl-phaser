@@ -1,4 +1,5 @@
 import dustGoblin from "./dustGoblinGrips.json";
+import elementalAir from "./elementalAirGrips.json";
 import elementalEarth from "./elementalEarthGrips.json";
 import elementalFire from "./elementalFireGrips.json";
 import engineers from "./engineersGrips.json";
@@ -31,6 +32,7 @@ type Sockets = Readonly<Record<string, readonly number[]>>;
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
   ...dustGoblin,
+  ...elementalAir,
   ...elementalEarth,
   ...elementalFire,
   ...engineers,
