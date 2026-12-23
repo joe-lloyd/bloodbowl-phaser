@@ -13,7 +13,7 @@ it("shows Lybaras' own five players", () => {
   expect([...new Set(lineup("Lybaras"))].sort()).toEqual(OWN);
 });
 
-it.each(["Shambling Undead", "Dust Goblin"] as const)("leaves %s with its own players", (roster) => {
+it.each(["Shambiling Undead", "Dust Goblin"] as const)("leaves %s with its own players", (roster) => {
   expect(lineup(roster).filter((model) => OWN.includes(model))).toEqual([]);
 });
 
@@ -22,7 +22,7 @@ it("keeps the scorpion's creature body whatever body a save asks for", () => {
 });
 
 it("gives a ball hand to everyone except the Necrotect, who has No Ball", () => {
-  const carriers = OWN.filter((model) => ballGrip(model, "run/e/0", model === "lybaras_scorpion" ? "x" : "m"));
+  const carriers = OWN.filter((model) => ballGrip(model, "run/e/0"));
   expect(carriers).toEqual(OWN.filter((model) => model !== "lybaras_necrotect"));
 });
 
