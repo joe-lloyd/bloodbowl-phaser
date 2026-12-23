@@ -92,7 +92,8 @@ it.each([
 ])("turns a saved Rook who was a %s into Thalen and keeps what he earned", (position, promoted, becomes) => {
   const saved = beginActTwo(finished(["us", "us", "us"]), keep);
   const earned = { spp: 4, advancements: 1, skills: [SkillType.DODGE], out: 1, promoted };
-  const club = saved.club.map(p => p.cast === "rook" ? { ...p, ...earned, name: "Rook", roster: RosterName.DWARF, position } : p);
+  const rook: ClubPlayer = { id: "cast:rook", cast: "rook", name: "Rook", number: 8, roster: RosterName.DWARF, position, ...earned };
+  const club = [...saved.club.slice(0, -1), rook];
   const two = placed({ ...saved, at: "week:3", club });
   expect(two.club.at(-1)).toEqual({ id: "cast:rook", cast: "rook", number: 8, name: "Thalen", roster: "Dark Elf", position: becomes, ...earned });
   expect(two.club.slice(0, -1)).toEqual(saved.club.slice(0, -1));
