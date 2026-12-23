@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Career } from "../../boundary/career";
 import { aftermath, encounter } from "./encounters";
-import { expression, heroLook, inKit } from "./hero";
+import { expression, heroArt, inKit } from "./hero";
 import { errands, hosts, landmarks, tags } from "./landmarks";
 import { useWardCamera } from "./useWardCamera";
 import { useWardTour } from "./useWardTour";
@@ -53,9 +53,10 @@ function Calendar({ w, log }: { w: Week; log: string }) {
 const label = (w: Week, n: number) => playerLabel(w, n) ?? "";
 
 function Portrait({ run, w, n }: { run: Career; w: Week; n: number }) {
-  const actor = n === 1 ? heroLook(run).face : faces[n];
+  const actor = faces[n];
+  if (n === 1) return <img alt="" draggable={false} src={heroArt(run)} />;
   if (n === 2 || w.locals.has(n) || actor === undefined) return <i>{label(w, n).slice(0, 1)}</i>;
-  return <img alt="" draggable={false} src={n === 1 ? "/career/actor" + String(actor) + ".webp" : expression(actor, undefined, inKit(run, actor)).src} />;
+  return <img alt="" draggable={false} src={expression(actor, undefined, inKit(run, actor)).src} />;
 }
 
 function shirtState(w: Week, n: number) {

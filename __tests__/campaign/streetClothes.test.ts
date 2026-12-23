@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { Career, Outing, Result } from "../../src/boundary/career";
-import { expression, inKit } from "../../src/ui/career/hero";
+import { expression, heroArt, inKit } from "../../src/ui/career/hero";
 
 const played: Result = { side: "us", scorer: "", number: 1, turns: 2, dead: [], hurt: [], choice: 0 };
 
@@ -32,4 +32,15 @@ it.each([
   const src = expression(actor, "quiet", inKit(career, actor)).src;
   expect(src).toBe("/career/" + art + ".webp");
   expect(existsSync("public" + src)).toBe(true);
+});
+
+it.each([
+  { name: "at the trial", career: run(0, []), place: 5, art: "actor42" },
+  { name: "hearing who got the last place", career: run(1, []), place: 0, art: "actor42" },
+  { name: "home for supper", career: run(1, []), place: 1, art: "actor42-club" },
+  { name: "back at Crown to fetch Brass", career: { ...run(1), week: { days: [], honest: false } }, place: 0, art: "actor42-club" },
+  { name: "hearing the verdict on the original route", career: run(1), place: 0, art: "actor42" },
+  { name: "at the pub on the original route", career: run(1), place: 1, art: "actor42-club" },
+])("dresses the player in Crown red only under Venn: $name", ({ career, place, art }) => {
+  expect(heroArt({ origin: "Goblin", gender: "Male", ...career }, place)).toBe("/career/" + art + ".webp");
 });

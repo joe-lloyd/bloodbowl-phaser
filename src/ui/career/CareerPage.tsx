@@ -104,7 +104,7 @@ function Brief({ run, play, back, cut }: StoryProps & { back: () => void }) {
       <div className="cw-lineup">{team.players.map(p =>
         <span key={p.number}><b>#{p.number} {p.playerName}</b> {p.positionName}</span>)}</div>
       <p>{game ? "Score on attack or hold them out on defence to earn a re-roll next drive. Ash remembers whose calls you take." : trialRule(run)}</p>
-      <p>Teal kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. {game ? "You coach from the sideline." : "If your player dies, your career ends."}</p>
+      <p>{run.results.length === 0 ? "Red" : "Teal"} kit · No reserves. First touchdown ends the drive. Injuries cost a drive. Progress saves at each whistle. {game ? "You coach from the sideline." : "If your player dies, your career ends."}</p>
     </details>
     <div className="cw-row">
       <button onClick={back}>← Back</button>

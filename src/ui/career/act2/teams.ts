@@ -6,6 +6,7 @@ import type { GameType } from "../../../game/variants/gameTypes";
 import { createPlayer, type Player } from "../../../types/Player";
 import { getSkill, SkillType } from "../../../types/Skills";
 import { createTeam, RosterName as R, type Team } from "../../../types/Team";
+import { lowWardKit } from "../kits";
 import { recruit } from "../squad";
 import { recruitLook } from "./signing";
 import { clubRerolls } from "./ledger";
@@ -15,7 +16,6 @@ import { standIns } from "./standIns";
 import { crown, hash, inkEaters, lamplighters, vennsSeven, type Ground, type LeagueFixture } from "./league";
 
 export const gameTypes: Record<Ground, GameType> = { stadium: "sevens", beach: "beach-bowl", street: "street-bowl", "gutter-sewer": "gutter-bowl" };
-export const lowWardKit = { primary: 0x00_89_86, secondary: 0xff_c1_5c };
 
 function advancements(player: ClubPlayer): NonNullable<Player["advancements"]> {
   const earned = player.skills.slice(Math.max(0, player.skills.length - player.advancements));

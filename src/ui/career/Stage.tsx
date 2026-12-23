@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { expression, facesLeft, heroLook, inKit } from "./hero";
+import { expression, facesLeft, heroArt, heroLook, inKit } from "./hero";
 import type { Career } from "../../boundary/career";
 import { songFor } from "../../data/songs";
 import { CareerMotion } from "../components/common/GameUpdates";
@@ -78,7 +78,7 @@ function Portraits({ line, run, page, answered }: { line: Beat; run: Career; pag
     return <div key={actor} className="cw-actor" data-slot={slot} data-actor={actor}
       data-flip={lookLeft !== facesLeft.has(actor)} data-speaking={person === line.speaker}
       data-alternate={art.alternate} data-pose={line.poses[person]} data-facing={lookLeft ? "left" : "right"}>
-      <Body src={art.src} beat={answered && person === line.speaker ? "reply" : page} pose={line.poses[person]} speaking={person === line.speaker} />
+      <Body src={person === me ? heroArt(run, line.place) : art.src} beat={answered && person === line.speaker ? "reply" : page} pose={line.poses[person]} speaking={person === line.speaker} />
     </div>;
   });
 }

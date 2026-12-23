@@ -4,6 +4,7 @@ import { archetypes } from "./archetypes";
 import { fixtureFor } from "./tour";
 import { matchShirts, weekOf, type Stop } from "./week";
 import { heroLook } from "./hero";
+import { crownKit, crownReserveKit, lowWardKit } from "./kits";
 import { createPlayer, type Player, PositionKeyWord } from "../../types/Player";
 import { createTeam, type Team, RosterName as R } from "../../types/Team";
 
@@ -95,10 +96,10 @@ function opponent(index: number, number: number, roster: R): Signing {
 
 export function squads(run: Career, choice: number) {
   const index = run.results.length;
-  const home = createTeam(index ? run.club : "Triallists", run.crew, { primary: 0x008986, secondary: 0xffc15c }, 0);
+  const home = index ? createTeam(run.club, run.crew, lowWardKit, 0) : createTeam("Triallists", run.crew, crownKit, 0);
   const game = fixtureFor(run);
   const roster = game?.roster ?? entry(visitors, index);
-  const away = createTeam(game?.opponent ?? entry(names, index), roster, { primary: 0xb32042, secondary: 0xffe6be }, 0);
+  const away = createTeam(game?.opponent ?? entry(names, index), roster, index ? crownKit : crownReserveKit, 0);
   const size = [3, 4, 5, 6, 6][index] ?? 7;
   const picks = starters(run, choice);
   for (let i = 1; i <= size; i++) sign(home, replace(run, entry(picks, i - 1), i), i);
@@ -109,13 +110,13 @@ export function squads(run: Career, choice: number) {
 export function outingSquads(run: Career, stop: Stop, index: number) {
   const week = weekOf(run);
   const picks = [triallist(run), brass, journeyman, pip, wick, rookie, nell];
-  const home = createTeam(run.club, run.crew, { primary: 0x008986, secondary: 0xffc15c }, 0);
+  const home = createTeam(run.club, run.crew, lowWardKit, 0);
   for (const n of matchShirts(week, stop)) {
     const pick: Signing = week.locals.has(n) ? ["Local " + String(n), run.crew] : entry(picks, n - 1);
     sign(home, pick, n);
   }
   const roster = entry(visitors, index);
-  const away = createTeam(entry(names, index), roster, { primary: 0xb32042, secondary: 0xffe6be }, 0);
+  const away = createTeam(entry(names, index), roster, crownKit, 0);
   const size = stop === "Crown" ? 7 : week.signed.length + 1;
   for (let n = 1; n <= size; n++) sign(away, opponent(index, n, roster), n);
   return [home, away] as const;

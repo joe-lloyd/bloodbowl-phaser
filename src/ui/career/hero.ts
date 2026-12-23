@@ -19,6 +19,14 @@ export function heroLook({ origin, gender }: Pick<Career, "origin" | "gender">) 
   return { face, body: selected === "Female" ? "f" : "m" };
 }
 
+const trialGround = 0;
+
+export function heroArt(run: Pick<Career, "origin" | "gender" | "results" | "week">, place?: number) {
+  const hearingVerdict = run.results.length === 1 && run.week?.honest === undefined && place === trialGround;
+  const kit = run.results.length === 0 || hearingVerdict ? "" : "-club";
+  return "/career/actor" + String(heroLook(run).face) + kit + ".webp";
+}
+
 export function hasMoods(actor: number) {
   return actor === 9 || actor === 14;
 }
