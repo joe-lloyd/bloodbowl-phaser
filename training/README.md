@@ -193,8 +193,17 @@ A round has three steps, each a job like a run's:
 3. **Guard coverage.** Each study writes `variety.json`: per roster and
    block, how many team-matches under each policy declared each action and
    triggered each skill. The guard counts the distinct actions and the
-   distinct skills a roster is expected to show in 100 team-matches, and
-   fails the step if either falls with an interval wholly below zero.
+   distinct skills a roster is expected to show in 100 team-matches, for
+   every roster and for the average one. That is 66 checks at once, so a
+   check fails the step only when chance alone would drop any of the 66 as
+   far less than 2.5% of the time. Chance comes from swapping the two
+   policies' labels in whole blocks at random, 2,000 times.
+
+   Until 23 December 2026 each check stood alone, on its own 95% interval.
+   Over the 56 studies of the December loops those intervals fell wholly
+   below zero 124 times and wholly above it 128 times, which is chance. They
+   threw out 27 of the 35 steps that had passed the ship rule. This rule
+   throws out 2 of them.
 
 A step that passes is saved as the candidate `Loop <start> round <n>`,
 with every change the loop has kept so far, and the next round starts from

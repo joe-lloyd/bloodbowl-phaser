@@ -408,6 +408,7 @@ const variety = z.object({
   candidate: count,
   current: count,
   interval: interval.nullable(),
+  fewer: z.boolean().exactOptional(),
 });
 export type VarietyCheck = z.infer<typeof variety>;
 
