@@ -9,6 +9,7 @@ import treekin from "./eonirTreekinGrip.json";
 import fiannaFimm from "./fiannaFimmGrip.json";
 import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
+import kingdomOfInd from "./kingdomOfIndGrips.json";
 import lahmianGuard from "./lahmianGuardGrip.json";
 import lahmianRetainer from "./lahmianRetainerGrip.json";
 import lahmianVampire from "./lahmianVampireGrip.json";
@@ -44,6 +45,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   fianna_fimm: fiannaFimm,
   fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,
+  ...kingdomOfInd,
   lahmian_guard: lahmianGuard,
   lahmian_retainer: lahmianRetainer,
   lahmian_vampire: lahmianVampire,
