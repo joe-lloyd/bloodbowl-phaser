@@ -4713,8 +4713,8 @@
   },
   "bhagar_bone_giant": {
    "anchor": [
-    192,
-    232
+    256,
+    320
    ],
    "animations": {
     "block": 16,
@@ -4724,7 +4724,7 @@
     "pass": 18,
     "run": 20
    },
-   "frame": 384,
+   "frame": 512,
    "layered": {
     "bodies": {
      "m": [
@@ -4739,8 +4739,8 @@
   },
   "bhagar_bone_giant_catcher": {
    "anchor": [
-    192,
-    232
+    256,
+    320
    ],
    "animations": {
     "block": 16,
@@ -4750,7 +4750,7 @@
     "pass": 18,
     "run": 20
    },
-   "frame": 384,
+   "frame": 512,
    "layered": {
     "bodies": {
      "m": [

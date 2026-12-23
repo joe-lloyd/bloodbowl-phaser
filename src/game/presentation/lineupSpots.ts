@@ -58,6 +58,16 @@ const DUSTGOBLIN_SPOTS = [
   { x: 190, foot: 122, height: 47 },
 ] as const;
 
+const BHAGAR_SPOTS = [
+  { x: 56, foot: 78, height: 75 },
+  { x: 122, foot: 76, height: 72 },
+  { x: 184, foot: 78, height: 60 },
+  { x: 33, foot: 122, height: 45 },
+  { x: 84, foot: 123, height: 45 },
+  { x: 138, foot: 123, height: 45 },
+  { x: 189, foot: 122, height: 45 },
+] as const;
+
 const KHORNED_SPOTS = [
   { x: 110, foot: 108, height: 104 },
   { x: 46, foot: 84, height: 70 },
@@ -139,6 +149,7 @@ const SNAKEMEN_SPOTS = [
 ] as const;
 
 const SPOTS_BY_PREFIX = [
+  ["bhagar_", BHAGAR_SPOTS],
   ["skullback_spider", SPIDER_SPOTS],
   ["spider_hatchling", SPIDER_SPOTS],
   ["giant_spider", SPIDER_SPOTS],
