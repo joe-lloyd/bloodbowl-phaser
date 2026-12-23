@@ -49,6 +49,7 @@ describe("Secret team recruits", () => {
   it.each([
     ["Air", ["Earth", "Water", "Fire"], SkillType.HAIL_MARY_PASS],
     ["Earth", ["Water", "Fire", "Air"], SkillType.STAND_FIRM],
+    ["Fire", ["Earth", "Water", "Air"], SkillType.BREATHE_FIRE],
   ] as const)("fields %s as the linemen, two of each other element and one Incarnate", (own, others, skill) => {
     const name = `Elemental - ${own}` as const;
     const roster = getRosterByRosterName(name);
