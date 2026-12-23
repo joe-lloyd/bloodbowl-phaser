@@ -14,6 +14,7 @@ import lahmianGuard from "./lahmianGuardGrip.json";
 import lahmianRetainer from "./lahmianRetainerGrip.json";
 import lahmianVampire from "./lahmianVampireGrip.json";
 import lumbria from "./lumbriaGrips.json";
+import lybaras from "./lybarasGrips.json";
 import malal from "./malalGrips.json";
 import nautican from "./nauticanGrips.json";
 import nippon from "./nipponGrips.json";
@@ -50,6 +51,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   lahmian_retainer: lahmianRetainer,
   lahmian_vampire: lahmianVampire,
   ...lumbria,
+  ...lybaras,
   ...malal,
   ...nautican,
   ...nippon,
