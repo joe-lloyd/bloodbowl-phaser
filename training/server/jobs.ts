@@ -56,7 +56,7 @@ first_error() {
     test "$played" -lt "$total" || break
     if test -n "$dead"; then set -- $dead; echo "The $3 share on $1 stopped without a result: $(first_error "$@" || true)"; exit 1; fi
     if test "$ends" -gt 0 && test "$(date +%s)" -ge "$ends"; then echo "Fleet shares were still missing after $FLEET_SECONDS seconds"; exit 1; fi
-    sleep 30
+    sleep 5
   done
   "$FLEET" collect "$name"
   case $kind in
@@ -126,10 +126,13 @@ interface LabPlan {
   mode: LabKind;
   gameType: GameType;
   rosters: readonly string[];
+  replayEvery?: number;
 }
 
+const LOOP_REPLAYS = 20;
+
 function labJob(
-  { mode, gameType, rosters }: LabPlan,
+  { mode, gameType, rosters, replayEvery = 1 }: LabPlan,
   context: JobContext
 ): Job {
   const { id, folder, seed } = context;
@@ -149,6 +152,7 @@ function labJob(
       BB7_LAB_TAG: id,
       BB7_GAME_TYPE: gameType,
       BB7_ROSTERS: rosters.join(","),
+      BB7_REPLAY_EVERY: String(replayEvery),
     },
   };
 }
@@ -157,7 +161,11 @@ export const studyJob = (
   gameType: GameType,
   rosters: readonly string[],
   context: JobContext
-) => labJob({ mode: "study", gameType, rosters }, context);
+) =>
+  labJob(
+    { mode: "study", gameType, rosters, replayEvery: LOOP_REPLAYS },
+    context
+  );
 
 interface Fleet {
   kind: "coverage" | "bench" | "pairs";

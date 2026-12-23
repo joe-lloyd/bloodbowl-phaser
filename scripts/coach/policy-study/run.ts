@@ -19,7 +19,9 @@ import {
   playStudyGame,
   withInducementFlag,
 } from "../catalogue-study/play";
+import type { StudyGame } from "../catalogue-study/model";
 import { replayStudyTrace } from "../catalogue-study/replay";
+import { fnv1a } from "../../../src/headless/checksum";
 import {
   candidateFor,
   frozenOpponent,
@@ -87,6 +89,11 @@ const frozenUrl = frozenAt(flag("frozen-bundle", ""));
 const runtime = args.includes("--tsx-workers") ? "tsx" : "bundle";
 const lab = args.includes("--lab");
 const logsPlans = lab && !args.includes("--no-plans");
+const replayEvery = Number(flag("replay-every", "1"));
+if (!Number.isSafeInteger(replayEvery) || replayEvery < 1)
+  throw new Error("--replay-every needs a whole number from 1");
+const isReplayed = ({ id }: PolicyJob) =>
+  Number.parseInt(fnv1a(id), 16) % replayEvery === 0;
 const gameType = readGameType(flag("game-type", "sevens"));
 const venues = gameTypeRules(gameType).venues;
 const venueFlag = flag("venue", "");
@@ -307,6 +314,7 @@ const RUN_KEYS = [
   "handOverCut",
   "candidateHardSamples",
   "apothecaries",
+  "replayEvery",
   "jobs",
 ] as const;
 
@@ -348,6 +356,15 @@ async function frozenTree(url: (file: string) => string): Promise<unknown> {
   };
 }
 
+async function replayedHash({ id, counters }: StudyGame): Promise<string> {
+  const replay = await replayStudyTrace(
+    path.join(out, "traces", id + ".json.gz")
+  );
+  if (!isDeepStrictEqual(counters, replay.observations.counters))
+    throw new Error("Replay event counters differ");
+  return replay.hash;
+}
+
 if (args.includes("--worker")) {
   const legacy: Coach = {
     ...frozenOpponent(await frozenTree(frozenUrl), opponent, hardSamples),
@@ -370,20 +387,16 @@ if (args.includes("--worker")) {
         job.candidateSide === 0
           ? [candidate.coach, old.coach]
           : [old.coach, candidate.coach];
-      const result = await playStudyGame(
-        job,
-        out,
-        studySides(job, coaches, frozenSide)
-      );
-      const replay = await replayStudyTrace(
-        path.join(out, "traces", job.id + ".json.gz")
-      );
-      if (!isDeepStrictEqual(result.counters, replay.observations.counters))
-        throw new Error("Replay event counters differ");
+      const trace = isReplayed(job);
+      const result = await playStudyGame(job, out, {
+        ...studySides(job, coaches, frozenSide),
+        trace,
+      });
+      const verifiedHash = trace ? await replayedHash(result) : null;
       atomic(path.join(out, "games", job.id + ".json"), {
         ...result,
         ...job,
-        verifiedHash: replay.hash,
+        verifiedHash,
         policyDecisions: {
           candidate: candidate.selected,
           frozen: old.selected,
@@ -528,6 +541,7 @@ if (args.includes("--worker")) {
     }),
     ...(candidateHardSamples !== null && { candidateHardSamples }),
     ...(apothecaries && { apothecaries }),
+    ...(replayEvery > 1 && { replayEvery }),
     workers,
     variants,
     inventory,
@@ -567,6 +581,6 @@ if (args.includes("--worker")) {
   atomic(path.join(out, "complete.json"), {
     games: jobs.length,
     seconds: (Date.now() - started) / 1000,
-    verified: true,
+    verified: replayEvery === 1 ? true : `1 game in ${String(replayEvery)}`,
   });
 }
