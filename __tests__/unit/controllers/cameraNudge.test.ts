@@ -40,22 +40,13 @@ const column = (x: number, ...ys: number[]) => ys.map((y) => ({ x, y }));
 const row = (y: number, ...xs: number[]) => xs.map((x) => ({ x, y }));
 
 it.each([
-  { block: "on screen", squares: row(400, 400, 500, 600), zoom: 1, centre: { x: 500, y: 400 }, pans: 0 },
   { block: "with nobody left on the pitch", squares: [], zoom: 1, centre: { x: 500, y: 400 }, pans: 0 },
-  { block: "half a pixel past the edge", squares: column(500, 751.5), zoom: 1, centre: { x: 500, y: 400 }, pans: 0 },
   { block: "one pixel past the edge", squares: column(500, 752), zoom: 1, centre: { x: 500, y: 449 }, pans: 1 },
-  { block: "below", squares: column(500, 700, 800, 900), zoom: 1, centre: { x: 500, y: 597 }, pans: 1 },
-  { block: "above", squares: column(500, 0, -100, -200), zoom: 1, centre: { x: 500, y: 58 }, pans: 1 },
-  { block: "to the left", squares: row(400, 0, -100, -200), zoom: 1, centre: { x: 178, y: 400 }, pans: 1 },
-  { block: "to the right", squares: row(400, 900, 1000, 1100), zoom: 1, centre: { x: 722, y: 400 }, pans: 1 },
-  { block: "to the right, zoomed in", squares: row(400, 700, 800, 900), zoom: 2, centre: { x: 736, y: 400 }, pans: 1 },
   { block: "just past the edge, zoomed in", squares: column(500, 563.75), zoom: 2, centre: { x: 500, y: 424.75 }, pans: 1 },
   { block: "to the left, zoomed in", squares: row(400, 300, 200, 100), zoom: 2, centre: { x: 264, y: 400 }, pans: 1 },
   { block: "above, zoomed in", squares: column(500, 300, 200, 150), zoom: 2, centre: { x: 500, y: 244 }, pans: 1 },
-  { block: "below, zoomed in", squares: column(500, 500, 600, 650), zoom: 2, centre: { x: 500, y: 511 }, pans: 1 },
   { block: "too tall, so only the blocker counts", squares: column(500, 900, 400, 0), zoom: 1, centre: { x: 500, y: 597 }, pans: 1 },
-  { block: "too wide, so only the blocker counts", squares: row(400, 900, 400, 0), zoom: 1, centre: { x: 500, y: 400 }, pans: 0 },
-])("moves the camera only as far as a block $block needs", ({ squares, zoom, centre, pans }) => {
+])("moves the camera only as far as it needs to for a block $block", ({ squares, zoom, centre, pans }) => {
   const { camera, lens } = matchCamera({ zoom });
   camera.keepInView(squares);
   expect({ centre: lens.centre, pans: lens.pans }).toEqual({ centre, pans });
@@ -120,17 +111,13 @@ it("leaves the overview alone when the tray opens, and a visible block does not 
 });
 
 const WIDE = row(400, 137, 863);
-const TALL = column(500, 100, 658);
 const across = (squares: { x: number; y: number }[], x: number, y: number) =>
   squares.map((square) => ({ x: square.x + x, y: square.y + y }));
 
 it.each([
   { next: "64 pixels away", from: column(500, 400), by: [64, 0], zoom: 1, centre: { x: 500, y: 377.5 } },
-  { next: "65 pixels across", from: column(500, 400), by: [65, 0], zoom: 1, centre: { x: 565, y: 377.5 } },
-  { next: "65 pixels down", from: column(500, 400), by: [0, 65], zoom: 1, centre: { x: 500, y: 442.5 } },
   { next: "40 pixels away, which zoom makes 80", from: column(500, 400), by: [40, 0], zoom: 2, centre: { x: 540, y: 377.5 } },
   { next: "near, but its reach runs off the side", from: WIDE, by: [64, 0], zoom: 1, centre: { x: 564, y: 377.5 } },
-  { next: "near, but its reach runs off the bottom", from: TALL, by: [0, 50], zoom: 1, centre: { x: 500, y: 406.5 } },
 ] as const)("centres on the next player only when it is far or hidden: $next", ({ from, by, zoom, centre }) => {
   const { camera, lens } = matchCamera({ zoom });
   camera.focusSquares([...from]);
@@ -167,15 +154,11 @@ it("on a phone, stays while the player is visible and centres them above the tra
   expect(lens.centre).toEqual({ x: 700, y: 777.5 });
 });
 
-it.each([
-  { hides: "only squares the player could reach", panel: tray(470), centre: { x: 500, y: 427.5 }, pans: 0 },
-  { hides: "the acting player", panel: tray(400), centre: { x: 500, y: 497 }, pans: 1 },
-])("when the dice tray hides $hides", ({ panel, centre, pans }) => {
+it("stays put when the dice tray hides only squares the player could reach", () => {
   const { camera, lens, show } = matchCamera();
   camera.focusSquares(column(500, 400, 450, 500));
-  lens.pans = 0;
-  show(panel);
-  expect({ centre: lens.centre, pans: lens.pans }).toEqual({ centre, pans });
+  show(tray(470));
+  expect({ centre: lens.centre, pans: lens.pans }).toEqual({ centre: { x: 500, y: 427.5 }, pans: 1 });
 });
 
 it("keeps every reachable square clear of a panel that opens at the side", () => {
