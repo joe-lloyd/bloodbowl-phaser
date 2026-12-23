@@ -435,3 +435,30 @@ Animations and dice take as long as before.
 The choices are the ones it would have made one at a time, which
 `thinkAhead.test.ts` checks. No search was cut by its deadline in any of the six
 runs.
+
+## December 2026: the same training games in less time
+
+Lab and training games between two planners, all four game types, one process at
+a time on an idle Core i5-7287U. Before is main @ 7fc7a2aa0.
+
+| Measure                                              |  Before |   After |
+| ---------------------------------------------------- | ------: | ------: |
+| 20 games on the lab's teams, processor time          |  54.3 s |  43.5 s |
+| `pnpm parity`, 330 matches on eliot                  | 343 s | 259 s |
+| Four whole games of Hard against Hard, 4 samples     |   274 s |   257 s |
+
+Every game ends in the same state. What the line profile showed, largest first:
+
+- **Pricing a block copied the player for every square he could hit from**, and
+  worked out the assists again each time. Who lends an assist does not depend on
+  the square, so it is worked out once per board, and the square is passed along
+  without a copy.
+- **Each command took two snapshots of the match.** The one after a command is
+  the one before the next.
+- **Routes traced their path when found.** Most are never read, so they trace it
+  when asked.
+- **Jumps rebuilt the set of occupied squares as text** for every take-off square.
+
+Tried and dropped: keeping players in V8's fast object format by clearing
+`gridPosition` in place of deleting it. Three players in four are in the slow
+format during a match, but the games took as long either way.
