@@ -9,7 +9,7 @@ import { fixtureValue } from "../../../src/testing/fixtureValue";
 
 it("fields a Yowie of its own and leaves Simyin the Gorilla", () => {
   expect(modelFor("Lumbria", "Yowie")).toBe("yowie");
-  expect(modelFor("Simyin", "Gorilla")).toBe("ape_gorilla");
+  expect(modelFor("Simyin", "Gorilla")).toBe("simyin_gorilla");
   expect(new Set(fixtureValue(rosterLineupArt("Lumbria")).models)).toEqual(new Set(["drop_bear", "kangor", "yowie"]));
 });
 
