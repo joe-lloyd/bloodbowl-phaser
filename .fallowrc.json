@@ -48,6 +48,8 @@
     "scripts/coach/policy-lab/swings.ts",
     "scripts/coach/policy-study/luck-ledger.ts",
     "scripts/coach/policy-study/run.ts",
+    "scripts/coach/setup-study/collect.ts",
+    "scripts/coach/setup-study/show.ts",
     "scripts/coach/trait-weights/collect.ts",
     "scripts/coach/value-net/collect.ts",
     "scripts/coach/value-net/gate.ts",

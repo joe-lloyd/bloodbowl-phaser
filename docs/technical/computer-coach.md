@@ -937,10 +937,8 @@ The coach builds each setup in three steps, in a few milliseconds:
 
 Players a Swarming team adds go to the best legal squares by the same worth.
 
-The rules and the short lists come from 6,304 Sevens games with mixed-up setups
-and 11,390 games between the formations. The shipped setups then played the old
-ones on 11,848 fresh games over the four game types: kicking gained 0.007 ± 0.014
-touchdowns a drive and receiving 0.004 ± 0.014.
+The rules, the short lists and the games behind them are in the
+[setup study](../../scripts/coach/setup-study/README.md).
 
 ### Game plans and variety
 

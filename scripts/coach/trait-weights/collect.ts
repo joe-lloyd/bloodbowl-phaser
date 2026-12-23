@@ -12,6 +12,7 @@ import { shiftWeights, SHIFTED } from "./weightShift";
 import { readGameType } from "../../../src/game/variants/gameTypes";
 import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import { labInventory } from "../policy-lab/teams";
+import { driveResults, scoreOf, setupExplorer } from "../drive-scores";
 
 const [out = "", from = "0", count = "1", type = "sevens"] =
   process.argv.slice(2);
@@ -33,7 +34,7 @@ interface Drive {
   side: 0 | 1;
   kicking: boolean;
   formation: string;
-  before: [number, number];
+  before: readonly [number, number];
 }
 
 interface Exploring {
@@ -48,43 +49,16 @@ function explorer({ shifts, side, rng, drives }: Exploring): Coach {
     weights: shiftWeights(shifts),
     rosters: {},
   });
-  return {
-    name: "explorer",
-    async choose(context) {
-      const { point, game } = context;
-      const setups = point.candidates.filter((c) => c.kind === "setup");
-      if (point.phase !== GamePhase.SETUP || setups.length < 2)
-        return planner.choose(context);
-      const pick = rng.pick(setups);
-      const state = game.ctx.gameService.getState();
-      drives.push({
-        side,
-        kicking: state.setup?.kickingTeamId === point.teamId,
-        formation: pick.label,
-        before: scoreOf(game),
-      });
-      return { index: point.candidates.indexOf(pick) };
-    },
-  };
-}
-
-function scoreOf(game: HeadlessGame): [number, number] {
-  const { score } = game.ctx.gameService.getState();
-  return [score[game.ctx.teams[0].id] ?? 0, score[game.ctx.teams[1].id] ?? 0];
-}
-
-function driveResults(drives: Drive[], final: [number, number]) {
-  return drives.map((drive, index) => {
-    const next = drives.slice(index + 1).find((d) => d.side === drive.side);
-    const after = next?.before ?? final;
-    const gain = after[drive.side] - drive.before[drive.side];
-    const other = drive.side === 0 ? 1 : 0;
-    return {
-      side: drive.side,
-      kicking: drive.kicking,
-      formation: drive.formation,
-      result: gain - (after[other] - drive.before[other]),
-    };
+  return setupExplorer(planner, ({ point, game }, setups) => {
+    const pick = rng.pick(setups);
+    const state = game.ctx.gameService.getState();
+    drives.push({
+      side,
+      kicking: state.setup?.kickingTeamId === point.teamId,
+      formation: pick.label,
+      before: scoreOf(game),
+    });
+    return pick;
   });
 }
 
