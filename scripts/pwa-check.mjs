@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "@playwright/test";
 
@@ -19,10 +19,21 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
 };
-const BUNDLES = { one: "index-Deploy01.js", two: await entryOf(), three: "index-Deploy03.js" };
+const CHUNKS = (await readdir(join(DIST, "assets"))).filter((name) => name.endsWith(".js"));
+const ENTRY = await entryOf();
+const LAST_LETTER = { one: "1", three: "3" };
 const REDRAWN = "/venues/street/base.webp";
 const NEVER_SERVED = "/assets/never-served-Deploy03.js";
 let deploy = "one";
+const BUNDLES = { one: chunkName(ENTRY, "one"), two: ENTRY, three: chunkName(ENTRY, "three") };
+
+function chunkName(name, at) {
+  return at === "two" ? name : name.replace(/.\.js$/, `${LAST_LETTER[at]}.js`);
+}
+
+function withChunkNames(text) {
+  return CHUNKS.reduce((done, name) => done.replaceAll(name, chunkName(name, deploy)), text);
+}
 
 async function entryOf() {
   const page = await readFile(join(DIST, "index.html"), "utf8");
@@ -42,14 +53,15 @@ function deployedManifest(text) {
 
 async function deployedFile(file) {
   if (file === "index.html" || file === "offline-manifest.json") {
-    const page = (await readFile(join(DIST, file), "utf8")).replaceAll(BUNDLES.two, BUNDLES[deploy]);
+    const page = withChunkNames(await readFile(join(DIST, file), "utf8"));
     if (file !== "index.html") return deployedManifest(page);
     return deploy === "two" ? page : page.replace(/data-build="[^"]+"/, `data-build="${deploy}"`);
   }
-  if (file.startsWith("assets/index-") && file.endsWith(".js")) {
-    if (file !== `assets/${BUNDLES[deploy]}`) throw new Error("not in this deploy");
-    const code = await readFile(join(DIST, "assets", BUNDLES.two), "utf8");
-    return `document.documentElement.dataset.bundle="${deploy}";${code}`;
+  if (file.startsWith("assets/") && file.endsWith(".js")) {
+    const name = CHUNKS.find((chunk) => `assets/${chunkName(chunk, deploy)}` === file);
+    if (!name) throw new Error("not in this deploy");
+    const code = withChunkNames(await readFile(join(DIST, "assets", name), "utf8"));
+    return name === ENTRY ? `document.documentElement.dataset.bundle="${deploy}";${code}` : code;
   }
   const full = resolve(ROOT, file);
   if (!full.startsWith(ROOT + sep)) throw new Error(`${file} is outside ${DIST}`);
