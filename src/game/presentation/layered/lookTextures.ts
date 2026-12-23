@@ -42,7 +42,13 @@ const RGBA = 4;
 const TRIES = 3;
 const RETRY_MS = 4000;
 
-const filled = new WeakMap<Phaser.Game, Map<string, Omit<Filling, "turn">>>();
+interface Shown {
+  readonly looks: Map<string, Omit<Filling, "turn">>;
+  resets: number;
+}
+
+const GRAPHICS_RESET = new Error("The graphics card was reset while the art was on its way");
+const shownIn = new WeakMap<Phaser.Game, Shown>();
 const gone = new WeakMap<Phaser.Game, AbortController>();
 const uploads: { last: Promise<unknown> } = { last: Promise.resolve() };
 
@@ -62,13 +68,22 @@ function webgl(game: Phaser.Game): Phaser.Renderer.WebGL.WebGLRenderer {
   throw new Error("Player art needs WebGL");
 }
 
-function rebuildOnRestore(game: Phaser.Game): void {
-  if (filled.has(game)) return;
-  const shown = new Map<string, Omit<Filling, "turn">>();
-  filled.set(game, shown);
+function shownLooks(game: Phaser.Game): Shown {
+  const known = shownIn.get(game);
+  if (known) return known;
+  const shown: Shown = { looks: new Map(), resets: 0 };
+  shownIn.set(game, shown);
   webgl(game).on(Phaser.Renderer.Events.RESTORE_WEBGL, () => {
-    for (const look of shown.values()) if (game.textures.exists(look.look.key)) fillWithRetries({ ...look, turn: frameTurn(game) });
+    shown.resets += 1;
+    for (const { look, scale } of shown.looks.values()) {
+      if (!game.textures.exists(look.key)) continue;
+      const refill = () => {
+        fillWithRetries({ game, look, scale, turn: frameTurn(game) });
+      };
+      showStand(game, look, scale).then(refill, refill);
+    }
   });
+  return shown;
 }
 
 function frameTurn(game: Phaser.Game): () => Promise<void> {
@@ -121,19 +136,24 @@ function oneAtATime<T>(work: () => Promise<T>): Promise<T> {
 
 async function fill(filling: Filling): Promise<void> {
   const { game, look, scale, turn } = filling;
+  const shown = shownLooks(game);
+  shown.looks.set(look.key, { game, look, scale });
   const painted = await (look.art.layered.palette === SMOOTH ? paintSmooth(filling) : paintClassic(filling));
   await oneAtATime(async () => {
-    const pages = await uploadPages(webgl(game), painted.pages, turn);
+    const { resets } = shown;
+    const pages = await uploadPages(webgl(game), painted.pages, async () => {
+      await turn();
+      if (shown.resets !== resets) throw GRAPHICS_RESET;
+    });
     showPages(game.textures, look.key, { size: painted.size, pages, frames: painted.frames });
   });
-  filled.get(game)?.set(look.key, { game, look, scale });
   redrawPausedPitch(game);
 }
 
 function fillWithRetries(filling: Filling, triesLeft = TRIES): void {
   const signal = leavingSignal(filling.game);
   fill(filling).catch((error: unknown) => {
-    if (signal.aborted) return;
+    if (signal.aborted || error === GRAPHICS_RESET) return;
     console.warn(`Could not build the player look ${filling.look.key}`, error);
     if (triesLeft > 1) setTimeout(() => {
       if (!signal.aborted) fillWithRetries(filling, triesLeft - 1);
@@ -182,7 +202,6 @@ export function preloadLooks(
   arrival: Arrival
 ): ReadonlySet<string> {
   const { game } = scene;
-  rebuildOnRestore(game);
   const needed = new Map(requests.map((request) => [lookTextureKey(request), request] as const));
   needed.delete(null);
   const missing = [...needed]
