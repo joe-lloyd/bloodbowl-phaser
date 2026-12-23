@@ -31,6 +31,6 @@ numpy.
   best, for every team and on every game type, within the noise. Fitting the
   choice to the teams did not beat one fixed order in cross-validation.
 
-So one weight set serves every roster, including one added tomorrow.
-`src/simulation/ai/setupChoice.ts` holds the setup values, pooled over the game
-types.
+So one weight set serves every roster, including one added tomorrow. The later
+[setup study](../setup-study/README.md) used these setup values to pick the
+formations in `src/simulation/ai/setupChoice.ts`.
