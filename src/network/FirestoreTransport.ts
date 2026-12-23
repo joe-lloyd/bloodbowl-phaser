@@ -33,20 +33,18 @@ export class FirestoreTransport implements Transport {
 
   private readonly live: Promise<void>;
 
-  private readonly matchCode: string;
-  private readonly selfId: string;
-  constructor(
-    matchCode: string,
-
-    selfId: string
-  ) {
-    this.matchCode = matchCode;
-    this.selfId = selfId;
+  private readonly route: { code: string; selfId: string; peerId: string };
+  constructor(route: { code: string; selfId: string; peerId: string }) {
+    this.route = route;
     this.live = this.listen();
   }
 
+  private outboxOf(uid: string) {
+    return collection(getDb(), "games", this.route.code, "outbox", uid, "messages");
+  }
+
   private async listen(): Promise<void> {
-    const messages = collection(getDb(), "games", this.matchCode, "messages");
+    const messages = this.outboxOf(this.route.peerId);
     const newest = await getDocs(
       query(messages, orderBy("at", "desc"), limit(1))
     );
@@ -67,7 +65,7 @@ export class FirestoreTransport implements Transport {
     for (const change of changes) {
       if (change.type !== "added") continue;
       const envelope = parseEnvelope(change.doc.data());
-      if (envelope.from === this.selfId) continue;
+      if (envelope.from !== this.route.peerId) continue;
       traceNet("recv", envelope);
       this.handlers.forEach((handler) => {
         handler(envelope);
@@ -78,11 +76,7 @@ export class FirestoreTransport implements Transport {
   async send(envelope: Envelope): Promise<void> {
     await this.live;
     traceNet("send", envelope);
-    await addDoc(
-      collection(getDb(), "games", this.matchCode, "messages"),
-
-      { ...serializableEnvelope(envelope), at: serverTimestamp() }
-    );
+    await addDoc(this.outboxOf(this.route.selfId), { ...serializableEnvelope(envelope), at: serverTimestamp() });
   }
 
   subscribe(handler: (envelope: Envelope) => void): () => void {

@@ -3,12 +3,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { AuthUser } from "../../src/firebase/session";
 import {
   clearActiveMatchCode,
-  fetchLobby,
-  heartbeat,
   type LobbyDoc,
   seedFor,
-  subscribeLobby,
 } from "../../src/firebase/lobby";
+import { watchMatch } from "../../src/firebase/matchPresence";
+import { fetchMatch } from "../../src/firebase/matchSaves";
 import { noDelay } from "../../src/game/core/GameFlowManager";
 import { createOnlineMatch, type OnlineMatch } from "../../src/network/OnlineMatch";
 import { EventBus } from "../../src/services/EventBus";
@@ -22,7 +21,6 @@ import { keepTurnClock, startTurnClock } from "./turnClock";
 import { sender } from "./sender";
 
 const CHECK_MS = 500;
-const HEARTBEAT_MS = 6000;
 const SETTLE_MS = 3000;
 const START_GRACE_MS = 5000;
 
@@ -109,17 +107,15 @@ function record({ seating, match, startedAt }: { seating: Seating; match: Online
 }
 
 function follow(table: Table, live: Live, turnSeconds: number): () => void {
-  const beat = () => {
-    heartbeat(table.code, table.uid)
-      .then((at) => {
-        table.lastBeat = at;
-      })
-      .catch(() => undefined);
-  };
-  beat();
-  const beating = setInterval(beat, HEARTBEAT_MS);
-  const stopLobby = subscribeLobby(table.code, (next) => {
-    live.lobby = next;
+  const stopWatching = watchMatch({
+    code: table.code,
+    uid: table.uid,
+    onLobby: (lobby) => {
+      live.lobby = lobby ?? "closed";
+    },
+    onLink: ({ confirmedSeen }) => {
+      table.lastBeat = confirmedSeen;
+    },
   });
   const stopFatal = table.match.onFatalError((message) => {
     live.fatal = message;
@@ -130,8 +126,7 @@ function follow(table: Table, live: Live, turnSeconds: number): () => void {
   const bus = ServiceContainer.getInstance().eventBus;
   bus.on(GameEventNames.TurnStarted, onTurn);
   return () => {
-    clearInterval(beating);
-    stopLobby();
+    stopWatching();
     stopFatal();
     bus.off(GameEventNames.TurnStarted, onTurn);
   };
@@ -152,7 +147,7 @@ async function openTable(seating: Seating, lobby: LobbyDoc): Promise<Table> {
 }
 
 export async function playMatch(seating: Seating): Promise<void> {
-  const lobby = await fetchLobby(seating.code);
+  const lobby = await fetchMatch(seating.code);
   if (lobby?.status !== "active") {
     seating.say(`match ${seating.code} is not being played`);
     await clearActiveMatchCode(seating.user.uid);

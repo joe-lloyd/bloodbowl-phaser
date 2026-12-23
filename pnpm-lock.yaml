@@ -200,6 +200,9 @@ importers:
       cannon-es:
         specifier: 0.20.0
         version: 0.20.0
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       firebase:
         specifier: ^12.16.0
         version: 12.16.0

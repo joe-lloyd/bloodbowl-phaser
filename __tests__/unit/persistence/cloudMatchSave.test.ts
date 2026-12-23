@@ -3,6 +3,7 @@ import type * as AuthModule from "firebase/auth";
 import type * as FirestoreModule from "firebase/firestore";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { firebaseDocument } from "../../../src/boundary/firebaseJson";
+import { pack } from "../../../src/boundary/packed";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { SCENARIOS } from "../../../src/data/scenarios";
 import { saveAt } from "../../utils/matchResume";
@@ -45,7 +46,8 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
   },
 }));
 
-const CLOUD_PATH = "users/coach/saved-matches/local";
+const CLOUD_PATH = "users/coach/saved-matches/match";
+const OLDER_PATH = "users/coach/saved-matches/local";
 
 const scrimmage = fixtureValue(
   SCENARIOS.find((scenario) => scenario.id === "basic-scrimmage")
@@ -136,12 +138,28 @@ describe("cloud match save", () => {
     });
   });
 
-  it("copies a newer cloud save to this device without writing it back", async () => {
-    cloud.saved.set(CLOUD_PATH, firebaseDocument(matchSave(7)));
+  it.each([
+    { newer: "an older app's save", unpacked: 7, packed: 6 },
+    { newer: "a packed save", unpacked: 6, packed: 7 },
+  ])("copies $newer to this device without writing it back", async ({ unpacked, packed }) => {
+    cloud.saved.set(OLDER_PATH, firebaseDocument(matchSave(unpacked)));
+    cloud.saved.set(CLOUD_PATH, { savedAt: packed, ...pack(matchSave(packed)) });
     const saves = await connected();
     await signIn(saves);
 
+    const { savedAt: _, ...copied } = fixtureValue(saves.getLocalMatchSaveRepository().read());
+    const { savedAt: __, ...original } = matchSave(7);
+    expect(copied).toEqual(original);
     expect(saves.getLocalMatchSaveRepository().read()?.savedAt).toBe(7);
     expect(cloud.writes).toEqual([]);
+  });
+
+  it("ignores a damaged packed save and keeps the older copy", async () => {
+    cloud.saved.set(OLDER_PATH, firebaseDocument(matchSave(3)));
+    cloud.saved.set(CLOUD_PATH, { savedAt: 9, ...pack(matchSave(9)), sum: "00000000" });
+    const saves = await connected();
+    await signIn(saves);
+
+    expect(saves.getLocalMatchSaveRepository().read()?.savedAt).toBe(3);
   });
 });

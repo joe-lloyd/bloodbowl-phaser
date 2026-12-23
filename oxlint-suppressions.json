@@ -169,7 +169,7 @@
       "count": 18
     },
     "typescript/consistent-type-assertions": {
-      "count": 10
+      "count": 9
     },
     "typescript/dot-notation": {
       "count": 1
@@ -4645,9 +4645,6 @@
       "count": 1
     },
     "max-statements": {
-      "count": 1
-    },
-    "no-empty-function": {
       "count": 1
     },
     "no-implicit-coercion": {

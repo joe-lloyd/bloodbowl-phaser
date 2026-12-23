@@ -1,6 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { deleteApp, type FirebaseApp, initializeApp } from "firebase/app";
 import {
+  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -41,7 +42,6 @@ import {
   joinLobby,
   type LobbyDoc,
   pauseClock,
-  persistMatch,
   requestEndMatch,
   resumeClock,
   revealSeed,
@@ -55,6 +55,8 @@ import {
   updateSettings,
   DEFAULT_SETTINGS,
 } from "../../src/firebase/lobby";
+import { markPresent } from "../../src/firebase/matchPresence";
+import { fetchMatch, persistMatch } from "../../src/firebase/matchSaves";
 import {
   closeWalkovers,
   recordCompetitionFixture,
@@ -127,6 +129,7 @@ function as<T>(uid: string, work: () => Promise<T>): Promise<T> {
 }
 
 const game = (uid: string, code: string) => doc(dbFor(uid), "games", code);
+const presence = (uid: string, code: string, whose: string) => doc(dbFor(uid), "games", code, "presence", whose);
 
 const resumeGuestClock = (code: string) =>
   as(GUEST, () =>
@@ -201,6 +204,10 @@ async function markQuiet(code: string, ms: number): Promise<void> {
   await updateDoc(game(ADMIN, code), {
     [`players.${HOST}.lastSeen`]: Date.now() - ms,
   });
+}
+
+function saveMatch(uid: string, code: string): Promise<void> {
+  return as(uid, () => persistMatch(code, {} as never, { rng: {}, matchStats: {}, applied: 3 } as never));
 }
 
 async function selectTeamDirectly(code: string): Promise<void> {
@@ -354,9 +361,8 @@ describe("a whole online match, as the app writes it", () => {
     await as(GUEST, () => heartbeat(code, GUEST));
     await as(GUEST, () => pauseClock(code, GUEST));
     await resumeGuestClock(code);
-    const resume = { rng: {}, matchStats: {}, applied: 3 } as never;
-    await as(HOST, () => persistMatch(code, {} as never, resume));
-    await as(GUEST, () => persistMatch(code, {} as never, resume));
+    await saveMatch(HOST, code);
+    await saveMatch(GUEST, code);
     await as(HOST, () => requestEndMatch(code, HOST));
     await as(GUEST, () => cancelEndMatch(code));
     await as(GUEST, () => requestEndMatch(code, GUEST));
@@ -482,6 +488,45 @@ describe("the other coach in a game", () => {
     await expect(as(GUEST, () => finishMatch(code, "abandoned"))).rejects.toMatchObject(PERMISSION_DENIED);
     await markQuiet(code, 10_000);
     await expect(as(GUEST, () => finishMatch(code, "abandoned"))).rejects.toMatchObject(PERMISSION_DENIED);
+  });
+
+  it("cannot end a live match while the other coach's match presence is fresh", async () => {
+    const code = await activeMatch();
+    await markQuiet(code, 25_000);
+    await as(HOST, () => markPresent(code, HOST));
+    await expect(as(GUEST, () => finishMatch(code, "abandoned"))).rejects.toMatchObject(PERMISSION_DENIED);
+    await setDoc(presence(ADMIN, code, HOST), { lastSeen: Date.now() - 25_000 });
+    await as(GUEST, () => finishMatch(code, "abandoned"));
+  });
+
+  it("stamps only their own match presence, and never from the future", async () => {
+    const code = await activeMatch();
+    const stamp = (whose: string, lastSeen: number) => setDoc(presence(GUEST, code, whose), { lastSeen });
+    await stamp(GUEST, Date.now());
+    await expect(stamp(HOST, Date.now())).rejects.toMatchObject(PERMISSION_DENIED);
+    await expect(stamp(GUEST, Date.now() + 3_600_000)).rejects.toMatchObject(PERMISSION_DENIED);
+  });
+
+  it("writes only to their own outbox, and nobody outside the match reads it", async () => {
+    const code = await activeMatch();
+    const outbox = (uid: string, whose: string) => collection(dbFor(uid), "games", code, "outbox", whose, "messages");
+    const send = (uid: string, whose: string, from: string) => addDoc(outbox(uid, whose), { from, seq: 1 });
+    const sent = await send(HOST, HOST, HOST);
+    const received = await getDocs(outbox(GUEST, HOST));
+    expect(received.docs.map((message) => message.id)).toEqual([sent.id]);
+    await expect(getDocs(outbox(STRANGER, HOST))).rejects.toMatchObject(PERMISSION_DENIED);
+    await expect(send(GUEST, HOST, GUEST)).rejects.toMatchObject(PERMISSION_DENIED);
+    await expect(send(GUEST, GUEST, HOST)).rejects.toMatchObject(PERMISSION_DENIED);
+    await expect(send(STRANGER, STRANGER, STRANGER)).rejects.toMatchObject(PERMISSION_DENIED);
+    await expect(updateDoc(doc(outbox(HOST, HOST), sent.id), { seq: 2 })).rejects.toMatchObject(PERMISSION_DENIED);
+  });
+
+  it("shares one save with the other coach and nobody else", async () => {
+    const code = await activeMatch();
+    await expect(saveMatch(STRANGER, code)).rejects.toMatchObject(PERMISSION_DENIED);
+    await saveMatch(HOST, code);
+    await saveMatch(GUEST, code);
+    await expect(as(STRANGER, () => fetchMatch(code))).rejects.toMatchObject(PERMISSION_DENIED);
   });
 
   it("cannot declare a finish the other coach did not ask for", async () => {

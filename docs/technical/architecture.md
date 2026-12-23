@@ -72,6 +72,31 @@ are external boundaries even when local play also uses their types. Read the
 [active lockstep tasks](../../openspec/changes/online-lockstep-play/tasks.md)
 and [status page](../STATUS.md#online-play) before changing network behaviour.
 
+### What an online match stores
+
+| Document | Holds | Written |
+| --- | --- | --- |
+| `games/{code}` | The lobby, both teams and the clock | When one of them changes |
+| `games/{code}/saves/latest` | The match to resume | Once a turn |
+| `games/{code}/presence/{uid}` | When that coach was last here | Every 6 seconds |
+| `games/{code}/outbox/{uid}/messages/{id}` | What that coach sent | Once a message |
+
+Firestore sends a whole document to every listener when any part of it changes.
+Keep anything that changes often out of the lobby, and keep the lobby small.
+
+Teams, match saves and dice logs are stored packed: JSON, compressed, with a
+checksum ([`packed.ts`](../../src/boundary/packed.ts)). Readers also accept the
+older unpacked form.
+
+Two scripted coaches played a match through a proxy that counted the bytes, on
+23 December 2026. A match lasts about 45 minutes between people, so the
+six-second stamps weigh more than in this six-minute one.
+
+| Per coach, first six minutes | Before | After |
+| --- | ---: | ---: |
+| Received | 14.7 MB | 1.6 MB |
+| Sent | 1.7 MB | 0.38 MB |
+
 ## Where to put a change
 
 - Put rule calculations and legality in the engine, with headless behaviour tests.

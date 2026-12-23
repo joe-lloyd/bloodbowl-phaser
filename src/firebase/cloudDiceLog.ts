@@ -1,4 +1,4 @@
-import { firebaseDocument } from "../boundary/firebaseJson";
+import { pack } from "../boundary/packed";
 import { doc, setDoc } from "firebase/firestore";
 import { subscribeToAuth } from "./auth";
 import { getDb } from "./config";
@@ -11,7 +11,7 @@ export function connectDiceLogsToAuth(): void {
         ? (log) =>
             setDoc(
               doc(getDb(), "users", user.uid, "dice-logs", log.id),
-              firebaseDocument(log)
+              { id: log.id, startedAt: log.startedAt, updatedAt: log.updatedAt, ...pack(log) }
             )
         : null
     );

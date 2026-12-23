@@ -36,8 +36,8 @@ import { PROTOCOL_VERSION } from "./envelope";
 import {
   type LobbyDoc,
   lobbyGameType,
-  persistMatch,
 } from "../firebase/lobby";
+import { persistMatch } from "../firebase/matchSaves";
 import {
   seededRandom,
   startingFormat,
@@ -175,6 +175,8 @@ interface CreateMatchOptions {
   delay?: DelayProvider;
 }
 
+const PREGAME_SAVE_MS = 1000;
+
 const DECISION_ACTIVITIES: Record<Exclude<PendingDecision["type"], "block-dice" | "reaction">, string> = {
   reroll: "choosing a re-roll", "push-direction": "choosing a push square",
   "follow-up": "deciding whether to follow up", interception: "choosing an interceptor",
@@ -221,6 +223,12 @@ function lobbySides(lobby: LobbyDoc, user: AuthUser) {
     } satisfies Record<string, string>,
     myName: isHost ? hostPlayer.displayName : guestPlayer.displayName,
   };
+}
+
+function routeOf({ lobby: { code, hostUid, guestUid }, user: { uid } }: CreateMatchOptions) {
+  const peerId = uid === hostUid ? guestUid : hostUid;
+  if (!peerId) throw new Error("lobby-not-ready");
+  return { code, selfId: uid, peerId };
 }
 
 function restoreLobbyTeams(saved: LobbyDoc, teams: Team[]): void {
@@ -342,6 +350,7 @@ class OnlineSession {
   private computerCoach: ReturnType<typeof createComputerCoach> | null = null;
   private hold: InputHold = null;
   private savedTurn = "";
+  private pregameSave: ReturnType<typeof setTimeout> | undefined;
   private readonly chatLog: ChatMessage[] = [];
   private readonly chatListeners = new Set<(message: ChatMessage) => void>();
   private readonly errorListeners = new Set<(message: string) => void>();
@@ -350,7 +359,7 @@ class OnlineSession {
     this.options = options;
     this.eventBus = scopeEventBus(options.eventBus);
     this.sides = lobbySides(options.lobby, options.user);
-    this.transport = options.transport ?? new FirestoreTransport(options.lobby.code, options.user.uid);
+    this.transport = options.transport ?? new FirestoreTransport(routeOf(options));
     const { team1, team2 } = this.sides;
     const { saved, initialState } = startingState(
       options.lobby,
@@ -402,6 +411,13 @@ class OnlineSession {
     this.errorListeners.forEach((listener) => { listener(message); });
   }
 
+  private savePregameSoon(): void {
+    this.pregameSave ??= setTimeout(() => {
+      this.pregameSave = undefined;
+      if (!this.game.isSuspended() && !this.game.pendingDecision()) this.saveNow();
+    }, PREGAME_SAVE_MS);
+  }
+
   private saveNow(): void {
     if (this.engine.getState().pregameInducements?.resolving) return;
     const { snapshot, teams, rng, matchStats, applied, replay } = this.session.captureState();
@@ -421,7 +437,7 @@ class OnlineSession {
     if (!response.ok) return response;
     const state = this.engine.getState();
     if (state.pregameInducements && state.turn.turnNumber === 0) {
-      if (!this.game.isSuspended() && !this.game.pendingDecision()) this.saveNow();
+      this.savePregameSoon();
     } else this.saveIfTurnChanged();
     return response;
   }
@@ -569,6 +585,8 @@ class OnlineSession {
   }
 
   private close(): void {
+    if (this.pregameSave !== undefined) this.saveNow();
+    clearTimeout(this.pregameSave);
     this.computerCoach?.close();
     for (const unsubscribe of this.subscriptions) { unsubscribe(); }
     this.eventBus.detach();

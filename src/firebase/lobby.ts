@@ -1,10 +1,11 @@
 import {
-  readAppliedCommandCount,
   readLobby,
   readLobbySeats,
+  storedTeam,
 } from "../boundary/firebaseLobby";
 import type { HeadlessCommand } from "../headless/protocol";
 import { firebaseDocument, firebaseProfile } from "../boundary/firebaseJson";
+import { pack } from "../boundary/packed";
 import {
   collection,
   deleteField,
@@ -33,7 +34,6 @@ import { type MatchStatsSnapshot } from "../game/progression/MatchStats";
 import { type CompetitionContext } from "../competition/types";
 import { DEFAULT_GAME_TYPE, type GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
-import { OWN_SLOW_MS, type LinkState, type OwnLink } from "./connection";
 import { abandonedListings } from "../social/openGames";
 import { type TeamValueRange, withinTeamValue } from "../social/teamValueRange";
 
@@ -242,10 +242,19 @@ export interface LobbyFixture {
   reservedFor?: string;
 }
 
-function fixtureFields(fixture: LobbyFixture) {
+function lobbySettings(fixture: LobbyFixture | undefined): LobbySettings {
+  const gameType = fixture?.context.gameType;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(fixture && { progressionEnabled: true }),
+    ...(gameType !== undefined && { gameType }),
+  };
+}
+
+function fixtureFields(fixture: LobbyFixture | undefined) {
+  if (!fixture) return {};
   return {
     competitionContext: fixture.context,
-    fixtureTeams: { home: fixture.homeTeam, away: fixture.awayTeam },
     ...(fixture.reservedFor !== undefined && { reservedFor: fixture.reservedFor }),
   };
 }
@@ -258,35 +267,27 @@ export async function createLobby(
   const code = generateMatchCode();
   const hostTeam =
     fixture?.hostSide === "away" ? fixture.awayTeam : fixture?.homeTeam;
-  const lobby: Omit<LobbyDoc, "createdAt"> = {
+  const seat = { uid: hostUid, displayName, team: hostTeam ?? null, ready: false };
+  const teams = fixture && { home: fixture.homeTeam, away: fixture.awayTeam };
+  const lobby = {
     code,
     hostUid,
     guestUid: null,
-    status: "lobby",
-    settings: fixture
-      ? {
-          ...DEFAULT_SETTINGS,
-          progressionEnabled: true,
-          ...(fixture.context.gameType !== undefined && { gameType: fixture.context.gameType }),
-        }
-      : DEFAULT_SETTINGS,
-    players: {
-      [hostUid]: {
-        uid: hostUid,
-        displayName,
-        team: hostTeam ?? null,
-        ready: false,
-      },
-    },
-    ...(fixture && fixtureFields(fixture)),
+    status: "lobby" as const,
+    settings: lobbySettings(fixture),
+    ...fixtureFields(fixture),
   };
   await setDoc(lobbyRef(code), {
-    ...firebaseDocument(lobby),
+    ...firebaseDocument({
+      ...lobby,
+      players: { [hostUid]: { ...seat, team: storedTeam(seat.team) } },
+      ...(teams && { fixtureTeams: pack(teams) }),
+    }),
     createdAt: serverTimestamp(),
     expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
   });
   await setActiveMatchCode(hostUid, code);
-  return { ...lobby, createdAt: null };
+  return { ...lobby, players: { [hostUid]: seat }, ...(teams && { fixtureTeams: teams }), createdAt: null };
 }
 
 async function activeCodeIn(tx: Transaction, uid: string): Promise<string | null> {
@@ -359,21 +360,13 @@ async function seatGuest(
       "That lobby is for a competition fixture, and only the other coach in it can join."
     );
 
-  const players = {
-    ...lobby.players,
-    [guest.uid]: {
-      uid: guest.uid,
-      displayName: guest.displayName,
-      team: guestFixtureTeam(lobby),
-      ready: false,
-    },
-  };
+  const seat = { uid: guest.uid, displayName: guest.displayName, team: guestFixtureTeam(lobby), ready: false };
   tx.update(lobbyRef(code), {
     guestUid: guest.uid,
-    players: firebaseDocument(players),
+    [`players.${guest.uid}`]: { ...seat, team: storedTeam(seat.team) },
   });
   tx.set(userRef(guest.uid), { activeMatchCode: code }, { merge: true });
-  return { ...lobby, guestUid: guest.uid, players };
+  return { ...lobby, guestUid: guest.uid, players: { ...lobby.players, [guest.uid]: seat } };
 }
 
 export async function joinLobby(
@@ -404,74 +397,6 @@ export async function heartbeat(code: string, uid: string): Promise<number> {
   return at;
 }
 
-interface MatchLobbySubscriptions {
-  code: string;
-  uid: string;
-  onLobby: (lobby: LobbyDoc | null) => void;
-  onLink: (link: OwnLink) => void;
-}
-
-export function subscribeMatchLobby({
-  code,
-  uid,
-  onLobby,
-  onLink,
-}: MatchLobbySubscriptions): () => void {
-  let browserOnline = navigator.onLine;
-  let serverReached = false;
-  let fromCache = false;
-  let pendingSince: number | null = null;
-  let confirmedSeen: number | null = null;
-  let last: OwnLink | null = null;
-  const report = () => {
-    const state = ownConnectionState({
-      browserOnline,
-      serverReached,
-      fromCache,
-      pendingSince,
-    });
-    if (last?.state === state && last.confirmedSeen === confirmedSeen) return;
-    last = { state, confirmedSeen };
-    onLink(last);
-  };
-  const onOnline = () => {
-    browserOnline = true;
-    report();
-  };
-  const onOffline = () => {
-    browserOnline = false;
-    report();
-  };
-  addEventListener("online", onOnline);
-  addEventListener("offline", onOffline);
-
-  const tick = setInterval(report, 1000);
-  const stopListening = onSnapshot(
-    lobbyRef(code),
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      fromCache = snapshot.metadata.fromCache;
-      if (!fromCache) serverReached = true;
-      const lobby = snapshot.exists() ? readLobby(snapshot.data()) : null;
-      if (snapshot.metadata.hasPendingWrites) {
-        pendingSince ??= Date.now();
-      } else {
-        pendingSince = null;
-        if (!fromCache) confirmedSeen = lobby?.players[uid]?.lastSeen ?? null;
-      }
-      onLobby(lobby);
-      report();
-    }
-  );
-  report();
-  return () => {
-    removeEventListener("online", onOnline);
-    removeEventListener("offline", onOffline);
-    clearInterval(tick);
-    stopListening();
-  };
-}
-
 export function subscribeLobby(
   code: string,
   onChange: (lobby: LobbyDoc | "closed") => void
@@ -493,7 +418,7 @@ export async function selectTeam(
   team: Team
 ): Promise<void> {
   await updateDoc(lobbyRef(code), {
-    [`players.${uid}.team`]: firebaseDocument(team),
+    [`players.${uid}.team`]: storedTeam(team),
     [`players.${uid}.ready`]: false,
   });
 }
@@ -654,24 +579,6 @@ export async function resumeClock({
   });
 }
 
-export async function persistMatch(
-  code: string,
-  snapshot: GameSnapshot,
-  resume: MatchResume
-): Promise<void> {
-  const ref = lobbyRef(code);
-  await runTransaction(getDb(), async (tx) => {
-    const stored = await tx.get(ref);
-    const applied = readAppliedCommandCount(stored.data());
-    if (applied !== undefined && resume.applied + (resume.replay?.length ?? 0) < applied) return;
-    tx.update(ref, {
-      snapshot: firebaseDocument(snapshot),
-      resume: firebaseDocument(resume),
-      snapshotAt: serverTimestamp(),
-    });
-  });
-}
-
 export async function setCoinFlipReady(
   code: string,
   isHost: boolean
@@ -775,21 +682,4 @@ export function subscribeOpenLobbies(
 export async function fetchLobby(code: string): Promise<LobbyDoc | null> {
   const snapshot = await getDoc(lobbyRef(code.trim().toUpperCase()));
   return snapshot.exists() ? readLobby(snapshot.data()) : null;
-}
-
-function ownConnectionState({
-  browserOnline,
-  serverReached,
-  fromCache,
-  pendingSince,
-}: {
-  browserOnline: boolean;
-  serverReached: boolean;
-  fromCache: boolean;
-  pendingSince: number | null;
-}): LinkState {
-  if (!browserOnline || (serverReached && fromCache)) return "offline";
-  return pendingSince !== null && Date.now() - pendingSince > OWN_SLOW_MS
-    ? "slow"
-    : "online";
 }

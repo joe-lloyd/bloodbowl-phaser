@@ -9,8 +9,7 @@ import { createOnlineMatch } from "../../src/network/OnlineMatch";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { GameEventNames } from "../../src/types/events";
 import { reopenBlockChoice } from "../../src/network/reopenBlockChoice";
-import { matchResumeSchema } from "../../src/boundary/schemas/MatchResume";
-import { gameSnapshotSchema } from "../../src/boundary/schemas/GameSnapshot";
+import { readMatchSave } from "../../src/boundary/onlineMatchSave";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
@@ -27,6 +26,8 @@ const seat = (uid: string, team: Team) => ({
   team,
   ready: true,
 });
+
+const savedMatch = (lobby: LobbyDoc): LobbyDoc => ({ ...lobby, ...readMatchSave(cloud.writes[0]) });
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 
@@ -161,11 +162,9 @@ describe("online host resume", () => {
       await vi.waitFor(() => {
         expect(cloud.writes).toHaveLength(1);
       });
-      const saved = matchResumeSchema.parse(
-        fixtureValue(cloud.writes[0]).resume
-      );
+      const saved = savedMatch(lobby);
       expect(
-        saved.teams?.[0].players.find((p) => p.id === raised.id)
+        saved.resume?.teams?.[0].players.find((p) => p.id === raised.id)
       ).toEqual({ ...raised, conditions: [] });
     } finally {
       match.close();
@@ -294,8 +293,7 @@ describe("online host resume", () => {
       expect(cloud.writes).toHaveLength(1);
     });
     expect(
-      gameSnapshotSchema.parse(fixtureValue(cloud.writes[0]).snapshot)
-        .activePlayer?.blitzBlockUsed
+      savedMatch(options.lobby).snapshot?.activePlayer?.blitzBlockUsed
     ).toBeUndefined();
     const before = structuredClone(match.pendingDecision());
     const countedOnce = structuredClone(
@@ -304,15 +302,10 @@ describe("online host resume", () => {
     match.close();
     ServiceContainer.reset();
 
-    const saved = fixtureValue(cloud.writes[0]);
     const resumedBus = new EventBus();
     const resumed = createOnlineMatch({
       ...options,
-      lobby: {
-        ...options.lobby,
-        snapshot: gameSnapshotSchema.parse(saved.snapshot),
-        resume: matchResumeSchema.parse(saved.resume),
-      },
+      lobby: savedMatch(options.lobby),
       eventBus: resumedBus,
     });
     const { matchStats, gameService: engine } = ServiceContainer.getInstance();

@@ -1,4 +1,6 @@
 import { writeFileSync } from "node:fs";
+import { z } from "zod";
+import { isPacked, unpack } from "../../src/boundary/packed";
 
 const [out, since] = process.argv.slice(2);
 const token = process.env["FIRESTORE_TOKEN"];
@@ -66,7 +68,8 @@ const isRow = (row: unknown): row is Row =>
 
 const logs = (Array.isArray(rows) ? rows.filter(isRow) : []).flatMap((row) => {
   if (!row.document) return [];
-  const log = decodeFields(row.document.fields);
+  const stored = decodeFields(row.document.fields);
+  const log = isPacked(stored) ? z.record(z.string(), z.unknown()).parse(unpack(stored)) : stored;
   const started = typeof log["startedAt"] === "number" ? log["startedAt"] : 0;
   return started >= startedAfter ? { ...log, path: row.document.name } : [];
 });

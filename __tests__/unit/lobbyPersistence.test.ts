@@ -11,7 +11,7 @@ import { registerFirebaseEnv } from "../utils/firebase-env";
 
 const transaction = vi.hoisted(() => ({
   get: vi.fn<(...args: [ref: string]) => Promise<{ data: () => unknown }>>(),
-  update: vi.fn<(...args: [ref: string, data: unknown]) => undefined>(),
+  set: vi.fn<(...args: [ref: string, data: unknown]) => undefined>(),
 }));
 vi.mock("firebase/firestore", async (load) => ({
   ...(await load<typeof import("firebase/firestore")>()),
@@ -20,7 +20,8 @@ vi.mock("firebase/firestore", async (load) => ({
   runTransaction: vi.fn<(...args: [db: unknown, work: (tx: typeof transaction) => Promise<void>]) => Promise<void>>((_db, work) => work(transaction)),
 }));
 
-import { persistMatch } from "../../src/firebase/lobby";
+import { persistMatch } from "../../src/firebase/matchSaves";
+import { readMatchSave, readSavedCount } from "../../src/boundary/onlineMatchSave";
 
 const teams = [
   new TeamBuilder().withId("home").withPlayers(2).build(),
@@ -38,7 +39,7 @@ const resumeAt = (applied: number): MatchResume => ({
 });
 
 const storedAt = (applied: number | undefined) => ({
-  data: () => (applied === undefined ? {} : { resume: { applied } }),
+  data: () => (applied === undefined ? undefined : { applied }),
 });
 
 describe("online match persistence", () => {
@@ -60,20 +61,25 @@ describe("online match persistence", () => {
 
       await persistMatch("PREGAME", snapshot, resume);
 
-      expect(transaction.get).toHaveBeenCalledWith("lobby-reference");
-      expect(transaction.update).toHaveBeenCalledWith("lobby-reference", {
-        snapshot,
-        resume,
-        snapshotAt: "server-time",
-      });
+      const written = transaction.set.mock.calls[0]?.[1];
+      expect(readSavedCount(written)).toBe(incoming);
+      expect(readMatchSave(written)).toEqual({ snapshot, resume });
     }
   );
+
+  it("counts the commands still to replay when it judges what is stale", async () => {
+    transaction.get.mockResolvedValue(storedAt(undefined));
+    const replay = [{ type: "end-turn" as const }, { type: "end-turn" as const }];
+    await persistMatch("PREGAME", snapshot, { ...resumeAt(4), replay });
+
+    expect(readSavedCount(transaction.set.mock.calls[0]?.[1])).toBe(6);
+  });
 
   it("refuses to overwrite 8 stored commands with a stale 5", async () => {
     transaction.get.mockResolvedValue(storedAt(8));
 
     await persistMatch("PREGAME", snapshot, resumeAt(5));
 
-    expect(transaction.update).not.toHaveBeenCalled();
+    expect(transaction.set).not.toHaveBeenCalled();
   });
 });

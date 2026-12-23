@@ -29,7 +29,7 @@ vi.mock("firebase/firestore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("firebase/firestore")>();
   return {
   ...actual,
-  collection: () => "messages",
+  collection: (_db: unknown, ...path: string[]) => path.join("/"),
   query: (...parts: unknown[]) => parts,
   orderBy: (field: string, dir: string) => ["orderBy", field, dir],
   where: (field: string, op: string, value: unknown) => [
@@ -52,8 +52,8 @@ vi.mock("firebase/firestore", async (importOriginal) => {
     firestore.listener = listener;
     return () => {};
   },
-  addDoc: async (_collection: unknown, data: Record<string, unknown>) => {
-    firestore.written.push(data);
+  addDoc: async (collection: string, data: Record<string, unknown>) => {
+    firestore.written.push({ ...data, collection });
   },
 };
 });
@@ -76,6 +76,7 @@ function arrive(envelopes: Envelope[]) {
   });
 }
 
+const ROUTE = { code: "CODE", selfId: "guest-uid", peerId: "host-uid" };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const noop = () => {};
 
@@ -99,7 +100,7 @@ describe("FirestoreTransport", () => {
   it("listens only for messages after the newest one in the log", async () => {
     const newestAt = Timestamp.fromMillis(1234);
     firestore.newestAt = newestAt;
-    const transport = new FirestoreTransport("CODE", "guest-uid");
+    const transport = new FirestoreTransport(ROUTE);
     await flush();
 
     expect(firestore.listened).toContainEqual(["where", "at", ">", newestAt]);
@@ -112,11 +113,11 @@ describe("FirestoreTransport", () => {
   });
 
   it("an empty log listens from the start", async () => {
-    const transport = new FirestoreTransport("CODE", "guest-uid");
+    const transport = new FirestoreTransport(ROUTE);
     await flush();
 
     expect(firestore.listened).toEqual([
-      "messages",
+      "games/CODE/outbox/host-uid/messages",
       ["orderBy", "at", "asc"],
     ]);
     const received: number[] = [];
@@ -130,7 +131,7 @@ describe("FirestoreTransport", () => {
   it("holds sends until the listener is attached, and stamps them with the server's time", async () => {
     let lookedUp = noop;
     firestore.newestLookup = new Promise((resolve) => (lookedUp = resolve));
-    const transport = new FirestoreTransport("CODE", "guest-uid");
+    const transport = new FirestoreTransport(ROUTE);
     const sent = transport.send(envelope(1, "guest-uid"));
     await flush();
     expect(firestore.written).toEqual([]);
@@ -138,7 +139,7 @@ describe("FirestoreTransport", () => {
     lookedUp();
     await sent;
     expect(firestore.written).toEqual([
-      expect.objectContaining({ seq: 1, at: "server-time" }),
+      expect.objectContaining({ seq: 1, at: "server-time", collection: "games/CODE/outbox/guest-uid/messages" }),
     ]);
     expect(firestore.listener).not.toBeNull();
   });

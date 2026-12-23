@@ -4,7 +4,7 @@ import {
   readCompetitionStore,
   unreadableCompetitions,
 } from "../boundary/competitionRepository";
-import { readLobby, readAppliedCommandCount } from "../boundary/firebaseLobby";
+import { readLobby } from "../boundary/firebaseLobby";
 import { readCloudTeam } from "../boundary/firebaseTeam";
 import { dehydrateTeam } from "../data/persistence/teamPersistence";
 import { TeamBuilder } from "../../__tests__/utils/test-builders";
@@ -126,16 +126,6 @@ describe("Firebase data boundaries", () => {
         },
       })
     ).toThrow(/expected boolean, received string/);
-  });
-  it("reads the applied command count without requiring unrelated lobby fields", () => {
-    expect(readAppliedCommandCount({ resume: { applied: 9 } })).toBe(9);
-    expect(
-      readAppliedCommandCount({ resume: { applied: 5, replay: [{}, {}] } })
-    ).toBe(7);
-    expect(readAppliedCommandCount(undefined)).toBeUndefined();
-    expect(() =>
-      readAppliedCommandCount({ resume: { applied: "nine" } })
-    ).toThrow(/expected number, received string/);
   });
   it("keeps legacy team defaults while validating hydrated team data", () => {
     const stored = dehydrateTeam(
