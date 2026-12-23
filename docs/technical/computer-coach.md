@@ -1179,7 +1179,18 @@ holds anything but a roll target.
 drives the engine through `NetworkedGameService`, so every human action
 becomes a protocol command that a `HeadlessGame` runs on the one local
 engine. The computer reads that engine, picks its commands, and runs them
-through the same `HeadlessGame`, paced so a person can follow each step.
+through the same `HeadlessGame`, paced so a person can follow each step: 150 ms
+between actions and 450 ms to read the dice.
+
+Hard and Legend think ahead (`src/network/thinkAhead.ts`). Once the coach has
+chosen an action it plays it on a copy of the match, dice included, and works
+out its next choice there while the board still shows the last one. Before it
+uses a choice it checks that the board matches the copy by checksum, and thinks
+again if it does not. The choices are the ones it would have made one at a
+time; `thinkAhead.test.ts` compares both. Only the first choice of a turn, and
+any choice after the other coach answers a question, is left to make while the
+board waits.
+
 The HUD already hides controls from the coach who may not act, so the human
 cannot move the computer's players or answer its decisions. The opening
 runs locally: the intro, the weather and the coin toss. A toss the

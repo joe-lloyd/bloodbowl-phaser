@@ -1,6 +1,5 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { isViteDev } from "../boundary/viteMode";
-import { isCommandOf } from "./commandKinds";
 import { otherCoachTarget } from "./otherCoachTarget";
 import { nextComputerPregameCommand } from "../game/inducements/computerPurchases";
 import { whenEngineQuiet } from "../game/core/GameFlowManager";
@@ -9,7 +8,6 @@ import { HeadlessGame } from "../headless/HeadlessGame";
 import {
   type CommandResponse,
   type HeadlessCommand,
-  type MoveStep,
 } from "../headless/protocol";
 import { type GameSnapshot } from "../headless/serialization";
 import { type IEventBus } from "../services/EventBus";
@@ -21,17 +19,13 @@ import { isTurnRunning } from "../game/kickoff/kickoffTurn";
 import { GameEventNames } from "../types/events";
 import { GamePhase, type GameState, SubPhase } from "../types/GameState";
 import { decisionOwner, gateContextOf } from "./OwnershipGate";
+import { alongRoute, runRouted, ThinkAhead, type Thought } from "./thinkAhead";
 import { pairIds } from "../game/seating";
 
 const DECLARE_ACTION = "declare-action";
 
-interface Chosen {
-  candidate: Candidate;
-  route: MoveStep[] | undefined;
-}
-
-const alongRoute = (command: HeadlessCommand, route: MoveStep[] | undefined): HeadlessCommand =>
-  command.type === "move" && route ? { ...command, path: route } : command;
+const carriesPlans = (coach: Coach): coach is Coach & Required<Pick<Coach, "carryPlan">> =>
+  coach.carryPlan !== undefined;
 
 const candidateKey = ({ commands }: Candidate) => JSON.stringify(commands);
 const END_ACTIVATION = "end-activation";
@@ -40,6 +34,7 @@ export interface ComputerCoachOptions {
   game: HeadlessGame;
   eventBus: IEventBus;
   computerTeamId: string;
+  hostTeamId?: string;
   mayAct(): boolean;
   run(command: HeadlessCommand): Promise<CommandResponse>;
   coach?: Coach & { close?(): void };
@@ -47,24 +42,23 @@ export interface ComputerCoachOptions {
   seed?: number;
 }
 
-function pause(command: HeadlessCommand): number {
-  if (!isCommandOf(command, ["place-player", "remove-player", "confirm-setup", DECLARE_ACTION, "move", END_ACTIVATION, "end-turn"])) return 550;
-  switch (command.type) {
-    case "place-player":
-    case "remove-player":
-      return 40;
-    case "confirm-setup":
-      return 400;
-    case DECLARE_ACTION:
-      return 700;
-    case "move":
-      return 320;
-    case END_ACTIVATION:
-      return 250;
-    case "end-turn":
-      return 600;
-  }
-}
+const READ_THE_DICE_MS = 450;
+const NEXT_ACTION_MS = 150;
+
+const PAUSES: Partial<Record<HeadlessCommand["type"], number>> = {
+  "place-player": 15,
+  "remove-player": 15,
+  [END_ACTIVATION]: 0,
+  "choose-block-result": READ_THE_DICE_MS,
+  "team-reroll-block": READ_THE_DICE_MS,
+  "keep-block-dice": READ_THE_DICE_MS,
+  "pro-reroll-block": READ_THE_DICE_MS,
+  "brawler-reroll-block": READ_THE_DICE_MS,
+  "veteran-reroll-block": READ_THE_DICE_MS,
+  "use-reroll": READ_THE_DICE_MS,
+};
+
+const pause = ({ type }: HeadlessCommand): number => PAUSES[type] ?? NEXT_ACTION_MS;
 
 function whenWatched(): Promise<void> {
   if (typeof document === "undefined" || !document.hidden)
@@ -145,6 +139,7 @@ class ComputerCoach {
   private readonly pace: number;
   private readonly rng: ReturnType<typeof createCoachRng>;
   private readonly refused = new Set<string>();
+  private readonly ahead: ThinkAhead | null;
   private readonly options: ComputerCoachOptions;
 
   constructor(options: ComputerCoachOptions) {
@@ -152,6 +147,18 @@ class ComputerCoach {
     this.coach = options.coach ?? plannerCoach;
     this.pace = options.pace ?? 1;
     this.rng = createCoachRng(options.seed ?? Math.floor(Math.random() * 2 ** 31));
+    this.ahead = this.thinkAhead();
+  }
+
+  private thinkAhead(): ThinkAhead | null {
+    const { computerTeamId, hostTeamId } = this.options;
+    const { coach } = this;
+    if (!carriesPlans(coach) || hostTeamId === undefined) return null;
+    return new ThinkAhead({
+      owns: (game) => computerOwnsDecision(game, computerTeamId, hostTeamId),
+      decide: (game) => this.decide(game),
+      carryPlan: (from) => coach.carryPlan(from),
+    });
   }
 
   readonly start = (): void => {
@@ -183,11 +190,12 @@ class ComputerCoach {
   close(): void {
     this.closed = true;
     clearTimeout(this.timer);
+    this.ahead?.stop();
     this.coach.close?.();
   }
 
   private beat(ms: number, stillSince: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms * this.pace - (Date.now() - stillSince)));
+    return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms * this.pace - (Date.now() - stillSince))));
   }
 
   private stillSince(): Promise<number> {
@@ -214,20 +222,32 @@ class ComputerCoach {
     return result.ok;
   }
 
-  private async choose(): Promise<Chosen | null> {
-    const { game, computerTeamId } = this.options;
+  private async choose(): Promise<Thought | null> {
+    const { game } = this.options;
+    const thought = (await this.ahead?.take(game)) ?? (await this.decideHere());
+    if (thought) logChoice(game.snapshot(), thought.candidate.label, thought.note);
+    return thought;
+  }
+
+  private async decideHere(): Promise<Thought | null> {
+    const { game } = this.options;
+    const thought = await this.decide(game);
+    if (thought && this.refused.size === 0) this.ahead?.follow(game, thought);
+    return thought;
+  }
+
+  private async decide(game: HeadlessGame): Promise<Thought | null> {
     const snapshot = game.snapshot();
     const seating = game.ctx.gameService.getSeating();
     const kicking = seating.kind === "pair" ? kickingTeamOf(snapshot, ...pairIds(seating)) : null;
     const point = await enumerateDecision(game, kicking);
-    if (point.teamId !== computerTeamId) return null;
+    if (point.teamId !== this.options.computerTeamId) return null;
     const candidates = point.candidates.filter((option) => !this.refused.has(candidateKey(option)));
     const [first] = candidates;
     if (!first) return null;
     const { index, note, path } = await this.coach.choose({ game, snapshot, point: { ...point, candidates }, rng: this.rng });
     const candidate = candidates[index] ?? first;
-    logChoice(snapshot, candidate.label, note);
-    return { candidate, route: candidates[index] ? path : undefined };
+    return { candidate, route: candidates[index] ? path : undefined, note };
   }
 
   private async think(): Promise<boolean> {
@@ -249,18 +269,18 @@ class ComputerCoach {
     }
   }
 
-  private async execute({ candidate, route }: Chosen, stillSince: Promise<number>): Promise<boolean> {
+  private async execute({ candidate, route }: Thought, stillSince: Promise<number>): Promise<boolean> {
     let still = stillSince;
     for (const command of candidate.commands) {
       await whenWatched();
       await this.beat(pause(command), await still);
       if (!this.mayAct()) return false;
-      const routed = alongRoute(command, route);
-      this.showIntent(routed);
-      const response = await this.runRouted(routed, command);
+      this.showIntent(alongRoute(command, route));
+      const response = await runRouted((routed) => this.options.run(routed), command, route);
       if (!response.ok) {
         console.warn(`[Computer] ${command.type} refused: ${String(response.reason)}`);
         this.refused.add(candidateKey(candidate));
+        this.ahead?.stop();
         break;
       }
       this.refused.clear();
@@ -268,11 +288,6 @@ class ComputerCoach {
       still = this.stillSince();
     }
     return true;
-  }
-
-  private async runRouted(routed: HeadlessCommand, command: HeadlessCommand): Promise<CommandResponse> {
-    const response = await this.options.run(routed);
-    return response.ok || routed === command ? response : this.options.run(command);
   }
 
   private moveResolved(command: HeadlessCommand): void {
