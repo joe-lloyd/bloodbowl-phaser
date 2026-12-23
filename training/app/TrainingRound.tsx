@@ -47,8 +47,11 @@ function Changes({ round }: { round: RoundView }) {
   );
 }
 
+const isFewer = ({ fewer, interval }: VarietyCheck) =>
+  fewer ?? (interval !== null && interval.high < 0);
+
 function Check({ check }: { check: VarietyCheck }) {
-  const below = check.interval !== null && check.interval.high < 0;
+  const below = isFewer(check);
   return (
     <td className={below ? "text-hud-bad" : undefined}>
       {one(check.candidate)} against {one(check.current)}
@@ -63,7 +66,7 @@ function Check({ check }: { check: VarietyCheck }) {
 }
 
 const narrows = ({ actions, skills }: GuardRow) =>
-  [actions, skills].some((c) => c.interval !== null && c.interval.high < 0);
+  isFewer(actions) || isFewer(skills);
 
 function Guard({ rows }: { rows: GuardRow[] }) {
   if (rows.length === 0) return null;

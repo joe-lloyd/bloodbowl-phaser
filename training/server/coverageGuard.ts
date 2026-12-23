@@ -3,10 +3,14 @@ import type {
   PolicyUse,
   VarietyFile,
 } from "../../scripts/coach/training-loop/varietyFile";
+import { createCoachRng } from "../../src/simulation/rng";
 import type { GuardRow, VarietyCheck } from "../boundary/schemas";
 import { blockInterval } from "./labResult";
 
 const SAMPLE = 100;
+const SHUFFLES = 2000;
+const FALSE_ALARMS = 0.025;
+const AVERAGE_TEAM = "The average team";
 const logFactorials = [0];
 
 function logFactorial(n: number): number {
@@ -35,7 +39,8 @@ function richness(
   return total;
 }
 
-type Kind = "actions" | "skills";
+const KINDS = ["actions", "skills"] as const;
+type Kind = (typeof KINDS)[number];
 
 interface Tally {
   candidate: number[];
@@ -93,26 +98,114 @@ function variety(tallies: readonly Tally[]) {
   };
 }
 
-function check(blocks: readonly BlockUse[], kind: Kind): VarietyCheck {
-  const tallies = talliesOf(blocks, kind);
-  const whole = variety(tallies) ?? { candidate: 0, current: 0 };
-  const interval = blockInterval(tallies, (sample) => {
-    const drawn = variety(sample);
-    return drawn && drawn.candidate - drawn.current;
-  });
-  return { ...whole, interval };
+interface Track {
+  roster: string;
+  kind: Kind;
+  pairs: readonly string[];
+  tallies: readonly Tally[];
 }
 
-export const guardRows = (file: VarietyFile): GuardRow[] =>
-  Object.entries(file.rosters)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([roster, blocks]) => ({
+const NOTHING = { candidate: 0, current: 0 };
+
+const changeOf = ({ candidate, current } = NOTHING) => candidate - current;
+
+const swapSides = (tally: Tally): Tally => ({
+  candidate: tally.frozen,
+  frozen: tally.candidate,
+  candidates: tally.frozens,
+  frozens: tally.candidates,
+});
+
+const mean = (values: readonly number[]) =>
+  values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+
+function changesWith(
+  tracks: readonly Track[],
+  swapped: ReadonlySet<string>
+): number[] {
+  const changes = tracks.map(({ pairs, tallies }) => {
+    const sides = tallies.map((tally, i) =>
+      swapped.has(pairs[i] ?? "") ? swapSides(tally) : tally
+    );
+    return changeOf(variety(sides) ?? NOTHING);
+  });
+  const averages = KINDS.map((kind) =>
+    mean(changes.filter((_, i) => tracks[i]?.kind === kind))
+  );
+  return [...changes, ...averages];
+}
+
+function flagsOf(tracks: readonly Track[]): boolean[] {
+  const pairs = [...new Set(tracks.flatMap((track) => track.pairs))];
+  const rng = createCoachRng(714);
+  const shuffles = Array.from({ length: SHUFFLES }, () =>
+    changesWith(tracks, new Set(pairs.filter(() => rng.next() < 0.5)))
+  );
+  const found = changesWith(tracks, new Set());
+  const spreads = found.map((_, i) =>
+    Math.sqrt(mean(shuffles.map((changes) => (changes[i] ?? 0) ** 2)))
+  );
+  const scored = (changes: readonly number[]) =>
+    changes.map((change, i) => {
+      const spread = spreads[i] ?? 0;
+      return spread > 0 ? change / spread : 0;
+    });
+  const lowest = shuffles.map((changes) => Math.min(...scored(changes)));
+  return scored(found).map((score) => {
+    const asLow = lowest.filter((low) => low <= score).length;
+    return (asLow + 1) / (SHUFFLES + 1) < FALSE_ALARMS;
+  });
+}
+
+function checkOf({ tallies }: Track, fewer: boolean): VarietyCheck {
+  const interval = blockInterval(tallies, (sample) => {
+    const drawn = variety(sample);
+    return drawn && changeOf(drawn);
+  });
+  return { ...(variety(tallies) ?? NOTHING), interval, fewer };
+}
+
+function averageOf(checks: readonly VarietyCheck[], fewer: boolean): VarietyCheck {
+  return {
+    candidate: mean(checks.map((check) => check.candidate)),
+    current: mean(checks.map((check) => check.current)),
+    interval: null,
+    fewer,
+  };
+}
+
+export function guardRows(file: VarietyFile): GuardRow[] {
+  const rosters = Object.entries(file.rosters).sort(([a], [b]) =>
+    a.localeCompare(b)
+  );
+  const tracksFor = (kind: Kind): Track[] =>
+    rosters.map(([roster, blocks]) => ({
       roster,
-      actions: check(blocks, "actions"),
-      skills: check(blocks, "skills"),
+      kind,
+      pairs: blocks.map(({ block }) => block),
+      tallies: talliesOf(blocks, kind),
     }));
+  const actionTracks = tracksFor("actions");
+  const skillTracks = tracksFor("skills");
+  const flags = flagsOf([...actionTracks, ...skillTracks]);
+  const checked = (tracks: readonly Track[], from: number) =>
+    tracks.map((track, i) => checkOf(track, flags[from + i] ?? false));
+  const actions = checked(actionTracks, 0);
+  const skills = checked(skillTracks, rosters.length);
+  const [fewerActions = false, fewerSkills = false] = flags.slice(-2);
+  const average: GuardRow = {
+    roster: AVERAGE_TEAM,
+    actions: averageOf(actions, fewerActions),
+    skills: averageOf(skills, fewerSkills),
+  };
+  const teams = rosters.flatMap(([roster], i) => {
+    const [own, learned] = [actions[i], skills[i]];
+    return own && learned ? { roster, actions: own, skills: learned } : [];
+  });
+  return [average, ...teams];
+}
 
 export const narrower = ({ actions, skills }: GuardRow): Kind | null => {
-  if (actions.interval && actions.interval.high < 0) return "actions";
-  return skills.interval && skills.interval.high < 0 ? "skills" : null;
+  if (actions.fewer) return "actions";
+  return skills.fewer ? "skills" : null;
 };
