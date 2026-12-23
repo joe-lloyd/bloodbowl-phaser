@@ -94,3 +94,6 @@ standing within two squares of the line was then played at three strengths, over
   Gutter Bowl.
 - **It does nothing when receiving,** where the team moves first, so the rule is
   for kicking only.
+- **It must not decide who plays.** In the trial it left a pricier player on the
+  bench in 6 of 168 kicking boards. The shipped rule gives that worth back when
+  picking the seven, so it only moves players.

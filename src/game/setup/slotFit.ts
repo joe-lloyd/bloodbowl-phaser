@@ -215,6 +215,7 @@ export function slotFit({
   return (
     standingWorth(standing, slot) +
     tasteFor(player, taste) +
-    playerValue(player) / GOLD_PER_POINT
+    playerValue(player) / GOLD_PER_POINT +
+    (kicking ? STANDING.kickingExposed * exposure(player) : 0)
   );
 }
