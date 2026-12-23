@@ -21,7 +21,7 @@ export type HeldKey = Pick<Phaser.Input.Keyboard.Key, "isDown">;
 
 type CameraInput = Commands<Pick<Phaser.Input.InputPlugin, "on" | "off">> & {
   mouse?: Pick<Phaser.Input.Mouse.MouseManager, "disableContextMenu"> | null;
-  keyboard?: { addKey(code: number, capture: boolean): HeldKey; removeKey(key: HeldKey, destroy: boolean): unknown } | null;
+  keyboard?: { addKey(code: number, capture: boolean): HeldKey; removeKey(code: number, destroy: boolean): unknown } | null;
 };
 
 export interface CameraScene {

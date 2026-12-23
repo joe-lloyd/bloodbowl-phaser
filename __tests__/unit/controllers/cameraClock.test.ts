@@ -20,12 +20,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function runningScene() {
-  const move = () => {
-    const played = { ms: 0, update: (_time: number, deltaMs: number) => { played.ms += deltaMs; } };
-    return played;
+function cameraMove() {
+  const played = {
+    ms: 0,
+    update: (_time: number, deltaMs: number) => {
+      played.ms += deltaMs;
+    },
   };
-  const main = { scrollX: 0, scrollY: 0, zoom: 1, panEffect: move(), zoomEffect: move() };
+  return played;
+}
+
+function runningScene() {
+  const main = { scrollX: 0, scrollY: 0, zoom: 1, panEffect: cameraMove(), zoomEffect: cameraMove() };
   const status = { active: false, paused: true };
   const gameEvents = new EventEmitter();
   const scene = {
@@ -84,7 +90,9 @@ it.each([
   const { scene, status, step } = runningScene();
   Object.assign(status, { active, paused });
   const seen: number[] = [];
-  eachFrame(scene, (deltaMs) => seen.push(deltaMs));
+  eachFrame(scene, (deltaMs) => {
+    seen.push(deltaMs);
+  });
   step(16);
   expect(seen).toHaveLength(frames);
 });
@@ -94,15 +102,17 @@ it.each([
   { keys: ["LEFT"], zoom: 2, moved: { x: -450, y: 0 } },
   { keys: ["W"], zoom: 1, moved: { x: 0, y: -900 } },
   { keys: ["DOWN"], zoom: 1, moved: { x: 0, y: 900 } },
+  { keys: ["W", "D"], zoom: 1, moved: { x: 636.4, y: -636.4 } },
   { keys: ["A", "D"], zoom: 1, moved: { x: 0, y: 0 } },
 ] satisfies { keys: (keyof typeof KEYS)[]; zoom: number; moved: { x: number; y: number } }[])(
   "pans $moved.x, $moved.y in a second of $keys while the pitch is frozen, until the camera is destroyed",
   ({ keys, zoom, moved }) => {
     vi.stubGlobal("document", { activeElement: null });
-    vi.stubGlobal("HTMLElement", class {});
+    vi.stubGlobal("HTMLElement", EventTarget);
     const { scene, step } = runningScene();
     const lens = new Lens();
     const held = new Set(keys.map((key) => KEYS[key]));
+    const bound = new Set<number>();
     const camera = new CameraController({
       scene: {
         cameras: { main: lens },
@@ -110,7 +120,13 @@ it.each([
         input: {
           on: nothing,
           off: nothing,
-          keyboard: { addKey: (code: number) => ({ isDown: held.has(code) }), removeKey: nothing },
+          keyboard: {
+            addKey: (code) => {
+              bound.add(code);
+              return { isDown: held.has(code) };
+            },
+            removeKey: (code) => bound.delete(code),
+          },
         },
         eachFrame: (frame) => eachFrame(scene, frame),
         time: { delayedCall: () => ({ remove: nothing }) },
@@ -126,24 +142,23 @@ it.each([
     lens.centerOn(500, 400);
     setPitchSpeed(0);
     step(1000);
-    expect(lens.centre).toEqual({ x: 500 + moved.x, y: 400 + moved.y });
+    const panned = { x: expect.closeTo(500 + moved.x, 1), y: expect.closeTo(400 + moved.y, 1) };
+    expect(lens.centre).toEqual(panned);
     camera.destroy();
     step(1000);
-    expect(lens.centre).toEqual({ x: 500 + moved.x, y: 400 + moved.y });
+    expect({ centre: lens.centre, bound: [...bound] }).toEqual({ centre: panned, bound: [] });
   }
 );
 
-it("keeps a held key down when the pitch pauses, though pausing releases every key", () => {
-  const held = { isDown: true };
-  const idle = { isDown: false };
-  const keys = [held, idle];
-  pauseWithKeysHeld({
-    sys: {
-      pause: () => {
-        for (const key of keys) key.isDown = false;
-      },
-    },
-    input: { keyboard: { keys } },
-  });
-  expect(keys).toEqual([{ isDown: true }, { isDown: false }]);
+it("keeps held keys down through the pause that would release them", () => {
+  const keys = [{ isDown: true }, { isDown: false }];
+  const paused: boolean[] = [];
+  const pause = () => {
+    paused.push(true);
+    for (const key of keys) key.isDown = false;
+  };
+  pauseWithKeysHeld({ sys: { pause }, input: { keyboard: { keys } } });
+  expect({ keys, paused }).toEqual({ keys: [{ isDown: true }, { isDown: false }], paused: [true] });
+  pauseWithKeysHeld({ sys: { pause }, input: { keyboard: null } });
+  expect(paused).toEqual([true, true]);
 });

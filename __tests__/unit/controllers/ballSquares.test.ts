@@ -10,6 +10,18 @@ const notInThisPlay = () => {
   throw new Error("not part of this play");
 };
 
+function punt(eventBus: IEventBus) {
+  eventBus.emit(GameEventNames.PuntDeclared, {
+    playerId: "punter",
+    from: { x: 5, y: 4 },
+    direction: { x: 1, y: 0 },
+    distance: 4,
+    landing: { x: 9, y: 4 },
+    intoCrowd: false,
+    presentationId: "punt-1",
+  });
+}
+
 function playWithBallInTheAir() {
   const { eventBus, gameService } = new HeadlessGame({ seed: 1 }).ctx;
   const shown: Record<"ball" | "otherCoach", string | null> = { ball: null, otherCoach: "10,4" };
@@ -48,22 +60,14 @@ function playWithBallInTheAir() {
   };
   const play = new PlayPhaseHandler(scene, gameService, eventBus);
   play.enter();
-  eventBus.emit(GameEventNames.PuntDeclared, {
-    playerId: "punter",
-    from: { x: 5, y: 4 },
-    direction: { x: 1, y: 0 },
-    distance: 4,
-    landing: { x: 9, y: 4 },
-    intoCrowd: false,
-    presentationId: "punt-1",
-  });
+  punt(eventBus);
   return { eventBus, play, shown };
 }
 
 interface Ending {
   how: string;
   end: (eventBus: IEventBus, play: PlayPhaseHandler) => void;
-  left: { ball: null; otherCoach: string | null };
+  left: { ball: string | null; otherCoach: string | null };
 }
 
 const endings: Ending[] = [
@@ -75,6 +79,13 @@ const endings: Ending[] = [
     left: { ball: null, otherCoach: "10,4" },
   },
   {
+    how: "the ball only waits for a follow-up",
+    end: (eventBus) => {
+      eventBus.emit(GameEventNames.BallPlaced, { x: 9, y: 4, awaitsFollowUp: true });
+    },
+    left: { ball: "9,4", otherCoach: "10,4" },
+  },
+  {
     how: "the ball is picked up",
     end: (eventBus) => {
       eventBus.emit(GameEventNames.BallPickup, { playerId: "catcher", success: true, roll: 4, target: 3 });
@@ -82,15 +93,16 @@ const endings: Ending[] = [
     left: { ball: null, otherCoach: "10,4" },
   },
   {
-    how: "play stops for half-time",
-    end: (_eventBus, play) => {
+    how: "play stops for half-time and a late punt arrives",
+    end: (eventBus, play) => {
       play.exit();
+      punt(eventBus);
     },
     left: { ball: null, otherCoach: null },
   },
 ];
 
-it.each(endings)("leaves no gold landing square once $how, even with the ball still drawn in the air", ({ end, left }) => {
+it.each(endings)("shows $left.ball as the landing square once $how, while the ball is still drawn in the air", ({ end, left }) => {
   const { eventBus, play, shown } = playWithBallInTheAir();
   expect(shown).toEqual({ ball: "9,4", otherCoach: "10,4" });
   end(eventBus, play);

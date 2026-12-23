@@ -17,7 +17,12 @@ export class Lens implements CameraLens {
   aimedAt = { x: 0, y: 0 };
   pans = 0;
   gliding = false;
-  panEffect = { isRunning: false, reset: nothing };
+  panEffect = {
+    isRunning: false,
+    reset: () => {
+      this.panEffect.isRunning = false;
+    },
+  };
   zoomEffect = { isRunning: false, reset: nothing };
   setBackgroundColor = nothing;
   setBounds = nothing;
