@@ -89,6 +89,9 @@ Ball bugs surfaced.
 | Area | Fix |
 | --- | --- |
 | Blocking | A forced follow-up (Frenzy, Taunt, a forced follow-up after a push into the crowd) comes before any other dice, as an optional one does (p.63). A ball that Bounces back into the square the target left is then a Catch by the blocker, and a failed Catch is not a Turnover (p.35, p.62). Before, the ball Bounced first and the blocker was moved onto it, which rolled a pick-up and ended the turn on a failure. |
+| Falls | A player who Falls Over makes the Armour Roll, and any Injury and Casualty, before the ball they held Bounces, the same as a player who is Knocked Down (Falls Over). That covers a failed Dodge, Rush or Jump, a barricade, and a Rush that fails on the way into a Blitz. Before, the ball Bounced first. |
+| Blocking | A POW! applies the Push Back in full before the Knock Down, so a loose ball the target is pushed onto Bounces before their Armour Roll (Block Dice, Pushed Players). Before, the Armour Roll came first. |
+| Crowd | Injury by the Crowd is settled, with Regeneration and the Apothecary, before a held ball is thrown in or Bounces from a Trapdoor (p.68). Before, the ball came back first. |
 
 ## Still open
 

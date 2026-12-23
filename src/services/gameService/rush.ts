@@ -4,7 +4,11 @@ import { foldTrigger, withRerollOffer } from "@/game/skills";
 import { rushRollModifier } from "@/game/rules/rollPreview";
 import { rushModifier } from "@/game/inducements/matchInducements";
 import type { RushDeclaredContext } from "@/game/skills/SkillRule";
-import type { Player } from "@/types/Player";
+import { type Player, PlayerStatus } from "@/types/Player";
+import { ArmourOperation } from "@/game/operations/ArmourOperation";
+import { dropFrom } from "@/game/operations/BounceOperation";
+import { ballAt } from "@/game/rules/balls";
+import { InOrderOperation } from "@/game/operations/InOrderOperation";
 import { GameEventNames } from "@/types/events";
 import type { GameParts } from "./parts";
 
@@ -57,5 +61,21 @@ export async function rushSucceeds(
       parts.eventBus,
       parts.game
     ))
+  );
+}
+
+export function tripOnTheRush(parts: GameParts, attacker: Player): void {
+  attacker.status = PlayerStatus.PRONE;
+  parts.eventBus.emit(GameEventNames.PlayerKnockedDown, {
+    playerId: attacker.id,
+    spill: true,
+  });
+  parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
+  const square = attacker.gridPosition;
+  const ball = ballAt(parts.state, square);
+  const drops = square && ball !== undefined ? [dropFrom(square, ball)] : [];
+  parts.flowManager.add(
+    new InOrderOperation([new ArmourOperation(attacker.id), ...drops]),
+    true
   );
 }

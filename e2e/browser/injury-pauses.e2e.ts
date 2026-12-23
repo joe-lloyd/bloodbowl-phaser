@@ -111,16 +111,16 @@ test("Run the planned pass and hold the throw until the coach picks an intercept
   await expect.poll(() => page.evaluate("window.__interceptionSteps")).toEqual(["resume", true]);
 });
 
-for (const { runner, scenario, to, rerolls, bounce } of [
-  { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", to: { x: 15, y: 3 }, rerolls: [true], bounce: [] },
+for (const { runner, scenario, seed, to, rerolls, ending } of [
+  { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", seed: 94, to: { x: 15, y: 3 }, rerolls: [true], ending: ["casualty"] },
   {
-    runner: "the ball carrier", scenario: "score-run-dodge-rush", to: { x: 13, y: 5 }, rerolls: [],
-    bounce: ["Bounce Direction", "bounce"],
+    runner: "the ball carrier", scenario: "score-run-dodge-rush", seed: 45, to: { x: 13, y: 5 }, rerolls: [],
+    ending: ["Bounce Direction", "bounce"],
   },
 ]) {
   test(`Play a turn: ${runner} is seen hit and falling before any dice decide how badly he is hurt`, async ({ page }) => {
     const app = new GameApp(page);
-    await app.sandbox.open({ scenario, seed: 94 });
+    await app.sandbox.open({ scenario, seed });
     await app.pitch.waitForCameraToSettle();
     const markerId = await app.bridge.resolveRef("team2:0");
     await app.hud.declareAction("team1:0", "move");
@@ -143,7 +143,7 @@ for (const { runner, scenario, to, rerolls, bounce } of [
     for (const accept of rerolls) await app.hud.answerReroll(accept);
 
     await expect.poll(() => page.evaluate("window.__fallSteps"), { timeout: 30_000 }).toEqual([
-      "swing", "land", ...bounce, "Armour Roll", "Injury Roll", "casualty",
+      "swing", "land", "Armour Roll", "Injury Roll", ...ending,
     ]);
   });
 }

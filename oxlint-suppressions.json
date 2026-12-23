@@ -1890,9 +1890,6 @@
     },
     "typescript/require-await": {
       "count": 2
-    },
-    "unicorn-js/prefer-includes-over-repeated-comparisons": {
-      "count": 1
     }
   },
   "src/game/managers/BlockPushChain.ts": {

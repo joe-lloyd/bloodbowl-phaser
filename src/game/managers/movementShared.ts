@@ -18,7 +18,8 @@ import { GameEventNames } from "../../types/events";
 import { DodgeController } from "../controllers/DodgeController";
 import { DiceController } from "../controllers/DiceController";
 import { MovementValidator } from "../validators/MovementValidator";
-import { BounceOperation } from "../operations/BounceOperation";
+import { BounceOperation, dropFrom } from "../operations/BounceOperation";
+import { InOrderOperation } from "../operations/InOrderOperation";
 import {
   ArmourOperation,
   type ArmourFall,
@@ -195,18 +196,17 @@ export function fallOver(
   eventBus.emit(GameEventNames.PlayerStatusChanged, player);
   const lying = ballAt(state, square);
   const ball = carried ?? lying;
-  if (ball !== undefined && context) {
-    context.gameService.placeBall(ball, square);
-    context.flowManager.add(new BounceOperation(square, { ball, afterFall: true }), true);
-  }
+  const other = ball === lying ? undefined : lying;
+  if (ball !== undefined) context?.gameService.placeBall(ball, square);
   context?.flowManager.add(
-    new ArmourOperation(player.id, undefined, fall.slip),
+    new InOrderOperation([
+      new ArmourOperation(player.id, undefined, fall.slip),
+      ...(ball === undefined ? [] : [dropFrom(square, ball)]),
+      ...(other === undefined ? [] : [new BounceOperation(square, { ball: other, bounces: 1 })]),
+    ]),
     true
   );
   callbacks.onTurnover(fall.reason);
-  const other = ball === lying ? undefined : lying;
-  if (context && other !== undefined)
-    context.flowManager.add(new BounceOperation(square, { ball: other, bounces: 1 }), true);
 }
 
 export function diveIntoVacated(

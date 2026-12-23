@@ -13,8 +13,8 @@ import {
   ForcedFollowUpOperation,
   FrenzyOperation,
   HitAndRunOperation,
-  driveOver,
 } from "./BlockOperations";
+import { driveOver } from "../operations/InOrderOperation";
 import { BlockRerolls } from "./BlockRerolls";
 import { isStandableSquare } from "../rules/pitchSquares";
 import type { FollowUpStep } from "./pushChain";

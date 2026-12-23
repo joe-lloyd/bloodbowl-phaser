@@ -123,9 +123,8 @@ export class CrowdInjuryOperation extends GameOperation {
           cause: "crowd",
           sppEligible: false,
         });
-        flowManager.add(
-          new CasualtyOperation(this.playerId, casualtyOutcome(result, casualty)),
-          true
+        await flowManager.runToRest(
+          new CasualtyOperation(this.playerId, casualtyOutcome(result, casualty))
         );
         break;
     }

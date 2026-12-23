@@ -1,9 +1,9 @@
-import { GamePhase } from "@/types/GameState";
 import { PlayerCondition, hasCondition } from "@/types/Player";
 import { GameEventNames } from "../../types/events";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { moveBallAndChain } from "../operations/BallAndChainOperation";
+import { driveOver } from "../operations/InOrderOperation";
 import type { BlockActivation } from "./BlockActivation";
 import { dropIntoSewerPit } from "../rules/playerLocation";
 
@@ -98,29 +98,6 @@ export class ForcedFollowUpOperation extends FollowUpStepOperation {
     await context.gameService.followUpPush(this.attackerId, this.targetSquare);
   }
 }
-
-export class InOrderOperation extends GameOperation {
-  public readonly name = "InOrder";
-
-  private operations: GameOperation[];
-  constructor(operations: GameOperation[]) {
-    super();
-    this.operations = operations;
-  }
-
-  async execute(context: FlowContext): Promise<void> {
-    await Promise.resolve();
-    for (const operation of this.operations) {
-      await context.flowManager.runToRest(operation);
-    }
-  }
-}
-
-export const driveOver = (phase: GamePhase) =>
-  phase === GamePhase.TOUCHDOWN ||
-  phase === GamePhase.SETUP ||
-  phase === GamePhase.HALFTIME ||
-  phase === GamePhase.GAME_OVER;
 
 export class FrenzyOperation extends GameOperation {
   public readonly name = "Frenzy";
