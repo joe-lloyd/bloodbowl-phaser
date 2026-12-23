@@ -24,6 +24,8 @@ export class SongPlayer {
   private readonly advance: (() => void) | undefined;
   private start = 0;
   private stopped = false;
+  private scene: Scene = "menu";
+  private buffers: Promise<(AudioBuffer | null)[]> | null = null;
   cues: PlayCues | undefined;
 
   constructor(
@@ -40,11 +42,15 @@ export class SongPlayer {
     this.advance = options.advance;
   }
 
-  async play(offset = 0): Promise<boolean> {
-    const buffers = await Promise.all(
-      layers(this.song).map((url) => loadAudio(this.ctx, url).catch(() => null))
-    );
-    const base = buffers[0];
+  private load(parts: readonly string[]): Promise<(AudioBuffer | null)[]> {
+    return Promise.all(parts.map((url) => loadAudio(this.ctx, url).catch(() => null)));
+  }
+
+  async play(scene: Scene, offset = 0): Promise<boolean> {
+    const [melody = "", ...others] = layers(this.song);
+    const melodyAlone = this.mode === "game" && scene === "menu";
+    if (!melodyAlone) this.buffers = this.load(others);
+    const [[base], rest] = await Promise.all([this.load([melody]), this.buffers ?? []]);
     if (!base || this.stopped || this.ctx.state === "closed") return false;
     this.start = this.ctx.currentTime + 0.04 - offset;
     this.cues = new PlayCues(this.ctx, this.output, {
@@ -53,8 +59,19 @@ export class SongPlayer {
       layers: this.parts,
       folder: "cueFolder" in this.song ? this.song.cueFolder : this.song.folder,
     });
-    this.startLayers(buffers, offset);
+    this.startLayers([base, ...rest], offset);
     return true;
+  }
+
+  private async addBand(scene: Scene): Promise<void> {
+    if (this.buffers || this.parts.length === 0 || scene === "menu" || scene === "silent") return;
+    this.buffers = this.load(layers(this.song).slice(1));
+    const band = await this.buffers;
+    if (this.stopped || this.ctx.state === "closed") return;
+    const at = this.ctx.currentTime + 0.04;
+    for (const [index, buffer] of band.entries())
+      if (buffer) this.startLayer(buffer, index + 1, { when: at, offset: (at - this.start) % buffer.duration });
+    this.mix(this.scene, "blend");
   }
 
   get position() {
@@ -76,22 +93,26 @@ export class SongPlayer {
   }
 
   private startLayers(buffers: (AudioBuffer | null)[], offset: number) {
-    for (const [index, buffer] of buffers.entries()) {
-      if (!buffer) continue;
-      const source = this.ctx.createBufferSource();
-      const level = this.ctx.createGain();
-      level.gain.value = 0;
-      source.buffer = buffer;
-      source.loop = !this.advance;
-      if (this.advance && index === 0)
-        source.addEventListener("ended", this.advance, { once: true });
-      source.connect(level).connect(this.cues?.backing ?? this.output);
-      this.parts.push({ source, gain: level.gain, index });
-      source.start(this.start + offset, offset);
-    }
+    for (const [index, buffer] of buffers.entries())
+      if (buffer) this.startLayer(buffer, index, { when: this.start + offset, offset });
+  }
+
+  private startLayer(buffer: AudioBuffer, index: number, { when, offset }: { when: number; offset: number }) {
+    const source = this.ctx.createBufferSource();
+    const level = this.ctx.createGain();
+    level.gain.value = 0;
+    source.buffer = buffer;
+    source.loop = !this.advance;
+    if (this.advance && index === 0)
+      source.addEventListener("ended", this.advance, { once: true });
+    source.connect(level).connect(this.cues?.backing ?? this.output);
+    this.parts.push({ source, gain: level.gain, index });
+    source.start(when, offset);
   }
 
   mix(scene: Scene, change: "blend" | "seek" = "blend") {
+    this.scene = scene;
+    void this.addBand(scene);
     const now = this.ctx.currentTime;
     const at = this.entryTime(scene, now);
     const quick = change === "seek" || now <= this.start || scene === "break";

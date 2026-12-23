@@ -2428,14 +2428,6 @@
       "count": 2
     }
   },
-  "src/game/presentation/renderOnChange.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    }
-  },
   "src/game/presentation/sidelineStaff.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 6

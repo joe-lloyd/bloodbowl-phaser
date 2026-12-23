@@ -39,7 +39,7 @@ const frames = () =>
   page.evaluate(
     `new Promise((done) => { let left = 3; const f = () => (--left <= 0 ? done(0) : requestAnimationFrame(f)); requestAnimationFrame(f); })`
   );
-const stadium = `window.game.scene.getScenes(true).at(-1).children.list.find((o) => o.type === "Image")`;
+const stadium = `window.game.scene.getScene("SandboxScene").children.list.find((o) => o.type === "Image" && o.depth === 0)`;
 
 async function check(name: string) {
   await sleep(1500);
@@ -75,6 +75,7 @@ try {
     viewport: { width: 1440, height: 900 },
     reducedMotion: "reduce",
   });
+  await page.addInitScript({ content: "globalThis.__name = (value) => value;" });
   const app = new GameApp(page);
   await app.sandbox.open({ scenario: "pickup-success-seeded" });
   await app.pitch.waitForCameraToSettle(60_000);
@@ -94,9 +95,8 @@ try {
     await app.pitch.hoverSquare({ x: 10, y: 7 });
     await check("route-hover");
     await app.pitch.clickSquare({ x: 10, y: 7 });
+    await check("route-planned");
     await app.pitch.clickSquare({ x: 10, y: 7 });
-    await check("confirm-open");
-    await page.getByRole("button", { name: "Pick up!" }).click();
     await sleep(6000);
     await check("after-roll");
     await page.mouse.move(700, 450);

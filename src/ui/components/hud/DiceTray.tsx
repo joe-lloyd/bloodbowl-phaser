@@ -6,9 +6,12 @@ import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { diceTrayStage, showingBlock } from "./diceTrayStage";
 import { PhoneDice } from "./PhoneDice";
 import { DiceTrayController, type Queued } from "./diceTrayController";
+import { useWarmDice } from "./useWarmDice";
+
 export function DiceTray({ eventBus }: { eventBus: EventBus }) {
   const host = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<Queued | null>(null);
+  useWarmDice();
   useEffect(() => {
     const controller = new DiceTrayController(eventBus, host, setCurrent);
     controller.start();

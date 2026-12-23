@@ -61,7 +61,7 @@ export class Score {
   private async start(song: Song, mode: "preview" | "game") {
     const player = new SongPlayer(this.ctx, this.duck, { song, mode });
     this.player = player;
-    const ready = await player.play();
+    const ready = await player.play(this.scene);
     if (this.player !== player) return;
     if (ready) player.mix(this.scene);
     else this.player = null;
