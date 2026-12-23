@@ -433,6 +433,12 @@ export class CameraController {
     };
   }
 
+  private mayStay({ required, centre, area, held, zoom }: { required: FocusPoints; centre: Point; area: ScreenRect; held: Point; zoom: number }): boolean {
+    const shift = this.shiftIntoArea({ points: required, area, held, zoom });
+    if (shift.x !== 0 || shift.y !== 0) return false;
+    return this.phone() || Math.hypot(centre.x - held.x, centre.y - held.y) * zoom <= PAN_DEADBAND_PX;
+  }
+
   private trackPoints(points: FocusPoints, duration: number, anchor: Point): void {
     const { view } = this;
     const held = this.heldCentre();
@@ -445,18 +451,10 @@ export class CameraController {
     }
     const zoom = this.actionZoom(this.pointBox(points), area, this.camera.zoom);
     const { centre, fits } = this.aim({ points, anchor, area, zoom });
-    if (view.kind === "framed" && zoom === this.camera.zoom) {
-      const shift = this.shiftIntoArea({ points: fits ? points : [points[0]], area, held, zoom });
-      const visible = shift.x === 0 && shift.y === 0;
-      if (
-        visible &&
-        (this.phone() ||
-          Math.hypot(centre.x - held.x, centre.y - held.y) * zoom <=
-            PAN_DEADBAND_PX)
-      ) {
-        this.view = { ...shot, kind: "framed", move: "centre", area, centre: held, zoom };
-        return;
-      }
+    const required: FocusPoints = fits ? points : [points[0]];
+    if (view.kind === "framed" && zoom === this.camera.zoom && this.mayStay({ required, centre, area, held, zoom })) {
+      this.view = { ...shot, kind: "framed", move: "centre", area, centre: held, zoom };
+      return;
     }
     this.glide(centre, zoom, duration);
     this.view = { ...shot, kind: "framed", move: "centre", area, centre, zoom };
