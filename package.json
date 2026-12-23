@@ -33,6 +33,7 @@
     "sim:replay": "tsx src/simulation/cli.ts replay",
     "parity": "tsx scripts/parity.ts",
     "perf": "tsx scripts/perf/bench.ts",
+    "perf:load": "tsx scripts/perf/load.ts",
     "perf:coach-device": "node --import tsx scripts/perf/coach-device.ts",
     "perf:coach-pacing": "node --import tsx scripts/perf/coach-pacing.ts",
     "test": "vitest",

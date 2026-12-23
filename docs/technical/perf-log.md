@@ -327,3 +327,90 @@ SwiftShader, final build. The bench gained `--reduced-motion` and
 Hasaki has an AMD Raven Ridge GPU with `/dev/dri/renderD128`, so a
 GPU-backed browser there is worth trying. Not tested: it means changing
 the launch-server, which this work leaves alone.
+
+# Loading
+
+`pnpm perf:load` times the menu and a match against the computer on a
+production build. Build first, then run it through `heavy browser`:
+
+```sh
+heavy local pnpm build:netlify
+heavy browser pnpm perf:load --runs 3 --label after
+```
+
+It serves `dist/` over HTTP/2 with the headers in `netlify.toml`, on one shared
+line of limited speed, so the service worker and the page compete for it as they
+do on a real connection. Each run is a new browser profile that visits twice.
+
+| Profile | Line              | Screen          | CPU        |
+| ------- | ----------------- | --------------- | ---------- |
+| phone   | 20 Mbit/s, 60 ms  | 844x390 at 3x   | 4x slower  |
+| desktop | 100 Mbit/s, 20 ms | 1440x900 at 1x  | full speed |
+
+Every time is read on the page's own clock. The menu step runs from the start of
+the page load until the Sevens card is there. The pitch step runs from the click
+on Start Game until the loading screen is gone, and the animation step from there
+until every player has their full art. The probe waits four seconds after the
+teams are picked, as a coach would. Numbers are the median of three runs with
+Chromium on jellybingus.
+
+## December 2026: from 33 seconds to 3
+
+Before is main @ 2440ca161. After is main @ ec4c43ab3 with the first-visit
+change in [#833](https://github.com/joe-lloyd/bloodbowl-phaser/pull/833).
+
+| Profile | Step                | Before, s | After, s | Faster | Main thread blocked, s |
+| ------- | ------------------- | --------: | -------: | -----: | ---------------------: |
+| phone   | first visit: menu   |      0.97 |     0.40 |   2.4x |            0.36 → 0.05 |
+| phone   | first match: pitch  |     33.23 |     3.44 |   9.7x |            5.26 → 0.52 |
+| phone   | return visit: menu  |      0.35 |     0.24 |   1.5x |            0.13 → 0.00 |
+| phone   | return match: pitch |     26.05 |     1.77 |    15x |            4.92 → 0.29 |
+| desktop | first visit: menu   |      0.41 |     0.16 |   2.6x |            0.03 → 0.00 |
+| desktop | first match: pitch  |     10.10 |     1.39 |   7.3x |            2.57 → 0.01 |
+| desktop | return visit: menu  |      0.09 |     0.08 |      – |            0.07 → 0.00 |
+| desktop | return match: pitch |      9.10 |     1.35 |   6.7x |            2.57 → 0.00 |
+
+On that first phone visit the players stand still at first. Their animations are
+all in 15 seconds after the pitch opens. The camera sweep and the team
+introductions fill the first six and a half of those. On the desktop line it
+takes 1.6 seconds.
+
+What changed, largest first:
+
+- **The match waited for every animation of every player**, 60 to 100 MB. The
+  build now cuts a small `stand.layer` out of each smooth body, one standing and
+  one lying frame for each facing. The match opens on those, and workers paint
+  the full art into the same textures as it arrives
+  ([#834](https://github.com/joe-lloyd/bloodbowl-phaser/pull/834)).
+- **The first visit saved the whole game**, 189 MB, in the background, and the
+  first match shared the line with it (#833).
+- **The stadium went to the graphics card four times** and was blended on the
+  main thread. A worker paints it once. The sideline crew arrives just after the
+  pitch, and player art starts to download when a team is picked
+  ([#835](https://github.com/joe-lloyd/bloodbowl-phaser/pull/835)).
+- **The first page loaded all the code**, 671 KB compressed. It loads 132 KB, and
+  the rest once the menu has painted
+  ([#836](https://github.com/joe-lloyd/bloodbowl-phaser/pull/836)).
+
+The picture is the same. The Basic Scrimmage sandbox at 1x and 2x differs from
+the old build by at most 2 levels out of 255 on any pixel.
+
+Tried and dropped: other formats for the player art. On one player's idle and run
+frames, lossless WebP matched the files we have to within 2%, and AVIF at
+quality 65 saved 11%. The art is small and full of detail, so there is little to
+squeeze.
+
+## December 2026: a quiet pitch and the first roll
+
+The Chain Push sandbox at 1440x900 with the CPU slowed 4x, median of four or
+five runs ([#837](https://github.com/joe-lloyd/bloodbowl-phaser/pull/837)):
+
+| Measure                                  | Before | After |
+| ---------------------------------------- | -----: | ----: |
+| Quiet board: main thread busy            |    25% |   18% |
+| Quiet board: graphics process            |   6.3% |  4.1% |
+| First dice roll: longest freeze          | 249 ms | 89 ms |
+
+Players share one idle beat again, so a quiet board is drawn 30 times a second.
+The check that skips unchanged frames compares in place. The dice compile their
+shaders while the match loads and keep them.
