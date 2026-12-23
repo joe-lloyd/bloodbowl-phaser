@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
+  CORE_FILES,
   keepRosters,
-  wantModels,
+  wantOffline,
   type OfflineArt,
 } from "../../boundary/offlineArt";
 import { runsInstalled } from "../../boundary/pwa";
@@ -24,7 +25,7 @@ export function useOnline(): boolean {
 }
 
 export function rosterReady(art: OfflineArt, rosterName: string): boolean {
-  return rosterModels(rosterName).every((model) => art.ready.has(model));
+  return art.ready.has(CORE_FILES) && rosterModels(rosterName).every((model) => art.ready.has(model));
 }
 
 export function useArtMissing(): (team: Team) => boolean {
@@ -34,7 +35,7 @@ export function useArtMissing(): (team: Team) => boolean {
 }
 
 export function missingBytes(art: OfflineArt, rosterNames: readonly string[]): number {
-  const models = new Set(rosterNames.flatMap((roster) => rosterModels(roster)));
+  const models = new Set([CORE_FILES, ...rosterNames.flatMap((roster) => rosterModels(roster))]);
   return [...models]
     .filter((model) => !art.ready.has(model))
     .reduce((sum, model) => sum + (art.bytes[model] ?? 0), 0);
@@ -46,9 +47,13 @@ export function useKeepOfflineArt(library: readonly Team[]): void {
   const key = [...new Set([...own, ...art.rosters])]
     .sort((a, b) => a.localeCompare(b))
     .join("|");
+  const everything = runsInstalled || art.copyAsked || key !== "";
   useEffect(() => {
-    wantModels(key ? key.split("|").flatMap((roster) => rosterModels(roster)) : []);
-  }, [key]);
+    wantOffline({
+      models: key ? key.split("|").flatMap((roster) => rosterModels(roster)) : [],
+      everything,
+    });
+  }, [key, everything]);
 }
 
 export function keepOpponentArt(rosterName: string): void {

@@ -20,6 +20,7 @@ const TYPES = {
   ".mp3": "audio/mpeg",
 };
 const BUNDLES = { one: "index-Deploy01.js", two: await entryOf(), three: "index-Deploy03.js" };
+const REDRAWN = "/venues/street/base.webp";
 const NEVER_SERVED = "/assets/never-served-Deploy03.js";
 let deploy = "one";
 
@@ -31,8 +32,11 @@ async function entryOf() {
 function deployedManifest(text) {
   const manifest = JSON.parse(text);
   if (deploy !== "two") manifest.build = deploy;
-  manifest.core["/index.html"] = `${manifest.core["/index.html"]}-${deploy}`;
-  if (deploy === "three") manifest.core[NEVER_SERVED] = "never";
+  manifest.shell["/index.html"] = `${manifest.shell["/index.html"]}-${deploy}`;
+  if (deploy === "three") {
+    manifest.core[NEVER_SERVED] = "never";
+    manifest.core[REDRAWN] = "redrawn";
+  }
   return JSON.stringify(manifest);
 }
 
@@ -80,8 +84,8 @@ const context = await browser.newContext({ viewport: { width: 390, height: 844 }
 const page = await context.newPage();
 const settings = page.getByRole("button", { name: "Settings", exact: true });
 const status = page.locator("#menu-mixer [role=status]");
-async function checkStatus(name, text) {
-  const found = await status.filter({ hasText: text }).waitFor({ timeout: 30_000 })
+async function checkStatus(name, text, timeout = 30_000) {
+  const found = await status.filter({ hasText: text }).waitFor({ timeout })
     .then(() => true, () => false);
   check(name, found, await status.textContent());
 }
@@ -126,7 +130,12 @@ check("no installability errors", installabilityErrors.length === 0, JSON.string
 await page.reload();
 await checkRuns("the first deploy runs", "one");
 await settings.click();
-await checkStatus("the running build is saved", "up to date and saved offline");
+await checkStatus("the running build is saved", "Game is up to date");
+const { core } = JSON.parse(await deployedFile("offline-manifest.json"));
+const savedCore = Object.values(await cached()).flat().filter((url) => new URL(url).pathname in core).length;
+check("a visit in a browser tab saves only the files it used", savedCore < Object.keys(core).length / 10, `${savedCore} of ${Object.keys(core).length}`);
+await page.getByRole("button", { name: /Save for offline play \(\d+ MB\)/ }).click();
+await checkStatus("the whole game is saved when asked", "up to date and saved offline", 120_000);
 deploy = "two";
 await page.getByRole("button", { name: "Check for updates" }).click();
 await checkStatus("Settings finds a new deploy", "Update saved");
@@ -141,7 +150,7 @@ check("a deep link runs the new bundle", (await running()) === "two");
 await page.waitForTimeout(800);
 
 const offlineManifest = JSON.parse(await deployedFile("offline-manifest.json"));
-const coreUrls = Object.keys(offlineManifest.core).map((path) => new URL(path, ORIGIN).href);
+const coreUrls = Object.keys({ ...offlineManifest.shell, ...offlineManifest.core }).map((path) => new URL(path, ORIGIN).href);
 const cachedUrls = async () => new Set(Object.values(await cached()).flat());
 const missingCore = async () => {
   const stored = await cachedUrls();
@@ -197,13 +206,13 @@ await new Promise((resolve) => server.close(resolve));
 await page.reload();
 await checkRuns("the last full deploy starts offline", "two");
 await settings.click();
-await checkStatus("the offline copy is not reported as current", "Connect to check");
-const offlineFiles = await page.evaluate(async () => {
-  const art = await fetch("/venues/street/base.webp").then((response) => response.ok, () => false);
+await checkStatus("the offline copy is not reported as current", /Connect to check|Couldn’t verify/);
+const offlineFiles = await page.evaluate(async (redrawn) => {
+  const art = await fetch(redrawn).then((response) => response.ok, () => false);
   const faces = await document.fonts.load("700 16px 'Barlow Condensed'").catch(() => []);
   return { art, font: faces.length > 0 && faces.every((face) => face.status === "loaded") };
-});
-check("venue art loads offline", offlineFiles.art);
+}, REDRAWN);
+check("a venue saved by the half-arrived deploy still loads offline", offlineFiles.art);
 check("the UI font loads offline", offlineFiles.font);
 
 await page.addInitScript(() => {
