@@ -5,7 +5,7 @@ import type { Stop } from "../week";
 import { alf, portraits } from "./portraits";
 import type { CastKey } from "./promotions";
 
-const { pip, nell, wick, kit, minn, ash, tam } = portraits;
+const { pip, nell, wick, kit, minn, ash, tam, rook: thalen } = portraits;
 const [yard, penny, sluice, changingRoom] = [0, 1, 2, 5];
 
 export interface PromotionEvent {
@@ -138,22 +138,24 @@ const events: Partial<Record<CastKey, PromotionEvent>> = {
 
 const { rook, tam: called, minn: worded }: Record<"rook" | "tam" | "minn", PromotionEvent> = {
   rook: {
-    title: "The groove in the wall", place: yard, cast: [me, alf, ash], turns: 3,
-    task: "Rook has the ball. Three turns to score.",
-    asks: position => ({ label: "Make him our " + position + ".", reaction: "I’ll tell him. He’ll say he doesn’t mind." }),
+    title: "The groove in the wall", place: yard, cast: [me, ash, thalen], turns: 3,
+    task: "Thalen has the ball. Three turns to score.",
+    asks: position => ({ label: "Make him our " + position + ".", reaction: "You heard. Don’t say you don’t mind." }),
     before: [
-      [alf, "Rook’s been at it every night since the foundry. He’s worn a groove in the wall.", { [ash]: "off", [alf]: "nod" }],
-      [me, "What’s he after?", { [ash]: "off" }],
-      [ash, "He says it’s up to you. He always says that.", { [ash]: "lean" }],
-      [ash, "He’d do for either, Coach. Which is it?", { [ash]: "nod" }],
+      [ash, "Thalen’s been at it every night since the foundry. He’s worn a groove in the wall.", { [thalen]: "off", [ash]: "nod" }],
+      [me, "What are you after, Thalen?", { [me]: "lean" }],
+      [thalen, "I don’t mind."],
+      [ash, "He always says that. He’d do for either, Coach. Which is it?", { [ash]: "lean" }],
     ],
     won: [
       [ash, "He scored, and walked back like he’d posted a letter.", { [ash]: "hop" }],
-      [alf, "I’ve done the shirt. I did two, to be safe.", { [alf]: "nod" }],
+      [thalen, "It went in.", { [thalen]: "nod" }],
+      [ash, "Alf’s done the shirt. He did two, to be safe.", { [ash]: "nod" }],
     ],
     lost: [
       [ash, "He missed it, and walked back like he’d posted a letter.", { [ash]: "nod" }],
-      [alf, "I’ve done the shirt. I did two, to be safe.", { [alf]: "nod" }],
+      [thalen, "It didn’t go in.", { [thalen]: "nod" }],
+      [ash, "Alf’s done the shirt anyway. He did two, to be safe.", { [ash]: "nod" }],
     ],
   },
   tam: {

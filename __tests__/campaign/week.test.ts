@@ -95,9 +95,9 @@ describe("Seven by Sunday", () => {
     expect(shirts(last)).toEqual([1, 3, 4, 5, 7, 2]);
     expect([last.teams[0].rerolls, carrier(last), state.score[last.teams[1].id], state.turn.isHalf2]).toEqual([3, "Ash", 1, true]);
     expect([run.results.length, fatal(run)]).toEqual([7, undefined]);
-    expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Ash", "Brass", "Rook", "Pip", "Wick", "Minn", "Nell"]);
+    expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Ash", "Brass", "Thalen", "Pip", "Wick", "Minn", "Nell"]);
     run.results[6] = { ...trial, hurt: [3] };
-    expect(prepareDrive(run, 0).teams[0].players.slice(0, 3).map(p => p.playerName)).toEqual(["Stand-in 1", "Brass", "Rook"]);
+    expect(prepareDrive(run, 0).teams[0].players.slice(0, 3).map(p => p.playerName)).toEqual(["Stand-in 1", "Brass", "Thalen"]);
     run.results[6] = { ...trial, hurt: [1] };
     expect(prepareDrive(run, 0).teams[0].players[0]?.playerName).toBe("Ash");
   });

@@ -24,7 +24,7 @@ export interface Scene {
 
 export const people = ["Pip", "Coach Venn", "Nell", "Wick", "Kit Venn", "Big Walter", "The referee", "Alf · Kit man", "Minn", "Ash"] as const;
 
-const newcomers = ["Brass", "Tallow", "Turvey", "Tam", "Ida Venn", "Hester Inch", "Lug Bell", "Dot Farthing", "Mercy Scrip", "Len Suds", "Moss Pike", "Bess Nail", "Orra Fen", "Sid Noon", "Coach Venn"] as const;
+const newcomers = ["Brass", "Tallow", "Turvey", "Tam", "Ida Venn", "Hester Inch", "Lug Bell", "Dot Farthing", "Mercy Scrip", "Len Suds", "Moss Pike", "Bess Nail", "Orra Fen", "Sid Noon", "Coach Venn", "Thalen"] as const;
 
 export function personName(actor: number) {
   return people[actor - 5] ?? entry(newcomers, actor - 20);
@@ -261,7 +261,7 @@ function qualifier(run: Career, game: TourFixture): Scene {
         [ash, "We took a vote. Every time someone hit the dirt you stopped and counted us back in. We want you coaching.", { [ash]: "quiet" }],
         [me, "Six votes. Who put the seventh one in?"],
         [minn, "That’s your handwriting. You wrote it on the rent tin."],
-        [ash, "I’ll take your shirt. Rook can have mine. You get the whistle.", { [ash]: "fired" }],
+        [ash, "I’ll take your shirt. Thalen can have mine. You get the whistle.", { [ash]: "fired" }],
       ) : []),
       ...exchange(7, [me, alf, guide],
         [guide, destination, { [alf]: "off" }],

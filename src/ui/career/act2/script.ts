@@ -1,5 +1,6 @@
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { calendar, unnamedCalendar } from "./calendar";
+import { introduced } from "./thalen";
 import { signTam } from "./trial";
 
 const stepsAddedWithTrial = 2;
@@ -27,9 +28,10 @@ function named(saved: ActTwo): ActTwo {
 }
 
 export function placed(saved: ActTwo): ActTwo {
-  if (saved.at === undefined) return named(saved);
-  const step = position(saved);
-  return step === saved.step ? saved : { ...saved, step };
+  const two = introduced(saved);
+  if (two.at === undefined) return named(two);
+  const step = position(two);
+  return step === two.step ? two : { ...two, step };
 }
 
 export function nextStep(two: ActTwo) {

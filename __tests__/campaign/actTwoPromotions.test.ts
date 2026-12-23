@@ -16,7 +16,7 @@ const beforeScene = "letter";
 
 const rosters = {
   ash: RosterName.ORC, brass: RosterName.HUMAN, pip: RosterName.GOBLIN, wick: RosterName.SKAVEN, minn: RosterName.SKAVEN,
-  nell: RosterName.OGRE, rook: RosterName.DWARF, tam: RosterName.HUMAN, kit: RosterName.HUMAN,
+  nell: RosterName.OGRE, rook: RosterName.DARK_ELF, tam: RosterName.HUMAN, kit: RosterName.HUMAN,
 } as const;
 
 function castMember(cast: keyof typeof rosters, extra: Partial<ClubPlayer> = {}): ClubPlayer {
@@ -65,7 +65,7 @@ it.each([
   ["Kit sent home", club([castMember("kit")], { kit: "sent" }), undefined],
   ["Kit signed", club([castMember("kit")], { kit: "signed" }), "kit"],
   ["Minn before Wick", club([castMember("minn"), castMember("wick", { spp: 0 })]), undefined],
-  ["Minn after Wick, Rook and Tam", club([castMember("minn"), castMember("wick", { promoted: true }), castMember("rook"), castMember("tam")]), undefined],
+  ["Minn after Wick, Thalen and Tam", club([castMember("minn"), castMember("wick", { promoted: true }), castMember("rook"), castMember("tam")]), undefined],
 ] as const)("calls the promotion due for %s", (_, two, due) => {
   expect(duePromotion(two)).toBe(due);
 });

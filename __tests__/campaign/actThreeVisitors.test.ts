@@ -66,10 +66,10 @@ it("charges each way across the water, and only offers what the club can pay for
   expect([daysIn(3, "fish"), daysIn(4, "fish"), daysIn(3, "walk"), daysIn(4, "walk"), daysIn(3, "paid")]).toEqual([2, 3, 3, 2, 3]);
 });
 
-it("rehearses on the street with Rook inside or the quickest player on the rebound", () => {
-  const cast = [clubPlayer(3, { name: "Ash", cast: "ash" }), clubPlayer(5, { name: "Wick", cast: "wick" }), clubPlayer(8, { name: "Rook", cast: "rook" })];
+it("rehearses on the street with Thalen inside or the quickest player on the rebound", () => {
+  const cast = [clubPlayer(3, { name: "Ash", cast: "ash" }), clubPlayer(5, { name: "Wick", cast: "wick" }), clubPlayer(8, { name: "Thalen", cast: "rook" })];
   const two = club({ club: cast });
   const drives = [0, 1].map(call => foundry.drive(run, two, call));
   expect(drives.map(drive => [drive.teams[0].players[0]?.playerName, drive.opening.state.gameType, drive.opening.state.weather])).toEqual([
-    ["Rook", "street-bowl", "Normal"], ["Wick", "street-bowl", "Normal"]]);
+    ["Thalen", "street-bowl", "Normal"], ["Wick", "street-bowl", "Normal"]]);
 });
