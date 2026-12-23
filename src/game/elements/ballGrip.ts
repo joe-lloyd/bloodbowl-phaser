@@ -16,6 +16,7 @@ import nippon from "./nipponGrips.json";
 import skullback from "./skullbackGrip.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
+import tzeentchDaemons from "./tzeentchDaemonGrips.json";
 import vonCarsteinThrall from "./vonCarsteinThrallGrip.json";
 import vonCarsteinVampire from "./vonCarsteinVampireGrip.json";
 import werewolfLineman from "./werewolfLinemanGrip.json";
@@ -44,6 +45,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   skullback_spider: skullback,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
+  ...tzeentchDaemons,
   von_carstein_thrall: vonCarsteinThrall,
   von_carstein_vampire: vonCarsteinVampire,
   werewolf_lineman: werewolfLineman,

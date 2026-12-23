@@ -88,6 +88,16 @@ const TZEENTCHD_SPOTS = [
   { x: 182, foot: 114, height: 68 },
 ] as const;
 
+const HORROR_SPOTS = [
+  { x: 107, foot: 106, height: 103 },
+  { x: 41, foot: 76, height: 70 },
+  { x: 179, foot: 78, height: 72 },
+  { x: 34, foot: 113, height: 68 },
+  { x: 73, foot: 123, height: 74 },
+  { x: 147, foot: 123, height: 74 },
+  { x: 186, foot: 113, height: 68 },
+] as const;
+
 const SPIDER_SPOTS = [
   { x: 110, foot: 87, height: 82 },
   { x: 46, foot: 79, height: 60 },
@@ -138,7 +148,7 @@ const SPOTS_BY_PREFIX = [
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
   ["slaaneshd_", KHORNED_SPOTS],
-  ["tzeentchd_", TZEENTCHD_SPOTS],
+  ["tzeentchd_", HORROR_SPOTS],
   ["crester", NAUTICAN_SPOTS],
   ["giant_crab", NAUTICAN_SPOTS],
   ["ignimbrite", NAUTICAN_SPOTS],
