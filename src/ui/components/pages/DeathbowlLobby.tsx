@@ -6,6 +6,7 @@ import { type EntryProblem } from "../../../game/deathbowl/entry";
 import { deathbowlSaveSlot } from "../../../game/persistence/MatchSaveRepository";
 import { type Difficulty } from "../../../simulation/ai/difficulty";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
+import { useWarmMatchArt } from "../../hooks/useWarmMatchArt";
 import { matchTypeRules } from "../../../game/variants/gameTypeRules";
 import { Chip, HudButton, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
@@ -131,6 +132,7 @@ export function DeathbowlLobby() {
   const [picked, setPicked] = useState<Team | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>("hard");
   const computers = useMemo(() => (picked ? computerSeats(picked) : null), [picked]);
+  useWarmMatchArt([picked, ...(computers ?? [])]);
   const check = picked ? checkEntry(picked, getRosterByRosterName(picked.rosterName)) : null;
   const canStart = picked !== null && computers !== null && check?.blocks.length === 0;
 

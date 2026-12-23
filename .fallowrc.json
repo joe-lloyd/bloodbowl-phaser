@@ -12,6 +12,7 @@
     "src/simulation/ai/searchWorker.ts",
     "src/simulation/ai/searchThread.ts",
     "src/boundary/matchPainterWorker.ts",
+    "src/boundary/stadiumPainterWorker.ts",
     "src/gallery/cloud/firebaseApp.ts",
     "src/gallery/cloud/firebaseAuth.ts",
     "src/gallery/cloud/firebaseFirestore.ts",

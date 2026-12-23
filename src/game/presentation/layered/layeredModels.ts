@@ -1,6 +1,7 @@
 import manifest from "../spriteManifest.json";
 import {
   fetchLayer,
+  LAYER_FILE,
   parseLayeredModels,
   portraitFrames,
   SMOOTH,
@@ -15,6 +16,7 @@ import type { LookLayers } from "./compose";
 import { buildLookAtlas, type LookAtlas } from "./lookAtlas";
 import { lookKey, resolveLook, type ResolvedLook } from "./looks";
 import { buildSmoothAtlas } from "./smoothAtlas";
+import { STAND_LAYER } from "./standFrames";
 
 const LAYERED = parseLayeredModels(manifest);
 const FACINGS = ["s", "se", "e", "ne", "n", "nw", "w", "sw"] as const;
@@ -106,6 +108,14 @@ export function matchFrameNames(art: LayeredModel): string[] {
 function portraitFile(view: Extract<LookView, { kind: "portrait" }>, layer: string): string {
   if (view.hero) return view.motion ? "hero-motion" : "hero";
   return view.motion ? "motion" : layer;
+}
+
+export function matchArtFiles(request: PlayerLookRequest): string[] {
+  const art = LAYERED.get(request.model);
+  if (!art) return [];
+  const look = resolveLook(art, request.appearance);
+  const files = isSmoothArt(request.model) ? [STAND_LAYER, "base", "dodge"] : [...look.layers, ...look.shades];
+  return files.map((file) => `${matchBodyUrl(request)}/${file}${LAYER_FILE}`);
 }
 
 export function matchBodyUrl(request: PlayerLookRequest): string {

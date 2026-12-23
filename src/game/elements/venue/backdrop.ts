@@ -47,14 +47,14 @@ const ARENA_FACINGS: Readonly<Record<ArenaSeat, Facing>> = {
 const seatLayers = (layout: PitchLayout): readonly string[] =>
   layout.frames.length === ARENA_SEATS.length ? ARENA_SEATS : PAIR_LAYERS;
 
-export function preloadVenue(scene: Phaser.Scene, seed?: number): StadiumSource {
+export function preloadVenue(scene: Phaser.Scene, seatColours: readonly number[], seed?: number): StadiumSource {
   const layout = activeLayout();
   const artPath = matchArtPath(layout.venue, seed);
   const lab = scene.sys.settings.key === "SandboxScene" && labSettings();
   return preloadStadium(
     scene,
     { metaPath: venueArtPath(layout.venue), artPath, ...(lab && { sharedTexture: `lab:${artPath}` }) },
-    seatLayers(layout)
+    seatLayers(layout).map((name, index) => ({ name, tint: seatColours[index] ?? 0xffffff }))
   );
 }
 
@@ -81,18 +81,10 @@ function benchesOf(
 
 export function createVenueBackdrop(
   scene: Phaser.Scene,
-  source: StadiumSource,
-  seatColours: readonly number[]
+  source: StadiumSource
 ): VenueBackdrop {
   const layout = activeLayout();
-  const art = new Stadium(
-    scene,
-    source,
-    seatLayers(layout).map((name, index) => ({
-      name,
-      tint: seatColours[index] ?? 0xffffff,
-    }))
-  );
+  const art = new Stadium(scene, source);
   return {
     shelter: crowdWeather(scene, source.artPath, art.meta),
     benches: benchesOf(layout, art.dugouts),

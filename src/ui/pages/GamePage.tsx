@@ -163,6 +163,8 @@ export function GamePage({
 
       audio: { noAudio: true },
       maxTextures: 1,
+      disablePreFX: true,
+      disablePostFX: true,
       scene: SCENES[mode],
       scale: {
         mode: Phaser.Scale.NONE,

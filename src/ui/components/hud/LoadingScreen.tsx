@@ -13,6 +13,8 @@ interface LoadingScreenProps {
   teams?: SeatedTeams;
 }
 
+const FADE_MS = 300;
+
 const css = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
 export function LoadingScreen({ eventBus, teams }: LoadingScreenProps) {
@@ -39,7 +41,7 @@ export function LoadingScreen({ eventBus, teams }: LoadingScreenProps) {
     if (!done) return;
     const t = setTimeout(() => {
       setGone(true);
-    }, 700);
+    }, FADE_MS);
     return () => {
       clearTimeout(t);
     };
@@ -60,7 +62,7 @@ function LoadingScreenView({ done, teams, progress }: LoadingScreenViewProps) {
   return (
     <div
       data-testid="match-loading"
-      className={`fixed inset-0 z-[2000] match-loading flex flex-col items-center justify-center bg-cover bg-center transition-opacity duration-700 ${
+      className={`fixed inset-0 z-[2000] match-loading flex flex-col items-center justify-center bg-cover bg-center transition-opacity duration-300 ${
         done ? "opacity-0" : "opacity-100"
       }`}
       style={{

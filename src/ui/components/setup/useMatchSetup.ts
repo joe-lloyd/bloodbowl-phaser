@@ -19,6 +19,7 @@ import type { Difficulty } from "../../../simulation/ai/difficulty";
 import type { Team } from "../../../types/Team";
 import { keepOpponentArt, useArtMissing } from "../../hooks/useOfflineArt";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
+import { useWarmMatchArt } from "../../hooks/useWarmMatchArt";
 import { useSignedInThen } from "../menu/signIn";
 import { issueChip, teamIssues } from "./teamIssues";
 
@@ -156,6 +157,7 @@ export function useMatchSetup() {
   const choices = useChoices(computerTeams, linked.computer);
   const artMissing = useArtMissing();
   const { home, away } = choices;
+  useWarmMatchArt([home, away]);
   const teams = library.filter((team) => !team.computerCoached);
   const blocking = [home, away]
     .filter((team): team is Team => team !== null)
