@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type CoverageGameType, coverageGameTypeOf } from "./action-coverage/play";
+import { bundledWorker } from "./policy-study/bundle";
 import { processPool } from "./policy-study/pool";
 
 export const SEED_OPTIONS = {
@@ -98,7 +99,8 @@ async function lead(run: SeedRun): Promise<void> {
   claimParts(run, seeds);
   const pending = seeds.filter((seed) => !existsSync(partFile(run, seed)));
   const started = Date.now();
-  await processPool({ entry: run.entry, args: run.args }, pending, run.workers);
+  const worker = await bundledWorker(run.entry, path.join(partsOf(run), "worker"));
+  await processPool({ ...worker, args: run.args }, pending, run.workers);
   atomic(run.out, run.merge(seeds.map((seed) => partFile(run, seed))));
   rmSync(partsOf(run), { recursive: true, force: true });
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);

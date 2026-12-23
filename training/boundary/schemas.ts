@@ -387,7 +387,7 @@ export const trainingRequestSchema = z.object({
     .default(null)
     .describe("stop after this many rounds; null runs until stopped"),
   games: games(200, 80_000)
-    .default(16_000)
+    .default(3200)
     .describe("the games each round plays on the fleet to choose its step"),
   from: candidateId
     .nullable()

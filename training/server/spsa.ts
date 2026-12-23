@@ -34,8 +34,7 @@ type Signs = z.infer<typeof signsSchema>;
 
 export const unitSchema = z.object({
   unit: z.number(),
-  plus: z.array(z.number()),
-  minus: z.array(z.number()),
+  points: z.array(z.number()),
   excluded: z.boolean(),
 });
 type Unit = z.infer<typeof unitSchema>;
@@ -119,12 +118,9 @@ const share = (points: readonly number[]) =>
 
 export function gradientOf(units: readonly Unit[]): Gradient {
   const kept = units.filter((unit) => !unit.excluded);
-  const diffs = kept.map((unit) => share(unit.plus) - share(unit.minus));
+  const diffs = kept.map((unit) => share(unit.points));
   const n = diffs.length;
-  const games = kept.reduce(
-    (sum, u) => sum + u.plus.length + u.minus.length,
-    0
-  );
+  const games = kept.reduce((sum, unit) => sum + unit.points.length, 0);
   const change = n === 0 ? 0 : diffs.reduce((sum, d) => sum + d, 0) / n;
   const spread =
     n < 2 ? 0 : diffs.reduce((sum, d) => sum + (d - change) ** 2, 0) / (n - 1);

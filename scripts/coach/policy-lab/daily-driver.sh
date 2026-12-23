@@ -95,7 +95,7 @@ if test "$with_weights" = yes; then common+=(--weights "$lab_root/candidate-weig
 # A study plays fresh seeds of one game type, kept to the named rosters' games when any are named.
 if test "$mode" = study; then
   if test "$rosters" = -; then focus=(); else focus=(--rosters "$rosters"); fi
-  run_stage study ${focus[@]+"${focus[@]}"} --seed-base "$confirmation_seed" --out "$lab_root/study"
+  run_stage study ${focus[@]+"${focus[@]}"} --no-plans --seed-base "$confirmation_seed" --out "$lab_root/study"
   python3 scripts/coach/policy-study/report.py --run "$lab_root/study" --out "$lab_root/reports/study"
   python3 scripts/coach/policy-lab/check.py "$lab_root/reports/study"
   pnpm exec tsx scripts/coach/training-loop/variety.ts "$lab_root/study" > "$lab_root/reports/study/variety.json"

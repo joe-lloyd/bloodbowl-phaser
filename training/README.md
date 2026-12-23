@@ -167,7 +167,7 @@ curl -s -X POST localhost:3960/api/tools/stop_training
 
 `start_training` takes `gameType` (one game type, or `all` in turn),
 `rounds` (leave it out to run until stopped), `games` (the fleet games each
-round plays, 16,000 by default) and `from` (a saved candidate to start
+round plays to choose its step, 3,200 by default) and `from` (a saved candidate to start
 from instead of the current weights).
 
 Agents ask the owner before every start or restart, and always set `rounds`.
@@ -178,11 +178,11 @@ A round has three steps, each a job like a run's:
 1. **Choose a step.** Every weight with room to move, 44 of them, is pushed
    up or down by 0.2 at once, at random: on the odds scale for the four
    chances (`safeMove` and the like) and on the log scale for the rest, so
-   0.2 is about 22%. `pairs.ts` plays the plus and the minus versions against
-   the current weights on the fleet, on the lab's teams and balanced legs,
-   from fresh seeds. A leg in which both coaches play alike cancels, so the
-   difference between plus and minus measures only the change. The round
-   then moves every weight towards the better side by up to 0.2, scaled by
+   0.2 is about 22%. `pairs.ts` plays the plus version against the minus
+   version on the fleet, on the lab's teams, from fresh seeds. Each pair of
+   teams plays four games, so both versions coach both teams from both sides
+   and games the two play alike cancel. Every game counts net of dice luck,
+   with the study's `luck-weights.json`. The round then moves every weight towards the better side by up to 0.2, scaled by
    how many standard errors the difference spans: the full 0.2 at two or
    more, nothing under one.
 2. **Confirm it.** A fresh `study` of that game type plays the step against
@@ -210,10 +210,10 @@ commands that reproduce each confirmation.
 Why these sizes: the 24 November study found that half a step on the log
 scale in any one weight moves the points share by under a point. Pushing all
 44 at once adds their effects along one direction, and 0.2 keeps a step
-inside the range the round measured. Daily Driver plays about 11,000 to
-15,000 lab games an hour, so the 16,000 games choose a step in about 1.5
-hours on the fleet, the confirmation study takes about 30 minutes and a
-replication 5 to 10 minutes: a round takes 2 to 3 hours.
+inside the range the round measured. 3,200 games measure a step to about
+0.012 of points share. Until 23 December 2026 plus and minus each played the
+current weights, and that took 16,000 games: their difference was half as
+large and carried the noise of two sets of games.
 
 The loop keeps its state in `training/<loop>/` in the data folder: the
 request, then per round its perturbation, its jobs, the proposed step and

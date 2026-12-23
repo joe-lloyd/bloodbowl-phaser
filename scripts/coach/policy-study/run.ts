@@ -86,6 +86,7 @@ const frozenAt = (bundle: string) => (file: string) =>
 const frozenUrl = frozenAt(flag("frozen-bundle", ""));
 const runtime = args.includes("--tsx-workers") ? "tsx" : "bundle";
 const lab = args.includes("--lab");
+const logsPlans = lab && !args.includes("--no-plans");
 const gameType = readGameType(flag("game-type", "sevens"));
 const venues = gameTypeRules(gameType).venues;
 const venueFlag = flag("venue", "");
@@ -363,7 +364,7 @@ if (args.includes("--worker")) {
     }
     try {
       frozenFormat?.activateMatchFormat(job.format ?? SEVENS_FORMAT);
-      const candidate = track(candidateCoach(), lab);
+      const candidate = track(candidateCoach(), logsPlans);
       const old = track(legacy);
       const coaches: [Coach, Coach] =
         job.candidateSide === 0

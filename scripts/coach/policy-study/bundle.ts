@@ -21,27 +21,28 @@ interface BundledWorkers {
   frozenBundle: string;
 }
 
+export async function bundledWorker(entry: string, dir: string): Promise<WorkerLaunch> {
+  mkdirSync(dir, { recursive: true });
+  await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
+  const launcher = path.join(dir, "worker.mjs");
+  writeFileSync(launcher, 'import "./run.mjs";\n');
+  return { entry: launcher, args: [], execArgv: ["--single-threaded-gc"] };
+}
+
 export async function bundledWorkers(
   entry: string,
   frozen: string,
   dir: string
 ): Promise<BundledWorkers> {
-  mkdirSync(dir, { recursive: true });
+  const launch = await bundledWorker(entry, dir);
   const frozenBundle = path.join(dir, "frozen.mjs");
-  await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
   await build({
     ...NODE_BUILD,
     stdin: { contents: frozenExports(frozen), resolveDir: frozen, loader: "ts" },
     outfile: frozenBundle,
   });
-  const launcher = path.join(dir, "worker.mjs");
-  writeFileSync(launcher, 'import "./run.mjs";\n');
   return {
-    launch: {
-      entry: launcher,
-      args: ["--frozen-bundle", frozenBundle],
-      execArgv: ["--single-threaded-gc"],
-    },
+    launch: { ...launch, args: ["--frozen-bundle", frozenBundle] },
     frozenBundle,
   };
 }

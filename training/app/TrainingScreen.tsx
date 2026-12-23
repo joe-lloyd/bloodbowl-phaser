@@ -76,7 +76,7 @@ function Failure({ error }: { error: string }) {
 function StartForm({ onDone }: { onDone: () => void }) {
   const [gameType, setGameType] = useState<LoopGameType>("all");
   const [rounds, setRounds] = useState("");
-  const [games, setGames] = useState(16_000);
+  const [games, setGames] = useState(3200);
   const request = {
     gameType,
     games,
@@ -109,7 +109,7 @@ function StartForm({ onDone }: { onDone: () => void }) {
             className="hud-field"
             type="number"
             min={200}
-            step={8}
+            step={4}
             value={games}
             onChange={(event) => {
               setGames(Number(event.target.value));
