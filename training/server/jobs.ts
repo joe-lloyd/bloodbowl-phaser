@@ -180,14 +180,13 @@ function fleetJob({ kind, games, play }: Fleet, context: JobContext): Job {
 interface Pairs {
   gameType: GameType;
   units: number;
-  center: string;
   plus: string;
   minus: string;
 }
 
 export function pairsJob(pairs: Pairs, context: JobContext): Job {
-  const { gameType, units, center, plus, minus } = pairs;
-  const play = [PAIRS_SCRIPT, "--game-type", gameType, "--center", center];
+  const { gameType, units, plus, minus } = pairs;
+  const play = [PAIRS_SCRIPT, "--game-type", gameType];
   const sides = ["--plus", plus, "--minus", minus];
   return fleetJob(
     { kind: "pairs", games: units, play: [...play, ...sides] },

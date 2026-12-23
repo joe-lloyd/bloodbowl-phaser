@@ -4,6 +4,12 @@ import { build } from "esbuild";
 import { NODE_BUILD, type WorkerLaunch } from "../catalogue-study/workers";
 import { FROZEN_TEAM_MODULES } from "./builders";
 
+const WORKER_FLAGS = [
+  "--single-threaded-gc",
+  "--min-semi-space-size=64",
+  "--max-semi-space-size=64",
+];
+
 const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",
   "src/simulation/ai/search.ts",
@@ -21,27 +27,28 @@ interface BundledWorkers {
   frozenBundle: string;
 }
 
+export async function bundledWorker(entry: string, dir: string): Promise<WorkerLaunch> {
+  mkdirSync(dir, { recursive: true });
+  await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
+  const launcher = path.join(dir, "worker.mjs");
+  writeFileSync(launcher, 'import "./run.mjs";\n');
+  return { entry: launcher, args: [], execArgv: WORKER_FLAGS };
+}
+
 export async function bundledWorkers(
   entry: string,
   frozen: string,
   dir: string
 ): Promise<BundledWorkers> {
-  mkdirSync(dir, { recursive: true });
+  const launch = await bundledWorker(entry, dir);
   const frozenBundle = path.join(dir, "frozen.mjs");
-  await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
   await build({
     ...NODE_BUILD,
     stdin: { contents: frozenExports(frozen), resolveDir: frozen, loader: "ts" },
     outfile: frozenBundle,
   });
-  const launcher = path.join(dir, "worker.mjs");
-  writeFileSync(launcher, 'import "./run.mjs";\n');
   return {
-    launch: {
-      entry: launcher,
-      args: ["--frozen-bundle", frozenBundle],
-      execArgv: ["--single-threaded-gc"],
-    },
+    launch: { ...launch, args: ["--frozen-bundle", frozenBundle] },
     frozenBundle,
   };
 }

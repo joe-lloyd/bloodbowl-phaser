@@ -11,6 +11,7 @@ import type { Coach } from "../../../src/simulation/coach";
 import type { Team } from "../../../src/types/Team";
 import { playStudyGame } from "../catalogue-study/play";
 import { labInventory } from "../policy-lab/teams";
+import { luckLead } from "../policy-study/netOfLuck";
 import { pairLegs, type PolicyJob } from "../policy-study/schedule";
 import { runSeeds, SEED_OPTIONS, seedCommand } from "../seed-runner";
 
@@ -19,7 +20,6 @@ const { values } = parseArgs({
     ...SEED_OPTIONS,
     games: { type: "string", default: "8" },
     out: { type: "string", default: "sim-results/pairs/pairs.jsonl" },
-    center: { type: "string", default: "" },
     plus: { type: "string", default: "" },
     minus: { type: "string", default: "" },
   },
@@ -32,11 +32,8 @@ const teams = new Map(variants.map((v) => [v.id, v.team]));
 const { common } = seedCommand(values, import.meta.url);
 const parts = `${values.out}.parts`;
 
-const SIDES = ["plus", "minus"] as const;
-type Side = (typeof SIDES)[number];
-
-function coachOf(name: string, encoded: string): Coach {
-  const text = Buffer.from(encoded, "base64url").toString("utf8");
+function coachOf(name: "plus" | "minus"): Coach {
+  const text = Buffer.from(values[name], "base64url").toString("utf8");
   const { weights, rosters, gameTypes } = parseWeightFile(
     parseJson(text, z.unknown())
   );
@@ -59,11 +56,11 @@ function legsOf(unit: number): PolicyJob[] {
   return pairLegs({ a, b, pair: `unit-${String(unit)}`, seed: unit }, options);
 }
 
-async function playLeg(job: PolicyJob, side: Side, unit: number) {
-  const changed = coachOf(side, values[side]);
-  const center = coachOf("center", values.center);
+async function playLeg(job: PolicyJob, unit: number) {
+  const plus = coachOf("plus");
+  const minus = coachOf("minus");
   const coaches: [Coach, Coach] =
-    job.candidateSide === 0 ? [changed, center] : [center, changed];
+    job.candidateSide === 0 ? [plus, minus] : [minus, plus];
   const format = { gameType, venue: venues[unit % venues.length] ?? venues[0] };
   const played = await playStudyGame(
     { ...job, inducements: true, format },
@@ -77,24 +74,24 @@ async function playLeg(job: PolicyJob, side: Side, unit: number) {
   const [own, other] =
     job.candidateSide === 0 ? played.score : [played.score[1], played.score[0]];
   const points = own > other ? 1 : Number(own === other) / 2;
-  return { points, clean: played.completed && played.findings.length === 0 };
+  const net = points - luckLead(played.luck, job.candidateSide);
+  return { net, clean: played.completed && played.findings.length === 0 };
 }
 
 async function playUnit(unit: number) {
-  const points: Record<Side, number[]> = { plus: [], minus: [] };
+  const points: number[] = [];
   let excluded = false;
-  for (const side of SIDES)
-    for (const job of legsOf(unit)) {
-      const leg = await playLeg(job, side, unit);
-      points[side].push(leg.points);
-      excluded ||= !leg.clean;
-    }
-  return { unit, ...points, excluded };
+  for (const job of legsOf(unit)) {
+    const leg = await playLeg(job, unit);
+    points.push(leg.net);
+    excluded ||= !leg.clean;
+  }
+  return { unit, points, excluded };
 }
 
 await runSeeds({
   ...common,
-  settings: { gameType, center: values.center, plus: values.plus, minus: values.minus },
+  settings: { gameType, plus: values.plus, minus: values.minus },
   play: playUnit,
   merge: (files) =>
     `${files.map((file) => readFileSync(file, "utf8").trim()).join("\n")}\n`,

@@ -91,7 +91,7 @@ interface Plan {
 const GRADIENT_SEEDS = { first: 1_800_000_000, stride: 20_000 };
 const LAB_SEEDS = { first: 2_000_500_000, stride: 4_000_000 };
 const LAST_LAB_SEED = 3_990_000_000;
-const UNIT_GAMES = 8;
+const UNIT_GAMES = 4;
 const FAILURES_IN_A_ROW = 2;
 const MOST_STEPS = 8;
 
@@ -207,7 +207,6 @@ async function launchGradient(ctx: Ctx, at: At) {
   const pairs = {
     gameType,
     units,
-    center: encoded(center),
     plus: step(PERTURBATION),
     minus: step(-PERTURBATION),
   };
