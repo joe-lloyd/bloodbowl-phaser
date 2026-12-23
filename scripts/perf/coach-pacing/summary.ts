@@ -22,7 +22,6 @@ interface Post {
 interface Open {
   request: number;
   prev: Command | undefined;
-  searched: boolean;
   choice?: number;
   ready?: number;
 }
@@ -31,7 +30,6 @@ type CommandEvent = Extract<PacingEvent, { kind: "command" }>;
 
 interface Decision {
   turn: string;
-  searched: boolean;
   engine: number;
   afterOwn: number | null;
   afterOther: number | null;
@@ -49,7 +47,7 @@ const wasCut = ({ deadlineAt, reply, skipped }: Post): boolean =>
   skipped > 0 || (deadlineAt !== null && reply !== undefined && reply >= deadlineAt);
 
 function decide(open: Open, next: CommandEvent): Decision | null {
-  const { prev, request, choice, searched } = open;
+  const { prev, request, choice } = open;
   if (choice === undefined || prev?.resolved === undefined || prev.settled === undefined) return null;
   const ready = open.ready ?? choice;
   const busy = ready - choice > BUSY_MS;
@@ -58,7 +56,6 @@ function decide(open: Open, next: CommandEvent): Decision | null {
   const afterResolve = request - prev.resolved;
   return {
     turn: next.turn,
-    searched,
     engine: prev.resolved - prev.start,
     afterOwn: prev.computer ? afterResolve : null,
     afterOther: prev.computer ? null : afterResolve,
@@ -81,7 +78,7 @@ class Timeline {
   add(event: PacingEvent): void {
     switch (event.kind) {
       case "request":
-        this.open = { request: event.t, prev: this.last, searched: false };
+        this.open = { request: event.t, prev: this.last };
         return;
       case "post":
         this.post(event);
@@ -107,7 +104,7 @@ class Timeline {
 
   private choice({ t, computer }: Extract<PacingEvent, { kind: "choice" }>): void {
     if (!computer) return;
-    this.open ??= { request: t, prev: this.last, searched: false };
+    this.open ??= { request: this.last?.resolved ?? t, prev: this.last };
     this.open.choice = t;
   }
 
@@ -117,7 +114,6 @@ class Timeline {
 
   private post({ id, search, deadlineAt }: Extract<PacingEvent, { kind: "post" }>): void {
     this.posts.set(id, { search, deadlineAt, scored: 0, skipped: 0 });
-    if (this.open) this.open.searched = true;
   }
 
   private reply({ id, t, scored, skipped }: Extract<PacingEvent, { kind: "reply" }>): void {
@@ -173,7 +169,6 @@ function perTurn(rows: Decision[], pick: (row: Decision) => number): number[] {
 
 export function summaryLines(name: string, events: readonly PacingEvent[]): string[] {
   const { found: rows, posts } = timelineOf(events);
-  const searched = rows.filter((row) => row.searched);
   const turns = perTurn(rows, () => 1).length;
   return [
     `### ${name}: ${String(rows.length)} decisions, ${String(turns)} turns`,
@@ -186,12 +181,12 @@ export function summaryLines(name: string, events: readonly PacingEvent[]): stri
     line("next request after its own command resolved", rows.flatMap((row) => row.afterOwn ?? [])),
     line("next request after the other coach's command resolved", rows.flatMap((row) => row.afterOther ?? [])),
     line("animation: command to board still", rows.map((row) => row.animation)),
-    line("search (request to choice), searched only", searched.map((row) => row.search)),
-    line("search hidden behind the animation", searched.map((row) => row.hidden)),
-    line("search after the board went still", searched.map((row) => row.seen)),
+    line("thinking: free to choose until it chose", rows.map((row) => row.search)),
+    line("thinking hidden behind the animation", rows.map((row) => row.hidden)),
+    line("thinking after the board went still", rows.map((row) => row.seen)),
     line("beat: choice and board still to the next command", rows.map((row) => row.beat)),
     line("wait after the board went still, per decision", rows.map((row) => row.wait)),
-    line("search after the board went still, per turn", perTurn(rows, (row) => row.seen)),
+    line("thinking after the board went still, per turn", perTurn(rows, (row) => row.seen)),
     line("wait after the board went still, per turn", perTurn(rows, (row) => row.wait)),
     "",
   ];

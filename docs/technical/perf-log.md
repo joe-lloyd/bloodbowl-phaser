@@ -421,11 +421,11 @@ The computer works out its next choice while the board still plays its last one
 ([computer-coach.md](computer-coach.md#in-the-browser)). `pnpm perf:coach-pacing`,
 seed 1, on a laptop on mains, mean per computer turn. Before is main @ 47d4de8b6.
 
-| Coach           | Thinking you wait for, before | After | All waiting on a still board, before | After |
-| --------------- | ----------------------------: | ----: | -----------------------------------: | ----: |
-| Hard, 8 cores   |                        608 ms | 29 ms |                                8.4 s | 2.6 s |
-| Hard, 2 cores   |                      1,123 ms | 62 ms |                                8.1 s | 2.7 s |
-| Legend, 8 cores |                        936 ms |  2 ms |                                7.2 s | 2.0 s |
+| Coach           | Thinking you wait for, before |  After | All waiting on a still board, before | After |
+| --------------- | ----------------------------: | -----: | -----------------------------------: | ----: |
+| Hard, 8 cores   |                        608 ms |  89 ms |                                8.4 s | 2.6 s |
+| Hard, 2 cores   |                      1,123 ms | 171 ms |                                8.1 s | 2.7 s |
+| Legend, 8 cores |                        936 ms |  36 ms |                                7.2 s | 2.0 s |
 
 The rest of the waiting is the pause between two actions and the time to read
 the dice. Those pauses are shorter too: 150 ms and 450 ms, where they were 250 to
