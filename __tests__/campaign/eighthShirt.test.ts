@@ -189,6 +189,7 @@ it("gives each starting player a distinct portrait and matching match art withou
       const { face } = heroLook(hero);
       portraits.add(face);
       expect(readdirSync("public/career")).toContain("actor" + String(face) + ".webp");
+      expect(readdirSync("public/career")).toContain("actor" + String(face) + "-club.webp");
       const player = fixtureValue(prepareDrive(hero, 0).teams[0].players[0]);
       const roster = fixtureValue(player.artRoster);
       const model = modelFor(roster, artPositionOf(player));
@@ -198,6 +199,13 @@ it("gives each starting player a distinct portrait and matching match art withou
     }
   }
   expect(portraits.size).toBe(16);
+});
+
+it.each([
+  { played: 0, shirts: [0xb3_20_42, 0xff_e6_be] },
+  { played: 1, shirts: [0x00_89_86, 0xb3_20_42] },
+])("wears Crown red for the trial and Low Ward teal after it: $played played", ({ played, shirts }) => {
+  expect(prepareDrive(start(played), 0).teams.map(team => team.colors.primary)).toEqual(shirts);
 });
 
 it("keeps a male orc’s choice off Ash and temporary replacements", () => {

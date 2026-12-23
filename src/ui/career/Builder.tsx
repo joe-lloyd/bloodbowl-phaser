@@ -3,7 +3,7 @@ import { origins, type Career } from "../../boundary/career";
 import { readDirection } from "../../boundary/direction";
 import { getSkill } from "../../types/Skills";
 import { archetypes, freshCareer, renn } from "./archetypes";
-import { heroLook } from "./hero";
+import { heroArt, heroLook } from "./hero";
 import { recruit } from "./squad";
 import { Backdrop } from "./Stage";
 
@@ -30,7 +30,7 @@ export function Builder({ start, uid }: { start: (run: Career) => void; uid: str
   return <div className="cw-builder">
     <Backdrop place={6} />
     <div className="cw-preview" aria-hidden="true">
-      <img key={face} data-actor={face} alt="" src={"/career/actor" + String(face) + ".webp"} />
+      <img key={face} data-actor={face} alt="" src={heroArt(hero)} />
     </div>
     <form className="cw-box" onSubmit={event => {
       event.preventDefault();
@@ -40,9 +40,9 @@ export function Builder({ start, uid }: { start: (run: Career) => void; uid: str
       <p>Seven by Sunday · One last trial with the rent money.</p>
       <div className="cw-picks" role="group" aria-label="Choose your player">
         {origins.map(role => {
-          const actor = heroLook({ origin: role, gender }).face;
+          const player = { ...hero, origin: role };
           return <button type="button" key={role} aria-pressed={role === origin} onClick={() => { setHero({ ...hero, origin: role }); }}>
-            <img alt="" data-actor={actor} src={"/career/actor" + String(actor) + ".webp"} />
+            <img alt="" data-actor={heroLook(player).face} src={heroArt(player)} />
             <span>{role}</span>
           </button>;
         })}

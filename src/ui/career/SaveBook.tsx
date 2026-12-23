@@ -3,7 +3,7 @@ import type { Career } from "../../boundary/career";
 import { fallen, openBook, type CareerSave } from "../../boundary/careerBook";
 import { days, fatal } from "./week";
 import { chapter } from "./story";
-import { heroLook } from "./hero";
+import { heroArt } from "./hero";
 import { Backdrop } from "./Stage";
 import { stepTitle } from "./act2";
 import type { useCareerBook } from "./useCareerBook";
@@ -26,7 +26,7 @@ export function Memorial({ run, load, create, browse }: Menu & { run: Career; br
   return <section className="cw-scene cw-memorial">
     <Backdrop place={5} />
     <div className="cw-box">
-      <img alt="" src={"/career/actor" + String(heroLook(run).face) + ".webp"} />
+      <img alt="" src={heroArt(run)} />
       <h1>Game over</h1>
       <p>{run.name} died playing for {run.club}.</p>
       <p>Alf folds the shirt. This time he leaves the name on.</p>
@@ -56,7 +56,7 @@ function Slot({ slot, load, remove, account }: SlotProps) {
   const confirmation = useRef<HTMLDialogElement>(null);
   const { run, title, time } = slot;
   return <li>
-    <img alt="" src={"/career/actor" + String(heroLook(run).face) + ".webp"} />
+    <img alt="" src={heroArt(run)} />
     <div><b>{title || run.club}</b>
       <div>{run.name} · {description(run)}</div>
       <small>{new Date(time).toLocaleString()}</small>

@@ -6,7 +6,7 @@ import { recruit } from "../squad";
 import { boardCards, recruitLook, type CardView } from "./signing";
 import { boardOpen, canTryOut, grudgeAgainst, signable, signAtBoard } from "./errands";
 import { quirks, races, trades } from "./deck";
-import { lowWardKit } from "./teams";
+import { lowWardKit } from "../kits";
 
 type Look = Pick<ClubPlayer, "roster" | "position" | "recruit">;
 
