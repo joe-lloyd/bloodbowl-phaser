@@ -30,10 +30,7 @@ import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/lay
 import { showFrame, turfBody } from "../presentation/groundContact";
 import { appearanceOf } from "../names/playerIdentity";
 import { playerBoxOf } from "../rules/playerLocation";
-import {
-  playerRings,
-  playerStatusMarkers,
-} from "./playerMarkers";
+import { playerRings, playerStatusMarkers } from "./playerMarkers";
 
 export interface PlayerLook {
   rosterName: string;
@@ -56,6 +53,7 @@ const PASS_GRIP_MODELS = new Set([
   "eonir_kithband", "eonir_strider", "eonir_treekin",
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire",
   "malal_renegade",
+  "crester",
   "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk",
   "von_carstein_thrall", "von_carstein_vampire",
   "werewolf_lineman", "werewolf_raker",
