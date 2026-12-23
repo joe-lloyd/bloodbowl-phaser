@@ -6,12 +6,13 @@ import { finishFrame } from "../../src/game/presentation/layered/finish";
 import { resolveLook } from "../../src/game/presentation/layered/looks";
 import { colourTable } from "../../src/game/presentation/layered/paint";
 import { smoothColourTable } from "../../src/game/presentation/layered/smoothAtlas";
-import { rosterLineupArt, SECRET_COLORS, type RosterLineupArt } from "../../src/game/presentation/rosterLineup";
+import { catalogueLineup, rosterLineupArt, SECRET_COLORS, type RosterLineupArt } from "../../src/game/presentation/rosterLineup";
 import secretLeagueModels from "../../src/data/community/secretLeagueModels.json";
 import secretLeagueRosters from "../../src/data/community/secretLeague2025.json";
 import manifest from "../../src/game/presentation/spriteManifest.json";
 import { lineupSpots } from "../../src/game/presentation/lineupSpots";
 import { encodePng, readLayerFiles } from "./spriteFiles";
+import type { PlayerAppearance } from "../../src/types/Player";
 import type { TeamColors } from "../../src/types/Team";
 
 const RATIO = 2;
@@ -74,10 +75,10 @@ function classicFigure(art: LayeredModel, base: string, colors: TeamColors): Fig
   return { x: frame.x, y: frame.y, width: frame.width, height: frame.height, rgba, box, smooth: false };
 }
 
-function figureOf(model: string, colors: TeamColors): Figure {
+function figureOf(model: string, colors: TeamColors, appearance: PlayerAppearance | undefined): Figure {
   const art = layered.get(model);
   if (!art) throw new Error(`No layered art for ${model}`);
-  const base = `public/sprites/bloodbowl/${model}/layered/${resolveLook(art, undefined).body}`;
+  const base = `public/sprites/bloodbowl/${model}/layered/${resolveLook(art, appearance).body}`;
   return classicPalette(art) ? classicFigure(art, base, colors) : smoothFigure(art, base, colors);
 }
 
@@ -118,7 +119,7 @@ function stamp(canvas: Float32Array, figure: Figure, spot: ReturnType<typeof lin
 
 function still(art: RosterLineupArt): Buffer {
   const figures = art.models
-    .map((model) => figureOf(model, art.colors))
+    .map((model, index) => figureOf(model, art.colors, art.appearances?.[index]))
     .sort((a, b) => (b.box.bottom - b.box.top) - (a.box.bottom - a.box.top));
   const canvas = new Float32Array(WIDTH * HEIGHT * 4);
   const spots = lineupSpots(art.models[0]);
@@ -140,6 +141,8 @@ function still(art: RosterLineupArt): Buffer {
 const secretModels: Record<string, Record<string, string>> = secretLeagueModels;
 
 function secretLineup(roster: (typeof secretLeagueRosters)[number]): RosterLineupArt {
+  const preview = catalogueLineup(roster.name);
+  if (preview) return preview;
   const models = secretModels[roster.name];
   if (!models) throw new Error(`No models listed for ${roster.name}`);
   const modelOf = (position: string) => {

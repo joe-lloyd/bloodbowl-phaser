@@ -1,7 +1,7 @@
 import { COMPUTER_TEAM_CATALOGUE } from "../../data/computerTeamCatalogue";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { SECRET_POSITION_MODELS } from "../../data/secretLeague/secretRosters";
-import { PositionKeyWord, type PlayerTemplate } from "../../types/Player";
+import { PositionKeyWord, type PlayerAppearance, type PlayerTemplate } from "../../types/Player";
 import type { RosterName, TeamColors } from "../../types/Team";
 import manifest from "./spriteManifest.json";
 
@@ -60,6 +60,7 @@ const POSITIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = ma
 
 export interface RosterLineupArt {
   readonly models: readonly string[];
+  readonly appearances?: readonly (PlayerAppearance | undefined)[];
   readonly colors: TeamColors;
 }
 
@@ -67,6 +68,15 @@ export function catalogueLineup(name: string): RosterLineupArt | null {
   if (name === "Eonir") {
     const warrior = "eonir_kithband";
     return { models: [warrior, "eonir_treekin", "eonir_strider", warrior, warrior, warrior, warrior], colors: SECRET_COLORS };
+  }
+  if (name === "Malal") {
+    const renegade = "malal_renegade";
+    const female = { body: "f" };
+    return {
+      models: [renegade, "malal_beast", renegade, renegade, renegade, renegade, renegade],
+      appearances: [undefined, undefined, female, female, undefined, female, undefined],
+      colors: SECRET_COLORS,
+    };
   }
   if (name !== "Werewolf") return null;
   const line = "werewolf_lineman";
