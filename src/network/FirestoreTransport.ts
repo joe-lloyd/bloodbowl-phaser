@@ -15,6 +15,8 @@ import { getDb } from "../firebase/config";
 import { type Envelope } from "./envelope";
 import { type Transport } from "./transport";
 
+const SHARED_LOG = "messages";
+
 function traceNet(direction: "send" | "recv", envelope: Envelope): void {
   try {
     if (localStorage.getItem("bb_debug_net") !== "1") return;
@@ -76,7 +78,9 @@ export class FirestoreTransport implements Transport {
   async send(envelope: Envelope): Promise<void> {
     await this.live;
     traceNet("send", envelope);
-    await addDoc(this.outboxOf(this.route.selfId), { ...serializableEnvelope(envelope), at: serverTimestamp() });
+    const message = { ...serializableEnvelope(envelope), at: serverTimestamp() };
+    await addDoc(this.outboxOf(this.route.selfId), message);
+    if (envelope.kind === "hello") await addDoc(collection(getDb(), "games", this.route.code, SHARED_LOG), message);
   }
 
   subscribe(handler: (envelope: Envelope) => void): () => void {

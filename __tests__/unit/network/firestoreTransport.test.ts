@@ -128,6 +128,18 @@ describe("FirestoreTransport", () => {
     expect(received).toEqual([1]);
   });
 
+  it("also says hello where an older app listens, so its coach is told to update", async () => {
+    const transport = new FirestoreTransport(ROUTE);
+    await transport.send({ kind: "hello", payload: { protocolVersion: 50, applied: 0, checksum: "" }, seq: 1, from: "guest-uid", ts: 1 });
+    await transport.send(envelope(2, "guest-uid"));
+
+    expect(firestore.written.map(({ collection, seq }) => [collection, seq])).toEqual([
+      ["games/CODE/outbox/guest-uid/messages", 1],
+      ["games/CODE/messages", 1],
+      ["games/CODE/outbox/guest-uid/messages", 2],
+    ]);
+  });
+
   it("holds sends until the listener is attached, and stamps them with the server's time", async () => {
     let lookedUp = noop;
     firestore.newestLookup = new Promise((resolve) => (lookedUp = resolve));

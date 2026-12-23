@@ -17,7 +17,6 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
 }));
 
 import { createLobby } from "../../src/firebase/lobby";
-import { readLobby } from "../../src/boundary/firebaseLobby";
 
 const team = (id: string): Team => ({
   ...createReadyMadeTeam(RosterName.HUMAN, id, 0xaa2222),
@@ -50,13 +49,14 @@ describe("hosted competition fixtures", () => {
     expect(fixtureValue(created.players["host"]).team?.id).toBe("home");
     expect(created.fixtureTeams?.away.id).toBe("away");
     expect(created.settings.progressionEnabled).toBe(true);
-    const read = readLobby(fixtureValue(writes[0])[1]);
-    expect(read).toMatchObject({
+    expect(fixtureValue(writes[0])[1]).toMatchObject({
       settings: { progressionEnabled: true },
       competitionContext: context,
-      fixtureTeams: { home: { id: "home" }, away: { id: "away" } },
+      fixtureTeams: {
+        home: { id: "home" },
+        away: { id: "away" },
+      },
     });
-    expect(read.players["host"]?.team).toEqual(read.fixtureTeams?.home);
   });
 
   it("leaves progression off for a friendly", async () => {

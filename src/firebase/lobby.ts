@@ -1,11 +1,9 @@
 import {
   readLobby,
   readLobbySeats,
-  storedTeam,
 } from "../boundary/firebaseLobby";
 import type { HeadlessCommand } from "../headless/protocol";
 import { firebaseDocument, firebaseProfile } from "../boundary/firebaseJson";
-import { pack } from "../boundary/packed";
 import {
   collection,
   deleteField,
@@ -242,19 +240,10 @@ export interface LobbyFixture {
   reservedFor?: string;
 }
 
-function lobbySettings(fixture: LobbyFixture | undefined): LobbySettings {
-  const gameType = fixture?.context.gameType;
-  return {
-    ...DEFAULT_SETTINGS,
-    ...(fixture && { progressionEnabled: true }),
-    ...(gameType !== undefined && { gameType }),
-  };
-}
-
-function fixtureFields(fixture: LobbyFixture | undefined) {
-  if (!fixture) return {};
+function fixtureFields(fixture: LobbyFixture) {
   return {
     competitionContext: fixture.context,
+    fixtureTeams: { home: fixture.homeTeam, away: fixture.awayTeam },
     ...(fixture.reservedFor !== undefined && { reservedFor: fixture.reservedFor }),
   };
 }
@@ -267,27 +256,35 @@ export async function createLobby(
   const code = generateMatchCode();
   const hostTeam =
     fixture?.hostSide === "away" ? fixture.awayTeam : fixture?.homeTeam;
-  const seat = { uid: hostUid, displayName, team: hostTeam ?? null, ready: false };
-  const teams = fixture && { home: fixture.homeTeam, away: fixture.awayTeam };
-  const lobby = {
+  const lobby: Omit<LobbyDoc, "createdAt"> = {
     code,
     hostUid,
     guestUid: null,
-    status: "lobby" as const,
-    settings: lobbySettings(fixture),
-    ...fixtureFields(fixture),
+    status: "lobby",
+    settings: fixture
+      ? {
+          ...DEFAULT_SETTINGS,
+          progressionEnabled: true,
+          ...(fixture.context.gameType !== undefined && { gameType: fixture.context.gameType }),
+        }
+      : DEFAULT_SETTINGS,
+    players: {
+      [hostUid]: {
+        uid: hostUid,
+        displayName,
+        team: hostTeam ?? null,
+        ready: false,
+      },
+    },
+    ...(fixture && fixtureFields(fixture)),
   };
   await setDoc(lobbyRef(code), {
-    ...firebaseDocument({
-      ...lobby,
-      players: { [hostUid]: { ...seat, team: storedTeam(seat.team) } },
-      ...(teams && { fixtureTeams: pack(teams) }),
-    }),
+    ...firebaseDocument(lobby),
     createdAt: serverTimestamp(),
     expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
   });
   await setActiveMatchCode(hostUid, code);
-  return { ...lobby, players: { [hostUid]: seat }, ...(teams && { fixtureTeams: teams }), createdAt: null };
+  return { ...lobby, createdAt: null };
 }
 
 async function activeCodeIn(tx: Transaction, uid: string): Promise<string | null> {
@@ -360,13 +357,21 @@ async function seatGuest(
       "That lobby is for a competition fixture, and only the other coach in it can join."
     );
 
-  const seat = { uid: guest.uid, displayName: guest.displayName, team: guestFixtureTeam(lobby), ready: false };
+  const players = {
+    ...lobby.players,
+    [guest.uid]: {
+      uid: guest.uid,
+      displayName: guest.displayName,
+      team: guestFixtureTeam(lobby),
+      ready: false,
+    },
+  };
   tx.update(lobbyRef(code), {
     guestUid: guest.uid,
-    [`players.${guest.uid}`]: { ...seat, team: storedTeam(seat.team) },
+    players: firebaseDocument(players),
   });
   tx.set(userRef(guest.uid), { activeMatchCode: code }, { merge: true });
-  return { ...lobby, guestUid: guest.uid, players: { ...lobby.players, [guest.uid]: seat } };
+  return { ...lobby, guestUid: guest.uid, players };
 }
 
 export async function joinLobby(
@@ -418,7 +423,7 @@ export async function selectTeam(
   team: Team
 ): Promise<void> {
   await updateDoc(lobbyRef(code), {
-    [`players.${uid}.team`]: storedTeam(team),
+    [`players.${uid}.team`]: firebaseDocument(team),
     [`players.${uid}.ready`]: false,
   });
 }

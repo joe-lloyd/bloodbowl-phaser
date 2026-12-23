@@ -762,7 +762,8 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Where apps before 23 December 2026 sent their messages.
+      // Where apps before 23 December 2026 sent their messages. A newer app
+      // says hello here too, so an older one tells its coach to update.
       match /messages/{messageId} {
         allow read: if request.auth != null
           && (request.auth.uid == get(/databases/$(database)/documents/games/$(code)).data.hostUid
