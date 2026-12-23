@@ -6,7 +6,8 @@ import { rushModifier } from "@/game/inducements/matchInducements";
 import type { RushDeclaredContext } from "@/game/skills/SkillRule";
 import { type Player, PlayerStatus } from "@/types/Player";
 import { ArmourOperation } from "@/game/operations/ArmourOperation";
-import { BounceOperation } from "@/game/operations/BounceOperation";
+import { dropFrom } from "@/game/operations/BounceOperation";
+import { ballAt } from "@/game/rules/balls";
 import { InOrderOperation } from "@/game/operations/InOrderOperation";
 import { GameEventNames } from "@/types/events";
 import type { GameParts } from "./parts";
@@ -71,10 +72,8 @@ export function tripOnTheRush(parts: GameParts, attacker: Player): void {
   });
   parts.eventBus.emit(GameEventNames.PlayerStatusChanged, attacker);
   const square = attacker.gridPosition;
-  const drops =
-    square && parts.ballManager.hasBall(attacker.id)
-      ? [new BounceOperation({ ...square })]
-      : [];
+  const ball = ballAt(parts.state, square);
+  const drops = square && ball !== undefined ? [dropFrom(square, ball)] : [];
   parts.flowManager.add(
     new InOrderOperation([new ArmourOperation(attacker.id), ...drops]),
     true

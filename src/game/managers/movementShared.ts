@@ -18,7 +18,7 @@ import { GameEventNames } from "../../types/events";
 import { DodgeController } from "../controllers/DodgeController";
 import { DiceController } from "../controllers/DiceController";
 import { MovementValidator } from "../validators/MovementValidator";
-import { BounceOperation } from "../operations/BounceOperation";
+import { BounceOperation, dropFrom } from "../operations/BounceOperation";
 import { InOrderOperation } from "../operations/InOrderOperation";
 import {
   ArmourOperation,
@@ -201,7 +201,7 @@ export function fallOver(
   context?.flowManager.add(
     new InOrderOperation([
       new ArmourOperation(player.id, undefined, fall.slip),
-      ...(ball === undefined ? [] : [new BounceOperation(square, { ball })]),
+      ...(ball === undefined ? [] : [dropFrom(square, ball)]),
       ...(other === undefined ? [] : [new BounceOperation(square, { ball: other, bounces: 1 })]),
     ]),
     true

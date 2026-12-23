@@ -148,3 +148,7 @@ export class BounceOperation extends GameOperation {
     }
   }
 }
+
+export function dropFrom(square: { x: number; y: number }, ball: BallId): BounceOperation {
+  return new BounceOperation({ ...square }, { ball, bounces: Math.max(activeRules().ballBounces, 1) });
+}

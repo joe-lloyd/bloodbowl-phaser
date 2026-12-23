@@ -293,6 +293,37 @@ describe("dropped balls bounce by game type", () => {
   });
 });
 
+describe("BB-M7 a ball knocked out of a player's hands on the sand", () => {
+  it.each([
+    {
+      how: "fails a Dodge", action: "move",
+      commands: (playerId: string) => [{ type: "move", playerId, path: [{ x: 8, y: 3 }] }],
+    },
+    {
+      how: "is put down by a Skull", action: "block",
+      commands: (attackerId: string, defenderId: string) => [
+        { type: "block", attackerId, defenderId },
+        { type: "choose-block-result", index: 0 },
+      ],
+    },
+  ])("bounces once though the carrier who $how is Knocked Out", async ({ action, commands }) => {
+    const { game, rolls } = pitchGame({
+      format: BEACH,
+      team1: [{ playerIndex: 0, x: 9, y: 3, hasBall: true }],
+      team2: [{ playerIndex: 0, x: 10, y: 3 }],
+    });
+    game.ctx.teams[0].rerolls = 0;
+    const carrier = fixtureValue(game.ctx.teams[0].players[0]);
+    await game.execute({ type: "declare-action", playerId: carrier.id, action });
+    forceDice(game.ctx.rng, [1, 6, 6, 4, 4, 5]);
+    const turn = commands(carrier.id, fixtureValue(game.ctx.teams[1].players[0]).id);
+    for (const command of turn) await game.execute(command);
+
+    expect(carrier.status).toBe(PlayerStatus.KO);
+    expect(rolls.filter((roll) => roll.startsWith("Bounce"))).toEqual(["Bounce Direction 5"]);
+  });
+});
+
 describe("SB-M6 and GB-M4 the ball and the walls", () => {
   it("ricochets off a sideline wall, then bounces twice", async () => {
     const { game, rolls, wallHits } = pitchGame({ format: STREET });

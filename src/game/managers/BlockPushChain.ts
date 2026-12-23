@@ -9,7 +9,7 @@ import { SkillType, hasSkill } from "../../types/Skills";
 import { type BlockResultType } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
 import { ArmourOperation } from "../operations/ArmourOperation.js";
-import { BounceOperation } from "../operations/BounceOperation";
+import { BounceOperation, dropFrom } from "../operations/BounceOperation";
 import { type CrowdFall, CrowdInjuryOperation } from "../operations/CrowdInjuryOperation";
 import { trapdoorOpens } from "../inducements/matchInducements";
 import { barricadeBetween, pushLandingAt } from "../rules/pitchSquares";
@@ -33,7 +33,6 @@ import {
   type FollowUpStep,
   type HeldPush,
   type Square,
-  SECOND_BALL,
   afterPush,
   followUpStep,
   isPow,
@@ -732,18 +731,16 @@ export abstract class BlockPushChain extends BlockActivation {
     landing: ChainLanding
   ): void {
     const onLooseBall = landing.landedOnLooseBall.has(defender.id);
-    const onStrayBall = landing.strayBall !== undefined;
+    const underfoot = onLooseBall ? ballAt(this.state, to) : landing.strayBall;
     this.knockDownOnSquare(chain.attackerId, defender, {
-      underfoot: [
-        ...(onLooseBall ? [new BounceOperation(to)] : []),
-        ...(onStrayBall ? [new BounceOperation(to, { ball: SECOND_BALL })] : []),
-      ],
+      underfoot: underfoot === undefined ? [] : [new BounceOperation(to, { ball: underfoot })],
       after: onLooseBall ? [] : this.dropOn(to),
     });
   }
 
   private dropOn(square: Square | undefined): GameOperation[] {
-    return square && this.ballAt(square) ? [new BounceOperation(square)] : [];
+    const ball = ballAt(this.state, square);
+    return square && ball !== undefined ? [dropFrom(square, ball)] : [];
   }
 
   private knockDownOnSquare(

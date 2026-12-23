@@ -253,13 +253,13 @@ describe("a pushed carrier lands on the other ball (DB-B1, DB-F3)", () => {
     expect(balls(game)).toEqual([{ x: 10, y: 10 }, { x: 11, y: 10 }]);
   });
 
-  it("bounces both balls when the carrier is knocked down there", async () => {
+  it("bounces the loose ball first, then the one the knocked-down carrier drops", async () => {
     const { game, attacker, carrier } = await carrierBesideBallZero();
 
     await pushOnto(game, [attacker, carrier], { to: { x: 10, y: 10 }, face: 5, rolls: [1, 1, 5, 7] });
 
     expect([carrier.gridPosition, carrier.status]).toEqual([{ x: 10, y: 10 }, PlayerStatus.PRONE]);
-    expect(balls(game)).toEqual([{ x: 10, y: 9 }, { x: 9, y: 9 }]);
+    expect(balls(game)).toEqual([{ x: 9, y: 9 }, { x: 10, y: 9 }]);
   });
 });
 

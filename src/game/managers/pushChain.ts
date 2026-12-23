@@ -46,8 +46,6 @@ export interface ChainLanding {
   strayBall: BallId | undefined;
 }
 
-export const SECOND_BALL: BallId = 1;
-
 export const isPow = (resultType: string): boolean =>
   resultType === "pow" || resultType === "pow-dodge";
 
