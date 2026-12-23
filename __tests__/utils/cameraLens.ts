@@ -54,7 +54,7 @@ export class Lens implements CameraLens {
     this.aimedAt = { x, y };
   }
 
-  setZoom(zoom: number) {
+  setZoom(zoom = 1) {
     this.zoom = zoom;
   }
 
@@ -62,7 +62,7 @@ export class Lens implements CameraLens {
     this.zoom = zoom;
   }
 
-  setFollowOffset(x: number, y: number) {
+  setFollowOffset(x = 0, y = 0) {
     Object.assign(this.offset, { x, y });
   }
 

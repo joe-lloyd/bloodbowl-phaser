@@ -1,4 +1,4 @@
-import type { CameraScene, CameraLens, CameraPitch, CameraBus } from "./cameraPorts";
+import type { CameraScene, CameraLens, CameraPitch, CameraBus, HeldKey } from "./cameraPorts";
 import Phaser from "phaser";
 import { GameEventNames } from "../../types/events";
 import { prefersReducedMotion as reducedMotion } from "../presentation/motion";
@@ -742,7 +742,7 @@ export class CameraController {
     const right = held(KeyCodes.D, KeyCodes.RIGHT);
     const up = held(KeyCodes.W, KeyCodes.UP);
     const down = held(KeyCodes.S, KeyCodes.DOWN);
-    const pressed = (keys: Phaser.Input.Keyboard.Key[]) =>
+    const pressed = (keys: HeldKey[]) =>
       keys.some((key) => key.isDown) ? 1 : 0;
     const pan = (delta: number) => {
       const x = pressed(right) - pressed(left);

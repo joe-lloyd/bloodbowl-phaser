@@ -1,5 +1,4 @@
 import Phaser from "phaser";
-import type { Commands } from "./rendererPorts";
 import { pitchSpeed } from "../presentation/pitchSpeed";
 import { isDrawn, type SceneState } from "../presentation/drawnScenes";
 
@@ -9,13 +8,15 @@ interface CameraMove {
   update(time: number, deltaMs: number): void;
 }
 
+type FrameListener = (time: number, deltaMs: number) => void;
+
 interface FramedScene extends SceneState {
-  game: { events: Commands<Pick<Phaser.Events.EventEmitter, "on" | "off">> };
+  game: { events: { on(event: string, listener: FrameListener): unknown; off(event: string, listener: FrameListener): unknown } };
 }
 
 interface MovingCameraScene extends FramedScene {
   game: FramedScene["game"] & { loop: { time: number } };
-  events: Commands<Pick<Phaser.Events.EventEmitter, "once">>;
+  events: { once(event: string, listener: () => void): unknown };
   cameras: { main: { scrollX: number; scrollY: number; zoom: number; panEffect: CameraMove; zoomEffect: CameraMove } };
 }
 
@@ -26,7 +27,7 @@ interface KeyedScene {
 
 export function eachFrame(scene: FramedScene, step: (deltaMs: number) => void): () => void {
   const { events } = scene.game;
-  const tick = (_time: number, deltaMs: number) => {
+  const tick: FrameListener = (_time, deltaMs) => {
     if (isDrawn(scene)) step(deltaMs);
   };
   events.on(Phaser.Core.Events.STEP, tick);
