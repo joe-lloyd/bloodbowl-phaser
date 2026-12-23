@@ -38,10 +38,16 @@ export class PlayPhaseHandler implements PhaseHandler {
   }
 
   exit(): void {
-    this.ballMoves++;
+    this.settleBall();
+    this.scene.pitch.clearOtherCoachTarget();
     this.removeListeners();
     this.actions?.dispose();
     this.actions = null;
+  }
+
+  private settleBall(): void {
+    this.ballMoves++;
+    this.scene.pitch.clearBallLanding();
   }
 
   private register<K extends keyof GameEventMap>(
@@ -103,12 +109,12 @@ export class PlayPhaseHandler implements PhaseHandler {
 
     this.register(GameEventNames.BallPlaced, ({ awaitsFollowUp }) => {
       if (awaitsFollowUp) return;
-      this.ballMoves++;
+      this.settleBall();
       this.scene.reconcileBallVisual();
     });
 
     this.register(GameEventNames.BallPickup, () => {
-      this.ballMoves++;
+      this.settleBall();
       this.scene.reconcileBallVisual();
     });
 
