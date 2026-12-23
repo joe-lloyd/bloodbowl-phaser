@@ -23,10 +23,19 @@ const along = ({ anchor,low,high,half }: { anchor: number; low: number; high: nu
     ? (low + high) / 2
     : Math.min(Math.max(anchor, low + half), high - half);
 
+const overrun = ({ low, high, from, to }: { low: number; high: number; from: number; to: number }) =>
+  low < from ? low - from : Math.max(0, high - to);
+
+interface Shot {
+  points: FocusPoints;
+  action: FocusPoints;
+  anchor: Point;
+}
+
 type View =
   | { kind: "overview" }
   | { kind: "following"; area: ScreenRect }
-  | { kind: "framed"; points: FocusPoints; anchor: Point; area: ScreenRect; centre: Point; zoom: number }
+  | (Shot & { kind: "framed"; move: "centre" | "nudge"; area: ScreenRect; centre: Point; zoom: number })
   | { kind: "free" };
 
 type Framed = Extract<View, { kind: "framed" }>;
@@ -62,6 +71,7 @@ function defaultHudRects(width: number, height: number): ScreenRect[] {
 const REFRAME_TOLERANCE_PX = 8;
 
 const REFRAME_MS = 350;
+const NUDGE_ROOM_PX = 48;
 const PAN_DEADBAND_PX = 64;
 
 const PANEL_MARGIN_PX = 24;
@@ -116,6 +126,14 @@ function clearArea(
   }
   return area;
 }
+
+const middleOf = (area: ScreenRect): Point => ({
+  x: (area.left + area.right) / 2,
+  y: (area.top + area.bottom) / 2,
+});
+
+const holds = (area: ScreenRect, { x, y }: Point): boolean =>
+  x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
 
 function shifted(previous: ScreenRect, area: ScreenRect): boolean {
   return (
@@ -385,50 +403,91 @@ export class CameraController {
       area,
       zoom
     );
-    return { box, centre, halfWidth, halfHeight };
+    const fits =
+      box.right - box.left <= 2 * halfWidth &&
+      box.bottom - box.top <= 2 * halfHeight;
+    return { centre, fits };
+  }
+
+  private heldCentre(): Point {
+    if (this.view.kind === "framed" && this.camera.panEffect.isRunning) return this.view.centre;
+    return { x: this.worldMidpoint.x, y: this.worldMidpoint.y };
+  }
+
+  private shiftIntoArea({ points, area, held, zoom }: { points: Point[]; area: ScreenRect; held: Point; zoom: number }): Point {
+    const { width, height } = this.scene.scale;
+    const box = this.pointBox(points);
+    return {
+      x: overrun({
+        low: box.left,
+        high: box.right,
+        from: held.x + (area.left - width / 2) / zoom,
+        to: held.x + (area.right - width / 2) / zoom,
+      }),
+      y: overrun({
+        low: box.top,
+        high: box.bottom,
+        from: held.y + (area.top - height / 2) / zoom,
+        to: held.y + (area.bottom - height / 2) / zoom,
+      }),
+    };
+  }
+
+  private mayStay({ required, centre, area, held, zoom }: { required: FocusPoints; centre: Point; area: ScreenRect; held: Point; zoom: number }): boolean {
+    const shift = this.shiftIntoArea({ points: required, area, held, zoom });
+    if (shift.x !== 0 || shift.y !== 0) return false;
+    return this.phone() || Math.hypot(centre.x - held.x, centre.y - held.y) * zoom <= PAN_DEADBAND_PX;
   }
 
   private trackPoints(points: FocusPoints, duration: number, anchor: Point): void {
-    const previous = this.view.kind === "framed" ? this.view : null;
+    const { view } = this;
+    const held = this.heldCentre();
     this.cancelCameraWork(false);
     const area = this.clearAreaNow();
+    const shot: Shot = { points, action: [anchor], anchor };
+    if (view.kind === "framed" && view.move === "nudge" && !this.phone()) {
+      this.nudge(shot, { required: points, area, held, duration });
+      return;
+    }
     const zoom = this.actionZoom(this.pointBox(points), area, this.camera.zoom);
-    const { box, centre, halfWidth, halfHeight } = this.aim({ points, anchor, area, zoom });
-
-    const required =
-      box.right - box.left <= 2 * halfWidth &&
-      box.bottom - box.top <= 2 * halfHeight
-        ? points
-        : points.slice(0, 1);
-    if (previous && zoom === this.camera.zoom) {
-      const { width, height } = this.scene.scale;
-
-      const held = this.camera.panEffect.isRunning
-        ? previous.centre
-        : { x: this.worldMidpoint.x, y: this.worldMidpoint.y };
-      const visible = required.every((p) => {
-        const x = width / 2 + (p.x - held.x) * zoom;
-        const y = height / 2 + (p.y - held.y) * zoom;
-        return (
-          x - 50 * zoom >= area.left &&
-          x + 50 * zoom <= area.right &&
-          y - 70 * zoom >= area.top &&
-          y + 25 * zoom <= area.bottom
-        );
-      });
-      if (
-        visible &&
-        (this.phone() ||
-          Math.hypot(centre.x - held.x, centre.y - held.y) * zoom <=
-            PAN_DEADBAND_PX)
-      ) {
-        this.view = { kind: "framed", points, anchor, area, centre: held, zoom };
-        return;
-      }
+    const { centre, fits } = this.aim({ points, anchor, area, zoom });
+    const required: FocusPoints = fits ? points : [points[0]];
+    if (view.kind === "framed" && zoom === this.camera.zoom && this.mayStay({ required, centre, area, held, zoom })) {
+      this.view = { ...shot, kind: "framed", move: "centre", area, centre: held, zoom };
+      return;
     }
     this.glide(centre, zoom, duration);
-    this.view = { kind: "framed", points, anchor, area, centre, zoom };
+    this.view = { ...shot, kind: "framed", move: "centre", area, centre, zoom };
     this.publishState("active", duration);
+  }
+
+  public keepInView(squares: Point[]): void {
+    const points = this.projectSquares(squares);
+    if (!points) return;
+    const held = this.heldCentre();
+    this.cancelCameraWork(false);
+    this.nudge(
+      { points, action: points, anchor: points[0] },
+      { required: points, area: this.clearAreaNow(), held, duration: REFRAME_MS }
+    );
+  }
+
+  private nudge(
+    shot: Shot,
+    { required, area, held, duration }: { required: FocusPoints; area: ScreenRect; held: Point; duration: number }
+  ): void {
+    const { zoom } = this.camera;
+    const { fits } = this.aim({ points: required, anchor: shot.anchor, area, zoom });
+    const shift = this.shiftIntoArea({ points: fits ? required : [shot.anchor], area, held, zoom });
+    const moves = Math.hypot(shift.x, shift.y) * zoom >= 1;
+    const room = moves ? NUDGE_ROOM_PX / zoom : 0;
+    const centre = {
+      x: held.x + shift.x + Math.sign(shift.x) * room,
+      y: held.y + shift.y + Math.sign(shift.y) * room,
+    };
+    if (moves) this.glide(centre, zoom, duration);
+    this.view = { ...shot, kind: "framed", move: "nudge", area, centre, zoom };
+    if (moves) this.publishState("active", duration);
   }
 
   public fitSquares(squares: Point[], duration = 420): void {
@@ -448,7 +507,7 @@ export class CameraController {
     const { width, height } = this.scene.scale;
     const willZoom = zoom !== this.camera.zoom && !reducedMotion();
     this.glide(centre, zoom, duration);
-    this.view = { kind: "framed", points, anchor, area, centre, zoom };
+    this.view = { kind: "framed", move: "centre", points, action: [anchor], anchor, area, centre, zoom };
     if (willZoom) {
       this.fitZoomComplete = () => {
         this.fitZoomComplete = undefined;
@@ -489,21 +548,41 @@ export class CameraController {
 
   public refreshFraming(reason: "hud" | "resize" = "hud"): void {
     const { view } = this;
-    if (this.manual || this.handoffTimer || view.kind === "free") return;
+    if (this.handoffTimer || view.kind === "free") return;
     if (view.kind === "overview") {
       this.slideOverview();
       return;
     }
     const area = this.clearAreaNow();
     if (reason === "hud" && this.steerGlide(view, area)) return;
-    if (reason === "resize" || narrowed(view.area, area)) this.reframe(view, area);
+    if (reason === "resize") this.reframe(view, area);
+    else if (narrowed(view.area, area)) this.uncover(view, area);
   }
 
   private steerGlide(view: Held, area: ScreenRect): boolean {
     const gliding = this.camera.panEffect.isRunning || this.camera.zoomEffect.isRunning;
-    if (view.kind !== "framed" || !gliding) return false;
+    if (view.kind !== "framed" || view.move === "nudge" || !gliding) return false;
     if (shifted(view.area, area)) this.reaim(view, area);
     return true;
+  }
+
+  private uncover(view: Held, area: ScreenRect): void {
+    if (this.phone()) {
+      this.reframe(view, area);
+      return;
+    }
+    if (view.kind === "following") {
+      if (!holds(area, middleOf(view.area))) this.followInClearArea(area);
+      return;
+    }
+    if (this.camera.zoomEffect.isRunning) return;
+    const onlyBottomRose = !narrowed({ ...view.area, bottom: area.bottom }, area);
+    this.nudge(view, {
+      required: onlyBottomRose ? view.action : view.points,
+      area,
+      held: this.heldCentre(),
+      duration: REFRAME_MS,
+    });
   }
 
   private reframe(view: Held, area: ScreenRect): void {
@@ -665,7 +744,7 @@ export class CameraController {
     const down = held(KeyCodes.S, KeyCodes.DOWN);
     const pressed = (keys: Phaser.Input.Keyboard.Key[]) =>
       keys.some((key) => key.isDown) ? 1 : 0;
-    const onUpdate = (_time: number, delta: number) => {
+    const pan = (delta: number) => {
       const x = pressed(right) - pressed(left);
       const y = pressed(down) - pressed(up);
       if ((!x && !y) || isTyping(document.activeElement)) return;
@@ -673,9 +752,9 @@ export class CameraController {
 
       this.panBy(-x * step, -y * step);
     };
-    this.scene.events.on(Phaser.Scenes.Events.UPDATE, onUpdate);
+    const stop = this.scene.eachFrame(pan);
     this.unsubscribers.push(() => {
-      this.scene.events.off(Phaser.Scenes.Events.UPDATE, onUpdate);
+      stop();
       for (const key of [...left, ...right, ...up, ...down])
         keyboard.removeKey(key, true);
     });
