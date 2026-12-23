@@ -14,7 +14,7 @@ import { clubTeam, clubTeamId, opponentTeam } from "../../src/ui/career/act2/tea
 import { confirmComputerPregame } from "../utils/computerPregame";
 
 const run = { name: "Renn", club: "Low Ward Rags", crew: RosterName.HUMAN };
-const names = ["Brass", "Ash", "Pip", "Wick", "Minn", "Cobb", "Rook"];
+const names = ["Brass", "Ash", "Pip", "Wick", "Minn", "Cobb", "Thalen"];
 const two: ActTwo = {
   step: 6, at: "fixture:1", crowns: 30, supporters: 30, rentPaid: 0, lost: [], flags: {},
   deck: { order: [], board: [], gone: [], kin: {} },

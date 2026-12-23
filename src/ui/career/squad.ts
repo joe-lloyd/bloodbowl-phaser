@@ -52,8 +52,9 @@ function triallist(run: Career): Signing {
 }
 
 const brass: Signing = ["Brass", R.HUMAN];
+const thalen: Signing = ["Thalen", R.DARK_ELF];
 function starters(run: Career, choice: number): Signing[] {
-  if (run.week && run.results.length >= 7) return [journeyman, brass, ["Rook", run.crew], pip, wick, rookie, nell];
+  if (run.week && run.results.length >= 7) return [journeyman, brass, thalen, pip, wick, rookie, nell];
   return originalStarters(run, choice);
 }
 
@@ -63,7 +64,7 @@ function originalStarters(run: Career, choice: number): Signing[] {
   if (results.length === 0) return [hero, kit, brass];
   const big = (results[1]?.choice ?? choice) === 1;
   const retired = results.length >= 6 || (results.length === 5 && choice === 1);
-  return [retired ? journeyman : hero, ["Bell", crew], ["Rook", crew],
+  return [retired ? journeyman : hero, ["Bell", crew], thalen,
     big ? nell : pip, wick, rookie, big ? pip : nell];
 }
 

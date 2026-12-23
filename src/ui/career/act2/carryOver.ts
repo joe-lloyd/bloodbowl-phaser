@@ -6,6 +6,7 @@ import { cup } from "../tour";
 import { fillShirts, type Shuffle } from "./signing";
 import { deckIds } from "./deck";
 import { cupReward, opening } from "./ledger";
+import { formerName, thalen } from "./thalen";
 
 type CastKey = NonNullable<ClubPlayer["cast"]>;
 
@@ -17,17 +18,15 @@ interface Founder {
   position?: string;
 }
 
-function founders(run: Career): Founder[] {
-  return [
-    { cast: "brass", name: "Brass", number: 2, roster: R.HUMAN },
-    { cast: "ash", name: "Ash", number: 3, roster: R.ORC },
-    { cast: "pip", name: "Pip", number: 4, roster: R.GOBLIN },
-    { cast: "wick", name: "Wick", number: 5, roster: R.SKAVEN },
-    { cast: "minn", name: "Minn", number: 6, roster: R.SKAVEN },
-    { cast: "nell", name: "Nell", number: 7, roster: R.OGRE, position: "Ogre Blocker" },
-    { cast: "rook", name: "Rook", number: 8, roster: run.crew },
-  ];
-}
+const founders: readonly Founder[] = [
+  { cast: "brass", name: "Brass", number: 2, roster: R.HUMAN },
+  { cast: "ash", name: "Ash", number: 3, roster: R.ORC },
+  { cast: "pip", name: "Pip", number: 4, roster: R.GOBLIN },
+  { cast: "wick", name: "Wick", number: 5, roster: R.SKAVEN },
+  { cast: "minn", name: "Minn", number: 6, roster: R.SKAVEN },
+  { cast: "nell", name: "Nell", number: 7, roster: R.OGRE, position: "Ogre Blocker" },
+  thalen,
+];
 
 function signed({ cast, name, number, roster, position }: Founder): ClubPlayer {
   return {
@@ -48,13 +47,12 @@ export function actOneOver(run: Career) {
 }
 
 export function beginActTwo(run: Career, shuffle: Shuffle): ActTwo {
-  const dead = new Set(run.results.flatMap(r => r.dead.map(d => d.name)));
-  const cast = founders(run);
+  const dead = new Set(run.results.flatMap(r => r.dead.map(({ name }) => name === formerName ? thalen.name : name)));
   const reward = cupResult(run);
   return fillShirts({
     step: 0,
-    club: cast.filter(f => !dead.has(f.name)).map(f => signed(f)),
-    lost: cast.filter(f => dead.has(f.name)).map(({ name, number }) => ({ name, number, cause: "dead", fixture: 0 })),
+    club: founders.filter(f => !dead.has(f.name)).map(f => signed(f)),
+    lost: founders.filter(f => dead.has(f.name)).map(({ name, number }) => ({ name, number, cause: "dead", fixture: 0 })),
     deck: { order: shuffle(deckIds), board: [], gone: [], kin: {} },
     crowns: opening.crowns + reward.crowns,
     rentPaid: 0,

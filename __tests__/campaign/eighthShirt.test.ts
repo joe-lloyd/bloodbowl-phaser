@@ -52,7 +52,7 @@ describe("The Eighth Shirt", () => {
     placeBall(state, 0, fixtureValue(bell.gridPosition));
     run.results.push(finish(drive, state));
     const sewer = prepareDrive(run, 0);
-    expect(sewer.teams[0].players.map(p => p.artRoster)).toEqual(["Orc", "Elven Union", "Elven Union", "Ogre", "Skaven"]);
+    expect(sewer.teams[0].players.map(p => p.artRoster)).toEqual(["Orc", "Elven Union", "Dark Elf", "Ogre", "Skaven"]);
     expect(sewer.teams[0].rerolls).toBe(1);
     expect(carrierMayPass(sewer.opening.state)).toBe(false);
   });
@@ -61,7 +61,7 @@ describe("The Eighth Shirt", () => {
     const run = start(5);
     run.results.push({ ...blank, side: "them" });
     const final = prepareDrive(run, 1);
-    expect(final.teams[0].players.map(p => p.playerName)).toEqual(["Ash","Bell","Rook","Pip","Wick","Minn","Nell"]);
+    expect(final.teams[0].players.map(p => p.playerName)).toEqual(["Ash","Bell","Thalen","Pip","Wick","Minn","Nell"]);
     run.results.push(finish(final, final.opening.state));
     expect(chapter(run).task).toContain("Coastal");
   });
@@ -88,7 +88,7 @@ it("returns the regulars after one drive even when both stand-ins go down", () =
   expect(result.dead).toEqual([{ name: "Stand-in 4", number: 4 }]);
   expect(result.hurt).toEqual([2]);
   run.results.push(result);
-  expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Renn", "Bell", "Rook", "Pip", "Wick", "Minn"]);
+  expect(prepareDrive(run, 0).teams[0].players.map(p => p.playerName)).toEqual(["Renn", "Bell", "Thalen", "Pip", "Wick", "Minn"]);
 });
 
 it("records Kit’s winning touchdown and pays back the favour on the market return drive", () => {

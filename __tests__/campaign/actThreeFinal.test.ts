@@ -13,7 +13,7 @@ import { fixtureTeam, opponentTeam } from "../../src/ui/career/act2/teams";
 import { clubPlayer } from "../utils/clubPlayer";
 
 const run: Career = { name: "Renn", club: "Rags", origin: "Human", talent: "Dodge", crew: RosterName.DWARF, results: [] };
-const rook = clubPlayer(8, { name: "Rook", cast: "rook", roster: RosterName.DWARF, position: "Dwarf Lineman", spp: 7 });
+const thalen = clubPlayer(8, { name: "Thalen", cast: "rook", roster: RosterName.DARK_ELF, position: "Dark Elf Lineman", spp: 7 });
 const tam = clubPlayer(9, { name: "Tam", cast: "tam", spp: 6 });
 const minn = clubPlayer(6, { name: "Minn", cast: "minn", roster: RosterName.SKAVEN, position: "Skaven Lineman", spp: 6 });
 const wick = clubPlayer(5, { name: "Wick", cast: "wick", roster: RosterName.SKAVEN, position: "Skaven Lineman" });
@@ -24,8 +24,8 @@ function club(extra: Partial<ActTwo> = {}): ActTwo {
 }
 
 it.each<[string, ClubPlayer[], string | undefined]>([
-  ["Rook", [rook], "rook"],
-  ["Rook beside a player off the board", [clubPlayer(11, { recruit: "haddie" }), rook], "rook"],
+  ["Thalen", [thalen], "rook"],
+  ["Thalen beside a player off the board", [clubPlayer(11, { recruit: "haddie" }), thalen], "rook"],
   ["Tam", [tam], "tam"],
   ["Minn while Wick waits", [minn, wick], undefined],
   ["Minn after Wick", [minn, { ...wick, promoted: true }], "minn"],
@@ -39,12 +39,12 @@ it("holds a promotion back until the match under way is over", () => {
   expect([duePromotion(club({ club: [tam] })), duePromotion(club({ club: [tam] }), true)]).toEqual(["tam", undefined]);
 });
 
-it("offers Rook two positions from the coach’s own crew and moves him to the one picked", () => {
+it("offers Thalen two Dark Elf positions and moves him to the one picked", () => {
   const event = fixtureValue(promotionEvent("rook"));
-  const positions = becomes(rook);
-  expect(positions).toEqual(["Dwarf Runner", "Dwarf Blitzer"]);
-  expect(beforeScene(event, positions).words.at(-1)?.replies?.map(reply => reply.label)).toEqual(["Make him our Dwarf Runner.", "Make him our Dwarf Blitzer."]);
-  expect(promote(club({ club: [rook] }), { cast: "rook", position: "Dwarf Blitzer" }).club[0]).toMatchObject({ position: "Dwarf Blitzer", promoted: true, spp: 1 });
+  const positions = becomes(thalen);
+  expect(positions).toEqual(["Dark Elf Runner", "Dark Elf Blitzer"]);
+  expect(beforeScene(event, positions).words.at(-1)?.replies?.map(reply => reply.label)).toEqual(["Make him our Dark Elf Runner.", "Make him our Dark Elf Blitzer."]);
+  expect(promote(club({ club: [thalen] }), { cast: "rook", position: "Dark Elf Blitzer" }).club[0]).toMatchObject({ position: "Dark Elf Blitzer", promoted: true, spp: 1 });
 });
 
 it("runs from the count to the record page with or without the eliminator behind it", () => {
