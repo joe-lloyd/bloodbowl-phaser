@@ -6,6 +6,7 @@ import type { GameType } from "../../../game/variants/gameTypes";
 import { createPlayer, type Player } from "../../../types/Player";
 import { getSkill, SkillType } from "../../../types/Skills";
 import { createTeam, RosterName as R, type Team } from "../../../types/Team";
+import { castArt } from "../castArt";
 import { lowWardKit } from "../kits";
 import { recruit } from "../squad";
 import { recruitLook } from "./signing";
@@ -33,6 +34,7 @@ function suitUp(team: Team, member: ClubPlayer): Player {
   player.level = Math.min(6, member.advancements);
   const look = member.cast === "ash" || member.cast === "tam" ? { body: "f" } : recruitLook(member);
   if (look) player.appearance = look;
+  Object.assign(player, member.cast && castArt[member.cast]);
   return player;
 }
 
