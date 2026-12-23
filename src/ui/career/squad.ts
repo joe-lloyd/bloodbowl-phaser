@@ -1,5 +1,6 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
+import { archetypes } from "./archetypes";
 import { fixtureFor } from "./tour";
 import { matchShirts, weekOf, type Stop } from "./week";
 import { heroLook } from "./hero";
@@ -15,11 +16,6 @@ export function entry<T>(items: readonly T[], index: number): T {
 type Look = Pick<Player, "appearance" | "artPosition" | "playerKind">;
 type Signing = readonly [string, R, (string | undefined)?, Look?];
 
-const heroes: Record<Career["origin"], R> = {
-  Human: R.HUMAN, Orc: R.ORC, Elf: R.ELVEN_UNION,
-  "Chaos cultist": R.CHAOS_CHOSEN, Necromancer: R.NECROMANTIC_HORROR,
-  Skaven: R.SKAVEN, Goblin: R.GOBLIN, "Wood Elf": R.WOOD_ELF,
-};
 const ogre = "Ogre Blocker";
 const kit: Signing = ["Kit Venn", R.HUMAN];
 const pip: Signing = ["Pip", R.GOBLIN];
@@ -45,7 +41,7 @@ function sign(team: Team, pick: Signing, number: number) {
 }
 
 function triallist(run: Career): Signing {
-  return [run.name, heroes[run.origin], undefined, {
+  return [run.name, archetypes[run.origin].roster, undefined, {
     appearance: { body: heroLook(run).body },
     ...(run.origin === "Chaos cultist" && { artPosition: "Chaos Chosen" }),
   }];

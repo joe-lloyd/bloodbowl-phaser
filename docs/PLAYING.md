@@ -5,9 +5,9 @@ end zone to score. Each half gives each coach six turns.
 
 ## Play The Eighth Shirt
 
-Open **Career** on the Play page. Choose a player, a signature skill and
-a roster for your first two hires. The roster is independent of your
-character. You control the entire teal side against the computer.
+Open **Career** on the Play page and choose a player. Each race plays as its
+own lineman with one fixed skill. Locals and stand-ins who fill empty shirts
+come from the same race. You control the entire teal side against the computer.
 
 Act I has five matches. Each drive starts partway through a half and ends
 at the first touchdown or after both sides finish turn six. Open **Match
