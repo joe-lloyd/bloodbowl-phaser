@@ -4,6 +4,12 @@ import { build } from "esbuild";
 import { NODE_BUILD, type WorkerLaunch } from "../catalogue-study/workers";
 import { FROZEN_TEAM_MODULES } from "./builders";
 
+const WORKER_FLAGS = [
+  "--single-threaded-gc",
+  "--min-semi-space-size=64",
+  "--max-semi-space-size=64",
+];
+
 const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",
   "src/simulation/ai/search.ts",
@@ -26,7 +32,7 @@ export async function bundledWorker(entry: string, dir: string): Promise<WorkerL
   await build({ ...NODE_BUILD, entryPoints: [entry], outfile: path.join(dir, "run.mjs") });
   const launcher = path.join(dir, "worker.mjs");
   writeFileSync(launcher, 'import "./run.mjs";\n');
-  return { entry: launcher, args: [], execArgv: ["--single-threaded-gc"] };
+  return { entry: launcher, args: [], execArgv: WORKER_FLAGS };
 }
 
 export async function bundledWorkers(
