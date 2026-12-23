@@ -1,13 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { fixtureValue } from "../../src/testing/fixtureValue";
 import { cameraState } from "../support/camera";
 import { GameApp } from "../support/pages/game";
 import { PITCH_SCENE } from "../support/pitchScene";
 
 test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
-const ATTACKER = { x: 10, y: 7 };
-const DEFENDER = { x: 11, y: 7 };
+const ATTACKER = { x: 11, y: 7 };
+const DEFENDER = { x: 10, y: 7 };
 
 async function centreOf(page: Page) {
   const { centre } = await cameraState(page);
@@ -18,21 +17,20 @@ test("Play a turn: a block stays clear of the dice tray and the coach can pan wh
   const app = new GameApp(page);
   await app.sandbox.open({ scenario: "block-injury-casualty", seed: 102 });
   await app.pitch.waitForCameraToSettle();
-  await app.hud.declareAction("team1:3", "block");
-  await app.pitch.clickPlayer("team2:0");
+  await app.hud.declareAction("team2:0", "block");
+  await app.pitch.clickPlayer("team1:3");
   await expect(app.hud.blockDiceDialog()).toBeVisible();
 
-  const { zoom, centre } = await cameraState(page);
-  const { y } = await app.pitch.viewportPoint(DEFENDER);
-  const downToTheEdge = (fixtureValue(page.viewportSize()).height - 100 - y) / zoom;
+  const opened = await centreOf(page);
   await page.keyboard.down("w");
   await expect
     .poll(async () => {
       const now = await centreOf(page);
-      return centre.y - now.y;
+      return opened.y - now.y;
     })
-    .toBeGreaterThan(downToTheEdge);
+    .toBeGreaterThan(100);
   await page.keyboard.up("w");
+  await page.screenshot({ path: test.info().outputPath("before-the-roll.png") });
   await app.hud.rollBlockDice();
   const tray = page.getByTestId("dice-tray");
   await expect(tray).toHaveAttribute("data-dice", "landed");
