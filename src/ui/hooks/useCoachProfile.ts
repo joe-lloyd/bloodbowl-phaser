@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  getCoachName,
-  setCoachName as saveCoachName,
-  defaultCoachName,
-} from "../../firebase/coaches";
-import { type AuthUser } from "../../firebase/auth";
+import { type AuthUser } from "../../firebase/session";
+import { defaultCoachName } from "../../social/friends";
+
+const loadCoaches = () => import("../../firebase/coaches");
 
 export interface UseCoachProfile {
   coachName: string | null;
@@ -26,7 +24,8 @@ export function useCoachProfile(user: AuthUser | null): UseCoachProfile {
     }
     let cancelled = false;
     setLoading(true);
-    void getCoachName(user.uid)
+    void loadCoaches()
+      .then(({ getCoachName }) => getCoachName(user.uid))
       .then((name) => {
         if (!cancelled) setName(name);
       })
@@ -43,7 +42,8 @@ export function useCoachProfile(user: AuthUser | null): UseCoachProfile {
       if (!user) return;
       const trimmed = name.trim();
       if (!trimmed) return;
-      await saveCoachName(user.uid, trimmed);
+      const { setCoachName } = await loadCoaches();
+      await setCoachName(user.uid, trimmed);
       setName(trimmed);
     },
     [user]

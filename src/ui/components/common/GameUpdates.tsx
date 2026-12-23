@@ -1,6 +1,6 @@
 import { checkForUpdates, type OfflineArt } from "../../../boundary/offlineArt";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { useOfflineArt } from "../../hooks/useOfflineArt";
+import { useOfflineArt } from "../../hooks/offlineArtState";
 import { HudButton } from "../componentWarehouse/HudKit";
 
 export function CareerMotion() {

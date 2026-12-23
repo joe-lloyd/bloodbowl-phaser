@@ -42,7 +42,7 @@ function Conflict({ competitionKey }: { competitionKey: string }) {
   );
 }
 
-export function CompetitionConflicts() {
+export default function CompetitionConflicts() {
   const keys = useSyncExternalStore(subscribeDeviceCopies, conflictedKeys);
   if (!keys) return null;
   return (

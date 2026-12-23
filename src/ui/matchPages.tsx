@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense } from "react";
 import { useMatchFullscreen } from "./components/hud/fullscreen";
-import { matchPageModules as load } from "./matchPageModules";
+import { matchPageModules as load } from "./pageModules";
 
 export const LazyGamePage = lazy(() =>
   load.game().then((m) => ({ default: m.GamePage }))

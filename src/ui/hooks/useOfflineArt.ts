@@ -1,12 +1,11 @@
 import { useEffect, useSyncExternalStore } from "react";
 import {
   keepRosters,
-  offlineArt,
-  subscribeOfflineArt,
   wantModels,
   type OfflineArt,
 } from "../../boundary/offlineArt";
 import { runsInstalled } from "../../boundary/pwa";
+import { useOfflineArt } from "./offlineArtState";
 import { rosterModels } from "../../game/presentation/playerArt";
 import type { Team } from "../../types/Team";
 
@@ -17,10 +16,6 @@ function subscribeOnline(listener: () => void): () => void {
     removeEventListener("online", listener);
     removeEventListener("offline", listener);
   };
-}
-
-export function useOfflineArt(): OfflineArt {
-  return useSyncExternalStore(subscribeOfflineArt, offlineArt);
 }
 
 export function useOnline(): boolean {

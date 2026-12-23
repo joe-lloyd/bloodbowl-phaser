@@ -20,7 +20,8 @@ import {
   setDoc,
   where,
 } from "firebase/firestore";
-import { isFirebaseConfigured, getDb } from "../firebase/config";
+import { getDb } from "../firebase/config";
+import { isFirebaseConfigured } from "../firebase/configured";
 import {
   collectionName,
   deviceCopies,

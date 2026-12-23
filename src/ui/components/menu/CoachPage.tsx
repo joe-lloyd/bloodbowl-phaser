@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { isAdminUser } from "../../../firebase/admin";
-import { type AuthUser, type ConfirmLink, sendVerificationLink } from "../../../firebase/auth";
+import { sendVerificationLink } from "../../../firebase/auth";
+import type { AuthUser, ConfirmLink } from "../../../firebase/session";
 import { useAuth } from "../../hooks/useAuth";
 import { type UseCoachProfile } from "../../hooks/useCoachProfile";
 import { InstallGame } from "../common/InstallGame";
 import { Field, HudButton, hudButtonClass, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
-import { CoachAvatar } from "./MenuNav";
+import { CoachAvatar } from "./CoachAvatar";
 import { useShell } from "./shellContext";
-import { SignInPrompt } from "./SignInGate";
+import { SignInPrompt } from "./SignInPrompt";
 import { LibraryHeader } from "./TeamCard";
 import "./account.css";
 

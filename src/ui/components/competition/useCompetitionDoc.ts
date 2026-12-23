@@ -12,7 +12,7 @@ import type {
   CompetitionDoc,
   CompetitionType,
 } from "../../../competition/types";
-import { isFirebaseConfigured } from "../../../firebase/config";
+import { isFirebaseConfigured } from "../../../firebase/configured";
 import { getCurrentUser } from "../../../firebase/auth";
 import { claimOwnEntries, releaseStaleRedrafts } from "../../../competition/teamLocks";
 import { RNGService } from "../../../services/rng/RNGService";

@@ -1,6 +1,6 @@
 import { firebaseEnvironment } from "../boundary/firebaseEnvironment";
-import { type AuthUser } from "./auth";
-import { isFirebaseConfigured } from "./config";
+import type { AuthUser } from "./session";
+import { isFirebaseConfigured } from "./configured";
 
 const DEFAULT_ADMIN_EMAILS = "joe.lloyd.22.24@gmail.com";
 

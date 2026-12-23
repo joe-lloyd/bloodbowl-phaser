@@ -16,7 +16,7 @@ import { TeamLineup } from "../common/TeamLineup";
 import { EmblemSvg } from "../common/EmblemSvg";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import { LibraryDialog } from "./LibraryDialog";
-import { VenueArt } from "./SavedMatch";
+import { VenueArt } from "./VenueArt";
 import "./cards.css";
 
 export function LibraryHeader({

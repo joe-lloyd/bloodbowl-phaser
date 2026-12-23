@@ -8,7 +8,7 @@ import { walkoverLine } from "../competition/labels";
 import { StandingsTable } from "../competition/StandingsTable";
 import { pairingLabel } from "../competition/competitionProgress";
 import { Panel } from "../componentWarehouse/HudKit";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { DevelopmentSummary } from "./LeagueTeamProgress";
 
 interface OverviewProps {

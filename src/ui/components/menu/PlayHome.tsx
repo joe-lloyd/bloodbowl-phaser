@@ -1,10 +1,6 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loadCareer } from "../../../boundary/career";
-import {
-  deathbowlSaveSlot,
-  readMatchSave,
-} from "../../../game/persistence/MatchSaveRepository";
 import { useAuth, type UseAuth } from "../../hooks/useAuth";
 import {
   HudButton,
@@ -13,13 +9,13 @@ import {
   Panel,
 } from "../componentWarehouse/HudKit";
 import { useShell } from "./shellContext";
-import { InviteInbox } from "../social/InviteInbox";
 import { NewMatchGrid, PitchGrid } from "./PitchGrid";
-import { SavedMatchCard } from "./SavedMatch";
 import { useSignedInThen } from "./signIn";
-import { useLocalSave } from "./useLocalSave";
+import { loadSaves, useSavedGames } from "./useSavedGames";
 import "./play.css";
 
+const SavedMatchCard = lazy(() => import("./SavedMatch"));
+const InviteInbox = lazy(() => import("../social/InviteInbox").then((inbox) => ({ default: inbox.InviteInbox })));
 const CODE_LENGTH = 6;
 
 function JoinBar() {
@@ -98,16 +94,22 @@ function CareerShortcut({ user, ready }: Pick<UseAuth, "user" | "ready">) {
   );
 }
 
+const SAVED_CARD_SPACE = <div className="mn-saved" aria-hidden="true" />;
+
 export function PlayHome() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
   const { active } = useShell();
-  const save = useLocalSave();
-  const [deathbowlSaved] = useState(() => deathbowlSaveSlot.read() !== null);
+  const { match: save, deathbowl: deathbowlSaved } = useSavedGames();
 
-  const invites = user && <InviteInbox uid={user.uid} className="mn-inbox" />;
+  const invites = user && (
+    <Suspense fallback={null}>
+      <InviteInbox uid={user.uid} className="mn-inbox" />
+    </Suspense>
+  );
 
-  const resume = () => {
+  const resume = async () => {
+    const { readMatchSave } = await loadSaves();
     const match = readMatchSave();
     if (!match) return;
     if (match.computer) void navigate("/play/computer");
@@ -124,7 +126,11 @@ export function PlayHome() {
           to={active.path}
         />
       )}
-      {save && <SavedMatchCard save={save} onResume={resume} />}
+      {save && (
+        <Suspense fallback={SAVED_CARD_SPACE}>
+          {save === "reading" ? SAVED_CARD_SPACE : <SavedMatchCard save={save} onResume={() => void resume()} />}
+        </Suspense>
+      )}
       {deathbowlSaved && (
         <ResumeStrip label="Saved Deathbowl match" to="/deathbowl/play" />
       )}

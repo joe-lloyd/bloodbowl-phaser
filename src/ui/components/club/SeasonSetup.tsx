@@ -13,7 +13,7 @@ import { TeamLineup } from "../common/TeamLineup";
 import { DifficultyPicker } from "../competition/DifficultyPicker";
 import { HudButton, Notice, PageShell, Panel } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { LibraryHeader } from "../menu/TeamCard";
 import { PostGameSteps } from "./PostGameSteps";
 import { SeasonFormatPicker } from "./SeasonFormatPicker";

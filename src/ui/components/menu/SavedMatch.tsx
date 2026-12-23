@@ -3,22 +3,9 @@ import {
   clearMatchSave,
   type MatchSaveDescription,
 } from "../../../game/persistence/MatchSaveRepository";
-import { venueArtPath } from "../../../game/presentation/matchStyle";
-import { type Venue } from "../../../game/variants/pitchLayouts";
 import { RosterLineup } from "../common/RosterLineup";
 import { HudButton } from "../componentWarehouse/HudKit";
-
-export function VenueArt({ venue }: { venue: Venue }) {
-  return (
-    <img
-      className="mn-venue"
-      src={`${venueArtPath(venue)}/card.webp`}
-      alt=""
-      loading="lazy"
-      decoding="async"
-    />
-  );
-}
+import { VenueArt } from "./VenueArt";
 
 function DiscardButton() {
   const [armed, setArmed] = useState(false);
@@ -45,7 +32,7 @@ function DiscardButton() {
   );
 }
 
-export function SavedMatchCard({
+export default function SavedMatchCard({
   save,
   onResume,
 }: {

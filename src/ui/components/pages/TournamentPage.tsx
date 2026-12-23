@@ -7,7 +7,7 @@ import { CompetitionRulesLine } from "../common/CompetitionRulesLine";
 import { RosterLineup } from "../common/RosterLineup";
 import { HudButton, Notice, PageShell } from "../componentWarehouse/HudKit";
 import { LibraryDialog } from "../menu/LibraryDialog";
-import { VenueArt } from "../menu/SavedMatch";
+import { VenueArt } from "../menu/VenueArt";
 import { LibraryHeader } from "../menu/TeamCard";
 import "../competition/competitions.css";
 import "./tournament.css";

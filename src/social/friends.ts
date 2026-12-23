@@ -11,6 +11,10 @@ export const PRESENCE_INTERVAL_MS = 2 * 60_000;
 const LOBBY_INVITE_LIFETIME_MS = 2 * 60 * 60_000;
 const COMPETITION_INVITE_LIFETIME_MS = 7 * 24 * 60 * 60_000;
 
+export function defaultCoachName(uid: string): string {
+  return `Coach-${uid.slice(0, 4).toUpperCase()}`;
+}
+
 export function friendshipKey(a: string, b: string): string {
   return a < b ? `${a}__${b}` : `${b}__${a}`;
 }

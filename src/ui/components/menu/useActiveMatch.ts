@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { fetchLobby, getActiveMatchCode } from "../../../firebase/lobby";
 
 export interface ActiveMatch {
   code: string;
@@ -8,6 +7,7 @@ export interface ActiveMatch {
 }
 
 async function findActiveMatch(uid: string): Promise<ActiveMatch | null> {
+  const { fetchLobby, getActiveMatchCode } = await import("../../../firebase/lobby");
   const code = await getActiveMatchCode(uid);
   if (!code) return null;
   const lobby = await fetchLobby(code);

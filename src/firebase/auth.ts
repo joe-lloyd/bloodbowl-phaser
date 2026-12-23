@@ -10,69 +10,34 @@ import {
   type User,
 } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { getFirebaseAuth, isFirebaseConfigured } from "./config";
-
-export interface AuthUser {
-  uid: string;
-  displayName: string | null;
-  email: string | null;
-
-  emailVerified: boolean;
-  photoURL: string | null;
-}
-
-export type ConfirmLink =
-  | { kind: "sent" }
-  | { kind: "failed"; message: string }
-  | { kind: "resent" };
+import { getFirebaseAuth } from "./config";
+import { isFirebaseConfigured } from "./configured";
+import { type AuthUser, type ConfirmLink, currentSession, onSessionChange, updateSession } from "./session";
 
 type AuthListener = (user: AuthUser | null) => void;
 
-const authState: {
-  currentUser: AuthUser | null;
-  confirmLink: ConfirmLink;
-  linkAttempt: number;
-  watching: boolean;
-  resolved: boolean;
-} = {
-  currentUser: null,
-  confirmLink: { kind: "sent" },
-  linkAttempt: 0,
-  watching: false,
-  resolved: false,
-};
-const listeners = new Set<AuthListener>();
+const authState = { linkAttempt: 0, watching: false };
 
 function toAuthUser(user: User | null): AuthUser | null {
   if (!user) return null;
   return requireAuthUser(user);
 }
 
-function ensureWatching(): void {
+export function ensureWatching(): void {
   if (authState.watching || !isFirebaseConfigured()) return;
   authState.watching = true;
-  onAuthStateChanged(getFirebaseAuth(), (user) => {
-    authState.resolved = true;
-    const next = toAuthUser(user);
-    if (next?.uid !== authState.currentUser?.uid) {
-      authState.confirmLink = { kind: "sent" };
-      authState.linkAttempt++;
-    }
-    authState.currentUser = next;
-    for (const listener of listeners) {
-      listener(authState.currentUser);
-    }
+  onAuthStateChanged(getFirebaseAuth(), (firebaseUser) => {
+    const user = toAuthUser(firebaseUser);
+    const sameCoach = user?.uid === currentSession().user?.uid;
+    if (!sameCoach) authState.linkAttempt++;
+    updateSession({ user, resolved: true, ...(!sameCoach && { confirmLink: { kind: "sent" } }) });
   });
 }
 
 async function sendLink(user: User, sent: ConfirmLink): Promise<void> {
   const attempt = ++authState.linkAttempt;
   const report = (next: ConfirmLink) => {
-    if (attempt !== authState.linkAttempt) return;
-    authState.confirmLink = next;
-    for (const listener of listeners) {
-      listener(authState.currentUser);
-    }
+    if (attempt === authState.linkAttempt) updateSession({ confirmLink: next });
   };
   await sendEmailVerification(user).then(
     () => {
@@ -84,25 +49,23 @@ async function sendLink(user: User, sent: ConfirmLink): Promise<void> {
   );
 }
 
-export function getConfirmLink(): ConfirmLink {
-  return authState.confirmLink;
-}
-
 export function isAuthResolved(): boolean {
   ensureWatching();
-  return !isFirebaseConfigured() || authState.resolved;
+  return !isFirebaseConfigured() || currentSession().resolved;
 }
 
 export function getCurrentUser(): AuthUser | null {
   ensureWatching();
-  return authState.currentUser;
+  return currentSession().user;
 }
 
 export function subscribeToAuth(listener: AuthListener): () => void {
   ensureWatching();
-  listeners.add(listener);
-  listener(authState.currentUser);
-  return () => listeners.delete(listener);
+  const stop = onSessionChange(() => {
+    listener(currentSession().user);
+  });
+  listener(currentSession().user);
+  return stop;
 }
 
 export async function signInWithGoogle(): Promise<AuthUser> {
