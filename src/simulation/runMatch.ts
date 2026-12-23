@@ -428,6 +428,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   const monitor = createRuleMonitor();
   const telemetry = watchMatch(game);
   let refused = new Set<string>();
+  let latest: GameSnapshot | null = null;
 
   const teamIndex = (teamId: string): 0 | 1 =>
     teamId === game.ctx.teams[0].id ? 0 : 1;
@@ -480,11 +481,12 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     telemetry.decided(narrowed, candidate);
 
     for (const command of candidate.commands) {
-      const before = game.snapshot();
+      const before = latest ?? game.snapshot();
       const pendingBefore = game.pendingDecision();
       keepMatchFormat(format);
       const response = await game.execute(command);
       keepMatchFormat(format);
+      latest = response.snapshot;
       steps.push(
         recordedStep(command, response, team, candidate.label, choice.note)
       );

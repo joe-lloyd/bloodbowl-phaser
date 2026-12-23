@@ -30,6 +30,7 @@ import { type Route, movesLeft } from "./routes";
 import { rushTarget } from "./routeRules";
 import { type Context, gamble } from "./activationContext";
 import { injuryRiskValue, nextTurnReach, scoresNextTurn } from "./latePlans";
+import { blockStrengths } from "./blockAssists";
 import { memoOn, serialOf } from "./boardMemo";
 import type { Activation } from "./activations";
 import { pinBroken } from "./chompPin";
@@ -124,10 +125,23 @@ interface BlockFromArgs {
 
 type BlockDice = Parameters<typeof blockOdds>[0];
 
-const diceMemo = memoOn<BlockRoll>();
+const helpedRolls = memoOn<BlockRoll>();
 
-const helperKey = (helper: BlockFromArgs["helper"]) =>
-  helper ? `${String(serialOf(helper.player))}@${String(key(helper.at))}` : "-";
+interface KnownBlock {
+  roll: BlockRoll;
+  odds: BlockOdds | null;
+}
+
+const knownBlocks = new WeakMap<Board, Map<number, KnownBlock>>();
+
+function slotOf(c: Context, { attacker, target, from, blitz }: BlockFromArgs) {
+  const { occupant } = c.board;
+  const [home, stands] = [key(attacker.gridPosition), key(target.gridPosition)];
+  if (occupant[home] !== attacker || occupant[stands] !== target) return null;
+  const cells = occupant.length;
+  const squares = (home * cells + stands) * cells + key(from);
+  return squares * 4 + Number(blitz ?? false) * 2 + Number(c.teamReroll);
+}
 
 const brawlerOdds =
   (c: Context, attacker: Player, target: Player) =>
@@ -142,44 +156,70 @@ const brawlerOdds =
       },
     });
 
-export function blockFrom(args: BlockFromArgs): BlockOdds {
-  const { c, attacker, target, from, helper, blitz = false } = args;
-  const rolls = diceMemo(
-    c.board,
-    `${String(serialOf(attacker))}|${String(serialOf(target))}|${String(key(from))}|${helperKey(helper)}|${String(blitz)}|${String(c.teamReroll)}`,
-    () => blockDice(args)
-  );
-  const odds =
-    blitz || !brawls(c, attacker)
-      ? blockOdds
-      : brawlerOdds(c, attacker, target);
-  return expectedBlock(rolls, odds);
-}
-
-function blockDice({
-  c,
-  attacker,
-  target,
-  from,
-  helper,
-  blitz = false,
-}: BlockFromArgs): BlockRoll {
-  const moved = { ...attacker, gridPosition: from };
-  const players = c.board.everyone.map((p) => {
-    if (p.id === attacker.id) return moved;
-    return p.id === helper?.player.id ? { ...p, gridPosition: helper.at } : p;
-  });
-  const analysis = blockValidator.analyzeBlock({
-    attacker: moved,
-    defender: target,
-    allPlayers: players,
+function freshBlock(args: BlockFromArgs): KnownBlock {
+  const { c, attacker, target, from } = args;
+  const strengths = blockStrengths(c.board, {
+    attacker: { player: attacker, at: from },
+    defender: { player: target, at: target.gridPosition },
     activeTeamId: c.board.us,
   });
+  return { roll: blockDice(args, strengths), odds: null };
+}
+
+function knownBlock(args: BlockFromArgs): KnownBlock {
+  const { c } = args;
+  const slot = slotOf(c, args);
+  if (slot === null) return freshBlock(args);
+  let blocks = knownBlocks.get(c.board);
+  if (!blocks) knownBlocks.set(c.board, (blocks = new Map()));
+  let known = blocks.get(slot);
+  if (!known) blocks.set(slot, (known = freshBlock(args)));
+  return known;
+}
+
+interface Helped extends BlockFromArgs {
+  helper: NonNullable<BlockFromArgs["helper"]>;
+}
+
+function helpedRoll(args: Helped): BlockRoll {
+  const { c, attacker, target, from, helper, blitz = false } = args;
+  const id = `${String(serialOf(attacker))}|${String(serialOf(target))}|${String(key(from))}|${String(serialOf(helper.player))}@${String(key(helper.at))}|${String(blitz)}|${String(c.teamReroll)}`;
+  return helpedRolls(c.board, id, () => {
+    const moved = { ...attacker, gridPosition: from };
+    const players = c.board.everyone.map((p) => {
+      if (p.id === attacker.id) return moved;
+      return p.id === helper.player.id ? { ...p, gridPosition: helper.at } : p;
+    });
+    const strengths = blockValidator.analyzeBlock({
+      attacker: moved,
+      defender: target,
+      allPlayers: players,
+      activeTeamId: c.board.us,
+    });
+    return blockDice(args, strengths);
+  });
+}
+
+export function blockFrom(args: BlockFromArgs): BlockOdds {
+  const { c, attacker, target, helper, blitz = false } = args;
+  const known: KnownBlock = helper
+    ? { roll: helpedRoll({ ...args, helper }), odds: null }
+    : knownBlock(args);
+  if (!blitz && brawls(c, attacker))
+    return expectedBlock(known.roll, brawlerOdds(c, attacker, target));
+  known.odds ??= expectedBlock(known.roll);
+  return known.odds;
+}
+
+function blockDice(
+  { c, attacker, target, from, helper, blitz = false }: BlockFromArgs,
+  strengths: Parameters<typeof blockPools>[1]
+): BlockRoll {
   const rerolls = c.teamReroll && carrierOf(c.board)?.id === target.id;
   const projected = helper ? projectBoard(c.board, [helper]) : c.board;
-  const matchup = { attacker: moved, defender: target, blitz };
+  const matchup = { attacker, defender: target, blitz, attackerAt: from };
   return {
-    pools: blockPools(matchup, analysis),
+    pools: blockPools(matchup, strengths),
     reroll: rerolls ? teamRerollWorks(attacker) : 0,
     faces: blockFaces(projected, matchup),
   };

@@ -33,7 +33,15 @@ export const DEATHBOWL_FORMAT = {
 
 export type ActiveFormat = MatchFormat | typeof DEATHBOWL_FORMAT;
 
-const session: { active: ActiveFormat } = { active: SEVENS_FORMAT };
+const session: { active: ActiveFormat; layout: PitchLayout } = {
+  active: SEVENS_FORMAT,
+  layout: PITCH_LAYOUTS[SEVENS_FORMAT.venue],
+};
+
+function play(format: ActiveFormat): void {
+  session.active = format;
+  session.layout = PITCH_LAYOUTS[format.venue];
+}
 
 export function formatOf(state: {
   gameType?: MatchType;
@@ -56,7 +64,7 @@ export function activateMatchFormat(format: ActiveFormat): void {
   if (!matchTypeRules(format.gameType).venues.includes(format.venue)) {
     throw new Error(`${format.venue} is not a ${format.gameType} venue.`);
   }
-  session.active = format;
+  play(format);
 }
 
 export function keepMatchFormat(format: ActiveFormat): void {
@@ -73,7 +81,7 @@ export function activeMatchFormat(): ActiveFormat {
 }
 
 export function activeLayout(): PitchLayout {
-  return PITCH_LAYOUTS[session.active.venue];
+  return session.layout;
 }
 
 export function pairFrame(isTeam1: boolean): Frame {
@@ -103,6 +111,6 @@ export function withMatchFormat<T>(format: ActiveFormat, run: () => T): T {
   try {
     return run();
   } finally {
-    session.active = previous;
+    play(previous);
   }
 }

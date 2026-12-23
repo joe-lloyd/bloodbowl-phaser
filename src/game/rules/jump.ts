@@ -14,6 +14,9 @@ export interface JumpTarget {
   dest: { x: number; y: number };
 }
 
+const WIDER_THAN_ANY_PITCH = 1024;
+const squareId = ({ x, y }: Square): number => y * WIDER_THAN_ANY_PITCH + x;
+
 const sign = (v: number): number => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
 export function pushBackSquares(
@@ -81,17 +84,15 @@ export function jumpTargets(
   canJumpAnything: boolean,
   inBounds: (x: number, y: number) => boolean
 ): JumpTarget[] {
-  const occupied = new Set(
-    others
-      .filter((p) => p.gridPosition)
-      .map((p) => `${String(p.gridPosition!.x)},${String(p.gridPosition!.y)}`)
-  );
+  const occupied = new Set<number>();
+  for (const { gridPosition } of others)
+    if (gridPosition) occupied.add(squareId(gridPosition));
   const out: JumpTarget[] = [];
   const landBeyond = (over: { x: number; y: number }) => {
     for (const dest of pushBackSquares(from, over)) {
       if (!inBounds(dest.x, dest.y)) continue;
       if (dest.x === from.x && dest.y === from.y) continue;
-      if (occupied.has(`${String(dest.x)},${String(dest.y)}`)) continue;
+      if (occupied.has(squareId(dest))) continue;
       out.push({ over: { ...over }, dest });
     }
   };
@@ -102,7 +103,7 @@ export function jumpTargets(
   if (canJumpAnything) {
     for (const over of adjacentSquares(from)) {
       if (!inBounds(over.x, over.y)) continue;
-      if (occupied.has(`${String(over.x)},${String(over.y)}`)) continue;
+      if (occupied.has(squareId(over))) continue;
       landBeyond(over);
     }
   }

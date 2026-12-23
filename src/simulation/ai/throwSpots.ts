@@ -15,6 +15,7 @@ import { passRange } from "./passRange";
 import { type Chance, type RollTarget, IMPOSSIBLE } from "./chance";
 import { type Route } from "./routes";
 import { notIntercepted } from "./interception";
+import { movedTo } from "./movedTo";
 import type { Context } from "./activationContext";
 import { SET_PIECE_ROLL } from "./setPieceRolls";
 import { accuracyCounts, passScatter } from "./teammateActivations";
@@ -85,7 +86,7 @@ function spotFor(args: SpotArgs, route: Route | null): ThrowSpot | null {
   const from = route?.to ?? carrier.gridPosition;
   const range = passRange(from, mate.gridPosition);
   if (!range) return null;
-  const thrower = { ...carrier, gridPosition: from };
+  const thrower = movedTo(c.board, carrier, from);
   const aim = mate.gridPosition;
   const opponents = c.board.theirs;
   const odds = passOdds(c, { thrower, mate, aim, range, opponents });

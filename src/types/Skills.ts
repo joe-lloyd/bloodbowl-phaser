@@ -196,7 +196,8 @@ export function getSkill(type: SkillType, parameter?: string | number): Skill {
 }
 
 export function hasSkill(skills: Skill[], skillType: SkillType): boolean {
-  return skills.some((skill) => skill.type === skillType);
+  for (const { type } of skills) if (type === skillType) return true;
+  return false;
 }
 
 export function findSkill(

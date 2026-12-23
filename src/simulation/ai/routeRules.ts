@@ -3,7 +3,7 @@ import { type Player as RosterPlayer, hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { requiredRoll } from "../../game/rules/rollTargets";
 import {
-  dodgeTargetFor,
+  dodgeTargetsFor,
   pickupTarget,
   rushRollModifier,
   secureBallTarget,
@@ -41,7 +41,6 @@ export interface RouteGrid {
   bestSteps: Uint8Array;
   parent: Int32Array;
   blocked: Uint8Array;
-  trail: Int32Array;
 }
 
 export const squareAt = (cell: number, width: number): Square => ({
@@ -75,7 +74,6 @@ function buildGrid(): RouteGrid {
     bestSteps: new Uint8Array(cells),
     parent: new Int32Array(rows),
     blocked: new Uint8Array(cells),
-    trail: new Int32Array(cells * MAX_STEPS),
   };
 }
 
@@ -142,16 +140,15 @@ const breakTackleFor = (board: Board, player: RosterPlayer) =>
 function dodgeTargets(board: Board, player: FieldPlayer, bonus = 0): number[] {
   const souvenir = souvenirModifier(board.gs.getState(), player.id, "dodge");
   const firstBonus = breakTackleFor(board, player);
-  return Array.from({ length: FIRST_DODGE * 2 }, (_, row) =>
-    dodgeTargetFor(
-      player,
-      {
-        marking: row % MARK_ROWS,
-        tail: Math.floor(row / MARK_ROWS) % LEAVING_ROWS === TAILED,
-      },
-      (row >= FIRST_DODGE ? firstBonus : 0) + souvenir + bonus
-    )
-  );
+  const targetFor = dodgeTargetsFor(player);
+  const targets: number[] = [];
+  for (let row = 0; row < FIRST_DODGE * 2; row++) {
+    const marking = row % MARK_ROWS;
+    const tail = Math.floor(row / MARK_ROWS) % LEAVING_ROWS === TAILED;
+    const first = row >= FIRST_DODGE ? firstBonus : 0;
+    targets.push(targetFor({ marking, tail }, first + souvenir + bonus));
+  }
+  return targets;
 }
 
 function landingFor(board: Board, player: FieldPlayer, securing: boolean): Landing {

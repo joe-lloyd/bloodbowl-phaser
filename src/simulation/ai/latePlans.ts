@@ -6,7 +6,6 @@ import { hasTackleZone } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { playerValue } from "../../types/Team";
 import { rushAllowance } from "../../game/skills/movement";
-import { BlockValidator } from "../../game/validators/BlockValidator";
 import { casualtyChance, d6, fallCasualtyChance } from "./chance";
 import {
   type Board,
@@ -19,6 +18,7 @@ import {
   toGoal,
 } from "./board";
 import { movesLeft } from "./routes";
+import { blockStrengths } from "./blockAssists";
 import { memoOn, serialOf } from "./boardMemo";
 import { lastingWorth, lossScale, priceScale } from "./playerWorth";
 import { rushTarget } from "./routeRules";
@@ -26,7 +26,6 @@ import type { Route } from "./routes";
 import type { Context } from "./activationContext";
 import type { Available } from "./activations";
 
-const validator = new BlockValidator();
 
 export const nextTurnReach = (player: Player) =>
   player.stats.MA + rushAllowance(player);
@@ -164,8 +163,8 @@ export function markRisk(c: Context, carrier: Player, at: Square): number {
   const { board } = c;
   if (board.marks.getUint8(key(at)) === 0) return 0;
   let marks = 0;
-  for (const { opponent, hit, moved } of adjacentBlocks(board, carrier, at)) {
-    const matchup = { attacker: opponent, defender: moved };
+  for (const { opponent, hit } of adjacentBlocks(board, carrier, at)) {
+    const matchup = { attacker: opponent, defender: carrier };
     marks += lossRisk(matchup, blockPools(matchup, hit)) / 0.5;
   }
   return marks;
@@ -225,14 +224,14 @@ export function exposureCost(c: Context, player: Player, at: Square): number {
 
 function worstHit(board: Board, player: Player, at: Square): number {
   let worst = 0;
-  for (const { opponent, hit, moved } of adjacentBlocks(board, player, at)) {
-    const matchup = { attacker: opponent, defender: moved, blitz: true };
+  for (const { opponent, hit } of adjacentBlocks(board, player, at)) {
+    const matchup = { attacker: opponent, defender: player, defenderAt: at, blitz: true };
     const odds = expectedBlock({
       pools: blockPools(matchup, hit),
       reroll: 0,
       faces: blockFaces(board, matchup),
     });
-    worst = Math.max(worst, odds.knockdown * casualtyChance(opponent, moved));
+    worst = Math.max(worst, odds.knockdown * casualtyChance(opponent, player));
   }
   return worst;
 }
@@ -340,20 +339,14 @@ function scoreByTransfer({
 }
 
 function* adjacentBlocks(board: Board, player: Player, at: Square) {
-  const moved = { ...player, gridPosition: at };
-  const everyone = board.everyone.map((p) => (p.id === player.id ? moved : p));
   for (const opponent of board.theirs) {
     if (!hasTackleZone(opponent) || distance(opponent.gridPosition, at) !== 1)
       continue;
-    yield {
-      opponent,
-      moved,
-      hit: validator.analyzeBlock({
-        attacker: opponent,
-        defender: moved,
-        allPlayers: everyone,
-        activeTeamId: opponent.teamId,
-      }),
-    };
+    const hit = blockStrengths(board, {
+      attacker: { player: opponent, at: opponent.gridPosition },
+      defender: { player, at },
+      activeTeamId: opponent.teamId,
+    });
+    yield { opponent, hit };
   }
 }

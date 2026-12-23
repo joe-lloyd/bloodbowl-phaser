@@ -39,18 +39,16 @@ export interface DodgeMarks {
   tail: boolean;
 }
 
-export function dodgeTargetFor(
-  player: Player,
-  { marking, tail }: DodgeMarks,
-  bonus = 0
-): number {
-  const modifier =
-    bonus -
-    (has(player, SkillType.STUNTY) ? 0 : marking) -
-    (tail ? 1 : 0) +
+export function dodgeTargetsFor(
+  player: Player
+): (marks: DodgeMarks, bonus?: number) => number {
+  const { AG } = player.stats;
+  const stunty = has(player, SkillType.STUNTY);
+  const knack =
     (has(player, SkillType.TITCHY) ? 1 : 0) +
     (has(player, SkillType.TWO_HEADS) ? 1 : 0);
-  return requiredRoll(player.stats.AG, modifier);
+  return ({ marking, tail }, bonus = 0) =>
+    requiredRoll(AG, bonus - (stunty ? 0 : marking) - (tail ? 1 : 0) + knack);
 }
 
 export function dodgeTarget(
@@ -65,7 +63,7 @@ export function dodgeTarget(
   const tail = markingPlayers(from, opponents).some((p) =>
     has(p, SkillType.PREHENSILE_TAIL)
   );
-  return dodgeTargetFor(player, { marking, tail }, bonus);
+  return dodgeTargetsFor(player)({ marking, tail }, bonus);
 }
 
 interface PlannedJump {
@@ -75,25 +73,37 @@ interface PlannedJump {
   opponents: Player[];
 }
 
-function jumpPenalty({ player, from, to, opponents }: PlannedJump): number {
+interface JumpMarks {
+  leaving: number;
+  landing: number;
+  tail: boolean;
+}
+
+function jumpPenalty(player: Player, { leaving, landing, tail }: JumpMarks): number {
   if (has(player, SkillType.POGO)) return 0;
-  const leaving = markingPlayers(from, opponents);
-  const marking = Math.max(
-    leaving.length,
-    markingPlayers(to, opponents).length
-  );
-  const tail = leaving.some((p) => has(p, SkillType.PREHENSILE_TAIL));
-  const penalty = marking + (tail ? 1 : 0);
+  const penalty = Math.max(leaving, landing) + (tail ? 1 : 0);
   return has(player, SkillType.LEAP) && penalty > 1 ? penalty - 1 : penalty;
 }
 
-export function jumpTarget(jump: PlannedJump, bonus = 0): number {
-  const { player } = jump;
+export function jumpTargetFor(player: Player, marks: JumpMarks, bonus = 0): number {
   const legs = has(player, SkillType.VERY_LONG_LEGS) ? 1 : 0;
   return requiredRoll(
     player.stats.AG,
-    legs + bonus - jumpPenalty(jump)
+    legs + bonus - jumpPenalty(player, marks)
   );
+}
+
+export const hasTail = (markers: readonly Player[]): boolean =>
+  markers.some((p) => has(p, SkillType.PREHENSILE_TAIL));
+
+export function jumpTarget({ player, from, to, opponents }: PlannedJump, bonus = 0): number {
+  const leaving = markingPlayers(from, opponents);
+  const marks = {
+    leaving: leaving.length,
+    landing: markingPlayers(to, opponents).length,
+    tail: hasTail(leaving),
+  };
+  return jumpTargetFor(player, marks, bonus);
 }
 
 const disturbing = (player: Player, opponents: Player[]) =>

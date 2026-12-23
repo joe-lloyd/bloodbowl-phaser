@@ -273,7 +273,10 @@ export function createPlayer(
 }
 
 export function hasCondition(player: Player, type: PlayerCondition): boolean {
-  return (player.conditions ?? []).some((c) => c.type === type);
+  const { conditions } = player;
+  if (conditions === undefined) return false;
+  for (const condition of conditions) if (condition.type === type) return true;
+  return false;
 }
 
 export function addCondition(

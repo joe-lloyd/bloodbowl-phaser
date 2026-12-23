@@ -1,3 +1,4 @@
+import { plainCopy } from "./plainCopy";
 import { type BallId, ballsFromWire, ballsToWire } from "@/game/rules/balls";
 import { type KickRecord, type KickResolution, newKick } from "../game/kickoff/kickRecord";
 import type { MatchType } from "../game/variants/gameTypes";
@@ -181,34 +182,34 @@ export interface CreateMatchSaveInput {
 
 function rerollFields(source: GameState | GameSnapshot) {
   return {
-    ...(source.bribes !== undefined && { bribes: structuredClone(source.bribes) }),
-    ...(source.weatherReady !== undefined && { weatherReady: structuredClone(source.weatherReady) }),
-    ...(source.teamRerollsUsed !== undefined && { teamRerollsUsed: structuredClone(source.teamRerollsUsed) }),
-    ...(source.leaderRerolls !== undefined && { leaderRerolls: structuredClone(source.leaderRerolls) }),
-    ...(source.veteranRerollsUsed !== undefined && { veteranRerollsUsed: structuredClone(source.veteranRerollsUsed) }),
-    ...(source.briberyRerollsUsed !== undefined && { briberyRerollsUsed: structuredClone(source.briberyRerollsUsed) }),
+    ...(source.bribes !== undefined && { bribes: plainCopy(source.bribes) }),
+    ...(source.weatherReady !== undefined && { weatherReady: plainCopy(source.weatherReady) }),
+    ...(source.teamRerollsUsed !== undefined && { teamRerollsUsed: plainCopy(source.teamRerollsUsed) }),
+    ...(source.leaderRerolls !== undefined && { leaderRerolls: plainCopy(source.leaderRerolls) }),
+    ...(source.veteranRerollsUsed !== undefined && { veteranRerollsUsed: plainCopy(source.veteranRerollsUsed) }),
+    ...(source.briberyRerollsUsed !== undefined && { briberyRerollsUsed: plainCopy(source.briberyRerollsUsed) }),
   };
 }
 
 function driveFields(source: GameState | GameSnapshot) {
   return {
-    ...(source.driveEffects !== undefined && { driveEffects: structuredClone(source.driveEffects) }),
+    ...(source.driveEffects !== undefined && { driveEffects: plainCopy(source.driveEffects) }),
     ...(source.lostBall !== undefined && { lostBall: source.lostBall }),
-    ...(source.stallingPlayerIds !== undefined && { stallingPlayerIds: structuredClone(source.stallingPlayerIds) }),
-    ...(source.seriousKnockoutIds !== undefined && { seriousKnockoutIds: structuredClone(source.seriousKnockoutIds) }),
-    ...(source.turnUsage !== undefined && { turnUsage: structuredClone(source.turnUsage) }),
-    ...(source.raisedDead !== undefined && { raisedDead: structuredClone(source.raisedDead) }),
-    ...(source.fanFactors !== undefined && { fanFactors: structuredClone(source.fanFactors) }),
+    ...(source.stallingPlayerIds !== undefined && { stallingPlayerIds: plainCopy(source.stallingPlayerIds) }),
+    ...(source.seriousKnockoutIds !== undefined && { seriousKnockoutIds: plainCopy(source.seriousKnockoutIds) }),
+    ...(source.turnUsage !== undefined && { turnUsage: plainCopy(source.turnUsage) }),
+    ...(source.raisedDead !== undefined && { raisedDead: plainCopy(source.raisedDead) }),
+    ...(source.fanFactors !== undefined && { fanFactors: plainCopy(source.fanFactors) }),
   };
 }
 
 function inducementFields(source: GameState | GameSnapshot) {
   return {
-    ...(source.inducements !== undefined && { inducements: structuredClone(source.inducements) }),
-    ...(source.pregameInducements !== undefined && { pregameInducements: structuredClone(source.pregameInducements) }),
-    ...(source.matchInducements !== undefined && { matchInducements: structuredClone(source.matchInducements) }),
-    ...(source.kick !== undefined && { kick: structuredClone(source.kick) }),
-    ...(source.result !== undefined && { result: structuredClone(source.result) }),
+    ...(source.inducements !== undefined && { inducements: plainCopy(source.inducements) }),
+    ...(source.pregameInducements !== undefined && { pregameInducements: plainCopy(source.pregameInducements) }),
+    ...(source.matchInducements !== undefined && { matchInducements: plainCopy(source.matchInducements) }),
+    ...(source.kick !== undefined && { kick: plainCopy(source.kick) }),
+    ...(source.result !== undefined && { result: plainCopy(source.result) }),
   };
 }
 
@@ -262,7 +263,7 @@ export function serializeGameState(
     weather: state.weather,
     ...ballsToWire(state.balls),
     activePlayer: state.activePlayer ? { ...state.activePlayer } : null,
-    setup: state.setup ? structuredClone(state.setup) : null,
+    setup: state.setup ? plainCopy(state.setup) : null,
     teams: teams.map((team) => ({
       id: team.id,
       name: team.name,

@@ -17,27 +17,38 @@ export interface Walk {
   grid: RouteGrid;
   start: number;
   normal: number;
-  trail: Int32Array;
+  parents: Int32Array;
 }
 
 export interface Leg {
   readonly walk: Walk;
   readonly to: Square;
   readonly squares: number;
-  readonly first: number;
-  readonly end: number;
+  readonly slot: number;
   readonly certain: boolean;
+}
+
+function trailOf({ walk, slot }: Leg): number[] {
+  const { parents, grid: { cells } } = walk;
+  const trail: number[] = [];
+  let cell = slot % cells;
+  let k = Math.floor(slot / cells);
+  while (k > 0) {
+    const from = parents[k * cells + cell] ?? 0;
+    const jump = from < 0;
+    trail.push(jump ? -(cell + 1) : cell);
+    cell = jump ? -from - 1 : from;
+    k -= jump ? 2 : 1;
+  }
+  return trail.reverse();
 }
 
 const NO_ROLLS: RollTarget[] = [];
 
 const landedOn = (step: number): number => (step < 0 ? -step - 1 : step);
 
-function pathAlong({ walk, first, end }: Leg): Square[] {
-  return Array.from(walk.trail.subarray(first, end), (step) =>
-    squareAt(landedOn(step), walk.grid.width)
-  );
-}
+const pathAlong = (walk: Walk, trail: readonly number[]): Square[] =>
+  trail.map((step) => squareAt(landedOn(step), walk.grid.width));
 
 interface Stride {
   walk: Walk;
@@ -106,10 +117,10 @@ function jumpRolls(stride: Stride, to: number): void {
   stride.used += 2;
 }
 
-function rollsAlong({ walk, first, end }: Leg): RollTarget[] {
+function rollsAlong(walk: Walk, trail: readonly number[]): RollTarget[] {
   const stride: Stride = { walk, rolls: [], from: walk.start, used: 0, dodged: false };
   const { landing, ballKey } = walk.rules;
-  for (const step of walk.trail.subarray(first, end)) {
+  for (const step of trail) {
     const to = landedOn(step);
     if (step < 0) jumpRolls(stride, to);
     else stepRolls(stride, to);
@@ -124,11 +135,11 @@ export class FoundRoute implements Leg, Route {
   readonly walk: Walk;
   readonly to: Square;
   readonly squares: number;
-  readonly first: number;
-  readonly end: number;
+  readonly slot: number;
   readonly certain: boolean;
   readonly base: FoundRoute | null;
   private readonly rerolls: Rerolls;
+  private foundTrail: number[] | null = null;
   private foundPath: Square[] | null = null;
   private foundRolls: RollTarget[] | null = null;
   private found: Outcome | null = null;
@@ -137,22 +148,27 @@ export class FoundRoute implements Leg, Route {
     this.walk = leg.walk;
     this.to = leg.to;
     this.squares = leg.squares;
-    this.first = leg.first;
-    this.end = leg.end;
+    this.slot = leg.slot;
     this.certain = leg.certain;
     this.rerolls = rerolls;
     this.base = base;
   }
 
+  get trail(): readonly number[] {
+    if (this.base) return this.base.trail;
+    this.foundTrail ??= trailOf(this);
+    return this.foundTrail;
+  }
+
   get path(): Square[] {
     if (this.base) return this.base.path;
-    this.foundPath ??= pathAlong(this);
+    this.foundPath ??= pathAlong(this.walk, this.trail);
     return this.foundPath;
   }
 
   get rolls(): RollTarget[] {
     if (this.base) return this.base.rolls;
-    this.foundRolls ??= this.certain ? NO_ROLLS : rollsAlong(this);
+    this.foundRolls ??= this.certain ? NO_ROLLS : rollsAlong(this.walk, this.trail);
     return this.foundRolls;
   }
 
@@ -170,8 +186,8 @@ export class FoundRoute implements Leg, Route {
   }
 }
 
-export const jumps = ({ walk, first, end }: Leg): boolean =>
-  walk.trail.subarray(first, end).some((step) => step < 0);
+export const jumps = ({ trail }: FoundRoute): boolean =>
+  trail.some((step) => step < 0);
 
 export const withRerolls = (route: FoundRoute, rerolls: Rerolls): FoundRoute =>
   route.certain ? route : new FoundRoute(route, rerolls, route.base ?? route);
