@@ -6,7 +6,7 @@ import { PlayerStatus } from "../types/Player";
 import { PassController } from "../game/controllers/PassController";
 import { activeLayout } from "../game/variants/activeMatch";
 import { PHONE_QUERY, matchesMedia } from "../game/presentation/phoneLayout";
-import { squaresOf, type BlockPair } from "./actionOnScreen";
+import { squaresOf, withPushSquare, type BlockPair } from "./actionOnScreen";
 import { isInsideLayout } from "../game/variants/pitchLayouts";
 import { seatOf } from "../game/seating";
 import { sceneSeating } from "../game/controllers/sceneSeating";
@@ -190,12 +190,6 @@ export function followMatchWithCamera(scene: GameScene): void {
   subscribe(GameEventNames.NetworkCommandRejected, () => {
     nextPlayerChoice = null;
   });
-}
-
-function withPushSquare(pair: Square[]): Square[] {
-  const [attacker, defender] = pair;
-  if (!attacker || !defender) return pair;
-  return [...pair, { x: 2 * defender.x - attacker.x, y: 2 * defender.y - attacker.y }];
 }
 
 function throwAim(scene: GameScene, stepId: string): Square[] | null {

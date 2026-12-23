@@ -1,3 +1,4 @@
+import { pauseWithKeysHeld } from "../game/controllers/cameraClock";
 import { redrawPausedPitch } from "../game/presentation/renderOnChange";
 import Phaser from "phaser";
 import { type AllEvents, GameEventNames } from "../types/events";
@@ -24,12 +25,6 @@ function mapPausedInput({ cameras, sys, events }: GameScene): void {
   events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     camera.getWorldPoint = worldPoint;
   });
-}
-
-function pauseWithKeysHeld({ sys, input }: GameScene): void {
-  const held = (input.keyboard?.keys ?? []).filter((key) => key.isDown);
-  sys.pause();
-  for (const key of held) key.isDown = true;
 }
 
 function pitchClock({ sys, tweens, events }: GameScene): void {
