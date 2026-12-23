@@ -53,8 +53,8 @@ function Calendar({ w, log }: { w: Week; log: string }) {
 const label = (w: Week, n: number) => playerLabel(w, n) ?? "";
 
 function Portrait({ run, w, n }: { run: Career; w: Week; n: number }) {
-  const actor = faces[n];
   if (n === 1) return <img alt="" draggable={false} src={heroArt(run)} />;
+  const actor = faces[n];
   if (n === 2 || w.locals.has(n) || actor === undefined) return <i>{label(w, n).slice(0, 1)}</i>;
   return <img alt="" draggable={false} src={expression(actor, undefined, inKit(run, actor)).src} />;
 }

@@ -201,10 +201,11 @@ it("gives each starting player a distinct portrait and matching match art withou
   expect(portraits.size).toBe(16);
 });
 
-it("plays the trial in Crown red and every later match in Low Ward teal", () => {
-  const shirts = (played: number) => prepareDrive(start(played), 0).teams.map(team => team.colors.primary);
-  expect(shirts(0)).toEqual([0xb3_20_42, 0xff_e6_be]);
-  expect(shirts(1)).toEqual([0x00_89_86, 0xb3_20_42]);
+it.each([
+  { played: 0, shirts: [0xb3_20_42, 0xff_e6_be] },
+  { played: 1, shirts: [0x00_89_86, 0xb3_20_42] },
+])("wears Crown red for the trial and Low Ward teal after it: $played played", ({ played, shirts }) => {
+  expect(prepareDrive(start(played), 0).teams.map(team => team.colors.primary)).toEqual(shirts);
 });
 
 it("keeps a male orc’s choice off Ash and temporary replacements", () => {
