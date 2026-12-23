@@ -112,9 +112,9 @@ test("Run the planned pass and hold the throw until the coach picks an intercept
 });
 
 for (const { runner, scenario, to, rerolls, bounce } of [
-  { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", to: { x: 15, y: 3 }, rerolls: true, bounce: [] },
+  { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", to: { x: 15, y: 3 }, rerolls: [true], bounce: [] },
   {
-    runner: "the ball carrier", scenario: "score-run-dodge-rush", to: { x: 13, y: 5 }, rerolls: false,
+    runner: "the ball carrier", scenario: "score-run-dodge-rush", to: { x: 13, y: 5 }, rerolls: [],
     bounce: ["Bounce Direction", "bounce"],
   },
 ]) {
@@ -140,7 +140,7 @@ for (const { runner, scenario, to, rerolls, bounce } of [
     })()`);
     await app.pitch.clickSquare(to);
     await app.pitch.clickSquare(to);
-    if (rerolls) await app.hud.answerReroll(true);
+    for (const accept of rerolls) await app.hud.answerReroll(accept);
 
     await expect.poll(() => page.evaluate("window.__fallSteps"), { timeout: 30_000 }).toEqual([
       "swing", "land", ...bounce, "Armour Roll", "Injury Roll", "casualty",

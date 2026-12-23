@@ -55,9 +55,13 @@ export class BounceOperation extends GameOperation {
   }
 
   async execute(context: FlowContext): Promise<void> {
+    if (this.afterFall) await waitForBoard(context);
+    await this.bounce(context);
+  }
+
+  private async bounce(context: FlowContext): Promise<void> {
     const { gameService, eventBus, flowManager } = context;
 
-    if (this.afterFall) await waitForBoard(context);
     const bounces = this.bouncesLeft(context);
     const ball = this.ball ?? restingBall(gameService.getState(), this.startPosition);
     if (bounces === 0) {
