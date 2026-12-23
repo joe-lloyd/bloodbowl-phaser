@@ -171,7 +171,7 @@ function knownBlock(args: BlockFromArgs): KnownBlock {
   const slot = slotOf(c, args);
   if (slot === null) return freshBlock(args);
   let blocks = knownBlocks.get(c.board);
-  if (!blocks) knownBlocks.set(c.board, (blocks = new Map()));
+  if (!blocks) knownBlocks.set(c.board, (blocks = new Map<number, KnownBlock>()));
   let known = blocks.get(slot);
   if (!known) blocks.set(slot, (known = freshBlock(args)));
   return known;

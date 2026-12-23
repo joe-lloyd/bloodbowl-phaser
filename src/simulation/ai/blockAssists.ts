@@ -16,8 +16,18 @@ interface Contact {
   activeTeamId: string;
 }
 
-function asks(board: Board, mate: FieldPlayer, { player }: Placed, activeTeamId: string): boolean {
-  return lendsAssistBeside({
+interface Side {
+  board: Board;
+  subject: FieldPlayer;
+  opponent: Placed;
+  activeTeamId: string;
+}
+
+const asks = (
+  { board, opponent: { player }, activeTeamId }: Side,
+  mate: FieldPlayer
+): boolean =>
+  lendsAssistBeside({
     assister: mate,
     opponent: player,
     involved: [player.id],
@@ -25,28 +35,34 @@ function asks(board: Board, mate: FieldPlayer, { player }: Placed, activeTeamId:
     action: "block",
     activeTeamId,
   });
+
+function lentOn(board: Board): Map<number, boolean> {
+  const known = lent.get(board);
+  if (known) return known;
+  const given = new Map<number, boolean>();
+  lent.set(board, given);
+  return given;
 }
 
-function lends(board: Board, mate: FieldPlayer, opponent: Placed, activeTeamId: string): boolean {
+function lends(side: Side, mate: FieldPlayer): boolean {
+  const { board, opponent, activeTeamId } = side;
   const home = key(opponent.player.gridPosition);
-  if (board.occupant[home] !== opponent.player)
-    return asks(board, mate, opponent, activeTeamId);
-  let given = lent.get(board);
-  if (!given) lent.set(board, (given = new Map()));
+  if (board.occupant[home] !== opponent.player) return asks(side, mate);
+  const given = lentOn(board);
   const pair = key(mate.gridPosition) * board.occupant.length + home;
   const slot = pair * 2 + Number(mate.teamId === activeTeamId);
   let gives = given.get(slot);
-  if (gives === undefined)
-    given.set(slot, (gives = asks(board, mate, opponent, activeTeamId)));
+  if (gives === undefined) given.set(slot, (gives = asks(side, mate)));
   return gives;
 }
 
-function assists(board: Board, subject: FieldPlayer, opponent: Placed, activeTeamId: string): number {
+function assists(side: Side): number {
+  const { board, subject, opponent } = side;
   let count = 0;
   for (const mate of board.everyone) {
     if (mate.teamId !== subject.teamId || mate.id === subject.id) continue;
     if (distance(mate.gridPosition, opponent.at) !== 1) continue;
-    if (lends(board, mate, opponent, activeTeamId)) count++;
+    if (lends(side, mate)) count++;
   }
   return count;
 }
@@ -56,13 +72,10 @@ export function blockStrengths(
   { attacker, defender, activeTeamId }: Contact
 ): Pick<BlockAnalysis, "attackerST" | "defenderST"> {
   const cover = barricadeBetween(attacker.at, defender.at) ? 1 : 0;
+  const attacking = { board, subject: attacker.player, opponent: defender, activeTeamId };
+  const defending = { board, subject: defender.player, opponent: attacker, activeTeamId };
   return {
-    attackerST:
-      attacker.player.stats.ST +
-      assists(board, attacker.player, defender, activeTeamId),
-    defenderST:
-      defender.player.stats.ST +
-      cover +
-      assists(board, defender.player, attacker, activeTeamId),
+    attackerST: attacker.player.stats.ST + assists(attacking),
+    defenderST: defender.player.stats.ST + cover + assists(defending),
   };
 }
