@@ -1,4 +1,5 @@
 import { accountSync } from "../accountSync";
+import { whenIdle } from "./whenIdle";
 
 export const matchPageModules = {
   game: () => import("./pages/GamePage"),
@@ -13,24 +14,11 @@ export async function menuPages() {
   return pages;
 }
 
-const PREFETCH_DELAY_MS = 1500;
-
 function fetchPages(): void {
   for (const load of [menuPages, ...Object.values(matchPageModules)])
     load().catch(() => undefined);
 }
 
 export function prefetchPages(): () => void {
-  if (typeof requestIdleCallback === "function") {
-    const id = requestIdleCallback(fetchPages, {
-      timeout: PREFETCH_DELAY_MS * 2,
-    });
-    return () => {
-      cancelIdleCallback(id);
-    };
-  }
-  const timer = setTimeout(fetchPages, PREFETCH_DELAY_MS);
-  return () => {
-    clearTimeout(timer);
-  };
+  return whenIdle(fetchPages);
 }

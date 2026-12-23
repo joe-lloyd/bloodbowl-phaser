@@ -1,5 +1,6 @@
 import { throwCoin } from "./coinAnimation";
 import { throwDice } from "./diceAnimation";
+import { warmStage } from "./diceWarmup";
 import { diceTakeOff } from "../../game/presentation/diceFlight";
 
 export type DiceKind = "d6" | "d8" | "d16" | "block";
@@ -34,6 +35,14 @@ const shared: {
   lane: Promise.resolve(),
   showing: null,
 };
+
+const warmed: { stage: Promise<void> | null } = { stage: null };
+
+export function warmDice(): Promise<void> {
+  warmed.stage ??= shared.lane.then(warmStage);
+  shared.lane = warmed.stage.catch(() => undefined);
+  return warmed.stage;
+}
 
 export interface DiceThrow {
   landed: Promise<number[]>;

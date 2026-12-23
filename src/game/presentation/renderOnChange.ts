@@ -2,7 +2,42 @@ import { pitchSpeed } from "./pitchSpeed";
 import Phaser from "phaser";
 import { isDrawn } from "./drawnScenes";
 
+const EVERY_FLAG = 15;
 const redraw = new WeakSet<Phaser.Game>();
+
+class DrawnFrame {
+  private readonly values: unknown[] = [];
+  private at = 0;
+  private changed = false;
+
+  begin(): void {
+    this.at = 0;
+    this.changed = false;
+  }
+
+  differs(): boolean {
+    if (this.values.length === this.at) return this.changed;
+    this.values.length = this.at;
+    return true;
+  }
+
+  note(value: unknown): this {
+    if (this.values[this.at] !== value) {
+      this.values[this.at] = value;
+      this.changed = true;
+    }
+    this.at += 1;
+    return this;
+  }
+
+  pair(a: unknown, b: unknown): this {
+    return this.note(a).note(b);
+  }
+
+  three(a: unknown, b: unknown, c: unknown): this {
+    return this.note(a).note(b).note(c);
+  }
+}
 
 export function redrawPausedPitch(game: Phaser.Game): void {
   redraw.add(game);
@@ -11,20 +46,23 @@ export function redrawPausedPitch(game: Phaser.Game): void {
 export function renderOnlyOnChange(game: Phaser.Game): void {
   const { renderer, scene: scenes } = game;
 
-  let drawn: unknown[] = [];
-  let next: unknown[] = [];
+  const drawn = new DrawnFrame();
+  const size = { width: 0, height: 0 };
   let skip = false;
 
   game.events.on(Phaser.Core.Events.POST_STEP, () => {
     const requested = redraw.delete(game);
-    if (!requested && pitchSpeed() === 0 && drawn[0] === game.scale.width && drawn[1] === game.scale.height) {
+    const { width, height } = game.scale;
+    if (!requested && pitchSpeed() === 0 && size.width === width && size.height === height) {
       skip = true;
       return;
     }
-    next.length = 0;
-    frameState(game, next);
-    skip = !requested && sameValues(next, drawn);
-    if (!skip) [drawn, next] = [next, drawn];
+    size.width = width;
+    size.height = height;
+    drawn.begin();
+    drawn.pair(width, height);
+    for (const scene of game.scene.getScenes(false)) if (isDrawn(scene)) noteScene(scene, drawn);
+    skip = !drawn.differs() && !requested;
   });
 
   const preRender = renderer.preRender.bind(renderer);
@@ -41,127 +79,79 @@ export function renderOnlyOnChange(game: Phaser.Game): void {
   };
 }
 
-function sameValues(a: unknown[], b: unknown[]): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
+function noteScene(scene: Phaser.Scene, frame: DrawnFrame): void {
+  frame.pair(scene.sys.settings.key, scene.sys.settings.visible);
+  for (const camera of scene.cameras.cameras) noteCamera(camera, frame);
+  for (const object of scene.children.list) noteObject(object, frame);
 }
 
-function frameState(game: Phaser.Game, out: unknown[]): void {
-  out.push(game.scale.width, game.scale.height);
-  for (const scene of game.scene.getScenes(false)) {
-    if (!isDrawn(scene)) continue;
-    out.push(scene.sys.settings.key, scene.sys.settings.visible);
-    for (const camera of scene.cameras.cameras) {
-      out.push(
-        camera.visible,
-        camera.x,
-        camera.y,
-        camera.width,
-        camera.height,
-        camera.scrollX,
-        camera.scrollY,
-        camera.zoomX,
-        camera.zoomY,
-        camera.alpha,
-        camera.backgroundColor.color32,
-        camera.fadeEffect.isRunning,
-        camera.fadeEffect.isComplete,
-        camera.fadeEffect.progress,
-        camera.flashEffect.isRunning,
-        camera.flashEffect.progress,
-        camera.shakeEffect.isRunning,
-
-        camera.shakeEffect.progress
-      );
-    }
-    for (const object of scene.children.list) pushObject(object, out);
-  }
+function noteCamera(camera: Phaser.Cameras.Scene2D.Camera, frame: DrawnFrame): void {
+  const { fadeEffect, flashEffect, shakeEffect } = camera;
+  frame
+    .three(camera.visible, camera.x, camera.y)
+    .pair(camera.width, camera.height)
+    .pair(camera.scrollX, camera.scrollY)
+    .pair(camera.zoomX, camera.zoomY)
+    .pair(camera.alpha, camera.backgroundColor.color32)
+    .three(fadeEffect.isRunning, fadeEffect.isComplete, fadeEffect.progress)
+    .pair(flashEffect.isRunning, flashEffect.progress)
+    .pair(shakeEffect.isRunning, shakeEffect.progress);
 }
 
-function pushObject(object: Phaser.GameObjects.GameObject, out: unknown[]) {
-  out.push(object);
-  if (object instanceof Phaser.GameObjects.Container) {
-    pushTransform(object, out);
-    out.push(object.visible, object.alpha, object.depth, object.list.length);
-    for (const child of object.list) pushObject(child, out);
-    return;
-  }
-  if (
-    object instanceof Phaser.GameObjects.Image ||
-    object instanceof Phaser.GameObjects.Sprite ||
-    object instanceof Phaser.GameObjects.Text
-  ) {
-    pushTransform(object, out);
-    out.push(
-      object.visible,
-      object.alpha,
-      object.depth,
-      object.blendMode,
-      object.originX,
-      object.originY,
-      object.flipX,
-      object.flipY,
-      object.texture.key,
-      object.frame.name,
-      object.frame.cutWidth,
-      object.frame.cutHeight,
-      object.tintTopLeft,
-      object.tintTopRight,
-      object.tintBottomLeft,
-      object.tintBottomRight,
-      object.tintFill,
-      object.mask
-    );
-    if (object instanceof Phaser.GameObjects.Text)
-      out.push(object.text, object.style.color, object.style.stroke);
-    return;
-  }
-  if (object instanceof Phaser.GameObjects.Graphics) {
-    pushTransform(object, out);
-    out.push(object.visible, object.alpha, object.depth, object.mask);
-    for (const command of object.commandBuffer) out.push(command);
-    return;
-  }
-  if (object instanceof Phaser.GameObjects.Shape) {
-    pushTransform(object, out);
-    out.push(
-      object.visible,
-      object.alpha,
-      object.depth,
-      object.originX,
-      object.originY,
-      object.width,
-      object.height,
-      object.isFilled,
-      object.fillColor,
-      object.fillAlpha,
-      object.isStroked,
-      object.strokeColor,
-      object.strokeAlpha,
-      object.lineWidth,
-      object.mask,
-
-      object.pathData
-    );
-    return;
-  }
-
-  out.push(NaN);
+function noteObject(object: Phaser.GameObjects.GameObject, frame: DrawnFrame): void {
+  frame.pair(object, object.renderFlags);
+  if (object.renderFlags !== EVERY_FLAG) return;
+  if (object instanceof Phaser.GameObjects.Container) noteContainer(object, frame);
+  else if (object instanceof Phaser.GameObjects.Image || object instanceof Phaser.GameObjects.Sprite) notePicture(object, frame);
+  else if (object instanceof Phaser.GameObjects.Text) {
+    notePicture(object, frame);
+    frame.three(object.text, object.style.color, object.style.stroke);
+  } else if (object instanceof Phaser.GameObjects.Graphics) {
+    noteTransform(object, frame);
+    frame.pair(object.visible, object.alpha).pair(object.depth, object.mask);
+    for (const command of object.commandBuffer) frame.note(command);
+  } else if (object instanceof Phaser.GameObjects.Shape) noteShape(object, frame);
+  else frame.note(NaN);
 }
 
-function pushTransform(
-  object: Phaser.GameObjects.Components.Transform &
-    Phaser.GameObjects.Components.ScrollFactor,
-  out: unknown[]
-) {
-  out.push(
-    object.x,
-    object.y,
-    object.scaleX,
-    object.scaleY,
-    object.rotation,
-    object.scrollFactorX,
-    object.scrollFactorY
-  );
+function noteContainer(container: Phaser.GameObjects.Container, frame: DrawnFrame): void {
+  noteTransform(container, frame);
+  frame.pair(container.visible, container.alpha).pair(container.depth, container.list.length);
+  for (const child of container.list) noteObject(child, frame);
+}
+
+type Picture = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite | Phaser.GameObjects.Text;
+
+function notePicture(picture: Picture, frame: DrawnFrame): void {
+  noteTransform(picture, frame);
+  frame
+    .three(picture.visible, picture.alpha, picture.depth)
+    .three(picture.blendMode, picture.originX, picture.originY)
+    .pair(picture.flipX, picture.flipY)
+    .pair(picture.texture.key, picture.frame.name)
+    .pair(picture.frame.cutWidth, picture.frame.cutHeight)
+    .pair(picture.tintTopLeft, picture.tintTopRight)
+    .pair(picture.tintBottomLeft, picture.tintBottomRight)
+    .pair(picture.tintFill, picture.mask);
+}
+
+function noteShape(shape: Phaser.GameObjects.Shape, frame: DrawnFrame): void {
+  noteTransform(shape, frame);
+  frame
+    .three(shape.visible, shape.alpha, shape.depth)
+    .pair(shape.originX, shape.originY)
+    .pair(shape.width, shape.height)
+    .three(shape.isFilled, shape.fillColor, shape.fillAlpha)
+    .three(shape.isStroked, shape.strokeColor, shape.strokeAlpha)
+    .three(shape.lineWidth, shape.mask, shape.pathData);
+}
+
+function noteTransform(
+  object: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.ScrollFactor,
+  frame: DrawnFrame
+): void {
+  frame
+    .pair(object.x, object.y)
+    .three(object.scaleX, object.scaleY, object.rotation)
+    .pair(object.scrollFactorX, object.scrollFactorY);
 }

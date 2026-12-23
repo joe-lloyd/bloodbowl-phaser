@@ -90,7 +90,7 @@ export class Album {
       const resume = ctx.resume();
       player ??= new SongPlayer(ctx, music, { song: this.song, mode: "preview", advance: this.advance });
       this.player = player;
-      const [ready] = await Promise.all([player.cues ? true : player.play(this.offset), resume]);
+      const [ready] = await Promise.all([player.cues ? true : player.play(this.mix, this.offset), resume]);
       if (this.player !== player) return;
       if (!ready) throw new Error("Track unavailable");
       this.state = "playing";

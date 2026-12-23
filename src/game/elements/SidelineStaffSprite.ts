@@ -52,7 +52,7 @@ export class SidelineStaffSprite extends Phaser.GameObjects.Container {
     this.role = role;
     this.model = staffModel(role, index, options.roster);
     this.facing = facing;
-    this.phase = index * (role === "cheerleader" ? 0.137 : 1.5);
+    this.phase = index * (role === "cheerleader" ? 1 / 6 : 1.5);
     this.showFigure(kit);
     this.setName(`sideline:${role}:${String(index)}`);
     this.setSize(38, 60);

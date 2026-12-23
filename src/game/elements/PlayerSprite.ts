@@ -21,7 +21,7 @@ import {
 import {
   CONTACT_MS, SWING_MS, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, type DodgeMotion,
 } from "../presentation/dodgeMotion";
-import { prefersReducedMotion } from "../presentation/motion";
+import { idlePhase, prefersReducedMotion } from "../presentation/motion";
 import {
   BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
 } from "../presentation/pushMotion";
@@ -89,7 +89,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   private landAt = Infinity;
   public onLand?: () => void;
 
-  private phase = Math.random() * 1000;
+  private phase = idlePhase();
   private gripBody: string | undefined;
   private turf = "";
   private shownFrame = "";
@@ -216,14 +216,14 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     if (this.visible && !this.dugoutPose) this.onLand?.();
   }
 
-  private tick = (_time: number, delta: number): void => {
+  private tick = (time: number, delta: number): void => {
     this.clock += delta;
     this.checkLanding();
     if (this.layers.length === 0 || !this.visible) return;
     const count = modelArt(this.model).animations[this.anim];
     const once = ONE_SHOT.has(this.anim);
     const step = Math.floor(
-      ((this.clock - this.animStart + (once ? 0 : this.phase)) / 1000) *
+      (((this.anim === "idle" ? time : this.clock - this.animStart) + (once ? 0 : this.phase)) / 1000) *
         this.fps(this.anim)
     );
     let index = step % count;

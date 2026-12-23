@@ -192,7 +192,8 @@ function cpuDelta(before: ProcessCpu[], after: ProcessCpu[]) {
   return { total, byType };
 }
 
-const PROBE = `(() => {
+const PROBE = `globalThis.__name = (value) => value;
+(() => {
   const probe = { drawCalls: 0, drawFrames: 0, rafFrames: 0, frameMs: [], drewThisFrame: false };
   window.__perfProbe = probe;
   for (const proto of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
@@ -299,13 +300,10 @@ async function measure(
   };
 }
 
-async function pickUpBall(app: GameApp, page: Page) {
+async function pickUpBall(app: GameApp) {
   await app.hud.declareAction("team1:0", "move");
   await app.pitch.clickSquare({ x: 10, y: 7 });
   await app.pitch.clickSquare({ x: 10, y: 7 });
-  await page
-    .getByRole("button", { name: "Pick up!" })
-    .click({ timeout: 30_000 });
   for (let i = 0; i < 300; i++) {
     const square = await app.pitch.squareOf("team1:0");
     if (square.x === 10 && square.y === 7) return;
@@ -364,7 +362,7 @@ async function oneRun(
     const renderer = await glRenderer(page);
     const idle = await measure(page, pid, IDLE_SECONDS, async () => {});
     const action = await measure(page, pid, ACTION_SECONDS, () =>
-      pickUpBall(app, page)
+      pickUpBall(app)
     );
     const held = await measure(page, pid, HELD_SECONDS, async () => {});
     if (flag("shots")) {
