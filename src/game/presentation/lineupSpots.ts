@@ -133,6 +133,7 @@ const SPOTS_BY_PREFIX = [
   ["spider_hatchling", SPIDER_SPOTS],
   ["giant_spider", SPIDER_SPOTS],
   ["gigantic_spider", SPIDER_SPOTS],
+  ["ape_bonobo", TZEENTCHD_SPOTS],
   ["clan_moulder_", MOULDER_SPOTS],
   ["clan_skryre_", SKRYRE_SPOTS],
   ["daemonsmith_", DAEMONSMITH_SPOTS],

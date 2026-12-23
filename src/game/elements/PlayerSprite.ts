@@ -48,6 +48,7 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 
 const PASS_RELEASE_FRAME = 8;
 const PASS_GRIP_MODELS = new Set([
+  "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
   "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
   "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
   "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
@@ -57,8 +58,7 @@ const PASS_GRIP_MODELS = new Set([
   "crester", "ignimbrite", "giant_crab",
   "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk",
   "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
-  "von_carstein_thrall", "von_carstein_vampire",
-  "werewolf_lineman", "werewolf_raker",
+  "von_carstein_thrall", "von_carstein_vampire", "werewolf_lineman", "werewolf_raker",
 ]);
 const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
