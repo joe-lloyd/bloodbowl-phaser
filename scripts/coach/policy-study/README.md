@@ -103,6 +103,10 @@ done
 
 Replayed on the full Hard runs of 9 and 10 December, the rule stopped B2 after 25 of 39 pairs, the Street Bowl round 3 and round 7 labs after 20 and 35, and the 1,200-game standing run after 20 of 150. None of their verdicts changed. B1b passed on the plain line and fails net of luck, with Beach Bowl wholly below zero.
 
+## Stop one study early
+
+`run.ts --stop-sure 0.99` applies the same idea inside one run, which the training loop uses for its confirmations. It plays the pairs in look order and looks after 40 of them and then every 20, net of dice luck. It stops when the chance that the full schedule ends at or above zero falls under 1%, or rises over 99% with at least half the pairs played. Pairs count in look order, so the stop never depends on which game finished first. The run then drops the games of later pairs, and its manifest lists the pairs it kept and `stoppedEarly` with the games planned. The driver takes it as `BB7_STOP_SURE`.
+
 ## Checks
 
 ```sh

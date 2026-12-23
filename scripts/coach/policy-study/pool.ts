@@ -12,8 +12,12 @@ function withLabHeap(execArgv: readonly string[]): string[] {
   return [...execArgv, chosen ?? LAB_WORKER_HEAP];
 }
 
+interface PoolLaunch extends WorkerLaunch {
+  enough?: (done: string) => boolean;
+}
+
 export async function processPool<Job>(
-  launch: WorkerLaunch,
+  { enough, ...launch }: PoolLaunch,
   jobs: Job[],
   workers: number
 ): Promise<void> {
@@ -45,6 +49,7 @@ export async function processPool<Job>(
               })
             );
         }
+        if (message.done && enough?.(message.done)) next = jobs.length;
         current = jobs[next++];
         child.send(current ?? false);
       });

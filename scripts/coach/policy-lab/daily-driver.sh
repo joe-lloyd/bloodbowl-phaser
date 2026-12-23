@@ -21,6 +21,8 @@ game_type="${BB7_GAME_TYPE:-sevens}"
 rosters="${BB7_ROSTERS:-}"
 tag="${BB7_LAB_TAG:-}"
 replay_every="${BB7_REPLAY_EVERY:-1}"
+stop_sure="${BB7_STOP_SURE:-0}"
+case "$stop_sure" in 0|0.[5-9]*) ;; *) echo 'BB7_STOP_SURE must be 0 or a chance such as 0.99' >&2; exit 2;; esac
 case "$replay_every" in ''|*[!0-9]*|0*) echo 'BB7_REPLAY_EVERY must be a whole number from 1' >&2; exit 2;; esac
 case "$game_type" in sevens|street-bowl|beach-bowl|gutter-bowl) ;; *) echo 'BB7_GAME_TYPE must be sevens, street-bowl, beach-bowl or gutter-bowl' >&2; exit 2;; esac
 if test "$mode" = full && test "$game_type" != sevens; then echo 'The full lab plays Sevens; run a study for other game types' >&2; exit 2; fi
@@ -67,10 +69,10 @@ if test -n "$reuse_root" && ! ssh -n daily-driver test -d "$reuse_root/candidate
   export_source "${reuse_revision%%-*}" | ssh daily-driver "tee '$reuse_root/candidate-source.tar.gz' | tar -xz -C '$reuse_root/candidate'"
 fi
 if test "$with_weights" = yes; then ssh daily-driver "cat > '$remote_root/candidate-weights.json'" < "$weights"; fi
-ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" "$sources" "$replay_every" <<'REMOTE'
+ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" "$sources" "$replay_every" "$stop_sure" <<'REMOTE'
 set -euo pipefail
 export PATH="/Users/joelloyd/.nvm/versions/node/v24.3.0/bin:$PATH"
-lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"; sources="${11}"; replay_every="${12}"
+lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"; sources="${11}"; replay_every="${12}"; stop_sure="${13}"
 if test "$reuse_root" = -; then reuse_root=""; fi
 link_source() {
   touch "$sources/$2/"
@@ -127,7 +129,7 @@ if test "$with_weights" = yes; then common+=(--weights "$lab_root/candidate-weig
 # A study plays fresh seeds of one game type, kept to the named rosters' games when any are named.
 if test "$mode" = study; then
   if test "$rosters" = -; then focus=(); else focus=(--rosters "$rosters"); fi
-  run_stage study ${focus[@]+"${focus[@]}"} --no-plans --replay-every "$replay_every" --seed-base "$confirmation_seed" --out "$lab_root/study"
+  run_stage study ${focus[@]+"${focus[@]}"} --no-plans --replay-every "$replay_every" --stop-sure "$stop_sure" --seed-base "$confirmation_seed" --out "$lab_root/study"
   python3 scripts/coach/policy-study/report.py --run "$lab_root/study" --out "$lab_root/reports/study"
   python3 scripts/coach/policy-lab/check.py "$lab_root/reports/study"
   pnpm exec tsx scripts/coach/training-loop/variety.ts "$lab_root/study" > "$lab_root/reports/study/variety.json"

@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { hostname } from "node:os";
@@ -48,6 +49,7 @@ import {
 } from "./schedule";
 import { SkillType } from "../../../src/types/Skills";
 import type { PolicyJob } from "./schedule";
+import { inLookOrder, readPlayed, stopWhenClear } from "./clearSign";
 import { processPool } from "./pool";
 import { bundledWorkers } from "./bundle";
 import {
@@ -92,6 +94,11 @@ const logsPlans = lab && !args.includes("--no-plans");
 const replayEvery = Number(flag("replay-every", "1"));
 if (!Number.isSafeInteger(replayEvery) || replayEvery < 1)
   throw new Error("--replay-every needs a whole number from 1");
+const stopSure = Number(flag("stop-sure", "0"));
+if (stopSure !== 0 && !(stopSure > 0.5 && stopSure < 1))
+  throw new Error("--stop-sure needs a chance between 0.5 and 1, such as 0.99");
+const gameFile = (id: string) => path.join(out, "games", id + ".json");
+const traceFile = (id: string) => path.join(out, "traces", id + ".json.gz");
 const isReplayed = ({ id }: PolicyJob) =>
   Number.parseInt(fnv1a(id), 16) % replayEvery === 0;
 const gameType = readGameType(flag("game-type", "sevens"));
@@ -199,6 +206,12 @@ const candidateCoach = () =>
 function atomic(file: string, data: unknown) {
   writeFileSync(file + ".tmp", JSON.stringify(data));
   renameSync(file + ".tmp", file);
+}
+function dropGames(jobs: readonly PolicyJob[]) {
+  for (const { id } of jobs) {
+    rmSync(gameFile(id), { force: true });
+    rmSync(traceFile(id), { force: true });
+  }
 }
 const DECLARE = "declare-action";
 
@@ -357,9 +370,7 @@ async function frozenTree(url: (file: string) => string): Promise<unknown> {
 }
 
 async function replayedHash({ id, counters }: StudyGame): Promise<string> {
-  const replay = await replayStudyTrace(
-    path.join(out, "traces", id + ".json.gz")
-  );
+  const replay = await replayStudyTrace(traceFile(id));
   if (!isDeepStrictEqual(counters, replay.observations.counters))
     throw new Error("Replay event counters differ");
   return replay.hash;
@@ -393,7 +404,7 @@ if (args.includes("--worker")) {
         trace,
       });
       const verifiedHash = trace ? await replayedHash(result) : null;
-      atomic(path.join(out, "games", job.id + ".json"), {
+      atomic(gameFile(job.id), {
         ...result,
         ...job,
         verifiedHash,
@@ -499,6 +510,7 @@ if (args.includes("--worker")) {
   jobs = withInducementFlag(jobs, args);
   if (gameType !== "sevens")
     jobs = jobs.map((j) => ({ ...j, format: formatFor(j.seed) }));
+  if (stopSure) jobs = inLookOrder(jobs);
   const workers = Number(flag("workers", "8"));
   if (!Number.isSafeInteger(workers) || workers < 1)
     throw new Error("Invalid worker count");
@@ -573,13 +585,27 @@ if (args.includes("--worker")) {
       out,
       manifest
     );
-  const pending = jobs.filter(
-    (job) => !existsSync(path.join(out, "games", job.id + ".json"))
-  );
+  const pending = jobs.filter((job) => !existsSync(gameFile(job.id)));
+  const waiting = new Set(pending.map(({ id }) => id));
+  const stop = stopWhenClear({
+    jobs,
+    saved: jobs.map(({ id }) => id).filter((id) => !waiting.has(id)),
+    sure: stopSure,
+    read: (id) => readPlayed(gameFile(id)),
+  });
   const started = Date.now();
-  await processPool({ ...launch, args: [...args, ...launch.args] }, pending, workers);
+  const pool = { ...launch, args: [...args, ...launch.args] };
+  await processPool(stopSure ? { ...pool, enough: stop.enough } : pool, pending, workers);
+  const played = stop.played();
+  if (played.size < jobs.length) {
+    dropGames(jobs.filter(({ id }) => !played.has(id)));
+    const kept = jobs.filter(({ id }) => played.has(id));
+    const stoppedEarly = { planned: jobs.length, sure: stopSure };
+    atomic(file, { ...manifest, jobs: kept, stoppedEarly });
+    console.log(JSON.stringify({ done: played.size, total: played.size, stoppedEarly }));
+  }
   atomic(path.join(out, "complete.json"), {
-    games: jobs.length,
+    games: played.size,
     seconds: (Date.now() - started) / 1000,
     verified: replayEvery === 1 ? true : `1 game in ${String(replayEvery)}`,
   });
