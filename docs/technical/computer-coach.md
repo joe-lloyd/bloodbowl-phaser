@@ -926,11 +926,14 @@ The coach builds each setup in three steps, in a few milliseconds:
    square. A Big Guy or a slow player loses worth for every square behind the
    Line of Scrimmage, because they take the longest to reach the play. The
    deepest square goes to the best ball handler when receiving and to a quick
-   tackler when kicking. A person who loads a preset gets the same assignment.
+   tackler when kicking. When kicking, an expensive player with low armour also
+   loses worth within two squares of the line, where the other team's first turn
+   can reach. Strength, Block, Dodge and Stand Firm make a player less fragile. A person who loads a preset gets the same assignment.
 2. **Move.** `tuneSetup.ts` moves players off the formation's squares while that
    gains worth: slow and strong players forward, Big Guys towards the centre
    when receiving, and kicking flankers off the touchline. The deepest player
-   stays put, no player moves back, and every move must leave a legal setup.
+   stays put, and every move must leave a legal setup. Only a fragile, expensive
+   player moves back, and never more than two squares from the line.
 3. **Choose.** `setupChoice.ts` picks from the formations that measured best:
    the Blitz line and the Press when kicking, and Balanced, the Wedge and the
    Full line when receiving.

@@ -14,7 +14,18 @@ const STANDING = {
   strengthPerLaneOffCentre: 0.02,
   kickingWide: 1.5,
   kickingTouchline: 3,
+  kickingExposed: 4,
 } as const;
+
+const SHELTERED_DEPTH = 2;
+const WORTH_SHELTERING = 0.3;
+const LINEMAN_VALUE = 50_000;
+const FULLY_ARMOURED = 11;
+const STEADYING = [
+  SkillType.BLOCK,
+  SkillType.DODGE,
+  SkillType.STAND_FIRM,
+] as const;
 
 const AVERAGE_PACE = 6;
 const CENTRE_LANE = 1;
@@ -136,6 +147,17 @@ const KICKING: Record<DeploymentRole, Taste> = {
   },
 };
 
+function exposure(player: Player): number {
+  const { AV, ST } = player.stats;
+  const steady = STEADYING.filter((skill) => hasSkill(player.skills, skill));
+  const soft = FULLY_ARMOURED - AV - 1.5 * (ST - 3) - steady.length / 2;
+  const premium = playerValue(player) / LINEMAN_VALUE - 1;
+  return (Math.max(0, premium) * Math.max(0, soft)) / 3;
+}
+
+export const shelterDepth = ({ player, kicking }: Omit<Standing, "frame">) =>
+  kicking && exposure(player) > WORTH_SHELTERING ? SHELTERED_DEPTH : 0;
+
 const isBigGuy = (player: Player) => player.stats.ST >= BIG_GUY_STRENGTH;
 
 function tasteFor(player: Player, taste: Taste): number {
@@ -174,9 +196,11 @@ export function standingWorth(
   const lanesOffCentre = Math.max(0, Math.abs(lane) - CENTRE_LANE);
   if (!kicking)
     return worth - (big ? STANDING.bigGuyPerLaneOffCentre * lanesOffCentre : 0);
-  if (wideZoneOf(frame, square) === null) return worth;
+  const inReach = Math.max(0, 1 - back / SHELTERED_DEPTH);
+  const kept = worth - STANDING.kickingExposed * exposure(player) * inReach;
+  if (wideZoneOf(frame, square) === null) return kept;
   return (
-    worth +
+    kept +
     STANDING.kickingWide -
     (touchline ? STANDING.kickingTouchline : 0)
   );
@@ -191,6 +215,7 @@ export function slotFit({
   return (
     standingWorth(standing, slot) +
     tasteFor(player, taste) +
-    playerValue(player) / GOLD_PER_POINT
+    playerValue(player) / GOLD_PER_POINT +
+    (kicking ? STANDING.kickingExposed * exposure(player) : 0)
   );
 }

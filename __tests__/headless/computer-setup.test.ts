@@ -14,7 +14,7 @@ import {
   enumerateDecision,
 } from "../../src/simulation/candidates";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { RosterName, type Team } from "../../src/types/Team";
+import { playerValue, RosterName, type Team } from "../../src/types/Team";
 
 const placesOf = ({ commands }: Candidate) =>
   commands.filter((command) => command.type === "place-player");
@@ -71,6 +71,20 @@ const twoTrolls = fixtureValue(
   )
 ).id;
 
+const necromantic = fixtureValue(
+  getComputerTeamTemplates().find(
+    ({ rosterName }) => rosterName === RosterName.NECROMANTIC_HORROR
+  )
+).id;
+
+async function blitzLineOf(templateId: string) {
+  const team = teamOf(templateId, "sevens", "team1");
+  const rival = teamOf(twoTrolls, "sevens", "team2");
+  const { kicking } = await offered(team, rival, "sevens");
+  const kick = kicking.find(({ label }) => label.includes("Blitz line"));
+  return { players: team.players, places: placesOf(fixtureValue(kick)) };
+}
+
 describe("the computer's setups", () => {
   it("stands both Goblin Trolls on the Line of Scrimmage in every setup, kicking or receiving", async () => {
     const team = teamOf(twoTrolls, "sevens", "team1");
@@ -96,6 +110,41 @@ describe("the computer's setups", () => {
       [5, 6],
       [5, 6],
     ]);
+  });
+
+  it("kicks with a Necromantic team's Werewolves and Ghouls two squares behind a wall of Zombies", async () => {
+    const { players, places } = await blitzLineOf(necromantic);
+    const standing = places.map(({ playerId, x }) => {
+      const player = players.find(({ id }) => id === playerId);
+      return `${fixtureValue(player).positionName} ${String(x)}`;
+    });
+    expect(standing.sort((a, b) => a.localeCompare(b))).toEqual([
+      "Ghoul Runner 4",
+      "Ghoul Runner 4",
+      "Werewolf 4",
+      "Werewolf 4",
+      "Zombie Lineman 6",
+      "Zombie Lineman 6",
+      "Zombie Lineman 6",
+    ]);
+  });
+
+  it("never leaves a pricier player on the bench when it kicks from the Blitz line", async () => {
+    const benched: string[] = [];
+    for (const { id } of getComputerTeamTemplates()) {
+      const { players, places } = await blitzLineOf(id);
+      const playing = new Set(places.map(({ playerId }) => playerId));
+      const cheapest = Math.min(
+        ...players.filter((p) => playing.has(p.id)).map((p) => playerValue(p))
+      );
+      benched.push(
+        ...players
+          .filter((p) => !playing.has(p.id))
+          .filter((p) => playerValue(p) > cheapest + 15_000)
+          .map((p) => `${id}: ${p.positionName}`)
+      );
+    }
+    expect(benched).toEqual([]);
   });
 
   it("offers every computer team only legal setups in every game type", async () => {

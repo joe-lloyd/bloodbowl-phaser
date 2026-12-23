@@ -72,3 +72,28 @@ better, and no game type lost. Teams that can hold a Troll or an Ogre gained the
 most when kicking: 0.033 ± 0.029. That split was made after the run, so read it
 as support for the rule, not as proof. These games came before the rule that keeps
 stronger players nearer the centre.
+
+## Keeping valuable, fragile players off the front
+
+The Blitz line put all seven on the line, so a team's best runners had no
+protected square. A rule that costs an expensive, low-armour player worth for
+standing within two squares of the line was then played at three strengths, over
+58,802 setups in the four game types. Values are per drive, in thousands of gold:
+
+| Kicking | Off | 4, shipped | 10 |
+| --- | --- | --- | --- |
+| Value hit in the rival's first turn | 38.1 | −3.4 ± 2.0 | −2.9 ± 2.0 |
+| Own value out of the drive | 64.8 | −2.0 ± 2.5 | −3.3 ± 2.5 |
+| Touchdowns | −0.081 | −0.007 ± 0.019 | −0.002 ± 0.019 |
+
+- **It helps when kicking.** In Sevens a fragile, expensive player on the line was
+  hit in the rival's first turn 3.8% of the time, against 1.2% two squares back.
+  In Street Bowl, where the lines touch, it was 29.9% against 5.4%.
+- **Strength 4 ships.** It took value lost down in all four game types. That total
+  is not clear of noise. Strength 10 cost 0.060 ± 0.050 touchdowns a drive in
+  Gutter Bowl.
+- **It does nothing when receiving,** where the team moves first, so the rule is
+  for kicking only.
+- **It must not decide who plays.** In the trial it left a pricier player on the
+  bench in 6 of 168 kicking boards. The shipped rule gives that worth back when
+  picking the seven, so it only moves players.

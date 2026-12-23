@@ -2,7 +2,7 @@ import { type Frame, spotOf } from "../rules/frames";
 import { SetupValidator } from "../validators/SetupValidator";
 import type { FormationPosition } from "../../types/SetupTypes";
 import type { Player } from "../../types/Player";
-import { standingWorth } from "./slotFit";
+import { shelterDepth, standingWorth } from "./slotFit";
 
 interface Tuning {
   readonly positions: readonly FormationPosition[];
@@ -42,13 +42,14 @@ function movesOf(
     if (!player || from.role === "deep") return [];
     const standing = { player, frame, kicking };
     const { back } = spotOf(frame, from);
+    const deepest = Math.max(back, shelterDepth({ player, kicking }));
     const worth = standingWorth(standing, from);
     return NEARBY.map((step) => ({
       ...from,
       x: from.x + step.x,
       y: from.y + step.y,
     }))
-      .filter((to) => spotOf(frame, to).back <= back)
+      .filter((to) => spotOf(frame, to).back <= deepest)
       .map((to) => {
         const next = positions.map((square) => (square === from ? to : square));
         const steps = Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
