@@ -175,7 +175,7 @@ for (let tries = 0; missing.length > 0 && tries < 120; tries += 1) {
   await page.waitForTimeout(500);
   missing = await missingCore();
 }
-await checkStatus("the new deploy is saved", /Update saved|saved offline/, 60_000);
+await status.filter({ hasText: "saved offline" }).waitFor({ state: "attached", timeout: 60_000 });
 const before = await cachedUrls();
 check("every core file of the new deploy is cached", missing.length === 0, JSON.stringify(missing.slice(0, 5)));
 check("the new bundle is cached", before.has(`${ORIGIN}/assets/${BUNDLES.two}`));
