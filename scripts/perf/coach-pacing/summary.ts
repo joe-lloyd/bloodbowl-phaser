@@ -150,7 +150,7 @@ export const decisionCount = (events: readonly PacingEvent[]): number => timelin
 
 function searchLine(posts: readonly Post[]): string {
   const searches = new Set(posts.map(({ search }) => search)).size;
-  const cut = new Set(posts.filter(wasCut).map(({ search }) => search)).size;
+  const cut = new Set(posts.flatMap((post) => (wasCut(post) ? post.search : []))).size;
   const playouts = posts.reduce((sum, { scored }) => sum + scored, 0) / Math.max(1, searches);
   return `${String(searches)} searches, ${share(cut, searches)} cut by the deadline. Playouts per search: ${playouts.toFixed(1)}.`;
 }
@@ -162,6 +162,7 @@ const quantile = (values: number[], q: number) => {
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 const ms = (value: number) => String(Math.round(value));
 const spread = (values: number[]) => `${ms(quantile(values, 0.5))} / ${ms(quantile(values, 0.9))}`;
+const line = (label: string, values: number[]) => `| ${label} | ${spread(values)} | ${ms(mean(values))} |`;
 const share = (count: number, total: number) => `${(100 * count / Math.max(1, total)).toFixed(1)}%`;
 
 function perTurn(rows: Decision[], pick: (row: Decision) => number): number[] {
@@ -173,7 +174,6 @@ function perTurn(rows: Decision[], pick: (row: Decision) => number): number[] {
 export function summaryLines(name: string, events: readonly PacingEvent[]): string[] {
   const { found: rows, posts } = timelineOf(events);
   const searched = rows.filter((row) => row.searched);
-  const line = (label: string, values: number[]) => `| ${label} | ${spread(values)} | ${ms(mean(values))} |`;
   const turns = perTurn(rows, () => 1).length;
   return [
     `### ${name}: ${String(rows.length)} decisions, ${String(turns)} turns`,
