@@ -38,6 +38,7 @@ function makeMockScene(team1: any, team2: any) {
       clearPath: () => undefined,
       clearBallLanding: () => undefined,
       markBallLanding: () => undefined,
+      clearOtherCoachTarget: () => undefined,
     },
     time: {
       delayedCall: (_ms: number, cb: () => void) => {
