@@ -1,4 +1,5 @@
-import type { CameraLens } from "../../src/game/controllers/cameraPorts";
+import { CameraController, type ScreenRect } from "../../src/game/controllers/CameraController";
+import type { CameraLens, CameraScene } from "../../src/game/controllers/cameraPorts";
 
 export const nothing = () => undefined;
 export const SCREEN = { width: 1000, height: 800 };
@@ -74,4 +75,33 @@ export class Lens implements CameraLens {
   getBounds() {
     return { x: 0, y: 0, right: 5000, bottom: 5000 };
   }
+}
+
+export function matchCamera({ zoom = 1, phone = false, squarePx = 1 } = {}) {
+  const lens = new Lens();
+  const hud: { panels: ScreenRect[] } = { panels: [] };
+  const scene: CameraScene = {
+    cameras: { main: lens },
+    scale: { ...SCREEN, on: nothing, off: nothing },
+    input: { on: nothing, off: nothing },
+    eachFrame: () => nothing,
+    time: { delayedCall: () => ({ remove: nothing }) },
+    pixelRatio: () => 1,
+  };
+  const camera = new CameraController({
+    scene,
+    worldMidpoint: lens.centre,
+    pitch: { getPixelPosition: (x, y) => ({ x: x * squarePx, y: y * squarePx }), getPointPosition: (x, y) => ({ x: x * 50, y: y * 50 }) },
+    world: { width: 5000, height: 5000 },
+    dugoutPoints: [],
+    hudRects: () => hud.panels,
+    phone: () => phone,
+  });
+  lens.zoom = zoom;
+  lens.centerOn(500, 400);
+  const show = (...panels: ScreenRect[]) => {
+    hud.panels = panels;
+    camera.refreshFraming();
+  };
+  return { camera, lens, hud, show };
 }

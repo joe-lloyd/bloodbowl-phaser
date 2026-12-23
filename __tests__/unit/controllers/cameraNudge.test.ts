@@ -1,36 +1,6 @@
 import { expect, it } from "vitest";
-import { CameraController, type ScreenRect } from "../../../src/game/controllers/CameraController";
-import type { CameraScene } from "../../../src/game/controllers/cameraPorts";
-import { Lens, nothing, SCREEN } from "../../utils/cameraLens";
-
-function matchCamera({ zoom = 1, phone = false } = {}) {
-  const lens = new Lens();
-  const hud: { panels: ScreenRect[] } = { panels: [] };
-  const scene: CameraScene = {
-    cameras: { main: lens },
-    scale: { ...SCREEN, on: nothing, off: nothing },
-    input: { on: nothing, off: nothing },
-    eachFrame: () => nothing,
-    time: { delayedCall: () => ({ remove: nothing }) },
-    pixelRatio: () => 1,
-  };
-  const camera = new CameraController({
-    scene,
-    worldMidpoint: lens.centre,
-    pitch: { getPixelPosition: (x, y) => ({ x, y }), getPointPosition: (x, y) => ({ x: x * 50, y: y * 50 }) },
-    world: { width: 5000, height: 5000 },
-    dugoutPoints: [],
-    hudRects: () => hud.panels,
-    phone: () => phone,
-  });
-  lens.zoom = zoom;
-  lens.centerOn(500, 400);
-  const show = (...panels: ScreenRect[]) => {
-    hud.panels = panels;
-    camera.refreshFraming();
-  };
-  return { camera, lens, hud, show };
-}
+import type { ScreenRect } from "../../../src/game/controllers/CameraController";
+import { matchCamera, SCREEN } from "../../utils/cameraLens";
 
 const tray = (top: number): ScreenRect => ({ left: 0, top, right: SCREEN.width, bottom: SCREEN.height });
 const topPanel = (bottom: number): ScreenRect => ({ left: 0, top: 0, right: SCREEN.width, bottom });
@@ -195,4 +165,15 @@ it.each([
   camera.follow({ x: 0, y: 0 });
   show(panel);
   expect(lens.offset).toEqual(offset);
+});
+
+it("on a phone, slides the overview clear of a panel, but not for a few pixels", () => {
+  const { camera, lens, show } = matchCamera({ phone: true });
+  camera.overview();
+  const opened = lens.centre.y;
+  const slidOnScreen = () => Math.round((lens.centre.y - opened) * lens.zoom);
+  show(tray(760));
+  expect(slidOnScreen()).toBe(0);
+  show(tray(500));
+  expect(slidOnScreen()).toBe(150);
 });

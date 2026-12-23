@@ -5,7 +5,7 @@ export interface BlockPair {
   defenderId: string;
 }
 
-export function squaresOf(scene: GameScene, playerIds: string[]) {
+export function squaresOf(scene: Pick<GameScene, "gameService">, playerIds: string[]) {
   return playerIds.flatMap((id) => {
     const square = scene.gameService.getPlayerById(id)?.gridPosition;
     return square ? [square] : [];

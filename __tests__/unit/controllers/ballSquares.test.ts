@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { PlayPhaseHandler } from "../../../src/game/controllers/handlers/PlayPhaseHandler";
 import type { PlayScene } from "../../../src/game/controllers/handlers/scenePorts";
 import type { IEventBus } from "../../../src/services/EventBus";
-import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { GameEventNames } from "../../../src/types/events";
+import { bounceFrom, pitchGame, SEVENS } from "../../utils/pitchGame";
 
 const nothing = () => undefined;
 const notInThisPlay = () => {
@@ -22,9 +22,11 @@ function punt(eventBus: IEventBus) {
   });
 }
 
-function playWithBallInTheAir() {
-  const { eventBus, gameService } = new HeadlessGame({ seed: 1 }).ctx;
+function playOnPitch() {
+  const { game } = pitchGame({ format: SEVENS, ball: { x: 1, y: 1 } });
+  const { eventBus, gameService } = game.ctx;
   const shown: Record<"ball" | "otherCoach", string | null> = { ball: null, otherCoach: "10,4" };
+  const drawn: { ballAt: { x: number; y: number } | null } = { ballAt: null };
   const scene: PlayScene = {
     ballSprite: {
       flyTo: () => new Promise<void>(nothing),
@@ -55,13 +57,14 @@ function playWithBallInTheAir() {
     refreshDugouts: nothing,
     ballLeaving: () => null,
     squareSettled: () => Promise.resolve(),
-    reconcileBallVisual: nothing,
+    reconcileBallVisual: () => {
+      drawn.ballAt = gameService.getState().balls[0].at;
+    },
     reconcilePlayerLocation: nothing,
   };
   const play = new PlayPhaseHandler(scene, gameService, eventBus);
   play.enter();
-  punt(eventBus);
-  return { eventBus, play, shown };
+  return { game, eventBus, play, shown, drawn };
 }
 
 interface Ending {
@@ -103,8 +106,17 @@ const endings: Ending[] = [
 ];
 
 it.each(endings)("shows $left.ball as the landing square once $how, while the ball is still drawn in the air", ({ end, left }) => {
-  const { eventBus, play, shown } = playWithBallInTheAir();
+  const { eventBus, play, shown } = playOnPitch();
+  punt(eventBus);
   expect(shown).toEqual({ ball: "9,4", otherCoach: "10,4" });
   end(eventBus, play);
   expect(shown).toEqual(left);
+});
+
+it("draws the ball where its bounce ends", async () => {
+  const { game, drawn } = playOnPitch();
+  expect(drawn.ballAt).toEqual({ x: 1, y: 1 });
+  const landing = await bounceFrom(game, { x: 9, y: 5 });
+  expect(landing).not.toEqual({ x: 9, y: 5 });
+  expect(drawn.ballAt).toEqual(landing);
 });
