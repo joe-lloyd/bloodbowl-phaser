@@ -132,6 +132,19 @@ export function squareAt(frame: Frame, along: number, across: number): Square {
   return fromLocal(frame, { along, across });
 }
 
+export function spotOf(
+  frame: Frame,
+  square: Square
+): { back: number; lane: number; touchline: boolean } {
+  const { along, across } = toLocal(frame, square);
+  const { scrimmage, width } = frame.arm;
+  return {
+    back: scrimmage - along,
+    lane: across - Math.floor(width / 2),
+    touchline: across === 0 || across === width - 1,
+  };
+}
+
 export function pairFrames(shape: {
   cols: number;
   rows: number;

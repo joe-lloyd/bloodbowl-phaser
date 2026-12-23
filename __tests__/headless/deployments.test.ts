@@ -171,10 +171,10 @@ describe("deployments", () => {
     expect(placed["Dwarf Runner"]).toBe("4,5");
   });
 
-  it("keeps the Blitzer with Tackle and Diving Tackle back as the safety when kicking", async () => {
+  it("kicks with the slow Linemen on the line and the quick Runner as the safety", async () => {
     const placed = await deploy("Kick: Press", true);
-    expect(placed["Dwarf Blitzer"]).toBe("2,5");
-    expect(placed["Troll Slayer"]).toMatch(/^6,/);
+    expect(placed["Dwarf Runner"]).toBe("2,5");
+    expect(placed["Dwarf Lineman"]).toMatch(/^6,/);
   });
 
   it("stands the Blitz line's flankers on the inner row of each Wide Zone", () => {
@@ -185,12 +185,12 @@ describe("deployments", () => {
     }).toEqual({ sevens: [1, 9], beach: [1, 7], gutter: [3, 11] });
   });
 
-  it("kicks with a fast line in Sevens but a sturdy one where the lines touch", async () => {
+  it("kicks with its slowest players on the line, whether or not the lines touch", async () => {
     expect({
       sevens: await kickingBunker({ gameType: "sevens", venue: "stadium" }),
       street: await kickingBunker({ gameType: "street-bowl", venue: "street" }),
     }).toEqual({
-      sevens: ["Dwarf Lineman", "Dwarf Runner", "Troll Slayer"],
+      sevens: ["Dwarf Lineman", "Dwarf Lineman", "Dwarf Lineman"],
       street: ["Dwarf Lineman", "Dwarf Lineman", "Dwarf Lineman"],
     });
   });

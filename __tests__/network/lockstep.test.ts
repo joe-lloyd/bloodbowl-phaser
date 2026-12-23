@@ -325,7 +325,7 @@ describe("lockstep sessions", () => {
     });
     await playSteps(host, watcher, recording.steps.slice(0, HOST_MOVE_STEP + 1));
 
-    expect(seen).toEqual([{ from: { x: 6, y: 5 }, path: [{ x: 7, y: 4 }] }]);
+    expect(seen).toEqual([{ from: { x: 6, y: 6 }, path: [{ x: 7, y: 5 }] }]);
   }, 120_000);
 });
 

@@ -455,6 +455,7 @@ export class SetupManager {
     return assignPlayers({
       squares: formation.slice(0, maxOnPitch),
       players: eligible,
+      frame: this.frameOf(team.id),
       kicking: this.state.setup?.kickingTeamId === team.id,
       mustField: captain && this.isEligible(captain) ? captain.id : undefined,
     });

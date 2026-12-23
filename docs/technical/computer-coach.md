@@ -53,6 +53,7 @@ offers and never builds a command itself. Its code is in
 | `actionChoices.ts`                | Interceptions and Foul assists                                      |
 | `proReroll.ts`                    | Pro and Brawler re-rolls on block dice                              |
 | `setupChoice.ts`                  | Which setup to use when kicking and receiving                       |
+| `../setupCandidates.ts`           | The setups on offer, with players assigned and moved                |
 | `weights.ts`                      | Every number its judgement rests on, as one plain object            |
 | `planner.ts`                      | The `Coach`: maps the best activation onto a candidate              |
 | `evaluate.ts`                     | The trained score of an end position, for the lookahead             |
@@ -918,15 +919,28 @@ against 16,168, and blocked 36,639 times against 36,296.
 
 ### Setups
 
-`setupChoice.ts` holds the touchdowns a drive each setup was worth over or
-under the average, measured by the
-[trait study](../../scripts/coach/trait-weights/README.md). The coach picks at
-random and favours the better ones, so it usually kicks from the Blitz line or
-the Press and receives in the Full line, and shows every setup over a few
-matches. Over 5,248 mirrored games on fresh seeds it took 50.2% of the points
-against the coach that always used one kicking and one receiving setup, with a
-95% interval of 49.2 to 51.2. The same study found no weight that should
-change with the team.
+The coach builds each setup in three steps, in a few milliseconds:
+
+1. **Assign.** `assignPlayers` in `src/game/setup/deployment.ts` finds the best
+   seven players for a formation's squares. `slotFit.ts` scores a player on a
+   square. A Big Guy or a slow player loses worth for every square behind the
+   Line of Scrimmage, because they take the longest to reach the play. The
+   deepest square goes to the best ball handler when receiving and to a quick
+   tackler when kicking. A person who loads a preset gets the same assignment.
+2. **Move.** `tuneSetup.ts` moves players off the formation's squares while that
+   gains worth: slow and strong players forward, Big Guys towards the centre
+   when receiving, and kicking flankers off the touchline. The deepest player
+   stays put, no player moves back, and every move must leave a legal setup.
+3. **Choose.** `setupChoice.ts` picks from the formations that measured best:
+   the Blitz line and the Press when kicking, and Balanced, the Wedge and the
+   Full line when receiving.
+
+Players a Swarming team adds go to the best legal squares by the same worth.
+
+The rules and the short lists come from 6,304 Sevens games with mixed-up setups
+and 11,390 games between the formations. The shipped setups then played the old
+ones on 11,848 fresh games over the four game types: kicking gained 0.007 ± 0.014
+touchdowns a drive and receiving 0.004 ± 0.014.
 
 ### Game plans and variety
 
