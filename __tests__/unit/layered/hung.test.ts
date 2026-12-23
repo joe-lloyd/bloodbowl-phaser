@@ -3,6 +3,7 @@ import { ballGrip } from "../../../src/game/elements/ballGrip";
 import { groundShift } from "../../../src/game/presentation/groundContact";
 import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
+import { rosterLineupArt } from "../../../src/game/presentation/rosterLineup";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
 const bodyOf = (model: string, body: string) => resolveLook(fixtureValue(layeredArt(model)), { body }).body;
@@ -12,10 +13,17 @@ const slid = (body: string) => {
   return Math.hypot(x, y);
 };
 
+it("shows the Hung's own five players and leaves Khorne's Marauder to Khorne", () => {
+  expect(new Set(fixtureValue(rosterLineupArt("Hung")).models)).toEqual(
+    new Set(["chaos_hound", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong"]),
+  );
+});
+
 it.each([
   ["hung_lineman", "f"],
   ["hung_marauder", "m"],
   ["hung_darksoul", "m"],
+  ["hung_tong", "m"],
   ["chaos_hound", "x"],
 ])("keeps the woman chosen for %s only where the roster offers one", (model, body) => {
   expect(bodyOf(model, "f")).toBe(body);
