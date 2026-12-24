@@ -55,6 +55,7 @@ const proposalSchema = z.object({
     error: z.number(),
   }),
   layers: layersSchema.nullable(),
+  gain: z.number().nullable().default(null),
 });
 export type Proposal = z.infer<typeof proposalSchema>;
 

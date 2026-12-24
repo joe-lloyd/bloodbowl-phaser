@@ -443,6 +443,7 @@ const roundView = z.object({
   gradient: z
     .object({ units: count, games: count, change: count, error: count })
     .nullable(),
+  expected: count.nullable(),
   changes: z.array(weightStep),
   scorecard: labResultSchema.nullable(),
   replications: z.array(replication),

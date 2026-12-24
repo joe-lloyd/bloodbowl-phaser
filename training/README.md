@@ -175,17 +175,30 @@ Agents ask the owner before every start or restart, and always set `rounds`.
 
 A round has three steps, each a job like a run's:
 
-1. **Choose a step.** Every weight with room to move, 44 of them, is pushed
+1. **Choose a step.** Every weight with room to move, 58 of them, is pushed
    up or down by 0.2 at once, at random: on the odds scale for the four
    chances (`safeMove` and the like) and on the log scale for the rest, so
    0.2 is about 22%. `pairs.ts` plays the plus version against the minus
    version on the fleet, on the lab's teams, from fresh seeds. Each pair of
    teams plays four games, so both versions coach both teams from both sides
    and games the two play alike cancel. Every game counts net of dice luck,
-   by [what each roll was worth](../scripts/coach/roll-worth/README.md). The
-   round then moves every weight towards the better side by up to 0.2, scaled
-   by how many standard errors the difference spans: the full 0.2 at two or
-   more, nothing under one.
+   by [what each roll was worth](../scripts/coach/roll-worth/README.md).
+
+   The step then comes from the last 40 rounds of the game type together,
+   from every loop, as `landscape.ts` works it out. Each round says how much
+   better one set of weights is than another, and so does each confirmation,
+   passed or not. The model reads them as one hill: a slope for every weight,
+   and a fall of 0.0025 points share for each squared unit away. It takes the
+   step it expects the most from, up to 0.2 for each weight, and confirms it
+   when it should gain 0.25 points or more. Otherwise the round ends there,
+   and the next one measures another direction.
+
+   Until 24 December 2026 a round used only its own measurement and moved
+   every weight by the same amount, 0.2 when the difference spanned two
+   standard errors. The 125 December rounds show that moving every weight by
+   0.2 costs 0.53 ± 0.03 points whichever way it goes, about as much as a
+   typical direction gains. So those steps went too far, and their 56
+   confirmations gained 0.1 points on average.
 2. **Confirm it.** A fresh `study` of that game type plays the step against
    the current weights on Daily Driver. The step passes when the pooled
    change is not below zero and no team-feature bucket stays wholly below
@@ -236,8 +249,8 @@ commands that reproduce each confirmation.
 
 Why these sizes: the 24 November study found that half a step on the log
 scale in any one weight moves the points share by under a point. Pushing all
-44 at once adds their effects along one direction, and 0.2 keeps a step
-inside the range the round measured. 2,400 games measure a step to about
+58 at once adds their effects along one direction, and 0.2 keeps a step
+inside the range the rounds measured. 2,400 games measure a step to about
 0.012 of points share. Until 23 December 2026 plus and minus each played the
 current weights, and that took 16,000 games: their difference was half as
 large and carried the noise of two sets of games. Playing each other took

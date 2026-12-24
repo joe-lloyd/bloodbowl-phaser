@@ -76,20 +76,32 @@ const valuesFor = (layers: Layers, gameType: GameType): Weights => ({
   ...layers.gameTypes[gameType],
 });
 
+export const unitsOf = (layers: Layers, gameType: GameType): number[] => {
+  const values = valuesFor(layers, gameType);
+  return TUNED.map((name) => toUnit(name, values[name]));
+};
+
+type Steps = Partial<Record<WeightName, number>>;
+
+export const along = (signs: Signs, by: number): Steps =>
+  Object.fromEntries(TUNED.map((name) => [name, by * (signs[name] ?? 0)]));
+
+export const stepsOf = (units: readonly number[]): Steps =>
+  Object.fromEntries(TUNED.map((name, i) => [name, units[i] ?? 0]));
+
 interface Move {
   gameType: GameType;
-  signs: Signs;
-  by: number;
+  steps: Steps;
 }
 
-export function moved(layers: Layers, { gameType, signs, by }: Move): Layers {
+export function moved(layers: Layers, { gameType, steps }: Move): Layers {
   const base = baseOf(layers);
   const center = valuesFor(layers, gameType);
   const untuned = Object.entries(layers.gameTypes[gameType] ?? {}).filter(
     ([name]) => !TUNED_NAMES.has(name)
   );
   const stepped = TUNED.map((name) => {
-    const unit = toUnit(name, center[name]) + by * (signs[name] ?? 0);
+    const unit = toUnit(name, center[name]) + (steps[name] ?? 0);
     return [name, fromUnit(name, unit)] as const;
   }).filter(([name, value]) => value !== base[name]);
   const values = Object.fromEntries([...untuned, ...stepped]);
@@ -125,13 +137,4 @@ export function gradientOf(units: readonly Unit[]): Gradient {
   const spread =
     n < 2 ? 0 : diffs.reduce((sum, d) => sum + (d - change) ** 2, 0) / (n - 1);
   return { units: n, games, change, error: Math.sqrt(spread / Math.max(n, 1)) };
-}
-
-export function stepSize(
-  { units, change, error }: Gradient,
-  perturbation: number
-): number | null {
-  if (units < 2 || change === 0 || Math.abs(change) < error) return null;
-  const sure = error === 0 ? 1 : Math.min(1, Math.abs(change) / (2 * error));
-  return Math.sign(change) * perturbation * sure;
 }

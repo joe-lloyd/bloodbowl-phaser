@@ -124,6 +124,11 @@ export function TrainingRound({ round }: { round: RoundView }) {
           {gradient.games.toLocaleString("en-GB")} fleet games.
         </p>
       )}
+      {round.expected !== null && (
+        <p className="mb-3 text-hud-base">
+          The best step should gain {signed(round.expected)}.
+        </p>
+      )}
       {round.reason !== "" && (
         <p className="mb-3 text-hud-sm text-hud-dim">{round.reason}</p>
       )}
