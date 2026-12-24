@@ -3,9 +3,9 @@
 Plays real games between a changed coach and today's, in all four game types, and says how many points in a hundred the change is worth. A win counts 1 and a draw a half, net of dice luck.
 
 ```sh
-echo '{ "cageKeep": 10 }' > sim-results/try.json
-foreman run sim --threads 8 --memory 6 --with sim-results/try.json -- \
-  pnpm exec tsx scripts/coach/quick-test/run.ts --weights sim-results/try.json
+echo '{ "cageKeep": 10 }' > ~/try.json
+foreman run sim --threads 8 --memory 6 --with ~/try.json -- \
+  pnpm exec tsx scripts/coach/quick-test/run.ts --weights ~/try.json
 ```
 
 | Coach | Games | Time on 8 laptop threads | Margin |
