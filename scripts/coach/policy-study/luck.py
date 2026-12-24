@@ -16,7 +16,7 @@ from pathlib import Path
 from score import read_folder, results_digest
 
 RIDGE = 1.0
-KINDS = {"exact": lambda kind: kind != "Position", "position": lambda kind: kind == "Position", "both": lambda kind: True}
+KINDS = {"exact": lambda kind: kind not in ("Position", "Worth"), "position": lambda kind: kind == "Position", "both": lambda kind: True}
 
 
 def equations(folder):

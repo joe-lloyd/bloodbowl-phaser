@@ -167,7 +167,7 @@ curl -s -X POST localhost:3960/api/tools/stop_training
 
 `start_training` takes `gameType` (one game type, or `all` in turn),
 `rounds` (leave it out to run until stopped), `games` (the fleet games each
-round plays to choose its step, 3,200 by default) and `from` (a saved candidate to start
+round plays to choose its step, 2,400 by default) and `from` (a saved candidate to start
 from instead of the current weights).
 
 Agents ask the owner before every start or restart, and always set `rounds`.
@@ -182,8 +182,9 @@ A round has three steps, each a job like a run's:
    version on the fleet, on the lab's teams, from fresh seeds. Each pair of
    teams plays four games, so both versions coach both teams from both sides
    and games the two play alike cancel. Every game counts net of dice luck,
-   with the study's `luck-weights.json`. The round then moves every weight towards the better side by up to 0.2, scaled by
-   how many standard errors the difference spans: the full 0.2 at two or
+   by [what each roll was worth](../scripts/coach/roll-worth/README.md). The
+   round then moves every weight towards the better side by up to 0.2, scaled
+   by how many standard errors the difference spans: the full 0.2 at two or
    more, nothing under one.
 2. **Confirm it.** A fresh `study` of that game type plays the step against
    the current weights on Daily Driver. The step passes when the pooled
@@ -191,16 +192,17 @@ A round has three steps, each a job like a run's:
    zero. A flagged bucket gets one study of its rosters on fresh seeds, and
    its flag stands only if the bucket is wholly below zero there too.
 
-   The confirmation stops once its answer is clear. It looks after 40 blocks
-   and then every 20, and stops when the chance that all 672 would end at or
-   above zero is under 1% or over 99%. A step that looks good still plays at
-   least half its blocks, so the buckets and the coverage guard have enough
-   games to judge. Replayed on 56 studies of the December loops, that plays
-   3,807 of 5,376 games on average and gives the same answer on 55 of them.
-   Over 12,000 simulated steps a study gains 0.172 points on average, against
-   0.174 from playing everything, and a fifth of the kept steps are truly
-   worse either way. The gain a kept step reports runs higher, 0.69 against
-   0.54 points when it truly gains 0.3, because a lucky run stops sooner. The
+   The confirmation plans 504 of the lab's 672 blocks of eight games, and
+   stops once its answer is clear. It looks after 40 blocks and then every
+   20, and stops when the chance that all 504 would end at or above zero is
+   under 1% or over 99%. A step that looks good still plays at least half its
+   blocks, so the buckets and the coverage guard have enough games to judge.
+   Replayed on 56 studies of the December loops, the stop gave the same
+   answer as the whole study on 55 of them. Simulated on steps as good and as
+   bad as December's, a study plays about 3,000 games on average and is as
+   accurate as the whole 5,376 were before each roll had its own worth: a
+   fifth of the kept steps are truly worse either way. The gain a kept step
+   reports runs a little high, because a lucky run stops sooner. The
    replication of a flagged bucket always plays in full.
 
    The loop's studies also replay one game in 20 instead of every game to
@@ -235,10 +237,11 @@ commands that reproduce each confirmation.
 Why these sizes: the 24 November study found that half a step on the log
 scale in any one weight moves the points share by under a point. Pushing all
 44 at once adds their effects along one direction, and 0.2 keeps a step
-inside the range the round measured. 3,200 games measure a step to about
+inside the range the round measured. 2,400 games measure a step to about
 0.012 of points share. Until 23 December 2026 plus and minus each played the
 current weights, and that took 16,000 games: their difference was half as
-large and carried the noise of two sets of games.
+large and carried the noise of two sets of games. Playing each other took
+3,200, and pricing each roll by its moment took a quarter off that.
 
 The loop keeps its state in `training/<loop>/` in the data folder: the
 request, then per round its perturbation, its jobs, the proposed step and

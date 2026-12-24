@@ -126,15 +126,14 @@ interface LabPlan {
   mode: LabKind;
   gameType: GameType;
   rosters: readonly string[];
-  replayEvery?: number;
-  stopSure?: number;
+  flags?: string;
 }
 
-const LOOP_REPLAYS = 20;
-const CONFIRMED_AT = 0.99;
+const LOOP_STUDY = "--replay-every 20";
+const CONFIRMATION = `${LOOP_STUDY} --blocks 504 --stop-sure 0.99`;
 
 function labJob(
-  { mode, gameType, rosters, replayEvery = 1, stopSure = 0 }: LabPlan,
+  { mode, gameType, rosters, flags = "" }: LabPlan,
   context: JobContext
 ): Job {
   const { id, folder, seed } = context;
@@ -154,8 +153,7 @@ function labJob(
       BB7_LAB_TAG: id,
       BB7_GAME_TYPE: gameType,
       BB7_ROSTERS: rosters.join(","),
-      BB7_REPLAY_EVERY: String(replayEvery),
-      BB7_STOP_SURE: String(stopSure),
+      BB7_STUDY_FLAGS: flags,
     },
   };
 }
@@ -170,8 +168,7 @@ export const studyJob = (
       mode: "study",
       gameType,
       rosters,
-      replayEvery: LOOP_REPLAYS,
-      stopSure: rosters.length === 0 ? CONFIRMED_AT : 0,
+      flags: rosters.length === 0 ? CONFIRMATION : LOOP_STUDY,
     },
     context
   );

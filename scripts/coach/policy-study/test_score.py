@@ -174,14 +174,14 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(bucket(result, "mean_ma:high")["rosters"], ["Fast"])
 
 
-def write_luck_report(folder, games, digest="lab", blocks=None):
+def write_luck_report(folder, games, digest="lab", blocks=None, kind="Dodge"):
     """One game a block: (candidate points, candidate Dodge luck), and the frozen side holds the opposite."""
     folder.mkdir(parents=True)
     rows = []
     for b, (points, luck) in zip(blocks or [f"b{i}" for i in range(len(games))], games):
         for side, policy, own, mine in ((0, "candidate", points, luck), (1, "frozen", 1 - points, -luck)):
             rows.append({"game": f"g{b}", "block": b, "policy": policy, "roster": "Slow", "variant": "Slow",
-                         "side": side, "points": own, "game_type": "sevens", **TEAMS["Slow"], "luck:Dodge": mine})
+                         "side": side, "points": own, "game_type": "sevens", **TEAMS["Slow"], "luck:" + kind: mine})
     with (folder / "team-games.csv").open("w", newline="") as out:
         writer = csv.DictWriter(out, list(rows[0]))
         writer.writeheader()
@@ -205,6 +205,17 @@ class LuckTest(unittest.TestCase):
         adjusted = score([lab], luck={"labs": [], "weights": {"Dodge": 0.5}})["pooled"]
         self.assertEqual((raw["change"], raw["low"] < -0.1, raw["high"] > 0.1), (0.0, True, True))
         self.assertEqual((adjusted["change"], adjusted["low"], adjusted["high"]), (0.0, 0.0, 0.0))
+
+    def test_a_report_that_records_worth_is_judged_by_it_and_an_older_one_by_its_roll_types(self):
+        luck = {"labs": [], "weights": {"Dodge": 0.5}, "worth": {"labs": [{"results": "taught"}], "weights": {"Worth": 1}}}
+        older = write_luck_report(self.root / "older", self.games, digest="taught")
+        newer = write_luck_report(self.root / "newer", [(1, 0.25), (0, -0.25)] * 20, kind="Worth")
+        for lab in (older, newer):
+            pooled = score([lab], luck=luck)["pooled"]
+            self.assertEqual((pooled["low"], pooled["high"]), (0.0, 0.0))
+        taught = write_luck_report(self.root / "taught", self.games, digest="taught", kind="Worth")
+        with self.assertRaises(SystemExit):
+            score([taught], luck=luck)
 
     def test_weights_fitted_on_old_labs_explain_their_luck(self):
         old = write_luck_report(self.root / "old", self.games, digest="old")

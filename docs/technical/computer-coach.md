@@ -1321,10 +1321,12 @@ slices the games by team features, never by team name:
 Since 10 December 2026 the rule reads the net-of-luck line, and
 `score.py` prints the plain line beside it. It takes each game's dice luck
 off its result: every roll's chance is known before it lands, so successes
-minus chance average zero for any coach. The weights in `luck-weights.json`
-were fitted on the replayed TG6 attempt and TG7b retry, and a lab whose own
-games trained them is refused. They narrow a lab's interval as much as 1.15
-to 1.36 times the games would.
+minus chance average zero for any coach. Since 24 December 2026 each roll
+has its own worth, priced from its moment in the match by the trees in
+`scripts/coach/roll-worth/`, and a lab takes 1.68 times fewer games for the
+same error. A lab whose own games trained the trees is refused. An older
+report is judged with one weight per roll type, from `luck-weights.json`,
+which saves 1.27 times.
 
 A lab also stops once the sign of its full run is clear. It plays its pairs
 in a fixed hash order and looks every 5 pairs of each game type. It stops

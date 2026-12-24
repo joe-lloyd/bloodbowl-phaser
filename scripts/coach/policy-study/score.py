@@ -2,7 +2,8 @@
 
 Each argument is a report folder holding team-games.csv. Several folders pool, one per game type.
 The interval resamples whole blocks 2,000 times with seed 7, as the orchestrator always has.
-The verdict reads the net-of-luck line, with the weights in luck-weights.json; the plain line prints beside it.
+The verdict reads the net-of-luck line, from each roll's worth or, in older reports, the weights in luck-weights.json.
+The plain line prints beside it.
 """
 import argparse
 import bisect
@@ -20,6 +21,7 @@ from report import UNKNOWN_FEATURES, team_features
 FLOOR = 60
 DRAWS = 2000
 WEIGHTS = Path(__file__).with_name("luck-weights.json")
+WORTH = Path(__file__).parents[1] / "roll-worth" / "trees.json"
 LOOK_EVERY = 5
 STOP_AT = (0.05, 0.95)
 STOP_MIN_BLOCKS = 20
@@ -80,8 +82,18 @@ def look_order(pairs):
     return sorted(pairs, key=lambda pair: (hashlib.sha256(LOOK_SALT + pair.encode()).digest()[:4], pair))
 
 
+def read_luck(file):
+    """The weights per roll type, and beside the default ones the Worth column that games record since 24 December 2026."""
+    luck = json.loads(file.read_text())
+    if file == WEIGHTS:
+        luck["worth"] = {"labs": json.loads(WORTH.read_text())["labs"], "weights": {"Worth": 1}}
+    return luck
+
+
 def subtract_luck(folder, rows, luck):
     """Take each team's predicted dice luck off its points. The two rows of a game move by opposite amounts."""
+    if "worth" in luck and rows and "luck:Worth" in rows[0]:
+        luck = luck["worth"]
     digest = results_digest(folder)
     if digest and digest in {lab["results"] for lab in luck["labs"]}:
         sys.exit(f"{folder}: the luck weights were fitted on this lab; fit them without it")
@@ -382,7 +394,7 @@ if __name__ == "__main__":
     replications = collections.defaultdict(list)
     for bucket, folder in args.replication:
         replications[bucket].append(folder)
-    luck = None if args.plain else json.loads(args.luck.read_text())
+    luck = None if args.plain else read_luck(args.luck)
     result = score(args.reports, replications, args.focus.split(",") if args.focus else None, dict(args.game_type),
                    luck, args.stop, args.pairs)
     print(json.dumps(result) if args.json else text(result))
