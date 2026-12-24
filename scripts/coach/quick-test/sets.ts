@@ -26,6 +26,7 @@ const CHANGES: Record<string, Change> = {
   nocage: times(["cageCorner", "cageKeep", "carrierMarked", "carrierThreat", "screen"], 0.1),
   brawl: times(["knockdown", "chase", "casualtyHit", "carrierKnockdown", "markCarrier"], 4),
   slow: times(["advance", "receiver", "pickup", "deep"], 0.2),
+  noise2: noise(14, 0.2),
   noise4: noise(11, 0.4),
   noise7: noise(12, 0.7),
   noise10: noise(13, 1),
