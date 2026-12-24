@@ -96,6 +96,7 @@ async function workerPlayouts(
   const jobs = seeds
     .flatMap((seed) =>
       indices.map((index, k) => ({
+        option: k,
         index,
         opening: openings?.[k],
         seed,

@@ -6,6 +6,7 @@ import type { Activation } from "./activations";
 import { type Link, createTurnMemo } from "./playoutMemo";
 
 interface PlayoutJob {
+  option: number;
   index: number;
   opening?: HeadlessCommand | undefined;
   seed: number;
@@ -37,9 +38,9 @@ const memoFor = createTurnMemo();
 
 export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
   const memo = memoFor(data.root);
-  const opened = new Map<number, Link>(data.jobs.map(({ index }) => [index, {}]));
+  const opened = new Map<number, Link>(data.jobs.map(({ option }) => [option, {}]));
   const scores: (number | null)[] = [];
-  for (const { index, opening, seed, plan } of data.jobs) {
+  for (const { option, index, opening, seed, plan } of data.jobs) {
     if (pastDeadline(data.deadlineAt)) {
       scores.push(null);
       continue;
@@ -55,7 +56,7 @@ export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
           w: data.weights,
           openingPlan: plan,
           memo,
-          opened: opened.get(index),
+          opened: opened.get(option),
           deadlineAt: data.deadlineAt,
           cut: hardCut(data.cutAtHandOver),
         })

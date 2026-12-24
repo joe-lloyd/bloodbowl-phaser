@@ -14,12 +14,14 @@ import {
   type PlayoutMemo,
   createPlayoutMemo,
 } from "../../src/simulation/ai/playoutMemo";
-import type {
-  SearchReply,
-  SearchRequest,
+import {
+  type SearchReply,
+  type SearchRequest,
+  answerSearch,
 } from "../../src/simulation/ai/searchJobs";
 import { createWorkerSearchCoach } from "../../src/simulation/ai/workerSearchCoach";
 import { plannerCoach } from "../../src/simulation/ai/planner";
+import { plainActivation } from "../../src/simulation/ai/activations";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { RosterName } from "../../src/types/Team";
@@ -332,10 +334,10 @@ async function midGame(gameType: GameType, played: number) {
   }
 }
 
-async function recordedRounds(context: Awaited<ReturnType<typeof midGame>>) {
+async function recordedRounds(context: Awaited<ReturnType<typeof midGame>>, options = 3) {
   const rounds: PlayoutRound[] = [];
   await createSearchCoach({
-    budget: { samples: 4, options: 3 },
+    budget: { samples: 4, options },
     playouts: (round) => {
       rounds.push(round);
       return scores(round);
@@ -343,6 +345,26 @@ async function recordedRounds(context: Awaited<ReturnType<typeof midGame>>) {
   }).choose(context);
   return rounds;
 }
+
+describe("a search worker", () => {
+  it.each([
+    ["sevens", 140],
+    ["gutter-bowl", 380],
+  ] as const)("plays two %s plans that open with the same declaration each by its own plan", async (gameType, commands) => {
+    const [first] = await recordedRounds(await midGame(gameType, commands), 4);
+    const round = fixtureValue(first);
+    const { root, us, indices, openings = [], seeds } = round;
+    const plans = fixtureValue(round.plans).map((plan) => plainActivation(plan));
+    const jobs = seeds.flatMap((seed) =>
+      indices.map((index, option) => ({ option, index, opening: openings[option], seed, plan: plans[option] }))
+    );
+    const alone = await scores(round);
+    const reply = await answerSearch(structuredClone({ id: 1, search: 1, root, us, jobs }));
+
+    expect(new Set(indices).size).toBeLessThan(indices.length);
+    expect(reply.scores).toEqual(alone.flat());
+  }, 120_000);
+});
 
 describe("the playout memo", () => {
   it.each([
