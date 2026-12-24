@@ -31,6 +31,14 @@ if test -n "$weights"; then
   test -f "$weights" || { echo 'BB7_WEIGHTS must name a weight file' >&2; exit 2; }
   with_weights=yes
 fi
+# Optional: weights for the frozen planner a study plays against, instead of the ones its source ships.
+baseline_weights="${BB7_BASELINE_WEIGHTS:-}"
+with_baseline_weights=no
+if test -n "$baseline_weights"; then
+  test "$mode" = study || { echo 'BB7_BASELINE_WEIGHTS takes a study' >&2; exit 2; }
+  test -f "$baseline_weights" || { echo 'BB7_BASELINE_WEIGHTS must name a weight file' >&2; exit 2; }
+  with_baseline_weights=yes
+fi
 revision="$(git rev-parse HEAD)"
 # The incumbent: main before this branch. Override to compare another frozen policy.
 baseline="${BB7_BASELINE:-35d50ad36b8745ffe0732f09cb7cb93e07b293b3}"
@@ -67,10 +75,11 @@ if test -n "$reuse_root" && ! ssh -n daily-driver test -d "$reuse_root/candidate
   export_source "${reuse_revision%%-*}" | ssh daily-driver "tee '$reuse_root/candidate-source.tar.gz' | tar -xz -C '$reuse_root/candidate'"
 fi
 if test "$with_weights" = yes; then ssh daily-driver "cat > '$remote_root/candidate-weights.json'" < "$weights"; fi
-ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" "$sources" "$(printf %q "${study_flags:--}")" <<'REMOTE'
+if test "$with_baseline_weights" = yes; then ssh daily-driver "cat > '$remote_root/baseline-weights.json'" < "$baseline_weights"; fi
+ssh daily-driver bash -s -- "$remote_root" "$revision" "$baseline" "$mode" "${reuse_root:--}" "${confirmation_override:-auto}" "${heuristic_override:-auto}" "$with_weights" "$game_type" "$(printf %q "${rosters:--}")" "$sources" "$(printf %q "${study_flags:--}")" "$with_baseline_weights" <<'REMOTE'
 set -euo pipefail
 export PATH="/Users/joelloyd/.nvm/versions/node/v24.3.0/bin:$PATH"
-lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"; sources="${11}"; study_flags="${12}"
+lab_root="$1"; revision="$2"; baseline="$3"; mode="$4"; reuse_root="$5"; with_weights="$8"; game_type="$9"; rosters="${10}"; sources="${11}"; study_flags="${12}"; with_baseline_weights="${13}"
 if test "$reuse_root" = -; then reuse_root=""; fi
 link_source() {
   touch "$sources/$2/"
@@ -124,6 +133,7 @@ plays() {
 common=(--lab --baseline "$lab_root/frozen" --baseline-revision "$baseline" --revision "$revision" --workers 8)
 if test "$game_type" != sevens; then common+=(--game-type "$game_type"); fi
 if test "$with_weights" = yes; then common+=(--weights "$lab_root/candidate-weights.json"); fi
+if test "$with_baseline_weights" = yes; then common+=(--baseline-weights "$lab_root/baseline-weights.json"); fi
 # A study plays fresh seeds of one game type, kept to the named rosters' games when any are named.
 if test "$mode" = study; then
   if test "$rosters" = -; then focus=(); else focus=(--rosters "$rosters"); fi

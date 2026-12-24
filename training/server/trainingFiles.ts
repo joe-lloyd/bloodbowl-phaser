@@ -43,6 +43,7 @@ const jobSchema = z.object({
   bucket: z.string().nullable().default(null),
   seed: z.number(),
   flags: z.string().default(""),
+  baseline: layersSchema.nullable().default(null),
   pid: z.number(),
   startedAt: z.string(),
 });

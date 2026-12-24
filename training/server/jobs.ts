@@ -127,13 +127,15 @@ interface LabPlan {
   gameType: GameType;
   rosters: readonly string[];
   flags?: string;
+  baseline?: string;
 }
 
+export const BASELINE = "baseline.json";
 const LOOP_STUDY = "--replay-every 20";
 const CONFIRMATION = `${LOOP_STUDY} --blocks 504 --stop-sure 0.99`;
 
 function labJob(
-  { mode, gameType, rosters, flags = "" }: LabPlan,
+  { mode, gameType, rosters, flags = "", baseline = "" }: LabPlan,
   context: JobContext
 ): Job {
   const { id, folder, seed } = context;
@@ -154,6 +156,7 @@ function labJob(
       BB7_GAME_TYPE: gameType,
       BB7_ROSTERS: rosters.join(","),
       BB7_STUDY_FLAGS: flags,
+      BB7_BASELINE_WEIGHTS: baseline,
     },
   };
 }
@@ -169,6 +172,7 @@ export const studyJob = (
       gameType,
       rosters,
       flags: rosters.length === 0 ? CONFIRMATION : LOOP_STUDY,
+      baseline: path.join(context.folder, BASELINE),
     },
     context
   );

@@ -431,7 +431,7 @@ describe("a Hard lab at a sample count", () => {
       },
       BUDGETS: { hard },
     };
-    frozenOpponent(tree, "hard", 4);
+    frozenOpponent(tree, { opponent: "hard", hardSamples: 4, weights: null });
 
     expect(asked).toEqual([budget]);
     expect(cutsBySide(tree, { candidate: "hard", opponent: "hard" })).toEqual({

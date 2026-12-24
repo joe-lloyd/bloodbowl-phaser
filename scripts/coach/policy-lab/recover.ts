@@ -31,6 +31,7 @@ interface Inputs {
   candidateWeights?: unknown;
   candidateRosters?: unknown;
   candidateGameTypes?: unknown;
+  baselineWeights?: unknown;
   hardSamples?: number | null;
   handOverCut?: unknown;
   candidateHardSamples?: number;
@@ -41,7 +42,8 @@ const atomic = (file: string, data: unknown) => {
   renameSync(file + ".tmp", file);
 };
 
-const candidateOf = (m: Inputs) => ({
+const policiesOf = (m: Inputs) => ({
+  baseline: m.baselineWeights ?? null,
   kind: m.candidate ?? "planner",
   weights: m.candidateWeights ?? DEFAULT_WEIGHTS,
   rosters: m.candidateRosters ?? {},
@@ -55,7 +57,7 @@ const sameInput = (a: Inputs, b: Inputs) =>
   (a.runtime ?? "tsx") === (b.runtime ?? "tsx") &&
   a.baselineDigest === b.baselineDigest &&
   a.opponent === b.opponent &&
-  isDeepStrictEqual(candidateOf(a), candidateOf(b)) &&
+  isDeepStrictEqual(policiesOf(a), policiesOf(b)) &&
   isDeepStrictEqual(a.jobs, b.jobs) &&
   a.apothecaries === b.apothecaries &&
   isDeepStrictEqual(a.variants, b.variants);
