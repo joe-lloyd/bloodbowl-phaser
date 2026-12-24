@@ -71,7 +71,7 @@ Mean ST sits at exactly 3 for a third of the teams, so its middle bucket is the 
 
 ## Score net of dice luck
 
-The ship rule reads the net-of-luck line (owner, 10 Dec 2026). `score.py` takes the luck off with the weights in `luck-weights.json`; `--luck FILE` names other weights. It prints the plain pooled and game-type lines under the judged ones. A report saved before games recorded their luck has no luck columns, so `score.py` refuses it; `--plain` judges it on the plain line.
+The ship rule reads the net-of-luck line (owner, 10 Dec 2026). Since 24 December 2026 every game records [what each roll was worth](../roll-worth/README.md), and `score.py` takes that `luck:Worth` column off. A report without the column is judged with the older weights per roll type in `luck-weights.json`, described below; `--luck FILE` names other weights. It prints the plain pooled and game-type lines under the judged ones. A report saved before games recorded their luck has no luck columns, so `score.py` refuses it; `--plain` judges it on the plain line.
 
 Every roll's chance of success is known before it lands, so successes minus chance average zero whatever either coach does. A weighted sum of those terms can come off each game's result without biasing the change, whatever the weights. Mirrored pairs already cancel luck until the coaches first differ, and this removes part of the noise after that.
 
@@ -105,7 +105,7 @@ Replayed on the full Hard runs of 9 and 10 December, the rule stopped B2 after 2
 
 ## Stop one study early
 
-`run.ts --stop-sure 0.99` applies the same idea inside one run, which the training loop uses for its confirmations. It plays the pairs in look order and looks after 40 of them and then every 20, net of dice luck. It stops when the chance that the full schedule ends at or above zero falls under 1%, or rises over 99% with at least half the pairs played. Pairs count in look order, so the stop never depends on which game finished first. The run then drops the games of later pairs, and its manifest lists the pairs it kept and `stoppedEarly` with the games planned. The driver takes it as `BB7_STOP_SURE`.
+`run.ts --stop-sure 0.99` applies the same idea inside one run, which the training loop uses for its confirmations. It plays the pairs in look order and looks after 40 of them and then every 20, net of dice luck. It stops when the chance that the full schedule ends at or above zero falls under 1%, or rises over 99% with at least half the pairs played. Pairs count in look order, so the stop never depends on which game finished first. The run then drops the games of later pairs, and its manifest lists the pairs it kept and `stoppedEarly` with the games planned. The driver takes it through `BB7_STUDY_FLAGS`.
 
 ## Checks
 

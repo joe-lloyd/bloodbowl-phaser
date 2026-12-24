@@ -76,7 +76,7 @@ function Failure({ error }: { error: string }) {
 function StartForm({ onDone }: { onDone: () => void }) {
   const [gameType, setGameType] = useState<LoopGameType>("all");
   const [rounds, setRounds] = useState("");
-  const [games, setGames] = useState(3200);
+  const [games, setGames] = useState(2400);
   const request = {
     gameType,
     games,

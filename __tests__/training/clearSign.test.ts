@@ -5,9 +5,8 @@ import {
 } from "../../scripts/coach/policy-study/clearSign";
 import { studyJob } from "../../training/server/jobs";
 
-const LUCKY_PASSES = [
-  { roll: "Pass", side: 0 as const, rolls: 2, successes: 2, chance: 1 },
-  { roll: "Pass", side: 1 as const, rolls: 2, successes: 0, chance: 1 },
+const LUCKY_ROLLS = [
+  { roll: "Worth", side: 0 as const, rolls: 2, successes: 0.5, chance: 0.25 },
 ];
 
 type Match = Parameters<typeof stopWhenClear>[0]["read"];
@@ -38,14 +37,14 @@ describe("stopping a study once its answer is clear", () => {
   });
 
   it("plays every pair when dice luck explains the wins", () => {
-    const lucky = { ...draw, luck: LUCKY_PASSES };
+    const lucky = { ...draw, luck: LUCKY_ROLLS };
     expect(pairsPlayed({ ...lucky, score: [2, 1] }, lucky)).toBe(100);
   });
 
   it("stops a step's confirmation and never the replication of a flagged bucket", () => {
     const context = { id: "loop", folder: "/runs/loop", seed: 7, fleet: "/fleet.sh" };
-    const sure = [[], ["Dwarf"]].map((rosters) => studyJob("sevens", rosters, context).env["BB7_STOP_SURE"]);
-    expect(sure).toEqual(["0.99", "0"]);
+    const flags = [[], ["Dwarf"]].map((rosters) => studyJob("sevens", rosters, context).env["BB7_STUDY_FLAGS"]);
+    expect(flags).toEqual(["--replay-every 20 --blocks 504 --stop-sure 0.99", "--replay-every 20"]);
   });
 
   it("plays the pairs in the look order the Hard labs use", () => {

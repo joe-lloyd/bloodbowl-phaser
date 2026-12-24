@@ -12,10 +12,14 @@ describe("choosing a training step", () => {
     expect(gradient).toEqual({ units: 2, games: 8, change: 0.25, error: 0.25 });
   });
 
-  it("credits a side for its own lucky passes and for the other side's unlucky ones", () => {
-    const pass = { roll: "Pass", rolls: 2, chance: 1 };
-    const both = [{ ...pass, side: 0 as const, successes: 2 }, { ...pass, side: 1 as const, successes: 0 }];
-    expect(luckLead(both, 0)).toBeCloseTo(0.266752, 6);
-    expect(luckLead(both, 1)).toBeCloseTo(-0.266752, 6);
+  it("credits a side for its own lucky rolls and for the other side's unlucky ones", () => {
+    const worth = { roll: "Worth", rolls: 2, chance: 0.25 };
+    const both = [
+      { ...worth, side: 0 as const, successes: 0.5 },
+      { ...worth, side: 1 as const, successes: 0 },
+      { ...worth, side: 0 as const, roll: "Dodge", successes: 2 },
+    ];
+    expect(luckLead(both, 0)).toBe(0.5);
+    expect(luckLead(both, 1)).toBe(-0.5);
   });
 });
