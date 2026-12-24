@@ -314,7 +314,7 @@ function legacyKick(snapshot: GameSnapshot): { kick?: KickRecord } {
   return {
     kick: {
       ...newKick(kicker.id, stage, stage !== "landed" && snapshot.ballPosition === null),
-      resolution: resolution ?? null,
+      resolution: plainCopy(resolution ?? null),
     },
   };
 }
@@ -356,7 +356,7 @@ export function deserializeGameState(snapshot: GameSnapshot): GameState {
     ...matchFlags(snapshot),
     weather: snapshot.weather,
     balls: ballsFromWire(snapshot),
-    activePlayer: snapshot.activePlayer ? { ...snapshot.activePlayer } : null,
+    activePlayer: plainCopy(snapshot.activePlayer),
     ...(snapshot.setup && { setup: structuredClone(snapshot.setup) }),
   };
 }

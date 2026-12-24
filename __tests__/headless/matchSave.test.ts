@@ -47,11 +47,14 @@ function objectsIn(value: unknown, seen = new Set<object>()): Set<object> {
 describe("resumable match save", () => {
   it("restores a save without sharing any object with it", () => {
     const game = createHeadlessGame({ scenario: scrimmage, seed: 21 });
+    const state = game.gameService.getState();
+    state.activePlayer = { id: "team1-player-1", action: "move", razzleDazzle: { actions: ["move"], awaitingSecond: true } };
     const save = saveCurrent(game);
     const inSave = objectsIn(save);
 
     const shared = [...objectsIn(restoreMatchSave(save))].filter((o) => inSave.has(o));
 
+    expect(save.snapshot.activePlayer).toEqual(state.activePlayer);
     expect(shared).toEqual([]);
   });
 
