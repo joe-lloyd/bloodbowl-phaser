@@ -404,7 +404,7 @@ export function createMatchSave(input: CreateMatchSaveInput): MatchSave {
     version: MATCH_SAVE_VERSION,
     savedAt: input.savedAt ?? Date.now(),
     snapshot: serializeGameState(input.state, input.teams),
-    teams: seatedTeams(input.teams.map((team) => structuredClone(team))),
+    teams: seatedTeams(input.teams.map((team) => plainCopy(team))),
     drive: {
       kickingTeamId: input.drive.kickingTeamId,
       receivingTeamId: input.drive.receivingTeamId,
@@ -415,7 +415,7 @@ export function createMatchSave(input: CreateMatchSaveInput): MatchSave {
       ...input.matchStats,
       players: input.matchStats.players.map((stats) => ({ ...stats })),
     },
-    ...(input.turnManager && { turnManager: structuredClone(input.turnManager) }),
+    ...(input.turnManager && { turnManager: plainCopy(input.turnManager) }),
     ...(input.competition && { competition: structuredClone(input.competition) }),
     ...(input.computer && { computer: { ...input.computer } }),
   };
@@ -439,8 +439,8 @@ export interface RestoredMatchSave {
 
 export function restoreMatchSave(value: MatchSave): RestoredMatchSave {
   const { teams: savedTeams, ...rest } = value;
-  const save = structuredClone(rest);
-  const teams = seatedTeams(savedTeams.map((team) => structuredClone(team)));
+  const save = plainCopy(rest);
+  const teams = seatedTeams(savedTeams.map((team) => plainCopy(team)));
   applySnapshotToTeams(save.snapshot, teams);
   return {
     save,

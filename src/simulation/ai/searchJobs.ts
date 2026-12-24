@@ -2,7 +2,7 @@ import type { GameFork } from "../../headless/HeadlessGame";
 import { hardCut, pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
-import { type PlayoutMemo, createPlayoutMemo } from "./playoutMemo";
+import { createTurnMemo } from "./playoutMemo";
 
 interface PlayoutJob {
   index: number;
@@ -31,18 +31,10 @@ export interface SearchReply {
   scores: (number | null)[];
 }
 
-const current = { search: 0, memo: createPlayoutMemo() };
-
-function memoFor(search: number): PlayoutMemo {
-  if (current.search !== search) {
-    current.search = search;
-    current.memo = createPlayoutMemo();
-  }
-  return current.memo;
-}
+const memoFor = createTurnMemo();
 
 export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
-  const memo = memoFor(data.search);
+  const memo = memoFor(data.root);
   const scores: (number | null)[] = [];
   for (const { index, seed, plan } of data.jobs) {
     if (pastDeadline(data.deadlineAt)) {

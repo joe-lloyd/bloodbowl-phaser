@@ -39,6 +39,8 @@ export interface HeadlessGameOptions {
 
   lazySnapshots?: boolean;
 
+  neverYields?: boolean;
+
   delay?: DelayProvider;
 
   startingPhase?: GamePhase | undefined;

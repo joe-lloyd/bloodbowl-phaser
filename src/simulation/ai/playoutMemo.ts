@@ -1,7 +1,9 @@
-import type { HeadlessGame } from "../../headless/HeadlessGame";
+import type { GameFork, HeadlessGame } from "../../headless/HeadlessGame";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { planIdentity } from "./activations";
 import { GamePhase } from "../../types/GameState";
+import type { Player } from "../../types/Player";
+import type { Team } from "../../types/Team";
 import type { RetainedPlan } from "./planner";
 
 interface Remembered {
@@ -22,6 +24,81 @@ export const createPlayoutMemo = (): PlayoutMemo => ({
   fresh: 0,
   hits: 0,
 });
+
+export function createTurnMemo(): (root: GameFork) => PlayoutMemo {
+  const held = { turn: "", memo: createPlayoutMemo() };
+  return ({ save }) => {
+    const { isHalf2, turnNumber, teamId } = save.snapshot.turn;
+    const turn = [save.rng.initialSeed, isHalf2, turnNumber, teamId].join(":");
+    if (held.turn !== turn) {
+      held.turn = turn;
+      held.memo = createPlayoutMemo();
+    }
+    return held.memo;
+  };
+}
+
+const SAME_ALL_MATCH: ReadonlySet<string> = new Set([
+  "artRoster",
+  "artPosition",
+  "playerName",
+  "positionName",
+  "number",
+  "keywords",
+  "teamId",
+  "baseStats",
+  "primary",
+  "secondary",
+  "level",
+  "playerKind",
+  "advancements",
+  "characteristicAdvances",
+  "pendingAdvancementRoll",
+  "cost",
+  "teamValue",
+  "timesKeptFromDraft",
+  "seasons",
+  "careerStats",
+  "veteran",
+  "teamCaptain",
+  "hydrationWarning",
+  "appearance",
+  "name",
+  "coachName",
+  "rosterName",
+  "colors",
+  "emblem",
+  "maxRosterSize",
+  "formations",
+  "treasury",
+  "startingTreasury",
+  "rerollCost",
+  "firstMatchPlayedAt",
+  "seedMetadata",
+  "activeCompetitionId",
+  "draftRuleset",
+  "gameType",
+  "recordedFixtureIds",
+  "playedGames",
+  "departed",
+  "advancementMode",
+  "advancementModeLocked",
+  "matchedPlayAllocations",
+  "draftInducements",
+  "draftHistory",
+  "pendingDevelopment",
+  "computerCoached",
+  "computerTemplateId",
+  "league",
+  "favouredOf",
+  "club",
+  "pendingRedraft",
+  "trophy",
+] satisfies (keyof Player | keyof Team)[]);
+const NOT_THE_SQUAD: ReadonlySet<string> = new Set([
+  ...SAME_ALL_MATCH,
+  "players",
+]);
 
 const TAG = {
   integer: 1,
@@ -121,9 +198,14 @@ function mixItems(hash: Hash, tag: number, items: Iterable<unknown>): void {
   mix(hash, TAG.end);
 }
 
-function mixRecord(hash: Hash, value: object): void {
+function mixRecord(
+  hash: Hash,
+  value: object,
+  without?: ReadonlySet<string>
+): void {
   mix(hash, TAG.record);
   for (const name in value) {
+    if (without?.has(name)) continue;
     const inner: unknown = Reflect.get(value, name);
     mix(hash, intern(hash.memo, name));
     mixValue(hash, inner);
@@ -137,6 +219,12 @@ function mixObject(hash: Hash, value: object | null): void {
   else if (value instanceof Set) mixItems(hash, TAG.set, value);
   else if (value instanceof Map) mixItems(hash, TAG.map, value.entries());
   else mixRecord(hash, value);
+}
+
+function mixTeam(hash: Hash, team: Team): void {
+  mixRecord(hash, team, NOT_THE_SQUAD);
+  for (const player of team.players) mixRecord(hash, player, SAME_ALL_MATCH);
+  mix(hash, TAG.end);
 }
 
 function readsStoredPlan(game: HeadlessGame): boolean {
@@ -172,7 +260,7 @@ export function positionKey(
   const hash: Hash = { a: 0x81_1c_9d_c5, b: 0x1b_87_35_93, memo };
   const gs = game.ctx.gameService;
   mixValue(hash, gs.getState());
-  mixValue(hash, game.ctx.teams);
+  for (const team of game.ctx.teams) mixTeam(hash, team);
   mixValue(hash, gs.captureTurnManagerState());
   mixValue(hash, game.pendingDecision());
   mixPlan(hash, readsStoredPlan(game) ? plan : undefined);

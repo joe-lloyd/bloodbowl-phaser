@@ -50,6 +50,15 @@ export const tick: () => Promise<void> =
       ? sharedChannelTick()
       : () => new Promise((resolve) => setTimeout(resolve, 0));
 
+const node = typeof process === "undefined" ? null : process;
+
+const promisesDone: () => Promise<void> = node
+  ? () =>
+      new Promise((resolve) => {
+        node.nextTick(resolve);
+      })
+  : tick;
+
 const RESTORABLE_PENDING: ReadonlySet<PendingDecision["type"]> = new Set([
   "kickoff-event",
   "touchback",
@@ -74,6 +83,7 @@ export class HeadlessGame {
 
   private readonly autoStartOnReady: boolean;
   private readonly lazySnapshots: boolean;
+  private readonly settled: () => Promise<void>;
 
   private forkBase: GameFork | null = null;
   private keepingForks = false;
@@ -97,6 +107,7 @@ export class HeadlessGame {
     };
     this.autoStartOnReady = options.autoStartOnReady !== false;
     this.lazySnapshots = options.lazySnapshots === true;
+    this.settled = options.neverYields ? promisesDone : tick;
     this.firstKickingTeamId =
       options.matchSave?.drive.kickingTeamId ?? options.kickingTeamId ?? null;
     this.subscribeToAllEvents();
@@ -258,7 +269,7 @@ export class HeadlessGame {
       await dispatchCommand(this.commandHost, cmd.type, cmd);
       if (prior) await prior;
       await this.kickLanded();
-      await this.settle();
+      await this.settled();
       this.surfaceKickoffPending();
     })();
 
@@ -297,7 +308,7 @@ export class HeadlessGame {
 
   private async kickLanded(): Promise<void> {
     const { gameService } = this.ctx;
-    if (gameService.getKickoffEventStep()) await tick();
+    if (gameService.getKickoffEventStep()) await this.settled();
     if (!gameService.getKickoffEventStep()) await gameService.kickInTheAir();
   }
 
@@ -400,10 +411,6 @@ export class HeadlessGame {
 
   private findPlayer(playerId: string): Player | undefined {
     return this.ctx.gameService.getPlayerById(playerId);
-  }
-
-  private async settle(): Promise<void> {
-    await tick();
   }
 
   private respond(ok: boolean, reason?: string): CommandResponse {
