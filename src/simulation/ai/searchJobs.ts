@@ -13,6 +13,8 @@ interface PlayoutJob {
 export interface SearchRequest {
   id: number;
 
+  search: number;
+
   root: GameFork;
 
   us: string;
