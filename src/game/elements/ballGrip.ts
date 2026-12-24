@@ -9,6 +9,7 @@ import engineers from "./engineersGrips.json";
 import kithband from "./eonirKithbandGrip.json";
 import strider from "./eonirStriderGrip.json";
 import treekin from "./eonirTreekinGrip.json";
+import ethereal from "./etherealGrips.json";
 import fiannaFimm from "./fiannaFimmGrip.json";
 import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
@@ -50,6 +51,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   eonir_kithband: kithband,
   eonir_strider: strider,
   eonir_treekin: treekin,
+  ...ethereal,
   fianna_fimm: fiannaFimm,
   fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,
