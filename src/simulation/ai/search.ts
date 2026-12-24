@@ -1,7 +1,7 @@
 import { stateChecksum } from "../../headless/checksum";
 import { type GameFork, HeadlessGame } from "../../headless/HeadlessGame";
 import { GamePhase, type GameState } from "../../types/GameState";
-import { enumerateDecision } from "../candidates";
+import { type Candidate, enumerateDecision } from "../candidates";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { type CoachRng, createCoachRng } from "../rng";
 import {
@@ -28,7 +28,14 @@ import {
   plannerWeights,
   travels,
 } from "./planner";
-import { type PlayoutMemo, createTurnMemo, positionKey } from "./playoutMemo";
+import {
+  type PlayoutMemo,
+  type Trail,
+  createTurnMemo,
+  markTrail,
+  nextKey,
+  positionKey,
+} from "./playoutMemo";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
@@ -102,6 +109,7 @@ interface ScorePlayoutArgs {
   root: GameFork;
   us: string;
   index: number;
+  opening?: HeadlessCommand | undefined;
   seed: number;
   w?: Weights | undefined;
   openingPlan?: Activation | undefined;
@@ -126,10 +134,19 @@ interface Cut {
 export const hardCut = (on: boolean | undefined): Cut | undefined =>
   on ? { handOver: handOverScore, driveOver: driveOverScore } : undefined;
 
+async function openingAt(
+  game: HeadlessGame,
+  index: number
+): Promise<HeadlessCommand | undefined> {
+  const { candidates } = await enumerateDecision(game, null);
+  return candidates[index]?.commands[0];
+}
+
 export async function scorePlayout({
   root,
   us,
   index,
+  opening,
   seed,
   w = DEFAULT_WEIGHTS,
   openingPlan,
@@ -143,9 +160,8 @@ export async function scorePlayout({
   game.ctx.rng.restoreState({ ...dice, currentSeed: seed });
   const startScore = { ...game.ctx.gameService.getState().score };
   const ourRoot = ourTurn(game, us);
-  const first = await enumerateDecision(game, null);
-  const opening = first.candidates[index];
-  if (opening) await game.execute(opening.commands[0]);
+  const command = opening ?? (await openingAt(game, index));
+  if (command) await game.execute(command);
 
   const policy = createPlannerCoach({ weights: w });
   if (openingPlan) policy.remember(game, openingPlan);
@@ -155,7 +171,7 @@ export async function scorePlayout({
     game,
     us,
     startScore,
-    step: { policy, rng, memo },
+    step: firstStep(policy, rng, memo),
     deadlineAt,
     cut,
     ourRoot,
@@ -166,7 +182,19 @@ export async function scorePlayout({
 interface PlayoutStep {
   policy: PlannerCoach;
   rng: CoachRng;
+  drawn: { count: number };
   memo: PlayoutMemo | undefined;
+  trail: Trail;
+}
+
+function firstStep(
+  policy: PlannerCoach,
+  rng: CoachRng,
+  memo: PlayoutMemo | undefined
+): PlayoutStep {
+  const drawn = { count: 0 };
+  const trail = { from: null, dice: 0, draws: 0 };
+  return { policy, rng: counted(rng, drawn), drawn, memo, trail };
 }
 
 interface FinishPlayoutArgs {
@@ -235,22 +263,27 @@ const plannedCheaply = (game: HeadlessGame, plan: RetainedPlan | undefined) =>
 
 async function playStep(
   game: HeadlessGame,
-  { policy, rng, memo }: PlayoutStep
+  { policy, rng, drawn, memo, trail }: PlayoutStep
 ): Promise<boolean> {
   const plan = policy.memory.get(game);
   if (!memo || plannedCheaply(game, plan))
     return playCommands(game, await chosenCommands(game, policy, rng));
-  const key = positionKey(memo, game, plan);
+  const now = { game, draws: drawn.count };
+  const key = nextKey(trail, now, () => positionKey(memo, game, plan));
   const known = memo.choices.get(key);
   if (known) {
     memo.hits++;
     restorePlan(policy, game, known.plan);
+    markTrail(trail, known, now);
     return playCommands(game, known.commands);
   }
-  const drawn = { count: 0 };
-  const commands = await chosenCommands(game, policy, counted(rng, drawn));
-  if (commands && drawn.count === 0)
-    memo.choices.set(key, { commands, plan: plainPlan(policy.memory.get(game)) });
+  const commands = await chosenCommands(game, policy, rng);
+  const learnt =
+    commands && drawn.count === now.draws
+      ? { commands, plan: plainPlan(policy.memory.get(game)) }
+      : null;
+  if (learnt) memo.choices.set(key, learnt);
+  markTrail(trail, learnt, now);
   return playCommands(game, commands);
 }
 
@@ -340,6 +373,7 @@ export interface PlayoutRound {
   root: GameFork;
   us: string;
   indices: number[];
+  openings?: (HeadlessCommand | undefined)[];
   plans?: Activation[];
   seeds: number[];
 
@@ -354,7 +388,7 @@ function playoutsHere(
   cut: Cut | undefined
 ): Playouts {
   const memoFor = createTurnMemo();
-  return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
+  return async ({ root, us, indices, openings, seeds, deadlineAt, plans }) => {
     const memo = memoFor(root);
     const rows: number[][] = [];
     for (const seed of seeds) {
@@ -366,6 +400,7 @@ function playoutsHere(
             root: root,
             us: us,
             index: index,
+            opening: openings?.[k],
             seed: seed,
             w: w,
             openingPlan: plans?.[k],
@@ -432,6 +467,7 @@ interface SearchContext {
   root: GameFork;
   us: string;
   rng: CoachRng;
+  candidates: readonly Candidate[];
 }
 
 interface SearchOption {
@@ -495,6 +531,9 @@ function playoutRound(
     root: context.root,
     us: context.us,
     indices: alive.map(({ option }) => option.index),
+    openings: alive.map(
+      ({ option }) => context.candidates[option.index]?.commands[0]
+    ),
     seeds: timing.seeds,
     ...(timing.deadlineAt !== undefined && { deadlineAt: timing.deadlineAt }),
     ...((plans.length === alive.length) && { plans }),
@@ -628,6 +667,7 @@ async function declareSearch(
       root: { save: game.matchSave(), since: [] },
       us: point.teamId,
       rng: context.rng,
+      candidates: point.candidates,
     },
     [first, ...rest],
     environment
@@ -654,7 +694,7 @@ async function answerSearch(
     .slice(0, environment.budget.options - 1)
     .map((index) => ({ index }));
   const best = await searchAmong(
-    { root, us: point.teamId, rng: context.rng },
+    { root, us: point.teamId, rng: context.rng, candidates: point.candidates },
     [{ index: planned.index }, ...rivals],
     environment
   );
