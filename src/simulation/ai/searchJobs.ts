@@ -53,7 +53,7 @@ export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
           index: index,
           opening,
           seed: seed,
-          w: data.weights,
+          tuning: data.weights && { weights: data.weights },
           openingPlan: plan,
           memo,
           opened: opened.get(option),

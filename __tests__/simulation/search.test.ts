@@ -37,7 +37,10 @@ import {
   PlayerStatus,
   addCondition,
 } from "../../src/types/Player";
-import { GAME_TYPE_WEIGHTS } from "../../src/simulation/ai/weights";
+import {
+  GAME_TYPE_WEIGHTS,
+  type GameTypeWeights,
+} from "../../src/simulation/ai/weights";
 import { DesperateMeasure } from "../../src/game/inducements/desperateMeasures";
 import type { Candidate } from "../../src/simulation/candidates";
 
@@ -699,9 +702,10 @@ describe("the shortlist Hard searches", () => {
       point,
       rng: createCoachRng(9),
     };
-    const offeredBy = async () => {
+    const offeredBy = async (tuning: { gameTypes?: GameTypeWeights } = {}) => {
       const asked: number[][] = [];
       await createSearchCoach({
+        ...tuning,
         budget: { samples: 1, options: 2 },
         playouts: ({ indices, seeds }) => {
           asked.push([...indices]);
@@ -712,6 +716,9 @@ describe("the shortlist Hard searches", () => {
     };
 
     expect(await offeredBy()).toEqual([6, 8]);
+    expect(
+      await offeredBy({ gameTypes: { sevens: { advance: 0 } } })
+    ).toEqual([5, 7]);
 
     GAME_TYPE_WEIGHTS.sevens = { advance: 0 };
     expect(await offeredBy()).toEqual([5, 7]);

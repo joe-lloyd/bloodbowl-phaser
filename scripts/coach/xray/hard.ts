@@ -19,7 +19,6 @@ import {
   handOverScore,
 } from "../../../src/simulation/ai/evaluate";
 import { HAND_OVER_WEIGHTS } from "../../../src/simulation/ai/evaluationWeights";
-import { DEFAULT_WEIGHTS } from "../../../src/simulation/ai/weights";
 import { type Position, planKey } from "./pricing";
 
 const SEED = 1;
@@ -89,7 +88,6 @@ export async function hardResults(
           us: pos.teamId,
           index,
           seed: sampleSeed(SEED, sample),
-          w: DEFAULT_WEIGHTS,
           openingPlan: activation,
           cut,
         })
