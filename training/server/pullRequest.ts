@@ -50,8 +50,8 @@ const pooledOf = ({ pooled, plain }: LabResult) =>
     ? `pooled change net of luck ${share(pooled.value)} (${span(pooled)}), plain ${share(plain.value)} (${span(plain)})`
     : `pooled change ${share(pooled.value)} (${span(pooled)})`;
 
-function confirmation(round: RoundView): string[] {
-  const { scorecard, seeds, replications } = round;
+function confirmation(round: KeptRound): string[] {
+  const { scorecard, seeds, replications, baseline } = round;
   if (!scorecard) return [];
   const replicated = replications.flatMap(({ bucket, result }) => {
     const row = result?.buckets.find((b) => b.id === bucket);
@@ -59,13 +59,14 @@ function confirmation(round: RoundView): string[] {
       ? `- Replication of ${row.label}: ${share(row.change.value)} (${span(row.change)}).`
       : [];
   });
+  const opponent = baseline ? "weights the round started from" : "shipped weights";
   return [
-    `- Confirmation: ${pooledOf(scorecard)} in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
+    `- Confirmation against the ${opponent}: ${pooledOf(scorecard)} in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
     ...replicated,
   ];
 }
 
-function evidence(round: RoundView): string[] {
+function evidence(round: KeptRound): string[] {
   const { gradient, gameType, seeds } = round;
   const measured = gradient
     ? [
@@ -111,7 +112,7 @@ function reproduce(
     study(candidate.id, kept)
   );
   return [
-    "On `main` before this change. Each study repeats the last kept round of its game type, which played these weights against the ones the round started from:",
+    "On `main` before this change. Each study repeats the last kept round of its game type, which played these weights:",
     "",
     "```sh",
     "weights=$(mktemp) baseline=$(mktemp)",
