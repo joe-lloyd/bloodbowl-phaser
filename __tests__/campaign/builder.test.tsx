@@ -27,7 +27,7 @@ it.each([
 
   const run = fixtureValue(started[0]);
   const hero = fixtureValue(prepareDrive(run, 0).teams[0].players[0]);
-  expect(hero).toMatchObject({ playerName: "Renn", artRoster: race, appearance: { body } });
+  expect(hero).toMatchObject({ playerName: "Renn", artRoster: "Career", appearance: { body } });
   expect(hero.skills.map(skill => skill.type)).toEqual(skills);
   const pub: Career = { ...run, week: undefined, results: [{ side: "draw", number: 0, choice: 0, scorer: "", turns: 2, dead: [], hurt: [] }] };
   expect(prepareDrive(pub, 0).teams[0].players[1]).toMatchObject({ playerName: "Bell", artRoster: race });
