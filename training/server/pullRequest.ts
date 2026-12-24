@@ -2,6 +2,7 @@ import { GAME_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import type { Candidate, LabResult, RoundView } from "../boundary/schemas";
 import { weightFileOf } from "./candidates";
+import { CONFIRMATION } from "./jobs";
 
 interface Request {
   candidate: Candidate;
@@ -86,7 +87,7 @@ function reproduce(
   const file = JSON.stringify(weightFileOf(candidate.layers), null, 2);
   const studies = lastOfEachType(rounds).map(
     ({ round, gameType, seeds }) =>
-      `BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-${candidate.id}-round-${String(round)} scripts/coach/policy-lab/daily-driver.sh study`
+      `BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-${candidate.id}-round-${String(round)} BB7_STUDY_FLAGS="${CONFIRMATION}" scripts/coach/policy-lab/daily-driver.sh study`
   );
   return [
     "On `main` before this change. Each study repeats the last kept round of its game type, which played these weights:",
