@@ -19,6 +19,7 @@ import {
   handOverScore,
 } from "./evaluate";
 import {
+  type CreatePlannerCoachArgs,
   type PlannerCoach,
   type RetainedPlan,
   availableActions,
@@ -37,7 +38,7 @@ import {
 } from "./playoutMemo";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
-import { DEFAULT_WEIGHTS, type Weights } from "./weights";
+import type { Weights } from "./weights";
 
 export interface SearchBudget {
   samples: number;
@@ -94,7 +95,12 @@ export function shortlist(
   return out;
 }
 
-async function replay(root: GameFork): Promise<HeadlessGame> {
+export type Tuning = Pick<
+  CreatePlannerCoachArgs,
+  "weights" | "rosters" | "gameTypes"
+>;
+
+export async function replay(root: GameFork): Promise<HeadlessGame> {
   const game = new HeadlessGame({
     matchSave: root.save,
     lazySnapshots: true,
@@ -110,7 +116,7 @@ interface ScorePlayoutArgs {
   index: number;
   opening?: HeadlessCommand | undefined;
   seed: number;
-  w?: Weights | undefined;
+  tuning?: Tuning | undefined;
   openingPlan?: Activation | undefined;
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
@@ -148,7 +154,7 @@ export async function scorePlayout({
   index,
   opening,
   seed,
-  w = DEFAULT_WEIGHTS,
+  tuning,
   openingPlan,
   evaluation,
   memo,
@@ -164,7 +170,7 @@ export async function scorePlayout({
   const command = opening ?? (await openingAt(game, index));
   if (command) await game.execute(command);
 
-  const policy = createPlannerCoach({ weights: w });
+  const policy = createPlannerCoach(tuning);
   if (openingPlan) policy.remember(game, openingPlan);
 
   const rng = createCoachRng(sampleSeed(seed, index));
@@ -185,7 +191,7 @@ export async function scorePlayout({
   return scored ?? evaluate(readBoard(game, us), evaluation);
 }
 
-interface PlayoutStep {
+export interface PlayoutStep {
   policy: PlannerCoach;
   rng: CoachRng;
   memo: PlayoutMemo | undefined;
@@ -282,7 +288,7 @@ async function stepHere(
   return { step, certain };
 }
 
-async function playStep(
+export async function playStep(
   game: HeadlessGame,
   playout: PlayoutStep
 ): Promise<boolean> {
@@ -397,7 +403,7 @@ export interface PlayoutRound {
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
 
 function playoutsHere(
-  w: Weights,
+  tuning: Tuning,
   evaluation: EvaluationWeights | undefined,
   cut: Cut | undefined
 ): Playouts {
@@ -417,7 +423,7 @@ function playoutsHere(
             index: index,
             opening: openings?.[k],
             seed: seed,
-            w: w,
+            tuning,
             openingPlan: plans?.[k],
             evaluation,
             memo,
@@ -433,8 +439,7 @@ function playoutsHere(
   };
 }
 
-interface SearchCoachOptions {
-  weights?: Weights;
+interface SearchCoachOptions extends Tuning {
   name?: string;
   budget: SearchBudget;
   playouts?: Playouts;
@@ -649,7 +654,7 @@ async function searchUntil<T extends SearchOption>(
 
 interface SearchPolicy {
   policy: ReturnType<typeof createPlannerCoach>;
-  weights: Weights;
+  tuning: Tuning;
   environment: SearchEnvironment;
 }
 
@@ -671,10 +676,10 @@ function declareOptions(
 
 async function declareSearch(
   context: CoachContext,
-  { policy, weights, environment }: SearchPolicy
+  { policy, tuning, environment }: SearchPolicy
 ): Promise<CoachChoice> {
   const { game, point } = context;
-  const w = plannerWeights(context, { weights });
+  const w = plannerWeights(context, tuning);
   const size = environment.budget.options;
   const [first, ...rest] = declareOptions(context, w, size);
   if (!first || rest.length === 0) return policy.choose(context);
@@ -717,18 +722,29 @@ async function answerSearch(
   return best.index === planned.index ? planned : { index: best.index };
 }
 
-export function createSearchCoach(options: SearchCoachOptions): Coach {
-  const weights = options.weights ?? DEFAULT_WEIGHTS;
+interface SearchCoach extends Coach {
+  readonly memory: PlannerCoach["memory"];
+}
+
+const tuningOf = ({ weights, rosters, gameTypes }: Tuning): Tuning => ({
+  ...(weights && { weights }),
+  ...(rosters && { rosters }),
+  ...(gameTypes && { gameTypes }),
+});
+
+export function createSearchCoach(options: SearchCoachOptions): SearchCoach {
+  const tuning = tuningOf(options);
+  const policy = createPlannerCoach(tuning);
   const search = {
-    policy: createPlannerCoach({ weights }),
-    weights,
+    policy,
+    tuning,
     environment: {
       budget: options.budget,
       bank: { turn: "", savedMs: 0 },
       playouts:
         options.playouts ??
         playoutsHere(
-          weights,
+          tuning,
           options.evaluation,
           options.cut ?? hardCut(options.budget.cutAtHandOver)
         ),
@@ -736,6 +752,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
   };
   return {
     name: options.name ?? "search",
+    memory: policy.memory,
     carryPlan(from) {
       const plan = structuredClone(plainPlan(search.policy.memory.get(from)));
       return (to) => {
