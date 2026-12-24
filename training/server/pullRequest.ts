@@ -1,12 +1,19 @@
 import { GAME_TYPE_LABELS } from "../../src/game/variants/gameTypes";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
-import type { Candidate, LabResult, RoundView } from "../boundary/schemas";
+import type {
+  Candidate,
+  LabResult,
+  Layers,
+  RoundView,
+} from "../boundary/schemas";
 import { weightFileOf } from "./candidates";
+
+type KeptRound = RoundView & { baseline: Layers | null };
 
 interface Request {
   candidate: Candidate;
   loop: string;
-  rounds: readonly RoundView[];
+  rounds: readonly KeptRound[];
 }
 
 const share = (value: number) =>
@@ -43,8 +50,8 @@ const pooledOf = ({ pooled, plain }: LabResult) =>
     ? `pooled change net of luck ${share(pooled.value)} (${span(pooled)}), plain ${share(plain.value)} (${span(plain)})`
     : `pooled change ${share(pooled.value)} (${span(pooled)})`;
 
-function confirmation(round: RoundView): string[] {
-  const { scorecard, seeds, replications } = round;
+function confirmation(round: KeptRound): string[] {
+  const { scorecard, seeds, replications, baseline } = round;
   if (!scorecard) return [];
   const replicated = replications.flatMap(({ bucket, result }) => {
     const row = result?.buckets.find((b) => b.id === bucket);
@@ -52,13 +59,14 @@ function confirmation(round: RoundView): string[] {
       ? `- Replication of ${row.label}: ${share(row.change.value)} (${span(row.change)}).`
       : [];
   });
+  const opponent = baseline ? "weights the round started from" : "shipped weights";
   return [
-    `- Confirmation: ${pooledOf(scorecard)} in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
+    `- Confirmation against the ${opponent}: ${pooledOf(scorecard)} in points share over ${count(scorecard.games)} games, study seeds from ${String(seeds.confirmation)}. ${flags(scorecard)}`,
     ...replicated,
   ];
 }
 
-function evidence(round: RoundView): string[] {
+function evidence(round: KeptRound): string[] {
   const { gradient, gameType, seeds } = round;
   const measured = gradient
     ? [
@@ -74,25 +82,40 @@ function evidence(round: RoundView): string[] {
   ];
 }
 
-const lastOfEachType = (rounds: readonly RoundView[]) =>
+const lastOfEachType = (rounds: readonly KeptRound[]) =>
   rounds.filter((round, at) =>
     rounds.slice(at + 1).every((later) => later.gameType !== round.gameType)
   );
 
+function study(id: string, kept: KeptRound): string[] {
+  const { round, gameType, seeds, baseline } = kept;
+  const started = baseline && {
+    ...baseline,
+    gameTypes: { [gameType]: baseline.gameTypes[gameType] ?? {} },
+  };
+  const against = started
+    ? ["cat > \"$baseline\" <<'JSON'", JSON.stringify(weightFileOf(started)), "JSON"]
+    : [];
+  const opponent = started ? 'BB7_BASELINE_WEIGHTS="$baseline" ' : "";
+  return [
+    ...against,
+    `BB7_BASELINE=$(git rev-parse HEAD) ${opponent}BB7_WEIGHTS="$weights" BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-${id}-round-${String(round)} BB7_STUDY_FLAGS="${seeds.flags}" scripts/coach/policy-lab/daily-driver.sh study`,
+  ];
+}
+
 function reproduce(
   candidate: Candidate,
-  rounds: readonly RoundView[]
+  rounds: readonly KeptRound[]
 ): string[] {
   const file = JSON.stringify(weightFileOf(candidate.layers), null, 2);
-  const studies = lastOfEachType(rounds).map(
-    ({ round, gameType, seeds }) =>
-      `BB7_BASELINE=$(git rev-parse HEAD) BB7_WEIGHTS="$weights" BB7_GAME_TYPE=${gameType} BB7_CONFIRMATION_SEED_BASE=${String(seeds.confirmation)} BB7_LAB_TAG=repro-${candidate.id}-round-${String(round)} BB7_STUDY_FLAGS="${seeds.flags}" scripts/coach/policy-lab/daily-driver.sh study`
+  const studies = lastOfEachType(rounds).flatMap((kept) =>
+    study(candidate.id, kept)
   );
   return [
     "On `main` before this change. Each study repeats the last kept round of its game type, which played these weights:",
     "",
     "```sh",
-    "weights=$(mktemp)",
+    "weights=$(mktemp) baseline=$(mktemp)",
     "cat > \"$weights\" <<'JSON'",
     file,
     "JSON",

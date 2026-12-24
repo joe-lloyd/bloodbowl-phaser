@@ -200,7 +200,9 @@ A round has three steps, each a job like a run's:
    typical direction gains. So those steps went too far, and their 56
    confirmations gained 0.1 points on average.
 2. **Confirm it.** A fresh `study` of that game type plays the step against
-   the current weights on Daily Driver. The step passes when the pooled
+   the weights the round started from on Daily Driver, so a step that gives
+   back an earlier round's gain fails. Until 24 December 2026 it played the
+   shipped weights instead. The step passes when the pooled
    change is not below zero and no team-feature bucket stays wholly below
    zero. A flagged bucket gets one study of its rosters on fresh seeds, and
    its flag stands only if the bucket is wholly below zero there too.
@@ -245,7 +247,8 @@ step it measured, the weights it moved, the confirmation scorecard, any
 replications and the coverage guard. Each kept candidate has a button that
 writes its pull request text, which `get_pull_request_text` also returns:
 the weight changes, the evidence from every round that kept them and the
-commands that reproduce each confirmation.
+commands that reproduce each confirmation. A round's gain is over the weights
+that round started from, so the rounds of one game type add up.
 
 Why these sizes: the 24 November study found that half a step on the log
 scale in any one weight moves the points share by under a point. Pushing all

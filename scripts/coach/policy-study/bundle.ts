@@ -13,6 +13,7 @@ const WORKER_FLAGS = [
 const FROZEN_MODULES = [
   "src/simulation/commands/shared.ts",
   "src/simulation/ai/search.ts",
+  "src/simulation/ai/planner.ts",
   "src/game/variants/activeMatch.ts",
   ...FROZEN_TEAM_MODULES,
 ] as const;

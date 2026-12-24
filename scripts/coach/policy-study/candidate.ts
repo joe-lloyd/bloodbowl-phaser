@@ -19,7 +19,7 @@ import type { Coach } from "../../../src/simulation/coach";
 const KINDS = ["planner", "standard", "hard"] as const;
 type CandidateKind = (typeof KINDS)[number];
 
-interface CandidateWeights {
+export interface CandidateWeights {
   weights: Weights;
   rosters: RosterWeights;
   gameTypes: GameTypeWeights;
@@ -102,14 +102,27 @@ const frozenTree = z.object({
     .custom<(options: { budget: SearchBudget }) => Coach>(isFunction)
     .optional(),
   BUDGETS: z.object({ hard: hardBudget }).optional(),
+  createPlannerCoach: z
+    .custom<(options: CandidateWeights) => Coach>(isFunction)
+    .optional(),
 });
+
+interface FrozenPolicy {
+  opponent: string;
+  hardSamples: number | null;
+  weights: CandidateWeights | null;
+}
 
 export function frozenOpponent(
   tree: unknown,
-  opponent: string,
-  hardSamples: number | null
+  { opponent, hardSamples, weights }: FrozenPolicy
 ): Coach {
   const frozen = frozenTree.parse(tree);
+  if (weights) {
+    if (!frozen.createPlannerCoach)
+      throw new Error("The frozen tree cannot build a planner at other weights");
+    return frozen.createPlannerCoach(weights);
+  }
   if (opponent !== "hard" || hardSamples === null)
     return frozen.makeCoach(opponent, []);
   if (!frozen.createSearchCoach || !frozen.BUDGETS)

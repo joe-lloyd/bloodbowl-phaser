@@ -24,6 +24,7 @@ import type { StudyGame } from "../catalogue-study/model";
 import { replayStudyTrace } from "../catalogue-study/replay";
 import { fnv1a } from "../../../src/headless/checksum";
 import {
+  type CandidateWeights,
   candidateFor,
   frozenOpponent,
   cutsBySide,
@@ -177,21 +178,24 @@ const candidateHardSamples = readHardSamples(flag("candidate-hard-samples", ""),
 if (candidateHardSamples !== null && candidateKind !== "hard")
   throw new Error("--candidate-hard-samples needs a Hard candidate");
 
-const weightsFile = flag("weights", "");
-const weightsText = weightsFile
-  ? readFileSync(path.resolve(weightsFile), "utf8")
-  : "";
+function weightsNamed(name: string): CandidateWeights | null {
+  const file = flag(name, "");
+  if (!file) return null;
+  const text = readFileSync(path.resolve(file), "utf8");
+  return parseWeightFile(JSON.parse(text));
+}
 const {
   weights: candidateWeights,
   rosters: candidateRosters,
   gameTypes: candidateGameTypes,
-} = weightsFile
-  ? parseWeightFile(JSON.parse(weightsText))
-  : {
-      weights: DEFAULT_WEIGHTS,
-      rosters: ROSTER_WEIGHTS,
-      gameTypes: GAME_TYPE_WEIGHTS,
-    };
+} = weightsNamed("weights") ?? {
+  weights: DEFAULT_WEIGHTS,
+  rosters: ROSTER_WEIGHTS,
+  gameTypes: GAME_TYPE_WEIGHTS,
+};
+const baselineWeights = weightsNamed("baseline-weights");
+if (baselineWeights && opponent !== "planner")
+  throw new Error("--baseline-weights needs the planner as the opponent");
 const candidateCoach = () =>
   candidateFor(
     candidateKind,
@@ -323,6 +327,7 @@ const RUN_KEYS = [
   "candidateWeights",
   "candidateRosters",
   "candidateGameTypes",
+  "baselineWeights",
   "hardSamples",
   "handOverCut",
   "candidateHardSamples",
@@ -366,6 +371,7 @@ async function frozenTree(url: (file: string) => string): Promise<unknown> {
   return {
     ...(await import(url("src/simulation/commands/shared.ts"))),
     ...(await import(url("src/simulation/ai/search.ts"))),
+    ...(await import(url("src/simulation/ai/planner.ts"))),
   };
 }
 
@@ -378,7 +384,11 @@ async function replayedHash({ id, counters }: StudyGame): Promise<string> {
 
 if (args.includes("--worker")) {
   const legacy: Coach = {
-    ...frozenOpponent(await frozenTree(frozenUrl), opponent, hardSamples),
+    ...frozenOpponent(await frozenTree(frozenUrl), {
+      opponent,
+      hardSamples,
+      weights: baselineWeights,
+    }),
     name: "planner-frozen",
   };
   const frozenFormat = await frozenFormats();
@@ -546,6 +556,7 @@ if (args.includes("--worker")) {
     candidateWeights,
     candidateRosters,
     candidateGameTypes,
+    ...(baselineWeights && { baselineWeights }),
     hardSamples,
     handOverCut: cutsBySide(await frozenTree(frozenAt(frozenBundle)), {
       candidate: candidateKind,

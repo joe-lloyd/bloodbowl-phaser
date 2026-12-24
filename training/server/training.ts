@@ -24,7 +24,14 @@ import { currentLayers } from "../catalogue/layers";
 import { type Flagged, judgeStep } from "./acceptance";
 import { type CandidateStore, weightFileOf } from "./candidates";
 import { guardRows } from "./coverageGuard";
-import { type Job, type JobContext, pairsJob, STOP, studyJob } from "./jobs";
+import {
+  BASELINE,
+  type Job,
+  type JobContext,
+  pairsJob,
+  STOP,
+  studyJob,
+} from "./jobs";
 import { readLabResult } from "./labResult";
 import { bestStep, type Evidence } from "./landscape";
 import { pullRequestText } from "./pullRequest";
@@ -85,7 +92,7 @@ interface Plan {
   kind: JobRecord["kind"];
   bucket: string | null;
   seed: number;
-  weights: Layers | null;
+  weights: { candidate: Layers; baseline: Layers } | null;
   build: (context: JobContext) => Job;
 }
 
@@ -174,18 +181,19 @@ function launchJob(ctx: Ctx, { loop, round }: At, plan: Plan) {
   const folder = path.join(round.dir, name);
   const id = `${loop.id}-r${String(round.record.round)}-${name}`;
   mkdirSync(folder, { recursive: true });
-  if (plan.weights)
-    writeRecord(
-      path.join(folder, "candidate.json"),
-      weightFileOf(plan.weights)
-    );
+  if (plan.weights) {
+    const { candidate, baseline } = plan.weights;
+    writeRecord(path.join(folder, "candidate.json"), weightFileOf(candidate));
+    writeRecord(path.join(folder, BASELINE), weightFileOf(baseline));
+  }
   const job = plan.build({ id, folder, seed: plan.seed, fleet: ctx.fleet });
   const pid = ctx.processes.launch(folder, job);
   const { kind, seed } = plan;
   const startedAt = ctx.now().toISOString();
   const flags = job.env["BB7_STUDY_FLAGS"] ?? "";
-  const record = { id, kind, bucket: plan.bucket, seed, flags, pid, startedAt };
-  writeRecord(path.join(folder, "job.json"), record);
+  const baseline = plan.weights?.baseline ?? null;
+  const record = { id, kind, bucket: plan.bucket, seed, flags, baseline };
+  writeRecord(path.join(folder, "job.json"), { ...record, pid, startedAt });
 }
 
 function stopRemote(ctx: Ctx, loop: LoopRecord, job: JobFolder): void {
@@ -233,12 +241,12 @@ interface LabStep {
 async function launchLab(ctx: Ctx, at: At, { replicate, layers }: LabStep) {
   if (!(await mayLaunch(ctx, at.loop))) return false;
   const rosters = replicate?.rosters ?? [];
-  const { gameType } = at.round.record;
+  const { gameType, center } = at.round.record;
   launchJob(ctx, at, {
     kind: replicate === null ? "confirm" : "replicate",
     bucket: replicate?.id ?? null,
     seed: labSeed(ctx),
-    weights: layers,
+    weights: { candidate: layers, baseline: center },
     build: (context) => studyJob(gameType, rosters, context),
   });
   return false;
@@ -259,19 +267,24 @@ function measuredBy(
   };
 }
 
+const confirmOf = (round: Round) =>
+  jobsOf(round).find((job) => job.record.kind === "confirm");
+
 const shippedIn = ({ request, start }: LoopRecord) =>
   request.from === null ? start : currentLayers();
 
 function learntFrom(round: Round, shipped: Layers): Evidence[] {
   const proposal = proposalOf(round);
   if (!proposal) return [];
-  const confirm = jobsOf(round).find((job) => job.record.kind === "confirm");
-  const studied = confirm && cachedResult(confirm)?.pooled;
+  const confirm = confirmOf(round);
   const measured = measuredBy(round, proposal.gradient);
-  if (!studied || !proposal.layers) return [measured];
-  const { value: gain, low, high } = studied;
+  if (!confirm || !proposal.layers) return [measured];
+  const studied = cachedResult(confirm);
+  if (!studied) return [measured];
+  const { value: gain, low, high } = studied.pooled;
   const error = (high - low) / (2 * 1.96);
-  return [measured, { from: shipped, to: proposal.layers, gain, error }];
+  const from = confirm.record.baseline ?? shipped;
+  return [measured, { from, to: proposal.layers, gain, error }];
 }
 
 function remembered(ctx: Ctx, gameType: GameType): Evidence[] {
@@ -679,7 +692,10 @@ function pullRequest(ctx: Ctx, id: string) {
     const kept = rounds
       .slice(0, at + 1)
       .filter((round) => outcomeOf(round)?.verdict === "accepted")
-      .map((round) => roundView(ctx, round, true));
+      .map((round) => ({
+        ...roundView(ctx, round, true),
+        baseline: confirmOf(round)?.record.baseline ?? null,
+      }));
     return pullRequestText({ candidate, loop: loop.id, rounds: kept });
   }
   throw new Error(`The training loop did not keep ${id}`);
