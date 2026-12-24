@@ -11,7 +11,7 @@ import { RosterName } from "../../src/types/Team";
 const FACES = [1, 2, 3, 4, 5, 6].map((roll) => BlockResolutionService.mapRollToResult(roll));
 const PAIRS_OF_DICE = FACES.flatMap((a) => FACES.map((b) => [a, b]));
 
-function everyBlockOf(isAttackerChoice: boolean): Roll[] {
+function everyBlockOf(isAttackerChoice: boolean, hates: boolean): Roll[] {
   const game = createSimGame(1, [RosterName.HUMAN, RosterName.WOOD_ELF], 0);
   const [attackers, defenders] = game.ctx.teams;
   const rolls: Roll[] = [];
@@ -25,6 +25,7 @@ function everyBlockOf(isAttackerChoice: boolean): Roll[] {
         const value = results.map(({ type }) => type);
         const thrown = { rollType: "Block Roll", diceType: "2D Block", total: 2, description: "", teamId: attackers.id };
         eventBus.emit(GameEventNames.DiceRoll, { ...thrown, value });
+        if (hates && value.includes("skull")) eventBus.emit(GameEventNames.DiceRoll, { ...thrown, value: ["pow"] });
         eventBus.emit(GameEventNames.BlockDiceRolled, { attackerId, defenderId, numDice: 2, isAttackerChoice, results });
       }
   return rolls;
@@ -44,8 +45,11 @@ const scene: Scene = {
 };
 
 describe("what a roll is worth", () => {
-  it("gives every block the chance its dice really have, for either coach's choice", () => {
-    const rolls = [true, false].flatMap((choice) => everyBlockOf(choice));
+  it.each([
+    ["for either coach's choice", false],
+    ["when Hatred throws a skull again", true],
+  ])("gives every block the chance its first dice really have, %s", (_, hates) => {
+    const rolls = [true, false].flatMap((choice) => everyBlockOf(choice, hates));
     expect(new Set(rolls.map(({ roll }) => roll))).toEqual(new Set(["Knockdown", "Fall"]));
     const surprise = rolls.reduce((sum, { success, chance }) => sum + Number(success) - chance, 0);
     expect(surprise).toBeCloseTo(0, 6);

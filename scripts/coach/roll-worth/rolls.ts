@@ -70,12 +70,11 @@ function picked({ faces, wanted, any }: Pick) {
     : { chance: share ** faces.length, success: hits === faces.length };
 }
 
-function blockRolls(game: HeadlessGame, data: BlockRollData): Roll[] {
+function blockRolls(game: HeadlessGame, data: BlockRollData, faces: readonly string[]): Roll[] {
   const attacker = players(game).find((p) => p.id === data.attackerId);
   const defender = players(game).find((p) => p.id === data.defenderId);
   const side = sideOfTeam(game, attacker?.teamId);
   if (!attacker || !defender || side === null) return [];
-  const faces = data.results.map(({ type }) => type);
   const { down, fall } = blockFaces(attacker, defender);
   const ours = data.isAttackerChoice;
   return [
@@ -92,7 +91,7 @@ interface Thrown {
 export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) => void): void {
   let scene = readScene(game);
   let armour: Thrown[] = [];
-  let blockThrown = 0;
+  let block: { scene: Scene; faces: string[] } | null = null;
   const add = (roll: Roll) => {
     book(scene, roll);
   };
@@ -117,14 +116,15 @@ export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) 
     const roll = rollName(data.rollType);
     if (chance !== null)
       add({ side, roll, chance, success: data.resultState === "success", player: playerOf(game, data.rollType) });
-    else if (roll === "Block Roll") blockThrown = Array.isArray(data.value) ? data.value.length : 0;
+    else if (roll === "Block Roll") block ??= { scene, faces: [data.value].flat().map(String) };
     else if (roll.startsWith("Injury")) injury({ side, data });
     else if (/Armou?r/.test(roll)) armour.push({ side, data });
   });
 
   game.ctx.eventBus.on(GameEventNames.BlockDiceRolled, (data) => {
-    if (blockThrown === data.results.length) for (const roll of blockRolls(game, data)) add(roll);
-    blockThrown = 0;
+    if (block?.faces.length === data.numDice)
+      for (const roll of blockRolls(game, data, block.faces)) book(block.scene, roll);
+    block = null;
   });
 
   game.ctx.eventBus.on(GameEventNames.ArmorRolled, ({ rollType, armor }) => {
