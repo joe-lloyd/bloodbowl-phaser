@@ -366,6 +366,27 @@ describe("the playout memo", () => {
     120_000
   );
 
+  it.each([
+    ["sevens", [RosterName.NECROMANTIC_HORROR, RosterName.GOBLIN], ["conditions", "injuries", "players", "status"]],
+    ["street-bowl", [RosterName.VAMPIRE, RosterName.KHORNE], ["conditions", "gridPosition", "injuries", "players", "status"]],
+  ] as const)(
+    "sees in a position everything a %s match changes about the teams",
+    async (gameType, [home, away], changing) => {
+      const rosters: [RosterName, RosterName] = [home, away];
+      const game = createSimGame(11, rosters, 3, "sevens-lineup", gameType);
+      const facts = () =>
+        game.ctx.teams
+          .flatMap((team) => [team, ...team.players])
+          .flatMap((part) => Object.entries(part).map(([name, value]) => [name, `${part.id} ${name} ${JSON.stringify(value)}`] as const));
+      const before = new Set(facts().map(([, fact]) => fact));
+      await runMatch({ seed: 11, rosters, coaches: [plannerCoach, plannerCoach], game, inducements: false, gameType });
+      const changed = facts().filter(([, fact]) => !before.has(fact));
+
+      expect([...new Set(changed.map(([name]) => name))].sort()).toEqual(changing);
+    },
+    120_000
+  );
+
   it("keeps each remembered plan's route as plain data, not the route search behind it", async () => {
     const rounds = await recordedRounds(await midGame("sevens", 90));
     const memo = createPlayoutMemo();

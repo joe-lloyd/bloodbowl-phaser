@@ -28,7 +28,7 @@ import {
   plannerWeights,
   travels,
 } from "./planner";
-import { type PlayoutMemo, createPlayoutMemo, positionKey } from "./playoutMemo";
+import { type PlayoutMemo, createTurnMemo, positionKey } from "./playoutMemo";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
 import type { HeadlessCommand } from "../../headless/protocol";
 import { DEFAULT_WEIGHTS, type Weights } from "./weights";
@@ -89,7 +89,11 @@ export function shortlist(
 }
 
 async function replay(root: GameFork): Promise<HeadlessGame> {
-  const game = new HeadlessGame({ matchSave: root.save, lazySnapshots: true });
+  const game = new HeadlessGame({
+    matchSave: root.save,
+    lazySnapshots: true,
+    neverYields: true,
+  });
   for (const command of root.since) await game.execute(command);
   return game;
 }
@@ -346,10 +350,9 @@ function playoutsHere(
   evaluation: EvaluationWeights | undefined,
   cut: Cut | undefined
 ): Playouts {
-  const memos = new WeakMap<GameFork, PlayoutMemo>();
+  const memoFor = createTurnMemo();
   return async ({ root, us, indices, seeds, deadlineAt, plans }) => {
-    let memo = memos.get(root);
-    if (!memo) memos.set(root, (memo = createPlayoutMemo()));
+    const memo = memoFor(root);
     const rows: number[][] = [];
     for (const seed of seeds) {
       const row: number[] = [];
