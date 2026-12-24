@@ -65,8 +65,8 @@ async function playOn(root: GameFork, us: string, action: { commands: readonly H
 interface Row { set: number; side: number; kind: string; at: number; left: number; same: boolean; a: number[][]; b: number[][]; l: number[][]; m: number[][] }
 interface Log { rows: Row[]; decisions: number[]; skipped: number; hands: { side: number; v: number; left: number }[]; cpu: { base: number; sets: number; play: number } }
 
-function shadowed(base: Tuning, sets: Tuning[], log: Log, seed: number): Coach {
-  const b = player(base); const rivals = sets.map((s) => player(s)); const memoFor = createTurnMemo();
+function shadowed(self: Tuning, rival: Tuning, changed: boolean, log: Log, seed: number): Coach {
+  const base = rival; const b = player(self); const rivals = [player(rival)]; const memoFor = createTurnMemo();
   let turn: string | null = null;
   return {
     name: "shadowed",
@@ -98,7 +98,7 @@ function shadowed(base: Tuning, sets: Tuning[], log: Log, seed: number): Coach {
         const run = async (a: typeof mine) => { const id = a.id + a.plan_id; let got = cache.get(id); if (!got) { got = []; for (const q of seeds) got.push(await playOn(root!, point.teamId, a, q, base, memo)); cache.set(id, got); } return got; };
         const x = await run(theirs), y = await run(mine); lap("play");
         const of = (rows: Horizon[][], f: (h: Horizon) => number) => Array.from({ length: TURNS }, (_, h) => rows.map((r) => f(r[h]!)));
-        log.rows.push({ set: k, side, kind, at: no, left: left(game, point.teamId), same: theirs.id === mine.id, a: of(x, (h) => h.v), b: of(y, (h) => h.v), l: of(x, (h) => h.left), m: of(y, (h) => h.left) });
+        log.rows.push({ set: k, side, kind, at: no, left: left(game, point.teamId), same: theirs.id === mine.id, ...(changed ? { a: of(y, (h) => h.v), b: of(x, (h) => h.v), l: of(y, (h) => h.left), m: of(x, (h) => h.left) } : { a: of(x, (h) => h.v), b: of(y, (h) => h.v), l: of(x, (h) => h.left), m: of(y, (h) => h.left) }) });
       }
       return picked;
     },
@@ -110,15 +110,15 @@ const labs = new Map(GAME_TYPES.map((t) => [t, undefined as ReturnType<typeof la
 await runSeeds({
   ...common, label: "explored", settings: { sets: values.sets, kind: values.kind, n: N, turns: TURNS, every: EVERY },
   play: async (seed) => {
-    const gameType = GAME_TYPES[seed % 4]!; const unit = Math.floor(seed / 4);
+    const name = names[seed % names.length]!; const slot = Math.floor(seed / names.length); const gameType = GAME_TYPES[slot % 4]!; const unit = Math.floor(slot / 4);
     const variants = labs.get(gameType) ?? labInventory(gameType); labs.set(gameType, variants); const n = variants.length;
     const job = pairLegs({ a: variants[(unit * 17) % n]!, b: variants[(unit * 17 + 5 + (unit % 11)) % n]!, pair: `u${String(unit)}`, seed: 710_000 + unit }, { smoke: false, seedBase: 0, receivingBalance: false })[unit % 4]!;
     const teamOf = (id: string) => structuredClone(variants.find((v) => v.id === id)!.team);
     const { venues } = gameTypeRules(gameType);
     const log: Log = { rows: [], decisions: [0, 0], skipped: 0, hands: [], cpu: { base: 0, sets: 0, play: 0 } };
-    const coach = shadowed(setOf("same", gameType), names.map((name) => setOf(name, gameType)), log, job.seed);
-    const played = await playStudyGame({ ...job, inducements: true, format: { gameType, venue: venues[unit % venues.length] ?? venues[0] } }, "zz", { teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])], coaches: [coach, coach], trace: false });
-    return { seed, gameType, names, score: played.score, luck: luckLead(played.luck, 0), clean: played.completed && played.findings.length === 0, findings: played.findings.map((f) => f.key), ...log };
+    const A = setOf(name, gameType), B = setOf("same", gameType); const plus = shadowed(A, B, true, log, job.seed), minus = shadowed(B, A, false, log, job.seed);
+    const played = await playStudyGame({ ...job, inducements: true, format: { gameType, venue: venues[unit % venues.length] ?? venues[0] } }, "zz", { teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])], coaches: job.candidateSide === 0 ? [plus, minus] : [minus, plus], trace: false });
+    return { seed, gameType, name, unit, plus: job.candidateSide, score: played.score, luck: luckLead(played.luck, 0), clean: played.completed && played.findings.length === 0, findings: played.findings.map((f) => f.key), ...log };
   },
   merge: (files) => `[${files.map((f) => readFileSync(f, "utf8")).join(",\n")}]`,
 });
