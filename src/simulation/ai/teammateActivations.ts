@@ -433,6 +433,19 @@ interface Descent {
 
 const PUSHED_OFF_THE_WALL = 1 / 6;
 
+type Spread = ReadonlyMap<number, number>;
+type LandingPlace = Readonly<Pick<Descent, "at" | "free">> & { share: number };
+
+const placesBySpread = new WeakMap<Spread, readonly LandingPlace[]>();
+
+function placesOf(spread: Spread): readonly LandingPlace[] {
+  const known = placesBySpread.get(spread);
+  if (known) return known;
+  const places = [...spread].map(([cell, share]) => ({ ...landingOf(cell), share }));
+  placesBySpread.set(spread, places);
+  return places;
+}
+
 function landingOf(cell: number): Pick<Descent, "at" | "free"> {
   if (cell === CROWD) return { at: "crowd", free: 1 };
   if (cell <= WALL) return { at: cellAt(WALL - cell), free: PUSHED_OFF_THE_WALL };
@@ -451,7 +464,7 @@ interface ComingDownArgs {
 function spreadOf(
   { aim, swoop, bullseye }: ComingDownArgs,
   superb: boolean
-): ReadonlyMap<number, number> {
+): Spread {
   if (swoop) return swoopFrom(aim, swoop);
   return superb && bullseye ? bullseyeScatterFrom(aim) : scatterFrom(aim);
 }
@@ -463,15 +476,17 @@ export const cellAt = (cell: number) => ({
 
 function comingDown(args: ComingDownArgs): Descent[] {
   const { from, odds } = args;
-  const out = fumbledLandings(from, odds);
+  const out = odds.fumble > 0 ? fumbledLandings(from, odds) : [];
   for (const [superb, p] of [
     [true, odds.superb],
     [false, odds.subpar],
   ] as const) {
-    for (const [cell, q] of spreadOf(args, superb))
-      out.push({ ...landingOf(cell), p: p * q, superb });
+    if (p <= 0) continue;
+    const places = placesOf(spreadOf(args, superb));
+    for (const { at, free, share } of places)
+      out.push({ at, free, p: p * share, superb });
   }
-  return out.filter((d) => d.p > 0);
+  return out;
 }
 
 const descentsFor = ({ thrower, aim, swoop }: Launch, odds: ThrowOdds): Descent[] =>
