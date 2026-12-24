@@ -1,3 +1,4 @@
+import { availableWithout } from "./available";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -82,8 +83,7 @@ const launchWorth = (handover: Handover): Launch =>
 function launchWorthOf({ c, carrier, mate, at }: Handover): Launch {
   const moved = projectBoard(c.board, [{ player: carrier, at }]);
   const after = holding(moved, mate, mate.gridPosition);
-  const available = new Map(c.available);
-  available.delete(carrier.id);
+  const available = availableWithout(c.available, carrier.id);
   const fresh = context({ board: after, w: c.w, available, skillPlans: true });
   const thrown = after.ours.find((p) => p.id === mate.id) ?? mate;
   let best: Launch = { value: 0, thrower: null };

@@ -1,3 +1,4 @@
+import { availableWithout } from "./available";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -121,16 +122,14 @@ type OwnPlan = (mate: Player) => number;
 
 function handedValue(c: Context, carrier: Player, mate: Player): number {
   if (!mayHandOff(c, carrier)) return -Infinity;
-  const available = new Map(c.available);
-  available.delete(carrier.id);
+  const available = availableWithout(c.available, carrier.id);
   const after = context({ board: droppedAt(c.board, carrier, mate.gridPosition), w: c.w, available });
   const held = holdingValue(c, carrier, { after, mate, at: mate.gridPosition, used: 0 });
   return transfer(c, catchChance(c, carrier, mate), held);
 }
 
 function pickups(c: Context, carrier: Player, at: Square): Holding[] {
-  const available = new Map(c.available);
-  available.delete(carrier.id);
+  const available = availableWithout(c.available, carrier.id);
   const after = context({ board: droppedAt(c.board, carrier, at), w: c.w, available });
   return c.board.ours.flatMap((mate) => {
     if (mate.id === carrier.id || !standing(mate) || !canCarry(mate)) return [];

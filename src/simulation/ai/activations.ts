@@ -1,3 +1,4 @@
+import { type Available, availableWith } from "./available";
 import { type FieldPlayer as Player } from "./board";
 
 import { withPinMoves } from "./chompPin";
@@ -143,7 +144,7 @@ export interface Activation {
   rolls: RollTarget[];
 }
 
-export type Available = ReadonlyMap<string, ReadonlySet<ActionType>>;
+export type { Available } from "./available";
 
 const plainRoute = ({ to, path, squares, rolls, chance }: Route): Route => ({
   to,
@@ -492,10 +493,7 @@ const continuationContext = ({
   context({
     board: board,
     w: w,
-    available: new Map([
-      ...available,
-      [player.id, new Set<ActionType>([action])],
-    ]),
+    available: availableWith(available, player.id, new Set([action])),
     skillPlans: skillPlans,
   });
 

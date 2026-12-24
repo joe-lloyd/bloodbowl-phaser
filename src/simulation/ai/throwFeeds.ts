@@ -1,3 +1,4 @@
+import { availableWithout } from "./available";
 import {
   type FieldPlayer as Player,
   carrierOf,
@@ -61,8 +62,7 @@ function feedFor(c: Context, thrower: Player, mate: Player): Activation | null {
     at: route.to,
     carrying: carrierOf(c.board)?.id === mate.id,
   });
-  const available = new Map(c.available);
-  available.delete(mate.id);
+  const available = availableWithout(c.available, mate.id);
   const fed = context({ board: after, w: c.w, available, skillPlans: true });
   const plan = bestLaunch({
     c: fed,

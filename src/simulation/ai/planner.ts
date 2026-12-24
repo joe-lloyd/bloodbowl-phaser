@@ -11,6 +11,7 @@ import { type ActionType } from "../../types/events";
 
 import { rollLabel } from "../../game/rules/rollTargets";
 import { type Candidate } from "../candidates";
+import { type ListedActions, availableLater } from "./available";
 import { routeAhead, withOpenPath } from "./routeAhead";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { heuristicCoach } from "../coaches/heuristic";
@@ -110,7 +111,7 @@ export function noteFor(a: Activation): string {
   return rolls.length > 0 ? `${what} (${rolls.join(", ")})` : what;
 }
 
-export function availableActions(candidates: readonly Candidate[]): Available {
+export function availableActions(candidates: readonly Candidate[]): ListedActions {
   const out = new Map<string, Set<ActionType>>();
   for (const c of candidates) {
     const command = c.commands[0];
@@ -742,7 +743,7 @@ function activeChoice({
         player: actor,
         action: action,
         blitzBlockUsed: board.gs.hasUsedBlitzBlock(actor.id),
-        available: othersAvailable(game, actor),
+        available: availableLater(() => othersAvailable(game, actor)),
         skillPlans: skillPlans,
         turnLeft: null,
       },

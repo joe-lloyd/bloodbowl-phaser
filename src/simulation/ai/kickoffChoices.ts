@@ -8,7 +8,8 @@ import type { PendingDecision } from "../../headless/protocol";
 import type { ActionType } from "../../types/events";
 import type { Candidate } from "../candidates";
 import type { CoachChoice } from "../coach";
-import type { Activation, Available } from "./activations";
+import type { Activation } from "./activations";
+import type { ListedActions } from "./available";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -114,7 +115,7 @@ function wantedPicks({ game, teamId, w, pending }: PickArgs): Pick[] {
   const actions = new Set<ActionType>(
     play?.kind === "actions" ? play.actions : []
   );
-  const available: Available = new Map(able.map((p) => [p.id, actions]));
+  const available: ListedActions = new Map(able.map((p) => [p.id, actions]));
   const ground = kickoffGround({
     game,
     teamId,
@@ -176,7 +177,7 @@ interface TurnArgs {
   w: Weights;
   turn: KickoffTurn;
   candidates: readonly Candidate[];
-  available: Available;
+  available: ListedActions;
 }
 
 function nextStep(args: TurnArgs): KickoffMove {
