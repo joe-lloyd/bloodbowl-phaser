@@ -1,4 +1,6 @@
+import type { Player } from "../../../types/Player";
 import type { Team } from "../../../types/Team";
+import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { useEffect, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
@@ -22,8 +24,13 @@ function playOrder(rotation: Rotation, activeTeamId: string | null): string[] {
   return [activeTeamId, ...after.slice(0, -1).map(({ id }) => id)];
 }
 
+function guest({ rosterName }: Team, { artRoster, artPosition, positionName }: Player) {
+  if (artPosition) return getRosterByRosterName(rosterName).playerTemplates.every(p => p.positionName !== positionName);
+  return artRoster !== undefined && artRoster !== rosterName;
+}
+
 function rosterLabel(team: Team) {
-  return team.players.some(p => p.artRoster && p.artRoster !== team.rosterName) ? "Mixed" : team.rosterName;
+  return team.players.some(p => guest(team, p)) ? "Mixed" : team.rosterName;
 }
 
 function readScoreView(): ScoreView | null {

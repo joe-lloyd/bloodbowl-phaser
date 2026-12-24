@@ -52,7 +52,7 @@ describe("The Eighth Shirt", () => {
     placeBall(state, 0, fixtureValue(bell.gridPosition));
     run.results.push(finish(drive, state));
     const sewer = prepareDrive(run, 0);
-    expect(sewer.teams[0].players.map(p => p.artRoster)).toEqual(["Orc", "Elven Union", "Dark Elf", "Career", "Skaven"]);
+    expect(sewer.teams[0].players.map(p => p.artRoster)).toEqual(["Career", "Elven Union", "Dark Elf", "Career", "Skaven"]);
     expect(sewer.teams[0].rerolls).toBe(1);
     expect(carrierMayPass(sewer.opening.state)).toBe(false);
   });
@@ -214,11 +214,6 @@ it("keeps a male orc’s choice off Ash and temporary replacements", () => {
   expect(prepareDrive(hero, 1).teams[0].players[0]?.appearance?.["body"]).toBe("f");
   hero.results[4] = { ...blank, hurt: [1] };
   expect(prepareDrive(hero, 0).teams[0].players[0]?.appearance).toBeUndefined();
-});
-
-it("uses the female orc lineman for the Orc origin", () => {
-  const player = fixtureValue(prepareDrive(start(0), 0).teams[0].players[0]);
-  expect(player).toMatchObject({ playerName: "Renn", artRoster: RosterName.ORC, appearance: { body: "f" } });
 });
 
 it("has Kit call once when the marker is gone and react to the catch", () => {

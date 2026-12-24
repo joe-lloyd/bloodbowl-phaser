@@ -38,6 +38,8 @@ import zoatJuven from "./zoatJuvenGrip.json";
 
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
+export const careerModels: readonly string[] = Object.keys(career);
+
 const GRIPS: Readonly<Record<string, Sockets>> = {
   ...bhagar,
   ...career,

@@ -1,7 +1,7 @@
 import type { Career } from "../../boundary/career";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { archetypes } from "./archetypes";
-import { castArt } from "./castArt";
+import { castArt, heroOwnArt } from "./castArt";
 import { fixtureFor } from "./tour";
 import { matchShirts, weekOf, type Stop } from "./week";
 import { heroLook } from "./hero";
@@ -43,10 +43,8 @@ function sign(team: Team, pick: Signing, number: number) {
 }
 
 function triallist(run: Career): Signing {
-  return [run.name, archetypes[run.origin].roster, undefined, {
-    appearance: { body: heroLook(run).body },
-    ...(run.origin === "Chaos cultist" && { artPosition: "Chaos Chosen" }),
-  }];
+  const { body } = heroLook(run);
+  return [run.name, archetypes[run.origin].roster, undefined, { appearance: { body }, ...heroOwnArt(run.origin, body) }];
 }
 
 const brass: Signing = ["Brass", R.HUMAN];

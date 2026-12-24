@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Career, Result } from "../../src/boundary/career";
+import { origins, type Career, type Result } from "../../src/boundary/career";
 import { playerSchema } from "../../src/boundary/schemas/Player";
 import { ballGrip } from "../../src/game/elements/ballGrip";
 import { groundShift } from "../../src/game/presentation/groundContact";
@@ -8,7 +8,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import type { Player } from "../../src/types/Player";
 import { RosterName } from "../../src/types/Team";
 import { clubTeam } from "../../src/ui/career/act2/teams";
-import { prepareDrive } from "../../src/ui/career/drives";
+import { prepareDrive, prepareOuting } from "../../src/ui/career/drives";
 import { clubPlayer } from "../utils/clubPlayer";
 
 const blank: Result = { side: "draw", number: 0, choice: 0, scorer: "", turns: 2, dead: [], hurt: [] };
@@ -28,7 +28,35 @@ it("draws Ash and Nell as themselves in Act I", () => {
 });
 
 it.each([
-  ["a coach who is also called Ash", side({ ...played(0), name: "Ash" }, 0)[0], ["Ash", "orc_lineman"]],
+  ["Human", "Male", "career_human_m"], ["Human", "Female", "career_human_f"],
+  ["Orc", "Male", "career_orc_m"], ["Orc", "Female", "career_orc_f"],
+  ["Elf", "Male", "career_elf_m"], ["Elf", "Female", "career_elf_f"],
+  ["Chaos cultist", "Male", "career_cultist_m"], ["Chaos cultist", "Female", "career_cultist_f"],
+  ["Necromancer", "Male", "career_necromancer_m"], ["Necromancer", "Female", "career_necromancer_f"],
+  ["Skaven", "Male", "career_skaven_m"], ["Skaven", "Female", "career_skaven_f"],
+  ["Goblin", "Male", "career_goblin_m"], ["Goblin", "Female", "career_goblin_f"],
+  ["Wood Elf", "Male", "career_woodelf_m"], ["Wood Elf", "Female", "career_woodelf_f"],
+] as const)("draws the %s %s coach as their own hero, with a hand for the throw and a landing on the square", (origin, gender, hero) => {
+  expect(side({ ...played(0), origin, gender }, 0)[0]).toEqual(["Renn", hero]);
+  const body = hero.slice(-1);
+  expect(ballGrip(hero, "pass/se/8", body)).toHaveProperty("x");
+  const { x, y } = groundShift(hero + "/" + body, "fall/se/15");
+  expect(Math.hypot(x, y)).toBeGreaterThan(3);
+});
+
+it("draws a coach saved without a gender with the body of their old portrait", () => {
+  expect(origins.map(origin => side({ ...played(0), origin }, 0)[0]?.[1])).toEqual([
+    "career_human_m", "career_orc_f", "career_elf_m", "career_cultist_f",
+    "career_necromancer_m", "career_skaven_m", "career_goblin_m", "career_woodelf_f",
+  ]);
+});
+
+it("tells an Orc woman coach called Ash from Ash", () => {
+  const run: Career = { ...played(1), name: "Ash", gender: "Female", week: { days: [] } };
+  expect(drawn(prepareOuting(run, "Pip", 0).teams[0].players.slice(0, 2))).toEqual([["Ash", "career_orc_f"], ["Ash", "career_ash"]]);
+});
+
+it.each([
   ["the stand-in for a hurt Ash", side(played(6, { choice: 1, hurt: [1] }), 0)[0], ["Stand-in 1", "human_lineman"]],
   ["Big Walter", side(played(3), 1)[0], ["Big Walter", "ogre_blocker"]],
   ["an opposing Orc", side(played(3), 1)[1], ["Bolt", "orc_lineman"]],
