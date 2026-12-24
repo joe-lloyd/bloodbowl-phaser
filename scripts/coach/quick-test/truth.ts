@@ -30,7 +30,7 @@ await runSeeds({
     const played = await playStudyGame({ ...job, inducements: true, format: { gameType, venue: venues[unit % venues.length] ?? venues[0] } }, "zz", { teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])], coaches: job.candidateSide === 0 ? [plus, minus] : [minus, plus], trace: false });
     const d = process.cpuUsage(t); const [own, other] = job.candidateSide === 0 ? played.score : [played.score[1], played.score[0]];
     const points = own > other ? 1 : Number(own === other) / 2;
-    return { name, gameType, unit, leg: game % 4, points, net: points - luckLead(played.luck, job.candidateSide), lead: own - other, clean: played.completed && played.findings.length === 0, cpu: (d.user + d.system) / 1e6 };
+    return { name, gameType, unit, leg: game % 4, points, net: points - luckLead(played.luck, job.candidateSide), lead: own - other, rss: Math.round(process.resourceUsage().maxRSS / 1024), clean: played.completed && played.findings.length === 0, cpu: (d.user + d.system) / 1e6 };
   },
   merge: (files) => `[${files.map((f) => readFileSync(f, "utf8")).join(",\n")}]`,
 });

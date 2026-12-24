@@ -118,7 +118,7 @@ await runSeeds({
     const log: Log = { rows: [], decisions: [0, 0], skipped: 0, hands: [], cpu: { base: 0, sets: 0, play: 0 } };
     const A = setOf(name, gameType), B = setOf("same", gameType); const plus = shadowed(A, B, true, log, job.seed), minus = shadowed(B, A, false, log, job.seed);
     const played = await playStudyGame({ ...job, inducements: true, format: { gameType, venue: venues[unit % venues.length] ?? venues[0] } }, "zz", { teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])], coaches: job.candidateSide === 0 ? [plus, minus] : [minus, plus], trace: false });
-    return { seed, gameType, name, unit, plus: job.candidateSide, score: played.score, luck: luckLead(played.luck, 0), clean: played.completed && played.findings.length === 0, findings: played.findings.map((f) => f.key), ...log };
+    return { seed, gameType, name, unit, plus: job.candidateSide, score: played.score, luck: luckLead(played.luck, 0), rss: Math.round(process.resourceUsage().maxRSS / 1024), clean: played.completed && played.findings.length === 0, findings: played.findings.map((f) => f.key), ...log };
   },
   merge: (files) => `[${files.map((f) => readFileSync(f, "utf8")).join(",\n")}]`,
 });
