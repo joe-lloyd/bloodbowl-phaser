@@ -194,11 +194,13 @@ const keeps = (pin: Pin, from: Square, square: Square) =>
   distance(pin.chomper.gridPosition, square) === 1;
 
 export function pinKept(
-  c: Context,
-  target: Player
+  board: Board,
+  target: Player,
+  price: () => Context
 ): (square: Square) => number {
-  const pin = pinOn(c, target);
-  if (!pin) return () => 0;
+  const chomper = chomperOf(board, target);
+  if (!chomper) return () => 0;
+  const pin = { chomper, held: heldWorth(price(), { target, chomper }) };
   return (square) => (keeps(pin, target.gridPosition, square) ? pin.held : 0);
 }
 

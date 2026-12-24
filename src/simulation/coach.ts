@@ -17,6 +17,8 @@ export interface CoachChoice {
   note?: string;
 
   path?: MoveStep[];
+
+  openPath?: MoveStep[];
 }
 
 export interface Coach {

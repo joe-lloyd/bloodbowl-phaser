@@ -212,7 +212,7 @@ async function chosenCommands(
 ): Promise<readonly HeadlessCommand[] | null> {
   const point = await enumerateDecision(game, null);
   if (point.candidates.length === 0) return null;
-  const { index } = await policy.choose({
+  const { index, openPath } = await policy.choose({
     game,
     get snapshot() {
       return game.snapshot();
@@ -223,7 +223,10 @@ async function chosenCommands(
   const candidate = point.candidates[index];
   if (!candidate)
     throw new RangeError(`Coach selected missing candidate ${String(index)}`);
-  return candidate.commands;
+  const [command] = candidate.commands;
+  return openPath && command.type === "move"
+    ? [{ ...command, path: openPath }]
+    : candidate.commands;
 }
 
 const plannedCheaply = (game: HeadlessGame, plan: RetainedPlan | undefined) =>
