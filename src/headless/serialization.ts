@@ -357,7 +357,7 @@ export function deserializeGameState(snapshot: GameSnapshot): GameState {
     weather: snapshot.weather,
     balls: ballsFromWire(snapshot),
     activePlayer: plainCopy(snapshot.activePlayer),
-    ...(snapshot.setup && { setup: structuredClone(snapshot.setup) }),
+    ...(snapshot.setup && { setup: plainCopy(snapshot.setup) }),
   };
 }
 
