@@ -288,7 +288,7 @@ function pinPrice(
   price: Pricing
 ): (square: Square) => number {
   const defender = board.theirs.find((p) => p.id === pending.defenderId);
-  return price && defender ? pinKept(price(), defender) : () => 0;
+  return price && defender ? pinKept(board, defender, price) : () => 0;
 }
 
 function wideness(board: Board, square: Square): number {

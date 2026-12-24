@@ -11,7 +11,7 @@ import { type ActionType } from "../../types/events";
 
 import { rollLabel } from "../../game/rules/rollTargets";
 import { type Candidate } from "../candidates";
-import { routeAhead } from "./routeAhead";
+import { routeAhead, withOpenPath } from "./routeAhead";
 import { type Coach, type CoachChoice, type CoachContext } from "../coach";
 import { heuristicCoach } from "../coaches/heuristic";
 import {
@@ -394,7 +394,7 @@ function retainedStep(args: RetainedStepArgs): CoachChoice | null {
     intent: { ...intent, route },
     rolls: route.rolls,
   };
-  return stepChoice(resumed, candidates);
+  return withOpenPath(stepChoice(resumed, candidates), route);
 }
 
 interface Choosing {

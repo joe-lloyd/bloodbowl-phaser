@@ -99,6 +99,10 @@ const NOT_THE_SQUAD: ReadonlySet<string> = new Set([
   ...SAME_ALL_MATCH,
   "players",
 ]);
+const NOT_THE_SKILLS: ReadonlySet<string> = new Set([
+  ...SAME_ALL_MATCH,
+  "skills",
+]);
 
 const TAG = {
   integer: 1,
@@ -221,9 +225,18 @@ function mixObject(hash: Hash, value: object | null): void {
   else mixRecord(hash, value);
 }
 
+function mixPlayer(hash: Hash, player: Player): void {
+  mixRecord(hash, player, NOT_THE_SKILLS);
+  mix(hash, player.skills.length);
+  for (const { type, parameter } of player.skills) {
+    mix(hash, intern(hash.memo, type));
+    if (parameter !== undefined) mixValue(hash, parameter);
+  }
+}
+
 function mixTeam(hash: Hash, team: Team): void {
   mixRecord(hash, team, NOT_THE_SQUAD);
-  for (const player of team.players) mixRecord(hash, player, SAME_ALL_MATCH);
+  for (const player of team.players) mixPlayer(hash, player);
   mix(hash, TAG.end);
 }
 

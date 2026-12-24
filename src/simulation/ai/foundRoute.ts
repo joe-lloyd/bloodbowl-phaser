@@ -191,3 +191,19 @@ export const jumps = ({ trail }: FoundRoute): boolean =>
 
 export const withRerolls = (route: FoundRoute, rerolls: Rerolls): FoundRoute =>
   route.certain ? route : new FoundRoute(route, rerolls, route.base ?? route);
+
+export function squaresBeforeDice(route: Route): number {
+  if (!(route instanceof FoundRoute)) return 0;
+  const { rules, grid, start, normal } = route.walk;
+  let from = start;
+  let open = 0;
+  for (const to of route.trail) {
+    const jumps = to < 0;
+    const rushes = open >= normal;
+    const dodges = rules.marks.getUint8(from) > 0;
+    if (jumps || rushes || dodges || to === rules.ballKey || crosses(grid, from, to)) break;
+    open++;
+    from = to;
+  }
+  return open;
+}
