@@ -3,7 +3,7 @@ import type { HeadlessCommand } from "../../headless/protocol";
 import { hardCut, pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
-import { createTurnMemo } from "./playoutMemo";
+import { type Link, createTurnMemo } from "./playoutMemo";
 
 interface PlayoutJob {
   index: number;
@@ -37,6 +37,7 @@ const memoFor = createTurnMemo();
 
 export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
   const memo = memoFor(data.root);
+  const opened = new Map<number, Link>(data.jobs.map(({ index }) => [index, {}]));
   const scores: (number | null)[] = [];
   for (const { index, opening, seed, plan } of data.jobs) {
     if (pastDeadline(data.deadlineAt)) {
@@ -54,6 +55,7 @@ export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
           w: data.weights,
           openingPlan: plan,
           memo,
+          opened: opened.get(index),
           deadlineAt: data.deadlineAt,
           cut: hardCut(data.cutAtHandOver),
         })

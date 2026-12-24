@@ -29,11 +29,10 @@ import {
   travels,
 } from "./planner";
 import {
+  type KnownStep,
+  type Link,
   type PlayoutMemo,
-  type Trail,
   createTurnMemo,
-  markTrail,
-  nextKey,
   positionKey,
 } from "./playoutMemo";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
@@ -115,6 +114,7 @@ interface ScorePlayoutArgs {
   openingPlan?: Activation | undefined;
   evaluation?: EvaluationWeights | undefined;
   memo?: PlayoutMemo | undefined;
+  opened?: Link | undefined;
   deadlineAt?: number | undefined;
   cut?: Cut | undefined;
 }
@@ -152,6 +152,7 @@ export async function scorePlayout({
   openingPlan,
   evaluation,
   memo,
+  opened,
   deadlineAt,
   cut,
 }: ScorePlayoutArgs): Promise<number> {
@@ -171,7 +172,12 @@ export async function scorePlayout({
     game,
     us,
     startScore,
-    step: firstStep(policy, rng, memo),
+    step: {
+      policy,
+      rng,
+      memo,
+      trail: { from: opened ?? null, dice: seed },
+    },
     deadlineAt,
     cut,
     ourRoot,
@@ -182,19 +188,8 @@ export async function scorePlayout({
 interface PlayoutStep {
   policy: PlannerCoach;
   rng: CoachRng;
-  drawn: { count: number };
   memo: PlayoutMemo | undefined;
-  trail: Trail;
-}
-
-function firstStep(
-  policy: PlannerCoach,
-  rng: CoachRng,
-  memo: PlayoutMemo | undefined
-): PlayoutStep {
-  const drawn = { count: 0 };
-  const trail = { from: null, dice: 0, draws: 0 };
-  return { policy, rng: counted(rng, drawn), drawn, memo, trail };
+  trail: { from: Link | null; dice: number };
 }
 
 interface FinishPlayoutArgs {
@@ -261,30 +256,49 @@ const plannedCheaply = (game: HeadlessGame, plan: RetainedPlan | undefined) =>
   game.pendingDecision() !== null ||
   (game.ctx.gameService.getState().activePlayer !== null && travels(plan));
 
-async function playStep(
+interface FoundStep {
+  step: KnownStep;
+  certain: boolean;
+}
+
+async function stepHere(
   game: HeadlessGame,
-  { policy, rng, drawn, memo, trail }: PlayoutStep
-): Promise<boolean> {
+  { policy, rng }: PlayoutStep,
+  memo: PlayoutMemo
+): Promise<FoundStep | null> {
   const plan = policy.memory.get(game);
-  if (!memo || plannedCheaply(game, plan))
-    return playCommands(game, await chosenCommands(game, policy, rng));
-  const now = { game, draws: drawn.count };
-  const key = nextKey(trail, now, () => positionKey(memo, game, plan));
-  const known = memo.choices.get(key);
+  const key = plannedCheaply(game, plan) ? null : positionKey(memo, game, plan);
+  const known = key === null ? undefined : memo.choices.get(key);
   if (known) {
     memo.hits++;
-    restorePlan(policy, game, known.plan);
-    markTrail(trail, known, now);
-    return playCommands(game, known.commands);
+    return { step: known, certain: true };
   }
-  const commands = await chosenCommands(game, policy, rng);
-  const learnt =
-    commands && drawn.count === now.draws
-      ? { commands, plan: plainPlan(policy.memory.get(game)) }
-      : null;
-  if (learnt) memo.choices.set(key, learnt);
-  markTrail(trail, learnt, now);
-  return playCommands(game, commands);
+  const drawn = { count: 0 };
+  const commands = await chosenCommands(game, policy, counted(rng, drawn));
+  if (!commands) return null;
+  const step = { commands, plan: plainPlan(policy.memory.get(game)) };
+  const certain = drawn.count === 0;
+  if (certain && key !== null) memo.choices.set(key, step);
+  return { step, certain };
+}
+
+async function playStep(
+  game: HeadlessGame,
+  playout: PlayoutStep
+): Promise<boolean> {
+  const { policy, rng, memo, trail } = playout;
+  if (!memo) return playCommands(game, await chosenCommands(game, policy, rng));
+  const dice = game.ctx.rng.getSeed();
+  const link = trail.dice === dice ? trail.from : null;
+  const found = link?.next
+    ? { step: link.next, certain: true }
+    : await stepHere(game, playout, memo);
+  if (!found) return true;
+  const { step, certain } = found;
+  if (link && certain) link.next = step;
+  playout.trail = { from: certain ? step : null, dice };
+  restorePlan(policy, game, step.plan);
+  return playCommands(game, step.commands);
 }
 
 const plainPlan = (plan: RetainedPlan | undefined) =>
@@ -390,6 +404,7 @@ function playoutsHere(
   const memoFor = createTurnMemo();
   return async ({ root, us, indices, openings, seeds, deadlineAt, plans }) => {
     const memo = memoFor(root);
+    const opened = indices.map((): Link => ({}));
     const rows: number[][] = [];
     for (const seed of seeds) {
       const row: number[] = [];
@@ -406,6 +421,7 @@ function playoutsHere(
             openingPlan: plans?.[k],
             evaluation,
             memo,
+            opened: opened[k],
             deadlineAt,
             cut,
           })

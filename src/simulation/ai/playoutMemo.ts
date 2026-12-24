@@ -6,20 +6,17 @@ import type { Player } from "../../types/Player";
 import type { Team } from "../../types/Team";
 import type { RetainedPlan } from "./planner";
 
-interface Remembered {
-  commands: readonly HeadlessCommand[];
-  plan: RetainedPlan | undefined;
-  next?: number;
+export interface Link {
+  next?: KnownStep;
 }
 
-export interface Trail {
-  from: Remembered | null;
-  dice: number;
-  draws: number;
+export interface KnownStep extends Link {
+  commands: readonly HeadlessCommand[];
+  plan: RetainedPlan | undefined;
 }
 
 export interface PlayoutMemo {
-  readonly choices: Map<number, Remembered>;
+  readonly choices: Map<number, KnownStep>;
   readonly names: Map<string, number>;
   fresh: number;
   hits: number;
@@ -270,33 +267,6 @@ function mixPlan(hash: Hash, plan: RetainedPlan | undefined): void {
   mix(hash, intern(memo, plan.possession));
   mixValue(hash, "route" in intent ? intent.route?.chance : undefined);
   mixValue(hash, plan.turnLeft);
-}
-
-const diceSeen = (game: HeadlessGame) => game.ctx.rng.getSeed();
-
-export function markTrail(
-  trail: Trail,
-  from: Remembered | null,
-  now: { game: HeadlessGame; draws: number }
-): void {
-  trail.from = from;
-  trail.dice = diceSeen(now.game);
-  trail.draws = now.draws;
-}
-
-export function nextKey(
-  trail: Trail,
-  now: { game: HeadlessGame; draws: number },
-  key: () => number
-): number {
-  const { from } = trail;
-  const certain =
-    from !== null &&
-    trail.draws === now.draws &&
-    trail.dice === diceSeen(now.game);
-  if (!certain) return key();
-  from.next ??= key();
-  return from.next;
 }
 
 export function positionKey(
