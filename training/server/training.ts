@@ -26,16 +26,17 @@ import { type CandidateStore, weightFileOf } from "./candidates";
 import { guardRows } from "./coverageGuard";
 import { type Job, type JobContext, pairsJob, STOP, studyJob } from "./jobs";
 import { readLabResult } from "./labResult";
+import { bestStep, type Evidence } from "./landscape";
 import { pullRequestText } from "./pullRequest";
 import { jobState, progressOf, readText } from "./runFiles";
 import { type Processes, stamp } from "./runs";
 import {
+  along,
   changesOf,
   drawSigns,
   gradientOf,
   moved,
   PERTURBATION,
-  stepSize,
   unitSchema,
 } from "./spsa";
 import {
@@ -94,6 +95,8 @@ const LAST_LAB_SEED = 3_990_000_000;
 const UNIT_GAMES = 4;
 const FAILURES_IN_A_ROW = 2;
 const MOST_STEPS = 8;
+const REMEMBERED_ROUNDS = 40;
+const WORTH_CONFIRMING = 0.0025;
 
 const encoded = (layers: Layers) =>
   Buffer.from(JSON.stringify(weightFileOf(layers))).toString("base64url");
@@ -180,7 +183,8 @@ function launchJob(ctx: Ctx, { loop, round }: At, plan: Plan) {
   const pid = ctx.processes.launch(folder, job);
   const { kind, seed } = plan;
   const startedAt = ctx.now().toISOString();
-  const record = { id, kind, bucket: plan.bucket, seed, pid, startedAt };
+  const flags = job.env["BB7_STUDY_FLAGS"] ?? "";
+  const record = { id, kind, bucket: plan.bucket, seed, flags, pid, startedAt };
   writeRecord(path.join(folder, "job.json"), record);
 }
 
@@ -202,7 +206,8 @@ async function launchGradient(ctx: Ctx, at: At) {
   const { loop, round } = at;
   if (!(await mayLaunch(ctx, loop))) return false;
   const { gameType, center, signs, seed } = round.record;
-  const step = (by: number) => encoded(moved(center, { gameType, signs, by }));
+  const step = (by: number) =>
+    encoded(moved(center, { gameType, steps: along(signs, by) }));
   const units = Math.floor(loop.request.games / UNIT_GAMES);
   const pairs = {
     gameType,
@@ -239,24 +244,66 @@ async function launchLab(ctx: Ctx, at: At, { replicate, layers }: LabStep) {
   return false;
 }
 
-function propose(round: Round, gradient: JobFolder): Proposal {
+function measuredBy(
+  { record }: Round,
+  { change, error }: Proposal["gradient"]
+): Evidence {
+  const { center, gameType, signs, perturbation } = record;
+  const to = (by: number) =>
+    moved(center, { gameType, steps: along(signs, by) });
+  return {
+    from: to(-perturbation),
+    to: to(perturbation),
+    gain: change / 2,
+    error: error / 2,
+  };
+}
+
+const shippedIn = ({ request, start }: LoopRecord) =>
+  request.from === null ? start : currentLayers();
+
+function learntFrom(round: Round, shipped: Layers): Evidence[] {
+  const proposal = proposalOf(round);
+  if (!proposal) return [];
+  const confirm = jobsOf(round).find((job) => job.record.kind === "confirm");
+  const studied = confirm && cachedResult(confirm)?.pooled;
+  const measured = measuredBy(round, proposal.gradient);
+  if (!studied || !proposal.layers) return [measured];
+  const { value: gain, low, high } = studied;
+  const error = (high - low) / (2 * 1.96);
+  return [measured, { from: shipped, to: proposal.layers, gain, error }];
+}
+
+function remembered(ctx: Ctx, gameType: GameType): Evidence[] {
+  return loopsIn(ctx.dir)
+    .flatMap((loop) =>
+      roundsOf(ctx.dir, loop).map((round) => ({ loop, round }))
+    )
+    .filter(({ round }) => round.record.gameType === gameType)
+    .slice(-REMEMBERED_ROUNDS)
+    .flatMap(({ loop, round }) => learntFrom(round, shippedIn(loop)))
+    .filter(({ error }) => error > 0);
+}
+
+function propose(ctx: Ctx, round: Round, gradient: JobFolder): Proposal {
   const lines = readFileSync(path.join(gradient.dir, "pairs.jsonl"), "utf8")
     .split("\n")
     .filter((line) => line.trim() !== "");
   const measured = gradientOf(lines.map((line) => parseJson(line, unitSchema)));
-  const by = stepSize(measured, round.record.perturbation);
-  const { center, gameType, signs } = round.record;
-  const layers = by === null ? null : moved(center, { gameType, signs, by });
-  const proposal = { gradient: measured, layers };
+  const { center, gameType } = round.record;
+  const known = remembered(ctx, gameType);
+  if (measured.error > 0) known.push(measuredBy(round, measured));
+  const { layers, gain } = bestStep(center, gameType, known);
+  const worth = gain >= WORTH_CONFIRMING;
+  const proposal = { gradient: measured, layers: worth ? layers : null, gain };
   writeRecord(path.join(round.dir, "proposal.json"), proposal);
   return proposal;
 }
 
-function noStep(ctx: Ctx, round: Round, { gradient }: Proposal): true {
-  const { change, error } = gradient;
+function noStep(ctx: Ctx, round: Round, { gain }: Proposal): true {
   finish(ctx, round, {
     verdict: "no step",
-    reason: `Plus beat minus by ${points(change)} ± ${points(error)} points share, under one standard error, so the round takes no step.`,
+    reason: `The best step the rounds so far point to should gain ${points(gain ?? 0)} points share, too little to confirm.`,
     candidate: null,
     layers: null,
   });
@@ -353,7 +400,7 @@ async function nextStep(ctx: Ctx, at: At) {
   const jobs = jobsOf(round);
   const gradient = jobs.find((job) => job.record.kind === "gradient");
   if (!gradient) return launchGradient(ctx, at);
-  const proposal = proposalOf(round) ?? propose(round, gradient);
+  const proposal = proposalOf(round) ?? propose(ctx, round, gradient);
   if (proposal.layers === null) return noStep(ctx, round, proposal);
   const confirm = jobs.find((job) => job.record.kind === "confirm");
   const { layers } = proposal;
@@ -504,6 +551,7 @@ function evidenceOf(round: Round) {
     seeds: {
       gradient: round.record.seed,
       confirmation: confirm?.record.seed ?? null,
+      flags: confirm?.record.flags ?? "",
     },
     scorecard: confirm ? cachedResult(confirm) : null,
     replications: jobs
@@ -516,19 +564,25 @@ function evidenceOf(round: Round) {
   };
 }
 
+function proposedBy(round: Round) {
+  const proposal = proposalOf(round);
+  if (!proposal) return { gradient: null, expected: null, changes: [] };
+  const { gradient, gain: expected, layers } = proposal;
+  const { center, gameType } = round.record;
+  const changes = layers ? changesOf(center, layers, gameType) : [];
+  return { gradient, expected, changes };
+}
+
 function roundView(ctx: Ctx, round: Round, ended: boolean): RoundView {
   const outcome = outcomeOf(round);
-  const proposal = proposalOf(round);
-  const { round: number, gameType, startedAt, center } = round.record;
-  const layers = proposal?.layers;
+  const { round: number, gameType, startedAt } = round.record;
   return {
     round: number,
     gameType,
     startedAt,
     state: roundState(round, outcome, ended),
     progress: progressFor(ctx, round, outcome),
-    gradient: proposal?.gradient ?? null,
-    changes: layers ? changesOf(center, layers, gameType) : [],
+    ...proposedBy(round),
     ...evidenceOf(round),
     reason: outcome?.reason ?? "",
     candidate: outcome?.candidate ?? null,

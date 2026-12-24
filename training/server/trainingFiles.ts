@@ -42,6 +42,7 @@ const jobSchema = z.object({
   kind: z.enum(["gradient", "confirm", "replicate"]),
   bucket: z.string().nullable().default(null),
   seed: z.number(),
+  flags: z.string().default(""),
   pid: z.number(),
   startedAt: z.string(),
 });
@@ -55,6 +56,7 @@ const proposalSchema = z.object({
     error: z.number(),
   }),
   layers: layersSchema.nullable(),
+  gain: z.number().nullable().default(null),
 });
 export type Proposal = z.infer<typeof proposalSchema>;
 
