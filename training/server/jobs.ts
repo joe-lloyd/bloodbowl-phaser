@@ -130,7 +130,7 @@ interface LabPlan {
 }
 
 const LOOP_STUDY = "--replay-every 20";
-export const CONFIRMATION = `${LOOP_STUDY} --blocks 504 --stop-sure 0.99`;
+const CONFIRMATION = `${LOOP_STUDY} --blocks 504 --stop-sure 0.99`;
 
 function labJob(
   { mode, gameType, rosters, flags = "" }: LabPlan,

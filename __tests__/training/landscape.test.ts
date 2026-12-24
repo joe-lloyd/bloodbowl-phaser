@@ -36,6 +36,13 @@ describe("learning from every round", () => {
     expect(bestStep(layers, sevens, rounds).gain).toBeCloseTo(0, 6);
   });
 
+  it("steps the other weights when one is switched off", () => {
+    const off: Layers = { ...start, gameTypes: { sevens: { lossClock: 0 } } };
+    const { layers, gain } = bestStep(off, sevens, rounds);
+    expect([layers.gameTypes.sevens?.advance, layers.gameTypes.sevens?.lossClock]).toEqual([8.93, 0]);
+    expect(gain).toBeGreaterThan(0);
+  });
+
   it("expects less of a step that a study found worse", () => {
     const promising = [{ from: pushed(1, -0.2), to: pushed(1, 0.2), gain: 0.03, error: 0.006 }];
     const step = bestStep(start, sevens, promising);

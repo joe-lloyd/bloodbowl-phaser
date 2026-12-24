@@ -16,6 +16,7 @@ export interface Evidence {
 const sum = (values: readonly number[]) => values.reduce((total, v) => total + v, 0);
 const squared = (point: readonly number[]) => sum(point.map((v) => v * v));
 const minus = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v - (b[i] ?? 0));
+const steppable = (point: readonly number[]) => point.map((v) => (Number.isFinite(v) ? v : 0));
 
 function solved(matrix: readonly (readonly number[])[], vector: readonly number[]): number[] {
   const rows = matrix.map((row, i) => [...row, vector[i] ?? 0]);
@@ -35,7 +36,7 @@ export interface Step {
 
 export function bestStep(center: Layers, gameType: GameType, evidence: readonly Evidence[]): Step {
   const origin = unitsOf(center, gameType);
-  const at = (layers: Layers) => minus(unitsOf(layers, gameType), origin);
+  const at = (layers: Layers) => steppable(minus(unitsOf(layers, gameType), origin));
   const matrix = origin.map((_, i) => origin.map((__, j) => (i === j ? TYPICAL_SLOPE ** -2 : 0)));
   const vector = origin.map(() => 0);
   for (const { from, to, gain, error } of evidence) {

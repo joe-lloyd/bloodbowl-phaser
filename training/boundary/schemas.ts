@@ -439,7 +439,11 @@ const roundView = z.object({
     "stopped",
   ]),
   progress: z.object({ done: count, total: count }).nullable(),
-  seeds: z.object({ gradient: count, confirmation: count.nullable() }),
+  seeds: z.object({
+    gradient: count,
+    confirmation: count.nullable(),
+    flags: text,
+  }),
   gradient: z
     .object({ units: count, games: count, change: count, error: count })
     .nullable(),

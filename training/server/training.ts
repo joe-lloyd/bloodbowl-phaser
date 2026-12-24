@@ -183,7 +183,8 @@ function launchJob(ctx: Ctx, { loop, round }: At, plan: Plan) {
   const pid = ctx.processes.launch(folder, job);
   const { kind, seed } = plan;
   const startedAt = ctx.now().toISOString();
-  const record = { id, kind, bucket: plan.bucket, seed, pid, startedAt };
+  const flags = job.env["BB7_STUDY_FLAGS"] ?? "";
+  const record = { id, kind, bucket: plan.bucket, seed, flags, pid, startedAt };
   writeRecord(path.join(folder, "job.json"), record);
 }
 
@@ -258,7 +259,10 @@ function measuredBy(
   };
 }
 
-function learntFrom(round: Round): Evidence[] {
+const shippedIn = ({ request, start }: LoopRecord) =>
+  request.from === null ? start : currentLayers();
+
+function learntFrom(round: Round, shipped: Layers): Evidence[] {
   const proposal = proposalOf(round);
   if (!proposal) return [];
   const confirm = jobsOf(round).find((job) => job.record.kind === "confirm");
@@ -266,16 +270,18 @@ function learntFrom(round: Round): Evidence[] {
   const measured = measuredBy(round, proposal.gradient);
   if (!studied || !proposal.layers) return [measured];
   const { value: gain, low, high } = studied;
-  const { center: from } = round.record;
   const error = (high - low) / (2 * 1.96);
-  return [measured, { from, to: proposal.layers, gain, error }];
+  return [measured, { from: shipped, to: proposal.layers, gain, error }];
 }
 
 function remembered(ctx: Ctx, gameType: GameType): Evidence[] {
-  return everyRound(ctx)
-    .filter((round) => round.record.gameType === gameType)
+  return loopsIn(ctx.dir)
+    .flatMap((loop) =>
+      roundsOf(ctx.dir, loop).map((round) => ({ loop, round }))
+    )
+    .filter(({ round }) => round.record.gameType === gameType)
     .slice(-REMEMBERED_ROUNDS)
-    .flatMap((round) => learntFrom(round))
+    .flatMap(({ loop, round }) => learntFrom(round, shippedIn(loop)))
     .filter(({ error }) => error > 0);
 }
 
@@ -545,6 +551,7 @@ function evidenceOf(round: Round) {
     seeds: {
       gradient: round.record.seed,
       confirmation: confirm?.record.seed ?? null,
+      flags: confirm?.record.flags ?? "",
     },
     scorecard: confirm ? cachedResult(confirm) : null,
     replications: jobs

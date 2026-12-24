@@ -42,6 +42,7 @@ const jobSchema = z.object({
   kind: z.enum(["gradient", "confirm", "replicate"]),
   bucket: z.string().nullable().default(null),
   seed: z.number(),
+  flags: z.string().default(""),
   pid: z.number(),
   startedAt: z.string(),
 });
