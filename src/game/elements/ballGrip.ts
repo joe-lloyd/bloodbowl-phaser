@@ -13,6 +13,7 @@ import fiannaFimm from "./fiannaFimmGrip.json";
 import fimirLesserDaemon from "./fimirLesserDaemonGrip.json";
 import fimmWarrior from "./fimmWarriorGrip.json";
 import hung from "./hungGrips.json";
+import isha from "./ishaGrips.json";
 import kingdomOfInd from "./kingdomOfIndGrips.json";
 import lahmianGuard from "./lahmianGuardGrip.json";
 import lahmianRetainer from "./lahmianRetainerGrip.json";
@@ -56,6 +57,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   fimir_lesser_daemon: fimirLesserDaemon,
   fimm_warrior: fimmWarrior,
   ...hung,
+  ...isha,
   ...kingdomOfInd,
   lahmian_guard: lahmianGuard,
   lahmian_retainer: lahmianRetainer,
