@@ -10,6 +10,7 @@ import { SkillType, hasSkill } from "../../types/Skills";
 import type { BallId, BallSlot } from "../../game/rules/balls";
 import type { Frame } from "../../game/rules/frames";
 import { type Seat, rivalsOf, seatOf } from "../../game/seating";
+import { activeLayout } from "../../game/variants/activeMatch";
 import { PITCH_LAYOUTS, type Square } from "../../game/variants/pitchLayouts";
 
 export type { Square } from "../../game/variants/pitchLayouts";
@@ -283,17 +284,39 @@ export function carrierOf(board: Board): FieldPlayer | undefined {
   return ball.kind === "carried" ? ball.carrier : undefined;
 }
 
+interface PitchCells {
+  around: readonly (readonly number[])[];
+  empty: readonly undefined[];
+}
+
+const pitches = new Map<string, PitchCells>();
+
+function pitchCells(): PitchCells {
+  const { venue } = activeLayout();
+  const known = pitches.get(venue);
+  if (known) return known;
+  const width = pitchWidth();
+  const around = Array.from({ length: width * pitchHeight() }, (_, cell) =>
+    neighbours({ x: cell % width, y: Math.floor(cell / width) }).map((s) => key(s))
+  );
+  const cells = { around, empty: around.map(() => undefined) };
+  pitches.set(venue, cells);
+  return cells;
+}
+
 function fieldMaps(theirs: FieldPlayer[], everyone: FieldPlayer[]) {
-  const marks = new DataView(new ArrayBuffer(pitchWidth() * pitchHeight()));
+  const { around, empty } = pitchCells();
+  const counts = new Uint8Array(empty.length);
   for (const o of theirs) {
     if (!hasTackleZone(o)) continue;
-    for (const n of neighbours(o.gridPosition))
-      marks.setUint8(key(n), marks.getUint8(key(n)) + 1);
+    const marked = around[key(o.gridPosition)] ?? [];
+    for (const cell of marked)
+      counts[cell] = (counts[cell] ?? 0) + 1;
   }
-  const occupant = Array.from<FieldPlayer | undefined>({ length: marks.byteLength });
+  const occupant: (FieldPlayer | undefined)[] = [...empty];
   for (const p of everyone) occupant[key(p.gridPosition)] = p;
 
-  return { marks, occupant };
+  return { marks: new DataView(counts.buffer), occupant };
 }
 
 export interface BoardMove {

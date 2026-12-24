@@ -314,7 +314,7 @@ function legacyKick(snapshot: GameSnapshot): { kick?: KickRecord } {
   return {
     kick: {
       ...newKick(kicker.id, stage, stage !== "landed" && snapshot.ballPosition === null),
-      resolution: resolution ?? null,
+      resolution: plainCopy(resolution ?? null),
     },
   };
 }
@@ -356,8 +356,8 @@ export function deserializeGameState(snapshot: GameSnapshot): GameState {
     ...matchFlags(snapshot),
     weather: snapshot.weather,
     balls: ballsFromWire(snapshot),
-    activePlayer: snapshot.activePlayer ? { ...snapshot.activePlayer } : null,
-    ...(snapshot.setup && { setup: structuredClone(snapshot.setup) }),
+    activePlayer: plainCopy(snapshot.activePlayer),
+    ...(snapshot.setup && { setup: plainCopy(snapshot.setup) }),
   };
 }
 
@@ -432,19 +432,18 @@ export function deserializeMatchSave(value: unknown): MatchSave {
 }
 
 export interface RestoredMatchSave {
-  save: Omit<MatchSave, "teams">;
+  save: Omit<MatchSave, "teams" | "snapshot">;
   state: GameState;
   teams: SeatedTeams;
 }
 
 export function restoreMatchSave(value: MatchSave): RestoredMatchSave {
-  const { teams: savedTeams, ...rest } = value;
-  const save = plainCopy(rest);
+  const { teams: savedTeams, snapshot, ...rest } = value;
   const teams = seatedTeams(savedTeams.map((team) => plainCopy(team)));
-  applySnapshotToTeams(save.snapshot, teams);
+  applySnapshotToTeams(snapshot, teams);
   return {
-    save,
-    state: deserializeGameState(save.snapshot),
+    save: plainCopy(rest),
+    state: deserializeGameState(snapshot),
     teams,
   };
 }

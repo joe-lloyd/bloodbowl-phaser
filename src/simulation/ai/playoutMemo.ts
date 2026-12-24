@@ -6,13 +6,17 @@ import type { Player } from "../../types/Player";
 import type { Team } from "../../types/Team";
 import type { RetainedPlan } from "./planner";
 
-interface Remembered {
+export interface Link {
+  next?: KnownStep;
+}
+
+export interface KnownStep extends Link {
   commands: readonly HeadlessCommand[];
   plan: RetainedPlan | undefined;
 }
 
 export interface PlayoutMemo {
-  readonly choices: Map<number, Remembered>;
+  readonly choices: Map<number, KnownStep>;
   readonly names: Map<string, number>;
   fresh: number;
   hits: number;

@@ -1,5 +1,11 @@
 import { type Player, PlayerStatus } from "../../types/Player";
-import { JUMP_COST, legalJumpTargets, mayJumpAnything } from "../rules/jump";
+import {
+  JUMP_COST,
+  legalJumpTargets,
+  mayJumpAnything,
+  pushBackSquares,
+} from "../rules/jump";
+import { isStandableSquare } from "../rules/pitchSquares";
 import { moveAllowance } from "../skills/movement";
 import { activeLayout } from "../variants/activeMatch";
 import { type PitchLayout } from "../variants/pitchLayouts";
@@ -58,6 +64,7 @@ interface Flood {
   grid: ReachGrid;
   allowance: number;
   blocked: Uint8Array;
+  downed: readonly MovementSquare[];
   takeoff: Uint8Array;
   costs: Int16Array;
   order: number[];
@@ -71,16 +78,37 @@ function cellsOf(grid: ReachGrid, players: readonly Player[]): Uint8Array {
   return marked;
 }
 
-function takeoffSquares({ player, others }: JumpSearch, grid: ReachGrid): Uint8Array {
-  if (mayJumpAnything(player)) return new Uint8Array(grid.cells).fill(1);
-  const downed = cellsOf(grid, others.filter((p) => p.status !== PlayerStatus.ACTIVE));
+const jumpable = ({ status }: Player) =>
+  status === PlayerStatus.PRONE || status === PlayerStatus.STUNNED;
+
+const downedSquares = (others: readonly Player[]): MovementSquare[] =>
+  others.flatMap((p) => (jumpable(p) && p.gridPosition ? [p.gridPosition] : []));
+
+function takeoffSquares(
+  grid: ReachGrid,
+  { player }: JumpSearch,
+  downed: readonly MovementSquare[]
+): Uint8Array {
   const takeoff = new Uint8Array(grid.cells);
-  for (let cell = 0; cell < grid.cells; cell++) {
-    if (downed[cell] !== 1) continue;
-    const nexts = around(grid, cell);
+  if (mayJumpAnything(player)) return takeoff.fill(1);
+  for (const { x, y } of downed) {
+    const nexts = around(grid, y * grid.width + x);
     for (const next of nexts) takeoff[next] = 1;
   }
   return takeoff;
+}
+
+const nextTo = (a: MovementSquare, b: MovementSquare) =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) === 1;
+
+function landings(flood: Flood, from: MovementSquare): MovementSquare[] {
+  const { search, grid, blocked, downed } = flood;
+  if (mayJumpAnything(search.player))
+    return legalJumpTargets(search.player, from, search.others).map(({ dest }) => dest);
+  return downed
+    .filter((over) => nextTo(over, from))
+    .flatMap((over) => pushBackSquares(from, over))
+    .filter((to) => isStandableSquare(to) && blocked[to.y * grid.width + to.x] !== 1);
 }
 
 function settle(flood: Flood, cell: number, cost: number): void {
@@ -92,26 +120,27 @@ function settle(flood: Flood, cell: number, cost: number): void {
 }
 
 function expand(flood: Flood, cell: number, cost: number): void {
-  const { grid, blocked, search } = flood;
+  const { grid, blocked } = flood;
   const nexts = around(grid, cell);
   for (const next of nexts)
     if (blocked[next] !== 1) settle(flood, next, cost + 1);
   if (flood.takeoff[cell] !== 1) return;
-  const from = squareOf(cell, grid.width);
-  const jumps = legalJumpTargets(search.player, from, search.others);
-  for (const { dest } of jumps)
-    settle(flood, dest.y * grid.width + dest.x, cost + JUMP_COST);
+  const jumps = landings(flood, squareOf(cell, grid.width));
+  for (const to of jumps)
+    settle(flood, to.y * grid.width + to.x, cost + JUMP_COST);
 }
 
 export function reachWithJumps(search: JumpSearch): ReachableSquare[] {
   const grid = reachGrid();
   const start = search.start.y * grid.width + search.start.x;
+  const downed = downedSquares(search.others);
   const flood: Flood = {
     search,
     grid,
     allowance: moveAllowance(search.player),
     blocked: cellsOf(grid, search.others),
-    takeoff: takeoffSquares(search, grid),
+    downed,
+    takeoff: takeoffSquares(grid, search, downed),
     costs: new Int16Array(grid.cells).fill(UNSEEN),
     order: [],
     buckets: [],

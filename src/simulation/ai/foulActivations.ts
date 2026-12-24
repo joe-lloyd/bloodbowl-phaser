@@ -19,6 +19,7 @@ import {
   injuryRules,
   twoD6,
 } from "./chance";
+import { memoOn } from "./boardMemo";
 import { injuryRiskValue } from "./latePlans";
 import { movedTo } from "./movedTo";
 import { lossScale } from "./playerWorth";
@@ -52,28 +53,49 @@ function eachPair(p: number, roll: (a: number, b: number, q: number) => void) {
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) roll(a, b, p / 36);
 }
 
-export interface FoulAssists {
+interface FoulAssists {
   modifier: number;
   none: boolean;
 }
 
-export function foulOdds(
+function foulCase(
   fouler: RosterPlayer,
   target: RosterPlayer,
   assists: FoulAssists
-): FoulOdds {
+) {
+  const { foul, casualties } = injuryRules();
   const locked = has(target, SkillType.IRON_HARD_SKIN);
-  const modifier = (locked ? 0 : assists.modifier) + injuryRules().foul;
   const dirty = has(fouler, SkillType.DIRTY_PLAYER);
-  const dirtyOnArmourAllowed = dirty && !locked;
-  const sneaky = has(fouler, SkillType.SNEAKY_GIT);
-  const lone = has(fouler, SkillType.LONE_FOULER) && assists.none;
   const [stunnedUpTo, koUpTo] = injuryBands(target);
-  const { casualties } = injuryRules();
-  const regenerates =
-    has(target, SkillType.REGENERATION) && casualties ? 0.5 : 1;
-  const removed = casualties ? "casualty" : "serious";
-  const AV = target.stats.AV;
+  return {
+    needs: target.stats.AV - foul - (locked ? 0 : assists.modifier),
+    dirty,
+    dirtyOnArmourAllowed: dirty && !locked,
+    sneaky: has(fouler, SkillType.SNEAKY_GIT),
+    lone: has(fouler, SkillType.LONE_FOULER) && assists.none,
+    stunnedUpTo,
+    koUpTo,
+    casualties,
+    regenerates: has(target, SkillType.REGENERATION) && casualties ? 0.5 : 1,
+  };
+}
+
+const knownOdds = new Map<string, Readonly<FoulOdds>>();
+
+export function foulOdds(
+  ...args: Parameters<typeof foulCase>
+): Readonly<FoulOdds> {
+  const foul = foulCase(...args);
+  const id = Object.values(foul).join(",");
+  const known = knownOdds.get(id) ?? rolledOdds(foul);
+  knownOdds.set(id, known);
+  return known;
+}
+
+function rolledOdds(foul: ReturnType<typeof foulCase>): FoulOdds {
+  const { needs, dirty, dirtyOnArmourAllowed, sneaky, lone } = foul;
+  const { stunnedUpTo, koUpTo, regenerates } = foul;
+  const removed = foul.casualties ? "casualty" : "serious";
   const out: FoulOdds = { casualty: 0, serious: 0, ko: 0, spotted: 0 };
 
   const injury = (p: number, bonus: number, armourDouble: boolean) => {
@@ -91,8 +113,8 @@ export function foulOdds(
     roll: { p: number; rerolled: boolean }
   ) => {
     const { p, rerolled } = roll;
-    const total = a + b + modifier;
-    if (total >= AV) {
+    const total = a + b;
+    if (total >= needs) {
       injury(p, dirty ? 1 : 0, a === b);
       return;
     }
@@ -103,7 +125,7 @@ export function foulOdds(
       return;
     }
 
-    if (dirtyOnArmourAllowed && total + 1 >= AV) {
+    if (dirtyOnArmourAllowed && total + 1 >= needs) {
       injury(p, 0, a === b);
       return;
     }
@@ -151,7 +173,7 @@ export function spottedPrice(c: Context, fouler: RosterPlayer): number {
   );
 }
 
-function oddsAt({ c, fouler, target, at }: OddsArgs): FoulOdds {
+function oddsAt({ c, fouler, target, at }: OddsArgs): Readonly<FoulOdds> {
   const moved = movedTo(c.board, fouler, at);
   const everyone = c.board.everyone.map((p) =>
     p.id === fouler.id ? moved : p
@@ -185,7 +207,7 @@ function seriousKnockOut(c: Context): number {
 
 export function foulValue(
   { c, fouler, target }: Fouling,
-  odds: FoulOdds
+  odds: Readonly<FoulOdds>
 ): number {
   const offPitch = odds.casualty + odds.serious + odds.ko;
   const removed =
@@ -199,8 +221,16 @@ export function foulValue(
   );
 }
 
-export const foulAt = (args: FoulAtArgs): number =>
-  afterRetribution(args.c, args.fouler, foulValue(args, oddsAt(args)));
+export const foulAt = (args: FoulAtArgs, odds = oddsAt(args)): number =>
+  afterRetribution(args.c, args.fouler, foulValue(args, odds));
+
+const oddsOnBoard = memoOn<Readonly<FoulOdds>>();
+
+function boardOdds(args: FoulAtArgs): Readonly<FoulOdds> {
+  const { c, fouler, target, at } = args;
+  const id = `${fouler.id}/${target.id}/${String(key(at))}`;
+  return oddsOnBoard(c.board, id, () => oddsAt(args));
+}
 
 const RETRIBUTION_CHANCE = 1 / 2;
 
@@ -246,6 +276,7 @@ function foulFrom({
   const route = here ? null : (routes.get(key(at)) ?? null);
   if (!here && !route) return null;
   const chance = route?.chance ?? 1;
+  const args = { c, fouler, target, at };
   return {
     player: fouler,
     action: "foul",
@@ -253,7 +284,7 @@ function foulFrom({
 
     tier: "risky",
     value:
-      chance * foulAt({ c: c, fouler: fouler, target: target, at: at }) -
+      chance * foulAt(args, boardOdds(args)) -
       (1 - chance) *
         (c.turnover +
           c.w.ownDown +

@@ -1,11 +1,14 @@
 import type { GameFork } from "../../headless/HeadlessGame";
+import type { HeadlessCommand } from "../../headless/protocol";
 import { hardCut, pastDeadline, scorePlayout } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
-import { createTurnMemo } from "./playoutMemo";
+import { type Link, createTurnMemo } from "./playoutMemo";
 
 interface PlayoutJob {
+  option: number;
   index: number;
+  opening?: HeadlessCommand | undefined;
   seed: number;
   plan?: Activation | undefined;
 }
@@ -35,8 +38,9 @@ const memoFor = createTurnMemo();
 
 export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
   const memo = memoFor(data.root);
+  const opened = new Map<number, Link>(data.jobs.map(({ option }) => [option, {}]));
   const scores: (number | null)[] = [];
-  for (const { index, seed, plan } of data.jobs) {
+  for (const { option, index, opening, seed, plan } of data.jobs) {
     if (pastDeadline(data.deadlineAt)) {
       scores.push(null);
       continue;
@@ -47,10 +51,12 @@ export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
           root: data.root,
           us: data.us,
           index: index,
+          opening,
           seed: seed,
           w: data.weights,
           openingPlan: plan,
           memo,
+          opened: opened.get(option),
           deadlineAt: data.deadlineAt,
           cut: hardCut(data.cutAtHandOver),
         })
