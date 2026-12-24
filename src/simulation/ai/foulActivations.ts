@@ -53,7 +53,7 @@ function eachPair(p: number, roll: (a: number, b: number, q: number) => void) {
   for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) roll(a, b, p / 36);
 }
 
-export interface FoulAssists {
+interface FoulAssists {
   modifier: number;
   none: boolean;
 }
