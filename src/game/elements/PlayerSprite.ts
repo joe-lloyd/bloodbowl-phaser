@@ -54,7 +54,7 @@ const PASS_GRIP_MODELS = new Set([
   "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
   "engineers_ballzooka", "engineers_bombardier", "engineers_engineer", "engineers_kicker", "engineers_runner",
   "eonir_kithband", "eonir_strider", "eonir_treekin", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa",
-  "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
+  "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer", "nurgled_nurgling", "nurgled_plaguebearer", "nurgled_great_unclean_one",
   "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
   "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk", "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
   "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
