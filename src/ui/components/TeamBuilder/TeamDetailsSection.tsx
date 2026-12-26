@@ -9,7 +9,6 @@ import {
 import { Field, Section } from "../componentWarehouse/HudKit";
 import { numToHex } from "../TeamManagement/TeamStatsOverview";
 import { TeamColorPicker } from "./TeamColorPicker";
-import { EmblemSection } from "./EmblemMaker";
 
 interface Props {
   team: Team;
@@ -29,7 +28,6 @@ export function TeamDetailsSection({
   onChooseFavouredOf,
 }: Props) {
   return (
-    <>
     <Section
       title="Team details"
       accent={{ color: numToHex(team.colors.primary) }}
@@ -134,12 +132,10 @@ export function TeamDetailsSection({
           />
         </Field>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
-          <span className="hud-label">Team Colors</span>
+          <span className="hud-label">Team colours</span>
           <TeamColorPicker team={team} onChange={onColorsChange} />
         </div>
       </div>
     </Section>
-    <EmblemSection team={team} onChange={onChange} />
-    </>
   );
 }

@@ -24,7 +24,7 @@ test("Edit a team: the edit page survives a refresh and a direct link", async ({
 
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Dwarf").click();
-  await page.getByRole("tab", { name: "Details", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Details");
   await page.getByTestId("team-name").fill("Refresh Dwarfs");
   await page.getByRole("button", { name: /Save draft/ }).click();
   await expect(page).toHaveURL(/\/build-team$/);
@@ -34,7 +34,7 @@ test("Edit a team: the edit page survives a refresh and a direct link", async ({
   await page.getByTestId("team-card").getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/build-team/${fixtureValue(saved).id}$`));
   await page.reload();
-  await page.getByRole("tab", { name: "Details", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Details");
   const roster = page.getByRole("combobox", { name: "Roster", exact: true });
   await expect(page.getByTestId("team-name")).toHaveValue(
     "Refresh Dwarfs"
@@ -54,7 +54,7 @@ test("Edit a team: the edit page survives a refresh and a direct link", async ({
 
   const direct = await page.context().newPage();
   await direct.goto(`/build-team/${fixtureValue(saved).id}`);
-  await direct.getByRole("tab", { name: "Details", exact: true }).click();
+  await direct.getByLabel("Go to section").selectOption("Details");
   await expect(direct.getByTestId("team-name")).toHaveValue(
     "Refresh Dwarfs II"
   );

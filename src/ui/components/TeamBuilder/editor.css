@@ -1,7 +1,3 @@
-.mn-editor .mn-library-head h1 {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 .mn-editor-actions {
   display: flex;
   align-items: center;
@@ -9,21 +5,53 @@
   gap: 8px;
   margin-left: auto;
 }
-.mn-editor-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  align-items: start;
-  gap: clamp(16px, 2vw, 28px);
-}
-.mn-editor-summary {
-  display: grid;
-  gap: 14px;
+.mn-main .mn-editor { padding-top: 0; }
+.mn-editor .mn-library-head {
   position: sticky;
-  top: 16px;
+  top: 0;
+  z-index: 20;
+  padding: 14px 0;
+  margin-bottom: 0;
+  background: #0a1c27;
+  border-bottom: 1px solid var(--edge);
 }
-.mn-editor-summary .mn-turf {
-  border-radius: 6px;
-  padding: 10px;
+.mn-editor .mn-library-head > :first-child { flex: 1; }
+.mn-editor .mn-library-head h1 {
+  min-width: 0;
+  font-size: clamp(28px, 3vw, 42px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mn-editor .mn-library-head .mn-section-link { flex: none; }
+.mn-editor .mn-library-head .mn-section-link:hover { filter: brightness(1.25); }
+.mn-editor-totals { display: flex; align-items: center; gap: 20px; }
+.mn-editor-totals .mn-jump {
+  width: 84px;
+  padding-inline: 8px;
+  cursor: pointer;
+  font: 700 16px "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+}
+.mn-editor-grid, .mn-editor-column {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: minmax(0,1fr);
+}
+.mn-editor-grid {
+  grid-template-columns: minmax(0,2.1fr) minmax(354px,1fr);
+  margin-top: 16px;
+}
+.mn-editor-column > div, .mn-editor [data-slide-index] { min-width: 0; scroll-margin-top: 100px; }
+.mn-editor-column > div > :last-child { margin-bottom: 0; }
+.mn-editor #players > * + * { margin-top: 14px; }
+.mn-editor #details, .mn-editor .mn-emblem-maker { container-type: inline-size; }
+.mn-editor #details .hud-field { min-width: 0; max-width: 100%; }
+@container (max-width: 560px) {
+  #details section > div > .grid { grid-template-columns: minmax(0,1fr); }
+  #details section > div > .grid > * { grid-column: 1; min-width: 0; }
 }
 .mn-team-totals {
   width: 100%;
@@ -32,12 +60,7 @@
   align-items: center;
   gap: 8px;
 }
-.mn-editor-summary .mn-team-totals {
-  padding: 5%;
-  background: #102430;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-}
+.mn-editor .mn-team-totals { gap: 28px; }
 .mn-team-totals dt {
   color: var(--mist);
   text-transform: uppercase;
@@ -62,19 +85,26 @@
 }
 .mn-staff-list > * + * { border-top: 1px solid var(--edge); }
 .mn-staff-list .hud-label { font-size: 16px; }
-@media (max-width: 999px) {
+@media (max-width: 1119px) {
   .mn-editor-grid { grid-template-columns: minmax(0, 1fr); }
-  .mn-editor-summary { position: static; }
+  .mn-editor-column { display: contents; }
+  .mn-editor-grid #players { order: -4; }
+  .mn-editor-grid #hire { order: -3; }
+  .mn-editor-grid #staff { order: -2; }
+  .mn-editor-grid #details { order: -1; }
+  .mn-editor-totals { width: 100%; gap: 14px; }
+  .mn-editor-totals .mn-team-totals { flex: 1; }
+  .mn-editor-totals .mn-jump { width: 74px; }
+  .mn-editor-totals .mn-team-totals dt { font-size: 13px; }
+  .mn-editor-totals .mn-team-totals dd { font-size: 21px; margin-top: 2px; }
+  .mn-editor-grid #career { order: 1; }
   .mn-main:has(.mn-editor) [data-scroll-cover] > div { padding-block: 8px; }
 }
 @media (max-width: 699px) {
-  .mn-main .mn-editor { padding: 14px 12px; }
-  .mn-editor .mn-library-head { margin-bottom: 4px; gap: 8px; }
-  .mn-editor .mn-library-head h1 { font-size: clamp(22px, 6.5vw, 30px); }
+  .mn-main .mn-editor { padding: 0 12px 24px; }
+  .mn-editor .mn-library-head { padding: 9px 0; gap: 6px; }
   .mn-editor-actions { gap: 5px; }
   .mn-editor-actions .mn-button { padding-inline: 9px; font-size: 15px; }
-  .mn-editor .mn-tabs { gap: 3px; justify-content: space-between; margin-bottom: 10px; }
-  .mn-editor .mn-tabs button { font-size: clamp(14px, 4vw, 17px); letter-spacing: .03em; padding-inline: 0; }
   .mn-staff-list > :is(div, label) { grid-template-columns: 1fr 115px; }
   .mn-staff-list .hud-label { font-size: 14px; }
 }
@@ -86,8 +116,6 @@
   .mn-editor .mn-library-head { margin-bottom: 0; }
   .mn-editor .mn-library-head h1 { font-size: 28px; }
   .mn-editor-actions .mn-button { min-height: 36px; }
-  .mn-editor .mn-tabs { margin-bottom: 8px; }
-  .mn-editor .mn-tabs button { padding-block: 9px; font-size: 16px; }
   .mn-team-totals div { display: flex; align-items: center; gap: 8px; }
   .mn-team-totals dd { margin: 0; font-size: 20px; }
 }
@@ -151,7 +179,7 @@
   font: 600 15px/1.1 "Barlow Condensed", sans-serif;
 }
 .mn-roster-attributes b { color: var(--paper); }
-.mn-roster-who { display: flex; align-items: center; gap: 12px; }
+.mn-roster-who { display: flex; align-items: center; gap: 6px; }
 .mn-roster-who button { font-size: 17px; }
 .mn-editor .mn-roster-table td { padding-block: 10px; }
 .mn-editor :is(.mn-roster-table, .mn-hires-wide) .mn-stat { font-size: 17px; font-weight: 600; }
@@ -161,3 +189,50 @@
 .mn-editor .mn-roster-table :is(.mn-spp, [data-testid="player-value"]) { font-size: 16px; }
 .mn-editor .mn-hires-wide td { font-size: 16px; }
 .mn-hires-wide .mn-hire-cost { color: var(--amber); font-weight: 700; }
+
+.mn-editor .mn-skills { font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.mn-editor .mn-skills > span { min-width: 0; }
+.mn-editor .mn-hire-info .mn-skills { font-size: 14px; }
+.mn-editor .mn-roster-table th { letter-spacing: .04em; }
+.mn-editor .mn-roster-who > div { min-width: 0; }
+.mn-editor .mn-record td:first-child { width: 40%; padding-left: 12px; }
+.mn-editor .mn-record td { font-size: 15px; }
+.mn-editor #career > * + * { margin-top: 16px; }
+.mn-roster-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: 6px;
+  color: var(--mist);
+}
+.mn-roster-total a {
+  font: 700 16px/36px "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+body:not([data-slide-dragging]) .mn-editor [data-vacant]:not(:has(~ [data-slide-index]:not([data-vacant]))) { display: none; }
+@media (min-width: 1120px) {
+  .mn-editor-column:first-child { align-self: stretch; grid-auto-rows: max-content; }
+  .mn-editor #logo { position: sticky; top: 100px; }
+  .mn-editor .mn-hires th:first-child { width: 43%; }
+  .mn-editor .mn-hires th:last-child { width: 25%; }
+  .mn-editor .mn-hires :is(td, th) { padding-inline: 4px; letter-spacing: normal; }
+  .mn-editor .mn-hires .mn-button { min-width: 60px; padding-inline: 5px; }
+  .mn-editor .mn-hire-name { font: 600 17px/1.1 "Barlow Condensed", sans-serif; gap: 4px; }
+}
+@media (max-width: 699px) {
+  .mn-editor .mn-record :is(th, td) { padding-inline: 3px; letter-spacing: normal; font-size: 13px; }
+  .mn-editor .mn-record td:first-child { padding-left: 8px; }
+  .mn-editor .mn-library-head .mn-emblem { width: 32px; height: 40px; }
+  .mn-editor .mn-library-head > :first-child { gap: 5px; }
+  .mn-editor [data-slide-index], .mn-editor-column > div { scroll-margin-top: 74px; }
+  .mn-editor .mn-library-head h1 { font-size: clamp(20px, 5.6vw, 27px); }
+  .mn-editor-grid { gap: 12px; margin-top: 10px; }
+}
+@media (max-height: 520px) {
+  .mn-editor .mn-library-head { position: static; }
+  .mn-editor .mn-library-head .mn-emblem { height: 36px; width: 30px; }
+  .mn-editor-totals .mn-team-totals dd { font-size: 18px; }
+}

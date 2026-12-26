@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Build a second team from the grid card and step back through the editor tabs", async ({ page }) => {
+test("Build a second team from the grid card and step back through the editor sections", async ({ page }) => {
   await page.goto("/build-team");
   page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("link", { name: /Build a team/ }).click();
@@ -25,19 +25,21 @@ test("Build a second team from the grid card and step back through the editor ta
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   await expect(page).toHaveURL(/\/build-team\/new-team#hire$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("New Team");
-  await expect(page.getByTestId("library-detail")).toHaveText("Orc");
-  await tab("Details").click();
+  await expect(page.getByRole("combobox", { name: "Roster", exact: true })).toHaveValue("Orc");
+  await page.getByLabel("Go to section").selectOption("Details");
   await expect(page).toHaveURL(/#details$/);
   await page.screenshot({ path: test.info().outputPath("editor-details.png") });
 
   await page.goBack();
-  await expect(tab("Hire")).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/#hire$/);
+  await expect(page.getByRole("heading", { name: "Available hires" })).toBeInViewport();
   await page.goBack();
   await expect(rosterTabs).toBeVisible();
   await expect(tab("Standard")).toHaveAttribute("aria-selected", "true");
   await page.goForward();
-  await expect(tab("Hire")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("library-detail")).toHaveText("Orc");
+  await expect(page).toHaveURL(/#hire$/);
+  await expect(page.getByRole("heading", { name: "Available hires" })).toBeInViewport();
+  await expect(page.getByRole("combobox", { name: "Roster", exact: true })).toHaveValue("Orc");
 });
 
 test("The editor's back control returns to the Secret teams tab where the roster was picked", async ({ page }) => {

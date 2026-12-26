@@ -30,11 +30,11 @@ export async function buildTeam(
 ) {
   await page.goto("/build-team/new-team");
   await page.getByTestId(`roster-choice-${roster}`).click();
-  await page.getByRole("tab", { name: "Details", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Details");
   await page.getByTestId("team-name").fill(name);
   await page.getByTestId("team-coach").fill(`${name} coach`);
   await page.getByRole("button", { name: mode }).click();
-  await page.getByRole("tab", { name: "Hire", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Hire");
   for (const pos of hires) {
     await page
       .getByRole("row")
@@ -43,10 +43,10 @@ export async function buildTeam(
       .click();
     await page.waitForTimeout(150);
   }
-  await page.getByRole("tab", { name: "Players", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Players");
   await page.getByTestId("roster-row-1").getByTestId("player-menu").click();
   await page.getByTestId("choose-veteran").click();
-  await page.getByRole("tab", { name: "Staff", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Staff");
   const reroll = page.getByLabel("Add one Re-Rolls");
   while (await reroll.isEnabled()) await reroll.click();
   await page.mouse.wheel(0, 3000);

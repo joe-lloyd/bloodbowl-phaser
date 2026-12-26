@@ -11,8 +11,8 @@ import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import { RosterCards, type RosterViewProps } from "./RosterCards";
 import { RosterRowMenu } from "./RosterRowMenu";
 import { DragGrip, PlayerBadges, PlayerName, PlayerValue, RosterTotal } from "./rosterParts";
-import { CareerLine, SkillList } from "./playerCard";
-import { careerValues, skillOrigins } from "./rosterValues";
+import { SkillList } from "./playerCard";
+import { skillOrigins } from "./rosterValues";
 import { STAT_HEADERS, STAT_LABELS, statShifts, statValues } from "./statHeaders";
 import { usePhoneCards } from "./usePhoneCards";
 import "./roster.css";
@@ -33,8 +33,9 @@ const EXTRA_SLOT =
   "Extra player: hire anyone into this slot, then pick the squads they play for under Squads.";
 
 const HEADERS = [
-  { label: "#", width: "40px", className: "num" },
-  { label: "Player", width: "40%" },
+  { label: "#", width: "32px", className: "num" },
+  { label: "Player", width: "25%" },
+  { label: "Skills", width: "24%" },
   ...STAT_HEADERS,
   { label: "SPP", className: "num" },
   { label: "Value", className: "num" },
@@ -45,18 +46,7 @@ const HEADERS = [
 function isRowControl(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest("button, dialog, a, input, select, textarea, [data-slide-grip]") !== null
-  );
-}
-
-function PlayerDetails({ player }: { player: Player }) {
-  const { gained } = skillOrigins(player);
-  const played = (player.careerStats?.matches ?? 0) > 0;
-  return (
-    <>
-      {player.skills.length > 0 && <SkillList skills={player.skills} learned={gained} />}
-      {played && <CareerLine numbers={careerValues(player)} />}
-    </>
+    target.closest("button, dialog, a, input, select, textarea, [aria-describedby]") !== null
   );
 }
 
@@ -67,7 +57,7 @@ function PlayerCells({ view, player, index }: { view: RosterViewProps; player: P
     <>
       <td>
         <div className="mn-roster-who">
-          <PlayerPortrait rosterName={team.rosterName} positionName={player.positionName} colors={team.colors} appearance={appearanceOf(player, team.rosterName)} size={64} />
+          <PlayerPortrait rosterName={team.rosterName} positionName={player.positionName} colors={team.colors} appearance={appearanceOf(player, team.rosterName)} size={52} />
           <div className="grid min-w-0 gap-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <PlayerName player={player} onOpen={view.actions.onOpenPlayer} />
@@ -76,10 +66,10 @@ function PlayerCells({ view, player, index }: { view: RosterViewProps; player: P
             {rosterLabel(player).name !== player.positionName && (
               <span className="text-hud-sm text-hud-dim">{player.positionName}</span>
             )}
-            <PlayerDetails player={player} />
           </div>
         </div>
       </td>
+      <td><SkillList skills={player.skills} learned={skillOrigins(player).gained} /></td>
       {statValues(player.stats).map((value, stat) => (
         <td key={STAT_LABELS[stat]} className="num mn-stat" data-shift={shifts[stat]}>{value}</td>
       ))}
@@ -111,13 +101,14 @@ function EmptyCells({ view, slot }: { view: RosterViewProps; slot: number }) {
 function RosterTable(view: RosterViewProps) {
   const { team } = view;
   return (
-    <BloodBowlTable headers={HEADERS} className="mn-roster-table">
+    <BloodBowlTable title="Players" aside={view.legend} headers={HEADERS} className="mn-roster-table">
       {view.slots.map((slot, index) => {
         const player = team.players.find((p) => p.number === slot);
         return (
           <tr
             key={slot}
             data-slide-index={index}
+            data-vacant={(!player && !team.club) || undefined}
             data-testid={`roster-row-${String(slot)}`}
             className={player ? "cursor-pointer transition-colors hover:bg-white/5" : ""}
             title={player ? "Open player details" : undefined}
@@ -133,7 +124,7 @@ function RosterTable(view: RosterViewProps) {
         );
       })}
       <tr data-testid="roster-value-total">
-        <td colSpan={HEADERS.length} className="text-right text-hud-sm text-hud-mute">
+        <td colSpan={HEADERS.length} className="text-hud-sm text-hud-mute">
           <RosterTotal team={team} />
         </td>
       </tr>
@@ -153,6 +144,9 @@ export function TeamRoster({ team, onFirePlayer, onReorderPlayers, onChooseVeter
   const view: RosterViewProps = {
     team,
     slots,
+    legend: team.players.some((player) => skillOrigins(player).gained.length > 0)
+      ? <span data-learned>+ Learned</span>
+      : undefined,
     actions: { onOpenPlayer: openPlayer, onFirePlayer, onChooseVeteran, onChooseTeamCaptain },
     onMove: (from, to) => {
       const source = slots[from];

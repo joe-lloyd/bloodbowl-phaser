@@ -1,4 +1,4 @@
-.mn-colors { display: grid; gap: 12px; }
+.mn-colors { display: grid; gap: 12px; container-type: inline-size; }
 .mn-color-head {
   display: flex;
   align-items: center;
@@ -76,7 +76,7 @@
   cursor: pointer;
 }
 .mn-swatch-custom:has(input:focus-visible) { outline: 2px solid var(--amber); outline-offset: 2px; }
-@media (max-width: 639px) {
+@container (max-width: 500px) {
   .mn-palette { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   .mn-swatch { height: 34px; }
   .mn-color-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
@@ -84,4 +84,11 @@
   .mn-color-head :is(.mn-color-slots, .mn-color-swap) { grid-column: 2; }
   .mn-color-swap { justify-self: start; }
   .mn-color-slot, .mn-color-swap { min-height: 40px; padding-inline: 8px 10px; font-size: 14px; }
+}
+@container (max-width: 330px) {
+  .mn-color-slots { flex-wrap: wrap; gap: 5px; }
+  .mn-color-slot { gap: 5px; padding-inline: 6px; font-size: 13px; letter-spacing: .02em; }
+  .mn-color-slot .mn-swatch { width: 18px; }
+  .mn-color-head { grid-template-columns: 58px minmax(0, 1fr); }
+  .mn-color-preview { width: 58px; }
 }

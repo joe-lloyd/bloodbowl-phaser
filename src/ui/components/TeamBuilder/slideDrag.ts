@@ -173,12 +173,12 @@ function tick(s: Session): void {
 }
 
 function lift(s: Session, row: HTMLElement): void {
+  document.body.dataset["slideDragging"] = "";
   s.scroller = scrollerOf(row);
   s.rows = measure(rowsAround(row), s.scroller);
   s.ghost = ghostFor(row);
   row.dataset["slideLifted"] = "";
   for (const box of s.rows) box.el.style.transition = SHIFT;
-  document.body.dataset["slideDragging"] = "";
   tick(s);
 }
 

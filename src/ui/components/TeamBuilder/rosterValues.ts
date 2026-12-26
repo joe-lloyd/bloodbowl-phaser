@@ -1,7 +1,7 @@
 import type { Player, PlayerAdvancement, PlayerCareerStats } from "../../../types/Player";
 import type { Skill } from "../../../types/Skills";
 
-const CAREER: [string, keyof PlayerCareerStats][] = [
+export const CAREER: readonly (readonly [string, keyof PlayerCareerStats])[] = [
   ["GP", "matches"],
   ["TD", "touchdowns"],
   ["CMP", "completions"],

@@ -60,7 +60,7 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     const id = await openPostMatch(page);
-    await page.getByRole("tab", { name: "Details", exact: true }).click();
+    await page.getByLabel("Go to section").selectOption("Details");
     const details = page.locator(".hud-slab").filter({
       has: page.getByRole("heading", { name: "Team details", exact: true }),
     });
@@ -69,7 +69,7 @@ for (const viewport of [
     await expect(
       page.getByText("Winnings: +60,000 gp added to the Treasury.")
     ).toBeVisible();
-    await page.getByRole("tab", { name: "Staff", exact: true }).click();
+    await page.getByLabel("Go to section").selectOption("Staff");
     for (const locked of ["Re-Rolls", "Dedicated Fans"])
       await expect(
         page
@@ -80,7 +80,7 @@ for (const viewport of [
     for (let coach = 0; coach < 3; coach++) {
       await page.getByLabel("Add one Asst. Coaches").click();
     }
-    await page.getByRole("tab", { name: "Players", exact: true }).click();
+    await page.getByLabel("Go to section").selectOption("Players");
     await page.locator('[data-testid="roster-row-1"] td').nth(2).click();
     await expect(page).toHaveURL(
       new RegExp(`/build-team/${id}/player/${id}-player-1`)

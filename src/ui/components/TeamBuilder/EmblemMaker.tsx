@@ -235,7 +235,7 @@ export function EmblemSection({ team, onChange }: { team: Team; onChange: (team:
     </div>
   );
   return (
-    <Section title="Emblem" aside={actions}>
+    <Section title="Team logo" aside={actions}>
       <div className="mn-emblem-maker">
         <div className="mn-emblem-stage">
           <EmblemSvg emblem={emblem} colors={team.colors} height={168} label={`${team.name} emblem`} />

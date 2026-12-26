@@ -1,4 +1,4 @@
-import { type Team } from "../../../types/Team";
+import { staffTeamValue, type Team } from "../../../types/Team";
 import {
   type PriceResult,
   type StaffItem,
@@ -29,7 +29,7 @@ export function SidelineStaffSection({
   const draft = teamDraftRules(team);
   const refundable = active ? undefined : onRefund;
   return (
-    <Section title="Sideline staff" aside={`Gold ${formatGold(team.treasury)}`}>
+    <Section title="Sideline staff" aside={`Value ${formatGold(staffTeamValue(team))}`}>
       <div className="mn-staff-list">
         <StaffCounter
           label="Re-Rolls"
