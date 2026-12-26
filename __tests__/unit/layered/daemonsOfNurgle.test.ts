@@ -24,12 +24,18 @@ it.each(GRIPS)("puts the ball in the hand of $model while he runs, throws and fa
   expect(fixtureValue(layeredArt(model)).animations).toHaveProperty("pass", 18);
 });
 
-it.each(DAEMONS)("draws %s whatever body an older save holds", (model) => {
-  expect(resolveLook(fixtureValue(layeredArt(model)), { body: "f" }).body).toBe("m");
+it.each(DAEMONS)("uses the same %s art for old saves and new hires", (model) => {
+  const art = fixtureValue(layeredArt(model));
+  expect(resolveLook(art, { body: "f" })).toEqual(resolveLook(art, { body: "m" }));
+  expect(resolveLook(art, undefined).body).toBe("m");
 });
 
-it.each(DAEMONS)("lays a fallen %s on his square and leaves him alone standing", (model) => {
-  const { x, y } = groundShift(`${model}/m`, "fall/se/15");
-  expect(Math.hypot(x, y)).toBeGreaterThan(0);
-  expect(groundShift(`${model}/m`, "run/se/3")).toEqual({ x: 0, y: 0 });
+it.each([
+  { body: "nurgled_nurgling/m", fall: { x: 1.35, y: 2.9375 }, spill: { x: -1.525, y: -1.025 } },
+  { body: "nurgled_plaguebearer/m", fall: { x: -4, y: 8.1125 }, spill: { x: -7.275, y: -0.3875 } },
+  { body: "nurgled_great_unclean_one/m", fall: { x: -4.4, y: 14.3375 }, spill: { x: 0.15, y: -2.65 } },
+])("centres both landings for $body without shifting the run", ({ body, fall, spill }) => {
+  expect(groundShift(body, "fall/se/15")).toEqual(fall);
+  expect(groundShift(body, "spill/se/7")).toEqual(spill);
+  expect(groundShift(body, "run/se/3")).toEqual({ x: 0, y: 0 });
 });
