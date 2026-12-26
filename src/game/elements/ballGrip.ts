@@ -24,6 +24,7 @@ import malal from "./malalGrips.json";
 import nautican from "./nauticanGrips.json";
 import nippon from "./nipponGrips.json";
 import pogoer from "./pogoerGrips.json";
+import rasetra from "./rasetraGrips.json";
 import simyin from "./simyinGrips.json";
 import skullback from "./skullbackGrip.json";
 import snakemen from "./snakemenGrips.json";
@@ -68,6 +69,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...nautican,
   ...nippon,
   ...pogoer,
+  ...rasetra,
   ...simyin,
   skullback_spider: skullback,
   ...snakemen,
