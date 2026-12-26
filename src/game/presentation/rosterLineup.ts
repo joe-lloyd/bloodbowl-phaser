@@ -48,6 +48,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Elemental - Air",
   "Elemental - Earth",
   "Elemental - Fire",
+  "Elemental - Water",
   "Ethereal",
   "Fimir",
   "Giant",
@@ -77,11 +78,6 @@ export interface RosterLineupArt {
 }
 
 export function catalogueLineup(name: string): RosterLineupArt | null {
-  if (name === "Elemental - Water") {
-    const wave = "elementalwater_water";
-    const others = ["incarnate", "earth", "fire", "air"].map((element) => `elementalwater_${element}`);
-    return { models: [wave, ...others, wave, wave], colors: SECRET_COLORS };
-  }
   if (name === "Eonir") {
     const warrior = "eonir_kithband";
     return { models: [warrior, "eonir_treekin", "eonir_strider", warrior, warrior, warrior, warrior], colors: SECRET_COLORS };
