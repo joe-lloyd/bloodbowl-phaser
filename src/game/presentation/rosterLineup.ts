@@ -48,6 +48,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Elemental - Air",
   "Elemental - Earth",
   "Elemental - Fire",
+  "Ethereal",
   "Fimir",
   "Giant",
   "Giant Spider",

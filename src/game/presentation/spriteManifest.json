@@ -29015,6 +29015,108 @@
    },
    "ppu": 25
   },
+  "ethereal_banshee": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "ethereal_cairn_wraith": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "ethereal_ghost": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "ethereal_wraith": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
   "fanatic": {
    "anchor": [
     192,
