@@ -44,4 +44,13 @@ The first idea was to ask both coaches for every decision of a game and to play 
 | after the reply | 1 to 3 times less, and it matched the real games within the margins | 5 times less |
 | a turn later | no less | 2 times less |
 
-It does not pay for a large change, nor for the planner, whose games are cheap. For a small change at Hard, playouts to the end of the reply look worth building. That column rests on 40 games and has not been checked against real games.
+It does not pay for a large change, nor for the planner, whose games are cheap.
+
+For the small change at Hard, playouts to the end of the reply were checked against real games on 26 December 2026. The saving held, but the answer did not:
+
+| Method | Games | Points in a hundred |
+| --- | --- | --- |
+| Changed decisions only | 883 | -0.5 ± 0.5 |
+| Real Hard games | 2,336 | -2.5 ± 1.2 |
+
+It took 5.0 times less computer time for the same margin (95% interval 4.2 to 5.9), but the two results are 2.0 ± 1.3 points apart. The runs stopped early and cover one change. Do not use the shortcut to judge a change; play real Hard games.
