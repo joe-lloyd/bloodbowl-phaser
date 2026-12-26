@@ -5,6 +5,7 @@ import dustGoblin from "./dustGoblinGrips.json";
 import elementalAir from "./elementalAirGrips.json";
 import elementalEarth from "./elementalEarthGrips.json";
 import elementalFire from "./elementalFireGrips.json";
+import elementalWater from "./elementalWaterGrips.json";
 import engineers from "./engineersGrips.json";
 import kithband from "./eonirKithbandGrip.json";
 import strider from "./eonirStriderGrip.json";
@@ -51,6 +52,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...elementalAir,
   ...elementalEarth,
   ...elementalFire,
+  ...elementalWater,
   ...engineers,
   eonir_kithband: kithband,
   eonir_strider: strider,
