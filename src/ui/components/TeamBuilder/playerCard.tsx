@@ -50,7 +50,7 @@ export function SkillList({ skills, learned = [] }: { skills: Skill[]; learned?:
     return <span className="text-hud-mute">None</span>;
   }
   return (
-    <div className="flex flex-wrap gap-x-1 gap-y-0.5 text-hud-sm text-hud-bone">
+    <div className="mn-skills flex flex-wrap gap-x-1 gap-y-0.5 text-hud-sm text-hud-bone">
       {skills.map((skill, index) => (
         <span key={`${skill.type}-${String(index)}`}>
           <Tooltip content={SKILL_DEFINITIONS[skill.type].description}>
@@ -58,7 +58,7 @@ export function SkillList({ skills, learned = [] }: { skills: Skill[]; learned?:
               data-learned={learned.includes(skill) || undefined}
               className="cursor-help underline decoration-hud-gold/40 decoration-dotted underline-offset-2"
             >
-              {skill.type}
+              {learned.includes(skill) && "+ "}{skill.type}
               {skill.parameter == null ? "" : ` (${String(skill.parameter)})`}
             </span>
           </Tooltip>

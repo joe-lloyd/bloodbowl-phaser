@@ -391,7 +391,7 @@ function SeedFinder({
           title="Random seed"
           className={`${hudButtonClass("secondary", "sm")} !px-2.5`}
         >
-          🎲
+          Random
         </button>
       </div>
       <div className="flex gap-1">

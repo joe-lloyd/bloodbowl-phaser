@@ -34,6 +34,7 @@ import {
   HudButton,
   Notice,
   PageShell,
+  WithBack,
 } from "../componentWarehouse/HudKit";
 import { AvailableHires } from "../TeamBuilder/AvailableHires";
 import { AdvancementModePanel } from "../TeamBuilder/AdvancementModePanel";
@@ -61,10 +62,12 @@ import {
 } from "../../../game/rules/expensiveMistakes";
 import { RNGService } from "../../../services/rng/RNGService";
 import { NewTeamPicker } from "../TeamBuilder/RosterPicker";
-import { EditorTabs } from "../TeamBuilder/EditorTabs";
+import { TeamEditor } from "../TeamBuilder/TeamEditor";
 import { useRosterStep } from "../TeamBuilder/useRosterStep";
 import { TeamStatsOverview } from "../TeamManagement/TeamStatsOverview";
-import { LibraryHeader } from "../menu/TeamCard";
+import { EditorJump, SectionLink } from "../TeamBuilder/EditorJump";
+import { EmblemSvg } from "../common/EmblemSvg";
+import { startingEmblem } from "../TeamBuilder/emblemChoices";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import {
   isTeamSaving,
@@ -229,7 +232,7 @@ export function TeamBuilder() {
   );
   const [selectedColors, setSelectedColors] = useState<TeamColors>(STARTING_COLORS);
 
-  const compact = useMediaQuery("(max-width: 999px)");
+  const compact = useMediaQuery("(max-width: 1119px)");
   const navigate = useNavigate();
   const { teamId } = useParams<{ teamId: string }>();
   const { search } = useLocation();
@@ -526,7 +529,7 @@ export function TeamBuilder() {
   };
 
   const handleOpenPlayer = (playerId: string) =>
-    leaveSaved(
+    void leaveSaved(
       `/build-team/${team?.id ?? ""}/player/${playerId}${search}`,
       "the player"
     );
@@ -567,24 +570,36 @@ export function TeamBuilder() {
     else handleBuy({ type: "apothecary" });
   };
 
-  const stats = <TeamStatsOverview team={team} />;
+  const stats = (
+    <div className="mn-editor-totals">
+      <TeamStatsOverview team={team} />
+      <EditorJump club={Boolean(team.club)} />
+    </div>
+  );
   return (
     <PageShell className="mn-editor" actionBar={compact && stats}>
-      <LibraryHeader
-        title={team.name.trim() || team.rosterName}
-        detail={team.rosterName}
-        back={
-          postMatch || completion
-            ? undefined
-            : {
-                label: leave.label,
-                onClick: () => {
-                  if (!saving) handleBack();
-                },
-              }
-        }
-      >
+      <header className="mn-library-head">
+        <WithBack
+          back={
+            postMatch || completion
+              ? undefined
+              : {
+                  label: leave.label,
+                  onClick: () => {
+                    if (!saving) handleBack();
+                  },
+                }
+          }
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <SectionLink to="Logo">
+              <EmblemSvg emblem={team.emblem ?? startingEmblem(team.name)} colors={team.colors} height={60} label="Edit team logo" />
+            </SectionLink>
+            <h1>{team.name.trim() || team.rosterName}</h1>
+          </div>
+        </WithBack>
         <div className="mn-editor-actions">
+          {!compact && stats}
           {team.club && (
             <HudButton
               onClick={() => void leaveSaved(`/clubs/${team.id}/season`, "the club league")}
@@ -603,10 +618,10 @@ export function TeamBuilder() {
             pendingMistakes={pendingMistakes}
             incomplete={violations.length > 0}
             hasNextTeam={searchParams.has("nextTeam")}
-            onSave={handleSave}
+            onSave={() => void handleSave()}
           />
         </div>
-      </LibraryHeader>
+      </header>
       <PostMatchSection
         postMatch={postMatch}
         pendingMistakes={pendingMistakes}
@@ -619,14 +634,13 @@ export function TeamBuilder() {
           {saveError}
         </Notice>
       )}
-      <EditorTabs
+      <TeamEditor
         key={teamId}
-        initial={teamId ? "Players" : "Hire"}
         team={team}
         onChange={setTeam}
         disabled={!!completion || saving}
-        stats={!compact && stats}
         violations={violations}
+        onOpenPlayer={handleOpenPlayer}
         onOpenCompetition={(path) => void leaveSaved(path, "the competition")}
         pending={
           <PendingDevelopmentPanel

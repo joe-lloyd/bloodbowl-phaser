@@ -7,7 +7,7 @@ import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import { formatGold } from "../TeamManagement/TeamStatsOverview";
 import { SkillList } from "./playerCard";
 import { STAT_HEADERS, STAT_LABELS, statValues } from "./statHeaders";
-import { usePhoneCards } from "./usePhoneCards";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import "./hires.css";
 
 interface Props {
@@ -108,13 +108,13 @@ function PhoneRows(props: HireProps) {
 }
 
 export function AvailableHires({ team, roster, onHirePlayer }: Props) {
-  const phone = usePhoneCards();
-  const Row = phone ? PhoneRows : WideRow;
+  const compact = useMediaQuery("(max-width: 639px), (min-width: 1120px)");
+  const Row = compact ? PhoneRows : WideRow;
   return (
     <BloodBowlTable
       title="Available hires"
-      className={phone ? "mn-hires" : "mn-hires mn-hires-wide"}
-      headers={phone ? PHONE_HEADERS : WIDE_HEADERS}
+      className={compact ? "mn-hires" : "mn-hires mn-hires-wide"}
+      headers={compact ? PHONE_HEADERS : WIDE_HEADERS}
     >
       {roster.playerTemplates.map((template) => (
         <Row key={template.positionName} team={team} template={template} onHirePlayer={onHirePlayer} />

@@ -82,7 +82,7 @@ test("a club plays a season, its play-offs and redraft, then picks squads", asyn
   expect(second.leagueId).not.toBe(leagueId);
 
   await page.goto(`/clubs/${clubId}`);
-  await page.getByRole("tab", { name: "Squads" }).click();
+  await page.getByLabel("Go to section").selectOption("Squads");
   await expect(page.getByRole("checkbox").first()).toBeVisible();
   await shot(page, "6-squads");
 });

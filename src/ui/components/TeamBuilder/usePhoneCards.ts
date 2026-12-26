@@ -1,6 +1,6 @@
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 
-const PHONE_CARDS_QUERY = "(max-width: 639px)";
+const PHONE_CARDS_QUERY = "(max-width: 759px)";
 
 export function usePhoneCards(): boolean {
   return useMediaQuery(PHONE_CARDS_QUERY);

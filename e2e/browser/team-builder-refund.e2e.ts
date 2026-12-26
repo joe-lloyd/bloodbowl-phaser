@@ -6,11 +6,11 @@ test("Build a team: a draft team sells back re-rolls and cheerleaders for the go
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Human").click();
-  await page.getByRole("tab", { name: "Staff", exact: true }).click();
+  await page.getByLabel("Go to section").selectOption("Staff");
   const staff = page
     .locator(".hud-slab")
     .filter({ has: page.getByRole("heading", { name: "SIDELINE STAFF" }) });
-  const gold = staff.getByText(/^Gold /);
+  const gold = page.getByLabel("Team totals").getByText("Treasury").locator("..").locator("dd");
   const startingGold = await gold.textContent();
 
   await expect(staff.getByLabel("Remove one Re-Rolls")).toBeDisabled();

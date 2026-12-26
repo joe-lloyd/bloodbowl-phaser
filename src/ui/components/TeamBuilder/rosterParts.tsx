@@ -1,15 +1,14 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import {
-  calculateTeamValue,
   isPendingRecruit,
   playerValue,
   playersTeamValue,
   playsNextGame,
-  staffTeamValue,
   type Team,
 } from "../../../types/Team";
 import { InjuryType, type Player, PlayerStatus } from "../../../types/Player";
 import { canAdvance, mustAdvance } from "../../../game/progression/progression";
+import { SectionLink } from "./EditorJump";
 import { rosterLabel } from "./rosterLabel";
 import { Chip } from "../componentWarehouse/HudKit";
 import { slideByKey, startSlide, type SlideTarget } from "./slideDrag";
@@ -121,12 +120,9 @@ export function PlayerName({ player, onOpen }: { player: Player; onOpen: (player
 
 export function RosterTotal({ team }: { team: Team }) {
   return (
-    <>
-      Players {formatGold(playersTeamValue(team))} + re-rolls &amp; staff{" "}
-      {formatGold(staffTeamValue(team))} ={" "}
-      <span className="font-hud-label font-bold text-hud-gold">
-        TV {formatGold(calculateTeamValue(team))}
-      </span>
-    </>
+    <div className="mn-roster-total">
+      <SectionLink to="Hire">+ Hire player</SectionLink>
+      <span>Player value <b className="text-hud-gold">{formatGold(playersTeamValue(team))}</b></span>
+    </div>
   );
 }

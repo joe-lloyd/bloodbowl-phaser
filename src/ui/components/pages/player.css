@@ -1,11 +1,16 @@
-.mn-player .mn-library-head { overflow-wrap: anywhere; }
+.mn-player .mn-library-head { overflow-wrap: anywhere; flex-wrap: nowrap; }
+.mn-player .mn-library-head > :last-child { flex-shrink: 0; }
+.mn-player .mn-library-head [aria-label$=" player"] { padding: 0; width: 44px; font-size: 26px; }
+.mn-player { overflow-anchor: none; }
 .mn-player-grid {
   display: grid;
   grid-template-columns: 37% minmax(0, 1fr);
   align-items: start;
   gap: clamp(14px, 1.6vw, 22px);
 }
-.mn-player-card { position: sticky; top: 14px; }
+.mn-player-column { display: grid; min-width: 0; gap: inherit; }
+.mn-player-grid section { margin-bottom: 0; }
+.mn-advance { scroll-margin-top: 14px; }
 .mn-portrait {
   position: relative;
   display: grid;
@@ -19,7 +24,7 @@
 .mn-portrait span {
   position: absolute;
   color: #daedf619;
-  font: 400 min(19vw, 224px)/1 Anton, sans-serif;
+  font: 400 min(16vw, 166px)/1 Anton, sans-serif;
 }
 .mn-portrait canvas { position: relative; }
 .mn-player-meta {
@@ -41,7 +46,7 @@
 }
 .mn-player [data-option] span { min-width: 0; width: auto; overflow-wrap: anywhere; }
 .mn-player [data-option] button { min-height: 40px; font-size: 24px; }
-.mn-player-profile, .mn-advance { padding: clamp(14px, 2vw, 26px); }
+.mn-player-card .mn-attributes { padding: 0 16px 16px; }
 .mn-attributes {
   display: flex;
   justify-content: space-between;
@@ -58,7 +63,7 @@
   padding-top: 12px;
   margin-top: 12px;
 }
-.mn-player-profile p span { font-size: 14px; color: var(--mist); }
+.mn-player-profile span, .mn-player-profile p { font-size: 14px; color: var(--mist); }
 .mn-player .border-l-hud-good { background: #103332; border-left-color: var(--mint); }
 .mn-advance h2 { font: 400 clamp(22px, 2vw, 29px)/1.2 Anton, sans-serif; text-transform: uppercase; }
 .mn-advance [aria-label="Advancement type"] { display: grid; gap: 0; }
@@ -106,24 +111,24 @@
 .mn-advance [data-testid="roll-tray"] { margin: 0 auto 16px; max-width: none; }
 @media (max-width: 700px) {
   .mn-main .mn-player { padding: 14px 12px 24px; }
-  .mn-player .mn-tabs { gap: 4px; justify-content: space-between; }
-  .mn-player .mn-tabs button { font-size: clamp(14px, 4vw, 17px); }
+  .mn-player .mn-library-head h1 { font-size: clamp(20px, 6vw, 29px); }
   .mn-player-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .mn-player-card { position: static; }
+  .mn-player-column { display: contents; }
+  .mn-player-card { order: -3; }
+  .mn-advance { order: -2; }
+  .mn-player-career { order: -1; }
   .mn-player-meta { padding: 8px 12px; }
   .mn-portrait { padding: 6px 0; }
-  .mn-portrait span { font-size: 156px; }
+  .mn-portrait span { font-size: 116px; }
   .mn-player [data-option] { gap: 4px; }
-  .mn-player-grid[data-tab="Development"] .mn-portrait { display: none; }
   .mn-advance .mn-take-skill { padding: 8px; }
   .mn-advance .mn-rolled-skill { padding: 12px; }
   .mn-advance .mn-rolled-skill > span:first-child { font-size: 20px; }
 }
 @media (max-height: 520px) {
   .mn-main .mn-player { padding-block: 10px 24px; }
-  .mn-player .mn-library-head, .mn-player .mn-tabs { margin-bottom: 8px; }
+  .mn-player .mn-library-head { margin-bottom: 8px; }
   .mn-player-meta { padding: 8px 12px; }
   .mn-portrait { padding: 4px 0; }
   .mn-portrait span { font-size: 116px; }
-  .mn-player-card:has(form) { position: static; }
 }
