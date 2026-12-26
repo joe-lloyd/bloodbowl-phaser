@@ -3,7 +3,7 @@ import { ballGrip } from "../../../src/game/elements/ballGrip";
 import { groundShift } from "../../../src/game/presentation/groundContact";
 import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
-import { rosterLineupArt } from "../../../src/game/presentation/rosterLineup";
+import { catalogueLineup, rosterLineupArt } from "../../../src/game/presentation/rosterLineup";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
 const SQUADS = ["Air", "Earth", "Fire"] as const;
@@ -14,14 +14,16 @@ it.each(["Earth", "Fire"] as const)("shows the %s roster's own five players", (s
   expect(lineup(squad)).toEqual(new Set(PLAYERS.map((player) => `elemental${squad.toLowerCase()}_${player}`)));
 });
 
-it("never shares a player's art between two Elemental rosters", () => {
-  const shown = SQUADS.flatMap((squad) => [...lineup(squad)]);
-  expect(shown).toHaveLength(15);
-  expect(new Set(shown).size).toBe(15);
+it("never shares a player's art between two Elemental teams", () => {
+  const water = new Set(catalogueLineup("Elemental - Water")?.models);
+  expect(water).toEqual(new Set(PLAYERS.map((player) => `elementalwater_${player}`)));
+  const shown = [...SQUADS.flatMap((squad) => [...lineup(squad)]), ...water];
+  expect(shown).toHaveLength(20);
+  expect(new Set(shown).size).toBe(20);
 });
 
 const BUILDS = [
-  ...["elementalearth", "elementalfire"].flatMap((squad) => PLAYERS.map((player) => ({ model: `${squad}_${player}`, build: "x" }))),
+  ...["elementalearth", "elementalfire", "elementalwater"].flatMap((squad) => PLAYERS.map((player) => ({ model: `${squad}_${player}`, build: "x" }))),
   ...["earth", "water", "fire", "incarnate"].map((player) => ({ model: `elementalair_${player}`, build: "m" })),
 ];
 

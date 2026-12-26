@@ -176,6 +176,7 @@ const SPOTS_BY_PREFIX = [
   ["elementalair_", TZEENTCHD_SPOTS],
   ["elementalearth_", TZEENTCHD_SPOTS],
   ["elementalfire_", TZEENTCHD_SPOTS],
+  ["elementalwater_", TZEENTCHD_SPOTS],
   ["ethereal_", TZEENTCHD_SPOTS],
   ["ind_", WIDE_SPOTS],
   ["isha_", TZEENTCHD_SPOTS],

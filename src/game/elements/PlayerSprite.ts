@@ -39,11 +39,7 @@ export interface PlayerLook {
 }
 
 const FPS: Record<Exclude<Animation, "idle">, number> = {
-  run: 12,
-  fall: 14,
-  cheer: 10,
-  block: 16,
-  pass: 14,
+  run: 12, fall: 14, cheer: 10, block: 16, pass: 14,
 };
 
 const PASS_RELEASE_FRAME = 8;
@@ -52,6 +48,7 @@ const PASS_GRIP_MODELS = new Set([
   "elementalair_earth", "elementalair_water", "elementalair_fire", "elementalair_incarnate",
   "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
   "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
+  "elementalwater_water", "elementalwater_earth", "elementalwater_fire", "elementalwater_air", "elementalwater_incarnate",
   "engineers_ballzooka", "engineers_bombardier", "engineers_engineer", "engineers_kicker", "engineers_runner",
   "eonir_kithband", "eonir_strider", "eonir_treekin", "ethereal_banshee", "ethereal_cairn_wraith", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa", "isha_sister", "isha_naiad", "great_sylph", "sprite",
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
