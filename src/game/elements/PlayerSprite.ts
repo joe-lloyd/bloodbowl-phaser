@@ -39,11 +39,7 @@ export interface PlayerLook {
 }
 
 const FPS: Record<Exclude<Animation, "idle">, number> = {
-  run: 12,
-  fall: 14,
-  cheer: 10,
-  block: 16,
-  pass: 14,
+  run: 12, fall: 14, cheer: 10, block: 16, pass: 14,
 };
 
 const PASS_RELEASE_FRAME = 8;
