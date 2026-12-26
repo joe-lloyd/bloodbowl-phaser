@@ -54,6 +54,7 @@ const PASS_GRIP_MODELS = new Set([
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
   "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
   "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk", "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
+  "nurgled_nurgling", "nurgled_plaguebearer", "nurgled_great_unclean_one",
   "rasetra_kroq_ra", "rasetra_skeleton", "rasetra_throw_ra", "saurus_skeleton", "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
   "von_carstein_thrall", "von_carstein_vampire", "werewolf_lineman", "werewolf_raker",
 ]);
