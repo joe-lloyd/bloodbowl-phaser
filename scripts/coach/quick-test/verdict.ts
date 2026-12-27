@@ -54,7 +54,7 @@ export function verdictOn(units: readonly ScoredUnit[]): string[] {
   return [
     line("all games", kept),
     ...(played.length > 1 ? perType : []),
-    thinkingLine(kept),
+    ...(kept.length > 0 ? [thinkingLine(kept)] : []),
     ...(left > 0 ? [`${String(left)} pairings left out over an engine fault`] : []),
   ];
 }
