@@ -206,15 +206,19 @@ export function standingWorth(
   );
 }
 
-export function slotFit({
-  slot,
-  ...standing
-}: Standing & { readonly slot: FormationPosition }): number {
-  const { player, kicking } = standing;
-  const taste = (kicking ? KICKING : RECEIVING)[slot.role ?? "support"];
+interface Fitting extends Standing {
+  readonly slot: FormationPosition;
+}
+
+export function squareFit({ slot, ...standing }: Fitting): number {
+  const taste = (standing.kicking ? KICKING : RECEIVING)[slot.role ?? "support"];
+  return standingWorth(standing, slot) + tasteFor(standing.player, taste);
+}
+
+export function slotFit(fitting: Fitting): number {
+  const { player, kicking } = fitting;
   return (
-    standingWorth(standing, slot) +
-    tasteFor(player, taste) +
+    squareFit(fitting) +
     playerValue(player) / GOLD_PER_POINT +
     (kicking ? STANDING.kickingExposed * exposure(player) : 0)
   );

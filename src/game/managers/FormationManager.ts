@@ -1,4 +1,8 @@
-import { type Formation, type FormationPosition } from "../../types/SetupTypes";
+import {
+  type Formation,
+  type FormationPosition,
+  type SavedPosition,
+} from "../../types/SetupTypes";
 import { activeLayout, pairFrame } from "../variants/activeMatch";
 import { squareAt } from "../rules/frames";
 import { SetupValidator } from "../validators/SetupValidator";
@@ -85,7 +89,7 @@ export class FormationManager {
 
   saveFormation(
     teamId: string,
-    positions: FormationPosition[],
+    positions: SavedPosition[],
     name: string
   ): void {
     const formations = this.getAllFormations();
@@ -104,7 +108,7 @@ export class FormationManager {
     this.saveToStorage(formations);
   }
 
-  loadFormation(teamId: string, name: string): FormationPosition[] | null {
+  loadFormation(teamId: string, name: string): SavedPosition[] | null {
     const formations = this.getAllFormations();
 
     if (formations[teamId] === undefined) {

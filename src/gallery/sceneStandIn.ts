@@ -1,6 +1,7 @@
 import { registerActionCommands } from "../game/controllers/handlers/actionCommands";
 import { actionStepsFor } from "../game/controllers/interaction/actionSteps";
 import { FormationManager } from "../game/managers/FormationManager";
+import { squaresToSave } from "../game/setup/savedFormation";
 import { scopeEventBus } from "../services/scopedEventBus";
 import { type ActionStep, GameEventNames } from "../types/events";
 import { GamePhase, SubPhase } from "../types/GameState";
@@ -86,10 +87,7 @@ function setupActions({ bus, fx, active }: SetupDesk) {
       if (formation) gameService.applySetupFormation(active().id, formation);
     },
     save: (name = "") => {
-      const positions = active().players.flatMap(({ id, gridPosition }) =>
-        gridPosition ? { playerId: id, ...gridPosition } : []
-      );
-      manager.saveFormation(GALLERY_FORMATIONS, positions, name);
+      manager.saveFormation(GALLERY_FORMATIONS, squaresToSave(active()), name);
       list();
     },
     delete: (name = "") => {
