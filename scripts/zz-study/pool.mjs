@@ -1,0 +1,15 @@
+import { readFileSync, readdirSync } from "node:fs";
+import os from "node:os";
+const dir = `${os.homedir()}/tmp/plays`;
+const names = process.argv.slice(2);
+const files = readdirSync(dir).filter((f) => f.endsWith(".json") && names.some((n) => f.startsWith(n)));
+const units = files.flatMap((f) => { const t = readFileSync(`${dir}/${f}`, "utf8").trim(); return t ? JSON.parse(t) : []; });
+const kept = units.filter((u) => !u.excluded);
+const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const line = (name, us) => { if (us.length < 2) return; const g = us.map((u) => 100 * (mean(u.points) - 0.5)); const m = mean(g); const se = Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / (g.length - 1) / g.length); console.log(`${name.padEnd(12)} ${m >= 0 ? "+" : ""}${m.toFixed(2)} ± ${(1.96 * se).toFixed(2)}  (${us.length * 4} games, z ${(m / se).toFixed(2)})`); };
+console.log(files.length, "blocks,", units.length - kept.length, "pairings left out");
+line("all games", kept);
+for (const t of ["sevens", "street-bowl", "gutter-bowl", "beach-bowl"]) line(t, kept.filter((u) => u.gameType === t));
+const games = kept.reduce((a, u) => a + u.points.length, 0);
+const s = (k) => kept.reduce((a, u) => a + u.thinking[k], 0) / games;
+console.log(`thinking ${s("changed").toFixed(1)} s a game against ${s("against").toFixed(1)}: ${(s("changed") / s("against")).toFixed(3)} times`);

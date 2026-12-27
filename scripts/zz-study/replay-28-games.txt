@@ -1,0 +1,106 @@
+foreman: running on eliot
+28 games 5263 searches 2708 declarations; options [(2, 352), (3, 306), (4, 317), (5, 244), (6, 242), (7, 173), (8, 204), (9, 146), (10, 724)] answers [(2, 1749), (3, 686), (4, 72), (5, 16), (6, 22), (7, 10)]
+cpu s a game recording 123.0
+
+Declarations, against today (4 plays, 24 samples)
+planner first                                -0.818 +- 0.074 TD a game   playouts    0.0 (0.00x)  changes 31.2%
+list 2, all at 72                            -0.492 +- 0.054 TD a game   playouts   69.8 (0.62x)  changes 24.4%
+list 3, all at 72                            -0.233 +- 0.044 TD a game   playouts  138.0 (1.23x)  changes 16.8%
+list 4, all at 72                            +0.028 +- 0.018 TD a game   playouts  198.3 (1.76x)  changes  7.3%
+list 5, all at 72                            +0.273 +- 0.045 TD a game   playouts  249.2 (2.21x)  changes 15.8%
+list 6, all at 72                            +0.429 +- 0.061 TD a game   playouts  289.2 (2.57x)  changes 20.7%
+list 8, all at 72                            +0.656 +- 0.084 TD a game   playouts  350.8 (3.12x)  changes 24.6%
+list 10, all at 72                           +0.820 +- 0.084 TD a game   playouts  392.3 (3.49x)  changes 26.5%
+today's rule, 4 plays x 4                    -0.276 +- 0.033 TD a game   playouts   20.3 (0.18x)  changes 21.5%
+today's rule, 4 plays x 8                    -0.165 +- 0.029 TD a game   playouts   38.6 (0.34x)  changes 14.7%
+today's rule, 4 plays x 12                   -0.060 +- 0.026 TD a game   playouts   57.2 (0.51x)  changes 12.7%
+today's rule, 4 plays x 24                   +0.000 +- 0.000 TD a game   playouts  112.6 (1.00x)  changes  0.0%
+today's rule, 6 plays x 4                    +0.061 +- 0.063 TD a game   playouts   31.0 (0.28x)  changes 29.2%
+today's rule, 6 plays x 8                    +0.243 +- 0.063 TD a game   playouts   60.3 (0.54x)  changes 23.4%
+today's rule, 6 plays x 12                   +0.321 +- 0.066 TD a game   playouts   90.0 (0.80x)  changes 22.6%
+today's rule, 6 plays x 24                   +0.380 +- 0.057 TD a game   playouts  161.0 (1.43x)  changes 12.4%
+today's rule, 8 plays x 4                    +0.213 +- 0.084 TD a game   playouts   37.3 (0.33x)  changes 32.4%
+today's rule, 8 plays x 8                    +0.463 +- 0.087 TD a game   playouts   73.0 (0.65x)  changes 26.8%
+today's rule, 8 plays x 12                   +0.567 +- 0.086 TD a game   playouts  108.9 (0.97x)  changes 25.6%
+today's rule, 8 plays x 24                   +0.607 +- 0.080 TD a game   playouts  192.6 (1.71x)  changes 16.5%
+today's rule, 10 plays x 4                   +0.349 +- 0.092 TD a game   playouts   43.0 (0.38x)  changes 33.4%
+today's rule, 10 plays x 8                   +0.607 +- 0.089 TD a game   playouts   84.4 (0.75x)  changes 28.2%
+today's rule, 10 plays x 12                  +0.696 +- 0.087 TD a game   playouts  124.0 (1.10x)  changes 26.8%
+today's rule, 10 plays x 24                  +0.766 +- 0.082 TD a game   playouts  213.5 (1.90x)  changes 18.7%
+6 plays [(6, 3), (24, 1), (72, 1)]           +0.275 +- 0.060 TD a game   playouts   84.5 (0.75x)  changes 19.1%
+6 plays [(6, 3), (24, 2), (48, 1)]           +0.259 +- 0.061 TD a game   playouts   71.7 (0.64x)  changes 21.5%
+6 plays [(8, 3), (24, 1), (72, 1)]           +0.308 +- 0.060 TD a game   playouts   90.9 (0.81x)  changes 18.5%
+6 plays [(8, 3), (24, 2), (72, 1)]           +0.321 +- 0.059 TD a game   playouts  100.1 (0.89x)  changes 16.8%
+6 plays [(8, 3), (24, 1), (48, 1)]           +0.288 +- 0.060 TD a game   playouts   73.0 (0.65x)  changes 21.3%
+6 plays [(12, 3), (24, 1), (72, 1)]          +0.335 +- 0.061 TD a game   playouts  103.9 (0.92x)  changes 18.3%
+6 plays [(8, 4), (16, 2), (48, 1)]           +0.273 +- 0.059 TD a game   playouts   76.4 (0.68x)  changes 21.7%
+6 plays [(4, 4), (12, 2), (48, 1)]           +0.230 +- 0.055 TD a game   playouts   61.9 (0.55x)  changes 23.3%
+6 plays [(4, 5), (8, 3), (24, 1), (72, 1)]   +0.228 +- 0.055 TD a game   playouts   70.5 (0.63x)  changes 20.0%
+6 plays [(12, 2), (48, 1)]                   +0.299 +- 0.063 TD a game   playouts   93.4 (0.83x)  changes 22.8%
+6 plays [(8, 2), (24, 1), (48, 1)]           +0.273 +- 0.061 TD a game   playouts   70.4 (0.63x)  changes 21.5%
+8 plays [(6, 3), (24, 1), (72, 1)]           +0.490 +- 0.079 TD a game   playouts   94.6 (0.84x)  changes 22.0%
+8 plays [(6, 3), (24, 2), (48, 1)]           +0.476 +- 0.078 TD a game   playouts   81.4 (0.72x)  changes 24.1%
+8 plays [(8, 3), (24, 1), (72, 1)]           +0.531 +- 0.083 TD a game   playouts  102.2 (0.91x)  changes 21.6%
+8 plays [(8, 3), (24, 2), (72, 1)]           +0.526 +- 0.081 TD a game   playouts  112.8 (1.00x)  changes 20.2%
+8 plays [(8, 3), (24, 1), (48, 1)]           +0.506 +- 0.085 TD a game   playouts   83.2 (0.74x)  changes 24.3%
+8 plays [(12, 3), (24, 1), (72, 1)]          +0.566 +- 0.086 TD a game   playouts  117.9 (1.05x)  changes 21.6%
+8 plays [(8, 4), (16, 2), (48, 1)]           +0.524 +- 0.084 TD a game   playouts   87.4 (0.78x)  changes 24.6%
+8 plays [(4, 4), (12, 2), (48, 1)]           +0.430 +- 0.077 TD a game   playouts   70.0 (0.62x)  changes 26.1%
+8 plays [(4, 5), (8, 3), (24, 1), (72, 1)]   +0.422 +- 0.077 TD a game   playouts   79.3 (0.70x)  changes 22.8%
+8 plays [(12, 2), (48, 1)]                   +0.531 +- 0.084 TD a game   playouts  106.5 (0.95x)  changes 26.0%
+8 plays [(8, 2), (24, 1), (48, 1)]           +0.473 +- 0.084 TD a game   playouts   79.7 (0.71x)  changes 24.7%
+10 plays [(6, 3), (24, 1), (72, 1)]          +0.615 +- 0.086 TD a game   playouts  100.3 (0.89x)  changes 23.8%
+10 plays [(6, 3), (24, 2), (48, 1)]          +0.614 +- 0.082 TD a game   playouts   86.8 (0.77x)  changes 25.8%
+10 plays [(8, 3), (24, 1), (72, 1)]          +0.655 +- 0.086 TD a game   playouts  108.9 (0.97x)  changes 23.3%
+10 plays [(8, 3), (24, 2), (72, 1)]          +0.676 +- 0.084 TD a game   playouts  120.1 (1.07x)  changes 22.0%
+10 plays [(8, 3), (24, 1), (48, 1)]          +0.628 +- 0.086 TD a game   playouts   89.3 (0.79x)  changes 25.8%
+10 plays [(12, 3), (24, 1), (72, 1)]         +0.686 +- 0.086 TD a game   playouts  126.8 (1.13x)  changes 23.1%
+10 plays [(8, 4), (16, 2), (48, 1)]          +0.640 +- 0.083 TD a game   playouts   93.8 (0.83x)  changes 25.9%
+10 plays [(4, 4), (12, 2), (48, 1)]          +0.553 +- 0.079 TD a game   playouts   74.4 (0.66x)  changes 27.3%
+10 plays [(4, 5), (8, 3), (24, 1), (72, 1)]  +0.548 +- 0.083 TD a game   playouts   84.4 (0.75x)  changes 24.2%
+10 plays [(12, 2), (48, 1)]                  +0.651 +- 0.083 TD a game   playouts  114.7 (1.02x)  changes 27.5%
+10 plays [(8, 2), (24, 1), (48, 1)]          +0.598 +- 0.085 TD a game   playouts   85.4 (0.76x)  changes 26.0%
+
+Answers inside an action
+list 2, all at 72                            -0.046 +- 0.014 TD a game   playouts   71.9 (1.55x)  changes  4.2%
+list 3, all at 72                            -0.002 +- 0.008 TD a game   playouts   92.6 (2.00x)  changes  2.5%
+list 4, all at 72                            +0.000 +- 0.009 TD a game   playouts   95.2 (2.06x)  changes  2.4%
+list 6, all at 72                            +0.004 +- 0.009 TD a game   playouts   96.4 (2.08x)  changes  2.7%
+list 10, all at 72                           +0.004 +- 0.009 TD a game   playouts   96.5 (2.09x)  changes  2.7%
+4 answers [(8, 2), (24, 1), (72, 1)]         +0.002 +- 0.007 TD a game   playouts   27.1 (0.59x)  changes  1.9%
+4 answers [(12, 2), (48, 1)]                 -0.024 +- 0.015 TD a game   playouts   28.6 (0.62x)  changes  3.3%
+4 answers [(8, 3), (24, 1), (48, 1)]         -0.011 +- 0.012 TD a game   playouts   22.2 (0.48x)  changes  2.8%
+
+picked rank at 72, 8+ plays [(0, 303), (1, 97), (2, 116), (3, 108), (4, 111), (5, 83), (6, 88), (7, 67), (8, 56), (9, 45)]
+answers, today's rule x 4                    -0.106 +- 0.024 TD a game   playouts    9.8 (0.21x)  changes  5.8%
+answers, today's rule x 8                    -0.035 +- 0.012 TD a game   playouts   17.0 (0.37x)  changes  3.7%
+answers, today's rule x 12                   -0.028 +- 0.010 TD a game   playouts   24.6 (0.53x)  changes  3.3%
+answers, today's rule x 24                   +0.000 +- 0.000 TD a game   playouts   46.2 (1.00x)  changes  0.0%
+beach-bowl: 8 plays x 12                     +0.616 +- 0.154 TD a game   playouts   91.7 (1.01x)  changes 20.5%
+beach-bowl: 10 plays x 8                     +0.740 +- 0.129 TD a game   playouts   72.9 (0.80x)  changes 22.6%
+beach-bowl: 10 plays x 12                    +0.855 +- 0.117 TD a game   playouts  106.0 (1.16x)  changes 22.0%
+beach-bowl: 10 plays x 24                    +0.882 +- 0.126 TD a game   playouts  181.5 (1.99x)  changes 16.8%
+gutter-bowl: 8 plays x 12                    +0.499 +- 0.161 TD a game   playouts  122.4 (0.97x)  changes 28.3%
+gutter-bowl: 10 plays x 8                    +0.590 +- 0.223 TD a game   playouts   93.6 (0.74x)  changes 35.1%
+gutter-bowl: 10 plays x 12                   +0.648 +- 0.207 TD a game   playouts  138.8 (1.10x)  changes 30.1%
+gutter-bowl: 10 plays x 24                   +0.779 +- 0.167 TD a game   playouts  235.8 (1.87x)  changes 21.9%
+sevens: 8 plays x 12                         +0.662 +- 0.185 TD a game   playouts  105.2 (0.93x)  changes 24.2%
+sevens: 10 plays x 8                         +0.540 +- 0.188 TD a game   playouts   80.4 (0.71x)  changes 24.8%
+sevens: 10 plays x 12                        +0.724 +- 0.179 TD a game   playouts  117.8 (1.04x)  changes 24.9%
+sevens: 10 plays x 24                        +0.730 +- 0.162 TD a game   playouts  206.2 (1.82x)  changes 16.5%
+street-bowl: 8 plays x 12                    +0.492 +- 0.211 TD a game   playouts  118.9 (0.97x)  changes 30.0%
+street-bowl: 10 plays x 8                    +0.557 +- 0.191 TD a game   playouts   92.5 (0.76x)  changes 31.5%
+street-bowl: 10 plays x 12                   +0.559 +- 0.203 TD a game   playouts  136.5 (1.11x)  changes 30.8%
+street-bowl: 10 plays x 24                   +0.675 +- 0.217 TD a game   playouts  235.5 (1.92x)  changes 20.1%
+
+Cut short by the clock after so many playouts: value over the planner's first choice
+   8 playouts  4x24 +0.03+-0.08   8x12 -0.11+-0.13   10x8 -0.23+-0.11   10x12 -0.23+-0.11
+  12 playouts  4x24 +0.19+-0.07   8x12 +0.01+-0.13   10x8 +0.05+-0.14   10x12 +0.05+-0.14
+  16 playouts  4x24 +0.30+-0.07   8x12 +0.28+-0.12   10x8 +0.17+-0.13   10x12 +0.17+-0.13
+  24 playouts  4x24 +0.40+-0.08   8x12 +0.50+-0.12   10x8 +0.51+-0.13   10x12 +0.51+-0.13
+  32 playouts  4x24 +0.49+-0.07   8x12 +0.70+-0.13   10x8 +0.70+-0.14   10x12 +0.69+-0.14
+  48 playouts  4x24 +0.56+-0.07   8x12 +0.86+-0.12   10x8 +0.86+-0.13   10x12 +0.86+-0.13
+  64 playouts  4x24 +0.62+-0.07   8x12 +1.01+-0.12   10x8 +1.01+-0.12   10x12 +1.01+-0.13
+  96 playouts  4x24 +0.71+-0.08   8x12 +1.13+-0.12   10x8 +1.26+-0.12   10x12 +1.18+-0.14
+ 128 playouts  4x24 +0.76+-0.08   8x12 +1.27+-0.13   10x8 +1.31+-0.13   10x12 +1.31+-0.12
+foreman: eliot took 7 s, exit 0
