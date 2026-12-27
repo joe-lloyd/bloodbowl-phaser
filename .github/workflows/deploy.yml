@@ -46,14 +46,26 @@ jobs:
           restore-keys: stand-layers-
           enableCrossOsArchive: true
 
-      # Builds with the command, headers and redirects in netlify.toml and the
-      # site's settings on Netlify, then uploads only the files that changed.
-      - name: Build and upload
-        run: >
-          pnpm dlx --config.ignore-scripts=true --config.strict-dep-builds=false
-          --package=netlify-cli@27.33.0 netlify deploy
-          ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
-          --message "$GITHUB_SHA"
+      - name: Build
+        run: pnpm build:netlify
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_USE_EMULATORS: ${{ vars.VITE_FIREBASE_USE_EMULATORS }}
+
+      # Uploads only the files that changed, with the headers and redirects in
+      # netlify.toml. It runs in its own folder, because the tool stops when it
+      # sees the other projects of this repository.
+      - name: Upload
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          mv dist netlify.toml "$RUNNER_TEMP/site/"
+          cd "$RUNNER_TEMP/site"
+          pnpm dlx --config.ignore-scripts=true --config.strict-dep-builds=false \
+            --package=netlify-cli@27.33.0 netlify deploy --no-build --dir=dist \
+            --message "$GITHUB_SHA" ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: 2994d8c3-19ba-4db1-a4c9-07563011b36c
