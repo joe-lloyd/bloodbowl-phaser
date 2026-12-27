@@ -21,6 +21,7 @@ const say = console.error.bind(console);
 console.log = console.info = console.debug = console.warn = () => undefined;
 const [typeName, first, games, out, every = "8", seeds = "16", wide = "10"] = process.argv.slice(2) as string[];
 const gameType = GAME_TYPES.find((t) => t === typeName)! as GameType;
+const HALF = process.env["ZZ_HALF"] === "1";
 const EVERY = Number(every), SEEDS = Number(seeds), WIDE = Number(wide);
 const stateOf = (g: HeadlessGame) => g.ctx.gameService.getState();
 interface Shard { x: Buffer[]; y: number[]; k: number[]; lines: string[]; meta: string[]; base: string | null }
@@ -66,7 +67,7 @@ async function playOn(root: GameFork, us: string, index: number, plan: any, seed
     const s = stateOf(game);
     if (reply === null && (s.activeTeamId === us || s.phase !== GamePhase.PLAY)) reply = readBoard(game, us).lead;
     if (halfLead === null && (s.turn.isHalf2 !== half2 || s.phase === GamePhase.HALFTIME || s.phase === GamePhase.GAME_OVER)) halfLead = readBoard(game, us).lead;
-    if (s.phase === GamePhase.GAME_OVER) break;
+    if (s.phase === GamePhase.GAME_OVER || (HALF && halfLead !== null)) break;
     stuck = await step();
   }
   const done = stateOf(game).phase === GamePhase.GAME_OVER;
