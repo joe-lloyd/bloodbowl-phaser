@@ -1017,7 +1017,7 @@ declaration.
 | Level    | Options | Samples | Deadline | Measured over mirrored games                               |
 | -------- | ------- | ------- | -------- | ---------------------------------------------------------- |
 | Standard | none    | none    | none     | The planner, with a game plan and close-call variety       |
-| Hard     | 10      | 8, cut  | 1.5 s    | Against Hard with 4 options and 24 samples: @POOLED@ points share over 1,248 |
+| Hard     | 10      | 8, cut  | 1.5 s    | Against Hard with 4 options and 24 samples: +4.46 [+2.91, +6.08] points share over 1,248 |
 | Legend   | 4       | 16      | 4 s      | Against Hard with 8 samples: 52.7% ±5.1 over 200, +0.10 TD |
 
 Each doubling of the samples buys less. Hard with 2 samples beat the planner,
@@ -1080,18 +1080,18 @@ part of the half that is left.
 
 Hard also weighs 10 plays on 8 samples in place of 4 plays on 24, a sixth fewer
 playouts. The longer list alone gained nothing sure: +0.45 ± 2.45 over 528
-games. The two together played today's Hard in the policy lab, 312 games in
+games. The two together played the Hard before them in the policy lab, 312 games in
 each game type, net of dice luck:
 
 | Game type | Points in a hundred, with 95% interval |
 | --- | --- |
-| All four | @POOLED@ |
-| Sevens | @SEVENS@ |
-| Street Bowl | @STREET@ |
-| Beach Bowl | @BEACH@ |
-| Gutter Bowl | @GUTTER@ |
+| All four | +4.46 [+2.91, +6.08] |
+| Sevens | +2.34 [−0.71, +5.43] |
+| Street Bowl | +2.92 [−0.51, +6.57] |
+| Beach Bowl | +6.57 [+3.61, +9.57] |
+| Gutter Bowl | +6.04 [+2.93, +9.25] |
 
-It thinks for @THINK@ times as long per game on one thread. Deathbowl keeps 4 plays on
+It thinks for 0.93 times as long per game on one thread. Deathbowl keeps 4 plays on
 24 samples and its own weights, because none of this was measured with four
 teams.
 

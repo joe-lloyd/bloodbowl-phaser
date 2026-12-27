@@ -17,9 +17,9 @@ Finished code against main at 625b58b7a, each at the game's own budget without t
 
 | Pooled | Sevens | Street | Gutter | Beach |
 | --- | --- | --- | --- | --- |
-| @POOLED@ | @SEVENS@ | @STREET@ | @GUTTER@ | @BEACH@ |
+| +4.46 [+2.91, +6.08] | +2.34 [−0.71, +5.43] | +2.92 [−0.51, +6.57] | +6.04 [+2.93, +9.25] | +6.57 [+3.61, +9.57] |
 
-@BUCKETS@
+It won 523 games, drew 329 and lost 396, with 1,273 touchdowns against 1,019, and thought for 0.93 times as long. Every team-feature bucket gains, so none is wholly below zero. It passes the ship rule.
 
 ## What to know before the next refit
 
