@@ -45,16 +45,23 @@ const { values } = parseArgs({
 });
 
 const coach = z.enum(["planner", "hard"]).parse(values.coach);
-if (values.weights === undefined && values.shape === undefined)
-  throw new Error("--weights or --shape must say what to test");
-if (coach !== "hard" && (values.shape ?? values["against-shape"]) !== undefined)
-  throw new Error("--shape and --against-shape need --coach hard");
-const shapeFrom = (text: string | undefined): HardShape | null =>
-  text === undefined ? COACHES[coach].shape : readHardShape(text);
-const shapes = {
-  changed: shapeFrom(values.shape),
-  against: shapeFrom(values["against-shape"]),
-};
+
+function shapeFrom(text: string | undefined): HardShape | null {
+  if (text === undefined) return COACHES[coach].shape;
+  if (coach !== "hard")
+    throw new Error("--shape and --against-shape need --coach hard");
+  return readHardShape(text);
+}
+
+function shapesAsked() {
+  if (values.weights === undefined && values.shape === undefined)
+    throw new Error("--weights or --shape must say what to test");
+  return {
+    changed: shapeFrom(values.shape),
+    against: shapeFrom(values["against-shape"]),
+  };
+}
+const shapes = shapesAsked();
 const fileText = (file: string | undefined) =>
   file === undefined ? "{}" : readFileSync(file, "utf8");
 const changed = fileText(values.weights);

@@ -482,15 +482,15 @@ describe("the end-of-turn score", () => {
     expect(f.driveOver).toBe(1);
   });
 
-  it("values a second-half restart by who receives it", async () => {
-    const board = await touchdown({ turn: 3, half2: true });
+  it.each([false, true])("values a restart by who receives it (second half %s)", async (half2) => {
+    const board = await touchdown({ turn: 3, half2 });
     const plain = fixtureValue(handOverScore(board));
     expect(fixtureValue(driveOverScore(board, "us"))).toBeGreaterThan(plain);
     expect(fixtureValue(driveOverScore(board, "them"))).toBeLessThan(plain);
   });
 
-  it("gives no weight to who receives a first-half restart", async () => {
-    const board = await touchdown({ turn: 3, half2: false });
+  it("gives no weight to who receives once the half is spent", async () => {
+    const board = await touchdown({ turn: 6, half2: false });
     expect(driveOverScore(board, "them")).toBe(handOverScore(board));
   });
 

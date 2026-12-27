@@ -141,4 +141,62 @@ export const FEATURE_INFO: Record<keyof EvaluationWeights, FeatureInfo> = {
     description:
       "Counts 1 once the drive has ended, after a touchdown or at the half end.",
   },
+  ballToGoal: {
+    label: "Ball's distance",
+    description: "How far the ball is from the end zone we attack, whoever has it.",
+  },
+  oursHit: {
+    label: "Best hit on our carrier",
+    description:
+      "The chance that the opponent best placed to do it knocks our carrier down next turn.",
+  },
+  oursReachers: {
+    label: "Opponents who can reach our carrier",
+    description: "How many opponents can get to our carrier next turn, divided by four.",
+  },
+  oursCanMake: {
+    label: "Our carrier has time to score",
+    description:
+      "Counts 1 when our carrier can run to the end zone in the turns left in the half.",
+  },
+  oursDodge: {
+    label: "Our carrier has Dodge",
+    description: "Counts 1 when our carrier has the Dodge skill.",
+  },
+  oursNear: {
+    label: "Team-mates near our carrier",
+    description: "Our standing players within three squares of our carrier.",
+  },
+  oursAhead: {
+    label: "Opponents in our carrier's way",
+    description:
+      "Standing opponents between our carrier and the end zone, within three rows of our carrier.",
+  },
+  theirsGoalside: {
+    label: "Our players behind their carrier",
+    description: "Our standing players between their carrier and our end zone.",
+  },
+  theirsProne: {
+    label: "Their players knocked down",
+    description: "Opponents lying prone on the pitch.",
+  },
+  looseOurs: {
+    label: "Our players beside the loose ball",
+    description: "Our standing players next to a loose ball, up to three.",
+  },
+  looseTheyScore: {
+    label: "They can score with the loose ball",
+    description:
+      "Counts 1 when an opponent can reach the loose ball and run it in next turn.",
+  },
+  looseWeScore: {
+    label: "We can score with the loose ball",
+    description:
+      "Counts 1 when one of our players can reach the loose ball and run it in next turn.",
+  },
+  looseCloser: {
+    label: "Head start on the loose ball",
+    description:
+      "How much closer our nearest player who can carry is to the loose ball than theirs.",
+  },
 };

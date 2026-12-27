@@ -112,6 +112,7 @@ const CASES: OptionCase[] = [
     board: foul(FIRST_HALF),
     wants: (subject) => declared(ourId(subject, 0), "foul"),
     refuses: true,
+    plannerOnly: "played on to half time 400 times, the foul is worth 0.10 touchdowns more",
   },
   {
     name: "fouls with the 75,000 fouler on the last turn of the match",
