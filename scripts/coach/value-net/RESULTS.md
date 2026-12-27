@@ -1,3 +1,32 @@
+# Results, 27 Dec 2026: weights fitted inside a position
+
+Hard's list was not the bottleneck. Ten plays on 8 samples beat four on 24 by Hard's own score, and gained +0.45 ± 2.45 points in a hundred over 528 real games. So the score that judges the end of a turn was refitted to what happened next.
+
+Data: 160 games of Hard at 4 samples, all four game types. One declaration in eight, the planner's ten best plays, 16 samples each, played on by the planner to half time: 196,662 boards where our turn ended. Fit: least squares on differences inside a position, ridge 1000 on standardised features, five folds by game. The scripts are on the branch `t3/end-turn-truth-experiment`.
+
+| Score | Share of the differences it explains, held-out games |
+| --- | --- |
+| Shipped weights of 11 December | 7.0% |
+| Same features and 13 about the ball, refitted | 8.3% |
+
+A network trained on the same boards was no better.
+
+## Hard lab
+
+Finished code against main at 625b58b7a, each at the game's own budget without the deadline, 312 games a game type, seeds 3,960,000,000 (Sevens), 3,961,000,000 (Street), 3,962,000,000 (Gutter) and 3,963,000,000 (Beach). Points in a hundred, candidate against frozen, net of luck, with 95% intervals.
+
+| Pooled | Sevens | Street | Gutter | Beach |
+| --- | --- | --- | --- | --- |
+| +4.46 [+2.91, +6.08] | +2.34 [−0.71, +5.43] | +2.92 [−0.51, +6.57] | +6.04 [+2.93, +9.25] | +6.57 [+3.61, +9.57] |
+
+It won 523 games, drew 329 and lost 396, with 1,273 touchdowns against 1,019, and thought for 0.93 times as long. Every team-feature bucket gains, so none is wholly below zero. It passes the ship rule.
+
+## What to know before the next refit
+
+- The first 20 games made the gain look three times as large. Hold out whole games, and collect 100 or more before you believe a fit.
+- Turns left and who receives next move together. With both in the fit, the restart got the wrong sign, so turns left stays at 0.
+- `HAND_OVER_RESTART` counts in both halves now.
+
 # Results, 11 Dec 2026: the clock, who is gone, and drives that end in the playout
 
 Measured on Hard searches where every shortlisted option was played on four shared seeds past the cut, to the half end and the final whistle: 5,816 searches and 763,000 boards from 141 Hard-against-Hard games over the four two-team game types, plus 742 searches from 32 fresh games held out to check the result.

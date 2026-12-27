@@ -15,6 +15,8 @@ foreman run sim --threads 8 --memory 6 --with ~/try.json -- \
 
 - A weight at the top level of the file counts in every game type, also where the shipped game type sets its own. `gameTypes` and `rosters` work as in any weight file. What the file does not name stays as shipped.
 - `--against other.json` plays against another file instead of the shipped weights.
+- `--shape 8x10` gives the changed Hard 8 samples on 10 plays, and `--against-shape 24x4` sets the other side. Both need `--coach hard`. Without `--weights` only the shape changes.
+- The `thinking` line compares the seconds each side thinks in a game, on one thread.
 - `--game-type sevens` plays one game type. `--games` sets the number of games.
 - Each line is 95% sure on its own, so with five lines one is wrong in about every fifth run. Trust the first line most.
 - Every run draws new dice unless `--seed` names them. Confirm the best of several tries with another run: the winner of many noisy runs looks better than it is.

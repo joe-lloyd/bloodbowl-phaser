@@ -436,6 +436,21 @@ The choices are the ones it would have made one at a time, which
 `thinkAhead.test.ts` checks. No search was cut by its deadline in any of the six
 runs.
 
+## December 2026: Hard weighs ten plays
+
+Hard now weighs 10 plays on 8 samples in place of 4 on 24
+([computer-coach.md](computer-coach.md#judging-the-end-of-the-turn-by-what-happened-next)).
+`pnpm perf:coach-pacing`, seed 1, headless Chromium on jellybingus, one match
+each, mean per computer turn. Before is main @ 718a7320e.
+
+| Coach         | Thinking you wait for, before |   After | All waiting on a still board, before | After |
+| ------------- | ----------------------------: | ------: | -----------------------------------: | ----: |
+| Hard, 2 cores |                         1.4 s |   1.5 s |                                4.0 s | 3.8 s |
+| Hard, 8 cores |                         2.0 s |   1.3 s |                                5.2 s | 3.7 s |
+
+The two coaches play different matches from the first choice on, so this says
+that Hard did not get slower, not by how much it got faster.
+
 ## December 2026: the same training games in less time
 
 Lab and training games between two planners, all four game types, one process at

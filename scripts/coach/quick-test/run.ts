@@ -9,15 +9,21 @@ import {
   type GameType,
   readGameType,
 } from "../../../src/game/variants/gameTypes";
-import { candidateFor } from "../policy-study/candidate";
+import type { Coach } from "../../../src/simulation/coach";
+import {
+  type HardShape,
+  candidateFor,
+  readHardShape,
+} from "../policy-study/candidate";
 import { runSeeds } from "../seed-runner";
 import { createUnitPlayer } from "../training-loop/unit";
+import { createStopwatch } from "./stopwatch";
 import { scoredUnit, verdictOn } from "./verdict";
 import { weightsIn } from "./weightFile";
 
 const COACHES = {
-  planner: { games: 12_800, samples: null },
-  hard: { games: 1248, samples: 4 },
+  planner: { games: 12_800, shape: null },
+  hard: { games: 1248, shape: { samples: 4 } },
 } as const;
 const LEGS = 4;
 const LAST_SEED = 2_000_000_000;
@@ -26,6 +32,8 @@ const { values } = parseArgs({
   options: {
     weights: { type: "string" },
     against: { type: "string" },
+    shape: { type: "string" },
+    "against-shape": { type: "string" },
     coach: { type: "string", default: "planner" },
     "game-type": { type: "string" },
     games: { type: "string" },
@@ -36,28 +44,44 @@ const { values } = parseArgs({
   },
 });
 
-const weightsPath = z
-  .string({ error: "--weights must name a weight file" })
-  .parse(values.weights);
 const coach = z.enum(["planner", "hard"]).parse(values.coach);
-const { samples } = COACHES[coach];
+
+function shapeFrom(text: string | undefined): HardShape | null {
+  if (text === undefined) return COACHES[coach].shape;
+  if (coach !== "hard")
+    throw new Error("--shape and --against-shape need --coach hard");
+  return readHardShape(text);
+}
+
+function shapesAsked() {
+  if (values.weights === undefined && values.shape === undefined)
+    throw new Error("--weights or --shape must say what to test");
+  return {
+    changed: shapeFrom(values.shape),
+    against: shapeFrom(values["against-shape"]),
+  };
+}
+const shapes = shapesAsked();
 const fileText = (file: string | undefined) =>
   file === undefined ? "{}" : readFileSync(file, "utf8");
-const changed = fileText(weightsPath);
+const changed = fileText(values.weights);
 const against = fileText(values.against);
 const gameTypes = values["game-type"]
   ? [readGameType(values["game-type"])]
   : GAME_TYPES;
 
+const stopwatch = createStopwatch();
+
 function playerFor(gameType: GameType) {
-  const coachWith = (text: string) => {
+  const coachWith = (text: string, side: keyof typeof shapes) => {
     const weights = weightsIn(parseJson(text, z.unknown()), gameType);
-    return () => candidateFor(coach, weights, samples);
+    return (): Coach =>
+      stopwatch.timed(side, candidateFor(coach, weights, shapes[side]));
   };
   return createUnitPlayer({
     gameType,
-    plus: coachWith(changed),
-    minus: coachWith(against),
+    plus: coachWith(changed, "changed"),
+    minus: coachWith(against, "against"),
     scratch: `${values.out}.parts`,
   });
 }
@@ -68,7 +92,8 @@ async function playUnit(seed: number) {
   const gameType = gameTypes[seed % gameTypes.length] ?? "sevens";
   const player = players.get(gameType) ?? playerFor(gameType);
   players.set(gameType, player);
-  return { gameType, ...(await player(Math.floor(seed / gameTypes.length))) };
+  const played = await player(Math.floor(seed / gameTypes.length));
+  return { gameType, ...played, thinking: stopwatch.read() };
 }
 
 for (const gameType of gameTypes)
@@ -84,7 +109,13 @@ await runSeeds({
   games: Math.ceil(Number(values.games ?? COACHES[coach].games) / LEGS),
   workers: Number(values.workers),
   worker: values.worker,
-  settings: { coach, changed, against, gameTypes: gameTypes.join(",") },
+  settings: {
+    coach,
+    changed,
+    against,
+    shapes: JSON.stringify(shapes),
+    gameTypes: gameTypes.join(","),
+  },
   play: playUnit,
   merge: (files) =>
     `[${files.map((file) => readFileSync(file, "utf8")).join(",\n")}]\n`,

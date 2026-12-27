@@ -62,6 +62,7 @@ const CASES: OptionCase[] = [
     name: "chomps a fast Dodge and Block carrier a team-mate can only block on one die",
     board: fastCarrier,
     wants: chomps,
+    plannerOnly: "played on to half time 400 times, the chomp and a block are level at -0.68",
   },
   {
     name: "chomps the only fast blitzer who can reach our carrier",

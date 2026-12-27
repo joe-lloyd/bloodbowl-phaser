@@ -1,6 +1,6 @@
 import { getStandardRosterNames } from "../../../src/data/RosterTemplates";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
-import { BUDGETS, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
+import { BUDGETS, type SearchBudget, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
 import type { Coach } from "../../../src/simulation/coach";
 import { type FourRosters, runFourSeatMatch } from "../../../src/simulation/fourSeat";
 import { runMatch, seededFormat } from "../../../src/simulation/runMatch";
@@ -42,10 +42,16 @@ export function deathbowlTableFor(seed: number): FourRosters {
   return [at(0), at(1), at(2), at(3)];
 }
 
+const hardAt = (samples: number): SearchBudget => ({
+  ...withoutDeadline(BUDGETS.hard),
+  samples,
+  deathbowl: { ...BUDGETS.hard.deathbowl, samples },
+});
+
 const coachFor = (coach: CoverageCoach): Coach =>
   coach.level === "planner"
     ? createPlannerCoach()
-    : createSearchCoach({ budget: { ...withoutDeadline(BUDGETS.hard), samples: coach.samples } });
+    : createSearchCoach({ budget: hardAt(coach.samples) });
 
 type DevelopedTeam = (roster: RosterName, seed: number) => Team;
 

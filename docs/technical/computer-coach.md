@@ -1017,7 +1017,7 @@ declaration.
 | Level    | Options | Samples | Deadline | Measured over mirrored games                               |
 | -------- | ------- | ------- | -------- | ---------------------------------------------------------- |
 | Standard | none    | none    | none     | The planner, with a game plan and close-call variety       |
-| Hard     | 4       | 24, cut | 1.5 s    | Cut at 12 against full replies at 4: +0.24 [−1.92, +2.36] points share over 1,248 |
+| Hard     | 10      | 8, cut  | 1.5 s    | Against Hard with 4 options and 24 samples: +4.46 [+2.91, +6.08] points share over 1,248 |
 | Legend   | 4       | 16      | 4 s      | Against Hard with 8 samples: 52.7% ±5.1 over 200, +0.10 TD |
 
 Each doubling of the samples buys less. Hard with 2 samples beat the planner,
@@ -1044,10 +1044,10 @@ Since 6 December Hard's playouts stop when its turn passes to the opponent
 `HAND_OVER_WEIGHTS` in `evaluationWeights.ts`: the 24 features of the
 position score, refitted to predict the score the full playout would have
 reached after the opponent's reply. A playout that ends in Hard's own turn,
-by a touchdown or the end of a half, is scored as before, and Deathbowl keeps
-the full reply. The reply was about two thirds of a playout, so the cut makes
-a search about three times cheaper, and Hard spends that on 24 samples
-instead of 8.
+by a touchdown or the end of a half, is scored on the same scale since
+11 December, and since then Deathbowl cuts too, with weights of its own. The
+reply was about two thirds of a playout, so the cut makes a search about three
+times cheaper. Hard spent that on 24 samples instead of 8 until 27 December.
 
 The weights came from 919,187 hand-over boards logged in 273 Hard games
 across the four game types (`scripts/coach/value-net/`). A small network
@@ -1060,10 +1060,50 @@ policy lab, the cut at 12 samples against full replies at 4 scored
 +0.32, Gutter −1.44 and Beach −1.44, none wholly below zero. Legend keeps
 the full reply: its budget has not been tested with the cut.
 
+### Judging the end of the turn by what happened next
+
+Since 27 December the hand-over weights are fitted to what followed. The older
+fits learnt from boards of whole games. This one compares the plays of one
+position with each other, which is all the search asks of the score. Hard
+played 160 games at 4 samples. At one declaration in eight, each of the
+planner's ten best plays was made 16 times, and every one was played on by the
+planner to half time. The fit is least squares on the differences inside a
+position, over 196,662 such boards, with whole games held out. It explains
+8.3% of the differences that followed, where the old weights explained 7.0%.
+Most of the rest is dice.
+
+The score has 13 new features, in `ballFight.ts`. They ask how likely our
+carrier is to be knocked down next turn, whether he has the turns left to
+score, who stands between a carrier and the end zone, and who gets to a loose
+ball first. Who receives the next kick-off now counts in both halves, by the
+part of the half that is left.
+
+Hard also weighs 10 plays on 8 samples in place of 4 plays on 24, a sixth fewer
+playouts. The longer list alone gained nothing sure: +0.45 ± 2.45 over 528
+games. The two together played the Hard before them in the policy lab, 312 games in
+each game type, net of dice luck:
+
+| Game type | Points in a hundred, with 95% interval |
+| --- | --- |
+| All four | +4.46 [+2.91, +6.08] |
+| Sevens | +2.34 [−0.71, +5.43] |
+| Street Bowl | +2.92 [−0.51, +6.57] |
+| Beach Bowl | +6.57 [+3.61, +9.57] |
+| Gutter Bowl | +6.04 [+2.93, +9.25] |
+
+It thinks for 0.93 times as long per game on one thread. Deathbowl keeps 4 plays on
+24 samples and its own weights, because none of this was measured with four
+teams.
+
+### Sharing the search over workers
+
 In the browser the search runs on the page and shares its playouts over a
 pool of Web Workers, one for each core but the page's, up to eight
-(`workerSearchCoach.ts` and `searchWorker.ts`). Each worker scores the
-candidates and seeds it is dealt on a copy of the match. A playout depends
+(`workerSearchCoach.ts` and `searchWorker.ts`). Each worker gets plays of its
+own, because the samples of one play share the steps before the first die, and
+scores them on a copy of the match. With fewer plays than workers the samples
+are dealt in turn instead: split plays would lose more whole samples when the
+time runs out. A playout depends
 on nothing but its candidate and its seed, so the pool chooses exactly what
 one thread would. A worker that crashes or overruns scores nothing, and with
 nothing scored the planner's plan stands, so a match cannot hang on it.
@@ -1080,7 +1120,8 @@ median and slowest over 17 declarations of one match:
 ### The position score
 
 `evaluate` gives the touchdowns a team is likely to finish ahead by: the
-score so far plus a weighted sum of 22 features of the board. They cover
+score so far plus a weighted sum of 22 features of the board. The hand-over
+score above uses more. They cover
 who holds the ball, how far it is from the end zone, whether the carrier
 can reach it next turn, the marks and cage corners around it, who is on
 their feet and out of the game, and the team re-rolls left. The weights in

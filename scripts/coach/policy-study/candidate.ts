@@ -42,6 +42,22 @@ export function readHardSamples(
   return samples;
 }
 
+export interface HardShape {
+  samples: number;
+  options?: number;
+}
+
+export function readHardShape(text: string): HardShape {
+  const [samples, options] = (/^(\d+)x(\d+)$/.exec(text) ?? [])
+    .slice(1)
+    .map(Number);
+  if (!samples || !options || options < 2)
+    throw new Error(
+      "a Hard shape is SAMPLESxPLAYS with at least 1 sample and 2 plays, such as 8x10"
+    );
+  return { samples, options };
+}
+
 interface HardBudget {
   options: number;
   cutAtHandOver?: boolean | undefined;
@@ -58,16 +74,16 @@ const atSamples = (budget: HardBudget, samples: number): SearchBudget => ({
 export function candidateFor(
   kind: CandidateKind,
   weights: CandidateWeights,
-  samples: number | null
+  shape: HardShape | null
 ): Coach {
   switch (kind) {
     case "hard":
       return createSearchCoach({
         name: "hard-candidate",
         budget:
-          samples === null
+          shape === null
             ? withoutDeadline(BUDGETS.hard)
-            : atSamples(BUDGETS.hard, samples),
+            : atSamples({ ...BUDGETS.hard, ...shape }, shape.samples),
         ...weights,
       });
     case "standard":

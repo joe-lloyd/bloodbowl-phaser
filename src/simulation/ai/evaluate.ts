@@ -28,6 +28,7 @@ import {
 import { type Clock, goneWorth } from "./squads";
 import { nextTurnReach } from "./latePlans";
 import { pinHold } from "./chompPin";
+import { BALL_FIGHT_FEATURES, ballFight } from "./ballFight";
 
 export const FEATURES = [
   "half2",
@@ -60,6 +61,7 @@ export const FEATURES = [
   "goneOurs",
   "goneTheirs",
   "driveOver",
+  ...BALL_FIGHT_FEATURES,
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -98,6 +100,19 @@ const ZERO_FEATURES: Record<Feature, number> = {
   goneOurs: 0,
   goneTheirs: 0,
   driveOver: 0,
+  ballToGoal: 0,
+  oursHit: 0,
+  oursReachers: 0,
+  oursCanMake: 0,
+  oursDodge: 0,
+  oursNear: 0,
+  oursAhead: 0,
+  theirsGoalside: 0,
+  theirsProne: 0,
+  looseOurs: 0,
+  looseTheyScore: 0,
+  looseWeScore: 0,
+  looseCloser: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -241,6 +256,7 @@ export function features(board: Board): Record<Feature, number> {
   for (const ball of board.balls) ballFeatures(board, ball, f);
   clockFeatures(board, f);
   if (board.rivals.length > 1) plusFeatures(board, f);
+  else if (f.driveOver === 0) Object.assign(f, ballFight(board));
   return f;
 }
 
@@ -276,9 +292,9 @@ export function handOverScore(board: Board): number | null {
   return evaluate(board, type === "deathbowl" ? DEATHBOWL_HAND_OVER_WEIGHTS : HAND_OVER_WEIGHTS);
 }
 
-function secondHalfRestart(board: Board, receiver: Receiver): number {
+function restartLeft(board: Board, receiver: Receiver): number {
   const left = halfLeft(board);
-  if (receiver === null || !board.half2 || left >= 1) return 0;
+  if (receiver === null || left >= 1) return 0;
   return receiver === "us" ? left : -left;
 }
 
@@ -290,5 +306,5 @@ export function driveOverScore(
   const { phase, gameType } = board.gs.getState();
   if (value === null || phase === GamePhase.GAME_OVER || gameType === "deathbowl")
     return value;
-  return value + HAND_OVER_RESTART * secondHalfRestart(board, receiver);
+  return value + HAND_OVER_RESTART * restartLeft(board, receiver);
 }

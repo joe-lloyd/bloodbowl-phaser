@@ -104,8 +104,14 @@ async function workerPlayouts(
       }))
     )
     .map((job, index) => ({ job, index }));
+  const wholePlays = indices.length >= pool.workers.length;
+  const slotOf = ({ job, index }: (typeof jobs)[number]) => {
+    if (!wholePlays) return index % pool.workers.length;
+    const byOption = job.option * seeds.length + Math.floor(index / indices.length);
+    return Math.floor((byOption * pool.workers.length) / jobs.length);
+  };
   const shares = pool.workers.map((_, slot) =>
-    jobs.filter(({ index }) => index % pool.workers.length === slot)
+    jobs.filter((job) => slotOf(job) === slot)
   );
   const scores: (number | null)[] = jobs.map(() => null);
   let search = pool.searches.get(root);

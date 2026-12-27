@@ -17,7 +17,12 @@ it("puts a named weight over a game type's own and keeps the rest as shipped", (
 });
 
 const units = (gameType: GameType, points: number[][], excluded = false) =>
-  points.map((games) => ({ gameType, points: games, excluded }));
+  points.map((games) => ({
+    gameType,
+    points: games,
+    excluded,
+    thinking: { changed: 30, against: 40 },
+  }));
 
 it("calls a change better or worse only outside its margin", () => {
   const played = [
@@ -34,6 +39,7 @@ it("calls a change better or worse only outside its margin", () => {
     "gutter-bowl  -18.8 ± 12.3  worse",
     "street-bowl   +0.0 ± 98.0  no clear difference",
     "beach-bowl   too few games",
+    "thinking     15.0 s a game against 20.0 s, 0.75 times",
     "1 pairings left out over an engine fault",
   ]);
 });

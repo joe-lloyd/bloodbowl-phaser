@@ -482,15 +482,15 @@ describe("the end-of-turn score", () => {
     expect(f.driveOver).toBe(1);
   });
 
-  it("values a second-half restart by who receives it", async () => {
-    const board = await touchdown({ turn: 3, half2: true });
+  it.each([false, true])("values a restart by who receives it (second half %s)", async (half2) => {
+    const board = await touchdown({ turn: 3, half2 });
     const plain = fixtureValue(handOverScore(board));
     expect(fixtureValue(driveOverScore(board, "us"))).toBeGreaterThan(plain);
     expect(fixtureValue(driveOverScore(board, "them"))).toBeLessThan(plain);
   });
 
-  it("gives no weight to who receives a first-half restart", async () => {
-    const board = await touchdown({ turn: 3, half2: false });
+  it("gives no weight to who receives once the half is spent", async () => {
+    const board = await touchdown({ turn: 6, half2: false });
     expect(driveOverScore(board, "them")).toBe(handOverScore(board));
   });
 
@@ -594,6 +594,31 @@ describe("the lookahead over workers", () => {
     );
     const choice = await coachOn(worker).choose(context);
     expect(choice.index).not.toBe(planned.index);
+  });
+
+  it.each([
+    { workers: 2, plays: 1, what: "one whole play when there is one for each" },
+    { workers: 3, plays: 2, what: "the tries in turn when plays are fewer, so late ones are lost together" },
+  ])("deals $workers workers $what", async ({ workers, plays }) => {
+    const { context } = await declaration();
+    const asked: { slot: number; jobs: SearchRequest["jobs"] }[] = [];
+    const pool = Array.from(
+      { length: workers },
+      (_, slot) =>
+        new FakeWorker((self, request) => {
+          asked.push({ slot, jobs: request.jobs });
+          reply(self, { id: request.id, scores: request.jobs.map(() => 0) });
+        })
+    );
+    let next = 0;
+    await createWorkerSearchCoach({
+      budget: { samples: 2, options: 2 },
+      createWorker: () => fixtureValue(pool[next++]),
+      workers,
+    }).choose(context);
+    const { jobs } = fixtureValue(asked.find(({ slot }) => slot === 0));
+    expect(jobs).toHaveLength(2);
+    expect(new Set(jobs.map(({ index }) => index)).size).toBe(plays);
   });
 
   it("chooses what the search in this thread chooses, over three workers", async () => {
