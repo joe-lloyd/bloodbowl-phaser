@@ -48,10 +48,18 @@ export interface SearchBudget {
   deadlineMs?: number;
 
   cutAtHandOver?: boolean;
+
+  deathbowl?: Pick<SearchBudget, "samples" | "options">;
 }
 
 export const BUDGETS = {
-  hard: { samples: 8, options: 10, deadlineMs: 1500, cutAtHandOver: true },
+  hard: {
+    samples: 8,
+    options: 10,
+    deadlineMs: 1500,
+    cutAtHandOver: true,
+    deathbowl: { samples: 24, options: 4 },
+  },
   legend: { samples: 16, options: 4, deadlineMs: 4000 },
 } as const satisfies Record<string, SearchBudget>;
 
@@ -59,7 +67,13 @@ export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
   samples: budget.samples,
   options: budget.options,
   ...(budget.cutAtHandOver && { cutAtHandOver: true }),
+  ...(budget.deathbowl && { deathbowl: budget.deathbowl }),
 });
+
+const budgetFor = (budget: SearchBudget, game: HeadlessGame): SearchBudget =>
+  game.ctx.gameService.getState().gameType === "deathbowl"
+    ? { ...budget, ...budget.deathbowl }
+    : budget;
 
 export interface Option {
   index: number;
@@ -730,40 +744,36 @@ const tuningOf = ({ weights, rosters, gameTypes }: Tuning): Tuning => ({
 
 export function createSearchCoach(options: SearchCoachOptions): Coach {
   const tuning = tuningOf(options);
-  const search = {
-    policy: createPlannerCoach(tuning),
-    tuning,
-    environment: {
-      budget: options.budget,
-      bank: { turn: "", savedMs: 0 },
-      playouts:
-        options.playouts ??
-        playoutsHere(
-          tuning,
-          options.evaluation,
-          options.cut ?? hardCut(options.budget.cutAtHandOver)
-        ),
-    },
-  };
+  const policy = createPlannerCoach(tuning);
+  const bank = { turn: "", savedMs: 0 };
+  const playouts =
+    options.playouts ??
+    playoutsHere(
+      tuning,
+      options.evaluation,
+      options.cut ?? hardCut(options.budget.cutAtHandOver)
+    );
   return {
     name: options.name ?? "search",
     carryPlan(from) {
-      const plan = structuredClone(plainPlan(search.policy.memory.get(from)));
+      const plan = structuredClone(plainPlan(policy.memory.get(from)));
       return (to) => {
-        restorePlan(search.policy, to, plan);
+        restorePlan(policy, to, plan);
       };
     },
     async choose(context: CoachContext): Promise<CoachChoice> {
       const { game, point } = context;
       game.keepForks();
-      openTurn(search.environment, game);
+      const environment = { budget: budgetFor(options.budget, game), bank, playouts };
+      const search = { policy, tuning, environment };
+      openTurn(environment, game);
       if (point.phase !== GamePhase.PLAY) {
         options.getReady?.();
-        return search.policy.choose(context);
+        return policy.choose(context);
       }
       if (point.pending) return answerSearch(context, search);
       if (game.ctx.gameService.getState().activePlayer)
-        return search.policy.choose(context);
+        return policy.choose(context);
       return declareSearch(context, search);
     },
   };

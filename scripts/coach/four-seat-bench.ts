@@ -82,7 +82,7 @@ const SEARCH_BUDGETS = {
   hard: BUDGETS.hard,
   legend: BUDGETS.legend,
   "hard-untimed": withoutDeadline(BUDGETS.hard),
-  "hard-full": { samples: BUDGETS.hard.samples, options: BUDGETS.hard.options, deadlineMs: DEADLINE_MS },
+  "hard-full": { ...BUDGETS.hard.deathbowl, deadlineMs: DEADLINE_MS },
 } satisfies Partial<Record<CoachName, SearchBudget>>;
 
 type SearchName = keyof typeof SEARCH_BUDGETS;
