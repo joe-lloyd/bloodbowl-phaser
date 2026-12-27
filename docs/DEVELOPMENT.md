@@ -38,10 +38,16 @@ pnpm build:netlify
 pnpm preview
 ```
 
-This produces `dist/` through Vite. It is the same bundle command used by
-[Netlify](../netlify.toml). `pnpm build` additionally type-checks first.
+This produces `dist/` through Vite. It is the same bundle command used for the
+live site. `pnpm build` additionally type-checks first.
 Run `pnpm typecheck` before you push: CI runs it too, and fails on any
 error. A successful Vite build does not prove type safety.
+
+GitHub builds the live site, not Netlify, whose free plan runs out of build
+minutes. [`deploy.yml`](../.github/workflows/deploy.yml) builds every merge to
+`main` that can change the site and uploads the finished folder. To send `main`
+out again, run `gh workflow run deploy.yml`. It uses the key `NETLIFY_AUTH_TOKEN`
+in the GitHub environment `live`, which only `main` may read.
 
 Netlify serves `dist/`, routes SPA deep links back to `index.html` and sends the
 popup-compatible opener policy configured in `netlify.toml`. Other static hosts
