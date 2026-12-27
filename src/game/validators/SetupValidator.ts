@@ -37,7 +37,10 @@ interface FormationInput {
 
 type FrameFormation = Omit<FormationInput, "isTeam1"> & { frame: Frame };
 
-const onCentreLine = (frame: Frame, square: { x: number; y: number }) =>
+export const onCentreLine = (
+  frame: Frame,
+  square: { x: number; y: number }
+) =>
   onScrimmage(frame, square) && inCentreStrip(frame, square);
 
 export class SetupValidator {

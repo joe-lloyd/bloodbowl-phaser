@@ -74,6 +74,7 @@ async function kickingSetup(team: Team) {
     players: teams[0].players,
     place: (index: number, x: number, y: number) =>
       gameService.placePlayer(fixtureValue(teams[0].players[index]).id, x, y),
+    canConfirm: () => gameService.getSetupStatus(team.id)?.canConfirm,
     press: (action: "save" | "load") => {
       eventBus.emit(GameEventNames.UI_SetupAction, { action, name: "Mine" });
     },
@@ -131,6 +132,23 @@ describe("loading a formation the coach saved", () => {
     movePlayerToBox(fixtureValue(setup.players[index]), { box: "ko" });
     setup.press("load");
     expect(setup.standing()).toEqual({ ...SAVED, [square]: standIn });
+  });
+
+  it("moves someone up to the line when a player there is out and nobody is in reserve", async () => {
+    const setup = await saveMine(goblins("Mine", TROLLS_FIRST));
+    for (const index of [0, 1, 8]) {
+      movePlayerToBox(fixtureValue(setup.players[index]), { box: "ko" });
+    }
+    setup.press("load");
+    expect(setup.standing()).toEqual({
+      "6,5": "5 Goblin Lineman",
+      "6,4": "3 Goblin Lineman",
+      "6,6": "4 Goblin Lineman",
+      "4,8": "6 Goblin Lineman",
+      "2,4": "7 Goblin Lineman",
+      "2,6": "8 Pogoer",
+    });
+    expect(setup.canConfirm()).toBe(true);
   });
 
   it("keeps everyone on their own square after a player has left the team", async () => {

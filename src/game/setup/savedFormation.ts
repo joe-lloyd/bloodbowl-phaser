@@ -8,7 +8,9 @@ import type { Team } from "../../types/Team";
 import type { Square } from "../variants/pitchLayouts";
 import { type Frame, spotOf, wideZoneOf } from "../rules/frames";
 import { teamCaptain } from "../rules/teamCaptain";
-import { assignPlayers } from "./deployment";
+import { onCentreLine } from "../validators/SetupValidator";
+import { activeRules } from "../variants/activeMatch";
+import { type Assignment, assignPlayers } from "./deployment";
 import { squareFit } from "./slotFit";
 
 const DEEP = 3;
@@ -33,6 +35,46 @@ function savedPlayerId(square: SavedPosition, team: Team): string | undefined {
     : square.playerId;
 }
 
+const fitSquares = ({ squares, frame, ...rest }: Assignment) =>
+  assignPlayers({
+    ...rest,
+    frame,
+    squares: squares.map((square) => ({
+      ...square,
+      role: roleAt(frame, square),
+    })),
+    fitOf: squareFit,
+  }).map(({ playerId, x, y }) => ({ playerId, x, y }));
+
+function fillTheLine(
+  lineup: readonly FormationPosition[],
+  { saved, available, frame, kicking }: SavedLineup
+): FormationPosition[] {
+  const onLine = lineup.filter((square) => onCentreLine(frame, square));
+  const missing = activeRules().setup.minOnLineOfScrimmage - onLine.length;
+  const empty = saved.filter(
+    (square) =>
+      onCentreLine(frame, square) &&
+      onLine.every(({ x, y }) => x !== square.x || y !== square.y)
+  );
+  const behind = lineup.filter((square) => !onLine.includes(square));
+  const moved = fitSquares({
+    squares: empty.slice(0, Math.max(0, missing)),
+    players: available.filter(({ id }) =>
+      behind.some(({ playerId }) => playerId === id)
+    ),
+    frame,
+    kicking,
+  });
+  return [
+    ...onLine,
+    ...behind.filter(({ playerId }) =>
+      moved.every((square) => square.playerId !== playerId)
+    ),
+    ...moved,
+  ];
+}
+
 interface SavedLineup {
   readonly saved: readonly SavedPosition[];
   readonly team: Team;
@@ -41,13 +83,8 @@ interface SavedLineup {
   readonly kicking: boolean;
 }
 
-export function fieldSavedFormation({
-  saved,
-  team,
-  available,
-  frame,
-  kicking,
-}: SavedLineup): FormationPosition[] {
+export function fieldSavedFormation(lineup: SavedLineup): FormationPosition[] {
+  const { saved, team, available, frame, kicking } = lineup;
   const placed: FormationPosition[] = [];
   const captain = teamCaptain(team);
   const captainFirst = [...available].sort(
@@ -72,16 +109,12 @@ export function fieldSavedFormation({
   const open = leaveOpen(withoutOwner, ({ positionName }) =>
     [...free.values()].find((player) => player.positionName === positionName)
   );
-  const fitted = assignPlayers({
-    squares: open.map((square) => ({ ...square, role: roleAt(frame, square) })),
+  const fitted = fitSquares({
+    squares: open,
     players: [...free.values()],
     frame,
     kicking,
     mustField: captain && free.has(captain.id) ? captain.id : undefined,
-    fitOf: squareFit,
   });
-  return [
-    ...placed,
-    ...fitted.map(({ playerId, x, y }) => ({ playerId, x, y })),
-  ];
+  return fillTheLine([...placed, ...fitted], lineup);
 }
