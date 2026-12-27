@@ -196,6 +196,9 @@ const {
 const baselineWeights = weightsNamed("baseline-weights");
 if (baselineWeights && opponent !== "planner")
   throw new Error("--baseline-weights needs the planner as the opponent");
+const candidateSamples = candidateHardSamples ?? hardSamples;
+const candidateShape =
+  candidateSamples === null ? null : { samples: candidateSamples };
 const candidateCoach = () =>
   candidateFor(
     candidateKind,
@@ -204,7 +207,7 @@ const candidateCoach = () =>
       rosters: candidateRosters,
       gameTypes: candidateGameTypes,
     },
-    candidateHardSamples ?? hardSamples
+    candidateShape
   );
 
 function atomic(file: string, data: unknown) {
