@@ -4,7 +4,7 @@ name: Deploy
 # December 2026 used 450. This job builds the site here and uploads it.
 on:
   push:
-    branches: [main, t3/deploy-from-github]
+    branches: [main]
     paths-ignore:
       - "**/*.md"
       - "__tests__/**"
@@ -65,7 +65,7 @@ jobs:
           cd "$RUNNER_TEMP/site"
           pnpm dlx --config.ignore-scripts=true --config.strict-dep-builds=false \
             --package=netlify-cli@27.33.0 netlify deploy --no-build --dir=dist \
-            --message "$GITHUB_SHA" ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
+            --message "$GITHUB_SHA" --prod
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: 2994d8c3-19ba-4db1-a4c9-07563011b36c
