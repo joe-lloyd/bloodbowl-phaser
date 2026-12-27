@@ -5,6 +5,7 @@ export const scoredUnit = z.object({
   gameType: z.enum(GAME_TYPES),
   points: z.array(z.number()),
   excluded: z.boolean(),
+  thinking: z.object({ changed: z.number(), against: z.number() }),
 });
 type ScoredUnit = z.infer<typeof scoredUnit>;
 
@@ -33,6 +34,14 @@ function line(name: string, units: readonly ScoredUnit[]): string {
   return `${name.padEnd(12)} ${signed.padStart(5)} ± ${margin.toFixed(1)}  ${wordFor(gain, margin)}`;
 }
 
+function thinkingLine(units: readonly ScoredUnit[]): string {
+  const games = units.reduce((sum, { points }) => sum + points.length, 0);
+  const seconds = (side: "changed" | "against") =>
+    units.reduce((sum, { thinking }) => sum + thinking[side], 0) / games;
+  const [changed, against] = [seconds("changed"), seconds("against")];
+  return `thinking     ${changed.toFixed(1)} s a game against ${against.toFixed(1)} s, ${(changed / against).toFixed(2)} times`;
+}
+
 export function verdictOn(units: readonly ScoredUnit[]): string[] {
   const kept = units.filter(({ excluded }) => !excluded);
   const played = GAME_TYPES.filter((type) =>
@@ -45,6 +54,7 @@ export function verdictOn(units: readonly ScoredUnit[]): string[] {
   return [
     line("all games", kept),
     ...(played.length > 1 ? perType : []),
+    thinkingLine(kept),
     ...(left > 0 ? [`${String(left)} pairings left out over an engine fault`] : []),
   ];
 }
