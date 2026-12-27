@@ -2,8 +2,8 @@ import { realTimeDelay } from "../core/GameFlowManager";
 import { type IEventBus } from "../../services/EventBus";
 import { type GameState, GamePhase, SubPhase } from "@/types/GameState";
 import { GameEventNames } from "@/types/events";
-import { type Team, TeamSpecialRule, isPendingRecruit } from "@/types/Team";
-import { type Player, PlayerStatus, PositionKeyWord } from "@/types/Player";
+import { type Team, TeamSpecialRule } from "@/types/Team";
+import { type Player, PositionKeyWord } from "@/types/Player";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import {
   type FormationPosition,
@@ -15,9 +15,9 @@ import {
 import { SetupValidator } from "../validators/SetupValidator";
 import { WeatherManager } from "./WeatherManager";
 import { movePlayerToBox, playerBoxOf } from "../rules/playerLocation";
-import { isConfinedToReserves } from "../kickoff/driveEffects";
 import { type GameReadiness, readyForLeagueGame } from "../rules/leagueRoster";
 import { teamCaptain } from "../rules/teamCaptain";
+import { canBeSetUp } from "../rules/setupAvailability";
 import { assignPlayers } from "../setup/deployment";
 import {
   pairSeating,
@@ -33,13 +33,6 @@ import {
   swarmPlayerLimits,
   teamSetupStatus,
 } from "./setupStatus";
-
-const UNAVAILABLE_STATUSES: ReadonlySet<PlayerStatus> = new Set([
-  PlayerStatus.KO,
-  PlayerStatus.INJURED,
-  PlayerStatus.DEAD,
-  PlayerStatus.REMOVED,
-]);
 
 interface SetupCallbacks {
   onKickoffRequested: () => void;
@@ -767,12 +760,7 @@ export class SetupManager {
   }
 
   private isEligible(player: Player): boolean {
-    const team = this.getTeam(player.teamId);
-    if (team && isPendingRecruit(team, player.id)) return false;
-    return (
-      !UNAVAILABLE_STATUSES.has(player.status) &&
-      !isConfinedToReserves(player, this.state)
-    );
+    return canBeSetUp(player, this.getTeam(player.teamId), this.state);
   }
 
   private getTeam(teamId: string): Team | undefined {

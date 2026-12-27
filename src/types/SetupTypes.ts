@@ -8,9 +8,13 @@ export interface FormationPosition {
   role?: DeploymentRole;
 }
 
+export interface SavedPosition extends FormationPosition {
+  positionName?: string;
+}
+
 export interface Formation {
   name: string;
-  positions: FormationPosition[];
+  positions: SavedPosition[];
 }
 
 export interface SetupZone {

@@ -2,6 +2,7 @@ import type { SetupService } from "./servicePorts";
 import type { SetupScene } from "./scenePorts";
 import { showSetupPlacement } from "./setupPlacement";
 import { type Team } from "../../../types/Team";
+import type { FormationPosition } from "../../../types/SetupTypes";
 import { type PhaseHandler } from "./PhaseHandler";
 import { type GameEventMap, type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
@@ -11,7 +12,9 @@ import { CAMERA_INTRO_MS } from "../CameraController";
 import { pairSeating, pairTeams, seatOf } from "../../seating";
 import { sceneSeating } from "../sceneSeating";
 import { type FormationEntry } from "../../managers/FormationManager";
+import { canBeSetUp } from "../../rules/setupAvailability";
 import { seatFormation } from "../../setup/deployment";
+import { fieldSavedFormation, squaresToSave } from "../../setup/savedFormation";
 import { activeLayout } from "../../variants/activeMatch";
 
 const BANNER_MS = 2300;
@@ -223,15 +226,7 @@ export class SetupPhaseHandler implements PhaseHandler {
       return;
     }
 
-    const positions = activeTeam.players.flatMap((player, index) =>
-      player.gridPosition
-        ? {
-              playerId: String(index),
-              x: player.gridPosition.x,
-              y: player.gridPosition.y,
-            }
-        : []
-    );
+    const positions = squaresToSave(activeTeam);
     if (positions.length === 0) {
       this.eventBus.emit(
         GameEventNames.UI_Notification,
@@ -253,6 +248,7 @@ export class SetupPhaseHandler implements PhaseHandler {
       this.scene.placementController;
     const positions =
       this.arenaFormations()?.[0]?.positions ??
+      this.savedLineup(key, name, activeTeam.id) ??
       this.scene.formationManager.getFormation(key, name, isTeam1);
     if (!positions || positions.length === 0) {
       this.eventBus.emit(
@@ -285,6 +281,26 @@ export class SetupPhaseHandler implements PhaseHandler {
       GameEventNames.UI_Notification,
       `Formation "${name}" loaded.${detail}`
     );
+  }
+
+  private savedLineup(
+    key: string,
+    name: string,
+    teamId: string
+  ): FormationPosition[] | null {
+    const saved = this.scene.formationManager.loadFormation(key, name);
+    if (!saved) return null;
+    const { team, frame } = seatOf(sceneSeating(this.scene), teamId);
+    const state = this.gameService.getState();
+    return fieldSavedFormation({
+      saved,
+      team,
+      available: team.players.filter((player) =>
+        canBeSetUp(player, team, state)
+      ),
+      frame,
+      kicking: state.setup?.kickingTeamId === teamId,
+    });
   }
 
   private emitFormationList(key: string, isTeam1: boolean): void {

@@ -32,6 +32,7 @@ const PAGE_TESTS = [
   "__tests__/unit/computerCompetitions.test.ts",
   "__tests__/unit/deleteCompetition.test.ts",
   "__tests__/unit/computerTeamTemplates.test.ts",
+  "__tests__/unit/controllers/savedFormations.test.ts",
   "__tests__/unit/gameTypeCompetitions.test.ts",
   "__tests__/unit/fixturePartner.test.ts",
   "__tests__/unit/leagueTreasury.test.ts",

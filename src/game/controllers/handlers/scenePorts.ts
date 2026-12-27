@@ -37,7 +37,7 @@ export type PlayScene = Pick<GameScene, "startPlayPhase" | "refreshDugouts" |
 
 export type SetupScene = Pick<GameScene, "teams" | "kickingTeam" | "receivingTeam" |
   "celebrateDugout" | "disableSetupInteraction" | "enablePlacement" | "highlightSetupZone" | "refreshDugouts"> & {
-  formationManager: Pick<FormationManager, "isBuiltIn" | "deleteFormation" | "saveFormation" | "getFormation" | "listAllFormations">;
+  formationManager: Pick<FormationManager, "isBuiltIn" | "deleteFormation" | "saveFormation" | "loadFormation" | "getFormation" | "listAllFormations">;
   placementController: Pick<PlayerPlacementController, "clearPlacements" | "syncFromTeam">;
 };
 

@@ -254,6 +254,7 @@ export interface Assignment {
   readonly frame: Frame;
   readonly kicking: boolean;
   readonly mustField?: string | undefined;
+  readonly fitOf?: typeof slotFit;
 }
 
 interface Step {
@@ -283,6 +284,7 @@ export function assignPlayers({
   frame,
   kicking,
   mustField,
+  fitOf = slotFit,
 }: Assignment): FormationPosition[] {
   const slots = squares.slice(0, Math.min(squares.length, players.length));
   const full = (1 << slots.length) - 1;
@@ -293,7 +295,7 @@ export function assignPlayers({
     const step = extend({
       best,
       fit: slots.map((slot) =>
-        slotFit({ player, slot, frame, kicking })
+        fitOf({ player, slot, frame, kicking })
       ),
       required: player.id === mustField,
     });
