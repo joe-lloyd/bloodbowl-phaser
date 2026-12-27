@@ -1,0 +1,59 @@
+name: Deploy
+
+# Netlify's own builds run out of minutes: its free plan has 300 a month, and
+# December 2026 used 450. This job builds the site here and uploads it.
+on:
+  push:
+    branches: [main, t3/deploy-from-github]
+    paths-ignore:
+      - "**/*.md"
+      - "__tests__/**"
+      - "docs/**"
+      - "e2e/**"
+      - "openspec/**"
+      - "scripts/coach/**"
+      - "training/**"
+  workflow_dispatch:
+
+# One upload at a time. Merges that land meanwhile share the next one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Holds the Netlify key. Only main may use it.
+    environment: live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/stand-layers
+          key: stand-layers-${{ github.sha }}
+          restore-keys: stand-layers-
+          enableCrossOsArchive: true
+
+      # Builds with the command, headers and redirects in netlify.toml and the
+      # site's settings on Netlify, then uploads only the files that changed.
+      - name: Build and upload
+        run: >
+          pnpm dlx --config.ignore-scripts=true --config.strict-dep-builds=false
+          --package=netlify-cli@27.33.0 netlify deploy
+          ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
+          --message "$GITHUB_SHA"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: 2994d8c3-19ba-4db1-a4c9-07563011b36c
