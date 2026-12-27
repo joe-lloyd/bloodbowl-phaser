@@ -10,15 +10,15 @@ async function firstRound(budget: Parameters<typeof createSearchCoach>[0]["budge
   const rounds: PlayoutRound[] = [];
   const search = createSearchCoach({
     budget,
-    playouts: async (round) => {
+    playouts: (round) => {
       rounds.push(round);
-      return round.seeds.map(() => round.indices.map(() => 0));
+      return Promise.resolve(round.seeds.map(() => round.indices.map(() => 0)));
     },
   });
   const planner = createPlannerCoach();
   const coach: Coach = {
     name: "first-round",
-    choose: async (context: CoachContext) => {
+    choose: (context: CoachContext) => {
       const { phase, pending } = context.point;
       const searches = rounds.length === 0 && phase === GamePhase.PLAY && !pending;
       return (searches ? search : planner).choose(context);
