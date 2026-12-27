@@ -204,11 +204,26 @@ jobs:
         if: steps.browser-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
+      # The small still pictures cut from the player art. Main saves them once
+      # per run, and a build makes only those whose art changed.
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/stand-layers
+          key: stand-layers-${{ github.sha }}
+          restore-keys: stand-layers-
+          enableCrossOsArchive: true
+
       # Built as its own step so a build failure reports itself here rather
       # than as an unexplained webServer timeout inside Playwright. The
       # config skips its own build when CI is set and only starts preview.
       - name: Build the app under test
         run: pnpm exec vite build --mode e2e
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1
+        with:
+          path: node_modules/.cache/stand-layers
+          key: stand-layers-${{ github.sha }}
+          enableCrossOsArchive: true
 
       # Playwright shards deterministically by test id, so each case runs
       # exactly once across the matrix. Invoked directly rather than through
@@ -269,6 +284,12 @@ jobs:
         if: steps.browser-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
 
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/stand-layers
+          key: stand-layers-${{ github.sha }}
+          restore-keys: stand-layers-
+          enableCrossOsArchive: true
       - name: Build the app under test
         run: pnpm exec vite build --mode e2e
 
