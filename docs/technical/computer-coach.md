@@ -1101,7 +1101,9 @@ In the browser the search runs on the page and shares its playouts over a
 pool of Web Workers, one for each core but the page's, up to eight
 (`workerSearchCoach.ts` and `searchWorker.ts`). Each worker gets plays of its
 own, because the samples of one play share the steps before the first die, and
-scores them on a copy of the match. A playout depends
+scores them on a copy of the match. With fewer plays than workers the samples
+are dealt in turn instead: split plays would lose more whole samples when the
+time runs out. A playout depends
 on nothing but its candidate and its seed, so the pool chooses exactly what
 one thread would. A worker that crashes or overruns scores nothing, and with
 nothing scored the planner's plan stands, so a match cannot hang on it.
