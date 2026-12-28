@@ -19,6 +19,8 @@ env:
   # The sprites are 4.5 GB, and downloading them takes two minutes. Jobs that never read them skip
   # them all. The browser jobs take every portrait, and the full art of the players their tests show.
   # When a test shows someone else, "Look for missing art" fails and names the folder to add here.
+  # The films at the end belong to the team cards the tests click. The tests ask for reduced motion,
+  # which should keep a card from loading its films, but once in a while a page loads them anyway.
   WITHOUT_ART: |
     /*
     !/public/sprites/bloodbowl/
@@ -43,6 +45,29 @@ env:
     /public/sprites/bloodbowl/thrall/
     /public/sprites/bloodbowl/underworld_*/
     /public/sprites/bloodbowl/vampire_*/
+    /public/sprites/bloodbowl/beer_boar/**/portrait/motion.layer
+    /public/sprites/bloodbowl/berserker/**/portrait/motion.layer
+    /public/sprites/bloodbowl/bloater/**/portrait/motion.layer
+    /public/sprites/bloodbowl/bull_centaur/**/portrait/motion.layer
+    /public/sprites/bloodbowl/chaos_dwarf/**/portrait/motion.layer
+    /public/sprites/bloodbowl/chaos_dwarf_minotaur/**/portrait/motion.layer
+    /public/sprites/bloodbowl/constrictor/**/portrait/motion.layer
+    /public/sprites/bloodbowl/deathroller/**/portrait/motion.layer
+    /public/sprites/bloodbowl/dwarf_*/**/portrait/motion.layer
+    /public/sprites/bloodbowl/flamesmith/**/portrait/motion.layer
+    /public/sprites/bloodbowl/hobgoblin*/**/portrait/motion.layer
+    /public/sprites/bloodbowl/mesmer/**/portrait/motion.layer
+    /public/sprites/bloodbowl/norse_raider/**/portrait/motion.layer
+    /public/sprites/bloodbowl/pestigor/**/portrait/motion.layer
+    /public/sprites/bloodbowl/rotspawn/**/portrait/motion.layer
+    /public/sprites/bloodbowl/rotter/**/portrait/motion.layer
+    /public/sprites/bloodbowl/snake_runner/**/portrait/motion.layer
+    /public/sprites/bloodbowl/snakeman/**/portrait/motion.layer
+    /public/sprites/bloodbowl/troll/**/portrait/motion.layer
+    /public/sprites/bloodbowl/troll_slayer/**/portrait/motion.layer
+    /public/sprites/bloodbowl/ulfwerener/**/portrait/motion.layer
+    /public/sprites/bloodbowl/valkyrie/**/portrait/motion.layer
+    /public/sprites/bloodbowl/yhetee/**/portrait/motion.layer
 
 jobs:
   docs:
