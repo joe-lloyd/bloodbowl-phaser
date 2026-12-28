@@ -13,7 +13,15 @@
     "src/game/rules/teamPricing.ts",
     "src/game/rules/redraft.ts",
     "src/game/rules/expensiveMistakes.ts",
-    "src/game/rules/winnings.ts"
+    "src/game/rules/winnings.ts",
+    "src/game/rules/casualtyCredit.ts",
+    "src/game/rules/departures.ts",
+    "src/game/rules/injuryRules.ts",
+    "src/game/progression/careerStats.ts",
+    "src/game/progression/progression.ts",
+    "src/game/deathbowl/placings.ts",
+    "src/competition/logic.ts",
+    "src/data/persistence/teamPersistence.ts"
   ],
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
