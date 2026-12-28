@@ -331,7 +331,7 @@ export function hydratePlayer(
   }
   for (const injury of injuries) {
     const lost = statLostTo(injury);
-    if (lost && stats[lost] > 0) reduceCharacteristic(stats, lost);
+    if (lost) reduceCharacteristic(stats, lost);
   }
   if (stored.veteran) stats.MA -= 1;
 

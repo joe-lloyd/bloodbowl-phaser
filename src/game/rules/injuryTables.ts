@@ -160,6 +160,7 @@ export function lastingInjury(d6: number): LastingInjury {
   return LASTING_INJURIES[Math.min(5, Math.max(0, d6 - 1))] ?? HEAD_INJURY;
 }
 
+const NO_TARGET = 0;
 const WORST_TARGET = 6;
 const WORST_AV = 3;
 const WORST_VALUE = 1;
@@ -171,7 +172,7 @@ export function reduceCharacteristic(
   switch (stat) {
     case "AG":
     case "PA":
-      if (stats[stat] >= WORST_TARGET) return false;
+      if (stats[stat] === NO_TARGET || stats[stat] >= WORST_TARGET) return false;
       stats[stat] += 1;
       return true;
     case "AV":

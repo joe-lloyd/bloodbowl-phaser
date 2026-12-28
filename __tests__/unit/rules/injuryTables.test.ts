@@ -30,6 +30,7 @@ it.each([
   { stat: "AG", worst: { MA: 6, ST: 3, AG: 6, PA: 4, AV: 8 } },
   { stat: "AV", worst: { MA: 6, ST: 3, AG: 3, PA: 4, AV: 3 } },
   { stat: "PA", worst: { MA: 6, ST: 3, AG: 3, PA: 6, AV: 8 } },
+  { stat: "PA", worst: { MA: 6, ST: 4, AG: 3, PA: 0, AV: 9 } },
 ] as const)("a lasting injury cannot take $stat past its worst value", ({ stat, worst }) => {
   const stats: PlayerStats = { ...worst };
   expect(reduceCharacteristic(stats, stat)).toBe(false);
