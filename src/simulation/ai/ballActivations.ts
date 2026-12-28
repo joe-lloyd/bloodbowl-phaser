@@ -480,7 +480,7 @@ function handoffTo({
 }: HandoffToArgs): Activation | null {
   const { board, w } = c;
   const scoreChance = scoreChanceOf(c, mate);
-  const earned = w.point * POINTS["hand-off"];
+  const earned = (w.lane > 0 ? 0 : w.point) * POINTS["hand-off"];
   const progress =
     (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
     spaceGain(c, carrier, mate) +
@@ -608,7 +608,7 @@ function passTo(args: PassToArgs): Activation | null {
   const inEndZone = toGoal(board, mate.gridPosition) === 0;
   if (!inEndZone && !c.available.has(mate.id)) return null;
   const scoreChance = inEndZone ? 1 : scoreChanceOf(c, mate);
-  const earned = w.point * POINTS.completion;
+  const earned = (w.lane > 0 ? 0 : w.point) * POINTS.completion;
   const progress =
     (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
     spaceGain(c, carrier, mate) +
@@ -661,7 +661,7 @@ function pricedPass(
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
       transferValue(c, carrier, outcome) +
-      (scoring ? reach * w.point * POINTS.completion : 0) -
+      (scoring && w.lane === 0 ? reach * w.point * POINTS.completion : 0) -
       2 -
       (setPiece ? w.setPiece : 0),
     rolls: best.rolls,
