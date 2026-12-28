@@ -197,6 +197,28 @@ export const GAME_TYPE_WEIGHTS: GameTypeWeights = {
     lastTurnover: 0.305,
     lastSetup: 0.41,
   },
+  deathbowl: {
+    pickup: 65,
+    carrierMarked: 22,
+    sideline: 23,
+    carrierPace: 3.8,
+    sideways: 2.5,
+    markCarrier: 13,
+    screen: 6.5,
+    chase: 5.5,
+    knockdown: 19,
+    carrierKnockdown: 46,
+    casualtyHit: 78,
+    cageBreak: 25,
+    scorerNearBall: 0.49,
+    ballLoss: 30,
+    sentOff: 32,
+    lossClock: 1,
+    potionBoost: 0.32,
+    turnoverRate: 0.3,
+    lastSetup: 0.45,
+    point: 30,
+  },
 };
 
 export const ROSTER_WEIGHTS: RosterWeights = {};

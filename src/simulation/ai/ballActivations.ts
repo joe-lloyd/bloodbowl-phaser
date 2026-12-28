@@ -1,4 +1,3 @@
-import { POINTS } from "../../game/deathbowl/points";
 import { type FieldPlayer as Player } from "./board";
 
 import { matchesKeyword } from "../../game/skills/rules/keywords";
@@ -480,13 +479,11 @@ function handoffTo({
 }: HandoffToArgs): Activation | null {
   const { board, w } = c;
   const scoreChance = scoreChanceOf(c, mate);
-  const earned = w.point * POINTS["hand-off"];
   const progress =
     (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
     spaceGain(c, carrier, mate) +
-    handoverPace(c, carrier, mate) +
-    earned;
-  if (insufficientProgress(c, scoreChance, progress - (earned > 0 ? 0 : w.advance * 2), earned))
+    handoverPace(c, carrier, mate);
+  if (insufficientProgress(c, scoreChance, progress - w.advance * 2))
     return null;
   const target = catchTarget(
     mate,
@@ -516,9 +513,7 @@ function handoffTo({
         progress: gain,
         reach: reached.success,
         held: result.held,
-      }) +
-      (scoring ? reached.success * earned : 0) -
-      1,
+      }) - 1,
     rolls: [...(approach?.rolls ?? []), { kind: "catch", target }],
   };
 }
@@ -608,13 +603,11 @@ function passTo(args: PassToArgs): Activation | null {
   const inEndZone = toGoal(board, mate.gridPosition) === 0;
   if (!inEndZone && !c.available.has(mate.id)) return null;
   const scoreChance = inEndZone ? 1 : scoreChanceOf(c, mate);
-  const earned = w.point * POINTS.completion;
   const progress =
     (carrierReach - bestReach(c, mate)) * w.advance * c.urgency +
     spaceGain(c, carrier, mate) +
-    handoverPace(c, carrier, mate) +
-    earned;
-  if (insufficientProgress(c, scoreChance, progress - (earned > 0 ? 0 : w.advance * 4), earned))
+    handoverPace(c, carrier, mate);
+  if (insufficientProgress(c, scoreChance, progress - w.advance * 4))
     return null;
   const passes = setPieceCards(c).flatMap(
     (setPiece) =>
@@ -660,10 +653,7 @@ function pricedPass(
     },
     tier: tierFor(chance, scoring ? w.safeScore : w.safeMove, "handoff"),
     value:
-      transferValue(c, carrier, outcome) +
-      (scoring ? reach * w.point * POINTS.completion : 0) -
-      2 -
-      (setPiece ? w.setPiece : 0),
+      transferValue(c, carrier, outcome) - 2 - (setPiece ? w.setPiece : 0),
     rolls: best.rolls,
   };
 }
@@ -717,11 +707,9 @@ function carrierMoveRoutes(
 function insufficientProgress(
   c: Context,
   scoring: number,
-  progress: number,
-  earned: number
+  progress: number
 ): boolean {
-  const late = c.board.turnsLeft === 0 && earned === 0;
-  return scoring === 0 && (late || progress < 0);
+  return scoring === 0 && (c.board.turnsLeft === 0 || progress < 0);
 }
 
 function betterThrow(
