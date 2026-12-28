@@ -4,7 +4,12 @@ import { SkillCategory, SkillType, getSkill } from "../../types/Skills";
 import { fixtureValue } from "../../testing/fixtureValue";
 import { getRosterByRosterName } from "../../data/RosterTemplates";
 import { RosterName } from "../../types/Team";
-import { rollRandomPrimaryCandidates, savedRollStands } from "./progression";
+import {
+  rollPendingCharacteristic,
+  rollPendingRandomPrimary,
+  rollRandomPrimaryCandidates,
+  savedRollStands,
+} from "./progression";
 
 function devious(skills: readonly SkillType[]) {
   const template = fixtureValue(
@@ -83,5 +88,34 @@ describe("rolling a random skill", () => {
     };
     expect(savedRollStands(devious([]), saved)).toBe(false);
     expect(savedRollStands(devious([SkillType.STAB]), saved)).toBe(true);
+  });
+});
+
+describe("paying for a roll", () => {
+  const rolls = {
+    skill: { spp: 3, roll: (player: ReturnType<typeof devious>) => rollPendingRandomPrimary(player, SkillCategory.DEVIOUS, dice(...DIRTY_PLAYER, ...EYE_GOUGE)) },
+    characteristic: { spp: 14, roll: (player: ReturnType<typeof devious>) => rollPendingCharacteristic(player, dice(5)) },
+  };
+
+  it.each(["skill", "characteristic"] as const)("needs exactly the price of a random %s, once, from a player who is no Legend yet", (kind) => {
+    const { spp, roll } = rolls[kind];
+    const player = devious([]);
+    player.spp = spp - 1;
+    expect(() => roll(player)).toThrow(/Not enough SPP/);
+    player.spp = spp;
+    const saved = roll(player);
+    expect(player.pendingAdvancementRoll).toEqual(saved);
+    expect(() => roll(player)).toThrow(/saved roll first/);
+    const legend = devious([]);
+    legend.spp = 200;
+    legend.advancements = Array.from({ length: 6 }, (_, index) => ({ id: `adv-${String(index)}`, type: "primary-skill", name: "Block", sppCost: 0, valueIncrease: 0 }));
+    expect(() => roll(legend)).toThrow(/Legend/);
+  });
+
+  it("rolls only in a category that is Primary for the player", () => {
+    const player = devious([]);
+    player.spp = 3;
+    expect(() => rollPendingRandomPrimary(player, SkillCategory.AGILITY, dice(1, 1, 1, 2))).toThrow(/not Primary/);
+    expect(player).not.toHaveProperty("pendingAdvancementRoll");
   });
 });
