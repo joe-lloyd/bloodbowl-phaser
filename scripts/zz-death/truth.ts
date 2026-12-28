@@ -4,11 +4,9 @@ import path from "node:path";
 import { deathbowlComputerTeams } from "../../src/game/deathbowl/computerTeams";
 import { DEATHBOWL_FORMAT, keepMatchFormat } from "../../src/game/variants/activeMatch";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { type Board, ballFocuses, carrierOf, firstBall, readBoard, toGoal } from "../../src/simulation/ai/board";
-import { ballFight, BALL_FIGHT_FEATURES } from "../../src/simulation/ai/ballFight";
-import { evaluate, features, FEATURES, handOverScore } from "../../src/simulation/ai/evaluate";
+import { readBoard } from "../../src/simulation/ai/board";
+import { evaluate, handOverScore } from "../../src/simulation/ai/evaluate";
 import { createPlannerCoach } from "../../src/simulation/ai/planner";
-import { SCRUM_FEATURES, scrum } from "../../src/simulation/ai/scrum";
 import { createSearchCoach, sampleSeed, shortlist } from "../../src/simulation/ai/search";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { enumerateDecision } from "../../src/simulation/candidates";
@@ -16,6 +14,7 @@ import { rostersFor } from "../../src/simulation/commands/fourSeat";
 import { runFourSeatMatch } from "../../src/simulation/fourSeat";
 import { createCoachRng } from "../../src/simulation/rng";
 import { GamePhase } from "../../src/types/GameState";
+import { COLUMNS, factsOf } from "./facts";
 import { boardLine, pack } from "../coach/value-net/boards";
 const say = console.error.bind(console);
 console.log = console.info = console.debug = console.warn = () => undefined;
@@ -23,10 +22,6 @@ const [out, first, count, every, samples, plays, weightText] = process.argv.slic
 const weights: any = { ...DEFAULT_WEIGHTS, ...JSON.parse(weightText!) };
 const EVERY = Number(every), SAMPLES = Number(samples), PLAYS = Number(plays);
 const stateOf = (g: HeadlessGame) => g.ctx.gameService.getState();
-const fightOf = (board: Board) => { const sum: Record<string, number> = Object.fromEntries(BALL_FIGHT_FEATURES.map((n) => [n, 0])); for (const b of ballFocuses(board)) for (const [n, v] of Object.entries(ballFight(b))) if (n !== "theirsProne") sum[n]! += v as number; sum["theirsProne"] = ballFight(board).theirsProne ?? 0; return sum; };
-const RIVAL = ["rivalToGoal", "rivalScores"] as const;
-const rivalOf = (board: Board) => { let far = 0, soon = 0; for (const b of ballFocuses(board)) { const c = carrierOf(b); if (!c || c.teamId === board.us || firstBall(b).kind !== "carried") continue; const steps = toGoal(board, c.gridPosition, c.teamId); far += steps / board.goalScale; soon += Number(steps <= c.stats.MA + 2); } return [far, soon]; };
-export const COLUMNS = [...FEATURES, ...BALL_FIGHT_FEATURES.map((n) => `b_${n}`), ...RIVAL, ...SCRUM_FEATURES];
 async function playOn(save: any, us: string, seats: string[], index: number, plan: any, seed: number) {
   const game = new HeadlessGame({ matchSave: save, lazySnapshots: true, neverYields: true } as any); keepMatchFormat(DEATHBOWL_FORMAT);
   game.ctx.rng.restoreState({ ...game.ctx.rng.captureState(), currentSeed: seed });
@@ -43,9 +38,9 @@ async function playOn(save: any, us: string, seats: string[], index: number, pla
     if (today === null && Object.entries(stateOf(game).score).some(([t, n]) => n !== (start[t] ?? 0))) { td = 1; today = handOverScore(readBoard(game, us)); }
     stuck = await step();
   }
-  const board = readBoard(game, us), f = features(board), b = fightOf(board), s = scrum(board), ended = over() ? 1 : 0;
+  const board = readBoard(game, us), ended = over() ? 1 : 0;
   today ??= handOverScore(board); const cut = pts(), line = boardLine(board), full = evaluate(board);
-  const facts = [...FEATURES.map((n) => f[n]), ...BALL_FIGHT_FEATURES.map((n) => b[n]!), ...rivalOf(board), ...SCRUM_FEATURES.map((n) => s[n])];
+  const facts = factsOf(board);
   let reply: number[] | null = null, next: number[] | null = null, was = false, turns = 0;
   for (let i = 0; i < 4000 && !stuck && !over(); i++) { const ours = stateOf(game).activeTeamId === us; if (!reply && ours) reply = pts(); if (was && !ours) { next ??= pts(); if (++turns >= 2) break; } was = ours; stuck = await step(); }
   return { y: [...cut, ...(reply ?? pts()), ...(next ?? pts()), ...pts(), today ?? NaN, full, td, ended, ...facts], line };
