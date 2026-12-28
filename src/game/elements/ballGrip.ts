@@ -30,6 +30,7 @@ import pogoer from "./pogoerGrips.json";
 import rasetra from "./rasetraGrips.json";
 import simyin from "./simyinGrips.json";
 import skullback from "./skullbackGrip.json";
+import slann from "./slannGrips.json";
 import snakemen from "./snakemenGrips.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
@@ -78,6 +79,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...rasetra,
   ...simyin,
   skullback_spider: skullback,
+  ...slann,
   ...snakemen,
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
