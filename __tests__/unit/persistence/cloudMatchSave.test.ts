@@ -4,6 +4,7 @@ import type * as FirestoreModule from "firebase/firestore";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { firebaseDocument } from "../../../src/boundary/firebaseJson";
 import { z } from "zod";
+import { readGoneMatches } from "../../../src/boundary/goneMatches";
 import { pack, unpack } from "../../../src/boundary/packed";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { SCENARIOS } from "../../../src/data/scenarios";
@@ -297,7 +298,7 @@ describe("two different saved matches", () => {
     cloud.saved.set(GONE_PATH, { matches: { "123": 50 } });
     saves.clearMatchSave();
     await vi.waitFor(() => {
-      expect(cloud.saved.get(GONE_PATH)).toEqual({ matches: { "123": 50, [LEAGUE]: expect.any(Number) } });
+      expect(Object.keys(readGoneMatches(cloud.saved.get(GONE_PATH)))).toEqual([String(LEAGUE), "123"]);
     });
   });
 
