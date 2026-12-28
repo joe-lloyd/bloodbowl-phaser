@@ -101,17 +101,9 @@ function savedMatchPath(save: NonNullable<SavedGames["match"]>): string {
 
 const SAVED_CARD_SPACE = <div className="mn-saved" aria-hidden="true" />;
 
-export function PlayHome() {
+function SavedMatches({ save, other }: Pick<SavedGames, "other"> & { save: SavedGames["match"] }) {
   const navigate = useNavigate();
-  const { user, ready } = useAuth();
-  const { active } = useShell();
-  const { match: save, deathbowl: deathbowlSaved } = useSavedGames();
-
-  const invites = user && (
-    <Deferred>
-      <InviteInbox uid={user.uid} className="mn-inbox" />
-    </Deferred>
-  );
+  const oneOfTwo = save !== null && other !== null;
 
   const resume = async () => {
     const { readMatchSave } = await loadSaves();
@@ -120,6 +112,51 @@ export function PlayHome() {
     if (match.computer) void navigate("/play/computer");
     else void navigate("/play", { state: { resumeSave: match } });
   };
+  const resumeOther = async () => {
+    const { switchToOtherMatch } = await loadSaves();
+    switchToOtherMatch();
+    await resume();
+  };
+
+  return (
+    <>
+      {oneOfTwo && <h2 className="mn-new">Resume which match?</h2>}
+      {save && (
+        <Deferred loading={SAVED_CARD_SPACE} failed={<ResumeStrip label="Saved match" to={savedMatchPath(save)} />}>
+          {save === "reading" ? SAVED_CARD_SPACE : (
+            <SavedMatchCard
+              save={save}
+              oneOfTwo={oneOfTwo}
+              onResume={() => void resume()}
+              onDiscard={() => void loadSaves().then((saves) => { saves.clearMatchSave(); })}
+            />
+          )}
+        </Deferred>
+      )}
+      {other && (
+        <Deferred loading={SAVED_CARD_SPACE}>
+          <SavedMatchCard
+            save={other}
+            oneOfTwo={oneOfTwo}
+            onResume={() => void resumeOther()}
+            onDiscard={() => void loadSaves().then((saves) => { saves.discardOtherMatch(); })}
+          />
+        </Deferred>
+      )}
+    </>
+  );
+}
+
+export function PlayHome() {
+  const { user, ready } = useAuth();
+  const { active } = useShell();
+  const { match: save, other, deathbowl: deathbowlSaved } = useSavedGames();
+
+  const invites = user && (
+    <Deferred>
+      <InviteInbox uid={user.uid} className="mn-inbox" />
+    </Deferred>
+  );
 
   return (
     <PageShell className="mn-home">
@@ -131,15 +168,11 @@ export function PlayHome() {
           to={active.path}
         />
       )}
-      {save && (
-        <Deferred loading={SAVED_CARD_SPACE} failed={<ResumeStrip label="Saved match" to={savedMatchPath(save)} />}>
-          {save === "reading" ? SAVED_CARD_SPACE : <SavedMatchCard save={save} onResume={() => void resume()} />}
-        </Deferred>
-      )}
+      <SavedMatches save={save} other={other} />
       {deathbowlSaved && (
         <ResumeStrip label="Saved Deathbowl match" to="/deathbowl/play" />
       )}
-      {save || deathbowlSaved ? (
+      {save || other || deathbowlSaved ? (
         <>
           {invites}
           <div className="mn-new-row">

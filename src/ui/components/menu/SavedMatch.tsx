@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import {
-  clearMatchSave,
-  type MatchSaveDescription,
-} from "../../../game/persistence/MatchSaveRepository";
+import type { MatchSaveDescription } from "../../../game/persistence/MatchSaveRepository";
 import { RosterLineup } from "../common/RosterLineup";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { VenueArt } from "./VenueArt";
 
-function DiscardButton() {
+const SAVED_AT = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function DiscardButton({ onDiscard }: { onDiscard: () => void }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -23,7 +22,7 @@ function DiscardButton() {
       variant="ghost"
       size="sm"
       onClick={() => {
-        if (armed) clearMatchSave();
+        if (armed) onDiscard();
         else setArmed(true);
       }}
     >
@@ -34,10 +33,14 @@ function DiscardButton() {
 
 export default function SavedMatchCard({
   save,
+  oneOfTwo,
   onResume,
+  onDiscard,
 }: {
   save: MatchSaveDescription;
+  oneOfTwo: boolean;
   onResume: () => void;
+  onDiscard: () => void;
 }) {
   return (
     <section className="mn-saved mn-live-art" aria-label="Saved match">
@@ -56,6 +59,7 @@ export default function SavedMatchCard({
           <small>Half {save.half} · Turn {save.turn}</small>
           {save.homeScore} : {save.awayScore}
           <small>{save.againstComputer ? "vs computer" : "Local match"}</small>
+          {oneOfTwo && <small>{SAVED_AT.format(save.savedAt)}</small>}
         </span>
         <span className="mn-saved-team">
           <RosterLineup roster={save.awayRoster} animate />
@@ -70,7 +74,7 @@ export default function SavedMatchCard({
       <div className="mn-saved-actions">
         <details>
           <summary aria-label="Saved match options">•••</summary>
-          <DiscardButton />
+          <DiscardButton onDiscard={onDiscard} />
         </details>
         <HudButton variant="primary" onClick={onResume}>
           Resume →

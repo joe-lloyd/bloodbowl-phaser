@@ -117,6 +117,11 @@ Both coaches use the same screen. You can build teams and play locally without
 signing in. Saved teams and a local match are stored in that browser, so clearing
 site data removes those local saves. Use **Resume Match** when it appears on the menu.
 
+When you are signed in, your match follows you to your other devices. If this device
+and your account hold two different matches, the menu asks **Resume which match?** and
+shows both. The one you do not pick stays there until you resume or discard it. The
+menu keeps two matches; with a third one, the oldest makes way.
+
 ## Play against the computer
 
 Open **Clubs → Teams → Computer teams** to browse ready-made opponents. Search by
