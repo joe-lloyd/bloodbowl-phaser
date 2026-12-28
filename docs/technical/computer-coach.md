@@ -1018,7 +1018,7 @@ declaration.
 | -------- | ------- | ------- | -------- | ---------------------------------------------------------- |
 | Standard | none    | none    | none     | The planner, with a game plan and close-call variety       |
 | Hard     | 10      | 8, cut  | 1.5 s    | Against Hard with 4 options and 24 samples: +4.46 [+2.91, +6.08] points share over 1,248 |
-| Legend   | 4       | 16      | 4 s      | Against Hard with 8 samples: 52.7% ±5.1 over 200, +0.10 TD |
+| Legend   | 10      | 24, cut | 4 s      | Against Legend with full replies, 4 options and 16 samples: +6.5 ± 3.0 points share over 320 |
 
 Each doubling of the samples buys less. Hard with 2 samples beat the planner,
 91 won, 55 drawn and 54 lost; four times the samples gained another 4.7
@@ -1057,8 +1057,8 @@ was matched by Hard at 8 samples 61.9% of the time, by the refitted cut at
 24 samples 61.9%, and by the network's cut at 24 samples 58.5%. In the
 policy lab, the cut at 12 samples against full replies at 4 scored
 +0.24 points share pooled, −1.92 to +2.36, with Street Bowl +3.53, Sevens
-+0.32, Gutter −1.44 and Beach −1.44, none wholly below zero. Legend keeps
-the full reply: its budget has not been tested with the cut.
++0.32, Gutter −1.44 and Beach −1.44, none wholly below zero. Legend kept
+the full reply until 28 December.
 
 ### Judging the end of the turn by what happened next
 
@@ -1133,6 +1133,37 @@ On three worker threads with the 1.5 second limit, a choice at Hard takes 0.34 s
 against 0.31 s, and a turn 5.7 s against 4.6 s, because it makes about 14% more
 choices in a turn.
 
+### Legend
+
+Legend is Hard with three times the samples and 4 seconds in place of 1.5. Until
+28 December it played full replies, 4 plays on 16 samples, and judged the board
+with the position score below. Hard had caught up with it: +0.8 ± 3.1 points in
+a hundred for Hard over 400 games, in 22% of the thinking time. With Hard's cut
+and score it is ahead of its old self in every game type, clearly so in Sevens
+and Street Bowl, and thinks 0.41 times as long:
+
+| Game type | Points in a hundred, 320 games |
+| --- | --- |
+| All four | +6.5 ± 3.0 |
+| Sevens | +5.4 ± 4.5 |
+| Street Bowl | +7.9 ± 5.4 |
+| Beach Bowl | +4.5 ± 5.8 |
+| Gutter Bowl | +8.1 ± 8.2 |
+
+In the browser the wait stays as it was, because the time limit and thinking
+ahead already hid most of the difference: 4.8 s a turn against 4.5 s on 2 cores,
+and 3.5 s against 3.4 s on 8, from one match each.
+
+It is not clearly stronger than Hard. Hard with 24 samples against Hard with 8
+came out at +0.4 ± 2.7 over 480 games. More samples, more games to fit on and
+more facts about the board have all stopped paying. The fit agrees with the true
+order of the plays at 0.65, and at 0.65 with 99 facts in place of the 43 it has.
+
+In Deathbowl, two seats of each over 22 matches on 11 seeds, with three worker
+threads and the time limit on, it scored 27.4 points a match against 24.6:
++2.9 ± 3.1 points and 0.09 ± 0.29 of a place. That is not worse, and not yet
+proven better.
+
 ### Sharing the search over workers
 
 In the browser the search runs on the page and shares its playouts over a
@@ -1202,8 +1233,8 @@ they rank positions better, then bench Hard against a frozen copy of main.
 
 ### The position score on the plus
 
-This is the score at the start of a turn, which Legend still uses in Deathbowl.
-Hard's own is above. Deathbowl uses the two-team weights, with the points gap to the leader at
+This is the score at the start of a turn. No level judges its playouts with it since
+28 December. Deathbowl uses the two-team weights, with the points gap to the leader at
 0.1 and centre control at 0.03, both set by hand. A fit from four-seat
 self-play predicts better and plays no better, so it did not ship.
 
