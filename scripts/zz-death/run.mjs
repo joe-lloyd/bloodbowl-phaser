@@ -14,7 +14,7 @@ const bySeed = Map.groupBy(rows, (r) => r.seed);
 const full = [...bySeed.values()].filter((g) => g.length === 2);
 const side = (r, key, isA) => mean([0, 1, 2, 3].filter((s) => r.a.includes(s) === isA).map((s) => r[key][s]));
 const ci = (f) => { const v = full.map((g) => mean(g.map(f))); const m = mean(v), sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, v.length - 1)); return `${m >= 0 ? "+" : ""}${m.toFixed(2)} +- ${((1.96 * sd) / Math.sqrt(v.length)).toFixed(2)}`; };
-console.log(`${full.length} seeds, ${rows.length} matches; unfinished ${rows.filter((r) => r.phase !== "GAME_OVER").length}; findings ${rows.flatMap((r) => r.findings).length}`);
+console.log(`${full.length} seeds, ${rows.length} matches; unfinished ${rows.filter((r) => r.phase !== "GAME_OVER").length}; findings ${JSON.stringify(Object.fromEntries([...Map.groupBy(rows.flatMap((r) => r.findings.map((f) => `${r.seed}/${r.leg} ${f}`)), (f) => f)].map(([f, v]) => [f, v.length])))}`);
 console.log(`places better ${ci((r) => side(r, "places", false) - side(r, "places", true))}; points more ${ci((r) => side(r, "points", true) - side(r, "points", false))}; touchdowns more ${ci((r) => side(r, "touchdowns", true) - side(r, "touchdowns", false))}`);
 console.log(`wins (shared split) A ${mean(rows.map((r) => { const w = [0, 1, 2, 3].filter((s) => r.places[s] === 1); return w.filter((s) => r.a.includes(s)).length / w.length; })).toFixed(3)}; thinking a seat A ${(mean(rows.map((r) => side(r, "ms", true))) / 1000).toFixed(1)} s, B ${(mean(rows.map((r) => side(r, "ms", false))) / 1000).toFixed(1)} s; wall ${(mean(rows.map((r) => r.wall)) / 1000).toFixed(0)} s a match`);
 const names = [...new Set(rows.flatMap((r) => r.reasons.flatMap((x) => Object.keys(x))))];
