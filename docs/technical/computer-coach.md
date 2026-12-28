@@ -1149,6 +1149,10 @@ and score it beats its old self in every game type and thinks 0.41 times as long
 | Beach Bowl | +4.5 ± 5.8 |
 | Gutter Bowl | +8.1 ± 8.2 |
 
+In the browser the wait stays as it was, because the time limit and thinking
+ahead already hid most of the difference: 4.8 s a turn against 4.5 s on 2 cores,
+and 3.5 s against 3.4 s on 8, from one match each.
+
 It is not clearly stronger than Hard. Hard with 24 samples against Hard with 8
 came out at +0.4 ± 2.7 over 480 games. More samples, more games to fit on and
 more facts about the board have all stopped paying. The fit agrees with the true
