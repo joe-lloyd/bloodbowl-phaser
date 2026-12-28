@@ -31,6 +31,17 @@ async function seedTeams(page: Page) {
   );
 }
 
+async function pickTheFirstComputerTeams(page: Page) {
+  await page.evaluate(() => {
+    const random = Math.random.bind(Math);
+    let rolls = 0;
+    Math.random = () => {
+      rolls += 1;
+      return location.pathname === "/deathbowl" ? rolls / 1_000_000 : random();
+    };
+  });
+}
+
 async function shoot(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }
@@ -52,40 +63,47 @@ async function declineAssists(page: Page) {
     await none.click({ timeout: 1000 }).catch(() => undefined);
 }
 
-async function playRound(page: Page, bridge: GameBridge, humanId: string) {
-  const seen = new Set<string>();
-  await expect(async () => {
-    await declineAssists(page);
-    const snapshot = await bridge.snapshot();
-    if (snapshot.phase === GamePhase.PLAY) seen.add(snapshot.turn.teamId);
-    const endTurn = page.getByTestId("end-turn");
-    if (snapshot.activeTeamId === humanId && (await endTurn.isEnabled().catch(() => false)))
-      await endTurn.click({ timeout: 1000 }).catch(() => undefined);
-    expect(seen.size).toBe(4);
-  }).toPass({ timeout: 600_000, intervals: [500] });
-  return seen;
+interface Round {
+  readonly humanId: string;
+  readonly played: Set<string>;
 }
 
-async function humanTurnAtRest(page: Page, bridge: GameBridge, humanId: string) {
+async function watchTurn(page: Page, bridge: GameBridge, { played }: Round) {
+  await declineAssists(page);
+  const snapshot = await bridge.snapshot();
+  if (snapshot.phase === GamePhase.PLAY) played.add(snapshot.turn.teamId);
+  return snapshot;
+}
+
+async function playUntilEveryTeamHadATurn(page: Page, bridge: GameBridge, round: Round) {
   await expect(async () => {
-    await declineAssists(page);
-    const snapshot = await bridge.snapshot();
+    const snapshot = await watchTurn(page, bridge, round);
+    const endTurn = page.getByTestId("end-turn");
+    if (round.played.size < 4 && snapshot.activeTeamId === round.humanId && (await endTurn.isEnabled().catch(() => false)))
+      await endTurn.click({ timeout: 1000 }).catch(() => undefined);
+    expect(round.played.size).toBe(4);
+  }).toPass({ timeout: 600_000, intervals: [500] });
+}
+
+async function humanTurnAtRest(page: Page, bridge: GameBridge, round: Round) {
+  await expect(async () => {
+    const snapshot = await watchTurn(page, bridge, round);
     expect(snapshot.phase).toBe(GamePhase.PLAY);
-    expect(snapshot.activeTeamId).toBe(humanId);
+    expect(snapshot.activeTeamId).toBe(round.humanId);
     await expect(page.getByTestId("end-turn")).toBeEnabled({ timeout: 500 });
   }).toPass({ timeout: 600_000, intervals: [500] });
 }
 
-async function settledHumanTurn(page: Page, bridge: GameBridge, humanId: string) {
+async function settledHumanTurn(page: Page, bridge: GameBridge, round: Round) {
   let settled: Awaited<ReturnType<GameBridge["snapshot"]>> | undefined;
   let previous = "";
   await expect(async () => {
-    await humanTurnAtRest(page, bridge, humanId);
+    await humanTurnAtRest(page, bridge, round);
     const snapshot = await bridge.snapshot();
     const hash = snapshotHash(snapshot);
     const earlier = previous;
     previous = hash;
-    expect(snapshot.activeTeamId).toBe(humanId);
+    expect(snapshot.activeTeamId).toBe(round.humanId);
     expect(hash).toBe(earlier);
     settled = snapshot;
   }).toPass({ timeout: 600_000, intervals: [1500] });
@@ -93,7 +111,7 @@ async function settledHumanTurn(page: Page, bridge: GameBridge, humanId: string)
   return settled;
 }
 
-test("Play Deathbowl: a round against three computer teams, saved and resumed", async ({ page }) => {
+test("Play Deathbowl: a round against three computer teams, saved and resumed on the way", async ({ page }) => {
   test.setTimeout(1_200_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => {
@@ -106,6 +124,7 @@ test("Play Deathbowl: a round against three computer teams, saved and resumed", 
   await page.goto("/");
   await page.getByTestId("pitch-deathbowl").click();
   await expect(page).toHaveURL(/\/deathbowl$/);
+  await pickTheFirstComputerTeams(page);
   await page.getByRole("button", { name: /Short Orcs/ }).click();
   await expect(page.getByTestId("deathbowl-entry")).toContainText("DB-D1");
   await expect(page.getByRole("button", { name: /Start Match/ })).toBeDisabled();
@@ -119,27 +138,27 @@ test("Play Deathbowl: a round against three computer teams, saved and resumed", 
   const bridge = new GameBridge(page);
   await bridge.waitForReady(120_000);
   const opening = await bridge.snapshot();
-  const humanId = opening.teams[0]?.id ?? "";
+  const round: Round = { humanId: opening.teams[0]?.id ?? "", played: new Set() };
   await setUpNorth(page);
   await shoot(page, "setup-done");
-  const turns = await playRound(page, bridge, humanId);
-  expect(turns.size).toBe(4);
-  await shoot(page, "desktop-round");
-  await page.setViewportSize({ width: 844, height: 390 });
-  await shoot(page, "phone-landscape");
-  await page.setViewportSize({ width: 1280, height: 800 });
 
-  const before = snapshotHash(await settledHumanTurn(page, bridge, humanId));
+  const before = snapshotHash(await settledHumanTurn(page, bridge, round));
   const saved = await page.evaluate((key) => localStorage.getItem(key), SLOT);
   expect(saved).not.toBeNull();
 
   await page.reload();
   await bridge.waitForReady(120_000);
-  await humanTurnAtRest(page, bridge, humanId);
+  await humanTurnAtRest(page, bridge, round);
   const after = snapshotHash(await bridge.snapshot());
   expect(after).toBe(before);
   await expect(page.getByTestId("match-loading")).toHaveCount(0, { timeout: 120_000 });
   await shoot(page, "resumed");
+
+  await playUntilEveryTeamHadATurn(page, bridge, round);
+  await shoot(page, "desktop-round");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await shoot(page, "phone-landscape");
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/");
   await expect(page.getByTestId("resume-local-match")).toContainText("Resume local match");

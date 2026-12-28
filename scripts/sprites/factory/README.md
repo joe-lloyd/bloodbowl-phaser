@@ -82,7 +82,7 @@ or when a team page portrait downloads anything outside the portrait folder. Lar
 Each sampled frame retains its original index and pixels. Matches play the full sequence.
 `pnpm sprites:portrait-check <folder>` draws every portrait both ways and compares the pixels.
 
-CI's `player-art` job runs `pnpm sprites:art-check`, which fails on art that skipped any of these steps:
+CI's `player-art` jobs run `pnpm sprites:art-check`, each on the models of some first letters (`--letters a-c`), which fails on art that skipped any of these steps:
 a file in `layered/` the manifest does not list, a missing layer or portrait, depth that `flat_depth.py`
 would have cleared, a portrait that is not exactly its layer's idle/se frames, or a `.layer` changed in the
 pull request that packs more than 1% smaller at level 19. Run it before you commit new art; with

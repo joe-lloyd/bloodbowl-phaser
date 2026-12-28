@@ -1,5 +1,6 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, fork } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -244,17 +245,40 @@ function changedLayers(since: string): string[] {
     .map((file) => path.join(ROOT, file));
 }
 
-const { values, positionals } = parseArgs({ options: { "repack-since": { type: "string" } }, allowPositionals: true });
+function passesInOwnProcess(models: readonly string[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    fork(fileURLToPath(import.meta.url), models).once("exit", (code) => {
+      resolve(code === 0);
+    });
+  });
+}
+
+async function everyModelPasses(models: readonly string[]): Promise<boolean> {
+  const count = Math.min(availableParallelism(), models.length);
+  const lanes = Array.from({ length: count }, (_, lane) => models.filter((_model, at) => at % count === lane));
+  const passes = await Promise.all(lanes.map((lane) => passesInOwnProcess(lane)));
+  return passes.every(Boolean);
+}
+
+const { values, positionals } = parseArgs({
+  options: { "repack-since": { type: "string" }, letters: { type: "string", default: "a-z" } },
+  allowPositionals: true,
+});
+const wanted = new RegExp(`^[${values.letters}]`);
 const layered = parseLayeredModels(manifest);
 const onDisk = readdirSync(SPRITES).filter((model) => existsSync(path.join(SPRITES, model, LAYERED_DIR)));
-const models = positionals.length > 0 ? positionals : [...new Set([...layered.keys(), ...onDisk])].sort(byCodeUnit);
-const repack = values["repack-since"] ? changedLayers(values["repack-since"]) : [];
+const everyModel = [...new Set([...layered.keys(), ...onDisk])].sort(byCodeUnit);
+const models = positionals.length > 0 ? positionals : everyModel.filter((model) => wanted.test(model));
+const lanesPass = positionals.length > 0 || (await everyModelPasses(models));
+const repack = values["repack-since"] ? changedLayers(values["repack-since"]).filter((file) => wanted.test(path.relative(SPRITES, file))) : [];
 const problems = [
-  ...models.flatMap((model) => checkModel(model, layered.get(model))),
+  ...everyModel.filter((model) => !/^[a-z]/.test(model)).map((model) => `${model}: start the name with a lowercase letter, or no part of the check takes it`),
+  ...positionals.flatMap((model) => checkModel(model, layered.get(model))),
   ...(await repackAll(repack)),
 ];
 for (const problem of problems) console.error(problem);
+const clean = lanesPass && problems.length === 0;
 console.log(
-  `checked ${String(models.length)} layered models and repacked ${String(repack.length)} changed layers: ${String(problems.length)} problems`
+  `checked ${String(models.length)} layered models and repacked ${String(repack.length)} changed layers: ${clean ? "no problems" : "problems listed above"}`
 );
-process.exitCode = problems.length > 0 ? 1 : 0;
+process.exitCode = clean ? 0 : 1;
