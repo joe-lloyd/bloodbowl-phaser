@@ -1,0 +1,2 @@
+# py.sh <folder with tgz files> <script> <args...>: runs a study script on the packed rows, with numpy from a throwaway environment
+set -e; cd "$(dirname "$0")"; w=$(mktemp -d); trap 'rm -rf $w' EXIT; python3.13 -m venv $w/v >/dev/null; $w/v/bin/pip install -q --disable-pip-version-check numpy==2.2.4 >/dev/null; mkdir $w/rows; for f in $1/*.tgz; do tar -xzf $f -C $w/rows; done; s=$2; shift 2; $w/v/bin/python -B $s $w/rows "$@"

@@ -1,0 +1,10 @@
+import { build } from "esbuild";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+const [dir, first, gamesEach, workers, every, seeds, wide] = process.argv.slice(2);
+const TYPES = ["sevens", "street-bowl", "gutter-bowl", "beach-bowl"];
+mkdirSync(dir, { recursive: true });
+await build({ bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "error", banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' }, entryPoints: ["zz-truth.ts"], outfile: "zz-truth.mjs" });
+const jobs = Array.from({ length: Number(gamesEach) * 4 }, (_, i) => ({ type: TYPES[i % 4], seed: Number(first) + i }));
+const lane = async (w) => { for (let job; (job = jobs.shift()); ) await new Promise((r) => spawn(process.execPath, ["--single-threaded-gc", "--max-old-space-size=1500", "zz-truth.mjs", job.type, String(job.seed), "1", `${dir}/${job.type}/w${w}`, every, seeds, wide], { stdio: "inherit" }).on("exit", r)); };
+await Promise.all(Array.from({ length: Number(workers) }, (_, w) => lane(w)));
