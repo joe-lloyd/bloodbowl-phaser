@@ -3,7 +3,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import type { IGameService } from "../../src/services/interfaces/IGameService";
 import { NetworkedGameService } from "../../src/network/NetworkedGameService";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GameplayInteractionController } from "../../src/game/controllers/GameplayInteractionController";
+import { GameplayInteractionController } from "../../src/game/controllers/interaction/GameplayInteractionController";
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames, type ActionType, type AllEvents } from "../../src/types/events";

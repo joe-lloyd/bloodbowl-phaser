@@ -14,7 +14,7 @@ import {
 } from "../../rules/jump";
 import { moveAllowance, standUpCost } from "../../skills/movement";
 import { mayLeaveBall } from "../../rules/fumblerooski";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { boardWith, plannedActor } from "./plan";
 
 type Controller = GameplayInteractionController;

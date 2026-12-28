@@ -1,11 +1,11 @@
-import type { Commands } from "../rendererPorts";
+import type { Commands } from "./rendererPorts";
 import type Phaser from "phaser";
 import type { GameScene } from "../../../scenes/GameScene";
 import type { BallSprite } from "../../elements/BallSprite";
 import type { PlayerSprite } from "../../elements/PlayerSprite";
 import type { Pitch } from "../../elements/Pitch";
 import type { FormationManager } from "../../managers/FormationManager";
-import type { PlayerPlacementController } from "../PlayerPlacementController";
+import type { PlayerPlacementController } from "../interaction/PlayerPlacementController";
 
 type PlayerVisual = Pick<PlayerSprite, "x" | "y" | "motion" | "updateStatus" | "animateMovement" |
   "animateKickGesture" | "animateThrow" | "animateThrowGesture" | "playAction" | "animateJump" | "getPlayer" | "getHeadOffset" | "queueMove" | "barge" | "animateStagger" | "canStagger" | "awaitShove" | "passRelease" | "leanToward" | "stepBack"> &

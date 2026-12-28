@@ -142,6 +142,7 @@
     ],
     "house/no-comments": "error",
     "house/no-ball-writes": "error",
+    "house/layers": "error",
     "no-restricted-globals": [
       "error",
       {
@@ -1515,6 +1516,7 @@
           }
         ],
         "house/no-internal-mocks": "error",
+        "house/layers": "off",
         "sonarjs/no-duplicate-string": "off"
       }
     },

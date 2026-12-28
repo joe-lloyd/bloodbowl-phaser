@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { pitchSpeed } from "../presentation/pitchSpeed";
-import { isDrawn, type SceneState } from "../presentation/drawnScenes";
+import { pitchSpeed } from "../../presentation/pitchSpeed";
+import { isDrawn, type SceneState } from "../../presentation/drawnScenes";
 
 const STILL_PX = 0.1;
 

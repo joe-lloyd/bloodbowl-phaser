@@ -1,0 +1,39 @@
+{
+  "source": "src",
+  "layers": {
+    "rules": {
+      "folders": ["config", "data", "game", "types"],
+      "imports": [],
+      "packages": ["zod"],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "outside": {
+      "folders": [
+        "boundary",
+        "competition",
+        "firebase",
+        "headless",
+        "network",
+        "seeding",
+        "services",
+        "simulation",
+        "social",
+        "testing"
+      ],
+      "imports": ["rules"]
+    },
+    "screens": {
+      "folders": [
+        "gallery",
+        "game/controllers/camera",
+        "game/controllers/handlers",
+        "game/controllers/interaction",
+        "game/elements",
+        "game/presentation",
+        "scenes",
+        "ui"
+      ],
+      "imports": ["outside", "rules"]
+    }
+  }
+}

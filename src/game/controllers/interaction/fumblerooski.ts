@@ -1,7 +1,7 @@
 import { GameEventNames } from "@/types/events";
 import type { Player } from "@/types/Player";
 import { ballDropSquares } from "../../rules/fumblerooski";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { ballLeaver, showSteps } from "./movement";
 import { refreshPlayerVisualization } from "./routes";
 

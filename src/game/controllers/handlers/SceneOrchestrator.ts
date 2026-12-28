@@ -1,15 +1,15 @@
-import type { OrchestratorService } from "./handlers/servicePorts";
-import type { OrchestratorScene } from "./handlers/scenePorts";
-import { showSetupPlacement } from "./handlers/setupPlacement";
-import { type IEventBus } from "../../services/EventBus";
-import { GamePhase, SubPhase } from "../../types/GameState";
-import { GameEventNames } from "../../types/events";
-import { type PhaseHandler } from "./handlers/PhaseHandler";
-import { SetupPhaseHandler } from "./handlers/SetupPhaseHandler";
-import { PlayPhaseHandler } from "./handlers/PlayPhaseHandler";
-import { KickoffPhaseHandler } from "./handlers/KickoffPhaseHandler";
-import { TouchdownPhaseHandler } from "./handlers/TouchdownPhaseHandler";
-import { pairSeating, pairTeams, teamsOf } from "../seating";
+import type { OrchestratorService } from "./servicePorts";
+import type { OrchestratorScene } from "./scenePorts";
+import { showSetupPlacement } from "./setupPlacement";
+import { type IEventBus } from "../../../services/EventBus";
+import { GamePhase, SubPhase } from "../../../types/GameState";
+import { GameEventNames } from "../../../types/events";
+import { type PhaseHandler } from "./PhaseHandler";
+import { SetupPhaseHandler } from "./SetupPhaseHandler";
+import { PlayPhaseHandler } from "./PlayPhaseHandler";
+import { KickoffPhaseHandler } from "./KickoffPhaseHandler";
+import { TouchdownPhaseHandler } from "./TouchdownPhaseHandler";
+import { pairSeating, pairTeams, teamsOf } from "../../seating";
 import { sceneSeating } from "./sceneSeating";
 
 interface SceneOrchestratorConfig {

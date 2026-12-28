@@ -1,4 +1,4 @@
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import type { Player } from "../../../types/Player";
 import type { GameState } from "../../../types/GameState";
 

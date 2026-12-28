@@ -8,7 +8,7 @@ import type { FinishPick } from "../../rules/actionPlan";
 import type { TeamMateMode } from "../../rules/throwTeammate";
 import { GameConfig } from "../../../config/GameConfig";
 import { PassController } from "../PassController";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { activeActionFor, isStandingOpponent } from "./players";
 import { adjacentSquares, adjacentTo } from "./squares";
 import { drawCurrentPath, findLeg } from "./routes";

@@ -2,7 +2,7 @@ import { settleActivationRoll } from "./activationRoll";
 import { errorText } from "../../../ui/errorText";
 import { GameEventNames } from "@/types/events";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import {
   type FinishKind,
   type PlanFinish,

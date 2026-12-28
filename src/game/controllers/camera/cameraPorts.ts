@@ -1,7 +1,7 @@
-import type { Commands } from "./rendererPorts";
+import type { Commands } from "../handlers/rendererPorts";
 import type Phaser from "phaser";
-import type { IEventBus } from "../../services/EventBus";
-import type { Pitch } from "../elements/Pitch";
+import type { IEventBus } from "../../../services/EventBus";
+import type { Pitch } from "../../elements/Pitch";
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
 

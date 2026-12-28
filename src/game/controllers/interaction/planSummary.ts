@@ -31,7 +31,7 @@ import {
 } from "../../rules/rollPreview";
 import type { ActionPlanSummary, FinishPick, PlanChoice, PlanStage } from "../../rules/actionPlan";
 import { BlockValidator } from "../../validators/BlockValidator";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { GATE_FAILURE_TEXT, gateNeed } from "./Confirmations";
 import {
   type PlanFinish,

@@ -1,6 +1,6 @@
 import type { ScreenRect } from "./CameraController";
-import { ISO } from "../elements/GridUtils";
-import { bestBy } from "../core/order";
+import { ISO } from "../../elements/GridUtils";
+import { bestBy } from "../../core/order";
 
 const ZOOMED_OUT_TILE_PX = 20;
 const ZOOMED_IN_TILE_PX = 28;

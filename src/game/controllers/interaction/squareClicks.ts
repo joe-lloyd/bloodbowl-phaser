@@ -10,7 +10,7 @@ import {
   BLOCK_REPLACEMENT_DEFINITIONS,
 } from "@/types/BlockReplacement";
 import { legalBlockReplacementTargets } from "../../rules/blockReplacements";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { attack, type SquareClick, stepClickFor } from "./stepClicks";
 import { plannedJumpTargets, showSteps } from "./movement";
 import { addWaypoint, drawCurrentPath, refreshPlayerVisualization } from "./routes";

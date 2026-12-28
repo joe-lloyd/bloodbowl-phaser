@@ -22,7 +22,7 @@ import {
   rerollUsed,
   sawEvent,
 } from "../../game/rules-lab";
-import { appendBallRoll } from "../../ui/components/hud/ballMovementLog";
+import { appendBallRoll } from "../../game/rules/ballMovementLog";
 
 function passModifierConfig(opts: {
   id: string;

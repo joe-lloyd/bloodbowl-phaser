@@ -1,5 +1,5 @@
-import { CameraController, type ScreenRect } from "../../src/game/controllers/CameraController";
-import type { CameraLens, CameraScene } from "../../src/game/controllers/cameraPorts";
+import { CameraController, type ScreenRect } from "../../src/game/controllers/camera/CameraController";
+import type { CameraLens, CameraScene } from "../../src/game/controllers/camera/cameraPorts";
 
 export const nothing = () => undefined;
 export const SCREEN = { width: 1000, height: 800 };

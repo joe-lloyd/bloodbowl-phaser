@@ -1379,8 +1379,23 @@
       "count": 1
     }
   },
+  "src/boundary/designTokens.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/boundary/kickoffPlayground.ts": {
     "unicorn-js/prefer-top-level-await": {
+      "count": 1
+    }
+  },
+  "src/boundary/matchPainter.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/boundary/stadiumPainter.ts": {
+    "house/layers": {
       "count": 1
     }
   },
@@ -1483,6 +1498,9 @@
     "complexity": {
       "count": 5
     },
+    "house/layers": {
+      "count": 4
+    },
     "max-lines-per-function": {
       "count": 2
     },
@@ -1509,16 +1527,25 @@
     }
   },
   "src/data/ruleScenarios/agility.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 3
     }
   },
   "src/data/ruleScenarios/devious.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 3
     }
   },
   "src/data/ruleScenarios/general.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "no-implicit-coercion": {
       "count": 5
     }
@@ -1529,11 +1556,17 @@
     }
   },
   "src/data/ruleScenarios/negatraits.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 9
     }
   },
   "src/data/ruleScenarios/passing.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "no-implicit-coercion": {
       "count": 5
     }
@@ -1544,6 +1577,9 @@
     }
   },
   "src/data/ruleScenarios/throwTeammate.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 5
     }
@@ -1558,8 +1594,28 @@
       "count": 1
     }
   },
+  "src/data/secretLeague/secretPositions.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/data/secretLeague/secretRosters.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/data/secretLeague/secretSkills.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/data/skillCatalog.ts": {
     "max-lines": {
+      "count": 1
+    }
+  },
+  "src/data/songs.ts": {
+    "house/layers": {
       "count": 1
     }
   },
@@ -1585,6 +1641,9 @@
     }
   },
   "src/game/TeamFactory.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "typescript/no-unnecessary-condition": {
       "count": 2
     }
@@ -1594,22 +1653,37 @@
       "count": 1
     }
   },
-  "src/game/controllers/GameplayInteractionController.ts": {
-    "no-implicit-coercion": {
+  "src/game/controllers/DiceController.ts": {
+    "house/layers": {
+      "count": 3
+    }
+  },
+  "src/game/controllers/PassController.ts": {
+    "house/layers": {
       "count": 1
     }
   },
-  "src/game/controllers/PlayerPlacementController.ts": {
-    "typescript/unbound-method": {
+  "src/game/controllers/PickupController.ts": {
+    "house/layers": {
       "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 4
     }
   },
   "src/game/controllers/handlers/SetupPhaseHandler.ts": {
     "no-implicit-coercion": {
       "count": 1
+    }
+  },
+  "src/game/controllers/interaction/GameplayInteractionController.ts": {
+    "no-implicit-coercion": {
+      "count": 1
+    }
+  },
+  "src/game/controllers/interaction/PlayerPlacementController.ts": {
+    "typescript/unbound-method": {
+      "count": 1
+    },
+    "unicorn-js/no-for-each": {
+      "count": 4
     }
   },
   "src/game/controllers/interaction/squareClicks.ts": {
@@ -1626,6 +1700,9 @@
     }
   },
   "src/game/core/GameFlowManager.ts": {
+    "house/layers": {
+      "count": 13
+    },
     "typescript/consistent-type-assertions": {
       "count": 1
     },
@@ -1634,6 +1711,26 @@
     },
     "typescript/no-floating-promises": {
       "count": 1
+    }
+  },
+  "src/game/deathbowl/computerTeams.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/deathbowl/flow.ts": {
+    "house/layers": {
+      "count": 3
+    }
+  },
+  "src/game/deathbowl/points.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/deathbowl/touchdown.ts": {
+    "house/layers": {
+      "count": 2
     }
   },
   "src/game/elements/BallTrail.ts": {
@@ -1673,6 +1770,9 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 2
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -1695,7 +1795,15 @@
       "count": 1
     }
   },
+  "src/game/inducements/bribes.ts": {
+    "house/layers": {
+      "count": 2
+    }
+  },
   "src/game/inducements/computerPurchases.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-imports": {
       "count": 2
     }
@@ -1706,6 +1814,9 @@
     }
   },
   "src/game/inducements/masterChef.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-params": {
       "count": 1
     },
@@ -1742,7 +1853,15 @@
     }
   },
   "src/game/inducements/potionHooks.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
+      "count": 1
+    }
+  },
+  "src/game/inducements/potionShared.ts": {
+    "house/layers": {
       "count": 1
     }
   },
@@ -1752,6 +1871,9 @@
     }
   },
   "src/game/inducements/regeneration.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     }
@@ -1767,18 +1889,36 @@
       "count": 6
     }
   },
+  "src/game/kickoff/KickoffEventManager.ts": {
+    "house/layers": {
+      "count": 4
+    }
+  },
   "src/game/kickoff/driveHazards.ts": {
     "no-implicit-coercion": {
       "count": 3
     }
   },
+  "src/game/kickoff/guardsBlock.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/kickoff/kickoffDice.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 2
     }
   },
   "src/game/kickoff/kickoffEvents.ts": {
     "no-implicit-coercion": {
+      "count": 1
+    }
+  },
+  "src/game/kickoff/kickoffResolvers.ts": {
+    "house/layers": {
       "count": 1
     }
   },
@@ -1793,6 +1933,9 @@
     }
   },
   "src/game/managers/BallManager.ts": {
+    "house/layers": {
+      "count": 4
+    },
     "max-params": {
       "count": 2
     },
@@ -1842,6 +1985,9 @@
     "complexity": {
       "count": 4
     },
+    "house/layers": {
+      "count": 3
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -1865,6 +2011,9 @@
     }
   },
   "src/game/managers/BlockManagerBase.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -1896,6 +2045,9 @@
     "complexity": {
       "count": 2
     },
+    "house/layers": {
+      "count": 1
+    },
     "max-params": {
       "count": 5
     },
@@ -1922,6 +2074,9 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 2
     },
@@ -1930,6 +2085,9 @@
     }
   },
   "src/game/managers/FormationManager.ts": {
+    "house/layers": {
+      "count": 4
+    },
     "no-restricted-properties": {
       "count": 1
     },
@@ -1940,7 +2098,15 @@
       "count": 1
     }
   },
+  "src/game/managers/HighlightManager.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/managers/MovementManager.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -1955,6 +2121,9 @@
     "complexity": {
       "count": 2
     },
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 1
     },
@@ -1968,6 +2137,9 @@
   "src/game/managers/SetupManager.ts": {
     "complexity": {
       "count": 4
+    },
+    "house/layers": {
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -1992,6 +2164,9 @@
     }
   },
   "src/game/managers/TeamManager.ts": {
+    "house/layers": {
+      "count": 7
+    },
     "no-restricted-properties": {
       "count": 1
     },
@@ -2008,6 +2183,9 @@
   "src/game/managers/TurnManager.ts": {
     "complexity": {
       "count": 1
+    },
+    "house/layers": {
+      "count": 3
     },
     "max-params": {
       "count": 1
@@ -2026,6 +2204,9 @@
     }
   },
   "src/game/managers/WeatherManager.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-imports": {
       "count": 1
     }
@@ -2042,6 +2223,9 @@
     }
   },
   "src/game/managers/blockSteps.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-imports": {
       "count": 1
     },
@@ -2052,6 +2236,9 @@
   "src/game/managers/jumpAction.ts": {
     "complexity": {
       "count": 2
+    },
+    "house/layers": {
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
@@ -2070,6 +2257,9 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 4
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2087,6 +2277,9 @@
     }
   },
   "src/game/managers/movementShared.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -2094,6 +2287,11 @@
       "count": 4
     },
     "typescript/prefer-nullish-coalescing": {
+      "count": 1
+    }
+  },
+  "src/game/managers/pushChain.ts": {
+    "house/layers": {
       "count": 1
     }
   },
@@ -2105,8 +2303,21 @@
       "count": 1
     }
   },
+  "src/game/names/playerIdentity.ts": {
+    "house/layers": {
+      "count": 5
+    }
+  },
+  "src/game/names/playerNames.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/operations/ActivationGateOperation.ts": {
     "complexity": {
+      "count": 1
+    },
+    "house/layers": {
       "count": 1
     },
     "max-lines-per-function": {
@@ -2127,6 +2338,9 @@
   "src/game/operations/ArmourOperation.ts": {
     "complexity": {
       "count": 1
+    },
+    "house/layers": {
+      "count": 3
     },
     "max-params": {
       "count": 3
@@ -2170,6 +2384,9 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2187,6 +2404,9 @@
     }
   },
   "src/game/operations/BounceOperation.ts": {
+    "house/layers": {
+      "count": 3
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2212,11 +2432,22 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 2
+    },
     "no-implicit-coercion": {
       "count": 2
     }
   },
+  "src/game/operations/CrowdInjuryOperation.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/operations/EndDriveOperations.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "no-implicit-coercion": {
       "count": 1
     },
@@ -2227,6 +2458,9 @@
   "src/game/operations/FoulOperation.ts": {
     "complexity": {
       "count": 1
+    },
+    "house/layers": {
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
@@ -2254,6 +2488,9 @@
     }
   },
   "src/game/operations/InjuryOperation.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -2267,6 +2504,9 @@
   "src/game/operations/PassOperation.ts": {
     "complexity": {
       "count": 2
+    },
+    "house/layers": {
+      "count": 4
     },
     "max-lines-per-function": {
       "count": 2
@@ -2297,6 +2537,9 @@
     }
   },
   "src/game/operations/PickupOperation.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2316,6 +2559,9 @@
     }
   },
   "src/game/operations/PuntOperation.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2330,6 +2576,9 @@
     "complexity": {
       "count": 2
     },
+    "house/layers": {
+      "count": 4
+    },
     "max-params": {
       "count": 11
     },
@@ -2340,12 +2589,43 @@
       "count": 2
     }
   },
+  "src/game/operations/injuryParties.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/operations/injuryVerdict.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/operations/interceptionChoice.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/operations/interference.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/operations/lendAssists.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/operations/refereeCall.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-statements": {
       "count": 1
     }
   },
   "src/game/persistence/DiceLog.ts": {
+    "house/layers": {
+      "count": 3
+    },
     "max-params": {
       "count": 1
     },
@@ -2357,11 +2637,27 @@
     }
   },
   "src/game/persistence/MatchAutosave.ts": {
+    "house/layers": {
+      "count": 5
+    },
     "max-params": {
       "count": 1
     }
   },
+  "src/game/persistence/MatchSaveRepository.ts": {
+    "house/layers": {
+      "count": 4
+    }
+  },
+  "src/game/persistence/browserStorage.ts": {
+    "house/layers": {
+      "count": 2
+    }
+  },
   "src/game/persistence/diceLogStore.ts": {
+    "house/layers": {
+      "count": 4
+    },
     "no-restricted-properties": {
       "count": 1
     }
@@ -2436,6 +2732,9 @@
     }
   },
   "src/game/progression/MatchStats.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2449,6 +2748,9 @@
   "src/game/progression/advancementModes.ts": {
     "complexity": {
       "count": 1
+    },
+    "house/layers": {
+      "count": 5
     },
     "max-params": {
       "count": 7
@@ -2481,6 +2783,9 @@
     }
   },
   "src/game/progression/postMatch.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-params": {
       "count": 1
     },
@@ -2494,6 +2799,9 @@
     }
   },
   "src/game/progression/progression.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 3
     },
@@ -2504,14 +2812,32 @@
       "count": 5
     }
   },
+  "src/game/rules-lab/factories.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/rules-lab/matchers.ts": {
     "no-implicit-coercion": {
       "count": 1
     }
   },
+  "src/game/rules-lab/references.ts": {
+    "house/layers": {
+      "count": 2
+    }
+  },
   "src/game/rules-lab/runner.ts": {
+    "house/layers": {
+      "count": 3
+    },
     "unicorn-js/prefer-includes-over-repeated-comparisons": {
       "count": 1
+    }
+  },
+  "src/game/rules-lab/types.ts": {
+    "house/layers": {
+      "count": 4
     }
   },
   "src/game/rules/actionAvailability.ts": {
@@ -2530,6 +2856,19 @@
       "count": 3
     }
   },
+  "src/game/rules/ballMovementLog.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    },
+    "typescript/prefer-nullish-coalescing": {
+      "count": 1
+    }
+  },
+  "src/game/rules/barricades.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/rules/blockReplacements.ts": {
     "max-params": {
       "count": 1
@@ -2542,6 +2881,9 @@
     }
   },
   "src/game/rules/expensiveMistakes.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-nested-ternary": {
       "count": 1
     },
@@ -2572,6 +2914,9 @@
     "complexity": {
       "count": 1
     },
+    "house/layers": {
+      "count": 1
+    },
     "typescript/no-non-null-assertion": {
       "count": 2
     },
@@ -2580,6 +2925,9 @@
     }
   },
   "src/game/rules/jump.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-params": {
       "count": 2
     },
@@ -2587,7 +2935,15 @@
       "count": 1
     }
   },
+  "src/game/rules/moveLegs.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/rules/plagueRidden.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     }
@@ -2595,6 +2951,9 @@
   "src/game/rules/playerLocation.ts": {
     "complexity": {
       "count": 1
+    },
+    "house/layers": {
+      "count": 4
     },
     "no-restricted-properties": {
       "count": 1
@@ -2635,6 +2994,11 @@
       "count": 1
     }
   },
+  "src/game/rules/raiseDead.ts": {
+    "house/layers": {
+      "count": 3
+    }
+  },
   "src/game/rules/rollPreview.ts": {
     "max-params": {
       "count": 9
@@ -2660,6 +3024,9 @@
     }
   },
   "src/game/rules/steadyFooting.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -2673,6 +3040,9 @@
     }
   },
   "src/game/rules/teamLifecycle.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "typescript/no-unnecessary-condition": {
       "count": 3
     },
@@ -2702,6 +3072,9 @@
     }
   },
   "src/game/rules/winnings.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-params": {
       "count": 1
     },
@@ -2709,7 +3082,15 @@
       "count": 1
     }
   },
+  "src/game/skills/DecisionService.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/skills/RerollArbiter.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 4
     },
@@ -2718,6 +3099,9 @@
     }
   },
   "src/game/skills/SkillRule.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-imports": {
       "count": 5
     }
@@ -2743,6 +3127,9 @@
   },
   "src/game/skills/rerolls.ts": {
     "complexity": {
+      "count": 2
+    },
+    "house/layers": {
       "count": 2
     },
     "max-params": {
@@ -2781,6 +3168,9 @@
     }
   },
   "src/game/skills/rules/ShadowingRule.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-assertions": {
       "count": 1
     }
@@ -2801,6 +3191,9 @@
     }
   },
   "src/game/skills/rules/TentaclesRule.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-assertions": {
       "count": 1
     }
@@ -2823,6 +3216,11 @@
       "count": 1
     }
   },
+  "src/game/skills/rules/dodgeReach.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
   "src/game/skills/rules/keywords.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 2
@@ -2836,6 +3234,16 @@
   "src/game/validators/BlockValidator.ts": {
     "no-implicit-coercion": {
       "count": 2
+    }
+  },
+  "src/game/validators/MovementValidator.ts": {
+    "house/layers": {
+      "count": 1
+    }
+  },
+  "src/game/variants/activeMatch.ts": {
+    "house/layers": {
+      "count": 1
     }
   },
   "src/headless/HeadlessGame.ts": {
@@ -2929,6 +3337,9 @@
     }
   },
   "src/headless/legalActions.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -3015,6 +3426,9 @@
     }
   },
   "src/network/computerCoach.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "typescript/consistent-type-imports": {
       "count": 1
     }
@@ -3185,6 +3599,9 @@
     }
   },
   "src/services/gameService/activation.ts": {
+    "house/layers": {
+      "count": 1
+    },
     "no-implicit-coercion": {
       "count": 1
     }
@@ -3595,6 +4012,9 @@
     }
   },
   "src/testing/browserBridge.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "no-implicit-coercion": {
       "count": 1
     },
@@ -3768,11 +4188,17 @@
     }
   },
   "src/types/Skills.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "typescript/no-unnecessary-condition": {
       "count": 2
     }
   },
   "src/types/Team.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "max-params": {
       "count": 1
     },
@@ -3784,6 +4210,9 @@
     }
   },
   "src/types/gameEvents/block.ts": {
+    "house/layers": {
+      "count": 3
+    },
     "typescript/consistent-type-imports": {
       "count": 5
     },
@@ -3803,6 +4232,9 @@
     }
   },
   "src/types/gameEvents/match.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "sonarjs/no-duplicate-string": {
       "count": 1
     },
@@ -3827,6 +4259,9 @@
     }
   },
   "src/types/gameEvents/ui.ts": {
+    "house/layers": {
+      "count": 2
+    },
     "sonarjs/no-duplicate-string": {
       "count": 1
     },
@@ -4377,14 +4812,6 @@
       "count": 1
     }
   },
-  "src/ui/components/hud/ballMovementLog.ts": {
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "typescript/prefer-nullish-coalescing": {
-      "count": 1
-    }
-  },
   "src/ui/components/hud/computeMatchOptionsMenu.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -4553,6 +4980,11 @@
       "count": 2
     },
     "typescript/prefer-optional-chain": {
+      "count": 1
+    }
+  },
+  "src/ui/pageModules.ts": {
+    "house/layers": {
       "count": 1
     }
   },

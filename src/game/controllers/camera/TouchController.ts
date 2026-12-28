@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { CameraController } from "./CameraController";
 import { type ScreenPoint, TouchGestures } from "./TouchGestures";
-import { canvasPixelsPerScreenPixel } from "../presentation/screenPixels";
+import { canvasPixelsPerScreenPixel } from "../../presentation/screenPixels";
 
 export interface WorldPoint {
   worldX: number;

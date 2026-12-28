@@ -27,7 +27,7 @@ import {
   appendBallRoll,
   ballMovementText,
   type BallMovement,
-} from "./ballMovementLog";
+} from "../../../game/rules/ballMovementLog";
 import { pointsLine } from "./pointsLogText";
 
 interface DiceLogProps {

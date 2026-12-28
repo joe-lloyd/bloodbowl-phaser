@@ -1,5 +1,5 @@
-import type { GameEventNames } from "../../../types/events";
-import { type AllEvents } from "../../../types/events";
+import type { GameEventNames } from "../../types/events";
+import { type AllEvents } from "../../types/events";
 
 type Roll = AllEvents[typeof GameEventNames.DiceRoll];
 type Movement = "bounced" | "scattered" | "deviated" | "thrown in";
