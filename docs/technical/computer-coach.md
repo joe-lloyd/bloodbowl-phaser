@@ -1119,6 +1119,7 @@ order of the plays agrees with what followed at 0.74, where the old one had 0.68
 The plays of one position differ by 0.6 points and one sample's dice by 1.4, so
 both the number of plays and the number of samples count. With the measured
 spread, 8 plays on 12 samples came out ahead of 4 on 24 for the same playouts.
+The game takes 10 samples, because 12 made the wait a quarter longer.
 
 Against main at @BASE@, two seats each, every seed played twice with the seats
 swapped, 95% intervals:
