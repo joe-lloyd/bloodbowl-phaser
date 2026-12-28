@@ -20,6 +20,32 @@ headless API and simulation CLI.
 Phaser starts for match and Sandbox views. Menu and team pages are React routes;
 there is no Phaser menu-scene hierarchy to maintain.
 
+## Layers
+
+[`architecture.json`](../../architecture.json) says which part of `src/` may use
+which other part. `pnpm lint` reads it through
+[`lint/layers.mjs`](../../lint/layers.mjs), and a change that breaks it fails.
+
+| Layer | Holds | May use |
+| --- | --- | --- |
+| `rules` | Who may block, what a roll needs, what a team costs | Only itself and `zod` |
+| `outside` | Saving, internet, dice, the running match, the computer coach | `rules` |
+| `screens` | Menus, the drawn pitch, camera, touch and clicks | `rules` and `outside` |
+
+The rules also may not read the clock, roll their own dice, touch storage, log or
+start a timer. They take those values as parameters.
+
+`src/game/` holds two layers. The pitch code in `game/elements/`,
+`game/presentation/` and `game/controllers/{camera,handlers,interaction}/` belongs
+to `screens`. Everything else there is `rules`.
+
+Files that broke this when the list was written are in
+[`oxlint-suppressions.json`](../../oxlint-suppressions.json) under `house/layers`,
+with a count each. A count may only go down. When you fix one, lower its number by
+hand, because `oxlint --prune-suppressions` also drops other entries. Most of the
+list is the event bus and types from `src/services/` and `src/headless/`, and the
+waits in `game/presentation/` that let an animation finish before the next roll.
+
 ## Commands, rules and presentation
 
 The UI sends actions through the game service. `GameService` is a facade:

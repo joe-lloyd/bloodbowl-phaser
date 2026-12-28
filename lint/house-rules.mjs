@@ -1,3 +1,5 @@
+import { layers } from "./layers.mjs";
+
 const ALLOWED_TOOL_COMMENT = /^(\s*@ts-expect-error\s+\S|\s*prettier-ignore|\s*[cv]8 ignore|\s*istanbul ignore|\/\s*<reference\s)/;
 const PROOF_CONTRACT = /^@ (verify|requires|ensures|invariant|decreases|pure|ghost|assert)\b/;
 const PROOF_SHORTCUT = /^@ (assume|havoc|autohavoc|extern|impure|skip|type|declare-type)\b/;
@@ -35,6 +37,7 @@ const LOCKED_RULES = new Set([
   "no-force-option",
   "no-skipped-test",
   "prefer-web-first-assertions",
+  "layers",
 ]);
 
 function splitDirective(rest) {
@@ -152,5 +155,5 @@ const noInternalMocks = {
 
 export default {
   meta: { name: "house" },
-  rules: { "no-comments": noComments, "no-ball-writes": noBallWrites, "no-internal-mocks": noInternalMocks },
+  rules: { "no-comments": noComments, "no-ball-writes": noBallWrites, "no-internal-mocks": noInternalMocks, layers },
 };
