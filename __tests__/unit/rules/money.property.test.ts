@@ -3,8 +3,10 @@ import { expect, it } from "vitest";
 import { getAvailableRosterNames } from "../../../src/data/RosterTemplates";
 import { rollExpensiveMistakes } from "../../../src/game/rules/expensiveMistakes";
 import { applyRedraft, computerRedraftChoice, redraftCost, rookiePrice, squadMinimum } from "../../../src/game/rules/redraft";
-import { purchase, refund, type StaffItem } from "../../../src/game/rules/teamPricing";
+import { applyPurchase, planPurchases } from "../../../src/game/rules/purchasePlanner";
+import { draftListPlayers, purchase, refund, type StaffItem } from "../../../src/game/rules/teamPricing";
 import { Inducement } from "../../../src/types/Inducements";
+import { InjuryType } from "../../../src/types/Player";
 import { createTeam, type Team } from "../../../src/types/Team";
 import { fixedDice } from "../../utils/league-money";
 import { learn, lesson, type Lesson } from "../../utils/playerCareer";
@@ -91,6 +93,40 @@ it("redrafts a computer team within any budget, and leaves the gold to fill the 
       expect(team.treasury).toBe(budget - cost);
       const missing = Math.max(0, squadMinimum(team) - team.players.length);
       expect(team.treasury).toBeGreaterThanOrEqual(missing * rookiePrice(team));
+    })
+  );
+});
+
+it("plans only purchases a computer team can make, at the price it planned", async () => {
+  const visit = fc.record({
+    roster: rosterName,
+    treasury: gold(600_000),
+    left: fc.nat({ max: 7 }),
+    injured: fc.array(fc.nat({ max: 6 }), { maxLength: 3 }),
+    offered: fc.uniqueArray(fc.nat({ max: 6 }), { maxLength: 4 }),
+  });
+  await fc.assert(
+    fc.property(visit, ({ roster, treasury, left, injured, offered }) => {
+      const team = rosterTeam("Shoppers", roster);
+      team.advancementMode = "advanced-league";
+      team.firstMatchPlayedAt = 1;
+      team.treasury = treasury;
+      team.players = team.players.slice(0, 7).slice(left);
+      for (const index of injured) team.players[index]?.injuries.push(InjuryType.MISS_NEXT_GAME);
+      const journeymen = team.players.filter((_player, index) => offered.includes(index));
+      for (const player of journeymen) {
+        player.playerKind = "journeyman";
+        (team.pendingDevelopment ??= []).push({
+          id: `offer-${player.id}`, kind: "journeyman-offer", playerId: player.id, matchId: "m", createdAt: 1,
+        });
+      }
+      const before = structuredClone(team);
+      const plan = planPurchases(team);
+      expect(team).toEqual(before);
+      for (const item of plan) expect(applyPurchase(team, item)).toBe(item.price);
+      expect(team.treasury).toBe(treasury - plan.reduce((sum, { price }) => sum + price, 0));
+      expect(team.treasury).toBeGreaterThanOrEqual(0);
+      expect(draftListPlayers(team).length).toBeLessThanOrEqual(11);
     })
   );
 });

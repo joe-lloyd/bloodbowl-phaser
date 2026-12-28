@@ -23,7 +23,7 @@ Run it on the rules you changed before you call the work done. It is heavy, so
 it runs on another machine and never in pull request CI:
 
 ```bash
-foreman run mutation -- pnpm mutate --mutate src/game/rules/winnings.ts
+foreman run mutation -- pnpm mutate --mutate src/game/rules/departures.ts
 ```
 
 `stryker.config.json` lists the files a full run covers: the rules that decide
