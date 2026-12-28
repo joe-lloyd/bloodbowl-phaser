@@ -1139,7 +1139,8 @@ Legend is Hard with three times the samples and 4 seconds in place of 1.5. Until
 28 December it played full replies, 4 plays on 16 samples, and judged the board
 with the position score below. Hard had caught up with it: +0.8 ± 3.1 points in
 a hundred for Hard over 400 games, in 22% of the thinking time. With Hard's cut
-and score it beats its old self in every game type and thinks 0.41 times as long:
+and score it is ahead of its old self in every game type, clearly so in Sevens
+and Street Bowl, and thinks 0.41 times as long:
 
 | Game type | Points in a hundred, 320 games |
 | --- | --- |
@@ -1158,7 +1159,10 @@ came out at +0.4 ± 2.7 over 480 games. More samples, more games to fit on and
 more facts about the board have all stopped paying. The fit agrees with the true
 order of the plays at 0.65, and at 0.65 with 99 facts in place of the 43 it has.
 
-@FOUR@
+In Deathbowl, two seats of each over 22 matches on 11 seeds, with three worker
+threads and the time limit on, it scored 27.4 points a match against 24.6:
++2.9 ± 3.1 points and 0.09 ± 0.29 of a place. That is not worse, and not yet
+proven better.
 
 ### Sharing the search over workers
 
