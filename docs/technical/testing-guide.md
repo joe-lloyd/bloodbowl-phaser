@@ -29,7 +29,10 @@ foreman run mutation -- pnpm mutate --mutate src/game/rules/winnings.ts
 `stryker.config.json` lists the files a full run covers: the rules that decide
 matches, money and saved careers. A full run takes hours. To check one module
 against its own tests, add
-`--testFiles "__tests__/unit/rules/departures.test.ts"`, which takes minutes.
+`--testFiles "__tests__/unit/rules/departures.test.ts"`, which takes a minute or
+two. In such a fast run Stryker now and then reports a survivor that no test ran
+against: its `testsCompleted` in `reports/mutation.json` is 0. Ignore those, or
+run again.
 
 For each change that survives, add the table row that catches it, or delete the
 code it changed. When a change behaves the same as the original, or only changes
