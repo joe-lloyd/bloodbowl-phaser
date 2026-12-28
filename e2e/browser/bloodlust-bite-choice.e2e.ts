@@ -93,4 +93,25 @@ test("Play a Vampire turn: the coach clicks which of two Thralls to bite", async
     .toEqual([]);
   await shot(page, testInfo, "3-after-bite.png");
 });
+test("Play a Vampire turn: one Thrall in reach asks the yes/no bite question", async ({
+  page,
+}, testInfo) => {
+  const app = new GameApp(page);
+  await app.sandbox.open({
+    scenario: "bloodlust-bite",
+    seed: 7,
+    outcome: "thirst",
+  });
+  const thrall = await app.bridge.resolveRef("team1:1");
+  await app.hud.declareAction("team1:0", "move");
+  await app.hud.answerReaction(false);
 
+  await app.hud.actionButton("end-activation").click();
+
+  await expect(app.hud.reactionDialog()).toBeVisible();
+  await expect(app.hud.reactionDialog()).toContainText("bites");
+  await expect(prompt(page)).toBeHidden();
+  await shot(page, testInfo, "1-single-thrall-question.png");
+  await app.hud.answerReaction(true);
+  await expect.poll(() => statusOf(app, thrall)).not.toBe("Active");
+});

@@ -302,7 +302,7 @@ jobs:
       # forwarding. The weights are tests per shard: the Deathbowl round takes
       # as long as six others, so its shard starts with it and gets fewer.
       - env:
-          PWTEST_SHARD_WEIGHTS: "11:8:16:23"
+          PWTEST_SHARD_WEIGHTS: "12:9:18:22"
         run: >
           pnpm exec playwright test --project=browser-gameplay
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}
