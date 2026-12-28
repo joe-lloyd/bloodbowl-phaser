@@ -9,6 +9,7 @@ import { SkillCategory, SkillType, getSkill } from "../../types/Skills";
 import { RosterName, type Team } from "../../types/Team";
 import { GameEventNames } from "../../types/events";
 import {
+  type AdvancementChoice,
   applyAdvancement,
   canAdvance,
   characteristicChoices,
@@ -64,6 +65,12 @@ function withAdvancements(count: number, spp: number): Player {
     valueIncrease: 0,
   }));
   subject.spp = spp;
+  return subject;
+}
+
+function rolledSeven(): Player {
+  const subject = withAdvancements(0, 14);
+  subject.pendingAdvancementRoll = { kind: "characteristic", roll: 7 };
   return subject;
 }
 
@@ -151,6 +158,78 @@ describe("2025 progression rules", () => {
     subject.stats.AG = 1;
     subject.characteristicAdvances = { MA: 2 };
     expect(characteristicChoices(subject, 8)).toEqual(["ST", "PA", "AV"]);
+  });
+
+  it.each<{ d8: number; offered: (keyof PlayerStats)[] }>([
+    { d8: 1, offered: ["AV"] },
+    { d8: 2, offered: ["AV", "PA"] },
+    { d8: 3, offered: ["AV", "MA", "PA"] },
+    { d8: 4, offered: ["AV", "MA", "PA"] },
+    { d8: 5, offered: ["MA", "PA"] },
+    { d8: 6, offered: ["AG", "MA"] },
+    { d8: 7, offered: ["AG", "ST"] },
+  ])("offers $offered on a Characteristic roll of $d8", ({ d8, offered }) => {
+    const subject = player("p1");
+    delete subject.characteristicAdvances;
+    expect(characteristicChoices(subject, d8)).toEqual(offered);
+  });
+
+  it("offers nothing that is already at its best", () => {
+    const subject = player("p1");
+    subject.stats = { MA: 9, ST: 8, AG: 1, PA: 1, AV: 11 };
+    expect(characteristicChoices(subject, 8)).toEqual([]);
+  });
+
+  it.each<{ d8: number; stat: keyof PlayerStats; improved: number; value: number }>([
+    { d8: 5, stat: "MA", improved: 7, value: 20_000 },
+    { d8: 7, stat: "ST", improved: 4, value: 60_000 },
+    { d8: 6, stat: "AG", improved: 2, value: 30_000 },
+    { d8: 2, stat: "PA", improved: 3, value: 20_000 },
+    { d8: 1, stat: "AV", improved: 10, value: 10_000 },
+  ])("improves $stat to $improved for 14 SPP and $value gold of value", ({ d8, stat, improved, value }) => {
+    const subject = player("p1");
+    subject.spp = 15;
+    delete subject.characteristicAdvances;
+    applyAdvancement(subject, { kind: "characteristic", roll: d8, stat });
+    expect(subject.stats).toEqual({ ...baseStats, [stat]: improved });
+    expect(subject.characteristicAdvances).toEqual({ [stat]: 1 });
+    expect([subject.spp, subject.teamValue, subject.level]).toEqual([1, value, 1]);
+    expect(subject.advancements).toEqual([
+      { id: "adv-1", type: "characteristic", name: `+1 ${stat}`, sppCost: 14, valueIncrease: value },
+    ]);
+  });
+
+  it("improves the same Characteristic a second time and never a third", () => {
+    const subject = player("p1");
+    subject.spp = 100;
+    const improve = () => applyAdvancement(subject, { kind: "characteristic", roll: 1, stat: "AV" });
+    improve();
+    improve();
+    expect([subject.stats.AV, subject.characteristicAdvances]).toEqual([11, { AV: 2 }]);
+    subject.stats.AV = 9;
+    expect(improve).toThrow(/not legal/);
+  });
+
+  it.each<{ name: string; spp: number; earlier: number; choice: AdvancementChoice; refusal: RegExp }>([
+    { name: "a Characteristic the roll does not offer", spp: 14, earlier: 0, choice: { kind: "characteristic", roll: 1, stat: "ST" }, refusal: /not legal/ },
+    { name: "a roll no D8 gives", spp: 14, earlier: 0, choice: { kind: "characteristic", roll: 9, stat: "ST" }, refusal: /D8/ },
+    { name: "a player one SPP short", spp: 13, earlier: 0, choice: { kind: "characteristic", roll: 1, stat: "AV" }, refusal: /Not enough SPP/ },
+    { name: "a seventh advancement", spp: 200, earlier: 6, choice: { kind: "chosen-primary", skill: SkillType.DODGE }, refusal: /Legend/ },
+    { name: "a Secondary skill at the Primary price", spp: 14, earlier: 0, choice: { kind: "chosen-primary", skill: SkillType.GUARD }, refusal: /legal primary/ },
+  ])("refuses $name and leaves the player as they were", ({ spp, earlier, choice, refusal }) => {
+    const subject = withAdvancements(earlier, spp);
+    const before = structuredClone(subject);
+    expect(() => applyAdvancement(subject, choice)).toThrow(refusal);
+    expect(subject).toEqual(before);
+  });
+
+  it("holds a player to the Characteristic they rolled, or a skill for the same price", () => {
+    expect(() => applyAdvancement(rolledSeven(), { kind: "characteristic", roll: 1, stat: "AV" })).toThrow(/saved Characteristic roll of 7/);
+    expect(() => applyAdvancement(rolledSeven(), { kind: "chosen-primary", skill: SkillType.DODGE })).toThrow(/saved Characteristic roll of 7/);
+    expect(applyAdvancement(rolledSeven(), { kind: "characteristic", roll: 7, stat: "ST" }).stats.ST).toBe(4);
+    const instead = applyAdvancement(rolledSeven(), { kind: "characteristic-fallback", roll: 7, access: "secondary", skill: SkillType.GUARD });
+    expect([instead.spp, instead.teamValue, instead.skills.map(({ type }) => type)]).toEqual([0, 50_000, [SkillType.GUARD]]);
+    expect(instead).not.toHaveProperty("pendingAdvancementRoll");
   });
 
   it("lets only a player with Right Stuff take Lethal Flight", () => {

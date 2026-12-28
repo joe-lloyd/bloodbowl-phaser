@@ -33,6 +33,10 @@ describe("SPP for a casualty", () => {
     expect(earnsCasualtySpp(plain, victim, "special")).toBe(false);
   });
 
+  it("never pays a player who hurts themselves", () => {
+    expect(earnsCasualtySpp(plain, plain, "block")).toBe(false);
+  });
+
   it("never pays for a foul, the crowd or a team-mate", () => {
     expect(earnsCasualtySpp(innovator, victim, "foul")).toBe(false);
     expect(earnsCasualtySpp(undefined, victim, "special")).toBe(false);
