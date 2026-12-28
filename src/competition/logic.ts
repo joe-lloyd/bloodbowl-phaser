@@ -204,16 +204,12 @@ export function generateSingleElimination(
     (seedNumber) => ordered[seedNumber - 1]?.id ?? null
   );
   const fixtures: CompetitionFixture[] = [];
-  const roundFixtures: CompetitionFixture[][] = [];
 
   for (let round = 1; round <= rounds; round++) {
     const matchCount = bracketSize / 2 ** round;
-    const matches: CompetitionFixture[] = [];
     for (let order = 1; order <= matchCount; order++) {
-      matches.push(bracketFixture({ round, order, rounds, slots }));
+      fixtures.push(bracketFixture({ round, order, rounds, slots }));
     }
-    roundFixtures.push(matches);
-    fixtures.push(...matches);
   }
 
   resolveByes(fixtures);

@@ -86,6 +86,17 @@ describe("drawing a cup", () => {
     expect(old).toEqual(whole);
     expect(repairBracketLinkage([])).toBe(false);
   });
+
+  it.each<{ missing: string; forget: (fixture: CompetitionFixture) => void }>([
+    { missing: "the games before it", forget: (fixture) => { delete fixture.sourceFixtureIds; } },
+    { missing: "the game after it", forget: (fixture) => { delete fixture.nextFixtureId; } },
+  ])("puts back only $missing when only that link is gone", ({ forget }) => {
+    const whole = cup(["a", "b", "c", "d"]).fixtures;
+    const old = structuredClone(whole);
+    for (const fixture of old) forget(fixture);
+    expect(repairBracketLinkage(old)).toBe(true);
+    expect(old).toEqual(whole);
+  });
 });
 
 const FOUR = ["a", "b", "c", "d"];

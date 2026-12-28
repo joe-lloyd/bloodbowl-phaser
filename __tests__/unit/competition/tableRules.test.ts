@@ -4,6 +4,7 @@ import {
   generateRoundRobin,
   recordLeagueResult,
   recordTournamentResult,
+  seedEntrants,
   withResultsFromFixtures,
 } from "../../../src/competition/logic";
 import type { CompetitionFixture, FixtureResult, LeagueDoc, PenaltyShootout, TournamentDoc } from "../../../src/competition/types";
@@ -41,6 +42,10 @@ describe("the table", () => {
     ]);
   });
 
+  it("seeds entrants in the order they come in", () => {
+    expect(seedEntrants([club("z", 9), club("a", 9)]).map(({ id, seed }) => [id, seed])).toEqual([["z", 1], ["a", 2]]);
+  });
+
   it("puts clubs level on everything in order of name, then id", () => {
     const clubs = [club("z", 1, "Beta"), club("y", 2, "Alpha"), club("x", 3, "Alpha")];
     expect(computeStandings(clubs, []).map(({ entrantId }) => entrantId)).toEqual(["x", "y", "z"]);
@@ -70,6 +75,7 @@ describe("recording a result", () => {
       champions.push(played.championEntrantId);
     }
     expect(champions).toEqual([undefined, undefined, "a"]);
+    expect(withResultsFromFixtures({ ...played, championEntrantId: "c" })).toMatchObject({ championEntrantId: "a" });
     expect(played.standings.map(({ entrantId, points }) => [entrantId, points])).toEqual([["a", 6], ["b", 1], ["c", 1]]);
   });
 
@@ -108,6 +114,8 @@ describe("rebuilding a competition from its games", () => {
     });
     expect(withResultsFromFixtures({ ...played, status: "draft" }).status).toBe("draft");
     expect(withResultsFromFixtures({ ...league, status: "complete" }).status).toBe("active");
+    expect(withResultsFromFixtures({ ...league, fixtures: [] }).status).toBe("active");
+    expect(withResultsFromFixtures(played)).not.toHaveProperty("championEntrantId");
   });
 
   it("names the champion of a cup by its final, and forgets one whose final is open again", () => {
