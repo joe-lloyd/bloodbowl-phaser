@@ -1,0 +1,1 @@
+pnpm exec tsx scripts/zz-study/fourLegend.ts sim-results/r2-four-a.jsonl 7100000 5 2>&1 | sed 's/^/A /' & pnpm exec tsx scripts/zz-study/fourLegend.ts sim-results/r2-four-b.jsonl 7200000 5 2>&1 | sed 's/^/B /' & wait; cat sim-results/r2-four-a.jsonl sim-results/r2-four-b.jsonl | sed 's/^/ROW /'
