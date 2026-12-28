@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { setupMatch } from "../../src/gallery/fixtures";
 import { VARIANTS } from "../../src/gallery/variants";
 import { PAGE_VARIANTS } from "../../src/gallery/pageVariants";
@@ -55,6 +55,7 @@ const hudVariants = VARIANTS.filter((v) => !pages.has(v.id));
 type HudVariant = (typeof hudVariants)[number];
 
 async function textShownBy(variant: HudVariant): Promise<string[]> {
+  vi.useFakeTimers();
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -68,9 +69,15 @@ async function textShownBy(variant: HudVariant): Promise<string[]> {
     await act(async () => {
       cleanup = variant.drive?.(fx);
     });
-    for (let step = 0; step < 10; step++)
-      await act(() => new Promise((resolve) => setTimeout(resolve, 40)));
-    return readableText(document.body);
+    const shown = new Set<string>();
+    for (let step = 0; step < 40; step++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(40);
+        await vi.dynamicImportSettled();
+      });
+      for (const text of readableText(document.body)) shown.add(text);
+    }
+    return [...shown];
   } finally {
     if (typeof cleanup === "function") cleanup();
     await act(async () => {
@@ -78,6 +85,7 @@ async function textShownBy(variant: HudVariant): Promise<string[]> {
     });
     document.body.replaceChildren();
     ServiceContainer.reset();
+    vi.useRealTimers();
   }
 }
 
