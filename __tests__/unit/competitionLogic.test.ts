@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import {
@@ -173,9 +173,43 @@ const scored = (fixture: CompetitionFixture, [home, away]: [number, number]): Co
 const total = (table: Standing[], key: "played" | "wins" | "draws" | "losses" | "points") =>
   table.reduce((sum, row) => sum + row[key], 0);
 
+interface Score {
+  readonly home: number;
+  readonly away: number;
+  readonly shootOut: number;
+}
+
+function playOn(cup: TournamentDoc, { home, away, shootOut }: Score): TournamentDoc {
+  const next = cup.fixtures.find(({ status }) => status === "ready");
+  if (!next) return cup;
+  return recordTournamentResult({
+    tournament: cup,
+    fixtureId: next.id,
+    homeScore: home,
+    awayScore: away,
+    ...(home === away && { penalties: { home: shootOut, away: 5 - shootOut } }),
+  });
+}
+
+it("plays a cup of any size down to one champion, and everybody else loses exactly once", async () => {
+  const goals = fc.nat({ max: 4 });
+  const result = fc.record({ home: goals, away: goals, shootOut: fc.nat({ max: 5 }) });
+  await fc.assert(
+    fc.property(fc.integer({ min: 2, max: 16 }), fc.array(result, { minLength: 15, maxLength: 15 }), (count, scores) => {
+      const ids = Array.from({ length: count }, (_, index) => `club-${String(index)}`);
+      let cup = cupOf(ids);
+      const played = scores.slice(0, count - 1);
+      for (const score of played) cup = playOn(cup, score);
+      expect(cup.status).toBe("complete");
+      expect(cup.standings.filter(({ losses }) => losses === 0).map(({ entrantId }) => entrantId)).toEqual([cup.championEntrantId]);
+      expect(cup.standings.filter(({ losses }) => losses === 1)).toHaveLength(count - 1);
+    })
+  );
+});
+
 describe("round robin and standings", () => {
-  it("schedules every pairing exactly once, and nobody twice in a round, for any number of entrants", () => {
-    fc.assert(
+  it("schedules every pairing exactly once, and nobody twice in a round, for any number of entrants", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 2, max: 12 }), (count) => {
         const entrants = entrantsOf(count);
         const fixtures = generateRoundRobin(entrants);
@@ -189,8 +223,8 @@ describe("round robin and standings", () => {
     );
   });
 
-  it("keeps the table consistent with the results, whatever they are", () => {
-    fc.assert(
+  it("keeps the table consistent with the results, whatever they are", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: 8 }).chain((count) =>
           fc.tuple(

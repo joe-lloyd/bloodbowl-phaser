@@ -87,6 +87,20 @@ describe("dehydrate/hydrate round trip", () => {
     expect(hydrated.injuries).toEqual(player.injuries);
   });
 
+  it.each([
+    { injury: InjuryType.STAT_DECREASE_MA, stat: "MA", change: -1 },
+    { injury: InjuryType.STAT_DECREASE_ST, stat: "ST", change: -1 },
+    { injury: InjuryType.STAT_DECREASE_AG, stat: "AG", change: 1 },
+    { injury: InjuryType.STAT_DECREASE_PA, stat: "PA", change: 1 },
+    { injury: InjuryType.STAT_DECREASE_AV, stat: "AV", change: -1 },
+  ] as const)("keeps a lasting injury of $injury after a save", ({ injury, stat, change }) => {
+    const team = buildTeam(RosterName.HUMAN);
+    const player = fixtureValue(team.players[0]);
+    player.injuries.push(injury);
+    const saved = fixtureValue(readStoredTeam(structuredClone(dehydrateTeam(team))).team.players[0]);
+    expect(saved.stats[stat] - player.baseStats[stat]).toBe(change);
+  });
+
   it("degrades an unknown position to a marked placeholder without losing progression", () => {
     const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
     const player = team.players[0];

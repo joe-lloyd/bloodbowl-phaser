@@ -10,9 +10,10 @@ import {
   DEDICATED_FAN_COST,
   TEAM_REROLL_COST,
 } from "../game/rules/sevensPrices";
-import { InjuryType, type Player, type PlayerStats } from "../types/Player";
+import { type Player, type PlayerStats } from "../types/Player";
 import { SKILL_DEFINITIONS, SkillType } from "../types/Skills";
 import { validateRosterLegality } from "../game/rules/rosterLegality";
+import { statLostTo } from "../game/rules/injuryTables";
 import { validateInsignificant } from "../game/rules/insignificant";
 import {
   CHARACTERISTIC_MAXIMUMS,
@@ -55,13 +56,6 @@ const SPP_PER_STAT = {
   touchdowns: 3,
   mvps: 4,
 } as const;
-
-const STAT_DECREASE_INJURIES: Partial<Record<InjuryType, keyof PlayerStats>> = {
-  [InjuryType.STAT_DECREASE_MA]: "MA",
-  [InjuryType.STAT_DECREASE_ST]: "ST",
-  [InjuryType.STAT_DECREASE_AG]: "AG",
-  [InjuryType.STAT_DECREASE_AV]: "AV",
-};
 
 function improvementDirection(stat: keyof PlayerStats): 1 | -1 {
   return stat === "AG" || stat === "PA" ? -1 : 1;
@@ -154,7 +148,7 @@ function statViolations(
     });
   }
   const decreases = player.injuries.filter(
-    (injury) => STAT_DECREASE_INJURIES[injury] === stat
+    (injury) => statLostTo(injury) === stat
   ).length;
 
   const veteranPenalty = stat === "MA" && player.veteran ? 1 : 0;

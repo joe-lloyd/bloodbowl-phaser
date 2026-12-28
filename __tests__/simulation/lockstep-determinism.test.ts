@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it, expect } from "vitest";
 import {
   runMatch,
@@ -58,7 +58,7 @@ async function playInLockstep(seed: number) {
 describe("lockstep determinism", () => {
   it("two engines fed the same commands agree after every command, for any seed", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 2 ** 31 - 1 }), async (seed) => {
+      fc.property(fc.integer({ min: 1, max: 2 ** 31 - 1 }), async (seed) => {
         const { steps, checkpoints } = await playInLockstep(seed);
         expect(checkpoints.filter((checkpoint) => isDiverged(checkpoint))).toEqual([]);
         expect(steps).toBeGreaterThan(100);

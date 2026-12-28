@@ -21,6 +21,7 @@ import {
   createPendingSkillSelection,
   eligibleSkillSelectionPlayers,
 } from "../game/progression/advancementModes";
+import { statLostTo } from "../game/rules/injuryTables";
 import { getRosterByRosterName } from "../data/RosterTemplates";
 
 interface SkillPick {
@@ -103,13 +104,6 @@ function careerStatsFor(
   };
 }
 
-const STAT_DECREASE_INJURIES: Partial<Record<InjuryType, keyof PlayerStats>> = {
-  [InjuryType.STAT_DECREASE_MA]: "MA",
-  [InjuryType.STAT_DECREASE_ST]: "ST",
-  [InjuryType.STAT_DECREASE_AG]: "AG",
-  [InjuryType.STAT_DECREASE_AV]: "AV",
-};
-
 function decoratePlayer(player: Player, plan: PlayerDecorationPlan): void {
   const surplus = 1000;
   player.spp = surplus;
@@ -124,7 +118,7 @@ function decoratePlayer(player: Player, plan: PlayerDecorationPlan): void {
   const injuryList = plan.injuries ?? [];
   for (const injury of injuryList) {
     player.injuries.push(injury);
-    const stat = STAT_DECREASE_INJURIES[injury];
+    const stat = statLostTo(injury);
     if (!stat) continue;
     const direction = stat === "AG" || stat === "PA" ? 1 : -1;
     player.stats[stat] += direction;

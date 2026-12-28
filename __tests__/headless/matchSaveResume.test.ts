@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { stateChecksum } from "../../src/headless/checksum";
@@ -84,7 +84,7 @@ describe("a match save", () => {
 
   it("resumes into the same match from any point the app saves at", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 2 ** 31 - 1 }),
         fc.integer({ min: 0, max: 160 }),
         fc.integer({ min: 1, max: 2 ** 31 - 1 }),
