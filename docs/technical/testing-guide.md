@@ -16,6 +16,28 @@ pnpm docs:check                              # links and private references
 Use literal expected outcomes through public entry points. Avoid tests that
 only mirror an implementation helper or confirm which internal function ran.
 
+### Mutation testing
+
+Stryker changes the code in small ways and shows which changes no test notices.
+Run it on the rules you changed before you call the work done. It is heavy, so
+it runs on another machine and never in pull request CI:
+
+```bash
+foreman run mutation -- pnpm mutate --mutate src/game/rules/winnings.ts
+```
+
+`stryker.config.json` lists the files a full run covers: the rules that decide
+matches, money and saved careers. A full run takes hours. To check one module
+against its own tests, add
+`--testFiles "__tests__/unit/rules/departures.test.ts"`, which takes a minute or
+two. In such a fast run Stryker now and then reports a survivor that no test ran
+against: its `testsCompleted` in `reports/mutation.json` is 0. Ignore those, or
+run again.
+
+For each change that survives, add the table row that catches it, or delete the
+code it changed. When a change behaves the same as the original, or only changes
+the words of an error, say so in the pull request.
+
 ### Property tests
 
 When a rule holds for every input, such as "a saved team loads as it was" or

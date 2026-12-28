@@ -7,7 +7,9 @@ import { type DepartedPlayer, RosterName } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { TeamBuilder } from "../../utils/test-builders";
 
-function game({ id, playedAt, opponent }: { id: string; playedAt: number; opponent: string }, lines: [string, string, number][]): PlayedGame {
+type Line = Partial<PlayedGame["players"][number]>;
+
+function game({ id, playedAt, opponent }: { id: string; playedAt: number; opponent: string }, lines: [string, string, number, Line?][]): PlayedGame {
   return {
     id,
     playedAt,
@@ -15,8 +17,8 @@ function game({ id, playedAt, opponent }: { id: string; playedAt: number; oppone
     opponent: { name: opponent, rosterName: RosterName.ORC },
     score: { own: 1, opponent: 0 },
     outcome: "win",
-    players: lines.map(([playerId, name, number]) => ({
-      playerId, name, number, touchdowns: 1, casualties: 0, completions: 0, interceptions: 0, mvp: false, injured: true,
+    players: lines.map(([playerId, name, number, line]) => ({
+      playerId, name, number, touchdowns: 1, casualties: 0, completions: 0, interceptions: 0, mvp: false, injured: true, ...line,
     })),
   };
 }
@@ -33,6 +35,31 @@ describe("recording departed players", () => {
     expect(departed).toHaveLength(1);
     expect(departed[0]).toMatchObject({ reason: "died", at: 200, opponent: "Skavenblight Scramblers" });
     expect(recordDeaths({ ...team, departed }, [dead])).toBe(departed);
+  });
+
+  it("names the last game the dead player was in, not the team's last game", () => {
+    const team = new TeamBuilder().withPlayers(3).build();
+    const [dead, other] = [fixtureValue(team.players[0]), fixtureValue(team.players[1])];
+    team.playedGames = [
+      game({ id: "g1", playedAt: 300, opponent: "Later Opponents" }, [[other.id, other.playerName, 2]]),
+      game({ id: "g2", playedAt: 200, opponent: "Skavenblight Scramblers" }, [[other.id, other.playerName, 2], [dead.id, dead.playerName, 1]]),
+    ];
+    expect(recordDeaths(team, [dead])).toEqual([{ player: dead, reason: "died", at: 200, opponent: "Skavenblight Scramblers" }]);
+  });
+
+  it("adds a second death to the first and changes nothing when nobody died", () => {
+    const team = new TeamBuilder().withPlayers(2).build();
+    const [first, second] = [fixtureValue(team.players[0]), fixtureValue(team.players[1])];
+    team.departed = [{ player: first, reason: "fired" }];
+    expect(recordDeaths(team, [second])).toEqual([{ player: first, reason: "fired" }, { player: second, reason: "died" }]);
+    expect(recordDeaths(team, [])).toBe(team.departed);
+  });
+
+  it("keeps the newer entry when a player leaves twice", () => {
+    const team = new TeamBuilder().withPlayers(2).build();
+    const [player, other] = [fixtureValue(team.players[0]), fixtureValue(team.players[1])];
+    const departed: DepartedPlayer[] = [{ player, reason: "fired" }, { player: other, reason: "fired" }];
+    expect(addDeparture({ departed }, { player, reason: "died" })).toEqual([{ player: other, reason: "fired" }, { player, reason: "died" }]);
   });
 
   it("does not record journeymen who leave after a game", () => {
@@ -80,6 +107,20 @@ describe("listing former players", () => {
     expect(former.map((item) => item.id)).toEqual(["dead-1", "fired-1", "gone-early"]);
     expect(former[2]).toMatchObject({ kind: "left", name: "Fritz Adler", number: 4, opponent: "Karak Hammers" });
   });
+});
+
+it("adds up what a player who left did over every game, and shows their latest name, opponent and health", () => {
+  const team = new TeamBuilder().withPlayers(1).build();
+  team.playedGames = [
+    game({ id: "g1", playedAt: 5, opponent: "Karak Hammers" }, [["gone", "Fritz Adler", 4, { touchdowns: 2, casualties: 1, mvp: true, injured: false }]]),
+    game({ id: "g2", playedAt: 9, opponent: "Gouged Eye" }, [["gone", "Fritz the Bold", 14, { touchdowns: 1, casualties: 3, injured: true }]]),
+  ];
+  expect(formerPlayers(team)).toEqual([
+    {
+      kind: "left", id: "gone", name: "Fritz the Bold", number: 14, at: 9, opponent: "Gouged Eye",
+      history: { games: 2, touchdowns: 3, casualties: 4, mvps: 1, injured: true },
+    },
+  ]);
 });
 
 describe("ids for new players", () => {

@@ -53,7 +53,7 @@ describe("career stats fold", () => {
       casualties: 1,
       kills: 1,
       touchdowns: 1,
-      mvps: 0,
+      mvps: 1,
       blocks: 2,
       yards: 8,
       injuriesSuffered: 0,
@@ -70,6 +70,7 @@ describe("career stats fold", () => {
       casualties: 1,
       kills: 1,
       touchdowns: 2,
+      mvps: 2,
       squaresMoved: 16,
       sppEarned: 16,
     });
