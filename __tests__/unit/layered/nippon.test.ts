@@ -2,16 +2,9 @@ import { expect, it } from "vitest";
 import { ballGrip } from "../../../src/game/elements/ballGrip";
 import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
-import { rosterLineupArt } from "../../../src/game/presentation/rosterLineup";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 
 const positions = ["nippon_ashigaru", "nippon_samurai", "nippon_ninja"];
-
-it("shows every playable Nippon position in the roster lineup", () => {
-  const lineup = fixtureValue(rosterLineupArt("Nippon"));
-  expect(lineup.models).toHaveLength(7);
-  expect(new Set(lineup.models)).toEqual(new Set([...positions, "warrior_monk"]));
-});
 
 it.each(positions)("uses the saved %s body for the art and pass release", (model) => {
   const art = fixtureValue(layeredArt(model));

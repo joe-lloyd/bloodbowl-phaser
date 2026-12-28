@@ -76,8 +76,8 @@ little-endian index length, the index JSON, then the planes, all compressed with
 (`scripts/sprites/packLayers.ts`, Node 22.15 or later). The game unpacks them with `fzstd` in a Web
 Worker. zstd makes the art about a quarter smaller than zlib, and one file per layer halves the
 requests.
-`__tests__/unit/layered/portraitBudget.test.tsx` fails when a model's heaviest portrait look passes 150 KB,
-or when a team page portrait downloads anything outside the portrait folder. Large match renders use
+`pnpm sprites:art-check` fails when a model's heaviest portrait look passes 150 KB, and
+`__tests__/unit/layered/portraitBudget.test.tsx` when a team page portrait downloads anything outside the portrait folder. Large match renders use
 `layered.portraitSamples` to spread fewer idle frames across the full loop in both portrait directions.
 Each sampled frame retains its original index and pixels. Matches play the full sequence.
 `pnpm sprites:portrait-check <folder>` draws every portrait both ways and compares the pixels.

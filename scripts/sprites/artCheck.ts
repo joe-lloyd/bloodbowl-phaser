@@ -1,5 +1,5 @@
 import { execFileSync, fork } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,8 @@ const HERO_MOTION = "hero-motion";
 const STILL = [0];
 const PACK_SLACK = 1.01;
 const REPACK_LANES = 4;
+const PORTRAIT_BUDGET = 150_000;
+const HOVER_BUDGETS = { [MOTION]: 3_000_000, [HERO_MOTION]: 8_500_000 };
 const REINSTALL = "Re-install the model with scripts/sprites/factory/install_layered.py.";
 
 interface Box {
@@ -194,6 +196,28 @@ function checkBody(dir: string, layers: readonly string[], samples: readonly num
   return problems;
 }
 
+function heaviestPortrait(portraits: string, layers: readonly string[], art: LayeredModel): number {
+  const bytes = (layer: string) => (layers.includes(layer) ? statSync(path.join(portraits, `${layer}${LAYER_FILE}`)).size : 0);
+  const heaviest = art.layered.options.slice(1).map(([name, , values]) =>
+    Math.max(0, ...values.map(([value]) => bytes(`${name}.${value}`) + bytes(`${name}.${value}${SHADE}`)))
+  );
+  return heaviest.reduce((sum, option) => sum + option, bytes("base"));
+}
+
+function overBudget(dir: string, art: LayeredModel): string[] {
+  const hovers = classicPalette(art) === null ? Object.entries(HOVER_BUDGETS) : [];
+  return Object.entries(art.layered.bodies).flatMap(([body, layers]) => {
+    const portraits = path.join(dir, body, PORTRAIT);
+    const downloads = [
+      { name: "heaviest look", bytes: heaviestPortrait(portraits, layers, art), budget: PORTRAIT_BUDGET },
+      ...hovers.map(([name, budget]) => ({ name, bytes: statSync(path.join(portraits, `${name}${LAYER_FILE}`)).size, budget })),
+    ];
+    return downloads
+      .filter(({ bytes, budget }) => bytes > budget)
+      .map(({ name, bytes, budget }) => `${portraits}: ${name} is ${String(bytes)} bytes, over the budget of ${String(budget)}`);
+  });
+}
+
 function expectedFiles(art: LayeredModel): Set<string> {
   const smooth = classicPalette(art) === null;
   return new Set(
@@ -219,16 +243,20 @@ function checkFiles(dir: string, art: LayeredModel | undefined): string[] {
   return [...stray, ...missing];
 }
 
+function checkArt(dir: string, art: LayeredModel): string[] {
+  if (classicPalette(art) === null) {
+    return Object.keys(art.layered.bodies).flatMap((body) => checkSmoothBody(path.join(dir, body), art.animations["idle"] ?? 0));
+  }
+  const samples = portraitFrames(art);
+  return Object.entries(art.layered.bodies).flatMap(([body, layers]) => checkBody(path.join(dir, body), layers, samples));
+}
+
 function checkModel(model: string, art: LayeredModel | undefined): string[] {
   const dir = path.join(SPRITES, model, LAYERED_DIR);
   const fileProblems = checkFiles(dir, art);
   if (fileProblems.length > 0 || !art) return fileProblems;
   try {
-    if (classicPalette(art) === null) {
-      return Object.keys(art.layered.bodies).flatMap((body) => checkSmoothBody(path.join(dir, body), art.animations["idle"] ?? 0));
-    }
-    const samples = portraitFrames(art);
-    return Object.entries(art.layered.bodies).flatMap(([body, layers]) => checkBody(path.join(dir, body), layers, samples));
+    return [...overBudget(dir, art), ...checkArt(dir, art)];
   } catch (error) {
     return [`${model}: ${error instanceof Error ? error.message : String(error)}`];
   }

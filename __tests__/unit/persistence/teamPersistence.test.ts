@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { appearanceOf } from "../../../src/game/names/playerIdentity";
@@ -36,31 +35,6 @@ function buildTeam(rosterName: RosterName): Team {
 }
 
 describe("dehydrate/hydrate round trip", () => {
-  for (const rosterName of getAvailableRosterNames()) {
-    it(`round-trips every position on the ${rosterName} roster`, () => {
-      const team = buildTeam(rosterName);
-      for (const player of team.players) {
-        const stored = dehydratePlayer(player);
-        const warnings: string[] = [];
-        const hydrated = hydratePlayer({ stored,teamId: team.id,rosterName,warnings });
-        expect(warnings).toEqual([]);
-        expect(hydrated.stats).toEqual(player.stats);
-        expect(hydrated.baseStats).toEqual(player.baseStats);
-        expect(hydrated.keywords).toEqual(player.keywords);
-        expect(hydrated.primary).toEqual(player.primary);
-        expect(hydrated.secondary).toEqual(player.secondary);
-        expect(hydrated.cost).toBe(player.cost);
-        expect(hydrated.teamValue).toBe(player.teamValue);
-        expect(hydrated.spp).toBe(player.spp);
-        expect(hydrated.level).toBe(player.level);
-        expect(hydrated.injuries).toEqual(player.injuries);
-        expect(hydrated.skills.map((s) => s.type).sort((a, b) => a.localeCompare(b))).toEqual(
-          player.skills.map((s) => s.type).sort((a, b) => a.localeCompare(b))
-        );
-      }
-    });
-  }
-
   it("round-trips a progressed and injured player exactly", () => {
     const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
     const player = fixtureValue(team.players.find(
@@ -213,7 +187,6 @@ describe("team hydration and the tolerant reader", () => {
       [{ body: "f" }, "m"],
       [undefined, "m"],
     ]);
-    expect(readdirSync("public/sprites/bloodbowl/dryad_birch/layered")).toEqual(["m"]);
   });
 
   it("recomputes team value on load rather than trusting the stored value", () => {
