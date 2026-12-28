@@ -330,7 +330,7 @@ function stallPlans(
   const escape = pressure(c, carrier) + stall.reply;
   const now = score.value - score.intent.route.chance * escape;
   const { park, hold } = stall;
-  if (now >= Math.max(park?.value ?? -Infinity, hold)) return null;
+  if (now >= Math.max(park?.value ?? -Infinity, hold) + c.w.holdBias) return null;
   if (!park || park.value <= hold) return [];
   return [
     {

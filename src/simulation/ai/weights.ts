@@ -128,6 +128,12 @@ export const DEFAULT_WEIGHTS = {
   lastSetup: 0.5,
 
   point: 0,
+
+  holdTurns: 2,
+
+  holdLead: 1,
+
+  holdBias: 0,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };

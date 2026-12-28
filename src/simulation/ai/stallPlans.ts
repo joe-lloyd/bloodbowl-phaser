@@ -17,8 +17,6 @@ import { type Route, fallRisk } from "./routes";
 import type { Context } from "./activationContext";
 import { injuryRiskValue, reachChance, stripChance } from "./latePlans";
 
-const STALL_TURNS = 2;
-
 const STEADY_FOOTING_ROLL = 6;
 
 interface Park {
@@ -120,7 +118,7 @@ function bestPark(
 
 export function stallOf(c: Context, carrier: Player): Stall | null {
   const { board, w } = c;
-  if (board.lead <= 0 || board.turnsLeft < 1 || board.turnsLeft > STALL_TURNS)
+  if (board.lead < w.holdLead || board.turnsLeft < 1 || board.turnsLeft > w.holdTurns)
     return null;
   const hit = crowdHit(c, carrier);
   const crowd = hit * hitCost(c, carrier);
