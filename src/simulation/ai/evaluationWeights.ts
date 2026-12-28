@@ -45,6 +45,7 @@ export const EVALUATION_WEIGHTS: EvaluationWeights = {
   looseTheyScore: 0,
   looseWeScore: 0,
   looseCloser: 0,
+  meanGap: 0,
 };
 
 export const HAND_OVER_WEIGHTS: EvaluationWeights = {
@@ -92,6 +93,7 @@ export const HAND_OVER_WEIGHTS: EvaluationWeights = {
   looseTheyScore: -0.0957,
   looseWeScore: 0.05696,
   looseCloser: 0.1124,
+  meanGap: 0,
 };
 
 export const HAND_OVER_RESTART = 0.3441;
@@ -141,4 +143,5 @@ export const DEATHBOWL_HAND_OVER_WEIGHTS: EvaluationWeights = {
   looseTheyScore: 0,
   looseWeScore: 0,
   looseCloser: 0,
+  meanGap: 0,
 };

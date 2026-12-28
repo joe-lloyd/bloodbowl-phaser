@@ -1,3 +1,4 @@
+import { POINTS } from "../../game/deathbowl/points";
 import { type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { activeRules } from "../../game/variants/activeMatch";
@@ -431,6 +432,31 @@ export function knockdownCasualty(defender: Player, { claws, blow }: Blow): Chan
   const p =
     breaks * twoD6(injury - blow) + (breaksWithBlow - breaks) * twoD6(injury);
   return p * regenerated(defender, rules);
+}
+
+function injuryPoints(player: Player, modifier: number): number {
+  const stunty = has(player, SkillType.STUNTY) ? 1 : 0;
+  const thick = has(player, SkillType.THICK_SKULL) ? 1 : 0;
+  const knockedOut = twoD6(8 - stunty + thick - modifier);
+  const casualty = twoD6(10 - stunty - modifier);
+  return (
+    POINTS.stun +
+    knockedOut * (POINTS.ko - POINTS.stun) +
+    casualty * (POINTS.casualty - POINTS.ko)
+  );
+}
+
+export function knockdownPoints(attacker: Player, defender: Player): number {
+  const ironHard = has(defender, SkillType.IRON_HARD_SKIN);
+  const claws = has(attacker, SkillType.CLAWS) && !ironHard;
+  const blow = has(attacker, SkillType.MIGHTY_BLOW) ? 1 : 0;
+  const breaks = (modifier: number) => {
+    const target = defender.stats.AV - modifier - injuryRules().knockdown;
+    return twoD6(claws ? Math.min(8, target) : target);
+  };
+  const plain = breaks(0);
+  const helped = breaks(ironHard ? 0 : blow);
+  return plain * injuryPoints(defender, blow) + (helped - plain) * injuryPoints(defender, 0);
 }
 
 export interface ArmourHit {

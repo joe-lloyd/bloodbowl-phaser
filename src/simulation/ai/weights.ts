@@ -126,6 +126,8 @@ export const DEFAULT_WEIGHTS = {
   lastTurnover: 0.25,
 
   lastSetup: 0.5,
+
+  point: 0,
 } as const satisfies Record<string, number>;
 
 export type Weights = { readonly [K in keyof typeof DEFAULT_WEIGHTS]: number };

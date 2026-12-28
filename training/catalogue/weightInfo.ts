@@ -433,4 +433,10 @@ export const WEIGHT_INFO: Record<keyof Weights, WeightInfo> = {
     description:
       "With one turn left and a carrier who cannot score himself, the share of a touchdown a receiver earns for standing in or next to the end zone where next turn's pass can reach him. 0 turns it off.",
   },
+  point: {
+    label: "A Deathbowl point",
+    group: "hitting",
+    description:
+      "In Deathbowl, what one point is worth when a block, a foul or a pick-up can earn it. 0 in every other game type.",
+  },
 };

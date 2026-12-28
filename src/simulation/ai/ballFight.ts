@@ -6,6 +6,7 @@ import {
   type FieldPlayer,
   type Square,
   acrossGap,
+  ballFocuses,
   canCarry,
   distance,
   firstBall,
@@ -159,7 +160,15 @@ function fightFor(board: Board): BallFight {
     : { ballToGoal, ...theyCarry(board, ball.at) };
 }
 
+function overBalls(board: Board): BallFight {
+  const total: BallFight = {};
+  for (const fight of ballFocuses(board).map((focus) => fightFor(focus)))
+    for (const name of BALL_FIGHT_FEATURES)
+      total[name] = (total[name] ?? 0) + (fight[name] ?? 0);
+  return total;
+}
+
 export const ballFight = (board: Board): BallFight => ({
-  ...fightFor(board),
+  ...overBalls(board),
   theirsProne: count(board.theirs, (p) => p.status === PlayerStatus.PRONE),
 });

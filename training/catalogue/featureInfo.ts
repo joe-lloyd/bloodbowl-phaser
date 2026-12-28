@@ -199,4 +199,8 @@ export const FEATURE_INFO: Record<keyof EvaluationWeights, FeatureInfo> = {
     description:
       "How much closer our nearest player who can carry is to the loose ball than theirs.",
   },
+  meanGap: {
+    label: "Points over the average rival",
+    description: "In Deathbowl, our points minus the rivals' average, in touchdowns of ten points.",
+  },
 };

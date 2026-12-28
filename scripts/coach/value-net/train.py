@@ -29,7 +29,7 @@ FEATURE_NAMES = [
     "standingOurs", "standingTheirs", "outOurs", "outTheirs", "rerollsOurs", "rerollsTheirs", "leaderGap", "centre",
     "oursAtEnd", "oursInReachAtEnd", "oursToGoalAtEnd", "goneOurs", "goneTheirs", "driveOver",
     "ballToGoal", "oursHit", "oursReachers", "oursCanMake", "oursDodge", "oursNear", "oursAhead",
-    "theirsGoalside", "theirsProne", "looseOurs", "looseTheyScore", "looseWeScore", "looseCloser",
+    "theirsGoalside", "theirsProne", "looseOurs", "looseTheyScore", "looseWeScore", "looseCloser", "meanGap",
 ]
 FEATURES = len(FEATURE_NAMES)
 Y_WIDTH = 3 + FEATURES
