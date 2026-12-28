@@ -7,10 +7,15 @@ import { hirePlayer, purchase } from "../../../src/game/rules/teamPricing";
 import { legalGameTypes, validateRosterLegality } from "../../../src/game/rules/rosterLegality";
 import { chooseFirstLinemanAsVeteran } from "../../../src/game/rules/veteran";
 import {
+  careerCounts,
+  carryGutterUnlock,
+  clubSquad,
   followSevens,
   friendlyRefusal,
+  gutterLockReason,
   latchGutterUnlock,
   prepareClubSquad,
+  raiseToGutterFloor,
   restoreClubHome,
   setSquadMember,
   squadFollowsSevens,
@@ -158,6 +163,38 @@ describe("a club's extra player and squads", () => {
     expect(sevens.players.map((player) => player.id)).not.toContain(extra.id);
   });
 
+  it.each([
+    { who: "a Journeyman who waits for an answer", change: { playerKind: "journeyman" }, offers: 1 },
+    { who: "a dead player", change: { injuries: [InjuryType.DEAD] }, offers: 0 },
+  ] as const)("never lists $who, picked by hand or not", ({ change, offers }) => {
+    const team = club();
+    const lineman = fixtureLineman(team);
+    const offer = { id: "offer", kind: "journeyman-offer", playerId: lineman.id, matchId: "m", createdAt: 1 } as const;
+    team.pendingDevelopment = Array.from({ length: offers }, () => offer);
+    Object.assign(lineman, structuredClone(change));
+    expect(squadIds(team, "sevens")).toHaveLength(6);
+    setSquadMember(team, "sevens", { playerId: lineman.id, plays: true });
+    expect(squadIds(team, "sevens")).not.toContain(lineman.id);
+  });
+
+  it("follows Sevens per game type, and going back leaves the other squads alone", () => {
+    const team = club();
+    const { id } = fixtureLineman(team);
+    const following = () =>
+      (["sevens", "street-bowl", "beach-bowl"] as const).filter((gameType) => squadFollowsSevens(team, gameType));
+    expect(following()).toEqual(["street-bowl", "beach-bowl"]);
+    followSevens(team, "street-bowl");
+    expect(team.club).toEqual({});
+
+    for (const gameType of ["sevens", "street-bowl", "beach-bowl"] as const)
+      setSquadMember(team, gameType, { playerId: id, plays: false });
+    expect(following()).toEqual([]);
+    followSevens(team, "street-bowl");
+    followSevens(team, "sevens");
+    expect(following()).toEqual(["street-bowl"]);
+    expect(squadIds(team, "sevens")).not.toContain(id);
+  });
+
   it("follows the Sevens squad until a game type gets its own", () => {
     const team = club(2_000_000, 7);
     const extra = hireExtra(team);
@@ -273,7 +310,70 @@ describe("a computer club with a fifth positional", () => {
   });
 });
 
+describe("a club's way into Gutter Bowl", () => {
+  it("lifts a poor club to 750k and opens it, and gives a rich one nothing", () => {
+    const poor = club();
+    raiseToGutterFloor(poor);
+    expect(poor.treasury).toBe(170_000);
+    expect(poor.club).toEqual({ gutterUnlocked: true });
+    expect(gutterLockReason(poor)).toBeUndefined();
+
+    const rich = club(1_000_000);
+    raiseToGutterFloor(rich);
+    expect(rich.treasury).toBe(420_000);
+  });
+
+  it.each([
+    { was: "open", stored: () => ({ ...club(), club: { gutterUnlocked: true as const } }), open: true },
+    { was: "closed", stored: () => club(), open: undefined },
+    { was: "never saved", stored: () => undefined, open: undefined },
+  ])("stays open after a save only when it was open: $was", ({ stored, open }) => {
+    const team = club();
+    carryGutterUnlock(team, stored());
+    expect(team.club?.gutterUnlocked).toBe(open);
+  });
+});
+
 describe("a club in a match", () => {
+  it.each([
+    { gameType: "sevens", staff: { apothecary: true, coaches: 1, cheerleaders: 2 } },
+    { gameType: "beach-bowl", staff: { apothecary: false, coaches: 1, cheerleaders: 2 } },
+    { gameType: "street-bowl", staff: { apothecary: false, coaches: 0, cheerleaders: 0 } },
+  ] as const)("brings only the staff $gameType allows, and gets them all back", ({ gameType, staff }) => {
+    const stored = { ...club(), apothecary: true, coaches: 1, cheerleaders: 2 };
+    const home = structuredClone(stored);
+    prepareClubSquad(home, gameType);
+    expect(home).toMatchObject(staff);
+    restoreClubHome(home, stored);
+    expect(home).toMatchObject({ apothecary: true, coaches: 1, cheerleaders: 2 });
+  });
+
+  it("serves only the missed game at home, and keeps a lasting injury", () => {
+    const stored = club(1_000_000);
+    const extra = homeExtra(stored);
+    extra.injuries = [InjuryType.MISS_NEXT_GAME, InjuryType.NIGGLING_INJURY];
+    fixtureLineman(stored).injuries = [InjuryType.MISS_NEXT_GAME];
+    const home = structuredClone(stored);
+    prepareClubSquad(home, "sevens", true);
+    expect(home.club?.matchServed).toEqual([extra.id]);
+    restoreClubHome(home, stored);
+    expect(home.players.find((player) => player.id === extra.id)?.injuries).toEqual([InjuryType.NIGGLING_INJURY]);
+    expect(fixtureLineman(home).injuries).toEqual([InjuryType.MISS_NEXT_GAME]);
+
+    const friendly = structuredClone(stored);
+    prepareClubSquad(friendly, "sevens");
+    expect(friendly.club).not.toHaveProperty("matchServed");
+  });
+
+  it.each([
+    { of: "a club's league game", team: () => club(), counted: true, counts: true },
+    { of: "a club's friendly", team: () => club(), counted: false, counts: false },
+    { of: "any other team's friendly", team: () => clubSquad(club(), "sevens"), counted: false, counts: true },
+  ])("adds $of to the career numbers: $counts", ({ team, counted, counts }) => {
+    expect(careerCounts(team(), counted)).toBe(counts);
+  });
+
+
   it("leaves a player the squad leaves out at home, and brings everyone back afterwards", () => {
     const stored = club(1_000_000);
     purchase(stored, { type: "apothecary" });
@@ -371,6 +471,7 @@ describe("a club in a match", () => {
 
   it("plays no friendlies during a tournament but may during a league", () => {
     const team = club();
+    expect(friendlyRefusal(team)).toBeUndefined();
     team.activeCompetitionId = "league-1-abc";
     expect(friendlyRefusal(team)).toBeUndefined();
     team.activeCompetitionId = "tournament-1-abc";

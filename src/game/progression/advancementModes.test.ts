@@ -21,8 +21,10 @@ import {
   eligibleSkillSelectionPlayers,
   keepDraftedPlayer,
   matchedPlaySkillStatus,
+  matchedPlaySkillViolations,
   nominatePrimarySkill,
   releaseDraftedPlayer,
+  removeMatchedPlayAllocation,
   rollDraftOffers,
   rollPrimarySelection,
   rollSecondaryCandidates,
@@ -275,6 +277,75 @@ describe("Matched Play skill points (MP5, MP6)", () => {
   });
 });
 
+describe("a Matched Play skill on the player", () => {
+  it.each([
+    { skill: SkillType.TACKLE, access: "primary", type: "primary-skill", elite: false },
+    { skill: SkillType.GUARD, access: "secondary", type: "secondary-skill", elite: true },
+  ] as const)("writes down $skill as $type and takes it off again", ({ skill, access, type, elite }) => {
+    const p1 = withAddedSkill(player("p1"), SkillType.KICK);
+    const p2 = player("p2");
+    const team = teamOf([p1, p2], 0, "matched-play");
+    const other = allocateMatchedPlaySkill(team, { tier: 3 }, p2, SkillType.FEND, "primary");
+    const before = structuredClone(p1);
+
+    const allocation = allocateMatchedPlaySkill(team, { tier: 3 }, p1, skill, access);
+    expect(allocation).toEqual({ playerId: "p1", skill, access });
+    expect(p1.advancements?.at(-1)).toEqual({
+      id: "adv-2",
+      type,
+      name: skill,
+      sppCost: 0,
+      valueIncrease: 0,
+      elite,
+      source: "matched-play-package",
+    });
+    expect(p1.level).toBe(2);
+
+    removeMatchedPlayAllocation(team, p1, allocation);
+    expect(p1).toEqual({ ...before, level: 1 });
+    expect(team.matchedPlayAllocations).toEqual([other]);
+    expect(p2.skills.map(({ type: learned }) => learned)).toEqual([SkillType.FEND]);
+  });
+
+  it.each([
+    { skill: SkillType.GRAB, error: "Grab is not a legal primary choice for this player." },
+    { skill: SkillType.BLOCK, error: "Block is not legal (duplicate or incompatible)." },
+  ])("refuses $skill for a player who has Block and no Strength access", ({ skill, error }) => {
+    const p1 = withAddedSkill(player("p1"), SkillType.BLOCK);
+    const team = teamOf([p1], 0, "matched-play");
+    expect(() => allocateMatchedPlaySkill(team, { tier: 4 }, p1, skill, "primary")).toThrow(error);
+    expect(team.matchedPlayAllocations).toEqual([]);
+  });
+
+  it.each([
+    { tier: 3, taken: [["p1", SkillType.BLOCK, "primary"], ["p2", SkillType.GUARD, "secondary"]], wrong: [] },
+    {
+      tier: 2,
+      taken: [["p1", SkillType.KICK, "primary"], ["p2", SkillType.GRAB, "secondary"]],
+      wrong: ["Matched Play skills cost 3 Skill Points but the team has 2."],
+    },
+    {
+      tier: 4,
+      taken: [["p1", SkillType.GRAB, "secondary"], ["p2", SkillType.BRAWLER, "secondary"]],
+      wrong: ["A team may take only one Secondary skill."],
+    },
+    {
+      tier: 4,
+      taken: [["p1", SkillType.BLOCK, "primary"], ["p2", SkillType.DODGE, "primary"], ["p3", SkillType.GUARD, "primary"]],
+      wrong: ["A team may take at most two Elite skills."],
+    },
+    {
+      tier: 4,
+      taken: [["p1", SkillType.KICK, "primary"], ["p1", SkillType.TACKLE, "primary"]],
+      wrong: ["Each player may take only one Matched Play skill."],
+    },
+  ] as const)("tells a tier $tier team what is wrong with its skills: $wrong", ({ tier, taken, wrong }) => {
+    const team = teamOf([], 0, "matched-play");
+    team.matchedPlayAllocations = taken.map(([playerId, skill, access]) => ({ playerId, skill, access }));
+    expect(matchedPlaySkillViolations(team, { tier })).toEqual(wrong);
+  });
+});
+
 describe("Sevens Skill Selection eligibility", () => {
   it("offers every player who did not end the game as a Casualty", () => {
     const players = ["ok", "ko", "reserve", "hurt", "dead"].map((id) =>
@@ -289,6 +360,25 @@ describe("Sevens Skill Selection eligibility", () => {
       "ko",
       "reserve",
     ]);
+  });
+});
+
+describe("Sevens Skill Selection, once per game", () => {
+  it("asks once for a game however often its result is saved", () => {
+    const team = teamOf([player("p1")]);
+    const first = createPendingSkillSelection(team, "match-1", ["p1"]);
+    expect(createPendingSkillSelection(team, "match-1", ["p1"])).toBe(first);
+    createPendingSkillSelection(team, "match-2", ["p1"]);
+    expect(pendingOf(team).map(({ id }) => id)).toEqual([
+      "pending-match-1-skill-selection",
+      "pending-match-2-skill-selection",
+    ]);
+  });
+
+  it("never teaches a Journeyman", () => {
+    const journeyman = player("journeyman");
+    journeyman.playerKind = "journeyman";
+    expect(eligibleSkillSelectionPlayers(teamOf([player("p1"), journeyman]))).toEqual(["p1"]);
   });
 });
 
@@ -357,19 +447,6 @@ describe("Sevens Skill Selection, Primary route (A2, A4, A5)", () => {
     expect(team.pendingDevelopment).toEqual([]);
   });
 
-  it("charges 20,000 for a Primary skill after the player's first", () => {
-    const p1 = withAddedSkill(player("p1"), SkillType.DODGE);
-    const team = teamOf([p1]);
-    createPendingSkillSelection(team, "match-2", ["p1"]);
-    const entry = onlySelection(team);
-    startPrimarySelection(team, entry, "p1", SkillCategory.GENERAL);
-    nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
-    nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
-    nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
-    rollPrimarySelection(team, entry, fakeRng([1, 6]));
-    expect(p1.teamValue).toBe(30_000);
-  });
-
   it("refuses a skill named out of turn, twice, or that can never be gained", () => {
     const team = teamOf([player("p1")]);
     createPendingSkillSelection(team, "match-1", ["p1"]);
@@ -400,6 +477,208 @@ describe("Sevens Skill Selection, Primary route (A2, A4, A5)", () => {
         SkillCategory.GENERAL
       );
     }).toThrow("hurt cannot gain a skill this game.");
+  });
+});
+
+describe("Sevens Skill Selection, choosing the route", () => {
+  it("offers Primary only with three skills left to name, and Secondary only to players who have it", () => {
+    const twoLeft = player("two-left");
+    twoLeft.primary = [SkillCategory.DEVIOUS];
+    twoLeft.secondary = [];
+    twoLeft.skills = SKILL_ROLL_TABLE[SkillCategory.DEVIOUS].slice(2).map((skill) => getSkill(skill));
+    const threeLeft = player("three-left");
+    threeLeft.primary = [SkillCategory.DEVIOUS, SkillCategory.GENERAL];
+    threeLeft.secondary = [];
+    threeLeft.skills = SKILL_ROLL_TABLE[SkillCategory.DEVIOUS].slice(3).map((skill) => getSkill(skill));
+    const team = teamOf([twoLeft, threeLeft]);
+    createPendingSkillSelection(team, "match-1", ["two-left", "three-left"]);
+    const entry = onlySelection(team);
+
+    expect(skillSelectionDecision(team, entry)).toEqual({
+      type: "choose-route",
+      primaryOptions: [
+        { playerId: "three-left", categories: [SkillCategory.DEVIOUS, SkillCategory.GENERAL] },
+      ],
+      secondaryAvailable: false,
+    });
+    expect(() => {
+      startSecondarySelection(team, entry, fakeRng([1]));
+    }).toThrow("No eligible player has a Secondary category.");
+    expect(() => {
+      startPrimarySelection(team, entry, "two-left", SkillCategory.DEVIOUS);
+    }).toThrow("Devious is not a Primary category for two-left.");
+  });
+
+  it("draws the Secondary player among those who have a Secondary category", () => {
+    const without = player("without");
+    without.secondary = [];
+    const team = teamOf([without, player("p2")]);
+    createPendingSkillSelection(team, "match-1", ["without", "p2"]);
+    const entry = onlySelection(team);
+    expect(skillSelectionDecision(team, entry)).toMatchObject({ secondaryAvailable: true });
+    startSecondarySelection(team, entry, fakeRng([1]));
+    expect(entry.progress).toEqual({ route: "secondary", playerId: "p2" });
+  });
+});
+
+describe("Sevens Skill Selection, steps out of order", () => {
+  const primary = { route: "primary", playerId: "p1", category: SkillCategory.GENERAL, named: [] } as const;
+  const rolled = {
+    category: SkillCategory.STRENGTH,
+    candidates: [
+      { skill: SkillType.GUARD, firstD6: 1, secondD6: 6 },
+      { skill: SkillType.MIGHTY_BLOW, firstD6: 4, secondD6: 2 },
+    ],
+  };
+  type Step = (team: Team, entry: SkillSelectionEntry) => void;
+
+  it.each<{ after: string; saved: Pick<SkillSelectionEntry, "progress">; step: Step; error: string }>([
+    {
+      after: "Primary is chosen, Secondary",
+      saved: { progress: { ...primary, named: [] } },
+      step: (team, entry) => {
+        startSecondarySelection(team, entry, fakeRng([1]));
+      },
+      error: "This game's route is already chosen.",
+    },
+    {
+      after: "Secondary is chosen, Primary",
+      saved: { progress: { route: "secondary", playerId: "p1" } },
+      step: (team, entry) => {
+        startPrimarySelection(team, entry, "p1", SkillCategory.GENERAL);
+      },
+      error: "This game's route is already chosen.",
+    },
+    {
+      after: "nothing is chosen, a name",
+      saved: {},
+      step: (team, entry) => {
+        nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
+      },
+      error: "No skill is waiting to be named.",
+    },
+    {
+      after: "one skill is named, the D3",
+      saved: { progress: { ...primary, named: [SkillType.BLOCK] } },
+      step: (team, entry) => {
+        rollPrimarySelection(team, entry, fakeRng([1]));
+      },
+      error: "Three skills must be named before the D3 is rolled.",
+    },
+    {
+      after: "nothing is chosen, a Secondary roll",
+      saved: {},
+      step: (team, entry) => {
+        rollSecondaryCandidates(team, entry, SkillCategory.STRENGTH, fakeRng([1, 6, 4, 2]));
+      },
+      error: "No Secondary category is waiting to be chosen.",
+    },
+    {
+      after: "two skills are rolled, a second roll",
+      saved: { progress: { route: "secondary", playerId: "p1", rolled } },
+      step: (team, entry) => {
+        rollSecondaryCandidates(team, entry, SkillCategory.STRENGTH, fakeRng([1, 6, 4, 2]));
+      },
+      error: "No Secondary category is waiting to be chosen.",
+    },
+    {
+      after: "Secondary is chosen, a roll in a Primary category",
+      saved: { progress: { route: "secondary", playerId: "p1" } },
+      step: (team, entry) => {
+        rollSecondaryCandidates(team, entry, SkillCategory.GENERAL, fakeRng([1, 6, 4, 2]));
+      },
+      error: "General is not a Secondary category for p1.",
+    },
+    {
+      after: "two skills are rolled, a third skill",
+      saved: { progress: { route: "secondary", playerId: "p1", rolled } },
+      step: (team, entry) => {
+        chooseSecondarySkill(team, entry, SkillType.GRAB, fakeRng([6]));
+      },
+      error: "Grab was not rolled for this Skill Selection.",
+    },
+    {
+      after: "Primary is chosen, a Secondary skill",
+      saved: { progress: { ...primary, named: [] } },
+      step: (team, entry) => {
+        chooseSecondarySkill(team, entry, SkillType.GUARD, fakeRng([6]));
+      },
+      error: "Guard was not rolled for this Skill Selection.",
+    },
+    {
+      after: "the player has left the team, the next step",
+      saved: { progress: { route: "secondary", playerId: "gone" } },
+      step: (team, entry) => {
+        skillSelectionDecision(team, entry);
+      },
+      error: "gone is no longer on the team.",
+    },
+  ])("after $after is refused", ({ saved, step, error }) => {
+    const p1 = player("p1");
+    const team = teamOf([p1]);
+    createPendingSkillSelection(team, "match-1", ["p1"]);
+    const entry = onlySelection(team);
+    Object.assign(entry, saved);
+    const before = structuredClone(entry);
+    expect(() => {
+      step(team, entry);
+    }).toThrow(error);
+    expect(entry).toEqual(before);
+    expect(p1.skills).toEqual([]);
+  });
+});
+
+describe("Sevens Skill Selection, what is written down", () => {
+  const LATER = "match-2";
+
+  it("charges 20,000 for a second Primary skill, and leaves the next game's selection waiting", () => {
+    const p1 = withAddedSkill(player("p1"), SkillType.DODGE);
+    const team = teamOf([p1]);
+    createPendingSkillSelection(team, "match-1", ["p1"]);
+    const entry = onlySelection(team);
+    createPendingSkillSelection(team, LATER, ["p1"]);
+    startPrimarySelection(team, entry, "p1", SkillCategory.GENERAL);
+    nominatePrimarySkill(team, entry, "coach", SkillType.BLOCK);
+    nominatePrimarySkill(team, entry, "opponent", SkillType.KICK);
+    nominatePrimarySkill(team, entry, "coach", SkillType.TACKLE);
+    rollPrimarySelection(team, entry, fakeRng([1, 6]));
+
+    expect(p1.advancements?.at(-1)).toEqual({
+      id: "adv-2",
+      type: "primary-skill",
+      name: SkillType.BLOCK,
+      sppCost: 0,
+      valueIncrease: 20_000,
+      elite: true,
+      source: "sevens-skill-selection",
+      sourceMatchId: "match-1",
+    });
+    expect(p1.level).toBe(2);
+    expect(p1.teamValue).toBe(30_000);
+    expect(pendingOf(team).map(({ id }) => id)).toEqual([`pending-${LATER}-skill-selection`]);
+  });
+
+  it("records a Secondary skill with both rolls", () => {
+    const p1 = player("p1");
+    const team = teamOf([p1]);
+    const entry = rollSecondaryFor(team, SkillCategory.STRENGTH, [1, 6, 4, 2]);
+    chooseSecondarySkill(team, entry, SkillType.MIGHTY_BLOW, fakeRng([6]));
+    expect(p1.advancements).toEqual([
+      {
+        id: "adv-1",
+        type: "secondary-skill",
+        name: SkillType.MIGHTY_BLOW,
+        sppCost: 0,
+        valueIncrease: 20_000,
+        elite: true,
+        source: "sevens-skill-selection",
+        sourceMatchId: "match-1",
+        candidateRolls: [
+          { skill: SkillType.GUARD, firstD6: 1, secondD6: 6 },
+          { skill: SkillType.MIGHTY_BLOW, firstD6: 4, secondD6: 2 },
+        ],
+      },
+    ]);
   });
 });
 
@@ -570,6 +849,35 @@ describe("Drafted Players (A6)", () => {
     expect(p1.teamValue).toBe(25_000);
     expect(team.players).toEqual([p1]);
     expect(team.pendingDevelopment).toEqual([]);
+  });
+
+  it("offers a player the Treasury can pay to the last coin", () => {
+    const p1 = withAddedSkill(player("p1"), SkillType.BLOCK);
+    const p2 = withAddedSkill(player("p2"), SkillType.BLOCK);
+    const team = teamOf([p1, p2], 60_000);
+    rollDraftOffers(team, fakeRng([1, 1]), "m1");
+    const [first, second] = draftOffers(team);
+    expect([first?.id, second?.id]).toEqual(["pending-m1-draft-p1", "pending-m1-draft-p2"]);
+    keepDraftedPlayer(team, fixtureValue(first));
+    expect(team.treasury).toBe(0);
+    expect(p1.timesKeptFromDraft).toBe(1);
+    team.treasury = 500_000;
+    keepDraftedPlayer(team, fixtureValue(first));
+    expect(p1.timesKeptFromDraft).toBe(2);
+    expect(draftOffers(team)).toEqual([second]);
+  });
+
+  it("counts skills, not characteristics, against the D6", () => {
+    const p1 = withAddedSkill(player("p1"), SkillType.BLOCK);
+    fixtureValue(p1.advancements).push({
+      id: "adv-2",
+      type: "characteristic",
+      name: "MA",
+      sppCost: 0,
+      valueIncrease: 20_000,
+    });
+    const team = teamOf([p1], 500_000);
+    expect(rollDraftOffers(team, fakeRng([2]), "m1").offers).toEqual([]);
   });
 
   it("removes a released player without paying the team anything", () => {

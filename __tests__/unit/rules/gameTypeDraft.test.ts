@@ -11,6 +11,7 @@ import { getRosterByRosterName } from "../../../src/data/RosterTemplates";
 import { priceOf, purchase } from "../../../src/game/rules/teamPricing";
 import {
   legalGameTypes,
+  teamPlaysGameType,
   validateRosterLegality,
 } from "../../../src/game/rules/rosterLegality";
 import {
@@ -192,13 +193,45 @@ describe("legalGameTypes", () => {
     ]);
   });
 
+  it.each([
+    { fans: 1, wrong: [] },
+    {
+      fans: 2,
+      wrong: [{ rule: "budget", detail: "the draft costs 640,000 at Street Bowl prices (budget 600,000)" }],
+    },
+  ])("prices $fans bought fans at Street Bowl's double rate: $wrong", ({ fans, wrong }) => {
+    const team = draftTeam("gutter-bowl", 750_000, "advanced-league");
+    hire(team, amazon, { "Python Warrior": 1, "Piranha Warrior": 2, "Eagle Warrior": 4 });
+    purchase(team, { type: "reroll" });
+    for (let bought = 0; bought < fans; bought++) purchase(team, { type: "dedicated-fan" });
+    expect(validateRosterLegality(team, amazon, "street-bowl")).toEqual(wrong);
+  });
+
+  it("does not hold a team that has played to a draft budget", () => {
+    const team = draftTeam("gutter-bowl", 750_000);
+    hire(team, amazon, { "Python Warrior": 2, "Piranha Warrior": 2, "Eagle Warrior": 4 });
+    purchase(team, { type: "reroll" });
+    team.firstMatchPlayedAt = 1;
+    expect(validateRosterLegality(team, amazon, "street-bowl")).toEqual([]);
+  });
+
+  it("answers for the team's own roster, and refuses a roster the game does not know", () => {
+    const team = draftTeam("sevens", 600_000);
+    hire(team, amazon, { "Eagle Warrior": 7 });
+    expect(teamPlaysGameType(team, "sevens")).toBe(false);
+    chooseFirstLinemanAsVeteran(team);
+    expect(teamPlaysGameType(team, "sevens")).toBe(true);
+    Object.assign(team, { rosterName: "Unknown" });
+    expect(teamPlaysGameType(team, "sevens")).toBe(false);
+  });
+
   it("keeps a Matched Play team with bought Dedicated Fans out of Beach Bowl (BB-D3)", () => {
     const team = draftTeam("sevens", 600_000, "matched-play");
     hire(team, amazon, { "Eagle Warrior": 7 });
     chooseFirstLinemanAsVeteran(team);
     expect(purchase(team, { type: "dedicated-fan" }).amount).not.toBeNull();
 
-    expect(legalGameTypes(team, amazon)).not.toContain("beach-bowl");
+    expect(legalGameTypes(team, amazon)).toEqual(["sevens", "gutter-bowl", "street-bowl"]);
     expect(
       validateRosterLegality(team, amazon, "beach-bowl").map((v) => v.detail)
     ).toEqual(["Beach Bowl teams buy Dedicated Fans only in a league."]);
