@@ -193,8 +193,10 @@ portrait but the full art of only the players the tests show. The list is
 `ART_ON_SCREEN` in the workflow. The preview server answers 404 for art that is
 not there and writes it down, and the step "Look for missing art" then fails
 with the file names. When your test shows a new player, add their folder to the
-list. The art itself is checked in the `player-art` jobs, which split it by the
-first letter of the player's name.
+list. When it clicks another team's card, add the `portrait/motion.layer` of its
+players: once in a while the card loads those films although the test asked for
+reduced motion. The art itself is checked in the `player-art` jobs, which split
+it by the first letter of the player's name.
 
 The four browser shards run a different number of tests each, set in
 `PWTEST_SHARD_WEIGHTS`, because the Deathbowl round takes as long as six other
