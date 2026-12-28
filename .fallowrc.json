@@ -60,6 +60,7 @@
     "scripts/coach/training-loop/variety.ts",
     "e2e/fullgame/brain.ts",
     "scripts/discover-block-seeds.ts",
+    "scripts/hud-shots/hud-shots.e2e.ts",
     "scripts/page-shots/page-shots.e2e.ts",
     "scripts/sprites/venue_layouts.ts",
     "studio/helper/main.ts",
@@ -84,12 +85,21 @@
   "ignoreBinaries": ["adb"],
   "ignoreExportsUsedInFile": false,
   "rules": {
-    "unused-dev-dependencies": "error",
-    "unused-namespace-members": "error",
-    "unlisted-binaries": "error",
-    "duplicate-export-aliases": "error",
-    "complexity-cyclomatic": "off",
-    "complexity-crap": "off"
+    "unused-dev-dependency": "error",
+    "unused-namespace-member": "error",
+    "unlisted-binary": "error",
+    "duplicate-export-alias": "error",
+    "high-cyclomatic-complexity": "off",
+    "high-crap-score": "off",
+    "high-cognitive-complexity": "error",
+    "duplicate-export": "error",
+    "dynamic-segment-name-conflict": "error",
+    "misconfigured-dependency-override": "error",
+    "route-collision": "error",
+    "unresolved-catalog-reference": "error",
+    "unresolved-import": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error"
   },
   "overrides": [
     {
@@ -97,7 +107,7 @@
         "src/gallery/cloud/firebase*.ts"
       ],
       "rules": {
-        "unused-exports": "off"
+        "unused-export": "off"
       }
     },
     {
@@ -105,7 +115,7 @@
         "tailwind.config.d.ts"
       ],
       "rules": {
-        "unused-exports": "off"
+        "unused-export": "off"
       }
     },
     {
@@ -113,7 +123,7 @@
         "e2e/fullgame/brain.ts"
       ],
       "rules": {
-        "unused-exports": "off"
+        "unused-export": "off"
       }
     },
     {
@@ -121,7 +131,7 @@
         "scripts/page-shots/playwright.config.ts"
       ],
       "rules": {
-        "unused-exports": "off"
+        "unused-export": "off"
       }
     },
     {
@@ -129,19 +139,22 @@
         "studio/worker/index.ts"
       ],
       "rules": {
-        "unused-exports": "off"
+        "unused-export": "off"
       }
     }
   ],
   "includeEntryExports": true,
-  "duplicates": {
+  "duplication": {
     "minTokens": 50,
     "minLines": 6,
     "ignoreDefaults": false,
     "ignore": [
       "src/testing/**",
       "src/data/ruleScenarios/**"
-    ]
+    ],
+    "tests": {
+      "ignore": false
+    }
   },
   "health": {
     "maxCognitive": 12,

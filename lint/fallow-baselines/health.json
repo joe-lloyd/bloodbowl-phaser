@@ -1,511 +1,665 @@
 {
-  "kind": "health",
-  "finding_counts": {
-    "scripts/coach/advanced-study/probes.ts": {
-      "complexity_high": {
-        "count": 1
+  "version": 4,
+  "health": {
+    "settings": {
+      "mode": "identity",
+      "production": false,
+      "type_aware": false,
+      "thresholds": {
+        "max_cyclomatic": 20,
+        "max_cognitive": 12,
+        "max_crap": 30.0,
+        "max_file_lines": 0,
+        "max_unit_size": 60,
+        "cyclomatic_policy": "standard",
+        "threshold_overrides": [],
+        "ignore": [
+          "**/*.test.*",
+          "**/*.spec.*",
+          "__tests__/**",
+          "e2e/**",
+          "src/testing/**",
+          "src/data/ruleScenarios/**"
+        ],
+        "crap_coverage": "estimate",
+        "inline_threshold_overrides": true
+      }
+    },
+    "identity_finding_counts": {
+      "scripts/coach/advanced-study/probes.ts\u0000main": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "scripts/coach/catalogue-study/schedule.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "scripts/coach/catalogue-study/schedule.ts\u0000studySchedule": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "scripts/coach/fit-evaluation.ts": {
-      "complexity_high": {
-        "count": 1
+      "scripts/coach/fit-evaluation.ts\u0000ranked": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "scripts/coach/policy-lab/fouls.ts": {
-      "complexity_high": {
-        "count": 1
+      "scripts/coach/policy-lab/fouls.ts\u0000main": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "scripts/coach/policy-study/run.ts": {
-      "complexity_critical": {
-        "count": 1
+      "scripts/coach/policy-study/run.ts\u0000choose": {
+        "complexity_critical": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "scripts/e2e-seeds.ts": {
-      "complexity_critical": {
-        "count": 1
+      "scripts/e2e-seeds.ts\u0000main": {
+        "complexity_critical": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/competition/computerTeamTemplates.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/competition/computerTeamTemplates.ts\u0000buildTemplate": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/competition/computerTeams.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/competition/computerTeams.ts\u0000advancementChoice": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/data/persistence/teamPersistence.ts": {
-      "complexity_high": {
-        "count": 3
+      "src/data/persistence/teamPersistence.ts\u0000dehydratePlayer": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "complexity_moderate": {
-        "count": 2
+      "src/data/persistence/teamPersistence.ts\u0000dehydrateTeam": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 3
-      }
-    },
-    "src/gallery/fixtures.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/inducements/apothecary.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/data/persistence/teamPersistence.ts\u0000hydratePlayer": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/inducements/matchInducements.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/data/persistence/teamPersistence.ts\u0000hydrateStoredTeam": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "complexity_moderate": {
-        "count": 1
+      "src/data/persistence/teamPersistence.ts\u0000toStoredPlayer": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
+      "src/gallery/fixtures.ts\u0000setupMatch": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/managers/SetupManager.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/inducements/apothecary.ts\u0000applyApothecaryAnswer": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/game/managers/jumpAction.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/managers/moveAction.ts": {
-      "complexity_critical": {
-        "count": 1
-      }
-    },
-    "src/game/operations/BallAndChainOperation.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/inducements/matchInducements.ts\u0000applyPrayer": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/game/operations/FoulOperation.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/inducements/matchInducements.ts\u0000execute": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/game/operations/PassOperation.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/managers/SetupManager.ts\u0000confirmSetup": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "complexity_moderate": {
-        "count": 1
+      "src/game/managers/jumpAction.ts\u0000jumpPlayer": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
+      "src/game/managers/moveAction.ts\u0000movePlayer": {
+        "complexity_critical": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/operations/ThrowTeammateOperation.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/game/operations/BallAndChainOperation.ts\u0000execute": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/presentation/layered/finish.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/game/operations/FoulOperation.ts\u0000execute": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/progression/matchHistory.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/operations/PassOperation.ts\u0000execute": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/game/rules/jump.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/rules/playerLocation.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/game/rules/purchasePlanner.ts": {
-      "complexity_moderate": {
-        "count": 2
-      }
-    },
-    "src/game/rules/stalling.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/headless/pendingDecisions.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/scenes/SandboxScene.ts": {
-      "complexity_critical": {
-        "count": 1
+      "src/game/operations/PassOperation.ts\u0000land": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/seeding/competitionFixtures.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/game/operations/ThrowTeammateOperation.ts\u0000crash": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/seeding/playerLifecycle.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/seeding/validateSeeds.ts": {
-      "complexity_moderate": {
-        "count": 2
+      "src/game/presentation/layered/finish.ts\u0000innerLines": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 2
-      }
-    },
-    "src/services/BlockResolutionService.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/simulation/ai/repositionActivations.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/simulation/candidates.ts": {
-      "complexity_high": {
-        "count": 1
+      "src/game/progression/matchHistory.ts\u0000outcomeFor": {
+        "complexity_high": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/simulation/cli.ts": {
-      "complexity_critical": {
-        "count": 1
+      "src/game/rules/jump.ts\u0000jumpTargets": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/simulation/commands/replay.ts": {
-      "complexity_critical": {
-        "count": 1
+      "src/game/rules/playerLocation.ts\u0000findPlayerLocationViolations": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/simulation/commands/tune.ts": {
-      "complexity_critical": {
-        "count": 1
+      "src/game/rules/purchasePlanner.ts\u0000applyPurchase": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/simulation/lineups.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/simulation/puzzles.ts": {
-      "complexity_critical": {
-        "count": 1
+      "src/game/rules/purchasePlanner.ts\u0000swapJourneymenForPlayer": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/simulation/runMatch.ts": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/simulation/stepCandidates.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/simulation/viewer.ts": {
-      "complexity_moderate": {
-        "count": 1
+      "src/game/rules/stalling.ts\u0000canScoreWithoutDice": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/TeamBuilder/AdvancementModePanel.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/common/SignInDialog.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/componentWarehouse/HudDialog.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/BlockDiceDialog.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/CoinFlipOverlay.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/DiceLog.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/EndTurnButton.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/GameHUD.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/HalfTimeCard.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/KickoffEventOverlay.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/MatchOptionsMenu.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/MatchResultsScreen.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/MovePlanBar.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/PlayerActionMenu.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/PlayerDevelopment.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/PlayerInfoPanel.tsx": {
-      "complexity_high": {
-        "count": 1
+      "src/headless/pendingDecisions.ts\u0000requestedDecision": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/PregameInducements.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/SandboxOverlay.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/ScenarioCasePanel.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/SetupControls.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/TurnCatchUpCard.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/ballMovementLog.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/diceTrayData.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/hud/usePlayerInfo.ts": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/CompetitionBuilder.tsx": {
-      "complexity_moderate": {
-        "count": 1
+      "src/seeding/competitionFixtures.ts\u0000foldCompletedRecords": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/MainMenu.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/OnlineLobby.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/PlayerPage.tsx": {
-      "complexity_moderate": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/TeamBuilder.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/pages/TeamSelect.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/components/shared/AdvancementForm.tsx": {
-      "complexity_high": {
-        "count": 1
-      }
-    },
-    "src/ui/pages/GamePage.tsx": {
-      "complexity_high": {
-        "count": 1
+      "src/seeding/playerLifecycle.ts\u0000decorateSeedTeams": {
+        "complexity_moderate": {
+          "count": 1
+        }
       },
-      "crap_high": {
-        "count": 1
+      "src/seeding/validateSeeds.ts\u0000validateDevelopmentSeedData": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/seeding/validateSeeds.ts\u0000validateMembership": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/services/BlockResolutionService.ts\u0000selectBlockResult": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/simulation/ai/repositionActivations.ts\u0000deepSquares": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/simulation/candidates.ts\u0000declareCandidates": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/simulation/cli.ts\u0000parseTuneOptions": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/simulation/commands/replay.ts\u0000replay": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/simulation/commands/tune.ts\u0000runTune": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/simulation/lineups.ts\u0000lineupTemplates": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/simulation/puzzles.ts\u0000playPuzzle": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/simulation/runMatch.ts\u0000runMatch": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/simulation/stepCandidates.ts\u0000throwTeammateSteps": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/simulation/viewer.ts\u0000narrate": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/TeamBuilder/AdvancementModePanel.tsx\u0000AdvancementModePanel": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/BlockDiceDialog.tsx\u0000BlockDiceDialog": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/EndTurnButton.tsx\u0000EndTurnButton": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/GameHUD.tsx\u0000GameHUD": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/MatchResultsScreen.tsx\u0000MatchResultsScreen": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/PlayerInfoPanel.tsx\u0000PlayerCard": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/PregameInducements.tsx\u0000PregameInducements": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/hud/ballMovementLog.ts\u0000appendBallRoll": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/pages/OnlineLobby.tsx\u0000OnlineLobby": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/components/pages/TeamBuilder.tsx\u0000TeamBuilder": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/pages/OnlineCoinFlip.tsx\u0000OnlineToss": {
+        "complexity_critical": {
+          "count": 1
+        }
+      },
+      "src/ui/pages/TurnClock.tsx\u0000<arrow>": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/ui/pages/TurnClock.tsx\u0000RunningClock": {
+        "complexity_high": {
+          "count": 1
+        }
+      },
+      "src/ui/pages/TurnClock.tsx\u0000StoppedClock": {
+        "complexity_moderate": {
+          "count": 1
+        }
+      },
+      "src/ui/pages/TurnClock.tsx\u0000id": {
+        "complexity_high": {
+          "count": 1
+        }
       }
     },
-    "src/ui/pages/OnlineCoinFlip.tsx": {
-      "complexity_critical": {
-        "count": 1
+    "anchors": {
+      "scripts/coach/advanced-study/probes.ts\u0000main": {
+        "cyclomatic": 9,
+        "cognitive": 13,
+        "lines": 37
       },
-      "complexity_moderate": {
-        "count": 1
+      "scripts/coach/catalogue-study/schedule.ts\u0000studySchedule": {
+        "cyclomatic": 6,
+        "cognitive": 15,
+        "lines": 27
       },
-      "crap_critical": {
-        "count": 1
+      "scripts/coach/fit-evaluation.ts\u0000ranked": {
+        "cyclomatic": 8,
+        "cognitive": 16,
+        "lines": 19
+      },
+      "scripts/coach/policy-lab/fouls.ts\u0000main": {
+        "cyclomatic": 8,
+        "cognitive": 14,
+        "lines": 39
+      },
+      "scripts/coach/policy-study/run.ts\u0000choose": {
+        "cyclomatic": 15,
+        "cognitive": 16,
+        "lines": 25
+      },
+      "scripts/e2e-seeds.ts\u0000main": {
+        "cyclomatic": 10,
+        "cognitive": 14,
+        "lines": 44
+      },
+      "src/competition/computerTeamTemplates.ts\u0000buildTemplate": {
+        "cyclomatic": 10,
+        "cognitive": 13,
+        "lines": 43
+      },
+      "src/competition/computerTeams.ts\u0000advancementChoice": {
+        "cyclomatic": 12,
+        "cognitive": 13,
+        "lines": 27
+      },
+      "src/data/persistence/teamPersistence.ts\u0000dehydratePlayer": {
+        "cyclomatic": 14,
+        "cognitive": 13,
+        "lines": 21
+      },
+      "src/data/persistence/teamPersistence.ts\u0000dehydrateTeam": {
+        "cyclomatic": 22,
+        "cognitive": 21,
+        "lines": 48
+      },
+      "src/data/persistence/teamPersistence.ts\u0000hydratePlayer": {
+        "cyclomatic": 30,
+        "cognitive": 29,
+        "lines": 114
+      },
+      "src/data/persistence/teamPersistence.ts\u0000hydrateStoredTeam": {
+        "cyclomatic": 40,
+        "cognitive": 39,
+        "lines": 93
+      },
+      "src/data/persistence/teamPersistence.ts\u0000toStoredPlayer": {
+        "cyclomatic": 17,
+        "cognitive": 16,
+        "lines": 33
+      },
+      "src/gallery/fixtures.ts\u0000setupMatch": {
+        "cyclomatic": 18,
+        "cognitive": 13,
+        "lines": 47
+      },
+      "src/game/inducements/apothecary.ts\u0000applyApothecaryAnswer": {
+        "cyclomatic": 12,
+        "cognitive": 16,
+        "lines": 81
+      },
+      "src/game/inducements/matchInducements.ts\u0000applyPrayer": {
+        "cyclomatic": 15,
+        "cognitive": 13,
+        "lines": 75
+      },
+      "src/game/inducements/matchInducements.ts\u0000execute": {
+        "cyclomatic": 10,
+        "cognitive": 15,
+        "lines": 30
+      },
+      "src/game/managers/SetupManager.ts\u0000confirmSetup": {
+        "cyclomatic": 15,
+        "cognitive": 15,
+        "lines": 60
+      },
+      "src/game/managers/jumpAction.ts\u0000jumpPlayer": {
+        "cyclomatic": 15,
+        "cognitive": 15,
+        "lines": 80
+      },
+      "src/game/managers/moveAction.ts\u0000movePlayer": {
+        "cyclomatic": 27,
+        "cognitive": 50,
+        "lines": 171
+      },
+      "src/game/operations/BallAndChainOperation.ts\u0000execute": {
+        "cyclomatic": 19,
+        "cognitive": 15,
+        "lines": 109
+      },
+      "src/game/operations/FoulOperation.ts\u0000execute": {
+        "cyclomatic": 16,
+        "cognitive": 18,
+        "lines": 163
+      },
+      "src/game/operations/PassOperation.ts\u0000execute": {
+        "cyclomatic": 17,
+        "cognitive": 19,
+        "lines": 178
+      },
+      "src/game/operations/PassOperation.ts\u0000land": {
+        "cyclomatic": 10,
+        "cognitive": 15,
+        "lines": 82
+      },
+      "src/game/operations/ThrowTeammateOperation.ts\u0000crash": {
+        "cyclomatic": 12,
+        "cognitive": 13,
+        "lines": 61
+      },
+      "src/game/presentation/layered/finish.ts\u0000innerLines": {
+        "cyclomatic": 10,
+        "cognitive": 14,
+        "lines": 13
+      },
+      "src/game/progression/matchHistory.ts\u0000outcomeFor": {
+        "cyclomatic": 15,
+        "cognitive": 15,
+        "lines": 20
+      },
+      "src/game/rules/jump.ts\u0000jumpTargets": {
+        "cyclomatic": 10,
+        "cognitive": 16,
+        "lines": 31
+      },
+      "src/game/rules/playerLocation.ts\u0000findPlayerLocationViolations": {
+        "cyclomatic": 13,
+        "cognitive": 13,
+        "lines": 31
+      },
+      "src/game/rules/purchasePlanner.ts\u0000applyPurchase": {
+        "cyclomatic": 11,
+        "cognitive": 13,
+        "lines": 36
+      },
+      "src/game/rules/purchasePlanner.ts\u0000swapJourneymenForPlayer": {
+        "cyclomatic": 7,
+        "cognitive": 13,
+        "lines": 43
+      },
+      "src/game/rules/stalling.ts\u0000canScoreWithoutDice": {
+        "cyclomatic": 10,
+        "cognitive": 16,
+        "lines": 61
+      },
+      "src/headless/pendingDecisions.ts\u0000requestedDecision": {
+        "cyclomatic": 26,
+        "cognitive": 17,
+        "lines": 95
+      },
+      "src/seeding/competitionFixtures.ts\u0000foldCompletedRecords": {
+        "cyclomatic": 11,
+        "cognitive": 13,
+        "lines": 24
+      },
+      "src/seeding/playerLifecycle.ts\u0000decorateSeedTeams": {
+        "cyclomatic": 15,
+        "cognitive": 21,
+        "lines": 55
+      },
+      "src/seeding/validateSeeds.ts\u0000validateDevelopmentSeedData": {
+        "cyclomatic": 10,
+        "cognitive": 13,
+        "lines": 45
+      },
+      "src/seeding/validateSeeds.ts\u0000validateMembership": {
+        "cyclomatic": 10,
+        "cognitive": 13,
+        "lines": 36
+      },
+      "src/services/BlockResolutionService.ts\u0000selectBlockResult": {
+        "cyclomatic": 7,
+        "cognitive": 13,
+        "lines": 28
+      },
+      "src/simulation/ai/repositionActivations.ts\u0000deepSquares": {
+        "cyclomatic": 9,
+        "cognitive": 13,
+        "lines": 33
+      },
+      "src/simulation/candidates.ts\u0000declareCandidates": {
+        "cyclomatic": 10,
+        "cognitive": 13,
+        "lines": 31
+      },
+      "src/simulation/cli.ts\u0000parseTuneOptions": {
+        "cyclomatic": 14,
+        "cognitive": 13,
+        "lines": 62
+      },
+      "src/simulation/commands/replay.ts\u0000replay": {
+        "cyclomatic": 14,
+        "cognitive": 15,
+        "lines": 47
+      },
+      "src/simulation/commands/tune.ts\u0000runTune": {
+        "cyclomatic": 12,
+        "cognitive": 18,
+        "lines": 166
+      },
+      "src/simulation/lineups.ts\u0000lineupTemplates": {
+        "cyclomatic": 8,
+        "cognitive": 14,
+        "lines": 38
+      },
+      "src/simulation/puzzles.ts\u0000playPuzzle": {
+        "cyclomatic": 13,
+        "cognitive": 17,
+        "lines": 45
+      },
+      "src/simulation/runMatch.ts\u0000runMatch": {
+        "cyclomatic": 19,
+        "cognitive": 26,
+        "lines": 148
+      },
+      "src/simulation/stepCandidates.ts\u0000throwTeammateSteps": {
+        "cyclomatic": 9,
+        "cognitive": 17,
+        "lines": 28
+      },
+      "src/simulation/viewer.ts\u0000narrate": {
+        "cyclomatic": 13,
+        "cognitive": 15,
+        "lines": 29
+      },
+      "src/ui/components/TeamBuilder/AdvancementModePanel.tsx\u0000AdvancementModePanel": {
+        "cyclomatic": 15,
+        "cognitive": 14,
+        "lines": 177
+      },
+      "src/ui/components/hud/BlockDiceDialog.tsx\u0000BlockDiceDialog": {
+        "cyclomatic": 21,
+        "cognitive": 15,
+        "lines": 314
+      },
+      "src/ui/components/hud/EndTurnButton.tsx\u0000EndTurnButton": {
+        "cyclomatic": 16,
+        "cognitive": 13,
+        "lines": 117
+      },
+      "src/ui/components/hud/GameHUD.tsx\u0000GameHUD": {
+        "cyclomatic": 16,
+        "cognitive": 17,
+        "lines": 395
+      },
+      "src/ui/components/hud/MatchResultsScreen.tsx\u0000MatchResultsScreen": {
+        "cyclomatic": 20,
+        "cognitive": 16,
+        "lines": 532
+      },
+      "src/ui/components/hud/PlayerInfoPanel.tsx\u0000PlayerCard": {
+        "cyclomatic": 16,
+        "cognitive": 13,
+        "lines": 80
+      },
+      "src/ui/components/hud/PregameInducements.tsx\u0000PregameInducements": {
+        "cyclomatic": 15,
+        "cognitive": 13,
+        "lines": 35
+      },
+      "src/ui/components/hud/ballMovementLog.ts\u0000appendBallRoll": {
+        "cyclomatic": 9,
+        "cognitive": 14,
+        "lines": 28
+      },
+      "src/ui/components/pages/OnlineLobby.tsx\u0000OnlineLobby": {
+        "cyclomatic": 23,
+        "cognitive": 15,
+        "lines": 222
+      },
+      "src/ui/components/pages/TeamBuilder.tsx\u0000TeamBuilder": {
+        "cyclomatic": 23,
+        "cognitive": 21,
+        "lines": 499
+      },
+      "src/ui/pages/OnlineCoinFlip.tsx\u0000OnlineToss": {
+        "cyclomatic": 26,
+        "cognitive": 15,
+        "lines": 170
+      },
+      "src/ui/pages/TurnClock.tsx\u0000<arrow>": {
+        "cyclomatic": 15,
+        "cognitive": 16,
+        "lines": 41
+      },
+      "src/ui/pages/TurnClock.tsx\u0000RunningClock": {
+        "cyclomatic": 14,
+        "cognitive": 15,
+        "lines": 71
+      },
+      "src/ui/pages/TurnClock.tsx\u0000StoppedClock": {
+        "cyclomatic": 12,
+        "cognitive": 13,
+        "lines": 46
+      },
+      "src/ui/pages/TurnClock.tsx\u0000id": {
+        "cyclomatic": 15,
+        "cognitive": 13,
+        "lines": 26
       }
     },
-    "src/ui/pages/OnlinePlayPage.tsx": {
-      "complexity_critical": {
-        "count": 1
-      },
-      "crap_critical": {
-        "count": 1
-      }
-    },
-    "src/ui/pages/TurnClock.tsx": {
-      "complexity_high": {
-        "count": 4
-      },
-      "complexity_moderate": {
-        "count": 1
-      },
-      "crap_high": {
-        "count": 3
-      },
-      "crap_moderate": {
-        "count": 1
-      }
-    }
-  },
-  "runtime_coverage_findings": [],
-  "target_keys": [],
-  "file_lines_categories": true
+    "runtime_coverage_findings": [],
+    "target_keys": []
+  }
 }

@@ -80,8 +80,10 @@ that adds one. Vite transpilation does not replace this check. See
   from the original ESLint plugins (unicorn, sonarjs, eslint-plugin-n) in
   oxlint's JS plugin host, under the names `unicorn-js/`, `n-js/` and
   `sonarjs/`. The comment rule is in `lint/house-rules.mjs`.
-- **fallow** finds unused files, exports and dependencies, import cycles,
-  copied code and cognitive complexity over 12, configured in `.fallowrc.json`.
+- **fallow** finds unused files, exports and dependencies, import cycles
+  (`fallow architecture`), copied code and cognitive complexity over 12,
+  configured in `.fallowrc.json`. Rules that must fail the build are set to
+  `error` there, because fallow only warns on several of them by default.
 - **`pnpm lint:directives`** fails on file-wide or same-line `eslint-` and
   `oxlint-` directives, because an oxlint directive could switch the comment
   rule off.
@@ -97,7 +99,8 @@ oxlint enforces these limits on every function and file outside the tests:
 | `sonarjs/no-identical-functions` | no two functions with the same body |
 
 Tests, `e2e/`, `src/testing/` and `src/data/ruleScenarios/` are exempt from the
-size limits, from fallow's complexity check and from its copy check. Split a
+size limits and from fallow's complexity check. The copy check skips only
+`src/testing/` and `src/data/ruleScenarios/`. Split a
 test file that passes 800 lines by `describe` block, and put the setup the parts
 share in a helper module beside them.
 
@@ -113,8 +116,9 @@ complex function or remove a cycle, lint fails until you shrink the baseline:
 ```bash
 pnpm exec oxlint --prune-suppressions
 pnpm exec fallow dead-code --save-baseline lint/fallow-baselines/dead-code.json
-pnpm exec fallow dupes --save-baseline lint/fallow-baselines/dupes.json
+pnpm exec fallow duplication --save-baseline lint/fallow-baselines/dupes.json
 pnpm exec fallow health --complexity --save-baseline lint/fallow-baselines/health.json
 ```
 
-Commit the smaller files with the change. Do not add entries by hand.
+The dead-code baseline also holds the import cycles that `fallow architecture`
+reads. Commit the smaller files with the change. Do not add entries by hand.
