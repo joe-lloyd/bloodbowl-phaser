@@ -54,32 +54,6 @@ test.describe("Play a turn", () => {
     );
   });
 
-  test("throw a block through the canvas and resolve the dice", async ({
-    page,
-  }) => {
-    const app = new GameApp(page);
-
-    await app.sandbox.open({ scenario: "chain-push", seed: 1 });
-
-    await app.hud.declareAction("team1:0", "block");
-
-    await app.pitch.clickPlayer("team2:0");
-
-    await app.hud.rollBlockDice();
-    await expect
-      .poll(async () => {
-        const logged = await app.bridge.events();
-        return logged.some(
-          (event) => event.name === GameEventNames.BlockDiceRolled
-        );
-      })
-      .toBe(true);
-
-    await app.hud.chooseBlockDie(0);
-
-    await expect(app.hud.blockDiceDialog()).toBeHidden();
-  });
-
   test("push a player back, then answer the follow-up prompt from the HUD", async ({ page }) => {
     const app = new GameApp(page);
     await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });

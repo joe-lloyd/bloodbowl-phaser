@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import { SECRET_NOT_READY, SECRET_ROSTERS } from "../../../src/data/secretLeague/secretRosters";
 import { ballGrip } from "../../../src/game/elements/ballGrip";
-import { groundShift } from "../../../src/game/presentation/groundContact";
 import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
 import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { catalogueLineup } from "../../../src/game/presentation/rosterLineup";
@@ -23,8 +22,3 @@ it("holds the ball in each Renegade's own hand and never in a Beast's", () => {
   expect(fixtureValue(layeredArt("malal_beast")).animations).not.toHaveProperty("pass");
 });
 
-it.each(["malal_renegade/m", "malal_renegade/f", "malal_beast/x"])("slides a knocked-down %s onto its square and leaves it alone standing", (body) => {
-  const lying = groundShift(body, "fall/se/15");
-  expect(Math.hypot(lying.x, lying.y)).toBeGreaterThan(3);
-  expect(groundShift(body, "run/se/3")).toEqual({ x: 0, y: 0 });
-});

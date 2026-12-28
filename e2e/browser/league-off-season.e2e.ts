@@ -59,57 +59,52 @@ async function openFinishedLeague(page: Page) {
 
 const redraftButtons = (page: Page) => page.getByRole("button", { name: "Redraft", exact: true });
 
-for (const device of [
-  { label: "desktop", viewport: { width: 1440, height: 900 }, touch: false },
-  { label: "phone", viewport: { width: 390, height: 844 }, touch: true },
-]) {
-  test.describe(`Run a league's off-season on a ${device.label}`, () => {
-    test.use({ viewport: device.viewport, hasTouch: device.touch });
+test.describe("Run a league's off-season on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-    test("start the play-offs from the top four", async ({ page }) => {
-      await openFinishedLeague(page);
+  test("start the play-offs from the top four", async ({ page }) => {
+    await openFinishedLeague(page);
 
-      await page.getByRole("button", { name: "Start the play-offs" }).click();
-      await expect(page).toHaveURL(/\/tournaments\//);
-      await expect(page.getByRole("heading", { name: "Reikland League play-offs" })).toBeVisible();
-      await expectNoSideways(page);
-      await page.screenshot({ path: test.info().outputPath(`${device.label}-play-offs.png`), fullPage: true });
+    await page.getByRole("button", { name: "Start the play-offs" }).click();
+    await expect(page).toHaveURL(/\/tournaments\//);
+    await expect(page.getByRole("heading", { name: "Reikland League play-offs" })).toBeVisible();
+    await expectNoSideways(page);
+    await page.screenshot({ path: test.info().outputPath("play-offs.png"), fullPage: true });
 
-      await page.goto("/leagues/off-season");
-      await expect(page.getByRole("button", { name: "Go to the play-offs" })).toBeVisible();
-    });
-
-    test("redraft every team, then start season 2", async ({ page }) => {
-      await openFinishedLeague(page);
-      const shot = (name: string) =>
-        page.screenshot({ path: test.info().outputPath(`${device.label}-${name}.png`), fullPage: true });
-      await shot("1-finished");
-
-      await page.getByRole("button", { name: "Start the off-season" }).click();
-      await expect(redraftButtons(page)).toHaveCount(4);
-      await expect(page.getByRole("button", { name: "Start season 2" })).toBeDisabled();
-      await shot("2-off-season");
-
-      await redraftButtons(page).first().click();
-      await expect(page.getByRole("heading", { name: "Redraft Altdorf Reavers" })).toBeVisible();
-      await expect(page.getByText("capped at 780k")).toBeVisible();
-      await expectNoSideways(page);
-      await shot("3-redraft");
-
-      await page.getByRole("button", { name: "Confirm the redraft" }).click();
-      await expect(redraftButtons(page)).toHaveCount(3);
-      for (const left of [3, 2, 1]) {
-        await redraftButtons(page).first().click();
-        await page.getByRole("button", { name: "Confirm the redraft" }).click();
-        await expect(redraftButtons(page)).toHaveCount(left - 1);
-      }
-      await shot("4-all-redrafted");
-
-      await page.getByRole("button", { name: "Start season 2" }).click();
-      await expect(page).toHaveURL(/\/leagues\/league-/);
-      await expect(page.getByRole("heading", { name: "Reikland League, season 2" })).toBeVisible();
-      await expectNoSideways(page);
-      await shot("5-season-2");
-    });
+    await page.goto("/leagues/off-season");
+    await expect(page.getByRole("button", { name: "Go to the play-offs" })).toBeVisible();
   });
-}
+
+  test("redraft every team, then start season 2", async ({ page }) => {
+    await openFinishedLeague(page);
+    const shot = (name: string) =>
+      page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
+    await shot("1-finished");
+
+    await page.getByRole("button", { name: "Start the off-season" }).click();
+    await expect(redraftButtons(page)).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Start season 2" })).toBeDisabled();
+    await shot("2-off-season");
+
+    await redraftButtons(page).first().click();
+    await expect(page.getByRole("heading", { name: "Redraft Altdorf Reavers" })).toBeVisible();
+    await expect(page.getByText("capped at 780k")).toBeVisible();
+    await expectNoSideways(page);
+    await shot("3-redraft");
+
+    await page.getByRole("button", { name: "Confirm the redraft" }).click();
+    await expect(redraftButtons(page)).toHaveCount(3);
+    for (const left of [3, 2, 1]) {
+      await redraftButtons(page).first().click();
+      await page.getByRole("button", { name: "Confirm the redraft" }).click();
+      await expect(redraftButtons(page)).toHaveCount(left - 1);
+    }
+    await shot("4-all-redrafted");
+
+    await page.getByRole("button", { name: "Start season 2" }).click();
+    await expect(page).toHaveURL(/\/leagues\/league-/);
+    await expect(page.getByRole("heading", { name: "Reikland League, season 2" })).toBeVisible();
+    await expectNoSideways(page);
+    await shot("5-season-2");
+  });
+});

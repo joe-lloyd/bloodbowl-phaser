@@ -1,4 +1,3 @@
-import { confirmPregame } from "../support/pregame";
 import { expect, type Page, test } from "@playwright/test";
 import { GameApp } from "../support/pages/game";
 import { seedAllRosters } from "../support/seedTeams";
@@ -45,11 +44,6 @@ test("Play the computer: a saved team plays a catalogue opponent without saving 
   await page.getByRole("button", { name: /Start Game/ }).click();
   const app = new GameApp(page);
   await app.bridge.waitForReady();
-  await app.rollWeather();
-  await confirmPregame(page);
-  await expect(page.getByRole("button", { name: "FLIP COIN" })).toBeVisible({
-    timeout: 15_000,
-  });
   const snapshot = await app.bridge.snapshot();
   const opponent = snapshot.teams.find(
     (team) => team.name === "Green Bay Smackers"

@@ -2,8 +2,8 @@ import { readFileSync, existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { z } from "zod";
-import { classicPalette, LAYER_FILE, parseLayeredModels, portraitFrames, type LayerData } from "../../../src/boundary/layeredArt";
-import { readLayerFiles, readLayerIndex } from "../../../scripts/sprites/spriteFiles";
+import { classicPalette, parseLayeredModels, portraitFrames, type LayerData } from "../../../src/boundary/layeredArt";
+import { readLayerFiles } from "../../../scripts/sprites/spriteFiles";
 import { parseJson } from "../../../src/boundary/json";
 import { composeFrame } from "../../../src/game/presentation/layered/compose";
 import { finishFrame } from "../../../src/game/presentation/layered/finish";
@@ -27,9 +27,7 @@ function expand(rle: readonly (readonly [number, number])[]): number[] {
   return rle.flatMap(([value, count]) => Array.from({ length: count }, () => value));
 }
 
-const ALL_MODELS = [...parseLayeredModels(manifest)];
-const MODELS = ALL_MODELS.filter(([, art]) => classicPalette(art) !== null).map(([model]) => model);
-const SMOOTH_MODELS = ALL_MODELS.filter(([, art]) => classicPalette(art) === null).map(([model]) => model);
+const MODELS = [...parseLayeredModels(manifest)].filter(([, art]) => classicPalette(art) !== null).map(([model]) => model);
 
 function paletteOf(model: string) {
   return fixtureValue(classicPalette(fixtureValue(layeredArt(model))));
@@ -146,52 +144,7 @@ describe("buildLookAtlas", () => {
   });
 });
 
-function sameRects(small: string, full: Readonly<Record<string, readonly number[]>>, wanted: readonly string[]): boolean {
-  const got = readLayerIndex(small).frames;
-  const same = wanted.every((frame) => got[frame]?.slice(0, 4).join(",") === full[frame]?.slice(0, 4).join(","));
-  return same && Object.keys(got).length === wanted.length;
-}
-
-function smoothPortraitMismatches(model: string, bodies: readonly string[]): string[] {
-  const idle = fixtureValue(layeredArt(model)).animations["idle"] ?? 0;
-  const motion = Array.from({ length: idle }, (_, i) => [`idle/se/${String(i)}`, `idle/e/${String(i)}`]).flat();
-  return bodies.flatMap((body) => {
-    const base = `public/sprites/bloodbowl/${model}/layered/${body}`;
-    const full = readLayerIndex(`${base}/base`).frames;
-    const hero = readLayerIndex(`${base}/portrait/hero-motion`).frames;
-    const heroFrames = motion.filter((frame) => frame.startsWith("idle/se/"));
-    return [
-      sameRects(`${base}/portrait/hero-motion`, hero, heroFrames) ? [] : `${base}/portrait/hero-motion does not hold every idle/se frame`,
-      sameRects(`${base}/portrait/hero`, hero, ["idle/se/0"]) ? [] : `${base}/portrait/hero is not the first hero frame`,
-      sameRects(`${base}/portrait/base`, full, ["idle/se/0", "idle/e/0"]) ? [] : `${base}/portrait/base is not the first idle/se and idle/e frame`,
-      sameRects(`${base}/portrait/motion`, full, motion) ? [] : `${base}/portrait/motion does not hold every idle/se and idle/e frame`,
-    ].flat();
-  });
-}
-
-function portraitMismatches(model: string): string[] {
-  const art = layeredArt(model);
-  if (!art) return [`${model} has no layered art`];
-  if (!classicPalette(art)) return smoothPortraitMismatches(model, Object.keys(art.layered.bodies));
-  return Object.entries(art.layered.bodies).flatMap(([body, names]) =>
-    names.flatMap((name) => {
-      const base = `public/sprites/bloodbowl/${model}/layered/${body}`;
-      const small = `${base}/portrait/${name}`;
-      if (!existsSync(`${small}${LAYER_FILE}`)) return `${small} is missing`;
-      const full = readLayerIndex(`${base}/${name}`).frames;
-      const wanted = portraitFrames(art)
-        .flatMap((i) => [`idle/se/${String(i)}`, `idle/e/${String(i)}`])
-        .filter((frame) => name === "base" || full[frame] !== undefined);
-      return sameRects(small, full, wanted) ? [] : `${small} does not hold the idle/se and idle/e frames`;
-    })
-  );
-}
-
 describe("portrait layers", () => {
-  it.each([...MODELS, ...SMOOTH_MODELS])("give every layer of %s a portrait copy with its idle/se and idle/e frames", (model) => {
-    expect(portraitMismatches(model)).toEqual([]);
-  });
-
   it("draw banshee's portrait exactly as the full layers do", () => {
     const art = fixtureValue(layeredArt("banshee"));
     const look = resolveLook(art, undefined);

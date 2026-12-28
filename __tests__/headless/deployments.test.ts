@@ -12,7 +12,6 @@ import {
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";
 import { addPlayerToTeam, createTeam, RosterName } from "../../src/types/Team";
 import { createPlayer } from "../../src/types/Player";
-import { headlessCommandSchema } from "../../src/boundary/schemas/HeadlessCommand";
 import { stabilizeIds } from "../../src/headless/createHeadlessGame";
 import { TeamFactory } from "../../src/game/TeamFactory";
 
@@ -139,12 +138,6 @@ const flankRows = (format: MatchFormat) =>
       .sort((a, b) => a - b)
   );
 
-const command = (role: unknown) => ({
-  type: "apply-formation",
-  teamId: "team1",
-  formation: [{ playerId: "0", x: 6, y: 5, role }],
-});
-
 describe("deployments", () => {
   it("offers only legal formations, and always the general three, on every game type", () => {
     for (const gameType of GAME_TYPES)
@@ -193,13 +186,6 @@ describe("deployments", () => {
       sevens: ["Dwarf Lineman", "Dwarf Lineman", "Dwarf Lineman"],
       street: ["Dwarf Lineman", "Dwarf Lineman", "Dwarf Lineman"],
     });
-  });
-
-  it("refuses a formation square with a role it does not know", () => {
-    expect(headlessCommandSchema.safeParse(command("line")).success).toBe(true);
-    expect(headlessCommandSchema.safeParse(command("bogus")).success).toBe(
-      false
-    );
   });
 
   it("refuses a bad role through the headless command and keeps the setup", async () => {

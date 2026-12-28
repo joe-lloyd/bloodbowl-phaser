@@ -6,7 +6,6 @@ import { GameConfig } from "../config/GameConfig";
 import { type Team } from "../types/Team";
 import { canvasPixelsPerScreenPixel } from "../game/presentation/screenPixels";
 import { isDrawn, type SceneState } from "../game/presentation/drawnScenes";
-import { whenScreenSettled } from "../game/presentation/screenSettled";
 
 const TEST_BRIDGE_KEY = "__bbTestBridge" as const;
 const TEST_BRIDGE_VERSION = 1;
@@ -43,8 +42,6 @@ export interface BrowserTestBridge {
   dugoutToCanvas(teamId: string): { x: number; y: number }[];
 
   cameraMoving(): boolean;
-
-  boardSettled(): Promise<void>;
 
   cameraState(): {
     zoom: number;
@@ -174,7 +171,6 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
       }));
     },
-    boardSettled: () => whenScreenSettled(ctx.eventBus),
     cameraMoving: () =>
       drawnScenes().some((scene) => {
         if (scene.sys.isPaused()) return false;

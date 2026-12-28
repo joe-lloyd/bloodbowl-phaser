@@ -74,6 +74,15 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ env.ART_ON_SCREEN }}
+          sparse-checkout-cone-mode: false
+      # The compositor test rebuilds every player drawn in layers. They are 41 MB in all.
+      - name: Download the art drawn in layers
+        run: >
+          jq -r '.models | to_entries[] | select(.value.layered.palette | type == "object")
+          | "/public/sprites/bloodbowl/\(.key)/"' src/game/presentation/spriteManifest.json
+          | git sparse-checkout add --stdin
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -291,9 +300,9 @@ jobs:
       # exactly once across the matrix. Invoked directly rather than through
       # the package script so the shard flag cannot be swallowed by argument
       # forwarding. The weights are tests per shard: the Deathbowl round takes
-      # as long as ten others, so its shard starts with it and gets fewer.
+      # as long as six others, so its shard starts with it and gets fewer.
       - env:
-          PWTEST_SHARD_WEIGHTS: "16:8:23:31"
+          PWTEST_SHARD_WEIGHTS: "12:9:18:22"
         run: >
           pnpm exec playwright test --project=browser-gameplay
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}

@@ -14,6 +14,7 @@ import { RosterName } from "../../src/types/Team";
 import { finish, prepareDrive } from "../../src/ui/career/drives";
 import { heroLook } from "../../src/ui/career/hero";
 import { appearanceOf } from "../../src/game/names/playerIdentity";
+import { layeredArt } from "../../src/game/presentation/layered/layeredModels";
 import { artPositionOf, modelFor } from "../../src/game/presentation/playerArt";
 import { pitchLines } from "../../src/ui/career/pitchLines";
 import { chapter, me, people } from "../../src/ui/career/story";
@@ -194,7 +195,7 @@ it("gives each starting player a distinct portrait and matching match art withou
       const roster = fixtureValue(player.artRoster);
       const model = modelFor(roster, artPositionOf(player));
       expect(appearanceOf(player, roster)?.["body"]).toBe(body);
-      expect(readdirSync("public/sprites/bloodbowl/" + model + "/layered")).toContain(body);
+      expect(Object.keys(fixtureValue(layeredArt(model)).layered.bodies)).toContain(body);
       expect(player).toMatchObject({ stats: original.stats, skills: original.skills, positionName: original.positionName });
     }
   }

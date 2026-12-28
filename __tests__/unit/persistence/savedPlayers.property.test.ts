@@ -53,6 +53,9 @@ const condition = (player: Player) => ({
   spp: player.spp,
   level: player.level,
   value: playerValue(player),
+  keywords: player.keywords,
+  primary: player.primary,
+  secondary: player.secondary,
 });
 
 it("brings every player back as saved, whatever they learned and suffered", async () => {
