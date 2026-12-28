@@ -34,7 +34,8 @@ const season: fc.Arbitrary<Season> = fc.record({
 
 function suffer(player: Player, { grade, d6 }: Casualty): void {
   recordCasualty(player, grade);
-  if (grade === CasualtyGrade.LASTING_INJURY) sufferLastingInjury(player, lastingInjury(d6), new EventBus());
+  const lasting = lastingInjury(d6);
+  if (grade === CasualtyGrade.LASTING_INJURY && player.stats[lasting.stat] > 0) sufferLastingInjury(player, lasting, new EventBus());
 }
 
 function live(player: Player, { lessons, casualties, spp }: Season): void {

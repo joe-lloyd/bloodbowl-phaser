@@ -101,6 +101,17 @@ describe("dehydrate/hydrate round trip", () => {
     expect(saved.stats[stat] - player.baseStats[stat]).toBe(change);
   });
 
+  it.each([
+    { rosterName: RosterName.DWARF, positionName: "Dwarf Lineman", passing: 6 },
+    { rosterName: RosterName.NIGHT_GOBLIN, positionName: "Cave Squig", passing: 0 },
+  ])("stops two Broken Arms of a $positionName at $passing", ({ rosterName, positionName, passing }) => {
+    const stored = dehydrateTeam(rosterTeam("Twice broken", rosterName));
+    const player = fixtureValue(stored.players.find((candidate) => candidate.positionName === positionName));
+    player.injuries = [InjuryType.STAT_DECREASE_PA, InjuryType.STAT_DECREASE_PA];
+    const saved = readStoredTeam(structuredClone(stored)).team.players.find(({ id }) => id === player.id);
+    expect(saved?.stats.PA).toBe(passing);
+  });
+
   it("degrades an unknown position to a marked placeholder without losing progression", () => {
     const team = buildTeam(fixtureValue(getAvailableRosterNames()[0]));
     const player = team.players[0];
