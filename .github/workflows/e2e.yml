@@ -73,14 +73,16 @@ jobs:
   docs:
     name: documentation
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       # Without all the art, git downloads the files during the checkout, and the action does not
-      # try again when the connection drops there. The second step does.
+      # try again when the connection drops or hangs there. The second step does. A download takes
+      # 13 seconds as a rule and 80 at most.
       - &code
         id: code
         uses: actions/checkout@v4
         continue-on-error: true
+        timeout-minutes: 3
         with: &code-options
           sparse-checkout: ${{ env.WITHOUT_ART }}
           sparse-checkout-cone-mode: false
@@ -111,6 +113,7 @@ jobs:
         id: code
         uses: actions/checkout@v4
         continue-on-error: true
+        timeout-minutes: 3
         with: &code-with-art-options
           sparse-checkout: ${{ env.ART_ON_SCREEN }}
           sparse-checkout-cone-mode: false
@@ -181,6 +184,7 @@ jobs:
       - id: code
         uses: actions/checkout@v4
         continue-on-error: true
+        timeout-minutes: 3
         with: &code-with-part-of-the-art
           sparse-checkout: |
             /*
@@ -246,6 +250,7 @@ jobs:
       - id: code
         uses: actions/checkout@v4
         continue-on-error: true
+        timeout-minutes: 3
         with: &code-without-credentials
           persist-credentials: false
           sparse-checkout: ${{ env.WITHOUT_ART }}
@@ -430,6 +435,7 @@ jobs:
   report:
     name: merged report
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [browser]
     if: ${{ !cancelled() }}
     steps:
