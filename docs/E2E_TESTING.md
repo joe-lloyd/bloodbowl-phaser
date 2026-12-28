@@ -188,6 +188,18 @@ browser project, and runs the visual project separately. Chromium is cached on
 the pinned Playwright version. Blob reports from every shard merge into one
 HTML report.
 
+The player art is 4.5 GB, so the browser and visual jobs download every
+portrait but the full art of only the players the tests show. The list is
+`ART_ON_SCREEN` in the workflow. The preview server answers 404 for art that is
+not there and writes it down, and the step "Look for missing art" then fails
+with the file names. When your test shows a new player, add their folder to the
+list. The art itself is checked in the `player-art` jobs, which split it by the
+first letter of the player's name.
+
+The four browser shards run a different number of tests each, set in
+`PWTEST_SHARD_WEIGHTS`, because the Deathbowl round takes as long as ten other
+tests. If one shard falls behind, move tests to another one there.
+
 ---
 
 ## Adding a case
