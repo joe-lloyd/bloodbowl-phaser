@@ -1,0 +1,15 @@
+import { runFourSeatMatch } from "../../src/simulation/fourSeat";
+import { deathbowlComputerTeams } from "../../src/game/deathbowl/computerTeams";
+import { createCoachRng } from "../../src/simulation/rng";
+import { rostersFor } from "../../src/simulation/commands/fourSeat";
+import { coachOf } from "./coaches";
+const say = console.error.bind(console);
+console.log = console.info = console.debug = console.warn = () => undefined;
+const [seedText, leg, a, b] = process.argv.slice(2) as string[]; const seed = Number(seedText);
+const PAIRS = [[0, 2], [1, 3], [0, 1], [2, 3], [1, 2], [3, 0]], pair = PAIRS[seed % 6]!, isA = (s: number) => pair.includes(s) === (leg === "0");
+const teams = seed % 2 ? (() => { const rng = createCoachRng(seed ^ 0xca_7a); return deathbowlComputerTeams(4, [], () => rng.next()); })() : undefined;
+const spy = (s: number) => { const inner = coachOf(JSON.parse(isA(s) ? a! : b!)); return { ...inner, async choose(c: any) { const pick = await inner.choose(c); last = { label: c.point.candidates[pick.index]?.label, commands: c.point.candidates[pick.index]?.commands, note: pick.note, seat: s, turn: c.game.ctx.gameService.getState().turn, fouls: undefined, active: c.game.ctx.gameService.getState().activePlayer }; return pick; } }; };
+let last: any; const seen: any[] = [];
+const run = await runFourSeatMatch({ seed, rosters: teams ? (teams.map((t) => t.rosterName) as any) : rostersFor(seed), ...(teams && { teams }), coaches: [0, 1, 2, 3].map((s) => { const c = spy(s); return { ...c, async choose(x: any) { const before = last; const p = await c.choose(x); seen.push({ ...last, step: seen.length }); void before; return p; } }; }) as any });
+say(JSON.stringify(run.findings.map((f: any) => ({ kind: f.kind, key: f.key, message: f.message, step: f.step })), null, 1));
+const steps = new Set(run.findings.map((f: any) => f.step)); void steps; const declared = seen.filter((x, i) => { const n = seen[i + 1]; return n && n.seat === x.seat && x.commands?.[0]?.type === "declare-action" && n.commands?.[0]?.type === "declare-action" && JSON.stringify(n.turn) === JSON.stringify(x.turn) && !n.active; }); say(JSON.stringify(declared.slice(0, 6), null, 0));
