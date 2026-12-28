@@ -8,6 +8,17 @@ datatype MatchDice = MatchDice(initialSeed: int)
 
 datatype SavedMatch = SavedMatch(savedAt: int, rng: MatchDice, snapshot: Unknown)
 
+function isSameMatch(one: SavedMatch, two: SavedMatch): bool
+{
+  (one.rng.initialSeed == two.rng.initialSeed)
+}
+
+lemma isSameMatch_ensures(one: SavedMatch, two: SavedMatch)
+  ensures ((isSameMatch(one, two) == true) ==> (one.rng.initialSeed == two.rng.initialSeed))
+  ensures ((one.rng.initialSeed == two.rng.initialSeed) ==> (isSameMatch(one, two) == true))
+{
+}
+
 function newerSave(first: Option<SavedMatch>, second: Option<SavedMatch>): Option<SavedMatch>
 {
   match first {
@@ -52,7 +63,7 @@ function unlessSameMatch(save: Option<SavedMatch>, current: Option<SavedMatch>):
     case Some(i_save_val) =>
       match current {
         case Some(i_current_val) =>
-          if (i_save_val.rng.initialSeed == i_current_val.rng.initialSeed) then
+          if isSameMatch(i_save_val, i_current_val) then
             Option.None
           else
             Option.Some(i_save_val)

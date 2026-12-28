@@ -8,6 +8,13 @@ interface SavedMatch {
   readonly snapshot: unknown;
 }
 
+export function isSameMatch(one: SavedMatch, two: SavedMatch): boolean {
+  //@ verify
+  //@ ensures \result === true ==> one.rng.initialSeed === two.rng.initialSeed
+  //@ ensures one.rng.initialSeed === two.rng.initialSeed ==> \result === true
+  return one.rng.initialSeed === two.rng.initialSeed;
+}
+
 function newerSave<Save extends SavedMatch>(first: Save | null, second: Save | null): Save | null {
   //@ verify
   //@ ensures first === null && second === null ==> \result === null
@@ -36,7 +43,7 @@ function unlessSameMatch<Save extends SavedMatch>(save: Save | null, current: Sa
   //@ ensures \result !== null && current !== null ==> \result.rng.initialSeed !== current.rng.initialSeed
   //@ ensures save !== null && current !== null && save.rng.initialSeed !== current.rng.initialSeed ==> \result === save
   if (!save || !current) return null;
-  return save.rng.initialSeed === current.rng.initialSeed ? null : save;
+  return isSameMatch(save, current) ? null : save;
 }
 
 export function otherMatch<Save extends SavedMatch>(device: Save | null, account: Save | null, parked: Save | null): Save | null {

@@ -56,7 +56,9 @@ uses local storage. Signing in swaps to a cloud-backed team repository.
 stores the local resume point. A signed-in coach also has it in the account, at
 `users/{uid}/saved-matches/match`. When the device and the account hold two
 different matches, the older one moves to `users/{uid}/saved-matches/other` and
-the menu offers both. [`newestSave.ts`](../../src/game/persistence/newestSave.ts)
+the menu offers both. It also stays on the device until the account has it. The
+seeds of finished and discarded matches go to `users/{uid}/saved-matches/gone`,
+so an old copy on another device does not bring one back. [`newestSave.ts`](../../src/game/persistence/newestSave.ts)
 decides which is which, and is proven. The save format in
 [`serialization.ts`](../../src/headless/serialization.ts) carries teams, engine
 state, drive state and replay information. It is separate from the runtime

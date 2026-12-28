@@ -56,6 +56,7 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
 const CLOUD_PATH = "users/coach/saved-matches/match";
 const OLDER_PATH = "users/coach/saved-matches/local";
 const OTHER_PATH = "users/coach/saved-matches/other";
+const GONE_PATH = "users/coach/saved-matches/gone";
 
 const scrimmage = fixtureValue(
   SCENARIOS.find((scenario) => scenario.id === "basic-scrimmage")
@@ -66,7 +67,8 @@ const matchSave = (savedAt: number, seed = 5) =>
 
 const LEAGUE = 5;
 const FRIENDLY = 6;
-const leagueInAccount = () => ({ savedAt: 20, ...pack(matchSave(20, LEAGUE)) });
+const packedSave = (savedAt: number, seed: number) => ({ savedAt, ...pack(matchSave(savedAt, seed)) });
+const leagueInAccount = () => packedSave(20, LEAGUE);
 const packedCopy = z.looseObject({ packed: z.string(), sum: z.string() });
 const seededSave = z.object({ rng: z.object({ initialSeed: z.number() }) });
 const seedAt = (path: string) =>
@@ -184,10 +186,26 @@ describe("cloud match save", () => {
 const onDevice = (saves: Saves) => saves.getLocalMatchSaveRepository().read()?.rng.initialSeed;
 const offered = (saves: Saves) => [saves.readMatchSave()?.savedAt, saves.getOtherMatchDescription()?.savedAt];
 
+const matchesInAccount = () => [...cloud.saved.keys()].filter((path) => path !== GONE_PATH);
+
+async function signInAgain(saves: Saves): Promise<void> {
+  fixtureValue(firebaseAuth.listener)(null);
+  await signIn(saves);
+}
+
 async function friendlyHereLeagueInAccount(): Promise<Saves> {
   cloud.saved.set(CLOUD_PATH, leagueInAccount());
   const saves = await connected();
   saves.getLocalMatchSaveRepository().write(matchSave(10, FRIENDLY));
+  return saves;
+}
+
+async function signedInWithBoth(): Promise<Saves> {
+  const saves = await friendlyHereLeagueInAccount();
+  await signIn(saves);
+  await vi.waitFor(() => {
+    if (!cloud.saved.has(OTHER_PATH)) throw new Error("not stored yet");
+  });
   return saves;
 }
 
@@ -206,43 +224,39 @@ describe("two different saved matches", () => {
     vi.unstubAllEnvs();
   });
 
-  it("offers both, and stores this device's match in the account before it takes the newer one", async () => {
+  it("offers both, and keeps both in the account", async () => {
     const saves = await friendlyHereLeagueInAccount();
-    const held: unknown[] = [];
-    cloud.onWrite = (path) => {
-      held.push([path, onDevice(saves)]);
-    };
     await signIn(saves);
     expect(offered(saves)).toEqual([20, 10]);
+    expect(onDevice(saves)).toBe(LEAGUE);
     await vi.waitFor(() => {
-      expect(onDevice(saves)).toBe(LEAGUE);
+      expect([seedAt(CLOUD_PATH), seedAt(OTHER_PATH)]).toEqual([LEAGUE, FRIENDLY]);
     });
-    expect(held).toEqual([[OTHER_PATH, FRIENDLY]]);
-    expect([seedAt(CLOUD_PATH), seedAt(OTHER_PATH)]).toEqual([LEAGUE, FRIENDLY]);
   });
 
-  it("leaves this device's match alone when the account cannot store it", async () => {
+  it("still has both when the account refused one and the coach played on", async () => {
     const saves = await friendlyHereLeagueInAccount();
-    const failed = new Promise<void>((resolve) => {
+    const refused = new Promise<void>((resolve) => {
       cloud.onWrite = () => {
         resolve();
         throw new Error("offline");
       };
     });
     await signIn(saves);
-    await failed;
+    await refused;
+    saves.writeMatchSave(matchSave(30, LEAGUE));
+    expect(onDevice(saves)).toBe(LEAGUE);
+
+    cloud.onWrite = () => undefined;
+    await signInAgain(saves);
+    expect(offered(saves)).toEqual([30, 10]);
     await vi.waitFor(() => {
-      expect(offered(saves)).toEqual([20, 10]);
+      expect([seedAt(CLOUD_PATH), seedAt(OTHER_PATH)]).toEqual([LEAGUE, FRIENDLY]);
     });
-    expect(onDevice(saves)).toBe(FRIENDLY);
   });
 
   it("swaps them when the coach resumes the other one, on the next device too", async () => {
-    const saves = await friendlyHereLeagueInAccount();
-    await signIn(saves);
-    await vi.waitFor(() => {
-      expect(onDevice(saves)).toBe(LEAGUE);
-    });
+    const saves = await signedInWithBoth();
 
     saves.switchToOtherMatch();
 
@@ -255,31 +269,55 @@ describe("two different saved matches", () => {
   });
 
   it("forgets only the one the coach discards", async () => {
-    const saves = await friendlyHereLeagueInAccount();
-    await signIn(saves);
-    await vi.waitFor(() => {
-      expect(cloud.saved.has(OTHER_PATH)).toBe(true);
-    });
+    const saves = await signedInWithBoth();
     saves.discardOtherMatch();
     expect(offered(saves)).toEqual([20, undefined]);
-    expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
+    await vi.waitFor(() => {
+      expect(matchesInAccount()).toEqual([CLOUD_PATH]);
+    });
+  });
+
+  it("discards the match on the card, although another device has swapped the two", async () => {
+    const saves = await signedInWithBoth();
+    cloud.saved.set(CLOUD_PATH, packedSave(40, FRIENDLY));
+    cloud.saved.set(OTHER_PATH, leagueInAccount());
+
+    saves.discardOtherMatch();
+
+    await vi.waitFor(() => {
+      expect(matchesInAccount()).toEqual([OTHER_PATH]);
+    });
+    expect(seedAt(OTHER_PATH)).toBe(LEAGUE);
+    await signInAgain(saves);
+    expect(offered(saves)).toEqual([20, undefined]);
+  });
+
+  it.each([
+    { copy: "an old copy", savedAt: 10, back: undefined },
+    { copy: "a copy the coach played on with", savedAt: 60, back: 60 },
+  ])("brings back a discarded match only from $copy", async ({ savedAt, back }) => {
+    cloud.saved.set(CLOUD_PATH, packedSave(70, LEAGUE));
+    cloud.saved.set(GONE_PATH, { matches: { [FRIENDLY]: 50 } });
+    const saves = await connected();
+    saves.getLocalMatchSaveRepository().write(matchSave(savedAt, FRIENDLY));
+    await signIn(saves);
+    expect(saves.readMatchSave()?.savedAt).toBe(70);
+    expect(saves.getOtherMatchDescription()?.savedAt).toBe(back);
+    expect(onDevice(saves)).toBe(LEAGUE);
   });
 
   it("keeps the other one when the current one ends, and makes it current at the next sign-in", async () => {
-    const saves = await friendlyHereLeagueInAccount();
-    await signIn(saves);
-    await vi.waitFor(() => {
-      expect(onDevice(saves)).toBe(LEAGUE);
-    });
+    const saves = await signedInWithBoth();
     saves.clearMatchSave();
     expect(offered(saves)).toEqual([undefined, 10]);
-    expect([...cloud.saved.keys()]).toEqual([OTHER_PATH]);
+    await vi.waitFor(() => {
+      expect(matchesInAccount()).toEqual([OTHER_PATH]);
+    });
 
-    fixtureValue(firebaseAuth.listener)(null);
-    await signIn(saves);
+    await signInAgain(saves);
     expect(offered(saves)).toEqual([10, undefined]);
     await vi.waitFor(() => {
-      expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
+      expect(matchesInAccount()).toEqual([CLOUD_PATH]);
     });
     expect(onDevice(saves)).toBe(FRIENDLY);
   });
@@ -293,6 +331,6 @@ describe("two different saved matches", () => {
     await vi.waitFor(() => {
       expect(saves.getLocalMatchSaveRepository().read()?.savedAt).toBe(20);
     });
-    expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
+    expect(matchesInAccount()).toEqual([CLOUD_PATH]);
   });
 });

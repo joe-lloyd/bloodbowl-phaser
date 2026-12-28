@@ -1,53 +1,28 @@
-import { isPacked, pack, unpack } from "../boundary/packed";
-import { deleteDoc, doc, getDoc, setDoc } from "firebase/firestore";
-import { subscribeToAuth } from "./auth";
-import { getDb, getFirebaseAuth } from "./config";
-import { uploadThrottle } from "./uploadThrottle";
-import { currentMatch, otherMatch } from "../game/persistence/newestSave";
+import { browserStorage } from "../game/persistence/browserStorage";
 import {
   describeMatchSave,
   getLocalMatchSaveRepository,
+  LocalStorageMatchSaveRepository,
   type MatchSaveDescription,
   type MatchSaveRepository,
   setMatchSaveRepository,
 } from "../game/persistence/MatchSaveRepository";
-import { deserializeMatchSave, type MatchSave } from "../headless/serialization";
-
-const PACKED_COPY = "match";
-const COPIES = [PACKED_COPY, "local"] as const;
-const OTHER_MATCH = "other";
-
-function savedMatchDoc(uid: string, copy: (typeof COPIES)[number] | typeof OTHER_MATCH) {
-  return doc(getDb(), "users", uid, "saved-matches", copy);
-}
-
-function readCopy(stored: unknown): MatchSave | null {
-  try {
-    return deserializeMatchSave(isPacked(stored) ? unpack(stored) : stored);
-  } catch (error) {
-    console.warn("Ignoring unreadable cloud match save:", error);
-    return null;
-  }
-}
-
-interface AccountMatches {
-  save: MatchSave | null;
-  other: MatchSave | null;
-}
-
-async function fetchCloudMatches(uid: string): Promise<AccountMatches> {
-  const [other, ...copies] = await Promise.all(
-    ([OTHER_MATCH, ...COPIES] as const).map(async (copy) => {
-      const stored = await getDoc(savedMatchDoc(uid, copy));
-      return stored.exists() ? readCopy(stored.data()) : null;
-    })
-  );
-  const saves = copies.flatMap((copy) => copy ?? []);
-  return {
-    save: saves.sort((a, b) => b.savedAt - a.savedAt)[0] ?? null,
-    other: other ?? null,
-  };
-}
+import { currentMatch, otherMatch } from "../game/persistence/newestSave";
+import { OTHER_MATCH_SAVE_STORAGE_KEY } from "../game/persistence/saveKeys";
+import type { GoneMatches } from "../boundary/goneMatches";
+import type { MatchSave } from "../headless/serialization";
+import { subscribeToAuth } from "./auth";
+import { getFirebaseAuth } from "./config";
+import {
+  type AccountMatches,
+  forgetMatch,
+  goneWith,
+  readAccountMatches,
+  storeCurrentMatch,
+  storeOtherMatch,
+  unlessGone,
+} from "./savedMatchDocs";
+import { uploadThrottle } from "./uploadThrottle";
 
 const RECOVERABLE_PERMISSION_ERROR_CODES = new Set([
   "permission-denied",
@@ -75,7 +50,7 @@ async function fetchCloudMatchesResilient(
 ): Promise<AccountMatches | null> {
   await refreshIdToken();
   try {
-    return await fetchCloudMatches(uid);
+    return await readAccountMatches(uid);
   } catch (error) {
     if (!isRecoverablePermissionError(error)) throw error;
     console.warn(
@@ -84,7 +59,7 @@ async function fetchCloudMatchesResilient(
     );
     await refreshIdToken(true);
     try {
-      return await fetchCloudMatches(uid);
+      return await readAccountMatches(uid);
     } catch (retryError) {
       if (!isRecoverablePermissionError(retryError)) throw retryError;
       console.error(
@@ -96,43 +71,39 @@ async function fetchCloudMatchesResilient(
   }
 }
 
-async function writeCloudMatchSave(
-  uid: string,
-  save: MatchSave
-): Promise<void> {
-  await setDoc(savedMatchDoc(uid, PACKED_COPY), { savedAt: save.savedAt, ...pack(save) });
-}
-
-async function storeOtherMatch(uid: string, other: MatchSave | null): Promise<void> {
-  const place = savedMatchDoc(uid, OTHER_MATCH);
-  await (other ? setDoc(place, { savedAt: other.savedAt, ...pack(other) }) : deleteDoc(place));
-}
-
-async function clearCloudMatchSave(uid: string): Promise<void> {
-  await Promise.all(COPIES.map((copy) => deleteDoc(savedMatchDoc(uid, copy))));
-}
-
 const CLOUD_SAVE_INTERVAL_MS = 20_000;
+
+function offer(device: MatchSave | null, account: MatchSave | null, parked: MatchSave | null) {
+  return { current: currentMatch(device, account, parked), other: otherMatch(device, account, parked) };
+}
 
 class CloudMatchSaveRepository implements MatchSaveRepository {
   private readonly uid: string;
-  private cache: MatchSave | null;
-  private other: MatchSave | null;
   private readonly local: MatchSaveRepository;
+  private readonly waiting: MatchSaveRepository;
+  private cache: MatchSave | null = null;
+  private other: MatchSave | null = null;
+  private gone: GoneMatches = {};
   private readonly cloud = uploadThrottle<MatchSave>((save) => {
-    void writeCloudMatchSave(this.uid, save).catch((error: unknown) => {
+    void storeCurrentMatch(this.uid, save).catch((error: unknown) => {
       console.error("Failed to sync local match save to cloud:", error);
     });
   }, CLOUD_SAVE_INTERVAL_MS);
-  constructor(
-    uid: string,
-    matches: { current: MatchSave | null; other: MatchSave | null },
-    local: MatchSaveRepository
-  ) {
+  constructor(uid: string, local: MatchSaveRepository) {
     this.uid = uid;
-    this.cache = matches.current;
-    this.other = matches.other;
     this.local = local;
+    this.waiting = new LocalStorageMatchSaveRepository(browserStorage(), `${OTHER_MATCH_SAVE_STORAGE_KEY}_${uid}`);
+  }
+
+  settle(account: AccountMatches): void {
+    this.gone = account.gone;
+    const wanted = (save: MatchSave | null) => unlessGone(account.gone, save);
+    const { current, other } = offer(wanted(this.local.read()), wanted(account.current), wanted(account.other));
+    const offered = offer(current, other, wanted(this.waiting.read()));
+    this.cache = offered.current;
+    this.other = offered.other;
+    this.keepOnDevice();
+    void this.keepInAccount(account);
   }
 
   read(): MatchSave | null {
@@ -155,11 +126,9 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
 
   clear(): void {
     this.cloud.cancel();
-    this.cache = null;
     this.local.clear();
-    void clearCloudMatchSave(this.uid).catch((error: unknown) => {
-      console.error("Failed to clear cloud match save:", error);
-    });
+    this.forget(this.cache);
+    this.cache = null;
   }
 
   describe(): MatchSaveDescription | null {
@@ -172,48 +141,44 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
 
   switchToOther(): void {
     if (!this.other) return;
-    const current = { ...this.other, savedAt: Date.now() };
-    this.other = this.cache;
-    this.cache = current;
-    this.local.write(current);
+    const account = { current: this.cache, other: this.other };
     this.cloud.cancel();
-    void this.keepOther().then((kept) => {
-      if (kept && this.cache) this.cloud.push(this.cache);
-    });
+    this.cache = { ...this.other, savedAt: Date.now() };
+    this.other = account.current;
+    this.keepOnDevice();
+    void this.keepInAccount(account);
   }
 
   discardOther(): void {
+    this.waiting.clear();
+    this.forget(this.other);
     this.other = null;
-    void this.keepOther();
   }
 
-  async settle(localSave: MatchSave | null, account: AccountMatches): Promise<void> {
-    const current = this.cache;
-    if (!(await this.keepBoth(account)) || !current || this.cache !== current) return;
-    const stored = current === account.other ? current : account.save;
-    if (current.savedAt !== stored?.savedAt) this.write(current);
-    else if (current !== localSave) this.local.write(current);
+  private keepOnDevice(): void {
+    if (this.other) this.waiting.write(this.other);
+    else this.waiting.clear();
+    if (!this.cache) this.local.clear();
+    else if (this.local.read()?.savedAt !== this.cache.savedAt) this.local.write(this.cache);
   }
 
-  private async keepBoth({ other }: AccountMatches): Promise<boolean> {
+  private async keepInAccount(account: Pick<AccountMatches, "current" | "other">): Promise<void> {
+    const { other, cache } = this;
     try {
-      if (this.cache && this.cache === other) await writeCloudMatchSave(this.uid, this.cache);
-      if (this.other !== other) await storeOtherMatch(this.uid, this.other);
-      return true;
+      if (other !== account.other) await storeOtherMatch(this.uid, other);
+      if (this.other === other) this.waiting.clear();
+      if (cache && this.cache === cache && cache.savedAt !== account.current?.savedAt) this.cloud.push(cache);
     } catch (error) {
       console.error("Failed to keep both saved matches in the account:", error);
-      return false;
     }
   }
 
-  private async keepOther(): Promise<boolean> {
-    try {
-      await storeOtherMatch(this.uid, this.other);
-      return true;
-    } catch (error) {
-      console.error("Failed to keep the other saved match:", error);
-      return false;
-    }
+  private forget(save: MatchSave | null): void {
+    if (!save) return;
+    this.gone = goneWith(this.gone, save);
+    void forgetMatch(this.uid, save, this.gone).catch((error: unknown) => {
+      console.error("Failed to clear cloud match save:", error);
+    });
   }
 }
 
@@ -244,19 +209,16 @@ export function connectMatchSavePersistenceToAuth(): void {
 
     void (async () => {
       try {
-        const localSave = local.read();
         const account = await fetchCloudMatchesResilient(user.uid);
         if (revision !== authRevision) return;
         if (!account) {
           setMatchSaveRepository(local);
           return;
         }
-        const current = currentMatch(localSave, account.save, account.other);
-        const other = otherMatch(localSave, account.save, account.other);
-        const repository = new CloudMatchSaveRepository(user.uid, { current, other }, local);
+        const repository = new CloudMatchSaveRepository(user.uid, local);
+        repository.settle(account);
         active = repository;
         setMatchSaveRepository(repository);
-        await repository.settle(localSave, account);
       } catch (error) {
         console.error("Failed to load cloud match save:", error);
         if (revision === authRevision) setMatchSaveRepository(null);
