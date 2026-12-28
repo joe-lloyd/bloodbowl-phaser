@@ -1,24 +1,52 @@
-interface DatedSave {
+interface MatchDice {
+  readonly initialSeed: number;
+}
+
+interface SavedMatch {
   readonly savedAt: number;
+  readonly rng: MatchDice;
   readonly snapshot: unknown;
 }
 
-export function newerSave<Save extends DatedSave>(local: Save | null, cloud: Save | null): Save | null {
+function newerSave<Save extends SavedMatch>(first: Save | null, second: Save | null): Save | null {
   //@ verify
-  //@ ensures local === null && cloud === null ==> \result === null
-  //@ ensures local !== null && cloud === null ==> \result === local
-  //@ ensures local === null && cloud !== null ==> \result === cloud
-  //@ ensures local !== null && cloud !== null && local.savedAt >= cloud.savedAt ==> \result === local
-  //@ ensures local !== null && cloud !== null && local.savedAt < cloud.savedAt ==> \result === cloud
-  if (!local) return cloud;
-  if (!cloud) return local;
-  return local.savedAt >= cloud.savedAt ? local : cloud;
+  //@ ensures first === null && second === null ==> \result === null
+  //@ ensures first !== null && second === null ==> \result === first
+  //@ ensures first === null && second !== null ==> \result === second
+  //@ ensures first !== null && second !== null && first.savedAt >= second.savedAt ==> \result === first
+  //@ ensures first !== null && second !== null && first.savedAt < second.savedAt ==> \result === second
+  if (!first) return second;
+  if (!second) return first;
+  return first.savedAt >= second.savedAt ? first : second;
 }
 
-export function olderSave<Save extends DatedSave>(local: Save | null, cloud: Save | null): Save | null {
+export function currentMatch<Save extends SavedMatch>(device: Save | null, account: Save | null, parked: Save | null): Save | null {
   //@ verify
-  //@ ensures local === null || cloud === null ==> \result === null
-  //@ ensures local !== null && cloud !== null ==> (newerSave(local, cloud) === local && \result === cloud) || (newerSave(local, cloud) === cloud && \result === local)
-  if (!local || !cloud) return null;
-  return local.savedAt >= cloud.savedAt ? cloud : local;
+  //@ ensures \result === null ==> device === null && account === null && parked === null
+  //@ ensures \result !== null ==> \result === device || \result === account || \result === parked
+  //@ ensures \result !== null && device !== null ==> \result.savedAt >= device.savedAt
+  //@ ensures \result !== null && account !== null ==> \result.savedAt >= account.savedAt
+  //@ ensures \result !== null && parked !== null ==> \result.savedAt >= parked.savedAt
+  return newerSave(newerSave(device, account), parked);
+}
+
+function unlessSameMatch<Save extends SavedMatch>(save: Save | null, current: Save | null): Save | null {
+  //@ verify
+  //@ ensures \result !== null ==> \result === save
+  //@ ensures \result !== null && current !== null ==> \result.rng.initialSeed !== current.rng.initialSeed
+  //@ ensures save !== null && current !== null && save.rng.initialSeed !== current.rng.initialSeed ==> \result === save
+  if (!save || !current) return null;
+  return save.rng.initialSeed === current.rng.initialSeed ? null : save;
+}
+
+export function otherMatch<Save extends SavedMatch>(device: Save | null, account: Save | null, parked: Save | null): Save | null {
+  //@ verify
+  //@ ensures \result !== null ==> \result === device || \result === account || \result === parked
+  //@ ensures \result !== null ==> forall(current: SavedMatch, currentMatch(device, account, parked) === current ==> \result.rng.initialSeed !== current.rng.initialSeed)
+  //@ ensures device !== null ==> forall(current: SavedMatch, currentMatch(device, account, parked) === current && device.rng.initialSeed !== current.rng.initialSeed ==> \result !== null && \result.savedAt >= device.savedAt)
+  //@ ensures account !== null ==> forall(current: SavedMatch, currentMatch(device, account, parked) === current && account.rng.initialSeed !== current.rng.initialSeed ==> \result !== null && \result.savedAt >= account.savedAt)
+  //@ ensures parked !== null ==> forall(current: SavedMatch, currentMatch(device, account, parked) === current && parked.rng.initialSeed !== current.rng.initialSeed ==> \result !== null && \result.savedAt >= parked.savedAt)
+  const current = currentMatch(device, account, parked);
+  const rival = newerSave(unlessSameMatch(device, current), unlessSameMatch(account, current));
+  return newerSave(rival, unlessSameMatch(parked, current));
 }

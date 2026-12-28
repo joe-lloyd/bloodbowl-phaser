@@ -3,7 +3,8 @@ import type * as AuthModule from "firebase/auth";
 import type * as FirestoreModule from "firebase/firestore";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { firebaseDocument } from "../../../src/boundary/firebaseJson";
-import { pack } from "../../../src/boundary/packed";
+import { z } from "zod";
+import { pack, unpack } from "../../../src/boundary/packed";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import { SCENARIOS } from "../../../src/data/scenarios";
 import { saveAt } from "../../utils/matchResume";
@@ -16,6 +17,7 @@ const { firebaseAuth, firebaseAuthFake } = await vi.hoisted(
 const cloud = vi.hoisted(() => ({
   saved: new Map<string, unknown>(),
   writes: new Array<unknown>(),
+  onWrite: (_path: string): void => undefined,
 }));
 
 interface Reference {
@@ -36,6 +38,11 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
       data: () => cloud.saved.get(path),
     }),
   setDoc: ({ path }: Reference, data: Record<string, unknown>) => {
+    try {
+      cloud.onWrite(path);
+    } catch (error) {
+      return Promise.reject(new Error("refused", { cause: error }));
+    }
     cloud.writes.push(data["savedAt"]);
     cloud.saved.set(path, data);
     return Promise.resolve();
@@ -48,13 +55,22 @@ vi.mock("firebase/firestore", async (importOriginal) => ({
 
 const CLOUD_PATH = "users/coach/saved-matches/match";
 const OLDER_PATH = "users/coach/saved-matches/local";
+const OTHER_PATH = "users/coach/saved-matches/other";
 
 const scrimmage = fixtureValue(
   SCENARIOS.find((scenario) => scenario.id === "basic-scrimmage")
 );
 
-const matchSave = (savedAt: number) =>
-  saveAt(new HeadlessGame({ scenario: scrimmage, seed: 5 }), savedAt);
+const matchSave = (savedAt: number, seed = 5) =>
+  saveAt(new HeadlessGame({ scenario: scrimmage, seed }), savedAt);
+
+const LEAGUE = 5;
+const FRIENDLY = 6;
+const leagueInAccount = () => ({ savedAt: 20, ...pack(matchSave(20, LEAGUE)) });
+const packedCopy = z.looseObject({ packed: z.string(), sum: z.string() });
+const seededSave = z.object({ rng: z.object({ initialSeed: z.number() }) });
+const seedAt = (path: string) =>
+  seededSave.parse(unpack(packedCopy.parse(cloud.saved.get(path)))).rng.initialSeed;
 
 async function connected() {
   const saves = await import("../../../src/game/persistence/MatchSaveRepository");
@@ -91,6 +107,7 @@ describe("cloud match save", () => {
     vi.resetModules();
     cloud.saved.clear();
     cloud.writes.length = 0;
+    cloud.onWrite = () => undefined;
     localStorage.clear();
     sessionStorage.clear();
     stubFirebaseEnv();
@@ -161,5 +178,121 @@ describe("cloud match save", () => {
     await signIn(saves);
 
     expect(saves.getLocalMatchSaveRepository().read()?.savedAt).toBe(3);
+  });
+});
+
+const onDevice = (saves: Saves) => saves.getLocalMatchSaveRepository().read()?.rng.initialSeed;
+const offered = (saves: Saves) => [saves.readMatchSave()?.savedAt, saves.getOtherMatchDescription()?.savedAt];
+
+async function friendlyHereLeagueInAccount(): Promise<Saves> {
+  cloud.saved.set(CLOUD_PATH, leagueInAccount());
+  const saves = await connected();
+  saves.getLocalMatchSaveRepository().write(matchSave(10, FRIENDLY));
+  return saves;
+}
+
+describe("two different saved matches", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    cloud.saved.clear();
+    cloud.writes.length = 0;
+    cloud.onWrite = () => undefined;
+    localStorage.clear();
+    stubFirebaseEnv();
+  });
+
+  afterEach(() => {
+    firebaseAuth.listener?.(null);
+    vi.unstubAllEnvs();
+  });
+
+  it("offers both, and stores this device's match in the account before it takes the newer one", async () => {
+    const saves = await friendlyHereLeagueInAccount();
+    const held: unknown[] = [];
+    cloud.onWrite = (path) => {
+      held.push([path, onDevice(saves)]);
+    };
+    await signIn(saves);
+    expect(offered(saves)).toEqual([20, 10]);
+    await vi.waitFor(() => {
+      expect(onDevice(saves)).toBe(LEAGUE);
+    });
+    expect(held).toEqual([[OTHER_PATH, FRIENDLY]]);
+    expect([seedAt(CLOUD_PATH), seedAt(OTHER_PATH)]).toEqual([LEAGUE, FRIENDLY]);
+  });
+
+  it("leaves this device's match alone when the account cannot store it", async () => {
+    const saves = await friendlyHereLeagueInAccount();
+    const failed = new Promise<void>((resolve) => {
+      cloud.onWrite = () => {
+        resolve();
+        throw new Error("offline");
+      };
+    });
+    await signIn(saves);
+    await failed;
+    await vi.waitFor(() => {
+      expect(offered(saves)).toEqual([20, 10]);
+    });
+    expect(onDevice(saves)).toBe(FRIENDLY);
+  });
+
+  it("swaps them when the coach resumes the other one, on the next device too", async () => {
+    const saves = await friendlyHereLeagueInAccount();
+    await signIn(saves);
+    await vi.waitFor(() => {
+      expect(onDevice(saves)).toBe(LEAGUE);
+    });
+
+    saves.switchToOtherMatch();
+
+    expect(saves.readMatchSave()?.rng.initialSeed).toBe(FRIENDLY);
+    expect(saves.getOtherMatchDescription()?.savedAt).toBe(20);
+    expect(onDevice(saves)).toBe(FRIENDLY);
+    await vi.waitFor(() => {
+      expect([seedAt(CLOUD_PATH), seedAt(OTHER_PATH)]).toEqual([FRIENDLY, LEAGUE]);
+    });
+  });
+
+  it("forgets only the one the coach discards", async () => {
+    const saves = await friendlyHereLeagueInAccount();
+    await signIn(saves);
+    await vi.waitFor(() => {
+      expect(cloud.saved.has(OTHER_PATH)).toBe(true);
+    });
+    saves.discardOtherMatch();
+    expect(offered(saves)).toEqual([20, undefined]);
+    expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
+  });
+
+  it("keeps the other one when the current one ends, and makes it current at the next sign-in", async () => {
+    const saves = await friendlyHereLeagueInAccount();
+    await signIn(saves);
+    await vi.waitFor(() => {
+      expect(onDevice(saves)).toBe(LEAGUE);
+    });
+    saves.clearMatchSave();
+    expect(offered(saves)).toEqual([undefined, 10]);
+    expect([...cloud.saved.keys()]).toEqual([OTHER_PATH]);
+
+    fixtureValue(firebaseAuth.listener)(null);
+    await signIn(saves);
+    expect(offered(saves)).toEqual([10, undefined]);
+    await vi.waitFor(() => {
+      expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
+    });
+    expect(onDevice(saves)).toBe(FRIENDLY);
+  });
+
+  it("asks nothing about two copies of one match", async () => {
+    cloud.saved.set(CLOUD_PATH, leagueInAccount());
+    const saves = await connected();
+    saves.getLocalMatchSaveRepository().write(matchSave(10, LEAGUE));
+    await signIn(saves);
+    expect(offered(saves)).toEqual([20, undefined]);
+    await vi.waitFor(() => {
+      expect(saves.getLocalMatchSaveRepository().read()?.savedAt).toBe(20);
+    });
+    expect([...cloud.saved.keys()]).toEqual([CLOUD_PATH]);
   });
 });

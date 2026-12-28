@@ -1,21 +1,56 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { lockIsStale } from "../../src/competition/teamHold";
-import { newerSave, olderSave } from "../../src/game/persistence/newestSave";
+import { currentMatch, otherMatch } from "../../src/game/persistence/newestSave";
 
-const save = fc.option(fc.record({ savedAt: fc.nat({ max: 3 }), snapshot: fc.uuid() }));
+const save = fc.option(
+  fc.record({
+    savedAt: fc.nat({ max: 3 }),
+    rng: fc.record({ initialSeed: fc.nat({ max: 3 }) }),
+    snapshot: fc.uuid(),
+  })
+);
 
-it("hands back both match saves, the newer one first", async () => {
+const present = <Match>(matches: readonly (Match | null)[]) => matches.filter((match) => match !== null);
+
+it("offers the newest match and leaves another one out only for a newer one", async () => {
   await fc.assert(
-    fc.property(save, save, (local, cloud) => {
-      const newer = newerSave(local, cloud);
-      const older = olderSave(local, cloud);
-      const present = [local, cloud].filter((each) => each !== null);
-      expect([newer, older].filter((each) => each !== null)).toHaveLength(present.length);
-      expect(new Set([newer, older, null])).toEqual(new Set([local, cloud, null]));
-      for (const { savedAt } of present) expect(newer?.savedAt).toBeGreaterThanOrEqual(savedAt);
-    })
+    fc.property(save, save, save, (device, account, parked) => {
+      const current = currentMatch(device, account, parked);
+      const other = otherMatch(device, account, parked);
+      const offered = present([current, other]);
+      const left = present([device, account, parked]).filter(
+        (match) => offered.every(({ rng }) => rng.initialSeed !== match.rng.initialSeed)
+      );
+      const seeds = offered.map(({ rng }) => rng.initialSeed);
+      expect(new Set(seeds).size).toBe(seeds.length);
+      for (const match of left) for (const { savedAt } of offered) expect(savedAt).toBeGreaterThanOrEqual(match.savedAt);
+      expect([device, account, parked, null]).toContain(current);
+      expect([device, account, parked, null]).toContain(other);
+    }),
+    { numRuns: 1000 }
   );
+});
+
+const early = { savedAt: 1, rng: { initialSeed: 7 }, snapshot: "early" };
+const late = { savedAt: 9, rng: { initialSeed: 7 }, snapshot: "late" };
+const cup = { savedAt: 5, rng: { initialSeed: 8 }, snapshot: "cup" };
+const friendly = { savedAt: 3, rng: { initialSeed: 9 }, snapshot: "friendly" };
+
+it.each([
+  { when: "nothing is saved", device: null, account: null, parked: null, current: null, other: null },
+  { when: "only this device has one", device: cup, account: null, parked: null, current: cup, other: null },
+  { when: "the account has an older copy of it", device: late, account: early, parked: null, current: late, other: null },
+  { when: "the account has a newer copy of it", device: early, account: late, parked: null, current: late, other: null },
+  { when: "the account has another one", device: cup, account: friendly, parked: null, current: cup, other: friendly },
+  { when: "the account has a newer other one", device: friendly, account: cup, parked: null, current: cup, other: friendly },
+  { when: "one was kept from before", device: late, account: early, parked: cup, current: late, other: cup },
+  { when: "the kept one is all that is left", device: null, account: null, parked: cup, current: cup, other: null },
+  { when: "this device moved the kept one on", device: late, account: cup, parked: early, current: late, other: cup },
+  { when: "there are three", device: friendly, account: late, parked: cup, current: late, other: cup },
+])("picks the matches to offer when $when", ({ device, account, parked, current, other }) => {
+  expect(currentMatch(device, account, parked)).toBe(current);
+  expect(otherMatch(device, account, parked)).toBe(other);
 });
 
 const id = fc.constantFrom("a", "b", "c");

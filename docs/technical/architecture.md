@@ -53,7 +53,11 @@ stored data and hydrates live teams from roster definitions. Signed-out play
 uses local storage. Signing in swaps to a cloud-backed team repository.
 
 [`MatchSaveRepository.ts`](../../src/game/persistence/MatchSaveRepository.ts)
-stores the local resume point. The save format in
+stores the local resume point. A signed-in coach also has it in the account, at
+`users/{uid}/saved-matches/match`. When the device and the account hold two
+different matches, the older one moves to `users/{uid}/saved-matches/other` and
+the menu offers both. [`newestSave.ts`](../../src/game/persistence/newestSave.ts)
+decides which is which, and is proven. The save format in
 [`serialization.ts`](../../src/headless/serialization.ts) carries teams, engine
 state, drive state and replay information. It is separate from the runtime
 object graph. Competition persistence lives in

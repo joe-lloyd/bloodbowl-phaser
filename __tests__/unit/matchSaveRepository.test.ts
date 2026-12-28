@@ -8,7 +8,6 @@ import {
 } from "../../src/headless/serialization";
 import { SCENARIOS } from "../../src/data/scenarios";
 import {
-  chooseNewestMatchSave,
   DEATHBOWL_SAVE_STORAGE_KEY,
   LocalStorageMatchSaveRepository,
   MATCH_SAVE_FALLBACK_KEY,
@@ -181,22 +180,5 @@ describe("match save repository", () => {
     ]);
     expect(snapshot.result).toBeUndefined();
     expect(deserializeGameState(snapshot).result).toBeUndefined();
-  });
-
-  const device = matchSave(20);
-  const older = matchSave(10);
-  const sameTime = matchSave(20);
-
-  it.each([
-    { when: "neither has one", local: null, cloud: null, winner: null, conflict: null },
-    { when: "only this device has one", local: device, cloud: null, winner: device, conflict: null },
-    { when: "only the account has one", local: null, cloud: device, winner: device, conflict: null },
-    { when: "this device is newer", local: device, cloud: older, winner: device, conflict: older },
-    { when: "the account is newer", local: older, cloud: device, winner: device, conflict: older },
-    { when: "both are as old", local: device, cloud: sameTime, winner: device, conflict: sameTime },
-  ])("resumes the newer match and reports the other: $when", ({ local, cloud, winner, conflict }) => {
-    const chosen = chooseNewestMatchSave(local, cloud);
-    expect(chosen.winner).toBe(winner);
-    expect(chosen.conflict).toBe(conflict);
   });
 });
