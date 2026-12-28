@@ -58,7 +58,7 @@ export const BUDGETS = {
     options: 10,
     deadlineMs: 1500,
     cutAtHandOver: true,
-    deathbowl: { samples: 12, options: 8 },
+    deathbowl: { samples: 10, options: 8 },
   },
   legend: { samples: 16, options: 4, deadlineMs: 4000 },
 } as const satisfies Record<string, SearchBudget>;
