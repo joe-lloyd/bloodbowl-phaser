@@ -1,3 +1,4 @@
+import { POINTS } from "../../game/deathbowl/points";
 import {
   type Board,
   type FieldPlayer as Player,
@@ -132,7 +133,7 @@ export function pickupActivation(c: Context, player: Player): Activation[] {
       intent: { kind: "pickup", route },
       tier: tierFor(route.chance, w.pickupMin, "pickup"),
       value: Math.max(
-        gamble(c, route, w.pickup + pickupPace(c, player)),
+        gamble(c, route, w.pickup + pickupPace(c, player) + w.point * POINTS["pick-up"]),
         pickupScoreValue(c, player)
       ),
       rolls: route.rolls,

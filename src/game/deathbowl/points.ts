@@ -4,7 +4,7 @@ import type { Player } from "../../types/Player";
 import { InjuryResult } from "../controllers/InjuryController";
 import { playerById } from "../seating";
 
-const POINTS = {
+export const POINTS = {
   touchdown: 10,
   interception: 5,
   casualty: 5,
