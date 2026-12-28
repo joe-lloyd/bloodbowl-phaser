@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EventBus } from "../../services/EventBus";
 import {
   type Player,
+  type PlayerAdvancement,
   PlayerStatus,
   type PlayerStats,
 } from "../../types/Player";
@@ -13,6 +14,7 @@ import {
   applyAdvancement,
   canAdvance,
   characteristicChoices,
+  eligibleSkills,
   isSkillLegal,
   mustAdvance,
   rollSkill,
@@ -132,6 +134,26 @@ describe("2025 progression rules", () => {
     expect(rollSkill(SkillCategory.AGILITY, 1, 4)).toBe(SkillType.DODGE);
     expect(rollSkill(SkillCategory.AGILITY, 4, 2)).toBe(SkillType.LEAP);
     expect(rollSkill(SkillCategory.STRENGTH, 6, 2)).toBe(SkillType.MIGHTY_BLOW);
+    expect(rollSkill(SkillCategory.GENERAL, 3, 6)).toBe(SkillType.PRO);
+  });
+
+  it.each([[0, 1], [7, 1], [1, 0], [1, 7]])("refuses skill dice of %i and %i", (first, second) => {
+    expect(() => rollSkill(SkillCategory.GENERAL, first, second)).toThrow(/D6/);
+  });
+
+  it("offers the skills of a category that a player without a throw may take, and no trait", () => {
+    expect(new Set(eligibleSkills(player("p1"), [SkillCategory.STRENGTH]))).toEqual(new Set([
+      SkillType.ARM_BAR, SkillType.BRAWLER, SkillType.BREAK_TACKLE, SkillType.GRAB, SkillType.GUARD, SkillType.JUGGERNAUT,
+      SkillType.MIGHTY_BLOW, SkillType.MULTIPLE_BLOCK, SkillType.STAND_FIRM, SkillType.THICK_SKULL,
+    ]));
+  });
+
+  it.each([SkillType.GRAB, SkillType.HIT_AND_RUN, SkillType.MULTIPLE_BLOCK])("never pairs Frenzy with %s, in either order", (other) => {
+    const has = (skill: SkillType) => ({ ...player("p1"), skills: [getSkill(skill)] });
+    expect(isSkillLegal(has(SkillType.FRENZY), other)).toBe(false);
+    expect(isSkillLegal(has(other), SkillType.FRENZY)).toBe(false);
+    expect(isSkillLegal(has(SkillType.TACKLE), other)).toBe(true);
+    expect(isSkillLegal(has(SkillType.TACKLE), SkillType.FRENZY)).toBe(true);
   });
 
   it("applies Elite Primary value and prevents duplicate skill choices", () => {
@@ -144,6 +166,7 @@ describe("2025 progression rules", () => {
     expect(subject.spp).toBe(0);
     expect(subject.teamValue).toBe(30_000);
     expect(subject.level).toBe(1);
+    expect(subject.skills.map(({ type }) => type)).toEqual([SkillType.BLOCK]);
     subject.spp = 8;
     expect(() =>
       applyAdvancement(subject, {
@@ -151,6 +174,18 @@ describe("2025 progression rules", () => {
         skill: SkillType.BLOCK,
       })
     ).toThrow(/legal primary/);
+  });
+
+  it.each<{ choice: AdvancementChoice; record: Pick<PlayerAdvancement, "type" | "sppCost" | "valueIncrease" | "elite"> }>([
+    { choice: { kind: "random-primary", skill: SkillType.PRO }, record: { type: "primary-skill", sppCost: 4, valueIncrease: 20_000, elite: false } },
+    { choice: { kind: "chosen-primary", skill: SkillType.DODGE }, record: { type: "primary-skill", sppCost: 8, valueIncrease: 30_000, elite: true } },
+    { choice: { kind: "chosen-secondary", skill: SkillType.GRAB }, record: { type: "secondary-skill", sppCost: 12, valueIncrease: 40_000, elite: false } },
+    { choice: { kind: "characteristic-fallback", roll: 1, access: "primary", skill: SkillType.PRO }, record: { type: "primary-skill", sppCost: 16, valueIncrease: 20_000, elite: false } },
+  ])("records a second advancement of $choice.kind for $record.sppCost SPP", ({ choice, record }) => {
+    const subject = withAdvancements(1, 20);
+    applyAdvancement(subject, choice);
+    expect(subject.advancements?.[1]).toMatchObject({ id: "adv-2", name: subject.skills[0]?.type, ...record });
+    expect([subject.spp, subject.level]).toEqual([20 - record.sppCost, 2]);
   });
 
   it("filters characteristic choices by roll, maximum and twice-only cap", () => {
@@ -221,6 +256,23 @@ describe("2025 progression rules", () => {
     const before = structuredClone(subject);
     expect(() => applyAdvancement(subject, choice)).toThrow(refusal);
     expect(subject).toEqual(before);
+  });
+
+  it("holds a player to the two skills they rolled", () => {
+    const rolled = () => {
+      const subject = withAdvancements(0, 20);
+      const candidate = { firstD6: 1, secondD6: 1 };
+      subject.pendingAdvancementRoll = {
+        kind: "random-primary",
+        category: SkillCategory.GENERAL,
+        candidates: [{ skill: SkillType.PRO, ...candidate }, { skill: SkillType.KICK, ...candidate }],
+      };
+      return subject;
+    };
+    expect(applyAdvancement(rolled(), { kind: "random-primary", skill: SkillType.KICK }).spp).toBe(17);
+    for (const kind of ["random-primary", "chosen-primary"] as const)
+      expect(() => applyAdvancement(rolled(), { kind, skill: SkillType.TACKLE })).toThrow(/two rolled skills/);
+    expect(() => applyAdvancement(rolled(), { kind: "chosen-primary", skill: SkillType.PRO })).toThrow(/two rolled skills/);
   });
 
   it("holds a player to the Characteristic they rolled, or a skill for the same price", () => {
