@@ -6,6 +6,7 @@ import {
   serializeMatchSave,
 } from "../../headless/serialization";
 import { type StorageLike, browserStorage } from "./browserStorage";
+import { newerSave, olderSave } from "./newestSave";
 import { DEATHBOWL_SAVE_STORAGE_KEY, MATCH_SAVE_STORAGE_KEY } from "./saveKeys";
 import { type RosterName } from "../../types/Team";
 import { type Venue } from "../variants/pitchLayouts";
@@ -194,9 +195,5 @@ export function chooseNewestMatchSave(
   local: MatchSave | null,
   cloud: MatchSave | null
 ): { winner: MatchSave | null; conflict: MatchSave | null } {
-  if (!local) return { winner: cloud, conflict: null };
-  if (!cloud) return { winner: local, conflict: null };
-  return local.savedAt >= cloud.savedAt
-    ? { winner: local, conflict: cloud }
-    : { winner: cloud, conflict: local };
+  return { winner: newerSave(local, cloud), conflict: olderSave(local, cloud) };
 }

@@ -3,27 +3,8 @@ import type { Team } from "../types/Team";
 import { lockTeams } from "./create";
 import { findCompetitionById } from "./repository";
 import { clearActiveCompetition, releaseFinishedEntrant } from "./resultRecording";
+import { heldForNextSeason, lockIsStale } from "./teamHold";
 import type { CompetitionDoc } from "./types";
-
-function heldForNextSeason(team: Pick<Team, "id">, competition: CompetitionDoc): boolean {
-  if (competition.type !== "league" || !competition.offSeason || competition.nextSeasonId) return false;
-  const dropped = new Set(competition.offSeason.dropped);
-  return competition.entrants.some(
-    (entrant) => entrant.teamId === team.id && !dropped.has(entrant.id)
-  );
-}
-
-export function lockIsStale(
-  team: Pick<Team, "id">,
-  competition: CompetitionDoc | null
-): boolean {
-  if (!competition) return false;
-  if (heldForNextSeason(team, competition)) return false;
-  if (competition.status === "complete") return true;
-  return competition.entrants.every(
-    (entrant) => !(entrant.teamId === team.id && !entrant.withdrawn)
-  );
-}
 
 async function seasonCarriedInto(
   team: Pick<Team, "id">,

@@ -19,7 +19,7 @@ import {
   pickComputerTemplates,
 } from "../../src/competition/computerFill";
 import { getComputerTeamTemplates } from "../../src/competition/computerTeamTemplates";
-import { lockIsStale } from "../../src/competition/teamLocks";
+import { lockIsStale } from "../../src/competition/teamHold";
 import type {
   CompetitionEntrant,
   CompetitionFixture,

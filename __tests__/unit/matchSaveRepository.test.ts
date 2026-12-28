@@ -183,16 +183,20 @@ describe("match save repository", () => {
     expect(deserializeGameState(snapshot).result).toBeUndefined();
   });
 
-  it("selects the newest local/cloud save and retains the loser as conflict", () => {
-    const local = matchSave(20);
-    const cloud = matchSave(10);
-    expect(chooseNewestMatchSave(local, cloud)).toEqual({
-      winner: local,
-      conflict: cloud,
-    });
-    expect(chooseNewestMatchSave(null, cloud)).toEqual({
-      winner: cloud,
-      conflict: null,
-    });
+  const device = matchSave(20);
+  const older = matchSave(10);
+  const sameTime = { ...matchSave(20), computer: undefined };
+
+  it.each([
+    { when: "neither has one", local: null, cloud: null, winner: null, conflict: null },
+    { when: "only this device has one", local: device, cloud: null, winner: device, conflict: null },
+    { when: "only the account has one", local: null, cloud: device, winner: device, conflict: null },
+    { when: "this device is newer", local: device, cloud: older, winner: device, conflict: older },
+    { when: "the account is newer", local: older, cloud: device, winner: device, conflict: older },
+    { when: "both are as old", local: device, cloud: sameTime, winner: device, conflict: sameTime },
+  ])("resumes the newer match and reports the other: $when", ({ local, cloud, winner, conflict }) => {
+    const chosen = chooseNewestMatchSave(local, cloud);
+    expect(chosen.winner).toBe(winner);
+    expect(chosen.conflict).toBe(conflict);
   });
 });
