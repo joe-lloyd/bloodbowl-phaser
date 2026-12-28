@@ -11,10 +11,10 @@ const LIMITS = { MA: 9, ST: 8, AG: 1, PA: 1, AV: 11 };
 const career = fc.record({
   rosterName: fc.constantFrom(...getAvailableRosterNames()),
   position: fc.nat(),
-  lessons: fc.array(lesson, { maxLength: 6 }),
+  lessons: fc.oneof(fc.array(lesson, { maxLength: 6 }), lesson.map((taken) => Array.from({ length: 6 }, () => taken))),
 });
 
-it("accounts for every SPP and every gold piece, whatever a player learns", async () => {
+it("accounts for every SPP and gold piece and passes no limit, whatever a player learns", async () => {
   await fc.assert(
     fc.property(career, ({ rosterName, position, lessons }) => {
       const { players } = rosterTeam("Learners", rosterName);
@@ -27,6 +27,7 @@ it("accounts for every SPP and every gold piece, whatever a player learns", asyn
       expect(player.spp + learned.reduce((sum, { sppCost }) => sum + sppCost, 0)).toBe(200);
       expect(playerValue(player)).toBe(hiredFor + learned.reduce((sum, { valueIncrease }) => sum + valueIncrease, 0));
       expect(new Set(player.skills.map(({ type }) => type)).size).toBe(player.skills.length);
+      expect(Math.max(0, ...Object.values(fixtureValue(player.characteristicAdvances)))).toBeLessThanOrEqual(2);
       const { stats, baseStats } = player;
       expect({
         MA: Math.min(stats.MA, Math.max(LIMITS.MA, baseStats.MA)),
@@ -35,6 +36,7 @@ it("accounts for every SPP and every gold piece, whatever a player learns", asyn
         PA: Math.max(stats.PA, Math.min(LIMITS.PA, baseStats.PA)),
         AV: Math.min(stats.AV, Math.max(LIMITS.AV, baseStats.AV)),
       }).toEqual(stats);
-    })
+    }),
+    { numRuns: 500 }
   );
 });
