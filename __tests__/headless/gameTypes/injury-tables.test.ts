@@ -101,11 +101,14 @@ describe("SB-M13, GB-M14: the 2025 rulebook injury tables", () => {
     expect(player.injuries).toContain(InjuryType.STAT_DECREASE_PA);
   });
 
-  it("a reduction that cannot apply is a Miss Next Game only", async () => {
-    const { player } = await injure("street-bowl", [6, 6, 14, 3], (p) => {
-      p.stats.MA = 1;
+  it.each([
+    { hurt: "a Smashed Knee at MA 1", stat: "MA", value: 1, die: 3 },
+    { hurt: "a Broken Arm on a player who cannot pass", stat: "PA", value: 0, die: 4 },
+  ] as const)("$hurt is a Miss Next Game only", async ({ stat, value, die }) => {
+    const { player } = await injure("street-bowl", [6, 6, 14, die], (p) => {
+      p.stats[stat] = value;
     });
-    expect(player.stats.MA).toBe(1);
+    expect(player.stats[stat]).toBe(value);
     expect(player.injuries).toEqual([InjuryType.MISS_NEXT_GAME]);
   });
 
