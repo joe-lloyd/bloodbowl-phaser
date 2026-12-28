@@ -24,6 +24,8 @@ const PAGE_TESTS = [
   "__tests__/unit/competition/leagueSeasons.test.ts",
   "__tests__/unit/competition/onlineLeagueSeasons.test.ts",
   "__tests__/unit/competition/leaguePlayOffs.test.ts",
+  "__tests__/unit/competition/seasonChange.test.ts",
+  "__tests__/unit/competition/teamLocks.test.ts",
   "__tests__/unit/competitionLegacyRead.test.ts",
   "__tests__/unit/competitionPersistence.test.ts",
   "__tests__/unit/competitionResultRecording.test.ts",

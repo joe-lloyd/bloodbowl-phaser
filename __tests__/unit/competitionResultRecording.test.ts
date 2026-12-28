@@ -5,8 +5,12 @@ import {
   generateSingleElimination,
   computeStandings,
 } from "../../src/competition/logic";
-import { saveCompetition } from "../../src/competition/repository";
-import { recordCompetitionFixture } from "../../src/competition/resultRecording";
+import { getCompetition, saveCompetition } from "../../src/competition/repository";
+import {
+  keepRecordedResult,
+  recordCompetitionFixture,
+  withdrawFromCompetition,
+} from "../../src/competition/resultRecording";
 import {
   type LeagueDoc,
   type TournamentDoc,
@@ -17,9 +21,10 @@ import {
   setTeamRepository,
 } from "../../src/game/managers/TeamManager";
 import { type Team, type TeamAdvancementMode } from "../../src/types/Team";
-import { InjuryType } from "../../src/types/Player";
+import { InjuryType, type Player } from "../../src/types/Player";
 import { TeamBuilder } from "../utils/test-builders";
 import { localEntrants } from "../utils/leagueSeeds";
+import { smallLeague } from "../utils/smallCompetitions";
 
 function team(id: string): Team {
   return {
@@ -223,4 +228,90 @@ describe("competition result orchestration", () => {
       expect(fixtureValue(home?.players[0]).injuries).toEqual(kept);
     }
   );
+});
+
+const offer = (id: string) =>
+  ({ id, kind: "drafted-player-offer", playerId: id, roll: 1, addedSkillCount: 1, matchId: "m", createdAt: 1 }) as const;
+const mistakes = (id: string) => ({ id, kind: "expensive-mistakes", fixtureKey: id, createdAt: 1 }) as const;
+const journeyman = { id: "journeyman", kind: "journeyman-offer", playerId: "j", matchId: "m", createdAt: 1 } as const;
+
+function drafted(player: Player) {
+  return { id: `draft-${player.id}`, playerId: player.id, playerName: player.playerName, roll: 1, addedSkillCount: 1, removedAt: 1, player };
+}
+
+describe("the results screen saves a team after the competition did", () => {
+  it("keeps what the competition wrote and the match's own post-game steps", async () => {
+    const built = new TeamBuilder().withId("keeper").withPlayers(4).build();
+    const [first, second, third] = built.players.map((player) => fixtureValue(player));
+    const stored: Team = {
+      ...structuredClone(built),
+      players: built.players.slice(2),
+      wins: 4, draws: 3, losses: 2, touchdowns: 9, treasury: 170_000,
+      recordedFixtureIds: ["league:f1"],
+      pendingDevelopment: [mistakes("shared"), mistakes("new"), offer("scouted"), journeyman],
+      draftHistory: [drafted(fixtureValue(first)), drafted(fixtureValue(second))],
+    };
+    await saveTeams([stored]);
+    const match: Team = {
+      ...structuredClone(built),
+      players: built.players.slice(1),
+      activeCompetitionId: "league",
+      pendingDevelopment: [mistakes("shared")],
+      draftHistory: [drafted(fixtureValue(first))],
+    };
+
+    keepRecordedResult(match);
+
+    expect(match).toMatchObject({ wins: 4, draws: 3, losses: 2, touchdowns: 9, treasury: 170_000 });
+    expect(match.recordedFixtureIds).toEqual(["league:f1"]);
+    expect(match.pendingDevelopment?.map(({ id }) => id)).toEqual(["shared", "new", "scouted"]);
+    expect(match.draftHistory?.map(({ playerId }) => playerId)).toEqual([first?.id, second?.id]);
+    expect(match.players.map(({ id }) => id)).toEqual(built.players.slice(2).map(({ id }) => id));
+    expect(match.players.map(({ id }) => id)).toContain(third?.id);
+    expect(match).not.toHaveProperty("activeCompetitionId");
+  });
+
+  it("adds nothing when the competition wrote nothing new", async () => {
+    const stored = new TeamBuilder().withId("plain").withPlayers(1).build();
+    await saveTeams([{ ...stored, activeCompetitionId: "league" }]);
+    const match: Team = { ...structuredClone(stored), recordedFixtureIds: ["old"] };
+    keepRecordedResult(match);
+    expect(match.activeCompetitionId).toBe("league");
+    expect(match).not.toHaveProperty("recordedFixtureIds");
+    expect(match).not.toHaveProperty("pendingDevelopment");
+    expect(match).not.toHaveProperty("draftHistory");
+  });
+
+  it("leaves a team alone that is not in the library", () => {
+    const match = new TeamBuilder().withId("visitor").withPlayers(1).build();
+    const before = structuredClone(match);
+    keepRecordedResult(match);
+    expect(match).toEqual(before);
+  });
+});
+
+describe("a result nobody can record", () => {
+  it.each([
+    { what: "a result for an unknown game", act: (id: string) => recordCompetitionFixture({ context: { competitionType: "league", competitionId: id, fixtureId: "gone" }, homeScore: 1, awayScore: 0 }), error: "Fixture not found." },
+    { what: "a withdrawal of an unknown team", act: (id: string) => withdrawFromCompetition({ competitionType: "league", competitionId: id }, "gone"), error: "Entrant not found." },
+  ])("refuses $what and changes nothing", async ({ act, error }) => {
+    const league = smallLeague(["a", "b"], { win: 3, draw: 1, loss: 0 });
+    await saveCompetition(league);
+    await expect(act(league.id)).rejects.toThrow(error);
+    expect(await getCompetition("league", league.id)).toEqual(league);
+  });
+});
+
+it("writes down how a game was played", async () => {
+  const league = smallLeague(["a", "b", "c", "d"], { win: 3, draw: 1, loss: 0 });
+  await saveCompetition(league);
+  const { id } = fixtureValue(league.fixtures[1]);
+  const updated = await recordCompetitionFixture({
+    context: { competitionType: "league", competitionId: league.id, fixtureId: id, playedVia: "reported" },
+    homeScore: 1,
+    awayScore: 0,
+  });
+  expect(updated.fixtures.filter(({ result }) => result).map(({ id: played, result }) => [played, result?.playedVia])).toEqual([
+    [id, "reported"],
+  ]);
 });

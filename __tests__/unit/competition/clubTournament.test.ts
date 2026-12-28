@@ -7,6 +7,7 @@ import {
   closeWalkovers,
   keepRecordedResult,
   recordCompetitionFixture,
+  releaseFinishedEntrant,
 } from "../../../src/competition/resultRecording";
 import { releaseFinishedEntries } from "../../../src/competition/teamLocks";
 import { getComputerTeamTemplates } from "../../../src/competition/computerTeamTemplates";
@@ -16,6 +17,7 @@ import type { PlayerAdvancement } from "../../../src/types/Player";
 import { type Team, calculateTeamValue } from "../../../src/types/Team";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
 import { newHumanClub } from "../../utils/human-club";
+import { cup, smallLeague } from "../../utils/smallCompetitions";
 
 const SKILLS = ["Block", "Dauntless", "Fend", "Pro", "Tackle", "Wrestle"];
 
@@ -93,6 +95,18 @@ describe("a club's tournament against computer teams", () => {
 
     await closeWalkovers(finished);
     expect(offersOf(fixtureValue(getTeamById(club.id)))).toHaveLength(1);
+  });
+
+  it.each<{ after: string; finished: (id: string) => CompetitionDoc; scouted: number }>([
+    { after: "its own tournament", finished: (id) => ({ ...cup(["a", "b"]), id }), scouted: 1 },
+    { after: "play-offs", finished: (id) => ({ ...cup(["a", "b"]), id, playOffs: true }), scouted: 0 },
+    { after: "a league", finished: (id) => ({ ...smallLeague(["a", "b"], { win: 3, draw: 1, loss: 0 }), id }), scouted: 0 },
+    { after: "a tournament that no longer holds it", finished: () => cup(["a", "b"]), scouted: 0 },
+  ])("rolls for scouts $scouted times after $after", async ({ finished, scouted }) => {
+    const club = await starClub();
+    const tournament = await knockout(club);
+    await releaseFinishedEntrant(club.id, finished(tournament.id));
+    expect(scoutedCount(fixtureValue(getTeamById(club.id)))).toBe(scouted);
   });
 
   it.each([
