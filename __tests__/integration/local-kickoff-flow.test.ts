@@ -2,7 +2,7 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect, beforeEach } from "vitest";
 import { GameService } from "../../src/services/GameService.js";
 import { EventBus } from "../../src/services/EventBus.js";
-import { SceneOrchestrator } from "../../src/game/controllers/SceneOrchestrator.js";
+import { SceneOrchestrator } from "../../src/game/controllers/handlers/SceneOrchestrator.js";
 import { TeamBuilder } from "../utils/test-builders.js";
 import { GamePhase, SubPhase } from "../../src/types/GameState.js";
 import { GameEventNames } from "../../src/types/events.js";

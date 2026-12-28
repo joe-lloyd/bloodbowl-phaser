@@ -11,7 +11,7 @@ import {
   blockReplacementForDirectAction,
 } from "@/types/BlockReplacement";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { actionStepsFor, kickTeamMateSteps } from "./actionSteps";
 import { drawJumpAim, previewAim } from "./previews";
 import { afterMove, refreshPlayerVisualization } from "./routes";

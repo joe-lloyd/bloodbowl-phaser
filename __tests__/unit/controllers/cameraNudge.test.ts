@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { ScreenRect } from "../../../src/game/controllers/CameraController";
+import type { ScreenRect } from "../../../src/game/controllers/camera/CameraController";
 import { matchCamera, SCREEN } from "../../utils/cameraLens";
 
 const tray = (top: number): ScreenRect => ({ left: 0, top, right: SCREEN.width, bottom: SCREEN.height });

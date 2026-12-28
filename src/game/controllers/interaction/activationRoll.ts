@@ -1,5 +1,5 @@
 import type { ActionType } from "@/types/events";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 
 export async function settleActivationRoll(
   c: GameplayInteractionController,

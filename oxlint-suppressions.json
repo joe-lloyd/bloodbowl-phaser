@@ -1594,22 +1594,22 @@
       "count": 1
     }
   },
-  "src/game/controllers/GameplayInteractionController.ts": {
+  "src/game/controllers/handlers/SetupPhaseHandler.ts": {
     "no-implicit-coercion": {
       "count": 1
     }
   },
-  "src/game/controllers/PlayerPlacementController.ts": {
+  "src/game/controllers/interaction/GameplayInteractionController.ts": {
+    "no-implicit-coercion": {
+      "count": 1
+    }
+  },
+  "src/game/controllers/interaction/PlayerPlacementController.ts": {
     "typescript/unbound-method": {
       "count": 1
     },
     "unicorn-js/no-for-each": {
       "count": 4
-    }
-  },
-  "src/game/controllers/handlers/SetupPhaseHandler.ts": {
-    "no-implicit-coercion": {
-      "count": 1
     }
   },
   "src/game/controllers/interaction/squareClicks.ts": {
@@ -2528,6 +2528,14 @@
   "src/game/rules/awaitingDeclaration.ts": {
     "no-implicit-coercion": {
       "count": 3
+    }
+  },
+  "src/game/rules/ballMovementLog.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    },
+    "typescript/prefer-nullish-coalescing": {
+      "count": 1
     }
   },
   "src/game/rules/blockReplacements.ts": {
@@ -4374,14 +4382,6 @@
       "count": 1
     },
     "max-statements": {
-      "count": 1
-    }
-  },
-  "src/ui/components/hud/ballMovementLog.ts": {
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "typescript/prefer-nullish-coalescing": {
       "count": 1
     }
   },

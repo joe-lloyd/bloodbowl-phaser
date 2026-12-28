@@ -22,7 +22,7 @@ import {
 import type { PlanRollKind } from "../../rules/actionPlan";
 import { isSecuringBall } from "../../rules/secureBall";
 import { groundBall } from "../../rules/balls";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { climbRequest } from "./Confirmations";
 import { plannedActionFor } from "./plan";
 import { publishPlan } from "./planSummary";

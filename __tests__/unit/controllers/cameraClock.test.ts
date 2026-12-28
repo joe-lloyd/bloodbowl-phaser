@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { afterEach, expect, it, vi } from "vitest";
-import { CameraController } from "../../../src/game/controllers/CameraController";
-import { eachFrame, moveCameraWhilePaused, pauseWithKeysHeld } from "../../../src/game/controllers/cameraClock";
+import { CameraController } from "../../../src/game/controllers/camera/CameraController";
+import { eachFrame, moveCameraWhilePaused, pauseWithKeysHeld } from "../../../src/game/controllers/camera/cameraClock";
 import { setPitchSpeed } from "../../../src/game/presentation/pitchSpeed";
 import { Lens, nothing, SCREEN } from "../../utils/cameraLens";
 

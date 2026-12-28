@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { GameScene } from "./GameScene";
 import { GameEventNames } from "../types/events";
-import { TouchController } from "../game/controllers/TouchController";
+import { TouchController } from "../game/controllers/camera/TouchController";
 import { isOnPitch } from "../game/rules/pitchSquares";
 
 export function wirePointerInput(scene: GameScene): void {

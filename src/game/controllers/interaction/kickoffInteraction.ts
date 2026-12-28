@@ -10,7 +10,7 @@ import { GamePhase } from "@/types/GameState";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
 import type { KickoffEventStepState } from "../../kickoff/KickoffEventManager";
 import { KickoffEvent, isPickableKickoffPlayer } from "../../kickoff/kickoffEvents";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { isStandableSquare } from "../../rules/pitchSquares";
 
 function pickRefusal(step: KickoffEventStepState, player: Player): string {

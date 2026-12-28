@@ -1,26 +1,26 @@
 import { awaitingDeclaration } from "@/game/rules/awaitingDeclaration";
-import { scopeEventBus } from "../../services/scopedEventBus";
-import type { InteractionScene, InteractionPitch, InteractionMovement, InteractionMarker } from "./interaction/ports";
+import { scopeEventBus } from "../../../services/scopedEventBus";
+import type { InteractionScene, InteractionPitch, InteractionMovement, InteractionMarker } from "./ports";
 import type Phaser from "phaser";
-import { type IGameService } from "../../services/interfaces/IGameService";
-import { GameConfig } from "../../config/GameConfig";
-import { GamePhase } from "../../types/GameState";
-import { isWallSquare } from "../rules/pitchSquares";
-import { type IEventBus } from "../../services/EventBus";
+import { type IGameService } from "../../../services/interfaces/IGameService";
+import { GameConfig } from "../../../config/GameConfig";
+import { GamePhase } from "../../../types/GameState";
+import { isWallSquare } from "../../rules/pitchSquares";
+import { type IEventBus } from "../../../services/EventBus";
 import { type Player } from "@/types/Player";
 import { type ActionStep, type ActionType, GameEventNames, type UIEvents } from "@/types/events";
-import { HighlightManager } from "../managers/HighlightManager";
-import { DiceWatch } from "../presentation/diceWatch";
-import type { PassController } from "./PassController";
-import { getActiveOnlineMatch } from "../../network/OnlineMatch";
-import { type BlockReplacement } from "../../types/BlockReplacement";
-import type { RouteStep } from "../rules/jump";
-import type { DecisionRequest, WizardSpell } from "../../types/decisions";
-import { type TargetRollPreview } from "../rules/rollPreview";
-import { BiteAndSpellTargets } from "./interaction/BiteAndSpellTargets";
-import { Confirmations } from "./interaction/Confirmations";
-import { PushPicker } from "./interaction/PushPicker";
-import { takeOnlyTouchback } from "./interaction/onlyTouchback";
+import { HighlightManager } from "../../managers/HighlightManager";
+import { DiceWatch } from "../../presentation/diceWatch";
+import type { PassController } from "../PassController";
+import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
+import { type BlockReplacement } from "../../../types/BlockReplacement";
+import type { RouteStep } from "../../rules/jump";
+import type { DecisionRequest, WizardSpell } from "../../../types/decisions";
+import { type TargetRollPreview } from "../../rules/rollPreview";
+import { BiteAndSpellTargets } from "./BiteAndSpellTargets";
+import { Confirmations } from "./Confirmations";
+import { PushPicker } from "./PushPicker";
+import { takeOnlyTouchback } from "./onlyTouchback";
 import {
   askGates,
   cancelAction,
@@ -33,27 +33,27 @@ import {
   selectAction,
   selectPlayer,
   selectStep,
-} from "./interaction/actionModes";
+} from "./actionModes";
 import {
   handleKickoffClick,
   kickoffPlayerClick,
   playsKickoffActions,
   syncKickoffStep,
-} from "./interaction/kickoffInteraction";
-import { previewSquare } from "./interaction/previews";
-import { clearPlan, goPlan, pickFinish } from "./interaction/planRun";
-import type { FinishPick } from "../rules/actionPlan";
-import type { PlanFinish, PlannedDeclaration } from "./interaction/plan";
-import { PLANNED_MOVE } from "./interaction/plan";
-import { dragRouteTo, routeOwnerAt } from "./interaction/routes";
-import { playerClickTarget } from "./interaction/stepClicks";
-import { opponentsOf, playerAt, type Seating, seatTeams } from "../seating";
-import { activeLayout } from "../variants/activeMatch";
+} from "./kickoffInteraction";
+import { previewSquare } from "./previews";
+import { clearPlan, goPlan, pickFinish } from "./planRun";
+import type { FinishPick } from "../../rules/actionPlan";
+import type { PlanFinish, PlannedDeclaration } from "./plan";
+import { PLANNED_MOVE } from "./plan";
+import { dragRouteTo, routeOwnerAt } from "./routes";
+import { playerClickTarget } from "./stepClicks";
+import { opponentsOf, playerAt, type Seating, seatTeams } from "../../seating";
+import { activeLayout } from "../../variants/activeMatch";
 import {
   clickInPlay,
   clickTouchback,
   planJumpAt,
-} from "./interaction/squareClicks";
+} from "./squareClicks";
 
 interface Square {
   x: number;

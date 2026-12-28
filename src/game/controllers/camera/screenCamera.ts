@@ -1,8 +1,8 @@
-import { redrawPausedPitch } from "../presentation/renderOnChange";
+import { redrawPausedPitch } from "../../presentation/renderOnChange";
 import type Phaser from "phaser";
 import { eachFrame, moveCameraWhilePaused } from "./cameraClock";
 import type { CameraLens, CameraScene } from "./cameraPorts";
-import { canvasPixelsPerScreenPixel } from "../presentation/screenPixels";
+import { canvasPixelsPerScreenPixel } from "../../presentation/screenPixels";
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
 

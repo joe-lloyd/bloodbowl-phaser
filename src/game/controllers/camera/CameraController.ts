@@ -1,15 +1,15 @@
 import type { CameraScene, CameraLens, CameraPitch, CameraBus, HeldKey } from "./cameraPorts";
 import Phaser from "phaser";
-import { GameEventNames } from "../../types/events";
-import { prefersReducedMotion as reducedMotion } from "../presentation/motion";
-import { MATCH_STYLE } from "../presentation/matchStyle";
-import { ISO } from "../elements/GridUtils";
-import { activeLayout } from "../variants/activeMatch";
-import { GameConfig } from "../../config/GameConfig";
-import { isTyping } from "../presentation/keyboardFocus";
-import { PHONE_QUERY, matchesMedia } from "../presentation/phoneLayout";
+import { GameEventNames } from "../../../types/events";
+import { prefersReducedMotion as reducedMotion } from "../../presentation/motion";
+import { MATCH_STYLE } from "../../presentation/matchStyle";
+import { ISO } from "../../elements/GridUtils";
+import { activeLayout } from "../../variants/activeMatch";
+import { GameConfig } from "../../../config/GameConfig";
+import { isTyping } from "../../presentation/keyboardFocus";
+import { PHONE_QUERY, matchesMedia } from "../../presentation/phoneLayout";
 import { phoneArea, phoneZoom } from "./phoneCamera";
-import { bestBy } from "../core/order";
+import { bestBy } from "../../core/order";
 
 interface Point {
   x: number;

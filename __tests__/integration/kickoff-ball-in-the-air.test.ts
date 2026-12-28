@@ -2,7 +2,7 @@ import { placeBall } from "@/game/rules/balls";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, expect, it } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
-import { GameplayInteractionController } from "../../src/game/controllers/GameplayInteractionController";
+import { GameplayInteractionController } from "../../src/game/controllers/interaction/GameplayInteractionController";
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
 import { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { weatherEffects } from "../../src/game/rules/weather";

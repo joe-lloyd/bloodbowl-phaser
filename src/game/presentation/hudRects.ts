@@ -1,4 +1,4 @@
-import type { ScreenRect } from "../controllers/CameraController";
+import type { ScreenRect } from "../controllers/camera/CameraController";
 
 export const HUD_PANELS_ATTRIBUTE = "data-hud-panels";
 export const HUD_RESERVED = "reserved";

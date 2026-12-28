@@ -15,7 +15,7 @@ import {
   isThrowableMate,
   isThrowTeammateInRange,
 } from "../../rules/throwTeammate";
-import type { GameplayInteractionController } from "../GameplayInteractionController";
+import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { SPECIAL_ACTION_MODES } from "./actionSteps";
 import { playerById } from "../../seating";
 import { type FinishKind, finishKindAt, hailMaryThrow, plannedActor } from "./plan";

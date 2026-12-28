@@ -6,7 +6,7 @@ import type { SubPhase } from "../../../types/GameState";
 import { GameEventNames } from "../../../types/events";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { seatOf } from "../../seating";
-import { sceneSeating } from "../sceneSeating";
+import { sceneSeating } from "./sceneSeating";
 
 type PlacementScene = Pick<GameScene, "teams" | "disableSetupInteraction" | "highlightSetupZone" | "enablePlacement">;
 

@@ -1,21 +1,21 @@
 import Phaser from "phaser";
-import { type Team } from "../../types/Team";
-import { type Player, PlayerStatus } from "../../types/Player";
-import type { SetupValidator } from "../validators/SetupValidator";
+import { type Team } from "../../../types/Team";
+import { type Player, PlayerStatus } from "../../../types/Player";
+import type { SetupValidator } from "../../validators/SetupValidator";
 import {
   type FormationPosition,
   type SetupPlayerLimits,
-} from "../../types/SetupTypes";
-import type { Pitch } from "../elements/Pitch";
-import type { Frame } from "../rules/frames";
+} from "../../../types/SetupTypes";
+import type { Pitch } from "../../elements/Pitch";
+import type { Frame } from "../../rules/frames";
 import {
   playerHitArea,
   replaceHitArea,
   setHitArea,
   squareHitArea,
   squareHitAreaContains,
-} from "../elements/InteractiveHitArea";
-import { GameEventNames } from "../../types/events";
+} from "../../elements/InteractiveHitArea";
+import { GameEventNames } from "../../../types/events";
 
 const UNAVAILABLE_STATUSES = new Set<PlayerStatus>([PlayerStatus.KO, PlayerStatus.INJURED, PlayerStatus.DEAD, PlayerStatus.REMOVED]);
 

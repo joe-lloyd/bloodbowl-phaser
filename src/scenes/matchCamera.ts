@@ -1,6 +1,6 @@
 import type { GameScene } from "./GameScene";
-import type { CameraController } from "../game/controllers/CameraController";
-import type { CameraPitch } from "../game/controllers/cameraPorts";
+import type { CameraController } from "../game/controllers/camera/CameraController";
+import type { CameraPitch } from "../game/controllers/camera/cameraPorts";
 import { GamePhase } from "../types/GameState";
 import { isTurnRunning } from "../game/kickoff/kickoffTurn";
 import { GameEventNames, type GameEvents } from "../types/events";
@@ -11,7 +11,7 @@ import { PHONE_QUERY, matchesMedia } from "../game/presentation/phoneLayout";
 import { squaresOf, withPushSquare, type BlockPair } from "./actionOnScreen";
 import { isInsideLayout } from "../game/variants/pitchLayouts";
 import { seatOf } from "../game/seating";
-import { sceneSeating } from "../game/controllers/sceneSeating";
+import { sceneSeating } from "../game/controllers/handlers/sceneSeating";
 import { blockOf } from "../game/rules/frames";
 import { shortThrowAims } from "../game/rules/throwTeammate";
 

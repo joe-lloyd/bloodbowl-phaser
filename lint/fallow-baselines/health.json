@@ -301,7 +301,7 @@
           "count": 1
         }
       },
-      "src/ui/components/hud/ballMovementLog.ts\u0000appendBallRoll": {
+      "src/game/rules/ballMovementLog.ts\u0000appendBallRoll": {
         "complexity_moderate": {
           "count": 1
         }
@@ -618,7 +618,7 @@
         "cognitive": 13,
         "lines": 35
       },
-      "src/ui/components/hud/ballMovementLog.ts\u0000appendBallRoll": {
+      "src/game/rules/ballMovementLog.ts\u0000appendBallRoll": {
         "cyclomatic": 9,
         "cognitive": 14,
         "lines": 28

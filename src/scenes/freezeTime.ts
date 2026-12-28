@@ -1,4 +1,4 @@
-import { pauseWithKeysHeld } from "../game/controllers/cameraClock";
+import { pauseWithKeysHeld } from "../game/controllers/camera/cameraClock";
 import { redrawPausedPitch } from "../game/presentation/renderOnChange";
 import Phaser from "phaser";
 import { type AllEvents, GameEventNames } from "../types/events";
