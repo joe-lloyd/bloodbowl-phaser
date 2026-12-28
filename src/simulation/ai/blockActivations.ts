@@ -21,6 +21,7 @@ import {
   casualtyChance,
   d6,
   fallCasualtyChance,
+  knockdownPoints,
   teamRerollWorks,
 } from "./chance";
 import { brawlerBlockOdds } from "./proReroll";
@@ -75,7 +76,9 @@ export const targetValue = (
   c: Context,
   attacker: Player,
   target: Player
-): number => downValue(c, target, casualtyChance(attacker, target));
+): number =>
+  downValue(c, target, casualtyChance(attacker, target)) +
+  (c.w.point > 0 ? c.w.point * knockdownPoints(attacker, target) : 0);
 
 export const hitValue = (c: Context, odds: BlockOdds, down: number): number =>
   odds.knockdown * down + odds.strip * c.w.ballLoss;

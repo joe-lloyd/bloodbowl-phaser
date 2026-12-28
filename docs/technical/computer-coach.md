@@ -1091,9 +1091,47 @@ each game type, net of dice luck:
 | Beach Bowl | +6.57 [+3.61, +9.57] |
 | Gutter Bowl | +6.04 [+2.93, +9.25] |
 
-It thinks for 0.93 times as long per game on one thread. Deathbowl keeps 4 plays on
-24 samples and its own weights, because none of this was measured with four
-teams.
+It thinks for 0.93 times as long per game on one thread. Deathbowl was fitted
+the same way the next day, on its own matches.
+
+### Playing Deathbowl for points
+
+A Deathbowl seat earns about 19 points a match, and only 2 to 4 of them come
+from touchdowns. The rest is casualties, stuns, knock-outs and pick-ups. Until
+28 December every plan was priced as in Sevens, where a touchdown is nearly all
+that counts.
+
+The plans now price the points themselves. `point` is what one point is worth,
+0 outside Deathbowl. A block or a blitz earns the points its injury roll can
+bring (`knockdownPoints`), a foul those of its own roll, and a pick-up its one.
+Passes and hand-offs were priced too and it earned nothing, −0.42 ± 0.87 points
+a match, so they are not. `GAME_TYPE_WEIGHTS.deathbowl` holds the prices. They
+come from 2,800 planner matches in which two seats played every price moved one
+way at random and two seats the other way. The points told which way to go: hurt
+more, chase the ball and screen less. A second round of 1,900 matches found
+nothing more.
+
+Hard's end-of-turn score is fitted inside a position, as above: 145 matches,
+1,220 positions, 49,380 boards, each played on by the planner for two more
+rounds. The label is our points minus the average rival's, because each rival
+passed is worth the same place. The old score looked at the leader only. Its
+order of the plays agrees with what followed at 0.74, where the old one had 0.68.
+The plays of one position differ by 0.6 points and one sample's dice by 1.4, so
+both the number of plays and the number of samples count. With the measured
+spread, 8 plays on 12 samples came out ahead of 4 on 24 for the same playouts.
+The game takes 10 samples, because 12 made the wait a quarter longer.
+
+Against main at 1eb83d068, two seats each, every seed played twice with the seats
+swapped, 95% intervals:
+
+| Level | Matches | Points a match | More points | Better place | Share of wins |
+| --- | --- | --- | --- | --- | --- |
+| Standard | 240 | 24.7 against 18.8 | +5.9 ± 1.1 | 0.70 ± 0.13 | 71% |
+| Hard | 72 | 28.0 against 24.0 | +4.0 ± 2.1 | 0.36 ± 0.23 | 58% |
+
+On three worker threads with the 1.5 second limit, a choice at Hard takes 0.34 s
+against 0.31 s, and a turn 5.7 s against 4.6 s, because it makes about 14% more
+choices in a turn.
 
 ### Sharing the search over workers
 
@@ -1164,7 +1202,8 @@ they rank positions better, then bench Hard against a frozen copy of main.
 
 ### The position score on the plus
 
-Deathbowl uses the two-team weights, with the points gap to the leader at
+This is the score at the start of a turn, which Legend still uses in Deathbowl.
+Hard's own is above. Deathbowl uses the two-team weights, with the points gap to the leader at
 0.1 and centre control at 0.03, both set by hand. A fit from four-seat
 self-play predicts better and plays no better, so it did not ship.
 

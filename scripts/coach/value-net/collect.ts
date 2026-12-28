@@ -252,7 +252,16 @@ function playedSeeds(out: string): Set<number> {
   return new Set(lines.map((line) => parseJson(line, playedSchema).seed));
 }
 
+function refuseOtherFeatures(out: string): void {
+  const file = path.join(out, "features.json");
+  if (!existsSync(file)) return;
+  const names = parseJson(readFileSync(file, "utf8"), z.array(z.string()));
+  if (names.join(",") !== FEATURES.join(","))
+    throw new Error(`${out} holds rows with other features. Collect into a new folder.`);
+}
+
 const settings = readSettings(process.argv.slice(2));
+refuseOtherFeatures(settings.out);
 mkdirSync(settings.out, { recursive: true });
 const done = playedSeeds(settings.out);
 for (let seed = settings.seed; seed < settings.seed + settings.games; seed++) {

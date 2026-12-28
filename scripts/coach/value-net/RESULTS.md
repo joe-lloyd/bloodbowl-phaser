@@ -1,3 +1,17 @@
+# Results, 28 Dec 2026: Deathbowl, fitted inside a position
+
+The same fit as the day before, on four teams. Data: 145 matches of Hard at 4 samples with the new point prices, one declaration in twenty or forty, the planner's eight best plays, 6 samples each, played on by the planner until our second next turn ended: 49,380 boards, 1,220 positions. Label: our points minus the average rival's, over 10. Ridge 300 on standardised features, five folds by match. The scripts are on the branch `t3/deathbowl-experiment`.
+
+| Score | Explains, held-out matches | Agreement with the true order of the plays |
+| --- | --- | --- |
+| Shipped weights of 11 December | 18.7% | 0.68 (0.54 to 0.85) |
+| Same features, refitted | 20.4% | 0.71 |
+| With the average rival | 20.6% | 0.72 |
+| With the fight over both balls too (shipped) | 20.8% | 0.74 (0.60 to 0.91) |
+| With who can be hit next turn too | 20.9% | 0.74 |
+
+The agreement compares the mean score of a play on half of its samples with what followed on the other half, corrected for the dice in both. It says more about the choice than the share explained, which is mostly the luck already on the board.
+
 # Results, 27 Dec 2026: weights fitted inside a position
 
 Hard's list was not the bottleneck. Ten plays on 8 samples beat four on 24 by Hard's own score, and gained +0.45 ± 2.45 points in a hundred over 528 real games. So the score that judges the end of a turn was refitted to what happened next.

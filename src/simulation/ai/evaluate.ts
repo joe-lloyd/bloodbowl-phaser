@@ -62,6 +62,7 @@ export const FEATURES = [
   "goneTheirs",
   "driveOver",
   ...BALL_FIGHT_FEATURES,
+  "meanGap",
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];
@@ -113,6 +114,7 @@ const ZERO_FEATURES: Record<Feature, number> = {
   looseTheyScore: 0,
   looseWeScore: 0,
   looseCloser: 0,
+  meanGap: 0,
 };
 
 function outCount(board: Board, team: string): number {
@@ -211,6 +213,8 @@ function plusFeatures(board: Board, f: Record<Feature, number>): void {
   const ours = points[board.us] ?? 0;
   const top = Math.max(ours, ...board.rivals.map(({ team }) => points[team.id] ?? 0));
   f.leaderGap = (ours - top) / POINTS_PER_TOUCHDOWN;
+  f.meanGap =
+    (ours - meanOverRivals(board, (team) => points[team.id] ?? 0)) / POINTS_PER_TOUCHDOWN;
   f.centre = nearCentre(board.ours) - nearCentre(board.theirs) / board.rivals.length;
 }
 
@@ -256,7 +260,7 @@ export function features(board: Board): Record<Feature, number> {
   for (const ball of board.balls) ballFeatures(board, ball, f);
   clockFeatures(board, f);
   if (board.rivals.length > 1) plusFeatures(board, f);
-  else if (f.driveOver === 0) Object.assign(f, ballFight(board));
+  if (f.driveOver === 0) Object.assign(f, ballFight(board));
   return f;
 }
 

@@ -1,3 +1,4 @@
+import { POINTS } from "../../game/deathbowl/points";
 import { type FieldPlayer as Player } from "./board";
 import { type Player as RosterPlayer, PlayerStatus } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
@@ -35,6 +36,8 @@ export interface FoulOdds {
   serious: number;
 
   ko: number;
+
+  stun: number;
 
   spotted: number;
 }
@@ -96,7 +99,7 @@ function rolledOdds(foul: ReturnType<typeof foulCase>): FoulOdds {
   const { needs, dirty, dirtyOnArmourAllowed, sneaky, lone } = foul;
   const { stunnedUpTo, koUpTo, regenerates } = foul;
   const removed = foul.casualties ? "casualty" : "serious";
-  const out: FoulOdds = { casualty: 0, serious: 0, ko: 0, spotted: 0 };
+  const out: FoulOdds = { casualty: 0, serious: 0, ko: 0, stun: 0, spotted: 0 };
 
   const injury = (p: number, bonus: number, armourDouble: boolean) => {
     eachPair(p, (c, d, q) => {
@@ -104,6 +107,7 @@ function rolledOdds(foul: ReturnType<typeof foulCase>): FoulOdds {
       if (armourDouble || c === d) out.spotted += q;
       if (total > koUpTo) out[removed] += q * regenerates;
       else if (total > stunnedUpTo) out.ko += q;
+      else out.stun += q;
     });
   };
 
@@ -216,6 +220,8 @@ export function foulValue(
     odds.casualty * c.casualty +
     odds.serious * seriousKnockOut(c) +
     odds.ko * c.w.foulKnockOut +
+    c.w.point *
+      (odds.casualty * POINTS.casualty + odds.ko * POINTS.ko + odds.stun * POINTS.stun) +
     offPitch * removed -
     odds.spotted * spottedPrice(c, fouler)
   );
