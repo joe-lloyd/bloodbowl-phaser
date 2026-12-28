@@ -292,6 +292,15 @@ describe("two different saved matches", () => {
     expect(offered(saves)).toEqual([20, undefined]);
   });
 
+  it("adds a finished match to what other devices discarded meanwhile", async () => {
+    const saves = await signedInWithBoth();
+    cloud.saved.set(GONE_PATH, { matches: { "123": 50 } });
+    saves.clearMatchSave();
+    await vi.waitFor(() => {
+      expect(cloud.saved.get(GONE_PATH)).toEqual({ matches: { "123": 50, [LEAGUE]: expect.any(Number) } });
+    });
+  });
+
   it.each([
     { copy: "an old copy", savedAt: 10, back: undefined },
     { copy: "a copy the coach played on with", savedAt: 60, back: 60 },

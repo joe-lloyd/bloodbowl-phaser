@@ -38,15 +38,20 @@ async function readPlace(uid: string, place: Place): Promise<MatchSave | null> {
   return stored.exists() ? readCopy(stored.data()) : null;
 }
 
+async function readGone(uid: string): Promise<GoneMatches> {
+  const stored = await getDoc(savedMatchDoc(uid, GONE));
+  return stored.exists() ? readGoneMatches(stored.data()) : {};
+}
+
 export async function readAccountMatches(uid: string): Promise<AccountMatches> {
   const [current, older, other, gone] = await Promise.all([
     readPlace(uid, CURRENT),
     readPlace(uid, OLDER_APPS),
     readPlace(uid, OTHER),
-    getDoc(savedMatchDoc(uid, GONE)),
+    readGone(uid),
   ]);
   const newest = older && (!current || older.savedAt > current.savedAt) ? older : current;
-  return { current: newest, other, gone: gone.exists() ? readGoneMatches(gone.data()) : {} };
+  return { current: newest, other, gone };
 }
 
 async function store(uid: string, place: Place, save: MatchSave): Promise<void> {
@@ -58,8 +63,8 @@ export const storeCurrentMatch = (uid: string, save: MatchSave): Promise<void> =
 export const storeOtherMatch = (uid: string, save: MatchSave | null): Promise<void> =>
   save ? store(uid, OTHER, save) : deleteDoc(savedMatchDoc(uid, OTHER));
 
-export function goneWith(gone: GoneMatches, save: MatchSave): GoneMatches {
-  const all: Record<string, number> = { ...gone, [save.rng.initialSeed]: Date.now() };
+function goneWith(gone: GoneMatches, seed: number): GoneMatches {
+  const all: Record<string, number> = { ...gone, [seed]: Date.now() };
   const newestFirst = Object.entries(all).sort(([, a], [, b]) => b - a);
   return Object.fromEntries(newestFirst.slice(0, GONE_KEPT));
 }
@@ -69,8 +74,8 @@ export function unlessGone(gone: GoneMatches, save: MatchSave | null): MatchSave
   return save.savedAt > (gone[save.rng.initialSeed] ?? -Infinity) ? save : null;
 }
 
-export async function forgetMatch(uid: string, save: MatchSave, gone: GoneMatches): Promise<void> {
-  await setDoc(savedMatchDoc(uid, GONE), { matches: gone });
+export async function forgetMatch(uid: string, save: MatchSave): Promise<void> {
+  await setDoc(savedMatchDoc(uid, GONE), { matches: goneWith(await readGone(uid), save.rng.initialSeed) });
   await Promise.all(
     PLACES.map(async (place) => {
       const held = await readPlace(uid, place);

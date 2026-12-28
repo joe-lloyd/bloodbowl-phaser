@@ -9,14 +9,12 @@ import {
 } from "../game/persistence/MatchSaveRepository";
 import { currentMatch, otherMatch } from "../game/persistence/newestSave";
 import { OTHER_MATCH_SAVE_STORAGE_KEY } from "../game/persistence/saveKeys";
-import type { GoneMatches } from "../boundary/goneMatches";
 import type { MatchSave } from "../headless/serialization";
 import { subscribeToAuth } from "./auth";
 import { getFirebaseAuth } from "./config";
 import {
   type AccountMatches,
   forgetMatch,
-  goneWith,
   readAccountMatches,
   storeCurrentMatch,
   storeOtherMatch,
@@ -83,7 +81,6 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
   private readonly waiting: MatchSaveRepository;
   private cache: MatchSave | null = null;
   private other: MatchSave | null = null;
-  private gone: GoneMatches = {};
   private readonly cloud = uploadThrottle<MatchSave>((save) => {
     void storeCurrentMatch(this.uid, save).catch((error: unknown) => {
       console.error("Failed to sync local match save to cloud:", error);
@@ -96,7 +93,6 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
   }
 
   settle(account: AccountMatches): void {
-    this.gone = account.gone;
     const wanted = (save: MatchSave | null) => unlessGone(account.gone, save);
     const { current, other } = offer(wanted(this.local.read()), wanted(account.current), wanted(account.other));
     const offered = offer(current, other, wanted(this.waiting.read()));
@@ -175,8 +171,7 @@ class CloudMatchSaveRepository implements MatchSaveRepository {
 
   private forget(save: MatchSave | null): void {
     if (!save) return;
-    this.gone = goneWith(this.gone, save);
-    void forgetMatch(this.uid, save, this.gone).catch((error: unknown) => {
+    void forgetMatch(this.uid, save).catch((error: unknown) => {
       console.error("Failed to clear cloud match save:", error);
     });
   }
