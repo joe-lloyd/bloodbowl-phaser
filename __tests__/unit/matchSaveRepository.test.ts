@@ -185,7 +185,7 @@ describe("match save repository", () => {
 
   const device = matchSave(20);
   const older = matchSave(10);
-  const sameTime = { ...matchSave(20), computer: undefined };
+  const sameTime = matchSave(20);
 
   it.each([
     { when: "neither has one", local: null, cloud: null, winner: null, conflict: null },
