@@ -50,10 +50,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
+      # Without all the art, git downloads the files during the checkout, and the action does not
+      # try again when the connection drops there. The second step does.
+      - &code
+        id: code
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: &code-options
           sparse-checkout: ${{ env.WITHOUT_ART }}
           sparse-checkout-cone-mode: false
+      - &code-again
+        if: steps.code.outcome == 'failure'
+        uses: actions/checkout@v4
+        with: *code-options
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -73,16 +82,23 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
-        with:
+      - &code-with-art
+        id: code
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: &code-with-art-options
           sparse-checkout: ${{ env.ART_ON_SCREEN }}
           sparse-checkout-cone-mode: false
+      - &code-with-art-again
+        if: steps.code.outcome == 'failure'
+        uses: actions/checkout@v4
+        with: *code-with-art-options
       # The compositor test rebuilds every player drawn in layers. They are 41 MB in all.
       - name: Download the art drawn in layers
-        run: >
+        run: |
           jq -r '.models | to_entries[] | select(.value.layered.palette | type == "object")
-          | "/public/sprites/bloodbowl/\(.key)/"' src/game/presentation/spriteManifest.json
-          | git sparse-checkout add --stdin
+          | "/public/sprites/bloodbowl/\(.key)/"' src/game/presentation/spriteManifest.json > "$RUNNER_TEMP/layered"
+          git sparse-checkout add --stdin < "$RUNNER_TEMP/layered" || git sparse-checkout add --stdin < "$RUNNER_TEMP/layered"
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -98,10 +114,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.WITHOUT_ART }}
-          sparse-checkout-cone-mode: false
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -115,10 +129,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.WITHOUT_ART }}
-          sparse-checkout-cone-mode: false
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -141,13 +153,18 @@ jobs:
     env:
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
-      - uses: actions/checkout@v4
-        with:
+      - id: code
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: &code-with-part-of-the-art
           sparse-checkout: |
             /*
             !/public/sprites/bloodbowl/*
             /public/sprites/bloodbowl/[${{ matrix.letters }}]*/
           sparse-checkout-cone-mode: false
+      - if: steps.code.outcome == 'failure'
+        uses: actions/checkout@v4
+        with: *code-with-part-of-the-art
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -201,11 +218,16 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-        with:
+      - id: code
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: &code-without-credentials
           persist-credentials: false
           sparse-checkout: ${{ env.WITHOUT_ART }}
           sparse-checkout-cone-mode: false
+      - if: steps.code.outcome == 'failure'
+        uses: actions/checkout@v4
+        with: *code-without-credentials
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -223,10 +245,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.WITHOUT_ART }}
-          sparse-checkout-cone-mode: false
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -255,10 +275,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.ART_ON_SCREEN }}
-          sparse-checkout-cone-mode: false
+      - *code-with-art
+      - *code-with-art-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -338,10 +356,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.ART_ON_SCREEN }}
-          sparse-checkout-cone-mode: false
+      - *code-with-art
+      - *code-with-art-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -392,10 +408,8 @@ jobs:
     needs: [browser]
     if: ${{ !cancelled() }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: ${{ env.WITHOUT_ART }}
-          sparse-checkout-cone-mode: false
+      - *code
+      - *code-again
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
