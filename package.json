@@ -38,6 +38,7 @@
     "perf:coach-pacing": "node --import tsx scripts/perf/coach-pacing.ts",
     "test": "vitest",
     "mutate": "stryker run",
+    "prove": "node scripts/prove.mjs",
     "tests:redundant": "stryker run --disableBail --force && node scripts/redundant-tests.mjs",
     "test:rules": "pnpm dlx firebase-tools@15.34.1 emulators:exec --only firestore --project demo-bloodbowl-rules \"vitest run __tests__/rules\"",
     "test:ui": "vitest --ui",
@@ -72,7 +73,7 @@
     "dice:audit": "tsx scripts/dice-audit/audit.ts",
     "dice:fetch": "tsx scripts/dice-audit/fetch.ts",
     "typecheck": "tsrs --noEmit && tsrs -p functions/tsconfig.json --noEmit",
-    "check": "pnpm typecheck && pnpm lint",
+    "check": "pnpm typecheck && pnpm lint && pnpm prove",
     "unused": "fallow dead-code --baseline lint/fallow-baselines/dead-code.json"
   },
   "dependencies": {
@@ -109,6 +110,7 @@
     "fast-check": "^5.0.1",
     "husky": "^9.1.7",
     "jsdom": "^27.2.0",
+    "lemmascript": "0.6.24",
     "marked": "18.1.2",
     "oxlint": "1.95.0",
     "postcss": "^8.5.33",

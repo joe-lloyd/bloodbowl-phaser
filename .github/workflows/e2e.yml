@@ -167,6 +167,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
 
+  # Proves the contracts of the functions in LemmaScript-files.txt, for every possible input.
+  proofs:
+    name: proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *code
+      - *code-again
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/dafny
+          key: dafny-${{ hashFiles('scripts/prove.mjs') }}
+      - run: pnpm prove
+
   # Player art must come out of install_layered.py. Repacking at zstd level 19 is slow, so only the
   # layers this change touched are repacked; a full re-render takes about half an hour. Each part takes
   # the players whose names start with its letters, and builds the app with their art.

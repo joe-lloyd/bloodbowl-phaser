@@ -8,3 +8,6 @@ allowBuilds:
   "@firebase/util": false
   esbuild: false
   protobufjs: false
+overrides:
+  lemmascript>lemmascript-claimcheck: "-"
+  lemmascript>lemmascript-guard: "-"
