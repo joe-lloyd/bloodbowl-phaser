@@ -15,6 +15,7 @@ import { BLOCKING } from "../../src/simulation/commands/run";
 import { EVALUATION_WEIGHTS } from "../../src/simulation/ai/evaluationWeights";
 import { type EvaluationWeights, FEATURES } from "../../src/simulation/ai/evaluate";
 import type { CoachRng } from "../../src/simulation/rng";
+import { watchLead } from "./clearLead";
 
 console.log = () => undefined;
 console.info = () => undefined;
@@ -43,6 +44,7 @@ interface Options {
   readonly out: string;
   readonly fitted: EvaluationWeights | null;
   readonly paired: boolean;
+  readonly playAll: boolean;
   readonly trace: string | undefined;
 }
 
@@ -235,8 +237,37 @@ async function worker(options: Options, shard: number): Promise<void> {
   }
 }
 
+const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+
+const sideOf = (result: MatchResult, seat: number) => (result.coachSeats.includes(seat) ? "coach" : "vs");
+
+function sideMean(result: MatchResult, side: "coach" | "vs", count: (seat: number) => number): number {
+  return mean([0, 1, 2, 3].filter((seat) => sideOf(result, seat) === side).map((seat) => count(seat)));
+}
+
+function placeGain(result: MatchResult): number {
+  const placeOf = (seat: number) => result.places[seat] ?? 4;
+  return sideMean(result, "vs", placeOf) - sideMean(result, "coach", placeOf);
+}
+
+function watchPairs({ paired, playAll, games, seed: first }: Options) {
+  const watch = watchLead(Math.ceil(games / 2));
+  const waiting = new Map<number, number>();
+  return {
+    enough(result: MatchResult): boolean {
+      if (!paired || playAll) return false;
+      const other = waiting.get(result.seed);
+      waiting.set(result.seed, placeGain(result));
+      return other !== undefined && watch.record(result.seed - first, (other + placeGain(result)) / 2);
+    },
+    counts: ({ seed }: MatchResult) => !paired || seed < first + watch.counted(),
+  };
+}
+
 function runWorkers(options: Options): Promise<MatchResult[]> {
   const results: MatchResult[] = [];
+  const pairs = watchPairs(options);
+  const stopping = new AbortController();
   const started = Date.now();
   const script = process.argv[1] ?? "scripts/coach/four-seat-bench.ts";
   const shards = Array.from({ length: Math.min(options.workers, options.games) }, (_, shard) =>
@@ -244,22 +275,27 @@ function runWorkers(options: Options): Promise<MatchResult[]> {
       const child = fork(script, [...process.argv.slice(2), "--shard", String(shard)], {
         execArgv: process.execArgv,
       });
+      stopping.signal.addEventListener("abort", () => child.kill());
       child.on("message", (message: { result: MatchResult }) => {
         results.push(message.result);
+        if (pairs.enough(message.result)) stopping.abort();
         const seconds = ((Date.now() - started) / 1000).toFixed(0);
         process.stderr.write(`\r${String(results.length)}/${String(options.games)} matches, ${seconds}s`);
       });
       child.on("error", reject);
       child.on("exit", (code) => {
-        if (code === 0) resolve();
+        if (code === 0 || stopping.signal.aborted) resolve();
         else reject(new Error(`worker ${String(shard)} exited with code ${String(code)}`));
       });
     })
   );
-  return Promise.all(shards).then(() => results.sort(bySeedThenSeats));
+  return Promise.all(shards).then(() => {
+    const kept = results.filter((result) => pairs.counts(result)).sort(bySeedThenSeats);
+    if (stopping.signal.aborted)
+      process.stderr.write(`\nstopped early: clear after ${String(kept.length)} of ${String(options.games)} matches`);
+    return kept;
+  });
 }
-
-const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
 function interval(values: readonly number[]) {
   const centre = mean(values);
@@ -307,12 +343,6 @@ function searchTiming(results: readonly MatchResult[], side: "coach" | "vs") {
   };
 }
 
-const sideOf = (result: MatchResult, seat: number) => (result.coachSeats.includes(seat) ? "coach" : "vs");
-
-function sideMean(result: MatchResult, side: "coach" | "vs", count: (seat: number) => number): number {
-  return mean([0, 1, 2, 3].filter((seat) => sideOf(result, seat) === side).map((seat) => count(seat)));
-}
-
 function timingOf(results: readonly MatchResult[], side: "coach" | "vs") {
   const decisions = results.reduce((sum, result) => sum + result.timing[side].decisions, 0);
   const totalMs = results.reduce((sum, result) => sum + result.timing[side].totalMs, 0);
@@ -323,7 +353,6 @@ function timingOf(results: readonly MatchResult[], side: "coach" | "vs") {
 function report(options: Options, results: readonly MatchResult[]) {
   const placeOf = (result: MatchResult) => (seat: number) => result.places[seat] ?? 4;
   const pointsOf = (result: MatchResult) => (seat: number) => result.points[seat] ?? 0;
-  const gain = results.map((result) => sideMean(result, "vs", placeOf(result)) - sideMean(result, "coach", placeOf(result)));
   return {
     coach: options.coach,
     vs: options.vs,
@@ -334,7 +363,7 @@ function report(options: Options, results: readonly MatchResult[]) {
       coach: mean(results.map((result) => sideMean(result, "coach", placeOf(result)))),
       vs: mean(results.map((result) => sideMean(result, "vs", placeOf(result)))),
     },
-    placeGain: interval(seedMeans(results, gain)),
+    placeGain: interval(seedMeans(results, results.map((result) => placeGain(result)))),
     meanPoints: {
       coach: mean(results.map((result) => sideMean(result, "coach", pointsOf(result)))),
       vs: mean(results.map((result) => sideMean(result, "vs", pointsOf(result)))),
@@ -366,6 +395,7 @@ async function parseOptions(): Promise<{ options: Options; shard: number | undef
       shard: { type: "string" },
       fitted: { type: "string" },
       paired: { type: "boolean", default: false },
+      "play-all": { type: "boolean", default: false },
       trace: { type: "string" },
     },
   });
@@ -378,6 +408,7 @@ async function parseOptions(): Promise<{ options: Options; shard: number | undef
     out: values.out,
     fitted: await loadFitted(values.fitted),
     paired: values.paired,
+    playAll: values["play-all"],
     trace: values.trace,
   };
   return { options, shard: values.shard === undefined ? undefined : Number(values.shard), merge: positionals };

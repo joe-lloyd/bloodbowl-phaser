@@ -18,7 +18,7 @@ import {
 import { runSeeds } from "../seed-runner";
 import { createUnitPlayer } from "../training-loop/unit";
 import { createStopwatch } from "./stopwatch";
-import { scoredUnit, verdictOn } from "./verdict";
+import { gainOf, scoredUnit, verdictOn } from "./verdict";
 import { weightsIn } from "./weightFile";
 
 const COACHES = {
@@ -39,6 +39,7 @@ const { values } = parseArgs({
     games: { type: "string" },
     seed: { type: "string" },
     workers: { type: "string", default: "8" },
+    "play-all": { type: "boolean", default: false },
     worker: { type: "boolean", default: false },
     out: { type: "string", default: "sim-results/quick-test/result.json" },
   },
@@ -100,13 +101,15 @@ for (const gameType of gameTypes)
   for (const text of [changed, against])
     weightsIn(parseJson(text, z.unknown()), gameType);
 
+const pairings = Math.ceil(Number(values.games ?? COACHES[coach].games) / LEGS);
+
 await runSeeds({
   entry: fileURLToPath(import.meta.url),
   args: process.argv.slice(2),
   label: "four-game",
   out: values.out,
   first: values.seed ? Number(values.seed) : randomInt(LAST_SEED),
-  games: Math.ceil(Number(values.games ?? COACHES[coach].games) / LEGS),
+  games: pairings,
   workers: Number(values.workers),
   worker: values.worker,
   settings: {
@@ -117,10 +120,13 @@ await runSeeds({
     gameTypes: gameTypes.join(","),
   },
   play: playUnit,
+  ...(!values["play-all"] && {
+    gainOf: (file: string) => gainOf(parseJson(readFileSync(file, "utf8"), scoredUnit)),
+  }),
   merge: (files) =>
     `[${files.map((file) => readFileSync(file, "utf8")).join(",\n")}]\n`,
 });
 if (!values.worker) {
   const units = parseJson(fileText(values.out), z.array(scoredUnit));
-  console.log(verdictOn(units).join("\n"));
+  console.log(verdictOn(units, pairings).join("\n"));
 }

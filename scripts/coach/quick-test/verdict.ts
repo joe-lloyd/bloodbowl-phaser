@@ -12,6 +12,9 @@ type ScoredUnit = z.infer<typeof scoredUnit>;
 const meanOf = (values: readonly number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 
+export const gainOf = ({ points, excluded }: ScoredUnit): number | null =>
+  excluded ? null : meanOf(points) - 0.5;
+
 function pointsGained(units: readonly ScoredUnit[]) {
   const gains = units.map(({ points }) => 100 * (meanOf(points) - 0.5));
   const gain = meanOf(gains);
@@ -42,7 +45,7 @@ function thinkingLine(units: readonly ScoredUnit[]): string {
   return `thinking     ${changed.toFixed(1)} s a game against ${against.toFixed(1)} s, ${(changed / against).toFixed(2)} times`;
 }
 
-export function verdictOn(units: readonly ScoredUnit[]): string[] {
+export function verdictOn(units: readonly ScoredUnit[], planned: number): string[] {
   const kept = units.filter(({ excluded }) => !excluded);
   const played = GAME_TYPES.filter((type) =>
     kept.some(({ gameType }) => gameType === type)
@@ -55,6 +58,9 @@ export function verdictOn(units: readonly ScoredUnit[]): string[] {
     line("all games", kept),
     ...(played.length > 1 ? perType : []),
     ...(kept.length > 0 ? [thinkingLine(kept)] : []),
+    ...(units.length < planned
+      ? [`stopped early: clear after ${String(units.length)} of ${String(planned)} pairings`]
+      : []),
     ...(left > 0 ? [`${String(left)} pairings left out over an engine fault`] : []),
   ];
 }
