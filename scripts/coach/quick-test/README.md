@@ -16,12 +16,24 @@ foreman run sim --threads 8 --memory 6 --with ~/try.json -- \
 - A weight at the top level of the file counts in every game type, also where the shipped game type sets its own. `gameTypes` and `rosters` work as in any weight file. What the file does not name stays as shipped.
 - `--against other.json` plays against another file instead of the shipped weights.
 - `--shape 8x10` gives the changed Hard 8 samples on 10 plays, and `--against-shape 24x4` sets the other side. Both need `--coach hard`. Without `--weights` only the shape changes.
+- A run stops by itself once its first line is clear: when the lead so far would still be clear if every game left came out even. `--play-all` plays every game, for the lines per game type or an exact size, because a run that stopped early makes the change look somewhat larger than it is.
 - The `thinking` line compares the seconds each side thinks in a game, on one thread.
 - `--game-type sevens` plays one game type. `--games` sets the number of games.
 - Each line is 95% sure on its own, so with five lines one is wrong in about every fifth run. Trust the first line most.
 - Every run draws new dice unless `--seed` names them. Confirm the best of several tries with another run: the winner of many noisy runs looks better than it is.
 
 It is a screen. A change ships on the [ship rule](../policy-study/README.md#score-a-lab-by-the-ship-rule).
+
+## What stopping early costs
+
+The rule looks after 20 pairings and then every 5, and asks for 2.24 standard errors of the full run instead of 1.96, so many looks do not add up to a false winner. A pairing is four games. In 20,000 simulated runs of 78 pairings:
+
+| Real difference, in standard errors of the full run | Games played | Answers that differ from the full run |
+| --- | --- | --- |
+| none | 99% | 0.9% |
+| 2, a close call | 88% | 1.2% |
+| 4 | 59% | 0.1% |
+| 7 | 35% | none |
 
 ## Does it hold for Hard?
 

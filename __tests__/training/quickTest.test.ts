@@ -33,13 +33,15 @@ it("calls a change better or worse only outside its margin", () => {
     ...units("beach-bowl", [[0, 0]], true),
   ];
 
-  expect(verdictOn(played)).toEqual([
+  expect(verdictOn(played, 40)).toEqual([
     "all games     +6.8 ± 21.0  no clear difference",
     "sevens       +25.0 ± 20.0  better",
     "gutter-bowl  -18.8 ± 12.3  worse",
     "street-bowl   +0.0 ± 98.0  no clear difference",
     "beach-bowl   too few games",
     "thinking     15.0 s a game against 20.0 s, 0.75 times",
+    "stopped early: clear after 12 of 40 pairings",
     "1 pairings left out over an engine fault",
   ]);
+  expect(verdictOn(played, 12).join("\n")).not.toContain("stopped early");
 });

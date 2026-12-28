@@ -1233,6 +1233,11 @@ pnpm exec tsx scripts/coach/fit-evaluation.ts --deathbowl positions-*.jsonl > sr
 pnpm exec tsx scripts/coach/four-seat-bench.ts --games 400 --seed 900400 --coach hard-fitted --fitted src/simulation/ai/evaluationWeights.deathbowl.ts --vs hard-hand-set
 ```
 
+With `--paired` every seed is played twice with the seats swapped, and the
+bench stops once the place gain is clear, on the
+[quick test's rule](../../scripts/coach/quick-test/README.md#what-stopping-early-costs).
+Add `--play-all` when you will merge the result with other parts.
+
 `hard-fitted` is Hard with the weights in the `--fitted` file, and
 `hard-hand-set` is Hard with the hand-set Deathbowl weights, frozen. Bench
 on seeds the fit has not seen, and give `evaluationWeightsFor("deathbowl")`
