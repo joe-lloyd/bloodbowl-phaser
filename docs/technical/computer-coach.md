@@ -1121,15 +1121,17 @@ both the number of plays and the number of samples count. With the measured
 spread, 8 plays on 12 samples came out ahead of 4 on 24 for the same playouts.
 The game takes 10 samples, because 12 made the wait a quarter longer.
 
-Against main at @BASE@, two seats each, every seed played twice with the seats
+Against main at 1eb83d068, two seats each, every seed played twice with the seats
 swapped, 95% intervals:
 
 | Level | Matches | Points a match | More points | Better place | Share of wins |
 | --- | --- | --- | --- | --- | --- |
 | Standard | 240 | 24.7 against 18.8 | +5.9 ± 1.1 | 0.70 ± 0.13 | 71% |
-| Hard | @HM@ | @HP@ | @HG@ | @HL@ | @HW@ |
+| Hard | 72 | 28.0 against 24.0 | +4.0 ± 2.1 | 0.36 ± 0.23 | 58% |
 
-@WAIT@
+On three worker threads with the 1.5 second limit, a choice at Hard takes 0.34 s
+against 0.31 s, and a turn 5.7 s against 4.6 s, because it makes about 14% more
+choices in a turn.
 
 ### Sharing the search over workers
 
