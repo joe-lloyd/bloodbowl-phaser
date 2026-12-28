@@ -1,0 +1,22 @@
+// run.mjs <out dir> <workers> <first seed> <seeds> <A spec json> <B spec json> [name]: paired four-seat matches, two legs a seed
+import { build } from "esbuild";
+import { spawn } from "node:child_process";
+import { mkdirSync, readFileSync, existsSync } from "node:fs";
+const [dir, workers, first, seeds, a, b] = process.argv.slice(2);
+mkdirSync(dir, { recursive: true });
+await build({ bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "error", banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' }, entryPoints: ["scripts/zz-death/bench.ts"], outfile: "zz-bench.mjs" });
+const jobs = Array.from({ length: Number(seeds) * 2 }, (_, i) => [Number(first) + (i >> 1), i % 2]);
+const lane = async (w) => { for (let j; (j = jobs.shift()); ) await new Promise((r) => spawn(process.execPath, ["--single-threaded-gc", "--max-old-space-size=1200", "zz-bench.mjs", `${dir}/w${w}.jsonl`, a, b, ...j.map(String)], { stdio: ["ignore", "ignore", "inherit"] }).on("exit", r)); };
+await Promise.all(Array.from({ length: Number(workers) }, (_, w) => lane(w)));
+const rows = Array.from({ length: Number(workers) }, (_, w) => `${dir}/w${w}.jsonl`).filter(existsSync).flatMap((f) => readFileSync(f, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)));
+const mean = (v) => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
+const bySeed = Map.groupBy(rows, (r) => r.seed);
+const full = [...bySeed.values()].filter((g) => g.length === 2);
+const side = (r, key, isA) => mean([0, 1, 2, 3].filter((s) => r.a.includes(s) === isA).map((s) => r[key][s]));
+const ci = (f) => { const v = full.map((g) => mean(g.map(f))); const m = mean(v), sd = Math.sqrt(v.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, v.length - 1)); return `${m >= 0 ? "+" : ""}${m.toFixed(2)} +- ${((1.96 * sd) / Math.sqrt(v.length)).toFixed(2)}`; };
+console.log(`${full.length} seeds, ${rows.length} matches; unfinished ${rows.filter((r) => r.phase !== "GAME_OVER").length}; findings ${rows.flatMap((r) => r.findings).length}`);
+console.log(`places better ${ci((r) => side(r, "places", false) - side(r, "places", true))}; points more ${ci((r) => side(r, "points", true) - side(r, "points", false))}; touchdowns more ${ci((r) => side(r, "touchdowns", true) - side(r, "touchdowns", false))}`);
+console.log(`wins (shared split) A ${mean(rows.map((r) => { const w = [0, 1, 2, 3].filter((s) => r.places[s] === 1); return w.filter((s) => r.a.includes(s)).length / w.length; })).toFixed(3)}; thinking a seat A ${(mean(rows.map((r) => side(r, "ms", true))) / 1000).toFixed(1)} s, B ${(mean(rows.map((r) => side(r, "ms", false))) / 1000).toFixed(1)} s; wall ${(mean(rows.map((r) => r.wall)) / 1000).toFixed(0)} s a match`);
+const names = [...new Set(rows.flatMap((r) => r.reasons.flatMap((x) => Object.keys(x))))];
+for (const isA of [true, false]) console.log(`${isA ? "A" : "B"} points a seat ${mean(rows.map((r) => side(r, "points", isA))).toFixed(1)}: ` + names.map((n) => `${n} ${mean(rows.map((r) => mean([0, 1, 2, 3].filter((s) => r.a.includes(s) === isA).map((s) => r.reasons[s][n] ?? 0)))).toFixed(1)}`).join(", "));
+if (process.env.ZZ_ROWS) console.log("ROWS " + JSON.stringify(rows));
