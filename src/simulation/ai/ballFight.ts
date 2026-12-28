@@ -162,9 +162,11 @@ function fightFor(board: Board): BallFight {
 
 function overBalls(board: Board): BallFight {
   const total: BallFight = {};
-  for (const fight of ballFocuses(board).map((focus) => fightFor(focus)))
+  for (const focus of ballFocuses(board)) {
+    const fight = fightFor(focus);
     for (const name of BALL_FIGHT_FEATURES)
       total[name] = (total[name] ?? 0) + (fight[name] ?? 0);
+  }
   return total;
 }
 
