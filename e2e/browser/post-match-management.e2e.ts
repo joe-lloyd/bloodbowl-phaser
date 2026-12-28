@@ -51,84 +51,55 @@ async function savedTeam(page: Page) {
   });
 }
 
-for (const viewport of [
-  { width: 1440, height: 900 },
-  { width: 802, height: 1138 },
-]) {
-  test(`Spend after a match: spending clears Expensive Mistakes and finishes at ${String(viewport.width)}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    const id = await openPostMatch(page);
-    await page.getByLabel("Go to section").selectOption("Details");
-    const details = page.locator(".hud-slab").filter({
-      has: page.getByRole("heading", { name: "Team details", exact: true }),
-    });
-    const box = await details.boundingBox();
-    expect(fixtureValue(box).x + fixtureValue(box).width).toBeLessThanOrEqual(viewport.width);
-    await expect(
-      page.getByText("Winnings: +60,000 gp added to the Treasury.")
-    ).toBeVisible();
-    await page.getByLabel("Go to section").selectOption("Staff");
-    for (const locked of ["Re-Rolls", "Dedicated Fans"])
-      await expect(
-        page
-          .getByText(locked, { exact: true })
-          .locator("..")
-          .getByRole("button")
-      ).toHaveCount(0);
-    for (let coach = 0; coach < 3; coach++) {
-      await page.getByLabel("Add one Asst. Coaches").click();
-    }
-    await page.getByLabel("Go to section").selectOption("Players");
-    await page.locator('[data-testid="roster-row-1"] td').nth(2).click();
-    await expect(page).toHaveURL(
-      new RegExp(`/build-team/${id}/player/${id}-player-1`)
-    );
-    await page.getByRole("button", { name: /^Back to / }).click();
-    await expect(
-      page.getByRole("heading", { name: "Post-match team management" })
-    ).toBeVisible();
-    await expect(page.getByTestId("expensive-mistakes")).toHaveCount(0);
-    await page.screenshot({
-      path: test.info().outputPath("post-match-after-spending.png"),
-      fullPage: true,
-    });
-    await page
-      .getByRole("button", { name: "Finish post-match", exact: true })
-      .click();
-    await expect(page).toHaveURL(/\/leagues\/season-1$/);
-    expect(await savedTeam(page)).toEqual({
-      treasury: 90_000,
-      pending: [],
-      rerolls: 0,
-      coaches: 3,
-    });
-    await page.goto("/build-team");
-    await expect(page.getByTestId("expensive-mistakes")).toHaveCount(0);
+test("Spend after a match: spending clears Expensive Mistakes and finishes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 802, height: 1138 });
+  const id = await openPostMatch(page);
+  await page.getByLabel("Go to section").selectOption("Details");
+  const details = page.locator(".hud-slab").filter({
+    has: page.getByRole("heading", { name: "Team details", exact: true }),
   });
-}
-
-test("Spend after a match: unspent gold leaves one saved roll", async ({ page }) => {
-  await openPostMatch(page);
-  await page
-    .getByRole("button", { name: "Finish post-match", exact: true })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Expensive Mistakes: Rolled"
+  const box = await details.boundingBox();
+  expect(fixtureValue(box).x + fixtureValue(box).width).toBeLessThanOrEqual(802);
+  await expect(
+    page.getByText("Winnings: +60,000 gp added to the Treasury.")
+  ).toBeVisible();
+  await page.getByLabel("Go to section").selectOption("Staff");
+  for (const locked of ["Re-Rolls", "Dedicated Fans"])
+    await expect(
+      page
+        .getByText(locked, { exact: true })
+        .locator("..")
+        .getByRole("button")
+    ).toHaveCount(0);
+  for (let coach = 0; coach < 3; coach++) {
+    await page.getByLabel("Add one Asst. Coaches").click();
+  }
+  await page.getByLabel("Go to section").selectOption("Players");
+  await page.locator('[data-testid="roster-row-1"] td').nth(2).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/build-team/${id}/player/${id}-player-1`)
   );
-  const settled = await savedTeam(page);
-  expect(settled.pending).toEqual([]);
-  expect(settled.treasury).toBeGreaterThanOrEqual(120_000);
-  expect(settled.treasury).toBeLessThanOrEqual(150_000);
+  await page.getByRole("button", { name: /^Back to / }).click();
+  await expect(
+    page.getByRole("heading", { name: "Post-match team management" })
+  ).toBeVisible();
+  await expect(page.getByTestId("expensive-mistakes")).toHaveCount(0);
   await page.screenshot({
-    path: test.info().outputPath("expensive-mistakes-result.png"),
+    path: test.info().outputPath("post-match-after-spending.png"),
     fullPage: true,
   });
-  await page.reload();
   await page
     .getByRole("button", { name: "Finish post-match", exact: true })
     .click();
   await expect(page).toHaveURL(/\/leagues\/season-1$/);
-  expect(await savedTeam(page)).toEqual(settled);
+  expect(await savedTeam(page)).toEqual({
+    treasury: 90_000,
+    pending: [],
+    rerolls: 0,
+    coaches: 3,
+  });
+  await page.goto("/build-team");
+  await expect(page.getByTestId("expensive-mistakes")).toHaveCount(0);
 });

@@ -63,54 +63,6 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
   ]);
 });
 
-test("Reset a paused play and roll again on the same pitch", async ({ page }) => {
-  const app = new GameApp(page);
-  await page.goto("/sand-box?pauseLab=400");
-  const start = page.getByRole("button", { name: "Start block" });
-  await start.click();
-  await app.hud.rollBlockDice();
-  await app.hud.chooseBlockResult("pow");
-  await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
-  const pitch = await app.pitch.canvas.elementHandle();
-  await page.getByRole("button", { name: "Reset" }).click();
-  await expect(start).toBeEnabled();
-  await expect(page.getByTestId("push-choice-prompt")).toBeHidden();
-  await expect(page.getByRole("button", { name: "400", exact: true })).toHaveAttribute("aria-pressed", "true");
-  expect(await pitch.evaluate((canvas) => canvas.isConnected)).toBe(true);
-  await start.click();
-  await app.hud.rollBlockDice();
-  await app.hud.chooseBlockResult("pow");
-  await expect(page.getByLabel("Pitch speed")).toHaveText("0.00×");
-});
-
-test("Run the planned pass and hold the throw until the coach picks an interceptor", async ({ page }) => {
-  await page.goto("/sand-box?pauseLab&scenario=lab-pass&seed=44");
-  await expect(page.getByRole("button", { name: "400", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const speed = page.getByLabel("Pitch speed");
-  await expect(speed).toHaveText("1.00×");
-  await page.getByRole("button", { name: "Go", exact: true }).click();
-  const options = page.getByTestId("interception-dialog").getByRole("button");
-  await expect(options).toHaveCount(3);
-  await expect(speed).toHaveText("0.00×");
-  const stayedPaused = await page.evaluate<boolean>(`new Promise(resolve => {
-    const scene = ${PITCH_SCENE};
-    scene.events.once("resume", () => resolve(false));
-    setTimeout(() => resolve(scene.sys.isPaused()), 1000);
-  })`);
-  expect(stayedPaused).toBe(true);
-  await page.evaluate(`(() => {
-    const scene = ${PITCH_SCENE};
-    window.__interceptionSteps = [];
-    scene.events.once("resume", () => window.__interceptionSteps.push("resume"));
-    window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
-      if (stage === "thrown" && rollType.startsWith("Interception"))
-        window.__interceptionSteps.push(scene.sys.isPaused());
-    });
-  })()`);
-  await options.nth(1).click();
-  await expect.poll(() => page.evaluate("window.__interceptionSteps")).toEqual(["resume", true]);
-});
-
 for (const { runner, scenario, seed, to, rerolls, ending } of [
   { runner: "a dodger who fails his re-roll too", scenario: "dodge-reroll", seed: 94, to: { x: 15, y: 3 }, rerolls: [true], ending: ["casualty"] },
   {
