@@ -152,6 +152,10 @@ export function lastingInjuryOf(stat: keyof PlayerStats): LastingInjury {
   return LASTING_INJURIES.find((injury) => injury.stat === stat) ?? HEAD_INJURY;
 }
 
+export function statLostTo(injury: InjuryType): keyof PlayerStats | undefined {
+  return LASTING_INJURIES.find((lasting) => lasting.injury === injury)?.stat;
+}
+
 export function lastingInjury(d6: number): LastingInjury {
   return LASTING_INJURIES[Math.min(5, Math.max(0, d6 - 1))] ?? HEAD_INJURY;
 }

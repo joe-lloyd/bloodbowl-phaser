@@ -42,6 +42,7 @@ import {
 } from "../../game/rules/sevensRuleset";
 import { staysOnRoster } from "../../game/rules/leagueRoster";
 import { recordDeaths } from "../../game/rules/departures";
+import { reduceCharacteristic, statLostTo } from "../../game/rules/injuryTables";
 import {
   type PlayedGame,
   parsePlayedGames,
@@ -173,13 +174,6 @@ function resolvePositionName(
 ): string {
   return POSITION_ALIASES[rosterName]?.[positionName] ?? positionName;
 }
-
-const STAT_DECREASE_INJURY: Partial<Record<InjuryType, keyof PlayerStats>> = {
-  [InjuryType.STAT_DECREASE_MA]: "MA",
-  [InjuryType.STAT_DECREASE_ST]: "ST",
-  [InjuryType.STAT_DECREASE_AG]: "AG",
-  [InjuryType.STAT_DECREASE_AV]: "AV",
-};
 
 function isInvertedStat(stat: keyof PlayerStats): boolean {
   return stat === "AG" || stat === "PA";
@@ -333,12 +327,11 @@ export function hydratePlayer(
   const stats = { ...baseStats };
   for (const stat of STATS) {
     const advances = characteristicAdvances[stat] ?? 0;
-    const decreases = injuries.filter(
-      (injury) => STAT_DECREASE_INJURY[injury] === stat
-    ).length;
-    const direction = isInvertedStat(stat) ? -1 : 1;
-    stats[stat] =
-      baseStats[stat] + direction * advances - direction * decreases;
+    stats[stat] += isInvertedStat(stat) ? -advances : advances;
+  }
+  for (const injury of injuries) {
+    const lost = statLostTo(injury);
+    if (lost && stats[lost] > 0) reduceCharacteristic(stats, lost);
   }
   if (stored.veteran) stats.MA -= 1;
 

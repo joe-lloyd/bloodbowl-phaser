@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import gutterSewerMeta from "../../public/venues/gutter-sewer/meta.json";
 import gutterStreetMeta from "../../public/venues/gutter-street/meta.json";
@@ -60,11 +60,11 @@ function standableSquare(layout: PitchLayout) {
 const gutters = [...benches("gutter-street", gutterStreetMeta), ...benches("gutter-sewer", gutterSewerMeta)];
 
 describe("stretcher crews leaving a Gutter Bowl pitch", () => {
-  it.each(gutters)("walk around the $venue stalls, pits and barricades to the $side dugout", ({ venue, gateX, boxRow }) => {
+  it.each(gutters)("walk around the $venue stalls, pits and barricades to the $side dugout", async ({ venue, gateX, boxRow }) => {
     const layout = PITCH_LAYOUTS[venue];
     const box = gridPointToPixel(gateX + 3, boxRow);
     const free = standableSquare(layout);
-    fc.assert(
+    await fc.assert(
       fc.property(free, (square) => {
         const route = pitchExitRoute(gridPointToPixel(square.x + 0.5, square.y + 0.5), box, {
           rows: layout.rows,

@@ -16,6 +16,19 @@ pnpm docs:check                              # links and private references
 Use literal expected outcomes through public entry points. Avoid tests that
 only mirror an implementation helper or confirm which internal function ran.
 
+### Property tests
+
+When a rule holds for every input, such as "a saved team loads as it was" or
+"buying and selling never makes gold", write one property test with
+[fast-check](https://fast-check.dev/) instead of a list of examples. They live
+beside the other tests as `*.property.test.ts`.
+[`playerCareer.ts`](../../__tests__/utils/playerCareer.ts) gives a player a
+random but legal career to start from.
+
+`fc.assert` returns a promise, so always write `await fc.assert(…)`. Without the
+`await` a failing property can pass; lint fails on it. When a property finds a
+failing input, fix the code and add that input to a table test.
+
 ## Scenario and browser checks
 
 ```bash
