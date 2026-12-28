@@ -197,7 +197,7 @@ list. The art itself is checked in the `player-art` jobs, which split it by the
 first letter of the player's name.
 
 The four browser shards run a different number of tests each, set in
-`PWTEST_SHARD_WEIGHTS`, because the Deathbowl round takes as long as ten other
+`PWTEST_SHARD_WEIGHTS`, because the Deathbowl round takes as long as six other
 tests. If one shard falls behind, move tests to another one there.
 
 ---
