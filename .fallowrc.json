@@ -168,6 +168,7 @@
     ]
   },
   "ignoreDependencies": [
+    "lemmascript",
     "marked"
   ]
 }

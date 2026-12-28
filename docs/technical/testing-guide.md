@@ -51,6 +51,36 @@ random but legal career to start from.
 `await` a failing property can pass; lint fails on it. When a property finds a
 failing input, fix the code and add that input to a table test.
 
+### Proofs
+
+Two functions are proven for every possible input, because a missed case would
+lose something a coach cannot get back:
+
+- [`newestSave.ts`](../../src/game/persistence/newestSave.ts): when both this
+  device and the account hold a match, the newer one is chosen and the other one
+  is always reported.
+- [`teamHold.ts`](../../src/competition/teamHold.ts): a team is never released
+  while its league still holds it for the next season, or while it still plays.
+
+The contract is the `//@ ensures` lines at the top of each function.
+[LemmaScript](https://github.com/midspiral/LemmaScript) turns them into Dafny,
+which checks them. `pnpm prove` runs in CI, and the first run on a machine
+downloads Dafny. After you change a proven function, make its proof again and
+commit both files it writes:
+
+```bash
+foreman run script --memory 3 --bring src/competition/teamHold.dfy \
+  --bring src/competition/teamHold.dfy.gen -- pnpm prove regen src/competition/teamHold.ts
+```
+
+A proof shows that the code matches the contract, not that the contract is
+right. So when you change one, also break the code on purpose, for example by
+returning a constant, and check that the proof then fails. The prover sees only
+the fields in the function's own types: two saves with the same time looked
+identical until `snapshot` was added.
+
+Ask the owner before you prove another function.
+
 ## Scenario and browser checks
 
 ```bash

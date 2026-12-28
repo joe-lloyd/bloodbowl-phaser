@@ -30,7 +30,9 @@
     "src/competition/logic.ts",
     "src/competition/leagueSeasons.ts",
     "src/competition/resultRecording.ts",
-    "src/data/persistence/teamPersistence.ts"
+    "src/competition/teamHold.ts",
+    "src/data/persistence/teamPersistence.ts",
+    "src/game/persistence/newestSave.ts"
   ],
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",

@@ -26,7 +26,7 @@ import {
   createRosterRuleProfile,
   type RosterRuleProfile,
 } from "./rosterRules";
-import { lockIsStale } from "./teamLocks";
+import { lockIsStale } from "./teamHold";
 import type { CompetitionDoc, LeagueDoc } from "./types";
 
 type Random = () => number;

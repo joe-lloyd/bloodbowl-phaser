@@ -19,7 +19,7 @@ import {
   pickComputerTemplates,
 } from "../../src/competition/computerFill";
 import { getComputerTeamTemplates } from "../../src/competition/computerTeamTemplates";
-import { lockIsStale } from "../../src/competition/teamLocks";
+import { lockIsStale } from "../../src/competition/teamHold";
 import type {
   CompetitionEntrant,
   CompetitionFixture,
@@ -246,12 +246,14 @@ describe("choosing computer teams", () => {
 });
 
 describe("a team's competition lock", () => {
-  it("is stale once its entry is gone, withdrawn or the competition is over", () => {
+  it("is stale once its entry is gone, withdrawn or the competition is over for good", () => {
     const current = season();
     expect(lockIsStale({ id: "team-amy" }, current)).toBe(false);
     expect(lockIsStale({ id: "team-eve" }, current)).toBe(true);
     expect(lockIsStale({ id: "team-amy" }, { ...current, status: "complete" })).toBe(true);
     expect(lockIsStale({ id: "team-amy" }, null)).toBe(false);
+    const between = league({ entrants: [entrant("amy")], status: "complete", offSeason: { redrafted: [] } });
+    expect(lockIsStale({ id: "team-amy" }, between)).toBe(false);
   });
 });
 

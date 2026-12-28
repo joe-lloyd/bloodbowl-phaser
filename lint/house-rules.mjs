@@ -1,4 +1,6 @@
 const ALLOWED_TOOL_COMMENT = /^(\s*@ts-expect-error\s+\S|\s*prettier-ignore|\s*[cv]8 ignore|\s*istanbul ignore|\/\s*<reference\s)/;
+const PROOF_CONTRACT = /^@ (verify|requires|ensures|invariant|decreases|pure|ghost|assert)\b/;
+const PROOF_SHORTCUT = /^@ (assume|havoc|autohavoc|extern|impure|skip|type|declare-type)\b/;
 const DIRECTIVE = /^\s*(eslint|oxlint)-(?<kind>disable-next-line|disable-line|disable|enable)(?<rest>[\s\S]*)$/;
 
 const LOCKED_RULES = new Set([
@@ -49,6 +51,8 @@ function lockedRuleIn(rules) {
 
 function problemWith(comment) {
   if (comment.type === "Shebang" || ALLOWED_TOOL_COMMENT.test(comment.value)) return undefined;
+  if (comment.type === "Line" && PROOF_CONTRACT.test(comment.value)) return undefined;
+  if (PROOF_SHORTCUT.test(comment.value)) return { messageId: "unproven" };
   const directive = DIRECTIVE.exec(comment.value);
   if (!directive?.groups) return { messageId: "comment" };
   if (directive.groups.kind !== "disable-next-line") return { messageId: "scope" };
@@ -64,6 +68,7 @@ const noComments = {
     schema: [],
     messages: {
       comment: "Delete this comment. Rename or extract until the code says it. Only tool directives with a reason are allowed.",
+      unproven: "This line tells the prover to trust instead of check. Prove it, or move the code out of the proven function.",
       scope: "Disable one rule on the next line only, with eslint-disable-next-line or oxlint-disable-next-line.",
       reason: "Give the directive a reason after ` -- `.",
       locked: "{{rule}} has no escape hatch. Change the code instead.",
