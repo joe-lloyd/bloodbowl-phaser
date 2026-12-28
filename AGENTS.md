@@ -1,5 +1,9 @@
 # Agent instructions
 
+## Review questions
+
+When asking Joe to review, compare, choose or approve work, include a direct, clickable link to the exact work in the question itself. For team designs, link the relevant lineup, comparison or motion preview. Repeat the link in each question, including follow-ups and every question in a batch. If the question tool cannot show clickable links, ask in chat with the link in the question.
+
 ## Pull requests
 
 Every change reaches `main` through a pull request. Open it ready for review, not as a draft. Then invoke the `babysit-pr` skill and stay on the PR until it merges.
