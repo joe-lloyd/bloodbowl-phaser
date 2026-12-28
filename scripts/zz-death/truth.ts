@@ -46,9 +46,9 @@ async function playOn(save: any, us: string, seats: string[], index: number, pla
   const board = readBoard(game, us), f = features(board), b = fightOf(board), s = scrum(board), ended = over() ? 1 : 0;
   today ??= handOverScore(board); const cut = pts(), line = boardLine(board), full = evaluate(board);
   const facts = [...FEATURES.map((n) => f[n]), ...BALL_FIGHT_FEATURES.map((n) => b[n]!), ...rivalOf(board), ...SCRUM_FEATURES.map((n) => s[n])];
-  let reply: number[] | null = null;
-  for (let i = 0; i < 4000 && !stuck && !over(); i++) { if (!reply && stateOf(game).activeTeamId === us) reply = pts(); stuck = await step(); }
-  return { y: [...cut, ...(reply ?? pts()), ...pts(), today ?? NaN, full, td, ended, ...facts], line };
+  let reply: number[] | null = null, next: number[] | null = null, was = false, turns = 0;
+  for (let i = 0; i < 4000 && !stuck && !over(); i++) { const ours = stateOf(game).activeTeamId === us; if (!reply && ours) reply = pts(); if (was && !ours) { next ??= pts(); if (++turns >= 2) break; } was = ours; stuck = await step(); }
+  return { y: [...cut, ...(reply ?? pts()), ...(next ?? pts()), ...pts(), today ?? NaN, full, td, ended, ...facts], line };
 }
 mkdirSync(path.join(out!, "boards"), { recursive: true }); writeFileSync(path.join(out!, "columns.json"), JSON.stringify(COLUMNS));
 for (let seed = Number(first); seed < Number(first) + Number(count); seed++) {
