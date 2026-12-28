@@ -7,6 +7,7 @@ type Saves = typeof MatchSaves;
 
 export interface SavedGames {
   readonly match: MatchSaves.MatchSaveDescription | "reading" | null;
+  readonly other: MatchSaves.MatchSaveDescription | null;
   readonly deathbowl: boolean;
 }
 
@@ -22,13 +23,18 @@ function isStored(key: string): boolean {
 }
 
 function readGames(saves: Saves): SavedGames {
-  return { match: saves.getMatchSaveDescription(), deathbowl: saves.deathbowlSaveSlot.read() !== null };
+  return {
+    match: saves.getMatchSaveDescription(),
+    other: saves.getOtherMatchDescription(),
+    deathbowl: saves.deathbowlSaveSlot.read() !== null,
+  };
 }
 
 function firstLook(): SavedGames {
   if (loaded.saves) return readGames(loaded.saves);
   return {
     match: isStored(MATCH_SAVE_STORAGE_KEY) ? "reading" : null,
+    other: null,
     deathbowl: isStored(DEATHBOWL_SAVE_STORAGE_KEY),
   };
 }

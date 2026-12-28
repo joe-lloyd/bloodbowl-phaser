@@ -6,7 +6,6 @@ import {
   serializeMatchSave,
 } from "../../headless/serialization";
 import { type StorageLike, browserStorage } from "./browserStorage";
-import { newerSave, olderSave } from "./newestSave";
 import { DEATHBOWL_SAVE_STORAGE_KEY, MATCH_SAVE_STORAGE_KEY } from "./saveKeys";
 import { type RosterName } from "../../types/Team";
 import { type Venue } from "../variants/pitchLayouts";
@@ -34,6 +33,10 @@ export interface MatchSaveRepository {
   write(save: MatchSave): void;
   clear(): void;
   describe(): MatchSaveDescription | null;
+
+  readOther?(): MatchSave | null;
+  switchToOther?(): void;
+  discardOther?(): void;
 }
 
 export function describeMatchSave(save: MatchSave): MatchSaveDescription {
@@ -191,9 +194,17 @@ export function getMatchSaveDescription(): MatchSaveDescription | null {
   return repositoryState.active.describe();
 }
 
-export function chooseNewestMatchSave(
-  local: MatchSave | null,
-  cloud: MatchSave | null
-): { winner: MatchSave | null; conflict: MatchSave | null } {
-  return { winner: newerSave(local, cloud), conflict: olderSave(local, cloud) };
+export function getOtherMatchDescription(): MatchSaveDescription | null {
+  const other = repositoryState.active.readOther?.();
+  return other ? describeMatchSave(other) : null;
+}
+
+export function switchToOtherMatch(): void {
+  repositoryState.active.switchToOther?.();
+  notify();
+}
+
+export function discardOtherMatch(): void {
+  repositoryState.active.discardOther?.();
+  notify();
 }

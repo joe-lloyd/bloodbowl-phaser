@@ -4,39 +4,69 @@ datatype Option<T> = None | Some(value: T)
 
 type Unknown(==, 0)
 
-datatype DatedSave = DatedSave(savedAt: int, snapshot: Unknown)
+datatype MatchDice = MatchDice(initialSeed: int)
 
-function newerSave(local: Option<DatedSave>, cloud: Option<DatedSave>): Option<DatedSave>
+datatype SavedMatch = SavedMatch(savedAt: int, rng: MatchDice, snapshot: Unknown)
+
+function isSameMatch(one: SavedMatch, two: SavedMatch): bool
 {
-  match local {
-    case Some(i_local_val) =>
-      match cloud {
-        case Some(i_cloud_val) =>
-          Some((if (i_local_val.savedAt >= i_cloud_val.savedAt) then i_local_val else i_cloud_val))
+  (one.rng.initialSeed == two.rng.initialSeed)
+}
+
+lemma isSameMatch_ensures(one: SavedMatch, two: SavedMatch)
+  ensures ((isSameMatch(one, two) == true) ==> (one.rng.initialSeed == two.rng.initialSeed))
+  ensures ((one.rng.initialSeed == two.rng.initialSeed) ==> (isSameMatch(one, two) == true))
+{
+}
+
+function newerSave(first: Option<SavedMatch>, second: Option<SavedMatch>): Option<SavedMatch>
+{
+  match first {
+    case Some(i_first_val) =>
+      match second {
+        case Some(i_second_val) =>
+          Some((if (i_first_val.savedAt >= i_second_val.savedAt) then i_first_val else i_second_val))
         case None =>
-          Some(i_local_val)
+          Some(i_first_val)
       }
     case None =>
-      cloud
+      second
   }
 }
 
-lemma newerSave_ensures(local: Option<DatedSave>, cloud: Option<DatedSave>)
-  ensures ((match local { case Some(_) => false case None => true }) ==> (match cloud { case Some(_) => false case None => true }) ==> (match newerSave(local, cloud) { case Some(_) => false case None => true }))
-  ensures (match local { case Some(i_local_val) => ((match cloud { case Some(_) => false case None => true }) ==> (match newerSave(local, cloud) { case Some(i_value) => (i_value == i_local_val) case None => false })) case None => true })
-  ensures (match cloud { case Some(i_cloud_val) => ((match local { case Some(_) => false case None => true }) ==> (match newerSave(local, cloud) { case Some(i_value) => (i_value == i_cloud_val) case None => false })) case None => true })
-  ensures (match local { case Some(i_local_val) => (match cloud { case Some(i_cloud_val) => ((i_local_val.savedAt >= i_cloud_val.savedAt) ==> (match newerSave(local, cloud) { case Some(i_value) => (i_value == i_local_val) case None => false })) case None => true }) case None => true })
-  ensures (match local { case Some(i_local_val) => (match cloud { case Some(i_cloud_val) => ((i_local_val.savedAt < i_cloud_val.savedAt) ==> (match newerSave(local, cloud) { case Some(i_value) => (i_value == i_cloud_val) case None => false })) case None => true }) case None => true })
+lemma newerSave_ensures(first: Option<SavedMatch>, second: Option<SavedMatch>)
+  ensures ((match first { case Some(_) => false case None => true }) ==> (match second { case Some(_) => false case None => true }) ==> (match newerSave(first, second) { case Some(_) => false case None => true }))
+  ensures (match first { case Some(i_first_val) => ((match second { case Some(_) => false case None => true }) ==> (match newerSave(first, second) { case Some(i_value) => (i_value == i_first_val) case None => false })) case None => true })
+  ensures (match second { case Some(i_second_val) => ((match first { case Some(_) => false case None => true }) ==> (match newerSave(first, second) { case Some(i_value) => (i_value == i_second_val) case None => false })) case None => true })
+  ensures (match first { case Some(i_first_val) => (match second { case Some(i_second_val) => ((i_first_val.savedAt >= i_second_val.savedAt) ==> (match newerSave(first, second) { case Some(i_value) => (i_value == i_first_val) case None => false })) case None => true }) case None => true })
+  ensures (match first { case Some(i_first_val) => (match second { case Some(i_second_val) => ((i_first_val.savedAt < i_second_val.savedAt) ==> (match newerSave(first, second) { case Some(i_value) => (i_value == i_second_val) case None => false })) case None => true }) case None => true })
 {
 }
 
-function olderSave(local: Option<DatedSave>, cloud: Option<DatedSave>): Option<DatedSave>
+function currentMatch(device: Option<SavedMatch>, account: Option<SavedMatch>, parked: Option<SavedMatch>): Option<SavedMatch>
 {
-  match local {
-    case Some(i_local_val) =>
-      match cloud {
-        case Some(i_cloud_val) =>
-          Some((if (i_local_val.savedAt >= i_cloud_val.savedAt) then i_cloud_val else i_local_val))
+  newerSave(newerSave(device, account), parked)
+}
+
+lemma currentMatch_ensures(device: Option<SavedMatch>, account: Option<SavedMatch>, parked: Option<SavedMatch>)
+  ensures ((match currentMatch(device, account, parked) { case Some(_) => false case None => true }) ==> (((match device { case Some(_) => false case None => true }) && (match account { case Some(_) => false case None => true })) && (match parked { case Some(_) => false case None => true })))
+  ensures (match currentMatch(device, account, parked) { case Some(i_result_val) => (((match device { case Some(i_value) => (i_value == i_result_val) case None => false }) || (match account { case Some(i_value) => (i_value == i_result_val) case None => false })) || (match parked { case Some(i_value) => (i_value == i_result_val) case None => false })) case None => true })
+  ensures (match currentMatch(device, account, parked) { case Some(i_result_val) => (match device { case Some(i_device_val) => (i_result_val.savedAt >= i_device_val.savedAt) case None => true }) case None => true })
+  ensures (match currentMatch(device, account, parked) { case Some(i_result_val) => (match account { case Some(i_account_val) => (i_result_val.savedAt >= i_account_val.savedAt) case None => true }) case None => true })
+  ensures (match currentMatch(device, account, parked) { case Some(i_result_val) => (match parked { case Some(i_parked_val) => (i_result_val.savedAt >= i_parked_val.savedAt) case None => true }) case None => true })
+{
+}
+
+function unlessSameMatch(save: Option<SavedMatch>, current: Option<SavedMatch>): Option<SavedMatch>
+{
+  match save {
+    case Some(i_save_val) =>
+      match current {
+        case Some(i_current_val) =>
+          if isSameMatch(i_save_val, i_current_val) then
+            Option.None
+          else
+            Option.Some(i_save_val)
         case None =>
           None
       }
@@ -45,8 +75,25 @@ function olderSave(local: Option<DatedSave>, cloud: Option<DatedSave>): Option<D
   }
 }
 
-lemma olderSave_ensures(local: Option<DatedSave>, cloud: Option<DatedSave>)
-  ensures (((match local { case Some(_) => false case None => true }) || (match cloud { case Some(_) => false case None => true })) ==> (match olderSave(local, cloud) { case Some(_) => false case None => true }))
-  ensures (match local { case Some(i_local_val) => (match cloud { case Some(i_cloud_val) => (((match newerSave(Some(i_local_val), Some(i_cloud_val)) { case Some(i_value) => (i_value == i_local_val) case None => false }) && (match olderSave(local, cloud) { case Some(i_value) => (i_value == i_cloud_val) case None => false })) || ((match newerSave(Some(i_local_val), Some(i_cloud_val)) { case Some(i_value) => (i_value == i_cloud_val) case None => false }) && (match olderSave(local, cloud) { case Some(i_value) => (i_value == i_local_val) case None => false }))) case None => true }) case None => true })
+lemma unlessSameMatch_ensures(save: Option<SavedMatch>, current: Option<SavedMatch>)
+  ensures (match unlessSameMatch(save, current) { case Some(i_result_val) => (match save { case Some(i_value) => (i_value == i_result_val) case None => false }) case None => true })
+  ensures (match unlessSameMatch(save, current) { case Some(i_result_val) => (match current { case Some(i_current_val) => (i_result_val.rng.initialSeed != i_current_val.rng.initialSeed) case None => true }) case None => true })
+  ensures (match save { case Some(i_save_val) => (match current { case Some(i_current_val) => ((i_save_val.rng.initialSeed != i_current_val.rng.initialSeed) ==> (match unlessSameMatch(save, current) { case Some(i_value) => (i_value == i_save_val) case None => false })) case None => true }) case None => true })
+{
+}
+
+function otherMatch(device: Option<SavedMatch>, account: Option<SavedMatch>, parked: Option<SavedMatch>): Option<SavedMatch>
+{
+  var current := currentMatch(device, account, parked);
+  var rival := newerSave(unlessSameMatch(device, current), unlessSameMatch(account, current));
+  newerSave(rival, unlessSameMatch(parked, current))
+}
+
+lemma otherMatch_ensures(device: Option<SavedMatch>, account: Option<SavedMatch>, parked: Option<SavedMatch>)
+  ensures (match otherMatch(device, account, parked) { case Some(i_result_val) => (((match device { case Some(i_value) => (i_value == i_result_val) case None => false }) || (match account { case Some(i_value) => (i_value == i_result_val) case None => false })) || (match parked { case Some(i_value) => (i_value == i_result_val) case None => false })) case None => true })
+  ensures (match otherMatch(device, account, parked) { case Some(i_result_val) => forall current: SavedMatch :: ((match currentMatch(device, account, parked) { case Some(i_value) => (i_value == current) case None => false }) ==> (i_result_val.rng.initialSeed != current.rng.initialSeed)) case None => true })
+  ensures (match device { case Some(i_device_val) => forall current: SavedMatch :: ((match currentMatch(Some(i_device_val), account, parked) { case Some(i_value) => (i_value == current) case None => false }) ==> (i_device_val.rng.initialSeed != current.rng.initialSeed) ==> ((match otherMatch(device, account, parked) { case Some(_) => true case None => false }) && ((otherMatch(device, account, parked)).value.savedAt >= i_device_val.savedAt))) case None => true })
+  ensures (match account { case Some(i_account_val) => forall current: SavedMatch :: ((match currentMatch(device, Some(i_account_val), parked) { case Some(i_value) => (i_value == current) case None => false }) ==> (i_account_val.rng.initialSeed != current.rng.initialSeed) ==> ((match otherMatch(device, account, parked) { case Some(_) => true case None => false }) && ((otherMatch(device, account, parked)).value.savedAt >= i_account_val.savedAt))) case None => true })
+  ensures (match parked { case Some(i_parked_val) => forall current: SavedMatch :: ((match currentMatch(device, account, Some(i_parked_val)) { case Some(i_value) => (i_value == current) case None => false }) ==> (i_parked_val.rng.initialSeed != current.rng.initialSeed) ==> ((match otherMatch(device, account, parked) { case Some(_) => true case None => false }) && ((otherMatch(device, account, parked)).value.savedAt >= i_parked_val.savedAt))) case None => true })
 {
 }

@@ -56,9 +56,9 @@ failing input, fix the code and add that input to a table test.
 Two functions are proven for every possible input, because a missed case would
 lose something a coach cannot get back:
 
-- [`newestSave.ts`](../../src/game/persistence/newestSave.ts): when both this
-  device and the account hold a match, the newer one is chosen and the other one
-  is always reported.
+- [`newestSave.ts`](../../src/game/persistence/newestSave.ts): of all saved
+  matches the newest is the current one. A different match is offered beside it,
+  and is left out only when an even newer one takes its place.
 - [`teamHold.ts`](../../src/competition/teamHold.ts): a team is never released
   while its league still holds it for the next season, or while it still plays.
 
