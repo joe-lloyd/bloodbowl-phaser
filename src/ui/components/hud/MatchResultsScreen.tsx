@@ -52,11 +52,12 @@ interface Props {
 }
 
 function finishWithMatch(): void {
-  clearMatchSave();
-  const user = getCurrentUser();
-  if (getActiveOnlineMatch()?.kind === "online" && user) {
-    void clearActiveMatchCode(user.uid).catch(() => {});
+  if (getActiveOnlineMatch()?.kind !== "online") {
+    clearMatchSave();
+    return;
   }
+  const user = getCurrentUser();
+  if (user) void clearActiveMatchCode(user.uid).catch(() => {});
 }
 
 function matchKey(

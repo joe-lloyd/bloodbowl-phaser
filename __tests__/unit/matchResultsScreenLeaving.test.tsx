@@ -113,9 +113,11 @@ describe("MatchResultsScreen", () => {
     }
   });
 
-  it("drops the home screen's link to an online match once the coach leaves full time", async () => {
+  it("drops the home screen's link to an online match once the coach leaves full time, and keeps their saved match", async () => {
     setup(false);
     firebase.setDoc.mockClear();
+    const clear = vi.fn<(...args: []) => undefined>();
+    setMatchSaveRepository({ read: () => null, write: () => undefined, clear, describe: () => null });
     setActiveOnlineMatch({
       kind: "online",
       code: "ABCD",
@@ -131,8 +133,10 @@ describe("MatchResultsScreen", () => {
         { activeMatchCode: null },
         { merge: true }
       );
+      expect(clear).not.toHaveBeenCalled();
     } finally {
       setActiveOnlineMatch(null);
+      setMatchSaveRepository(null);
     }
   });
 
