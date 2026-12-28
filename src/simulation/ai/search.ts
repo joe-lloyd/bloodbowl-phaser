@@ -60,7 +60,13 @@ export const BUDGETS = {
     cutAtHandOver: true,
     deathbowl: { samples: 10, options: 8 },
   },
-  legend: { samples: 16, options: 4, deadlineMs: 4000 },
+  legend: {
+    samples: 24,
+    options: 10,
+    deadlineMs: 4000,
+    cutAtHandOver: true,
+    deathbowl: { samples: 24, options: 8 },
+  },
 } as const satisfies Record<string, SearchBudget>;
 
 export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
