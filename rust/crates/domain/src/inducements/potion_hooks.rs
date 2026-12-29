@@ -48,7 +48,12 @@ fn is_carrying(m: &Match, player: PlayerId) -> bool {
 fn drop_ball(m: &mut Match, square: Square) -> Flow {
     let ball = resting_ball(m, square);
     m.place_ball(ball, square)?;
-    m.add_next(move |m| bounce(m, Bounce { ball: Some(ball), ..Bounce::at(square) }))
+    let fall = Bounce { ball: Some(ball), ..Bounce::at(square) };
+    if m.is_working() {
+        return m.add_next(move |m| bounce(m, fall));
+    }
+    m.when_idle(move |m| m.add_next(move |m| bounce(m, fall)));
+    Ok(())
 }
 
 fn does_crave_cola(m: &Match, player: &Player) -> bool {

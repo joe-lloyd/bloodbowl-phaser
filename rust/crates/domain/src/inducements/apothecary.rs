@@ -18,7 +18,7 @@ use crate::{
     state::{
         inducements::Inducement,
         questions::{
-            Answer, ApothecaryQuestion, CasualtyGrade, CasualtyRoll, CasualtyType, Location, Question, ResultKind,
+            Answer, ApothecaryQuestion, ApothecaryWord, CasualtyGrade, CasualtyRoll, CasualtyType, Location, Question, ResultKind,
         },
         words::{Injury, Status},
     },

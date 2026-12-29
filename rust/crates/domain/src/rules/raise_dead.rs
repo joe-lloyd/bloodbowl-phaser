@@ -21,7 +21,6 @@ fn does_list(json: Option<&Json>, key: &str, word: &str) -> bool {
 }
 
 #[must_use]
-#[must_use]
 pub fn has_roster_rule(m: &Match, team: &Team, rule: &str) -> bool {
     does_list(m.library.rosters.get(&*team.card.roster), "specialRules", rule)
 }
