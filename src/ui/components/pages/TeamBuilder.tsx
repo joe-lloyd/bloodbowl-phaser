@@ -36,6 +36,7 @@ import {
   PageShell,
   WithBack,
 } from "../componentWarehouse/HudKit";
+import { ask, refuse, tell } from "../menu/ask";
 import { AvailableHires } from "../TeamBuilder/AvailableHires";
 import { AdvancementModePanel } from "../TeamBuilder/AdvancementModePanel";
 import { TeamBuilderActionBar } from "../TeamBuilder/TeamBuilderActionBar";
@@ -78,6 +79,13 @@ import { PendingDevelopmentPanel } from "../TeamManagement/PendingDevelopmentPan
 import { homeLeagueOf } from "../../../competition/homeLeague";
 import { TeamRoster } from "../TeamBuilder/TeamRoster";
 import { TeamLibraryUnavailable } from "../TeamManagement/TeamLibraryUnavailable";
+
+const CHANGE_RACE = {
+  title: "Change race?",
+  body: "This clears your roster.",
+  yes: "Change race",
+  no: "Keep this race",
+};
 
 function freshTeam(race: RosterName, colors: TeamColors, previous?: Team): Team {
   const team = createTeam(
@@ -304,16 +312,17 @@ export function TeamBuilder() {
     return;
   }, [teamId]);
 
-  const handleRaceChange = (race: RosterName) => {
+  const handleRaceChange = async (race: RosterName) => {
     if (!team) return;
 
     const decision = canEdit(team, { type: "change-roster-type" });
     if (!decision.allowed) {
-      alert(decision.reason);
+      refuse(decision.reason);
       return;
     }
 
-    if (team.players.length > 0 && !confirm("Changing race will clear your roster. Continue?")) return;
+    const clears = team.players.length > 0;
+    if (clears && !(await ask(CHANGE_RACE))) return;
 
     setSelectedRace(race);
     setTeam(freshTeam(race, selectedColors, team));
@@ -342,7 +351,7 @@ export function TeamBuilder() {
 
     const hireDecision = canEdit(team, { type: "hire-player" });
     if (!hireDecision.allowed) {
-      alert(hireDecision.reason);
+      refuse(hireDecision.reason);
       return;
     }
 
@@ -354,7 +363,7 @@ export function TeamBuilder() {
 
     const hired = hireWithIdentity(team, template);
     if (hired.amount == null) {
-      alert(hired.reason ?? "This player cannot be hired.");
+      refuse(hired.reason ?? "This player cannot be hired.");
       return;
     }
     setTeam({ ...team });
@@ -364,7 +373,7 @@ export function TeamBuilder() {
     if (!team) return;
     const decision = chooseVeteran(team, playerId);
     if (!decision.allowed) {
-      alert(decision.reason);
+      refuse(decision.reason);
       return;
     }
     setTeam({ ...team });
@@ -374,7 +383,7 @@ export function TeamBuilder() {
     if (!team) return;
     const decision = chooseTeamCaptain(team, playerId);
     if (!decision.allowed) {
-      alert(decision.reason);
+      refuse(decision.reason);
       return;
     }
     setTeam({ ...team, players: [...team.players] });
@@ -385,7 +394,7 @@ export function TeamBuilder() {
     const next = { ...team };
     const decision = chooseLeague(next, league);
     if (!decision.allowed) {
-      alert(decision.reason);
+      refuse(decision.reason);
       return;
     }
     setTeam(next);
@@ -396,7 +405,7 @@ export function TeamBuilder() {
     const next = { ...team };
     const decision = chooseFavouredOf(next, alignment);
     if (!decision.allowed) {
-      alert(decision.reason);
+      refuse(decision.reason);
       return;
     }
     setTeam(next);
@@ -412,7 +421,7 @@ export function TeamBuilder() {
       if (!team) return;
       const result = change(team, item);
       if (result.amount == null) {
-        alert(result.reason);
+        refuse(result.reason);
         return;
       }
       setTeam({ ...team });
@@ -484,7 +493,12 @@ export function TeamBuilder() {
   ): Promise<boolean> => {
     if (
       !postMatch &&
-      !confirm(`Save your changes to this team before opening ${place}?`)
+      !(await ask({
+        title: "Save this team first?",
+        body: `Opening ${place} saves your changes to this team.`,
+        yes: "Save and open",
+        no: "Stay here",
+      }))
     ) {
       return false;
     }
@@ -496,8 +510,9 @@ export function TeamBuilder() {
     } catch (cause) {
       restoreAdvancementLock(current, wasLocked);
       setTeam({ ...current });
-      alert(
-        `Your changes could not be saved, so ${place} was not opened. Your edits are still here. ${cause instanceof Error ? cause.message : String(cause)}`
+      void tell(
+        "Your changes could not be saved",
+        `So ${place} was not opened. Your edits are still here. ${cause instanceof Error ? cause.message : String(cause)}`
       );
       return false;
     } finally {
@@ -508,8 +523,9 @@ export function TeamBuilder() {
     if (!isStored(current)) {
       restoreAdvancementLock(current, wasLocked);
       setTeam({ ...current });
-      alert(
-        `Your changes could not be saved, so ${place} was not opened. Your edits are still here.`
+      void tell(
+        "Your changes could not be saved",
+        `So ${place} was not opened. Your edits are still here.`
       );
       return false;
     }
@@ -710,7 +726,7 @@ export function TeamBuilder() {
                 selectedRace={selectedRace}
                 active={active}
                 saving={saving}
-                onRaceChange={handleRaceChange}
+                onRaceChange={(race) => void handleRaceChange(race)}
                 onChange={setTeam}
               />
             )}

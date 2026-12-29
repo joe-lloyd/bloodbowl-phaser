@@ -16,6 +16,7 @@ import { dismissCompetitionInvites } from "../../../firebase/invites";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { RosterLineup } from "../common/RosterLineup";
 import { TeamLineup } from "../common/TeamLineup";
+import { ask } from "../menu/ask";
 import { useSignIn } from "../menu/signIn";
 import { NewTeamLink } from "../menu/TeamCard";
 import { HudButton, Panel } from "../componentWarehouse/HudKit";
@@ -115,6 +116,15 @@ function EnterTeam({ competition, uid, onChange, onError }: SignupProps & { uid:
 
 function OrganizerStart({ competition, onChange, onError }: SignupProps) {
   const { busy, run } = useAction(onError, onChange);
+  const start = async () => {
+    const sure = await ask({
+      title: `Start the ${competition.type} now?`,
+      body: "Sign-ups close and the fixtures are drawn.",
+      yes: "Start now",
+      no: "Not yet",
+    });
+    if (sure) run(() => startOnlineCompetition({ competition }));
+  };
   const empty = Math.max(0, (competition.online?.places ?? 0) - competition.entrants.length);
   const fill = empty === 1 ? "1 computer team will fill the last place."
     : `${String(empty)} computer teams will fill the remaining places.`;
@@ -124,10 +134,7 @@ function OrganizerStart({ competition, onChange, onError }: SignupProps) {
       <HudButton
         variant="primary"
         disabled={busy}
-        onClick={() => {
-          if (confirm("Start now? Sign-ups close and the fixtures are drawn."))
-            run(() => startOnlineCompetition({ competition }));
-        }}
+        onClick={() => void start()}
       >
         Start {competition.type}
       </HudButton>

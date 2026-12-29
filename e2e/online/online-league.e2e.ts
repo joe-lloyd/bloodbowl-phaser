@@ -46,7 +46,6 @@ async function coach(context: BrowserContext, teams: string): Promise<Page> {
     localStorage.setItem("bloodbowl_teams", stored);
   }, teams);
   const page = await context.newPage();
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/");
   await new OnlinePage(page).signIn();
   return page;
@@ -109,6 +108,7 @@ test("coaches sign up to an online league, computer teams fill it, and a fixture
     await shot(organizer, "organizer-signups");
 
     await organizer.getByRole("button", { name: "Start league" }).click();
+    await organizer.getByRole("dialog").getByRole("button", { name: "Start now" }).click();
     await expect(organizer.getByTestId("round-status")).toContainText("Round 1 is open until", { timeout: 30_000 });
     await expect(rival.getByTestId("round-status")).toContainText("Round 1 is open until", { timeout: 30_000 });
     await shot(organizer, "organizer-round-one");
@@ -184,6 +184,7 @@ test("two coaches each enter two teams in an online tournament, and it starts wi
     await expect(joe.getByText("4 of 4 places taken")).toBeVisible({ timeout: 30_000 });
     await expect(joe.getByText("Every place is taken.")).toBeVisible();
     await joe.getByRole("button", { name: "Start tournament" }).click();
+    await joe.getByRole("dialog").getByRole("button", { name: "Start now" }).click();
     await expect(joe.getByRole("heading", { name: "Semi-finals" })).toBeVisible({ timeout: 30_000 });
     for (const name of names) await expect(joe.getByRole("article").filter({ hasText: name })).not.toHaveCount(0);
     await expect(dad.getByRole("heading", { name: "Semi-finals" })).toBeVisible({ timeout: 30_000 });

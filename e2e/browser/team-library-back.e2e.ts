@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 test("Build a second team from the grid card and step back through the editor sections", async ({ page }) => {
   await page.goto("/build-team");
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("link", { name: /Build a team/ }).click();
   await page.getByTestId("roster-choice-Dwarf").click();
   await page.getByRole("button", { name: /Save draft/ }).click();

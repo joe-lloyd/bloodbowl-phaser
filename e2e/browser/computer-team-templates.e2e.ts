@@ -28,7 +28,6 @@ const savedTeams = (page: Page) =>
 test("Play the computer: a saved team plays a catalogue opponent without saving it", async ({
   page,
 }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await seedAllRosters(page, { fullStrength: true });
   const teamsBefore = await savedTeams(page);
   const saved = teamsBefore.length;

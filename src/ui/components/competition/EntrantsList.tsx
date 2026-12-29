@@ -8,6 +8,7 @@ import type {
 import { ownLocalTeam } from "../../../competition/teamRefs";
 import { errorText } from "../../errorText";
 import { cx } from "../componentWarehouse/HudKit";
+import { ask } from "../menu/ask";
 import { coachLabel } from "./labels";
 
 const LINK_BUTTON =
@@ -29,10 +30,19 @@ function actionFor({
   return organizer && overdue.has(entrant.id) ? "remove" : null;
 }
 
-const CONFIRM: Record<Exclude<EntrantAction, null>, string> = {
-  withdraw: "Withdraw this team from the competition?",
-  remove:
-    "Remove this coach? Every game they have left becomes a walkover for their opponent.",
+const QUESTIONS: Record<Exclude<EntrantAction, null>, Parameters<typeof ask>[0]> = {
+  withdraw: {
+    title: "Withdraw this team?",
+    body: "The team leaves the competition.",
+    yes: "Withdraw",
+    no: "Stay in",
+  },
+  remove: {
+    title: "Remove this coach?",
+    body: "Every game they have left becomes a walkover for their opponent.",
+    yes: "Remove",
+    no: "Keep them",
+  },
 };
 
 export function EntrantsList({
@@ -49,23 +59,18 @@ export function EntrantsList({
   onError: (error: string | null) => void;
 }) {
   const overdue = new Set(overdueEntrantIds(competition, now));
-  const act = (entrant: CompetitionEntrant, action: Exclude<EntrantAction, null>) => {
-    if (!confirm(CONFIRM[action])) return;
-    const work =
-      action === "withdraw"
-        ? withdrawFromCompetition(
-            { competitionType: competition.type, competitionId: competition.id },
-            entrant.id
-          )
-        : removeEntrant({ competition, entrantId: entrant.id });
-    work
-      .then((updated) => {
-        onChange(updated);
-        onError(null);
-      })
-      .catch((reason: unknown) => {
-        onError(errorText(reason));
-      });
+  const act = async (entrant: CompetitionEntrant, action: Exclude<EntrantAction, null>) => {
+    if (!(await ask(QUESTIONS[action]))) return;
+    const { type: competitionType, id: competitionId } = competition;
+    try {
+      const updated = await (action === "withdraw"
+        ? withdrawFromCompetition({ competitionType, competitionId }, entrant.id)
+        : removeEntrant({ competition, entrantId: entrant.id }));
+      onChange(updated);
+      onError(null);
+    } catch (reason: unknown) {
+      onError(errorText(reason));
+    }
   };
 
   return (
@@ -77,7 +82,7 @@ export function EntrantsList({
           overdue={overdue.has(entrant.id)}
           action={competition.status === "active" ? actionFor({ entrant, overdue, organizer }) : null}
           onAct={(action) => {
-            act(entrant, action);
+            void act(entrant, action);
           }}
         />
       ))}
