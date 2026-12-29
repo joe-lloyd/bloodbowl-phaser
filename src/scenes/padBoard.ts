@@ -63,6 +63,7 @@ class PadBoard {
   }
 
   startSetup(teamId: string): void {
+    this.putBack();
     if (this.spot && isMine(teamId)) this.go(this.spots.start());
   }
 
@@ -77,7 +78,8 @@ class PadBoard {
 
   restore(): void {
     this.letGo();
-    if (this.spot && this.spot.kind !== "square") this.spot = this.lastSquare;
+    if (this.spot && this.spot.kind !== "square")
+      this.go(this.lastSquare ?? this.spots.start());
   }
 
   private steer(command: Extract<PadBoardCommand, { kind: "look" | "zoom" }>): void {
