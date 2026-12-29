@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { GameApp } from "../support/pages/game";
 import { nextFrame } from "../support/frame";
 import { clearPitch, placedAt, startSetup, UNDERWORLD } from "../support/setup";

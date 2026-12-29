@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "../support/padTest";
 import { openSavedTeam } from "../../__tests__/utils/e2e-helpers";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";

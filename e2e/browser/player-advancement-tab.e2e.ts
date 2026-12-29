@@ -1,5 +1,5 @@
 import { openSavedTeam } from "../../__tests__/utils/e2e-helpers";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { createTeam, RosterName } from "../../src/types/Team";
 import { createPlayer } from "../../src/types/Player";

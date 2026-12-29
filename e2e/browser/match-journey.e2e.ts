@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 import { GameEventNames } from "../../src/types/events";
 import { GameApp } from "../support/pages/game";
 

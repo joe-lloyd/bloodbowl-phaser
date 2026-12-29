@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 
 test("Build a team: a draft team sells back re-rolls and cheerleaders for the gold", async ({
   page,

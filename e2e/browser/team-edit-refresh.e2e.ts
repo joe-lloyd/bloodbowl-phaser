@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 
 const STORAGE_KEY = "bloodbowl_teams";
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { GameBridge } from "../support/pages/bridge";
 import { snapshotHash } from "../../src/simulation/runMatch";
 import { GamePhase } from "../../src/types/GameState";

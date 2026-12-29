@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { GameApp } from "../support/pages/game";
 
 const LANDING = { x: 10, y: 5 };

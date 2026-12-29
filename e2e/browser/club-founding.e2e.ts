@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 
 test("Found a club on a phone after reconsidering the roster", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

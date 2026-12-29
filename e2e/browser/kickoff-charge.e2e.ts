@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 import { GameApp } from "../support/pages/game";
 
 test("Kick off: after a Charge! the lone charger acts, then the receiving team plays", async ({

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 
 test("the music player stays put when the clock rolls over and playback changes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });

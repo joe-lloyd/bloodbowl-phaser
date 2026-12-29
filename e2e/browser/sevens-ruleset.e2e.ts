@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { createReadyMadeTeam } from "../../src/simulation/lineups";
 import { RosterName } from "../../src/types/Team";

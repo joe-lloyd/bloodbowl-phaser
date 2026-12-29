@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "../support/padTest";
 import { GameApp } from "../support/pages/game";
 import { seedAllRosters } from "../support/seedTeams";
 import { pickTeam } from "../support/teamSelect";

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { cameraState } from "../support/camera";
 import { GameApp } from "../support/pages/game";
 import { PITCH_SCENE } from "../support/pitchScene";

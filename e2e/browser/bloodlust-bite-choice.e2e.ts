@@ -1,5 +1,5 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type Page, type TestInfo } from "../support/padTest";
 import { byCodeUnit } from "../../src/game/core/order";
 import { GameApp } from "../support/pages/game";
 

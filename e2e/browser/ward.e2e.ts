@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 
 test("Career is always in the main menu and gains a home shortcut after starting a run", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 780 });

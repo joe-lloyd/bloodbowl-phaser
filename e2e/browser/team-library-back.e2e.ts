@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/padTest";
 
 test("Build a second team from the grid card and step back through the editor sections", async ({ page }) => {
   await page.goto("/build-team");

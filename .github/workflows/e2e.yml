@@ -78,10 +78,11 @@ jobs:
       fail-fast: false
       matrix:
         run:
-          - { name: sevens, cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: beach, select: "/select-team?gameType=beach-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: deathbowl, cmd: "playwright test -c e2e/fullgame/playwright.config.ts deathbowl.e2e --grep Standard" }
+          - { name: audit, cmd: "playwright test -c e2e/fullgame/playwright.config.ts pad-audit.e2e" }
+          - { name: suite1, cmd: "playwright test --project=browser-gameplay --shard=1/4 --workers=2 --retries=0" }
+          - { name: suite2, cmd: "playwright test --project=browser-gameplay --shard=2/4 --workers=2 --retries=0" }
+          - { name: suite3, cmd: "playwright test --project=browser-gameplay --shard=3/4 --workers=2 --retries=0" }
+          - { name: suite4, cmd: "playwright test --project=browser-gameplay --shard=4/4 --workers=2 --retries=0" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,6 +95,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec vite build --mode e2e
+        if: startsWith(matrix.run.name, 'suite')
       - name: Play
         env:
           PAD_SELECT: ${{ matrix.run.select || '/select-team' }}

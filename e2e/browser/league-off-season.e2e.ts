@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "../support/padTest";
 import { computeStandings, generateRoundRobin } from "../../src/competition/logic";
 import type { CompetitionFixture, LeagueDoc } from "../../src/competition/types";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";

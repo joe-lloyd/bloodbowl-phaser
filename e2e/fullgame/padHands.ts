@@ -11,6 +11,7 @@ const HEADINGS = {
 export async function handsOnPad(page, log) {
   const pad = await Pad.plugIn(page);
   const holes = new Map();
+  const typed = new Set();
   const hole = (kind, what) => {
     const key = `${kind}: ${what}`;
     holes.set(key, (holes.get(key) ?? 0) + 1);
@@ -93,8 +94,43 @@ export async function handsOnPad(page, log) {
     return plain.press.call(this, key, options);
   };
   proto.focus = async function () {};
+  const typeWith = async (value) => {
+    const keyboard = page.getByTestId("pad-keyboard");
+    await plainWait(keyboard);
+    await pad.setDown(["x"]);
+    await page.waitForTimeout(800);
+    await pad.setDown([]);
+    for (const char of value) {
+      if (char === " ") { await pad.press("y"); continue; }
+      const key = (c) => keyboard.getByRole("button", { name: c, exact: true });
+      if (!(await key(char).count())) {
+        const other = char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase();
+        if (await key(other).count()) await proto.click.call(key("Shift"));
+        else await proto.click.call(keyboard.getByRole("button", { name: "!?é" }));
+      }
+      if (!(await key(char).count())) { hole("NO KEY FOR", char); return false; }
+      await proto.click.call(key(char));
+    }
+    await pad.press("b");
+    return true;
+  };
+  const plainWait = (locator) => locator.waitFor({ state: "visible", timeout: 4000 });
   proto.fill = async function (value, options) {
-    hole("TYPING", await nameOf(this));
+    const name = await nameOf(this);
+    const short = value.length <= 14 && !typed.has(name);
+    if (!short) return plain.fill.call(this, value, options);
+    typed.add(name);
+    try {
+      await proto.click.call(this);
+      if (await typeWith(value)) {
+        const now = await this.first().inputValue();
+        if (now === value) return;
+        hole("TYPED WRONG", `${name}: wanted "${value}", got "${now}"`);
+      }
+    } catch (error) {
+      hole("TYPING", `${name}: ${String(error).split("\n")[0].slice(0, 160)}`);
+    }
+    await pad.press("b");
     return plain.fill.call(this, value, options);
   };
   proto.check = async function (options) {
@@ -106,10 +142,14 @@ export async function handsOnPad(page, log) {
     const target = await this.first().evaluate((el, w) => [...el.options].findIndex((o, i) => (typeof w === "object" ? i === w.index : o.value === w || o.label === w)), wanted);
     const on = await reach(this);
     if (on !== true) { hole("UNREACHABLE SELECT", await nameOf(this)); return plain.selectOption.call(this, wanted, options); }
-    for (let i = 0; i < 60; i++) {
-      if ((await this.first().evaluate((el) => el.selectedIndex).catch(() => target)) === target) return;
-      await pad.press("right");
-      await page.waitForTimeout(60);
+    await page.waitForTimeout(290);
+    await pad.press("a");
+    await leaveView();
+    const list = page.getByTestId("pad-options");
+    if (await list.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false)) {
+      const label = await this.first().evaluate((el, i) => el.options[i]?.label, target);
+      await proto.click.call(list.getByRole("button", { name: label, exact: true }));
+      return;
     }
     hole("SELECT STUCK", await nameOf(this));
     return plain.selectOption.call(this, wanted, options);

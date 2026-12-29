@@ -1,7 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { confirmPregame } from "../support/pregame";
 
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { Pad } from "../support/pad";
 import { GameApp } from "../support/pages/game";
 import { pickTeam } from "../support/teamSelect";

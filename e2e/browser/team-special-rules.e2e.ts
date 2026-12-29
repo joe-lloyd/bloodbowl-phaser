@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
