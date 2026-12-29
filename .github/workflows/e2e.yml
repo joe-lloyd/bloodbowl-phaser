@@ -107,7 +107,7 @@ jobs:
       - run: pnpm exec vite build --mode e2e-online --outDir dist-e2e-online
         if: matrix.run.name == 'online-suite'
       - run: pnpm exec vite build --mode e2e
-        if: startsWith(matrix.run.name, 'suite')
+        if: contains(matrix.run.name, 'suite')
       - if: matrix.run.name == 'online-match'
         run: |
           mkdir -p e2e-results
