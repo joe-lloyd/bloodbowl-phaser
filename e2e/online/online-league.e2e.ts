@@ -4,7 +4,7 @@ import {
   type Locator,
   type Page,
   test,
-} from "@playwright/test";
+} from "../support/padTest";
 import {
   createComputerTeamFromTemplate,
   getComputerTeamTemplates,

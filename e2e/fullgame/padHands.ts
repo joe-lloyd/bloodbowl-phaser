@@ -8,7 +8,34 @@ const HEADINGS = {
   "1,0": ["down", "right"], "-1,0": ["up", "left"], "0,1": ["down", "left"], "0,-1": ["up", "right"],
 };
 
+const registry = new Map();
+let plain = null;
+const clickSquare = PitchPage.prototype.clickSquare;
+
+function installOnce(page) {
+  if (plain) return;
+  const proto = Object.getPrototypeOf(page.locator("html"));
+  plain = {};
+  for (const name of ["click", "press", "focus", "fill", "selectOption", "check"]) {
+    plain[name] = proto[name];
+    proto[name] = function (...args) {
+      const mine = registry.get(this.page());
+      return (mine?.[name] ?? plain[name]).apply(this, args);
+    };
+  }
+  PitchPage.prototype.clickSquare = function (square) {
+    const mine = registry.get(this.page);
+    return (mine?.clickSquare ?? clickSquare).call(this, square);
+  };
+  PitchPage.prototype.clickPlayer = async function (ref) {
+    return this.clickSquare(await this.squareOf(ref));
+  };
+}
+
 export async function handsOnPad(page, log) {
+  installOnce(page);
+  const mine = {};
+  registry.set(page, mine);
   const pad = await Pad.plugIn(page);
   const holes = new Map();
   const typed = new Set();
@@ -24,8 +51,6 @@ export async function handsOnPad(page, log) {
   };
   const nameOf = (locator) =>
     locator.first().evaluate((el) => `${el.tagName.toLowerCase()} ${el.dataset.testid ?? ""} "${(el.ariaLabel ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60)}"`).catch(() => "gone");
-  const proto = Object.getPrototypeOf(page.locator("html"));
-  const plain = { click: proto.click, press: proto.press, focus: proto.focus, fill: proto.fill, selectOption: proto.selectOption, check: proto.check };
 
   const onIt = (locator) =>
     locator.first().evaluate((el) => {
@@ -62,7 +87,7 @@ export async function handsOnPad(page, log) {
     return on;
   };
 
-  proto.click = async function (options) {
+  mine.click = async function (options) {
     if (options?.position || options?.plain) return plain.click.call(this, options);
     await this.first().waitFor({ state: "visible", timeout: 4000 });
     for (let i = 0; i < 20 && !(await this.first().isEnabled()); i++) await page.waitForTimeout(150);
@@ -89,11 +114,11 @@ export async function handsOnPad(page, log) {
     await pad.press("a");
     await leaveView();
   };
-  proto.press = async function (key, options) {
-    if (key === "Enter") return proto.click.call(this);
+  mine.press = async function (key, options) {
+    if (key === "Enter") return mine.click.call(this);
     return plain.press.call(this, key, options);
   };
-  proto.focus = async function () {};
+  mine.focus = async function () {};
   const typeWith = async (value) => {
     const keyboard = page.getByTestId("pad-keyboard");
     await plainWait(keyboard);
@@ -105,23 +130,23 @@ export async function handsOnPad(page, log) {
       const key = (c) => keyboard.getByRole("button", { name: c, exact: true });
       if (!(await key(char).count())) {
         const other = char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase();
-        if (await key(other).count()) await proto.click.call(key("Shift"));
-        else await proto.click.call(keyboard.getByRole("button", { name: "!?é" }));
+        if (await key(other).count()) await mine.click.call(key("Shift"));
+        else await mine.click.call(keyboard.getByRole("button", { name: "!?é" }));
       }
       if (!(await key(char).count())) { hole("NO KEY FOR", char); return false; }
-      await proto.click.call(key(char));
+      await mine.click.call(key(char));
     }
     await pad.press("b");
     return true;
   };
   const plainWait = (locator) => locator.waitFor({ state: "visible", timeout: 4000 });
-  proto.fill = async function (value, options) {
+  mine.fill = async function (value, options) {
     const name = await nameOf(this);
     const short = value.length <= 14 && !typed.has(name);
     if (!short) return plain.fill.call(this, value, options);
     typed.add(name);
     try {
-      await proto.click.call(this);
+      await mine.click.call(this);
       if (await typeWith(value)) {
         const now = await this.first().inputValue();
         if (now === value) return;
@@ -133,12 +158,12 @@ export async function handsOnPad(page, log) {
     await pad.press("b");
     return plain.fill.call(this, value, options);
   };
-  proto.check = async function (options) {
+  mine.check = async function (options) {
     if (await this.first().isChecked()) return;
-    await proto.click.call(this);
+    await mine.click.call(this);
     if (!(await this.first().isChecked())) { hole("CHECKBOX", await nameOf(this)); await plain.check.call(this, options); }
   };
-  proto.selectOption = async function (wanted, options) {
+  mine.selectOption = async function (wanted, options) {
     const target = await this.first().evaluate((el, w) => [...el.options].findIndex((o, i) => (typeof w === "object" ? i === w.index : o.value === w || o.label === w)), wanted);
     const on = await reach(this);
     if (on !== true) { hole("UNREACHABLE SELECT", await nameOf(this)); return plain.selectOption.call(this, wanted, options); }
@@ -148,7 +173,7 @@ export async function handsOnPad(page, log) {
     const list = page.getByTestId("pad-options");
     if (await list.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false)) {
       const label = await this.first().evaluate((el, i) => el.options[i]?.label, target);
-      await proto.click.call(list.getByRole("button", { name: label, exact: true }));
+      await mine.click.call(list.getByRole("button", { name: label, exact: true }));
       return;
     }
     hole("SELECT STUCK", await nameOf(this));
@@ -196,13 +221,9 @@ export async function handsOnPad(page, log) {
     hole("MARKER STUCK", JSON.stringify({ square, at: await marker(), menu: await menu() }));
     return false;
   };
-  const clickSquare = PitchPage.prototype.clickSquare;
-  PitchPage.prototype.clickSquare = async function (square) {
+  mine.clickSquare = async function (square) {
     if (await goTo(square)) return pad.press("a");
     return clickSquare.call(this, square);
-  };
-  PitchPage.prototype.clickPlayer = async function (ref) {
-    return this.clickSquare(await this.squareOf(ref));
   };
   return { holes: () => [...holes].map(([key, count]) => `${String(count)}x ${key}`) };
 }

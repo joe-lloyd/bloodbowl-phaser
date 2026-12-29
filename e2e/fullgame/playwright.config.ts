@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     ...vite.use,
     actionTimeout: 4000,
+    screenshot: "only-on-failure",
     contextOptions: { reducedMotion: "reduce" as const },
 
     viewport: (() => {

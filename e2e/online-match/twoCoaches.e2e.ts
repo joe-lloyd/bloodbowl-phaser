@@ -8,6 +8,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { handsOnPad } from "../fullgame/padHands";
 import { GameApp } from "../support/pages/game";
 import { OnlinePage } from "../support/pages/online";
 import {
@@ -102,10 +103,6 @@ async function openCoach(side: Side): Promise<Coach> {
     baseURL:
       side === "guest" ? (process.env["GUEST_APP_URL"] ?? APP_URL) : APP_URL,
     viewport: { width: 1440, height: 900 },
-    recordVideo: {
-      dir: `${OUT}/video-${side}`,
-      size: { width: 1440, height: 900 },
-    },
   });
 
   await context.addInitScript(() => {
@@ -120,6 +117,8 @@ async function openCoach(side: Side): Promise<Coach> {
     `${side} 0 ${String(Date.now())}\n`
   );
   const rec = recorder(side);
+  const hands = await handsOnPad(page, rec.log);
+  page.on("close", () => { for (const hole of hands.holes()) rec.log(`SUMMARY ${hole}`); });
   watch(page, side, rec);
   return {
     side,

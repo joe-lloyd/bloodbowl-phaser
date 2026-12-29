@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../support/padTest";
 import { mkdirSync } from "node:fs";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { getRosterByRosterName } from "../../src/data/RosterTemplates";

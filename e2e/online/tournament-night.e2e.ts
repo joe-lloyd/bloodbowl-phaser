@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "../support/padTest";
 import { z } from "zod";
 import type { FixturePartner } from "../../src/boundary/fixturePartner";
 import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";

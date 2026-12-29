@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 

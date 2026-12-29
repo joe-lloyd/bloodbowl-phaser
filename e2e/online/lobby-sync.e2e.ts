@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../support/padTest";
 import { OnlinePage } from "../support/pages/online";
 import { hostLobby, withTwoPages } from "../../__tests__/utils/e2e-helpers";
 
