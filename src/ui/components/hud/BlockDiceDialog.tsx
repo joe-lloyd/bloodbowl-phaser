@@ -618,7 +618,7 @@ function DieChoice({
       data-testid={`block-die-${String(index)}`}
       data-block-result={result}
       onClick={onPick}
-      className="sr-only phone:not-sr-only phone:min-h-[44px] phone:min-w-0 phone:flex-1 phone:rounded-hud phone:border phone:border-hud-gold/60 phone:bg-hud-raise phone:px-2 phone:font-hud-label phone:text-hud-base phone:font-bold phone:text-hud-bone focus:not-sr-only focus:rounded-hud focus:border focus:border-hud-gold focus:bg-hud-raise focus:px-3 focus:py-1 focus:font-hud-label focus:text-hud-sm focus:font-bold focus:text-hud-bone"
+      className="sr-only phone:not-sr-only phone:min-h-[44px] phone:min-w-0 phone:flex-1 phone:rounded-hud phone:border phone:border-hud-gold/60 phone:bg-hud-raise phone:px-2 phone:font-hud-label phone:text-hud-base phone:font-bold phone:text-hud-bone focus:not-sr-only focus:rounded-hud focus:border focus:border-hud-gold focus:bg-hud-raise focus:px-3 focus:py-1 focus:font-hud-label focus:text-hud-sm focus:font-bold focus:text-hud-bone pad:not-sr-only pad:min-h-[40px] pad:flex-1 pad:rounded-hud pad:border pad:border-hud-gold/60 pad:bg-hud-raise pad:px-2 pad:font-hud-label pad:text-hud-sm pad:font-bold pad:text-hud-bone"
     >
       {children}
     </button>

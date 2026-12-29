@@ -61,6 +61,19 @@ function onKeyDown(event: KeyboardEvent) {
   binding.press();
 }
 
+export function pressHotkeyIn(
+  root: HTMLElement,
+  hotkeys: readonly Hotkey[]
+): boolean {
+  const binding = bound.findLast(({ hotkey, owner }) => {
+    const element = owner?.current;
+    if (!element || !hotkeys.includes(hotkey)) return false;
+    return root.contains(element) && onScreen(element);
+  });
+  binding?.press();
+  return binding !== undefined;
+}
+
 export function useHotkey(
   hotkey: Hotkey | undefined,
   onPress: () => void,

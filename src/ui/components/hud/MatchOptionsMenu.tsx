@@ -112,6 +112,7 @@ export const MatchOptionsMenu: React.FC<MatchOptionsMenuProps> = ({
       <button
         ref={triggerRef}
         type="button"
+        data-pad-menu=""
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="match-options-menu"

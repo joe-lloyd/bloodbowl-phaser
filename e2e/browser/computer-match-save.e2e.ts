@@ -2,20 +2,25 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { confirmPregame } from "../support/pregame";
 
 import { test, expect, type Page } from "@playwright/test";
+import { Pad } from "../support/pad";
 import { GameApp } from "../support/pages/game";
 import { pickTeam } from "../support/teamSelect";
 import { seedAllRosters } from "../support/seedTeams";
 
 const SAVE_KEY = "bloodbowl_local_match_save";
 
-async function startComputerMatch(page: Page, app: GameApp) {
-  page.on("dialog", (dialog) => void dialog.accept());
-  await seedAllRosters(page);
+async function pressStart(page: Page) {
   await page.goto("/select-team");
   await pickTeam(page, "Home", /Human Founders/);
   await page.getByRole("radio", { name: /Versus computer/ }).click();
   await pickTeam(page, "Computer", /Green Bay Smackers/);
   await page.getByRole("button", { name: /Start Game/ }).click();
+}
+
+async function startComputerMatch(page: Page, app: GameApp) {
+  page.on("dialog", (dialog) => void dialog.accept());
+  await seedAllRosters(page);
+  await pressStart(page);
   await app.bridge.waitForReady();
   await app.rollWeather(120_000);
   await confirmPregame(page);
@@ -56,6 +61,7 @@ test("Save a match: save after the toss, resume, and abandon from the options me
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   const app = new GameApp(page);
+  const pad = await Pad.plugIn(page);
   await startComputerMatch(page, app);
   await waitForSave(page);
 
@@ -63,6 +69,11 @@ test("Save a match: save after the toss, resume, and abandon from the options me
   const options = page.getByRole("button", { name: /match options/i });
   await options.waitFor({ timeout: 120_000 });
   await expect(page.getByRole("button", { name: "FLIP COIN" })).toHaveCount(0);
+
+  await pressStart(page);
+  await pad.wake();
+  await pad.pressWhile("b", page.getByRole("dialog", { name: "Replace the saved match?" }));
+  await expect(page).toHaveURL(/\/select-team$/);
 
   await page.goto("/");
   const banner = page.getByTestId("resume-local-match");

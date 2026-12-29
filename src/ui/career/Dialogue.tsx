@@ -71,8 +71,8 @@ export function Dialogue(props: DialogueProps) {
     <div className="cw-controls">
       <button disabled={page === 0 && !answered && part === 0} onClick={back} aria-label="← Back">←<span> Back</span></button>
       {replies && !answered && !more ? replies.map(({ label: option }, i) =>
-        <button key={i} data-long={option.length > 23} onClick={() => { respond(i); }}>{option}</button>)
-        : <button disabled={disabled && !more} className="cw-primary" onClick={next}>{more ? "More" : label} →</button>}
+        <button key={i} data-pad-main="" data-long={option.length > 23} onClick={() => { respond(i); }}>{option}</button>)
+        : <button data-pad-main="" disabled={disabled && !more} className="cw-primary" onClick={next}>{more ? "More" : label} →</button>}
     </div>
   </>;
 }

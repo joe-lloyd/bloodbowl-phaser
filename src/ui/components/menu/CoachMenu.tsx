@@ -71,7 +71,7 @@ export function CoachMenu({ uid, name, current }: { uid: string; name: string; c
         <Badge count={requests} label="friend requests" />
       </button>
       {open && (
-        <div id="menu-coach" className="mn-coach-menu">
+        <div id="menu-coach" data-pad-popup="" className="mn-coach-menu">
           <MenuLink to="/coach" close={close}>Coach profile</MenuLink>
           <MenuLink to="/friends" close={close}>
             Friends

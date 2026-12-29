@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { errorText } from "../../errorText";
+import { askToReplace } from "../setup/askToReplace";
 import { fixtureContext, fixtureGameType } from "../../../competition/fixtureContext";
 import { fetchEntrantTeam } from "../../../competition/teamRefs";
 import { liftForGutter } from "../../../competition/homeLeague";
@@ -157,7 +158,7 @@ export function useFixtureLaunch({
 
   const launch = async (fixture: CompetitionFixture, { local, route }: { local: boolean; route: Launcher }) => {
     const replaces = local && readMatchSave();
-    if (replaces && !confirm("Starting this fixture will replace your saved local match. Continue?"))
+    if (replaces && !(await askToReplace("Starting this fixture deletes your saved local match.")))
       return;
     setLaunching(true);
     try {

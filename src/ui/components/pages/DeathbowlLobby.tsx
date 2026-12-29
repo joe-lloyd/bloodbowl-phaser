@@ -12,6 +12,7 @@ import { Chip, HudButton, Notice, PageShell, Panel } from "../componentWarehouse
 import { LibraryDialog } from "../menu/LibraryDialog";
 import { LibraryHeader, NewTeamLink } from "../menu/TeamCard";
 import { VenueArt } from "../menu/VenueArt";
+import { askToReplace } from "../setup/askToReplace";
 import { PickCard } from "../setup/TeamPicker";
 import { DifficultyChoice } from "../setup/SetupParts";
 import {
@@ -122,10 +123,6 @@ function YourTeam({ teams, picked, onPick }: {
   );
 }
 
-const replacesSave = () =>
-  deathbowlSaveSlot.read() !== null &&
-  !confirm("Starting a new Deathbowl match will replace your saved one. Continue?");
-
 export function DeathbowlLobby() {
   const [library] = useTeamLibrary();
   const navigate = useNavigate();
@@ -136,8 +133,11 @@ export function DeathbowlLobby() {
   const check = picked ? checkEntry(picked, getRosterByRosterName(picked.rosterName)) : null;
   const canStart = picked !== null && computers !== null && check?.blocks.length === 0;
 
-  const start = () => {
-    if (!picked || !computers || !canStart || replacesSave()) return;
+  const start = async () => {
+    if (!picked || !computers || !canStart) return;
+    const replaces = deathbowlSaveSlot.read() !== null;
+    if (replaces && !(await askToReplace("Starting a new Deathbowl match deletes your saved one.")))
+      return;
     deathbowlSaveSlot.clear();
     const teams = deathbowlTeams(picked, computers);
     void navigate("/deathbowl/play", {
@@ -149,7 +149,7 @@ export function DeathbowlLobby() {
     <PageShell
       className="mn-library mn-death"
       actionBar={
-        <HudButton variant="primary" className="ml-auto" onClick={start} disabled={!canStart}>
+        <HudButton variant="primary" className="ml-auto" onClick={() => void start()} disabled={!canStart}>
           Start Match →
         </HudButton>
       }

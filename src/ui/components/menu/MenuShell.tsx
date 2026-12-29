@@ -92,6 +92,7 @@ export function MenuShell() {
             ref={main}
             className="mn-main hud-scroll"
             data-testid="menu-main"
+            data-pad-main=""
           >
             <InsideMenuShell.Provider value>
               {uid && <Deferred><CompetitionConflicts /></Deferred>}
