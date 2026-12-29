@@ -12,7 +12,7 @@
   "RT zooms in, LT zooms out": ["[RT] zooms in, [LT] zooms out", "Squeeze gently to zoom slowly."],
   "The right stick looks around": ["The right stick looks around", "In a menu it scrolls the page."],
   "A selects a player": ["[A] selects a player", "Their actions open on the right."],
-  "RB and LB step through the actions": ["[RB] and [LB] step through the actions", "Move, Block, Blitz and the rest. [A] chooses one."],
+  "RB and LB step through the actions": ["[RB] and [LB] step through the actions", "Only what this player can do now is listed. [A] chooses one."],
   "Move the marker to the target": ["Move the marker to the target", "[A] plans the action and shows every roll. [A] again starts it."],
   "A rolls the block dice": ["[A] rolls the block dice", ""],
   "Choose a die with RB and LB": ["Choose a die with [RB] and [LB]", "[Y] looks at the pitch first. [B] comes back."],
