@@ -21,6 +21,7 @@ import { keepOpponentArt, useArtMissing } from "../../hooks/useOfflineArt";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { useWarmMatchArt } from "../../hooks/useWarmMatchArt";
 import { useSignedInThen } from "../menu/signIn";
+import { askToReplace } from "./askToReplace";
 import { issueChip, teamIssues } from "./teamIssues";
 
 export type Opponent = "human" | "computer" | "online";
@@ -62,13 +63,6 @@ function playLocal(navigate: NavigateFunction, plan: MatchPlan): void {
       ...shared,
     },
   });
-}
-
-function replacesSave(): boolean {
-  if (!readMatchSave()) return true;
-  return confirm(
-    "Starting a new match will replace your saved match. Continue?"
-  );
 }
 
 function useComputerTeams(gameType: GameType): Team[] {
@@ -127,7 +121,7 @@ function useStart(gameType: GameType, choices: Choices, canStart: boolean) {
   const navigate = useNavigate();
   const signedInThen = useSignedInThen();
   const { home, away, venue, opponent } = choices;
-  return () => {
+  return async () => {
     if (opponent === "online") {
       const pitch = venue ? `&venue=${venue}` : "";
       void signedInThen(() => {
@@ -135,7 +129,10 @@ function useStart(gameType: GameType, choices: Choices, canStart: boolean) {
       });
       return;
     }
-    if (!canStart || !home || !away || !replacesSave()) return;
+    if (!canStart || !home || !away) return;
+    const replaces = readMatchSave() !== null;
+    if (replaces && !(await askToReplace("Starting a new match deletes your saved match.")))
+      return;
     clearMatchSave();
     playLocal(navigate, {
       home,

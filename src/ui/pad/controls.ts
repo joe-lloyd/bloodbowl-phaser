@@ -114,8 +114,16 @@ export function activate(control: HTMLElement): void {
   else control.click();
 }
 
+function dismiss(dialog: HTMLDialogElement): void {
+  if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+}
+
 export function goBack(root: HTMLElement, control: HTMLElement | null): void {
   if (pressHotkeyIn(root, ["Escape", "n"])) return;
+  if (root instanceof HTMLDialogElement) {
+    dismiss(root);
+    return;
+  }
   if (root.popover && root.isConnected) {
     root.hidePopover();
     return;

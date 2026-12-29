@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { Pad } from "../support/pad";
 import { GameApp } from "../support/pages/game";
 
-test("Use the menus with a controller: pick a pitch from Play, go back, and change the sound", async ({ page }) => {
+test("Use the menus with a controller: pick a pitch, go back, close a dialog and change the sound", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);
   await app.menu.open();
@@ -18,6 +18,14 @@ test("Use the menus with a controller: pick a pitch from Play, go back, and chan
       return page.getByTestId("pitch-sevens").isVisible();
     })
     .toBe(true);
+
+  await pad.bumpTo("pitch-deathbowl");
+  await pad.press("a");
+  const rules = page.getByRole("dialog", { name: "Deathbowl rules" });
+  await page.getByRole("button", { name: "Rules" }).click();
+  await pad.wake();
+  await pad.pressWhile("b", rules);
+  await expect(page).toHaveURL(/\/deathbowl$/);
 
   await page.getByRole("button", { name: "Settings" }).click();
   const master = page.getByLabel("Master", { exact: true });

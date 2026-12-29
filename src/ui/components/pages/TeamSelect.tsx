@@ -162,7 +162,7 @@ export function TeamSelect() {
           variant="primary"
           size="lg"
           className="ml-auto"
-          onClick={setup.start}
+          onClick={() => void setup.start()}
           disabled={!setup.canStart}
         >
           {setup.hosting ? "Host game →" : "Start Game →"}

@@ -6,9 +6,9 @@ export interface Place {
   readonly controls: readonly HTMLElement[];
 }
 
-const POPUPS = "[role=menu], [role=listbox], [popover]";
+const POPUPS = "[role=menu], [role=listbox], [popover], [data-pad-popup]";
 const DIALOGS =
-  "[role=dialog], [role=alertdialog], [data-hotkey-scope], [data-pad-region]";
+  "dialog[open], [role=dialog], [role=alertdialog], [data-hotkey-scope], [data-pad-region]";
 
 export const MENU_BUTTON = "[data-pad-menu]";
 
