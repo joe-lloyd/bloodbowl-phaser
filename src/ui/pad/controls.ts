@@ -1,8 +1,8 @@
 import { pressHotkeyIn } from "../hotkeys";
 import { nearestBox } from "./nearest";
 import type { PadHeading } from "../../types/gameEvents/pad";
-import { announce, setValue, turnHue, typedField } from "./fields";
-import { openKeyboard } from "./openKeyboard";
+import { announce, pickOption, setValue, turnHue, typedField } from "./fields";
+import { openKeyboard, openOptions } from "./openField";
 
 const CONTROLS = [
   "button",
@@ -82,11 +82,11 @@ export function showFocus(control: HTMLElement | null): void {
   control.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function turnOption(select: HTMLSelectElement, by: 1 | -1): void {
-  const count = select.options.length;
-  if (count === 0) return;
-  select.selectedIndex = (select.selectedIndex + by + count) % count;
-  announce(select);
+function turnOption(select: HTMLSelectElement, by: 1 | -1): boolean {
+  const next = select.options[select.selectedIndex + by];
+  if (select.value === "" || !next || next.disabled) return false;
+  pickOption(select, next.index);
+  return true;
 }
 
 function slideRow(grip: HTMLElement, by: 1 | -1): void {
@@ -109,9 +109,9 @@ function turnInput(input: HTMLInputElement, by: 1 | -1): boolean {
 
 export function adjust(control: HTMLElement, by: 1 | -1): boolean {
   if (control instanceof HTMLInputElement) return turnInput(control, by);
-  if (control instanceof HTMLSelectElement) turnOption(control, by);
-  else if (control.matches("[data-slide-grip]")) slideRow(control, by);
-  else return false;
+  if (control instanceof HTMLSelectElement) return turnOption(control, by);
+  if (!control.matches("[data-slide-grip]")) return false;
+  slideRow(control, by);
   return true;
 }
 
@@ -120,7 +120,7 @@ export function activate(control: HTMLElement): void {
   const field = typedField(control);
   if (field) {
     if (!field.readOnly) openKeyboard(field);
-  } else if (control instanceof HTMLSelectElement) turnOption(control, 1);
+  } else if (control instanceof HTMLSelectElement) openOptions(control);
   else control.click();
 }
 
