@@ -63,7 +63,7 @@ pub(crate) fn analyze_now(m: &Match, attacker: PlayerId, defender: PlayerId) -> 
         all_players: &all_players,
         active_team: m.active_team,
     };
-    Ok(analyze(&m.format, args))
+    Ok(analyze(&m.format, &args))
 }
 
 fn analyze_block(m: &Match, attacker: PlayerId, defender: PlayerId) -> Flow<BlockAnalysis> {
@@ -159,7 +159,7 @@ fn analyze_relocated(m: &Match, ctx: &BlockDeclaredContext) -> Flow<BlockAnalysi
         m.everyone().collect()
     };
     let args = AnalyzeBlockArgs { attacker, defender, all_players: &board, active_team: m.active_team };
-    Ok(analyze(&m.format, args))
+    Ok(analyze(&m.format, &args))
 }
 
 fn relocate_defender(m: &mut Match, ctx: &mut BlockDeclaredContext, to: Square) -> Flow {

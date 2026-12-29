@@ -73,7 +73,9 @@ macro_rules! events {
             pub fn data(&self, names: &$crate::wire::Names) -> Option<$crate::json::Json> {
                 match self {
                     $(Self::$unit)|+ => None,
-                    $(Self::$carry(payload) => Some($crate::wire::Wire::to_json(payload, names)),)*
+                    $(Self::$carry(payload) => {
+                        Some($crate::wire::Wire::to_json(payload, names)).filter(|data| *data != $crate::json::Json::Null)
+                    })*
                 }
             }
         }

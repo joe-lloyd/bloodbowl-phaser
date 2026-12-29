@@ -68,7 +68,7 @@ fn eligible_interceptors(m: &Match, passer: &Player, interference: &Interference
         .filter(|rival| !interference.cloud_burster || rival.has(Skill::VeryLongLegs))
         .collect();
     let PassFlight { to: target, accurate: is_accurate, .. } = *interference.flight;
-    check_interceptions(CheckInterceptionsArgs { from, target, opponents: &opponents, is_accurate })
+    check_interceptions(&CheckInterceptionsArgs { from, target, opponents: &opponents, is_accurate })
 }
 
 fn group_by_team(m: &Match, passer: &Player, eligible: &[InterceptionAttempt]) -> Vec<Group> {
@@ -92,7 +92,7 @@ fn group_by_team(m: &Match, passer: &Player, eligible: &[InterceptionAttempt]) -
 fn candidate_of(m: &mut Match, attempt: InterceptionAttempt) -> Flow<InterceptionCandidate> {
     let interceptor = m.player(attempt.player)?;
     let passing_team: Vec<&Player> = m.opponents_of(interceptor.team).collect();
-    let modifiers = intercept_modifiers(InterceptModifiersArgs {
+    let modifiers = intercept_modifiers(&InterceptModifiersArgs {
         interceptor,
         corridor_modifier: attempt.modifier,
         passing_team: &passing_team,

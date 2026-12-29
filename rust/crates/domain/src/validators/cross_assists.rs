@@ -42,7 +42,7 @@ fn sides_for(assister: &Player, contact: Contact, all_players: &[&Player]) -> Ve
             AssistSide::Attacker => defender,
             AssistSide::Defender => attacker,
         };
-        lends_assist(AssistQuestion { assister, opponent, involved, all_players, action, active_team })
+        lends_assist(&AssistQuestion { assister, opponent, involved, all_players, action, active_team })
     };
     AssistSide::ALL.iter().copied().filter(does_lend).collect()
 }

@@ -175,7 +175,7 @@ fn bomb_candidates(m: &Match, lobbed: Lobbed) -> Flow<Vec<InterceptionCandidate>
         opponents: &opponents,
         is_accurate: accurate,
     };
-    let eligible = check_interceptions(args);
+    let eligible = check_interceptions(&args);
     let candidate = |attempt: &InterceptionAttempt| {
         let interceptor = m.player(attempt.player)?;
         let marking = count_marking_opponents(interceptor.at, &passing_team);
