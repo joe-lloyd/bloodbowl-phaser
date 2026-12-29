@@ -15,6 +15,13 @@ const drawnSquares = (page: Page) =>
       .map(({ x, y }) => x + "," + y);
   })()`);
 
+const markedSquare = (page: Page) =>
+  page.evaluate<{ x: number; y: number }>(`(() => {
+    const scene = ${PITCH_SCENE};
+    const { x, y } = scene.children.list.find(({ name }) => name === "pad_marker");
+    return scene.pitch.worldToGrid(x, y);
+  })()`);
+
 async function shot(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { body: await page.screenshot(), contentType: "image/png" });
 }
@@ -79,6 +86,33 @@ test("Play with a controller: pick a player, choose Block with the bumpers, push
   await pad.pressWhile("b", app.hud.followUpDialog());
   await expect.poll(() => app.pitch.squareOf("team2:0")).toEqual({ x: 11, y: 5 });
   await expect.poll(() => app.pitch.squareOf("team1:0")).toEqual({ x: 9, y: 5 });
+});
+
+test.describe("with animations on", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
+
+  test("Play with a controller: the marker moves while the pitch waits for a push", async ({ page }) => {
+    const pad = await Pad.plugIn(page);
+    const app = new GameApp(page);
+    await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
+    await pad.wake();
+    await pad.press("rb");
+    await pad.press("a");
+    await pad.bumpTo("action-block");
+    await pad.press("a");
+    await pad.press("down", "right");
+    await pad.press("a");
+    await rollBlock(page, pad);
+    await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
+    await expect.poll(() => page.evaluate(`(${PITCH_SCENE}).sys.isPaused()`)).toBe(true);
+    await expect.poll(() => markedSquare(page)).toEqual({ x: 10, y: 5 });
+    await shot(page, "before-the-step");
+    await pad.press("down", "right");
+    await expect.poll(() => markedSquare(page)).toEqual({ x: 11, y: 5 });
+    await shot(page, "after-the-step");
+    await pad.press("a");
+    await expect(app.hud.followUpDialog()).toBeVisible();
+  });
 });
 
 test("Play with a controller: look at both sidelines, zoom, open the menu and end the turn", async ({ page }) => {
