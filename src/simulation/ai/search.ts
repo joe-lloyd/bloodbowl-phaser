@@ -37,6 +37,9 @@ import {
   positionKey,
 } from "./playoutMemo";
 import { type RazzleOption, bestRazzle } from "./razzleChoices";
+import { type SurprisePlay, surprisePlays } from "./surprisePlays";
+import { searchWithSurprises } from "./surpriseSearch";
+import { type TimeBank, closeSearch, deadlineOf, openTurn } from "./timeBank";
 import type { HeadlessCommand } from "../../headless/protocol";
 import type { Weights } from "./weights";
 
@@ -49,7 +52,9 @@ export interface SearchBudget {
 
   cutAtHandOver?: boolean;
 
-  deathbowl?: Pick<SearchBudget, "samples" | "options">;
+  surprises?: boolean;
+
+  deathbowl?: Pick<SearchBudget, "samples" | "options" | "surprises">;
 }
 
 export const BUDGETS = {
@@ -65,7 +70,8 @@ export const BUDGETS = {
     options: 10,
     deadlineMs: 4000,
     cutAtHandOver: true,
-    deathbowl: { samples: 24, options: 8 },
+    surprises: true,
+    deathbowl: { samples: 24, options: 8, surprises: false },
   },
 } as const satisfies Record<string, SearchBudget>;
 
@@ -73,6 +79,7 @@ export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
   samples: budget.samples,
   options: budget.options,
   ...(budget.cutAtHandOver && { cutAtHandOver: true }),
+  ...(budget.surprises && { surprises: true }),
   ...(budget.deathbowl && { deathbowl: budget.deathbowl }),
 });
 
@@ -414,7 +421,7 @@ export interface PlayoutRound {
   us: string;
   indices: number[];
   openings?: (HeadlessCommand | undefined)[];
-  plans?: Activation[];
+  plans?: (Activation | undefined)[];
   seeds: number[];
 
   deadlineAt?: number;
@@ -468,40 +475,10 @@ interface SearchCoachOptions extends Tuning {
   getReady?: () => void;
 }
 
-interface TimeBank {
-  turn: string;
-  savedMs: number;
-}
-
 interface SearchEnvironment {
   budget: SearchBudget;
   playouts: Playouts;
   bank: TimeBank;
-}
-
-function turnOf(game: HeadlessGame): string {
-  const { turn } = game.ctx.gameService.getState();
-  return `${String(turn.isHalf2)}:${String(turn.turnNumber)}:${turn.teamId}`;
-}
-
-function openTurn({ budget, bank }: SearchEnvironment, game: HeadlessGame): void {
-  const turn = turnOf(game);
-  if (bank.turn === turn) return;
-  bank.turn = turn;
-  bank.savedMs = budget.deadlineMs ?? 0;
-}
-
-function deadlineOf(
-  { budget, bank }: SearchEnvironment,
-  startedAt: number
-): number | undefined {
-  if (budget.deadlineMs === undefined) return undefined;
-  return startedAt + budget.deadlineMs + Math.min(bank.savedMs, budget.deadlineMs);
-}
-
-function closeSearch({ budget, bank }: SearchEnvironment, startedAt: number): void {
-  if (budget.deadlineMs === undefined) return;
-  bank.savedMs = Math.max(0, bank.savedMs + budget.deadlineMs - (Date.now() - startedAt));
 }
 
 interface SearchContext {
@@ -509,6 +486,7 @@ interface SearchContext {
   us: string;
   rng: CoachRng;
   candidates: readonly Candidate[];
+  surprises?: readonly SurprisePlay[];
 }
 
 interface SearchOption {
@@ -562,22 +540,20 @@ function addRoundScores(
 
 function playoutRound(
   context: SearchContext,
-  alive: ScoredOption<SearchOption>[],
+  options: readonly SearchOption[],
   timing: { seeds: number[]; deadlineAt: number | undefined }
 ): PlayoutRound {
-  const plans = alive.flatMap(({ option }) =>
-    option.activation ? [option.activation] : []
-  );
+  const plans = options.map(({ activation }) => activation);
   return {
     root: context.root,
     us: context.us,
-    indices: alive.map(({ option }) => option.index),
-    openings: alive.map(
-      ({ option }) => context.candidates[option.index]?.commands[0]
+    indices: options.map(({ index }) => index),
+    openings: options.map(
+      ({ index }) => context.candidates[index]?.commands[0]
     ),
     seeds: timing.seeds,
     ...(timing.deadlineAt !== undefined && { deadlineAt: timing.deadlineAt }),
-    ...((plans.length === alive.length) && { plans }),
+    ...(plans.some((plan) => plan !== undefined) && { plans }),
   };
 }
 
@@ -618,40 +594,63 @@ function bestOf<T>(alive: ScoredOption<T>[], baseline: ScoredOption<T>): T {
   return mean(rival) > mean(baseline) ? rival.option : baseline.option;
 }
 
-async function searchAmong<T extends SearchOption>(
+async function searchAmong(
   context: SearchContext,
-  options: readonly [T, ...T[]],
+  options: readonly [SearchOption, ...SearchOption[]],
   environment: SearchEnvironment
-): Promise<T> {
+): Promise<SearchOption> {
   const startedAt = Date.now();
+  const timed = {
+    ...environment,
+    deadlineAt: deadlineOf(environment, startedAt),
+  };
   try {
-    return await searchUntil(context, options, {
-      ...environment,
-      deadlineAt: deadlineOf(environment, startedAt),
-    });
+    return await (context.surprises
+      ? searchWider(context, options, timed)
+      : searchUntil(context, options, timed));
   } finally {
     closeSearch(environment, startedAt);
   }
 }
 
-async function searchUntil<T extends SearchOption>(
+type TimedEnvironment = SearchEnvironment & { deadlineAt: number | undefined };
+
+function searchWider(
   context: SearchContext,
-  options: readonly [T, ...T[]],
-  {
-    budget,
-    playouts,
-    deadlineAt,
-  }: SearchEnvironment & { deadlineAt: number | undefined }
-): Promise<T> {
+  listed: readonly [SearchOption, ...SearchOption[]],
+  { playouts, deadlineAt }: TimedEnvironment
+): Promise<SearchOption> {
+  const base = context.rng.int(2_147_483_647);
+  return searchWithSurprises<SearchOption>({
+    listed,
+    surprises: context.surprises ?? [],
+    play: (options, { from, to }) => {
+      const seeds = Array.from({ length: to - from }, (_, k) =>
+        sampleSeed(base, from + k)
+      );
+      return playouts(playoutRound(context, options, { seeds, deadlineAt }));
+    },
+  });
+}
+
+async function searchUntil(
+  context: SearchContext,
+  options: readonly [SearchOption, ...SearchOption[]],
+  { budget, playouts, deadlineAt }: TimedEnvironment
+): Promise<SearchOption> {
   const base = context.rng.int(2_147_483_647);
   let sampleAt = 0;
-  const play: PlaySamples<T> = async (alive, count) => {
+  const play: PlaySamples<SearchOption> = async (alive, count) => {
     if (count === 0) return [];
     const seeds = Array.from({ length: count }, () =>
       sampleSeed(base, sampleAt++)
     );
     const rows = await playouts(
-      playoutRound(context, alive, { seeds, deadlineAt })
+      playoutRound(
+        context,
+        alive.map(({ option }) => option),
+        { seeds, deadlineAt }
+      )
     );
     addRoundScores(alive, rows);
     return rows.length === seeds.length ? rows : null;
@@ -681,17 +680,21 @@ interface SearchPolicy {
 function declareOptions(
   context: CoachContext,
   w: Weights,
-  size: number
-): (Option | RazzleOption)[] {
+  { options: size, surprises }: SearchBudget
+) {
   const { game, point } = context;
+  const { candidates } = point;
+  const board = readBoard(game, point.teamId);
   const plain = shortlist(context, w, size);
-  const razzle = bestRazzle({
-    board: readBoard(game, point.teamId),
-    w,
-    candidates: point.candidates,
-    picks: plain,
-  });
-  return razzle ? [...plain.slice(0, size - 1), razzle] : plain;
+  const razzle = bestRazzle({ board, w, candidates, picks: plain });
+  const listed: SearchOption[] = razzle
+    ? [...plain.slice(0, size - 1), razzle]
+    : plain;
+  if (!surprises || plain.length === 0) return { listed };
+  return {
+    listed,
+    surprises: surprisePlays({ board, w, candidates, listed: plain, rng: context.rng }),
+  };
 }
 
 async function declareSearch(
@@ -700,21 +703,28 @@ async function declareSearch(
 ): Promise<CoachChoice> {
   const { game, point } = context;
   const w = plannerWeights(context, tuning);
-  const size = environment.budget.options;
-  const [first, ...rest] = declareOptions(context, w, size);
-  if (!first || rest.length === 0) return policy.choose(context);
+  const { listed, surprises } = declareOptions(context, w, environment.budget);
+  const [first, ...rest] = listed;
+  if (!first || (rest.length === 0 && !surprises?.length))
+    return policy.choose(context);
   const pick = await searchAmong(
     {
       root: { save: game.matchSave(), since: [] },
       us: point.teamId,
       rng: context.rng,
       candidates: point.candidates,
+      ...(surprises && { surprises }),
     },
     [first, ...rest],
     environment
   );
-  policy.remember(game, pick.activation);
-  return { index: pick.index, note: noteFor(pick.activation) };
+  const { activation, index } = pick;
+  if (!activation) {
+    policy.memory.delete(game);
+    return { index };
+  }
+  policy.remember(game, activation);
+  return { index, note: noteFor(activation) };
 }
 
 async function answerSearch(

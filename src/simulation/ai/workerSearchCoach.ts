@@ -92,7 +92,7 @@ async function workerPlayouts(
   round: PlayoutRound
 ): Promise<number[][]> {
   const { root, us, indices, openings, seeds, deadlineAt } = round;
-  const plans = round.plans?.map((plan) => plainActivation(plan));
+  const plans = round.plans?.map((plan) => plan && plainActivation(plan));
   const jobs = seeds
     .flatMap((seed) =>
       indices.map((index, k) => ({
