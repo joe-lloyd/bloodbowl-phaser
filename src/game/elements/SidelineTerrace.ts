@@ -18,9 +18,16 @@ import type { DugoutSquares } from "./Stadium";
 import { SidelineStaffSprite } from "./SidelineStaffSprite";
 import { terraceFloor, terraceLabel } from "./terraceFloor";
 
+interface SeatedCrew {
+  area: string;
+  at: { x: number; y: number };
+  info: () => SidelineCrewInfo;
+}
+
 export class SidelineTerrace {
   private objects: Phaser.GameObjects.GameObject[] = [];
   public readonly bounds: { x: number; y: number }[];
+  public readonly crew: SeatedCrew[] = [];
 
   constructor(options: {
     scene: Phaser.Scene;
@@ -56,11 +63,9 @@ export class SidelineTerrace {
           Phaser.Geom.Rectangle.Contains(area, x, y),
         useHandCursor: true,
       });
-      this.inspectable(
-        figure,
-        () => getSidelineCrewInfo(member.type, team),
-        bus
-      );
+      const info = () => getSidelineCrewInfo(member.type, team);
+      this.inspectable(figure, info, bus);
+      this.crew.push({ area: team.id, at, info });
       this.objects.push(figure);
     }
     if (staff.length > 0) return;

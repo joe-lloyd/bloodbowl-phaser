@@ -6,6 +6,7 @@ import { type Team } from "../Team";
 import { type Player } from "../Player";
 import { type SidelineCrewInfo } from "../../game/presentation/sidelineStaff";
 import type { StepPrompt } from "./network";
+import type { PadBoardCommand } from "./pad";
 import type { ActionType } from "./match";
 import type { TeamMateMode } from "../../game/rules/throwTeammate";
 import type { FinishPick } from "../../game/rules/actionPlan";
@@ -182,6 +183,7 @@ export interface CommonUIEvents {
   [GameEventNames.UI_StepSelected]: {
     stepId: string;
   };
+  [GameEventNames.UI_Pad]: PadBoardCommand;
 }
 
 export type LogEntryCategory =

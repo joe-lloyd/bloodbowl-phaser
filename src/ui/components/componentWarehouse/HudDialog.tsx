@@ -21,6 +21,7 @@ export function DialogShell({
   placement = "dock",
   zClass = "z-[100]",
   backdrop = "light",
+  onPitch = false,
   className,
 }: {
   testId?: string;
@@ -33,6 +34,7 @@ export function DialogShell({
   placement?: DialogPlacement;
   zClass?: string;
   backdrop?: keyof typeof BACKDROP;
+  onPitch?: boolean;
   className?: string;
 }) {
   const Heading = titleAs;
@@ -42,6 +44,7 @@ export function DialogShell({
       data-testid={testId}
       data-hotkey-scope=""
       data-decision-dialog={docked ? "" : undefined}
+      data-pad-pitch={onPitch ? "" : undefined}
       className={cx(
         "pointer-events-auto",
         docked

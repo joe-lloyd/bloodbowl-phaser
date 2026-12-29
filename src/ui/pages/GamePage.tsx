@@ -28,6 +28,7 @@ import {
 } from "../../game/persistence/MatchSaveRepository";
 import { appSound } from "../sound/SoundManager";
 import { SoundSuite } from "../sound/SoundSuite";
+import { linkBoard } from "../pad/boardLink";
 import type { GameType } from "../../game/variants/gameTypes";
 import type { Venue } from "../../game/variants/pitchLayouts";
 import { type SeatedTeams } from "../../game/seating";
@@ -126,6 +127,8 @@ export function GamePage({
     routeState
   );
   const matchTeams = teams ?? savedOrRoutedTeams(resumeSave, routeState);
+
+  useEffect(() => linkBoard(eventBus), [eventBus]);
 
   useEffect(() => {
     const suite = new SoundSuite(eventBus, appSound);

@@ -72,6 +72,12 @@ export class Pad {
     await expect(shown).toBeHidden();
   }
 
+  async holdUntil(button: PadButton, done: () => Promise<void>): Promise<void> {
+    await this.setDown([button]);
+    await done();
+    await this.setDown([]);
+  }
+
   private async setDown(buttons: readonly PadButton[]): Promise<void> {
     await this.page.evaluate(
       async (down) => {

@@ -1,7 +1,6 @@
 import { awaitingDeclaration } from "@/game/rules/awaitingDeclaration";
 import { scopeEventBus } from "../../../services/scopedEventBus";
 import type { InteractionScene, InteractionPitch, InteractionMovement, InteractionMarker } from "./ports";
-import type Phaser from "phaser";
 import { type IGameService } from "../../../services/interfaces/IGameService";
 import { GameConfig } from "../../../config/GameConfig";
 import { GamePhase } from "../../../types/GameState";
@@ -344,7 +343,7 @@ export class GameplayInteractionController {
   }
 
   public handlePointerMove(
-    pointer: Phaser.Input.Pointer,
+    pointer: { worldX: number; worldY: number },
     isSetupActive: boolean
   ): void {
     if (isSetupActive) return;

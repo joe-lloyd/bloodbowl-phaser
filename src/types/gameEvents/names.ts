@@ -182,6 +182,7 @@ export const GameEventNames = {
   UI_ResumeBlitzMove: "ui:resumeBlitzMove",
   UI_WizardTargeting: "ui:wizardTargeting",
   UI_ResumeBallAndChain: "ui:resumeBallAndChain",
+  UI_Pad: "ui:pad",
   UI_KeepBlockDice: "ui:keepBlockDice",
   UI_TeamRerollBlock: "ui:teamRerollBlock",
   UI_ProRerollBlockDie: "ui:proRerollBlockDie",
