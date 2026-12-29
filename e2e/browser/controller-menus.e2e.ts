@@ -42,3 +42,43 @@ test("Use the menus with a controller: pick a pitch, go back, close a dialog and
   await expect.poll(async () => Number(await master.inputValue())).toBeCloseTo(volume - 0.05);
   await pad.pressWhile("b", master);
 });
+
+test("Keep your place on a long page with a controller", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  await page.goto("/build-team/new-team#secret");
+  const last = page
+    .getByRole("list", { name: "Playable secret rosters" })
+    .getByRole("listitem")
+    .last()
+    .locator("[data-testid^='roster-choice-']");
+  await last.scrollIntoViewIfNeeded();
+  const scroller = page.getByTestId("menu-main");
+  const scrolled = () => scroller.evaluate((node) => node.scrollTop);
+  const place = await scrolled();
+  expect(place).toBeGreaterThan(1000);
+  const highlight = page.locator("[data-pad-focus]");
+
+  await pad.wake();
+  await expect(highlight).toBeInViewport();
+  expect(await scrolled()).toBeCloseTo(place, -1);
+
+  await scroller.evaluate((node) => { node.scrollTop = 0; });
+  await pad.press("a");
+  await expect(highlight).toBeInViewport();
+  await expect(page).toHaveURL(/#secret$/);
+  expect(await scrolled()).toBeLessThan(200);
+
+  await last.scrollIntoViewIfNeeded();
+  await pad.bumpTo(last);
+  const picked = await scrolled();
+  await pad.pressWhile("a", last);
+  await expect(page).toHaveURL(/#hire$/);
+  await expect
+    .poll(async () => {
+      await pad.press("b");
+      return page.url();
+    })
+    .toMatch(/#secret$/);
+  await expect.poll(scrolled).toBeCloseTo(picked, -1);
+  await expect(highlight).toBeInViewport();
+});

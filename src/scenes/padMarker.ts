@@ -1,6 +1,8 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
+import { eachFrame } from "../game/controllers/camera/cameraClock";
 import { ISO } from "../game/elements/GridUtils";
 import { prefersReducedMotion } from "../game/presentation/motion";
+import { redrawPausedPitch } from "../game/presentation/renderOnChange";
 import type { Point } from "./padStops";
 
 const GROUND_DEPTH = 60;
@@ -61,6 +63,26 @@ function drawArrow(graphics: Graphics, color: number): void {
   graphics.fillPath();
 }
 
+function slider(scene: Phaser.Scene, place: (at: Point) => void) {
+  let running: (() => void) | null = null;
+  const stop = () => {
+    running?.();
+    running = null;
+  };
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+  const slide = (from: Point, to: Point) => {
+    let elapsed = 0;
+    stop();
+    running = eachFrame(scene, (deltaMs) => {
+      elapsed += deltaMs;
+      const left = Math.max(0, 1 - elapsed / SLIDE_MS) ** 2;
+      place({ x: to.x + (from.x - to.x) * left, y: to.y + (from.y - to.y) * left });
+      if (left === 0) stop();
+    });
+  };
+  return { slide, stop };
+}
+
 export function drawPadMarker(scene: Phaser.Scene): PadMarker {
   const layer = (depth: number) =>
     scene.add.graphics().setDepth(depth).setName("pad_marker").setVisible(false);
@@ -75,16 +97,21 @@ export function drawPadMarker(scene: Phaser.Scene): PadMarker {
     drawArrow(arrow, color);
   };
   paint(POINTING);
+  const place = ({ x, y }: Point) => {
+    for (const graphics of layers) graphics.setPosition(x, y).setVisible(true);
+    redrawPausedPitch(scene.game);
+  };
+  const motion = slider(scene, place);
   return {
-    show({ x, y }) {
-      scene.tweens.killTweensOf(layers);
-      if (ground.visible && !prefersReducedMotion())
-        scene.tweens.add({ targets: layers, x, y, duration: SLIDE_MS, ease: "Quad.easeOut" });
-      else for (const graphics of layers) graphics.setPosition(x, y).setVisible(true);
+    show(at) {
+      motion.stop();
+      if (ground.visible && !prefersReducedMotion()) motion.slide({ x: ground.x, y: ground.y }, at);
+      else place(at);
     },
     hide() {
-      scene.tweens.killTweensOf(layers);
+      motion.stop();
       for (const graphics of layers) graphics.setVisible(false);
+      redrawPausedPitch(scene.game);
     },
     setCarrying(carrying) {
       paint(carrying ? CARRYING : POINTING);
