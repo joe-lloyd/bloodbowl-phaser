@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { cameraState } from "../support/camera";
 import { Pad } from "../support/pad";
 import { GameApp } from "../support/pages/game";
+import { clearPitch, startSetup, UNDERWORLD } from "../support/setup";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -101,4 +102,40 @@ test("Play with a controller: look at both sidelines, zoom, open the menu and en
       })
       .not.toBe(activeTeamId)
   );
+});
+
+test("Set up with a controller: carry a player from the bench to the pitch, and put one back", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await startSetup(page, app);
+  await clearPitch(page);
+  const placed = async () => {
+    const { teams } = await app.bridge.snapshot();
+    const team = fixtureValue(teams.find(({ name }) => name === UNDERWORLD));
+    return team.players.flatMap(({ position }) => position ?? []);
+  };
+
+  await pad.wake();
+  await pad.press("a");
+  await app.pitch.waitForCameraToSettle();
+  await shot(page, "bench");
+  await pad.press("a");
+  await pad.press("y");
+  await shot(page, "carrying");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 1/7");
+  const [first] = await placed();
+
+  await pad.press("a");
+  await pad.press("left");
+  await pad.press("b");
+  expect(await placed()).toEqual([first]);
+
+  await pad.press("right");
+  await pad.press("a");
+  await pad.press("y");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 0/7");
 });

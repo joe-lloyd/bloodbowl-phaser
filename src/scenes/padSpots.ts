@@ -29,6 +29,9 @@ const seatsOf = (area: string, dugout: Dugout): Sideline[] =>
 
 const areaOf = (spot: Spot) => (spot.kind === "square" ? PITCH : spot.area);
 
+const isPlayer = (spot: Spot, playerId: string | null) =>
+  spot.kind === "bench" && spot.player.id === playerId;
+
 export class PadSpots {
   private readonly scene: GameScene;
   constructor(scene: GameScene) {
@@ -43,15 +46,19 @@ export class PadSpots {
 
   isGone(spot: Spot): boolean {
     if (spot.kind !== "bench") return false;
-    return this.sideline().every(
-      (seat) => seat.kind !== "bench" || seat.player.id !== spot.player.id
-    );
+    return this.sideline().every((seat) => !isPlayer(seat, spot.player.id));
   }
 
   playerOn(spot: Spot): Player | null {
     if (spot.kind === "bench") return spot.player;
     if (spot.kind === "crew") return null;
     return this.scene.gameplayController.getPlayerAt(spot.square.x, spot.square.y);
+  }
+
+  spriteOn(spot: Spot): PlayerSprite | undefined {
+    if (spot.kind === "bench") return spot.sprite;
+    const player = this.playerOn(spot);
+    return player ? this.scene.playerSprites.get(player.id) : undefined;
   }
 
   start(): Spot {
@@ -70,7 +77,16 @@ export class PadSpots {
 
   middle(): Spot {
     const { cols, rows } = activeLayout();
-    return onSquare({ x: Math.floor(cols / 2), y: Math.floor(rows / 2) });
+    const centre = { x: Math.floor(cols / 2), y: Math.floor(rows / 2) };
+    if (!this.scene.repositionTeam) return onSquare(centre);
+    const zone = this.squares().filter(({ square }) =>
+      this.scene.placementController.isInSetupZone(square.x, square.y)
+    );
+    const nearest = bestBy(
+      zone,
+      ({ square }) => -Math.hypot(square.x - centre.x, square.y - centre.y)
+    );
+    return nearest ?? onSquare(centre);
   }
 
   nearestReady(teamId: string | null): Spot | null {
@@ -87,12 +103,13 @@ export class PadSpots {
     return nearest ? onSquare(nearest) : null;
   }
 
-  beside(spot: Spot, heading: PadHeading): Spot | null {
+  beside(spot: Spot, heading: PadHeading, carriedId: string | null): Spot | null {
     const square =
       spot.kind === "square" ? nextSquare(spot.square, heading, this.reaches) : null;
     if (square) return onSquare(square);
+    const sideline = this.sideline().filter((stop) => !isPlayer(stop, carriedId));
     const pitch = spot.kind === "square" ? [] : this.squares();
-    const stops = [...this.sideline(), ...pitch].map((stop) => ({ at: this.at(stop), stop }));
+    const stops = [...sideline, ...pitch].map((stop) => ({ at: this.at(stop), stop }));
     return nextStop(this.at(spot), heading, stops)?.stop ?? null;
   }
 
@@ -110,9 +127,11 @@ export class PadSpots {
     return choices[(index + by + choices.length) % choices.length] ?? null;
   }
 
-  nextSideline(spot: Spot): Spot | null {
+  nextSideline(spot: Spot, carriedId: string | null): Spot | null {
     const mine = this.actingTeamId();
-    const sideline = this.sideline();
+    const sideline = this.sideline().filter(
+      (stop) => !isPlayer(stop, carriedId) && (carriedId === null || stop.area === mine)
+    );
     const benches = [...new Set(sideline.map(({ area }) => area))].sort(
       (a, b) => Number(b === mine) - Number(a === mine)
     );

@@ -11,10 +11,12 @@ const CORNER = 0.34;
 const SLIDE_MS = 80;
 const CASING = 0x08_09_0b;
 const POINTING = 0xff_e0_8a;
+const CARRYING = 0x7c_f2_a4;
 
 export interface PadMarker {
   show(at: Point): void;
   hide(): void;
+  setCarrying(carrying: boolean): void;
 }
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -65,9 +67,14 @@ export function drawPadMarker(scene: Phaser.Scene): PadMarker {
   const ground = layer(GROUND_DEPTH);
   const arrow = layer(ARROW_DEPTH);
   const layers = [ground, arrow];
-  drawBrackets(ground, 9, CASING);
-  drawBrackets(ground, 5, POINTING);
-  drawArrow(arrow, POINTING);
+  const paint = (color: number) => {
+    ground.clear();
+    drawBrackets(ground, 9, CASING);
+    drawBrackets(ground, 5, color);
+    arrow.clear();
+    drawArrow(arrow, color);
+  };
+  paint(POINTING);
   return {
     show({ x, y }) {
       scene.tweens.killTweensOf(layers);
@@ -78,6 +85,9 @@ export function drawPadMarker(scene: Phaser.Scene): PadMarker {
     hide() {
       scene.tweens.killTweensOf(layers);
       for (const graphics of layers) graphics.setVisible(false);
+    },
+    setCarrying(carrying) {
+      paint(carrying ? CARRYING : POINTING);
     },
   };
 }
