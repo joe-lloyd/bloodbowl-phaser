@@ -23,7 +23,7 @@
   "Y goes to your sideline": ["[Y] goes to your sideline", "[RB] and [LB] check each player and your staff."],
   "Y again goes to theirs": ["[Y] again goes to theirs", ""],
   "And Y once more returns to the pitch": ["And [Y] once more returns to the pitch", ""],
-  "Menu opens the match options": ["[Menu] opens the match options", "Save, sound, and the list of buttons."],
+  "Menu opens the match options": ["[Menu] opens the match options", "Sound, the list of buttons, and saving in a normal match."],
   "B closes any menu": ["[B] closes any menu", ""],
   "Hold X to end your turn": ["Hold [X] to end your turn", "A short press does nothing, so you cannot end it by mistake."]
 }

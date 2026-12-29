@@ -21,19 +21,28 @@
   const style = document.createElement("style"); style.textContent = PAD.css; document.head.append(style);
   document.getElementById("pad").innerHTML = PAD.svg;
   const k = 900 / 460, X = (x) => 510 + x * k, Y = (y) => 270 + y * k;
-  const left = [["LT, RT", "Zoom out, zoom in", 96, 20], ["LB, RB", "Previous, next: actions, players or buttons", 84, 62], ["Left stick or D-pad", "Move the marker or the highlight", 101, 113], ["View", "Reach every button on the screen", 204, 116]];
-  const right = [["Y", "Sidelines. In a question: look at the pitch", 351, 82], ["B", "Back, or clear the plan", 381, 113], ["A", "Choose. Again to go", 352, 144], ["X", "Hold to end your turn. When typing: delete", 307, 129], ["Right stick", "Look around. Press for the whole pitch", 307, 168], ["Menu", "Match options. When typing: done", 256, 117]];
+  const labels = [
+    { name: "LT, RT", does: "Zoom out, zoom in", side: "l", top: 250, to: [96, 20] },
+    { name: "LB, RB", does: "Previous, next: actions, players or buttons", side: "l", top: 390, to: [84, 62] },
+    { name: "Left stick or D-pad", does: "Move the marker or the highlight", side: "l", top: 570, to: [101, 113] },
+    { name: "Y", does: "Sidelines. In a question: look at the pitch", side: "r", top: 250, to: [351, 82] },
+    { name: "B", does: "Back, or clear the plan", side: "r", top: 410, to: [381, 113] },
+    { name: "A", does: "Choose. Again to go", side: "r", top: 540, to: [352, 144] },
+    { name: "Right stick", does: "Look around. Press for the whole pitch", side: "r", top: 690, to: [308, 172] },
+    { name: "View", does: "Reach every button on the screen", left: 450, width: 300, align: "right", line: [[760, 171], [800, 171], [X(204), 290], [X(204), Y(96)]] },
+    { name: "Menu", does: "Match options. When typing: done", left: 835, width: 290, align: "center", line: [[X(256), 268], [X(256), Y(96)]] },
+    { name: "X", does: "Hold to end your turn. When typing: delete", left: 1190, width: 330, align: "left", line: [[1180, 171], [1150, 171], [X(307), 230], [X(307), Y(98)]] },
+  ];
   let lines = "";
-  const put = (list, side, tops) => list.forEach(([name, does, x, y], i) => {
-    const top = tops[i], el = document.createElement("div");
-    el.className = `label ${side === "l" ? "r" : ""}`;
-    el.style.cssText = side === "l" ? `left:44px;top:${top}px` : `left:1476px;top:${top}px`;
+  for (const { name, does, side, top = 150, to, left, width = 400, align, line } of labels) {
+    const el = document.createElement("div");
+    el.className = "label";
+    el.style.cssText = side ? `left:${side === "l" ? 44 : 1476}px;top:${top}px;text-align:${side === "l" ? "right" : "left"}` : `left:${left}px;top:${top}px;width:${width}px;text-align:${align}`;
     el.innerHTML = `<b>${name}</b>${does}`;
     document.body.append(el);
-    const from = side === "l" ? 456 : 1464, mid = side === "l" ? 500 : 1420;
-    lines += `<path d="M${from} ${top + 21} H${mid} L${X(x)} ${Y(y)}"/><circle cx="${X(x)}" cy="${Y(y)}" r="5"/>`;
-  });
-  put(left, "l", [230, 370, 560, 760]);
-  put(right, "r", [190, 335, 465, 595, 740, 885]);
+    const points = line ?? [[side === "l" ? 456 : 1464, top + 21], [side === "l" ? 500 : 1420, top + 21], [X(to[0]), Y(to[1])]];
+    const [x, y] = points.at(-1);
+    lines += `<path d="M${points.map((p) => p.join(" ")).join(" L")}"/><circle cx="${x}" cy="${y}" r="5"/>`;
+  }
   document.getElementById("lines").innerHTML = lines;
 </script>

@@ -115,6 +115,7 @@ chapter("setup", async (page) => {
   await page.waitForTimeout(1500);
   const film = new Film(page, "setup", { match: true });
   await film.open();
+  await film.tap("r3", 0.6);
   await film.roll();
   film.say("Setting up your team", "The marker starts on your bench.");
   await film.wait(0.8);
@@ -138,10 +139,11 @@ chapter("setup", async (page) => {
 
 chapter("pitch", async (page) => {
   const film = await match(page, "pitch", BEFORE);
+  await film.tap("lt", 0.3);
   await film.roll();
   film.say("On the pitch, the camera closes in", "Every square can be picked. The yellow marker shows where you are.");
-  await film.wait(1.6);
-  await film.tap("a", 1.8);
+  await film.wait(0.9);
+  await film.tap("a", 2.4);
   film.say("The left stick moves one square at a time", "Stop on a player to see who they are.");
   for (const way of [[1, 0], [1, 0], [0.75, 0.75], [0, 1], [-0.75, 0.75], [-1, 0], [0, -1]]) await film.flick(way, 0.28);
   await film.wait(0.6);
