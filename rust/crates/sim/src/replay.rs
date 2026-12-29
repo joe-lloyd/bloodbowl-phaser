@@ -59,12 +59,22 @@ fn differences(label: &str, wanted: Option<&Json>, found: &Json) -> String {
     lines.join("\n")
 }
 
+fn without_number(data: Json) -> Json {
+    let Json::Record(mut record) = data else {
+        return data;
+    };
+    if let Some(Json::Text(id)) = record.get_mut("presentationId") {
+        *id = id.trim_end_matches(|letter: char| letter.is_ascii_digit()).trim_end_matches('-').to_owned();
+    }
+    Json::Record(record)
+}
+
 fn events_json(events: &[Event], engine: &Engine) -> Json {
     let names = engine.game.names();
     let one = |event: &Event| {
         let mut record = Record::from([("name".to_owned(), Json::Text(event.name().to_owned()))]);
         if let Some(data) = event.data(&names) {
-            record.insert("data".to_owned(), data);
+            record.insert("data".to_owned(), without_number(data));
         }
         Json::Record(record)
     };

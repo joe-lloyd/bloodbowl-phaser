@@ -1,5 +1,6 @@
 use alloc::{
     borrow::ToOwned as _,
+    boxed::Box,
     format,
     string::{String, ToString as _},
     sync::Arc,
@@ -101,7 +102,22 @@ macro_rules! wire_whole {
     )+ };
 }
 
-wire_whole!(i8, i32, i64, u8, u32);
+wire_whole!(i8, i32, u8, u32);
+
+impl Wire for i64 {
+    fn to_json(&self, _names: &Names) -> Json {
+        Json::Whole(*self)
+    }
+
+    fn from_json(json: &Json, _names: &Names) -> Read<Self> {
+        match json {
+            Json::Whole(value) => Ok(*value),
+            Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => {
+                wrong(json, "a whole number")
+            }
+        }
+    }
+}
 
 impl Wire for bool {
     fn to_json(&self, _names: &Names) -> Json {
@@ -145,6 +161,16 @@ impl Wire for Json {
 
     fn from_json(json: &Json, _names: &Names) -> Read<Self> {
         Ok(json.clone())
+    }
+}
+
+impl<T: Wire> Wire for Box<T> {
+    fn to_json(&self, names: &Names) -> Json {
+        (**self).to_json(names)
+    }
+
+    fn from_json(json: &Json, names: &Names) -> Read<Self> {
+        T::from_json(json, names).map(Self::new)
     }
 }
 
@@ -276,22 +302,37 @@ macro_rules! by_mode {
 }
 
 macro_rules! record {
+    ($(#[$meta:meta])* $name:ident {}) => {
+        $(#[$meta])*
+        #[derive(Clone, Debug, PartialEq)]
+        pub struct $name {}
+
+        impl $crate::wire::Wire for $name {
+            fn to_json(&self, _names: &$crate::wire::Names) -> $crate::json::Json {
+                $crate::json::Json::Record($crate::json::Record::new())
+            }
+
+            fn from_json(_json: &$crate::json::Json, _names: &$crate::wire::Names) -> $crate::wire::Read<Self> {
+                Ok(Self {})
+            }
+        }
+    };
     ($(#[$meta:meta])* $name:ident { $($field:ident : $type:ty = $key:literal $(as $mode:ident)?),* $(,)? }) => {
         $(#[$meta])*
         #[derive(Clone, Debug, PartialEq)]
-        pub struct $name { $(pub $field: $type),* }
+        pub struct $name { $(pub $field: $type),+ }
 
         impl $crate::wire::Wire for $name {
             fn to_json(&self, names: &$crate::wire::Names) -> $crate::json::Json {
                 let mut record = $crate::json::Record::new();
-                $($crate::wire::by_mode!(put $($mode)? (&mut record, &self.$field, $crate::wire::Field { key: $key, names }));)*
+                $($crate::wire::by_mode!(put $($mode)? (&mut record, &self.$field, $crate::wire::Field { key: $key, names }));)+
                 $crate::json::Json::Record(record)
             }
 
             fn from_json(json: &$crate::json::Json, names: &$crate::wire::Names) -> $crate::wire::Read<Self> {
                 let empty = $crate::json::Record::new();
                 let record = json.record().unwrap_or(&empty);
-                Ok(Self { $($field: $crate::wire::by_mode!(take $($mode)? (record, $crate::wire::Field { key: $key, names }))?),* })
+                Ok(Self { $($field: $crate::wire::by_mode!(take $($mode)? (record, $crate::wire::Field { key: $key, names }))?),+ })
             }
         }
     };
