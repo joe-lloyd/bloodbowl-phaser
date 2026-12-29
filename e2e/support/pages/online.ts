@@ -37,6 +37,12 @@ export class OnlinePage {
     ).toBeVisible({ timeout: 20_000 });
   }
 
+  async uploadLocalTeams(): Promise<void> {
+    const upload = this.page.getByRole("button", { name: "Upload", exact: true });
+    await upload.click({ timeout: 30_000 });
+    await expect(upload).toBeHidden();
+  }
+
   async hostGame(): Promise<string> {
     await this.page.goto("/");
     await this.page.getByTestId("pitch-sevens").click();

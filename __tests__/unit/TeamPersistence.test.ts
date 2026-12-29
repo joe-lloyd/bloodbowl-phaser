@@ -275,7 +275,7 @@ describe("local→cloud migration", () => {
     const uploaded = await migrateLocalTeams(
       "user-a",
       [makeTeam("shared")],
-      () => true
+      () => Promise.resolve(true)
     );
 
     expect(uploaded.map((t) => t.id)).toEqual(["local1"]);
@@ -284,7 +284,7 @@ describe("local→cloud migration", () => {
     ]);
 
     cloudDocuments.clear();
-    const again = await migrateLocalTeams("user-a", [], () => true);
+    const again = await migrateLocalTeams("user-a", [], () => Promise.resolve(true));
     expect(again).toEqual([]);
     expect(cloudDocuments.size).toBe(0);
   });
@@ -295,7 +295,7 @@ describe("local→cloud migration", () => {
       JSON.stringify([makeTeam("local1")])
     );
 
-    const uploaded = await migrateLocalTeams("user-b", [], () => false);
+    const uploaded = await migrateLocalTeams("user-b", [], () => Promise.resolve(false));
 
     expect(uploaded).toEqual([]);
     expect(cloudWrites).toEqual([]);

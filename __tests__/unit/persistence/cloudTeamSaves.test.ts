@@ -264,7 +264,7 @@ describe("a signed-out library", () => {
 
 async function signedIn(teams: Team[]): Promise<void> {
   for (const team of teams) cloudDocuments.set(path(team.id), cloudDocument(team));
-  connectTeamPersistenceToAuth(() => false);
+  connectTeamPersistenceToAuth(() => Promise.resolve(false));
   fixtureValue(firebaseAuth.listener)({ uid: UID });
   await vi.waitFor(() => {
     expect(readTeamMirror(UID)).not.toBeNull();
