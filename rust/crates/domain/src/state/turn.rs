@@ -1,4 +1,4 @@
-use alloc::{string::String, vec::Vec};
+use alloc::vec::Vec;
 
 use crate::{
     ids::{PlayerId, TeamId},
@@ -81,8 +81,6 @@ impl Active {
         }
     }
 }
-
-record!(TurnUsage { turn: String = "turn", teams: Vec<String> = "teams", once: Vec<String> = "once", uses: crate::json::Json = "uses" });
 
 record!(LeaderRerolls { half: Half = "half", teams: Vec<TeamId> = "teamIds" });
 

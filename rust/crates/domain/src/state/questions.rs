@@ -71,7 +71,7 @@ record!(Interceptor { player: PlayerId = "playerId", name: Option<String> = "pla
 
 record!(InterceptionQuestion { chooser: TeamId = "chooserTeamId", passer: PlayerId = "passerId", candidates: Vec<Interceptor> = "candidates" });
 
-record!(CasualtyRoll { grade: CasualtyGrade = "grade", lasting: Option<super::words::Stat> = "lasting" as maybe });
+record!(#[derive(Copy)] CasualtyRoll { grade: CasualtyGrade = "grade", lasting: Option<super::words::Stat> = "lasting" as maybe });
 
 record!(ApothecaryQuestion {
     id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
@@ -146,6 +146,13 @@ const fn icon(face: BlockFace) -> (&'static str, &'static str) {
     }
 }
 
+impl BlockDie {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        icon(self.0).1
+    }
+}
+
 record!(BlockDieRecord { face: BlockFace = "type", icon: String = "icon", label: String = "label" });
 
 impl Wire for BlockDie {
@@ -185,7 +192,8 @@ record!(TouchbackPending { team: TeamId = "teamId" });
 record!(SeenApothecary {
     id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
     location: Option<Location> = "location" as maybe, position: Option<Square> = "position" as maybe,
-    casualty: Option<CasualtyType> = "casualtyType" as maybe,
+    casualty: Option<CasualtyType> = "casualtyType" as maybe, casualty_roll: Option<CasualtyRoll> = "casualtyRoll" as maybe,
+    killer: Option<PlayerId> = "killerId" as maybe, arms_plague_ridden: Option<bool> = "armsPlagueRidden" as maybe,
 });
 
 tagged!(Pending by "type" {
@@ -220,6 +228,9 @@ impl From<Question> for Pending {
                 location: asked.location,
                 position: asked.position,
                 casualty: asked.casualty,
+                casualty_roll: None,
+                killer: None,
+                arms_plague_ridden: None,
             }),
             Question::Inducement(asked) => Self::Inducement(asked),
             Question::FoulAssists(asked) => Self::FoulAssists(asked),

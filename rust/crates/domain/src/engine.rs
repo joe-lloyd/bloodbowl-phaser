@@ -3,16 +3,31 @@ use alloc::{boxed::Box, format, string::String, vec::Vec};
 use crate::{
     commands::Command,
     events::Event,
-    game::{Answers, Halt, Match},
+    game::{Answers, Flow, Halt, Match},
     managers::ball_manager::resume_kick,
-    service::{answers::answer_from, dispatch::dispatch, opening},
+    service::{answers::answer_from, dispatch::dispatch, opening::open},
     state::questions::{Answer, Pending},
 };
 
 #[derive(Clone)]
+enum Step {
+    Open,
+    Command(Command),
+}
+
+impl Step {
+    fn take(&self, game: &mut Match) -> Flow {
+        match self {
+            Self::Open => open(game),
+            Self::Command(command) => dispatch(game, command),
+        }
+    }
+}
+
+#[derive(Clone)]
 struct Suspended {
     start: Box<Match>,
-    command: Command,
+    step: Step,
     answers: Vec<Answer>,
 }
 
@@ -56,19 +71,40 @@ fn gate(pending: Option<&Pending>, command: &Command) -> Option<String> {
     (reply_for != Some(word)).then(|| format!("decision-pending:{word} — resolve it before other commands"))
 }
 
+const fn is_query(command: &Command) -> bool {
+    matches!(command, Command::State(_) | Command::LegalActions(_) | Command::OfferInducements(_))
+}
+
+fn come_to_rest(game: &mut Match) -> Flow {
+    game.settle()?;
+    resume_kick(game)?;
+    game.settle()
+}
+
+fn fault_of(flow: &Flow) -> Option<&String> {
+    match flow {
+        Err(Halt::Fault(reason)) => Some(reason),
+        Err(Halt::Unanswered) | Ok(()) => None,
+    }
+}
+
 fn refused(reason: String) -> Reply {
     Reply { refusal: Some(reason), events: Vec::new() }
 }
 
 impl Engine {
     #[must_use]
-    pub fn new(mut game: Match) -> Self {
-        opening::open(&mut game);
-        game.log.clear();
-        Self { game, suspended: None }
+    pub fn new(game: Match) -> Self {
+        let start = Box::new(game.clone());
+        let mut engine = Self { game, suspended: None };
+        engine.run(Suspended { start, step: Step::Open, answers: Vec::new() });
+        engine
     }
 
     pub fn execute(&mut self, command: &Command) -> Reply {
+        if is_query(command) {
+            return Reply::default();
+        }
         if let Some(reason) = gate(self.game.pending.as_ref(), command) {
             return refused(reason);
         }
@@ -79,13 +115,13 @@ impl Engine {
             }
             _ => {
                 let start = Box::new(self.game.clone());
-                self.run(Suspended { start, command: command.clone(), answers: Vec::new() })
+                self.run(Suspended { start, step: Step::Command(command.clone()), answers: Vec::new() })
             }
         }
     }
 
     fn answer(&mut self, pending: &Pending, mut suspended: Suspended, command: &Command) -> Reply {
-        match answer_from(pending, command) {
+        match answer_from(&self.game.format, pending, command) {
             Ok(answer) => {
                 suspended.answers.push(answer);
                 self.run(suspended)
@@ -102,18 +138,13 @@ impl Engine {
         game.answers = Answers::new(asked.answers.iter().cloned());
         game.log.clear();
         game.resumed_at = 0;
-        let outcome = dispatch(&mut game, &asked.command);
-        let settled = match &outcome {
-            Err(Halt::Unanswered) => Err(Halt::Unanswered),
-            Err(Halt::Fault(_)) | Ok(()) => game.settle().and_then(|()| resume_kick(&mut game)),
-        };
+        let outcome = asked.step.take(&mut game);
+        let settled = if outcome == Err(Halt::Unanswered) { outcome.clone() } else { come_to_rest(&mut game) };
         let is_waiting = settled == Err(Halt::Unanswered);
-        let refusal = match outcome {
-            Err(Halt::Fault(reason)) => Some(format!("command-failed: {reason}")),
-            Err(Halt::Unanswered) | Ok(()) => None,
-        };
-        if !is_waiting && refusal.is_none() && game.pending.is_none() {
-            game.pending = game.held_follow_up.take();
+        let reason = fault_of(&outcome).or(fault_of(&settled)).filter(|_| asked.answers.is_empty());
+        let refusal = reason.map(|reason| format!("command-failed: {reason}"));
+        if !is_waiting && refusal.is_none() {
+            game.pending = game.pending.take().or_else(|| game.held_follow_up.take());
         }
         let resumed_at = game.resumed_at.min(game.log.len());
         let events = game.log.split_off(resumed_at);

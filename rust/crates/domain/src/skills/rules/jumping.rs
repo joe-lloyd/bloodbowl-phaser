@@ -56,7 +56,7 @@ fn prehensile_tail(m: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
 
 fn tentacles(m: &mut Match, ctx: &mut JumpDeclaredContext, holder: PlayerId) -> Flow {
     let JumpDeclaredContext { player, from, escape_cancelled, triggers, .. } = ctx;
-    grip(m, Escape { player: *player, from: *from, escape_cancelled, triggers }, holder)
+    grip(m, &mut Escape { player: *player, from: *from, is_cancelled: escape_cancelled, triggers }, holder)
 }
 
 fn leap(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {

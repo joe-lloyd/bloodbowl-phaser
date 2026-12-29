@@ -9,4 +9,5 @@ pub mod questions;
 pub mod setup;
 pub mod team;
 pub mod turn;
+pub mod usage;
 pub mod words;

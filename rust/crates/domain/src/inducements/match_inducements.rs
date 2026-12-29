@@ -372,8 +372,8 @@ fn knuckle_dusters(m: &mut Match, team: TeamId) -> Flow {
 }
 
 fn intensive_training(m: &mut Match, team: TeamId) -> Flow {
-    let prayer = Prayer::IntensiveTraining;
-    let Some(player) = random_available(m, Prayed { team, prayer })? else {
+    let prayed = Prayed { team, prayer: Prayer::IntensiveTraining };
+    let Some(player) = random_available(m, prayed)? else {
         return Ok(());
     };
     let pupil = m.player(player)?;
@@ -388,7 +388,7 @@ fn intensive_training(m: &mut Match, team: TeamId) -> Flow {
     let answer = choose(m, question)?;
     let chosen = skills.into_iter().find(|skill| Some(skill.word()) == answer.skill.as_deref());
     match chosen {
-        Some(skill) => grant_chosen_skill(m, Blessing { player, skill, prayer }),
+        Some(skill) => grant_chosen_skill(m, Blessing { player, skill, prayer: prayed.prayer }),
         None => Ok(()),
     }
 }

@@ -26,8 +26,8 @@ pub struct BlockPair {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChainSquare {
     pub fanatic: PlayerId,
-    pub from: Square,
-    pub to: Square,
+    pub rush_failed: bool,
+    pub pushed_down: Option<PlayerId>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -91,8 +91,8 @@ const LETHAL_FLIGHT: OneMore = OneMore {
     on_injury: "Lethal Flight: +1 saved for the crash Injury Roll",
 };
 
-fn add_one(ctx: &mut ArmourBreakContext, (holder, bonus): (PlayerId, &OneMore), does_break: bool) {
-    let effect = if does_break {
+fn add_one(m: &Match, ctx: &mut ArmourBreakContext, (holder, bonus): (PlayerId, &OneMore)) {
+    let effect = if does_one_more_break(m, ctx) {
         ctx.armour_modifier += 1;
         bonus.on_armour
     } else {
@@ -105,8 +105,7 @@ fn add_one(ctx: &mut ArmourBreakContext, (holder, bonus): (PlayerId, &OneMore), 
 fn arm_bar(m: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     let did_hold = holder.at.zip(ctx.vacated_square).is_some_and(|(at, left)| at.is_beside(left));
     if ctx.cause == Some(CasualtyCause::Dodge) && did_hold {
-        let does_break = does_one_more_break(m, ctx);
-        add_one(ctx, (holder.id, &ARM_BAR), does_break);
+        add_one(m, ctx, (holder.id, &ARM_BAR));
     }
 }
 
@@ -135,16 +134,12 @@ fn credits_crash(m: &Match, crash: Crash, holder: &Player) -> bool {
 fn lethal_flight_armour(m: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     let crash = Crash { cause: ctx.cause, caused_by: ctx.caused_by, player: ctx.player };
     if credits_crash(m, crash, holder) {
-        let does_break = does_one_more_break(m, ctx);
-        add_one(ctx, (holder.id, &LETHAL_FLIGHT), does_break);
+        add_one(m, ctx, (holder.id, &LETHAL_FLIGHT));
     }
 }
 
 fn earn_spp(player: &mut Player, earned: i64) {
-    let held = match player.rest.get("spp") {
-        Some(Json::Whole(held)) => *held,
-        Some(Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_)) | None => 0,
-    };
+    let held = if let Some(Json::Whole(held)) = player.rest.get("spp") { *held } else { 0 };
     Arc::make_mut(&mut player.rest).insert("spp".into(), Json::Whole(held.saturating_add(earned)));
 }
 

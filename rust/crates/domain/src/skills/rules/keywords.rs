@@ -7,7 +7,7 @@ use crate::{json::Json, state::player::Player};
 
 fn kind(text: &str) -> String {
     let bare = text.replace(['(', ')'], "").trim().to_lowercase();
-    bare.strip_suffix('s').map(Into::into).unwrap_or(bare)
+    bare.strip_suffix('s').map_or_else(|| bare.clone(), Into::into)
 }
 
 fn kinds(parameter: &Json) -> Vec<String> {
@@ -21,7 +21,7 @@ fn kinds(parameter: &Json) -> Vec<String> {
 
 #[must_use]
 pub fn matches_keyword(player: &Player, parameter: Option<&Json>) -> bool {
-    let wanted = parameter.map(kinds).unwrap_or_default();
+    let wanted: Vec<String> = parameter.into_iter().flat_map(kinds).collect();
     if wanted.iter().any(|kind| kind == "all") {
         return true;
     }
