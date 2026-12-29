@@ -61,7 +61,7 @@ for (const name of ORDER) {
   await new Promise((r) => encoder.on("close", r));
   const end = Math.max(0, seconds - FADE).toFixed(3);
   run(["-i", `${dir}/${name}.mp4`, "-i", `${OUT}/parts/${name}-dock.mp4`, "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", `${dir}/${name}.pcm`,
-    "-filter_complex", `[0:v]scale=1920:810[g];[g][1:v]vstack,fps=${String(Math.max(fps, 30))},fade=t=in:d=${FADE}:color=0x07131c,fade=t=out:st=${end}:d=${FADE}:color=0x07131c,format=yuv420p[v];[2:a]afade=t=in:d=0.1,afade=t=out:st=${end}:d=${FADE},apad[a]`,
+    "-filter_complex", `[0:v]scale=1920:810[g];[g][1:v]vstack,fps=${String(Math.max(fps, 30))},fade=t=in:d=${FADE}:color=0x07131c,fade=t=out:st=${end}:d=${FADE}:color=0x07131c,format=yuv420p[v];[2:a]volume=2.2,afade=t=in:d=0.1,afade=t=out:st=${end}:d=${FADE},apad[a]`,
     "-map", "[v]", "-map", "[a]", "-t", seconds.toFixed(3), "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", `${OUT}/parts/${name}.mp4`]);
   parts.push(`${name}.mp4`);
   chapters.push({ name, at: +at.toFixed(2), seconds: +seconds.toFixed(2) });

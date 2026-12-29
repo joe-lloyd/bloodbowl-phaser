@@ -72,6 +72,7 @@ env:
 jobs:
   film:
     name: film ${{ matrix.take }}
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -125,18 +126,11 @@ jobs:
       - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: "52623977737 52626109319 52627064365"
+          EARLIER: "52623977737 52626109319 52627064365 52627583965"
         run: |
           mkdir -p takes
           for run in $EARLIER; do gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'film-*' -D "/tmp/$run" && cp -R "/tmp/$run"/. takes/; done
           ls takes
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: film-*
-          path: fresh
-      - run: |
-          ls -R fresh | head -40
-          if [ -d fresh/film-out ]; then rm -rf takes/film-menus && mkdir -p takes/film-menus && cp -R fresh/. takes/film-menus/; else for d in fresh/film-*; do rm -rf "takes/$(basename "$d")" && cp -R "$d" takes/; done; fi
       - run: RATE=60 node e2e/film/assemble.mjs
       - if: always()
         uses: actions/upload-artifact@v4

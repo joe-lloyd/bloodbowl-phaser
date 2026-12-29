@@ -4,7 +4,7 @@
   html, body { margin: 0; }
   body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 40%, #16364a, #07131c 75%); color: #f7f3e7; font-family: Barlow, sans-serif; }
   h1 { position: absolute; top: 44px; left: 0; right: 0; text-align: center; font: 400 76px/1.1 Anton, sans-serif; margin: 0; }
-  #pad { position: absolute; left: 510px; top: 270px; width: 900px; }
+  #pad { position: absolute; left: 510px; top: 380px; width: 900px; }
   .pad { width: 900px; display: block; }
   .label { position: absolute; font-size: 31px; line-height: 1.25; font-weight: 500; color: #c9dbe3; width: 400px; }
   .label b { display: block; font: 700 36px/1.15 "Barlow Condensed", sans-serif; color: #ffbf47; }
@@ -20,18 +20,18 @@
 <script>
   const style = document.createElement("style"); style.textContent = PAD.css; document.head.append(style);
   document.getElementById("pad").innerHTML = PAD.svg;
-  const k = 900 / 460, X = (x) => 510 + x * k, Y = (y) => 270 + y * k;
+  const k = 900 / 460, X = (x) => 510 + x * k, Y = (y) => 380 + y * k;
   const labels = [
-    { name: "LT, RT", does: "Zoom out, zoom in", side: "l", top: 250, to: [96, 20] },
-    { name: "LB, RB", does: "Previous, next: actions, players or buttons", side: "l", top: 390, to: [84, 62] },
-    { name: "Left stick or D-pad", does: "Move the marker or the highlight", side: "l", top: 570, to: [101, 113] },
-    { name: "Y", does: "Sidelines. In a question: look at the pitch", side: "r", top: 250, to: [351, 82] },
-    { name: "B", does: "Back, or clear the plan", side: "r", top: 410, to: [381, 113] },
-    { name: "A", does: "Choose. Again to go", side: "r", top: 540, to: [352, 144] },
-    { name: "Right stick", does: "Look around. Press for the whole pitch", side: "r", top: 690, to: [308, 172] },
-    { name: "View", does: "Reach every button on the screen", left: 450, width: 300, align: "right", line: [[760, 171], [800, 171], [X(204), 290], [X(204), Y(96)]] },
-    { name: "Menu", does: "Match options. When typing: done", left: 835, width: 290, align: "center", line: [[X(256), 268], [X(256), Y(96)]] },
-    { name: "X", does: "Hold to end your turn. When typing: delete", left: 1190, width: 330, align: "left", line: [[1180, 171], [1150, 171], [X(307), 230], [X(307), Y(98)]] },
+    { name: "LT, RT", does: "Zoom out, zoom in", side: "l", top: 370, to: [96, 20] },
+    { name: "LB, RB", does: "Previous, next: actions, players or buttons", side: "l", top: 510, to: [84, 62] },
+    { name: "Left stick or D-pad", does: "Move the marker or the highlight", side: "l", top: 690, to: [101, 113] },
+    { name: "Y", does: "Sidelines. In a question: look at the pitch", side: "r", top: 440, to: [351, 82] },
+    { name: "B", does: "Back, or clear the plan", side: "r", top: 590, to: [381, 113] },
+    { name: "A", does: "Choose. Again to go", side: "r", top: 710, to: [352, 144] },
+    { name: "Right stick", does: "Look around. Press for the whole pitch", side: "r", top: 830, to: [308, 172] },
+    { name: "View", does: "Reach every button on the screen", left: 490, top: 270, width: 300, align: "right", line: [[802, 291], [840, 291], [X(204), 350], [X(204), Y(96)]] },
+    { name: "Menu", does: "Match options. When typing: done", left: 760, top: 150, width: 500, align: "center", line: [[X(256), 238], [X(256), Y(96)]] },
+    { name: "X", does: "Hold to end your turn. When typing: delete", left: 1232, top: 270, width: 330, align: "left", line: [[1220, 291], [1182, 291], [X(307), 350], [X(307), Y(98)]] },
   ];
   let lines = "";
   for (const { name, does, side, top = 150, to, left, width = 400, align, line } of labels) {
