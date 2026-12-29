@@ -1,0 +1,17 @@
+# Looking a full round ahead, 29 December 2026
+
+Scratch code for one study. It does not follow the project rules and is not for `main`.
+
+The study of plans over several turns let the planner play the later turns, so it could not show what a stronger coach makes of a position. These tests close that gap.
+
+| Test | Result, points in a hundred |
+| --- | --- |
+| Open scorer bonus against Hard, 960 matches (`threat,hard`) | -1.2 ± 1.4 |
+| Hard that plays on through the reply and our next turn and averages both scores, 224 matches (`blend,hard`) | +5.7 ± 4.6 |
+| The same on fresh seeds, 348 matches | +6.0 ± 3.2 |
+| Both runs pooled | +5.9 ± 2.6, 8.6 times the thinking |
+| Quick score for ten plays, then a round ahead with the best six, against Legend, 432 matches (`stage8,legend`) | -3.7 ± 2.4, 1.9 times the thinking |
+
+- `deep.ts` plays each option on to half time from the same board, once with the planner and once with Hard. `look.mjs` and `picks.mjs` read it: both order the plays much the same way (168 positions).
+- `threat.py` prices an open scorer on the rows of 27 December: +0.028 [+0.010, +0.046] touchdowns.
+- `match.ts --pair a,b` plays full matches between two shapes. `sum.mjs` pools runs, also from the `.parts` folder of a run that was cut off.
