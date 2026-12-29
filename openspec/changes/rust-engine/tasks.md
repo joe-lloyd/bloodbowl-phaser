@@ -2,7 +2,7 @@
 
 - [x] 0.1 Profile Hard and Standard and find where the time goes.
 - [x] 0.2 Compare WebGL2, `wgpu` and `egui` by download size under the house lint rules.
-- [ ] 0.3 Time house-style Rust in WebAssembly against the same code in JavaScript.
+- [x] 0.3 Time house-style Rust in WebAssembly against the same code in JavaScript.
 
 ## 1. Rules in Rust, replayed against today's engine
 
@@ -19,7 +19,7 @@
 
 - [ ] 2.1 Planner: same choice from the same seed over the parity matches.
 - [ ] 2.2 Search: Hard and Legend with `clone()` playouts.
-- [ ] 2.3 Measure on the Galaxy S20 against the baseline in `docs/technical/coach-device.md`.
+- [ ] 2.3 Measure both coaches on the Galaxy S20 the way `docs/technical/coach-device.md` describes. Stop here if Rust is not at least twice as fast.
 - [ ] 2.4 Ship: search workers load the Rust module. The first change players can notice.
 - [ ] 2.5 `pnpm sim`, benches and training run the native program.
 

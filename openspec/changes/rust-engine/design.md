@@ -2,6 +2,20 @@
 
 The engine is already deterministic. The dice come from one seed, `HeadlessGame` takes every action as a command, and `stateChecksum` reduces the whole state to one hash after each command. `pnpm parity` compares 330 whole matches this way, and the Deathbowl change used it to rebuild the seating without changing a two-team result. That makes a port provable instead of hopeful.
 
+## What Rust gains
+
+The same three pieces of work in JavaScript, in WebAssembly and as a native program, under the house lint rules with overflow checks on. Median of nine runs on an i9-11900KF with Node 22. All three give the same answer to the last digit.
+
+| Work | JavaScript | WebAssembly | Native |
+| --- | ---: | ---: | ---: |
+| Weigh every square for seven players: objects, filters, sorting | 119 µs | 27 µs | 19 µs |
+| Copy a match | 56 µs | 3.6 µs | 3.1 µs |
+| Route search, already tuned with typed arrays | 7.8 µs | 11.9 µs | 6.3 µs |
+
+Most of the coach looks like the first row. The route search is about 10% of Hard's time and gets slower in WebAssembly. Weighted by the profile, that suggests a coach about 2.8 times faster in the browser and 4 times faster in training. It is an estimate from small samples, not a measurement of the coach. Task 2.3 measures the real one.
+
+A faster coach is not automatically a better one. Longer option lists and Legend's larger budget did not clearly beat Hard in earlier comparisons. The gain is shorter thinking and less heat on phones, and training rounds that take less time.
+
 ## Goals / Non-Goals
 
 **Goals:** one engine in Rust for the match, the coach, simulation and training. The same rules, dice, saves and online matches as today. Every house rule for Rust enforced from the first commit.
@@ -73,7 +87,7 @@ From the first ported rule until the TypeScript engine is deleted, a rules or co
 ## Risks / Trade-offs
 
 - **The port stalls with two engines.** Each stage ends in something live or deletes something. If stage 1 does not reach parity, it is deleted and nothing on the site changed.
-- **The coach gains less than hoped.** Stage 2 measures it on the S20 before anything ships.
+- **The coach gains less than hoped.** Task 2.3 measures it on the S20. If Hard is not at least twice as fast there, the port stops and the TypeScript engine stays.
 - **House rules cost speed.** Release builds keep overflow checks, and `[index]` is banned. The speed test already runs with both.
 - **Reviews.** The repository splits pull requests at 1,000 changed lines. The code to port is about 95,000 lines, so that is around a hundred pull requests. Proposed exception: a port-only pull request may be larger when its recordings replay without a difference.
 - **Rare rules nobody recorded.** The random coach reaches them. A list of commands and rules that no recording covers is part of stage 1, and each one gets a scenario.
