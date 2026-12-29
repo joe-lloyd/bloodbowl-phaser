@@ -1,11 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { Pad } from "../support/pad";
 
-test("Name a team with a controller: clear the field, type on the screen and close the keyboard", async ({ page }) => {
+test("Name a team with a controller: jump to a section, clear the name, type a new one and close the keyboard", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Human").click();
-  await page.getByLabel("Go to section").selectOption("Details");
+  await pad.wake();
+  await pad.bumpTo(page.getByLabel("Go to section"));
+  await pad.press("a");
+  const sections = page.getByTestId("pad-options");
+  await pad.bumpTo(sections.getByRole("button", { name: "Details" }));
+  await pad.pressWhile("a", sections);
+  await expect(page).toHaveURL(/#details$/);
+
   const name = page.getByTestId("team-name");
   await name.fill("Old name");
   const keyboard = page.getByTestId("pad-keyboard");
@@ -14,7 +21,6 @@ test("Name a team with a controller: clear the field, type on the screen and clo
     await pad.press("a");
   };
 
-  await pad.wake();
   await pad.bumpTo(name);
   await pad.press("a");
   await expect(keyboard).toBeVisible();

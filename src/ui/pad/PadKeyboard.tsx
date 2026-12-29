@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { HudButton } from "../components/componentWarehouse/HudKit";
 import { nameOf, startsWord, type TypedField, write } from "./fields";
+import { PadDialog } from "./PadDialog";
 import { PadGlyph } from "./PadGlyph";
 
 const keys = (...rows: string[]) => rows.map((row) => row.split(" "));
@@ -80,33 +81,19 @@ function enter(field: TypedField): void {
 }
 
 export function PadKeyboard({ field, onClose }: { field: TypedField; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<Page>("letters");
   const typing = useTyping(field);
   const { text, change } = typing;
   const digits = field.type === "number";
   const letters = page === "letters" ? LETTERS : SYMBOLS;
-  useLayoutEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    node.showModal();
-    node.querySelector<HTMLElement>(FIRST_KEY)?.focus();
-    return () => {
-      node.close();
-    };
-  }, []);
   return (
-    <dialog
-      ref={dialog}
-      aria-label={`Type ${nameOf(field)}`}
-      data-testid="pad-keyboard"
+    <PadDialog
+      name={nameOf(field)}
+      testId="pad-keyboard"
       className="pad-keyboard"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+      start={FIRST_KEY}
+      onClose={onClose}
     >
-      <p className="pad-keyboard-name">{nameOf(field)}</p>
       <output className="pad-keyboard-text">
         {field.type === "password" ? "•".repeat(text.length) : text}
       </output>
@@ -130,6 +117,6 @@ export function PadKeyboard({ field, onClose }: { field: TypedField; onClose: ()
           <PadGlyph name="menu" /> Done
         </HudButton>
       </div>
-    </dialog>
+    </PadDialog>
   );
 }

@@ -23,9 +23,15 @@ export function write(field: TypedField, text: string): string {
   return field.value;
 }
 
-export function nameOf(field: TypedField): string {
-  const label = field.ariaLabel ?? field.labels?.[0]?.textContent ?? field.placeholder;
+export function nameOf(field: TypedField | HTMLSelectElement): string {
+  const hint = field instanceof HTMLSelectElement ? "" : field.placeholder;
+  const label = field.ariaLabel ?? field.labels?.[0]?.firstChild?.textContent ?? hint;
   return label.trim();
+}
+
+export function pickOption(select: HTMLSelectElement, index: number): void {
+  select.selectedIndex = index;
+  announce(select);
 }
 
 export const startsWord = (field: TypedField, text: string): boolean =>
