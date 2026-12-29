@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     ...vite.use,
     actionTimeout: 4000,
+    contextOptions: { reducedMotion: "reduce" as const },
 
     viewport: (() => {
       const [width, height] = (process.env["FULLGAME_VIEWPORT"] ?? "1440x900")
@@ -19,6 +20,6 @@ export default defineConfig({
         .map(Number);
       return { width: Number(width), height: Number(height) };
     })(),
-    video: { mode: "on", size: { width: 1440, height: 900 } },
+
   },
 });

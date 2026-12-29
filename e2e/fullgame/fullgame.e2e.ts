@@ -16,6 +16,7 @@ import {
   visibleButtons,
 } from "./driver";
 import { createUxProbe } from "./uxProbe";
+import { handsOnPad } from "./padHands";
 import { pickTeam } from "../support/teamSelect";
 
 const OUT = process.env["FULLGAME_OUT"] ?? "e2e-results/fullgame-shots";
@@ -25,7 +26,7 @@ const log = (line: string) => {
   appendFileSync(LOG, line + "\n");
 };
 const shot = (page: Page, n: string) =>
-  page.screenshot({ path: `${OUT}/${n}.png` });
+  page.screenshot({ path: `${OUT}/${n}.png` }).catch(() => null);
 const rec = { log, shot };
 
 async function developSkills(page: Page, team: string): Promise<void> {
@@ -76,6 +77,7 @@ test("a full Sevens match, built and played through the UI", async ({
     if (/Move failed|Path too long|Invalid move/.test(m.text()))
       log(`  CONSOLE ${m.text().slice(0, 300)}`);
   });
+  const hands = await handsOnPad(page, log);
   const app = new GameApp(page);
   const size = page.viewportSize();
   const ux = process.env["UX_PROBE"]
@@ -120,7 +122,7 @@ test("a full Sevens match, built and played through the UI", async ({
   await shot(page, "manage");
   await ux?.probe("manage team");
 
-  await page.goto("/select-team");
+  await page.goto(process.env["PAD_SELECT"] ?? "/select-team");
   await pickTeam(page, "Home", /Reikland Reavers/);
   await pickTeam(page, "Away", /Gouged Eye/);
   await page.getByRole("checkbox").check();
@@ -299,4 +301,5 @@ test("a full Sevens match, built and played through the UI", async ({
   await page.goto("/build-team");
   await page.waitForTimeout(1000);
   await shot(page, "final-manage");
+  for (const line of hands.holes()) log(`SUMMARY ${line}`);
 });

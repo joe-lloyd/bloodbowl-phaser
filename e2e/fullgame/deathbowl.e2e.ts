@@ -7,6 +7,7 @@ import { GamePhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
 import { DIFFICULTIES, type Difficulty } from "../../src/simulation/ai/difficulty";
 import { answerDialog, perform, riskyMoveConfirm, visible, visibleButtons } from "./driver";
+import { handsOnPad } from "./padHands";
 import type { SeatNext, SeatTally } from "./brain";
 
 const MAX_ITER = 12_000;
@@ -226,6 +227,7 @@ for (const { id, label } of PLAYED) {
     mkdirSync(out.dir, { recursive: true });
     writeFileSync(`${out.dir}/drive.log`, "");
     const errors = watchErrors(page);
+    const hands = await handsOnPad(page, log);
     const app = new GameApp(page);
     const started = Date.now();
 
@@ -240,6 +242,7 @@ for (const { id, label } of PLAYED) {
     const tally = await seatTally(page);
     if (!tally) throw new Error("The match was not running at full time.");
     report(tally);
+    for (const line of hands.holes()) log(`SUMMARY ${line}`);
     log(`RUN ${String(Math.round((Date.now() - started) / 60_000))} minutes`);
     writeFileSync(`${out.dir}/final.json`, JSON.stringify(tally, null, 2));
     checkFinal(tally);
