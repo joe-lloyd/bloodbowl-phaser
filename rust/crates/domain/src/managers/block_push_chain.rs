@@ -45,12 +45,6 @@ use crate::{
 
 const FALLS_AT_THE_WALL_ON: i32 = 4;
 
-#[must_use]
-pub fn awaits_choice(m: &Match) -> bool {
-    let blocks = &m.blocks;
-    blocks.pending_roll.is_some() || blocks.chain.is_some() || blocks.held_knock_down.is_some()
-}
-
 pub fn release_held_knock_down(
     m: &mut Match,
     attacker: PlayerId,

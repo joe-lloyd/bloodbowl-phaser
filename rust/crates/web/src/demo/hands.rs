@@ -3,11 +3,9 @@ use std::{
     rc::Rc,
 };
 
-use pitch::{
-    stage::{
-        Camera, Contact, ContactKind, Ease, Glide, Node, Point, PointerInput, Prop, Rect, Size,
-        Stage, Tween,
-    },
+use pitch::stage::{
+    Camera, Contact, ContactKind, Ease, Glide, Node, Point, PointerInput, Prop, Rect, Size, Stage,
+    Tween,
 };
 
 use super::motion::Player;
@@ -47,6 +45,7 @@ impl Hands {
                 self.pan(contact.pointer.previous, at);
             }
             (ContactKind::Wheel(turn), None) => self.zoom(at, turn.y),
+            (ContactKind::Up, None) if self.stage.hit_test(at).is_none() => self.held.set(None),
             _ => {}
         }
     }
@@ -131,6 +130,7 @@ pub(super) fn open_on(stage: &Stage, middle: Point) {
     let zoom = (view.width / 1650.0).min(view.height / 950.0);
     let room = Size::new(2600.0, 1700.0);
     let corner = Point::new(middle.x - room.width / 2.0, middle.y - room.height / 2.0);
+    camera.set_rounding(true);
     camera.set_background(0x0014_1a17);
     camera.set_bounds(Rect::new(corner, room));
     camera.set_zoom(zoom * 0.72);

@@ -65,6 +65,17 @@ impl Demo {
     }
 }
 
+impl Drop for Demo {
+    fn drop(&mut self) {
+        self.stage.clear();
+        for key in ["players", "checkers"] {
+            if let Some(texture) = self.stage.texture(key) {
+                self.stage.remove_texture(texture);
+            }
+        }
+    }
+}
+
 fn figure(stage: &Stage, number: usize, at: (f64, f64)) -> Player {
     let node = stage.container(stage.world());
     let place = square(at.0, at.1);
@@ -81,7 +92,8 @@ fn figure(stage: &Stage, number: usize, at: (f64, f64)) -> Player {
     stage.set_origin(sprite, 0.5, 0.92);
     stage.set_tint(sprite, if number < 11 { HOME_SHIRT } else { AWAY_SHIRT });
     let area = Rect::new(Point::new(-28.0, -78.0), Size::new(56.0, 82.0));
-    stage.set_draggable(node, HitArea::Rect(area));
+    stage.set_hit_area(node, HitArea::Rect(area));
+    stage.set_draggable(node);
     Player {
         node,
         sprite,
@@ -121,6 +133,21 @@ fn tile(stage: &Stage) {
     stage.set_angle(image, 30.0);
 }
 
+fn silhouette(stage: &Stage) {
+    let textures = (stage.texture("checkers"), stage.texture("players"));
+    let (Some(first), Some(second)) = textures else {
+        return;
+    };
+    let shape = stage.image(stage.world(), first);
+    let frame = frame_name("run", 160.0);
+    stage.set_texture(shape, second, &frame);
+    stage.set_tint_fill(shape, AWAY_SHIRT);
+    stage.set_scroll_factor(shape, 0.9);
+    let head = stage.frame_info(second, &frame).map_or(0.0, |info| info.offset.y);
+    let at = square(19.0, 12.5);
+    stage.set_position(shape, at.x, at.y - head);
+}
+
 fn count_on_screen(stage: &Stage, counts: &Rc<Counts>) {
     let label = stage.text(stage.screen(), "Starting", &style(26.0, WHITE));
     stage.set_position(label, 24.0, 20.0);
@@ -129,7 +156,14 @@ fn count_on_screen(stage: &Stage, counts: &Rc<Counts>) {
     stage.every(1000.0, move || {
         let now = (counts.steps.get(), counts.drawn.get());
         let before = last.replace(now);
-        let words = format!("{} steps, {} drawn", now.0 - before.0, now.1 - before.1);
+        let seen = writer.camera().world_view();
+        let words = format!(
+            "{} steps, {} drawn, {} x {} seen",
+            now.0 - before.0,
+            now.1 - before.1,
+            seen.width,
+            seen.height
+        );
         writer.set_text(label, &words);
     });
 }
@@ -145,18 +179,52 @@ fn build(stage: &Stage, screen: &Screen) -> Result<Vec<Rc<Player>>, JsValue> {
         arrived.await;
         waiting.add_texture("checkers", late.info);
         tile(&waiting);
+        silhouette(&waiting);
     });
     let grass = pitch(stage);
     stage.set_visible(grass, Visibility::Shown);
     shapes(stage);
     tag(stage, square(9.0, 5.0), "D 3+  R 2+");
     let team = line_up(stage);
-    start(stage);
+    start(stage, &team);
     Ok(team)
 }
 
-#[wasm_bindgen]
-pub fn demo(canvas: &HtmlCanvasElement) -> Result<Demo, JsValue> {
+struct Show {
+    stage: Stage,
+    screen: Screen,
+    fit: Fit,
+    team: Vec<Rc<Player>>,
+    counts: Rc<Counts>,
+}
+
+impl Show {
+    fn play(&self, delta: f64) {
+        if let Ok(Some(size)) = self.fit.refit() {
+            self.stage.resize(size);
+        }
+        self.stage.step(delta);
+        for player in &self.team {
+            player.show_pose(&self.stage);
+        }
+        let Counts { steps, drawn } = &*self.counts;
+        steps.set(steps.get() + 1);
+        if self.screen.show(&self.stage).is_ok_and(|is_drawn| is_drawn) {
+            drawn.set(drawn.get() + 1);
+        }
+    }
+
+    fn hands(&self) -> Hands {
+        Hands {
+            stage: self.stage.clone(),
+            players: self.team.clone(),
+            held: Cell::new(None),
+            loupe: RefCell::new(None),
+        }
+    }
+}
+
+fn set_up(canvas: &HtmlCanvasElement) -> Result<Show, JsValue> {
     let container = canvas
         .parent_element()
         .ok_or_else(|| JsValue::from_str("Put the canvas in a container"))?;
@@ -168,31 +236,24 @@ pub fn demo(canvas: &HtmlCanvasElement) -> Result<Demo, JsValue> {
     let counts = Rc::new(Counts::default());
     count_on_screen(&stage, &counts);
     open_on(&stage, square(9.5, 5.0));
-    let hands = Hands {
-        stage: stage.clone(),
-        players: team.clone(),
-        held: Cell::new(None),
-        loupe: RefCell::new(None),
-    };
-    let pointers = Pointers::new(canvas, move |input| hands.take(&input))?;
-    let (actor, seen) = (stage.clone(), Rc::clone(&counts));
-    let frames = Frames::run(move |delta| {
-        if let Ok(Some(size)) = fit.refit() {
-            actor.resize(size);
-        }
-        actor.step(delta);
-        for player in &team {
-            player.show_pose(&actor);
-        }
-        seen.steps.set(seen.steps.get() + 1);
-        if screen.show(&actor).is_ok_and(|is_drawn| is_drawn) {
-            seen.drawn.set(seen.drawn.get() + 1);
-        }
-    })?;
+    Ok(Show {
+        stage,
+        screen,
+        fit,
+        team,
+        counts,
+    })
+}
+
+#[wasm_bindgen]
+pub fn demo(canvas: &HtmlCanvasElement) -> Result<Demo, JsValue> {
+    let show = set_up(canvas)?;
+    let hands = show.hands();
+    let (stage, counts) = (show.stage.clone(), Rc::clone(&show.counts));
     Ok(Demo {
         stage,
         counts,
-        _frames: frames,
-        _pointers: pointers,
+        _pointers: Pointers::new(canvas, move |input| hands.take(&input))?,
+        _frames: Frames::run(move |delta| show.play(delta))?,
     })
 }

@@ -1,5 +1,5 @@
 use super::{
-    cameras::{Eye, Glide, SCREEN, WORLD},
+    cameras::{Eye, Glide, WORLD},
     colour::Paint,
     geometry::{Point, Rect},
     handle::Stage,
@@ -25,11 +25,6 @@ impl Stage {
     #[must_use]
     pub fn camera(&self) -> Camera {
         self.camera_at(WORLD)
-    }
-
-    #[must_use]
-    pub fn screen_camera(&self) -> Camera {
-        self.camera_at(SCREEN)
     }
 
     #[must_use]

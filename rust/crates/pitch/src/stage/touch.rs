@@ -8,25 +8,20 @@ use super::{
 };
 
 impl Stage {
-    fn touch(&self, node: Node, area: Option<HitArea>, is_draggable: Draggable) {
+    pub fn set_hit_area(&self, node: Node, area: HitArea) {
         self.change(|world| {
             if let Some(body) = world.nodes.edit(node) {
-                body.hit_area = area;
-                body.is_draggable = is_draggable == Draggable::Yes;
+                body.hit_area = Some(area);
             }
         });
     }
 
-    pub fn set_hit_area(&self, node: Node, area: HitArea) {
-        self.touch(node, Some(area), Draggable::No);
-    }
-
-    pub fn set_draggable(&self, node: Node, area: HitArea) {
-        self.touch(node, Some(area), Draggable::Yes);
-    }
-
-    pub fn clear_hit_area(&self, node: Node) {
-        self.touch(node, None, Draggable::No);
+    pub fn set_draggable(&self, node: Node) {
+        self.change(|world| {
+            if let Some(body) = world.nodes.edit(node) {
+                body.is_draggable = true;
+            }
+        });
     }
 
     #[must_use]
@@ -56,10 +51,4 @@ impl Stage {
             fingers.press(input, Field { nodes, cameras })
         })
     }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Draggable {
-    Yes,
-    No,
 }
