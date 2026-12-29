@@ -173,6 +173,13 @@ export async function answerDialog(
     await page.waitForTimeout(600);
     return true;
   }
+  const keep = page.getByRole("button", { name: "Keep it for later", exact: true });
+  if (await visible(keep)) {
+    await keep.click().catch(() => {});
+    log(`${String(i)} kept the potion`);
+    await page.waitForTimeout(600);
+    return true;
+  }
   if (await visible(app.hud.followUpDialog())) {
     await app.hud.answerFollowUp(true).catch(() => {});
     log(`${String(i)} follow up`);
@@ -270,9 +277,23 @@ async function performCommand(
       return false;
     case "move": {
       const to = fixtureValue((command["path"] as Square[]).at(-1));
+      const trail: string[] = [];
+      const look = async (when: string) => {
+        const seen = await page.evaluate(() => {
+          const scene = (globalThis as any).game?.scene.getScene("GameScene");
+          const c = scene?.gameplayController;
+          const mark = scene?.children.list.find((o: any) => o.name === "pad_marker");
+          const at = mark?.visible ? scene.pitch.worldToGrid(mark.x, mark.y) : null;
+          return { busy: c?.isBusy, rolling: c?.rollingActivation?.(), way: c?.waypoints?.length, mode: c?.currentActionMode, step: c?.currentStepId, sel: c?.selectedPlayerId, at, paused: scene?.sys.isPaused(), focus: document.querySelector("[data-pad-focus]")?.textContent?.slice(0, 30) ?? null };
+        });
+        trail.push(`${when} ${JSON.stringify(seen)}`);
+      };
+      await look("before");
       await app.pitch.clickSquare(to);
+      await look("first");
       await page.waitForTimeout(150);
       await app.pitch.clickSquare(to);
+      await look("second");
       const mover = async () => {
         const snapshot = await app.bridge.snapshot();
         return snapshot.teams
@@ -293,6 +314,12 @@ async function performCommand(
 
       await page.waitForTimeout(900);
       m = await mover();
+      if (m?.status === "Active" && m.position && (m.position.x !== to.x || m.position.y !== to.y)) {
+        await look("later");
+        log(`  TRAIL ${trail.join("\n    ")}`);
+        await rec.shot(page, `short-${String(Date.now() % 100000)}`);
+        if (await page.getByTestId("action-plan-go").isVisible()) log("  the plan waits for Go");
+      }
       if (m?.position?.x !== to.x || m?.position?.y !== to.y)
         log(
           `  MOVE STOPPED SHORT: wanted ${String(to.x)},${String(to.y)} got ${JSON.stringify(m?.position)} status=${String(m?.status)}`

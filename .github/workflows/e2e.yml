@@ -79,7 +79,8 @@ jobs:
       max-parallel: 6
       matrix:
         run:
-          - { name: online-suite, online: true, cmd: "playwright test --project=online-emulator --workers=1 --retries=0" }
+          - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
+          - { name: online-match, online: true, cmd: "playwright test -c e2e/online-match/playwright.config.ts" }
     steps:
       - uses: actions/checkout@v4
         with:
