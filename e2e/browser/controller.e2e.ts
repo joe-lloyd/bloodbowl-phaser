@@ -115,6 +115,25 @@ test.describe("with animations on", () => {
   });
 });
 
+test("Play with a controller: read the kick-off table, then roll", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "kickoff-table-standard", seed: 2, outcome: "charge" });
+  await app.pitch.waitForCameraToSettle();
+  await app.pitch.clickPlayer("team1:0");
+  await app.pitch.clickSquare({ x: 14, y: 5 });
+  const roll = page.getByRole("button", { name: "ROLL KICK-OFF" });
+  await expect(roll).toBeVisible({ timeout: 30_000 });
+  await pad.wake();
+  await expect(roll).toHaveAttribute("data-pad-focus", "");
+  await pad.bumpTo(page.getByTestId("kickoff-table").locator("[tabindex='0']").filter({ hasText: "Charge" }));
+  await expect(page.getByTestId("kickoff-table-detail")).toContainText("Charge");
+  await shot(page, "kickoff-table");
+  await pad.bumpTo(roll);
+  await pad.pressWhile("a", roll);
+  await expect(page.getByTestId("kickoff-table-dialog")).toBeHidden({ timeout: 20_000 });
+});
+
 test("Play with a controller: look at both sidelines, zoom, open the menu and end the turn", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);
