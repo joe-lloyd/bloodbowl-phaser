@@ -40,7 +40,7 @@ export function ask({ title, body, yes, no }: Question): Promise<boolean> {
   ));
 }
 
-export function refuse(reason: string): void {
+export function refuse(reason = "The rules don’t allow it right now."): void {
   void tell("That can’t be done", reason);
 }
 

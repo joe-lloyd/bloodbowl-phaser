@@ -59,7 +59,7 @@ function signOut() {
 }
 
 function connectAsCoach() {
-  cloud.connectTeamPersistenceToAuth(() => false);
+  cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
   signIn("coach-1");
 }
 
@@ -101,7 +101,7 @@ afterEach(() => {
 
 describe("team library pending", () => {
   it("is pending while the session restores, and settles signed out", () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
+    cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
     expect(manager.isTeamLibraryPending()).toBe(true);
 
     signOut();
@@ -175,7 +175,7 @@ describe("team library pending", () => {
   });
 
   it("has nothing to retry once signed out", () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
+    cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
     signOut();
     manager.retryTeamLibrary();
     expect(fetches).toHaveLength(0);
@@ -183,7 +183,7 @@ describe("team library pending", () => {
   });
 
   it("does not let an earlier sign-in's failed fetch settle a newer load", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
+    cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
     signIn("coach-a");
     signOut();
     signIn("coach-b");
@@ -199,7 +199,7 @@ describe("team library pending", () => {
   });
 
   it("does not install an earlier sign-in's library over a newer one", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
+    cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
     signIn("coach-a");
     signOut();
     signIn("coach-b");
@@ -213,7 +213,7 @@ describe("team library pending", () => {
   });
 
   it("keeps a signed-out coach on the local library when a sign-in fetch lands late", async () => {
-    cloud.connectTeamPersistenceToAuth(() => false);
+    cloud.connectTeamPersistenceToAuth(() => Promise.resolve(false));
     signIn("coach-a");
     signOut();
     expect(manager.isTeamLibraryPending()).toBe(false);
