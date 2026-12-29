@@ -289,6 +289,16 @@ describe("local→cloud migration", () => {
     expect(cloudDocuments.size).toBe(0);
   });
 
+  it("asks again when the question never got an answer", async () => {
+    localStorage.setItem("bloodbowl_teams", JSON.stringify([makeTeam("local1")]));
+    await expect(
+      migrateLocalTeams("user-c", [], () => Promise.reject(new Error("closed")))
+    ).rejects.toThrow("closed");
+
+    const uploaded = await migrateLocalTeams("user-c", [], () => Promise.resolve(true));
+    expect(uploaded.map(({ id }) => id)).toEqual(["local1"]);
+  });
+
   it("declining uploads nothing and leaves local teams intact", async () => {
     localStorage.setItem(
       "bloodbowl_teams",

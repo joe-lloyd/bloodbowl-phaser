@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { Pad } from "../support/pad";
 
-test("Name a team with a controller: jump to a section, clear the name, type a new one and close the keyboard", async ({ page }) => {
+test("Name a team with a controller: jump to a section, clear the name, type a new one, then go on with real keys", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   await page.goto("/build-team/new-team");
   await page.getByTestId("roster-choice-Human").click();
@@ -36,4 +36,15 @@ test("Name a team with a controller: jump to a section, clear the name, type a n
   await pad.pressWhile("b", keyboard);
   await expect(name).toHaveValue("Go On");
   await expect(name).toHaveAttribute("data-pad-focus", "");
+
+  await expect
+    .poll(async () => {
+      if (!(await keyboard.isVisible())) await pad.press("a");
+      return keyboard.isVisible();
+    })
+    .toBe(true);
+  await page.keyboard.press("1");
+  await expect(keyboard).toBeHidden();
+  await page.keyboard.press("2");
+  await expect(name).toHaveValue("Go On12");
 });

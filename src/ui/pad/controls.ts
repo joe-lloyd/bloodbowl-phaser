@@ -4,6 +4,7 @@ import type { PadHeading } from "../../types/gameEvents/pad";
 import { announce, pickOption, setValue, turnHue, typedField } from "./fields";
 import { openKeyboard, openOptions } from "./openField";
 
+const NOTE = "[tabindex='0']:not(button, a, input, select, summary, textarea)";
 const CONTROLS = [
   "button",
   "a[href]:not([target=_blank])",
@@ -11,7 +12,7 @@ const CONTROLS = [
   "summary",
   "textarea",
   "input:not([type=file], [type=hidden])",
-  "[tabindex='0'][aria-describedby]",
+  NOTE,
 ].join(",");
 
 const FOCUS_ATTRIBUTE = "data-pad-focus";
@@ -33,16 +34,7 @@ export function firstChoice(controls: readonly HTMLElement[]): HTMLElement | nul
   return (
     open.find((control) => control === document.activeElement) ??
     open.find((control) => control.dataset["variant"] === "primary") ??
-    open[0] ??
-    null
-  );
-}
-
-export function firstOnPage(controls: readonly HTMLElement[]): HTMLElement | null {
-  const open = controls.filter((control) => isEnabled(control));
-  return (
-    open.find((control) => control === document.activeElement) ??
-    open.find((control) => control.closest("[data-pad-main]")) ??
+    open.find((control) => !control.matches(NOTE)) ??
     open[0] ??
     null
   );

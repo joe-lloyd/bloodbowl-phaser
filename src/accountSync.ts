@@ -7,7 +7,7 @@ async function askToUpload(count: number): Promise<boolean> {
     title: "Upload your teams?",
     body: `This device has ${teams} that your account does not.`,
     yes: "Upload",
-    no: "Not now",
+    no: "Keep them here",
   });
 }
 

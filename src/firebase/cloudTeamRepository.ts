@@ -374,9 +374,9 @@ export async function migrateLocalTeams(
     .loadTeams()
     .filter((t) => !cloudIds.has(t.id));
 
+  const agreed = candidates.length > 0 && (await confirmMigration(candidates.length));
   localStorage.setItem(flagKey, "true");
-  if (candidates.length === 0) return [];
-  if (!(await confirmMigration(candidates.length))) return [];
+  if (!agreed) return [];
 
   const outcomes = await Promise.all(
     candidates.map((team) => pushTeam(uid, { id: team.id, local: team, base: undefined }))
