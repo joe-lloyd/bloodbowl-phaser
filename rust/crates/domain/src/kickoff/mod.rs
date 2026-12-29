@@ -14,4 +14,5 @@ pub mod kickoff_shoves;
 pub mod kickoff_tables;
 pub mod kickoff_turn;
 pub mod street_bowl_resolvers;
+pub mod turn_hazards;
 pub mod variant_event_meanings;

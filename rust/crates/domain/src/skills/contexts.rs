@@ -8,7 +8,7 @@ use crate::{
     square::Square,
     state::{
         player::Player,
-        questions::{AssistAction, BlockDie},
+        questions::BlockDie,
         words::{Action, BlockFace},
     },
 };
@@ -270,15 +270,6 @@ pub struct TeamRerollGateContext {
     pub triggers: Vec<SkillTriggered>,
 }
 
-pub struct CountAssistContext<'a> {
-    pub assister: &'a Player,
-    pub opponent: &'a Player,
-    pub action: AssistAction,
-    pub active_team: Option<TeamId>,
-    pub markers: Vec<&'a Player>,
-    pub negated: bool,
-}
-
 pub struct ActionDeclaredContext<'a> {
     pub player: &'a Player,
     pub action: Action,
@@ -310,4 +301,5 @@ pub struct ActivationDeclaredContext<'a> {
     pub action: Action,
     pub teammates: &'a [&'a Player],
     pub gates: Vec<ActivationGate>,
+    pub triggers: Vec<SkillTriggered>,
 }

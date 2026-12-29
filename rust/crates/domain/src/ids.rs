@@ -5,6 +5,8 @@ pub struct PlayerId(u8);
 pub struct TeamId(u8);
 
 impl PlayerId {
+    pub const NOBODY: Self = Self(u8::MAX);
+
     #[must_use]
     pub fn at(place: usize) -> Option<Self> {
         u8::try_from(place).ok().map(Self)

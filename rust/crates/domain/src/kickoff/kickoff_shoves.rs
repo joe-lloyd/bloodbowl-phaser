@@ -2,7 +2,7 @@ use alloc::vec::Vec;
 
 use crate::{
     game::Match,
-    ids::PlayerId,
+    ids::{PlayerId, TeamId},
     square::Square,
     state::player::Player,
     variants::Format,
@@ -16,15 +16,20 @@ pub struct PitchMove {
     pub to: Square,
 }
 
+#[must_use]
+pub(crate) fn own_end_zone_step(team: TeamId) -> Square {
+    Square::new(if team == TeamId::FIRST { -1 } else { 1 }, 0)
+}
+
 fn occupant_of(m: &Match, players: &[PlayerId], square: Square) -> Option<PlayerId> {
     players.iter().copied().find(|&player| m.find(player).is_some_and(|player| player.at == Some(square)))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ShoveChainArgs<'a> {
-    pub players: &'a [PlayerId],
-    pub start: Square,
-    pub back: Square,
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ShoveChainArgs<'a> {
+    pub(crate) players: &'a [PlayerId],
+    pub(crate) start: Square,
+    pub(crate) back: Square,
 }
 
 pub(crate) fn shove_chain(m: &Match, args: ShoveChainArgs) -> Option<Vec<PitchMove>> {

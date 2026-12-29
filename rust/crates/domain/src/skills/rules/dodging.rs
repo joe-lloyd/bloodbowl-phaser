@@ -132,7 +132,7 @@ fn stunty(_: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
 pub(super) struct Escape<'a> {
     pub(super) player: PlayerId,
     pub(super) from: Square,
-    pub(super) escape_cancelled: &'a mut bool,
+    pub(super) is_cancelled: &'a mut bool,
     pub(super) triggers: &'a mut Vec<SkillTriggered>,
 }
 
@@ -140,10 +140,10 @@ fn does_hold(roll: i32, gap: i32) -> bool {
     roll != 1 && (roll == 6 || roll + gap >= 6)
 }
 
-pub(super) fn grip(m: &mut Match, escape: Escape, holder: PlayerId) -> Flow {
+pub(super) fn grip(m: &mut Match, escape: &mut Escape, holder: PlayerId) -> Flow {
     let (gripper, mover) = (m.player(holder)?, m.player(escape.player)?);
     let may_grip = is_standing_rival_beside(gripper, mover, escape.from)
-        && !*escape.escape_cancelled
+        && !*escape.is_cancelled
         && !has_fired(escape.triggers, Skill::Tentacles);
     if !may_grip {
         return Ok(());
@@ -156,7 +156,7 @@ pub(super) fn grip(m: &mut Match, escape: Escape, holder: PlayerId) -> Flow {
         return Ok(());
     }
     let is_held = does_hold(m.roll_d6(&format!("Tentacles ({name})"), Some(team))?, gap);
-    *escape.escape_cancelled |= is_held;
+    *escape.is_cancelled |= is_held;
     let effect = if is_held {
         format!("Tentacles: {mover_name} is held fast — their activation ends")
     } else {
@@ -168,7 +168,7 @@ pub(super) fn grip(m: &mut Match, escape: Escape, holder: PlayerId) -> Flow {
 
 fn tentacles(m: &mut Match, ctx: &mut DodgeDeclaredContext, holder: PlayerId) -> Flow {
     let DodgeDeclaredContext { player, from, escape_cancelled, triggers, .. } = ctx;
-    grip(m, Escape { player: *player, from: *from, escape_cancelled, triggers }, holder)
+    grip(m, &mut Escape { player: *player, from: *from, is_cancelled: escape_cancelled, triggers }, holder)
 }
 
 const fn would_topple(ctx: &DodgeResolvedContext) -> bool {

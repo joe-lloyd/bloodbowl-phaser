@@ -32,6 +32,8 @@ const SUITES: readonly Suite[] = [
   { label: "random-gutter", gameType: "gutter-bowl", games: 40, coach: "random" },
 ];
 
+const QUERIES: ReadonlySet<string> = new Set(["state", "legal-actions", "offer-inducements"]);
+
 interface StepLine {
   c: HeadlessCommand;
   ok: boolean;
@@ -118,11 +120,14 @@ async function playedCommands(suite: Suite, seed: number, rosters: [RosterName, 
   let save: string | null = null;
   const execute = game.execute.bind(game);
   game.execute = (command: unknown) => {
-    save ??= JSON.stringify(game.matchSave());
-    commands.push(structuredClone(command as HeadlessCommand));
+    const asked = command as HeadlessCommand;
+    if (QUERIES.has(asked.type)) return execute(command);
+    if (save === null && game.isAtRest() && game.pendingDecision() === null)
+      save = JSON.stringify(game.matchSave());
+    if (save !== null) commands.push(structuredClone(asked));
     return execute(command);
   };
-  const recording = await runMatch({
+  await runMatch({
     seed,
     rosters,
     coaches: [coach, coach],
@@ -131,13 +136,13 @@ async function playedCommands(suite: Suite, seed: number, rosters: [RosterName, 
     ...(suite.maxCommands !== undefined && { maxCommands: suite.maxCommands }),
   });
   if (save === null) throw new Error(`Match ${String(seed)} never started`);
-  return { commands, save: String(save), hash: recording.final.hash };
+  return { commands, save: String(save), last: stateChecksum(game) };
 }
 
 async function recordMatch(suite: Suite, index: number, out: string, full: boolean): Promise<number> {
   const match = planMatches({ seed: FIRST_SEED, games: suite.games, rosters: Object.values(RosterName) })[index];
   if (!match) throw new Error(`${suite.label} has no match ${String(index)}`);
-  const { commands, save } = await playedCommands(suite, match.seed, match.rosters);
+  const { commands, save, last } = await playedCommands(suite, match.seed, match.rosters);
   const game = new HeadlessGame({ matchSave: JSON.parse(save), lazySnapshots: true });
   activateStateFormat(game.ctx.gameService.getState());
   const first = { save: JSON.parse(save), s: stateChecksum(game), ...(full && { state: stateParts(game) }) };
@@ -149,6 +154,7 @@ async function recordMatch(suite: Suite, index: number, out: string, full: boole
     const events = sent.splice(0);
     lines.push(JSON.stringify(await stepLine(game, command, response, events, full)));
   }
+  if (stateChecksum(game) !== last) process.stdout.write(`DRIFTED ${suite.label} ${String(match.seed)}\n`);
   const name = `${suite.label}-${String(match.seed)}.jsonl.gz`;
   fs.writeFileSync(path.join(out, name), gzipSync(`${lines.join("\n")}\n`));
   return commands.length;

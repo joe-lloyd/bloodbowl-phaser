@@ -5,7 +5,7 @@ use crate::{
     json::Json,
     square::Square,
     state::words::TeamMateMode,
-    wire::{record, wire_words},
+    wire::{Names, Read, Wire, record, wire_words},
     words::words,
 };
 
@@ -44,8 +44,27 @@ record!(BombThrown { player: PlayerId = "playerId", from: Square = "from", to: S
 
 record!(BombExploded { x: i32 = "x", y: i32 = "y" });
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fumbler {
+    Player(PlayerId),
+    Bounce,
+}
+
+impl Wire for Fumbler {
+    fn to_json(&self, names: &Names) -> Json {
+        match self {
+            Self::Player(player) => player.to_json(names),
+            Self::Bounce => Json::Text("bounce".into()),
+        }
+    }
+
+    fn from_json(json: &Json, names: &Names) -> Read<Self> {
+        Ok(PlayerId::from_json(json, names).map_or(Self::Bounce, Self::Player))
+    }
+}
+
 record!(PassFumbled {
-    player: PlayerId = "playerId", position: Square = "position", bounce_position: Square = "bouncePosition",
+    player: Fumbler = "playerId", position: Square = "position", bounce_position: Square = "bouncePosition",
     presentation_id: Option<String> = "presentationId" as maybe,
 });
 

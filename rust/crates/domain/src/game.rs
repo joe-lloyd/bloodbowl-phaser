@@ -20,8 +20,8 @@ use crate::{
         team::Team,
         turn::{
             Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats, Turn, TurnManagerState,
-            TurnUsage,
         },
+        usage::TurnUsage,
         words::{BlockFace, LostBall, Phase, SubPhase, Weather},
     },
     table::Table,
@@ -49,6 +49,7 @@ pub struct Work {
     pub(crate) when_idle: VecDeque<Task>,
     pub(crate) rest_of_caller: Option<Task>,
     pub(crate) is_running: bool,
+    pub(crate) is_from_rest: bool,
 }
 
 impl Clone for Work {
@@ -165,7 +166,7 @@ pub struct Match {
     pub weather_ready: Option<Vec<TeamId>>,
     pub team_rerolls_used: Option<Table<TeamId, i32>>,
     pub leader_rerolls: Option<LeaderRerolls>,
-    pub veteran_rerolls_used: Option<Vec<TeamId>>,
+    pub veteran_rerolls_used: Option<Vec<PlayerId>>,
     pub bribery_rerolls_used: Option<Vec<TeamId>>,
     pub turn_usage: Option<TurnUsage>,
     pub raised_dead: Option<Table<TeamId, PlayerId>>,
