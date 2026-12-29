@@ -47,7 +47,9 @@ async function coach(context: BrowserContext, teams: string): Promise<Page> {
   }, teams);
   const page = await context.newPage();
   await page.goto("/");
-  await new OnlinePage(page).signIn();
+  const online = new OnlinePage(page);
+  await online.signIn();
+  await online.uploadLocalTeams();
   return page;
 }
 

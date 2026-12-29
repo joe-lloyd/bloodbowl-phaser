@@ -17,7 +17,9 @@ async function signInWith(page: Page, teams: unknown[]): Promise<void> {
   await page.evaluate((stored) => {
     localStorage.setItem("bloodbowl_teams", stored);
   }, JSON.stringify(teams));
-  await new OnlinePage(page).signIn();
+  const online = new OnlinePage(page);
+  await online.signIn();
+  await online.uploadLocalTeams();
 }
 
 async function befriend(host: Page, guest: Page): Promise<void> {
