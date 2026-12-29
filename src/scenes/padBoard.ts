@@ -32,6 +32,7 @@ class PadBoard {
   private spot: Spot | null = null;
   private lastSquare: Spot | null = null;
   private carried: Carried | null = null;
+  private benchedId: string | null = null;
   private marker: PadMarker | null = null;
 
   private readonly scene: GameScene;
@@ -67,7 +68,11 @@ class PadBoard {
 
   followBoard(): void {
     this.letGo();
-    if (this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
+    const bench = this.benchedId === null ? null : this.spots.benchOf(this.benchedId);
+    if (bench) {
+      this.benchedId = null;
+      this.go(bench);
+    } else if (this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
   }
 
   restore(): void {
@@ -83,6 +88,7 @@ class PadBoard {
 
   private point(command: Pointing): void {
     const { spot } = this;
+    this.benchedId = null;
     if (!spot) {
       this.scene.cameraController.holdClose();
       this.go(this.spots.start());
@@ -174,9 +180,8 @@ class PadBoard {
     }
     this.drag(at);
     this.letGo();
+    this.benchedId = spot.kind === "square" ? null : playerId;
     sprite.emit("dragend", this.scene.input.activePointer);
-    const bench = spot.kind === "square" ? null : this.spots.benchOf(playerId);
-    if (bench) this.go(bench);
   }
 
   private letGo(): void {
