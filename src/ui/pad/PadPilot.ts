@@ -2,6 +2,7 @@ import { type PadReading, readPads, type Stick } from "../../boundary/gamepad";
 import { backWithinApp } from "../../boundary/pageHistory";
 import type { PadBoardCommand, PadHeading } from "../../types/gameEvents/pad";
 import { GameEventNames } from "../../types/events";
+import { appSound } from "../sound/SoundManager";
 import { linkedBoard } from "./boardLink";
 import {
   activate, adjust, afterInOrder, firstChoice, firstOnPage, goBack, isEnabled, isShown, neighbour, showFocus,
@@ -18,7 +19,7 @@ const LOOK_AGAIN_MS = 100;
 const SURPRISE_MS = 250;
 const LOOK_PX_PER_MS = 1.1;
 const ZOOM_PER_MS = 0.0014;
-const PUT_DOWN = ["pointermove", "pointerdown", "keydown"] as const;
+const PUT_DOWN = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
 
 const ownScreen = ({ root }: Place) => root.matches("[data-pad-region]");
 
@@ -93,6 +94,7 @@ export class PadPilot {
     this.awake = true;
     this.family = familyOf(id);
     document.documentElement.dataset["input"] = "pad";
+    appSound.unlock();
     for (const event of PUT_DOWN)
       addEventListener(event, this.onOtherInput, { capture: true });
     this.settle(now);
@@ -183,6 +185,7 @@ export class PadPilot {
   }
 
   private handle(signal: PadSignal, now: number): void {
+    if (signal.kind === "press") appSound.unlock();
     if (signal.kind === "step") this.step(signal.by, signal.heading);
     else if (signal.kind === "held") {
       if (!this.tapKey("clear")) this.endTurn();
