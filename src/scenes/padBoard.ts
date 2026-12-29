@@ -1,10 +1,18 @@
 import type { GameScene } from "./GameScene";
+import type { PlayerSprite } from "../game/elements/PlayerSprite";
 import type { PadBoardCommand } from "../types/gameEvents/pad";
 import { GameEventNames } from "../types/events";
 import { getActiveOnlineMatch } from "../network/OnlineMatch";
 import { drawPadMarker, type PadMarker } from "./padMarker";
 import { PadSpots, type Spot } from "./padSpots";
 import type { Point } from "./padStops";
+
+interface Carried {
+  readonly playerId: string;
+  readonly placed: boolean;
+  readonly sprite: PlayerSprite;
+  readonly from: Point;
+}
 
 type Pointing = Extract<
   PadBoardCommand,
@@ -15,9 +23,16 @@ const WHOLE_PITCH_MS = 600;
 
 const mayAct = () => getActiveOnlineMatch()?.mayAct() !== false;
 
+function isMine(teamId: string): boolean {
+  const match = getActiveOnlineMatch();
+  return !match || match.myTeamId === teamId;
+}
+
 class PadBoard {
   private spot: Spot | null = null;
   private lastSquare: Spot | null = null;
+  private carried: Carried | null = null;
+  private benchedId: string | null = null;
   private marker: PadMarker | null = null;
 
   private readonly scene: GameScene;
@@ -42,19 +57,26 @@ class PadBoard {
   }
 
   startTurn(teamId: string): void {
-    const ready = this.spot && mayAct() ? this.spots.nearestReady(teamId) : null;
+    const ready = this.spot && isMine(teamId) ? this.spots.nearestReady(teamId) : null;
+    this.putBack();
     if (ready) this.go(ready);
   }
 
-  startSetup(): void {
-    if (this.spot && mayAct()) this.go(this.spots.start());
+  startSetup(teamId: string): void {
+    if (this.spot && isMine(teamId)) this.go(this.spots.start());
   }
 
   followBoard(): void {
-    if (this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
+    this.letGo();
+    const bench = this.benchedId === null ? null : this.spots.benchOf(this.benchedId);
+    if (bench) {
+      this.benchedId = null;
+      this.go(bench);
+    } else if (this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
   }
 
   restore(): void {
+    this.letGo();
     if (this.spot && this.spot.kind !== "square") this.spot = this.lastSquare;
   }
 
@@ -66,6 +88,7 @@ class PadBoard {
 
   private point(command: Pointing): void {
     const { spot } = this;
+    this.benchedId = null;
     if (!spot) {
       this.scene.cameraController.holdClose();
       this.go(this.spots.start());
@@ -80,9 +103,12 @@ class PadBoard {
   }
 
   private pointAt(spot: Spot, command: Exclude<Pointing, { kind: "press" }>): Spot | null {
-    if (command.kind === "step") return this.spots.beside(spot, command.heading);
+    const carriedId = this.carried?.playerId ?? null;
+    if (command.kind === "step") return this.spots.beside(spot, command.heading, carriedId);
     if (command.kind === "player") return this.spots.nextPlayer(spot, command.by);
-    return this.spots.nextSideline(spot) ?? this.lastSquare ?? this.spots.middle();
+    return (
+      this.spots.nextSideline(spot, carriedId) ?? this.lastSquare ?? this.spots.middle()
+    );
   }
 
   private go(spot: Spot): void {
@@ -91,6 +117,7 @@ class PadBoard {
     const at = this.spots.at(spot);
     this.marker ??= drawPadMarker(this.scene);
     this.marker.show(at);
+    this.drag(at);
     this.inspect(spot, at);
     this.scene.cameraController.trackCursor(at);
   }
@@ -113,12 +140,69 @@ class PadBoard {
   }
 
   private press(spot: Spot): void {
-    if (this.scene.isSetupActive || spot.kind !== "square") return;
+    if (this.carried) {
+      this.drop(spot, this.carried);
+      return;
+    }
+    if (this.scene.isSetupActive) {
+      this.pickUp(spot);
+      return;
+    }
+    if (spot.kind !== "square") return;
     const { x: worldX, y: worldY } = this.spots.at(spot);
     this.scene.gameplayController.handlePointerDown({ worldX, worldY }, false);
   }
 
+  private pickUp(spot: Spot): void {
+    const sprite = this.spots.spriteOn(spot);
+    if (!sprite?.input?.enabled || !sprite.input.draggable || !mayAct()) return;
+    this.carried = {
+      playerId: sprite.getPlayer().id,
+      placed: spot.kind === "square",
+      sprite,
+      from: { x: sprite.x, y: sprite.y },
+    };
+    sprite.emit("dragstart", this.scene.input.activePointer);
+    this.marker?.setCarrying(true);
+  }
+
+  private drag(at: Point): void {
+    this.carried?.sprite.emit("drag", this.scene.input.activePointer, at.x, at.y);
+  }
+
+  private drop(spot: Spot, { playerId, sprite, from, placed }: Carried): void {
+    const at = this.spots.at(spot);
+    const stays =
+      (at.x === from.x && at.y === from.y) || (spot.kind !== "square" && !placed);
+    if (stays) {
+      this.putBack();
+      return;
+    }
+    this.drag(at);
+    this.letGo();
+    this.benchedId = spot.kind === "square" ? null : playerId;
+    sprite.emit("dragend", this.scene.input.activePointer);
+  }
+
+  private letGo(): void {
+    this.carried = null;
+    this.marker?.setCarrying(false);
+  }
+
+  private putBack(): void {
+    if (!this.carried) return;
+    const { sprite, from } = this.carried;
+    this.letGo();
+    sprite.setPosition(from.x, from.y);
+    sprite.setRaised(false);
+    this.scene.placementController.deselectPlayer();
+  }
+
   private back(): void {
+    if (this.carried) {
+      this.putBack();
+      return;
+    }
     const { eventBus, gameplayController: gameplay, isSetupActive } = this.scene;
     if (isSetupActive) return;
     const planned = gameplay.waypoints.length > 0 || gameplay.finish !== null;
@@ -140,6 +224,7 @@ class PadBoard {
   }
 
   private sleep(): void {
+    this.putBack();
     this.scene.cameraController.letGoOfZoom();
     if (!this.spot) return;
     this.spot = null;
@@ -157,8 +242,8 @@ export function followPad(scene: GameScene): void {
   scene.subscribe(GameEventNames.TurnStarted, ({ teamId }) => {
     board.startTurn(teamId);
   });
-  scene.subscribe(GameEventNames.UI_ShowSetupControls, () => {
-    board.startSetup();
+  scene.subscribe(GameEventNames.UI_ShowSetupControls, ({ activeTeam }) => {
+    board.startSetup(activeTeam.id);
   });
   scene.subscribe(GameEventNames.UI_SetupComplete, () => {
     board.followBoard();

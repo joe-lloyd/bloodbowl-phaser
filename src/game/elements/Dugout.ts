@@ -316,6 +316,14 @@ export class Dugout {
     });
   }
 
+  public openSeat(): { x: number; y: number } {
+    const { reserves } = this.squares;
+    const seated = this.team.players.filter((player) => playerBoxOf(player) === "reserves");
+    const seat = reserves[Math.min(seated.length, reserves.length - 1)];
+    if (!seat) throw new Error("Dugout has no reserves box");
+    return this.toWorld(...seat);
+  }
+
   public getBounds(): { x: number; y: number }[] {
     return Object.values(this.squares)
       .flat()

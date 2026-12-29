@@ -1,12 +1,47 @@
 import { test, expect, type Page } from "@playwright/test";
 import { cameraState } from "../support/camera";
 import { Pad } from "../support/pad";
+import { PITCH_SCENE } from "../support/pitchScene";
 import { GameApp } from "../support/pages/game";
+import { clearPitch, startSetup, UNDERWORLD } from "../support/setup";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+
+const drawnSquares = (page: Page) =>
+  page.evaluate<string[]>(`(() => {
+    const scene = ${PITCH_SCENE};
+    return [...scene.playerSprites.values()]
+      .filter((sprite) => sprite.visible)
+      .map((sprite) => scene.pitch.worldToGrid(sprite.x, sprite.y))
+      .map(({ x, y }) => x + "," + y);
+  })()`);
 
 async function shot(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { body: await page.screenshot(), contentType: "image/png" });
 }
+
+const rollBlock = (page: Page, pad: Pad) =>
+  pad.pressWhile("a", page.getByTestId("block-roll-dice").and(page.locator("[data-pad-focus]")));
+
+test("Play with a controller: pick the second of two block dice", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "block-injury-stun", seed: 10 });
+  await pad.wake();
+  await pad.press("a");
+  await pad.press("a");
+  await pad.bumpTo("action-block");
+  await pad.press("a");
+  await pad.press("up", "left");
+  await pad.press("a");
+  await rollBlock(page, pad);
+
+  const second = page.getByTestId("block-die-1");
+  await pad.bumpTo("block-die-1");
+  await shot(page, "two-dice");
+  const chosen = await second.textContent();
+  await pad.pressWhile("a", second);
+  await expect(page.getByTestId("dice-log")).toContainText(`Selected · ${String(chosen)}`);
+});
 
 test("Play with a controller: pick a player, choose Block with the bumpers, push and stay put", async ({ page }) => {
   const pad = await Pad.plugIn(page);
@@ -33,13 +68,7 @@ test("Play with a controller: pick a player, choose Block with the bumpers, push
   await expect(app.hud.blockDiceDialog()).toBeVisible();
   await expect(page.getByTestId("block-roll-dice")).toHaveAttribute("data-pad-focus", "");
   await shot(page, "block-dialog");
-  const highlighted = page.locator("[data-pad-focus]");
-  await pad.pressWhile("a", page.getByTestId("block-roll-dice").and(highlighted));
-
-  const push = app.hud.blockDiceDialog().locator('[data-block-result="push"]').first();
-  await expect(push).toHaveAttribute("data-pad-focus", "");
-  await shot(page, "block-dice");
-  await pad.pressWhile("a", push);
+  await rollBlock(page, pad);
   await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
   await pad.press("down", "right");
   await shot(page, "push-choice");
@@ -100,5 +129,58 @@ test("Play with a controller: look at both sidelines, zoom, open the menu and en
         return phase.activeTeamId;
       })
       .not.toBe(activeTeamId)
+  );
+});
+
+test("Set up with a controller: carry a player from the bench to the pitch, and put one back", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await startSetup(page, app);
+  await clearPitch(page);
+  const placed = async () => {
+    const { teams } = await app.bridge.snapshot();
+    const team = fixtureValue(teams.find(({ name }) => name === UNDERWORLD));
+    return team.players.flatMap(({ position }) => position ?? []);
+  };
+
+  await pad.wake();
+  await pad.press("a");
+  await app.pitch.waitForCameraToSettle();
+  await shot(page, "bench");
+  await pad.press("a");
+  await pad.press("y");
+  await shot(page, "carrying");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 1/7");
+  const [first] = await placed();
+
+  await pad.press("a");
+  await pad.press("left");
+  await pad.press("b");
+  expect(await placed()).toEqual([first]);
+
+  await pad.press("right");
+  await pad.press("a");
+  await pad.press("y");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 0/7");
+
+  await pad.press("a");
+  await pad.press("y");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 1/7");
+  await pad.press("a");
+  await pad.bumpTo("formation-menu");
+  await pad.press("a");
+  await pad.pressWhile("a", page.getByTestId("formation-grid"));
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 7/7");
+  await page.mouse.move(640, 300);
+  await page.mouse.move(660, 320);
+  await expect(page.locator("html")).not.toHaveAttribute("data-input", "pad");
+  const lineup = await placed();
+  expect(new Set(await drawnSquares(page))).toEqual(
+    new Set(lineup.map(({ x, y }) => `${String(x)},${String(y)}`))
   );
 });
