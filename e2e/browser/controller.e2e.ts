@@ -115,8 +115,6 @@ test.describe("with animations on", () => {
   });
 });
 
-<<<<<<< HEAD
-=======
 test("Play with a controller: read the kick-off table, then roll", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);
@@ -136,7 +134,6 @@ test("Play with a controller: read the kick-off table, then roll", async ({ page
   await expect(page.getByTestId("kickoff-table-dialog")).toBeHidden({ timeout: 20_000 });
 });
 
->>>>>>> t3/pad-match-gaps
 test("Play with a controller: look at both sidelines, zoom, open the menu and end the turn", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);

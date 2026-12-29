@@ -34,10 +34,7 @@ export function firstChoice(controls: readonly HTMLElement[]): HTMLElement | nul
   return (
     open.find((control) => control === document.activeElement) ??
     open.find((control) => control.dataset["variant"] === "primary") ??
-<<<<<<< HEAD
-=======
     open.find((control) => !control.matches(NOTE)) ??
->>>>>>> t3/pad-match-gaps
     open[0] ??
     null
   );
