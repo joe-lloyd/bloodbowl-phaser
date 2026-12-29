@@ -264,6 +264,11 @@ fn show_turnover(m: &mut Match, banner: UiTurnover) -> Flow {
     {
         bite_first(m, player, Box::new(|_, _| Ok(())))?;
     }
+    m.when_idle(move |m| tell_turnover(m, banner));
+    Ok(())
+}
+
+fn tell_turnover(m: &mut Match, banner: UiTurnover) -> Flow {
     m.emit(Event::UiTurnover(banner))?;
     m.when_idle(|m| {
         offer_sports_espionage(m)?;

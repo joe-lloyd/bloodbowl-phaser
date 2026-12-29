@@ -1,0 +1,94 @@
+use alloc::{boxed::Box, rc::Rc};
+use core::cell::{Cell, RefCell};
+
+use domain::{square::Square, variants::Format};
+
+use crate::cells::{Cells, Key, Rows, key};
+
+#[derive(Clone)]
+pub struct Ground {
+    pub format: Format,
+    pub open: Rows,
+    pub fenced: Rows,
+}
+
+fn fenced_cells(format: &Format) -> Rows {
+    let mut fenced = Rows::default();
+    for barricade in format.layout.barricades {
+        for y in barricade.rows.min..=barricade.rows.max {
+            fenced.insert(key(Square::new(barricade.after_column, y)));
+            fenced.insert(key(Square::new(barricade.after_column.saturating_add(1), y)));
+        }
+    }
+    fenced
+}
+
+impl Ground {
+    fn of(format: &Format) -> Self {
+        let mut open = Rows::default();
+        for square in format.layout.squares().filter(|&square| format.layout.is_playable(square)) {
+            open.insert(key(square));
+        }
+        Self { format: *format, open, fenced: fenced_cells(format) }
+    }
+
+    #[must_use]
+    pub fn cell(&self, at: Square) -> Option<Key> {
+        let (cols, rows) = (i32::from(self.format.layout.cols), i32::from(self.format.layout.rows));
+        if at.x >= 0 && at.x < self.format.layout.cols {
+            return (at.y >= 0 && at.y < self.format.layout.rows).then(|| key(at));
+        }
+        let place = at.row() * cols + at.column();
+        let is_known = place >= 0 && place < cols * rows;
+        is_known.then(|| key(Square::of(place.rem_euclid(cols), place.div_euclid(cols))))
+    }
+}
+
+#[derive(Default)]
+pub struct Layer {
+    pub best: Cells<f64>,
+    pub from: Cells<u16>,
+    pub front: Rows,
+}
+
+#[derive(Default)]
+pub struct Scratch {
+    pub now: Box<Layer>,
+    pub next: Box<Layer>,
+    pub later: Box<Layer>,
+    pub known: Box<Cells<f64>>,
+    pub steps: Box<Cells<u8>>,
+    pub last: Box<Cells<u16>>,
+    pub reached: Rows,
+}
+
+impl Scratch {
+    pub const fn turn_over(&mut self) {
+        core::mem::swap(&mut self.now, &mut self.next);
+        core::mem::swap(&mut self.next, &mut self.later);
+    }
+}
+
+#[derive(Default)]
+pub struct Desk {
+    ground: RefCell<Option<Rc<Ground>>>,
+    pub(crate) scratch: RefCell<Scratch>,
+    serials: Cell<u32>,
+}
+
+impl Desk {
+    pub(crate) fn serial(&self, own: &Cell<u32>) -> u32 {
+        if own.get() == 0 {
+            self.serials.set(self.serials.get().wrapping_add(1));
+            own.set(self.serials.get());
+        }
+        own.get()
+    }
+
+    #[must_use]
+    pub fn ground(&self, format: &Format) -> Rc<Ground> {
+        let mut held = self.ground.borrow_mut();
+        let known = held.take().filter(|ground| ground.format == *format);
+        Rc::clone(held.insert(known.unwrap_or_else(|| Rc::new(Ground::of(format)))))
+    }
+}

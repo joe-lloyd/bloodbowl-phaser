@@ -9,7 +9,7 @@ use crate::{
     operations::{
         armour_operation::{Armour, ArmourFall, armour},
         bounce_operation::{Bounce, bounce, drop_from},
-        crowd_injury_operation::{CrowdFall, CrowdInjury, Trapdoor, add_crowd_injury},
+        crowd_injury_operation::{CrowdFall, CrowdInjury, Trapdoor, fall_while_walking},
         in_order_operation::in_order,
     },
     rolls::{Check, Checked},
@@ -252,9 +252,9 @@ pub fn drop_through_trapdoor(m: &mut Match, player: PlayerId, carried: Option<Ba
     let fall = CrowdFall { trapdoor, ..CrowdFall::default() };
     hold(m, |m| {
         m.work.is_from_rest = true;
-        let begun = add_crowd_injury(m, CrowdInjury { player, exit_square, fall });
+        let op = CrowdInjury { player, exit_square, fall };
+        let begun = fall_while_walking(m, op, Some("Fell through a Trapdoor"));
         m.work.is_from_rest = false;
         begun
-    })?;
-    m.trigger_turnover("Fell through a Trapdoor")
+    })
 }

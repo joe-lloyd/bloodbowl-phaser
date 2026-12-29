@@ -233,6 +233,13 @@ impl Match {
 
     pub fn emit_status(&mut self, player: PlayerId) -> Flow {
         let seen = Box::new(self.player(player)?.clone());
-        self.emit(Event::PlayerStatusChanged(seen))
+        self.emit(Event::PlayerStatusChanged(seen))?;
+        let now = self.players.get(player.place());
+        if self.voice == Voice::Telling
+            && let (Some(Event::PlayerStatusChanged(told)), Some(now)) = (self.log.last_mut(), now)
+        {
+            (**told).clone_from(now);
+        }
+        Ok(())
     }
 }

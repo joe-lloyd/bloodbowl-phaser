@@ -2,7 +2,7 @@ mod frames;
 mod layouts;
 mod rules;
 
-pub use frames::{Frame, Heading, Span};
+pub use frames::{Arm, Frame, Heading, Span};
 pub use layouts::{Barricade, Layout, Obstacle, ObstacleKind, Surface};
 pub use rules::{
     ArmourRules, FormatRules, FoulRetribution, InjuryTable, KickDeviation, Rules, SecretWeapons, StallingPenalty,

@@ -22,7 +22,7 @@ pub use block::{
     CasualtyCause, FollowUpPrompt, FollowUpResponse, InjuryResult, InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted,
     PlayerClimbedOutOfPit, PlayerFellIntoPit, PlayerKilled, PlayerKnockedDown, PlayerPushedIntoCrowd,
     PlayerPushedIntoWall, ProRerollBlockDie, PushTier, ResumeBallAndChain, ResumeBlitzMove, RollBlockDice, SelectPushDirection,
-    TeamRerollBlock, VeteranRerollBlock,
+    ShownBlockAnalysis, TeamRerollBlock, VeteranRerollBlock,
 };
 pub use kickoff::{
     BallFlight,
