@@ -74,7 +74,7 @@ const gameTypes = values["game-type"]
   : GAME_TYPES;
 
 const legend = withoutDeadline(BUDGETS.legend), hard = withoutDeadline(BUDGETS.hard);
-const SHAPES: Record<string, any> = { legend, hard, blend: { ...hard, ahead: "blend" }, next: { ...hard, ahead: "next" }, legendBlend: { ...legend, ahead: "blend" }, threat: hard, blendThreat: hard };
+const SHAPES: Record<string, any> = { legend, hard, blend: { ...hard, ahead: "blend" }, next: { ...hard, ahead: "next" }, legendBlend: { ...legend, ahead: "blend" }, threat: hard, blendThreat: hard, stage8: { ...hard, deepen: 8 }, stage16: { ...hard, deepen: 16 } };
 const [plusName, minusName] = (values.pair ?? "blend,hard").split(",") as [string, string];
 const budgets = { changed: SHAPES[plusName], against: SHAPES[minusName] };
 const stopwatch = createStopwatch();

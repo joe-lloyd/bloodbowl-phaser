@@ -51,6 +51,8 @@ export interface SearchBudget {
 
   ahead?: "blend" | "next";
 
+  deepen?: number;
+
   deathbowl?: Pick<SearchBudget, "samples" | "options">;
 }
 
@@ -76,6 +78,7 @@ export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
   options: budget.options,
   ...(budget.cutAtHandOver && { cutAtHandOver: true }),
   ...(budget.ahead && { ahead: budget.ahead }),
+  ...(budget.deepen && { deepen: budget.deepen }),
   ...(budget.deathbowl && { deathbowl: budget.deathbowl }),
 });
 
@@ -434,6 +437,8 @@ export interface PlayoutRound {
   seeds: number[];
 
   deadlineAt?: number;
+
+  ahead?: boolean;
 }
 
 export type Playouts = (round: PlayoutRound) => Promise<number[][]>;
@@ -444,7 +449,7 @@ function playoutsHere(
   cut: Cut | undefined
 ): Playouts {
   const memoFor = createTurnMemo();
-  return async ({ root, us, indices, openings, seeds, deadlineAt, plans }) => {
+  return async ({ root, us, indices, openings, seeds, deadlineAt, plans, ahead }) => {
     const memo = memoFor(root);
     const opened = indices.map((): Link => ({}));
     const rows: number[][] = [];
@@ -465,7 +470,7 @@ function playoutsHere(
             memo,
             opened: opened[k],
             deadlineAt,
-            cut,
+            cut: ahead ? withAhead(cut, "blend") : cut,
           })
         );
       }
@@ -553,12 +558,15 @@ const mean = (
 
 function contenders<T>(
   alive: ScoredOption<T>[],
-  baseline: ScoredOption<T>
+  baseline: ScoredOption<T>,
+  everyone = false
 ): ScoredOption<T>[] {
   const kept = [...alive]
     .sort((a, b) => mean(b) - mean(a))
     .slice(0, Math.max(1, alive.length >> 1))
-    .filter((option) => mean(option) > mean(baseline));
+    .filter((option) =>
+      everyone ? option !== baseline : mean(option) > mean(baseline)
+    );
   return [...kept, baseline];
 }
 
@@ -579,7 +587,7 @@ function addRoundScores(
 function playoutRound(
   context: SearchContext,
   alive: ScoredOption<SearchOption>[],
-  timing: { seeds: number[]; deadlineAt: number | undefined }
+  timing: { seeds: number[]; deadlineAt: number | undefined; ahead?: boolean }
 ): PlayoutRound {
   const plans = alive.flatMap(({ option }) =>
     option.activation ? [option.activation] : []
@@ -594,6 +602,7 @@ function playoutRound(
     seeds: timing.seeds,
     ...(timing.deadlineAt !== undefined && { deadlineAt: timing.deadlineAt }),
     ...((plans.length === alive.length) && { plans }),
+    ...(timing.ahead && { ahead: true }),
   };
 }
 
@@ -604,7 +613,8 @@ const allTied = (rows: number[][]) =>
 
 type PlaySamples<T> = (
   alive: ScoredOption<T>[],
-  count: number
+  count: number,
+  ahead?: boolean
 ) => Promise<number[][] | null>;
 
 interface Rounds<T> {
@@ -612,6 +622,7 @@ interface Rounds<T> {
   baseline: ScoredOption<T>;
   first: number;
   later: number;
+  deepen: boolean;
   late: () => boolean;
 }
 
@@ -622,8 +633,9 @@ async function playRounds<T>(
   let alive = start;
   for (let round = 0; alive.length > 1 && !rounds.late(); round++) {
     const count = round === 0 ? rounds.first : rounds.later;
-    if (!(await rounds.play(alive, count))) break;
-    alive = contenders(alive, rounds.baseline);
+    const { deepen } = rounds;
+    if (!(await rounds.play(alive, count, deepen && round > 0))) break;
+    alive = contenders(alive, rounds.baseline, deepen && round === 0);
     if (alive.length === 2 && round > 0) break;
   }
   return alive;
@@ -661,13 +673,13 @@ async function searchUntil<T extends SearchOption>(
 ): Promise<T> {
   const base = context.rng.int(2_147_483_647);
   let sampleAt = 0;
-  const play: PlaySamples<T> = async (alive, count) => {
+  const play: PlaySamples<T> = async (alive, count, ahead = false) => {
     if (count === 0) return [];
     const seeds = Array.from({ length: count }, () =>
       sampleSeed(base, sampleAt++)
     );
     const rows = await playouts(
-      playoutRound(context, alive, { seeds, deadlineAt })
+      playoutRound(context, alive, { seeds, deadlineAt, ahead })
     );
     addRoundScores(alive, rows);
     return rows.length === seeds.length ? rows : null;
@@ -682,7 +694,8 @@ async function searchUntil<T extends SearchOption>(
     play,
     baseline,
     first: budget.samples - probe,
-    later: budget.samples * 2,
+    later: budget.deepen ?? budget.samples * 2,
+    deepen: budget.deepen !== undefined,
     late: () => pastDeadline(deadlineAt),
   });
   return bestOf(kept, baseline);
