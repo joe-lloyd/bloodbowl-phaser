@@ -124,8 +124,8 @@ chapter("setup", async (page) => {
   await film.tap("a", 0.8);
   await film.tap("y", 1.2);
   film.say("The left stick chooses the square", "A puts the player down. B takes it back.");
-  for (const way of [[0, 1], [0, 1], [1, 0]]) await film.flick(way, 0.25);
-  await film.tap("a", 1.3);
+  for (const way of [[-1, 0], [-1, 0], [0, -1]]) await film.flick(way, 0.25);
+  await film.tap("a", 1.5);
   film.say("Or load a whole formation", "RB steps to the formations. A opens them and picks one.");
   await film.bump("formation-menu");
   await film.tap("a", 1.4);
