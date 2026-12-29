@@ -771,6 +771,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     );
   return {
     name: options.name ?? "search",
+    peek: (from: HeadlessGame) => policy.memory.get(from),
     carryPlan(from) {
       const plan = structuredClone(plainPlan(policy.memory.get(from)));
       return (to) => {
