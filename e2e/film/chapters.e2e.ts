@@ -165,7 +165,7 @@ chapter("blitz", async (page) => {
   const film = await awake(page, "blitz", BEFORE);
   await film.goTo({ x: 7, y: 5 });
   await film.wait(0.8);
-  await film.dice([3, 6, 2, 3, 6, 6, 6, 6]);
+  await film.dice([3, 5, 2, 3, 6, 6, 6, 6]);
   await film.roll();
   film.say("A selects a player", "Their actions open on the right.");
   await film.wait(0.7);
@@ -179,11 +179,7 @@ chapter("blitz", async (page) => {
   await film.wait(0.5);
   await film.tap("a", 2);
   await film.tap("a", 0.6);
-  await film.seen("block-roll-dice", 15);
-  film.say("A rolls the block dice", "");
-  await film.wait(0.9);
-  await film.tap("a", 0.4);
-  await film.seen("block-die-1", 12);
+  await film.seen("block-die-1", 15);
   film.say("Choose a die with RB and LB", "Y looks at the pitch first. B comes back.");
   await film.wait(0.7);
   await film.tap("y", 1.5);
