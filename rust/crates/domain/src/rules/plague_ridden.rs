@@ -1,19 +1,13 @@
 use alloc::{format, sync::Arc};
 
 use crate::{
-    events::{Event, SkillTriggered},
+    events::{CasualtyCause, Event, PlayerKilled, SkillTriggered},
     game::{Flow, Match},
     ids::PlayerId,
     rules::raise_dead::{add_reserve_lineman, raise_dead},
     skill::Skill,
     state::{player::Player, words::KeyWord},
-    words::words,
 };
-
-words!(CasualtyCause {
-    Block = "block", Special = "special", Foul = "foul", Dodge = "dodge", LethalFlight = "lethal-flight",
-    LashOut = "lash-out",
-});
 
 fn is_plague_ridden_eligible_target(target: &Player) -> bool {
     !target.has_keyword(KeyWord::BigGuy)
@@ -39,19 +33,16 @@ pub struct ConfirmKillArgs {
 }
 
 fn spread_plague(m: &mut Match, killer: PlayerId, victim: PlayerId) -> Flow {
-    let Some(added) = add_reserve_lineman(m, m.player(killer)?.team)? else {
+    let team = m.player(killer)?.team;
+    let Some(added) = add_reserve_lineman(m, team)? else {
         return Ok(());
     };
     m.player_mut(killer)?.plague_ridden_used = Some(true);
     let name = |player: PlayerId| m.player(player).map(|player| Arc::clone(&player.card.name));
     let (killer_name, victim_name, added_name) = (name(killer)?, name(victim)?, name(added)?);
-    m.emit(Event::SkillTriggered(SkillTriggered {
-        player: killer,
-        skill: Skill::PlagueRidden.word().into(),
-        effect: Some(format!("Plague Ridden: {victim_name}'s death summons {added_name} to the Reserves")),
-        ..SkillTriggered::default()
-    }))?;
-    m.emit(Event::UiNotification(format!("Plague Ridden — {killer_name} adds {added_name} to the Reserves!")))?;
+    let effect = format!("Plague Ridden: {victim_name}'s death summons {added_name} to the Reserves");
+    m.emit(Event::SkillTriggered(SkillTriggered::of(killer, Skill::PlagueRidden, effect)))?;
+    m.emit(Event::Notification(format!("Plague Ridden — {killer_name} adds {added_name} to the Reserves!")))?;
     m.emit(Event::RefreshBoard)
 }
 

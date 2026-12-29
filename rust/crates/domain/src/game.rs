@@ -47,6 +47,7 @@ pub fn fault<T>(message: impl Into<String>) -> Flow<T> {
 pub struct Work {
     pub(crate) queue: VecDeque<Task>,
     pub(crate) when_idle: VecDeque<Task>,
+    pub(crate) rest_of_caller: Option<Task>,
     pub(crate) is_running: bool,
 }
 

@@ -12,6 +12,7 @@ use crate::{
         weather::weather_effects,
     },
     skill::Skill,
+    skills::contexts::CatchOrigin,
     square::Square,
     state::{
         player::Player,
@@ -115,12 +116,6 @@ pub fn rush_roll_modifier(m: &Match, player: &Player) -> i32 {
 #[must_use]
 pub fn throw_conditions(m: &Match, thrower: &Player, pass_type: PassType) -> i32 {
     pass_modifier(m, pass_type) + souvenir_modifier(m, thrower.id, SouvenirRoll::Pass)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CatchOrigin {
-    Pass,
-    Handoff,
 }
 
 #[derive(Clone, Copy)]
