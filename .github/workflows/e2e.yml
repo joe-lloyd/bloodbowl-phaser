@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: [setup]
+        take: [menus]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -125,7 +125,7 @@ jobs:
       - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - env:
           GH_TOKEN: ${{ github.token }}
-          EARLIER: "52623977737 52626109319 52626753276"
+          EARLIER: "52623977737 52626109319 52627064365"
         run: |
           mkdir -p takes
           for run in $EARLIER; do gh run download "$run" -R "$GITHUB_REPOSITORY" -p 'film-*' -D "/tmp/$run" && cp -R "/tmp/$run"/. takes/; done
