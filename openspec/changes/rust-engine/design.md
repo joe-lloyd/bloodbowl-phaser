@@ -1,0 +1,79 @@
+## Context
+
+The engine is already deterministic. The dice come from one seed, `HeadlessGame` takes every action as a command, and `stateChecksum` reduces the whole state to one hash after each command. `pnpm parity` compares 330 whole matches this way, and the Deathbowl change used it to rebuild the seating without changing a two-team result. That makes a port provable instead of hopeful.
+
+## Goals / Non-Goals
+
+**Goals:** one engine in Rust for the match, the coach, simulation and training. The same rules, dice, saves and online matches as today. Every house rule for Rust enforced from the first commit.
+
+**Non-Goals:** new rules, a stronger coach by design, new art, or a desktop app. WebAssembly threads: they need cross-origin isolation, which the Google sign-in popup does not allow (`Cross-Origin-Opener-Policy: same-origin-allow-popups`). Worker threads, each with its own engine, stay as they are.
+
+## Decisions
+
+### Rules first, pitch last
+
+Starting with the pitch would replace the part that is already fast, and tie a Rust renderer to TypeScript rules through a chatty bridge. The rules come first because everything else needs them. The coach comes second because it is where players and training notice the difference.
+
+### Replay is the proof
+
+The TypeScript engine records matches: each command, the checksum before and after, and the dice state. The Rust engine replays them. The first command that differs names the bug. The recordings cover the 330 parity matches, the scenario cases, random-coach matches for rare actions, and Deathbowl.
+
+Details that must match exactly:
+
+- The seed is a plain number that grows past 32 bits and is saved that way. Rust keeps it as `u64` and narrows it only inside the dice function.
+- The checksum hashes sorted JSON over UTF-16 text. Rust writes the same text.
+- Sorts are stable in both languages. Iteration follows insertion order in TypeScript, so Rust uses ordered collections and never a hash map.
+
+### An operation is data, not a promise
+
+The TypeScript engine pauses inside a promise when a coach must choose. There are 502 awaits in 107 files under `src/game` and `src/services`. A promise cannot be copied, so the coach rebuilds the game from a save and replays commands for each playout.
+
+In Rust, an unfinished operation is a value on a stack: `enum Step { Push(..), Reroll(..), Apothecary(..) }`. `execute(command)` runs until it is done or a decision is needed, and returns. It never waits. A copy of the game is `clone()`, at any moment, including in the middle of a decision. Animation timing moves out to the pitch, where it belongs.
+
+### WebGL2 directly, not `wgpu`
+
+Built from the same sprite test, compressed with Brotli:
+
+| Option | Download |
+| --- | ---: |
+| Phaser, today | 301 KB |
+| WebGL2 through `web-sys` | 15 KB |
+| `wgpu` with its WebGL2 backend | 623 KB |
+| `egui`, one empty page | 1,087 KB |
+
+The game draws textured rectangles. It needs none of what `wgpu` adds, and the browsers it supports (Chrome 87, Safari 14) need WebGL2 anyway. `web-sys` is a safe interface, so `unsafe_code = "forbid"` holds. The test crates passed the template's Clippy rules, `wasm-bindgen` included.
+
+### Crates
+
+| Crate | Holds | May use |
+| --- | --- | --- |
+| `domain` | Rules, dice, match state | nothing |
+| `coach` | Planner, search, evaluation | `domain` |
+| `pitch` | What to draw and when: sprites, camera, animation. Pure values, no graphics calls | `domain` |
+| `boundary` | Saves, commands, checksums, data files, WebGL2 calls | `domain`, `pitch` |
+| `web` | The WebAssembly module for the page and the workers | all |
+| `sim` | The native program for matches, benches and training | all but `pitch` |
+
+`architecture.json` in `rust/` names them. `pitch` and `coach` are `no_std` like `domain`.
+
+The template builds for size. `coach` and `domain` build for speed in the worker module, and the page module builds for size.
+
+### One source for rosters and skills
+
+Rosters, skills and Star Players become JSON files that both languages read. While the menus are TypeScript, neither side copies the other's tables.
+
+### Menus last, and not in `egui`
+
+`egui` draws a page as one canvas. The menus would lose real text fields on phones, screen readers, browser zoom and text selection, and 455 test queries that find controls by name. If the owner wants the menus in Rust, Dioxus keeps real HTML. It would replace 52,000 lines that are not slow, so it waits until the match is done.
+
+### A freeze while there are two engines
+
+From the first ported rule until the TypeScript engine is deleted, a rules or coach change must land twice. During that time only bug fixes go into `src/game` rules, `src/services` and `src/simulation`, each with a recording that shows it. Art, menus, Career and sound go on as normal.
+
+## Risks / Trade-offs
+
+- **The port stalls with two engines.** Each stage ends in something live or deletes something. If stage 1 does not reach parity, it is deleted and nothing on the site changed.
+- **The coach gains less than hoped.** Stage 2 measures it on the S20 before anything ships.
+- **House rules cost speed.** Release builds keep overflow checks, and `[index]` is banned. The speed test already runs with both.
+- **Reviews.** The repository splits pull requests at 1,000 changed lines. The code to port is about 95,000 lines, so that is around a hundred pull requests. Proposed exception: a port-only pull request may be larger when its recordings replay without a difference.
+- **Rare rules nobody recorded.** The random coach reaches them. A list of commands and rules that no recording covers is part of stage 1, and each one gets a scenario.
