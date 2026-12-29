@@ -7,8 +7,8 @@ const HINTS: Record<PadPlace, readonly Hint[]> = {
   pitch: [
     ["Select", "a"], ["Back", "b"], ["Sidelines", "y"], ["Zoom", "lt", "rt"], ["Menu", "menu"],
   ],
-  commands: [["Choose", "a"], ["Back to the pitch", "b"], ["Next", "lb", "rb"]],
-  menu: [["Choose", "a"], ["Back", "b"], ["Next", "lb", "rb"]],
+  commands: [["Choose", "a"], ["Back to the pitch", "b"], ["Previous, next", "lb", "rb"]],
+  menu: [["Choose", "a"], ["Back", "b"], ["Previous, next", "lb", "rb"]],
 };
 
 export function PadHints() {

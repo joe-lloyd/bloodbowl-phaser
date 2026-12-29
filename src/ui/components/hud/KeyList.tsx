@@ -17,6 +17,7 @@ const PAD_CONTROLS: [buttons: GlyphName[], does: string][] = [
   [["lt", "rt"], "Zoom"],
   [["r3"], "Whole pitch, or close up"],
   [["view"], "Reach every button on the screen"],
+  [["menu"], "Open and close this menu"],
 ];
 
 function KeyRow({ name, does }: { name: ReactNode; does: string }) {
@@ -33,7 +34,7 @@ function KeyRow({ name, does }: { name: ReactNode; does: string }) {
 function PadRows() {
   return (
     <>
-      <KeyRow name="Left stick" does="Move the marker" />
+      <KeyRow name="Left stick, D-pad" does="Move the marker, or the highlight in a menu" />
       <KeyRow name="Right stick" does="Move the camera" />
       {PAD_CONTROLS.map(([buttons, does]) => (
         <KeyRow

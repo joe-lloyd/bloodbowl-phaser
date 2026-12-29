@@ -45,6 +45,9 @@ export class TouchdownPhaseHandler implements PhaseHandler {
       this.eventBus.emit(GameEventNames.UI_SkipDriveSequence, undefined);
     };
     input.on("pointerdown", skip);
+    this.eventBus.on(GameEventNames.UI_Pad, ({ kind }) => {
+      if (kind === "press") skip();
+    });
     this.skipListener = () => input.off("pointerdown", skip);
   }
 
