@@ -42,7 +42,6 @@ pub struct ChainLanding {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "each one is a separate fact of the landing")]
 pub struct LandedPush {
     pub player: PlayerId,
     pub to: Square,

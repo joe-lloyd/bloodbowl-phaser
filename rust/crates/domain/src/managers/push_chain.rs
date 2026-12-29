@@ -52,8 +52,8 @@ pub const fn follow_up_step(chain: &PushChain) -> FollowUpStep {
     }
 }
 
-fn push_candidates(pusher: Square, pushed: Square) -> [Square; 3] {
-    let Square { x, y } = pushed.minus(pusher).direction();
+fn push_candidates(from: Square, pushed: Square) -> [Square; 3] {
+    let Square { x, y } = pushed.minus(from).direction();
     let steps = if x != 0 && y != 0 {
         [(x, y), (x, 0), (0, y)]
     } else if x != 0 {
@@ -78,9 +78,9 @@ pub struct PushSquares<'a> {
 }
 
 #[must_use]
-pub fn get_push_options(squares: PushSquares, pusher: Square) -> PushOptions {
+pub fn get_push_options(squares: PushSquares, from: Square) -> PushOptions {
     let PushSquares { format, pushed, is_occupied } = squares;
-    let candidates = push_candidates(pusher, pushed);
+    let candidates = push_candidates(from, pushed);
     let (open, edges): (Vec<Square>, Vec<Square>) =
         candidates.into_iter().partition(|&square| is_open_push_square(format, pushed, square));
     let (taken, free): (Vec<Square>, Vec<Square>) = open.into_iter().partition(|&square| is_occupied(square));
@@ -103,10 +103,10 @@ pub fn get_grab_push_options(squares: PushSquares) -> Vec<Square> {
 }
 
 #[must_use]
-pub fn side_step_changes_push(squares: PushSquares, pusher: Square) -> bool {
+pub fn side_step_changes_push(squares: PushSquares, from: Square) -> bool {
     match get_grab_push_options(squares).len() {
         0 => false,
-        1 => get_push_options(squares, pusher).tier != PushTier::Open,
+        1 => get_push_options(squares, from).tier != PushTier::Open,
         _ => true,
     }
 }

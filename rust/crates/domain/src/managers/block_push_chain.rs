@@ -166,12 +166,12 @@ fn resolve_refused_push(m: &mut Match, refused: Refused) -> Flow {
 }
 
 pub fn start_ball_and_chain_push(m: &mut Match, attacker: PlayerId, pushed: PlayerId) -> Flow {
-    let pusher = m.player(attacker)?.at;
-    if pusher.is_none() || m.player(pushed)?.at.is_none() {
+    let from = m.player(attacker)?.at;
+    if from.is_none() || m.player(pushed)?.at.is_none() {
         return Ok(());
     }
     let chain = PushChain { force_follow_up: true, ..plain_chain(attacker, BlockFace::Push) };
-    request_push_decision(m, chain, (pusher, pushed))
+    request_push_decision(m, chain, (from, pushed))
 }
 
 const fn plain_chain(attacker: PlayerId, result: BlockFace) -> PushChain {
@@ -196,13 +196,13 @@ struct Offered {
     is_any_square: bool,
 }
 
-fn offered_squares(m: &Match, chain: &PushChain, (pusher, pushed): (Square, Square)) -> Offered {
+fn offered_squares(m: &Match, chain: &PushChain, (from, pushed): (Square, Square)) -> Offered {
     let is_occupied = |square| m.player_at(square).is_some();
     let squares = PushSquares { format: &m.format, pushed, is_occupied: &is_occupied };
     let may_pick_any = (chain.grab_push && chain.links.is_empty()) || chain.side_step_push;
     let options = if may_pick_any { get_grab_push_options(squares) } else { Vec::new() };
     if options.is_empty() {
-        return Offered { push: get_push_options(squares, pusher), is_any_square: false };
+        return Offered { push: get_push_options(squares, from), is_any_square: false };
     }
     Offered { push: PushOptions { options, tier: PushTier::Open }, is_any_square: true }
 }
@@ -290,11 +290,11 @@ fn push_on(m: &mut Match, chain: PushChain, (from, occupant): (Square, PlayerId)
     request_push_decision(m, chain, (Some(from), occupant))
 }
 
-fn side_step_choice(m: &Match, pusher: Option<Square>, pushed: PlayerId) -> bool {
+fn side_step_choice(m: &Match, from: Option<Square>, pushed: PlayerId) -> bool {
     let is_occupied = |square| m.player_at(square).is_some();
-    let squares = pusher.zip(m.find(pushed).and_then(|pushed| pushed.at));
-    squares.is_some_and(|(pusher, pushed)| {
-        side_step_changes_push(PushSquares { format: &m.format, pushed, is_occupied: &is_occupied }, pusher)
+    let squares = from.zip(m.find(pushed).and_then(|pushed| pushed.at));
+    squares.is_some_and(|(from, pushed)| {
+        side_step_changes_push(PushSquares { format: &m.format, pushed, is_occupied: &is_occupied }, from)
     })
 }
 
