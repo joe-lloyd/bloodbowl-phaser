@@ -20,6 +20,7 @@ const COSINE: [f64; 6] = [
 ];
 const FRACTION: u64 = 0x000f_ffff_ffff_ffff;
 const ONE_BIT: u64 = 0x0010_0000_0000_0000;
+const HALF_THE_BIAS: u64 = 0x1ff8_0000_0000_0000;
 
 struct Turned {
     quarter: f64,
@@ -28,12 +29,12 @@ struct Turned {
 }
 
 fn turned(angle: f64) -> Turned {
-    let turns = (angle * FRAC_2_PI).round();
+    let turns = floor(angle * FRAC_2_PI + 0.5);
     let near = angle - turns * HALF_PI_HIGH;
     let low = turns * HALF_PI_LOW;
     let rest = near - low;
     Turned {
-        quarter: turns - 4.0 * (turns / 4.0).floor(),
+        quarter: turns - 4.0 * floor(turns / 4.0),
         rest,
         tail: (near - rest) - low,
     }
@@ -85,8 +86,31 @@ pub fn cos(angle: f64) -> f64 {
 }
 
 #[must_use]
+pub const fn floor(value: f64) -> f64 {
+    let bits = value.to_bits();
+    let exponent = (bits >> 52) & 0x7ff;
+    if exponent >= 1075 {
+        return value;
+    }
+    let cut = if exponent < 1023 {
+        0.0
+    } else {
+        f64::from_bits(bits & !(FRACTION >> (exponent - 1023)))
+    };
+    if cut > value { cut - 1.0 } else { cut }
+}
+
+fn square_root(value: f64) -> f64 {
+    if value <= 0.0 {
+        return 0.0;
+    }
+    let guess = f64::from_bits((value.to_bits() >> 1) + HALF_THE_BIAS);
+    (0..5).fold(guess, |root, _| f64::midpoint(root, value / root))
+}
+
+#[must_use]
 pub fn hypot(x: f64, y: f64) -> f64 {
-    (x * x + y * y).sqrt()
+    square_root(x * x + y * y)
 }
 
 #[must_use]
@@ -95,7 +119,7 @@ pub fn lerp(from: f64, to: f64, share: f64) -> f64 {
 }
 
 pub(crate) fn wrap_angle(radians: f64) -> f64 {
-    (radians + PI).rem_euclid(TAU) - PI
+    radians - TAU * floor((radians + PI) / TAU)
 }
 
 #[must_use]
@@ -132,7 +156,7 @@ pub(crate) fn narrow(value: f64) -> f32 {
 mod tests {
     use alloc::{format, string::String, vec::Vec};
 
-    use super::{cos, hypot, narrow, sin, whole};
+    use super::{cos, floor, hypot, narrow, sin, whole};
 
     #[test]
     fn sine_and_cosine_give_the_values_of_the_browser() {
@@ -162,6 +186,8 @@ mod tests {
         assert_eq!(narrow(16_777_217.0).to_bits(), 0x4b80_0000);
         assert_eq!(narrow(1e-60).to_bits(), 0);
         assert_eq!([whole(-7.9), whole(0.99), whole(2560.0)], [-7, 0, 2560]);
-        assert_eq!(format!("{}", hypot(3.0, 4.0)), "5");
+        assert_eq!(format!("{} {:.9}", hypot(3.0, 4.0), hypot(1.0, 1.0)), "5 1.414213562");
+        let floors = [2.5, -2.5, -0.2, 0.7, 1e18].map(|value| format!("{}", floor(value)));
+        assert_eq!(floors, ["2", "-3", "-1", "0", "1000000000000000000"]);
     }
 }

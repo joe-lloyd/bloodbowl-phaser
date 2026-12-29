@@ -1,4 +1,4 @@
-use crate::maths::narrow;
+use crate::maths::{floor, narrow};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Paint {
@@ -19,7 +19,7 @@ impl Paint {
 
     pub(super) fn premultiplied(self, alpha: f64) -> [f32; 4] {
         let [_, red, green, blue] = self.color.to_be_bytes();
-        let share = ((self.alpha * alpha).clamp(0.0, 1.0) * 255.0).floor() / 255.0;
+        let share = floor((self.alpha * alpha).clamp(0.0, 1.0) * 255.0) / 255.0;
         let dimmed = |part: u8| narrow(f64::from(part) / 255.0 * share);
         [dimmed(red), dimmed(green), dimmed(blue), narrow(share)]
     }

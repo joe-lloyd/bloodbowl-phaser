@@ -144,6 +144,10 @@ fn is_down(player: &Player) -> bool {
     player.is(Status::Prone) || player.is(Status::Stunned)
 }
 
+fn is_held_in_place(player: &Player) -> bool {
+    player.has_condition(ConditionKind::Rooted) || player.has_condition(ConditionKind::Chomped)
+}
+
 fn does_end_next_to(target: &Player, end_squares: &[Square]) -> bool {
     target.at.is_some_and(|at| end_squares.iter().any(|square| square.is_beside(at)))
 }
@@ -230,6 +234,16 @@ impl<'a> ActingBoard<'a> {
         self.input.opponents.iter().filter(is_adjacent).count()
     }
 
+    fn can_block(&self) -> bool {
+        let player = self.input.player;
+        let is_up = player.is(Status::Active) || player.has(Skill::JumpUp);
+        is_up && self.is_fresh() && self.adjacent_enemies() > 0
+    }
+
+    fn can_block_several(&self) -> bool {
+        self.input.player.has(Skill::MultipleBlock) && self.is_fresh() && self.adjacent_enemies() >= 2
+    }
+
     fn others(&self) -> Vec<&'a Player> {
         self.input.opponents.iter().chain(self.input.teammates).copied().collect()
     }
@@ -294,6 +308,31 @@ impl<'a> ActingBoard<'a> {
             && can_secure_ball(player, ball_position, &self.others())
     }
 
+    fn can_end_with(&self, action: Action) -> bool {
+        match action {
+            Action::Pass => self.can_give_ball_away(Declaration::Pass),
+            Action::Punt => self.can_punt(),
+            Action::Handoff => self.can_hand_off(),
+            Action::Foul => self.can_foul(),
+            Action::Gaze => self.can_gaze(),
+            Action::ThrowTeamMate => self.can_throw_teammate() || self.can_kick_teammate(),
+            Action::Move
+            | Action::Block
+            | Action::MultipleBlock
+            | Action::Blitz
+            | Action::SecureBall
+            | Action::Special
+            | Action::Stab
+            | Action::BreatheFire
+            | Action::Vomit
+            | Action::Chomp
+            | Action::Chainsaw
+            | Action::ThrowBomb
+            | Action::BallAndChain
+            | Action::Forgoe => false,
+        }
+    }
+
     fn direct_block_replacements(&self) -> Vec<BlockReplacement> {
         let ActionAvailabilityInput { player, opponents, .. } = *self.input;
         let has_target = |replacement: &BlockReplacement| {
@@ -331,13 +370,11 @@ pub fn compute_action_availability(format: &Format, input: &ActionAvailabilityIn
         return ActionAvailability { ball_and_chain: true, ..ActionAvailability::default() };
     }
     let board = ActingBoard::new(format, input, here);
-    let adjacent_enemies = board.adjacent_enemies();
-    let is_free = !player.has_condition(ConditionKind::Rooted) && !player.has_condition(ConditionKind::Chomped);
-    let is_up = player.is(Status::Active) || player.has(Skill::JumpUp);
+    let is_free = !is_held_in_place(player);
     ActionAvailability {
         can_move: is_free,
-        block: adjacent_enemies > 0 && board.is_fresh() && is_up,
-        multiple_block: adjacent_enemies >= 2 && board.is_fresh() && player.has(Skill::MultipleBlock),
+        block: board.can_block(),
+        multiple_block: board.can_block_several(),
         jump: is_free && board.can_jump(),
         blitz: board.can_blitz(),
         pass: board.can_give_ball_away(Declaration::Pass),
@@ -383,27 +420,5 @@ pub fn acts_from_here(format: &Format, action: Action, args: ActsFromHereArgs) -
         turn: TurnFlags::unspent(&spend),
         has_moved_in_action: false,
     };
-    let board = ActingBoard::new(format, &input, here);
-    match action {
-        Action::Pass => board.can_give_ball_away(Declaration::Pass),
-        Action::Punt => board.can_punt(),
-        Action::Handoff => board.can_hand_off(),
-        Action::Foul => board.can_foul(),
-        Action::Gaze => board.can_gaze(),
-        Action::ThrowTeamMate => board.can_throw_teammate() || board.can_kick_teammate(),
-        Action::Move
-        | Action::Block
-        | Action::MultipleBlock
-        | Action::Blitz
-        | Action::SecureBall
-        | Action::Special
-        | Action::Stab
-        | Action::BreatheFire
-        | Action::Vomit
-        | Action::Chomp
-        | Action::Chainsaw
-        | Action::ThrowBomb
-        | Action::BallAndChain
-        | Action::Forgoe => false,
-    }
+    ActingBoard::new(format, &input, here).can_end_with(action)
 }

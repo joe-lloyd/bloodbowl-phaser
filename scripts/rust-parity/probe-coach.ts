@@ -193,7 +193,13 @@ interface Line {
   d?: { team: string };
 }
 
-async function probeMatch(file: string, out: string, every: number): Promise<number> {
+interface Asked {
+  out: string;
+  every: number;
+  full: boolean;
+}
+
+async function probeMatch(file: string, { out, every, full }: Asked): Promise<number> {
   const [first, ...rest] = gunzipSync(fs.readFileSync(file)).toString("utf8").trimEnd().split("\n");
   const game = new HeadlessGame({ matchSave: JSON.parse(first ?? "").save, lazySnapshots: true });
   activateStateFormat(game.ctx.gameService.getState());
@@ -204,7 +210,7 @@ async function probeMatch(file: string, out: string, every: number): Promise<num
     const playing = game.ctx.gameService.getState().phase === GamePhase.PLAY;
     if (line.d && playing && seen++ % every === 0) {
       const found = probe(game, line.d.team);
-      lines.push(JSON.stringify({ at: place, sum: fnv1a(canonical(found)), probe: found }));
+      lines.push(JSON.stringify({ at: place, sum: fnv1a(canonical(found)), ...(full && { probe: found }) }));
     }
     await game.execute(line.c);
     for (let i = 0; i < 4; i++) await tick();
@@ -213,15 +219,18 @@ async function probeMatch(file: string, out: string, every: number): Promise<num
   return lines.length;
 }
 
-const [out, every, ...files] = process.argv.slice(2);
+const full = process.argv.includes("--full");
+const [out, every, ...files] = process.argv.slice(2).filter((word) => word !== "--full");
 if (!out || files.length === 0) {
-  console.error("Usage: tsx scripts/rust-parity/probe-coach.ts <out folder> <every nth decision> <recording.jsonl.gz>...");
+  console.error("Usage: tsx scripts/rust-parity/probe-coach.ts <out folder> <every nth decision> [--full] <recording.jsonl.gz or folder>...");
   process.exitCode = 2;
 } else {
   fs.mkdirSync(out, { recursive: true });
   console.log = () => undefined;
-  for (const file of files) {
-    const count = await probeMatch(file, out, Number(every));
+  const folder = (file: string) => fs.readdirSync(file).map((name) => path.join(file, name));
+  const recordings = files.flatMap((file) => (fs.statSync(file).isDirectory() ? folder(file) : file));
+  for (const file of recordings) {
+    const count = await probeMatch(file, { out, every: Number(every), full });
     process.stdout.write(`${path.basename(file)}: ${String(count)} probes\n`);
   }
 }

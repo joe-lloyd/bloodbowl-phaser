@@ -205,7 +205,8 @@ fn juggernaut(_: &Match, ctx: &mut BlockResultContext, holder: &Player) {
 }
 
 fn saboteur(m: &mut Match, ctx: &mut BlockResultContext, holder: PlayerId) -> Flow {
-    if holder != ctx.defender || !ctx.defender_knocked_down {
+    let is_rolled_for = ctx.defender_knocked_down && ctx.result != BlockFace::BothDown;
+    if holder != ctx.defender || !is_rolled_for {
         return Ok(());
     }
     let reason = format!("Saboteur ({})", m.player(holder)?.name());

@@ -83,7 +83,7 @@ pub fn read_recording(file: &Path) -> Result<Recording, String> {
 pub struct Probe {
     pub at: usize,
     pub sum: String,
-    pub probe: Json,
+    pub probe: Option<Json>,
 }
 
 fn probe(line: &str) -> Result<Probe, String> {
@@ -91,7 +91,7 @@ fn probe(line: &str) -> Result<Probe, String> {
     Ok(Probe {
         at: count_at(&json, "at")?,
         sum: text_at(&json, "sum")?,
-        probe: json.get("probe").cloned().ok_or("a probe has no details")?,
+        probe: json.get("probe").cloned(),
     })
 }
 

@@ -12,9 +12,12 @@ publish = false
 boundary = { path = "crates/boundary" }
 coach = { path = "crates/coach" }
 domain = { path = "crates/domain" }
+js-sys = "=0.3.107"
 pitch = { path = "crates/pitch" }
+screen = { path = "crates/screen" }
 serde_json = "1"
 wasm-bindgen = "=0.2.130"
+web-sys = "=0.3.107"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
