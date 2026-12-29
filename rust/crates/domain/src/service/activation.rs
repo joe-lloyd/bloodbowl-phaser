@@ -26,6 +26,7 @@ use crate::{
         ball_and_chain_operation::finish_ball_and_chain_square,
         bloodlust_bite_operation::{Bitten, BloodlustBite, Unsated, bloodlust_bite},
         crowd_takes_action_operation::{CrowdTakesAction, crowd_takes_action},
+        in_order_operation::starts_at_once,
     },
     rules::{
         awaiting_declaration::{activation_rolling, awaiting_declaration},
@@ -241,9 +242,19 @@ pub fn trigger_turnover(m: &mut Match, reason: &str) -> Flow {
     if m.phase == Phase::Kickoff && kickoff_turn_of(m).is_none() {
         return Ok(());
     }
-    if let Some(banner) = turn_manager::check_turnover(m, reason)? {
+    let Some(banner) = turn_manager::check_turnover(m, reason)? else {
+        return Ok(());
+    };
+    if m.is_working() && !starts_at_once(m) {
         m.when_idle(move |m| show_turnover(m, banner));
+        return Ok(());
     }
+    let rest_of_caller = m.work.rest_of_caller.take();
+    m.work.rest_of_caller = Some(Box::new(move |m| {
+        rest_of_caller.map_or(Ok(()), |rest_of_caller| rest_of_caller(m))?;
+        show_turnover(m, banner)
+    }));
+    m.when_idle(Match::let_caller_finish);
     Ok(())
 }
 

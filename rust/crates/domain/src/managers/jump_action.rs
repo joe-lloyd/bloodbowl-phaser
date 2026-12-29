@@ -177,14 +177,26 @@ fn roll_jump(m: &mut Match, player: PlayerId, modifier: i32) -> Flow<(Checked, i
 }
 
 fn leap(m: &mut Match, jump: &JumpRun, leap: Leap) -> Flow {
+    let (roll, is_up) = take_off(m, jump, leap)?;
+    if !is_up && !steady_footing_saves(m, jump.player)? {
+        return fall_from_jump(m, jump, roll);
+    }
+    let destination = if is_up || roll != 1 { jump.target } else { jump.from };
+    match land_jump(m, jump, destination)? {
+        Landed::OnBall => reach_for_ball(m, jump.player),
+        Landed::Done => Ok(()),
+    }
+}
+
+fn take_off(m: &mut Match, jump: &JumpRun, leap: Leap) -> Flow<(i32, bool)> {
     let Leap { left_markers, modifier } = leap;
-    let player = jump.player;
+    let (player, vacated, landing) = (jump.player, jump.from, jump.target);
     let (rolled, target) = roll_jump(m, player, modifier)?;
     m.turn.movement_used.set(player, jump.pre_used + JUMP_COST);
     let mut resolved = DodgeResolvedContext {
         player,
-        from: jump.from,
-        to: jump.target,
+        from: vacated,
+        to: landing,
         natural_roll: rolled.roll,
         target,
         modifiers: modifier,
@@ -196,19 +208,18 @@ fn leap(m: &mut Match, jump: &JumpRun, leap: Leap) -> Flow {
     fold_jump_resolved(m, &left_markers, &mut resolved)?;
     m.announce(core::mem::take(&mut resolved.triggers))?;
     let diver = resolved.prone_in_vacated;
-    dive_into_vacated(m, DiveIntoVacatedArgs { diver, mover: player, vacated: jump.from, landing: jump.target })?;
-    if !resolved.success && !steady_footing_saves(m, player)? {
-        return fall_from_jump(m, jump, rolled.roll);
-    }
-    let is_there = resolved.success || rolled.roll != 1;
-    if land_jump(m, jump, if is_there { jump.target } else { jump.from })? == Landed::Done {
-        return Ok(());
-    }
-    let is_picked_up = hold(m, |m| pickup(m, Pickup { player }))?;
-    if is_picked_up {
+    dive_into_vacated(m, DiveIntoVacatedArgs { diver, mover: player, vacated, landing })?;
+    Ok((rolled.roll, resolved.success))
+}
+
+fn reach_for_ball(m: &mut Match, player: PlayerId) -> Flow {
+    if hold(m, |m| pickup(m, Pickup { player }))? {
         finish_after_pickup(m, player)?;
+        if m.phase != Phase::Touchdown {
+            return Ok(());
+        }
     }
-    if is_picked_up && m.phase != Phase::Touchdown { Ok(()) } else { run_first(m) }
+    run_first(m)
 }
 
 fn flight(jump: &JumpRun, to: Square) -> PlayerMoved {

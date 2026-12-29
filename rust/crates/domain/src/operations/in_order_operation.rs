@@ -21,25 +21,25 @@ pub fn in_order(m: &mut Match, operations: Vec<Task>) -> Flow {
     Ok(())
 }
 
-pub(crate) fn leave_queued(m: &mut Match, begin: impl FnOnce(&mut Match) -> Flow) -> Flow {
+pub(crate) fn leave_queued(m: &mut Match, work: impl FnOnce(&mut Match) -> Flow) -> Flow {
     if m.is_working() {
-        return begin(m);
+        return work(m);
     }
     m.work.is_running = true;
     m.work.is_from_rest = true;
-    let begun = begin(m);
+    let outcome = work(m);
     m.work.is_from_rest = false;
     m.work.is_running = false;
-    begun
+    outcome
 }
 
-pub fn from_rest(m: &mut Match, begin: impl FnOnce(&mut Match) -> Flow) -> Flow {
-    let begun = leave_queued(m, begin);
-    if m.is_working() || begun == Err(Halt::Unanswered) {
-        return begun;
+pub fn from_rest(m: &mut Match, work: impl FnOnce(&mut Match) -> Flow) -> Flow {
+    let outcome = leave_queued(m, work);
+    if m.is_working() || outcome == Err(Halt::Unanswered) {
+        return outcome;
     }
     m.add(|_| Ok(()))?;
-    begun
+    outcome
 }
 
 #[must_use]

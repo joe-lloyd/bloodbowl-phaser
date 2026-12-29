@@ -147,7 +147,7 @@ fn reroll_one(m: &mut Match, rerolled: &Rerolled, place: usize) -> Flow {
     let Some(&die) = m.roll_block_dice(1, Some(team))?.first() else {
         return fault("Block dice roll returned no result");
     };
-    let mut results = pending_of(m, rerolled.attacker).map(|roll| roll.results.clone()).unwrap_or_default();
+    let mut results = pending_of(m, rerolled.attacker).map_or_default(|roll| roll.results.clone());
     if let Some(held) = results.get_mut(place) {
         *held = die;
     }
