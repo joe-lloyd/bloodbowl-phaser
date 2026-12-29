@@ -5,24 +5,30 @@ import "./pad.css";
 export type GlyphName =
   | "a" | "b" | "x" | "y" | "lb" | "rb" | "lt" | "rt" | "menu" | "view" | "r3";
 
+const PLAYSTATION: Record<GlyphName, string> = {
+  a: "✕", b: "○", x: "□", y: "△", lb: "L1", rb: "R1", lt: "L2", rt: "R2",
+  menu: "Options", view: "Create", r3: "R3",
+};
+
 const LABELS: Record<PadFamily, Record<GlyphName, string>> = {
   xbox: {
     a: "A", b: "B", x: "X", y: "Y", lb: "LB", rb: "RB", lt: "LT", rt: "RT",
     menu: "☰", view: "View", r3: "RS",
   },
-  playstation: {
-    a: "✕", b: "○", x: "□", y: "△", lb: "L1", rb: "R1", lt: "L2", rt: "R2",
-    menu: "Options", view: "Create", r3: "R3",
-  },
+  dualshock: { ...PLAYSTATION, view: "Share" },
+  playstation: PLAYSTATION,
   nintendo: {
     a: "B", b: "A", x: "Y", y: "X", lb: "L", rb: "R", lt: "ZL", rt: "ZR",
     menu: "+", view: "−", r3: "RS",
   },
 };
 
+const PLAYSTATION_TONES = { a: "blue", b: "red", x: "pink", y: "green" };
+
 const TONES: Record<PadFamily, Partial<Record<GlyphName, string>>> = {
   xbox: { a: "green", b: "red", x: "blue", y: "yellow" },
-  playstation: { a: "blue", b: "red", x: "pink", y: "green" },
+  dualshock: PLAYSTATION_TONES,
+  playstation: PLAYSTATION_TONES,
   nintendo: {},
 };
 

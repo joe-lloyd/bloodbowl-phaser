@@ -18,6 +18,7 @@ import { ScoreBoard } from "./ScoreBoard";
 import { EndTurnButton } from "./EndTurnButton";
 import { KeyList } from "./KeyList";
 import { PadHints } from "../../pad/PadHints";
+import { usePad } from "../../pad/padStore";
 import { Announcer } from "./Announcer";
 import { GamePhase } from "../../../types/GameState";
 import { GameEventNames } from "../../../types/events";
@@ -198,6 +199,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
 }) => {
   const navigate = useNavigate();
   const phone = useMediaQuery(PHONE_QUERY);
+  const pad = usePad();
 
   const [drawer, setDrawer] = useState<"log" | "sandbox" | null>(null);
   const [kickoffTurn, setKickoffTurn] = useState<string | null>(null);
@@ -306,12 +308,8 @@ export const GameHUD: React.FC<GameHUDProps> = ({
     ...useDriveMenu(menuContextOf(mode, onlineMenu, turnData.phase), driveTask),
     { type: "panel", id: "sound-settings", render: () => <SoundToggle showTrack={!ground.pitchHasSong} /> },
 
-          phone ? {
-            type: "panel" as const,
-            id: "weather",
-            render: () => <WeatherNote />,
-          } : { type: "panel" as const, id: "keys", render: () => <KeyList /> }
-        ,
+    ...(phone ? [{ type: "panel" as const, id: "weather", render: () => <WeatherNote /> }] : []),
+    ...(phone && !pad.awake ? [] : [{ type: "panel" as const, id: "keys", render: () => <KeyList /> }]),
   ];
 
   const reportMenuActionFailed = (error: unknown) => {

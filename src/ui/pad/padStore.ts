@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 export type PadPlace = "menu" | "commands" | "pitch";
 
-export type PadFamily = "xbox" | "playstation" | "nintendo";
+export type PadFamily = "xbox" | "dualshock" | "playstation" | "nintendo";
 
 interface PadView {
   readonly awake: boolean;
@@ -13,6 +13,7 @@ interface PadView {
 
 const FAMILIES: readonly [PadFamily, RegExp][] = [
   ["xbox", /xbox|xinput|045e/i],
+  ["dualshock", /dualshock|05c4|09cc/i],
   ["playstation", /playstation|dualsense|dualshock|wireless controller|054c/i],
   ["nintendo", /nintendo|joy-con|pro controller|057e/i],
 ];

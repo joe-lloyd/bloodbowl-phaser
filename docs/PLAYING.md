@@ -186,7 +186,7 @@ shows the names of the controller you hold.
 | Left stick or D-pad | Move the marker one square | Move the highlight |
 | A | Select a player or square. Press the same square again to go | Press the button |
 | B | Clear the plan, then the action, then the selection | Back |
-| LB and RB | Step through the player's actions, or your next player when nobody is selected | Next and previous button |
+| LB and RB | Step through the player's actions, or your players when nobody is selected | Previous and next button |
 | Y | Go to your sideline, theirs, then the pitch | Leave a decision open and look at the pitch. B returns to it |
 | Hold X | End the turn | |
 | LT and RT | Zoom out and in | |
@@ -202,7 +202,8 @@ During setup, press A on a player to pick them up and A again to put them down.
 B puts them back where they were. Y carries them between the bench and your
 half.
 
-A browser plays no sound until you click, tap or press a key once.
+Sound starts with the first button in Chrome and Edge. Firefox and Safari may stay
+quiet until you click, tap or press a key once.
 
 Reduced-motion preferences disable camera glides. Landscape gives the pitch
 and action panels more room.
