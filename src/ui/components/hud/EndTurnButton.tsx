@@ -57,6 +57,7 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
       <button
         ref={button}
         data-testid="end-turn"
+        data-pad-hold=""
         onClick={onClick}
         disabled={disabled || held}
         className={cx(hudButtonClass("ghost", "lg", true), "end-turn !px-3")}
@@ -103,6 +104,7 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
       )}
       <button
         data-testid="end-turn"
+        data-pad-hold=""
         disabled={disabled || held}
         onPointerDown={startHold}
         onPointerUp={stopHold}

@@ -90,6 +90,7 @@ function BiteTargetPromptView({
       className="match-choice"
       placement="dock"
       testId="bite-target-prompt"
+      onPitch
       eyebrow={
         <DecisionTeam
           teamId={request.chooserTeamId}

@@ -1,20 +1,25 @@
-import { type PadReading, readPads } from "../../boundary/gamepad";
+import { type PadReading, readPads, type Stick } from "../../boundary/gamepad";
 import { backWithinApp } from "../../boundary/pageHistory";
-import type { PadHeading } from "../../types/gameEvents/pad";
+import type { PadBoardCommand, PadHeading } from "../../types/gameEvents/pad";
+import { GameEventNames } from "../../types/events";
+import { linkedBoard } from "./boardLink";
 import {
   activate, adjust, afterInOrder, firstChoice, firstOnPage, goBack, isEnabled, isShown, neighbour, showFocus,
 } from "./controls";
 import { cardinal } from "./nearest";
 import { type PadButton, PadDecoder, type PadFrame, type PadSignal } from "./padInput";
 import {
-  MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
+  commandPlace, HOLD_BUTTON, MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
 } from "./places";
 import "./pad.css";
 
 const LOOK_AGAIN_MS = 100;
 const SURPRISE_MS = 250;
 const LOOK_PX_PER_MS = 1.1;
+const ZOOM_PER_MS = 0.0014;
 const PUT_DOWN = ["pointermove", "pointerdown", "keydown"] as const;
+
+const ownScreen = ({ root }: Place) => root.matches("[data-pad-region]");
 
 const findShown = (selector: string): HTMLElement | undefined =>
   [...document.querySelectorAll<HTMLElement>(selector)].find(
@@ -31,6 +36,10 @@ export class PadPilot {
   private focused: HTMLElement | null = null;
   private seenAt = 0;
   private openTo = 0;
+
+  private choosing = false;
+  private peeking = false;
+  private roaming = false;
 
   start(): void {
     if (this.frame !== 0) return;
@@ -84,11 +93,15 @@ export class PadPilot {
   private sleep(): void {
     if (!this.awake) return;
     this.awake = false;
+    this.choosing = false;
+    this.peeking = false;
+    this.roaming = false;
     this.place = null;
     this.focus(null);
     delete document.documentElement.dataset["input"];
     for (const event of PUT_DOWN)
       removeEventListener(event, this.onOtherInput, { capture: true });
+    this.send({ kind: "sleep" });
   }
 
   private readonly onOtherInput = (event: Event): void => {
@@ -101,15 +114,41 @@ export class PadPilot {
     if (!still) this.sleep();
   };
 
+  private send(command: PadBoardCommand): void {
+    linkedBoard()?.emit(GameEventNames.UI_Pad, command);
+  }
+
+  private locate(): Place | null {
+    const open = openPlace();
+    if (open && !(this.peeking && open.kind === "dialog")) return open;
+    if (!open) this.peeking = false;
+    if (this.roaming || !linkedBoard()) return wholeScreen();
+    return this.choosing ? commandPlace() : null;
+  }
+
   private settle(now: number): void {
     this.seenAt = now;
-    this.place = openPlace() ?? wholeScreen();
+    this.place = this.locate();
     const { place, focused } = this;
-    if (place && !(focused && place.controls.includes(focused)))
+    if (!place) {
+      this.choosing = false;
+      this.focus(null);
+    } else if (!focused || !place.controls.includes(focused) || this.isSpent(place, focused)) {
       this.refocus(place, now);
+    }
+  }
+
+  private isSpent(place: Place, control: HTMLElement): boolean {
+    return place.kind === "commands" && !isEnabled(control);
   }
 
   private refocus(place: Place, now: number): void {
+    if (place.kind === "commands") {
+      this.choosing = false;
+      this.place = null;
+      this.focus(null);
+      return;
+    }
     this.focus(
       place.kind === "screen" ? firstOnPage(place.controls) : firstChoice(place.controls)
     );
@@ -122,7 +161,8 @@ export class PadPilot {
   }
 
   private handle(signal: PadSignal, now: number): void {
-    if (signal.kind === "step") this.step(signal.heading);
+    if (signal.kind === "step") this.step(signal.by, signal.heading);
+    else if (signal.kind === "held") this.endTurn();
     else if (now >= this.openTo || !this.answers(signal.button))
       this.presses[signal.button]();
   }
@@ -132,39 +172,102 @@ export class PadPilot {
   }
 
   private readonly presses: Record<PadButton, () => void> = {
-    a: () => { if (this.focused) activate(this.focused); },
+    a: () => { this.choose(); },
     b: () => { this.back(); },
     x: () => undefined,
-    y: () => undefined,
+    y: () => { this.lookAround(); },
     lb: () => { this.turn(-1); },
     rb: () => { this.turn(1); },
-    view: () => undefined,
-    menu: () => { findShown(MENU_BUTTON)?.click(); },
-    r3: () => undefined,
+    view: () => { this.roaming = !this.roaming; },
+    menu: () => { this.openMenu(); },
+    r3: () => { this.send({ kind: "whole-pitch" }); },
   };
+
+  private choose(): void {
+    const { place, focused } = this;
+    if (!place) {
+      this.send({ kind: "press" });
+      return;
+    }
+    if (!focused) return;
+    activate(focused);
+    const stays = focused.closest("[data-pad-commands=stay]") !== null;
+    if (place.kind === "commands" && !stays) this.choosing = false;
+  }
 
   private back(): void {
     const { place, focused } = this;
-    if (place?.kind === "screen") backWithinApp();
-    else if (place) goBack(place.root, focused);
+    if (!place) {
+      if (this.peeking) this.peeking = false;
+      else this.send({ kind: "back" });
+    } else if (place.kind === "commands") this.choosing = false;
+    else if (place.kind !== "screen") goBack(place.root, focused);
+    else if (this.roaming) this.roaming = false;
+    else backWithinApp();
+  }
+
+  private lookAround(): void {
+    const { place } = this;
+    if (!linkedBoard()) return;
+    if (place?.kind === "dialog") this.peeking = !ownScreen(place);
+    if (place && place.kind !== "commands") return;
+    this.choosing = false;
+    this.send({ kind: "sideline" });
   }
 
   private turn(by: 1 | -1): void {
-    if (this.place) this.focus(afterInOrder(this.focused, this.place.controls, by));
+    const { place, focused } = this;
+    if (place && place.kind !== "commands") {
+      this.focus(afterInOrder(focused, place.controls, by));
+      return;
+    }
+    if (this.peeking) {
+      this.peeking = false;
+      return;
+    }
+    const commands = commandPlace();
+    if (!commands) {
+      this.send({ kind: "player", by });
+      return;
+    }
+    this.choosing = true;
+    this.focus(afterInOrder(focused, commands.controls, by));
   }
 
-  private step(heading: PadHeading): void {
+  private step(by: "stick" | "dpad", heading: PadHeading): void {
     const { place, focused } = this;
-    if (!place || !focused) return;
+    if (!place || (place.kind === "commands" && by === "stick")) {
+      this.choosing = false;
+      this.send({ kind: "step", heading });
+      return;
+    }
+    if (!focused) return;
     const way = cardinal(heading);
     if (way.x !== 0 && adjust(focused, way.x)) return;
     const next = neighbour(focused, place.controls, way);
     if (next) this.focus(next);
   }
 
-  private sweep({ look }: PadFrame, elapsed: number): void {
+  private endTurn(): void {
+    if (this.place && this.place.kind !== "commands") return;
+    findShown(HOLD_BUTTON)?.click();
+  }
+
+  private openMenu(): void {
+    findShown(MENU_BUTTON)?.click();
+  }
+
+  private sweep({ look, zoom }: PadFrame, elapsed: number): void {
+    if (zoom !== 0)
+      this.send({ kind: "zoom", factor: Math.exp(zoom * ZOOM_PER_MS * elapsed) });
+    if (look.x !== 0 || look.y !== 0) this.lookBy(look, LOOK_PX_PER_MS * elapsed);
+  }
+
+  private lookBy(look: Stick, px: number): void {
     const { place, focused } = this;
-    const px = LOOK_PX_PER_MS * elapsed;
-    if (place) scrollerOf(focused ?? place.root)?.scrollBy(look.x * px, look.y * px);
+    const scroller =
+      place && place.kind !== "commands" ? scrollerOf(focused ?? place.root) : null;
+    if (scroller) scroller.scrollBy(look.x * px, look.y * px);
+    else this.send({ kind: "look", x: look.x * px, y: look.y * px });
   }
 }

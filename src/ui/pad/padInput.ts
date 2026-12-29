@@ -15,14 +15,17 @@ const DPAD = { up: 12, down: 13, left: 14, right: 15 } as const;
 
 export type PadSignal =
   | { kind: "press"; button: PadButton }
+  | { kind: "held" }
   | { kind: "step"; by: "stick" | "dpad"; heading: PadHeading };
 
 export interface PadFrame {
   readonly signals: readonly PadSignal[];
   readonly look: Stick;
+  readonly zoom: number;
   readonly busy: boolean;
 }
 
+const HOLD_MS = 650;
 const SETTLE_MS = 45;
 const FIRST_REPEAT_MS = 300;
 const REPEAT_MS = 110;
@@ -88,19 +91,23 @@ class Repeater {
 
 export class PadDecoder {
   private down = new Set<PadButton>();
+  private holdSince: number | null = null;
   private readonly stick = new Repeater();
   private readonly dpad = new Repeater();
 
   read(reading: PadReading, now: number): PadFrame {
     const signals = [
       ...this.presses(reading.pressed),
+      ...this.hold(now),
       ...this.steps(reading, now),
     ];
     const look = lookFrom(reading.right);
+    const zoom = reading.triggers.y - reading.triggers.x;
     return {
       signals,
       look,
-      busy: signals.length > 0 || look.x !== 0 || look.y !== 0,
+      zoom: Math.abs(zoom) < LOOK_ZONE ? 0 : zoom,
+      busy: signals.length > 0 || look.x !== 0 || look.y !== 0 || Math.abs(zoom) >= LOOK_ZONE,
     };
   }
 
@@ -109,6 +116,17 @@ export class PadDecoder {
     const fresh = [...now].filter((name) => !this.down.has(name));
     this.down = now;
     return fresh.map((button) => ({ kind: "press", button }));
+  }
+
+  private hold(now: number): PadSignal[] {
+    if (!this.down.has("x")) {
+      this.holdSince = null;
+      return [];
+    }
+    this.holdSince ??= now;
+    if (now - this.holdSince < HOLD_MS) return [];
+    this.holdSince = Infinity;
+    return [{ kind: "held" }];
   }
 
   private steps({ left, pressed }: PadReading, now: number): PadSignal[] {

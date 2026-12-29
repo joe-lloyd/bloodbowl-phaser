@@ -139,6 +139,7 @@ export const SetupControls: React.FC<SetupControlsProps> = ({
   return (
     <Panel
       data-testid="setup-controls"
+      data-pad-commands="stay"
       accent="gold"
       className="setup-panel w-full phone:landscape:w-[220px] shrink-0 flex flex-col pointer-events-auto animate-hud-in z-50"
     >

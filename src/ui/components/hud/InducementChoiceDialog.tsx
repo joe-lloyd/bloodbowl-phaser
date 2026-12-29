@@ -81,6 +81,7 @@ export const InducementChoiceDialog: React.FC<InducementChoiceDialogProps> = ({
     return (
       <DialogShell
         testId="sports-wizard-dialog"
+        onPitch={spell !== null}
         className="inducement-choice"
         placement="dock"
         eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}

@@ -1,13 +1,13 @@
-import type { CameraScene, CameraLens, CameraPitch, CameraBus, HeldKey } from "./cameraPorts";
-import Phaser from "phaser";
+import type { CameraScene, CameraLens, CameraPitch, CameraBus } from "./cameraPorts";
 import { GameEventNames } from "../../../types/events";
 import { prefersReducedMotion as reducedMotion } from "../../presentation/motion";
 import { MATCH_STYLE } from "../../presentation/matchStyle";
 import { ISO } from "../../elements/GridUtils";
 import { activeLayout } from "../../variants/activeMatch";
 import { GameConfig } from "../../../config/GameConfig";
-import { isTyping } from "../../presentation/keyboardFocus";
 import { PHONE_QUERY, matchesMedia } from "../../presentation/phoneLayout";
+import { bindCameraInput } from "./cameraInput";
+import { closeZoom, innerArea } from "./closeUp";
 import { phoneArea, phoneZoom } from "./phoneCamera";
 import { bestBy } from "../../core/order";
 
@@ -17,8 +17,6 @@ interface Point {
 }
 
 type FocusPoints = [Point, ...Point[]];
-
-const pressed = (keys: HeldKey[]) => (keys.some((key) => key.isDown) ? 1 : 0);
 
 const along = ({ anchor,low,high,half }: { anchor: number; low: number; high: number; half: number; }) =>
   high - low <= 2 * half
@@ -47,8 +45,6 @@ const MOVE_MS = 700;
 
 const EASE = "Sine.easeInOut";
 
-const KEY_PAN_PX_PER_S = 900;
-
 export interface ScreenRect {
   left: number;
   top: number;
@@ -73,6 +69,8 @@ function defaultHudRects(width: number, height: number): ScreenRect[] {
 const REFRAME_TOLERANCE_PX = 8;
 
 const REFRAME_MS = 350;
+const CURSOR_MS = 200;
+const SAME_ZOOM = 0.001;
 const NUDGE_ROOM_PX = 48;
 const PAN_DEADBAND_PX = 64;
 
@@ -161,12 +159,6 @@ function narrowed(previous: ScreenRect, area: ScreenRect): boolean {
 
 export const CAMERA_INTRO_MS = 1250;
 
-const ZOOM_PER_PIXEL = 0.001;
-
-const WHEEL_STEP_MAX = 200;
-
-const LINE_PIXELS = 16;
-
 export class CameraController {
   private camera: CameraLens;
   private readonly worldMidpoint: Readonly<Point>;
@@ -176,6 +168,7 @@ export class CameraController {
   private eventBus: (CameraBus) | undefined;
   private manual = false;
   private coachZoomed = false;
+  private heldZoom: number | null = null;
   private view: View = { kind: "overview" };
   private size: { width: number; height: number };
   private minZoom = Infinity;
@@ -201,7 +194,7 @@ export class CameraController {
     this.camera.setBackgroundColor(MATCH_STYLE.background);
     this.camera.setBounds(0, 0, world.width, world.height);
 
-    this.bindInput();
+    this.unsubscribers.push(bindCameraInput(scene, this));
     this.scene.scale.on("resize", this.onResize, this);
     this.snap(this.overviewFraming());
   }
@@ -335,7 +328,7 @@ export class CameraController {
   }
 
   private keepsCoachZoom(): boolean {
-    return this.coachZoomed && this.phone();
+    return this.heldZoom !== null || (this.coachZoomed && this.phone());
   }
 
   private fitZoom(box: ScreenRect, area: ScreenRect): number {
@@ -347,6 +340,7 @@ export class CameraController {
   }
 
   private actionZoom(box: ScreenRect, area: ScreenRect, elsewhere: number): number {
+    if (this.heldZoom !== null) return this.zoomToHold();
     if (!this.phone()) return elsewhere;
     return phoneZoom({
       fit: this.fitZoom(box, area),
@@ -527,7 +521,7 @@ export class CameraController {
 
   public handoff(all: Point[], next: Point[]): void {
     this.release();
-    if (this.phone()) {
+    if (this.phone() || this.heldZoom !== null) {
       this.handOver(next.length > 0 ? next : all, 650);
       return;
     }
@@ -688,77 +682,53 @@ export class CameraController {
     camera.setZoom(zoom);
   }
 
+  public holdClose(): void {
+    this.heldZoom ??= Math.max(this.camera.zoom, closeZoom(this.scene.scale.height));
+  }
+
+  private zoomToHold(): number {
+    const { zoom } = this.camera;
+    const target = this.heldZoom ?? zoom;
+    return Math.abs(target - zoom) < SAME_ZOOM ? zoom : target;
+  }
+
+  public letGoOfZoom(): void {
+    this.heldZoom = null;
+  }
+
+  public holdsClose(): boolean {
+    return this.heldZoom !== null;
+  }
+
+  public trackCursor(point: Point): void {
+    const held = this.heldCentre();
+    this.cancelCameraWork(false);
+    const clear = this.clearAreaNow();
+    const area = innerArea(clear);
+    const zoom = this.zoomToHold();
+    const shot: Shot = { points: [point], action: [point], anchor: point };
+    if (zoom === this.camera.zoom) {
+      this.nudge(shot, { required: [point], area, held, duration: CURSOR_MS });
+      return;
+    }
+    const centre = this.centreInArea(point, clear, zoom);
+    this.glide(centre, zoom, REFRAME_MS);
+    this.view = { ...shot, kind: "framed", move: "nudge", area: clear, centre, zoom };
+  }
+
+  public zoomOn(point: Point, factor: number): void {
+    const { width, height } = this.scene.scale;
+    const { zoom } = this.camera;
+    const x = width / 2 + (point.x - this.worldMidpoint.x) * zoom;
+    const y = height / 2 + (point.y - this.worldMidpoint.y) * zoom;
+    this.zoomAt(x, y, factor);
+    if (this.heldZoom !== null) this.heldZoom = this.camera.zoom;
+  }
+
   public panBy(dx: number, dy: number): void {
     this.takeOver();
     this.camera.scrollX -= dx / this.camera.zoom;
     this.camera.scrollY -= dy / this.camera.zoom;
-  }
-
-  private wheelScale(mode: number | undefined): number {
-    if (mode === 1) return LINE_PIXELS;
-    if (mode === 2) return this.camera.height;
-    return 1;
-  }
-
-  private bindInput(): void {
-    const input = this.scene.input;
-
-    input.mouse?.disableContextMenu();
-
-    const onWheel = (...args: [Phaser.Input.Pointer, unknown, number, number]) => {
-      const [pointer] = args;
-      const dy = args[3];
-      const mode = pointer.event instanceof WheelEvent ? pointer.event.deltaMode : undefined;
-      const pixels =
-        dy * this.wheelScale(mode);
-      const turn = Math.max(-WHEEL_STEP_MAX, Math.min(WHEEL_STEP_MAX, pixels));
-      const ratio = this.scene.pixelRatio();
-      this.zoomAt(pointer.x / ratio, pointer.y / ratio, Math.exp(-turn * ZOOM_PER_PIXEL));
-    };
-    const onMove = (pointer: Phaser.Input.Pointer) => {
-      if (!pointer.rightButtonDown() && !pointer.middleButtonDown()) return;
-      const ratio = this.scene.pixelRatio();
-      this.panBy(
-        (pointer.x - pointer.prevPosition.x) / ratio,
-        (pointer.y - pointer.prevPosition.y) / ratio
-      );
-    };
-    input.on("wheel", onWheel);
-    input.on("pointermove", onMove);
-    this.unsubscribers.push(() => {
-      input.off("wheel", onWheel);
-      input.off("pointermove", onMove);
-    });
-    this.bindPanKeys();
-  }
-
-  private bindPanKeys(): void {
-    const keyboard = this.scene.input.keyboard;
-    if (!keyboard) return;
-    const { KeyCodes } = Phaser.Input.Keyboard;
-
-    const codes: number[] = [];
-    const held = (...bound: number[]) => {
-      codes.push(...bound);
-      return bound.map((code) => keyboard.addKey(code, false));
-    };
-    const left = held(KeyCodes.A, KeyCodes.LEFT);
-    const right = held(KeyCodes.D, KeyCodes.RIGHT);
-    const up = held(KeyCodes.W, KeyCodes.UP);
-    const down = held(KeyCodes.S, KeyCodes.DOWN);
-    const pan = (delta: number) => {
-      const x = pressed(right) - pressed(left);
-      const y = pressed(down) - pressed(up);
-      if ((!x && !y) || isTyping(document.activeElement)) return;
-      const step = (KEY_PAN_PX_PER_S * delta) / 1000 / Math.hypot(x, y);
-
-      this.panBy(-x * step, -y * step);
-    };
-    const stop = this.scene.eachFrame(pan);
-    this.unsubscribers.push(() => {
-      stop();
-      for (const code of codes) keyboard.removeKey(code, true);
-    });
   }
 
   private takeOver(): void {

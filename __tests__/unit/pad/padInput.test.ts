@@ -12,6 +12,7 @@ const reading = (change: Partial<PadReading> & { down?: number[] } = {}): PadRea
     pressed: Array.from({ length: 17 }, (_, index) => down.includes(index)),
     left: STILL,
     right: STILL,
+    triggers: STILL,
     ...rest,
   };
 };
@@ -84,10 +85,17 @@ describe("reading a controller", () => {
   });
 
   it.each([
-    { push: "resting off centre", y: 0.1, look: 0 },
-    { push: "pushed all the way", y: -1, look: -1 },
-  ])("scrolls with the right stick: $push", ({ y, look }) => {
-    const frame = new PadDecoder().read(reading({ right: { x: 0, y } }), 0);
-    expect(frame.look).toEqual({ x: 0, y: look });
+    { hold: "a tap", ms: 500, signals: [{ kind: "press", button: "x" }] },
+    { hold: "a long hold", ms: 2000, signals: [{ kind: "press", button: "x" }, { kind: "held" }] },
+  ])("ends the turn only after a long hold: $hold", ({ ms, signals }) => {
+    expect(play([{ until: ms, pad: reading({ down: [2] }) }])).toEqual(signals);
+  });
+
+  it("zooms with the difference between the triggers and pans with the right stick", () => {
+    const { zoom, look } = new PadDecoder().read(
+      reading({ triggers: { x: 0.25, y: 1 }, right: { x: 0, y: -1 } }),
+      0
+    );
+    expect({ zoom, look }).toEqual({ zoom: 0.75, look: { x: 0, y: -1 } });
   });
 });

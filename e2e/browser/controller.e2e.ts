@@ -1,0 +1,104 @@
+import { test, expect, type Page } from "@playwright/test";
+import { cameraState } from "../support/camera";
+import { Pad } from "../support/pad";
+import { GameApp } from "../support/pages/game";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+
+async function shot(page: Page, name: string): Promise<void> {
+  await test.info().attach(name, { body: await page.screenshot(), contentType: "image/png" });
+}
+
+test("Play with a controller: pick a player, choose Block with the bumpers, push and stay put", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
+  await app.pitch.waitForCameraToSettle();
+  const before = await cameraState(page);
+
+  await pad.wake();
+  await pad.press("rb");
+  await app.pitch.waitForCameraToSettle();
+  const close = await cameraState(page);
+  expect(close.zoom).toBeGreaterThan(before.zoom * 1.3);
+  await shot(page, "closed-in");
+
+  await pad.press("a");
+  await expect(app.hud.actionMenu()).toBeVisible();
+  await pad.bumpTo("action-block");
+  await shot(page, "action-menu");
+  await pad.press("a");
+
+  await pad.press("down", "right");
+  await pad.press("a");
+  await expect(app.hud.blockDiceDialog()).toBeVisible();
+  await expect(page.getByTestId("block-roll-dice")).toHaveAttribute("data-pad-focus", "");
+  await shot(page, "block-dialog");
+  const highlighted = page.locator("[data-pad-focus]");
+  await pad.pressWhile("a", page.getByTestId("block-roll-dice").and(highlighted));
+
+  const push = app.hud.blockDiceDialog().locator('[data-block-result="push"]').first();
+  await expect(push).toHaveAttribute("data-pad-focus", "");
+  await shot(page, "block-dice");
+  await pad.pressWhile("a", push);
+  await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
+  await pad.press("down", "right");
+  await shot(page, "push-choice");
+  await pad.press("a");
+
+  await expect(app.hud.followUpDialog()).toBeVisible();
+  await shot(page, "follow-up");
+  await pad.pressWhile("b", app.hud.followUpDialog());
+  await expect.poll(() => app.pitch.squareOf("team2:0")).toEqual({ x: 11, y: 5 });
+  await expect.poll(() => app.pitch.squareOf("team1:0")).toEqual({ x: 9, y: 5 });
+});
+
+test("Play with a controller: look at both sidelines, zoom, open the menu and end the turn", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "basic-scrimmage", seed: 1 });
+  const [home, away] = await app.bridge.teams();
+  await pad.wake();
+  await pad.press("a");
+
+  await pad.press("y");
+  await app.pitch.waitForCameraToSettle();
+  await expect(page.getByText(fixtureValue(home.players[3]).name, { exact: true }).first()).toBeVisible();
+  await shot(page, "home-bench");
+  await pad.press("y");
+  await app.pitch.waitForCameraToSettle();
+  await expect(page.getByText(fixtureValue(away.players[3]).name, { exact: true }).first()).toBeVisible();
+  await shot(page, "away-bench");
+  await pad.press("y");
+
+  const near = await cameraState(page);
+  await pad.holdUntil("rt", () =>
+    expect
+      .poll(async () => {
+        const nearer = await cameraState(page);
+        return nearer.zoom;
+      })
+      .toBeGreaterThan(near.zoom * 1.1)
+  );
+  await pad.press("r3");
+  await app.pitch.waitForCameraToSettle();
+  const whole = await cameraState(page);
+  expect(whole.zoom).toBeLessThan(near.zoom);
+
+  await pad.press("menu");
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.locator("[role=menu] [data-pad-focus]")).toHaveCount(1);
+  await shot(page, "match-menu");
+  await pad.pressWhile("b", page.getByRole("menu"));
+
+  const { activeTeamId } = await app.bridge.phase();
+  await pad.press("x");
+  expect(await app.bridge.phase()).toMatchObject({ activeTeamId });
+  await pad.holdUntil("x", () =>
+    expect
+      .poll(async () => {
+        const phase = await app.bridge.phase();
+        return phase.activeTeamId;
+      })
+      .not.toBe(activeTeamId)
+  );
+});

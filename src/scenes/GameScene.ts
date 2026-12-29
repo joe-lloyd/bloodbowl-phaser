@@ -55,6 +55,7 @@ import { subscribeBoardEvents, subscribeTurnMarkers } from "./boardEvents";
 import { subscribeSkillCallouts } from "./skillCallouts";
 import { subscribeBallFlights } from "./ballFlights";
 import { subscribeFreezeTime } from "./freezeTime";
+import { followPad } from "./padBoard";
 import { wirePointerInput, wireTouchInput } from "./boardInput";
 import {
   applyPitchRepositioning,
@@ -88,7 +89,7 @@ export class GameScene extends Phaser.Scene {
   public receivingTeam!: Team;
 
   public dugouts = new Map<string, Dugout>();
-  private staffTerraces: SidelineTerrace[] = [];
+  public staffTerraces: SidelineTerrace[] = [];
 
   private validator!: SetupValidator;
   public formationManager!: FormationManager;
@@ -319,6 +320,7 @@ export class GameScene extends Phaser.Scene {
     subscribeBallFlights(this);
     subscribeFreezeTime(this);
     followMatchWithCamera(this);
+    followPad(this);
     this.eventBus.emit(GameEventNames.UI_LoadProgress, { progress: 1 });
     this.eventBus.emit(GameEventNames.UI_PitchReady, {
       pitch: this.ground,

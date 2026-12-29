@@ -308,6 +308,14 @@ export class Dugout {
     return this.playerSprites;
   }
 
+  public occupants(): { player: Player; sprite: PlayerSprite }[] {
+    return this.team.players.flatMap((player) => {
+      const sprite = this.playerSprites.get(player.id);
+      const seated = sprite?.visible && !this.inTransit.has(player.id);
+      return seated ? { player, sprite } : [];
+    });
+  }
+
   public getBounds(): { x: number; y: number }[] {
     return Object.values(this.squares)
       .flat()
