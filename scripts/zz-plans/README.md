@@ -9,8 +9,8 @@ Result, touchdowns to half time per position:
 
 | | Planner plays the turn | Hard plays the turn |
 | --- | --- | --- |
-| Plan for this turn only | +0.016 ± 0.005 | +0.002 ± 0.006 |
-| Plan from the next turn on | -0.000 ± 0.004 | +0.002 ± 0.004 |
-| Plan for the rest of the half | +0.015 ± 0.006 | +0.002 ± 0.007 |
+| Plan for this turn only | +0.015 ± 0.005 | +0.002 ± 0.005 |
+| Plan from the next turn on | +0.001 ± 0.003 | +0.002 ± 0.004 |
+| Plan for the rest of the half | +0.016 ± 0.005 | +0.002 ± 0.006 |
 
-695 positions in 96 games on the laptop, a plan picked in 331. Keeping to a plan over later turns adds nothing. All of the gain is in the turn at hand, and Hard's own search already finds it.
+827 positions in 114 games on the laptop and eliot, a plan picked in 390. Keeping to a plan over later turns adds nothing. All of the gain is in the turn at hand, and Hard's own search already finds it.
