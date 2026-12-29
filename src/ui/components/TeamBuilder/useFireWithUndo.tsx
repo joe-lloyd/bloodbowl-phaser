@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Team } from "../../../types/Team";
+import { refuse } from "../menu/ask";
 import { type Fired, fireFromTeam, undoable } from "./fireUndo";
 import { UndoToast } from "./UndoToast";
 
@@ -20,7 +21,7 @@ export function useFireWithUndo(team: Team | null, setTeam: (team: Team) => void
   const fire = (playerId: string) => {
     if (!team) return;
     const result = fireFromTeam(team, playerId);
-    if (result.kind === "refused") alert(result.reason);
+    if (result.kind === "refused") refuse(result.reason);
     if (result.kind !== "fired") return;
     setTeam(result.fired.after);
     setFired(result.fired);

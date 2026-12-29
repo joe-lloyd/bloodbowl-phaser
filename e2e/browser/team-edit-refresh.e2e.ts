@@ -19,7 +19,6 @@ async function storedTeams(page: Page) {
 test("Edit a team: the edit page survives a refresh and a direct link", async ({
   page,
 }) => {
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto("/build-team/new-team");

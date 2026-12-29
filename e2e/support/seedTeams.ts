@@ -13,6 +13,7 @@ export async function seedAllRosters(
   await page.reload();
   await page.getByText("Development fixtures", { exact: true }).click();
   await page.getByRole("button", { name: /Seed All Rosters/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create teams" }).click();
   await expect
     .poll(() =>
       page.evaluate(

@@ -28,16 +28,16 @@ function PlayerRouteProbe() {
 
 const ignoreAccept = () => undefined;
 
-function stubConfirm(answer: boolean): void {
-  vi.stubGlobal("confirm", () => answer);
-}
+const openDialog = () => document.querySelector("dialog[aria-label]");
 
-function recordAlerts(): string[] {
-  const messages: string[] = [];
-  vi.stubGlobal("alert", (message: string) => {
-    messages.push(message);
+async function answer(label: string): Promise<void> {
+  const button = [...(openDialog()?.querySelectorAll("button") ?? [])].find(
+    ({ textContent }) => textContent === label
+  );
+  await act(async () => {
+    fixtureValue(button).click();
+    await Promise.resolve();
   });
-  return messages;
 }
 
 function writeResult(failing: boolean): Promise<void> {
@@ -413,8 +413,8 @@ describe("TeamBuilder opening a player", () => {
     const team = await renderSavedTeam();
     const moved = fixtureValue(team.players.find((p) => p.number === 1));
     moveSlot(1, 9);
-    stubConfirm(true);
     await clickRow(9);
+    await answer("Save and open");
     expect(
       container.querySelector('[data-testid="player-page"]')?.textContent
     ).toBe(moved.id);
@@ -422,14 +422,18 @@ describe("TeamBuilder opening a player", () => {
     expect(stored.players.find((p) => p.id === moved.id)?.number).toBe(9);
   });
 
+  async function failToSave() {
+    await clickRow(9);
+    fullDisk();
+    await answer("Save and open");
+    expect(openDialog()?.textContent).toContain("was not opened");
+    await answer("OK");
+  }
+
   it("stays on the team and says so when the save does not stick", async () => {
     const team = await renderSavedTeam();
     moveSlot(1, 9);
-    stubConfirm(true);
-    const alerts = recordAlerts();
-    fullDisk();
-    await clickRow(9);
-    expect(alerts).toEqual([expect.stringContaining("was not opened")]);
+    await failToSave();
     expect(container.querySelector('[data-testid="player-page"]')).toBeNull();
     expect(
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
@@ -441,8 +445,8 @@ describe("TeamBuilder opening a player", () => {
   it("stays on the team with edits intact when the coach declines to save", async () => {
     const team = await renderSavedTeam();
     moveSlot(1, 9);
-    stubConfirm(false);
     await clickRow(9);
+    await answer("Stay here");
     expect(container.querySelector('[data-testid="player-page"]')).toBeNull();
     expect(
       container.querySelector('[data-testid="roster-row-9"]')?.textContent
@@ -477,8 +481,8 @@ describe("TeamBuilder opening a player", () => {
     expect(
       container.querySelector('[data-testid="roster-row-4"]')?.textContent
     ).not.toContain("Empty slot");
-    stubConfirm(true);
     await clickRow(4);
+    await answer("Save and open");
     expect(saves).toHaveLength(1);
     expect(container.querySelector('[data-testid="player-page"]')).not.toBeNull();
   });
@@ -509,11 +513,7 @@ describe("TeamBuilder opening a player", () => {
     expect(modeButtons().every((button) => !button.disabled)).toBe(true);
 
     moveSlot(1, 9);
-    stubConfirm(true);
-    const alerts = recordAlerts();
-    fullDisk();
-    await clickRow(9);
-    expect(alerts).toHaveLength(1);
+    await failToSave();
 
     moveSlot(2, 8);
     expect(modeButtons().length).toBeGreaterThan(0);

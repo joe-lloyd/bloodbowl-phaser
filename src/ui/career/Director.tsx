@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { finalWhistle, type Career, type Result } from "../../boundary/career";
 import { readDirection, saveDirection, parseDirection, type Cue, type Direction } from "../../boundary/direction";
+import { ask } from "../components/menu/ask";
 import { hooks, places } from "./atlas";
 import { actorName, directed, original, ready, rehearsal, resolveCue, vignette } from "./direction";
 import { entry, squads } from "./squad";
@@ -39,12 +40,15 @@ function useDraft({ hero, uid }: Props) {
     const done = version === "live" ? "Applied to Career on this device" : "Career uses the original";
     say(saveDirection(uid, cut, version) ? done : "Couldn’t update Career");
   }
-  function replace(next: Direction | null) {
+  async function replace(next: Direction | null) {
     if (!next) {
       say("Choose a valid scene file for this chapter");
       return;
     }
-    if (confirm("Replace this draft? Your applied scene stays as it is.")) edit(next, 0);
+    const sure = await ask({
+      title: "Replace this draft?", body: "Your applied scene stays as it is.", yes: "Replace it", no: "Keep it",
+    });
+    if (sure) edit(next, 0);
   }
   return { cut, run, page, cue, notice, edit, change, select, apply, replace, turn };
 }
@@ -86,14 +90,14 @@ function Files({ run, replace, cut, apply }: Draft) {
   return <details className="ce-files">
     <summary>Scene options</summary>
     <div>
-      {sample && <button onClick={() => { replace(vignette(cut.index)); }}>Try “{sample[0]}”</button>}
-      <button onClick={() => { replace(original(run)); }}>Reset draft</button>
+      {sample && <button onClick={() => { void replace(vignette(cut.index)); }}>Try “{sample[0]}”</button>}
+      <button onClick={() => { void replace(original(run)); }}>Reset draft</button>
       <a href={file} download={"scene-" + String(cut.index + 1) + ".json"}>Export draft</a>
       <label>Import this chapter<input type="file" accept=".json" onChange={event => {
         const input = event.target;
         const chosen = input.files?.[0];
         input.value = "";
-        if (chosen) void chosen.text().then(raw => { replace(parseDirection(raw, cut.index)); }).catch(() => { replace(null); });
+        if (chosen) void chosen.text().then(raw => replace(parseDirection(raw, cut.index))).catch(() => replace(null));
       }} /></label>
       <button onClick={() => { apply("restore"); }}>Use original in Career</button>
     </div>

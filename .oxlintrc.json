@@ -215,6 +215,7 @@
     "getter-return": "error",
     "import/no-named-default": "error",
     "logical-assignment-operators": "off",
+    "no-alert": "error",
     "no-array-constructor": "error",
     "no-async-promise-executor": "error",
     "no-case-declarations": "error",

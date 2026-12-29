@@ -17,6 +17,8 @@ import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { HudButton, PageShell } from "../componentWarehouse/HudKit";
 import { ComputerTeamBrowser } from "../TeamManagement/ComputerTeamBrowser";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
+import { errorText } from "../../errorText";
+import { ask, refuse } from "../menu/ask";
 import { AddCard, EmptyLibrary, NewTeamLink, TeamCard } from "../menu/TeamCard";
 import { TeamsHeader } from "../menu/TeamsHeader";
 
@@ -66,27 +68,37 @@ export function TeamManagement() {
 
   const empty = tab === "mine" && visibleTeams.length === 0;
 
-  const runSeedAction = (question: string, action: () => void) => {
+  const runSeedAction = async (question: Parameters<typeof ask>[0], action: () => void) => {
     try {
       assertTeamLibraryLoaded();
-      if (!confirm(question)) return;
+      if (!(await ask(question))) return;
       action();
     } catch (reason) {
-      alert(reason instanceof Error ? reason.message : String(reason));
+      refuse(errorText(reason));
     }
     reloadTeams();
   };
 
   const handleSeedTeams = () => {
-    runSeedAction(
-      "This will create sample teams for all roster types. Continue?",
+    void runSeedAction(
+      {
+        title: "Seed all rosters?",
+        body: "This creates a sample team for every roster.",
+        yes: "Create teams",
+        no: "Cancel",
+      },
       seedAllRosterTeams
     );
   };
 
   const handleDeleteSeedTeams = () => {
-    runSeedAction(
-      "This will delete all development seed teams and competitions. Continue?",
+    void runSeedAction(
+      {
+        title: "Delete the sample teams?",
+        body: "This deletes every development sample team and competition.",
+        yes: "Delete them",
+        no: "Keep them",
+      },
       deleteAllSeedTeams
     );
   };

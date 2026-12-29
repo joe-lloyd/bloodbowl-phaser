@@ -18,7 +18,6 @@ async function pressStart(page: Page) {
 }
 
 async function startComputerMatch(page: Page, app: GameApp) {
-  page.on("dialog", (dialog) => void dialog.accept());
   await seedAllRosters(page);
   await pressStart(page);
   await app.bridge.waitForReady();
