@@ -12,6 +12,7 @@ interface PadView {
 }
 
 const FAMILIES: readonly [PadFamily, RegExp][] = [
+  ["xbox", /xbox|xinput|045e/i],
   ["playstation", /playstation|dualsense|dualshock|wireless controller|054c/i],
   ["nintendo", /nintendo|joy-con|pro controller|057e/i],
 ];
