@@ -85,3 +85,5 @@ __pycache__/
 # Stryker mutation runs.
 /reports/
 .stryker-tmp/
+rust-recordings/
+rust/target/
