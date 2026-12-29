@@ -79,7 +79,8 @@ jobs:
       max-parallel: 6
       matrix:
         run:
-          - { name: gutter, select: "/select-team?gameType=gutter-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
+          - { name: mouse, off: "1", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
+          - { name: sevens, cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,6 +113,7 @@ jobs:
           PAD_SELECT: ${{ matrix.run.select || '/select-team' }}
           PW_OUT: e2e-results/fullgame
           PAD_MOTION: ${{ matrix.run.motion }}
+          PAD_OFF: ${{ matrix.run.off }}
           FULLGAME_VIEWPORT: 1280x720
         run: pnpm exec ${{ matrix.run.cmd }}
       - if: always()

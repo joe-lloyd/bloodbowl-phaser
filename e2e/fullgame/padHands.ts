@@ -33,6 +33,7 @@ function installOnce(page) {
 }
 
 export async function handsOnPad(page, log) {
+  if (process.env["PAD_OFF"]) return { holes: () => [] };
   installOnce(page);
   const mine = {};
   registry.set(page, mine);
