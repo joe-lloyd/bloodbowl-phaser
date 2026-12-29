@@ -13,7 +13,7 @@ export default defineConfig({
     ...vite.use,
     actionTimeout: 4000,
     screenshot: "only-on-failure",
-    contextOptions: { reducedMotion: "reduce" as const },
+    contextOptions: { reducedMotion: (process.env["PAD_MOTION"] ? "no-preference" : "reduce") as "reduce" | "no-preference" },
 
     viewport: (() => {
       const [width, height] = (process.env["FULLGAME_VIEWPORT"] ?? "1440x900")

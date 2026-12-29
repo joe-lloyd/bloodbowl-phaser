@@ -136,7 +136,7 @@ export default defineConfig({
       ? [
           {
             command:
-              "pnpm exec firebase emulators:start --only auth,firestore --project demo-bloodbowl",
+              "pnpm dlx firebase-tools@15.34.1 emulators:start --only auth,firestore --project demo-bloodbowl",
 
             url: "http://127.0.0.1:4000/",
             reuseExistingServer: !isCI,

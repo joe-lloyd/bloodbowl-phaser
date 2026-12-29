@@ -78,10 +78,10 @@ jobs:
       fail-fast: false
       matrix:
         run:
-          - { name: audit, cmd: "playwright test -c e2e/fullgame/playwright.config.ts pad-audit.e2e" }
+          - { name: motion, motion: "1", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
           - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: gutter, select: "/select-team?gameType=gutter-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: season, cmd: "playwright test -c e2e/fullgame/playwright.config.ts club-season.e2e" }
+          - { name: suite2, cmd: "playwright test --project=browser-gameplay --shard=2/4 --workers=2 --retries=0" }
+          - { name: suite4, cmd: "playwright test --project=browser-gameplay --shard=4/4 --workers=2 --retries=0" }
           - { name: online-suite, online: true, cmd: "playwright test --project=online-emulator --workers=1 --retries=0" }
           - { name: online-match, online: true, cmd: "playwright test -c e2e/online-match/playwright.config.ts" }
     steps:
@@ -101,20 +101,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - if: matrix.run.online
-        run: pnpm add -g --ignore-scripts firebase-tools@15.34.1 && which firebase
       - run: pnpm exec vite build --mode e2e-online --outDir dist-e2e-online
         if: matrix.run.name == 'online-suite'
+      - run: pnpm exec vite build --mode e2e
+        if: startsWith(matrix.run.name, 'suite')
       - if: matrix.run.name == 'online-match'
         run: |
           mkdir -p e2e-results
-          nohup firebase emulators:start --only auth,firestore --project demo-bloodbowl > e2e-results/emulator.log 2>&1 &
+          nohup pnpm dlx firebase-tools@15.34.1 emulators:start --only auth,firestore --project demo-bloodbowl > e2e-results/emulator.log 2>&1 &
           nohup pnpm exec vite --mode e2e-online --host 127.0.0.1 --port 5199 > e2e-results/vite.log 2>&1 &
-          timeout 180 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null && curl -sf http://127.0.0.1:5199/ > /dev/null; do sleep 2; done'
+          timeout 300 bash -c 'until curl -sf http://127.0.0.1:4000/ > /dev/null && curl -sf http://127.0.0.1:5199/ > /dev/null; do sleep 2; done'
       - name: Play
         env:
           PAD_SELECT: ${{ matrix.run.select || '/select-team' }}
           PW_OUT: e2e-results/fullgame
+          PAD_MOTION: ${{ matrix.run.motion }}
           FULLGAME_VIEWPORT: 1280x720
         run: pnpm exec ${{ matrix.run.cmd }}
       - if: always()

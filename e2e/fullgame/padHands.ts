@@ -141,6 +141,14 @@ export async function handsOnPad(page, log) {
   };
   const plainWait = (locator) => locator.waitFor({ state: "visible", timeout: 4000 });
   mine.fill = async function (value, options) {
+    const type = await this.first().getAttribute("type");
+    if (type === "range" || type === "color") {
+      if ((await reach(this)) !== true) hole("UNREACHABLE FIELD", await nameOf(this));
+      const before = await this.first().inputValue();
+      await pad.press("right");
+      if ((await this.first().inputValue()) === before) hole("DOES NOT TURN", await nameOf(this));
+      return plain.fill.call(this, value, options);
+    }
     const name = await nameOf(this);
     const short = value.length <= 14 && !typed.has(name);
     if (!short) return plain.fill.call(this, value, options);
@@ -164,7 +172,7 @@ export async function handsOnPad(page, log) {
     if (!(await this.first().isChecked())) { hole("CHECKBOX", await nameOf(this)); await plain.check.call(this, options); }
   };
   mine.selectOption = async function (wanted, options) {
-    const target = await this.first().evaluate((el, w) => [...el.options].findIndex((o, i) => (typeof w === "object" ? i === w.index : o.value === w || o.label === w)), wanted);
+    const target = await this.first().evaluate((el, w) => [...el.options].findIndex((o, i) => (typeof w === "object" ? (w.label === undefined ? i === w.index : o.label === w.label) : o.value === w || o.label === w)), wanted);
     const on = await reach(this);
     if (on !== true) { hole("UNREACHABLE SELECT", await nameOf(this)); return plain.selectOption.call(this, wanted, options); }
     await page.waitForTimeout(290);
@@ -182,12 +190,23 @@ export async function handsOnPad(page, log) {
   const escape = page.keyboard.press.bind(page.keyboard);
   page.keyboard.press = async (key) => (key === "Escape" ? pad.press("b") : escape(key));
 
-  const marker = () =>
+  const marker = async () => {
+    let last = await markerNow();
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(process.env["PAD_MOTION"] ? 40 : 0);
+      const now = await markerNow();
+      if (JSON.stringify(now) === JSON.stringify(last)) break;
+      last = now;
+    }
+    return last && { x: Math.round(last.gx), y: Math.round(last.gy) };
+  };
+  const markerNow = () =>
     page.evaluate(`(() => {
       const scene = ${PITCH_SCENE};
       const mark = scene?.children.list.find((c) => c.name === "pad_marker");
       if (!mark?.visible) return null;
-      return scene.pitch.worldToGrid(mark.x, mark.y);
+      const { x: gx, y: gy } = scene.pitch.worldToGrid(mark.x, mark.y);
+      return { gx, gy, x: mark.x, y: mark.y };
     })()`);
   const menu = () =>
     page.evaluate(() => {
