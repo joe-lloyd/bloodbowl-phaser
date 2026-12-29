@@ -55,6 +55,7 @@ export class Dugout {
   private sentOff = new Set<string>();
 
   private destroyed = false;
+  private isSettingUp = false;
   private onPlayerDragStart: ((playerId: string) => void) | undefined;
   private onPlayerDragEnd:
     | ((playerId: string, x: number, y: number) => void)
@@ -268,7 +269,7 @@ export class Dugout {
         Phaser.Geom.Rectangle.Contains(area, x, y),
       useHandCursor: true,
     });
-    this.scene.input.setDraggable(sprite);
+    this.scene.input.setDraggable(sprite, this.isSettingUp);
 
     const showPlayer = () => {
       this.scene.eventBus?.emit(GameEventNames.UI_ShowPlayerInfo, player);
@@ -302,6 +303,12 @@ export class Dugout {
   ): void {
     this.onPlayerDragStart = onStart;
     this.onPlayerDragEnd = onEnd;
+  }
+
+  public setSettingUp(isSettingUp: boolean): void {
+    this.isSettingUp = isSettingUp;
+    for (const sprite of this.playerSprites.values())
+      this.scene.input.setDraggable(sprite, isSettingUp);
   }
 
   public getSprites(): Map<string, Phaser.GameObjects.Container> {
