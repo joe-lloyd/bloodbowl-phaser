@@ -125,8 +125,10 @@ impl Player {
     pub fn is_star(&self) -> bool {
         self.card.kind == Some(PlayerKind::Star)
     }
+}
 
-    pub fn to_json(&self, names: &Names) -> Json {
+impl Wire for Player {
+    fn to_json(&self, names: &Names) -> Json {
         let mut record = (*self.rest).clone();
         let parts = [self.card.to_json(names), self.now.to_json(names)];
         for part in parts.iter().filter_map(Json::record) {
@@ -135,7 +137,8 @@ impl Player {
         Json::Record(record)
     }
 
-    pub fn from_json(json: &Json, id: PlayerId, names: &Names) -> Read<Self> {
+    fn from_json(json: &Json, names: &Names) -> Read<Self> {
+        let id = PlayerId::from_json(json.get("id").unwrap_or(&Json::Null), names)?;
         let card = Card::from_json(json, names)?;
         let now = Condensed::from_json(json, names)?;
         let known = [card.to_json(names), now.to_json(names)];

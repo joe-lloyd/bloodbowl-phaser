@@ -9,7 +9,6 @@ import { activateStateFormat } from "../../src/game/variants/activeMatch";
 import { planMatches } from "../../src/simulation/commands/run";
 import { type CoachName, makeCoach } from "../../src/simulation/commands/shared";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch";
-import { GameEventNames } from "../../src/types/events";
 import { RosterName } from "../../src/types/Team";
 
 interface Suite {
@@ -58,12 +57,30 @@ interface SentEvent {
   data?: unknown;
 }
 
+const PRESENTATION_NUMBER = /("presentationId":"[a-z-]+)-\d+"/g;
+
+function asSent({ name, data }: SentEvent): SentEvent {
+  if (data === undefined) return { name };
+  const text = canonical(data).replaceAll(PRESENTATION_NUMBER, '$1"');
+  return { name, data: JSON.parse(text) };
+}
+
 function eventsAsSent(game: HeadlessGame): SentEvent[] {
   const sent: SentEvent[] = [];
-  for (const name of Object.values(GameEventNames))
-    game.ctx.eventBus.on(name as never, (data: unknown) => {
-      sent.push({ name, ...(data !== undefined && { data: JSON.parse(canonical(data)) }) });
-    });
+  let log: SentEvent[] = [];
+  const watched = (events: SentEvent[]) => {
+    events.push = (...added: SentEvent[]) => {
+      sent.push(...added.map(asSent));
+      return Array.prototype.push.apply(events, added);
+    };
+    return events;
+  };
+  Object.defineProperty(game, "eventLog", {
+    get: () => log,
+    set: (events: SentEvent[]) => {
+      log = watched(events);
+    },
+  });
   return sent;
 }
 

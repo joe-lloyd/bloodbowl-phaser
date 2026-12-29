@@ -1,4 +1,4 @@
-use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, collections::VecDeque, format, string::String, sync::Arc, vec::Vec};
 
 use crate::{
     dice::Dice,
@@ -187,6 +187,7 @@ pub struct Match {
     pub pending: Option<Pending>,
     pub held_follow_up: Option<Pending>,
 
+    pub presentations: i32,
     pub voice: Voice,
     pub log: Vec<Event>,
     pub faults: Vec<String>,
@@ -221,6 +222,11 @@ impl Match {
             self.log.push(event);
         }
         Ok(())
+    }
+
+    pub fn next_presentation(&mut self, prefix: &str) -> String {
+        self.presentations = self.presentations.saturating_add(1);
+        format!("{prefix}-{}", self.presentations)
     }
 
     pub fn emit_status(&mut self, player: PlayerId) -> Flow {

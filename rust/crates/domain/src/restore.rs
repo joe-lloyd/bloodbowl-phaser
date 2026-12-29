@@ -91,7 +91,7 @@ fn squads(saved: &[Json], library: &Library) -> Read<Squads> {
         let mut team = Team::from_json(json, id, &names)?;
         for player in list_at(json, "players")? {
             let id = PlayerId::at(players.len()).ok_or("too many players")?;
-            players.push(Player::from_json(player, id, &names)?);
+            players.push(Player { id, ..Player::from_json(player, &names)? });
             team.players.push(id);
         }
         teams.push(team);
@@ -232,6 +232,7 @@ pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
         notes: Notes::default(),
         pending: None,
         held_follow_up: None,
+        presentations: 0,
         voice: Voice::Telling,
         log: Vec::new(),
         faults: Vec::new(),

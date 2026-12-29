@@ -1,0 +1,242 @@
+mod ball;
+mod block;
+mod kickoff;
+mod match_events;
+mod ui;
+
+use alloc::{boxed::Box, string::String};
+
+use crate::{
+    ids::{PlayerId, TeamId},
+    json::Json,
+    state::{kick::KickResolution, player::Player, questions::Question, setup::SetupTeam},
+};
+
+pub use ball::{
+    BallHitWall, BallKicked, BallPickup, BallPlaced, BallScattered, BallThrownIn, BombExploded, BombThrown,
+    CatchSucceeded, InterceptionAttempted, InterceptionFailed, InterceptionResponse, PassApproach, PassAttempted,
+    PassCompleted, PassDeclared, PassFumbled, PassIntercepted, PlayerThrowGesture, ThrowTeammateLanded,
+};
+pub use block::{
+    ArmorRolled, BlockDialog, BlockResultChosen, BlockResultSelected, BlockRollData, BrawlerRerollBlockDie,
+    FollowUpPrompt, FollowUpResponse, InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted,
+    PlayerClimbedOutOfPit, PlayerFellIntoPit, PlayerKilled, PlayerKnockedDown, PlayerPushedIntoCrowd,
+    PlayerPushedIntoWall, ProRerollBlockDie, ResumeBallAndChain, ResumeBlitzMove, RollBlockDice, SelectPushDirection,
+    TeamRerollBlock, VeteranRerollBlock,
+};
+pub use kickoff::{
+    BallFlight,
+    DriveEffectExpired, DriveEffectGranted, KickoffAirbornePositionChanged, KickoffBallLanding,
+    KickoffEventStepResolved, KickoffEventStepStarted, KickoffSequenceCompleted, KickoffTableReady,
+    KickoffTableRolled, KickoffTurnEnded, KickoffTurnStarted, PresentationAcknowledged, PuntDeclared,
+    TouchbackAwarded, WeatherReady,
+};
+pub use match_events::{
+    ActionMustBeRedeclared, ActionModeChanged, ActionResolved, ActivationRollPassed, AwardedTouchdownAssigned,
+    CameraChooseNextPlayer, CameraReset, CameraShowTeam, CameraStateChanged, CameraTrackBall, CoinFlip,
+    DecisionResolved, DriveEnded, GameStateChanged, MvpAwarded, PhaseChanged, PitchCue, PlacementInvalid, PlayerMoved,
+    PlayerMovedInAction, PlayerPlaced, PlayerSelected, PlayerStepHeld, PlayerStepStarted, PlayerStoodUp, PlayersSwapped,
+    PointsAwarded, RazzleDazzleSecondAction, RefereeCall, RerollUsed, Rolled, SetupConcessionOffered,
+    SetupConcessionResolved, SkillTriggered,
+    Touchdown, TurnDataUpdated, TurnEnded, TurnStarted, Turnover,
+};
+pub use ui::{
+    ActionSelected, Announce, ApothecaryResponse, ConfirmationResult, CoinFlipComplete, FormationsUpdated, LogEntry,
+    NetworkCommandRejected, PadBoardCommand, PickFinish, ReactionResponse, RequestConfirmation, RerollResponse,
+    SetupAction, ShowSetupControls, StartCoinFlip, StartWeather, StepPrompt, StepSelected, SyncBoard, UiTurnover,
+    UpdateActionSteps, WizardTargeting,
+};
+
+macro_rules! events {
+    (
+        units { $($unit:ident = $unit_word:literal),+ $(,)? }
+        carries { $($carry:ident($carry_type:ty) = $carry_word:literal),* $(,)? }
+    ) => {
+        #[derive(Clone, Debug, PartialEq)]
+        pub enum Event {
+            $($unit,)+
+            $($carry($carry_type),)*
+        }
+
+        impl Event {
+            #[must_use]
+            pub const fn name(&self) -> &'static str {
+                match self {
+                    $(Self::$unit => $unit_word,)+
+                    $(Self::$carry(_) => $carry_word,)*
+                }
+            }
+
+            #[must_use]
+            pub fn data(&self, names: &$crate::wire::Names) -> Option<$crate::json::Json> {
+                match self {
+                    $(Self::$unit)|+ => None,
+                    $(Self::$carry(payload) => Some($crate::wire::Wire::to_json(payload, names)),)*
+                }
+            }
+        }
+    };
+}
+
+events! {
+    units {
+        ReadyToStart = "readyToStart",
+        KickoffStarted = "kickoffStarted",
+        MatchSppApplied = "matchSppApplied",
+        RefreshBoard = "refreshBoard",
+        KickoffEventStepChanged = "kickoffEventStepChanged",
+        CancelAction = "ui:cancelAction",
+        EndActivation = "ui:endActivation",
+        GoMovePlan = "ui:goMovePlan",
+        ClearMovePlan = "ui:clearMovePlan",
+        WeatherComplete = "ui:weatherComplete",
+        RequestWeatherState = "ui:requestWeatherState",
+        HideSetupControls = "ui:hideSetupControls",
+        SkipDriveSequence = "ui:skipDriveSequence",
+        BlockRollCancelled = "ui:blockRollCancelled",
+        HidePlayerInfo = "ui:hidePlayerInfo",
+    }
+    carries {
+        PhaseChanged(PhaseChanged) = "phaseChanged",
+        SetupConfirmed(TeamId) = "setupConfirmed",
+        TurnStarted(TurnStarted) = "turnStarted",
+        TurnEnded(TurnEnded) = "turnEnded",
+        ActionResolved(ActionResolved) = "actionResolved",
+        RazzleDazzleSecondAction(RazzleDazzleSecondAction) = "razzleDazzleSecondAction",
+        ActionMustBeRedeclared(ActionMustBeRedeclared) = "actionMustBeRedeclared",
+        TurnDataUpdated(TurnDataUpdated) = "turnDataUpdated",
+        PlayerPlaced(PlayerPlaced) = "playerPlaced",
+        PlayerRemoved(PlayerId) = "playerRemoved",
+        PlayersSwapped(PlayersSwapped) = "playersSwapped",
+        PlayerMoved(PlayerMoved) = "playerMoved",
+        PlayerStepStarted(PlayerStepStarted) = "playerStepStarted",
+        PlayerStepHeld(PlayerStepHeld) = "playerStepHeld",
+        PlayerActivated(PlayerId) = "playerActivated",
+        PlayerSelected(PlayerSelected) = "playerSelected",
+        PlayerDeselected(PlayerId) = "playerDeselected",
+        PlacementInvalid(PlacementInvalid) = "placementInvalid",
+        SetupRestrictionsUpdated(SetupTeam) = "setupRestrictionsUpdated",
+        SetupConcessionOffered(SetupConcessionOffered) = "setupConcessionOffered",
+        SetupConcessionResolved(SetupConcessionResolved) = "setupConcessionResolved",
+        PlayerStatusChanged(Box<Player>) = "playerStatusChanged",
+        Turnover(Turnover) = "turnover",
+        BlockDiceKept(BlockRollData) = "blockDiceKept",
+        BlockDiceRolled(BlockRollData) = "blockDiceRolled",
+        BlockResultChosen(BlockResultChosen) = "blockResultChosen",
+        ArmorRolled(ArmorRolled) = "armorRolled",
+        InjuryRolled(InjuryRolled) = "injuryRolled",
+        PlayerKnockedDown(PlayerKnockedDown) = "playerKnockedDown",
+        PlayerCasualtyInflicted(PlayerCasualtyInflicted) = "playerCasualtyInflicted",
+        PlayerKilled(PlayerKilled) = "playerKilled",
+        PlayerStoodUp(PlayerStoodUp) = "playerStoodUp",
+        PlayerThrowGesture(PlayerThrowGesture) = "playerThrowGesture",
+        SkillTriggered(SkillTriggered) = "skillTriggered",
+        ActivationRollPassed(ActivationRollPassed) = "activationRollPassed",
+        RerollUsed(RerollUsed) = "rerollUsed",
+        RefereeCall(RefereeCall) = "refereeCall",
+        DecisionRequested(Question) = "decisionRequested",
+        DecisionResolved(DecisionResolved) = "decisionResolved",
+        Touchdown(Touchdown) = "touchdown",
+        PointsAwarded(PointsAwarded) = "pointsAwarded",
+        BallPlaced(BallPlaced) = "ballPlaced",
+        BallKicked(BallKicked) = "ballKicked",
+        KickoffAirbornePositionChanged(KickoffAirbornePositionChanged) = "kickoffAirbornePositionChanged",
+        KickoffBallLanding(KickoffBallLanding) = "kickoffBallLanding",
+        KickoffSequenceCompleted(KickoffSequenceCompleted) = "kickoffSequenceCompleted",
+        KickoffResult(KickResolution) = "kickoffResult",
+        KickoffTableReady(KickoffTableReady) = "kickoffTableReady",
+        KickoffTableRolled(KickoffTableRolled) = "kickoffTableRolled",
+        KickoffEventStepStarted(KickoffEventStepStarted) = "kickoffEventStepStarted",
+        KickoffEventStepResolved(KickoffEventStepResolved) = "kickoffEventStepResolved",
+        KickoffTurnStarted(KickoffTurnStarted) = "kickoffTurnStarted",
+        KickoffTurnEnded(KickoffTurnEnded) = "kickoffTurnEnded",
+        DriveEffectGranted(DriveEffectGranted) = "driveEffectGranted",
+        DriveEffectExpired(DriveEffectExpired) = "driveEffectExpired",
+        KoRecoveryRolled(KoRecoveryRolled) = "koRecoveryRolled",
+        TouchbackAwarded(TouchbackAwarded) = "touchbackAwarded",
+        PlayerPushedIntoCrowd(PlayerPushedIntoCrowd) = "playerPushedIntoCrowd",
+        PlayerPushedIntoWall(PlayerPushedIntoWall) = "playerPushedIntoWall",
+        PlayerFellIntoPit(PlayerFellIntoPit) = "playerFellIntoPit",
+        PlayerClimbedOutOfPit(PlayerClimbedOutOfPit) = "playerClimbedOutOfPit",
+        BallHitWall(BallHitWall) = "ballHitWall",
+        BallFlight(BallFlight) = "ballFlight",
+        BallThrownIn(BallThrownIn) = "ballThrownIn",
+        DriveEnded(DriveEnded) = "driveEnded",
+        BallPickup(BallPickup) = "ballPickup",
+        WeatherChanged(String) = "weatherChanged",
+        WeatherReady(WeatherReady) = "weatherReady",
+        DiceRoll(Rolled) = "diceRoll",
+        GameStateRestored(Json) = "gameStateRestored",
+        PitchCue(PitchCue) = "ui:pitchCue",
+        PuntDeclared(PuntDeclared) = "puntDeclared",
+        PresentationAcknowledged(PresentationAcknowledged) = "ui:presentationAcknowledged",
+        PassDeclared(PassDeclared) = "passDeclared",
+        PassApproach(PassApproach) = "passApproach",
+        PassAttempted(PassAttempted) = "passAttempted",
+        PassCompleted(PassCompleted) = "passCompleted",
+        PassFumbled(PassFumbled) = "passFumbled",
+        InterceptionAttempted(InterceptionAttempted) = "interceptionAttempted",
+        PassIntercepted(PassIntercepted) = "passIntercepted",
+        ThrowTeammateLanded(ThrowTeammateLanded) = "throwTeammateLanded",
+        MvpAwarded(MvpAwarded) = "mvpAwarded",
+        AwardedTouchdownAssigned(AwardedTouchdownAssigned) = "awardedTouchdownAssigned",
+        InterceptionFailed(InterceptionFailed) = "interceptionFailed",
+        CatchSucceeded(CatchSucceeded) = "catchSucceeded",
+        BallScattered(BallScattered) = "ballScattered",
+        BombThrown(BombThrown) = "bombThrown",
+        BombExploded(BombExploded) = "bombExploded",
+        ActionModeChanged(ActionModeChanged) = "game:actionModeChanged",
+        PlayerMovedInAction(PlayerMovedInAction) = "game:playerMovedInAction",
+        CameraTrackBall(CameraTrackBall) = "camera:trackBall",
+        CameraReset(CameraReset) = "camera:reset",
+        CameraShowTeam(CameraShowTeam) = "camera:showTeam",
+        CameraChooseNextPlayer(CameraChooseNextPlayer) = "camera:chooseNextPlayer",
+        CameraStateChanged(CameraStateChanged) = "camera:stateChanged",
+        ActionSelected(ActionSelected) = "ui:actionSelected",
+        StartWeather(StartWeather) = "ui:startWeather",
+        StartCoinFlip(StartCoinFlip) = "ui:startCoinFlip",
+        CoinFlipComplete(CoinFlipComplete) = "ui:coinFlipComplete",
+        ShowSetupControls(ShowSetupControls) = "ui:showSetupControls",
+        SyncBoard(Option<SyncBoard>) = "ui:syncBoard",
+        NetworkCommandRejected(NetworkCommandRejected) = "network:commandRejected",
+        SetupComplete(bool) = "ui:setupcomplete",
+        SetupAction(SetupAction) = "ui:setupAction",
+        FormationsUpdated(FormationsUpdated) = "ui:formationsUpdated",
+        Notification(String) = "ui:notification",
+        GameLog(String) = "ui:gameLog",
+        LogEntry(LogEntry) = "ui:logEntry",
+        Announce(Announce) = "ui:announce",
+        RequestConfirmation(RequestConfirmation) = "ui:requestConfirmation",
+        ConfirmationResult(ConfirmationResult) = "ui:confirmationResult",
+        BlockResultSelected(BlockResultSelected) = "ui:blockResultSelected",
+        UiTurnover(UiTurnover) = "ui:turnover",
+        ShowPlayerInfo(PlayerId) = "ui:showPlayerInfo",
+        BlockDialog(BlockDialog) = "ui:blockDialog",
+        RollBlockDice(RollBlockDice) = "ui:rollBlockDice",
+        SelectPushDirection(SelectPushDirection) = "ui:selectPushDirection",
+        FollowUpPrompt(FollowUpPrompt) = "ui:followUpPrompt",
+        FollowUpResponse(FollowUpResponse) = "ui:followUpResponse",
+        RerollResponse(RerollResponse) = "ui:rerollResponse",
+        ReactionResponse(ReactionResponse) = "ui:reactionResponse",
+        InterceptionResponse(InterceptionResponse) = "ui:interceptionResponse",
+        ApothecaryResponse(ApothecaryResponse) = "ui:apothecaryResponse",
+        RoutePreview(Option<Json>) = "ui:routePreview",
+        TargetRollPreview(Option<Json>) = "ui:targetRollPreview",
+        ActionPlan(Option<Json>) = "ui:actionPlan",
+        PickFinish(PickFinish) = "ui:pickFinish",
+        PassAimed(Option<StepPrompt>) = "ui:passAimed",
+        UpdateActionSteps(UpdateActionSteps) = "ui:updateActionSteps",
+        ResumeBlitzMove(ResumeBlitzMove) = "ui:resumeBlitzMove",
+        WizardTargeting(WizardTargeting) = "ui:wizardTargeting",
+        ResumeBallAndChain(ResumeBallAndChain) = "ui:resumeBallAndChain",
+        Pad(PadBoardCommand) = "ui:pad",
+        KeepBlockDice(KeepBlockDice) = "ui:keepBlockDice",
+        TeamRerollBlock(TeamRerollBlock) = "ui:teamRerollBlock",
+        ProRerollBlockDie(ProRerollBlockDie) = "ui:proRerollBlockDie",
+        BrawlerRerollBlockDie(BrawlerRerollBlockDie) = "ui:brawlerRerollBlockDie",
+        VeteranRerollBlock(VeteranRerollBlock) = "ui:veteranRerollBlock",
+        StepSelected(StepSelected) = "ui:stepSelected",
+        CoinFlip(CoinFlip) = "headless:coinFlip",
+        GameStateChanged(GameStateChanged) = "game:stateChanged",
+    }
+}
