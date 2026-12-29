@@ -127,7 +127,7 @@ export class PadSpots {
     const choices: Spot[] =
       spot.kind === "square"
         ? this.ready(this.actingTeamId()).map((square) => onSquare(square))
-        : this.sideline().filter(({ area }) => area === spot.area);
+        : this.everyBench().filter(({ area }) => area === spot.area);
     const here = this.at(spot);
     const index = choices.findIndex((choice) => {
       const { x, y } = this.at(choice);
@@ -151,11 +151,19 @@ export class PadSpots {
   }
 
   private stopsFor(carriedId: string | null): Sideline[] {
-    if (carriedId === null) return this.sideline();
+    if (carriedId === null) return this.everyBench();
     const area = this.actingTeamId();
     const others = this.sideline().filter((stop) => !isPlayer(stop, carriedId));
     const dugout = area === null ? undefined : this.scene.dugouts.get(area);
     return area !== null && dugout ? [emptySeat(area, dugout), ...others] : others;
+  }
+
+  private everyBench(): Sideline[] {
+    const seated = this.sideline();
+    const empty = [...this.scene.dugouts].filter(([area]) =>
+      seated.every((stop) => stop.area !== area)
+    );
+    return [...seated, ...empty.map(([area, dugout]) => emptySeat(area, dugout))];
   }
 
   private sideline(): Sideline[] {

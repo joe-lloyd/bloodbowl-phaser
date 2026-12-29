@@ -62,6 +62,11 @@ class PadBoard {
     if (ready) this.go(ready);
   }
 
+  endSetup(): void {
+    this.putBack();
+    this.lastSquare = null;
+  }
+
   startSetup(teamId: string): void {
     this.putBack();
     if (this.spot && isMine(teamId)) this.go(this.spots.start());
@@ -243,6 +248,9 @@ export function followPad(scene: GameScene): void {
   });
   scene.subscribe(GameEventNames.TurnStarted, ({ teamId }) => {
     board.startTurn(teamId);
+  });
+  scene.subscribe(GameEventNames.SetupConfirmed, () => {
+    board.endSetup();
   });
   scene.subscribe(GameEventNames.UI_ShowSetupControls, ({ activeTeam }) => {
     board.startSetup(activeTeam.id);
