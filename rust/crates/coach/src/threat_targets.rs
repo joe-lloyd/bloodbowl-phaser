@@ -57,7 +57,7 @@ fn evasion(player: &Player) -> f64 {
     let marked = i32::from(!player.has(Skill::Stunty));
     let titchy = i32::from(player.has(Skill::Titchy));
     let dodge = d6(player.stats.get(Stat::Ag) + marked - titchy);
-    (1.0 + rerolled_with(dodge, player, Skill::Dodge)) * 0.5
+    f64::midpoint(1.0, rerolled_with(dodge, player, Skill::Dodge))
 }
 
 fn passing(player: &Player) -> f64 {

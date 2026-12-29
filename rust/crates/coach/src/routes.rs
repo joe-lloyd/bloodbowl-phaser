@@ -19,7 +19,7 @@ use crate::{
     desk::{Ground, Scratch},
     found_route::{Leg, Node, Walk},
     jumps::{Jumps, OVERS},
-    route_rules::{Dodging, MAX_STEPS, Pickup, SquareRules, clear_at, kept_feet, kept_feet_jumping},
+    route_rules::{Dodging, MAX_STEPS, Pickup, SquareRules, clear_at},
     zones::{Leaving, Zones},
 };
 
@@ -115,14 +115,13 @@ impl<'a> Search<'a> {
     }
 
     fn step_chance(&self, exit: Option<&Exit>, from: Key, to: Key) -> f64 {
-        let steady = self.rules.steady;
         let mut chance = self.rush;
         if self.ground.fenced.has(from) && barricade_between(&self.ground.format, from.square(), to.square()) {
-            chance *= kept_feet(d6(RECKLESS_CROSSING_TARGET), steady);
+            chance *= self.rules.kept_feet(d6(RECKLESS_CROSSING_TARGET));
         }
         if let Some(Exit { row, clears, free }) = exit {
             let clear = clear_at(clears, row + i32::from(self.zones.entering.at(to)));
-            chance *= free * kept_feet(clear, steady);
+            chance *= free * self.rules.kept_feet(clear);
         }
         if self.rules.ball == Some(to) {
             chance *= self.rules.landing.chance;
@@ -163,7 +162,7 @@ impl<'a> Search<'a> {
         let open = self.open;
         for over in OVERS.iter().filter(|over| jumps.is_jumpable(&self.ground.open, cell.plus(over.over))) {
             for to in over.beyond.map(|step| cell.plus(step)).into_iter().filter(|to| open.has(*to)) {
-                let kept = kept_feet_jumping(jumps.edge(self.zones, cell, to).clear, self.rules.steady);
+                let kept = self.rules.kept_feet_jumping(jumps.edge(self.zones, cell, to).clear);
                 let landing = if self.rules.ball == Some(to) { self.rules.landing.chance } else { 1.0 };
                 self.offer_later(Offer { to, chance: chance * rushes * free * kept * landing, node });
             }

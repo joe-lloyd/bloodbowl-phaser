@@ -179,15 +179,6 @@ impl Rows {
     }
 
     #[must_use]
-    pub fn without(&self, other: &Self) -> Self {
-        let mut left = *self;
-        for (line, taken) in left.0.iter_mut().zip(other.0) {
-            *line &= !taken;
-        }
-        left
-    }
-
-    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.0.iter().all(|line| *line == 0)
     }
