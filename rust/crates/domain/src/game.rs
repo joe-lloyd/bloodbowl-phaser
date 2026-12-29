@@ -10,7 +10,10 @@ use crate::{
     state::{
         inducements::{Inducements, MatchInducements, Pregame},
         kick::Kick,
+        blocks::BlockState,
+        flight::FlightState,
         moves::{BlockPair, ChainSquare, DriveEnd, NextHalf, ThrowIn},
+        notes::Notes,
         player::Player,
         questions::{Answer, Pending},
         setup::Setup,
@@ -69,6 +72,7 @@ macro_rules! calls {
     ($($name:ident($($argument:ident: $type:ty),*) $(-> $out:ty)?;)+) => {
         #[derive(Clone, Copy)]
         pub struct Calls {
+            pub observe: fn(&mut Match, &Event) -> Flow,
             $(pub $name: fn(&mut Match $(, $type)*) -> calls!(@out $($out)?)),+
         }
 
@@ -176,6 +180,9 @@ pub struct Match {
     pub stats: MatchStats,
     pub dice: Dice,
     pub marks: Marks,
+    pub blocks: BlockState,
+    pub flight: FlightState,
+    pub notes: Notes,
 
     pub pending: Option<Pending>,
     pub held_follow_up: Option<Pending>,
@@ -206,5 +213,18 @@ impl Match {
     #[must_use]
     pub fn ball_square(&self, ball: BallId) -> Option<Square> {
         self.balls.get(usize::from(ball)).and_then(|slot| slot.at)
+    }
+
+    pub fn emit(&mut self, event: Event) -> Flow {
+        (self.calls.observe)(self, &event)?;
+        if self.voice == Voice::Telling {
+            self.log.push(event);
+        }
+        Ok(())
+    }
+
+    pub fn emit_status(&mut self, player: PlayerId) -> Flow {
+        let seen = Box::new(self.player(player)?.clone());
+        self.emit(Event::PlayerStatusChanged(seen))
     }
 }

@@ -1,6 +1,9 @@
+pub mod blocks;
+pub mod flight;
 pub mod inducements;
 pub mod kick;
 pub mod moves;
+pub mod notes;
 pub mod player;
 pub mod questions;
 pub mod setup;
