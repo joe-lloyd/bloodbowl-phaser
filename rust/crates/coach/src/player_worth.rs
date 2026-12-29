@@ -142,6 +142,6 @@ pub fn hold_worth(hold: Hold) -> f64 {
 }
 
 #[must_use]
-pub fn later_uses(valuer: Valuer, patient: &Player, mut later: impl FnMut(&Player) -> Use) -> Vec<Use> {
-    squad(valuer.board, valuer.board.us).filter(|mate| mate.id != patient.id).map(|mate| later(mate)).collect()
+pub fn later_uses(valuer: Valuer, patient: &Player, later: impl FnMut(&Player) -> Use) -> Vec<Use> {
+    squad(valuer.board, valuer.board.us).filter(|mate| mate.id != patient.id).map(later).collect()
 }

@@ -246,25 +246,29 @@ pub fn trigger_turnover(m: &mut Match, reason: &str) -> Flow {
         return Ok(());
     };
     if m.is_working() && !starts_at_once(m) {
-        m.when_idle(move |m| show_turnover(m, banner));
+        m.when_idle(move |m| {
+            bite_before_turnover(m)?;
+            m.when_idle(move |m| tell_turnover(m, banner));
+            Ok(())
+        });
         return Ok(());
     }
     let rest_of_caller = m.work.rest_of_caller.take();
     m.work.rest_of_caller = Some(Box::new(move |m| {
         rest_of_caller.map_or(Ok(()), |rest_of_caller| rest_of_caller(m))?;
-        show_turnover(m, banner)
+        bite_before_turnover(m)?;
+        tell_turnover(m, banner)
     }));
     m.when_idle(Match::let_caller_finish);
     Ok(())
 }
 
-fn show_turnover(m: &mut Match, banner: UiTurnover) -> Flow {
+fn bite_before_turnover(m: &mut Match) -> Flow {
     if let Some(player) = m.active.as_ref().map(|active| active.player)
         && take_unsated_bloodlust(m, player)?
     {
         bite_first(m, player, Box::new(|_, _| Ok(())))?;
     }
-    m.when_idle(move |m| tell_turnover(m, banner));
     Ok(())
 }
 

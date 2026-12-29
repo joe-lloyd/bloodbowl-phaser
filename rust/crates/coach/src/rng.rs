@@ -12,7 +12,7 @@ impl CoachRng {
         Self { state: seed }
     }
 
-    const fn draw(&mut self) -> u32 {
+    const fn bits(&mut self) -> u32 {
         self.state = self.state.wrapping_add(STEP);
         let first = self.state;
         let mixed = (first ^ (first >> 15)).wrapping_mul(first | 1);
@@ -20,13 +20,13 @@ impl CoachRng {
         mixed ^ (mixed >> 14)
     }
 
-    pub fn next(&mut self) -> f64 {
-        f64::from(self.draw()) / RANGE
+    pub fn draw(&mut self) -> f64 {
+        f64::from(self.bits()) / RANGE
     }
 
     pub fn int(&mut self, limit: usize) -> usize {
         let limit = u64::try_from(limit).unwrap_or(0) & 0x000f_ffff;
-        usize::try_from((u64::from(self.draw()) * limit) >> 32).unwrap_or(0)
+        usize::try_from((u64::from(self.bits()) * limit) >> 32).unwrap_or(0)
     }
 
     pub fn pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T> {
@@ -41,7 +41,7 @@ mod tests {
     #[test]
     fn draws_what_the_typescript_generator_draws() {
         let mut rng = CoachRng::new(7000);
-        let drawn = [rng.next(), rng.next(), rng.next()].map(f64::to_bits);
+        let drawn = [rng.draw(), rng.draw(), rng.draw()].map(f64::to_bits);
         assert_eq!(drawn, [0x3fef_b01e_0320_0000, 0x3fe5_a30e_e5c0_0000, 0x3fe4_31db_1c80_0000]);
         assert_eq!((0..5).map(|_| rng.int(37)).collect::<alloc::vec::Vec<_>>(), [13, 20, 36, 4, 13]);
     }

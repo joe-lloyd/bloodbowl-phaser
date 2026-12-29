@@ -160,8 +160,9 @@ impl<'a> Search<'a> {
         let Source { cell, chance, node } = source;
         let rushes = self.rushes();
         let free = 1.0 - self.rules.grip(self.zones, cell, Leaving::Jump);
+        let open = self.open;
         for over in OVERS.iter().filter(|over| jumps.is_jumpable(&self.ground.open, cell.plus(over.over))) {
-            for to in over.beyond.map(|step| cell.plus(step)).into_iter().filter(|to| self.open.has(*to)) {
+            for to in over.beyond.map(|step| cell.plus(step)).into_iter().filter(|to| open.has(*to)) {
                 let kept = kept_feet_jumping(jumps.edge(self.zones, cell, to).clear, self.rules.steady);
                 let landing = if self.rules.ball == Some(to) { self.rules.landing.chance } else { 1.0 };
                 self.offer_later(Offer { to, chance: chance * rushes * free * kept * landing, node });
@@ -329,7 +330,7 @@ pub fn routes_for(board: &Board, player: &FieldPlayer, terms: Terms) -> Routes {
     let MovesLeft { normal, rushes } = moves_left(board, player, terms.extra_used);
     let plan = Plan { start: key(player.at), steps: MAX_STEPS.min(normal + rushes), normal };
     let rules = SquareRules::of(board, player, terms.pickup);
-    let walking = rules.jumps.is_some().then(|| SquareRules { jumps: None, ..rules.clone() });
+    let walking = rules.jumps.is_some().then(|| rules.without_jumps());
     let mut routes = search_routes(board, rules, plan);
     let Some(walking) = walking.filter(|_| may_reroll_walk(board, player)) else {
         return routes;

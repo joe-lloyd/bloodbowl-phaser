@@ -163,7 +163,7 @@ fn slot_of(place: usize) -> u8 {
     u8::try_from(place.wrapping_add(1)).unwrap_or(0)
 }
 
-impl<'a> Board<'a> {
+impl Board<'_> {
     #[must_use]
     pub fn everyone(&self) -> &[FieldPlayer] {
         &self.everyone
@@ -532,6 +532,6 @@ pub struct BoardMove<'b> {
 
 #[must_use]
 pub fn project_board<'a>(board: &Board<'a>, moves: &[BoardMove]) -> Board<'a> {
-    let moved: Vec<FieldPlayer> = moves.iter().map(|step| step.player.moved(step.at)).collect();
-    board.with_players(&moved)
+    let players: Vec<FieldPlayer> = moves.iter().map(|step| step.player.moved(step.at)).collect();
+    board.with_players(&players)
 }

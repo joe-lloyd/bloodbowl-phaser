@@ -10,18 +10,19 @@ import { RosterName } from "../../src/types/Team";
 import { SkillType, getSkill } from "../../src/types/Skills";
 
 const GRANTS: any[] = [
-  "Stab","Chainsaw","Breathe Fire","Monstrous Mouth","Projectile Vomit","Hypnotic Gaze","Ball & Chain","Multiple Block",
-  "Frenzy","Frenzy","Pile Driver","Pile Driver","Hit and Run","Dump-Off","Pro","Brawler","Grab","Sidestep","Stand Firm","Fend",
-  "Strip Ball","Eye Gouge","Juggernaut","Wrestle","Block","Tackle","Dodge","Mighty Blow","Claws","Iron Hard Skin","Thick Skull",
-  "Decay","Regeneration","Plague Ridden","Saboteur","Guard","Defensive","Dirty Player","Lone Fouler","Sneaky Git","Quick Foul",
-  "Put the Boot In","Safe Pair of Hands","Steady Footing","Horns","Dauntless","Foul Appearance","Taunt","Violent Innovator","Stunty",
-  "Take Root","Secret Weapon","Multiple Block","Arm Bar","Loner","Jump Up","Multiple Block",
+  "Stab","Chainsaw","Breathe Fire","Monstrous Mouth","Projectile Vomit","Hypnotic Gaze","Ball & Chain",
+  "Multiple Block","Multiple Block","Multiple Block","Frenzy","Frenzy","Frenzy","Frenzy","Pile Driver","Pile Driver","Pile Driver",
+  "Hit and Run","Hit and Run","Dump-Off","Dump-Off","Pro","Pro","Brawler","Brawler","Grab","Grab","Sidestep","Stand Firm","Fend","Fend",
+  "Strip Ball","Strip Ball","Eye Gouge","Juggernaut","Wrestle","Block","Tackle","Dodge","Mighty Blow","Claws","Iron Hard Skin",
+  "Thick Skull","Decay","Regeneration","Plague Ridden","Saboteur","Saboteur","Guard","Defensive","Dirty Player","Lone Fouler","Sneaky Git",
+  "Quick Foul","Put the Boot In","Safe Pair of Hands","Safe Pair of Hands","Steady Footing","Horns","Dauntless","Foul Appearance","Taunt",
+  "Violent Innovator","Take Root","Secret Weapon","Arm Bar","Loner","Jump Up","Trickster","Lethal Flight",
 ];
 const known = new Set<string>(Object.values(SkillType));
 const usable = GRANTS.map((n) => [...known].find((k) => k.toLowerCase() === String(n).toLowerCase())).filter(Boolean) as any[];
 function lcg(seed: number) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2 ** 32; }; }
 
-const DECL: Record<string, number> = { block: 8, blitz: 6, multipleBlock: 12, foul: 8, stab: 8, chainsaw: 8, breatheFire: 8, chomp: 8, vomit: 8, gaze: 6, ballAndChain: 8, special: 2, move: 1.2, pass: 0.4, handoff: 0.4 };
+const DECL: Record<string, number> = { block: 8, blitz: 6, multipleBlock: 12, foul: 8, stab: 8, chainsaw: 8, breatheFire: 8, chomp: 8, vomit: 8, gaze: 6, ballAndChain: 2, special: 2, move: 1, pass: 0.4, handoff: 0.4 };
 const STEP: Record<string, number> = { block: 14, "multiple-block": 14, foul: 14, stab: 14, "special-action": 14, "ball-and-chain": 14, move: 2, "stand-up": 2, jump: 0.2 };
 const far = (a: any, b: any) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -38,7 +39,10 @@ const blockCoach: any = {
       if (cmd.type === "move") {
         const end = cmd.path.at(-1); const p = service.getPlayerById(cmd.playerId);
         const beside = everyone.filter((o: any) => o.teamId !== p.teamId && o.gridPosition && far(o.gridPosition, end) === 1).length;
-        return 0.1 + beside * 2;
+        const ball = game.ctx.gameService.getState().balls[0]?.at;
+        const onBall = ball && ball.x === end.x && ball.y === end.y ? 6 : 0;
+        const edge = end.y === 0 || end.y === 10 ? 1 : 0;
+        return 0.1 + beside * 2 + onBall + edge;
       }
       if (cmd.type === "cancel-action") return 0.02;
       if (cmd.type === "choose-push-direction") {
@@ -77,7 +81,7 @@ async function one(type: any, index: number, out: string) {
     for (const p of team.players) {
       const n = 3 + Math.floor(rnd() * 4);
       for (let i = 0; i < n; i++) { const s = usable[Math.floor(rnd() * usable.length)]; if (!p.skills.some((k: any) => k.type === s)) p.skills.push(getSkill(s)); }
-      if (rnd() < 0.15) p.veteran = true;
+      if (rnd() < 0.3) p.veteran = true;
       if (rnd() < 0.2) p.stats.AV = 6;
     }
   }

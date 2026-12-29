@@ -15,8 +15,8 @@ const LOG: [f64; 6] = [
 ];
 const LN2_HIGH: f64 = 0.693_147_180_369_123_8;
 const LN2_LOW: f64 = 1.908_214_929_270_587_7e-10;
-const ONE_OVER_LN2: f64 = 1.442_695_040_888_963_4;
-const LG2: f64 = 0.693_147_180_559_945_3;
+const ONE_OVER_LN2: f64 = core::f64::consts::LOG2_E;
+const LG2: f64 = core::f64::consts::LN_2;
 const LG2_HIGH: f64 = 0.693_147_182_464_599_6;
 const LG2_LOW: f64 = -1.904_654_299_957_768e-9;
 const CP: f64 = 0.961_796_693_925_975_6;
@@ -108,7 +108,7 @@ const fn interval(word: i64) -> Interval {
     let near_one = fraction | ONE;
     match fraction {
         ..=0x3_988e => Interval { twos, word: near_one, is_upper: false },
-        ..0xb_b67a => Interval { twos, word: near_one, is_upper: true },
+        0x3_988f..0xb_b67a => Interval { twos, word: near_one, is_upper: true },
         _ => Interval { twos: twos + 1, word: near_one - 0x0010_0000, is_upper: false },
     }
 }
@@ -199,7 +199,7 @@ fn square_root(value: f64) -> f64 {
         if more * more <= fraction { more } else { root }
     });
     let mantissa = u64::try_from((root + 1) >> 1).unwrap_or(0);
-    f64::from_bits(((exponent + 1021) / 2 << 52).wrapping_add(mantissa))
+    f64::from_bits((u64::midpoint(exponent, 1021) << 52).wrapping_add(mantissa))
 }
 
 #[must_use]

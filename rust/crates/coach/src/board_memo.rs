@@ -22,26 +22,26 @@ impl Clone for Drawer {
 
 impl Drawer {
     fn known<F: Family>(&self) -> Option<Rc<Shelf<F>>> {
-        let shelves = self.0.borrow();
-        let (_, shelf) = shelves.iter().find(|(family, _)| *family == TypeId::of::<F>())?;
-        Rc::clone(shelf).downcast().ok()
+        let drawers = self.0.borrow();
+        let (_, found) = drawers.iter().find(|(family, _)| *family == TypeId::of::<F>())?;
+        Rc::clone(found).downcast().ok()
     }
 
     fn shelf<F: Family>(&self) -> Rc<Shelf<F>> {
         self.known().unwrap_or_else(|| {
-            let shelf = Rc::new(Shelf::<F>(RefCell::default()));
-            self.0.borrow_mut().push((TypeId::of::<F>(), Rc::<Shelf<F>>::clone(&shelf)));
-            shelf
+            let fresh = Rc::new(Shelf::<F>(RefCell::default()));
+            self.0.borrow_mut().push((TypeId::of::<F>(), Rc::<Shelf<F>>::clone(&fresh)));
+            fresh
         })
     }
 
     pub fn get_or<F: Family>(&self, key: F::Key, make: impl FnOnce() -> F::Value) -> F::Value {
-        let shelf = self.shelf::<F>();
-        let known = shelf.0.borrow().get(&key).cloned();
+        let held = self.shelf::<F>();
+        let known = held.0.borrow().get(&key).cloned();
         known.unwrap_or_else(|| {
-            let made = make();
-            shelf.0.borrow_mut().insert(key, made.clone());
-            made
+            let value = make();
+            held.0.borrow_mut().insert(key, value.clone());
+            value
         })
     }
 }
