@@ -174,6 +174,36 @@ To inspect the board:
 - Drag with the right or middle mouse button to pan.
 - Press `0` or `1` to return to the overview.
 
+### Play with a controller
+
+Plug in or pair an Xbox, PlayStation or Switch controller and press a button.
+The first press only wakes it. Moving the mouse, touching the screen or
+pressing a key switches back. The names below are the Xbox ones, and the game
+shows the names of the controller you hold.
+
+| Control | On the pitch | In a menu |
+| --- | --- | --- |
+| Left stick or D-pad | Move the marker one square | Move the highlight |
+| A | Select a player or square. Press the same square again to go | Press the button |
+| B | Clear the plan, then the action, then the selection | Back |
+| LB and RB | Step through the player's actions, or your next player when nobody is selected | Next and previous button |
+| Y | Go to your sideline, theirs, then the pitch | Leave a decision open and look at the pitch. B returns to it |
+| Hold X | End the turn | |
+| LT and RT | Zoom out and in | |
+| Right stick | Move the camera | Scroll |
+| Right stick press | Show the whole pitch, or close in on the marker | |
+| Menu | Open the match options | Close them |
+| View | Highlight every button on the screen in turn | Leave that |
+
+The camera stays close to the marker. The D-pad walks through the actions once
+LB or RB has highlighted one, and the left stick always returns to the pitch.
+
+During setup, press A on a player to pick them up and A again to put them down.
+B puts them back where they were. Y carries them between the bench and your
+half.
+
+A browser plays no sound until you click, tap or press a key once.
+
 Reduced-motion preferences disable camera glides. Landscape gives the pitch
 and action panels more room.
 

@@ -22,10 +22,11 @@ export interface PadFrame {
   readonly signals: readonly PadSignal[];
   readonly look: Stick;
   readonly zoom: number;
+  readonly holding: boolean;
   readonly busy: boolean;
 }
 
-const HOLD_MS = 650;
+export const HOLD_MS = 650;
 const SETTLE_MS = 45;
 const FIRST_REPEAT_MS = 300;
 const REPEAT_MS = 110;
@@ -107,6 +108,7 @@ export class PadDecoder {
       signals,
       look,
       zoom: Math.abs(zoom) < LOOK_ZONE ? 0 : zoom,
+      holding: Number.isFinite(this.holdSince),
       busy: signals.length > 0 || look.x !== 0 || look.y !== 0 || Math.abs(zoom) >= LOOK_ZONE,
     };
   }

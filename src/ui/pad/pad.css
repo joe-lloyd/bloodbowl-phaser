@@ -4,3 +4,41 @@
   outline-offset: -3px;
   box-shadow: inset 0 0 0 5px #0c0d10, 0 0 0 3px #e3b448, 0 0 18px 2px rgb(227 180 72 / .55) !important;
 }
+.pad-glyph {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid #ffffff59;
+  border-radius: 11px;
+  background: #06141e;
+  color: #f1ebdd;
+  font: 700 13px/1 "Barlow Condensed", "Oswald", sans-serif;
+  letter-spacing: 0;
+}
+.pad-glyph[data-tone="green"] { color: #7cf2a4; border-color: #7cf2a4; }
+.pad-glyph[data-tone="red"] { color: #ff8a8a; border-color: #ff8a8a; }
+.pad-glyph[data-tone="blue"] { color: #7dc4ff; border-color: #7dc4ff; }
+.pad-glyph[data-tone="yellow"] { color: #ffe08a; border-color: #ffe08a; }
+.pad-glyph[data-tone="pink"] { color: #ffa6d5; border-color: #ffa6d5; }
+.pad-hints {
+  display: flex;
+  gap: 18px;
+  padding: 7px 14px;
+  border-radius: 6px 6px 0 0;
+  background: #071923f0;
+  color: #d9e6ee;
+  font: 600 15px/1 "Barlow Condensed", "Oswald", sans-serif;
+  white-space: nowrap;
+}
+.pad-hints > span { display: inline-flex; align-items: center; gap: 5px; }
+:root[data-input="pad"] .kick-aim { bottom: 48px; }
+.pad-hold-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #ffffff4d;
+  transition: none;
+}
+:root[data-pad-holding] .pad-hold-fill { width: 100%; transition-property: width; }

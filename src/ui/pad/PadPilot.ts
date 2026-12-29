@@ -8,6 +8,7 @@ import {
 } from "./controls";
 import { cardinal } from "./nearest";
 import { type PadButton, PadDecoder, type PadFrame, type PadSignal } from "./padInput";
+import { familyOf, type PadFamily, showPad } from "./padStore";
 import {
   commandPlace, HOLD_BUTTON, MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
 } from "./places";
@@ -30,6 +31,7 @@ export class PadPilot {
   private readonly decoders = new Map<number, PadDecoder>();
   private frame = 0;
   private lastTick = 0;
+  private family: PadFamily = "xbox";
   private awake = false;
 
   private place: Place | null = null;
@@ -63,6 +65,10 @@ export class PadPilot {
     this.lastTick = now;
     const frames = readings.map((reading) => this.read(reading, now));
     if (this.awake) for (const frame of frames) this.sweep(frame, elapsed);
+    document.documentElement.toggleAttribute(
+      "data-pad-holding",
+      this.awake && frames.some((frame) => frame.holding)
+    );
     this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -71,7 +77,7 @@ export class PadPilot {
     this.decoders.set(reading.slot, decoder);
     const frame = decoder.read(reading, now);
     if (!this.awake) {
-      if (frame.busy) this.wake(now);
+      if (frame.busy) this.wake(reading.id, now);
       return frame;
     }
     if (frame.busy || now - this.seenAt > LOOK_AGAIN_MS) this.settle(now);
@@ -79,11 +85,13 @@ export class PadPilot {
       this.handle(signal, now);
       this.settle(now);
     }
+    if (frame.busy) this.family = familyOf(reading.id);
     return frame;
   }
 
-  private wake(now: number): void {
+  private wake(id: string, now: number): void {
     this.awake = true;
+    this.family = familyOf(id);
     document.documentElement.dataset["input"] = "pad";
     for (const event of PUT_DOWN)
       addEventListener(event, this.onOtherInput, { capture: true });
@@ -99,9 +107,11 @@ export class PadPilot {
     this.place = null;
     this.focus(null);
     delete document.documentElement.dataset["input"];
+    delete document.documentElement.dataset["padHolding"];
     for (const event of PUT_DOWN)
       removeEventListener(event, this.onOtherInput, { capture: true });
     this.send({ kind: "sleep" });
+    this.publish();
   }
 
   private readonly onOtherInput = (event: Event): void => {
@@ -116,6 +126,17 @@ export class PadPilot {
 
   private send(command: PadBoardCommand): void {
     linkedBoard()?.emit(GameEventNames.UI_Pad, command);
+  }
+
+  private publish(): void {
+    const kind = this.place?.kind;
+    const outside = kind === "commands" ? "commands" : "menu";
+    showPad({
+      awake: this.awake,
+      family: this.family,
+      place: kind ? outside : "pitch",
+      commands: commandPlace() !== null,
+    });
   }
 
   private locate(): Place | null {
@@ -136,6 +157,7 @@ export class PadPilot {
     } else if (!focused || !place.controls.includes(focused) || this.isSpent(place, focused)) {
       this.refocus(place, now);
     }
+    this.publish();
   }
 
   private isSpent(place: Place, control: HTMLElement): boolean {

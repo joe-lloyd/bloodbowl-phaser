@@ -7,6 +7,7 @@ import {
   type HudTone,
 } from "../componentWarehouse/HudKit";
 import { useHotkey, type Hotkey } from "../../hotkeys";
+import { PadBumpers } from "../../pad/PadGlyph";
 import type { Player } from "../../../types/Player";
 import type { ActionType, MovementHalf } from "../../../types/events";
 import {
@@ -198,6 +199,7 @@ export function MenuHeader({
     <PanelHeader
       title={player.playerName || "Unknown"}
       aside={secondAction ? "Razzle-Dazzle: 2nd Action" : undefined}
+      controls={<PadBumpers />}
     />
   );
 }
