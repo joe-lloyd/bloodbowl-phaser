@@ -42,3 +42,27 @@
   transition: none;
 }
 :root[data-pad-holding] .pad-hold-fill { width: 100%; transition-property: width; }
+.pad-keyboard {
+  margin: auto auto 24px;
+  width: min(96vw, 720px);
+  padding: 16px;
+  border: 1px solid #385566;
+  border-top: 4px solid #e3b448;
+  border-radius: 7px;
+  background: linear-gradient(130deg, #173342, #0d202d);
+  color: #f1ebdd;
+}
+.pad-keyboard::backdrop { background: #020b1499; }
+.pad-keyboard-name { font: 700 15px/1.2 "Barlow Condensed", sans-serif; color: #afc5d3; }
+.pad-keyboard-text {
+  display: block;
+  min-height: 1.4em;
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+  font: 600 24px/1.4 "Barlow", sans-serif;
+  white-space: pre-wrap;
+}
+.pad-keyboard-text::after { content: "▏"; color: #e3b448; }
+.pad-keys { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.pad-keys[data-digits] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pad-keyboard-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

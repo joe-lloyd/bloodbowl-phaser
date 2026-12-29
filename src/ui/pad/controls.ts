@@ -1,16 +1,17 @@
 import { pressHotkeyIn } from "../hotkeys";
 import { nearestBox } from "./nearest";
 import type { PadHeading } from "../../types/gameEvents/pad";
+import { announce, setValue, turnHue, typedField } from "./fields";
+import { openKeyboard } from "./openKeyboard";
 
 const CONTROLS = [
   "button",
-  "a[href]",
+  "a[href]:not([target=_blank])",
   "select",
   "summary",
-  "input[type=checkbox]",
-  "input[type=radio]",
-  "input[type=range]",
-  "input[type=number]",
+  "textarea",
+  "input:not([type=file], [type=hidden])",
+  "[tabindex='0'][aria-describedby]",
 ].join(",");
 
 const FOCUS_ATTRIBUTE = "data-pad-focus";
@@ -81,11 +82,6 @@ export function showFocus(control: HTMLElement | null): void {
   control.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function announce(control: HTMLElement): void {
-  control.dispatchEvent(new Event("input", { bubbles: true }));
-  control.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
 function turnOption(select: HTMLSelectElement, by: 1 | -1): void {
   const count = select.options.length;
   if (count === 0) return;
@@ -93,24 +89,38 @@ function turnOption(select: HTMLSelectElement, by: 1 | -1): void {
   announce(select);
 }
 
-export function adjust(control: HTMLElement, by: 1 | -1): boolean {
-  if (control instanceof HTMLSelectElement) {
-    turnOption(control, by);
+function slideRow(grip: HTMLElement, by: 1 | -1): void {
+  const key = by === 1 ? "ArrowDown" : "ArrowUp";
+  grip.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+}
+
+function turnInput(input: HTMLInputElement, by: 1 | -1): boolean {
+  if (input.readOnly) return false;
+  if (input.type === "color") {
+    setValue(input, turnHue(input.value, by));
     return true;
   }
-  const slides =
-    control instanceof HTMLInputElement &&
-    (control.type === "range" || control.type === "number");
-  if (!slides) return false;
-  if (by === 1) control.stepUp();
-  else control.stepDown();
-  announce(control);
+  if (input.type !== "range" && input.type !== "number") return false;
+  if (by === 1) input.stepUp();
+  else input.stepDown();
+  announce(input);
+  return true;
+}
+
+export function adjust(control: HTMLElement, by: 1 | -1): boolean {
+  if (control instanceof HTMLInputElement) return turnInput(control, by);
+  if (control instanceof HTMLSelectElement) turnOption(control, by);
+  else if (control.matches("[data-slide-grip]")) slideRow(control, by);
+  else return false;
   return true;
 }
 
 export function activate(control: HTMLElement): void {
   if (!isEnabled(control)) return;
-  if (control instanceof HTMLSelectElement) turnOption(control, 1);
+  const field = typedField(control);
+  if (field) {
+    if (!field.readOnly) openKeyboard(field);
+  } else if (control instanceof HTMLSelectElement) turnOption(control, 1);
   else control.click();
 }
 
