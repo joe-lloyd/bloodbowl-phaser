@@ -36,7 +36,7 @@ export class Film {
   async fast(n) { for (let i = 0; i < n; i++) await this.tick(); }
   async roll() {
     mkdirSync(OUT, { recursive: true });
-    this.ffmpeg = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(60 / EVERY), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${OUT}/${this.name}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
+    this.ffmpeg = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(60 / EVERY), "-c:v", "mjpeg", "-i", "-", "-vf", "scale=1920:810:flags=lanczos", "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${OUT}/${this.name}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
     this.audioFrom = await this.page.evaluate(() => __clock.audioNow());
     this.rolling = true;
     this.n = 0;
@@ -51,7 +51,8 @@ export class Film {
     }, [this.pad.b, this.pad.a, this.match]);
     if (!this.rolling) return;
     if (this.n++ % EVERY !== 0) return;
-    const { data } = await this.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 95, optimizeForSpeed: true });
+    const { data } = await this.cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 95, optimizeForSpeed: true, clip: { x: 0, y: 0, width: 1600, height: 675, scale: 1 } });
+    if (this.frames === 0) writeFileSync(`${OUT}/${this.name}-first.jpg`, Buffer.from(data, "base64"));
     if (!this.ffmpeg.stdin.write(Buffer.from(data, "base64"))) await new Promise((r) => this.ffmpeg.stdin.once("drain", r));
     this.frames++;
     this.states.push({ b: this.pad.b.map((v) => +v.toFixed(2)), a: this.pad.a.map((v) => +v.toFixed(2)), c: this.cap });
