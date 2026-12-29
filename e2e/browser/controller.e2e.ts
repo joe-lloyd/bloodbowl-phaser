@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { cameraState } from "../support/camera";
+import { kickTheBall } from "../support/kickoff";
 import { Pad } from "../support/pad";
 import { PITCH_SCENE } from "../support/pitchScene";
 import { GameApp } from "../support/pages/game";
@@ -118,10 +119,7 @@ test.describe("with animations on", () => {
 test("Play with a controller: read the kick-off table, then roll", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);
-  await app.sandbox.open({ scenario: "kickoff-table-standard", seed: 2, outcome: "charge" });
-  await app.pitch.waitForCameraToSettle();
-  await app.pitch.clickPlayer("team1:0");
-  await app.pitch.clickSquare({ x: 14, y: 5 });
+  await kickTheBall(app, "charge");
   const roll = page.getByRole("button", { name: "ROLL KICK-OFF" });
   await expect(roll).toBeVisible({ timeout: 30_000 });
   await pad.wake();

@@ -78,7 +78,7 @@ export class Pad {
     await this.setDown([]);
   }
 
-  async setDown(buttons: readonly PadButton[]): Promise<void> {
+  private async setDown(buttons: readonly PadButton[]): Promise<void> {
     await this.page.evaluate(
       async (down) => {
         const { __pad: pad }: PadWindow = globalThis;
