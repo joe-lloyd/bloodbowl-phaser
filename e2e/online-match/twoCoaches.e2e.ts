@@ -455,7 +455,7 @@ async function playMatch(
 
 const signedIn = (coach: Coach) =>
   coach.page
-    .getByRole("button", { name: /sign out/i })
+    .getByRole("button", { name: "Coach menu" })
     .waitFor({ timeout: 60_000 });
 
 test("an online match between two machines stays in sync", async () => {
@@ -551,6 +551,7 @@ test("an online match between two machines stays in sync", async () => {
   await host.page.waitForURL(/\/online\/play\//, { timeout: 30_000 });
   await guest.page.waitForURL(/\/online\/play\//, { timeout: 30_000 });
 
+  for (const coach of [host, guest]) await coach.app.bridge.waitForReady(60_000);
   for (const coach of [host, guest])
     mainLog(
       `SEED ${coach.side} sees ${JSON.stringify(await brainCall(coach.page, "probeSeed", code))}`
