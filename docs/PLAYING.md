@@ -198,6 +198,12 @@ shows the names of the controller you hold.
 The camera stays close to the marker. The D-pad walks through the actions once
 LB or RB has highlighted one, and the left stick always returns to the pitch.
 
+To type a name, a code or a search, press A on the field. A keyboard opens on
+the screen. X deletes a letter, holding X clears the field, Y is a space, and
+Menu is done. A on a list shows its choices. Left and right change a number, a
+colour, a slider or a list, and move a player up or down the roster from the
+grip beside their name.
+
 During setup, press A on a player to pick them up and A again to put them down.
 B puts them back where they were. Y carries them between the bench and your
 half.
