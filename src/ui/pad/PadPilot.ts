@@ -13,7 +13,9 @@ import { familyOf, type PadFamily, showPad } from "./padStore";
 import {
   commandPlace, HOLD_BUTTON, MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
 } from "./places";
-import { firstInView, firstOnPage, isInView } from "./view";
+import {
+  activeInView, firstInView, firstOnPage, isInView, nearestInView, showsMain,
+} from "./view";
 import "./pad.css";
 
 const LOOK_AGAIN_MS = 100;
@@ -41,6 +43,8 @@ export class PadPilot {
   private place: Place | null = null;
   private focused: HTMLElement | null = null;
   private wasInView = false;
+  private stayedAt: { url: string; x: number; y: number } | null = null;
+  private pageIsLoading = false;
   private seenAt = 0;
   private openTo = 0;
 
@@ -160,12 +164,34 @@ export class PadPilot {
     if (!place) {
       this.choosing = false;
       this.focus(null);
-    } else if (
-      !focused || !place.controls.includes(focused) || this.isSpent(place, focused) || this.hasSlipped(now)
-    ) {
+    } else if (!focused || !place.controls.includes(focused) || this.isMisplaced(place, focused, now)) {
       this.refocus(place, now);
-    }
+    } else if (place.kind === "screen" && !this.pageIsLoading) this.remember(focused);
     this.publish();
+  }
+
+  private isMisplaced(place: Place, focused: HTMLElement, now: number): boolean {
+    return (
+      this.isSpent(place, focused) ||
+      this.hasSlipped(now) ||
+      (this.pageIsLoading && showsMain(place.controls))
+    );
+  }
+
+  private remember(focused: HTMLElement): void {
+    const { left, top, width, height } = focused.getBoundingClientRect();
+    this.stayedAt = { url: location.href, x: left + width / 2, y: top + height / 2 };
+  }
+
+  private landing({ kind, controls }: Place): HTMLElement | null {
+    if (kind !== "screen") return firstChoice(controls);
+    if (this.pageIsLoading && showsMain(controls)) return firstInView(controls);
+    const { stayedAt } = this;
+    const near =
+      stayedAt?.url === location.href
+        ? (activeInView(controls) ?? nearestInView(stayedAt, controls))
+        : null;
+    return near ?? firstOnPage(controls);
   }
 
   private isSpent(place: Place, control: HTMLElement): boolean {
@@ -194,14 +220,17 @@ export class PadPilot {
       this.focus(null);
       return;
     }
-    this.focus(
-      place.kind === "screen" ? firstOnPage(place.controls) : firstChoice(place.controls)
-    );
-    if (this.focused) this.openTo = now + SURPRISE_MS;
+    const landing = this.landing(place);
+    this.focus(landing);
+    if (!landing) return;
+    this.openTo = now + SURPRISE_MS;
+    this.pageIsLoading =
+      place.kind === "screen" && document.querySelector("[data-pad-main]") !== null && !showsMain(place.controls);
   }
 
   private focus(control: HTMLElement | null): void {
     this.focused = control;
+    this.pageIsLoading = false;
     showFocus(control);
     this.wasInView = control !== null && isInView(control);
   }

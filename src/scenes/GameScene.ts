@@ -487,6 +487,7 @@ export class GameScene extends Phaser.Scene {
 
   public enablePlacement(activeTeam: Team, frame: Frame): void {
     this.isSetupActive = true;
+    this.letBenchMove(activeTeam.id);
 
     const dugout = this.dugouts.get(activeTeam.id);
     const sprites = dugout ? dugout.getSprites() : new Map();
@@ -494,6 +495,10 @@ export class GameScene extends Phaser.Scene {
 
     this.repositionTeam = activeTeam;
     applyPitchRepositioning(this);
+  }
+
+  private letBenchMove(teamId: string | null): void {
+    for (const [id, dugout] of this.dugouts) dugout.setSettingUp(id === teamId);
   }
 
   public syncPlayerStatuses(): void {
@@ -510,6 +515,7 @@ export class GameScene extends Phaser.Scene {
   public disableSetupInteraction(): void {
     this.isSetupActive = false;
     this.repositionTeam = null;
+    this.letBenchMove(null);
 
     if (this.placementController) this.placementController.disablePlacement();
     applyPitchRepositioning(this);
@@ -546,6 +552,7 @@ export class GameScene extends Phaser.Scene {
   public startPlayPhase(): void {
     this.isSetupActive = false;
     this.repositionTeam = null;
+    this.letBenchMove(null);
     applyPitchRepositioning(this);
     this.placementController?.restoreFigureHitAreas();
     this.pitch.clearHighlights();
