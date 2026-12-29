@@ -5,6 +5,7 @@ use domain::{
     game::Match,
     ids::{PlayerId, TeamId},
     rules::block_replacements::block_replacement_label,
+    setup::deployment::setup_label,
     square::Square,
     state::{
         player::Player,
@@ -55,6 +56,8 @@ pub enum Said {
 pub enum Label {
     Plain(&'static str),
     Text(String),
+    Kick(Square),
+    Formation(&'static str),
     Player(PlayerId, Said),
     Razzle(PlayerId, Said),
 }
@@ -90,13 +93,13 @@ pub fn square_text(at: Square) -> String {
 
 #[must_use]
 pub fn describe_player(player: &Player) -> String {
-    let place = player.at.map(|at| format!(" at {}", square_text(at))).unwrap_or_default();
+    let place = player.at.map_or_default(|at| format!(" at {}", square_text(at)));
     format!("{} #{}{place}", player.card.position, player.card.number)
 }
 
 #[must_use]
 pub fn describe(m: &Match, player: PlayerId) -> String {
-    m.find(player).map(describe_player).unwrap_or_default()
+    m.find(player).map_or_default(describe_player)
 }
 
 fn thrown(m: &Match, said: &Said) -> String {
@@ -107,7 +110,7 @@ fn thrown(m: &Match, said: &Said) -> String {
         TeamMateMode::Kick => "kicks",
         TeamMateMode::Throw => "throws",
     };
-    let swoop = swoop.map(|facing| format!(", swooping {facing}")).unwrap_or_default();
+    let swoop = swoop.map_or_default(|facing| format!(", swooping {facing}"));
     format!("{verb} {} at {}{swoop}", describe(m, *mate), square_text(*aim))
 }
 
@@ -138,6 +141,8 @@ impl Label {
         match self {
             Self::Plain(text) => (*text).to_owned(),
             Self::Text(text) => text.clone(),
+            Self::Kick(at) => format!("Kick to {}", square_text(*at)),
+            Self::Formation(name) => setup_label(name),
             Self::Player(player, said) => format!("{} {}", describe(m, *player), said.text(m)),
             Self::Razzle(player, said) => {
                 format!("{} {} with Razzle-Dazzle", describe(m, *player), said.text(m))

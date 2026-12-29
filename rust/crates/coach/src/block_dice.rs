@@ -120,7 +120,7 @@ pub fn each_outcome(dice: usize, faces: &BlockFaces, mut visit: impl FnMut(&[Blo
 }
 
 struct Tally {
-    die: [Face; 6],
+    sides: [Face; 6],
     chooser: Chooser,
     weight: f64,
     odds: PickedOdds,
@@ -128,7 +128,7 @@ struct Tally {
 
 impl Tally {
     fn roll(&mut self, dice: usize, kept: Option<Face>) {
-        for face in self.die {
+        for face in self.sides {
             let kept = match kept {
                 Some(kept) if !is_better(face.rank, kept.rank, self.chooser) => kept,
                 Some(_) | None => face,
@@ -146,8 +146,8 @@ impl Tally {
 pub fn picked_face_odds(faces: &BlockFaces, dice: usize, chooser: Chooser) -> PickedOdds {
     let count = dice.clamp(1, 3);
     if !faces.does_reroll_skull {
-        let die = DIE_FACES.map(|face| *faces.of(face));
-        let mut tally = Tally { die, chooser, weight: weight_of(count), odds: PickedOdds::default() };
+        let sides = DIE_FACES.map(|face| *faces.of(face));
+        let mut tally = Tally { sides, chooser, weight: weight_of(count), odds: PickedOdds::default() };
         tally.roll(count, None);
         return tally.odds;
     }

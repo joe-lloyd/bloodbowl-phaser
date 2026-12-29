@@ -138,6 +138,11 @@ impl SquareRules {
     }
 
     #[must_use]
+    pub fn without_jumps(&self) -> Self {
+        Self { jumps: None, ..self.clone() }
+    }
+
+    #[must_use]
     pub fn row_from(zones: &Zones, from: Key, dodging: Dodging) -> i32 {
         first_row(dodging) + if zones.tails.has(from) { MARK_ROWS } else { 0 }
     }

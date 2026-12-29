@@ -94,7 +94,7 @@ pub fn expected_block_with(roll: &BlockRoll, odds: impl Fn(&BlockDice) -> BlockO
     let BlockRoll { pools, faces, reroll } = *roll;
     let mut expected = BlockOdds::default();
     for &Pool { chance, dice, chooser } in pools.iter() {
-        let result = odds(&BlockDice { dice, chooser, faces, reroll });
+        let result = odds(&BlockDice { dice, chooser, reroll, faces });
         expected.strip += chance * result.strip;
         expected.knockdown += chance * result.knockdown;
         expected.attacker_down += chance * result.attacker_down;

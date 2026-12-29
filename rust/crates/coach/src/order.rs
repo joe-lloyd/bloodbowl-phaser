@@ -13,11 +13,18 @@ fn rank(letter: char) -> (u8, u32) {
     (class, u32::from(letter))
 }
 
+fn folded(letter: char) -> (u8, u32) {
+    rank(letter.to_ascii_lowercase())
+}
+
+const fn is_upper(letter: char) -> bool {
+    letter.is_ascii_uppercase()
+}
+
 #[must_use]
 pub fn locale_compare(a: &str, b: &str) -> Ordering {
-    let ranks = |text: &str| text.chars().map(|letter| rank(letter.to_ascii_lowercase()));
-    let lower_first = |text: &str| text.chars().map(|letter| letter.is_ascii_uppercase());
-    ranks(a).cmp(ranks(b)).then_with(|| lower_first(a).cmp(lower_first(b)))
+    let ranks = a.chars().map(folded).cmp(b.chars().map(folded));
+    ranks.then_with(|| a.chars().map(is_upper).cmp(b.chars().map(is_upper)))
 }
 
 #[must_use]

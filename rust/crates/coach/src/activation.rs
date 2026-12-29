@@ -163,11 +163,11 @@ impl Intent {
 
 #[must_use]
 pub fn plain_activation(plan: &Activation) -> Activation {
-    let mut plain = plan.clone();
-    if let Some(route) = plain.intent.route_mut() {
+    let mut kept = plan.clone();
+    if let Some(route) = kept.intent.route_mut() {
         *route = route.plain();
     }
-    plain
+    kept
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

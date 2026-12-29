@@ -85,7 +85,7 @@ impl<T: Copy + Default> Cells<T> {
     }
 
     pub fn take(&mut self, key: Key) -> T {
-        self.0.get_mut(key.place()).map(core::mem::take).unwrap_or_default()
+        self.0.get_mut(key.place()).map_or_default(core::mem::take)
     }
 }
 

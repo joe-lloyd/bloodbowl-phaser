@@ -81,8 +81,8 @@ impl FrenzyPrice<'_, '_> {
             return 0.0;
         };
         let follow = hit.defender.at;
-        let moves = [BoardMove { player: hit.attacker, at: follow }, BoardMove { player: hit.defender, at }];
-        let moved = project_board(self.board, &moves);
+        let hits = [BoardMove { player: hit.attacker, at: follow }, BoardMove { player: hit.defender, at }];
+        let moved = project_board(self.board, &hits);
         let (attacker, defender) = (hit.attacker.moved(follow), hit.defender.moved(at));
         let matchup = Matchup { is_blitz: is_blitz(self.board), ..Matchup::of(&attacker, &defender) };
         let odds = projected_block(&moved, &matchup, BlockStage::Declared);

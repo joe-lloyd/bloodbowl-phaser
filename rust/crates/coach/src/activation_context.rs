@@ -44,9 +44,9 @@ struct Book<'a> {
 fn known_or<T: Clone>(known: &Known<T>, player: PlayerId, make: impl FnOnce() -> T) -> T {
     let found = known.borrow().iter().find(|(held, _)| *held == player).map(|(_, value)| value.clone());
     found.unwrap_or_else(|| {
-        let made = make();
-        known.borrow_mut().push((player, made.clone()));
-        made
+        let value = make();
+        known.borrow_mut().push((player, value.clone()));
+        value
     })
 }
 
@@ -173,7 +173,7 @@ fn urgency_of(board: &Board) -> f64 {
     let all: i32 = board.ours().iter().map(|player| i32::from(player.stats.ma)).sum();
     let count = u32::try_from(board.ours().len()).unwrap_or(1).max(1);
     let speed = f64::from(all) / f64::from(count);
-    ((pace / 4.0).max(1.0).min(3.0) * 6.0) / speed.max(3.0)
+    ((pace / 4.0).clamp(1.0, 3.0) * 6.0) / speed.max(3.0)
 }
 
 #[must_use]

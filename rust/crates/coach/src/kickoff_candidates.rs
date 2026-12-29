@@ -80,11 +80,8 @@ fn one_square_steps(m: &Match, player: &Player) -> Vec<Candidate> {
     from.around().filter(is_open).map(step).collect()
 }
 
-const fn is_replacement(candidate: &Candidate) -> bool {
-    match &candidate.command {
-        Command::DeclareAction(declared) => declared.block_replacement.is_some(),
-        _ => false,
-    }
+fn is_replacement(candidate: &Candidate) -> bool {
+    matches!(&candidate.command, Command::DeclareAction(declared) if declared.block_replacement.is_some())
 }
 
 fn end_of(turn: &KickoffTurn) -> Candidate {
