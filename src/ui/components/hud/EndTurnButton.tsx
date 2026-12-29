@@ -2,6 +2,7 @@ import { GamePhase } from "@/types/GameState";
 import React, { useEffect, useRef, useState } from "react";
 import { cx, hudButtonClass, KeyBadge } from "../componentWarehouse/HudKit";
 import { useHotkey } from "../../hotkeys";
+import { PadHold } from "../../pad/PadGlyph";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { useHeldOnline } from "../../hooks/useHeldOnline";
 
@@ -60,10 +61,11 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
         data-pad-hold=""
         onClick={onClick}
         disabled={disabled || held}
-        className={cx(hudButtonClass("ghost", "lg", true), "end-turn !px-3")}
+        className={cx(hudButtonClass("ghost", "lg", true), "end-turn relative overflow-hidden !px-3")}
       >
         {label}
         <KeyBadge hotkey="shift+e" />
+        <PadHold />
       </button>
     );
   }
@@ -134,6 +136,7 @@ export const EndTurnButton: React.FC<EndTurnButtonProps> = ({
         <span className="relative font-hud-label text-hud-2xs font-bold tracking-[0.12em] opacity-80">
           Hold
         </span>
+        <PadHold />
       </button>
     </div>
   );

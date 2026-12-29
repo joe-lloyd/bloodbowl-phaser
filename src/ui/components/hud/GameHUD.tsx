@@ -17,6 +17,7 @@ import { MatchStrip, WeatherNote } from "./MatchStrip";
 import { ScoreBoard } from "./ScoreBoard";
 import { EndTurnButton } from "./EndTurnButton";
 import { KeyList } from "./KeyList";
+import { PadHints } from "../../pad/PadHints";
 import { Announcer } from "./Announcer";
 import { GamePhase } from "../../../types/GameState";
 import { GameEventNames } from "../../../types/events";
@@ -576,6 +577,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           </div>
 
           {takeovers}
+          <PadHints />
         </>
       }
     />

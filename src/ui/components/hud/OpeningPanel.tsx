@@ -20,7 +20,7 @@ export function OpeningPanel({
   const phone = useMediaQuery(PHONE_QUERY);
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-4 phone:pointer-events-auto phone:inset-0 phone:items-center phone:bg-black/40 phone:px-2 ${zClass}`}
+      className={`pointer-events-none absolute inset-x-0 bottom-4 pad:bottom-12 flex justify-center px-4 phone:pointer-events-auto phone:inset-0 phone:items-center phone:bg-black/40 phone:px-2 ${zClass}`}
       data-testid={testId}
       data-hotkey-scope=""
       data-hud-frame={phone ? undefined : "bottom"}
