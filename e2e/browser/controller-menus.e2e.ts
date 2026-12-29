@@ -10,7 +10,14 @@ test("Use the menus with a controller: pick a pitch, go back, close a dialog and
   await pad.wake();
   await expect(page.locator("[data-pad-main] [data-pad-focus]")).toHaveCount(1);
 
-  await pad.bumpTo("pitch-sevens");
+  await pad.press("right");
+  await expect(page.getByTestId("pitch-gutter-bowl")).toHaveAttribute("data-pad-focus", "");
+  await pad.press("down");
+  await expect(page.getByTestId("pitch-beach-bowl")).toHaveAttribute("data-pad-focus", "");
+  await pad.press("up");
+  await pad.press("left");
+  await expect(page.getByTestId("pitch-sevens")).toHaveAttribute("data-pad-focus", "");
+
   await pad.press("a");
   await expect(page).toHaveURL(/\/select-team/);
   await expect

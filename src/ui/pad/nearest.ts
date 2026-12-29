@@ -8,6 +8,7 @@ interface Box {
 }
 
 const SIDESTEP_COST = 3;
+const OFF_CENTRE_COST = 0.1;
 
 export function cardinal({ x, y }: PadHeading): PadHeading {
   return { x: y === 0 ? x : 0, y };
@@ -24,13 +25,25 @@ function sidestep(from: Box, to: Box, heading: PadHeading): number {
   return Math.max(0, to.top - from.bottom, from.top - to.bottom);
 }
 
+function gapTo(from: Box, to: Box, heading: PadHeading): number {
+  if (heading.x === 0) return Math.max(0, heading.y > 0 ? to.top - from.bottom : from.top - to.bottom);
+  return Math.max(0, heading.x > 0 ? to.left - from.right : from.left - to.right);
+}
+
 function costOf(from: Box, to: Box, heading: PadHeading): number {
   const start = centre(from);
   const end = centre(to);
   const ahead = (end.x - start.x) * heading.x + (end.y - start.y) * heading.y;
   const reach = heading.x === 0 ? from.bottom - start.y : from.right - start.x;
   if (ahead <= reach) return Infinity;
-  return ahead + SIDESTEP_COST * sidestep(from, to, heading);
+  const offCentre = Math.abs(heading.x === 0 ? end.x - start.x : end.y - start.y);
+  return gapTo(from, to, heading) + SIDESTEP_COST * sidestep(from, to, heading) + OFF_CENTRE_COST * offCentre;
+}
+
+function isBeside(from: Box, to: Box, heading: PadHeading): boolean {
+  const start = centre(from);
+  if (heading.x === 0) return heading.y > 0 ? to.top < start.y : to.bottom > start.y;
+  return heading.x > 0 ? to.left < start.x : to.right > start.x;
 }
 
 function costInside(from: Box, to: Box, heading: PadHeading): number {
@@ -55,10 +68,15 @@ export function nearestBox(
   boxes: readonly Box[],
   heading: PadHeading
 ): number | null {
-  const outside = cheapest(boxes.map((box) => costOf(from, box, heading)));
+  const costs = boxes.map((box) => costOf(from, box, heading));
+  const outside = cheapest(
+    costs.map((cost, index) => {
+      const box = boxes[index];
+      return box && isBeside(from, box, heading) ? Infinity : cost;
+    })
+  );
   const next = outside === null ? undefined : boxes[outside];
   if (next && sidestep(from, next, heading) === 0) return outside;
-  return (
-    cheapest(boxes.map((box) => costInside(from, box, heading))) ?? outside
-  );
+  const inside = cheapest(boxes.map((box) => costInside(from, box, heading)));
+  return inside ?? outside ?? cheapest(costs);
 }
