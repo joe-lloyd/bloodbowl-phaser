@@ -23,6 +23,11 @@ const WHOLE_PITCH_MS = 600;
 
 const mayAct = () => getActiveOnlineMatch()?.mayAct() !== false;
 
+function isMine(teamId: string): boolean {
+  const match = getActiveOnlineMatch();
+  return !match || match.myTeamId === teamId;
+}
+
 class PadBoard {
   private spot: Spot | null = null;
   private lastSquare: Spot | null = null;
@@ -51,13 +56,13 @@ class PadBoard {
   }
 
   startTurn(teamId: string): void {
-    const ready = this.spot && mayAct() ? this.spots.nearestReady(teamId) : null;
+    const ready = this.spot && isMine(teamId) ? this.spots.nearestReady(teamId) : null;
     this.putBack();
     if (ready) this.go(ready);
   }
 
-  startSetup(): void {
-    if (this.spot && mayAct()) this.go(this.spots.start());
+  startSetup(teamId: string): void {
+    if (this.spot && isMine(teamId)) this.go(this.spots.start());
   }
 
   followBoard(): void {
@@ -227,8 +232,8 @@ export function followPad(scene: GameScene): void {
   scene.subscribe(GameEventNames.TurnStarted, ({ teamId }) => {
     board.startTurn(teamId);
   });
-  scene.subscribe(GameEventNames.UI_ShowSetupControls, () => {
-    board.startSetup();
+  scene.subscribe(GameEventNames.UI_ShowSetupControls, ({ activeTeam }) => {
+    board.startSetup(activeTeam.id);
   });
   scene.subscribe(GameEventNames.UI_SetupComplete, () => {
     board.followBoard();
