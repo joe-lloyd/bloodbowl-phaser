@@ -49,6 +49,8 @@ export interface SearchBudget {
 
   cutAtHandOver?: boolean;
 
+  ahead?: "blend" | "next";
+
   deathbowl?: Pick<SearchBudget, "samples" | "options">;
 }
 
@@ -73,6 +75,7 @@ export const withoutDeadline = (budget: SearchBudget): SearchBudget => ({
   samples: budget.samples,
   options: budget.options,
   ...(budget.cutAtHandOver && { cutAtHandOver: true }),
+  ...(budget.ahead && { ahead: budget.ahead }),
   ...(budget.deathbowl && { deathbowl: budget.deathbowl }),
 });
 
@@ -155,10 +158,14 @@ type DriveOverValue = (
 interface Cut {
   handOver: HandOverValue;
   driveOver?: DriveOverValue;
+  ahead?: SearchBudget["ahead"];
 }
 
 export const hardCut = (on: boolean | undefined): Cut | undefined =>
   on ? { handOver: handOverScore, driveOver: driveOverScore } : undefined;
+
+const withAhead = (cut: Cut | undefined, ahead: SearchBudget["ahead"]) =>
+  cut && ahead ? { ...cut, ahead } : cut;
 
 async function openingAt(
   game: HeadlessGame,
@@ -238,20 +245,29 @@ async function finishPlayout(
   let handedOver = false;
   let wasOurs = args.ourRoot;
   const seats = game.ctx.gameService.getSeating().seats.length;
-  const commands = (PLAYOUT_COMMANDS * seats) / 2;
+  const ahead = args.ourRoot ? cut?.ahead : undefined;
+  const commands = ((PLAYOUT_COMMANDS * seats) / 2) * (ahead ? 3 : 1);
+  let near: number | undefined;
+  const settle = (far: number | undefined) => {
+    if (near === undefined || far === undefined) return far ?? near;
+    return ahead === "blend" ? (near + far) / 2 : far;
+  };
   for (let steps = 0; steps < commands; steps++) {
     const ours = ourTurn(game, us);
     handedOver ||= !ours;
-    if (pastDeadline(deadlineAt)) return undefined;
+    if (pastDeadline(deadlineAt)) return near;
     const over = playoutOver({ game, us, startScore, handedOver });
-    if (over) return stopValue(over, args);
+    if (over && !(ahead && over === "reply")) return settle(stopValue(over, args));
     const value =
       wasOurs && !ours && cut ? cut.handOver(readBoard(game, us)) : null;
-    if (value !== null) return value;
+    if (value !== null) {
+      if (!ahead || near !== undefined) return settle(value);
+      near = value;
+    }
     wasOurs = ours;
-    if (await playStep(game, step)) return undefined;
+    if (await playStep(game, step)) return near;
   }
-  return undefined;
+  return near;
 }
 
 async function chosenCommands(
@@ -757,7 +773,7 @@ export function createSearchCoach(options: SearchCoachOptions): Coach {
     playoutsHere(
       tuning,
       options.evaluation,
-      options.cut ?? hardCut(options.budget.cutAtHandOver)
+      options.cut ?? withAhead(hardCut(options.budget.cutAtHandOver), options.budget.ahead)
     );
   return {
     name: options.name ?? "search",
