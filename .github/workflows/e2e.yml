@@ -104,3 +104,37 @@ jobs:
             film-out
             e2e-results/film
           retention-days: 7
+
+  assemble:
+    needs: film
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ${{ env.WITHOUT_ART }}
+          sparse-checkout-cone-mode: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: film-*
+          path: takes
+      - run: node e2e/film/assemble.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final
+          path: |
+            film-final/*.mp4
+            film-final/*.png
+            film-final/*.jpg
+            film-final/*.json
+          retention-days: 7

@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="FONTS">
+<style>
+  html, body { margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: radial-gradient(ellipse at 50% 40%, #16364a, #07131c 75%); color: #f7f3e7; font-family: Barlow, sans-serif; }
+  h1 { position: absolute; top: 44px; left: 0; right: 0; text-align: center; font: 400 76px/1.1 Anton, sans-serif; margin: 0; }
+  #pad { position: absolute; left: 510px; top: 270px; width: 900px; }
+  .pad { width: 900px; display: block; }
+  .label { position: absolute; font-size: 31px; line-height: 1.25; font-weight: 500; color: #c9dbe3; width: 400px; }
+  .label b { display: block; font: 700 36px/1.15 "Barlow Condensed", sans-serif; color: #ffbf47; }
+  .label.r { text-align: right; }
+  svg.lines { position: absolute; inset: 0; }
+  svg.lines path { fill: none; stroke: #ffbf47; stroke-width: 2.5; opacity: .75; }
+  svg.lines circle { fill: #ffbf47; }
+</style>
+<h1>Every button at a glance</h1>
+<svg class="lines" width="1920" height="1080" id="lines"></svg>
+<div id="pad"></div>
+<script src="PADJS"></script>
+<script>
+  const style = document.createElement("style"); style.textContent = PAD.css; document.head.append(style);
+  document.getElementById("pad").innerHTML = PAD.svg;
+  const k = 900 / 460, X = (x) => 510 + x * k, Y = (y) => 270 + y * k;
+  const left = [["LT, RT", "Zoom out, zoom in", 110, 14], ["LB, RB", "Previous, next: actions, players or buttons", 88, 58], ["Left stick or D-pad", "Move the marker or the highlight", 96, 113], ["View", "Reach every button on the screen", 204, 106]];
+  const right = [["Y", "Sidelines. In a question: look at the pitch", 348, 80], ["B", "Back, or clear the plan", 379, 113], ["A", "Choose. Again to go", 350, 146], ["X", "Hold to end your turn. When typing: delete", 296, 122], ["Right stick", "Look around. Press for the whole pitch", 306, 176], ["Menu", "Match options. When typing: done", 262, 114]];
+  let lines = "";
+  const put = (list, side, tops) => list.forEach(([name, does, x, y], i) => {
+    const top = tops[i], el = document.createElement("div");
+    el.className = `label ${side === "l" ? "r" : ""}`;
+    el.style.cssText = side === "l" ? `left:44px;top:${top}px` : `left:1476px;top:${top}px`;
+    el.innerHTML = `<b>${name}</b>${does}`;
+    document.body.append(el);
+    const from = side === "l" ? 456 : 1464, mid = side === "l" ? 500 : 1420;
+    lines += `<path d="M${from} ${top + 21} H${mid} L${X(x)} ${Y(y)}"/><circle cx="${X(x)}" cy="${Y(y)}" r="5"/>`;
+  });
+  put(left, "l", [230, 370, 560, 760]);
+  put(right, "r", [190, 335, 465, 595, 740, 885]);
+  document.getElementById("lines").innerHTML = lines;
+</script>

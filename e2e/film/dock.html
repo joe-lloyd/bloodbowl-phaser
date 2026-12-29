@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="FONTS">
+<style>
+  html, body { margin: 0; }
+  body { width: 1920px; height: 270px; overflow: hidden; background: linear-gradient(#0d2230, #07131c); color: #f7f3e7; box-sizing: border-box; border-top: 3px solid #ffbf47; display: grid; grid-template-columns: 560px 1fr; align-items: center; font-family: Barlow, sans-serif; }
+  .pad { width: 420px; display: block; margin: 0 auto; }
+  #say { padding-right: 90px; }
+  h1 { font: 400 62px/1.12 Anton, sans-serif; margin: 0 0 14px; }
+  p { font-size: 34px; line-height: 1.35; margin: 0; color: #c9dbe3; font-weight: 500; }
+  .chip { display: inline-block; font: 700 .8em/1.2 "Barlow Condensed", sans-serif; background: var(--c); color: #07131c; border-radius: .32em; padding: .06em .42em; vertical-align: .06em; }
+  h1 .chip { vertical-align: .1em; }
+</style>
+<div id="pad"></div>
+<div id="say"><h1></h1><p></p></div>
+<script src="PADJS"></script>
+<script>
+  const style = document.createElement("style"); style.textContent = PAD.css; document.head.append(style);
+  document.getElementById("pad").innerHTML = PAD.svg;
+  let shown = "";
+  window.show = (state, title, text, alpha) => {
+    PAD.show(state);
+    const key = title + "|" + text;
+    if (key !== shown) { shown = key; document.querySelector("h1").innerHTML = PAD.rich(title); document.querySelector("p").innerHTML = PAD.rich(text); }
+    document.getElementById("say").style.opacity = alpha;
+  };
+</script>
