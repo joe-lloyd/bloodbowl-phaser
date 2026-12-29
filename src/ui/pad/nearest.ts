@@ -33,6 +33,12 @@ function costOf(from: Box, to: Box, heading: PadHeading): number {
   return ahead + SIDESTEP_COST * sidestep(from, to, heading);
 }
 
+function isBeside(from: Box, to: Box, heading: PadHeading): boolean {
+  const start = centre(from);
+  if (heading.x === 0) return heading.y > 0 ? to.top < start.y : to.bottom > start.y;
+  return heading.x > 0 ? to.left < start.x : to.right > start.x;
+}
+
 function costInside(from: Box, to: Box, heading: PadHeading): number {
   const inside =
     to.left >= from.left &&
@@ -55,10 +61,15 @@ export function nearestBox(
   boxes: readonly Box[],
   heading: PadHeading
 ): number | null {
-  const outside = cheapest(boxes.map((box) => costOf(from, box, heading)));
+  const costs = boxes.map((box) => costOf(from, box, heading));
+  const outside = cheapest(
+    costs.map((cost, index) => {
+      const box = boxes[index];
+      return box && isBeside(from, box, heading) ? Infinity : cost;
+    })
+  );
   const next = outside === null ? undefined : boxes[outside];
   if (next && sidestep(from, next, heading) === 0) return outside;
-  return (
-    cheapest(boxes.map((box) => costInside(from, box, heading))) ?? outside
-  );
+  const inside = cheapest(boxes.map((box) => costInside(from, box, heading)));
+  return inside ?? outside ?? cheapest(costs);
 }
