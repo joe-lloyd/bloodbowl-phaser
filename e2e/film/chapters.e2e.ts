@@ -139,7 +139,7 @@ chapter("setup", async (page) => {
 
 chapter("pitch", async (page) => {
   const film = await match(page, "pitch", BEFORE);
-  await film.tap("lt", 0.3);
+  await film.tap("r3", 0.6);
   await film.roll();
   film.say("On the pitch, the camera closes in", "Every square can be picked. The yellow marker shows where you are.");
   await film.wait(0.9);
