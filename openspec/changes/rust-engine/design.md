@@ -34,15 +34,19 @@ The TypeScript engine records matches: each command, the checksum before and aft
 
 Details that must match exactly:
 
-- The seed is a plain number that grows past 32 bits and is saved that way. Rust keeps it as `u64` and narrows it only inside the dice function.
+- The seed is a plain number that grows past 32 bits and is saved that way. Rust keeps it as `i64` and narrows it only inside the dice function.
 - The checksum hashes sorted JSON over UTF-16 text. Rust writes the same text.
 - Sorts are stable in both languages. Iteration follows insertion order in TypeScript, so Rust uses ordered collections and never a hash map.
 
-### An operation is data, not a promise
+### A question reruns the command
 
 The TypeScript engine pauses inside a promise when a coach must choose. There are 502 awaits in 107 files under `src/game` and `src/services`. A promise cannot be copied, so the coach rebuilds the game from a save and replays commands for each playout.
 
-In Rust, an unfinished operation is a value on a stack: `enum Step { Push(..), Reroll(..), Apothecary(..) }`. `execute(command)` runs until it is done or a decision is needed, and returns. It never waits. A copy of the game is `clone()`, at any moment, including in the middle of a decision. Animation timing moves out to the pitch, where it belongs.
+In Rust a command is plain code. It runs until it is done or asks a question nobody has answered, and then it stops. The engine keeps a copy of the match from before the command. When the answer comes, it runs the command again from that copy, with the answer at hand, and it gets to the same point because the dice are part of the match. A copy takes about 3 microseconds, so the second run costs nothing anyone could notice. Events sent before the question are not sent twice.
+
+This keeps the translation close to line by line, and it allows a copy of a match at any moment: the copy from before the command plus the answers so far. What waits for a later command, such as a chosen block die or push direction, is plain data in the match. Animation timing moves out to the pitch.
+
+The guide the port follows is `rust/PORTING.md`.
 
 ### WebGL2 directly, not `wgpu`
 

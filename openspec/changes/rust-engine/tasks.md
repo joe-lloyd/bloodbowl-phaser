@@ -7,7 +7,7 @@
 ## 1. Rules in Rust, replayed against today's engine
 
 - [ ] 1.1 `rust/` workspace from the template, crates and `architecture.json` as designed, `cargo xtask check` in CI.
-- [ ] 1.2 Recorder: matches as commands with a checksum and dice state after each one. A report of commands and rules no recording reaches.
+- [x] 1.2 Recorder: matches as commands with a checksum and dice state after each one. A report of commands and rules no recording reaches.
 - [ ] 1.3 Dice, state, checksum and data files. A recorded match loads and gives the same first checksum.
 - [ ] 1.4 Set-up, kick-off, turns, movement, dodges and pick-ups.
 - [ ] 1.5 Blocks, pushes, armour, injury and fouls.
