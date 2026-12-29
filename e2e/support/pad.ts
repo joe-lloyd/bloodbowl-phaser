@@ -57,8 +57,8 @@ export class Pad {
     await this.setDown([]);
   }
 
-  async bumpTo(testId: string): Promise<void> {
-    const target = this.page.getByTestId(testId);
+  async bumpTo(button: string | Locator): Promise<void> {
+    const target = typeof button === "string" ? this.page.getByTestId(button) : button;
     const focused = async () => (await target.getAttribute("data-pad-focus")) !== null;
     for (let press = 0; press < MOST_BUTTONS && !(await focused()); press++)
       await this.press("rb");

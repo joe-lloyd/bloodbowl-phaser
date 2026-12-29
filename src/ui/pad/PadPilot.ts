@@ -184,7 +184,9 @@ export class PadPilot {
 
   private handle(signal: PadSignal, now: number): void {
     if (signal.kind === "step") this.step(signal.by, signal.heading);
-    else if (signal.kind === "held") this.endTurn();
+    else if (signal.kind === "held") {
+      if (!this.tapKey("clear")) this.endTurn();
+    }
     else if (now >= this.openTo || !this.answers(signal.button))
       this.presses[signal.button]();
   }
@@ -196,14 +198,20 @@ export class PadPilot {
   private readonly presses: Record<PadButton, () => void> = {
     a: () => { this.choose(); },
     b: () => { this.back(); },
-    x: () => undefined,
-    y: () => { this.lookAround(); },
+    x: () => { this.tapKey("delete"); },
+    y: () => { if (!this.tapKey("space")) this.lookAround(); },
     lb: () => { this.turn(-1); },
     rb: () => { this.turn(1); },
     view: () => { this.roaming = !this.roaming; },
-    menu: () => { this.openMenu(); },
+    menu: () => { if (!this.tapKey("done")) this.openMenu(); },
     r3: () => { this.send({ kind: "whole-pitch" }); },
   };
+
+  private tapKey(name: "space" | "delete" | "clear" | "done"): boolean {
+    const key = this.place?.root.querySelector<HTMLElement>(`[data-pad-key=${name}]`);
+    key?.click();
+    return key !== null && key !== undefined;
+  }
 
   private choose(): void {
     const { place, focused } = this;
