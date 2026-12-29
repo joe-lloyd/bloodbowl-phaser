@@ -1,6 +1,6 @@
 import type { GameFork } from "../../headless/HeadlessGame";
 import type { HeadlessCommand } from "../../headless/protocol";
-import { hardCut, pastDeadline, scorePlayout } from "./search";
+import { type SearchBudget, hardCut, pastDeadline, scorePlayout, withAhead } from "./search";
 import { type Weights } from "./weights";
 import type { Activation } from "./activations";
 import { type Link, createTurnMemo } from "./playoutMemo";
@@ -26,6 +26,7 @@ export interface SearchRequest {
   deadlineAt?: number;
   weights?: Weights;
   cutAtHandOver?: boolean;
+  ahead?: SearchBudget["ahead"];
 }
 
 export interface SearchReply {
@@ -58,7 +59,7 @@ export async function answerSearch(data: SearchRequest): Promise<SearchReply> {
           memo,
           opened: opened.get(option),
           deadlineAt: data.deadlineAt,
-          cut: hardCut(data.cutAtHandOver),
+          cut: withAhead(hardCut(data.cutAtHandOver), data.ahead),
         })
       );
     } catch (error) {

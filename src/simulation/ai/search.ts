@@ -65,10 +65,11 @@ export const BUDGETS = {
     deathbowl: { samples: 10, options: 8 },
   },
   legend: {
-    samples: 24,
+    samples: 8,
     options: 10,
     deadlineMs: 4000,
     cutAtHandOver: true,
+    ahead: "blend",
     deathbowl: { samples: 24, options: 8 },
   },
 } as const satisfies Record<string, SearchBudget>;
@@ -167,7 +168,7 @@ interface Cut {
 export const hardCut = (on: boolean | undefined): Cut | undefined =>
   on ? { handOver: handOverScore, driveOver: driveOverScore } : undefined;
 
-const withAhead = (cut: Cut | undefined, ahead: SearchBudget["ahead"]) =>
+export const withAhead = (cut: Cut | undefined, ahead: SearchBudget["ahead"]) =>
   cut && ahead ? { ...cut, ahead } : cut;
 
 async function openingAt(
@@ -248,7 +249,7 @@ async function finishPlayout(
   let handedOver = false;
   let wasOurs = args.ourRoot;
   const seats = game.ctx.gameService.getSeating().seats.length;
-  const ahead = args.ourRoot ? cut?.ahead : undefined;
+  const ahead = args.ourRoot && seats === 2 ? cut?.ahead : undefined;
   const commands = ((PLAYOUT_COMMANDS * seats) / 2) * (ahead ? 3 : 1);
   let near: number | undefined;
   const settle = (far: number | undefined) => {

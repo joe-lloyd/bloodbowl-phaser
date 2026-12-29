@@ -84,11 +84,12 @@ function ask(
 interface PlayoutSettings {
   weights: Weights | undefined;
   cutAtHandOver: boolean;
+  ahead: SearchBudget["ahead"];
 }
 
 async function workerPlayouts(
   pool: WorkerPool,
-  { weights, cutAtHandOver }: PlayoutSettings,
+  { weights, cutAtHandOver, ahead }: PlayoutSettings,
   round: PlayoutRound
 ): Promise<number[][]> {
   const { root, us, indices, openings, seeds, deadlineAt } = round;
@@ -128,6 +129,7 @@ async function workerPlayouts(
         ...(deadlineAt !== undefined && { deadlineAt }),
         ...(weights && { weights }),
         ...(cutAtHandOver && { cutAtHandOver }),
+        ...(ahead && { ahead }),
       });
       for (const [k, { index }] of share.entries()) {
         scores[index] = got[k] ?? null;
@@ -157,6 +159,7 @@ export function createWorkerSearchCoach(
   const settings = {
     weights: options.weights,
     cutAtHandOver: options.budget.cutAtHandOver ?? false,
+    ahead: options.budget.ahead,
   };
   const playouts: Playouts = (round) => workerPlayouts(pool, settings, round);
   return {
