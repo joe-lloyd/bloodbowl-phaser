@@ -37,16 +37,6 @@ export function firstChoice(controls: readonly HTMLElement[]): HTMLElement | nul
   );
 }
 
-export function firstOnPage(controls: readonly HTMLElement[]): HTMLElement | null {
-  const open = controls.filter((control) => isEnabled(control));
-  return (
-    open.find((control) => control === document.activeElement) ??
-    open.find((control) => control.closest("[data-pad-main]")) ??
-    open[0] ??
-    null
-  );
-}
-
 export function neighbour(
   from: HTMLElement,
   controls: readonly HTMLElement[],

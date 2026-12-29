@@ -5,7 +5,7 @@ import { GameEventNames } from "../../types/events";
 import { appSound } from "../sound/SoundManager";
 import { linkedBoard } from "./boardLink";
 import {
-  activate, adjust, afterInOrder, firstChoice, firstOnPage, goBack, isEnabled, isShown, neighbour, showFocus,
+  activate, adjust, afterInOrder, firstChoice, goBack, isEnabled, isShown, neighbour, showFocus,
 } from "./controls";
 import { cardinal } from "./nearest";
 import { type PadButton, PadDecoder, type PadFrame, type PadSignal } from "./padInput";
@@ -13,6 +13,7 @@ import { familyOf, type PadFamily, showPad } from "./padStore";
 import {
   commandPlace, HOLD_BUTTON, MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
 } from "./places";
+import { firstInView, firstOnPage, isInView } from "./view";
 import "./pad.css";
 
 const LOOK_AGAIN_MS = 100;
@@ -20,6 +21,8 @@ const SURPRISE_MS = 250;
 const LOOK_PX_PER_MS = 1.1;
 const ZOOM_PER_MS = 0.0014;
 const PUT_DOWN = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+
+const USES_HIGHLIGHT = new Set<PadButton>(["a", "lb", "rb"]);
 
 const ownScreen = ({ root }: Place) => root.matches("[data-pad-region]");
 
@@ -37,6 +40,7 @@ export class PadPilot {
 
   private place: Place | null = null;
   private focused: HTMLElement | null = null;
+  private wasInView = false;
   private seenAt = 0;
   private openTo = 0;
 
@@ -156,7 +160,9 @@ export class PadPilot {
     if (!place) {
       this.choosing = false;
       this.focus(null);
-    } else if (!focused || !place.controls.includes(focused) || this.isSpent(place, focused)) {
+    } else if (
+      !focused || !place.controls.includes(focused) || this.isSpent(place, focused) || this.hasSlipped(now)
+    ) {
       this.refocus(place, now);
     }
     this.publish();
@@ -164,6 +170,21 @@ export class PadPilot {
 
   private isSpent(place: Place, control: HTMLElement): boolean {
     return place.kind === "commands" && !isEnabled(control);
+  }
+
+  private isLost(): boolean {
+    const { place, focused, wasInView } = this;
+    return place?.kind !== "commands" && wasInView && focused !== null && !isInView(focused);
+  }
+
+  private hasSlipped(now: number): boolean {
+    return now < this.openTo && this.isLost();
+  }
+
+  private findAgain(): boolean {
+    const near = this.isLost() ? firstInView(this.place?.controls ?? []) : null;
+    if (near) this.focus(near);
+    return near !== null;
   }
 
   private refocus(place: Place, now: number): void {
@@ -182,14 +203,21 @@ export class PadPilot {
   private focus(control: HTMLElement | null): void {
     this.focused = control;
     showFocus(control);
+    this.wasInView = control !== null && isInView(control);
   }
 
   private handle(signal: PadSignal, now: number): void {
     if (signal.kind === "press") appSound.unlock();
+    if (this.moves(signal) && this.findAgain()) return;
     if (signal.kind === "step") this.step(signal.by, signal.heading);
     else if (signal.kind === "held") this.endTurn();
     else if (now >= this.openTo || !this.answers(signal.button))
       this.presses[signal.button]();
+  }
+
+  private moves(signal: PadSignal): boolean {
+    if (signal.kind !== "press") return signal.kind === "step";
+    return USES_HIGHLIGHT.has(signal.button);
   }
 
   private answers(button: PadButton): boolean {
