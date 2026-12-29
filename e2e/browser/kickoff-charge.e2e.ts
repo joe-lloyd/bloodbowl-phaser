@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { kickTheBall } from "../support/kickoff";
 import { GameApp } from "../support/pages/game";
 
 test("Kick off: after a Charge! the lone charger acts, then the receiving team plays", async ({
@@ -6,14 +7,7 @@ test("Kick off: after a Charge! the lone charger acts, then the receiving team p
 }) => {
   test.setTimeout(120_000);
   const app = new GameApp(page);
-  await app.sandbox.open({
-    scenario: "kickoff-table-standard",
-    seed: 2,
-    outcome: "charge",
-  });
-  await app.pitch.waitForCameraToSettle();
-  await app.pitch.clickPlayer("team1:0");
-  await app.pitch.clickSquare({ x: 14, y: 5 });
+  await kickTheBall(app, "charge");
   await app.rollKickoff();
   const charge = page.getByRole("button", { name: /charge!/i });
   await expect(charge).toBeVisible({ timeout: 30_000 });
