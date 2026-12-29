@@ -4,6 +4,7 @@ use crate::{
     ids::{PlayerId, TeamId},
     square::Square,
     state::{
+        player::Player,
         questions::{BlockDie, ChoiceStage},
         words::AfterPush,
     },
@@ -68,13 +69,26 @@ record!(PlayerFellIntoPit { player: PlayerId = "playerId", from: Square = "from"
 
 record!(PlayerClimbedOutOfPit { player: PlayerId = "playerId", pit: Square = "pit", to: Square = "to" });
 
-record!(BlockAnalysis {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BlockAnalysis {
+    pub dice_count: i32,
+    pub is_uphill: bool,
+    pub attacker_st: i32,
+    pub defender_st: i32,
+    pub barricade_cover: bool,
+    pub attacker_assists: Vec<PlayerId>,
+    pub defender_assists: Vec<PlayerId>,
+}
+
+record!(ShownBlockAnalysis {
     dice_count: i32 = "diceCount", is_uphill: bool = "isUphill", attacker_st: i32 = "attackerST",
     defender_st: i32 = "defenderST", barricade_cover: bool = "barricadeCover",
-    attacker_assists: Vec<PlayerId> = "attackerAssists", defender_assists: Vec<PlayerId> = "defenderAssists",
+    attacker_assists: Vec<Player> = "attackerAssists", defender_assists: Vec<Player> = "defenderAssists",
 });
 
-record!(BlockDialog { attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId", analysis: BlockAnalysis = "analysis" });
+record!(BlockDialog {
+    attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId", analysis: ShownBlockAnalysis = "analysis",
+});
 
 record!(RollBlockDice {
     attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId", num_dice: i32 = "numDice",

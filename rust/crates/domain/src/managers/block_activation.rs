@@ -159,6 +159,18 @@ pub(crate) fn queue_multiple_block_continuation(m: &mut Match, attacker: PlayerI
     m.add(move |m| continue_multiple_block(m, attacker))
 }
 
+pub(crate) fn continue_multiple_block_after(m: &mut Match, attacker: PlayerId, first: Task) -> Task {
+    let state = m.blocks.multiple_block.as_mut();
+    let Some(state) = state.filter(|state| state.attacker == attacker && !state.continuation_queued) else {
+        return first;
+    };
+    state.continuation_queued = true;
+    Box::new(move |m| {
+        first(m)?;
+        m.add(move |m| continue_multiple_block(m, attacker))
+    })
+}
+
 fn next_defender(m: &Match, attacker: PlayerId) -> Option<PlayerId> {
     let is_placed = |player: PlayerId| is_active(m, player) && m.find(player).is_some_and(|player| player.at.is_some());
     let state = m.blocks.multiple_block.as_ref()?;

@@ -508,10 +508,7 @@ fn finish_move(m: &mut Match, run: &mut MoveRun, end: MoveEnd) -> Flow {
     m.turn.movement_used.set(player, run.used());
     run.show_walk(m)?;
     match end {
-        MoveEnd::FellThrough => {
-            drop_through_trapdoor(m, player, run.ball)?;
-            run_first(m)
-        }
+        MoveEnd::FellThrough => drop_through_trapdoor(m, player, run.ball),
         MoveEnd::Slipped => slip_over(m, run),
         MoveEnd::HeldFast | MoveEnd::SecuredBall => m.finish_activation(player),
         MoveEnd::FailedPickup => {

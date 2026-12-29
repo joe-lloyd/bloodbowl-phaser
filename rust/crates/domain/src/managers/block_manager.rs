@@ -1,11 +1,13 @@
 use alloc::{boxed::Box, vec::Vec};
 
 use crate::{
-    events::{BlockAnalysis, BlockDialog, BlockResultChosen, Event},
+    events::{BlockAnalysis, BlockDialog, BlockResultChosen, Event, ShownBlockAnalysis},
     game::{Flow, Match, Task},
     ids::PlayerId,
     managers::{
-        block_activation::{end_block_activation, queue_multiple_block_continuation},
+        block_activation::{
+            continue_multiple_block_after, end_block_activation, queue_multiple_block_continuation,
+        },
         block_manager_base::{
             drop_carrier_ball, is_blitz_block, is_multiple_blocker, is_on_ball, knock_down_target,
         },
@@ -24,6 +26,7 @@ use crate::{
     skills::{contexts::BlockResultContext, folds::fold_block_result},
     state::{
         moves::BlockPair,
+        player::Player,
         words::{BlockFace, Status},
     },
     validators::block_validator::block_dice_for_strength,
@@ -40,6 +43,24 @@ pub fn preview_block(m: &mut Match, attacker: PlayerId, defender: PlayerId) -> F
     let team = m.player(attacker)?.team;
     let mut analysis = analyze_now(m, attacker, defender)?;
     apply_owed_assist(m, team, &mut analysis);
+    show_block_dialog(m, BlockPair { attacker, defender }, analysis)
+}
+
+fn shown_players(m: &Match, assists: Vec<PlayerId>) -> Vec<Player> {
+    assists.into_iter().filter_map(|assister| m.find(assister).cloned()).collect()
+}
+
+fn show_block_dialog(m: &mut Match, pair: BlockPair, analysis: BlockAnalysis) -> Flow {
+    let BlockPair { attacker, defender } = pair;
+    let analysis = ShownBlockAnalysis {
+        dice_count: analysis.dice_count,
+        is_uphill: analysis.is_uphill,
+        attacker_st: analysis.attacker_st,
+        defender_st: analysis.defender_st,
+        barricade_cover: analysis.barricade_cover,
+        attacker_assists: shown_players(m, analysis.attacker_assists),
+        defender_assists: shown_players(m, analysis.defender_assists),
+    };
     m.emit(Event::BlockDialog(BlockDialog { attacker, defender, analysis }))
 }
 
@@ -118,7 +139,7 @@ pub fn start_ball_and_chain_block(m: &mut Match, attacker: PlayerId, defender: P
         attacker_assists: Vec::new(),
         defender_assists: Vec::new(),
     };
-    m.emit(Event::BlockDialog(BlockDialog { attacker, defender, analysis }))?;
+    show_block_dialog(m, BlockPair { attacker, defender }, analysis)?;
     roll_block_dice(m, RollBlockDiceArgs { attacker, defender, num_dice: dice_count, is_attacker_choice: true })
 }
 
@@ -127,7 +148,8 @@ fn explode_saboteur(m: &mut Match, pair: BlockPair) -> Flow {
     fall_prone(m, attacker)?;
     m.emit_status(defender)?;
     let attacker_had_ball = is_on_ball(m, attacker);
-    queue_attacker_fall(m, attacker)?;
+    let operations = attacker_fall(m, attacker)?;
+    queue_in_order(m, operations)?;
     if attacker_had_ball {
         m.trigger_turnover("Ball carrier hit by Saboteur")?;
     }
@@ -139,17 +161,27 @@ fn handle_skull(m: &mut Match, attacker: PlayerId) -> Flow {
         return m.finish_block_activation(attacker);
     }
     fall_prone(m, attacker)?;
-    queue_attacker_fall(m, attacker)?;
+    let operations = attacker_fall(m, attacker)?;
+    queue_falls(m, attacker, operations)?;
     m.trigger_turnover("Attacker Down (Skull)")
 }
 
-fn queue_attacker_fall(m: &mut Match, attacker: PlayerId) -> Flow {
+fn attacker_fall(m: &mut Match, attacker: PlayerId) -> Flow<Vec<Task>> {
     let had_ball = is_on_ball(m, attacker);
     let mut operations: Vec<Task> = Vec::from([armour_task(attacker)]);
     if had_ball {
         operations.extend(drop_carrier_ball(m, attacker)?);
     }
-    queue_in_order(m, operations)
+    Ok(operations)
+}
+
+fn queue_falls(m: &mut Match, attacker: PlayerId, operations: Vec<Task>) -> Flow {
+    if m.player(attacker)?.is(Status::Active) {
+        return queue_in_order(m, operations);
+    }
+    let mut operations = operations.into_iter();
+    let first = operations.next().map(|first| continue_multiple_block_after(m, attacker, first));
+    queue_in_order(m, first.into_iter().chain(operations).collect())
 }
 
 fn armour_task(player: PlayerId) -> Task {
@@ -206,7 +238,7 @@ fn queue_both_down(m: &mut Match, ctx: &BlockResultContext) -> Flow {
     }
     let mut operations = both_down_rolls(m, ctx)?;
     operations.append(&mut drops);
-    if operations.is_empty() { Ok(()) } else { queue_in_order(m, operations) }
+    if operations.is_empty() { Ok(()) } else { queue_falls(m, ctx.attacker, operations) }
 }
 
 fn end_both_down(m: &mut Match, ctx: &BlockResultContext, lost_ball: Option<&str>) -> Flow {

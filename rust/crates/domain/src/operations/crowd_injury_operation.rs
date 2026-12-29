@@ -78,16 +78,23 @@ pub(crate) fn add_crowd_injury(m: &mut Match, op: CrowdInjury) -> Flow {
     })
 }
 
+const fn already_begun(_: &mut Match) -> Flow {
+    Ok(())
+}
+
 pub(crate) fn fall_while_walking(m: &mut Match, op: CrowdInjury, turnover: Option<&str>) -> Flow {
-    let begins = starts_at_once(m);
-    let ball = if begins { Some(open(m, &op)?) } else { None };
+    let begun = if starts_at_once(m) { Some(open(m, &op)?) } else { None };
+    if begun.is_some() {
+        m.add_next(already_begun)?;
+    }
     if let Some(reason) = turnover {
         m.trigger_turnover(reason)?;
     }
-    let Some(ball) = ball else {
+    let Some(ball) = begun else {
         return m.add_next(move |m| crowd_injury(m, op));
     };
     let roll = roll_injury(m, op.player)?;
+    m.work.queue.pop_front();
     m.add_next(move |m| go_on(m, op, (ball, roll)))
 }
 
