@@ -29,7 +29,13 @@ export class Film {
   }
   async open() {
     this.cdp = await this.page.context().newCDPSession(this.page);
-    await this.page.addStyleTag({ content: "* { cursor: none !important; } .never, .absolute.right-4.top-4 > div:first-child, [data-testid='sandbox-scenario-info'] { display: none !important; }" });
+    await this.page.addStyleTag({ content: "* { cursor: none !important; } .never { display: none !important; }" });
+    await this.page.evaluate(() => {
+      const panel = document.querySelector("[aria-label='Sandbox topic']")?.closest("section, aside, .hud-panel, [class*='hud-']")?.closest(".pointer-events-auto") ?? document.querySelector("[aria-label='Sandbox topic']")?.closest("div.pointer-events-auto, div.w-full");
+      let box = document.querySelector("[aria-label='Sandbox topic']");
+      while (box?.parentElement && !/match options/i.test(box.parentElement.textContent)) box = box.parentElement;
+      (box ?? panel)?.classList.add("never");
+    });
     await this.page.evaluate((match) => { __filmer.plain = !match; __filmer.kick = 0; dispatchEvent(new Event("gamepadconnected")); __clock.start(); }, this.match);
     await this.fast(30);
   }

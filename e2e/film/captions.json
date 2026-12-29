@@ -8,6 +8,7 @@
   "A picks a player up": ["[A] picks a player up", "[Y] carries them to your half."],
   "The left stick chooses the square": ["The left stick chooses the square", "[A] puts the player down. [B] takes them back to the bench."],
   "Or load a whole formation": ["Or load a whole formation", "[RB] steps to the formations. [A] opens them and picks one."],
+  "Then confirm": ["Then confirm", "[RB] steps on to Confirm setup."],
   "RB and LB jump to your next player": ["[RB] and [LB] jump to your next player", "Handy when they are far apart."],
   "RT zooms in, LT zooms out": ["[RT] zooms in, [LT] zooms out", "Squeeze gently to zoom slowly."],
   "The right stick looks around": ["The right stick looks around", "In a menu it scrolls the page."],

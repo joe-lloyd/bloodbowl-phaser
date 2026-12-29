@@ -12,9 +12,9 @@ window.PAD = (() => {
     </defs>
     ${btn("lt", `<path class="idle" d="M88 34 Q92 6 122 6 Q142 6 142 24 L142 40 L88 44 Z"/><rect id="lt-fill" clip-path="url(#lt-clip)" x="80" y="4" width="70" height="44" fill="${C.amber}" opacity="0"/><text x="118" y="30">LT</text>`)}
     ${btn("rt", `<path class="idle" d="M372 34 Q368 6 338 6 Q318 6 318 24 L318 40 L372 44 Z"/><rect id="rt-fill" clip-path="url(#rt-clip)" x="310" y="4" width="70" height="44" fill="${C.amber}" opacity="0"/><text x="342" y="30">RT</text>`)}
-    ${btn("lb", `<path class="idle key" d="M74 62 Q82 46 116 43 L168 43 Q176 43 176 52 L176 66 L74 74 Z"/><text x="126" y="60">LB</text>`)}
-    ${btn("rb", `<path class="idle key" d="M386 62 Q378 46 344 43 L292 43 Q284 43 284 52 L284 66 L386 74 Z"/><text x="334" y="60">RB</text>`)}
-    <path d="M118 60 C90 60 70 72 58 102 C40 148 20 206 33 236 C44 260 74 250 96 224 C110 206 124 199 150 199 L310 199 C336 199 350 206 364 224 C386 250 416 260 427 236 C440 206 420 148 402 102 C390 72 370 60 342 60 Z" fill="url(#shell)" stroke="#46697b" stroke-width="2"/>
+    ${btn("lb", `<path class="idle key" d="M74 62 Q82 46 116 43 L168 43 Q176 43 176 52 L176 66 L74 74 Z"/><text x="126" y="58">LB</text>`)}
+    ${btn("rb", `<path class="idle key" d="M386 62 Q378 46 344 43 L292 43 Q284 43 284 52 L284 66 L386 74 Z"/><text x="334" y="58">RB</text>`)}
+    <path d="M118 66 C90 66 70 76 58 104 C40 148 20 206 33 236 C44 260 74 250 96 224 C110 206 124 199 150 199 L310 199 C336 199 350 206 364 224 C386 250 416 260 427 236 C440 206 420 148 402 104 C390 76 370 66 342 66 Z" fill="url(#shell)" stroke="#46697b" stroke-width="2"/>
     <circle cx="124" cy="113" r="31" fill="#0a1a25" stroke="#46697b" stroke-width="2"/>
     <g id="p-ls" class="btn"><circle class="idle key stick" cx="124" cy="113" r="22"/><circle cx="124" cy="113" r="13" fill="none" stroke="#7ea0b2" stroke-width="2" opacity=".6"/></g>
     <circle cx="284" cy="162" r="31" fill="#0a1a25" stroke="#46697b" stroke-width="2"/>

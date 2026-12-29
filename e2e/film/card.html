@@ -9,7 +9,7 @@
   .label { position: absolute; font-size: 31px; line-height: 1.25; font-weight: 500; color: #c9dbe3; width: 400px; }
   .label b { display: block; font: 700 36px/1.15 "Barlow Condensed", sans-serif; color: #ffbf47; }
   .label.r { text-align: right; }
-  svg.lines { position: absolute; inset: 0; }
+  svg.lines { position: absolute; inset: 0; z-index: 2; }
   svg.lines path { fill: none; stroke: #ffbf47; stroke-width: 2.5; opacity: .75; }
   svg.lines circle { fill: #ffbf47; }
 </style>
@@ -21,8 +21,8 @@
   const style = document.createElement("style"); style.textContent = PAD.css; document.head.append(style);
   document.getElementById("pad").innerHTML = PAD.svg;
   const k = 900 / 460, X = (x) => 510 + x * k, Y = (y) => 270 + y * k;
-  const left = [["LT, RT", "Zoom out, zoom in", 110, 14], ["LB, RB", "Previous, next: actions, players or buttons", 88, 58], ["Left stick or D-pad", "Move the marker or the highlight", 96, 113], ["View", "Reach every button on the screen", 204, 106]];
-  const right = [["Y", "Sidelines. In a question: look at the pitch", 348, 80], ["B", "Back, or clear the plan", 379, 113], ["A", "Choose. Again to go", 350, 146], ["X", "Hold to end your turn. When typing: delete", 296, 122], ["Right stick", "Look around. Press for the whole pitch", 306, 176], ["Menu", "Match options. When typing: done", 262, 114]];
+  const left = [["LT, RT", "Zoom out, zoom in", 96, 20], ["LB, RB", "Previous, next: actions, players or buttons", 84, 62], ["Left stick or D-pad", "Move the marker or the highlight", 101, 113], ["View", "Reach every button on the screen", 204, 116]];
+  const right = [["Y", "Sidelines. In a question: look at the pitch", 351, 82], ["B", "Back, or clear the plan", 381, 113], ["A", "Choose. Again to go", 352, 144], ["X", "Hold to end your turn. When typing: delete", 307, 129], ["Right stick", "Look around. Press for the whole pitch", 307, 168], ["Menu", "Match options. When typing: done", 256, 117]];
   let lines = "";
   const put = (list, side, tops) => list.forEach(([name, does, x, y], i) => {
     const top = tops[i], el = document.createElement("div");

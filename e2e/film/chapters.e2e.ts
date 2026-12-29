@@ -66,11 +66,11 @@ chapter("menus", async (page) => {
   await film.bump(/^Home:/);
   await film.tap("a", 1.2);
   for (let i = 0; i < 3; i++) await film.flick([0, 1], 0.22);
-  await film.tap("a", 1);
+  await film.tap("a", 1.2);
   await film.bump(/^Away:/);
-  await film.tap("a", 1);
-  await film.flick([0, 1], 0.22);
-  await film.tap("a", 1);
+  await film.tap("a", 1.1);
+  for (let i = 0; i < 2; i++) await film.flick([0, 1], 0.22);
+  await film.tap("a", 1.2);
   await film.bump(/Start Game/);
   await film.wait(1.2);
   await film.cut();
@@ -118,7 +118,7 @@ chapter("setup", async (page) => {
   await film.roll();
   film.say("Setting up your team", "The marker starts on your bench.");
   await film.wait(0.8);
-  await film.tap("rb", 1.8);
+  await film.tap("a", 1.8);
   film.say("A picks a player up", "Y carries them to your half.");
   await film.tap("a", 0.8);
   await film.tap("y", 1.2);
@@ -129,8 +129,9 @@ chapter("setup", async (page) => {
   await film.bump("formation-menu");
   await film.tap("a", 1.4);
   await film.flick([1, 0], 0.5);
-  await film.tap("a", 1.6);
-  await film.bump(/CONFIRM SETUP/);
+  await film.tap("a", 2);
+  film.say("Then confirm", "Press RB to reach the button.");
+  await film.bump(/CONFIRM SETUP/, "rb", 14, 0.16);
   await film.wait(1);
   await film.cut();
 });
