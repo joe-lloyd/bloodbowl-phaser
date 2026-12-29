@@ -211,7 +211,7 @@ test("a full Sevens match, built and played through the UI", async ({
         })}`
       );
     }
-    if (stuck >= 10) {
+    if (stuck >= (next.phase === "KICKOFF" ? 60 : 10)) {
       fallbacks++;
       log(`${String(i)} FALLBACK end turn`);
       if (fallbacks > 40) break;

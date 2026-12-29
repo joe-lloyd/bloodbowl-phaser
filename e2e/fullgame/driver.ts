@@ -103,7 +103,7 @@ export async function riskyMoveConfirm(
   rec: Recorder
 ): Promise<boolean> {
   const b = page.getByRole("button", {
-    name: /^(Dodge!|Rush!|Rush & Dodge!|Pick up!)$/,
+    name: /^(Dodge!|Rush!|Rush & Dodge!|Pick up!|Climb Safely)/,
   });
   if (!(await visible(b))) return false;
   rec.log(`  confirmed ${await b.first().innerText()}`);

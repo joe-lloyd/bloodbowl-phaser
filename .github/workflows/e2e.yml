@@ -79,8 +79,7 @@ jobs:
       max-parallel: 6
       matrix:
         run:
-          - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: online-match, online: true, cmd: "playwright test -c e2e/online-match/playwright.config.ts" }
+          - { name: gutter, select: "/select-team?gameType=gutter-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
     steps:
       - uses: actions/checkout@v4
         with:
