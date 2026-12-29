@@ -454,7 +454,7 @@ async function playMatch(
 
 const signedIn = (coach: Coach) =>
   coach.page
-    .getByRole("button", { name: /sign out/i })
+    .getByRole("button", { name: "Coach menu" })
     .waitFor({ timeout: 60_000 });
 
 test("an online match between two machines stays in sync", async () => {
