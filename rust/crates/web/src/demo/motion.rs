@@ -63,12 +63,14 @@ fn make_ball(stage: &Stage) -> Node {
 }
 
 fn fly(stage: &Stage, ball: Node, (from, to): (Point, Point)) -> Playing {
-    let mover = stage.clone();
+    let (mover, starter, ender) = (stage.clone(), stage.clone(), stage.clone());
     let height = hypot(to.x - from.x, to.y - from.y) * 0.4;
     stage.tween(
         Tween::count(0.0, 1.0)
             .duration(900.0)
             .delay(150.0)
+            .on_start(move || starter.set_scale(ball, 1.3))
+            .on_complete(move || ender.set_scale(ball, 1.0))
             .on_update(move |share| {
                 let lift = 4.0 * height * share * (1.0 - share);
                 let (x, y) = (lerp(from.x, to.x, share), lerp(from.y, to.y, share));
@@ -187,8 +189,15 @@ fn spin(stage: &Stage) {
     );
 }
 
-pub(super) fn start(stage: &Stage) {
+fn hop(stage: &Stage, sprites: &[Node]) {
+    let jump = Tween::of_all(sprites).to(Prop::Y, -13.0).duration(155.0);
+    let bounce = jump.ease(Ease::SineInOut).yoyo().repeat(Repeat::Times(1));
+    stage.tween(bounce);
+}
+
+pub(super) fn start(stage: &Stage, team: &[Rc<Player>]) {
     let landed = Moment::new();
+    let sprites: Vec<Node> = team.iter().take(5).map(|player| player.sprite).collect();
     stage.spawn(passes(stage.clone(), landed.clone()));
     pulse(stage);
     spin(stage);
@@ -196,6 +205,7 @@ pub(super) fn start(stage: &Stage) {
     stage.spawn(async move {
         landed.await;
         callout(&shouter, square(5.0, 0.0), "CAUGHT!");
+        hop(&shouter, &sprites);
     });
     let mark = badge(stage, stage.world(), square(12.0, 5.0));
     stage.set_depth(mark, 5000.0);

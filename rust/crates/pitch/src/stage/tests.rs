@@ -234,10 +234,9 @@ fn killed_tweens_end_a_task_and_tweens_of_destroyed_nodes_keep_their_time() {
 }
 
 #[test]
-fn tasks_wait_for_moments_and_end_with_the_node_they_belong_to() {
+fn a_task_wakes_the_tasks_that_wait_for_its_moment_in_the_same_step() {
     let stage = stage();
     let diary = Diary::default();
-    let node = stage.container(stage.world());
     let landed = Moment::new();
     let (ball, log, moment) = (stage.clone(), Rc::clone(&diary), landed.clone());
     stage.spawn(async move {
@@ -251,6 +250,17 @@ fn tasks_wait_for_moments_and_end_with_the_node_they_belong_to() {
         landed.await;
         note(&log, "caught");
     });
+    for _ in 0..3 {
+        stage.step(TICK);
+    }
+    assert_eq!(*diary.borrow(), ["thrown", "landed at 30", "caught"]);
+}
+
+#[test]
+fn a_task_ends_with_the_node_it_belongs_to() {
+    let stage = stage();
+    let diary = Diary::default();
+    let node = stage.container(stage.world());
     let (clock, log) = (stage.clone(), Rc::clone(&diary));
     let breath = stage.spawn_for(node, async move {
         loop {
@@ -258,16 +268,11 @@ fn tasks_wait_for_moments_and_end_with_the_node_they_belong_to() {
             note(&log, "breathes");
         }
     });
-    stage.step(TICK);
-    stage.step(TICK);
+    assert_eq!(seen_x(&stage, node, 2), ["0.0", "0.0"]);
     stage.destroy(node);
     assert!(breath.has_ended());
-    stage.step(TICK);
-    stage.step(TICK);
-    assert_eq!(
-        *diary.borrow(),
-        ["thrown", "breathes", "breathes", "landed at 30", "caught"]
-    );
+    seen_x(&stage, node, 2);
+    assert_eq!(*diary.borrow(), ["breathes", "breathes"]);
 }
 
 #[test]
@@ -416,17 +421,20 @@ fn a_camera_glides_stays_in_its_bounds_and_follows() {
     assert_eq!(format!("{:.1}", camera.midpoint().x), "510.0");
 }
 
+fn handle(stage: &Stage) -> Node {
+    let node = stage.container(stage.world());
+    let area = Rect::new(Point::new(-20.0, -20.0), Size::new(40.0, 40.0));
+    stage.set_position(node, 100.0, 100.0);
+    stage.set_hit_area(node, HitArea::Rect(area));
+    stage.set_draggable(node);
+    node
+}
+
 #[test]
-fn the_highest_node_under_a_finger_answers_and_can_be_dragged() {
+fn the_highest_node_under_a_finger_answers() {
     let stage = stage();
-    let area = HitArea::Rect(Rect::new(Point::new(-20.0, -20.0), Size::new(40.0, 40.0)));
-    let low = stage.container(stage.world());
-    let high = stage.container(stage.world());
+    let (low, high) = (handle(&stage), handle(&stage));
     let tile = stage.container(stage.world());
-    for node in [low, high] {
-        stage.set_position(node, 100.0, 100.0);
-        stage.set_draggable(node, area);
-    }
     stage.set_position(tile, 300.0, 100.0);
     stage.set_hit_area(
         tile,
@@ -439,7 +447,12 @@ fn the_highest_node_under_a_finger_answers_and_can_be_dragged() {
     stage.set_visible(low, false);
     assert_eq!(hit(105.0, 95.0), Some(high));
     assert_eq!([hit(310.0, 105.0), hit(335.0, 118.0)], [Some(tile), None]);
+}
 
+#[test]
+fn a_node_follows_the_finger_that_holds_it() {
+    let stage = stage();
+    let node = Some(handle(&stage));
     let press = |press: Press, x: f64| {
         let input = PointerInput {
             id: 0,
@@ -452,7 +465,6 @@ fn the_highest_node_under_a_finger_answers_and_can_be_dragged() {
         let kinds = contacts.iter().map(|contact| (contact.kind, contact.node));
         kinds.collect::<Vec<_>>()
     };
-    let node = Some(high);
     assert_eq!(
         press(Press::Down, 110.0),
         [
