@@ -14,22 +14,26 @@ function sight(control: HTMLElement): { any: boolean; whole: boolean } {
 
 export const isInView = (control: HTMLElement): boolean => sight(control).any;
 
+const inMain = (controls: readonly HTMLElement[]) =>
+  controls.filter((control) => control.closest("[data-pad-main]"));
+
 export function firstInView(controls: readonly HTMLElement[]): HTMLElement | null {
   const open = controls.filter((control) => isEnabled(control));
+  const main = inMain(open);
+  const choices = main.length > 0 ? main : open;
   return (
-    open.find((control) => sight(control).whole) ??
-    open.find((control) => sight(control).any) ??
+    choices.find((control) => sight(control).whole) ??
+    choices.find((control) => sight(control).any) ??
     null
   );
 }
 
 export function firstOnPage(controls: readonly HTMLElement[]): HTMLElement | null {
   const open = controls.filter((control) => isEnabled(control));
-  const main = open.filter((control) => control.closest("[data-pad-main]"));
   return (
     open.find((control) => control === document.activeElement && isInView(control)) ??
-    firstInView(main) ??
-    main[0] ??
+    firstInView(open) ??
+    inMain(open)[0] ??
     open[0] ??
     null
   );
