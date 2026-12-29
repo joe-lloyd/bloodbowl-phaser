@@ -1,0 +1,210 @@
+use alloc::{boxed::Box, collections::VecDeque, string::String, sync::Arc, vec::Vec};
+
+use crate::{
+    dice::Dice,
+    events::Event,
+    ids::{PlayerId, TeamId},
+    json::Record,
+    skill::SkillBook,
+    square::Square,
+    state::{
+        inducements::{Inducements, MatchInducements, Pregame},
+        kick::Kick,
+        moves::{BlockPair, ChainSquare, DriveEnd, NextHalf, ThrowIn},
+        player::Player,
+        questions::{Answer, Pending},
+        setup::Setup,
+        team::Team,
+        turn::{
+            Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats, Turn, TurnManagerState,
+            TurnUsage,
+        },
+        words::{BlockFace, LostBall, Phase, SubPhase, Weather},
+    },
+    table::Table,
+    variants::Format,
+    wire::Names,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Halt {
+    Unanswered,
+    Fault(String),
+}
+
+pub type Flow<T = ()> = Result<T, Halt>;
+
+pub type Task = Box<dyn FnOnce(&mut Match) -> Flow>;
+
+pub fn fault<T>(message: impl Into<String>) -> Flow<T> {
+    Err(Halt::Fault(message.into()))
+}
+
+#[derive(Default)]
+pub struct Work {
+    pub(crate) queue: VecDeque<Task>,
+    pub(crate) when_idle: VecDeque<Task>,
+    pub(crate) is_running: bool,
+}
+
+impl Clone for Work {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Answers {
+    pub(crate) given: VecDeque<Answer>,
+}
+
+impl Answers {
+    #[must_use]
+    pub fn new(given: impl IntoIterator<Item = Answer>) -> Self {
+        Self { given: given.into_iter().collect() }
+    }
+}
+
+macro_rules! calls {
+    ($($name:ident($($argument:ident: $type:ty),*) $(-> $out:ty)?;)+) => {
+        #[derive(Clone, Copy)]
+        pub struct Calls {
+            $(pub $name: fn(&mut Match $(, $type)*) -> calls!(@out $($out)?)),+
+        }
+
+        impl Match {
+            $(pub fn $name(&mut self $(, $argument: $type)*) -> calls!(@out $($out)?) {
+                (self.calls.$name)(self $(, $argument)*)
+            })+
+        }
+    };
+    (@out) => { Flow };
+    (@out $out:ty) => { $out };
+}
+
+calls! {
+    trigger_turnover(reason: &str);
+    finish_activation(player: PlayerId);
+    finish_block_activation(player: PlayerId);
+    finish_stab_activation(player: PlayerId);
+    commit_action(player: PlayerId);
+    end_turn();
+    start_turn(team: TeamId);
+    start_setup(team: Option<TeamId>);
+    start_kickoff();
+    place_ball(ball: BallId, at: Square);
+    throw_in_ball(from: Square, flight: ThrowIn);
+    check_for_touchdown(player: PlayerId) -> Flow<bool>;
+    add_touchdown(scorer: PlayerId);
+    kickoff_bounce_touchback(to: Square) -> Flow<bool>;
+    change_phase(phase: Phase, sub_phase: Option<SubPhase>);
+    half_over();
+    end_drive(reason: DriveEnd, next: NextHalf);
+    reset_drive_state();
+    roll_ko_recovery();
+    follow_up_push(attacker: PlayerId, target: Square);
+    charge_blitz_block_square(attacker: PlayerId) -> Flow<bool>;
+    force_block(blocker: PlayerId, target: PlayerId);
+    ball_and_chain_collision(square: ChainSquare, target: PlayerId);
+    resolve_block(pair: BlockPair, face: BlockFace);
+    seat_set_up();
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Marks {
+    pub ball_and_chain: Option<ChainSquare>,
+    pub crowd_rolled_for: Option<PlayerId>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Library {
+    pub book: Arc<SkillBook>,
+    pub rosters: Record,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Voice {
+    Telling,
+    Silent,
+}
+
+#[derive(Clone)]
+#[expect(clippy::struct_excessive_bools, reason = "each one is a separate fact in the saved match")]
+pub struct Match {
+    pub calls: &'static Calls,
+    pub library: Arc<Library>,
+    pub format: Format,
+    pub is_format_named: bool,
+
+    pub teams: Vec<Team>,
+    pub players: Vec<Player>,
+
+    pub phase: Phase,
+    pub sub_phase: Option<SubPhase>,
+    pub active_team: Option<TeamId>,
+    pub turn: Turn,
+    pub score: Table<TeamId, i32>,
+    pub points: Option<Table<TeamId, i32>>,
+    pub is_knockout: bool,
+    pub pays_winnings: bool,
+    pub is_competition: bool,
+    pub weather: Weather,
+    pub forecast: Option<Weather>,
+    pub balls: Vec<BallSlot>,
+    pub active: Option<Active>,
+    pub stalling: Option<Vec<PlayerId>>,
+    pub serious_knockouts: Option<Vec<PlayerId>>,
+    pub drive_effects: Option<DriveEffects>,
+    pub lost_ball: Option<LostBall>,
+    pub bribes: Option<Table<TeamId, i32>>,
+    pub weather_ready: Option<Vec<TeamId>>,
+    pub team_rerolls_used: Option<Table<TeamId, i32>>,
+    pub leader_rerolls: Option<LeaderRerolls>,
+    pub veteran_rerolls_used: Option<Vec<TeamId>>,
+    pub bribery_rerolls_used: Option<Vec<TeamId>>,
+    pub turn_usage: Option<TurnUsage>,
+    pub raised_dead: Option<Table<TeamId, PlayerId>>,
+    pub fan_factors: Option<Table<TeamId, i32>>,
+    pub setup: Option<Setup>,
+    pub inducements: Option<Inducements>,
+    pub pregame: Option<Pregame>,
+    pub match_inducements: Option<MatchInducements>,
+    pub result: Option<MatchResult>,
+    pub kick: Option<Kick>,
+
+    pub turns: TurnManagerState,
+    pub stats: MatchStats,
+    pub dice: Dice,
+    pub marks: Marks,
+
+    pub pending: Option<Pending>,
+    pub held_follow_up: Option<Pending>,
+
+    pub voice: Voice,
+    pub log: Vec<Event>,
+    pub faults: Vec<String>,
+    pub resumed_at: usize,
+    pub answers: Answers,
+    pub work: Work,
+}
+
+impl Match {
+    #[must_use]
+    pub fn names(&self) -> Names {
+        Names {
+            players: self.players.iter().map(|player| Arc::clone(&player.card.key)).collect(),
+            teams: self.teams.iter().map(|team| Arc::clone(&team.card.key)).collect(),
+            book: Arc::clone(&self.library.book),
+        }
+    }
+
+    #[must_use]
+    pub fn has_ball_count(&self, count: usize) -> bool {
+        self.balls.len() == count
+    }
+
+    #[must_use]
+    pub fn ball_square(&self, ball: BallId) -> Option<Square> {
+        self.balls.get(usize::from(ball)).and_then(|slot| slot.at)
+    }
+}

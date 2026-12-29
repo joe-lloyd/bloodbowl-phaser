@@ -1,0 +1,23 @@
+{
+  "source": "crates",
+  "layers": {
+    "domain": {
+      "imports": [],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "coach": {
+      "imports": ["domain"],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "pitch": {
+      "imports": ["domain"],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "boundary": {
+      "imports": ["domain", "pitch"]
+    }
+  }
+}

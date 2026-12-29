@@ -1,0 +1,90 @@
+[graph]
+targets = [
+  "aarch64-apple-darwin",
+  "wasm32-unknown-unknown",
+  "x86_64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
+]
+
+[advisories]
+yanked = "deny"
+
+[licenses]
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "LicenseRef-UFL-1.0",
+  "MIT",
+  "MPL-2.0",
+  "OFL-1.1",
+  "Ubuntu-font-1.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+private = { ignore = true }
+
+[bans]
+allow-wildcard-paths = true
+multiple-versions = "allow"
+wildcards = "deny"
+deny = [
+  { crate = "chrono", reason = "Use jiff." },
+  { crate = "insta", reason = "Assert the values that matter." },
+  { crate = "mockall", reason = "Run the real code." },
+  { crate = "openssl-sys", reason = "Use rustls." },
+  { crate = "serde_json", wrappers = ["boundary", "xtask"], reason = "Parse only in crates/boundary." },
+]
+
+[bans.build]
+allow-build-scripts = [
+  "ahash",
+  "cpufeatures",
+  "crc32fast",
+  "crossbeam-utils",
+  "getrandom",
+  "glutin",
+  "glutin-winit",
+  "glutin_egl_sys",
+  "glutin_glx_sys",
+  "glutin_wgl_sys",
+  "khronos_api",
+  "libc",
+  "num-traits",
+  "objc-sys",
+  "objc2",
+  "parking_lot_core",
+  "proc-macro2",
+  "quote",
+  "rustix",
+  "rustversion",
+  "serde",
+  "serde_core",
+  "serde_json",
+  "slotmap",
+  "smithay-client-toolkit",
+  "thiserror",
+  "unicode-general-category",
+  "wasm-bindgen",
+  "wasm-bindgen-shared",
+  "wayland-backend",
+  "wayland-client",
+  "wayland-sys",
+  "windows_x86_64_gnu",
+  "windows_x86_64_msvc",
+  "winit",
+  "x11-dl",
+  "zerocopy",
+  "zmij",
+]
+
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"
