@@ -39,7 +39,8 @@ function needsWebServer(): boolean {
 }
 
 function needsOnlineStack(): boolean {
-  return selectedProjects().includes("online-emulator");
+  if (selectedProjects().includes("online-emulator")) process.env["E2E_ONLINE_STACK"] = "1";
+  return process.env["E2E_ONLINE_STACK"] === "1";
 }
 
 export default defineConfig({

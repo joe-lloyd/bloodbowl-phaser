@@ -46,5 +46,5 @@ test("Name a team with a controller: jump to a section, clear the name, type a n
   await page.keyboard.press("1");
   await expect(keyboard).toBeHidden();
   await page.keyboard.press("2");
-  await expect(name).toHaveValue(/2$/);
+  await expect(name).toHaveValue("Go On12");
 });

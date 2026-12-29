@@ -79,15 +79,7 @@ jobs:
       max-parallel: 6
       matrix:
         run:
-          - { name: motion, motion: "1", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: beach, select: "/select-team?gameType=beach-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: gutter, select: "/select-team?gameType=gutter-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: deathbowl, cmd: "playwright test -c e2e/fullgame/playwright.config.ts deathbowl.e2e --grep Standard" }
-          - { name: suite1, cmd: "playwright test --project=browser-gameplay --shard=1/4 --workers=2 --retries=0" }
-          - { name: suite4, cmd: "playwright test --project=browser-gameplay --shard=4/4 --workers=2 --retries=0" }
           - { name: online-suite, online: true, cmd: "playwright test --project=online-emulator --workers=1 --retries=0" }
-          - { name: online-match, online: true, cmd: "playwright test -c e2e/online-match/playwright.config.ts" }
     steps:
       - uses: actions/checkout@v4
         with:

@@ -60,3 +60,9 @@ export function turnHue(hex: string, by: 1 | -1): string {
   };
   return `#${channel(5)}${channel(3)}${channel(1)}`;
 }
+
+export function caretToEnd(field: HTMLElement): void {
+  const typed = typedField(field);
+  if (typed && typed.selectionStart !== null)
+    typed.setSelectionRange(typed.value.length, typed.value.length);
+}
