@@ -641,7 +641,7 @@ export function MatchResultsScreen({
   };
 
   return (
-    <div className="mr-screen font-hud-body" data-testid="match-results">
+    <div className="mr-screen font-hud-body" data-testid="match-results" data-pad-region="">
       <ResultHeader teams={teams} state={state} awards={awards} note={recordingNote(recording, competitionRecorded)} />
       {awards ? (
         <MatchAwards

@@ -108,5 +108,10 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // While a controller drives the page. PadPilot sets the attribute.
+    ({ addVariant }) => {
+      addVariant("pad", ':root[data-input="pad"] &');
+    },
+  ],
 };

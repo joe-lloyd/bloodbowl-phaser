@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { MenuShell } from "./components/menu/MenuShell";
 import { PlayHome } from "./components/menu/PlayHome";
 import { mountAudio } from "./sound/SoundManager";
+import { mountPad } from "./pad/mountPad";
 import { lazy, useEffect } from "react";
 import { EventBus } from "../services/EventBus";
 import { useAuth } from "./hooks/useAuth";
@@ -40,6 +41,7 @@ function Background() {
 
 export function App({ eventBus }: AppProps) {
   useEffect(mountAudio, []);
+  useEffect(mountPad, []);
   useEffect(prefetchPages, []);
   return (
     <BrowserRouter>

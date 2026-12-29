@@ -78,6 +78,7 @@ export const HudButton = forwardRef<
         else if (ref) ref.current = node;
       }}
       type={type}
+      data-variant={variant}
       className={cx(hudButtonClass(variant, size, block), className)}
       {...rest}
     >
@@ -91,7 +92,7 @@ export function KeyBadge({ hotkey }: { hotkey: Hotkey }) {
   return (
     <kbd
       aria-hidden="true"
-      className="hidden min-w-[1.4em] rounded-[3px] border border-current px-1 py-0.5 text-center font-hud-label text-[0.7em] font-bold leading-none opacity-60 [@media(pointer:fine)]:inline-block"
+      className="hidden pad:!hidden min-w-[1.4em] rounded-[3px] border border-current px-1 py-0.5 text-center font-hud-label text-[0.7em] font-bold leading-none opacity-60 [@media(pointer:fine)]:inline-block"
     >
       {hotkeyLabel(hotkey)}
     </kbd>

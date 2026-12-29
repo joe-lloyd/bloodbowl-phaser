@@ -44,7 +44,7 @@ export function PlacingsScreen({ visible }: { visible: boolean }) {
     else void navigate("/");
   };
   return (
-    <div className="hud-scroll absolute inset-0 z-[250] overflow-auto bg-hud-ink/95 p-6 font-hud-body text-hud-bone pointer-events-auto backdrop-blur-sm phone:p-3">
+    <div data-pad-region="" className="hud-scroll absolute inset-0 z-[250] overflow-auto bg-hud-ink/95 p-6 font-hud-body text-hud-bone pointer-events-auto backdrop-blur-sm phone:p-3">
       <div
         data-testid="placings"
         className="mx-auto flex max-w-2xl flex-col items-center gap-4 animate-hud-pop"
