@@ -14,7 +14,8 @@ import { nextSquare, nextStop, type Point } from "./padStops";
 export type Spot =
   | { kind: "square"; square: Point }
   | { kind: "bench"; area: string; player: Player; sprite: PlayerSprite }
-  | { kind: "crew"; area: string; at: Point; info: () => SidelineCrewInfo };
+  | { kind: "crew"; area: string; at: Point; info: () => SidelineCrewInfo }
+  | { kind: "seat"; area: string; at: Point };
 
 type OnSquare = Extract<Spot, { kind: "square" }>;
 
@@ -26,6 +27,12 @@ const onSquare = (square: Point): OnSquare => ({ kind: "square", square });
 
 const seatsOf = (area: string, dugout: Dugout): Sideline[] =>
   dugout.occupants().map((seat) => ({ kind: "bench", area, ...seat }));
+
+const emptySeat = (area: string, dugout: Dugout): Sideline => ({
+  kind: "seat",
+  area,
+  at: dugout.openSeat(),
+});
 
 const areaOf = (spot: Spot) => (spot.kind === "square" ? PITCH : spot.area);
 
@@ -41,7 +48,7 @@ export class PadSpots {
   at(spot: Spot): Point {
     if (spot.kind === "square")
       return this.scene.pitch.getPixelPosition(spot.square.x, spot.square.y);
-    return spot.kind === "crew" ? spot.at : { x: spot.sprite.x, y: spot.sprite.y };
+    return spot.kind === "bench" ? { x: spot.sprite.x, y: spot.sprite.y } : spot.at;
   }
 
   isGone(spot: Spot): boolean {
@@ -49,9 +56,13 @@ export class PadSpots {
     return this.sideline().every((seat) => !isPlayer(seat, spot.player.id));
   }
 
+  benchOf(playerId: string): Spot | null {
+    return this.sideline().find((seat) => isPlayer(seat, playerId)) ?? null;
+  }
+
   playerOn(spot: Spot): Player | null {
     if (spot.kind === "bench") return spot.player;
-    if (spot.kind === "crew") return null;
+    if (spot.kind !== "square") return null;
     return this.scene.gameplayController.getPlayerAt(spot.square.x, spot.square.y);
   }
 
@@ -107,9 +118,8 @@ export class PadSpots {
     const square =
       spot.kind === "square" ? nextSquare(spot.square, heading, this.reaches) : null;
     if (square) return onSquare(square);
-    const sideline = this.sideline().filter((stop) => !isPlayer(stop, carriedId));
     const pitch = spot.kind === "square" ? [] : this.squares();
-    const stops = [...sideline, ...pitch].map((stop) => ({ at: this.at(stop), stop }));
+    const stops = [...this.stopsFor(carriedId), ...pitch].map((stop) => ({ at: this.at(stop), stop }));
     return nextStop(this.at(spot), heading, stops)?.stop ?? null;
   }
 
@@ -129,8 +139,8 @@ export class PadSpots {
 
   nextSideline(spot: Spot, carriedId: string | null): Spot | null {
     const mine = this.actingTeamId();
-    const sideline = this.sideline().filter(
-      (stop) => !isPlayer(stop, carriedId) && (carriedId === null || stop.area === mine)
+    const sideline = this.stopsFor(carriedId).filter(
+      (stop) => carriedId === null || stop.area === mine
     );
     const benches = [...new Set(sideline.map(({ area }) => area))].sort(
       (a, b) => Number(b === mine) - Number(a === mine)
@@ -138,6 +148,14 @@ export class PadSpots {
     const areas = [PITCH, ...benches];
     const area = areas[(areas.indexOf(areaOf(spot)) + 1) % areas.length];
     return sideline.find((stop) => stop.area === area) ?? null;
+  }
+
+  private stopsFor(carriedId: string | null): Sideline[] {
+    if (carriedId === null) return this.sideline();
+    const area = this.actingTeamId();
+    const others = this.sideline().filter((stop) => !isPlayer(stop, carriedId));
+    const dugout = area === null ? undefined : this.scene.dugouts.get(area);
+    return area !== null && dugout ? [emptySeat(area, dugout), ...others] : others;
   }
 
   private sideline(): Sideline[] {

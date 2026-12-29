@@ -1,9 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
 import { cameraState } from "../support/camera";
 import { Pad } from "../support/pad";
+import { PITCH_SCENE } from "../support/pitchScene";
 import { GameApp } from "../support/pages/game";
 import { clearPitch, startSetup, UNDERWORLD } from "../support/setup";
 import { fixtureValue } from "../../src/testing/fixtureValue";
+
+const drawnSquares = (page: Page) =>
+  page.evaluate<string[]>(`(() => {
+    const scene = ${PITCH_SCENE};
+    return [...scene.playerSprites.values()]
+      .filter((sprite) => sprite.visible)
+      .map((sprite) => scene.pitch.worldToGrid(sprite.x, sprite.y))
+      .map(({ x, y }) => x + "," + y);
+  })()`);
 
 async function shot(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { body: await page.screenshot(), contentType: "image/png" });
@@ -138,4 +148,21 @@ test("Set up with a controller: carry a player from the bench to the pitch, and 
   await pad.press("y");
   await pad.press("a");
   await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 0/7");
+
+  await pad.press("a");
+  await pad.press("y");
+  await pad.press("a");
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 1/7");
+  await pad.press("a");
+  await pad.bumpTo("formation-menu");
+  await pad.press("a");
+  await pad.pressWhile("a", page.getByTestId("formation-grid"));
+  await expect(page.getByTestId("setup-checklist")).toContainText("Players placed 7/7");
+  await page.mouse.move(640, 300);
+  await page.mouse.move(660, 320);
+  await expect(page.locator("html")).not.toHaveAttribute("data-input", "pad");
+  const lineup = await placed();
+  expect(new Set(await drawnSquares(page))).toEqual(
+    new Set(lineup.map(({ x, y }) => `${String(x)},${String(y)}`))
+  );
 });

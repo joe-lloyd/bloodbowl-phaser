@@ -66,12 +66,12 @@ class PadBoard {
   }
 
   followBoard(): void {
-    if (!this.carried && this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
+    this.letGo();
+    if (this.spot && this.spots.isGone(this.spot)) this.go(this.spots.start());
   }
 
   restore(): void {
-    this.carried = null;
-    this.marker?.setCarrying(false);
+    this.letGo();
     if (this.spot && this.spot.kind !== "square") this.spot = this.lastSquare;
   }
 
@@ -164,7 +164,7 @@ class PadBoard {
     this.carried?.sprite.emit("drag", this.scene.input.activePointer, at.x, at.y);
   }
 
-  private drop(spot: Spot, { sprite, from, placed }: Carried): void {
+  private drop(spot: Spot, { playerId, sprite, from, placed }: Carried): void {
     const at = this.spots.at(spot);
     const stays =
       (at.x === from.x && at.y === from.y) || (spot.kind !== "square" && !placed);
@@ -173,16 +173,21 @@ class PadBoard {
       return;
     }
     this.drag(at);
+    this.letGo();
+    sprite.emit("dragend", this.scene.input.activePointer);
+    const bench = spot.kind === "square" ? null : this.spots.benchOf(playerId);
+    if (bench) this.go(bench);
+  }
+
+  private letGo(): void {
     this.carried = null;
     this.marker?.setCarrying(false);
-    sprite.emit("dragend", this.scene.input.activePointer);
   }
 
   private putBack(): void {
     if (!this.carried) return;
     const { sprite, from } = this.carried;
-    this.carried = null;
-    this.marker?.setCarrying(false);
+    this.letGo();
     sprite.setPosition(from.x, from.y);
     sprite.setRaised(false);
     this.scene.placementController.deselectPlayer();
