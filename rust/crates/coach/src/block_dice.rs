@@ -102,16 +102,15 @@ pub fn each_outcome(dice: usize, faces: &BlockFaces, mut visit: impl FnMut(&[Blo
         for (kind, side) in types.iter_mut().zip(sides.iter()) {
             *kind = DIE_FACES.get(*side).copied().unwrap_or(BlockFace::Skull);
         }
-        match types.iter().position(|kind| *kind == BlockFace::Skull).filter(|_| faces.does_reroll_skull) {
-            Some(skull) => {
-                for face in DIE_FACES {
-                    if let Some(kind) = types.get_mut(skull) {
-                        *kind = face;
-                    }
-                    visit(types, weight / SIDES);
-                }
+        let skull = types.iter().position(|kind| *kind == BlockFace::Skull).filter(|_| faces.does_reroll_skull);
+        if skull.is_none() {
+            visit(types, weight);
+        }
+        for face in DIE_FACES.into_iter().filter(|_| skull.is_some()) {
+            if let Some(kind) = skull.and_then(|skull| types.get_mut(skull)) {
+                *kind = face;
             }
-            None => visit(types, weight),
+            visit(types, weight / SIDES);
         }
         if !next_roll(sides) {
             return;

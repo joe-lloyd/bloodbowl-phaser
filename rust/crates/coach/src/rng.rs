@@ -16,7 +16,7 @@ impl CoachRng {
         self.state = self.state.wrapping_add(STEP);
         let first = self.state;
         let mixed = (first ^ (first >> 15)).wrapping_mul(first | 1);
-        let mixed = mixed ^ mixed.wrapping_add((mixed ^ (mixed >> 7)).wrapping_mul(mixed | 61));
+        let mixed = mixed ^ mixed.wrapping_add((mixed ^ (mixed >> 7)).wrapping_mul(mixed | 0b11_1101));
         mixed ^ (mixed >> 14)
     }
 

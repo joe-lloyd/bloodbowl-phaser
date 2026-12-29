@@ -9,4 +9,5 @@ workspace = true
 
 [dependencies]
 boundary.workspace = true
+coach.workspace = true
 domain.workspace = true

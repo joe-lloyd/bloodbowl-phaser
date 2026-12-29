@@ -50,7 +50,7 @@ fn compare(path: &str, wanted: Option<&Json>, found: Option<&Json>, out: &mut Ve
     }
 }
 
-fn differences(label: &str, wanted: Option<&Json>, found: &Json) -> String {
+pub(crate) fn differences(label: &str, wanted: Option<&Json>, found: &Json) -> String {
     let Some(wanted) = wanted else {
         return format!("{label} differs, and this recording has no details");
     };

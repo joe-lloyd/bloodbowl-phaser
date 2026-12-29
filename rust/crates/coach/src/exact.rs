@@ -76,11 +76,11 @@ pub fn exp(value: f64) -> f64 {
     if value.to_bits() == 1.0_f64.to_bits() {
         return core::f64::consts::E;
     }
-    let twos = if size < 0x3ff0_a2b2 {
-        if value < 0.0 { -1 } else { 1 }
-    } else {
-        nearest_whole(ONE_OVER_LN2 * value)
-    };
+    let sign = if value < 0.0 { -1 } else { 1 };
+    raised(value, if size < 0x3ff0_a2b2 { sign } else { nearest_whole(ONE_OVER_LN2 * value) })
+}
+
+fn raised(value: f64, twos: i32) -> f64 {
     let (above, below) = (value - f64::from(twos) * LN2_HIGH, f64::from(twos) * LN2_LOW);
     let rest = above - below;
     let c = tail(rest, rest * rest);
@@ -113,17 +113,13 @@ const fn interval(word: i64) -> Interval {
     }
 }
 
-fn log2(base: f64) -> Pair {
-    let Interval { twos, word, is_upper } = interval(high(base));
-    let scaled = f64::from_bits((base.to_bits() & 0xffff_ffff) | from_high(word).to_bits());
-    let (middle, from_high_part, from_low_part, shift) =
-        if is_upper { (1.5, HALF_LOG_HIGH, HALF_LOG_LOW, 1 << 18) } else { (1.0, 0.0, 0.0, 0) };
-    let above = scaled - middle;
-    let over = 1.0 / (scaled + middle);
+fn log_of_ratio(share: f64, word: i64, (middle, shift): (f64, i64)) -> Pair {
+    let above = share - middle;
+    let over = 1.0 / (share + middle);
     let ratio = above * over;
     let ratio_high = cut(ratio);
     let sum_high = from_high(((word >> 1) | 0x2000_0000) + 0x0008_0000 + shift);
-    let sum_low = scaled - (sum_high - middle);
+    let sum_low = share - (sum_high - middle);
     let ratio_low = over * ((above - ratio_high * sum_high) - ratio_high * sum_low);
     let square = ratio * ratio;
     let [one, two, three, four, five, six] = LOG;
@@ -135,8 +131,16 @@ fn log2(base: f64) -> Pair {
     let whole = cut(3.0 + square + rest);
     let part = rest - ((whole - 3.0) - square);
     let (big, small) = (ratio_high * whole, ratio_low * whole + part * ratio);
-    let p_high = cut(big + small);
-    let p_low = small - (p_high - big);
+    let result = cut(big + small);
+    Pair { high: result, low: small - (result - big) }
+}
+
+fn log2(base: f64) -> Pair {
+    let Interval { twos, word, is_upper } = interval(high(base));
+    let share = f64::from_bits((base.to_bits() & 0xffff_ffff) | from_high(word).to_bits());
+    let middle = if is_upper { (1.5, 1 << 18) } else { (1.0, 0) };
+    let (from_high_part, from_low_part) = if is_upper { (HALF_LOG_HIGH, HALF_LOG_LOW) } else { (0.0, 0.0) };
+    let Pair { high: p_high, low: p_low } = log_of_ratio(share, word, middle);
     let z_high = CP_HIGH * p_high;
     let z_low = CP_LOW * p_high + p_low * CP + from_low_part;
     let exponent = i32::try_from(twos).map_or(0.0, f64::from);
@@ -183,7 +187,7 @@ pub fn pow(base: f64, exponent: i32) -> f64 {
     let sum = big + small;
     let lost = small - (sum - big);
     let c = tail(sum, sum * sum);
-    let ratio = (sum * c) / (c - 2.0) - (lost + sum * lost);
+    let ratio = (sum * c) / ((c - 2.0) - (lost + sum * lost));
     scaled(1.0 - (ratio - sum), twos)
 }
 

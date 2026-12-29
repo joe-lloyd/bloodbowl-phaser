@@ -97,14 +97,8 @@ fn landing_for(board: &Board, player: &Player, pickup: Pickup) -> Landing {
     Landing { kind, target, chance: d6(target) }
 }
 
-#[must_use]
-pub fn kept_feet(clear: f64, steady: bool) -> f64 {
-    if steady { clear + (1.0 - clear) / 6.0 } else { clear }
-}
-
-#[must_use]
-pub fn kept_feet_jumping(clear: f64, steady: bool) -> f64 {
-    if steady { clear + (1.0 - clear - 1.0 / 6.0) / 6.0 } else { clear }
+fn saved_feet(clear: f64) -> f64 {
+    clear + (1.0 - clear) / 6.0
 }
 
 const fn first_row(dodging: Dodging) -> i32 {
@@ -125,7 +119,7 @@ impl SquareRules {
         Self {
             ball: loose_ball(board).map(key),
             rush_target,
-            rush: kept_feet(d6(rush_target), steady),
+            rush: if steady { saved_feet(d6(rush_target)) } else { d6(rush_target) },
             landing: landing_for(board, player, pickup),
             steady,
             jumps: jumps_for(board, player),
@@ -140,6 +134,16 @@ impl SquareRules {
     #[must_use]
     pub fn without_jumps(&self) -> Self {
         Self { jumps: None, ..self.clone() }
+    }
+
+    #[must_use]
+    pub fn kept_feet(&self, clear: f64) -> f64 {
+        if self.steady { saved_feet(clear) } else { clear }
+    }
+
+    #[must_use]
+    pub fn kept_feet_jumping(&self, clear: f64) -> f64 {
+        if self.steady { clear + (1.0 - clear - 1.0 / 6.0) / 6.0 } else { clear }
     }
 
     #[must_use]

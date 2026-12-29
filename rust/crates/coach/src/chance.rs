@@ -28,6 +28,24 @@ pub enum RollKind {
     Landing,
 }
 
+impl RollKind {
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Dodge => "dodge",
+            Self::Jump => "jump",
+            Self::Rush => "rush",
+            Self::Barricade => "barricade",
+            Self::Pickup => "pickup",
+            Self::Catch => "catch",
+            Self::Secure => "secure",
+            Self::Pass => "pass",
+            Self::Throw => "throw",
+            Self::Landing => "landing",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MovementCheck {
     pub grip: f64,
@@ -150,6 +168,12 @@ struct Choice<T> {
     alone: T,
 }
 
+impl<T> Choice<T> {
+    fn with(self, has_team: bool) -> T {
+        if has_team { self.team } else { self.alone }
+    }
+}
+
 struct Uses {
     kinds: [Option<RollKind>; 5],
     count: usize,
@@ -222,7 +246,7 @@ fn ordinary_chance(rolls: &[RollTarget], rerolls: &Rerolls) -> f64 {
         step_back(&mut after, 1 << live, &OrdinaryStep { chance: d6(roll.target), bit, works: rerolls.works });
     }
     let [first, ..] = after;
-    if rerolls.team { first.team } else { first.alone }
+    first.with(rerolls.team)
 }
 
 #[derive(Clone, Copy)]
@@ -240,8 +264,8 @@ struct State {
 }
 
 impl State {
-    const fn next(&self) -> Outcome {
-        if self.has_team { self.ahead.team } else { self.ahead.alone }
+    fn next(&self) -> Outcome {
+        self.ahead.with(self.has_team)
     }
 }
 
@@ -353,10 +377,6 @@ fn sequence_of(steps: &[SequenceStep], places: usize) -> Choice<Outcome> {
     after.first().copied().unwrap_or(finished)
 }
 
-fn chosen(choice: Choice<Outcome>, team_reroll: bool) -> Outcome {
-    if team_reroll { choice.team } else { choice.alone }
-}
-
 fn route_sequence(rolls: &[RollTarget], rerolls: &Rerolls) -> Outcome {
     let uses = Uses::of(rolls, rerolls);
     let mut places_before = 0;
@@ -367,7 +387,7 @@ fn route_sequence(rolls: &[RollTarget], rerolls: &Rerolls) -> Outcome {
         step
     };
     let steps: Vec<SequenceStep> = rolls.iter().map(step).collect();
-    chosen(sequence_of(&steps, uses.count), rerolls.team)
+    sequence_of(&steps, uses.count).with(rerolls.team)
 }
 
 #[must_use]
@@ -412,7 +432,7 @@ pub fn sequence_outcome(sequence: Sequence, is_available: impl Fn(&Player, Skill
             steps.push(SequenceStep { roll, works: rerolls.works, place, places_before });
         }
     }
-    chosen(sequence_of(&steps, uses.len()), sequence.team_reroll)
+    sequence_of(&steps, uses.len()).with(sequence.team_reroll)
 }
 
 #[must_use]
