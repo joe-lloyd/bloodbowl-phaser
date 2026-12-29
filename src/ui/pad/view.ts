@@ -15,13 +15,13 @@ function sight(control: HTMLElement): { any: boolean; whole: boolean } {
 
 export const isInView = (control: HTMLElement): boolean => sight(control).any;
 
-export const isInMain = (control: HTMLElement): boolean =>
-  control.closest("[data-pad-main]") !== null;
-
 const inMain = (controls: readonly HTMLElement[]) =>
-  controls.filter((control) => isInMain(control));
+  controls.filter((control) => control.closest("[data-pad-main]"));
 
 const goesBack = (control: HTMLElement) => control.matches("[data-pad-back]");
+
+export const showsMain = (controls: readonly HTMLElement[]): boolean =>
+  inMain(controls).some((control) => isEnabled(control) && isInView(control));
 
 export function firstInView(controls: readonly HTMLElement[]): HTMLElement | null {
   const open = controls.filter((control) => isEnabled(control));
