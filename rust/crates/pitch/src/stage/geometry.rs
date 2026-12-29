@@ -1,4 +1,4 @@
-use crate::maths::{cos, sin};
+use crate::maths::{cos, narrow, sin};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Point {
@@ -145,7 +145,17 @@ impl Matrix {
         }
     }
 
-    pub(super) const fn parts(&self) -> [f64; 6] {
-        [self.a, self.b, self.c, self.d, self.e, self.f]
+    pub(super) fn narrowed(&self) -> impl Fn([f32; 2]) -> [f32; 2] + use<> {
+        let across = [narrow(self.a), narrow(self.b)];
+        let down = [narrow(self.c), narrow(self.d)];
+        let start = [narrow(self.e), narrow(self.f)];
+        move |[x, y]| {
+            let ([across_x, across_y], [down_x, down_y]) = (across, down);
+            let [start_x, start_y] = start;
+            [
+                x * across_x + y * down_x + start_x,
+                x * across_y + y * down_y + start_y,
+            ]
+        }
     }
 }

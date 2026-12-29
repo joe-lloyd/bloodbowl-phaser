@@ -287,7 +287,7 @@ fn compare(folder: &Path, file: &Path) -> Result<usize, String> {
             let team = m.teams.iter().find(|team| *team.card.key == *decision.team).map(|team| team.id);
             let found = probe(m, team.ok_or("the recording names no such team")?, &desk);
             if fnv1a(&canonical(&found)) != wanted.sum {
-                return Err(format!("command {place}: {}", differences("probe", Some(&wanted.probe), &found)));
+                return Err(format!("command {place}: {}", differences("probe", wanted.probe.as_ref(), &found)));
             }
         }
         engine.execute(&Command::from_json(&step.command, &engine.game.names())?);

@@ -6,10 +6,7 @@ use crate::{
 };
 
 const fn is_unavailable(status: Status) -> bool {
-    match status {
-        Status::Ko | Status::Injured | Status::Dead | Status::Removed => true,
-        Status::Active | Status::Prone | Status::Stunned | Status::Reserve => false,
-    }
+    matches!(status, Status::Ko | Status::Injured | Status::Dead | Status::Removed)
 }
 
 #[must_use]

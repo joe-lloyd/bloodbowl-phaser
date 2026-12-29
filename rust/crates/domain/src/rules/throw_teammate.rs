@@ -16,10 +16,7 @@ use crate::{
 const STRONGEST_THROWN: i8 = 3;
 
 const fn mode_skill(mode: TeamMateMode) -> Skill {
-    match mode {
-        TeamMateMode::Throw => Skill::ThrowTeamMate,
-        TeamMateMode::Kick => Skill::KickTeamMate,
-    }
+    if matches!(mode, TeamMateMode::Throw) { Skill::ThrowTeamMate } else { Skill::KickTeamMate }
 }
 
 pub fn team_mate_modes(player: &Player) -> impl Iterator<Item = TeamMateMode> {

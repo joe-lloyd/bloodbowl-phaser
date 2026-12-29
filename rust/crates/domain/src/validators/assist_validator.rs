@@ -24,10 +24,7 @@ fn is_adjacent(one: &Player, other: &Player) -> bool {
 }
 
 const fn helping_skill(action: AssistAction) -> Skill {
-    match action {
-        AssistAction::Block => Skill::Guard,
-        AssistAction::Foul => Skill::PutTheBootIn,
-    }
+    if matches!(action, AssistAction::Block) { Skill::Guard } else { Skill::PutTheBootIn }
 }
 
 fn can_lend(assister: &Player) -> bool {

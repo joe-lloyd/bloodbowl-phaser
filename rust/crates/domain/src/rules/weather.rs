@@ -96,27 +96,40 @@ const NO_EFFECT: WeatherEffects = WeatherEffects {
     is_kickoff_touchback: false,
 };
 
+const fn pass_types(weather: Weather) -> &'static [PassType] {
+    if matches!(weather, Weather::Smog) {
+        &[PassType::QuickPass]
+    } else if matches!(weather, Weather::Blizzard | Weather::Snow | Weather::TropicalStorm | Weather::CloudsOfSmog) {
+        SHORT_PASSES
+    } else {
+        PassType::ALL
+    }
+}
+
 #[must_use]
 pub const fn weather_effects(weather: Weather) -> WeatherEffects {
+    let calm = WeatherEffects {
+        pass_types: pass_types(weather),
+        is_kickoff_touchback: matches!(weather, Weather::TropicalStorm),
+        ..NO_EFFECT
+    };
     match weather {
+        Weather::VerySunny | Weather::Wind | Weather::HowlingWinds => WeatherEffects { passing_ability: -1, ..calm },
+        Weather::PouringRain | Weather::Rain => WeatherEffects { ball_handling: -1, ..calm },
+        Weather::Blizzard | Weather::Snow => WeatherEffects { rush: -1, ..calm },
+        Weather::SuddenDownpour | Weather::AStormyNight => WeatherEffects { rush: -1, pick_up: -1, ..calm },
+        Weather::SpiltSewage => WeatherEffects { rush: -2, ..calm },
+        Weather::ItsGettingWarm => WeatherEffects { pick_up: -1, catching: -1, ..calm },
         Weather::SwelteringHeat
         | Weather::Nice
         | Weather::Normal
         | Weather::ANormalDay
         | Weather::UnbearableStench
         | Weather::NoMoreDisgustingThanUsual
-        | Weather::UndergroundHeatwave => NO_EFFECT,
-        Weather::VerySunny | Weather::Wind | Weather::HowlingWinds => WeatherEffects { passing_ability: -1, ..NO_EFFECT },
-        Weather::PouringRain | Weather::Rain => WeatherEffects { ball_handling: -1, ..NO_EFFECT },
-        Weather::Blizzard | Weather::Snow => WeatherEffects { rush: -1, pass_types: SHORT_PASSES, ..NO_EFFECT },
-        Weather::Smog => WeatherEffects { pass_types: &[PassType::QuickPass], ..NO_EFFECT },
-        Weather::TropicalStorm => {
-            WeatherEffects { pass_types: SHORT_PASSES, is_kickoff_touchback: true, ..NO_EFFECT }
-        }
-        Weather::CloudsOfSmog => WeatherEffects { pass_types: SHORT_PASSES, ..NO_EFFECT },
-        Weather::SuddenDownpour | Weather::AStormyNight => WeatherEffects { rush: -1, pick_up: -1, ..NO_EFFECT },
-        Weather::SpiltSewage => WeatherEffects { rush: -2, ..NO_EFFECT },
-        Weather::ItsGettingWarm => WeatherEffects { pick_up: -1, catching: -1, ..NO_EFFECT },
+        | Weather::UndergroundHeatwave
+        | Weather::Smog
+        | Weather::TropicalStorm
+        | Weather::CloudsOfSmog => calm,
     }
 }
 
@@ -132,26 +145,28 @@ pub const fn catch_weather(weather: Weather) -> i32 {
     effects.ball_handling.saturating_add(effects.catching)
 }
 
+const DESCRIPTIONS: &[(Weather, &str)] = &[
+    (Weather::VerySunny, "-1 passing"),
+    (Weather::Wind, "-1 passing"),
+    (Weather::HowlingWinds, "-1 passing"),
+    (Weather::PouringRain, "-1 pick-up, catch and interception"),
+    (Weather::Rain, "-1 pick-up, catch and interception"),
+    (Weather::Blizzard, "-1 rush; quick and short passes only"),
+    (Weather::Snow, "-1 rush; quick and short passes only"),
+    (Weather::SwelteringHeat, "D3 players per team miss the next drive"),
+    (Weather::Smog, "a D6 per coach before each kick-off: 1 fields 6, 6 fields 8; quick passes only"),
+    (Weather::TropicalStorm, "every kick-off is a touchback; quick and short passes only"),
+    (Weather::CloudsOfSmog, "quick and short passes only"),
+    (Weather::SuddenDownpour, "-1 rush and pick-up"),
+    (Weather::AStormyNight, "-1 rush and pick-up; a D6 of 1 at the end of each turn knocks a random player over"),
+    (Weather::UnbearableStench, "a random standing player is Placed Prone at the end of each turn"),
+    (Weather::SpiltSewage, "-2 rush"),
+    (Weather::ItsGettingWarm, "-1 pick-up and catch"),
+    (Weather::UndergroundHeatwave, "at the end of each drive a D6 of 1 keeps a player out of the next drive"),
+];
+
 #[must_use]
-pub const fn weather_description(weather: Weather) -> &'static str {
-    match weather {
-        Weather::Nice | Weather::Normal | Weather::ANormalDay | Weather::NoMoreDisgustingThanUsual => {
-            "No effect on play"
-        }
-        Weather::VerySunny | Weather::Wind | Weather::HowlingWinds => "-1 passing",
-        Weather::PouringRain | Weather::Rain => "-1 pick-up, catch and interception",
-        Weather::Blizzard | Weather::Snow => "-1 rush; quick and short passes only",
-        Weather::SwelteringHeat => "D3 players per team miss the next drive",
-        Weather::Smog => "a D6 per coach before each kick-off: 1 fields 6, 6 fields 8; quick passes only",
-        Weather::TropicalStorm => "every kick-off is a touchback; quick and short passes only",
-        Weather::CloudsOfSmog => "quick and short passes only",
-        Weather::SuddenDownpour => "-1 rush and pick-up",
-        Weather::AStormyNight => {
-            "-1 rush and pick-up; a D6 of 1 at the end of each turn knocks a random player over"
-        }
-        Weather::UnbearableStench => "a random standing player is Placed Prone at the end of each turn",
-        Weather::SpiltSewage => "-2 rush",
-        Weather::ItsGettingWarm => "-1 pick-up and catch",
-        Weather::UndergroundHeatwave => "at the end of each drive a D6 of 1 keeps a player out of the next drive",
-    }
+pub fn weather_description(weather: Weather) -> &'static str {
+    let described = DESCRIPTIONS.iter().find(|(known, _)| *known == weather);
+    described.map_or("No effect on play", |(_, text)| text)
 }

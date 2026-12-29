@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" style="color-scheme: dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pitch engine</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: #08090b;
+      }
+      #pitch {
+        height: 100%;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pitch"><canvas></canvas></div>
+    <script type="module">
+      import start, { demo } from "./dist/web.js";
+
+      await start();
+      globalThis.engine = demo(document.querySelector("canvas"));
+    </script>
+  </body>
+</html>
