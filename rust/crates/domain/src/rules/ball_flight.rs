@@ -105,7 +105,7 @@ pub fn ricochet_flight(m: &mut Match, from: Square, wall: Square) -> Flow<Ricoch
 }
 
 fn first_clear_square(format: &Format, from: Square, dir: Square) -> Option<Square> {
-    (1..)
+    (1..=i32::from(i8::MAX))
         .map(|step| stepped(from, dir, step))
         .take_while(|&square| is_on_pitch(format, square))
         .find(|&square| is_standable_square(format, square))

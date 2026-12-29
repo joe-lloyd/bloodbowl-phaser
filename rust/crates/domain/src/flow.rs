@@ -17,6 +17,26 @@ impl Match {
         self.process()
     }
 
+    pub fn add_before(
+        &mut self,
+        task: impl FnOnce(&mut Self) -> Flow + 'static,
+        rest_of_caller: impl FnOnce(&mut Self) -> Flow + 'static,
+    ) -> Flow {
+        if self.work.is_running {
+            self.work.queue.push_back(Box::new(task));
+            return rest_of_caller(self);
+        }
+        self.work.rest_of_caller = Some(Box::new(rest_of_caller));
+        self.add(task)
+    }
+
+    pub fn let_caller_finish(&mut self) -> Flow {
+        match self.work.rest_of_caller.take() {
+            Some(rest_of_caller) => rest_of_caller(self),
+            None => Ok(()),
+        }
+    }
+
     pub fn when_idle(&mut self, task: impl FnOnce(&mut Self) -> Flow + 'static) {
         self.work.when_idle.push_back(Box::new(task));
     }
@@ -52,7 +72,8 @@ impl Match {
 
     fn drain(&mut self) -> Flow {
         while let Some(task) = self.work.queue.pop_front() {
-            match task(self) {
+            let outcome = task(self);
+            match outcome.and(self.let_caller_finish()) {
                 Err(Halt::Unanswered) => return Err(Halt::Unanswered),
                 Err(Halt::Fault(message)) => {
                     self.faults.push(message);
@@ -82,6 +103,7 @@ impl Match {
         let word = question.word();
         self.pending = Some(Pending::from(question.clone()));
         self.emit(Event::DecisionRequested(question))?;
+        self.let_caller_finish()?;
         let Some(answer) = self.answers.given.pop_front() else {
             return Err(Halt::Unanswered);
         };

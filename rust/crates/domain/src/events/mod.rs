@@ -18,10 +18,10 @@ pub use ball::{
     PassCompleted, PassDeclared, PassFumbled, PassIntercepted, PlayerThrowGesture, ThrowTeammateLanded,
 };
 pub use block::{
-    ArmorRolled, BlockDialog, BlockResultChosen, BlockResultSelected, BlockRollData, BrawlerRerollBlockDie,
-    FollowUpPrompt, FollowUpResponse, InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted,
+    ArmorRolled, BlockAnalysis, BlockDialog, BlockResultChosen, BlockResultSelected, BlockRollData, BrawlerRerollBlockDie,
+    CasualtyCause, FollowUpPrompt, FollowUpResponse, InjuryResult, InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted,
     PlayerClimbedOutOfPit, PlayerFellIntoPit, PlayerKilled, PlayerKnockedDown, PlayerPushedIntoCrowd,
-    PlayerPushedIntoWall, ProRerollBlockDie, ResumeBallAndChain, ResumeBlitzMove, RollBlockDice, SelectPushDirection,
+    PlayerPushedIntoWall, ProRerollBlockDie, PushTier, ResumeBallAndChain, ResumeBlitzMove, RollBlockDice, SelectPushDirection,
     TeamRerollBlock, VeteranRerollBlock,
 };
 pub use kickoff::{
@@ -37,7 +37,7 @@ pub use match_events::{
     DecisionResolved, DriveEnded, GameStateChanged, MvpAwarded, PhaseChanged, PitchCue, PlacementInvalid, PlayerMoved,
     PlayerMovedInAction, PlayerPlaced, PlayerSelected, PlayerStepHeld, PlayerStepStarted, PlayerStoodUp, PlayersSwapped,
     PointsAwarded, RazzleDazzleSecondAction, RefereeCall, RerollUsed, Rolled, SetupConcessionOffered,
-    SetupConcessionResolved, SkillTriggered,
+    SetupConcessionResolved, SkillOutcome, SkillTriggered,
     Touchdown, TurnDataUpdated, TurnEnded, TurnStarted, Turnover,
 };
 pub use ui::{

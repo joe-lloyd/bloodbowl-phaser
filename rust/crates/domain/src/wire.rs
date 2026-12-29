@@ -294,8 +294,25 @@ pub mod filled {
     }
 }
 
+pub mod blank {
+    use super::{Field, Json, Read, Record, String, Wire};
+
+    pub fn put<T: Wire>(record: &mut Record, value: &Option<T>, field: Field) {
+        let json = value.as_ref().map_or_else(|| Json::Text(String::new()), |value| value.to_json(field.names));
+        record.insert(field.key.into(), json);
+    }
+
+    pub fn take<T: Wire>(record: &Record, field: Field) -> Read<Option<T>> {
+        match field.found(record).filter(|json| json.text() != Some("")) {
+            Some(json) => field.told(Option::from_json(json, field.names)),
+            None => Ok(None),
+        }
+    }
+}
+
 macro_rules! by_mode {
     ($call:ident $input:tt) => { $crate::wire::always::$call $input };
+    ($call:ident blank $input:tt) => { $crate::wire::blank::$call $input };
     ($call:ident maybe $input:tt) => { $crate::wire::maybe::$call $input };
     ($call:ident flag $input:tt) => { $crate::wire::flag::$call $input };
     ($call:ident filled $input:tt) => { $crate::wire::filled::$call $input };

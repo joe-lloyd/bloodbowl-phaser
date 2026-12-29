@@ -7,6 +7,7 @@ use crate::{
     json::{Json, Record},
     skill::Skill,
     state::{player::Player, team::Team, words::Status},
+    wire::Wire as _,
 };
 
 const STRONGEST_RAISED: i8 = 4;
@@ -49,7 +50,7 @@ fn unique_player_id(m: &Match, team: &Team, preferred: String) -> String {
     if is_free(&preferred) {
         return preferred;
     }
-    (2..).map(|serial| format!("{preferred}-{serial}")).find(is_free).unwrap_or(preferred)
+    (2..=i32::MAX).map(|serial| format!("{preferred}-{serial}")).find(is_free).unwrap_or(preferred)
 }
 
 struct Lineman<'a> {
@@ -93,11 +94,11 @@ pub fn add_reserve_lineman(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>
     };
     let number = m.squad(team).map(|player| player.card.number).max().unwrap_or(0).max(0).saturating_add(1);
     let key = unique_player_id(m, held, format!("{}-player-{number}", held.card.key));
-    let record = player_record(Lineman { template, key, team: Arc::clone(&held.card.key), number });
-    let Some(id) = PlayerId::at(m.players.len()) else {
-        return fault("too many players");
-    };
-    let player = Player::from_json(&Json::Record(record), id, &m.names()).or_else(fault)?;
+    let record = player_record(Lineman { template, key: key.clone(), team: Arc::clone(&held.card.key), number });
+    let mut names = m.names();
+    names.players.push(Arc::from(key));
+    let player = Player::from_json(&Json::Record(record), &names).or_else(fault)?;
+    let id = player.id;
     m.players.push(player);
     m.team_mut(team)?.players.push(id);
     Ok(Some(id))
@@ -120,6 +121,6 @@ pub fn raise_dead(m: &mut Match, victim: PlayerId) -> Flow {
     };
     m.raised_dead.get_or_insert_default().set(team, raised);
     let text = format!("Masters of Undeath: {name} raises {} in Reserves!", m.player(raised)?.name());
-    m.emit(Event::UiNotification(text))?;
+    m.emit(Event::Notification(text))?;
     m.emit(Event::RefreshBoard)
 }

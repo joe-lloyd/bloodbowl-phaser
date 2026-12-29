@@ -21,6 +21,7 @@ words!(KickoffEvent {
     LooseDogs = "Loose Dogs", BlackMarketDealer = "Black Market Dealer", FuriousNeighbour = "Furious Neighbour",
     GuardsAreComing = "The Guards Are Coming!", TentacledTerror = "Tentacled Terror", SuddenStink = "Sudden Stink",
     Bats = "Bats!", GetReadyLads = "Get Ready, Lads!", StickySludge = "Sticky Sludge", FreshSewage = "'Fresh' Sewage",
+    SwarmOfRats = "Swarm of Rats",
 });
 
 wire_words!(KickoffEvent);
@@ -42,7 +43,10 @@ record!(OneSquarePlay {});
 
 tagged!(KickoffPlay by "kind" { Actions(ActionPlay) = "actions", OneSquare(OneSquarePlay) = "one-square" });
 
-record!(Resume { active_team: Option<TeamId> = "activeTeamId", team: TeamId = "teamId", turn_number: i32 = "turnNumber" });
+record!(Resume {
+    active_team: Option<TeamId> = "activeTeamId", team: Option<TeamId> = "teamId" as blank,
+    turn_number: i32 = "turnNumber",
+});
 
 record!(KickoffTurn {
     event: KickoffEvent = "event", players: Vec<PlayerId> = "playerIds", selection_limit: i32 = "selectionLimit",

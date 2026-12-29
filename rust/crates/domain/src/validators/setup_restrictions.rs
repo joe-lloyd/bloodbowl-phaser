@@ -1,0 +1,158 @@
+use alloc::{format, string::String, vec::Vec};
+
+use crate::state::{
+    setup::{Restriction, WideZoneCount},
+    words::RestrictionId,
+};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ValidationResult {
+    pub valid: bool,
+    pub errors: Vec<String>,
+    pub restrictions: Vec<Restriction>,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct SetupFacts {
+    pub placed_count: i32,
+    pub unique_count: i32,
+    pub required_count: i32,
+    pub maximum_count: i32,
+    pub configured_maximum: i32,
+    pub available_count: i32,
+    pub top_wide_count: i32,
+    pub bottom_wide_count: i32,
+    pub on_centre_los: i32,
+    pub is_in_neutral_zone: bool,
+    pub is_in_setup_area: bool,
+    pub min_on_los: i32,
+    pub max_per_wide_zone: i32,
+}
+
+#[must_use]
+pub fn short_handed_message(min_on_los: i32) -> String {
+    let least = if min_on_los == 3 { "three".into() } else { format!("{min_on_los}") };
+    format!(
+        "A team with fewer than {least} available players must place every player in Centre Field on its Line of Scrimmage."
+    )
+}
+
+const fn broken(id: RestrictionId, message: String) -> Restriction {
+    Restriction { id, satisfied: false, message, summary: None, wide_zones: None, satisfiable: true }
+}
+
+fn area_restrictions(facts: SetupFacts) -> [Restriction; 4] {
+    [
+        Restriction {
+            satisfied: !facts.is_in_neutral_zone,
+            ..broken(
+                RestrictionId::NeutralZone,
+                "Neither team may set up between the Lines of Scrimmage.".into(),
+            )
+        },
+        Restriction {
+            satisfied: facts.is_in_setup_area,
+            ..broken(
+                RestrictionId::SetupArea,
+                "Players must stay between their own End Zone and Line of Scrimmage.".into(),
+            )
+        },
+        Restriction {
+            satisfied: facts.unique_count == facts.placed_count,
+            ..broken(RestrictionId::DuplicateSquare, "Only one player may occupy a pitch square.".into())
+        },
+        Restriction {
+            satisfied: facts.placed_count <= facts.maximum_count,
+            ..broken(
+                RestrictionId::MaxSeven,
+                format!("A maximum of {} players may be set up.", facts.maximum_count),
+            )
+        },
+    ]
+}
+
+fn wide_zone_restriction(facts: SetupFacts) -> Restriction {
+    let SetupFacts { top_wide_count: top, bottom_wide_count: bottom, max_per_wide_zone: most, .. } = facts;
+    let message = if most == 1 {
+        "Only one player may be set up in each Wide Zone.".into()
+    } else {
+        format!("At most {most} players may be set up in each Wide Zone.")
+    };
+    Restriction {
+        satisfied: top <= most && bottom <= most,
+        summary: Some(format!("Wide zones: at most {most} each (top {top}, bottom {bottom})")),
+        wide_zones: Some(WideZoneCount { top, bottom }),
+        ..broken(RestrictionId::WideZoneLimit, message)
+    }
+}
+
+fn line_message(min_on_los: i32) -> String {
+    match min_on_los {
+        3 => "At least three players must stand in Centre Field directly adjacent to the Line of Scrimmage.".into(),
+        1 => "At least one player must stand in Centre Field on the Line of Scrimmage.".into(),
+        _ => format!("At least {min_on_los} players must stand in Centre Field on the Line of Scrimmage."),
+    }
+}
+
+fn line_restrictions(facts: SetupFacts) -> [Restriction; 2] {
+    let SetupFacts { on_centre_los, min_on_los, required_count, .. } = facts;
+    let is_short_handed = required_count < min_on_los;
+    let is_all_on_line = facts.placed_count == on_centre_los && on_centre_los == required_count;
+    [
+        Restriction {
+            satisfied: on_centre_los >= min_on_los,
+            summary: Some(format!("Line of scrimmage {on_centre_los}/{min_on_los}")),
+            satisfiable: facts.available_count >= min_on_los,
+            ..broken(RestrictionId::LineOfScrimmage, line_message(min_on_los))
+        },
+        Restriction {
+            satisfied: !is_short_handed || is_all_on_line,
+            summary: Some(format!("Line of scrimmage {on_centre_los}/{required_count}")),
+            satisfiable: is_short_handed,
+            ..broken(RestrictionId::ShortHandedLine, short_handed_message(min_on_los))
+        },
+    ]
+}
+
+fn count_message(facts: SetupFacts) -> String {
+    let SetupFacts { maximum_count, required_count, configured_maximum, .. } = facts;
+    if maximum_count > required_count {
+        let extra = maximum_count - required_count;
+        return format!("Swarming allows up to {extra} additional Linemen; the confirmed formation stays in place.");
+    }
+    if required_count == configured_maximum {
+        return format!("Set up exactly {configured_maximum} players; extras remain in Reserves.");
+    }
+    format!("Set up all {required_count} available players.")
+}
+
+fn count_restriction(facts: SetupFacts) -> Restriction {
+    let SetupFacts { placed_count, maximum_count, required_count, .. } = facts;
+    let summary = if maximum_count > required_count {
+        format!("Players placed {placed_count} · allowed {required_count} to {maximum_count}")
+    } else {
+        format!("Players placed {placed_count}/{required_count}")
+    };
+    Restriction {
+        satisfied: placed_count >= required_count && placed_count <= maximum_count,
+        summary: Some(summary),
+        ..broken(RestrictionId::RequiredPlayerCount, count_message(facts))
+    }
+}
+
+#[must_use]
+pub fn setup_restrictions(facts: SetupFacts) -> Vec<Restriction> {
+    area_restrictions(facts)
+        .into_iter()
+        .chain([wide_zone_restriction(facts)])
+        .chain(line_restrictions(facts))
+        .chain([count_restriction(facts)])
+        .collect()
+}
+
+#[must_use]
+pub fn setup_validation(restrictions: Vec<Restriction>) -> ValidationResult {
+    let missed = restrictions.iter().filter(|rule| rule.satisfiable && !rule.satisfied);
+    let errors: Vec<String> = missed.map(|rule| rule.message.clone()).collect();
+    ValidationResult { valid: errors.is_empty(), errors, restrictions }
+}
