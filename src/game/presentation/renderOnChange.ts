@@ -53,7 +53,7 @@ export function renderOnlyOnChange(game: Phaser.Game): void {
   game.events.on(Phaser.Core.Events.POST_STEP, () => {
     const requested = redraw.delete(game);
     const { width, height } = game.scale;
-    if (!requested && pitchSpeed() === 0 && size.width === width && size.height === height) {
+    if (!(globalThis as any).__film && !requested && pitchSpeed() === 0 && size.width === width && size.height === height) {
       skip = true;
       return;
     }

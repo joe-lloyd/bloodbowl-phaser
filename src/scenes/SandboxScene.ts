@@ -31,6 +31,7 @@ import {
 import { type SeatedTeams, seatedTeams } from "../game/seating";
 import { setUpSeats } from "../game/setup/deployment";
 import {
+  activateMatchFormat,
   activeLayout,
   DEATHBOWL_FORMAT,
 } from "../game/variants/activeMatch";
@@ -44,6 +45,8 @@ function findSandboxScenario(
   scenarioId: string,
   outcomeId: string | undefined
 ): SandboxScenario | undefined {
+  const film = (globalThis as any).__film?.scenario;
+  if (film && scenarioId === "film") return { scenario: film };
   const lab = labSettings();
   const turn = lab && labTurn(lab.play);
   if (turn?.id === scenarioId) return { scenario: turn };
@@ -223,7 +226,7 @@ export class SandboxScene extends GameScene {
 
   private initArena(): void {
     const teams = seatedTeams(
-      ARENA_TEAMS.map(({ roster, name, colour }) =>
+      ((globalThis as any).__film?.arena?.teams ?? ARENA_TEAMS).map(({ roster, name, colour }: { roster: RosterName; name: string; colour: number }) =>
         arenaTeam(roster, name, colour)
       )
     );
@@ -234,12 +237,15 @@ export class SandboxScene extends GameScene {
       }),
       ...DEATHBOWL_FORMAT,
     };
+    const arena = (globalThis as any).__film?.arena;
+    if (arena) Object.assign(initialState, { phase: GamePhase.PLAY, subPhase: "TURN_RECEIVING", activeTeamId: teams[0].id, turn: { ...initialState.turn, teamId: teams[0].id, turnNumber: 3 }, balls: arena.balls.map((at: { x: number; y: number }, id: number) => ({ id, at })) });
     const { gameService } = ServiceContainer.initialize({
       eventBus: this.getBrowserEventBus(),
       teams,
       initialState,
     });
     setUpSeats(gameService.getSeating(), activeLayout());
+    if (arena) teams.forEach((team, side) => { team.players.forEach((player, i) => { const at = arena.place[side][i]; if (at) { player.gridPosition = { x: at[0], y: at[1] }; } else { delete player.gridPosition; } }); });
     this.arena = teams;
     super.init({ teams });
   }
@@ -250,6 +256,8 @@ export class SandboxScene extends GameScene {
 
   override init(data: Partial<GameSceneData> & { labBus?: IEventBus }): void {
     this.arena = null;
+    const film = (globalThis as any).__film?.format;
+    if (film) activateMatchFormat(film);
     if (scenarioFromUrl()?.scenarioId === ARENA_SCENARIO_ID) {
       this.initArena();
     } else if (data.teams) {
@@ -259,8 +267,7 @@ export class SandboxScene extends GameScene {
       super.init({ teams: data.teams });
     } else {
       const teams = openingTeams();
-      const initialState = GameService.createInitialState({ teams, startingPhase: GamePhase.SANDBOX_IDLE }
-      );
+      const initialState = { ...GameService.createInitialState({ teams, startingPhase: GamePhase.SANDBOX_IDLE }), ...film };
       ServiceContainer.initialize({ eventBus: data.labBus ?? this.getBrowserEventBus(), teams, initialState: initialState });
 
       super.init({ teams });
@@ -426,7 +433,7 @@ export class SandboxScene extends GameScene {
       this.receivingTeam = team1Kicks ? this.team2 : this.team1;
     }
 
-    this.eventBus.emit(
+    if (!(globalThis as any).__film) this.eventBus.emit(
       GameEventNames.UI_Notification,
       `Loaded Scenario: ${scenario.name}`
     );

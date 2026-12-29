@@ -84,6 +84,14 @@ const SEVENS_COMPOSITIONS: Partial<
 function compositionFor(
   rosterName: RosterName
 ): CompositionLine[] | null {
+  const film = (globalThis as any).__film?.teams?.[rosterName]?.squad;
+  if (film) return film.map((position: string) => ({ position, count: 1 }));
+  if ((globalThis as any).__film?.auto) {
+    const all = getRosterByRosterName(rosterName)?.playerTemplates ?? [];
+    const line = all.find((p) => (p.keywords as string[]).includes("Lineman")) ?? all[0];
+    const special = all.filter((p) => p !== line).slice(0, 5);
+    return [...special.map((p) => ({ position: p.positionName, count: 1 })), ...(line ? [{ position: line.positionName, count: 7 - special.length }] : [])];
+  }
   const explicit = SEVENS_COMPOSITIONS[rosterName];
   if (explicit) return explicit;
   const roster = getRosterByRosterName(rosterName);
@@ -112,6 +120,7 @@ export const TeamFactory = {
       { primary: color, secondary: 0xffffff },
       50_000
     );
+    if ((globalThis as any).__film) team.treasury = 9_000_000;
 
     const roster = getRosterByRosterName(rosterName);
     if (!roster) {

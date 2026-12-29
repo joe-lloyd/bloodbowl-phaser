@@ -16,7 +16,7 @@ export class ScenarioLoader {
   }
 
   public load(scenario: Scenario): void {
-    const initialState = applyScenario(scenario, this.team1, this.team2);
+    const initialState = { ...applyScenario(scenario, this.team1, this.team2), ...(globalThis as any).__film?.format };
 
     ServiceContainer.reset();
 
