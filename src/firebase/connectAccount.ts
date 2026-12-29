@@ -1,10 +1,10 @@
 import { connectCompetitionsToAuth } from "../competition/deviceCopies";
 import { connectDiceLogsToAuth } from "./cloudDiceLog";
 import { connectMatchSavePersistenceToAuth } from "./cloudMatchSaveRepository";
-import { connectTeamPersistenceToAuth } from "./cloudTeamRepository";
+import { type ConfirmMigration, connectTeamPersistenceToAuth } from "./cloudTeamRepository";
 
-export function connectAccount(): void {
-  connectTeamPersistenceToAuth();
+export function connectAccount(confirmMigration: ConfirmMigration): void {
+  connectTeamPersistenceToAuth(confirmMigration);
   connectMatchSavePersistenceToAuth();
   connectDiceLogsToAuth();
   connectCompetitionsToAuth();

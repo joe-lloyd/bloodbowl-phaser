@@ -117,7 +117,6 @@ test("Play Deathbowl: a round against three computer teams, saved and resumed on
   page.on("pageerror", (error) => {
     errors.push(error.message);
   });
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedTeams(page);
 

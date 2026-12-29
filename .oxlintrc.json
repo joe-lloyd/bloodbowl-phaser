@@ -1339,6 +1339,14 @@
     },
     {
       "files": [
+        "src/**"
+      ],
+      "rules": {
+        "no-alert": "error"
+      }
+    },
+    {
+      "files": [
         "scripts/**/*.ts",
         "functions/**/*.ts",
         "e2e/**/*.ts",

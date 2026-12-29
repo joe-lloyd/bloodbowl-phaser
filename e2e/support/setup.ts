@@ -24,8 +24,6 @@ export async function placedAt(app: GameApp, teamId: string, playerId: string) {
 }
 
 export async function startSetup(page: Page, app: GameApp): Promise<void> {
-  page.on("dialog", (dialog) => void dialog.accept());
-
   await seedAllRosters(page, { fullStrength: true });
   await page.goto("/select-team");
   await pickTeam(page, "Home", new RegExp(UNDERWORLD));

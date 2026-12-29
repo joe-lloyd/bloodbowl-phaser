@@ -355,10 +355,12 @@ function install(repository: CloudTeamRepository | null): void {
   else publishTeamSyncStatus(null);
 }
 
+export type ConfirmMigration = (count: number) => Promise<boolean>;
+
 export async function migrateLocalTeams(
   uid: string,
   cloudTeams: Team[],
-  confirmMigration: (count: number) => boolean
+  confirmMigration: ConfirmMigration
 ): Promise<Team[]> {
   const flagKey = `${MIGRATION_FLAG_PREFIX}${uid}`;
   try {
@@ -374,7 +376,7 @@ export async function migrateLocalTeams(
 
   localStorage.setItem(flagKey, "true");
   if (candidates.length === 0) return [];
-  if (!confirmMigration(candidates.length)) return [];
+  if (!(await confirmMigration(candidates.length))) return [];
 
   const outcomes = await Promise.all(
     candidates.map((team) => pushTeam(uid, { id: team.id, local: team, base: undefined }))
@@ -382,15 +384,8 @@ export async function migrateLocalTeams(
   return outcomes.flatMap((outcome) => (outcome.kind === "written" ? [outcome.team] : []));
 }
 
-function askToMigrate(count: number): boolean {
-  return confirm(
-    `You have ${String(count)} locally saved team${count === 1 ? "" : "s"}. ` +
-      `Upload ${count === 1 ? "it" : "them"} to your cloud team library?`
-  );
-}
-
 export function connectTeamPersistenceToAuth(
-  confirmMigration: (count: number) => boolean = askToMigrate
+  confirmMigration: ConfirmMigration
 ): void {
   let latestLoad = 0;
   let signedInUid: string | null = null;
