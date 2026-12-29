@@ -196,8 +196,21 @@ test("Set up with a controller: carry a player from the bench to the pitch, and 
     return team.players.flatMap(({ position }) => position ?? []);
   };
 
+  const theirBench = () =>
+    page.evaluate<string>(`(() => {
+      const [, theirs] = (${PITCH_SCENE}).dugouts.values();
+      return theirs.occupants().map(({ sprite }) => sprite.x + "," + sprite.y).join(" ");
+    })()`);
+
   await pad.wake();
   await pad.press("a");
+  await pad.press("y");
+  const seated = await theirBench();
+  await pad.press("a");
+  await pad.press("right");
+  expect(await theirBench()).toBe(seated);
+  await pad.press("y");
+  await pad.press("y");
   await app.pitch.waitForCameraToSettle();
   await shot(page, "bench");
   await pad.press("a");

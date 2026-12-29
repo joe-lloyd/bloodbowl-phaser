@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { Pad } from "../support/pad";
 import { GameApp } from "../support/pages/game";
+import { seedAllRosters } from "../support/seedTeams";
 
 test("Use the menus with a controller: pick a pitch, go back, close a dialog and change the sound", async ({ page }) => {
   const pad = await Pad.plugIn(page);
@@ -41,6 +42,26 @@ test("Use the menus with a controller: pick a pitch, go back, close a dialog and
   await pad.press("left");
   await expect.poll(async () => Number(await master.inputValue())).toBeCloseTo(volume - 0.05);
   await pad.pressWhile("b", master);
+});
+
+test("Pick a team with a controller and stay on its card", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  await seedAllRosters(page);
+  await page.goto("/");
+  await pad.wake();
+  await pad.bumpTo("pitch-sevens");
+  await pad.press("a");
+  await expect(page).toHaveURL(/\/select-team/);
+  await expect(page.locator("[data-pad-main] [data-pad-focus]")).toHaveCount(1);
+
+  const home = page.getByRole("button", { name: /^Home:/ });
+  await pad.bumpTo(home);
+  await pad.press("a");
+  const teams = page.getByRole("dialog");
+  await pad.bumpTo(teams.getByRole("button", { name: /Bretonian/ }));
+  await pad.pressWhile("a", teams);
+  await expect(home).toContainText("Bretonian");
+  await expect(home).toHaveAttribute("data-pad-focus", "");
 });
 
 test("Keep your place on a long page with a controller", async ({ page }) => {

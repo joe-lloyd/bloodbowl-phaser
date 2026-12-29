@@ -129,13 +129,13 @@ function BackLink({ label, ...target }: BackTarget) {
   );
   if (target.to !== undefined) {
     return (
-      <Link to={target.to} className={BACK_CLASS} title={label}>
+      <Link to={target.to} className={BACK_CLASS} title={label} data-pad-back="">
         {content}
       </Link>
     );
   }
   return (
-    <button type="button" onClick={target.onClick} className={BACK_CLASS} title={label}>
+    <button type="button" onClick={target.onClick} className={BACK_CLASS} title={label} data-pad-back="">
       {content}
     </button>
   );
