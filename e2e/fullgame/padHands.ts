@@ -89,7 +89,7 @@ export async function handsOnPad(page, log) {
 
   mine.click = async function (options) {
     if (options?.position || options?.plain) return plain.click.call(this, options);
-    await this.first().waitFor({ state: "visible", timeout: 4000 });
+    await this.first().waitFor({ state: "visible", timeout: options?.timeout ?? 8000 });
     for (let i = 0; i < 20 && !(await this.first().isEnabled()); i++) await page.waitForTimeout(150);
     const name = await nameOf(this);
     await wake();

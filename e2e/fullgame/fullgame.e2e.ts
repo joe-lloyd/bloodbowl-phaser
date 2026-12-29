@@ -1,7 +1,7 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { confirmPregame } from "../support/pregame";
 
-import { test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { GameApp } from "../support/pages/game";
 import {
@@ -141,6 +141,7 @@ test("a full Sevens match, built and played through the UI", async ({
   let stuck = 0;
   let fallbacks = 0;
   let kicked = false;
+  let finished = false;
   let failures = 0;
   for (let i = 0; i < MAX_ITER; i++) {
     await page.waitForTimeout(120);
@@ -166,6 +167,7 @@ test("a full Sevens match, built and played through the UI", async ({
     const next = await brainNext(page);
     if (next.over) {
       log(`${String(i)} GAME OVER`);
+      finished = true;
       break;
     }
     const key = JSON.stringify([
@@ -290,6 +292,7 @@ test("a full Sevens match, built and played through the UI", async ({
     await page.waitForTimeout(500);
   }
   await shot(page, "after-match");
+  expect(finished, "the match reached full time").toBe(true);
 
   for (const team of ["Reikland Reavers", "Gouged Eye"]) {
     await page.goto("/build-team");
