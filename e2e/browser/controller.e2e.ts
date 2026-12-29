@@ -19,6 +19,30 @@ async function shot(page: Page, name: string): Promise<void> {
   await test.info().attach(name, { body: await page.screenshot(), contentType: "image/png" });
 }
 
+const rollBlock = (page: Page, pad: Pad) =>
+  pad.pressWhile("a", page.getByTestId("block-roll-dice").and(page.locator("[data-pad-focus]")));
+
+test("Play with a controller: pick the second of two block dice", async ({ page }) => {
+  const pad = await Pad.plugIn(page);
+  const app = new GameApp(page);
+  await app.sandbox.open({ scenario: "block-injury-stun", seed: 10 });
+  await pad.wake();
+  await pad.press("a");
+  await pad.press("a");
+  await pad.bumpTo("action-block");
+  await pad.press("a");
+  await pad.press("up", "left");
+  await pad.press("a");
+  await rollBlock(page, pad);
+
+  const second = page.getByTestId("block-die-1");
+  await pad.bumpTo("block-die-1");
+  await shot(page, "two-dice");
+  const chosen = await second.textContent();
+  await pad.pressWhile("a", second);
+  await expect(page.getByTestId("dice-log")).toContainText(`Selected · ${String(chosen)}`);
+});
+
 test("Play with a controller: pick a player, choose Block with the bumpers, push and stay put", async ({ page }) => {
   const pad = await Pad.plugIn(page);
   const app = new GameApp(page);
@@ -44,13 +68,7 @@ test("Play with a controller: pick a player, choose Block with the bumpers, push
   await expect(app.hud.blockDiceDialog()).toBeVisible();
   await expect(page.getByTestId("block-roll-dice")).toHaveAttribute("data-pad-focus", "");
   await shot(page, "block-dialog");
-  const highlighted = page.locator("[data-pad-focus]");
-  await pad.pressWhile("a", page.getByTestId("block-roll-dice").and(highlighted));
-
-  const push = app.hud.blockDiceDialog().locator('[data-block-result="push"]').first();
-  await expect(push).toHaveAttribute("data-pad-focus", "");
-  await shot(page, "block-dice");
-  await pad.pressWhile("a", push);
+  await rollBlock(page, pad);
   await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
   await pad.press("down", "right");
   await shot(page, "push-choice");
