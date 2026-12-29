@@ -81,7 +81,7 @@ jobs:
           - { name: sevens, cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
           - { name: beach, select: "/select-team?gameType=beach-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
           - { name: street, select: "/select-team?gameType=street-bowl", cmd: "playwright test -c e2e/fullgame/playwright.config.ts fullgame.e2e" }
-          - { name: deathbowl, cmd: "playwright test -c e2e/fullgame/playwright.config.ts deathbowl.e2e --grep Easy" }
+          - { name: deathbowl, cmd: "playwright test -c e2e/fullgame/playwright.config.ts deathbowl.e2e --grep Standard" }
     steps:
       - uses: actions/checkout@v4
         with:
