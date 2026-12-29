@@ -8,6 +8,7 @@ interface Box {
 }
 
 const SIDESTEP_COST = 3;
+const OFF_CENTRE_COST = 0.1;
 
 export function cardinal({ x, y }: PadHeading): PadHeading {
   return { x: y === 0 ? x : 0, y };
@@ -24,13 +25,19 @@ function sidestep(from: Box, to: Box, heading: PadHeading): number {
   return Math.max(0, to.top - from.bottom, from.top - to.bottom);
 }
 
+function gapTo(from: Box, to: Box, heading: PadHeading): number {
+  if (heading.x === 0) return Math.max(0, heading.y > 0 ? to.top - from.bottom : from.top - to.bottom);
+  return Math.max(0, heading.x > 0 ? to.left - from.right : from.left - to.right);
+}
+
 function costOf(from: Box, to: Box, heading: PadHeading): number {
   const start = centre(from);
   const end = centre(to);
   const ahead = (end.x - start.x) * heading.x + (end.y - start.y) * heading.y;
   const reach = heading.x === 0 ? from.bottom - start.y : from.right - start.x;
   if (ahead <= reach) return Infinity;
-  return ahead + SIDESTEP_COST * sidestep(from, to, heading);
+  const offCentre = Math.abs(heading.x === 0 ? end.x - start.x : end.y - start.y);
+  return gapTo(from, to, heading) + SIDESTEP_COST * sidestep(from, to, heading) + OFF_CENTRE_COST * offCentre;
 }
 
 function isBeside(from: Box, to: Box, heading: PadHeading): boolean {
