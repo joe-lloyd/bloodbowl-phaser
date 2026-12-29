@@ -13,7 +13,9 @@ import { familyOf, type PadFamily, showPad } from "./padStore";
 import {
   commandPlace, HOLD_BUTTON, MENU_BUTTON, openPlace, type Place, scrollerOf, wholeScreen,
 } from "./places";
-import { activeInView, firstInView, firstOnPage, isInMain, isInView, nearestInView } from "./view";
+import {
+  activeInView, firstInView, firstOnPage, isInView, nearestInView, showsMain,
+} from "./view";
 import "./pad.css";
 
 const LOOK_AGAIN_MS = 100;
@@ -172,7 +174,7 @@ export class PadPilot {
     return (
       this.isSpent(place, focused) ||
       this.hasSlipped(now) ||
-      (this.pageIsLoading && place.controls.some((control) => isInMain(control)))
+      (this.pageIsLoading && showsMain(place.controls))
     );
   }
 
@@ -183,6 +185,7 @@ export class PadPilot {
 
   private landing({ kind, controls }: Place): HTMLElement | null {
     if (kind !== "screen") return firstChoice(controls);
+    if (this.pageIsLoading && showsMain(controls)) return firstInView(controls);
     const { stayedAt } = this;
     const near =
       stayedAt?.url === location.href
@@ -222,7 +225,7 @@ export class PadPilot {
     if (!landing) return;
     this.openTo = now + SURPRISE_MS;
     this.pageIsLoading =
-      place.kind === "screen" && !isInMain(landing) && document.querySelector("[data-pad-main]") !== null;
+      place.kind === "screen" && document.querySelector("[data-pad-main]") !== null && !showsMain(place.controls);
   }
 
   private focus(control: HTMLElement | null): void {
