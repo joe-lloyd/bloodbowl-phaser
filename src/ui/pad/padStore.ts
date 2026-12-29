@@ -46,6 +46,12 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+export function whenPadSleeps(listener: () => void): () => void {
+  return subscribe(() => {
+    if (!store.view.awake) listener();
+  });
+}
+
 export function usePad(): PadView {
   return useSyncExternalStore(subscribe, () => store.view);
 }
