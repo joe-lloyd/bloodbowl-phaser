@@ -1,6 +1,6 @@
 use crate::{
     commands::DeploymentRole,
-    json::Json,
+    rules::team_value::player_value,
     skill::Skill,
     square::Square,
     state::player::Player,
@@ -124,19 +124,12 @@ fn held_of(player: &Player, skills: &[Skill]) -> f64 {
     skills.iter().map(|&skill| f64::from(u8::from(player.has(skill)))).sum()
 }
 
-fn player_value(player: &Player) -> f64 {
-    let earned = match player.rest.get("teamValue") {
-        Some(Json::Whole(value)) => i32::try_from(*value).unwrap_or(0),
-        _ => 0,
-    };
-    f64::from(player.card.cost.saturating_add(earned))
-}
-
-fn exposure(player: &Player) -> f64 {
+#[must_use]
+pub fn exposure(player: &Player) -> f64 {
     let armour = f64::from(player.stats.av);
     let strength = f64::from(player.stats.st);
     let soft = FULLY_ARMOURED - armour - 1.5 * (strength - 3.0) - held_of(player, STEADYING) / 2.0;
-    let premium = player_value(player) / LINEMAN_VALUE - 1.0;
+    let premium = f64::from(player_value(player)) / LINEMAN_VALUE - 1.0;
     (premium.max(0.0) * soft.max(0.0)) / 3.0
 }
 
@@ -196,5 +189,5 @@ pub fn slot_fit(fitting: Fitting) -> f64 {
     let taste = if standing.kicking { kicking(role) } else { receiving(role) };
     let square_fit = standing_worth(standing, slot.square) + taste_for(standing.player, &taste);
     let sheltered = if standing.kicking { KICKING_EXPOSED * exposure(standing.player) } else { 0.0 };
-    square_fit + player_value(standing.player) / GOLD_PER_POINT + sheltered
+    square_fit + f64::from(player_value(standing.player)) / GOLD_PER_POINT + sheltered
 }

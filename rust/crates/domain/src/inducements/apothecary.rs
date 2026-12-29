@@ -76,6 +76,7 @@ pub enum ApothecaryOffer {
 
 fn question(player: PlayerId, team: TeamId, offer: ApothecaryOffer) -> ApothecaryQuestion {
     let asked = ApothecaryQuestion {
+        kind: ApothecaryWord::Apothecary,
         id: alloc::string::String::new(),
         chooser: team,
         player,

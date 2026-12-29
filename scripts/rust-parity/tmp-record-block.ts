@@ -86,8 +86,8 @@ async function one(type: any, index: number, out: string) {
   game.execute = (command: unknown) => {
     const type = (command as any).type;
     if (type === "legal-actions" || type === "state" || type === "offer-inducements") return execute(command);
-    save ??= JSON.stringify(game.matchSave());
-    commands.push(structuredClone(command));
+    if (save === null && game.isAtRest() && game.pendingDecision() === null) save = JSON.stringify(game.matchSave());
+    if (save !== null) commands.push(structuredClone(command));
     return execute(command);
   };
   try { await runMatch({ seed, rosters: match.rosters, coaches: [blockCoach, blockCoach], game, maxCommands: 900, ...(type && { gameType: type }) }); } catch (e) { console.error("run", String(e)); }

@@ -1,18 +1,9 @@
 use crate::{
     game::Match,
-    json::Json,
     kickoff::drive_effects::is_confined_to_reserves,
+    rules::team_value::is_pending_recruit,
     state::{player::Player, team::Team, words::Status},
 };
-
-fn is_pending_recruit(team: &Team, player: &Player) -> bool {
-    let pending = team.rest.get("pendingDevelopment").and_then(Json::list).unwrap_or_default();
-    pending.iter().any(|entry| {
-        let kind = entry.get("kind").and_then(Json::text);
-        matches!(kind, Some("raised-dead-recruit" | "journeyman-offer"))
-            && entry.get("playerId").and_then(Json::text) == Some(&*player.card.key)
-    })
-}
 
 const fn is_unavailable(status: Status) -> bool {
     match status {

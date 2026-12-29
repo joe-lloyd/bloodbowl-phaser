@@ -1,4 +1,5 @@
 use alloc::{sync::Arc, vec::Vec};
+use core::borrow::Borrow;
 
 use crate::{
     controllers::ball_movement_controller::{ScatterArgs, scatter},
@@ -219,21 +220,22 @@ pub struct InterceptionAttempt {
 }
 
 #[derive(Clone, Copy)]
-pub struct CheckInterceptionsArgs<'a> {
+pub struct CheckInterceptionsArgs<'a, P = &'a Player> {
     pub from: Square,
     pub target: Square,
-    pub opponents: &'a [&'a Player],
+    pub opponents: &'a [P],
     pub is_accurate: bool,
 }
 
 #[must_use]
-pub fn check_interceptions(args: CheckInterceptionsArgs) -> Vec<InterceptionAttempt> {
-    let CheckInterceptionsArgs { from, target, opponents, is_accurate } = args;
+pub fn check_interceptions<P: Borrow<Player>>(args: &CheckInterceptionsArgs<P>) -> Vec<InterceptionAttempt> {
+    let &CheckInterceptionsArgs { from, target, opponents, is_accurate } = args;
     let modifier = if is_accurate { -3 } else { -2 };
     let is_under = |at: Square| at != from && at != target && ruler_overlaps(from, target, at);
     opponents
         .iter()
-        .filter(|rival| rival.at.is_some_and(is_under) && rival.has_tackle_zone() && !rival.has(Skill::NoBall))
+        .map(Borrow::borrow)
+        .filter(|rival: &&Player| rival.at.is_some_and(is_under) && rival.has_tackle_zone() && !rival.has(Skill::NoBall))
         .map(|rival| InterceptionAttempt { player: rival.id, modifier })
         .collect()
 }

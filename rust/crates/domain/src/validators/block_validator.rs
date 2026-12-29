@@ -1,4 +1,5 @@
 use alloc::vec::Vec;
+use core::borrow::Borrow;
 
 use super::assist_validator::{GetValidAssistsArgs, get_valid_assists};
 use crate::{
@@ -30,10 +31,10 @@ pub const fn block_dice_for_strength(attacker_st: i32, defender_st: i32) -> Bloc
 }
 
 #[derive(Clone, Copy)]
-pub struct AnalyzeBlockArgs<'a> {
+pub struct AnalyzeBlockArgs<'a, P = &'a Player> {
     pub attacker: &'a Player,
     pub defender: &'a Player,
-    pub all_players: &'a [&'a Player],
+    pub all_players: &'a [P],
     pub active_team: Option<TeamId>,
 }
 
@@ -42,8 +43,8 @@ pub(crate) fn count(players: &[PlayerId]) -> i32 {
 }
 
 #[must_use]
-pub fn analyze_block(format: &Format, args: AnalyzeBlockArgs) -> BlockAnalysis {
-    let AnalyzeBlockArgs { attacker, defender, all_players, active_team } = args;
+pub fn analyze_block<P: Borrow<Player>>(format: &Format, args: &AnalyzeBlockArgs<P>) -> BlockAnalysis {
+    let &AnalyzeBlockArgs { attacker, defender, all_players, active_team } = args;
     let assists = |subject, opponent| -> Vec<PlayerId> {
         let action = AssistAction::Block;
         let side = GetValidAssistsArgs { subject, opponent, all_players, action, active_team };

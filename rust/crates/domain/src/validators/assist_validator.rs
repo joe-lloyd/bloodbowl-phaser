@@ -1,4 +1,5 @@
 use alloc::{format, vec::Vec};
+use core::borrow::Borrow;
 
 use crate::{
     events::SkillTriggered,
@@ -9,11 +10,11 @@ use crate::{
 };
 
 #[derive(Clone, Copy)]
-pub struct AssistQuestion<'a> {
+pub struct AssistQuestion<'a, P = &'a Player> {
     pub assister: &'a Player,
     pub opponent: &'a Player,
     pub involved: &'a [PlayerId],
-    pub all_players: &'a [&'a Player],
+    pub all_players: &'a [P],
     pub action: AssistAction,
     pub active_team: Option<TeamId>,
 }
@@ -33,9 +34,9 @@ fn can_lend(assister: &Player) -> bool {
     assister.has_tackle_zone() && !assister.has_condition(ConditionKind::EyeGouged)
 }
 
-fn markers<'a>(question: &AssistQuestion<'a>) -> impl Iterator<Item = &'a Player> {
+fn markers<'a, P: Borrow<Player>>(question: &AssistQuestion<'a, P>) -> impl Iterator<Item = &'a Player> {
     let AssistQuestion { assister, involved, all_players, .. } = *question;
-    all_players.iter().copied().filter(move |enemy| {
+    all_players.iter().map(Borrow::borrow).filter(move |enemy| {
         enemy.team != assister.team
             && is_adjacent(assister, enemy)
             && enemy.has_tackle_zone()
@@ -43,26 +44,26 @@ fn markers<'a>(question: &AssistQuestion<'a>) -> impl Iterator<Item = &'a Player
     })
 }
 
-fn stopper<'a>(question: &AssistQuestion<'a>) -> Option<&'a Player> {
+fn stopper<'a, P: Borrow<Player>>(question: &AssistQuestion<'a, P>) -> Option<&'a Player> {
     let active = question.active_team?;
     markers(question).find(|marker| marker.team != active && has_skill_in_effect(marker, Skill::Defensive))
 }
 
 #[must_use]
-pub fn lends_assist_beside(question: AssistQuestion) -> bool {
+pub fn lends_assist_beside<P: Borrow<Player>>(question: &AssistQuestion<P>) -> bool {
     if !can_lend(question.assister) {
         return false;
     }
-    markers(&question).next().is_none()
-        || (has_skill_in_effect(question.assister, helping_skill(question.action)) && stopper(&question).is_none())
+    markers(question).next().is_none()
+        || (has_skill_in_effect(question.assister, helping_skill(question.action)) && stopper(question).is_none())
 }
 
 #[must_use]
-pub fn lends_assist(question: AssistQuestion) -> bool {
+pub fn lends_assist<P: Borrow<Player>>(question: &AssistQuestion<P>) -> bool {
     is_adjacent(question.assister, question.opponent) && lends_assist_beside(question)
 }
 
-fn triggers(question: &AssistQuestion) -> Vec<SkillTriggered> {
+fn triggers<P: Borrow<Player>>(question: &AssistQuestion<P>) -> Vec<SkillTriggered> {
     let AssistQuestion { assister, action, .. } = *question;
     let skill = helping_skill(action);
     let does_help =
@@ -83,23 +84,25 @@ fn triggers(question: &AssistQuestion) -> Vec<SkillTriggered> {
 }
 
 #[derive(Clone, Copy)]
-pub struct GetValidAssistsArgs<'a> {
+pub struct GetValidAssistsArgs<'a, P = &'a Player> {
     pub subject: &'a Player,
     pub opponent: &'a Player,
-    pub all_players: &'a [&'a Player],
+    pub all_players: &'a [P],
     pub action: AssistAction,
     pub active_team: Option<TeamId>,
 }
 
-fn helpers(side: GetValidAssistsArgs<'_>) -> impl Iterator<Item = &Player> {
-    let GetValidAssistsArgs { subject, opponent, all_players, .. } = side;
-    all_players
-        .iter()
-        .copied()
-        .filter(move |mate| mate.team == subject.team && mate.id != subject.id && is_adjacent(mate, opponent))
+fn helpers<'a, P: Borrow<Player>>(
+    side: &GetValidAssistsArgs<'a, P>,
+) -> impl Iterator<Item = &'a Player> + use<'a, P> {
+    let GetValidAssistsArgs { subject, opponent, all_players, .. } = *side;
+    let does_stand_by = move |mate: &&Player| {
+        mate.team == subject.team && mate.id != subject.id && is_adjacent(mate, opponent)
+    };
+    all_players.iter().map(Borrow::borrow).filter(does_stand_by)
 }
 
-const fn question_of<'a>(side: GetValidAssistsArgs<'a>, assister: &'a Player) -> AssistQuestion<'a> {
+const fn question_of<'a, P>(side: &GetValidAssistsArgs<'a, P>, assister: &'a Player) -> AssistQuestion<'a, P> {
     AssistQuestion {
         assister,
         opponent: side.opponent,
@@ -110,8 +113,8 @@ const fn question_of<'a>(side: GetValidAssistsArgs<'a>, assister: &'a Player) ->
     }
 }
 
-pub fn get_valid_assists(side: GetValidAssistsArgs<'_>) -> impl Iterator<Item = &Player> {
-    helpers(side).filter(move |mate| lends_assist_beside(question_of(side, mate)))
+pub fn get_valid_assists<P: Borrow<Player>>(side: GetValidAssistsArgs<'_, P>) -> impl Iterator<Item = &Player> {
+    helpers(&side).filter(move |mate| lends_assist_beside(&question_of(&side, mate)))
 }
 
 #[derive(Clone, Copy)]
@@ -129,6 +132,6 @@ pub fn contact_assist_triggers(contact: AssistContact) -> Vec<SkillTriggered> {
     [(attacker, defender), (defender, attacker)]
         .into_iter()
         .map(|(subject, opponent)| GetValidAssistsArgs { subject, opponent, all_players, action, active_team })
-        .flat_map(|side| helpers(side).flat_map(move |mate| triggers(&question_of(side, mate))))
+        .flat_map(|side| helpers(&side).flat_map(move |mate| triggers(&question_of(&side, mate))))
         .collect()
 }

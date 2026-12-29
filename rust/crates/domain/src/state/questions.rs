@@ -37,6 +37,8 @@ words!(ChoiceKind {
 
 words!(Spell { Fireball = "fireball", Zap = "zap" });
 
+words!(ApothecaryWord { Apothecary = "apothecary" });
+
 words!(AssistSide { Attacker = "attacker", Defender = "defender" });
 
 words!(AssistAction { Block = "block", Foul = "foul" });
@@ -45,7 +47,7 @@ words!(ChoiceStage { AttackerReroll = "attacker-reroll", Pick = "pick" });
 
 wire_words!(
     RerollSource, RollKind, BitePurpose, Location, CasualtyType, ResultKind, CasualtyGrade, ChoiceKind, Spell,
-    AssistSide, AssistAction, ChoiceStage,
+    AssistSide, AssistAction, ChoiceStage, ApothecaryWord,
 );
 
 record!(RerollQuestion {
@@ -74,7 +76,7 @@ record!(InterceptionQuestion { chooser: TeamId = "chooserTeamId", passer: Player
 record!(#[derive(Copy)] CasualtyRoll { grade: CasualtyGrade = "grade", lasting: Option<super::words::Stat> = "lasting" as maybe });
 
 record!(ApothecaryQuestion {
-    id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
+    kind: ApothecaryWord = "type", id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
     location: Option<Location> = "location" as maybe, position: Option<Square> = "position" as maybe,
     casualty: Option<CasualtyType> = "casualtyType" as maybe, casualty_roll: Option<CasualtyRoll> = "casualtyRoll" as maybe,
     killer: Option<PlayerId> = "killerId" as maybe, arms_plague_ridden: Option<bool> = "armsPlagueRidden" as maybe,

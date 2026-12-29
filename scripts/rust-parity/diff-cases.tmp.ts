@@ -45,6 +45,10 @@ import { ActivationValidator } from "../../src/game/validators/ActivationValidat
 import { skillInEffect } from "../../src/game/skills/skillInEffect";
 import { hungryWithNoThrall } from "../../src/game/rules/bloodlust";
 import { SkillType } from "../../src/types/Skills";
+import { runFourSeat } from "../../src/simulation/fourSeat";
+import { crossAssistOffers, withLent } from "../../src/game/validators/crossAssists";
+import { pathCrossesOffPitch } from "../../src/game/rules/passPath";
+import { targetOf } from "../../src/game/rules/turnSpend";
 
 type Sq = { x: number; y: number };
 const sq = (s: Sq | null | undefined) => (s ? `${String(s.x)},${String(s.y)}` : "-");
@@ -97,6 +101,7 @@ function setups(out: Record<string, string>, game: HeadlessGame): void {
   const seating = game.ctx.gameService.getSeating();
   const validator = new SetupValidator();
   for (const seat of seating.seats) {
+    const four = seating.kind === "four";
     const lines: string[] = [];
     for (const deployment of DEPLOYMENTS) {
       const slots = deploymentSquares({ layout: activeLayout(), frame: seat.frame }, deployment);
@@ -114,7 +119,7 @@ function setups(out: Record<string, string>, game: HeadlessGame): void {
         }
       }
     }
-    lines.push(canonical(validator.getSetupZone(seat.index === 0)));
+    if (!four) lines.push(canonical(validator.getSetupZone(seat.index === 0)));
     out[`setup${String(seat.index)}`] = lines.join("\n");
   }
 }
@@ -241,45 +246,70 @@ function changed(out: Record<string, string>, game: HeadlessGame): void {
   out["changed"] = lines.join("\n");
 }
 
-const SUITES = [
+export const SUITES = [
   ["sevens", undefined, "random"], ["sevens", undefined, "planner"], ["street", "street-bowl", "random"], ["beach", "beach-bowl", "random"], ["gutter", "gutter-bowl", "random"], ["gutter2", "gutter-bowl", "planner"],
 ] as const;
 
+function crossing(out: Record<string, string>, game: HeadlessGame): void {
+  const seating = game.ctx.gameService.getSeating();
+  const all = everyone(seating);
+  const lines: string[] = [];
+  const { cols, rows } = activeLayout();
+  for (const p of all) {
+    const at = p.gridPosition;
+    if (!at) continue;
+    let far = "";
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) far += flag(pathCrossesOffPitch(activeLayout(), at, { x, y }));
+    lines.push(far + (targetOf(seating, p.teamId, undefined) ?? "-"));
+    for (const o of opponentsOf(seating, p.teamId)) {
+      const to = o.gridPosition;
+      if (!to || Math.max(Math.abs(to.x - at.x), Math.abs(to.y - at.y)) > 1) continue;
+      for (const action of ["block", "foul"] as const)
+        lines.push(crossAssistOffers(seating, { attacker: p, defender: o, action, activeTeamId: o.teamId }).map((t) => `${String(seating.seats.findIndex((s) => s.team.id === t.teamId))}:${t.offers.map((f) => `${String(all.findIndex((q) => q.id === f.playerId))}${f.sides.join("+")}`).join(",")}`).join(" "));
+      const lent = withLent(new BlockValidator().analyzeBlock({ attacker: p, defender: o, allPlayers: all }), { attacker: all.slice(0, 2), defender: all.slice(0, 1) });
+      lines.push(`${String(lent.diceCount)}${flag(lent.isUphill)} ${String(lent.attackerST)}/${String(lent.defenderST)}`);
+    }
+  }
+  out["crossing"] = lines.join("
+");
+}
+
 async function main(): Promise<void> {
   console.log = () => undefined;
-  const out = "sim-results/rust-diff/cases.jsonl";
+  const out = "sim-results/rust-diff/cases4.jsonl";
   fs.writeFileSync(out, "");
+  const rosters = Object.values(RosterName);
   let count = 0;
-  for (const [suite, [, gameType, name]] of SUITES.entries()) {
-    const plans = planMatches({ seed: 7300 + suite, games: 40, rosters: Object.values(RosterName) });
-    for (const plan of plans.slice(suite * 5, suite * 5 + 3)) {
-      const game = createSimGame(plan.seed, plan.rosters, 3, "sevens-lineup", gameType);
-      const saves: string[] = [];
-      let commands = 0;
-      const execute = game.execute.bind(game);
-      game.execute = (command: unknown) => {
-        if (commands % 41 === 3 || commands === 0) saves.push(JSON.stringify(game.matchSave()));
-        commands++;
-        return execute(command);
-      };
-      const coach = makeCoach(name, []);
-      await runMatch({ seed: plan.seed, rosters: plan.rosters, coaches: [coach, coach], game, ...(gameType && { gameType }) });
-      for (const [step, save] of saves.slice(0, 14).entries()) {
-        const copy = new HeadlessGame({ matchSave: JSON.parse(save), lazySnapshots: true });
-        activateStateFormat(copy.ctx.gameService.getState());
-        const said: Record<string, string> = {};
-        if (step === 0) fixed(said);
-        if (step % 4 === 0) setups(said, copy);
-        perPlayer(said, copy, step);
-        rolled(said, copy, step);
-        changed(said, copy);
-        fs.appendFileSync(out, `${JSON.stringify({ step, name: `${String(gameType)} ${String(plan.seed)} ${String(step)}`, save: JSON.parse(save), said })}\n`);
-        count++;
-      }
+  const execute = HeadlessGame.prototype.execute;
+  for (const [n, name] of (["random", "random", "planner"] as const).entries()) {
+    const saves: string[] = [];
+    let commands = 0;
+    HeadlessGame.prototype.execute = function (this: HeadlessGame, command: unknown) {
+      if ((commands % 67 === 5 || commands === 0) && saves.length < 14) saves.push(JSON.stringify(this.matchSave()));
+      commands++;
+      return execute.call(this, command);
+    } as typeof execute;
+    const coach = makeCoach(name, []);
+    const pick = (i: number) => rosters[(n * 9 + i * 5) % rosters.length] ?? RosterName.ORC;
+    await runFourSeat({ seed: 9100 + n, rosters: [pick(0), pick(1), pick(2), pick(3)], coaches: [coach, coach, coach, coach], maxCommands: 1100 });
+    HeadlessGame.prototype.execute = execute;
+    for (const [step, save] of saves.entries()) {
+      const copy = new HeadlessGame({ matchSave: JSON.parse(save), lazySnapshots: true });
+      activateStateFormat(copy.ctx.gameService.getState());
+      const said: Record<string, string> = {};
+      if (step === 0) fixed(said);
+      if (step % 4 === 0) setups(said, copy);
+      perPlayer(said, copy, step);
+      crossing(said, copy);
+      changed(said, copy);
+      fs.appendFileSync(out, `${JSON.stringify({ step, name: `deathbowl ${String(n)} ${String(step)}`, save: JSON.parse(save), said })}
+`);
+      count++;
     }
   }
   fs.writeFileSync(`${out}.gz`, gzipSync(fs.readFileSync(out)));
-  process.stdout.write(`${String(count)} cases, rush target ${String(activeRules().rushTarget)}\n`);
+  process.stdout.write(`${String(count)} cases ${String(activeRules().rushTarget)} ${String(planMatches.length)} ${String(createSimGame.length)} ${String(runMatch.length)}
+`);
 }
 
 await main();

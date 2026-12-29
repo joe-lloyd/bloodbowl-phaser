@@ -1,4 +1,5 @@
 use alloc::vec::Vec;
+use core::borrow::Borrow;
 
 use super::{
     assist_validator::{GetValidAssistsArgs, get_valid_assists},
@@ -17,7 +18,7 @@ pub struct FoulAnalysis {
 }
 
 #[must_use]
-pub fn analyze_foul(fouler: &Player, target: &Player, all_players: &[&Player]) -> FoulAnalysis {
+pub fn analyze_foul<P: Borrow<Player>>(fouler: &Player, target: &Player, all_players: &[P]) -> FoulAnalysis {
     let assists = |subject, opponent| -> Vec<PlayerId> {
         let side =
             GetValidAssistsArgs { subject, opponent, all_players, action: AssistAction::Foul, active_team: None };

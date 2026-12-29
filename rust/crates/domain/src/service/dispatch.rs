@@ -283,7 +283,7 @@ fn block(m: &mut Match, command: &Block) -> Flow {
     let all_players: Vec<&Player> = m.everyone().collect();
     let analysis = analyze_block(
         &m.format,
-        AnalyzeBlockArgs {
+        &AnalyzeBlockArgs {
             attacker: blocker,
             defender: target,
             all_players: &all_players,

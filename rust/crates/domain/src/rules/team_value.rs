@@ -9,7 +9,7 @@ const APOTHECARY_COST: i32 = 80_000;
 const ASSISTANT_COACH_COST: i32 = 20_000;
 const CHEERLEADER_COST: i32 = 20_000;
 
-fn is_pending_recruit(team: &Team, player: &Player) -> bool {
+pub(crate) fn is_pending_recruit(team: &Team, player: &Player) -> bool {
     let entries = team.rest.get("pendingDevelopment").and_then(Json::list).unwrap_or_default();
     entries.iter().any(|entry| {
         let kind = entry.get("kind").and_then(Json::text);
@@ -22,7 +22,8 @@ fn plays_this_match(team: &Team, player: &Player) -> bool {
     !is_pending_recruit(team, player) && !matches!(player.status, Status::Injured | Status::Dead)
 }
 
-fn player_value(player: &Player) -> i32 {
+#[must_use]
+pub fn player_value(player: &Player) -> i32 {
     let added = match player.rest.get("teamValue") {
         Some(Json::Whole(value)) => i32::try_from(*value).unwrap_or(0),
         Some(Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_)) | None => 0,
