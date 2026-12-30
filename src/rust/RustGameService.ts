@@ -1,4 +1,5 @@
-import { readHostCommand, readReply, type RustHost } from "../boundary/rustHost";
+import { readHostCommand, readMoves, readOffer, readReply, type RustHost } from "../boundary/rustHost";
+import type { MoveReach } from "../game/validators/jumpReach";
 import type { CommandResponse, HeadlessCommand, MoveStep } from "../headless/protocol";
 import { serializeGameState } from "../headless/serialization";
 import { NetworkedGameService } from "../network/NetworkedGameService";
@@ -90,6 +91,38 @@ export class RustGameService extends NetworkedGameService {
   override isKickoffTableResolving(): boolean {
     const { kick, subPhase } = this.mirror.state;
     return kick?.stage === "event" && subPhase === "RESOLVE_KICKOFF" && !kick.resolution;
+  }
+
+  override canActivate(playerId: string): boolean {
+    return this.host.canActivate(playerId);
+  }
+
+  override canCoinFlip(): boolean {
+    return this.host.canCoinFlip();
+  }
+
+  override hasPlayerActed(playerId: string): boolean {
+    return this.host.hasPlayerActed(playerId);
+  }
+
+  override hasUsedBlitzBlock(playerId: string): boolean {
+    return this.host.hasUsedBlitzBlock(playerId);
+  }
+
+  override isSetupEligible(playerId: string): boolean {
+    return this.host.setupEligible(playerId);
+  }
+
+  override getMovementUsed(playerId: string): number {
+    return this.host.movementUsed(playerId);
+  }
+
+  override getAvailableMovements(playerId: string, reach: MoveReach = "walk") {
+    return readMoves(this.host.availableMovements(playerId, reach));
+  }
+
+  override getInducementOffer() {
+    return readOffer(this.host.inducementOffer());
   }
 
   override previewBlock(attackerId: string, defenderId: string): void {

@@ -5,6 +5,8 @@ import type { GameSnapshot, MatchSave } from "../headless/serialization";
 import type { HeadlessCommand, LegalActions, PendingDecision } from "../headless/protocol";
 import type { MatchStatsSnapshot } from "../game/progression/MatchStats";
 import type { TurnManagerState } from "../game/managers/TurnManager";
+import type { MoveReach } from "../game/validators/jumpReach";
+import type { InducementOffer } from "../types/Inducements";
 import type { Player } from "../types/Player";
 import type { Team } from "../types/Team";
 import { parseJson } from "./json";
@@ -23,6 +25,14 @@ export interface RustHost {
   setStopDuration(ms: number): void;
   framePlay(ends: Int32Array): void;
   previewBlock(attacker: string, defender: string): void;
+  canActivate(player: string): boolean;
+  canCoinFlip(): boolean;
+  hasPlayerActed(player: string): boolean;
+  hasUsedBlitzBlock(player: string): boolean;
+  setupEligible(player: string): boolean;
+  movementUsed(player: string): number;
+  availableMovements(player: string, reach: MoveReach): Int32Array;
+  inducementOffer(): string;
   playerPose(id: string): Float64Array;
   ballPose(): Float64Array;
   padSquare(): Int32Array;
@@ -112,6 +122,7 @@ const choiceSchema = z.object({
 const positionSchema = z.custom<GamePosition>(isRecord);
 const changesSchema = z.custom<HostChanges>(isRecord);
 const firstSchema = z.custom<FirstChanges>(isRecord);
+const offerSchema = z.custom<InducementOffer>(isRecord);
 const legalSchema = z.custom<LegalActions>(isRecord);
 const shownSchema = z.object({
   snapshot: z.custom<GameSnapshot>(isRecord),
@@ -148,8 +159,22 @@ export const readChanges = (text: string): HostChanges => parseJson(text, change
 export const readFirstChanges = (text: string): FirstChanges => parseJson(text, firstSchema);
 export const readReply = (text: string) => parseJson(text, replySchema);
 export const readRivalChoice = (text: string): RivalChoice => parseJson(text, choiceSchema);
+export const readOffer = (text: string): InducementOffer => parseJson(text, offerSchema);
 export const readLegalActions = (text: string): LegalActions => parseJson(text, legalSchema);
 export const readRustSave = (text: string): MatchSave => parseMatchSave(text);
+
+export function readMoves(values: Int32Array) {
+  const moves = [];
+  for (let offset = 0; offset < values.length; offset += 3) {
+    const x = values[offset];
+    const y = values[offset + 1];
+    const cost = values[offset + 2];
+    if (x === undefined || y === undefined || cost === undefined)
+      throw new Error("Missing square or movement cost from the Rust pitch");
+    moves.push({ x, y, cost });
+  }
+  return moves;
+}
 
 export function readEventData(text: string | undefined): unknown {
   return text === undefined ? undefined : parseJson(text, z.unknown());

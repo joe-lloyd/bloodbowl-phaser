@@ -1,4 +1,5 @@
 mod projection;
+mod queries;
 
 use std::{
     cell::{Cell, OnceCell, RefCell},

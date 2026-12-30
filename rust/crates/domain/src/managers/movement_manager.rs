@@ -20,7 +20,7 @@ use crate::{
         words::{Action, Stat, Status},
     },
     validators::{
-        jump_reach::{Ground, MoveReach, Runner, reach_with_jumps},
+        jump_reach::{Ground, MoveReach, Runner, distances, reach_with_jumps},
         movement_squares::ReachableSquare,
         movement_validator::{
             FindReachableSquaresArgs, find_adjacent_squares, find_reachable_squares,
@@ -70,7 +70,25 @@ pub fn get_available_movements(
     match reach {
         MoveReach::Step => find_adjacent_squares(&m.format, args),
         MoveReach::Walk => find_reachable_squares(&m.format, args),
+        MoveReach::Jump => jump_distances(m, &proxy),
     }
+}
+
+fn jump_distances(m: &Match, player: &Player) -> Vec<ReachableSquare> {
+    let Some(start) = player.at else {
+        return Vec::new();
+    };
+    let ground = Ground::of(&m.format, m.everyone().filter(|p| p.id != player.id));
+    let runner = Runner {
+        player,
+        start,
+        squares: move_allowance(player),
+    };
+    let mut reached = Vec::new();
+    distances((&m.format, &ground), runner, |cost, front| {
+        reached.extend(front.iter().map(|square| ReachableSquare { square, cost }));
+    });
+    reached
 }
 
 #[must_use]

@@ -186,6 +186,14 @@ On 30 December all 71 Chromium gameplay cases passed with retries disabled, incl
 
 A subsequent pass exposed a timing issue in the practice lab. The scripted run must wait for movement playback to catch up before reading the passer's new square. With that change the planned pass reached the interception choice six times in a row without retries.
 
+### HUD queries during playback
+
+The action menu asks Rust about the position currently on screen through `Host`. Playback may still be showing an earlier square than the live match. Activation, prior actions, the Blitz block, movement spent, reachable squares, setup eligibility, the coin toss and the inducement offer therefore read `Show::seen()`. Asking for an offer creates a session on a copy so opening the panel cannot change the match.
+
+For movement, Rust returns an array of integer triples. Each triple holds x, y and the cheapest cost of reaching that square. React uses the results to check targets for a Blitz or a foul. The jump search visits squares in order of movement cost and reports each square once.
+
+A headless comparison sampled every eleventh command in `random-sevens-7000`, `clumsy-gutter-7000` and `beach-bowl-7000`, starting after the first command. All 188 positions agreed with the TypeScript service. The comparison sorted squares by coordinates before checking their costs. The 9,024 movement queries returned 215,663 matching square and cost pairs. This run checked the rules used by the HUD. The browser results above predate these eight query methods.
+
 ## Comparing the pitch
 
 The reference and Rust captures must use the same OS, Chromium version, viewport, seed and reduced motion setting. The two checkpoints in `e2e/visual/pitch-presentation.e2e.ts` use the basic scrimmage in the practice stadium. Capture the Phaser reference in an isolated checkout. Compare the Rust build with `pnpm exec playwright test --project=visual-regression --workers=1 --retries=0 --update-snapshots=none` using that platform's reference. Leave the committed Windows snapshots unchanged.

@@ -14,6 +14,7 @@ use crate::{
 pub enum MoveReach {
     Walk,
     Step,
+    Jump,
 }
 
 #[derive(Clone)]
@@ -70,6 +71,14 @@ pub struct Runner<'a> {
 
 #[must_use]
 pub fn reach_with_jumps(format: &Format, ground: &Ground, runner: Runner) -> SquareSet {
+    distances((format, ground), runner, |_, _| {})
+}
+
+pub(crate) fn distances(
+    (format, ground): (&Format, &Ground),
+    runner: Runner,
+    mut arrived: impl FnMut(i32, SquareSet),
+) -> SquareSet {
     let Runner {
         player,
         start,
@@ -79,12 +88,13 @@ pub fn reach_with_jumps(format: &Format, ground: &Ground, runner: Runner) -> Squ
     let start_set: SquareSet = [start].into_iter().collect();
     let (mut seen, mut front) = (start_set, start_set);
     let mut landed = SquareSet::default();
-    for _ in 0..squares {
+    for cost in 1..=squares {
         let jumped = standable.map_or_else(
             || ground.landings(front, start),
             |standable| front.leap_landings(&standable),
         );
         front = (front.beside() & ground.open | landed).without(&seen);
+        arrived(cost, front);
         seen = seen | front;
         landed = jumped & ground.open;
         if front.is_empty() && landed.is_empty() {
