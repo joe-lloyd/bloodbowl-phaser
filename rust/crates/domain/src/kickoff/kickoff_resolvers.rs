@@ -10,8 +10,8 @@ use crate::{
         gutter_bowl_resolvers::GUTTER_BOWL_RESOLVERS,
         kickoff_dice::{
             LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule,
-            grant_drive_reroll, note_both_teams, note_turn_markers,
-            random_pitch_player, reroll_for_only_winner, roll_off, stun_a_loser, tell_drive_effect,
+            grant_drive_reroll, note_both_teams, note_turn_markers, random_pitch_player,
+            reroll_for_only_winner, roll_off, stun_a_loser, tell_drive_effect,
         },
         street_bowl_resolvers::STREET_BOWL_RESOLVERS,
     },
@@ -90,7 +90,8 @@ fn cheering_fans(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     if m.format.kickoff_table() != TableId::Sevens {
         return fan_factor_reroll(m, ctx, "Cheering Fans");
     }
-    let rule = RollOffRule::highest("Cheering Fans", "higher total gets an extra assist").plus(RollOffModifier::Cheerleaders);
+    let rule = RollOffRule::highest("Cheering Fans", "higher total gets an extra assist")
+        .plus(RollOffModifier::Cheerleaders);
     for team in roll_off(m, &rule, ctx.sides)? {
         owe_assist(m, ctx, team)?;
     }
@@ -98,7 +99,8 @@ fn cheering_fans(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn fan_factor_reroll(m: &mut Match, ctx: &mut ResolverContext, label: &'static str) -> Flow {
-    let rule = RollOffRule::highest(label, "higher total gets a free re-roll").plus(RollOffModifier::DedicatedFans);
+    let rule = RollOffRule::highest(label, "higher total gets a free re-roll")
+        .plus(RollOffModifier::DedicatedFans);
     reroll_for_only_winner(m, ctx, &rule)
 }
 
@@ -107,7 +109,8 @@ fn brilliant_coaching(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     if table == TableId::StreetBowl {
         return fan_factor_reroll(m, ctx, "Brilliant Coaching");
     }
-    let rule = RollOffRule::highest("Brilliant Coaching", "higher total gets a free re-roll").plus(RollOffModifier::AssistantCoaches);
+    let rule = RollOffRule::highest("Brilliant Coaching", "higher total gets a free re-roll")
+        .plus(RollOffModifier::AssistantCoaches);
     if table == TableId::BeachBowl {
         return reroll_for_only_winner(m, ctx, &rule);
     }
@@ -209,7 +212,8 @@ fn dodgy_snack(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn pitch_invasion(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule::lowest("Pitch Invasion", "lower total has a player Stunned").plus(RollOffModifier::DedicatedFans);
+    let rule = RollOffRule::lowest("Pitch Invasion", "lower total has a player Stunned")
+        .plus(RollOffModifier::DedicatedFans);
     stun_a_loser(m, ctx, (rule, "the crowd"))
 }
 

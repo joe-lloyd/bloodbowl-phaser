@@ -44,7 +44,8 @@ use crate::{
 };
 
 fn has_declared(m: &Match, player: PlayerId, action: Action) -> bool {
-    m.active_as(player).is_some_and(|active| active.action == Some(action))
+    m.active_as(player)
+        .is_some_and(|active| active.action == Some(action))
 }
 
 fn foul_refusal(m: &Match, fouler: &Player, at: Square) -> Option<alloc::string::String> {
@@ -277,8 +278,9 @@ fn commit_block_replacement(
         return Ok(Gate::Refused);
     }
     let is_blitz = has_declared(m, attacker, Action::Blitz);
-    let is_block_used =
-        m.active_as(attacker).is_some_and(|active| active.blitz_block_used == Some(true));
+    let is_block_used = m
+        .active_as(attacker)
+        .is_some_and(|active| active.blitz_block_used == Some(true));
     let used = m.turn.movement_used.count(attacker).saturating_add(1);
     let effective = with_drive_modifiers(m, m.player(attacker)?);
     let (allowance, ma) = (move_allowance(&effective), i32::from(effective.stats.ma));

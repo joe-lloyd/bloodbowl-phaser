@@ -5,7 +5,12 @@ use crate::{
     state::words::Phase,
 };
 
-const DRIVE_OVER: [Phase; 4] = [Phase::Touchdown, Phase::Setup, Phase::Halftime, Phase::GameOver];
+const DRIVE_OVER: [Phase; 4] = [
+    Phase::Touchdown,
+    Phase::Setup,
+    Phase::Halftime,
+    Phase::GameOver,
+];
 
 #[must_use]
 pub fn drive_over(phase: Phase) -> bool {

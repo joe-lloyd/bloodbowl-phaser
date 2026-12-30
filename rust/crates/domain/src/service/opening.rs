@@ -2,10 +2,7 @@ use crate::{
     game::{Flow, Match},
     service::inducements::restore_match_inducements,
     skills::reroll_arbiter::begin_half,
-    state::{
-        questions::Pending,
-        words::Phase,
-    },
+    state::{questions::Pending, words::Phase},
 };
 
 fn restore_turn_manager(m: &mut Match) {
@@ -23,7 +20,10 @@ pub fn open(m: &mut Match) -> Flow {
         begin_half(m)?;
     }
     restore_match_inducements(m)?;
-    let asked = m.inducements.as_ref().and_then(|held| held.pending_apothecary.clone());
+    let asked = m
+        .inducements
+        .as_ref()
+        .and_then(|held| held.pending_apothecary.clone());
     if let Some(question) = asked {
         m.pending = Some(Pending::Apothecary(question));
     }

@@ -15,7 +15,11 @@ use crate::{
 
 const MINI_TURN_ACTIONS: [Action; 3] = [Action::Move, Action::Blitz, Action::ThrowTeamMate];
 
-const ONE_SQUARE_EVENTS: [KickoffEvent; 3] = [KickoffEvent::AlertDefence, KickoffEvent::QuickSnap, KickoffEvent::GetReadyLads];
+const ONE_SQUARE_EVENTS: [KickoffEvent; 3] = [
+    KickoffEvent::AlertDefence,
+    KickoffEvent::QuickSnap,
+    KickoffEvent::GetReadyLads,
+];
 
 fn is_one_square_event(event: KickoffEvent) -> bool {
     ONE_SQUARE_EVENTS.contains(&event)

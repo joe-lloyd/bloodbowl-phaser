@@ -98,8 +98,7 @@ pub fn pile_driver(m: &mut Match, op: PileDriver) -> Flow {
     )?;
     place_prone(m, attacker)?;
     m.finish_activation(attacker)?;
-    if m.active_as(attacker).is_some()
-    {
+    if m.active_as(attacker).is_some() {
         m.active = None;
     }
     Ok(())

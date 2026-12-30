@@ -11,9 +11,7 @@ use crate::{
     },
     rolls::Check,
     skill::Skill,
-    state::{
-        words::{Stat, Status},
-    },
+    state::words::{Stat, Status},
 };
 
 const BURNS_ON: i32 = 4;

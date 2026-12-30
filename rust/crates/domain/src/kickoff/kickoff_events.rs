@@ -61,13 +61,22 @@ pub(crate) static KICKOFF_EVENT_MEANING: [(KickoffEvent, &str); 11] = [
     ),
 ];
 
-const KICKING_TEAM_STEPS: [KickoffEvent; 4] = [KickoffEvent::AlertDefence, KickoffEvent::Charge, KickoffEvent::Blitz, KickoffEvent::QuickAttack];
+const KICKING_TEAM_STEPS: [KickoffEvent; 4] = [
+    KickoffEvent::AlertDefence,
+    KickoffEvent::Charge,
+    KickoffEvent::Blitz,
+    KickoffEvent::QuickAttack,
+];
 
 fn is_kicking_team_step(event: KickoffEvent) -> bool {
     KICKING_TEAM_STEPS.contains(&event)
 }
 
-const RECEIVING_TEAM_STEPS: [KickoffEvent; 3] = [KickoffEvent::HighKick, KickoffEvent::QuickSnap, KickoffEvent::GetReadyLads];
+const RECEIVING_TEAM_STEPS: [KickoffEvent; 3] = [
+    KickoffEvent::HighKick,
+    KickoffEvent::QuickSnap,
+    KickoffEvent::GetReadyLads,
+];
 
 fn is_receiving_team_step(event: KickoffEvent) -> bool {
     RECEIVING_TEAM_STEPS.contains(&event)
@@ -117,7 +126,11 @@ fn is_open_kickoff_player(player: &Player, opponents: &[&Player]) -> bool {
     })
 }
 
-const ACTION_PICKS: [KickoffEvent; 3] = [KickoffEvent::Charge, KickoffEvent::Blitz, KickoffEvent::QuickAttack];
+const ACTION_PICKS: [KickoffEvent; 3] = [
+    KickoffEvent::Charge,
+    KickoffEvent::Blitz,
+    KickoffEvent::QuickAttack,
+];
 
 fn is_action_pick(event: KickoffEvent) -> bool {
     ACTION_PICKS.contains(&event)

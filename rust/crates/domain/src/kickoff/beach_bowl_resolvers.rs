@@ -8,10 +8,9 @@ use crate::{
     kickoff::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
-            Resolver, ResolverContext, RollOffModifier, RollOffRule,
-            everyone_on_pitch, move_players, note_both_teams, note_turn_markers,
-            players_in_wide_zone, random_pitch_player, random_wide_zone, reroll_for_only_winner,
-            roll_off,
+            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch,
+            move_players, note_both_teams, note_turn_markers, players_in_wide_zone,
+            random_pitch_player, random_wide_zone, reroll_for_only_winner, roll_off,
         },
         kickoff_shoves::PitchMove,
     },
@@ -104,7 +103,8 @@ fn lost_ball(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn samba(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule::highest("Samba!", "higher total gets a free re-roll").plus(RollOffModifier::Cheerleaders);
+    let rule = RollOffRule::highest("Samba!", "higher total gets a free re-roll")
+        .plus(RollOffModifier::Cheerleaders);
     reroll_for_only_winner(m, ctx, &rule)
 }
 

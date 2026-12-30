@@ -77,14 +77,22 @@ fn big_hand(_: &Match, ctx: &mut PickupContext, holder: &Player) {
     let ignored = ctx.marking + (-ctx.weather).max(0);
     if holder.id == ctx.player && ignored != 0 {
         ctx.modifiers += ignored;
-        ctx.triggers.tell(holder.id, Skill::BigHand, format!("Big Hand: ignores {ignored} negative pick-up modifier(s)"));
+        ctx.triggers.tell(
+            holder.id,
+            Skill::BigHand,
+            format!("Big Hand: ignores {ignored} negative pick-up modifier(s)"),
+        );
     }
 }
 
 fn extra_arms(roll: &mut Roll, holder: &Player, what: &str) {
     if holder.id == roll.player {
         *roll.modifiers += 1;
-        roll.triggers.tell(holder.id, Skill::ExtraArms, format!("Extra Arms: +1 to the {what}"));
+        roll.triggers.tell(
+            holder.id,
+            Skill::ExtraArms,
+            format!("Extra Arms: +1 to the {what}"),
+        );
     }
 }
 
@@ -118,10 +126,14 @@ fn no_ball_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
 fn nerves_of_steel(roll: &mut Roll, holder: &Player, what: &str) {
     if holder.id == roll.player && roll.marking != 0 {
         *roll.modifiers += roll.marking;
-        roll.triggers.tell(holder.id, Skill::NervesOfSteel, format!(
-            "Nerves of Steel: ignores {} marking modifier(s) on the {what}",
-            roll.marking
-        ));
+        roll.triggers.tell(
+            holder.id,
+            Skill::NervesOfSteel,
+            format!(
+                "Nerves of Steel: ignores {} marking modifier(s) on the {what}",
+                roll.marking
+            ),
+        );
     }
 }
 
@@ -145,7 +157,11 @@ fn does_disturb(m: &Match, holder: &Player, target: PlayerId) -> bool {
 
 fn disturb(roll: &mut Roll, holder: &Player, test: &str) {
     *roll.modifiers -= 1;
-    roll.triggers.tell(holder.id, Skill::DisturbingPresence, format!("Disturbing Presence: -1 to the {test}"));
+    roll.triggers.tell(
+        holder.id,
+        Skill::DisturbingPresence,
+        format!("Disturbing Presence: -1 to the {test}"),
+    );
 }
 
 fn disturbing_presence_catch(m: &Match, ctx: &mut CatchContext, holder: &Player) {
@@ -177,18 +193,30 @@ fn diving_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
     }
     if ctx.diving_catch {
         let origin = origin_word(ctx.origin);
-        ctx.triggers.tell(holder.id, Skill::DivingCatch, format!("Diving Catch: attempts the {origin} ball from an adjacent square"));
+        ctx.triggers.tell(
+            holder.id,
+            Skill::DivingCatch,
+            format!("Diving Catch: attempts the {origin} ball from an adjacent square"),
+        );
     }
     if ctx.origin == Some(CatchOrigin::Pass) && ctx.is_pass_target {
         ctx.modifiers += 1;
-        ctx.triggers.tell(holder.id, Skill::DivingCatch, "Diving Catch: +1 to catch the Pass in the target square");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::DivingCatch,
+            "Diving Catch: +1 to catch the Pass in the target square",
+        );
     }
 }
 
 fn better_at(ctx: &mut PassDeclaredContext, holder: &Player, (skill, ranges): (Skill, [&str; 2])) {
     if holder.id == ctx.player && ranges.contains(&ctx.pass_type.as_str()) {
         ctx.modifiers += 1;
-        ctx.triggers.tell(holder.id, skill, format!("{skill}: +1 to the {}", ctx.pass_type));
+        ctx.triggers.tell(
+            holder.id,
+            skill,
+            format!("{skill}: +1 to the {}", ctx.pass_type),
+        );
     }
 }
 
@@ -203,7 +231,11 @@ fn cannoneer(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
 fn cloud_burster(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
     ctx.cloud_burster |= holder.id == ctx.player;
     if holder.id == ctx.player {
-        ctx.triggers.tell(holder.id, Skill::CloudBurster, "Cloud Burster: only Very Long Legs may Intercept");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::CloudBurster,
+            "Cloud Burster: only Very Long Legs may Intercept",
+        );
     }
 }
 
@@ -211,7 +243,11 @@ fn hail_mary_pass(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
     let does_heave = holder.id == ctx.player && ctx.hail_mary;
     ctx.suppress_interception |= does_heave;
     if does_heave {
-        ctx.triggers.tell(holder.id, Skill::HailMaryPass, "Hail Mary Pass: Accurate → Inaccurate, cannot be Intercepted");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::HailMaryPass,
+            "Hail Mary Pass: Accurate → Inaccurate, cannot be Intercepted",
+        );
     }
 }
 
@@ -291,6 +327,10 @@ pub fn safe_pass_holds(thrower: &Player, roll: i32) -> bool {
 fn safe_pass(_: &Match, ctx: &mut PassResultContext, holder: &Player) {
     if holder.id == ctx.player && ctx.fumbled && safe_pass_holds(holder, ctx.roll) {
         ctx.keep_ball = true;
-        ctx.triggers.tell(holder.id, Skill::SafePass, "Safe Pass: fumble cancelled, ball held, activation ends");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::SafePass,
+            "Safe Pass: fumble cancelled, ball held, activation ends",
+        );
     }
 }

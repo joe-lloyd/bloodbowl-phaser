@@ -55,7 +55,11 @@ fn pick_me_up(m: &mut Match, ctx: &mut TurnEndingContext, holder: PlayerId) -> F
         };
         if m.roll_skill_check(check)?.success {
             ctx.stand_up.push(mate);
-            ctx.triggers.tell(holder, Skill::PickMeUp, format!("Pick-Me-Up: {name} stands up"));
+            ctx.triggers.tell(
+                holder,
+                Skill::PickMeUp,
+                format!("Pick-Me-Up: {name} stands up"),
+            );
         }
     }
     Ok(())

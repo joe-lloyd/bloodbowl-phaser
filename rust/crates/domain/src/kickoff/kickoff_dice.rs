@@ -293,7 +293,11 @@ pub(crate) fn step_to(m: &mut Match, player: PlayerId, to: Square) -> Flow {
     };
     m.player_mut(player)?.at = Some(to);
     let path = Vec::from([to]);
-    m.emit(Event::PlayerMoved(PlayerMoved::along(player, (from, to), path)))
+    m.emit(Event::PlayerMoved(PlayerMoved::along(
+        player,
+        (from, to),
+        path,
+    )))
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -62,7 +62,13 @@ pub fn get_setup_zone(format: &Format, frame: Frame) -> SetupZone {
     }
 }
 
-const PLACEMENT_RULES: [RestrictionId; 5] = [RestrictionId::NeutralZone, RestrictionId::SetupArea, RestrictionId::DuplicateSquare, RestrictionId::MaxSeven, RestrictionId::WideZoneLimit];
+const PLACEMENT_RULES: [RestrictionId; 5] = [
+    RestrictionId::NeutralZone,
+    RestrictionId::SetupArea,
+    RestrictionId::DuplicateSquare,
+    RestrictionId::MaxSeven,
+    RestrictionId::WideZoneLimit,
+];
 
 fn is_about_placement(id: RestrictionId) -> bool {
     PLACEMENT_RULES.contains(&id)

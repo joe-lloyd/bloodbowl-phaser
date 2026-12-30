@@ -39,14 +39,16 @@ pub(crate) const STAND_UP_ROLL: Hook<StandUpRollContext> =
 
 fn sprint(_: &Match, ctx: &mut RushDeclaredContext, holder: &Player) {
     if holder.id == ctx.player && ctx.rush > NORMAL_RUSHES {
-        ctx.triggers.tell(holder.id, Skill::Sprint, "Sprint: a third Rush");
+        ctx.triggers
+            .tell(holder.id, Skill::Sprint, "Sprint: a third Rush");
     }
 }
 
 fn drunkard(_: &Match, ctx: &mut RushDeclaredContext, holder: &Player) {
     if holder.id == ctx.player {
         ctx.modifiers -= 1;
-        ctx.triggers.tell(holder.id, Skill::Drunkard, "Drunkard: -1 to the Rush");
+        ctx.triggers
+            .tell(holder.id, Skill::Drunkard, "Drunkard: -1 to the Rush");
     }
 }
 
@@ -56,28 +58,44 @@ fn prehensile_tail(m: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
         .is_some_and(|jumper| jumper.team != holder.team);
     if is_rival && !has_fired(&ctx.triggers, Skill::PrehensileTail) {
         ctx.negative_modifier -= 1;
-        ctx.triggers.tell(holder.id, Skill::PrehensileTail, "Prehensile Tail: -1 to the Jump");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::PrehensileTail,
+            "Prehensile Tail: -1 to the Jump",
+        );
     }
 }
 
 fn leap(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
     if holder.id == ctx.player && ctx.negative_modifier < -1 {
         ctx.negative_modifier += 1;
-        ctx.triggers.tell(holder.id, Skill::Leap, "Leap: negative Jump modifier reduced by 1 (min -1)");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::Leap,
+            "Leap: negative Jump modifier reduced by 1 (min -1)",
+        );
     }
 }
 
 fn pogo(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
     if holder.id == ctx.player && ctx.negative_modifier < 0 {
         ctx.negative_modifier = 0;
-        ctx.triggers.tell(holder.id, Skill::Pogo, "Pogo: ignores all negative Jump modifiers");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::Pogo,
+            "Pogo: ignores all negative Jump modifiers",
+        );
     }
 }
 
 fn very_long_legs(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
     if holder.id == ctx.player {
         ctx.bonus_modifier += 1;
-        ctx.triggers.tell(holder.id, Skill::VeryLongLegs, "Very Long Legs: +1 to the Jump Agility Test");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::VeryLongLegs,
+            "Very Long Legs: +1 to the Jump Agility Test",
+        );
     }
 }
 
@@ -109,5 +127,9 @@ fn timmm_ber(m: &Match, ctx: &mut StandUpRollContext, holder: &Player) {
     }
     ctx.modifiers += helpers;
     let plural = if helpers > 1 { "s" } else { "" };
-    ctx.triggers.tell(holder.id, Skill::TimmmBer, format!("Timmm-ber!: +{helpers} to stand up ({helpers} Open helper{plural})"));
+    ctx.triggers.tell(
+        holder.id,
+        Skill::TimmmBer,
+        format!("Timmm-ber!: +{helpers} to stand up ({helpers} Open helper{plural})"),
+    );
 }

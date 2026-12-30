@@ -64,7 +64,11 @@ pub(crate) fn adjacent_target(m: &mut Match, duel: Duel, rules: &AdjacentTarget)
     if let Some(notice) = notice {
         m.emit(Event::Notification(notice))?;
     }
-    m.announce(Vec::from([SkillTriggered::of(duel.attacker, rules.skill, effect)]))?;
+    m.announce(Vec::from([SkillTriggered::of(
+        duel.attacker,
+        rules.skill,
+        effect,
+    )]))?;
     m.let_caller_finish()?;
     (rules.resolve)(m, duel)?;
     let finish = rules.finish;

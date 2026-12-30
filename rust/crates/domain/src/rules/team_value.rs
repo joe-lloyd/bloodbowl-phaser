@@ -29,7 +29,9 @@ fn plays_this_match(team: &Team, player: &Player) -> bool {
 #[must_use]
 pub fn player_value(player: &Player) -> i32 {
     let added = player.rest.get("teamValue").and_then(Json::whole);
-    let added = added.and_then(|value| i32::try_from(value).ok()).unwrap_or(0);
+    let added = added
+        .and_then(|value| i32::try_from(value).ok())
+        .unwrap_or(0);
     player.card.cost.saturating_add(added)
 }
 

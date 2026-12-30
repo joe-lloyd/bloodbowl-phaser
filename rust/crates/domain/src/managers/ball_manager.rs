@@ -407,12 +407,7 @@ fn place(m: &mut Match) -> Flow {
 }
 
 fn catch_next(m: &mut Match, player: PlayerId, options: CatchOptions) -> Flow {
-    m.add_next(move |m| {
-        catch(
-            m,
-            Catch::of(player, options),
-        )
-    })
+    m.add_next(move |m| catch(m, Catch::of(player, options)))
 }
 
 fn bring_down(m: &mut Match, landing: Square) -> Flow {

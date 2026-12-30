@@ -1,7 +1,29 @@
 use alloc::{format, string::String, vec::Vec};
 
-use super::match_inducements::{BEST_AGILITY, MOST_ARMOUR, MOST_STRENGTH, PickRoll, available_players, choice_question, choose, choose_player, get_match_inducements, grant_skill, grant_sports_wizard, grant_stat, holds_measure, pick_random, prayers, spend_measure};
-use crate::{events::Event, game::{Flow, Match}, ids::{PlayerId, TeamId}, inducements::{desperate_measures::roll_desperate_measures, inventory::inducement_count, prayers_to_nuffle::roll_prayers_to_nuffle}, kickoff::drive_effects::get_drive_effects, progression::skill_table::eligible_skills, rules::team_captain::{appoint_team_captain, captain_vacancy_candidates}, skill::Skill, state::{inducements::{HeldMeasure, Inducement, Measure, Prayer, StatGrant}, player::Player, questions::{ChoiceKind, InducementQuestion}, words::Stat}};
+use super::match_inducements::{
+    BEST_AGILITY, MOST_ARMOUR, MOST_STRENGTH, PickRoll, available_players, choice_question, choose,
+    choose_player, get_match_inducements, grant_skill, grant_sports_wizard, grant_stat,
+    holds_measure, pick_random, prayers, spend_measure,
+};
+use crate::{
+    events::Event,
+    game::{Flow, Match},
+    ids::{PlayerId, TeamId},
+    inducements::{
+        desperate_measures::roll_desperate_measures, inventory::inducement_count,
+        prayers_to_nuffle::roll_prayers_to_nuffle,
+    },
+    kickoff::drive_effects::get_drive_effects,
+    progression::skill_table::eligible_skills,
+    rules::team_captain::{appoint_team_captain, captain_vacancy_candidates},
+    skill::Skill,
+    state::{
+        inducements::{HeldMeasure, Inducement, Measure, Prayer, StatGrant},
+        player::Player,
+        questions::{ChoiceKind, InducementQuestion},
+        words::Stat,
+    },
+};
 
 fn announce(m: &mut Match, text: String) -> Flow {
     m.emit(Event::GameLog(text))

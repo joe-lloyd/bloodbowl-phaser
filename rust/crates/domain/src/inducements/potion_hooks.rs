@@ -5,7 +5,7 @@ use crate::{
     game::{Flow, Match},
     ids::PlayerId,
     inducements::{
-        pregame_tables::confine_to_reserves, potion_shared::kill_player,
+        potion_shared::kill_player, pregame_tables::confine_to_reserves,
         variant_state::has_potion_effect,
     },
     operations::bounce_operation::{Bounce, bounce},

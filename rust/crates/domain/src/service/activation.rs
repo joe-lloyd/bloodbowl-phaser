@@ -150,7 +150,9 @@ pub fn cannot_act_now(m: &Match, player: PlayerId) -> bool {
 }
 
 fn may_act_again(m: &Match, player: PlayerId) -> bool {
-    let razzle = m.active_as(player).and_then(|active| active.razzle.as_ref());
+    let razzle = m
+        .active_as(player)
+        .and_then(|active| active.razzle.as_ref());
     razzle.is_some_and(|razzle| razzle.actions.len() == 1 && razzle.awaiting_second != Some(true))
         && m.phase == Phase::Play
         && !m.turns.turnover
@@ -251,8 +253,9 @@ pub fn finish_block_activation(m: &mut Match, attacker: PlayerId) -> Flow {
 }
 
 fn may_blitz_on(m: &Match, attacker: PlayerId) -> bool {
-    let is_blitz =
-        m.active_as(attacker).is_some_and(|active| active.action == Some(Action::Blitz));
+    let is_blitz = m
+        .active_as(attacker)
+        .is_some_and(|active| active.action == Some(Action::Blitz));
     m.find(attacker)
         .filter(|player| is_blitz && player.is(Status::Active))
         .is_some_and(|player| {

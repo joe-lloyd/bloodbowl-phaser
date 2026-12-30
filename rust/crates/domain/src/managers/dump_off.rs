@@ -241,12 +241,7 @@ fn land_dump_off(m: &mut Match, dump: Dump, result: PassResult) -> Flow<Task> {
         is_pass_target: result.accurate && target.receiver == Some(catcher),
         ..CatchOptions::default()
     };
-    Ok(Box::new(move |m| {
-        catch(
-            m,
-            Catch::of(catcher, options),
-        )
-    }))
+    Ok(Box::new(move |m| catch(m, Catch::of(catcher, options))))
 }
 
 fn throw_in(m: &mut Match, from: Square, flight: ThrowIn) -> Flow {

@@ -96,7 +96,11 @@ fn strip_ball(m: &Match, ctx: &mut PushContext, holder: &Player) {
 fn grab(_: &Match, ctx: &mut PushContext, holder: &Player) {
     if holder.id == ctx.attacker && !ctx.is_blitz {
         ctx.grab_push = true;
-        ctx.triggers.tell(holder.id, Skill::Grab, "Grab: pushes into any adjacent square");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::Grab,
+            "Grab: pushes into any adjacent square",
+        );
     }
 }
 
@@ -160,7 +164,8 @@ fn taunt(m: &mut Match, ctx: &mut PushContext, holder: PlayerId) -> Flow {
     };
     if m.accepts(question)? {
         ctx.force_follow_up = true;
-        ctx.triggers.tell(holder, Skill::Taunt, "Taunt: the blocker must follow up");
+        ctx.triggers
+            .tell(holder, Skill::Taunt, "Taunt: the blocker must follow up");
     }
     Ok(())
 }
