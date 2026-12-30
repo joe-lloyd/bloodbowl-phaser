@@ -1,11 +1,11 @@
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
+import type { CommandResponse } from "../../src/headless/protocol";
 import { type Scenario, type PlayerPlacement } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { SkillType } from "../../src/types/Skills";
 import {
-  type Player,
   PlayerCondition,
   hasCondition,
 } from "../../src/types/Player";
@@ -81,11 +81,18 @@ async function blockToPush(
   return s.run({ type: "choose-push-direction", x, y });
 }
 
-function expectOnlyFirstBlockCost(game: HeadlessGame, attacker: Player | undefined) {
-  expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
-    false
-  );
-  expect(game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)).toBe(1);
+function expectBlitzMovesOn(
+  { game, attacker }: Pick<ReturnType<typeof session>, "game" | "attacker">,
+  after: CommandResponse,
+  square: { x: number; y: number }
+) {
+  const { gameService } = game.ctx;
+  const { id, gridPosition } = fixtureValue(attacker);
+  expect(after.pendingDecision).toBeNull();
+  expect(gridPosition).toEqual(square);
+  expect(gameService.hasPlayerActed(id)).toBe(false);
+  expect(gameService.getMovementUsed(id)).toBe(1);
+  expect(after.events.map((event) => event.name)).toContain(GameEventNames.UI_ResumeBlitzMove);
 }
 
 describe("Frenzy pushing a player onto the loose ball", () => {
@@ -205,12 +212,7 @@ describe("Frenzy's second Block during a Blitz", () => {
     await run({ type: "choose-block-result", index: 0 });
     const after = await run({ type: "choose-push-direction", x: 12, y: 5 });
 
-    expect(after.pendingDecision).toBeNull();
-    expect(fixtureValue(attacker).gridPosition).toEqual({ x: 11, y: 5 });
-    expectOnlyFirstBlockCost(game, attacker);
-    expect(after.events.map((event) => event.name)).toContain(
-      GameEventNames.UI_ResumeBlitzMove
-    );
+    expectBlitzMovesOn({ game, attacker }, after, { x: 11, y: 5 });
   });
 
   it("resumes movement after Stand Firm stops both pushes", async () => {
@@ -227,12 +229,7 @@ describe("Frenzy's second Block during a Blitz", () => {
     await run({ type: "choose-block-result", index: 0 });
     const after = await run({ type: "use-reaction", accept: true });
 
-    expect(after.pendingDecision).toBeNull();
-    expect(fixtureValue(attacker).gridPosition).toEqual({ x: 10, y: 5 });
-    expectOnlyFirstBlockCost(game, attacker);
-    expect(after.events.map((event) => event.name)).toContain(
-      GameEventNames.UI_ResumeBlitzMove
-    );
+    expectBlitzMovesOn({ game, attacker }, after, { x: 10, y: 5 });
   });
 
   it("can dodge, push twice with forced follow-ups, then dodge away with its remaining movement", async () => {
