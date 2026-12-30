@@ -202,12 +202,6 @@ impl Host {
         Ok(is_known)
     }
 
-    #[wasm_bindgen(js_name = pressKey)]
-    pub fn press_key(&self, key: &str) {
-        self.show.press_key(key);
-        self.frames.wake();
-    }
-
     #[wasm_bindgen(js_name = setViewer)]
     pub fn set_viewer(&self, company: &str, team: Option<String>) -> Result<(), JsValue> {
         let company = match company {

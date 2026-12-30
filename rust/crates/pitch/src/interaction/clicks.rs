@@ -52,7 +52,8 @@ fn is_beside(game: &Match, one: PlayerId, other: PlayerId) -> bool {
 }
 
 impl Interaction {
-    pub fn install(show: &Show, pitch: &Rc<Pitch>, players: &Rc<Players>) {
+    #[must_use]
+    pub fn new(show: &Show, pitch: &Rc<Pitch>, players: &Rc<Players>) -> Rc<Self> {
         let hands = Rc::new(Self {
             show: show.clone(),
             pitch: Rc::clone(pitch),
@@ -70,6 +71,22 @@ impl Interaction {
         });
         hands.listen_to_page();
         hands.listen_to_board();
+        hands
+    }
+
+    #[must_use]
+    pub const fn mode(&self) -> Option<Action> {
+        self.mode.get()
+    }
+
+    #[must_use]
+    pub const fn selected_player(&self) -> Option<PlayerId> {
+        self.selected.get()
+    }
+
+    #[must_use]
+    pub const fn last_waypoint(&self) -> Option<Square> {
+        None
     }
 
     fn listen_to_page(self: &Rc<Self>) {
@@ -81,9 +98,11 @@ impl Interaction {
             this.for_active(|player| Command::CancelAction(CancelAction { player }));
         });
         let this = Rc::clone(self);
-        on!(show, Gameplay, Event::EndActivation => {
-            this.for_active(|player| Command::EndActivation(EndActivation { player }));
-        });
+        on!(show, Gameplay, Event::EndActivation => this.end_activation());
+    }
+
+    fn end_activation(&self) {
+        self.for_active(|player| Command::EndActivation(EndActivation { player }));
     }
 
     fn listen_to_board(self: &Rc<Self>) {
@@ -282,6 +301,9 @@ impl Interaction {
     }
 
     fn choose(&self, chosen: &ActionSelected) {
+        if chosen.action == Action::Forgoe {
+            return self.end_activation();
+        }
         self.show
             .command(&Command::DeclareAction(domain::commands::DeclareAction {
                 player: chosen.player,

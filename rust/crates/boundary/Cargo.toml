@@ -9,4 +9,5 @@ workspace = true
 
 [dependencies]
 domain.workspace = true
+pitch.workspace = true
 serde_json.workspace = true

@@ -71,6 +71,11 @@ impl Camera {
         self.edit(|eye| eye.is_rounding = is_rounding);
     }
 
+    #[must_use]
+    pub fn is_rounding(&self) -> bool {
+        self.read(|eye| eye.is_rounding)
+    }
+
     pub fn set_background(&self, color: u32) {
         self.edit(|eye| eye.background = Some(Paint::solid(color)));
     }

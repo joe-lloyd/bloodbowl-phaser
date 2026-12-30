@@ -1,4 +1,5 @@
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{string::String, vec::Vec};
+use core::cmp::Reverse;
 
 use super::{
     Flaw, Piece, Strip,
@@ -48,9 +49,21 @@ pub(super) struct Smooth<'a> {
 impl Scale {
     pub const FULL: Self = Self(EIGHTHS);
 
+    pub const STEPS: [Self; 5] = [Self(4), Self(5), Self(6), Self(7), Self::FULL];
+
     #[must_use]
-    pub fn eighths(count: usize) -> Option<Self> {
-        (4..=EIGHTHS).contains(&count).then_some(Self(count))
+    pub fn of_eighths(count: usize) -> Option<Self> {
+        Self::STEPS.into_iter().find(|step| step.0 == count)
+    }
+
+    #[must_use]
+    pub const fn eighths(self) -> usize {
+        self.0
+    }
+
+    #[must_use]
+    pub fn share(self) -> f64 {
+        u32::try_from(self.0).map_or(1.0, f64::from) / 8.0
     }
 
     const fn of(self, length: usize) -> usize {
@@ -89,27 +102,31 @@ fn cell_of<'a>(layer: &'a Layer, frame: &'a Frame, wanted: &Wanted) -> Cell<'a> 
 }
 
 fn cells_of<'a>(wanted: &Wanted<'a>) -> Vec<Cell<'a>> {
-    let all = wanted.layers.iter().flat_map(|layer| {
-        let frames = layer.frames().iter();
-        frames.map(move |frame| (frame.name.as_str(), (layer, frame)))
-    });
-    let mut cells: Vec<Cell> = match wanted.names {
-        None => all
-            .map(|(_, (layer, frame))| cell_of(layer, frame, wanted))
-            .collect(),
-        Some(names) => {
-            let known: BTreeMap<_, _> = all.collect();
-            let found = names.iter().filter_map(|name| known.get(name.as_str()));
-            found
-                .map(|(layer, frame)| cell_of(layer, frame, wanted))
-                .collect()
-        }
-    };
-    cells.sort_by(|a, b| {
-        let tallest = b.size.height.cmp(&a.size.height);
-        tallest.then(b.size.width.cmp(&a.size.width))
-    });
+    let mut cells: Vec<Cell> = Vec::new();
+    for layer in wanted.layers {
+        let frames: Vec<&Frame> = wanted.names.map_or_else(
+            || layer.frames().iter().collect(),
+            |names| {
+                let known = layer.known();
+                names.iter().filter_map(|name| known.frame(name)).collect()
+            },
+        );
+        let new = frames.into_iter().map(|frame| cell_of(layer, frame, wanted));
+        cells.extend(new);
+    }
     cells
+}
+
+fn tallest_first(cells: Vec<Cell>) -> Vec<Cell> {
+    let mut order: Vec<(Reverse<usize>, Reverse<usize>, usize)> = cells
+        .iter()
+        .enumerate()
+        .map(|(index, cell)| (Reverse(cell.size.height), Reverse(cell.size.width), index))
+        .collect();
+    order.sort_unstable();
+    let mut cells: Vec<Option<Cell>> = cells.into_iter().map(Some).collect();
+    let sorted = order.into_iter().filter_map(|(_, _, index)| cells.get_mut(index)?.take());
+    sorted.collect()
 }
 
 impl<'a> Smooth<'a> {
@@ -125,7 +142,7 @@ impl<'a> Smooth<'a> {
             return Err(UNEVEN);
         }
         Ok(Self {
-            cells: cells_of(wanted),
+            cells: tallest_first(cells_of(wanted)),
             inks,
             scale,
             edges,

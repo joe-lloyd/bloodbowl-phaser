@@ -28,7 +28,7 @@ fn entry(job: &mut Job, reader: &mut Reader, key: &str) -> Option<()> {
             }
         }
         "size" => job.size = reader.number()?,
-        "eighths" => job.scale = Scale::eighths(reader.number()?)?,
+        "eighths" => job.scale = Scale::of_eighths(reader.number()?)?,
         "primary" => job.colours.primary = reader.number()?,
         "secondary" => job.colours.secondary = reader.number()?,
         "names" => job.names = Some(reader.list(|reader| reader.text().map(str::to_owned))?),

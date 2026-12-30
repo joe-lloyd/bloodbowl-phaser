@@ -84,14 +84,15 @@ fn rounded(value: f64, near: i32) -> i32 {
 
 #[derive(Clone, Copy)]
 struct Mark {
-    step: i32,
-    steps: i32,
+    step: i16,
+    steps: i16,
 }
 
 fn along(start: i8, end: i8, mark: Mark) -> i32 {
     let (start, delta) = (i32::from(start), i32::from(end) - i32::from(start));
-    let near = start + (2 * delta * mark.step + mark.steps).div_euclid(2 * mark.steps);
-    let share = f64::from(mark.step) / f64::from(mark.steps);
+    let (step, steps) = (i32::from(mark.step), i32::from(mark.steps).max(1));
+    let near = start + (2 * delta * step + steps).div_euclid(2 * steps);
+    let share = f64::from(step) / f64::from(steps);
     rounded(f64::from(start) + f64::from(delta) * share, near)
 }
 
@@ -106,7 +107,9 @@ pub fn ruler_crosses_stall(format: &Format, from: Square, to: Square) -> bool {
     {
         return false;
     }
-    let steps = from.distance(to) * RULER_STEPS;
+    let Ok(steps) = i16::try_from(from.distance(to) * RULER_STEPS) else {
+        return false;
+    };
     (1..steps).any(|step| {
         let mark = Mark { step, steps };
         let square = Square::of(along(from.x, to.x, mark), along(from.y, to.y, mark));
@@ -144,10 +147,11 @@ pub fn is_open_push_square(format: &Format, from: Square, to: Square) -> bool {
 }
 
 pub(crate) fn ring_around(from: Square, distance: i32) -> impl Iterator<Item = Square> {
-    (-distance..=distance)
-        .flat_map(move |y| (-distance..=distance).map(move |x| (x, y)))
+    let furthest = distance.saturating_neg();
+    (furthest..=distance)
+        .flat_map(move |y| (furthest..=distance).map(move |x| (x, y)))
         .filter(move |(x, y)| x.abs().max(y.abs()) == distance)
-        .map(move |(x, y)| Square::of(from.column() + x, from.row() + y))
+        .map(move |(x, y)| Square::of(from.column().saturating_add(x), from.row().saturating_add(y)))
 }
 
 #[must_use]

@@ -19,7 +19,7 @@ use crate::{
     search::{Declaring, Round, SearchOption, declare_options, openings_of},
 };
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Journal {
     base: Option<Match>,
     since: Vec<Command>,
@@ -162,8 +162,31 @@ impl Crew {
     }
 }
 
+fn slot_of(round: &Round, workers: usize, place: usize) -> usize {
+    let (options, seeds) = (round.options.len(), round.seeds.len());
+    if options < workers || options == 0 {
+        return place.checked_rem(workers).unwrap_or(0);
+    }
+    let (seed, option) = (place / options, place % options);
+    ((option * seeds + seed) * workers) / (options * seeds)
+}
+
 #[must_use]
-pub fn whole_rows(round: &Round, scores: &[Option<f64>]) -> Vec<Vec<f64>> {
+pub fn shares(round: &Round, workers: usize) -> Vec<Vec<Job>> {
+    let mut shares: Vec<Vec<Job>> = (0..workers).map(|_| Vec::new()).collect();
+    for (place, job) in round.jobs().enumerate() {
+        if let Some(share) = shares.get_mut(slot_of(round, workers, place)) {
+            share.push(job);
+        }
+    }
+    shares
+}
+
+#[must_use]
+pub fn gathered(round: &Round, replies: &[Vec<Option<f64>>]) -> Vec<Vec<f64>> {
+    let mut left: Vec<_> = replies.iter().map(|reply| reply.iter().copied()).collect();
+    let mut next = |place| left.get_mut(slot_of(round, replies.len(), place)).and_then(Iterator::next).flatten();
+    let scores: Vec<Option<f64>> = round.jobs().enumerate().map(|(place, _)| next(place)).collect();
     let rows = scores.chunks(round.options.len().max(1));
     rows.filter_map(|row| row.iter().copied().collect()).collect()
 }

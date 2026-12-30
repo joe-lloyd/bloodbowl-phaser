@@ -99,10 +99,10 @@ impl Pose {
     }
 }
 
-pub(super) fn index_of(value: f64) -> u32 {
+pub fn index_of(value: f64) -> u32 {
     u32::try_from(whole(value)).unwrap_or(0)
 }
 
-pub(super) fn round(value: f64) -> u32 {
+pub fn round(value: f64) -> u32 {
     index_of(value + 0.5)
 }

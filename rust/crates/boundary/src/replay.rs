@@ -316,29 +316,11 @@ fn check_reply(step: &Step, reply: &Reply) -> Result<(), String> {
     ))
 }
 
-fn check_rest(engine: &Engine, step: &Step) -> Result<(), String> {
-    let Some(wanted) = &step.save_sum else {
-        return Ok(());
-    };
-    if step.is_suspended != engine.is_suspended() {
-        return Err(format!(
-            "wanted suspended {}, found {}",
-            step.is_suspended,
-            engine.is_suspended()
-        ));
-    }
-    if !engine.is_at_rest() {
-        return if wanted == NOT_AT_REST {
-            Ok(())
-        } else {
-            Err("the match is not at rest".to_owned())
-        };
-    }
-    let save = engine.game.match_save(0)?;
-    if sum_of(&save) == *wanted {
-        Ok(())
+fn resting_sum(engine: &Engine) -> Result<String, String> {
+    if engine.is_at_rest() {
+        Ok(sum_of(&engine.game.match_save(0)?))
     } else {
-        Err(differences("resting save", step.saved.as_ref(), &save))
+        Ok(NOT_AT_REST.to_owned())
     }
 }
 
@@ -359,9 +341,22 @@ fn check_outcome(engine: &Engine, step: &Step, reply: &Reply) -> Result<(), Stri
     }
     let legal = legal_actions(&engine.game).to_json(&names);
     if sum_of(&legal) != step.legal_sum {
-        return Err(differences("legal actions", step.legal.as_ref(), &legal));
+        return Err(format!("legal actions differ: {}", canonical(&legal)));
     }
-    check_rest(engine, step)
+    if step.save_sum.is_some() && step.is_suspended != engine.is_suspended() {
+        return Err(format!(
+            "wanted suspended {}, found {}",
+            step.is_suspended,
+            engine.is_suspended()
+        ));
+    }
+    let resting = resting_sum(engine)?;
+    match &step.save_sum {
+        Some(wanted) if *wanted != resting => Err(format!(
+            "the save differs: wanted {wanted}, found {resting}"
+        )),
+        Some(_) | None => Ok(()),
+    }
 }
 
 pub fn replay(

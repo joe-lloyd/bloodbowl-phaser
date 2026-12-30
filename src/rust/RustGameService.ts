@@ -4,6 +4,7 @@ import { serializeGameState } from "../headless/serialization";
 import { NetworkedGameService } from "../network/NetworkedGameService";
 import type { IEventBus } from "../services/EventBus";
 import type { IGameService } from "../services/interfaces/IGameService";
+import type { FormationPosition, SetupFormationResult } from "../types/SetupTypes";
 import type { Mirror } from "./Mirror";
 
 export type RunCommand = (command: HeadlessCommand) => Promise<CommandResponse>;
@@ -52,6 +53,21 @@ export class RustGameService extends NetworkedGameService {
     const winner = this.host.tossCoin();
     if (winner === undefined) throw new Error("The match cannot toss a coin now");
     return winner;
+  }
+
+  override applySetupFormation(
+    teamId: string,
+    formation: FormationPosition[]
+  ): SetupFormationResult {
+    const players = this.mirror.teamById(teamId)?.players ?? [];
+    const eligible = players.filter(({ id }) => this.isSetupEligible(id));
+    const seated = formation.map((position, index) => {
+      const named = players.find(({ id }) => id === position.playerId);
+      const listed = players[Number.parseInt(position.playerId, 10)];
+      const player = named ?? listed ?? eligible[index] ?? players[0];
+      return { ...position, playerId: player?.id ?? position.playerId };
+    });
+    return super.applySetupFormation(teamId, seated);
   }
 
   override isKickoffTableResolving(): boolean {

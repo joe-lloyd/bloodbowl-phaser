@@ -27,7 +27,7 @@ impl PassFlight {
     fn projection(&self, square: Square) -> f64 {
         let (line, step) = (self.to.minus(self.from), square.minus(self.from));
         let along = step.column() * line.column() + step.row() * line.row();
-        let length = line.column() * line.column() + line.row() * line.row();
+        let length = (line.column() * line.column() + line.row() * line.row()).max(1);
         (f64::from(along) / f64::from(length)).clamp(NEAREST, FURTHEST)
     }
 

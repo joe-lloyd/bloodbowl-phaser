@@ -1,5 +1,5 @@
 use js_sys::Uint8Array;
-use pitch::art::paint::{Atlas, Flaw, Job, Layer};
+use pitch::art::paint::{Atlas, Flaw, Job, Layer, Piece};
 use wasm_bindgen::{JsError, prelude::wasm_bindgen};
 
 const BYTES: usize = 4;
@@ -82,7 +82,7 @@ pub fn paint(look: &str, files: Vec<Uint8Array>) -> Result<Painted, JsError> {
         .map(|(page, height)| page_of(&mut atlas, page, *height));
     let pages = pages.collect();
     let names: Vec<&str> = atlas.pieces.iter().map(|piece| piece.name).collect();
-    let rects = atlas.pieces.iter().flat_map(|piece| piece.numbers());
+    let rects = atlas.pieces.iter().flat_map(Piece::numbers);
     Ok(Painted {
         width: atlas.width,
         heights,

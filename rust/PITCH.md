@@ -44,6 +44,94 @@ Playback walks through the log: it sets the shown match to the copy, tells the e
 - What the TypeScript scene emits for the HUD (`ui:routePreview`, `ui:updateActionSteps`, camera events) the pitch sends to the page with the same names and data.
 - `gameService.movePlayer(..)` and every other call that changes the match becomes a `Command` through `show.command(..)`. Queries are domain functions on `show.live()`.
 
+## The `Show` handle
+
+`pitch::show::Show` is the one thing every component holds. It is a cheap clone.
+
+```rust
+show.stage() -> &Stage                      // nodes, tweens, timers, cameras of the drawing engine
+show.seen() -> Rc<Match>                    // the match as shown
+show.live() -> Rc<Match>                    // the match as the engine has it
+show.command(&Command) -> Outcome           // Done, Refused(reason) or Later
+show.tell(&Event)                           // eventBus.emit: board, then page, then playback
+show.acknowledge(&id)                       // tell ui:presentationAcknowledged
+show.rehearse(|m| preview_block(m, a, b))   // run an engine function on a copy, tell its events
+show.listen(Rank, |event| ..)               // for as long as the match is open
+show.listen_while(Rank, |event| ..) -> Listening   // until the Listening is dropped
+show.on_contact(|contact| ..)               // pointer contacts of the stage
+show.on_key(|key| ..)                       // "Escape", "0", "1"
+show.each_frame(|delta| Motion::Still)      // after every step of the stage
+show.draws(|| future)                       // what "the board is drawn" waits for
+show.playback() -> &Playback                // see below
+show.device() -> Device                     // has_reduced_motion, is_phone, pixel_ratio
+show.viewer() -> Viewer                     // company: Local, Computer, Online; team; coaches(team)
+show.kit_of(TeamId) -> Kit                  // primary, secondary, after the clash rule
+show.random() -> f64                        // Math.random for looks
+show.files() -> &dyn Files                  // json, bytes, picture, pixels
+```
+
+`seen()` and `live()` hand out an `Rc`, so holding one across an `.await` is safe. It does not change afterwards: ask again when you need the newest.
+
+**Events.** `on!` is `scene.subscribe`. One line per event, or per group of events that lead to the same work:
+
+```rust
+use crate::show::{Show, on};
+
+let this = Rc::clone(&dugouts);
+on!(show, Dugouts, Event::PlayerPlaced(_) | Event::PlayerRemoved(_) => this.refresh());
+let this = Rc::clone(&dugouts);
+on!(show, Dugouts, Event::PlayerMoved(moved) => this.walk(moved));
+```
+
+The rank fixes the order, whoever subscribes first. Inside a rank the order of subscribing counts. A listener added while an event is told still hears it when its place comes later.
+
+| Rank | TypeScript that subscribes there |
+| --- | --- |
+| `Venue` | `UI_PitchWeather` in `GameScene.create` |
+| `Dugouts` | `Dugout`, `SidelineTerrace` |
+| `Gameplay` | `GameplayInteractionController` |
+| `Board` | `subscribeBoardEvents` |
+| `Camera` | `CameraController` |
+| `Placement` | `listenToPlacement` |
+| `Phases` | `SceneOrchestrator` |
+| `Markers`, `Walls`, `Callouts`, `Flights`, `Freeze` | `subscribeTurnMarkers`, `subscribeWallHits`, `subscribeSkillCallouts`, `subscribeBallFlights`, `subscribeFreezeTime` |
+| `CameraFollow`, `Pad` | `followMatchWithCamera`, `followPad` |
+| `Handlers` | the phase handlers, `ActionPresentation`, `actionCommands` |
+
+An event of the page that the engine does not know belongs in `domain/src/events/page.rs`.
+
+**Commands.** A command runs at once, and playback shows it later. `await gameService.movePlayer(..)` followed by more work is `show.command(&..)` and then `show.playback().caught_up().await`. A refusal is told as `network:commandRejected`. `Later` means the page sends the command on, as `runsCommandsLater` does: change nothing before its events arrive.
+
+**Waiting.** Two clocks run. The stage has the pitch clock, which slows down and stops while a coach chooses. Playback has the real clock, which is `setTimeout` in TypeScript.
+
+```rust
+show.playback().clock().wait(ms).await      // setTimeout
+show.playback().clock().now()               // Date.now
+show.playback().spawn(async move { .. })    // a task on the real clock
+show.playback().dice().in_air()             // DiceWatch.inAir
+show.playback().dice().landed().await       // DiceWatch.landed
+show.playback().depart_pitch(|delay| ..)    // departPitch
+show.playback().is_caught_up()              // the log is empty and no beat runs
+show.playback().caught_up().await           // whenEngineQuiet
+show.playback().settled(Sprites::Moving).await   // whenScreenSettled
+```
+
+An event with a presentation id must be acknowledged when its animation ends, also when there is nothing to animate. Otherwise the match waits until the limit of the beat.
+
+## Adding a component
+
+`Board::build` in `board.rs` makes the components in the order `art`, `ground`, `players`, `camera`, `interaction`, then `freeze` and `phases`. Each folder owns its public type and may import the folders before it, never those after it: `cargo xtask house` refuses a circle of modules. What a later component must tell an earlier one goes through an event.
+
+1. A type that others use has `pub fn new(show: &Show, ..) -> Rc<Self>`. A type that nobody uses has `pub fn install(show: &Show, ..)`.
+2. The constructor builds the nodes from `show.live()`, then subscribes with `on!`. Closures hold `Rc::clone(&this)`. `show.close()` drops them all.
+3. Do not store a closure or a later component in the type. That keeps the match in memory after it is closed.
+4. Give `show.draws(..)` every motion that `Beat::Board` must wait for: `sprite.motion`, `ball.arrived()`.
+5. Return `Motion::Moving` from `each_frame` only while something changes. The frame loop stops when every callback is `Still`, the stage has no tween or timer, and playback rests.
+
+The files that stand there today are stand-ins: coloured markers, a grid, a fixed camera, clicks for moves and blocks. Replace them file by file and keep what `board.rs` calls. `phases/` is a real port of the opening, the coin toss, the log entries and the replies of the HUD. The setup drag, saved kicks on the pad and the animations of `PlayPhaseHandler` and `ActionPresentation` are not in it.
+
+**Camera.** `camera::CameraController` is `CameraController.ts` with the same method names; `match_camera::MatchCamera` is `matchCamera.ts`. It needs `pitch.grounds()` (world, corners, dugouts of each team, sidelines), `players.sprite(id)`, `ball.node()`, and from the interaction `mode()`, `selected_player()` and `last_waypoint()`. Wheel, right button, W A S D, arrows, `0` and `1` are bound. Touch: give `TouchController::install(show, camera, targets)` a type with the five `TouchTargets` methods. `show.surround()` is what the page has around the canvas: HUD panels, vibration, the frame of the loupe. `show.is_held("w")` tells whether a key is down.
+
 ## Porting rules on top of PORTING.md
 
 - A Phaser class becomes a struct that holds its `Node`s and a cheap `Show` handle, with methods named as in TypeScript. No global state.

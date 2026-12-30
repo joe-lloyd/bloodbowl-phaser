@@ -5,13 +5,14 @@ use std::{
     time::Instant,
 };
 
-use boundary::{Decision, Recording, Step, library, read_recording};
+use boundary::{Decision, Recording, Step, canonical, library, parse, read_recording};
 use coach::{
     candidates::{Candidate, DecisionPoint, enumerate_decision},
     coach_choice::CoachChoice,
-    difficulty::{Coach, Level, Table},
-    playouts::{Clock, StoppedClock},
+    difficulty::{Coach, Level, Table, Thought},
+    playouts::{Clock, Deadline, StoppedClock},
     rng::CoachRng,
+    search_jobs::{Crew, Journal, gathered, search_request, shares},
 };
 use domain::{
     commands::Command,
@@ -28,11 +29,16 @@ use crate::replay::say;
 
 struct Follower {
     engine: Engine,
+    journal: Journal,
     kicking_team: Option<TeamId>,
     deciding_team: Option<TeamId>,
     chosen: Option<Candidate>,
     commands_left: usize,
     refused: Vec<Candidate>,
+}
+
+fn rulebook() -> Rulebook {
+    Rulebook { calls: &CALLS, library: library() }
 }
 
 fn does_the_same(one: &Candidate, other: &Candidate) -> bool {
@@ -41,9 +47,10 @@ fn does_the_same(one: &Candidate, other: &Candidate) -> bool {
 
 impl Follower {
     fn new(recording: &Recording) -> Result<Self, String> {
-        let game = restore(&recording.save, Rulebook { calls: &CALLS, library: library() })?;
+        let game = restore(&recording.save, rulebook())?;
         Ok(Self {
             engine: Engine::new(game),
+            journal: Journal::default(),
             kicking_team: None,
             deciding_team: None,
             chosen: None,
@@ -86,6 +93,7 @@ impl Follower {
 
     fn step(&mut self, step: &Step) -> Result<(), String> {
         let command = Command::from_json(&step.command, &self.engine.game.names())?;
+        self.journal.note(&self.engine, &command);
         let reply = self.engine.execute(&command);
         self.settle(&command, &reply);
         Ok(())
@@ -151,7 +159,7 @@ fn advanced(seed: i64, drawn: usize) -> CoachRng {
     rng
 }
 
-fn follow(file: &Path, mut watch: impl FnMut(&Engine, &Asked, CoachRng)) -> Result<(), String> {
+fn follow(file: &Path, mut watch: impl FnMut(&Follower, &Asked, CoachRng) -> Result<(), String>) -> Result<(), String> {
     let recording = read_recording(file)?;
     let mut follower = Follower::new(&recording)?;
     let seed = follower.engine.game.dice.initial();
@@ -163,35 +171,75 @@ fn follow(file: &Path, mut watch: impl FnMut(&Engine, &Asked, CoachRng)) -> Resu
             }
             follower.choose(&point, decision.index);
             let asked = Asked { place, decision, point: &point };
-            watch(&follower.engine, &asked, advanced(seed, decision.drawn));
+            watch(&follower, &asked, advanced(seed, decision.drawn)).map_err(|what| format!("command {place}: {what}"))?;
         }
         follower.step(step)?;
     }
     Ok(())
 }
 
-fn compare(file: &Path) -> Result<Count, String> {
-    let mut coach = Coach::new(level_of(&name_of(file))).without_deadline();
-    let clock: Rc<dyn Clock> = Rc::new(StoppedClock);
+struct Side {
+    coach: Coach,
+    clock: Rc<dyn Clock>,
+    crews: Vec<Crew>,
+}
+
+impl Side {
+    fn new(level: Level, workers: usize) -> Self {
+        Self {
+            coach: Coach::new(level).without_deadline(),
+            clock: Rc::new(StoppedClock),
+            crews: (0..workers).map(|_| Crew::default()).collect(),
+        }
+    }
+
+    fn choose(&mut self, follower: &Follower, point: &DecisionPoint, rng: &mut CoachRng) -> Result<CoachChoice, String> {
+        let table = Table { engine: &follower.engine, point };
+        if self.crews.is_empty() {
+            return Ok(self.coach.choose(table, rng, &self.clock));
+        }
+        let mut thinking = match self.coach.begin(table, rng, &self.clock) {
+            Thought::Chosen(choice) => return Ok(choice),
+            Thought::Searching(thinking) => thinking,
+        };
+        let request = parse(&canonical(&search_request(&follower.journal, table, &thinking)?))?;
+        for crew in &mut self.crews {
+            crew.open(&request, rulebook())?;
+        }
+        let deadline = Deadline { clock: Rc::clone(&self.clock), at: None };
+        while let Some(round) = thinking.search.round() {
+            let shares = shares(round, self.crews.len());
+            let replies: Vec<_> =
+                shares.iter().zip(&mut self.crews).map(|(jobs, crew)| crew.score(jobs, &deadline)).collect();
+            let rows = gathered(round, &replies);
+            thinking.search.take(&rows, deadline.is_past());
+        }
+        Ok(self.coach.finish(table, *thinking, &self.clock))
+    }
+}
+
+fn compare(file: &Path, workers: usize) -> Result<Count, String> {
+    let mut side = Side::new(level_of(&name_of(file)), workers);
     let mut count = Count::default();
     let mut ahead: Option<CoachRng> = None;
-    follow(file, |engine, asked, mut rng| {
+    follow(file, |follower, asked, mut rng| {
         if ahead.as_ref().is_some_and(|ahead| *ahead != rng) {
             count.first.get_or_insert_with(|| format!("before command {} another number of draws", asked.place));
         }
-        let choice = coach.choose(Table { engine, point: asked.point }, &mut rng, &clock);
-        count.note(&engine.game, asked, &choice);
+        let choice = side.choose(follower, asked.point, &mut rng)?;
+        count.note(&follower.engine.game, asked, &choice);
         ahead = Some(rng);
+        Ok(())
     })?;
     Ok(count)
 }
 
-pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
+pub(crate) fn compare_all(files: &[PathBuf], workers: usize) -> ExitCode {
     let mut total = Count::default();
     let mut is_broken = false;
     for file in files {
         let name = name_of(file);
-        match compare(file) {
+        match compare(file, workers) {
             Ok(Count { same, different, notes, first }) => {
                 let word = if different == 0 && first.is_none() { "same" } else { "DIFFERENT" };
                 say(&format!("{word} {name}: {same} choices, {different} others, {notes} other notes"));
@@ -230,16 +278,14 @@ fn summary(label: &str, times: &mut [f64]) {
 
 pub(crate) fn time_all(files: &[PathBuf]) -> ExitCode {
     let mut times = [Vec::new(), Vec::new(), Vec::new()];
-    let clock: Rc<dyn Clock> = Rc::new(StoppedClock);
     for file in files {
         let level = level_of(&name_of(file));
-        let mut coach = Coach::new(level).without_deadline();
-        let outcome = follow(file, |engine, asked, mut rng| {
-            let table = Table { engine, point: asked.point };
+        let mut side = Side::new(level, 0);
+        let outcome = follow(file, |follower, asked, mut rng| {
             let started = Instant::now();
-            coach.choose(table, &mut rng, &clock);
+            side.choose(follower, asked.point, &mut rng)?;
             let took = started.elapsed().as_secs_f64() * 1e6;
-            let m = &engine.game;
+            let m = &follower.engine.game;
             let [declared, answered, planned] = &mut times;
             let list = match (level, m.phase, m.pending.is_some(), m.active.is_some()) {
                 (Level::Hard, Phase::Play, false, false) => declared,
@@ -247,6 +293,7 @@ pub(crate) fn time_all(files: &[PathBuf]) -> ExitCode {
                 _ => planned,
             };
             list.push(took);
+            Ok(())
         });
         if let Err(problem) = outcome {
             say(&format!("BROKEN {}: {problem}", name_of(file)));

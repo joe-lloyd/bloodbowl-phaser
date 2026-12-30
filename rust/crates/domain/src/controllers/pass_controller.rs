@@ -215,48 +215,64 @@ pub fn scatter_pass(m: &mut Match, target: Square) -> Flow<Vec<Square>> {
 }
 
 struct Ruler {
-    span: (i64, i64),
-    offset: (i64, i64),
-    length_squared: i64,
+    span: (i16, i16),
+    offset: (i16, i16),
+}
+
+fn product(a: i16, b: i16) -> i64 {
+    i64::from(a) * i64::from(b)
+}
+
+fn length(value: i16) -> i64 {
+    i64::from(value).abs()
+}
+
+const fn times_squared(factor: i64, value: i64) -> i64 {
+    factor.saturating_mul(value).saturating_mul(value)
 }
 
 impl Ruler {
     fn over(from: Square, landing: Square, square: Square) -> Self {
-        let span = |start: i8, end: i8| i64::from(end) - i64::from(start);
+        let span = |start: i8, end: i8| i16::from(end) - i16::from(start);
         let offset = |start, end, at| span(start, at) + span(end, at);
-        let (x, y) = (span(from.x, landing.x), span(from.y, landing.y));
         Self {
-            span: (x, y),
+            span: (span(from.x, landing.x), span(from.y, landing.y)),
             offset: (
                 offset(from.x, landing.x, square.x),
                 offset(from.y, landing.y, square.y),
             ),
-            length_squared: x * x + y * y,
         }
     }
 
-    const fn corner_reach(&self) -> i64 {
-        self.span.0.abs() + self.span.1.abs()
+    fn length_squared(&self) -> i64 {
+        let (x, y) = self.span;
+        product(x, x) + product(y, y)
     }
 
-    const fn is_past_the_ends(&self) -> bool {
-        let along = (self.offset.0 * self.span.0 + self.offset.1 * self.span.1).abs();
-        let left = self.length_squared + self.corner_reach() - along;
-        left <= 0 || 2500 * left * left < self.length_squared
+    fn corner_reach(&self) -> i64 {
+        length(self.span.0) + length(self.span.1)
     }
 
-    const fn is_beside_the_edges(&self) -> bool {
-        let across = (self.offset.1 * self.span.0 - self.offset.0 * self.span.1).abs();
-        let past = across - self.corner_reach();
-        past > 0 && 10_000 * past * past > 29_929 * self.length_squared
+    fn is_past_the_ends(&self) -> bool {
+        let (across, down) = self.offset;
+        let along = (product(across, self.span.0) + product(down, self.span.1)).abs();
+        let left = self.length_squared() + self.corner_reach() - along;
+        left <= 0 || times_squared(2_500, left) < self.length_squared()
     }
 
-    const fn is_outside_the_box(&self, offset: i64, (along, across): (i64, i64)) -> bool {
-        let past = 100 * offset.abs() - 100 * along.abs() - 98;
-        past > 0 && past * past * self.length_squared > 30_625 * across * across
+    fn is_beside_the_edges(&self) -> bool {
+        let (across, down) = self.offset;
+        let aside = (product(down, self.span.0) - product(across, self.span.1)).abs();
+        let past = aside - self.corner_reach();
+        past > 0 && times_squared(10_000, past) > 29_929 * self.length_squared()
     }
 
-    const fn is_clear(&self) -> bool {
+    fn is_outside_the_box(&self, offset: i16, (along, across): (i16, i16)) -> bool {
+        let past = 100 * length(offset) - 100 * length(along) - 98;
+        past > 0 && times_squared(self.length_squared(), past) > 30_625 * product(across, across)
+    }
+
+    fn is_clear(&self) -> bool {
         let (x, y) = self.span;
         self.is_past_the_ends()
             || self.is_beside_the_edges()
