@@ -13,7 +13,7 @@ const PASS_SHOWN_MS: u32 = 6_000;
 const NEAREST: f64 = 0.1;
 const FURTHEST: f64 = 0.9;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct PassFlight {
     pub player: PlayerId,
     pub from: Square,

@@ -14,11 +14,14 @@ const EVERYWHERE: Window = Window {
     leave: f64::INFINITY,
 };
 
-fn axis_window(start: i8, end: i8, centre: i8) -> Option<Window> {
+fn axis_window(start: i8, end: i8, span: Span) -> Option<Window> {
+    if span.min > span.max {
+        return None;
+    }
     let start = f64::from(start);
     let delta = f64::from(end) - start;
-    let low = f64::from(centre) - 0.5 - start;
-    let high = f64::from(centre) + 0.5 - start;
+    let low = f64::from(span.min) - 0.5 - start;
+    let high = f64::from(span.max) + 0.5 - start;
     if delta.abs() < 0.5 {
         return (low < 0.0 && high > 0.0).then_some(EVERYWHERE);
     }
@@ -29,31 +32,46 @@ fn axis_window(start: i8, end: i8, centre: i8) -> Option<Window> {
     })
 }
 
-fn path_enters(from: Square, to: Square, square: Square) -> bool {
-    let across = axis_window(from.x, to.x, square.x);
-    let along = axis_window(from.y, to.y, square.y);
+fn path_enters(from: Square, to: Square, (columns, rows): (Span, Span)) -> bool {
+    let across = axis_window(from.x, to.x, columns);
+    let along = axis_window(from.y, to.y, rows);
     across.zip(along).is_some_and(|(across, along)| {
         across.enter.max(along.enter).max(0.0) < across.leave.min(along.leave).min(1.0)
     })
 }
 
-fn is_any_in(span: Span, does_hold: impl FnMut(i8) -> bool) -> bool {
-    (span.min..=span.max).any(does_hold)
-}
-
 #[must_use]
 pub fn path_crosses_off_pitch(format: &Format, from: Square, to: Square) -> bool {
-    let is_entered = |x, y| path_enters(from, to, Square::new(x, y));
     format
         .layout
         .off_pitch
         .iter()
-        .any(|area| is_any_in(area.columns, |x| is_any_in(area.rows, |y| is_entered(x, y))))
+        .any(|area| path_enters(from, to, (area.columns, area.rows)))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Span, is_any_in};
+    use super::{Span, Square, axis_window, path_enters};
+
+    fn by_square(from: Square, to: Square, (xs, ys): (Span, Span)) -> bool {
+        (xs.min..=xs.max).any(|x| {
+            (ys.min..=ys.max).any(|y| path_enters(from, to, (Span::new(x, x), Span::new(y, y))))
+        })
+    }
+
+    #[test]
+    fn rectangles_agree_with_their_individual_squares_in_both_directions() {
+        let area = (Span::new(-1, 2), Span::new(1, 3));
+        let points = || (-4..=4).flat_map(|x| (-4..=4).map(move |y| Square::new(x, y)));
+        for from in points() {
+            for to in points() {
+                assert_eq!(path_enters(from, to, area), by_square(from, to, area));
+            }
+        }
+        let corner = (Span::new(0, 0), Span::new(1, 1));
+        assert!(!path_enters(Square::new(0, 0), Square::new(1, 1), corner));
+        assert!(path_enters(Square::new(0, -1), Square::new(0, 2), corner));
+    }
 
     #[test]
     fn a_pass_can_enter_either_edge_of_a_span() {
@@ -64,7 +82,10 @@ mod tests {
             Span::new(3, 2),
         ] {
             for target in i8::MIN..=i8::MAX {
-                assert_eq!(is_any_in(span, |n| n == target), span.holds(target));
+                assert_eq!(
+                    axis_window(target, target, span).is_some(),
+                    span.holds(target)
+                );
             }
         }
     }

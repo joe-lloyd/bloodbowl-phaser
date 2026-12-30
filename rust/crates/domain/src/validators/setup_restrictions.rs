@@ -44,78 +44,60 @@ pub fn short_handed_message(min_on_los: i32) -> String {
         + " available players must place every player in Centre Field on its Line of Scrimmage."
 }
 
-const fn broken(id: RestrictionId, message: String) -> Restriction {
-    Restriction {
-        id,
-        satisfied: false,
-        message,
-        summary: None,
-        wide_zones: None,
-        satisfiable: true,
-    }
+#[derive(Clone, Copy)]
+pub(super) struct Check {
+    pub id: RestrictionId,
+    pub satisfied: bool,
+    pub satisfiable: bool,
 }
 
-fn area_restrictions(facts: SetupFacts) -> [Restriction; 4] {
+pub(super) const fn placement_checks(facts: SetupFacts) -> [Check; 5] {
     [
-        Restriction {
+        Check {
+            id: RestrictionId::NeutralZone,
             satisfied: !facts.is_in_neutral_zone,
-            ..broken(
-                RestrictionId::NeutralZone,
-                "Neither team may set up between the Lines of Scrimmage.".into(),
-            )
+            satisfiable: true,
         },
-        Restriction {
+        Check {
+            id: RestrictionId::SetupArea,
             satisfied: facts.is_in_setup_area,
-            ..broken(
-                RestrictionId::SetupArea,
-                "Players must stay between their own End Zone and Line of Scrimmage.".into(),
-            )
+            satisfiable: true,
         },
-        Restriction {
+        Check {
+            id: RestrictionId::DuplicateSquare,
             satisfied: facts.unique_count == facts.placed_count,
-            ..broken(
-                RestrictionId::DuplicateSquare,
-                "Only one player may occupy a pitch square.".into(),
-            )
+            satisfiable: true,
         },
-        Restriction {
+        Check {
+            id: RestrictionId::MaxSeven,
             satisfied: facts.placed_count <= facts.maximum_count,
-            ..broken(
-                RestrictionId::MaxSeven,
-                String::from("A maximum of ")
-                    + &facts.maximum_count.to_string()
-                    + " players may be set up.",
-            )
+            satisfiable: true,
+        },
+        Check {
+            id: RestrictionId::WideZoneLimit,
+            satisfied: facts.top_wide_count <= facts.max_per_wide_zone
+                && facts.bottom_wide_count <= facts.max_per_wide_zone,
+            satisfiable: true,
         },
     ]
 }
 
-fn wide_zone_restriction(facts: SetupFacts) -> Restriction {
-    let SetupFacts {
-        top_wide_count: top,
-        bottom_wide_count: bottom,
-        max_per_wide_zone: most,
-        ..
-    } = facts;
-    let message = if most == 1 {
+fn wide_zone_message(most: i32) -> String {
+    if most == 1 {
         "Only one player may be set up in each Wide Zone.".into()
     } else {
         String::from("At most ") + &most.to_string() + " players may be set up in each Wide Zone."
-    };
-    Restriction {
-        satisfied: top <= most && bottom <= most,
-        summary: Some(
-            String::from("Wide zones: at most ")
-                + &most.to_string()
-                + " each (top "
-                + &top.to_string()
-                + ", bottom "
-                + &bottom.to_string()
-                + ")",
-        ),
-        wide_zones: Some(WideZoneCount { top, bottom }),
-        ..broken(RestrictionId::WideZoneLimit, message)
     }
+}
+
+fn wide_zone_summary(facts: SetupFacts) -> String {
+    String::from("Wide zones: at most ")
+        + &facts.max_per_wide_zone.to_string()
+        + " each (top "
+        + &facts.top_wide_count.to_string()
+        + ", bottom "
+        + &facts.bottom_wide_count.to_string()
+        + ")"
 }
 
 fn line_message(min_on_los: i32) -> String {
@@ -130,30 +112,31 @@ fn line_summary(placed: i32, required: i32) -> String {
     String::from("Line of scrimmage ") + &placed.to_string() + "/" + &required.to_string()
 }
 
-fn line_restrictions(facts: SetupFacts) -> [Restriction; 2] {
+pub(super) const fn confirmation_checks(facts: SetupFacts) -> [Check; 3] {
     let SetupFacts {
         on_centre_los,
         min_on_los,
         required_count,
+        placed_count,
         ..
     } = facts;
     let is_short_handed = required_count < min_on_los;
-    let is_all_on_line = facts.placed_count == on_centre_los && on_centre_los == required_count;
+    let is_all_on_line = placed_count == on_centre_los && on_centre_los == required_count;
     [
-        Restriction {
+        Check {
+            id: RestrictionId::LineOfScrimmage,
             satisfied: on_centre_los >= min_on_los,
-            summary: Some(line_summary(on_centre_los, min_on_los)),
             satisfiable: facts.available_count >= min_on_los,
-            ..broken(RestrictionId::LineOfScrimmage, line_message(min_on_los))
         },
-        Restriction {
+        Check {
+            id: RestrictionId::ShortHandedLine,
             satisfied: !is_short_handed || is_all_on_line,
-            summary: Some(line_summary(on_centre_los, required_count)),
             satisfiable: is_short_handed,
-            ..broken(
-                RestrictionId::ShortHandedLine,
-                short_handed_message(min_on_los),
-            )
+        },
+        Check {
+            id: RestrictionId::RequiredPlayerCount,
+            satisfied: placed_count >= required_count && placed_count <= facts.maximum_count,
+            satisfiable: true,
         },
     ]
 }
@@ -179,7 +162,7 @@ fn count_message(facts: SetupFacts) -> String {
     String::from("Set up all ") + &required_count.to_string() + " available players."
 }
 
-fn count_restriction(facts: SetupFacts) -> Restriction {
+fn count_summary(facts: SetupFacts) -> String {
     let SetupFacts {
         placed_count,
         maximum_count,
@@ -187,25 +170,71 @@ fn count_restriction(facts: SetupFacts) -> Restriction {
         ..
     } = facts;
     let placed = String::from("Players placed ") + &placed_count.to_string();
-    let summary = if maximum_count > required_count {
+    if maximum_count > required_count {
         placed + " · allowed " + &required_count.to_string() + " to " + &maximum_count.to_string()
     } else {
         placed + "/" + &required_count.to_string()
-    };
-    Restriction {
-        satisfied: placed_count >= required_count && placed_count <= maximum_count,
-        summary: Some(summary),
-        ..broken(RestrictionId::RequiredPlayerCount, count_message(facts))
     }
 }
 
-#[must_use]
-pub fn setup_restrictions(facts: SetupFacts) -> Vec<Restriction> {
-    area_restrictions(facts)
-        .into_iter()
-        .chain([wide_zone_restriction(facts)])
-        .chain(line_restrictions(facts))
-        .chain([count_restriction(facts)])
+pub(super) fn message(id: RestrictionId, facts: SetupFacts) -> String {
+    match id {
+        RestrictionId::NeutralZone => {
+            "Neither team may set up between the Lines of Scrimmage.".into()
+        }
+        RestrictionId::SetupArea => {
+            "Players must stay between their own End Zone and Line of Scrimmage.".into()
+        }
+        RestrictionId::DuplicateSquare => "Only one player may occupy a pitch square.".into(),
+        RestrictionId::MaxSeven => {
+            String::from("A maximum of ")
+                + &facts.maximum_count.to_string()
+                + " players may be set up."
+        }
+        RestrictionId::WideZoneLimit => wide_zone_message(facts.max_per_wide_zone),
+        RestrictionId::LineOfScrimmage => line_message(facts.min_on_los),
+        RestrictionId::ShortHandedLine => short_handed_message(facts.min_on_los),
+        RestrictionId::RequiredPlayerCount => count_message(facts),
+        RestrictionId::TeamCaptain | RestrictionId::ConcessionDecision => id.word().into(),
+    }
+}
+
+pub(super) fn summary(id: RestrictionId, facts: SetupFacts) -> Option<String> {
+    match id {
+        RestrictionId::WideZoneLimit => Some(wide_zone_summary(facts)),
+        RestrictionId::LineOfScrimmage => Some(line_summary(facts.on_centre_los, facts.min_on_los)),
+        RestrictionId::ShortHandedLine => {
+            Some(line_summary(facts.on_centre_los, facts.required_count))
+        }
+        RestrictionId::RequiredPlayerCount => Some(count_summary(facts)),
+        RestrictionId::NeutralZone
+        | RestrictionId::SetupArea
+        | RestrictionId::DuplicateSquare
+        | RestrictionId::MaxSeven
+        | RestrictionId::TeamCaptain
+        | RestrictionId::ConcessionDecision => None,
+    }
+}
+
+pub(super) fn describe(checks: impl Iterator<Item = Check>, facts: SetupFacts) -> Vec<Restriction> {
+    checks
+        .map(
+            |Check {
+                 id,
+                 satisfied,
+                 satisfiable,
+             }| Restriction {
+                id,
+                satisfied,
+                satisfiable,
+                message: message(id, facts),
+                summary: summary(id, facts),
+                wide_zones: (id == RestrictionId::WideZoneLimit).then_some(WideZoneCount {
+                    top: facts.top_wide_count,
+                    bottom: facts.bottom_wide_count,
+                }),
+            },
+        )
         .collect()
 }
 
@@ -224,7 +253,26 @@ pub fn setup_validation(restrictions: Vec<Restriction>) -> ValidationResult {
 
 #[cfg(test)]
 mod tests {
-    use super::{SetupFacts, count_message};
+    use super::{SetupFacts, confirmation_checks, count_message};
+    use crate::state::words::RestrictionId::{LineOfScrimmage, ShortHandedLine};
+
+    fn line_facts() -> SetupFacts {
+        SetupFacts {
+            placed_count: 3,
+            unique_count: 3,
+            required_count: 3,
+            maximum_count: 7,
+            configured_maximum: 7,
+            available_count: 3,
+            top_wide_count: 0,
+            bottom_wide_count: 0,
+            on_centre_los: 3,
+            is_in_neutral_zone: false,
+            is_in_setup_area: true,
+            min_on_los: 3,
+            max_per_wide_zone: 2,
+        }
+    }
 
     #[test]
     fn swarming_counts_the_difference_across_the_whole_input_range() {
@@ -247,5 +295,25 @@ mod tests {
         facts.maximum_count = i32::MAX;
         facts.required_count = i32::MIN;
         assert!(count_message(facts).contains("up to 4294967295 additional Linemen"));
+    }
+
+    #[test]
+    fn exactly_the_minimum_required_count_is_not_short_handed() {
+        let mut facts = line_facts();
+        facts.available_count = 7;
+        let [line, short_handed, _] = confirmation_checks(facts);
+        assert_eq!(line.id, LineOfScrimmage);
+        assert!(line.satisfied);
+        assert!(line.satisfiable);
+        assert_eq!(short_handed.id, ShortHandedLine);
+        assert!(short_handed.satisfied);
+        assert!(!short_handed.satisfiable);
+    }
+
+    #[test]
+    fn exactly_the_minimum_available_count_can_satisfy_the_line_requirement() {
+        let [line, ..] = confirmation_checks(line_facts());
+        assert_eq!(line.id, LineOfScrimmage);
+        assert!(line.satisfiable);
     }
 }

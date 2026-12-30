@@ -1,5 +1,6 @@
 use super::setup_restrictions::{
-    SetupFacts, ValidationResult, setup_restrictions, setup_validation, short_handed_message,
+    SetupFacts, ValidationResult, confirmation_checks, describe, placement_checks,
+    setup_validation, short_handed_message,
 };
 use crate::{
     rules::square_set::SquareSet,
@@ -62,18 +63,6 @@ pub fn get_setup_zone(format: &Format, frame: Frame) -> SetupZone {
     }
 }
 
-const PLACEMENT_RULES: [RestrictionId; 5] = [
-    RestrictionId::NeutralZone,
-    RestrictionId::SetupArea,
-    RestrictionId::DuplicateSquare,
-    RestrictionId::MaxSeven,
-    RestrictionId::WideZoneLimit,
-];
-
-fn is_about_placement(id: RestrictionId) -> bool {
-    PLACEMENT_RULES.contains(&id)
-}
-
 #[must_use]
 pub fn validate_placement(format: &Format, args: ValidatePlacementArgs) -> ValidationResult {
     let ValidatePlacementArgs {
@@ -90,8 +79,8 @@ pub fn validate_placement(format: &Format, args: ValidatePlacementArgs) -> Valid
         available_player_count,
         limits,
     };
-    let mut restrictions = validate_frame_formation(format, formation).restrictions;
-    restrictions.retain(|rule| is_about_placement(rule.id));
+    let facts = setup_facts(format, formation);
+    let mut restrictions = describe(placement_checks(facts).into_iter(), facts);
     let min_on_line = format.rules.setup.min_on_line_of_scrimmage;
     if available_player_count < min_on_line {
         restrictions.push(Restriction {
@@ -131,6 +120,14 @@ pub fn validate_frame_formation(
     format: &Format,
     args: ValidateFrameFormationArgs,
 ) -> ValidationResult {
+    let facts = setup_facts(format, args);
+    let all = placement_checks(facts)
+        .into_iter()
+        .chain(confirmation_checks(facts));
+    setup_validation(describe(all, facts))
+}
+
+fn setup_facts(format: &Format, args: ValidateFrameFormationArgs) -> SetupFacts {
     let ValidateFrameFormationArgs {
         positions,
         frame,
@@ -143,7 +140,7 @@ pub fn validate_frame_formation(
         |limits| limits.minimum,
     );
     let in_wide_zone = |zone| count(positions, |square| frame.wide_zone_of(square) == Some(zone));
-    setup_validation(setup_restrictions(SetupFacts {
+    SetupFacts {
         placed_count: count(positions, |_| true),
         unique_count: unique_count(positions),
         required_count,
@@ -161,7 +158,7 @@ pub fn validate_frame_formation(
             .all(|&square| is_in_setup_zone(format, square, frame)),
         min_on_los: rules.min_on_line_of_scrimmage,
         max_per_wide_zone: rules.max_per_wide_zone,
-    }))
+    }
 }
 
 #[cfg(test)]
