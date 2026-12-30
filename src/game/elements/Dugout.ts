@@ -54,7 +54,7 @@ export class Dugout {
 
   private sentOff = new Set<string>();
 
-  private inCrowd = new Set<string>();
+  public readonly inCrowd = new Set<string>();
 
   private destroyed = false;
   private isSettingUp = false;
@@ -113,14 +113,6 @@ export class Dugout {
         this.place(player, this.toWorld(gx, gy), box);
       }
     }
-  }
-
-  public awaitFromCrowd(playerId: string): void {
-    this.inCrowd.add(playerId);
-  }
-
-  public backFromCrowd(playerId: string): void {
-    this.inCrowd.delete(playerId);
   }
 
   public arriveFrom(

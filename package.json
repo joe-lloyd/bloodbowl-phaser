@@ -23,6 +23,7 @@
     "sprites:portrait-check": "tsx scripts/sprites/portrait_check.ts",
     "sprites:cut-portraits": "tsx scripts/sprites/cutPortraits.ts",
     "sprites:pack-layers": "tsx scripts/sprites/packLayers.ts",
+    "sprites:crowd-orc": "tsx scripts/sprites/crowdOrc.ts",
     "sprites:art-check": "tsx scripts/sprites/artCheck.ts",
     "gallery:shots": "playwright test -c scripts/hud-shots/playwright.config.ts",
     "pwa:offline-match": "tsx scripts/offline-match-check.ts",

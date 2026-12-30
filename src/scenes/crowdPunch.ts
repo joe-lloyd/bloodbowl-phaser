@@ -107,7 +107,7 @@ export function subscribeCrowdPunch(scene: GameScene): void {
   scene.subscribe(GameEventNames.PlayerPushedIntoCrowd, (push) => {
     pushes.set(push.playerId, push);
     const teamId = scene.gameService.getPlayerById(push.playerId)?.teamId;
-    if (teamId !== undefined) scene.dugouts.get(teamId)?.awaitFromCrowd(push.playerId);
+    if (teamId !== undefined) scene.dugouts.get(teamId)?.inCrowd.add(push.playerId);
   });
   scene.subscribe(GameEventNames.CrowdAttacks, ({ playerId, presentationId }) => {
     const push = pushes.get(playerId);
