@@ -314,9 +314,12 @@ impl Easel {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
             None => (sheet.smooth_job(scale, moves.then_some("dodge")), scale),
         };
-        let painted = match self.files.paint(&job) {
-            Some(painted) => painted.await?,
-            None => self.paint_here(&job).await?,
+        let painted = if let Some(worker) = self.files.paint(&job)
+            && let Ok(painted) = worker.await
+        {
+            painted
+        } else {
+            self.paint_here(&job).await?
         };
         self.put_on(sheet, painted, scale).await;
         Ok(())

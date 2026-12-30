@@ -117,7 +117,9 @@ fn easel(shelf: Shelf) -> (Rc<Easel>, Rc<Shelf>) {
 
 fn order(easel: &Rc<Easel>, device: Device) {
     let this = Rc::clone(easel);
-    easel.stage.spawn(async move { this.sheets(vec![sheet(), sheet()], device).await });
+    easel
+        .stage
+        .spawn(async move { this.sheets(vec![sheet(), sheet()], device).await });
 }
 
 fn shown(easel: &Easel, name: &str) -> String {
@@ -157,7 +159,7 @@ fn a_look_stands_at_once_and_gets_its_animations_later() {
 }
 
 #[test]
-fn workers_get_the_look_and_its_files() {
+fn a_failed_worker_gives_the_look_back_to_the_local_painter() {
     let shelf = Shelf {
         has_stand: false,
         asked: RefCell::default(),
@@ -176,5 +178,5 @@ fn workers_get_the_look_and_its_files() {
             extras: vec![format!("{FOLDER}/dodge.layer")],
         }]
     );
-    assert_eq!(shown(&easel, "idle/s/0"), "nothing");
+    assert_eq!(shown(&easel, "idle/s/0"), "32 at 3,5");
 }

@@ -192,7 +192,7 @@ async fn hold(stage: Stage, screen: Rc<Screen>, (page, pixels): (Page, Uint8Arra
     }
 }
 
-fn build(stage: &Stage, screen: &Rc<Screen>) -> Result<Vec<Rc<Player>>, JsValue> {
+fn build(stage: &Stage, screen: &Rc<Screen>) -> Vec<Rc<Player>> {
     for (key, art) in [("players", players(stage)), ("checkers", checkers(stage))] {
         stage.add_texture(key, art.info);
         let picture = (art.page, art.pixels);
@@ -206,7 +206,7 @@ fn build(stage: &Stage, screen: &Rc<Screen>) -> Result<Vec<Rc<Player>>, JsValue>
     tag(stage, square(9.0, 5.0), "D 3+  R 2+");
     let team = line_up(stage);
     start(stage, &team);
-    Ok(team)
+    team
 }
 
 struct Show {
@@ -251,7 +251,7 @@ fn set_up(canvas: &HtmlCanvasElement) -> Result<Show, JsValue> {
     let size = fit.refit()?.unwrap_or(Size::new(1.0, 1.0));
     let stage = Stage::new(Rc::new(CanvasFonts::new()?), size);
     let screen = Rc::new(Screen::new(canvas, &stage, || {})?);
-    let team = build(&stage, &screen)?;
+    let team = build(&stage, &screen);
     let counts = Rc::new(Counts::default());
     count_on_screen(&stage, &counts);
     open_on(&stage, square(9.5, 5.0));
