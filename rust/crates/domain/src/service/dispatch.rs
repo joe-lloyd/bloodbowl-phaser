@@ -278,7 +278,8 @@ fn is_declared_block(m: &Match, attacker: PlayerId) -> bool {
     })
 }
 
-fn has_used_blitz_block(m: &Match, attacker: PlayerId) -> bool {
+#[must_use]
+pub fn has_used_blitz_block(m: &Match, attacker: PlayerId) -> bool {
     m.active.as_ref().is_some_and(|active| {
         active.player == attacker
             && active.action == Some(Action::Blitz)

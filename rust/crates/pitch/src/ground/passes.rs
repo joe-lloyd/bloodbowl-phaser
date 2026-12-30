@@ -20,6 +20,7 @@ const BAND_HALF: f64 = 0.875;
 const TAG_PLATE: Paint = Paint::new(0x0016_130f, 230.0 / 255.0);
 const TAG_PADDING: Size = Size::new(5.0, 1.0);
 const INTERCEPT_COLOR: u32 = 0x00fc_a5a5;
+const TOO_FAR: u32 = 0x00ff_ffff;
 const HAND_OFF: u32 = 0x0022_c55e;
 
 const fn pass_color(kind: PassType) -> u32 {
@@ -68,10 +69,12 @@ impl Pitch {
         }
     }
 
-    pub fn draw_pass_line(&self, from: Square, to: Square, kind: PassType) {
+    pub fn draw_pass_line(&self, from: Square, to: Square, kind: Option<PassType>) {
         self.clear_layer(Layer::PassLine);
         self.clear_layer(Layer::PassRangeLabel);
-        let (from, to, color) = (grid_to_pixel(from), grid_to_pixel(to), pass_color(kind));
+        let (from, to) = (grid_to_pixel(from), grid_to_pixel(to));
+        let color = kind.map_or(TOO_FAR, pass_color);
+        let range = kind.map_or("Out of Range", PassType::word);
         let line = self.stage().graphics(self.readout());
         self.stage().set_depth(line, -1.0);
         self.layers().add(Layer::PassLine, line);
@@ -86,7 +89,7 @@ impl Pitch {
         });
         let middle = between(from, to, 0.5);
         let at = Point::new(middle.x, middle.y - 6.0);
-        let label = (Layer::PassRangeLabel, kind.word());
+        let label = (Layer::PassRangeLabel, range);
         self.plate(label, (at, 1.0), TAG_COLOR);
     }
 

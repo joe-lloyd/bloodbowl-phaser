@@ -58,7 +58,22 @@ impl Placement {
                 | Event::RefreshBoard
                 | Event::GameStateRestored(_) => this.apply_pitch_repositioning()
         );
+        let this = Rc::clone(&placement);
+        on!(show, Phases, Event::PhaseChanged(_) | Event::GameStateRestored(_) => {
+            this.mark_setup_zone();
+        });
         placement.apply_pitch_repositioning();
+        placement.mark_setup_zone();
+    }
+
+    fn mark_setup_zone(&self) {
+        let pitch = &self.players.pitch;
+        let team = placing_team(&self.show);
+        let frame = team.and_then(|team| self.show.seen().frame(team).ok());
+        match frame {
+            Some(frame) => pitch.highlight_setup_zone(frame),
+            None => pitch.clear_highlights(),
+        }
     }
 
     fn apply_pitch_repositioning(&self) {

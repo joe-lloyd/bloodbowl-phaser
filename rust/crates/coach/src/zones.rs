@@ -26,6 +26,7 @@ pub struct Zones {
     pub entering: Cells<i8>,
     pub markers: Cells<u8>,
     pub standing: Cells<u8>,
+    pub marked: Rows,
     pub tails: Rows,
     pub tackled: Rows,
     pub dives: Rows,
@@ -53,6 +54,7 @@ impl Zones {
             entering: marks.signed(),
             markers: Cells::default(),
             standing: Cells::default(),
+            marked: Rows::default(),
             tails: Rows::default(),
             tackled: Rows::default(),
             dives: Rows::default(),
@@ -75,6 +77,9 @@ impl Zones {
         for step in [-33, -32, -31, -1, 1, 31, 32, 33] {
             let near = home.plus(step);
             self.standing.count(near);
+            if self.marks.at(near) > 0 {
+                self.marked.insert(near);
+            }
             if is_titchy {
                 self.entering.put(near, self.entering.at(near).wrapping_sub(1));
             } else {

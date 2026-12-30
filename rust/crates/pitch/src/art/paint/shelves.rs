@@ -1,7 +1,7 @@
 use alloc::vec::Vec;
 use core::ops::Range;
 
-use super::Flaw;
+use super::flaw::Flaw;
 
 pub(super) const PAGE_SIDE: usize = 4096;
 

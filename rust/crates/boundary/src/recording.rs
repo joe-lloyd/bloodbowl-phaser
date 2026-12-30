@@ -141,19 +141,20 @@ pub struct Probe {
     pub probe: Option<Json>,
 }
 
-fn probe(line: &str) -> Result<Probe, String> {
-    let json = parse(line)?;
+fn probe(json: &Json) -> Result<Probe, String> {
     Ok(Probe {
-        at: count_at(&json, "at")?,
-        sum: text_at(&json, "sum")?,
+        at: count_at(json, "at")?,
+        sum: text_at(json, "sum")?,
         probe: json.get("probe").cloned(),
     })
 }
 
+pub fn read_lines(file: &Path) -> Result<Vec<Json>, String> {
+    let text = text_of(file)?;
+    let lines = text.lines().filter(|line| !line.is_empty());
+    lines.map(parse).collect()
+}
+
 pub fn read_probes(file: &Path) -> Result<Vec<Probe>, String> {
-    text_of(file)?
-        .lines()
-        .filter(|line| !line.is_empty())
-        .map(probe)
-        .collect()
+    read_lines(file)?.iter().map(probe).collect()
 }

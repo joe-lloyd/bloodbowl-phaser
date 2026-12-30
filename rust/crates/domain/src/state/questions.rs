@@ -246,6 +246,28 @@ questions!(Pending {
     Touchback(TouchbackPending) = "touchback",
 });
 
+impl Pending {
+    #[must_use]
+    pub const fn asks_first(&self) -> bool {
+        match self {
+            Self::KickoffEvent(_)
+            | Self::BlockDice(_)
+            | Self::PushDirection(_)
+            | Self::FollowUp(_)
+            | Self::Touchback(_) => false,
+            Self::Reroll(_)
+            | Self::Reaction(_)
+            | Self::Bite(_)
+            | Self::Interception(_)
+            | Self::Apothecary(_)
+            | Self::Inducement(_)
+            | Self::FoulAssists(_)
+            | Self::ReserveMove(_)
+            | Self::CrossAssist(_) => true,
+        }
+    }
+}
+
 impl From<Question> for Pending {
     fn from(question: Question) -> Self {
         match question {

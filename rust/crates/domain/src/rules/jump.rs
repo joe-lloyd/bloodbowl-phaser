@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::{
+    commands::MoveStep,
     rules::{
         pitch_squares::{is_standable_square, ring_around},
         square_set::SquareSet,
@@ -18,6 +19,60 @@ pub struct JumpTarget {
 }
 
 pub const JUMP_COST: i32 = 2;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RouteStep {
+    pub square: Square,
+    pub over: Option<Square>,
+    pub reckless: Option<bool>,
+}
+
+impl RouteStep {
+    #[must_use]
+    pub const fn to(square: Square) -> Self {
+        Self {
+            square,
+            over: None,
+            reckless: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn jump(target: JumpTarget) -> Self {
+        Self {
+            over: Some(target.over),
+            ..Self::to(target.dest)
+        }
+    }
+
+    #[must_use]
+    pub fn walk(self) -> MoveStep {
+        MoveStep {
+            x: self.square.column(),
+            y: self.square.row(),
+            reckless: self.reckless,
+        }
+    }
+
+    #[must_use]
+    pub const fn cost(self) -> i32 {
+        if self.over.is_some() { JUMP_COST } else { 1 }
+    }
+}
+
+impl From<&MoveStep> for RouteStep {
+    fn from(step: &MoveStep) -> Self {
+        Self {
+            reckless: step.reckless,
+            ..Self::to(Square::of(step.x, step.y))
+        }
+    }
+}
+
+#[must_use]
+pub fn route_squares(route: &[RouteStep]) -> i32 {
+    route.iter().map(|step| step.cost()).sum()
+}
 
 #[must_use]
 pub fn push_back_squares(from: Square, over: Square) -> [Square; 3] {

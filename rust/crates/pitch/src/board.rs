@@ -4,6 +4,7 @@ use domain::{game::Match, state::words::Phase};
 
 use crate::{
     art::Art,
+    board_input::Table,
     callouts::Callouts,
     camera::CameraController,
     dugouts::Dugouts,
@@ -48,6 +49,15 @@ impl Board {
         let grounds = scenery.grounds();
         let camera = CameraController::new(show, grounds.clone());
         let interaction = Interaction::new(show, &pitch, &players);
+        let table = Table {
+            show: show.clone(),
+            scenery: Rc::clone(&scenery),
+            pitch,
+            players: Rc::clone(&players),
+            camera: Rc::clone(&camera),
+            interaction: Rc::clone(&interaction),
+        };
+        table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
         Callouts::install(show, &players, &camera);

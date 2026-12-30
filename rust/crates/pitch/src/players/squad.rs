@@ -29,8 +29,6 @@ use crate::{
     tasks::Task,
 };
 
-const SELECTED: u32 = 0x00ff_ff00;
-
 pub struct Players {
     pub(super) show: Show,
     pub(super) pitch: Rc<Pitch>,
@@ -228,15 +226,6 @@ impl Players {
             if sprite.id() == player {
                 sprite.unhighlight();
             }
-        }
-    }
-
-    pub fn highlight(&self, lit: Option<PlayerId>) {
-        for sprite in self.cast.sprites() {
-            self.unhighlight_player(sprite.id());
-        }
-        if let Some(player) = lit {
-            self.highlight_player(player, SELECTED);
         }
     }
 

@@ -17,7 +17,7 @@ use crate::{
     cells::{Cells, Key, Line, Near, Rows, key},
     chance::{Rerolls, d6, rerolls_for},
     desk::{Arrival, Ground, Layer, Scratch},
-    found_route::{Leg, Node, Walk},
+    found_route::{Leg, Node, NodeId, OnWave, Walk},
     jumps::{Jumps, OVERS},
     route_rules::{Dodging, MAX_STEPS, Pickup, SquareRules, clear_at},
     zones::{Leaving, Zones},
@@ -62,7 +62,10 @@ struct Search<'a> {
     plan: Plan,
     open: Rows,
     reached: Rows,
+    single: Rows,
     nodes: Vec<Node>,
+    waves: Vec<Rows>,
+    by_the_ball: Rows,
     k: i32,
     rush: f64,
 }
@@ -70,14 +73,14 @@ struct Search<'a> {
 struct Offer {
     to: Key,
     chance: f64,
-    node: u16,
+    node: NodeId,
 }
 
 #[derive(Clone, Copy)]
 struct Source {
     cell: Key,
     chance: f64,
-    node: u16,
+    node: NodeId,
 }
 
 struct Exit<'a> {
@@ -123,23 +126,11 @@ impl<'a> Search<'a> {
         chance
     }
 
-    fn walk_surely(&mut self, near: Near, node: u16) {
-        for to in near {
-            self.next.best.put(to, Arrival { chance: 1.0, node, steps: 0 });
-            self.next.front.insert(to);
-            self.open.remove(to);
-        }
-    }
-
-    fn walk_evenly(&mut self, near: Near, source: Source) {
-        let chance = source.chance * self.rush;
-        if chance >= 1.0 {
-            self.walk_surely(near, source.node);
-            return;
-        }
+    fn walk_evenly(&mut self, near: Near, Source { chance, node, .. }: Source) {
+        let chance = chance * self.rush;
         for to in near {
             if self.does_improve(to, chance) {
-                put(self.next, Offer { to, chance, node: source.node });
+                put(self.next, Offer { to, chance, node });
             }
         }
     }
@@ -161,9 +152,6 @@ impl<'a> Search<'a> {
             let chance = chance * self.step_chance(exit.as_ref(), cell, to);
             if self.does_improve(to, chance) {
                 put(self.next, Offer { to, chance, node });
-            }
-            if chance >= 1.0 {
-                self.open.remove(to);
             }
         }
     }
@@ -190,8 +178,14 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn has_jumped(&self, cell: Key, from: u16) -> bool {
-        let before = self.nodes.get(usize::from(from)).filter(|_| self.rules.jumps.is_some());
+    fn has_jumped(&self, cell: Key, from: NodeId) -> bool {
+        if self.rules.jumps.is_none() {
+            return false;
+        }
+        if let Some(before) = from.wave() {
+            return !before.cell.is_beside(cell);
+        }
+        let before = self.nodes.get(from.place());
         before.is_some_and(|before| before.has_jumped || !before.cell.is_beside(cell))
     }
 
@@ -201,23 +195,114 @@ impl<'a> Search<'a> {
         if chance <= known {
             return;
         }
-        let node = u16::try_from(self.nodes.len()).unwrap_or(0);
+        let node = NodeId::single(self.nodes.len());
         self.nodes.push(Node { cell, from, has_jumped: self.has_jumped(cell, from) });
-        if self.k > 0 && (known <= 0.0 || chance > known + BETTER_BY) {
+        if known <= 0.0 || chance > known + BETTER_BY {
             let steps = u8::try_from(self.k).unwrap_or(0);
             self.seen.put(cell, Arrival { chance, node, steps });
             self.reached.insert(cell);
+            self.single.insert(cell);
         }
-        if self.k == self.plan.steps || (self.k > 0 && self.rules.ball == Some(cell)) {
-            return;
+        if self.rules.ball != Some(cell) {
+            self.leave(Source { cell, chance, node });
         }
-        let source = Source { cell, chance, node };
-        self.walk_from(source);
+    }
+
+    fn leave_wave(&mut self, source: Source) {
+        if self.zones.marked.has(source.cell) || self.by_the_ball.has(source.cell) || self.ground.fenced.has(source.cell)
+        {
+            self.leave(source);
+        } else {
+            self.jump(source);
+        }
+    }
+
+    fn leave(&mut self, source: Source) {
+        if self.k < self.plan.steps {
+            self.walk_from(source);
+            self.jump(source);
+        }
+    }
+
+    fn jump(&mut self, source: Source) {
         let rules = self.rules;
         let is_in_time = self.k + 2 <= self.plan.steps;
-        if let Some(jumps) = rules.jumps.as_ref().filter(|jumps| is_in_time && jumps.takeoff.has(cell)) {
+        if let Some(jumps) = rules.jumps.as_ref().filter(|jumps| is_in_time && jumps.takeoff.has(source.cell)) {
             self.jump_from(jumps, source);
         }
+    }
+
+    fn squares_beside(&self, wave: &Rows) -> Rows {
+        let sources = wave.without(&self.zones.marked);
+        let mut beside = sources.without(&self.ground.fenced).spread();
+        for from in sources.and(&self.ground.fenced).iter() {
+            let near = self.open.near(from);
+            near.filter(|to| !barricade_between(&self.ground.format, from.square(), to.square()))
+                .for_each(|to| beside.insert(to));
+        }
+        if let Some(ball) = self.rules.ball {
+            beside.remove(ball);
+        }
+        beside.and(&self.open)
+    }
+
+    fn reach_as_wave(&mut self, wave: &Rows, chance: f64) {
+        let level = self.level().wrapping_add(1);
+        let steps = u8::try_from(level).unwrap_or(0);
+        for cell in wave.iter() {
+            let node = NodeId::on_wave(OnWave { level, cell });
+            self.seen.put(cell, Arrival { chance, node, steps });
+        }
+        self.reached = self.reached.or(wave);
+        self.waves.push(*wave);
+    }
+
+    fn level(&self) -> u16 {
+        u16::try_from(self.k).unwrap_or(0)
+    }
+
+    fn rush_all(&mut self, wave: &Rows, chance: f64) -> Rows {
+        let beside = self.squares_beside(wave);
+        let touched = self.single.or(&self.next.front);
+        let chance = chance * self.rush;
+        for to in beside.and(&touched).iter() {
+            self.rush_to_known(wave, to, chance);
+        }
+        let next = beside.without(&touched).without(&self.reached);
+        self.reach_as_wave(&next, chance);
+        next
+    }
+
+    fn rush_to_known(&mut self, wave: &Rows, to: Key, chance: f64) {
+        let is_open = |from: &Key| self.zones.marks.at(*from) == 0 && !self.does_cross(*from, to);
+        let Some(from) = wave.near(to).find(is_open) else {
+            return;
+        };
+        let held = self.next.best.at(to);
+        let is_first = chance.total_cmp(&held.chance).is_eq() && self.is_after(held.node, (from, to));
+        if self.does_improve(to, chance) && (chance > held.chance || is_first) {
+            let node = NodeId::on_wave(OnWave { level: self.level(), cell: from });
+            self.next.best.put(to, Arrival { chance, node, steps: 0 });
+            self.next.front.insert(to);
+        }
+    }
+
+    fn does_cross(&self, from: Key, to: Key) -> bool {
+        self.ground.fenced.has(from) && barricade_between(&self.ground.format, from.square(), to.square())
+    }
+
+    fn is_after(&self, held: NodeId, (from, to): (Key, Key)) -> bool {
+        let single = || self.nodes.get(held.place()).map(|node| node.cell);
+        let held = held.wave().map(|wave| wave.cell).or_else(single);
+        held.is_some_and(|held| held.is_beside(to) && held > from)
+    }
+
+    fn special(&self, wave: &Rows) -> Rows {
+        let mut special = self.zones.marked.or(&self.by_the_ball).or(&self.ground.fenced);
+        if let Some(jumps) = &self.rules.jumps {
+            special = special.or(&jumps.takeoff);
+        }
+        special.and(wave)
     }
 
     fn turned_over(self) -> Self {
@@ -226,17 +311,50 @@ impl<'a> Search<'a> {
         Self { now, next, later, ..self }
     }
 
+    fn leave_singly(&mut self, wave: &Rows, chance: f64) {
+        let special = self.special(wave);
+        let level = self.level();
+        for line in self.ground.lines() {
+            let front = self.now.front.line(line);
+            for column in Line(front | special.line(line)) {
+                let cell = Key::on_line(line, column);
+                if special.has(cell) {
+                    self.leave_wave(Source { cell, chance, node: NodeId::on_wave(OnWave { level, cell }) });
+                }
+                if self.now.front.has(cell) {
+                    self.visit(cell);
+                }
+            }
+        }
+    }
+
+    fn step(&mut self, wave: &Rows, chance: &mut f64) -> Rows {
+        if self.k < self.plan.normal {
+            let next = self.squares_beside(wave);
+            self.open = self.open.without(&next);
+            self.leave_singly(wave, *chance);
+            self.reach_as_wave(&next, 1.0);
+            return next;
+        }
+        self.leave_singly(wave, *chance);
+        if self.k == self.plan.steps || wave.is_empty() {
+            return Rows::default();
+        }
+        let next = self.rush_all(wave, *chance);
+        *chance *= self.rush;
+        next
+    }
+
     fn spread(mut self) -> Self {
-        self.now.best.put(self.plan.start, Arrival { chance: 1.0, node: 0, steps: 0 });
-        self.now.front.insert(self.plan.start);
+        let mut start = Rows::default();
+        start.insert(self.plan.start);
+        self.open.remove(self.plan.start);
+        self.waves.push(start);
+        let (mut wave, mut chance) = (start, 1.0);
         for k in 0..=self.plan.steps {
             self.k = k;
             self.rush = if k >= self.plan.normal { self.rules.rush } else { 1.0 };
-            for line in self.ground.lines() {
-                for column in Line(self.now.front.line(line)) {
-                    self.visit(Key::on_line(line, column));
-                }
-            }
+            wave = self.step(&wave, &mut chance);
             self = self.turned_over();
         }
         self
@@ -290,6 +408,14 @@ fn take_routes(seen: &mut Cells<Arrival>, reached: &Rows, walk: &Rc<Walk>) -> Ve
     found
 }
 
+fn beside_ball(ball: Option<Key>) -> Rows {
+    let mut beside = Rows::default();
+    if let Some(ball) = ball {
+        beside.insert_near(ball);
+    }
+    beside
+}
+
 fn free_cells(board: &Board) -> Rows {
     let mut open = board.free_cells();
     if let Some(cell) = other_loose_ball(board).and_then(|at| board.ground.cell(at)) {
@@ -315,20 +441,20 @@ fn search_routes(board: &Board, rules: SquareRules, plan: Plan) -> Routes {
         plan,
         open,
         reached: Rows::default(),
-        nodes: Vec::with_capacity(open.size()),
+        single: Rows::default(),
+        nodes: Vec::new(),
+        waves: Vec::with_capacity(usize::try_from(plan.steps).unwrap_or(0).saturating_add(1)),
+        by_the_ball: beside_ball(rules.ball),
         k: 0,
         rush: 1.0,
     };
-    let Search { mut reached, nodes, .. } = search.spread();
-    if reached.has(plan.start) {
-        reached.remove(plan.start);
-        seen.take(plan.start);
-    }
+    let Search { reached, nodes, waves, .. } = search.spread();
     let walk = Rc::new(Walk {
         rules,
         zones,
         ground: Rc::clone(&ground),
         nodes,
+        waves,
         start: plan.start,
         normal: plan.normal,
         rolls: RefCell::default(),

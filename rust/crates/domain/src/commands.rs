@@ -106,6 +106,20 @@ record!(DeclareAction {
     team_mate_mode: Option<TeamMateMode> = "teamMateMode" as maybe,
 });
 
+impl DeclareAction {
+    #[must_use]
+    pub const fn of(player: PlayerId, action: Action) -> Self {
+        Self {
+            player,
+            action,
+            block_replacement: None,
+            razzle_dazzle: None,
+            against: None,
+            team_mate_mode: None,
+        }
+    }
+}
+
 record!(CancelAction {
     player: PlayerId = "playerId"
 });

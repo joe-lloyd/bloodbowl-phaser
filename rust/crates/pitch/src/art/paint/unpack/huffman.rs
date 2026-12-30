@@ -45,6 +45,21 @@ fn plain_weights(data: &[u8], count: usize) -> Vec<u8> {
     halves.take(count).collect()
 }
 
+fn four_readers(data: &[u8]) -> Option<[Backward<'_>; 4]> {
+    let (jumps, data) = data.split_first_chunk::<6>()?;
+    let mut lengths = jumps.as_chunks::<2>().0.iter();
+    let mut length = || Some(usize::from(u16::from_le_bytes(*lengths.next()?)));
+    let (first, data) = data.split_at_checked(length()?)?;
+    let (second, data) = data.split_at_checked(length()?)?;
+    let (third, fourth) = data.split_at_checked(length()?)?;
+    Some([
+        Backward::new(first)?,
+        Backward::new(second)?,
+        Backward::new(third)?,
+        Backward::new(fourth)?,
+    ])
+}
+
 impl Huffman {
     pub(super) fn read(data: &[u8]) -> Option<(Self, &[u8])> {
         let (head, rest) = data.split_first()?;
@@ -135,38 +150,33 @@ impl Huffman {
         self.finish(Backward::new(data)?, bursts, last)
     }
 
-    pub(super) fn four_streams(&self, data: &[u8], out: &mut [u8]) -> Option<()> {
-        let (jumps, data) = data.split_first_chunk::<6>()?;
-        let mut lengths = jumps.as_chunks::<2>().0.iter();
-        let mut length = || Some(usize::from(u16::from_le_bytes(*lengths.next()?)));
-        let (first, data) = data.split_at_checked(length()?)?;
-        let (second, data) = data.split_at_checked(length()?)?;
-        let (third, fourth) = data.split_at_checked(length()?)?;
-        let quarter = out.len().div_ceil(4);
-        let mut parts = out.chunks_mut(quarter).map(<[u8]>::as_chunks_mut::<BURST>);
-        let (out_a, last_a) = parts.next()?;
-        let (out_b, last_b) = parts.next()?;
-        let (out_c, last_c) = parts.next()?;
-        let (out_d, last_d) = parts.next()?;
-        let together = out_d.len();
-        let (out_a, more_a) = out_a.split_at_mut_checked(together)?;
-        let (out_b, more_b) = out_b.split_at_mut_checked(together)?;
-        let (out_c, more_c) = out_c.split_at_mut_checked(together)?;
-        let mut bits = (
-            Backward::new(first)?,
-            Backward::new(second)?,
-            Backward::new(third)?,
-            Backward::new(fourth)?,
-        );
-        for (((a, b), c), d) in out_a.iter_mut().zip(out_b).zip(out_c).zip(out_d) {
-            self.burst(&mut bits.0, a);
-            self.burst(&mut bits.1, b);
-            self.burst(&mut bits.2, c);
-            self.burst(&mut bits.3, d);
+    fn together(&self, bits: &mut [Backward; 4], parts: [&mut [[u8; BURST]]; 4]) {
+        let [a, b, c, d] = parts;
+        let [first, second, third, fourth] = bits;
+        for (((a, b), c), d) in a.iter_mut().zip(b).zip(c).zip(d) {
+            self.burst(first, a);
+            self.burst(second, b);
+            self.burst(third, c);
+            self.burst(fourth, d);
         }
-        self.finish(bits.0, more_a, last_a)?;
-        self.finish(bits.1, more_b, last_b)?;
-        self.finish(bits.2, more_c, last_c)?;
-        self.finish(bits.3, &mut [], last_d)
+    }
+
+    pub(super) fn four_streams(&self, data: &[u8], out: &mut [u8]) -> Option<()> {
+        if out.is_empty() {
+            return None;
+        }
+        let mut bits = four_readers(data)?;
+        let quarter = out.len().div_ceil(4);
+        let shared = out.len().checked_sub(3 * quarter)? / BURST * BURST;
+        let mut parts = out.chunks_mut(quarter);
+        let mut part = || parts.next()?.split_at_mut_checked(shared);
+        let [a, b, c, d] = [part()?, part()?, part()?, part()?];
+        let bursts = [a.0, b.0, c.0, d.0].map(|part| part.as_chunks_mut().0);
+        self.together(&mut bits, bursts);
+        for (bits, rest) in bits.into_iter().zip([a.1, b.1, c.1, d.1]) {
+            let (bursts, last) = rest.as_chunks_mut();
+            self.finish(bits, bursts, last)?;
+        }
+        Some(())
     }
 }

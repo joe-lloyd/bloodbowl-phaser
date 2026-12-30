@@ -24,13 +24,19 @@ function ownsSetup(state: GameState, teamId: string): boolean {
   return activeTeamId === teamId && isPlacing && isOpen;
 }
 
+function ownsPlay(state: GameState, teamId: string): boolean {
+  const { activeTeamId, kick, phase } = state;
+  if (phase === GamePhase.KICKOFF && !kickoffTurnOf(state))
+    return activeTeamId !== null && activeTeamId !== teamId && !kick;
+  return isTurnRunning(state) && activeTeamId === teamId;
+}
+
 export function ownsDecision(mirror: Mirror, teamId: string): boolean {
   const { state, pending } = mirror;
   if (pending) return ownsPending(mirror, pending, teamId);
-  const { pregameInducements: pregame, activeTeamId } = state;
+  const { pregameInducements: pregame } = state;
   if (pregame && !pregame.complete) return pregame.offer?.confirmed[teamId] !== true;
-  if (state.phase === GamePhase.SETUP) return ownsSetup(state, teamId);
-  if (state.phase === GamePhase.KICKOFF && !kickoffTurnOf(state))
-    return activeTeamId !== null && activeTeamId !== teamId && !state.kick;
-  return isTurnRunning(state) && activeTeamId === teamId;
+  return state.phase === GamePhase.SETUP
+    ? ownsSetup(state, teamId)
+    : ownsPlay(state, teamId);
 }

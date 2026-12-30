@@ -75,7 +75,10 @@ fn smooth_art_is_painted_in_team_colours_at_every_size() {
     assert_eq!(checksum(&half.2), 0xb666_e945);
     assert_eq!((full.0, full.1), ([0, 0, 0, 26, 22, 3, 5], (32, vec![22])));
     assert_eq!(checksum(&full.2), 0xaaa6_5646);
-    assert_eq!((straight.0, straight.1), ([0, 0, 0, 26, 22, 3, 5], (32, vec![22])));
+    assert_eq!(
+        (straight.0, straight.1),
+        ([0, 0, 0, 26, 22, 3, 5], (32, vec![22]))
+    );
     assert_eq!(checksum(&straight.2), 0x0568_c377);
 }
 
@@ -87,10 +90,17 @@ fn classic_layers_lie_over_each_other_with_shades_and_an_outline() {
     );
     let job = Job::read(&look).unwrap();
     let mut atlas = job.atlas(&layers).unwrap();
-    let places: Vec<_> = atlas.pieces.iter().map(|piece| (piece.name, piece.numbers())).collect();
+    let places: Vec<_> = atlas
+        .pieces
+        .iter()
+        .map(|piece| (piece.name, piece.numbers()))
+        .collect();
     assert_eq!(
         places,
-        [("idle/s/0", [0, 0, 0, 7, 6, 2, 2]), ("idle/e/0", [0, 8, 0, 1, 1, 0, 0])]
+        [
+            ("idle/s/0", [0, 0, 0, 7, 6, 2, 2]),
+            ("idle/e/0", [0, 8, 0, 1, 1, 0, 0])
+        ]
     );
     let pixels = page(&mut atlas);
     let shown: Vec<String> = (0..6).map(|at| row(&pixels, 4096, at)).collect();

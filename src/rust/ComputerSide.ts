@@ -175,7 +175,7 @@ export class ComputerSide {
     const playerById = (id: string) => this.match.mirror.playerById(id);
     if (command.type === "declare-action")
       eventBus.emit(GameEventNames.RemoteSelectionChanged, { playerId: command.playerId });
-    if (command.type === "end-activation" || command.type === "end-turn")
+    else if (command.type === "end-activation" || command.type === "end-turn")
       eventBus.emit(GameEventNames.RemoteSelectionChanged, { playerId: null });
     const target = otherCoachTarget(command, playerById);
     if (target) eventBus.emit(GameEventNames.UI_ShowOtherCoachTarget, target);

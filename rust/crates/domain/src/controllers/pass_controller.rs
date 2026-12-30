@@ -290,6 +290,35 @@ pub fn ruler_overlaps(from: Square, landing: Square, square: Square) -> bool {
     }
 }
 
+fn every_square(format: &Format) -> impl Iterator<Item = Square> + use<> {
+    let (cols, rows) = (format.layout.cols, format.layout.rows);
+    (0..cols).flat_map(move |x| (0..rows).map(move |y| Square::new(x, y)))
+}
+
+#[must_use]
+pub fn get_interception_squares(format: &Format, from: Square, to: Square) -> Vec<Square> {
+    every_square(format)
+        .filter(|&square| square != from && square != to && ruler_overlaps(from, to, square))
+        .collect()
+}
+
+#[must_use]
+pub fn get_all_ranges(
+    format: &Format,
+    from: Square,
+    allowed: &[PassType],
+) -> Vec<(Square, PassType)> {
+    PassType::ALL
+        .iter()
+        .filter(|kind| allowed.contains(kind))
+        .flat_map(|&kind| {
+            every_square(format)
+                .filter(move |&square| range_value(from, square) == Some(kind))
+                .map(move |square| (square, kind))
+        })
+        .collect()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct InterceptionAttempt {
     pub player: PlayerId,

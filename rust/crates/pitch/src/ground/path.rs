@@ -1,6 +1,10 @@
 use alloc::{format, vec, vec::Vec};
 
-use domain::square::Square;
+use domain::{
+    events::RouteRollKind,
+    rules::jump::RouteStep,
+    square::Square,
+};
 
 use crate::iso::{TILE_HEIGHT, grid_to_pixel};
 use super::{
@@ -17,33 +21,16 @@ const RUSH_LINE: u32 = 0x00ff_ff00;
 const RUSH_DOT: u32 = 0x00ff_d24b;
 const DODGE_DOT: u32 = 0x00ff_7455;
 const DOT_EDGE: Stroke = Stroke::new(2.0, 0x0009_131a, 1.0);
-const JUMP_COST: i32 = 2;
 const RUSH_TAG_RISE: f64 = TILE_HEIGHT * 1.3;
 const TAG_DROP: f64 = 8.0;
 const LEG_ALPHA: f64 = 0.8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RollKind {
-    Dodge,
-    Jump,
-    Rush,
-    Barricade,
-    Pickup,
-    SecureBall,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RouteRoll {
-    pub kind: RollKind,
+    pub kind: RouteRollKind,
     pub square: Square,
     pub target: i32,
     pub can_reroll: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RouteStep {
-    pub square: Square,
-    pub over: Option<Square>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,23 +45,23 @@ pub struct JumpFan {
     pub hovered: Option<Square>,
 }
 
-const fn letter(kind: RollKind) -> char {
+const fn letter(kind: RouteRollKind) -> char {
     match kind {
-        RollKind::Dodge => 'D',
-        RollKind::Jump => 'J',
-        RollKind::Rush => 'R',
-        RollKind::Barricade => 'B',
-        RollKind::Pickup => 'P',
-        RollKind::SecureBall => 'S',
+        RouteRollKind::Dodge => 'D',
+        RouteRollKind::Jump => 'J',
+        RouteRollKind::Rush => 'R',
+        RouteRollKind::Barricade => 'B',
+        RouteRollKind::Pickup => 'P',
+        RouteRollKind::SecureBall => 'S',
     }
 }
 
-const fn dot_color(roll: Option<RollKind>) -> u32 {
+const fn dot_color(roll: Option<RouteRollKind>) -> u32 {
     match roll {
-        Some(RollKind::Rush) => RUSH_DOT,
-        Some(RollKind::Dodge) => DODGE_DOT,
+        Some(RouteRollKind::Rush) => RUSH_DOT,
+        Some(RouteRollKind::Dodge) => DODGE_DOT,
         Some(
-            RollKind::Jump | RollKind::Barricade | RollKind::Pickup | RollKind::SecureBall,
+            RouteRollKind::Jump | RouteRollKind::Barricade | RouteRollKind::Pickup | RouteRollKind::SecureBall,
         )
         | None => WHITE,
     }
@@ -112,7 +99,7 @@ fn stroke_leg(pen: &mut Pen, (from, to): (Square, Square), color: u32) {
 fn stroke_route(pen: &mut Pen, path: &[RouteStep], movement_left: i32) {
     let mut squares = 0;
     for (previous, step) in path.iter().zip(path.iter().skip(1)) {
-        squares += step.over.map_or(1, |_| JUMP_COST);
+        squares += step.cost();
         let color = if squares > movement_left {
             RUSH_LINE
         } else {
@@ -168,7 +155,7 @@ impl Pitch {
         for step in path {
             self.movement_dot(step.square, rolls);
         }
-        let dodges = rolls.iter().filter(|roll| roll.kind == RollKind::Dodge);
+        let dodges = rolls.iter().filter(|roll| roll.kind == RouteRollKind::Dodge);
         self.draw_dodge_risks(dodges.map(|roll| roll.square));
     }
 
@@ -224,7 +211,7 @@ impl Pitch {
     fn tag_jump_rolls(&self, fan: &JumpFan, picked: Option<&JumpLanding>) {
         let first = fan.landings.first();
         let rushes = first.into_iter().flat_map(|landing| &landing.rolls);
-        let rushes = rushes.filter(|roll| roll.kind == RollKind::Rush);
+        let rushes = rushes.filter(|roll| roll.kind == RouteRollKind::Rush);
         let lines: Vec<Vec<TagPart>> = rushes.map(|roll| vec![roll_part(*roll)]).collect();
         if !lines.is_empty() {
             let foot = grid_to_pixel(fan.from);
@@ -237,7 +224,7 @@ impl Pitch {
         }
         for landing in &fan.landings {
             let rolls = landing.rolls.iter();
-            let rolls = rolls.filter(|roll| roll.kind != RollKind::Rush);
+            let rolls = rolls.filter(|roll| roll.kind != RouteRollKind::Rush);
             let rolls: Vec<RouteRoll> = rolls.copied().collect();
             let is_quiet = picked.is_some_and(|picked| picked.square != landing.square);
             self.tag_under(landing.square, (&rolls, if is_quiet { 0.4 } else { 1.0 }));
