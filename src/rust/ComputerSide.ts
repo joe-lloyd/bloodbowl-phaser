@@ -2,6 +2,7 @@ import type { RivalChoice } from "../boundary/rustHost";
 import { nextComputerPregameCommand } from "../game/inducements/computerPurchases";
 import { pairIds } from "../game/seating";
 import type { HeadlessCommand } from "../headless/protocol";
+import { pause, whenWatched } from "../network/coachPacing";
 import { otherCoachTarget } from "../network/otherCoachTarget";
 import { GameEventNames } from "../types/events";
 import type { HostEventBus } from "./HostEventBus";
@@ -10,34 +11,7 @@ import { RivalClient } from "./RivalClient";
 import type { RustMatch } from "./RustMatch";
 import { executeOn } from "./RustGameService";
 
-const READ_THE_DICE_MS = 450;
-const NEXT_ACTION_MS = 150;
 const IDLE_MS = 200;
-
-const PAUSES: Partial<Record<HeadlessCommand["type"], number>> = {
-  "place-player": 15,
-  "remove-player": 15,
-  "end-activation": 0,
-  "choose-block-result": READ_THE_DICE_MS,
-  "team-reroll-block": READ_THE_DICE_MS,
-  "keep-block-dice": READ_THE_DICE_MS,
-  "pro-reroll-block": READ_THE_DICE_MS,
-  "brawler-reroll-block": READ_THE_DICE_MS,
-  "veteran-reroll-block": READ_THE_DICE_MS,
-  "use-reroll": READ_THE_DICE_MS,
-};
-
-function whenWatched(): Promise<void> {
-  if (!document.hidden) return Promise.resolve();
-  return new Promise((resolve) => {
-    const onShow = () => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", onShow);
-      resolve();
-    };
-    document.addEventListener("visibilitychange", onShow);
-  });
-}
 
 const passed = (ms: number, since: number): Promise<void> =>
   new Promise((resolve) => {
@@ -157,7 +131,7 @@ export class ComputerSide {
   private async play({ commands, teamId }: RivalChoice, first: Promise<number>): Promise<boolean> {
     let still = first;
     for (const command of commands) {
-      await passed(PAUSES[command.type] ?? NEXT_ACTION_MS, await still);
+      await passed(pause(command), await still);
       if (this.closed || this.owner() !== teamId) return false;
       this.showIntent(command);
       if (!this.run(command)) return true;

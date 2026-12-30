@@ -269,15 +269,16 @@ export function nativeTelemetry(teams: readonly Team[], report: SimulationReport
   const { sides } = collect(teams, { bus, current: () => current });
   const [home, away] = sides.values();
   if (!home || !away) throw new Error("Missing simulation teams");
+  const dispatch = (events: readonly SimulationEvent[]) => {
+    for (const event of events) {
+      current = event;
+      bus.emit(event.name, asEventData(event.name, event.data));
+    }
+  };
   for (const decision of report.decisions) {
     const first = decision.steps[0];
     if (first) countChoice(decision.team === 0 ? home : away, decision, first);
-    for (const step of decision.steps) {
-      for (const event of step.events) {
-        current = event;
-        bus.emit(event.name, asEventData(event.name, event.data));
-      }
-    }
+    for (const step of decision.steps) dispatch(step.events);
   }
   return [home, away];
 }
