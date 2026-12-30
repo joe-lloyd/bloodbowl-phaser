@@ -177,9 +177,22 @@ pub fn pow(base: f64, exponent: i32) -> f64 {
         _ if base.to_bits() == 1.0_f64.to_bits() => return 1.0,
         _ => {}
     }
+    raised_to(base, f64::from(exponent))
+}
+
+#[must_use]
+pub fn power(base: f64, exponent: f64) -> f64 {
+    let whole = nearest_whole(exponent);
+    if f64::from(whole).to_bits() == exponent.to_bits() || base <= 0.0 {
+        return pow(base, whole);
+    }
+    if exponent.to_bits() == 0.5_f64.to_bits() { square_root(base) } else { raised_to(base, exponent) }
+}
+
+fn raised_to(base: f64, exponent: f64) -> f64 {
     let log = log2(base);
-    let power = f64::from(exponent);
-    let (p_low, p_high) = (power * log.low, power * log.high);
+    let power = cut(exponent);
+    let (p_low, p_high) = ((exponent - power) * log.high + exponent * log.low, power * log.high);
     let Split { twos, whole } = whole_part(p_low + p_high);
     let p_high = p_high - whole;
     let near = cut(p_low + p_high);
@@ -224,7 +237,7 @@ pub fn hypot(x: f64, y: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
-    use super::{exp, hypot, pow};
+    use super::{exp, hypot, pow, power};
 
     #[test]
     fn exp_gives_the_bits_of_the_browser() {
@@ -262,6 +275,22 @@ mod tests {
         for (base, exponent, bits) in cases {
             let base = f64::from_bits(base);
             assert_eq!(pow(base, exponent).to_bits(), bits, "pow({base}, {exponent})");
+        }
+    }
+
+    #[test]
+    fn power_gives_the_bits_of_the_browser_between_whole_exponents() {
+        let cases = [
+            (0x3fea_aaaa_aaaa_aaab_u64, 0x3fb7_0a3d_70a3_d70a_u64, 0x3fef_7aac_c0c7_ad25_u64),
+            (0x3fe5_5555_5555_5555, 0x3ff1_70a3_d70a_3d71, 0x3fe4_91a1_b08e_796e),
+            (0x3fea_aaaa_aaaa_aaab, 0x4000_b851_eb85_1eb8, 0x3fe5_dc4d_4cfc_7122),
+            (0x3fd5_5555_5555_5555, 0x3ff8_0000_0000_0000, 0x3fc8_a234_5cc0_4425),
+            (0x3fe0_0000_0000_0000, 0x3fe0_0000_0000_0000, 0x3fe6_a09e_667f_3bcd),
+            (0x3fea_aaaa_aaaa_aaab, 0x4008_0000_0000_0000, 0x3fe2_84bd_a12f_684c),
+        ];
+        for (base, exponent, bits) in cases {
+            let (base, exponent) = (f64::from_bits(base), f64::from_bits(exponent));
+            assert_eq!(power(base, exponent).to_bits(), bits, "power({base}, {exponent})");
         }
     }
 

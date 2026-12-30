@@ -68,7 +68,8 @@ The game draws textured rectangles. It needs none of what `wgpu` adds, and the b
 | `domain` | Rules, dice, match state | nothing |
 | `coach` | Planner, search, evaluation | `domain` |
 | `pitch` | What to draw and when: sprites, camera, animation. Pure values, no graphics calls | `domain` |
-| `boundary` | Saves, commands, checksums, data files, WebGL2 calls | `domain`, `pitch` |
+| `screen` | WebGL2, canvas text, canvas size, pointers and the frame loop. The only crate that calls the browser | `pitch` |
+| `boundary` | Saves, commands, checksums, data files | `domain`, `pitch` |
 | `web` | The WebAssembly module for the page and the workers | all |
 | `sim` | The native program for matches, benches and training | all but `pitch` |
 

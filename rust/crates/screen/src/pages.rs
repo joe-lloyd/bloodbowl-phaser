@@ -152,7 +152,9 @@ impl Pages {
             }
         }
         self.sheets.retain(|_, sheet| sheet.source.is_some());
-        self.streams.clear();
+        for stream in &mut self.streams {
+            stream.row = 0;
+        }
         Ok(())
     }
 
@@ -227,10 +229,9 @@ impl Pages {
         }
     }
 
-    pub(crate) fn bind(&self, gl: &Gl, page: Option<PageId>) -> bool {
+    pub(crate) fn bind(&self, gl: &Gl, page: Option<PageId>) {
         let sheet = page.and_then(|page| self.sheets.get(&page));
         let texture = sheet.map(|sheet| &sheet.texture);
         gl.bind_texture(Gl::TEXTURE_2D, texture.or(self.empty.as_ref()));
-        texture.is_some() || page.is_none()
     }
 }

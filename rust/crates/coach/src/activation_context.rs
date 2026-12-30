@@ -155,6 +155,11 @@ impl<'a> Context<'a> {
     }
 
     #[must_use]
+    pub fn shared_memo(&self) -> &Drawer {
+        self.root_memo.as_ref().unwrap_or(&self.memo)
+    }
+
+    #[must_use]
     pub fn valuer(&self) -> Valuer<'_, 'a> {
         Valuer { board: &self.board, w: &self.w }
     }

@@ -43,17 +43,22 @@ fn gates_after_rage(gates: Vec<ActivationGate>) -> Vec<ActivationGate> {
     gates.into_iter().skip(rage.map_or(0, |rage| rage.saturating_add(1))).collect()
 }
 
-pub fn activation_gate(m: &mut Match, op: ActivationGates) -> Flow {
+fn gates_to_roll(m: &mut Match, op: ActivationGates) -> Flow<Vec<ActivationGate>> {
     let ActivationGates { player, action } = op;
     let Some(activating) = m.find(player).filter(|player| player.at.is_some()) else {
-        return Ok(());
+        return Ok(Vec::new());
     };
     let teammates: Vec<&Player> = m.teammates_of(player).collect();
     let declared = activation_declared(activating, action, &teammates);
     let (gates, triggers) = (declared.gates, declared.triggers);
     m.announce(triggers)?;
     let is_rage_settled = rolling_as(m, player).is_some_and(|active| active.squig_rage_settled == Some(true));
-    let gates = if is_rage_settled { gates_after_rage(gates) } else { gates };
+    Ok(if is_rage_settled { gates_after_rage(gates) } else { gates })
+}
+
+pub fn activation_gate(m: &mut Match, op: ActivationGates) -> Flow {
+    let player = op.player;
+    let gates = gates_to_roll(m, op)?;
     if gates.is_empty() {
         return Ok(());
     }
