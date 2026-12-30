@@ -12,7 +12,7 @@ const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim coverage
 const WORKERS: usize = 3;
 
 fn main() -> ExitCode {
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let arguments: Vec<String> = boundary::arguments();
     match arguments.split_first() {
         Some((command, files)) if command == "replay" && !files.is_empty() => {
             replay::replay_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())

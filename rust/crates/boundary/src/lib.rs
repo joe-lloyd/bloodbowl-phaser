@@ -1,3 +1,8 @@
+#[must_use]
+pub fn arguments() -> Vec<String> {
+    std::env::args().skip(1).collect()
+}
+
 mod differences;
 mod figures;
 mod library;

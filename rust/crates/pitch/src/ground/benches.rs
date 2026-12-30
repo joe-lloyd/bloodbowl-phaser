@@ -198,7 +198,7 @@ fn arena_benches(layout: &Layout) -> Vec<Bench> {
 }
 
 #[must_use]
-pub fn benches_of(layout: &Layout) -> Vec<Bench> {
+pub(super) fn benches_of(layout: &Layout) -> Vec<Bench> {
     if layout.frames.len() == 4 {
         arena_benches(layout)
     } else {
