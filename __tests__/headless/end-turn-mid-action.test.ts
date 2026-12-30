@@ -36,7 +36,9 @@ function playing(team1Roster: RosterName, team1: PlayerPlacement[], dice: number
   forceDice(game.ctx.rng, dice);
   const service = game.ctx.gameService;
   const turns: string[] = [];
-  game.ctx.eventBus.on(GameEventNames.TurnStarted, ({ teamId }) => turns.push(teamId));
+  game.ctx.eventBus.on(GameEventNames.TurnStarted, ({ teamId }) => {
+    turns.push(teamId);
+  });
   return { game, service, turns, players: game.ctx.teams.map((team) => team.players) };
 }
 

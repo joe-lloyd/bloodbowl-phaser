@@ -81,17 +81,11 @@ async function blockToPush(
   return s.run({ type: "choose-push-direction", x, y });
 }
 
-function expectMovementUsed(
-  game: HeadlessGame,
-  attacker: Player | undefined,
-  used: number
-) {
+function expectOnlyFirstBlockCost(game: HeadlessGame, attacker: Player | undefined) {
   expect(game.ctx.gameService.hasPlayerActed(fixtureValue(attacker).id)).toBe(
     false
   );
-  expect(game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)).toBe(
-    used
-  );
+  expect(game.ctx.gameService.getMovementUsed(fixtureValue(attacker).id)).toBe(1);
 }
 
 describe("Frenzy pushing a player onto the loose ball", () => {
@@ -213,7 +207,7 @@ describe("Frenzy's second Block during a Blitz", () => {
 
     expect(after.pendingDecision).toBeNull();
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 11, y: 5 });
-    expectMovementUsed(game, attacker, 1);
+    expectOnlyFirstBlockCost(game, attacker);
     expect(after.events.map((event) => event.name)).toContain(
       GameEventNames.UI_ResumeBlitzMove
     );
@@ -235,7 +229,7 @@ describe("Frenzy's second Block during a Blitz", () => {
 
     expect(after.pendingDecision).toBeNull();
     expect(fixtureValue(attacker).gridPosition).toEqual({ x: 10, y: 5 });
-    expectMovementUsed(game, attacker, 1);
+    expectOnlyFirstBlockCost(game, attacker);
     expect(after.events.map((event) => event.name)).toContain(
       GameEventNames.UI_ResumeBlitzMove
     );
