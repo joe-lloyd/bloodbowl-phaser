@@ -460,6 +460,14 @@ fn a_followed_ball_is_shifted_only_from_under_a_panel() {
 #[test]
 fn the_pad_holds_a_close_up_that_the_match_leaves_alone() {
     let rig = Rig::new(&Look { zoom: 0.6, ..DESK });
+    assert_eq!(
+        pad_hold_result(&rig),
+        ((at(2000.0, 1500.0), "1.000000".to_string()), 0, 1)
+    );
+    assert_match_frames_again(&rig);
+}
+
+fn pad_hold_result(rig: &Rig) -> ((Point, String), usize, usize) {
     let camera = &rig.camera;
     let close = |zoom: f64| format!("{:.6}", rig.zoom() / zoom);
     camera.hold_close();
@@ -468,10 +476,12 @@ fn the_pad_holds_a_close_up_that_the_match_leaves_alone() {
     camera.track_cursor(at(2050.0, 1525.0));
     let near = rig.moves.get();
     camera.track_cursor(at(2500.0, 1525.0));
-    assert_eq!(
-        (first, near, rig.moves.get()),
-        ((at(2000.0, 1500.0), "1.000000".to_string()), 0, 1)
-    );
+    (first, near, rig.moves.get())
+}
+
+fn assert_match_frames_again(rig: &Rig) {
+    let camera = &rig.camera;
+    let close = |zoom: f64| format!("{:.6}", rig.zoom() / zoom);
     camera.fit_points(&[at(100.0, 100.0), at(3000.0, 2000.0)], 420.0);
     camera.overview(700.0);
     let framed = close(CLOSE);
@@ -510,7 +520,12 @@ fn a_new_turn_shows_everybody_first_and_then_the_next_team() {
 
 #[test]
 fn keys_and_the_right_button_pan_and_the_wheel_zooms_on_the_pointer() {
-    let pans = [vec!["arrowleft"], vec!["s"], vec!["w", "d"], vec!["a", "d"]].map(|keys| {
+    assert_eq!(keyboard_panning(), ["-900 0", "0 900", "636 -636", "0 0"]);
+    assert_pointer_wheel_zoom();
+}
+
+fn keyboard_panning() -> [String; 4] {
+    [vec!["arrowleft"], vec!["s"], vec!["w", "d"], vec!["a", "d"]].map(|keys| {
         let rig = Rig::new(&DESK);
         rig.show.stage().set_speed(0.0);
         for key in &keys {
@@ -523,8 +538,10 @@ fn keys_and_the_right_button_pan_and_the_wheel_zooms_on_the_pointer() {
         rig.pass(100.0);
         assert_eq!(centre, rig.centre());
         format!("{:.0} {:.0}", centre.x - 500.0, centre.y - 400.0)
-    });
-    assert_eq!(pans, ["-900 0", "0 900", "636 -636", "0 0"]);
+    })
+}
+
+fn assert_pointer_wheel_zoom() {
     let rig = Rig::new(&DESK);
     let mouse = |press: Press, at: Point, buttons: u16| {
         rig.show.touch(&PointerInput {
@@ -620,24 +637,8 @@ fn finger(rig: &Rig, id: u32) -> impl Fn(Press, f64, f64) {
 fn taps_long_presses_and_routes_reach_the_match() {
     let (rig, diary) = touched(Answer::Taken);
     let finger = finger(&rig, 1);
-    let tap = |x: f64| {
-        finger(Press::Down, x, 300.0);
-        finger(Press::Up, x, 300.0);
-    };
-    tap(100.0);
-    rig.pass(200.0);
-    tap(110.0);
-    rig.pass(400.0);
-    tap(110.0);
-    rig.pass(400.0);
-    finger(Press::Down, 200.0, 300.0);
-    rig.pass(460.0);
-    finger(Press::Up, 200.0, 300.0);
-    finger(Press::Down, 300.0, 300.0);
-    finger(Press::Move, 305.0, 300.0);
-    finger(Press::Move, 320.0, 300.0);
-    let loupe = rig.hud.loupe.get();
-    finger(Press::Up, 320.0, 300.0);
+    make_taps(&rig, &finger);
+    let loupe = hold_and_route(&rig, &finger);
     assert_eq!(
         *diary.lines.borrow(),
         [
@@ -649,6 +650,36 @@ fn taps_long_presses_and_routes_reach_the_match() {
             "route 320 300",
         ]
     );
+    assert_touch_visual_result(&rig, loupe);
+}
+
+fn tap(finger: &impl Fn(Press, f64, f64), x: f64) {
+    finger(Press::Down, x, 300.0);
+    finger(Press::Up, x, 300.0);
+}
+
+fn make_taps(rig: &Rig, finger: &impl Fn(Press, f64, f64)) {
+    tap(finger, 100.0);
+    rig.pass(200.0);
+    tap(finger, 110.0);
+    rig.pass(400.0);
+    tap(finger, 110.0);
+    rig.pass(400.0);
+}
+
+fn hold_and_route(rig: &Rig, finger: &impl Fn(Press, f64, f64)) -> Option<Loupe> {
+    finger(Press::Down, 200.0, 300.0);
+    rig.pass(460.0);
+    finger(Press::Up, 200.0, 300.0);
+    finger(Press::Down, 300.0, 300.0);
+    finger(Press::Move, 305.0, 300.0);
+    finger(Press::Move, 320.0, 300.0);
+    let loupe = rig.hud.loupe.get();
+    finger(Press::Up, 320.0, 300.0);
+    loupe
+}
+
+fn assert_touch_visual_result(rig: &Rig, loupe: Option<Loupe>) {
     assert_eq!(*rig.hud.buzzes.borrow(), [15]);
     assert_eq!(loupe.map(|loupe| loupe.corner), Some(at(262.0, 132.0)));
     assert_eq!(rig.hud.loupe.get(), None);

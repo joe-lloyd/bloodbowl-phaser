@@ -13,6 +13,21 @@ const FRAMES: u32 = 12;
 
 type Anchor = (f64, f64, f64, f64);
 
+#[derive(Clone, Copy)]
+enum BystanderPlacement {
+    Street,
+    AllSides,
+}
+
+impl BystanderPlacement {
+    const fn has_far_sides(self) -> bool {
+        match self {
+            Self::Street => false,
+            Self::AllSides => true,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Act {
     Cheer,
@@ -77,11 +92,36 @@ const KEEP: [(f64, f64, f64); 18] = [
 ];
 
 const OPEN_WATER: [(i32, i32); 30] = [
-    (1, 48), (4, 53), (10, 55), (13, 61), (19, 63), (21, 69), (25, 72),
-    (16, 51), (19, 56), (24, 58), (27, 63), (30, 67), (36, 67),
-    (22, 46), (29, 51), (32, 54), (38, 59), (40, 63), (44, 64),
-    (32, 40), (36, 45), (38, 48), (41, 34), (45, 37), (47, 36),
-    (12, 31), (15, 33), (17, 31), (11, 38), (65, 38),
+    (1, 48),
+    (4, 53),
+    (10, 55),
+    (13, 61),
+    (19, 63),
+    (21, 69),
+    (25, 72),
+    (16, 51),
+    (19, 56),
+    (24, 58),
+    (27, 63),
+    (30, 67),
+    (36, 67),
+    (22, 46),
+    (29, 51),
+    (32, 54),
+    (38, 59),
+    (40, 63),
+    (44, 64),
+    (32, 40),
+    (36, 45),
+    (38, 48),
+    (41, 34),
+    (45, 37),
+    (47, 36),
+    (12, 31),
+    (15, 33),
+    (17, 31),
+    (11, 38),
+    (65, 38),
 ];
 const LAST_WATER: (i32, i32) = (68, 38);
 
@@ -171,14 +211,14 @@ impl Stands {
         }
     }
 
-    fn bystanders(&mut self, (width, height): (f64, f64), is_street: bool) {
+    fn bystanders(&mut self, (width, height): (f64, f64), placement: BystanderPlacement) {
         for share in [0.27, 0.74] {
             self.place(Act::Scarf, (-3.34, -height * share, 0.0, 0.94));
             self.place(Act::Cheer, (-3.35, -height * share - 2.1, 0.0, 0.94));
         }
         self.place(Act::Cheer, (width - 4.4, 2.14, 0.0, 1.0));
         self.place(Act::Scarf, (width - 6.0, 2.29, 0.0, 0.9));
-        if is_street {
+        if !placement.has_far_sides() {
             return;
         }
         let far = -height * 0.57;
@@ -242,10 +282,7 @@ impl Stands {
 
 pub(super) fn crowd_of(art: &VenueArt, layout: &Layout) -> Vec<Extra> {
     let mut stands = Stands {
-        origin: Point::new(
-            art.picture.x + art.origin.x,
-            art.picture.y + art.origin.y,
-        ),
+        origin: Point::new(art.picture.x + art.origin.x, art.picture.y + art.origin.y),
         extras: Vec::new(),
     };
     let size = (
@@ -254,13 +291,13 @@ pub(super) fn crowd_of(art: &VenueArt, layout: &Layout) -> Vec<Extra> {
     );
     match art.name {
         "deathbowl" => stands.tribunal(),
-        "street" => stands.bystanders(size, true),
+        "street" => stands.bystanders(size, BystanderPlacement::Street),
         "beach" => {
-            stands.bystanders(size, false);
+            stands.bystanders(size, BystanderPlacement::AllSides);
             stands.tide();
         }
         name @ ("gutter-street" | "gutter-sewer") => {
-            stands.bystanders(size, false);
+            stands.bystanders(size, BystanderPlacement::AllSides);
             stands.gutters(name == "gutter-sewer");
         }
         name => stands.stadium(name),
@@ -291,4 +328,3 @@ pub(super) fn shelter_spots(extras: &[Extra]) -> Vec<ShelterSpot> {
         })
         .collect()
 }
-

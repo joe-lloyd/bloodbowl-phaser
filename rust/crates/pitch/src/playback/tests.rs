@@ -391,7 +391,7 @@ fn a_presentation_nobody_ends_stops_at_its_limit() {
 fn a_coach_may_think_as_long_as_it_takes() {
     let evening = Evening::play(vec![beat(Beat::Coach { id: "roll".into() }), mark()]);
     evening.pass(60_000.0);
-    assert!(evening.told().is_empty());
+    assert_eq!(evening.told(), Vec::<String>::new());
     evening.hear(&acknowledged("roll"));
     assert_eq!(
         evening.told(),

@@ -170,9 +170,11 @@ impl Hands {
     }
 
     fn plan(&self) -> Option<ActionPlan> {
-        self.last(|event| match event {
-            Event::ActionPlan(plan) => Some(plan.clone()),
-            _ => None,
+        self.last(|event| {
+            let Event::ActionPlan(plan) = event else {
+                return None;
+            };
+            Some(plan.clone())
         })
         .flatten()
     }
@@ -183,17 +185,21 @@ impl Hands {
     }
 
     fn route(&self) -> Option<RoutePreview> {
-        self.last(|event| match event {
-            Event::RoutePreview(route) => Some(route.clone()),
-            _ => None,
+        self.last(|event| {
+            let Event::RoutePreview(route) = event else {
+                return None;
+            };
+            Some(route.clone())
         })
         .flatten()
     }
 
     fn target_lines(&self) -> Vec<String> {
-        let shown = self.last(|event| match event {
-            Event::TargetRollPreview(preview) => Some(preview.clone()),
-            _ => None,
+        let shown = self.last(|event| {
+            let Event::TargetRollPreview(preview) = event else {
+                return None;
+            };
+            Some(preview.clone())
         });
         let lines = shown.flatten().map_or_default(|preview| preview.lines);
         lines.iter().map(line_text).collect()
@@ -267,19 +273,27 @@ fn a_jump_is_planned_from_the_end_of_the_route() {
     hands.press((10, 5));
     hands.take_step("jump");
     hands.press((12, 5));
-    assert_eq!(hands.stages(), ["Move 3 squares: Rush 2+, Rush 2+, Jump 3+"]);
+    assert_eq!(
+        hands.stages(),
+        ["Move 3 squares: Rush 2+, Rush 2+, Jump 3+"]
+    );
     hands.go();
     assert_eq!(hands.place_of(0), Some(at((12, 5))));
 }
 
 #[test]
 fn one_press_beside_an_opponent_opens_the_block() {
-    let hands = Hands::on(&[(OURS, (10, 5)), (THEIRS, (11, 5)), (OURS, (12, 5))], |_| {});
+    let hands = Hands::on(
+        &[(OURS, (10, 5)), (THEIRS, (11, 5)), (OURS, (12, 5))],
+        |_| {},
+    );
     hands.press((10, 5));
     hands.press((11, 5));
-    let dialog = hands.last(|event| match event {
-        Event::BlockDialog(dialog) => Some((dialog.defender, dialog.analysis.dice_count)),
-        _ => None,
+    let dialog = hands.last(|event| {
+        let Event::BlockDialog(dialog) = event else {
+            return None;
+        };
+        Some((dialog.defender, dialog.analysis.dice_count))
     });
     assert_eq!(dialog, Some((player(1), 2)));
     assert_eq!(hands.deeds(), ["declare-action"]);
@@ -300,14 +314,13 @@ fn a_blitz_walks_to_the_defender_and_rolls_the_block() {
         ]
     );
     hands.press((9, 5));
-    assert_eq!(
-        hands.stages(),
-        ["Move 3 squares: ", "Block #1 player-1: "]
-    );
+    assert_eq!(hands.stages(), ["Move 3 squares: ", "Block #1 player-1: "]);
     hands.go();
-    let rolled = hands.last(|event| match event {
-        Event::RollBlockDice(rolled) => Some((rolled.defender, rolled.num_dice)),
-        _ => None,
+    let rolled = hands.last(|event| {
+        let Event::RollBlockDice(rolled) = event else {
+            return None;
+        };
+        Some((rolled.defender, rolled.num_dice))
     });
     assert_eq!(rolled, Some((player(1), 1)));
     assert_eq!(hands.place_of(0), Some(at((8, 4))));
@@ -347,15 +360,15 @@ fn a_pass_needs_the_ball_first_and_then_throws_it() {
 
 #[test]
 fn a_foul_counts_every_assist() {
-    let hands = Hands::on(&[(OURS, (5, 5)), (THEIRS, (6, 5)), (OURS, (7, 5)), FAR], |game| {
-        game.players[1].status = Status::Prone;
-    });
+    let hands = Hands::on(
+        &[(OURS, (5, 5)), (THEIRS, (6, 5)), (OURS, (7, 5)), FAR],
+        |game| {
+            game.players[1].status = Status::Prone;
+        },
+    );
     hands.act(0, Action::Foul);
     hands.press((6, 5));
-    assert_eq!(
-        hands.stages(),
-        ["Foul #1 player-1: Armour, all assists 8+"]
-    );
+    assert_eq!(hands.stages(), ["Foul #1 player-1: Armour, all assists 8+"]);
     hands.deeds();
     hands.go();
     assert_eq!(hands.deeds(), ["foul"]);
@@ -390,9 +403,11 @@ fn a_roll_before_acting_is_confirmed_first_against_the_computer() {
         team: Some(TeamId::FIRST),
     });
     hands.act(0, Action::Move);
-    let asked = hands.last(|event| match event {
-        Event::RequestConfirmation(asked) => Some((asked.action_id.clone(), asked.title.clone())),
-        _ => None,
+    let asked = hands.last(|event| {
+        let Event::RequestConfirmation(asked) = event else {
+            return None;
+        };
+        Some((asked.action_id.clone(), asked.title.clone()))
     });
     let (action_id, title) = asked.unwrap();
     assert_eq!(title, "player-0 must roll first");
@@ -410,9 +425,7 @@ fn a_roll_before_acting_is_confirmed_first_against_the_computer() {
 fn a_dragged_route_grows_and_goes_back() {
     let hands = Hands::on(&[(OURS, (5, 5)), FAR], |_| {});
     let drag = |square| {
-        hands
-            .interaction
-            .drag_route_to(grid_to_pixel(at(square)));
+        hands.interaction.drag_route_to(grid_to_pixel(at(square)));
         hands.plan().map(|plan| plan.squares)
     };
     let start = grid_to_pixel(at((5, 5)));
@@ -482,7 +495,9 @@ fn a_press_off_the_pitch_and_a_new_turn_put_the_player_down() {
     hands.press((5, 5));
     hands.press((9, 9));
     assert_eq!(hands.interaction.last_waypoint(), Some(at((9, 9))));
-    hands.rig.show.command(&domain::commands::Command::EndTurn(domain::commands::Nothing {}));
+    hands.rig.show.command(&domain::commands::Command::EndTurn(
+        domain::commands::Nothing {},
+    ));
     hands.wait();
     assert_eq!(selected(&hands), None);
 }

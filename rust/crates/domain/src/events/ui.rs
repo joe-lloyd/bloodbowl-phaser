@@ -135,8 +135,8 @@ record!(PadNone {});
 record!(PadPlayer { by: i32 = "by" });
 
 record!(PadLook {
-    x: i32 = "x",
-    y: i32 = "y"
+    x: Json = "x",
+    y: Json = "y"
 });
 
 record!(PadZoom {

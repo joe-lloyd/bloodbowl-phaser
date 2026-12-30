@@ -3,6 +3,7 @@ use core::iter::repeat_n;
 
 use domain::{
     events::Event,
+    ids::TeamId,
     json::{Json, Record},
     state::team::Team,
     variants::Surface,
@@ -15,7 +16,7 @@ use super::{
 };
 use crate::{
     iso::grid_point_to_pixel,
-    show::Show,
+    show::{Kit, Show},
     stage::{
         Contact, ContactKind, Font, HitArea, Node, Paint, Pen, Point, Stage, Stroke, TextStyle,
     },
@@ -220,6 +221,48 @@ fn no_crew() -> Json {
     )
 }
 
+fn draw_terrace(show: &Show, team: &Team, bench: &Bench) -> (Terrace, Kit) {
+    let (stage, kit) = (show.stage(), show.kit_of(team.id));
+    let terrace = Terrace::beside(bench);
+    let floor = stage.graphics(stage.world());
+    stage.set_depth(floor, FLOOR_DEPTH);
+    let tiles = tiles_of(show.live().format.layout.surface);
+    stage.draw(floor, |pen| terrace.draw(pen, (&tiles, kit.primary)));
+    let title = TextStyle {
+        stroke: Some(Stroke::new(3.0, 0x0035_2617, 1.0)),
+        ..letters(14.0, 0x00ea_d9b7)
+    };
+    let middle = terrace.at(f64::from(WIDTH) / 2.0, 0.0);
+    let sign = label(stage, ("SIDELINE CREW", middle), &title);
+    stage.set_angle(sign, LABEL_ANGLE);
+    (terrace, kit)
+}
+
+fn crew_of(
+    show: &Show,
+    room: &Rc<CrewRoom>,
+    (team, bench, terrace, kit): (&Team, &Bench, Terrace, Kit),
+) -> Vec<(Node, Json)> {
+    let uniform = Uniform {
+        roster: &team.card.roster,
+        kit,
+        facing: bench.facing,
+    };
+    let mut crew = Vec::new();
+    for member in members_of(team) {
+        let place = (member, terrace.slot(member));
+        let figure = StaffSprite::new((show, room), place, &uniform);
+        crew.push(inspect(show, figure.node(), info_of(member.role, team)));
+    }
+    if crew.is_empty() {
+        let spot = ("NO STAFF", terrace.at(3.0, 1.5));
+        let empty = label(show.stage(), spot, &letters(13.0, 0x00d6_c6a6));
+        show.stage().set_hit_area(empty, HitArea::Whole);
+        crew.push(inspect(show, empty, no_crew()));
+    }
+    crew
+}
+
 fn answer(show: &Show, contact: &Contact, info: &Json) {
     match contact.kind {
         ContactKind::Over | ContactKind::Down => show.tell(&Event::ShowInfo(info.clone())),
@@ -235,55 +278,29 @@ fn answer(show: &Show, contact: &Contact, info: &Json) {
     }
 }
 
-fn inspect(show: &Show, node: Node, info: Json) {
+fn inspect(show: &Show, node: Node, info: Json) -> (Node, Json) {
+    let data = info.clone();
     let hands = show.clone();
     show.on_contact(move |contact| {
         if contact.node == Some(node) {
-            answer(&hands, contact, &info);
+            answer(&hands, contact, &data);
         }
     });
+    (node, info)
 }
 
 pub(super) struct Sideline {
+    pub(super) team: TeamId,
     pub(super) corners: Vec<Point>,
-    pub(super) crew: Vec<Node>,
+    pub(super) crew: Vec<(Node, Json)>,
 }
 
 impl Sideline {
     pub(super) fn build(show: &Show, room: &Rc<CrewRoom>, (team, bench): (&Team, &Bench)) -> Self {
-        let (stage, kit) = (show.stage(), show.kit_of(team.id));
-        let terrace = Terrace::beside(bench);
-        let floor = stage.graphics(stage.world());
-        stage.set_depth(floor, FLOOR_DEPTH);
-        let tiles = tiles_of(show.live().format.layout.surface);
-        stage.draw(floor, |pen| terrace.draw(pen, (&tiles, kit.primary)));
-        let title = TextStyle {
-            stroke: Some(Stroke::new(3.0, 0x0035_2617, 1.0)),
-            ..letters(14.0, 0x00ea_d9b7)
-        };
-        let middle = terrace.at(f64::from(WIDTH) / 2.0, 0.0);
-        let sign = label(stage, ("SIDELINE CREW", middle), &title);
-        stage.set_angle(sign, LABEL_ANGLE);
-        let uniform = Uniform {
-            roster: &team.card.roster,
-            kit,
-            facing: bench.facing,
-        };
-        let mut crew = Vec::new();
-        for member in members_of(team) {
-            let place = (member, terrace.slot(member));
-            let figure = StaffSprite::new((show, room), place, &uniform);
-            inspect(show, figure.node(), info_of(member.role, team));
-            crew.push(figure.node());
-        }
-        if crew.is_empty() {
-            let spot = ("NO STAFF", terrace.at(3.0, 1.5));
-            let empty = label(stage, spot, &letters(13.0, 0x00d6_c6a6));
-            stage.set_hit_area(empty, HitArea::Whole);
-            inspect(show, empty, no_crew());
-            crew.push(empty);
-        }
+        let (terrace, kit) = draw_terrace(show, team, bench);
+        let crew = crew_of(show, room, (team, bench, terrace, kit));
         Self {
+            team: team.id,
             corners: terrace.corners().to_vec(),
             crew,
         }

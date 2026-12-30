@@ -34,6 +34,7 @@ export interface RustHost {
   isCaughtUp(): boolean;
   caughtUp(): Promise<void>;
   settled(spritesHeld: boolean): Promise<void>;
+  visibleHighlights(): Int32Array;
   squareToCanvas(x: number, y: number): Float64Array;
   resync(state: string): void;
   destroy(): void;

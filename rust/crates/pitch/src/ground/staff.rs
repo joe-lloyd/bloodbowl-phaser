@@ -5,7 +5,7 @@ use super::crew::{CrewArt, CrewRoom, Role, staff_model};
 use crate::{
     figures::Facing,
     show::{Kit, Motion, Show},
-    stage::{HitArea, Node, Point, Prop, Rect, Size, Tween},
+    stage::{HitArea, Node, Point, Prop, Rect, Size, Stage, TextureId, Tween},
 };
 
 const ARRIVE_MS: f64 = 250.0;
@@ -74,6 +74,18 @@ impl StaffSprite {
             return;
         };
         let stage = self.show.stage();
+        self.build_layers((stage, textures, art, kit));
+        self.shown.borrow_mut().clear();
+        if !self.show.device().has_reduced_motion {
+            let appear = Tween::of(self.node).from_to(Prop::Alpha, 0.0, 1.0);
+            stage.tween(appear.duration(ARRIVE_MS));
+        }
+    }
+
+    fn build_layers(
+        &self,
+        (stage, textures, art, kit): (&Stage, [Option<TextureId>; 3], CrewArt, Kit),
+    ) {
         let shadow = stage.ellipse(self.node, Size::new(32.0, 13.0));
         stage.set_position(shadow, 0.0, 1.0);
         stage.set_fill_style(shadow, 0, 0.25);
@@ -90,11 +102,6 @@ impl StaffSprite {
                 stage.set_tint(layer, tint);
             }
             self.layers.borrow_mut().push(layer);
-        }
-        self.shown.borrow_mut().clear();
-        if !self.show.device().has_reduced_motion {
-            let appear = Tween::of(self.node).from_to(Prop::Alpha, 0.0, 1.0);
-            stage.tween(appear.duration(ARRIVE_MS));
         }
     }
 
