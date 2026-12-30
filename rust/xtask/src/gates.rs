@@ -2,10 +2,8 @@ use crate::{
     contract,
     finding::say,
     limits, proofs, rules, source,
-    tools::{self, Tool, command, finish, run},
+    tools::{self, Tool, run},
 };
-
-const WEB: &str = "trunk build --release true --public-url ./";
 
 const CHECKS: [(&str, Option<Tool>); 7] = [
     ("cargo fmt --all --check", None),
@@ -65,10 +63,4 @@ pub(crate) fn mutate(files: &[String]) -> Result<(), String> {
     let mutants = run(&line, Some(tools::MUTANTS));
     let limits = limits::check(files);
     mutants.and(limits)
-}
-
-pub(crate) fn web() -> Result<(), String> {
-    let mut build = command(WEB, Some(tools::WEB))?;
-    build.current_dir("crates/web").env_remove("NO_COLOR");
-    finish(build, WEB)
 }

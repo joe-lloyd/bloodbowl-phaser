@@ -87,3 +87,5 @@ __pycache__/
 .stryker-tmp/
 rust-recordings/
 rust/target/
+
+/public/rust/
